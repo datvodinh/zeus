@@ -58,7 +58,7 @@ services/internal/broker/    the control side and the wiring
   server/      config, wiring, HTTP mux, housekeeping
   gateway/     the app socket, request routing, stream subscriptions
   fleet/       devices, install, pairing/
-  logins/      sign-in, renewal, models, lease/, vault/
+  logins/      device sign-ins in the Inbox, models, lease/, vault/
   auth/  credentials/  push/  github/  relay/  web/
 services/internal/project/   the project side: the work and its records
   threads/     threads, steps, checkpoints
@@ -95,7 +95,7 @@ How a feature package is cut out (`schedules` is the model):
   their area, see above). As more features move out, a
   host method ends up pointing at another feature's service instead of at `Server`.
 - The project services are built in one place, `side.New`, and the broker embeds the result in `Server` (`s.Schedules`, `s.Memory`, `s.Files`); `features.go` builds the control services and the sockets around it.
-- A feature keeps its own state under its own lock (`logins` holds the running sign-ins, `desktops` who watches and drives each screen; they left `Server`). It may
+- A feature keeps its own state under its own lock (`models` holds the running model probes, `desktops` who watches and drives each screen; they left `Server`). It may
   import `computers` for the connected computers, never another feature.
 - Column helpers shared by every feature are in `db/pgval`. `e2e/go` is one test package per feature (`e2e/go/inbox`, `e2e/go/threads`, …) on the shared `stack/`,
 so the tests for a feature are a folder; helpers more than one feature uses are in `e2e/go/kit`, and `webstack/` serves the web suite.
@@ -124,7 +124,7 @@ carries when the assembly runs on another computer. Besides the seam, the assemb
 the list of computers, a pairing decision, and a push to the owner's phones. What the project side takes
 from the control side is written down in `internal/seam`, as interfaces the broker implements in process today and
 the relay carries for a project on its computer, where a secret crosses only as a stand-in against a signed grant
-(`seam/remote/grant.go`, `broker/grants`): leases (`seam.Leases`), shared sign-ins (`seam.Logins`), credentials
+(`seam/remote/grant.go`, `broker/grants`): leases (`seam.Leases`), the coordinator host's device sign-in (`seam.Logins`), credentials
 (`seam.Credentials`), model lists (`seam.Models`), the passkey step-up (`seam.StepUp`), which computer an HTTP
 request comes from (`seam.Certs`) and GitHub (`seam.GitHub`). Who is asking is `common/who.Identity`, and the
 connected computers are `computers.Online`.

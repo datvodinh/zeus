@@ -9,6 +9,7 @@ import (
 	pb "example.com/app/services/gen/protocolv1"
 	"example.com/app/services/internal/common/wire"
 	"example.com/app/services/internal/computers"
+	"example.com/app/services/internal/db/gen/store"
 	"example.com/app/services/internal/eventlog"
 )
 
@@ -70,8 +71,10 @@ func (s *Machines) Describe(ctx context.Context, who, id string, description *st
 			return err
 		}
 	}
-	b, _ := json.Marshal(f)
-	if _, err := s.pool.Exec(ctx, `UPDATE machines SET facts = $2 WHERE id = $1`, id, b); err != nil {
+	// Only what you wrote is written: a report from the computer at the same moment keeps its own keys.
+	patch, _ := json.Marshal(map[string]any{"description": f.Description, "labels": f.Labels})
+	b, err := s.q.MergeMachineFacts(ctx, store.MergeMachineFactsParams{ID: id, Patch: patch})
+	if err != nil {
 		return err
 	}
 	s.host.Audit(ctx, who, "machine.describe", map[string]any{"machine": id, "description": f.Description, "labels": f.Labels})

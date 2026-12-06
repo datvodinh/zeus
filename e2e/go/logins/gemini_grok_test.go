@@ -29,7 +29,7 @@ const workerGeminiGrok = `{"rules":[
  {"match":["start: grok"],"steps":[{"text":"Starting on Grok."},{"limit":true}]}
 ]}`
 
-// Gemini CLI runs over ACP on the Gemini API key: it signs in with the key's ACP method, keeps its settings and
+// Gemini CLI runs over ACP on the Gemini API key in its computer's daemon environment: it signs in with the key's ACP method, keeps its settings and
 // sessions in the computer's own folder with usage statistics off, gets none of the person's other keys, and its
 // commands come back as tool calls under the usual approvals.
 func TestGeminiOnAPIKey(t *testing.T) {
@@ -38,10 +38,9 @@ func TestGeminiOnAPIKey(t *testing.T) {
 	pr := kit.NewProject(t, app, "Gemini")
 	b.StartCoordinator(coordGeminiGrok)
 	const key = "AIzaSyE2EGeminiSecret0123456789abcdefgh"
-	app.Do(&pb.Request_CredentialSet{CredentialSet: &pb.CredentialSet{Kind: "api_key", Provider: "google", Value: key}})
 	m := b.Pair(app, stack.MachineOpts{
 		Name: "gem", Role: "code", Scenario: workerGeminiGrok, Idle: 3 * time.Second,
-		ExtraEnv: []string{"ANTHROPIC_API_KEY=sk-ant-from-the-persons-shell-0001", "XAI_API_KEY=xai-from-the-persons-shell-0001"},
+		ExtraEnv: []string{"GEMINI_API_KEY=" + key, "ANTHROPIC_API_KEY=sk-ant-from-the-persons-shell-0001", "XAI_API_KEY=xai-from-the-persons-shell-0001"},
 	})
 
 	th := kit.StartThread(t, app, pr.Id, "start: gemini")
@@ -79,35 +78,62 @@ func TestGeminiOnAPIKey(t *testing.T) {
 	if strings.Contains(b.Proc.Output(), key) || strings.Contains(m.Proc.Output(), key) {
 		t.Fatal("key leaked into a log")
 	}
+	if n := b.Strings(`SELECT count(*)::text FROM credentials`); n[0] != "0" {
+		t.Fatalf("credentials stored: %v", n)
+	}
 }
 
-// Without a Gemini key no computer is offered Gemini CLI: the thread waits for a key instead of starting on a
-// sign-in it lacks, and goes on once a key is added.
+// signInRow waits until a computer has said whether a harness is signed in on it.
+func signInRow(t *testing.T, app *stack.App, machine, harness, state string) {
+	t.Helper()
+	stack.Eventually(t, 30*time.Second, machine+" says "+harness+" is "+state, func() bool {
+		for _, mc := range app.Do(&pb.Request_MachineList{MachineList: &pb.MachineList{}}).GetMachines().GetMachines() {
+			for _, s := range mc.SignIns {
+				if mc.Name == machine && s.Harness == harness {
+					return s.State == state
+				}
+			}
+		}
+		return false
+	})
+}
+
+// Gemini CLI starts only on a computer whose daemon has a Gemini key: with none the thread waits and says which
+// variable to set where, and it starts on the computer that has the key once one joins.
 func TestGeminiNeedsAKey(t *testing.T) {
 	b := stack.StartBroker(t, stack.Options{})
 	_, app := b.Owner()
 	pr := kit.NewProject(t, app, "Gemini no key")
 	b.StartCoordinator(coordGeminiGrok)
-	m := b.Pair(app, stack.MachineOpts{Name: "gemk", Role: "code", Scenario: workerGeminiGrok})
+	m := b.Pair(app, stack.MachineOpts{Name: "gemn", Role: "code", Scenario: workerGeminiGrok})
+	signInRow(t, app, "gemn", "gemini-cli", "no")
 	th := kit.StartThread(t, app, pr.Id, "start: gemini")
 	paused := kit.WaitState(t, app, pr.Id, th.Id, "paused")
-	if !strings.Contains(paused.Fix, "API key") {
+	if paused.Reason != "No worker has a Gemini key" || paused.Fix != "Set GEMINI_API_KEY in a worker's daemon environment" {
 		t.Fatalf("paused %q / %q", paused.Reason, paused.Fix)
 	}
-	if n := len(kit.Calls(m.Calls(), "acp_launch")); n != 0 {
-		t.Fatalf("Gemini started with no key: %d launches", n)
+	if _, err := app.Try(&pb.Request_CredentialSet{CredentialSet: &pb.CredentialSet{Kind: "api_key", Provider: "google", Value: "AIzaSyE2EGeminiLater0123456789abcdefgh"}}); err == nil {
+		t.Fatal("the control side took a Gemini key")
 	}
-	app.Do(&pb.Request_CredentialSet{CredentialSet: &pb.CredentialSet{Kind: "api_key", Provider: "google", Value: "AIzaSyE2EGeminiLater0123456789abcdefgh"}})
-	stack.Eventually(t, 30*time.Second, "built once the key is there", func() bool {
+	k := b.Pair(app, stack.MachineOpts{Name: "gemk", Role: "code", Scenario: workerGeminiGrok, ExtraEnv: []string{"GEMINI_API_KEY=AIzaSyE2EGeminiLater0123456789abcdefgh"}})
+	stack.Eventually(t, 40*time.Second, "built once a computer has the key", func() bool {
 		txt := app.Text("thread:" + th.Id)
 		return len(txt) > 0 && txt[len(txt)-1] == "Built on Gemini."
 	})
+	if rs := kit.RunsOf(t, app, th.Id); len(rs) != 1 || rs[0].MachineName != "gemk" {
+		t.Fatalf("runs %v", rs)
+	}
+	if n, kn := len(kit.Calls(m.Calls(), "acp_launch")), len(kit.Calls(k.Calls(), "acp_launch")); n != 0 || kn != 1 {
+		t.Fatalf("Gemini launches: %d with no key, %d with it", n, kn)
+	}
 }
 
 // Grok Build signs in to Grok once per computer from the Inbox. When the plan hits its limit the thread waits until
-// the reset Grok reports, and an xAI API key carries it on at once through Grok's key sign-in.
+// the reset Grok reports. A computer whose daemon has XAI_API_KEY has room of its own: the thread goes on there
+// through Grok's key sign-in, with no Sign In item.
 func TestGrokSignInLimitThenAPIKey(t *testing.T) {
-	b := stack.StartBroker(t, stack.Options{})
+	// The broker holds this project: a meter is kept where a project's records are, and the test reads it there.
+	b := stack.StartBroker(t, stack.Options{Args: []string{"-records-on-host=false"}})
 	_, app := b.Owner()
 	pr := kit.NewProject(t, app, "Grok")
 	b.StartCoordinator(coordGeminiGrok)
@@ -150,17 +176,23 @@ func TestGrokSignInLimitThenAPIKey(t *testing.T) {
 	}
 
 	const key = "xai-e2eGrokApiSecret0123456789abcdef"
-	app.Do(&pb.Request_CredentialSet{CredentialSet: &pb.CredentialSet{Kind: "api_key", Provider: "xai", Value: key}})
-	stack.Eventually(t, 30*time.Second, "finished on the key", func() bool {
+	m2 := b.Pair(app, stack.MachineOpts{Name: "grk2", Role: "code", Scenario: workerGeminiGrok, Idle: 3 * time.Second, ExtraEnv: []string{"XAI_API_KEY=" + key}})
+	stack.Eventually(t, 40*time.Second, "finished on the key", func() bool {
 		txt := app.Text("thread:" + th.Id)
 		return len(txt) > 0 && txt[len(txt)-1] == "Finished on the key."
 	})
-	launches = kit.Calls(m.Calls(), "acp_launch")
+	if rs := kit.RunsOf(t, app, th.Id); rs[len(rs)-1].MachineName != "grk2" {
+		t.Fatalf("runs %v", rs)
+	}
+	if n := len(kit.Calls(m2.Calls(), "acp_device_login")); n != 0 {
+		t.Fatalf("device sign-ins on a computer with a key: %d", n)
+	}
+	launches = kit.Calls(m2.Calls(), "acp_launch")
 	last := launches[len(launches)-1]
 	if stringsOf(last["key_env"]) != "XAI_API_KEY" || last["keys"].(map[string]any)["xai"] != keyHash(key) {
 		t.Fatalf("second run on the key: %v", last)
 	}
-	auth := kit.Calls(m.Calls(), "acp_auth")
+	auth := kit.Calls(m2.Calls(), "acp_auth")
 	if !slices.ContainsFunc(auth, func(a map[string]any) bool { return a["method"] == "xai.api_key" && a["ok"] == true }) {
 		t.Fatalf("key sign-in %v", auth)
 	}

@@ -14,12 +14,9 @@ func providerOf(_ h: String, _ model: String = "") -> String {
 
 let harnessList = ["claude-code", "codex", "opencode", "computer-use", "gemini-cli", "grok-build"]
 
-let subscriptionName = ["anthropic": "Claude subscription", "openai": "ChatGPT"]
-
+/// A host is an agent and a model; it runs on what its worker is signed in with.
 @MainActor private func hostWords(_ h: CoordinatorHost) -> String {
-    if h.noLogin { return "No login for \(Fmt.model(h.model))" }
-    let p = providerOf(h.harness, h.model)
-    return "\(Fmt.model(h.model)) · \(h.login == "api_key" ? "API key" : subscriptionName[p] ?? "Subscription")"
+    h.noLogin ? "No worker is signed in to \(Fmt.harness(h.harness))" : Fmt.model(h.model)
 }
 
 /// The coordinator's hosts and every agent. iPhone: one page; wide: a list beside the detail.
@@ -285,17 +282,10 @@ struct HostSheet: View {
     let remove: () -> Void
     @State private var harness = ""
     @State private var model = ""
-    @State private var login = ""
 
     var body: some View {
         let h = harness.isEmpty ? host?.harness ?? "claude-code" : harness
         let m = model.isEmpty ? (host?.harness == h ? host?.model : nil) ?? "" : model == "-" ? "" : model
-        let prov = providerOf(h, m)
-        let logins =
-            (h != "opencode" || prov == "openai" ? [("subscription", subscriptionName[prov] ?? "Subscription")] : [])
-            + [("api_key", "API key")]
-        let l0 = login.isEmpty ? host?.login ?? "subscription" : login
-        let l = logins.contains { $0.0 == l0 } ? l0 : "api_key"
         NavigationStack {
             Form {
                 Picker(
@@ -310,9 +300,7 @@ struct HostSheet: View {
                     ForEach(["claude-code", "codex", "opencode"], id: \.self) { Text(Fmt.harness($0)).tag($0) }
                 }
                 ModelCell(harness: h, selected: m) { model = $0.isEmpty ? "-" : $0 }
-                Picker("Login", selection: Binding(get: { l }, set: { login = $0 })) {
-                    ForEach(logins, id: \.0) { Text($0.1).tag($0.0) }
-                }
+                Sec("Signed in") { SignedInOn(harness: h) }
                 if host != nil, canRemove {
                     Sec { Button("Remove Host", role: .destructive) { remove() } }
                 }
@@ -327,7 +315,6 @@ struct HostSheet: View {
                             .with {
                                 $0.harness = h
                                 $0.model = m
-                                $0.login = l
                             })
                     }
                 }
@@ -335,38 +322,32 @@ struct HostSheet: View {
         }
         .presentationDetents([.medium])
         .sheetStyle()
-        .sheetSize(440, 300)
+        .sheetSize(440, 340)
     }
 }
 
-/// One agent: model, login and fallback, machines, threads at once, usage, and what it does on Dev without asking.
+/// One agent: model, where it is signed in, machines, threads at once, usage, and what it does on Dev without asking.
 struct AgentDetail: View {
     @Environment(AppModel.self) private var model
     @Environment(Client.self) private var client
     let a: Agent
     let changed: () async -> Void
-    @State private var creds: [Credential] = []
 
     var body: some View {
         let fleet = client.fleet()
         let prov = providerOf(a.harness, a.model)
-        let sub = creds.first { $0.kind == "claude_token" }
-        let key = creds.first { $0.kind == "api_key" && ($0.provider == prov || $0.name == a.loginEnv) }
         let usage = fleet.usage.filter { $0.login.hasPrefix("\(a.harness):subscription") || ($0.provider == prov && $0.login.hasSuffix(":subscription")) }
         let machines = fleet.machines.filter { $0.status == "approved" && (a.machines.isEmpty || a.machines.contains($0.name)) }
         Form {
             Sec("Setup") {
                 ModelCell(harness: a.harness, selected: a.model, id: "agent-model") { v in save { $0.model = v } }
-                LabeledContent("Login", value: loginWords(prov: prov, sub: sub, key: key))
-                if a.login != "api_key", let key {
-                    LabeledContent("Fallback", value: "\(key.name) · $\(Int(model.settings?.dailySpendCapUsd ?? 20)) a day")
-                }
+                SignedInOn(harness: a.harness, only: a.machines)
                 LabeledContent("Runs On", value: machines.isEmpty ? "None" : machines.map(\.name).joined(separator: ", "))
                 Picker("Threads at Once", selection: Binding(get: { Int(a.maxParallel) }, set: { v in save { $0.maxParallel = Int32(v) } })) {
                     ForEach(Array(Set([Int(a.maxParallel), 1, 2, 3, 4, 5])).sorted(), id: \.self) { Text("\($0)").tag($0) }
                 }
             }
-            if a.login != "api_key", !usage.isEmpty {
+            if !usage.isEmpty {
                 Sec("Usage") {
                     ForEach(usage, id: \.self) { u in
                         let weekly = u.window == "7d" || u.window == "week"
@@ -387,17 +368,7 @@ struct AgentDetail: View {
         }
         .boardForm()
         .region("agent-detail")
-        .task(id: a.id) { creds = await loadCredentials(client) }
         .task(id: "fleet") { await client.watching([Streams.fleet]) }
-    }
-
-    private func loginWords(prov: String, sub: Credential?, key: Credential?) -> String {
-        if a.login == "api_key" { return a.loginEnv.isEmpty ? key?.name ?? "API key" : a.loginEnv }
-        if prov == "anthropic", let sub {
-            guard sub.expiresMs > 0 else { return "Claude subscription" }
-            return "Claude subscription · expires \(Fmt.date(sub.expiresMs).formatted(date: .abbreviated, time: .omitted))"
-        }
-        return subscriptionName[prov] ?? "Subscription"
     }
 
     private func save(_ change: (inout Agent) -> Void) {

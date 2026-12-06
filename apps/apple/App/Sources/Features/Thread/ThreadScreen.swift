@@ -90,9 +90,7 @@ struct ThreadScreen: View {
             .safeAreaBar(edge: .bottom) {
                 VStack(spacing: 0) {
                     if nav.compact { ConnectionCapsule().padding(.bottom, nav.desk ? 0 : 8) }
-                    if let t, t.state == "needs_you", let h = SignIn.shared(t.signIn) {
-                        SignInPanel(harness: h).padding(.horizontal, Theme.S.edge).padding(.bottom, 8)
-                    } else if let t, t.state == "needs_you", !t.signIn.isEmpty {
+                    if let t, t.state == "needs_you", !t.signIn.isEmpty {
                         OpenSignIn(thread: t).padding(.top, 6)
                     }
                     Composer(

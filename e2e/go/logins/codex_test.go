@@ -218,34 +218,55 @@ func TestCodexSignInAndThread(t *testing.T) {
 }
 
 const workerCodexLimit = `{"rules":[
- {"match":["Continue where you stopped"],"steps":[{"text":"Finished on the key."}]},
+ {"match":["Continue where you stopped"],"steps":[{"usage":0.2},{"text":"Finished on the key."}]},
  {"match":["start: openai limit"],"steps":[{"text":"Starting."},{"limit":true}]}
 ]}`
 
-// The ChatGPT plan hits its limit: Codex threads wait for the reset, and an OpenAI API key carries them on at once.
-// The key signs Codex in over its protocol in a separate home, never through the environment, and leaves no sign-in
-// behind when the process ends.
-func TestCodexLimitThenAPIKey(t *testing.T) {
-	b := stack.StartBroker(t, stack.Options{})
+// The ChatGPT plan hits its limit: the Codex thread waits for the reset, and the control side takes no OpenAI key to
+// carry it on. A computer whose Codex is not signed in and whose daemon has OPENAI_API_KEY in its environment has
+// room of its own: the thread goes on there, on that key, signed in over the protocol in a separate home, never
+// through the environment, with no Sign In item and no sign-in left behind when the process ends.
+func TestCodexLimitWaitsAndTheWorkersKey(t *testing.T) {
+	// The broker holds this project: a meter is kept where a project's records are, and the test reads it there.
+	b := stack.StartBroker(t, stack.Options{Args: []string{"-records-on-host=false"}})
 	_, app := b.Owner()
 	pr := kit.NewProject(t, app, "Codex limits")
 	b.StartCoordinator(kit.CoordStart)
-	m := b.Pair(app, stack.MachineOpts{Name: "cxl", Role: "code", Scenario: workerCodexLimit, Idle: 2 * time.Second})
+	b.Pair(app, stack.MachineOpts{Name: "cxl", Role: "code", Scenario: workerCodexLimit, Idle: 2 * time.Second})
 
 	th := kit.StartThread(t, app, pr.Id, "start: openai limit")
 	paused := kit.WaitState(t, app, pr.Id, th.Id, "paused")
-	if !strings.Contains(paused.Reason, "limit reset") {
-		t.Fatalf("paused %q", paused.Reason)
+	if !strings.HasPrefix(paused.Reason, "Waiting for the limit reset at ") || paused.Fix != "It goes on by itself when the limit resets" {
+		t.Fatalf("paused %q / %q", paused.Reason, paused.Fix)
 	}
 	app.Wait("fleet", 10*time.Second, "usage limit", func(ev *pb.StreamEvent) bool {
 		u := ev.GetUsage()
 		return u != nil && u.Usage.Login == "codex:subscription" && u.Usage.Status == "limited"
 	})
 	const key = "sk-proj-e2eOpenAIsecretValue0123456789"
-	app.Do(&pb.Request_CredentialSet{CredentialSet: &pb.CredentialSet{Kind: "api_key", Provider: "openai", Value: key}})
-	stack.Eventually(t, 30*time.Second, "finished on the key", func() bool {
+	if _, err := app.Try(&pb.Request_CredentialSet{CredentialSet: &pb.CredentialSet{Kind: "api_key", Provider: "openai", Value: key}}); err == nil ||
+		!strings.Contains(err.Error(), "A model key or sign-in is set on the worker, not stored here") {
+		t.Fatalf("an OpenAI key for the control side: %v", err)
+	}
+	time.Sleep(3 * time.Second)
+	if st := app.Do(&pb.Request_ThreadGet{ThreadGet: &pb.ThreadGet{Thread: th.Id}}).GetThreadDetail().GetThread(); st.State != "paused" {
+		t.Fatalf("a limited thread before its reset: %s", st.State)
+	}
+
+	m := b.Pair(app, stack.MachineOpts{
+		Name: "cxk", Role: "code", Scenario: workerCodexLimit, Idle: 2 * time.Second,
+		ExtraEnv: []string{"FAKE_CODEX_SIGNED_OUT=1", "OPENAI_API_KEY=" + key},
+	})
+	stack.Eventually(t, 40*time.Second, "finished on the other computer's key", func() bool {
 		txt := app.Text("thread:" + th.Id)
 		return len(txt) > 0 && txt[len(txt)-1] == "Finished on the key."
+	})
+	if rs := kit.RunsOf(t, app, th.Id); len(rs) != 2 || rs[1].MachineName != "cxk" {
+		t.Fatalf("runs %v", rs)
+	}
+	app.Wait("fleet", 10*time.Second, "the key's own meter", func(ev *pb.StreamEvent) bool {
+		u := ev.GetUsage()
+		return u != nil && u.Usage.Login == "codex:api_key"
 	})
 	sum := sha256.Sum256([]byte(key))
 	keys := kit.Calls(m.Calls(), "cx_api_key")
@@ -255,6 +276,14 @@ func TestCodexLimitThenAPIKey(t *testing.T) {
 	for _, l := range kit.Calls(m.Calls(), "cx_launch") {
 		if l["has_openai_env"] != false {
 			t.Fatalf("the key reached the environment: %v", l)
+		}
+	}
+	if n := len(kit.Calls(m.Calls(), "cx_device_login")); n != 0 {
+		t.Fatalf("device sign-ins on a computer with a key: %d", n)
+	}
+	for _, ev := range app.Events("inbox") {
+		if l := ev.GetLoginRequired(); l != nil && l.MachineName == "cxk" {
+			t.Fatalf("Sign In item for a computer with a key: %v", l)
 		}
 	}
 	auth := filepath.Join(m.State, "homes", "codex-key", "auth.json")
@@ -271,6 +300,9 @@ func TestCodexLimitThenAPIKey(t *testing.T) {
 	}
 	if strings.Contains(b.Proc.Output(), key) || strings.Contains(m.Proc.Output(), key) {
 		t.Fatal("key leaked into a log")
+	}
+	if n := b.Strings(`SELECT count(*)::text FROM credentials`); n[0] != "0" {
+		t.Fatalf("credentials stored: %v", n)
 	}
 }
 
@@ -321,4 +353,34 @@ func TestCodexMachineSignIn(t *testing.T) {
 		l := ev.GetLoginRequired()
 		return l != nil && l.MachineName == "cx2" && l.Code == "" && l.ExpiresMs == 1
 	})
+}
+
+// A thread waiting on its computer's sign-in holds no slot: with one thread at once per sign-in, a second Codex
+// thread reaches the same wait instead of queueing behind the first, and both run once you sign in.
+func TestWaitingOnASignInHoldsNoSlot(t *testing.T) {
+	b := stack.StartBroker(t, stack.Options{})
+	_, app := b.Owner()
+	pr := kit.NewProject(t, app, "Codex slots")
+	b.StartCoordinator(kit.CoordStart)
+	m := b.Pair(app, stack.MachineOpts{
+		Name: "cx", Role: "code", Idle: 2 * time.Second,
+		Scenario: `{"rules":[{"match":["start: openai"],"steps":[{"text":"Signed in and done."}]}]}`,
+		ExtraEnv: []string{"FAKE_CODEX_SIGNED_OUT=1"},
+	})
+	kit.SaveSettings(app, func(st *pb.Settings) { st.MaxParallelPerSubscription = 1 })
+	one := kit.StartThread(t, app, pr.Id, "start: openai one")
+	kit.WaitState(t, app, pr.Id, one.Id, "needs_you")
+	two := kit.StartThread(t, app, pr.Id, "start: openai two")
+	if w := kit.WaitState(t, app, pr.Id, two.Id, "needs_you"); w.Reason != "Waiting for you to sign in to ChatGPT" {
+		t.Fatalf("the second thread waits on %q", w.Reason)
+	}
+	if err := os.WriteFile(filepath.Join(m.FakeDir, "codex-device-ok"), nil, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	for _, th := range []*pb.Thread{one, two} {
+		stack.Eventually(t, 60*time.Second, "the thread ran after the sign-in", func() bool {
+			txt := app.Text("thread:" + th.Id)
+			return len(txt) > 0 && txt[len(txt)-1] == "Signed in and done."
+		})
+	}
 }

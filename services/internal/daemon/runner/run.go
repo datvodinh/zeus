@@ -23,18 +23,7 @@ type run struct {
 	spool    *spool.Spool
 	cwd      string
 	// fresh is set when this run made the thread's worktree, so it may still move it to its base branch.
-	fresh     bool
-	keyHelper bool
-	// shared is the shared sign-in the lease carried, opened here (a Codex token, a login file or Claude's token),
-	// if any; sharedID names it and keeper is the key of the computer that keeps it. sharedPath is where a login
-	// file was written, to send it back if the CLI renewed it.
-	shared     *pb.LoginGrant
-	sharedID   string
-	keeper     *pb.BoxKey
-	sharedPath string
-	// waitLogin is the shared sign-in this run waits for when it has ended or the computer that keeps it is off,
-	// and this computer has no sign-in of its own.
-	waitLogin string
+	fresh bool
 	// halt closes when the run is told to stop.
 	halt chan struct{}
 
@@ -151,7 +140,6 @@ func (r *run) drain(ctx context.Context) {
 }
 
 func (r *run) finish(ctx context.Context, state, msg string) {
-	r.sendSharedBack(ctx)
 	select {
 	case <-r.ended:
 		return

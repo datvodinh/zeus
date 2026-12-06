@@ -7,7 +7,6 @@ package protocol.v1;
 import "protocol/v1/common.proto";
 import "protocol/v1/files.proto";
 import "protocol/v1/git.proto";
-import "protocol/v1/logins.proto";
 import "protocol/v1/schedules.proto";
 
 option go_package = "example.com/app/services/gen/protocolv1;protocolv1";
@@ -24,7 +23,8 @@ message StreamEvent {
   string kind = 6;
   // chat: shown in the conversation | details: only in Details (placement, moves, sessions). Set by the broker.
   string visibility = 7;
-  reserved 28;
+  // 46, 47: login.step and login.changed, of sign-ins the broker ran (removed 2026-12-06).
+  reserved 28, 46, 47;
   oneof body {
     ChatMessage chat_message = 10;
     ThreadStarted thread_started = 11;
@@ -61,8 +61,6 @@ message StreamEvent {
     ProjectChanged project_changed = 43;
     ProjectRemoved project_removed = 44;
     ModelsUpdated models_updated = 45;
-    LoginStep login_step = 46;
-    LoginChanged login_changed = 47;
     PullRequestChanged pull_request_changed = 48;
     Relay relay = 49;
     Other other = 99;
@@ -403,30 +401,6 @@ message LoginRequired {
   int64 expires_ms = 6;
   // paste: no code to type on the page; the page shows one to paste back here (LoginCode).
   bool paste = 7;
-}
-
-// LoginStep is login.step on the fleet stream: what the sign-in shows now, as the terminal would.
-message LoginStep {
-  string id = 1;
-  string harness = 2;
-  // open_url (a page to open) | confirm_code (a page and a code to confirm there) | paste_code (paste what the page
-  // shows) | pick | done | failed
-  string kind = 3;
-  string url = 4;
-  string code = 5;
-  repeated string options = 6;
-  int64 expires_ms = 7;
-  // The terminal command, shown under the title.
-  string command = 8;
-  // The computer the sign-in runs on.
-  string machine_name = 9;
-  // For failed: why.
-  string error = 10;
-}
-
-// LoginChanged is login.changed on the fleet stream: the harness's sign-in as it stands.
-message LoginChanged {
-  Login login = 1;
 }
 
 // ModelsUpdated is models.updated on the fleet stream: a harness's catalog changed; ask models.list again.

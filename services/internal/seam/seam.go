@@ -5,7 +5,6 @@ package seam
 
 import (
 	"context"
-	"errors"
 	"net/http"
 	"time"
 
@@ -15,36 +14,14 @@ import (
 	"example.com/app/services/internal/db/gen/store"
 )
 
-// Grant is a model login for one run or turn: the environment to start the harness with.
-type Grant struct {
-	Env     map[string]string
-	Login   string
-	Expires time.Time
-	// The stored credential behind it (empty for the machine's own sign-in), for the lease record.
-	Kind, Name, CredEnv string
-}
-
-// ErrNoLogin means no subscription token or key is stored; the machine's own login is used.
-var ErrNoLogin = errors.New("no login stored")
-
-// LoginKind is the credential kind of a shared harness sign-in.
-const LoginKind = "agent_login"
-
-// PausedSignedOut is why a thread stopped when you signed out of the shared sign-in it ran on.
-const PausedSignedOut = "Signed out"
-
-// Leases hands out stored secrets.
+// Leases hands out stored secrets for outside systems. Never a model sign-in or key: the control side stores none,
+// and an agent runs on what its own computer is signed in with.
 type Leases interface {
-	ModelLogin(ctx context.Context, harness, model string, useAPIKey bool) (Grant, error)
-	HasAPIKey(ctx context.Context, provider string) bool
 	Named(ctx context.Context, kind, name, env string) (string, error)
 }
 
-// Logins are the shared harness sign-ins.
+// Logins shows the device-code sign-in a coordinator's host runs on its own computer.
 type Logins interface {
-	// Lease fills l with the shared sign-in for a run or turn on d; false when there is none to give.
-	Lease(ctx context.Context, d *computers.Machine, h, model, ref string, l *pb.Lease) bool
-	Shared(ctx context.Context, h string) (store.SharedLogin, error)
 	CoordinatorReport(ctx context.Context, l *pb.LoginReport)
 }
 
@@ -55,6 +32,9 @@ type Credentials interface {
 	// Scopes are the secrets of an environment by name, with the computers and agents each is for: never a value.
 	// Placement reads them to know which computer can have what a thread needs.
 	Scopes(ctx context.Context, env string) []store.ListCredentialsForEnvRow
+	// Connections are the connections as an agent may read them: name, environment, description, the variables
+	// their values reach a run as, and scope. Never a value.
+	Connections(ctx context.Context) []*pb.CredentialInfo
 }
 
 // Models are the model lists each harness reported.

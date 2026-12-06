@@ -55,44 +55,6 @@ func (q *Queries) DeleteCredential(ctx context.Context, arg DeleteCredentialPara
 	return err
 }
 
-const deleteSharedLogin = `-- name: DeleteSharedLogin :exec
-DELETE FROM shared_logins WHERE harness = $1
-`
-
-func (q *Queries) DeleteSharedLogin(ctx context.Context, harness string) error {
-	_, err := q.db.Exec(ctx, deleteSharedLogin, harness)
-	return err
-}
-
-const findCredentialSealed = `-- name: FindCredentialSealed :one
-SELECT kind, name, env, provider, value_sealed, expires_at, updated_at, machines, agents, lease_s, ask_each_time, hint FROM credentials WHERE kind = $1 AND provider = $2 ORDER BY updated_at DESC LIMIT 1
-`
-
-type FindCredentialSealedParams struct {
-	Kind     string
-	Provider string
-}
-
-func (q *Queries) FindCredentialSealed(ctx context.Context, arg FindCredentialSealedParams) (Credential, error) {
-	row := q.db.QueryRow(ctx, findCredentialSealed, arg.Kind, arg.Provider)
-	var i Credential
-	err := row.Scan(
-		&i.Kind,
-		&i.Name,
-		&i.Env,
-		&i.Provider,
-		&i.ValueSealed,
-		&i.ExpiresAt,
-		&i.UpdatedAt,
-		&i.Machines,
-		&i.Agents,
-		&i.LeaseS,
-		&i.AskEachTime,
-		&i.Hint,
-	)
-	return i, err
-}
-
 const getCredentialScope = `-- name: GetCredentialScope :one
 SELECT kind, name, env, provider, machines, agents, lease_s, ask_each_time FROM credentials WHERE kind = $1 AND name = $2 AND env = $3
 `
@@ -131,7 +93,7 @@ func (q *Queries) GetCredentialScope(ctx context.Context, arg GetCredentialScope
 }
 
 const getCredentialSealed = `-- name: GetCredentialSealed :one
-SELECT kind, name, env, provider, value_sealed, expires_at, updated_at, machines, agents, lease_s, ask_each_time, hint FROM credentials WHERE kind = $1 AND name = $2 AND env = $3
+SELECT kind, name, env, provider, value_sealed, expires_at, updated_at, machines, agents, lease_s, ask_each_time, hint, description FROM credentials WHERE kind = $1 AND name = $2 AND env = $3
 `
 
 type GetCredentialSealedParams struct {
@@ -156,29 +118,31 @@ func (q *Queries) GetCredentialSealed(ctx context.Context, arg GetCredentialSeal
 		&i.LeaseS,
 		&i.AskEachTime,
 		&i.Hint,
+		&i.Description,
 	)
 	return i, err
 }
 
-const getSharedLogin = `-- name: GetSharedLogin :one
-SELECT harness, machine_id, account, plan, expires_at, renewed_at, state, hint, pending FROM shared_logins WHERE harness = $1
+const keepCredentialValues = `-- name: KeepCredentialValues :exec
+DELETE FROM credential_values WHERE kind = $1 AND name = $2 AND env = $3 AND key <> ALL($4::text[])
 `
 
-func (q *Queries) GetSharedLogin(ctx context.Context, harness string) (SharedLogin, error) {
-	row := q.db.QueryRow(ctx, getSharedLogin, harness)
-	var i SharedLogin
-	err := row.Scan(
-		&i.Harness,
-		&i.MachineID,
-		&i.Account,
-		&i.Plan,
-		&i.ExpiresAt,
-		&i.RenewedAt,
-		&i.State,
-		&i.Hint,
-		&i.Pending,
+type KeepCredentialValuesParams struct {
+	Kind string
+	Name string
+	Env  string
+	Keep []string
+}
+
+// Removes the values of a credential whose keys are not in keep.
+func (q *Queries) KeepCredentialValues(ctx context.Context, arg KeepCredentialValuesParams) error {
+	_, err := q.db.Exec(ctx, keepCredentialValues,
+		arg.Kind,
+		arg.Name,
+		arg.Env,
+		arg.Keep,
 	)
-	return i, err
+	return err
 }
 
 const leaseRevoked = `-- name: LeaseRevoked :one
@@ -198,8 +162,46 @@ func (q *Queries) LeaseRevoked(ctx context.Context, arg LeaseRevokedParams) (int
 	return column_1, err
 }
 
+const listAllCredentialValuesSealed = `-- name: ListAllCredentialValuesSealed :many
+SELECT kind, name, env, key, value_sealed FROM credential_values ORDER BY kind, name, env, key
+`
+
+type ListAllCredentialValuesSealedRow struct {
+	Kind        string
+	Name        string
+	Env         string
+	Key         string
+	ValueSealed []byte
+}
+
+func (q *Queries) ListAllCredentialValuesSealed(ctx context.Context) ([]ListAllCredentialValuesSealedRow, error) {
+	rows, err := q.db.Query(ctx, listAllCredentialValuesSealed)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListAllCredentialValuesSealedRow
+	for rows.Next() {
+		var i ListAllCredentialValuesSealedRow
+		if err := rows.Scan(
+			&i.Kind,
+			&i.Name,
+			&i.Env,
+			&i.Key,
+			&i.ValueSealed,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listCredentialInfo = `-- name: ListCredentialInfo :many
-SELECT kind, name, env, provider, expires_at, updated_at, machines, agents, lease_s, ask_each_time, hint
+SELECT kind, name, env, provider, expires_at, updated_at, machines, agents, lease_s, ask_each_time, hint, description
 FROM credentials ORDER BY env, kind, name
 `
 
@@ -215,6 +217,7 @@ type ListCredentialInfoRow struct {
 	LeaseS      int32
 	AskEachTime bool
 	Hint        string
+	Description string
 }
 
 func (q *Queries) ListCredentialInfo(ctx context.Context) ([]ListCredentialInfoRow, error) {
@@ -237,6 +240,45 @@ func (q *Queries) ListCredentialInfo(ctx context.Context) ([]ListCredentialInfoR
 			&i.Agents,
 			&i.LeaseS,
 			&i.AskEachTime,
+			&i.Hint,
+			&i.Description,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listCredentialKeys = `-- name: ListCredentialKeys :many
+SELECT kind, name, env, key, hint FROM credential_values ORDER BY kind, name, env, key
+`
+
+type ListCredentialKeysRow struct {
+	Kind string
+	Name string
+	Env  string
+	Key  string
+	Hint string
+}
+
+func (q *Queries) ListCredentialKeys(ctx context.Context) ([]ListCredentialKeysRow, error) {
+	rows, err := q.db.Query(ctx, listCredentialKeys)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListCredentialKeysRow
+	for rows.Next() {
+		var i ListCredentialKeysRow
+		if err := rows.Scan(
+			&i.Kind,
+			&i.Name,
+			&i.Env,
+			&i.Key,
 			&i.Hint,
 		); err != nil {
 			return nil, err
@@ -289,9 +331,53 @@ func (q *Queries) ListCredentialNames(ctx context.Context) ([]ListCredentialName
 	return items, nil
 }
 
+const listCredentialValuesSealed = `-- name: ListCredentialValuesSealed :many
+SELECT kind, name, env, key, value_sealed FROM credential_values WHERE kind = $1 AND name = $2 AND env = $3 ORDER BY key
+`
+
+type ListCredentialValuesSealedParams struct {
+	Kind string
+	Name string
+	Env  string
+}
+
+type ListCredentialValuesSealedRow struct {
+	Kind        string
+	Name        string
+	Env         string
+	Key         string
+	ValueSealed []byte
+}
+
+func (q *Queries) ListCredentialValuesSealed(ctx context.Context, arg ListCredentialValuesSealedParams) ([]ListCredentialValuesSealedRow, error) {
+	rows, err := q.db.Query(ctx, listCredentialValuesSealed, arg.Kind, arg.Name, arg.Env)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListCredentialValuesSealedRow
+	for rows.Next() {
+		var i ListCredentialValuesSealedRow
+		if err := rows.Scan(
+			&i.Kind,
+			&i.Name,
+			&i.Env,
+			&i.Key,
+			&i.ValueSealed,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listCredentialsForEnv = `-- name: ListCredentialsForEnv :many
 SELECT kind, name, env, provider, machines, agents, lease_s, ask_each_time FROM credentials
-WHERE kind IN ('env_var', 'api_key', 'ssh_key', 'login', 'secret') AND env = $1 ORDER BY name
+WHERE kind IN ('connection', 'env_var', 'ssh_key', 'login', 'secret') AND env = $1 ORDER BY name
 `
 
 type ListCredentialsForEnvRow struct {
@@ -425,40 +511,6 @@ func (q *Queries) ListLiveLeases(ctx context.Context) ([]ListLiveLeasesRow, erro
 	return items, nil
 }
 
-const listSharedLoginsKeptBy = `-- name: ListSharedLoginsKeptBy :many
-SELECT harness, machine_id, account, plan, expires_at, renewed_at, state, hint, pending FROM shared_logins WHERE machine_id = $1
-`
-
-func (q *Queries) ListSharedLoginsKeptBy(ctx context.Context, machineID string) ([]SharedLogin, error) {
-	rows, err := q.db.Query(ctx, listSharedLoginsKeptBy, machineID)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	var items []SharedLogin
-	for rows.Next() {
-		var i SharedLogin
-		if err := rows.Scan(
-			&i.Harness,
-			&i.MachineID,
-			&i.Account,
-			&i.Plan,
-			&i.ExpiresAt,
-			&i.RenewedAt,
-			&i.State,
-			&i.Hint,
-			&i.Pending,
-		); err != nil {
-			return nil, err
-		}
-		items = append(items, i)
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	return items, nil
-}
-
 const putCredential = `-- name: PutCredential :exec
 INSERT INTO credentials (kind, name, env, provider, value_sealed, expires_at)
 VALUES ($1, $2, $3, $4, $5, $6)
@@ -486,29 +538,28 @@ func (q *Queries) PutCredential(ctx context.Context, arg PutCredentialParams) er
 	return err
 }
 
-const putSharedLogin = `-- name: PutSharedLogin :exec
-INSERT INTO shared_logins (harness, machine_id, account, plan, expires_at, renewed_at, state, hint)
-VALUES ($1, $2, $3, $4, $5, now(), 'ok', '')
-ON CONFLICT (harness) DO UPDATE SET machine_id = excluded.machine_id, account = excluded.account, plan = excluded.plan,
-  expires_at = excluded.expires_at, renewed_at = now(), state = 'ok', hint = '',
-  pending = CASE WHEN shared_logins.machine_id = excluded.machine_id THEN shared_logins.pending END
+const putCredentialValue = `-- name: PutCredentialValue :exec
+INSERT INTO credential_values (kind, name, env, key, value_sealed, hint) VALUES ($1, $2, $3, $4, $5, $6)
+ON CONFLICT (kind, name, env, key) DO UPDATE SET value_sealed = $5, hint = $6, updated_at = now()
 `
 
-type PutSharedLoginParams struct {
-	Harness   string
-	MachineID string
-	Account   string
-	Plan      string
-	ExpiresAt pgtype.Timestamptz
+type PutCredentialValueParams struct {
+	Kind        string
+	Name        string
+	Env         string
+	Key         string
+	ValueSealed []byte
+	Hint        string
 }
 
-func (q *Queries) PutSharedLogin(ctx context.Context, arg PutSharedLoginParams) error {
-	_, err := q.db.Exec(ctx, putSharedLogin,
-		arg.Harness,
-		arg.MachineID,
-		arg.Account,
-		arg.Plan,
-		arg.ExpiresAt,
+func (q *Queries) PutCredentialValue(ctx context.Context, arg PutCredentialValueParams) error {
+	_, err := q.db.Exec(ctx, putCredentialValue,
+		arg.Kind,
+		arg.Name,
+		arg.Env,
+		arg.Key,
+		arg.ValueSealed,
+		arg.Hint,
 	)
 	return err
 }
@@ -549,6 +600,27 @@ UPDATE leases SET revoked_at = now() WHERE run_id = $1 AND revoked_at IS NULL
 
 func (q *Queries) RevokeRunLeases(ctx context.Context, runID string) error {
 	_, err := q.db.Exec(ctx, revokeRunLeases, runID)
+	return err
+}
+
+const setCredentialDescription = `-- name: SetCredentialDescription :exec
+UPDATE credentials SET description = $4 WHERE kind = $1 AND name = $2 AND env = $3
+`
+
+type SetCredentialDescriptionParams struct {
+	Kind        string
+	Name        string
+	Env         string
+	Description string
+}
+
+func (q *Queries) SetCredentialDescription(ctx context.Context, arg SetCredentialDescriptionParams) error {
+	_, err := q.db.Exec(ctx, setCredentialDescription,
+		arg.Kind,
+		arg.Name,
+		arg.Env,
+		arg.Description,
+	)
 	return err
 }
 
@@ -603,31 +675,25 @@ func (q *Queries) SetCredentialSealed(ctx context.Context, arg SetCredentialSeal
 	return err
 }
 
-const setSharedLoginPending = `-- name: SetSharedLoginPending :exec
-UPDATE shared_logins SET pending = $2 WHERE harness = $1
+const setCredentialValueSealed = `-- name: SetCredentialValueSealed :exec
+UPDATE credential_values SET value_sealed = $5 WHERE kind = $1 AND name = $2 AND env = $3 AND key = $4
 `
 
-type SetSharedLoginPendingParams struct {
-	Harness string
-	Pending []byte
+type SetCredentialValueSealedParams struct {
+	Kind        string
+	Name        string
+	Env         string
+	Key         string
+	ValueSealed []byte
 }
 
-func (q *Queries) SetSharedLoginPending(ctx context.Context, arg SetSharedLoginPendingParams) error {
-	_, err := q.db.Exec(ctx, setSharedLoginPending, arg.Harness, arg.Pending)
-	return err
-}
-
-const setSharedLoginState = `-- name: SetSharedLoginState :exec
-UPDATE shared_logins SET state = $2, hint = $3 WHERE harness = $1
-`
-
-type SetSharedLoginStateParams struct {
-	Harness string
-	State   string
-	Hint    string
-}
-
-func (q *Queries) SetSharedLoginState(ctx context.Context, arg SetSharedLoginStateParams) error {
-	_, err := q.db.Exec(ctx, setSharedLoginState, arg.Harness, arg.State, arg.Hint)
+func (q *Queries) SetCredentialValueSealed(ctx context.Context, arg SetCredentialValueSealedParams) error {
+	_, err := q.db.Exec(ctx, setCredentialValueSealed,
+		arg.Kind,
+		arg.Name,
+		arg.Env,
+		arg.Key,
+		arg.ValueSealed,
+	)
 	return err
 }

@@ -251,19 +251,10 @@ final class OnboardingShotsTests: ShotCase {
         see(el("connect"))
         allowNotifications()
         shot("ConnectAI")
-        tap("connect-claude-code")
-        let paste = app.descendants(matching: .any).matching(NSPredicate(format: "identifier == 'sign-in-method' AND label CONTAINS 'Paste a token'")).firstMatch
-        see(paste)
-        paste.tap()
-        type("key-input", "sk-ant-oat01-test-token-0000")
-        tap("sign-in-save")
-        see(el("signed-in-title"), 30)
-        tap("sign-in-done")
-        see(el("connected"))
         tap("connect-github")
         type("github-token", "ghp_test0000000000000000000000000000")
         all("sheet-primary").allElementsBoundByIndex.last { $0.isHittable }?.tap()
-        try await eventually("GitHub is connected") { self.all("connected").count >= 2 }
+        try await eventually("GitHub is connected") { self.all("connected").count >= 1 }
         gone(text("GitHub connected"), 10)
         shot("Connect")
         tap("continue")

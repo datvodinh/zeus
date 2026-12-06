@@ -210,6 +210,23 @@ func (q *Queries) ListProjectHomes(ctx context.Context) ([]ListProjectHomesRow, 
 	return items, nil
 }
 
+const mergeMachineFacts = `-- name: MergeMachineFacts :one
+UPDATE machines SET facts = facts || $1::jsonb WHERE id = $2 RETURNING facts
+`
+
+type MergeMachineFactsParams struct {
+	Patch []byte
+	ID    string
+}
+
+// Sets only the facts keys in $2, so two writers of different keys never undo each other.
+func (q *Queries) MergeMachineFacts(ctx context.Context, arg MergeMachineFactsParams) ([]byte, error) {
+	row := q.db.QueryRow(ctx, mergeMachineFacts, arg.Patch, arg.ID)
+	var facts []byte
+	err := row.Scan(&facts)
+	return facts, err
+}
+
 const putProjectHome = `-- name: PutProjectHome :exec
 INSERT INTO project_homes (project_id, machine_id) VALUES ($1, $2)
 ON CONFLICT (project_id) DO UPDATE SET machine_id = EXCLUDED.machine_id

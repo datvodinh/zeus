@@ -81,6 +81,17 @@ type Credential struct {
 	LeaseS      int32
 	AskEachTime bool
 	Hint        string
+	Description string
+}
+
+type CredentialValue struct {
+	Kind        string
+	Name        string
+	Env         string
+	Key         string
+	ValueSealed []byte
+	Hint        string
+	UpdatedAt   pgtype.Timestamptz
 }
 
 type Device struct {
@@ -364,18 +375,6 @@ type SetupCode struct {
 	UsedAt      pgtype.Timestamptz
 	MachineID   pgtype.Text
 	Description string
-}
-
-type SharedLogin struct {
-	Harness   string
-	MachineID string
-	Account   string
-	Plan      string
-	ExpiresAt pgtype.Timestamptz
-	RenewedAt pgtype.Timestamptz
-	State     string
-	Hint      string
-	Pending   []byte
 }
 
 type StateChange struct {

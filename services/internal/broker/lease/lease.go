@@ -1,16 +1,16 @@
-// Package lease hands out short-lived credentials for one process. It is the only package that reads the vault.
+// Package lease hands out the secrets you stored for outside systems, short-lived, for one process. It is the only
+// package that reads the vault. No model sign-in or key is ever in the vault: an agent runs on what its own computer
+// is signed in with.
 package lease
 
 import (
 	"context"
-	"strings"
 	"time"
 
 	"github.com/jackc/pgx/v5/pgtype"
 
 	"example.com/app/services/internal/broker/vault"
 	"example.com/app/services/internal/db/gen/store"
-	"example.com/app/services/internal/seam"
 )
 
 // Leaser issues leases.
@@ -42,88 +42,6 @@ func Open(ctx context.Context, dir, workspace string, k Keys, q *store.Queries) 
 	return &Leaser{v: v}, nil
 }
 
-// Grant is env for one process.
-type Grant = seam.Grant
-
-// ErrNoLogin means no subscription token or key is stored; the machine's own login is used.
-var ErrNoLogin = seam.ErrNoLogin
-
-// keyEnv is the variable each provider's key goes in for harnesses that take any provider (OpenCode).
-var keyEnv = map[string]string{
-	"anthropic": "ANTHROPIC_API_KEY", "openai": "OPENAI_API_KEY", "openrouter": "OPENROUTER_API_KEY",
-	"google": "GOOGLE_GENERATIVE_AI_API_KEY", "xai": "XAI_API_KEY", "groq": "GROQ_API_KEY", "deepseek": "DEEPSEEK_API_KEY",
-	"mistral": "MISTRAL_API_KEY", "opencode": "OPENCODE_API_KEY",
-}
-
-// ModelLogin returns the env a harness needs for its provider when it runs on an API key. A subscription sign-in is
-// never here: one of your computers keeps it (logins), or the machine uses its own. OpenCode takes the key of the
-// provider its model names ("openrouter/…"); its free models need none.
-func (l *Leaser) ModelLogin(ctx context.Context, harness, model string, useAPIKey bool) (Grant, error) {
-	exp := time.Now().Add(time.Hour)
-	switch harness {
-	case "claude-code":
-		if !useAPIKey {
-			// Subscription first: the shared sign-in a computer keeps, else the machine's own.
-			break
-		}
-		if name, env, key, err := l.v.FindNamed(ctx, "api_key", "anthropic"); err == nil {
-			return Grant{Env: map[string]string{"ANTHROPIC_API_KEY": string(key)}, Login: "api_key", Expires: exp, Kind: "api_key", Name: name, CredEnv: env}, nil
-		}
-	case "computer-use":
-		// The daemon's own agent calls the Messages API: an API key only, never the Claude subscription token.
-		if name, env, key, err := l.v.FindNamed(ctx, "api_key", "anthropic"); err == nil {
-			return Grant{Env: map[string]string{"ANTHROPIC_API_KEY": string(key)}, Login: "api_key", Expires: exp, Kind: "api_key", Name: name, CredEnv: env}, nil
-		}
-	case "codex":
-		if useAPIKey {
-			if name, env, key, err := l.v.FindNamed(ctx, "api_key", "openai"); err == nil {
-				return Grant{Env: map[string]string{"OPENAI_API_KEY": string(key)}, Login: "api_key", Expires: exp, Kind: "api_key", Name: name, CredEnv: env}, nil
-			}
-		}
-	case "opencode":
-		// On an OpenAI model the machine's ChatGPT sign-in through OpenCode comes first; never the Claude subscription.
-		provider, _, _ := strings.Cut(model, "/")
-		if provider == "openai" && !useAPIKey {
-			break
-		}
-		if v := keyEnv[provider]; v != "" {
-			if name, env, key, err := l.v.FindNamed(ctx, "api_key", provider); err == nil {
-				return Grant{Env: map[string]string{v: string(key)}, Login: "api_key", Expires: exp, Kind: "api_key", Name: name, CredEnv: env}, nil
-			}
-		}
-	case "gemini-cli":
-		if name, env, key, err := l.v.FindNamed(ctx, "api_key", "google"); err == nil {
-			return Grant{Env: map[string]string{"GEMINI_API_KEY": string(key)}, Login: "api_key", Expires: exp, Kind: "api_key", Name: name, CredEnv: env}, nil
-		}
-	case "grok-build":
-		if useAPIKey {
-			if name, env, key, err := l.v.FindNamed(ctx, "api_key", "xai"); err == nil {
-				return Grant{Env: map[string]string{"XAI_API_KEY": string(key)}, Login: "api_key", Expires: exp, Kind: "api_key", Name: name, CredEnv: env}, nil
-			}
-		}
-	}
-	// The machine's own sign-in (a subscription) is used.
-	return Grant{Env: map[string]string{}, Login: "subscription", Expires: exp}, ErrNoLogin
-}
-
-// ProviderKeys is every stored provider key in the variable OpenCode reads it from, so its model list shows each
-// provider you can run.
-func (l *Leaser) ProviderKeys(ctx context.Context) map[string]string {
-	out := map[string]string{}
-	for provider, v := range keyEnv {
-		if _, _, key, err := l.v.FindNamed(ctx, "api_key", provider); err == nil {
-			out[v] = string(key)
-		}
-	}
-	return out
-}
-
-// HasAPIKey says whether a fallback key exists for a provider.
-func (l *Leaser) HasAPIKey(ctx context.Context, provider string) bool {
-	_, err := l.v.Find(ctx, "api_key", provider)
-	return err == nil
-}
-
 // Put stores a credential (write-only from the app).
 func (l *Leaser) Put(ctx context.Context, kind, name, env, provider, value string, expires time.Time) error {
 	ts := pgtype.Timestamptz{}
@@ -143,4 +61,22 @@ func (l *Leaser) Secret(ctx context.Context, name, env string) (string, error) {
 func (l *Leaser) Named(ctx context.Context, kind, name, env string) (string, error) {
 	b, err := l.v.Get(ctx, kind, name, env)
 	return string(b), err
+}
+
+// PutValue stores one value of a connection (write-only from the app).
+func (l *Leaser) PutValue(ctx context.Context, kind, name, env, key, value, hint string) error {
+	return l.v.PutValue(ctx, kind, name, env, key, []byte(value), hint)
+}
+
+// Values reads every value of a connection for a run's lease, by the variable each reaches the run as.
+func (l *Leaser) Values(ctx context.Context, kind, name, env string) (map[string]string, error) {
+	m, err := l.v.Values(ctx, kind, name, env)
+	if err != nil {
+		return nil, err
+	}
+	out := make(map[string]string, len(m))
+	for k, v := range m {
+		out[k] = string(v)
+	}
+	return out, nil
 }

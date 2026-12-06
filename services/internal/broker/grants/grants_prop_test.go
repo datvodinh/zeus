@@ -20,6 +20,11 @@ import (
 type vaulted map[string]string
 
 func (v vaulted) RecordLease(context.Context, string, string, string, store.Run, time.Time) {}
+
+func (v vaulted) Connections(context.Context) []*pb.CredentialInfo {
+	return nil
+}
+
 func (v vaulted) LeaseSecrets(_ context.Context, _ *computers.Machine, _ store.Run, _ []string, env map[string]string) {
 	maps.Copy(env, v)
 }

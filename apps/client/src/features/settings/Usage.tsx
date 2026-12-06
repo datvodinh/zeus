@@ -2,8 +2,9 @@ import type { Settings } from "@app/protocol";
 import { Grp } from "../../components/form/Grp.tsx";
 import { MCell } from "../../components/form/MCell.tsx";
 import { Meter } from "../../components/form/Meter.tsx";
-import { useView } from "../../hooks/useClient.ts";
+import { useLoad, useView } from "../../hooks/useClient.ts";
 import { clock, dayTime } from "../../lib/format.ts";
+import { harnessName } from "../../lib/names.ts";
 import { Advanced } from "./Advanced.tsx";
 import type { Save } from "./General.tsx";
 
@@ -29,6 +30,12 @@ function meterName(login: string, provider: string, window: string): string {
  */
 export function Usage({ s, save }: { s: Settings; save: Save }) {
   const fleet = useView(["fleet"], (c) => c.core.fleet());
+  const machines = useLoad((c) => c.call("machineList", {}, "machines"), []);
+  // Each agent, with the workers it is signed in on.
+  const on = new Map<string, string[]>();
+  for (const m of machines.data?.machines ?? [])
+    for (const si of m.signIns)
+      if (si.state === "yes") on.set(si.harness, [...(on.get(si.harness) ?? []), m.name]);
   const meters = fleet.usage.toSorted((a, b) => a.login.localeCompare(b.login));
   return (
     <>
@@ -49,6 +56,19 @@ export function Usage({ s, save }: { s: Settings; save: Save }) {
           );
         })}
         {meters.length === 0 && <MCell label="No usage reported yet" testId="usage-empty" />}
+      </Grp>
+      <Grp head="Signed in on" testId="usage-signins">
+        {[...on]
+          .toSorted(([a], [b]) => a.localeCompare(b))
+          .map(([h, names]) => (
+            <MCell
+              key={h}
+              label={harnessName[h] ?? h}
+              value={names.toSorted((a, b) => a.localeCompare(b)).join(", ")}
+              testId={`usage-signin-${h}`}
+            />
+          ))}
+        {on.size === 0 && <MCell label="No worker says it is signed in" testId="usage-signins-empty" />}
       </Grp>
       <div>
         <div className="mh">Limits</div>

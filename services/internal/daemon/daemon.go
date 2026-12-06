@@ -4,7 +4,6 @@ import (
 	"context"
 	"crypto/ecdh"
 	"crypto/ed25519"
-	"crypto/x509"
 	"errors"
 	"log/slog"
 	"net/http"
@@ -56,8 +55,8 @@ type Config struct {
 	Self string
 	// IdleAfter closes a session's process after its last turn (a later message resumes it).
 	IdleAfter time.Duration
-	// SetupPage is how long one Claude sign-in page waits for its code before a fresh page replaces it.
-	SetupPage time.Duration
+	// SignInLook is how often the daemon looks at which of its agents are signed in. Default one minute.
+	SignInLook time.Duration
 	// Commands this capability node answers.
 	Commands []Command
 	// HealthAfter is how long a new version has to connect before it is rolled back.
@@ -110,21 +109,21 @@ func New(st *State, cfg Config, log *slog.Logger) (*Daemon, error) {
 	if cfg.IdleAfter == 0 {
 		cfg.IdleAfter = 10 * time.Minute
 	}
-	if cfg.SetupPage == 0 {
-		cfg.SetupPage = 30 * time.Minute
+	if cfg.SignInLook == 0 {
+		cfg.SignInLook = time.Minute
 	}
 	if cfg.HealthAfter == 0 {
 		cfg.HealthAfter = time.Minute
 	}
 	d := &Daemon{st: st, cfg: cfg, log: log, connCh: make(chan struct{})}
-	d.logins = logins.New(st.Dir, cfg.HarnessBins, cfg.SetupPage, log, loginsHost{d})
+	d.logins = logins.New(st.Dir, cfg.HarnessBins, log, loginsHost{d})
 	d.desks = desktops.New(cfg.SidecarCmd, cfg.HostScreenCmd, log, desktopsHost{d})
 	d.runner = runner.New(runner.Config{
 		Dir: st.Dir, WorkDir: cfg.WorkDir, Repos: cfg.Repos, HarnessBins: cfg.HarnessBins, Self: cfg.Self,
 		IdleAfter: cfg.IdleAfter, Sandboxes: len(cfg.SidecarCmd) > 0, HostScreen: len(cfg.HostScreenCmd) > 0,
 	}, log, d.logins, d.desks, runnerHost{d})
 	d.coord = coordinator.New(coordinator.Config{
-		Self: cfg.Self, HarnessBins: cfg.HarnessBins, Home: filepath.Join(st.Dir, "coordinator"), OpenGrant: d.logins.OpenGrant,
+		Self: cfg.Self, HarnessBins: cfg.HarnessBins, Home: filepath.Join(st.Dir, "coordinator"),
 		Clones: filepath.Join(st.Dir, "project", "repos"),
 	}, log)
 	d.editors = d.newEditors()
@@ -190,6 +189,7 @@ func (d *Daemon) Run(ctx context.Context) error {
 	defer d.coord.WaitClones()
 	// How busy the computer is, read apart from the heartbeats that carry it.
 	go hardware.Watch(ctx, 10*time.Second)
+	go d.logins.WatchFound(ctx, d.Facts().Harnesses, d.cfg.SignInLook)
 	backoff := time.Second
 	for ctx.Err() == nil {
 		start := time.Now()
@@ -334,18 +334,6 @@ func (d *Daemon) onEvent(ctx context.Context, conn *wire.Conn, ev *pb.Event) {
 		go d.updater.Offer(d.logins.Life(), k.DaemonUpdate)
 	case *pb.Event_CapabilityRun:
 		go d.capabilityRun(context.WithoutCancel(ctx), k.CapabilityRun)
-	case *pb.Event_ClaudeSetup:
-		d.logins.OnClaudeSetup(k.ClaudeSetup)
-	case *pb.Event_LoginRun:
-		d.logins.OnRun(k.LoginRun)
-	case *pb.Event_LoginRenew:
-		d.logins.OnRenew(k.LoginRenew)
-	case *pb.Event_LoginUpdated:
-		d.logins.OnUpdated(k.LoginUpdated)
-	case *pb.Event_LoginSeal:
-		d.logins.OnSeal(k.LoginSeal)
-	case *pb.Event_LoginKeep:
-		d.logins.OnKeep(k.LoginKeep)
 	case *pb.Event_ModelsProbe:
 		go d.logins.OnModelsProbe(d.logins.Life(), k.ModelsProbe)
 	case *pb.Event_EditorStart:
@@ -397,7 +385,7 @@ func (d *Daemon) heartbeat(ctx context.Context, conn *wire.Conn, every time.Dura
 	t := time.NewTicker(every)
 	defer t.Stop()
 	for {
-		if _, err := conn.Call(ctx, &pb.Request{Params: &pb.Request_Heartbeat{Heartbeat: &pb.Heartbeat{Runs: d.runner.IDs(), Load: hardware.Load()}}}); err != nil {
+		if _, err := conn.Call(ctx, &pb.Request{Params: &pb.Request_Heartbeat{Heartbeat: &pb.Heartbeat{Runs: d.runner.IDs(), Load: hardware.Load(), SignIns: d.logins.Found()}}}); err != nil {
 			return
 		}
 		select {
@@ -405,6 +393,7 @@ func (d *Daemon) heartbeat(ctx context.Context, conn *wire.Conn, every time.Dura
 			return
 		case <-conn.Closed():
 			return
+		case <-d.logins.FoundChanged():
 		case <-t.C:
 		}
 	}
@@ -434,13 +423,6 @@ type loginsHost struct{ d *Daemon }
 
 func (h loginsHost) Call(ctx context.Context, req *pb.Request) (*pb.Response, error) {
 	return h.d.call(ctx, req)
-}
-
-func (h loginsHost) Box() *ecdh.PrivateKey          { return h.d.st.box }
-func (h loginsHost) CA() (*x509.Certificate, error) { return h.d.st.caCert() }
-func (h loginsHost) CheckToken(token string, call []byte) error {
-	_, err := h.d.checkToken(token, call)
-	return err
 }
 
 // runnerHost is what runs need from the daemon.

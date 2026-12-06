@@ -31,15 +31,13 @@ struct InboxScreen: View {
             if nav.compact {
                 let questions = inbox.questions.filter { matches($0) }
                 let setup = ordered.filter { $0.question.isEmpty }
-                let signIns = inbox.logins.filter { SignIn.shared($0.id) != nil }
-                let own = inbox.logins.filter { SignIn.shared($0.id) == nil }
                 Loading(ready: inbox.loaded, failed: client.loadFailure("Inbox", loaded: inbox.loaded, model: model)) {
                     if questions.isEmpty, setup.isEmpty, inbox.logins.isEmpty, query.isEmpty {
                         StateView(scene: .inbox, title: "Nothing needs you")
                     } else if questions.isEmpty, setup.isEmpty, inbox.logins.isEmpty {
                         StateView(scene: .search, title: "No results for \u{201C}\(query)\u{201D}")
                     } else {
-                        phoneList(questions: questions, signIns: signIns, own: own, setup: setup)
+                        phoneList(questions: questions, own: inbox.logins, setup: setup)
                     }
                 } skeleton: {
                     InboxSkeleton()
@@ -97,10 +95,10 @@ struct InboxScreen: View {
 
     /// The Inbox on iPhone (design system 3): question panels under "Needs you", each with its project and thread
     /// above it, then setup tasks (pairing a computer, a sign-in) as grouped rows.
-    private func phoneList(questions: [QuestionVm], signIns: [LoginVm], own: [LoginVm], setup: [ApprovalVm]) -> some View {
+    private func phoneList(questions: [QuestionVm], own: [LoginVm], setup: [ApprovalVm]) -> some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
-                if !questions.isEmpty || !signIns.isEmpty {
+                if !questions.isEmpty {
                     Text("Needs you").font(.scaled(size: 15, weight: .semibold)).foregroundStyle(Theme.text2)
                         .padding(.leading, 6).padding(.top, 4).padding(.bottom, 8)
                     VStack(alignment: .leading, spacing: 18) {
@@ -120,23 +118,6 @@ struct InboxScreen: View {
                             .accessibilityElement(children: .contain)
                             .accessibilityIdentifier("inbox-question")
                         }
-                        ForEach(signIns, id: \.id) { l in
-                            let n = SignIn.waiting(l.harness, model, client)
-                            VStack(alignment: .leading, spacing: 8) {
-                                HStack(alignment: .firstTextBaseline) {
-                                    Text(n > 0 ? "\(Fmt.harness(l.harness)) \u{00B7} \(n == 1 ? "1 thread" : "\(n) threads")" : Fmt.harness(l.harness))
-                                        .lineLimit(1)
-                                    Spacer(minLength: 8)
-                                    if l.createdMs > 0 { Text(Fmt.age(l.createdMs)).font(Theme.mono(15)) }
-                                }
-                                .font(.scaled(size: 16))
-                                .foregroundStyle(Theme.text2)
-                                .padding(.horizontal, 6)
-                                SignInPanel(harness: l.harness, waiting: n)
-                            }
-                            .accessibilityElement(children: .contain)
-                            .accessibilityIdentifier("inbox-sign-in")
-                        }
                     }
                 }
                 if !setup.isEmpty || !own.isEmpty {
@@ -150,7 +131,7 @@ struct InboxScreen: View {
                             InboxCard(approval: a, settled: Held.shared.settled[a.id]?.word)
                         }
                     }
-                    .padding(.top, questions.isEmpty && signIns.isEmpty ? 0 : 22)
+                    .padding(.top, questions.isEmpty ? 0 : 22)
                 }
             }
             .padding(.horizontal, Theme.S.edge)
@@ -219,16 +200,11 @@ struct InboxScreen: View {
         HStack(spacing: 10) {
             VStack(alignment: .leading, spacing: Theme.mac ? 2 : 3) {
                 Text(l.machineName).font(Theme.F.inboxMeta).foregroundStyle(Theme.text2).lineLimit(1)
-                Text("Sign in to \(Fmt.loginName(l.harness))\(l.machine == "coordinator" ? " for the coordinator" : l.paste ? " for every machine" : "")")
+                Text("Sign in to \(Fmt.loginName(l.harness))\(l.machine == "coordinator" ? " for the coordinator" : "")")
                     .font(Theme.F.inboxAction)
                     .lineLimit(1)
-                if l.paste {
-                    Text("Then paste the code the page shows").font(Theme.F.inboxMeta).foregroundStyle(Theme.text2)
-                    PasteCodeField(id: l.id).padding(.top, 8)
-                } else {
-                    Text(l.code).font(Theme.F.inboxActionMono).foregroundStyle(Theme.text2)
-                        .textSelection(.enabled)
-                }
+                Text(l.code).font(Theme.F.inboxActionMono).foregroundStyle(Theme.text2)
+                    .textSelection(.enabled)
             }
             Spacer(minLength: 8)
             Button("Open") { if let u = URL(string: l.url) { openURL(u) } }

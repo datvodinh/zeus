@@ -7,6 +7,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"slices"
+	"strconv"
 	"strings"
 	"time"
 )
@@ -105,7 +106,12 @@ func (f *fake) runTurn(prompt string) {
 }
 
 func (f *fake) rateLimit(status string, util float64) {
-	reset := time.Now().Add(time.Hour).Unix()
+	// FAKE_RESET_S: the limit resets this many seconds from now (an hour when unset).
+	in := time.Hour
+	if n, err := strconv.Atoi(os.Getenv("FAKE_RESET_S")); err == nil && n > 0 {
+		in = time.Duration(n) * time.Second
+	}
+	reset := time.Now().Add(in).Unix()
 	f.emit(map[string]any{"type": "rate_limit_event", "rate_limit_info": map[string]any{
 		"status": status, "resetsAt": reset, "rateLimitType": "five_hour",
 		"unifiedWindows": map[string]any{"five_hour": map[string]any{"utilization": util, "resetsAt": reset, "status": status}},

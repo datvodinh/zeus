@@ -19,7 +19,7 @@ import (
 
 // valued are the questions whose answer is a secret.
 var valued = map[string]bool{
-	"leases.model_login": true, "leases.named": true, "credentials.lease_secrets": true,
+	"leases.named": true, "credentials.lease_secrets": true,
 	"github.app_token": true, "github.checks_token": true,
 }
 

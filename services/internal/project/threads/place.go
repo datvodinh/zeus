@@ -171,6 +171,7 @@ func (s *Hub) candidates(ctx context.Context) ([]placement.Machine, error) {
 	}
 	as := s.Agents.List(ctx)
 	vault := map[string][]store.ListCredentialsForEnvRow{}
+	shut := map[string]bool{}
 	var out []placement.Machine
 	for _, m := range rows {
 		f := computers.FactsOf(m)
@@ -189,16 +190,65 @@ func (s *Hub) candidates(ctx context.Context) ([]placement.Machine, error) {
 		if capacity == 0 {
 			capacity = 4
 		}
+		has, noKey := s.signedIn(ctx, agents.Usable(m, f.Harnesses, as), f.SignIns, shut)
 		out = append(out, placement.Machine{
-			ID: m.ID, Name: m.Name, Role: m.Role, Env: m.Env, OS: m.Os, Apps: f.Apps, Harnesses: agents.Usable(m, f.Harnesses, as), Repos: f.Repos,
+			ID: m.ID, Name: m.Name, Role: m.Role, Env: m.Env, OS: m.Os, Apps: f.Apps, Harnesses: has, Repos: f.Repos,
 			Secrets: f.Secrets, Online: online, Approved: m.Status == "approved", Running: int(busy), Capacity: capacity,
-			Sandbox: f.Sandbox, HostScripts: f.HostScripts,
+			Sandbox: f.Sandbox, HostScripts: f.HostScripts, NoKey: noKey,
 		})
 	}
 	return out, nil
 }
 
-// harnessesWithRoom lists harnesses whose login can take another run (parallel cap, limits, fallback key).
+// keyOnly are the harnesses with no sign-in of their own here: they run on a provider key in the daemon's
+// environment and nothing else.
+var keyOnly = []string{"gemini-cli", "computer-use"}
+
+// signedIn splits the harnesses a computer has into those a run can start on there and those that only lack a key.
+// The computer's daemon says which agents are signed in on it (rows); the broker holds no sign-in to send instead.
+// A harness with a device sign-in of its own (Claude Code, Codex, OpenCode, Grok Build) is placed whatever the row
+// says: the run raises the sign-in in the Inbox or fails in the CLI's own words. A key-only harness is placed only
+// where the row says yes; a computer whose daemon said nothing of a harness (an older one) is taken at its word.
+// A harness at its limit, or over the daily spend cap on a key, is left out until the reset. shut remembers what
+// was read for a harness and login during one pass.
+func (s *Hub) signedIn(ctx context.Context, has []string, rows []*pb.MachineSignIn, shut map[string]bool) (ok, noKey []string) {
+	for _, h := range has {
+		row := computers.SignIn(rows, h)
+		if slices.Contains(keyOnly, h) && row != nil && row.State != "yes" {
+			noKey = append(noKey, h)
+			continue
+		}
+		login := h + ":subscription"
+		if row.GetKind() == "api_key" {
+			login = h + ":api_key"
+		}
+		closed, seen := shut[login]
+		if !seen {
+			closed = s.atLimit(ctx, login)
+			shut[login] = closed
+		}
+		if !closed {
+			ok = append(ok, h)
+		}
+	}
+	return ok, noKey
+}
+
+// atLimit says whether a login's meter stops new runs now: limited until a reset still to come, or, on a key, at
+// today's spend cap.
+func (s *Hub) atLimit(ctx context.Context, login string) bool {
+	u, err := s.q.GetUsage(ctx, login)
+	if err != nil {
+		return false
+	}
+	if u.Status == "limited" && u.ResetsAt.Valid && u.ResetsAt.Time.After(time.Now()) {
+		return true
+	}
+	return strings.HasSuffix(login, ":api_key") && u.SpendTodayUsd >= s.host.Settings(ctx).DailySpendCapUsd
+}
+
+// harnessesWithRoom lists harnesses that can take another run under their parallel cap. Whether a harness is signed
+// in, at its limit or over the spend cap is asked per computer (signedIn).
 func (s *Hub) harnessesWithRoom(ctx context.Context) []string {
 	st := s.host.Settings(ctx)
 	as := s.Agents.List(ctx)
@@ -211,19 +261,6 @@ func (s *Hub) harnessesWithRoom(ctx context.Context) []string {
 		}
 		if n >= int64(limit) {
 			continue
-		}
-		// The daemon's own computer-use agent runs only on an Anthropic API key under today's cap.
-		if h == "computer-use" && (!s.lease.HasAPIKey(ctx, "anthropic") || s.spendCapped(ctx, h)) {
-			continue
-		}
-		// Gemini CLI runs on a Gemini API key; it has no sign-in of its own here.
-		if h == "gemini-cli" && !s.lease.HasAPIKey(ctx, "google") {
-			continue
-		}
-		if u, err := s.q.GetUsage(ctx, h+":subscription"); err == nil && u.Status == "limited" && u.ResetsAt.Valid && u.ResetsAt.Time.After(time.Now()) {
-			if !s.lease.HasAPIKey(ctx, ProviderOf(h, "")) {
-				continue
-			}
 		}
 		out = append(out, h)
 	}

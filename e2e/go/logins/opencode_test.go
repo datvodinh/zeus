@@ -44,7 +44,7 @@ func keyHash(k string) string {
 	return hex.EncodeToString(h[:4])
 }
 
-// An OpenCode thread over ACP on a provider API key: the key reaches OpenCode through a config file that is gone
+// An OpenCode thread over ACP on a provider API key from its computer's daemon environment: the key reaches OpenCode through a config file that is gone
 // when the process ends, never through its environment; commands, edits and fetches are permission requests that
 // follow the Inbox rules; the agent tools work over MCP; you can steer; a closed session loads again without its
 // history showing twice.
@@ -54,10 +54,9 @@ func TestOpenCodeOnAPIKey(t *testing.T) {
 	pr := kit.NewProject(t, app, "OpenCode")
 	b.StartCoordinator(coordOpenCode)
 	const key = "sk-or-v1-e2eOpenRouterSecret0123456789"
-	app.Do(&pb.Request_CredentialSet{CredentialSet: &pb.CredentialSet{Kind: "api_key", Provider: "openrouter", Value: key}})
 	m := b.Pair(app, stack.MachineOpts{
 		Name: "oc", Role: "code", Scenario: workerOpenCode, Idle: 3 * time.Second,
-		ExtraEnv: []string{"ANTHROPIC_API_KEY=sk-ant-from-the-persons-shell-0001"},
+		ExtraEnv: []string{"OPENROUTER_API_KEY=" + key, "ANTHROPIC_API_KEY=sk-ant-from-the-persons-shell-0001"},
 	})
 
 	th := kit.StartThread(t, app, pr.Id, "start: oc router")
@@ -239,15 +238,14 @@ func stringsOf(v any) string {
 }
 
 // Where OpenCode's ChatGPT sign-in cannot start, the computer marks it unavailable and the thread goes on at once on
-// the OpenAI API key, without waiting on you; the next thread does not try the sign-in again.
+// the OpenAI API key in its daemon's environment, without waiting on you; the next thread does not try the sign-in again.
 func TestOpenCodeChatGPTUnavailableUsesKey(t *testing.T) {
 	b := stack.StartBroker(t, stack.Options{})
 	_, app := b.Owner()
 	pr := kit.NewProject(t, app, "OpenCode fallback")
 	b.StartCoordinator(coordOpenCode)
 	const key = "sk-proj-e2eOpenCodeFallback0123456789"
-	app.Do(&pb.Request_CredentialSet{CredentialSet: &pb.CredentialSet{Kind: "api_key", Provider: "openai", Value: key}})
-	m := b.Pair(app, stack.MachineOpts{Name: "ocf", Role: "code", Scenario: workerOpenCode})
+	m := b.Pair(app, stack.MachineOpts{Name: "ocf", Role: "code", Scenario: workerOpenCode, ExtraEnv: []string{"OPENAI_API_KEY=" + key}})
 	if err := os.WriteFile(filepath.Join(m.FakeDir, "opencode-device-broken"), nil, 0o600); err != nil {
 		t.Fatal(err)
 	}
@@ -272,10 +270,10 @@ func TestOpenCodeChatGPTUnavailableUsesKey(t *testing.T) {
 	}
 }
 
-// An OpenCode coordinator host leases its model login on every wake. The provider key reaches OpenCode only as a file
-// in the host's own folder and is gone once the turn ends; OpenAI models use the ChatGPT sign-in OpenCode keeps
-// there. Settings refuses a host no login can run and flags one whose key went away, and a wake passes over such a
-// host with one quiet line.
+// An OpenCode coordinator host runs on what its own computer has. A provider key from that daemon's environment
+// reaches OpenCode only as a file in the host's own folder and is gone once the turn ends; OpenAI models use the
+// ChatGPT sign-in OpenCode keeps there. Settings flags a host no computer is signed in for, and a wake passes over
+// such a host with one quiet line.
 func TestCoordinatorOnOpenCode(t *testing.T) {
 	b := stack.StartBroker(t, stack.Options{})
 	_, app := b.Owner()
@@ -289,19 +287,15 @@ func TestCoordinatorOnOpenCode(t *testing.T) {
 		})
 	}
 	st := app.Do(&pb.Request_SettingsGet{SettingsGet: &pb.SettingsGet{}}).GetSettings()
-	st.CoordinatorHosts = []*pb.CoordinatorHost{{Harness: "opencode", Model: "xai/grok-4", Login: "api_key"}, {Harness: "claude-code", Model: "opus", Login: "subscription"}}
-	if _, err := app.Try(&pb.Request_SettingsSet{SettingsSet: st}); err == nil || !strings.Contains(err.Error(), "No login for xai/grok-4") {
-		t.Fatalf("a host with no login was accepted: %v", err)
-	}
+	st.CoordinatorHosts = []*pb.CoordinatorHost{{Harness: "opencode", Model: "xai/grok-4"}, {Harness: "claude-code", Model: "opus"}, {Harness: "gemini-cli", Model: "gemini-3.1-pro-preview"}}
 	const key = "xai-e2eGrokSecret0123456789abcdef"
-	app.Do(&pb.Request_CredentialSet{CredentialSet: &pb.CredentialSet{Kind: "api_key", Provider: "xai", Value: key}})
 	app.Do(&pb.Request_SettingsSet{SettingsSet: st})
 	c := b.StartCoordinator(`{"rules":[
 	 {"match":["hello grok"],"model":"xai/grok-4","steps":[{"cmd":"rm -rf /tmp/x"},{"mcp":"post_message","args":{"text":"Answered on OpenCode."}}]},
 	 {"match":["signed in now"],"model":"openai/gpt-5.5","steps":[{"mcp":"post_message","args":{"text":"Answered on ChatGPT after signing in."}}]},
 	 {"match":["hello chatgpt"],"model":"openai/gpt-5.5","steps":[{"mcp":"post_message","args":{"text":"Answered on ChatGPT."}}]},
 	 {"match":["hello chatgpt"],"model":"opus","steps":[{"mcp":"post_message","args":{"text":"Answered on Claude."}}]}
-	]}`)
+	]}`, "XAI_API_KEY="+key)
 	home := c.CoordinatorHome()
 
 	app.Do(&pb.Request_ChatSend{ChatSend: &pb.ChatSend{Project: pr.Id, Text: "hello grok"}})
@@ -343,16 +337,16 @@ func TestCoordinatorOnOpenCode(t *testing.T) {
 		t.Fatalf("coordinator MCP %v", sess[0]["mcp"])
 	}
 
-	var name string
-	for _, cr := range app.Do(&pb.Request_CredentialList{CredentialList: &pb.CredentialList{}}).GetCredentials().Credentials {
-		if cr.Provider == "xai" {
-			name = cr.Name
-		}
+	// The computer has a key OpenCode can use and none for Gemini: Settings flags the Gemini host and no other.
+	stack.Eventually(t, 30*time.Second, "Settings flags the host with no key anywhere", func() bool {
+		st = app.Do(&pb.Request_SettingsGet{SettingsGet: &pb.SettingsGet{}}).GetSettings()
+		return len(st.CoordinatorHosts) == 3 && st.CoordinatorHosts[2].NoLogin
+	})
+	if st.CoordinatorHosts[0].NoLogin || st.CoordinatorHosts[1].NoLogin {
+		t.Fatalf("Settings flagged a host its computer can run: %v", st.CoordinatorHosts)
 	}
-	app.Do(&pb.Request_CredentialRevoke{CredentialRevoke: &pb.CredentialRevoke{Kind: "api_key", Name: name, Delete: true}})
-	st = app.Do(&pb.Request_SettingsGet{SettingsGet: &pb.SettingsGet{}}).GetSettings()
-	if !st.CoordinatorHosts[0].NoLogin || st.CoordinatorHosts[1].NoLogin {
-		t.Fatalf("Settings should flag the host whose key went away: %v", st.CoordinatorHosts)
+	if n := b.Strings(`SELECT count(*)::text FROM credentials`); n[0] != "0" {
+		t.Fatalf("credentials stored: %v", n)
 	}
 	st.QuietHours = "23:00-06:00"
 	app.Do(&pb.Request_SettingsSet{SettingsSet: st})
@@ -364,7 +358,7 @@ func TestCoordinatorOnOpenCode(t *testing.T) {
 	if err := os.WriteFile(auth, []byte(`{"openai":{"type":"oauth","refresh":"r","access":"a","expires":0}}`), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	st.CoordinatorHosts = []*pb.CoordinatorHost{{Harness: "opencode", Model: "openai/gpt-5.5", Login: "subscription"}, {Harness: "claude-code", Model: "opus", Login: "subscription"}}
+	st.CoordinatorHosts = []*pb.CoordinatorHost{{Harness: "opencode", Model: "openai/gpt-5.5"}, {Harness: "claude-code", Model: "opus"}}
 	app.Do(&pb.Request_SettingsSet{SettingsSet: st})
 	app.Do(&pb.Request_ChatSend{ChatSend: &pb.ChatSend{Project: pr.Id, Text: "hello chatgpt"}})
 	answer("Answered on ChatGPT.")

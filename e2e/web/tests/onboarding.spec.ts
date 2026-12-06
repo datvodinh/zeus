@@ -1,7 +1,7 @@
 import { hostname } from "node:os";
 import { expect, test } from "../support/stack.ts";
 
-test("first run: claim with the setup link, email code, connect Claude, pair a computer, first project", async ({ page, newBroker }) => {
+test("first run: claim with the setup link, email code, where agents sign in, pair a computer, first project", async ({ page, newBroker }) => {
   const b = await newBroker();
   await page.goto(`${b.url}/#setup=${b.setupToken}`);
 
@@ -17,12 +17,14 @@ test("first run: claim with the setup link, email code, connect Claude, pair a c
   await page.getByTestId("code").fill(code);
   await page.getByTestId("email-finish").click();
 
-  // Connect: the Claude subscription token, then on.
-  await expect(page.getByTestId("connect")).toBeVisible();
-  await page.getByTestId("add-claude").click();
-  await page.getByTestId("token").fill("sk-ant-oat01-test-token-0000");
-  await page.getByTestId("sheet-primary").click();
-  await expect(page.getByTestId("claude").getByTestId("connected")).toBeVisible();
+  // Connect: nothing to paste. The page says agents sign in on their workers, then on.
+  const connect = page.getByTestId("connect");
+  await expect(connect.getByRole("heading")).toHaveText("Agents sign in on your workers");
+  await expect(connect.getByTestId("connect-how")).toContainText("sign each agent in on that computer");
+  await expect(connect.getByTestId("connect-how")).toContainText("codex login");
+  await expect(connect.getByTestId("connect-how")).toContainText("under Signed in");
+  await expect(page.getByTestId("add-claude")).toHaveCount(0);
+  await expect(page.getByTestId("add-key")).toHaveCount(0);
   await page.getByTestId("continue").click();
 
   // Pair: one command with its code; the machine checks in and waits for approval.

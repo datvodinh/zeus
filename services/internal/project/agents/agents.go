@@ -76,9 +76,6 @@ func (s *Service) Set(ctx context.Context, who who.Identity, a *pb.Agent) (*pb.A
 	if a.MaxParallel <= 0 {
 		a.MaxParallel = 2
 	}
-	if a.Login == "" {
-		a.Login = "subscription"
-	}
 	as := s.List(ctx)
 	if a.Id == "" {
 		a.Id = ids.New("ag")

@@ -57,6 +57,15 @@ type MachineOpts struct {
 	OwnRecords bool
 }
 
+// NoModelKeys clears every model key and token variable a daemon reads, whatever the shell running the tests holds.
+func NoModelKeys() []string {
+	return []string{
+		"CLAUDE_CODE_OAUTH_TOKEN=", "ANTHROPIC_AUTH_TOKEN=", "ANTHROPIC_API_KEY=", "OPENAI_API_KEY=", "GEMINI_API_KEY=", "GOOGLE_API_KEY=",
+		"OPENROUTER_API_KEY=", "GOOGLE_GENERATIVE_AI_API_KEY=", "XAI_API_KEY=", "GROQ_API_KEY=", "DEEPSEEK_API_KEY=", "MISTRAL_API_KEY=",
+		"OPENCODE_API_KEY=",
+	}
+}
+
 // FakeSidecar is the sidecar command for the drawn test screen.
 func FakeSidecar() string {
 	return "uv run --quiet --project " + filepath.Join(Root, "sidecars", "sandbox") + " python -m sandbox fake"
@@ -138,7 +147,11 @@ func (b *Broker) PairPending(o MachineOpts, code string) *Machine {
 		m.args = append(m.args, "-repo", k+"="+v)
 	}
 	m.args = append(m.args, o.Args...)
-	m.env = append([]string{"FAKE_SCENARIO=" + m.Scenario, "FAKE_STATE=" + m.FakeDir, "CODEX_HOME=" + b.t.TempDir()}, o.ExtraEnv...)
+	// A daemon runs its agents on what its own computer is signed in with, read from its environment and from the
+	// CLIs' own folders. A test's daemon starts with none of the keys or sign-ins of the person running the tests;
+	// a test gives the computer one through ExtraEnv.
+	m.env = append([]string{"FAKE_SCENARIO=" + m.Scenario, "FAKE_STATE=" + m.FakeDir, "CODEX_HOME=" + b.t.TempDir(), "CLAUDE_CONFIG_DIR=" + b.t.TempDir()}, NoModelKeys()...)
+	m.env = append(m.env, o.ExtraEnv...)
 	if !o.OwnRecords && o.Role != "capability" {
 		m.env = append(m.env, "DAEMON_RECORDS_URL="+b.recordsURL())
 	}
@@ -161,6 +174,9 @@ func (b *Broker) ApprovePairing(app *App, name string) {
 	})
 	app.Do(&pb.Request_ApprovalResolve{ApprovalResolve: &pb.ApprovalResolve{Id: id, Decision: "allow", Scope: "once"}})
 }
+
+// SetEnv adds to the daemon's environment from its next start on (a later value of a variable wins).
+func (m *Machine) SetEnv(env ...string) { m.env = append(m.env, env...) }
 
 // Run starts (or restarts) the daemon.
 func (m *Machine) Run() {

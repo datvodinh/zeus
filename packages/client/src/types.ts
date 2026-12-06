@@ -316,8 +316,6 @@ export interface LoginVm {
   code: string;
   url: string;
   expiresMs: number;
-  /** The page shows a code to paste back here (loginCode) instead of one to type there. */
-  paste: boolean;
   /** When the sign-in started waiting on you. */
   createdMs: number;
 }

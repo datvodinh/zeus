@@ -119,10 +119,6 @@ func madeBy(req *pb.Request) (kind, id string) {
 		if !strings.HasPrefix(p.LoginReport.GetRun(), "wk_") {
 			return "", ""
 		}
-	case *pb.Request_LeaseGet:
-		if p.LeaseGet.GetRun() == "" {
-			return "wake", p.LeaseGet.GetRef()
-		}
 	case *pb.Request_GitCredentialGet:
 		// The computer that keeps a project's clone asks for its credential: the project's records answer.
 		if project := p.GitCredentialGet.GetProject(); project != "" {
@@ -194,7 +190,16 @@ func (r *Routed) Request(ctx context.Context, who auth.Identity, viewer desktops
 	}
 	kind, id := asked(req)
 	if kind == "" {
-		return r.Local.Request(ctx, who, viewer, req)
+		res, ok, err := r.Local.Request(ctx, who, viewer, req)
+		switch req.Params.(type) {
+		case *pb.Request_AgentSet, *pb.Request_AgentDelete:
+			// The computers that hold projects place with your agents: they take the change now, not at the next
+			// second's pass, so a thread started right after it runs where the agent may.
+			if ok && err == nil {
+				r.Homes.Sync(ctx)
+			}
+		}
+		return res, ok, err
 	}
 	if !r.Homes.Settled(ctx, kind, id) {
 		return nil, true, &wire.Error{Code: "unavailable", Message: "the project is moving to its computer", Reason: "moving"}

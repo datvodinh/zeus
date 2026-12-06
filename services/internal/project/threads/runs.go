@@ -193,7 +193,7 @@ func (s *Hub) afterRunEvents(ctx context.Context, r store.Run, evs []*pb.StreamE
 			t = s.KeepPlan(ctx, t, b.Plan.Steps)
 		case *pb.StreamEvent_TurnEnd:
 			ends = append(ends, b.TurnEnd.Reason)
-			if l, _ := s.runLogin.Load(r.ID); l == "api_key" && b.TurnEnd.CostUsd > 0 {
+			if b.TurnEnd.CostUsd > 0 && s.runOn(ctx, r) == "api_key" {
 				_, _ = s.q.AddSpend(ctx, store.AddSpendParams{Login: r.Harness + ":api_key", Provider: ProviderOf(r.Harness, t.Model), Usd: b.TurnEnd.CostUsd})
 			}
 		case *pb.StreamEvent_SessionState:
@@ -231,30 +231,37 @@ func (s *Hub) afterRunEvents(ctx context.Context, r store.Run, evs []*pb.StreamE
 	}
 }
 
-// limited: the subscription ran out mid-turn. With an API key the thread goes on at once on the key; without one it
-// pauses until the reset and then resumes in the same session.
+// limited: the sign-in or key the run was on ran out mid-turn. The thread pauses until the reset and then resumes
+// in the same session; nothing else is tried in its place.
 func (s *Hub) limited(ctx context.Context, r store.Run, t store.Thread) {
 	if d := s.online.Get(pgval.Text(r.MachineID)); d != nil {
 		_ = d.Conn.Push(ctx, &pb.Event{Kind: &pb.Event_RunCancel{RunCancel: &pb.RunCancel{Run: r.ID, Reason: "limit"}}})
 	}
 	_ = s.q.SetRunSummary(ctx, store.SetRunSummaryParams{ID: r.ID, Summary: s.LastAgentText(ctx, t.ID, r.ID)})
 	_, _ = s.SetRunState(ctx, r.ID, "finished")
-	u, err := s.q.GetUsage(ctx, r.Harness+":subscription")
+	u, err := s.q.GetUsage(ctx, r.Harness+":"+s.runOn(ctx, r))
 	reset := time.Now().Add(time.Hour)
 	if err == nil && u.ResetsAt.Valid {
 		reset = u.ResetsAt.Time
 	}
-	if s.lease.HasAPIKey(ctx, ProviderOf(r.Harness, "")) && !s.spendCapped(ctx, r.Harness) {
-		s.Place(ctx, t, nil, "Continue where you stopped. The goal: "+t.Goal)
-		return
-	}
-	s.SetState(ctx, t.ID, "paused", "Waiting for the limit reset at "+reset.Format("15:04"), "Add an API key in Settings to keep going now")
+	s.SetState(ctx, t.ID, "paused", "Waiting for the limit reset at "+reset.Format("15:04"), "It goes on by itself when the limit resets")
 	time.AfterFunc(time.Until(reset)+time.Second, func() { s.ReplacePaused(context.Background()) })
 }
 
-func (s *Hub) spendCapped(ctx context.Context, harness string) bool {
-	u, err := s.q.GetUsage(ctx, harness+":api_key")
-	return err == nil && u.SpendTodayUsd >= s.host.Settings(ctx).DailySpendCapUsd
+// runOn is what a run is on, subscription or api_key: what its computer said with its usage, else what that
+// computer's daemon found for the harness (a key in its environment is api_key).
+func (s *Hub) runOn(ctx context.Context, r store.Run) string {
+	if v, ok := s.runLogin.Load(r.ID); ok && v == "api_key" {
+		return "api_key"
+	} else if ok {
+		return "subscription"
+	}
+	if m, err := s.q.GetMachine(ctx, pgval.Text(r.MachineID)); err == nil {
+		if computers.SignIn(computers.FactsOf(m).SignIns, r.Harness).GetKind() == "api_key" {
+			return "api_key"
+		}
+	}
+	return "subscription"
 }
 
 // turnDone: the agent finished its turn. The thread is done until someone writes to it again.

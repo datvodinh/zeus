@@ -34,7 +34,6 @@ import (
 type Coordinator struct {
 	q      *store.Queries
 	log    *eventlog.Log
-	lease  seam.Leases
 	logger *slog.Logger
 	online *computers.Online
 	host   CoordinatorHost
@@ -70,6 +69,8 @@ type CoordinatorHost interface {
 	Settings(ctx context.Context) *pb.Settings
 	Usages(ctx context.Context) ([]*pb.Usage, error)
 	Machines(ctx context.Context) ([]*pb.Machine, error)
+	// Connections are the outside systems agents may use, without their values.
+	Connections(ctx context.Context) []*pb.CredentialInfo
 	// HostChanged: a project's coordinator computer changed or went on or offline. Its row goes out again, and so do
 	// the rows of the computers named.
 	HostChanged(ctx context.Context, project string, machines ...string)
@@ -79,9 +80,9 @@ type CoordinatorHost interface {
 	MessageProject(ctx context.Context, m seam.ProjectMessage) error
 }
 
-func NewCoordinator(q *store.Queries, log *eventlog.Log, leaser seam.Leases, online *computers.Online, logger *slog.Logger, parts Parts, host CoordinatorHost) *Coordinator {
+func NewCoordinator(q *store.Queries, log *eventlog.Log, online *computers.Online, logger *slog.Logger, parts Parts, host CoordinatorHost) *Coordinator {
 	return &Coordinator{
-		q: q, log: log, lease: leaser, online: online, logger: logger, host: host, Parts: parts,
+		q: q, log: log, online: online, logger: logger, host: host, Parts: parts,
 		wakeKick: make(chan struct{}, 1), inflight: map[string]string{},
 	}
 }
@@ -116,7 +117,7 @@ const (
 
 var readTools = map[string]bool{
 	"list_threads": true, "read_thread": true, "memory_read": true, "memory_search": true, "memory_get": true,
-	"files_list": true, "files_read": true, "files_search": true, "usage": true, "fleet": true,
+	"files_list": true, "files_read": true, "files_search": true, "usage": true, "fleet": true, "connections": true,
 	"schedule_list": true, "schedule_runs": true, "list_projects": true,
 }
 

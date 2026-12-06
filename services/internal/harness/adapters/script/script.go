@@ -15,6 +15,7 @@ import (
 	"time"
 
 	pb "example.com/app/services/gen/protocolv1"
+	"example.com/app/services/internal/common/modelkeys"
 	"example.com/app/services/internal/harness"
 	"example.com/app/services/internal/harness/procgroup"
 )
@@ -42,7 +43,13 @@ func (adapter) Start(ctx context.Context, s harness.Spec) (harness.Process, erro
 	argv := append(append([]string{}, s.Sandbox...), bin, "-c", s.Prompt)
 	cmd := exec.CommandContext(cctx, argv[0], argv[1:]...)
 	cmd.Dir = s.Cwd
-	cmd.Env = os.Environ()
+	// A script has no agent: the model keys in the daemon's own environment are not its to read. One its schedule
+	// named as a secret comes in s.Env.
+	for _, kv := range os.Environ() {
+		if k, _, _ := strings.Cut(kv, "="); !modelkeys.Is(k) {
+			cmd.Env = append(cmd.Env, kv)
+		}
+	}
 	for k, v := range s.Env {
 		cmd.Env = append(cmd.Env, k+"="+v)
 	}

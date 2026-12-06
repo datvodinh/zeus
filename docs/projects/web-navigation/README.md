@@ -1,8 +1,9 @@
 # Web app navigation: projects, workers, connections, usage
 
 > Status, 2026-12-06: In execution. Phases 1 (the web shell, from what the broker already sends), 2 (a worker's
-> hardware, load, description and labels) and 3 (VS Code on a worker, not yet run with a real server) are built;
-> phases 4 to 6 are not started. The owner answered questions 1 to 9; question 10 is open and blocks phase 4.
+> hardware, load, description and labels), 3 (VS Code on a worker, not yet run with a real server) and 4 (the
+> sign-ins found on a worker, no shared sign-in and no model key in the vault, connections with several values) are
+> built; phases 5 and 6 are not started. The owner answered every question (1 to 9 on 2026-12-06, 10 the same day when phase 4 began).
 > Scope: `apps/client` only for the screens; the broker, the daemon and `proto/` for what the screens need that is not
 > on the wire yet; a change to `contract/interaction-contract.md` (sections 5 to 7); no migration decided.
 > Plan: [plan.md](plan.md), which also holds the checklists.
@@ -128,7 +129,8 @@ pages.
 The owner's rule (question 8): the broker stores no Claude or Codex credential of any kind. A sign-in exists only on
 the worker it was made on, and the broker only monitors its usage. Today a sign-in made from the app is kept on one
 computer and handed sealed to your others, and model API keys are credentials in the vault
-([agents.md](../../product/agents.md)). Question 10 asks what happens to both.
+([agents.md](../../product/agents.md)). Question 10 settled both: sharing goes, so each worker is signed in on
+itself, and model API keys leave the vault, so the broker stores no model credential of any kind.
 
 ## What is built and what is new
 
@@ -157,7 +159,7 @@ Checked against `proto/protocol/v1/common.proto` and the pages under `docs/produ
 
 ## Questions
 
-Answered by the owner on 2026-12-06, except question 10.
+Answered by the owner on 2026-12-06.
 
 | # | Question | Answer |
 | --- | --- | --- |
@@ -171,8 +173,4 @@ Answered by the owner on 2026-12-06, except question 10.
 | 8 | Are AI sign-ins Connections or part of Usage? | Neither stores them: no Claude or Codex credential is stored by the broker. A sign-in lives only on its worker, and the broker only monitors its usage |
 | 9 | Is usage by project and by worker recorded? | No: meters only |
 
-Open:
-
-| # | Question | Options | Recommendation |
-| --- | --- | --- | --- |
-| 10 | Answer 8 says a sign-in lives only on its worker. What happens to shared sign-ins (one computer keeps a sign-in and hands it sealed to the others) and to model API keys in the vault? | Remove both, so every worker is signed in by hand; keep sharing between your own workers, since the broker stores nothing there either; keep API keys as connections | Keep sharing between workers and ask about API keys. 50%: the sealed hand-over never rests on the broker, but the answer may have meant each worker alone |
+| 10 | Answer 8 says a sign-in lives only on its worker. What happens to shared sign-ins (one computer keeps a sign-in and hands it sealed to the others) and to model API keys in the vault? | Remove both: every worker is signed in on itself, by hand, and model API keys are set on the worker too. The broker stores no model credential and only shows usage |

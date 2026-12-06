@@ -117,8 +117,8 @@ which secret is still decided by the broker's leases and grants ([security.md](s
 
 What to know before turning it on:
 
-- **A broker that used `vault.key` moves by itself.** On the first start with `-bao` it opens every credential with
-  `vault.key`, seals it with the OpenBao key and stores it again. After that start `vault.key` seals nothing and
+- **A broker that used `vault.key` moves by itself.** On the first start with `-bao` it opens every credential (each
+  value of a connection too) with `vault.key`, seals it with the OpenBao key and stores it again. After that start `vault.key` seals nothing and
   can be deleted. Starting with `-bao` and credentials still under a `vault.key` that is gone stops the broker.
 - **A broker that used `ca.key` moves by itself too.** On the first start with `-bao` it sends the key to OpenBao,
   sealed for OpenBao's own wrapping key, and from then on does not read the file. The CA is the same, so every

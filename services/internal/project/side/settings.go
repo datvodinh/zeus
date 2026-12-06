@@ -11,7 +11,7 @@ import (
 
 func (s *Side) Settings(ctx context.Context) *pb.Settings {
 	st := &pb.Settings{
-		CoordinatorHosts:           []*pb.CoordinatorHost{{Harness: "claude-code", Login: "subscription"}},
+		CoordinatorHosts:           []*pb.CoordinatorHost{{Harness: "claude-code"}},
 		MaxParallelPerSubscription: 3, DailySpendCapUsd: 20, TimeZone: "UTC",
 		SwitchOnLimit: true, SwitchBackAfterReset: true,
 		ApproveProdWith: "hold_passkey", ApprovalsOnPhone: true, QuietHours: "22:00-07:00",

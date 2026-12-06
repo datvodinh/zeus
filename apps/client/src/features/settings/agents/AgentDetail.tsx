@@ -5,16 +5,15 @@ import { MCell } from "../../../components/form/MCell.tsx";
 import { Meter } from "../../../components/form/Meter.tsx";
 import { ModelPopup } from "../../../components/form/ModelPopup.tsx";
 import { Popup } from "../../../components/form/Popup.tsx";
-import { useClient, useLoad, useView } from "../../../hooks/useClient.ts";
+import { useClient, useView } from "../../../hooks/useClient.ts";
 import { clock, dayTime } from "../../../lib/format.ts";
 import { toast } from "../../../lib/toast.ts";
-import { providerOf, subscriptionName } from "./agents.ts";
+import { providerOf } from "./agents.ts";
+import { SignedInOn } from "./SignedInOn.tsx";
 
 export function AgentDetail({ a, onChanged }: { a: Agent; onChanged: () => void }) {
   const c = useClient();
   const fleet = useView(["fleet"], (c) => c.core.fleet());
-  const creds = useLoad((c) => c.call("credentialList", {}, "credentials"), [a.id]);
-  const settings = useLoad((c) => c.call("settingsGet", {}, "settings"), []);
   const save = async (patch: Partial<Agent>) => {
     try {
       await c.request("agentSet", { agent: { ...a, ...patch } });
@@ -24,16 +23,6 @@ export function AgentDetail({ a, onChanged }: { a: Agent; onChanged: () => void 
     }
   };
   const prov = providerOf(a.harness, a.model);
-  const sub = creds.data?.credentials.find((cr) => cr.kind === "claude_token");
-  const key = creds.data?.credentials.find(
-    (cr) => cr.kind === "api_key" && (cr.provider === prov || cr.name === a.loginEnv),
-  );
-  const login =
-    a.login === "api_key"
-      ? a.loginEnv || key?.name || "API key"
-      : prov === "anthropic" && sub
-        ? `Claude subscription${Number(sub.expiresMs) ? ` · expires ${new Date(Number(sub.expiresMs)).toLocaleDateString([], { month: "short", day: "numeric", year: "numeric" })}` : ""}`
-        : (subscriptionName[prov] ?? "Subscription");
   const usage = fleet.usage.filter(
     (u) =>
       u.login.startsWith(`${a.harness}:subscription`) ||
@@ -56,10 +45,7 @@ export function AgentDetail({ a, onChanged }: { a: Agent; onChanged: () => void 
             />
           }
         />
-        <MCell label="Login" value={login} />
-        {a.login !== "api_key" && key && (
-          <MCell label="Fallback" value={`${key.name} · $${settings.data?.dailySpendCapUsd ?? 20} a day`} />
-        )}
+        <SignedInOn harness={a.harness} only={a.machines} />
         <MCell label="Runs on" value={machines.map((m) => m.name).join(", ") || "None"} />
         <MCell
           label="Threads at once"
@@ -73,7 +59,7 @@ export function AgentDetail({ a, onChanged }: { a: Agent; onChanged: () => void 
           }
         />
       </Grp>
-      {a.login !== "api_key" && usage.length > 0 && (
+      {usage.length > 0 && (
         <Grp head="Usage" testId="usage">
           {usage.map((u) => (
             <Meter

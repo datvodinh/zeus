@@ -92,11 +92,11 @@ integration branch into its branch, resolve and push, and then merges again.
 
 It can: reply in chat, start threads, message or steer a thread, read threads, merge its threads' pull requests
 into the integration branch, put a decision card in front of you, change a thread's model to one its CLI lists, resolve, reopen or resume threads, read and write
-project memory, read usage and the fleet, and create, update, run or pause schedules.
+project memory, read usage, the fleet and the connections, and create, update, run or pause schedules.
 
-It cannot: approve anything (it has no route to `approval.resolve`), pick a machine (placement does), read stored
-secrets other than its own host login, touch files or run commands (its host runs with its own tools off), or delete
-a schedule (yours only). Schedules it creates or widens wait in your Inbox.
+It cannot: approve anything (it has no route to `approval.resolve`), pick a machine (placement does), read a stored
+secret (it sees a connection's description and variable names, never a value), touch files or run commands (its
+host runs with its own tools off), or delete a schedule (yours only). Schedules it creates or widens wait in your Inbox.
 
 ## Wakes
 
@@ -131,7 +131,6 @@ sequenceDiagram
   participant C as Daemon (coordinator machine)
   participant H as Host harness
   B->>C: Wake {id, project, kind, envelope, host, resume_session, timeout_ms, context_pack?}
-  C->>B: LeaseGet {host harness, model} (its own login, this wake only)
   C->>C: open a localhost MCP endpoint with a one-wake token
   B->>B: session_state running (the chat shows Thinking)
   C->>H: start (resume the host session if the same host is still in use)
@@ -172,7 +171,7 @@ sequenceDiagram
 The broker holds every host to the brief (`budget` in `project/chat/`), whichever harness it is:
 
 - **Read budget.** A `chat.message` wake gets 5 read calls: `list_threads`, `read_thread`, `memory_read`,
-  `memory_search`, `memory_get`, `files_list`, `files_read`, `files_search`, `usage`, `fleet`, `schedule_list`,
+  `memory_search`, `memory_get`, `files_list`, `files_read`, `files_search`, `usage`, `fleet`, `connections`, `schedule_list`,
   `schedule_runs`, `list_projects`. The 6th is refused with "reply with what you have, or start a thread". Delegating calls never
   count: starting, messaging or steering threads, decisions, resolving, memory curation, schedules, `post_message`.
   Other wakes count their reads but have no budget.
@@ -209,8 +208,8 @@ its connection is lost, so the apps can show Thinking before any output arrives 
 
 ## Hosts and failover
 
-Settings > Agents > Coordinator holds an ordered host list (`Settings.coordinator_hosts`: harness, model, login).
-Default: Claude Code, `opus`, subscription. Built hosts: Claude Code, Codex, and the ACP harnesses (OpenCode, Gemini
+Settings > Agents > Coordinator holds an ordered host list (`Settings.coordinator_hosts`: harness and model).
+Default: Claude Code, `opus`. Built hosts: Claude Code, Codex, and the ACP harnesses (OpenCode, Gemini
 CLI, Grok Build).
 
 On `WakeDone`:
@@ -225,11 +224,21 @@ On `WakeDone`:
 - When the list runs out, the wake fails and the chat says "The coordinator can't answer right now: every host is at
   its limit" (or "no host has a login for its model").
 
-Logins per wake: the host leases its model login like a worker: the Claude token from the computer that keeps it,
-sealed for the computer running the turn (`LeaseGet` with `ref`, the wake), or a provider key from the vault where
-needed. OpenCode hosts get the key in a `{file:}` in the host's own home, removed at turn end;
-an OpenAI model on OpenCode can use a ChatGPT sign-in made for the coordinator (an Inbox row). A host with no usable
-login is skipped and shown as "No login for \<model\>".
+Sign-ins per wake: the host runs on what the coordinator's computer is signed in with, like a worker; the broker
+sends no sign-in and no key (`hostLogin` in `daemon/coordinator/service.go`). Claude Code, Codex and Grok Build run
+on the computer's own sign-in, or on a key their CLI reads from the daemon's environment. Gemini CLI runs on
+`GEMINI_API_KEY` from the daemon's environment; without it the wake ends `no_login` ("No Gemini key on this computer:
+set GEMINI_API_KEY in the daemon's environment"). OpenCode on an OpenAI model runs on the ChatGPT sign-in it keeps in
+the host's own folder, or starts that device sign-in (the Inbox row "… for the coordinator") and takes
+`OPENAI_API_KEY` meanwhile; on another provider it runs on that provider's key from the daemon's environment, written
+to a `{file:}` in the host's own home and removed at turn end; its free `opencode/` models need nothing. A host with
+nothing to run on ends the wake `no_login` and is passed over; the chat says "Coordinator on \<agent\>: no login for
+\<model\>".
+
+Settings shows a host the broker thinks cannot run anywhere: `SettingsGet` sets `no_login` on it when no approved
+computer that can host says `yes` or `unknown` for its harness (a computer whose daemon sends no row counts as
+possible; OpenCode's free models are never flagged), and the apps show "No worker is signed in to \<agent\>".
+Saving the list refuses no host.
 
 ## Tools
 
@@ -253,6 +262,7 @@ Defined in `services/internal/daemon/coordinator/tools.go`, executed by the brok
 | `memory_read` | The older file form (`path` is the subject, `.md` dropped), kept for hosts that learned it |
 | `files_list`, `files_read`, `files_write`, `files_delete`, `files_search` | The project's files ([agents.md](agents.md#worker-sessions)): list by prefix, read text (100 KB), write a short note (4 KB, `if_version`; a newer version keeps both), move to `.trash/`, grep (lines with every word) |
 | `usage`, `fleet` | Usage meters; machines with role, OS, apps, environment and online state, and where set their description, labels and hardware |
+| `connections` | "Check the connections": each connection's name, environment, description and variables (and `only_on` computers when it is limited to some), never a value, with a line saying to name one in `start_thread`'s `needs.secrets` |
 | `schedule_create`, `schedule_update`, `schedule_list`, `schedule_runs`, `schedule_run_now`, `schedule_pause` | Schedules ([threads.md](threads.md#schedules)); active at once, shown in the chat with Pause |
 
 ### Coordinators messaging each other

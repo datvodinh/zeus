@@ -93,6 +93,10 @@ type chatHost struct{ hubHost }
 
 func (h chatHost) Usages(ctx context.Context) ([]*pb.Usage, error) { return h.s.Hub.Usages(ctx) }
 
+func (h chatHost) Connections(ctx context.Context) []*pb.CredentialInfo {
+	return h.s.Hub.Credentials.Connections(ctx)
+}
+
 func (h chatHost) Machines(ctx context.Context) ([]*pb.Machine, error) {
 	return h.s.control.Machines(ctx)
 }

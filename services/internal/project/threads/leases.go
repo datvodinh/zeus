@@ -3,14 +3,10 @@ package threads
 import (
 	"context"
 	"encoding/json"
-	"errors"
-	"slices"
+	"strings"
 	"time"
 
-	"example.com/app/services/internal/seam"
-
 	pb "example.com/app/services/gen/protocolv1"
-	"example.com/app/services/internal/common/wire"
 	"example.com/app/services/internal/computers"
 	"example.com/app/services/internal/db/gen/store"
 	"example.com/app/services/internal/db/pgval"
@@ -18,82 +14,19 @@ import (
 	"example.com/app/services/internal/project/agents"
 )
 
-// RunLease hands a run its model login (subscription first, API key as fallback) and its task token.
+// RunLease hands a run the secrets its thread named (its connections), within each one's scope. Never a model
+// sign-in or key: the control side stores none, and the agent runs on what its own computer is signed in with.
 func (s *Hub) RunLease(ctx context.Context, d *computers.Machine, req *pb.LeaseGet) (*pb.Lease, error) {
 	r, err := s.host.OwnRun(ctx, d, req.Run)
 	if err != nil {
 		return nil, err
 	}
-	if slices.Equal(req.Kinds, []string{"api_key"}) {
-		return s.helperKey(ctx, d, r)
-	}
-	if slices.Equal(req.Kinds, []string{"fallback_key"}) {
-		return s.fallbackKey(ctx, d, r)
-	}
-	useKey := false
-	if u, err := s.q.GetUsage(ctx, r.Harness+":subscription"); err == nil && u.Status == "limited" && u.ResetsAt.Valid && u.ResetsAt.Time.After(time.Now()) {
-		useKey = true
-	}
-	if useKey {
-		st := s.host.Settings(ctx)
-		if u, err := s.q.GetUsage(ctx, r.Harness+":api_key"); err == nil && u.SpendTodayUsd >= st.DailySpendCapUsd {
-			return nil, wire.Errf("unavailable", "the daily API spend cap is reached; waiting for the limit reset")
-		}
-	}
-	g, err := s.lease.ModelLogin(ctx, r.Harness, r.Model, useKey)
-	if err != nil && !errors.Is(err, seam.ErrNoLogin) {
-		return nil, err
-	}
-	s.runLogin.Store(r.ID, g.Login)
-	s.Credentials.RecordLease(ctx, g.Kind, g.Name, g.CredEnv, r, g.Expires)
-	if g.Env == nil {
-		g.Env = map[string]string{}
-	}
+	env := map[string]string{}
 	if t, err := s.q.GetThread(ctx, r.ThreadID); err == nil {
-		s.Credentials.LeaseSecrets(ctx, d, r, NeedsFromJSON(t.Needs).Secrets, g.Env)
+		s.Credentials.LeaseSecrets(ctx, d, r, NeedsFromJSON(t.Needs).Secrets, env)
 	}
-	s.host.Audit(ctx, d.ID, "lease.get", map[string]string{"run": r.ID, "login": g.Login})
-	l := &pb.Lease{Env: g.Env, ExpiresMs: g.Expires.UnixMilli(), Login: g.Login}
-	if s.Logins.Lease(ctx, d, r.Harness, r.Model, r.ID, l) {
-		s.Credentials.RecordLease(ctx, seam.LoginKind, r.Harness, "", r, g.Expires)
-	}
-	// Claude Code on the key reads it through apiKeyHelper, never from its environment.
-	if g.Login == "api_key" && r.Harness == "claude-code" {
-		delete(l.Env, "ANTHROPIC_API_KEY")
-		l.KeyHelper = true
-	}
-	return l, nil
-}
-
-// fallbackKey moves a live run onto its provider's API key when its machine cannot use the subscription sign-in.
-func (s *Hub) fallbackKey(ctx context.Context, d *computers.Machine, r store.Run) (*pb.Lease, error) {
-	if r.State == "finished" || r.State == "failed" {
-		return nil, wire.Errf("forbidden", "this run is over")
-	}
-	g, err := s.lease.ModelLogin(ctx, r.Harness, r.Model, true)
-	if err != nil || g.Login != "api_key" {
-		return nil, wire.Errf("not_found", "no API key for this agent")
-	}
-	s.runLogin.Store(r.ID, g.Login)
-	s.Credentials.RecordLease(ctx, g.Kind, g.Name, g.CredEnv, r, g.Expires)
-	s.host.Audit(ctx, d.ID, "lease.fallback_key", map[string]string{"run": r.ID, "key": g.Name})
-	return &pb.Lease{Env: g.Env, ExpiresMs: g.Expires.UnixMilli(), Login: g.Login}, nil
-}
-
-// helperKey answers the key helper of a run that is on the API key, while the run is live and under the spend cap.
-func (s *Hub) helperKey(ctx context.Context, d *computers.Machine, r store.Run) (*pb.Lease, error) {
-	if v, _ := s.runLogin.Load(r.ID); v != "api_key" || r.State == "finished" || r.State == "failed" {
-		return nil, wire.Errf("forbidden", "this run is not on an API key")
-	}
-	if s.spendCapped(ctx, r.Harness) {
-		return nil, wire.Errf("unavailable", "the daily API spend cap is reached; waiting for the limit reset")
-	}
-	g, err := s.lease.ModelLogin(ctx, r.Harness, r.Model, true)
-	if err != nil || g.Login != "api_key" {
-		return nil, wire.Errf("not_found", "no API key for this agent")
-	}
-	s.host.Audit(ctx, d.ID, "lease.api_key", map[string]string{"run": r.ID, "key": g.Name})
-	return &pb.Lease{Env: map[string]string{"ANTHROPIC_API_KEY": g.Env["ANTHROPIC_API_KEY"]}, ExpiresMs: g.Expires.UnixMilli(), Login: g.Login}, nil
+	s.host.Audit(ctx, d.ID, "lease.get", map[string]string{"run": r.ID})
+	return &pb.Lease{Env: env, ExpiresMs: time.Now().Add(time.Hour).UnixMilli()}, nil
 }
 
 // UsageReport updates one meter and, on a limit, notes it in the thread.
@@ -108,6 +41,11 @@ func (s *Hub) UsageReport(ctx context.Context, u *pb.UsageReport) {
 	resets := pgval.Tsz(time.UnixMilli(u.Usage.ResetsMs))
 	if u.Usage.ResetsMs == 0 {
 		resets.Valid = false
+	}
+	if u.Run != "" {
+		// The run's computer knows what it ran on: its own sign-in, or a key in its daemon's environment.
+		_, kind, _ := strings.Cut(login, ":")
+		s.runLogin.Store(u.Run, kind)
 	}
 	prev, _ := s.q.GetUsage(ctx, login)
 	m, err := s.q.UpsertUsage(ctx, store.UpsertUsageParams{Login: login, Provider: u.Usage.Provider, Utilization: u.Usage.Utilization, WindowName: u.Usage.Window, ResetsAt: resets, Status: u.Usage.Status})
@@ -128,9 +66,6 @@ func (s *Hub) UsageReport(ctx context.Context, u *pb.UsageReport) {
 				until = m.ResetsAt.Time.Format("15:04")
 			}
 			line := "Waiting for the limit reset at " + until
-			if s.lease.HasAPIKey(ctx, ProviderOf(r.Harness, "")) {
-				line = "Using the API key until " + until
-			}
 			s.host.Emit(ctx, eventlog.ThreadStream(r.ThreadID), &pb.StreamEvent{Body: &pb.StreamEvent_QuietLine{QuietLine: &pb.QuietLine{Text: line}}})
 		}
 	}

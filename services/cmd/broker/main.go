@@ -59,7 +59,6 @@ func main() {
 	flag.DurationVar(&cfg.ScheduleRetryBackoff, "schedule-retry", dur("BROKER_SCHEDULE_RETRY", 30*time.Second), "delay before retrying a failed scheduled run")
 	flag.DurationVar(&cfg.PullPoll, "pull-poll", dur("BROKER_PULL_POLL", time.Minute), "ask GitHub about an open pull request this often while an app shows a chat that names it")
 	flag.DurationVar(&cfg.PullIdle, "pull-idle", dur("BROKER_PULL_IDLE", 10*time.Minute), "ask GitHub about an open pull request this often otherwise")
-	flag.DurationVar(&cfg.LoginRenewEvery, "login-renew", dur("BROKER_LOGIN_RENEW", 24*time.Hour), "renew a shared sign-in at least this often")
 	flag.Int64Var(&cfg.CheckpointMaxBytes, "checkpoint-max", num("BROKER_CHECKPOINT_MAX_BYTES", 200<<20), "largest checkpoint a move carries; bigger asks to push a work branch")
 	flag.DurationVar(&cfg.CheckpointKeep, "checkpoint-keep", dur("BROKER_CHECKPOINT_KEEP", 7*24*time.Hour), "keep a resolved thread's checkpoints this long")
 	flag.StringVar(&cfg.VaultKeys.Addr, "bao", env("BROKER_BAO_ADDR", ""), "OpenBao address: keep the keys that seal credentials and the machine CA's key in its Transit engine instead of vault.key and ca.key")

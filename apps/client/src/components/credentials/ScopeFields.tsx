@@ -7,7 +7,7 @@ import { Popup } from "../form/Popup.tsx";
 import { leaseLengths } from "./lease.ts";
 
 export const types = [
-  { kind: "api_key", label: "API Key", icon: "key" },
+  { kind: "connection", label: "Connection", icon: "link" },
   { kind: "env_var", label: "Environment Variable", icon: "term" },
   { kind: "ssh_key", label: "SSH Key", icon: "lock" },
   { kind: "login", label: "Login", icon: "users" },

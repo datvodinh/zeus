@@ -14,7 +14,6 @@ import { navigate } from "../../lib/router.ts";
 import { Detail } from "./ApprovalDetail.tsx";
 import { approveWithUndo, type Resolve, useHeld } from "./held.ts";
 import { MessageDetail } from "./MessageDetail.tsx";
-import { PasteCode } from "./PasteCode.tsx";
 import { actionText, consequence, loginName, monoActions, threadWord } from "./words.ts";
 
 // Inbox: the only place approvals happen. Groups Production, Sign In, Messages and Dev; the detail has the exact action,
@@ -75,18 +74,16 @@ export function InboxScreen({ id: target }: { id?: string }) {
     />
   );
   const loginRow = (l: LoginVm) => (
-    <div key={l.id}>
-      <InboxRow
-        project={l.machineName}
-        thread=""
-        action={`Sign in to ${loginName(l.harness)}${l.machine === "coordinator" ? " for the coordinator" : l.paste ? " for every machine" : ""}`}
-        consequence={l.paste ? "Then paste the code the page shows" : l.code}
-        age=""
-        selected={l.id === signIn}
-        open={{ label: "Open", onClick: () => window.open(l.url, "_blank", "noopener") }}
-      />
-      {l.paste && <PasteCode id={l.id} />}
-    </div>
+    <InboxRow
+      key={l.id}
+      project={l.machineName}
+      thread=""
+      action={`Sign in to ${loginName(l.harness)}${l.machine === "coordinator" ? " for the coordinator" : ""}`}
+      consequence={l.code}
+      age=""
+      selected={l.id === signIn}
+      open={{ label: "Open", onClick: () => window.open(l.url, "_blank", "noopener") }}
+    />
   );
   const showDetail = !!sel && (wide || !!id);
   return (

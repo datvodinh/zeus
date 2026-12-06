@@ -67,9 +67,9 @@ func newFeatures(s *Server, cfg Config, pool *pgxpool.Pool, q *store.Queries) fe
 	f.online = online
 	f.installs = fleet.NewInstalls(fleet.InstallConfig{PublicURL: cfg.PublicURL, DaemonURL: cfg.DaemonURL, DownloadDir: cfg.DownloadDir}, q, online, s.logger)
 	f.pairing = pair
-	f.logins = logins.New(logins.Config{RenewEvery: cfg.LoginRenewEvery, SealWait: cfg.RelayTimeout}, q, s.lease, s.ca, online, s.logger, loginsHost{s})
+	f.logins = logins.New(loginsHost{s})
 	f.credentials = credentials.New(q, s.lease, credentialsHost{s})
-	f.models = models.New(q, s.lease, s.logger, modelsHost{s})
+	f.models = models.New(q, s.logger, modelsHost{s})
 	f.machines = fleet.NewMachines(q, pool, s.ca, online, pair, f.installs, machinesHost{s})
 	f.Side = side.New(side.Config{
 		HandBack: cfg.HandBack, LiveKitURL: cfg.LiveKitURL, LiveKitKey: cfg.LiveKitKey, LiveKitSecret: cfg.LiveKitSecret,

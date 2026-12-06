@@ -13,10 +13,8 @@ import (
 	"flag"
 	"fmt"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"regexp"
-	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -50,45 +48,7 @@ type fake struct {
 	stateDir string
 }
 
-// setupToken acts like `claude setup-token` in a terminal when FAKE_SETUP_TOKEN is set: a sign-in link, then the
-// pasted code; GOOD-CODE prints a long-lived token, anything else fails. Each start gets a fresh link.
-func setupToken() {
-	if os.Getenv("FAKE_SETUP_TOKEN") == "" {
-		fmt.Println("setup-token is not available here")
-		os.Exit(1)
-	}
-	state := os.Getenv("FAKE_STATE")
-	n := 1
-	if b, err := os.ReadFile(filepath.Join(state, "setup-starts")); err == nil {
-		_, _ = fmt.Sscan(string(b), &n)
-		n++
-	}
-	_ = os.WriteFile(filepath.Join(state, "setup-starts"), []byte(strconv.Itoa(n)), 0o600)
-	url := fmt.Sprintf("https://claude.com/cai/oauth/authorize?code=true&client_id=fake&state=s%d", n)
-	fmt.Print("Welcome to Claude Code\r\n\x1b[2mOpening browser to sign in\x1b[0m\r\n")
-	fmt.Printf("Browser didn't open? Use the URL below to sign in\r\n\x1b]8;id=1;%s\x07%s\x1b]8;;\x07\r\nPaste code here if prompted > ", url, url[:60])
-	var line []byte
-	in := bufio.NewReader(os.Stdin)
-	for {
-		c, err := in.ReadByte()
-		if err != nil || c == '\r' || c == '\n' {
-			break
-		}
-		line = append(line, c)
-	}
-	code := strings.TrimSpace(string(line))
-	if code != "GOOD-CODE" {
-		fmt.Print("\r\nOAuth error: Invalid code\r\n")
-		os.Exit(1)
-	}
-	fmt.Print("\r\n\x1b[32m✓ Long-lived authentication token created successfully!\x1b[0m\r\n\r\nYour OAuth token (valid for 1 year):\r\n\r\n\x1b[1msk-ant-oat01-fake-setup-token-0123456789abcdefghij\x1b[0m\r\n\r\nStore this token securely.\r\n")
-}
-
 func main() {
-	if len(os.Args) > 1 && os.Args[1] == "setup-token" {
-		setupToken()
-		return
-	}
 	fs := flag.NewFlagSet("claude", flag.ContinueOnError)
 	var mcpConfig, settings, resume, model, appendSys, tools, allowed, disallowed, inFmt, outFmt, perm, sources string
 	var verbose, partial, strict, printMode bool
@@ -133,11 +93,9 @@ func main() {
 		fmt.Fprintln(os.Stderr, "bad scenario:", err)
 		os.Exit(1)
 	}
-	helperKey := ""
 	if settings != "" {
 		var s struct {
-			APIKeyHelper string `json:"apiKeyHelper"`
-			Hooks        struct {
+			Hooks struct {
 				PreToolUse []struct {
 					Hooks []struct {
 						Command string `json:"command"`
@@ -148,22 +106,13 @@ func main() {
 		if b, err := os.ReadFile(settings); err == nil && json.Unmarshal(b, &s) == nil && len(s.Hooks.PreToolUse) > 0 && len(s.Hooks.PreToolUse[0].Hooks) > 0 {
 			f.hook = s.Hooks.PreToolUse[0].Hooks[0].Command
 		}
-		if s.APIKeyHelper != "" {
-			// Like Claude Code: the key comes from the helper's stdout.
-			out, err := exec.Command("sh", "-c", s.APIKeyHelper).Output()
-			if err != nil {
-				helperKey = "error"
-			} else {
-				helperKey = strings.TrimSpace(string(out))
-			}
-		}
 	}
 	// FAKE_OWN_SIGN_IN names the folder holding the machine's own sign-in. Like the real one, any other config folder
-	// with no token, key or helper is not logged in, and sessions live in the config folder: a resume finds only the
+	// with no token or key is not logged in, and sessions live in the config folder: a resume finds only the
 	// sessions there.
 	if own := os.Getenv("FAKE_OWN_SIGN_IN"); own != "" {
 		dir := os.Getenv("CLAUDE_CONFIG_DIR")
-		if dir != own && os.Getenv("CLAUDE_CODE_OAUTH_TOKEN") == "" && os.Getenv("ANTHROPIC_API_KEY") == "" && helperKey == "" {
+		if dir != own && os.Getenv("CLAUDE_CODE_OAUTH_TOKEN") == "" && os.Getenv("ANTHROPIC_API_KEY") == "" {
 			fmt.Println(`{"type":"result","subtype":"success","is_error":true,"result":"Not logged in · Please run /login"}`)
 			os.Exit(1)
 		}
@@ -183,7 +132,7 @@ func main() {
 		"args": os.Args[1:], "resume": resume, "system": appendSys, "tools": tools, "allowed": allowed, "disallowed": disallowed, "model": model,
 		"has_oauth": os.Getenv("CLAUDE_CODE_OAUTH_TOKEN") != "", "has_api_key": os.Getenv("ANTHROPIC_API_KEY") != "", "isolated": os.Getenv("CLAUDE_CONFIG_DIR") != "", "config_dir": os.Getenv("CLAUDE_CONFIG_DIR"),
 		"oauth_hash": hashOf(os.Getenv("CLAUDE_CODE_OAUTH_TOKEN")), "api_key_hash": hashOf(os.Getenv("ANTHROPIC_API_KEY")),
-		"key_helper": helperKey != "", "helper_key_hash": hashOf(helperKey), "auto_memory_off": os.Getenv("CLAUDE_CODE_DISABLE_AUTO_MEMORY") == "1",
+		"auto_memory_off": os.Getenv("CLAUDE_CODE_DISABLE_AUTO_MEMORY") == "1",
 	})
 	in := bufio.NewScanner(os.Stdin)
 	in.Buffer(make([]byte, 1<<20), 16<<20)

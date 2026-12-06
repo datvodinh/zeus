@@ -3,10 +3,8 @@ package threads
 import (
 	"crypto/sha256"
 	"encoding/hex"
-	"encoding/json"
 	"fmt"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -104,22 +102,24 @@ func TestBrokerRestartLosesNothing(t *testing.T) {
 }
 
 const workerLimit = `{"rules":[
- {"match":["start: limit","Continue where you stopped"],"steps":[{"text":"Finished on the key."}]},
+ {"match":["start: limit","Continue where you stopped"],"steps":[{"text":"Finished after the reset."}]},
  {"match":["start: limit"],"steps":[{"usage":0.97},{"text":"Halfway."},{"limit":true}]}
 ]}`
 
-// The subscription hits its limit mid-thread. Without an API key the thread pauses until the reset; adding a key
-// resumes it at once on the key, and the usage meter shows the limit.
-func TestLimitPausesThenAPIKeyResumes(t *testing.T) {
-	b := stack.StartBroker(t, stack.Options{})
+// The sign-in a thread runs on hits its limit mid-thread: the thread pauses until the reset and the usage meter shows
+// the limit. Nothing else is tried in its place: the broker holds no key to carry it on, and refuses to be given
+// one. At the reset the thread goes on by itself, in the same session, on the same sign-in.
+func TestLimitPausesUntilTheReset(t *testing.T) {
+	// The broker holds this project: a meter is kept where a project's records are, and the test reads it there.
+	b := stack.StartBroker(t, stack.Options{Args: []string{"-records-on-host=false"}})
 	_, app := b.Owner()
 	pr := kit.NewProject(t, app, "Limits")
 	b.StartCoordinator(kit.CoordStart)
-	m := b.Pair(app, stack.MachineOpts{Name: "lim", Role: "code", Scenario: workerLimit, Idle: 3 * time.Second})
+	m := b.Pair(app, stack.MachineOpts{Name: "lim", Role: "code", Scenario: workerLimit, Idle: 3 * time.Second, ExtraEnv: []string{"FAKE_RESET_S=8"}})
 
 	th := kit.StartThread(t, app, pr.Id, "start: limit")
 	paused := kit.WaitState(t, app, pr.Id, th.Id, "paused")
-	if !strings.Contains(paused.Reason, "limit reset") || !strings.Contains(paused.Fix, "API key") {
+	if !strings.HasPrefix(paused.Reason, "Waiting for the limit reset at ") || paused.Fix != "It goes on by itself when the limit resets" {
 		t.Fatalf("paused %q / %q", paused.Reason, paused.Fix)
 	}
 	app.Wait("fleet", 5*time.Second, "usage limit", func(ev *pb.StreamEvent) bool {
@@ -130,73 +130,26 @@ func TestLimitPausesThenAPIKeyResumes(t *testing.T) {
 		q := ev.GetQuietLine()
 		return q != nil && strings.HasPrefix(q.Text, "Waiting for the limit reset at")
 	})
-	const key = "sk-ant-e2e-secret-value-123"
-	app.Do(&pb.Request_CredentialSet{CredentialSet: &pb.CredentialSet{Kind: "api_key", Provider: "anthropic", Value: key}})
+	// A key is not a way around the limit: the broker takes none, and the thread stays where it is.
+	if _, err := app.Try(&pb.Request_CredentialSet{CredentialSet: &pb.CredentialSet{Kind: "api_key", Provider: "anthropic", Value: "sk-ant-e2e-secret-value-123"}}); err == nil {
+		t.Fatal("the broker took a model key")
+	}
+	time.Sleep(2 * time.Second)
+	if st := app.Do(&pb.Request_ThreadGet{ThreadGet: &pb.ThreadGet{Thread: th.Id}}).GetThreadDetail().GetThread(); st.State != "paused" {
+		t.Fatalf("before the reset: %s", st.State)
+	}
+	if n := len(kit.Calls(m.Calls(), "start")); n != 1 {
+		t.Fatalf("starts before the reset: %d", n)
+	}
+
 	kit.WaitFinished(t, app, th.Id, 1)
 	starts := kit.Calls(m.Calls(), "start")
-	// Only the login switches: the same session resumes, and the key comes through apiKeyHelper, not the environment.
-	sum := sha256.Sum256([]byte(key))
-	if len(starts) != 2 || starts[0]["has_api_key"] != false || starts[0]["key_helper"] != false ||
-		starts[1]["has_api_key"] != false || starts[1]["key_helper"] != true || starts[1]["helper_key_hash"] != hex.EncodeToString(sum[:4]) ||
-		starts[1]["isolated"] != true || starts[1]["resume"] == "" {
-		t.Fatalf("logins per start: %v", starts)
+	if len(starts) != 2 || starts[1]["resume"] == "" || starts[1]["has_api_key"] != false || starts[1]["has_oauth"] != false ||
+		starts[1]["config_dir"] != starts[0]["config_dir"] {
+		t.Fatalf("after the reset the same session goes on, on the same sign-in: %v", starts)
 	}
-	// While the session is open the helper answers; once the run is over it gives nothing.
-	cfg := kit.Calls(m.Calls(), "start")[1]["args"].([]any)
-	helper := ""
-	for i, a := range cfg {
-		if a == "--settings" {
-			var st struct {
-				APIKeyHelper string `json:"apiKeyHelper"`
-			}
-			b, _ := os.ReadFile(cfg[i+1].(string))
-			_ = json.Unmarshal(b, &st)
-			helper = st.APIKeyHelper
-		}
-	}
-	if out, err := exec.Command("sh", "-c", helper).Output(); err != nil || strings.TrimSpace(string(out)) != key {
-		t.Fatalf("helper during the run: %v", err)
-	}
-	stack.Eventually(t, 20*time.Second, "the helper stops when the idle session closes", func() bool {
-		out, err := exec.Command("sh", "-c", helper).Output()
-		return err != nil && len(out) == 0
-	})
-	if txt := app.Text("thread:" + th.Id); txt[len(txt)-1] != "Finished on the key." {
+	if txt := app.Text("thread:" + th.Id); txt[len(txt)-1] != "Finished after the reset." {
 		t.Fatalf("texts %q", txt)
-	}
-	// The key never comes back out: not in the credential list, not in any event, not in the broker log.
-	creds := app.Do(&pb.Request_CredentialList{CredentialList: &pb.CredentialList{}}).GetCredentials()
-	if len(creds.GetCredentials()) != 1 || strings.Contains(creds.String(), key) {
-		t.Fatalf("credentials %v", creds)
-	}
-	for _, s := range []string{"thread:" + th.Id, "chat:" + pr.Id, "fleet", "inbox"} {
-		for _, ev := range app.Events(s) {
-			if strings.Contains(ev.String(), key) {
-				t.Fatalf("key leaked into %s", s)
-			}
-		}
-	}
-	if strings.Contains(b.Proc.Output(), key) || strings.Contains(m.Proc.Output(), key) {
-		t.Fatal("key leaked into a log")
-	}
-}
-
-// A stored subscription token reaches workers as their login, in an isolated config folder.
-func TestSubscriptionTokenLease(t *testing.T) {
-	b := stack.StartBroker(t, stack.Options{})
-	_, app := b.Owner()
-	pr := kit.NewProject(t, app, "Tokens")
-	b.StartCoordinator(kit.CoordStart)
-	m := b.Pair(app, stack.MachineOpts{Name: "tok", Role: "code", Scenario: kit.WorkerChat, ExtraEnv: []string{"FAKE_REQUIRE_TOKEN=1"}})
-	app.Do(&pb.Request_CredentialSet{CredentialSet: &pb.CredentialSet{Kind: "claude_token", Value: "sk-ant-oat01-e2e"}})
-	th := kit.StartThread(t, app, pr.Id, "start: chat")
-	kit.WaitFinished(t, app, th.Id, 1)
-	st := kit.Calls(m.Calls(), "start")[0]
-	if st["has_oauth"] != true || st["has_api_key"] != false || st["isolated"] != true {
-		t.Fatalf("lease %v", st)
-	}
-	if _, err := app.Try(&pb.Request_CredentialSet{CredentialSet: &pb.CredentialSet{Kind: "api_key", Value: "x"}}); err == nil {
-		t.Fatal("API key without provider accepted")
 	}
 }
 
@@ -207,7 +160,7 @@ func TestCoordinatorHostFailover(t *testing.T) {
 	_, app := b.Owner()
 	pr := kit.NewProject(t, app, "Hosts")
 	st := app.Do(&pb.Request_SettingsGet{SettingsGet: &pb.SettingsGet{}}).GetSettings()
-	st.CoordinatorHosts = []*pb.CoordinatorHost{{Harness: "claude-code", Model: "opus", Login: "subscription"}, {Harness: "claude-code", Model: "sonnet", Login: "subscription"}}
+	st.CoordinatorHosts = []*pb.CoordinatorHost{{Harness: "claude-code", Model: "opus"}, {Harness: "claude-code", Model: "sonnet"}}
 	app.Do(&pb.Request_SettingsSet{SettingsSet: st})
 	c := b.StartCoordinator(`{"rules":[
 	 {"match":["hello there"],"model":"opus","steps":[{"limit":true}]},
@@ -240,7 +193,7 @@ func TestCoordinatorFailsOverToCodex(t *testing.T) {
 	_, app := b.Owner()
 	pr := kit.NewProject(t, app, "Hosts")
 	st := app.Do(&pb.Request_SettingsGet{SettingsGet: &pb.SettingsGet{}}).GetSettings()
-	st.CoordinatorHosts = []*pb.CoordinatorHost{{Harness: "claude-code", Model: "opus", Login: "subscription"}, {Harness: "codex", Model: "gpt-5.5", Login: "subscription"}}
+	st.CoordinatorHosts = []*pb.CoordinatorHost{{Harness: "claude-code", Model: "opus"}, {Harness: "codex", Model: "gpt-5.5"}}
 	app.Do(&pb.Request_SettingsSet{SettingsSet: st})
 	c := b.StartCoordinator(`{"rules":[
 	 {"match":["hello there"],"model":"opus","steps":[{"limit":true}]},
@@ -274,16 +227,24 @@ func TestCoordinatorFailsOverToCodex(t *testing.T) {
 	}
 }
 
-// With no stored token, workers use the machine's own Claude sign-in in its own config folder. Once a token is
-// stored, the next run gets it in an isolated folder, and a thread started before resumes its session there.
+const workerOwn = `{"rules":[
+ {"match":["one more thing"],"steps":[{"usage":0.3},{"text":"Resumed and did one more thing."}]},
+ {"match":["start: chat"],"steps":[{"usage":0.2},{"text":"First turn done."}]}
+]}`
+
+// Claude Code runs on the computer's own sign-in, in the computer's own config folder: the daemon brings no token
+// and no folder of its own, and a thread resumes its session there. A computer whose owner set ANTHROPIC_API_KEY in
+// the daemon's environment runs on that key, which the CLI reads from the environment itself, and its usage counts
+// on the key's meter. Nothing of either is stored by the broker.
 func TestMachineClaudeSignIn(t *testing.T) {
 	b := stack.StartBroker(t, stack.Options{})
 	_, app := b.Owner()
+	app.Subscribe("fleet")
 	pr := kit.NewProject(t, app, "Own sign-in")
 	b.StartCoordinator(kit.CoordStart)
 	own := t.TempDir()
 	m := b.Pair(app, stack.MachineOpts{
-		Name: "own", Role: "code", Scenario: kit.WorkerChat, Idle: 2 * time.Second,
+		Name: "own", Role: "code", Scenario: workerOwn, Idle: 2 * time.Second,
 		ExtraEnv: []string{"CLAUDE_CONFIG_DIR=" + own, "FAKE_OWN_SIGN_IN=" + own},
 	})
 	th := kit.StartThread(t, app, pr.Id, "start: chat")
@@ -295,142 +256,61 @@ func TestMachineClaudeSignIn(t *testing.T) {
 	if txt := app.Text("thread:" + th.Id); txt[len(txt)-1] != "First turn done." {
 		t.Fatalf("texts %q", txt)
 	}
+	app.Wait("fleet", 10*time.Second, "usage on the sign-in", func(ev *pb.StreamEvent) bool {
+		u := ev.GetUsage()
+		return u != nil && u.Usage.Login == "claude-code:subscription"
+	})
 	stack.Eventually(t, 20*time.Second, "first run ended", func() bool {
 		rs := kit.RunsOf(t, app, th.Id)
 		return len(rs) == 1 && rs[0].State == "finished"
 	})
-	app.Do(&pb.Request_CredentialSet{CredentialSet: &pb.CredentialSet{Kind: "claude_token", Value: "sk-ant-oat01-e2e"}})
 	app.Do(&pb.Request_ThreadSend{ThreadSend: &pb.ThreadSend{Thread: th.Id, Text: "one more thing"}})
 	kit.WaitFinished(t, app, th.Id, 2)
 	starts := kit.Calls(m.Calls(), "start")
-	if st := starts[len(starts)-1]; st["has_oauth"] != true || st["config_dir"] == own || st["config_dir"] == "" || st["resume"] == "" {
-		t.Fatalf("token lease %v", st)
+	if st := starts[len(starts)-1]; st["has_oauth"] != false || st["has_api_key"] != false || st["config_dir"] != own || st["resume"] == "" {
+		t.Fatalf("the resumed run is in the computer's own folder too: %v", st)
 	}
 	if txt := app.Text("thread:" + th.Id); txt[len(txt)-1] != "Resumed and did one more thing." {
 		t.Fatalf("texts %q", txt)
 	}
-}
-
-// With no Claude token kept anywhere, the first machine runs the setup once: its sign-in page waits in the Inbox, a
-// wrong code brings a fresh page in the same item, the right one makes that machine keep the token, and a machine
-// paired later gets it from there, sealed, without any sign-in of its own. While the machine that keeps it is off, a
-// run elsewhere waits for it by name.
-func TestClaudeTokenOnce(t *testing.T) {
-	b := stack.StartBroker(t, stack.Options{})
-	_, app := b.Owner()
-	pr := kit.NewProject(t, app, "Token once")
-	b.StartCoordinator(kit.CoordStart)
-	first := b.Pair(app, stack.MachineOpts{Name: "first", Role: "code", Scenario: kit.WorkerChat, ExtraEnv: []string{"FAKE_SETUP_TOKEN=1"}})
-	page := func(state string) *pb.LoginRequired {
-		var got *pb.LoginRequired
-		app.Wait("inbox", 30*time.Second, "the sign-in page "+state, func(ev *pb.StreamEvent) bool {
-			l := ev.GetLoginRequired()
-			if l != nil && l.Harness == "claude-code" && l.Paste && l.MachineName == "first" && strings.HasSuffix(l.Url, "state="+state) {
-				got = l
-				return true
-			}
-			return false
-		})
-		return got
-	}
-	l := page("s1")
-	if l.Code != "" || !strings.HasPrefix(l.Url, "https://claude.com/cai/oauth/authorize?") || l.ExpiresMs <= time.Now().UnixMilli() {
-		t.Fatalf("item %v", l)
-	}
-	id := "login:claude-code:" + l.Machine
-	app.Do(&pb.Request_LoginCode{LoginCode: &pb.LoginCode{Id: id, Code: "WRONG"}})
-	page("s2")
-	app.Do(&pb.Request_LoginCode{LoginCode: &pb.LoginCode{Id: id, Code: "GOOD-CODE"}})
-	stack.Eventually(t, 30*time.Second, "the token is stored", func() bool {
-		for _, c := range app.Do(&pb.Request_CredentialList{CredentialList: &pb.CredentialList{}}).GetCredentials().GetCredentials() {
-			if c.Kind == "claude_token" {
-				return true
-			}
-		}
-		return false
-	})
-	app.Wait("inbox", 10*time.Second, "the item clears", func(ev *pb.StreamEvent) bool {
-		l := ev.GetLoginRequired()
-		return l != nil && ev.Id == id && !l.Paste && l.ExpiresMs == 1
-	})
-	if _, err := app.Try(&pb.Request_LoginCode{LoginCode: &pb.LoginCode{Id: id, Code: "GOOD-CODE"}}); err == nil {
-		t.Fatal("a code for an ended sign-in was accepted")
+	if _, err := os.Stat(filepath.Join(m.State, "homes", "claude-code")); err == nil {
+		t.Fatal("the daemon made a Claude config folder of its own")
 	}
 
-	if kept, _ := os.ReadFile(filepath.Join(first.State, "kept", "claude-code.json")); !strings.Contains(string(kept), "sk-ant-oat01-fake-setup-token") {
-		t.Fatalf("the first machine keeps the token: %q", kept)
-	}
-	if rows := b.Strings(`SELECT kind FROM credentials WHERE kind = 'claude_token'`); len(rows) != 0 {
-		t.Fatalf("the broker stores the token: %v", rows)
-	}
-	// The first machine takes no more runs, so the next ones land on the later machine.
-	app.Do(&pb.Request_MachineDecide{MachineDecide: &pb.MachineDecide{Machine: l.Machine, Decision: "update", Role: "coordinator"}})
-	later := b.Pair(app, stack.MachineOpts{Name: "later", Role: "code", Scenario: kit.WorkerChat, ExtraEnv: []string{"FAKE_SETUP_TOKEN=1", "FAKE_REQUIRE_TOKEN=1"}})
-	th := kit.StartThread(t, app, pr.Id, "start: chat")
-	kit.WaitFinished(t, app, th.Id, 1)
-	st := kit.Calls(later.Calls(), "start")
-	sum := sha256.Sum256([]byte("sk-ant-oat01-fake-setup-token-0123456789abcdefghij"))
-	if len(st) != 1 || st[0]["has_oauth"] != true || st[0]["oauth_hash"] != hex.EncodeToString(sum[:4]) {
-		t.Fatalf("later machine %v", st)
-	}
-	if _, err := os.Stat(filepath.Join(later.State, "kept", "claude-code.json")); err == nil {
-		t.Fatal("the later machine keeps a copy of the token")
-	}
-
-	// The machine that keeps the token goes off: a run on the later machine waits for it, then goes on.
-	first.Proc.Kill()
-	app.Wait("fleet", 60*time.Second, "the first machine is off", func(ev *pb.StreamEvent) bool {
-		c := ev.GetComputer().GetMachine()
-		return ev.Kind == "computer.offline" && c.GetName() == "first"
+	// A second computer has a key in its daemon's environment and no sign-in.
+	m.Proc.Kill()
+	app.Wait("fleet", 60*time.Second, "the first computer is off", func(ev *pb.StreamEvent) bool {
+		return ev.Kind == "computer.offline" && ev.GetComputer().GetMachine().GetName() == "own"
 	})
-	waits := kit.StartThread(t, app, pr.Id, "start: chat again")
-	app.Wait("chat:"+pr.Id, 60*time.Second, "the thread waits for the first machine", func(ev *pb.StreamEvent) bool {
-		x := ev.GetThreadState().GetThread()
-		return x.GetId() == waits.Id && x.State == "needs_you" && x.Reason == "Waiting for first to come back"
+	const key = "sk-ant-e2e-secret-value-123"
+	keyed := t.TempDir()
+	k := b.Pair(app, stack.MachineOpts{
+		Name: "keyed", Role: "code", Scenario: workerOwn, Idle: 2 * time.Second,
+		ExtraEnv: []string{"CLAUDE_CONFIG_DIR=" + keyed, "FAKE_OWN_SIGN_IN=" + t.TempDir(), "ANTHROPIC_API_KEY=" + key},
 	})
-	first.Run()
-	kit.WaitFinished(t, app, waits.Id, 1)
-	if st := kit.Calls(later.Calls(), "start"); len(st) != 2 || st[1]["has_oauth"] != true {
-		t.Fatalf("the waiting run got the token once the first machine was back: %v", st)
+	th2 := kit.StartThread(t, app, pr.Id, "start: chat on the key")
+	kit.WaitFinished(t, app, th2.Id, 1)
+	sum := sha256.Sum256([]byte(key))
+	st := kit.Calls(k.Calls(), "start")
+	if len(st) != 1 || st[0]["has_api_key"] != true || st[0]["api_key_hash"] != hex.EncodeToString(sum[:4]) || st[0]["has_oauth"] != false || st[0]["config_dir"] != keyed {
+		t.Fatalf("on the key from the daemon's environment: %v", st)
 	}
-	for _, ev := range app.Events("inbox") {
-		if l := ev.GetLoginRequired(); l != nil && l.MachineName == "later" {
-			t.Fatalf("the later machine asked to sign in: %v", l)
-		}
+	app.Wait("fleet", 10*time.Second, "usage on the key", func(ev *pb.StreamEvent) bool {
+		u := ev.GetUsage()
+		return u != nil && u.Usage.Login == "claude-code:api_key"
+	})
+	// The key never leaves the computer: no credential, no event, no log of the broker's holds it.
+	if creds := app.Do(&pb.Request_CredentialList{CredentialList: &pb.CredentialList{}}).GetCredentials(); len(creds.GetCredentials()) != 0 {
+		t.Fatalf("credentials %v", creds)
 	}
-}
-
-// A sign-in page nobody used is replaced by a fresh one, so the item waits in the Inbox until the owner comes to it.
-func TestClaudeSetupPageRefreshes(t *testing.T) {
-	b := stack.StartBroker(t, stack.Options{})
-	_, app := b.Owner()
-	kit.NewProject(t, app, "Page refresh")
-	b.StartCoordinator(kit.CoordStart)
-	b.Pair(app, stack.MachineOpts{Name: "first", Role: "code", Scenario: kit.WorkerChat, ExtraEnv: []string{"FAKE_SETUP_TOKEN=1"}, Args: []string{"-setup-page", "3s"}})
-	machine := ""
-	for _, state := range []string{"s1", "s2", "s3"} {
-		app.Wait("inbox", 30*time.Second, "the sign-in page "+state, func(ev *pb.StreamEvent) bool {
-			l := ev.GetLoginRequired()
-			if l != nil && l.Paste && l.MachineName == "first" && strings.HasSuffix(l.Url, "state="+state) {
-				machine = l.Machine
-				return true
-			}
-			return false
-		})
-	}
-	for _, ev := range app.Events("inbox") {
-		if l := ev.GetLoginRequired(); l != nil && l.Harness == "claude-code" && l.ExpiresMs == 1 {
-			t.Fatalf("the item cleared while waiting: %v", l)
-		}
-	}
-	id := "login:claude-code:" + machine
-	app.Do(&pb.Request_LoginCode{LoginCode: &pb.LoginCode{Id: id, Code: "GOOD-CODE"}})
-	stack.Eventually(t, 30*time.Second, "the token is stored", func() bool {
-		for _, c := range app.Do(&pb.Request_CredentialList{CredentialList: &pb.CredentialList{}}).GetCredentials().GetCredentials() {
-			if c.Kind == "claude_token" {
-				return true
+	for _, s := range []string{"thread:" + th2.Id, "chat:" + pr.Id, "fleet", "inbox"} {
+		for _, ev := range app.Events(s) {
+			if strings.Contains(ev.String(), key) {
+				t.Fatalf("key leaked into %s", s)
 			}
 		}
-		return false
-	})
+	}
+	if strings.Contains(b.Proc.Output(), key) || strings.Contains(k.Proc.Output(), key) {
+		t.Fatal("key leaked into a log")
+	}
 }

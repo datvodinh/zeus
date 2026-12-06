@@ -46,18 +46,11 @@ type question struct {
 
 // Errors that cross as a code, so the asking end gets the same sentinel back.
 const (
-	codeNoLogin = "seam_no_login"
-	codeNoRows  = "seam_no_rows"
-	codeMoved   = "seam_moved"
+	codeNoRows = "seam_no_rows"
+	codeMoved  = "seam_moved"
 	// codeGitHub is followed by the status GitHub refused with.
 	codeGitHub = "seam_github_"
 )
-
-// leased is a pb.Lease with whether there was one to give.
-type leased struct {
-	OK    bool            `json:"ok"`
-	Lease json.RawMessage `json:"lease"`
-}
 
 // token is an installation token and when it ends.
 type token struct {
@@ -106,8 +99,6 @@ func crossed(err error) error {
 	switch {
 	case err == nil:
 		return nil
-	case errors.Is(err, seam.ErrNoLogin):
-		return &wire.Error{Code: codeNoLogin, Message: err.Error()}
 	case errors.Is(err, pgx.ErrNoRows):
 		return &wire.Error{Code: codeNoRows, Message: err.Error()}
 	case errors.Is(err, seam.ErrMoved):
@@ -123,8 +114,6 @@ func crossed(err error) error {
 func uncrossed(err error) error {
 	if we, ok := errors.AsType[*wire.Error](err); ok {
 		switch we.Code {
-		case codeNoLogin:
-			return seam.ErrNoLogin
 		case codeNoRows:
 			return pgx.ErrNoRows
 		case codeMoved:

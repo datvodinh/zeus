@@ -115,7 +115,8 @@ message NetworkSettings {
 message CoordinatorHost {
   string harness = 1;
   string model = 2;
-  string login = 3;
-  // Set by the broker when no stored login or key can run this model; never saved.
+  // 3: login, a choice between a subscription and a stored key. The host's computer runs on what it is signed in with.
+  reserved 3;
+  // Set by the broker when no computer that can host says it is signed in to this agent; never saved.
   bool no_login = 4;
 }

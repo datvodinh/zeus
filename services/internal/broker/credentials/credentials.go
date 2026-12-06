@@ -1,5 +1,6 @@
-// Package credentials is what you gave the broker to hand to runs: tokens, keys and secrets, each with a scope, and
-// the leases that record who got one.
+// Package credentials is what you gave the broker to hand to runs: secrets for outside systems (a deploy token, an
+// SSH key, a site's login), each with a scope, and the leases that record who got one. Never a model key or sign-in:
+// those are set on the worker and stay there.
 package credentials
 
 import (
@@ -12,6 +13,7 @@ import (
 	"example.com/app/services/internal/broker/auth"
 	"example.com/app/services/internal/broker/lease"
 	"example.com/app/services/internal/common/ids"
+	"example.com/app/services/internal/common/modelkeys"
 	"example.com/app/services/internal/common/text"
 	"example.com/app/services/internal/common/wire"
 	"example.com/app/services/internal/computers"
@@ -24,11 +26,6 @@ type Host interface {
 	Audit(ctx context.Context, actor, action string, detail any)
 	// ReplacePaused places paused threads again.
 	ReplacePaused(ctx context.Context)
-	// TakeClaudeToken hands a pasted Claude token to a computer that keeps it; EndClaudeToken signs it out.
-	// ClaudeToken lists it among the credentials. The broker stores no subscription sign-in.
-	TakeClaudeToken(ctx context.Context, who auth.Identity, token string) error
-	EndClaudeToken(ctx context.Context, who auth.Identity) error
-	ClaudeToken(ctx context.Context) []*pb.CredentialInfo
 	// CancelRevoked stops a live run whose credential was revoked; its thread goes on in a new run that leases again.
 	CancelRevoked(ctx context.Context, r store.Run)
 	// Run reads a run from whichever records hold it: the broker's own, or those of its project's computer.
@@ -47,50 +44,42 @@ func New(q *store.Queries, leaser *lease.Leaser, host Host) *Service {
 
 func bad(msg string) error { return wire.Errf("bad_request", "%s", msg) }
 
-var Kinds = []string{"claude_token", "api_key", "env_var", "ssh_key", "login", "github_token", "secret"}
+var Kinds = []string{"connection", "env_var", "ssh_key", "login", "github_token", "secret"}
+
+// modelKinds are the kinds the broker stored once: a model provider's key and the Claude subscription token.
+var modelKinds = []string{"api_key", "claude_token"}
 
 func (s *Service) Set(ctx context.Context, who auth.Identity, c *pb.CredentialSet) error {
+	if slices.Contains(modelKinds, c.Kind) {
+		return bad("A model key or sign-in is set on the worker, not stored here")
+	}
 	if !slices.Contains(Kinds, c.Kind) {
 		return bad("unknown credential kind")
 	}
 	name := strings.TrimSpace(c.Name)
 	value := strings.TrimSpace(c.Value)
-	switch c.Kind {
-	case "claude_token":
-		// A subscription sign-in is kept on one of your computers, never stored here (ADR 0007).
-		if value == "" {
-			return bad("empty value")
-		}
-		return s.host.TakeClaudeToken(ctx, who, value)
-	case "github_token":
+	switch {
+	case c.Kind == "github_token":
 		name, c.Provider, c.Env = "github", "github", ""
-	case "api_key":
-		if c.Provider == "" {
-			c.Provider = providerFromName(name)
-		}
-		if name == "" {
-			name = c.Provider
-		}
-		if name == "" {
-			return bad("an API key needs a name")
-		}
-	default:
-		if name == "" {
-			return bad("a credential needs a name")
-		}
+	case name == "":
+		return bad("a credential needs a name")
 	}
-	if c.Env == "" && c.Kind != "github_token" && c.Kind != "api_key" {
+	if c.Env == "" && c.Kind != "github_token" {
 		c.Env = "dev"
 	}
 	if c.Env != "" && !slices.Contains([]string{"dev", "staging", "prod"}, c.Env) {
 		return bad("environment is dev, staging or prod")
 	}
 	_, existsErr := s.q.GetCredentialScope(ctx, store.GetCredentialScopeParams{Kind: c.Kind, Name: name, Env: c.Env})
-	if value == "" && existsErr != nil {
+	if c.Kind == "connection" {
+		if err := s.setConnection(ctx, c, name); err != nil {
+			return err
+		}
+	} else if value == "" && existsErr != nil {
 		return bad("empty value")
 	}
 	hint := ""
-	if value != "" {
+	if value != "" && c.Kind != "connection" {
 		var exp time.Time
 		if c.ExpiresMs > 0 {
 			exp = time.UnixMilli(c.ExpiresMs)
@@ -112,23 +101,9 @@ func (s *Service) Set(ctx context.Context, who auth.Identity, c *pb.CredentialSe
 		return err
 	}
 	s.host.Audit(ctx, who.UserID, "credential.set", map[string]string{"kind": c.Kind, "name": name, "env": c.Env})
-	// New login: paused threads waiting on a login may fit now.
+	// A new secret: paused threads waiting for one may fit now.
 	go s.host.ReplacePaused(context.WithoutCancel(ctx))
 	return nil
-}
-
-// providerFromName guesses a key's provider from a name like "openrouter/api-key".
-func providerFromName(name string) string {
-	n := strings.ToLower(name)
-	for _, p := range []string{"anthropic", "openai", "google", "xai", "openrouter"} {
-		if strings.Contains(n, p) {
-			return p
-		}
-	}
-	if i := strings.IndexAny(n, "/-_"); i > 0 {
-		return n[:i]
-	}
-	return n
 }
 
 func (s *Service) List(ctx context.Context) (*pb.Credentials, error) {
@@ -137,11 +112,17 @@ func (s *Service) List(ctx context.Context) (*pb.Credentials, error) {
 		return nil, err
 	}
 	leases, _ := s.q.ListLiveLeases(ctx)
-	out := &pb.Credentials{Credentials: s.host.ClaudeToken(ctx)}
+	keys, _ := s.q.ListCredentialKeys(ctx)
+	out := &pb.Credentials{}
 	for _, r := range rows {
 		ci := &pb.CredentialInfo{
 			Kind: r.Kind, Name: r.Name, Env: r.Env, Provider: r.Provider, ExpiresMs: pgval.Ms(r.ExpiresAt), UpdatedMs: pgval.Ms(r.UpdatedAt),
-			Machines: r.Machines, Agents: r.Agents, LeaseS: r.LeaseS, AskEachTime: r.AskEachTime, Hint: r.Hint,
+			Machines: r.Machines, Agents: r.Agents, LeaseS: r.LeaseS, AskEachTime: r.AskEachTime, Hint: r.Hint, Description: r.Description,
+		}
+		for _, k := range keys {
+			if k.Kind == r.Kind && k.Name == r.Name && k.Env == r.Env {
+				ci.Keys = append(ci.Keys, &pb.CredentialKey{Key: k.Key, Hint: k.Hint})
+			}
 		}
 		for _, l := range leases {
 			if l.Kind == r.Kind && l.Name == r.Name && l.Env == r.Env {
@@ -155,12 +136,6 @@ func (s *Service) List(ctx context.Context) (*pb.Credentials, error) {
 
 // Revoke ends every live lease: running harnesses holding it are cancelled and re-placed with a fresh lease.
 func (s *Service) Revoke(ctx context.Context, who auth.Identity, c *pb.CredentialRevoke) error {
-	if c.Kind == "claude_token" {
-		if !c.Delete {
-			return bad("the Claude subscription is kept on one of your computers: sign out to end it")
-		}
-		return s.host.EndClaudeToken(ctx, who)
-	}
 	runs, err := s.q.RevokeLeases(ctx, store.RevokeLeasesParams{Kind: c.Kind, Name: c.Name, Env: c.Env})
 	if err != nil {
 		return err
@@ -222,6 +197,18 @@ func (s *Service) LeaseSecrets(ctx context.Context, d *computers.Machine, r stor
 			if len(c.Agents) > 0 && !slices.Contains(c.Agents, r.Harness) {
 				continue
 			}
+			// A secret reaches a run as the variable its name spells. One that spells a model key variable
+			// ("openrouter/api-key") never reaches an agent: it would sign the agent in with a key from here. A
+			// script has no agent to sign in and gets what it named.
+			if c.Kind == "connection" {
+				if s.leaseConnection(ctx, c, r, env) {
+					s.RecordLease(ctx, c.Kind, c.Name, c.Env, r, time.Now().Add(time.Duration(c.LeaseS)*time.Second))
+				}
+				break
+			}
+			if r.Harness != "script" && modelkeys.Is(envName(c.Name)) {
+				continue
+			}
 			v, err := s.lease.Named(ctx, c.Kind, c.Name, c.Env)
 			if err != nil {
 				continue
@@ -239,7 +226,7 @@ func (s *Service) Scopes(ctx context.Context, env string) []store.ListCredential
 	return rows
 }
 
-// envName turns "openrouter/api-key" into OPENROUTER_API_KEY.
+// envName turns "stripe/api-key" into STRIPE_API_KEY.
 func envName(name string) string {
 	var b strings.Builder
 	for _, r := range strings.ToUpper(name) {

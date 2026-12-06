@@ -74,8 +74,8 @@ type Host interface {
 	RepoList(ctx context.Context) (*pb.Repos, error)
 	RegisterDevice(ctx context.Context, who auth.Identity, d *pb.DeviceRegister) error
 	Settings(ctx context.Context) *pb.Settings
-	HostHasLogin(ctx context.Context, h *pb.CoordinatorHost) bool
-	CheckHosts(ctx context.Context, hosts []*pb.CoordinatorHost) error
+	// HostSignedIn says whether a computer that can host the coordinator may be signed in to this host's agent.
+	HostSignedIn(ctx context.Context, h *pb.CoordinatorHost) bool
 	SaveSettings(ctx context.Context, st *pb.Settings) error
 	// SetBackupKey sets the key backups are sealed for; Backups lists them.
 	SetBackupKey(ctx context.Context, who auth.Identity, key string) error
@@ -137,13 +137,6 @@ func (a *session) closeAll() {
 	a.subs = map[string]*eventlog.Sub{}
 	a.mu.Unlock()
 	a.s.Project.ViewerGone(a)
-}
-
-func loginRes(l *pb.Login, err error) (*pb.Response, error) {
-	if err != nil {
-		return nil, err
-	}
-	return &pb.Response{Result: &pb.Response_Login{Login: l}}, nil
 }
 
 func (a *session) subscribe(ctx context.Context, sub *pb.Subscribe) error {

@@ -5,7 +5,6 @@ import (
 	"slices"
 
 	pb "example.com/app/services/gen/protocolv1"
-	"example.com/app/services/internal/broker/auth"
 	"example.com/app/services/internal/common/tunnel"
 	"example.com/app/services/internal/computers"
 	"example.com/app/services/internal/db/gen/store"
@@ -19,19 +18,6 @@ func (h credentialsHost) Audit(ctx context.Context, actor, action string, detail
 }
 
 func (h credentialsHost) ReplacePaused(ctx context.Context) { h.s.replacePaused(ctx) }
-
-func (h credentialsHost) TakeClaudeToken(ctx context.Context, who auth.Identity, token string) error {
-	return h.s.logins.TakeToken(ctx, who, "claude-code", token)
-}
-
-func (h credentialsHost) EndClaudeToken(ctx context.Context, who auth.Identity) error {
-	_, err := h.s.logins.End(ctx, who, &pb.LoginEnd{Id: "login:claude-code"})
-	return err
-}
-
-func (h credentialsHost) ClaudeToken(ctx context.Context) []*pb.CredentialInfo {
-	return h.s.logins.Credentials(ctx)
-}
 
 func (h credentialsHost) CancelRevoked(ctx context.Context, r store.Run) {
 	if home := h.s.homes.Owner(ctx, "run", r.ID); home != "" {
@@ -64,12 +50,9 @@ func (h modelsHost) Audit(ctx context.Context, actor, action string, detail any)
 
 func (h modelsHost) ProviderOf(harness, model string) string { return providerOf(harness, model) }
 
-// MachineWith is an online machine that has the harness (that machine only, when set). One paired only to run
-// coordinators is left out: agents never run there.
-func (h modelsHost) Keeper(ctx context.Context, harness string) string {
-	return h.s.logins.Keeper(ctx, harness)
-}
-
+// MachineWith is an online machine that has the harness (that machine only, when set), one whose own look says the
+// harness is signed in there before one that does not. One paired only to run coordinators is left out: agents
+// never run there.
 func (h modelsHost) MachineWith(ctx context.Context, harness, only string) *computers.Machine {
 	var ds []*computers.Machine
 	for _, d := range h.s.online.All() {
@@ -83,14 +66,22 @@ func (h modelsHost) MachineWith(ctx context.Context, harness, only string) *comp
 		}
 		return 1
 	})
+	var first *computers.Machine
 	for _, d := range ds {
 		m, err := h.s.q.GetMachine(ctx, d.ID)
 		if err != nil || m.Status != "approved" || m.Role == computers.RoleCoordinator {
 			continue
 		}
-		if slices.Contains(usableHarnesses(m, factsOf(m).Harnesses, nil), harness) {
+		f := factsOf(m)
+		if !slices.Contains(usableHarnesses(m, f.Harnesses, nil), harness) {
+			continue
+		}
+		if computers.SignInState(f.SignIns, harness) == "yes" {
 			return d
 		}
+		if first == nil {
+			first = d
+		}
 	}
-	return nil
+	return first
 }

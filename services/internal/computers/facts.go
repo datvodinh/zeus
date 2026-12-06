@@ -31,8 +31,10 @@ type Facts struct {
 	// Hardware is what the computer has, as its daemon read it.
 	Hardware *pb.MachineHardware `json:"hardware,omitempty"`
 	// Description and Labels are yours: what the computer is for, and free "key=value" notes. Placement reads neither.
-	Description string   `json:"description,omitempty"`
-	Labels      []string `json:"labels,omitempty"`
+	// SignIns: which agents are signed in there, as its daemon found. Never the sign-in itself.
+	SignIns     []*pb.MachineSignIn `json:"signIns,omitempty"`
+	Description string              `json:"description,omitempty"`
+	Labels      []string            `json:"labels,omitempty"`
 }
 
 // HostShown: the real screen is there and you switched it on.
@@ -74,4 +76,48 @@ func CheckedCommands(role string, cmds []*pb.CapabilityCommand) []*pb.Capability
 		}
 	}
 	return out
+}
+
+// CheckedSignIns keeps what a daemon said of its sign-ins: one row per harness, a known state and kind, names cut to
+// a line. At most 16 rows.
+func CheckedSignIns(in []*pb.MachineSignIn) []*pb.MachineSignIn {
+	cut := func(s string) string {
+		if r := []rune(s); len(r) > 120 {
+			return string(r[:120])
+		}
+		return s
+	}
+	seen := map[string]bool{}
+	var out []*pb.MachineSignIn
+	for _, x := range in {
+		if x.GetHarness() == "" || seen[x.Harness] || len(out) == 16 {
+			continue
+		}
+		seen[x.Harness] = true
+		o := &pb.MachineSignIn{Harness: cut(x.Harness), State: x.State, Account: cut(x.Account), Plan: cut(x.Plan)}
+		if o.State != "yes" && o.State != "no" {
+			o.State = "unknown"
+		}
+		if o.State == "yes" && (x.Kind == "subscription" || x.Kind == "api_key") {
+			o.Kind = x.Kind
+		}
+		out = append(out, o)
+	}
+	return out
+}
+
+// SignIn is the row a computer's daemon stored for a harness, or nil when it said nothing of it (an older daemon,
+// or one that has not looked yet).
+func SignIn(rows []*pb.MachineSignIn, harness string) *pb.MachineSignIn {
+	for _, r := range rows {
+		if r.GetHarness() == harness {
+			return r
+		}
+	}
+	return nil
+}
+
+// SignInState is yes | no | unknown for a harness on a computer, and "" when its daemon said nothing of it.
+func SignInState(rows []*pb.MachineSignIn, harness string) string {
+	return SignIn(rows, harness).GetState()
 }

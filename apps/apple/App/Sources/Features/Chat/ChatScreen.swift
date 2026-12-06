@@ -150,12 +150,7 @@ struct ChatScreen: View {
     private var hostPick: ModelPick? {
         guard let s = model.settings, let first = s.coordinatorHosts.first else { return nil }
         return ModelPick(harness: first.harness, model: first.model, agents: ModelPick.hostAgents) { harness, m in
-            var host =
-                s.coordinatorHosts.first { $0.harness == harness }
-                ?? .with {
-                    $0.harness = harness
-                    $0.login = harness == "opencode" && !m.hasPrefix("openai/") ? "api_key" : "subscription"
-                }
+            var host = s.coordinatorHosts.first { $0.harness == harness } ?? .with { $0.harness = harness }
             host.model = m
             host.noLogin = false
             var next = s

@@ -74,8 +74,6 @@ type StreamEvent struct {
 	//	*StreamEvent_ProjectChanged
 	//	*StreamEvent_ProjectRemoved
 	//	*StreamEvent_ModelsUpdated
-	//	*StreamEvent_LoginStep
-	//	*StreamEvent_LoginChanged
 	//	*StreamEvent_PullRequestChanged
 	//	*StreamEvent_Relay
 	//	*StreamEvent_Other
@@ -485,24 +483,6 @@ func (x *StreamEvent) GetModelsUpdated() *ModelsUpdated {
 	return nil
 }
 
-func (x *StreamEvent) GetLoginStep() *LoginStep {
-	if x != nil {
-		if x, ok := x.Body.(*StreamEvent_LoginStep); ok {
-			return x.LoginStep
-		}
-	}
-	return nil
-}
-
-func (x *StreamEvent) GetLoginChanged() *LoginChanged {
-	if x != nil {
-		if x, ok := x.Body.(*StreamEvent_LoginChanged); ok {
-			return x.LoginChanged
-		}
-	}
-	return nil
-}
-
 func (x *StreamEvent) GetPullRequestChanged() *PullRequestChanged {
 	if x != nil {
 		if x, ok := x.Body.(*StreamEvent_PullRequestChanged); ok {
@@ -674,14 +654,6 @@ type StreamEvent_ModelsUpdated struct {
 	ModelsUpdated *ModelsUpdated `protobuf:"bytes,45,opt,name=models_updated,json=modelsUpdated,proto3,oneof"`
 }
 
-type StreamEvent_LoginStep struct {
-	LoginStep *LoginStep `protobuf:"bytes,46,opt,name=login_step,json=loginStep,proto3,oneof"`
-}
-
-type StreamEvent_LoginChanged struct {
-	LoginChanged *LoginChanged `protobuf:"bytes,47,opt,name=login_changed,json=loginChanged,proto3,oneof"`
-}
-
 type StreamEvent_PullRequestChanged struct {
 	PullRequestChanged *PullRequestChanged `protobuf:"bytes,48,opt,name=pull_request_changed,json=pullRequestChanged,proto3,oneof"`
 }
@@ -763,10 +735,6 @@ func (*StreamEvent_ProjectChanged) isStreamEvent_Body() {}
 func (*StreamEvent_ProjectRemoved) isStreamEvent_Body() {}
 
 func (*StreamEvent_ModelsUpdated) isStreamEvent_Body() {}
-
-func (*StreamEvent_LoginStep) isStreamEvent_Body() {}
-
-func (*StreamEvent_LoginChanged) isStreamEvent_Body() {}
 
 func (*StreamEvent_PullRequestChanged) isStreamEvent_Body() {}
 
@@ -3266,173 +3234,6 @@ func (x *LoginRequired) GetPaste() bool {
 	return false
 }
 
-// LoginStep is login.step on the fleet stream: what the sign-in shows now, as the terminal would.
-type LoginStep struct {
-	state   protoimpl.MessageState `protogen:"open.v1"`
-	Id      string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
-	Harness string                 `protobuf:"bytes,2,opt,name=harness,proto3" json:"harness,omitempty"`
-	// open_url (a page to open) | confirm_code (a page and a code to confirm there) | paste_code (paste what the page
-	// shows) | pick | done | failed
-	Kind      string   `protobuf:"bytes,3,opt,name=kind,proto3" json:"kind,omitempty"`
-	Url       string   `protobuf:"bytes,4,opt,name=url,proto3" json:"url,omitempty"`
-	Code      string   `protobuf:"bytes,5,opt,name=code,proto3" json:"code,omitempty"`
-	Options   []string `protobuf:"bytes,6,rep,name=options,proto3" json:"options,omitempty"`
-	ExpiresMs int64    `protobuf:"varint,7,opt,name=expires_ms,json=expiresMs,proto3" json:"expires_ms,omitempty"`
-	// The terminal command, shown under the title.
-	Command string `protobuf:"bytes,8,opt,name=command,proto3" json:"command,omitempty"`
-	// The computer the sign-in runs on.
-	MachineName string `protobuf:"bytes,9,opt,name=machine_name,json=machineName,proto3" json:"machine_name,omitempty"`
-	// For failed: why.
-	Error         string `protobuf:"bytes,10,opt,name=error,proto3" json:"error,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *LoginStep) Reset() {
-	*x = LoginStep{}
-	mi := &file_protocol_v1_events_proto_msgTypes[36]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *LoginStep) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*LoginStep) ProtoMessage() {}
-
-func (x *LoginStep) ProtoReflect() protoreflect.Message {
-	mi := &file_protocol_v1_events_proto_msgTypes[36]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use LoginStep.ProtoReflect.Descriptor instead.
-func (*LoginStep) Descriptor() ([]byte, []int) {
-	return file_protocol_v1_events_proto_rawDescGZIP(), []int{36}
-}
-
-func (x *LoginStep) GetId() string {
-	if x != nil {
-		return x.Id
-	}
-	return ""
-}
-
-func (x *LoginStep) GetHarness() string {
-	if x != nil {
-		return x.Harness
-	}
-	return ""
-}
-
-func (x *LoginStep) GetKind() string {
-	if x != nil {
-		return x.Kind
-	}
-	return ""
-}
-
-func (x *LoginStep) GetUrl() string {
-	if x != nil {
-		return x.Url
-	}
-	return ""
-}
-
-func (x *LoginStep) GetCode() string {
-	if x != nil {
-		return x.Code
-	}
-	return ""
-}
-
-func (x *LoginStep) GetOptions() []string {
-	if x != nil {
-		return x.Options
-	}
-	return nil
-}
-
-func (x *LoginStep) GetExpiresMs() int64 {
-	if x != nil {
-		return x.ExpiresMs
-	}
-	return 0
-}
-
-func (x *LoginStep) GetCommand() string {
-	if x != nil {
-		return x.Command
-	}
-	return ""
-}
-
-func (x *LoginStep) GetMachineName() string {
-	if x != nil {
-		return x.MachineName
-	}
-	return ""
-}
-
-func (x *LoginStep) GetError() string {
-	if x != nil {
-		return x.Error
-	}
-	return ""
-}
-
-// LoginChanged is login.changed on the fleet stream: the harness's sign-in as it stands.
-type LoginChanged struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Login         *Login                 `protobuf:"bytes,1,opt,name=login,proto3" json:"login,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *LoginChanged) Reset() {
-	*x = LoginChanged{}
-	mi := &file_protocol_v1_events_proto_msgTypes[37]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *LoginChanged) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*LoginChanged) ProtoMessage() {}
-
-func (x *LoginChanged) ProtoReflect() protoreflect.Message {
-	mi := &file_protocol_v1_events_proto_msgTypes[37]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use LoginChanged.ProtoReflect.Descriptor instead.
-func (*LoginChanged) Descriptor() ([]byte, []int) {
-	return file_protocol_v1_events_proto_rawDescGZIP(), []int{37}
-}
-
-func (x *LoginChanged) GetLogin() *Login {
-	if x != nil {
-		return x.Login
-	}
-	return nil
-}
-
 // ModelsUpdated is models.updated on the fleet stream: a harness's catalog changed; ask models.list again.
 type ModelsUpdated struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
@@ -3443,7 +3244,7 @@ type ModelsUpdated struct {
 
 func (x *ModelsUpdated) Reset() {
 	*x = ModelsUpdated{}
-	mi := &file_protocol_v1_events_proto_msgTypes[38]
+	mi := &file_protocol_v1_events_proto_msgTypes[36]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3455,7 +3256,7 @@ func (x *ModelsUpdated) String() string {
 func (*ModelsUpdated) ProtoMessage() {}
 
 func (x *ModelsUpdated) ProtoReflect() protoreflect.Message {
-	mi := &file_protocol_v1_events_proto_msgTypes[38]
+	mi := &file_protocol_v1_events_proto_msgTypes[36]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3468,7 +3269,7 @@ func (x *ModelsUpdated) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ModelsUpdated.ProtoReflect.Descriptor instead.
 func (*ModelsUpdated) Descriptor() ([]byte, []int) {
-	return file_protocol_v1_events_proto_rawDescGZIP(), []int{38}
+	return file_protocol_v1_events_proto_rawDescGZIP(), []int{36}
 }
 
 func (x *ModelsUpdated) GetHarness() string {
@@ -3494,7 +3295,7 @@ type HostChanged struct {
 
 func (x *HostChanged) Reset() {
 	*x = HostChanged{}
-	mi := &file_protocol_v1_events_proto_msgTypes[39]
+	mi := &file_protocol_v1_events_proto_msgTypes[37]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3506,7 +3307,7 @@ func (x *HostChanged) String() string {
 func (*HostChanged) ProtoMessage() {}
 
 func (x *HostChanged) ProtoReflect() protoreflect.Message {
-	mi := &file_protocol_v1_events_proto_msgTypes[39]
+	mi := &file_protocol_v1_events_proto_msgTypes[37]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3519,7 +3320,7 @@ func (x *HostChanged) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use HostChanged.ProtoReflect.Descriptor instead.
 func (*HostChanged) Descriptor() ([]byte, []int) {
-	return file_protocol_v1_events_proto_rawDescGZIP(), []int{39}
+	return file_protocol_v1_events_proto_rawDescGZIP(), []int{37}
 }
 
 func (x *HostChanged) GetHarness() string {
@@ -3570,7 +3371,7 @@ type ModelChanged struct {
 
 func (x *ModelChanged) Reset() {
 	*x = ModelChanged{}
-	mi := &file_protocol_v1_events_proto_msgTypes[40]
+	mi := &file_protocol_v1_events_proto_msgTypes[38]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3582,7 +3383,7 @@ func (x *ModelChanged) String() string {
 func (*ModelChanged) ProtoMessage() {}
 
 func (x *ModelChanged) ProtoReflect() protoreflect.Message {
-	mi := &file_protocol_v1_events_proto_msgTypes[40]
+	mi := &file_protocol_v1_events_proto_msgTypes[38]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3595,7 +3396,7 @@ func (x *ModelChanged) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ModelChanged.ProtoReflect.Descriptor instead.
 func (*ModelChanged) Descriptor() ([]byte, []int) {
-	return file_protocol_v1_events_proto_rawDescGZIP(), []int{40}
+	return file_protocol_v1_events_proto_rawDescGZIP(), []int{38}
 }
 
 func (x *ModelChanged) GetModel() string {
@@ -3629,7 +3430,7 @@ type QuietLine struct {
 
 func (x *QuietLine) Reset() {
 	*x = QuietLine{}
-	mi := &file_protocol_v1_events_proto_msgTypes[41]
+	mi := &file_protocol_v1_events_proto_msgTypes[39]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3641,7 +3442,7 @@ func (x *QuietLine) String() string {
 func (*QuietLine) ProtoMessage() {}
 
 func (x *QuietLine) ProtoReflect() protoreflect.Message {
-	mi := &file_protocol_v1_events_proto_msgTypes[41]
+	mi := &file_protocol_v1_events_proto_msgTypes[39]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3654,7 +3455,7 @@ func (x *QuietLine) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use QuietLine.ProtoReflect.Descriptor instead.
 func (*QuietLine) Descriptor() ([]byte, []int) {
-	return file_protocol_v1_events_proto_rawDescGZIP(), []int{41}
+	return file_protocol_v1_events_proto_rawDescGZIP(), []int{39}
 }
 
 func (x *QuietLine) GetText() string {
@@ -3675,7 +3476,7 @@ type Other struct {
 
 func (x *Other) Reset() {
 	*x = Other{}
-	mi := &file_protocol_v1_events_proto_msgTypes[42]
+	mi := &file_protocol_v1_events_proto_msgTypes[40]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3687,7 +3488,7 @@ func (x *Other) String() string {
 func (*Other) ProtoMessage() {}
 
 func (x *Other) ProtoReflect() protoreflect.Message {
-	mi := &file_protocol_v1_events_proto_msgTypes[42]
+	mi := &file_protocol_v1_events_proto_msgTypes[40]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3700,7 +3501,7 @@ func (x *Other) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Other.ProtoReflect.Descriptor instead.
 func (*Other) Descriptor() ([]byte, []int) {
-	return file_protocol_v1_events_proto_rawDescGZIP(), []int{42}
+	return file_protocol_v1_events_proto_rawDescGZIP(), []int{40}
 }
 
 func (x *Other) GetHarness() string {
@@ -3729,7 +3530,7 @@ type ScheduleEvent struct {
 
 func (x *ScheduleEvent) Reset() {
 	*x = ScheduleEvent{}
-	mi := &file_protocol_v1_events_proto_msgTypes[43]
+	mi := &file_protocol_v1_events_proto_msgTypes[41]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3741,7 +3542,7 @@ func (x *ScheduleEvent) String() string {
 func (*ScheduleEvent) ProtoMessage() {}
 
 func (x *ScheduleEvent) ProtoReflect() protoreflect.Message {
-	mi := &file_protocol_v1_events_proto_msgTypes[43]
+	mi := &file_protocol_v1_events_proto_msgTypes[41]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3754,7 +3555,7 @@ func (x *ScheduleEvent) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ScheduleEvent.ProtoReflect.Descriptor instead.
 func (*ScheduleEvent) Descriptor() ([]byte, []int) {
-	return file_protocol_v1_events_proto_rawDescGZIP(), []int{43}
+	return file_protocol_v1_events_proto_rawDescGZIP(), []int{41}
 }
 
 func (x *ScheduleEvent) GetSchedule() *Schedule {
@@ -3785,7 +3586,7 @@ type FileChanged struct {
 
 func (x *FileChanged) Reset() {
 	*x = FileChanged{}
-	mi := &file_protocol_v1_events_proto_msgTypes[44]
+	mi := &file_protocol_v1_events_proto_msgTypes[42]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3797,7 +3598,7 @@ func (x *FileChanged) String() string {
 func (*FileChanged) ProtoMessage() {}
 
 func (x *FileChanged) ProtoReflect() protoreflect.Message {
-	mi := &file_protocol_v1_events_proto_msgTypes[44]
+	mi := &file_protocol_v1_events_proto_msgTypes[42]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3810,7 +3611,7 @@ func (x *FileChanged) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use FileChanged.ProtoReflect.Descriptor instead.
 func (*FileChanged) Descriptor() ([]byte, []int) {
-	return file_protocol_v1_events_proto_rawDescGZIP(), []int{44}
+	return file_protocol_v1_events_proto_rawDescGZIP(), []int{42}
 }
 
 func (x *FileChanged) GetFile() *FileEntry {
@@ -3844,7 +3645,7 @@ type ProjectChanged struct {
 
 func (x *ProjectChanged) Reset() {
 	*x = ProjectChanged{}
-	mi := &file_protocol_v1_events_proto_msgTypes[45]
+	mi := &file_protocol_v1_events_proto_msgTypes[43]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3856,7 +3657,7 @@ func (x *ProjectChanged) String() string {
 func (*ProjectChanged) ProtoMessage() {}
 
 func (x *ProjectChanged) ProtoReflect() protoreflect.Message {
-	mi := &file_protocol_v1_events_proto_msgTypes[45]
+	mi := &file_protocol_v1_events_proto_msgTypes[43]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3869,7 +3670,7 @@ func (x *ProjectChanged) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ProjectChanged.ProtoReflect.Descriptor instead.
 func (*ProjectChanged) Descriptor() ([]byte, []int) {
-	return file_protocol_v1_events_proto_rawDescGZIP(), []int{45}
+	return file_protocol_v1_events_proto_rawDescGZIP(), []int{43}
 }
 
 func (x *ProjectChanged) GetProject() *Project {
@@ -3889,7 +3690,7 @@ type ProjectRemoved struct {
 
 func (x *ProjectRemoved) Reset() {
 	*x = ProjectRemoved{}
-	mi := &file_protocol_v1_events_proto_msgTypes[46]
+	mi := &file_protocol_v1_events_proto_msgTypes[44]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3901,7 +3702,7 @@ func (x *ProjectRemoved) String() string {
 func (*ProjectRemoved) ProtoMessage() {}
 
 func (x *ProjectRemoved) ProtoReflect() protoreflect.Message {
-	mi := &file_protocol_v1_events_proto_msgTypes[46]
+	mi := &file_protocol_v1_events_proto_msgTypes[44]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3914,7 +3715,7 @@ func (x *ProjectRemoved) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ProjectRemoved.ProtoReflect.Descriptor instead.
 func (*ProjectRemoved) Descriptor() ([]byte, []int) {
-	return file_protocol_v1_events_proto_rawDescGZIP(), []int{46}
+	return file_protocol_v1_events_proto_rawDescGZIP(), []int{44}
 }
 
 func (x *ProjectRemoved) GetId() string {
@@ -3928,7 +3729,7 @@ var File_protocol_v1_events_proto protoreflect.FileDescriptor
 
 const file_protocol_v1_events_proto_rawDesc = "" +
 	"\n" +
-	"\x18protocol/v1/events.proto\x12\vprotocol.v1\x1a\x18protocol/v1/common.proto\x1a\x17protocol/v1/files.proto\x1a\x15protocol/v1/git.proto\x1a\x18protocol/v1/logins.proto\x1a\x1bprotocol/v1/schedules.proto\"\xc2\x14\n" +
+	"\x18protocol/v1/events.proto\x12\vprotocol.v1\x1a\x18protocol/v1/common.proto\x1a\x17protocol/v1/files.proto\x1a\x15protocol/v1/git.proto\x1a\x1bprotocol/v1/schedules.proto\"\xd3\x13\n" +
 	"\vStreamEvent\x12\x16\n" +
 	"\x06stream\x18\x01 \x01(\tR\x06stream\x12\x10\n" +
 	"\x03seq\x18\x02 \x01(\x04R\x03seq\x12\x0e\n" +
@@ -3976,14 +3777,11 @@ const file_protocol_v1_events_proto_rawDesc = "" +
 	"\x04step\x18* \x01(\v2\x11.protocol.v1.StepH\x00R\x04step\x12F\n" +
 	"\x0fproject_changed\x18+ \x01(\v2\x1b.protocol.v1.ProjectChangedH\x00R\x0eprojectChanged\x12F\n" +
 	"\x0fproject_removed\x18, \x01(\v2\x1b.protocol.v1.ProjectRemovedH\x00R\x0eprojectRemoved\x12C\n" +
-	"\x0emodels_updated\x18- \x01(\v2\x1a.protocol.v1.ModelsUpdatedH\x00R\rmodelsUpdated\x127\n" +
-	"\n" +
-	"login_step\x18. \x01(\v2\x16.protocol.v1.LoginStepH\x00R\tloginStep\x12@\n" +
-	"\rlogin_changed\x18/ \x01(\v2\x19.protocol.v1.LoginChangedH\x00R\floginChanged\x12S\n" +
+	"\x0emodels_updated\x18- \x01(\v2\x1a.protocol.v1.ModelsUpdatedH\x00R\rmodelsUpdated\x12S\n" +
 	"\x14pull_request_changed\x180 \x01(\v2\x1f.protocol.v1.PullRequestChangedH\x00R\x12pullRequestChanged\x12*\n" +
 	"\x05relay\x181 \x01(\v2\x12.protocol.v1.RelayH\x00R\x05relay\x12*\n" +
 	"\x05other\x18c \x01(\v2\x12.protocol.v1.OtherH\x00R\x05otherB\x06\n" +
-	"\x04bodyJ\x04\b\x1c\x10\x1d\"\xff\x02\n" +
+	"\x04bodyJ\x04\b\x1c\x10\x1dJ\x04\b.\x10/J\x04\b/\x100\"\xff\x02\n" +
 	"\vChatMessage\x12\x16\n" +
 	"\x06author\x18\x01 \x01(\tR\x06author\x12\x1f\n" +
 	"\vauthor_name\x18\x02 \x01(\tR\n" +
@@ -4182,22 +3980,7 @@ const file_protocol_v1_events_proto_rawDesc = "" +
 	"\x03url\x18\x05 \x01(\tR\x03url\x12\x1d\n" +
 	"\n" +
 	"expires_ms\x18\x06 \x01(\x03R\texpiresMs\x12\x14\n" +
-	"\x05paste\x18\a \x01(\bR\x05paste\"\xfb\x01\n" +
-	"\tLoginStep\x12\x0e\n" +
-	"\x02id\x18\x01 \x01(\tR\x02id\x12\x18\n" +
-	"\aharness\x18\x02 \x01(\tR\aharness\x12\x12\n" +
-	"\x04kind\x18\x03 \x01(\tR\x04kind\x12\x10\n" +
-	"\x03url\x18\x04 \x01(\tR\x03url\x12\x12\n" +
-	"\x04code\x18\x05 \x01(\tR\x04code\x12\x18\n" +
-	"\aoptions\x18\x06 \x03(\tR\aoptions\x12\x1d\n" +
-	"\n" +
-	"expires_ms\x18\a \x01(\x03R\texpiresMs\x12\x18\n" +
-	"\acommand\x18\b \x01(\tR\acommand\x12!\n" +
-	"\fmachine_name\x18\t \x01(\tR\vmachineName\x12\x14\n" +
-	"\x05error\x18\n" +
-	" \x01(\tR\x05error\"8\n" +
-	"\fLoginChanged\x12(\n" +
-	"\x05login\x18\x01 \x01(\v2\x12.protocol.v1.LoginR\x05login\")\n" +
+	"\x05paste\x18\a \x01(\bR\x05paste\")\n" +
 	"\rModelsUpdated\x12\x18\n" +
 	"\aharness\x18\x01 \x01(\tR\aharness\"\x95\x01\n" +
 	"\vHostChanged\x12\x18\n" +
@@ -4239,7 +4022,7 @@ func file_protocol_v1_events_proto_rawDescGZIP() []byte {
 	return file_protocol_v1_events_proto_rawDescData
 }
 
-var file_protocol_v1_events_proto_msgTypes = make([]protoimpl.MessageInfo, 47)
+var file_protocol_v1_events_proto_msgTypes = make([]protoimpl.MessageInfo, 45)
 var file_protocol_v1_events_proto_goTypes = []any{
 	(*StreamEvent)(nil),        // 0: protocol.v1.StreamEvent
 	(*ChatMessage)(nil),        // 1: protocol.v1.ChatMessage
@@ -4277,35 +4060,32 @@ var file_protocol_v1_events_proto_goTypes = []any{
 	(*ComputerChanged)(nil),    // 33: protocol.v1.ComputerChanged
 	(*UsageUpdated)(nil),       // 34: protocol.v1.UsageUpdated
 	(*LoginRequired)(nil),      // 35: protocol.v1.LoginRequired
-	(*LoginStep)(nil),          // 36: protocol.v1.LoginStep
-	(*LoginChanged)(nil),       // 37: protocol.v1.LoginChanged
-	(*ModelsUpdated)(nil),      // 38: protocol.v1.ModelsUpdated
-	(*HostChanged)(nil),        // 39: protocol.v1.HostChanged
-	(*ModelChanged)(nil),       // 40: protocol.v1.ModelChanged
-	(*QuietLine)(nil),          // 41: protocol.v1.QuietLine
-	(*Other)(nil),              // 42: protocol.v1.Other
-	(*ScheduleEvent)(nil),      // 43: protocol.v1.ScheduleEvent
-	(*FileChanged)(nil),        // 44: protocol.v1.FileChanged
-	(*ProjectChanged)(nil),     // 45: protocol.v1.ProjectChanged
-	(*ProjectRemoved)(nil),     // 46: protocol.v1.ProjectRemoved
-	(*PullRequestChanged)(nil), // 47: protocol.v1.PullRequestChanged
-	(*Output)(nil),             // 48: protocol.v1.Output
-	(*FileRef)(nil),            // 49: protocol.v1.FileRef
-	(*Quote)(nil),              // 50: protocol.v1.Quote
-	(*Thread)(nil),             // 51: protocol.v1.Thread
-	(*Run)(nil),                // 52: protocol.v1.Run
-	(*ChecklistStep)(nil),      // 53: protocol.v1.ChecklistStep
-	(*ToolInfo)(nil),           // 54: protocol.v1.ToolInfo
-	(*Content)(nil),            // 55: protocol.v1.Content
-	(*Desktop)(nil),            // 56: protocol.v1.Desktop
-	(*Approval)(nil),           // 57: protocol.v1.Approval
-	(*Machine)(nil),            // 58: protocol.v1.Machine
-	(*Usage)(nil),              // 59: protocol.v1.Usage
-	(*Login)(nil),              // 60: protocol.v1.Login
-	(*Schedule)(nil),           // 61: protocol.v1.Schedule
-	(*ScheduleRun)(nil),        // 62: protocol.v1.ScheduleRun
-	(*FileEntry)(nil),          // 63: protocol.v1.FileEntry
-	(*Project)(nil),            // 64: protocol.v1.Project
+	(*ModelsUpdated)(nil),      // 36: protocol.v1.ModelsUpdated
+	(*HostChanged)(nil),        // 37: protocol.v1.HostChanged
+	(*ModelChanged)(nil),       // 38: protocol.v1.ModelChanged
+	(*QuietLine)(nil),          // 39: protocol.v1.QuietLine
+	(*Other)(nil),              // 40: protocol.v1.Other
+	(*ScheduleEvent)(nil),      // 41: protocol.v1.ScheduleEvent
+	(*FileChanged)(nil),        // 42: protocol.v1.FileChanged
+	(*ProjectChanged)(nil),     // 43: protocol.v1.ProjectChanged
+	(*ProjectRemoved)(nil),     // 44: protocol.v1.ProjectRemoved
+	(*PullRequestChanged)(nil), // 45: protocol.v1.PullRequestChanged
+	(*Output)(nil),             // 46: protocol.v1.Output
+	(*FileRef)(nil),            // 47: protocol.v1.FileRef
+	(*Quote)(nil),              // 48: protocol.v1.Quote
+	(*Thread)(nil),             // 49: protocol.v1.Thread
+	(*Run)(nil),                // 50: protocol.v1.Run
+	(*ChecklistStep)(nil),      // 51: protocol.v1.ChecklistStep
+	(*ToolInfo)(nil),           // 52: protocol.v1.ToolInfo
+	(*Content)(nil),            // 53: protocol.v1.Content
+	(*Desktop)(nil),            // 54: protocol.v1.Desktop
+	(*Approval)(nil),           // 55: protocol.v1.Approval
+	(*Machine)(nil),            // 56: protocol.v1.Machine
+	(*Usage)(nil),              // 57: protocol.v1.Usage
+	(*Schedule)(nil),           // 58: protocol.v1.Schedule
+	(*ScheduleRun)(nil),        // 59: protocol.v1.ScheduleRun
+	(*FileEntry)(nil),          // 60: protocol.v1.FileEntry
+	(*Project)(nil),            // 61: protocol.v1.Project
 }
 var file_protocol_v1_events_proto_depIdxs = []int32{
 	1,  // 0: protocol.v1.StreamEvent.chat_message:type_name -> protocol.v1.ChatMessage
@@ -4331,62 +4111,59 @@ var file_protocol_v1_events_proto_depIdxs = []int32{
 	33, // 20: protocol.v1.StreamEvent.computer:type_name -> protocol.v1.ComputerChanged
 	34, // 21: protocol.v1.StreamEvent.usage:type_name -> protocol.v1.UsageUpdated
 	35, // 22: protocol.v1.StreamEvent.login_required:type_name -> protocol.v1.LoginRequired
-	39, // 23: protocol.v1.StreamEvent.host_changed:type_name -> protocol.v1.HostChanged
-	40, // 24: protocol.v1.StreamEvent.model_changed:type_name -> protocol.v1.ModelChanged
-	41, // 25: protocol.v1.StreamEvent.quiet_line:type_name -> protocol.v1.QuietLine
+	37, // 23: protocol.v1.StreamEvent.host_changed:type_name -> protocol.v1.HostChanged
+	38, // 24: protocol.v1.StreamEvent.model_changed:type_name -> protocol.v1.ModelChanged
+	39, // 25: protocol.v1.StreamEvent.quiet_line:type_name -> protocol.v1.QuietLine
 	28, // 26: protocol.v1.StreamEvent.decision:type_name -> protocol.v1.Decision
 	7,  // 27: protocol.v1.StreamEvent.user_message:type_name -> protocol.v1.UserMessage
-	43, // 28: protocol.v1.StreamEvent.schedule_event:type_name -> protocol.v1.ScheduleEvent
-	44, // 29: protocol.v1.StreamEvent.file_changed:type_name -> protocol.v1.FileChanged
+	41, // 28: protocol.v1.StreamEvent.schedule_event:type_name -> protocol.v1.ScheduleEvent
+	42, // 29: protocol.v1.StreamEvent.file_changed:type_name -> protocol.v1.FileChanged
 	19, // 30: protocol.v1.StreamEvent.desktop_changed:type_name -> protocol.v1.DesktopChanged
 	21, // 31: protocol.v1.StreamEvent.step:type_name -> protocol.v1.Step
-	45, // 32: protocol.v1.StreamEvent.project_changed:type_name -> protocol.v1.ProjectChanged
-	46, // 33: protocol.v1.StreamEvent.project_removed:type_name -> protocol.v1.ProjectRemoved
-	38, // 34: protocol.v1.StreamEvent.models_updated:type_name -> protocol.v1.ModelsUpdated
-	36, // 35: protocol.v1.StreamEvent.login_step:type_name -> protocol.v1.LoginStep
-	37, // 36: protocol.v1.StreamEvent.login_changed:type_name -> protocol.v1.LoginChanged
-	47, // 37: protocol.v1.StreamEvent.pull_request_changed:type_name -> protocol.v1.PullRequestChanged
-	6,  // 38: protocol.v1.StreamEvent.relay:type_name -> protocol.v1.Relay
-	42, // 39: protocol.v1.StreamEvent.other:type_name -> protocol.v1.Other
-	48, // 40: protocol.v1.ChatMessage.outputs:type_name -> protocol.v1.Output
-	49, // 41: protocol.v1.ChatMessage.files:type_name -> protocol.v1.FileRef
-	2,  // 42: protocol.v1.ChatMessage.marks:type_name -> protocol.v1.MessageMarks
-	3,  // 43: protocol.v1.MessageMarks.reactions:type_name -> protocol.v1.Reaction
-	4,  // 44: protocol.v1.MessageMarks.reply:type_name -> protocol.v1.ReplyRef
-	5,  // 45: protocol.v1.MessageMarks.forwarded_to:type_name -> protocol.v1.ForwardRef
-	2,  // 46: protocol.v1.UserMessage.marks:type_name -> protocol.v1.MessageMarks
-	50, // 47: protocol.v1.UserMessage.quote:type_name -> protocol.v1.Quote
-	51, // 48: protocol.v1.ThreadStarted.thread:type_name -> protocol.v1.Thread
-	51, // 49: protocol.v1.ThreadState.thread:type_name -> protocol.v1.Thread
-	52, // 50: protocol.v1.RunPlaced.run:type_name -> protocol.v1.Run
-	52, // 51: protocol.v1.RunMoved.from:type_name -> protocol.v1.Run
-	52, // 52: protocol.v1.RunMoved.to:type_name -> protocol.v1.Run
-	53, // 53: protocol.v1.PlanUpdate.steps:type_name -> protocol.v1.ChecklistStep
-	2,  // 54: protocol.v1.AgentMessage.marks:type_name -> protocol.v1.MessageMarks
-	54, // 55: protocol.v1.ToolCall.tool:type_name -> protocol.v1.ToolInfo
-	55, // 56: protocol.v1.ToolCall.content:type_name -> protocol.v1.Content
-	56, // 57: protocol.v1.DesktopChanged.desktop:type_name -> protocol.v1.Desktop
-	57, // 58: protocol.v1.ApprovalRequested.approval:type_name -> protocol.v1.Approval
-	57, // 59: protocol.v1.ApprovalResolved.approval:type_name -> protocol.v1.Approval
-	25, // 60: protocol.v1.Question.items:type_name -> protocol.v1.QuestionItem
-	27, // 61: protocol.v1.Question.answers:type_name -> protocol.v1.QuestionAnswerItem
-	26, // 62: protocol.v1.QuestionItem.options:type_name -> protocol.v1.QuestionOption
-	51, // 63: protocol.v1.ThreadFinished.thread:type_name -> protocol.v1.Thread
-	48, // 64: protocol.v1.ThreadFinished.outputs:type_name -> protocol.v1.Output
-	48, // 65: protocol.v1.OutputAdded.output:type_name -> protocol.v1.Output
-	53, // 66: protocol.v1.BriefPosted.items:type_name -> protocol.v1.ChecklistStep
-	58, // 67: protocol.v1.ComputerChanged.machine:type_name -> protocol.v1.Machine
-	59, // 68: protocol.v1.UsageUpdated.usage:type_name -> protocol.v1.Usage
-	60, // 69: protocol.v1.LoginChanged.login:type_name -> protocol.v1.Login
-	61, // 70: protocol.v1.ScheduleEvent.schedule:type_name -> protocol.v1.Schedule
-	62, // 71: protocol.v1.ScheduleEvent.run:type_name -> protocol.v1.ScheduleRun
-	63, // 72: protocol.v1.FileChanged.file:type_name -> protocol.v1.FileEntry
-	64, // 73: protocol.v1.ProjectChanged.project:type_name -> protocol.v1.Project
-	74, // [74:74] is the sub-list for method output_type
-	74, // [74:74] is the sub-list for method input_type
-	74, // [74:74] is the sub-list for extension type_name
-	74, // [74:74] is the sub-list for extension extendee
-	0,  // [0:74] is the sub-list for field type_name
+	43, // 32: protocol.v1.StreamEvent.project_changed:type_name -> protocol.v1.ProjectChanged
+	44, // 33: protocol.v1.StreamEvent.project_removed:type_name -> protocol.v1.ProjectRemoved
+	36, // 34: protocol.v1.StreamEvent.models_updated:type_name -> protocol.v1.ModelsUpdated
+	45, // 35: protocol.v1.StreamEvent.pull_request_changed:type_name -> protocol.v1.PullRequestChanged
+	6,  // 36: protocol.v1.StreamEvent.relay:type_name -> protocol.v1.Relay
+	40, // 37: protocol.v1.StreamEvent.other:type_name -> protocol.v1.Other
+	46, // 38: protocol.v1.ChatMessage.outputs:type_name -> protocol.v1.Output
+	47, // 39: protocol.v1.ChatMessage.files:type_name -> protocol.v1.FileRef
+	2,  // 40: protocol.v1.ChatMessage.marks:type_name -> protocol.v1.MessageMarks
+	3,  // 41: protocol.v1.MessageMarks.reactions:type_name -> protocol.v1.Reaction
+	4,  // 42: protocol.v1.MessageMarks.reply:type_name -> protocol.v1.ReplyRef
+	5,  // 43: protocol.v1.MessageMarks.forwarded_to:type_name -> protocol.v1.ForwardRef
+	2,  // 44: protocol.v1.UserMessage.marks:type_name -> protocol.v1.MessageMarks
+	48, // 45: protocol.v1.UserMessage.quote:type_name -> protocol.v1.Quote
+	49, // 46: protocol.v1.ThreadStarted.thread:type_name -> protocol.v1.Thread
+	49, // 47: protocol.v1.ThreadState.thread:type_name -> protocol.v1.Thread
+	50, // 48: protocol.v1.RunPlaced.run:type_name -> protocol.v1.Run
+	50, // 49: protocol.v1.RunMoved.from:type_name -> protocol.v1.Run
+	50, // 50: protocol.v1.RunMoved.to:type_name -> protocol.v1.Run
+	51, // 51: protocol.v1.PlanUpdate.steps:type_name -> protocol.v1.ChecklistStep
+	2,  // 52: protocol.v1.AgentMessage.marks:type_name -> protocol.v1.MessageMarks
+	52, // 53: protocol.v1.ToolCall.tool:type_name -> protocol.v1.ToolInfo
+	53, // 54: protocol.v1.ToolCall.content:type_name -> protocol.v1.Content
+	54, // 55: protocol.v1.DesktopChanged.desktop:type_name -> protocol.v1.Desktop
+	55, // 56: protocol.v1.ApprovalRequested.approval:type_name -> protocol.v1.Approval
+	55, // 57: protocol.v1.ApprovalResolved.approval:type_name -> protocol.v1.Approval
+	25, // 58: protocol.v1.Question.items:type_name -> protocol.v1.QuestionItem
+	27, // 59: protocol.v1.Question.answers:type_name -> protocol.v1.QuestionAnswerItem
+	26, // 60: protocol.v1.QuestionItem.options:type_name -> protocol.v1.QuestionOption
+	49, // 61: protocol.v1.ThreadFinished.thread:type_name -> protocol.v1.Thread
+	46, // 62: protocol.v1.ThreadFinished.outputs:type_name -> protocol.v1.Output
+	46, // 63: protocol.v1.OutputAdded.output:type_name -> protocol.v1.Output
+	51, // 64: protocol.v1.BriefPosted.items:type_name -> protocol.v1.ChecklistStep
+	56, // 65: protocol.v1.ComputerChanged.machine:type_name -> protocol.v1.Machine
+	57, // 66: protocol.v1.UsageUpdated.usage:type_name -> protocol.v1.Usage
+	58, // 67: protocol.v1.ScheduleEvent.schedule:type_name -> protocol.v1.Schedule
+	59, // 68: protocol.v1.ScheduleEvent.run:type_name -> protocol.v1.ScheduleRun
+	60, // 69: protocol.v1.FileChanged.file:type_name -> protocol.v1.FileEntry
+	61, // 70: protocol.v1.ProjectChanged.project:type_name -> protocol.v1.Project
+	71, // [71:71] is the sub-list for method output_type
+	71, // [71:71] is the sub-list for method input_type
+	71, // [71:71] is the sub-list for extension type_name
+	71, // [71:71] is the sub-list for extension extendee
+	0,  // [0:71] is the sub-list for field type_name
 }
 
 func init() { file_protocol_v1_events_proto_init() }
@@ -4397,7 +4174,6 @@ func file_protocol_v1_events_proto_init() {
 	file_protocol_v1_common_proto_init()
 	file_protocol_v1_files_proto_init()
 	file_protocol_v1_git_proto_init()
-	file_protocol_v1_logins_proto_init()
 	file_protocol_v1_schedules_proto_init()
 	file_protocol_v1_events_proto_msgTypes[0].OneofWrappers = []any{
 		(*StreamEvent_ChatMessage)(nil),
@@ -4435,8 +4211,6 @@ func file_protocol_v1_events_proto_init() {
 		(*StreamEvent_ProjectChanged)(nil),
 		(*StreamEvent_ProjectRemoved)(nil),
 		(*StreamEvent_ModelsUpdated)(nil),
-		(*StreamEvent_LoginStep)(nil),
-		(*StreamEvent_LoginChanged)(nil),
 		(*StreamEvent_PullRequestChanged)(nil),
 		(*StreamEvent_Relay)(nil),
 		(*StreamEvent_Other)(nil),
@@ -4447,7 +4221,7 @@ func file_protocol_v1_events_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_protocol_v1_events_proto_rawDesc), len(file_protocol_v1_events_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   47,
+			NumMessages:   45,
 			NumExtensions: 0,
 			NumServices:   0,
 		},

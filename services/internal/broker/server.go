@@ -105,8 +105,6 @@ type Config struct {
 	// PullPoll is how often an open pull request is asked about while an app shows a chat that names it, PullIdle
 	// how often otherwise.
 	PullPoll, PullIdle time.Duration
-	// LoginRenewEvery is the longest a shared sign-in goes without the keeper renewing it.
-	LoginRenewEvery time.Duration
 	// Workspaces lets a setup link the operator made (`broker workspace add`) claim a workspace beside the first.
 	Workspaces bool
 }
@@ -343,8 +341,7 @@ func (s *Server) daemonHandler() http.Handler {
 func (s *Server) housekeeping(ctx context.Context) {
 	t := time.NewTicker(time.Second)
 	defer t.Stop()
-	var lastRelease, lastRenew time.Time
-	renewCheck := min(time.Minute, max(time.Second, s.cfg.LoginRenewEvery/4))
+	var lastRelease time.Time
 	for {
 		select {
 		case <-ctx.Done():
@@ -365,10 +362,6 @@ func (s *Server) housekeeping(ctx context.Context) {
 		if time.Since(lastRelease) > 30*time.Second {
 			lastRelease = time.Now()
 			s.installs.ReleaseTick(ctx)
-		}
-		if time.Since(lastRenew) >= renewCheck {
-			lastRenew = time.Now()
-			s.logins.Renew(ctx)
 		}
 	}
 }

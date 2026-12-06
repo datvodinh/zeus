@@ -9,6 +9,7 @@ import { useClient } from "../../hooks/useClient.ts";
 import { minutesLeft } from "../../lib/format.ts";
 import { envWord, harnessName } from "../../lib/names.ts";
 import { toast } from "../../lib/toast.ts";
+import { ConnectionAbout } from "./ConnectionAbout.tsx";
 import { kindName } from "./credentials.ts";
 import { ScopeSheet } from "./ScopeSheet.tsx";
 
@@ -41,6 +42,8 @@ export function CredentialDetail({
       agents: c.agents,
       leaseS: c.leaseS,
       askEachTime: patch.askEachTime ?? c.askEachTime,
+      description: c.description,
+      values: [],
     });
     onChanged();
   };
@@ -63,6 +66,7 @@ export function CredentialDetail({
           </button>
         )}
       </div>
+      {c.kind === "connection" && <ConnectionAbout c={c} onChanged={onChanged} />}
       <Grp head="Leases now" testId="leases">
         {leases.length ? (
           leases.map((l) => {

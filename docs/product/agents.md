@@ -2,7 +2,8 @@
 
 A **harness** is an agent CLI the daemon drives (Claude Code, Codex, OpenCode, Gemini CLI, Grok Build), or one of two
 loops built into the daemon (the computer-use agent and the script runner). An **agent** in Settings is a harness plus
-a model, a login and where it may run. The coordinator also runs on these harnesses ([coordinator.md](coordinator.md)).
+a model and where it may run; it runs on what each worker is signed in with (Sign-ins and limits, below). The
+coordinator also runs on these harnesses ([coordinator.md](coordinator.md)).
 
 Recorded protocol facts for each CLI are in [the harness CLI audit](../audits/harness_cli_output_2026-11-23.md); the fakes in `e2e/go/fakes` replay
 them in tests.
@@ -26,9 +27,10 @@ type Process interface {
 }
 ```
 
-`Spec` carries the folder, model, first prompt, the native session to resume, an appended system prompt, leased env,
-an isolated home folder, the `agent` (or `coordinator`) MCP server, the hook command, an `Ask` callback for in-protocol
-approvals, an `APIKeyHelper`, a tool allowlist, and the sandbox command prefix. Adapters never import broker or daemon
+`Spec` carries the folder, model, first prompt, the native session to resume, an appended system prompt, leased env
+(and a provider key the daemon read from its own environment), an isolated home folder, the `agent` (or
+`coordinator`) MCP server, the hook command, an `Ask` callback for in-protocol approvals, a tool allowlist, and the
+sandbox command prefix. Adapters never import broker or daemon
 code (depguard). Each maps its native stream to `protocol.v1` events: `agent_message`, `thought`, `tool_call` (with a
 category: read, edit, execute, search, fetch, mcp, computer, other), `plan`, `turn_end` (tokens, cost, reason),
 `session_state`, and `other` for anything unmapped. Text and thinking deltas are coalesced and flushed every 100 ms.
@@ -43,8 +45,8 @@ script runner always, and the computer-use agent only when a sandbox sidecar is 
 
 | Harness | Command | Stream | Approvals | Home it is kept in |
 | --- | --- | --- | --- | --- |
-| Claude Code (`claude-code`) | `claude -p --input-format stream-json --output-format stream-json --verbose --include-partial-messages --permission-mode bypassPermissions --setting-sources project,local --strict-mcp-config --mcp-config <file>` | stream-json, one process across turns | `PreToolUse` hook on `*` (timeout 1800 s) runs `daemon hook` | `CLAUDE_CONFIG_DIR=<state>/homes/claude-code` when a token or key is leased; none on the machine's own sign-in |
-| Codex (`codex`) | `codex app-server` | JSON-RPC over stdio: `thread/start`, `turn/start`, `turn/steer`, `turn/interrupt` | Server requests `item/commandExecution/requestApproval`, `item/fileChange/requestApproval` (policy `untrusted`) | `CODEX_HOME=<state>/homes/codex`, or the machine's own Codex home when it is signed in (`codex-key` on an API key) |
+| Claude Code (`claude-code`) | `claude -p --input-format stream-json --output-format stream-json --verbose --include-partial-messages --permission-mode bypassPermissions --setting-sources project,local --strict-mcp-config --mcp-config <file>` | stream-json, one process across turns | `PreToolUse` hook on `*` (timeout 1800 s) runs `daemon hook` | None: the computer's own config folder (`~/.claude`, or the daemon's `CLAUDE_CONFIG_DIR`) |
+| Codex (`codex`) | `codex app-server` | JSON-RPC over stdio: `thread/start`, `turn/start`, `turn/steer`, `turn/interrupt` | Server requests `item/commandExecution/requestApproval`, `item/fileChange/requestApproval` (policy `untrusted`) | `CODEX_HOME=<state>/homes/codex`, or the machine's own Codex home when it is signed in; `<state>/homes/codex-key` on `OPENAI_API_KEY` |
 | OpenCode (`opencode`) | `opencode acp` | ACP | `session/request_permission` (bash, edit, webfetch set to `ask`) | XDG dirs under `<state>/homes/opencode`; config inline via `OPENCODE_CONFIG_CONTENT` |
 | Gemini CLI (`gemini-cli`) | `gemini --acp` | ACP | `session/request_permission` | `GEMINI_CLI_HOME=<state>/homes/gemini-cli`; telemetry and auto-update off |
 | Grok Build (`grok-build`) | `grok agent --no-leader stdio` | ACP | `session/request_permission` | `GROK_HOME=<state>/homes/grok-build` |
@@ -55,132 +57,114 @@ OpenCode, Gemini CLI and Grok Build share one ACP adapter (`adapters/acp`) with 
 - starts only the `agent` MCP server Zeus gives it (Claude Code `--strict-mcp-config`, so the account's own
   connectors never load);
 - keeps the harness's state in its own home under the daemon's state folder, apart from the person's config, except
-  where it runs on the machine's own sign-in (below);
-- strips every provider key variable from the inherited environment, so only the leased one reaches it;
+  Claude Code, and Codex where it runs on the machine's own sign-in (below);
+- keeps provider keys out of the process environment where the CLI allows: the ACP adapters drop every provider key
+  variable they inherit and pass the one the run uses on their own (OpenCode through a file), Codex drops
+  `OPENAI_API_KEY` and signs in with it over its protocol, and Claude Code inherits the daemon's environment as it is,
+  which is how a key or token set there reaches it;
 - runs the process in its own process group (`harness/procgroup`) so a stop kills its children.
 
-## Logins, limits and fallback
+## Sign-ins and limits
 
-Each harness is signed in once, the way its own CLI signs in. One of your own computers keeps that sign-in and hands
-your other computers what a run needs, sealed for each one; the broker never holds it (ADR 0007, contract 17, see
-Shared sign-ins below). A computer's own sign-in, the per-computer device sign-in and the API key are the fallbacks,
-in that order.
+The broker stores no model credential of any kind and hands none on (2026-12-06). Every worker runs each agent on
+what that computer itself is signed in with: the CLI's own sign-in made on that computer, or a provider key in the
+daemon's own environment, set there by the computer's owner. A sign-in stays on the computer it was made on: nothing
+is copied, sealed or sent to your other computers. The broker sees only which agents are signed in where, and the
+usage meters.
 
-### Shared sign-ins
+### How an agent signs in on a worker
 
-`login.list` returns one `Login` per harness (`login:<harness>`) with the methods its CLI has (`methods[].command` is
-the command you would type). `login.start {harness, method}` picks the keeper and pushes `LoginRun` to it
-(`unavailable`, reason `offline`, when no connected computer has the CLI). The keeper is, among connected computers
-with the CLI: the one that keeps the sign-in now, else one that hosts a project, else one paired for coordinators,
-else the one that connected last. The daemon runs the CLI's own sign-in in an empty scratch home
-(`<state>/scratch/<random>`): `codex login --device-auth` through the app-server, OpenCode's and Grok Build's device
-sign-in over ACP, `claude setup-token` for Claude. Each step comes back as a `LoginReport` with the login id and
-reaches the apps as `login.step` on the fleet stream (`confirm_code`, `open_url`, `paste_code`, then `done` or
-`failed`); `login.answer` carries a pasted code or a key, `login.cancel` stops it.
+You sign an agent in on the worker itself: run its own sign-in there (`claude`, `codex login`, `opencode auth login`,
+`grok login`), or set its key in the environment the daemon runs in. The daemon reads keys only from its own
+environment, never from the broker:
 
-```mermaid
-sequenceDiagram
-  participant K as Keeper (daemon)
-  participant B as Broker
-  participant W as Another computer (daemon)
-  K->>K: CLI signs in, file kept in <state>/kept/<harness>.json
-  K->>B: LoginReport {done, ok, account, plan, expires}
-  B->>B: shared_logins: who keeps it (no sign-in)
-  W->>B: LeaseGet {run}
-  B->>K: LoginSeal {harness, run, W's box key, token}
-  K->>K: check token and W's key, seal a LoginGrant for W
-  K->>B: LoginSealed {sealed}
-  B->>W: Lease {sealed, keeper's box key}
-  W->>W: open with its box key, start the run
-```
+| Variable | Agents |
+| --- | --- |
+| `ANTHROPIC_API_KEY` | Claude Code, the computer-use agent, OpenCode's Anthropic models |
+| `CLAUDE_CODE_OAUTH_TOKEN`, `CLAUDE_CONFIG_DIR` | Claude Code (a token from `claude setup-token` run on that computer; the config folder it reads) |
+| `OPENAI_API_KEY` | Codex; OpenCode's OpenAI models only where the ChatGPT sign-in is unavailable |
+| `GEMINI_API_KEY` | Gemini CLI |
+| `XAI_API_KEY` | Grok Build, OpenCode's xAI models |
+| `OPENROUTER_API_KEY`, `GOOGLE_GENERATIVE_AI_API_KEY`, `GROQ_API_KEY`, `DEEPSEEK_API_KEY`, `MISTRAL_API_KEY`, `OPENCODE_API_KEY` | OpenCode's other providers |
 
-**Kept on the computer.** When the CLI is done the daemon keeps what it wrote (Claude: the token) in
-`<state>/kept/<harness>.json` (0600), wipes the scratch home, and reports `done`, `ok` and what it read from the
-sign-in: `account`, `plan`, `token_expires_ms`. The broker writes that to `shared_logins` with the computer's id, says
-`login.changed`, clears the harness's sign-in items (and the per-computer ones), reads the model list again (on the
-keeper, so it lists signed in as runs are) and places threads that were waiting. A token you paste (`login.answer`
-with the method `token`, or `credential.set` kind `claude_token`) goes to the keeper in a `LoginRun` and is kept the
-same way; with no computer connected yet it waits in the broker's memory until one is.
+What each run takes (`daemon/runner/login.go`; the coordinator's host does the same, [coordinator.md](coordinator.md)):
 
-Runs get it through their lease (`LeaseGet`), as `Lease.sealed`: a `LoginGrant` the keeper sealed for the computer
-that asked ([security.md](security.md#sealed-sign-ins)). The same goes for a coordinator turn (`LeaseGet` with `ref`,
-the wake).
+- **Claude Code** runs in the computer's own config folder (`~/.claude`, or the daemon's `CLAUDE_CONFIG_DIR`) and
+  inherits the daemon's environment, so a key or a token set there reaches it. It is metered `api_key` when
+  `ANTHROPIC_API_KEY` is set. A thread that resumes in a new work folder, or whose session is still in the daemon's
+  old `<state>/homes/claude-code`, has its session copied to where the new run looks for it. Without any sign-in the
+  run fails in the CLI's own words.
+- **Codex** runs on its own sign-in (`auth.json` in `<state>/homes/codex`, or the computer's own `$CODEX_HOME` or
+  `~/.codex`, so a signed-in computer is never asked). Else on `OPENAI_API_KEY`, signed in over the app-server
+  protocol in `<state>/homes/codex-key`. Else it runs Codex's device sign-in on that computer (below).
+- **OpenCode** takes the provider from the model (`openrouter/…`). OpenAI models use the ChatGPT sign-in OpenCode
+  keeps in `<state>/homes/opencode`, or its device sign-in; a computer where that flow is unavailable runs on
+  `OPENAI_API_KEY`. Any other provider uses that provider's key from the daemon's environment, which the adapter
+  writes to a 0600 file referenced as `{file:...}` in config. Without it the run fails "No \<provider\> key on
+  \<machine\>: set \<VAR\> in the daemon's environment". OpenCode's free `opencode/` models need nothing.
+- **Gemini CLI** runs on `GEMINI_API_KEY` only (Google AI Pro and Ultra no longer work in Gemini CLI). Without it the
+  run fails "No Gemini key on \<machine\>: set GEMINI_API_KEY in the daemon's environment".
+- **Grok Build** runs on its own sign-in in `<state>/homes/grok-build`, else on `XAI_API_KEY`, else on its device
+  sign-in. Its own PreToolUse hook fails open on timeout, so Zeus takes approvals over ACP instead. The contract
+  says Grok runs only where the network namespace holds; placement does not enforce that yet
+  ([gaps.md](../engineering/gaps.md)).
+- **The computer-use agent** runs on `ANTHROPIC_API_KEY` only. Without it the run fails "No Anthropic key on
+  \<machine\>: set ANTHROPIC_API_KEY in the daemon's environment".
 
-- **Claude Code** gets its token as `CLAUDE_CODE_OAUTH_TOKEN` (`LoginGrant.env`), in its own config folder.
-- **Codex** gets only the access token (`LoginGrant.token`), never the file. The daemon starts Codex in
-  `<state>/homes/codex-shared` with `cli_auth_credentials_store = "ephemeral"` and signs it in over the app-server
-  with `account/login/start` `chatgptAuthTokens`; nothing is written to disk. When Codex asks for a new token
-  (`account/chatgptAuthTokens/refresh`), the daemon leases again and answers with the keeper's current one.
-- **Grok Build** and **OpenCode** (OpenAI models) get the file (`LoginGrant.file`), written 0600 into
-  `<state>/homes/<harness>-shared`, so the computer's own sign-in is never overwritten. If the CLI renewed the file
-  during the run, the daemon seals it for the keeper (`Lease.keeper`) and sends it back (`LoginFileChanged`); the
-  broker passes it on as `LoginKeep`, and holds it, still sealed, in `shared_logins.pending` while the keeper is off.
-  Signing out removes these files on every computer.
+A lease never carries a model key (Secrets in [security.md](security.md#secrets-the-vault-and-leases)), and the
+daemon drops any model key variable from a lease before an agent sees it. A script gets what its schedule named.
 
-**Renewal.** Only the keeper's copy renews. Codex renews when less than half of the access token's life is left and
-at least every `-login-renew` (default 24h): the broker pushes `LoginRenew` to the keeper, which renews its kept file
-in a scratch home with the CLI's own call (`account/read` with `refreshToken`), keeps the new file and reports.
-Running threads keep going and take the new token at their next refresh. A renewal the vendor refuses
-(`refresh_token_reused`, `invalid_grant`, ...) marks the sign-in `expired` with a hint and raises the one item
-`login.required` `login:codex`; a network failure is tried again at the next check. Grok Build and OpenCode renew in
-file mode only.
+### Device sign-in on the worker
 
-**Waiting.** While the shared sign-in is expired, or the computer that keeps it is off (`Lease.away`), a run on a
-computer with a sign-in of its own runs on that. On one without, the run waits: its thread goes `needs_you` with
-`sign_in = login:<harness>` (the same item, no per-computer one) and the reason "Waiting for you to sign in to ..."
-or "Waiting for \<computer\> to come back", and starts by itself when you sign in again or the keeper reconnects. A
-Claude Code run always waits for the shared token, because Claude Code's own sign-in cannot be read from outside. A
-computer that joins while a shared sign-in exists is not asked for one of its own.
+A worker whose Codex, OpenCode (ChatGPT) or Grok Build is not signed in runs the CLI's own device sign-in on itself
+(`daemon/logins/device.go`) and sends `LoginReport {harness, code, url, expires_ms, done, ok, run, error}`. The Inbox
+shows it as `login.required` with id `login:<harness>:<machine>`: "Sign in to ChatGPT on \<machine\>: code
+ABCD-EFGH". The coordinator's host has its own, `login:<harness>:coordinator`, "… for the coordinator". An expired
+code is replaced in the same row. The thread whose run waits goes `needs_you` with `sign_in` set to that item and the
+reason "Waiting for you to sign in to ChatGPT" (or "… Grok", "… Claude"), and goes on by itself when you finish. What
+the CLI writes stays on that computer. When a computer with Codex first connects and Codex is not signed in and no
+`OPENAI_API_KEY` is set, the daemon offers Codex's device sign-in once (`OfferCodex`).
 
-**Sign out.** `login.end` deletes the broker's record and tells every computer; the keeper deletes its copy (a keeper
-that is off deletes it when it reconnects). Runs holding it stop and their threads pause ("Signed out", fix "Sign in
-again in Agents"); they go on when you sign in again or send them a message. Removing the computer that keeps a
-sign-in ends that sign-in (`expired`, "The computer that kept it was removed. Sign in again.").
+### What the broker sees
 
-What follows is how each harness signs in without a shared sign-in.
+Each worker reports which of its agents are signed in on it (`Machine.sign_ins`, a row per harness: `yes`, `no` or
+`unknown`, `subscription` or `api_key`, account and plan; [machines.md](machines.md#what-it-reports)). The broker
+uses the rows in four places:
 
-Subscriptions are the default and API keys the fallback (contract section 9). What each harness gets is in the table
-in [security.md](security.md#secrets-the-vault-and-leases). How it plays out:
+- **Placement.** Gemini CLI and the computer-use agent run only on a key, so they are placed only on a computer whose
+  row for them says `yes` (a computer whose daemon sends no row for them is taken at its word). When only the key is
+  missing the thread pauses with "No worker has a Gemini key", fix "Set GEMINI_API_KEY in a worker's daemon
+  environment" (for computer use: "No worker has an Anthropic key", "Set ANTHROPIC_API_KEY in a worker's daemon
+  environment"). The other agents are placed whatever the row says: the run raises the device sign-in or fails in the
+  CLI's own words. A change in a computer's rows places paused threads again.
+- **Coordinator hosts.** `SettingsGet` sets `no_login` on a host when no approved computer that can host says `yes`
+  or `unknown` for its harness; a computer with no row counts as possible, and OpenCode's free models are never
+  flagged. The apps show "No worker is signed in to \<agent\>". Saving the hosts refuses none.
+- **Model lists.** The probe runs on a connected computer with the CLI, preferring one whose row says `yes`.
+- **The apps.** A worker's page lists its rows under Signed in, and Add an Agent and an agent's page say where it is
+  signed in ([apps.md](apps.md)).
 
-- **Claude Code**: while no computer keeps a Claude token, the first machine with Claude Code that connects runs
-  `claude setup-token` in a terminal (`daemon/logins/claudesetup.go`, broker `logins/claudesetup.go`). Its sign-in page waits in
-  the Inbox as "Sign in to Claude for every machine" with Open and a field for the code that page shows (`LoginCode`);
-  a wrong code brings a fresh page in the same item (3 tries), and a page unused for 30 minutes (`-setup-page`) is
-  replaced by a fresh one, so the item waits until you come to it. The token it prints is kept on
-  that machine, so every machine paired later gets it from there, sealed; pasting a token in Credentials ends the
-  setup. `credential.list` still shows it as kind `claude_token` (where it is kept, never its value); each run
-  gets it as `CLAUDE_CODE_OAUTH_TOKEN`, in its own config folder. Without one, the run uses the machine's own Claude
-  sign-in: no `CLAUDE_CONFIG_DIR`, so Claude Code reads the default config folder (or the daemon's own
-  `CLAUDE_CONFIG_DIR`). A thread that resumes under the other login, or in a new work folder, has its session copied
-  to where the new run looks for it. On a key, the daemon's
-  `api-key` helper serves the key to Claude Code's `apiKeyHelper` (TTL 5 minutes), so it is never in the environment.
-- **Codex**: no long-lived token. A machine whose Codex is already signed in (`auth.json` in `$CODEX_HOME` or
-  `~/.codex`) runs Codex there and is never asked. Otherwise, the first time a machine with Codex connects, the daemon starts a ChatGPT
-  device-code sign-in and the Inbox shows "Sign in to ChatGPT on \<machine\>: code ABCD-EFGH". A Codex thread on a
-  machine that is not signed in goes `needs_you` and continues by itself once you finish; an expired code is replaced
-  in the same Inbox row. On an API key, Codex is signed in over the protocol in a separate home and the sign-in file
-  is removed at exit.
-- **OpenCode**: OpenAI models use OpenCode's headless ChatGPT sign-in per machine (an Inbox Sign In row). Other
-  providers use that provider's key, written to a 0600 file referenced in config. Never the Claude subscription. A
-  machine where the ChatGPT flow is unavailable falls back to the key. SuperGrok sign-in is not built.
-- **Gemini CLI**: API key only (`GEMINI_API_KEY`); not offered at all without a Google key.
-- **Grok Build**: `grok login --device-auth` per machine (Inbox row), or `XAI_API_KEY`. Its own PreToolUse hook fails
-  open on timeout, so Zeus takes approvals over ACP instead. The contract says Grok runs only where the network
-  namespace holds; placement does not enforce that yet ([gaps.md](../engineering/gaps.md)).
+### Usage meters
 
-**Usage meters.** Each adapter reports rate-limit samples (`UsageReport`); the broker keeps one meter per login
-(`<harness>:subscription`, `<harness>:api_key`) with utilization, window, reset time and spend today, shown in
-Settings > Agents and, on the web, all together in Settings > Usage.
+Each adapter reports rate-limit samples (`UsageReport`). The meter is named by what the run was on, as its computer
+reports: `<harness>:subscription`, or `<harness>:api_key` when the daemon ran the agent on a key from its own
+environment. The broker keeps utilization, window, reset time and spend today for each, shown in Settings > Agents
+and, on the web, all together in Settings > Usage. Spend and the daily cap (`daily_spend_cap_usd`, default 20) apply
+only to `api_key` runs: over the cap, that agent is not placed on computers whose row says `api_key`. A meter lives
+where the project's records are, so usage of a project held on its computer does not reach the apps' `fleet` stream
+([gaps.md](../engineering/gaps.md)).
 
-**Parallel cap.** A harness's subscription takes at most `max_parallel_per_subscription` runs **mid-turn** at once
-(default 3; an agent's own `max_parallel` overrides it). Idle sessions between turns, and runs waiting for you to sign
-in, do not hold a slot; a thread paused for room is placed again as soon as one starts waiting.
+**Parallel cap.** A harness takes at most `max_parallel_per_subscription` runs **mid-turn** at once (default 3; an
+agent's own `max_parallel` overrides it). Idle sessions between turns, and runs waiting for you to sign in, do not
+hold a slot; a thread paused for room is placed again as soon as one starts waiting. With no room the thread pauses
+with "No agent login has room right now", fix "It starts when a limit resets".
 
-**At a limit.** When a run's turn ends `limited`, the broker stops the run. If the provider has an API key and today's
-spend is under the cap (`daily_spend_cap_usd`, default 20), the thread is placed again at once on the key with
-"Continue where you stopped". Otherwise it is `paused` ("Waiting for the limit reset at 16:40") and resumes after the
-reset (one hour if the harness reported none). By itself a thread keeps its harness and provider: it only ever falls
-back to the same provider's key, and a move to another computer keeps the harness.
+**At a limit.** When a run's turn ends `limited`, the broker stops the run, keeps its summary and pauses the thread:
+"Waiting for the limit reset at 16:40", fix "It goes on by itself when the limit resets". It is placed again after
+the reset (one hour if the harness reported none) and goes on in the same session. Nothing is tried in its place: no
+key, no other provider, and a move to another computer keeps the harness. One way round it is open: a thread paused
+at a limit can be placed at once on another worker that runs the same agent on its own key, because that worker's
+meter is `<harness>:api_key` and has room ([gaps.md](../engineering/gaps.md)).
 
 **You change the model or the agent.** `thread.set_model {thread, model, harness}` (the model capsule, a thread's
 Details; the coordinator's `set_thread_model` changes the model only):
@@ -224,14 +208,15 @@ No model is named in this repo: every picker shows what the harness's own CLI li
 | Harness | How the list is read | What it gives |
 | --- | --- | --- |
 | Claude Code | `control_request` `initialize` before any turn (`claude -p --input-format stream-json …`) | `models[]`: `value`, `displayName`, `description`, `supportedEffortLevels`; the first is `default` (the CLI's pick). Signed out it lists only the aliases |
-| Codex | `model/list` on `codex app-server` (paged by `nextCursor`), after the API key sign-in when the run has one | `data[]`: `id`, `displayName`, `description`, `hidden`, `isDefault`, `supportedReasoningEfforts`, `defaultReasoningEffort`. Signed out it lists what the CLI ships with, signed in the account's own list |
+| Codex | `model/list` on `codex app-server` (paged by `nextCursor`), after signing in with `OPENAI_API_KEY` when Codex runs on a key | `data[]`: `id`, `displayName`, `description`, `hidden`, `isDefault`, `supportedReasoningEfforts`, `defaultReasoningEffort`. Signed out it lists what the CLI ships with, signed in the account's own list |
 | OpenCode, Gemini CLI, Grok Build | ACP `session/new` (unstable `models` in the result), after `authenticate` | `availableModels[]` (`modelId`, `name`) and `currentModelId`. OpenCode lists effort variants as `provider/model/effort`; they fold into the model's `efforts`, and its names `Provider/Model` split into `provider` and `name` |
 
 **Probe.** `models.list {harness, refresh}` answers at once with the stored `Models` (`models[]`, `fetched_ms`,
 `cli_version`, `login`, `machine_name`, `error`). When the list is missing, older than an hour, or `refresh` is set,
-the broker pushes `ModelsProbe {harness, login, env}` to one online computer with that harness (env is the login's
-lease, as `LeaseGet` gives a run; OpenCode gets every stored provider key) and answers with `refreshing: true`. The
-daemon runs the adapter's `Lister` in the run's home (`daemon/logins/models.go`) and sends `ModelsReport`. A changed list is
+the broker pushes `ModelsProbe {harness}` to one connected computer with that CLI, one whose sign-in row says `yes`
+first, and answers with `refreshing: true`. The daemon runs the adapter's `Lister` signed in as its runs are on that
+computer (`daemon/logins/models.go`: its own sign-in, else the key in its environment; OpenCode with every provider
+key there) and sends `ModelsReport`, whose `login` says which (`subscription` or `api_key`). A changed list is
 stored (setting `models:<harness>`) and announced on the fleet stream as `models.updated {harness}`; the apps ask
 again and update the picker in place. An unchanged list only moves `fetched_ms`. A failed probe keeps the last good
 list and records why; with no list, the picker shows the error with Retry (`refresh`). With no computer online the
@@ -289,11 +274,13 @@ resume, ACP `session/load`), or, if that is gone, "Earlier in this thread: <summ
 
 A thread whose needs say `kind: computer` runs on a machine with role `computer`. There are two ways it is driven:
 
-1. **Claude Code driving the desktop** (the default, on the Claude subscription). Claude Code runs on the host as
-   usual and gets the `computer_*` tools on its agent MCP server; each call goes through the daemon to the desktop.
+1. **Claude Code driving the desktop** (the default, on Claude Code's own sign-in on that computer). Claude Code runs
+   on the host as usual and gets the `computer_*` tools on its agent MCP server; each call goes through the daemon to
+   the desktop.
 2. **The daemon's own computer-use agent** (`computer-use`, `adapters/computeruse`): a Messages API loop with the
-   same tools, for machines without Claude Code. It needs an Anthropic **API key** under today's spend cap (never the
-   subscription token) and defaults to `claude-opus-5-5`. Placement offers it only when such a key exists.
+   same tools, for machines without Claude Code. It needs `ANTHROPIC_API_KEY` in the daemon's environment (never a
+   subscription) and defaults to `claude-opus-5-5`. Placement offers it only on a computer whose sign-in row for it
+   says `yes`, and not while today's spend is over the cap (Sign-ins and limits, above).
 
 Either way, each computer action is checked by policy first (`cu_action`), the daemon waits while you are driving,
 acts, waits 300 ms, takes a screenshot (JPEG, max width 1280) and records a `cu_step` event for the filmstrip and a
@@ -390,8 +377,10 @@ run history.
 
 1. Write an adapter under `services/internal/harness/adapters/<name>` (or a quirks entry if it speaks ACP), register
    it in `init()`, and import it in `cmd/daemon` (which also hosts the coordinator).
-2. Add its login to `lease.ModelLogin` and its key variables to the quirks so they are stripped from other agents.
-3. Add it to `knownHarnesses` (broker) and to the `Agent.harness` comment in `proto/protocol/v1/common.proto`.
+2. Add its key variables to `modelkeys.ByHarness` (`services/internal/common/modelkeys`; an ACP agent also to its
+   quirks' `KeyVars`), teach `daemon/logins/found.go` how to tell it is signed in, and settle in
+   `daemon/runner/login.go` what a run takes.
+3. Add it to `agents.KnownHarnesses` (`services/internal/project/agents`) and to the `Agent.harness` comment in `proto/protocol/v1/common.proto`.
 4. Record its protocol into `proto/testdata/<harness>/` and teach a fake in `e2e/go/fakes` to replay it, then add the
    e2e test that drives it.
 5. Update this page, the contract's section 9, and Settings > Agents in every app.

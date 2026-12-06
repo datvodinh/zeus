@@ -4,7 +4,7 @@
 export const coordinator = JSON.stringify({
   rules: [
     { match: ["chat.message", "start: screen"], steps: [{ mcp: "post_message", args: { text: "On it." } }, { mcp: "start_thread", args: { title: "{{env.text}}", goal: "{{env.text}}", needs: { kind: "computer" } } }] },
-    { match: ["chat.message", "start: deploy"], steps: [{ mcp: "post_message", args: { text: "On it." } }, { mcp: "start_thread", args: { title: "{{env.text}}", goal: "{{env.text}}", needs: { kind: "code", secrets: ["openrouter/api-key"] } } }] },
+    { match: ["chat.message", "start: deploy"], steps: [{ mcp: "post_message", args: { text: "On it." } }, { mcp: "start_thread", args: { title: "{{env.text}}", goal: "{{env.text}}", needs: { kind: "code", secrets: ["stripe/deploy-key"] } } }] },
     { match: ["chat.message", "start: codex"], steps: [{ mcp: "post_message", args: { text: "On it." } }, { mcp: "start_thread", args: { title: "{{env.text}}", goal: "{{env.text}}", needs: { kind: "code" }, harness: "codex" } }] },
     {
       match: ["chat.message", "start: tagged"],
@@ -44,7 +44,7 @@ export const worker = JSON.stringify({
     {
       match: ["start: deploy"],
       steps: [
-        { tool: "Bash", input: { command: 'test "$OPENROUTER_API_KEY" = "sk-or-test-1234" && echo has-key || echo no-key', description: "Check the key" } },
+        { tool: "Bash", input: { command: 'test "$STRIPE_DEPLOY_KEY" = "sk-or-test-1234" && echo has-key || echo no-key', description: "Check the key" } },
         { text: "Checked the key." },
         { sleep_ms: 60000 },
       ],

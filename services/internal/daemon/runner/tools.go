@@ -30,12 +30,6 @@ func (r *run) handleSock(ctx context.Context, req toolsock.Request) toolsock.Res
 		ap := hook.Approval(r.a.Run.Harness, in)
 		allow, reason := r.ask(ctx, ap)
 		return toolsock.Response{Hook: hook.Output(allow, reason)}
-	case "api_key":
-		res, err := r.d.call(ctx, &pb.Request{Params: &pb.Request_LeaseGet{LeaseGet: &pb.LeaseGet{Run: r.id, Kinds: []string{"api_key"}}}})
-		if err != nil {
-			return toolsock.Response{Error: err.Error()}
-		}
-		return toolsock.Response{Text: res.GetLease().GetEnv()["ANTHROPIC_API_KEY"]}
 	case "git_credential":
 		var g pb.GitCredentialGet
 		_ = json.Unmarshal(req.Args, &g)

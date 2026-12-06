@@ -160,3 +160,5 @@ func (h daemonsHost) Emit(ctx context.Context, stream string, ev *pb.StreamEvent
 func (h daemonsHost) MachineView(ctx context.Context, m store.Machine) *pb.Machine {
 	return h.s.machines.View(ctx, m)
 }
+
+func (h daemonsHost) ReplacePaused(ctx context.Context) { h.s.replacePaused(ctx) }

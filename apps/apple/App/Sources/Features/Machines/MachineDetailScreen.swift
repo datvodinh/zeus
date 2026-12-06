@@ -205,6 +205,7 @@ struct MachineDetailScreen: View {
                 Sep()
                 Cell("Agents", value: m.harnesses.filter { $0 != "script" }.map(Fmt.harness).joined(separator: ", "))
             }
+            MachineSignIns(machine: m.id)
             if !m.hostedProjects.isEmpty {
                 Group2(head: "Coordinator For") {
                     ForEach(Array(m.hostedProjects.compactMap { model.project($0) }.enumerated()), id: \.element.id) { i, p in

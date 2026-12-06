@@ -13,28 +13,28 @@ import (
 	pb "example.com/app/services/gen/protocolv1"
 )
 
-// A broker that kept the vault's key in a file is given OpenBao: the keys it stored move under a key that never
-// leaves OpenBao, the key file is not needed again, a key stored from then on never touches it, and a run still
-// gets its key. Nothing of a key reaches a log.
+// A broker that kept the vault's key in a file is given OpenBao: the secrets it stored move under a key that never
+// leaves OpenBao, the key file is not needed again, a secret stored from then on never touches it, and a run still
+// gets its secret. Nothing of a secret reaches a log.
 func TestCredentialsSealedByOpenBao(t *testing.T) {
 	bao := kit.OpenBao(t)
 	b := stack.StartBroker(t, stack.Options{})
 	br, app := b.Owner()
-	const key = "AIzaSyE2EOpenBaoSecret0123456789abcdefgh"
-	app.Do(&pb.Request_CredentialSet{CredentialSet: &pb.CredentialSet{Kind: "api_key", Provider: "google", Value: key}})
+	const key = "tok-e2e-openbao-secret-0123456789abcdefgh"
+	app.Do(&pb.Request_CredentialSet{CredentialSet: &pb.CredentialSet{Kind: "secret", Name: "deploy/token", Env: "dev", Value: key}})
 
 	// byOpenBao says, for each stored credential, whether OpenBao's Transit sealed it.
 	byOpenBao := func() string {
-		return strings.Join(b.Strings(`SELECT provider || '=' || (substring(value_sealed from 1 for 7) = 'vault:v'::bytea)::text
-			FROM credentials WHERE kind = 'api_key' ORDER BY provider`), " ")
+		return strings.Join(b.Strings(`SELECT name || '=' || (substring(value_sealed from 1 for 7) = 'vault:v'::bytea)::text
+			FROM credentials WHERE kind = 'secret' ORDER BY name`), " ")
 	}
 	keyFile := filepath.Join(b.DataDir, "vault.key")
-	if _, err := os.Stat(keyFile); err != nil || byOpenBao() != "google=false" {
+	if _, err := os.Stat(keyFile); err != nil || byOpenBao() != "deploy/token=false" {
 		t.Fatalf("before OpenBao the key is a file: %v, sealed %q", err, byOpenBao())
 	}
 
 	b.RestartWith(bao...)
-	if got := byOpenBao(); got != "google=true" {
+	if got := byOpenBao(); got != "deploy/token=true" {
 		t.Fatalf("the stored key did not move to OpenBao: %q", got)
 	}
 	// The file key sealed nothing that is left, so the broker starts without it.
@@ -44,21 +44,27 @@ func TestCredentialsSealedByOpenBao(t *testing.T) {
 	}
 	b.Start()
 	app = br.Open()
-	const xai = "xai-e2e-openbao-secret-0123456789abcdef"
-	app.Do(&pb.Request_CredentialSet{CredentialSet: &pb.CredentialSet{Kind: "api_key", Provider: "xai", Value: xai}})
-	if _, err := os.Stat(keyFile); !os.IsNotExist(err) || byOpenBao() != "google=true xai=true" {
+	const xai = "sk-e2e-openbao-later-0123456789abcdef"
+	app.Do(&pb.Request_CredentialSet{CredentialSet: &pb.CredentialSet{Kind: "secret", Name: "stripe/key", Env: "dev", Value: xai}})
+	if _, err := os.Stat(keyFile); !os.IsNotExist(err) || byOpenBao() != "deploy/token=true stripe/key=true" {
 		t.Fatalf("with OpenBao no key file comes back: %v, sealed %q", err, byOpenBao())
 	}
 
-	// The key OpenBao opens is the one a run gets.
-	pr := kit.NewProject(t, app, "Gemini")
-	b.StartCoordinator(coordGeminiGrok)
-	m := b.Pair(app, stack.MachineOpts{Name: "gem", Role: "code", Scenario: workerGeminiGrok, Idle: 3 * time.Second})
-	th := kit.StartThread(t, app, pr.Id, "start: gemini")
-	kit.WaitIdle(t, app, pr.Id, th.Id)
-	launches := kit.Calls(m.Calls(), "acp_launch")
-	if len(launches) != 1 || launches[0]["keys"].(map[string]any)["google"] != keyHash(key) {
-		t.Fatalf("the run did not get the stored key: %v", launches)
+	// The secret OpenBao opens is the one a run gets.
+	pr := kit.NewProject(t, app, "Ops")
+	b.StartCoordinator(`{"rules":[{"match":["New event"],"steps":[{"sleep_ms":1}]}]}`)
+	m := b.Pair(app, stack.MachineOpts{Name: "runner", Role: "code", HostScripts: true})
+	app.Subscribe("schedules:" + pr.Id)
+	sc := kit.SetSchedule(t, app, &pb.Schedule{
+		Project: pr.Id, Name: "Deploy", Every: "6h", Kind: "script", Notify: "never", Machine: "runner",
+		Run: `test "$DEPLOY_TOKEN" = "` + key + `" && echo has-secret`, Secrets: []string{"deploy/token"},
+	})
+	if _, err := kit.ActSchedule(app, sc.Id, "run_now"); err != nil {
+		t.Fatal(err)
+	}
+	runs := kit.WaitRuns(t, app, sc.Id, "the script ran", func(r []*pb.ScheduleRun) bool { return len(r) == 1 && r[0].State == "succeeded" })
+	if !strings.Contains(runs[0].Log, "has-secret") || strings.Contains(runs[0].Log, key) {
+		t.Fatalf("the run did not get the stored secret: %+v", runs[0])
 	}
 	for _, secret := range []string{key, xai} {
 		if strings.Contains(b.Proc.Output(), secret) || strings.Contains(m.Proc.Output(), secret) {

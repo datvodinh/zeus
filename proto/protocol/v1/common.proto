@@ -201,6 +201,21 @@ message Machine {
   repeated string labels = 26;
   // It can run an editor (VS Code) for you: its daemon was started with one. See EditorOpen.
   bool editor = 27;
+  // Which agents are signed in on it, as its daemon found. The sign-ins themselves never leave the computer.
+  repeated MachineSignIn sign_ins = 28;
+}
+
+// MachineSignIn is whether one agent's CLI is signed in on a computer. The broker stores this and nothing of the
+// sign-in itself: no token, no key.
+message MachineSignIn {
+  string harness = 1;
+  // yes | no | unknown (the CLI keeps its sign-in where the daemon cannot look, so a run finds out)
+  string state = 2;
+  // subscription | api_key (a key in the daemon's environment). Empty unless state is yes.
+  string kind = 3;
+  // Who is signed in and on which plan, where the CLI's own file says.
+  string account = 4;
+  string plan = 5;
 }
 
 // MachineHardware is what a computer has, as its daemon reads it. A field it could not read is empty or 0.
@@ -392,16 +407,15 @@ message ChecklistStep {
   string state = 2;
 }
 
-// Agent is one configured worker harness: which model and login it uses, where it may run, and what it may do
+// Agent is one configured worker harness: which model it uses, where it may run, and what it may do
 // on dev without asking.
 message Agent {
   string id = 1;
   // claude-code | codex | opencode | computer-use | gemini-cli | grok
   string harness = 2;
   string model = 3;
-  // "subscription" or a credential name (api key).
-  string login = 4;
-  string login_env = 5;
+  // 4, 5: login and login_env, a stored key for the agent. An agent runs on what its worker is signed in with.
+  reserved 4, 5;
   // Machine names; empty = any that has the harness.
   repeated string machines = 6;
   int32 max_parallel = 7;

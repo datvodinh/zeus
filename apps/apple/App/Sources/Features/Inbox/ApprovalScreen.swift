@@ -372,20 +372,14 @@ struct LoginDetail: View {
     var body: some View {
         VStack(spacing: 6) {
             Text(login.machineName).font(.scaled(size: 14, weight: .semibold)).foregroundStyle(Theme.text2)
-            Text("Sign in to \(Fmt.loginName(login.harness))\(login.paste ? " for every machine" : "")").font(Theme.F.heroWhat).padding(.top, 6)
-            if login.paste {
-                Text("Open the page, then paste the code it shows").font(Theme.F.sub).foregroundStyle(Theme.text2).padding(.top, 10)
-            } else {
-                Text(login.code).font(Theme.mono(28, .semibold)).textSelection(.enabled).padding(.top, 10)
-            }
+            Text("Sign in to \(Fmt.loginName(login.harness))\(login.machine == "coordinator" ? " for the coordinator" : "")")
+                .font(Theme.F.heroWhat).padding(.top, 6)
+            Text(login.code).font(Theme.mono(28, .semibold)).textSelection(.enabled).padding(.top, 10)
             Spacer().frame(height: 24)
             Button("Open") { if let u = URL(string: login.url) { openURL(u) } }
                 .buttonStyle(.pillPrimaryLarge)
                 .frame(maxWidth: Theme.mac ? 240 : .infinity)
                 .accessibilityIdentifier("open-login")
-            if login.paste {
-                PasteCodeField(id: login.id).padding(.top, 16)
-            }
         }
         .padding(.horizontal, Theme.S.ctaSide)
         .padding(.top, Theme.mac ? 64 : 40)
@@ -411,57 +405,5 @@ struct ApprovalSheet: View {
         .presentationBackground(Theme.bg2)
         .presentationDragIndicator(.visible)
         .presentationCornerRadius(Theme.R.sheet)
-    }
-}
-
-/// The code a sign-in page showed, pasted back into that sign-in (Claude's one-time setup).
-struct PasteCodeField: View {
-    @Environment(Client.self) private var client
-    let id: String
-    @State private var code = ""
-    @State private var busy = false
-    @State private var err = ""
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            HStack(spacing: 8) {
-                TextField("", text: $code, prompt: Text("Paste the code").foregroundStyle(Theme.text3))
-                    .font(Theme.F.monoBody)
-                    #if os(iOS)
-                        .textInputAutocapitalization(.never)
-                    #endif
-                    .autocorrectionDisabled()
-                    .padding(.horizontal, 12)
-                    .frame(height: 40)
-                    .background(Theme.field, in: .capsule)
-                    .accessibilityIdentifier("login-code")
-                Button {
-                    Task { await send() }
-                } label: {
-                    if busy { Dots(size: 5, ink: Theme.text) } else { Text("Connect") }
-                }
-                .buttonStyle(.pillPrimary)
-                .disabled(busy || code.trimmingCharacters(in: .whitespaces).isEmpty)
-                .accessibilityIdentifier("login-connect")
-            }
-            if !err.isEmpty { Text(err).font(Theme.F.inboxMeta).foregroundStyle(Theme.danger) }
-        }
-    }
-
-    private func send() async {
-        busy = true
-        defer { busy = false }
-        do {
-            try await client.send(
-                .loginCode(
-                    .with {
-                        $0.id = id
-                        $0.code = code.trimmingCharacters(in: .whitespacesAndNewlines)
-                    }))
-            code = ""
-            err = ""
-        } catch {
-            err = error.localizedDescription
-        }
     }
 }

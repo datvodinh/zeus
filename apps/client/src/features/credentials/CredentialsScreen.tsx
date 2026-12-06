@@ -34,7 +34,7 @@ export function CredentialsScreen({ sel }: { sel?: string }) {
         items={[
           {
             icon: "plus",
-            label: "Add Credential",
+            label: "Add Connection",
             show: wide,
             onClick: () => setAdd(true),
             testId: "add-credential",
@@ -54,7 +54,7 @@ export function CredentialsScreen({ sel }: { sel?: string }) {
           wide
             ? toolbar
             : !cur && (
-                <Gb icon="plus" label="Add Credential" onClick={() => setAdd(true)} testId="add-credential" />
+                <Gb icon="plus" label="Add Connection" onClick={() => setAdd(true)} testId="add-credential" />
               )
         }
       />
@@ -88,7 +88,11 @@ export function CredentialsScreen({ sel }: { sel?: string }) {
                             {c.name}
                           </b>
                           <small>
-                            {kindName[c.kind] ?? c.kind} · {live ? `Leased to ${live}` : "Not in use"}
+                            {kindName[c.kind] ?? c.kind}
+                            {c.kind === "connection" &&
+                              ` · ${c.keys.length} ${c.keys.length === 1 ? "value" : "values"}`}
+                            {" · "}
+                            {live ? `Leased to ${live}` : "Not in use"}
                           </small>
                         </span>
                       </button>

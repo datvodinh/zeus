@@ -198,6 +198,23 @@ func (s *Coordinator) coordTool(ctx context.Context, call *pb.CoordToolCall) (st
 			list = append(list, row)
 		}
 		return out(map[string]any{"machines": list})
+	case "connections":
+		var list []map[string]any
+		for _, c := range s.host.Connections(ctx) {
+			vars := make([]string, 0, len(c.Keys))
+			for _, k := range c.Keys {
+				vars = append(vars, k.Key)
+			}
+			row := map[string]any{"name": c.Name, "env": c.Env, "description": c.Description, "variables": vars}
+			if len(c.Machines) > 0 {
+				row["only_on"] = c.Machines
+			}
+			list = append(list, row)
+		}
+		return out(map[string]any{
+			"connections": list,
+			"how":         "Name a connection in start_thread's needs.secrets: its values reach the thread's run as these variables, on a computer of that environment. The values are never shown to you or the thread's agent in text.",
+		})
 	case "schedule_create", "schedule_update", "schedule_list", "schedule_runs", "schedule_run_now", "schedule_pause":
 		return s.Schedules.Tool(ctx, project, call.Tool, args)
 	}

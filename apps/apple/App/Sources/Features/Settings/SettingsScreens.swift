@@ -91,7 +91,6 @@ struct PhoneSettings: View {
     @Environment(Client.self) private var client
     @Environment(Nav.self) private var nav
     @Environment(\.openURL) private var openURL
-    @State private var creds: [Protocol_V1_CredentialInfo] = []
     @State private var backupOn = false
     #if os(macOS)
         @AppStorage("menuBar") private var menuBar = true
@@ -114,7 +113,7 @@ struct PhoneSettings: View {
                             .background(Circle().fill(Theme.bg4))
                         VStack(alignment: .leading, spacing: 2) {
                             Text(st?.name ?? st?.email ?? "").font(Theme.F.name).lineLimit(1)
-                            Text(accountsLine(st?.github ?? "")).font(Theme.F.status).foregroundStyle(Theme.text2).lineLimit(1)
+                            Text((st?.github ?? "").isEmpty ? "" : "GitHub \(st?.github ?? "")").font(Theme.F.status).foregroundStyle(Theme.text2).lineLimit(1)
                         }
                         Spacer()
                         Image(systemName: "chevron.right").font(.scaled(size: 14, weight: .semibold)).foregroundStyle(Theme.text3)
@@ -232,21 +231,6 @@ struct PhoneSettings: View {
         }
         .inlineTitle()
         .region("settings-phone")
-        .task {
-            if let c = try? await client.call(.credentialList(.init()), { if case .credentials(let x) = $0 { x } else { nil } }) { creds = c.credentials }
-        }
-    }
-
-    private func accountsLine(_ github: String) -> String {
-        ([github.isEmpty ? "" : "GitHub \(github)"] + (aiAccounts.isEmpty ? [] : [aiAccounts])).filter { !$0.isEmpty }.joined(separator: " \u{00B7} ")
-    }
-
-    private var aiAccounts: String {
-        var out: [String] = []
-        if creds.contains(where: { $0.kind == "claude_token" || $0.provider == "anthropic" }) { out.append("Anthropic") }
-        if creds.contains(where: { $0.provider == "openai" }) { out.append("OpenAI") }
-        if creds.contains(where: { $0.provider == "openrouter" || ($0.kind == "api_key" && $0.provider.isEmpty) }) { out.append("API key") }
-        return out.joined(separator: ", ")
     }
 }
 

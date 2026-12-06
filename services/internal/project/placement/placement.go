@@ -39,6 +39,9 @@ type Machine struct {
 	// Sandbox: can sandbox scripts. HostScripts: allowed to run scripts on the host.
 	Sandbox     bool
 	HostScripts bool
+	// NoKey are the harnesses the computer has but cannot run: they run on a provider key only, and its daemon says
+	// there is none in its environment. They are not in Harnesses.
+	NoKey []string
 }
 
 // Decision is where a thread runs, or why it is paused and how to fix it.
@@ -70,6 +73,7 @@ func Place(req Request, machines []Machine) Decision {
 	}
 	var fits []Machine
 	reasons := map[string]int{}
+	noKey := ""
 	for _, m := range machines {
 		switch {
 		case !m.Approved:
@@ -89,7 +93,12 @@ func Place(req Request, machines []Machine) Decision {
 		case !containsAll(m.Secrets, n.Secrets):
 			reasons["secrets"]++
 		case kind != "capability" && pickHarness(req, m) == "":
-			reasons["harness"]++
+			if h := lacksKey(req, m); h != "" {
+				reasons["nokey"]++
+				noKey = h
+			} else {
+				reasons["harness"]++
+			}
 		case n.Script && !scriptFits(n.Runtime, m):
 			reasons["sandbox"]++
 		case m.Capacity > 0 && m.Running >= m.Capacity:
@@ -99,7 +108,7 @@ func Place(req Request, machines []Machine) Decision {
 		}
 	}
 	if len(fits) == 0 {
-		return paused(req, reasons)
+		return paused(req, reasons, noKey)
 	}
 	sort.SliceStable(fits, func(i, j int) bool { return better(n, fits[i], fits[j]) })
 	best := fits[0]
@@ -197,7 +206,26 @@ func containsAll(have, want []string) bool {
 	return true
 }
 
-func paused(req Request, reasons map[string]int) Decision {
+// lacksKey names the harness the request could run on this computer if its daemon had the provider's key.
+func lacksKey(req Request, m Machine) string {
+	for _, h := range m.NoKey {
+		if req.Harness != "" && req.Harness != h {
+			continue
+		}
+		if len(req.Available) == 0 || slices.Contains(req.Available, h) {
+			return h
+		}
+	}
+	return ""
+}
+
+// keyOf is what a harness that runs only on a provider key is missing, and the variable its daemon reads it from.
+var keyOf = map[string][2]string{
+	"gemini-cli":   {"a Gemini key", "GEMINI_API_KEY"},
+	"computer-use": {"an Anthropic key", "ANTHROPIC_API_KEY"},
+}
+
+func paused(req Request, reasons map[string]int, noKey string) Decision {
 	n := req.Needs
 	what := "computer"
 	if n.OS != "" {
@@ -214,9 +242,16 @@ func paused(req Request, reasons map[string]int) Decision {
 	case reasons["busy"] > 0:
 		d.Reason = "Every " + what + " that fits is busy"
 		d.Fix = "It starts when one frees up"
-	case reasons["harness"] > 0:
+	case reasons["nokey"] > 0 && reasons["harness"] == 0:
+		k, ok := keyOf[noKey]
+		if !ok {
+			k = [2]string{"a key for " + noKey, "its provider's key"}
+		}
+		d.Reason = "No worker has " + k[0]
+		d.Fix = "Set " + k[1] + " in a worker's daemon environment"
+	case reasons["harness"] > 0 || reasons["nokey"] > 0:
 		d.Reason = "No agent login has room right now"
-		d.Fix = "It starts when a limit resets, or add an API key as fallback"
+		d.Fix = "It starts when a limit resets"
 	case reasons["apps"] > 0 || (len(n.Apps) > 0 && reasons["role"] > 0):
 		d.Reason = "No " + what + " has " + strings.Join(n.Apps, ", ")
 		d.Fix = "Pair a " + what + " with " + strings.Join(n.Apps, ", ")
@@ -228,7 +263,7 @@ func paused(req Request, reasons map[string]int) Decision {
 		d.Fix = "Pair a Linux computer with bubblewrap, or allow host scripts on a computer in Machines"
 	case reasons["secrets"] > 0:
 		d.Reason = "No computer holds the credentials it needs"
-		d.Fix = "Add " + strings.Join(n.Secrets, ", ") + " in Credentials"
+		d.Fix = "Add " + strings.Join(n.Secrets, ", ") + " in Connections"
 	case n.Kind == "capability":
 		d.Reason = "No capability node fits"
 		d.Fix = "Pair a capability node for " + n.Env

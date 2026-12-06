@@ -331,9 +331,7 @@ public nonisolated struct Protocol_V1_CoordinatorHost: Sendable {
 
   public var model: String = String()
 
-  public var login: String = String()
-
-  /// Set by the broker when no stored login or key can run this model; never saved.
+  /// Set by the broker when no computer that can host says it is signed in to this agent; never saved.
   public var noLogin: Bool = false
 
   public var unknownFields = SwiftProtobuf.UnknownStorage()
@@ -898,7 +896,7 @@ nonisolated extension Protocol_V1_NetworkSettings: SwiftProtobuf.Message, SwiftP
 
 nonisolated extension Protocol_V1_CoordinatorHost: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".CoordinatorHost"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}harness\0\u{1}model\0\u{1}login\0\u{3}no_login\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}harness\0\u{1}model\0\u{4}\u{2}no_login\0\u{c}\u{3}\u{1}")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -908,7 +906,6 @@ nonisolated extension Protocol_V1_CoordinatorHost: SwiftProtobuf.Message, SwiftP
       switch fieldNumber {
       case 1: try { try decoder.decodeSingularStringField(value: &self.harness) }()
       case 2: try { try decoder.decodeSingularStringField(value: &self.model) }()
-      case 3: try { try decoder.decodeSingularStringField(value: &self.login) }()
       case 4: try { try decoder.decodeSingularBoolField(value: &self.noLogin) }()
       default: break
       }
@@ -922,9 +919,6 @@ nonisolated extension Protocol_V1_CoordinatorHost: SwiftProtobuf.Message, SwiftP
     if !self.model.isEmpty {
       try visitor.visitSingularStringField(value: self.model, fieldNumber: 2)
     }
-    if !self.login.isEmpty {
-      try visitor.visitSingularStringField(value: self.login, fieldNumber: 3)
-    }
     if self.noLogin != false {
       try visitor.visitSingularBoolField(value: self.noLogin, fieldNumber: 4)
     }
@@ -934,7 +928,6 @@ nonisolated extension Protocol_V1_CoordinatorHost: SwiftProtobuf.Message, SwiftP
   public static func ==(lhs: Protocol_V1_CoordinatorHost, rhs: Protocol_V1_CoordinatorHost) -> Bool {
     if lhs.harness != rhs.harness {return false}
     if lhs.model != rhs.model {return false}
-    if lhs.login != rhs.login {return false}
     if lhs.noLogin != rhs.noLogin {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true

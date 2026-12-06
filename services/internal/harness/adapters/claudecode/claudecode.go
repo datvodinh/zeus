@@ -76,9 +76,6 @@ func (a Adapter) Start(ctx context.Context, s harness.Spec) (harness.Process, er
 			"hooks":   []any{map[string]any{"type": "command", "command": shellJoin(s.HookCommand), "timeout": 1800}},
 		}}}
 	}
-	if len(s.APIKeyHelper) > 0 {
-		settings["apiKeyHelper"] = shellJoin(s.APIKeyHelper)
-	}
 	if len(settings) > 0 {
 		f := filepath.Join(dir, "settings.json")
 		if err := writeJSON(f, settings); err != nil {

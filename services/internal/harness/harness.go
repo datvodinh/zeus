@@ -24,7 +24,8 @@ type Spec struct {
 	Resume string
 	// SystemPrompt is appended to the harness's own.
 	SystemPrompt string
-	// Env is added to the process environment (leased credentials, never logged).
+	// Env is added to the process environment (leased secrets, and a provider key the daemon read from its own
+	// environment; never logged).
 	Env map[string]string
 	// HomeDir isolates the harness's config (CLAUDE_CONFIG_DIR, CODEX_HOME) when set.
 	HomeDir string
@@ -38,24 +39,13 @@ type Spec struct {
 	AllowedTools []string
 	// Timeout bounds a script run (0 = the adapter's default).
 	Timeout time.Duration
-	// APIKeyHelper prints the API key on demand (Claude Code apiKeyHelper); the key is then not in Env.
-	APIKeyHelper []string
 	// Tools are agent tools an in-process harness offers its model (the computer-use loop); Call runs one, computer
 	// actions included ("computer_<action>").
 	Tools []ToolDef
 	Call  func(ctx context.Context, name string, input json.RawMessage) (ToolResult, error)
-	// ChatGPT signs the harness in with the short-lived part of a shared sign-in, kept in memory (Codex
-	// chatgptAuthTokens); RefreshChatGPT gets the current one when the harness says it was refused.
-	ChatGPT        *ChatGPTTokens
-	RefreshChatGPT func(ctx context.Context) (*ChatGPTTokens, error)
 	// Sandbox is the command prefix the harness process runs under: bubblewrap whose only network is the egress
 	// bridge (for scripts also a read-only file system with the home folder hidden). Empty runs it directly.
 	Sandbox []string
-}
-
-// ChatGPTTokens is a ChatGPT access token with the account it belongs to.
-type ChatGPTTokens struct {
-	Access, Account, Plan string
 }
 
 // ToolDef is one tool an in-process harness offers its model.

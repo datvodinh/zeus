@@ -44,9 +44,11 @@ test("a worker's page: its hardware and load, the description you gave when addi
   await app.getByRole("button", { name: "Remove room=studio" }).click();
   await expect(app.getByTestId("machine-label")).toHaveText(["signing=yes×"]);
 
-  const m = (await broker.do<About>({ machineList: {} })).machines.machines?.find((x) => x.name === host);
+  // The page shows a label change at once; the broker has it once the save is through.
+  const stored = async () => (await broker.do<About>({ machineList: {} })).machines.machines?.find((x) => x.name === host);
+  await expect.poll(async () => (await stored())?.labels).toEqual(["signing=yes"]);
+  const m = await stored();
   expect(m?.description).toBe("Builds and signs the Mac app");
-  expect(m?.labels).toEqual(["signing=yes"]);
   expect(m?.hardware?.cores).toBeGreaterThan(0);
 
   // It is still there after a reload.

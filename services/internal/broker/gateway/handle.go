@@ -22,20 +22,6 @@ func (a *session) handle(ctx context.Context, req *pb.Request) (*pb.Response, er
 			return nil, err
 		}
 		return &pb.Response{Result: &pb.Response_RelayResult{RelayResult: res}}, nil
-	case *pb.Request_LoginList:
-		return &pb.Response{Result: &pb.Response_Logins{Logins: s.Logins.List(ctx)}}, nil
-	case *pb.Request_LoginStart:
-		l, err := s.Logins.Start(ctx, a.who, p.LoginStart)
-		return loginRes(l, err)
-	case *pb.Request_LoginAnswer:
-		l, err := s.Logins.Answer(ctx, a.who, p.LoginAnswer)
-		return loginRes(l, err)
-	case *pb.Request_LoginCancel:
-		l, err := s.Logins.Cancel(ctx, p.LoginCancel)
-		return loginRes(l, err)
-	case *pb.Request_LoginEnd:
-		l, err := s.Logins.End(ctx, a.who, p.LoginEnd)
-		return loginRes(l, err)
 	case *pb.Request_ModelsList:
 		m, err := s.Models.List(ctx, p.ModelsList.Harness, p.ModelsList.Refresh)
 		if err != nil {
@@ -82,9 +68,6 @@ func (a *session) handle(ctx context.Context, req *pb.Request) (*pb.Response, er
 		if err := s.host.DecideMachine(ctx, a.who, md.Machine, md.Decision); err != nil {
 			return nil, err
 		}
-		if md.Decision == "revoke" {
-			s.Logins.MachineRemoved(ctx, md.Machine)
-		}
 		return nil, nil
 	case *pb.Request_EditorOpen:
 		out, err := s.host.EditorOpen(ctx, a.who, p.EditorOpen)
@@ -99,8 +82,6 @@ func (a *session) handle(ctx context.Context, req *pb.Request) (*pb.Response, er
 		return nil, nil
 	case *pb.Request_CredentialSet:
 		return nil, s.Credentials.Set(ctx, a.who, p.CredentialSet)
-	case *pb.Request_LoginCode:
-		return nil, s.Logins.Code(ctx, a.who, p.LoginCode)
 	case *pb.Request_CredentialList:
 		out, err := s.Credentials.List(ctx)
 		if err != nil {
@@ -122,7 +103,7 @@ func (a *session) handle(ctx context.Context, req *pb.Request) (*pb.Response, er
 	case *pb.Request_SettingsGet:
 		st := s.host.Settings(ctx)
 		for _, h := range st.CoordinatorHosts {
-			h.NoLogin = !s.host.HostHasLogin(ctx, h)
+			h.NoLogin = !s.host.HostSignedIn(ctx, h)
 		}
 		return &pb.Response{Result: &pb.Response_Settings{Settings: st}}, nil
 	case *pb.Request_BackupKeySet:
@@ -143,9 +124,6 @@ func (a *session) handle(ctx context.Context, req *pb.Request) (*pb.Response, er
 		list, err := s.host.Backups(ctx)
 		return &pb.Response{Result: &pb.Response_Backups{Backups: list}}, err
 	case *pb.Request_SettingsSet:
-		if err := s.host.CheckHosts(ctx, p.SettingsSet.CoordinatorHosts); err != nil {
-			return nil, err
-		}
 		return &pb.Response{Result: &pb.Response_Settings{Settings: p.SettingsSet}}, s.host.SaveSettings(ctx, p.SettingsSet)
 	}
 	if res, ok, err := s.Project.Request(ctx, a.who, a, req); ok {

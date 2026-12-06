@@ -152,13 +152,6 @@ function PhoneSettings() {
     }
   };
   const list = creds.data?.credentials ?? [];
-  const ai = [
-    list.some((x) => x.kind === "claude_token" || x.provider === "anthropic") && "Anthropic",
-    list.some((x) => x.provider === "openai") && "OpenAI",
-    list.some((x) => x.provider === "openrouter" || (x.kind === "api_key" && !x.provider)) && "API key",
-  ]
-    .filter(Boolean)
-    .join(", ");
   const initials = (auth.name || auth.email || "?")
     .split(/\s+/)
     .map((w) => w[0]?.toUpperCase())
@@ -218,7 +211,6 @@ function PhoneSettings() {
           />
         </Grp>
         <Grp>
-          <MCell label="AI Accounts" value={ai || "None"} onClick={() => navigate("/connections")} />
           <MCell label="GitHub" value={auth.github || "—"} onClick={() => navigate("/settings/accounts")} />
         </Grp>
         {s && (

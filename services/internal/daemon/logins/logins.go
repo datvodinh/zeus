@@ -1,60 +1,46 @@
-// Package logins is the daemon's side of signing in: each harness's own sign-in run on this computer (device codes,
-// the Claude token setup, sign-ins the app started), the shared sign-ins this computer keeps for your others, and
-// the model lists.
+// Package logins is the daemon's side of signing in: which agents are signed in on this computer (found.go), each
+// harness's own device-code sign-in run here when a run needs it, and the model lists. A sign-in is made on this
+// computer and stays on it; a provider key is read from the daemon's own environment. Nothing of either is sent to
+// the broker or to another computer.
 package logins
 
 import (
 	"context"
-	"crypto/ecdh"
-	"crypto/x509"
 	"log/slog"
 	"sync"
-	"time"
 
 	pb "example.com/app/services/gen/protocolv1"
 )
 
 // Service holds the sign-ins in flight on this computer.
 type Service struct {
-	dir       string
-	bins      map[string]string
-	setupPage time.Duration
-	log       *slog.Logger
-	host      Host
+	dir  string
+	bins map[string]string
+	log  *slog.Logger
+	host Host
 
-	// mu guards flights (the device-code sign-ins in flight per harness), setup, probing and life.
+	// mu guards flights (the device-code sign-ins in flight per harness), probing and life.
 	mu      sync.Mutex
 	flights map[string]*SignIn
-	// setup is the one-time Claude token setup running here, if any.
-	setup *claudeSetup
 	// probing marks harnesses whose model list is being read.
 	probing map[string]bool
 	// life ends when the daemon stops; sign-ins run under it.
 	life context.Context
 
-	// signinMu guards appSignins (the sign-ins the app started that run here, by login id) and loginWatch (which
-	// wakes runs waiting for a shared sign-in when it changes).
-	signinMu   sync.Mutex
-	appSignins map[string]*appSignin
-	loginWatch map[string]chan struct{}
+	// foundMu guards foundNow: which harnesses are signed in here, as WatchFound last read.
+	foundMu  sync.Mutex
+	foundNow *pb.MachineSignIns
+	foundCh  chan struct{}
 }
 
-// Host is what sign-ins need from the daemon: a request to the broker on the current connection, and this computer's
-// keys.
+// Host is what sign-ins need from the daemon: a request to the broker on the current connection.
 type Host interface {
 	Call(ctx context.Context, req *pb.Request) (*pb.Response, error)
-	// Box is the key this computer takes sealed messages on.
-	Box() *ecdh.PrivateKey
-	// CA is the broker CA's certificate, pinned at pairing.
-	CA() (*x509.Certificate, error)
-	// CheckToken says whether the broker CA signed this relay token for this computer and these bytes, once.
-	CheckToken(token string, call []byte) error
 }
 
-// New makes the service. dir is the daemon's state folder, bins the harness executables set by hand, setupPage how
-// long one Claude sign-in page waits for its code.
-func New(dir string, bins map[string]string, setupPage time.Duration, log *slog.Logger, host Host) *Service {
-	return &Service{dir: dir, bins: bins, setupPage: setupPage, log: log, host: host}
+// New makes the service. dir is the daemon's state folder, bins the harness executables set by hand.
+func New(dir string, bins map[string]string, log *slog.Logger, host Host) *Service {
+	return &Service{dir: dir, bins: bins, log: log, host: host, foundCh: make(chan struct{}, 1)}
 }
 
 // SetLife gives the context sign-ins run under.

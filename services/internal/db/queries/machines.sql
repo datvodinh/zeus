@@ -41,3 +41,7 @@ SELECT machine_id FROM project_homes WHERE project_id = $1;
 
 -- name: ListProjectHomes :many
 SELECT project_id, machine_id FROM project_homes ORDER BY created_at;
+
+-- name: MergeMachineFacts :one
+-- Sets only the facts keys in $2, so two writers of different keys never undo each other.
+UPDATE machines SET facts = facts || sqlc.arg(patch)::jsonb WHERE id = sqlc.arg(id) RETURNING facts;

@@ -34,8 +34,8 @@ flowchart LR
 | Thread | One unit of work with a title, goal, state, checklist, messages and outputs. Started by the coordinator | `threads` table; stream `thread:<id>` |
 | Run | One agent process for a thread on one machine. A thread has at most one live run | `runs` table; shown only in thread Details |
 | Machine | A paired computer with a role: `computer` (can drive a desktop), `code` (terminal agents only) or `capability` (answers typed commands) | `machines` table; stream `fleet` |
-| Agent | A harness and model config (which login, which machines, how many in parallel) | `settings`; Settings > Agents |
-| Credential | A sealed secret: API key, env var, SSH key, login, GitHub token. Scoped per environment, optionally per machine and agent. A harness subscription sign-in is not one: a computer of yours keeps it | `credentials` table, sealed by the vault; `shared_logins` says which computer keeps a sign-in |
+| Agent | A harness and model config (which machines, how many in parallel). It runs on what each worker is signed in with | `settings`; Settings > Agents |
+| Credential | A sealed secret for an outside system: a connection (a description and several values, each reaching a run as its own variable), env var, SSH key, login, GitHub token. Scoped per environment, optionally per machine and agent. Never a model key or sign-in: those stay on the worker | `credentials` and `credential_values` tables, sealed by the vault |
 | Approval | A normalized permission request from any run, decided by policy or by you in the Inbox | `approvals` table; stream `inbox` |
 | Schedule | A trigger (cron, every, once) plus an agent goal or a script, with a grant | `schedules`, `schedule_runs`; stream `schedules:<project>` |
 | Output | A file, pull request, screenshot or link a thread produced | Events; the Library |
@@ -55,7 +55,7 @@ The project is the center, and each kind of state is meant to have one store ([A
 | The project's git repository | The source of truth: its work, its files and, in `.zeus/`, its durable agentic state (memory, schedules, policy) as Markdown or YAML | Each new project has exactly one repository, and the coordinator's computer keeps a clone of it; a project made before that may have none or several. State is rows in the records database on the coordinator's computer |
 | The project's S3 folder | Assets: big images and artifacts | Sealed blobs, on the broker's disk unless a bucket is given |
 | Postgres | System state, kept thin: workers, sign-in and permissions, plain CRUD, the live streams | Also the sealed credential values and all agentic state |
-| The vault (OpenBao) | Secrets, shown as connectors: a group of key-value pairs and the external system they are for | One named credential each, sealed in Postgres; OpenBao is optional and holds the key |
+| The vault (OpenBao) | Secrets, shown as connectors: a group of key-value pairs and the external system they are for | Connections are built: a description and several values, each sealed in Postgres on its own; other kinds are one value each. OpenBao is optional and holds the key |
 
 Agents send each other notices and hand over results as pull requests; the coordinator merges them into the
 project's integration branch, and only you merge into the default branch. [gaps.md](../engineering/gaps.md#git-as-the-source-of-truth-adr-0009-2026-12-06) lists what is not built.

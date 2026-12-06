@@ -6,9 +6,6 @@ ON CONFLICT (kind, name, env) DO UPDATE SET provider = $4, value_sealed = $5, ex
 -- name: GetCredentialSealed :one
 SELECT * FROM credentials WHERE kind = $1 AND name = $2 AND env = $3;
 
--- name: FindCredentialSealed :one
-SELECT * FROM credentials WHERE kind = $1 AND provider = $2 ORDER BY updated_at DESC LIMIT 1;
-
 -- name: ListCredentialsSealed :many
 SELECT kind, name, env, value_sealed FROM credentials ORDER BY kind, name, env;
 
@@ -19,7 +16,7 @@ UPDATE credentials SET value_sealed = $4 WHERE kind = $1 AND name = $2 AND env =
 SELECT kind, name, env, provider, expires_at, updated_at FROM credentials ORDER BY kind, name;
 
 -- name: ListCredentialInfo :many
-SELECT kind, name, env, provider, expires_at, updated_at, machines, agents, lease_s, ask_each_time, hint
+SELECT kind, name, env, provider, expires_at, updated_at, machines, agents, lease_s, ask_each_time, hint, description
 FROM credentials ORDER BY env, kind, name;
 
 -- name: SetCredentialScope :exec
@@ -31,7 +28,7 @@ SELECT kind, name, env, provider, machines, agents, lease_s, ask_each_time FROM 
 
 -- name: ListCredentialsForEnv :many
 SELECT kind, name, env, provider, machines, agents, lease_s, ask_each_time FROM credentials
-WHERE kind IN ('env_var', 'api_key', 'ssh_key', 'login', 'secret') AND env = $1 ORDER BY name;
+WHERE kind IN ('connection', 'env_var', 'ssh_key', 'login', 'secret') AND env = $1 ORDER BY name;
 
 -- name: DeleteCredential :exec
 DELETE FROM credentials WHERE kind = $1 AND name = $2 AND env = $3;
@@ -54,24 +51,25 @@ UPDATE leases SET revoked_at = now() WHERE run_id = $1 AND revoked_at IS NULL;
 -- name: LeaseRevoked :one
 SELECT count(*)::int FROM leases WHERE run_id = $1 AND revoked_at IS NOT NULL AND kind = $2 AND name = $3;
 
--- name: GetSharedLogin :one
-SELECT * FROM shared_logins WHERE harness = $1;
+-- name: SetCredentialDescription :exec
+UPDATE credentials SET description = $4 WHERE kind = $1 AND name = $2 AND env = $3;
 
--- name: PutSharedLogin :exec
-INSERT INTO shared_logins (harness, machine_id, account, plan, expires_at, renewed_at, state, hint)
-VALUES ($1, $2, $3, $4, $5, now(), 'ok', '')
-ON CONFLICT (harness) DO UPDATE SET machine_id = excluded.machine_id, account = excluded.account, plan = excluded.plan,
-  expires_at = excluded.expires_at, renewed_at = now(), state = 'ok', hint = '',
-  pending = CASE WHEN shared_logins.machine_id = excluded.machine_id THEN shared_logins.pending END;
+-- name: PutCredentialValue :exec
+INSERT INTO credential_values (kind, name, env, key, value_sealed, hint) VALUES ($1, $2, $3, $4, $5, $6)
+ON CONFLICT (kind, name, env, key) DO UPDATE SET value_sealed = $5, hint = $6, updated_at = now();
 
--- name: SetSharedLoginState :exec
-UPDATE shared_logins SET state = $2, hint = $3 WHERE harness = $1;
+-- name: KeepCredentialValues :exec
+-- Removes the values of a credential whose keys are not in keep.
+DELETE FROM credential_values WHERE kind = $1 AND name = $2 AND env = $3 AND key <> ALL(sqlc.arg(keep)::text[]);
 
--- name: DeleteSharedLogin :exec
-DELETE FROM shared_logins WHERE harness = $1;
+-- name: ListCredentialValuesSealed :many
+SELECT kind, name, env, key, value_sealed FROM credential_values WHERE kind = $1 AND name = $2 AND env = $3 ORDER BY key;
 
--- name: ListSharedLoginsKeptBy :many
-SELECT * FROM shared_logins WHERE machine_id = $1;
+-- name: ListAllCredentialValuesSealed :many
+SELECT kind, name, env, key, value_sealed FROM credential_values ORDER BY kind, name, env, key;
 
--- name: SetSharedLoginPending :exec
-UPDATE shared_logins SET pending = $2 WHERE harness = $1;
+-- name: SetCredentialValueSealed :exec
+UPDATE credential_values SET value_sealed = $5 WHERE kind = $1 AND name = $2 AND env = $3 AND key = $4;
+
+-- name: ListCredentialKeys :many
+SELECT kind, name, env, key, hint FROM credential_values ORDER BY kind, name, env, key;

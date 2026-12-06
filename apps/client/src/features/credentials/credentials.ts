@@ -1,7 +1,6 @@
 export const kindName: Record<string, string> = {
-  claude_token: "Claude subscription",
+  connection: "Connection",
   github_token: "GitHub",
-  api_key: "API key",
   env_var: "Environment variable",
   ssh_key: "SSH key",
   login: "Login",

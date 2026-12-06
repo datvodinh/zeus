@@ -302,11 +302,35 @@ public nonisolated struct Protocol_V1_Heartbeat: Sendable {
   /// Clears the value of `load`. Subsequent reads from it will return its default value.
   public mutating func clearLoad() {self._load = nil}
 
+  /// The sign-ins the computer has now. Unset before its first look; the broker stores a list that differs.
+  public var signIns: Protocol_V1_MachineSignIns {
+    get {_signIns ?? Protocol_V1_MachineSignIns()}
+    set {_signIns = newValue}
+  }
+  /// Returns true if `signIns` has been explicitly set.
+  public var hasSignIns: Bool {self._signIns != nil}
+  /// Clears the value of `signIns`. Subsequent reads from it will return its default value.
+  public mutating func clearSignIns() {self._signIns = nil}
+
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public init() {}
 
   fileprivate var _load: Protocol_V1_MachineLoad? = nil
+  fileprivate var _signIns: Protocol_V1_MachineSignIns? = nil
+}
+
+/// MachineSignIns is a list of its own, so "none found" differs from "not sent".
+public nonisolated struct Protocol_V1_MachineSignIns: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  public var signIns: [Protocol_V1_MachineSignIn] = []
+
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  public init() {}
 }
 
 /// SetupCode is shown once on the pairing screen.
@@ -1257,7 +1281,7 @@ nonisolated extension Protocol_V1_HelloResult: SwiftProtobuf.Message, SwiftProto
 
 nonisolated extension Protocol_V1_Heartbeat: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".Heartbeat"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}runs\0\u{1}load\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}runs\0\u{1}load\0\u{3}sign_ins\0")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -1267,6 +1291,7 @@ nonisolated extension Protocol_V1_Heartbeat: SwiftProtobuf.Message, SwiftProtobu
       switch fieldNumber {
       case 1: try { try decoder.decodeRepeatedStringField(value: &self.runs) }()
       case 2: try { try decoder.decodeSingularMessageField(value: &self._load) }()
+      case 3: try { try decoder.decodeSingularMessageField(value: &self._signIns) }()
       default: break
       }
     }
@@ -1283,12 +1308,46 @@ nonisolated extension Protocol_V1_Heartbeat: SwiftProtobuf.Message, SwiftProtobu
     try { if let v = self._load {
       try visitor.visitSingularMessageField(value: v, fieldNumber: 2)
     } }()
+    try { if let v = self._signIns {
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 3)
+    } }()
     try unknownFields.traverse(visitor: &visitor)
   }
 
   public static func ==(lhs: Protocol_V1_Heartbeat, rhs: Protocol_V1_Heartbeat) -> Bool {
     if lhs.runs != rhs.runs {return false}
     if lhs._load != rhs._load {return false}
+    if lhs._signIns != rhs._signIns {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+nonisolated extension Protocol_V1_MachineSignIns: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".MachineSignIns"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}sign_ins\0")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeRepeatedMessageField(value: &self.signIns) }()
+      default: break
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    if !self.signIns.isEmpty {
+      try visitor.visitRepeatedMessageField(value: self.signIns, fieldNumber: 1)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: Protocol_V1_MachineSignIns, rhs: Protocol_V1_MachineSignIns) -> Bool {
+    if lhs.signIns != rhs.signIns {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }

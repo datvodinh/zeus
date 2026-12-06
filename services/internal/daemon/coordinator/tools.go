@@ -158,6 +158,10 @@ func Tools() []m.Tool {
 		{Name: "usage", Description: "Subscription and API usage, limits and spend.", Schema: m.Obj(map[string]any{})},
 		{Name: "fleet", Description: "The project's computers: role, environment, online, busy.", Schema: m.Obj(map[string]any{})},
 		{
+			Name: "connections", Description: "The outside systems your threads may use (a payment provider, a database, a site's login): what each is for, and the variables its values reach a run as. Never the values.",
+			Schema: m.Obj(map[string]any{}),
+		},
+		{
 			Name: "schedule_create", Description: "Create a schedule that runs a script or an agent thread on a trigger. It is active at once and shows in the chat, where the person can pause it.",
 			Schema: m.Obj(schedule, "name", "kind"),
 		},

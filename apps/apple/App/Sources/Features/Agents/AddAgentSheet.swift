@@ -3,7 +3,7 @@ import CoreFFI
 import DesignSystem
 import SwiftUI
 
-/// Add an Agent: harness, then model and key, then machines and defaults.
+/// Add an Agent: harness, then model and where it is signed in, then machines and defaults.
 struct AddAgentSheet: View {
     @Environment(AppModel.self) private var model
     @Environment(Client.self) private var client
@@ -12,21 +12,15 @@ struct AddAgentSheet: View {
     @State private var step = 0
     @State private var harness = "opencode"
     @State private var agentModel = ""
-    @State private var login = "api_key"
-    @State private var loginEnv = ""
     @State private var machines: [String] = []
     @State private var autoTests = true
     @State private var autoEdits = true
     @State private var autoPackages = false
     @State private var max = 2
-    @State private var newKey = false
-    @State private var creds: [Credential] = []
     @State private var err = ""
 
     var body: some View {
-        let keys = creds.filter { $0.kind == "api_key" }
         let approved = client.fleet().machines.filter { $0.status == "approved" }.map(\.name)
-        let hasSub = ["claude-code", "codex", "computer-use"].contains(harness)
         NavigationStack {
             Form {
                 Sec { StepDots(count: 3, current: step) }.listRowBackground(Color.clear)
@@ -37,7 +31,6 @@ struct AddAgentSheet: View {
                             pick(Fmt.harness(h), harness == h) {
                                 harness = h
                                 agentModel = ""
-                                login = ["claude-code", "codex", "computer-use"].contains(h) ? "subscription" : "api_key"
                             }
                             .accessibilityIdentifier("harness-\(h)")
                         }
@@ -46,17 +39,8 @@ struct AddAgentSheet: View {
                     Sec {
                         ModelCell(harness: harness, selected: agentModel) { agentModel = $0 }
                     }
-                    Sec("Key") {
-                        if hasSub {
-                            pick(subscriptionName[providerOf(harness)] ?? "Subscription", login == "subscription") { login = "subscription" }
-                        }
-                        ForEach(keys, id: \.key) { k in
-                            pick(k.name, login == "api_key" && loginEnv == k.name, mono: true) {
-                                login = "api_key"
-                                loginEnv = k.name
-                            }
-                        }
-                        Button("Add a New Key…") { newKey = true }.foregroundStyle(Theme.text)
+                    Sec("Signed in") {
+                        SignedInOn(harness: harness)
                     }
                 default:
                     Sec("Can Run On") {
@@ -93,7 +77,6 @@ struct AddAgentSheet: View {
                         if step == 1, machines.isEmpty { machines = approved }
                         if step == 2 { Task { await save(all: approved) } } else { step += 1 }
                     }
-                    .disabled(step == 1 && login == "api_key" && loginEnv.isEmpty)
                     .accessibilityIdentifier("sheet-primary")
                 }
             }
@@ -101,22 +84,13 @@ struct AddAgentSheet: View {
         .presentationDetents([.large])
         .sheetStyle()
         .sheetSize(520, 480)
-        .sheet(isPresented: $newKey) {
-            AddCredentialSheet(initialKind: "api_key") { k in
-                newKey = false
-                login = "api_key"
-                loginEnv = k.split(separator: ":").dropFirst().first.map(String.init) ?? ""
-                Task { creds = await loadCredentials(client) }
-            }
-        }
-        .task { creds = await loadCredentials(client) }
         .task(id: "fleet") { await client.watching([Streams.fleet]) }
     }
 
-    private func pick(_ label: String, _ on: Bool, mono: Bool = false, _ action: @escaping () -> Void) -> some View {
+    private func pick(_ label: String, _ on: Bool, _ action: @escaping () -> Void) -> some View {
         Button(action: action) {
             HStack {
-                Text(label).font(mono ? .system(.body, design: .monospaced) : .body)
+                Text(label)
                 Spacer()
                 if on { Image(systemName: "checkmark") }
             }
@@ -128,8 +102,6 @@ struct AddAgentSheet: View {
         let a = Agent.with {
             $0.harness = harness
             $0.model = agentModel
-            $0.login = login
-            $0.loginEnv = login == "api_key" ? loginEnv : ""
             $0.machines = Set(machines) == Set(all) ? [] : machines
             $0.maxParallel = Int32(max)
             $0.autoTests = autoTests

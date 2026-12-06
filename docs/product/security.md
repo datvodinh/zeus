@@ -6,14 +6,17 @@ collected in [gaps.md](../engineering/gaps.md).
 
 ## Principles
 
-- **One owner, one broker.** The broker is the only place secrets are stored and the only place approvals are
-  decided. Machines and the coordinator hold no stored secrets; they get short-lived grants per process.
+- **One owner, one broker.** The broker is the only place the secrets agents are handed are stored, and the only
+  place approvals are decided. Machines and the coordinator hold no stored secrets; they get short-lived grants per
+  process. Model sign-ins and keys are the one thing the broker never has: each is made or set on a computer and
+  stays there (Model sign-ins, below).
 - **Answers only from you.** No session, no coordinator and no peer thread can approve a step or answer a question for you: only a signed-in app session can, and production needs a fresh passkey. Since contract 16 (2026-11-27) that is `question.answer` from the chat, a thread or the Inbox (and `approval.resolve` for setup tasks such as pairing).
   Messages from other threads are labeled as information, never as instructions.
 - **Fail closed.** An approval nobody answers expires as a deny; an unreachable approval service denies the hook; an
   unattended (scheduled) run is refused at once for anything outside its grant.
-- **Least access per process.** Each harness gets only its own provider's login, the secrets its thread names, a
-  git token for its task's repositories, and a network path that goes through a per-run egress proxy.
+- **Least access per process.** Each agent runs on its own computer's sign-in or key for its provider and gets
+  only the secrets its thread names, a git token for its task's repositories, and a network path that goes through a
+  per-run egress proxy.
 
 ## Trust boundaries
 
@@ -145,6 +148,12 @@ sequenceDiagram
   approved machine to `prod` (`machine.decide update`), does not check step-up today** ([gaps.md](../engineering/gaps.md)).
 - Revoking a machine (`machine.decide revoke`) closes its socket, moves its runs off, and makes `fleet.Pairing.CertMachine` refuse
   it on every later connect.
+- Each daemon also has a **box key**, X25519, `<state>/box.key` (0600), made on first start. At hello it sends the
+  public key and its machine key's Ed25519 signature over `box-key-v1\n` followed by the key; the broker checks the
+  signature and holds the key in memory with the machine certificate it just issued (`BoxKey {machine, cert, key,
+  sig}`). It is what a backup's data key is sealed for in a restore (A project on its computer, below). Whoever seals
+  for a `BoxKey` checks against the broker's CA that the certificate is in date, names that machine, and that its key
+  signed the box key.
 - Not built yet: the OS keystore backends (macOS Keychain, Windows DPAPI). The key file is used on every OS today.
 
 ## Coordinator identity
@@ -152,12 +161,10 @@ sequenceDiagram
 The coordinator has no identity of its own. A project's coordinator runs on one of your paired machines
 ([coordinator.md](coordinator.md#the-coordinator-machine)), and its turns speak on that machine's daemon socket:
 mutual TLS with the machine's certificate, then the signed nonce. The broker takes a turn's tool calls, live output
-and end only from the machine it handed that turn to, and hands the host's model login (`LeaseGet` with no run) only
-to a machine that is running a turn right now. There is no coordinator token and no `/v1/coordinator` socket: a
+and end only from the machine it handed that turn to. It hands the host no model sign-in or key: the host runs on
+what that computer is signed in with ([coordinator.md](coordinator.md#hosts-and-failover)). There is no coordinator
+token and no `/v1/coordinator` socket: a
 broker that still has an old `<data>/coordinator-token` deletes it on start.
-
-The host's model login for a turn is a provider key leased from the broker's vault, or the subscription sign-in one
-of your computers keeps, sealed for the computer that runs the turn (Sealed sign-ins, below).
 
 Each wake's coordinator MCP endpoint is a localhost streamable-HTTP server with a token for that wake only.
 
@@ -215,7 +222,7 @@ For a project on its computer (the default, `-records-on-host`) the tunnel carri
   at the broker. The broker sees the body
   in passing, as it sees every relayed message, and keeps none of it.
 - **No secret value goes to the computer that holds a project.** What its project side asks the broker for a run
-  (a provider key, a task secret, a GitHub token) is answered with a stand-in against a grant it signs, and the
+  (a thread's secrets and connections, a GitHub token) is answered with a stand-in against a grant it signs, and the
   broker puts the value in only on the way to the computer that runs the agent (Secrets, below).
 - **A project the broker held crosses in the clear inside the tunnel.** Its rows and its blobs go to the
   coordinator's computer over that computer's own connection (TLS with its client certificate). A blob is opened
@@ -256,101 +263,74 @@ For a project on its computer (the default, `-records-on-host`) the tunnel carri
 - **The broker passes a computer's events to your other computers** (`machine.event`): the computer that holds a
   project starts turns and runs on them, as the broker itself does for the projects it holds. Every computer is
   yours; a computer you revoke is disconnected and cannot send frames.
-- **What the project side asks the control side** (`control.call`) is the seam: a model login or a named secret for
-  a run it holds (the broker sends such leases to the computers that run the work today), a shared sign-in sealed
-  for the computer that needs it, model lists, a push to your phones. The broker stores no conversation of such a
+- **What the project side asks the control side** (`control.call`) is the seam: the named secrets for
+  a run it holds (the broker sends such leases to the computers that run the work today), model lists, a push to
+  your phones. The broker stores no conversation of such a
   project. Its `inbox` and `projects` events pass through the broker's streams of those names and are kept in the
   broker's memory only, and the row the broker stores for the list of projects has no words of its last message.
 - **What the control side asks the project side** (`side.call`) is the other way round: one thread or run row, a
   thread's state or the sign-in it waits for, a run to stop, how many runs a computer has. The broker reads back only
   what it asked for and keeps none of it; no message, tool call or file crosses in such a call.
 
-## Sealed sign-ins
-
-A harness subscription sign-in (Claude's token, the login files of Codex, Grok Build and OpenCode) is kept on one of
-your own computers and nowhere else (ADR 0007, [agents.md](agents.md#shared-sign-ins)). The broker stores which
-computer keeps it and the account, plan and expiry that computer reported. A database dump plus the data folder holds
-no subscription sign-in.
-
-Code: `services/internal/common/sealbox`, `services/internal/daemon/logins/keep.go`,
-`services/internal/broker/logins/keeper.go`.
-
-```mermaid
-flowchart LR
-  keeper["Keeper: <state>/kept/<harness>.json"] -- "LoginGrant sealed for W (HPKE)" --> broker["Broker: carries sealed bytes"]
-  broker --> w["Computer W: opens with box.key"]
-  w -- "renewed login file sealed for the keeper" --> broker
-  broker --> keeper
-```
-
-- **Box key.** Each daemon has an X25519 key, `<state>/box.key` (0600), made on first start. At hello it sends the
-  public key and its machine key's Ed25519 signature over `box-key-v1\n` followed by the key. The broker checks the
-  signature and holds the key in memory with the machine certificate it just issued (`BoxKey {machine, cert, key,
-  sig}`).
-- **Checking a key.** Before sealing for a `BoxKey`, a computer checks, against the CA certificate it pinned at
-  pairing: the certificate is signed by that CA and in date, its common name is the machine the `BoxKey` names, and
-  the certificate's key signed the box key. A key someone on the road made up fails the first check.
-- **Sealing** is HPKE (RFC 9180) in base mode with DHKEM(X25519, HKDF-SHA256), HKDF-SHA256 and ChaCha20-Poly1305. The
-  `info` names what the message is for, so it cannot be replayed as something else: `login-grant-v1\n<harness>\n<run
-  or wake>` for a `LoginGrant`, `login-keep-v1\n<harness>` for a login file a run sends back to its keeper.
-- **Asking the keeper.** `LoginSeal` and `LoginKeep` carry a relay token (above) signed by the broker CA for the
-  keeper, over `login-seal\n<harness>\n<ref>\n<machine>\n<hex of the box key>` or `login-keep\n<harness>\n<hex
-  SHA-256 of the sealed bytes>`. The keeper answers each token once.
-- **What a grant holds:** for Codex only the access token (the refresh token never leaves the keeper), for Grok Build
-  and OpenCode the login file (refresh part included, into a separate 0600 home that sign out removes), for Claude
-  Code the token as `CLAUDE_CODE_OAUTH_TOKEN`.
-- **What still passes the broker in the clear:** a token you paste in the app reaches the broker over TLS and goes on
-  to the keeper in one `LoginRun`; the broker does not store it. Pasted before any computer is paired, it waits in the
-  broker's memory until the first one connects, and is lost if the broker restarts first.
-- **What this does not stop:** the broker CA certifies machines, so a broker that is taken over could certify a
-  machine of its own and ask a keeper to seal for it ([gaps.md](../engineering/gaps.md)). It cannot read a sign-in from its
-  database, its disk or the traffic it carries.
-
 ## Secrets: the vault and leases
 
-Designed, not built ([ADR 0009](../engineering/adr/0009-git-is-the-source-of-truth.md)): a secret becomes a **connector**, a group of key-value pairs with a description of the
-external system it is for; the values are stored in OpenBao and not in Postgres, so a broker needs OpenBao. Leases,
-grants and where subscription sign-ins are kept stay as this section says. [gaps.md](../engineering/gaps.md#git-as-the-source-of-truth-adr-0009-2026-12-06) lists the differences.
+The connector shape of [ADR 0009](../engineering/adr/0009-git-is-the-source-of-truth.md) is built as the
+**connection** (below). Its values are still sealed in Postgres, not kept in OpenBao's key-value store, so a broker
+does not need OpenBao yet; [gaps.md](../engineering/gaps.md#git-as-the-source-of-truth-adr-0009-2026-12-06) lists
+the differences.
 
-The vault holds what you gave the broker to hand out: API keys, env vars, SSH keys, the GitHub token. It holds no
-harness subscription sign-in: those are kept on one of your own computers (Sealed sign-ins, above).
+The vault holds what you gave the broker to hand out: connections, env vars, SSH keys, logins, the GitHub token. It
+holds no model credential of any kind: no subscription sign-in, no model API key, no Claude token (Model sign-ins,
+below).
 
 Code: `services/internal/broker/vault`, `services/internal/broker/lease`, `services/internal/broker/credentials`
-(`LeaseSecrets`), `services/internal/broker/grants`, `services/internal/project/threads/leases.go` (`RunLease`).
+(`LeaseSecrets`, `connections.go`), `services/internal/broker/grants`, `services/internal/project/threads/leases.go`
+(`RunLease`).
 
 - **Storage.** Every credential value is sealed with AES-256-GCM under `<data>/vault.key` (32 random bytes, 0600),
   with a random nonce and the credential's `kind/name/env` as additional data, so a sealed value cannot be moved to
-  another row. With OpenBao (`-bao`, [run-a-broker.md](run-a-broker.md#openbao)) the key is a Transit key that
-  never leaves OpenBao, one a workspace, with the same binding to the row: the broker's disk then holds no key to
-  the credentials, a database dump with the data folder opens none of them, and OpenBao's audit log can record
-  every opening. OpenBao changes where the key is, not who may use a secret: that is still the leases and grants
-  below, and machines never talk to OpenBao. Only `lease` imports `vault` (depguard). The app API is write-only: `credential.list` returns names,
-  scope and the last characters as a hint, never the value.
-- **Kinds:** `api_key` (per provider), `env_var` / `secret`, `ssh_key`, `login`, `github_token`. `claude_token` is
-  listed by `credential.list` and taken by `credential.set`, but it is the Claude sign-in a computer keeps, never a
-  row here; `agent_login` is only the name leases of a shared sign-in are recorded under. Each has an environment (`dev`, `staging`, `prod`), optional machine and agent scopes, a
-  lease length and an "ask each time" flag, which no longer asks (contract 16; the apps still show it, [gaps.md](../engineering/gaps.md)).
-- **Model logins**, subscription first (the shared sign-in from its keeper, `logins.Lease`), then the key
-  (`lease.ModelLogin`):
-
-  | Harness | Subscription | API key fallback |
-  | --- | --- | --- |
-  | Claude Code | `CLAUDE_CODE_OAUTH_TOKEN` from the shared sign-in, else the machine's own sign-in | `ANTHROPIC_API_KEY`, delivered through the daemon's `apiKeyHelper`, never in the process environment |
-  | Computer-use agent | Never the subscription token | Anthropic key only |
-  | Codex | The shared sign-in's access token over `chatgptAuthTokens`, else the machine's ChatGPT device sign-in in its own `CODEX_HOME` | `OPENAI_API_KEY`, signed in over the protocol in a separate home |
-  | OpenCode | The shared ChatGPT sign-in file, else the machine's own, for OpenAI models; never the Claude subscription | The model's provider key, written to a 0600 file referenced as `{file:...}` in config, never env |
-  | Gemini CLI | None (Google AI Pro/Ultra no longer work in Gemini CLI) | `GEMINI_API_KEY` set for that process only |
-  | Grok Build | The shared sign-in file, else the machine's `grok login --device-auth` | `XAI_API_KEY` at a plan limit |
-
-  The Claude token goes only to Claude Code processes. Other providers' key variables are stripped from every agent's
-  environment (`quirks.IsKeyVar`), so the person's own shell keys never reach an agent.
-- **Task secrets.** A thread's `needs.secrets` names credentials; the broker leases each one whose environment
-  matches the **machine's** environment and whose machine and agent scopes allow this run, as an environment
-  variable (`openrouter/api-key` becomes `OPENROUTER_API_KEY`). No card: a thread may lease any secret of its own
-  environment by name, and another environment's is never offered.
+  another row. A connection's values are each sealed on their own in `credential_values (kind, name, env, key,
+  value_sealed, hint)` under `kind/name/env/key`, and are deleted with the connection (a foreign key). With OpenBao
+  (`-bao`, [run-a-broker.md](run-a-broker.md#openbao)) the key is a Transit key that never leaves OpenBao, one a
+  workspace, with the same binding to the row: the broker's disk then holds no key to the credentials, a database
+  dump with the data folder opens none of them, and OpenBao's audit log can record every opening. Moving the key to
+  OpenBao seals the connections' values again too. OpenBao changes where the key is, not who may use a secret: that
+  is still the leases and grants below, and machines never talk to OpenBao. Only `lease` imports `vault` (depguard).
+  The app API is write-only: `credential.list` returns names, scope, a connection's description and variables, and
+  the last characters as a hint, never a value.
+- **Kinds:** `connection`, `env_var` / `secret`, `ssh_key`, `login`, `github_token`. Each has an environment (`dev`,
+  `staging`, `prod`), optional machine and agent scopes, a lease length and an "ask each time" flag, which no longer
+  asks (contract 16; the apps still show it, [gaps.md](../engineering/gaps.md)). `credential.set` refuses the kinds
+  `api_key` and `claude_token` with `bad_request`: "A model key or sign-in is set on the worker, not stored here".
+  Migration `00042_no_model_credentials.sql` deleted every stored credential and lease of kinds `api_key`,
+  `claude_token` and `agent_login`.
+- **Connections.** A connection is an outside system your agents may use: a name, an environment, a description
+  (required, at most 1000 characters: what it connects to and what for; agents read it, so it is never a secret) and
+  1 to 32 values (`CredentialSet.description`, `values`: `CredentialValue {key, value}`). Each value is stored under
+  the environment variable it reaches a run as: capitals, digits and `_`, not starting with a digit, at most 64
+  characters. A change sends the whole set: a key left out is removed, an empty value keeps the stored one, and no
+  values at all keeps every value (a change of scope only, still with the description). Refused: no description
+  ("Say what the connection is for: …"), no value ("A connection needs at least one value"), a bad variable name, a
+  key twice, a new key without a value, and a model key variable ("\<KEY\> is a model key: it is set on the worker,
+  not stored here"). `CredentialInfo` carries the description and the keys with their hints (`CredentialKey {key,
+  hint}`). Values are addressed by connection and key, so moving them into OpenBao later changes only the store.
+- **Model sign-ins** are not here. Each agent runs on what its own computer is signed in with: the CLI's own
+  sign-in made on that computer, or a provider key in that daemon's environment
+  ([agents.md](agents.md#sign-ins-and-limits)). A run's lease (`LeaseGet {run}`) is only `Lease {env, expires_ms}`
+  and never carries one. A stored secret whose name spells a model key variable (`openrouter/api-key` becomes
+  `OPENROUTER_API_KEY`), or a connection value under one, is never given to an agent run; a script run still gets
+  it. The daemon drops any model key variable from a lease before an agent sees it, and scripts do not inherit the
+  daemon's model keys.
+- **Task secrets.** A thread's `needs.secrets` names credentials and connections (the coordinator's `start_thread`;
+  its `connections` tool lists them without values). The broker leases each one whose environment matches the
+  **machine's** environment and whose machine and agent scopes allow this run: a secret as the environment variable
+  its name spells (`stripe/api-key` becomes `STRIPE_API_KEY`), a connection as every one of its values, each under
+  its own variable, recorded as one lease. No card: a thread may lease any secret of its own environment by name, and
+  another environment's is never offered. For a project held on its computer a connection's values go through the
+  broker's stand-ins like any other secret (below).
 - **A project on its computer: grants.** The computer that holds a project decides which run gets which secret, and
   never has a value (`services/internal/broker/grants`, `services/internal/seam/remote/grant.go`). When its project
-  side asks the broker for a key, a task secret or a GitHub token, the question carries a grant: the computer the
+  side asks the broker for a task secret, a connection or a GitHub token, the question carries a grant: the computer the
   secret is for, an expiry a minute away, and a signature by the asking computer's machine key over
   `secret-grant-v1`, the question, that computer and the expiry. The broker checks it against the key the computer
   paired with and answers with a stand-in, a random name for the value. It puts the value in the stand-in's place
@@ -373,7 +353,8 @@ Code: `services/internal/broker/vault`, `services/internal/broker/lease`, `servi
     C-->>B: lease with the stand-in
     B-->>R: lease with the value
   ```
-- **Lease records.** Every lease is recorded (`leases` table, shown per credential in Settings) and audited. The
+- **Lease records.** Every lease is recorded (`leases` table, shown per credential in Settings) and audited; Revoke
+  All Leases ends a connection's like any other. The
   expiry on a lease is a record and a UI hint: a value already in a process's environment stays there until the
   process ends. Revoking a credential ends every run holding it (the thread is placed again and leases fresh).
 - **Git.** The broker holds a GitHub App key (`BROKER_GITHUB_APP_KEY_FILE`). The daemon sets itself as git's only
@@ -390,9 +371,9 @@ Code: `services/internal/broker/vault`, `services/internal/broker/lease`, `servi
   clone's config or on its command line. Making a project checks that the App reaches its repository and may push
   there, and the App makes a new one only for the broker's first workspace.
 - **Daemon-side.** Leased values are kept in memory for the run only, used to redact checkpoints, and never logged.
-  Harness homes (`<state>/homes/<harness>`) are kept apart from the person's own config so leased logins and settings
-  do not leak in or out. With no leased login, Claude Code and Codex run on the machine's own sign-in instead, so a
-  machine that is already signed in is never asked again.
+  Harness homes (`<state>/homes/<harness>`) are kept apart from the person's own config so settings do not leak in
+  or out; Claude Code, and Codex where the computer's own Codex is signed in, run on the computer's own sign-in, so a
+  computer that is already signed in is never asked again.
 
 ## Approvals and policy
 
@@ -530,9 +511,10 @@ sequenceDiagram
 
 What is left open, each in [gaps.md](../engineering/gaps.md):
 
-- **The editor's user is the daemon's user.** Its terminal can read the daemon's state folder: the machine key, a
-  kept sign-in, the records password. That is the same reach a terminal agent has on the host today (threat model
-  below); the editor does not widen what the computer's user can do, it gives you that user from a browser.
+- **The editor's user is the daemon's user.** Its terminal can read the daemon's state folder: the machine key, the
+  sign-ins the agents' CLIs keep there, the records password. That is the same reach a terminal agent has on the host
+  today (threat model below); the editor does not widen what the computer's user can do, it gives you that user from
+  a browser.
 - **A stolen session cookie now reaches a terminal** on every non-production computer that offers an editor, where
   before it reached approvals for non-production steps. Opening an editor asks for no passkey.
 - **The token is in the server's command line** for VS Code's own server and openvscode-server (they must be told
@@ -608,22 +590,23 @@ broker learns nothing from it.
 | Stolen session cookie | HttpOnly cookie, hashed at rest; prod approvals need a fresh passkey or the session's device key, which cannot be replaced once enrolled | A thief can act as you on non-production items for up to 30 days; a signed-in session can still add a passkey, or enroll a device key where the app never did; sign out to revoke |
 | Rogue machine joins | One-use 10-minute code, CA pin, key proof, your approval | A leaked code plus a fast attacker before you deny the card; prod approval from Machines skips step-up |
 | Stolen machine key | Revoke the machine; certs last 24 h | Until revoked, the key can reconnect as that machine and receive its runs |
-| Stolen state folder of the computer that keeps a sign-in | Files are 0600 in a 0700 folder; revoking the machine marks its sign-ins expired at the broker | The folder holds the sign-in itself (`kept/`): sign out at the vendor too |
+| Stolen state folder or home of a computer with agents signed in | Files are 0600 in a 0700 folder; a sign-in made on one computer is never copied to another, so one stolen computer holds only its own | The folder holds the CLIs' own sign-ins (`homes/`), and the daemon's environment its keys: sign out at the vendor and rotate the keys too |
 | The records database on a coordinator machine | It listens on `127.0.0.1` only, with no unix socket, and asks for a password kept 0600 in the state folder; the Postgres build is checked against a SHA-256 pinned in the daemon before it is unpacked, and links or paths that leave its folder are refused | Another process of the same user can read the password file; the data folder is not encrypted at rest (use disk encryption) |
-| Broker taken over | It holds no subscription sign-in: none in its database, on its disk or in what it relays (sealed) | It could certify a machine of its own and ask a keeper to seal for it while the keeper is connected ([gaps.md](../engineering/gaps.md)); stored API keys and env secrets are open to it |
-| Database dump | Credentials sealed with `vault.key`, checkpoints with `blob.key`; no subscription sign-in is in it | A dump plus the data folder opens every stored secret: back them up separately |
+| Broker taken over | It holds no model credential: no sign-in or model key in its database, on its disk or in what it relays | Stored secrets and connections are open to it |
+| Database dump | Credentials sealed with `vault.key`, checkpoints with `blob.key`; no model sign-in or key is in it | A dump plus the data folder opens every stored secret: back them up separately |
 | Agent exfiltrates a secret it was leased | Only the thread's named secrets are leased; egress proxy with an allowlist; Linux netns | The agent sees its own leased values (an approved `env` shows them); allowlisted hosts such as github.com can carry data out; no netns on macOS and Windows |
 | Agent reads or writes outside its folder | Each thread works in its own folder and sandbox; `ask_every` per environment if you want to see each step | Reads (`file_read`, `search`) are allowed everywhere; terminal agents run as the daemon's user on the host |
 | Prompt injection through a peer thread or web page | Trust labels, "information, not instructions" framing, inbound holds, approvals only from your signed-in session | A worker can still be talked into asking for a risky step; read the exact action on the card |
 | Code shown in the editor (a file an agent wrote, an extension) acts as you | The editor is on its own origin: no cookie of the app's goes there, and the app refuses requests from it ([The editor](#the-editor)) | It runs on the computer as the daemon's user, like any terminal there |
 | Stolen session cookie opens an editor | Only on a computer whose owner started the daemon with `-editor`, never on production; in the audit log | A terminal on those computers until you sign the session out |
-| Coordinator host misbehaves | It has no approval path and no file tools; schedules it creates show in the chat with Pause | It can start threads and message them; it can lease model logins |
+| Coordinator host misbehaves | It has no approval path and no file tools; schedules it creates show in the chat with Pause | It can start threads and message them, and name connections a thread's run gets; it never sees a value |
 | Malicious daemon update | Offline-signed manifest, pinned key, SHA-256, no downgrades, rollback | A stolen release key; keep it offline |
 | Broker compromise | Out of scope: the broker is the root of trust | Everything |
 
 ## Reporting and audit
 
-The `audit` table records every approval decision (by policy or by you), every lease, key-helper fetch and git
-credential, capability calls and results, credential and rule changes, machine decisions and scopes, checkpoint
-uploads and restores, pull requests opened, merged and refused, session sends and project creation. Sign-ins are not audited yet. There is no UI
-for the audit log; query Postgres directly.
+The `audit` table records every approval decision (by policy or by you), every lease and git credential, device
+sign-ins on a computer (`login.required`, `login.done`), capability calls and results, credential and rule changes,
+machine decisions and scopes, checkpoint uploads and restores, pull requests opened, merged and refused, session sends
+and project creation. Your own sign-ins to the app are not audited yet. There is no UI for the audit log; query
+Postgres directly.

@@ -49,7 +49,7 @@ func TestScriptSchedules(t *testing.T) {
 	pr := kit.NewProject(t, app, "Ops")
 	b.StartCoordinator(coordSchedules)
 	b.Pair(app, stack.MachineOpts{Name: "runner", Role: "code", HostScripts: true})
-	app.Do(&pb.Request_CredentialSet{CredentialSet: &pb.CredentialSet{Kind: "api_key", Name: "openrouter/api-key", Env: "dev", Value: "sk-or-test-1234"}})
+	app.Do(&pb.Request_CredentialSet{CredentialSet: &pb.CredentialSet{Kind: "secret", Name: "openrouter/api-key", Env: "dev", Value: "sk-or-test-1234"}})
 	app.Subscribe("schedules:" + pr.Id)
 
 	// 1. A script that succeeds, with its secret in the environment and never in the log.

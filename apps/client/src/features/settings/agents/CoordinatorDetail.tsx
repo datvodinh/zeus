@@ -10,12 +10,11 @@ import { useClient } from "../../../hooks/useClient.ts";
 import { modelName } from "../../../hooks/useModels.ts";
 import { harnessName } from "../../../lib/names.ts";
 import { toast } from "../../../lib/toast.ts";
-import { providerOf, subscriptionName } from "./agents.ts";
 
+/** A host is an agent and a model; it runs on what its worker is signed in with. */
 function hostWords(h: CoordinatorHost) {
-  if (h.noLogin) return `No login for ${modelName(h.model)}`;
-  const p = providerOf(h.harness, h.model);
-  return `${modelName(h.model)} · ${h.login === "api_key" ? "API key" : (subscriptionName[p] ?? "Subscription")}`;
+  if (h.noLogin) return `No worker is signed in to ${harnessName[h.harness] ?? h.harness}`;
+  return modelName(h.model);
 }
 
 export function CoordinatorDetail({
@@ -145,15 +144,6 @@ function HostSheet({
 }) {
   const [harness, setHarness] = useState(host?.harness ?? "claude-code");
   const [model, setModel] = useState(host?.model ?? "");
-  const [login, setLogin] = useState(host?.login ?? "subscription");
-  const prov = providerOf(harness, model);
-  const logins = [
-    ...(harness !== "opencode" || prov === "openai"
-      ? [{ value: "subscription", label: subscriptionName[prov] ?? "Subscription" }]
-      : []),
-    { value: "api_key", label: "API key" },
-  ];
-  const loginValue = logins.some((l) => l.value === login) ? login : "api_key";
   return (
     <Sheet title={host ? "Host" : "Add Host"} onClose={onClose}>
       <Grp>
@@ -175,10 +165,6 @@ function HostSheet({
           }
         />
         <MCell label="Model" right={<ModelPopup harness={harness} value={model} onChange={setModel} />} />
-        <MCell
-          label="Login"
-          right={<Popup label="Login" value={loginValue} onChange={setLogin} options={logins} />}
-        />
       </Grp>
       <SheetFoot
         left={
@@ -191,15 +177,7 @@ function HostSheet({
         }
         onBack={onClose}
         primary={host ? "Save" : "Add Host"}
-        onPrimary={() =>
-          onSave({
-            $typeName: "protocol.v1.CoordinatorHost",
-            harness,
-            model,
-            login: loginValue,
-            noLogin: false,
-          })
-        }
+        onPrimary={() => onSave({ $typeName: "protocol.v1.CoordinatorHost", harness, model, noLogin: false })}
       />
     </Sheet>
   );

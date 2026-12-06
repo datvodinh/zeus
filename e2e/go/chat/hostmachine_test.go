@@ -119,7 +119,7 @@ func TestCoordinatorRunsOnYourComputer(t *testing.T) {
 }
 
 // Only the computer that runs a turn speaks for it: another paired computer cannot call the coordinator's tools, end
-// the turn, or lease the host's model login, and a computer with no turn running gets no host login either.
+// the turn, or report a sign-in for it.
 func TestCoordinatorTurnBelongsToItsComputer(t *testing.T) {
 	// The broker holds the project, so the test can read the turn's row where the broker keeps it.
 	b := stack.StartBroker(t, stack.Options{Args: []string{"-records-on-host=false"}})
@@ -136,7 +136,6 @@ func TestCoordinatorTurnBelongsToItsComputer(t *testing.T) {
 			t.Fatalf("%s from another computer: %v", what, err)
 		}
 	}
-	forbidden("host login with no turn anywhere", &pb.Request_LeaseGet{LeaseGet: &pb.LeaseGet{Kinds: []string{"claude-code"}}})
 
 	app.Do(&pb.Request_ChatSend{ChatSend: &pb.ChatSend{Project: pr.Id, Text: "think"}})
 	var wake string
@@ -149,7 +148,6 @@ func TestCoordinatorTurnBelongsToItsComputer(t *testing.T) {
 	})
 	forbidden("a tool call", &pb.Request_CoordTool{CoordTool: &pb.CoordToolCall{Wake: wake, Project: pr.Id, Tool: "post_message", ArgsJson: `{"text":"I am the coordinator."}`}})
 	forbidden("the turn's end", &pb.Request_WakeDone{WakeDone: &pb.WakeDone{Wake: wake, Outcome: "ok"}})
-	forbidden("host login", &pb.Request_LeaseGet{LeaseGet: &pb.LeaseGet{Kinds: []string{"claude-code"}}})
 	forbidden("a sign-in report", &pb.Request_LoginReport{LoginReport: &pb.LoginReport{Harness: "opencode", Run: wake, Code: "ABCD-1234", Url: "https://example.com/device"}})
 	// Live output from a computer that does not run the turn is dropped, not an error.
 	if _, err := raw.Try(&pb.Request_CoordEvents{CoordEvents: &pb.CoordEvents{Wake: wake, Events: []*pb.StreamEvent{{Id: "x1", Body: &pb.StreamEvent_AgentMessage{AgentMessage: &pb.AgentMessage{Text: "Forged."}}}}}}); err != nil {

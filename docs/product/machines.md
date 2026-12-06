@@ -62,7 +62,7 @@ daemon run -repo org/web=/home/me/src/web -repo org/api=/home/me/src/api -app sa
 | `daemon reach <daemon-url>` | Change the URL a paired machine reaches the broker at (restart it after). Key, certificate and identity stay |
 | `daemon run` | Connect and take work |
 | `daemon version` | Print the version |
-| `daemon hook`, `daemon mcp`, `daemon api-key`, `daemon git-credential`, `daemon egress-bridge` | Helpers each harness session starts; they call back on the run's unix socket. Not for people |
+| `daemon hook`, `daemon mcp`, `daemon git-credential`, `daemon egress-bridge` | Helpers each harness session starts; they call back on the run's unix socket. Not for people |
 
 `run` flags:
 
@@ -80,15 +80,22 @@ daemon run -repo org/web=/home/me/src/web -repo org/api=/home/me/src/api -app sa
 | `-commands` | A capability node's commands file |
 | `-release-key` | Release public key to pin at install (built in with `-ldflags`) |
 | `-update-health` | How long a new version has to connect before rollback (default 1m) |
+| `-signin-look` | How often to look at which agents are signed in on this computer (default 1m; [What it reports](#what-it-reports)) |
 | `-records-url` (`DAEMON_RECORDS_URL`) | A Postgres database to keep the records of the projects this computer hosts in; without it the daemon runs its own ([Records](#records)) |
 | `-records-bin` (`DAEMON_RECORDS_BIN`) | A folder with `initdb`, `pg_ctl` and `postgres` to run in place of the pinned download |
 
 `DAEMON_NO_SANDBOX=1` turns off the bubblewrap sandbox probe.
 
+The daemon's environment is also where a computer's owner gives its agents a model key: `ANTHROPIC_API_KEY`,
+`CLAUDE_CODE_OAUTH_TOKEN` and `CLAUDE_CONFIG_DIR` (Claude Code), `OPENAI_API_KEY`, `GEMINI_API_KEY`, `XAI_API_KEY`,
+and for OpenCode's other providers `OPENROUTER_API_KEY`, `GOOGLE_GENERATIVE_AI_API_KEY`, `GROQ_API_KEY`,
+`DEEPSEEK_API_KEY`, `MISTRAL_API_KEY`, `OPENCODE_API_KEY`. The broker never has these
+([agents.md](agents.md#how-an-agent-signs-in-on-a-worker)). Scripts do not inherit them.
+
 State folder contents (all files 0600 in a 0700 folder): `machine.key` (Ed25519), `box.key` (X25519, the key sealed
 messages for this computer open with), the machine cert and the broker CA, the machine id and daemon URL, the pinned
-release key, `kept/<harness>.json` (the shared sign-ins this computer keeps for your others,
-[agents.md](agents.md#shared-sign-ins)), `homes/<harness>` (each harness's own config and sign-ins),
+release key, `homes/<harness>` (each harness's own config and the sign-ins made on this computer; `homes/codex-key`
+for Codex on `OPENAI_API_KEY`; Claude Code has none and uses the computer's own config folder),
 `work/<thread id>` (thread folders and worktrees), `records/` and `project/` on a computer that hosts a project
 ([Records](#records)), and markers such as `codex-login-offered`.
 
@@ -110,6 +117,18 @@ broker shows as running that the daemon no longer holds (it restarted) is ended 
 At pairing and every hello: hostname, OS (`macos`, `linux`, `windows`), architecture, version, the harnesses it
 found, its repos and apps, whether it can sandbox scripts (`bwrap` with a working network namespace), and for a node
 its commands. Facts are reported by the machine; placement trusts them.
+
+It says which of its agents are signed in on it (`Machine.sign_ins`, one row a harness it has: `yes`, `no` or
+`unknown`, by `subscription` or `api_key`, and the account and plan where the CLI's own file names them). The daemon
+looks when it starts and every minute after (`-signin-look`), apart from the connection, and a heartbeat carries the
+list (`Heartbeat.sign_ins`; one goes at once when the list changed). It reads the CLI's own sign-in (Codex's
+`auth.json` or its answer to `account/read`, OpenCode's and Grok Build's `auth.json`, Claude Code's
+`.credentials.json` or `CLAUDE_CODE_OAUTH_TOKEN`) and whether the daemon's own environment holds a key the agent
+runs on (`ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, `GEMINI_API_KEY`, `XAI_API_KEY`, and for OpenCode any provider's).
+Claude Code may keep its sign-in in the system's keychain, where only it looks: without a token, a file or a key it
+is `unknown`, and a run finds out. The broker stores that list and nothing of a sign-in: no token and no key. It
+writes the list into the computer's facts as a merge of that one key (`MergeMachineFacts`), as it writes your
+description and labels, so an edit of one at the same moment never undoes the other.
 
 It also says what the computer has (`Machine.hardware`, read once when the daemon starts): the processor's name and
 core count, memory and the size of the disk its home folder is on, and the graphics card where it can tell quickly
@@ -200,8 +219,8 @@ flowchart LR
 - **The mirror.** The project side reads your computers' rows and the workspace's settings (the settings, the
   agents, the saved approval rules, the model lists) from its own database, and the control side owns them. So the
   computer says hello to the broker when its project side starts and each time it connects, and the broker sends
-  it a copy: at hello, when a computer connects or leaves, at once when you change a computer or the settings in an
-  app, and within a second of any other change
+  it a copy: at hello, when a computer connects or leaves, at once when you change a computer, the settings or an agent
+  (added, changed or removed) in an app, so a thread started right after runs where the agent may, and within a second of any other change
   (`services/internal/broker/homes`). The copy also says which computers are connected.
   A change to them goes to the broker, never into the copy: the settings, agents and rules you save in an app are
   the broker's own requests, and an "always allow" you answer on a card of such a project is sent to the broker by

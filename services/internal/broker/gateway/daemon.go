@@ -46,6 +46,8 @@ type DaemonConfig struct {
 type DaemonHost interface {
 	Emit(ctx context.Context, stream string, ev *pb.StreamEvent) *pb.StreamEvent
 	MachineView(ctx context.Context, m store.Machine) *pb.Machine
+	// ReplacePaused places paused threads again.
+	ReplacePaused(ctx context.Context)
 }
 
 func NewDaemons(cfg DaemonConfig, q *store.Queries, ca *pairing.CA, online *computers.Online, pair *fleet.Pairing, installs *fleet.Installs, logger *slog.Logger,
@@ -114,7 +116,7 @@ func (s *Daemons) hello(ctx context.Context, d *computers.Machine, pub ed25519.P
 		Apps: f.Apps, Harnesses: f.Harnesses, Repos: f.Repos, Secrets: old.Secrets, Capacity: old.Capacity,
 		Sandbox: f.Sandbox, Desktops: f.GetScreen().GetSandbox(), HostScripts: old.HostScripts, HostScreen: f.GetScreen().GetHost(), HostOn: old.HostOn,
 		AgentsOnHost: old.AgentsOnHost, Commands: computers.CheckedCommands(m.Role, f.Commands),
-		Hardware: computers.CheckedHardware(f.Hardware), Description: old.Description, Labels: old.Labels, Editor: f.Editor,
+		Hardware: computers.CheckedHardware(f.Hardware), Description: old.Description, Labels: old.Labels, Editor: f.Editor, SignIns: old.SignIns,
 	})
 	_ = s.q.TouchMachine(ctx, store.TouchMachineParams{ID: d.ID, Version: h.Version, Facts: facts, Os: f.Os, Arch: f.Arch})
 	cert, err := s.ca.ClientCert(d.ID, pub)
@@ -134,10 +136,6 @@ func (s *Daemons) hello(ctx context.Context, d *computers.Machine, pub ed25519.P
 	go func() {
 		bg := context.WithoutCancel(ctx)
 		s.installs.OfferUpdate(bg, d, h.Version)
-		if m.Role != computers.RoleCoordinator {
-			s.Logins.OfferClaudeSetup(bg, d, f.Harnesses)
-		}
-		s.Logins.MachineOnline(bg, d)
 		s.Project.MachineOnline(bg, d)
 		s.Homes.Sync(bg)
 	}()
@@ -153,8 +151,6 @@ func (s *Daemons) gone(ctx context.Context, d *computers.Machine) {
 	}
 	s.logger.Info("machine offline", "machine", d.ID)
 	s.Editor.MachineGone(d.ID)
-	s.Logins.EndClaudeSetup(ctx, d.ID)
-	s.Logins.MachineGone(ctx, d.ID)
 	s.Project.MachineGone(ctx, d.ID)
 	s.Homes.MachineGone(ctx, d)
 	go s.Homes.Sync(context.WithoutCancel(ctx))
@@ -185,6 +181,7 @@ func (s *Daemons) handle(ctx context.Context, d *computers.Machine, req *pb.Requ
 	if hb, ok := req.Params.(*pb.Request_Heartbeat); ok {
 		_ = s.q.SeenMachine(ctx, d.ID)
 		d.SetLoad(hb.Heartbeat.GetLoad())
+		s.signIns(ctx, d, hb.Heartbeat.GetSignIns())
 	}
 	if res, ok, err := s.Project.FromMachine(ctx, d, req); ok {
 		return res, err
@@ -196,14 +193,7 @@ func (s *Daemons) handle(ctx context.Context, d *computers.Machine, req *pb.Requ
 		s.Homes.FromHost(ctx, d, p.HostFrame)
 		return nil, nil
 	case *pb.Request_LoginReport:
-		if p.LoginReport.LoginId != "" {
-			return nil, s.Logins.SigninReport(ctx, d, p.LoginReport)
-		}
 		return nil, s.Logins.Report(ctx, d, p.LoginReport)
-	case *pb.Request_LoginFileChanged:
-		return nil, s.Logins.FileChanged(ctx, d, p.LoginFileChanged)
-	case *pb.Request_LoginSealed:
-		return nil, s.Logins.Sealed(d, p.LoginSealed)
 	case *pb.Request_EditorReport:
 		s.Editor.Report(d.ID, p.EditorReport)
 		return nil, nil

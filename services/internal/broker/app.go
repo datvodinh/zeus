@@ -4,7 +4,6 @@ import (
 	"context"
 	"encoding/base64"
 	"net/http"
-	"slices"
 
 	"example.com/app/services/internal/broker/editor"
 
@@ -12,41 +11,32 @@ import (
 	"example.com/app/services/internal/broker/auth"
 	"example.com/app/services/internal/broker/backup"
 	"example.com/app/services/internal/common/wire"
+	"example.com/app/services/internal/computers"
 	"example.com/app/services/internal/db/gen/store"
 )
 
 func bad(format string, args ...any) error { return wire.Errf("bad_request", format, args...) }
 
-// hostHasLogin says whether a stored login or key can run a coordinator host's model. Subscriptions are the host
-// computer's own sign-in, as is OpenCode's ChatGPT sign-in for OpenAI models; the coordinator checks those per wake.
-func (s *Server) hostHasLogin(ctx context.Context, h *pb.CoordinatorHost) bool {
-	provider := providerOf(h.Harness, h.Model)
-	switch {
-	case h.Harness == "opencode" && provider == "opencode":
+// hostSignedIn says whether any computer that can host the coordinator may be signed in to a host's agent: one
+// whose daemon says yes, cannot tell (unknown), or said nothing of it. The broker holds no sign-in and no key, so this
+// is all it knows; the host's computer finds out for good at its turn. OpenCode's free models need no sign-in.
+func (s *Server) hostSignedIn(ctx context.Context, h *pb.CoordinatorHost) bool {
+	if h.Harness == "opencode" && providerOf(h.Harness, h.Model) == "opencode" {
 		return true
-	case h.Harness == "opencode" && provider == "openai" && h.Login != "api_key":
-		return true
-	case h.Harness == "opencode", h.Login == "api_key":
-		return s.lease.HasAPIKey(ctx, provider)
 	}
-	return true
-}
-
-// checkHosts refuses a new or changed host entry that no login can run; entries kept as they were stay.
-func (s *Server) checkHosts(ctx context.Context, hosts []*pb.CoordinatorHost) error {
-	old := s.settings(ctx).CoordinatorHosts
-	for _, h := range hosts {
-		h.NoLogin = false
-		if slices.ContainsFunc(old, func(o *pb.CoordinatorHost) bool {
-			return o.Harness == h.Harness && o.Model == h.Model && o.Login == h.Login
-		}) {
+	ms, err := s.q.ListMachines(ctx)
+	if err != nil {
+		return true
+	}
+	for _, m := range ms {
+		if ok, _ := computers.CanHost(m, []string{h.Harness}); !ok {
 			continue
 		}
-		if !s.hostHasLogin(ctx, h) {
-			return bad("No login for %s", h.Model)
+		if computers.SignInState(factsOf(m).SignIns, h.Harness) != "no" {
+			return true
 		}
 	}
-	return nil
+	return false
 }
 
 func (s *Server) saveSettings(ctx context.Context, st *pb.Settings) error {
@@ -121,12 +111,8 @@ func (h gatewayHost) RegisterDevice(ctx context.Context, who auth.Identity, d *p
 	return h.s.registerDevice(ctx, who, d)
 }
 
-func (h gatewayHost) HostHasLogin(ctx context.Context, c *pb.CoordinatorHost) bool {
-	return h.s.hostHasLogin(ctx, c)
-}
-
-func (h gatewayHost) CheckHosts(ctx context.Context, hosts []*pb.CoordinatorHost) error {
-	return h.s.checkHosts(ctx, hosts)
+func (h gatewayHost) HostSignedIn(ctx context.Context, c *pb.CoordinatorHost) bool {
+	return h.s.hostSignedIn(ctx, c)
 }
 
 func (h gatewayHost) SaveSettings(ctx context.Context, st *pb.Settings) error {

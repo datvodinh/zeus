@@ -6,22 +6,26 @@ import { Field } from "../form/Field.tsx";
 import { Grp } from "../form/Grp.tsx";
 import { PickCell } from "../form/PickCell.tsx";
 import { SheetFoot } from "../form/SheetFoot.tsx";
+import { ConnectionFields, connectionReady, type ValueRow } from "./ConnectionFields.tsx";
 import { type Scope, ScopeFields, types } from "./ScopeFields.tsx";
 
-/** Add a Credential: type and environment, name and value, then who can lease it. */
+/**
+ * Add a Connection: type and environment; then a name and its values (a connection: what it is for and several
+ * values, each a variable); then who can lease it.
+ */
 export function AddCredentialSheet({
-  initialKind,
   onClose,
   onSaved,
 }: {
-  initialKind?: string;
   onClose: () => void;
   onSaved: (key: string) => void;
 }) {
   const cl = useClient();
   const [step, setStep] = useState(0);
   const [env, setEnv] = useState(1);
-  const [kind, setKind] = useState(initialKind ?? "api_key");
+  const [kind, setKind] = useState("connection");
+  const [description, setDescription] = useState("");
+  const [rows, setRows] = useState<ValueRow[]>([{ key: "", value: "" }]);
   const [name, setName] = useState("");
   const [value, setValue] = useState("");
   const [user, setUser] = useState("");
@@ -40,11 +44,13 @@ export function AddCredentialSheet({
         name: name.trim(),
         env: envValue,
         provider: "",
-        value: v,
+        value: kind === "connection" ? "" : v,
         expiresMs: 0n,
         ...scope,
+        description: kind === "connection" ? description.trim() : "",
+        values: kind === "connection" ? rows.map((r) => ({ key: r.key.trim(), value: r.value.trim() })) : [],
       });
-      toast("Credential saved");
+      toast(kind === "connection" ? "Connection saved" : "Credential saved");
       onSaved(`${kind}:${name.trim()}:${envValue}`);
     } catch (e) {
       setErr((e as Error).message);
@@ -53,7 +59,7 @@ export function AddCredentialSheet({
     }
   };
   return (
-    <Sheet title="Add a Credential" onClose={onClose} steps={{ count: 3, current: step }}>
+    <Sheet title="Add a Connection" onClose={onClose} steps={{ count: 3, current: step }}>
       <div className="col" style={{ gap: 14 }} data-testid="add-credential-sheet">
         {step === 0 && (
           <>
@@ -93,13 +99,19 @@ export function AddCredentialSheet({
                 aria-label="Name"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                placeholder={
-                  kind === "api_key" ? "openrouter/api-key" : kind === "env_var" ? "GITHUB_TOKEN" : ""
-                }
+                placeholder={kind === "env_var" ? "GITHUB_TOKEN" : kind === "connection" ? "stripe" : ""}
                 data-testid="cred-name"
                 autoFocus
               />
             </Field>
+            {kind === "connection" && (
+              <ConnectionFields
+                description={description}
+                setDescription={setDescription}
+                rows={rows}
+                setRows={setRows}
+              />
+            )}
             {kind === "login" && (
               <Field label="Username">
                 <input
@@ -110,48 +122,40 @@ export function AddCredentialSheet({
                 />
               </Field>
             )}
-            <Field
-              label={
-                kind === "api_key"
-                  ? "Key"
-                  : kind === "login"
-                    ? "Password"
-                    : kind === "ssh_key"
-                      ? "Private key"
-                      : "Value"
-              }
-            >
-              {kind === "ssh_key" ? (
-                <textarea
-                  className="field-in mono"
-                  style={{ height: 120, padding: 10 }}
-                  aria-label="Private key"
-                  value={value}
-                  onChange={(e) => setValue(e.target.value)}
-                  data-testid="cred-value"
-                />
-              ) : (
-                <span className="field-in row" style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                  <input
-                    className="mono"
-                    style={{ flex: 1, minWidth: 0 }}
-                    type={show ? "text" : "password"}
-                    aria-label="Value"
+            {kind !== "connection" && (
+              <Field label={kind === "login" ? "Password" : kind === "ssh_key" ? "Private key" : "Value"}>
+                {kind === "ssh_key" ? (
+                  <textarea
+                    className="field-in mono"
+                    style={{ height: 120, padding: 10 }}
+                    aria-label="Private key"
                     value={value}
                     onChange={(e) => setValue(e.target.value)}
                     data-testid="cred-value"
                   />
-                  <button
-                    type="button"
-                    aria-label={show ? "Hide" : "Show"}
-                    onClick={() => setShow(!show)}
-                    style={{ color: "var(--l2)" }}
-                  >
-                    <Icon name="eye" size="xs" />
-                  </button>
-                </span>
-              )}
-            </Field>
+                ) : (
+                  <span className="field-in row" style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                    <input
+                      className="mono"
+                      style={{ flex: 1, minWidth: 0 }}
+                      type={show ? "text" : "password"}
+                      aria-label="Value"
+                      value={value}
+                      onChange={(e) => setValue(e.target.value)}
+                      data-testid="cred-value"
+                    />
+                    <button
+                      type="button"
+                      aria-label={show ? "Hide" : "Show"}
+                      onClick={() => setShow(!show)}
+                      style={{ color: "var(--l2)" }}
+                    >
+                      <Icon name="eye" size="xs" />
+                    </button>
+                  </span>
+                )}
+              </Field>
+            )}
           </>
         )}
         {step === 2 && <ScopeFields scope={scope} set={setScope} />}
@@ -159,8 +163,11 @@ export function AddCredentialSheet({
         <SheetFoot
           back={step ? "Back" : "Cancel"}
           onBack={() => (step ? setStep(step - 1) : onClose())}
-          primary={step === 2 ? "Save Credential" : "Continue"}
-          disabled={step === 1 && (!name.trim() || !value.trim())}
+          primary={step === 2 ? (kind === "connection" ? "Save Connection" : "Save Credential") : "Continue"}
+          disabled={
+            step === 1 &&
+            (!name.trim() || (kind === "connection" ? !connectionReady(description, rows) : !value.trim()))
+          }
           busy={busy}
           onPrimary={() => (step === 2 ? void save() : setStep(step + 1))}
         />

@@ -51,36 +51,10 @@ func short() (context.Context, context.CancelFunc) {
 	return context.WithTimeout(context.Background(), 10*time.Second)
 }
 
-func (c *Client) ModelLogin(ctx context.Context, harness, model string, useAPIKey bool) (seam.Grant, error) {
-	var g seam.Grant
-	err := c.do(ctx, "leases.model_login", &g, harness, model, useAPIKey)
-	return g, err
-}
-
-func (c *Client) HasAPIKey(ctx context.Context, provider string) bool {
-	var ok bool
-	_ = c.do(ctx, "leases.has_api_key", &ok, provider)
-	return ok
-}
-
 func (c *Client) Named(ctx context.Context, kind, name, env string) (string, error) {
 	var v string
 	err := c.do(ctx, "leases.named", &v, kind, name, env)
 	return v, err
-}
-
-func (c *Client) Lease(ctx context.Context, d *computers.Machine, h, model, ref string, l *pb.Lease) bool {
-	var out leased
-	if c.do(ctx, "logins.lease", &out, d.ID, h, model, ref, l) != nil || len(out.Lease) == 0 {
-		return false
-	}
-	return decode(out.Lease, l) == nil && out.OK
-}
-
-func (c *Client) Shared(ctx context.Context, h string) (store.SharedLogin, error) {
-	var sl store.SharedLogin
-	err := c.do(ctx, "logins.shared", &sl, h)
-	return sl, err
 }
 
 func (c *Client) CoordinatorReport(ctx context.Context, l *pb.LoginReport) {
@@ -98,6 +72,12 @@ func (c *Client) LeaseSecrets(ctx context.Context, d *computers.Machine, r store
 		return
 	}
 	maps.Copy(env, got)
+}
+
+func (c *Client) Connections(ctx context.Context) []*pb.CredentialInfo {
+	var out []*pb.CredentialInfo
+	_ = c.do(ctx, "credentials.connections", &out)
+	return out
 }
 
 func (c *Client) Scopes(ctx context.Context, env string) []store.ListCredentialsForEnvRow {

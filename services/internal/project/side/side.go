@@ -181,14 +181,14 @@ func New(cfg Config, d Deps) *Side {
 	s.Checkpoints = threads.NewCheckpoints(threads.CheckpointConfig{MaxBytes: cfg.CheckpointMaxBytes, Keep: cfg.CheckpointKeep}, q, d.Log, d.Blobs, d.Control, online, d.Logger, threadsHost{s})
 	s.Nodes = nodes.New(q, online, nodesHost{s})
 	s.Forge = forge.New(q, d.GitHub, d.Leases, d.Log, online, d.Blobs, d.Logger, forgeHost{threadsHost{s}})
-	s.Hub = threads.NewHub(q, pool, d.Log, d.Leases, online, d.Logger, threads.Parts{
+	s.Hub = threads.NewHub(q, pool, d.Log, online, d.Logger, threads.Parts{
 		Agents: s.Agents, Checkpoints: s.Checkpoints, Credentials: d.Credentials,
 		Desktops: s.Desktops, Forge: s.Forge, Inbox: s.Inbox, Logins: d.Logins, Memory: s.Memory, Models: d.Models, Nodes: s.Nodes, Schedules: s.Schedules,
 		State: s.State, Steps: s.Steps,
 	}, hubHost{threadsHost{s}})
 	s.Sessions = sessions.New(q, d.Log, s.Hub, s.Nodes, s.Inbox, sessionsHost{hubHost{threadsHost{s}}})
 	s.Messages = chat.NewMessages(q, d.Log, s.Hub, s.Forge, hubHost{threadsHost{s}})
-	s.Coordinator = chat.NewCoordinator(q, d.Log, d.Leases, online, d.Logger, chat.Parts{
+	s.Coordinator = chat.NewCoordinator(q, d.Log, online, d.Logger, chat.Parts{
 		Hub: s.Hub, Messages: s.Messages, Sessions: s.Sessions,
 		Memory: s.Memory, Inbox: s.Inbox, Files: s.Files, Schedules: s.Schedules, State: s.State, Logins: d.Logins,
 	}, chatHost{hubHost{threadsHost{s}}})

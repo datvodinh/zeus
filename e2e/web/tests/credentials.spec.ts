@@ -4,16 +4,18 @@ import { expect, startThread, test } from "../support/stack.ts";
 async function addKey(app: import("@playwright/test").Page) {
   await app.getByTestId("add-credential").click();
   const sheet = app.getByTestId("add-credential-sheet");
+  // A model's key is never kept here: it stays on its worker.
+  await expect(app.getByTestId("type-api_key")).toHaveCount(0);
   await sheet.getByRole("tab", { name: "Dev" }).click();
-  await app.getByTestId("type-api_key").click();
+  await app.getByTestId("type-env_var").click();
   await app.getByTestId("sheet-primary").click();
-  await app.getByTestId("cred-name").fill("openrouter/api-key");
+  await app.getByTestId("cred-name").fill("stripe/deploy-key");
   await app.getByTestId("cred-value").fill("sk-or-test-1234");
   await app.getByTestId("sheet-primary").click();
   return sheet;
 }
 
-test("add an API key, a run leases it, the detail shows the lease, Revoke All Leases", async ({ app, broker }) => {
+test("add a secret, a run leases it, the detail shows the lease, Revoke All Leases", async ({ app, broker }) => {
   const p = await broker.project("Billing web");
   await broker.coordinator(coordinator);
   await broker.machine("linux-02", worker);
@@ -22,8 +24,8 @@ test("add an API key, a run leases it, the detail shows the lease, Revoke All Le
   await app.getByTestId("sheet-primary").click();
   await expect(app.getByTestId("toast")).toContainText("Credential saved");
   const d = app.getByTestId("credential-detail");
-  await expect(d).toContainText("openrouter/api-key");
-  await expect(d).toContainText("API key · Dev · ••••1234");
+  await expect(d).toContainText("stripe/deploy-key");
+  await expect(d).toContainText("Environment variable · Dev · ••••1234");
   await expect(d).not.toContainText("sk-or-test");
   await expect(app.getByTestId("leases")).toContainText("Not in use");
 
@@ -66,4 +68,60 @@ test("scope: a key limited to one computer places the thread there", async ({ ap
   await expect(app.getByTestId("details")).toContainText("linux-03");
   await app.getByTestId("tool").first().click();
   await expect(app.getByTestId("thread-feed")).toContainText("has-key");
+});
+
+test("a connection: what it is for and several values, each a variable; edit keeps what you leave empty", async ({
+  app,
+  broker,
+}) => {
+  await broker.project("Billing web");
+  await app.goto(`${broker.url}/connections`);
+  await app.getByTestId("add-credential").click();
+  const sheet = app.getByTestId("add-credential-sheet");
+  await sheet.getByRole("tab", { name: "Dev" }).click();
+  // A connection is what the sheet offers first.
+  await app.getByTestId("sheet-primary").click();
+  await app.getByTestId("cred-name").fill("stripe");
+  await expect(app.getByTestId("sheet-primary")).toBeDisabled();
+  await app.getByTestId("conn-description").fill("Stripe, the payment provider: refunds in test mode.");
+  const keys = app.getByTestId("conn-key");
+  const values = app.getByTestId("conn-secret");
+  await keys.nth(0).fill("stripe_api_key");
+  await expect(keys.nth(0)).toHaveValue("STRIPE_API_KEY");
+  await values.nth(0).fill("sk_test_web_0000001111");
+  await app.getByTestId("conn-add-value").click();
+  await keys.nth(1).fill("STRIPE-WEBHOOK");
+  await expect(sheet).toContainText("A variable is capitals, digits and _");
+  await expect(app.getByTestId("sheet-primary")).toBeDisabled();
+  await keys.nth(1).fill("STRIPE_WEBHOOK_SECRET");
+  await values.nth(1).fill("whsec_web_0000002222");
+  await app.getByTestId("sheet-primary").click();
+  await app.getByTestId("sheet-primary").click();
+  await expect(app.getByTestId("toast")).toContainText("Connection saved");
+
+  const d = app.getByTestId("credential-detail");
+  await expect(d).toContainText("Connection · Dev");
+  await expect(app.getByTestId("conn-about")).toContainText("Stripe, the payment provider: refunds in test mode.");
+  await expect(app.getByTestId("conn-key-row")).toHaveText(["STRIPE_API_KEY••••1111", "STRIPE_WEBHOOK_SECRET••••2222"]);
+  await expect(d).not.toContainText("sk_test_web");
+  await expect(app.getByTestId("credential-row")).toContainText("Connection · 2 values · Not in use");
+
+  // Edit: drop the webhook, add the account, keep the key without typing it again.
+  await app.getByTestId("conn-edit").click();
+  const edit = app.getByTestId("edit-connection");
+  await expect(edit.getByTestId("conn-secret").nth(0)).toHaveAttribute("placeholder", "Kept (••••1111)");
+  await edit.getByRole("button", { name: "Remove STRIPE_WEBHOOK_SECRET" }).click();
+  await edit.getByTestId("conn-add-value").click();
+  await edit.getByTestId("conn-key").nth(1).fill("STRIPE_ACCOUNT");
+  await edit.getByTestId("conn-secret").nth(1).fill("acct_web_0000003333");
+  await edit.getByTestId("sheet-primary").click();
+  await expect(app.getByTestId("conn-key-row")).toHaveText(["STRIPE_ACCOUNT••••3333", "STRIPE_API_KEY••••1111"]);
+
+  // A model's key is refused, with the reason.
+  await app.getByTestId("conn-edit").click();
+  await edit.getByTestId("conn-add-value").click();
+  await edit.getByTestId("conn-key").nth(2).fill("OPENAI_API_KEY");
+  await edit.getByTestId("conn-secret").nth(2).fill("sk-proj-web-0000004444");
+  await edit.getByTestId("sheet-primary").click();
+  await expect(edit).toContainText("OPENAI_API_KEY is a model key: it is set on the worker, not stored here");
 });

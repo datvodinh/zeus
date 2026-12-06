@@ -3,27 +3,28 @@ package runner
 import (
 	"context"
 	"errors"
+	"fmt"
 	"os"
 	"path/filepath"
+	"strings"
 	"time"
 
 	pb "example.com/app/services/gen/protocolv1"
+	"example.com/app/services/internal/common/modelkeys"
 	"example.com/app/services/internal/daemon/logins"
 	"example.com/app/services/internal/harness"
+	"example.com/app/services/internal/harness/adapters/codex"
 )
 
 // The run's side of signing in: where each harness's home is, and holding a run until its sign-in is there.
 
 func (d *Runner) home(name string) string       { return d.logins.Home(name) }
-func (d *Runner) codexHome() string             { return d.logins.CodexHome() }
 func (d *Runner) codexSigner() logins.Signer    { return d.logins.CodexSigner() }
 func (d *Runner) grokSigner() logins.Signer     { return d.logins.GrokSigner() }
 func (d *Runner) openCodeSigner() logins.Signer { return d.logins.OpenCodeSigner() }
 
-func sharedHome(h string) string            { return logins.SharedHome(h) }
-func sharedPath(d *Runner, h string) string { return d.logins.SharedPath(h) }
-
-// ensureLogin holds a run until the harness is signed in to ChatGPT on this machine; the code waits in the Inbox.
+// ensureLogin holds a run until the harness is signed in on this machine by its own device sign-in; the code waits
+// in the Inbox and what the CLI writes stays here.
 // Only stopping the run gives up; ErrNoDevice says the harness cannot sign in here at all.
 func (r *run) ensureLogin(ctx context.Context, s logins.Signer) error {
 	if s.Bin == "" {
@@ -72,141 +73,147 @@ func (r *run) waitSignIn(ctx context.Context, name string, f *logins.SignIn) err
 	return nil
 }
 
-// openCodeChatGPT: an OpenCode run on an OpenAI model uses this machine's ChatGPT sign-in through OpenCode. Where
-// that sign-in cannot work it is marked unavailable and the run takes the provider API key instead.
-func (r *run) openCodeChatGPT(ctx context.Context, env map[string]string) error {
+// leased is what a run takes from a lease: for an agent, never a variable that would sign it in. The broker stores no
+// model key and sends none; should a secret of that name come all the same, the agent runs on this computer's own
+// sign-in or key and not on it. A script has no agent to sign in and takes what its schedule named.
+func leased(env map[string]string, harness string) map[string]string {
+	out := map[string]string{}
+	for k, v := range env {
+		if harness == "script" || !modelkeys.Is(k) {
+			out[k] = v
+		}
+	}
+	return out
+}
+
+// machineName is this computer as the person named it.
+func (r *run) machineName() string {
+	if n := r.a.Run.GetMachineName(); n != "" {
+		return n
+	}
+	return "this computer"
+}
+
+// noKey is why a run that needs a provider's key cannot start here, with what to do about it.
+func (r *run) noKey(provider, variable string) error {
+	return fmt.Errorf("No %s key on %s: set %s in the daemon's environment", provider, r.machineName(), variable) //nolint:staticcheck // ST1005: shown to the person as it is, a sentence of its own
+}
+
+// useKey gives the harness a provider key from the daemon's own environment, and notes the run is on a key.
+func (r *run) useKey(env map[string]string, variable string) bool {
+	k := os.Getenv(variable)
+	if k == "" {
+		return false
+	}
+	env[variable] = k
+	r.mu.Lock()
+	r.known = append(r.known, []byte(k))
+	r.mu.Unlock()
+	r.login = "api_key"
+	return true
+}
+
+// signIn settles what the run's agent runs on, which is always this computer's own: the CLI's sign-in here, a
+// provider key from the daemon's environment, or the CLI's device sign-in raised in the Inbox and kept here. The
+// broker sends none of them. It sets the harness's home and r.login (subscription, or api_key on a key).
+func (r *run) signIn(ctx context.Context, env map[string]string, spec *harness.Spec) error {
+	h := r.a.Run.Harness
+	switch h {
+	case "claude-code":
+		// The machine's own config folder and sign-in. The CLI inherits the daemon's environment, so a key or a token
+		// set there (ANTHROPIC_API_KEY, CLAUDE_CODE_OAUTH_TOKEN) reaches it without the daemon touching it.
+		if _, kind := logins.ClaudeOn(); kind == "api_key" {
+			r.login = "api_key"
+		}
+		if spec.Resume != "" {
+			carryClaudeSession(machineClaudeDir(), []string{r.d.home("claude-code")}, spec.Cwd, spec.Resume)
+		}
+		// One memory for the project, in the broker: Claude Code's own per-machine memory stays off.
+		env["CLAUDE_CODE_DISABLE_AUTO_MEMORY"] = "1"
+	case "computer-use":
+		if !r.useKey(env, "ANTHROPIC_API_KEY") {
+			return r.noKey("Anthropic", "ANTHROPIC_API_KEY")
+		}
+	case "codex":
+		s := r.d.codexSigner()
+		spec.HomeDir = s.Home
+		if in, _ := signedIn(ctx, s); in {
+			return nil
+		}
+		if r.useKey(env, codex.KeyEnv) {
+			spec.HomeDir = r.d.home("codex-key")
+			return nil
+		}
+		return r.ensureLogin(ctx, s)
+	case "gemini-cli":
+		spec.HomeDir = r.d.home(h)
+		if !r.useKey(env, "GEMINI_API_KEY") {
+			return r.noKey("Gemini", "GEMINI_API_KEY")
+		}
+	case "grok-build":
+		s := r.d.grokSigner()
+		spec.HomeDir = s.Home
+		if in, _ := signedIn(ctx, s); in || r.useKey(env, "XAI_API_KEY") {
+			return nil
+		}
+		return r.ensureLogin(ctx, s)
+	case "opencode":
+		spec.HomeDir = r.d.home(h)
+		return r.openCodeSignIn(ctx, env)
+	}
+	return nil
+}
+
+func signedIn(ctx context.Context, s logins.Signer) (bool, error) {
+	if s.Bin == "" {
+		return false, nil
+	}
+	return s.SignedIn(ctx)
+}
+
+// openCodeSignIn: OpenCode takes any provider, named by the model ("openrouter/…"). An OpenAI model runs on the
+// ChatGPT sign-in OpenCode keeps on this machine, raised in the Inbox when it is not there yet; where that sign-in
+// cannot work, on OPENAI_API_KEY from the daemon's environment. Any other provider runs on that provider's key from
+// the daemon's environment,
+// which the adapter writes to a file only the agent reads. OpenCode's free models need nothing.
+func (r *run) openCodeSignIn(ctx context.Context, env map[string]string) error {
+	provider, _, _ := strings.Cut(r.a.Run.Model, "/")
+	if r.a.Run.Model == "" {
+		// The CLI's own default model: every key this computer has, and the CLI picks.
+		for v := range logins.KeyEnv("opencode") {
+			r.useKey(env, v)
+		}
+		return nil
+	}
+	variable := modelkeys.ByProvider[provider]
+	switch {
+	case provider == "opencode" || variable == "":
+		// A free model, or a provider this daemon knows no key variable for: the CLI says what it lacks.
+		return nil
+	case provider != "openai":
+		if !r.useKey(env, variable) {
+			return r.noKey(provider, variable)
+		}
+		return nil
+	}
 	s := r.d.openCodeSigner()
+	if in, _ := signedIn(ctx, s); in {
+		return nil
+	}
 	unavailable := filepath.Join(s.Home, "chatgpt-unavailable")
 	if _, err := os.Stat(unavailable); err != nil {
 		err := r.ensureLogin(ctx, s)
 		if err == nil || !errors.Is(err, harness.ErrNoDevice) {
 			return err
 		}
+		// The ChatGPT sign-in cannot work here (this OpenCode has no device flow): remembered, so nobody is asked
+		// again, and the run takes the key this computer has.
 		r.d.log.Warn("opencode chatgpt sign-in unavailable", "err", err)
 		_ = os.MkdirAll(s.Home, 0o700)
 		_ = os.WriteFile(unavailable, []byte(err.Error()), 0o600)
 	}
-	res, err := r.d.call(ctx, &pb.Request{Params: &pb.Request_LeaseGet{LeaseGet: &pb.LeaseGet{Run: r.id, Kinds: []string{"fallback_key"}}}})
-	if err != nil {
-		return nil //nolint:nilerr // no fallback key: the run goes on with the sign-in it has
-	}
-	for k, v := range res.GetLease().GetEnv() {
-		env[k] = v
-		r.mu.Lock()
-		r.known = append(r.known, []byte(v))
-		r.mu.Unlock()
-	}
-	r.login = "api_key"
-	return nil
-}
-
-// takeShared opens the shared sign-in a lease carries for this computer; with none in it, the run waits for the one
-// the lease names. It reports whether the run has a sign-in now.
-func (r *run) takeShared(l *pb.Lease) bool {
-	if len(l.GetSealed()) > 0 {
-		g, err := r.d.logins.OpenGrant(l, r.a.Run.Harness, r.id)
-		if err == nil {
-			r.mu.Lock()
-			r.shared, r.sharedID, r.keeper, r.waitLogin = g, l.LoginId, l.Keeper, ""
-			r.known = append(r.known, []byte(g.GetToken().GetAccessToken()))
-			for _, v := range g.Env {
-				r.known = append(r.known, []byte(v))
-			}
-			r.mu.Unlock()
-			return true
-		}
-		r.d.log.Warn("shared sign-in not opened", "run", r.id, "err", err)
-	}
-	if l.GetLoginId() != "" {
-		r.waitLogin = l.LoginId
-	}
-	return false
-}
-
-// awaitShared: the shared sign-in has ended, or the computer that keeps it is off. A computer signed in on its own
-// runs on that; otherwise the run waits under the shared sign-in's one item until it is back, then takes it.
-func (r *run) awaitShared(ctx context.Context) error {
-	var s logins.Signer
-	switch r.a.Run.Harness {
-	case "claude-code":
-		// Claude Code's own sign-in cannot be read from here: the run waits for the shared one.
-	case "codex":
-		s = r.d.codexSigner()
-	case "grok-build":
-		s = r.d.grokSigner()
-	case "opencode":
-		s = r.d.openCodeSigner()
-	default:
+	if r.useKey(env, variable) {
 		return nil
 	}
-	for {
-		if s.Bin != "" {
-			if in, err := s.SignedIn(ctx); err == nil && in {
-				return nil
-			}
-		}
-		ch := r.d.logins.Watch(r.waitLogin)
-		r.d.logins.Report(ctx, &pb.LoginReport{Harness: r.a.Run.Harness, Run: r.id, LoginId: r.waitLogin})
-		select {
-		case <-ch:
-		case <-r.halt:
-			return errors.New("stopped")
-		}
-		res, err := r.d.call(ctx, &pb.Request{Params: &pb.Request_LeaseGet{LeaseGet: &pb.LeaseGet{Run: r.id, Kinds: []string{"model"}}}})
-		if err != nil {
-			continue
-		}
-		if r.takeShared(res.GetLease()) {
-			return nil
-		}
-	}
-}
-
-// writeShared puts the lease's login file where the run's CLI reads it.
-func (r *run) writeShared(path string) error {
-	if err := os.MkdirAll(filepath.Dir(path), 0o700); err != nil {
-		return err
-	}
-	if err := os.WriteFile(path, []byte(r.shared.GetFile()), 0o600); err != nil {
-		return err
-	}
-	r.sharedPath = path
-	return nil
-}
-
-// sendSharedBack: if the CLI renewed the shared file itself during the run, that file is now the only valid copy and
-// goes back to the computer that keeps the sign-in at once, sealed for it.
-func (r *run) sendSharedBack(ctx context.Context) {
-	if r.sharedPath == "" {
-		return
-	}
-	b, err := os.ReadFile(r.sharedPath)
-	if err != nil || len(b) == 0 || string(b) == r.shared.GetFile() {
-		return
-	}
-	cctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 30*time.Second)
-	defer cancel()
-	sealed, err := r.d.logins.SealForKeeper(r.keeper, r.a.Run.Harness, string(b))
-	if err != nil {
-		r.d.log.Warn("seal renewed login file", "harness", r.a.Run.Harness, "err", err)
-		return
-	}
-	if _, err := r.d.call(cctx, &pb.Request{Params: &pb.Request_LoginFileChanged{LoginFileChanged: &pb.LoginFileChanged{
-		Id: r.sharedID, Harness: r.a.Run.Harness, Sealed: sealed,
-	}}}); err != nil {
-		r.d.log.Warn("send renewed login file", "harness", r.a.Run.Harness, "err", err)
-	}
-}
-
-// refreshChatGPT answers Codex asking for a fresh token mid-run: the current one, from the computer that keeps it.
-func (r *run) refreshChatGPT(ctx context.Context) (*harness.ChatGPTTokens, error) {
-	res, err := r.d.call(ctx, &pb.Request{Params: &pb.Request_LeaseGet{LeaseGet: &pb.LeaseGet{Run: r.id, Kinds: []string{"model"}}}})
-	if err != nil {
-		return nil, err
-	}
-	if !r.takeShared(res.GetLease()) || r.shared.GetToken().GetAccessToken() == "" {
-		return nil, errors.New("the shared sign-in is gone")
-	}
-	t := r.shared.GetToken()
-	return &harness.ChatGPTTokens{Access: t.AccessToken, Account: t.AccountId, Plan: t.Plan}, nil
+	return r.noKey(provider, variable)
 }

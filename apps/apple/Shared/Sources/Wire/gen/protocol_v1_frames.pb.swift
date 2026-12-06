@@ -583,54 +583,6 @@ public nonisolated struct Protocol_V1_Request: @unchecked Sendable {
     set {_uniqueStorage()._params = .modelsList(newValue)}
   }
 
-  public var loginList: Protocol_V1_LoginList {
-    get {
-      if case .loginList(let v)? = _storage._params {return v}
-      return Protocol_V1_LoginList()
-    }
-    set {_uniqueStorage()._params = .loginList(newValue)}
-  }
-
-  public var loginStart: Protocol_V1_LoginStart {
-    get {
-      if case .loginStart(let v)? = _storage._params {return v}
-      return Protocol_V1_LoginStart()
-    }
-    set {_uniqueStorage()._params = .loginStart(newValue)}
-  }
-
-  public var loginAnswer: Protocol_V1_LoginAnswer {
-    get {
-      if case .loginAnswer(let v)? = _storage._params {return v}
-      return Protocol_V1_LoginAnswer()
-    }
-    set {_uniqueStorage()._params = .loginAnswer(newValue)}
-  }
-
-  public var loginCancel: Protocol_V1_LoginCancel {
-    get {
-      if case .loginCancel(let v)? = _storage._params {return v}
-      return Protocol_V1_LoginCancel()
-    }
-    set {_uniqueStorage()._params = .loginCancel(newValue)}
-  }
-
-  public var loginEnd: Protocol_V1_LoginEnd {
-    get {
-      if case .loginEnd(let v)? = _storage._params {return v}
-      return Protocol_V1_LoginEnd()
-    }
-    set {_uniqueStorage()._params = .loginEnd(newValue)}
-  }
-
-  public var loginCode: Protocol_V1_LoginCode {
-    get {
-      if case .loginCode(let v)? = _storage._params {return v}
-      return Protocol_V1_LoginCode()
-    }
-    set {_uniqueStorage()._params = .loginCode(newValue)}
-  }
-
   public var messageReact: Protocol_V1_MessageReact {
     get {
       if case .messageReact(let v)? = _storage._params {return v}
@@ -840,14 +792,6 @@ public nonisolated struct Protocol_V1_Request: @unchecked Sendable {
     set {_uniqueStorage()._params = .modelsReport(newValue)}
   }
 
-  public var loginFileChanged: Protocol_V1_LoginFileChanged {
-    get {
-      if case .loginFileChanged(let v)? = _storage._params {return v}
-      return Protocol_V1_LoginFileChanged()
-    }
-    set {_uniqueStorage()._params = .loginFileChanged(newValue)}
-  }
-
   public var diffReport: Protocol_V1_DiffReport {
     get {
       if case .diffReport(let v)? = _storage._params {return v}
@@ -862,14 +806,6 @@ public nonisolated struct Protocol_V1_Request: @unchecked Sendable {
       return Protocol_V1_EditorReport()
     }
     set {_uniqueStorage()._params = .editorReport(newValue)}
-  }
-
-  public var loginSealed: Protocol_V1_LoginSealed {
-    get {
-      if case .loginSealed(let v)? = _storage._params {return v}
-      return Protocol_V1_LoginSealed()
-    }
-    set {_uniqueStorage()._params = .loginSealed(newValue)}
   }
 
   /// coordinator
@@ -1046,12 +982,6 @@ public nonisolated struct Protocol_V1_Request: @unchecked Sendable {
     case projectRead(Protocol_V1_ProjectRead)
     case projectFlags(Protocol_V1_ProjectFlags)
     case modelsList(Protocol_V1_ModelsList)
-    case loginList(Protocol_V1_LoginList)
-    case loginStart(Protocol_V1_LoginStart)
-    case loginAnswer(Protocol_V1_LoginAnswer)
-    case loginCancel(Protocol_V1_LoginCancel)
-    case loginEnd(Protocol_V1_LoginEnd)
-    case loginCode(Protocol_V1_LoginCode)
     case messageReact(Protocol_V1_MessageReact)
     case messageEdit(Protocol_V1_MessageEdit)
     case messageDelete(Protocol_V1_MessageDelete)
@@ -1079,10 +1009,8 @@ public nonisolated struct Protocol_V1_Request: @unchecked Sendable {
     case capabilityResult(Protocol_V1_CapabilityResult)
     case desktopReport(Protocol_V1_DesktopReport)
     case modelsReport(Protocol_V1_ModelsReport)
-    case loginFileChanged(Protocol_V1_LoginFileChanged)
     case diffReport(Protocol_V1_DiffReport)
     case editorReport(Protocol_V1_EditorReport)
-    case loginSealed(Protocol_V1_LoginSealed)
     /// coordinator
     case coordHello(Protocol_V1_CoordHello)
     case wakeDone(Protocol_V1_WakeDone)
@@ -1459,22 +1387,6 @@ public nonisolated struct Protocol_V1_Response: @unchecked Sendable {
     set {_uniqueStorage()._result = .models(newValue)}
   }
 
-  public var logins: Protocol_V1_Logins {
-    get {
-      if case .logins(let v)? = _storage._result {return v}
-      return Protocol_V1_Logins()
-    }
-    set {_uniqueStorage()._result = .logins(newValue)}
-  }
-
-  public var login: Protocol_V1_Login {
-    get {
-      if case .login(let v)? = _storage._result {return v}
-      return Protocol_V1_Login()
-    }
-    set {_uniqueStorage()._result = .login(newValue)}
-  }
-
   public var coordToolResult: Protocol_V1_CoordToolResult {
     get {
       if case .coordToolResult(let v)? = _storage._result {return v}
@@ -1582,8 +1494,6 @@ public nonisolated struct Protocol_V1_Response: @unchecked Sendable {
     case steps(Protocol_V1_Steps)
     case questions(Protocol_V1_Questions)
     case models(Protocol_V1_Models)
-    case logins(Protocol_V1_Logins)
-    case login(Protocol_V1_Login)
     case coordToolResult(Protocol_V1_CoordToolResult)
     case pullRequest(Protocol_V1_PullRequest)
     case changedFiles(Protocol_V1_ChangedFiles)
@@ -1728,44 +1638,12 @@ public nonisolated struct Protocol_V1_Event: Sendable {
     set {kind = .wake(newValue)}
   }
 
-  public var claudeSetup: Protocol_V1_ClaudeSetup {
-    get {
-      if case .claudeSetup(let v)? = kind {return v}
-      return Protocol_V1_ClaudeSetup()
-    }
-    set {kind = .claudeSetup(newValue)}
-  }
-
   public var modelsProbe: Protocol_V1_ModelsProbe {
     get {
       if case .modelsProbe(let v)? = kind {return v}
       return Protocol_V1_ModelsProbe()
     }
     set {kind = .modelsProbe(newValue)}
-  }
-
-  public var loginRun: Protocol_V1_LoginRun {
-    get {
-      if case .loginRun(let v)? = kind {return v}
-      return Protocol_V1_LoginRun()
-    }
-    set {kind = .loginRun(newValue)}
-  }
-
-  public var loginRenew: Protocol_V1_LoginRenew {
-    get {
-      if case .loginRenew(let v)? = kind {return v}
-      return Protocol_V1_LoginRenew()
-    }
-    set {kind = .loginRenew(newValue)}
-  }
-
-  public var loginUpdated: Protocol_V1_LoginUpdated {
-    get {
-      if case .loginUpdated(let v)? = kind {return v}
-      return Protocol_V1_LoginUpdated()
-    }
-    set {kind = .loginUpdated(newValue)}
   }
 
   public var diffGet: Protocol_V1_DiffGet {
@@ -1782,22 +1660,6 @@ public nonisolated struct Protocol_V1_Event: Sendable {
       return Protocol_V1_RelayRequest()
     }
     set {kind = .relayRequest(newValue)}
-  }
-
-  public var loginSeal: Protocol_V1_LoginSeal {
-    get {
-      if case .loginSeal(let v)? = kind {return v}
-      return Protocol_V1_LoginSeal()
-    }
-    set {kind = .loginSeal(newValue)}
-  }
-
-  public var loginKeep: Protocol_V1_LoginKeep {
-    get {
-      if case .loginKeep(let v)? = kind {return v}
-      return Protocol_V1_LoginKeep()
-    }
-    set {kind = .loginKeep(newValue)}
   }
 
   public var hostFrame: Protocol_V1_HostFrame {
@@ -1850,15 +1712,9 @@ public nonisolated struct Protocol_V1_Event: Sendable {
     case desktopOpen(Protocol_V1_DesktopOpen)
     case desktopClose(Protocol_V1_DesktopClose)
     case wake(Protocol_V1_Wake)
-    case claudeSetup(Protocol_V1_ClaudeSetup)
     case modelsProbe(Protocol_V1_ModelsProbe)
-    case loginRun(Protocol_V1_LoginRun)
-    case loginRenew(Protocol_V1_LoginRenew)
-    case loginUpdated(Protocol_V1_LoginUpdated)
     case diffGet(Protocol_V1_DiffGet)
     case relayRequest(Protocol_V1_RelayRequest)
-    case loginSeal(Protocol_V1_LoginSeal)
-    case loginKeep(Protocol_V1_LoginKeep)
     case hostFrame(Protocol_V1_HostFrame)
     case editorStart(Protocol_V1_EditorStart)
     case editorDial(Protocol_V1_EditorDial)
@@ -2062,7 +1918,7 @@ nonisolated extension Protocol_V1_Frame: SwiftProtobuf.Message, SwiftProtobuf._M
 
 nonisolated extension Protocol_V1_Request: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".Request"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}id\0\u{1}method\0\u{1}idem\0\u{2}\u{7}subscribe\0\u{1}unsubscribe\0\u{3}project_create\0\u{3}project_list\0\u{3}chat_send\0\u{3}thread_send\0\u{3}thread_set_model\0\u{3}thread_list\0\u{3}thread_get\0\u{3}decision_answer\0\u{3}setup_code_create\0\u{3}machine_list\0\u{3}machine_decide\0\u{3}approval_list\0\u{3}approval_resolve\0\u{3}credential_set\0\u{3}credential_list\0\u{3}usage_list\0\u{3}screen_watch\0\u{3}screen_control\0\u{3}screen_input\0\u{3}settings_get\0\u{3}settings_set\0\u{3}repo_list\0\u{3}rule_list\0\u{3}rule_delete\0\u{3}credential_revoke\0\u{3}agent_list\0\u{3}agent_set\0\u{3}agent_delete\0\u{3}output_list\0\u{3}schedule_list\0\u{3}schedule_set\0\u{3}schedule_act\0\u{3}schedule_runs\0\u{3}thread_act\0\u{3}thread_set_inbound\0\u{3}node_calls\0\u{3}device_register\0\u{3}device_unregister\0\u{3}pair_join\0\u{3}pair_prove\0\u{3}daemon_hello\0\u{1}heartbeat\0\u{3}run_accept\0\u{3}run_events\0\u{3}run_finish\0\u{3}screen_frame\0\u{3}lease_get\0\u{3}approval_ask\0\u{3}usage_report\0\u{3}agent_tool\0\u{3}git_credential_get\0\u{3}login_report\0\u{3}capability_result\0\u{3}desktop_report\0\u{3}models_report\0\u{3}login_file_changed\0\u{3}diff_report\0\u{3}editor_report\0\u{4}\u{b}coord_hello\0\u{3}wake_done\0\u{3}coord_tool\0\u{3}coord_events\0\u{3}project_update\0\u{4}\u{5}login_code\0\u{4}\u{b}files_list\0\u{3}files_search\0\u{3}file_versions\0\u{3}file_move\0\u{3}file_delete\0\u{3}file_restore\0\u{3}conflict_resolve\0\u{3}thread_spawn\0\u{3}desktop_list\0\u{3}desktop_open\0\u{3}desktop_close\0\u{3}thread_steps\0\u{3}question_answer\0\u{3}question_list\0\u{3}project_read\0\u{3}project_flags\0\u{3}models_list\0\u{3}login_list\0\u{3}login_start\0\u{3}login_answer\0\u{3}login_cancel\0\u{3}login_end\0\u{4}\u{9}message_react\0\u{3}message_edit\0\u{3}message_delete\0\u{3}message_forward\0\u{4}\u{7}pr_get\0\u{3}pr_files\0\u{3}pr_checks\0\u{3}pr_merge\0\u{3}thread_diff\0\u{4}\u{6}relay_call\0\u{3}relay_reply\0\u{3}login_sealed\0\u{3}host_frame\0\u{3}backup_key_set\0\u{3}backup_list\0\u{3}backup_box\0\u{3}backup_restore\0\u{3}editor_open\0\u{3}editor_close\0\u{4}\u{b}repository_list\0\u{3}integration_get\0\u{3}integration_propose\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}id\0\u{1}method\0\u{1}idem\0\u{2}\u{7}subscribe\0\u{1}unsubscribe\0\u{3}project_create\0\u{3}project_list\0\u{3}chat_send\0\u{3}thread_send\0\u{3}thread_set_model\0\u{3}thread_list\0\u{3}thread_get\0\u{3}decision_answer\0\u{3}setup_code_create\0\u{3}machine_list\0\u{3}machine_decide\0\u{3}approval_list\0\u{3}approval_resolve\0\u{3}credential_set\0\u{3}credential_list\0\u{3}usage_list\0\u{3}screen_watch\0\u{3}screen_control\0\u{3}screen_input\0\u{3}settings_get\0\u{3}settings_set\0\u{3}repo_list\0\u{3}rule_list\0\u{3}rule_delete\0\u{3}credential_revoke\0\u{3}agent_list\0\u{3}agent_set\0\u{3}agent_delete\0\u{3}output_list\0\u{3}schedule_list\0\u{3}schedule_set\0\u{3}schedule_act\0\u{3}schedule_runs\0\u{3}thread_act\0\u{3}thread_set_inbound\0\u{3}node_calls\0\u{3}device_register\0\u{3}device_unregister\0\u{3}pair_join\0\u{3}pair_prove\0\u{3}daemon_hello\0\u{1}heartbeat\0\u{3}run_accept\0\u{3}run_events\0\u{3}run_finish\0\u{3}screen_frame\0\u{3}lease_get\0\u{3}approval_ask\0\u{3}usage_report\0\u{3}agent_tool\0\u{3}git_credential_get\0\u{3}login_report\0\u{3}capability_result\0\u{3}desktop_report\0\u{3}models_report\0\u{4}\u{2}diff_report\0\u{3}editor_report\0\u{4}\u{b}coord_hello\0\u{3}wake_done\0\u{3}coord_tool\0\u{3}coord_events\0\u{3}project_update\0\u{4}\u{10}files_list\0\u{3}files_search\0\u{3}file_versions\0\u{3}file_move\0\u{3}file_delete\0\u{3}file_restore\0\u{3}conflict_resolve\0\u{3}thread_spawn\0\u{3}desktop_list\0\u{3}desktop_open\0\u{3}desktop_close\0\u{3}thread_steps\0\u{3}question_answer\0\u{3}question_list\0\u{3}project_read\0\u{3}project_flags\0\u{3}models_list\0\u{4}\u{e}message_react\0\u{3}message_edit\0\u{3}message_delete\0\u{3}message_forward\0\u{4}\u{7}pr_get\0\u{3}pr_files\0\u{3}pr_checks\0\u{3}pr_merge\0\u{3}thread_diff\0\u{4}\u{6}relay_call\0\u{3}relay_reply\0\u{4}\u{2}host_frame\0\u{3}backup_key_set\0\u{3}backup_list\0\u{3}backup_box\0\u{3}backup_restore\0\u{3}editor_open\0\u{3}editor_close\0\u{4}\u{b}repository_list\0\u{3}integration_get\0\u{3}integration_propose\0\u{c}C\u{1}\u{1}\u{c}Y\u{1}\u{1}\u{c}u\u{1}\u{1}\u{c}v\u{1}\u{1}\u{c}w\u{1}\u{1}\u{c}x\u{1}\u{1}\u{c}y\u{1}\u{1}\u{c}X\u{2}\u{1}")
 
   fileprivate class _StorageClass {
     var _id: String = String()
@@ -2845,19 +2701,6 @@ nonisolated extension Protocol_V1_Request: SwiftProtobuf.Message, SwiftProtobuf.
             _storage._params = .modelsReport(v)
           }
         }()
-        case 67: try {
-          var v: Protocol_V1_LoginFileChanged?
-          var hadOneofValue = false
-          if let current = _storage._params {
-            hadOneofValue = true
-            if case .loginFileChanged(let m) = current {v = m}
-          }
-          try decoder.decodeSingularMessageField(value: &v)
-          if let v = v {
-            if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._params = .loginFileChanged(v)
-          }
-        }()
         case 68: try {
           var v: Protocol_V1_DiffReport?
           var hadOneofValue = false
@@ -2947,19 +2790,6 @@ nonisolated extension Protocol_V1_Request: SwiftProtobuf.Message, SwiftProtobuf.
           if let v = v {
             if hadOneofValue {try decoder.handleConflictingOneOf()}
             _storage._params = .projectUpdate(v)
-          }
-        }()
-        case 89: try {
-          var v: Protocol_V1_LoginCode?
-          var hadOneofValue = false
-          if let current = _storage._params {
-            hadOneofValue = true
-            if case .loginCode(let m) = current {v = m}
-          }
-          try decoder.decodeSingularMessageField(value: &v)
-          if let v = v {
-            if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._params = .loginCode(v)
           }
         }()
         case 100: try {
@@ -3183,71 +3013,6 @@ nonisolated extension Protocol_V1_Request: SwiftProtobuf.Message, SwiftProtobuf.
             _storage._params = .modelsList(v)
           }
         }()
-        case 117: try {
-          var v: Protocol_V1_LoginList?
-          var hadOneofValue = false
-          if let current = _storage._params {
-            hadOneofValue = true
-            if case .loginList(let m) = current {v = m}
-          }
-          try decoder.decodeSingularMessageField(value: &v)
-          if let v = v {
-            if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._params = .loginList(v)
-          }
-        }()
-        case 118: try {
-          var v: Protocol_V1_LoginStart?
-          var hadOneofValue = false
-          if let current = _storage._params {
-            hadOneofValue = true
-            if case .loginStart(let m) = current {v = m}
-          }
-          try decoder.decodeSingularMessageField(value: &v)
-          if let v = v {
-            if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._params = .loginStart(v)
-          }
-        }()
-        case 119: try {
-          var v: Protocol_V1_LoginAnswer?
-          var hadOneofValue = false
-          if let current = _storage._params {
-            hadOneofValue = true
-            if case .loginAnswer(let m) = current {v = m}
-          }
-          try decoder.decodeSingularMessageField(value: &v)
-          if let v = v {
-            if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._params = .loginAnswer(v)
-          }
-        }()
-        case 120: try {
-          var v: Protocol_V1_LoginCancel?
-          var hadOneofValue = false
-          if let current = _storage._params {
-            hadOneofValue = true
-            if case .loginCancel(let m) = current {v = m}
-          }
-          try decoder.decodeSingularMessageField(value: &v)
-          if let v = v {
-            if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._params = .loginCancel(v)
-          }
-        }()
-        case 121: try {
-          var v: Protocol_V1_LoginEnd?
-          var hadOneofValue = false
-          if let current = _storage._params {
-            hadOneofValue = true
-            if case .loginEnd(let m) = current {v = m}
-          }
-          try decoder.decodeSingularMessageField(value: &v)
-          if let v = v {
-            if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._params = .loginEnd(v)
-          }
-        }()
         case 130: try {
           var v: Protocol_V1_MessageReact?
           var hadOneofValue = false
@@ -3389,19 +3154,6 @@ nonisolated extension Protocol_V1_Request: SwiftProtobuf.Message, SwiftProtobuf.
           if let v = v {
             if hadOneofValue {try decoder.handleConflictingOneOf()}
             _storage._params = .relayReply(v)
-          }
-        }()
-        case 152: try {
-          var v: Protocol_V1_LoginSealed?
-          var hadOneofValue = false
-          if let current = _storage._params {
-            hadOneofValue = true
-            if case .loginSealed(let m) = current {v = m}
-          }
-          try decoder.decodeSingularMessageField(value: &v)
-          if let v = v {
-            if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._params = .loginSealed(v)
           }
         }()
         case 153: try {
@@ -3784,10 +3536,6 @@ nonisolated extension Protocol_V1_Request: SwiftProtobuf.Message, SwiftProtobuf.
         guard case .modelsReport(let v)? = _storage._params else { preconditionFailure() }
         try visitor.visitSingularMessageField(value: v, fieldNumber: 66)
       }()
-      case .loginFileChanged?: try {
-        guard case .loginFileChanged(let v)? = _storage._params else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 67)
-      }()
       case .diffReport?: try {
         guard case .diffReport(let v)? = _storage._params else { preconditionFailure() }
         try visitor.visitSingularMessageField(value: v, fieldNumber: 68)
@@ -3815,10 +3563,6 @@ nonisolated extension Protocol_V1_Request: SwiftProtobuf.Message, SwiftProtobuf.
       case .projectUpdate?: try {
         guard case .projectUpdate(let v)? = _storage._params else { preconditionFailure() }
         try visitor.visitSingularMessageField(value: v, fieldNumber: 84)
-      }()
-      case .loginCode?: try {
-        guard case .loginCode(let v)? = _storage._params else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 89)
       }()
       case .filesList?: try {
         guard case .filesList(let v)? = _storage._params else { preconditionFailure() }
@@ -3888,26 +3632,6 @@ nonisolated extension Protocol_V1_Request: SwiftProtobuf.Message, SwiftProtobuf.
         guard case .modelsList(let v)? = _storage._params else { preconditionFailure() }
         try visitor.visitSingularMessageField(value: v, fieldNumber: 116)
       }()
-      case .loginList?: try {
-        guard case .loginList(let v)? = _storage._params else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 117)
-      }()
-      case .loginStart?: try {
-        guard case .loginStart(let v)? = _storage._params else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 118)
-      }()
-      case .loginAnswer?: try {
-        guard case .loginAnswer(let v)? = _storage._params else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 119)
-      }()
-      case .loginCancel?: try {
-        guard case .loginCancel(let v)? = _storage._params else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 120)
-      }()
-      case .loginEnd?: try {
-        guard case .loginEnd(let v)? = _storage._params else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 121)
-      }()
       case .messageReact?: try {
         guard case .messageReact(let v)? = _storage._params else { preconditionFailure() }
         try visitor.visitSingularMessageField(value: v, fieldNumber: 130)
@@ -3951,10 +3675,6 @@ nonisolated extension Protocol_V1_Request: SwiftProtobuf.Message, SwiftProtobuf.
       case .relayReply?: try {
         guard case .relayReply(let v)? = _storage._params else { preconditionFailure() }
         try visitor.visitSingularMessageField(value: v, fieldNumber: 151)
-      }()
-      case .loginSealed?: try {
-        guard case .loginSealed(let v)? = _storage._params else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 152)
       }()
       case .hostFrame?: try {
         guard case .hostFrame(let v)? = _storage._params else { preconditionFailure() }
@@ -4022,7 +3742,7 @@ nonisolated extension Protocol_V1_Request: SwiftProtobuf.Message, SwiftProtobuf.
 
 nonisolated extension Protocol_V1_Response: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".Response"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}id\0\u{1}ok\0\u{1}error\0\u{2}\u{7}done\0\u{1}project\0\u{1}projects\0\u{1}threads\0\u{3}thread_detail\0\u{3}setup_code\0\u{1}machines\0\u{1}approvals\0\u{1}credentials\0\u{1}usages\0\u{1}accepted\0\u{3}stream_events\0\u{1}settings\0\u{1}repos\0\u{1}rules\0\u{1}agents\0\u{1}outputs\0\u{1}schedules\0\u{3}schedule_history\0\u{1}schedule\0\u{3}pair_result\0\u{1}hello\0\u{3}run_events_ack\0\u{1}lease\0\u{3}approval_decision\0\u{3}agent_tool_result\0\u{3}git_credential\0\u{3}screen_live\0\u{3}node_calls\0\u{1}files\0\u{3}file_search\0\u{3}file_versions\0\u{1}file\0\u{1}desktops\0\u{1}desktop\0\u{1}steps\0\u{1}questions\0\u{1}models\0\u{1}logins\0\u{1}login\0\u{3}coord_tool_result\0\u{3}pull_request\0\u{3}changed_files\0\u{3}check_runs\0\u{4}\u{7}relay_result\0\u{1}backups\0\u{3}box_key\0\u{3}editor_session\0\u{2}\u{7}repositories\0\u{1}integration\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}id\0\u{1}ok\0\u{1}error\0\u{2}\u{7}done\0\u{1}project\0\u{1}projects\0\u{1}threads\0\u{3}thread_detail\0\u{3}setup_code\0\u{1}machines\0\u{1}approvals\0\u{1}credentials\0\u{1}usages\0\u{1}accepted\0\u{3}stream_events\0\u{1}settings\0\u{1}repos\0\u{1}rules\0\u{1}agents\0\u{1}outputs\0\u{1}schedules\0\u{3}schedule_history\0\u{1}schedule\0\u{3}pair_result\0\u{1}hello\0\u{3}run_events_ack\0\u{1}lease\0\u{3}approval_decision\0\u{3}agent_tool_result\0\u{3}git_credential\0\u{3}screen_live\0\u{3}node_calls\0\u{1}files\0\u{3}file_search\0\u{3}file_versions\0\u{1}file\0\u{1}desktops\0\u{1}desktop\0\u{1}steps\0\u{1}questions\0\u{1}models\0\u{4}\u{3}coord_tool_result\0\u{3}pull_request\0\u{3}changed_files\0\u{3}check_runs\0\u{4}\u{7}relay_result\0\u{1}backups\0\u{3}box_key\0\u{3}editor_session\0\u{2}\u{7}repositories\0\u{1}integration\0\u{c}0\u{1}\u{c}1\u{1}")
 
   fileprivate class _StorageClass {
     var _id: String = String()
@@ -4558,32 +4278,6 @@ nonisolated extension Protocol_V1_Response: SwiftProtobuf.Message, SwiftProtobuf
             _storage._result = .models(v)
           }
         }()
-        case 48: try {
-          var v: Protocol_V1_Logins?
-          var hadOneofValue = false
-          if let current = _storage._result {
-            hadOneofValue = true
-            if case .logins(let m) = current {v = m}
-          }
-          try decoder.decodeSingularMessageField(value: &v)
-          if let v = v {
-            if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._result = .logins(v)
-          }
-        }()
-        case 49: try {
-          var v: Protocol_V1_Login?
-          var hadOneofValue = false
-          if let current = _storage._result {
-            hadOneofValue = true
-            if case .login(let m) = current {v = m}
-          }
-          try decoder.decodeSingularMessageField(value: &v)
-          if let v = v {
-            if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._result = .login(v)
-          }
-        }()
         case 50: try {
           var v: Protocol_V1_CoordToolResult?
           var hadOneofValue = false
@@ -4888,14 +4582,6 @@ nonisolated extension Protocol_V1_Response: SwiftProtobuf.Message, SwiftProtobuf
         guard case .models(let v)? = _storage._result else { preconditionFailure() }
         try visitor.visitSingularMessageField(value: v, fieldNumber: 47)
       }()
-      case .logins?: try {
-        guard case .logins(let v)? = _storage._result else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 48)
-      }()
-      case .login?: try {
-        guard case .login(let v)? = _storage._result else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 49)
-      }()
       case .coordToolResult?: try {
         guard case .coordToolResult(let v)? = _storage._result else { preconditionFailure() }
         try visitor.visitSingularMessageField(value: v, fieldNumber: 50)
@@ -4962,7 +4648,7 @@ nonisolated extension Protocol_V1_Response: SwiftProtobuf.Message, SwiftProtobuf
 
 nonisolated extension Protocol_V1_Event: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".Event"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}stream_event\0\u{3}screen_frame\0\u{1}challenge\0\u{4}\u{7}run_assigned\0\u{3}run_input\0\u{3}run_cancel\0\u{3}run_set_model\0\u{3}screen_watch\0\u{3}screen_input\0\u{3}run_push_branch\0\u{3}capability_run\0\u{3}daemon_update\0\u{3}desktop_open\0\u{1}wake\0\u{3}desktop_close\0\u{4}\u{4}claude_setup\0\u{3}models_probe\0\u{3}login_run\0\u{3}login_renew\0\u{3}login_updated\0\u{3}diff_get\0\u{3}relay_request\0\u{3}login_seal\0\u{3}login_keep\0\u{3}host_frame\0\u{3}editor_start\0\u{3}editor_dial\0\u{3}editor_stop\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}stream_event\0\u{3}screen_frame\0\u{1}challenge\0\u{4}\u{7}run_assigned\0\u{3}run_input\0\u{3}run_cancel\0\u{3}run_set_model\0\u{3}screen_watch\0\u{3}screen_input\0\u{3}run_push_branch\0\u{3}capability_run\0\u{3}daemon_update\0\u{3}desktop_open\0\u{1}wake\0\u{3}desktop_close\0\u{4}\u{5}models_probe\0\u{4}\u{4}diff_get\0\u{3}relay_request\0\u{4}\u{3}host_frame\0\u{3}editor_start\0\u{3}editor_dial\0\u{3}editor_stop\0\u{c}\u{19}\u{1}\u{c}\u{1b}\u{1}\u{c}\u{1c}\u{1}\u{c}\u{1d}\u{1}\u{c} \u{1}\u{c}!\u{1}")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -5165,19 +4851,6 @@ nonisolated extension Protocol_V1_Event: SwiftProtobuf.Message, SwiftProtobuf._M
           self.kind = .desktopClose(v)
         }
       }()
-      case 25: try {
-        var v: Protocol_V1_ClaudeSetup?
-        var hadOneofValue = false
-        if let current = self.kind {
-          hadOneofValue = true
-          if case .claudeSetup(let m) = current {v = m}
-        }
-        try decoder.decodeSingularMessageField(value: &v)
-        if let v = v {
-          if hadOneofValue {try decoder.handleConflictingOneOf()}
-          self.kind = .claudeSetup(v)
-        }
-      }()
       case 26: try {
         var v: Protocol_V1_ModelsProbe?
         var hadOneofValue = false
@@ -5189,45 +4862,6 @@ nonisolated extension Protocol_V1_Event: SwiftProtobuf.Message, SwiftProtobuf._M
         if let v = v {
           if hadOneofValue {try decoder.handleConflictingOneOf()}
           self.kind = .modelsProbe(v)
-        }
-      }()
-      case 27: try {
-        var v: Protocol_V1_LoginRun?
-        var hadOneofValue = false
-        if let current = self.kind {
-          hadOneofValue = true
-          if case .loginRun(let m) = current {v = m}
-        }
-        try decoder.decodeSingularMessageField(value: &v)
-        if let v = v {
-          if hadOneofValue {try decoder.handleConflictingOneOf()}
-          self.kind = .loginRun(v)
-        }
-      }()
-      case 28: try {
-        var v: Protocol_V1_LoginRenew?
-        var hadOneofValue = false
-        if let current = self.kind {
-          hadOneofValue = true
-          if case .loginRenew(let m) = current {v = m}
-        }
-        try decoder.decodeSingularMessageField(value: &v)
-        if let v = v {
-          if hadOneofValue {try decoder.handleConflictingOneOf()}
-          self.kind = .loginRenew(v)
-        }
-      }()
-      case 29: try {
-        var v: Protocol_V1_LoginUpdated?
-        var hadOneofValue = false
-        if let current = self.kind {
-          hadOneofValue = true
-          if case .loginUpdated(let m) = current {v = m}
-        }
-        try decoder.decodeSingularMessageField(value: &v)
-        if let v = v {
-          if hadOneofValue {try decoder.handleConflictingOneOf()}
-          self.kind = .loginUpdated(v)
         }
       }()
       case 30: try {
@@ -5254,32 +4888,6 @@ nonisolated extension Protocol_V1_Event: SwiftProtobuf.Message, SwiftProtobuf._M
         if let v = v {
           if hadOneofValue {try decoder.handleConflictingOneOf()}
           self.kind = .relayRequest(v)
-        }
-      }()
-      case 32: try {
-        var v: Protocol_V1_LoginSeal?
-        var hadOneofValue = false
-        if let current = self.kind {
-          hadOneofValue = true
-          if case .loginSeal(let m) = current {v = m}
-        }
-        try decoder.decodeSingularMessageField(value: &v)
-        if let v = v {
-          if hadOneofValue {try decoder.handleConflictingOneOf()}
-          self.kind = .loginSeal(v)
-        }
-      }()
-      case 33: try {
-        var v: Protocol_V1_LoginKeep?
-        var hadOneofValue = false
-        if let current = self.kind {
-          hadOneofValue = true
-          if case .loginKeep(let m) = current {v = m}
-        }
-        try decoder.decodeSingularMessageField(value: &v)
-        if let v = v {
-          if hadOneofValue {try decoder.handleConflictingOneOf()}
-          self.kind = .loginKeep(v)
         }
       }()
       case 34: try {
@@ -5405,25 +5013,9 @@ nonisolated extension Protocol_V1_Event: SwiftProtobuf.Message, SwiftProtobuf._M
       guard case .desktopClose(let v)? = self.kind else { preconditionFailure() }
       try visitor.visitSingularMessageField(value: v, fieldNumber: 21)
     }()
-    case .claudeSetup?: try {
-      guard case .claudeSetup(let v)? = self.kind else { preconditionFailure() }
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 25)
-    }()
     case .modelsProbe?: try {
       guard case .modelsProbe(let v)? = self.kind else { preconditionFailure() }
       try visitor.visitSingularMessageField(value: v, fieldNumber: 26)
-    }()
-    case .loginRun?: try {
-      guard case .loginRun(let v)? = self.kind else { preconditionFailure() }
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 27)
-    }()
-    case .loginRenew?: try {
-      guard case .loginRenew(let v)? = self.kind else { preconditionFailure() }
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 28)
-    }()
-    case .loginUpdated?: try {
-      guard case .loginUpdated(let v)? = self.kind else { preconditionFailure() }
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 29)
     }()
     case .diffGet?: try {
       guard case .diffGet(let v)? = self.kind else { preconditionFailure() }
@@ -5432,14 +5024,6 @@ nonisolated extension Protocol_V1_Event: SwiftProtobuf.Message, SwiftProtobuf._M
     case .relayRequest?: try {
       guard case .relayRequest(let v)? = self.kind else { preconditionFailure() }
       try visitor.visitSingularMessageField(value: v, fieldNumber: 31)
-    }()
-    case .loginSeal?: try {
-      guard case .loginSeal(let v)? = self.kind else { preconditionFailure() }
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 32)
-    }()
-    case .loginKeep?: try {
-      guard case .loginKeep(let v)? = self.kind else { preconditionFailure() }
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 33)
     }()
     case .hostFrame?: try {
       guard case .hostFrame(let v)? = self.kind else { preconditionFailure() }

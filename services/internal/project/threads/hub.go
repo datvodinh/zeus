@@ -33,7 +33,6 @@ type Hub struct {
 	q      *store.Queries
 	pool   *pgxpool.Pool
 	log    *eventlog.Log
-	lease  seam.Leases
 	online *computers.Online
 	logger *slog.Logger
 	host   Host
@@ -46,7 +45,7 @@ type Hub struct {
 	held         map[string][]input // run -> messages waiting until the run can take them (held.go)
 	missing      map[string]int     // running run -> heartbeats in a row its computer did not list it (lost.go)
 
-	runLogin sync.Map   // run id -> subscription | api_key (from its last lease)
+	runLogin sync.Map   // run id -> subscription | api_key (what its computer said with its usage)
 	stateMu  sync.Mutex // one thread record goes out at a time
 	placeMu  sync.Mutex // one re-placement pass at a time
 	turns    sync.Map   // run id -> *turnState
@@ -86,9 +85,9 @@ type Host interface {
 	CaptionScreen(ctx context.Context, r store.Run, evs []*pb.StreamEvent)
 }
 
-func NewHub(q *store.Queries, pool *pgxpool.Pool, log *eventlog.Log, leaser seam.Leases, online *computers.Online, logger *slog.Logger, parts Parts, host Host) *Hub {
+func NewHub(q *store.Queries, pool *pgxpool.Pool, log *eventlog.Log, online *computers.Online, logger *slog.Logger, parts Parts, host Host) *Hub {
 	return &Hub{
-		q: q, pool: pool, log: log, lease: leaser, online: online, logger: logger, host: host, Parts: parts,
+		q: q, pool: pool, log: log, online: online, logger: logger, host: host, Parts: parts,
 		screens: map[string]bool{}, lastActivity: map[string]string{}, release: map[string]bool{},
 		held: map[string][]input{}, missing: map[string]int{},
 	}

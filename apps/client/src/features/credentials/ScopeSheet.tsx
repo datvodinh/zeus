@@ -36,6 +36,9 @@ export function ScopeSheet({
             value: "",
             expiresMs: 0n,
             ...scope,
+            // A connection is saved with its description; no values keeps them all.
+            description: c.description,
+            values: [],
           });
           onSaved();
         }}

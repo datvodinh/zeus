@@ -126,12 +126,23 @@ func TestComputerUseAgentOnTheAPIKey(t *testing.T) {
 	_, app := b.Owner()
 	pr := kit.NewProject(t, app, "Desk")
 	b.StartCoordinator(coordComputerUse)
-	b.Pair(app, stack.MachineOpts{Name: "desk", Role: "computer", ExtraEnv: []string{"ANTHROPIC_BASE_URL=" + api.srv.URL}})
+	desk := b.Pair(app, stack.MachineOpts{Name: "desk", Role: "computer", ExtraEnv: []string{"ANTHROPIC_BASE_URL=" + api.srv.URL}})
+	stack.Eventually(t, 30*time.Second, "desk says it has no Anthropic key", func() bool {
+		for _, mc := range app.Do(&pb.Request_MachineList{MachineList: &pb.MachineList{}}).GetMachines().GetMachines() {
+			for _, s := range mc.SignIns {
+				if mc.Name == "desk" && s.Harness == "computer-use" {
+					return s.State == "no"
+				}
+			}
+		}
+		return false
+	})
 
-	// Without an API key the agent is not available, and the thread waits for a computer that fits.
+	// Without an Anthropic key in the computer's daemon environment the agent is not available there, and the thread
+	// waits and says what to set.
 	th := kit.StartThread(t, app, pr.Id, "start: say hello")
 	paused := kit.WaitState(t, app, pr.Id, th.Id, "paused")
-	if paused.PauseReason != "no_computer" || !strings.Contains(paused.Fix, "API key") {
+	if paused.PauseReason != "no_computer" || paused.Reason != "No worker has an Anthropic key" || paused.Fix != "Set ANTHROPIC_API_KEY in a worker's daemon environment" {
 		t.Fatalf("paused %+v", paused)
 	}
 	if n, _ := api.requests(); len(n) != 0 {
@@ -141,9 +152,11 @@ func TestComputerUseAgentOnTheAPIKey(t *testing.T) {
 	// Every step asks in dev, so the agent's screen actions reach the Inbox like Claude Code's do.
 	kit.SaveSettings(app, func(s *pb.Settings) { s.EnvDefaults["dev"] = "ask_every" })
 	const key = "sk-ant-e2e-computer-use-0001"
-	app.Do(&pb.Request_CredentialSet{CredentialSet: &pb.CredentialSet{Kind: "api_key", Provider: "anthropic", Value: key}})
+	desk.Proc.Stop()
+	desk.SetEnv("ANTHROPIC_API_KEY=" + key)
+	desk.Run()
 
-	// The key alone brings the waiting thread back; resuming by hand then has nothing to start.
+	// The key on the computer alone brings the waiting thread back; resuming by hand then has nothing to start.
 	seen := map[string]bool{}
 	shot := kit.PendingCard(t, app, th, seen)
 	if _, err := app.Try(&pb.Request_ThreadAct{ThreadAct: &pb.ThreadAct{Thread: th.Id, Action: "resume"}}); err == nil {

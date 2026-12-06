@@ -280,18 +280,11 @@ struct ThreadCard: View {
 struct OpenSignIn: View {
     @Environment(Nav.self) private var nav
     let thread: ThreadVm
-    @State private var open = false
 
     var body: some View {
         if thread.state == "needs_you", !thread.signIn.isEmpty {
-            if let h = SignIn.shared(thread.signIn) {
-                Chip(title: "Sign In", primary: true) { open = true }
-                    .accessibilityIdentifier("open-sign-in")
-                    .sheet(isPresented: $open) { SignInSheet(harness: h) }
-            } else {
-                Chip(title: "Open Sign In", primary: true) { nav.open(.approval(thread.signIn)) }
-                    .accessibilityIdentifier("open-sign-in")
-            }
+            Chip(title: "Open Sign In", primary: true) { nav.open(.approval(thread.signIn)) }
+                .accessibilityIdentifier("open-sign-in")
         }
     }
 }

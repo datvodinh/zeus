@@ -211,6 +211,29 @@ latest message (`project.list {archived: true}` lists the archived ones), and th
   Labels (`key=value`, added with Return and removed with the ×). The page asks the broker again every 15 seconds
   for the load. Add Worker has a line for the description; it is set on the worker once you approve it
   ([machines.md](machines.md#what-it-reports)).
+- **Signed in** (`features/machines/MachineSignIns.tsx`): a worker's page lists each agent it has and whether it
+  is signed in there (subscription with its account, API key, not signed in, or not known until it runs). Usage
+  lists, for each agent, the workers it is signed in on. Nothing of a sign-in is shown, because the broker has none.
+- **Where an agent is signed in** (`features/settings/agents/SignedInOn.tsx`): Add an Agent and an agent's page show
+  a read-only line (`agent-signed-in`) from the workers' sign-in rows: "Signed in on linux-02, linux-03", "May be
+  signed in on linux-02" (only `unknown` rows), or "Not signed in on any worker yet: sign in on the worker itself".
+  An agent limited to some computers counts only those. Nothing in the app signs an agent in or out
+  ([agents.md](agents.md#sign-ins-and-limits)).
+- **Onboarding's connect step** (`features/onboarding/ConnectScreen.tsx`) is "Agents sign in on your workers": "After
+  you add a worker, sign each agent in on that computer: run its own sign-in there, for example `claude` or `codex
+  login`. You can also set the agent's key in the environment the worker's daemon runs in." and "The worker's page
+  then shows the agent under Signed in. A sign-in stays on its worker.", then the GitHub row (Connect stores a
+  `github_token`) and one Continue.
+- **Connections** (`features/credentials/`, `components/credentials/`): Add Connection offers Connection as the first
+  type, then Environment Variable, SSH Key and Login; there is no API key type. A connection's second step has Name,
+  "What it is for" (`conn-description`) and rows of variable and value (`conn-key`, `conn-secret`, Add a Value) with
+  "A variable is capitals, digits and _, like STRIPE_API_KEY."; Save Connection, then the toast "Connection saved".
+  Its row in the list says "Connection · 2 values · Not in use". Its page (`ConnectionAbout.tsx`) shows "What it is
+  for", "Values" (each variable with ••••hint) and Edit Connection: a sheet where an empty value says "Kept
+  (••••1111)" and keeps it, and rows can be removed or added
+  ([security.md](security.md#secrets-the-vault-and-leases)).
+- **Inbox sign-ins.** A device sign-in on a worker is a Setup row with its code and page ("Sign in to ChatGPT on
+  linux-02", or "… for the coordinator"); there is no field to paste a code into.
 - **VS Code on a worker** (`components/editor/EditorFrame.tsx`): when a worker offers an editor, is on and is not
   production, Artifacts > Files shows a row above the list, Project Folder and `VS Code on <worker>`, and the
   worker's page has Open VS Code (`/workers/<id>/editor`). The editor is a frame from the broker's editor origin
@@ -224,11 +247,13 @@ latest message (`project.list {archived: true}` lists the archived ones), and th
   (`/v1/files/<project>/raw`). Assets is the project's Library: what its threads made.
 - **Usage** (Settings > Usage, `features/settings/Usage.tsx`): one meter per subscription or key from the `fleet`
   stream's usage (a subscription's window and reset, a key's spend today against the cap, how many run on it), then
-  the two limits (threads at once, API key spend a day).
+  the two limits (threads at once, API key spend a day), then "Signed in on": each agent with the workers whose row
+  says `yes` ("No worker says it is signed in" when none does).
 - **Agents** (Settings > Agents, `features/settings/agents/`): the coordinator's hosts in order (drag or the arrow
   keys reorder, a row opens its sheet, Add Host) with the two failover switches, then a row per agent and Add Agent.
-  An agent's row opens its page at `/settings/agents/<id>`: model, login, the computers it runs on, threads at once,
-  its subscription's meters and the three "Without asking, on Dev" switches. There is no Agents screen of its own
+  A coordinator host has Agent and Model only; a host the broker flags `noLogin` reads "No worker is signed in to
+  \<agent\>". An agent's row opens its page at `/settings/agents/<id>`: model, where it is signed in, the computers it
+  runs on, threads at once, its meters and the three "Without asking, on Dev" switches. There is no Agents screen of its own
   and no `/agents` address.
 - The socket is `wss://<same origin>/v1/ws` with the session cookie, one connection, requests with ids, refcounted
   stream subscriptions, and reconnect with backoff from the core's cursors.
@@ -332,23 +357,22 @@ Structure, look and navigation are in `apps/apple/README.md`. How they talk to t
   `project`); the thread's own page then takes its place, and back with nothing typed leaves nothing. The project's Settings open from
   the chat's title capsule as their own sheet with an xmark (`ProjectSettingsSheet`). On tab pages the connection capsule sits 12 pt above the tab bar; nothing floats over the top of a page.
   Account has Questions (Agents Ask Before, Face ID for production) and Notifications, whose page holds quiet hours and whose subtitle shows them.
-- **Agent sign-ins and models (iPhone, design system 35 to 38):** Machines › Agents lists a row per harness with
-  its plan and use, the key in use, "Not signed in", or "Sign in again" (`Features/SignIn/Harnesses.swift`), then the
-  Coordinator; the list is fixed, so there is no Add button. Agents and a harness's page are grouped lists like
-  Machines (component 13). A harness's page has the sign-in ("✓ Signed in", the plan's Used meter with its reset
-  time, or "\<vendor\> signed you out" with the threads waiting on it), Model and API key, and Sign Out. Sign In opens
-  one 548 pt sheet driven by `login.step` (`Client.loginSteps`): how to sign in (the methods from `login.list`;
-  OpenCode as one row per provider, OpenAI's ChatGPT sign-in and key behind one row that asks which), then the code
-  to confirm or the page to open and the code to paste, or a key field; Signed in, or No computer is online with Try
-  Again. The CLI's command sits under the title at every step ("codex login" while you pick), the status line stays
-  empty until "Waiting for \<vendor\>", and closing the sheet mid-sign-in sends `login.cancel`. Connect AI in
-  onboarding uses the same sheet, with Skip as plain words, GitHub in its own group with Connect, and Continue at 40%
-  until one sign-in works. Sign In, Pair a Computer and Connect AI carry their title inline (17 semibold, centred
-  between back and Skip), with the list starting just under it as on Agents. Paste is always at full strength (only
-  Continue and Save wait at 40%), the paste-back's first step names the host only, OpenCode's model groups use the
-  provider's name ("OpenAI · ChatGPT Pro" on the ChatGPT sign-in). A shared sign-in that ended is one
-  Inbox panel under "Needs you" (its meta line names the harness, the threads waiting and the age) and a panel above a waiting thread's composer; a computer's own sign-in
-  stays a Setup row. Every
+- **Agent sign-ins and models (iPhone, iPad, Mac, design system 35 to 38):** Machines › Agents lists a row per
+  harness with where it is signed in, from the workers' sign-in rows (`Features/SignIn/Harnesses.swift`,
+  `SignedInOn.swift`: the web's words, "Signed in on linux-02, linux-03"), then the Coordinator; the list is fixed,
+  so there is no Add button. Agents and a harness's page are grouped lists like Machines (component 13). A harness's
+  page has a "Signed in" group with that line and the plan's Used meter with its reset time, then Model. There is no
+  Sign In, Sign Out or API key in the app: a sign-in is made on the worker itself. Add Agent and an agent's page show
+  the same line (`agent-signed-in`). A coordinator host shows "No worker is signed in to \<agent\>" when the broker
+  flags it `noLogin`. A machine's details page has a "Signed in" group (`Features/Machines/MachineSignIns.swift`):
+  each agent with "Subscription · account · plan", "API key", "Not signed in" or "Not known until it runs". The
+  first-run connect step is "Agents sign in on your workers" with the web's words, the GitHub row
+  (`Features/Onboarding/GitHubRow.swift`) and Continue. A device sign-in on a worker is a Setup row in the Inbox with
+  its code ("Sign in to ChatGPT", "… for the coordinator"), and a thread that waits on one shows "Open Sign In",
+  which opens that Inbox item. The workers behind these lines are loaded when the page opens and do not update live
+  (`Client.workers`, [gaps.md](../engineering/gaps.md)). A connection's page shows "What It Is For" and its variables
+  with their hints; adding or editing a connection is not built on Apple, and Credentials has no API key type.
+  Every
   model menu (a harness, an agent, a coordinator host, a thread's Details, the default for new threads) opens the
   model picker, filled from `models.list`: Default first, the CLI's names and descriptions, its Default tag, OpenCode
   grouped by provider, skeleton rows on the first load, updated in place on `models.updated`, and a retry after a
@@ -360,8 +384,8 @@ Structure, look and navigation are in `apps/apple/README.md`. How they talk to t
   on top at the full width, and under them the plus, the capsule, then the mic and Send at the right. On the Mac, the
   iPad and the wide web the bar stays one row and the capsule ends the field; on the web under 700 wide a bar with a
   capsule is always two rows (`model-capsule.css`). A tap opens the model
-  picker with one more group on top, the Agent row (`AgentRow.swift`): a system menu of the agents with what each is
-  signed in to; one that reads "Not signed in" can still be chosen. Choosing an agent only changes the list under it; a tap on a
+  picker with one more group on top, the Agent row (`AgentRow.swift`): a system menu of the agents with the workers each is
+  signed in on; one signed in nowhere can still be chosen. Choosing an agent only changes the list under it; a tap on a
   model (or Default) saves the agent and the model together and closes the sheet. On the web the capsule opens a
   popover with the Agent menu and the same rows (`ModelList.tsx`). It means three things by place: in the project chat
   it is the coordinator's first choice (the agents that can coordinate: Claude Code, Codex, OpenCode), and a pick puts

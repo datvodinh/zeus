@@ -191,6 +191,7 @@ struct CredentialDetail: View {
                         }
                     }
                 }
+                if c.kind == "connection" { ConnectionSections(c: c) }
                 Sec("Leases Now") {
                     if leases.isEmpty {
                         Text("Not in use")
@@ -266,6 +267,8 @@ struct CredentialDetail: View {
             $0.agents = agents
             $0.leaseS = leaseS
             $0.askEachTime = ask
+            // A connection is saved with its description; sending no values keeps them all.
+            $0.description_p = c.description_p
         }
         if await model.run(.credentialSet(req)) != nil { await changed() }
     }
@@ -354,7 +357,7 @@ struct ScopeSheet: View {
 struct AddCredentialSheet: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
-    var initialKind = "api_key"
+    var initialKind = "env_var"
     let saved: (String) -> Void
     @State private var step = 0
     @State private var env = "dev"
@@ -368,8 +371,7 @@ struct AddCredentialSheet: View {
     @State private var err = ""
 
     private let types = [
-        ("api_key", "API Key", "key"), ("env_var", "Environment Variable", "terminal"),
-        ("ssh_key", "SSH Key", "lock"), ("login", "Login", "person.2")
+        ("env_var", "Environment Variable", "terminal"), ("ssh_key", "SSH Key", "lock"), ("login", "Login", "person.2")
     ]
 
     var body: some View {
@@ -406,7 +408,7 @@ struct AddCredentialSheet: View {
                     }
                 case 1:
                     Sec {
-                        TextField("Name", text: $name, prompt: Text(k == "api_key" ? "openrouter/api-key" : k == "env_var" ? "GITHUB_TOKEN" : ""))
+                        TextField("Name", text: $name, prompt: Text(k == "env_var" ? "GITHUB_TOKEN" : ""))
                             .font(Theme.F.monoBody)
                             .autocorrectionDisabled()
                             .accessibilityIdentifier("cred-name")
@@ -465,7 +467,7 @@ struct AddCredentialSheet: View {
         .sheetSize(520, 480)
     }
 
-    private func valueLabel(_ k: String) -> String { k == "api_key" ? "Key" : k == "login" ? "Password" : "Value" }
+    private func valueLabel(_ k: String) -> String { k == "login" ? "Password" : "Value" }
 
     private func save(_ k: String) async {
         busy = true

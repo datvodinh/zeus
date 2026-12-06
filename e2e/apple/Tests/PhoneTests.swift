@@ -15,20 +15,13 @@ final class OnboardingTests: AppCase {
         type("code", code)
         tap("email-finish")
 
-        // Connect AI: Claude Code with a pasted setup token, in the same sheet as Agents.
+        // Agents sign in on the workers, never here: the step only says how, and Continue is there at once.
         see(el("connect"))
-        XCTAssertFalse(el("continue").isEnabled)
-        tap("connect-claude-code")
-        let paste = app.descendants(matching: .any).matching(NSPredicate(format: "identifier == 'sign-in-method' AND label CONTAINS 'Paste a token'")).firstMatch
-        see(paste)
-        paste.tap()
-        type("key-input", "sk-ant-oat01-test-token-0000")
-        tap("sign-in-save")
-        see(el("signed-in-title"), 30)
-        tap("sign-in-done")
-        see(el("connected"))
+        XCTAssertTrue(el("connect-how").label.contains("sign each agent in on that computer"), el("connect-how").label)
+        see(el("github-row"))
+        XCTAssertFalse(el("connect-claude-code").exists)
+        XCTAssertTrue(el("continue").isEnabled)
         try await broker.signIn("dana@example.com")
-        try await eventually("the Claude token is stored") { try await broker.credentials().contains { $0["kind"] as? String == "claude_token" } }
         tap("continue")
 
         // Pair: one command with its code; the machine checks in and waits for approval.
@@ -412,24 +405,25 @@ final class SchedulesTests: AppCase {
 }
 
 final class CredentialsTests: AppCase {
-    func testAddAnAPIKey() async throws {
+    func testAddAnEnvironmentVariable() async throws {
         try XCTSkipIf(wide)
         try await broker.onboarded()
         try await launch()
         openMachines("credentials")
         tap("add-credential")
-        tap("type-api_key")
+        XCTAssertFalse(el("type-api_key").exists)
+        tap("type-env_var")
         tap("sheet-primary")
-        type("cred-name", "openrouter/api-key")
-        type("cred-value", "sk-or-test-1234")
+        type("cred-name", "DEPLOY_TOKEN")
+        type("cred-value", "dt-test-1234")
         tap("sheet-primary")
         tap("sheet-primary")
-        see(text("openrouter/api-key"))
+        see(text("DEPLOY_TOKEN"))
         let back = app.navigationBars.buttons["BackButton"].firstMatch
         if back.exists { back.tap() }
         see(el("credential-row"))
-        try await eventually("the key is stored") {
-            try await broker.credentials().contains { $0["name"] as? String == "openrouter/api-key" && $0["env"] as? String == "dev" }
+        try await eventually("the variable is stored") {
+            try await broker.credentials().contains { $0["name"] as? String == "DEPLOY_TOKEN" && $0["kind"] as? String == "env_var" && $0["env"] as? String == "dev" }
         }
     }
 }

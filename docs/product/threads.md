@@ -10,7 +10,7 @@ stateDiagram-v2
   working --> review_ready: turn ends with outputs
   working --> needs_you: turn ends with a question open, sign-in, confirmation wait
   needs_you --> working: answered
-  working --> paused: you pause / limit without key
+  working --> paused: you pause / a limit
   paused --> working: resume / fits again / limit reset
   working --> failed: turn error, run failed
   review_ready --> done: resolve
@@ -165,10 +165,11 @@ needs = { kind: computer|code|capability, os?: macos|linux|windows, apps?: [...]
 **Filter:** approved and online; role fits the kind (`code` work runs on `code` or `computer` machines, `computer`
 work only on `computer`, `capability` only on nodes); allowed for the project (`Project.machines`, empty = all) and
 environment; OS and apps match; holds every named secret (a credential counts as held on every machine its scope
-allows); has a harness that is allowed there, matches the thread's fixed harness if any, and has room on its login
-(parallel cap, limits, keys, spend cap); for scripts, can sandbox or allows host scripts; fewer than `capacity` runs
-mid-turn (default 4). The computer-use agent is offered only for `computer` work, and the script runner only for
-schedule scripts.
+allows); has a harness that is allowed there, matches the thread's fixed harness if any, and has room (parallel cap,
+the meter of what that computer runs it on not at its limit, spend cap on a key); Gemini CLI and the computer-use
+agent only where the computer's sign-in row says it has their key ([agents.md](agents.md#what-the-broker-sees)); for
+scripts, can sandbox or allows host scripts; fewer than `capacity` runs mid-turn (default 4). The computer-use agent
+is offered only for `computer` work, and the script runner only for schedule scripts.
 
 **Rank:** preference (`needs.prefer`: the machine the thread last ran on comes first, so a resume keeps its native
 session; then what the coordinator passed, e.g. from an `@mention` in your message; a schedule's pinned machine) >
@@ -177,7 +178,9 @@ already has the repo > idle > least busy > a `code` machine over a `computer` on
 
 **Nothing fits:** the thread is `paused` with the most common reason and its fix. Paused threads are tried again
 whenever a place may have opened: a machine joins or changes scope, a turn ends, a run ends or is lost, a thread is
-paused or resolved, a sign-in or key changes, or a limit resets.
+paused or resolved, a computer's sign-in rows change, or a limit resets. Reasons and fixes include "No worker has a
+Gemini key" ("Set GEMINI_API_KEY in a worker's daemon environment"), "No agent login has room right now" ("It starts
+when a limit resets") and, for a missing secret, "Add \<names\> in Connections".
 
 Every placement is a `run.placed` event in thread Details ("Running on mac-mini · idle"). Machine and harness names
 stay out of the chat and the thread body.
@@ -191,7 +194,7 @@ When moves happen today:
 - the machine misses two heartbeats (30 s) and stays away for `-move-after` (default 1 minute) without a break: coming
   back and leaving again starts the wait over;
 - you remove (revoke) the machine;
-- a credential the run holds is revoked.
+- a credential the run holds is revoked (a connection included).
 
 A run mid-turn is marked `failed` and the thread is placed again (avoiding that machine) with "You are continuing on
 another computer", the last summary and the checklist. A run between turns just closes; the next message starts on

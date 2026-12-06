@@ -801,8 +801,7 @@ type CoordinatorHost struct {
 	state   protoimpl.MessageState `protogen:"open.v1"`
 	Harness string                 `protobuf:"bytes,1,opt,name=harness,proto3" json:"harness,omitempty"`
 	Model   string                 `protobuf:"bytes,2,opt,name=model,proto3" json:"model,omitempty"`
-	Login   string                 `protobuf:"bytes,3,opt,name=login,proto3" json:"login,omitempty"`
-	// Set by the broker when no stored login or key can run this model; never saved.
+	// Set by the broker when no computer that can host says it is signed in to this agent; never saved.
 	NoLogin       bool `protobuf:"varint,4,opt,name=no_login,json=noLogin,proto3" json:"no_login,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -848,13 +847,6 @@ func (x *CoordinatorHost) GetHarness() string {
 func (x *CoordinatorHost) GetModel() string {
 	if x != nil {
 		return x.Model
-	}
-	return ""
-}
-
-func (x *CoordinatorHost) GetLogin() string {
-	if x != nil {
-		return x.Login
 	}
 	return ""
 }
@@ -935,12 +927,11 @@ const file_protocol_v1_settings_proto_rawDesc = "" +
 	"listedOnly\x1a=\n" +
 	"\x0fListedOnlyEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
-	"\x05value\x18\x02 \x01(\bR\x05value:\x028\x01\"r\n" +
+	"\x05value\x18\x02 \x01(\bR\x05value:\x028\x01\"b\n" +
 	"\x0fCoordinatorHost\x12\x18\n" +
 	"\aharness\x18\x01 \x01(\tR\aharness\x12\x14\n" +
-	"\x05model\x18\x02 \x01(\tR\x05model\x12\x14\n" +
-	"\x05login\x18\x03 \x01(\tR\x05login\x12\x19\n" +
-	"\bno_login\x18\x04 \x01(\bR\anoLoginB4Z2example.com/app/services/gen/protocolv1;protocolv1b\x06proto3"
+	"\x05model\x18\x02 \x01(\tR\x05model\x12\x19\n" +
+	"\bno_login\x18\x04 \x01(\bR\anoLoginJ\x04\b\x03\x10\x04B4Z2example.com/app/services/gen/protocolv1;protocolv1b\x06proto3"
 
 var (
 	file_protocol_v1_settings_proto_rawDescOnce sync.Once

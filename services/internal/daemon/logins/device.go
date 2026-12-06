@@ -45,7 +45,7 @@ func (f *SignIn) waiting() bool {
 	return f.waiters > 0
 }
 
-// Signer is one harness's ChatGPT sign-in on this machine.
+// Signer is one harness's own device sign-in on this machine.
 type Signer struct {
 	Harness  string
 	Bin      string
@@ -188,7 +188,8 @@ func (d *Service) For(s Signer) *SignIn {
 func (d *Service) OfferCodex() {
 	s := d.CodexSigner()
 	marker := filepath.Join(d.dir, "codex-login-offered")
-	if s.Bin == "" {
+	// With a key in the daemon's environment Codex runs on that: nobody is asked to sign in.
+	if s.Bin == "" || HasKey("codex") {
 		return
 	}
 	prev, err := os.ReadFile(marker)

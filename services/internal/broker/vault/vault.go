@@ -85,22 +85,3 @@ func (v *Vault) Get(ctx context.Context, kind, name, env string) ([]byte, error)
 	}
 	return v.unseal(ctx, c.Kind+"/"+c.Name+"/"+c.Env, c.ValueSealed)
 }
-
-// Find reads the newest credential of a kind for a provider.
-func (v *Vault) Find(ctx context.Context, kind, provider string) ([]byte, error) {
-	c, err := v.q.FindCredentialSealed(ctx, store.FindCredentialSealedParams{Kind: kind, Provider: provider})
-	if err != nil {
-		return nil, err
-	}
-	return v.unseal(ctx, c.Kind+"/"+c.Name+"/"+c.Env, c.ValueSealed)
-}
-
-// FindNamed is Find plus the credential's name and environment, for lease records.
-func (v *Vault) FindNamed(ctx context.Context, kind, provider string) (name, env string, value []byte, err error) {
-	c, err := v.q.FindCredentialSealed(ctx, store.FindCredentialSealedParams{Kind: kind, Provider: provider})
-	if err != nil {
-		return "", "", nil, err
-	}
-	value, err = v.unseal(ctx, c.Kind+"/"+c.Name+"/"+c.Env, c.ValueSealed)
-	return c.Name, c.Env, value, err
-}

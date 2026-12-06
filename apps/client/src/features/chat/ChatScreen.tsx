@@ -43,10 +43,7 @@ export function ChatScreen({ project, pane }: { project: string; pane?: ReactNod
   const pick = async (harness: string, model: string) => {
     const st = settings.data;
     if (!st) return;
-    const kept = st.coordinatorHosts.find((h) => h.harness === harness);
-    const login =
-      kept?.login ?? (harness === "opencode" && !model.startsWith("openai/") ? "api_key" : "subscription");
-    const host = { $typeName: "protocol.v1.CoordinatorHost" as const, harness, model, login, noLogin: false };
+    const host = { $typeName: "protocol.v1.CoordinatorHost" as const, harness, model, noLogin: false };
     const rest = st.coordinatorHosts.filter((h) => h.harness !== harness);
     await c.request("settingsSet", { ...st, coordinatorHosts: [host, ...rest] });
     settings.reload();

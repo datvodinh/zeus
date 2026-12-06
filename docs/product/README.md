@@ -11,7 +11,7 @@ updates it in the same pull request. What is designed but not built is in [gaps.
 | [coordinator.md](coordinator.md) | The coordinator: the machine it runs on, wakes, context pack, hosts and failover, its tools, project memory |
 | [threads.md](threads.md) | Thread and run lifecycle, questions, message actions, pull requests and changes, steps, placement, moves and checkpoints, schedules |
 | [machines.md](machines.md) | Machine roles, pairing, the daemon on each machine, capability nodes, self-update |
-| [agents.md](agents.md) | The harness adapters, shared sign-ins and limits, model lists, computer use and its desktops, scripts |
+| [agents.md](agents.md) | The harness adapters, sign-ins on each worker and limits, model lists, computer use and its desktops, scripts |
 | [apps.md](apps.md) | Clients: the landing page, the shared Rust core, web app, desktop shell, iPhone, iPad and Mac apps, the design system |
 | [design/](design/README.md) | The design system (principles, colors and type, layout, components, states, checklist) and the mascot |
 | [run-a-broker.md](run-a-broker.md) | Deployment and operations: build, flags, environment, first owner, TLS, data folder, backups, upgrades |

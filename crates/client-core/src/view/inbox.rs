@@ -189,8 +189,6 @@ pub struct LoginVm {
     pub code: String,
     pub url: String,
     pub expires_ms: i64,
-    /// The page shows a code to paste back here (`LoginCode`) instead of one to type there.
-    pub paste: bool,
     /// When the sign-in started waiting on you.
     pub created_ms: i64,
 }

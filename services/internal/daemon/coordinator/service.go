@@ -6,7 +6,6 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
-	"maps"
 	"os"
 	"path/filepath"
 	"strings"
@@ -16,6 +15,7 @@ import (
 
 	pb "example.com/app/services/gen/protocolv1"
 	"example.com/app/services/internal/common/mcpstdio"
+	"example.com/app/services/internal/common/modelkeys"
 	"example.com/app/services/internal/common/toolsock"
 	"example.com/app/services/internal/common/wire"
 	"example.com/app/services/internal/harness"
@@ -34,8 +34,6 @@ type Config struct {
 	WakeTimeout time.Duration
 	// Home holds the hosts' own folders (homes/<harness>), apart from the person's config.
 	Home string
-	// OpenGrant opens a shared sign-in sealed for this computer.
-	OpenGrant func(l *pb.Lease, harness, ref string) (*pb.LoginGrant, error)
 	// Clones holds the clone of each project's repository this computer coordinates (<state>/project/repos).
 	// Empty keeps none.
 	Clones string
@@ -238,48 +236,45 @@ func (s *Service) RunWake(ctx context.Context, conn *wire.Conn, w *pb.Wake) {
 	}
 }
 
-// lease asks for the host's model login for one wake: a key from the broker, or the shared sign-in one of your
-// computers keeps, sealed for this one.
-func (s *Service) lease(ctx context.Context, conn *wire.Conn, wake string, host *pb.CoordinatorHost, kinds ...string) map[string]string {
-	env := map[string]string{}
-	res, err := conn.Call(ctx, &pb.Request{Params: &pb.Request_LeaseGet{LeaseGet: &pb.LeaseGet{Kinds: append([]string{host.Harness}, kinds...), Model: host.Model, Ref: wake}}})
-	if err != nil || res.GetLease() == nil {
-		return env
-	}
-	l := res.GetLease()
-	maps.Copy(env, l.Env)
-	if len(l.Sealed) > 0 && s.cfg.OpenGrant != nil {
-		if g, err := s.cfg.OpenGrant(l, host.Harness, wake); err == nil {
-			maps.Copy(env, g.Env)
-		} else {
-			s.log.Warn("shared sign-in not opened", "wake", wake, "err", err)
-		}
-	}
-	return env
-}
-
-// hostLogin leases the host's model login for this wake. OpenCode gets the provider key, which its adapter writes
-// to a file in the host's own folder for this turn only, or for OpenAI models the ChatGPT sign-in OpenCode keeps
-// there. A model with neither is no_login, and the broker passes over the host.
+// hostLogin settles what the host runs on for this wake, which is always this computer's own: the broker sends no
+// sign-in and no key. Claude Code and Codex run on the sign-in the computer has (or a key their CLI reads from the
+// daemon's environment itself). Gemini CLI runs on GEMINI_API_KEY from the daemon's environment. OpenCode on an
+// OpenAI model runs on the ChatGPT sign-in it keeps in the host's own folder, or on OPENAI_API_KEY, and starts the
+// device sign-in when it has neither; on any other provider it runs on that provider's key from the daemon's
+// environment, which its adapter writes to a file in the host's own folder for this turn only; its free models need
+// nothing. A model with none of these is no_login, and the broker passes over the host.
 func (s *Service) hostLogin(ctx context.Context, conn *wire.Conn, wake string, host *pb.CoordinatorHost) (map[string]string, string, error) {
-	if host.Harness != "opencode" {
-		return s.lease(ctx, conn, wake, host), "", nil
+	env := map[string]string{}
+	key := func(provider, variable string) error {
+		if k := os.Getenv(variable); k != "" {
+			env[variable] = k
+			return nil
+		}
+		return fmt.Errorf("No %s key on this computer: set %s in the daemon's environment", provider, variable) //nolint:staticcheck // ST1005: shown to the person as it is, a sentence of its own
+	}
+	switch host.Harness {
+	case "gemini-cli":
+		return env, "", key("Gemini", "GEMINI_API_KEY")
+	case "opencode":
+	default:
+		return env, "", nil
 	}
 	home := filepath.Join(s.cfg.Home, "homes", host.Harness)
 	provider, _, _ := strings.Cut(host.Model, "/")
-	if provider == "opencode" {
-		return map[string]string{}, home, nil
+	variable := modelkeys.ByProvider[provider]
+	switch {
+	case provider == "opencode":
+		return env, home, nil
+	case provider == "openai" && acp.OpenCodeSignedIn(home):
+		return env, home, nil
+	case variable == "":
+		return env, home, fmt.Errorf("no login for %s", host.Model)
 	}
-	if provider == "openai" && host.Login != "api_key" {
-		if acp.OpenCodeSignedIn(home) {
-			return map[string]string{}, home, nil
-		}
+	if provider == "openai" {
+		// Not signed in to ChatGPT yet: the sign-in starts beside, and this turn takes the key if the computer has one.
 		s.signIn(ctx, conn, wake, home)
 	}
-	if env := s.lease(ctx, conn, wake, host, "api_key"); len(env) > 0 {
-		return env, home, nil
-	}
-	return nil, "", fmt.Errorf("no login for %s", host.Model)
+	return env, home, key(provider, variable)
 }
 
 func wakePrompt(w *pb.Wake) string {
@@ -298,7 +293,7 @@ func wakePrompt(w *pb.Wake) string {
 }
 
 // signIn starts OpenCode's ChatGPT device sign-in in the coordinator's own OpenCode folder; the code waits in the
-// Inbox ("Sign in to ChatGPT in OpenCode for the coordinator"). Wakes meanwhile use an API key or pass over the host.
+// Inbox ("Sign in to ChatGPT in OpenCode for the coordinator"). Wakes meanwhile pass over the host.
 // Its reports carry the wake as their run, which tells the broker they are the coordinator's.
 func (s *Service) signIn(ctx context.Context, conn *wire.Conn, wake, home string) {
 	unavailable := filepath.Join(home, "chatgpt-unavailable")

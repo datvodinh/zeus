@@ -10,31 +10,6 @@ import (
 	"pgregory.net/rapid"
 )
 
-// Bug: the first thread on a paired server failed with "Not logged in". Every Claude Code run got its own config
-// folder whenever its environment was not empty, and the environment always holds the git and proxy variables, so
-// a run with no stored token never saw the machine's own sign-in (PR 34, 7ff49df).
-// Property: whatever else is in the environment, a run gets its own folder exactly when the daemon brings the
-// login (a leased token or the key helper).
-func TestOwnHomeOnlyForALoginTheDaemonBrings(t *testing.T) {
-	rapid.Check(t, func(t *rapid.T) {
-		env := rapid.MapOfN(rapid.StringMatching(`[A-Z][A-Z_]{0,14}`), rapid.String(), 0, 8).Draw(t, "env")
-		for _, k := range []string{"GIT_CONFIG_GLOBAL", "HTTPS_PROXY", "CLAUDE_CODE_DISABLE_AUTO_MEMORY"} {
-			if rapid.Bool().Draw(t, k) {
-				env[k] = "1"
-			}
-		}
-		delete(env, "CLAUDE_CODE_OAUTH_TOKEN")
-		token := rapid.OneOf(rapid.Just(""), rapid.StringMatching(`sk-[a-z0-9]{4,12}`)).Draw(t, "token")
-		if token != "" || rapid.Bool().Draw(t, "empty token set") {
-			env["CLAUDE_CODE_OAUTH_TOKEN"] = token
-		}
-		helper := rapid.Bool().Draw(t, "key helper")
-		if got, want := ownHome(env, helper), token != "" || helper; got != want {
-			t.Fatalf("own folder %v, want %v (token %q, helper %v, env %v)", got, want, token, helper, env)
-		}
-	})
-}
-
 // Bug: part of the same fix (PR 34). A thread that resumed under the other login, or in a new work folder, failed
 // to resume because its session was filed under the old one.
 // Property: for any session id and work folder, after the carry the session is where the new run looks for it with

@@ -1,35 +1,29 @@
 import type { Agent } from "@app/protocol";
 import { Sheet, Toggle } from "@app/ui";
 import { useState } from "react";
-import { AddCredentialSheet } from "../../../components/credentials/AddCredentialSheet.tsx";
 import { Grp } from "../../../components/form/Grp.tsx";
 import { MCell } from "../../../components/form/MCell.tsx";
 import { ModelPopup } from "../../../components/form/ModelPopup.tsx";
 import { PickCell } from "../../../components/form/PickCell.tsx";
 import { Popup } from "../../../components/form/Popup.tsx";
 import { SheetFoot } from "../../../components/form/SheetFoot.tsx";
-import { useClient, useLoad, useView } from "../../../hooks/useClient.ts";
+import { useClient, useView } from "../../../hooks/useClient.ts";
 import { harnessName } from "../../../lib/names.ts";
-import { harnessList, providerOf, subscriptionName } from "./agents.ts";
+import { harnessList } from "./agents.ts";
+import { SignedInOn } from "./SignedInOn.tsx";
 
-/** Add an Agent: harness, model and key, defaults. */
+/** Add an Agent: harness, model and where it is signed in, defaults. */
 export function AddAgentSheet({ onClose, onSaved }: { onClose: () => void; onSaved: (a: Agent) => void }) {
   const c = useClient();
   const fleet = useView(["fleet"], (c) => c.core.fleet());
-  const creds = useLoad((c) => c.call("credentialList", {}, "credentials"), []);
   const [step, setStep] = useState(0);
   const [harness, setHarness] = useState("opencode");
   const [model, setModel] = useState("");
-  const [login, setLogin] = useState("api_key");
-  const [loginEnv, setLoginEnv] = useState("");
   const [machines, setMachines] = useState<string[]>([]);
   const [auto, setAuto] = useState({ autoTests: true, autoEdits: true, autoPackages: false });
   const [max, setMax] = useState(2);
-  const [newKey, setNewKey] = useState(false);
   const [err, setErr] = useState("");
-  const keys = (creds.data?.credentials ?? []).filter((cr) => cr.kind === "api_key");
   const approved = fleet.machines.filter((m) => m.status === "approved");
-  const hasSub = harness === "claude-code" || harness === "codex" || harness === "computer-use";
   const save = async () => {
     try {
       const r = await c.call(
@@ -39,8 +33,6 @@ export function AddAgentSheet({ onClose, onSaved }: { onClose: () => void; onSav
             id: "",
             harness,
             model,
-            login,
-            loginEnv: login === "api_key" ? loginEnv : "",
             machines: machines.length === approved.length ? [] : machines,
             maxParallel: max,
             ...auto,
@@ -67,9 +59,6 @@ export function AddAgentSheet({ onClose, onSaved }: { onClose: () => void; onSav
                 onPick={() => {
                   setHarness(h);
                   setModel("");
-                  setLogin(
-                    h === "claude-code" || h === "codex" || h === "computer-use" ? "subscription" : "api_key",
-                  );
                 }}
                 testId={`harness-${h}`}
               />
@@ -84,29 +73,8 @@ export function AddAgentSheet({ onClose, onSaved }: { onClose: () => void; onSav
                 right={<ModelPopup harness={harness} value={model} onChange={setModel} />}
               />
             </Grp>
-            <Grp head="Key">
-              {hasSub && (
-                <PickCell
-                  label={subscriptionName[providerOf(harness)] ?? "Subscription"}
-                  on={login === "subscription"}
-                  onPick={() => setLogin("subscription")}
-                />
-              )}
-              {keys.map((k) => (
-                <PickCell
-                  key={`${k.name}:${k.env}`}
-                  label={<span className="mono">{k.name}</span>}
-                  on={login === "api_key" && loginEnv === k.name}
-                  onPick={() => {
-                    setLogin("api_key");
-                    setLoginEnv(k.name);
-                  }}
-                />
-              ))}
-              <MCell
-                label={<span style={{ color: "var(--l1)" }}>Add a New Key…</span>}
-                onClick={() => setNewKey(true)}
-              />
+            <Grp head="Signed in">
+              <SignedInOn harness={harness} />
             </Grp>
           </>
         )}
@@ -183,7 +151,6 @@ export function AddAgentSheet({ onClose, onSaved }: { onClose: () => void; onSav
           back={step ? "Back" : "Cancel"}
           onBack={() => (step ? setStep(step - 1) : onClose())}
           primary={step === 2 ? "Add Agent" : "Continue"}
-          disabled={step === 1 && login === "api_key" && !loginEnv}
           onPrimary={() => {
             if (step === 1 && !machines.length) setMachines(approved.map((m) => m.name));
             if (step === 2) void save();
@@ -191,18 +158,6 @@ export function AddAgentSheet({ onClose, onSaved }: { onClose: () => void; onSav
           }}
         />
       </div>
-      {newKey && (
-        <AddCredentialSheet
-          initialKind="api_key"
-          onClose={() => setNewKey(false)}
-          onSaved={(k) => {
-            setNewKey(false);
-            creds.reload();
-            setLogin("api_key");
-            setLoginEnv(k.split(":")[1] ?? "");
-          }}
-        />
-      )}
     </Sheet>
   );
 }

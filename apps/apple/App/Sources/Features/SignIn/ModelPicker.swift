@@ -7,7 +7,7 @@ import SwiftUI
     import UIKit
 #endif
 
-/// Model: what the harness's CLI lists for the sign-in its runs use, "Default" first (design system 38).
+/// Model: what the harness's CLI lists on a worker, "Default" first (design system 38).
 struct ModelPicker: View {
     @Environment(Client.self) private var client
     @Environment(\.dismiss) private var dismiss
@@ -24,15 +24,6 @@ struct ModelPicker: View {
 
     /// The agent whose models are listed: the one chosen in the Agent row, else the one in use.
     private var agent: String { chosen.isEmpty ? (harness.isEmpty ? agents.first ?? "claude-code" : harness) : chosen }
-
-    /// A provider group's label: its display name, with the plan when OpenAI runs on the ChatGPT sign-in.
-    private func head(_ provider: String) -> String {
-        let name = SignIn.providerName(provider)
-        if provider.lowercased() == "openai", let l = client.logins[agent], SignIn.signedIn(l), l.kind == "subscription" {
-            return "\(name) \u{00B7} \(SignIn.plan(l))"
-        }
-        return name
-    }
 
     var body: some View {
         let models = (list?.models ?? []).filter { !$0.hidden }
@@ -76,7 +67,7 @@ struct ModelPicker: View {
                     } else {
                         Group2 { row(id: "", name: "Default", desc: defaultWords(models), isDefault: false) }
                         ForEach(groups(models), id: \.provider) { g in
-                            Group2(head: agent == "opencode" ? head(g.provider) : nil) {
+                            Group2(head: agent == "opencode" ? SignIn.providerName(g.provider) : nil) {
                                 ForEach(Array(g.models.enumerated()), id: \.element.id) { i, m in
                                     if i > 0 { Sep() }
                                     row(id: m.id, name: m.name.isEmpty ? m.id : m.name, desc: m.description_p, isDefault: m.isDefault)

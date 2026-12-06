@@ -32,6 +32,8 @@ message Frame {
 
 // Request is answered by exactly one Response with the same id.
 message Request {
+  // Sign-ins the broker ran or handed on (removed 2026-12-06: a sign-in is made on its worker and stays there).
+  reserved 67, 89, 117, 118, 119, 120, 121, 152;
   string id = 1;
   // Method name, e.g. chat.send. Mirrors the params case.
   string method = 2;
@@ -99,12 +101,6 @@ message Request {
     ProjectRead project_read = 114;
     ProjectFlags project_flags = 115;
     ModelsList models_list = 116;
-    LoginList login_list = 117;
-    LoginStart login_start = 118;
-    LoginAnswer login_answer = 119;
-    LoginCancel login_cancel = 120;
-    LoginEnd login_end = 121;
-    LoginCode login_code = 89;
     MessageReact message_react = 130;
     MessageEdit message_edit = 131;
     MessageDelete message_delete = 132;
@@ -132,10 +128,8 @@ message Request {
     CapabilityResult capability_result = 64;
     DesktopReport desktop_report = 65;
     ModelsReport models_report = 66;
-    LoginFileChanged login_file_changed = 67;
     DiffReport diff_report = 68;
     EditorReport editor_report = 69;
-    LoginSealed login_sealed = 152;
     // coordinator
     CoordHello coord_hello = 80;
     WakeDone wake_done = 81;
@@ -160,6 +154,8 @@ message Request {
 
 // Response answers the Request with the same id.
 message Response {
+  // Sign-ins the broker ran or handed on (removed 2026-12-06: a sign-in is made on its worker and stays there).
+  reserved 48, 49;
   string id = 1;
   bool ok = 2;
   ErrorInfo error = 3;
@@ -204,8 +200,6 @@ message Response {
     Steps steps = 45;
     Questions questions = 46;
     Models models = 47;
-    Logins logins = 48;
-    Login login = 49;
     CoordToolResult coord_tool_result = 50;
     PullRequest pull_request = 51;
     ChangedFiles changed_files = 52;
@@ -219,6 +213,8 @@ message Response {
 
 // Event is pushed without a request.
 message Event {
+  // Sign-ins the broker ran or handed on (removed 2026-12-06: a sign-in is made on its worker and stays there).
+  reserved 25, 27, 28, 29, 32, 33;
   oneof kind {
     StreamEvent stream_event = 1;
     ScreenFrame screen_frame = 2;
@@ -235,15 +231,9 @@ message Event {
     DesktopOpen desktop_open = 19;
     DesktopClose desktop_close = 21;
     Wake wake = 20;
-    ClaudeSetup claude_setup = 25;
     ModelsProbe models_probe = 26;
-    LoginRun login_run = 27;
-    LoginRenew login_renew = 28;
-    LoginUpdated login_updated = 29;
     DiffGet diff_get = 30;
     RelayRequest relay_request = 31;
-    LoginSeal login_seal = 32;
-    LoginKeep login_keep = 33;
     HostFrame host_frame = 34;
     EditorStart editor_start = 35;
     EditorDial editor_dial = 36;

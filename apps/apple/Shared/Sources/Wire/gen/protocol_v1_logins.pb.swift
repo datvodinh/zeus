@@ -67,7 +67,7 @@ public nonisolated struct Protocol_V1_Models: Sendable {
 
   public var harness: String = String()
 
-  /// The sign-in the list was read with: subscription | api_key.
+  /// The sign-in the list was read with on that computer: subscription | api_key.
   public var login: String = String()
 
   public var models: [Protocol_V1_ModelInfo] = []
@@ -90,90 +90,6 @@ public nonisolated struct Protocol_V1_Models: Sendable {
   public init() {}
 }
 
-/// Login is one harness's sign-in, kept in the broker and shared by every computer (contract section 17).
-public nonisolated struct Protocol_V1_Login: Sendable {
-  // SwiftProtobuf.Message conformance is added in an extension below. See the
-  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
-  // methods supported on all messages.
-
-  /// login:<harness>
-  public var id: String = String()
-
-  public var harness: String = String()
-
-  /// subscription | api_key; empty when signed out.
-  public var kind: String = String()
-
-  /// Who is signed in (the account's email or name) and on which plan, as the sign-in says.
-  public var account: String = String()
-
-  public var plan: String = String()
-
-  /// ok | signing_in | expired | refused; empty when signed out.
-  public var state: String = String()
-
-  /// How runs get it: token (only the short-lived part, in memory) | file (the login file in the run's home) |
-  /// per_machine (each computer's own sign-in, the fallback).
-  public var delivery: String = String()
-
-  public var expiresMs: Int64 = 0
-
-  public var renewedMs: Int64 = 0
-
-  /// One line for the harness row (why it is refused, which computer holds a per_machine sign-in).
-  public var hint: String = String()
-
-  /// What Sign In offers for this harness, in order.
-  public var methods: [Protocol_V1_LoginMethod] = []
-
-  public var unknownFields = SwiftProtobuf.UnknownStorage()
-
-  public init() {}
-}
-
-/// LoginMethod is one way to sign in to a harness, the way its CLI offers it.
-public nonisolated struct Protocol_V1_LoginMethod: Sendable {
-  // SwiftProtobuf.Message conformance is added in an extension below. See the
-  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
-  // methods supported on all messages.
-
-  public var id: String = String()
-
-  public var label: String = String()
-
-  /// subscription (the CLI's own sign-in on a computer) | token (paste a token) | api_key (paste a key)
-  public var kind: String = String()
-
-  /// The terminal command the sign-in is, shown under the sheet's title.
-  public var command: String = String()
-
-  /// For api_key: the provider the key is for.
-  public var provider: String = String()
-
-  public var unknownFields = SwiftProtobuf.UnknownStorage()
-
-  public init() {}
-}
-
-/// LoginToken is the short-lived part of a shared sign-in, for a run whose CLI takes a token in memory.
-public nonisolated struct Protocol_V1_LoginToken: Sendable {
-  // SwiftProtobuf.Message conformance is added in an extension below. See the
-  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
-  // methods supported on all messages.
-
-  public var accessToken: String = String()
-
-  public var accountID: String = String()
-
-  public var plan: String = String()
-
-  public var expiresMs: Int64 = 0
-
-  public var unknownFields = SwiftProtobuf.UnknownStorage()
-
-  public init() {}
-}
-
 /// ModelsList returns a harness's model catalog. refresh asks a computer's CLI again even when the list is new.
 public nonisolated struct Protocol_V1_ModelsList: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
@@ -189,18 +105,14 @@ public nonisolated struct Protocol_V1_ModelsList: Sendable {
   public init() {}
 }
 
-/// ModelsProbe, broker to daemon: list this harness's models with its CLI, signed in as runs are, and answer with
-/// ModelsReport. env is the login's lease, as LeaseGet gives a run.
+/// ModelsProbe, broker to daemon: list this harness's models with its CLI, signed in as its runs on this computer
+/// are, and answer with ModelsReport.
 public nonisolated struct Protocol_V1_ModelsProbe: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
 
   public var harness: String = String()
-
-  public var login: String = String()
-
-  public var env: Dictionary<String,String> = [:]
 
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
@@ -229,13 +141,14 @@ public nonisolated struct Protocol_V1_ModelsReport: Sendable {
   fileprivate var _models: Protocol_V1_Models? = nil
 }
 
-/// CredentialSet stores a secret or login token. Values are write-only.
+/// CredentialSet stores a secret for an outside system. Values are write-only. Never a model sign-in or key: those
+/// stay on the worker.
 public nonisolated struct Protocol_V1_CredentialSet: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
 
-  /// claude_token | api_key | env_var | ssh_key | login | github_token
+  /// connection | env_var | ssh_key | login | github_token | secret
   public var kind: String = String()
 
   public var name: String = String()
@@ -257,6 +170,30 @@ public nonisolated struct Protocol_V1_CredentialSet: Sendable {
   public var leaseS: Int32 = 0
 
   public var askEachTime: Bool = false
+
+  /// A connection: what outside system it connects to and what for, in your words. Agents read it to work out how to
+  /// connect; it is never a secret.
+  public var description_p: String = String()
+
+  /// A connection's values, each the variable a run gets it as. They replace the stored set: a key left out is
+  /// removed, and an empty value keeps the stored one. None at all keeps every value (a change of scope only).
+  public var values: [Protocol_V1_CredentialValue] = []
+
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  public init() {}
+}
+
+/// CredentialValue is one value of a connection: the variable it reaches a run as, and the value (write-only).
+public nonisolated struct Protocol_V1_CredentialValue: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  /// An environment variable name: capitals, digits and _, not starting with a digit.
+  public var key: String = String()
+
+  public var value: String = String()
 
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
@@ -293,7 +230,7 @@ public nonisolated struct Protocol_V1_CredentialList: Sendable {
   public init() {}
 }
 
-/// LeaseGet asks for a run's short-lived credentials.
+/// LeaseGet asks for the secrets a run's thread needs (its connections), short-lived.
 public nonisolated struct Protocol_V1_LeaseGet: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
@@ -301,21 +238,13 @@ public nonisolated struct Protocol_V1_LeaseGet: Sendable {
 
   public var run: String = String()
 
-  /// model (the run's login and secrets) | api_key (only the key, for the key helper)
-  public var kinds: [String] = []
-
-  /// The coordinator host's model, for a harness that takes any provider.
-  public var model: String = String()
-
-  /// With no run: the coordinator turn (wake) the lease is for. A shared sign-in is sealed for that turn.
-  public var ref: String = String()
-
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public init() {}
 }
 
-/// Lease is environment variables for one process, plus when they expire.
+/// Lease is the secrets a run asked for, as environment variables for one process, and when they expire. It never
+/// carries a model sign-in or key: an agent runs on what its own computer is signed in with.
 public nonisolated struct Protocol_V1_Lease: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
@@ -325,64 +254,9 @@ public nonisolated struct Protocol_V1_Lease: Sendable {
 
   public var expiresMs: Int64 = 0
 
-  /// subscription | api_key
-  public var login: String = String()
-
-  /// The API key is not in env: the harness reads it through the daemon's key helper (Claude Code apiKeyHelper),
-  /// which asks the broker each time, so the key stays out of the process environment and stops with the run.
-  public var keyHelper: Bool = false
-
-  /// A shared sign-in (contract section 17). The broker holds none: sealed is a LoginGrant the computer that keeps
-  /// the sign-in sealed for the computer asking, and keeper is that computer's key, for sending a renewed file back.
-  public var loginID: String = String()
-
-  public var sealed: Data = Data()
-
-  public var keeper: Protocol_V1_BoxKey {
-    get {_keeper ?? Protocol_V1_BoxKey()}
-    set {_keeper = newValue}
-  }
-  /// Returns true if `keeper` has been explicitly set.
-  public var hasKeeper: Bool {self._keeper != nil}
-  /// Clears the value of `keeper`. Subsequent reads from it will return its default value.
-  public mutating func clearKeeper() {self._keeper = nil}
-
-  /// away: the sign-in is fine, but the computer that keeps it is off (its name), so this lease carries none.
-  public var away: String = String()
-
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public init() {}
-
-  fileprivate var _keeper: Protocol_V1_BoxKey? = nil
-}
-
-/// LoginGrant is what a run needs from a shared sign-in. Only the computer it was sealed for can read it.
-public nonisolated struct Protocol_V1_LoginGrant: Sendable {
-  // SwiftProtobuf.Message conformance is added in an extension below. See the
-  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
-  // methods supported on all messages.
-
-  /// The short-lived token (Codex), the login file for the run's home (Grok Build, OpenCode), or variables for the
-  /// process (Claude Code's token).
-  public var token: Protocol_V1_LoginToken {
-    get {_token ?? Protocol_V1_LoginToken()}
-    set {_token = newValue}
-  }
-  /// Returns true if `token` has been explicitly set.
-  public var hasToken: Bool {self._token != nil}
-  /// Clears the value of `token`. Subsequent reads from it will return its default value.
-  public mutating func clearToken() {self._token = nil}
-
-  public var file: String = String()
-
-  public var env: Dictionary<String,String> = [:]
-
-  public var unknownFields = SwiftProtobuf.UnknownStorage()
-
-  public init() {}
-
-  fileprivate var _token: Protocol_V1_LoginToken? = nil
 }
 
 /// BoxKey is the key a computer takes sealed messages on: an X25519 key signed by its machine key, with the machine
@@ -407,8 +281,8 @@ public nonisolated struct Protocol_V1_BoxKey: Sendable {
   public init() {}
 }
 
-/// UsageReport is a harness rate-limit sample.
-/// LoginReport is a device-code sign-in on this machine (login.required in the Inbox), or its end.
+/// LoginReport is a device-code sign-in running on this machine (login.required in the Inbox), or its end. The
+/// sign-in is the CLI's own and what it produces stays on the machine: the broker passes the code and the page on.
 public nonisolated struct Protocol_V1_LoginReport: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
@@ -430,287 +304,8 @@ public nonisolated struct Protocol_V1_LoginReport: Sendable {
   /// run is the run waiting on it, if any.
   public var run: String = String()
 
-  /// paste: the sign-in page shows a code you paste back (LoginCode), as Claude's setup-token does.
-  public var paste: Bool = false
-
-  /// login_id: this report belongs to a sign-in the app started (LoginRun) or a renewal (LoginRenew).
-  public var loginID: String = String()
-
   /// Why it failed, in the CLI's words.
   public var error: String = String()
-
-  /// renewed: the report answers LoginRenew, or follows a renewed file a run sent back (LoginKeep).
-  public var renewed: Bool = false
-
-  /// With done and ok: this computer now keeps the sign-in. What it read from it, never the sign-in itself.
-  public var account: String = String()
-
-  public var plan: String = String()
-
-  public var tokenExpiresMs: Int64 = 0
-
-  public var unknownFields = SwiftProtobuf.UnknownStorage()
-
-  public init() {}
-}
-
-/// LoginList lists every harness's sign-in and what Sign In offers for it.
-public nonisolated struct Protocol_V1_LoginList: Sendable {
-  // SwiftProtobuf.Message conformance is added in an extension below. See the
-  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
-  // methods supported on all messages.
-
-  public var unknownFields = SwiftProtobuf.UnknownStorage()
-
-  public init() {}
-}
-
-public nonisolated struct Protocol_V1_Logins: Sendable {
-  // SwiftProtobuf.Message conformance is added in an extension below. See the
-  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
-  // methods supported on all messages.
-
-  public var logins: [Protocol_V1_Login] = []
-
-  public var unknownFields = SwiftProtobuf.UnknownStorage()
-
-  public init() {}
-}
-
-/// LoginStart signs a harness in with one of its methods. A subscription method runs the CLI's own sign-in on one
-/// connected computer; its steps come as login.step on the fleet stream.
-public nonisolated struct Protocol_V1_LoginStart: Sendable {
-  // SwiftProtobuf.Message conformance is added in an extension below. See the
-  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
-  // methods supported on all messages.
-
-  public var harness: String = String()
-
-  public var method: String = String()
-
-  public var unknownFields = SwiftProtobuf.UnknownStorage()
-
-  public init() {}
-}
-
-/// LoginAnswer answers the step shown: the code the page showed, a pasted token or key, or a picked option.
-public nonisolated struct Protocol_V1_LoginAnswer: Sendable {
-  // SwiftProtobuf.Message conformance is added in an extension below. See the
-  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
-  // methods supported on all messages.
-
-  public var id: String = String()
-
-  public var code: String = String()
-
-  public var choice: String = String()
-
-  public var method: String = String()
-
-  public var unknownFields = SwiftProtobuf.UnknownStorage()
-
-  public init() {}
-}
-
-/// LoginCancel stops a sign-in in progress (closing the sheet).
-public nonisolated struct Protocol_V1_LoginCancel: Sendable {
-  // SwiftProtobuf.Message conformance is added in an extension below. See the
-  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
-  // methods supported on all messages.
-
-  public var id: String = String()
-
-  public var unknownFields = SwiftProtobuf.UnknownStorage()
-
-  public init() {}
-}
-
-/// LoginEnd signs out: the broker's copy is deleted and runs on it pause.
-public nonisolated struct Protocol_V1_LoginEnd: Sendable {
-  // SwiftProtobuf.Message conformance is added in an extension below. See the
-  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
-  // methods supported on all messages.
-
-  public var id: String = String()
-
-  public var unknownFields = SwiftProtobuf.UnknownStorage()
-
-  public init() {}
-}
-
-/// LoginRun, broker to daemon: run the harness's own sign-in in a private folder, keep what it produced on this
-/// computer and report its steps and the end with LoginReport (login_id). code passes a pasted code on; with the
-/// method token it is the token to keep. stop ends it.
-public nonisolated struct Protocol_V1_LoginRun: Sendable {
-  // SwiftProtobuf.Message conformance is added in an extension below. See the
-  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
-  // methods supported on all messages.
-
-  public var id: String = String()
-
-  public var harness: String = String()
-
-  public var method: String = String()
-
-  public var code: String = String()
-
-  public var stop: Bool = false
-
-  public var unknownFields = SwiftProtobuf.UnknownStorage()
-
-  public init() {}
-}
-
-/// LoginRenew, broker to daemon (the computer that keeps the sign-in): make the CLI renew the kept login file in a
-/// private folder and report with LoginReport (login_id, renewed).
-public nonisolated struct Protocol_V1_LoginRenew: Sendable {
-  // SwiftProtobuf.Message conformance is added in an extension below. See the
-  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
-  // methods supported on all messages.
-
-  public var id: String = String()
-
-  public var harness: String = String()
-
-  public var unknownFields = SwiftProtobuf.UnknownStorage()
-
-  public init() {}
-}
-
-/// LoginFileChanged, daemon to broker: in file mode the CLI renewed the login file itself; this is now the only valid
-/// copy. It travels sealed for the computer that keeps the sign-in (Lease.keeper), and the broker passes it on.
-public nonisolated struct Protocol_V1_LoginFileChanged: Sendable {
-  // SwiftProtobuf.Message conformance is added in an extension below. See the
-  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
-  // methods supported on all messages.
-
-  public var id: String = String()
-
-  public var harness: String = String()
-
-  public var sealed: Data = Data()
-
-  public var unknownFields = SwiftProtobuf.UnknownStorage()
-
-  public init() {}
-}
-
-/// LoginSeal, broker to daemon (the computer that keeps the sign-in): seal what a run needs for the computer `to`.
-/// token is a relay token for this computer over harness, ref and the key; the answer is LoginSealed.
-public nonisolated struct Protocol_V1_LoginSeal: Sendable {
-  // SwiftProtobuf.Message conformance is added in an extension below. See the
-  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
-  // methods supported on all messages.
-
-  public var id: String = String()
-
-  public var harness: String = String()
-
-  /// The run or coordinator turn it is for.
-  public var ref: String = String()
-
-  public var to: Protocol_V1_BoxKey {
-    get {_to ?? Protocol_V1_BoxKey()}
-    set {_to = newValue}
-  }
-  /// Returns true if `to` has been explicitly set.
-  public var hasTo: Bool {self._to != nil}
-  /// Clears the value of `to`. Subsequent reads from it will return its default value.
-  public mutating func clearTo() {self._to = nil}
-
-  public var token: String = String()
-
-  public var unknownFields = SwiftProtobuf.UnknownStorage()
-
-  public init() {}
-
-  fileprivate var _to: Protocol_V1_BoxKey? = nil
-}
-
-/// LoginSealed answers LoginSeal: the LoginGrant sealed for that computer, or why not.
-public nonisolated struct Protocol_V1_LoginSealed: Sendable {
-  // SwiftProtobuf.Message conformance is added in an extension below. See the
-  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
-  // methods supported on all messages.
-
-  public var id: String = String()
-
-  public var sealed: Data = Data()
-
-  public var error: String = String()
-
-  public var unknownFields = SwiftProtobuf.UnknownStorage()
-
-  public init() {}
-}
-
-/// LoginKeep, broker to daemon (the computer that keeps the sign-in): a run elsewhere sent back a renewed login file,
-/// sealed for this computer. Keep it and report with LoginReport (login_id, renewed).
-public nonisolated struct Protocol_V1_LoginKeep: Sendable {
-  // SwiftProtobuf.Message conformance is added in an extension below. See the
-  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
-  // methods supported on all messages.
-
-  public var id: String = String()
-
-  public var harness: String = String()
-
-  public var sealed: Data = Data()
-
-  /// A relay token for this computer over harness and the sealed bytes.
-  public var token: String = String()
-
-  public var unknownFields = SwiftProtobuf.UnknownStorage()
-
-  public init() {}
-}
-
-/// LoginUpdated, broker to daemon: the shared sign-in changed or ended; drop what was written from it.
-public nonisolated struct Protocol_V1_LoginUpdated: Sendable {
-  // SwiftProtobuf.Message conformance is added in an extension below. See the
-  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
-  // methods supported on all messages.
-
-  public var id: String = String()
-
-  public var harness: String = String()
-
-  public var ended: Bool = false
-
-  /// forget: another computer keeps this sign-in now; drop the copy kept here.
-  public var forget: Bool = false
-
-  public var unknownFields = SwiftProtobuf.UnknownStorage()
-
-  public init() {}
-}
-
-/// LoginCode pastes the code a sign-in page showed into that sign-in (a login.required item with paste).
-public nonisolated struct Protocol_V1_LoginCode: Sendable {
-  // SwiftProtobuf.Message conformance is added in an extension below. See the
-  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
-  // methods supported on all messages.
-
-  /// The Inbox item id, login:<harness>:<machine>.
-  public var id: String = String()
-
-  public var code: String = String()
-
-  public var unknownFields = SwiftProtobuf.UnknownStorage()
-
-  public init() {}
-}
-
-/// ClaudeSetup, broker to daemon: start `claude setup-token` here (no code), or pass it the pasted code.
-public nonisolated struct Protocol_V1_ClaudeSetup: Sendable {
-  // SwiftProtobuf.Message conformance is added in an extension below. See the
-  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
-  // methods supported on all messages.
-
-  public var code: String = String()
-
-  /// stop ends the setup: a token was stored another way.
-  public var stop: Bool = false
 
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
@@ -792,6 +387,26 @@ public nonisolated struct Protocol_V1_CredentialInfo: Sendable {
   public var leases: [Protocol_V1_LeaseInfo] = []
 
   /// Last characters of the value, for recognition (never the value).
+  public var hint: String = String()
+
+  /// A connection's description and the variables its values reach a run as, with their hints.
+  public var description_p: String = String()
+
+  public var keys: [Protocol_V1_CredentialKey] = []
+
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  public init() {}
+}
+
+/// CredentialKey is one value of a connection without the value.
+public nonisolated struct Protocol_V1_CredentialKey: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  public var key: String = String()
+
   public var hint: String = String()
 
   public var unknownFields = SwiftProtobuf.UnknownStorage()
@@ -946,181 +561,6 @@ nonisolated extension Protocol_V1_Models: SwiftProtobuf.Message, SwiftProtobuf._
   }
 }
 
-nonisolated extension Protocol_V1_Login: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
-  public static let protoMessageName: String = _protobuf_package + ".Login"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}id\0\u{1}harness\0\u{1}kind\0\u{1}account\0\u{1}plan\0\u{1}state\0\u{1}delivery\0\u{3}expires_ms\0\u{3}renewed_ms\0\u{1}hint\0\u{1}methods\0")
-
-  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
-    while let fieldNumber = try decoder.nextFieldNumber() {
-      // The use of inline closures is to circumvent an issue where the compiler
-      // allocates stack space for every case branch when no optimizations are
-      // enabled. https://github.com/apple/swift-protobuf/issues/1034
-      switch fieldNumber {
-      case 1: try { try decoder.decodeSingularStringField(value: &self.id) }()
-      case 2: try { try decoder.decodeSingularStringField(value: &self.harness) }()
-      case 3: try { try decoder.decodeSingularStringField(value: &self.kind) }()
-      case 4: try { try decoder.decodeSingularStringField(value: &self.account) }()
-      case 5: try { try decoder.decodeSingularStringField(value: &self.plan) }()
-      case 6: try { try decoder.decodeSingularStringField(value: &self.state) }()
-      case 7: try { try decoder.decodeSingularStringField(value: &self.delivery) }()
-      case 8: try { try decoder.decodeSingularInt64Field(value: &self.expiresMs) }()
-      case 9: try { try decoder.decodeSingularInt64Field(value: &self.renewedMs) }()
-      case 10: try { try decoder.decodeSingularStringField(value: &self.hint) }()
-      case 11: try { try decoder.decodeRepeatedMessageField(value: &self.methods) }()
-      default: break
-      }
-    }
-  }
-
-  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
-    if !self.id.isEmpty {
-      try visitor.visitSingularStringField(value: self.id, fieldNumber: 1)
-    }
-    if !self.harness.isEmpty {
-      try visitor.visitSingularStringField(value: self.harness, fieldNumber: 2)
-    }
-    if !self.kind.isEmpty {
-      try visitor.visitSingularStringField(value: self.kind, fieldNumber: 3)
-    }
-    if !self.account.isEmpty {
-      try visitor.visitSingularStringField(value: self.account, fieldNumber: 4)
-    }
-    if !self.plan.isEmpty {
-      try visitor.visitSingularStringField(value: self.plan, fieldNumber: 5)
-    }
-    if !self.state.isEmpty {
-      try visitor.visitSingularStringField(value: self.state, fieldNumber: 6)
-    }
-    if !self.delivery.isEmpty {
-      try visitor.visitSingularStringField(value: self.delivery, fieldNumber: 7)
-    }
-    if self.expiresMs != 0 {
-      try visitor.visitSingularInt64Field(value: self.expiresMs, fieldNumber: 8)
-    }
-    if self.renewedMs != 0 {
-      try visitor.visitSingularInt64Field(value: self.renewedMs, fieldNumber: 9)
-    }
-    if !self.hint.isEmpty {
-      try visitor.visitSingularStringField(value: self.hint, fieldNumber: 10)
-    }
-    if !self.methods.isEmpty {
-      try visitor.visitRepeatedMessageField(value: self.methods, fieldNumber: 11)
-    }
-    try unknownFields.traverse(visitor: &visitor)
-  }
-
-  public static func ==(lhs: Protocol_V1_Login, rhs: Protocol_V1_Login) -> Bool {
-    if lhs.id != rhs.id {return false}
-    if lhs.harness != rhs.harness {return false}
-    if lhs.kind != rhs.kind {return false}
-    if lhs.account != rhs.account {return false}
-    if lhs.plan != rhs.plan {return false}
-    if lhs.state != rhs.state {return false}
-    if lhs.delivery != rhs.delivery {return false}
-    if lhs.expiresMs != rhs.expiresMs {return false}
-    if lhs.renewedMs != rhs.renewedMs {return false}
-    if lhs.hint != rhs.hint {return false}
-    if lhs.methods != rhs.methods {return false}
-    if lhs.unknownFields != rhs.unknownFields {return false}
-    return true
-  }
-}
-
-nonisolated extension Protocol_V1_LoginMethod: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
-  public static let protoMessageName: String = _protobuf_package + ".LoginMethod"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}id\0\u{1}label\0\u{1}kind\0\u{1}command\0\u{1}provider\0")
-
-  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
-    while let fieldNumber = try decoder.nextFieldNumber() {
-      // The use of inline closures is to circumvent an issue where the compiler
-      // allocates stack space for every case branch when no optimizations are
-      // enabled. https://github.com/apple/swift-protobuf/issues/1034
-      switch fieldNumber {
-      case 1: try { try decoder.decodeSingularStringField(value: &self.id) }()
-      case 2: try { try decoder.decodeSingularStringField(value: &self.label) }()
-      case 3: try { try decoder.decodeSingularStringField(value: &self.kind) }()
-      case 4: try { try decoder.decodeSingularStringField(value: &self.command) }()
-      case 5: try { try decoder.decodeSingularStringField(value: &self.provider) }()
-      default: break
-      }
-    }
-  }
-
-  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
-    if !self.id.isEmpty {
-      try visitor.visitSingularStringField(value: self.id, fieldNumber: 1)
-    }
-    if !self.label.isEmpty {
-      try visitor.visitSingularStringField(value: self.label, fieldNumber: 2)
-    }
-    if !self.kind.isEmpty {
-      try visitor.visitSingularStringField(value: self.kind, fieldNumber: 3)
-    }
-    if !self.command.isEmpty {
-      try visitor.visitSingularStringField(value: self.command, fieldNumber: 4)
-    }
-    if !self.provider.isEmpty {
-      try visitor.visitSingularStringField(value: self.provider, fieldNumber: 5)
-    }
-    try unknownFields.traverse(visitor: &visitor)
-  }
-
-  public static func ==(lhs: Protocol_V1_LoginMethod, rhs: Protocol_V1_LoginMethod) -> Bool {
-    if lhs.id != rhs.id {return false}
-    if lhs.label != rhs.label {return false}
-    if lhs.kind != rhs.kind {return false}
-    if lhs.command != rhs.command {return false}
-    if lhs.provider != rhs.provider {return false}
-    if lhs.unknownFields != rhs.unknownFields {return false}
-    return true
-  }
-}
-
-nonisolated extension Protocol_V1_LoginToken: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
-  public static let protoMessageName: String = _protobuf_package + ".LoginToken"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}access_token\0\u{3}account_id\0\u{1}plan\0\u{3}expires_ms\0")
-
-  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
-    while let fieldNumber = try decoder.nextFieldNumber() {
-      // The use of inline closures is to circumvent an issue where the compiler
-      // allocates stack space for every case branch when no optimizations are
-      // enabled. https://github.com/apple/swift-protobuf/issues/1034
-      switch fieldNumber {
-      case 1: try { try decoder.decodeSingularStringField(value: &self.accessToken) }()
-      case 2: try { try decoder.decodeSingularStringField(value: &self.accountID) }()
-      case 3: try { try decoder.decodeSingularStringField(value: &self.plan) }()
-      case 4: try { try decoder.decodeSingularInt64Field(value: &self.expiresMs) }()
-      default: break
-      }
-    }
-  }
-
-  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
-    if !self.accessToken.isEmpty {
-      try visitor.visitSingularStringField(value: self.accessToken, fieldNumber: 1)
-    }
-    if !self.accountID.isEmpty {
-      try visitor.visitSingularStringField(value: self.accountID, fieldNumber: 2)
-    }
-    if !self.plan.isEmpty {
-      try visitor.visitSingularStringField(value: self.plan, fieldNumber: 3)
-    }
-    if self.expiresMs != 0 {
-      try visitor.visitSingularInt64Field(value: self.expiresMs, fieldNumber: 4)
-    }
-    try unknownFields.traverse(visitor: &visitor)
-  }
-
-  public static func ==(lhs: Protocol_V1_LoginToken, rhs: Protocol_V1_LoginToken) -> Bool {
-    if lhs.accessToken != rhs.accessToken {return false}
-    if lhs.accountID != rhs.accountID {return false}
-    if lhs.plan != rhs.plan {return false}
-    if lhs.expiresMs != rhs.expiresMs {return false}
-    if lhs.unknownFields != rhs.unknownFields {return false}
-    return true
-  }
-}
-
 nonisolated extension Protocol_V1_ModelsList: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".ModelsList"
   public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}harness\0\u{1}refresh\0")
@@ -1158,7 +598,7 @@ nonisolated extension Protocol_V1_ModelsList: SwiftProtobuf.Message, SwiftProtob
 
 nonisolated extension Protocol_V1_ModelsProbe: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".ModelsProbe"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}harness\0\u{1}login\0\u{1}env\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}harness\0\u{c}\u{2}\u{1}\u{c}\u{3}\u{1}")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -1167,8 +607,6 @@ nonisolated extension Protocol_V1_ModelsProbe: SwiftProtobuf.Message, SwiftProto
       // enabled. https://github.com/apple/swift-protobuf/issues/1034
       switch fieldNumber {
       case 1: try { try decoder.decodeSingularStringField(value: &self.harness) }()
-      case 2: try { try decoder.decodeSingularStringField(value: &self.login) }()
-      case 3: try { try decoder.decodeMapField(fieldType: SwiftProtobuf._ProtobufMap<SwiftProtobuf.ProtobufString,SwiftProtobuf.ProtobufString>.self, value: &self.env) }()
       default: break
       }
     }
@@ -1178,19 +616,11 @@ nonisolated extension Protocol_V1_ModelsProbe: SwiftProtobuf.Message, SwiftProto
     if !self.harness.isEmpty {
       try visitor.visitSingularStringField(value: self.harness, fieldNumber: 1)
     }
-    if !self.login.isEmpty {
-      try visitor.visitSingularStringField(value: self.login, fieldNumber: 2)
-    }
-    if !self.env.isEmpty {
-      try visitor.visitMapField(fieldType: SwiftProtobuf._ProtobufMap<SwiftProtobuf.ProtobufString,SwiftProtobuf.ProtobufString>.self, value: self.env, fieldNumber: 3)
-    }
     try unknownFields.traverse(visitor: &visitor)
   }
 
   public static func ==(lhs: Protocol_V1_ModelsProbe, rhs: Protocol_V1_ModelsProbe) -> Bool {
     if lhs.harness != rhs.harness {return false}
-    if lhs.login != rhs.login {return false}
-    if lhs.env != rhs.env {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }
@@ -1232,7 +662,7 @@ nonisolated extension Protocol_V1_ModelsReport: SwiftProtobuf.Message, SwiftProt
 
 nonisolated extension Protocol_V1_CredentialSet: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".CredentialSet"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}kind\0\u{1}name\0\u{1}env\0\u{1}provider\0\u{1}value\0\u{3}expires_ms\0\u{1}machines\0\u{1}agents\0\u{3}lease_s\0\u{3}ask_each_time\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}kind\0\u{1}name\0\u{1}env\0\u{1}provider\0\u{1}value\0\u{3}expires_ms\0\u{1}machines\0\u{1}agents\0\u{3}lease_s\0\u{3}ask_each_time\0\u{1}description\0\u{1}values\0")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -1250,6 +680,8 @@ nonisolated extension Protocol_V1_CredentialSet: SwiftProtobuf.Message, SwiftPro
       case 8: try { try decoder.decodeRepeatedStringField(value: &self.agents) }()
       case 9: try { try decoder.decodeSingularInt32Field(value: &self.leaseS) }()
       case 10: try { try decoder.decodeSingularBoolField(value: &self.askEachTime) }()
+      case 11: try { try decoder.decodeSingularStringField(value: &self.description_p) }()
+      case 12: try { try decoder.decodeRepeatedMessageField(value: &self.values) }()
       default: break
       }
     }
@@ -1286,6 +718,12 @@ nonisolated extension Protocol_V1_CredentialSet: SwiftProtobuf.Message, SwiftPro
     if self.askEachTime != false {
       try visitor.visitSingularBoolField(value: self.askEachTime, fieldNumber: 10)
     }
+    if !self.description_p.isEmpty {
+      try visitor.visitSingularStringField(value: self.description_p, fieldNumber: 11)
+    }
+    if !self.values.isEmpty {
+      try visitor.visitRepeatedMessageField(value: self.values, fieldNumber: 12)
+    }
     try unknownFields.traverse(visitor: &visitor)
   }
 
@@ -1300,6 +738,43 @@ nonisolated extension Protocol_V1_CredentialSet: SwiftProtobuf.Message, SwiftPro
     if lhs.agents != rhs.agents {return false}
     if lhs.leaseS != rhs.leaseS {return false}
     if lhs.askEachTime != rhs.askEachTime {return false}
+    if lhs.description_p != rhs.description_p {return false}
+    if lhs.values != rhs.values {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+nonisolated extension Protocol_V1_CredentialValue: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".CredentialValue"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}key\0\u{1}value\0")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularStringField(value: &self.key) }()
+      case 2: try { try decoder.decodeSingularStringField(value: &self.value) }()
+      default: break
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    if !self.key.isEmpty {
+      try visitor.visitSingularStringField(value: self.key, fieldNumber: 1)
+    }
+    if !self.value.isEmpty {
+      try visitor.visitSingularStringField(value: self.value, fieldNumber: 2)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: Protocol_V1_CredentialValue, rhs: Protocol_V1_CredentialValue) -> Bool {
+    if lhs.key != rhs.key {return false}
+    if lhs.value != rhs.value {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }
@@ -1371,7 +846,7 @@ nonisolated extension Protocol_V1_CredentialList: SwiftProtobuf.Message, SwiftPr
 
 nonisolated extension Protocol_V1_LeaseGet: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".LeaseGet"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}run\0\u{1}kinds\0\u{1}model\0\u{1}ref\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}run\0\u{c}\u{2}\u{1}\u{c}\u{3}\u{1}\u{c}\u{4}\u{1}")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -1380,9 +855,6 @@ nonisolated extension Protocol_V1_LeaseGet: SwiftProtobuf.Message, SwiftProtobuf
       // enabled. https://github.com/apple/swift-protobuf/issues/1034
       switch fieldNumber {
       case 1: try { try decoder.decodeSingularStringField(value: &self.run) }()
-      case 2: try { try decoder.decodeRepeatedStringField(value: &self.kinds) }()
-      case 3: try { try decoder.decodeSingularStringField(value: &self.model) }()
-      case 4: try { try decoder.decodeSingularStringField(value: &self.ref) }()
       default: break
       }
     }
@@ -1392,23 +864,11 @@ nonisolated extension Protocol_V1_LeaseGet: SwiftProtobuf.Message, SwiftProtobuf
     if !self.run.isEmpty {
       try visitor.visitSingularStringField(value: self.run, fieldNumber: 1)
     }
-    if !self.kinds.isEmpty {
-      try visitor.visitRepeatedStringField(value: self.kinds, fieldNumber: 2)
-    }
-    if !self.model.isEmpty {
-      try visitor.visitSingularStringField(value: self.model, fieldNumber: 3)
-    }
-    if !self.ref.isEmpty {
-      try visitor.visitSingularStringField(value: self.ref, fieldNumber: 4)
-    }
     try unknownFields.traverse(visitor: &visitor)
   }
 
   public static func ==(lhs: Protocol_V1_LeaseGet, rhs: Protocol_V1_LeaseGet) -> Bool {
     if lhs.run != rhs.run {return false}
-    if lhs.kinds != rhs.kinds {return false}
-    if lhs.model != rhs.model {return false}
-    if lhs.ref != rhs.ref {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }
@@ -1416,7 +876,7 @@ nonisolated extension Protocol_V1_LeaseGet: SwiftProtobuf.Message, SwiftProtobuf
 
 nonisolated extension Protocol_V1_Lease: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".Lease"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}env\0\u{3}expires_ms\0\u{1}login\0\u{3}key_helper\0\u{4}\u{3}login_id\0\u{1}sealed\0\u{1}keeper\0\u{1}away\0\u{c}\u{5}\u{1}\u{c}\u{6}\u{1}")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}env\0\u{3}expires_ms\0\u{c}\u{3}\u{1}\u{c}\u{4}\u{1}\u{c}\u{5}\u{1}\u{c}\u{6}\u{1}\u{c}\u{7}\u{1}\u{c}\u{8}\u{1}\u{c}\u{9}\u{1}\u{c}\u{a}\u{1}")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -1426,45 +886,17 @@ nonisolated extension Protocol_V1_Lease: SwiftProtobuf.Message, SwiftProtobuf._M
       switch fieldNumber {
       case 1: try { try decoder.decodeMapField(fieldType: SwiftProtobuf._ProtobufMap<SwiftProtobuf.ProtobufString,SwiftProtobuf.ProtobufString>.self, value: &self.env) }()
       case 2: try { try decoder.decodeSingularInt64Field(value: &self.expiresMs) }()
-      case 3: try { try decoder.decodeSingularStringField(value: &self.login) }()
-      case 4: try { try decoder.decodeSingularBoolField(value: &self.keyHelper) }()
-      case 7: try { try decoder.decodeSingularStringField(value: &self.loginID) }()
-      case 8: try { try decoder.decodeSingularBytesField(value: &self.sealed) }()
-      case 9: try { try decoder.decodeSingularMessageField(value: &self._keeper) }()
-      case 10: try { try decoder.decodeSingularStringField(value: &self.away) }()
       default: break
       }
     }
   }
 
   public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
-    // The use of inline closures is to circumvent an issue where the compiler
-    // allocates stack space for every if/case branch local when no optimizations
-    // are enabled. https://github.com/apple/swift-protobuf/issues/1034 and
-    // https://github.com/apple/swift-protobuf/issues/1182
     if !self.env.isEmpty {
       try visitor.visitMapField(fieldType: SwiftProtobuf._ProtobufMap<SwiftProtobuf.ProtobufString,SwiftProtobuf.ProtobufString>.self, value: self.env, fieldNumber: 1)
     }
     if self.expiresMs != 0 {
       try visitor.visitSingularInt64Field(value: self.expiresMs, fieldNumber: 2)
-    }
-    if !self.login.isEmpty {
-      try visitor.visitSingularStringField(value: self.login, fieldNumber: 3)
-    }
-    if self.keyHelper != false {
-      try visitor.visitSingularBoolField(value: self.keyHelper, fieldNumber: 4)
-    }
-    if !self.loginID.isEmpty {
-      try visitor.visitSingularStringField(value: self.loginID, fieldNumber: 7)
-    }
-    if !self.sealed.isEmpty {
-      try visitor.visitSingularBytesField(value: self.sealed, fieldNumber: 8)
-    }
-    try { if let v = self._keeper {
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 9)
-    } }()
-    if !self.away.isEmpty {
-      try visitor.visitSingularStringField(value: self.away, fieldNumber: 10)
     }
     try unknownFields.traverse(visitor: &visitor)
   }
@@ -1472,56 +904,6 @@ nonisolated extension Protocol_V1_Lease: SwiftProtobuf.Message, SwiftProtobuf._M
   public static func ==(lhs: Protocol_V1_Lease, rhs: Protocol_V1_Lease) -> Bool {
     if lhs.env != rhs.env {return false}
     if lhs.expiresMs != rhs.expiresMs {return false}
-    if lhs.login != rhs.login {return false}
-    if lhs.keyHelper != rhs.keyHelper {return false}
-    if lhs.loginID != rhs.loginID {return false}
-    if lhs.sealed != rhs.sealed {return false}
-    if lhs._keeper != rhs._keeper {return false}
-    if lhs.away != rhs.away {return false}
-    if lhs.unknownFields != rhs.unknownFields {return false}
-    return true
-  }
-}
-
-nonisolated extension Protocol_V1_LoginGrant: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
-  public static let protoMessageName: String = _protobuf_package + ".LoginGrant"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}token\0\u{1}file\0\u{1}env\0")
-
-  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
-    while let fieldNumber = try decoder.nextFieldNumber() {
-      // The use of inline closures is to circumvent an issue where the compiler
-      // allocates stack space for every case branch when no optimizations are
-      // enabled. https://github.com/apple/swift-protobuf/issues/1034
-      switch fieldNumber {
-      case 1: try { try decoder.decodeSingularMessageField(value: &self._token) }()
-      case 2: try { try decoder.decodeSingularStringField(value: &self.file) }()
-      case 3: try { try decoder.decodeMapField(fieldType: SwiftProtobuf._ProtobufMap<SwiftProtobuf.ProtobufString,SwiftProtobuf.ProtobufString>.self, value: &self.env) }()
-      default: break
-      }
-    }
-  }
-
-  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
-    // The use of inline closures is to circumvent an issue where the compiler
-    // allocates stack space for every if/case branch local when no optimizations
-    // are enabled. https://github.com/apple/swift-protobuf/issues/1034 and
-    // https://github.com/apple/swift-protobuf/issues/1182
-    try { if let v = self._token {
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 1)
-    } }()
-    if !self.file.isEmpty {
-      try visitor.visitSingularStringField(value: self.file, fieldNumber: 2)
-    }
-    if !self.env.isEmpty {
-      try visitor.visitMapField(fieldType: SwiftProtobuf._ProtobufMap<SwiftProtobuf.ProtobufString,SwiftProtobuf.ProtobufString>.self, value: self.env, fieldNumber: 3)
-    }
-    try unknownFields.traverse(visitor: &visitor)
-  }
-
-  public static func ==(lhs: Protocol_V1_LoginGrant, rhs: Protocol_V1_LoginGrant) -> Bool {
-    if lhs._token != rhs._token {return false}
-    if lhs.file != rhs.file {return false}
-    if lhs.env != rhs.env {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }
@@ -1574,7 +956,7 @@ nonisolated extension Protocol_V1_BoxKey: SwiftProtobuf.Message, SwiftProtobuf._
 
 nonisolated extension Protocol_V1_LoginReport: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".LoginReport"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}harness\0\u{1}code\0\u{1}url\0\u{3}expires_ms\0\u{1}done\0\u{1}ok\0\u{1}run\0\u{1}paste\0\u{4}\u{2}login_id\0\u{2}\u{2}error\0\u{1}renewed\0\u{1}account\0\u{1}plan\0\u{3}token_expires_ms\0\u{c}\u{9}\u{1}\u{c}\u{b}\u{1}")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}harness\0\u{1}code\0\u{1}url\0\u{3}expires_ms\0\u{1}done\0\u{1}ok\0\u{1}run\0\u{2}\u{5}error\0\u{c}\u{8}\u{1}\u{c}\u{9}\u{1}\u{c}\u{a}\u{1}\u{c}\u{b}\u{1}\u{c}\u{d}\u{1}\u{c}\u{e}\u{1}\u{c}\u{f}\u{1}\u{c}\u{10}\u{1}")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -1589,13 +971,7 @@ nonisolated extension Protocol_V1_LoginReport: SwiftProtobuf.Message, SwiftProto
       case 5: try { try decoder.decodeSingularBoolField(value: &self.done) }()
       case 6: try { try decoder.decodeSingularBoolField(value: &self.ok) }()
       case 7: try { try decoder.decodeSingularStringField(value: &self.run) }()
-      case 8: try { try decoder.decodeSingularBoolField(value: &self.paste) }()
-      case 10: try { try decoder.decodeSingularStringField(value: &self.loginID) }()
       case 12: try { try decoder.decodeSingularStringField(value: &self.error) }()
-      case 13: try { try decoder.decodeSingularBoolField(value: &self.renewed) }()
-      case 14: try { try decoder.decodeSingularStringField(value: &self.account) }()
-      case 15: try { try decoder.decodeSingularStringField(value: &self.plan) }()
-      case 16: try { try decoder.decodeSingularInt64Field(value: &self.tokenExpiresMs) }()
       default: break
       }
     }
@@ -1623,26 +999,8 @@ nonisolated extension Protocol_V1_LoginReport: SwiftProtobuf.Message, SwiftProto
     if !self.run.isEmpty {
       try visitor.visitSingularStringField(value: self.run, fieldNumber: 7)
     }
-    if self.paste != false {
-      try visitor.visitSingularBoolField(value: self.paste, fieldNumber: 8)
-    }
-    if !self.loginID.isEmpty {
-      try visitor.visitSingularStringField(value: self.loginID, fieldNumber: 10)
-    }
     if !self.error.isEmpty {
       try visitor.visitSingularStringField(value: self.error, fieldNumber: 12)
-    }
-    if self.renewed != false {
-      try visitor.visitSingularBoolField(value: self.renewed, fieldNumber: 13)
-    }
-    if !self.account.isEmpty {
-      try visitor.visitSingularStringField(value: self.account, fieldNumber: 14)
-    }
-    if !self.plan.isEmpty {
-      try visitor.visitSingularStringField(value: self.plan, fieldNumber: 15)
-    }
-    if self.tokenExpiresMs != 0 {
-      try visitor.visitSingularInt64Field(value: self.tokenExpiresMs, fieldNumber: 16)
     }
     try unknownFields.traverse(visitor: &visitor)
   }
@@ -1655,581 +1013,7 @@ nonisolated extension Protocol_V1_LoginReport: SwiftProtobuf.Message, SwiftProto
     if lhs.done != rhs.done {return false}
     if lhs.ok != rhs.ok {return false}
     if lhs.run != rhs.run {return false}
-    if lhs.paste != rhs.paste {return false}
-    if lhs.loginID != rhs.loginID {return false}
     if lhs.error != rhs.error {return false}
-    if lhs.renewed != rhs.renewed {return false}
-    if lhs.account != rhs.account {return false}
-    if lhs.plan != rhs.plan {return false}
-    if lhs.tokenExpiresMs != rhs.tokenExpiresMs {return false}
-    if lhs.unknownFields != rhs.unknownFields {return false}
-    return true
-  }
-}
-
-nonisolated extension Protocol_V1_LoginList: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
-  public static let protoMessageName: String = _protobuf_package + ".LoginList"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap()
-
-  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
-    // Load everything into unknown fields
-    while try decoder.nextFieldNumber() != nil {}
-  }
-
-  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
-    try unknownFields.traverse(visitor: &visitor)
-  }
-
-  public static func ==(lhs: Protocol_V1_LoginList, rhs: Protocol_V1_LoginList) -> Bool {
-    if lhs.unknownFields != rhs.unknownFields {return false}
-    return true
-  }
-}
-
-nonisolated extension Protocol_V1_Logins: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
-  public static let protoMessageName: String = _protobuf_package + ".Logins"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}logins\0")
-
-  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
-    while let fieldNumber = try decoder.nextFieldNumber() {
-      // The use of inline closures is to circumvent an issue where the compiler
-      // allocates stack space for every case branch when no optimizations are
-      // enabled. https://github.com/apple/swift-protobuf/issues/1034
-      switch fieldNumber {
-      case 1: try { try decoder.decodeRepeatedMessageField(value: &self.logins) }()
-      default: break
-      }
-    }
-  }
-
-  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
-    if !self.logins.isEmpty {
-      try visitor.visitRepeatedMessageField(value: self.logins, fieldNumber: 1)
-    }
-    try unknownFields.traverse(visitor: &visitor)
-  }
-
-  public static func ==(lhs: Protocol_V1_Logins, rhs: Protocol_V1_Logins) -> Bool {
-    if lhs.logins != rhs.logins {return false}
-    if lhs.unknownFields != rhs.unknownFields {return false}
-    return true
-  }
-}
-
-nonisolated extension Protocol_V1_LoginStart: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
-  public static let protoMessageName: String = _protobuf_package + ".LoginStart"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}harness\0\u{1}method\0")
-
-  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
-    while let fieldNumber = try decoder.nextFieldNumber() {
-      // The use of inline closures is to circumvent an issue where the compiler
-      // allocates stack space for every case branch when no optimizations are
-      // enabled. https://github.com/apple/swift-protobuf/issues/1034
-      switch fieldNumber {
-      case 1: try { try decoder.decodeSingularStringField(value: &self.harness) }()
-      case 2: try { try decoder.decodeSingularStringField(value: &self.method) }()
-      default: break
-      }
-    }
-  }
-
-  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
-    if !self.harness.isEmpty {
-      try visitor.visitSingularStringField(value: self.harness, fieldNumber: 1)
-    }
-    if !self.method.isEmpty {
-      try visitor.visitSingularStringField(value: self.method, fieldNumber: 2)
-    }
-    try unknownFields.traverse(visitor: &visitor)
-  }
-
-  public static func ==(lhs: Protocol_V1_LoginStart, rhs: Protocol_V1_LoginStart) -> Bool {
-    if lhs.harness != rhs.harness {return false}
-    if lhs.method != rhs.method {return false}
-    if lhs.unknownFields != rhs.unknownFields {return false}
-    return true
-  }
-}
-
-nonisolated extension Protocol_V1_LoginAnswer: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
-  public static let protoMessageName: String = _protobuf_package + ".LoginAnswer"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}id\0\u{1}code\0\u{1}choice\0\u{1}method\0")
-
-  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
-    while let fieldNumber = try decoder.nextFieldNumber() {
-      // The use of inline closures is to circumvent an issue where the compiler
-      // allocates stack space for every case branch when no optimizations are
-      // enabled. https://github.com/apple/swift-protobuf/issues/1034
-      switch fieldNumber {
-      case 1: try { try decoder.decodeSingularStringField(value: &self.id) }()
-      case 2: try { try decoder.decodeSingularStringField(value: &self.code) }()
-      case 3: try { try decoder.decodeSingularStringField(value: &self.choice) }()
-      case 4: try { try decoder.decodeSingularStringField(value: &self.method) }()
-      default: break
-      }
-    }
-  }
-
-  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
-    if !self.id.isEmpty {
-      try visitor.visitSingularStringField(value: self.id, fieldNumber: 1)
-    }
-    if !self.code.isEmpty {
-      try visitor.visitSingularStringField(value: self.code, fieldNumber: 2)
-    }
-    if !self.choice.isEmpty {
-      try visitor.visitSingularStringField(value: self.choice, fieldNumber: 3)
-    }
-    if !self.method.isEmpty {
-      try visitor.visitSingularStringField(value: self.method, fieldNumber: 4)
-    }
-    try unknownFields.traverse(visitor: &visitor)
-  }
-
-  public static func ==(lhs: Protocol_V1_LoginAnswer, rhs: Protocol_V1_LoginAnswer) -> Bool {
-    if lhs.id != rhs.id {return false}
-    if lhs.code != rhs.code {return false}
-    if lhs.choice != rhs.choice {return false}
-    if lhs.method != rhs.method {return false}
-    if lhs.unknownFields != rhs.unknownFields {return false}
-    return true
-  }
-}
-
-nonisolated extension Protocol_V1_LoginCancel: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
-  public static let protoMessageName: String = _protobuf_package + ".LoginCancel"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}id\0")
-
-  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
-    while let fieldNumber = try decoder.nextFieldNumber() {
-      // The use of inline closures is to circumvent an issue where the compiler
-      // allocates stack space for every case branch when no optimizations are
-      // enabled. https://github.com/apple/swift-protobuf/issues/1034
-      switch fieldNumber {
-      case 1: try { try decoder.decodeSingularStringField(value: &self.id) }()
-      default: break
-      }
-    }
-  }
-
-  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
-    if !self.id.isEmpty {
-      try visitor.visitSingularStringField(value: self.id, fieldNumber: 1)
-    }
-    try unknownFields.traverse(visitor: &visitor)
-  }
-
-  public static func ==(lhs: Protocol_V1_LoginCancel, rhs: Protocol_V1_LoginCancel) -> Bool {
-    if lhs.id != rhs.id {return false}
-    if lhs.unknownFields != rhs.unknownFields {return false}
-    return true
-  }
-}
-
-nonisolated extension Protocol_V1_LoginEnd: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
-  public static let protoMessageName: String = _protobuf_package + ".LoginEnd"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}id\0")
-
-  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
-    while let fieldNumber = try decoder.nextFieldNumber() {
-      // The use of inline closures is to circumvent an issue where the compiler
-      // allocates stack space for every case branch when no optimizations are
-      // enabled. https://github.com/apple/swift-protobuf/issues/1034
-      switch fieldNumber {
-      case 1: try { try decoder.decodeSingularStringField(value: &self.id) }()
-      default: break
-      }
-    }
-  }
-
-  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
-    if !self.id.isEmpty {
-      try visitor.visitSingularStringField(value: self.id, fieldNumber: 1)
-    }
-    try unknownFields.traverse(visitor: &visitor)
-  }
-
-  public static func ==(lhs: Protocol_V1_LoginEnd, rhs: Protocol_V1_LoginEnd) -> Bool {
-    if lhs.id != rhs.id {return false}
-    if lhs.unknownFields != rhs.unknownFields {return false}
-    return true
-  }
-}
-
-nonisolated extension Protocol_V1_LoginRun: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
-  public static let protoMessageName: String = _protobuf_package + ".LoginRun"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}id\0\u{1}harness\0\u{1}method\0\u{1}code\0\u{1}stop\0")
-
-  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
-    while let fieldNumber = try decoder.nextFieldNumber() {
-      // The use of inline closures is to circumvent an issue where the compiler
-      // allocates stack space for every case branch when no optimizations are
-      // enabled. https://github.com/apple/swift-protobuf/issues/1034
-      switch fieldNumber {
-      case 1: try { try decoder.decodeSingularStringField(value: &self.id) }()
-      case 2: try { try decoder.decodeSingularStringField(value: &self.harness) }()
-      case 3: try { try decoder.decodeSingularStringField(value: &self.method) }()
-      case 4: try { try decoder.decodeSingularStringField(value: &self.code) }()
-      case 5: try { try decoder.decodeSingularBoolField(value: &self.stop) }()
-      default: break
-      }
-    }
-  }
-
-  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
-    if !self.id.isEmpty {
-      try visitor.visitSingularStringField(value: self.id, fieldNumber: 1)
-    }
-    if !self.harness.isEmpty {
-      try visitor.visitSingularStringField(value: self.harness, fieldNumber: 2)
-    }
-    if !self.method.isEmpty {
-      try visitor.visitSingularStringField(value: self.method, fieldNumber: 3)
-    }
-    if !self.code.isEmpty {
-      try visitor.visitSingularStringField(value: self.code, fieldNumber: 4)
-    }
-    if self.stop != false {
-      try visitor.visitSingularBoolField(value: self.stop, fieldNumber: 5)
-    }
-    try unknownFields.traverse(visitor: &visitor)
-  }
-
-  public static func ==(lhs: Protocol_V1_LoginRun, rhs: Protocol_V1_LoginRun) -> Bool {
-    if lhs.id != rhs.id {return false}
-    if lhs.harness != rhs.harness {return false}
-    if lhs.method != rhs.method {return false}
-    if lhs.code != rhs.code {return false}
-    if lhs.stop != rhs.stop {return false}
-    if lhs.unknownFields != rhs.unknownFields {return false}
-    return true
-  }
-}
-
-nonisolated extension Protocol_V1_LoginRenew: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
-  public static let protoMessageName: String = _protobuf_package + ".LoginRenew"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}id\0\u{1}harness\0\u{c}\u{3}\u{1}")
-
-  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
-    while let fieldNumber = try decoder.nextFieldNumber() {
-      // The use of inline closures is to circumvent an issue where the compiler
-      // allocates stack space for every case branch when no optimizations are
-      // enabled. https://github.com/apple/swift-protobuf/issues/1034
-      switch fieldNumber {
-      case 1: try { try decoder.decodeSingularStringField(value: &self.id) }()
-      case 2: try { try decoder.decodeSingularStringField(value: &self.harness) }()
-      default: break
-      }
-    }
-  }
-
-  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
-    if !self.id.isEmpty {
-      try visitor.visitSingularStringField(value: self.id, fieldNumber: 1)
-    }
-    if !self.harness.isEmpty {
-      try visitor.visitSingularStringField(value: self.harness, fieldNumber: 2)
-    }
-    try unknownFields.traverse(visitor: &visitor)
-  }
-
-  public static func ==(lhs: Protocol_V1_LoginRenew, rhs: Protocol_V1_LoginRenew) -> Bool {
-    if lhs.id != rhs.id {return false}
-    if lhs.harness != rhs.harness {return false}
-    if lhs.unknownFields != rhs.unknownFields {return false}
-    return true
-  }
-}
-
-nonisolated extension Protocol_V1_LoginFileChanged: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
-  public static let protoMessageName: String = _protobuf_package + ".LoginFileChanged"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}id\0\u{1}harness\0\u{2}\u{2}sealed\0\u{c}\u{3}\u{1}")
-
-  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
-    while let fieldNumber = try decoder.nextFieldNumber() {
-      // The use of inline closures is to circumvent an issue where the compiler
-      // allocates stack space for every case branch when no optimizations are
-      // enabled. https://github.com/apple/swift-protobuf/issues/1034
-      switch fieldNumber {
-      case 1: try { try decoder.decodeSingularStringField(value: &self.id) }()
-      case 2: try { try decoder.decodeSingularStringField(value: &self.harness) }()
-      case 4: try { try decoder.decodeSingularBytesField(value: &self.sealed) }()
-      default: break
-      }
-    }
-  }
-
-  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
-    if !self.id.isEmpty {
-      try visitor.visitSingularStringField(value: self.id, fieldNumber: 1)
-    }
-    if !self.harness.isEmpty {
-      try visitor.visitSingularStringField(value: self.harness, fieldNumber: 2)
-    }
-    if !self.sealed.isEmpty {
-      try visitor.visitSingularBytesField(value: self.sealed, fieldNumber: 4)
-    }
-    try unknownFields.traverse(visitor: &visitor)
-  }
-
-  public static func ==(lhs: Protocol_V1_LoginFileChanged, rhs: Protocol_V1_LoginFileChanged) -> Bool {
-    if lhs.id != rhs.id {return false}
-    if lhs.harness != rhs.harness {return false}
-    if lhs.sealed != rhs.sealed {return false}
-    if lhs.unknownFields != rhs.unknownFields {return false}
-    return true
-  }
-}
-
-nonisolated extension Protocol_V1_LoginSeal: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
-  public static let protoMessageName: String = _protobuf_package + ".LoginSeal"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}id\0\u{1}harness\0\u{1}ref\0\u{1}to\0\u{1}token\0")
-
-  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
-    while let fieldNumber = try decoder.nextFieldNumber() {
-      // The use of inline closures is to circumvent an issue where the compiler
-      // allocates stack space for every case branch when no optimizations are
-      // enabled. https://github.com/apple/swift-protobuf/issues/1034
-      switch fieldNumber {
-      case 1: try { try decoder.decodeSingularStringField(value: &self.id) }()
-      case 2: try { try decoder.decodeSingularStringField(value: &self.harness) }()
-      case 3: try { try decoder.decodeSingularStringField(value: &self.ref) }()
-      case 4: try { try decoder.decodeSingularMessageField(value: &self._to) }()
-      case 5: try { try decoder.decodeSingularStringField(value: &self.token) }()
-      default: break
-      }
-    }
-  }
-
-  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
-    // The use of inline closures is to circumvent an issue where the compiler
-    // allocates stack space for every if/case branch local when no optimizations
-    // are enabled. https://github.com/apple/swift-protobuf/issues/1034 and
-    // https://github.com/apple/swift-protobuf/issues/1182
-    if !self.id.isEmpty {
-      try visitor.visitSingularStringField(value: self.id, fieldNumber: 1)
-    }
-    if !self.harness.isEmpty {
-      try visitor.visitSingularStringField(value: self.harness, fieldNumber: 2)
-    }
-    if !self.ref.isEmpty {
-      try visitor.visitSingularStringField(value: self.ref, fieldNumber: 3)
-    }
-    try { if let v = self._to {
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 4)
-    } }()
-    if !self.token.isEmpty {
-      try visitor.visitSingularStringField(value: self.token, fieldNumber: 5)
-    }
-    try unknownFields.traverse(visitor: &visitor)
-  }
-
-  public static func ==(lhs: Protocol_V1_LoginSeal, rhs: Protocol_V1_LoginSeal) -> Bool {
-    if lhs.id != rhs.id {return false}
-    if lhs.harness != rhs.harness {return false}
-    if lhs.ref != rhs.ref {return false}
-    if lhs._to != rhs._to {return false}
-    if lhs.token != rhs.token {return false}
-    if lhs.unknownFields != rhs.unknownFields {return false}
-    return true
-  }
-}
-
-nonisolated extension Protocol_V1_LoginSealed: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
-  public static let protoMessageName: String = _protobuf_package + ".LoginSealed"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}id\0\u{1}sealed\0\u{1}error\0")
-
-  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
-    while let fieldNumber = try decoder.nextFieldNumber() {
-      // The use of inline closures is to circumvent an issue where the compiler
-      // allocates stack space for every case branch when no optimizations are
-      // enabled. https://github.com/apple/swift-protobuf/issues/1034
-      switch fieldNumber {
-      case 1: try { try decoder.decodeSingularStringField(value: &self.id) }()
-      case 2: try { try decoder.decodeSingularBytesField(value: &self.sealed) }()
-      case 3: try { try decoder.decodeSingularStringField(value: &self.error) }()
-      default: break
-      }
-    }
-  }
-
-  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
-    if !self.id.isEmpty {
-      try visitor.visitSingularStringField(value: self.id, fieldNumber: 1)
-    }
-    if !self.sealed.isEmpty {
-      try visitor.visitSingularBytesField(value: self.sealed, fieldNumber: 2)
-    }
-    if !self.error.isEmpty {
-      try visitor.visitSingularStringField(value: self.error, fieldNumber: 3)
-    }
-    try unknownFields.traverse(visitor: &visitor)
-  }
-
-  public static func ==(lhs: Protocol_V1_LoginSealed, rhs: Protocol_V1_LoginSealed) -> Bool {
-    if lhs.id != rhs.id {return false}
-    if lhs.sealed != rhs.sealed {return false}
-    if lhs.error != rhs.error {return false}
-    if lhs.unknownFields != rhs.unknownFields {return false}
-    return true
-  }
-}
-
-nonisolated extension Protocol_V1_LoginKeep: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
-  public static let protoMessageName: String = _protobuf_package + ".LoginKeep"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}id\0\u{1}harness\0\u{1}sealed\0\u{1}token\0")
-
-  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
-    while let fieldNumber = try decoder.nextFieldNumber() {
-      // The use of inline closures is to circumvent an issue where the compiler
-      // allocates stack space for every case branch when no optimizations are
-      // enabled. https://github.com/apple/swift-protobuf/issues/1034
-      switch fieldNumber {
-      case 1: try { try decoder.decodeSingularStringField(value: &self.id) }()
-      case 2: try { try decoder.decodeSingularStringField(value: &self.harness) }()
-      case 3: try { try decoder.decodeSingularBytesField(value: &self.sealed) }()
-      case 4: try { try decoder.decodeSingularStringField(value: &self.token) }()
-      default: break
-      }
-    }
-  }
-
-  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
-    if !self.id.isEmpty {
-      try visitor.visitSingularStringField(value: self.id, fieldNumber: 1)
-    }
-    if !self.harness.isEmpty {
-      try visitor.visitSingularStringField(value: self.harness, fieldNumber: 2)
-    }
-    if !self.sealed.isEmpty {
-      try visitor.visitSingularBytesField(value: self.sealed, fieldNumber: 3)
-    }
-    if !self.token.isEmpty {
-      try visitor.visitSingularStringField(value: self.token, fieldNumber: 4)
-    }
-    try unknownFields.traverse(visitor: &visitor)
-  }
-
-  public static func ==(lhs: Protocol_V1_LoginKeep, rhs: Protocol_V1_LoginKeep) -> Bool {
-    if lhs.id != rhs.id {return false}
-    if lhs.harness != rhs.harness {return false}
-    if lhs.sealed != rhs.sealed {return false}
-    if lhs.token != rhs.token {return false}
-    if lhs.unknownFields != rhs.unknownFields {return false}
-    return true
-  }
-}
-
-nonisolated extension Protocol_V1_LoginUpdated: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
-  public static let protoMessageName: String = _protobuf_package + ".LoginUpdated"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}id\0\u{1}harness\0\u{1}ended\0\u{1}forget\0")
-
-  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
-    while let fieldNumber = try decoder.nextFieldNumber() {
-      // The use of inline closures is to circumvent an issue where the compiler
-      // allocates stack space for every case branch when no optimizations are
-      // enabled. https://github.com/apple/swift-protobuf/issues/1034
-      switch fieldNumber {
-      case 1: try { try decoder.decodeSingularStringField(value: &self.id) }()
-      case 2: try { try decoder.decodeSingularStringField(value: &self.harness) }()
-      case 3: try { try decoder.decodeSingularBoolField(value: &self.ended) }()
-      case 4: try { try decoder.decodeSingularBoolField(value: &self.forget) }()
-      default: break
-      }
-    }
-  }
-
-  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
-    if !self.id.isEmpty {
-      try visitor.visitSingularStringField(value: self.id, fieldNumber: 1)
-    }
-    if !self.harness.isEmpty {
-      try visitor.visitSingularStringField(value: self.harness, fieldNumber: 2)
-    }
-    if self.ended != false {
-      try visitor.visitSingularBoolField(value: self.ended, fieldNumber: 3)
-    }
-    if self.forget != false {
-      try visitor.visitSingularBoolField(value: self.forget, fieldNumber: 4)
-    }
-    try unknownFields.traverse(visitor: &visitor)
-  }
-
-  public static func ==(lhs: Protocol_V1_LoginUpdated, rhs: Protocol_V1_LoginUpdated) -> Bool {
-    if lhs.id != rhs.id {return false}
-    if lhs.harness != rhs.harness {return false}
-    if lhs.ended != rhs.ended {return false}
-    if lhs.forget != rhs.forget {return false}
-    if lhs.unknownFields != rhs.unknownFields {return false}
-    return true
-  }
-}
-
-nonisolated extension Protocol_V1_LoginCode: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
-  public static let protoMessageName: String = _protobuf_package + ".LoginCode"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}id\0\u{1}code\0")
-
-  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
-    while let fieldNumber = try decoder.nextFieldNumber() {
-      // The use of inline closures is to circumvent an issue where the compiler
-      // allocates stack space for every case branch when no optimizations are
-      // enabled. https://github.com/apple/swift-protobuf/issues/1034
-      switch fieldNumber {
-      case 1: try { try decoder.decodeSingularStringField(value: &self.id) }()
-      case 2: try { try decoder.decodeSingularStringField(value: &self.code) }()
-      default: break
-      }
-    }
-  }
-
-  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
-    if !self.id.isEmpty {
-      try visitor.visitSingularStringField(value: self.id, fieldNumber: 1)
-    }
-    if !self.code.isEmpty {
-      try visitor.visitSingularStringField(value: self.code, fieldNumber: 2)
-    }
-    try unknownFields.traverse(visitor: &visitor)
-  }
-
-  public static func ==(lhs: Protocol_V1_LoginCode, rhs: Protocol_V1_LoginCode) -> Bool {
-    if lhs.id != rhs.id {return false}
-    if lhs.code != rhs.code {return false}
-    if lhs.unknownFields != rhs.unknownFields {return false}
-    return true
-  }
-}
-
-nonisolated extension Protocol_V1_ClaudeSetup: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
-  public static let protoMessageName: String = _protobuf_package + ".ClaudeSetup"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}code\0\u{1}stop\0")
-
-  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
-    while let fieldNumber = try decoder.nextFieldNumber() {
-      // The use of inline closures is to circumvent an issue where the compiler
-      // allocates stack space for every case branch when no optimizations are
-      // enabled. https://github.com/apple/swift-protobuf/issues/1034
-      switch fieldNumber {
-      case 1: try { try decoder.decodeSingularStringField(value: &self.code) }()
-      case 2: try { try decoder.decodeSingularBoolField(value: &self.stop) }()
-      default: break
-      }
-    }
-  }
-
-  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
-    if !self.code.isEmpty {
-      try visitor.visitSingularStringField(value: self.code, fieldNumber: 1)
-    }
-    if self.stop != false {
-      try visitor.visitSingularBoolField(value: self.stop, fieldNumber: 2)
-    }
-    try unknownFields.traverse(visitor: &visitor)
-  }
-
-  public static func ==(lhs: Protocol_V1_ClaudeSetup, rhs: Protocol_V1_ClaudeSetup) -> Bool {
-    if lhs.code != rhs.code {return false}
-    if lhs.stop != rhs.stop {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }
@@ -2332,7 +1116,7 @@ nonisolated extension Protocol_V1_GitCredential: SwiftProtobuf.Message, SwiftPro
 
 nonisolated extension Protocol_V1_CredentialInfo: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".CredentialInfo"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}kind\0\u{1}name\0\u{1}env\0\u{1}provider\0\u{3}expires_ms\0\u{3}updated_ms\0\u{1}machines\0\u{1}agents\0\u{3}lease_s\0\u{3}ask_each_time\0\u{1}leases\0\u{1}hint\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}kind\0\u{1}name\0\u{1}env\0\u{1}provider\0\u{3}expires_ms\0\u{3}updated_ms\0\u{1}machines\0\u{1}agents\0\u{3}lease_s\0\u{3}ask_each_time\0\u{1}leases\0\u{1}hint\0\u{1}description\0\u{1}keys\0")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -2352,6 +1136,8 @@ nonisolated extension Protocol_V1_CredentialInfo: SwiftProtobuf.Message, SwiftPr
       case 10: try { try decoder.decodeSingularBoolField(value: &self.askEachTime) }()
       case 11: try { try decoder.decodeRepeatedMessageField(value: &self.leases) }()
       case 12: try { try decoder.decodeSingularStringField(value: &self.hint) }()
+      case 13: try { try decoder.decodeSingularStringField(value: &self.description_p) }()
+      case 14: try { try decoder.decodeRepeatedMessageField(value: &self.keys) }()
       default: break
       }
     }
@@ -2394,6 +1180,12 @@ nonisolated extension Protocol_V1_CredentialInfo: SwiftProtobuf.Message, SwiftPr
     if !self.hint.isEmpty {
       try visitor.visitSingularStringField(value: self.hint, fieldNumber: 12)
     }
+    if !self.description_p.isEmpty {
+      try visitor.visitSingularStringField(value: self.description_p, fieldNumber: 13)
+    }
+    if !self.keys.isEmpty {
+      try visitor.visitRepeatedMessageField(value: self.keys, fieldNumber: 14)
+    }
     try unknownFields.traverse(visitor: &visitor)
   }
 
@@ -2409,6 +1201,43 @@ nonisolated extension Protocol_V1_CredentialInfo: SwiftProtobuf.Message, SwiftPr
     if lhs.leaseS != rhs.leaseS {return false}
     if lhs.askEachTime != rhs.askEachTime {return false}
     if lhs.leases != rhs.leases {return false}
+    if lhs.hint != rhs.hint {return false}
+    if lhs.description_p != rhs.description_p {return false}
+    if lhs.keys != rhs.keys {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+nonisolated extension Protocol_V1_CredentialKey: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".CredentialKey"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}key\0\u{1}hint\0")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularStringField(value: &self.key) }()
+      case 2: try { try decoder.decodeSingularStringField(value: &self.hint) }()
+      default: break
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    if !self.key.isEmpty {
+      try visitor.visitSingularStringField(value: self.key, fieldNumber: 1)
+    }
+    if !self.hint.isEmpty {
+      try visitor.visitSingularStringField(value: self.hint, fieldNumber: 2)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: Protocol_V1_CredentialKey, rhs: Protocol_V1_CredentialKey) -> Bool {
+    if lhs.key != rhs.key {return false}
     if lhs.hint != rhs.hint {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true

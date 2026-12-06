@@ -7,6 +7,7 @@ import { useClient, useLoad } from "../../hooks/useClient.ts";
 import { age } from "../../lib/format.ts";
 import { navigate } from "../../lib/router.ts";
 import { toast } from "../../lib/toast.ts";
+import { MachineSignIns } from "./MachineSignIns.tsx";
 
 /** Bytes as a short size: 34359738368 is "32 GB". */
 function size(bytes: bigint): string {
@@ -25,6 +26,17 @@ export function MachineAbout({ id }: { id: string }) {
   const c = useClient();
   const list = useLoad((c) => c.call("machineList", {}, "machines"), [id]);
   const { reload } = list;
+  // The broker says when a worker changed (it came on, its sign-ins changed): ask again then, not at the next tick.
+  useEffect(() => {
+    const stop = c.watch(["fleet"]);
+    const off = c.onChange((stream) => {
+      if (stream === "fleet") reload();
+    });
+    return () => {
+      off();
+      stop();
+    };
+  }, [c, reload]);
   useEffect(() => {
     const t = setInterval(reload, 15000);
     return () => clearInterval(t);
@@ -60,6 +72,7 @@ export function MachineAbout({ id }: { id: string }) {
           />
         )}
       </Grp>
+      <MachineSignIns m={m} />
       <Description key={m.description} value={m.description} onSave={(d) => save({ description: d })} />
       <Labels labels={m.labels} onSave={(labels) => save({ labels: { labels } })} />
     </>

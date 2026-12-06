@@ -78,54 +78,15 @@ func (s *Server) Answer(ctx context.Context, body []byte) ([]byte, error) {
 	var host, to string
 	if valued[q.Method] {
 		if host, to, err = s.granted(ctx, &q); err != nil {
-			if q.Method == "leases.model_login" {
-				// Every run asks this one, key or not: with no grant it runs on the computer's own sign-in.
-				return nil, crossed(seam.ErrNoLogin)
-			}
 			return nil, err
 		}
 	}
 	switch q.Method {
-	case "leases.model_login":
-		h, m := a.str(), a.str()
-		var key bool
-		a.next(&key)
-		if a.err == nil {
-			var g seam.Grant
-			g, err = s.Leases.ModelLogin(ctx, h, m, key)
-			for k, v := range g.Env {
-				g.Env[k] = s.stand(ctx, host, to, g.Kind+" "+g.Name, v)
-			}
-			out = g
-		}
-	case "leases.has_api_key":
-		if p := a.str(); a.err == nil {
-			out = s.Leases.HasAPIKey(ctx, p)
-		}
 	case "leases.named":
 		if kind, name, env := a.str(), a.str(), a.str(); a.err == nil {
 			var v string
 			v, err = s.Leases.Named(ctx, kind, name, env)
 			out = s.stand(ctx, host, to, kind+" "+name, v)
-		}
-	case "logins.lease":
-		machine, h, m, ref := a.str(), a.str(), a.str(), a.str()
-		l := &pb.Lease{}
-		a.next(l)
-		if a.err != nil {
-			break
-		}
-		res := leased{}
-		if d := s.Online.Get(machine); d != nil {
-			// The lease goes back also when it got no sign-in: it then names the one the run waits for, and
-			// the computer that keeps it when that is off.
-			res.OK = s.Logins.Lease(ctx, d, h, m, ref, l)
-			res.Lease, err = encode(l)
-		}
-		out = res
-	case "logins.shared":
-		if h := a.str(); a.err == nil {
-			out, err = s.Logins.Shared(ctx, h)
 		}
 	case "logins.coordinator_report":
 		l := &pb.LoginReport{}
@@ -158,6 +119,8 @@ func (s *Server) Answer(ctx context.Context, body []byte) ([]byte, error) {
 			}
 		}
 		out = got
+	case "credentials.connections":
+		out = s.Credentials.Connections(ctx)
 	case "credentials.scopes":
 		if env := a.str(); a.err == nil {
 			out = s.Credentials.Scopes(ctx, env)

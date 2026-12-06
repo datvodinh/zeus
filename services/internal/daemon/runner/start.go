@@ -17,7 +17,6 @@ import (
 	"example.com/app/services/internal/daemon/egress"
 	"example.com/app/services/internal/daemon/mcp"
 	"example.com/app/services/internal/harness"
-	"example.com/app/services/internal/harness/adapters/codex"
 )
 
 func (r *run) start(ctx context.Context) error {
@@ -29,22 +28,17 @@ func (r *run) start(ctx context.Context) error {
 	r.files = r.projectFiles()
 	r.syncDown(ctx)
 	env := map[string]string{}
-	res, err := r.d.call(ctx, &pb.Request{Params: &pb.Request_LeaseGet{LeaseGet: &pb.LeaseGet{Run: r.id, Kinds: []string{"model"}}}})
+	// The lease is the secrets the thread named for outside systems. The agent's own sign-in or key is this
+	// computer's (signIn below): a leased secret never takes the place of a model key variable.
+	res, err := r.d.call(ctx, &pb.Request{Params: &pb.Request_LeaseGet{LeaseGet: &pb.LeaseGet{Run: r.id}}})
 	if err != nil {
 		return err
 	}
-	if l := res.GetLease(); l != nil {
-		for k, v := range l.Env {
-			env[k] = v
-			r.known = append(r.known, []byte(v))
-		}
-		r.login = l.Login
-		r.keyHelper = l.KeyHelper
-		r.takeShared(l)
+	for k, v := range leased(res.GetLease().GetEnv(), r.a.Run.Harness) {
+		env[k] = v
+		r.known = append(r.known, []byte(v))
 	}
-	if r.login != "api_key" {
-		r.login = "subscription"
-	}
+	r.login = "subscription"
 	// Every connection the run makes goes through its egress proxy; hosts off the allowlist wait in the Inbox.
 	// Where bubblewrap works, an agent's process gets its own network namespace whose only way out is the proxy, so
 	// a tool that ignores HTTPS_PROXY cannot connect directly. The built-in computer-use agent runs inside the daemon.
@@ -152,83 +146,12 @@ func (r *run) start(ctx context.Context) error {
 			env["ANTHROPIC_BASE_URL"] = u
 		}
 	}
-	if r.keyHelper {
-		spec.APIKeyHelper = []string{r.d.cfg.Self, "api-key", "--sock", sock}
-		env["CLAUDE_CODE_API_KEY_HELPER_TTL_MS"] = "300000"
-	}
-	if r.waitLogin != "" {
-		if err := r.awaitShared(ctx); err != nil {
-			r.sock.Close()
-			return err
-		}
-	}
-	// What the shared sign-in gives the process itself (Claude Code's token), unless the run is on a key.
-	if r.login == "subscription" {
-		maps.Copy(env, r.shared.GetEnv())
-	}
-	if ownHome(env, r.keyHelper) {
-		spec.HomeDir = r.d.home(r.a.Run.Harness)
-		_ = os.MkdirAll(spec.HomeDir, 0o700)
-	}
-	if r.a.Run.Harness == "claude-code" && spec.Resume != "" {
-		to := spec.HomeDir
-		if to == "" {
-			to = machineClaudeDir()
-		}
-		carryClaudeSession(to, []string{r.d.home("claude-code"), machineClaudeDir()}, cwd, spec.Resume)
-	}
-	// Set after the home choice above: it is not a login, so it must not move the run into an isolated home.
-	if r.a.Run.Harness == "claude-code" {
-		// One memory for the project, in the broker: Claude Code's own per-machine memory stays off.
-		env["CLAUDE_CODE_DISABLE_AUTO_MEMORY"] = "1"
-	}
 	if r.files != nil {
 		env["PROJECT_FILES"] = r.files.dir
 	}
-	switch r.a.Run.Harness {
-	case "codex":
-		spec.HomeDir = r.d.codexHome()
-		if t := r.shared.GetToken(); t.GetAccessToken() != "" && env[codex.KeyEnv] == "" {
-			// The shared sign-in, in memory only: this computer's own Codex sign-in is not used or touched.
-			spec.HomeDir = r.d.home(sharedHome("codex"))
-			spec.ChatGPT = &harness.ChatGPTTokens{Access: t.AccessToken, Account: t.AccountId, Plan: t.Plan}
-			spec.RefreshChatGPT = r.refreshChatGPT
-		} else if env[codex.KeyEnv] != "" {
-			spec.HomeDir = r.d.home("codex-key")
-		} else if err := r.ensureLogin(ctx, r.d.codexSigner()); err != nil {
-			r.sock.Close()
-			return err
-		}
-	case "gemini-cli":
-		spec.HomeDir = r.d.home("gemini-cli")
-	case "grok-build":
-		spec.HomeDir = r.d.home("grok-build")
-		if r.shared.GetFile() != "" && env["XAI_API_KEY"] == "" {
-			spec.HomeDir = r.d.home(sharedHome("grok-build"))
-			if err := r.writeShared(sharedPath(r.d, "grok-build")); err != nil {
-				r.sock.Close()
-				return err
-			}
-		} else if env["XAI_API_KEY"] == "" {
-			if err := r.ensureLogin(ctx, r.d.grokSigner()); err != nil {
-				r.sock.Close()
-				return err
-			}
-		}
-	case "opencode":
-		spec.HomeDir = r.d.home("opencode")
-		if provider, _, _ := strings.Cut(r.a.Run.Model, "/"); provider == "openai" && r.login == "subscription" && r.shared.GetFile() != "" {
-			spec.HomeDir = r.d.home(sharedHome("opencode"))
-			if err := r.writeShared(sharedPath(r.d, "opencode")); err != nil {
-				r.sock.Close()
-				return err
-			}
-		} else if provider == "openai" && r.login == "subscription" {
-			if err := r.openCodeChatGPT(ctx, env); err != nil {
-				r.sock.Close()
-				return err
-			}
-		}
+	if err := r.signIn(ctx, env, &spec); err != nil {
+		r.sock.Close()
+		return err
 	}
 	p, err := a.Start(context.WithoutCancel(ctx), spec)
 	if err != nil {

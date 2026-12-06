@@ -3,7 +3,6 @@ package models
 
 import (
 	"context"
-	"errors"
 	"log/slog"
 	"slices"
 	"sync"
@@ -13,7 +12,6 @@ import (
 	"google.golang.org/protobuf/proto"
 
 	pb "example.com/app/services/gen/protocolv1"
-	"example.com/app/services/internal/broker/lease"
 	"example.com/app/services/internal/common/wire"
 	"example.com/app/services/internal/computers"
 	"example.com/app/services/internal/db/gen/store"
@@ -24,10 +22,9 @@ import (
 type Host interface {
 	Emit(ctx context.Context, stream string, ev *pb.StreamEvent) *pb.StreamEvent
 	Audit(ctx context.Context, actor, action string, detail any)
-	// MachineWith is an online, approved machine that has the harness (that machine only, when set).
+	// MachineWith is an online, approved machine that has the harness (that machine only, when set), one that says
+	// it is signed in to it before one that does not.
 	MachineWith(ctx context.Context, harness, only string) *computers.Machine
-	// Keeper is the computer that keeps the harness's shared sign-in, or "".
-	Keeper(ctx context.Context, harness string) string
 	// ProviderOf is the provider a harness's model comes from.
 	ProviderOf(harness, model string) string
 }
@@ -35,7 +32,6 @@ type Host interface {
 // Service keeps the catalog and the probes running.
 type Service struct {
 	q      *store.Queries
-	lease  *lease.Leaser
 	logger *slog.Logger
 	host   Host
 
@@ -44,8 +40,8 @@ type Service struct {
 	probes map[string]time.Time
 }
 
-func New(q *store.Queries, leaser *lease.Leaser, logger *slog.Logger, host Host) *Service {
-	return &Service{q: q, lease: leaser, logger: logger, host: host, probes: map[string]time.Time{}}
+func New(q *store.Queries, logger *slog.Logger, host Host) *Service {
+	return &Service{q: q, logger: logger, host: host, probes: map[string]time.Time{}}
 }
 
 var (
@@ -55,7 +51,8 @@ var (
 
 func bad(format string, a ...any) error { return wire.Errf("bad_request", format, a...) }
 
-// The model catalog: each harness's models as its own CLI lists them on a machine, signed in as runs are. Nothing
+// The model catalog: each harness's models as its own CLI lists them on a machine, signed in as that machine's runs
+// are (the broker sends no key and no sign-in with the question). Nothing
 // here names a model. The broker keeps the last list per harness, asks a machine again when a picker finds it
 // missing or old or you ask, and says on the fleet stream when it changed (models.updated), so pickers update in
 // place.
@@ -116,44 +113,24 @@ func (s *Service) probeRunning(h string) bool {
 	return ok && time.Since(at) < probeWait
 }
 
-// Probe asks one online machine with the harness to list its models; only (when set) that machine. It
-// reports whether a probe is running.
+// Probe asks one online machine with the harness to list its models, a signed-in one first; only (when set) that
+// machine. It reports whether a probe is running.
 func (s *Service) Probe(ctx context.Context, h, only string) bool {
 	if s.probeRunning(h) {
 		return true
 	}
-	var d *computers.Machine
-	if keeper := s.host.Keeper(ctx, h); only == "" && keeper != "" {
-		// The computer that keeps the harness's sign-in lists signed in as runs are.
-		d = s.host.MachineWith(ctx, h, keeper)
-	}
-	if d == nil {
-		d = s.host.MachineWith(ctx, h, only)
-	}
+	d := s.host.MachineWith(ctx, h, only)
 	if d == nil {
 		return false
-	}
-	g, err := s.lease.ModelLogin(ctx, h, "", false)
-	if err != nil && !errors.Is(err, lease.ErrNoLogin) {
-		s.logger.Warn("models probe login", "harness", h, "err", err)
-		return false
-	}
-	env := g.Env
-	if h == "claude-code" && g.Login == "api_key" {
-		// Claude Code takes the key only through its key helper; the list does not need it.
-		env = nil
-	}
-	if h == "opencode" {
-		env = s.lease.ProviderKeys(ctx)
 	}
 	s.mu.Lock()
 	s.probes[h] = time.Now()
 	s.mu.Unlock()
-	if err := d.Conn.Push(ctx, &pb.Event{Kind: &pb.Event_ModelsProbe{ModelsProbe: &pb.ModelsProbe{Harness: h, Login: g.Login, Env: env}}}); err != nil {
+	if err := d.Conn.Push(ctx, &pb.Event{Kind: &pb.Event_ModelsProbe{ModelsProbe: &pb.ModelsProbe{Harness: h}}}); err != nil {
 		s.probeDone(h)
 		return false
 	}
-	s.host.Audit(ctx, d.ID, "models.probe", map[string]string{"harness": h, "login": g.Login})
+	s.host.Audit(ctx, d.ID, "models.probe", map[string]string{"harness": h})
 	return true
 }
 

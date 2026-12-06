@@ -66,10 +66,8 @@ public final class Client {
     /// Called when nothing watches a run's screen any more, so its video room can be left.
     @ObservationIgnored public var onScreenStop: ((String) -> Void)?
 
-    /// Each harness's shared sign-in (contract 17), as `login.list` and `login.changed` last said, by harness.
-    public internal(set) var logins: [String: Protocol_V1_Login] = [:]
-    /// The step a sign-in the app started is on (`login.step`), by login id.
-    public internal(set) var loginSteps: [String: Protocol_V1_LoginStep] = [:]
+    /// Every machine with the sign-ins its daemon found, as `machine.list` last said (`loadWorkers`).
+    public internal(set) var workers: [Protocol_V1_Machine] = []
     /// Bumped when a harness's model list changed (`models.updated`), so an open picker asks again.
     public private(set) var modelRevs: [String: Int] = [:]
 
@@ -279,12 +277,7 @@ public final class Client {
         case .event(let ev):
             switch ev.kind {
             case .streamEvent(let se):
-                switch se.body {
-                case .loginStep(let st): loginSteps[st.id] = st
-                case .loginChanged(let c): logins[c.login.harness] = c.login
-                case .modelsUpdated(let m): modelRevs[m.harness, default: 0] += 1
-                default: break
-                }
+                if case .modelsUpdated(let m) = se.body { modelRevs[m.harness, default: 0] += 1 }
                 guard let json = try? se.jsonString() else { return }
                 let core = core
                 let changed = await Task.detached { try? core.ingest(json: json) }.value

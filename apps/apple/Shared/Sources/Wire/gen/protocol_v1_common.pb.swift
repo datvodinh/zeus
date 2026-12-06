@@ -615,11 +615,42 @@ public nonisolated struct Protocol_V1_Machine: @unchecked Sendable {
     set {_uniqueStorage()._editor = newValue}
   }
 
+  /// Which agents are signed in on it, as its daemon found. The sign-ins themselves never leave the computer.
+  public var signIns: [Protocol_V1_MachineSignIn] {
+    get {_storage._signIns}
+    set {_uniqueStorage()._signIns = newValue}
+  }
+
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public init() {}
 
   fileprivate var _storage = _StorageClass.defaultInstance
+}
+
+/// MachineSignIn is whether one agent's CLI is signed in on a computer. The broker stores this and nothing of the
+/// sign-in itself: no token, no key.
+public nonisolated struct Protocol_V1_MachineSignIn: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  public var harness: String = String()
+
+  /// yes | no | unknown (the CLI keeps its sign-in where the daemon cannot look, so a run finds out)
+  public var state: String = String()
+
+  /// subscription | api_key (a key in the daemon's environment). Empty unless state is yes.
+  public var kind: String = String()
+
+  /// Who is signed in and on which plan, where the CLI's own file says.
+  public var account: String = String()
+
+  public var plan: String = String()
+
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  public init() {}
 }
 
 /// MachineHardware is what a computer has, as its daemon reads it. A field it could not read is empty or 0.
@@ -1083,7 +1114,7 @@ public nonisolated struct Protocol_V1_ChecklistStep: Sendable {
   public init() {}
 }
 
-/// Agent is one configured worker harness: which model and login it uses, where it may run, and what it may do
+/// Agent is one configured worker harness: which model it uses, where it may run, and what it may do
 /// on dev without asking.
 public nonisolated struct Protocol_V1_Agent: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
@@ -1096,11 +1127,6 @@ public nonisolated struct Protocol_V1_Agent: Sendable {
   public var harness: String = String()
 
   public var model: String = String()
-
-  /// "subscription" or a credential name (api key).
-  public var login: String = String()
-
-  public var loginEnv: String = String()
 
   /// Machine names; empty = any that has the harness.
   public var machines: [String] = []
@@ -1846,7 +1872,7 @@ nonisolated extension Protocol_V1_Run: SwiftProtobuf.Message, SwiftProtobuf._Mes
 
 nonisolated extension Protocol_V1_Machine: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".Machine"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}id\0\u{1}name\0\u{1}role\0\u{1}env\0\u{1}os\0\u{1}arch\0\u{1}apps\0\u{1}harnesses\0\u{1}status\0\u{1}online\0\u{1}activity\0\u{3}last_seen_ms\0\u{1}repos\0\u{1}version\0\u{1}sandbox\0\u{3}host_scripts\0\u{1}commands\0\u{3}last_active_ms\0\u{1}screen\0\u{3}can_host\0\u{3}host_blocker\0\u{3}hosted_projects\0\u{1}hardware\0\u{1}load\0\u{1}description\0\u{1}labels\0\u{1}editor\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}id\0\u{1}name\0\u{1}role\0\u{1}env\0\u{1}os\0\u{1}arch\0\u{1}apps\0\u{1}harnesses\0\u{1}status\0\u{1}online\0\u{1}activity\0\u{3}last_seen_ms\0\u{1}repos\0\u{1}version\0\u{1}sandbox\0\u{3}host_scripts\0\u{1}commands\0\u{3}last_active_ms\0\u{1}screen\0\u{3}can_host\0\u{3}host_blocker\0\u{3}hosted_projects\0\u{1}hardware\0\u{1}load\0\u{1}description\0\u{1}labels\0\u{1}editor\0\u{3}sign_ins\0")
 
   fileprivate class _StorageClass {
     var _id: String = String()
@@ -1876,6 +1902,7 @@ nonisolated extension Protocol_V1_Machine: SwiftProtobuf.Message, SwiftProtobuf.
     var _description_p: String = String()
     var _labels: [String] = []
     var _editor: Bool = false
+    var _signIns: [Protocol_V1_MachineSignIn] = []
 
       // This property is used as the initial default value for new instances of the type.
       // The type itself is protecting the reference to its storage via CoW semantics.
@@ -1913,6 +1940,7 @@ nonisolated extension Protocol_V1_Machine: SwiftProtobuf.Message, SwiftProtobuf.
       _description_p = source._description_p
       _labels = source._labels
       _editor = source._editor
+      _signIns = source._signIns
     }
   }
 
@@ -1958,6 +1986,7 @@ nonisolated extension Protocol_V1_Machine: SwiftProtobuf.Message, SwiftProtobuf.
         case 25: try { try decoder.decodeSingularStringField(value: &_storage._description_p) }()
         case 26: try { try decoder.decodeRepeatedStringField(value: &_storage._labels) }()
         case 27: try { try decoder.decodeSingularBoolField(value: &_storage._editor) }()
+        case 28: try { try decoder.decodeRepeatedMessageField(value: &_storage._signIns) }()
         default: break
         }
       }
@@ -2051,6 +2080,9 @@ nonisolated extension Protocol_V1_Machine: SwiftProtobuf.Message, SwiftProtobuf.
       if _storage._editor != false {
         try visitor.visitSingularBoolField(value: _storage._editor, fieldNumber: 27)
       }
+      if !_storage._signIns.isEmpty {
+        try visitor.visitRepeatedMessageField(value: _storage._signIns, fieldNumber: 28)
+      }
     }
     try unknownFields.traverse(visitor: &visitor)
   }
@@ -2087,10 +2119,61 @@ nonisolated extension Protocol_V1_Machine: SwiftProtobuf.Message, SwiftProtobuf.
         if _storage._description_p != rhs_storage._description_p {return false}
         if _storage._labels != rhs_storage._labels {return false}
         if _storage._editor != rhs_storage._editor {return false}
+        if _storage._signIns != rhs_storage._signIns {return false}
         return true
       }
       if !storagesAreEqual {return false}
     }
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+nonisolated extension Protocol_V1_MachineSignIn: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".MachineSignIn"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}harness\0\u{1}state\0\u{1}kind\0\u{1}account\0\u{1}plan\0")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularStringField(value: &self.harness) }()
+      case 2: try { try decoder.decodeSingularStringField(value: &self.state) }()
+      case 3: try { try decoder.decodeSingularStringField(value: &self.kind) }()
+      case 4: try { try decoder.decodeSingularStringField(value: &self.account) }()
+      case 5: try { try decoder.decodeSingularStringField(value: &self.plan) }()
+      default: break
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    if !self.harness.isEmpty {
+      try visitor.visitSingularStringField(value: self.harness, fieldNumber: 1)
+    }
+    if !self.state.isEmpty {
+      try visitor.visitSingularStringField(value: self.state, fieldNumber: 2)
+    }
+    if !self.kind.isEmpty {
+      try visitor.visitSingularStringField(value: self.kind, fieldNumber: 3)
+    }
+    if !self.account.isEmpty {
+      try visitor.visitSingularStringField(value: self.account, fieldNumber: 4)
+    }
+    if !self.plan.isEmpty {
+      try visitor.visitSingularStringField(value: self.plan, fieldNumber: 5)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: Protocol_V1_MachineSignIn, rhs: Protocol_V1_MachineSignIn) -> Bool {
+    if lhs.harness != rhs.harness {return false}
+    if lhs.state != rhs.state {return false}
+    if lhs.kind != rhs.kind {return false}
+    if lhs.account != rhs.account {return false}
+    if lhs.plan != rhs.plan {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }
@@ -2999,7 +3082,7 @@ nonisolated extension Protocol_V1_ChecklistStep: SwiftProtobuf.Message, SwiftPro
 
 nonisolated extension Protocol_V1_Agent: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".Agent"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}id\0\u{1}harness\0\u{1}model\0\u{1}login\0\u{3}login_env\0\u{1}machines\0\u{3}max_parallel\0\u{3}auto_tests\0\u{3}auto_edits\0\u{3}auto_packages\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}id\0\u{1}harness\0\u{1}model\0\u{2}\u{3}machines\0\u{3}max_parallel\0\u{3}auto_tests\0\u{3}auto_edits\0\u{3}auto_packages\0\u{c}\u{4}\u{1}\u{c}\u{5}\u{1}")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -3010,8 +3093,6 @@ nonisolated extension Protocol_V1_Agent: SwiftProtobuf.Message, SwiftProtobuf._M
       case 1: try { try decoder.decodeSingularStringField(value: &self.id) }()
       case 2: try { try decoder.decodeSingularStringField(value: &self.harness) }()
       case 3: try { try decoder.decodeSingularStringField(value: &self.model) }()
-      case 4: try { try decoder.decodeSingularStringField(value: &self.login) }()
-      case 5: try { try decoder.decodeSingularStringField(value: &self.loginEnv) }()
       case 6: try { try decoder.decodeRepeatedStringField(value: &self.machines) }()
       case 7: try { try decoder.decodeSingularInt32Field(value: &self.maxParallel) }()
       case 8: try { try decoder.decodeSingularBoolField(value: &self.autoTests) }()
@@ -3031,12 +3112,6 @@ nonisolated extension Protocol_V1_Agent: SwiftProtobuf.Message, SwiftProtobuf._M
     }
     if !self.model.isEmpty {
       try visitor.visitSingularStringField(value: self.model, fieldNumber: 3)
-    }
-    if !self.login.isEmpty {
-      try visitor.visitSingularStringField(value: self.login, fieldNumber: 4)
-    }
-    if !self.loginEnv.isEmpty {
-      try visitor.visitSingularStringField(value: self.loginEnv, fieldNumber: 5)
     }
     if !self.machines.isEmpty {
       try visitor.visitRepeatedStringField(value: self.machines, fieldNumber: 6)
@@ -3060,8 +3135,6 @@ nonisolated extension Protocol_V1_Agent: SwiftProtobuf.Message, SwiftProtobuf._M
     if lhs.id != rhs.id {return false}
     if lhs.harness != rhs.harness {return false}
     if lhs.model != rhs.model {return false}
-    if lhs.login != rhs.login {return false}
-    if lhs.loginEnv != rhs.loginEnv {return false}
     if lhs.machines != rhs.machines {return false}
     if lhs.maxParallel != rhs.maxParallel {return false}
     if lhs.autoTests != rhs.autoTests {return false}

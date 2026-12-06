@@ -5,7 +5,6 @@ import (
 	"slices"
 
 	"example.com/app/services/internal/common/wire"
-	"example.com/app/services/internal/seam"
 
 	pb "example.com/app/services/gen/protocolv1"
 	"example.com/app/services/internal/db/gen/store"
@@ -52,11 +51,6 @@ func (s *Hub) ReplacePaused(ctx context.Context) {
 	for _, t := range ts {
 		if t.Reason == PausedByYou {
 			continue
-		}
-		if t.Reason == seam.PausedSignedOut {
-			if row, err := s.Logins.Shared(ctx, t.Harness); err != nil || row.State != "ok" {
-				continue
-			}
 		}
 		if _, err := s.q.ActiveRunForThread(ctx, t.ID); err == nil {
 			continue

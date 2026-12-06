@@ -31,24 +31,6 @@ func SignedIn(ctx context.Context, bin, home string) (bool, error) {
 	return acc.signedIn(), nil
 }
 
-// Renew makes Codex trade the refresh token in home's auth.json for new tokens (account/read with refreshToken), the
-// CLI's own renewal; the file in home is replaced. The vendor's refusal comes back as the error.
-func Renew(ctx context.Context, bin, home string) error {
-	srv, err := launch(ctx, bin, home, nil, nil, nil, nil)
-	if err != nil {
-		return err
-	}
-	defer srv.kill()
-	var acc account
-	if err := srv.c.Call(ctx, "account/read", map[string]any{"refreshToken": true}, &acc); err != nil {
-		return srv.why(err)
-	}
-	if !acc.signedIn() {
-		return errors.New("codex is signed out after renewing")
-	}
-	return nil
-}
-
 // DeviceLogin signs the Codex home at home in to ChatGPT with a device code. onCode gets the code to show; the call
 // returns when the person finished, the code expired or ctx ended.
 func DeviceLogin(ctx context.Context, bin, home string, onCode func(Device)) error {

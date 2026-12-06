@@ -6,7 +6,8 @@ import (
 	"regexp"
 )
 
-// machineClaudeDir is where Claude Code keeps this machine's own sign-in and sessions.
+// machineClaudeDir is where Claude Code keeps this machine's own sign-in and sessions. Every Claude Code run here
+// uses it: the daemon brings no sign-in of its own, so a run never gets a config folder apart from the machine's.
 func machineClaudeDir() string {
 	if v := os.Getenv("CLAUDE_CONFIG_DIR"); v != "" {
 		return v
@@ -18,18 +19,11 @@ func machineClaudeDir() string {
 	return filepath.Join(h, ".claude")
 }
 
-// ownHome says whether a run gets its own config folder: only for a login the daemon brings (a leased token, or a
-// key through the key helper). Whatever else is in the run's environment, a run without one uses the machine's own
-// sign-in.
-func ownHome(env map[string]string, keyHelper bool) bool {
-	return env["CLAUDE_CODE_OAUTH_TOKEN"] != "" || keyHelper
-}
-
 var notWord = regexp.MustCompile(`[^a-zA-Z0-9]`)
 
-// carryClaudeSession: Claude Code keeps a session in the config folder of the login it ran under, filed by its work
-// folder. When a thread resumes under another login (a token stored or removed since) or in another work folder, the
-// session is copied to where this run looks for it, so the thread continues instead of failing to resume.
+// carryClaudeSession: Claude Code keeps a session in its config folder, filed by its work folder. When a thread
+// resumes in another work folder, or its session is in a folder the daemon gave an earlier run (from), the session
+// is copied to where this run looks for it, so the thread continues instead of failing to resume.
 func carryClaudeSession(to string, from []string, cwd, id string) {
 	if to == "" || id == "" || filepath.Base(id) != id {
 		return

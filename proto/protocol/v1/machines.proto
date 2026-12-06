@@ -99,6 +99,13 @@ message Heartbeat {
   repeated string runs = 1;
   // How busy the computer is now. The broker keeps the last one in memory only.
   MachineLoad load = 2;
+  // The sign-ins the computer has now. Unset before its first look; the broker stores a list that differs.
+  MachineSignIns sign_ins = 3;
+}
+
+// MachineSignIns is a list of its own, so "none found" differs from "not sent".
+message MachineSignIns {
+  repeated MachineSignIn sign_ins = 1;
 }
 
 // SetupCode is shown once on the pairing screen.
