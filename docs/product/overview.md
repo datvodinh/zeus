@@ -46,6 +46,20 @@ Thread states are one enum everywhere: `working`, `needs_you`, `review_ready`, `
 Machine and harness names never appear on cards, in chat or in the thread body; they show only in thread Details,
 Settings and the model picker you open from the input bar (contract section 7).
 
+## Where state lives
+
+The project is the center, and each kind of state is meant to have one store ([ADR 0009](../engineering/adr/0009-git-is-the-source-of-truth.md), designed, not built):
+
+| Store | Holds | Today |
+| --- | --- | --- |
+| The project's git repository | The source of truth: its work, its files and, in `.zeus/`, its durable agentic state (memory, schedules, policy) as Markdown or YAML | State is rows in the records database on the coordinator's computer; a project may have no repository or several |
+| The project's S3 folder | Assets: big images and artifacts | Sealed blobs, on the broker's disk unless a bucket is given |
+| Postgres | System state, kept thin: workers, sign-in and permissions, plain CRUD, the live streams | Also the sealed credential values and all agentic state |
+| The vault (OpenBao) | Secrets, shown as connectors: a group of key-value pairs and the external system they are for | One named credential each, sealed in Postgres; OpenBao is optional and holds the key |
+
+Agents send each other notices and hand over results as pull requests; the coordinator merges them into the
+project's integration branch, and only you merge into the default branch. [gaps.md](../engineering/gaps.md#git-as-the-source-of-truth-adr-0009-2026-12-06) lists what is not built.
+
 ## Tenancy
 
 A broker serves **several workspaces**, each apart from the others by construction

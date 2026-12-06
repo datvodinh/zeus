@@ -81,6 +81,10 @@ place of "All quiet").
 
 ## What it does and cannot do
 
+Designed, not built ([ADR 0009](../engineering/adr/0009-git-is-the-source-of-truth.md)): the coordinator also integrates. Threads open pull requests against the project's
+integration branch, and the coordinator resolves their conflicts and merges there by itself, with git on that branch
+and nothing else. The default branch stays yours. Today it has no such tool.
+
 It can: reply in chat, start threads, message or steer a thread, read threads, put a decision card
 in front of you, change a thread's model to one its CLI lists, resolve, reopen or resume threads, read and write
 project memory, read usage and the fleet, and create, update, run or pause schedules.
@@ -268,6 +272,9 @@ stop two coordinators from answering each other for ever are kept in memory by t
 start again when it restarts.
 
 ## Project memory
+
+Designed, not built ([ADR 0009](../engineering/adr/0009-git-is-the-source-of-truth.md)): memory becomes Markdown or YAML files in the `.zeus/` folder of the project's repository,
+reviewed like any change, and workspace entries go: memory is a project's. What follows is what is built.
 
 Memory is entries, not files (`memory_entries`, `services/internal/project/memory`). Each has a kind (`fact`,
 `decision`, `rule`, `preference`, `commitment`, `pointer`, `lesson`), a subject, at most 600 characters of text, who

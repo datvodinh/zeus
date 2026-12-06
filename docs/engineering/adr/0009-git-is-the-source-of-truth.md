@@ -1,0 +1,106 @@
+# 0009. A project is a git repository; each kind of state has one store
+
+Status: accepted, 2026-12-06. Not built: the pages in `docs/product/` describe `main`, and
+[gaps.md](../gaps.md#git-as-the-source-of-truth-adr-0009-2026-12-06) lists every difference. The interaction
+contract still says what is built; each step that builds part of this changes its contract section in the same pull
+request ([below](#what-this-changes)).
+
+## Context
+A project's state is spread over places that grew one feature at a time: a database on the coordinator's computer
+holds chat, threads, memory, schedules and policy (ADR 0007), the broker's Postgres holds sealed credentials, and
+project files of every size go to the blob store with a versioning of their own. Little of it can be read, reviewed
+or repaired without the system running, and an agent reaches it only through tools written for each table. This ADR
+states the rules new work follows, so each kind of state has one store and agents work with the tools they already
+know: files and git.
+
+## Decision
+
+### 1. The project is the center
+
+A project maps to exactly two places:
+
+- **One git repository.** Git is the database agents read and write. It is a code repository on your git host, and
+  it is required: making a project names one or makes one. A project has no second repository; work that spans
+  repositories is several projects, whose coordinators message each other (ADR 0007).
+- **One folder in an S3 bucket.** It holds the project's assets.
+
+What is not a project's belongs to the workspace: sign-in, machines and connectors. There is no workspace memory:
+memory is a project's.
+
+### 2. Four stores, one job each
+
+| Store | Holds | Never holds |
+| --- | --- | --- |
+| Git | The source of truth for a project: its work, its files and its durable agentic state | Large or binary data, secrets |
+| S3 | Assets: images, large artifacts, anything big | State |
+| Postgres | System state: worker (machine and run) state, sign-in and permissions, plain CRUD; the live streams | Durable agentic state |
+| The vault (OpenBao) | Secrets | Anything else |
+
+- **Postgres stays as thin as possible.** A new table needs a reason git cannot serve.
+- **Durable agentic state is in the `.zeus/` folder of the project's repository**: memory, schedules, policy, the
+  project's instructions and each thread's summary. The folder is named after the product's code name
+  (`product.json`), and `tools/rename` renames it with the rest.
+- **Live streams stay in the records database** on the coordinator's computer (ADR 0007): chat messages and the
+  event log, with what only they need (cursors, the Inbox's open items, placement). Git serves a stream with cursors
+  poorly, and a conversation stays on your machine.
+- **Files there are for people and agents alike:** Markdown or YAML, not JSON. A person can read, edit and review
+  them in a pull request; an agent needs no special tool.
+- **Git holds text and lightweight images only.** Big images and big artifacts go to the project's S3 folder, and
+  git keeps a small reference file in their place. The size limit is set when this is built.
+- **The project's files are the repository.** The synced project folder (uploads, outputs, topic folders) becomes
+  files under `.zeus/` and S3 objects. Git history replaces its kept versions, `.trash/` and conflict copies.
+- **The repository is pushed to your git host**, `.zeus/` included. So durable agentic state leaves your machines
+  for a host you chose; the conversation does not. The secret scanner that guards checkpoints guards every commit
+  to `.zeus/`.
+
+### 3. Secrets are connectors
+
+- **A connector, not a key and a value.** To the person, a connector is a group of key-value pairs with a
+  description that names the external system it connects to and what it is for.
+- **Connectors are the workspace's**, scoped by environment as credentials are today, and shared by its projects.
+- **OpenBao is the store underneath,** and there it is still a key-value store. The values are in OpenBao, not in
+  Postgres, so a broker needs OpenBao.
+- **Nothing connects to the external system in code.** The system stores the secret and the description or goal;
+  the agent works out how to connect. **Git hosting is the one exception:** git is how agents collaborate, so the
+  broker's GitHub App stays part of the platform.
+- **A secret never enters an agent's context.** This is best effort: every path is built to keep values out, and
+  no path can promise it.
+- **Secrets are stored only in the broker's vault.** A worker holds a value for as long as it needs it and no
+  longer (least privilege). **Harness subscription sign-ins are the one exception:** they stay on a coordinator
+  computer and never in the broker, as ADR 0007 decided.
+
+### 4. Agents collaborate through git
+
+- **Agents may talk to each other directly, for notices only.** A message says that something happened, not what
+  was produced, so no agent pays in context for another's output. Examples: "I am working on `<feature>` on branch
+  `feat/<name>`", "I have finished …", "I am stuck on …", "there is a new event from …". A short question to
+  another session (`sessions_send` `ask`) is still a notice; a result is not.
+- **Results travel as pull requests.** Detailed reports, results and changes are a branch and a pull request, not a
+  message and not a `report_output` file.
+- **The coordinator integrates.** Threads open pull requests against the project's integration branch. The
+  coordinator resolves their conflicts and decides whether each is merged there, by itself.
+- **The default branch is yours.** Only you merge into it, from an app, as today. "Answers only from you"
+  ([security.md](../../product/security.md#principles)) and the short list that always asks are unchanged.
+
+## What this changes
+
+| Where | Says today | Becomes |
+| --- | --- | --- |
+| ADR 0007 | Nothing of a project leaves your machines but a sealed backup | True for the conversation (chat, the event log). Durable agentic state is on your git host |
+| ADR 0007 | A project's records are a database on the coordinator's computer | The database keeps the live streams only; the standby's copy and the sealed backup cover those |
+| Contract 13 | Memory is "entries, not free files", with workspace entries; one synced project folder with kept versions | Memory is files in `.zeus/`, a project's only; the folder is the repository and S3 |
+| Contract 20 | New Project takes repositories "if you want" | One repository, required |
+| Contract 21 | "Merging is yours. Only an app may merge" | Still true of the default branch; the coordinator merges into the integration branch |
+| Contract 3, rule 8 and [coordinator.md](../../product/coordinator.md#what-it-does-and-cannot-do) | The coordinator does no task work and cannot touch files or run commands | It gains git on the integration branch, and nothing else: merge, and resolve a conflict |
+| Contract 1 | Credentials: one named secret each | Connectors; "connector" stops meaning the line that joins a thread's posts in the chat |
+| [security.md](../../product/security.md#secrets-the-vault-and-leases) | Values sealed in Postgres, the key in a file or in OpenBao | Values in OpenBao, which is no longer optional |
+
+## Consequences
+- ADR 0007 still decides where work runs, that the broker is a control plane and where sign-ins are kept.
+- A project with no repository or with several has to be changed before it can move: given a repository, or split.
+- Existing memory entries are written out as files once; workspace entries are copied into each project that saw
+  them.
+- A broker without OpenBao can no longer store a secret, and the move of sealed values out of Postgres has no way
+  back.
+- What agents commit to `.zeus/` is read by anyone who can read the repository on your git host: a project whose
+  memory must stay private needs a private repository.

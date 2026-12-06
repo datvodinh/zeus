@@ -12,6 +12,7 @@ that end in `apps/client` are that.
 | --- | --- |
 | [Security](#security) | Checks and isolation the design promises that the code does not enforce yet |
 | [The coordinator on your machine](#the-coordinator-on-your-machine-adr-0007-2026-11-30-steps-1-to-3-choosing-the-machine-and-sign-ins-on-your-machine-built) | What of ADR 0007 is built: the coordinator machine, standby, records and sign-ins on your own machine |
+| [Git as the source of truth](#git-as-the-source-of-truth-adr-0009-2026-12-06) | What of ADR 0009 is built: one repository and one S3 folder a project, durable state in `.zeus/`, connectors, the coordinator integrating pull requests |
 | [Machines and operations](#machines-and-operations) | Installing, moving, storing, releasing |
 | [Threads from threads, desktops and delegation](#threads-from-threads-desktops-and-delegation-contract-14-designed-2026-11-27) | Threads started from threads, the Screen list, real screens |
 | [Live thread cards and steps](#live-thread-cards-and-steps-contract-15-designed-2026-11-27) | The checklist step and thumbnail on cards, the steps list |
@@ -53,6 +54,26 @@ that end in `apps/client` are that.
 | Several workspaces on one broker | Each workspace apart from the others, a key and CA per workspace | Built: a schema, a data folder, a CA, a vault key and a server per workspace (`broker/workspaces`), made by the operator with `broker workspace add`. The GitHub App is the broker's: a workspace beside the first gets its tokens only for a repository its own GitHub connection can push to (`github.Gate`). Left: every workspace with an owner is open in memory from the start (a pool and timers each); one person belongs to one workspace; a workspace cannot be removed; mail, APNs and LiveKit are the broker's, shared |
 | Coordinators talking to each other | Coordinators of one owner's projects message each other through the relay | Built (`list_projects`, `message_project`; [coordinator.md](../product/coordinator.md#coordinators-messaging-each-other)). A message to a project whose computer is away is refused, not held until it is back. The apps show it with the line they have for a peer message ("from Alpha (peer)" on the web); no design of its own yet |
 | `coord.hello` | Gone with the coordinator service | The message is still in `proto/` and nothing sends or answers it; it leaves with the next wire change |
+
+## Git as the source of truth (ADR 0009, 2026-12-06)
+
+[ADR 0009](adr/0009-git-is-the-source-of-truth.md) is accepted and not built. The interaction contract still says
+what is built: each row's step changes its contract section too (the ADR's "What this changes").
+
+| Gap | Design | Built |
+| --- | --- | --- |
+| One repository a project | Every project has exactly one git repository on your git host, and it is required | A project has a list of repositories, which may be empty (contract 20); a run's folder is a git worktree or a plain folder ([overview.md](../product/overview.md)) |
+| One S3 folder a project | Every project's assets are a folder in an S3 bucket | Project files are sealed blobs per project, on the broker's disk unless `-s3` is given ([run-a-broker.md](../product/run-a-broker.md#s3)) |
+| Durable state in `.zeus/` | Memory, schedules, policy, the project's instructions and thread summaries are Markdown or YAML in `.zeus/` in the project's repository; only the live streams (chat, the event log) stay in the records database | All of it is rows in the records database on the coordinator's computer ([machines.md](../product/machines.md#records)), and nothing of a project's state is written to its repository |
+| Memory as files, a project's only | Memory is files a person can read and review; there is no workspace memory | "Memory is entries, not files" (`memory_entries`, `memory_versions`), with workspace entries every project sees; the `memory/` files in the project folder are rendered from them and read-only ([coordinator.md](../product/coordinator.md#project-memory)) |
+| Project files in the repository | The project's files are files under `.zeus/`: text and lightweight images in git, anything big in S3 with a reference file in git. Git history is their versions | A synced folder outside git, every file a sealed blob whatever its size, with its own kept versions (10 a file, 30 days), `.trash/` and conflict copies ([apps.md](../product/apps.md#project-files)) |
+| The repository on your git host | The repository is pushed with `.zeus/`, and the secret scanner guards every commit to it | Nothing is pushed to origin but through an approved `push_branch` or the agent's own approved `git push`, and no state is in the repository |
+| Thin Postgres | Postgres holds worker state, sign-in and permissions, plain CRUD and the live streams | The broker's Postgres is close (ADR 0007), but it also holds the sealed credential values and any project no computer could take; the records database holds all agentic state |
+| Connectors | A secret is a connector: a group of key-value pairs with a description of the external system and what it is for, the workspace's, scoped by environment | A credential is one named sealed value with a kind (API key, env var, SSH key, login, GitHub token), no group and no description. "Connector" names the line joining a thread's posts in the chat |
+| OpenBao is the secret store | Secret values are stored in OpenBao only, and a broker needs it | OpenBao is optional and holds only the key that seals (`-bao`, Transit); the sealed values are in `credentials.value_sealed` in Postgres ([security.md](../product/security.md#secrets-the-vault-and-leases)) |
+| Secrets out of an agent's context | Best effort on every path | Model keys go through helpers and never the process environment; a task secret is an environment variable of the run, which the agent can read |
+| Results as pull requests | Agents pass detailed reports and results as pull requests | A thread's posts are already notices (280 characters, milestones only), but details go in a file with `report_output` ([threads.md](../product/threads.md)) |
+| The coordinator integrates | Threads open pull requests against the project's integration branch; the coordinator resolves conflicts and merges there by itself. Only you merge into the default branch | There is no integration branch. `pr.merge` is an app request only, whatever the branch, and the coordinator cannot touch files or run commands ([coordinator.md](../product/coordinator.md#what-it-does-and-cannot-do)) |
 
 ## Machines and operations
 

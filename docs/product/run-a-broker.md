@@ -93,6 +93,9 @@ Run exactly **one broker process per database**: connected sockets, approval wai
 
 ## OpenBao
 
+Designed, not built ([ADR 0009](../engineering/adr/0009-git-is-the-source-of-truth.md)): OpenBao stores the secret values themselves and a broker cannot run without it. Today it
+is optional and holds only the key that seals them.
+
 [OpenBao](https://openbao.org) is an open source secrets manager (the fork of HashiCorp Vault under the Linux
 Foundation). The broker can use it for two things. Only the broker talks to it: machines never do, and who gets
 which secret is still decided by the broker's leases and grants ([security.md](security.md#secrets-the-vault-and-leases)).
@@ -127,6 +130,9 @@ What to know before turning it on:
   where they were ([gaps.md](../engineering/gaps.md)).
 
 ## S3
+
+Designed, not built ([ADR 0009](../engineering/adr/0009-git-is-the-source-of-truth.md)): every project has one folder in the bucket for its assets (big images and artifacts that
+do not belong in git). Today the bucket is optional and holds sealed blobs.
 
 With `-s3` and `-s3-bucket` the broker keeps its sealed blobs (checkpoints, covers, the files of projects it holds
 itself) in a bucket on any server that speaks the S3 API: SeaweedFS in the stacks, or Cloudflare R2, AWS S3 and the

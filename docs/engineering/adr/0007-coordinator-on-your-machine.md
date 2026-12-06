@@ -1,7 +1,8 @@
 # 0007. The coordinator and its history run on your machine; the broker is a control plane
 
 Status: accepted, 2026-11-30. Steps 1 and 2 are built; the pages in `docs/` describe `main`, and [gaps.md](../gaps.md)
-lists what is left.
+lists what is left. [ADR 0009](0009-git-is-the-source-of-truth.md) moves a project's durable agentic state (memory,
+schedules, policy) from the records database into its git repository on your git host; the conversation stays here.
 
 ## Decision
 - **The broker is a control plane and a relay.** It keeps sign-in and workspaces, the machine registry (pairing, the

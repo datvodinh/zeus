@@ -306,6 +306,10 @@ flowchart LR
 
 ## Secrets: the vault and leases
 
+Designed, not built ([ADR 0009](../engineering/adr/0009-git-is-the-source-of-truth.md)): a secret becomes a **connector**, a group of key-value pairs with a description of the
+external system it is for; the values are stored in OpenBao and not in Postgres, so a broker needs OpenBao. Leases,
+grants and where subscription sign-ins are kept stay as this section says. [gaps.md](../engineering/gaps.md#git-as-the-source-of-truth-adr-0009-2026-12-06) lists the differences.
+
 The vault holds what you gave the broker to hand out: API keys, env vars, SSH keys, the GitHub token. It holds no
 harness subscription sign-in: those are kept on one of your own computers (Sealed sign-ins, above).
 

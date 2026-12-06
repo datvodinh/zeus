@@ -116,6 +116,9 @@ ended), which the iPhone shows as "Idle · 2h".
 
 ### Records
 
+Designed, not built ([ADR 0009](../engineering/adr/0009-git-is-the-source-of-truth.md)): this database keeps only the live streams (chat, the event log); a project's durable
+agentic state moves to `.zeus/` in its git repository.
+
 The computer that hosts a project keeps a database for that project's records (ADR 0007,
 `services/internal/daemon/records`). A computer that hosts nothing has none.
 

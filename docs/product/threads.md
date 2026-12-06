@@ -97,6 +97,10 @@ it is sent (contract 19). Code: `services/internal/project/chat/`.
 
 ## Pull requests and changes
 
+Designed, not built ([ADR 0009](../engineering/adr/0009-git-is-the-source-of-truth.md)): a pull request is how a thread hands over its results, in place of a `report_output`
+file. Threads open them against the project's integration branch, where the coordinator merges; merging into the
+default branch stays yours, as below.
+
 A pull request is a chip in the sentence that names it, a thread's unpushed work is a chip under its last message, and
 both open one page (contract 21). Code: `services/internal/project/forge/`, requests in `project/side/git.go`.
 

@@ -103,6 +103,7 @@ commands).
 | [adr/0006](engineering/adr/0006-structure-rules.md) | Code is grouped by feature and a check keeps it that way |
 | [adr/0007](engineering/adr/0007-coordinator-on-your-machine.md) | The coordinator and its history run on your machine; the broker is a control plane |
 | [adr/0008](engineering/adr/0008-openapi-for-plain-http.md) | OpenAPI specifies the broker's plain HTTP, checked by every e2e test |
+| [adr/0009](engineering/adr/0009-git-is-the-source-of-truth.md) | A project is a git repository; git, S3, Postgres and the vault each hold one kind of state |
 
 ## Work in flight and records
 
