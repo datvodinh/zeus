@@ -223,6 +223,7 @@ type Project struct {
 	CoordinatorStandby string
 	StandbyFor         string
 	Repository         string
+	PolicyFrom         string
 }
 
 type ProjectAside struct {
@@ -330,6 +331,8 @@ type Schedule struct {
 	State     string
 	NextRunAt pgtype.Timestamptz
 	CreatedAt pgtype.Timestamptz
+	Path      string
+	Mirrored  string
 }
 
 type ScheduleRun struct {

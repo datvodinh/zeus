@@ -166,9 +166,9 @@ type Side struct {
 func New(cfg Config, d Deps) *Side {
 	s := &Side{cfg: cfg, pool: d.Pool, q: d.Q, log: d.Log, online: d.Online, logger: d.Logger, control: d.Control, stepUp: d.StepUp, elsewhere: d.Elsewhere}
 	q, pool, online := d.Q, d.Pool, d.Online
-	s.Schedules = schedules.New(schedules.Config{Jitter: cfg.ScheduleJitter, RetryBackoff: cfg.ScheduleRetryBackoff}, pool, q, d.Log, scheduleHost{s})
 	// The state writer reaches GitHub through Forge, which it asks for only when it writes.
 	s.State = state.New(q, d.Logger, stateHost{s})
+	s.Schedules = schedules.New(schedules.Config{Jitter: cfg.ScheduleJitter, RetryBackoff: cfg.ScheduleRetryBackoff}, pool, q, d.Log, scheduleHost{s}, s.State, d.Logger)
 	s.Memory = memory.New(q, d.Log, memoryHost{s}, s.State, d.Logger)
 	s.Files = files.New(q, d.Blobs, filesHost{s})
 	s.Desktops = desktops.New(desktops.Config{HandBack: cfg.HandBack, LiveKitURL: cfg.LiveKitURL, LiveKitKey: cfg.LiveKitKey, LiveKitSecret: cfg.LiveKitSecret},
@@ -202,6 +202,8 @@ func (s *Side) Start(ctx context.Context) {
 	go s.Forge.Poll(ctx, s.cfg.PullPoll, s.cfg.PullIdle)
 	// The state writer asks the git host again as often as an open pull request is asked about.
 	go s.State.Loop(ctx, s.cfg.PullPoll)
+	// Schedules edited in the repository are read back as often.
+	go s.Schedules.FilesLoop(ctx, s.cfg.PullPoll)
 }
 
 // Tick is the project side's housekeeping, called every second: approvals that ran out, schedules that are due,

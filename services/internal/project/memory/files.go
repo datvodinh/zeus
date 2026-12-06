@@ -40,32 +40,16 @@ type syncs struct {
 	one map[string]*sync.Mutex
 }
 
-// slug is a file name from a subject: lower case words and dashes, then the tail of the entry's id, so two entries
-// on one subject are two files.
+// slug is a file name from a subject, then the tail of the entry's id, so two entries on one subject are two files.
 func slug(subject, id string) string {
-	var b strings.Builder
-	dash := false
-	for _, r := range strings.ToLower(subject) {
-		if r >= 'a' && r <= 'z' || r >= '0' && r <= '9' {
-			b.WriteRune(r)
-			dash = false
-		} else if !dash && b.Len() > 0 {
-			b.WriteByte('-')
-			dash = true
-		}
-	}
-	s := strings.Trim(b.String(), "-")
-	if len(s) > 48 {
-		s = strings.Trim(s[:48], "-")
-	}
 	tail := id
 	if len(tail) > 6 {
 		tail = tail[len(tail)-6:]
 	}
-	if s == "" {
-		return tail
+	if s := state.Slug(subject); s != "" {
+		return s + "-" + tail
 	}
-	return s + "-" + tail
+	return tail
 }
 
 // filePath is where an entry's file is.

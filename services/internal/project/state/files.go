@@ -21,6 +21,27 @@ func BlobSHA(body []byte) string {
 	return hex.EncodeToString(h.Sum(nil))
 }
 
+// Slug is a file name from a title: lower case words and dashes, at most 48 characters; empty when it has no letter
+// or digit.
+func Slug(title string) string {
+	var b strings.Builder
+	dash := false
+	for _, r := range strings.ToLower(title) {
+		if r >= 'a' && r <= 'z' || r >= '0' && r <= '9' {
+			b.WriteRune(r)
+			dash = false
+		} else if !dash && b.Len() > 0 {
+			b.WriteByte('-')
+			dash = true
+		}
+	}
+	s := strings.Trim(b.String(), "-")
+	if len(s) > 48 {
+		s = strings.Trim(s[:48], "-")
+	}
+	return s
+}
+
 // Listing is the files under a folder of .zeus/ at the integration branch's head, path to blob SHA, and the paths
 // with a write still waiting, taken before the head was read: a file not at the head that waits is not gone.
 type Listing struct {

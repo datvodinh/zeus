@@ -8,6 +8,7 @@ package schedules
 import (
 	"context"
 	"fmt"
+	"log/slog"
 	"strings"
 	"time"
 
@@ -21,6 +22,7 @@ import (
 	"example.com/app/services/internal/db/pgval"
 	"example.com/app/services/internal/eventlog"
 	"example.com/app/services/internal/project/cronexpr"
+	"example.com/app/services/internal/project/state"
 )
 
 // Host is what schedules need from the rest of the broker.
@@ -63,11 +65,22 @@ type Service struct {
 	q    *store.Queries
 	log  *eventlog.Log
 	host Host
+	// files writes and reads the schedules' files; nil keeps schedules in the records only.
+	files *state.Service
+	slog  *slog.Logger
+	syncs syncs
 }
 
 // New wires the service.
-func New(cfg Config, pool *pgxpool.Pool, q *store.Queries, log *eventlog.Log, host Host) *Service {
-	return &Service{cfg: cfg, pool: pool, q: q, log: log, host: host}
+func New(cfg Config, pool *pgxpool.Pool, q *store.Queries, log *eventlog.Log, host Host, files *state.Service, logger *slog.Logger) *Service {
+	return &Service{cfg: cfg, pool: pool, q: q, log: log, host: host, files: files, slog: logger}
+}
+
+func (s *Service) logger() *slog.Logger {
+	if s.slog != nil {
+		return s.slog
+	}
+	return slog.Default()
 }
 
 func (s *Service) Request(ctx context.Context, by string, req *pb.Request) (*pb.Response, error) {
@@ -168,7 +181,18 @@ func upcoming(sc *pb.Schedule, now time.Time) []int64 {
 
 // Set creates or updates a schedule. It is active at once, whoever made it (the chat shows it with Pause); a
 // paused schedule stays paused. A scheduled run that reaches a step needing your confirmation is refused, not asked.
+// Its file follows.
 func (s *Service) Set(ctx context.Context, by string, in *pb.Schedule) (*pb.Schedule, error) {
+	sc, err := s.set(ctx, by, in, false)
+	if err == nil {
+		s.mirrorNow(ctx, sc.Project)
+	}
+	return sc, err
+}
+
+// set is Set; fromFile takes the file's state (active or paused) over the row's, though a schedule waiting for your
+// approval still waits.
+func (s *Service) set(ctx context.Context, by string, in *pb.Schedule, fromFile bool) (*pb.Schedule, error) {
 	if in == nil || strings.TrimSpace(in.Name) == "" {
 		return nil, wire.Errf("bad_request", "a schedule needs a name")
 	}
@@ -230,11 +254,17 @@ func (s *Service) Set(ctx context.Context, by string, in *pb.Schedule) (*pb.Sche
 		}
 		old = Of(row)
 		sc.Project, sc.CreatedBy, sc.ApprovedBy, sc.PausedMs = old.Project, old.CreatedBy, old.ApprovedBy, old.PausedMs
-		if old.State == "paused" {
+		switch {
+		case old.State == "pending_approval" && fromFile:
+			sc.State = old.State
+		case old.State == "paused" && !fromFile:
 			sc.State = "paused"
 		}
 	}
-	if sc.State != "paused" {
+	if sc.State == "pending_approval" && (!fromFile || old == nil || old.State != "pending_approval") {
+		sc.State = "active"
+	}
+	if sc.State != "paused" && sc.State != "pending_approval" {
 		sc.State = "active"
 		if sc.ApprovedBy == "" {
 			sc.ApprovedBy = by
@@ -312,6 +342,7 @@ func (s *Service) Decided(ctx context.Context, pattern, status, by string) {
 		sc.State = "paused"
 	}
 	_ = s.putSchedule(ctx, sc, trig, time.Now())
+	s.mirrorNow(ctx, sc.Project)
 	s.scheduleChanged(ctx, map[bool]string{true: "schedule.updated", false: "schedule.paused"}[status == "allowed"], sc)
 	if status == "allowed" {
 		s.host.Emit(ctx, eventlog.ChatStream(sc.Project), &pb.StreamEvent{Body: &pb.StreamEvent_QuietLine{QuietLine: &pb.QuietLine{Text: fmt.Sprintf("Schedule %q is on, %s", sc.Name, sc.Label)}}})
@@ -354,10 +385,16 @@ func (s *Service) Act(ctx context.Context, by, id, action string, mayDelete bool
 		if err := s.q.DeleteSchedule(ctx, id); err != nil {
 			return nil, err
 		}
+		if row.Path != "" && s.files != nil {
+			_ = s.files.Delete(ctx, row.ProjectID, row.Path, "Schedule: "+sc.Name+" is deleted")
+		}
 	default:
 		return nil, wire.Errf("bad_request", "action is run_now, pause, resume or delete")
 	}
 	s.host.Audit(ctx, by, "schedule."+action, map[string]string{"id": id})
+	if action == "pause" || action == "resume" {
+		s.mirrorNow(ctx, sc.Project)
+	}
 	switch action {
 	case "pause":
 		s.scheduleChanged(ctx, "schedule.paused", sc)

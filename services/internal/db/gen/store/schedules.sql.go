@@ -51,7 +51,7 @@ func (q *Queries) AddScheduleRun(ctx context.Context, arg AddScheduleRunParams) 
 }
 
 const claimDueSchedules = `-- name: ClaimDueSchedules :many
-SELECT id, project_id, body, state, next_run_at, created_at FROM schedules WHERE state = 'active' AND next_run_at <= now() ORDER BY next_run_at LIMIT 20 FOR UPDATE SKIP LOCKED
+SELECT id, project_id, body, state, next_run_at, created_at, path, mirrored FROM schedules WHERE state = 'active' AND next_run_at <= now() ORDER BY next_run_at LIMIT 20 FOR UPDATE SKIP LOCKED
 `
 
 // Every broker replica ticks; SKIP LOCKED makes each due schedule fire once.
@@ -71,6 +71,8 @@ func (q *Queries) ClaimDueSchedules(ctx context.Context) ([]Schedule, error) {
 			&i.State,
 			&i.NextRunAt,
 			&i.CreatedAt,
+			&i.Path,
+			&i.Mirrored,
 		); err != nil {
 			return nil, err
 		}
@@ -92,7 +94,7 @@ func (q *Queries) DeleteSchedule(ctx context.Context, id string) error {
 }
 
 const getSchedule = `-- name: GetSchedule :one
-SELECT id, project_id, body, state, next_run_at, created_at FROM schedules WHERE id = $1
+SELECT id, project_id, body, state, next_run_at, created_at, path, mirrored FROM schedules WHERE id = $1
 `
 
 func (q *Queries) GetSchedule(ctx context.Context, id string) (Schedule, error) {
@@ -105,6 +107,8 @@ func (q *Queries) GetSchedule(ctx context.Context, id string) (Schedule, error) 
 		&i.State,
 		&i.NextRunAt,
 		&i.CreatedAt,
+		&i.Path,
+		&i.Mirrored,
 	)
 	return i, err
 }
@@ -134,7 +138,7 @@ func (q *Queries) GetScheduleRun(ctx context.Context, id string) (ScheduleRun, e
 }
 
 const listAllSchedules = `-- name: ListAllSchedules :many
-SELECT id, project_id, body, state, next_run_at, created_at FROM schedules ORDER BY project_id, created_at
+SELECT id, project_id, body, state, next_run_at, created_at, path, mirrored FROM schedules ORDER BY project_id, created_at
 `
 
 func (q *Queries) ListAllSchedules(ctx context.Context) ([]Schedule, error) {
@@ -153,6 +157,8 @@ func (q *Queries) ListAllSchedules(ctx context.Context) ([]Schedule, error) {
 			&i.State,
 			&i.NextRunAt,
 			&i.CreatedAt,
+			&i.Path,
+			&i.Mirrored,
 		); err != nil {
 			return nil, err
 		}
@@ -220,7 +226,7 @@ func (q *Queries) ListScheduleRuns(ctx context.Context, scheduleID string) ([]Li
 }
 
 const listSchedules = `-- name: ListSchedules :many
-SELECT id, project_id, body, state, next_run_at, created_at FROM schedules WHERE project_id = $1 ORDER BY created_at
+SELECT id, project_id, body, state, next_run_at, created_at, path, mirrored FROM schedules WHERE project_id = $1 ORDER BY created_at
 `
 
 func (q *Queries) ListSchedules(ctx context.Context, projectID string) ([]Schedule, error) {
@@ -239,6 +245,8 @@ func (q *Queries) ListSchedules(ctx context.Context, projectID string) ([]Schedu
 			&i.State,
 			&i.NextRunAt,
 			&i.CreatedAt,
+			&i.Path,
+			&i.Mirrored,
 		); err != nil {
 			return nil, err
 		}
