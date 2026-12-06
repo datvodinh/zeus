@@ -16,13 +16,18 @@ import { MachineDetail } from "./MachineDetail.tsx";
 import { NodeDetail } from "./NodeDetail.tsx";
 import { activityOf, useWorkByMachine } from "./useWorkByMachine.ts";
 
-// Machines: card grid, detail (live screen, access, leases), and the Add a Machine sheet.
+// Workers (machines on the wire): card grid, detail (live screen, access, leases), and the Add a Machine sheet.
 /** OS tabs, the one command with its code, Copy, and a waiting spinner. */
-export function MachinesScreen({ id }: { id?: string }) {
+export function MachinesScreen({ id, adding }: { id?: string; adding?: boolean }) {
   const fleet = useView(["fleet"], (c) => c.core.fleet());
   const work = useWorkByMachine();
   const [q, setQ] = useState("");
-  const [add, setAdd] = useState(false);
+  const [add, setAddState] = useState(!!adding);
+  // The sidebar's plus opens the sheet by address (/workers/new); closing it returns to the list.
+  const setAdd = (on: boolean) => {
+    setAddState(on);
+    if (!on && adding) navigate("/workers", true);
+  };
   const wide = useWide();
   const list = fleet.machines.filter(
     (m) => m.status !== "revoked" && m.name.toLowerCase().includes(q.toLowerCase()),
@@ -34,7 +39,7 @@ export function MachinesScreen({ id }: { id?: string }) {
         items={[
           {
             icon: "plus",
-            label: "Add Machine",
+            label: "Add Worker",
             show: wide,
             onClick: () => setAdd(true),
             testId: "add-machine",
@@ -49,13 +54,13 @@ export function MachinesScreen({ id }: { id?: string }) {
       <>
         <Tbar
           large={!wide}
-          title="Machines"
+          title="Workers"
           left={!wide && <Back to="/settings" label="Settings" />}
           right={
             wide ? (
               toolbar
             ) : (
-              <Gb icon="plus" label="Add Machine" onClick={() => setAdd(true)} testId="add-machine" />
+              <Gb icon="plus" label="Add Worker" onClick={() => setAdd(true)} testId="add-machine" />
             )
           }
         />
@@ -78,7 +83,7 @@ export function MachinesScreen({ id }: { id?: string }) {
               ? `Coordinator · ${stateWord(sel)}`
               : `${envWord[sel.env] ?? sel.env} · ${activityOf(sel) === "work" ? "working" : activityOf(sel) === "idle" ? "idle" : "asleep"}`
         }
-        left={!wide && <Back to="/machines" />}
+        left={!wide && <Back to="/workers" />}
         right={wide ? toolbar : undefined}
       />
       <div className="mcols">
@@ -89,7 +94,7 @@ export function MachinesScreen({ id }: { id?: string }) {
               type="button"
               className={`mrow ${m.id === sel.id ? "on" : ""}`}
               style={{ alignItems: "center", width: "100%", textAlign: "left" }}
-              onClick={() => navigate(`/machines/${m.id}`)}
+              onClick={() => navigate(`/workers/${m.id}`)}
             >
               <span className="col" style={{ minWidth: 0 }}>
                 <b>{m.name}</b>
@@ -127,7 +132,6 @@ function hostedWord(m: MachineVm): string {
 }
 
 function MachineCardLive({ m, working }: { m: MachineVm; working: ThreadVm[] }) {
-  const t = working[0];
   if (m.role === "capability")
     return (
       <MachineCard
@@ -142,7 +146,7 @@ function MachineCardLive({ m, working }: { m: MachineVm; working: ThreadVm[] }) 
             <Pill label="Node" />
           </>
         }
-        onClick={() => navigate(`/machines/${m.id}`)}
+        onClick={() => navigate(`/workers/${m.id}`)}
       />
     );
   if (m.role === "coordinator")
@@ -159,7 +163,7 @@ function MachineCardLive({ m, working }: { m: MachineVm; working: ThreadVm[] }) 
             <Pill label="Coordinator" />
           </>
         }
-        onClick={() => navigate(`/machines/${m.id}`)}
+        onClick={() => navigate(`/workers/${m.id}`)}
       />
     );
   return (
@@ -167,8 +171,12 @@ function MachineCardLive({ m, working }: { m: MachineVm; working: ThreadVm[] }) 
       name={m.name}
       state={activityOf(m)}
       subtitle={`${envWord[m.env] ?? m.env} · ${stateWord(m)}`}
-      screen={t ? <FaceOf thread={t} /> : undefined}
-      onClick={() => navigate(`/machines/${m.id}`)}
+      screen={
+        working.length > 0 ? (
+          <FaceOf threads={working} none={<span className="t-fn l3">No screen</span>} />
+        ) : undefined
+      }
+      onClick={() => navigate(`/workers/${m.id}`)}
     />
   );
 }

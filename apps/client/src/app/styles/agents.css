@@ -1,0 +1,39 @@
+/* The list of a project's chats beside the chat (wide): the coordinator, then its agents. */
+.mlist.agents {
+  width: 264px;
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.mlist.agents .mrow {
+  width: 100%;
+  align-items: center;
+  text-align: left;
+}
+.mlist.agents .mrow .col {
+  min-width: 0;
+  flex: 1;
+}
+.mlist.agents .mrow b,
+.mlist.agents .mrow small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.aface {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  flex: none;
+  font-size: 11px;
+  font-weight: 600;
+  background: var(--bg4);
+}
+/* The Files and Assets control of a project's Artifacts. */
+.art-tabs {
+  display: inline-block;
+  width: 190px;
+}

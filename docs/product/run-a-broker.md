@@ -46,6 +46,7 @@ self-update, build them with the version and release key and sign the folder ([m
 | `-daemon` | `BROKER_DAEMON_ADDR` | `127.0.0.1:8443` | Pairing and daemon listener (TLS from the broker CA) |
 | `-public-url` | `BROKER_PUBLIC_URL` | `http://localhost:8080` | The app's origin; also the passkey relying party and OAuth redirect base |
 | `-daemon-url` | `BROKER_DAEMON_URL` | `https://localhost:8443` | How machines reach the daemon listener; its host goes in the server cert. `via+https://<public host>` has them come in through the public address ([Machines through the public address](#machines-through-the-public-address)) |
+| `-editor-url` | `BROKER_EDITOR_URL` | none | The origin editors (VS Code on your computers) are shown on: another host name than `-public-url`'s that reaches the same listener, e.g. `https://editor.example.com` beside `https://agents.example.com`. The broker refuses to start when the two host names are the same, and opens no editor without it ([security.md](security.md#the-editor)) |
 | `-web` | `BROKER_WEB_DIR` | none | Built web app served at `/`, gzipped, with the hashed files under `/assets/` cached for good ([apps.md](apps.md#web-app)) |
 | `-downloads` | `BROKER_DOWNLOAD_DIR` | none | Daemon binaries and the signed release for the install scripts |
 | `-heartbeat` | `BROKER_HEARTBEAT` | `15s` | Daemon heartbeat; two missed = offline |

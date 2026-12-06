@@ -41,6 +41,8 @@ type Auth struct {
 	deviceChallenges map[string]deviceChallenge
 	// claimed is the workspace an email address claims, from the code's start to its finish.
 	claimed map[string]string
+	// OnSignOut hears that a person signed out of a session (the broker ends the editors they opened).
+	OnSignOut func(userID string)
 	// OnGitHubToken stores the repository token from Connect GitHub (the broker puts it in the vault).
 	OnGitHubToken func(ctx context.Context, userID, token string) error
 }
@@ -391,6 +393,9 @@ func (a *Auth) recover(w http.ResponseWriter, r *http.Request) {
 
 func (a *Auth) logout(w http.ResponseWriter, r *http.Request) {
 	if c, err := r.Cookie(CookieName); err == nil {
+		if s, err := a.q.GetWebSession(r.Context(), hashToken(c.Value)); err == nil && a.OnSignOut != nil {
+			a.OnSignOut(s.UserID)
+		}
 		_ = a.q.DeleteWebSession(r.Context(), hashToken(c.Value))
 	}
 	http.SetCookie(w, &http.Cookie{Name: CookieName, Value: "", Path: "/", MaxAge: -1, HttpOnly: true, Secure: a.secure, SameSite: http.SameSiteLaxMode})

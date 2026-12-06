@@ -33,13 +33,13 @@ test("capability node: dev calls run on their own, the node card and detail list
   await expect(app.getByTestId("inbox-badge")).toHaveCount(0);
 
   // Machines: the node keeps a card with its command count and a Node pill instead of a screen.
-  await app.goto(`${broker.url}/machines`);
+  await app.goto(`${broker.url}/workers`);
   const card = app.getByTestId("machine-card").filter({ hasText: "orders-db" });
   await expect(card.getByTestId("node-face")).toHaveText("3 commands");
   await expect(card).toContainText("Node");
   await expect(card).toContainText("Dev · Idle");
   await card.click();
-  await expect(app).toHaveURL(new RegExp(`/machines/${node}$`));
+  await expect(app).toHaveURL(new RegExp(`/workers/${node}$`));
   await expect(app.locator(".tbar").first()).toContainText("Node · Dev");
   const nd = app.getByTestId("node-detail");
   const cmds = nd.getByTestId("node-command");

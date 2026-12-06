@@ -14,6 +14,7 @@ import (
 	pb "example.com/app/services/gen/protocolv1"
 	"example.com/app/services/internal/broker/auth"
 	"example.com/app/services/internal/broker/credentials"
+	"example.com/app/services/internal/broker/editor"
 	"example.com/app/services/internal/broker/homes"
 	"example.com/app/services/internal/broker/logins"
 	"example.com/app/services/internal/broker/models"
@@ -43,6 +44,7 @@ type Parts struct {
 	Models      *models.Service
 	Relay       *relay.Service
 	Homes       *homes.Service
+	Editor      *editor.Hub
 	Project     Project
 }
 
@@ -65,6 +67,10 @@ type Host interface {
 	ScopeMachine(ctx context.Context, who auth.Identity, id, env string, harnesses []string, hostScripts *bool) error
 	DecideMachine(ctx context.Context, who auth.Identity, id, decision string) error
 	SetMachineRole(ctx context.Context, who auth.Identity, id, role string) error
+	// EditorOpen opens an editor on one of your computers.
+	EditorOpen(ctx context.Context, who auth.Identity, req *pb.EditorOpen) (*pb.EditorSession, error)
+	// DescribeMachine sets what you wrote about a computer: nil leaves the description, or the labels, as they are.
+	DescribeMachine(ctx context.Context, who auth.Identity, id string, description *string, labels *pb.MachineLabels) error
 	RepoList(ctx context.Context) (*pb.Repos, error)
 	RegisterDevice(ctx context.Context, who auth.Identity, d *pb.DeviceRegister) error
 	Settings(ctx context.Context) *pb.Settings

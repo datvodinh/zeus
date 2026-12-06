@@ -93,6 +93,11 @@ func (s *Service) Ask(ctx context.Context, user, name, machine, project string, 
 	return out, nil
 }
 
+// Await reports whether a computer is connected, waiting until ctx ends for one that is not yet.
+func (s *Service) Await(ctx context.Context, machine string) bool {
+	return s.online.Wait(ctx, machine) != nil
+}
+
 // To sends one call to a computer with a token for it and waits for the answer.
 func (s *Service) To(ctx context.Context, user, machine, project string, call *pb.RelayCall) (*pb.RelayResult, error) {
 	d := s.online.Get(machine)

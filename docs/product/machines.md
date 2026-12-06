@@ -74,6 +74,7 @@ daemon run -repo org/web=/home/me/src/web -repo org/api=/home/me/src/api -app sa
 | `-app name` | An app this computer can drive (repeatable); matched against `needs.apps` |
 | `-harness-bin name=path` | Override a harness executable (repeatable) |
 | `-sidecar` (`DAEMON_SIDECAR`) | Command that starts the sandbox sidecar; without it the machine runs no desktops (no computer-use, no standing desktop, no `computer_*` tools for agents) |
+| `-editor` (`DAEMON_EDITOR`) | Command of an editor server you may open from the web app (`code serve-web --accept-server-license-terms`, `openvscode-server`, `code-server`); without it this computer opens no editor, whatever the broker asks. It is a terminal on this computer. See [The editor](#the-editor) |
 | `-host-screen` (`DAEMON_HOST_SCREEN`) | Command that starts the sidecar on this computer's real screen (Linux X11: `... python -m sandbox host --display :0`); without it the real screen is out of reach whatever the app's switches say. See [agents.md](agents.md#the-real-screen-linux) |
 | `-idle` | Close a session's process this long after its last turn (default 10m) |
 | `-commands` | A capability node's commands file |
@@ -110,9 +111,39 @@ At pairing and every hello: hostname, OS (`macos`, `linux`, `windows`), architec
 found, its repos and apps, whether it can sandbox scripts (`bwrap` with a working network namespace), and for a node
 its commands. Facts are reported by the machine; placement trusts them.
 
+It also says what the computer has (`Machine.hardware`, read once when the daemon starts): the processor's name and
+core count, memory and the size of the disk its home folder is on, and the graphics card where it can tell quickly
+(the chip on an Apple silicon Mac, `nvidia-smi` elsewhere; not on an Intel Mac, where only the system profiler names
+it and takes a second or more of a daemon's start). Each heartbeat carries how busy it is (`Heartbeat.load`, read
+every 10 seconds apart from the heartbeats, so a slow reading never makes one late): the
+1-minute load average as a share of the cores, the share of memory in use and the free bytes on that disk. A reading
+it cannot take is 0, empty, or below 0 for a share (the processor load on Windows). The daemon runs a few system
+commands for this (`internal/daemon/hardware`) and adds no dependency. Placement reads none of it.
+
 The broker adds what it sees: online or not, `activity` (`work` while a run is active on it, `idle`, `off`),
 `last_seen_ms` (its last heartbeat) and `last_active_ms` (when its latest agent run or scheduled script started or
-ended), which the iPhone shows as "Idle · 2h".
+ended), which the iPhone shows as "Idle · 2h". The latest load is kept in memory with the connection, not in the database:
+`machine.list` returns it while the computer is online, and no event is sent when it changes, so a page that shows it
+asks again (the web asks every 15 seconds).
+
+Two things about a computer are yours, not the daemon's: a **description** of what it is for (at most 500 characters;
+`SetupCodeCreate.description` sets it when the computer joins) and **labels**, free `key=value` text (at most 20, of
+64 characters each). `machine.decide` with `update` sets either and leaves the one it does not carry; a daemon's next
+hello keeps both. They are shown on the computer's page and given to the coordinator by its `fleet` tool, with the
+hardware. Placement does not read them.
+
+### The editor
+
+A daemon started with `-editor <command>` (or `DAEMON_EDITOR`) offers an editor: `Machine.editor`. The command is
+the editor server you chose and installed, for example `code serve-web --accept-server-license-terms` (VS Code's
+own; the flag is you accepting Microsoft's server license), `openvscode-server` or `code-server`. The daemon
+installs nothing and accepts nothing for you. When the broker asks (`editor_start`), it starts the command with a
+unix socket in a private folder and the path it is served under, in the folder asked for: the thread's
+(`<work>/<thread>`), else the project's files (`<work>/projects/<project>`), else the work folder. For each
+connection the broker wants (`editor_dial`) the daemon opens one more connection to the broker with its
+certificate (`GET /v1/editor/conn`) and joins it to the socket. It stops the editor when told, when it connects to
+the broker anew and when it exits. Without `-editor` it refuses. Not on Windows yet. The broker needs
+`-editor-url` for any of this ([security.md](security.md#the-editor)).
 
 ### Records
 

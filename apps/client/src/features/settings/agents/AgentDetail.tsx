@@ -1,14 +1,13 @@
 import type { Agent } from "@app/protocol";
 import { Toggle } from "@app/ui";
-import { Grp } from "../../components/form/Grp.tsx";
-import { MCell } from "../../components/form/MCell.tsx";
-import { Meter } from "../../components/form/Meter.tsx";
-import { ModelPopup } from "../../components/form/ModelPopup.tsx";
-import { Popup } from "../../components/form/Popup.tsx";
-import { useClient, useLoad, useView } from "../../hooks/useClient.ts";
-import { clock, dayTime } from "../../lib/format.ts";
-import { harnessName } from "../../lib/names.ts";
-import { toast } from "../../lib/toast.ts";
+import { Grp } from "../../../components/form/Grp.tsx";
+import { MCell } from "../../../components/form/MCell.tsx";
+import { Meter } from "../../../components/form/Meter.tsx";
+import { ModelPopup } from "../../../components/form/ModelPopup.tsx";
+import { Popup } from "../../../components/form/Popup.tsx";
+import { useClient, useLoad, useView } from "../../../hooks/useClient.ts";
+import { clock, dayTime } from "../../../lib/format.ts";
+import { toast } from "../../../lib/toast.ts";
 import { providerOf, subscriptionName } from "./agents.ts";
 
 export function AgentDetail({ a, onChanged }: { a: Agent; onChanged: () => void }) {
@@ -44,10 +43,7 @@ export function AgentDetail({ a, onChanged }: { a: Agent; onChanged: () => void 
     (m) => m.status === "approved" && (!a.machines.length || a.machines.includes(m.name)),
   );
   return (
-    <div className="col pdet" style={{ gap: 16, maxWidth: 640 }} data-testid="agent-detail">
-      <b style={{ fontSize: 18 }} className="wide-only">
-        {harnessName[a.harness] ?? a.harness}
-      </b>
+    <div className="col" style={{ gap: 16 }} data-testid="agent-detail">
       <Grp head="Setup">
         <MCell
           label="Model"

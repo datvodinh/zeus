@@ -2,6 +2,8 @@
 /* The order below is the cascade: keep it. */
 @import "./styles/base.css";
 @import "./styles/wide.css";
+@import "./styles/sidebar.css";
+@import "./styles/agents.css";
 @import "./styles/add-machine.css";
 @import "./styles/narrow.css";
 @import "./styles/screens.css";

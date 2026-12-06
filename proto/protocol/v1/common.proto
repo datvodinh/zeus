@@ -182,6 +182,35 @@ message Machine {
   string host_blocker = 21;
   // The projects whose coordinator runs on it (Project ids).
   repeated string hosted_projects = 22;
+  // Its hardware, as it says at each connect. Unset for a daemon too old to say.
+  MachineHardware hardware = 23;
+  // How busy it is, from its last heartbeat. Unset while it is offline or has not said.
+  MachineLoad load = 24;
+  // What you wrote about it. The coordinator reads it with the fleet.
+  string description = 25;
+  // Free "key=value" labels you gave it. Shown only: placement does not read them.
+  repeated string labels = 26;
+  // It can run an editor (VS Code) for you: its daemon was started with one. See EditorOpen.
+  bool editor = 27;
+}
+
+// MachineHardware is what a computer has, as its daemon reads it. A field it could not read is empty or 0.
+message MachineHardware {
+  // The processor's name, e.g. "Apple M2 Ultra".
+  string cpu = 1;
+  int32 cores = 2;
+  int64 memory_bytes = 3;
+  // The disk the daemon's home folder is on.
+  int64 disk_bytes = 4;
+  // The graphics processor's name; empty when there is none it knows.
+  string gpu = 5;
+}
+
+// MachineLoad is how busy a computer is right now. A share is 0..1; below 0 means the daemon could not tell.
+message MachineLoad {
+  double cpu = 1;
+  double memory = 2;
+  int64 disk_free_bytes = 3;
 }
 
 // MachineScreen is what Machines > computer > Screen offers.

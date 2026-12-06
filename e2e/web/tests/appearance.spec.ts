@@ -137,7 +137,7 @@ test("Appearance: the recommended answer, Send and your message are the accent; 
       localStorage.setItem("appearance", m);
       localStorage.setItem("accent", "default");
     }, mode);
-    for (const [path, name] of [["/", "projects"], ["/inbox", "inbox"], ["/machines", "machines"], ["/settings/general", "settings"]] as const) {
+    for (const [path, name] of [["/", "projects"], ["/inbox", "inbox"], ["/workers", "machines"], ["/settings/general", "settings"]] as const) {
       await app.goto(`${broker.url}${path}`);
       await app.waitForTimeout(1200);
       await app.screenshot({ path: `${dir}/appearance-${name}-${mode}.png` });

@@ -1,0 +1,296 @@
+/* List and detail pages (workers, connections, usage), the add worker sheet, and the phone layout. */
+
+/* ---------- detail pages ---------- */
+.det {
+  flex: 1;
+  min-width: 0;
+  overflow-y: auto;
+  padding: 8px 28px 40px;
+}
+.det > * {
+  max-width: 760px;
+}
+.det.empty {
+  display: grid;
+  place-items: center;
+  color: var(--l3);
+}
+.det-h {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 0 4px;
+}
+.det-h h2,
+.asset-det h2 {
+  font-size: 20px;
+  font-weight: 600;
+}
+.det-h p {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--l2);
+}
+.grp {
+  margin-top: 22px;
+}
+.grp h3 {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--l2);
+  padding: 0 4px 7px;
+}
+.rows {
+  border-radius: 14px;
+  background: var(--bg2);
+}
+.row {
+  min-height: 40px;
+  padding: 6px 14px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 13px;
+}
+.row + .row {
+  box-shadow: inset 0 0.5px 0 var(--sep);
+}
+.row .v {
+  margin-left: auto;
+  color: var(--l2);
+  text-align: right;
+}
+.note {
+  width: 100%;
+  padding: 10px 14px;
+  border: 0;
+  border-radius: 14px;
+  resize: vertical;
+  background: var(--bg2);
+  font-size: 13px;
+}
+.acts {
+  display: flex;
+  gap: 8px;
+  margin-top: 22px;
+}
+.back {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--l2);
+  padding: 4px 0;
+}
+.scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  display: grid;
+  place-items: center;
+  background: rgb(var(--shade) / calc(50% * var(--shk)));
+}
+/* ---------- workers, usage ---------- */
+.roles,
+.stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 8px;
+}
+.role,
+.stat {
+  padding: 12px 14px;
+  border-radius: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 12px;
+  color: var(--l2);
+  background: var(--bg2);
+}
+.role input {
+  position: absolute;
+  opacity: 0;
+}
+.role b,
+.stat b {
+  font-size: 13px;
+  color: var(--l1);
+}
+.role.on {
+  box-shadow: inset 0 0 0 1.5px var(--l1);
+}
+.stat i {
+  font-style: normal;
+  color: var(--l3);
+}
+.stat .meter {
+  margin: 4px 0 2px;
+}
+.checks {
+  display: flex;
+  gap: 14px;
+}
+.check {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+/* ---------- add worker ---------- */
+.sheet {
+  width: min(560px, calc(100vw - 24px));
+  max-height: calc(100vh - 48px);
+  overflow-y: auto;
+  padding: 20px 24px 24px;
+  border-radius: 28px;
+  background: var(--bg2);
+}
+.sheet header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.sheet h2 {
+  font-size: 17px;
+}
+.steps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.steps li {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  margin-top: 20px;
+}
+.form {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.form label {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  font-size: 12px;
+  color: var(--l2);
+}
+.form .full {
+  grid-column: 1 / -1;
+}
+.form input {
+  width: 100%;
+  height: 34px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--bg3);
+}
+.cmd {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 8px 10px 14px;
+  border-radius: 14px;
+  background: var(--code);
+}
+.cmd code {
+  flex: 1;
+  font-size: 12px;
+  word-break: break-all;
+}
+.wait {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--l2);
+}
+.spin {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 2px solid var(--l4);
+  border-top-color: var(--l1);
+  animation: spin 0.9s linear infinite;
+}
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .spin {
+    animation: none;
+  }
+}
+
+/* ---------- phone: the sidebar is a drawer, a list and its detail are two pages ---------- */
+@media (max-width: 760px) {
+  .only-narrow {
+    display: grid !important;
+  }
+  .back.only-narrow {
+    display: flex !important;
+  }
+  .side {
+    transform: translateX(-110%);
+    transition: transform 0.2s;
+    z-index: 40;
+  }
+  .side.open {
+    transform: none;
+  }
+  .side-scrim {
+    z-index: 35;
+  }
+  .main {
+    left: 0;
+  }
+  .bar-t span {
+    display: none;
+  }
+  .split .clist {
+    width: 100%;
+  }
+  .split.has-sel .clist:not(.narrow-row),
+  .split:not(.has-sel) .chat,
+  .split:not(.has-sel) .det {
+    display: none;
+  }
+  .split:has(.narrow-row) {
+    flex-direction: column;
+  }
+  .clist.narrow-row {
+    flex-direction: row;
+    overflow-x: auto;
+    padding-bottom: 6px;
+  }
+  .chat {
+    border-radius: 0;
+  }
+  .det {
+    padding: 8px 16px 40px;
+  }
+  .ide {
+    grid-template-columns: 0 0 1fr;
+  }
+  .assets {
+    flex-direction: column;
+    overflow-y: auto;
+  }
+  .assets-main {
+    overflow: visible;
+    flex: none;
+  }
+  .asset-det {
+    width: 100%;
+    flex: none;
+  }
+}

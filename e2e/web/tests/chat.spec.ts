@@ -76,7 +76,7 @@ test("sidebar: projects, sections, new project, and counts", async ({ app, broke
   await expect(side).toContainText("Data reports");
   // Home opens the chat of the project at the top of the list, the latest one; its sections are listed under it.
   await expect(app.getByTestId("title")).toHaveText("Data reports");
-  for (const s of ["Chat", "Threads", "Schedules", "Library"]) await expect(side.getByRole("link", { name: s, exact: true })).toBeVisible();
+  for (const s of ["Chat", "Artifacts", "Schedules"]) await expect(side.getByRole("link", { name: s, exact: true })).toBeVisible();
   await side.getByRole("link", { name: "Billing web" }).click();
   await expect(app.getByTestId("title")).toHaveText("Billing web");
 
@@ -101,6 +101,6 @@ test("the model capsule in the chat changes the coordinator's agent and model", 
   await expect(app.getByTestId("model-agent").locator("option")).toHaveText(["Claude Code", "Codex", "OpenCode"]);
   await app.getByTestId("model-option").filter({ hasText: "Sonnet" }).click();
   await expect(capsule).toHaveText("Sonnet");
-  await app.goto(`${broker.url}/agents/coordinator`);
+  await app.goto(`${broker.url}/settings/agents`);
   await expect(app.getByTestId("host").first()).toContainText("Sonnet");
 });

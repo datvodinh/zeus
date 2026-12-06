@@ -48,8 +48,8 @@ export function CredentialsScreen({ sel }: { sel?: string }) {
     <>
       <Tbar
         large={!wide && !cur}
-        title={!wide && cur ? cur.name : "Credentials"}
-        left={!wide && <Back to={cur ? "/credentials" : "/settings"} />}
+        title={!wide && cur ? cur.name : "Connections"}
+        left={!wide && <Back to={cur ? "/connections" : "/settings"} />}
         right={
           wide
             ? toolbar
@@ -80,7 +80,7 @@ export function CredentialsScreen({ sel }: { sel?: string }) {
                         key={keyOf(c)}
                         className={`mrow ${cur && keyOf(cur) === keyOf(c) ? "on" : ""}`}
                         style={{ alignItems: "center", width: "100%", textAlign: "left" }}
-                        onClick={() => navigate(`/credentials/${encodeURIComponent(keyOf(c))}`)}
+                        onClick={() => navigate(`/connections/${encodeURIComponent(keyOf(c))}`)}
                         data-testid="credential-row"
                       >
                         <span className="col" style={{ minWidth: 0 }}>
@@ -110,7 +110,7 @@ export function CredentialsScreen({ sel }: { sel?: string }) {
           onSaved={(k) => {
             setAdd(false);
             creds.reload();
-            navigate(`/credentials/${encodeURIComponent(k)}`);
+            navigate(`/connections/${encodeURIComponent(k)}`);
           }}
         />
       )}

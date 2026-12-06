@@ -26,6 +26,8 @@ import (
 	"example.com/app/services/internal/common/wire"
 	"example.com/app/services/internal/daemon/coordinator"
 	"example.com/app/services/internal/daemon/desktops"
+	"example.com/app/services/internal/daemon/editor"
+	"example.com/app/services/internal/daemon/hardware"
 	"example.com/app/services/internal/daemon/host"
 	"example.com/app/services/internal/daemon/logins"
 	"example.com/app/services/internal/daemon/records"
@@ -48,6 +50,8 @@ type Config struct {
 	SidecarCmd []string
 	// HostScreenCmd starts the sidecar on this computer's real screen; empty keeps the real screen out of reach.
 	HostScreenCmd []string
+	// EditorCmd starts an editor's server (VS Code) for this computer's owner; empty offers none.
+	EditorCmd []string
 	// Self is this executable, used for the hook and MCP helper subcommands.
 	Self string
 	// IdleAfter closes a session's process after its last turn (a later message resumes it).
@@ -66,12 +70,14 @@ type Config struct {
 
 // Daemon is one machine's connection to the broker.
 type Daemon struct {
-	st     *State
-	cfg    Config
-	log    *slog.Logger
-	mu     sync.Mutex
-	conn   *wire.Conn
-	connCh chan struct{} // closed and replaced on each new connection
+	st   *State
+	cfg  Config
+	log  *slog.Logger
+	mu   sync.Mutex
+	conn *wire.Conn
+	// editors are the editors this computer runs for its owner.
+	editors *editor.Service
+	connCh  chan struct{} // closed and replaced on each new connection
 	// logins are the sign-ins on this computer; they also hold the context that ends when Run returns.
 	logins *logins.Service
 	// updater takes signed releases from the broker.
@@ -120,6 +126,7 @@ func New(st *State, cfg Config, log *slog.Logger) (*Daemon, error) {
 	d.coord = coordinator.New(coordinator.Config{
 		Self: cfg.Self, HarnessBins: cfg.HarnessBins, Home: filepath.Join(st.Dir, "coordinator"), OpenGrant: d.logins.OpenGrant,
 	}, log)
+	d.editors = d.newEditors()
 	d.host = host.New(filepath.Join(st.Dir, "project"), d.call, log)
 	d.host.Box = func() *ecdh.PrivateKey { return st.box }
 	d.host.Sign = func(msg []byte) []byte { return ed25519.Sign(st.key, msg) }
@@ -136,7 +143,8 @@ func Facts(cfg Config) *pb.Machine {
 	host, _ := os.Hostname()
 	m := &pb.Machine{
 		Name: host, Os: osName(), Arch: runtime.GOARCH, Apps: cfg.Apps, Version: common.Version, Sandbox: runner.SandboxBin() != "",
-		Screen: &pb.MachineScreen{Sandbox: len(cfg.SidecarCmd) > 0, Host: len(cfg.HostScreenCmd) > 0},
+		Screen:   &pb.MachineScreen{Sandbox: len(cfg.SidecarCmd) > 0, Host: len(cfg.HostScreenCmd) > 0},
+		Hardware: hardware.Info(), Editor: editor.Offered(cfg.EditorCmd),
 	}
 	for _, n := range harness.Names() {
 		a, _ := harness.Get(n)
@@ -177,6 +185,9 @@ func (d *Daemon) Run(ctx context.Context) error {
 	}
 	defer d.records.Close()
 	defer d.host.Close()
+	defer d.editors.StopAll()
+	// How busy the computer is, read apart from the heartbeats that carry it.
+	go hardware.Watch(ctx, 10*time.Second)
 	backoff := time.Second
 	for ctx.Err() == nil {
 		start := time.Now()
@@ -335,6 +346,12 @@ func (d *Daemon) onEvent(ctx context.Context, conn *wire.Conn, ev *pb.Event) {
 		d.logins.OnKeep(k.LoginKeep)
 	case *pb.Event_ModelsProbe:
 		go d.logins.OnModelsProbe(d.logins.Life(), k.ModelsProbe)
+	case *pb.Event_EditorStart:
+		d.editors.Start(ctx, k.EditorStart)
+	case *pb.Event_EditorDial:
+		d.editors.Dial(ctx, k.EditorDial)
+	case *pb.Event_EditorStop:
+		go d.editors.Stop(k.EditorStop.Session)
 	case *pb.Event_ScreenInput:
 		if k2 := d.desks.Find(desktops.Key(k.ScreenInput.Desktop, k.ScreenInput.Run)); k2 != nil {
 			go k2.Input(k.ScreenInput)
@@ -360,6 +377,8 @@ func (d *Daemon) hello(ctx context.Context, conn *wire.Conn, nonce string) {
 	if h != nil && h.HeartbeatS > 0 {
 		every = time.Duration(h.HeartbeatS) * time.Second
 	}
+	// The broker knows no editor from before this connection.
+	d.editors.StopAll()
 	d.mu.Lock()
 	d.conn = conn
 	close(d.connCh)
@@ -376,7 +395,7 @@ func (d *Daemon) heartbeat(ctx context.Context, conn *wire.Conn, every time.Dura
 	t := time.NewTicker(every)
 	defer t.Stop()
 	for {
-		if _, err := conn.Call(ctx, &pb.Request{Params: &pb.Request_Heartbeat{Heartbeat: &pb.Heartbeat{Runs: d.runner.IDs()}}}); err != nil {
+		if _, err := conn.Call(ctx, &pb.Request{Params: &pb.Request_Heartbeat{Heartbeat: &pb.Heartbeat{Runs: d.runner.IDs(), Load: hardware.Load()}}}); err != nil {
 			return
 		}
 		select {

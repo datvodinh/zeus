@@ -1,15 +1,15 @@
 import type { Agent, CoordinatorHost, Settings } from "@app/protocol";
 import { Sheet, Toggle } from "@app/ui";
 import { useState } from "react";
-import { Grp } from "../../components/form/Grp.tsx";
-import { MCell } from "../../components/form/MCell.tsx";
-import { ModelPopup } from "../../components/form/ModelPopup.tsx";
-import { Popup } from "../../components/form/Popup.tsx";
-import { SheetFoot } from "../../components/form/SheetFoot.tsx";
-import { useClient } from "../../hooks/useClient.ts";
-import { modelName } from "../../hooks/useModels.ts";
-import { harnessName } from "../../lib/names.ts";
-import { toast } from "../../lib/toast.ts";
+import { Grp } from "../../../components/form/Grp.tsx";
+import { MCell } from "../../../components/form/MCell.tsx";
+import { ModelPopup } from "../../../components/form/ModelPopup.tsx";
+import { Popup } from "../../../components/form/Popup.tsx";
+import { SheetFoot } from "../../../components/form/SheetFoot.tsx";
+import { useClient } from "../../../hooks/useClient.ts";
+import { modelName } from "../../../hooks/useModels.ts";
+import { harnessName } from "../../../lib/names.ts";
+import { toast } from "../../../lib/toast.ts";
 import { providerOf, subscriptionName } from "./agents.ts";
 
 function hostWords(h: CoordinatorHost) {
@@ -46,11 +46,8 @@ export function CoordinatorDetail({
     void save({ coordinatorHosts: next });
   };
   return (
-    <div className="col pdet" style={{ gap: 16, maxWidth: 640 }} data-testid="coordinator-detail">
-      <b style={{ fontSize: 18 }} className="wide-only">
-        Coordinator
-      </b>
-      <Grp head="Hosts" testId="hosts">
+    <div className="col" style={{ gap: 16 }} data-testid="coordinator-detail">
+      <Grp head="Coordinator" testId="hosts">
         {hosts.map((h, i) => (
           <div
             key={i}

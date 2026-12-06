@@ -209,8 +209,15 @@ func (r *Routed) wake(ctx context.Context, who auth.Identity, machine string) bo
 	if r.Homes.Running(machine) {
 		return true
 	}
-	_, _ = r.Relay.To(ctx, who.UserID, machine, "", &pb.RelayCall{Call: &pb.RelayCall_HostInfo{HostInfo: &pb.HostInfoGet{}}})
 	deadline := time.Now().Add(20 * time.Second)
+	// A computer that was just approved connects a moment after: asking it before it is here would ask nobody.
+	waiting, cancel := context.WithDeadline(ctx, deadline)
+	here := r.Relay.Await(waiting, machine)
+	cancel()
+	if !here {
+		return false
+	}
+	_, _ = r.Relay.To(ctx, who.UserID, machine, "", &pb.RelayCall{Call: &pb.RelayCall_HostInfo{HostInfo: &pb.HostInfoGet{}}})
 	for time.Now().Before(deadline) {
 		if r.Homes.Running(machine) {
 			return true

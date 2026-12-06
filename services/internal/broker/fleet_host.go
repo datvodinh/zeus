@@ -18,10 +18,11 @@ type pairHost struct{ s *Server }
 
 func (h pairHost) RequestPair(ctx context.Context, m store.Machine) { h.s.Inbox.RequestPair(ctx, m) }
 
-func (h pairHost) Facts(role string, f *pb.Machine) []byte {
+func (h pairHost) Facts(role, description string, f *pb.Machine) []byte {
 	b, _ := json.Marshal(machineFacts{
 		Apps: f.Apps, Harnesses: f.Harnesses, Repos: f.Repos, Sandbox: f.Sandbox, Desktops: f.GetScreen().GetSandbox(),
 		HostScreen: f.GetScreen().GetHost(), Commands: computers.CheckedCommands(role, f.Commands),
+		Hardware: computers.CheckedHardware(f.Hardware), Description: description, Editor: f.Editor,
 	})
 	return b
 }
@@ -68,3 +69,5 @@ func (h machinesHost) Runs(ctx context.Context, machine string) (int, pgtype.Tim
 func (h machinesHost) ClearPairing(ctx context.Context, machine, status string) {
 	h.s.Inbox.ClearPairing(ctx, machine, status)
 }
+
+func (h machinesHost) EditorOn() bool { return h.s.editors.On() }

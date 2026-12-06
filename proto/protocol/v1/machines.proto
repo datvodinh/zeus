@@ -14,6 +14,8 @@ message SetupCodeCreate {
   // computer | code | capability
   string role = 2;
   string env = 3;
+  // What this computer is for; kept as the machine's description once it joins.
+  string description = 4;
 }
 
 // MachineList lists the fleet.
@@ -38,6 +40,15 @@ message MachineDecide {
   // approve and update: computer | code | coordinator (runs coordinators only, takes no threads). Empty keeps its
   // role. A capability node's role does not change.
   string role = 8;
+  // update: what you wrote about it (at most 500 characters). Unset keeps it.
+  optional string description = 9;
+  // update: its labels, replacing the ones it has. Unset keeps them.
+  MachineLabels labels = 10;
+}
+
+// MachineLabels is a computer's whole set of labels: "key=value", at most 20 of 64 characters each.
+message MachineLabels {
+  repeated string labels = 1;
 }
 
 // Challenge is sent by the broker on every connect; the daemon signs the nonce with its machine key.
@@ -86,6 +97,8 @@ message HelloResult {
 // Heartbeat every 15 s; two missed = offline.
 message Heartbeat {
   repeated string runs = 1;
+  // How busy the computer is now. The broker keeps the last one in memory only.
+  MachineLoad load = 2;
 }
 
 // SetupCode is shown once on the pairing screen.
@@ -252,4 +265,62 @@ message RelayReply {
   // Set instead of result when the computer refuses or fails: an ErrorInfo code and message.
   string error_code = 3;
   string error_message = 4;
+}
+
+// The editor: VS Code's own server on one of your computers, shown in the web app through the broker.
+
+// EditorOpen asks for an editor on a computer that offers one (Machine.editor). It opens the thread's folder there,
+// or the project's, or the computer's work folder when neither is named or there. Answers an EditorSession.
+message EditorOpen {
+  string machine = 1;
+  string project = 2;
+  string thread = 3;
+}
+
+// EditorSession is one editor that is running. The address is on the editor's own origin, never the app's, and
+// whoever holds it has the editor: it is given to the person who opened it and to nobody else.
+message EditorSession {
+  string id = 1;
+  // The page to show, with the folder to open.
+  string url = 2;
+  string machine = 3;
+  // The folder it opened, as the computer names it.
+  string folder = 4;
+  // It ends after this long with nobody using it.
+  int64 idle_ms = 5;
+}
+
+// EditorClose ends an editor you opened.
+message EditorClose {
+  string id = 1;
+}
+
+// EditorStart tells a computer to start an editor (broker to daemon). It answers with an EditorReport.
+message EditorStart {
+  string session = 1;
+  // The path the browser reaches it under, for a server that must be told.
+  string base_path = 2;
+  string project = 3;
+  string thread = 4;
+}
+
+// EditorReport says an editor is up, or why it is not (daemon to broker).
+message EditorReport {
+  string session = 1;
+  string error = 2;
+  // The server wants paths without base_path.
+  bool strip_base = 3;
+  string folder = 4;
+}
+
+// EditorDial asks the computer for one more connection to a running editor: it connects to the broker's
+// /v1/editor/conn with conn and joins that to the editor (broker to daemon).
+message EditorDial {
+  string session = 1;
+  string conn = 2;
+}
+
+// EditorStop ends an editor (broker to daemon).
+message EditorStop {
+  string session = 1;
 }

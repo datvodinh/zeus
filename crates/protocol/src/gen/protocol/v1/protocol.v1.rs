@@ -684,6 +684,48 @@ pub struct Machine {
     /// The projects whose coordinator runs on it (Project ids).
     #[prost(string, repeated, tag="22")]
     pub hosted_projects: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
+    /// Its hardware, as it says at each connect. Unset for a daemon too old to say.
+    #[prost(message, optional, tag="23")]
+    pub hardware: ::core::option::Option<MachineHardware>,
+    /// How busy it is, from its last heartbeat. Unset while it is offline or has not said.
+    #[prost(message, optional, tag="24")]
+    pub load: ::core::option::Option<MachineLoad>,
+    /// What you wrote about it. The coordinator reads it with the fleet.
+    #[prost(string, tag="25")]
+    pub description: ::prost::alloc::string::String,
+    /// Free "key=value" labels you gave it. Shown only: placement does not read them.
+    #[prost(string, repeated, tag="26")]
+    pub labels: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
+    /// It can run an editor (VS Code) for you: its daemon was started with one. See EditorOpen.
+    #[prost(bool, tag="27")]
+    pub editor: bool,
+}
+/// MachineHardware is what a computer has, as its daemon reads it. A field it could not read is empty or 0.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct MachineHardware {
+    /// The processor's name, e.g. "Apple M2 Ultra".
+    #[prost(string, tag="1")]
+    pub cpu: ::prost::alloc::string::String,
+    #[prost(int32, tag="2")]
+    pub cores: i32,
+    #[prost(int64, tag="3")]
+    pub memory_bytes: i64,
+    /// The disk the daemon's home folder is on.
+    #[prost(int64, tag="4")]
+    pub disk_bytes: i64,
+    /// The graphics processor's name; empty when there is none it knows.
+    #[prost(string, tag="5")]
+    pub gpu: ::prost::alloc::string::String,
+}
+/// MachineLoad is how busy a computer is right now. A share is 0..1; below 0 means the daemon could not tell.
+#[derive(Clone, Copy, PartialEq, ::prost::Message)]
+pub struct MachineLoad {
+    #[prost(double, tag="1")]
+    pub cpu: f64,
+    #[prost(double, tag="2")]
+    pub memory: f64,
+    #[prost(int64, tag="3")]
+    pub disk_free_bytes: i64,
 }
 /// MachineScreen is what Machines > computer > Screen offers.
 #[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
@@ -2817,6 +2859,9 @@ pub struct SetupCodeCreate {
     pub role: ::prost::alloc::string::String,
     #[prost(string, tag="3")]
     pub env: ::prost::alloc::string::String,
+    /// What this computer is for; kept as the machine's description once it joins.
+    #[prost(string, tag="4")]
+    pub description: ::prost::alloc::string::String,
 }
 /// MachineList lists the fleet.
 #[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
@@ -2850,6 +2895,18 @@ pub struct MachineDecide {
     /// role. A capability node's role does not change.
     #[prost(string, tag="8")]
     pub role: ::prost::alloc::string::String,
+    /// update: what you wrote about it (at most 500 characters). Unset keeps it.
+    #[prost(string, optional, tag="9")]
+    pub description: ::core::option::Option<::prost::alloc::string::String>,
+    /// update: its labels, replacing the ones it has. Unset keeps them.
+    #[prost(message, optional, tag="10")]
+    pub labels: ::core::option::Option<MachineLabels>,
+}
+/// MachineLabels is a computer's whole set of labels: "key=value", at most 20 of 64 characters each.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct MachineLabels {
+    #[prost(string, repeated, tag="1")]
+    pub labels: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
 }
 /// Challenge is sent by the broker on every connect; the daemon signs the nonce with its machine key.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -2912,10 +2969,13 @@ pub struct HelloResult {
     pub heartbeat_s: i32,
 }
 /// Heartbeat every 15 s; two missed = offline.
-#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+#[derive(Clone, PartialEq, ::prost::Message)]
 pub struct Heartbeat {
     #[prost(string, repeated, tag="1")]
     pub runs: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
+    /// How busy the computer is now. The broker keeps the last one in memory only.
+    #[prost(message, optional, tag="2")]
+    pub load: ::core::option::Option<MachineLoad>,
 }
 /// SetupCode is shown once on the pairing screen.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -3151,6 +3211,84 @@ pub struct RelayReply {
     pub error_code: ::prost::alloc::string::String,
     #[prost(string, tag="4")]
     pub error_message: ::prost::alloc::string::String,
+}
+// The editor: VS Code's own server on one of your computers, shown in the web app through the broker.
+
+/// EditorOpen asks for an editor on a computer that offers one (Machine.editor). It opens the thread's folder there,
+/// or the project's, or the computer's work folder when neither is named or there. Answers an EditorSession.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct EditorOpen {
+    #[prost(string, tag="1")]
+    pub machine: ::prost::alloc::string::String,
+    #[prost(string, tag="2")]
+    pub project: ::prost::alloc::string::String,
+    #[prost(string, tag="3")]
+    pub thread: ::prost::alloc::string::String,
+}
+/// EditorSession is one editor that is running. The address is on the editor's own origin, never the app's, and
+/// whoever holds it has the editor: it is given to the person who opened it and to nobody else.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct EditorSession {
+    #[prost(string, tag="1")]
+    pub id: ::prost::alloc::string::String,
+    /// The page to show, with the folder to open.
+    #[prost(string, tag="2")]
+    pub url: ::prost::alloc::string::String,
+    #[prost(string, tag="3")]
+    pub machine: ::prost::alloc::string::String,
+    /// The folder it opened, as the computer names it.
+    #[prost(string, tag="4")]
+    pub folder: ::prost::alloc::string::String,
+    /// It ends after this long with nobody using it.
+    #[prost(int64, tag="5")]
+    pub idle_ms: i64,
+}
+/// EditorClose ends an editor you opened.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct EditorClose {
+    #[prost(string, tag="1")]
+    pub id: ::prost::alloc::string::String,
+}
+/// EditorStart tells a computer to start an editor (broker to daemon). It answers with an EditorReport.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct EditorStart {
+    #[prost(string, tag="1")]
+    pub session: ::prost::alloc::string::String,
+    /// The path the browser reaches it under, for a server that must be told.
+    #[prost(string, tag="2")]
+    pub base_path: ::prost::alloc::string::String,
+    #[prost(string, tag="3")]
+    pub project: ::prost::alloc::string::String,
+    #[prost(string, tag="4")]
+    pub thread: ::prost::alloc::string::String,
+}
+/// EditorReport says an editor is up, or why it is not (daemon to broker).
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct EditorReport {
+    #[prost(string, tag="1")]
+    pub session: ::prost::alloc::string::String,
+    #[prost(string, tag="2")]
+    pub error: ::prost::alloc::string::String,
+    /// The server wants paths without base_path.
+    #[prost(bool, tag="3")]
+    pub strip_base: bool,
+    #[prost(string, tag="4")]
+    pub folder: ::prost::alloc::string::String,
+}
+/// EditorDial asks the computer for one more connection to a running editor: it connects to the broker's
+/// /v1/editor/conn with conn and joins that to the editor (broker to daemon).
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct EditorDial {
+    #[prost(string, tag="1")]
+    pub session: ::prost::alloc::string::String,
+    #[prost(string, tag="2")]
+    pub conn: ::prost::alloc::string::String,
+}
+/// EditorStop ends an editor (broker to daemon).
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct EditorStop {
+    #[prost(string, tag="1")]
+    pub session: ::prost::alloc::string::String,
 }
 /// ProjectCreate makes a project with its coordinator chat.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -3672,7 +3810,7 @@ pub struct Request {
     pub method: ::prost::alloc::string::String,
     #[prost(string, tag="3")]
     pub idem: ::prost::alloc::string::String,
-    #[prost(oneof="request::Params", tags="10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 84, 100, 101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111, 112, 113, 114, 115, 116, 117, 118, 119, 120, 121, 89, 130, 131, 132, 133, 140, 141, 142, 143, 144, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 152, 80, 81, 82, 83, 150, 151, 153, 154, 155, 156, 157")]
+    #[prost(oneof="request::Params", tags="10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 84, 100, 101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111, 112, 113, 114, 115, 116, 117, 118, 119, 120, 121, 89, 130, 131, 132, 133, 140, 141, 142, 143, 144, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 152, 80, 81, 82, 83, 150, 151, 153, 154, 155, 156, 157, 158, 159")]
     pub params: ::core::option::Option<request::Params>,
 }
 /// Nested message and enum types in `Request`.
@@ -3865,6 +4003,8 @@ pub mod request {
         LoginFileChanged(super::LoginFileChanged),
         #[prost(message, tag="68")]
         DiffReport(super::DiffReport),
+        #[prost(message, tag="69")]
+        EditorReport(super::EditorReport),
         #[prost(message, tag="152")]
         LoginSealed(super::LoginSealed),
         /// coordinator
@@ -3893,6 +4033,11 @@ pub mod request {
         BackupBox(super::BackupBox),
         #[prost(message, tag="157")]
         BackupRestore(super::BackupRestore),
+        /// the editor (VS Code) on one of your computers
+        #[prost(message, tag="158")]
+        EditorOpen(super::EditorOpen),
+        #[prost(message, tag="159")]
+        EditorClose(super::EditorClose),
     }
 }
 /// Response answers the Request with the same id.
@@ -3904,7 +4049,7 @@ pub struct Response {
     pub ok: bool,
     #[prost(message, optional, tag="3")]
     pub error: ::core::option::Option<ErrorInfo>,
-    #[prost(oneof="response::Result", tags="10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 60, 61, 62")]
+    #[prost(oneof="response::Result", tags="10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 60, 61, 62, 63")]
     pub result: ::core::option::Option<response::Result>,
 }
 /// Nested message and enum types in `Response`.
@@ -4005,12 +4150,14 @@ pub mod response {
         Backups(super::Backups),
         #[prost(message, tag="62")]
         BoxKey(super::BoxKey),
+        #[prost(message, tag="63")]
+        EditorSession(super::EditorSession),
     }
 }
 /// Event is pushed without a request.
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct Event {
-    #[prost(oneof="event::Kind", tags="1, 2, 3, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 21, 20, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34")]
+    #[prost(oneof="event::Kind", tags="1, 2, 3, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 21, 20, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37")]
     pub kind: ::core::option::Option<event::Kind>,
 }
 /// Nested message and enum types in `Event`.
@@ -4067,6 +4214,12 @@ pub mod event {
         LoginKeep(super::LoginKeep),
         #[prost(message, tag="34")]
         HostFrame(super::HostFrame),
+        #[prost(message, tag="35")]
+        EditorStart(super::EditorStart),
+        #[prost(message, tag="36")]
+        EditorDial(super::EditorDial),
+        #[prost(message, tag="37")]
+        EditorStop(super::EditorStop),
     }
 }
 /// ErrorInfo describes a failed request.

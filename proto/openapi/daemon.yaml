@@ -79,6 +79,23 @@ paths:
           $ref: "#/components/responses/Upgrade"
         default:
           $ref: "#/components/responses/Error"
+  /v1/editor/conn:
+    get:
+      operationId: editorConn
+      tags: [sockets]
+      summary: One connection to an editor this computer runs, which the broker asked for (EditorDial). Needs the client certificate; after the upgrade it carries the editor's own bytes
+      parameters:
+        - name: conn
+          in: query
+          required: true
+          description: The connection the broker asked for, good once and only from the computer it asked
+          schema:
+            type: string
+      responses:
+        "101":
+          $ref: "#/components/responses/Upgrade"
+        default:
+          $ref: "#/components/responses/Error"
   /v1/checkpoints/{run}:
     put:
       operationId: checkpointPut

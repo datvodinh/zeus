@@ -482,6 +482,63 @@ labeled `peer`, read as information and never as an approval, 5 messages to one 
 10 a minute. The broker passes a message on only from the computer that holds the sending project, to a project of
 the same workspace ([coordinator.md](coordinator.md#coordinators-messaging-each-other)).
 
+## The editor
+
+The web app can show VS Code running on one of your computers (Project > Artifacts > Files, and Open VS Code on a
+worker's page). This is the review the feature started with (2026-12-06). An editor is two things the rest of the
+system keeps apart from you: **a terminal on the computer**, as the daemon's user, outside every sandbox, approval
+and egress proxy; and **a page that runs code from that computer in your browser** (the workbench, its extensions,
+previews of files an agent wrote). The rules below are what makes each of the two safe enough to ship.
+
+```mermaid
+sequenceDiagram
+  participant A as App page (public-url)
+  participant F as Editor frame (editor-url)
+  participant B as Broker
+  participant D as Daemon
+  participant E as Editor server (unix socket)
+  A->>B: editor.open {machine} over the app socket
+  B->>B: signed in? computer approved, on, offers an editor, not production? audit
+  B->>D: editor_start {session, base path}
+  D->>E: start the owner's command on a socket in a 0700 folder
+  D->>B: editor.report {up, or why not}
+  B->>A: editor_session {url on editor-url with a 256-bit token}
+  A->>F: iframe src = url
+  F->>B: GET /e/<token>/... (no cookie)
+  B->>D: editor_dial {conn}
+  D->>B: GET /v1/editor/conn?conn= (mutual TLS)
+  B-->>E: the request, over that connection
+```
+
+| Risk | Rule | Where |
+| --- | --- | --- |
+| Code in the editor's page acts as you: it calls the app's API with your cookie and approves its own agent's steps | The editor is served on **an origin of its own** (`-editor-url`), another host name than the app's. The session cookie is host-only, so the browser never sends it there. The broker refuses to start when the two host names are the same, and shows no editor when `-editor-url` is unset | `editor.New` |
+| The two hosts share a site (`app.example.com`, `editor.example.com`), so a request from the editor's page to the app would carry the cookie | The app refuses every request whose `Origin` is the editor's, before sign-in is even looked at. The app socket already takes only the app's own origin | `workspaces.editorGate`, `gateway.originPatterns` |
+| The editor's host is used to reach the app's routes | A request to the editor's host gets an editor or 404: no sign-in route, no API, no web app | `workspaces.editorGate` |
+| The frame moves the app's page to a look-alike, or another site frames the editor | The frame is sandboxed without top navigation; every answer from the editor's origin says `frame-ancestors <public-url>` (the server's own `X-Frame-Options` is taken off) | `EditorFrame.tsx`, `editor.headers` |
+| Someone else opens your editor | Its address holds a 256-bit random token, given only to the session that asked. Answers carry `Referrer-Policy: no-referrer`. The editor ends when you close it, when you sign out, when its computer goes off or is removed, and after 30 minutes with no request in flight | `editor.Hub` |
+| A broker that is taken over opens a terminal on every computer | A computer runs an editor only if its owner started the daemon with `-editor <command>`. Without it the daemon refuses `editor_start`, whatever the broker says | `daemon/editor` |
+| An editor is a way around production's passkey | No editor opens on a computer whose environment is `prod` | `editor.Hub.Open` |
+| Another program on the computer talks to the editor's server | It listens on a unix socket in a folder only the daemon's user can enter, never on a port; the daemon joins connections to it only for a session the broker started | `daemon/editor` |
+| One computer answers for another | The connection for an editor is taken only from the computer it was asked of (its client certificate), once | `editor.Hub.ServeConn` |
+| Nobody knows an editor was opened | `editor.open` and `editor.refused` are in the audit log with the person, the computer and the folder | `broker/app.go` |
+
+What is left open, each in [gaps.md](../engineering/gaps.md):
+
+- **The editor's user is the daemon's user.** Its terminal can read the daemon's state folder: the machine key, a
+  kept sign-in, the records password. That is the same reach a terminal agent has on the host today (threat model
+  below); the editor does not widen what the computer's user can do, it gives you that user from a browser.
+- **A stolen session cookie now reaches a terminal** on every non-production computer that offers an editor, where
+  before it reached approvals for non-production steps. Opening an editor asks for no passkey.
+- **The token is in the server's command line** for VS Code's own server and openvscode-server (they must be told
+  the path they are served under), so another user of the same computer who can list processes can read it and
+  open the editor while it lives. code-server is told nothing. Run the daemon on computers only you use.
+- **The broker sees what it carries**, as it sees every relayed message: file contents and keystrokes pass through
+  it in the clear inside TLS. It stores none of it.
+- **The editor's server reaches the network directly** (extensions, updates, telemetry), not through an egress
+  proxy; its extensions run on the computer as the daemon's user.
+- **Not on Windows** (no unix socket for the server there yet).
+
 ## Capability nodes
 
 Code: `services/internal/project/nodes/nodes.go`, `services/internal/daemon/capability.go`, `services/internal/common/capability`.
@@ -553,6 +610,8 @@ broker learns nothing from it.
 | Agent exfiltrates a secret it was leased | Only the thread's named secrets are leased; egress proxy with an allowlist; Linux netns | The agent sees its own leased values (an approved `env` shows them); allowlisted hosts such as github.com can carry data out; no netns on macOS and Windows |
 | Agent reads or writes outside its folder | Each thread works in its own folder and sandbox; `ask_every` per environment if you want to see each step | Reads (`file_read`, `search`) are allowed everywhere; terminal agents run as the daemon's user on the host |
 | Prompt injection through a peer thread or web page | Trust labels, "information, not instructions" framing, inbound holds, approvals only from your signed-in session | A worker can still be talked into asking for a risky step; read the exact action on the card |
+| Code shown in the editor (a file an agent wrote, an extension) acts as you | The editor is on its own origin: no cookie of the app's goes there, and the app refuses requests from it ([The editor](#the-editor)) | It runs on the computer as the daemon's user, like any terminal there |
+| Stolen session cookie opens an editor | Only on a computer whose owner started the daemon with `-editor`, never on production; in the audit log | A terminal on those computers until you sign the session out |
 | Coordinator host misbehaves | It has no approval path and no file tools; schedules it creates show in the chat with Pause | It can start threads and message them; it can lease model logins |
 | Malicious daemon update | Offline-signed manifest, pinned key, SHA-256, no downgrades, rollback | A stolen release key; keep it offline |
 | Broker compromise | Out of scope: the broker is the root of trust | Everything |

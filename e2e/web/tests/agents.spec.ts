@@ -6,7 +6,7 @@ test("Add an Agent limited to one computer: threads run there", async ({ app, br
   await broker.coordinator(coordinator);
   await broker.machine("linux-02", worker);
   await broker.machine("linux-03", worker);
-  await app.goto(`${broker.url}/agents`);
+  await app.goto(`${broker.url}/settings/agents`);
   await app.getByTestId("add-agent").click();
   await app.getByTestId("harness-claude-code").click();
   await app.getByTestId("sheet-primary").click();
@@ -32,13 +32,14 @@ test("the agent's model is the model of its new threads", async ({ app, broker }
   const p = await broker.project("Billing web");
   await broker.coordinator(coordinator);
   await broker.machine("linux-02", worker);
-  await app.goto(`${broker.url}/agents`);
+  await app.goto(`${broker.url}/settings/agents`);
   await app.getByTestId("add-agent").click();
   await app.getByTestId("harness-claude-code").click();
   await app.getByTestId("sheet-primary").click();
   await app.getByTestId("sheet-primary").click();
   await app.getByTestId("sheet-primary").click();
   await app.getByTestId("agent-model").selectOption("opus");
+  await app.getByRole("button", { name: "Agents", exact: true }).click();
   await expect(app.getByTestId("agent-row").first()).toContainText("Opus");
   await startThread(app, broker, p, "start: push one");
   await expect(app.getByTestId("model")).toHaveValue("opus");
@@ -48,7 +49,7 @@ test("the agent's model is the model of its new threads", async ({ app, broker }
 
 test("coordinator hosts: add one, reorder with the keyboard, remove, and it stays after a reload", async ({ app, broker }) => {
   await broker.project("Billing web");
-  await app.goto(`${broker.url}/agents/coordinator`);
+  await app.goto(`${broker.url}/settings/agents`);
   const hosts = app.getByTestId("host");
   await expect(hosts).toHaveCount(1);
   await expect(hosts.first()).toContainText("Claude Code");
@@ -63,7 +64,6 @@ test("coordinator hosts: add one, reorder with the keyboard, remove, and it stay
   await expect(hosts.first()).toContainText("Codex");
   await app.reload();
   await expect(app.getByTestId("host").first()).toContainText("Codex");
-  await expect(app.getByTestId("agent-list")).toContainText("Codex");
   await app.getByTestId("host").first().click();
   await app.getByRole("button", { name: "Remove Host" }).click();
   await expect(app.getByTestId("host")).toHaveCount(1);
@@ -76,7 +76,7 @@ test("coordinator hosts: add one, reorder with the keyboard, remove, and it stay
 test("an OpenCode host needs a login for its model, and one whose key went away says so", async ({ app, broker }) => {
   await broker.project("OpenCode web");
   await broker.machine("linux-02", worker, "dev", [], false, [], ["claude-code", "opencode"]);
-  await app.goto(`${broker.url}/agents/coordinator`);
+  await app.goto(`${broker.url}/settings/agents`);
   const hosts = app.getByTestId("host");
   await app.getByTestId("add-host").click();
   await app.getByRole("combobox", { name: "Agent" }).selectOption("opencode");

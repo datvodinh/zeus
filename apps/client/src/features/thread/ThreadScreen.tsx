@@ -12,6 +12,7 @@ import { ModelCapsule } from "../../components/form/ModelCapsule.tsx";
 import { ModelPopup } from "../../components/form/ModelPopup.tsx";
 import { Popup } from "../../components/form/Popup.tsx";
 import { QuoteChip } from "../../components/git/index.ts";
+import { AgentList } from "../../components/thread/AgentList.tsx";
 import { OpenSignIn } from "../../components/thread/OpenSignIn.tsx";
 import { lastTerminal, TerminalFace } from "../../components/thread/TerminalFace.tsx";
 import { Feed } from "../../feed/Feed.tsx";
@@ -230,6 +231,7 @@ export function ThreadScreen({ id, pane }: { id: string; pane?: ReactNode }) {
         }
       />
       <div className="mcols">
+        {wide && project && <AgentList project={project} thread={id} />}
         <div className={`mdet mchat ${details && !wide ? "hide-mob" : ""}`}>
           <div className="feed" ref={feed} data-testid="thread-feed">
             <div className="mob-only" style={{ padding: "0 0 12px" }}>

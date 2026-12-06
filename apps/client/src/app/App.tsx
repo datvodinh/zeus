@@ -1,13 +1,13 @@
 import { type AuthState, authState, Client } from "@app/client";
 import { Icon, Toast } from "@app/ui";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { AgentsScreen } from "../features/agents/index.ts";
 import { ChatScreen } from "../features/chat/index.ts";
 import { CredentialsScreen } from "../features/credentials/index.ts";
+import { FilesScreen } from "../features/files/index.ts";
 import { ChangePage, DiffPage, DiffWindow } from "../features/git/index.ts";
 import { InboxScreen } from "../features/inbox/index.ts";
 import { LibraryScreen } from "../features/library/index.ts";
-import { MachinesScreen } from "../features/machines/index.ts";
+import { MachineEditorScreen, MachinesScreen } from "../features/machines/index.ts";
 import {
   ConnectScreen,
   NewProjectSheet,
@@ -26,10 +26,10 @@ import { AuthContext, useAuth } from "../hooks/useAuth.ts";
 import { ClientContext, useClient, useConnection, useLoad, useView } from "../hooks/useClient.ts";
 import { ProjectsContext, useProjects } from "../hooks/useProjects.ts";
 import { useWide } from "../hooks/useWide.ts";
-import { initials } from "../lib/format.ts";
 import { match, navigate, usePath } from "../lib/router.ts";
 import { useToast } from "../lib/toast.ts";
 import { gitRoute } from "./gitRoute.ts";
+import { Sidebar } from "./Sidebar.tsx";
 
 // One-time values from the URL fragment: #setup=<token> (claim link), #auth=<result> (OAuth return).
 function readHash(): { setup?: string; auth?: string } {
@@ -229,7 +229,13 @@ function Shell() {
     if (path === "/" && wide && projects[0]) navigate(`/p/${projects[0].id}`, true);
   }, [path, wide, projects]);
 
-  const r = route(path, wide, () => setNewProject(true));
+  // An address from before the sections were renamed opens the page it named.
+  const moved = movedTo(path);
+  useEffect(() => {
+    if (moved) navigate(moved, true);
+  }, [moved]);
+
+  const r = route(moved ?? path, wide, () => setNewProject(true));
   return (
     <div className="app dk">
       <Sidebar path={path} onNewProject={() => setNewProject(true)} />
@@ -251,12 +257,21 @@ function Shell() {
           onClose={() => setNewProject(false)}
           onAddMachine={() => {
             setNewProject(false);
-            navigate("/machines");
+            navigate("/workers");
           }}
         />
       )}
     </div>
   );
+}
+
+/** Where a renamed page lives now: Machines is Workers, Credentials is Connections, a project's Library is its Artifacts. */
+function movedTo(path: string): string | undefined {
+  if (path === "/machines" || path.startsWith("/machines/")) return `/workers${path.slice(9)}`;
+  if (path === "/credentials" || path.startsWith("/credentials/")) return `/connections${path.slice(12)}`;
+  const m = match("/p/:project/library", path) ?? match("/p/:project/artifacts", path);
+  if (m) return `/p/${m.project}/artifacts/${path.endsWith("/library") ? "assets" : "files"}`;
+  return undefined;
 }
 
 function route(path: string, wide: boolean, onNewProject: () => void) {
@@ -282,158 +297,29 @@ function route(path: string, wide: boolean, onNewProject: () => void) {
     return <SchedulesScreen project={m.project as string} id={m.id} />;
   if ((m = match("/p/:project/schedules/:id/runs/:run", path)))
     return <SchedulesScreen project={m.project as string} id={m.id} run={m.run} />;
-  if ((m = match("/p/:project/library", path))) return <LibraryScreen project={m.project} />;
+  if ((m = match("/p/:project/artifacts/assets", path))) return <LibraryScreen project={m.project} />;
+  if ((m = match("/p/:project/artifacts/files", path)))
+    return <FilesScreen key={m.project} project={m.project as string} />;
   if ((m = match("/library", path))) return <LibraryScreen />;
   if ((m = match("/t/:thread", path))) return <ThreadScreen key={m.thread} id={m.thread as string} />;
   if ((m = match("/t/:thread/takeover", path))) return <TakeoverScreen id={m.thread as string} />;
   if ((m = match("/inbox", path))) return <InboxScreen />;
   if ((m = match("/inbox/:id", path))) return <InboxScreen id={m.id} />;
-  if ((m = match("/machines", path))) return <MachinesScreen />;
-  if ((m = match("/machines/:id", path))) return <MachinesScreen id={m.id} />;
-  if ((m = match("/agents", path))) return <AgentsScreen />;
-  if ((m = match("/agents/:id", path))) return <AgentsScreen id={m.id} />;
-  if ((m = match("/credentials", path))) return <CredentialsScreen />;
-  if ((m = match("/credentials/:key", path))) return <CredentialsScreen sel={m.key} />;
+  if ((m = match("/workers", path))) return <MachinesScreen />;
+  if ((m = match("/workers/new", path))) return <MachinesScreen key="new" adding />;
+  if ((m = match("/workers/:id", path))) return <MachinesScreen id={m.id} />;
+  if ((m = match("/workers/:id/editor", path))) return <MachineEditorScreen id={m.id ?? ""} />;
+  if ((m = match("/connections", path))) return <CredentialsScreen />;
+  if ((m = match("/connections/:key", path))) return <CredentialsScreen sel={m.key} />;
   if ((m = match("/settings", path))) return <SettingsScreen />;
   if ((m = match("/settings/:tab", path))) return <SettingsScreen tab={m.tab} />;
+  if ((m = match("/settings/:tab/:id", path))) return <SettingsScreen tab={m.tab} id={m.id} />;
   if ((m = match("/search", path))) return <SearchScreen />;
   return <ProjectsScreen onNewProject={onNewProject} />;
 }
 
-function Sidebar({ path, onNewProject }: { path: string; onNewProject: () => void }) {
-  const { projects } = useProjects();
-  const { auth } = useAuth();
-  const inbox = useView(["inbox"], (c) => c.core.inbox());
-  const fleet = useView(["fleet"], (c) => c.core.fleet());
-  const agents = useLoad((c) => c.call("agentList", {}, "agents"), [path]);
-  const creds = useLoad((c) => c.call("credentialList", {}, "credentials"), [path]);
-  const open =
-    projects.find((p) => path.startsWith(`/p/${p.id}`))?.id ??
-    (path.startsWith("/t/") ? undefined : undefined);
-  const threadProject = useThreadProject(path);
-  const active = open ?? threadProject ?? projects[0]?.id;
-  const badge =
-    inbox.pending.length + inbox.logins.length + inbox.questions.filter((q) => q.from !== "policy").length;
-  const a = (to: string, label: string, extra?: React.ReactNode, cls = "") => (
-    <a
-      href={to}
-      className={`${path === to ? "on" : ""} ${cls}`}
-      onClick={(e) => {
-        e.preventDefault();
-        navigate(to);
-      }}
-    >
-      {label}
-      {extra}
-    </a>
-  );
-  return (
-    <nav className="side glass-side" aria-label="Sidebar" data-testid="sidebar">
-      <div style={{ height: 30 }} />
-      {projects.map((p) => {
-        const isOpen = p.id === active;
-        return (
-          <div key={p.id} className="col" style={{ gap: 2 }}>
-            <a
-              href={`/p/${p.id}`}
-              className="proj"
-              onClick={(e) => {
-                e.preventDefault();
-                navigate(`/p/${p.id}`);
-              }}
-            >
-              <Icon name={isOpen ? "chevD" : "chevR"} size="xs" />
-              {p.name}
-              {p.openThreads > 0 && <span className="n">{p.openThreads}</span>}
-            </a>
-            {isOpen && (
-              <>
-                {a(`/p/${p.id}`, "Chat", undefined, "sub")}
-                {a(`/p/${p.id}/threads`, "Threads", undefined, "sub")}
-                {a(`/p/${p.id}/schedules`, "Schedules", undefined, "sub")}
-                {a(`/p/${p.id}/library`, "Library", undefined, "sub")}
-              </>
-            )}
-          </div>
-        );
-      })}
-      <a
-        href="#new"
-        className="muted"
-        onClick={(e) => {
-          e.preventDefault();
-          onNewProject();
-        }}
-        data-testid="new-project"
-      >
-        New Project
-      </a>
-      <div style={{ height: 14 }} />
-      {a(
-        "/inbox",
-        "Inbox",
-        badge > 0 ? (
-          <span className="badge" data-testid="inbox-badge">
-            {badge}
-          </span>
-        ) : undefined,
-      )}
-      <div style={{ height: 10 }} />
-      {a(
-        "/machines",
-        "Machines",
-        <span className="n">{fleet.machines.filter((m) => m.status === "approved").length}</span>,
-      )}
-      {a("/agents", "Agents", <span className="n">{agents.data?.agents.length ?? ""}</span>)}
-      {a("/credentials", "Credentials", <span className="n">{creds.data?.credentials.length ?? ""}</span>)}
-      <span className="sp" />
-      <a
-        href="/settings"
-        style={{ height: 44 }}
-        className={path.startsWith("/settings") ? "on" : ""}
-        onClick={(e) => {
-          e.preventDefault();
-          navigate("/settings");
-        }}
-      >
-        <span
-          style={{
-            width: 26,
-            height: 26,
-            borderRadius: "50%",
-            background: "var(--bg4)",
-            display: "grid",
-            placeItems: "center",
-            fontSize: 11,
-            fontWeight: 600,
-          }}
-        >
-          {initials(auth.name)}
-        </span>
-        <span>{auth.name}</span>
-      </a>
-    </nav>
-  );
-}
-
-function useThreadProject(path: string): string | undefined {
-  const c = useClient();
-  const m = match("/t/:thread", path) ?? match("/t/:thread/takeover", path);
-  if (!m) return undefined;
-  return c.core.thread(m.thread as string).thread?.project;
-}
-
 /** The phone tab bar shows on the top-level screens only (as on the iPhone boards). */
-const tabPaths = new Set([
-  "/",
-  "/inbox",
-  "/library",
-  "/settings",
-  "/machines",
-  "/agents",
-  "/credentials",
-  "/search",
-]);
+const tabPaths = new Set(["/", "/inbox", "/library", "/settings", "/workers", "/connections", "/search"]);
 
 function TabBar({ path }: { path: string }) {
   if (!tabPaths.has(path)) return null;

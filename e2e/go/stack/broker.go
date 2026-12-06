@@ -30,6 +30,8 @@ type Broker struct {
 	DB        string
 	Proc      *Proc
 	httpPort  int
+	// EditorURL is the origin editors are shown on, when the broker was started with Options.Editor.
+	EditorURL string
 	dmnPort   int
 	extra     []string
 	env       []string
@@ -51,6 +53,8 @@ type Options struct {
 	Env []string
 	// Args are extra broker flags.
 	Args []string
+	// Editor gives the broker an origin for editors: the same listener under another host name (Broker.EditorURL).
+	Editor bool
 	// NoAPICheck runs the broker without checking its HTTP against proto/openapi (the speed tests, whose numbers
 	// it would skew).
 	NoAPICheck bool
@@ -77,6 +81,12 @@ func StartBroker(t testing.TB, o Options) *Broker {
 	b.extra = []string{"-heartbeat", o.Heartbeat.String(), "-move-after", o.MoveAfter.String(), "-approval-ttl", o.ApprovalTTL.String()}
 	if o.WebDir != "" {
 		b.extra = append(b.extra, "-web", o.WebDir)
+	}
+	if o.Editor {
+		// A name of its own: nothing else reaches the broker by it. A browser takes *.localhost for this computer;
+		// a Go test dials the listener itself (see e2e/go/editor).
+		b.EditorURL = fmt.Sprintf("http://editor.localhost:%d", b.httpPort)
+		b.extra = append(b.extra, "-editor-url", b.EditorURL)
 	}
 	b.extra = append(b.extra, o.Args...)
 	b.env = o.Env

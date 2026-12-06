@@ -1,5 +1,5 @@
 -- name: CreateSetupCode :exec
-INSERT INTO setup_codes (code_hash, name, role, env, expires_at) VALUES ($1, $2, $3, $4, $5);
+INSERT INTO setup_codes (code_hash, name, role, env, expires_at, description) VALUES ($1, $2, $3, $4, $5, $6);
 
 -- name: RedeemSetupCode :one
 UPDATE setup_codes SET used_at = now() WHERE code_hash = $1 AND used_at IS NULL AND expires_at > now() RETURNING *;

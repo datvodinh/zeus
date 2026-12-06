@@ -23,7 +23,7 @@ type PairHost interface {
 	// RequestPair asks you to approve the computer (an Inbox item).
 	RequestPair(ctx context.Context, m store.Machine)
 	// computers.Facts are the facts stored for a joining computer, as JSON.
-	Facts(role string, f *pb.Machine) []byte
+	Facts(role, description string, f *pb.Machine) []byte
 }
 
 // Pairing joins computers: a setup code, a proven key, your approval, then a certificate. It also knows the
@@ -84,7 +84,7 @@ func (s *Pairing) Serve(w http.ResponseWriter, r *http.Request) {
 			if name == "" {
 				name = f.Name
 			}
-			facts := s.host.Facts(sc.Role, f)
+			facts := s.host.Facts(sc.Role, sc.Description, f)
 			m, err := s.q.CreateMachine(ctx, store.CreateMachineParams{
 				ID: ids.New("m"), Name: name, Role: sc.Role, Env: sc.Env, Os: f.Os, Arch: f.Arch, Facts: facts, PublicKey: key,
 			})

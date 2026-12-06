@@ -131,6 +131,7 @@ message Request {
     ModelsReport models_report = 66;
     LoginFileChanged login_file_changed = 67;
     DiffReport diff_report = 68;
+    EditorReport editor_report = 69;
     LoginSealed login_sealed = 152;
     // coordinator
     CoordHello coord_hello = 80;
@@ -148,6 +149,9 @@ message Request {
     BackupList backup_list = 155;
     BackupBox backup_box = 156;
     BackupRestore backup_restore = 157;
+    // the editor (VS Code) on one of your computers
+    EditorOpen editor_open = 158;
+    EditorClose editor_close = 159;
   }
 }
 
@@ -204,6 +208,7 @@ message Response {
     RelayResult relay_result = 60;
     Backups backups = 61;
     BoxKey box_key = 62;
+    EditorSession editor_session = 63;
   }
 }
 
@@ -235,6 +240,9 @@ message Event {
     LoginSeal login_seal = 32;
     LoginKeep login_keep = 33;
     HostFrame host_frame = 34;
+    EditorStart editor_start = 35;
+    EditorDial editor_dial = 36;
+    EditorStop editor_stop = 37;
   }
 }
 

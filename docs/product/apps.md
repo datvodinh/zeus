@@ -196,7 +196,40 @@ latest message (`project.list {archived: true}` lists the archived ones), and th
   components generated against `design/components.json`). `@app/ui` never imports `@app/client`
   (Oxlint rule).
 - `apps/client/src/features/<name>/` (one screen, detail or sheet per file): onboarding, projects, chat, threads, thread, inbox, library, schedules, machines,
-  agents, credentials, settings, search.
+  credentials, settings, search.
+- **Navigation at 700 px and wider** (`app/Sidebar.tsx`): Search and Inbox (with its count), then three headed
+  sections. **Projects**: each row has the project's icon (`design/icons.json`) and opens to Chat, Artifacts and
+  Schedules; the plus is New Project. **Workers**: your computers, with how many are online; the plus opens Add
+  Worker (`/workers/new`). **Connections**: your credentials. At the bottom, the fullest usage meter opens
+  Settings > Usage and the account row opens Settings. Workers and Connections are the web's names for Machines and
+  Credentials; the pages, the wire and the other apps keep the old words ([gaps.md](../engineering/gaps.md#the-web-apps-navigation-2026-12-06)).
+  An address from before (`/machines`, `/credentials`, `/p/<id>/library`) opens the page it named. Under 700 px the
+  web app keeps the iPhone's tab bar.
+- **A worker's page** (`features/machines/MachineAbout.tsx`) adds what the worker says of itself and what you say of
+  it: Hardware (processor and cores, graphics, and meters for processor load, memory and disk while it is online),
+  System (operating system, architecture, daemon version, last seen), Description (free text, saved with Save) and
+  Labels (`key=value`, added with Return and removed with the ×). The page asks the broker again every 15 seconds
+  for the load. Add Worker has a line for the description; it is set on the worker once you approve it
+  ([machines.md](machines.md#what-it-reports)).
+- **VS Code on a worker** (`components/editor/EditorFrame.tsx`): when a worker offers an editor, is on and is not
+  production, Artifacts > Files shows a row above the list, Project Folder and `VS Code on <worker>`, and the
+  worker's page has Open VS Code (`/workers/<id>/editor`). The editor is a frame from the broker's editor origin
+  ([security.md](security.md#the-editor)); opening it again gives the one you have. Wide screens only in Files.
+- **Agents beside the chat** (`components/thread/AgentList.tsx`): on a wide screen a project's chat and each of its
+  threads have a list on the left: the coordinator, then the project's threads under Needs you, Working and
+  Finished, each named by its task with its state line. A row opens that thread, and Coordinator goes back to the
+  chat. No computer or harness name appears in it (contract section 7).
+- **Artifacts** (`/p/<id>/artifacts`): two pages behind one control. Files (`features/files`) lists the project's
+  folder one level at a time (`files_list`); a folder opens in place and a file opens in a new tab
+  (`/v1/files/<project>/raw`). Assets is the project's Library: what its threads made.
+- **Usage** (Settings > Usage, `features/settings/Usage.tsx`): one meter per subscription or key from the `fleet`
+  stream's usage (a subscription's window and reset, a key's spend today against the cap, how many run on it), then
+  the two limits (threads at once, API key spend a day).
+- **Agents** (Settings > Agents, `features/settings/agents/`): the coordinator's hosts in order (drag or the arrow
+  keys reorder, a row opens its sheet, Add Host) with the two failover switches, then a row per agent and Add Agent.
+  An agent's row opens its page at `/settings/agents/<id>`: model, login, the computers it runs on, threads at once,
+  its subscription's meters and the three "Without asking, on Dev" switches. There is no Agents screen of its own
+  and no `/agents` address.
 - The socket is `wss://<same origin>/v1/ws` with the session cookie, one connection, requests with ids, refcounted
   stream subscriptions, and reconnect with backoff from the core's cursors.
 - Passkeys use the browser's WebAuthn against the broker's `/v1/auth/*` endpoints.

@@ -5,7 +5,8 @@
 | Platform | Structure |
 | --- | --- |
 | iPhone, and the web under 700 px | A floating glass tab bar: Projects, Inbox, Library, plus search. One stack per tab. Settings opens from the avatar. Add flows open as bottom sheets |
-| Mac, iPad, and the web at 700 px and wider | A sidebar: the projects, each with Chat, Threads, Schedules and Library; then New Project; then Inbox (with its badge), Machines, Agents and Credentials; the avatar at the bottom opens Settings. The content is list and detail (Inbox, Machines, Agents, Credentials, Schedules) or a chat with an inspector (project chat, thread) |
+| Mac and iPad | A sidebar: the projects, each with Chat, Threads, Schedules and Library; then New Project; then Inbox (with its badge), Machines, Agents and Credentials; the avatar at the bottom opens Settings. The content is list and detail (Inbox, Machines, Agents, Credentials, Schedules) or a chat with an inspector (project chat, thread) |
+| The web at 700 px and wider | A sidebar: Search and Inbox (with its badge), then three headed sections: Projects (each with its icon, opening to Chat, Artifacts and Schedules), Workers and Connections; the fullest usage meter and the account at the bottom open Settings. A project's chat and its threads have the list of the project's agents on their left. See [apps.md](../../apps.md#web-app) |
 
 - Window chrome comes from the platform. Never draw traffic lights or a menu bar.
 - Titles sit centered in the nav row. There are no large titles.

@@ -77,7 +77,7 @@ test("pause stops the run and keeps it paused until you resume", async ({ app, b
   await expect(app.getByTestId("resume")).toBeVisible();
   await app.goto(`${broker.url}/p/${p}`);
   await expect(app.getByTestId("thread-chip").filter({ hasText: "start: slow job" })).toContainText("Paused by you");
-  await expect(app.getByTestId("chat-inspector")).toContainText("Needs you");
+  await expect(app.getByTestId("chat-agents")).toContainText("Needs you");
   await app.getByTestId("thread-chip").filter({ hasText: "start: slow job" }).click();
   await app.getByTestId("resume").click();
   await expect(app.getByTestId("agent-text").last()).toHaveText("Picked up again.");

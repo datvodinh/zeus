@@ -57,9 +57,9 @@ test("Threads at once per subscription: the next thread waits until one stops", 
   await startThread(app, broker, p, "start: slow two");
   await expect(app.getByTestId("thread-feed")).not.toContainText("Working on it.");
   await app.goto(`${broker.url}/p/${p}`);
-  await expect(app.getByTestId("chat-inspector")).toContainText("Needs you");
+  await expect(app.getByTestId("chat-agents")).toContainText("Needs you");
   // Pausing the first frees the slot: the second starts.
-  await app.getByTestId("thread-card").filter({ hasText: "start: slow one" }).click();
+  await app.getByTestId("chat-agent").filter({ hasText: "start: slow one" }).click();
   await app.getByTestId("pause").click();
   await expect(app.getByTestId("resume")).toBeVisible();
   await app.goto(`${broker.url}/p/${p}`);

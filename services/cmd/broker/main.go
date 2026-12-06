@@ -39,6 +39,7 @@ func main() {
 	flag.StringVar(&cfg.DaemonAddr, "daemon", env("BROKER_DAEMON_ADDR", "127.0.0.1:8443"), "pairing and daemon TLS listener")
 	flag.StringVar(&cfg.PublicURL, "public-url", env("BROKER_PUBLIC_URL", "http://localhost:8080"), "app origin (passkey relying party)")
 	flag.StringVar(&cfg.DaemonURL, "daemon-url", env("BROKER_DAEMON_URL", "https://localhost:8443"), "URL machines use to reach the daemon listener")
+	flag.StringVar(&cfg.EditorURL, "editor-url", env("BROKER_EDITOR_URL", ""), "origin editors (VS Code on your computers) are shown on: another host name than public-url that reaches the same listener (off unless set)")
 	flag.StringVar(&cfg.WebDir, "web", env("BROKER_WEB_DIR", ""), "built web app to serve at /")
 	flag.StringVar(&cfg.DownloadDir, "downloads", env("BROKER_DOWNLOAD_DIR", ""), "daemon binaries for the install scripts")
 	flag.BoolVar(&cfg.Migrate, "migrate", env("BROKER_MIGRATE", "1") == "1", "run migrations on start")

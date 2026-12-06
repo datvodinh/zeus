@@ -14,11 +14,15 @@ import { Accounts } from "./Accounts.tsx";
 import { Advanced } from "./Advanced.tsx";
 import { Appearance } from "./Appearance.tsx";
 import { Approvals } from "./Approvals.tsx";
+import { Agents } from "./agents/Agents.tsx";
 import { Backup } from "./Backup.tsx";
 import { General } from "./General.tsx";
 import { quiet, quietLabel } from "./options.ts";
+import { Usage } from "./Usage.tsx";
 
 const tabs: { id: string; label: string; icon: IconName }[] = [
+  { id: "usage", label: "Usage", icon: "sliders" },
+  { id: "agents", label: "Agents", icon: "cpu" },
   { id: "general", label: "General", icon: "gear" },
   { id: "accounts", label: "Accounts", icon: "users" },
   { id: "approvals", label: "Approvals", icon: "shield" },
@@ -26,8 +30,8 @@ const tabs: { id: string; label: string; icon: IconName }[] = [
   { id: "advanced", label: "Advanced", icon: "sliders" },
 ];
 
-// Settings: General, Accounts, Approvals (how you approve, defaults by environment, standing rules), Advanced.
-export function SettingsScreen({ tab: tabArg }: { tab?: string }) {
+// Settings: Usage (meters and limits), Agents (the coordinator's hosts, each agent's setup), General, Accounts, Approvals (how you approve, defaults by environment, standing rules), Advanced.
+export function SettingsScreen({ tab: tabArg, id }: { tab?: string; id?: string }) {
   const tab = tabArg ?? "approvals";
   const wide = useWide();
   const settings = useLoad((c) => c.call("settingsGet", {}, "settings"), []);
@@ -41,13 +45,15 @@ export function SettingsScreen({ tab: tabArg }: { tab?: string }) {
       toast((e as Error).message);
     }
   };
-  const cur = tabs.find((t) => t.id === tab) ?? tabs[2];
+  const cur = tabs.find((t) => t.id === tab) ?? tabs.find((t) => t.id === "approvals");
   const body = settings.data && (
     <div
       className="col vs"
       style={{ padding: wide ? "18px 28px" : "0 16px 120px", gap: wide ? 16 : 22 }}
       data-testid={`settings-${cur?.id}`}
     >
+      {cur?.id === "usage" && <Usage s={settings.data} save={save} />}
+      {cur?.id === "agents" && <Agents s={settings.data} id={id} reload={settings.reload} />}
       {cur?.id === "general" && <General s={settings.data} save={save} />}
       {cur?.id === "accounts" && <Accounts />}
       {cur?.id === "approvals" && <Approvals s={settings.data} save={save} />}
@@ -87,7 +93,16 @@ export function SettingsScreen({ tab: tabArg }: { tab?: string }) {
   if (!wide)
     return (
       <>
-        <Tbar title={cur?.label ?? "Settings"} left={<Back to="/settings" label="Settings" />} />
+        <Tbar
+          title={cur?.label ?? "Settings"}
+          left={
+            id ? (
+              <Back to={`/settings/${cur?.id}`} label={cur?.label} />
+            ) : (
+              <Back to="/settings" label="Settings" />
+            )
+          }
+        />
         {body}
       </>
     );
@@ -118,7 +133,7 @@ export function SettingsScreen({ tab: tabArg }: { tab?: string }) {
   );
 }
 
-/** Phone Settings (iPhone board): you, Machines / Agents / Credentials, accounts, approvals. */
+/** Phone Settings (iPhone board): you, Workers / Agents / Connections, accounts, approvals. */
 function PhoneSettings() {
   const c = useClient();
   const { auth } = useAuth();
@@ -184,26 +199,26 @@ function PhoneSettings() {
         <Appearance />
         <Grp>
           <MCell
-            label="Machines"
+            label="Workers"
             value={String(fleet.machines.filter((m) => m.status === "approved").length)}
-            onClick={() => navigate("/machines")}
+            onClick={() => navigate("/workers")}
             testId="go-machines"
           />
           <MCell
             label="Agents"
             value={String(agents.data?.agents.length ?? 0)}
-            onClick={() => navigate("/agents")}
+            onClick={() => navigate("/settings/agents")}
             testId="go-agents"
           />
           <MCell
-            label="Credentials"
+            label="Connections"
             value={String(list.length)}
-            onClick={() => navigate("/credentials")}
+            onClick={() => navigate("/connections")}
             testId="go-credentials"
           />
         </Grp>
         <Grp>
-          <MCell label="AI Accounts" value={ai || "None"} onClick={() => navigate("/credentials")} />
+          <MCell label="AI Accounts" value={ai || "None"} onClick={() => navigate("/connections")} />
           <MCell label="GitHub" value={auth.github || "—"} onClick={() => navigate("/settings/accounts")} />
         </Grp>
         {s && (
@@ -240,6 +255,12 @@ function PhoneSettings() {
               />
             </Grp>
             <Grp>
+              <MCell
+                label="Usage"
+                onClick={() => navigate("/settings/usage")}
+                value={<Icon name="chevR" size="s" />}
+                testId="go-usage"
+              />
               <MCell
                 label="General"
                 onClick={() => navigate("/settings/general")}

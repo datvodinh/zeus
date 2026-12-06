@@ -21,6 +21,7 @@ that end in `apps/client` are that.
 | [Projects as a chat list](#projects-as-a-chat-list-contract-18-2026-11-27-broker-built) | Read marks, removed rows, notifications |
 | [Short answers and message actions](#short-answers-and-message-actions-contract-19-2026-11-27-broker-built) | Reactions, replies, forwards, edits and deletes on the web |
 | [Git in the chat](#git-in-the-chat-contract-21-2026-11-30) | Pull requests and changes in the chat |
+| [The web app's navigation](#the-web-apps-navigation-2026-12-06) | What of the new web navigation is built: VS Code on a worker, what a worker says of itself, connections, names |
 | [Memory and project files](#memory-and-project-files) | The Files panel on the web, thumbnails |
 | [Protocol and clients](#protocol-and-clients) | Wire fields nothing reads, ADRs the code departs from, appearance |
 | [The Mac app](#the-mac-app-mac-spec-v10-designed-2026-11-28) | What of the Mac design is built differently or not reviewed |
@@ -149,11 +150,30 @@ what is built: each row's step changes its contract section too (the ADR's "What
 | Checks | The page lists a pull request's checks | Built; the GitHub App must be given Checks and Commit statuses (read) and its installation must accept them, and until then the page has no checks row |
 | Desktop | | The Tauri desktop app shows the web's window over the app, not a window of its own |
 
+## The web app's navigation (2026-12-06)
+
+Designed in `docs/projects/web-navigation/` (the spec, its prototype and the plan's phases). The web app's shell is
+built from what the broker already sends; the rows below are what the design has and the code does not. The
+interaction contract still describes the navigation the Apple apps have.
+
+| Gap | Design | Built |
+| --- | --- | --- |
+| VS Code on a worker | Artifacts > Files is the full VS Code running on a worker you pick, shown in the page, with the thread's branch and the agent editing there | Built on the broker, the daemon and the web (2026-12-06) with a stand-in server in the tests; **not yet run against a real VS Code server**. Open: Files picks a worker, not a thread (the daemon opens a thread's folder when asked, no page asks); nothing names the agent editing; opening asks for no passkey, so a stolen session reaches a terminal on non-production workers that offer an editor; the editor's token is in the server's command line for VS Code's server and openvscode-server; the editor's server is outside the egress proxy and the sandbox; the broker sees what it carries; not on Windows; not in the Apple apps; the production stack (`deploy/prod`) sets no editor host ([security.md](../product/security.md#the-editor)) |
+| Assets from the project's bucket | The images and videos in the project's S3 folder, as tiles with a detail column (size, dimensions, the thread that made it, Download, Copy link, Send to chat) | Assets is the Library: thread outputs as tiles, a tap opens the output. No bucket folder a project (ADR 0009), no video, no detail column |
+| What a worker says of itself | Processor, memory, disk and graphics with their load; a description the coordinator reads; free labels; the AI sign-ins found on it | Built on the broker, the daemon and the web (2026-12-06) except: the AI sign-ins found on a worker (it waits for the decision on where sign-ins live); processor load on Windows; graphics other than a Mac's own or an NVIDIA card; and the Apple apps, which show none of it |
+| Workers as a list with its detail | A list (waiting for approval first) beside the chosen worker's page; Add Worker asks for name, environment, role and description first | The Machines grid of cards, then a list beside the detail once one is chosen; Add a Machine as before, with a line for the description |
+| Connections | A connection is an outside system: a description and a group of values, with where it may be used | The Credentials page under the new name: one named value each (ADR 0009's connectors are not built) |
+| AI sign-ins only on the worker | The broker stores no Claude or Codex credential and only monitors usage; a meter names the workers it is signed in on | Sign-ins and model API keys work as before ([agents.md](../product/agents.md#shared-sign-ins)); a meter does not say where it is signed in. What becomes of shared sign-ins and API keys is an open question of the project |
+| One name everywhere | Workers and Connections replace Machines and Credentials in every app and the docs | Only the web's sidebar, page titles and addresses say Workers and Connections. Its sheets and rows (Add a Machine, Runs on, a credential's scope), the Apple apps, the wire, the contract and these docs say Machines and Credentials |
+| Agents has no place in the sidebar | Sign-ins, models and limits are reached from Usage and from each worker | The web app has no Agents screen: its content is the Agents tab of Settings (`/settings/agents`). Sign-ins are not on a worker's page yet, and the agent's setup is still the workspace's, not a project's (ADR 0009) |
+| The phone layout | Under 760 px the sidebar is a drawer with the same sections | Under 700 px the web keeps the iPhone's tab bar (Projects, Inbox, Library) and Settings list; Artifacts and Usage are reachable there only by address or from Settings |
+| A thread beside its agents at 1360 px | The chat keeps a comfortable width | With the sidebar, the agents list and a thread's inspector all open, the conversation is about 500 px wide at 1360 |
+
 ## Memory and project files
 
 | Gap | Design | Built |
 | --- | --- | --- |
-| Files panel in the apps | The iPhone's Files panel (approved design) and the web app's Library list the folder | The iPhone is built (Files panel, viewer, search, composer uploads, file cards); the web app's Library still lists thread outputs, not the folder. Memory shows Rules, Commitments and Knowledge as the three files the broker renders, without "Recently changed" (memory has no per-entry files) |
+| Files panel in the apps | The iPhone's Files panel (approved design) and the web app's Library list the folder | The iPhone is built (Files panel, viewer, search, composer uploads, file cards); the web app lists the folder in Artifacts > Files, read only: no viewer, search, upload, versions or trash, and its Library still lists thread outputs. Memory shows Rules, Commitments and Knowledge as the three files the broker renders, without "Recently changed" (memory has no per-entry files) |
 | Thumbnails for documents | PDFs and videos get a first-page or first-frame thumbnail | Images only (PNG, GIF, JPEG) |
 
 ## Protocol and clients

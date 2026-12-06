@@ -47,6 +47,8 @@ type MachinesHost interface {
 	HostedProjects(ctx context.Context, machine string) []string
 	// Runs is how many runs are going on a computer and when it last ran one, across every place that holds projects.
 	Runs(ctx context.Context, machine string) (active int, last pgtype.Timestamptz)
+	// EditorOn: the broker has an origin to show editors on.
+	EditorOn() bool
 }
 
 func NewMachines(q *store.Queries, pool *pgxpool.Pool, ca *pairing.CA, online *computers.Online, pair *Pairing, installs *Installs, host MachinesHost) *Machines {
@@ -77,10 +79,14 @@ func (s *Machines) SetupCode(ctx context.Context, req *pb.SetupCodeCreate) (*pb.
 		env = "dev"
 	}
 	name := strings.TrimSpace(req.Name)
+	desc, err := checkedDescription(req.Description)
+	if err != nil {
+		return nil, err
+	}
 	code := pairing.NewCode()
 	exp := time.Now().Add(10 * time.Minute)
 	if err := s.q.CreateSetupCode(ctx, store.CreateSetupCodeParams{
-		CodeHash: pairing.HashCode(code), Name: name, Role: role, Env: env, ExpiresAt: pgval.Tsz(exp),
+		CodeHash: pairing.HashCode(code), Name: name, Role: role, Env: env, ExpiresAt: pgval.Tsz(exp), Description: desc,
 	}); err != nil {
 		return nil, err
 	}
@@ -107,6 +113,10 @@ func (s *Machines) View(ctx context.Context, m store.Machine) *pb.Machine {
 	v := machinePB(m, online, runs, last)
 	v.CanHost, v.HostBlocker = computers.CanHost(m, s.host.HostHarnesses(ctx))
 	v.HostedProjects = s.host.HostedProjects(ctx, m.ID)
+	if d := s.online.Get(m.ID); d != nil {
+		v.Load = d.Load()
+	}
+	v.Editor = v.Editor && s.host.EditorOn()
 	return v
 }
 
@@ -213,6 +223,7 @@ func machinePB(m store.Machine, online bool, running int, lastRun pgtype.Timesta
 		Id: m.ID, Name: m.Name, Role: m.Role, Env: m.Env, Os: m.Os, Arch: m.Arch, Apps: f.Apps, Harnesses: allowedHarnesses(m, f.Harnesses),
 		Repos: f.Repos, Status: m.Status, Online: online, Activity: activity, LastSeenMs: pgval.Ms(m.LastSeen), Version: m.Version,
 		Sandbox: f.Sandbox, HostScripts: f.HostScripts, Commands: f.Commands, LastActiveMs: pgval.Ms(lastRun),
-		Screen: &pb.MachineScreen{Sandbox: f.Desktops, Host: f.HostScreen, HostOn: f.HostShown(), AgentsOnHost: f.AgentsOnScreen()},
+		Screen:   &pb.MachineScreen{Sandbox: f.Desktops, Host: f.HostScreen, HostOn: f.HostShown(), AgentsOnHost: f.AgentsOnScreen()},
+		Hardware: f.Hardware, Description: f.Description, Labels: f.Labels, Editor: f.Editor,
 	}
 }

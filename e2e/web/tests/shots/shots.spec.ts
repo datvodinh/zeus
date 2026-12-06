@@ -37,16 +37,16 @@ test("screens", async ({ app, broker }) => {
   await app.goto(`${broker.url}/inbox`);
   await app.waitForTimeout(1500);
   await shot("inbox");
-  await app.goto(`${broker.url}/machines`);
+  await app.goto(`${broker.url}/workers`);
   await app.waitForTimeout(1500);
   await shot("machines");
   await app.getByTestId("machine-card").first().click();
   await shot("machine");
   await app.getByTestId("add-machine").click();
   await shot("add-machine");
-  await app.goto(`${broker.url}/agents`);
+  await app.goto(`${broker.url}/settings/agents`);
   await shot("agents");
-  await app.goto(`${broker.url}/credentials`);
+  await app.goto(`${broker.url}/connections`);
   await shot("credentials");
   await app.getByTestId("add-credential").click();
   await shot("add-credential");
@@ -55,6 +55,6 @@ test("screens", async ({ app, broker }) => {
   await shot("new-schedule");
   await app.goto(`${broker.url}/settings/approvals`);
   await shot("settings");
-  await app.goto(`${broker.url}/p/${p}/library`);
+  await app.goto(`${broker.url}/p/${p}/artifacts/assets`);
   await shot("library");
 });

@@ -348,13 +348,14 @@ type Setting struct {
 }
 
 type SetupCode struct {
-	CodeHash  []byte
-	Name      string
-	Role      string
-	Env       string
-	ExpiresAt pgtype.Timestamptz
-	UsedAt    pgtype.Timestamptz
-	MachineID pgtype.Text
+	CodeHash    []byte
+	Name        string
+	Role        string
+	Env         string
+	ExpiresAt   pgtype.Timestamptz
+	UsedAt      pgtype.Timestamptz
+	MachineID   pgtype.Text
+	Description string
 }
 
 type SharedLogin struct {

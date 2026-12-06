@@ -86,6 +86,7 @@ func main() {
 	work := fs.String("work", "", "folder for per-thread work (default <state>/work)")
 	sidecarCmd := fs.String("sidecar", os.Getenv("DAEMON_SIDECAR"), "command that starts the sandbox sidecar")
 	hostScreen := fs.String("host-screen", os.Getenv("DAEMON_HOST_SCREEN"), "command that starts the sidecar on this computer's real screen, e.g. sandbox-sidecar host --display :0 (off unless set)")
+	editorCmd := fs.String("editor", os.Getenv("DAEMON_EDITOR"), "command of an editor server you may open from the web app, e.g. \"code serve-web --accept-server-license-terms\", openvscode-server or code-server (off unless set: it is a terminal on this computer)")
 	idle := fs.Duration("idle", 10*time.Minute, "close a session's process this long after its last turn")
 	sock := fs.String("sock", "", "session socket (hook, mcp)")
 	computer := fs.Bool("computer", false, "offer computer tools (mcp)")
@@ -97,7 +98,7 @@ func main() {
 	recordsBin := fs.String("records-bin", os.Getenv("DAEMON_RECORDS_BIN"), "folder with initdb, pg_ctl and postgres to run in place of the pinned download")
 	cfg := func() daemon.Config {
 		c := daemon.Config{
-			WorkDir: *work, Repos: pairs(repos), Apps: apps, HarnessBins: pairs(bins), SidecarCmd: strings.Fields(*sidecarCmd), HostScreenCmd: strings.Fields(*hostScreen), IdleAfter: *idle,
+			WorkDir: *work, Repos: pairs(repos), Apps: apps, HarnessBins: pairs(bins), SidecarCmd: strings.Fields(*sidecarCmd), HostScreenCmd: strings.Fields(*hostScreen), IdleAfter: *idle, EditorCmd: strings.Fields(*editorCmd),
 			HealthAfter: *health, SetupPage: *setupPage, RecordsURL: *recordsURL, RecordsBin: *recordsBin,
 		}
 		if *commands != "" {

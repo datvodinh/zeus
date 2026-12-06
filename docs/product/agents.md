@@ -170,7 +170,7 @@ in [security.md](security.md#secrets-the-vault-and-leases). How it plays out:
 
 **Usage meters.** Each adapter reports rate-limit samples (`UsageReport`); the broker keeps one meter per login
 (`<harness>:subscription`, `<harness>:api_key`) with utilization, window, reset time and spend today, shown in
-Settings > Agents.
+Settings > Agents and, on the web, all together in Settings > Usage.
 
 **Parallel cap.** A harness's subscription takes at most `max_parallel_per_subscription` runs **mid-turn** at once
 (default 3; an agent's own `max_parallel` overrides it). Idle sessions between turns, and runs waiting for you to sign

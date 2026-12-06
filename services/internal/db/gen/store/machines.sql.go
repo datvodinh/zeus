@@ -58,15 +58,16 @@ func (q *Queries) CreateMachine(ctx context.Context, arg CreateMachineParams) (M
 }
 
 const createSetupCode = `-- name: CreateSetupCode :exec
-INSERT INTO setup_codes (code_hash, name, role, env, expires_at) VALUES ($1, $2, $3, $4, $5)
+INSERT INTO setup_codes (code_hash, name, role, env, expires_at, description) VALUES ($1, $2, $3, $4, $5, $6)
 `
 
 type CreateSetupCodeParams struct {
-	CodeHash  []byte
-	Name      string
-	Role      string
-	Env       string
-	ExpiresAt pgtype.Timestamptz
+	CodeHash    []byte
+	Name        string
+	Role        string
+	Env         string
+	ExpiresAt   pgtype.Timestamptz
+	Description string
 }
 
 func (q *Queries) CreateSetupCode(ctx context.Context, arg CreateSetupCodeParams) error {
@@ -76,6 +77,7 @@ func (q *Queries) CreateSetupCode(ctx context.Context, arg CreateSetupCodeParams
 		arg.Role,
 		arg.Env,
 		arg.ExpiresAt,
+		arg.Description,
 	)
 	return err
 }
@@ -224,7 +226,7 @@ func (q *Queries) PutProjectHome(ctx context.Context, arg PutProjectHomeParams) 
 }
 
 const redeemSetupCode = `-- name: RedeemSetupCode :one
-UPDATE setup_codes SET used_at = now() WHERE code_hash = $1 AND used_at IS NULL AND expires_at > now() RETURNING code_hash, name, role, env, expires_at, used_at, machine_id
+UPDATE setup_codes SET used_at = now() WHERE code_hash = $1 AND used_at IS NULL AND expires_at > now() RETURNING code_hash, name, role, env, expires_at, used_at, machine_id, description
 `
 
 func (q *Queries) RedeemSetupCode(ctx context.Context, codeHash []byte) (SetupCode, error) {
@@ -238,6 +240,7 @@ func (q *Queries) RedeemSetupCode(ctx context.Context, codeHash []byte) (SetupCo
 		&i.ExpiresAt,
 		&i.UsedAt,
 		&i.MachineID,
+		&i.Description,
 	)
 	return i, err
 }

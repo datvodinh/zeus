@@ -118,7 +118,7 @@ test("the coordinator's computer: move the project, and the chat waits while tha
 test("Runs Threads off adds a computer for coordinators only; its tile counts the projects it hosts", async ({ app, broker }) => {
   // Made before any computer: it waits for one that can run a coordinator.
   const waiting = await broker.project("Billing web");
-  await app.goto(`${broker.url}/machines`);
+  await app.goto(`${broker.url}/workers`);
   await app.getByTestId("add-machine").click();
   // The command is ready once it carries the setup code.
   await expect(app.getByTestId("command")).toContainText("install.sh");

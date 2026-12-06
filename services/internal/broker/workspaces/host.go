@@ -22,6 +22,7 @@ import (
 
 	"example.com/app/services/internal/broker/apicheck"
 	"example.com/app/services/internal/broker/auth"
+	"example.com/app/services/internal/broker/editor"
 	"example.com/app/services/internal/broker/github"
 	"example.com/app/services/internal/broker/push"
 	"example.com/app/services/internal/broker/web"
@@ -43,6 +44,8 @@ type Host struct {
 	gh     *github.App
 	apns   *push.APNs
 	logger *slog.Logger
+	// editors are the editors open through this broker, on their own origin.
+	editors *editor.Hub
 	// home is the first workspace: the one a broker had before it served several.
 	home string
 	// via takes the computers that come in through the public address ("via+" daemon URL), nil without one.
@@ -98,6 +101,10 @@ func New(ctx context.Context, cfg broker.Config, logger *slog.Logger) (*Host, er
 	if err != nil {
 		return nil, err
 	}
+	if h.editors, err = editor.New(editor.Config{URL: cfg.EditorURL, AppURL: cfg.PublicURL}, logger); err != nil {
+		return nil, err
+	}
+	h.auth.OnSignOut = h.editors.UserGone
 	if h.apns, err = push.New(cfg.APNsKeyFile, cfg.APNsKeyID, cfg.APNsTeamID, cfg.APNsURL); err != nil {
 		return nil, err
 	}
@@ -189,7 +196,7 @@ func (h *Host) server(ctx context.Context, workspace string) (*broker.Server, er
 	if err != nil {
 		return nil, err
 	}
-	s, err := broker.Open(context.WithoutCancel(ctx), ws.ID, cfg, broker.Shared{Auth: h.auth, GitHub: h.gh, APNs: h.apns, Logger: h.logger, Owner: h.owner, First: h.home})
+	s, err := broker.Open(context.WithoutCancel(ctx), ws.ID, cfg, broker.Shared{Auth: h.auth, GitHub: h.gh, APNs: h.apns, Logger: h.logger, Editor: h.editors, Owner: h.owner, First: h.home})
 	if err != nil {
 		return nil, err
 	}
@@ -214,7 +221,8 @@ func (h *Host) named(serverName string) *broker.Server {
 
 // Run serves both listeners until ctx ends.
 func (h *Host) Run(ctx context.Context) error {
-	appSrv := &http.Server{Addr: h.cfg.HTTPAddr, Handler: apicheck.Wrap("app", h.appMux()), ReadHeaderTimeout: 10 * time.Second}
+	go h.sweepEditors(ctx)
+	appSrv := &http.Server{Addr: h.cfg.HTTPAddr, Handler: h.editorGate(apicheck.Wrap("app", h.appMux())), ReadHeaderTimeout: 10 * time.Second}
 	dmn := &http.Server{
 		Addr: h.cfg.DaemonAddr,
 		Handler: apicheck.Wrap("daemon", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {

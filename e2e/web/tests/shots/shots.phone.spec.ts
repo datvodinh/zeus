@@ -44,13 +44,13 @@ test("phone screens", async ({ app, broker }) => {
   await app.goto(`${broker.url}/settings/approvals`);
   await app.waitForTimeout(800);
   await shot("settings-approvals");
-  await app.goto(`${broker.url}/machines`);
+  await app.goto(`${broker.url}/workers`);
   await app.waitForTimeout(1000);
   await shot("machines");
-  await app.goto(`${broker.url}/agents`);
+  await app.goto(`${broker.url}/settings/agents`);
   await app.waitForTimeout(1000);
   await shot("agents");
-  await app.goto(`${broker.url}/credentials`);
+  await app.goto(`${broker.url}/connections`);
   await app.waitForTimeout(1000);
   await shot("credentials");
   await app.goto(`${broker.url}/p/${p}/schedules`);

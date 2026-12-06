@@ -19,6 +19,7 @@ import (
 	pb "example.com/app/services/gen/protocolv1"
 	"example.com/app/services/internal/broker/auth"
 	"example.com/app/services/internal/broker/backup"
+	"example.com/app/services/internal/broker/editor"
 	"example.com/app/services/internal/broker/fleet"
 	"example.com/app/services/internal/broker/github"
 	"example.com/app/services/internal/broker/homes"
@@ -44,6 +45,9 @@ type Config struct {
 	PublicURL string
 	// DaemonURL is how machines reach DaemonAddr, e.g. https://agents.example.com:8443.
 	DaemonURL string
+	// EditorURL is the origin editors are shown on, e.g. https://editor.example.com: another host name than
+	// PublicURL's that reaches HTTPAddr too. Empty: no editor opens (docs/product/security.md, The editor).
+	EditorURL string
 	// WebDir holds the built web app. Empty serves nothing at /.
 	WebDir string
 	// DownloadDir holds daemon binaries (daemon-<os>-<arch>[.exe]) that the install scripts fetch.
@@ -122,7 +126,9 @@ type Server struct {
 	gh     *github.App
 	blobs  *blob.Store
 	apns   *push.APNs
-	moves  *moves
+	// editors are the editors open through this broker, shared by its workspaces.
+	editors *editor.Hub
+	moves   *moves
 	// standby keeps each project's copy on its standby computer current.
 	standby *standby.Service
 	// backups keeps a sealed backup of each project.
@@ -187,6 +193,8 @@ type Shared struct {
 	GitHub *github.App
 	APNs   *push.APNs
 	Logger *slog.Logger
+	// Editor is every editor open through this broker; nil shows none.
+	Editor *editor.Hub
 	// Owner is the person a workspace belongs to, "" while nobody claimed it.
 	Owner func(ctx context.Context, workspace string) string
 	// First is the broker's first workspace: its operator's own.
@@ -199,6 +207,9 @@ type Shared struct {
 //nolint:gocritic // hugeParam: called once for a workspace
 func Open(ctx context.Context, workspace string, cfg Config, h Shared) (*Server, error) {
 	logger := h.Logger.With("workspace", workspace)
+	if h.Editor == nil {
+		h.Editor, _ = editor.New(editor.Config{}, h.Logger)
+	}
 	if err := os.MkdirAll(cfg.DataDir, 0o700); err != nil {
 		return nil, err
 	}
@@ -234,7 +245,7 @@ func Open(ctx context.Context, workspace string, cfg Config, h Shared) (*Server,
 		return nil, err
 	}
 	s := &Server{
-		cfg: cfg, pool: pool, q: q, log: eventlog.New(pool), ca: ca, auth: h.Auth, lease: leaser, logger: logger, gh: h.GitHub, blobs: blobs, apns: h.APNs,
+		cfg: cfg, pool: pool, q: q, log: eventlog.New(pool), ca: ca, auth: h.Auth, lease: leaser, logger: logger, gh: h.GitHub, blobs: blobs, apns: h.APNs, editors: h.Editor,
 		workspace: workspace, first: workspace == h.First, owner: func(ctx context.Context) string { return h.Owner(ctx, workspace) },
 	}
 	s.features = newFeatures(s, cfg, pool, q)
@@ -320,6 +331,7 @@ func (s *Server) daemonHandler() http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /v1/pair", s.pairing.Serve)
 	mux.HandleFunc("GET /v1/daemon", s.daemons.Serve)
+	mux.HandleFunc("GET /v1/editor/conn", s.editorConn)
 	for pattern, h := range s.MachineRoutes() {
 		mux.Handle(pattern, s.onItsComputer(true, h))
 	}

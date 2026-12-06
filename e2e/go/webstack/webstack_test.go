@@ -164,7 +164,7 @@ func (ws *webStack) routes() http.Handler {
 						"BROKER_LIVEKIT_API_SECRET=e2e-livekit-secret-0123456789abcdef0123456789")
 				}
 				args := append([]string{"-schedule-jitter", "0s", "-schedule-retry", "1s"}, in.Args...)
-				wb.b = stack.StartBroker(st, stack.Options{WebDir: ws.web, Env: env, Args: args, MoveAfter: 30 * time.Second})
+				wb.b = stack.StartBroker(st, stack.Options{WebDir: ws.web, Env: env, Args: args, MoveAfter: 30 * time.Second, Editor: true})
 				ready <- nil
 				select {
 				case <-wb.stop:
@@ -190,7 +190,7 @@ func (ws *webStack) routes() http.Handler {
 		id := strconv.Itoa(ws.n)
 		ws.brokers[id] = wb
 		ws.mu.Unlock()
-		reply(w, map[string]string{"id": id, "url": wb.b.URL, "daemonURL": wb.b.DaemonURL, "setupToken": wb.b.SetupToken(), "dataDir": wb.b.DataDir}, nil)
+		reply(w, map[string]string{"id": id, "url": wb.b.URL, "editorURL": wb.b.EditorURL, "daemonURL": wb.b.DaemonURL, "setupToken": wb.b.SetupToken(), "dataDir": wb.b.DataDir}, nil)
 	})
 	mux.HandleFunc("GET /broker/{id}/mail", func(w http.ResponseWriter, r *http.Request) {
 		wb, err := ws.get(r.PathValue("id"))

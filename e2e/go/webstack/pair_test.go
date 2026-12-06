@@ -28,6 +28,8 @@ func (ws *webStack) pairRoute(mux *http.ServeMux) {
 			Repos    []string `json:"repos"`
 			// HostScreen stands the drawn test screen in for the computer's real screen.
 			HostScreen bool `json:"hostScreen"`
+			// Editor starts the daemon with the stand-in for an editor's server.
+			Editor bool `json:"editor"`
 		}
 		_ = json.NewDecoder(r.Body).Decode(&in)
 		repos := map[string]string{}
@@ -50,6 +52,9 @@ func (ws *webStack) pairRoute(mux *http.ServeMux) {
 		o := stack.MachineOpts{Name: in.Name, Scenario: in.Scenario, Apps: in.Apps, ExtraEnv: in.Env, Commands: in.Commands, Repos: repos}
 		if in.HostScreen {
 			o.HostScreen = stack.FakeSidecar()
+		}
+		if in.Editor {
+			o.Args = []string{"-editor", stack.Bin(ws.t, "openvscode-server")}
 		}
 		m := wb.b.PairPending(o, code)
 		ws.mu.Lock()

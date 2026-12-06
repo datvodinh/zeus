@@ -1,6 +1,8 @@
-// Library: every output threads made (PRs, files, screenshots), filtered All / Files / PRs.
+// Library: every output threads made (PRs, files, screenshots), filtered All / Files / PRs. With a project it is
+// the Assets page of that project's Artifacts.
 import { LibraryTile } from "@app/ui";
 import { useState } from "react";
+import { ArtifactTabs } from "../../components/chrome/ArtifactTabs.tsx";
 import { Mg } from "../../components/chrome/Mg.tsx";
 import { SearchField } from "../../components/chrome/SearchField.tsx";
 import { Seg } from "../../components/chrome/Seg.tsx";
@@ -42,10 +44,11 @@ export function LibraryScreen({ project }: { project?: string }) {
     <>
       <Tbar
         large={!wide}
-        title="Library"
+        title={project ? "Artifacts" : "Library"}
         right={
           wide && (
             <>
+              {project && <ArtifactTabs project={project} on="Assets" />}
               <Mg
                 items={filters.map((x) => ({
                   label: x,
@@ -60,6 +63,11 @@ export function LibraryScreen({ project }: { project?: string }) {
           )
         }
       />
+      {!wide && project && (
+        <div className="pseg">
+          <ArtifactTabs project={project} on="Assets" />
+        </div>
+      )}
       {!wide && (
         <div className="pseg">
           <Seg options={filters} value={f} onChange={setF} testIds={(x) => `filter-${x.toLowerCase()}`} />

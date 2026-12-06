@@ -137,6 +137,25 @@ export class Broker {
     throw new Error(`${name} did not come online`);
   }
 
+  /** Pairs and approves a dev machine whose daemon offers an editor (a stand-in for VS Code's server). */
+  async editorMachine(name: string): Promise<string> {
+    const sc = await this.do<{ setupCode: { code: string } }>({ setupCodeCreate: { name, role: "computer", env: "dev" } });
+    await call(`/broker/${this.id}/pair`, { code: sc.setupCode.code, name, scenario: '{"rules":[]}', editor: true });
+    type List = { machines: { machines?: { id: string; name: string; online?: boolean }[] } };
+    const find = async () => (await this.do<List>({ machineList: {} })).machines.machines?.find((m) => m.name === name);
+    let approved = false;
+    for (let i = 0; i < 300; i++) {
+      const m = await find();
+      if (m && !approved) {
+        await this.do({ machineDecide: { machine: m.id, decision: "approve", env: "dev", harnesses: ["claude-code"] } });
+        approved = true;
+      }
+      if (m?.online) return m.id;
+      await new Promise((r) => setTimeout(r, 150));
+    }
+    throw new Error(`${name} did not come online`);
+  }
+
   /** Turns a paired machine off, or on again. */
   async power(machine: string, to: "off" | "on") {
     await call(`/broker/${this.id}/machine/${machine}/power/${to}`);

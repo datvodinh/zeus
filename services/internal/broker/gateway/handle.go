@@ -66,6 +66,11 @@ func (a *session) handle(ctx context.Context, req *pb.Request) (*pb.Response, er
 				return nil, err
 			}
 		}
+		if md.Decision == "update" && (md.Description != nil || md.Labels != nil) {
+			if err := s.host.DescribeMachine(ctx, a.who, md.Machine, md.Description, md.Labels); err != nil {
+				return nil, err
+			}
+		}
 		if md.Decision == "update" || (md.Decision == "approve" && (md.Env != "" || md.Harnesses != nil)) {
 			if err := s.host.ScopeMachine(ctx, a.who, md.Machine, md.Env, md.Harnesses, md.HostScripts); err != nil {
 				return nil, err
@@ -79,6 +84,17 @@ func (a *session) handle(ctx context.Context, req *pb.Request) (*pb.Response, er
 		}
 		if md.Decision == "revoke" {
 			s.Logins.MachineRemoved(ctx, md.Machine)
+		}
+		return nil, nil
+	case *pb.Request_EditorOpen:
+		out, err := s.host.EditorOpen(ctx, a.who, p.EditorOpen)
+		if err != nil {
+			return nil, err
+		}
+		return &pb.Response{Result: &pb.Response_EditorSession{EditorSession: out}}, nil
+	case *pb.Request_EditorClose:
+		if !s.Editor.Close(a.who.UserID, p.EditorClose.Id) {
+			return nil, wire.Errf("not_found", "no such editor")
 		}
 		return nil, nil
 	case *pb.Request_CredentialSet:

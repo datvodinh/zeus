@@ -126,7 +126,7 @@ test("chips say the state with their mark alone, in the sentence", async ({ app,
   await win.getByRole("button", { name: "Back" }).click();
   await expect(pane).toBeVisible();
   await pane.getByRole("button", { name: "Back" }).click();
-  await expect(app.getByTestId("chat-inspector")).toBeVisible();
+  await expect(app.getByTestId("chat-agents")).toBeVisible();
 });
 
 test("a thread's work before it is a pull request, live and after its computer went off", async ({ app, broker }) => {

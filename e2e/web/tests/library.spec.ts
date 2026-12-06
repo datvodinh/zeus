@@ -8,7 +8,7 @@ test("Library: a thread's PR shows under All and PRs, search narrows it, a tap o
   await startThread(app, broker, p, "start: fix the button");
   await expect(app.getByTestId("output-chip").first()).toContainText("PR #486", { timeout: 20_000 });
 
-  await app.goto(`${broker.url}/p/${p}/library`);
+  await app.goto(`${broker.url}/p/${p}/artifacts/assets`);
   const tile = app.getByTestId("library-tile");
   await expect(tile).toHaveCount(1);
   await expect(tile).toContainText("PR #486");

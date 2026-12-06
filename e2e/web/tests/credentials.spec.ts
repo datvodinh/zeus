@@ -17,7 +17,7 @@ test("add an API key, a run leases it, the detail shows the lease, Revoke All Le
   const p = await broker.project("Billing web");
   await broker.coordinator(coordinator);
   await broker.machine("linux-02", worker);
-  await app.goto(`${broker.url}/credentials`);
+  await app.goto(`${broker.url}/connections`);
   await addKey(app);
   await app.getByTestId("sheet-primary").click();
   await expect(app.getByTestId("toast")).toContainText("Credential saved");
@@ -32,7 +32,7 @@ test("add an API key, a run leases it, the detail shows the lease, Revoke All Le
   await app.getByTestId("tool").first().click();
   await expect(app.getByTestId("thread-feed")).toContainText("has-key");
 
-  await app.goto(`${broker.url}/credentials`);
+  await app.goto(`${broker.url}/connections`);
   await expect(app.getByTestId("credential-row")).toContainText("Leased to 1");
   await expect(app.getByTestId("leases")).toContainText("linux-02 · Claude Code · start: deploy");
   await expect(app.getByTestId("meter")).toHaveCount(1);
@@ -52,7 +52,7 @@ test("scope: a key limited to one computer places the thread there", async ({ ap
   await broker.coordinator(coordinator);
   await broker.machine("linux-02", worker);
   await broker.machine("linux-03", worker);
-  await app.goto(`${broker.url}/credentials`);
+  await app.goto(`${broker.url}/connections`);
   await addKey(app);
   await app.getByTestId("sheet-primary").click();
   await expect(app.getByTestId("credential-detail")).toBeVisible();

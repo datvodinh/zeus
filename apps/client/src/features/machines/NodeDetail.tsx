@@ -97,7 +97,7 @@ export function NodeDetail({ m }: { m: MachineVm }) {
                 onClick={() =>
                   void c
                     .request("machineDecide", { machine: m.id, decision: "revoke", env: "", harnesses: [] })
-                    .then(() => navigate("/machines"))
+                    .then(() => navigate("/workers"))
                 }
                 data-testid="remove-confirm"
               >

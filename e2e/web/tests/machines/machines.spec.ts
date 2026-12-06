@@ -4,7 +4,7 @@ import { expect, startThread, test } from "../../support/stack.ts";
 
 test("Add a Machine: command, the machine checks in, approve with an environment, it shows Ready", async ({ app, broker }) => {
   await broker.project("Billing web");
-  await app.goto(`${broker.url}/machines`);
+  await app.goto(`${broker.url}/workers`);
   await expect(app.getByTestId("machine-card")).toHaveCount(0);
   await app.getByTestId("add-machine").click();
   await expect(app.getByTestId("command")).toContainText("install.sh");
@@ -26,7 +26,7 @@ test("Add a Machine: command, the machine checks in, approve with an environment
 
 test("Reject a machine that checks in, and it never shows", async ({ app, broker }) => {
   await broker.project("Billing web");
-  await app.goto(`${broker.url}/machines`);
+  await app.goto(`${broker.url}/workers`);
   await app.getByTestId("add-machine").click();
   await expect(app.getByTestId("command")).toContainText("install.sh");
   const cmd = (await app.getByTestId("command").innerText()).trim();
@@ -44,15 +44,17 @@ test("machine detail: what it works on, change its environment, remove it", asyn
   await broker.coordinator(coordinator);
   const id = await broker.machine("linux-02", worker);
   await startThread(app, broker, p, "start: slow job");
-  await app.goto(`${broker.url}/machines`);
+  await app.goto(`${broker.url}/workers`);
   const card = app.getByTestId("machine-card").filter({ hasText: "linux-02" });
   await expect(card).toContainText("Dev · Working");
   await card.click();
-  await expect(app).toHaveURL(new RegExp(`/machines/${id}$`));
+  await expect(app).toHaveURL(new RegExp(`/workers/${id}$`));
   const d = app.getByTestId("machine-detail");
   await expect(d).toContainText("Working on");
   await expect(d).toContainText("start: slow job");
   await expect(d).toContainText("Claude Code");
+  // A code thread has no screen: the page says so instead of waiting for one.
+  await expect(d.getByTestId("live-screen")).toContainText("No screen");
 
   await app.getByTestId("machine-env").selectOption("staging");
   await expect(app.getByTestId("title")).toContainText("linux-02");
@@ -73,11 +75,11 @@ test("machine detail: what it works on, change its environment, remove it", asyn
 
   await app.getByTestId("remove").click();
   await app.getByTestId("remove-confirm").click();
-  await expect(app).toHaveURL(/\/machines$/);
+  await expect(app).toHaveURL(/\/workers$/);
   // Only the computer that runs the coordinator is left.
   await expect(card).toHaveCount(0);
   await expect(app.getByTestId("machine-card")).toHaveCount(1);
   // The thread it was running loses its machine and waits.
   await app.goto(`${broker.url}/p/${p}`);
-  await expect(app.getByTestId("chat-inspector")).toContainText("Needs you", { timeout: 20_000 });
+  await expect(app.getByTestId("chat-agents")).toContainText("Needs you", { timeout: 20_000 });
 });

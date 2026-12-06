@@ -3,7 +3,10 @@ package broker
 import (
 	"context"
 	"encoding/base64"
+	"net/http"
 	"slices"
+
+	"example.com/app/services/internal/broker/editor"
 
 	pb "example.com/app/services/gen/protocolv1"
 	"example.com/app/services/internal/broker/auth"
@@ -108,6 +111,10 @@ func (h gatewayHost) SetMachineRole(ctx context.Context, who auth.Identity, id, 
 	return h.mirrored(ctx, h.s.machines.SetRole(ctx, who.UserID, id, role))
 }
 
+func (h gatewayHost) DescribeMachine(ctx context.Context, who auth.Identity, id string, description *string, labels *pb.MachineLabels) error {
+	return h.mirrored(ctx, h.s.machines.Describe(ctx, who.UserID, id, description, labels))
+}
+
 func (h gatewayHost) RepoList(ctx context.Context) (*pb.Repos, error) { return h.s.machines.Repos(ctx) }
 
 func (h gatewayHost) RegisterDevice(ctx context.Context, who auth.Identity, d *pb.DeviceRegister) error {
@@ -151,4 +158,38 @@ func (h gatewayHost) RestoreBackup(ctx context.Context, who auth.Identity, r *pb
 	}
 	h.s.Audit(ctx, who.UserID, "backup.restore", map[string]string{"project": r.Project, "machine": r.Machine})
 	return nil
+}
+
+// EditorOpen opens an editor on one of this workspace's computers for the person who asks, and writes it in the
+// audit log: an editor is a terminal on that computer.
+func (h gatewayHost) EditorOpen(ctx context.Context, who auth.Identity, req *pb.EditorOpen) (*pb.EditorSession, error) {
+	s := h.s
+	m, err := s.q.GetMachine(ctx, req.Machine)
+	if err != nil || m.Status != "approved" {
+		return nil, wire.Errf("not_found", "no such machine")
+	}
+	t := editor.Target{ID: m.ID, Env: m.Env, Offers: factsOf(m).Editor}
+	if d := s.online.Get(m.ID); d != nil {
+		t.Link = d.Conn
+	}
+	out, err := s.editors.Open(ctx, who.UserID, t, req)
+	detail := map[string]string{"machine": m.ID, "name": m.Name, "project": req.Project, "thread": req.Thread}
+	if err != nil {
+		detail["refused"] = err.Error()
+		s.audit(ctx, who.UserID, "editor.refused", detail)
+		return nil, err
+	}
+	detail["session"], detail["folder"] = out.Id, out.Folder
+	s.audit(ctx, who.UserID, "editor.open", detail)
+	return out, nil
+}
+
+// editorConn takes a connection one of this workspace's computers opened for an editor it runs.
+func (s *Server) editorConn(w http.ResponseWriter, r *http.Request) {
+	m, _, code, why := s.pairing.CertMachine(r)
+	if code != 0 {
+		http.Error(w, why, code)
+		return
+	}
+	s.editors.ServeConn(w, r, m.ID)
 }

@@ -131,7 +131,7 @@ test("a Codex thread waiting on the computer's sign-in opens it from the chat ca
   const chip = app.getByTestId("thread-chip").filter({ hasText: "start: codex build" });
   await expect(chip).toContainText("Waiting for you to sign in to ChatGPT");
   await expect(chip).not.toContainText("linux-08");
-  await expect(app.getByTestId("chat-inspector").getByTestId("open-sign-in")).toBeVisible();
+  await expect(app.getByTestId("chat-agents").getByTestId("open-sign-in")).toBeVisible();
   await app.getByTestId("feed").getByTestId("open-sign-in").click();
   await expect(app).toHaveURL(/\/inbox\/login/);
   const row = app.getByTestId("inbox-group-sign-in").getByTestId("inbox-row");

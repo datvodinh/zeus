@@ -66,6 +66,9 @@ func build() {
 		{"e2e/go", "./fakes/acp", "opencode", ""},
 		{"e2e/go", "./fakes/acp", "gemini", ""},
 		{"e2e/go", "./fakes/acp", "grok", ""},
+		// A stand-in for an editor server, under the two names the daemon tells apart.
+		{"e2e/go", "./fakes/editor", "openvscode-server", ""},
+		{"e2e/go", "./fakes/editor", "code-server", ""},
 	} {
 		cmd := exec.Command("go", "build", "-tags", c.tags, "-o", filepath.Join(binDir, c.out), c.pkg)
 		cmd.Dir = filepath.Join(Root, c.dir)

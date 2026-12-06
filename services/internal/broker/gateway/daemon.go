@@ -114,6 +114,7 @@ func (s *Daemons) hello(ctx context.Context, d *computers.Machine, pub ed25519.P
 		Apps: f.Apps, Harnesses: f.Harnesses, Repos: f.Repos, Secrets: old.Secrets, Capacity: old.Capacity,
 		Sandbox: f.Sandbox, Desktops: f.GetScreen().GetSandbox(), HostScripts: old.HostScripts, HostScreen: f.GetScreen().GetHost(), HostOn: old.HostOn,
 		AgentsOnHost: old.AgentsOnHost, Commands: computers.CheckedCommands(m.Role, f.Commands),
+		Hardware: computers.CheckedHardware(f.Hardware), Description: old.Description, Labels: old.Labels, Editor: f.Editor,
 	})
 	_ = s.q.TouchMachine(ctx, store.TouchMachineParams{ID: d.ID, Version: h.Version, Facts: facts, Os: f.Os, Arch: f.Arch})
 	cert, err := s.ca.ClientCert(d.ID, pub)
@@ -151,6 +152,7 @@ func (s *Daemons) gone(ctx context.Context, d *computers.Machine) {
 		s.host.Emit(ctx, eventlog.FleetStream, &pb.StreamEvent{Id: "machine:" + d.ID, Kind: "computer.offline", Body: &pb.StreamEvent_Computer{Computer: &pb.ComputerChanged{Machine: s.host.MachineView(ctx, m)}}})
 	}
 	s.logger.Info("machine offline", "machine", d.ID)
+	s.Editor.MachineGone(d.ID)
 	s.Logins.EndClaudeSetup(ctx, d.ID)
 	s.Logins.MachineGone(ctx, d.ID)
 	s.Project.MachineGone(ctx, d.ID)
@@ -180,8 +182,9 @@ func (s *Daemons) CheckHeartbeats(_ context.Context) {
 
 func (s *Daemons) handle(ctx context.Context, d *computers.Machine, req *pb.Request) (*pb.Response, error) {
 	d.Seen()
-	if _, ok := req.Params.(*pb.Request_Heartbeat); ok {
+	if hb, ok := req.Params.(*pb.Request_Heartbeat); ok {
 		_ = s.q.SeenMachine(ctx, d.ID)
+		d.SetLoad(hb.Heartbeat.GetLoad())
 	}
 	if res, ok, err := s.Project.FromMachine(ctx, d, req); ok {
 		return res, err
@@ -201,6 +204,9 @@ func (s *Daemons) handle(ctx context.Context, d *computers.Machine, req *pb.Requ
 		return nil, s.Logins.FileChanged(ctx, d, p.LoginFileChanged)
 	case *pb.Request_LoginSealed:
 		return nil, s.Logins.Sealed(d, p.LoginSealed)
+	case *pb.Request_EditorReport:
+		s.Editor.Report(d.ID, p.EditorReport)
+		return nil, nil
 	case *pb.Request_ModelsReport:
 		return nil, s.Models.Report(ctx, d, p.ModelsReport)
 	}

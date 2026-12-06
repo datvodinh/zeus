@@ -13,6 +13,7 @@ import { harnessName } from "../../lib/names.ts";
 import { navigate } from "../../lib/router.ts";
 import { toast } from "../../lib/toast.ts";
 import { FaceOf } from "./FaceOf.tsx";
+import { MachineAbout } from "./MachineAbout.tsx";
 import { WaitingMachine } from "./WaitingMachine.tsx";
 
 export function MachineDetail({ m, working }: { m: MachineVm; working: ThreadVm[] }) {
@@ -29,7 +30,6 @@ export function MachineDetail({ m, working }: { m: MachineVm; working: ThreadVm[
   );
   const [confirm, setConfirm] = useState(false);
   if (m.status === "pending") return <WaitingMachine machine={m} />;
-  const t = working[0];
   const setAccess = async (env: string, harnesses: string[]) => {
     try {
       await c.request("machineDecide", { machine: m.id, decision: "update", env, harnesses });
@@ -71,7 +71,11 @@ export function MachineDetail({ m, working }: { m: MachineVm; working: ThreadVm[
   return (
     <div className="mdet-grid" data-testid="machine-detail">
       <div className="col" style={{ gap: 14 }}>
-        {t ? <FaceOf thread={t} /> : <LiveScreen live={false} placeholder={m.online ? "Idle" : "Asleep"} />}
+        {working.length > 0 ? (
+          <FaceOf threads={working} none={<LiveScreen live={false} placeholder="No screen" />} />
+        ) : (
+          <LiveScreen live={false} placeholder={m.online ? "Idle" : "Asleep"} />
+        )}
         {working.length > 0 && (
           <Grp head="Working on">
             {working.map((w) => (
@@ -84,6 +88,7 @@ export function MachineDetail({ m, working }: { m: MachineVm; working: ThreadVm[
             ))}
           </Grp>
         )}
+        <MachineAbout id={m.id} />
       </div>
       <div className="col" style={{ gap: 14 }}>
         <Grp head="Access">
@@ -154,7 +159,7 @@ export function MachineDetail({ m, working }: { m: MachineVm; working: ThreadVm[
                 onClick={() =>
                   void c
                     .request("machineDecide", { machine: m.id, decision: "revoke", env: "", harnesses: [] })
-                    .then(() => navigate("/machines"))
+                    .then(() => navigate("/workers"))
                 }
                 data-testid="remove-confirm"
               >

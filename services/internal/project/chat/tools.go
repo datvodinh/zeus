@@ -182,7 +182,18 @@ func (s *Coordinator) coordTool(ctx context.Context, call *pb.CoordToolCall) (st
 		}
 		var list []map[string]any
 		for _, m := range ms {
-			list = append(list, map[string]any{"name": m.Name, "role": m.Role, "env": m.Env, "os": m.Os, "online": m.Online, "activity": m.Activity, "apps": m.Apps})
+			row := map[string]any{"name": m.Name, "role": m.Role, "env": m.Env, "os": m.Os, "online": m.Online, "activity": m.Activity, "apps": m.Apps}
+			// What you wrote about the computer, and what it has: for the coordinator to read, not a rule for placing work.
+			if m.Description != "" {
+				row["description"] = m.Description
+			}
+			if len(m.Labels) > 0 {
+				row["labels"] = m.Labels
+			}
+			if h := m.Hardware; h != nil {
+				row["hardware"] = map[string]any{"cpu": h.Cpu, "cores": h.Cores, "memory_gb": h.MemoryBytes >> 30, "disk_gb": h.DiskBytes >> 30, "gpu": h.Gpu}
+			}
+			list = append(list, row)
 		}
 		return out(map[string]any{"machines": list})
 	case "schedule_create", "schedule_update", "schedule_list", "schedule_runs", "schedule_run_now", "schedule_pause":

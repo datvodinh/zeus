@@ -29,6 +29,7 @@ type Machine struct {
 
 	mu       sync.Mutex
 	lastSeen time.Time
+	load     *pb.MachineLoad
 }
 
 func NewMachine(id, name string, conn Link) *Machine {
@@ -50,16 +51,34 @@ func (m *Machine) LastSeen() time.Time {
 	return m.lastSeen
 }
 
+// SetLoad keeps how busy the computer said it is; a heartbeat without one changes nothing.
+func (m *Machine) SetLoad(l *pb.MachineLoad) {
+	if l == nil {
+		return
+	}
+	m.mu.Lock()
+	m.load = l
+	m.mu.Unlock()
+}
+
+// Load is how busy the computer last said it is; nil before it said so.
+func (m *Machine) Load() *pb.MachineLoad {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	return m.load
+}
+
 // Online is the set of connected computers, by machine id. Safe for concurrent use.
 type Online struct {
 	mu   sync.Mutex
 	m    map[string]*Machine
 	left map[string]time.Time // machine -> when its last session ended, while it is away
+	came chan struct{}        // closed, and made anew, each time a session is added
 	now  func() time.Time
 }
 
 func NewOnline() *Online {
-	return &Online{m: map[string]*Machine{}, left: map[string]time.Time{}, now: time.Now}
+	return &Online{m: map[string]*Machine{}, left: map[string]time.Time{}, came: make(chan struct{}), now: time.Now}
 }
 
 // Add records a session and returns the one it replaces, if any.
@@ -71,6 +90,8 @@ func (o *Online) Add(d *Machine) (prev *Machine) {
 	}
 	o.m[d.ID] = d
 	delete(o.left, d.ID)
+	close(o.came)
+	o.came = make(chan struct{})
 	return prev
 }
 
@@ -102,6 +123,24 @@ func (o *Online) Get(id string) *Machine {
 	o.mu.Lock()
 	defer o.mu.Unlock()
 	return o.m[id]
+}
+
+// Wait is the session of a machine once it is connected: the one it has now, or the one it connects with before ctx
+// ends. Nil when it does not connect in time. A computer that was just approved connects a moment later.
+func (o *Online) Wait(ctx context.Context, id string) *Machine {
+	for {
+		o.mu.Lock()
+		d, came := o.m[id], o.came
+		o.mu.Unlock()
+		if d != nil {
+			return d
+		}
+		select {
+		case <-ctx.Done():
+			return nil
+		case <-came:
+		}
+	}
 }
 
 // Is reports whether a machine is connected.
