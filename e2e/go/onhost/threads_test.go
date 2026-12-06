@@ -28,7 +28,7 @@ func TestAThreadOfAProjectOnItsComputer(t *testing.T) {
 			host = mc.Id
 		}
 	}
-	pr := app.Do(&pb.Request_ProjectCreate{ProjectCreate: &pb.ProjectCreate{Name: "Site", CoordinatorMachine: host}}).GetProject().GetProject()
+	pr := app.Do(&pb.Request_ProjectCreate{ProjectCreate: &pb.ProjectCreate{Repository: stack.NewRepository("project"), MakeRepository: true, Name: "Site", CoordinatorMachine: host}}).GetProject().GetProject()
 	chat := "chat:" + pr.Id
 	app.Subscribe(chat)
 
@@ -71,7 +71,7 @@ func onHost(t *testing.T, app *stack.App, name string) *pb.Project {
 			host = mc.Id
 		}
 	}
-	pr := app.Do(&pb.Request_ProjectCreate{ProjectCreate: &pb.ProjectCreate{Name: name, CoordinatorMachine: host}}).GetProject().GetProject()
+	pr := app.Do(&pb.Request_ProjectCreate{ProjectCreate: &pb.ProjectCreate{Repository: stack.NewRepository("project"), MakeRepository: true, Name: name, CoordinatorMachine: host}}).GetProject().GetProject()
 	app.Subscribe("chat:" + pr.Id)
 	return pr
 }
@@ -138,7 +138,7 @@ func TestUsageSpansProjectsOnTheirComputers(t *testing.T) {
 	b.Pair(app, stack.MachineOpts{Name: "second", Role: "coordinator", Scenario: kit.CoordStart})
 	b.Pair(app, stack.MachineOpts{Name: "alpha", Role: "code", Scenario: workerUsage})
 	there := onHost(t, app, "There")
-	here := app.Do(&pb.Request_ProjectCreate{ProjectCreate: &pb.ProjectCreate{Name: "Here", CoordinatorMachine: machine(t, app, "second").Id}}).GetProject().GetProject()
+	here := app.Do(&pb.Request_ProjectCreate{ProjectCreate: &pb.ProjectCreate{Repository: stack.NewRepository("project"), MakeRepository: true, Name: "Here", CoordinatorMachine: machine(t, app, "second").Id}}).GetProject().GetProject()
 	app.Subscribe("chat:" + here.Id)
 	if held := machine(t, app, "second").HostedProjects; !slices.Contains(held, here.Id) {
 		t.Fatalf("the second computer holds the other project: %v", held)

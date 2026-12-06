@@ -1,7 +1,8 @@
 # Phase 1 contract: a project's one repository
 
 The wire and record shape of [phase 1](coding-checklist.md#phase-1-one-repository-a-project), fixed before either end is built.
-It becomes `proto/` and a migration in the build. Design: [README.md](README.md).
+It is now `proto/` and migration `00032_project_repository.sql`, and this page says what was built. Design:
+[README.md](README.md).
 
 ## On the wire
 
@@ -12,7 +13,11 @@ It becomes `proto/` and a migration in the build. Design: [README.md](README.md)
 | `ProjectCreate` (`projects.proto`) | `string repository = 11` | Required. A repository the broker's GitHub App can reach, or the name of the one to make |
 | `ProjectCreate` | `bool make_repository = 12` | Make `repository` (private) through the App instead of naming one that exists |
 | `ProjectUpdate` | `string repository = 13` | Sets the repository of a project that has none. A project that has one keeps it: another value is refused |
-| `RepositoryList` (new request) | none | Answers `Repositories`: every `owner/name` the App's installations reach, each with `taken` when a project already has it |
+| `RepositoryList` (`frames.proto` request 170) | none | Answers `Repositories` (response 70) |
+| `Repositories` | `app = 1`, `repositories = 2`, `owners = 3` | Whether the broker has a GitHub App, every repository its installations reach, and the organizations it may make one in |
+| `Repository` | `name = 1`, `private = 2`, `taken_by = 3` | `owner/name`, and the id of the project that has it, if one does |
+| `GitCredentialGet` (`logins.proto`) | `string project = 5` | The coordinator's computer asks for its project's clone credential |
+| `GitCredential` | `string url = 4` | The repository's HTTPS URL, for that clone |
 
 `RepoList` (the checkouts on your workers) stays for the worker's page and is no longer what New Project reads.
 
@@ -35,27 +40,39 @@ to choose for those, and their threads run as they did.
 
 ## Who checks what
 
-- The project side checks the shape (`owner/name`), `repository_required`, `repository_taken` and
-  `repository_fixed`: it has the rows.
-- The broker checks the App: reach, push, and making the repository. The project side asks it through the seam
-  (`CheckRepository`, `MakeRepository`), as it asks for a lease.
+- The project side checks the shape (`owner/name`, stored in lower case), `repository_required`, `repository_taken`
+  among its own rows, and `repository_fixed`.
+- The broker's gateway checks `repository_taken` across every home (the broker's own projects and those each computer
+  holds, archived ones too) before it routes `project.create` or `project.update`, and fills `taken_by` in
+  `Repositories`: only it sees every project.
+- The broker checks the App: reach (an installation token for that repository alone), push (`permissions.push`),
+  and making the repository. The project side asks it through the seam (`github.repositories`,
+  `github.make_repository`, `github.repo.can_push`), as it asks for a lease.
+- A workspace beside the broker's first uses the App only for a repository its own GitHub connection can push to
+  (`github.Gate`), and may not make one through it: it makes the repository on GitHub and names it.
 
 ## The clone
 
-The coordinator's computer keeps `<state>/project/<project id>/repo`, a clone made with a token the broker's App
-mints for that repository alone, granted to that computer as a run's git token is today. It is made when the project
-is, fetched before each wake, and made again on the new computer when the coordinator's computer changes. Phase 1
-only keeps it current; nothing reads it until phase 2.
+The coordinator's computer keeps `<state>/project/repos/<project id>`, a clone made with a token the broker's App
+mints for that repository alone. The daemon asks `GitCredentialGet{project}`: the broker routes it to the project's
+home, which answers only the computer that runs that project's coordinator, with a stand-in for the token and the
+URL; the broker fills the real token on its way to that computer, as for any grant. git gets the token through
+`http.extraheader` in its environment, never on its command line or in the clone's config. The clone is made at the
+project's first coordinator turn and fetched beside each turn after (never holding the turn up), and is made on the new
+computer at its first turn there when the coordinator's computer changes.
+Phase 1 only keeps it current; nothing reads it until phase 2.
 
 ## Tests and fixtures
 
-Every end-to-end stack starts with the fake GitHub App (`e2e/go/codehost`), and the helpers that make a project
-(`kit` in `e2e/go`, `broker.project` in `e2e/web`) make its repository on the fake host first. The 48 Go and 64 web
-call sites go through those helpers or are moved to them.
+Every end-to-end broker starts with the fake GitHub App (`e2e/go/codehost`, owner `acme`, with `acme/web`), unless
+the test brings its own or asks for none (`stack.Options.NoGitHubApp`). A project made by a helper (`kit.NewProject`,
+`stack.NewRepository` in `e2e/go`, `broker.project` in `e2e/web`) has the App make a new repository with a random
+suffix; a test that needs its repository to exist first names `acme/web` or makes one (`Host.NewRepo`,
+`broker.repository` in `e2e/web`).
 
-## Open before the build
+## Settled before the build
 
-| # | What | How it is settled |
+| # | What | How it was settled |
 | --- | --- | --- |
-| S6 | Whether a GitHub App can make a repository in a personal account, not only in an organization | A spike against GitHub with a test App. If it cannot, `make_repository` is offered for organizations only and the sheet says so |
-| W1 | The seam, `common.proto` and migration `00031` are being changed by web-navigation phase 4, uncommitted | This phase's code starts from the commit that lands it; the migration here takes the next free number |
+| S6 | Whether a GitHub App can make a repository in a personal account | It cannot: GitHub's API makes one for an App only in an organization (`POST /orgs/{org}/repos`). `Repositories.owners` lists organizations only, and the sheet offers to make one only when there is one |
+| W1 | Web-navigation phase 4 changes the seam, `common.proto` and migrations `00031` and `00033` | This branch's migration is `00032` and takes the next free number when it is rebased onto phase 4 |

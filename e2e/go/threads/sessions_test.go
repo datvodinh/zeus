@@ -250,7 +250,7 @@ const workerLimits = `{"rules":[
 func TestSessionLimitsAndEnvironmentRules(t *testing.T) {
 	b := stack.StartBroker(t, stack.Options{})
 	_, app := b.Owner()
-	pr := app.Do(&pb.Request_ProjectCreate{ProjectCreate: &pb.ProjectCreate{Name: "Ops", SessionVisibility: "project"}}).GetProject().GetProject()
+	pr := app.Do(&pb.Request_ProjectCreate{ProjectCreate: &pb.ProjectCreate{Repository: stack.NewRepository("project"), MakeRepository: true, Name: "Ops", SessionVisibility: "project"}}).GetProject().GetProject()
 	app.Subscribe("chat:"+pr.Id, "fleet", "inbox")
 	if pr.SessionVisibility != "project" {
 		t.Fatalf("project %+v", pr)

@@ -21,7 +21,7 @@ const coordStreaming = `{"rules":[
 func TestChatStreamsCoordinator(t *testing.T) {
 	b := stack.StartBroker(t, stack.Options{})
 	_, app := b.Owner()
-	pr := app.Do(&pb.Request_ProjectCreate{ProjectCreate: &pb.ProjectCreate{Name: "Launch"}}).GetProject().GetProject()
+	pr := app.Do(&pb.Request_ProjectCreate{ProjectCreate: &pb.ProjectCreate{Repository: stack.NewRepository("project"), MakeRepository: true, Name: "Launch"}}).GetProject().GetProject()
 	chat := "chat:" + pr.Id
 	app.Subscribe(chat)
 	b.StartCoordinator(coordStreaming)
@@ -82,7 +82,7 @@ func TestChatStreamsCoordinator(t *testing.T) {
 func TestCoordinatorRepliesOnce(t *testing.T) {
 	b := stack.StartBroker(t, stack.Options{})
 	_, app := b.Owner()
-	pr := app.Do(&pb.Request_ProjectCreate{ProjectCreate: &pb.ProjectCreate{Name: "Hello"}}).GetProject().GetProject()
+	pr := app.Do(&pb.Request_ProjectCreate{ProjectCreate: &pb.ProjectCreate{Repository: stack.NewRepository("project"), MakeRepository: true, Name: "Hello"}}).GetProject().GetProject()
 	chat := "chat:" + pr.Id
 	app.Subscribe(chat)
 	b.StartCoordinator(`{"rules":[

@@ -67,7 +67,7 @@ func TestASecretGoesOnlyToTheComputerThatRuns(t *testing.T) {
 	b.Pair(app, stack.MachineOpts{Name: "runner", Role: "code", HostScripts: true})
 	on, runner := machineNamed(t, app, stack.CoordinatorName), machineNamed(t, app, "runner")
 	app.Do(&pb.Request_CredentialSet{CredentialSet: &pb.CredentialSet{Kind: "api_key", Name: "openrouter/api-key", Env: "dev", Value: grantSecret}})
-	pr := app.Do(&pb.Request_ProjectCreate{ProjectCreate: &pb.ProjectCreate{Name: "Ops", CoordinatorMachine: on.Id}}).GetProject().GetProject()
+	pr := app.Do(&pb.Request_ProjectCreate{ProjectCreate: &pb.ProjectCreate{Repository: stack.NewRepository("project"), MakeRepository: true, Name: "Ops", CoordinatorMachine: on.Id}}).GetProject().GetProject()
 	app.Subscribe("schedules:" + pr.Id)
 
 	// 1. The script runs on the runner with the secret in its environment.

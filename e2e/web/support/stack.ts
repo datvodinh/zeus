@@ -88,10 +88,25 @@ export class Broker {
     return call<T>(`/broker/${this.id}/do`, req);
   }
 
+  /** Makes a repository on the fake GitHub, as a person does by hand; the broker's GitHub App reaches it. */
+  async repository(name: string): Promise<string> {
+    return (await call<{ repository: string }>(`/broker/${this.id}/repository`, { name })).repository;
+  }
+
+  /** A new project, in a new private repository the broker's GitHub App makes (ADR 0009: one repository a project). */
   async project(name: string, extra: Record<string, unknown> = {}): Promise<string> {
-    const r = await this.do<{ project: { project: { id: string } } } & { project?: { id: string } }>({ projectCreate: { name, env: "dev", ...extra } });
+    const slug = name.toLowerCase().replaceAll(/[^a-z0-9]+/g, "-").replaceAll(/^-|-$/g, "") || "project";
+    const repository = `acme/${slug}-${Math.random().toString(16).slice(2, 8)}`;
+    const r = await this.do<{ project: { project: { id: string } } } & { project?: { id: string } }>({
+      projectCreate: { name, env: "dev", repository, makeRepository: true, ...extra },
+    });
     const p = (r as unknown as { project: { project: { id: string } } }).project.project;
     return p.id;
+  }
+
+  /** Makes a project the broker holds look like one from before a project had one repository: none, and these listed. */
+  async oldProject(project: string, repos: string[]) {
+    await call(`/broker/${this.id}/old-project`, { project, repos });
   }
 
   /** Starts `daemon pair` with a setup code (or the whole command the app showed). */

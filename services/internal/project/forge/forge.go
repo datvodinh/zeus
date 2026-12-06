@@ -86,6 +86,9 @@ func (s *Service) projectRepos(ctx context.Context, project string) []string {
 		return nil
 	}
 	var out []string
+	if r := repoName(pr.Repository); r != "" {
+		out = append(out, r)
+	}
 	for _, r := range pr.Repos {
 		if r = repoName(r); r != "" && !slices.Contains(out, r) {
 			out = append(out, r)
@@ -121,6 +124,9 @@ func (s *Service) repo(ctx context.Context, repo string) (seam.Repo, error) {
 // GitCredential answers the daemon's git credential helper: an installation token for one of the run's task
 // repositories on the app's forge, else nothing (git then fails without prompting).
 func (s *Service) GitCredential(ctx context.Context, d *computers.Machine, g *pb.GitCredentialGet) (*pb.GitCredential, error) {
+	if g.Project != "" {
+		return s.projectCredential(ctx, d, g.Project)
+	}
 	r, err := s.host.OwnRun(ctx, d, g.Run)
 	if err != nil {
 		return nil, err

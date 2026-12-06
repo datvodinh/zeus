@@ -53,6 +53,12 @@ public nonisolated struct Protocol_V1_ProjectCreate: Sendable {
   /// at the project's first turn.
   public var coordinatorMachine: String = String()
 
+  /// The project's one GitHub repository (owner/name), required: one the broker's GitHub App reaches, or, with
+  /// make_repository, the private one the App makes under that owner.
+  public var repository: String = String()
+
+  public var makeRepository: Bool = false
+
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public init() {}
@@ -93,12 +99,66 @@ public nonisolated struct Protocol_V1_ProjectUpdate: Sendable {
   /// "none" turns the standby off.
   public var coordinatorStandby: String = String()
 
+  /// Sets the repository of a project that has none (owner/name). A project that has one keeps it: another value is
+  /// refused. Empty changes nothing.
+  public var repository: String = String()
+
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public init() {}
 }
 
-/// RepoList lists repositories the paired machines have, for New Project.
+/// RepositoryList lists the GitHub repositories a new project may name: every one the broker's GitHub App reaches
+/// for this workspace. Answers Repositories.
+public nonisolated struct Protocol_V1_RepositoryList: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  public init() {}
+}
+
+/// Repositories is the GitHub repositories the App reaches. app is false when the broker has no GitHub App, and then
+/// no project can be made.
+public nonisolated struct Protocol_V1_Repositories: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  public var app: Bool = false
+
+  public var repositories: [Protocol_V1_Repository] = []
+
+  /// Owners under which the App may make a new repository (organizations it is installed on).
+  public var owners: [String] = []
+
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  public init() {}
+}
+
+/// Repository is one GitHub repository a project may name.
+public nonisolated struct Protocol_V1_Repository: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  /// owner/name
+  public var name: String = String()
+
+  public var `private`: Bool = false
+
+  /// The project that has it already (its id), if one does: a repository belongs to one project.
+  public var takenBy: String = String()
+
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  public init() {}
+}
+
+/// RepoList lists repositories the paired machines have, for a worker's page.
 public nonisolated struct Protocol_V1_RepoList: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
@@ -252,7 +312,7 @@ fileprivate nonisolated let _protobuf_package = "protocol.v1"
 
 nonisolated extension Protocol_V1_ProjectCreate: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".ProjectCreate"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}name\0\u{1}instructions\0\u{1}repos\0\u{1}machines\0\u{1}env\0\u{3}session_visibility\0\u{1}icon\0\u{1}color\0\u{1}avatar\0\u{3}coordinator_machine\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}name\0\u{1}instructions\0\u{1}repos\0\u{1}machines\0\u{1}env\0\u{3}session_visibility\0\u{1}icon\0\u{1}color\0\u{1}avatar\0\u{3}coordinator_machine\0\u{1}repository\0\u{3}make_repository\0")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -270,6 +330,8 @@ nonisolated extension Protocol_V1_ProjectCreate: SwiftProtobuf.Message, SwiftPro
       case 8: try { try decoder.decodeSingularStringField(value: &self.color) }()
       case 9: try { try decoder.decodeSingularStringField(value: &self.avatar) }()
       case 10: try { try decoder.decodeSingularStringField(value: &self.coordinatorMachine) }()
+      case 11: try { try decoder.decodeSingularStringField(value: &self.repository) }()
+      case 12: try { try decoder.decodeSingularBoolField(value: &self.makeRepository) }()
       default: break
       }
     }
@@ -306,6 +368,12 @@ nonisolated extension Protocol_V1_ProjectCreate: SwiftProtobuf.Message, SwiftPro
     if !self.coordinatorMachine.isEmpty {
       try visitor.visitSingularStringField(value: self.coordinatorMachine, fieldNumber: 10)
     }
+    if !self.repository.isEmpty {
+      try visitor.visitSingularStringField(value: self.repository, fieldNumber: 11)
+    }
+    if self.makeRepository != false {
+      try visitor.visitSingularBoolField(value: self.makeRepository, fieldNumber: 12)
+    }
     try unknownFields.traverse(visitor: &visitor)
   }
 
@@ -320,6 +388,8 @@ nonisolated extension Protocol_V1_ProjectCreate: SwiftProtobuf.Message, SwiftPro
     if lhs.color != rhs.color {return false}
     if lhs.avatar != rhs.avatar {return false}
     if lhs.coordinatorMachine != rhs.coordinatorMachine {return false}
+    if lhs.repository != rhs.repository {return false}
+    if lhs.makeRepository != rhs.makeRepository {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }
@@ -327,7 +397,7 @@ nonisolated extension Protocol_V1_ProjectCreate: SwiftProtobuf.Message, SwiftPro
 
 nonisolated extension Protocol_V1_ProjectUpdate: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".ProjectUpdate"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}id\0\u{1}name\0\u{1}instructions\0\u{1}repos\0\u{1}machines\0\u{1}env\0\u{3}session_visibility\0\u{1}icon\0\u{1}color\0\u{1}avatar\0\u{3}coordinator_machine\0\u{3}coordinator_standby\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}id\0\u{1}name\0\u{1}instructions\0\u{1}repos\0\u{1}machines\0\u{1}env\0\u{3}session_visibility\0\u{1}icon\0\u{1}color\0\u{1}avatar\0\u{3}coordinator_machine\0\u{3}coordinator_standby\0\u{1}repository\0")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -347,6 +417,7 @@ nonisolated extension Protocol_V1_ProjectUpdate: SwiftProtobuf.Message, SwiftPro
       case 10: try { try decoder.decodeSingularStringField(value: &self.avatar) }()
       case 11: try { try decoder.decodeSingularStringField(value: &self.coordinatorMachine) }()
       case 12: try { try decoder.decodeSingularStringField(value: &self.coordinatorStandby) }()
+      case 13: try { try decoder.decodeSingularStringField(value: &self.repository) }()
       default: break
       }
     }
@@ -389,6 +460,9 @@ nonisolated extension Protocol_V1_ProjectUpdate: SwiftProtobuf.Message, SwiftPro
     if !self.coordinatorStandby.isEmpty {
       try visitor.visitSingularStringField(value: self.coordinatorStandby, fieldNumber: 12)
     }
+    if !self.repository.isEmpty {
+      try visitor.visitSingularStringField(value: self.repository, fieldNumber: 13)
+    }
     try unknownFields.traverse(visitor: &visitor)
   }
 
@@ -405,6 +479,106 @@ nonisolated extension Protocol_V1_ProjectUpdate: SwiftProtobuf.Message, SwiftPro
     if lhs.avatar != rhs.avatar {return false}
     if lhs.coordinatorMachine != rhs.coordinatorMachine {return false}
     if lhs.coordinatorStandby != rhs.coordinatorStandby {return false}
+    if lhs.repository != rhs.repository {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+nonisolated extension Protocol_V1_RepositoryList: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".RepositoryList"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap()
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    // Load everything into unknown fields
+    while try decoder.nextFieldNumber() != nil {}
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: Protocol_V1_RepositoryList, rhs: Protocol_V1_RepositoryList) -> Bool {
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+nonisolated extension Protocol_V1_Repositories: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".Repositories"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}app\0\u{1}repositories\0\u{1}owners\0")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularBoolField(value: &self.app) }()
+      case 2: try { try decoder.decodeRepeatedMessageField(value: &self.repositories) }()
+      case 3: try { try decoder.decodeRepeatedStringField(value: &self.owners) }()
+      default: break
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    if self.app != false {
+      try visitor.visitSingularBoolField(value: self.app, fieldNumber: 1)
+    }
+    if !self.repositories.isEmpty {
+      try visitor.visitRepeatedMessageField(value: self.repositories, fieldNumber: 2)
+    }
+    if !self.owners.isEmpty {
+      try visitor.visitRepeatedStringField(value: self.owners, fieldNumber: 3)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: Protocol_V1_Repositories, rhs: Protocol_V1_Repositories) -> Bool {
+    if lhs.app != rhs.app {return false}
+    if lhs.repositories != rhs.repositories {return false}
+    if lhs.owners != rhs.owners {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+nonisolated extension Protocol_V1_Repository: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".Repository"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}name\0\u{1}private\0\u{3}taken_by\0")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularStringField(value: &self.name) }()
+      case 2: try { try decoder.decodeSingularBoolField(value: &self.`private`) }()
+      case 3: try { try decoder.decodeSingularStringField(value: &self.takenBy) }()
+      default: break
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    if !self.name.isEmpty {
+      try visitor.visitSingularStringField(value: self.name, fieldNumber: 1)
+    }
+    if self.`private` != false {
+      try visitor.visitSingularBoolField(value: self.`private`, fieldNumber: 2)
+    }
+    if !self.takenBy.isEmpty {
+      try visitor.visitSingularStringField(value: self.takenBy, fieldNumber: 3)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: Protocol_V1_Repository, rhs: Protocol_V1_Repository) -> Bool {
+    if lhs.name != rhs.name {return false}
+    if lhs.`private` != rhs.`private` {return false}
+    if lhs.takenBy != rhs.takenBy {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }

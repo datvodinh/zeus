@@ -398,6 +398,11 @@ Structure, look and navigation are in `apps/apple/README.md`. How they talk to t
   goes, and at a Text size where the form itself has no room the form scrolls. The chat of a project with no message is `Features/Chat/NewChat.swift`: the bust, the name,
   the repositories and the coordinator's computer, and the first messages (a panel on the iPhone, capsules on the
   Mac). On the web the sheet has no Mochi and keeps Machines and Environment, which have no settings page there.
+  Its Repository group (`features/onboarding/RepositoryGroup.tsx`, from `repository.list`) is the project's one
+  repository, chosen like a radio: every repository the broker's GitHub App reaches, with Private or Public and the
+  computers that have it checked out, a repository another project has dimmed with "Used by another project", and
+  "Make a new private repository" (named from the project's name, in the App's organization) when the App is on one.
+  Create stays off until one is chosen. With no GitHub App the group says so, and Create stays off.
 - **Add a Machine (component 52):** pairing a computer, from Machines › + and in first run. The sheet has the sign-in
   sheet's shape, 548 tall at both steps (taller by one button where the two buttons stack; 468 wide on the Mac): Mac, Linux or Windows and the command, with Copy
   Command and "Waiting for your computer" at the bottom, then the computer that asks to join. That step is one screen:

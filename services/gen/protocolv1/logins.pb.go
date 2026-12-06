@@ -2260,7 +2260,10 @@ type GitCredentialGet struct {
 	Protocol string                 `protobuf:"bytes,2,opt,name=protocol,proto3" json:"protocol,omitempty"`
 	Host     string                 `protobuf:"bytes,3,opt,name=host,proto3" json:"host,omitempty"`
 	// owner/name(.git) when credential.useHttpPath is on.
-	Path          string `protobuf:"bytes,4,opt,name=path,proto3" json:"path,omitempty"`
+	Path string `protobuf:"bytes,4,opt,name=path,proto3" json:"path,omitempty"`
+	// Set instead of run by the computer that keeps the project's clone (its coordinator's computer): the
+	// credential for that project's repository. protocol, host and path may then be empty.
+	Project       string `protobuf:"bytes,5,opt,name=project,proto3" json:"project,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -2323,12 +2326,21 @@ func (x *GitCredentialGet) GetPath() string {
 	return ""
 }
 
+func (x *GitCredentialGet) GetProject() string {
+	if x != nil {
+		return x.Project
+	}
+	return ""
+}
+
 // GitCredential is a short-lived token for git over HTTPS; empty when the broker has none for that remote.
 type GitCredential struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Username      string                 `protobuf:"bytes,1,opt,name=username,proto3" json:"username,omitempty"`
-	Password      string                 `protobuf:"bytes,2,opt,name=password,proto3" json:"password,omitempty"`
-	ExpiresMs     int64                  `protobuf:"varint,3,opt,name=expires_ms,json=expiresMs,proto3" json:"expires_ms,omitempty"`
+	state     protoimpl.MessageState `protogen:"open.v1"`
+	Username  string                 `protobuf:"bytes,1,opt,name=username,proto3" json:"username,omitempty"`
+	Password  string                 `protobuf:"bytes,2,opt,name=password,proto3" json:"password,omitempty"`
+	ExpiresMs int64                  `protobuf:"varint,3,opt,name=expires_ms,json=expiresMs,proto3" json:"expires_ms,omitempty"`
+	// For a project's clone: the repository's remote (https://github.com/owner/name.git).
+	Url           string `protobuf:"bytes,4,opt,name=url,proto3" json:"url,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -2382,6 +2394,13 @@ func (x *GitCredential) GetExpiresMs() int64 {
 		return x.ExpiresMs
 	}
 	return 0
+}
+
+func (x *GitCredential) GetUrl() string {
+	if x != nil {
+		return x.Url
+	}
+	return ""
 }
 
 // CredentialInfo is a credential name without its value.
@@ -2758,17 +2777,19 @@ const file_protocol_v1_logins_proto_rawDesc = "" +
 	"\x04code\x18\x02 \x01(\tR\x04code\"5\n" +
 	"\vClaudeSetup\x12\x12\n" +
 	"\x04code\x18\x01 \x01(\tR\x04code\x12\x12\n" +
-	"\x04stop\x18\x02 \x01(\bR\x04stop\"h\n" +
+	"\x04stop\x18\x02 \x01(\bR\x04stop\"\x82\x01\n" +
 	"\x10GitCredentialGet\x12\x10\n" +
 	"\x03run\x18\x01 \x01(\tR\x03run\x12\x1a\n" +
 	"\bprotocol\x18\x02 \x01(\tR\bprotocol\x12\x12\n" +
 	"\x04host\x18\x03 \x01(\tR\x04host\x12\x12\n" +
-	"\x04path\x18\x04 \x01(\tR\x04path\"f\n" +
+	"\x04path\x18\x04 \x01(\tR\x04path\x12\x18\n" +
+	"\aproject\x18\x05 \x01(\tR\aproject\"x\n" +
 	"\rGitCredential\x12\x1a\n" +
 	"\busername\x18\x01 \x01(\tR\busername\x12\x1a\n" +
 	"\bpassword\x18\x02 \x01(\tR\bpassword\x12\x1d\n" +
 	"\n" +
-	"expires_ms\x18\x03 \x01(\x03R\texpiresMs\"\xd9\x02\n" +
+	"expires_ms\x18\x03 \x01(\x03R\texpiresMs\x12\x10\n" +
+	"\x03url\x18\x04 \x01(\tR\x03url\"\xd9\x02\n" +
 	"\x0eCredentialInfo\x12\x12\n" +
 	"\x04kind\x18\x01 \x01(\tR\x04kind\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12\x10\n" +

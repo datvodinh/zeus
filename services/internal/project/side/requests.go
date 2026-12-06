@@ -34,6 +34,12 @@ func (s *Side) request(ctx context.Context, who who.Identity, viewer desktops.Vi
 			return nil, err
 		}
 		return &pb.Response{Result: &pb.Response_Project{Project: &pb.ProjectResult{Project: pr}}}, nil
+	case *pb.Request_RepositoryList:
+		rs, err := s.Forge.Repositories(ctx)
+		if err != nil {
+			return nil, err
+		}
+		return &pb.Response{Result: &pb.Response_Repositories{Repositories: rs}}, nil
 	case *pb.Request_ProjectUpdate:
 		pr, err := s.Projects.Update(ctx, who, p.ProjectUpdate)
 		if err != nil {

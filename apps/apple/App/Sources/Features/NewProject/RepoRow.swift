@@ -1,11 +1,14 @@
 import DesignSystem
 import SwiftUI
 
-/// A repository you can give a new project: its name, its computers, and a check when it is picked.
+/// A repository you can give a new project: its name, a second line, and a check when it is the one chosen. One
+/// another project has is dimmed and cannot be chosen.
 struct RepoRow: View {
     let name: String
     let places: String
     let on: Bool
+    var off = false
+    var id = "repo"
     let tap: () -> Void
 
     var body: some View {
@@ -29,8 +32,10 @@ struct RepoRow: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .disabled(off)
+        .opacity(off ? 0.5 : 1)
         .accessibilityLabel("\(name), \(places)")
         .accessibilityAddTraits(on ? .isSelected : [])
-        .accessibilityIdentifier("repo")
+        .accessibilityIdentifier(id)
     }
 }

@@ -200,7 +200,15 @@ func (s *Server) Answer(ctx context.Context, body []byte) ([]byte, error) {
 			// It only reads checks, and only through the broker: no computer is given it.
 			out = s.Stands.Stand(host, "", v)
 		}
-	case "github.repo.open", "github.repo.pull", "github.repo.files", "github.repo.checks", "github.repo.merge":
+	case "github.repositories":
+		var r reposAnswer
+		r.Repos, r.Owners, err = s.GitHub.Repositories(ctx)
+		out = r
+	case "github.make_repository":
+		if owner, name := a.str(), a.str(); a.err == nil {
+			err = s.GitHub.MakeRepository(ctx, owner, name)
+		}
+	case "github.repo.open", "github.repo.pull", "github.repo.files", "github.repo.checks", "github.repo.merge", "github.repo.can_push":
 		out, err = s.repo(ctx, q.Method, a)
 	case "control.machine_view":
 		var m store.Machine

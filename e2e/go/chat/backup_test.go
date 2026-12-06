@@ -29,7 +29,7 @@ func TestTheBrokerKeepsASealedBackup(t *testing.T) {
 	app.Subscribe("projects", "fleet")
 	b.StartCoordinator(strings.Replace(sayHello, "%s", "the coordinator computer", 1))
 	cm := machineNamed(t, app, stack.CoordinatorName)
-	pr := app.Do(&pb.Request_ProjectCreate{ProjectCreate: &pb.ProjectCreate{Name: "Kept", CoordinatorMachine: cm.Id}}).GetProject().GetProject()
+	pr := app.Do(&pb.Request_ProjectCreate{ProjectCreate: &pb.ProjectCreate{Repository: stack.NewRepository("project"), MakeRepository: true, Name: "Kept", CoordinatorMachine: cm.Id}}).GetProject().GetProject()
 	app.Subscribe("chat:" + pr.Id)
 	const said = "The harbor word is marzipan"
 	stack.Eventually(t, 60*time.Second, "send", func() bool {

@@ -734,6 +734,10 @@ public nonisolated struct Protocol_V1_GitCredentialGet: Sendable {
   /// owner/name(.git) when credential.useHttpPath is on.
   public var path: String = String()
 
+  /// Set instead of run by the computer that keeps the project's clone (its coordinator's computer): the
+  /// credential for that project's repository. protocol, host and path may then be empty.
+  public var project: String = String()
+
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public init() {}
@@ -750,6 +754,9 @@ public nonisolated struct Protocol_V1_GitCredential: Sendable {
   public var password: String = String()
 
   public var expiresMs: Int64 = 0
+
+  /// For a project's clone: the repository's remote (https://github.com/owner/name.git).
+  public var url: String = String()
 
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
@@ -2230,7 +2237,7 @@ nonisolated extension Protocol_V1_ClaudeSetup: SwiftProtobuf.Message, SwiftProto
 
 nonisolated extension Protocol_V1_GitCredentialGet: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".GitCredentialGet"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}run\0\u{1}protocol\0\u{1}host\0\u{1}path\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}run\0\u{1}protocol\0\u{1}host\0\u{1}path\0\u{1}project\0")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -2242,6 +2249,7 @@ nonisolated extension Protocol_V1_GitCredentialGet: SwiftProtobuf.Message, Swift
       case 2: try { try decoder.decodeSingularStringField(value: &self.`protocol`) }()
       case 3: try { try decoder.decodeSingularStringField(value: &self.host) }()
       case 4: try { try decoder.decodeSingularStringField(value: &self.path) }()
+      case 5: try { try decoder.decodeSingularStringField(value: &self.project) }()
       default: break
       }
     }
@@ -2260,6 +2268,9 @@ nonisolated extension Protocol_V1_GitCredentialGet: SwiftProtobuf.Message, Swift
     if !self.path.isEmpty {
       try visitor.visitSingularStringField(value: self.path, fieldNumber: 4)
     }
+    if !self.project.isEmpty {
+      try visitor.visitSingularStringField(value: self.project, fieldNumber: 5)
+    }
     try unknownFields.traverse(visitor: &visitor)
   }
 
@@ -2268,6 +2279,7 @@ nonisolated extension Protocol_V1_GitCredentialGet: SwiftProtobuf.Message, Swift
     if lhs.`protocol` != rhs.`protocol` {return false}
     if lhs.host != rhs.host {return false}
     if lhs.path != rhs.path {return false}
+    if lhs.project != rhs.project {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }
@@ -2275,7 +2287,7 @@ nonisolated extension Protocol_V1_GitCredentialGet: SwiftProtobuf.Message, Swift
 
 nonisolated extension Protocol_V1_GitCredential: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".GitCredential"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}username\0\u{1}password\0\u{3}expires_ms\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}username\0\u{1}password\0\u{3}expires_ms\0\u{1}url\0")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -2286,6 +2298,7 @@ nonisolated extension Protocol_V1_GitCredential: SwiftProtobuf.Message, SwiftPro
       case 1: try { try decoder.decodeSingularStringField(value: &self.username) }()
       case 2: try { try decoder.decodeSingularStringField(value: &self.password) }()
       case 3: try { try decoder.decodeSingularInt64Field(value: &self.expiresMs) }()
+      case 4: try { try decoder.decodeSingularStringField(value: &self.url) }()
       default: break
       }
     }
@@ -2301,6 +2314,9 @@ nonisolated extension Protocol_V1_GitCredential: SwiftProtobuf.Message, SwiftPro
     if self.expiresMs != 0 {
       try visitor.visitSingularInt64Field(value: self.expiresMs, fieldNumber: 3)
     }
+    if !self.url.isEmpty {
+      try visitor.visitSingularStringField(value: self.url, fieldNumber: 4)
+    }
     try unknownFields.traverse(visitor: &visitor)
   }
 
@@ -2308,6 +2324,7 @@ nonisolated extension Protocol_V1_GitCredential: SwiftProtobuf.Message, SwiftPro
     if lhs.username != rhs.username {return false}
     if lhs.password != rhs.password {return false}
     if lhs.expiresMs != rhs.expiresMs {return false}
+    if lhs.url != rhs.url {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }

@@ -64,9 +64,11 @@ func TestTwoWorkspacesOnOneBroker(t *testing.T) {
 	danaBox, rileyBox := machineNamed(t, mine, "dana-box"), machineNamed(t, theirs, "riley-box")
 
 	// Each runs a project on their computer, and it answers.
-	run := func(app *stack.App, name, machine, from string) string {
+	run := func(app *stack.App, create *pb.ProjectCreate, machine, from string) string {
 		t.Helper()
-		pr := app.Do(&pb.Request_ProjectCreate{ProjectCreate: &pb.ProjectCreate{Name: name, Env: "dev", CoordinatorMachine: machine}}).GetProject().GetProject()
+		name := create.Name
+		create.Env, create.CoordinatorMachine = "dev", machine
+		pr := app.Do(&pb.Request_ProjectCreate{ProjectCreate: create}).GetProject().GetProject()
 		app.Subscribe("chat:" + pr.Id)
 		stack.Eventually(t, 60*time.Second, "send in "+name, func() bool {
 			_, err := app.Try(&pb.Request_ChatSend{ChatSend: &pb.ChatSend{Project: pr.Id, Text: "Hi from " + name}})
@@ -77,8 +79,15 @@ func TestTwoWorkspacesOnOneBroker(t *testing.T) {
 		})
 		return pr.Id
 	}
-	billing := run(mine, "Billing", danaBox, "dana-box")
-	garden := run(theirs, "Garden", rileyBox, "riley-box")
+	billing := run(mine, &pb.ProjectCreate{Repository: stack.NewRepository("billing"), MakeRepository: true, Name: "Billing"}, danaBox, "dana-box")
+	// Only the broker's first workspace may make a repository through the App: Riley names one their own GitHub
+	// account can push to.
+	gardenRepo := b.GitHub.NewRepo("garden")
+	b.GitHub.Mu.Lock()
+	b.GitHub.Tokens["gho_riley"] = []string{gardenRepo}
+	b.GitHub.Mu.Unlock()
+	theirs.Do(&pb.Request_CredentialSet{CredentialSet: &pb.CredentialSet{Kind: "github_token", Value: "gho_riley"}})
+	garden := run(theirs, &pb.ProjectCreate{Repository: gardenRepo, Name: "Garden"}, rileyBox, "riley-box")
 
 	// Riley's list, streams and Inbox have nothing of Dana's.
 	for _, p := range theirs.Do(&pb.Request_ProjectList{ProjectList: &pb.ProjectList{}}).GetProjects().GetProjects() {
@@ -103,7 +112,7 @@ func TestTwoWorkspacesOnOneBroker(t *testing.T) {
 	}
 	no("a message", &pb.Request_ChatSend{ChatSend: &pb.ChatSend{Project: billing, Text: "Let me in"}})
 	no("a call to the project's computer", hostInfo(billing))
-	no("a project on the other's computer", &pb.Request_ProjectCreate{ProjectCreate: &pb.ProjectCreate{Name: "Squat", Env: "dev", CoordinatorMachine: danaBox}})
+	no("a project on the other's computer", &pb.Request_ProjectCreate{ProjectCreate: &pb.ProjectCreate{Repository: stack.NewRepository("project"), MakeRepository: true, Name: "Squat", Env: "dev", CoordinatorMachine: danaBox}})
 	no("removing the other's computer", &pb.Request_MachineDecide{MachineDecide: &pb.MachineDecide{Machine: danaBox, Decision: "revoke"}})
 	no("a move onto the own computer", &pb.Request_ProjectUpdate{ProjectUpdate: &pb.ProjectUpdate{Id: billing, CoordinatorMachine: rileyBox}})
 	theirs.SubscribeFrom("chat:"+billing, 0)

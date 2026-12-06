@@ -3,7 +3,7 @@ import CoreFFI
 import DesignSystem
 import SwiftUI
 
-/// New Project's form (component 54): the Mochi and its fills, the name, the coordinator's computer, the repositories.
+/// New Project's form (component 54): the Mochi and its fills, the name, the coordinator's computer, the repository.
 /// On the Mac the name is first and the twelve Mochis are all there. Only the repositories scroll. When the keyboard
 /// leaves no room for the whole Coordinator row it goes, and where Text is too large for anything else the form scrolls.
 struct ProjectForm: View {
@@ -24,7 +24,7 @@ struct ProjectForm: View {
     private var tall: Bool {
         if room == 0 { return false }
         if typing.wrappedValue { return face > room }
-        return face + row + (draft.repos.isEmpty ? 0 : Self.least) > room
+        return face + row + (draft.reach == nil ? 0 : Self.least) > room
     }
 
     var body: some View {
@@ -50,7 +50,7 @@ struct ProjectForm: View {
                     row = $0
                 }
                 .opacity(tall || room == 0 || face + row <= room ? 1 : 0)
-                if !draft.repos.isEmpty {
+                if draft.reach != nil {
                     if tall {
                         repos(machines)
                     } else {
@@ -101,24 +101,55 @@ struct ProjectForm: View {
         #endif
     }
 
-    private func repos(_ machines: [MachineVm]) -> some View {
-        Group2(head: "Repositories") {
-            ForEach(Array(draft.repos.enumerated()), id: \.element.repo) { i, r in
-                if i > 0 { Sep() }
-                RepoRow(
-                    name: RepoName.short(r.repo, among: draft.repos.map(\.repo)), places: places(r, machines),
-                    on: draft.picked.contains(r.repo)
-                ) { draft.toggle(r.repo) }
+    @ViewBuilder private func repos(_ machines: [MachineVm]) -> some View {
+        if let reach = draft.reach, reach.app {
+            VStack(alignment: .leading, spacing: 8) {
+                Group2(head: "Repository") {
+                    ForEach(Array(reach.repositories.enumerated()), id: \.element.name) { i, r in
+                        if i > 0 { Sep() }
+                        RepoRow(
+                            name: RepoName.short(r.name, among: reach.repositories.map(\.name)),
+                            places: r.takenBy.isEmpty ? places(r, machines) : "Used by another project",
+                            on: !draft.make && draft.picked == r.name, off: !r.takenBy.isEmpty
+                        ) { draft.choose(r.name) }
+                    }
+                    if !reach.owners.isEmpty {
+                        if !reach.repositories.isEmpty { Sep() }
+                        RepoRow(
+                            name: "Make a new private repository",
+                            places: draft.make && !draft.repository.isEmpty
+                                ? "\(draft.repository), made by the GitHub App" : "Named from the project\u{2019}s name",
+                            on: draft.make, id: "make-repository"
+                        ) { draft.makeNew() }
+                    }
+                }
+                Text("The list is every repository the GitHub App can reach. To add one, give the App access to it on GitHub.")
+                    .font(.scaled(size: 14)).foregroundStyle(Theme.text2).padding(.horizontal, Theme.S.cell)
             }
+            .padding(.top, Self.gap)
+            .region("project-repos")
+        } else {
+            Group2(head: "Repository") {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("This broker has no GitHub App.").font(.scaled(size: 19)).foregroundStyle(Theme.text)
+                    Text("A project keeps its work and its state in a GitHub repository. Connect GitHub first.")
+                        .font(.scaled(size: 16)).foregroundStyle(Theme.text2)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.horizontal, Theme.S.cell)
+                .padding(.vertical, 10)
+                .accessibilityElement(children: .combine)
+                .accessibilityIdentifier("no-github-app")
+            }
+            .padding(.top, Self.gap)
         }
-        .padding(.top, Self.gap)
-        .region("project-repos")
     }
 
-    /// The computers that have it, by name; "offline" after them when none is on.
-    private func places(_ r: Protocol_V1_RepoItem, _ machines: [MachineVm]) -> String {
-        let have = machines.filter { r.machines.contains($0.id) }
+    /// Private or Public, then the computers that have it checked out, by name; "offline" after them when none is on.
+    private func places(_ r: Protocol_V1_Repository, _ machines: [MachineVm]) -> String {
+        let ids = draft.repos.first { $0.repo == r.name }?.machines ?? []
+        let have = machines.filter { ids.contains($0.id) }
         let off = !have.isEmpty && !have.contains { $0.online }
-        return (have.map(\.name) + (off ? ["offline"] : [])).joined(separator: " \u{00B7} ")
+        return ([r.private ? "Private" : "Public"] + have.map(\.name) + (off ? ["offline"] : [])).joined(separator: " \u{00B7} ")
     }
 }

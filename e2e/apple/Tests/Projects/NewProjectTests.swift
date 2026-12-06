@@ -21,13 +21,14 @@ final class NewProjectTests: ShotCase {
     func testARepositoryNamesTheProjectAndItsFirstMessage() async throws {
         try XCTSkipIf(wide)
         try await broker.onboarded()
-        _ = try await broker.project("Billing web", repos: ["acme/billing-web"])
+        _ = try await broker.project("Ledger")
+        for name in ["pricing-study", "billing-web", "docs-site", "checkout", "mobile-ci"] { try await broker.repository(name) }
         let first = try await broker.machine("linux-01", repos: ["acme/pricing-study", "acme/billing-web", "acme/docs-site"])
         let studio = try await broker.machine("mac-studio", repos: ["acme/billing-web", "acme/checkout", "acme/mobile-ci"])
         try await launch()
         openSheet()
         see(repo("checkout"))
-        XCTAssertFalse(el("create-project").isEnabled, "a project needs a name")
+        XCTAssertFalse(el("create-project").isEnabled, "a project needs a name and a repository")
         XCTAssertTrue(repo("billing-web").label.contains("linux-01 \u{00B7} mac-studio"), repo("billing-web").label)
         XCTAssertEqual(app.keyboards.count, 0, "no keyboard until you ask for it")
         picture("NewProject")
@@ -43,7 +44,8 @@ final class NewProjectTests: ShotCase {
         XCTAssertEqual(el("mochi-row").value as? String, el("mascot-fill-2").value as? String)
         picture("NewProjectLook")
 
-        // A repository fills the name in, moves the coordinator to a computer that has it, and lets go of both.
+        // A repository fills the name in, moves the coordinator to a computer that has it, and lets go of both. It is
+        // one choice: another replaces it.
         repo("checkout").tap()
         XCTAssertEqual(el("project-name").value as? String, "Checkout")
         XCTAssertTrue(el("project-coordinator").label.contains("mac-studio"), el("project-coordinator").label)
@@ -65,8 +67,9 @@ final class NewProjectTests: ShotCase {
         try await eventually("the coordinator is on mac-studio") { self.el("project-coordinator").label.contains("mac-studio") }
         repo("docs-site").tap()
         XCTAssertTrue(el("project-coordinator").label.contains("mac-studio"), "your choice stays")
-        XCTAssertEqual(el("project-name").value as? String, "Pricing study", "the second repository leaves the name")
-        repo("docs-site").tap()
+        XCTAssertEqual(el("project-name").value as? String, "Docs site", "another repository replaces the name it filled")
+        repo("pricing-study").tap()
+        XCTAssertFalse(repo("docs-site").isSelected)
 
         tap("create-project")
         see(el("new-chat-name"))
@@ -76,6 +79,7 @@ final class NewProjectTests: ShotCase {
         picture("NewChat")
         let made = try await row("Pricing study")
         XCTAssertEqual(made?["coordinatorMachine"] as? String, studio)
+        XCTAssertEqual(made?["repository"] as? String, "acme/pricing-study")
         XCTAssertEqual(made?["repos"] as? [String], ["acme/pricing-study"])
         XCTAssertEqual((made?["avatar"] as? String)?.suffix(2), "-3")
         XCTAssertNotEqual(first, studio)
@@ -101,7 +105,7 @@ final class NewProjectTests: ShotCase {
         picture("NewChatSent")
     }
 
-    func testOrJustANameAndOneComputer() async throws {
+    func testANameAndANewRepository() async throws {
         try XCTSkipIf(wide)
         try await broker.onboarded()
         let host = try await broker.machine("linux-01")
@@ -110,7 +114,8 @@ final class NewProjectTests: ShotCase {
         see(el("new-project-sheet"))
         see(el("coordinator-row"))
         XCTAssertFalse(el("project-coordinator").exists, "one computer is not a choice")
-        XCTAssertFalse(el("project-repos").exists)
+        see(el("make-repository"))
+        tap("make-repository")
         picture("NewProjectNoRepos")
         type("project-name", "Market notes")
         XCTAssertTrue(el("create-project").isHittable, "Create rides above the keyboard")
@@ -119,10 +124,11 @@ final class NewProjectTests: ShotCase {
         picture("NewProjectTyped")
         el("project-name").typeText("\n")
         see(el("new-chat-name"))
-        XCTAssertEqual(el("new-chat-line").label, "linux-01")
+        XCTAssertTrue(el("new-chat-line").label.contains("linux-01"), el("new-chat-line").label)
         picture("NewChatNoRepos")
         let made = try await row("Market notes")
         XCTAssertEqual(made?["coordinatorMachine"] as? String, host)
+        XCTAssertEqual(made?["repository"] as? String, "acme/market-notes", "the GitHub App made it")
     }
 
     func testNoComputerThenAddingOne() async throws {
@@ -139,9 +145,11 @@ final class NewProjectTests: ShotCase {
         see(el("add-machine-sheet"))
         tap("add-machine-close")
         gone(el("add-machine-sheet"))
+        try await broker.repository("pricing-study")
         try await broker.machine("linux-01", repos: ["acme/pricing-study"])
         see(el("coordinator-row"))
-        see(repo("pricing-study"))
+        XCTAssertFalse(el("create-project").isEnabled, "a project needs a repository")
+        tap("make-repository")
         XCTAssertTrue(el("create-project").isEnabled)
     }
 
@@ -149,6 +157,7 @@ final class NewProjectTests: ShotCase {
         try XCTSkipIf(wide)
         try await broker.onboarded()
         _ = try await broker.project("Billing web")
+        try await broker.repository("pricing-study")
         try await broker.machine("linux-01", repos: ["acme/pricing-study"])
         try await launch(state: "failing")
         openSheet()
@@ -178,10 +187,12 @@ final class NewProjectTests: ShotCase {
         try XCTSkipIf(wide || ProcessInfo.processInfo.environment["E2E_SHOTS"] != "1")
         try await broker.onboarded()
         _ = try await broker.project("Billing web")
+        try await broker.repository("pricing-study")
         try await broker.machine("linux-01", repos: ["acme/pricing-study", "acme/billing-web"])
         try await launch(textSize: 4)
         openSheet()
         see(el("project-name"))
+        tap("make-repository")
         XCTAssertEqual(el("mochi-row").value as? String, el("mascot-fill-2").value as? String)
         picture("NewProjectLarge")
         type("project-name", "Pricing study")

@@ -21,15 +21,13 @@ import (
 	"sync"
 	"testing"
 	"time"
-
-	"example.com/app/e2e/kit"
 )
 
 // Host is a GitHub with one App: installation lookups and tokens (JWT checked against the app's key), a
 // repository read, pull requests, and real git smart HTTP (git http-backend) that accepts only tokens scoped to the
 // pushed repository.
 type Host struct {
-	t       *testing.T
+	t       testing.TB
 	Srv     *httptest.Server
 	key     *rsa.PrivateKey
 	keyFile string
@@ -40,7 +38,12 @@ type Host struct {
 	n      int
 	Tokens map[string][]string
 	// ReadOnly are the tokens that read their repositories and cannot push.
-	ReadOnly  map[string]bool
+	ReadOnly map[string]bool
+	// NoPush are the repositories (owner/name) every token only reads, as when the App has read access alone.
+	NoPush map[string]bool
+	// Owner is the organization the App is installed on; Made are the repositories the App made there.
+	Owner     string
+	Made      []string
 	TokenAsks [][]string
 	Opened    []map[string]any
 	Pushes    []string
@@ -48,25 +51,17 @@ type Host struct {
 	API       *Pulls
 }
 
-func Start(t *testing.T, owner string, repos ...string) *Host {
+func Start(t testing.TB, owner string, repos ...string) *Host {
 	t.Helper()
 	key, err := rsa.GenerateKey(rand.Reader, 2048)
 	if err != nil {
 		t.Fatal(err)
 	}
-	g := &Host{t: t, key: key, appID: "4242", Root: t.TempDir(), Tokens: map[string][]string{}, ReadOnly: map[string]bool{}}
+	g := &Host{t: t, key: key, appID: "4242", Owner: owner, Root: t.TempDir(), Tokens: map[string][]string{}, ReadOnly: map[string]bool{}, NoPush: map[string]bool{}}
 	g.keyFile = filepath.Join(t.TempDir(), "app.pem")
 	_ = os.WriteFile(g.keyFile, pem.EncodeToMemory(&pem.Block{Type: "RSA PRIVATE KEY", Bytes: x509.MarshalPKCS1PrivateKey(key)}), 0o600)
 	for _, r := range repos {
-		bare := filepath.Join(g.Root, owner, r+".git")
-		kit.GitRun(t, "", "init", "-q", "--bare", "-b", "main", bare)
-		kit.GitRun(t, bare, "config", "http.receivepack", "true")
-		seed := t.TempDir()
-		kit.GitRun(t, seed, "init", "-q", "-b", "main")
-		_ = os.WriteFile(filepath.Join(seed, "README.md"), []byte("# "+r+"\n"), 0o600)
-		kit.GitRun(t, seed, "add", ".")
-		kit.GitRun(t, seed, "-c", "user.name=seed", "-c", "user.email=seed@example.com", "commit", "-q", "-m", "first")
-		kit.GitRun(t, seed, "push", "-q", bare, "main")
+		g.NewRepo(r)
 	}
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /repos/{o}/{r}/installation", func(w http.ResponseWriter, r *http.Request) {
@@ -101,18 +96,23 @@ func Start(t *testing.T, owner string, repos ...string) *Host {
 		for _, n := range in.Repositories {
 			scope = append(scope, owner+"/"+n)
 		}
+		if len(in.Repositories) == 0 {
+			// No repositories named: the token reaches every repository of the installation.
+			scope = []string{owner + "/*"}
+		}
 		g.Tokens[tok] = scope
 		g.TokenAsks = append(g.TokenAsks, scope)
 		g.Mu.Unlock()
 		_ = json.NewEncoder(w).Encode(map[string]any{"token": tok, "expires_at": time.Now().Add(time.Hour).UTC().Format(time.RFC3339)})
 	})
 	mux.HandleFunc("GET /repos/{o}/{r}", func(w http.ResponseWriter, r *http.Request) {
-		if !g.tokenFor(r, r.PathValue("o")+"/"+r.PathValue("r")) {
+		repo := r.PathValue("o") + "/" + r.PathValue("r")
+		if _, err := os.Stat(filepath.Join(g.Root, r.PathValue("o"), r.PathValue("r")+".git")); err != nil || !g.tokenFor(r, repo) {
 			http.Error(w, `{"message":"Not Found"}`, http.StatusNotFound)
 			return
 		}
 		g.Mu.Lock()
-		push := !g.ReadOnly[strings.TrimPrefix(r.Header.Get("Authorization"), "token ")]
+		push := !g.ReadOnly[strings.TrimPrefix(r.Header.Get("Authorization"), "token ")] && !g.NoPush[repo]
 		g.Mu.Unlock()
 		_, _ = fmt.Fprintf(w, repoAllows(g.API), push)
 	})
@@ -137,8 +137,9 @@ func Start(t *testing.T, owner string, repos ...string) *Host {
 		w.WriteHeader(http.StatusCreated)
 		_ = json.NewEncoder(w).Encode(map[string]any{"number": n, "html_url": fmt.Sprintf("%s/%s/pull/%d", g.Srv.URL, repo, n)})
 	})
+	addRepos(g, mux, owner)
 	g.API = addPulls(g, mux)
-	backend := filepath.Join(strings.TrimSpace(kit.GitOut(t, "", "--exec-path")), "git-http-backend")
+	backend := filepath.Join(strings.TrimSpace(gitOut(t, "", "--exec-path")), "git-http-backend")
 	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
 		i := strings.Index(r.URL.Path, ".git/")
 		if i < 0 {
@@ -148,7 +149,7 @@ func Start(t *testing.T, owner string, repos ...string) *Host {
 		repo := strings.Trim(r.URL.Path[:i], "/")
 		_, pass, _ := r.BasicAuth()
 		g.Mu.Lock()
-		ok := slices.Contains(g.Tokens[pass], repo)
+		ok := reaches(g.Tokens[pass], repo)
 		if !ok {
 			g.Refused = append(g.Refused, repo)
 		} else if strings.HasSuffix(r.URL.Path, "/git-receive-pack") {
@@ -210,7 +211,13 @@ func (g *Host) tokenFor(r *http.Request, repo string) bool {
 	}
 	g.Mu.Lock()
 	defer g.Mu.Unlock()
-	return slices.Contains(g.Tokens[tok], repo)
+	return reaches(g.Tokens[tok], repo)
+}
+
+// reaches is whether a token's scope covers repo: by name, or owner/* for every repository of the installation.
+func reaches(scope []string, repo string) bool {
+	owner, _, _ := strings.Cut(repo, "/")
+	return slices.Contains(scope, repo) || slices.Contains(scope, owner+"/*")
 }
 
 // web is where git remotes point: a name, so git inside an agent's network namespace goes through the egress proxy.
@@ -226,7 +233,7 @@ func (g *Host) Env() []string {
 // Checkout is a fresh clone of a repository, as a machine has it: its remote is this code host.
 func (g *Host) Checkout(repo string) string {
 	dir := filepath.Join(g.t.TempDir(), "checkout")
-	kit.GitRun(g.t, "", "clone", "-q", filepath.Join(g.Root, filepath.FromSlash(repo)+".git"), dir)
-	kit.GitRun(g.t, dir, "remote", "set-url", "origin", g.Web()+"/"+repo+".git")
+	gitRun(g.t, "", "clone", "-q", filepath.Join(g.Root, filepath.FromSlash(repo)+".git"), dir)
+	gitRun(g.t, dir, "remote", "set-url", "origin", g.Web()+"/"+repo+".git")
 	return dir
 }

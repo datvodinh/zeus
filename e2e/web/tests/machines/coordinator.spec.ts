@@ -13,7 +13,7 @@ const host = JSON.stringify({
 /** The rest of a machine's setup, up to the repositories it has. */
 const having = (...repos: string[]) => ["dev", [], false, [], ["claude-code"], "", repos] as [string, string[], boolean, string[], string[], string, string[]];
 
-type Projects = { projects: { projects: { id: string; name: string; coordinatorMachine?: string; coordinatorState?: string }[] } };
+type Projects = { projects: { projects: { id: string; name: string; repository?: string; coordinatorMachine?: string; coordinatorState?: string }[] } };
 type Machines = { machines: { machines?: { id: string; name: string; role: string; status?: string; hostedProjects?: string[] }[] } };
 
 test("New Project: no computer asks for one, one is taken, and with two you choose the coordinator's", async ({ app, broker }) => {
@@ -27,6 +27,10 @@ test("New Project: no computer asks for one, one is taken, and with two you choo
   await broker.machine("linux-01", host);
   await expect(app.getByTestId("coordinator-row")).toContainText("linux-01");
   await expect(app.getByTestId("project-coordinator")).toHaveCount(0);
+  // A project has one repository: Create waits for one, here a new one the GitHub App makes.
+  await expect(app.getByTestId("sheet-primary")).toBeDisabled();
+  await app.getByTestId("make-repository").click();
+  await expect(app.getByTestId("make-repository")).toContainText("acme/website, made by the GitHub App");
   await expect(app.getByTestId("sheet-primary")).toBeEnabled();
 
   const second = await broker.machine("linux-02", host);
@@ -37,31 +41,37 @@ test("New Project: no computer asks for one, one is taken, and with two you choo
   const made = list.projects.projects.find((x) => x.name === "Website");
   expect(made?.coordinatorMachine).toBe(second);
   expect(made?.coordinatorState).toBe("ready");
+  expect(made?.repository).toBe("acme/website");
 });
 
-test("New Project: a repository names the project and its computer, and the new chat has three first messages", async ({ app, broker }) => {
-  await broker.project("Billing web");
+test("New Project: the repository names the project and its computer, one is another project's, and the new chat has three first messages", async ({ app, broker }) => {
+  await broker.project("Ledger");
+  for (const name of ["pricing-study", "billing-web", "checkout"]) await broker.repository(name);
   await broker.machine("linux-01", host, ...having("acme/pricing-study", "acme/billing-web"));
   const studio = await broker.machine("mac-studio", host, ...having("acme/billing-web", "acme/checkout"));
   await app.goto(broker.url);
   await app.getByTestId("new-project").click();
   const row = (name: string) => app.getByTestId("repo").filter({ hasText: name });
-  await expect(row("billing-web")).toContainText("linux-01 · mac-studio");
+  await expect(row("billing-web")).toContainText("Private · linux-01 · mac-studio");
+  await expect(row("ledger")).toContainText("Used by another project");
+  await expect(row("ledger")).toBeDisabled();
   await expect(app.getByTestId("sheet-primary")).toBeDisabled();
 
-  // Picking fills the name and moves the coordinator; letting go undoes both.
+  // Choosing fills the name and moves the coordinator; letting go undoes both; another choice replaces it.
   await row("checkout").click();
   await expect(app.getByTestId("project-name")).toHaveValue("Checkout");
   await expect(app.getByTestId("project-coordinator")).toHaveValue(studio);
   await row("checkout").click();
   await expect(app.getByTestId("project-name")).toHaveValue("");
-  await row("checkout").click();
   await row("pricing-study").click();
+  await expect(app.getByTestId("project-name")).toHaveValue("Pricing study");
+  await row("checkout").click();
+  await expect(row("pricing-study")).toHaveAttribute("aria-checked", "false");
   await expect(app.getByTestId("project-name")).toHaveValue("Checkout");
   await expect(app.getByTestId("project-coordinator")).toHaveValue(studio);
   await app.getByTestId("sheet-primary").click();
 
-  await expect(app.getByTestId("new-chat-line")).toHaveText("checkout, pricing-study · mac-studio");
+  await expect(app.getByTestId("new-chat-line")).toHaveText("checkout · mac-studio");
   await expect(app.getByTestId("first-message")).toHaveText(["Look around the code", "Run the tests", "What changed this week?"]);
   await app.getByRole("textbox", { name: "Message" }).fill("My own words");
   await expect(app.getByTestId("first-message")).toHaveCount(3);

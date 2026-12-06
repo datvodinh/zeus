@@ -140,7 +140,8 @@ type Project struct {
 	CreatedMs    int64                  `protobuf:"varint,4,opt,name=created_ms,json=createdMs,proto3" json:"created_ms,omitempty"`
 	// Thread states waiting on you, for the sidebar badge.
 	NeedsYou int32 `protobuf:"varint,5,opt,name=needs_you,json=needsYou,proto3" json:"needs_you,omitempty"`
-	// Repositories the project works in (owner/name).
+	// Repositories the project works in (owner/name). Kept for apps not yet updated: it holds `repository` alone
+	// once the project has one (ADR 0009).
 	Repos []string `protobuf:"bytes,6,rep,name=repos,proto3" json:"repos,omitempty"`
 	// Machines the project may use (names); empty = all.
 	Machines []string `protobuf:"bytes,7,rep,name=machines,proto3" json:"machines,omitempty"`
@@ -181,7 +182,10 @@ type Project struct {
 	// While the project runs on its standby: the computer it returns to. Empty otherwise.
 	StandbyFor string `protobuf:"bytes,24,opt,name=standby_for,json=standbyFor,proto3" json:"standby_for,omitempty"`
 	// While the project is restored from its backup: the computer that will run it. Empty otherwise.
-	RestoringOn   string `protobuf:"bytes,25,opt,name=restoring_on,json=restoringOn,proto3" json:"restoring_on,omitempty"`
+	RestoringOn string `protobuf:"bytes,25,opt,name=restoring_on,json=restoringOn,proto3" json:"restoring_on,omitempty"`
+	// The project's one GitHub repository (owner/name), where its work and its durable state are kept (ADR 0009). Empty
+	// only for a project made before it, until you choose one.
+	Repository    string `protobuf:"bytes,30,opt,name=repository,proto3" json:"repository,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -387,6 +391,13 @@ func (x *Project) GetStandbyFor() string {
 func (x *Project) GetRestoringOn() string {
 	if x != nil {
 		return x.RestoringOn
+	}
+	return ""
+}
+
+func (x *Project) GetRepository() string {
+	if x != nil {
+		return x.Repository
 	}
 	return ""
 }
@@ -2719,7 +2730,7 @@ const file_protocol_v1_common_proto_rawDesc = "" +
 	"\x04repo\x18\x05 \x01(\tR\x04repo\x12\x18\n" +
 	"\asecrets\x18\x06 \x03(\tR\asecrets\x12\x16\n" +
 	"\x06prefer\x18\a \x03(\tR\x06prefer\x12\x18\n" +
-	"\aruntime\x18\b \x01(\tR\aruntime\"\xa5\x06\n" +
+	"\aruntime\x18\b \x01(\tR\aruntime\"\xc5\x06\n" +
 	"\aProject\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12\"\n" +
@@ -2748,7 +2759,10 @@ const file_protocol_v1_common_proto_rawDesc = "" +
 	"\x13coordinator_standby\x18\x17 \x01(\tR\x12coordinatorStandby\x12\x1f\n" +
 	"\vstandby_for\x18\x18 \x01(\tR\n" +
 	"standbyFor\x12!\n" +
-	"\frestoring_on\x18\x19 \x01(\tR\vrestoringOn\"\x85\x01\n" +
+	"\frestoring_on\x18\x19 \x01(\tR\vrestoringOn\x12\x1e\n" +
+	"\n" +
+	"repository\x18\x1e \x01(\tR\n" +
+	"repository\"\x85\x01\n" +
 	"\vLastMessage\x12\x12\n" +
 	"\x04text\x18\x01 \x01(\tR\x04text\x12\x12\n" +
 	"\x04from\x18\x02 \x01(\tR\x04from\x12\x16\n" +

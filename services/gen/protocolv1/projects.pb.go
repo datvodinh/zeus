@@ -41,8 +41,12 @@ type ProjectCreate struct {
 	// The computer that runs the coordinator (a Machine id that can_host). Empty: the broker takes the first that can
 	// at the project's first turn.
 	CoordinatorMachine string `protobuf:"bytes,10,opt,name=coordinator_machine,json=coordinatorMachine,proto3" json:"coordinator_machine,omitempty"`
-	unknownFields      protoimpl.UnknownFields
-	sizeCache          protoimpl.SizeCache
+	// The project's one GitHub repository (owner/name), required: one the broker's GitHub App reaches, or, with
+	// make_repository, the private one the App makes under that owner.
+	Repository     string `protobuf:"bytes,11,opt,name=repository,proto3" json:"repository,omitempty"`
+	MakeRepository bool   `protobuf:"varint,12,opt,name=make_repository,json=makeRepository,proto3" json:"make_repository,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
 }
 
 func (x *ProjectCreate) Reset() {
@@ -145,6 +149,20 @@ func (x *ProjectCreate) GetCoordinatorMachine() string {
 	return ""
 }
 
+func (x *ProjectCreate) GetRepository() string {
+	if x != nil {
+		return x.Repository
+	}
+	return ""
+}
+
+func (x *ProjectCreate) GetMakeRepository() bool {
+	if x != nil {
+		return x.MakeRepository
+	}
+	return false
+}
+
 // ProjectUpdate changes a project's settings: every field is written as given (send the whole set). Same rules as
 // ProjectCreate; answers ProjectResult.
 type ProjectUpdate struct {
@@ -165,8 +183,11 @@ type ProjectUpdate struct {
 	// The standby computer (a Machine id that can_host, not the coordinator's own). Empty keeps the current one;
 	// "none" turns the standby off.
 	CoordinatorStandby string `protobuf:"bytes,12,opt,name=coordinator_standby,json=coordinatorStandby,proto3" json:"coordinator_standby,omitempty"`
-	unknownFields      protoimpl.UnknownFields
-	sizeCache          protoimpl.SizeCache
+	// Sets the repository of a project that has none (owner/name). A project that has one keeps it: another value is
+	// refused. Empty changes nothing.
+	Repository    string `protobuf:"bytes,13,opt,name=repository,proto3" json:"repository,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *ProjectUpdate) Reset() {
@@ -283,7 +304,178 @@ func (x *ProjectUpdate) GetCoordinatorStandby() string {
 	return ""
 }
 
-// RepoList lists repositories the paired machines have, for New Project.
+func (x *ProjectUpdate) GetRepository() string {
+	if x != nil {
+		return x.Repository
+	}
+	return ""
+}
+
+// RepositoryList lists the GitHub repositories a new project may name: every one the broker's GitHub App reaches
+// for this workspace. Answers Repositories.
+type RepositoryList struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *RepositoryList) Reset() {
+	*x = RepositoryList{}
+	mi := &file_protocol_v1_projects_proto_msgTypes[2]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *RepositoryList) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*RepositoryList) ProtoMessage() {}
+
+func (x *RepositoryList) ProtoReflect() protoreflect.Message {
+	mi := &file_protocol_v1_projects_proto_msgTypes[2]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use RepositoryList.ProtoReflect.Descriptor instead.
+func (*RepositoryList) Descriptor() ([]byte, []int) {
+	return file_protocol_v1_projects_proto_rawDescGZIP(), []int{2}
+}
+
+// Repositories is the GitHub repositories the App reaches. app is false when the broker has no GitHub App, and then
+// no project can be made.
+type Repositories struct {
+	state        protoimpl.MessageState `protogen:"open.v1"`
+	App          bool                   `protobuf:"varint,1,opt,name=app,proto3" json:"app,omitempty"`
+	Repositories []*Repository          `protobuf:"bytes,2,rep,name=repositories,proto3" json:"repositories,omitempty"`
+	// Owners under which the App may make a new repository (organizations it is installed on).
+	Owners        []string `protobuf:"bytes,3,rep,name=owners,proto3" json:"owners,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *Repositories) Reset() {
+	*x = Repositories{}
+	mi := &file_protocol_v1_projects_proto_msgTypes[3]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *Repositories) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*Repositories) ProtoMessage() {}
+
+func (x *Repositories) ProtoReflect() protoreflect.Message {
+	mi := &file_protocol_v1_projects_proto_msgTypes[3]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use Repositories.ProtoReflect.Descriptor instead.
+func (*Repositories) Descriptor() ([]byte, []int) {
+	return file_protocol_v1_projects_proto_rawDescGZIP(), []int{3}
+}
+
+func (x *Repositories) GetApp() bool {
+	if x != nil {
+		return x.App
+	}
+	return false
+}
+
+func (x *Repositories) GetRepositories() []*Repository {
+	if x != nil {
+		return x.Repositories
+	}
+	return nil
+}
+
+func (x *Repositories) GetOwners() []string {
+	if x != nil {
+		return x.Owners
+	}
+	return nil
+}
+
+// Repository is one GitHub repository a project may name.
+type Repository struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// owner/name
+	Name    string `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
+	Private bool   `protobuf:"varint,2,opt,name=private,proto3" json:"private,omitempty"`
+	// The project that has it already (its id), if one does: a repository belongs to one project.
+	TakenBy       string `protobuf:"bytes,3,opt,name=taken_by,json=takenBy,proto3" json:"taken_by,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *Repository) Reset() {
+	*x = Repository{}
+	mi := &file_protocol_v1_projects_proto_msgTypes[4]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *Repository) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*Repository) ProtoMessage() {}
+
+func (x *Repository) ProtoReflect() protoreflect.Message {
+	mi := &file_protocol_v1_projects_proto_msgTypes[4]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use Repository.ProtoReflect.Descriptor instead.
+func (*Repository) Descriptor() ([]byte, []int) {
+	return file_protocol_v1_projects_proto_rawDescGZIP(), []int{4}
+}
+
+func (x *Repository) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+func (x *Repository) GetPrivate() bool {
+	if x != nil {
+		return x.Private
+	}
+	return false
+}
+
+func (x *Repository) GetTakenBy() string {
+	if x != nil {
+		return x.TakenBy
+	}
+	return ""
+}
+
+// RepoList lists repositories the paired machines have, for a worker's page.
 type RepoList struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	unknownFields protoimpl.UnknownFields
@@ -292,7 +484,7 @@ type RepoList struct {
 
 func (x *RepoList) Reset() {
 	*x = RepoList{}
-	mi := &file_protocol_v1_projects_proto_msgTypes[2]
+	mi := &file_protocol_v1_projects_proto_msgTypes[5]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -304,7 +496,7 @@ func (x *RepoList) String() string {
 func (*RepoList) ProtoMessage() {}
 
 func (x *RepoList) ProtoReflect() protoreflect.Message {
-	mi := &file_protocol_v1_projects_proto_msgTypes[2]
+	mi := &file_protocol_v1_projects_proto_msgTypes[5]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -317,7 +509,7 @@ func (x *RepoList) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RepoList.ProtoReflect.Descriptor instead.
 func (*RepoList) Descriptor() ([]byte, []int) {
-	return file_protocol_v1_projects_proto_rawDescGZIP(), []int{2}
+	return file_protocol_v1_projects_proto_rawDescGZIP(), []int{5}
 }
 
 // Repos returns owner/name strings, and the same with the computers that have each one.
@@ -331,7 +523,7 @@ type Repos struct {
 
 func (x *Repos) Reset() {
 	*x = Repos{}
-	mi := &file_protocol_v1_projects_proto_msgTypes[3]
+	mi := &file_protocol_v1_projects_proto_msgTypes[6]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -343,7 +535,7 @@ func (x *Repos) String() string {
 func (*Repos) ProtoMessage() {}
 
 func (x *Repos) ProtoReflect() protoreflect.Message {
-	mi := &file_protocol_v1_projects_proto_msgTypes[3]
+	mi := &file_protocol_v1_projects_proto_msgTypes[6]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -356,7 +548,7 @@ func (x *Repos) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Repos.ProtoReflect.Descriptor instead.
 func (*Repos) Descriptor() ([]byte, []int) {
-	return file_protocol_v1_projects_proto_rawDescGZIP(), []int{3}
+	return file_protocol_v1_projects_proto_rawDescGZIP(), []int{6}
 }
 
 func (x *Repos) GetRepos() []string {
@@ -384,7 +576,7 @@ type RepoItem struct {
 
 func (x *RepoItem) Reset() {
 	*x = RepoItem{}
-	mi := &file_protocol_v1_projects_proto_msgTypes[4]
+	mi := &file_protocol_v1_projects_proto_msgTypes[7]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -396,7 +588,7 @@ func (x *RepoItem) String() string {
 func (*RepoItem) ProtoMessage() {}
 
 func (x *RepoItem) ProtoReflect() protoreflect.Message {
-	mi := &file_protocol_v1_projects_proto_msgTypes[4]
+	mi := &file_protocol_v1_projects_proto_msgTypes[7]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -409,7 +601,7 @@ func (x *RepoItem) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RepoItem.ProtoReflect.Descriptor instead.
 func (*RepoItem) Descriptor() ([]byte, []int) {
-	return file_protocol_v1_projects_proto_rawDescGZIP(), []int{4}
+	return file_protocol_v1_projects_proto_rawDescGZIP(), []int{7}
 }
 
 func (x *RepoItem) GetRepo() string {
@@ -436,7 +628,7 @@ type ProjectList struct {
 
 func (x *ProjectList) Reset() {
 	*x = ProjectList{}
-	mi := &file_protocol_v1_projects_proto_msgTypes[5]
+	mi := &file_protocol_v1_projects_proto_msgTypes[8]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -448,7 +640,7 @@ func (x *ProjectList) String() string {
 func (*ProjectList) ProtoMessage() {}
 
 func (x *ProjectList) ProtoReflect() protoreflect.Message {
-	mi := &file_protocol_v1_projects_proto_msgTypes[5]
+	mi := &file_protocol_v1_projects_proto_msgTypes[8]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -461,7 +653,7 @@ func (x *ProjectList) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ProjectList.ProtoReflect.Descriptor instead.
 func (*ProjectList) Descriptor() ([]byte, []int) {
-	return file_protocol_v1_projects_proto_rawDescGZIP(), []int{5}
+	return file_protocol_v1_projects_proto_rawDescGZIP(), []int{8}
 }
 
 func (x *ProjectList) GetArchived() bool {
@@ -482,7 +674,7 @@ type ProjectRead struct {
 
 func (x *ProjectRead) Reset() {
 	*x = ProjectRead{}
-	mi := &file_protocol_v1_projects_proto_msgTypes[6]
+	mi := &file_protocol_v1_projects_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -494,7 +686,7 @@ func (x *ProjectRead) String() string {
 func (*ProjectRead) ProtoMessage() {}
 
 func (x *ProjectRead) ProtoReflect() protoreflect.Message {
-	mi := &file_protocol_v1_projects_proto_msgTypes[6]
+	mi := &file_protocol_v1_projects_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -507,7 +699,7 @@ func (x *ProjectRead) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ProjectRead.ProtoReflect.Descriptor instead.
 func (*ProjectRead) Descriptor() ([]byte, []int) {
-	return file_protocol_v1_projects_proto_rawDescGZIP(), []int{6}
+	return file_protocol_v1_projects_proto_rawDescGZIP(), []int{9}
 }
 
 func (x *ProjectRead) GetProject() string {
@@ -537,7 +729,7 @@ type ProjectFlags struct {
 
 func (x *ProjectFlags) Reset() {
 	*x = ProjectFlags{}
-	mi := &file_protocol_v1_projects_proto_msgTypes[7]
+	mi := &file_protocol_v1_projects_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -549,7 +741,7 @@ func (x *ProjectFlags) String() string {
 func (*ProjectFlags) ProtoMessage() {}
 
 func (x *ProjectFlags) ProtoReflect() protoreflect.Message {
-	mi := &file_protocol_v1_projects_proto_msgTypes[7]
+	mi := &file_protocol_v1_projects_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -562,7 +754,7 @@ func (x *ProjectFlags) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ProjectFlags.ProtoReflect.Descriptor instead.
 func (*ProjectFlags) Descriptor() ([]byte, []int) {
-	return file_protocol_v1_projects_proto_rawDescGZIP(), []int{7}
+	return file_protocol_v1_projects_proto_rawDescGZIP(), []int{10}
 }
 
 func (x *ProjectFlags) GetId() string {
@@ -603,7 +795,7 @@ type ProjectResult struct {
 
 func (x *ProjectResult) Reset() {
 	*x = ProjectResult{}
-	mi := &file_protocol_v1_projects_proto_msgTypes[8]
+	mi := &file_protocol_v1_projects_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -615,7 +807,7 @@ func (x *ProjectResult) String() string {
 func (*ProjectResult) ProtoMessage() {}
 
 func (x *ProjectResult) ProtoReflect() protoreflect.Message {
-	mi := &file_protocol_v1_projects_proto_msgTypes[8]
+	mi := &file_protocol_v1_projects_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -628,7 +820,7 @@ func (x *ProjectResult) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ProjectResult.ProtoReflect.Descriptor instead.
 func (*ProjectResult) Descriptor() ([]byte, []int) {
-	return file_protocol_v1_projects_proto_rawDescGZIP(), []int{8}
+	return file_protocol_v1_projects_proto_rawDescGZIP(), []int{11}
 }
 
 func (x *ProjectResult) GetProject() *Project {
@@ -648,7 +840,7 @@ type Projects struct {
 
 func (x *Projects) Reset() {
 	*x = Projects{}
-	mi := &file_protocol_v1_projects_proto_msgTypes[9]
+	mi := &file_protocol_v1_projects_proto_msgTypes[12]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -660,7 +852,7 @@ func (x *Projects) String() string {
 func (*Projects) ProtoMessage() {}
 
 func (x *Projects) ProtoReflect() protoreflect.Message {
-	mi := &file_protocol_v1_projects_proto_msgTypes[9]
+	mi := &file_protocol_v1_projects_proto_msgTypes[12]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -673,7 +865,7 @@ func (x *Projects) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Projects.ProtoReflect.Descriptor instead.
 func (*Projects) Descriptor() ([]byte, []int) {
-	return file_protocol_v1_projects_proto_rawDescGZIP(), []int{9}
+	return file_protocol_v1_projects_proto_rawDescGZIP(), []int{12}
 }
 
 func (x *Projects) GetProjects() []*Project {
@@ -687,7 +879,7 @@ var File_protocol_v1_projects_proto protoreflect.FileDescriptor
 
 const file_protocol_v1_projects_proto_rawDesc = "" +
 	"\n" +
-	"\x1aprotocol/v1/projects.proto\x12\vprotocol.v1\x1a\x18protocol/v1/common.proto\"\xad\x02\n" +
+	"\x1aprotocol/v1/projects.proto\x12\vprotocol.v1\x1a\x18protocol/v1/common.proto\"\xf6\x02\n" +
 	"\rProjectCreate\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12\"\n" +
 	"\finstructions\x18\x02 \x01(\tR\finstructions\x12\x14\n" +
@@ -699,7 +891,11 @@ const file_protocol_v1_projects_proto_rawDesc = "" +
 	"\x05color\x18\b \x01(\tR\x05color\x12\x16\n" +
 	"\x06avatar\x18\t \x01(\tR\x06avatar\x12/\n" +
 	"\x13coordinator_machine\x18\n" +
-	" \x01(\tR\x12coordinatorMachine\"\xee\x02\n" +
+	" \x01(\tR\x12coordinatorMachine\x12\x1e\n" +
+	"\n" +
+	"repository\x18\v \x01(\tR\n" +
+	"repository\x12'\n" +
+	"\x0fmake_repository\x18\f \x01(\bR\x0emakeRepository\"\x8e\x03\n" +
 	"\rProjectUpdate\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12\"\n" +
@@ -713,7 +909,20 @@ const file_protocol_v1_projects_proto_rawDesc = "" +
 	"\x06avatar\x18\n" +
 	" \x01(\tR\x06avatar\x12/\n" +
 	"\x13coordinator_machine\x18\v \x01(\tR\x12coordinatorMachine\x12/\n" +
-	"\x13coordinator_standby\x18\f \x01(\tR\x12coordinatorStandby\"\n" +
+	"\x13coordinator_standby\x18\f \x01(\tR\x12coordinatorStandby\x12\x1e\n" +
+	"\n" +
+	"repository\x18\r \x01(\tR\n" +
+	"repository\"\x10\n" +
+	"\x0eRepositoryList\"u\n" +
+	"\fRepositories\x12\x10\n" +
+	"\x03app\x18\x01 \x01(\bR\x03app\x12;\n" +
+	"\frepositories\x18\x02 \x03(\v2\x17.protocol.v1.RepositoryR\frepositories\x12\x16\n" +
+	"\x06owners\x18\x03 \x03(\tR\x06owners\"U\n" +
+	"\n" +
+	"Repository\x12\x12\n" +
+	"\x04name\x18\x01 \x01(\tR\x04name\x12\x18\n" +
+	"\aprivate\x18\x02 \x01(\bR\aprivate\x12\x19\n" +
+	"\btaken_by\x18\x03 \x01(\tR\atakenBy\"\n" +
 	"\n" +
 	"\bRepoList\"J\n" +
 	"\x05Repos\x12\x14\n" +
@@ -752,29 +961,33 @@ func file_protocol_v1_projects_proto_rawDescGZIP() []byte {
 	return file_protocol_v1_projects_proto_rawDescData
 }
 
-var file_protocol_v1_projects_proto_msgTypes = make([]protoimpl.MessageInfo, 10)
+var file_protocol_v1_projects_proto_msgTypes = make([]protoimpl.MessageInfo, 13)
 var file_protocol_v1_projects_proto_goTypes = []any{
-	(*ProjectCreate)(nil), // 0: protocol.v1.ProjectCreate
-	(*ProjectUpdate)(nil), // 1: protocol.v1.ProjectUpdate
-	(*RepoList)(nil),      // 2: protocol.v1.RepoList
-	(*Repos)(nil),         // 3: protocol.v1.Repos
-	(*RepoItem)(nil),      // 4: protocol.v1.RepoItem
-	(*ProjectList)(nil),   // 5: protocol.v1.ProjectList
-	(*ProjectRead)(nil),   // 6: protocol.v1.ProjectRead
-	(*ProjectFlags)(nil),  // 7: protocol.v1.ProjectFlags
-	(*ProjectResult)(nil), // 8: protocol.v1.ProjectResult
-	(*Projects)(nil),      // 9: protocol.v1.Projects
-	(*Project)(nil),       // 10: protocol.v1.Project
+	(*ProjectCreate)(nil),  // 0: protocol.v1.ProjectCreate
+	(*ProjectUpdate)(nil),  // 1: protocol.v1.ProjectUpdate
+	(*RepositoryList)(nil), // 2: protocol.v1.RepositoryList
+	(*Repositories)(nil),   // 3: protocol.v1.Repositories
+	(*Repository)(nil),     // 4: protocol.v1.Repository
+	(*RepoList)(nil),       // 5: protocol.v1.RepoList
+	(*Repos)(nil),          // 6: protocol.v1.Repos
+	(*RepoItem)(nil),       // 7: protocol.v1.RepoItem
+	(*ProjectList)(nil),    // 8: protocol.v1.ProjectList
+	(*ProjectRead)(nil),    // 9: protocol.v1.ProjectRead
+	(*ProjectFlags)(nil),   // 10: protocol.v1.ProjectFlags
+	(*ProjectResult)(nil),  // 11: protocol.v1.ProjectResult
+	(*Projects)(nil),       // 12: protocol.v1.Projects
+	(*Project)(nil),        // 13: protocol.v1.Project
 }
 var file_protocol_v1_projects_proto_depIdxs = []int32{
-	4,  // 0: protocol.v1.Repos.items:type_name -> protocol.v1.RepoItem
-	10, // 1: protocol.v1.ProjectResult.project:type_name -> protocol.v1.Project
-	10, // 2: protocol.v1.Projects.projects:type_name -> protocol.v1.Project
-	3,  // [3:3] is the sub-list for method output_type
-	3,  // [3:3] is the sub-list for method input_type
-	3,  // [3:3] is the sub-list for extension type_name
-	3,  // [3:3] is the sub-list for extension extendee
-	0,  // [0:3] is the sub-list for field type_name
+	4,  // 0: protocol.v1.Repositories.repositories:type_name -> protocol.v1.Repository
+	7,  // 1: protocol.v1.Repos.items:type_name -> protocol.v1.RepoItem
+	13, // 2: protocol.v1.ProjectResult.project:type_name -> protocol.v1.Project
+	13, // 3: protocol.v1.Projects.projects:type_name -> protocol.v1.Project
+	4,  // [4:4] is the sub-list for method output_type
+	4,  // [4:4] is the sub-list for method input_type
+	4,  // [4:4] is the sub-list for extension type_name
+	4,  // [4:4] is the sub-list for extension extendee
+	0,  // [0:4] is the sub-list for field type_name
 }
 
 func init() { file_protocol_v1_projects_proto_init() }
@@ -783,14 +996,14 @@ func file_protocol_v1_projects_proto_init() {
 		return
 	}
 	file_protocol_v1_common_proto_init()
-	file_protocol_v1_projects_proto_msgTypes[7].OneofWrappers = []any{}
+	file_protocol_v1_projects_proto_msgTypes[10].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_protocol_v1_projects_proto_rawDesc), len(file_protocol_v1_projects_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   10,
+			NumMessages:   13,
 			NumExtensions: 0,
 			NumServices:   0,
 		},

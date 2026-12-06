@@ -37,7 +37,7 @@ const workerBasic = `{"rules":[
 func TestChatToThreadToReport(t *testing.T) {
 	b := stack.StartBroker(t, stack.Options{})
 	_, app := b.Owner()
-	pr := app.Do(&pb.Request_ProjectCreate{ProjectCreate: &pb.ProjectCreate{Name: "Site"}}).GetProject().GetProject()
+	pr := app.Do(&pb.Request_ProjectCreate{ProjectCreate: &pb.ProjectCreate{Repository: stack.NewRepository("project"), MakeRepository: true, Name: "Site"}}).GetProject().GetProject()
 	chat := "chat:" + pr.Id
 	app.Subscribe(chat, "fleet", "inbox")
 	b.StartCoordinator(coordBasic)

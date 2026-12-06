@@ -85,9 +85,20 @@ final class Broker: @unchecked Sendable {
     @discardableResult
     func `do`(_ req: JSON) async throws -> JSON { try await Stack.call("/broker/\(id)/do", req) }
 
-    func project(_ name: String, env: String = "dev", repos: [String] = []) async throws -> String {
-        let r = try await self.do(["projectCreate": ["name": name, "env": env, "repos": repos]])
+    /// A new project, in a new private repository the broker's GitHub App makes (ADR 0009: one repository a project).
+    func project(_ name: String, env: String = "dev") async throws -> String {
+        let slug = name.lowercased().split { !$0.isLetter && !$0.isNumber }.joined(separator: "-")
+        let repository = "acme/\(slug.isEmpty ? "project" : slug)-\(UInt32.random(in: 0..<0xFFFFFF))"
+        let r = try await self.do([
+            "projectCreate": ["name": name, "env": env, "repository": repository, "makeRepository": true]
+        ])
         return ((r["project"] as? JSON)?["project"] as? JSON)?["id"] as? String ?? ""
+    }
+
+    /// Makes a repository on the fake GitHub, as a person does by hand; the broker's GitHub App reaches it.
+    @discardableResult
+    func repository(_ name: String) async throws -> String {
+        try await Stack.call("/broker/\(id)/repository", ["name": name])["repository"] as? String ?? ""
     }
 
     func projectNames() async throws -> [String] {

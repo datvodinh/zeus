@@ -40,7 +40,7 @@ func TestAPullRequestOfAProjectOnItsComputer(t *testing.T) {
 			on = mc.Id
 		}
 	}
-	pr := app.Do(&pb.Request_ProjectCreate{ProjectCreate: &pb.ProjectCreate{Name: "Web", Repos: []string{"acme/web"}, CoordinatorMachine: on}}).GetProject().GetProject()
+	pr := app.Do(&pb.Request_ProjectCreate{ProjectCreate: &pb.ProjectCreate{Repository: "acme/web", Name: "Web", CoordinatorMachine: on}}).GetProject().GetProject()
 	app.Subscribe("chat:" + pr.Id)
 
 	th := kit.StartThread(t, app, pr.Id, "start: fix")

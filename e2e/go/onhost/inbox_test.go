@@ -24,7 +24,7 @@ func TestAnApprovalOfAProjectOnItsComputer(t *testing.T) {
 			host = mc.Id
 		}
 	}
-	pr := app.Do(&pb.Request_ProjectCreate{ProjectCreate: &pb.ProjectCreate{Name: "Ops", CoordinatorMachine: host}}).GetProject().GetProject()
+	pr := app.Do(&pb.Request_ProjectCreate{ProjectCreate: &pb.ProjectCreate{Repository: stack.NewRepository("project"), MakeRepository: true, Name: "Ops", CoordinatorMachine: host}}).GetProject().GetProject()
 	app.Subscribe("chat:" + pr.Id)
 
 	th := kit.StartThread(t, app, pr.Id, "start: push")

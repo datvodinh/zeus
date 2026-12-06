@@ -19,7 +19,7 @@ func TestANewProjectWithNoComputerNamedStartsOnOne(t *testing.T) {
 	b.StartCoordinator(coordStreaming)
 	host := machine(t, app, stack.CoordinatorName)
 
-	pr := app.Do(&pb.Request_ProjectCreate{ProjectCreate: &pb.ProjectCreate{Name: "Launch"}}).GetProject().GetProject()
+	pr := app.Do(&pb.Request_ProjectCreate{ProjectCreate: &pb.ProjectCreate{Repository: stack.NewRepository("project"), MakeRepository: true, Name: "Launch"}}).GetProject().GetProject()
 	if pr.GetId() == "" || pr.CoordinatorMachine != host.Id {
 		t.Fatalf("the new project is on the coordinator's computer %s: %v", host.Id, pr)
 	}
@@ -49,7 +49,7 @@ func TestAProjectMadeBeforeAnyComputerGoesToTheFirstOne(t *testing.T) {
 	b := stack.StartBroker(t, stack.Options{})
 	_, app := b.Owner()
 	app.Subscribe("projects")
-	pr := app.Do(&pb.Request_ProjectCreate{ProjectCreate: &pb.ProjectCreate{Name: "Early"}}).GetProject().GetProject()
+	pr := app.Do(&pb.Request_ProjectCreate{ProjectCreate: &pb.ProjectCreate{Repository: stack.NewRepository("project"), MakeRepository: true, Name: "Early"}}).GetProject().GetProject()
 	if pr.CoordinatorMachine != "" || pr.CoordinatorState != "no_host" {
 		t.Fatalf("a project with no computer to take: %q %q", pr.CoordinatorMachine, pr.CoordinatorState)
 	}

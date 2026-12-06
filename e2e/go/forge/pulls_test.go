@@ -48,7 +48,7 @@ func startPulls(t *testing.T, worker string) *pullStack {
 	gh := codehost.Start(t, "acme", "web", "billing")
 	b := stack.StartBroker(t, stack.Options{Env: append(gh.Env(), "BROKER_PULL_POLL=1s", "BROKER_PULL_IDLE=1h")})
 	br, app := b.Owner()
-	pr := app.Do(&pb.Request_ProjectCreate{ProjectCreate: &pb.ProjectCreate{Name: "Web", Repos: []string{"Acme/Web"}}}).GetProject().GetProject()
+	pr := app.Do(&pb.Request_ProjectCreate{ProjectCreate: &pb.ProjectCreate{Repository: "Acme/Web", Name: "Web"}}).GetProject().GetProject()
 	app.Subscribe("chat:"+pr.Id, "fleet", "inbox")
 	b.StartCoordinator(pullCoord)
 	checkout := gh.Checkout("acme/web")
@@ -233,7 +233,7 @@ func TestPullRequestsNamedByAddress(t *testing.T) {
 	}
 
 	// Another project's, a repository outside, and a number GitHub does not have.
-	other := s.app.Do(&pb.Request_ProjectCreate{ProjectCreate: &pb.ProjectCreate{Name: "Other"}}).GetProject().GetProject()
+	other := s.app.Do(&pb.Request_ProjectCreate{ProjectCreate: &pb.ProjectCreate{Repository: stack.NewRepository("project"), MakeRepository: true, Name: "Other"}}).GetProject().GetProject()
 	for _, g := range []*pb.PrGet{
 		{Project: other.Id, Repo: "acme/web", Number: 7},
 		{Project: s.pr.Id, Repo: "acme/billing", Number: 1},

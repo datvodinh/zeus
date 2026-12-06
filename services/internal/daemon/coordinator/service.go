@@ -36,6 +36,9 @@ type Config struct {
 	Home string
 	// OpenGrant opens a shared sign-in sealed for this computer.
 	OpenGrant func(l *pb.Lease, harness, ref string) (*pb.LoginGrant, error)
+	// Clones holds the clone of each project's repository this computer coordinates (<state>/project/repos).
+	// Empty keeps none.
+	Clones string
 }
 
 // Service runs the coordinator turns ("wakes") the broker hands this computer.
@@ -47,6 +50,10 @@ type Service struct {
 	// signing is set while the host's ChatGPT sign-in runs (one at a time).
 	signMu  sync.Mutex
 	signing bool
+	// cloning has the projects whose clone is being made or fetched now.
+	cloneMu sync.Mutex
+	cloning map[string]bool
+	clones  sync.WaitGroup
 }
 
 // New makes a service. Home is required: the daemon keeps it under its state folder.
@@ -60,7 +67,7 @@ func New(cfg Config, log *slog.Logger) *Service {
 	if cfg.WakeTimeout == 0 {
 		cfg.WakeTimeout = 5 * time.Minute
 	}
-	return &Service{cfg: cfg, log: log}
+	return &Service{cfg: cfg, log: log, cloning: map[string]bool{}}
 }
 
 // Count is how many wakes run now.
@@ -129,6 +136,7 @@ func (s *Service) RunWake(ctx context.Context, conn *wire.Conn, w *pb.Wake) {
 		done.Error = err.Error()
 		return
 	}
+	s.keepClone(ctx, conn, w.Project)
 	env, home, err := s.hostLogin(ctx, conn, w.Id, host)
 	if err != nil {
 		done.Outcome, done.Error = "no_login", err.Error()

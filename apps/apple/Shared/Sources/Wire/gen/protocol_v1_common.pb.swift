@@ -88,7 +88,8 @@ public nonisolated struct Protocol_V1_Project: @unchecked Sendable {
     set {_uniqueStorage()._needsYou = newValue}
   }
 
-  /// Repositories the project works in (owner/name).
+  /// Repositories the project works in (owner/name). Kept for apps not yet updated: it holds `repository` alone
+  /// once the project has one (ADR 0009).
   public var repos: [String] {
     get {_storage._repos}
     set {_uniqueStorage()._repos = newValue}
@@ -212,6 +213,13 @@ public nonisolated struct Protocol_V1_Project: @unchecked Sendable {
   public var restoringOn: String {
     get {_storage._restoringOn}
     set {_uniqueStorage()._restoringOn = newValue}
+  }
+
+  /// The project's one GitHub repository (owner/name), where its work and its durable state are kept (ADR 0009). Empty
+  /// only for a project made before it, until you choose one.
+  public var repository: String {
+    get {_storage._repository}
+    set {_uniqueStorage()._repository = newValue}
   }
 
   public var unknownFields = SwiftProtobuf.UnknownStorage()
@@ -556,11 +564,90 @@ public nonisolated struct Protocol_V1_Machine: @unchecked Sendable {
     set {_uniqueStorage()._hostedProjects = newValue}
   }
 
+  /// Its hardware, as it says at each connect. Unset for a daemon too old to say.
+  public var hardware: Protocol_V1_MachineHardware {
+    get {_storage._hardware ?? Protocol_V1_MachineHardware()}
+    set {_uniqueStorage()._hardware = newValue}
+  }
+  /// Returns true if `hardware` has been explicitly set.
+  public var hasHardware: Bool {_storage._hardware != nil}
+  /// Clears the value of `hardware`. Subsequent reads from it will return its default value.
+  public mutating func clearHardware() {_uniqueStorage()._hardware = nil}
+
+  /// How busy it is, from its last heartbeat. Unset while it is offline or has not said.
+  public var load: Protocol_V1_MachineLoad {
+    get {_storage._load ?? Protocol_V1_MachineLoad()}
+    set {_uniqueStorage()._load = newValue}
+  }
+  /// Returns true if `load` has been explicitly set.
+  public var hasLoad: Bool {_storage._load != nil}
+  /// Clears the value of `load`. Subsequent reads from it will return its default value.
+  public mutating func clearLoad() {_uniqueStorage()._load = nil}
+
+  /// What you wrote about it. The coordinator reads it with the fleet.
+  public var description_p: String {
+    get {_storage._description_p}
+    set {_uniqueStorage()._description_p = newValue}
+  }
+
+  /// Free "key=value" labels you gave it. Shown only: placement does not read them.
+  public var labels: [String] {
+    get {_storage._labels}
+    set {_uniqueStorage()._labels = newValue}
+  }
+
+  /// It can run an editor (VS Code) for you: its daemon was started with one. See EditorOpen.
+  public var editor: Bool {
+    get {_storage._editor}
+    set {_uniqueStorage()._editor = newValue}
+  }
+
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public init() {}
 
   fileprivate var _storage = _StorageClass.defaultInstance
+}
+
+/// MachineHardware is what a computer has, as its daemon reads it. A field it could not read is empty or 0.
+public nonisolated struct Protocol_V1_MachineHardware: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  /// The processor's name, e.g. "Apple M2 Ultra".
+  public var cpu: String = String()
+
+  public var cores: Int32 = 0
+
+  public var memoryBytes: Int64 = 0
+
+  /// The disk the daemon's home folder is on.
+  public var diskBytes: Int64 = 0
+
+  /// The graphics processor's name; empty when there is none it knows.
+  public var gpu: String = String()
+
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  public init() {}
+}
+
+/// MachineLoad is how busy a computer is right now. A share is 0..1; below 0 means the daemon could not tell.
+public nonisolated struct Protocol_V1_MachineLoad: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  public var cpu: Double = 0
+
+  public var memory: Double = 0
+
+  public var diskFreeBytes: Int64 = 0
+
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  public init() {}
 }
 
 /// MachineScreen is what Machines > computer > Screen offers.
@@ -1143,7 +1230,7 @@ nonisolated extension Protocol_V1_Needs: SwiftProtobuf.Message, SwiftProtobuf._M
 
 nonisolated extension Protocol_V1_Project: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".Project"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}id\0\u{1}name\0\u{1}instructions\0\u{3}created_ms\0\u{3}needs_you\0\u{1}repos\0\u{1}machines\0\u{1}env\0\u{3}open_threads\0\u{3}session_visibility\0\u{1}icon\0\u{1}color\0\u{3}active_threads\0\u{1}avatar\0\u{3}last_message\0\u{1}unread\0\u{3}open_questions\0\u{1}pinned\0\u{1}muted\0\u{1}archived\0\u{3}coordinator_machine\0\u{3}coordinator_state\0\u{3}coordinator_standby\0\u{3}standby_for\0\u{3}restoring_on\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}id\0\u{1}name\0\u{1}instructions\0\u{3}created_ms\0\u{3}needs_you\0\u{1}repos\0\u{1}machines\0\u{1}env\0\u{3}open_threads\0\u{3}session_visibility\0\u{1}icon\0\u{1}color\0\u{3}active_threads\0\u{1}avatar\0\u{3}last_message\0\u{1}unread\0\u{3}open_questions\0\u{1}pinned\0\u{1}muted\0\u{1}archived\0\u{3}coordinator_machine\0\u{3}coordinator_state\0\u{3}coordinator_standby\0\u{3}standby_for\0\u{3}restoring_on\0\u{2}\u{5}repository\0")
 
   fileprivate class _StorageClass {
     var _id: String = String()
@@ -1171,6 +1258,7 @@ nonisolated extension Protocol_V1_Project: SwiftProtobuf.Message, SwiftProtobuf.
     var _coordinatorStandby: String = String()
     var _standbyFor: String = String()
     var _restoringOn: String = String()
+    var _repository: String = String()
 
       // This property is used as the initial default value for new instances of the type.
       // The type itself is protecting the reference to its storage via CoW semantics.
@@ -1206,6 +1294,7 @@ nonisolated extension Protocol_V1_Project: SwiftProtobuf.Message, SwiftProtobuf.
       _coordinatorStandby = source._coordinatorStandby
       _standbyFor = source._standbyFor
       _restoringOn = source._restoringOn
+      _repository = source._repository
     }
   }
 
@@ -1249,6 +1338,7 @@ nonisolated extension Protocol_V1_Project: SwiftProtobuf.Message, SwiftProtobuf.
         case 23: try { try decoder.decodeSingularStringField(value: &_storage._coordinatorStandby) }()
         case 24: try { try decoder.decodeSingularStringField(value: &_storage._standbyFor) }()
         case 25: try { try decoder.decodeSingularStringField(value: &_storage._restoringOn) }()
+        case 30: try { try decoder.decodeSingularStringField(value: &_storage._repository) }()
         default: break
         }
       }
@@ -1336,6 +1426,9 @@ nonisolated extension Protocol_V1_Project: SwiftProtobuf.Message, SwiftProtobuf.
       if !_storage._restoringOn.isEmpty {
         try visitor.visitSingularStringField(value: _storage._restoringOn, fieldNumber: 25)
       }
+      if !_storage._repository.isEmpty {
+        try visitor.visitSingularStringField(value: _storage._repository, fieldNumber: 30)
+      }
     }
     try unknownFields.traverse(visitor: &visitor)
   }
@@ -1370,6 +1463,7 @@ nonisolated extension Protocol_V1_Project: SwiftProtobuf.Message, SwiftProtobuf.
         if _storage._coordinatorStandby != rhs_storage._coordinatorStandby {return false}
         if _storage._standbyFor != rhs_storage._standbyFor {return false}
         if _storage._restoringOn != rhs_storage._restoringOn {return false}
+        if _storage._repository != rhs_storage._repository {return false}
         return true
       }
       if !storagesAreEqual {return false}
@@ -1725,7 +1819,7 @@ nonisolated extension Protocol_V1_Run: SwiftProtobuf.Message, SwiftProtobuf._Mes
 
 nonisolated extension Protocol_V1_Machine: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".Machine"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}id\0\u{1}name\0\u{1}role\0\u{1}env\0\u{1}os\0\u{1}arch\0\u{1}apps\0\u{1}harnesses\0\u{1}status\0\u{1}online\0\u{1}activity\0\u{3}last_seen_ms\0\u{1}repos\0\u{1}version\0\u{1}sandbox\0\u{3}host_scripts\0\u{1}commands\0\u{3}last_active_ms\0\u{1}screen\0\u{3}can_host\0\u{3}host_blocker\0\u{3}hosted_projects\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}id\0\u{1}name\0\u{1}role\0\u{1}env\0\u{1}os\0\u{1}arch\0\u{1}apps\0\u{1}harnesses\0\u{1}status\0\u{1}online\0\u{1}activity\0\u{3}last_seen_ms\0\u{1}repos\0\u{1}version\0\u{1}sandbox\0\u{3}host_scripts\0\u{1}commands\0\u{3}last_active_ms\0\u{1}screen\0\u{3}can_host\0\u{3}host_blocker\0\u{3}hosted_projects\0\u{1}hardware\0\u{1}load\0\u{1}description\0\u{1}labels\0\u{1}editor\0")
 
   fileprivate class _StorageClass {
     var _id: String = String()
@@ -1750,6 +1844,11 @@ nonisolated extension Protocol_V1_Machine: SwiftProtobuf.Message, SwiftProtobuf.
     var _canHost: Bool = false
     var _hostBlocker: String = String()
     var _hostedProjects: [String] = []
+    var _hardware: Protocol_V1_MachineHardware? = nil
+    var _load: Protocol_V1_MachineLoad? = nil
+    var _description_p: String = String()
+    var _labels: [String] = []
+    var _editor: Bool = false
 
       // This property is used as the initial default value for new instances of the type.
       // The type itself is protecting the reference to its storage via CoW semantics.
@@ -1782,6 +1881,11 @@ nonisolated extension Protocol_V1_Machine: SwiftProtobuf.Message, SwiftProtobuf.
       _canHost = source._canHost
       _hostBlocker = source._hostBlocker
       _hostedProjects = source._hostedProjects
+      _hardware = source._hardware
+      _load = source._load
+      _description_p = source._description_p
+      _labels = source._labels
+      _editor = source._editor
     }
   }
 
@@ -1822,6 +1926,11 @@ nonisolated extension Protocol_V1_Machine: SwiftProtobuf.Message, SwiftProtobuf.
         case 20: try { try decoder.decodeSingularBoolField(value: &_storage._canHost) }()
         case 21: try { try decoder.decodeSingularStringField(value: &_storage._hostBlocker) }()
         case 22: try { try decoder.decodeRepeatedStringField(value: &_storage._hostedProjects) }()
+        case 23: try { try decoder.decodeSingularMessageField(value: &_storage._hardware) }()
+        case 24: try { try decoder.decodeSingularMessageField(value: &_storage._load) }()
+        case 25: try { try decoder.decodeSingularStringField(value: &_storage._description_p) }()
+        case 26: try { try decoder.decodeRepeatedStringField(value: &_storage._labels) }()
+        case 27: try { try decoder.decodeSingularBoolField(value: &_storage._editor) }()
         default: break
         }
       }
@@ -1900,6 +2009,21 @@ nonisolated extension Protocol_V1_Machine: SwiftProtobuf.Message, SwiftProtobuf.
       if !_storage._hostedProjects.isEmpty {
         try visitor.visitRepeatedStringField(value: _storage._hostedProjects, fieldNumber: 22)
       }
+      try { if let v = _storage._hardware {
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 23)
+      } }()
+      try { if let v = _storage._load {
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 24)
+      } }()
+      if !_storage._description_p.isEmpty {
+        try visitor.visitSingularStringField(value: _storage._description_p, fieldNumber: 25)
+      }
+      if !_storage._labels.isEmpty {
+        try visitor.visitRepeatedStringField(value: _storage._labels, fieldNumber: 26)
+      }
+      if _storage._editor != false {
+        try visitor.visitSingularBoolField(value: _storage._editor, fieldNumber: 27)
+      }
     }
     try unknownFields.traverse(visitor: &visitor)
   }
@@ -1931,10 +2055,105 @@ nonisolated extension Protocol_V1_Machine: SwiftProtobuf.Message, SwiftProtobuf.
         if _storage._canHost != rhs_storage._canHost {return false}
         if _storage._hostBlocker != rhs_storage._hostBlocker {return false}
         if _storage._hostedProjects != rhs_storage._hostedProjects {return false}
+        if _storage._hardware != rhs_storage._hardware {return false}
+        if _storage._load != rhs_storage._load {return false}
+        if _storage._description_p != rhs_storage._description_p {return false}
+        if _storage._labels != rhs_storage._labels {return false}
+        if _storage._editor != rhs_storage._editor {return false}
         return true
       }
       if !storagesAreEqual {return false}
     }
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+nonisolated extension Protocol_V1_MachineHardware: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".MachineHardware"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}cpu\0\u{1}cores\0\u{3}memory_bytes\0\u{3}disk_bytes\0\u{1}gpu\0")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularStringField(value: &self.cpu) }()
+      case 2: try { try decoder.decodeSingularInt32Field(value: &self.cores) }()
+      case 3: try { try decoder.decodeSingularInt64Field(value: &self.memoryBytes) }()
+      case 4: try { try decoder.decodeSingularInt64Field(value: &self.diskBytes) }()
+      case 5: try { try decoder.decodeSingularStringField(value: &self.gpu) }()
+      default: break
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    if !self.cpu.isEmpty {
+      try visitor.visitSingularStringField(value: self.cpu, fieldNumber: 1)
+    }
+    if self.cores != 0 {
+      try visitor.visitSingularInt32Field(value: self.cores, fieldNumber: 2)
+    }
+    if self.memoryBytes != 0 {
+      try visitor.visitSingularInt64Field(value: self.memoryBytes, fieldNumber: 3)
+    }
+    if self.diskBytes != 0 {
+      try visitor.visitSingularInt64Field(value: self.diskBytes, fieldNumber: 4)
+    }
+    if !self.gpu.isEmpty {
+      try visitor.visitSingularStringField(value: self.gpu, fieldNumber: 5)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: Protocol_V1_MachineHardware, rhs: Protocol_V1_MachineHardware) -> Bool {
+    if lhs.cpu != rhs.cpu {return false}
+    if lhs.cores != rhs.cores {return false}
+    if lhs.memoryBytes != rhs.memoryBytes {return false}
+    if lhs.diskBytes != rhs.diskBytes {return false}
+    if lhs.gpu != rhs.gpu {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+nonisolated extension Protocol_V1_MachineLoad: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".MachineLoad"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}cpu\0\u{1}memory\0\u{3}disk_free_bytes\0")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularDoubleField(value: &self.cpu) }()
+      case 2: try { try decoder.decodeSingularDoubleField(value: &self.memory) }()
+      case 3: try { try decoder.decodeSingularInt64Field(value: &self.diskFreeBytes) }()
+      default: break
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    if self.cpu.bitPattern != 0 {
+      try visitor.visitSingularDoubleField(value: self.cpu, fieldNumber: 1)
+    }
+    if self.memory.bitPattern != 0 {
+      try visitor.visitSingularDoubleField(value: self.memory, fieldNumber: 2)
+    }
+    if self.diskFreeBytes != 0 {
+      try visitor.visitSingularInt64Field(value: self.diskFreeBytes, fieldNumber: 3)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: Protocol_V1_MachineLoad, rhs: Protocol_V1_MachineLoad) -> Bool {
+    if lhs.cpu != rhs.cpu {return false}
+    if lhs.memory != rhs.memory {return false}
+    if lhs.diskFreeBytes != rhs.diskFreeBytes {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }

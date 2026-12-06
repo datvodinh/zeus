@@ -45,6 +45,14 @@ func (g forgeGitHub) ChecksToken(ctx context.Context, repos []string) (string, e
 
 func (g forgeGitHub) On(repo, token string) seam.Repo { return github.On(g.api, repo, token) }
 
+func (g forgeGitHub) Repositories(ctx context.Context) ([]seam.RepoInfo, []string, error) {
+	return g.app.Repositories(ctx)
+}
+
+func (g forgeGitHub) MakeRepository(ctx context.Context, owner, name string) error {
+	return g.app.MakeRepository(ctx, owner, name)
+}
+
 // controlHost is what the project side asks of the control side beyond the seam's services (side.Control).
 type controlHost struct{ s *Server }
 

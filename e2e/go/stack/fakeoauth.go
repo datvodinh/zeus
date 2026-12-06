@@ -16,13 +16,17 @@ import (
 	"math/big"
 	"net/http"
 	"net/http/httptest"
+	"net/http/httputil"
 	"net/url"
 	"os"
 	"path/filepath"
 	"strconv"
+	"strings"
 	"sync"
 	"testing"
 	"time"
+
+	"example.com/app/e2e/codehost"
 )
 
 // FakeGitHub stands in for github.com and api.github.com: authorize answers at once with a code for User.
@@ -33,6 +37,9 @@ type FakeGitHub struct {
 	Token string
 	// Scopes records the scope of every authorize request.
 	Scopes []string
+	// Host is the GitHub App's side of the same GitHub: every path sign-in does not use goes to it, since a broker
+	// has one GitHub address for both.
+	Host *codehost.Host
 }
 
 // GitHubUser is what /user returns.
@@ -74,6 +81,9 @@ func StartFakeGitHub(t testing.TB, u GitHubUser) *FakeGitHub {
 		w.Header().Set("Content-Type", "application/json")
 		_ = json.NewEncoder(w).Encode(g.User)
 	})
+	g.Host = codehost.Start(t, RepoOwner, "web")
+	app, _ := url.Parse(g.Host.Srv.URL)
+	mux.Handle("/", httputil.NewSingleHostReverseProxy(app))
 	s := httptest.NewServer(mux)
 	t.Cleanup(s.Close)
 	g.URL = s.URL
@@ -82,7 +92,13 @@ func StartFakeGitHub(t testing.TB, u GitHubUser) *FakeGitHub {
 
 // Env is the broker configuration that points GitHub sign-in at the fake.
 func (g *FakeGitHub) Env() []string {
-	return []string{"BROKER_GITHUB_CLIENT_ID=fake-client", "BROKER_GITHUB_CLIENT_SECRET=fake-secret", "BROKER_GITHUB_WEB_URL=" + g.URL, "BROKER_GITHUB_API_URL=" + g.URL}
+	env := []string{"BROKER_GITHUB_CLIENT_ID=fake-client", "BROKER_GITHUB_CLIENT_SECRET=fake-secret", "BROKER_GITHUB_WEB_URL=" + g.URL, "BROKER_GITHUB_API_URL=" + g.URL}
+	for _, e := range g.Host.Env() {
+		if strings.HasPrefix(e, "BROKER_GITHUB_APP_") {
+			env = append(env, e)
+		}
+	}
+	return env
 }
 
 // FakeApple stands in for appleid.apple.com: authorize posts a code back (form_post), token returns an RS256 id_token.

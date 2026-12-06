@@ -50,6 +50,7 @@ test("first run: claim with the setup link, email code, connect Claude, pair a c
 
   // First project, then its empty chat.
   await page.getByTestId("project-name").fill("Billing web");
+  await page.getByTestId("make-repository").click();
   await page.getByTestId("sheet-primary").click();
   await expect(page.getByTestId("title")).toHaveText("Billing web");
   await expect(page.getByTestId("sidebar")).toContainText("Billing web");

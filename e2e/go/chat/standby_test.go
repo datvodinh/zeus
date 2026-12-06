@@ -25,7 +25,7 @@ func TestChooseTheStandbyComputer(t *testing.T) {
 	b.Pair(app, stack.MachineOpts{Name: "db-node", Role: "capability", Commands: nodeCommands})
 	lm, cm, node := machineNamed(t, app, "linux-1"), machineNamed(t, app, stack.CoordinatorName), machineNamed(t, app, "db-node")
 
-	pr := app.Do(&pb.Request_ProjectCreate{ProjectCreate: &pb.ProjectCreate{Name: "Kept", CoordinatorMachine: cm.Id}}).GetProject().GetProject()
+	pr := app.Do(&pb.Request_ProjectCreate{ProjectCreate: &pb.ProjectCreate{Repository: stack.NewRepository("project"), MakeRepository: true, Name: "Kept", CoordinatorMachine: cm.Id}}).GetProject().GetProject()
 	if pr.CoordinatorStandby != "" || pr.StandbyFor != "" {
 		t.Fatalf("a new project has no standby: %q %q", pr.CoordinatorStandby, pr.StandbyFor)
 	}
@@ -103,7 +103,7 @@ func TestTheStandbyKeepsACopy(t *testing.T) {
 	linux := b.Pair(app, stack.MachineOpts{Name: "linux-1", Role: "code", Scenario: strings.Replace(sayHello, "%s", "linux-1", 1)})
 	lm, cm := machineNamed(t, app, "linux-1"), machineNamed(t, app, stack.CoordinatorName)
 
-	pr := app.Do(&pb.Request_ProjectCreate{ProjectCreate: &pb.ProjectCreate{Name: "Kept", CoordinatorMachine: cm.Id}}).GetProject().GetProject()
+	pr := app.Do(&pb.Request_ProjectCreate{ProjectCreate: &pb.ProjectCreate{Repository: stack.NewRepository("project"), MakeRepository: true, Name: "Kept", CoordinatorMachine: cm.Id}}).GetProject().GetProject()
 	app.Do(&pb.Request_ProjectUpdate{ProjectUpdate: &pb.ProjectUpdate{Id: pr.Id, Name: "Kept", CoordinatorStandby: lm.Id}})
 	first := ""
 	stack.Eventually(t, 60*time.Second, "the standby has a copy", func() bool {

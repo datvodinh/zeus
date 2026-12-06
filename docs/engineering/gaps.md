@@ -58,12 +58,13 @@ that end in `apps/client` are that.
 
 ## Git as the source of truth (ADR 0009, 2026-12-06)
 
-[ADR 0009](adr/0009-git-is-the-source-of-truth.md) is accepted and not built. The interaction contract still says
-what is built: each row's step changes its contract section too (the ADR's "What this changes").
+[ADR 0009](adr/0009-git-is-the-source-of-truth.md) is accepted, and its first phase (one repository a project) is
+built. The interaction contract still says what is built: each row's step changes its contract section too (the
+ADR's "What this changes").
 
 | Gap | Design | Built |
 | --- | --- | --- |
-| One repository a project | Every project has exactly one git repository on your git host, and it is required | A project has a list of repositories, which may be empty (contract 20); a run's folder is a git worktree or a plain folder ([overview.md](../product/overview.md)) |
+| One repository a project | Every project has exactly one git repository on your git host, and it is required | Built for new projects: `project.create` needs one repository the broker's GitHub App reaches and may push to, or has the App make it, and no two projects share one; the coordinator's computer keeps a clone ([machines.md](../product/machines.md#the-projects-clone)). A project made before may still have none or several until it chooses one (the chat's banner on the web; the Apple apps have no banner yet), and its threads run as they did. The App makes a repository in an organization only, as GitHub allows. `repos` stays on the wire until the apps read `repository` only |
 | One S3 folder a project | Every project's assets are a folder in an S3 bucket | Project files are sealed blobs per project, on the broker's disk unless `-s3` is given ([run-a-broker.md](../product/run-a-broker.md#s3)) |
 | Durable state in `.zeus/` | Memory, schedules, policy, the project's instructions and thread summaries are Markdown or YAML in `.zeus/` in the project's repository; only the live streams (chat, the event log) stay in the records database | All of it is rows in the records database on the coordinator's computer ([machines.md](../product/machines.md#records)), and nothing of a project's state is written to its repository |
 | Memory as files, a project's only | Memory is files a person can read and review; there is no workspace memory | "Memory is entries, not files" (`memory_entries`, `memory_versions`), with workspace entries every project sees; the `memory/` files in the project folder are rendered from them and read-only ([coordinator.md](../product/coordinator.md#project-memory)) |

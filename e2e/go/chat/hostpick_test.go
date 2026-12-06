@@ -66,13 +66,13 @@ func TestChooseTheCoordinatorsComputer(t *testing.T) {
 	}
 
 	for what, id := range map[string]string{"a capability node": node.Id, "a computer that does not exist": "m_nope"} {
-		if _, err := app.Try(&pb.Request_ProjectCreate{ProjectCreate: &pb.ProjectCreate{Name: "Nope", CoordinatorMachine: id}}); err == nil || !strings.Contains(err.Error(), "bad_request") {
+		if _, err := app.Try(&pb.Request_ProjectCreate{ProjectCreate: &pb.ProjectCreate{Repository: stack.NewRepository("project"), MakeRepository: true, Name: "Nope", CoordinatorMachine: id}}); err == nil || !strings.Contains(err.Error(), "bad_request") {
 			t.Fatalf("a project on %s: %v", what, err)
 		}
 	}
 
 	// The chosen computer wins over the one paired as a coordinator.
-	pr := app.Do(&pb.Request_ProjectCreate{ProjectCreate: &pb.ProjectCreate{Name: "Chosen", CoordinatorMachine: lm.Id}}).GetProject().GetProject()
+	pr := app.Do(&pb.Request_ProjectCreate{ProjectCreate: &pb.ProjectCreate{Repository: stack.NewRepository("project"), MakeRepository: true, Name: "Chosen", CoordinatorMachine: lm.Id}}).GetProject().GetProject()
 	app.Subscribe("chat:" + pr.Id)
 	if pr.CoordinatorMachine != lm.Id || pr.CoordinatorState != "ready" {
 		t.Fatalf("new project: on %q, %q", pr.CoordinatorMachine, pr.CoordinatorState)
@@ -84,7 +84,7 @@ func TestChooseTheCoordinatorsComputer(t *testing.T) {
 	answered(t, app, pr.Id, "Hello from linux-1.")
 
 	// A project made with none starts on the computer its coordinator would take: the one paired as a coordinator.
-	free := app.Do(&pb.Request_ProjectCreate{ProjectCreate: &pb.ProjectCreate{Name: "Free"}}).GetProject().GetProject()
+	free := app.Do(&pb.Request_ProjectCreate{ProjectCreate: &pb.ProjectCreate{Repository: stack.NewRepository("project"), MakeRepository: true, Name: "Free"}}).GetProject().GetProject()
 	if free.CoordinatorMachine != cm.Id || free.CoordinatorState != "ready" {
 		t.Fatalf("a project with no computer chosen: %q %q", free.CoordinatorMachine, free.CoordinatorState)
 	}

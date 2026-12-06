@@ -23,7 +23,7 @@ func TestAProjectLivesOnItsComputer(t *testing.T) {
 			machine = m.Id
 		}
 	}
-	pr := app.Do(&pb.Request_ProjectCreate{ProjectCreate: &pb.ProjectCreate{Name: "Launch", CoordinatorMachine: machine}}).GetProject().GetProject()
+	pr := app.Do(&pb.Request_ProjectCreate{ProjectCreate: &pb.ProjectCreate{Repository: stack.NewRepository("project"), MakeRepository: true, Name: "Launch", CoordinatorMachine: machine}}).GetProject().GetProject()
 	if pr.GetId() == "" || pr.CoordinatorMachine != machine {
 		t.Fatalf("the new project: %v", pr)
 	}
@@ -78,7 +78,7 @@ func TestAProjectWhoseComputerIsOff(t *testing.T) {
 			machine = m.Id
 		}
 	}
-	pr := app.Do(&pb.Request_ProjectCreate{ProjectCreate: &pb.ProjectCreate{Name: "Launch", CoordinatorMachine: machine}}).GetProject().GetProject()
+	pr := app.Do(&pb.Request_ProjectCreate{ProjectCreate: &pb.ProjectCreate{Repository: stack.NewRepository("project"), MakeRepository: true, Name: "Launch", CoordinatorMachine: machine}}).GetProject().GetProject()
 	chat := "chat:" + pr.Id
 	app.Subscribe(chat)
 	app.Do(&pb.Request_ChatSend{ChatSend: &pb.ChatSend{Project: pr.Id, Text: "Plan the launch"}})

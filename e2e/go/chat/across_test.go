@@ -47,8 +47,8 @@ func TestCoordinatorsMessageEachOther(t *testing.T) {
 	b.StartCoordinator(alphaCoord)
 	b.Pair(app, stack.MachineOpts{Name: "second", Role: "coordinator", Scenario: betaCoord})
 	first, second := machineNamed(t, app, stack.CoordinatorName), machineNamed(t, app, "second")
-	alpha := app.Do(&pb.Request_ProjectCreate{ProjectCreate: &pb.ProjectCreate{Name: "Alpha", CoordinatorMachine: first.Id}}).GetProject().GetProject()
-	beta := app.Do(&pb.Request_ProjectCreate{ProjectCreate: &pb.ProjectCreate{Name: "Beta", CoordinatorMachine: second.Id}}).GetProject().GetProject()
+	alpha := app.Do(&pb.Request_ProjectCreate{ProjectCreate: &pb.ProjectCreate{Repository: stack.NewRepository("project"), MakeRepository: true, Name: "Alpha", CoordinatorMachine: first.Id}}).GetProject().GetProject()
+	beta := app.Do(&pb.Request_ProjectCreate{ProjectCreate: &pb.ProjectCreate{Repository: stack.NewRepository("project"), MakeRepository: true, Name: "Beta", CoordinatorMachine: second.Id}}).GetProject().GetProject()
 	if at := b.Strings(`SELECT machine_id FROM project_homes WHERE project_id = ANY($1) ORDER BY project_id`, []string{alpha.Id, beta.Id}); len(at) != 2 || at[0] == at[1] {
 		t.Fatalf("the two projects are on %v", at)
 	}

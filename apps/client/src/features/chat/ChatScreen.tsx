@@ -14,6 +14,7 @@ import { useWide } from "../../hooks/useWide.ts";
 import { hostHarnesses } from "../../lib/names.ts";
 import { navigate } from "../../lib/router.ts";
 import { toast } from "../../lib/toast.ts";
+import { ChooseRepository } from "./ChooseRepository.tsx";
 import { NewChat } from "./NewChat.tsx";
 
 // Project chat with the coordinator; on a wide screen the list beside it holds the coordinator and its agents.
@@ -21,7 +22,7 @@ import { NewChat } from "./NewChat.tsx";
 export function ChatScreen({ project, pane }: { project: string; pane?: ReactNode }) {
   const c = useClient();
   const wide = useWide();
-  const { projects } = useProjects();
+  const { projects, reload } = useProjects();
   const p = projects.find((x) => x.id === project);
   const chat = useView([`chat:${project}`], (c) => c.core.chat(project));
   const feed = useStickToBottom(chat.items.length + (chat.items.at(-1)?.tsMs ?? 0));
@@ -113,6 +114,7 @@ export function ChatScreen({ project, pane }: { project: string; pane?: ReactNod
       <div className="mcols">
         {wide && <AgentList project={project} />}
         <div className="mdet mchat">
+          {p && <ChooseRepository project={p} onChosen={reload} />}
           <div className="feed" ref={feed} data-testid="chat-feed">
             {chat.loaded && chat.items.length === 0 ? (
               <NewChat

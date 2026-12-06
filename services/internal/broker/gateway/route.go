@@ -123,6 +123,11 @@ func madeBy(req *pb.Request) (kind, id string) {
 		if p.LeaseGet.GetRun() == "" {
 			return "wake", p.LeaseGet.GetRef()
 		}
+	case *pb.Request_GitCredentialGet:
+		// The computer that keeps a project's clone asks for its credential: the project's records answer.
+		if project := p.GitCredentialGet.GetProject(); project != "" {
+			return "project", project
+		}
 	}
 	m := params(req)
 	if m == nil {
@@ -141,7 +146,16 @@ func madeBy(req *pb.Request) (kind, id string) {
 
 func (r *Routed) Request(ctx context.Context, who auth.Identity, viewer desktops.Viewer, req *pb.Request) (*pb.Response, bool, error) {
 	switch p := req.Params.(type) {
+	case *pb.Request_RepositoryList:
+		return r.repositories(ctx, who, viewer, req)
+	case *pb.Request_ProjectUpdate:
+		if err := r.repositoryFree(ctx, who, viewer, p.ProjectUpdate.GetRepository(), p.ProjectUpdate.GetId()); err != nil {
+			return nil, true, err
+		}
 	case *pb.Request_ProjectCreate:
+		if err := r.repositoryFree(ctx, who, viewer, p.ProjectCreate.GetRepository(), ""); err != nil {
+			return nil, true, err
+		}
 		if !r.NewOnHost {
 			break
 		}

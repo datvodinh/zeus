@@ -459,7 +459,8 @@ pub struct Project {
     /// Thread states waiting on you, for the sidebar badge.
     #[prost(int32, tag="5")]
     pub needs_you: i32,
-    /// Repositories the project works in (owner/name).
+    /// Repositories the project works in (owner/name). Kept for apps not yet updated: it holds `repository` alone
+    /// once the project has one (ADR 0009).
     #[prost(string, repeated, tag="6")]
     pub repos: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
     /// Machines the project may use (names); empty = all.
@@ -521,6 +522,10 @@ pub struct Project {
     /// While the project is restored from its backup: the computer that will run it. Empty otherwise.
     #[prost(string, tag="25")]
     pub restoring_on: ::prost::alloc::string::String,
+    /// The project's one GitHub repository (owner/name), where its work and its durable state are kept (ADR 0009). Empty
+    /// only for a project made before it, until you choose one.
+    #[prost(string, tag="30")]
+    pub repository: ::prost::alloc::string::String,
 }
 /// LastMessage is a project row's preview. The apps write the prefix ("You: ", "Fix currency: ").
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -1506,6 +1511,10 @@ pub struct GitCredentialGet {
     /// owner/name(.git) when credential.useHttpPath is on.
     #[prost(string, tag="4")]
     pub path: ::prost::alloc::string::String,
+    /// Set instead of run by the computer that keeps the project's clone (its coordinator's computer): the
+    /// credential for that project's repository. protocol, host and path may then be empty.
+    #[prost(string, tag="5")]
+    pub project: ::prost::alloc::string::String,
 }
 /// GitCredential is a short-lived token for git over HTTPS; empty when the broker has none for that remote.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -1516,6 +1525,9 @@ pub struct GitCredential {
     pub password: ::prost::alloc::string::String,
     #[prost(int64, tag="3")]
     pub expires_ms: i64,
+    /// For a project's clone: the repository's remote (<https://github.com/owner/name.git>).
+    #[prost(string, tag="4")]
+    pub url: ::prost::alloc::string::String,
 }
 /// CredentialInfo is a credential name without its value.
 #[derive(Clone, PartialEq, ::prost::Message)]
@@ -3318,6 +3330,12 @@ pub struct ProjectCreate {
     /// at the project's first turn.
     #[prost(string, tag="10")]
     pub coordinator_machine: ::prost::alloc::string::String,
+    /// The project's one GitHub repository (owner/name), required: one the broker's GitHub App reaches, or, with
+    /// make_repository, the private one the App makes under that owner.
+    #[prost(string, tag="11")]
+    pub repository: ::prost::alloc::string::String,
+    #[prost(bool, tag="12")]
+    pub make_repository: bool,
 }
 /// ProjectUpdate changes a project's settings: every field is written as given (send the whole set). Same rules as
 /// ProjectCreate; answers ProjectResult.
@@ -3351,8 +3369,41 @@ pub struct ProjectUpdate {
     /// "none" turns the standby off.
     #[prost(string, tag="12")]
     pub coordinator_standby: ::prost::alloc::string::String,
+    /// Sets the repository of a project that has none (owner/name). A project that has one keeps it: another value is
+    /// refused. Empty changes nothing.
+    #[prost(string, tag="13")]
+    pub repository: ::prost::alloc::string::String,
 }
-/// RepoList lists repositories the paired machines have, for New Project.
+/// RepositoryList lists the GitHub repositories a new project may name: every one the broker's GitHub App reaches
+/// for this workspace. Answers Repositories.
+#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct RepositoryList {
+}
+/// Repositories is the GitHub repositories the App reaches. app is false when the broker has no GitHub App, and then
+/// no project can be made.
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct Repositories {
+    #[prost(bool, tag="1")]
+    pub app: bool,
+    #[prost(message, repeated, tag="2")]
+    pub repositories: ::prost::alloc::vec::Vec<Repository>,
+    /// Owners under which the App may make a new repository (organizations it is installed on).
+    #[prost(string, repeated, tag="3")]
+    pub owners: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
+}
+/// Repository is one GitHub repository a project may name.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct Repository {
+    /// owner/name
+    #[prost(string, tag="1")]
+    pub name: ::prost::alloc::string::String,
+    #[prost(bool, tag="2")]
+    pub private: bool,
+    /// The project that has it already (its id), if one does: a repository belongs to one project.
+    #[prost(string, tag="3")]
+    pub taken_by: ::prost::alloc::string::String,
+}
+/// RepoList lists repositories the paired machines have, for a worker's page.
 #[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct RepoList {
 }
@@ -3810,7 +3861,7 @@ pub struct Request {
     pub method: ::prost::alloc::string::String,
     #[prost(string, tag="3")]
     pub idem: ::prost::alloc::string::String,
-    #[prost(oneof="request::Params", tags="10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 84, 100, 101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111, 112, 113, 114, 115, 116, 117, 118, 119, 120, 121, 89, 130, 131, 132, 133, 140, 141, 142, 143, 144, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 152, 80, 81, 82, 83, 150, 151, 153, 154, 155, 156, 157, 158, 159")]
+    #[prost(oneof="request::Params", tags="10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 170, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 84, 100, 101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111, 112, 113, 114, 115, 116, 117, 118, 119, 120, 121, 89, 130, 131, 132, 133, 140, 141, 142, 143, 144, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 152, 80, 81, 82, 83, 150, 151, 153, 154, 155, 156, 157, 158, 159")]
     pub params: ::core::option::Option<request::Params>,
 }
 /// Nested message and enum types in `Request`.
@@ -3866,6 +3917,8 @@ pub mod request {
         SettingsSet(super::Settings),
         #[prost(message, tag="33")]
         RepoList(super::RepoList),
+        #[prost(message, tag="170")]
+        RepositoryList(super::RepositoryList),
         #[prost(message, tag="34")]
         RuleList(super::RuleList),
         #[prost(message, tag="35")]
@@ -4049,7 +4102,7 @@ pub struct Response {
     pub ok: bool,
     #[prost(message, optional, tag="3")]
     pub error: ::core::option::Option<ErrorInfo>,
-    #[prost(oneof="response::Result", tags="10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 60, 61, 62, 63")]
+    #[prost(oneof="response::Result", tags="10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 70, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 60, 61, 62, 63")]
     pub result: ::core::option::Option<response::Result>,
 }
 /// Nested message and enum types in `Response`.
@@ -4084,6 +4137,8 @@ pub mod response {
         Settings(super::Settings),
         #[prost(message, tag="23")]
         Repos(super::Repos),
+        #[prost(message, tag="70")]
+        Repositories(super::Repositories),
         #[prost(message, tag="24")]
         Rules(super::Rules),
         #[prost(message, tag="25")]

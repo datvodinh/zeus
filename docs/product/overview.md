@@ -29,7 +29,7 @@ flowchart LR
 | Object | What it is | Where it lives |
 | --- | --- | --- |
 | Workspace | Everything one owner has: projects, machines, credentials, one Inbox | Its own schema, data folder, CA and vault key inside a broker |
-| Project | A goal with instructions, memory, repositories, allowed machines and an environment (`dev`, `staging`, `prod`). `project.create` makes one; `project.update` rewrites its settings (name, instructions, repositories, machines, environment, thread visibility, icon, color) with the same checks | `projects` table; chat stream `chat:<project>` |
+| Project | A goal with instructions, memory, one GitHub repository, allowed machines and an environment (`dev`, `staging`, `prod`). `project.create` makes one and needs the repository: one the broker's GitHub App reaches and may push to, or a new private one the App makes (`make_repository`); no two projects have the same one. `project.update` rewrites its settings (name, instructions, machines, environment, thread visibility, icon, color) with the same checks, and gives a project made before this rule its repository once | `projects` table; chat stream `chat:<project>` |
 | Coordinator chat | You and the coordinator. The only place work starts | `chat:<project>` |
 | Thread | One unit of work with a title, goal, state, checklist, messages and outputs. Started by the coordinator | `threads` table; stream `thread:<id>` |
 | Run | One agent process for a thread on one machine. A thread has at most one live run | `runs` table; shown only in thread Details |
@@ -52,7 +52,7 @@ The project is the center, and each kind of state is meant to have one store ([A
 
 | Store | Holds | Today |
 | --- | --- | --- |
-| The project's git repository | The source of truth: its work, its files and, in `.zeus/`, its durable agentic state (memory, schedules, policy) as Markdown or YAML | State is rows in the records database on the coordinator's computer; a project may have no repository or several |
+| The project's git repository | The source of truth: its work, its files and, in `.zeus/`, its durable agentic state (memory, schedules, policy) as Markdown or YAML | Each new project has exactly one repository, and the coordinator's computer keeps a clone of it; a project made before that may have none or several. State is rows in the records database on the coordinator's computer |
 | The project's S3 folder | Assets: big images and artifacts | Sealed blobs, on the broker's disk unless a bucket is given |
 | Postgres | System state, kept thin: workers, sign-in and permissions, plain CRUD, the live streams | Also the sealed credential values and all agentic state |
 | The vault (OpenBao) | Secrets, shown as connectors: a group of key-value pairs and the external system they are for | One named credential each, sealed in Postgres; OpenBao is optional and holds the key |

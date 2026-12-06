@@ -45,7 +45,7 @@ func TestAHostOpensItsRecordsWhenItFirstHostsAProject(t *testing.T) {
 		t.Fatal("a computer that hosts nothing should keep no records")
 	}
 	id := machineNamed(t, app, "host")
-	pr := app.Do(&pb.Request_ProjectCreate{ProjectCreate: &pb.ProjectCreate{Name: "Billing", Env: "dev", CoordinatorMachine: id}}).GetProject().GetProject()
+	pr := app.Do(&pb.Request_ProjectCreate{ProjectCreate: &pb.ProjectCreate{Repository: stack.NewRepository("project"), MakeRepository: true, Name: "Billing", Env: "dev", CoordinatorMachine: id}}).GetProject().GetProject()
 	rec := records(t, app, pr.Id)
 	if rec.Managed || !strings.HasPrefix(rec.Engine, "PostgreSQL ") || rec.Error != "" {
 		t.Fatalf("a database it was given: %v", rec)
@@ -102,7 +102,7 @@ func TestADaemonRunsItsOwnPostgresForItsRecords(t *testing.T) {
 		}
 	})
 	id := machineNamed(t, app, "host")
-	pr := app.Do(&pb.Request_ProjectCreate{ProjectCreate: &pb.ProjectCreate{Name: "Billing", Env: "dev", CoordinatorMachine: id}}).GetProject().GetProject()
+	pr := app.Do(&pb.Request_ProjectCreate{ProjectCreate: &pb.ProjectCreate{Repository: stack.NewRepository("project"), MakeRepository: true, Name: "Billing", Env: "dev", CoordinatorMachine: id}}).GetProject().GetProject()
 	rec := records(t, app, pr.Id)
 	if !rec.Managed || !strings.HasPrefix(rec.Engine, "PostgreSQL 17.") {
 		t.Fatalf("its own Postgres: %v", rec)

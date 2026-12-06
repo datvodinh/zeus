@@ -3,6 +3,8 @@ package stack
 import (
 	"bytes"
 	"context"
+	"crypto/rand"
+	"encoding/hex"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -12,11 +14,14 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 	"time"
 
 	"github.com/jackc/pgx/v5"
+
+	"example.com/app/e2e/codehost"
 )
 
 // Broker is a running broker on fresh ports and a fresh database.
@@ -39,6 +44,8 @@ type Broker struct {
 	owner *Browser
 	// api is the report of the OpenAPI check (apicheck.go), nil with Options.NoAPICheck.
 	api *apiReport
+	// GitHub is the stand-in GitHub whose App the broker has, nil when the test brought its own or none.
+	GitHub *codehost.Host
 }
 
 // Options tune timing for tests.
@@ -58,6 +65,9 @@ type Options struct {
 	// NoAPICheck runs the broker without checking its HTTP against proto/openapi (the speed tests, whose numbers
 	// it would skew).
 	NoAPICheck bool
+	// NoGitHubApp runs the broker with no GitHub App. Otherwise it gets the stand-in GitHub's App (Broker.GitHub)
+	// unless Env names an App of its own: a project needs a repository the App reaches (ADR 0009).
+	NoGitHubApp bool
 }
 
 // StartBroker runs a broker.
@@ -90,8 +100,16 @@ func StartBroker(t testing.TB, o Options) *Broker {
 	}
 	b.extra = append(b.extra, o.Args...)
 	b.env = o.Env
+	// A test that brings its own GitHub (an App, or the sign-in server) keeps it: one GitHub a broker.
+	ownGitHub := slices.ContainsFunc(o.Env, func(e string) bool {
+		return strings.HasPrefix(e, "BROKER_GITHUB_APP_ID=") || strings.HasPrefix(e, "BROKER_GITHUB_API_URL=") || strings.HasPrefix(e, "BROKER_GITHUB_WEB_URL=")
+	})
+	if !o.NoGitHubApp && !ownGitHub {
+		b.GitHub = codehost.Start(t, RepoOwner, "web")
+		b.env = append(slices.Clone(o.Env), b.GitHub.Env()...)
+	}
 	if !o.NoAPICheck {
-		b.env = append(b.apiCheckEnv(t), o.Env...)
+		b.env = append(b.apiCheckEnv(t), b.env...)
 	}
 	b.start()
 	return b
@@ -335,4 +353,31 @@ func (b *Broker) AddWorkspace(name string) string {
 		b.t.Fatalf("workspace add printed %q", out)
 	}
 	return token
+}
+
+// RepoOwner is the organization the stand-in GitHub's App is installed on, in every test.
+const RepoOwner = "acme"
+
+// NewRepository is a repository name no project of the test has: a project makes it through the App
+// (MakeRepository), since a project needs one GitHub repository of its own (ADR 0009).
+func NewRepository(name string) string {
+	raw := make([]byte, 3)
+	_, _ = rand.Read(raw)
+	slug := strings.Map(func(r rune) rune {
+		switch {
+		case r >= 'a' && r <= 'z', r >= '0' && r <= '9':
+			return r
+		case r >= 'A' && r <= 'Z':
+			return r + ('a' - 'A')
+		}
+		return '-'
+	}, name)
+	slug = strings.Trim(slug, "-")
+	if len(slug) > 30 {
+		slug = slug[:30]
+	}
+	if slug == "" {
+		slug = "project"
+	}
+	return RepoOwner + "/" + slug + "-" + hex.EncodeToString(raw)
 }

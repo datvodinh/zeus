@@ -145,6 +145,15 @@ certificate (`GET /v1/editor/conn`) and joins it to the socket. It stops the edi
 the broker anew and when it exits. Without `-editor` it refuses. Not on Windows yet. The broker needs
 `-editor-url` for any of this ([security.md](security.md#the-editor)).
 
+### The project's clone
+
+The computer that runs a project's coordinator keeps a clone of the project's one repository in
+`<state>/project/repos/<project>` ([ADR 0009](../engineering/adr/0009-git-is-the-source-of-truth.md)). Beside each coordinator turn, not before it, the daemon asks the
+broker for the project's credential (`GitCredentialGet` with `project`), then clones or fetches; one at a time a
+project, and a failure is logged and tried again at the next turn. The broker routes the ask to the project's home,
+which answers only that computer, and fills the token on its way there ([security.md](security.md#secrets-the-vault-and-leases)). Nothing reads the
+clone yet: it is where the project's state in `.zeus/` will be kept.
+
 ### Records
 
 Designed, not built ([ADR 0009](../engineering/adr/0009-git-is-the-source-of-truth.md)): this database keeps only the live streams (chat, the event log); a project's durable

@@ -57,7 +57,7 @@ func TestRelayReachesTheProjectsComputer(t *testing.T) {
 
 	linux := b.Pair(app, stack.MachineOpts{Name: "linux-1", Role: "code"})
 	id := machineNamed(t, app, "linux-1")
-	pr := app.Do(&pb.Request_ProjectCreate{ProjectCreate: &pb.ProjectCreate{Name: "Billing", Env: "dev", CoordinatorMachine: id}}).GetProject().GetProject()
+	pr := app.Do(&pb.Request_ProjectCreate{ProjectCreate: &pb.ProjectCreate{Repository: stack.NewRepository("project"), MakeRepository: true, Name: "Billing", Env: "dev", CoordinatorMachine: id}}).GetProject().GetProject()
 	before := time.Now().UnixMilli()
 	info := app.Do(hostInfo(pr.Id)).GetRelayResult().GetHostInfo()
 	if info.GetMachine() != id || info.Version == "" || !slices.Contains(info.Harnesses, "claude-code") {
@@ -91,7 +91,7 @@ func TestARelayedCallCarriesATokenForOneComputerAndOneCall(t *testing.T) {
 	host := b.Pair(app, stack.MachineOpts{Name: "host", Role: "code"})
 	other := b.Pair(app, stack.MachineOpts{Name: "other", Role: "code"})
 	hostID := machineNamed(t, app, "host")
-	pr := app.Do(&pb.Request_ProjectCreate{ProjectCreate: &pb.ProjectCreate{Name: "Billing", Env: "dev", CoordinatorMachine: hostID}}).GetProject().GetProject()
+	pr := app.Do(&pb.Request_ProjectCreate{ProjectCreate: &pb.ProjectCreate{Repository: stack.NewRepository("project"), MakeRepository: true, Name: "Billing", Env: "dev", CoordinatorMachine: hostID}}).GetProject().GetProject()
 	host.Proc.Stop()
 	other.Proc.Stop()
 	rawHost, rawOther := host.Raw(b), other.Raw(b)

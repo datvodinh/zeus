@@ -2,6 +2,7 @@ package seam
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"time"
 )
@@ -17,7 +18,22 @@ type GitHub interface {
 	ChecksToken(ctx context.Context, repos []string) (string, error)
 	// On is the repository (owner/name), read and changed with token.
 	On(repo, token string) Repo
+	// Repositories are the repositories this workspace may name for a project, and the owners under which the App
+	// may make one.
+	Repositories(ctx context.Context) (repos []RepoInfo, owners []string, err error)
+	// MakeRepository makes a private repository owner/name through the App; ErrRepositoryExists when the name is
+	// taken on GitHub.
+	MakeRepository(ctx context.Context, owner, name string) error
 }
+
+// RepoInfo is one repository the App reaches.
+type RepoInfo struct {
+	Name    string `json:"name"`
+	Private bool   `json:"private"`
+}
+
+// ErrRepositoryExists is GitHub refusing to make a repository whose name is taken.
+var ErrRepositoryExists = errors.New("a repository with that name exists on GitHub")
 
 // Repo reads and changes one repository.
 type Repo interface {
@@ -32,6 +48,8 @@ type Repo interface {
 	// Merge merges a pull request whose head is still sha, with the first way the repository allows: a merge commit,
 	// a squash, a rebase.
 	Merge(ctx context.Context, n int, sha string) error
+	// CanPush is whether the token may push to the repository.
+	CanPush(ctx context.Context) (bool, error)
 }
 
 // GitHubError is a GitHub API refusal.

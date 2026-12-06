@@ -25,6 +25,8 @@ type Host interface {
 	CheckHost(ctx context.Context, machine string) error
 	// HostMoved: the project's coordinator runs on another computer from now on.
 	HostMoved(ctx context.Context, project, from, to string)
+	// Repository checks that the broker's GitHub App reaches repo and may push to it, making it first with makeIt.
+	Repository(ctx context.Context, repo string, makeIt bool) error
 }
 
 type Service struct {
@@ -54,14 +56,21 @@ func (s *Service) Create(ctx context.Context, who who.Identity, p *pb.ProjectCre
 			return nil, err
 		}
 	}
+	repo, err := s.freeRepository(ctx, p.Repository)
+	if err != nil {
+		return nil, err
+	}
+	if err := s.host.Repository(ctx, repo, p.MakeRepository); err != nil {
+		return nil, err
+	}
 	id := ids.New("p")
 	avatar := p.Avatar
 	if avatar == "" {
 		avatar = s.pickAvatar(ctx, id)
 	}
 	pr, err := s.q.CreateProjectScoped(ctx, store.CreateProjectScopedParams{
-		ID: id, Name: f.name, Instructions: p.Instructions, Repos: text.NonNil(p.Repos), Machines: text.NonNil(p.Machines), Env: f.env,
-		SessionVisibility: f.vis, Icon: p.Icon, Color: p.Color, Avatar: avatar,
+		ID: id, Name: f.name, Instructions: p.Instructions, Repos: []string{repo}, Machines: text.NonNil(p.Machines), Env: f.env,
+		SessionVisibility: f.vis, Icon: p.Icon, Color: p.Color, Avatar: avatar, Repository: repo,
 	})
 	if err != nil {
 		return nil, err
@@ -101,13 +110,20 @@ func (s *Service) Update(ctx context.Context, who who.Identity, p *pb.ProjectUpd
 	if err := checkAvatar(p.Avatar); err != nil {
 		return nil, err
 	}
+	if err := s.takeRepository(ctx, &old, p.Repository); err != nil {
+		return nil, err
+	}
+	repos := text.NonNil(p.Repos)
+	if old.Repository != "" {
+		repos = []string{old.Repository}
+	}
 	if p.Avatar != "" {
 		if err := s.q.SetProjectAvatar(ctx, store.SetProjectAvatarParams{ID: p.Id, Avatar: p.Avatar}); err != nil {
 			return nil, err
 		}
 	}
 	pr, err := s.q.UpdateProject(ctx, store.UpdateProjectParams{
-		ID: p.Id, Name: f.name, Instructions: p.Instructions, Repos: text.NonNil(p.Repos), Machines: text.NonNil(p.Machines), Env: f.env,
+		ID: p.Id, Name: f.name, Instructions: p.Instructions, Repos: repos, Machines: text.NonNil(p.Machines), Env: f.env,
 		SessionVisibility: f.vis, Icon: p.Icon, Color: p.Color,
 	})
 	if err != nil {

@@ -11,6 +11,7 @@ import (
 )
 
 // The project panel's Settings: every field is written as sent, checked like a new project's, and the list shows it.
+// The repository is not a setting: a project keeps the one it was made with, and its repositories are that one.
 func TestProjectSettings(t *testing.T) {
 	b := stack.StartBroker(t, stack.Options{})
 	_, app := b.Owner()
@@ -21,7 +22,7 @@ func TestProjectSettings(t *testing.T) {
 		Machines: []string{"mac-studio"}, Env: "prod", SessionVisibility: "project", Icon: "chart", Color: "teal",
 	}}).GetProject().GetProject()
 	if up.Id != pr.Id || up.Name != "Billing" || up.Instructions != "Ask before refunds" || up.Env != "prod" || up.SessionVisibility != "project" ||
-		up.Icon != "chart" || up.Color != "teal" || strings.Join(up.Repos, ",") != "acme/billing" || strings.Join(up.Machines, ",") != "mac-studio" {
+		up.Icon != "chart" || up.Color != "teal" || strings.Join(up.Repos, ",") != pr.Repository || up.Repository != pr.Repository || strings.Join(up.Machines, ",") != "mac-studio" {
 		t.Fatalf("updated %+v", up)
 	}
 	listed := app.Do(&pb.Request_ProjectList{ProjectList: &pb.ProjectList{}}).GetProjects().GetProjects()
@@ -30,7 +31,7 @@ func TestProjectSettings(t *testing.T) {
 	}
 	// Clearing a field clears it; empty environment and visibility fall back to the defaults.
 	up = app.Do(&pb.Request_ProjectUpdate{ProjectUpdate: &pb.ProjectUpdate{Id: pr.Id, Name: "Billing"}}).GetProject().GetProject()
-	if up.Env != "dev" || up.SessionVisibility != "env" || len(up.Repos) != 0 || up.Instructions != "" || up.Icon != "" {
+	if up.Env != "dev" || up.SessionVisibility != "env" || strings.Join(up.Repos, ",") != pr.Repository || up.Instructions != "" || up.Icon != "" {
 		t.Fatalf("cleared %+v", up)
 	}
 	for _, c := range []struct {
@@ -42,6 +43,7 @@ func TestProjectSettings(t *testing.T) {
 		{"bad icon", &pb.ProjectUpdate{Id: pr.Id, Name: "x", Icon: "rocket"}},
 		{"bad color", &pb.ProjectUpdate{Id: pr.Id, Name: "x", Color: "neon"}},
 		{"no such project", &pb.ProjectUpdate{Id: "p_nope", Name: "x"}},
+		{"another repository", &pb.ProjectUpdate{Id: pr.Id, Name: "x", Repository: "acme/web"}},
 	} {
 		if _, err := app.Try(&pb.Request_ProjectUpdate{ProjectUpdate: c.u}); err == nil {
 			t.Fatalf("%s accepted", c.what)

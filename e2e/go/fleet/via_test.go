@@ -39,7 +39,7 @@ func TestComputersReachTheBrokerThroughItsPublicAddress(t *testing.T) {
 	_, co := kit.Origin(t, "a")
 	b := stack.StartBroker(t, stack.Options{Via: true})
 	br, app := b.Owner()
-	pr := app.Do(&pb.Request_ProjectCreate{ProjectCreate: &pb.ProjectCreate{Name: "Web", Repos: []string{"acme/web"}}}).GetProject().GetProject()
+	pr := app.Do(&pb.Request_ProjectCreate{ProjectCreate: &pb.ProjectCreate{Repository: "acme/web", Name: "Web"}}).GetProject().GetProject()
 	app.Subscribe("chat:"+pr.Id, "fleet", "inbox")
 	b.StartCoordinator(kit.CoordRepo)
 	if !strings.HasPrefix(b.DaemonURL, "via+http://") {

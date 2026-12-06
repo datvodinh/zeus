@@ -15,7 +15,7 @@ SELECT memory FROM projects WHERE id = $1;
 UPDATE projects SET memory = $2 WHERE id = $1;
 
 -- name: CreateProjectScoped :one
-INSERT INTO projects (id, name, instructions, repos, machines, env, session_visibility, icon, color, avatar) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) RETURNING *;
+INSERT INTO projects (id, name, instructions, repos, machines, env, session_visibility, icon, color, avatar, repository) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11) RETURNING *;
 
 -- name: CountActiveThreads :many
 SELECT project_id, count(*)::int AS active FROM threads WHERE in_turn GROUP BY project_id;
@@ -76,3 +76,14 @@ SELECT id FROM projects WHERE coordinator_machine = $1 ORDER BY created_at;
 
 -- name: SetProjectCoordinatorStandby :exec
 UPDATE projects SET coordinator_standby = $2 WHERE id = $1;
+
+-- name: SetProjectRepository :one
+-- A project that has no repository takes one; its list of repositories becomes that one.
+UPDATE projects SET repository = sqlc.arg(repository), repos = ARRAY[sqlc.arg(repository)]::text[]
+WHERE id = sqlc.arg(id) AND repository = '' RETURNING *;
+
+-- name: ProjectByRepository :one
+SELECT id FROM projects WHERE repository = $1;
+
+-- name: ListProjectRepositories :many
+SELECT id, repository, coordinator_machine FROM projects WHERE repository <> '' ORDER BY id;

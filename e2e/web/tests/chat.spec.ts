@@ -83,6 +83,7 @@ test("sidebar: projects, sections, new project, and counts", async ({ app, broke
   await app.getByTestId("new-project").click();
   await app.getByTestId("project-name").fill("Website");
   await app.getByTestId("project-env").selectOption("staging");
+  await app.getByTestId("make-repository").click();
   await app.getByTestId("sheet-primary").click();
   await expect(app.getByTestId("title")).toHaveText("Website");
   await expect(side).toContainText("Website");

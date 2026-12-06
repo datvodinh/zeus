@@ -14,7 +14,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file protocol/v1/projects.proto.
  */
 export const file_protocol_v1_projects: GenFile = /*@__PURE__*/
-  fileDesc("Chpwcm90b2NvbC92MS9wcm9qZWN0cy5wcm90bxILcHJvdG9jb2wudjEixwEKDVByb2plY3RDcmVhdGUSDAoEbmFtZRgBIAEoCRIUCgxpbnN0cnVjdGlvbnMYAiABKAkSDQoFcmVwb3MYAyADKAkSEAoIbWFjaGluZXMYBCADKAkSCwoDZW52GAUgASgJEhoKEnNlc3Npb25fdmlzaWJpbGl0eRgGIAEoCRIMCgRpY29uGAcgASgJEg0KBWNvbG9yGAggASgJEg4KBmF2YXRhchgJIAEoCRIbChNjb29yZGluYXRvcl9tYWNoaW5lGAogASgJIvABCg1Qcm9qZWN0VXBkYXRlEgoKAmlkGAEgASgJEgwKBG5hbWUYAiABKAkSFAoMaW5zdHJ1Y3Rpb25zGAMgASgJEg0KBXJlcG9zGAQgAygJEhAKCG1hY2hpbmVzGAUgAygJEgsKA2VudhgGIAEoCRIaChJzZXNzaW9uX3Zpc2liaWxpdHkYByABKAkSDAoEaWNvbhgIIAEoCRINCgVjb2xvchgJIAEoCRIOCgZhdmF0YXIYCiABKAkSGwoTY29vcmRpbmF0b3JfbWFjaGluZRgLIAEoCRIbChNjb29yZGluYXRvcl9zdGFuZGJ5GAwgASgJIgoKCFJlcG9MaXN0IjwKBVJlcG9zEg0KBXJlcG9zGAEgAygJEiQKBWl0ZW1zGAIgAygLMhUucHJvdG9jb2wudjEuUmVwb0l0ZW0iKgoIUmVwb0l0ZW0SDAoEcmVwbxgBIAEoCRIQCghtYWNoaW5lcxgCIAMoCSIfCgtQcm9qZWN0TGlzdBIQCghhcmNoaXZlZBgBIAEoCCIrCgtQcm9qZWN0UmVhZBIPCgdwcm9qZWN0GAEgASgJEgsKA3NlcRgCIAEoBCJ8CgxQcm9qZWN0RmxhZ3MSCgoCaWQYASABKAkSEwoGcGlubmVkGAIgASgISACIAQESEgoFbXV0ZWQYAyABKAhIAYgBARIVCghhcmNoaXZlZBgEIAEoCEgCiAEBQgkKB19waW5uZWRCCAoGX211dGVkQgsKCV9hcmNoaXZlZCI2Cg1Qcm9qZWN0UmVzdWx0EiUKB3Byb2plY3QYASABKAsyFC5wcm90b2NvbC52MS5Qcm9qZWN0IjIKCFByb2plY3RzEiYKCHByb2plY3RzGAEgAygLMhQucHJvdG9jb2wudjEuUHJvamVjdEI0WjJleGFtcGxlLmNvbS9hcHAvc2VydmljZXMvZ2VuL3Byb3RvY29sdjE7cHJvdG9jb2x2MWIGcHJvdG8z", [file_protocol_v1_common]);
+  fileDesc("Chpwcm90b2NvbC92MS9wcm9qZWN0cy5wcm90bxILcHJvdG9jb2wudjEi9AEKDVByb2plY3RDcmVhdGUSDAoEbmFtZRgBIAEoCRIUCgxpbnN0cnVjdGlvbnMYAiABKAkSDQoFcmVwb3MYAyADKAkSEAoIbWFjaGluZXMYBCADKAkSCwoDZW52GAUgASgJEhoKEnNlc3Npb25fdmlzaWJpbGl0eRgGIAEoCRIMCgRpY29uGAcgASgJEg0KBWNvbG9yGAggASgJEg4KBmF2YXRhchgJIAEoCRIbChNjb29yZGluYXRvcl9tYWNoaW5lGAogASgJEhIKCnJlcG9zaXRvcnkYCyABKAkSFwoPbWFrZV9yZXBvc2l0b3J5GAwgASgIIoQCCg1Qcm9qZWN0VXBkYXRlEgoKAmlkGAEgASgJEgwKBG5hbWUYAiABKAkSFAoMaW5zdHJ1Y3Rpb25zGAMgASgJEg0KBXJlcG9zGAQgAygJEhAKCG1hY2hpbmVzGAUgAygJEgsKA2VudhgGIAEoCRIaChJzZXNzaW9uX3Zpc2liaWxpdHkYByABKAkSDAoEaWNvbhgIIAEoCRINCgVjb2xvchgJIAEoCRIOCgZhdmF0YXIYCiABKAkSGwoTY29vcmRpbmF0b3JfbWFjaGluZRgLIAEoCRIbChNjb29yZGluYXRvcl9zdGFuZGJ5GAwgASgJEhIKCnJlcG9zaXRvcnkYDSABKAkiEAoOUmVwb3NpdG9yeUxpc3QiWgoMUmVwb3NpdG9yaWVzEgsKA2FwcBgBIAEoCBItCgxyZXBvc2l0b3JpZXMYAiADKAsyFy5wcm90b2NvbC52MS5SZXBvc2l0b3J5Eg4KBm93bmVycxgDIAMoCSI9CgpSZXBvc2l0b3J5EgwKBG5hbWUYASABKAkSDwoHcHJpdmF0ZRgCIAEoCBIQCgh0YWtlbl9ieRgDIAEoCSIKCghSZXBvTGlzdCI8CgVSZXBvcxINCgVyZXBvcxgBIAMoCRIkCgVpdGVtcxgCIAMoCzIVLnByb3RvY29sLnYxLlJlcG9JdGVtIioKCFJlcG9JdGVtEgwKBHJlcG8YASABKAkSEAoIbWFjaGluZXMYAiADKAkiHwoLUHJvamVjdExpc3QSEAoIYXJjaGl2ZWQYASABKAgiKwoLUHJvamVjdFJlYWQSDwoHcHJvamVjdBgBIAEoCRILCgNzZXEYAiABKAQifAoMUHJvamVjdEZsYWdzEgoKAmlkGAEgASgJEhMKBnBpbm5lZBgCIAEoCEgAiAEBEhIKBW11dGVkGAMgASgISAGIAQESFQoIYXJjaGl2ZWQYBCABKAhIAogBAUIJCgdfcGlubmVkQggKBl9tdXRlZEILCglfYXJjaGl2ZWQiNgoNUHJvamVjdFJlc3VsdBIlCgdwcm9qZWN0GAEgASgLMhQucHJvdG9jb2wudjEuUHJvamVjdCIyCghQcm9qZWN0cxImCghwcm9qZWN0cxgBIAMoCzIULnByb3RvY29sLnYxLlByb2plY3RCNFoyZXhhbXBsZS5jb20vYXBwL3NlcnZpY2VzL2dlbi9wcm90b2NvbHYxO3Byb3RvY29sdjFiBnByb3RvMw", [file_protocol_v1_common]);
 
 /**
  * ProjectCreate makes a project with its coordinator chat.
@@ -80,6 +80,19 @@ export type ProjectCreate = Message<"protocol.v1.ProjectCreate"> & {
    * @generated from field: string coordinator_machine = 10;
    */
   coordinatorMachine: string;
+
+  /**
+   * The project's one GitHub repository (owner/name), required: one the broker's GitHub App reaches, or, with
+   * make_repository, the private one the App makes under that owner.
+   *
+   * @generated from field: string repository = 11;
+   */
+  repository: string;
+
+  /**
+   * @generated from field: bool make_repository = 12;
+   */
+  makeRepository: boolean;
 };
 
 /**
@@ -162,6 +175,14 @@ export type ProjectUpdate = Message<"protocol.v1.ProjectUpdate"> & {
    * @generated from field: string coordinator_standby = 12;
    */
   coordinatorStandby: string;
+
+  /**
+   * Sets the repository of a project that has none (owner/name). A project that has one keeps it: another value is
+   * refused. Empty changes nothing.
+   *
+   * @generated from field: string repository = 13;
+   */
+  repository: string;
 };
 
 /**
@@ -172,7 +193,88 @@ export const ProjectUpdateSchema: GenMessage<ProjectUpdate> = /*@__PURE__*/
   messageDesc(file_protocol_v1_projects, 1);
 
 /**
- * RepoList lists repositories the paired machines have, for New Project.
+ * RepositoryList lists the GitHub repositories a new project may name: every one the broker's GitHub App reaches
+ * for this workspace. Answers Repositories.
+ *
+ * @generated from message protocol.v1.RepositoryList
+ */
+export type RepositoryList = Message<"protocol.v1.RepositoryList"> & {
+};
+
+/**
+ * Describes the message protocol.v1.RepositoryList.
+ * Use `create(RepositoryListSchema)` to create a new message.
+ */
+export const RepositoryListSchema: GenMessage<RepositoryList> = /*@__PURE__*/
+  messageDesc(file_protocol_v1_projects, 2);
+
+/**
+ * Repositories is the GitHub repositories the App reaches. app is false when the broker has no GitHub App, and then
+ * no project can be made.
+ *
+ * @generated from message protocol.v1.Repositories
+ */
+export type Repositories = Message<"protocol.v1.Repositories"> & {
+  /**
+   * @generated from field: bool app = 1;
+   */
+  app: boolean;
+
+  /**
+   * @generated from field: repeated protocol.v1.Repository repositories = 2;
+   */
+  repositories: Repository[];
+
+  /**
+   * Owners under which the App may make a new repository (organizations it is installed on).
+   *
+   * @generated from field: repeated string owners = 3;
+   */
+  owners: string[];
+};
+
+/**
+ * Describes the message protocol.v1.Repositories.
+ * Use `create(RepositoriesSchema)` to create a new message.
+ */
+export const RepositoriesSchema: GenMessage<Repositories> = /*@__PURE__*/
+  messageDesc(file_protocol_v1_projects, 3);
+
+/**
+ * Repository is one GitHub repository a project may name.
+ *
+ * @generated from message protocol.v1.Repository
+ */
+export type Repository = Message<"protocol.v1.Repository"> & {
+  /**
+   * owner/name
+   *
+   * @generated from field: string name = 1;
+   */
+  name: string;
+
+  /**
+   * @generated from field: bool private = 2;
+   */
+  private: boolean;
+
+  /**
+   * The project that has it already (its id), if one does: a repository belongs to one project.
+   *
+   * @generated from field: string taken_by = 3;
+   */
+  takenBy: string;
+};
+
+/**
+ * Describes the message protocol.v1.Repository.
+ * Use `create(RepositorySchema)` to create a new message.
+ */
+export const RepositorySchema: GenMessage<Repository> = /*@__PURE__*/
+  messageDesc(file_protocol_v1_projects, 4);
+
+/**
+ * RepoList lists repositories the paired machines have, for a worker's page.
  *
  * @generated from message protocol.v1.RepoList
  */
@@ -184,7 +286,7 @@ export type RepoList = Message<"protocol.v1.RepoList"> & {
  * Use `create(RepoListSchema)` to create a new message.
  */
 export const RepoListSchema: GenMessage<RepoList> = /*@__PURE__*/
-  messageDesc(file_protocol_v1_projects, 2);
+  messageDesc(file_protocol_v1_projects, 5);
 
 /**
  * Repos returns owner/name strings, and the same with the computers that have each one.
@@ -208,7 +310,7 @@ export type Repos = Message<"protocol.v1.Repos"> & {
  * Use `create(ReposSchema)` to create a new message.
  */
 export const ReposSchema: GenMessage<Repos> = /*@__PURE__*/
-  messageDesc(file_protocol_v1_projects, 3);
+  messageDesc(file_protocol_v1_projects, 6);
 
 /**
  * RepoItem is one repository and the computers that have it (Machine ids; offline ones too).
@@ -232,7 +334,7 @@ export type RepoItem = Message<"protocol.v1.RepoItem"> & {
  * Use `create(RepoItemSchema)` to create a new message.
  */
 export const RepoItemSchema: GenMessage<RepoItem> = /*@__PURE__*/
-  messageDesc(file_protocol_v1_projects, 4);
+  messageDesc(file_protocol_v1_projects, 7);
 
 /**
  * ProjectList lists projects: pinned first, then by the latest message. Archived ones only with archived.
@@ -251,7 +353,7 @@ export type ProjectList = Message<"protocol.v1.ProjectList"> & {
  * Use `create(ProjectListSchema)` to create a new message.
  */
 export const ProjectListSchema: GenMessage<ProjectList> = /*@__PURE__*/
-  messageDesc(file_protocol_v1_projects, 5);
+  messageDesc(file_protocol_v1_projects, 8);
 
 /**
  * ProjectRead moves your read mark in a project's chat forward (never back) to seq; every device follows.
@@ -275,7 +377,7 @@ export type ProjectRead = Message<"protocol.v1.ProjectRead"> & {
  * Use `create(ProjectReadSchema)` to create a new message.
  */
 export const ProjectReadSchema: GenMessage<ProjectRead> = /*@__PURE__*/
-  messageDesc(file_protocol_v1_projects, 6);
+  messageDesc(file_protocol_v1_projects, 9);
 
 /**
  * ProjectFlags pins, mutes or archives a project; unset fields stay as they are.
@@ -309,7 +411,7 @@ export type ProjectFlags = Message<"protocol.v1.ProjectFlags"> & {
  * Use `create(ProjectFlagsSchema)` to create a new message.
  */
 export const ProjectFlagsSchema: GenMessage<ProjectFlags> = /*@__PURE__*/
-  messageDesc(file_protocol_v1_projects, 7);
+  messageDesc(file_protocol_v1_projects, 10);
 
 /**
  * ProjectResult returns one project.
@@ -328,7 +430,7 @@ export type ProjectResult = Message<"protocol.v1.ProjectResult"> & {
  * Use `create(ProjectResultSchema)` to create a new message.
  */
 export const ProjectResultSchema: GenMessage<ProjectResult> = /*@__PURE__*/
-  messageDesc(file_protocol_v1_projects, 8);
+  messageDesc(file_protocol_v1_projects, 11);
 
 /**
  * Projects returns many.
@@ -347,5 +449,5 @@ export type Projects = Message<"protocol.v1.Projects"> & {
  * Use `create(ProjectsSchema)` to create a new message.
  */
 export const ProjectsSchema: GenMessage<Projects> = /*@__PURE__*/
-  messageDesc(file_protocol_v1_projects, 9);
+  messageDesc(file_protocol_v1_projects, 12);
 

@@ -27,7 +27,7 @@ const CoordStart = `{"rules":[
 
 func NewProject(t *testing.T, app *stack.App, name string) *pb.Project {
 	t.Helper()
-	pr := app.Do(&pb.Request_ProjectCreate{ProjectCreate: &pb.ProjectCreate{Name: name}}).GetProject().GetProject()
+	pr := app.Do(&pb.Request_ProjectCreate{ProjectCreate: &pb.ProjectCreate{Repository: stack.NewRepository("project"), MakeRepository: true, Name: name}}).GetProject().GetProject()
 	app.Subscribe("chat:"+pr.Id, "fleet", "inbox")
 	return pr
 }

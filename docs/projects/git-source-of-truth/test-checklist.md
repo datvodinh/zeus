@@ -4,22 +4,27 @@ One test run per item. Authoritative for test state. What each test drives is in
 
 ## Phase 1: one repository a project
 
-- [ ] T1.1 1.1, e2e:go: Making a project without a repository is refused (`repository_required`).
-      `TestProjectNeedsARepository` in `e2e/go/projects`. Result:
-- [ ] T1.2 1.1, e2e:go: A project made with a repository says it in `Project.repository`, and old apps still see it in
-      `repos`. `TestProjectHasOneRepository` in `e2e/go/projects`. Result:
-- [ ] T1.3 1.2, e2e:go: On a broker with no GitHub App, or for a repository the App cannot reach or push to, making a
-      project is refused. `TestProjectNeedsTheApp` in `e2e/go/projects`. Result:
-- [ ] T1.4 1.2, e2e:go: A second project on the same repository is refused (`repository_taken`); the App makes a new
-      private repository when asked. `TestRepositoryBelongsToOneProject` in `e2e/go/projects`. Result:
-- [ ] T1.5 1.3, e2e:go: A new project's clone is on its coordinator's computer and follows it to another.
-      `TestCloneFollowsTheCoordinator` in `e2e/go/onhost`. Result:
-- [ ] T1.6 1.4, e2e:go: A project from before with several repositories or none still runs threads, and takes one
-      repository once. `TestOldProjectChoosesARepository` in `e2e/go/projects`. Result:
-- [ ] T1.7 1.5, e2e:web: New Project lists the App's repositories, marks taken ones, and cannot be made without one.
-      `projects/new.spec.ts` in `e2e/web`. Result:
-- [ ] T1.8 1.5, e2e:apple: The same on iPhone. `NewProjectTests` in `e2e/apple`. Result:
-- [ ] T1.C The checks of phase 1's lanes at its last commit. Result:
+- [x] T1.1 1.1, e2e:go: Making a project without a repository is refused (`repository_required`).
+      `TestProjectNeedsARepository` in `e2e/go/projects`. Result: passed, 2026-12-06.
+- [x] T1.2 1.1, e2e:go: A project made with a repository says it in `Project.repository`, and old apps still see it in
+      `repos`. `TestProjectHasOneRepository` in `e2e/go/projects`. Result: passed, 2026-12-06.
+- [x] T1.3 1.2, e2e:go: On a broker with no GitHub App, or for a repository the App cannot reach or push to, making a
+      project is refused. `TestProjectNeedsTheApp` in `e2e/go/projects`. Result: passed, 2026-12-06.
+- [x] T1.4 1.2, e2e:go: A second project on the same repository is refused (`repository_taken`); the App makes a new
+      private repository when asked. `TestRepositoryBelongsToOneProject` in `e2e/go/projects`. Result: passed, 2026-12-06.
+- [x] T1.5 1.3, e2e:go: A new project's clone is on its coordinator's computer and follows it to another.
+      `TestCloneFollowsTheCoordinator` in `e2e/go/onhost`. Result: passed, 2026-12-06.
+- [x] T1.6 1.4, e2e:go: A project from before with several repositories or none still runs threads, and takes one
+      repository once. `TestOldProjectChoosesARepository` in `e2e/go/projects`. Result: passed, 2026-12-06.
+- [x] T1.7 1.5, e2e:web: New Project lists the App's repositories, marks taken ones, and cannot be made without one;
+      a project from before chooses one from the chat's banner. `machines/coordinator.spec.ts` (the two "New
+      Project" tests) and `projects/repository.spec.ts` in `e2e/web`. Result: passed, 2026-12-06.
+- [ ] T1.8 1.5, e2e:apple: The same on iPhone. `NewProjectTests` in `e2e/apple`. Result: not run: no Xcode on the
+      Mac this was built on.
+- [ ] T1.C The checks of phase 1's lanes at its last commit. Result: 2026-12-06: `//services:check`, `//proto:lint`,
+      structure, docs, oxlint and tsc pass; `e2e:go` passes but for `TestLiveScreenOverLiveKit` (no `livekit-server`
+      on this Mac); `e2e:web` passes but for the LiveKit test and the git chips test's raw-link line, which failed
+      before; the Apple lane was not run (no Xcode).
 
 ## Phase 2: the integration branch
 

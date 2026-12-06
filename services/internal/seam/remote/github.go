@@ -2,6 +2,7 @@ package remote
 
 import (
 	"context"
+	"strings"
 
 	"example.com/app/services/internal/common/wire"
 	"example.com/app/services/internal/seam"
@@ -52,6 +53,34 @@ func (r repoClient) Merge(ctx context.Context, n int, sha string) error {
 	return r.c.do(ctx, "github.repo.merge", nil, r.repo, r.token, n, sha)
 }
 
+func (r repoClient) CanPush(ctx context.Context) (bool, error) {
+	var ok bool
+	err := r.c.do(ctx, "github.repo.can_push", &ok, r.repo, r.token)
+	return ok, err
+}
+
+// reposAnswer is the repositories the App reaches and where it may make one.
+type reposAnswer struct {
+	Repos  []seam.RepoInfo `json:"repos"`
+	Owners []string        `json:"owners"`
+}
+
+// Repositories asks the control side, which holds the App, which repositories it reaches.
+func (c *Client) Repositories(ctx context.Context) ([]seam.RepoInfo, []string, error) {
+	var a reposAnswer
+	err := c.do(ctx, "github.repositories", &a)
+	return a.Repos, a.Owners, err
+}
+
+// MakeRepository has the control side make a repository through the App.
+func (c *Client) MakeRepository(ctx context.Context, owner, name string) error {
+	err := c.do(ctx, "github.make_repository", nil, owner, name)
+	if err != nil && strings.Contains(err.Error(), seam.ErrRepositoryExists.Error()) {
+		return seam.ErrRepositoryExists
+	}
+	return err
+}
+
 // repo answers a question about one repository: its first arguments are the repository and the token.
 func (s *Server) repo(ctx context.Context, method string, a *in) (any, error) {
 	// The token is a stand-in the asking computer was given: the broker uses the value behind it.
@@ -95,6 +124,8 @@ func (s *Server) repo(ctx context.Context, method string, a *in) (any, error) {
 			return nil, a.err
 		}
 		return nil, on.Merge(ctx, n, sha)
+	case "github.repo.can_push":
+		return on.CanPush(ctx)
 	}
 	return nil, wire.Errf("bad_request", "the control side does not know %q", method)
 }

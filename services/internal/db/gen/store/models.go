@@ -218,6 +218,7 @@ type Project struct {
 	CoordinatorMachine string
 	CoordinatorStandby string
 	StandbyFor         string
+	Repository         string
 }
 
 type ProjectAside struct {

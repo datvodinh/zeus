@@ -111,6 +111,7 @@ func (ws *webStack) routes() http.Handler {
 	mux := http.NewServeMux()
 	ws.codeHostRoutes(mux)
 	ws.offRoute(mux)
+	ws.oldProjectRoute(mux)
 	mux.HandleFunc("POST /stop", func(w http.ResponseWriter, _ *http.Request) {
 		ws.once.Do(func() { close(ws.done) })
 		reply(w, map[string]bool{"ok": true}, nil)

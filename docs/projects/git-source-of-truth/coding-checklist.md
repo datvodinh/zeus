@@ -9,22 +9,28 @@ with its date and a note on what was done, or why its shape changed. Test items 
 - [x] G.1 Spec approved by the owner. 2026-12-06.
 - [x] G.2 Every question D1 to D16 answered. 2026-12-06; D5 and D9 differ from the recommendation.
 - [x] G.3 The split with web-navigation confirmed by the owner. 2026-12-06.
-- [ ] G.4 Prototype `prototype/index.html` approved by the owner (seven screens). No app code before it.
+- [x] G.4 Prototype `prototype/index.html` approved by the owner (seven screens). 2026-12-06.
 - [x] G.5 Plan approved. 2026-12-06.
 
 ## Phase 1: one repository a project
 
 - [x] 1.0 The wire and record shape: [repository-contract.md](repository-contract.md). 2026-12-06.
-- [ ] 1.0a Spike S6; the code starts from the commit that lands web-navigation phase 4.
-- [ ] 1.1 `proto/`: `Project.repository`; `project.create` requires it; contract section 20. Tests: T1.1, T1.2.
-- [ ] 1.2 Broker and project side: name a repository the GitHub App can reach, or have the App make one; refuse
-      anything else, and refuse to make a project when the broker has no App (D9). Tests: T1.3, T1.4.
-- [ ] 1.3 Daemon: the project's clone in the state folder of the coordinator's computer; it follows the project
-      when the coordinator's computer changes. Tests: T1.5.
+- [x] 1.0a Spike S6, settled from GitHub's API: an App makes a repository in an organization only
+      ([repository-contract.md](repository-contract.md#settled-before-the-build)). The code went to main before
+      web-navigation phase 4 at the owner's word (2026-12-06), so phase 4 takes migration numbers after `00032`. 2026-12-06.
+- [x] 1.1 `proto/`: `Project.repository`; `project.create` requires it; contract section 20 (v1.49). Tests: T1.1, T1.2.
+      2026-12-06.
+- [x] 1.2 Broker and project side: name a repository the GitHub App can reach, or have the App make one; refuse
+      anything else, and refuse to make a project when the broker has no App (D9). Tests: T1.3, T1.4. 2026-12-06.
+- [x] 1.3 Daemon: the project's clone in the state folder of the coordinator's computer; it follows the project
+      when the coordinator's computer changes. Tests: T1.5. 2026-12-06.
 - [ ] 1.4 A project with several repositories or none: the app asks you to choose or name one (D10). Tests: T1.6.
+      Built: the broker side and the web app's banner. Left: the banner in the Apple apps.
 - [ ] 1.5 New Project in the web app (tell the web-navigation session first), iPhone, iPad and Mac. Tests: T1.7, T1.8.
-- [ ] 1.6 Docs: `overview.md`, `threads.md`, `machines.md`, the gaps row "One repository a project".
-      Tests: none, docs or a spike.
+      Built: the web app, and the Apple code and its test. Left: build the Apple app and run T1.8 on a Mac with Xcode
+      (the Mac this was written on has none).
+- [x] 1.6 Docs: `overview.md`, `machines.md`, `apps.md`, `security.md`, the gaps row "One repository a project"
+      (`threads.md` had nothing to change). Tests: none, docs or a spike. 2026-12-06.
 
 ## Phase 2: the integration branch
 

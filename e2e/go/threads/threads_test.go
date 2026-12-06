@@ -313,13 +313,13 @@ func TestStopTheTurnAndRetryAFailedThread(t *testing.T) {
 func TestProjectLookAndActiveWork(t *testing.T) {
 	b := stack.StartBroker(t, stack.Options{})
 	_, app := b.Owner()
-	if _, err := app.Try(&pb.Request_ProjectCreate{ProjectCreate: &pb.ProjectCreate{Name: "Odd", Icon: "rocket"}}); err == nil {
+	if _, err := app.Try(&pb.Request_ProjectCreate{ProjectCreate: &pb.ProjectCreate{Repository: stack.NewRepository("project"), MakeRepository: true, Name: "Odd", Icon: "rocket"}}); err == nil {
 		t.Fatal("made a project with an unknown icon")
 	}
-	if _, err := app.Try(&pb.Request_ProjectCreate{ProjectCreate: &pb.ProjectCreate{Name: "Odd", Color: "neon"}}); err == nil {
+	if _, err := app.Try(&pb.Request_ProjectCreate{ProjectCreate: &pb.ProjectCreate{Repository: stack.NewRepository("project"), MakeRepository: true, Name: "Odd", Color: "neon"}}); err == nil {
 		t.Fatal("made a project with an unknown color")
 	}
-	pr := app.Do(&pb.Request_ProjectCreate{ProjectCreate: &pb.ProjectCreate{Name: "Jobs", Icon: "bolt", Color: "teal"}}).GetProject().GetProject()
+	pr := app.Do(&pb.Request_ProjectCreate{ProjectCreate: &pb.ProjectCreate{Repository: stack.NewRepository("project"), MakeRepository: true, Name: "Jobs", Icon: "bolt", Color: "teal"}}).GetProject().GetProject()
 	if pr.Icon != "bolt" || pr.Color != "teal" {
 		t.Fatalf("created %q %q", pr.Icon, pr.Color)
 	}

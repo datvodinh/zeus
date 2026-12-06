@@ -25,6 +25,10 @@ message ProjectCreate {
   // The computer that runs the coordinator (a Machine id that can_host). Empty: the broker takes the first that can
   // at the project's first turn.
   string coordinator_machine = 10;
+  // The project's one GitHub repository (owner/name), required: one the broker's GitHub App reaches, or, with
+  // make_repository, the private one the App makes under that owner.
+  string repository = 11;
+  bool make_repository = 12;
 }
 
 // ProjectUpdate changes a project's settings: every field is written as given (send the whole set). Same rules as
@@ -46,9 +50,34 @@ message ProjectUpdate {
   // The standby computer (a Machine id that can_host, not the coordinator's own). Empty keeps the current one;
   // "none" turns the standby off.
   string coordinator_standby = 12;
+  // Sets the repository of a project that has none (owner/name). A project that has one keeps it: another value is
+  // refused. Empty changes nothing.
+  string repository = 13;
 }
 
-// RepoList lists repositories the paired machines have, for New Project.
+// RepositoryList lists the GitHub repositories a new project may name: every one the broker's GitHub App reaches
+// for this workspace. Answers Repositories.
+message RepositoryList {}
+
+// Repositories is the GitHub repositories the App reaches. app is false when the broker has no GitHub App, and then
+// no project can be made.
+message Repositories {
+  bool app = 1;
+  repeated Repository repositories = 2;
+  // Owners under which the App may make a new repository (organizations it is installed on).
+  repeated string owners = 3;
+}
+
+// Repository is one GitHub repository a project may name.
+message Repository {
+  // owner/name
+  string name = 1;
+  bool private = 2;
+  // The project that has it already (its id), if one does: a repository belongs to one project.
+  string taken_by = 3;
+}
+
+// RepoList lists repositories the paired machines have, for a worker's page.
 message RepoList {}
 
 // Repos returns owner/name strings, and the same with the computers that have each one.

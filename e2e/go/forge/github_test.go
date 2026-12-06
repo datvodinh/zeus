@@ -32,7 +32,7 @@ func TestGitHubPushAndPullRequest(t *testing.T) {
 
 	b := stack.StartBroker(t, stack.Options{Env: gh.Env()})
 	_, app := b.Owner()
-	pr := app.Do(&pb.Request_ProjectCreate{ProjectCreate: &pb.ProjectCreate{Name: "Web", Repos: []string{"acme/web"}}}).GetProject().GetProject()
+	pr := app.Do(&pb.Request_ProjectCreate{ProjectCreate: &pb.ProjectCreate{Repository: "acme/web", Name: "Web"}}).GetProject().GetProject()
 	app.Subscribe("chat:"+pr.Id, "fleet", "inbox")
 	b.StartCoordinator(kit.CoordRepo)
 	checkout := gh.Checkout("acme/web")
@@ -109,34 +109,25 @@ func toolsBy(app *stack.App, thread, native string) []*pb.ToolCall {
 	return out
 }
 
-// Without a GitHub App the broker still opens pull requests with the workspace's own GitHub connection, and that
-// token never reaches the computer: git gets no credential at all.
-func TestPullRequestWithTheWorkspaceToken(t *testing.T) {
+// Without a GitHub App the broker makes no project: a project keeps its work and its state in a GitHub repository
+// the App reaches (ADR 0009). The workspace's own GitHub connection does not stand in for it, and is not used.
+func TestNoProjectWithoutTheGitHubApp(t *testing.T) {
 	gh := codehost.Start(t, "acme", "web")
 	gh.Tokens["gho_workspace0001"] = []string{"acme/web"}
-	worker := `{"rules":[
- {"match":["start: fix"],"steps":[
-   {"tool":"Bash","input":{"command":"git ls-remote origin 2>&1 >/dev/null; echo exit=$?","description":"Read the remote"}},
-   {"mcp":"open_pull_request","args":{"title":"Fix the total","head":"fix-total","base":"main"}},
-   {"text":"opened"}]}
-]}`
-	b := stack.StartBroker(t, stack.Options{Env: []string{"BROKER_GITHUB_API_URL=" + gh.Srv.URL, "BROKER_GITHUB_WEB_URL=" + gh.Web()}})
+	b := stack.StartBroker(t, stack.Options{NoGitHubApp: true, Env: []string{"BROKER_GITHUB_API_URL=" + gh.Srv.URL, "BROKER_GITHUB_WEB_URL=" + gh.Web()}})
 	_, app := b.Owner()
 	app.Do(&pb.Request_CredentialSet{CredentialSet: &pb.CredentialSet{Kind: "github_token", Value: "gho_workspace0001"}})
-	pr := app.Do(&pb.Request_ProjectCreate{ProjectCreate: &pb.ProjectCreate{Name: "Web", Repos: []string{"acme/web"}}}).GetProject().GetProject()
-	app.Subscribe("chat:"+pr.Id, "fleet", "inbox")
-	b.StartCoordinator(kit.CoordRepo)
-	checkout := gh.Checkout("acme/web")
-	b.Pair(app, stack.MachineOpts{Name: "box", Role: "code", Scenario: worker, Repos: map[string]string{"acme/web": checkout}})
-
-	th := kit.StartThread(t, app, pr.Id, "start: fix")
-	kit.WaitFinished(t, app, th.Id, 1)
-	if tc := toolsBy(app, th.Id, "Bash"); len(tc) != 1 || !strings.Contains(tc[0].Output, "exit=128") {
-		t.Fatalf("git got a credential: %+v", tc)
+	for _, c := range []*pb.ProjectCreate{{Repository: "acme/web", Name: "Web"}, {Repository: "acme/new", MakeRepository: true, Name: "New"}} {
+		if _, err := app.Try(&pb.Request_ProjectCreate{ProjectCreate: c}); err == nil || !strings.Contains(err.Error(), "no_github_app") {
+			t.Fatalf("%s: %v", c.Repository, err)
+		}
+	}
+	if got := app.Do(&pb.Request_RepositoryList{RepositoryList: &pb.RepositoryList{}}).GetRepositories(); got.GetApp() || len(got.GetRepositories()) != 0 {
+		t.Fatalf("repositories without an App: %+v", got)
 	}
 	gh.Mu.Lock()
 	defer gh.Mu.Unlock()
-	if len(gh.Opened) != 1 || gh.Opened[0]["head"] != "fix-total" || len(gh.TokenAsks) != 0 {
-		t.Fatalf("pulls %v token asks %v", gh.Opened, gh.TokenAsks)
+	if len(gh.TokenAsks) != 0 || len(gh.Made) != 0 {
+		t.Fatalf("token asks %v made %v", gh.TokenAsks, gh.Made)
 	}
 }

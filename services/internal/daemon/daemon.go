@@ -125,6 +125,7 @@ func New(st *State, cfg Config, log *slog.Logger) (*Daemon, error) {
 	}, log, d.logins, d.desks, runnerHost{d})
 	d.coord = coordinator.New(coordinator.Config{
 		Self: cfg.Self, HarnessBins: cfg.HarnessBins, Home: filepath.Join(st.Dir, "coordinator"), OpenGrant: d.logins.OpenGrant,
+		Clones: filepath.Join(st.Dir, "project", "repos"),
 	}, log)
 	d.editors = d.newEditors()
 	d.host = host.New(filepath.Join(st.Dir, "project"), d.call, log)
@@ -186,6 +187,7 @@ func (d *Daemon) Run(ctx context.Context) error {
 	defer d.records.Close()
 	defer d.host.Close()
 	defer d.editors.StopAll()
+	defer d.coord.WaitClones()
 	// How busy the computer is, read apart from the heartbeats that carry it.
 	go hardware.Watch(ctx, 10*time.Second)
 	backoff := time.Second

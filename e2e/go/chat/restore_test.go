@@ -31,7 +31,7 @@ func TestAProjectIsRestoredFromItsBackup(t *testing.T) {
 	b.Pair(app, stack.MachineOpts{Name: "linux-1", Role: "code", Scenario: strings.Replace(sayHello, "%s", "linux-1", 1)})
 	b.Pair(app, stack.MachineOpts{Name: "linux-2", Role: "code", Scenario: strings.Replace(sayHello, "%s", "linux-2", 1)})
 	lm, other, cm := machineNamed(t, app, "linux-1"), machineNamed(t, app, "linux-2"), machineNamed(t, app, stack.CoordinatorName)
-	pr := app.Do(&pb.Request_ProjectCreate{ProjectCreate: &pb.ProjectCreate{Name: "Kept", CoordinatorMachine: cm.Id}}).GetProject().GetProject()
+	pr := app.Do(&pb.Request_ProjectCreate{ProjectCreate: &pb.ProjectCreate{Repository: stack.NewRepository("project"), MakeRepository: true, Name: "Kept", CoordinatorMachine: cm.Id}}).GetProject().GetProject()
 	chat := "chat:" + pr.Id
 	app.Subscribe(chat)
 	say := func(a *stack.App, text string) {

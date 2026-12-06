@@ -34,6 +34,32 @@ func (ws *webStack) codeHostRoutes(mux *http.ServeMux) {
 		}
 		reply(w, map[string]bool{"ok": err == nil}, err)
 	})
+	// A repository made on GitHub by hand, as owner/name: the code host's, else the one every broker has for its App.
+	mux.HandleFunc("POST /broker/{id}/repository", func(w http.ResponseWriter, r *http.Request) {
+		wb, err := ws.get(r.PathValue("id"))
+		var in struct {
+			Name string `json:"name"`
+		}
+		if err == nil {
+			err = json.NewDecoder(r.Body).Decode(&in)
+		}
+		if err != nil {
+			reply(w, nil, err)
+			return
+		}
+		h := wb.code
+		if h == nil && wb.github != nil {
+			h = wb.github.Host
+		}
+		if h == nil {
+			h = wb.b.GitHub
+		}
+		if h == nil {
+			reply(w, nil, errors.New("this broker has no GitHub App"))
+			return
+		}
+		reply(w, map[string]string{"repository": h.NewRepo(in.Name)}, nil)
+	})
 	mux.HandleFunc("GET /broker/{id}/merges", func(w http.ResponseWriter, r *http.Request) {
 		h, err := host(r)
 		if err != nil {

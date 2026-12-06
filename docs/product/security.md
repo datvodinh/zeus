@@ -383,7 +383,11 @@ Code: `services/internal/broker/vault`, `services/internal/broker/lease`, `servi
   Checks are read with a second token that can only read checks and commit statuses. Merging (`pr.merge`) is a request
   of a signed-in app, with a fresh step-up on a production project; no agent tool reaches it, and the head the person
   looked at is pinned in the merge. A pull request's files pass through the broker and are not stored; a thread's own
-  changes are stored only in its checkpoints, redacted like them.
+  changes are stored only in its checkpoints, redacted like them. The computer that runs a project's coordinator
+  also gets a token for the project's one repository, to keep its clone (`GitCredentialGet` with `project`); the
+  project's side answers no other computer, and git gets it as an `http.extraheader` in its environment, never in the
+  clone's config or on its command line. Making a project checks that the App reaches its repository and may push
+  there, and the App makes a new one only for the broker's first workspace.
 - **Daemon-side.** Leased values are kept in memory for the run only, used to redact checkpoints, and never logged.
   Harness homes (`<state>/homes/<harness>`) are kept apart from the person's own config so leased logins and settings
   do not leak in or out. With no leased login, Claude Code and Codex run on the machine's own sign-in instead, so a

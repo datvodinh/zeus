@@ -328,6 +328,9 @@ message GitCredentialGet {
   string host = 3;
   // owner/name(.git) when credential.useHttpPath is on.
   string path = 4;
+  // Set instead of run by the computer that keeps the project's clone (its coordinator's computer): the
+  // credential for that project's repository. protocol, host and path may then be empty.
+  string project = 5;
 }
 
 // GitCredential is a short-lived token for git over HTTPS; empty when the broker has none for that remote.
@@ -335,6 +338,8 @@ message GitCredential {
   string username = 1;
   string password = 2;
   int64 expires_ms = 3;
+  // For a project's clone: the repository's remote (https://github.com/owner/name.git).
+  string url = 4;
 }
 
 // CredentialInfo is a credential name without its value.

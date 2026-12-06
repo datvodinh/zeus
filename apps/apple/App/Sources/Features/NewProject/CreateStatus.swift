@@ -3,13 +3,14 @@ import SwiftUI
 
 /// The line over Create, always there: what went wrong, when something did.
 struct CreateStatus: View {
-    let failed: Bool
+    /// Why Create failed, in words; empty when it did not.
+    let failed: String
 
     var body: some View {
         HStack(spacing: 8) {
-            if failed {
+            if !failed.isEmpty {
                 MarkGlyph(mark: .failed)
-                Text("Couldn\u{2019}t create the project").lineLimit(1)
+                Text(failed).lineLimit(1)
             }
         }
         .font(.scaled(size: 16))
@@ -17,7 +18,7 @@ struct CreateStatus: View {
         .frame(maxWidth: .infinity)
         .frame(height: CGFloat(22).grown)
         .accessibilityElement(children: .combine)
-        .accessibilityHidden(!failed)
+        .accessibilityHidden(failed.isEmpty)
         .accessibilityIdentifier("create-failed")
     }
 }

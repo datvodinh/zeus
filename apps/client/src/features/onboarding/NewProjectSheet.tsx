@@ -4,12 +4,17 @@ import { Grp } from "../../components/form/Grp.tsx";
 import { MCell } from "../../components/form/MCell.tsx";
 import { Popup } from "../../components/form/Popup.tsx";
 import { SheetFoot } from "../../components/form/SheetFoot.tsx";
+import {
+  type Choice,
+  type Reachable,
+  RepositoryGroup,
+  slugOf,
+} from "../../components/repository/RepositoryGroup.tsx";
 import { useClient, useLoad, useView } from "../../hooks/useClient.ts";
-import { repoName, repoTitle } from "../../lib/repos.ts";
+import { repoTitle } from "../../lib/repos.ts";
 import { CoordinatorRow, hostsOf } from "./CoordinatorRow.tsx";
-import { RepoCell } from "./RepoCell.tsx";
 
-/** New Project: name, the coordinator's computer, repositories with their computers, machines and environment. */
+/** New Project: name, the coordinator's computer, its one GitHub repository, machines and environment. */
 export function NewProjectSheet({
   onCreated,
   onClose,
@@ -26,32 +31,39 @@ export function NewProjectSheet({
   const fleet = useView(["fleet"], (c) => c.core.fleet());
   const joined = fleet.machines.filter((m) => m.status === "approved").length;
   const repos = useLoad((c) => c.call("repoList", {}, "repos"), [joined]);
+  const reach = useLoad((c) => c.call("repositoryList", {}, "repositories"), []);
   const [name, setName] = useState("");
-  // The name a picked repository filled in.
+  // The name a chosen repository filled in.
   const [filled, setFilled] = useState("");
-  const [picked, setPicked] = useState<string[]>([]);
+  const [choice, setChoice] = useState<Choice>({ repo: "", make: false });
+  const [owner, setOwner] = useState("");
   const [machine, setMachine] = useState("all");
   const [env, setEnv] = useState("dev");
   const [chosen, setChosen] = useState("");
-  const [failed, setFailed] = useState(false);
+  const [failed, setFailed] = useState("");
   const [busy, setBusy] = useState(false);
   const list = repos.data?.items ?? [];
+  const reachable = reach.data as Reachable | undefined;
   const machines = fleet.machines.filter((m) => m.status === "approved" && m.role !== "coordinator");
   const { hosts, first } = hostsOf(fleet.machines);
-  // Yours once you choose, else a computer that has the first repository you picked, else the first that can host.
-  const has = list.find((r) => r.repo === picked[0])?.machines ?? [];
+  // Yours once you choose, else a computer that has the repository checked out, else the first that can host.
+  const has = list.find((r) => r.repo === choice.repo)?.machines ?? [];
   const near = hosts.find((m) => m.online && has.includes(m.id))?.id;
   const host = hosts.some((m) => m.id === chosen) ? chosen : (near ?? first);
-  const toggle = (repo: string) => {
-    const now = picked.includes(repo) ? picked.filter((x) => x !== repo) : [...picked, repo];
-    setPicked(now);
-    if (now.length === 0 && name === filled) setName("");
-    if (now.length > picked.length && !name.trim()) {
-      setFilled(repoTitle(repo));
-      setName(repoTitle(repo));
+  const org = owner || reachable?.owners[0] || "";
+  const repository = choice.make ? (org && slugOf(name) ? `${org}/${slugOf(name)}` : "") : choice.repo;
+  const choose = (c: Choice) => {
+    const off = !c.make && c.repo === choice.repo && !choice.make;
+    const next = off ? { repo: "", make: false } : c;
+    setChoice(next);
+    if (name === filled) {
+      const title = next.repo ? repoTitle(next.repo) : "";
+      setFilled(title);
+      setName(title);
     }
   };
-  const places = (ids: string[]) => {
+  const places = (repo: string) => {
+    const ids = list.find((r) => r.repo === repo)?.machines ?? [];
     const on = fleet.machines.filter((m) => ids.includes(m.id));
     const off = on.length > 0 && !on.some((m) => m.online);
     return [...on.map((m) => m.name), ...(off ? ["offline"] : [])].join(" · ");
@@ -76,22 +88,16 @@ export function NewProjectSheet({
       <Grp>
         <CoordinatorRow hosts={hosts} value={host} onChange={setChosen} onAdd={onAddMachine ?? onClose} />
       </Grp>
-      {list.length > 0 && (
-        <Grp head="Repositories">
-          {list.map((r) => (
-            <RepoCell
-              key={r.repo}
-              name={repoName(
-                r.repo,
-                list.map((x) => x.repo),
-              )}
-              places={places(r.machines)}
-              on={picked.includes(r.repo)}
-              onClick={() => toggle(r.repo)}
-            />
-          ))}
-        </Grp>
-      )}
+      <RepositoryGroup
+        reach={reachable}
+        loaded={reach.data !== undefined}
+        choice={choice}
+        onChoose={choose}
+        owner={org}
+        onOwner={setOwner}
+        newName={slugOf(name)}
+        places={places}
+      />
       <Grp>
         <MCell
           label="Machines"
@@ -125,23 +131,24 @@ export function NewProjectSheet({
         />
       </Grp>
       <p className="err" style={{ minHeight: 20, textAlign: "center" }} data-testid="create-failed">
-        {failed && "Couldn’t create the project"}
+        {failed}
       </p>
       <SheetFoot
         onBack={onClose}
         primary={busy ? "Creating" : "Create"}
-        disabled={!name.trim() || !host}
+        disabled={!name.trim() || !host || !repository}
         busy={busy}
         onPrimary={async () => {
           setBusy(true);
-          setFailed(false);
+          setFailed("");
           try {
             const r = await c.call(
               "projectCreate",
               {
                 name: name.trim(),
                 instructions: "",
-                repos: picked,
+                repository,
+                makeRepository: choice.make,
                 machines: machine === "all" ? [] : [machine],
                 env,
                 coordinatorMachine: host,
@@ -149,8 +156,8 @@ export function NewProjectSheet({
               "project",
             );
             onCreated(r.project?.id ?? "");
-          } catch {
-            setFailed(true);
+          } catch (e) {
+            setFailed(createFailed(e, repository));
           } finally {
             setBusy(false);
           }
@@ -174,4 +181,14 @@ export function NewProjectSheet({
       </div>
     </Sheet>
   );
+}
+
+/** Why Create failed, in words: the broker's error codes for a repository, else the generic line. */
+function createFailed(e: unknown, repository: string): string {
+  const msg = String((e as { message?: string }).message ?? e);
+  if (msg.includes("repository_taken")) return `${repository} belongs to another project`;
+  if (msg.includes("repository_exists")) return `${repository} exists already: choose it from the list`;
+  if (msg.includes("repository_unreachable")) return `The GitHub App can’t push to ${repository}`;
+  if (msg.includes("no_github_app")) return "This broker has no GitHub App";
+  return "Couldn’t create the project";
 }
