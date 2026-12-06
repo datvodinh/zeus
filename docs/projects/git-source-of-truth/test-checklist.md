@@ -1,0 +1,113 @@
+# Git as the source of truth: test checklist
+
+One test run per item. Authoritative for test state. What each test drives is in [plan.md](plan.md#test-design).
+
+## Phase 1: one repository a project
+
+- [ ] T1.1 1.1, e2e:go: Making a project without a repository is refused (`repository_required`).
+      `TestProjectNeedsARepository` in `e2e/go/projects`. Result:
+- [ ] T1.2 1.1, e2e:go: A project made with a repository says it in `Project.repository`, and old apps still see it in
+      `repos`. `TestProjectHasOneRepository` in `e2e/go/projects`. Result:
+- [ ] T1.3 1.2, e2e:go: On a broker with no GitHub App, or for a repository the App cannot reach or push to, making a
+      project is refused. `TestProjectNeedsTheApp` in `e2e/go/projects`. Result:
+- [ ] T1.4 1.2, e2e:go: A second project on the same repository is refused (`repository_taken`); the App makes a new
+      private repository when asked. `TestRepositoryBelongsToOneProject` in `e2e/go/projects`. Result:
+- [ ] T1.5 1.3, e2e:go: A new project's clone is on its coordinator's computer and follows it to another.
+      `TestCloneFollowsTheCoordinator` in `e2e/go/onhost`. Result:
+- [ ] T1.6 1.4, e2e:go: A project from before with several repositories or none still runs threads, and takes one
+      repository once. `TestOldProjectChoosesARepository` in `e2e/go/projects`. Result:
+- [ ] T1.7 1.5, e2e:web: New Project lists the App's repositories, marks taken ones, and cannot be made without one.
+      `projects/new.spec.ts` in `e2e/web`. Result:
+- [ ] T1.8 1.5, e2e:apple: The same on iPhone. `NewProjectTests` in `e2e/apple`. Result:
+- [ ] T1.C The checks of phase 1's lanes at its last commit. Result:
+
+## Phase 2: the integration branch
+
+- [ ] T2.1 2.3, e2e:go: The coordinator merges a thread's pull request into the integration branch without asking.
+      `TestCoordinatorMergesIntoIntegration` in `e2e/go/forge`. Result:
+- [ ] T2.2 2.3, e2e:go: Two threads change the same file: the coordinator resolves it and both changes are on the
+      branch. `TestCoordinatorResolvesAConflict` in `e2e/go/forge`. Result:
+- [ ] T2.3 2.4, e2e:go: The coordinator cannot merge into the default branch, and cannot use git outside the
+      integration branch. `TestDefaultBranchIsYours` in `e2e/go/forge`. Result:
+- [ ] T2.4 2.5, e2e:web: A pull request says where it merges; the project shows what the integration branch is ahead
+      by, and you merge it. `git/integration.spec.ts` in `e2e/web`. Result:
+- [ ] T2.C The checks of phase 2's lanes at its last commit. Result:
+
+## Phase 3: the state writer
+
+- [ ] T3.1 3.2, e2e:go: A state change is a commit on the integration branch that reaches the git host.
+      `TestStateIsCommittedAndPushed` in `e2e/go/projects`. Result:
+- [ ] T3.2 3.2, e2e:go: A state change that holds a secret is refused and nothing is committed.
+      `TestStateCommitRefusesASecret` in `e2e/go/projects`. Result:
+- [ ] T3.3 3.2, e2e:go: With the git host away the change is kept, counted as unpushed, and pushed when it is back.
+      `TestStateWaitsForTheHost` in `e2e/go/projects`. Result:
+- [ ] T3.4 3.3, e2e:go: Instructions edited in the repository are in the next run's brief.
+      `TestBriefReadsInstructionsFile` in `e2e/go/threads`. Result:
+- [ ] T3.5 3.4, e2e:go: A resolved thread leaves `.zeus/threads/<id>.md`. `TestResolvedThreadLeavesASummary` in
+      `e2e/go/threads`. Result:
+- [ ] T3.6 3.5, e2e:web: The project page shows state commits not pushed yet. `projects/state.spec.ts` in `e2e/web`.
+      Result:
+- [ ] T3.C The checks of phase 3's lanes at its last commit. Result:
+
+## Phase 4: memory as files
+
+- [ ] T4.1 4.2, e2e:go: After the move every entry is a file, and a workspace entry is in each project that saw it.
+      `TestMemoryMovesToFiles` in `e2e/go/projects`. Result:
+- [ ] T4.2 4.3, e2e:go: A memory file a thread adds is in the next run's brief and is found by search.
+      `TestBriefReadsMemoryFiles` in `e2e/go/threads`. Result:
+- [ ] T4.3 4.4, e2e:go: Proposed memory is a pull request with an Inbox card; Keep merges it, Discard closes it.
+      `TestProposedMemoryIsAPullRequest` in `e2e/go/inbox`. Result:
+- [ ] T4.4 4.5, e2e:web: The memory screen lists the files and edits one through a commit. `memory.spec.ts` in
+      `e2e/web`. Result:
+- [ ] T4.C The checks of phase 4's lanes at its last commit. Result:
+
+## Phase 5: schedules and policy
+
+- [ ] T5.1 5.1, e2e:go: A schedule changed in the repository runs at its new time; its runs are still listed.
+      `TestScheduleFollowsItsFile` in `e2e/go/schedules`. Result:
+- [ ] T5.2 5.2, e2e:go: A rule in `.zeus/policy.yaml` decides a run's tool call as the row did.
+      `TestPolicyReadsItsFile` in `e2e/go/inbox`. Result:
+- [ ] T5.3 5.3, e2e:go: A pull request that changes the policy file waits for you; the coordinator's merge of it is
+      refused until you allow. `TestPolicyChangeAsksYou` in `e2e/go/inbox`. Result:
+- [ ] T5.4 5.5, e2e:web: Editing a schedule in the app makes a commit. `schedules.spec.ts` in `e2e/web`. Result:
+- [ ] T5.C The checks of phase 5's lanes at its last commit. Result:
+
+## Phase 6: project files
+
+- [ ] T6.1 6.2, e2e:go: The project's bucket folder lists its objects, for Assets. `TestProjectBucketFolder` in
+      `e2e/go/files`. Result:
+- [ ] T6.2 6.3, e2e:go: A file a thread writes under `.zeus/files/` is in its pull request, with no synced folder.
+      `TestFilesAreInTheWorktree` in `e2e/go/files`. Result:
+- [ ] T6.3 6.4, e2e:go: A big upload is an S3 object and a reference file; a small one is in git; the move carries
+      both kinds. `TestBigFilesGoToTheBucket` in `e2e/go/files`. Result:
+- [ ] T6.4 6.5, e2e:go: `files.list`, search, upload and raw answer from the repository and the bucket; versions and
+      restore are refused. `TestFileRequestsReadTheRepository` in `e2e/go/files`. Result:
+- [ ] T6.5 6.6, e2e:web: Files lists the tree and opens a big file from the bucket. `files.spec.ts` in `e2e/web`.
+      Result:
+- [ ] T6.C The checks of phase 6's lanes at its last commit. Result:
+
+## Phase 7: results as pull requests
+
+- [ ] T7.1 7.1, e2e:go: `report_output` with a file is refused; a link and a pull request still go through.
+      `TestResultsAreNotFiles` in `e2e/go/threads`. Result:
+- [ ] T7.2 7.2, e2e:web: A finished thread shows its pull request as the result. `thread.spec.ts` in `e2e/web`.
+      Result:
+- [ ] T7.C The checks of phase 7's lanes at its last commit. Result:
+
+## Phase 8: connector values in OpenBao
+
+- [ ] T8.1 8.2, e2e:go: A run's lease is served from OpenBao. `TestLeaseFromOpenBao` in `e2e/go/logins`. Result:
+- [ ] T8.2 8.3, e2e:go: At the first start every sealed value is in OpenBao and none is left in Postgres.
+      `TestValuesMoveToOpenBao` in `e2e/go/logins`. Result:
+- [ ] T8.3 8.3, e2e:go: A broker without OpenBao does not start. `TestBrokerNeedsOpenBao` in `e2e/go/stack`. Result:
+- [ ] T8.C The checks of phase 8's lanes at its last commit. Result:
+
+## Phase 9: thin Postgres
+
+- [ ] T9.1 9.1, e2e:go: After the migrations every project opens and no dropped table is read.
+      `TestProjectsOpenOnThinRecords` in `e2e/go/onhost`. Result:
+- [ ] T9.2 9.2, e2e:go: A standby that takes a project over has its `.zeus/`; the backup holds the streams only.
+      `TestStandbyHasTheRepository` in `e2e/go/onhost`. Result:
+- [ ] T9.3 9.3, e2e:go: `mise run rename` to another name renames `.zeus/` and the integration branch in new projects.
+      `TestRenameRenamesTheStateFolder` in `e2e/go/projects`. Result:
+- [ ] T9.C The checks of phase 9's lanes at its last commit. Result:

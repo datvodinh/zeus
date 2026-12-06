@@ -1,0 +1,211 @@
+/* The screens ADR 0009 changes, as static pages. Colors are the app's theme variables only (styles/theme.css). */
+* {
+  box-sizing: border-box;
+}
+html,
+body {
+  margin: 0;
+  min-height: 100%;
+}
+body {
+  background: var(--bg);
+  color: var(--l1);
+  font: 14px / 1.45 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+button,
+input {
+  font: inherit;
+  color: inherit;
+}
+button {
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+h1,
+h2,
+h3,
+p {
+  margin: 0;
+}
+code {
+  font-family: ui-monospace, "SF Mono", Menlo, monospace;
+  font-size: 12.5px;
+}
+.wrap {
+  display: flex;
+  min-height: 100vh;
+}
+nav {
+  width: 250px;
+  flex: none;
+  padding: 18px 12px;
+  border-right: 1px solid var(--sep);
+  background: var(--bg2);
+}
+nav h1 {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--l2);
+  padding: 0 10px 10px;
+}
+nav button {
+  display: block;
+  width: 100%;
+  text-align: left;
+  padding: 7px 10px;
+  border-radius: 8px;
+  color: var(--l2);
+}
+nav button.on {
+  background: var(--bg4);
+  color: var(--l1);
+}
+nav small {
+  display: block;
+  color: var(--l3);
+  font-size: 11.5px;
+}
+main {
+  flex: 1;
+  min-width: 0;
+  padding: 28px 36px 60px;
+}
+section {
+  display: none;
+  max-width: 720px;
+}
+section.on {
+  display: block;
+}
+section > h2 {
+  font-size: 20px;
+  font-weight: 600;
+}
+section > .why {
+  color: var(--l2);
+  margin: 4px 0 20px;
+}
+.grp {
+  background: var(--bg2);
+  border-radius: 12px;
+  margin: 0 0 16px;
+  overflow: hidden;
+}
+.grp > h3 {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--l3);
+  padding: 12px 14px 4px;
+}
+.cell {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  border-top: 1px solid var(--sep);
+}
+.grp > .cell:first-child,
+.grp > h3 + .cell {
+  border-top: 0;
+}
+.cell .v {
+  margin-left: auto;
+  color: var(--l2);
+  text-align: right;
+}
+.cell .sub {
+  display: block;
+  color: var(--l3);
+  font-size: 12px;
+}
+.cell.off {
+  color: var(--l3);
+}
+.radio {
+  width: 16px;
+  height: 16px;
+  flex: none;
+  border-radius: 50%;
+  border: 1.5px solid var(--l3);
+}
+.radio.on {
+  border: 5px solid var(--accent);
+}
+.field {
+  width: 100%;
+  background: var(--bg3);
+  border: 0;
+  border-radius: 8px;
+  padding: 8px 10px;
+}
+.btn {
+  padding: 7px 14px;
+  border-radius: 8px;
+  background: var(--bg4);
+}
+.btn.pri {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+.btn[disabled] {
+  opacity: 0.45;
+  cursor: default;
+}
+.row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.end {
+  justify-content: flex-end;
+}
+.pill {
+  font-size: 11.5px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--bg4);
+  color: var(--l2);
+  white-space: nowrap;
+}
+.pill.open {
+  color: var(--native-color-git-open);
+}
+.pill.merged {
+  color: var(--native-color-git-merged);
+}
+.pill.you {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+.note {
+  background: var(--bg3);
+  border-radius: 10px;
+  padding: 10px 14px;
+  margin: 0 0 16px;
+  color: var(--l2);
+}
+.note b {
+  color: var(--l1);
+  font-weight: 600;
+}
+.err {
+  color: var(--red);
+}
+.tree .cell {
+  padding: 8px 14px;
+}
+.tree .in {
+  padding-left: 34px;
+}
+.md {
+  padding: 12px 14px;
+  border-top: 1px solid var(--sep);
+  color: var(--l2);
+}
+.md pre {
+  margin: 0 0 8px;
+  color: var(--l3);
+  font: 12.5px ui-monospace, "SF Mono", Menlo, monospace;
+}

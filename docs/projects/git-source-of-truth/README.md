@@ -1,17 +1,21 @@
 # Git as the source of truth: building ADR 0009
 
-> Status, 2026-12-06: Planned. Nothing is built; phase 1's contract is written and its code waits for
-> web-navigation phase 4 to land (it changes the same seam and proto files). The owner answered every question and approved the spec and the
-> plan on 2026-12-06; phase 1 is next. The split with [web-navigation](../web-navigation/README.md) is confirmed
-> (D14).
+> Status, 2026-12-06: Planned. Nothing is built. The owner answered every question (D1 to D17) and approved the spec
+> and the plan; the prototype of the seven changed screens waits for approval, and phase 1's code waits for
+> web-navigation phase 4 to land (it changes the same seam and proto files).
 > Scope: `proto/`, the broker, the daemon, every app; contract sections 1, 3, 13, 20 and 21; migrations in the
 > records database, and a one-way move of secret values into OpenBao.
-> Plan: [plan.md](plan.md), which also holds the checklists.
+> Plan: [plan.md](plan.md). State: [coding](coding-checklist.md), [tests](test-checklist.md),
+> [deployment](deployment-checklist.md).
 
 | Doc | What it holds |
 | --- | --- |
 | This README | The design and every decision |
-| [plan.md](plan.md) | Constraints, spikes, phases with their tasks, the test design, the release plan |
+| [plan.md](plan.md) | Constraints, spikes, phases, the test design, the release plan |
+| [coding-checklist.md](coding-checklist.md) | Build state: the gates and one item a task |
+| [test-checklist.md](test-checklist.md) | Test state: one item a test run |
+| [deployment-checklist.md](deployment-checklist.md) | Deploy state: one item a production action |
+| [prototype/index.html](prototype/index.html) | The seven screens this changes, from the app's tokens. Serve the repository root and open it |
 | [repository-contract.md](repository-contract.md) | Phase 1's wire and record shape: a project's one repository |
 
 ## Why

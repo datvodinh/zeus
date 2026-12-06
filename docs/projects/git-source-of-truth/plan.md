@@ -1,7 +1,9 @@
 # Git as the source of truth plan
 
-Spec: [README.md](README.md). This page also holds the checklists. The owner approved the spec and this plan on
-2026-12-06 with every question answered.
+Spec: [README.md](README.md). State: [coding](coding-checklist.md), [tests](test-checklist.md),
+[deployment](deployment-checklist.md). The owner approved the spec and this plan on 2026-12-06 with every question
+answered; the [prototype](prototype/index.html) of the changed screens waits for approval, and no app code is
+written before it.
 
 ## Constraints
 
@@ -36,17 +38,17 @@ Run on a throwaway branch before the phase that rests on them. None has been run
 
 ## Phases
 
-| # | Phase | Done when |
-| --- | --- | --- |
-| 1 | One repository a project. `Project.repository` replaces the list; New Project names one or makes one; the coordinator's computer keeps the project's clone | A new project cannot be made without a repository; its clone exists on its computer; an old project still runs |
-| 2 | The integration branch. Threads branch from it and open pull requests against it; the coordinator merges and resolves conflicts there; only an app merges into the default branch | A thread's pull request is merged into the integration branch by the coordinator with no approval, and a merge into the default branch from the coordinator is refused |
-| 3 | The state writer and its first files: `.zeus/instructions.md` and `.zeus/threads/<id>.md` | Editing a project's instructions in an app makes a commit on the integration branch that reaches the git host; a commit that holds a secret is refused |
-| 4 | Memory as files. Entries are exported once; workspace entries are copied into each project that saw them; the memory tools shrink to what files cannot do | A memory written by a thread is a file in its pull request; the apps' memory screens show the files; no workspace entry is left |
-| 5 | Schedules and policy as YAML. The scheduler and the policy check read the files; a change to the policy file asks you (D8) | A schedule edited in the repository runs at its new time; a pull request that touches `.zeus/policy.yaml` waits in the Inbox |
-| 6 | Project files in the repository and the S3 folder. `.zeus/files/`, reference files for big ones, the project's folder in the bucket; the synced folder, its versions, `.trash/` and conflict copies go | An upload over the limit is an S3 object and a reference file; one under it is a file in git; the apps' Files list the same tree |
-| 7 | Results as pull requests. `report_output` loses its `file` kind; a thread's result is its pull request | A thread that finishes shows its pull request as the result, and `report_output` with a file is refused |
-| 8 | Connector values in OpenBao. Behind web-navigation's connector shape, values move out of `credentials.value_sealed`; a broker needs OpenBao | A lease is served from OpenBao; a broker started without `-bao` refuses to start; no sealed value is left in Postgres |
-| 9 | Thin Postgres. Drop the emptied tables; the standby gets the clone and the backup covers the streams only; `tools/rename` renames `.zeus/` | The records database has no memory, schedule, policy or file table; a standby that takes a project over has its `.zeus/` |
+| # | Phase | Lanes | Done when |
+| --- | --- | --- | --- |
+| 1 | One repository a project. `Project.repository` replaces the list; New Project names one or makes one; the coordinator's computer keeps the project's clone | proto, broker, daemon, web, Apple | A new project cannot be made without a repository; its clone exists on its computer; an old project still runs |
+| 2 | The integration branch. Threads branch from it and open pull requests against it; the coordinator merges and resolves conflicts there; only an app merges into the default branch | proto, broker, daemon, web, Apple | A thread's pull request is merged into the integration branch by the coordinator with no approval, and a merge into the default branch from the coordinator is refused |
+| 3 | The state writer and its first files: `.zeus/instructions.md` and `.zeus/threads/<id>.md` | broker, daemon, web, Apple | Editing a project's instructions in an app makes a commit on the integration branch that reaches the git host; a commit that holds a secret is refused |
+| 4 | Memory as files. Entries are exported once; workspace entries are copied into each project that saw them; the memory tools shrink to what files cannot do | proto, broker, daemon, web, Apple | A memory written by a thread is a file in its pull request; the apps' memory screens show the files; no workspace entry is left |
+| 5 | Schedules and policy as YAML. The scheduler and the policy check read the files; a change to the policy file asks you (D8) | broker, daemon, web, Apple | A schedule edited in the repository runs at its new time; a pull request that touches `.zeus/policy.yaml` waits in the Inbox |
+| 6 | Project files in the repository and the S3 folder. `.zeus/files/`, reference files for big ones, the project's folder in the bucket; the synced folder, its versions, `.trash/` and conflict copies go | proto, broker, daemon, web, Apple | An upload over the limit is an S3 object and a reference file; one under it is a file in git; the apps' Files list the same tree |
+| 7 | Results as pull requests. `report_output` loses its `file` kind; a thread's result is its pull request | proto, broker, daemon, web, Apple | A thread that finishes shows its pull request as the result, and `report_output` with a file is refused |
+| 8 | Connector values in OpenBao. Behind web-navigation's connector shape, values move out of `credentials.value_sealed`; a broker needs OpenBao | broker, deploy | A lease is served from OpenBao; a broker started without `-bao` refuses to start; no sealed value is left in Postgres |
+| 9 | Thin Postgres. Drop the emptied tables; the standby gets the clone and the backup covers the streams only; `tools/rename` renames `.zeus/` | broker, daemon, tools | The records database has no memory, schedule, policy or file table; a standby that takes a project over has its `.zeus/` |
 
 ## Order
 
@@ -55,132 +57,53 @@ cannot write. 3 builds the writer every later phase uses, on the two kinds of st
 are independent of each other once 3 is in; they are ordered from the smallest move to the largest. 7 needs 2 only.
 8 waits for web-navigation phase 4 and can run beside 4 to 7. 9 is last.
 
-## Tasks
-
-Tick each with its date and a note in the same commit as the work.
-
-### Gates
-
-- [x] G.1 Spec approved by the owner. 2026-12-06.
-- [x] G.2 Every question D1 to D16 answered. 2026-12-06; D5 and D9 differ from the recommendation.
-- [x] G.3 The split with web-navigation confirmed by the owner. 2026-12-06.
-- [x] G.4 Plan approved. 2026-12-06.
-
-### Phase 1: one repository a project
-
-- [x] 1.0 The wire and record shape: [repository-contract.md](repository-contract.md). 2026-12-06.
-- [ ] 1.0a Spike S6; the code starts from the commit that lands web-navigation phase 4.
-- [ ] 1.1 `proto/`: `Project.repository`; `project.create` requires it; contract section 20.
-- [ ] 1.2 Broker and project side: name a repository the GitHub App can reach, or have the App make one; refuse
-      anything else, and refuse to make a project when the broker has no App (D9).
-- [ ] 1.3 Daemon: the project's clone in the state folder of the coordinator's computer; it follows the project
-      when the coordinator's computer changes.
-- [ ] 1.4 A project with several repositories or none: the app asks you to choose or name one (D10).
-- [ ] 1.5 New Project in the web app (tell the web-navigation session first), iPhone, iPad and Mac.
-- [ ] 1.6 Docs: `overview.md`, `threads.md`, `machines.md`, the gaps row "One repository a project".
-
-### Phase 2: the integration branch
-
-- [ ] 2.1 Spike S5.
-- [ ] 2.2 The branch is made with the project (D2); threads start from it; `open_pull_request` targets it.
-- [ ] 2.3 The coordinator's git: merge a pull request into the integration branch, resolve a conflict in a worktree
-      of that branch only; policy rows for it.
-- [ ] 2.4 `pr.merge` from an app stays the only way into the default branch; the refusal path for the coordinator.
-- [ ] 2.5 Apps: a pull request shows where it merges; the project shows what the integration branch is ahead by.
-- [ ] 2.6 Contract 21 and 3 rule 8; `coordinator.md`, `security.md`; the gaps row "The coordinator integrates".
-
-### Phase 3: the state writer
-
-- [ ] 3.1 Spike S1.
-- [ ] 3.2 The writer on the project side: scan, commit to the integration branch, push, retry when the host is away
-      (D12, D13).
-- [ ] 3.3 `.zeus/instructions.md` replaces `projects.instructions`; the run brief reads the file.
-- [ ] 3.4 `.zeus/threads/<id>.md` written when a thread resolves.
-- [ ] 3.5 The project shows unpushed state commits.
-- [ ] 3.6 Docs: `architecture.md` (storage), `machines.md` (records), the gaps row "Durable state in `.zeus/`".
-
-### Phase 4: memory as files
-
-- [ ] 4.1 Spike S2.
-- [ ] 4.2 The file format (D6) and the one-time export of `memory_entries`; workspace entries copied to projects.
-- [ ] 4.3 The memory brief and `memory_search` read files (and the index, D11); `memory_write` and
-      `memory_supersede` go, since an agent edits files.
-- [ ] 4.4 Proposed memory becomes a pull request (D7); the Inbox card follows.
-- [ ] 4.5 Apps' memory screens; contract 13; `coordinator.md` (project memory); the gaps row "Memory as files".
-
-### Phase 5: schedules and policy
-
-- [ ] 5.1 `.zeus/schedules/<name>.yaml` and the export; the scheduler reads files; `schedule_runs` stays a table.
-- [ ] 5.2 `.zeus/policy.yaml` and the export of the policy and network settings.
-- [ ] 5.3 A pull request that changes the policy file asks you before the coordinator may merge it (D8).
-- [ ] 5.4 The schedule tools shrink to `schedule_run_now` and `schedule_runs`.
-- [ ] 5.5 Apps' Schedules and Approvals settings write through the state writer; docs and gaps rows.
-
-### Phase 6: project files
-
-- [ ] 6.1 Spike S3; the limit (D3) and the reference file (D4).
-- [ ] 6.2 The project's S3 folder in the broker's bucket, objects not sealed (D5), and the request that lists it (the web's Assets tab builds on it).
-- [ ] 6.3 `.zeus/files/` replaces the synced folder; the daemon's pull and push of the folder go; a run sees the
-      files in its worktree.
-- [ ] 6.4 The one-time move of `project_files`: small ones committed, big ones uploaded with a reference file;
-      kept versions and `.trash/` are not carried.
-- [ ] 6.5 `files.list`, `files.search`, upload and raw keep their names and read the clone and the bucket;
-      `file.versions`, `file.restore` and `conflict.resolve` go.
-- [ ] 6.6 Apps' Files on every platform; contract 13; `apps.md` (project files), `run-a-broker.md` (S3 is
-      required), gaps rows.
-
-### Phase 7: results as pull requests
-
-- [ ] 7.1 `report_output` refuses kind `file` (D16); the brief tells agents to open a pull request.
-- [ ] 7.2 A thread's result in the apps is its pull request; `threads.md`; the gaps row "Results as pull requests".
-
-### Phase 8: connector values in OpenBao
-
-- [ ] 8.1 Spike S4. Starts after web-navigation phase 4 reports.
-- [ ] 8.2 `vault` reads and writes the key-value store, one path a connector; `lease` is the only caller.
-- [ ] 8.3 The one-way move of sealed values at the first start; the broker refuses to start without `-bao`.
-- [ ] 8.4 `deploy/` stacks, `run-a-broker.md`, `security.md`; the gaps rows "Connectors" and "OpenBao is the
-      secret store".
-
-### Phase 9: thin Postgres
-
-- [ ] 9.1 Migrations that drop the emptied tables and columns.
-- [ ] 9.2 The standby keeps a clone; the sealed backup covers the live streams only.
-- [ ] 9.3 `tools/rename` renames `.zeus/` and the integration branch.
-- [ ] 9.4 ADR 0007's two changed lines; the gaps section for ADR 0009 is empty.
-
-### Finish
-
-- [ ] F.1 Current-state pages updated in each phase's pull request.
-- [ ] F.2 What is left open is named, and in `gaps.md` where it is a gap.
-- [ ] F.3 Moved to `finished/`, row added.
-
 ## Test design
 
-Test names are proposed. Each is written with its phase, before the code.
+One row a behavior, refusals included. Names are fixed here and each test is written with its task, before the code.
+Run state is in [test-checklist.md](test-checklist.md). Each phase also runs the checks of its lanes
+(`mise run //services:check`, `mise run check` for a contract change).
 
-| Task | Behavior | Test | Suite | Command |
-| --- | --- | --- | --- | --- |
-| 1.2 | Making a project on a broker with no GitHub App, or with a repository the App cannot reach, is refused | `TestProjectNeedsTheApp` in `e2e/go/projects` | e2e:go | `go test ./projects -run TestProjectNeedsTheApp` |
-| 1.1 | Making a project without a repository is refused | `TestProjectNeedsARepository` in `e2e/go/projects` | e2e:go | `go test ./projects -run TestProjectNeedsARepository` |
-| 1.3 | A new project's clone is on its coordinator's computer and follows it to another | `TestCloneFollowsTheCoordinator` in `e2e/go/onhost` | e2e:go | `go test ./onhost -run TestCloneFollows` |
-| 1.5 | New Project asks for a repository | `projects/new.spec.ts` | e2e:web | `pnpm --filter e2e-web e2e new.spec.ts` |
-| 2.3 | The coordinator merges a thread's pull request into the integration branch without asking | `TestCoordinatorMergesIntoIntegration` in `e2e/go/forge` | e2e:go | `go test ./forge -run TestCoordinatorMerges` |
-| 2.3 | Two threads change the same file: the coordinator resolves it and both changes are on the branch | `TestCoordinatorResolvesAConflict` in `e2e/go/forge` | e2e:go | `go test ./forge -run TestCoordinatorResolves` |
-| 2.4 | The coordinator cannot merge into the default branch | `TestDefaultBranchIsYours` in `e2e/go/forge` | e2e:go | `go test ./forge -run TestDefaultBranchIsYours` |
-| 3.2 | An instruction edit is a commit on the git host | `TestStateIsCommittedAndPushed` in `e2e/go/projects` | e2e:go | `go test ./projects -run TestStateIsCommitted` |
-| 3.2 | A state change that holds a secret is refused and nothing is committed | `TestStateCommitRefusesASecret` in `e2e/go/projects` | e2e:go | `go test ./projects -run TestStateCommitRefuses` |
-| 3.2 | With the git host away the change is kept and pushed when it is back | `TestStateWaitsForTheHost` in `e2e/go/projects` | e2e:go | `go test ./projects -run TestStateWaits` |
-| 4.2 | After the move every entry is a file and a workspace entry is in each project that saw it | `TestMemoryMovesToFiles` in `e2e/go/projects` | e2e:go | `go test ./projects -run TestMemoryMoves` |
-| 4.3 | A memory file a thread adds is in the next run's brief | `TestBriefReadsMemoryFiles` in `e2e/go/threads` | e2e:go | `go test ./threads -run TestBriefReads` |
-| 5.1 | A schedule changed in the repository runs at its new time | `TestScheduleFollowsItsFile` in `e2e/go/schedules` | e2e:go | `go test ./schedules -run TestScheduleFollows` |
-| 5.3 | A pull request that changes the policy file waits for you | `TestPolicyChangeAsksYou` in `e2e/go/inbox` | e2e:go | `go test ./inbox -run TestPolicyChange` |
-| 6.2, 6.4 | A big upload is an S3 object and a reference file; a small one is in git | `TestBigFilesGoToTheBucket` in `e2e/go/files` | e2e:go | `go test ./files -run TestBigFiles` |
-| 6.5 | The apps' file list is the tree in the repository | `files.spec.ts` | e2e:web | `pnpm --filter e2e-web e2e files.spec.ts` |
-| 7.1 | `report_output` with a file is refused | `TestResultsAreNotFiles` in `e2e/go/threads` | e2e:go | `go test ./threads -run TestResultsAreNotFiles` |
-| 8.2 | A run's lease is served from OpenBao | `TestLeaseFromOpenBao` in `e2e/go/logins` | e2e:go | `go test ./logins -run TestLeaseFromOpenBao` |
-| 8.3 | A broker without OpenBao does not start | `TestBrokerNeedsOpenBao` in `e2e/go/stack` | e2e:go | `go test ./stack -run TestBrokerNeedsOpenBao` |
-| 9.2 | A standby that takes a project over has its `.zeus/` | `TestStandbyHasTheRepository` in `e2e/go/onhost` | e2e:go | `go test ./onhost -run TestStandbyHas` |
+| # | Task | Behavior | Test | Suite | Command |
+| --- | --- | --- | --- | --- | --- |
+| T1.1 | 1.1 | Making a project without a repository is refused (`repository_required`) | `TestProjectNeedsARepository` in `e2e/go/projects` | e2e:go | `cd e2e/go && go test ./projects -run TestProjectNeedsARepository` |
+| T1.2 | 1.1 | A project made with a repository says it in `Project.repository`, and old apps still see it in `repos` | `TestProjectHasOneRepository` in `e2e/go/projects` | e2e:go | `cd e2e/go && go test ./projects -run TestProjectHasOneRepository` |
+| T1.3 | 1.2 | On a broker with no GitHub App, or for a repository the App cannot reach or push to, making a project is refused | `TestProjectNeedsTheApp` in `e2e/go/projects` | e2e:go | `cd e2e/go && go test ./projects -run TestProjectNeedsTheApp` |
+| T1.4 | 1.2 | A second project on the same repository is refused (`repository_taken`); the App makes a new private repository when asked | `TestRepositoryBelongsToOneProject` in `e2e/go/projects` | e2e:go | `cd e2e/go && go test ./projects -run TestRepositoryBelongsToOneProject` |
+| T1.5 | 1.3 | A new project's clone is on its coordinator's computer and follows it to another | `TestCloneFollowsTheCoordinator` in `e2e/go/onhost` | e2e:go | `cd e2e/go && go test ./onhost -run TestCloneFollowsTheCoordinator` |
+| T1.6 | 1.4 | A project from before with several repositories or none still runs threads, and takes one repository once | `TestOldProjectChoosesARepository` in `e2e/go/projects` | e2e:go | `cd e2e/go && go test ./projects -run TestOldProjectChoosesARepository` |
+| T1.7 | 1.5 | New Project lists the App's repositories, marks taken ones, and cannot be made without one | `projects/new.spec.ts` in `e2e/web` | e2e:web | `pnpm --filter e2e-web e2e new.spec.ts` |
+| T1.8 | 1.5 | The same on iPhone | `NewProjectTests` in `e2e/apple` | e2e:apple | `mise run //e2e/apple:test` |
+| T2.1 | 2.3 | The coordinator merges a thread's pull request into the integration branch without asking | `TestCoordinatorMergesIntoIntegration` in `e2e/go/forge` | e2e:go | `cd e2e/go && go test ./forge -run TestCoordinatorMergesIntoIntegration` |
+| T2.2 | 2.3 | Two threads change the same file: the coordinator resolves it and both changes are on the branch | `TestCoordinatorResolvesAConflict` in `e2e/go/forge` | e2e:go | `cd e2e/go && go test ./forge -run TestCoordinatorResolvesAConflict` |
+| T2.3 | 2.4 | The coordinator cannot merge into the default branch, and cannot use git outside the integration branch | `TestDefaultBranchIsYours` in `e2e/go/forge` | e2e:go | `cd e2e/go && go test ./forge -run TestDefaultBranchIsYours` |
+| T2.4 | 2.5 | A pull request says where it merges; the project shows what the integration branch is ahead by, and you merge it | `git/integration.spec.ts` in `e2e/web` | e2e:web | `pnpm --filter e2e-web e2e integration.spec.ts` |
+| T3.1 | 3.2 | A state change is a commit on the integration branch that reaches the git host | `TestStateIsCommittedAndPushed` in `e2e/go/projects` | e2e:go | `cd e2e/go && go test ./projects -run TestStateIsCommittedAndPushed` |
+| T3.2 | 3.2 | A state change that holds a secret is refused and nothing is committed | `TestStateCommitRefusesASecret` in `e2e/go/projects` | e2e:go | `cd e2e/go && go test ./projects -run TestStateCommitRefusesASecret` |
+| T3.3 | 3.2 | With the git host away the change is kept, counted as unpushed, and pushed when it is back | `TestStateWaitsForTheHost` in `e2e/go/projects` | e2e:go | `cd e2e/go && go test ./projects -run TestStateWaitsForTheHost` |
+| T3.4 | 3.3 | Instructions edited in the repository are in the next run's brief | `TestBriefReadsInstructionsFile` in `e2e/go/threads` | e2e:go | `cd e2e/go && go test ./threads -run TestBriefReadsInstructionsFile` |
+| T3.5 | 3.4 | A resolved thread leaves `.zeus/threads/<id>.md` | `TestResolvedThreadLeavesASummary` in `e2e/go/threads` | e2e:go | `cd e2e/go && go test ./threads -run TestResolvedThreadLeavesASummary` |
+| T3.6 | 3.5 | The project page shows state commits not pushed yet | `projects/state.spec.ts` in `e2e/web` | e2e:web | `pnpm --filter e2e-web e2e state.spec.ts` |
+| T4.1 | 4.2 | After the move every entry is a file, and a workspace entry is in each project that saw it | `TestMemoryMovesToFiles` in `e2e/go/projects` | e2e:go | `cd e2e/go && go test ./projects -run TestMemoryMovesToFiles` |
+| T4.2 | 4.3 | A memory file a thread adds is in the next run's brief and is found by search | `TestBriefReadsMemoryFiles` in `e2e/go/threads` | e2e:go | `cd e2e/go && go test ./threads -run TestBriefReadsMemoryFiles` |
+| T4.3 | 4.4 | Proposed memory is a pull request with an Inbox card; Keep merges it, Discard closes it | `TestProposedMemoryIsAPullRequest` in `e2e/go/inbox` | e2e:go | `cd e2e/go && go test ./inbox -run TestProposedMemoryIsAPullRequest` |
+| T4.4 | 4.5 | The memory screen lists the files and edits one through a commit | `memory.spec.ts` in `e2e/web` | e2e:web | `pnpm --filter e2e-web e2e memory.spec.ts` |
+| T5.1 | 5.1 | A schedule changed in the repository runs at its new time; its runs are still listed | `TestScheduleFollowsItsFile` in `e2e/go/schedules` | e2e:go | `cd e2e/go && go test ./schedules -run TestScheduleFollowsItsFile` |
+| T5.2 | 5.2 | A rule in `.zeus/policy.yaml` decides a run's tool call as the row did | `TestPolicyReadsItsFile` in `e2e/go/inbox` | e2e:go | `cd e2e/go && go test ./inbox -run TestPolicyReadsItsFile` |
+| T5.3 | 5.3 | A pull request that changes the policy file waits for you; the coordinator's merge of it is refused until you allow | `TestPolicyChangeAsksYou` in `e2e/go/inbox` | e2e:go | `cd e2e/go && go test ./inbox -run TestPolicyChangeAsksYou` |
+| T5.4 | 5.5 | Editing a schedule in the app makes a commit | `schedules.spec.ts` in `e2e/web` | e2e:web | `pnpm --filter e2e-web e2e schedules.spec.ts` |
+| T6.1 | 6.2 | The project's bucket folder lists its objects, for Assets | `TestProjectBucketFolder` in `e2e/go/files` | e2e:go | `cd e2e/go && go test ./files -run TestProjectBucketFolder` |
+| T6.2 | 6.3 | A file a thread writes under `.zeus/files/` is in its pull request, with no synced folder | `TestFilesAreInTheWorktree` in `e2e/go/files` | e2e:go | `cd e2e/go && go test ./files -run TestFilesAreInTheWorktree` |
+| T6.3 | 6.4 | A big upload is an S3 object and a reference file; a small one is in git; the move carries both kinds | `TestBigFilesGoToTheBucket` in `e2e/go/files` | e2e:go | `cd e2e/go && go test ./files -run TestBigFilesGoToTheBucket` |
+| T6.4 | 6.5 | `files.list`, search, upload and raw answer from the repository and the bucket; versions and restore are refused | `TestFileRequestsReadTheRepository` in `e2e/go/files` | e2e:go | `cd e2e/go && go test ./files -run TestFileRequestsReadTheRepository` |
+| T6.5 | 6.6 | Files lists the tree and opens a big file from the bucket | `files.spec.ts` in `e2e/web` | e2e:web | `pnpm --filter e2e-web e2e files.spec.ts` |
+| T7.1 | 7.1 | `report_output` with a file is refused; a link and a pull request still go through | `TestResultsAreNotFiles` in `e2e/go/threads` | e2e:go | `cd e2e/go && go test ./threads -run TestResultsAreNotFiles` |
+| T7.2 | 7.2 | A finished thread shows its pull request as the result | `thread.spec.ts` in `e2e/web` | e2e:web | `pnpm --filter e2e-web e2e thread.spec.ts` |
+| T8.1 | 8.2 | A run's lease is served from OpenBao | `TestLeaseFromOpenBao` in `e2e/go/logins` | e2e:go | `cd e2e/go && go test ./logins -run TestLeaseFromOpenBao` |
+| T8.2 | 8.3 | At the first start every sealed value is in OpenBao and none is left in Postgres | `TestValuesMoveToOpenBao` in `e2e/go/logins` | e2e:go | `cd e2e/go && go test ./logins -run TestValuesMoveToOpenBao` |
+| T8.3 | 8.3 | A broker without OpenBao does not start | `TestBrokerNeedsOpenBao` in `e2e/go/stack` | e2e:go | `cd e2e/go && go test ./stack -run TestBrokerNeedsOpenBao` |
+| T9.1 | 9.1 | After the migrations every project opens and no dropped table is read | `TestProjectsOpenOnThinRecords` in `e2e/go/onhost` | e2e:go | `cd e2e/go && go test ./onhost -run TestProjectsOpenOnThinRecords` |
+| T9.2 | 9.2 | A standby that takes a project over has its `.zeus/`; the backup holds the streams only | `TestStandbyHasTheRepository` in `e2e/go/onhost` | e2e:go | `cd e2e/go && go test ./onhost -run TestStandbyHasTheRepository` |
+| T9.3 | 9.3 | `mise run rename` to another name renames `.zeus/` and the integration branch in new projects | `TestRenameRenamesTheStateFolder` in `e2e/go/projects` | e2e:go | `cd e2e/go && go test ./projects -run TestRenameRenamesTheStateFolder` |
 
 ## Release plan
 

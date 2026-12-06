@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-accent="default">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Git as the source of truth: changed screens</title>
+    <!-- Colors come from the app's own tokens: open this file from the repo, or serve the repo root. -->
+    <link rel="stylesheet" href="../../../../packages/tokens/tokens.gen.css" />
+    <link rel="stylesheet" href="../../../../packages/ui/src/styles/theme.css" />
+    <link rel="stylesheet" href="proto.css" />
+  </head>
+  <body>
+    <div class="wrap">
+      <nav>
+        <h1>Screens ADR 0009 changes</h1>
+        <button data-s="new" class="on">New Project<small>Phase 1</small></button>
+        <button data-s="choose">A project with no repository<small>Phase 1</small></button>
+        <button data-s="branch">The integration branch<small>Phases 2 and 3</small></button>
+        <button data-s="pulls">Pull requests<small>Phases 2 and 7</small></button>
+        <button data-s="inbox">Inbox cards<small>Phases 4 and 5</small></button>
+        <button data-s="memory">Memory<small>Phase 4</small></button>
+        <button data-s="files">Files<small>Phase 6</small></button>
+      </nav>
+      <main>
+        <section id="new" class="on">
+          <h2>New Project</h2>
+          <p class="why">A project needs one GitHub repository. Create stays off until one is chosen.</p>
+          <div class="grp">
+            <h3>Name</h3>
+            <div class="cell"><input class="field" value="Billing web" aria-label="Name" /></div>
+          </div>
+          <div class="grp">
+            <h3>Repository</h3>
+            <div class="cell"><span class="radio on"></span>acme/billing-web<span class="v">Private</span></div>
+            <div class="cell"><span class="radio"></span>acme/api<span class="v">Private</span></div>
+            <div class="cell off">
+              <span class="radio"></span>acme/landing<span class="v">Used by the project Landing</span>
+            </div>
+            <div class="cell">
+              <span class="radio"></span>
+              <span>Make a new private repository<span class="sub">acme/billing-web-2, made by the GitHub App</span></span>
+            </div>
+          </div>
+          <p class="note">
+            The list is every repository the GitHub App can reach. To add one, give the App access to it on GitHub.
+          </p>
+          <div class="row end"><button class="btn">Cancel</button><button class="btn pri">Create</button></div>
+
+          <p class="why" style="margin-top: 36px">The same sheet on a broker with no GitHub App:</p>
+          <div class="grp">
+            <h3>Repository</h3>
+            <div class="cell">
+              <span>
+                <span class="err">This broker has no GitHub App.</span>
+                <span class="sub">A project keeps its work and its state in a GitHub repository. Connect GitHub first.</span>
+              </span>
+              <span class="v"><button class="btn">Connect GitHub</button></span>
+            </div>
+          </div>
+          <div class="row end"><button class="btn">Cancel</button><button class="btn pri" disabled>Create</button></div>
+        </section>
+
+        <section id="choose">
+          <h2>A project made before this change</h2>
+          <p class="why">It keeps working as it did. The banner stays until it has one repository.</p>
+          <p class="note">
+            <b>Choose a repository for thinkmay.</b> Memory, schedules and files will be kept there. This project has
+            none yet.
+            <span class="row" style="margin-top: 8px"><button class="btn pri">Choose a Repository</button></span>
+          </p>
+          <p class="note">
+            <b>Choose one repository for Storefront.</b> It names three: acme/web, acme/api, acme/infra. A project
+            has one; the others can become projects of their own.
+            <span class="row" style="margin-top: 8px"><button class="btn pri">Choose a Repository</button></span>
+          </p>
+        </section>
+
+        <section id="branch">
+          <h2>The integration branch</h2>
+          <p class="why">On the project's page. The coordinator merges into it; only you merge into main.</p>
+          <div class="grp">
+            <h3>Repository</h3>
+            <div class="cell">acme/billing-web<span class="v">GitHub</span></div>
+            <div class="cell">
+              <span><code>zeus/integration</code><span class="sub">4 pull requests merged by the coordinator since main</span></span>
+              <span class="v"><button class="btn pri">Review and Merge into main</button></span>
+            </div>
+            <div class="cell">
+              <span>Project state<span class="sub">Memory, schedules, policy and summaries in <code>.zeus/</code></span></span>
+              <span class="v">Up to date</span>
+            </div>
+          </div>
+          <p class="why">When GitHub cannot be reached, changes are kept and pushed later:</p>
+          <div class="grp">
+            <div class="cell">
+              <span>Project state<span class="sub">GitHub did not answer. Nothing is lost.</span></span>
+              <span class="v"><span class="pill">2 changes not pushed</span></span>
+            </div>
+          </div>
+        </section>
+
+        <section id="pulls">
+          <h2>Pull requests</h2>
+          <p class="why">A thread's result is its pull request. Each says where it merges and who merges it.</p>
+          <div class="grp">
+            <h3>Billing web</h3>
+            <div class="cell">
+              <span>Retry failed card charges<span class="sub">#41 into <code>zeus/integration</code> · from the thread "Card retries"</span></span>
+              <span class="v"><span class="pill merged">Merged by the coordinator</span></span>
+            </div>
+            <div class="cell">
+              <span>Invoice PDF layout<span class="sub">#42 into <code>zeus/integration</code> · conflict with #41, the coordinator is resolving it</span></span>
+              <span class="v"><span class="pill open">Open</span></span>
+            </div>
+            <div class="cell">
+              <span>Integration into main<span class="sub">#43 into <code>main</code> · 4 pull requests</span></span>
+              <span class="v"><span class="pill you">Yours to merge</span></span>
+            </div>
+          </div>
+          <p class="why">A finished thread, in the chat and on its page:</p>
+          <div class="grp">
+            <div class="cell">
+              <span>Card retries<span class="sub">Done · result: pull request #41</span></span>
+              <span class="v"><button class="btn">Open Pull Request</button></span>
+            </div>
+          </div>
+        </section>
+
+        <section id="inbox">
+          <h2>Inbox cards</h2>
+          <p class="why">Two new cards. A policy change always asks you; proposed memory is a pull request.</p>
+          <div class="grp">
+            <h3>Policy change · Billing web</h3>
+            <div class="cell">
+              <span>
+                The thread "Deploy script" wants to change the project's policy
+                <span class="sub">#44 changes <code>.zeus/policy.yaml</code>: allows <code>shell: terraform apply*</code> in staging</span>
+              </span>
+            </div>
+            <div class="cell"><span class="row"><button class="btn pri">Allow and Merge</button><button class="btn">Deny</button><button class="btn">Open Pull Request</button></span></div>
+          </div>
+          <div class="grp">
+            <h3>Proposed memory · Billing web</h3>
+            <div class="cell">
+              <span>
+                "Stripe test keys rotate every Monday"
+                <span class="sub">#45 adds <code>.zeus/memory/knowledge/stripe-test-keys.md</code> · from the thread "Card retries"</span>
+              </span>
+            </div>
+            <div class="cell"><span class="row"><button class="btn pri">Keep</button><button class="btn">Discard</button><button class="btn">Open Pull Request</button></span></div>
+          </div>
+        </section>
+
+        <section id="memory">
+          <h2>Memory</h2>
+          <p class="why">Each entry is a file in the repository. There is no workspace memory.</p>
+          <div class="grp tree">
+            <h3>.zeus/memory</h3>
+            <div class="cell">knowledge<span class="v">6 files</span></div>
+            <div class="cell in">stripe-test-keys.md<span class="v">Pinned · changed 2 days ago</span></div>
+            <div class="cell in">invoice-numbering.md<span class="v">Changed last week</span></div>
+            <div class="cell">decisions<span class="v">3 files</span></div>
+            <div class="cell">commitments<span class="v">1 file · due Friday</span></div>
+          </div>
+          <div class="grp">
+            <h3>stripe-test-keys.md</h3>
+            <div class="md">
+              <pre>---
+pinned: true
+expires: 2027-06-01
+---</pre>
+              Stripe test keys rotate every Monday. Ask the Billing connection, never paste a key.
+            </div>
+            <div class="cell"><span class="row"><button class="btn">Edit</button><button class="btn">History</button><button class="btn">Open on GitHub</button></span></div>
+          </div>
+        </section>
+
+        <section id="files">
+          <h2>Files</h2>
+          <p class="why">The project's files are files in the repository. Big ones are in the project's bucket folder.</p>
+          <div class="grp tree">
+            <h3>.zeus/files</h3>
+            <div class="cell">uploads<span class="v">2 files</span></div>
+            <div class="cell in">brief.md<span class="v">4 KB · in git</span></div>
+            <div class="cell in">
+              <span>demo.mp4<span class="sub">A reference file in git points at it</span></span>
+              <span class="v">212 MB · in the bucket</span>
+            </div>
+            <div class="cell">outputs<span class="v">5 files</span></div>
+          </div>
+          <div class="grp">
+            <h3>brief.md</h3>
+            <div class="cell"><span class="row"><button class="btn">Open</button><button class="btn">History</button><button class="btn">Rename</button><button class="btn">Delete</button></span></div>
+          </div>
+          <p class="note">
+            <b>What goes away:</b> Versions (10 a file), Recently Deleted and conflict copies. History is the file's
+            git history, and a deleted file is restored from it.
+          </p>
+        </section>
+      </main>
+    </div>
+    <script type="module">
+      const tabs = document.querySelectorAll("nav button");
+      for (const b of tabs) {
+        b.addEventListener("click", () => {
+          for (const t of tabs) t.classList.toggle("on", t === b);
+          for (const s of document.querySelectorAll("section")) s.classList.toggle("on", s.id === b.dataset.s);
+        });
+      }
+    </script>
+  </body>
+</html>

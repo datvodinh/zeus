@@ -1,6 +1,6 @@
 # Phase 1 contract: a project's one repository
 
-The wire and record shape of [phase 1](plan.md#phase-1-one-repository-a-project), fixed before either end is built.
+The wire and record shape of [phase 1](coding-checklist.md#phase-1-one-repository-a-project), fixed before either end is built.
 It becomes `proto/` and a migration in the build. Design: [README.md](README.md).
 
 ## On the wire

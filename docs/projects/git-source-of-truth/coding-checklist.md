@@ -1,0 +1,114 @@
+# Git as the source of truth: coding checklist
+
+Build tasks for [plan.md](plan.md), design in [README.md](README.md). Authoritative for build state. Tick each item
+with its date and a note on what was done, or why its shape changed. Test items are in
+[test-checklist.md](test-checklist.md).
+
+## Gates
+
+- [x] G.1 Spec approved by the owner. 2026-12-06.
+- [x] G.2 Every question D1 to D16 answered. 2026-12-06; D5 and D9 differ from the recommendation.
+- [x] G.3 The split with web-navigation confirmed by the owner. 2026-12-06.
+- [ ] G.4 Prototype `prototype/index.html` approved by the owner (seven screens). No app code before it.
+- [x] G.5 Plan approved. 2026-12-06.
+
+## Phase 1: one repository a project
+
+- [x] 1.0 The wire and record shape: [repository-contract.md](repository-contract.md). 2026-12-06.
+- [ ] 1.0a Spike S6; the code starts from the commit that lands web-navigation phase 4.
+- [ ] 1.1 `proto/`: `Project.repository`; `project.create` requires it; contract section 20. Tests: T1.1, T1.2.
+- [ ] 1.2 Broker and project side: name a repository the GitHub App can reach, or have the App make one; refuse
+      anything else, and refuse to make a project when the broker has no App (D9). Tests: T1.3, T1.4.
+- [ ] 1.3 Daemon: the project's clone in the state folder of the coordinator's computer; it follows the project
+      when the coordinator's computer changes. Tests: T1.5.
+- [ ] 1.4 A project with several repositories or none: the app asks you to choose or name one (D10). Tests: T1.6.
+- [ ] 1.5 New Project in the web app (tell the web-navigation session first), iPhone, iPad and Mac. Tests: T1.7, T1.8.
+- [ ] 1.6 Docs: `overview.md`, `threads.md`, `machines.md`, the gaps row "One repository a project".
+      Tests: none, docs or a spike.
+
+## Phase 2: the integration branch
+
+- [ ] 2.1 Spike S5. Tests: none, docs or a spike.
+- [ ] 2.2 The branch is made with the project (D2); threads start from it; `open_pull_request` targets it.
+      Tests: none, docs or a spike.
+- [ ] 2.3 The coordinator's git: merge a pull request into the integration branch, resolve a conflict in a worktree
+      of that branch only; policy rows for it. Tests: T2.1, T2.2.
+- [ ] 2.4 `pr.merge` from an app stays the only way into the default branch; the refusal path for the coordinator.
+      Tests: T2.3.
+- [ ] 2.5 Apps: a pull request shows where it merges; the project shows what the integration branch is ahead by.
+      Tests: T2.4.
+- [ ] 2.6 Contract 21 and 3 rule 8; `coordinator.md`, `security.md`; the gaps row "The coordinator integrates".
+      Tests: none, docs or a spike.
+
+## Phase 3: the state writer
+
+- [ ] 3.1 Spike S1. Tests: none, docs or a spike.
+- [ ] 3.2 The writer on the project side: scan, commit to the integration branch, push, retry when the host is away
+      (D12, D13). Tests: T3.1, T3.2, T3.3.
+- [ ] 3.3 `.zeus/instructions.md` replaces `projects.instructions`; the run brief reads the file. Tests: T3.4.
+- [ ] 3.4 `.zeus/threads/<id>.md` written when a thread resolves. Tests: T3.5.
+- [ ] 3.5 The project shows unpushed state commits. Tests: T3.6.
+- [ ] 3.6 Docs: `architecture.md` (storage), `machines.md` (records), the gaps row "Durable state in `.zeus/`".
+      Tests: none, docs or a spike.
+
+## Phase 4: memory as files
+
+- [ ] 4.1 Spike S2. Tests: none, docs or a spike.
+- [ ] 4.2 The file format (D6) and the one-time export of `memory_entries`; workspace entries copied to projects.
+      Tests: T4.1.
+- [ ] 4.3 The memory brief and `memory_search` read files (and the index, D11); `memory_write` and
+      `memory_supersede` go, since an agent edits files. Tests: T4.2.
+- [ ] 4.4 Proposed memory becomes a pull request (D7); the Inbox card follows. Tests: T4.3.
+- [ ] 4.5 Apps' memory screens; contract 13; `coordinator.md` (project memory); the gaps row "Memory as files".
+      Tests: T4.4.
+
+## Phase 5: schedules and policy
+
+- [ ] 5.1 `.zeus/schedules/<name>.yaml` and the export; the scheduler reads files; `schedule_runs` stays a table.
+      Tests: T5.1.
+- [ ] 5.2 `.zeus/policy.yaml` and the export of the policy and network settings. Tests: T5.2.
+- [ ] 5.3 A pull request that changes the policy file asks you before the coordinator may merge it (D8). Tests: T5.3.
+- [ ] 5.4 The schedule tools shrink to `schedule_run_now` and `schedule_runs`. Tests: none, docs or a spike.
+- [ ] 5.5 Apps' Schedules and Approvals settings write through the state writer; docs and gaps rows. Tests: T5.4.
+
+## Phase 6: project files
+
+- [ ] 6.1 Spike S3; the limit (D3) and the reference file (D4). Tests: none, docs or a spike.
+- [ ] 6.2 The project's S3 folder in the broker's bucket, objects not sealed (D5), and the request that lists it (the web's Assets tab builds on it).
+      Tests: T6.1.
+- [ ] 6.3 `.zeus/files/` replaces the synced folder; the daemon's pull and push of the folder go; a run sees the
+      files in its worktree. Tests: T6.2.
+- [ ] 6.4 The one-time move of `project_files`: small ones committed, big ones uploaded with a reference file;
+      kept versions and `.trash/` are not carried. Tests: T6.3.
+- [ ] 6.5 `files.list`, `files.search`, upload and raw keep their names and read the clone and the bucket;
+      `file.versions`, `file.restore` and `conflict.resolve` go. Tests: T6.4.
+- [ ] 6.6 Apps' Files on every platform; contract 13; `apps.md` (project files), `run-a-broker.md` (S3 is
+      required), gaps rows. Tests: T6.5.
+
+## Phase 7: results as pull requests
+
+- [ ] 7.1 `report_output` refuses kind `file` (D16); the brief tells agents to open a pull request. Tests: T7.1.
+- [ ] 7.2 A thread's result in the apps is its pull request; `threads.md`; the gaps row "Results as pull requests".
+      Tests: T7.2.
+
+## Phase 8: connector values in OpenBao
+
+- [ ] 8.1 Spike S4. Starts after web-navigation phase 4 reports. Tests: none, docs or a spike.
+- [ ] 8.2 `vault` reads and writes the key-value store, one path a connector; `lease` is the only caller. Tests: T8.1.
+- [ ] 8.3 The one-way move of sealed values at the first start; the broker refuses to start without `-bao`.
+      Tests: T8.2, T8.3.
+- [ ] 8.4 `deploy/` stacks, `run-a-broker.md`, `security.md`; the gaps rows "Connectors" and "OpenBao is the
+      secret store". Tests: none, docs or a spike.
+
+## Phase 9: thin Postgres
+
+- [ ] 9.1 Migrations that drop the emptied tables and columns. Tests: T9.1.
+- [ ] 9.2 The standby keeps a clone; the sealed backup covers the live streams only. Tests: T9.2.
+- [ ] 9.3 `tools/rename` renames `.zeus/` and the integration branch. Tests: T9.3.
+- [ ] 9.4 ADR 0007's two changed lines; the gaps section for ADR 0009 is empty. Tests: none, docs or a spike.
+
+## Finish
+
+- [ ] F.1 Current-state pages updated in each phase's pull request.
+- [ ] F.2 What is left open is named, and in `gaps.md` where it is a gap.
+- [ ] F.3 Moved to `finished/`, row added.
