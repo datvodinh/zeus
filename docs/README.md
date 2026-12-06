@@ -56,7 +56,8 @@ The pre-commit hook refuses a change to an existing audit or to a finished proje
 | [threads.md](product/threads.md) | Thread and run lifecycle, questions, message actions, pull requests and changes, steps, placement, moves and checkpoints, sessions talking to each other, schedules |
 | [machines.md](product/machines.md) | Machine roles, pairing, the daemon on each machine, capability nodes, self-update |
 | [agents.md](product/agents.md) | The harness adapters (Claude Code, Codex, OpenCode, Gemini CLI, Grok Build), shared sign-ins and limits, model lists, computer use and its desktops, scripts |
-| [apps.md](product/apps.md) | Clients: the landing page, the shared Rust core, web app, desktop shell, iPhone/iPad/Mac apps, project files, live screens, push and widgets, the design system and its dark and light modes |
+| [apps.md](product/apps.md) | Clients: the landing page, the shared Rust core, web app, desktop shell, iPhone/iPad/Mac apps, project files, live screens, push and widgets |
+| [design/](product/design/README.md) | The design system every screen follows: principles, colors and type, layout, components, interaction and states, the checklist; the mascot |
 
 ## Running it
 

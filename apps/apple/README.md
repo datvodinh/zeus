@@ -20,7 +20,7 @@ The iPhone follows the iPhone design system (its spec is `zeus/design-system/imp
 project files, v3.1): flat gray in dark and in light, monochrome, no borders, iOS 26 Liquid Glass on chrome only, SF
 Pro for words and Geist Mono (`App/Resources/Fonts`, OFL) only for numbers that change, commands and code.
 
-- **Dark, light and the accent** (`docs/product/apps.md`, Colors, modes and the accent): every `Theme` color is a pair
+- **Dark, light and the accent** (`docs/product/design/design_system/02_colors_and_typography.md`, Color system): every `Theme` color is a pair
   (`Color(light:dark:)` in `Tokens/Palette.swift`) and the mode on screen picks, so a screen never asks which mode it
   is in. `Theme.accent` with `Theme.onAccent` is the chosen accent; `Theme.overlay(n)` is a faint fill (white at `n`
   in dark, black at half in light); `Theme.tint` is tinted glass. Account > Appearance (`AppearanceRows`) sets the

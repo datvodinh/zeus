@@ -13,6 +13,7 @@ updates it in the same pull request. What is designed but not built is in [gaps.
 | [machines.md](machines.md) | Machine roles, pairing, the daemon on each machine, capability nodes, self-update |
 | [agents.md](agents.md) | The harness adapters, shared sign-ins and limits, model lists, computer use and its desktops, scripts |
 | [apps.md](apps.md) | Clients: the landing page, the shared Rust core, web app, desktop shell, iPhone, iPad and Mac apps, the design system |
+| [design/](design/README.md) | The design system (principles, colors and type, layout, components, states, checklist) and the mascot |
 | [run-a-broker.md](run-a-broker.md) | Deployment and operations: build, flags, environment, first owner, TLS, data folder, backups, upgrades |
 
 The interaction contract (`contract/interaction-contract.md`) and the design files (`design/`) live outside `docs/`,
