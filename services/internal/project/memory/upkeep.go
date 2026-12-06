@@ -36,6 +36,7 @@ func parseWhen(v string, loc *time.Location) (time.Time, error) {
 func (s *Service) Tick(ctx context.Context) {
 	s.commitmentsDue(ctx)
 	s.memoryUpkeep(ctx)
+	s.Files(ctx)
 }
 
 // commitmentsDue wakes the coordinator once for each commitment whose time has come.

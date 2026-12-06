@@ -127,7 +127,7 @@ func memoryTools() []m.Tool {
 			Schema: m.Obj(map[string]any{"id": m.Str("entry id"), "subject": m.Str("subject")}),
 		},
 		{
-			Name: "memory_propose", Description: "Propose a lasting fact, decision, pointer or lesson for every thread in the project (under 600 characters, never secrets). The coordinator reviews it when your turn ends. At most 3 per turn.",
+			Name: "memory_propose", Description: "Propose a lasting fact, decision, pointer or lesson for every thread in the project (under 600 characters, never secrets). The coordinator reviews it when your turn ends: in a project with a repository it is a pull request into the integration branch. At most 3 per turn.",
 			Schema: m.Obj(map[string]any{
 				"text": m.Str("the entry"), "kind": m.Str("fact | decision | pointer | lesson | preference | rule (default fact)"),
 				"subject": m.Str("short topic, e.g. checkout"), "supersedes": m.Str("id of the entry this replaces"),

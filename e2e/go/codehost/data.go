@@ -136,6 +136,46 @@ func addData(g *Host, mux *http.ServeMux) {
 		}
 		answer(w, http.StatusCreated, map[string]string{"sha": sha})
 	})
+	mux.HandleFunc("GET /repos/{o}/{r}/git/trees/{ref...}", func(w http.ResponseWriter, r *http.Request) {
+		repo, ok := g.allowed(w, r)
+		if !ok {
+			return
+		}
+		out, err := g.gitIn(repo, "", nil, "ls-tree", "-r", r.PathValue("ref"))
+		if err != nil {
+			fail(w, http.StatusNotFound, "Not Found")
+			return
+		}
+		tree := []map[string]string{}
+		for l := range strings.SplitSeq(out, "\n") {
+			meta, path, found := strings.Cut(l, "\t")
+			if f := strings.Fields(meta); found && len(f) == 3 {
+				tree = append(tree, map[string]string{"path": path, "type": f[1], "sha": f[2], "mode": f[0]})
+			}
+		}
+		answer(w, http.StatusOK, map[string]any{"tree": tree, "truncated": false})
+	})
+	mux.HandleFunc("PATCH /repos/{o}/{r}/pulls/{n}", func(w http.ResponseWriter, r *http.Request) {
+		repo, ok := g.allowed(w, r)
+		if !ok {
+			return
+		}
+		var in struct {
+			State string `json:"state"`
+		}
+		_ = json.NewDecoder(r.Body).Decode(&in)
+		g.API.Mu.Lock()
+		defer g.API.Mu.Unlock()
+		f := g.API.ByID[repo+"#"+r.PathValue("n")]
+		if f == nil {
+			fail(w, http.StatusNotFound, "Not Found")
+			return
+		}
+		if in.State == "closed" {
+			f.Closed = true
+		}
+		answer(w, http.StatusOK, map[string]any{"number": r.PathValue("n"), "state": in.State})
+	})
 	mux.HandleFunc("PATCH /repos/{o}/{r}/git/refs/{ref...}", func(w http.ResponseWriter, r *http.Request) {
 		repo, ok := g.allowed(w, r)
 		if !ok {

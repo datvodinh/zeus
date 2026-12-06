@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/base64"
 	"errors"
+	"fmt"
 	"net/http"
 	"net/url"
 	"strings"
@@ -77,4 +78,61 @@ func (r *Repo) Commit(ctx context.Context, branch, message string, changes []sea
 		return "", seam.ErrMoved
 	}
 	return commit.SHA, err
+}
+
+// ListFiles is every file under prefix on branch, with its git blob SHA.
+func (r *Repo) ListFiles(ctx context.Context, branch, prefix string) (map[string]string, error) {
+	var tree struct {
+		Tree []struct {
+			Path string `json:"path"`
+			Type string `json:"type"`
+			SHA  string `json:"sha"`
+		} `json:"tree"`
+		Truncated bool `json:"truncated"`
+	}
+	var ref struct {
+		Object struct {
+			SHA string `json:"sha"`
+		} `json:"object"`
+	}
+	// A branch name with a slash is not a tree id GitHub takes: its commit is.
+	if err := r.get(ctx, &ref, "/git/ref/heads/%s", escapeRef(branch)); err != nil {
+		return nil, err
+	}
+	if err := r.get(ctx, &tree, "/git/trees/%s?recursive=1", ref.Object.SHA); err != nil {
+		return nil, err
+	}
+	if tree.Truncated {
+		return nil, errors.New("the repository's tree is too big for GitHub to list whole")
+	}
+	out := map[string]string{}
+	for _, e := range tree.Tree {
+		if e.Type == "blob" && strings.HasPrefix(e.Path, prefix) {
+			out[e.Path] = e.SHA
+		}
+	}
+	return out, nil
+}
+
+// BranchFrom makes branch at the head of from, unless it is there already.
+func (r *Repo) BranchFrom(ctx context.Context, branch, from string) error {
+	var ref struct {
+		Object struct {
+			SHA string `json:"sha"`
+		} `json:"object"`
+	}
+	if err := r.get(ctx, &ref, "/git/ref/heads/%s", escapeRef(from)); err != nil {
+		return err
+	}
+	err := r.app.do(ctx, http.MethodPost, "/repos/"+r.name+"/git/refs", r.auth,
+		map[string]any{"ref": "refs/heads/" + branch, "sha": ref.Object.SHA}, nil)
+	if ge, ok := errors.AsType[*seam.GitHubError](err); ok && ge.Status == http.StatusUnprocessableEntity {
+		return nil
+	}
+	return err
+}
+
+// Close closes a pull request without merging it.
+func (r *Repo) Close(ctx context.Context, n int) error {
+	return r.app.do(ctx, http.MethodPatch, fmt.Sprintf("/repos/%s/pulls/%d", r.name, n), r.auth, map[string]any{"state": "closed"}, nil)
 }

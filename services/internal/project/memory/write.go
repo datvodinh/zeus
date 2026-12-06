@@ -12,6 +12,7 @@ import (
 	"example.com/app/services/internal/common/wire"
 	"example.com/app/services/internal/db/gen/store"
 	"example.com/app/services/internal/db/pgval"
+	"example.com/app/services/internal/project/state"
 )
 
 // Write: the coordinator adds or edits an entry. With id it edits in place, and if_version must match the
@@ -21,7 +22,10 @@ func (s *Service) Write(ctx context.Context, project string, args map[string]any
 	kind, subject, text := memArgs(args)
 	str := func(k string) string { v, _ := args[k].(string); return strings.TrimSpace(v) }
 	pinned, _ := args["pinned"].(bool)
-	workspace := str("scope") == "workspace"
+	if str("scope") == "workspace" {
+		return nil, bad("memory is a project's own (ADR 0009): write it in each project that needs it")
+	}
+	workspace := false
 	id := str("id")
 	var cur *store.MemoryEntry
 	if id != "" {
@@ -179,7 +183,21 @@ func (s *Service) Propose(ctx context.Context, r store.Run, t store.Thread, args
 		return nil, err
 	}
 	rp.ids = append(rp.ids, e.ID)
-	return map[string]any{"id": e.ID, "status": "proposed", "note": "The coordinator reviews it when this turn ends."}, nil
+	out := map[string]any{"id": e.ID, "status": "proposed", "note": "The coordinator reviews it when this turn ends."}
+	// In a project with a repository a proposal is a pull request into the integration branch (D7).
+	if s.files != nil {
+		n, err := s.files.Propose(ctx, t.ProjectID, state.Proposal{
+			Branch: "memory/" + e.ID, Path: filePath(e), File: render(e), Message: "Memory: " + subject,
+			Title: "Memory: " + subject, Body: "Proposed by the thread " + t.Title + ". The coordinator merges or closes it.",
+		})
+		if err == nil {
+			_ = s.q.SetMemoryPull(ctx, store.SetMemoryPullParams{ID: e.ID, Pull: int32(n)})
+			out["pull_request"] = n
+		} else if !errors.Is(err, state.ErrNoRepository) {
+			s.logger().Warn("memory proposal not opened as a pull request", "entry", e.ID, "err", err)
+		}
+	}
+	return out, nil
 }
 
 // Review: the coordinator accepts, merges or rejects a proposal. Accepting one that supersedes an entry
@@ -196,6 +214,7 @@ func (s *Service) Review(ctx context.Context, project string, args map[string]an
 	}
 	switch action {
 	case "reject":
+		s.closeProposal(ctx, project, e)
 		e, err = s.q.SetMemoryStatus(ctx, store.SetMemoryStatusParams{ID: id, Status: "rejected"})
 		if err != nil {
 			return nil, err
@@ -211,15 +230,25 @@ func (s *Service) Review(ctx context.Context, project string, args map[string]an
 		if err != nil {
 			return nil, err
 		}
+		s.closeProposal(ctx, project, e)
 		_, _ = s.q.SetMemoryStatus(ctx, store.SetMemoryStatusParams{ID: id, Status: "superseded", SupersededBy: into})
 		return out, nil
 	case "accept":
 		if e.Kind == "rule" {
 			return nil, bad("rules need the person: ask them, then memory_write the rule with cite")
 		}
+		if e.Pull > 0 {
+			// Its pull request merges into the integration branch: the file is there from then on.
+			if err := s.host.MergeProposal(ctx, project, int(e.Pull)); err != nil {
+				return nil, err
+			}
+		}
 		e, err = s.q.SetMemoryStatus(ctx, store.SetMemoryStatusParams{ID: id, Status: "active"})
 		if err != nil {
 			return nil, err
+		}
+		if e.Pull > 0 {
+			_ = s.q.SetMemoryFile(ctx, store.SetMemoryFileParams{ID: e.ID, Path: filePath(e), Mirrored: state.BlobSHA(render(e))})
 		}
 		if e.Supersedes != "" {
 			_, _ = s.q.SetMemoryStatus(ctx, store.SetMemoryStatusParams{ID: e.Supersedes, Status: "superseded", SupersededBy: e.ID})
@@ -227,6 +256,15 @@ func (s *Service) Review(ctx context.Context, project string, args map[string]an
 		return memoryJSON(e), nil
 	}
 	return nil, bad("action is accept, merge or reject")
+}
+
+// closeProposal closes a proposal's pull request, if it is one.
+func (s *Service) closeProposal(ctx context.Context, project string, e store.MemoryEntry) {
+	if e.Pull > 0 && s.files != nil {
+		if err := s.files.Close(ctx, project, int(e.Pull)); err != nil {
+			s.logger().Info("memory proposal's pull request not closed", "entry", e.ID, "err", err)
+		}
+	}
 }
 
 // Supersede: a newer fact replaces an older one; the old stays, marked, for history.

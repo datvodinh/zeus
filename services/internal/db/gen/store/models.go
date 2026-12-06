@@ -166,6 +166,10 @@ type MemoryEntry struct {
 	UpdatedAt    pgtype.Timestamptz
 	DueAt        pgtype.Timestamptz
 	RemindedAt   pgtype.Timestamptz
+	Path         string
+	Mirrored     string
+	CopiedFrom   string
+	Pull         int32
 }
 
 type MemoryVersion struct {

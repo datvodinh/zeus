@@ -65,15 +65,19 @@ One test run per item. Authoritative for test state. What each test drives is in
 
 ## Phase 4: memory as files
 
-- [ ] T4.1 4.2, e2e:go: After the move every entry is a file, and a workspace entry is in each project that saw it.
-      `TestMemoryMovesToFiles` in `e2e/go/projects`. Result:
-- [ ] T4.2 4.3, e2e:go: A memory file a thread adds is in the next run's brief and is found by search.
-      `TestBriefReadsMemoryFiles` in `e2e/go/threads`. Result:
-- [ ] T4.3 4.4, e2e:go: Proposed memory is a pull request with an Inbox card; Keep merges it, Discard closes it.
-      `TestProposedMemoryIsAPullRequest` in `e2e/go/inbox`. Result:
+- [x] T4.1 4.2, e2e:go: After the move every entry is a file, and a workspace entry is in each project that saw it.
+      `TestMemoryMovesToFiles` in `e2e/go/projects`. Result: passed, 2026-12-06.
+- [x] T4.2 4.3, e2e:go: A memory file a thread adds is in the next run's brief and is found by search.
+      `TestBriefReadsMemoryFiles` in `e2e/go/projects` (the threads folder is full). Result: passed, 2026-12-06.
+- [x] T4.3 4.4, e2e:go: Proposed memory is a pull request; the coordinator's review merges or closes it.
+      `TestProposedMemoryIsAPullRequest` in `e2e/go/projects`. Result: passed, 2026-12-06. No Inbox card: the
+      coordinator reviews proposals (README, design item 4).
 - [ ] T4.4 4.5, e2e:web: The memory screen lists the files and edits one through a commit. `memory.spec.ts` in
-      `e2e/web`. Result:
-- [ ] T4.C The checks of phase 4's lanes at its last commit. Result:
+      `e2e/web`. Result: moved to phase 6, when Files lists `.zeus/`; the apps have no memory screen.
+- [x] T4.C The checks of phase 4's lanes at its last commit. Result: 2026-12-06: services check, lint (Swift skipped),
+      docs and structure passed; full e2e:go passed but for LiveKit, `TestCapabilityNode` (passed alone) and
+      `TestProjectMemory`, which now runs the fake host's real merges since accepting a proposal merges its pull
+      request (passed). No web code changed, and no web spec covers memory. e2e:apple not run (no Xcode).
 
 ## Phase 5: schedules and policy
 

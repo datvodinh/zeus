@@ -73,7 +73,7 @@ func (q *Queries) CrowdedSubjects(ctx context.Context) ([]CrowdedSubjectsRow, er
 }
 
 const dueCommitments = `-- name: DueCommitments :many
-SELECT id, project_id, env, kind, subject, body, pinned, status, version, supersedes, superseded_by, actor, trust, thread_id, cite, expires_at, created_at, updated_at, due_at, reminded_at FROM memory_entries
+SELECT id, project_id, env, kind, subject, body, pinned, status, version, supersedes, superseded_by, actor, trust, thread_id, cite, expires_at, created_at, updated_at, due_at, reminded_at, path, mirrored, copied_from, pull FROM memory_entries
 WHERE kind = 'commitment' AND status = 'active' AND reminded_at IS NULL AND due_at IS NOT NULL AND due_at <= now() AND project_id IS NOT NULL
 ORDER BY due_at LIMIT 50
 `
@@ -109,6 +109,10 @@ func (q *Queries) DueCommitments(ctx context.Context) ([]MemoryEntry, error) {
 			&i.UpdatedAt,
 			&i.DueAt,
 			&i.RemindedAt,
+			&i.Path,
+			&i.Mirrored,
+			&i.CopiedFrom,
+			&i.Pull,
 		); err != nil {
 			return nil, err
 		}
@@ -159,7 +163,7 @@ func (q *Queries) FoldDuplicates(ctx context.Context) ([]FoldDuplicatesRow, erro
 }
 
 const getMemory = `-- name: GetMemory :one
-SELECT id, project_id, env, kind, subject, body, pinned, status, version, supersedes, superseded_by, actor, trust, thread_id, cite, expires_at, created_at, updated_at, due_at, reminded_at FROM memory_entries WHERE id = $1
+SELECT id, project_id, env, kind, subject, body, pinned, status, version, supersedes, superseded_by, actor, trust, thread_id, cite, expires_at, created_at, updated_at, due_at, reminded_at, path, mirrored, copied_from, pull FROM memory_entries WHERE id = $1
 `
 
 func (q *Queries) GetMemory(ctx context.Context, id string) (MemoryEntry, error) {
@@ -186,13 +190,17 @@ func (q *Queries) GetMemory(ctx context.Context, id string) (MemoryEntry, error)
 		&i.UpdatedAt,
 		&i.DueAt,
 		&i.RemindedAt,
+		&i.Path,
+		&i.Mirrored,
+		&i.CopiedFrom,
+		&i.Pull,
 	)
 	return i, err
 }
 
 const insertMemory = `-- name: InsertMemory :one
 INSERT INTO memory_entries (id, project_id, env, kind, subject, body, pinned, status, supersedes, actor, trust, thread_id, cite, expires_at)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14) RETURNING id, project_id, env, kind, subject, body, pinned, status, version, supersedes, superseded_by, actor, trust, thread_id, cite, expires_at, created_at, updated_at, due_at, reminded_at
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14) RETURNING id, project_id, env, kind, subject, body, pinned, status, version, supersedes, superseded_by, actor, trust, thread_id, cite, expires_at, created_at, updated_at, due_at, reminded_at, path, mirrored, copied_from, pull
 `
 
 type InsertMemoryParams struct {
@@ -251,6 +259,10 @@ func (q *Queries) InsertMemory(ctx context.Context, arg InsertMemoryParams) (Mem
 		&i.UpdatedAt,
 		&i.DueAt,
 		&i.RemindedAt,
+		&i.Path,
+		&i.Mirrored,
+		&i.CopiedFrom,
+		&i.Pull,
 	)
 	return i, err
 }
@@ -280,7 +292,7 @@ func (q *Queries) InsertMemoryVersion(ctx context.Context, arg InsertMemoryVersi
 }
 
 const listMemory = `-- name: ListMemory :many
-SELECT id, project_id, env, kind, subject, body, pinned, status, version, supersedes, superseded_by, actor, trust, thread_id, cite, expires_at, created_at, updated_at, due_at, reminded_at FROM memory_entries
+SELECT id, project_id, env, kind, subject, body, pinned, status, version, supersedes, superseded_by, actor, trust, thread_id, cite, expires_at, created_at, updated_at, due_at, reminded_at, path, mirrored, copied_from, pull FROM memory_entries
 WHERE (project_id = $1::text OR project_id IS NULL)
   AND ($2::text = '' OR status = $2::text)
   AND (expires_at IS NULL OR expires_at > now())
@@ -325,6 +337,10 @@ func (q *Queries) ListMemory(ctx context.Context, arg ListMemoryParams) ([]Memor
 			&i.UpdatedAt,
 			&i.DueAt,
 			&i.RemindedAt,
+			&i.Path,
+			&i.Mirrored,
+			&i.CopiedFrom,
+			&i.Pull,
 		); err != nil {
 			return nil, err
 		}
@@ -346,7 +362,7 @@ func (q *Queries) MarkReminded(ctx context.Context, id string) error {
 }
 
 const memoryBySubject = `-- name: MemoryBySubject :many
-SELECT id, project_id, env, kind, subject, body, pinned, status, version, supersedes, superseded_by, actor, trust, thread_id, cite, expires_at, created_at, updated_at, due_at, reminded_at FROM memory_entries
+SELECT id, project_id, env, kind, subject, body, pinned, status, version, supersedes, superseded_by, actor, trust, thread_id, cite, expires_at, created_at, updated_at, due_at, reminded_at, path, mirrored, copied_from, pull FROM memory_entries
 WHERE (project_id = $1::text OR project_id IS NULL) AND subject = $2::text AND status = 'active'
 ORDER BY updated_at DESC
 `
@@ -386,6 +402,10 @@ func (q *Queries) MemoryBySubject(ctx context.Context, arg MemoryBySubjectParams
 			&i.UpdatedAt,
 			&i.DueAt,
 			&i.RemindedAt,
+			&i.Path,
+			&i.Mirrored,
+			&i.CopiedFrom,
+			&i.Pull,
 		); err != nil {
 			return nil, err
 		}
@@ -428,7 +448,7 @@ func (q *Queries) MemoryVersions(ctx context.Context, entryID string) ([]MemoryV
 }
 
 const overdueCommitments = `-- name: OverdueCommitments :many
-SELECT id, project_id, env, kind, subject, body, pinned, status, version, supersedes, superseded_by, actor, trust, thread_id, cite, expires_at, created_at, updated_at, due_at, reminded_at FROM memory_entries
+SELECT id, project_id, env, kind, subject, body, pinned, status, version, supersedes, superseded_by, actor, trust, thread_id, cite, expires_at, created_at, updated_at, due_at, reminded_at, path, mirrored, copied_from, pull FROM memory_entries
 WHERE kind = 'commitment' AND status = 'active' AND due_at IS NOT NULL AND due_at < now() - interval '7 days' AND project_id IS NOT NULL
 ORDER BY project_id, due_at
 `
@@ -464,6 +484,10 @@ func (q *Queries) OverdueCommitments(ctx context.Context) ([]MemoryEntry, error)
 			&i.UpdatedAt,
 			&i.DueAt,
 			&i.RemindedAt,
+			&i.Path,
+			&i.Mirrored,
+			&i.CopiedFrom,
+			&i.Pull,
 		); err != nil {
 			return nil, err
 		}
@@ -476,7 +500,7 @@ func (q *Queries) OverdueCommitments(ctx context.Context) ([]MemoryEntry, error)
 }
 
 const setMemoryDue = `-- name: SetMemoryDue :one
-UPDATE memory_entries SET due_at = $2, reminded_at = NULL WHERE id = $1 RETURNING id, project_id, env, kind, subject, body, pinned, status, version, supersedes, superseded_by, actor, trust, thread_id, cite, expires_at, created_at, updated_at, due_at, reminded_at
+UPDATE memory_entries SET due_at = $2, reminded_at = NULL WHERE id = $1 RETURNING id, project_id, env, kind, subject, body, pinned, status, version, supersedes, superseded_by, actor, trust, thread_id, cite, expires_at, created_at, updated_at, due_at, reminded_at, path, mirrored, copied_from, pull
 `
 
 type SetMemoryDueParams struct {
@@ -508,12 +532,16 @@ func (q *Queries) SetMemoryDue(ctx context.Context, arg SetMemoryDueParams) (Mem
 		&i.UpdatedAt,
 		&i.DueAt,
 		&i.RemindedAt,
+		&i.Path,
+		&i.Mirrored,
+		&i.CopiedFrom,
+		&i.Pull,
 	)
 	return i, err
 }
 
 const setMemoryStatus = `-- name: SetMemoryStatus :one
-UPDATE memory_entries SET status = $2, superseded_by = $3, updated_at = now() WHERE id = $1 RETURNING id, project_id, env, kind, subject, body, pinned, status, version, supersedes, superseded_by, actor, trust, thread_id, cite, expires_at, created_at, updated_at, due_at, reminded_at
+UPDATE memory_entries SET status = $2, superseded_by = $3, updated_at = now() WHERE id = $1 RETURNING id, project_id, env, kind, subject, body, pinned, status, version, supersedes, superseded_by, actor, trust, thread_id, cite, expires_at, created_at, updated_at, due_at, reminded_at, path, mirrored, copied_from, pull
 `
 
 type SetMemoryStatusParams struct {
@@ -546,6 +574,10 @@ func (q *Queries) SetMemoryStatus(ctx context.Context, arg SetMemoryStatusParams
 		&i.UpdatedAt,
 		&i.DueAt,
 		&i.RemindedAt,
+		&i.Path,
+		&i.Mirrored,
+		&i.CopiedFrom,
+		&i.Pull,
 	)
 	return i, err
 }
@@ -564,7 +596,7 @@ func (q *Queries) StaleProposals(ctx context.Context) error {
 const updateMemory = `-- name: UpdateMemory :one
 UPDATE memory_entries SET body = $3, kind = $4, subject = $5, pinned = $6, actor = $7, trust = $8, thread_id = $9,
   cite = $10, expires_at = $11, version = version + 1, updated_at = now()
-WHERE id = $1 AND version = $2 RETURNING id, project_id, env, kind, subject, body, pinned, status, version, supersedes, superseded_by, actor, trust, thread_id, cite, expires_at, created_at, updated_at, due_at, reminded_at
+WHERE id = $1 AND version = $2 RETURNING id, project_id, env, kind, subject, body, pinned, status, version, supersedes, superseded_by, actor, trust, thread_id, cite, expires_at, created_at, updated_at, due_at, reminded_at, path, mirrored, copied_from, pull
 `
 
 type UpdateMemoryParams struct {
@@ -618,6 +650,10 @@ func (q *Queries) UpdateMemory(ctx context.Context, arg UpdateMemoryParams) (Mem
 		&i.UpdatedAt,
 		&i.DueAt,
 		&i.RemindedAt,
+		&i.Path,
+		&i.Mirrored,
+		&i.CopiedFrom,
+		&i.Pull,
 	)
 	return i, err
 }

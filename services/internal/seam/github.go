@@ -63,6 +63,12 @@ type Repo interface {
 	// Commit puts changes on branch as one commit on its head and answers the commit. ErrMoved when the branch
 	// moved meanwhile.
 	Commit(ctx context.Context, branch, message string, changes []FileChange) (string, error)
+	// ListFiles is every file under prefix on branch, path to git blob SHA.
+	ListFiles(ctx context.Context, branch, prefix string) (map[string]string, error)
+	// BranchFrom makes branch at the head of from, unless it is there already.
+	BranchFrom(ctx context.Context, branch, from string) error
+	// Close closes a pull request without merging it.
+	Close(ctx context.Context, n int) error
 }
 
 // FileChange is one file of a commit: its new body, or its removal.

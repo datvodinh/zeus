@@ -18,6 +18,7 @@ func (s *Service) Brief(ctx context.Context, project string, t *store.Thread, wi
 	if withNow {
 		sb.WriteString(s.StateBoard(ctx, project, t))
 	}
+	s.Sync(ctx, project)
 	all, _ := s.q.ListMemory(ctx, store.ListMemoryParams{Project: project, Lim: 2000})
 	var rules, commits, know, proposed []store.MemoryEntry
 	for _, e := range all {

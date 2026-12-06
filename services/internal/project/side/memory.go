@@ -2,9 +2,12 @@ package side
 
 import (
 	"context"
+	"encoding/json"
+	"fmt"
 	"time"
 
 	pb "example.com/app/services/gen/protocolv1"
+	"example.com/app/services/internal/common/wire"
 	"example.com/app/services/internal/db/gen/store"
 )
 
@@ -50,4 +53,16 @@ func (s *Side) memoryTick(ctx context.Context) {
 		s.lastFilesUpkeep = time.Now()
 		s.Files.Upkeep(ctx)
 	}
+}
+
+func (h memoryHost) MergeProposal(ctx context.Context, project string, number int) error {
+	var out struct {
+		OK    bool   `json:"ok"`
+		Error string `json:"error"`
+	}
+	_ = json.Unmarshal([]byte(h.s.Forge.CoordinatorMerge(ctx, project, fmt.Sprintf(`{"number":%d}`, number))), &out)
+	if !out.OK {
+		return wire.Errf("merge_failed", "the proposal's pull request #%d did not merge: %s", number, out.Error)
+	}
+	return nil
 }

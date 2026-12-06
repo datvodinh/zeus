@@ -279,23 +279,31 @@ start again when it restarts.
 
 ## Project memory
 
-Designed, not built ([ADR 0009](../engineering/adr/0009-git-is-the-source-of-truth.md)): memory becomes Markdown or YAML files in the `.zeus/` folder of the project's repository,
-reviewed like any change, and workspace entries go: memory is a project's. What follows is what is built.
+Memory is files in the project's repository ([ADR 0009](../engineering/adr/0009-git-is-the-source-of-truth.md)): one entry a file,
+`.zeus/memory/<kind>/<slug>.md` on the integration branch, YAML front matter (`id`, `kind`, `subject`, and where set
+`pinned`, `env`, `expires`, `due`, `by`, `thread`, `cite`) and the text. The entries in the records
+(`memory_entries`, `services/internal/project/memory`) are their index, rebuilt from the files (`memory/files.go`):
+an entry's change is written to its file through the state writer, and before every brief and search, and every two
+minutes on the upkeep tick, the files at the integration branch's head are read back. A file changed in git changes
+its entry, a new file is a new entry (by `repository`), and an entry whose file was removed is retired. A rule is
+your word, so a rule file the index does not know waits as a proposal and a rule changed in git is not taken.
+Superseding is git history: an entry that is no longer active has no file. Memory is a project's: the workspace
+entries of before were copied into each project, and `memory_write` refuses `scope: workspace`. `memory_write` and
+`memory_supersede` stay, since the coordinator has no file tools; a worker edits a file on its branch like any other.
 
-Memory is entries, not files (`memory_entries`, `services/internal/project/memory`). Each has a kind (`fact`,
+Each entry has a kind (`fact`,
 `decision`, `rule`, `preference`, `commitment`, `pointer`, `lesson`), a subject, at most 600 characters of text, who
-wrote it (you, the coordinator or a thread), a version, and a status: `proposed`, `active`, `rejected` or `superseded`.
+wrote it (you, the coordinator or a thread), a version, and a status: `proposed`, `active`, `rejected`, `superseded`, `retired` (its file removed) or `moved` (a workspace entry, copied).
 Every edit keeps the earlier text in `memory_versions`, and nothing is overwritten: a newer fact supersedes the old one.
-An entry is the project's, or the workspace's (every project sees it). Up to 40 entries are pinned per project and 20
-in the workspace. Text that looks like a credential is refused (`internal/common/secrets`, the same check checkpoints use).
+Up to 40 entries are pinned per project. Text that looks like a credential is refused (`internal/common/secrets`, the same check checkpoints use).
 
 Who writes what:
 
 | Who | Can |
 | --- | --- |
-| You | Say it in the chat; the coordinator records rules and workspace entries with your message as the cite |
-| Coordinator | Write and edit entries, review proposals, supersede. A rule or a workspace entry needs a cite of your message, so it is stored as yours |
-| Thread | `memory_propose` up to 3 entries per turn (never commitments). Its own thread sees them at once; others only once accepted |
+| You | Say it in the chat; the coordinator records rules with your message as the cite. Or change a file in `.zeus/memory/` |
+| Coordinator | Write and edit entries, review proposals, supersede. A rule needs a cite of your message, so it is stored as yours |
+| Thread | `memory_propose` up to 3 entries per turn (never commitments): each is a pull request from `memory/<id>` into the integration branch, which `memory_review` accept merges and merge or reject close. Its own thread sees them at once; others only once accepted |
 
 When a turn ends, the `thread.idle` wake lists the turn's proposals (`"proposals": "mem_… mem_…"`), so the
 coordinator reviews them in the wake it already gets, with no extra model call.
@@ -304,7 +312,7 @@ coordinator reviews them in the wake it already gets, with no extra model call.
 of …)`, then for workers **Now** (the state board: other visible threads with state and latest line, the Inbox count,
 the next schedules, within 2,000 characters; derived, never written), **Rules** (your own words), **Open
 commitments**, **Knowledge** (pinned first, then newest) and proposals waiting for review. What does not fit is a
-`memory_search` away. Workers see the project's and the workspace's entries for their environment.
+`memory_search` away. Workers see the project's entries for their environment.
 
 **Commitments and upkeep** (`memory/upkeep.go`). A commitment can carry `due` (RFC 3339, or `2026-11-27 09:00` or a
 date in your time zone). When it comes due the broker wakes the coordinator once with `commitment.due`; the

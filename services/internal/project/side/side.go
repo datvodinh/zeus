@@ -167,7 +167,9 @@ func New(cfg Config, d Deps) *Side {
 	s := &Side{cfg: cfg, pool: d.Pool, q: d.Q, log: d.Log, online: d.Online, logger: d.Logger, control: d.Control, stepUp: d.StepUp, elsewhere: d.Elsewhere}
 	q, pool, online := d.Q, d.Pool, d.Online
 	s.Schedules = schedules.New(schedules.Config{Jitter: cfg.ScheduleJitter, RetryBackoff: cfg.ScheduleRetryBackoff}, pool, q, d.Log, scheduleHost{s})
-	s.Memory = memory.New(q, d.Log, memoryHost{s})
+	// The state writer reaches GitHub through Forge, which it asks for only when it writes.
+	s.State = state.New(q, d.Logger, stateHost{s})
+	s.Memory = memory.New(q, d.Log, memoryHost{s}, s.State, d.Logger)
 	s.Files = files.New(q, d.Blobs, filesHost{s})
 	s.Desktops = desktops.New(desktops.Config{HandBack: cfg.HandBack, LiveKitURL: cfg.LiveKitURL, LiveKitKey: cfg.LiveKitKey, LiveKitSecret: cfg.LiveKitSecret},
 		q, d.StepUp, online, desktopsHost{s})
@@ -179,7 +181,6 @@ func New(cfg Config, d Deps) *Side {
 	s.Checkpoints = threads.NewCheckpoints(threads.CheckpointConfig{MaxBytes: cfg.CheckpointMaxBytes, Keep: cfg.CheckpointKeep}, q, d.Log, d.Blobs, d.Control, online, d.Logger, threadsHost{s})
 	s.Nodes = nodes.New(q, online, nodesHost{s})
 	s.Forge = forge.New(q, d.GitHub, d.Leases, d.Log, online, d.Blobs, d.Logger, forgeHost{threadsHost{s}})
-	s.State = state.New(q, d.Logger, stateHost{s})
 	s.Hub = threads.NewHub(q, pool, d.Log, d.Leases, online, d.Logger, threads.Parts{
 		Agents: s.Agents, Checkpoints: s.Checkpoints, Credentials: d.Credentials,
 		Desktops: s.Desktops, Forge: s.Forge, Inbox: s.Inbox, Logins: d.Logins, Memory: s.Memory, Models: d.Models, Nodes: s.Nodes, Schedules: s.Schedules,

@@ -25,12 +25,12 @@ written before it.
 
 ## Spikes
 
-Run on a throwaway branch before the phase that rests on them. S1 and S5 were settled without a run (below); the others have not been run.
+Run on a throwaway branch before the phase that rests on them. S1, S2 and S5 were settled without a run (below); the others have not been run.
 
 | # | Hypothesis | Disproved if | Setup (machine, versions, commit) | Result | Changed in the design |
 | --- | --- | --- | --- | --- | --- |
 | S1 | A state commit and push from the coordinator's computer takes under one second, so a memory write can wait for the commit | The median is over one second against GitHub, or a push blocks a wake | Not run, 2026-12-06 | Not needed: no write waits for its commit. A write is a records row at once and the writer commits it after, so a slow or absent GitHub delays the push, never the write or a wake | The writer commits through the GitHub App's API from the project side (README, design item 3), not from the clone |
-| S2 | One file a memory entry keeps merges clean when threads and the coordinator write at once | More than one merge in twenty needs a hand resolution in a run of 200 mixed writes | | | |
+| S2 | One file a memory entry keeps merges clean when threads and the coordinator write at once | More than one merge in twenty needs a hand resolution in a run of 200 mixed writes | Not run, 2026-12-06 | Not needed: the coordinator never merges a memory file. The project side commits each entry's file through the App with a fast-forward ref move and retries on a moved branch; a thread's proposal is its own file on its own branch, so two writes never touch one file | None |
 | S3 | With a 1 MiB limit a year of a busy project's files keeps the clone under 500 MB | The clone of a replayed project folder passes 500 MB | | | |
 | S4 | OpenBao's key-value store answers a lease in under 50 ms more than the sealed column | The added time is over 50 ms at the median | | | |
 | S5 | A coordinator harness can resolve a merge conflict with git on one branch only, inside the policy | It needs shell or file tools outside the integration branch's worktree | Not run, 2026-12-06: read from the code at 824a3a6a | Disproved by design: the coordinator's host runs with its own tools off (`coordinator.md`), and no harness offers git without a shell, which is exactly what it would need | The coordinator merges with a tool (`merge_pull_request`, integration branch only); a conflict goes back to the thread that opened the pull request, which merges the integration branch into its branch and pushes. 2.3's "worktree of that branch only" is dropped |
@@ -84,8 +84,8 @@ Run state is in [test-checklist.md](test-checklist.md). Each phase also runs the
 | T3.5 | 3.4 | A resolved thread leaves `.zeus/threads/<id>.md` | `TestResolvedThreadLeavesASummary` in `e2e/go/projects` | e2e:go | `cd e2e/go && go test ./projects -run TestResolvedThreadLeavesASummary` |
 | T3.6 | 3.5 | The project page shows state commits not pushed yet | `projects/state.spec.ts` in `e2e/web` | e2e:web | `pnpm --filter e2e-web e2e state.spec.ts` |
 | T4.1 | 4.2 | After the move every entry is a file, and a workspace entry is in each project that saw it | `TestMemoryMovesToFiles` in `e2e/go/projects` | e2e:go | `cd e2e/go && go test ./projects -run TestMemoryMovesToFiles` |
-| T4.2 | 4.3 | A memory file a thread adds is in the next run's brief and is found by search | `TestBriefReadsMemoryFiles` in `e2e/go/threads` | e2e:go | `cd e2e/go && go test ./threads -run TestBriefReadsMemoryFiles` |
-| T4.3 | 4.4 | Proposed memory is a pull request with an Inbox card; Keep merges it, Discard closes it | `TestProposedMemoryIsAPullRequest` in `e2e/go/inbox` | e2e:go | `cd e2e/go && go test ./inbox -run TestProposedMemoryIsAPullRequest` |
+| T4.2 | 4.3 | A memory file a thread adds is in the next run's brief and is found by search | `TestBriefReadsMemoryFiles` in `e2e/go/projects` | e2e:go | `cd e2e/go && go test ./projects -run TestBriefReadsMemoryFiles` |
+| T4.3 | 4.4 | Proposed memory is a pull request with an Inbox card; Keep merges it, Discard closes it | `TestProposedMemoryIsAPullRequest` in `e2e/go/projects` | e2e:go | `cd e2e/go && go test ./projects -run TestProposedMemoryIsAPullRequest` |
 | T4.4 | 4.5 | The memory screen lists the files and edits one through a commit | `memory.spec.ts` in `e2e/web` | e2e:web | `pnpm --filter e2e-web e2e memory.spec.ts` |
 | T5.1 | 5.1 | A schedule changed in the repository runs at its new time; its runs are still listed | `TestScheduleFollowsItsFile` in `e2e/go/schedules` | e2e:go | `cd e2e/go && go test ./schedules -run TestScheduleFollowsItsFile` |
 | T5.2 | 5.2 | A rule in `.zeus/policy.yaml` decides a run's tool call as the row did | `TestPolicyReadsItsFile` in `e2e/go/inbox` | e2e:go | `cd e2e/go && go test ./inbox -run TestPolicyReadsItsFile` |

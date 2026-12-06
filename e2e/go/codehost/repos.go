@@ -158,3 +158,14 @@ func (g *Host) RemoveFile(repo, branch, path, message string) {
 	gitRun(g.t, work, "-c", "user.name=someone", "-c", "user.email=someone@example.com", "commit", "-q", "-m", message)
 	gitRun(g.t, work, "push", "-q", "origin", branch)
 }
+
+// Tree is every file path on a branch of a repository on the host under prefix.
+func (g *Host) Tree(repo, branch, prefix string) []string {
+	var out []string
+	for p := range strings.SplitSeq(strings.TrimSpace(gitOut(g.t, g.bare(repo), "ls-tree", "-r", "--name-only", branch)), "\n") {
+		if p != "" && strings.HasPrefix(p, prefix) {
+			out = append(out, p)
+		}
+	}
+	return out
+}

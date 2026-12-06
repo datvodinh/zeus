@@ -3,6 +3,7 @@ package memory
 
 import (
 	"context"
+	"log/slog"
 	"slices"
 	"strings"
 	"sync"
@@ -14,6 +15,7 @@ import (
 	"example.com/app/services/internal/common/wire"
 	"example.com/app/services/internal/db/gen/store"
 	"example.com/app/services/internal/eventlog"
+	"example.com/app/services/internal/project/state"
 )
 
 // Project memory: typed entries with who wrote them. Workers propose, the coordinator curates, the person overrides,
@@ -152,17 +154,23 @@ type Host interface {
 	VisibleTo(ctx context.Context, from, to store.Thread) bool
 	PendingApprovals(ctx context.Context) ([]*pb.Approval, error)
 	Schedules(ctx context.Context, project string) ([]*pb.Schedule, error)
+	// MergeProposal merges a memory proposal's pull request into the integration branch, as the coordinator.
+	MergeProposal(ctx context.Context, project string, number int) error
 }
 
 // Service is project memory: the tools agents call, the brief every run gets and the nightly upkeep.
 type Service struct {
-	q    *store.Queries
-	log  *eventlog.Log
-	host Host
+	q     *store.Queries
+	log   *eventlog.Log
+	host  Host
+	files *state.Service
+	slog  *slog.Logger
+	syncs syncs
 }
 
-func New(q *store.Queries, log *eventlog.Log, host Host) *Service {
-	return &Service{q: q, log: log, host: host}
+// New builds project memory; files is the state writer its files go through, nil where memory is rows only.
+func New(q *store.Queries, log *eventlog.Log, host Host, files *state.Service, logger *slog.Logger) *Service {
+	return &Service{q: q, log: log, host: host, files: files, slog: logger}
 }
 
 func bad(format string, args ...any) error { return wire.Errf("bad_request", format, args...) }

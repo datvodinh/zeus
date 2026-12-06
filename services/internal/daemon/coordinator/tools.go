@@ -116,18 +116,18 @@ func Tools() []m.Tool {
 			Schema: m.Obj(map[string]any{"id": m.Str("entry id"), "subject": m.Str("subject")}),
 		},
 		{
-			Name: "memory_write", Description: "Add or edit a memory entry (one short fact, decision, preference, commitment, pointer or lesson; under 600 characters, never secrets). With id it edits that entry: pass if_version from what you read, a conflict returns the current entry. Rules and workspace memory need cite: the id of the person's chat message that says it.",
+			Name: "memory_write", Description: "Add or edit a memory entry (one short fact, decision, preference, commitment, pointer or lesson; under 600 characters, never secrets). With id it edits that entry: pass if_version from what you read, a conflict returns the current entry. Rules need cite: the id of the person's chat message that says it. Each entry is a file in the project's repository, .zeus/memory/<kind>/<slug>.md, committed for you.",
 			Schema: m.Obj(map[string]any{
 				"text": m.Str("the entry"), "kind": m.Str("fact | decision | rule | preference | commitment | pointer | lesson (default fact)"),
 				"subject": m.Str("short topic, e.g. checkout"), "id": m.Str("entry to edit"), "if_version": m.Num("version you read"),
-				"pinned": m.Bool("always in the brief (max 40)"), "scope": m.Str("project (default) | workspace"), "env": m.Str("only sessions in this environment see it"),
+				"pinned": m.Bool("always in the brief (max 40)"), "env": m.Str("only sessions in this environment see it"),
 				"cite": m.Str("the person's chat message id"), "expires_at": m.Str("when it stops applying: RFC 3339, or 2026-11-27 09:00 in the person's time zone"),
 				"due": m.Str("commitments: when it is due (same forms); you are woken then with commitment.due"), "done": m.Bool("with id: the commitment is kept"),
 				"path": m.Str("older form of subject"),
 			}),
 		},
 		{
-			Name: "memory_review", Description: "Accept, merge or reject a memory entry a thread proposed. Proposals are listed in your context.",
+			Name: "memory_review", Description: "Accept, merge or reject a memory entry a thread proposed. Proposals are listed in your context; in a project with a repository each is a pull request into the integration branch, which accept merges and merge or reject close.",
 			Schema: m.Obj(map[string]any{
 				"id": m.Str("proposal id"), "action": m.Str("accept | merge | reject"),
 				"into": m.Str("merge: the entry to keep"), "text": m.Str("merge: the merged wording"),

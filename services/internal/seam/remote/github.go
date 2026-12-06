@@ -90,6 +90,20 @@ func (r repoClient) Commit(ctx context.Context, branch, message string, changes 
 	return sha, err
 }
 
+func (r repoClient) ListFiles(ctx context.Context, branch, prefix string) (map[string]string, error) {
+	var out map[string]string
+	err := r.c.do(ctx, "github.repo.list_files", &out, r.repo, r.token, branch, prefix)
+	return out, err
+}
+
+func (r repoClient) BranchFrom(ctx context.Context, branch, from string) error {
+	return r.c.do(ctx, "github.repo.branch_from", nil, r.repo, r.token, branch, from)
+}
+
+func (r repoClient) Close(ctx context.Context, n int) error {
+	return r.c.do(ctx, "github.repo.close", nil, r.repo, r.token, n)
+}
+
 func (r repoClient) OpenPull(ctx context.Context, head, base string) (int, error) {
 	var n int
 	err := r.c.do(ctx, "github.repo.open_pull", &n, r.repo, r.token, head, base)
@@ -180,6 +194,21 @@ func (s *Server) repo(ctx context.Context, method string, a *in) (any, error) {
 			return on.Ahead(ctx, x, y)
 		}
 		return on.OpenPull(ctx, x, y)
+	case "github.repo.list_files", "github.repo.branch_from":
+		x, y := a.str(), a.str()
+		if a.err != nil {
+			return nil, a.err
+		}
+		if method == "github.repo.list_files" {
+			return on.ListFiles(ctx, x, y)
+		}
+		return nil, on.BranchFrom(ctx, x, y)
+	case "github.repo.close":
+		var n int
+		if a.next(&n); a.err != nil {
+			return nil, a.err
+		}
+		return nil, on.Close(ctx, n)
 	case "github.repo.read_file":
 		branch, path := a.str(), a.str()
 		if a.err != nil {

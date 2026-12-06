@@ -21,16 +21,17 @@ func (s *Service) Search(ctx context.Context, project string, t *store.Thread, a
 	if v, ok := args["limit"].(float64); ok && v > 0 && v <= 50 {
 		limit = int(v)
 	}
+	s.Sync(ctx, project)
 	all, err := s.q.ListMemory(ctx, store.ListMemoryParams{Project: project, Lim: 2000})
 	if err != nil {
 		return nil, err
 	}
 	var out []map[string]any
 	for _, e := range all {
-		if !s.Visible(e, t) || e.Status == "rejected" {
+		if !s.Visible(e, t) || e.Status == "rejected" || e.Status == "moved" {
 			continue
 		}
-		if (e.Status == "superseded" || e.Status == "done") && !history {
+		if (e.Status == "superseded" || e.Status == "done" || e.Status == "retired") && !history {
 			continue
 		}
 		if e.Status == "proposed" && t != nil && e.ThreadID != t.ID {

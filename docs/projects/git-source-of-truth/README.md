@@ -92,6 +92,12 @@ flowchart LR
    | `.zeus/threads/<id>.md` | A thread's summary, written when it resolves | Markdown with YAML front matter |
    | `.zeus/files/...` | The project's files: uploads, outputs, topic folders | Anything small; a reference file for anything big |
 
+   Changed in phase 4: `memory_entries` stays as the index over the memory files (D11) and the memory tools stay. The
+   coordinator has no file tools, so `memory_write` and `memory_supersede` are how it writes memory; the project side
+   mirrors an entry to its file and reads files changed in git back. A proposal is reviewed by the coordinator
+   (`memory_review`), which merges or closes its pull request; there is no Inbox card for it. The apps' memory screen
+   waits for phase 6, when Files lists `.zeus/`.
+
 5. **Big files.** A file over 1 MiB (D3) goes to the project's S3 folder in the broker's bucket and git keeps a
    YAML reference file in its place with the path, size, type and SHA-256 (D4). The objects are not sealed (D5):
    whoever can read the bucket can read them, and a project on your own computer sends its big files to the

@@ -59,14 +59,14 @@ with its date and a note on what was done, or why its shape changed. Test items 
 
 ## Phase 4: memory as files
 
-- [ ] 4.1 Spike S2. Tests: none, docs or a spike.
-- [ ] 4.2 The file format (D6) and the one-time export of `memory_entries`; workspace entries copied to projects.
+- [x] 4.1 Spike S2. Tests: none, docs or a spike. Settled without a run; see plan.md S2.
+- [x] 4.2 The file format (D6) and the one-time export of `memory_entries`; workspace entries copied to projects.
       Tests: T4.1.
-- [ ] 4.3 The memory brief and `memory_search` read files (and the index, D11); `memory_write` and
-      `memory_supersede` go, since an agent edits files. Tests: T4.2.
-- [ ] 4.4 Proposed memory becomes a pull request (D7); the Inbox card follows. Tests: T4.3.
+- [x] 4.3 The memory brief and `memory_search` read files (and the index, D11). `memory_write` and
+      `memory_supersede` stay: the coordinator has no file tools. Tests: T4.2.
+- [x] 4.4 Proposed memory becomes a pull request (D7); the coordinator's review merges or closes it. Tests: T4.3.
 - [ ] 4.5 Apps' memory screens; contract 13; `coordinator.md` (project memory); the gaps row "Memory as files".
-      Tests: T4.4.
+      Tests: T4.4. Docs and contract done; the screen moves to phase 6 (Files lists `.zeus/`).
 
 ## Phase 5: schedules and policy
 
