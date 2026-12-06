@@ -4,7 +4,7 @@
 The app is started in the background (`open -g`) against brokers from the e2e/go web stack, driven only through
 the accessibility tree with `agent-desktop` ref actions, and its window is captured where it sits. Nothing here
 brings the app forward, moves the pointer or sends a key: no `--headed`, no `--activate`, no `press`, no menus.
-XCUITest is never used on this Mac (docs/ci.md, The Mac app's pictures).
+XCUITest is never used on this Mac (docs/engineering/ci.md, The Mac app's pictures).
 
 Environment: E2E_WEB_STACK (the stack's control address), MAC_APP (the built App.app), MAC_PICTURES_OUT (a folder
 for the PNGs and notes). Only pictures of this app's own windows are written, no recordings of the screen.

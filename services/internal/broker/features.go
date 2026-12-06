@@ -24,7 +24,7 @@ import (
 	"example.com/app/services/internal/seam/remote"
 )
 
-// features are the broker's feature packages (docs/structure.md). Each one reaches the rest of the broker only
+// features are the broker's feature packages (docs/engineering/structure.md). Each one reaches the rest of the broker only
 // through its Host, implemented in a *_host.go file: its own, or its area's (threads, agents, fleet, projects).
 // They are in two sides (ADR 0007): the control side stays in the broker; the project side moves to the computer
 // that hosts each project. depguard keeps the control side from importing the project side.

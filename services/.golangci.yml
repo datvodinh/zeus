@@ -1,4 +1,4 @@
-# Lint and format rules for the Go module (docs/development.md, Lint and format). e2e/go uses this file too.
+# Lint and format rules for the Go module (docs/engineering/development.md, Lint and format). e2e/go uses this file too.
 version: "2"
 run:
   build-tags: [e2e]

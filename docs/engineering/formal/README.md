@@ -23,7 +23,7 @@ reason for the code is on record.
 TLC needs Java 11 or later and `tla2tools.jar` from the [TLA+ releases](https://github.com/tlaplus/tlaplus/releases).
 
 ```sh
-cd docs/formal
+cd docs/engineering/formal
 java -cp tla2tools.jar tlc2.TLC -deadlock -config Runs.cfg Runs.tla          # no error
 java -cp tla2tools.jar tlc2.TLC -deadlock -config Runs.before.cfg Runs.tla   # prints the counterexample
 ```

@@ -1,0 +1,19 @@
+# Product
+
+What the system is and how it works, as built on `main`. Always current: a change that makes one of these pages wrong
+updates it in the same pull request. What is designed but not built is in [gaps.md](../engineering/gaps.md).
+
+| Page | What it covers |
+| --- | --- |
+| [overview.md](overview.md) | What the system is, the objects you see (project, thread, run, machine), tenancy, what is built |
+| [architecture.md](architecture.md) | Components, workspaces, how a message becomes work, the relay, a project on its computer, the wire protocol, streams, delivery and storage |
+| [security.md](security.md) | Trust boundaries, sign-in and step-up, machine identity, the vault and leases, approvals and policy, sandboxing, threat model |
+| [coordinator.md](coordinator.md) | The coordinator: the machine it runs on, wakes, context pack, hosts and failover, its tools, project memory |
+| [threads.md](threads.md) | Thread and run lifecycle, questions, message actions, pull requests and changes, steps, placement, moves and checkpoints, schedules |
+| [machines.md](machines.md) | Machine roles, pairing, the daemon on each machine, capability nodes, self-update |
+| [agents.md](agents.md) | The harness adapters, shared sign-ins and limits, model lists, computer use and its desktops, scripts |
+| [apps.md](apps.md) | Clients: the landing page, the shared Rust core, web app, desktop shell, iPhone, iPad and Mac apps, the design system |
+| [run-a-broker.md](run-a-broker.md) | Deployment and operations: build, flags, environment, first owner, TLS, data folder, backups, upgrades |
+
+The interaction contract (`contract/interaction-contract.md`) and the design files (`design/`) live outside `docs/`,
+next to what they define.

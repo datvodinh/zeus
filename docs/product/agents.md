@@ -4,7 +4,7 @@ A **harness** is an agent CLI the daemon drives (Claude Code, Codex, OpenCode, G
 loops built into the daemon (the computer-use agent and the script runner). An **agent** in Settings is a harness plus
 a model, a login and where it may run. The coordinator also runs on these harnesses ([coordinator.md](coordinator.md)).
 
-Recorded protocol facts for each CLI are in [spikes/week0.md](spikes/week0.md); the fakes in `e2e/go/fakes` replay
+Recorded protocol facts for each CLI are in [the harness CLI audit](../audits/harness_cli_output_2026-11-23.md); the fakes in `e2e/go/fakes` replay
 them in tests.
 
 ## The adapter interface
@@ -166,7 +166,7 @@ in [security.md](security.md#secrets-the-vault-and-leases). How it plays out:
 - **Gemini CLI**: API key only (`GEMINI_API_KEY`); not offered at all without a Google key.
 - **Grok Build**: `grok login --device-auth` per machine (Inbox row), or `XAI_API_KEY`. Its own PreToolUse hook fails
   open on timeout, so Zeus takes approvals over ACP instead. The contract says Grok runs only where the network
-  namespace holds; placement does not enforce that yet ([gaps.md](gaps.md)).
+  namespace holds; placement does not enforce that yet ([gaps.md](../engineering/gaps.md)).
 
 **Usage meters.** Each adapter reports rate-limit samples (`UsageReport`); the broker keeps one meter per login
 (`<harness>:subscription`, `<harness>:api_key`) with utilization, window, reset time and spend today, shown in

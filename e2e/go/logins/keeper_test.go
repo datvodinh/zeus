@@ -182,7 +182,7 @@ func TestARunWaitsForTheComputerThatKeepsTheSignIn(t *testing.T) {
 	}
 }
 
-// box is a computer's box key as the contract writes it (docs/security.md, Sealed sign-ins): an X25519 key, signed
+// box is a computer's box key as the contract writes it (docs/product/security.md, Sealed sign-ins): an X25519 key, signed
 // by a machine key that a certificate from the broker CA names.
 type box struct {
 	priv *ecdh.PrivateKey

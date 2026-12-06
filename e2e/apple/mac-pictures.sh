@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# The Mac app's pictures, from a shell on the Mac that agent-desktop may use (docs/ci.md, The Mac app's pictures).
+# The Mac app's pictures, from a shell on the Mac that agent-desktop may use (docs/engineering/ci.md, The Mac app's pictures).
 # Builds the Mac app, starts Postgres and the e2e/go web stack, runs mac_pictures.py against them, and stops what it
 # started. Nothing takes the screen: the app opens in the background and only its own window is captured.
 # Usage: e2e/apple/mac-pictures.sh [folder for the pictures]

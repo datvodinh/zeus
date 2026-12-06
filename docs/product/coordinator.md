@@ -263,7 +263,7 @@ sequenceDiagram
 The broker only finds where the other project is and passes the message on: it keeps none of it. A computer can
 send only in the name of a project it holds, and the name shown is the one the broker has, not one the sender
 gives. Both projects are in one workspace by construction: a workspace's server knows no other's projects. A
-message to a project whose computer is away is refused, not kept for later ([gaps.md](gaps.md)). The counts that
+message to a project whose computer is away is refused, not kept for later ([gaps.md](../engineering/gaps.md)). The counts that
 stop two coordinators from answering each other for ever are kept in memory by the sending project's side, and
 start again when it restarts.
 

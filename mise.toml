@@ -53,7 +53,7 @@ run = [
 ]
 
 [tasks.structure]
-description = "Structure rules: file and folder size, no stub packages, generated code named as generated (docs/structure.md)"
+description = "Structure rules: file and folder size, no stub packages, generated code named as generated (docs/engineering/structure.md)"
 run = "node tools/structure/check.mjs"
 
 [tasks."structure:update"]
@@ -69,7 +69,7 @@ description = "Docs check, plus parse every Mermaid block with the Mermaid CLI (
 run = "node tools/docs/docs.mjs --diagrams"
 
 [tasks.lint]
-description = "Lint and format checks for every language (docs/development.md); name lanes to run fewer: mise run lint go ts"
+description = "Lint and format checks for every language (docs/engineering/development.md); name lanes to run fewer: mise run lint go ts"
 run = "tools/lint/lint.sh"
 
 [tasks."lint:fix"]
@@ -77,7 +77,7 @@ description = "Rewrite what the formatters and linters can fix, in every languag
 run = "tools/lint/lint.sh --fix"
 
 [tasks.hooks]
-description = "Use the repo's git hooks: pre-commit (format and fast lint of staged lanes), pre-push (structure, docs, full lint)"
+description = "Use the repo's git hooks: pre-commit (frozen docs, format and fast lint of staged lanes), pre-push (structure, docs, full lint)"
 run = "git config core.hooksPath .githooks"
 
 [tasks."gen:verify"]
@@ -94,7 +94,7 @@ dir = "e2e/go"
 run = "go test -count=1 -p 1 -timeout 20m ./..."
 
 [tasks.perf]
-description = "Speed tests: time the paths people wait on against the real binaries (docs/performance.md)"
+description = "Speed tests: time the paths people wait on against the real binaries (docs/engineering/performance.md)"
 dir = "e2e/go"
 env = { PERF = "1" }
 run = "go test -count=1 -p 1 -timeout 20m -v -run TestSpeed ./perf"
@@ -112,7 +112,7 @@ description = "Print the lanes a diff touches"
 run = "tools/affected/affected.sh"
 
 [tasks."publish:snapshot"]
-description = "Build the public snapshot in a new folder: one commit, no history, never pushes (docs/public-release.md)"
+description = "Build the public snapshot in a new folder: one commit, no history, never pushes (docs/engineering/public-release.md)"
 run = "tools/publish/snapshot.sh"
 
 [tasks.rename]

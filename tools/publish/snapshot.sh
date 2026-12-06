@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Build the public snapshot: the tree of a commit as ONE new commit in a new folder, with nothing from this
-# repository's history. It never pushes and never talks to GitHub (docs/public-release.md).
+# repository's history. It never pushes and never talks to GitHub (docs/engineering/public-release.md).
 #
 #   PUBLIC_AUTHOR_NAME="Your Name" PUBLIC_AUTHOR_EMAIL="ID+login@users.noreply.github.com" \
 #     tools/publish/snapshot.sh <new-folder> [commit]
@@ -57,4 +57,4 @@ GIT_AUTHOR_NAME="$PUBLIC_AUTHOR_NAME" GIT_AUTHOR_EMAIL="$PUBLIC_AUTHOR_EMAIL" \
 GIT_COMMITTER_NAME="$PUBLIC_AUTHOR_NAME" GIT_COMMITTER_EMAIL="$PUBLIC_AUTHOR_EMAIL" \
   git -c commit.gpgsign=false commit -q -m "Initial public release"
 echo "Snapshot of $(git -C "$root" rev-parse --short "$ref") is ready in $out: $(git ls-files | wc -l | tr -d ' ') files, one commit."
-echo "Nothing was pushed. Next steps: docs/public-release.md."
+echo "Nothing was pushed. Next steps: docs/engineering/public-release.md."

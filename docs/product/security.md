@@ -2,7 +2,7 @@
 
 This page says what each part can do, how it proves who it is, where secrets live and how they move, and what is
 and is not protected today. It describes the code on `main`; planned protections that are not built are marked and
-collected in [gaps.md](gaps.md).
+collected in [gaps.md](../engineering/gaps.md).
 
 ## Principles
 
@@ -140,7 +140,7 @@ sequenceDiagram
   reconnect (it must still prove the key) and get a new one.
 - You approve a new machine either on its Inbox card or from Machines. On the Inbox card a production machine needs
   the passkey step-up like any production approval. **Approving from Machines (`machine.decide approve`), or moving an
-  approved machine to `prod` (`machine.decide update`), does not check step-up today** ([gaps.md](gaps.md)).
+  approved machine to `prod` (`machine.decide update`), does not check step-up today** ([gaps.md](../engineering/gaps.md)).
 - Revoking a machine (`machine.decide revoke`) closes its socket, moves its runs off, and makes `fleet.Pairing.CertMachine` refuse
   it on every later connect.
 - Not built yet: the OS keystore backends (macOS Keychain, Windows DPAPI). The key file is used on every OS today.
@@ -192,7 +192,7 @@ sequenceDiagram
   (`timeout`), and an answer from any computer but the one it asked.
 - **What is not built yet:** the call's content is not sealed, so the broker can read what it relays; today that
   is only `host_info`. Sealing end to end, and a signing key apart from the CA, come with the later steps
-  ([gaps.md](gaps.md)).
+  ([gaps.md](../engineering/gaps.md)).
 
 ### The tunnel to a computer with records
 
@@ -236,14 +236,14 @@ For a project on its computer (the default, `-records-on-host`) the tunnel carri
   Turning backups off deletes them. Setting the key is in the audit log (`backup.key`). What is left open: the
   computer takes the key from the broker's word, so a broker that is taken over could name a key of its own and
   read the backups made after that (the same broker could ask for a standby's copy); the phrase screens will
-  have the computer check the key against the app that made it ([gaps.md](gaps.md)).
+  have the computer check the key against the app that made it ([gaps.md](../engineering/gaps.md)).
 - **A restore hands the data key from the app to one computer.** The app opens the backup's data key with the
   phrase and seals it for the box key of the computer that restores, under an info that names the project and
   that computer, so the sealed key is of no use for another computer or another project. The broker carries it
   and the sealed backup and opens neither. The computer keeps the backup only if every chunk opens and it is the
   project asked for. The app gets the box key from the broker with the computer's certificate and signature
   (`BoxKey`); an app that does not check them against the broker's CA would seal for whatever key a broker
-  that is taken over names ([gaps.md](gaps.md)).
+  that is taken over names ([gaps.md](../engineering/gaps.md)).
 - **The recovery phrase never leaves the app and is stored nowhere.** It is twelve words made from sixteen bytes
   of the device's secure random generator; the key pair is derived from them in the shared core
   (`crates/client-core/src/backup.rs`), the same code in the browser and on Apple devices. The app shows the
@@ -301,7 +301,7 @@ flowchart LR
   to the keeper in one `LoginRun`; the broker does not store it. Pasted before any computer is paired, it waits in the
   broker's memory until the first one connects, and is lost if the broker restarts first.
 - **What this does not stop:** the broker CA certifies machines, so a broker that is taken over could certify a
-  machine of its own and ask a keeper to seal for it ([gaps.md](gaps.md)). It cannot read a sign-in from its
+  machine of its own and ask a keeper to seal for it ([gaps.md](../engineering/gaps.md)). It cannot read a sign-in from its
   database, its disk or the traffic it carries.
 
 ## Secrets: the vault and leases
@@ -319,7 +319,7 @@ Code: `services/internal/broker/vault`, `services/internal/broker/lease`, `servi
 - **Kinds:** `api_key` (per provider), `env_var` / `secret`, `ssh_key`, `login`, `github_token`. `claude_token` is
   listed by `credential.list` and taken by `credential.set`, but it is the Claude sign-in a computer keeps, never a
   row here; `agent_login` is only the name leases of a shared sign-in are recorded under. Each has an environment (`dev`, `staging`, `prod`), optional machine and agent scopes, a
-  lease length and an "ask each time" flag, which no longer asks (contract 16; the apps still show it, [gaps.md](gaps.md)).
+  lease length and an "ask each time" flag, which no longer asks (contract 16; the apps still show it, [gaps.md](../engineering/gaps.md)).
 - **Model logins**, subscription first (the shared sign-in from its keeper, `logins.Lease`), then the key
   (`lease.ModelLogin`):
 
@@ -456,7 +456,7 @@ What runs where today:
 | Computer-use desktops | A Cua Linux desktop container per run (`ghcr.io/trycua/linux`, runtime `runc` by default, `SANDBOX_RUNTIME=runsc` for gVisor where installed). The agent's files stay on the host; the desktop is thrown away with the run |
 
 Not built: Lume macOS VMs, Windows Sandbox, the rootless Podman or QEMU fallbacks, and running agents as a separate
-task user. See [gaps.md](gaps.md).
+task user. See [gaps.md](../engineering/gaps.md).
 
 ## Sessions talking to each other
 
@@ -538,7 +538,7 @@ broker learns nothing from it.
 | Stolen machine key | Revoke the machine; certs last 24 h | Until revoked, the key can reconnect as that machine and receive its runs |
 | Stolen state folder of the computer that keeps a sign-in | Files are 0600 in a 0700 folder; revoking the machine marks its sign-ins expired at the broker | The folder holds the sign-in itself (`kept/`): sign out at the vendor too |
 | The records database on a coordinator machine | It listens on `127.0.0.1` only, with no unix socket, and asks for a password kept 0600 in the state folder; the Postgres build is checked against a SHA-256 pinned in the daemon before it is unpacked, and links or paths that leave its folder are refused | Another process of the same user can read the password file; the data folder is not encrypted at rest (use disk encryption) |
-| Broker taken over | It holds no subscription sign-in: none in its database, on its disk or in what it relays (sealed) | It could certify a machine of its own and ask a keeper to seal for it while the keeper is connected ([gaps.md](gaps.md)); stored API keys and env secrets are open to it |
+| Broker taken over | It holds no subscription sign-in: none in its database, on its disk or in what it relays (sealed) | It could certify a machine of its own and ask a keeper to seal for it while the keeper is connected ([gaps.md](../engineering/gaps.md)); stored API keys and env secrets are open to it |
 | Database dump | Credentials sealed with `vault.key`, checkpoints with `blob.key`; no subscription sign-in is in it | A dump plus the data folder opens every stored secret: back them up separately |
 | Agent exfiltrates a secret it was leased | Only the thread's named secrets are leased; egress proxy with an allowlist; Linux netns | The agent sees its own leased values (an approved `env` shows them); allowlisted hosts such as github.com can carry data out; no netns on macOS and Windows |
 | Agent reads or writes outside its folder | Each thread works in its own folder and sandbox; `ask_every` per environment if you want to see each step | Reads (`file_read`, `search`) are allowed everywhere; terminal agents run as the daemon's user on the host |

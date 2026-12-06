@@ -2,7 +2,7 @@ name: ci
 
 # Lint (tools/lint/lint.sh, every language but Swift: apple.yml -f lint=true), type-check, build and generated code.
 # Manual only: agents run these checks on their own machine before pushing, and the git hooks run the lint
-# (docs/ci.md). By default it checks every lane; `-f affected=true` checks only the lanes the branch touches.
+# (docs/engineering/ci.md). By default it checks every lane; `-f affected=true` checks only the lanes the branch touches.
 
 on:
   workflow_dispatch:

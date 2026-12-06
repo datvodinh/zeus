@@ -12,13 +12,13 @@ Only end-to-end tests live in this repo: they start the real binaries and drive 
   `grok login --device-auth`). A software passkey signs the owner in. The tests are one package per feature
   (`go/threads`, `go/chat`, `go/inbox`, …) on the shared `go/stack`, with helpers several features use in `go/kit`.
   Run `mise run e2e:go`, or one feature with `cd go && go test -count=1 ./inbox`. `go/perf` holds the speed tests
-  (`mise run perf`, skipped without `PERF=1`; `docs/performance.md`).
+  (`mise run perf`, skipped without `PERF=1`; `docs/engineering/performance.md`).
 - `web/`: Playwright against the built web app on real brokers (started by `go/webstack` TestWebStack), at Mac width
   (`mac` project) and iPhone width (`phone` project, `*.phone.spec.ts`). Run `mise run e2e:web`; it builds the wasm
   core and the web app first. `SHOTS=<dir>` with `shots*.spec.ts` saves screenshots of every screen.
 - `apple/`: XCUITest flows, run on the self-hosted Mac by dispatching `apple.yml`.
 
-CI never runs these. Run only the tests a change touches before pushing (`docs/ci.md`).
+CI never runs these. Run only the tests a change touches before pushing (`docs/engineering/ci.md`).
 
 Postgres comes from `deploy/compose.yaml` (`docker compose up -d postgres`); each test creates and drops its own database.
 Set `E2E_LOGS=1` to print every process log.

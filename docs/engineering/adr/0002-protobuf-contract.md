@@ -15,5 +15,5 @@ Every plugin runs locally at a pinned version (go.mod tool, mise, pnpm), so code
 ## Update (2026-11-25)
 The Apple client now encodes and decodes socket frames with SwiftProtobuf types generated from `proto/`
 (`proto/buf.gen.swift.yaml`, `mise run //apps/apple:gen`). Stream events still go through client-core, and screens
-still read its views. See `docs/apps.md`.
+still read its views. See `docs/product/apps.md`.
 - Event content is a `oneof`; apps render unknown kinds as `other` so older apps keep working.

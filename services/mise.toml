@@ -15,7 +15,7 @@ dir = "{{config_root}}/.."
 run = "tools/lint/lint.sh go"
 
 [tasks.props]
-description = "Property tests for past bugs (docs/property-tests.md); the only tests in this module"
+description = "Property tests for past bugs (docs/engineering/property-tests.md); the only tests in this module"
 run = "go test ./internal/..."
 
 [tasks.check]

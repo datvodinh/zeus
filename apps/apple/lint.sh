@@ -1,6 +1,6 @@
 #!/bin/sh
 # Checks the hand-written Swift: swift format (.swift-format) for layout, then SwiftLint (.swiftlint.yml).
-# `lint.sh format` rewrites the code with swift format and SwiftLint's own fixes (docs/structure.md).
+# `lint.sh format` rewrites the code with swift format and SwiftLint's own fixes (docs/engineering/structure.md).
 # Generated code (gen/ folders, *.gen.swift) is left alone. macOS: swift format comes with Xcode.
 set -eu
 cd "$(dirname "$0")"

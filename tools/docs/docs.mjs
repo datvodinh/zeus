@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Docs check (docs/development.md, "Docs").
+// Docs check (docs/engineering/development.md, "Docs").
 //
 //   node tools/docs/docs.mjs              links, anchors, placeholders GitHub would drop
 //   node tools/docs/docs.mjs --diagrams   also parse every Mermaid block with the Mermaid CLI (needs Chrome)

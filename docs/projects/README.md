@@ -1,0 +1,29 @@
+# Projects
+
+Cross-cutting work that is **still being driven forward**. How a project is started, designed, planned, built and
+closed, with templates, is in [framework.md](framework.md). Each folder has a `README.md` (the spec) to start from, a
+`plan.md`, and checklists that are authoritative for state.
+
+A project folder is a playground: drafts, measurements and plans stay inside it. A UI prototype is HTML in the
+project's `prototype/` folder. A project whose code has shipped moves to [finished/](finished/README.md), and what it
+left open is named in that index. Research that builds nothing is not a project; it goes in
+[research/](../research/README.md). A small change needs no project: a pull request and the page it updates are
+enough.
+
+Status below is a pointer, dated from each project's own header. When they disagree, the project's checklist wins.
+
+## Active
+
+| Project | What it is | Status |
+| --- | --- | --- |
+
+None yet.
+
+## Stale
+
+[stale/](stale/README.md): projects with no real commit for 14 days or more that are neither shipped nor driven. Not
+frozen: a stale project is revived by moving it back here, or finished through stage 6.
+
+## Finished
+
+[finished/](finished/README.md): built, merged, no longer driven. Its index names what each project left open.

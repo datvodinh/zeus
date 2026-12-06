@@ -27,7 +27,10 @@ apps/apple/Shared/CoreFFI.xcframework/
 # Playwright output
 e2e/web/test-results/
 e2e/web/playwright-report/
-# rapid's saved failures (docs/property-tests.md)
+# Raw evidence of a project or an audit: logs, captures, exports (docs/projects/framework.md)
+docs/**/raw/
+
+# rapid's saved failures (docs/engineering/property-tests.md)
 **/testdata/rapid/
 # stray test binaries
 /e2e/go/claude

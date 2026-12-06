@@ -4,7 +4,7 @@ import SwiftUI
 
 /// One place in a feed's lazy stack. Each entry draws exactly one view, so the stack knows where every row sits
 /// without walking the whole feed on each frame of a scroll, and an entry is small, so what it does walk is cheap
-/// to copy (docs/performance.md).
+/// to copy (docs/engineering/performance.md).
 struct FeedEntry: Identifiable {
     let id: String
     /// Where the row sits in the feed's rows.

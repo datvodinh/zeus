@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Structure check (docs/structure.md, ADR 0006). No dependencies; reads tracked and new files from git.
+// Structure check (docs/engineering/structure.md, ADR 0006). No dependencies; reads tracked and new files from git.
 //   node tools/structure/check.mjs            fail on any new problem
 //   node tools/structure/check.mjs --update   shrink baseline.json to what is still over the limits
 // baseline.json lists what was over the limits when the rules arrived. An entry may shrink or go, never grow or appear.
@@ -118,7 +118,9 @@ for (const f of files) {
 // 5. Top-level folders.
 for (const top of new Set(files.filter((f) => f.includes("/")).map((f) => f.split("/")[0]))) {
   if (!TOP.has(top))
-    errors.push(`${top}/: new top-level folder. Add it to docs/structure.md and this check in an ADR.`);
+    errors.push(
+      `${top}/: new top-level folder. Add it to docs/engineering/structure.md and this check in an ADR.`,
+    );
 }
 
 // 6. Media only where an app ships it or the README shows it. Diagrams are Mermaid, designs are HTML.
@@ -126,7 +128,7 @@ for (const f of files) {
   if (MEDIA.test(f) && !MEDIA_HOMES.some((home) => home.test(f)))
     errors.push(
       `${f}: a picture, video, font or archive outside an app's resources. Draw diagrams as Mermaid and keep ` +
-        `designs as HTML; screenshots and review pictures stay out of the repo (docs/structure.md, Media).`,
+        `designs as HTML; screenshots and review pictures stay out of the repo (docs/engineering/structure.md, Media).`,
     );
 }
 
@@ -162,7 +164,7 @@ if (stale > 0 && !update && !seed) {
 for (const w of warnings) console.log(`warn  ${w}`);
 for (const e of errors) console.error(`error ${e}`);
 if (errors.length > 0) {
-  console.error(`\nstructure: ${errors.length} problem(s). The rules are in docs/structure.md.`);
+  console.error(`\nstructure: ${errors.length} problem(s). The rules are in docs/engineering/structure.md.`);
   process.exit(1);
 }
 console.log(

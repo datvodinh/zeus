@@ -1,6 +1,6 @@
 #!/bin/sh
-# Refuses a push that breaks the structure rules (docs/structure.md), the docs check (docs/development.md, Docs) or
-# the lint rules of a language the branch touches (docs/development.md, Lint and format): the full linters,
+# Refuses a push that breaks the structure rules (docs/engineering/structure.md), the docs check (docs/engineering/development.md, Docs) or
+# the lint rules of a language the branch touches (docs/engineering/development.md, Lint and format): the full linters,
 # golangci-lint and clippy included. Type checks, builds and tests stay with `mise run //<lane>:check`.
 root="$(git rev-parse --show-toplevel)"
 node "$root/tools/structure/check.mjs" && node "$root/tools/docs/docs.mjs" && exec "$root/tools/lint/lint.sh" --changed

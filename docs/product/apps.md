@@ -8,7 +8,7 @@ component contracts in `design/components.json`.
 | App | Code | Status |
 | --- | --- | --- |
 | iPhone and iPad | `apps/apple` (SwiftUI, Tuist), target `App`, plus `Widgets` | Current priority; TestFlight on every merge to `main` |
-| Mac | `apps/apple`, the same `App` sources for macOS 26, with its own window in `App/Sources/App/Mac` | Being built to `mac-spec.md` v1.0 ([The Mac window](#the-mac-window)); compiled on the Mac runner and seen only in background pictures (`docs/ci.md`, The Mac app's pictures) |
+| Mac | `apps/apple`, the same `App` sources for macOS 26, with its own window in `App/Sources/App/Mac` | Being built to `mac-spec.md` v1.0 ([The Mac window](#the-mac-window)); compiled on the Mac runner and seen only in background pictures (`docs/engineering/ci.md`, The Mac app's pictures) |
 | Web | `apps/client` (Vite + React), served by the broker at `/` | Full flows; also the desktop frontend |
 | Windows and Linux desktop | `apps/desktop/src-tauri` (Tauri 2) | A thin shell around the web build; paused |
 | Landing page | `apps/landing` (Vite + React) | A static site, one app with two routes that show the product: the main page at `/` and the page for business readers at `/team` ([The landing page](#the-landing-page)); not served by the broker; deployed to Cloudflare by hand ([Deploying the landing page](#deploying-the-landing-page)) |
@@ -78,7 +78,7 @@ product name comes from `product.json`, as in the web app. With "reduce motion" 
 drawn once, films get controls, and the pinned scenes lie flat.
 
 It has no end-to-end test: there are no flows to drive. A change is checked by building it and looking at every
-section of both pages at phone and desktop widths (`docs/ci.md`). A change to a shared section shows on both pages.
+section of both pages at phone and desktop widths (`docs/engineering/ci.md`). A change to a shared section shows on both pages.
 
 ## The Mac window
 
@@ -151,7 +151,7 @@ second set of screens:
 - The window reopens the last project and remembers whether its pane was open. The account is the `Settings` scene.
 
 Not built yet on the Mac: the right-click message menu, the Mac layouts of Machines and the sheets, and the keyboard
-and drag extras ([gaps.md](gaps.md)).
+and drag extras ([gaps.md](../engineering/gaps.md)).
 
 ## Client core
 

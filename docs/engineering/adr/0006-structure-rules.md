@@ -5,12 +5,12 @@ Status: accepted, 2026-11-28
 ## Decision
 Inside every top folder, code is grouped by feature with the same feature names in every language, one main thing per
 file. A hand-written source file is at most 500 lines and a folder holds at most 15 source files. Generated code is
-in a `gen/` folder or has `.gen.` in its name. `docs/structure.md` holds the rules and the layout of each area.
+in a `gen/` folder or has `.gen.` in its name. `docs/engineering/structure.md` holds the rules and the layout of each area.
 
 `mise run structure` (`tools/structure/check.mjs`) checks the limits, placeholder packages, generated names and the
 list of top-level folders. What was over the limits on the day the rules arrived is in `tools/structure/baseline.json`,
 which can only shrink. The check runs in `mise run check` and in a pre-push hook, because pull requests run no
-checks on GitHub (docs/ci.md). Import direction stays with each language's own tool (ADR 0005): depguard, Biome, the
+checks on GitHub (docs/engineering/ci.md). Import direction stays with each language's own tool (ADR 0005): depguard, Biome, the
 Swift package manifest.
 
 ## Why
@@ -21,5 +21,5 @@ shape, so a tool does.
 
 ## Consequences
 A change to a file on the baseline cannot make it longer: the new code goes into a new file in the right folder. Each
-area is moved to its target layout in its own pull requests (the status table in `docs/structure.md`). A new
+area is moved to its target layout in its own pull requests (the status table in `docs/engineering/structure.md`). A new
 top-level folder needs an ADR and a line in the check.

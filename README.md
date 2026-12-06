@@ -9,7 +9,7 @@
 Pair your computers once. Ask in a chat. A coordinator decides which machine and which agent does the work,<br>
 and you follow along from your phone, your Mac or the web.
 
-[How it works](#how-it-works) · [Screens](#screens) · [Run it](#run-it) · [Docs](docs/README.md) · [What is not built yet](docs/gaps.md)
+[How it works](#how-it-works) · [Screens](#screens) · [Run it](#run-it) · [Docs](docs/README.md) · [What is not built yet](docs/engineering/gaps.md)
 
 </div>
 
@@ -87,7 +87,7 @@ sequenceDiagram
 | Client core | One Rust library every app shares | `crates/` |
 | Apps | SwiftUI for Apple platforms, React for the web, Tauri for Windows and Linux | `apps/` |
 
-The full picture is in [docs/architecture.md](docs/architecture.md).
+The full picture is in [docs/product/architecture.md](docs/product/architecture.md).
 
 ## Screens
 
@@ -157,7 +157,7 @@ Mochi's artwork is not part of the open license: a fork brings its own mascot ([
 
 Subscriptions are the default and API keys the fallback. You sign in to each one once, from the app. One of your
 own computers keeps that sign-in and hands your other computers what a run needs, sealed for each one; the broker
-never holds it. Details and limits: [docs/agents.md](docs/agents.md).
+never holds it. Details and limits: [docs/product/agents.md](docs/product/agents.md).
 
 ## Run it
 
@@ -180,13 +180,13 @@ is no coordinator to start: it runs in the daemon of a machine that has an agent
 curl -fsSL <your-broker>/v1/install.sh | sh -s -- CODE-CODE#fingerprint
 ```
 
-[docs/run-a-broker.md](docs/run-a-broker.md) has every flag, TLS, reaching the broker from a phone, backups and
+[docs/product/run-a-broker.md](docs/product/run-a-broker.md) has every flag, TLS, reaching the broker from a phone, backups and
 upgrades. The iPhone and Mac apps are built from `apps/apple` with Xcode
 ([apps/apple/README.md](apps/apple/README.md)).
 
 > [!WARNING]
 > Agents work on their own by default. They run commands and reach the network on the machines you pair without
-> asking first. Read [docs/security.md](docs/security.md) for what is protected today before you pair a computer you
+> asking first. Read [docs/product/security.md](docs/product/security.md) for what is protected today before you pair a computer you
 > care about. Signing in to a model with a subscription instead of an API key is subject to that provider's terms:
 > check them for your use.
 
@@ -195,7 +195,7 @@ upgrades. The iPhone and Mac apps are built from `apps/apple` with Xcode
 Early, and built for one owner per workspace on a broker you run yourself. The broker, the daemon, the web app and
 the iPhone, iPad and Mac apps work end to end. The iPhone app is furthest along; the web app trails it.
 
-Nothing here is hidden: [docs/gaps.md](docs/gaps.md) lists every place where the design says more than the code
+Nothing here is hidden: [docs/engineering/gaps.md](docs/engineering/gaps.md) lists every place where the design says more than the code
 does, from sandboxing outside Linux to installing the daemon as a service.
 
 ## In the repo
@@ -221,12 +221,12 @@ mise install && mise run gen && mise run check
 
 | Start here | |
 | --- | --- |
-| [Overview](docs/overview.md) | What the system is and the objects you see |
-| [Architecture](docs/architecture.md) | Components, the wire protocol, streams and storage |
-| [Security](docs/security.md) | Trust boundaries, the vault, policy, sandboxing, threat model |
-| [Agents](docs/agents.md) | The adapters, sign-ins, model lists, computer use |
-| [Run a broker](docs/run-a-broker.md) | Deployment and operations |
-| [Development](docs/development.md) | Working in the repo |
+| [Overview](docs/product/overview.md) | What the system is and the objects you see |
+| [Architecture](docs/product/architecture.md) | Components, the wire protocol, streams and storage |
+| [Security](docs/product/security.md) | Trust boundaries, the vault, policy, sandboxing, threat model |
+| [Agents](docs/product/agents.md) | The adapters, sign-ins, model lists, computer use |
+| [Run a broker](docs/product/run-a-broker.md) | Deployment and operations |
+| [Development](docs/engineering/development.md) | Working in the repo |
 | [All pages](docs/README.md) | The index |
 
 ## Building your own copy

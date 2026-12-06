@@ -1,5 +1,5 @@
 # SwiftLint for the app, the widgets, the Shared package and the Apple tests. Run: mise run //apps/apple:lint
-# The defaults plus the opt-in rules below, minus what fights the house style (docs/structure.md): short names are fine, SwiftUI bodies are long,
+# The defaults plus the opt-in rules below, minus what fights the house style (docs/engineering/structure.md): short names are fine, SwiftUI bodies are long,
 # and the structure check already limits a file to 500 lines.
 included:
   - App/Sources
@@ -51,7 +51,7 @@ large_tuple:
 # UseLetInEveryBoundCaseVariable asks for the opposite), unused_parameter and async_without_await (they flag
 # the delegate and protocol methods whose shape Apple sets), empty_count (XCUIElementQuery has no isEmpty),
 # incompatible_concurrency_annotation (the Shared package has no client but this app), the two accessibility
-# rules (109 findings that each need a spoken label chosen by hand: its own pass, docs/gaps.md),
+# rules (109 findings that each need a spoken label chosen by hand: its own pass, docs/engineering/gaps.md),
 # legacy_objc_type (NSString and NSURL are what the system APIs take) and discouraged_optional_boolean /
 # discouraged_optional_collection (nil means "not set" in the wire types).
 opt_in_rules:

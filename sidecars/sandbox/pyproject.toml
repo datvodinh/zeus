@@ -18,7 +18,7 @@ build-backend = "hatchling.build"
 [tool.ruff]
 line-length = 110
 
-# Lint rules (docs/development.md, Lint and format): bugs, async mistakes, performance, security, annotations.
+# Lint rules (docs/engineering/development.md, Lint and format): bugs, async mistakes, performance, security, annotations.
 [tool.ruff.lint]
 select = [
   "E", "W", "F", "I", "UP", "B", "A", "C4", "SIM", "PIE", "RET", "ISC", "PTH", "N",

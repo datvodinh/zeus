@@ -12,7 +12,7 @@ import (
 	pb "example.com/app/services/gen/protocolv1"
 )
 
-// Each event of a run is stored once, in the daemon's order (docs/formal/Delivery.tla, ExactlyOnceInOrder). A daemon
+// Each event of a run is stored once, in the daemon's order (docs/engineering/formal/Delivery.tla, ExactlyOnceInOrder). A daemon
 // sends a batch again when its socket drops mid-call, while the broker may still be working on the first copy: here
 // the same batches arrive eight at a time.
 func TestSameBatchAtOnceIsStoredOnce(t *testing.T) {
@@ -71,7 +71,7 @@ func TestSameBatchAtOnceIsStoredOnce(t *testing.T) {
 	}
 }
 
-// An app gets every stored event once the stream goes quiet (docs/formal/Subscribe.tla, CaughtUp). A burst larger
+// An app gets every stored event once the stream goes quiet (docs/engineering/formal/Subscribe.tla, CaughtUp). A burst larger
 // than the app's live buffer is dropped from the buffer, not from the log: the app is told it is behind and reads the
 // rest, without waiting for a later event to show the gap.
 func TestBurstLargerThanTheLiveBufferStillArrives(t *testing.T) {

@@ -21,7 +21,7 @@ imports `vault`; `internal/harness` never imports broker or daemon code; the dae
 `placement`, `policy` and `cronexpr` are pure (no network, files, database or store). The control side
 (`internal/broker`: sign-in, computers, secrets) never imports the project side (`internal/project`: chat, threads,
 the Inbox, schedules, memory, files), and the project side links no broker code: what it needs from the control side
-is an interface in `internal/seam`. See [structure.md](structure.md#go-services).
+is an interface in `internal/seam`. See [structure.md](../engineering/structure.md#go-services).
 
 ## Inside the broker
 
@@ -288,7 +288,7 @@ A computer's heartbeat lists its running runs. The broker gives each place only 
 (`Routed.heartbeat`), because a place cancels a run it does not know and takes one it does not hear of for lost. When
 a computer stays away too long the broker tells every such computer (`machine.lost`), and each moves its own runs.
 
-Not carried yet, so a project kept on a computer does not have them ([gaps.md](gaps.md)): what a computer sends the
+Not carried yet, so a project kept on a computer does not have them ([gaps.md](../engineering/gaps.md)): what a computer sends the
 broker over HTTP (the checkpoint a move carries, files, covers), usage in the list that spans projects, and screens.
 That is why the switch is off.
 
@@ -366,7 +366,7 @@ sequenceDiagram
 ```
 
 What the first computer did between the last copy and going away is not on the standby; it is in the file set
-aside, which nothing reads yet ([gaps.md](gaps.md)). After a broker restart the wait starts again, because the
+aside, which nothing reads yet ([gaps.md](../engineering/gaps.md)). After a broker restart the wait starts again, because the
 broker does not store since when a computer is away.
 
 ### The sealed backup
@@ -535,9 +535,9 @@ comes back holding the stream up to any seq. The one item left as it is: a tool 
   (`eventlog.Sub.Behind`) and the pump reads what is missing from the log, so the end of a burst never waits for a
   later event to show the gap. Across reconnects delivery is at-least-once through replay by cursor; folding by `id`
   makes duplicates harmless.
-- Both are model-checked in [`formal/Delivery.tla` and `formal/Subscribe.tla`](formal/README.md).
+- Both are model-checked in [`formal/Delivery.tla` and `formal/Subscribe.tla`](../engineering/formal/README.md).
 - `Request.idem` exists on the wire for idempotent side effects but the broker does not yet read it
-  ([gaps.md](gaps.md)). Retried app requests can repeat a side effect.
+  ([gaps.md](../engineering/gaps.md)). Retried app requests can repeat a side effect.
 
 ## Storage
 

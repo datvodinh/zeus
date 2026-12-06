@@ -1,7 +1,7 @@
 # Code structure
 
 Where code goes, in every language, and the check that keeps it there (ADR 0006). The top-level folders are in the
-[repo map](../CLAUDE.md). This page is about what happens inside them.
+[repo map](../../CLAUDE.md). This page is about what happens inside them.
 
 ## Rules
 
@@ -162,7 +162,7 @@ The app's frame (`App.swift`, root, navigation, sign-in, and the Mac window in `
 to the system (passkeys, push, dictation, live screens, the widget snapshot) is `Services/`.
 
 SwiftLint keeps the style: its defaults and a set of opt-in rules (no force unwraps, performance idioms, `Self` in
-static references; `docs/development.md`, Lint and format), minus the rules that fight this code (short names, long
+static references; `docs/engineering/development.md`, Lint and format), minus the rules that fight this code (short names, long
 SwiftUI bodies, one closure after another), with lines up to 180 characters. `swift format` (`apps/apple/.swift-format`) sets the layout.
 `mise run //apps/apple:lint` checks both on a Mac, and `mise run //apps/apple:format` rewrites the code to pass.
 

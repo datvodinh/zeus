@@ -1,5 +1,7 @@
 #!/bin/sh
 # Refuses a commit whose staged files break the format or the fast lint rules of their language
-# (docs/development.md, Lint and format). Takes a second or two; `mise run lint:fix` repairs most of it.
+# (docs/engineering/development.md, Lint and format). Takes a second or two; `mise run lint:fix` repairs most of it.
 # The linters that compile the code (golangci-lint, clippy) run at push.
-exec "$(git rev-parse --show-toplevel)/tools/lint/lint.sh" --staged
+# Also refuses a change to an existing audit or to a finished project (docs/engineering/development.md, Docs).
+root="$(git rev-parse --show-toplevel)"
+node "$root/tools/docs/frozen.mjs" && exec "$root/tools/lint/lint.sh" --staged

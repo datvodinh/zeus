@@ -22,7 +22,7 @@ wasm-bindgen = "0.2"
 tauri = "2"
 tauri-build = "2"
 
-# Lint rules for every crate (docs/development.md, Lint and format). The check runs clippy with -D warnings, so a
+# Lint rules for every crate (docs/engineering/development.md, Lint and format). The check runs clippy with -D warnings, so a
 # warning here fails it. Generated code opts out where it is mounted (crates/protocol/src/lib.rs).
 [workspace.lints.rust]
 unsafe_code = "deny"

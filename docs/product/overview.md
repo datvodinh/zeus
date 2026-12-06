@@ -49,7 +49,7 @@ Settings and the model picker you open from the input bar (contract section 7).
 ## Tenancy
 
 A broker serves **several workspaces**, each apart from the others by construction
-([architecture.md](architecture.md#workspaces), [ADR 0007](adr/0007-coordinator-on-your-machine.md)): its own
+([architecture.md](architecture.md#workspaces), [ADR 0007](../engineering/adr/0007-coordinator-on-your-machine.md)): its own
 schema in the database, its own data folder, its own CA and vault key, and its own server inside the broker. A
 workspace has one owner today.
 
@@ -61,11 +61,11 @@ workspace has one owner today.
 - After a workspace is claimed, sign-in only accepts its existing user (an email code is sent only to a known
   address). One person belongs to one workspace.
 
-Multi-member workspaces would need roles on approvals and credentials first (see [gaps.md](gaps.md)).
+Multi-member workspaces would need roles on approvals and credentials first (see [gaps.md](../engineering/gaps.md)).
 
 ## What is built
 
-Phases P0 to P4 of the monorepo plan are implemented on `main`, with the gaps listed in [gaps.md](gaps.md):
+Phases P0 to P4 of the monorepo plan are implemented on `main`, with the gaps listed in [gaps.md](../engineering/gaps.md):
 
 - Broker and daemon (Go; the daemon also runs the coordinator's turns), with pairing, placement, the event log, the Inbox and policy, the
   vault and leases, schedules, the session protocol, moves with checkpoints, capability nodes, live screens over
@@ -75,9 +75,9 @@ Phases P0 to P4 of the monorepo plan are implemented on `main`, with the gaps li
 - The shared Rust client core, the web app (React, also the desktop frontend) and the native iPhone, iPad and Mac
   apps (SwiftUI) with Widgets and a Live Activity.
 - End-to-end tests (`e2e/go`, `e2e/web`, `e2e/apple`) against fake harnesses that replay recorded protocols, with
-  no unit tests. Beside them: a property test for every fixed bug ([property-tests.md](property-tests.md)), speed
-  tests ([performance.md](performance.md)) and TLA+ models of the run lifecycle and event delivery
-  ([formal/](formal/README.md)).
+  no unit tests. Beside them: a property test for every fixed bug ([property-tests.md](../engineering/property-tests.md)), speed
+  tests ([performance.md](../engineering/performance.md)) and TLA+ models of the run lifecycle and event delivery
+  ([formal/](../engineering/formal/README.md)).
 
 The iPhone app is the current priority. The Tauri desktop shell for Windows and Linux is a thin wrapper around the
 web build.

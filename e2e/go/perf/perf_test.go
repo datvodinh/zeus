@@ -31,7 +31,7 @@ func envInt(k string, d int) int {
 	return d
 }
 
-// report prints one number the way docs/performance.md lists it.
+// report prints one number the way docs/engineering/performance.md lists it.
 func report(t *testing.T, name string, v float64, unit string) {
 	t.Helper()
 	fmt.Printf("PERF %-28s %12.2f %s\n", name, v, unit)

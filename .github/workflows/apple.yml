@@ -3,7 +3,7 @@ name: apple
 # Runs only on the owner's own Mac, registered as a self-hosted runner (hosted macOS minutes are not used).
 # Builds the iPhone, iPad and Mac apps, then runs the iPhone and iPad end-to-end UI tests (e2e/apple) against real
 # brokers started by the e2e/go web stack. Dispatch only, never on pull requests: pass `only` for the tests a change
-# touches (docs/ci.md).
+# touches (docs/engineering/ci.md).
 #
 # The Mac's own screen is never taken: XCUITest drives the simulator only. The Mac app's UI tests (MacUITests) hold
 # the mouse and keyboard and record the screen, so they run on Xcode Cloud, never here. `mac_pictures` takes the Mac

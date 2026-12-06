@@ -30,7 +30,7 @@ lists what is left.
   workspace. (First written as "every broker row carries a workspace id"; built as a schema per workspace,
   2026-12-01.)
 
-This replaces "one owner, one broker" (`docs/overview.md`, Tenancy; `docs/security.md`, Principles) and the shared
+This replaces "one owner, one broker" (`docs/product/overview.md`, Tenancy; `docs/product/security.md`, Principles) and the shared
 sign-ins the broker holds (contract 17).
 
 ## Why

@@ -1,0 +1,23 @@
+# Releases
+
+One dated folder per release, `releases/<YYYY-MM-DD>/`: what it carries, measured from the last release to the commit
+on `main` it was cut from. Each is point in time, like an audit. Its `plan.md` is ticked while the release runs, and
+once the release closes the folder is not rewritten; a correction is a new dated folder.
+
+A release folder holds:
+
+| File | Holds |
+| --- | --- |
+| `README.md` | The version, the commit, what changed for a user, and every merged pull request since the last release |
+| `plan.md` | The steps in order (broker, daemon, web app, Apple apps), who confirmed each, and the check after it |
+| `migrations.md` | The database migrations it carries and whether the previous broker runs on the new schema; omit it when there are none |
+
+How a release is built and published is in [development.md](../engineering/development.md) and
+[ci.md](../engineering/ci.md).
+
+## Index
+
+| Date | Release |
+| --- | --- |
+
+None yet.

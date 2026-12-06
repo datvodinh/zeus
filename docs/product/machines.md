@@ -42,7 +42,7 @@ instead of a screen.
    approved it. A computer you removed stays out until its key file is deleted.
 
 The install script does not register a service: the daemon does not restart after a reboot or logout until you start
-it again. LaunchAgent, `systemd --user` and logon-task installs from the contract are not built ([gaps.md](gaps.md)).
+it again. LaunchAgent, `systemd --user` and logon-task installs from the contract are not built ([gaps.md](../engineering/gaps.md)).
 
 To pair by hand, or to give a machine checkouts and apps:
 

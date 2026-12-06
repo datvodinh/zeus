@@ -2,7 +2,7 @@
 
 One repo for the broker, the daemon on every machine, and every app. The product name lives only in `product.json`;
 code uses neutral names (ADR 0003). Status: the broker, the daemon (with the
-coordinator's turns), the web app and the iPhone, iPad and Mac apps are built, and `docs/gaps.md` lists what is not;
+coordinator's turns), the web app and the iPhone, iPad and Mac apps are built, and `docs/engineering/gaps.md` lists what is not;
 tests are end-to-end only (`e2e/`).
 
 | Folder | What | Tool |
@@ -20,7 +20,7 @@ tests are end-to-end only (`e2e/`).
 | `apps/apple/` | iPhone, iPad, Mac app + Widgets; `Shared` Swift package | Tuist |
 | `deploy/` | `compose.yaml` (Postgres, object storage, LiveKit, broker), Dockerfiles | Docker |
 | `tools/` | `affected` (CI lanes), `lint` (lint and format, every language), `structure` (structure check), `docs` (docs check, diagrams), `rename` (product.json), `publish` (public snapshot), `gen-components` | |
-| `docs/` | System docs (start at `docs/README.md`: overview, architecture, security, agents, coordinator, threads, machines, apps, development, structure, CI, gaps), `adr/` | |
+| `docs/` | Start at `docs/README.md`. `product/` and `engineering/` describe the system as it is now (overview, architecture, security, agents, coordinator, threads, machines, apps; development, structure, CI, gaps, `adr/`); `projects/` is work in flight; `audits/`, `research/` and `releases/` are point in time | |
 
 ## Commands
 
@@ -29,11 +29,11 @@ mise install                 # every pinned tool
 mise run gen                 # proto + tokens + component contracts + Swift core bindings (commit the output)
 mise run check               # lint, type-check and build every lane that runs on Linux
 mise run //services:check    # one lane
-mise run e2e                 # every end-to-end test: e2e:go, then e2e:web (broad changes only, see docs/ci.md)
+mise run e2e                 # every end-to-end test: e2e:go, then e2e:web (broad changes only, see docs/engineering/ci.md)
 mise run //deploy:up         # Postgres, object storage, LiveKit
 mise run affected            # lanes your diff touches
-mise run lint                # lint and format checks for every language; lint:fix rewrites (docs/development.md)
-mise run structure           # file and folder size, generated names (also the pre-push hook; docs/structure.md)
+mise run lint                # lint and format checks for every language; lint:fix rewrites (docs/engineering/development.md)
+mise run structure           # file and folder size, generated names (also the pre-push hook; docs/engineering/structure.md)
 mise run docs                # docs check: links, text GitHub drops (docs:diagrams also parses every Mermaid block)
 mise run //apps/apple:open   # macOS only: build core, generate Xcode project
 ```
@@ -46,20 +46,24 @@ mise run //apps/apple:open   # macOS only: build core, generate Xcode project
 - Import boundaries are enforced by depguard and Oxlint (ADR 0005). Only `lease` imports `vault`; harness adapters never
   import broker or daemon code; `@app/ui` never imports `@app/client`; in `apps/client` a feature never imports
   another feature and the shell uses a feature only through its `index.ts`.
-- Structure (`docs/structure.md`, ADR 0006): group code by feature, one main thing per file, at most 500 lines a file
+- Structure (`docs/engineering/structure.md`, ADR 0006): group code by feature, one main thing per file, at most 500 lines a file
   and 15 source files a folder. New code goes where the target layout puts it, in a new file: a file on
   `tools/structure/baseline.json` may shrink but never grow. Never add to the baseline by hand.
 - No design pictures, screenshots or exported diagrams in the repo: diagrams are Mermaid, designs are HTML, and media
-  lives only where an app ships it or in `docs/readme/` for the README (`docs/structure.md`, Media; the check enforces it).
-- Lint and format (`docs/development.md`): every language has a formatter and a strict linter, and the git hooks
+  lives only where an app ships it or in `docs/readme/` for the README (`docs/engineering/structure.md`, Media; the check enforces it).
+- Lint and format (`docs/engineering/development.md`): every language has a formatter and a strict linter, and the git hooks
   refuse a commit or push that breaks them (`mise run lint`, `mise run lint:fix`). Fix a finding; silence one only on
   its own line with the reason, and never switch a rule off to get a change through.
 - No secrets in the repo. Apple signing and App Store Connect keys come from environment variables only.
 - Each top folder has a short CLAUDE.md with its own commands.
-- Docs ship with the change: update the page in `docs/` that describes the behavior, and `docs/gaps.md` when you open or close a gap.
+- Docs ship with the change: update the page in `docs/product/` or `docs/engineering/` that describes the behavior, and
+  `docs/engineering/gaps.md` when you open or close a gap. Those two folders are always current. Drafts, plans and
+  measurements of work in flight stay in `docs/projects/<name>/` (`docs/projects/framework.md`).
+- Never edit an existing file in `docs/audits/` or `docs/projects/finished/`: they are point in time and the pre-commit
+  hook refuses it. A correction is a new dated audit; a finished project is reopened by moving it back out.
 - Tests are end-to-end only (`e2e/go`, `e2e/web`, `e2e/apple`): no unit tests. A change ships with the e2e test that drives it.
-  The one exception: a bug fix also ships with a property test for the rule it restored (`*_prop_test.go`, `docs/property-tests.md`).
+  The one exception: a bug fix also ships with a property test for the rule it restored (`*_prop_test.go`, `docs/engineering/property-tests.md`).
 - Pull requests and merges run only release and deploy (`release.yml`; Xcode Cloud uploads the iPhone app to TestFlight,
   so never dispatch `testflight.yml` after a merge). Before pushing, run the
   checks for the lanes you touched and only the e2e tests your change touches, or none for docs and config; the full
-  suite only for broad changes. Say in the PR what ran. See `docs/ci.md`.
+  suite only for broad changes. Say in the PR what ran. See `docs/engineering/ci.md`.

@@ -24,7 +24,7 @@ func activeRuns(runs []*pb.Run) (n int) {
 	return n
 }
 
-// A thread has one active run at a time (docs/formal/Runs.tla, OneActiveRun). A message that arrives while the run's
+// A thread has one active run at a time (docs/engineering/formal/Runs.tla, OneActiveRun). A message that arrives while the run's
 // computer is away is held for that run: no second run starts beside it. When the computer stays away the run moves,
 // and the held message goes with it.
 func TestMessageWhileTheComputerIsAwayStartsNoSecondRun(t *testing.T) {
@@ -75,7 +75,7 @@ const workerLost = `{"rules":[
  {"match":["start: lost"],"steps":[{"text":"Working on it."},{"sleep_ms":60000},{"text":"never"}]}
 ]}`
 
-// A run the broker shows as running is alive on its computer (docs/formal/Runs.tla, NoLostRun). A daemon that dies and
+// A run the broker shows as running is alive on its computer (docs/engineering/formal/Runs.tla, NoLostRun). A daemon that dies and
 // comes back before its runs would move no longer has them: the heartbeat shows that, the lost run fails and the
 // thread starts again on the same computer.
 func TestRunLostInADaemonRestartStartsAgain(t *testing.T) {

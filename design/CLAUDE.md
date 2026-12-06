@@ -12,4 +12,4 @@ Symbol and a Lucide icon. `mise run //design:gen` writes `packages/ui/src/projec
 The `native` group in `tokens.json` holds the apps' colours, radii and spacing (from `boards/native.css`):
 `native.color` is the dark value of each colour, `native.light` the light value of the same name (every name needs
 both), and `native.accent` the five accent choices in both modes. `tools/lint/colors.mjs` checks the pairs and their
-contrast. `apps/apple/README.md` and `docs/apps.md` (Colors, modes and the accent) say how screens use them.
+contrast. `apps/apple/README.md` and `docs/product/apps.md` (Colors, modes and the accent) say how screens use them.

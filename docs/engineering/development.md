@@ -82,7 +82,7 @@ them. `tools/lint/lint.sh` runs them all; the rules live in each tool's own conf
 | Python (`sidecars/sandbox/`) | ruff format | ruff: bugs, async, performance, security, annotations | `pyproject.toml` |
 | Protobuf (`proto/`) | buf format | buf lint (`STANDARD`), buf breaking (`PACKAGE`) | `proto/buf.yaml` |
 | Workflows (`.github/workflows/`) | | actionlint | |
-| Colors (`design/tokens.json`, Swift, CSS, TSX) | | `tools/lint/colors.mjs`: the token table keeps its contrast in dark and in light, and no color is written outside the theme ([apps.md](apps.md), Colors, modes and the accent) | `tools/lint/colors.mjs` |
+| Colors (`design/tokens.json`, Swift, CSS, TSX) | | `tools/lint/colors.mjs`: the token table keeps its contrast in dark and in light, and no color is written outside the theme ([apps.md](../product/apps.md), Colors, modes and the accent) | `tools/lint/colors.mjs` |
 
 ```sh
 mise run lint                # every lane, check only
@@ -118,7 +118,7 @@ of changes or false alarms for no measured gain; `prealloc` also turns `null` in
 documentation and `must_use` rules (the core is an internal crate); in Swift, SwiftLint's layout rules and
 `pattern_matching_keywords` (swift format owns layout and asks for `let` inside each case), `unused_parameter` and
 `async_without_await` (they flag delegate methods whose shape Apple sets), the two accessibility rules (109 findings
-that need labels chosen by hand, a gap in `docs/gaps.md`), `empty_count`, `legacy_objc_type` and the
+that need labels chosen by hand, a gap in `docs/engineering/gaps.md`), `empty_count`, `legacy_objc_type` and the
 optional boolean and collection rules (nil means "not set" in the wire types).
 
 ## Structure
@@ -127,6 +127,13 @@ Where code goes and how big a file or folder may get is in [structure.md](struct
 checks it in under a second; `mise install` sets the git hooks, and the pre-push hook runs it (`mise run hooks` by hand).
 
 ## Docs
+
+Where a page goes is in [docs/README.md](../README.md#what-each-folder-is-for): `product/` and `engineering/` are
+always current, `projects/` holds work in flight, and `audits/`, `research/` and `releases/` are point in time.
+
+The pre-commit hook runs `tools/docs/frozen.mjs`, which refuses a staged edit, rename or removal of an existing audit
+(`docs/audits/`) or of a file in a finished project (`docs/projects/finished/`). A new audit, a project moving into
+`finished/`, a finished project moving back out and the two README indexes pass.
 
 `mise run docs` (`tools/docs/docs.mjs`, part of `mise run check` and the pre-push hook) fails on:
 

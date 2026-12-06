@@ -47,7 +47,7 @@ Set these when it is created, before the first push:
 
 - Actions: require approval for all external contributors; workflow token read-only by default.
 - A ruleset on `main`: pull requests required, no force pushes, review from code owners (`.github/CODEOWNERS`).
-- Secret scanning with push protection, Dependabot alerts, private vulnerability reporting ([SECURITY.md](../SECURITY.md)).
+- Secret scanning with push protection, Dependabot alerts, private vulnerability reporting ([SECURITY.md](../../SECURITY.md)).
 - Wiki off.
 
 ## License and names
@@ -62,5 +62,5 @@ of that grant (`NOTICE`). The name, bundle identifier prefix and registry are se
   repository's address is known: a module path is hard to change after others import it.
 - The recorded harness streams in `proto/testdata` come from a real session and list the tools it had. Record them
   again from a clean profile before publishing.
-- Broker-held subscription sign-in ([agents.md](agents.md)) is subject to each provider's terms for third-party
+- Broker-held subscription sign-in ([agents.md](../product/agents.md)) is subject to each provider's terms for third-party
   tools. Decide whether the public build keeps it on by default.

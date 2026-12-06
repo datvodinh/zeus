@@ -1,5 +1,5 @@
 #!/bin/sh
-# Lint and format checks for every language, one lane per language (docs/development.md, Lint and format).
+# Lint and format checks for every language, one lane per language (docs/engineering/development.md, Lint and format).
 #
 #   tools/lint/lint.sh                  every lane
 #   tools/lint/lint.sh go ts            the lanes named: go rust ts python proto swift actions colors

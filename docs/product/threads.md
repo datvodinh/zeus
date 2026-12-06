@@ -196,7 +196,7 @@ another computer.
 run (`threads/held.go`), not placed as a second run. It goes in when the computer is back and a heartbeat lists the
 run, moves with the run when the computer stays away (the new run's prompt ends with it), or starts the next run when
 this one ends. Pause and resolve drop it; it stays in the thread. Held messages are in the broker's memory, so a
-broker restart forgets them ([gaps.md](gaps.md)).
+broker restart forgets them ([gaps.md](../engineering/gaps.md)).
 
 **A run lost in a daemon restart.** A daemon that dies takes its harness processes with it. When it is back before
 `-move-after`, its runs do not move, and it no longer has them. Each heartbeat therefore also checks the other way
@@ -205,7 +205,7 @@ or with a message held, it is marked `failed` and the thread is placed again fro
 same computer when it fits (which resumes the harness session), with the line "`<computer>` restarted, so this run
 started again from where it stopped". Between turns it just closes.
 
-These rules are model-checked in [`formal/Runs.tla`](formal/README.md). Details shows "Moved from linux-02 to mac-mini" (`run.moved`) and the chat gets one plain note.
+These rules are model-checked in [`formal/Runs.tla`](../engineering/formal/README.md). Details shows "Moved from linux-02 to mac-mini" (`run.moved`) and the chat gets one plain note.
 
 **Checkpoints** carry the work (`services/internal/daemon/checkpoint`, `services/internal/project/threads/checkpoints.go`):
 

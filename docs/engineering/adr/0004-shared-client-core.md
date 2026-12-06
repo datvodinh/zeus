@@ -14,4 +14,4 @@ the fold once. Navigation, sheets and toolbars stay native per platform.
 
 ## Update (2026-11-25)
 Built: UniFFI for Swift and wasm for the browser. The Tauri shell exposes only `core_version` and runs the wasm
-build like the web app. See `docs/apps.md` and `docs/gaps.md`.
+build like the web app. See `docs/product/apps.md` and `docs/engineering/gaps.md`.
