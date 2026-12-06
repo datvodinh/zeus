@@ -229,6 +229,12 @@ public nonisolated struct Protocol_V1_Project: @unchecked Sendable {
     set {_uniqueStorage()._integrationBranch = newValue}
   }
 
+  /// Changes to the project's .zeus/ folder not yet committed to the git host: they wait while it cannot be reached.
+  public var stateUnpushed: Int32 {
+    get {_storage._stateUnpushed}
+    set {_uniqueStorage()._stateUnpushed = newValue}
+  }
+
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public init() {}
@@ -1237,7 +1243,7 @@ nonisolated extension Protocol_V1_Needs: SwiftProtobuf.Message, SwiftProtobuf._M
 
 nonisolated extension Protocol_V1_Project: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".Project"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}id\0\u{1}name\0\u{1}instructions\0\u{3}created_ms\0\u{3}needs_you\0\u{1}repos\0\u{1}machines\0\u{1}env\0\u{3}open_threads\0\u{3}session_visibility\0\u{1}icon\0\u{1}color\0\u{3}active_threads\0\u{1}avatar\0\u{3}last_message\0\u{1}unread\0\u{3}open_questions\0\u{1}pinned\0\u{1}muted\0\u{1}archived\0\u{3}coordinator_machine\0\u{3}coordinator_state\0\u{3}coordinator_standby\0\u{3}standby_for\0\u{3}restoring_on\0\u{2}\u{5}repository\0\u{3}integration_branch\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}id\0\u{1}name\0\u{1}instructions\0\u{3}created_ms\0\u{3}needs_you\0\u{1}repos\0\u{1}machines\0\u{1}env\0\u{3}open_threads\0\u{3}session_visibility\0\u{1}icon\0\u{1}color\0\u{3}active_threads\0\u{1}avatar\0\u{3}last_message\0\u{1}unread\0\u{3}open_questions\0\u{1}pinned\0\u{1}muted\0\u{1}archived\0\u{3}coordinator_machine\0\u{3}coordinator_state\0\u{3}coordinator_standby\0\u{3}standby_for\0\u{3}restoring_on\0\u{2}\u{5}repository\0\u{3}integration_branch\0\u{3}state_unpushed\0")
 
   fileprivate class _StorageClass {
     var _id: String = String()
@@ -1267,6 +1273,7 @@ nonisolated extension Protocol_V1_Project: SwiftProtobuf.Message, SwiftProtobuf.
     var _restoringOn: String = String()
     var _repository: String = String()
     var _integrationBranch: String = String()
+    var _stateUnpushed: Int32 = 0
 
       // This property is used as the initial default value for new instances of the type.
       // The type itself is protecting the reference to its storage via CoW semantics.
@@ -1304,6 +1311,7 @@ nonisolated extension Protocol_V1_Project: SwiftProtobuf.Message, SwiftProtobuf.
       _restoringOn = source._restoringOn
       _repository = source._repository
       _integrationBranch = source._integrationBranch
+      _stateUnpushed = source._stateUnpushed
     }
   }
 
@@ -1349,6 +1357,7 @@ nonisolated extension Protocol_V1_Project: SwiftProtobuf.Message, SwiftProtobuf.
         case 25: try { try decoder.decodeSingularStringField(value: &_storage._restoringOn) }()
         case 30: try { try decoder.decodeSingularStringField(value: &_storage._repository) }()
         case 31: try { try decoder.decodeSingularStringField(value: &_storage._integrationBranch) }()
+        case 32: try { try decoder.decodeSingularInt32Field(value: &_storage._stateUnpushed) }()
         default: break
         }
       }
@@ -1442,6 +1451,9 @@ nonisolated extension Protocol_V1_Project: SwiftProtobuf.Message, SwiftProtobuf.
       if !_storage._integrationBranch.isEmpty {
         try visitor.visitSingularStringField(value: _storage._integrationBranch, fieldNumber: 31)
       }
+      if _storage._stateUnpushed != 0 {
+        try visitor.visitSingularInt32Field(value: _storage._stateUnpushed, fieldNumber: 32)
+      }
     }
     try unknownFields.traverse(visitor: &visitor)
   }
@@ -1478,6 +1490,7 @@ nonisolated extension Protocol_V1_Project: SwiftProtobuf.Message, SwiftProtobuf.
         if _storage._restoringOn != rhs_storage._restoringOn {return false}
         if _storage._repository != rhs_storage._repository {return false}
         if _storage._integrationBranch != rhs_storage._integrationBranch {return false}
+        if _storage._stateUnpushed != rhs_storage._stateUnpushed {return false}
         return true
       }
       if !storagesAreEqual {return false}

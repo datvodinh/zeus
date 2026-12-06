@@ -37,23 +37,31 @@ One test run per item. Authoritative for test state. What each test drives is in
       "outside the integration branch" is the refusal of any other base.
 - [x] T2.4 2.5, e2e:web: A pull request says where it merges; the project shows what the integration branch is ahead
       by, and you merge it. `git/integration.spec.ts` in `e2e/web`. Result: passed, 2026-12-06.
-- [ ] T2.C The checks of phase 2's lanes at its last commit. Result:
+- [x] T2.C The checks of phase 2's lanes at its last commit. Result: 38f757db, 2026-12-06: services check, lint (Swift
+      skipped: no SwiftLint), docs and structure passed; full e2e:go passed but for the LiveKit test (no
+      livekit-server here) and `TestThreadChanges`, which failed once under the full parallel run and passed 5 times
+      alone; e2e:web git and projects specs passed but for the chips test's raw-link assertion, as before phase 1.
+      e2e:apple and the Apple build not run (no Xcode).
 
 ## Phase 3: the state writer
 
-- [ ] T3.1 3.2, e2e:go: A state change is a commit on the integration branch that reaches the git host.
-      `TestStateIsCommittedAndPushed` in `e2e/go/projects`. Result:
-- [ ] T3.2 3.2, e2e:go: A state change that holds a secret is refused and nothing is committed.
-      `TestStateCommitRefusesASecret` in `e2e/go/projects`. Result:
-- [ ] T3.3 3.2, e2e:go: With the git host away the change is kept, counted as unpushed, and pushed when it is back.
-      `TestStateWaitsForTheHost` in `e2e/go/projects`. Result:
-- [ ] T3.4 3.3, e2e:go: Instructions edited in the repository are in the next run's brief.
-      `TestBriefReadsInstructionsFile` in `e2e/go/threads`. Result:
-- [ ] T3.5 3.4, e2e:go: A resolved thread leaves `.zeus/threads/<id>.md`. `TestResolvedThreadLeavesASummary` in
-      `e2e/go/threads`. Result:
-- [ ] T3.6 3.5, e2e:web: The project page shows state commits not pushed yet. `projects/state.spec.ts` in `e2e/web`.
-      Result:
-- [ ] T3.C The checks of phase 3's lanes at its last commit. Result:
+- [x] T3.1 3.2, e2e:go: A state change is a commit on the integration branch that reaches the git host.
+      `TestStateIsCommittedAndPushed` in `e2e/go/projects`. Result: passed, 2026-12-06.
+- [x] T3.2 3.2, e2e:go: A state change that holds a secret is refused and nothing is committed.
+      `TestStateCommitRefusesASecret` in `e2e/go/projects`. Result: passed, 2026-12-06.
+- [x] T3.3 3.2, e2e:go: With the git host away the change is kept, counted as unpushed, and pushed when it is back.
+      `TestStateWaitsForTheHost` in `e2e/go/projects`. Result: passed, 2026-12-06.
+- [x] T3.4 3.3, e2e:go: Instructions edited in the repository are in the next run's brief.
+      `TestBriefReadsInstructionsFile` in `e2e/go/projects` (the threads folder is full). Result: passed, 2026-12-06.
+- [x] T3.5 3.4, e2e:go: A resolved thread leaves `.zeus/threads/<id>.md`. `TestResolvedThreadLeavesASummary` in
+      `e2e/go/projects`. Result: passed, 2026-12-06.
+- [x] T3.6 3.5, e2e:web: The project page shows state commits not pushed yet. `projects/state.spec.ts` in `e2e/web`.
+      Result: passed, 2026-12-06 (on the coordinator's page).
+- [x] T3.C The checks of phase 3's lanes at its last commit. Result: 2026-12-06: services check, lint (Swift skipped),
+      docs and structure passed; full e2e:go passed but for LiveKit and three tests that failed under the full parallel
+      run and passed alone (`TestCoordinatorRunsOnYourComputer` 3 of 3, `TestCodexSignInAndThread` 2 of 2,
+      `TestScheduleRetriesAndCatchup` 5 of 6, and 4 of 4 at phase 2's commit too); e2e:web projects, git, onboarding
+      and chat specs passed but for the chips test as before. e2e:apple not run (no Xcode).
 
 ## Phase 4: memory as files
 

@@ -97,7 +97,9 @@ func (s *Hub) Resolve(ctx context.Context, id string) (store.Thread, error) {
 	t = s.SetState(ctx, t.ID, "done", "", "")
 	s.Inbox.CloseQuestions(ctx, t.ID)
 	s.CloseRun(ctx, t, "resolved")
-	s.host.SessionFinished(ctx, t, s.LastSummary(ctx, t.ID), false)
+	summary := s.LastSummary(ctx, t.ID)
+	s.host.SessionFinished(ctx, t, summary, false)
+	s.State.ThreadResolved(ctx, t, summary)
 	go s.ReplacePaused(context.WithoutCancel(ctx))
 	return t, nil
 }

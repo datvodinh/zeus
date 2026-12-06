@@ -371,6 +371,17 @@ type SharedLogin struct {
 	Pending   []byte
 }
 
+type StateChange struct {
+	ID        int64
+	ProjectID string
+	Path      string
+	Body      []byte
+	Deleted   bool
+	Message   string
+	Version   int32
+	CreatedAt pgtype.Timestamptz
+}
+
 type StreamHead struct {
 	Stream string
 	Seq    int64

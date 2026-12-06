@@ -19,6 +19,7 @@ import (
 	"slices"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 )
@@ -44,6 +45,8 @@ type Host struct {
 	// Git makes pull requests follow the branches in the bare repositories: a pull request's head is its branch's
 	// commit, and a merge merges, refused (405) on a conflict. Without it they are what Put says.
 	Git bool
+	// Away answers every request 503, as a git host that cannot be reached.
+	Away atomic.Bool
 	// Branches are the branches made through the API, "owner/name branch".
 	Branches []string
 	// Owner is the organization the App is installed on; Made are the repositories the App made there.
@@ -176,7 +179,14 @@ func Start(t testing.TB, owner string, repos ...string) *Host {
 		h := &cgi.Handler{Path: backend, Env: []string{"GIT_PROJECT_ROOT=" + g.Root, "GIT_HTTP_EXPORT_ALL=1", "REMOTE_USER=x-access-token"}}
 		h.ServeHTTP(w, r)
 	})
-	g.Srv = httptest.NewServer(mux)
+	addData(g, mux)
+	g.Srv = httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if g.Away.Load() {
+			http.Error(w, `{"message":"Service Unavailable"}`, http.StatusServiceUnavailable)
+			return
+		}
+		mux.ServeHTTP(w, r)
+	}))
 	t.Cleanup(g.Srv.Close)
 	return g
 }

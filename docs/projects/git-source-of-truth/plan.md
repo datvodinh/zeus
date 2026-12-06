@@ -25,11 +25,11 @@ written before it.
 
 ## Spikes
 
-Run on a throwaway branch before the phase that rests on them. S5 was settled without a run (below); the others have not been run.
+Run on a throwaway branch before the phase that rests on them. S1 and S5 were settled without a run (below); the others have not been run.
 
 | # | Hypothesis | Disproved if | Setup (machine, versions, commit) | Result | Changed in the design |
 | --- | --- | --- | --- | --- | --- |
-| S1 | A state commit and push from the coordinator's computer takes under one second, so a memory write can wait for the commit | The median is over one second against GitHub, or a push blocks a wake | | | |
+| S1 | A state commit and push from the coordinator's computer takes under one second, so a memory write can wait for the commit | The median is over one second against GitHub, or a push blocks a wake | Not run, 2026-12-06 | Not needed: no write waits for its commit. A write is a records row at once and the writer commits it after, so a slow or absent GitHub delays the push, never the write or a wake | The writer commits through the GitHub App's API from the project side (README, design item 3), not from the clone |
 | S2 | One file a memory entry keeps merges clean when threads and the coordinator write at once | More than one merge in twenty needs a hand resolution in a run of 200 mixed writes | | | |
 | S3 | With a 1 MiB limit a year of a busy project's files keeps the clone under 500 MB | The clone of a replayed project folder passes 500 MB | | | |
 | S4 | OpenBao's key-value store answers a lease in under 50 ms more than the sealed column | The added time is over 50 ms at the median | | | |
@@ -80,8 +80,8 @@ Run state is in [test-checklist.md](test-checklist.md). Each phase also runs the
 | T3.1 | 3.2 | A state change is a commit on the integration branch that reaches the git host | `TestStateIsCommittedAndPushed` in `e2e/go/projects` | e2e:go | `cd e2e/go && go test ./projects -run TestStateIsCommittedAndPushed` |
 | T3.2 | 3.2 | A state change that holds a secret is refused and nothing is committed | `TestStateCommitRefusesASecret` in `e2e/go/projects` | e2e:go | `cd e2e/go && go test ./projects -run TestStateCommitRefusesASecret` |
 | T3.3 | 3.2 | With the git host away the change is kept, counted as unpushed, and pushed when it is back | `TestStateWaitsForTheHost` in `e2e/go/projects` | e2e:go | `cd e2e/go && go test ./projects -run TestStateWaitsForTheHost` |
-| T3.4 | 3.3 | Instructions edited in the repository are in the next run's brief | `TestBriefReadsInstructionsFile` in `e2e/go/threads` | e2e:go | `cd e2e/go && go test ./threads -run TestBriefReadsInstructionsFile` |
-| T3.5 | 3.4 | A resolved thread leaves `.zeus/threads/<id>.md` | `TestResolvedThreadLeavesASummary` in `e2e/go/threads` | e2e:go | `cd e2e/go && go test ./threads -run TestResolvedThreadLeavesASummary` |
+| T3.4 | 3.3 | Instructions edited in the repository are in the next run's brief | `TestBriefReadsInstructionsFile` in `e2e/go/projects` | e2e:go | `cd e2e/go && go test ./projects -run TestBriefReadsInstructionsFile` |
+| T3.5 | 3.4 | A resolved thread leaves `.zeus/threads/<id>.md` | `TestResolvedThreadLeavesASummary` in `e2e/go/projects` | e2e:go | `cd e2e/go && go test ./projects -run TestResolvedThreadLeavesASummary` |
 | T3.6 | 3.5 | The project page shows state commits not pushed yet | `projects/state.spec.ts` in `e2e/web` | e2e:web | `pnpm --filter e2e-web e2e state.spec.ts` |
 | T4.1 | 4.2 | After the move every entry is a file, and a workspace entry is in each project that saw it | `TestMemoryMovesToFiles` in `e2e/go/projects` | e2e:go | `cd e2e/go && go test ./projects -run TestMemoryMovesToFiles` |
 | T4.2 | 4.3 | A memory file a thread adds is in the next run's brief and is found by search | `TestBriefReadsMemoryFiles` in `e2e/go/threads` | e2e:go | `cd e2e/go && go test ./threads -run TestBriefReadsMemoryFiles` |

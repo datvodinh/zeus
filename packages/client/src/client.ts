@@ -161,6 +161,11 @@ export class Client {
       const se = ev.streamEvent as { kind?: string; modelsUpdated?: { harness?: string } };
       if (se.kind === "models.updated")
         for (const fn of this.modelListeners) fn(se.modelsUpdated?.harness ?? "");
+      // The core keeps no project rows: the app reloads its list when one changed.
+      if (se.kind === "project.changed") {
+        this.emit("projects");
+        return;
+      }
       const changed = this.core.ingest(JSON.stringify(ev.streamEvent));
       if (changed) this.emit(changed);
     } else if (ev.screenFrame) {

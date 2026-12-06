@@ -56,15 +56,19 @@ func (g *Host) mergeBranches(repo, head, base, message string) (conflict bool, e
 }
 
 // addGit answers GitHub's branch, compare and pull request list calls from the bare repositories.
-func addGit(g *Host, mux *http.ServeMux) {
-	allowed := func(w http.ResponseWriter, r *http.Request) (string, bool) {
-		repo := r.PathValue("o") + "/" + r.PathValue("r")
-		if _, err := os.Stat(g.bare(repo)); err != nil || !g.tokenFor(r, repo) {
-			http.Error(w, `{"message":"Not Found"}`, http.StatusNotFound)
-			return "", false
-		}
-		return repo, true
+// allowed is the repository a request names, answered 404 when the host has no such bare repository or the token
+// does not reach it.
+func (g *Host) allowed(w http.ResponseWriter, r *http.Request) (string, bool) {
+	repo := r.PathValue("o") + "/" + r.PathValue("r")
+	if _, err := os.Stat(g.bare(repo)); err != nil || !g.tokenFor(r, repo) {
+		http.Error(w, `{"message":"Not Found"}`, http.StatusNotFound)
+		return "", false
 	}
+	return repo, true
+}
+
+func addGit(g *Host, mux *http.ServeMux) {
+	allowed := g.allowed
 	mux.HandleFunc("GET /repos/{o}/{r}/git/ref/{ref...}", func(w http.ResponseWriter, r *http.Request) {
 		repo, ok := allowed(w, r)
 		if !ok {

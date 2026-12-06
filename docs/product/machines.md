@@ -152,12 +152,14 @@ The computer that runs a project's coordinator keeps a clone of the project's on
 broker for the project's credential (`GitCredentialGet` with `project`), then clones or fetches; one at a time a
 project, and a failure is logged and tried again at the next turn. The broker routes the ask to the project's home,
 which answers only that computer, and fills the token on its way there ([security.md](security.md#secrets-the-vault-and-leases)). Nothing reads the
-clone yet: it is where the project's state in `.zeus/` will be kept.
+clone yet: the project's state in `.zeus/` is written through the GitHub App, not the clone
+([architecture.md](architecture.md#storage)).
 
 ### Records
 
-Designed, not built ([ADR 0009](../engineering/adr/0009-git-is-the-source-of-truth.md)): this database keeps only the live streams (chat, the event log); a project's durable
-agentic state moves to `.zeus/` in its git repository.
+Partly built ([ADR 0009](../engineering/adr/0009-git-is-the-source-of-truth.md)): this database is to keep only the live streams (chat, the event log), a project's durable
+agentic state moving to `.zeus/` in its git repository. The instructions and thread summaries are there now, with the
+records keeping changes not yet pushed (`state_changes`); memory, schedules and policy are still rows here.
 
 The computer that hosts a project keeps a database for that project's records (ADR 0007,
 `services/internal/daemon/records`). A computer that hosts nothing has none.

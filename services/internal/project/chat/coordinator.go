@@ -25,6 +25,7 @@ import (
 	"example.com/app/services/internal/project/memory"
 	"example.com/app/services/internal/project/schedules"
 	"example.com/app/services/internal/project/sessions"
+	"example.com/app/services/internal/project/state"
 	"example.com/app/services/internal/project/threads"
 )
 
@@ -59,6 +60,7 @@ type Parts struct {
 	Inbox     *inbox.Service
 	Files     *files.Service
 	Schedules *schedules.Service
+	State     *state.Service
 	Logins    seam.Logins
 }
 
@@ -206,8 +208,8 @@ func (s *Coordinator) contextPack(ctx context.Context, project string) (string, 
 	}
 	var sb strings.Builder
 	fmt.Fprintf(&sb, "Project: %s\n", pr.Name)
-	if pr.Instructions != "" {
-		fmt.Fprintf(&sb, "Instructions:\n%s\n", pr.Instructions)
+	if in := s.State.Instructions(ctx, pr); in != "" {
+		fmt.Fprintf(&sb, "Instructions:\n%s\n", in)
 	}
 	sb.WriteString(s.Memory.Brief(ctx, project, nil, false))
 	ts, _ := s.q.ListThreads(ctx, store.ListThreadsParams{ProjectID: project})

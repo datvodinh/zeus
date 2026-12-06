@@ -109,6 +109,11 @@ export class Broker {
     await call(`/broker/${this.id}/commit`, { repo, branch, message });
   }
 
+  /** Makes the broker's GitHub unreachable, or reachable again. */
+  async githubAway(away: boolean) {
+    await call(`/broker/${this.id}/github/away`, { away });
+  }
+
   /** The project's repository, as owner/name. */
   async repositoryOf(project: string): Promise<string> {
     const r = await this.do<{ projects: { projects: { id: string; repository?: string }[] } }>({ projectList: {} });

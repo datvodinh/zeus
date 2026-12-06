@@ -25,6 +25,7 @@ import (
 	"example.com/app/services/internal/project/memory"
 	"example.com/app/services/internal/project/nodes"
 	"example.com/app/services/internal/project/schedules"
+	"example.com/app/services/internal/project/state"
 )
 
 // Hub is the work itself: a thread from its start, through placement on a computer, its runs and turns, to its end.
@@ -65,6 +66,7 @@ type Parts struct {
 	Models      seam.Models
 	Nodes       *nodes.Service
 	Schedules   *schedules.Service
+	State       *state.Service
 	Steps       *Steps
 }
 

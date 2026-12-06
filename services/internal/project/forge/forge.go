@@ -107,6 +107,9 @@ func repoName(r string) string {
 }
 
 // repo is the repository on GitHub, with the app's token or the workspace's own GitHub token.
+// Repo is a repository with the broker's GitHub App token, else the workspace's GitHub connection.
+func (s *Service) Repo(ctx context.Context, repo string) (seam.Repo, error) { return s.repo(ctx, repo) }
+
 func (s *Service) repo(ctx context.Context, repo string) (seam.Repo, error) {
 	if _, _, ok := s.gh.App(); ok {
 		tok, _, err := s.gh.AppToken(ctx, []string{repo})

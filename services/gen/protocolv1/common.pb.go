@@ -189,8 +189,10 @@ type Project struct {
 	// The branch of the repository threads start from and merge into, which the coordinator merges into by itself
 	// (ADR 0009). Only you merge it into the default branch. Empty while the project has no repository.
 	IntegrationBranch string `protobuf:"bytes,31,opt,name=integration_branch,json=integrationBranch,proto3" json:"integration_branch,omitempty"`
-	unknownFields     protoimpl.UnknownFields
-	sizeCache         protoimpl.SizeCache
+	// Changes to the project's .zeus/ folder not yet committed to the git host: they wait while it cannot be reached.
+	StateUnpushed int32 `protobuf:"varint,32,opt,name=state_unpushed,json=stateUnpushed,proto3" json:"state_unpushed,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *Project) Reset() {
@@ -410,6 +412,13 @@ func (x *Project) GetIntegrationBranch() string {
 		return x.IntegrationBranch
 	}
 	return ""
+}
+
+func (x *Project) GetStateUnpushed() int32 {
+	if x != nil {
+		return x.StateUnpushed
+	}
+	return 0
 }
 
 // LastMessage is a project row's preview. The apps write the prefix ("You: ", "Fix currency: ").
@@ -2740,7 +2749,7 @@ const file_protocol_v1_common_proto_rawDesc = "" +
 	"\x04repo\x18\x05 \x01(\tR\x04repo\x12\x18\n" +
 	"\asecrets\x18\x06 \x03(\tR\asecrets\x12\x16\n" +
 	"\x06prefer\x18\a \x03(\tR\x06prefer\x12\x18\n" +
-	"\aruntime\x18\b \x01(\tR\aruntime\"\xf4\x06\n" +
+	"\aruntime\x18\b \x01(\tR\aruntime\"\x9b\a\n" +
 	"\aProject\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12\"\n" +
@@ -2773,7 +2782,8 @@ const file_protocol_v1_common_proto_rawDesc = "" +
 	"\n" +
 	"repository\x18\x1e \x01(\tR\n" +
 	"repository\x12-\n" +
-	"\x12integration_branch\x18\x1f \x01(\tR\x11integrationBranch\"\x85\x01\n" +
+	"\x12integration_branch\x18\x1f \x01(\tR\x11integrationBranch\x12%\n" +
+	"\x0estate_unpushed\x18  \x01(\x05R\rstateUnpushed\"\x85\x01\n" +
 	"\vLastMessage\x12\x12\n" +
 	"\x04text\x18\x01 \x01(\tR\x04text\x12\x12\n" +
 	"\x04from\x18\x02 \x01(\tR\x04from\x12\x16\n" +

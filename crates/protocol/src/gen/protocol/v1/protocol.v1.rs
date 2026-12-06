@@ -530,6 +530,9 @@ pub struct Project {
     /// (ADR 0009). Only you merge it into the default branch. Empty while the project has no repository.
     #[prost(string, tag="31")]
     pub integration_branch: ::prost::alloc::string::String,
+    /// Changes to the project's .zeus/ folder not yet committed to the git host: they wait while it cannot be reached.
+    #[prost(int32, tag="32")]
+    pub state_unpushed: i32,
 }
 /// LastMessage is a project row's preview. The apps write the prefix ("You: ", "Fix currency: ").
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]

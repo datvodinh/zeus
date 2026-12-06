@@ -22,6 +22,8 @@ export function CoordinatorScreen({ project }: { project: string }) {
   const c = useClient();
   const { projects, reload } = useProjects();
   const fleet = useView(["fleet"], (c) => c.core.fleet());
+  // project.changed comes on the projects stream: what waits to be pushed, as it changes.
+  useView(["projects"], () => 0);
   const [moving, setMoving] = useState("");
   const saved = useBackups();
   const backup = saved.backups.find((b) => b.project === project);
@@ -168,6 +170,15 @@ export function CoordinatorScreen({ project }: { project: string }) {
             </Grp>
           )}
           {p?.repository && <IntegrationGroup project={project} />}
+          {!!p?.stateUnpushed && (
+            <Grp>
+              <MCell
+                label="Not pushed yet"
+                value={p.stateUnpushed === 1 ? "1 change" : `${p.stateUnpushed} changes`}
+                testId="state-unpushed"
+              />
+            </Grp>
+          )}
           {saved.on && (
             <Grp>
               <MCell

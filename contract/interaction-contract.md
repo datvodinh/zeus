@@ -1,4 +1,4 @@
-# Zeus interaction contract v1.50
+# Zeus interaction contract v1.51
 
 Single source of truth for the architecture page and the UI (iPhone + Mac).
 Merged from the architecture draft and the UI draft (ui-draft.md), 2026-11-23.
@@ -395,3 +395,4 @@ Pull requests, what they change and merging them live in the conversation. There
 - v1.48: Relays (section 19; Dat, 2026-12-02): the `relay` event keeps the sender's side of a message between the coordinator and a thread, so the chat shows "Sent to Fix currency" and a thread "Sent to the coordinator" beside "From the coordinator"; each is one line that opens in place (design system 62). `message_thread` is refused for a thread of another project. Code in a line and an address typed bare are drawn as a chip (design system 61).
 - v1.49: One repository a project (ADR 0009 phase 1, 2026-12-06): `Project.repository`, `ProjectCreate.repository` (required) and `.make_repository`, `ProjectUpdate.repository` (once), `repository.list` answering `Repositories`; New Project chooses one repository, and a project from before has a banner to choose its own.
 - v1.50: The integration branch (ADR 0009 phase 2, 2026-12-06; section 21, section 3 rule 8): `Project.integration_branch`, `RunAssigned.base_branch`, `integration.get` and `integration.propose` answering `Integration`; the coordinator's `merge_pull_request` merges into the integration branch only.
+- v1.51: The state writer (ADR 0009 phase 3, 2026-12-06): `Project.state_unpushed` counts changes to the project's `.zeus/` folder not yet on the git host; the project's instructions are `.zeus/instructions.md` and `project.update` refuses instructions that hold a secret (`secret_in_state`).

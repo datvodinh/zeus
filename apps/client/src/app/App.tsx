@@ -158,13 +158,13 @@ function Signed() {
   const c = useClient();
   const settings = useLoad((c) => c.call("settingsGet", {}, "settings"), []);
   const projects = useLoad((c) => c.call("projectList", {}, "projects"), []);
-  // Chat activity changes project counts and a computer going on or offline changes a coordinator's state;
-  // refresh the list then (cheap) and every half minute.
+  // Chat activity changes project counts, a computer going on or offline changes a coordinator's state, and a page
+  // that watches the projects stream hears of the rest; refresh the list then (cheap) and every half minute.
   const reloadProjects = projects.reload;
   useEffect(() => {
     let t: ReturnType<typeof setTimeout> | undefined;
     const off = c.onChange((s) => {
-      if (!s.startsWith("chat:") && s !== "inbox" && s !== "fleet") return;
+      if (!s.startsWith("chat:") && s !== "inbox" && s !== "fleet" && s !== "projects") return;
       clearTimeout(t);
       t = setTimeout(reloadProjects, 600);
     });

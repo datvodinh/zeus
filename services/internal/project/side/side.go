@@ -35,6 +35,7 @@ import (
 	"example.com/app/services/internal/project/projects"
 	"example.com/app/services/internal/project/schedules"
 	"example.com/app/services/internal/project/sessions"
+	"example.com/app/services/internal/project/state"
 	"example.com/app/services/internal/project/threads"
 	"example.com/app/services/internal/seam"
 )
@@ -140,6 +141,7 @@ type Side struct {
 	Checkpoints *threads.Checkpoints
 	Nodes       *nodes.Service
 	Forge       *forge.Service
+	State       *state.Service
 	Hub         *threads.Hub
 	Sessions    *sessions.Service
 	Messages    *chat.Messages
@@ -177,16 +179,17 @@ func New(cfg Config, d Deps) *Side {
 	s.Checkpoints = threads.NewCheckpoints(threads.CheckpointConfig{MaxBytes: cfg.CheckpointMaxBytes, Keep: cfg.CheckpointKeep}, q, d.Log, d.Blobs, d.Control, online, d.Logger, threadsHost{s})
 	s.Nodes = nodes.New(q, online, nodesHost{s})
 	s.Forge = forge.New(q, d.GitHub, d.Leases, d.Log, online, d.Blobs, d.Logger, forgeHost{threadsHost{s}})
+	s.State = state.New(q, d.Logger, stateHost{s})
 	s.Hub = threads.NewHub(q, pool, d.Log, d.Leases, online, d.Logger, threads.Parts{
 		Agents: s.Agents, Checkpoints: s.Checkpoints, Credentials: d.Credentials,
 		Desktops: s.Desktops, Forge: s.Forge, Inbox: s.Inbox, Logins: d.Logins, Memory: s.Memory, Models: d.Models, Nodes: s.Nodes, Schedules: s.Schedules,
-		Steps: s.Steps,
+		State: s.State, Steps: s.Steps,
 	}, hubHost{threadsHost{s}})
 	s.Sessions = sessions.New(q, d.Log, s.Hub, s.Nodes, s.Inbox, sessionsHost{hubHost{threadsHost{s}}})
 	s.Messages = chat.NewMessages(q, d.Log, s.Hub, s.Forge, hubHost{threadsHost{s}})
 	s.Coordinator = chat.NewCoordinator(q, d.Log, d.Leases, online, d.Logger, chat.Parts{
 		Hub: s.Hub, Messages: s.Messages, Sessions: s.Sessions,
-		Memory: s.Memory, Inbox: s.Inbox, Files: s.Files, Schedules: s.Schedules, Logins: d.Logins,
+		Memory: s.Memory, Inbox: s.Inbox, Files: s.Files, Schedules: s.Schedules, State: s.State, Logins: d.Logins,
 	}, chatHost{hubHost{threadsHost{s}}})
 	return s
 }
@@ -196,6 +199,8 @@ func (s *Side) Start(ctx context.Context) {
 	_ = s.q.RequeueRunningWakes(ctx)
 	go s.Coordinator.Loop(ctx)
 	go s.Forge.Poll(ctx, s.cfg.PullPoll, s.cfg.PullIdle)
+	// The state writer asks the git host again as often as an open pull request is asked about.
+	go s.State.Loop(ctx, s.cfg.PullPoll)
 }
 
 // Tick is the project side's housekeeping, called every second: approvals that ran out, schedules that are due,

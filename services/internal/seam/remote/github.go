@@ -75,6 +75,21 @@ func (r repoClient) Ahead(ctx context.Context, base, head string) (int, error) {
 	return n, err
 }
 
+func (r repoClient) ReadFile(ctx context.Context, branch, path string) ([]byte, bool, error) {
+	var f struct {
+		Body  []byte `json:"body"`
+		Found bool   `json:"found"`
+	}
+	err := r.c.do(ctx, "github.repo.read_file", &f, r.repo, r.token, branch, path)
+	return f.Body, f.Found, err
+}
+
+func (r repoClient) Commit(ctx context.Context, branch, message string, changes []seam.FileChange) (string, error) {
+	var sha string
+	err := r.c.do(ctx, "github.repo.commit", &sha, r.repo, r.token, branch, message, changes)
+	return sha, err
+}
+
 func (r repoClient) OpenPull(ctx context.Context, head, base string) (int, error) {
 	var n int
 	err := r.c.do(ctx, "github.repo.open_pull", &n, r.repo, r.token, head, base)
@@ -165,6 +180,20 @@ func (s *Server) repo(ctx context.Context, method string, a *in) (any, error) {
 			return on.Ahead(ctx, x, y)
 		}
 		return on.OpenPull(ctx, x, y)
+	case "github.repo.read_file":
+		branch, path := a.str(), a.str()
+		if a.err != nil {
+			return nil, a.err
+		}
+		body, found, err := on.ReadFile(ctx, branch, path)
+		return map[string]any{"body": body, "found": found}, err
+	case "github.repo.commit":
+		branch, message := a.str(), a.str()
+		var changes []seam.FileChange
+		if a.next(&changes); a.err != nil {
+			return nil, a.err
+		}
+		return on.Commit(ctx, branch, message, changes)
 	}
 	return nil, wire.Errf("bad_request", "the control side does not know %q", method)
 }

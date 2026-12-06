@@ -124,7 +124,7 @@ func (s *Hub) assign(ctx context.Context, run store.Run, t store.Thread, resumeP
 	}
 	ra := &pb.RunAssigned{
 		Run: RunPB(run, d.Name), Thread: PB(t), Prompt: prompt, ResumeSession: resume,
-		ProjectInstructions: pr.Instructions, Checkpoint: s.Checkpoints.For(ctx, t, run),
+		ProjectInstructions: s.State.Instructions(ctx, pr), Checkpoint: s.Checkpoints.For(ctx, t, run),
 	}
 	// A thread in the project's own repository starts from its integration branch (ADR 0009).
 	if repo := strings.ToLower(strings.TrimSuffix(NeedsFromJSON(t.Needs).GetRepo(), ".git")); pr.Repository != "" && repo == pr.Repository {

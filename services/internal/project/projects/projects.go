@@ -10,6 +10,7 @@ import (
 
 	pb "example.com/app/services/gen/protocolv1"
 	"example.com/app/services/internal/common/ids"
+	"example.com/app/services/internal/common/secrets"
 	"example.com/app/services/internal/common/text"
 	"example.com/app/services/internal/common/wire"
 	"example.com/app/services/internal/db/gen/store"
@@ -27,6 +28,8 @@ type Host interface {
 	HostMoved(ctx context.Context, project, from, to string)
 	// Repository checks that the broker's GitHub App reaches repo and may push to it, making it first with makeIt.
 	Repository(ctx context.Context, repo string, makeIt bool) error
+	// WriteInstructions keeps the project's instructions in its repository's .zeus/instructions.md (ADR 0009).
+	WriteInstructions(ctx context.Context, project, text string) error
 }
 
 type Service struct {
@@ -49,6 +52,9 @@ func (s *Service) Create(ctx context.Context, who who.Identity, p *pb.ProjectCre
 		return nil, err
 	}
 	if err := checkAvatar(p.Avatar); err != nil {
+		return nil, err
+	}
+	if err := checkInstructions(p.Instructions); err != nil {
 		return nil, err
 	}
 	if p.CoordinatorMachine != "" {
@@ -82,6 +88,11 @@ func (s *Service) Create(ctx context.Context, who who.Identity, p *pb.ProjectCre
 		pr.CoordinatorMachine = p.CoordinatorMachine
 		s.host.HostMoved(ctx, pr.ID, "", p.CoordinatorMachine)
 	}
+	if pr.Instructions != "" {
+		if err := s.host.WriteInstructions(ctx, pr.ID, pr.Instructions); err != nil {
+			return nil, err
+		}
+	}
 	s.host.Audit(ctx, who.UserID, "project.create", map[string]string{"id": pr.ID, "name": pr.Name})
 	s.Changed(ctx, pr.ID, true)
 	return s.Row(ctx, pr), nil
@@ -110,8 +121,16 @@ func (s *Service) Update(ctx context.Context, who who.Identity, p *pb.ProjectUpd
 	if err := checkAvatar(p.Avatar); err != nil {
 		return nil, err
 	}
+	if err := checkInstructions(p.Instructions); err != nil {
+		return nil, err
+	}
 	if err := s.takeRepository(ctx, &old, p.Repository); err != nil {
 		return nil, err
+	}
+	if p.Instructions != old.Instructions {
+		if err := s.host.WriteInstructions(ctx, p.Id, p.Instructions); err != nil {
+			return nil, err
+		}
 	}
 	repos := text.NonNil(p.Repos)
 	if old.Repository != "" {
@@ -147,6 +166,14 @@ func (s *Service) Update(ctx context.Context, who who.Identity, p *pb.ProjectUpd
 	s.host.Audit(ctx, who.UserID, "project.update", map[string]string{"id": pr.ID, "name": pr.Name, "env": pr.Env})
 	s.Changed(ctx, pr.ID, true)
 	return s.Row(ctx, pr), nil
+}
+
+// checkInstructions refuses instructions that hold a secret: they are committed to the project's repository.
+func checkInstructions(text string) error {
+	if secrets.Match([]byte(text)) {
+		return wire.Errf("secret_in_state", "the instructions hold what looks like a secret: they are kept in the project's repository, so they are refused")
+	}
+	return nil
 }
 
 type projectSettings struct{ name, env, vis string }

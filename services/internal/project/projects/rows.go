@@ -99,6 +99,11 @@ func (s *Service) Row(ctx context.Context, p store.Project) *pb.Project {
 	out := projectPB(p, 0)
 	out.NeedsYou, _ = s.q.CountNeedsYouIn(ctx, p.ID)
 	out.OpenThreads, _ = s.q.CountOpenThreadsIn(ctx, p.ID)
+	if p.Repository != "" {
+		if n, err := s.q.CountStateChanges(ctx, p.ID); err == nil {
+			out.StateUnpushed = int32(n)
+		}
+	}
 	out.ActiveThreads, _ = s.q.CountActiveThreadsIn(ctx, p.ID)
 	out.OpenQuestions, _ = s.q.CountOpenQuestionsIn(ctx, p.ID)
 	out.Unread, _ = s.q.CountUnread(ctx, store.CountUnreadParams{Stream: eventlog.ChatStream(p.ID), After: p.ReadSeq})

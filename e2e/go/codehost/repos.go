@@ -82,9 +82,15 @@ func (g *Host) Commit(repo, message string) {
 
 // CommitTo adds a commit with this message to a branch of owner/name on the host that is there already.
 func (g *Host) CommitTo(repo, branch, message string) {
+	g.PutFile(repo, branch, "CHANGES.md", message+"\n", message)
+}
+
+// PutFile commits a file with this body to a branch of owner/name on the host, as a person pushing from elsewhere.
+func (g *Host) PutFile(repo, branch, path, body, message string) {
 	work := g.t.TempDir()
 	gitRun(g.t, "", "clone", "-q", "-b", branch, g.bare(repo), work)
-	_ = os.WriteFile(filepath.Join(work, "CHANGES.md"), []byte(message+"\n"), 0o600)
+	_ = os.MkdirAll(filepath.Dir(filepath.Join(work, path)), 0o700)
+	_ = os.WriteFile(filepath.Join(work, path), []byte(body), 0o600)
 	gitRun(g.t, work, "add", ".")
 	gitRun(g.t, work, "-c", "user.name=someone", "-c", "user.email=someone@example.com", "commit", "-q", "-m", message)
 	gitRun(g.t, work, "push", "-q", "origin", branch)
@@ -111,6 +117,11 @@ func (g *Host) Log(repo, branch string) string {
 	return gitOut(g.t, filepath.Join(g.Root, filepath.FromSlash(repo)+".git"), "log", "--format=%s", branch)
 }
 
+// Head is the last commit of a branch, in git log's format (as "%an %s").
+func (g *Host) Head(repo, branch, format string) string {
+	return strings.TrimSpace(gitOut(g.t, g.bare(repo), "log", "-1", "--format="+format, branch))
+}
+
 // Show is a file as a branch of a repository on the host has it.
 func (g *Host) Show(repo, branch, file string) string {
 	return gitOut(g.t, g.bare(repo), "show", branch+":"+file)
@@ -131,4 +142,19 @@ func gitOut(t testing.TB, dir string, args ...string) string {
 		t.Fatalf("git %v: %v\n%s", args, err, out)
 	}
 	return string(out)
+}
+
+// File is a file as a branch of a repository on the host has it; ok is false when it has no such file.
+func (g *Host) File(repo, branch, path string) (body string, ok bool) {
+	out, err := exec.Command("git", "-C", g.bare(repo), "cat-file", "blob", branch+":"+path).Output()
+	return string(out), err == nil
+}
+
+// RemoveFile commits the removal of a file from a branch of owner/name on the host.
+func (g *Host) RemoveFile(repo, branch, path, message string) {
+	work := g.t.TempDir()
+	gitRun(g.t, "", "clone", "-q", "-b", branch, g.bare(repo), work)
+	gitRun(g.t, work, "rm", "-q", path)
+	gitRun(g.t, work, "-c", "user.name=someone", "-c", "user.email=someone@example.com", "commit", "-q", "-m", message)
+	gitRun(g.t, work, "push", "-q", "origin", branch)
 }

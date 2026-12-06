@@ -83,6 +83,21 @@ func (ws *webStack) codeHostRoutes(mux *http.ServeMux) {
 		h.CommitTo(in.Repo, in.Branch, in.Message)
 		reply(w, map[string]bool{"ok": true}, nil)
 	})
+	// The broker's GitHub away, as a git host that cannot be reached, or back.
+	mux.HandleFunc("POST /broker/{id}/github/away", func(w http.ResponseWriter, r *http.Request) {
+		wb, err := ws.get(r.PathValue("id"))
+		var in struct{ Away bool }
+		if err == nil {
+			err = json.NewDecoder(r.Body).Decode(&in)
+		}
+		if err == nil && wb.b.GitHub == nil {
+			err = errors.New("this broker has no GitHub App")
+		}
+		if err == nil {
+			wb.b.GitHub.Away.Store(in.Away)
+		}
+		reply(w, map[string]bool{"ok": err == nil}, err)
+	})
 	mux.HandleFunc("GET /broker/{id}/merges", func(w http.ResponseWriter, r *http.Request) {
 		h, err := host(r)
 		if err != nil {

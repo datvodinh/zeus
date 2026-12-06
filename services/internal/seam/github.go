@@ -58,7 +58,22 @@ type Repo interface {
 	Ahead(ctx context.Context, base, head string) (int, error)
 	// OpenPull is the number of the open pull request from head into base, or 0 when there is none.
 	OpenPull(ctx context.Context, head, base string) (int, error)
+	// ReadFile is a file as branch has it; found is false when it has no such file.
+	ReadFile(ctx context.Context, branch, path string) (body []byte, found bool, err error)
+	// Commit puts changes on branch as one commit on its head and answers the commit. ErrMoved when the branch
+	// moved meanwhile.
+	Commit(ctx context.Context, branch, message string, changes []FileChange) (string, error)
 }
+
+// FileChange is one file of a commit: its new body, or its removal.
+type FileChange struct {
+	Path   string `json:"path"`
+	Body   []byte `json:"body,omitempty"`
+	Delete bool   `json:"delete,omitempty"`
+}
+
+// ErrMoved is a commit refused because its branch moved on since its head was read.
+var ErrMoved = errors.New("the branch moved")
 
 // GitHubError is a GitHub API refusal.
 type GitHubError struct {

@@ -48,13 +48,13 @@ with its date and a note on what was done, or why its shape changed. Test items 
 
 ## Phase 3: the state writer
 
-- [ ] 3.1 Spike S1. Tests: none, docs or a spike.
-- [ ] 3.2 The writer on the project side: scan, commit to the integration branch, push, retry when the host is away
+- [x] 3.1 Spike S1. Tests: none, docs or a spike. Settled without a run; see plan.md S1.
+- [x] 3.2 The writer on the project side: scan, commit to the integration branch, push, retry when the host is away
       (D12, D13). Tests: T3.1, T3.2, T3.3.
-- [ ] 3.3 `.zeus/instructions.md` replaces `projects.instructions`; the run brief reads the file. Tests: T3.4.
-- [ ] 3.4 `.zeus/threads/<id>.md` written when a thread resolves. Tests: T3.5.
-- [ ] 3.5 The project shows unpushed state commits. Tests: T3.6.
-- [ ] 3.6 Docs: `architecture.md` (storage), `machines.md` (records), the gaps row "Durable state in `.zeus/`".
+- [x] 3.3 `.zeus/instructions.md` replaces `projects.instructions`; the run brief reads the file. Tests: T3.4.
+- [x] 3.4 `.zeus/threads/<id>.md` written when a thread resolves. Tests: T3.5.
+- [x] 3.5 The project shows unpushed state commits. Tests: T3.6. Web only; the Apple apps do not yet.
+- [x] 3.6 Docs: `architecture.md` (storage), `machines.md` (records), the gaps row "Durable state in `.zeus/`".
       Tests: none, docs or a spike.
 
 ## Phase 4: memory as files
