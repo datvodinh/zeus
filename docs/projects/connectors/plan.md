@@ -1,0 +1,56 @@
+# Connectors plan
+
+Spec: [README.md](README.md). State: [coding](coding-checklist.md), [tests](test-checklist.md),
+[deployment](deployment-checklist.md).
+
+## Constraints
+
+- Work on `main`, pushed directly (the owner's instruction, 2026-12-07); no worktree.
+- Wire changes in `proto/` then `mise run gen`; every platform builds after it.
+- New code in new files; no file on `tools/structure/baseline.json` grows; 500 lines a file, 15 source files a folder.
+- Fail closed: anything the proxy cannot swap is sent as the stand-in, never as a guess.
+- The model provider's traffic is never decrypted: only hosts a leased connector names.
+
+## Spikes
+
+| # | Hypothesis | Disproved if | Setup (machine, versions, commit) | Result | Changed in the design |
+| --- | --- | --- | --- | --- | --- |
+| S1 | Common clients trust a run's CA given through environment variables | curl, Python or Node refuses a certificate from a CA in `SSL_CERT_FILE` / `CURL_CA_BUNDLE` / `NODE_EXTRA_CA_CERTS` | macOS 26 (x86_64), curl 8.7.1 (SecureTransport, LibreSSL 3.3.6), system `python3`, Node, git, a Go 1.2x client; `2011f41d` | curl, `python3` `urllib`, Node `fetch` and git accept it. A Go program on macOS does not (it uses the platform verifier) and fails its TLS check with no value sent | Go clients on macOS listed as failing closed; Go on Linux reads `SSL_CERT_FILE` |
+| S2 | Bubblewrap's run sees the CA files written in the system temp folder | The sandboxed run cannot read them | | | |
+| S3 | OpenBao's KV answers a lease in under 50 ms more than the sealed column (git-source-of-truth S4) | The added time is over 50 ms at the median | | | |
+
+## Phases
+
+| Phase | Work | Done when |
+| --- | --- | --- |
+| P1 | Stand-ins and the swapping proxy. `hosts` and `plain` on a connection (wire, migration, broker, web); `Lease.connectors`; the seam's `credentials.lease` and `Fill`; the daemon makes stand-ins and its egress proxy ends TLS for bound hosts and swaps | `mise run //services:check`, `mise run check`; T1 to T4 pass |
+| P2 | SSH keys through the run's own SSH agent | T5 passes |
+| P3 | One kind: env var, secret, SSH key and login become connectors (migration); Add Connection without a type; agent scope, lease length and "ask each time" removed; contract section 1 | T6 passes; no kind but `connection` and `github_token` in `credentials` |
+| P4 | Values in OpenBao KV; the broker needs OpenBao; values moved and the sealed columns dropped (was git-source-of-truth phase 8) | T7 passes; no sealed value in Postgres |
+
+## Order
+
+P1 is the point of the project and ships first. P2 needs P1's lease shape. P3 needs P1 (plain). P4 is independent of
+P2 and P3 and last, because it is the one move with no way back.
+
+## Test design
+
+| Task | Behavior | Test | Suite | Command |
+| --- | --- | --- | --- | --- |
+| P1 | A connection bound to a host: the run's environment holds a stand-in, never the value; a request to the host carries the value (header, Basic auth, query, body); the response's echo of the value comes back as the stand-in; nothing the thread shows holds the value | `TestTheAgentSeesAStandIn` in `e2e/go/connections` | e2e:go | `cd e2e/go && go test ./connections -run TestTheAgentSeesAStandIn` |
+| P1 | A stand-in sent to a host the connector does not name reaches it as the stand-in | same test | e2e:go | same |
+| P1 | Refused: a connection with no host that is not plain; a host that is not a host name; a plain connection's values reach the run as variables | `TestAConnectionHoldsSeveralValuesWithADescription` in `e2e/go/connections` | e2e:go | `cd e2e/go && go test ./connections` |
+| P1 | A project on its computer: the lease through the grant carries the connector with values filled in for the worker only | `TestTheAgentSeesAStandIn` with a project held on its computer | e2e:go | same |
+| P1 | Add Connection asks where it is used, or for plain; the page shows the hosts or "Agents see the values" | `credentials/connection.spec.ts` in `e2e/web` | e2e:web | `pnpm --filter e2e-web e2e connection.spec.ts` |
+| P2 | An SSH key in a connector: the run has `SSH_AUTH_SOCK`, `ssh-add -L` lists it, the key is in no variable | `TestSSHKeyThroughAnAgent` in `e2e/go/connections` | e2e:go | `cd e2e/go && go test ./connections -run TestSSHKeyThroughAnAgent` |
+| P3 | Old kinds are connectors after the migration; Add Connection has no type | `TestOneKind` in `e2e/go/connections` | e2e:go | `cd e2e/go && go test ./connections -run TestOneKind` |
+| P4 | A lease is served from OpenBao; no sealed value is left in Postgres; a broker without OpenBao refuses to start | `TestValuesInOpenBao` in `e2e/go/connections` | e2e:go | `cd e2e/go && go test ./connections -run TestValuesInOpenBao` |
+
+## Release plan
+
+| Step | What changes | Old daemon or app against it | How it is verified | Rollback |
+| --- | --- | --- | --- | --- |
+| P1 migration | `credentials.hosts`, `credentials.plain`; existing connections set plain | Old apps do not send hosts: a new connection from one is refused unless plain, which they cannot set; they edit existing (plain) ones fine | Every existing connection is plain after start | The columns are additive; the previous broker ignores them |
+| P1 broker | Lease carries `connectors` | An old daemon reads `env` only: plain connections still work, bound ones do not reach it (fails closed) | A run on an updated daemon gets stand-ins | Previous version |
+| P1 daemon | Stand-ins and the proxy | | `printenv` in a run shows a stand-in | Previous version (`daemon.old`) |
+| P4 | Values move to OpenBao | | Every connector opens through a lease after the move | None once moved: restore Postgres from the backup taken before |

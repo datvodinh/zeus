@@ -17,6 +17,7 @@ Status below is a pointer, dated from each project's own header. When they disag
 | Project | What it is | Status |
 | --- | --- | --- |
 | [web-navigation](web-navigation/README.md) | The web app's sidebar as four sections: projects (chat and artifacts), workers, connections, usage and settings | In execution, 2026-12-06: phases 1 to 4 of 6 built (the web shell; what a worker says of itself; VS Code on a worker, not yet run with a real server; sign-ins on each worker and connections) |
+| [connectors](connectors/README.md) | Secrets an agent uses but never sees: stand-ins in the run, swapped for values at the run's egress proxy for the connector's hosts; one kind; values in OpenBao | In execution, 2026-12-07: spec and plan written, D1 to D12 decided on the owner's go-ahead; P1 being built |
 | [git-source-of-truth](git-source-of-truth/README.md) | Building ADR 0009: one repository and one S3 folder a project, durable state in `.zeus/`, the coordinator integrating pull requests, connector values in OpenBao | Planned, 2026-12-06: spec and plan of 9 phases approved, every question answered, checklists written; the prototype waits for approval; nothing built |
 
 ## Stale
