@@ -14,7 +14,8 @@ import (
 
 // Project files: one folder per project. The coordinator writes a note, a thread finds it (and memory/ and the
 // README map) in $PROJECT_FILES, writes back, reports a file; what it wrote reaches the coordinator by the time the
-// turn ends. Secrets stay on the computer. A file changed on both sides keeps both.
+// turn ends. Secrets stay on the computer. A file changed on both sides keeps both, and a file the thread removed
+// goes from the project's files too.
 func TestProjectFiles(t *testing.T) {
 	b := stack.StartBroker(t, stack.Options{})
 	_, app := b.Owner()
@@ -47,7 +48,7 @@ func TestProjectFiles(t *testing.T) {
 	   {"mcp":"report_output","args":{"kind":"file","name":"Report","url":"report.txt"}},
 	   {"text":"Used the notes."}]},
 	 {"match":["Edit the plan"],"steps":[
-	   {"tool":"Bash","input":{"command":"cat \"$PROJECT_FILES/notes/result.md\" && printf 'Ship on Sunday' > \"$PROJECT_FILES/notes/plan.md\"","description":"Edit"}},
+	   {"tool":"Bash","input":{"command":"cat \"$PROJECT_FILES/notes/result.md\" && printf 'Ship on Sunday' > \"$PROJECT_FILES/notes/plan.md\" && rm \"$PROJECT_FILES/notes/result.md\"","description":"Edit"}},
 	   {"mcp":"message_coordinator","args":{"text":"editing now"}},
 	   {"sleep_ms":2500},
 	   {"text":"Edited."}]}
@@ -63,8 +64,9 @@ func TestProjectFiles(t *testing.T) {
 		return m != nil && strings.HasPrefix(m.Text, "List: ")
 	})
 	texts := strings.Join(app.Text(chat), "\n")
-	// plan.md (the coordinator's), the thread's plan as a conflict copy, result.md; never token.txt.
-	if !strings.Contains(texts, "Hits 2") || !strings.Contains(texts, "List: 3") {
+	// plan.md (the coordinator's) and the thread's plan as a conflict copy; not result.md, which the thread removed;
+	// never token.txt.
+	if !strings.Contains(texts, "Hits 2") || !strings.Contains(texts, "List: 2") {
 		t.Fatalf("chat %q", texts)
 	}
 
@@ -87,7 +89,8 @@ func TestProjectFiles(t *testing.T) {
 		writes[3]["is_error"] != true || !strings.Contains(writes[3]["result"].(string), "secret") {
 		t.Fatalf("writes %v", writes)
 	}
-	if !strings.Contains(list, "notes/plan (conflict from Use the notes).md") || strings.Contains(list, "token.txt") {
+	if !strings.Contains(list, "notes/plan (conflict from Use the notes).md") || strings.Contains(list, "token.txt") ||
+		strings.Contains(list, "notes/result.md") {
 		t.Fatalf("list %s", list)
 	}
 

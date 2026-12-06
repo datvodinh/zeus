@@ -90,23 +90,24 @@ func (r *apiReport) lines(t testing.TB) []APILine {
 // fail runs when the test ends, after the broker stopped: every violation not taken fails the test, and with
 // E2E_OPENAPI_COVER the report is kept there for the coverage check (mise run e2e:openapi).
 func (r *apiReport) fail(t testing.TB) {
-	lines := r.lines(t)
-	if dir := os.Getenv("E2E_OPENAPI_COVER"); dir != "" && len(lines) > 0 {
-		keep(t, dir, r.path)
-	}
 	r.mu.Lock()
 	skip := r.accepted
 	r.mu.Unlock()
+	// The violations a test took are left out of both the failure and the coverage report.
+	var kept []APILine
 	var bad []string
-	for _, l := range lines {
-		if l.Error == "" {
-			continue
-		}
-		if skip > 0 {
+	for _, l := range r.lines(t) {
+		if l.Error != "" && skip > 0 {
 			skip--
 			continue
 		}
-		bad = append(bad, fmt.Sprintf("%s %s %s (%s) -> %d: %s", l.Listener, l.Method, l.Path, l.Op, l.Status, l.Error))
+		kept = append(kept, l)
+		if l.Error != "" {
+			bad = append(bad, fmt.Sprintf("%s %s %s (%s) -> %d: %s", l.Listener, l.Method, l.Path, l.Op, l.Status, l.Error))
+		}
+	}
+	if dir := os.Getenv("E2E_OPENAPI_COVER"); dir != "" && len(kept) > 0 {
+		keep(t, dir, kept)
 	}
 	if len(bad) == 0 {
 		return
@@ -117,12 +118,12 @@ func (r *apiReport) fail(t testing.TB) {
 	t.Errorf("the broker's HTTP broke the OpenAPI spec (proto/openapi):\n  %s", strings.Join(bad, "\n  "))
 }
 
-// keep copies a report into the coverage folder under a name of its own.
-func keep(t testing.TB, dir, path string) {
-	b, err := os.ReadFile(path)
-	if err != nil {
-		t.Errorf("api report: %v", err)
-		return
+// keep writes a report's lines into the coverage folder under a name of its own.
+func keep(t testing.TB, dir string, lines []APILine) {
+	var b []byte
+	for _, l := range lines {
+		j, _ := json.Marshal(l)
+		b = append(append(b, j...), '\n')
 	}
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		t.Errorf("api cover: %v", err)
