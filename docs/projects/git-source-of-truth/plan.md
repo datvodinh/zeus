@@ -32,6 +32,7 @@ Run on a throwaway branch before the phase that rests on them. None has been run
 | S3 | With a 1 MiB limit a year of a busy project's files keeps the clone under 500 MB | The clone of a replayed project folder passes 500 MB | | | |
 | S4 | OpenBao's key-value store answers a lease in under 50 ms more than the sealed column | The added time is over 50 ms at the median | | | |
 | S5 | A coordinator harness can resolve a merge conflict with git on one branch only, inside the policy | It needs shell or file tools outside the integration branch's worktree | | | |
+| S6 | A GitHub App can make a repository in a personal account | GitHub refuses it with an installation token | | | |
 
 ## Phases
 
@@ -67,6 +68,8 @@ Tick each with its date and a note in the same commit as the work.
 
 ### Phase 1: one repository a project
 
+- [x] 1.0 The wire and record shape: [repository-contract.md](repository-contract.md). 2026-12-06.
+- [ ] 1.0a Spike S6; the code starts from the commit that lands web-navigation phase 4.
 - [ ] 1.1 `proto/`: `Project.repository`; `project.create` requires it; contract section 20.
 - [ ] 1.2 Broker and project side: name a repository the GitHub App can reach, or have the App make one; refuse
       anything else, and refuse to make a project when the broker has no App (D9).

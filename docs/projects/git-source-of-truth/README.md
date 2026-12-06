@@ -1,6 +1,7 @@
 # Git as the source of truth: building ADR 0009
 
-> Status, 2026-12-06: Planned. Nothing is built. The owner answered every question and approved the spec and the
+> Status, 2026-12-06: Planned. Nothing is built; phase 1's contract is written and its code waits for
+> web-navigation phase 4 to land (it changes the same seam and proto files). The owner answered every question and approved the spec and the
 > plan on 2026-12-06; phase 1 is next. The split with [web-navigation](../web-navigation/README.md) is confirmed
 > (D14).
 > Scope: `proto/`, the broker, the daemon, every app; contract sections 1, 3, 13, 20 and 21; migrations in the
@@ -11,6 +12,7 @@
 | --- | --- |
 | This README | The design and every decision |
 | [plan.md](plan.md) | Constraints, spikes, phases with their tasks, the test design, the release plan |
+| [repository-contract.md](repository-contract.md) | Phase 1's wire and record shape: a project's one repository |
 
 ## Why
 
@@ -131,6 +133,7 @@ answers.
 | D14 | Who builds the connector's wire shape and screens? | web-navigation phase 4, and this project only moves the values into OpenBao; this project builds all of it | web-navigation phase 4 | 70%: it is planned there already (H10); waits for that project's answer | web-navigation phase 4 | Owner, 2026-12-06 |
 | D15 | Does work in flight move through git instead of checkpoints? | Checkpoints stay; uncommitted work is pushed to a branch on the host | Checkpoints stay: ADR 0009 does not decide it, and pushing unapproved work breaks the push rule | 75%: out of scope unless you want it in | Checkpoints stay | Owner, 2026-12-06 |
 | D16 | Does `report_output` keep any kind? | Links and pull requests only; nothing | Links and pull requests; the `file` kind goes | 70%: an agent still needs to point at a pull request | Links and pull requests only | Owner, 2026-12-06 |
+| D17 | May two projects name the same repository? | Refuse it; allow it | Refuse it: both would write one `.zeus/` | 85%: two writers of one state folder | Refuse it | Owner, 2026-12-06 |
 
 ## Out of scope
 
