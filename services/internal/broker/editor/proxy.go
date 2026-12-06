@@ -52,7 +52,7 @@ func (h *Hub) proxyFor(s *session) {
 // (which is the key to it) goes to no other site, and no search engine keeps it.
 func (h *Hub) headers(hd http.Header) {
 	hd.Del("X-Frame-Options")
-	hd.Add("Content-Security-Policy", "frame-ancestors "+strings.TrimRight(h.cfg.AppURL, "/"))
+	hd["Content-Security-Policy"] = framedBy(hd.Values("Content-Security-Policy"), strings.TrimRight(h.cfg.AppURL, "/"))
 	hd.Set("Referrer-Policy", "no-referrer")
 	hd.Set("X-Robots-Tag", "noindex")
 	hd.Set("X-Content-Type-Options", "nosniff")

@@ -56,6 +56,9 @@ func main() {
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
 		// A real server sends its own frame rule; the broker must take it off and put its own.
 		w.Header().Set("X-Frame-Options", "SAMEORIGIN")
+		// VS Code's server sends its own frame rule in a policy of its own, beside its content policy.
+		w.Header().Add("Content-Security-Policy", "script-src 'self' 'unsafe-inline'; frame-ancestors 'self'")
+		w.Header().Add("Content-Security-Policy", "frame-ancestors 'self'")
 		_, _ = fmt.Fprintf(w, `<!doctype html><title>fake editor</title>
 <h1 id="name">Fake editor (%s)</h1><p id="folder">%s</p><p id="cwd">%s</p><p id="socket">connecting</p>
 <script>

@@ -103,7 +103,7 @@ func TestAnEditorOpensOnAComputerThroughTheBroker(t *testing.T) {
 		t.Fatalf("page: %d %s", res.StatusCode, page)
 	}
 	// Only the app may frame it (the server's own frame rule is gone), and its address goes to no other site.
-	if csp := res.Header.Values("Content-Security-Policy"); len(csp) != 1 || csp[0] != "frame-ancestors "+b.URL {
+	if csp := res.Header.Values("Content-Security-Policy"); len(csp) != 2 || csp[0] != "script-src 'self' 'unsafe-inline'" || csp[1] != "frame-ancestors "+b.URL {
 		t.Fatalf("Content-Security-Policy %q", csp)
 	}
 	if res.Header.Get("X-Frame-Options") != "" || res.Header.Get("Referrer-Policy") != "no-referrer" {
