@@ -147,7 +147,8 @@ func (s *Service) mirrorNow(ctx context.Context, project string) {
 	if s.files == nil {
 		return
 	}
-	defer s.lock(project)()
+	unlock := s.lock(project)
+	defer unlock()
 	s.mirror(ctx, project)
 }
 
