@@ -21,3 +21,4 @@ and reviews are audits too. An audit made inside a project stays in that project
 | Date | Audit | What it records |
 | --- | --- | --- |
 | 2026-11-23 | [harness_cli_output_2026-11-23](harness_cli_output_2026-11-23.md) | What each harness CLI actually emits, recorded before the adapters were written. Moved here from `docs/spikes/week0.md` on 2026-12-06 |
+| 2026-12-06 | [git_source_of_truth_2026-12-06](git_source_of_truth_2026-12-06.md) | ADR 0009 checked rule by rule against the code and a live install: none of it is built, where each kind of state is today, and six differences the gaps list did not have |

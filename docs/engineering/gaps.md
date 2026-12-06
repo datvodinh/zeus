@@ -75,6 +75,9 @@ what is built: each row's step changes its contract section too (the ADR's "What
 | Secrets out of an agent's context | Best effort on every path | Model keys go through helpers and never the process environment; a task secret is an environment variable of the run, which the agent can read |
 | Results as pull requests | Agents pass detailed reports and results as pull requests | A thread's posts are already notices (280 characters, milestones only), but details go in a file with `report_output` ([threads.md](../product/threads.md)) |
 | The coordinator integrates | Threads open pull requests against the project's integration branch; the coordinator resolves conflicts and merges there by itself. Only you merge into the default branch | There is no integration branch. `pr.merge` is an app request only, whatever the branch, and the coordinator cannot touch files or run commands ([coordinator.md](../product/coordinator.md#what-it-does-and-cannot-do)) |
+| Work in flight in git | Git is the source of truth for a project's work | A thread's branch is a worktree of a checkout on the worker (`-repo name=path`, which needs no origin); a move carries it as a sealed checkpoint (a git bundle, or a tar with no repository), and the git host sees it only after an approved push ([audit](../audits/git_source_of_truth_2026-12-06.md)) |
+| No special tools, readable formats | State is Markdown or YAML an agent edits as files | Nine memory tools and six schedule tools, one set a table; schedules, policy and a project's memory settings are JSON columns |
+| Backup and standby cover the streams only | The standby's copy and the sealed backup hold the live streams | Both copy the whole records database, agentic state included |
 
 ## Machines and operations
 
