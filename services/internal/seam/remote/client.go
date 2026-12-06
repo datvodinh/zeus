@@ -65,13 +65,17 @@ func (c *Client) RecordLease(ctx context.Context, kind, name, env string, r stor
 	_ = c.do(ctx, "credentials.record_lease", nil, kind, name, env, r, exp)
 }
 
-func (c *Client) LeaseSecrets(ctx context.Context, d *computers.Machine, r store.Run, secrets []string, env map[string]string) {
+func (c *Client) LeaseSecrets(ctx context.Context, d *computers.Machine, r store.Run, secrets []string, l *pb.Lease) {
 	// What comes back are stand-ins: the broker puts the values in on the way to the run's computer.
-	got := map[string]string{}
-	if c.do(For(ctx, d.ID), "credentials.lease_secrets", &got, d.ID, r, secrets, map[string]string{}) != nil {
+	var got leaseParts
+	if c.do(For(ctx, d.ID), "credentials.lease", &got, d.ID, r, secrets) != nil {
 		return
 	}
-	maps.Copy(env, got)
+	if l.Env == nil {
+		l.Env = map[string]string{}
+	}
+	maps.Copy(l.Env, got.Env)
+	l.Connectors = append(l.Connectors, got.Connectors...)
 }
 
 func (c *Client) Connections(ctx context.Context) []*pb.CredentialInfo {

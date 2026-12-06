@@ -2,7 +2,8 @@ import ClientKit
 import DesignSystem
 import SwiftUI
 
-/// What a connection is for and the variables its values reach a run as. Never a value.
+/// What a connection is for, where its values are used (or that agents see them) and the variables its values reach
+/// a run as. Never a value.
 struct ConnectionSections: View {
     let c: Credential
 
@@ -16,5 +17,14 @@ struct ConnectionSections: View {
             }
         }
         .accessibilityIdentifier("conn-keys")
+        Sec("Where It Is Used") {
+            if c.plain {
+                Text("Agents see the values").font(Theme.F.body)
+            } else {
+                Text(c.hosts.joined(separator: ", "))
+                    .font(.scaled(size: Theme.mac ? 13 : 15, design: .monospaced))
+            }
+        }
+        .accessibilityIdentifier("conn-where")
     }
 }

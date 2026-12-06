@@ -16,7 +16,7 @@ Spec: [README.md](README.md). State: [coding](coding-checklist.md), [tests](test
 | # | Hypothesis | Disproved if | Setup (machine, versions, commit) | Result | Changed in the design |
 | --- | --- | --- | --- | --- | --- |
 | S1 | Common clients trust a run's CA given through environment variables | curl, Python or Node refuses a certificate from a CA in `SSL_CERT_FILE` / `CURL_CA_BUNDLE` / `NODE_EXTRA_CA_CERTS` | macOS 26 (x86_64), curl 8.7.1 (SecureTransport, LibreSSL 3.3.6), system `python3`, Node, git, a Go 1.2x client; `2011f41d` | curl, `python3` `urllib`, Node `fetch` and git accept it. A Go program on macOS does not (it uses the platform verifier) and fails its TLS check with no value sent | Go clients on macOS listed as failing closed; Go on Linux reads `SSL_CERT_FILE` |
-| S2 | Bubblewrap's run sees the CA files written in the system temp folder | The sandboxed run cannot read them | | | |
+| S2 | Bubblewrap's run sees the CA files written in the system temp folder | The sandboxed run cannot read them | Not run: no Linux machine here | The full sandbox binds the folder in after its own `/tmp` (`sandbox.go`); the jail sees the whole file system | |
 | S3 | OpenBao's KV answers a lease in under 50 ms more than the sealed column (git-source-of-truth S4) | The added time is over 50 ms at the median | | | |
 
 ## Phases
@@ -40,8 +40,8 @@ P2 and P3 and last, because it is the one move with no way back.
 | P1 | A connection bound to a host: the run's environment holds a stand-in, never the value; a request to the host carries the value (header, Basic auth, query, body); the response's echo of the value comes back as the stand-in; nothing the thread shows holds the value | `TestTheAgentSeesAStandIn` in `e2e/go/connections` | e2e:go | `cd e2e/go && go test ./connections -run TestTheAgentSeesAStandIn` |
 | P1 | A stand-in sent to a host the connector does not name reaches it as the stand-in | same test | e2e:go | same |
 | P1 | Refused: a connection with no host that is not plain; a host that is not a host name; a plain connection's values reach the run as variables | `TestAConnectionHoldsSeveralValuesWithADescription` in `e2e/go/connections` | e2e:go | `cd e2e/go && go test ./connections` |
-| P1 | A project on its computer: the lease through the grant carries the connector with values filled in for the worker only | `TestTheAgentSeesAStandIn` with a project held on its computer | e2e:go | same |
-| P1 | Add Connection asks where it is used, or for plain; the page shows the hosts or "Agents see the values" | `credentials/connection.spec.ts` in `e2e/web` | e2e:web | `pnpm --filter e2e-web e2e connection.spec.ts` |
+| P1 | A project on its computer: the lease through the grant carries the connector with values filled in for the worker only | `TestTheAgentSeesAStandIn/on_its_computer`, and the property test `grants.TestASecretCrossesOnlyToTheComputerItIsGrantedTo` | e2e:go | same |
+| P1 | Add Connection asks where it is used, or for plain; the page shows the hosts or "Agents see the values" | the connection test in `credentials.spec.ts` in `e2e/web` | e2e:web | `pnpm --filter e2e-web e2e credentials.spec.ts` |
 | P2 | An SSH key in a connector: the run has `SSH_AUTH_SOCK`, `ssh-add -L` lists it, the key is in no variable | `TestSSHKeyThroughAnAgent` in `e2e/go/connections` | e2e:go | `cd e2e/go && go test ./connections -run TestSSHKeyThroughAnAgent` |
 | P3 | Old kinds are connectors after the migration; Add Connection has no type | `TestOneKind` in `e2e/go/connections` | e2e:go | `cd e2e/go && go test ./connections -run TestOneKind` |
 | P4 | A lease is served from OpenBao; no sealed value is left in Postgres; a broker without OpenBao refuses to start | `TestValuesInOpenBao` in `e2e/go/connections` | e2e:go | `cd e2e/go && go test ./connections -run TestValuesInOpenBao` |

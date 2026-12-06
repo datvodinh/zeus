@@ -209,11 +209,16 @@ func (s *Coordinator) coordTool(ctx context.Context, call *pb.CoordToolCall) (st
 			if len(c.Machines) > 0 {
 				row["only_on"] = c.Machines
 			}
+			if c.Plain {
+				row["agents_see_values"] = true
+			} else {
+				row["used_at"] = c.Hosts
+			}
 			list = append(list, row)
 		}
 		return out(map[string]any{
 			"connections": list,
-			"how":         "Name a connection in start_thread's needs.secrets: its values reach the thread's run as these variables, on a computer of that environment. The values are never shown to you or the thread's agent in text.",
+			"how":         "Name a connection in start_thread's needs.secrets: its values reach the thread's run as these variables, on a computer of that environment. Each holds a stand-in that becomes the value only in an HTTPS request to the connection's used_at hosts, so the agent uses the variable as the key and never sees the value.",
 		})
 	case "schedule_create", "schedule_update", "schedule_list", "schedule_runs", "schedule_run_now", "schedule_pause":
 		return s.Schedules.Tool(ctx, project, call.Tool, args)

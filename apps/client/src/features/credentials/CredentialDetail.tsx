@@ -44,6 +44,9 @@ export function CredentialDetail({
       askEachTime: patch.askEachTime ?? c.askEachTime,
       description: c.description,
       values: [],
+      // Its hosts, and whether agents see its values, stay as they are.
+      hosts: c.hosts,
+      plain: c.plain,
     });
     onChanged();
   };

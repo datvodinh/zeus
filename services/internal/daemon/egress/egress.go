@@ -32,6 +32,11 @@ type Proxy struct {
 	allowed map[string]bool
 	waits   map[string]*sync.Mutex
 	srv     *http.Server
+
+	// conns are the run's connectors bound to hosts, ca the run's own CA and up the transports to those hosts (Swap).
+	conns   []Connector
+	ca      *runCA
+	up, up1 *http.Transport
 }
 
 // Start listens on a free localhost port, and on unixSock when it is not empty.
@@ -58,8 +63,18 @@ func Start(decide Decide, unixSock string) (*Proxy, error) {
 	return p, nil
 }
 
-// Close stops the proxy and every open tunnel.
-func (p *Proxy) Close() { _ = p.srv.Close() }
+// Close stops the proxy and every open tunnel, and forgets the run's values.
+func (p *Proxy) Close() {
+	_ = p.srv.Close()
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	for _, t := range []*http.Transport{p.up, p.up1} {
+		if t != nil {
+			t.CloseIdleConnections()
+		}
+	}
+	p.conns, p.ca = nil, nil
+}
 
 // Env is the environment that points a process at the proxy.
 func (p *Proxy) Env() map[string]string { return EnvFor(p.URL) }
@@ -157,6 +172,10 @@ func (p *Proxy) connect(w http.ResponseWriter, r *http.Request) {
 	}
 	if ok, reason := p.check(r.Context(), host); !ok {
 		refuse(w, host, reason)
+		return
+	}
+	if h := strings.TrimSuffix(strings.ToLower(host), "."); p.bound(h) {
+		p.intercept(w, h, port)
 		return
 	}
 	up, err := (&net.Dialer{Timeout: 30 * time.Second}).DialContext(r.Context(), "tcp", net.JoinHostPort(host, port))

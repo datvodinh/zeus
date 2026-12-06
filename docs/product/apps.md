@@ -227,10 +227,15 @@ latest message (`project.list {archived: true}` lists the archived ones), and th
 - **Connections** (`features/credentials/`, `components/credentials/`): Add Connection offers Connection as the first
   type, then Environment Variable, SSH Key and Login; there is no API key type. A connection's second step has Name,
   "What it is for" (`conn-description`) and rows of variable and value (`conn-key`, `conn-secret`, Add a Value) with
-  "A variable is capitals, digits and _, like STRIPE_API_KEY."; Save Connection, then the toast "Connection saved".
+  "A variable is capitals, digits and _, like STRIPE_API_KEY.", then "Where it is used" (`conn-hosts`, hosts split
+  on spaces and commas: "Agents get a stand-in for each value. It becomes the value only on the way to these hosts.")
+  and the box "Agents see the values (for a database password or a key that signs requests)" (`conn-plain`), which
+  hides the hosts; Save Connection waits for hosts or the box, then the toast "Connection saved".
   Its row in the list says "Connection · 2 values · Not in use". Its page (`ConnectionAbout.tsx`) shows "What it is
-  for", "Values" (each variable with ••••hint) and Edit Connection: a sheet where an empty value says "Kept
-  (••••1111)" and keeps it, and rows can be removed or added
+  for", "Values" (each variable with ••••hint), "Where it is used" with the hosts or "Agents see the values"
+  (`conn-where`) and Edit Connection: a sheet with the same fields, where an empty value says "Kept (••••1111)" and
+  keeps it, and rows can be removed or added. The Apple apps show the hosts or "Agents see the values" in "Where It
+  Is Used"
   ([security.md](security.md#secrets-the-vault-and-leases)).
 - **Inbox sign-ins.** A device sign-in on a worker is a Setup row with its code and page ("Sign in to ChatGPT on
   linux-02", or "… for the coordinator"); there is no field to paste a code into.

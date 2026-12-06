@@ -262,7 +262,7 @@ Defined in `services/internal/daemon/coordinator/tools.go`, executed by the brok
 | `memory_read` | The older file form (`path` is the subject, `.md` dropped), kept for hosts that learned it |
 | `files_list`, `files_read`, `files_write`, `files_delete`, `files_search` | The project's files ([agents.md](agents.md#worker-sessions)): list by prefix, read text (100 KB), write a short note (4 KB, `if_version`; a newer version keeps both), move to `.trash/`, grep (lines with every word) |
 | `usage`, `fleet` | Usage meters; machines with role, OS, apps, environment and online state, and where set their description, labels and hardware |
-| `connections` | "Check the connections": each connection's name, environment, description and variables (and `only_on` computers when it is limited to some), never a value, with a line saying to name one in `start_thread`'s `needs.secrets` |
+| `connections` | "Check the connections": each connection's name, environment, description and variables, its hosts (`used_at`) or `agents_see_values`, and `only_on` computers when it is limited to some, never a value, with a line saying to name one in `start_thread`'s `needs.secrets` and that each variable holds a stand-in that works only at its hosts |
 | `schedule_create`, `schedule_update`, `schedule_list`, `schedule_runs`, `schedule_run_now`, `schedule_pause` | Schedules ([threads.md](threads.md#schedules)); active at once, shown in the chat with Pause |
 
 ### Coordinators messaging each other

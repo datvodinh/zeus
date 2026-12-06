@@ -95,6 +95,9 @@ test("a connection: what it is for and several values, each a variable; edit kee
   await expect(app.getByTestId("sheet-primary")).toBeDisabled();
   await keys.nth(1).fill("STRIPE_WEBHOOK_SECRET");
   await values.nth(1).fill("whsec_web_0000002222");
+  // Where it is used: the hosts its values go to. Agents get stand-ins that become the values only on the way there.
+  await expect(app.getByTestId("sheet-primary")).toBeDisabled();
+  await app.getByTestId("conn-hosts").fill("API.stripe.com");
   await app.getByTestId("sheet-primary").click();
   await app.getByTestId("sheet-primary").click();
   await expect(app.getByTestId("toast")).toContainText("Connection saved");
@@ -103,6 +106,7 @@ test("a connection: what it is for and several values, each a variable; edit kee
   await expect(d).toContainText("Connection · Dev");
   await expect(app.getByTestId("conn-about")).toContainText("Stripe, the payment provider: refunds in test mode.");
   await expect(app.getByTestId("conn-key-row")).toHaveText(["STRIPE_API_KEY••••1111", "STRIPE_WEBHOOK_SECRET••••2222"]);
+  await expect(app.getByTestId("conn-where")).toContainText("api.stripe.com");
   await expect(d).not.toContainText("sk_test_web");
   await expect(app.getByTestId("credential-row")).toContainText("Connection · 2 values · Not in use");
 
@@ -116,6 +120,13 @@ test("a connection: what it is for and several values, each a variable; edit kee
   await edit.getByTestId("conn-secret").nth(1).fill("acct_web_0000003333");
   await edit.getByTestId("sheet-primary").click();
   await expect(app.getByTestId("conn-key-row")).toHaveText(["STRIPE_ACCOUNT••••3333", "STRIPE_API_KEY••••1111"]);
+
+  // Plain: agents see the values, and no host is asked for.
+  await app.getByTestId("conn-edit").click();
+  await edit.getByTestId("conn-plain").check();
+  await expect(edit.getByTestId("conn-hosts")).toHaveCount(0);
+  await edit.getByTestId("sheet-primary").click();
+  await expect(app.getByTestId("conn-where")).toContainText("Agents see the values");
 
   // A model's key is refused, with the reason.
   await app.getByTestId("conn-edit").click();

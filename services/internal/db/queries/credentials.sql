@@ -16,7 +16,7 @@ UPDATE credentials SET value_sealed = $4 WHERE kind = $1 AND name = $2 AND env =
 SELECT kind, name, env, provider, expires_at, updated_at FROM credentials ORDER BY kind, name;
 
 -- name: ListCredentialInfo :many
-SELECT kind, name, env, provider, expires_at, updated_at, machines, agents, lease_s, ask_each_time, hint, description
+SELECT kind, name, env, provider, expires_at, updated_at, machines, agents, lease_s, ask_each_time, hint, description, hosts, plain
 FROM credentials ORDER BY env, kind, name;
 
 -- name: SetCredentialScope :exec
@@ -27,7 +27,7 @@ WHERE kind = $1 AND name = $2 AND env = $3;
 SELECT kind, name, env, provider, machines, agents, lease_s, ask_each_time FROM credentials WHERE kind = $1 AND name = $2 AND env = $3;
 
 -- name: ListCredentialsForEnv :many
-SELECT kind, name, env, provider, machines, agents, lease_s, ask_each_time FROM credentials
+SELECT kind, name, env, provider, machines, agents, lease_s, ask_each_time, hosts, plain FROM credentials
 WHERE kind IN ('connection', 'env_var', 'ssh_key', 'login', 'secret') AND env = $1 ORDER BY name;
 
 -- name: DeleteCredential :exec
@@ -53,6 +53,9 @@ SELECT count(*)::int FROM leases WHERE run_id = $1 AND revoked_at IS NOT NULL AN
 
 -- name: SetCredentialDescription :exec
 UPDATE credentials SET description = $4 WHERE kind = $1 AND name = $2 AND env = $3;
+
+-- name: SetCredentialHosts :exec
+UPDATE credentials SET hosts = $4, plain = $5 WHERE kind = $1 AND name = $2 AND env = $3;
 
 -- name: PutCredentialValue :exec
 INSERT INTO credential_values (kind, name, env, key, value_sealed, hint) VALUES ($1, $2, $3, $4, $5, $6)

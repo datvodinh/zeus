@@ -65,6 +65,10 @@ func (r *run) sandboxPrefix(cwd, sock string) []string {
 		args = append(args, "--tmpfs", h)
 	}
 	args = append(args, "--tmpfs", "/tmp", "--dir", "/tmp/home", "--setenv", "HOME", "/tmp/home")
+	if r.trusted {
+		// The files that make the run trust its proxy's CA, for its connectors' hosts.
+		args = append(args, "--ro-bind-try", r.trustDir(), r.trustDir())
+	}
 	repos := make([]string, 0, len(r.d.cfg.Repos))
 	for _, p := range r.d.cfg.Repos {
 		repos = append(repos, p)

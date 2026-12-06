@@ -38,6 +38,7 @@ func (r *run) start(ctx context.Context) error {
 		env[k] = v
 		r.known = append(r.known, []byte(v))
 	}
+	conns := r.standIns(res.GetLease(), env)
 	r.login = "subscription"
 	// Every connection the run makes goes through its egress proxy; hosts off the allowlist wait in the Inbox.
 	// Where bubblewrap works, an agent's process gets its own network namespace whose only way out is the proxy, so
@@ -55,6 +56,11 @@ func (r *run) start(ctx context.Context) error {
 	r.egress, err = egress.Start(r.decideHost, proxySock)
 	if err != nil {
 		return err
+	}
+	if len(conns) > 0 {
+		if err := r.swap(env, conns); err != nil {
+			return err
+		}
 	}
 	proxyEnv := r.egress.Env()
 	switch {
@@ -101,6 +107,9 @@ func (r *run) start(ctx context.Context) error {
 				sys += "\n\n" + b
 			}
 		}
+	}
+	if len(conns) > 0 {
+		sys += "\n\n" + standInBrief(conns)
 	}
 	if r.files != nil {
 		sys += "\n\nProject files: " + r.files.dir + " (also $PROJECT_FILES). One folder the whole project shares: README.md maps it, " +

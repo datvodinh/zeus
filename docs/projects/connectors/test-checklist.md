@@ -2,11 +2,17 @@
 
 One test run per item. Authoritative for test state.
 
-- [ ] T1 P1, e2e:go: the agent sees a stand-in; the host gets the value; the echo comes back as the stand-in; another
-      host gets the stand-in. `TestTheAgentSeesAStandIn` in `e2e/go/connections`. Result:
-- [ ] T2 P1, e2e:go: refusals and plain connections. `TestAConnectionHoldsSeveralValuesWithADescription`. Result:
-- [ ] T3 P1, e2e:web: Add Connection with hosts or plain. `credentials/connection.spec.ts`. Result:
-- [ ] T4 P1: `mise run //services:check` and `mise run check`. Result:
+- [x] T1 P1, e2e:go: the agent sees a stand-in; the host gets the value; the echo comes back as the stand-in; another
+      host gets the stand-in. `TestTheAgentSeesAStandIn` in `e2e/go/connections`. Result: 2026-12-07, passes for a project held
+      by the broker and one on its computer; fails as it should with the answer's swap-back taken out.
+- [x] T2 P1, e2e:go: refusals and plain connections. `TestAConnectionHoldsSeveralValuesWithADescription`. Result:
+      2026-12-07, passes.
+- [x] T3 P1, e2e:web: Add Connection with hosts or plain. `credentials.spec.ts` (the connection test). Result:
+      2026-12-07, passes at Mac width.
+- [x] T4 P1: `mise run //services:check`, `mise run lint` (Swift skipped: no Xcode here), docs, structure, the web
+      build. Result: 2026-12-07, clean. Also run: e2e:go `logins`, `chat`, `fleet`, `forge` pass; `schedules`
+      `TestScheduleFollowsItsFile` fails waiting for a schedule file (the paused schedules-as-files work, which this
+      change does not touch; not rerun on the commit before). `logins` failed once of four runs, under load beside `chat`.
 - [ ] T5 P2, e2e:go: `TestSSHKeyThroughAnAgent`. Result:
 - [ ] T6 P3, e2e:go: `TestOneKind`. Result:
 - [ ] T7 P4, e2e:go: `TestValuesInOpenBao`. Result:

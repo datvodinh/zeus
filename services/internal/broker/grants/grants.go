@@ -98,6 +98,15 @@ func (b *Book) Fill(host, machine string, res *pb.Response) {
 			}
 		}
 	}
+	for _, c := range res.GetLease().GetConnectors() {
+		for k, v := range c.Values {
+			if got, ok := b.value(host, machine, v); ok {
+				c.Values[k] = got
+			} else {
+				delete(c.Values, k)
+			}
+		}
+	}
 	if c := res.GetGitCredential(); c != nil {
 		if got, ok := b.value(host, machine, c.Password); ok {
 			c.Password = got

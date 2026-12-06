@@ -61,6 +61,8 @@ type Config struct {
 	Commands []Command
 	// HealthAfter is how long a new version has to connect before it is rolled back.
 	HealthAfter time.Duration
+	// EgressRoots is a PEM file of roots the egress proxy also trusts outside hosts with.
+	EgressRoots string
 	// RecordsURL is a database for the records of the projects this computer hosts; empty has the daemon run its own.
 	RecordsURL string
 	// RecordsBin holds Postgres binaries to run in place of the pinned download.
@@ -119,7 +121,7 @@ func New(st *State, cfg Config, log *slog.Logger) (*Daemon, error) {
 	d.logins = logins.New(st.Dir, cfg.HarnessBins, log, loginsHost{d})
 	d.desks = desktops.New(cfg.SidecarCmd, cfg.HostScreenCmd, log, desktopsHost{d})
 	d.runner = runner.New(runner.Config{
-		Dir: st.Dir, WorkDir: cfg.WorkDir, Repos: cfg.Repos, HarnessBins: cfg.HarnessBins, Self: cfg.Self,
+		Dir: st.Dir, WorkDir: cfg.WorkDir, Repos: cfg.Repos, HarnessBins: cfg.HarnessBins, Self: cfg.Self, EgressRoots: cfg.EgressRoots,
 		IdleAfter: cfg.IdleAfter, Sandboxes: len(cfg.SidecarCmd) > 0, HostScreen: len(cfg.HostScreenCmd) > 0,
 	}, log, d.logins, d.desks, runnerHost{d})
 	d.coord = coordinator.New(coordinator.Config{

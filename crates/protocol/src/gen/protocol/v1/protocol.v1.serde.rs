@@ -6836,6 +6836,12 @@ impl serde::Serialize for CredentialInfo {
         if !self.keys.is_empty() {
             len += 1;
         }
+        if !self.hosts.is_empty() {
+            len += 1;
+        }
+        if self.plain {
+            len += 1;
+        }
         let mut struct_ser = serializer.serialize_struct("protocol.v1.CredentialInfo", len)?;
         if !self.kind.is_empty() {
             struct_ser.serialize_field("kind", &self.kind)?;
@@ -6883,6 +6889,12 @@ impl serde::Serialize for CredentialInfo {
         if !self.keys.is_empty() {
             struct_ser.serialize_field("keys", &self.keys)?;
         }
+        if !self.hosts.is_empty() {
+            struct_ser.serialize_field("hosts", &self.hosts)?;
+        }
+        if self.plain {
+            struct_ser.serialize_field("plain", &self.plain)?;
+        }
         struct_ser.end()
     }
 }
@@ -6911,6 +6923,8 @@ impl<'de> serde::Deserialize<'de> for CredentialInfo {
             "hint",
             "description",
             "keys",
+            "hosts",
+            "plain",
         ];
 
         #[allow(clippy::enum_variant_names)]
@@ -6929,6 +6943,8 @@ impl<'de> serde::Deserialize<'de> for CredentialInfo {
             Hint,
             Description,
             Keys,
+            Hosts,
+            Plain,
         }
         impl<'de> serde::Deserialize<'de> for GeneratedField {
             fn deserialize<D>(deserializer: D) -> std::result::Result<GeneratedField, D::Error>
@@ -6964,6 +6980,8 @@ impl<'de> serde::Deserialize<'de> for CredentialInfo {
                             "hint" => Ok(GeneratedField::Hint),
                             "description" => Ok(GeneratedField::Description),
                             "keys" => Ok(GeneratedField::Keys),
+                            "hosts" => Ok(GeneratedField::Hosts),
+                            "plain" => Ok(GeneratedField::Plain),
                             _ => Err(serde::de::Error::unknown_field(value, FIELDS)),
                         }
                     }
@@ -6997,6 +7015,8 @@ impl<'de> serde::Deserialize<'de> for CredentialInfo {
                 let mut hint__ = None;
                 let mut description__ = None;
                 let mut keys__ = None;
+                let mut hosts__ = None;
+                let mut plain__ = None;
                 while let Some(k) = map_.next_key()? {
                     match k {
                         GeneratedField::Kind => {
@@ -7089,6 +7109,18 @@ impl<'de> serde::Deserialize<'de> for CredentialInfo {
                             }
                             keys__ = Some(map_.next_value()?);
                         }
+                        GeneratedField::Hosts => {
+                            if hosts__.is_some() {
+                                return Err(serde::de::Error::duplicate_field("hosts"));
+                            }
+                            hosts__ = Some(map_.next_value()?);
+                        }
+                        GeneratedField::Plain => {
+                            if plain__.is_some() {
+                                return Err(serde::de::Error::duplicate_field("plain"));
+                            }
+                            plain__ = Some(map_.next_value()?);
+                        }
                     }
                 }
                 Ok(CredentialInfo {
@@ -7106,6 +7138,8 @@ impl<'de> serde::Deserialize<'de> for CredentialInfo {
                     hint: hint__.unwrap_or_default(),
                     description: description__.unwrap_or_default(),
                     keys: keys__.unwrap_or_default(),
+                    hosts: hosts__.unwrap_or_default(),
+                    plain: plain__.unwrap_or_default(),
                 })
             }
         }
@@ -7477,6 +7511,12 @@ impl serde::Serialize for CredentialSet {
         if !self.values.is_empty() {
             len += 1;
         }
+        if !self.hosts.is_empty() {
+            len += 1;
+        }
+        if self.plain {
+            len += 1;
+        }
         let mut struct_ser = serializer.serialize_struct("protocol.v1.CredentialSet", len)?;
         if !self.kind.is_empty() {
             struct_ser.serialize_field("kind", &self.kind)?;
@@ -7516,6 +7556,12 @@ impl serde::Serialize for CredentialSet {
         if !self.values.is_empty() {
             struct_ser.serialize_field("values", &self.values)?;
         }
+        if !self.hosts.is_empty() {
+            struct_ser.serialize_field("hosts", &self.hosts)?;
+        }
+        if self.plain {
+            struct_ser.serialize_field("plain", &self.plain)?;
+        }
         struct_ser.end()
     }
 }
@@ -7541,6 +7587,8 @@ impl<'de> serde::Deserialize<'de> for CredentialSet {
             "askEachTime",
             "description",
             "values",
+            "hosts",
+            "plain",
         ];
 
         #[allow(clippy::enum_variant_names)]
@@ -7557,6 +7605,8 @@ impl<'de> serde::Deserialize<'de> for CredentialSet {
             AskEachTime,
             Description,
             Values,
+            Hosts,
+            Plain,
         }
         impl<'de> serde::Deserialize<'de> for GeneratedField {
             fn deserialize<D>(deserializer: D) -> std::result::Result<GeneratedField, D::Error>
@@ -7590,6 +7640,8 @@ impl<'de> serde::Deserialize<'de> for CredentialSet {
                             "askEachTime" | "ask_each_time" => Ok(GeneratedField::AskEachTime),
                             "description" => Ok(GeneratedField::Description),
                             "values" => Ok(GeneratedField::Values),
+                            "hosts" => Ok(GeneratedField::Hosts),
+                            "plain" => Ok(GeneratedField::Plain),
                             _ => Err(serde::de::Error::unknown_field(value, FIELDS)),
                         }
                     }
@@ -7621,6 +7673,8 @@ impl<'de> serde::Deserialize<'de> for CredentialSet {
                 let mut ask_each_time__ = None;
                 let mut description__ = None;
                 let mut values__ = None;
+                let mut hosts__ = None;
+                let mut plain__ = None;
                 while let Some(k) = map_.next_key()? {
                     match k {
                         GeneratedField::Kind => {
@@ -7699,6 +7753,18 @@ impl<'de> serde::Deserialize<'de> for CredentialSet {
                             }
                             values__ = Some(map_.next_value()?);
                         }
+                        GeneratedField::Hosts => {
+                            if hosts__.is_some() {
+                                return Err(serde::de::Error::duplicate_field("hosts"));
+                            }
+                            hosts__ = Some(map_.next_value()?);
+                        }
+                        GeneratedField::Plain => {
+                            if plain__.is_some() {
+                                return Err(serde::de::Error::duplicate_field("plain"));
+                            }
+                            plain__ = Some(map_.next_value()?);
+                        }
                     }
                 }
                 Ok(CredentialSet {
@@ -7714,6 +7780,8 @@ impl<'de> serde::Deserialize<'de> for CredentialSet {
                     ask_each_time: ask_each_time__.unwrap_or_default(),
                     description: description__.unwrap_or_default(),
                     values: values__.unwrap_or_default(),
+                    hosts: hosts__.unwrap_or_default(),
+                    plain: plain__.unwrap_or_default(),
                 })
             }
         }
@@ -15591,6 +15659,9 @@ impl serde::Serialize for Lease {
         if self.expires_ms != 0 {
             len += 1;
         }
+        if !self.connectors.is_empty() {
+            len += 1;
+        }
         let mut struct_ser = serializer.serialize_struct("protocol.v1.Lease", len)?;
         if !self.env.is_empty() {
             struct_ser.serialize_field("env", &self.env)?;
@@ -15599,6 +15670,9 @@ impl serde::Serialize for Lease {
             #[allow(clippy::needless_borrow)]
             #[allow(clippy::needless_borrows_for_generic_args)]
             struct_ser.serialize_field("expiresMs", ToString::to_string(&self.expires_ms).as_str())?;
+        }
+        if !self.connectors.is_empty() {
+            struct_ser.serialize_field("connectors", &self.connectors)?;
         }
         struct_ser.end()
     }
@@ -15613,12 +15687,14 @@ impl<'de> serde::Deserialize<'de> for Lease {
             "env",
             "expires_ms",
             "expiresMs",
+            "connectors",
         ];
 
         #[allow(clippy::enum_variant_names)]
         enum GeneratedField {
             Env,
             ExpiresMs,
+            Connectors,
         }
         impl<'de> serde::Deserialize<'de> for GeneratedField {
             fn deserialize<D>(deserializer: D) -> std::result::Result<GeneratedField, D::Error>
@@ -15642,6 +15718,7 @@ impl<'de> serde::Deserialize<'de> for Lease {
                         match value {
                             "env" => Ok(GeneratedField::Env),
                             "expiresMs" | "expires_ms" => Ok(GeneratedField::ExpiresMs),
+                            "connectors" => Ok(GeneratedField::Connectors),
                             _ => Err(serde::de::Error::unknown_field(value, FIELDS)),
                         }
                     }
@@ -15663,6 +15740,7 @@ impl<'de> serde::Deserialize<'de> for Lease {
             {
                 let mut env__ = None;
                 let mut expires_ms__ = None;
+                let mut connectors__ = None;
                 while let Some(k) = map_.next_key()? {
                     match k {
                         GeneratedField::Env => {
@@ -15681,11 +15759,18 @@ impl<'de> serde::Deserialize<'de> for Lease {
                                 Some(map_.next_value::<::pbjson::private::NumberDeserialize<_>>()?.0)
                             ;
                         }
+                        GeneratedField::Connectors => {
+                            if connectors__.is_some() {
+                                return Err(serde::de::Error::duplicate_field("connectors"));
+                            }
+                            connectors__ = Some(map_.next_value()?);
+                        }
                     }
                 }
                 Ok(Lease {
                     env: env__.unwrap_or_default(),
                     expires_ms: expires_ms__.unwrap_or_default(),
+                    connectors: connectors__.unwrap_or_default(),
                 })
             }
         }
@@ -15969,6 +16054,133 @@ impl<'de> serde::Deserialize<'de> for LeaseInfo {
             }
         }
         deserializer.deserialize_struct("protocol.v1.LeaseInfo", FIELDS, GeneratedVisitor)
+    }
+}
+impl serde::Serialize for LeasedConnector {
+    #[allow(deprecated)]
+    fn serialize<S>(&self, serializer: S) -> std::result::Result<S::Ok, S::Error>
+    where
+        S: serde::Serializer,
+    {
+        use serde::ser::SerializeStruct;
+        let mut len = 0;
+        if !self.name.is_empty() {
+            len += 1;
+        }
+        if !self.hosts.is_empty() {
+            len += 1;
+        }
+        if !self.values.is_empty() {
+            len += 1;
+        }
+        let mut struct_ser = serializer.serialize_struct("protocol.v1.LeasedConnector", len)?;
+        if !self.name.is_empty() {
+            struct_ser.serialize_field("name", &self.name)?;
+        }
+        if !self.hosts.is_empty() {
+            struct_ser.serialize_field("hosts", &self.hosts)?;
+        }
+        if !self.values.is_empty() {
+            struct_ser.serialize_field("values", &self.values)?;
+        }
+        struct_ser.end()
+    }
+}
+impl<'de> serde::Deserialize<'de> for LeasedConnector {
+    #[allow(deprecated)]
+    fn deserialize<D>(deserializer: D) -> std::result::Result<Self, D::Error>
+    where
+        D: serde::Deserializer<'de>,
+    {
+        const FIELDS: &[&str] = &[
+            "name",
+            "hosts",
+            "values",
+        ];
+
+        #[allow(clippy::enum_variant_names)]
+        enum GeneratedField {
+            Name,
+            Hosts,
+            Values,
+        }
+        impl<'de> serde::Deserialize<'de> for GeneratedField {
+            fn deserialize<D>(deserializer: D) -> std::result::Result<GeneratedField, D::Error>
+            where
+                D: serde::Deserializer<'de>,
+            {
+                struct GeneratedVisitor;
+
+                impl<'de> serde::de::Visitor<'de> for GeneratedVisitor {
+                    type Value = GeneratedField;
+
+                    fn expecting(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+                        write!(formatter, "expected one of: {:?}", &FIELDS)
+                    }
+
+                    #[allow(unused_variables)]
+                    fn visit_str<E>(self, value: &str) -> std::result::Result<GeneratedField, E>
+                    where
+                        E: serde::de::Error,
+                    {
+                        match value {
+                            "name" => Ok(GeneratedField::Name),
+                            "hosts" => Ok(GeneratedField::Hosts),
+                            "values" => Ok(GeneratedField::Values),
+                            _ => Err(serde::de::Error::unknown_field(value, FIELDS)),
+                        }
+                    }
+                }
+                deserializer.deserialize_identifier(GeneratedVisitor)
+            }
+        }
+        struct GeneratedVisitor;
+        impl<'de> serde::de::Visitor<'de> for GeneratedVisitor {
+            type Value = LeasedConnector;
+
+            fn expecting(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+                formatter.write_str("struct protocol.v1.LeasedConnector")
+            }
+
+            fn visit_map<V>(self, mut map_: V) -> std::result::Result<LeasedConnector, V::Error>
+                where
+                    V: serde::de::MapAccess<'de>,
+            {
+                let mut name__ = None;
+                let mut hosts__ = None;
+                let mut values__ = None;
+                while let Some(k) = map_.next_key()? {
+                    match k {
+                        GeneratedField::Name => {
+                            if name__.is_some() {
+                                return Err(serde::de::Error::duplicate_field("name"));
+                            }
+                            name__ = Some(map_.next_value()?);
+                        }
+                        GeneratedField::Hosts => {
+                            if hosts__.is_some() {
+                                return Err(serde::de::Error::duplicate_field("hosts"));
+                            }
+                            hosts__ = Some(map_.next_value()?);
+                        }
+                        GeneratedField::Values => {
+                            if values__.is_some() {
+                                return Err(serde::de::Error::duplicate_field("values"));
+                            }
+                            values__ = Some(
+                                map_.next_value::<std::collections::HashMap<_, _>>()?
+                            );
+                        }
+                    }
+                }
+                Ok(LeasedConnector {
+                    name: name__.unwrap_or_default(),
+                    hosts: hosts__.unwrap_or_default(),
+                    values: values__.unwrap_or_default(),
+                })
+            }
+        }
+        deserializer.deserialize_struct("protocol.v1.LeasedConnector", FIELDS, GeneratedVisitor)
     }
 }
 impl serde::Serialize for LoginReport {

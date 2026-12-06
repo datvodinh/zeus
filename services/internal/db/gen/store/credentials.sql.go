@@ -93,7 +93,7 @@ func (q *Queries) GetCredentialScope(ctx context.Context, arg GetCredentialScope
 }
 
 const getCredentialSealed = `-- name: GetCredentialSealed :one
-SELECT kind, name, env, provider, value_sealed, expires_at, updated_at, machines, agents, lease_s, ask_each_time, hint, description FROM credentials WHERE kind = $1 AND name = $2 AND env = $3
+SELECT kind, name, env, provider, value_sealed, expires_at, updated_at, machines, agents, lease_s, ask_each_time, hint, description, hosts, plain FROM credentials WHERE kind = $1 AND name = $2 AND env = $3
 `
 
 type GetCredentialSealedParams struct {
@@ -119,6 +119,8 @@ func (q *Queries) GetCredentialSealed(ctx context.Context, arg GetCredentialSeal
 		&i.AskEachTime,
 		&i.Hint,
 		&i.Description,
+		&i.Hosts,
+		&i.Plain,
 	)
 	return i, err
 }
@@ -201,7 +203,7 @@ func (q *Queries) ListAllCredentialValuesSealed(ctx context.Context) ([]ListAllC
 }
 
 const listCredentialInfo = `-- name: ListCredentialInfo :many
-SELECT kind, name, env, provider, expires_at, updated_at, machines, agents, lease_s, ask_each_time, hint, description
+SELECT kind, name, env, provider, expires_at, updated_at, machines, agents, lease_s, ask_each_time, hint, description, hosts, plain
 FROM credentials ORDER BY env, kind, name
 `
 
@@ -218,6 +220,8 @@ type ListCredentialInfoRow struct {
 	AskEachTime bool
 	Hint        string
 	Description string
+	Hosts       []string
+	Plain       bool
 }
 
 func (q *Queries) ListCredentialInfo(ctx context.Context) ([]ListCredentialInfoRow, error) {
@@ -242,6 +246,8 @@ func (q *Queries) ListCredentialInfo(ctx context.Context) ([]ListCredentialInfoR
 			&i.AskEachTime,
 			&i.Hint,
 			&i.Description,
+			&i.Hosts,
+			&i.Plain,
 		); err != nil {
 			return nil, err
 		}
@@ -376,7 +382,7 @@ func (q *Queries) ListCredentialValuesSealed(ctx context.Context, arg ListCreden
 }
 
 const listCredentialsForEnv = `-- name: ListCredentialsForEnv :many
-SELECT kind, name, env, provider, machines, agents, lease_s, ask_each_time FROM credentials
+SELECT kind, name, env, provider, machines, agents, lease_s, ask_each_time, hosts, plain FROM credentials
 WHERE kind IN ('connection', 'env_var', 'ssh_key', 'login', 'secret') AND env = $1 ORDER BY name
 `
 
@@ -389,6 +395,8 @@ type ListCredentialsForEnvRow struct {
 	Agents      []string
 	LeaseS      int32
 	AskEachTime bool
+	Hosts       []string
+	Plain       bool
 }
 
 func (q *Queries) ListCredentialsForEnv(ctx context.Context, env string) ([]ListCredentialsForEnvRow, error) {
@@ -409,6 +417,8 @@ func (q *Queries) ListCredentialsForEnv(ctx context.Context, env string) ([]List
 			&i.Agents,
 			&i.LeaseS,
 			&i.AskEachTime,
+			&i.Hosts,
+			&i.Plain,
 		); err != nil {
 			return nil, err
 		}
@@ -620,6 +630,29 @@ func (q *Queries) SetCredentialDescription(ctx context.Context, arg SetCredentia
 		arg.Name,
 		arg.Env,
 		arg.Description,
+	)
+	return err
+}
+
+const setCredentialHosts = `-- name: SetCredentialHosts :exec
+UPDATE credentials SET hosts = $4, plain = $5 WHERE kind = $1 AND name = $2 AND env = $3
+`
+
+type SetCredentialHostsParams struct {
+	Kind  string
+	Name  string
+	Env   string
+	Hosts []string
+	Plain bool
+}
+
+func (q *Queries) SetCredentialHosts(ctx context.Context, arg SetCredentialHostsParams) error {
+	_, err := q.db.Exec(ctx, setCredentialHosts,
+		arg.Kind,
+		arg.Name,
+		arg.Env,
+		arg.Hosts,
+		arg.Plain,
 	)
 	return err
 }

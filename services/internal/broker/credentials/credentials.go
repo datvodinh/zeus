@@ -118,6 +118,7 @@ func (s *Service) List(ctx context.Context) (*pb.Credentials, error) {
 		ci := &pb.CredentialInfo{
 			Kind: r.Kind, Name: r.Name, Env: r.Env, Provider: r.Provider, ExpiresMs: pgval.Ms(r.ExpiresAt), UpdatedMs: pgval.Ms(r.UpdatedAt),
 			Machines: r.Machines, Agents: r.Agents, LeaseS: r.LeaseS, AskEachTime: r.AskEachTime, Hint: r.Hint, Description: r.Description,
+			Hosts: r.Hosts, Plain: r.Plain,
 		}
 		for _, k := range keys {
 			if k.Kind == r.Kind && k.Name == r.Name && k.Env == r.Env {
@@ -171,9 +172,12 @@ func (s *Service) RecordLease(ctx context.Context, kind, name, env string, r sto
 	})
 }
 
-// leaseSecrets adds the thread's named secrets to a run's env, within each credential's scope (environment,
+// LeaseSecrets adds the thread's named secrets to a run's lease, within each credential's scope (environment,
 // computers, agents). Each one handed out is recorded as a lease that Revoke All Leases can end.
-func (s *Service) LeaseSecrets(ctx context.Context, d *computers.Machine, r store.Run, secrets []string, env map[string]string) {
+func (s *Service) LeaseSecrets(ctx context.Context, d *computers.Machine, r store.Run, secrets []string, l *pb.Lease) {
+	if l.Env == nil {
+		l.Env = map[string]string{}
+	}
 	if len(secrets) == 0 {
 		return
 	}
@@ -201,7 +205,7 @@ func (s *Service) LeaseSecrets(ctx context.Context, d *computers.Machine, r stor
 			// ("openrouter/api-key") never reaches an agent: it would sign the agent in with a key from here. A
 			// script has no agent to sign in and gets what it named.
 			if c.Kind == "connection" {
-				if s.leaseConnection(ctx, c, r, env) {
+				if s.leaseConnection(ctx, c, r, l) {
 					s.RecordLease(ctx, c.Kind, c.Name, c.Env, r, time.Now().Add(time.Duration(c.LeaseS)*time.Second))
 				}
 				break
@@ -213,7 +217,7 @@ func (s *Service) LeaseSecrets(ctx context.Context, d *computers.Machine, r stor
 			if err != nil {
 				continue
 			}
-			env[envName(c.Name)] = v
+			l.Env[envName(c.Name)] = v
 			s.RecordLease(ctx, c.Kind, c.Name, c.Env, r, time.Now().Add(time.Duration(c.LeaseS)*time.Second))
 			break
 		}

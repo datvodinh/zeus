@@ -82,6 +82,8 @@ type Credential struct {
 	AskEachTime bool
 	Hint        string
 	Description string
+	Hosts       []string
+	Plain       bool
 }
 
 type CredentialValue struct {

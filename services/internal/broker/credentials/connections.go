@@ -83,12 +83,19 @@ func (s *Service) setConnection(ctx context.Context, c *pb.CredentialSet, name s
 	if err != nil {
 		return err
 	}
+	hosts, err := checkedHosts(c)
+	if err != nil {
+		return err
+	}
 	if existing == nil {
 		if err := s.lease.Put(ctx, "connection", name, c.Env, "", "", time.Time{}); err != nil {
 			return err
 		}
 	}
 	if err := s.q.SetCredentialDescription(ctx, store.SetCredentialDescriptionParams{Kind: "connection", Name: name, Env: c.Env, Description: desc}); err != nil {
+		return err
+	}
+	if err := s.q.SetCredentialHosts(ctx, store.SetCredentialHostsParams{Kind: "connection", Name: name, Env: c.Env, Hosts: hosts, Plain: c.Plain}); err != nil {
 		return err
 	}
 	if len(c.Values) == 0 {
@@ -126,24 +133,33 @@ func (s *Service) Connections(ctx context.Context) []*pb.CredentialInfo {
 	var out []*pb.CredentialInfo
 	for _, c := range all.Credentials {
 		if c.Kind == "connection" {
-			out = append(out, &pb.CredentialInfo{Kind: c.Kind, Name: c.Name, Env: c.Env, Description: c.Description, Keys: c.Keys, Machines: c.Machines, Agents: c.Agents})
+			out = append(out, &pb.CredentialInfo{Kind: c.Kind, Name: c.Name, Env: c.Env, Description: c.Description, Keys: c.Keys, Machines: c.Machines, Agents: c.Agents, Hosts: c.Hosts, Plain: c.Plain})
 		}
 	}
 	return out
 }
 
-// leaseConnection puts a connection's values into a run's env. A value under a model key variable never reaches an
-// agent (none can be stored; this holds should one be there all the same).
-func (s *Service) leaseConnection(ctx context.Context, c store.ListCredentialsForEnvRow, r store.Run, env map[string]string) bool {
+// leaseConnection adds a connection's values to a run's lease: a plain one's to its env, as they are; one bound to
+// hosts as a connector, whose values the run's egress proxy alone holds. A value under a model key variable never
+// reaches an agent (none can be stored; this holds should one be there all the same).
+func (s *Service) leaseConnection(ctx context.Context, c store.ListCredentialsForEnvRow, r store.Run, l *pb.Lease) bool {
 	vs, err := s.lease.Values(ctx, c.Kind, c.Name, c.Env)
 	if err != nil || len(vs) == 0 {
 		return false
 	}
+	bound := &pb.LeasedConnector{Name: c.Name, Hosts: c.Hosts, Values: map[string]string{}}
 	for k, v := range vs {
 		if r.Harness != "script" && modelkeys.Is(k) {
 			continue
 		}
-		env[k] = v
+		if c.Plain {
+			l.Env[k] = v
+		} else {
+			bound.Values[k] = v
+		}
+	}
+	if len(bound.Values) > 0 {
+		l.Connectors = append(l.Connectors, bound)
 	}
 	return true
 }

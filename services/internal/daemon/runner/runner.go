@@ -29,6 +29,8 @@ type Config struct {
 	Self string
 	// IdleAfter closes a session's process after its last turn (a later message resumes it).
 	IdleAfter time.Duration
+	// EgressRoots is a PEM file of roots the egress proxy also trusts real hosts with; empty: the system's only.
+	EgressRoots string
 	// Sandboxes says this computer can boot sandbox desktops, HostScreen that agents may be lent its real screen.
 	Sandboxes, HostScreen bool
 }

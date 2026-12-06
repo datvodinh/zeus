@@ -113,9 +113,33 @@ func (s *Server) Answer(ctx context.Context, body []byte) ([]byte, error) {
 		// The thread's secrets, for the computer the grant names and no other.
 		got := map[string]string{}
 		if d := s.Online.Get(machine); a.err == nil && d != nil && machine == to {
-			s.Credentials.LeaseSecrets(ctx, d, r, secrets, got)
+			// An older project computer: plain values only, never a connection bound to hosts.
+			l := &pb.Lease{Env: got}
+			s.Credentials.LeaseSecrets(ctx, d, r, secrets, l)
 			for k, v := range got {
 				got[k] = s.stand(ctx, host, to, "secret "+k, v)
+			}
+		}
+		out = got
+	case "credentials.lease":
+		// The same, as a whole lease: plain values and the connections bound to hosts, every value a stand-in.
+		machine := a.str()
+		var r store.Run
+		var secrets []string
+		a.next(&r)
+		a.next(&secrets)
+		got := leaseParts{Env: map[string]string{}}
+		if d := s.Online.Get(machine); a.err == nil && d != nil && machine == to {
+			l := &pb.Lease{Env: map[string]string{}}
+			s.Credentials.LeaseSecrets(ctx, d, r, secrets, l)
+			for k, v := range l.Env {
+				got.Env[k] = s.stand(ctx, host, to, "secret "+k, v)
+			}
+			for _, c := range l.Connectors {
+				for k, v := range c.Values {
+					c.Values[k] = s.stand(ctx, host, to, "connection "+c.Name+" "+k, v)
+				}
+				got.Connectors = append(got.Connectors, c)
 			}
 		}
 		out = got

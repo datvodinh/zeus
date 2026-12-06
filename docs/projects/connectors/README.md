@@ -1,7 +1,8 @@
 # Connectors: secrets an agent uses but never sees
 
-> Status, 2026-12-07: In execution. The owner chose the design (stand-ins swapped at the run's egress proxy) and asked
-> for the plan and the build straight on `main`; D1 to D12 were decided on that go-ahead and can be overruled.
+> Status, 2026-12-07: In execution. P1 is built: a connection names its hosts or is plain, a run holds stand-ins and
+> its egress proxy swaps the values in for those hosts only. P2 to P4 are not started. D1 to D12 were decided on the
+> owner's go-ahead and can be overruled.
 > Scope: `proto/`, the broker, the daemon, the web app, the Apple apps (show only); contract section 1; migrations in
 > the broker's Postgres, and a one-way move of secret values into OpenBao (P4).
 > Plan: [plan.md](plan.md). State: [coding](coding-checklist.md), [tests](test-checklist.md),

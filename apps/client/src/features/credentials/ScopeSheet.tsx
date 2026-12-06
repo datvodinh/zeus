@@ -39,6 +39,9 @@ export function ScopeSheet({
             // A connection is saved with its description; no values keeps them all.
             description: c.description,
             values: [],
+            // Its hosts, and whether agents see its values, stay as they are.
+            hosts: c.hosts,
+            plain: c.plain,
           });
           onSaved();
         }}

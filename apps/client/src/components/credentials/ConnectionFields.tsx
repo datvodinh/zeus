@@ -12,26 +12,46 @@ export interface ValueRow {
 /** A variable name: capitals, digits and _, not starting with a digit. */
 export const keyOk = (k: string) => /^[A-Z_][A-Z0-9_]{0,63}$/.test(k);
 
-/** Whether the fields make a connection the broker takes: a description, and each row a variable with a value. */
-export const connectionReady = (description: string, rows: ValueRow[]) =>
+/** The hosts typed in one field, split on spaces and commas, lower case. */
+export const hostsOf = (s: string) =>
+  s
+    .split(/[\s,]+/)
+    .map((h) => h.trim().toLowerCase())
+    .filter(Boolean);
+
+/**
+ * Whether the fields make a connection the broker takes: a description, hosts unless agents may see the values, and
+ * each row a variable with a value.
+ */
+export const connectionReady = (description: string, rows: ValueRow[], hosts: string, plain: boolean) =>
   description.trim() !== "" &&
+  (plain || hostsOf(hosts).length > 0) &&
   rows.length > 0 &&
   rows.every((r) => keyOk(r.key.trim()) && (r.value.trim() !== "" || r.hint !== undefined));
 
 /**
  * A connection's description and its values. The description says what outside system it connects to and what for;
- * agents read it, so it is never a secret. Each value reaches a run as its own variable.
+ * agents read it, so it is never a secret. Each value reaches a run as its own variable, holding a stand-in: the run's
+ * proxy puts the value in only on the way to the hosts named here. Plain: the run gets the values as they are.
  */
 export function ConnectionFields({
   description,
   setDescription,
   rows,
   setRows,
+  hosts,
+  setHosts,
+  plain,
+  setPlain,
 }: {
   description: string;
   setDescription: (d: string) => void;
   rows: ValueRow[];
   setRows: (r: ValueRow[]) => void;
+  hosts: string;
+  setHosts: (h: string) => void;
+  plain: boolean;
+  setPlain: (p: boolean) => void;
 }) {
   const put = (i: number, patch: Partial<ValueRow>) =>
     setRows(rows.map((r, j) => (j === i ? { ...r, ...patch } : r)));
@@ -98,6 +118,32 @@ export function ConnectionFields({
           Add a Value
         </button>
       </div>
+      {!plain && (
+        <>
+          <Field label="Where it is used">
+            <input
+              className="field-in mono"
+              aria-label="Where it is used"
+              placeholder="api.stripe.com"
+              value={hosts}
+              onChange={(e) => setHosts(e.target.value)}
+              data-testid="conn-hosts"
+            />
+          </Field>
+          <p className="l2" style={{ fontSize: 12, margin: 0 }}>
+            Agents get a stand-in for each value. It becomes the value only on the way to these hosts.
+          </p>
+        </>
+      )}
+      <label className="row" style={{ gap: 8, fontSize: 13 }}>
+        <input
+          type="checkbox"
+          checked={plain}
+          onChange={(e) => setPlain(e.target.checked)}
+          data-testid="conn-plain"
+        />
+        Agents see the values (for a database password or a key that signs requests)
+      </label>
     </>
   );
 }

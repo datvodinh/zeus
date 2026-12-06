@@ -26,7 +26,8 @@ const (
 	about   = "Stripe, the payment provider of the shop: refunds and test charges in its test mode."
 )
 
-// A connection holds a description and several values. You give each value the variable it reaches a run as; the
+// A connection holds a description and several values. A plain one's values reach a run as they are; one that is
+// not needs the hosts its values go to (TestTheAgentSeesAStandIn). You give each value the variable it reaches a run as; the
 // coordinator reads what the connection is for and which variables it has, never a value, and a thread that names
 // it gets every value. Changing it keeps the values you do not send again and drops the keys you leave out.
 func TestAConnectionHoldsSeveralValuesWithADescription(t *testing.T) {
@@ -52,17 +53,19 @@ func TestAConnectionHoldsSeveralValuesWithADescription(t *testing.T) {
 		says string
 	}{
 		{&pb.CredentialSet{Kind: "connection", Name: "stripe", Env: "dev", Values: vals("STRIPE_API_KEY", apiKey)}, "Say what the connection is for"},
-		{&pb.CredentialSet{Kind: "connection", Name: "stripe", Env: "dev", Description: about}, "at least one value"},
-		{&pb.CredentialSet{Kind: "connection", Name: "stripe", Env: "dev", Description: about, Values: vals("stripe-key", apiKey)}, "is not a variable name"},
-		{&pb.CredentialSet{Kind: "connection", Name: "stripe", Env: "dev", Description: about, Values: vals("ANTHROPIC_API_KEY", apiKey)}, "ANTHROPIC_API_KEY is a model key"},
-		{&pb.CredentialSet{Kind: "connection", Name: "stripe", Env: "dev", Description: about, Values: vals("STRIPE_API_KEY", apiKey, "STRIPE_API_KEY", webhook)}, "twice"},
-		{&pb.CredentialSet{Kind: "connection", Name: "stripe", Env: "dev", Description: about, Values: vals("STRIPE_API_KEY", "")}, "STRIPE_API_KEY needs a value"},
+		{&pb.CredentialSet{Kind: "connection", Name: "stripe", Env: "dev", Plain: true, Description: about}, "at least one value"},
+		{&pb.CredentialSet{Kind: "connection", Name: "stripe", Env: "dev", Plain: true, Description: about, Values: vals("stripe-key", apiKey)}, "is not a variable name"},
+		{&pb.CredentialSet{Kind: "connection", Name: "stripe", Env: "dev", Plain: true, Description: about, Values: vals("ANTHROPIC_API_KEY", apiKey)}, "ANTHROPIC_API_KEY is a model key"},
+		{&pb.CredentialSet{Kind: "connection", Name: "stripe", Env: "dev", Plain: true, Description: about, Values: vals("STRIPE_API_KEY", apiKey, "STRIPE_API_KEY", webhook)}, "twice"},
+		{&pb.CredentialSet{Kind: "connection", Name: "stripe", Env: "dev", Plain: true, Description: about, Values: vals("STRIPE_API_KEY", "")}, "STRIPE_API_KEY needs a value"},
+		{&pb.CredentialSet{Kind: "connection", Name: "stripe", Env: "dev", Description: about, Values: vals("STRIPE_API_KEY", apiKey)}, "Say where the connection is used"},
+		{&pb.CredentialSet{Kind: "connection", Name: "stripe", Env: "dev", Description: about, Hosts: []string{"https://api.stripe.com/v1"}, Values: vals("STRIPE_API_KEY", apiKey)}, "is not a host name"},
 	} {
 		if err := set(r.cs); err == nil || !strings.Contains(err.Error(), r.says) {
 			t.Fatalf("want %q, got %v", r.says, err)
 		}
 	}
-	if err := set(&pb.CredentialSet{Kind: "connection", Name: "stripe", Env: "dev", Description: about, Values: vals("STRIPE_API_KEY", apiKey, "STRIPE_WEBHOOK_SECRET", webhook)}); err != nil {
+	if err := set(&pb.CredentialSet{Kind: "connection", Name: "stripe", Env: "dev", Plain: true, Description: about, Values: vals("STRIPE_API_KEY", apiKey, "STRIPE_WEBHOOK_SECRET", webhook)}); err != nil {
 		t.Fatal(err)
 	}
 	listed := func() *pb.CredentialInfo {
@@ -128,7 +131,7 @@ func TestAConnectionHoldsSeveralValuesWithADescription(t *testing.T) {
 	}
 
 	// A change: the key kept without its value keeps it, a new key is added, the key left out goes.
-	if err := set(&pb.CredentialSet{Kind: "connection", Name: "stripe", Env: "dev", Description: about + " Live keys never.", Values: vals("STRIPE_API_KEY", "", "STRIPE_ACCOUNT", account)}); err != nil {
+	if err := set(&pb.CredentialSet{Kind: "connection", Name: "stripe", Env: "dev", Plain: true, Description: about + " Live keys never.", Values: vals("STRIPE_API_KEY", "", "STRIPE_ACCOUNT", account)}); err != nil {
 		t.Fatal(err)
 	}
 	if ci := listed(); keys(ci) != "STRIPE_ACCOUNT:6789 STRIPE_API_KEY:6789" || !strings.HasSuffix(ci.Description, "Live keys never.") {
@@ -138,7 +141,7 @@ func TestAConnectionHoldsSeveralValuesWithADescription(t *testing.T) {
 		t.Fatalf("after the change the lease holds %d variables", len(env))
 	}
 	// A change of scope only sends no values and keeps them all.
-	if err := set(&pb.CredentialSet{Kind: "connection", Name: "stripe", Env: "dev", Description: about, LeaseS: 600}); err != nil {
+	if err := set(&pb.CredentialSet{Kind: "connection", Name: "stripe", Env: "dev", Plain: true, Description: about, LeaseS: 600}); err != nil {
 		t.Fatal(err)
 	}
 	if ci := listed(); len(ci.Keys) != 2 || ci.LeaseS != 600 {

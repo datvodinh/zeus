@@ -21,12 +21,13 @@ func (s *Hub) RunLease(ctx context.Context, d *computers.Machine, req *pb.LeaseG
 	if err != nil {
 		return nil, err
 	}
-	env := map[string]string{}
+	l := &pb.Lease{Env: map[string]string{}}
 	if t, err := s.q.GetThread(ctx, r.ThreadID); err == nil {
-		s.Credentials.LeaseSecrets(ctx, d, r, NeedsFromJSON(t.Needs).Secrets, env)
+		s.Credentials.LeaseSecrets(ctx, d, r, NeedsFromJSON(t.Needs).Secrets, l)
 	}
 	s.host.Audit(ctx, d.ID, "lease.get", map[string]string{"run": r.ID})
-	return &pb.Lease{Env: env, ExpiresMs: time.Now().Add(time.Hour).UnixMilli()}, nil
+	l.ExpiresMs = time.Now().Add(time.Hour).UnixMilli()
+	return l, nil
 }
 
 // UsageReport updates one meter and, on a limit, notes it in the thread.

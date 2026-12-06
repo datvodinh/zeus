@@ -4,6 +4,7 @@ import { useState } from "react";
 import {
   ConnectionFields,
   connectionReady,
+  hostsOf,
   type ValueRow,
 } from "../../components/credentials/ConnectionFields.tsx";
 import { Grp } from "../../components/form/Grp.tsx";
@@ -12,7 +13,10 @@ import { SheetFoot } from "../../components/form/SheetFoot.tsx";
 import { useClient } from "../../hooks/useClient.ts";
 import { toast } from "../../lib/toast.ts";
 
-/** What a connection is for and the variables its values reach a run as, with Edit. Never a value. */
+/**
+ * What a connection is for, where its values are used (or that agents see them) and the variables its values reach a
+ * run as, with Edit. Never a value.
+ */
 export function ConnectionAbout({ c, onChanged }: { c: CredentialInfo; onChanged: () => void }) {
   const [edit, setEdit] = useState(false);
   return (
@@ -31,6 +35,12 @@ export function ConnectionAbout({ c, onChanged }: { c: CredentialInfo; onChanged
             testId="conn-key-row"
           />
         ))}
+        <MCell
+          label={c.plain ? "Agents see the values" : "Where it is used"}
+          value={c.plain ? "" : c.hosts.join(", ")}
+          mono={!c.plain}
+          testId="conn-where"
+        />
         <MCell label="Edit Connection" onClick={() => setEdit(true)} testId="conn-edit" />
       </Grp>
       {edit && (
@@ -60,6 +70,8 @@ function EditConnection({
   const cl = useClient();
   const [description, setDescription] = useState(c.description);
   const [rows, setRows] = useState<ValueRow[]>(c.keys.map((k) => ({ key: k.key, value: "", hint: k.hint })));
+  const [hosts, setHosts] = useState(c.hosts.join(", "));
+  const [plain, setPlain] = useState(c.plain);
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
   const save = async () => {
@@ -80,6 +92,8 @@ function EditConnection({
         description: description.trim(),
         // A row you added has no hint: it needs its value. A kept row with an empty value keeps the stored one.
         values: rows.map((r) => ({ key: r.key.trim(), value: r.value.trim() })),
+        hosts: plain ? [] : hostsOf(hosts),
+        plain,
       });
       toast("Connection saved");
       onSaved();
@@ -97,6 +111,10 @@ function EditConnection({
           setDescription={setDescription}
           rows={rows}
           setRows={setRows}
+          hosts={hosts}
+          setHosts={setHosts}
+          plain={plain}
+          setPlain={setPlain}
         />
         {err && <p className="err">{err}</p>}
         <SheetFoot
@@ -104,7 +122,7 @@ function EditConnection({
           onBack={onClose}
           primary="Save"
           busy={busy}
-          disabled={!connectionReady(description, rows)}
+          disabled={!connectionReady(description, rows, hosts, plain)}
           onPrimary={() => void save()}
         />
       </div>

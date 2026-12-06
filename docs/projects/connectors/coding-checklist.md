@@ -13,17 +13,22 @@ with its date and a note on what was done, or why its shape changed.
 
 ## P1: stand-ins and the swapping proxy
 
-- [ ] P1.1 Wire: `CredentialSet.hosts`, `plain`; `CredentialInfo.hosts`, `plain`; `Lease.connectors`
-      (`LeasedConnector`). `mise run gen`.
-- [ ] P1.2 Migration: `credentials.hosts`, `credentials.plain`; existing connections plain. Queries.
-- [ ] P1.3 Broker: hosts checked and stored; a connection needs hosts unless plain; the lease puts plain values in
+- [x] P1.1 2026-12-07 Wire: `CredentialSet.hosts`, `plain`; `CredentialInfo.hosts`, `plain`; `Lease.connectors`
+      (`LeasedConnector`). Generated for Go, Rust, TypeScript and Swift (Swift with protoc-gen-swift 1.39.0 built locally).
+- [x] P1.2 2026-12-07 Migration `00044_connector_hosts.sql`: `credentials.hosts`, `credentials.plain`; existing
+      connections plain. `SetCredentialHosts`.
+- [x] P1.3 2026-12-07 Broker (`credentials/hosts.go`, `connections.go`): hosts checked and stored; a connection needs hosts unless plain; the lease puts plain values in
       `env` and bound connectors in `connectors`; `connections` tool lists hosts.
-- [ ] P1.4 Seam: `credentials.lease` answers a whole lease with stand-ins; `Fill` fills connectors.
-- [ ] P1.5 Daemon: stand-ins per run; the run's CA and trust files; the proxy ends TLS for bound hosts and swaps
+- [x] P1.4 2026-12-07 Seam (`seam/remote/lease.go`, `server.go`, `grants.Fill`; the grants property test covers
+      connectors): `credentials.lease` answers a whole lease with stand-ins; `Fill` fills connectors.
+- [x] P1.5 2026-12-07 Daemon (`egress/intercept.go`, `swap.go`, `runca.go`, `trust.go`, `runner/connectors.go`;
+      the agent's brief says its variables hold stand-ins): stand-ins per run; the run's CA and trust files; the proxy ends TLS for bound hosts and swaps
       both ways; `-egress-roots` for extra upstream roots.
-- [ ] P1.6 Web: Add Connection and Edit Connection ask "Where it is used" (hosts) or "Agents see the values"; the page
-      shows them. Apple: the page shows them.
-- [ ] P1.7 Docs: `security.md`, `apps.md`, `coordinator.md`, `gaps.md`, contract section 1.
+- [x] P1.6 2026-12-07 Web: Add Connection and Edit Connection ask "Where it is used" (hosts) or "Agents see the values"; the page
+      shows them. Apple: the page shows them (not built with Xcode here:
+      SwiftLint and Xcode are missing on this Mac; owed with web-navigation's Apple build).
+- [x] P1.7 2026-12-07 Docs: `security.md`, `apps.md`, `coordinator.md`, `gaps.md`, `property-tests.md`, contract section 1
+      (v1.54).
 
 ## P2: SSH keys through an agent
 

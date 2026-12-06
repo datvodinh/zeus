@@ -275,8 +275,9 @@ For a project on its computer (the default, `-records-on-host`) the tunnel carri
 ## Secrets: the vault and leases
 
 The connector shape of [ADR 0009](../engineering/adr/0009-git-is-the-source-of-truth.md) is built as the
-**connection** (below). Its values are still sealed in Postgres, not kept in OpenBao's key-value store, so a broker
-does not need OpenBao yet; [gaps.md](../engineering/gaps.md#git-as-the-source-of-truth-adr-0009-2026-12-06) lists
+**connection** (below). An agent never holds a connection's value: its run gets a stand-in for each, and the run's
+egress proxy puts the value in only on the way to the connection's hosts (Stand-ins, below). Its values are still
+sealed in Postgres, not kept in OpenBao's key-value store, so a broker does not need OpenBao yet; [gaps.md](../engineering/gaps.md#git-as-the-source-of-truth-adr-0009-2026-12-06) lists
 the differences.
 
 The vault holds what you gave the broker to hand out: connections, env vars, SSH keys, logins, the GitHub token. It
@@ -314,6 +315,11 @@ Code: `services/internal/broker/vault`, `services/internal/broker/lease`, `servi
   key twice, a new key without a value, and a model key variable ("\<KEY\> is a model key: it is set on the worker,
   not stored here"). `CredentialInfo` carries the description and the keys with their hints (`CredentialKey {key,
   hint}`). Values are addressed by connection and key, so moving them into OpenBao later changes only the store.
+  A connection also names its **hosts** (`hosts`: up to 16 host names, or `*.` and a domain; no scheme, port or
+  path), where its values may be sent, or is **plain** (`plain`: agents see its values, for what cannot be swapped
+  on the way, such as a database password or a key that signs requests). One with neither is refused ("Say where
+  the connection is used: …"), as is a host that is not a host name. Migration `00044_connector_hosts.sql` made every
+  connection from before plain, so their runs work as they did until hosts are named.
 - **Model sign-ins** are not here. Each agent runs on what its own computer is signed in with: the CLI's own
   sign-in made on that computer, or a provider key in that daemon's environment
   ([agents.md](agents.md#sign-ins-and-limits)). A run's lease (`LeaseGet {run}`) is only `Lease {env, expires_ms}`
@@ -324,8 +330,9 @@ Code: `services/internal/broker/vault`, `services/internal/broker/lease`, `servi
 - **Task secrets.** A thread's `needs.secrets` names credentials and connections (the coordinator's `start_thread`;
   its `connections` tool lists them without values). The broker leases each one whose environment matches the
   **machine's** environment and whose machine and agent scopes allow this run: a secret as the environment variable
-  its name spells (`stripe/api-key` becomes `STRIPE_API_KEY`), a connection as every one of its values, each under
-  its own variable, recorded as one lease. No card: a thread may lease any secret of its own environment by name, and
+  its name spells (`stripe/api-key` becomes `STRIPE_API_KEY`), a plain connection as every one of its values, each
+  under its own variable, and a connection with hosts as `Lease.connectors` (its name, hosts and values), which the
+  daemon gives the run as stand-ins; each is recorded as one lease. No card: a thread may lease any secret of its own environment by name, and
   another environment's is never offered. For a project held on its computer a connection's values go through the
   broker's stand-ins like any other secret (below).
 - **A project on its computer: grants.** The computer that holds a project decides which run gets which secret, and
@@ -353,6 +360,37 @@ Code: `services/internal/broker/vault`, `services/internal/broker/lease`, `servi
     C-->>B: lease with the stand-in
     B-->>R: lease with the value
   ```
+- **Stand-ins.** For each value of a connection with hosts the daemon makes a stand-in for the run: the value's kind
+  prefix when it is 24 characters or more and starts with one (`sk_test_`, `ghp_`), then random letters and digits,
+  as long as the value and at least 24. The run's variable holds the stand-in, and the agent's brief says so; only the
+  run's egress proxy holds the values (`services/internal/daemon/egress`, `runner/connectors.go`). For a host that a
+  connection names, and only for those, the proxy ends the run's TLS with a certificate from a CA made for the run (a
+  key in the daemon's memory only, gone with the run) and sends each request on over TLS it checks against the
+  system's roots (and `-egress-roots`, a PEM file for a company's own CA). On the way out it puts each value in for
+  its stand-in in the path, the query, every header (a `Basic` authorization is opened and closed again) and the
+  body; on the way back it puts the stand-in in for any value of 8 characters or more, in the headers and the body,
+  so an API that echoes a key does not hand it to the agent. It asks the host for an uncompressed answer to read it.
+  Every other host, the model provider's included, stays a tunnel the proxy cannot read, so a stand-in sent anywhere
+  else is worth nothing. Plain HTTP is never swapped. The run trusts the CA through `SSL_CERT_FILE`,
+  `CURL_CA_BUNDLE`, `REQUESTS_CA_BUNDLE`, `GIT_SSL_CAINFO` (the system's roots and the run's CA, in
+  `<tmp>/ae-<run>-ca/`, bound into a sandbox) and `NODE_EXTRA_CA_CERTS`; curl, Python, Node and git read them. A
+  client that reads none of them (a Go program on macOS) fails its TLS check and sends nothing. A WebSocket's opening
+  request is swapped and its frames are not; the proxy speaks HTTP/1.1 to the run for these hosts, so gRPC to one
+  does not work ([gaps.md](../engineering/gaps.md)). What this does not stop: an agent that can make the host echo a
+  value in a form the proxy does not match (encoded, split) can read it, and a plain connection's values are in the
+  run's environment as before.
+
+  ```mermaid
+  sequenceDiagram
+    participant A as Agent (STRIPE_API_KEY = stand-in)
+    participant P as Run's egress proxy
+    participant S as api.stripe.com
+    A->>P: CONNECT api.stripe.com:443, then TLS with the run's CA
+    A->>P: Authorization: Bearer stand-in
+    P->>S: Authorization: Bearer value (TLS checked against the real roots)
+    S-->>P: answer
+    P-->>A: answer, any value in it put back as the stand-in
+  ```
 - **Lease records.** Every lease is recorded (`leases` table, shown per credential in Settings) and audited; Revoke
   All Leases ends a connection's like any other. The
   expiry on a lease is a record and a UI hint: a value already in a process's environment stays there until the
@@ -370,7 +408,8 @@ Code: `services/internal/broker/vault`, `services/internal/broker/lease`, `servi
   project's side answers no other computer, and git gets it as an `http.extraheader` in its environment, never in the
   clone's config or on its command line. Making a project checks that the App reaches its repository and may push
   there, and the App makes a new one only for the broker's first workspace.
-- **Daemon-side.** Leased values are kept in memory for the run only, used to redact checkpoints, and never logged.
+- **Daemon-side.** Leased values are kept in memory for the run only (a connection with hosts: in its proxy only),
+  used to redact checkpoints, and never logged.
   Harness homes (`<state>/homes/<harness>`) are kept apart from the person's own config so settings do not leak in
   or out; Claude Code, and Codex where the computer's own Codex is signed in, run on the computer's own sign-in, so a
   computer that is already signed in is never asked again.
@@ -438,7 +477,10 @@ Code: `services/internal/daemon/egress`, `services/internal/daemon/runner/sandbo
   bridge to the proxy's unix socket, so a tool that ignores `HTTPS_PROXY` cannot connect directly. Scripts also get a
   read-only file system with the home folder, the daemon state and `/tmp` hidden.
 - **macOS, Windows, or Linux without user namespaces:** the proxy is only set through `HTTP(S)_PROXY`. A process that
-  ignores it can reach the network directly. Treat egress control as advisory on those machines.
+  ignores it can reach the network directly. Treat egress control as advisory on those machines. A connection's
+  values still go only through the proxy: a process that goes around it sends the stand-in.
+- **The hosts of a run's connections** are the only ones whose TLS the proxy ends, to put their values in
+  (Secrets, Stand-ins).
 
 ## Sandboxing
 

@@ -6,7 +6,7 @@ import { Field } from "../form/Field.tsx";
 import { Grp } from "../form/Grp.tsx";
 import { PickCell } from "../form/PickCell.tsx";
 import { SheetFoot } from "../form/SheetFoot.tsx";
-import { ConnectionFields, connectionReady, type ValueRow } from "./ConnectionFields.tsx";
+import { ConnectionFields, connectionReady, hostsOf, type ValueRow } from "./ConnectionFields.tsx";
 import { type Scope, ScopeFields, types } from "./ScopeFields.tsx";
 
 /**
@@ -26,6 +26,8 @@ export function AddCredentialSheet({
   const [kind, setKind] = useState("connection");
   const [description, setDescription] = useState("");
   const [rows, setRows] = useState<ValueRow[]>([{ key: "", value: "" }]);
+  const [hosts, setHosts] = useState("");
+  const [plain, setPlain] = useState(false);
   const [name, setName] = useState("");
   const [value, setValue] = useState("");
   const [user, setUser] = useState("");
@@ -49,6 +51,8 @@ export function AddCredentialSheet({
         ...scope,
         description: kind === "connection" ? description.trim() : "",
         values: kind === "connection" ? rows.map((r) => ({ key: r.key.trim(), value: r.value.trim() })) : [],
+        hosts: kind === "connection" && !plain ? hostsOf(hosts) : [],
+        plain: kind === "connection" && plain,
       });
       toast(kind === "connection" ? "Connection saved" : "Credential saved");
       onSaved(`${kind}:${name.trim()}:${envValue}`);
@@ -110,6 +114,10 @@ export function AddCredentialSheet({
                 setDescription={setDescription}
                 rows={rows}
                 setRows={setRows}
+                hosts={hosts}
+                setHosts={setHosts}
+                plain={plain}
+                setPlain={setPlain}
               />
             )}
             {kind === "login" && (
@@ -166,7 +174,8 @@ export function AddCredentialSheet({
           primary={step === 2 ? (kind === "connection" ? "Save Connection" : "Save Credential") : "Continue"}
           disabled={
             step === 1 &&
-            (!name.trim() || (kind === "connection" ? !connectionReady(description, rows) : !value.trim()))
+            (!name.trim() ||
+              (kind === "connection" ? !connectionReady(description, rows, hosts, plain) : !value.trim()))
           }
           busy={busy}
           onPrimary={() => (step === 2 ? void save() : setStep(step + 1))}
