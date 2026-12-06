@@ -4,6 +4,7 @@
 package pairing
 
 import (
+	"context"
 	"crypto"
 	"crypto/ed25519"
 	"crypto/rand"
@@ -27,35 +28,94 @@ import (
 type CA struct {
 	Cert    *x509.Certificate
 	CertPEM []byte
-	key     ed25519.PrivateKey
+	// KeyFileLeft says ca.key is still in the data folder although the key is in OpenBao and the file is not read.
+	KeyFileLeft bool
+	// key signs with the CA key: the key itself when it is a file, or a call to OpenBao when it is kept there.
+	key crypto.Signer
 }
 
-// LoadOrCreateCA reads ca.pem/ca.key from dir or creates them (10 years).
-func LoadOrCreateCA(dir string) (*CA, error) {
+// OpenCA opens the CA of the workspace whose data folder is dir, making it the first time (10 years). With bao
+// nil the key is the file ca.key beside ca.pem. With bao set the key is in OpenBao's Transit engine and never
+// leaves it: a new CA's key is made there, and a CA whose key was a file has it taken in once, so the computers
+// that pinned it stay paired.
+func OpenCA(ctx context.Context, dir string, bao *Transit) (*CA, error) {
 	certPath, keyPath := filepath.Join(dir, "ca.pem"), filepath.Join(dir, "ca.key")
-	if cb, err := os.ReadFile(certPath); err == nil {
-		kb, err := os.ReadFile(keyPath)
-		if err != nil {
+	var cert *x509.Certificate
+	cb, err := os.ReadFile(certPath)
+	switch {
+	case err == nil:
+		if cert, err = parseCert(cb); err != nil {
 			return nil, err
 		}
-		cert, err := parseCert(cb)
-		if err != nil {
-			return nil, err
-		}
-		kp, _ := pem.Decode(kb)
-		if kp == nil {
-			return nil, errors.New("bad ca.key")
-		}
-		k, err := x509.ParsePKCS8PrivateKey(kp.Bytes)
-		if err != nil {
-			return nil, err
-		}
-		return &CA{Cert: cert, CertPEM: cb, key: k.(ed25519.PrivateKey)}, nil
+	case !errors.Is(err, os.ErrNotExist):
+		return nil, err
 	}
-	pub, priv, err := ed25519.GenerateKey(rand.Reader)
+	var key crypto.Signer
+	switch {
+	case bao != nil:
+		if key, err = bao.signer(ctx, cert, keyPath); err != nil {
+			return nil, err
+		}
+	case cert != nil:
+		if key, err = readKey(keyPath); err != nil {
+			return nil, err
+		}
+	default:
+		_, priv, err := ed25519.GenerateKey(rand.Reader)
+		if err != nil {
+			return nil, err
+		}
+		if err := os.MkdirAll(dir, 0o700); err != nil {
+			return nil, err
+		}
+		kder, _ := x509.MarshalPKCS8PrivateKey(priv)
+		if err := os.WriteFile(keyPath, pem.EncodeToMemory(&pem.Block{Type: "PRIVATE KEY", Bytes: kder}), 0o600); err != nil {
+			return nil, err
+		}
+		key = priv
+	}
+	ca := &CA{Cert: cert, CertPEM: cb, key: key}
+	if cert == nil {
+		if ca.Cert, ca.CertPEM, err = selfSigned(key); err != nil {
+			return nil, err
+		}
+		if err := os.MkdirAll(dir, 0o700); err != nil {
+			return nil, err
+		}
+		if err := os.WriteFile(certPath, ca.CertPEM, 0o644); err != nil { //nolint:gosec // G306: a public certificate
+			return nil, err
+		}
+	}
+	if bao != nil {
+		_, err := os.Stat(keyPath)
+		ca.KeyFileLeft = err == nil
+	}
+	return ca, nil
+}
+
+// readKey reads the CA key from its file.
+func readKey(path string) (ed25519.PrivateKey, error) {
+	kb, err := os.ReadFile(path)
 	if err != nil {
 		return nil, err
 	}
+	kp, _ := pem.Decode(kb)
+	if kp == nil {
+		return nil, errors.New("bad ca.key")
+	}
+	k, err := x509.ParsePKCS8PrivateKey(kp.Bytes)
+	if err != nil {
+		return nil, err
+	}
+	priv, ok := k.(ed25519.PrivateKey)
+	if !ok {
+		return nil, errors.New("ca.key is not an Ed25519 key")
+	}
+	return priv, nil
+}
+
+// selfSigned makes the CA certificate for a key.
+func selfSigned(key crypto.Signer) (*x509.Certificate, []byte, error) {
 	tmpl := &x509.Certificate{
 		SerialNumber:          serial(),
 		Subject:               pkix.Name{CommonName: "broker machine CA"},
@@ -65,23 +125,15 @@ func LoadOrCreateCA(dir string) (*CA, error) {
 		BasicConstraintsValid: true,
 		KeyUsage:              x509.KeyUsageCertSign | x509.KeyUsageCRLSign,
 	}
-	der, err := x509.CreateCertificate(rand.Reader, tmpl, tmpl, pub, priv)
+	der, err := x509.CreateCertificate(rand.Reader, tmpl, tmpl, key.Public(), key)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
-	certPEM := pem.EncodeToMemory(&pem.Block{Type: "CERTIFICATE", Bytes: der})
-	kder, _ := x509.MarshalPKCS8PrivateKey(priv)
-	if err := os.MkdirAll(dir, 0o700); err != nil {
-		return nil, err
+	cert, err := x509.ParseCertificate(der)
+	if err != nil {
+		return nil, nil, err
 	}
-	if err := os.WriteFile(keyPath, pem.EncodeToMemory(&pem.Block{Type: "PRIVATE KEY", Bytes: kder}), 0o600); err != nil {
-		return nil, err
-	}
-	if err := os.WriteFile(certPath, certPEM, 0o644); err != nil { //nolint:gosec // G306: a public certificate
-		return nil, err
-	}
-	cert, _ := x509.ParseCertificate(der)
-	return &CA{Cert: cert, CertPEM: certPEM, key: priv}, nil
+	return cert, pem.EncodeToMemory(&pem.Block{Type: "CERTIFICATE", Bytes: der}), nil
 }
 
 // Fingerprint is the pin a setup command carries: base32 of SHA-256 over the CA certificate, first 16 chars.
@@ -139,8 +191,9 @@ func (ca *CA) ClientCert(machineID string, pub ed25519.PublicKey) ([]byte, error
 }
 
 // RelayToken signs a relay token (ADR 0007) with the CA key, apart from certificates by the token's own domain
-// prefix. Every paired computer pinned this CA, so each can check the token.
-func (ca *CA) RelayToken(c relaytoken.Claims) string { return relaytoken.Sign(ca.key, c) }
+// prefix. Every paired computer pinned this CA, so each can check the token. It fails only when the key is in
+// OpenBao and OpenBao does not sign.
+func (ca *CA) RelayToken(c relaytoken.Claims) (string, error) { return relaytoken.Sign(ca.key, c) }
 
 // Pool returns a cert pool holding only this CA.
 func (ca *CA) Pool() *x509.CertPool {

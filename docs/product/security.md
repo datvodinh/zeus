@@ -121,7 +121,9 @@ sequenceDiagram
   B-->>D: HelloResult {machine, renewed cert}
 ```
 
-- Each workspace has its own CA (`ca.pem`/`ca.key`, Ed25519, 10 years). The daemon listener's server cert for that
+- Each workspace has its own CA (`ca.pem`/`ca.key`, Ed25519, 10 years). With OpenBao (`-bao`,
+  [run-a-broker.md](run-a-broker.md#openbao)) its key is in OpenBao's Transit engine and never on the broker's disk:
+  the broker builds what the CA signs and OpenBao signs it, each signature a line in OpenBao's audit log. The daemon listener's server cert for that
   workspace and every one of its machines' client certs are signed by it, so a certificate from one workspace is
   nothing in another. A machine names its workspace's CA in the TLS server name and checks that the broker's
   certificate is a server's from that CA ([architecture.md](architecture.md#workspaces)).

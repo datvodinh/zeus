@@ -52,7 +52,8 @@ type Config struct {
 	Migrate bool
 	// Blobs names the S3 bucket sealed blobs go to; the zero value keeps them in the data folder.
 	Blobs blob.S3
-	// VaultKeys say where the keys that seal stored credentials are: a file in the data folder, or OpenBao.
+	// VaultKeys say where the keys that seal stored credentials and the machine CA's key are: files in the data
+	// folder, or OpenBao.
 	VaultKeys lease.Keys
 	// Timing knobs (tests shorten them).
 	HeartbeatEvery time.Duration
@@ -211,9 +212,16 @@ func Open(ctx context.Context, workspace string, cfg Config, h Shared) (*Server,
 		return nil, err
 	}
 	q := store.New(pool)
-	ca, err := pairing.LoadOrCreateCA(cfg.DataDir)
+	var caKey *pairing.Transit
+	if k := cfg.VaultKeys; k.Addr != "" {
+		caKey = &pairing.Transit{Addr: k.Addr, TokenFile: k.TokenFile, Mount: k.Mount, Key: "ca-" + workspace}
+	}
+	ca, err := pairing.OpenCA(ctx, cfg.DataDir, caKey)
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("machine CA: %w", err)
+	}
+	if ca.KeyFileLeft {
+		logger.Warn("the machine CA's key is in OpenBao and ca.key is not read any more: move the file off this computer, or delete it")
 	}
 	leaser, err := lease.Open(ctx, cfg.DataDir, workspace, cfg.VaultKeys, q)
 	if err != nil {

@@ -2,7 +2,7 @@
 # Sets OpenBao up for the broker. Safe to run on every start: each step is skipped once done.
 #
 #   1. Initializes a new server (the static seal unseals it) and saves the recovery key and root token.
-#   2. Mounts Transit (the keys that seal credentials) and KV (the broker's own secrets, secret/broker).
+#   2. Mounts Transit (the keys that seal credentials, the machine CA's keys) and KV (the broker's own secrets, secret/broker).
 #   3. Writes the broker's policy and AppRole, and the role id and secret id the OpenBao Agent signs in with.
 #   4. With BAO_DEV_TOKEN set (the dev stack only), makes that fixed token for a broker run from a shell.
 #
@@ -78,6 +78,18 @@ path "transit/encrypt/broker-*" {
 }
 path "transit/decrypt/broker-*" {
   capabilities = ["update"]
+}
+# The machine CA's key of each workspace (ca-<workspace>): the broker makes it, or takes in the one a data folder
+# held (sealed for the wrapping key), reads its public half and has OpenBao sign with it. No path here exports a
+# key, backs one up or deletes one.
+path "transit/keys/ca-*" {
+  capabilities = ["create", "read", "update"]
+}
+path "transit/sign/ca-*" {
+  capabilities = ["update"]
+}
+path "transit/wrapping_key" {
+  capabilities = ["read"]
 }
 path "secret/data/broker" {
   capabilities = ["read"]

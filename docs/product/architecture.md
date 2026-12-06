@@ -14,7 +14,7 @@
 | Desktop shell | `apps/desktop/src-tauri` (Tauri 2) | Windows and Linux | Wraps the web build |
 | Apple apps | `apps/apple` (SwiftUI, Tuist) | iPhone, iPad, Mac | Native UI over the same core |
 | Postgres | `deploy/compose.yaml`, `deploy/prod` | Next to the broker | All durable state |
-| OpenBao (optional) | `deploy/compose.yaml`, `deploy/prod` | Next to the broker | Holds the keys that seal stored credentials, and the broker's own secrets |
+| OpenBao (optional) | `deploy/compose.yaml`, `deploy/prod` | Next to the broker | Holds the keys that seal stored credentials, the machine CA's key, and the broker's own secrets |
 | S3 bucket (optional) | SeaweedFS in `deploy/compose.yaml` and `deploy/prod`, or your own | Next to the broker or elsewhere | The broker's sealed blobs |
 | LiveKit (optional) | `deploy/compose.yaml` | Next to the broker | WebRTC video for live screens |
 
@@ -565,19 +565,25 @@ setup token of the first workspace and the mail outbox are the broker's:
 
 | File | What | Sensitivity |
 | --- | --- | --- |
-| `ca.pem`, `ca.key` | Machine CA (Ed25519, 10 years). Signs the daemon listener cert and every machine cert | `ca.key` is critical: it mints machine identities |
+| `ca.pem`, `ca.key` | Machine CA (Ed25519, 10 years). Signs the daemon listener cert, every machine cert and relay tokens. `ca.key` is not there when the keys are in OpenBao (`-bao`) | `ca.key` is critical: it mints machine identities |
 | `vault.key` | 32-byte AES-256-GCM key that seals every credential in Postgres. Not there when the keys are in OpenBao (`-bao`) | Critical: with a database dump it opens every secret |
 | `blobs/blob.key`, `blobs/` | Key for per-project sealing, and the sealed blobs (checkpoints, covers, project files). With a bucket (`-s3`) the sealed blobs are there and only the key is here | Critical for checkpoint and project file contents |
 | `owner-setup-token` | Claims the workspace while no owner exists | Critical until the owner exists |
 | `mail-outbox.jsonl` | Sign-in codes when no SMTP is configured | High while codes are fresh |
 
-Two of these can live outside the data folder ([run-a-broker.md](run-a-broker.md#openbao)):
+Three of these can live outside the data folder ([run-a-broker.md](run-a-broker.md#openbao)):
 
 - **The vault's key in OpenBao** (`broker/vault`, `Transit`). The key that seals a workspace's credentials is a
   Transit key (`broker-<workspace id>`) that never leaves OpenBao. The broker posts a value with the row's
   `kind/name/env` as associated data and stores what comes back (`vault:v1:…`) in `credentials.value_sealed`; opening
   is the same call the other way. A value sealed under `vault.key` is told apart by its first bytes, and the first
   start with OpenBao seals every such value again under the OpenBao key.
+- **The machine CA's key in OpenBao** (`broker/pairing`, `Transit`). The CA key of a workspace is an Ed25519
+  Transit key (`ca-<workspace id>`) that never leaves OpenBao. The broker builds a certificate or a relay token
+  and the CA signs through a signer that posts the bytes to `transit/sign` and gets the signature back, with the
+  version of the key `ca.pem` names. A new CA's key is made in OpenBao. A CA whose key was `ca.key` has it taken in
+  at the first start with OpenBao (`transit/keys/…/import`: the key sealed with AES key wrap under a one-time key,
+  that key sealed for OpenBao's RSA wrapping key), so the CA and every computer's pin of it stay the same.
 - **Sealed blobs in an S3 bucket** (`project/blob`, `OpenS3`). The store seals a blob to a temporary file as before,
   then uploads it under `<workspace id>/<name>` and removes the file; a read streams the object back through the
   same opening. The bucket sees ciphertext only. The first start with a bucket uploads what is in `blobs/objects`.

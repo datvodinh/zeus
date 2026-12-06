@@ -19,7 +19,7 @@ import (
 
 // Signer signs relay tokens with the key every paired computer can check (the broker CA).
 type Signer interface {
-	RelayToken(c relaytoken.Claims) string
+	RelayToken(c relaytoken.Claims) (string, error)
 }
 
 // Service is the relay.
@@ -104,9 +104,12 @@ func (s *Service) To(ctx context.Context, user, machine, project string, call *p
 		return nil, err
 	}
 	id := ids.New("rl")
-	token := s.signer.RelayToken(relaytoken.Claims{
+	token, err := s.signer.RelayToken(relaytoken.Claims{
 		ID: id, User: user, Machine: d.ID, Project: project, Sum: relaytoken.Sum(body), ExpMs: time.Now().Add(relaytoken.Life).UnixMilli(),
 	})
+	if err != nil {
+		return nil, &wire.Error{Code: "unavailable", Message: "the broker could not sign the call for the project's computer", Reason: "signer"}
+	}
 	w := waiter{machine: d.ID, answer: make(chan *pb.RelayReply, 1)}
 	s.mu.Lock()
 	s.waiting[id] = w

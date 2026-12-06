@@ -61,7 +61,7 @@ func main() {
 	flag.DurationVar(&cfg.LoginRenewEvery, "login-renew", dur("BROKER_LOGIN_RENEW", 24*time.Hour), "renew a shared sign-in at least this often")
 	flag.Int64Var(&cfg.CheckpointMaxBytes, "checkpoint-max", num("BROKER_CHECKPOINT_MAX_BYTES", 200<<20), "largest checkpoint a move carries; bigger asks to push a work branch")
 	flag.DurationVar(&cfg.CheckpointKeep, "checkpoint-keep", dur("BROKER_CHECKPOINT_KEEP", 7*24*time.Hour), "keep a resolved thread's checkpoints this long")
-	flag.StringVar(&cfg.VaultKeys.Addr, "bao", env("BROKER_BAO_ADDR", ""), "OpenBao address: keep the keys that seal credentials in its Transit engine instead of vault.key")
+	flag.StringVar(&cfg.VaultKeys.Addr, "bao", env("BROKER_BAO_ADDR", ""), "OpenBao address: keep the keys that seal credentials and the machine CA's key in its Transit engine instead of vault.key and ca.key")
 	flag.StringVar(&cfg.VaultKeys.TokenFile, "bao-token-file", env("BROKER_BAO_TOKEN_FILE", ""), "file holding the broker's OpenBao token")
 	flag.StringVar(&cfg.VaultKeys.Mount, "bao-transit", env("BROKER_BAO_TRANSIT", "transit"), "where OpenBao's Transit engine is mounted")
 	flag.StringVar(&cfg.Blobs.Endpoint, "s3", env("BROKER_S3_ENDPOINT", ""), "S3 server URL: keep sealed blobs in a bucket instead of the data folder")

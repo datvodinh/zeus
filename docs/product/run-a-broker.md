@@ -63,7 +63,7 @@ self-update, build them with the version and release key and sign the folder ([m
 | `-pull-poll` | `BROKER_PULL_POLL` | `1m` | Ask GitHub about an open pull request this often while an app shows a chat or thread that names it |
 | `-pull-idle` | `BROKER_PULL_IDLE` | `10m` | The same otherwise |
 | `-checkpoint-keep` | `BROKER_CHECKPOINT_KEEP` | `168h` | Keep a resolved thread's checkpoints this long |
-| `-bao` | `BROKER_BAO_ADDR` | none | OpenBao's address: the keys that seal credentials stay in its Transit engine instead of `vault.key` ([OpenBao](#openbao)) |
+| `-bao` | `BROKER_BAO_ADDR` | none | OpenBao's address: the keys that seal credentials and the machine CA's key stay in its Transit engine instead of `vault.key` and `ca.key` ([OpenBao](#openbao)) |
 | `-bao-token-file` | `BROKER_BAO_TOKEN_FILE` | none | File with the broker's OpenBao token, read on every call. Needed with `-bao` |
 | `-bao-transit` | `BROKER_BAO_TRANSIT` | `transit` | Where the Transit engine is mounted |
 | `-s3` | `BROKER_S3_ENDPOINT` | none | S3 server URL: sealed blobs go to a bucket instead of `<data>/blobs` ([S3](#s3)) |
@@ -97,7 +97,7 @@ Designed, not built ([ADR 0009](../engineering/adr/0009-git-is-the-source-of-tru
 is optional and holds only the key that seals them.
 
 [OpenBao](https://openbao.org) is an open source secrets manager (the fork of HashiCorp Vault under the Linux
-Foundation). The broker can use it for two things. Only the broker talks to it: machines never do, and who gets
+Foundation). The broker can use it for three things. Only the broker talks to it: machines never do, and who gets
 which secret is still decided by the broker's leases and grants ([security.md](security.md#secrets-the-vault-and-leases)).
 
 - **The keys that seal credentials.** With `-bao`, every stored credential is sealed by a key in OpenBao's Transit
@@ -105,6 +105,10 @@ which secret is still decided by the broker's leases and grants ([security.md](s
   sends a value to be sealed or opened, and the sealed value stays in Postgres as before. `vault.key` is not made.
   OpenBao's audit log has every time a credential was sealed or opened (the stacks turn it on, in
   `deploy/openbao/server.hcl`: OpenBao takes audit devices from its config file only, not over its API).
+- **The machine CA's key.** With `-bao`, the key of each workspace's CA is an Ed25519 key in the same Transit engine
+  (`ca-<workspace id>`) and never leaves OpenBao either. The broker still builds every certificate (its daemon
+  listener's, each computer's 24-hour one) and every relay token, and OpenBao signs it: one line in the audit log
+  for each. `ca.key` is not made; `ca.pem`, the public certificate, stays in the data folder.
 - **The broker's own secrets.** The settings above that are secrets (GitHub, SMTP, LiveKit, Apple, S3 keys) can
   live in OpenBao's KV store. An OpenBao Agent beside the broker writes them to a file and the broker reads it
   (`BROKER_ENV_FILE`). The production stack sets this up; `bao kv patch secret/broker KEY=value` adds one, and a
@@ -115,18 +119,28 @@ What to know before turning it on:
 - **A broker that used `vault.key` moves by itself.** On the first start with `-bao` it opens every credential with
   `vault.key`, seals it with the OpenBao key and stores it again. After that start `vault.key` seals nothing and
   can be deleted. Starting with `-bao` and credentials still under a `vault.key` that is gone stops the broker.
-- **There is no way back built in.** A credential sealed by OpenBao opens only with OpenBao. Without `-bao` the
-  broker cannot read it.
-- **OpenBao must be up for a secret to be leased.** The broker checks it at start and stops if OpenBao refuses or
-  does not answer. While OpenBao is down a run that needs a stored key does not get it; everything else goes on.
+- **A broker that used `ca.key` moves by itself too.** On the first start with `-bao` it sends the key to OpenBao,
+  sealed for OpenBao's own wrapping key, and from then on does not read the file. The CA is the same, so every
+  paired computer stays paired. The broker does not delete `ca.key`: at every start it says the file is left over,
+  until you move it off the computer (as the one copy outside OpenBao) or delete it. Starting with `-bao`, a
+  `ca.pem` and neither the key in OpenBao nor `ca.key` stops the broker.
+- **There is no way back built in.** A credential sealed by OpenBao opens only with OpenBao, and a CA key made in
+  OpenBao cannot be taken out. Without `-bao` the broker can read neither.
+- **OpenBao must be up for a secret to be leased and for anything to be signed.** The broker checks it at start
+  and stops if OpenBao refuses or does not answer. While OpenBao is down a run that needs a stored key does not
+  get it, no computer can pair or connect again (its certificate is signed at every hello), and a call to a
+  project's computer is refused; computers that are connected stay connected.
 - **The broker's token** needs only this policy (`deploy/openbao/bootstrap.sh` writes it): `create` and `update` on
-  `transit/encrypt/broker-*`, `update` on `transit/decrypt/broker-*`, and `read` on `secret/data/broker`. It cannot
-  read or export a key.
+  `transit/encrypt/broker-*`, `update` on `transit/decrypt/broker-*`, and `read` on `secret/data/broker`; for the
+  machine CA, `create`, `read` and `update` on `transit/keys/ca-*` (make the key or take one in, read its public
+  half), `update` on `transit/sign/ca-*` and `read` on `transit/wrapping_key`. It cannot read, export, back up or
+  delete a key. A broker that already runs with `-bao` under the older policy does not start until the policy has
+  the CA's paths: the stacks write it at every start, and your own OpenBao needs them added first.
 - **Unsealing is the part that matters.** OpenBao's data is useless without its seal key. The stacks use a static
   seal: a 32-byte key file that unseals OpenBao at every start with nobody present. It protects you only if it is
   kept away from OpenBao's data: on other storage and in another backup. Where a cloud KMS is at hand, use its
   seal instead (replace the `seal` stanza in `deploy/openbao/server.hcl`).
-- **Not in OpenBao:** the machine CA (`ca.key`), the blob key (`blob.key`) and the keys of sealed backups stay
+- **Not in OpenBao:** the blob key (`blob.key`) and the keys of sealed backups stay
   where they were ([gaps.md](../engineering/gaps.md)).
 
 ## S3
@@ -243,12 +257,12 @@ Apple apps list its host as the default passkey and associated-domains host (`br
 
 ## Data folder and backups
 
-`<data>` holds `ca.key`/`ca.pem`, `vault.key`, `blobs/blob.key` and the sealed checkpoints, `owner-setup-token`
+`<data>` holds `ca.pem`/`ca.key`, `vault.key`, `blobs/blob.key` and the sealed checkpoints, `owner-setup-token`
 and the mail outbox ([architecture.md](architecture.md#storage)). Back up the database and the
 data folder **separately** and keep the keys out of the database backup: the database alone is useless without
-`vault.key`, and together they open every secret. With [OpenBao](#openbao) there is no `vault.key`: back up
+`vault.key`, and together they open every secret. With [OpenBao](#openbao) there is no `vault.key` and no `ca.key`: back up
 OpenBao's data and its seal key instead, each apart from the other and from the database. With [S3](#s3) the
-sealed blobs are in the bucket and `blob.key` is still here. Losing `ca.key` means re-pairing every machine; losing `vault.key`
+sealed blobs are in the bucket and `blob.key` is still here. Losing the CA key (`ca.key`, or OpenBao's data when it is there) means re-pairing every machine; losing `vault.key`
 means re-entering every credential; losing `blob.key` loses checkpoints.
 
 A workspace beside the first keeps the same files under `<data>/workspaces/<id>/` and its rows in a schema of its

@@ -53,7 +53,7 @@ services:
       # it is published as it is, never behind Caddy. On loopback until DAEMON_BIND opens it.
       - "${DAEMON_BIND:-127.0.0.1}:${DAEMON_PORT:-8443}:8443"
     volumes:
-      # ca.key, blob.key, sealed backups, the owner's setup token. Back up apart from Postgres.
+      # ca.pem, blob.key, sealed backups, the owner's setup token. Back up apart from Postgres.
       - ./volumes/broker/data:/data
       # Daemon binaries and their signed release, from `mise run //deploy:prod:downloads`.
       - ./volumes/broker/downloads:/downloads:ro

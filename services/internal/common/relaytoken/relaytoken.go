@@ -4,6 +4,7 @@
 package relaytoken
 
 import (
+	"crypto"
 	"crypto/ed25519"
 	"crypto/sha256"
 	"encoding/base64"
@@ -41,11 +42,15 @@ func Sum(call []byte) string {
 	return hex.EncodeToString(h[:])
 }
 
-// Sign makes the token for the claims: the claims and their signature, each in base64url, joined by a dot.
-func Sign(key ed25519.PrivateKey, c Claims) string {
+// Sign makes the token for the claims: the claims and their signature, each in base64url, joined by a dot. The
+// key is an Ed25519 signer: the CA key itself, or the one that asks OpenBao to sign with it.
+func Sign(key crypto.Signer, c Claims) (string, error) {
 	body, _ := json.Marshal(c)
-	sig := ed25519.Sign(key, append([]byte(domain), body...))
-	return base64.RawURLEncoding.EncodeToString(body) + "." + base64.RawURLEncoding.EncodeToString(sig)
+	sig, err := key.Sign(nil, append([]byte(domain), body...), crypto.Hash(0))
+	if err != nil {
+		return "", err
+	}
+	return base64.RawURLEncoding.EncodeToString(body) + "." + base64.RawURLEncoding.EncodeToString(sig), nil
 }
 
 // Verify checks the signature and returns the claims. It does not check what they say: Check does.

@@ -101,10 +101,14 @@ func (s *Service) forget(ctx context.Context, machine, h string) {
 func (s *Service) seal(ctx context.Context, keeper *computers.Machine, h, ref string, to *pb.BoxKey) ([]byte, error) {
 	id := ids.New("ls")
 	m := &pb.LoginSeal{Id: id, Harness: h, Ref: ref, To: to}
-	m.Token = s.signer.RelayToken(relaytoken.Claims{
+	token, err := s.signer.RelayToken(relaytoken.Claims{
 		ID: id, User: "broker", Machine: keeper.ID, Sum: relaytoken.Sum(sealbox.SealCall(h, ref, to.Machine, to.Key)),
 		ExpMs: time.Now().Add(relaytoken.Life).UnixMilli(),
 	})
+	if err != nil {
+		return nil, err
+	}
+	m.Token = token
 	w := sealWait{machine: keeper.ID, answer: make(chan *pb.LoginSealed, 1)}
 	s.mu.Lock()
 	if s.sealing == nil {
@@ -229,9 +233,13 @@ func (s *Service) MachineRemoved(ctx context.Context, machine string) {
 
 func (s *Service) pushKeep(ctx context.Context, keeper *computers.Machine, h string, sealed []byte) {
 	id := ids.New("lk")
-	token := s.signer.RelayToken(relaytoken.Claims{
+	token, err := s.signer.RelayToken(relaytoken.Claims{
 		ID: id, User: "broker", Machine: keeper.ID, Sum: relaytoken.Sum(sealbox.KeepCall(h, sealed)), ExpMs: time.Now().Add(relaytoken.Life).UnixMilli(),
 	})
+	if err != nil {
+		// Without a token the keeper would refuse it: nothing is sent.
+		return
+	}
 	_ = keeper.Conn.Push(ctx, &pb.Event{Kind: &pb.Event_LoginKeep{LoginKeep: &pb.LoginKeep{Id: loginID(h), Harness: h, Sealed: sealed, Token: token}}})
 }
 

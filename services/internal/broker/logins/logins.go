@@ -58,7 +58,7 @@ type Config struct {
 
 // Signer signs relay tokens with the key every paired computer can check (the broker CA).
 type Signer interface {
-	RelayToken(c relaytoken.Claims) string
+	RelayToken(c relaytoken.Claims) (string, error)
 }
 
 type Service struct {
