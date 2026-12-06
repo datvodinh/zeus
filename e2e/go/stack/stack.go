@@ -56,17 +56,18 @@ func build() {
 	if errBuild != nil {
 		return
 	}
-	for _, c := range []struct{ dir, pkg, out string }{
-		{"services", "./cmd/broker", "broker"},
-		{"services", "./cmd/daemon", "daemon"},
-		{"services", "./cmd/release", "release"},
-		{"e2e/go", "./fakes/claude", "claude"},
-		{"e2e/go", "./fakes/codex", "codex"},
-		{"e2e/go", "./fakes/acp", "opencode"},
-		{"e2e/go", "./fakes/acp", "gemini"},
-		{"e2e/go", "./fakes/acp", "grok"},
+	for _, c := range []struct{ dir, pkg, out, tags string }{
+		// The broker checks its HTTP against proto/openapi (apicheck.go).
+		{"services", "./cmd/broker", "broker", "apicheck"},
+		{"services", "./cmd/daemon", "daemon", ""},
+		{"services", "./cmd/release", "release", ""},
+		{"e2e/go", "./fakes/claude", "claude", ""},
+		{"e2e/go", "./fakes/codex", "codex", ""},
+		{"e2e/go", "./fakes/acp", "opencode", ""},
+		{"e2e/go", "./fakes/acp", "gemini", ""},
+		{"e2e/go", "./fakes/acp", "grok", ""},
 	} {
-		cmd := exec.Command("go", "build", "-o", filepath.Join(binDir, c.out), c.pkg)
+		cmd := exec.Command("go", "build", "-tags", c.tags, "-o", filepath.Join(binDir, c.out), c.pkg)
 		cmd.Dir = filepath.Join(Root, c.dir)
 		if out, err := cmd.CombinedOutput(); err != nil {
 			errBuild = fmt.Errorf("%s: %w\n%s", c.out, err, out)

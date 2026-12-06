@@ -17,3 +17,7 @@ The Apple client now encodes and decodes socket frames with SwiftProtobuf types 
 (`proto/buf.gen.swift.yaml`, `mise run //apps/apple:gen`). Stream events still go through client-core, and screens
 still read its views. See `docs/product/apps.md`.
 - Event content is a `oneof`; apps render unknown kinds as `other` so older apps keep working.
+
+## Update (2026-12-06)
+The plain HTTP routes outside the sockets are specified in OpenAPI in `proto/openapi`, the one other hand-written wire
+schema ([ADR 0008](0008-openapi-for-plain-http.md)). The sockets stay in protobuf.

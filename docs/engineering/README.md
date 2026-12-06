@@ -8,6 +8,7 @@ How the repo is built, checked and released, and how we know the system works. A
 | Page | What it covers |
 | --- | --- |
 | [development.md](development.md) | Tools, codegen, naming, tests, lint and format, docs, releases, pull requests |
+| [openapi.md](openapi.md) | The OpenAPI specs of the broker's plain HTTP, and how every e2e test checks the broker and its clients against them |
 | [structure.md](structure.md) | Where code goes in every language, the size limits, where media may live, and the check that enforces them |
 | [ci.md](ci.md) | What runs on GitHub (only release and deploy) and which tests to run before you push |
 | [apple-runner.md](apple-runner.md) | The self-hosted Mac runner for the Apple workflows |
@@ -36,3 +37,4 @@ replaces.
 | [adr/0005](adr/0005-generated-code-and-boundaries.md) | Generated source is committed; boundaries are enforced by tools |
 | [adr/0006](adr/0006-structure-rules.md) | Code is grouped by feature and a check keeps it that way |
 | [adr/0007](adr/0007-coordinator-on-your-machine.md) | The coordinator and its history run on your machine; the broker is a control plane |
+| [adr/0008](adr/0008-openapi-for-plain-http.md) | OpenAPI specifies the broker's plain HTTP, checked by every e2e test |

@@ -35,6 +35,8 @@ type Broker struct {
 	env       []string
 	// owner is the browser Owner signed up with.
 	owner *Browser
+	// api is the report of the OpenAPI check (apicheck.go), nil with Options.NoAPICheck.
+	api *apiReport
 }
 
 // Options tune timing for tests.
@@ -49,6 +51,9 @@ type Options struct {
 	Env []string
 	// Args are extra broker flags.
 	Args []string
+	// NoAPICheck runs the broker without checking its HTTP against proto/openapi (the speed tests, whose numbers
+	// it would skew).
+	NoAPICheck bool
 }
 
 // StartBroker runs a broker.
@@ -75,6 +80,9 @@ func StartBroker(t testing.TB, o Options) *Broker {
 	}
 	b.extra = append(b.extra, o.Args...)
 	b.env = o.Env
+	if !o.NoAPICheck {
+		b.env = append(b.apiCheckEnv(t), o.Env...)
+	}
 	b.start()
 	return b
 }

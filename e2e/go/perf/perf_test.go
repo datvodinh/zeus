@@ -110,7 +110,7 @@ func seedThread(t *testing.T, b *stack.Broker, stream string, events int) int {
 // Opening a long thread on a new device: everything since seq 0, until the subscribe answers.
 func TestSpeedOpenLongThread(t *testing.T) {
 	gate(t)
-	b := stack.StartBroker(t, stack.Options{})
+	b := stack.StartBroker(t, stack.Options{NoAPICheck: true})
 	br, _ := b.Owner()
 	stream := "thread:th_speed"
 	n := seedThread(t, b, stream, envInt("PERF_EVENTS", 20000))
@@ -145,7 +145,7 @@ func TestSpeedOpenLongThread(t *testing.T) {
 // stream. One event per call is a streaming reply; 200 per call is a burst (a replayed spool, a fast tool loop).
 func TestSpeedIngest(t *testing.T) {
 	gate(t)
-	b := stack.StartBroker(t, stack.Options{})
+	b := stack.StartBroker(t, stack.Options{NoAPICheck: true})
 	_, app := b.Owner()
 	pr := kit.NewProject(t, app, "Speed")
 	co := b.DialCoordinator()
@@ -187,7 +187,7 @@ func TestSpeedIngest(t *testing.T) {
 // Your own message: from chat.send until the broker has answered and the message is back on the stream.
 func TestSpeedChatSend(t *testing.T) {
 	gate(t)
-	b := stack.StartBroker(t, stack.Options{})
+	b := stack.StartBroker(t, stack.Options{NoAPICheck: true})
 	_, app := b.Owner()
 	pr := kit.NewProject(t, app, "Speed")
 	var took []time.Duration
@@ -229,7 +229,7 @@ func waitSeen(t *testing.T, app *stack.App, stream string, f func(*pb.StreamEven
 // process starting, its tools connecting, the text coming back into the chat. A real model's own wait is on top.
 func TestSpeedFirstWords(t *testing.T) {
 	gate(t)
-	b := stack.StartBroker(t, stack.Options{})
+	b := stack.StartBroker(t, stack.Options{NoAPICheck: true})
 	_, app := b.Owner()
 	pr := kit.NewProject(t, app, "Speed")
 	b.StartCoordinator(`{"rules":[{"match":["chat.message"],"steps":[{"text":"Here you go."}]}]}`)
@@ -270,7 +270,7 @@ func waitFrom(t *testing.T, app *stack.App, stream string, from int, f func(*pb.
 // that answers at once.
 func TestSpeedStartThread(t *testing.T) {
 	gate(t)
-	b := stack.StartBroker(t, stack.Options{})
+	b := stack.StartBroker(t, stack.Options{NoAPICheck: true})
 	_, app := b.Owner()
 	pr := kit.NewProject(t, app, "Speed")
 	b.StartCoordinator(kit.CoordStart)
@@ -302,7 +302,7 @@ func TestSpeedStartThread(t *testing.T) {
 // Starting up: the broker until it answers /v1/health on a migrated database (the check polls every 50 ms).
 func TestSpeedStartup(t *testing.T) {
 	gate(t)
-	b := stack.StartBroker(t, stack.Options{})
+	b := stack.StartBroker(t, stack.Options{NoAPICheck: true})
 	var broker []time.Duration
 	for range 3 {
 		b.Stop()

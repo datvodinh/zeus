@@ -1,0 +1,242 @@
+openapi: 3.0.3
+info:
+  title: Broker, daemon listener
+  version: "1"
+  description: |
+    The plain HTTP routes of the broker's daemon listener (`BROKER_DAEMON_ADDR`, TLS 1.3 with the workspace's CA),
+    which only your computers call: pairing, the daemon socket, checkpoints and a run's project files. A computer
+    proves itself with its client certificate. What flows over the two sockets is in `proto/protocol/v1`.
+
+    Errors are plain text (`http.Error`), so every operation's `default` response is `text/plain`.
+
+    Every e2e test checks the broker and its daemons against this file (ADR 0008, docs/engineering/openapi.md).
+tags:
+  - name: sockets
+    description: WebSocket upgrades; what flows over them is in proto/protocol/v1
+  - name: runs
+    description: What a computer sends and fetches for a run it has
+components:
+  responses:
+    Error:
+      description: An error, in words for a person
+      content:
+        text/plain:
+          schema:
+            type: string
+    Upgrade:
+      description: The connection becomes a WebSocket
+  parameters:
+    Run:
+      name: run
+      in: path
+      required: true
+      schema:
+        type: string
+    FilePath:
+      name: path
+      in: query
+      required: true
+      description: The file's path inside the project folder
+      schema:
+        type: string
+  schemas:
+    FileRef:
+      type: object
+      required: [path, sha256, size, version]
+      properties:
+        path:
+          type: string
+        sha256:
+          type: string
+        size:
+          type: integer
+        version:
+          type: integer
+        by:
+          type: string
+        updated:
+          type: string
+        readonly:
+          type: boolean
+paths:
+  /v1/pair:
+    get:
+      operationId: pair
+      tags: [sockets]
+      summary: Join with a setup code, prove the key, wait for your approval, get a certificate
+      responses:
+        "101":
+          $ref: "#/components/responses/Upgrade"
+        default:
+          $ref: "#/components/responses/Error"
+  /v1/daemon:
+    get:
+      operationId: daemonSocket
+      tags: [sockets]
+      summary: The daemon socket. Needs the client certificate, then a signed nonce
+      responses:
+        "101":
+          $ref: "#/components/responses/Upgrade"
+        default:
+          $ref: "#/components/responses/Error"
+  /v1/checkpoints/{run}:
+    put:
+      operationId: checkpointPut
+      tags: [runs]
+      summary: Keep a checkpoint of the run's folder at a turn end
+      parameters:
+        - $ref: "#/components/parameters/Run"
+        - name: X-Checkpoint-Meta
+          in: header
+          required: true
+          description: 'Base64 of JSON: kind (git or files), pushed, dropped, changed_files, additions, deletions'
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/gzip: {}
+      responses:
+        "200":
+          description: Kept
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [id, bytes]
+                properties:
+                  id:
+                    type: string
+                  bytes:
+                    type: integer
+        default:
+          $ref: "#/components/responses/Error"
+    get:
+      operationId: checkpointGet
+      tags: [runs]
+      summary: The thread's latest checkpoint, to carry on from it on this computer
+      parameters:
+        - $ref: "#/components/parameters/Run"
+      responses:
+        "200":
+          description: The checkpoint
+          content:
+            application/gzip: {}
+        default:
+          $ref: "#/components/responses/Error"
+  /v1/files/{run}:
+    get:
+      operationId: runFiles
+      tags: [runs]
+      summary: The project folder's listing, as the run's thread sees it
+      parameters:
+        - $ref: "#/components/parameters/Run"
+      responses:
+        "200":
+          description: The listing
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [files]
+                properties:
+                  files:
+                    type: array
+                    nullable: true
+                    items:
+                      $ref: "#/components/schemas/FileRef"
+        default:
+          $ref: "#/components/responses/Error"
+  /v1/files/{run}/raw:
+    get:
+      operationId: runFileGet
+      tags: [runs]
+      summary: One file's bytes
+      parameters:
+        - $ref: "#/components/parameters/Run"
+        - $ref: "#/components/parameters/FilePath"
+      responses:
+        "200":
+          description: The file
+          content:
+            application/octet-stream: {}
+        default:
+          $ref: "#/components/responses/Error"
+    put:
+      operationId: runFilePut
+      tags: [runs]
+      summary: A file the run changed, sent at turn end
+      parameters:
+        - $ref: "#/components/parameters/Run"
+        - $ref: "#/components/parameters/FilePath"
+        - name: base
+          in: query
+          required: true
+          description: The version the run had, 0 for a new file
+          schema:
+            type: integer
+            minimum: 0
+      requestBody:
+        required: true
+        content:
+          application/octet-stream: {}
+      responses:
+        "200":
+          description: Kept. conflict says it was kept beside a newer version instead of over it
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [path, version, sha256, conflict]
+                properties:
+                  path:
+                    type: string
+                  version:
+                    type: integer
+                  sha256:
+                    type: string
+                  conflict:
+                    type: boolean
+        default:
+          $ref: "#/components/responses/Error"
+    delete:
+      operationId: runFileDelete
+      tags: [runs]
+      summary: A file the run removed
+      parameters:
+        - $ref: "#/components/parameters/Run"
+        - $ref: "#/components/parameters/FilePath"
+        - name: base
+          in: query
+          required: true
+          description: The version the run had
+          schema:
+            type: integer
+            minimum: 1
+      responses:
+        "204":
+          description: Moved to the trash
+        default:
+          $ref: "#/components/responses/Error"
+  /v1/download/{file}:
+    get:
+      operationId: download
+      tags: [sockets]
+      summary: A daemon binary or its signed release manifest, for self-update
+      parameters:
+        - name: file
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: The file
+          content:
+            application/octet-stream: {}
+        "206":
+          description: Part of the file
+          content:
+            application/octet-stream: {}
+        default:
+          $ref: "#/components/responses/Error"

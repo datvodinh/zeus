@@ -72,6 +72,7 @@ The pre-commit hook refuses a change to an existing audit or to a finished proje
 | Page | What it covers |
 | --- | --- |
 | [development.md](engineering/development.md) | Tools, codegen, naming, tests, lint and format, docs, releases, pull requests |
+| [openapi.md](engineering/openapi.md) | The OpenAPI specs of the broker's plain HTTP and the check every e2e test runs |
 | [structure.md](engineering/structure.md) | Where code goes in every language, the size limits, where media may live, and the check that enforces them |
 | [ci.md](engineering/ci.md) | What runs on GitHub (only release and deploy) and which tests to run before you push |
 | [apple-runner.md](engineering/apple-runner.md) | The self-hosted Mac runner for the Apple workflows |
@@ -101,6 +102,7 @@ commands).
 | [adr/0005](engineering/adr/0005-generated-code-and-boundaries.md) | Generated source is committed; boundaries are enforced by tools |
 | [adr/0006](engineering/adr/0006-structure-rules.md) | Code is grouped by feature and a check keeps it that way |
 | [adr/0007](engineering/adr/0007-coordinator-on-your-machine.md) | The coordinator and its history run on your machine; the broker is a control plane |
+| [adr/0008](engineering/adr/0008-openapi-for-plain-http.md) | OpenAPI specifies the broker's plain HTTP, checked by every e2e test |
 
 ## Work in flight and records
 

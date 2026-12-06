@@ -87,6 +87,14 @@ func (r *run) filesURL(base, rel string) string {
 	return u
 }
 
+// filePut is the request that sends a changed file at turn end: the bytes as they are, on the version the run had
+// (proto/openapi/daemon.yaml, runFilePut).
+func filePut(ctx context.Context, fileURL string, base int32, body io.Reader) *http.Request {
+	req, _ := http.NewRequestWithContext(ctx, http.MethodPut, fileURL+"&base="+strconv.Itoa(int(base)), body)
+	req.Header.Set("Content-Type", "application/octet-stream")
+	return req
+}
+
 // syncDown brings the copy up to date before a turn: newer files from the broker replace ones this run left
 // unchanged; a file changed here and there keeps both, the local one renamed.
 func (r *run) syncDown(ctx context.Context) {
@@ -247,7 +255,7 @@ func (r *run) syncUp(ctx context.Context) []string {
 			return nil
 		}
 		defer func() { _ = f.Close() }()
-		req, _ := http.NewRequestWithContext(ctx, http.MethodPut, r.filesURL(base, rel)+"&base="+strconv.Itoa(int(state[rel].Version)), f)
+		req := filePut(ctx, r.filesURL(base, rel), state[rel].Version, f)
 		res, err := c.Do(req)
 		if err != nil {
 			r.d.log.Warn("project file upload", "run", r.id, "path", rel, "err", err)

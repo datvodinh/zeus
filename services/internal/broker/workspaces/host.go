@@ -20,6 +20,7 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"example.com/app/services/internal/broker/apicheck"
 	"example.com/app/services/internal/broker/auth"
 	"example.com/app/services/internal/broker/github"
 	"example.com/app/services/internal/broker/push"
@@ -213,16 +214,16 @@ func (h *Host) named(serverName string) *broker.Server {
 
 // Run serves both listeners until ctx ends.
 func (h *Host) Run(ctx context.Context) error {
-	appSrv := &http.Server{Addr: h.cfg.HTTPAddr, Handler: h.appMux(), ReadHeaderTimeout: 10 * time.Second}
+	appSrv := &http.Server{Addr: h.cfg.HTTPAddr, Handler: apicheck.Wrap("app", h.appMux()), ReadHeaderTimeout: 10 * time.Second}
 	dmn := &http.Server{
 		Addr: h.cfg.DaemonAddr,
-		Handler: http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		Handler: apicheck.Wrap("daemon", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			name := ""
 			if r.TLS != nil {
 				name = r.TLS.ServerName
 			}
 			h.named(name).Daemon().ServeHTTP(w, r)
-		}),
+		})),
 		ReadHeaderTimeout: 10 * time.Second,
 		TLSConfig: &tls.Config{
 			MinVersion: tls.VersionTLS13,

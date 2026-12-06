@@ -447,7 +447,9 @@ project's chat in your time zone (`daemon/host/restoredline.go`). That time is t
 
 Hand-written schema: `proto/protocol/v1` (package `protocol.v1`). Generated into Go (`services/gen`), Rust
 (`crates/protocol`), TypeScript (`packages/protocol`) and Swift (`apps/apple/Shared/Sources/Wire/gen`). The socket
-carries **protojson** text frames.
+carries **protojson** text frames. The plain HTTP routes outside the sockets (sign-in, files, checkpoints, pairing,
+install) are specified in OpenAPI, `proto/openapi/app.yaml` and `daemon.yaml`, and every e2e test checks the broker
+and its clients against them ([openapi.md](../engineering/openapi.md)).
 
 | File | Contents |
 | --- | --- |

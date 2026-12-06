@@ -93,6 +93,15 @@ description = "End-to-end: real broker, coordinator and daemons with the fake ha
 dir = "e2e/go"
 run = "go test -count=1 -p 1 -timeout 20m ./..."
 
+[tasks."e2e:openapi"]
+description = "End-to-end under the OpenAPI check, then fail if any operation in proto/openapi went undriven (docs/engineering/openapi.md)"
+run = [
+  "rm -rf \"${TMPDIR:-/tmp}/e2e-openapi\"",
+  "E2E_OPENAPI_COVER=\"${TMPDIR:-/tmp}/e2e-openapi\" mise run e2e:go",
+  "E2E_OPENAPI_COVER=\"${TMPDIR:-/tmp}/e2e-openapi\" mise run e2e:web",
+  "cd e2e/go && E2E_OPENAPI_COVER=\"${TMPDIR:-/tmp}/e2e-openapi\" E2E_OPENAPI_CHECK=1 go test -count=1 -run TestEverySpecOperationIsDriven ./openapi",
+]
+
 [tasks.perf]
 description = "Speed tests: time the paths people wait on against the real binaries (docs/engineering/performance.md)"
 dir = "e2e/go"

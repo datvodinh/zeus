@@ -40,7 +40,9 @@ mise run //apps/apple:open   # macOS only: build core, generate Xcode project
 
 ## Rules
 
-- Wire types change only in `proto/`, then `mise run gen`. Never hand-edit `services/gen`, `crates/protocol/src/gen`,
+- Wire types change only in `proto/`, then `mise run gen`. A plain HTTP route outside the sockets changes its OpenAPI
+  spec in `proto/openapi/` in the same pull request: every e2e broker checks itself and its clients against it
+  (`docs/engineering/openapi.md`, ADR 0008). Never hand-edit `services/gen`, `crates/protocol/src/gen`,
   `packages/protocol/src/gen`, `packages/tokens/tokens.gen.css`, `*.gen.ts`, `*.gen.swift`, `Shared/Sources/CoreFFI/gen` or `internal/db/gen/store`.
 - A contract change is one pull request: edit `proto/` or `design/`, run gen, update every platform.
 - Import boundaries are enforced by depguard and Oxlint (ADR 0005). Only `lease` imports `vault`; harness adapters never

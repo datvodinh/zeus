@@ -1,0 +1,965 @@
+openapi: 3.0.3
+info:
+  title: Broker, app listener
+  version: "1"
+  description: |
+    The plain HTTP routes of the broker's app listener (`BROKER_HTTP_ADDR`): sign-in, the app and tunnel sockets,
+    project files, covers, backups and the install scripts. Everything an app says once signed in goes over the
+    socket at `/v1/ws`, whose frames are specified in `proto/protocol/v1`, not here.
+
+    The web app's static files at `/` are not part of this spec. Errors are plain text (`http.Error`), so every
+    operation's `default` response is `text/plain`.
+
+    Every e2e test checks the broker and its clients against this file (ADR 0008, docs/engineering/openapi.md).
+tags:
+  - name: auth
+    description: Sign-in, passkeys, step-up and the native apps' handoff. No session needed unless the operation says so
+  - name: sockets
+    description: WebSocket upgrades; what flows over them is in proto/protocol/v1
+  - name: files
+    description: Project files, thread covers and step pictures, for a signed-in app
+  - name: install
+    description: Install scripts, daemon binaries and health, for anyone
+components:
+  securitySchemes:
+    session:
+      type: apiKey
+      in: cookie
+      name: app_session
+      description: The session cookie a sign-in sets. A session still waiting for its passkey is not enough
+  responses:
+    Error:
+      description: An error, in words for a person
+      content:
+        text/plain:
+          schema:
+            type: string
+    Redirect:
+      description: Goes on to another page
+      headers:
+        Location:
+          required: true
+          schema:
+            type: string
+    Upgrade:
+      description: The connection becomes a WebSocket
+    Ok:
+      description: Done
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Ok"
+  schemas:
+    Ok:
+      type: object
+      required: [ok]
+      properties:
+        ok:
+          type: boolean
+          enum: [true]
+    AuthState:
+      type: object
+      required: [setup, signedIn, name, providers]
+      properties:
+        setup:
+          type: boolean
+          description: No owner yet
+        signedIn:
+          type: boolean
+        name:
+          type: string
+        providers:
+          type: object
+          required: [email, github, apple]
+          properties:
+            email:
+              type: boolean
+            github:
+              type: boolean
+            apple:
+              type: boolean
+        needPasskey:
+          type: boolean
+          description: Signed in with a first factor; the passkey step is still owed
+        passkeys:
+          type: integer
+        deviceKey:
+          type: boolean
+        email:
+          type: string
+        github:
+          type: string
+          description: The GitHub login, empty when none is linked
+        apple:
+          type: boolean
+    CredentialOptions:
+      type: object
+      description: WebAuthn options for navigator.credentials (go-webauthn's CredentialCreation or CredentialAssertion)
+      required: [publicKey]
+      properties:
+        publicKey:
+          type: object
+          required: [challenge]
+          properties:
+            challenge:
+              type: string
+        mediation:
+          type: string
+    Attestation:
+      type: object
+      description: A new passkey, as WebAuthn's JSON encoding of a PublicKeyCredential (base64url fields)
+      required: [id, rawId, type, response]
+      properties:
+        id:
+          type: string
+        rawId:
+          type: string
+        type:
+          type: string
+          enum: [public-key]
+        authenticatorAttachment:
+          type: string
+        clientExtensionResults:
+          type: object
+        response:
+          type: object
+          required: [clientDataJSON, attestationObject]
+          properties:
+            clientDataJSON:
+              type: string
+            attestationObject:
+              type: string
+            transports:
+              type: array
+              items:
+                type: string
+    Assertion:
+      type: object
+      description: A passkey's signature, as WebAuthn's JSON encoding of a PublicKeyCredential (base64url fields)
+      required: [id, rawId, type, response]
+      properties:
+        id:
+          type: string
+        rawId:
+          type: string
+        type:
+          type: string
+          enum: [public-key]
+        authenticatorAttachment:
+          type: string
+        clientExtensionResults:
+          type: object
+        response:
+          type: object
+          required: [clientDataJSON, authenticatorData, signature]
+          properties:
+            clientDataJSON:
+              type: string
+            authenticatorData:
+              type: string
+            signature:
+              type: string
+            userHandle:
+              type: string
+              nullable: true
+    SignedIn:
+      type: object
+      required: [ok, needPasskey]
+      properties:
+        ok:
+          type: boolean
+          enum: [true]
+        needPasskey:
+          type: boolean
+          description: The session waits for the passkey step before it is a full one
+  parameters:
+    Native:
+      name: native
+      in: query
+      description: The URL scheme of the app that started the sign-in; the result goes back to it with a redeem code
+      schema:
+        type: string
+    Setup:
+      name: setup
+      in: query
+      description: The setup token, when this sign-in claims a workspace
+      schema:
+        type: string
+    ProjectPath:
+      name: project
+      in: path
+      required: true
+      schema:
+        type: string
+    ThreadPath:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: string
+    FilePath:
+      name: path
+      in: query
+      required: true
+      description: The file's path inside the project folder
+      schema:
+        type: string
+    FileVersion:
+      name: v
+      in: query
+      description: A version of the file; the current one when left out
+      schema:
+        type: integer
+        minimum: 0
+  headers:
+    CacheControl:
+      schema:
+        type: string
+paths:
+  /v1/auth/state:
+    get:
+      operationId: authState
+      tags: [auth]
+      summary: Whether there is an owner, who is signed in, and which sign-ins the broker offers
+      responses:
+        "200":
+          description: The sign-in state
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthState"
+        default:
+          $ref: "#/components/responses/Error"
+  /v1/auth/register/begin:
+    post:
+      operationId: registerBegin
+      tags: [auth]
+      summary: Start making a passkey, for the first owner (with the setup token) or the signed-in owner
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+                setupToken:
+                  type: string
+      responses:
+        "200":
+          description: The options for navigator.credentials.create; a ceremony cookie is set
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CredentialOptions"
+        default:
+          $ref: "#/components/responses/Error"
+  /v1/auth/register/finish:
+    post:
+      operationId: registerFinish
+      tags: [auth]
+      summary: Finish the passkey and start a session
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Attestation"
+      responses:
+        "200":
+          description: Signed in. The owner's first passkey comes with eight recovery codes
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [ok, recoveryCodes]
+                properties:
+                  ok:
+                    type: boolean
+                    enum: [true]
+                  recoveryCodes:
+                    type: array
+                    nullable: true
+                    items:
+                      type: string
+        default:
+          $ref: "#/components/responses/Error"
+  /v1/auth/login/begin:
+    post:
+      operationId: loginBegin
+      tags: [auth]
+      summary: Start a passkey sign-in
+      responses:
+        "200":
+          description: The options for navigator.credentials.get; a ceremony cookie is set
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CredentialOptions"
+        default:
+          $ref: "#/components/responses/Error"
+  /v1/auth/login/finish:
+    post:
+      operationId: loginFinish
+      tags: [auth]
+      summary: Finish a passkey sign-in, or the passkey step of one that began with another factor
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Assertion"
+      responses:
+        "200":
+          description: Signed in
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [ok, name]
+                properties:
+                  ok:
+                    type: boolean
+                    enum: [true]
+                  name:
+                    type: string
+        default:
+          $ref: "#/components/responses/Error"
+  /v1/auth/recover:
+    post:
+      operationId: recover
+      tags: [auth]
+      summary: Sign in with a recovery code, which is then used up
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [code]
+              properties:
+                code:
+                  type: string
+      responses:
+        "200":
+          $ref: "#/components/responses/Ok"
+        default:
+          $ref: "#/components/responses/Error"
+  /v1/auth/logout:
+    post:
+      operationId: logout
+      tags: [auth]
+      summary: End the session
+      responses:
+        "200":
+          $ref: "#/components/responses/Ok"
+        default:
+          $ref: "#/components/responses/Error"
+  /v1/auth/email/start:
+    post:
+      operationId: emailStart
+      tags: [auth]
+      summary: Mail a six-digit code to the owner's address, or to a new owner's with the setup token
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email]
+              properties:
+                email:
+                  type: string
+                setupToken:
+                  type: string
+                name:
+                  type: string
+      responses:
+        "200":
+          $ref: "#/components/responses/Ok"
+        default:
+          $ref: "#/components/responses/Error"
+  /v1/auth/email/finish:
+    post:
+      operationId: emailFinish
+      tags: [auth]
+      summary: Sign in with the mailed code
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, code]
+              properties:
+                email:
+                  type: string
+                code:
+                  type: string
+                name:
+                  type: string
+      responses:
+        "200":
+          description: Signed in, perhaps still owing the passkey step
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SignedIn"
+        default:
+          $ref: "#/components/responses/Error"
+  /v1/auth/github/start:
+    get:
+      operationId: githubStart
+      tags: [auth]
+      summary: Go to GitHub to sign in, or to connect GitHub for the signed-in owner
+      parameters:
+        - $ref: "#/components/parameters/Setup"
+        - $ref: "#/components/parameters/Native"
+        - name: connect
+          in: query
+          description: 1 to connect GitHub for the signed-in owner instead of signing in
+          schema:
+            type: string
+            enum: ["1"]
+      responses:
+        "302":
+          $ref: "#/components/responses/Redirect"
+        default:
+          $ref: "#/components/responses/Error"
+  /v1/auth/github/callback:
+    get:
+      operationId: githubCallback
+      tags: [auth]
+      summary: Where GitHub sends the browser back
+      parameters:
+        - name: state
+          in: query
+          schema:
+            type: string
+        - name: code
+          in: query
+          schema:
+            type: string
+      responses:
+        "303":
+          description: Back to the app with the result in the address (`/#auth=ok`, `passkey`, `linked:github` or `error:…`), or to the native app's scheme with a redeem code
+          headers:
+            Location:
+              required: true
+              schema:
+                type: string
+        default:
+          $ref: "#/components/responses/Error"
+  /v1/auth/apple/start:
+    get:
+      operationId: appleStart
+      tags: [auth]
+      summary: Go to Apple to sign in, or to link Apple for the signed-in owner
+      parameters:
+        - $ref: "#/components/parameters/Setup"
+        - $ref: "#/components/parameters/Native"
+      responses:
+        "302":
+          $ref: "#/components/responses/Redirect"
+        default:
+          $ref: "#/components/responses/Error"
+  /v1/auth/apple/callback:
+    post:
+      operationId: appleCallback
+      tags: [auth]
+      summary: Where Apple posts the answer back (response_mode form_post)
+      requestBody:
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              properties:
+                state:
+                  type: string
+                code:
+                  type: string
+                user:
+                  type: string
+                  description: JSON with the person's name, on the first sign-in only
+      responses:
+        "303":
+          description: Back to the app with the result in the address, as for GitHub
+          headers:
+            Location:
+              required: true
+              schema:
+                type: string
+        default:
+          $ref: "#/components/responses/Error"
+  /v1/auth/stepup/begin:
+    post:
+      operationId: stepUpBegin
+      tags: [auth]
+      summary: Start a step-up with a passkey before a production approval
+      security:
+        - session: []
+      responses:
+        "200":
+          description: The options for navigator.credentials.get, or none when the owner has no passkey
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  none:
+                    type: boolean
+                    enum: [true]
+                  publicKey:
+                    type: object
+                  mediation:
+                    type: string
+        default:
+          $ref: "#/components/responses/Error"
+  /v1/auth/stepup/finish:
+    post:
+      operationId: stepUpFinish
+      tags: [auth]
+      summary: Finish the step-up; the session is stepped up for two minutes
+      security:
+        - session: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Assertion"
+      responses:
+        "200":
+          $ref: "#/components/responses/Ok"
+        default:
+          $ref: "#/components/responses/Error"
+  /v1/auth/device/enroll:
+    post:
+      operationId: deviceEnroll
+      tags: [auth]
+      summary: Give the session a device key (P-256) that can step it up instead of a passkey
+      security:
+        - session: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [publicKey]
+              properties:
+                publicKey:
+                  type: string
+                  description: The uncompressed P-256 point, base64url
+      responses:
+        "200":
+          $ref: "#/components/responses/Ok"
+        default:
+          $ref: "#/components/responses/Error"
+  /v1/auth/device/begin:
+    post:
+      operationId: deviceBegin
+      tags: [auth]
+      summary: A challenge for the device key to sign
+      security:
+        - session: []
+      responses:
+        "200":
+          description: The challenge, valid for two minutes
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [challenge, rpId]
+                properties:
+                  challenge:
+                    type: string
+                  rpId:
+                    type: string
+        default:
+          $ref: "#/components/responses/Error"
+  /v1/auth/device/finish:
+    post:
+      operationId: deviceFinish
+      tags: [auth]
+      summary: Step the session up with the device key's signature
+      security:
+        - session: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [signature]
+              properties:
+                signature:
+                  type: string
+                  description: ASN.1 ECDSA signature, base64url
+      responses:
+        "200":
+          $ref: "#/components/responses/Ok"
+        default:
+          $ref: "#/components/responses/Error"
+  /.well-known/apple-app-site-association:
+    get:
+      operationId: appSiteAssociation
+      tags: [auth]
+      summary: Lets the Apple apps use passkeys for this host and open its links
+      responses:
+        "200":
+          description: The association file
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [webcredentials, applinks]
+                properties:
+                  webcredentials:
+                    type: object
+                  applinks:
+                    type: object
+        default:
+          $ref: "#/components/responses/Error"
+  /v1/auth/native/ticket:
+    post:
+      operationId: nativeTicket
+      tags: [auth]
+      summary: A one-time ticket that opens the app's session in a browser sheet (five minutes)
+      responses:
+        "200":
+          description: The ticket
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [ticket]
+                properties:
+                  ticket:
+                    type: string
+        default:
+          $ref: "#/components/responses/Error"
+  /v1/auth/native/enter:
+    get:
+      operationId: nativeEnter
+      tags: [auth]
+      summary: Open the ticket's session in the sheet, then go on to an auth page
+      parameters:
+        - name: ticket
+          in: query
+          required: true
+          schema:
+            type: string
+        - name: next
+          in: query
+          required: true
+          description: A path under /v1/auth/
+          schema:
+            type: string
+      responses:
+        "302":
+          $ref: "#/components/responses/Redirect"
+        default:
+          $ref: "#/components/responses/Error"
+  /v1/auth/native/redeem:
+    post:
+      operationId: nativeRedeem
+      tags: [auth]
+      summary: Turn a redeem code from the sheet into the app's own session
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [redeem]
+              properties:
+                redeem:
+                  type: string
+      responses:
+        "200":
+          description: Signed in, perhaps still owing the passkey step
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SignedIn"
+        default:
+          $ref: "#/components/responses/Error"
+  /v1/auth/native/handback:
+    post:
+      operationId: nativeHandback
+      tags: [auth]
+      summary: Turn the session a passkey sign-in started in the sheet into a redeem code, and clear it from the sheet
+      security:
+        - session: []
+      responses:
+        "200":
+          description: The redeem code
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [redeem]
+                properties:
+                  redeem:
+                    type: string
+        default:
+          $ref: "#/components/responses/Error"
+  /v1/auth/web/passkey:
+    get:
+      operationId: webPasskey
+      tags: [auth]
+      summary: The page that runs a passkey step for a native app in a browser sheet
+      parameters:
+        - name: mode
+          in: query
+          required: true
+          schema:
+            type: string
+            enum: [stepup, login, register]
+        - name: scheme
+          in: query
+          required: true
+          schema:
+            type: string
+        - name: ticket
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: The page
+          content:
+            text/html: {}
+        default:
+          $ref: "#/components/responses/Error"
+  /v1/ws:
+    get:
+      operationId: appSocket
+      tags: [sockets]
+      summary: The app socket. Frames are protojson `protocol.v1.Frame`
+      security:
+        - session: []
+      responses:
+        "101":
+          $ref: "#/components/responses/Upgrade"
+        default:
+          $ref: "#/components/responses/Error"
+  /v1/via:
+    get:
+      operationId: via
+      tags: [sockets]
+      summary: A computer's TLS to the daemon listener, carried inside a WebSocket (daemon URLs that start with via+)
+      responses:
+        "101":
+          $ref: "#/components/responses/Upgrade"
+        default:
+          $ref: "#/components/responses/Error"
+  /v1/files/{project}/upload:
+    post:
+      operationId: fileUpload
+      tags: [files]
+      summary: Upload a file into the project's uploads/<date>/ folder
+      security:
+        - session: []
+      parameters:
+        - $ref: "#/components/parameters/ProjectPath"
+        - name: name
+          in: query
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          "*/*": {}
+      responses:
+        "200":
+          description: Kept
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [upload_id, path, size, mime]
+                properties:
+                  upload_id:
+                    type: string
+                  path:
+                    type: string
+                  size:
+                    type: integer
+                  mime:
+                    type: string
+        default:
+          $ref: "#/components/responses/Error"
+  /v1/files/{project}/raw:
+    get:
+      operationId: fileDownload
+      tags: [files]
+      summary: A project file's bytes, with Range
+      security:
+        - session: []
+      parameters:
+        - $ref: "#/components/parameters/ProjectPath"
+        - $ref: "#/components/parameters/FilePath"
+        - $ref: "#/components/parameters/FileVersion"
+      responses:
+        "200":
+          description: The file, as its own type
+          content:
+            "*/*": {}
+        "206":
+          description: Part of the file
+          content:
+            "*/*": {}
+        default:
+          $ref: "#/components/responses/Error"
+  /v1/files/{project}/thumb:
+    get:
+      operationId: fileThumb
+      tags: [files]
+      summary: A JPEG of an image file that fits 132 px
+      security:
+        - session: []
+      parameters:
+        - $ref: "#/components/parameters/ProjectPath"
+        - $ref: "#/components/parameters/FilePath"
+        - $ref: "#/components/parameters/FileVersion"
+      responses:
+        "200":
+          description: The thumbnail
+          content:
+            image/jpeg: {}
+        default:
+          $ref: "#/components/responses/Error"
+  /v1/threads/{id}/cover:
+    get:
+      operationId: threadCover
+      tags: [files]
+      summary: The latest still of a thread's screen
+      security:
+        - session: []
+      parameters:
+        - $ref: "#/components/parameters/ThreadPath"
+      responses:
+        "200":
+          description: The still
+          headers:
+            X-Cover-Ms:
+              required: true
+              description: When the still was taken, Unix milliseconds
+              schema:
+                type: string
+          content:
+            image/jpeg: {}
+        "206":
+          description: Part of the still
+          content:
+            image/jpeg: {}
+        default:
+          $ref: "#/components/responses/Error"
+  /v1/threads/{id}/steps/{index}:
+    get:
+      operationId: threadStepShot
+      tags: [files]
+      summary: The screenshot of one computer-use step
+      security:
+        - session: []
+      parameters:
+        - $ref: "#/components/parameters/ThreadPath"
+        - name: index
+          in: path
+          required: true
+          schema:
+            type: integer
+            minimum: 0
+      responses:
+        "200":
+          description: The screenshot
+          content:
+            image/jpeg: {}
+        default:
+          $ref: "#/components/responses/Error"
+  /v1/backups/{project}:
+    get:
+      operationId: backupDownload
+      tags: [files]
+      summary: A project's sealed backup, which opens only with its recovery phrase
+      security:
+        - session: []
+      parameters:
+        - $ref: "#/components/parameters/ProjectPath"
+      responses:
+        "200":
+          description: The sealed backup
+          content:
+            application/octet-stream: {}
+        "206":
+          description: Part of it
+          content:
+            application/octet-stream: {}
+        default:
+          $ref: "#/components/responses/Error"
+  /v1/health:
+    get:
+      operationId: health
+      tags: [install]
+      summary: Answers while the broker runs
+      responses:
+        "200":
+          description: Running
+          content:
+            text/plain:
+              schema:
+                type: string
+                enum: [ok]
+        default:
+          $ref: "#/components/responses/Error"
+  /v1/install.sh:
+    get:
+      operationId: installScript
+      tags: [install]
+      summary: The install script for Linux and macOS
+      responses:
+        "200":
+          description: The script
+          content:
+            text/x-shellscript: {}
+        default:
+          $ref: "#/components/responses/Error"
+  /v1/install.ps1:
+    get:
+      operationId: installPowerShell
+      tags: [install]
+      summary: The install script for Windows
+      responses:
+        "200":
+          description: The script
+          content:
+            text/plain:
+              schema:
+                type: string
+        default:
+          $ref: "#/components/responses/Error"
+  /v1/download/{file}:
+    get:
+      operationId: download
+      tags: [install]
+      summary: A daemon binary or its signed release manifest
+      parameters:
+        - name: file
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: The file
+          content:
+            application/octet-stream: {}
+        "206":
+          description: Part of the file
+          content:
+            application/octet-stream: {}
+        default:
+          $ref: "#/components/responses/Error"
