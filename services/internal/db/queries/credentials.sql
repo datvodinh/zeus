@@ -9,6 +9,12 @@ SELECT * FROM credentials WHERE kind = $1 AND name = $2 AND env = $3;
 -- name: FindCredentialSealed :one
 SELECT * FROM credentials WHERE kind = $1 AND provider = $2 ORDER BY updated_at DESC LIMIT 1;
 
+-- name: ListCredentialsSealed :many
+SELECT kind, name, env, value_sealed FROM credentials ORDER BY kind, name, env;
+
+-- name: SetCredentialSealed :exec
+UPDATE credentials SET value_sealed = $4 WHERE kind = $1 AND name = $2 AND env = $3;
+
 -- name: ListCredentialNames :many
 SELECT kind, name, env, provider, expires_at, updated_at FROM credentials ORDER BY kind, name;
 

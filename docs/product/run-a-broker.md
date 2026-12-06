@@ -2,7 +2,9 @@
 
 One broker serves the apps and the machines of its workspaces, each with one owner and apart from the others
 ([overview.md](overview.md#tenancy)). A deployment is the `broker` binary, Postgres, the built web app, daemon
-downloads, and optionally LiveKit for live screens. There is no coordinator to deploy: each project's coordinator
+downloads, and optionally OpenBao for the keys that seal credentials, an S3 bucket for sealed blobs and LiveKit for
+live screens. [The compose stacks](#the-compose-stacks) run all of it with Docker; the sections before them say
+what each part is, and are all you need to run the binaries yourself. There is no coordinator to deploy: each project's coordinator
 runs in the daemon of one of your paired machines ([coordinator.md](coordinator.md#the-coordinator-machine)).
 
 ```mermaid
@@ -14,6 +16,8 @@ flowchart LR
   http -. "hands /v1/via connections over" .-> dl
   http --- pg[(Postgres)]
   dl --- pg
+  http -. "seal and open credentials" .-> bao[OpenBao]
+  http -. "sealed blobs" .-> s3[(S3 bucket)]
   http -.-> lk[LiveKit]
   m -.-> lk
 ```
@@ -22,7 +26,7 @@ flowchart LR
 
 ```sh
 mise install
-mise run //deploy:up                       # Postgres (127.0.0.1:54329), MinIO, LiveKit (127.0.0.1:7880)
+mise run //deploy:up                       # Postgres (127.0.0.1:54329), SeaweedFS, OpenBao, LiveKit (127.0.0.1:7880)
 go build -o bin/ ./services/cmd/...        # broker, daemon, release
 pnpm --filter @app/client wasm && pnpm --filter client build   # web app in apps/client/dist
 ```
@@ -59,6 +63,12 @@ self-update, build them with the version and release key and sign the folder ([m
 | `-pull-poll` | `BROKER_PULL_POLL` | `1m` | Ask GitHub about an open pull request this often while an app shows a chat or thread that names it |
 | `-pull-idle` | `BROKER_PULL_IDLE` | `10m` | The same otherwise |
 | `-checkpoint-keep` | `BROKER_CHECKPOINT_KEEP` | `168h` | Keep a resolved thread's checkpoints this long |
+| `-bao` | `BROKER_BAO_ADDR` | none | OpenBao's address: the keys that seal credentials stay in its Transit engine instead of `vault.key` ([OpenBao](#openbao)) |
+| `-bao-token-file` | `BROKER_BAO_TOKEN_FILE` | none | File with the broker's OpenBao token, read on every call. Needed with `-bao` |
+| `-bao-transit` | `BROKER_BAO_TRANSIT` | `transit` | Where the Transit engine is mounted |
+| `-s3` | `BROKER_S3_ENDPOINT` | none | S3 server URL: sealed blobs go to a bucket instead of `<data>/blobs` ([S3](#s3)) |
+| `-s3-bucket` | `BROKER_S3_BUCKET` | none | The bucket. Goes with `-s3` |
+| `-s3-region` | `BROKER_S3_REGION` | `us-east-1` | The bucket's region |
 
 Optional features read the environment only:
 
@@ -72,10 +82,65 @@ Optional features read the environment only:
 - Native apps: `BROKER_APPLE_APP_IDS` (team-prefixed bundle ids, comma separated) for passkeys and the app handoff,
   and `BROKER_APNS_KEY_FILE`, `BROKER_APNS_KEY_ID`, `BROKER_APNS_TEAM_ID` for push.
 
+- An S3 bucket's keys: `BROKER_S3_ACCESS_KEY`, `BROKER_S3_SECRET_KEY`.
+
 Keep these in an env file outside the repo and point the `*_FILE` variables at keys stored outside it too.
+`BROKER_ENV_FILE` names a file of `KEY=VALUE` lines the broker reads when it starts, for variables the environment
+leaves unset or empty: this is how secrets kept in OpenBao reach it ([OpenBao](#openbao)).
 
 Run exactly **one broker process per database**: connected sockets, approval waiters and screen state live in memory
 ([architecture.md](architecture.md#inside-the-broker)).
+
+## OpenBao
+
+[OpenBao](https://openbao.org) is an open source secrets manager (the fork of HashiCorp Vault under the Linux
+Foundation). The broker can use it for two things. Only the broker talks to it: machines never do, and who gets
+which secret is still decided by the broker's leases and grants ([security.md](security.md#secrets-the-vault-and-leases)).
+
+- **The keys that seal credentials.** With `-bao`, every stored credential is sealed by a key in OpenBao's Transit
+  engine, one key a workspace (`broker-<workspace id>`, made on first use). The key never leaves OpenBao: the broker
+  sends a value to be sealed or opened, and the sealed value stays in Postgres as before. `vault.key` is not made.
+  OpenBao's audit log has every time a credential was sealed or opened (the stacks turn it on, in
+  `deploy/openbao/server.hcl`: OpenBao takes audit devices from its config file only, not over its API).
+- **The broker's own secrets.** The settings above that are secrets (GitHub, SMTP, LiveKit, Apple, S3 keys) can
+  live in OpenBao's KV store. An OpenBao Agent beside the broker writes them to a file and the broker reads it
+  (`BROKER_ENV_FILE`). The production stack sets this up; `bao kv patch secret/broker KEY=value` adds one, and a
+  restart of the broker takes it.
+
+What to know before turning it on:
+
+- **A broker that used `vault.key` moves by itself.** On the first start with `-bao` it opens every credential with
+  `vault.key`, seals it with the OpenBao key and stores it again. After that start `vault.key` seals nothing and
+  can be deleted. Starting with `-bao` and credentials still under a `vault.key` that is gone stops the broker.
+- **There is no way back built in.** A credential sealed by OpenBao opens only with OpenBao. Without `-bao` the
+  broker cannot read it.
+- **OpenBao must be up for a secret to be leased.** The broker checks it at start and stops if OpenBao refuses or
+  does not answer. While OpenBao is down a run that needs a stored key does not get it; everything else goes on.
+- **The broker's token** needs only this policy (`deploy/openbao/bootstrap.sh` writes it): `create` and `update` on
+  `transit/encrypt/broker-*`, `update` on `transit/decrypt/broker-*`, and `read` on `secret/data/broker`. It cannot
+  read or export a key.
+- **Unsealing is the part that matters.** OpenBao's data is useless without its seal key. The stacks use a static
+  seal: a 32-byte key file that unseals OpenBao at every start with nobody present. It protects you only if it is
+  kept away from OpenBao's data: on other storage and in another backup. Where a cloud KMS is at hand, use its
+  seal instead (replace the `seal` stanza in `deploy/openbao/server.hcl`).
+- **Not in OpenBao:** the machine CA (`ca.key`), the blob key (`blob.key`) and the keys of sealed backups stay
+  where they were ([gaps.md](../engineering/gaps.md)).
+
+## S3
+
+With `-s3` and `-s3-bucket` the broker keeps its sealed blobs (checkpoints, covers, the files of projects it holds
+itself) in a bucket on any server that speaks the S3 API: SeaweedFS in the stacks, or Cloudflare R2, AWS S3 and the
+like. The broker seals every blob before it leaves ([architecture.md](architecture.md#storage)), so the bucket
+holds ciphertext only and `blobs/blob.key`, which stays in the data folder, is what opens it.
+
+- Each workspace's blobs are under its own prefix (`<workspace id>/`), so one bucket serves a broker.
+- The broker makes the bucket when it is missing and its keys may.
+- A broker that kept blobs on disk moves them by itself: on the first start with a bucket, every blob in
+  `<data>/blobs/objects` is uploaded and then removed from disk.
+- There is no way back built in: without `-s3` the broker looks on disk again and finds none of them.
+- A project that lives on one of your computers keeps its blobs on that computer
+  ([architecture.md](architecture.md#a-project-on-its-computer)); the bucket is only for what the broker holds.
+  Sealed backups (`<data>/backups/`) stay on disk.
 
 ## Coordinator
 
@@ -175,7 +240,9 @@ Apple apps list its host as the default passkey and associated-domains host (`br
 `<data>` holds `ca.key`/`ca.pem`, `vault.key`, `blobs/blob.key` and the sealed checkpoints, `owner-setup-token`
 and the mail outbox ([architecture.md](architecture.md#storage)). Back up the database and the
 data folder **separately** and keep the keys out of the database backup: the database alone is useless without
-`vault.key`, and together they open every secret. Losing `ca.key` means re-pairing every machine; losing `vault.key`
+`vault.key`, and together they open every secret. With [OpenBao](#openbao) there is no `vault.key`: back up
+OpenBao's data and its seal key instead, each apart from the other and from the database. With [S3](#s3) the
+sealed blobs are in the bucket and `blob.key` is still here. Losing `ca.key` means re-pairing every machine; losing `vault.key`
 means re-entering every credential; losing `blob.key` loses checkpoints.
 
 A workspace beside the first keeps the same files under `<data>/workspaces/<id>/` and its rows in a schema of its
@@ -197,11 +264,103 @@ tool call is denied, so the agent asks again.
 
 ## Logs and health
 
-All three binaries log to stderr (text slog). `GET /v1/health` answers `ok`. There are no metrics yet.
+All three binaries log to stderr (text slog). `GET /v1/health` answers `ok`, and `broker health` asks it from the
+same computer and exits 0 or 1 (the container's health check: its image has no shell). There are no metrics yet.
 
-## The compose stack
+## The compose stacks
 
-`deploy/compose.yaml` is a **dev** stack: Postgres 18, MinIO, LiveKit in `--dev` mode, all on localhost ports with
-placeholder secrets. Its `broker` and `migrate` services (profile `app`) are a stub: the broker inside the container
-listens on its default loopback addresses and is not reachable from the published port, and nothing uses MinIO yet.
-Run the binaries as above instead. Release images (`ko`, distroless) are still a TODO in `release.yml`.
+`deploy/` has two stacks ([deploy/CLAUDE.md](../../deploy/CLAUDE.md)). Both build the broker's image from this
+checkout (`deploy/docker/broker.Dockerfile`); release images are still a TODO in `release.yml`.
+
+### Dev
+
+`deploy/compose.yaml`: Postgres 18, SeaweedFS (S3 on `127.0.0.1:8333`), OpenBao (`127.0.0.1:8210`) and LiveKit in
+`--dev` mode, all on localhost ports with placeholder secrets.
+
+```sh
+mise run //deploy:up     # the services, for a broker you run from a shell and for the e2e tests
+mise run //deploy:app    # plus the broker in a container: http://localhost:8080, machines on https://localhost:8443
+mise run //deploy:down
+```
+
+- A broker run from a shell uses none of OpenBao or S3 unless you pass the flags. For the dev stack's:
+  `-bao http://127.0.0.1:8210 -bao-token-file <a file holding dev-only-broker-token>` and
+  `-s3 http://127.0.0.1:8333 -s3-bucket broker` with `BROKER_S3_ACCESS_KEY=app-dev BROKER_S3_SECRET_KEY=app-dev-secret`.
+- The broker in the container uses both, and its own database (`broker`), so it never shares one with a broker
+  you run from a shell. If that one holds ports 8080 and 8443, set `BROKER_HTTP_PORT` and `BROKER_DAEMON_PORT`.
+- It has no web app and no TLS. `docker compose -f deploy/compose.yaml logs broker` shows the owner's setup link.
+
+### Production
+
+`deploy/prod/`: the broker with the web app, Postgres, OpenBao with its Agent, SeaweedFS and Caddy for HTTPS, on
+one computer. Only Caddy's ports are open; everything else is on the stack's own network.
+
+```mermaid
+flowchart LR
+  apps([Apps]) -- "HTTPS 443" --> caddy[Caddy<br/>certificate by itself]
+  machines([Machines]) -- "wss /v1/via, their own TLS inside" --> caddy
+  caddy -- HTTP --> broker[broker<br/>web app at /]
+  broker --- pg[(Postgres)]
+  broker -- "seal, open" --> bao[OpenBao]
+  agent[OpenBao Agent] -- "signs in as the broker" --> bao
+  agent -- "token, env file (memory only)" --> broker
+  broker -- "sealed blobs" --> s3[(SeaweedFS<br/>or your S3)]
+```
+
+You need Docker with Compose 2.24 or newer, a host name that resolves to the computer, and ports 80 and 443
+reachable from the internet (Caddy gets its certificate from Let's Encrypt over them).
+
+```sh
+mise run //deploy:prod:setup            # or deploy/prod/setup.sh: writes .env, volumes/ and OpenBao's seal key
+$EDITOR deploy/prod/.env                # set BROKER_HOST=agents.example.com
+VERSION=1.0.0 mise run //deploy:prod:downloads   # the daemons machines install (optional until you pair one)
+mise run //deploy:prod:up               # or deploy/prod/compose.sh up -d --build --wait
+deploy/prod/compose.sh logs broker      # the owner's setup link, on the first start
+```
+
+What each part does:
+
+| Service | What | Keeps (under `deploy/prod/volumes/`) |
+| --- | --- | --- |
+| `broker` | The broker, with the web app in its image. Runs as you, not root | `broker/data` (the data folder), `broker/downloads`, `broker/secrets` (key files, read-only) |
+| `postgres` | The database | `postgres` |
+| `openbao` | Seals credentials; holds the broker's secrets | `openbao/data`, `openbao/audit` (the audit log); its seal key in `BAO_SEAL_DIR` |
+| `openbao-init` | Runs `deploy/openbao/bootstrap.sh` at every start and exits: sets OpenBao up the first time, then changes nothing | `openbao/init/init.json` (recovery key and root token), `openbao/approle` |
+| `openbao-agent` | Signs in as the broker; writes its token and `broker.env` to a memory-only volume | nothing |
+| `seaweedfs` | S3 for sealed blobs. Left out when `.env` names your own | `seaweedfs` |
+| `caddy` | HTTPS in front of the broker | `caddy` (certificates) |
+
+After the first start, do these three things:
+
+1. **Move the seal key off the data's storage.** `setup.sh` writes it to `volumes/openbao/seal/unseal.key` so the
+   first start works. Put it on other storage, set `BAO_SEAL_DIR` in `.env` to that absolute path, and keep a
+   copy somewhere else: whoever has the key and `volumes/openbao/data` has every secret, and without the key
+   OpenBao's data is lost.
+2. **Take `volumes/openbao/init/init.json` off the computer** and keep it safe. It holds the root token.
+   `openbao-init` leaves the setup alone while it is gone; put it back when you need to change the setup.
+3. **Register a passkey** right after you claim the workspace ([First owner](#first-owner)).
+
+Settings in `.env`:
+
+- **Your own S3.** Set `S3_ENDPOINT`, `S3_BUCKET`, `S3_ACCESS_KEY`, `S3_SECRET_KEY` (and `S3_REGION` if it has
+  one). `compose.sh` then leaves SeaweedFS out. Do this before the first start, or stop the stack and copy the
+  bucket over yourself: the broker moves blobs from disk to a bucket, not from one bucket to another.
+- **The broker's secrets** (GitHub, SMTP, LiveKit, Apple) go in OpenBao, not `.env`:
+  `deploy/prod/compose.sh exec -e BAO_TOKEN=<root token> openbao bao kv patch secret/broker BROKER_SMTP_URL=…`, then
+  `deploy/prod/compose.sh restart openbao-agent broker` (the Agent writes the file again, the broker reads it). Key files go in `volumes/broker/secrets/` and are named as
+  `/secrets/<file>` (`BROKER_GITHUB_APP_KEY_FILE=/secrets/github-app.pem`).
+- **Machines** come in through the public address (`via+https://<BROKER_HOST>`,
+  [above](#machines-through-the-public-address)), so no second port is open. To open the daemon port instead, set
+  `DAEMON_BIND=0.0.0.0` and `BROKER_DAEMON_URL=https://<host>:8443`. Caddy never sits in front of that port.
+- **Upgrades:** pull the checkout, then `mise run //deploy:prod:up` builds the new image and restarts the broker.
+  Read OpenBao's release notes before changing its image version.
+
+The audit log (`volumes/openbao/audit/audit.log`) grows with every call and OpenBao answers nothing it cannot
+write there: watch the disk, and rotate the file by moving it away and sending OpenBao a SIGHUP
+(`compose.sh kill -s HUP openbao`).
+
+Back up, each apart from the others: Postgres (`pg_dump` through `compose.sh exec postgres`), `volumes/broker/data`,
+`volumes/openbao/data` (stop OpenBao or use `bao operator raft snapshot save`), the seal key, and the bucket.
+
+Not in the stack: LiveKit for live screens (run your own and give the broker `BROKER_LIVEKIT_*`), metrics, and more
+than one computer ([gaps.md](../engineering/gaps.md)).

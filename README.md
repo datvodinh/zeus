@@ -166,7 +166,7 @@ You need Postgres, the `broker` binary, and one or more computers to pair.
 
 ```sh
 mise install
-mise run //deploy:up                                             # Postgres, object storage and LiveKit for local use
+mise run //deploy:up                                             # Postgres, S3, OpenBao and LiveKit for local use
 go build -o bin/ ./services/cmd/...                              # broker, daemon
 pnpm --filter @app/client wasm && pnpm --filter client build     # the web app
 

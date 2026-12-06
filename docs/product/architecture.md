@@ -13,7 +13,9 @@
 | Web app | `apps/client` (Vite + React), `packages/*` | Browser; served by the broker at `/` | The UI on the web, and the desktop frontend |
 | Desktop shell | `apps/desktop/src-tauri` (Tauri 2) | Windows and Linux | Wraps the web build |
 | Apple apps | `apps/apple` (SwiftUI, Tuist) | iPhone, iPad, Mac | Native UI over the same core |
-| Postgres | `deploy/compose.yaml` | Next to the broker | All durable state |
+| Postgres | `deploy/compose.yaml`, `deploy/prod` | Next to the broker | All durable state |
+| OpenBao (optional) | `deploy/compose.yaml`, `deploy/prod` | Next to the broker | Holds the keys that seal stored credentials, and the broker's own secrets |
+| S3 bucket (optional) | SeaweedFS in `deploy/compose.yaml` and `deploy/prod`, or your own | Next to the broker or elsewhere | The broker's sealed blobs |
 | LiveKit (optional) | `deploy/compose.yaml` | Next to the broker | WebRTC video for live screens |
 
 Go import boundaries are enforced by depguard (`services/.golangci.yml`, ADR 0005): only `internal/broker/lease`
@@ -42,8 +44,8 @@ flowchart TB
   core["threads · approvals · sessions · scheduler · screens · capability · coord"]
   pure["placement · policy · cronexpr (pure)"]
   log["eventlog (per-stream seq, fan-out)"]
-  lease["lease"] --> vault["vault (AES-256-GCM, vault.key)"]
-  blob["blob store (per-project sealed chunks)"]
+  lease["lease"] --> vault["vault (vault.key, or a key in OpenBao)"]
+  blob["blob store (per-project sealed chunks, on disk or in S3)"]
   gh["github App (installation tokens)"]
   push["push (APNs)"]
   pg[(Postgres)]
@@ -556,12 +558,22 @@ setup token of the first workspace and the mail outbox are the broker's:
 | File | What | Sensitivity |
 | --- | --- | --- |
 | `ca.pem`, `ca.key` | Machine CA (Ed25519, 10 years). Signs the daemon listener cert and every machine cert | `ca.key` is critical: it mints machine identities |
-| `vault.key` | 32-byte AES-256-GCM key that seals every credential in Postgres | Critical: with a database dump it opens every secret |
-| `blobs/blob.key`, `blobs/` | Key for per-project sealing, and the sealed blobs (checkpoints, covers, project files) | Critical for checkpoint and project file contents |
+| `vault.key` | 32-byte AES-256-GCM key that seals every credential in Postgres. Not there when the keys are in OpenBao (`-bao`) | Critical: with a database dump it opens every secret |
+| `blobs/blob.key`, `blobs/` | Key for per-project sealing, and the sealed blobs (checkpoints, covers, project files). With a bucket (`-s3`) the sealed blobs are there and only the key is here | Critical for checkpoint and project file contents |
 | `owner-setup-token` | Claims the workspace while no owner exists | Critical until the owner exists |
 | `mail-outbox.jsonl` | Sign-in codes when no SMTP is configured | High while codes are fresh |
 
-`deploy/compose.yaml` also starts MinIO, but the blob store writes to local disk; object storage is not wired up.
+Two of these can live outside the data folder ([run-a-broker.md](run-a-broker.md#openbao)):
+
+- **The vault's key in OpenBao** (`broker/vault`, `Transit`). The key that seals a workspace's credentials is a
+  Transit key (`broker-<workspace id>`) that never leaves OpenBao. The broker posts a value with the row's
+  `kind/name/env` as associated data and stores what comes back (`vault:v1:…`) in `credentials.value_sealed`; opening
+  is the same call the other way. A value sealed under `vault.key` is told apart by its first bytes, and the first
+  start with OpenBao seals every such value again under the OpenBao key.
+- **Sealed blobs in an S3 bucket** (`project/blob`, `OpenS3`). The store seals a blob to a temporary file as before,
+  then uploads it under `<workspace id>/<name>` and removes the file; a read streams the object back through the
+  same opening. The bucket sees ciphertext only. The first start with a bucket uploads what is in `blobs/objects`.
+  A daemon's own blob store (a project on its computer) is always on that computer's disk.
 
 ## The interaction contract
 

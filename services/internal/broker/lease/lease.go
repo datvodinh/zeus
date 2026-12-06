@@ -18,9 +18,24 @@ type Leaser struct {
 	v *vault.Vault
 }
 
-// Open opens the vault in dir and wraps it.
-func Open(dir string, q *store.Queries) (*Leaser, error) {
-	v, err := vault.Open(dir, q)
+// Keys say where the vaults' keys are. The zero value keeps each workspace's key in a file in its data folder
+// (vault.key); with Addr set the keys stay in OpenBao's Transit engine, one a workspace.
+type Keys struct {
+	// Addr is OpenBao's address, e.g. http://openbao:8200.
+	Addr string
+	// TokenFile holds the broker's OpenBao token.
+	TokenFile string
+	// Mount is where the Transit engine is mounted.
+	Mount string
+}
+
+// Open opens the vault of the workspace whose data folder is dir and wraps it.
+func Open(ctx context.Context, dir, workspace string, k Keys, q *store.Queries) (*Leaser, error) {
+	o := vault.Options{Dir: dir}
+	if k.Addr != "" {
+		o.Transit = &vault.Transit{Addr: k.Addr, TokenFile: k.TokenFile, Mount: k.Mount, Key: "broker-" + workspace}
+	}
+	v, err := vault.Open(ctx, o, q)
 	if err != nil {
 		return nil, err
 	}

@@ -334,6 +334,42 @@ func (q *Queries) ListCredentialsForEnv(ctx context.Context, env string) ([]List
 	return items, nil
 }
 
+const listCredentialsSealed = `-- name: ListCredentialsSealed :many
+SELECT kind, name, env, value_sealed FROM credentials ORDER BY kind, name, env
+`
+
+type ListCredentialsSealedRow struct {
+	Kind        string
+	Name        string
+	Env         string
+	ValueSealed []byte
+}
+
+func (q *Queries) ListCredentialsSealed(ctx context.Context) ([]ListCredentialsSealedRow, error) {
+	rows, err := q.db.Query(ctx, listCredentialsSealed)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListCredentialsSealedRow
+	for rows.Next() {
+		var i ListCredentialsSealedRow
+		if err := rows.Scan(
+			&i.Kind,
+			&i.Name,
+			&i.Env,
+			&i.ValueSealed,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listLiveLeases = `-- name: ListLiveLeases :many
 SELECT l.id, l.kind, l.name, l.env, l.run_id, l.machine_id, l.harness, l.issued_at, l.expires_at, l.revoked_at, coalesce(m.name, '') AS machine_name, coalesce(t.title, '') AS thread_title
 FROM leases l LEFT JOIN machines m ON m.id = l.machine_id LEFT JOIN runs r ON r.id = l.run_id LEFT JOIN threads t ON t.id = r.thread_id
@@ -542,6 +578,27 @@ func (q *Queries) SetCredentialScope(ctx context.Context, arg SetCredentialScope
 		arg.LeaseS,
 		arg.AskEachTime,
 		arg.Hint,
+	)
+	return err
+}
+
+const setCredentialSealed = `-- name: SetCredentialSealed :exec
+UPDATE credentials SET value_sealed = $4 WHERE kind = $1 AND name = $2 AND env = $3
+`
+
+type SetCredentialSealedParams struct {
+	Kind        string
+	Name        string
+	Env         string
+	ValueSealed []byte
+}
+
+func (q *Queries) SetCredentialSealed(ctx context.Context, arg SetCredentialSealedParams) error {
+	_, err := q.db.Exec(ctx, setCredentialSealed,
+		arg.Kind,
+		arg.Name,
+		arg.Env,
+		arg.ValueSealed,
 	)
 	return err
 }

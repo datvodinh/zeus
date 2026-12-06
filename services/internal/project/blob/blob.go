@@ -26,18 +26,44 @@ const (
 
 var nameOK = regexp.MustCompile(`^[A-Za-z0-9_.-]{1,128}$`)
 
-// Store keeps blobs on local disk, each sealed with its project's key (derived from the store key) in 1 MiB chunks
-// bound to the blob's name, its position and whether it is the last.
+// Store keeps blobs, each sealed with its project's key (derived from the store key) in 1 MiB chunks bound to the
+// blob's name, its position and whether it is the last. The sealed objects are files in the store's folder, or
+// objects in an S3 bucket (OpenS3); the store key (blob.key) is in the folder either way, so a bucket alone opens
+// nothing.
 type Store struct {
-	dir string
-	key []byte
+	objs objects
+	key  []byte
 }
 
-// Open loads (or creates) the store key in dir.
+// objects is where sealed blobs are kept. Names are checked before they get here.
+type objects interface {
+	// tempDir is where Put writes a sealed blob before commit takes it.
+	tempDir() string
+	// commit keeps the sealed file tmp as name, whole or not at all, and takes tmp away.
+	commit(tmp, name string) error
+	// open reads a sealed blob; a missing one is an error that is os.ErrNotExist.
+	open(name string) (io.ReadCloser, error)
+	// remove deletes a blob; a missing one is fine.
+	remove(name string) error
+	has(name string) bool
+	names(prefix string) ([]string, error)
+}
+
+// Open keeps blobs in dir and loads (or creates) the store key there.
 func Open(dir string) (*Store, error) {
-	if err := os.MkdirAll(filepath.Join(dir, "objects"), 0o700); err != nil {
+	objs, err := openDisk(dir)
+	if err != nil {
 		return nil, err
 	}
+	key, err := loadKey(dir)
+	if err != nil {
+		return nil, err
+	}
+	return &Store{objs: objs, key: key}, nil
+}
+
+// loadKey loads (or creates) the store key in dir.
+func loadKey(dir string) ([]byte, error) {
 	path := filepath.Join(dir, "blob.key")
 	key, err := os.ReadFile(path)
 	if errors.Is(err, os.ErrNotExist) {
@@ -54,7 +80,7 @@ func Open(dir string) (*Store, error) {
 	if len(key) != 32 {
 		return nil, errors.New("blob.key must be 32 bytes")
 	}
-	return &Store{dir: dir, key: key}, nil
+	return key, nil
 }
 
 func (s *Store) aead(project string) (cipher.AEAD, error) {
@@ -67,11 +93,11 @@ func (s *Store) aead(project string) (cipher.AEAD, error) {
 	return cipher.NewGCM(blk)
 }
 
-func (s *Store) path(name string) (string, error) {
+func checkName(name string) error {
 	if !nameOK.MatchString(name) {
-		return "", fmt.Errorf("bad blob name %q", name)
+		return fmt.Errorf("bad blob name %q", name)
 	}
-	return filepath.Join(s.dir, "objects", name), nil
+	return nil
 }
 
 func aad(name string, n uint32, last bool) []byte {
@@ -85,15 +111,14 @@ func aad(name string, n uint32, last bool) []byte {
 
 // Put seals r under name for project, keeping at most limit plain bytes (0 = no limit). It returns the plain size.
 func (s *Store) Put(project, name string, r io.Reader, limit int64) (int64, error) {
-	p, err := s.path(name)
-	if err != nil {
+	if err := checkName(name); err != nil {
 		return 0, err
 	}
 	a, err := s.aead(project)
 	if err != nil {
 		return 0, err
 	}
-	tmp, err := os.CreateTemp(filepath.Dir(p), ".put-*")
+	tmp, err := os.CreateTemp(s.objs.tempDir(), ".put-*")
 	if err != nil {
 		return 0, err
 	}
@@ -133,20 +158,19 @@ func (s *Store) Put(project, name string, r io.Reader, limit int64) (int64, erro
 	if err := tmp.Close(); err != nil {
 		return 0, err
 	}
-	return total, os.Rename(tmp.Name(), p)
+	return total, s.objs.commit(tmp.Name(), name)
 }
 
 // Get writes the plain blob to w. A blob cut short or sealed for another project or name fails.
 func (s *Store) Get(project, name string, w io.Writer) error {
-	p, err := s.path(name)
-	if err != nil {
+	if err := checkName(name); err != nil {
 		return err
 	}
 	a, err := s.aead(project)
 	if err != nil {
 		return err
 	}
-	f, err := os.Open(p)
+	f, err := s.objs.open(name)
 	if err != nil {
 		return err
 	}
@@ -186,35 +210,26 @@ func (s *Store) Get(project, name string, w io.Writer) error {
 
 // Delete removes a blob; a missing one is fine.
 func (s *Store) Delete(name string) error {
-	p, err := s.path(name)
-	if err != nil {
+	if err := checkName(name); err != nil {
 		return err
 	}
-	if err := os.Remove(p); err != nil && !errors.Is(err, os.ErrNotExist) {
-		return err
-	}
-	return nil
+	return s.objs.remove(name)
 }
 
 // Has reports whether the blob exists.
 func (s *Store) Has(name string) bool {
-	p, err := s.path(name)
-	if err != nil {
-		return false
-	}
-	_, err = os.Stat(p)
-	return err == nil
+	return checkName(name) == nil && s.objs.has(name)
 }
 
 // Names are the blobs whose name starts with prefix.
 func (s *Store) Names(prefix string) ([]string, error) {
-	entries, err := os.ReadDir(filepath.Join(s.dir, "objects"))
+	all, err := s.objs.names(prefix)
 	if err != nil {
 		return nil, err
 	}
 	var out []string
-	for _, e := range entries {
-		if n := e.Name(); strings.HasPrefix(n, prefix) && nameOK.MatchString(n) && n[0] != '.' {
+	for _, n := range all {
+		if strings.HasPrefix(n, prefix) && nameOK.MatchString(n) && n[0] != '.' {
 			out = append(out, n)
 		}
 	}

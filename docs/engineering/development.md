@@ -16,7 +16,8 @@ mise run check               # lint, type-check and build every Linux lane
 mise run lint                # lint and format checks for every language (lint:fix rewrites)
 mise run //services:check    # one lane
 mise run affected            # the lanes your diff touches
-mise run //deploy:up         # Postgres, MinIO, LiveKit for local runs
+mise run //deploy:up         # Postgres, SeaweedFS (S3), OpenBao, LiveKit for local runs
+mise run //deploy:app        # the same plus the broker in a container (docs/product/run-a-broker.md)
 mise run //apps/apple:open   # macOS only: build the Rust core, generate and open the Xcode project
 ```
 
@@ -64,7 +65,7 @@ gh workflow run apple.yml --ref <branch> -f only=AppUITests/InboxTests         #
 ```
 
 `E2E_LOGS=1` prints every process log. Postgres comes from `mise run //deploy:up`; each Go test creates and drops its
-own database.
+own database. The tests that need OpenBao or S3 start them from the same stack.
 
 Decide from the change whether e2e is needed at all: docs, styling and non-functional changes do not need it.
 

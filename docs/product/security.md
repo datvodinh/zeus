@@ -314,7 +314,11 @@ Code: `services/internal/broker/vault`, `services/internal/broker/lease`, `servi
 
 - **Storage.** Every credential value is sealed with AES-256-GCM under `<data>/vault.key` (32 random bytes, 0600),
   with a random nonce and the credential's `kind/name/env` as additional data, so a sealed value cannot be moved to
-  another row. Only `lease` imports `vault` (depguard). The app API is write-only: `credential.list` returns names,
+  another row. With OpenBao (`-bao`, [run-a-broker.md](run-a-broker.md#openbao)) the key is a Transit key that
+  never leaves OpenBao, one a workspace, with the same binding to the row: the broker's disk then holds no key to
+  the credentials, a database dump with the data folder opens none of them, and OpenBao's audit log can record
+  every opening. OpenBao changes where the key is, not who may use a secret: that is still the leases and grants
+  below, and machines never talk to OpenBao. Only `lease` imports `vault` (depguard). The app API is write-only: `credential.list` returns names,
   scope and the last characters as a hint, never the value.
 - **Kinds:** `api_key` (per provider), `env_var` / `secret`, `ssh_key`, `login`, `github_token`. `claude_token` is
   listed by `credential.list` and taken by `credential.set`, but it is the Claude sign-in a computer keeps, never a

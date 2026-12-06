@@ -1,0 +1,87 @@
+# The production stack: the broker with the web app, Postgres, OpenBao (the keys that seal credentials, and the
+# broker's own secrets), an S3 endpoint for sealed blobs and Caddy for HTTPS. One file a subsystem, in compose/.
+#
+#   ./setup.sh             once: writes .env, the folders under volumes/ and OpenBao's seal key
+#   ./compose.sh up -d     start (docker compose, with SeaweedFS left out when .env names your own S3)
+#
+# Everything a restart must keep is under volumes/. docs/product/run-a-broker.md says what to back up and how.
+name: app
+
+include:
+  - path: ./compose/postgres.yaml
+  - path: ./compose/openbao.yaml
+  - path: ./compose/seaweedfs.yaml
+  - path: ./compose/edge.yaml
+
+services:
+  broker:
+    # One broker a database, ever: what is connected and who waits for an approval is in its memory. The fixed
+    # name refuses a second copy.
+    container_name: broker
+    image: app-broker:${BROKER_VERSION:-dev}
+    build:
+      context: ../..
+      dockerfile: deploy/docker/broker.Dockerfile
+      target: broker-web
+      args:
+        VERSION: ${BROKER_VERSION:-dev}
+    restart: unless-stopped
+    # Past the broker's own 5 s shutdown, so a stop never kills a request half way.
+    stop_grace_period: 15s
+    user: "${STACK_UID:?run ./setup.sh first}:${STACK_GID:?run ./setup.sh first}"
+    environment:
+      BROKER_DATA_DIR: /data
+      DATABASE_URL: postgres://app:${POSTGRES_PASSWORD:?run ./setup.sh first}@postgres:5432/app?sslmode=disable
+      BROKER_HTTP_ADDR: 0.0.0.0:8080
+      BROKER_DAEMON_ADDR: 0.0.0.0:8443
+      BROKER_PUBLIC_URL: ${BROKER_PUBLIC_URL:-https://${BROKER_HOST:?set BROKER_HOST in .env}}
+      # Machines come in through the public address, their own TLS inside a WebSocket, unless .env opens the
+      # daemon port (DAEMON_BIND) and names it here.
+      BROKER_DAEMON_URL: ${BROKER_DAEMON_URL:-via+https://${BROKER_HOST}}
+      BROKER_DOWNLOAD_DIR: /downloads
+      # What the OpenBao Agent wrote out: the broker's token, and its secrets from secret/broker.
+      BROKER_ENV_FILE: /run/broker/broker.env
+      BROKER_BAO_ADDR: http://openbao:8200
+      BROKER_BAO_TOKEN_FILE: /run/broker/token
+      BROKER_S3_ENDPOINT: ${S3_ENDPOINT:-http://seaweedfs:8333}
+      BROKER_S3_BUCKET: ${S3_BUCKET:-broker}
+      BROKER_S3_REGION: ${S3_REGION:-}
+      BROKER_S3_ACCESS_KEY: ${S3_ACCESS_KEY:?run ./setup.sh first}
+      BROKER_S3_SECRET_KEY: ${S3_SECRET_KEY:?run ./setup.sh first}
+    ports:
+      # The daemon listener ends its own TLS (machines show client certificates only the broker can check), so
+      # it is published as it is, never behind Caddy. On loopback until DAEMON_BIND opens it.
+      - "${DAEMON_BIND:-127.0.0.1}:${DAEMON_PORT:-8443}:8443"
+    volumes:
+      # ca.key, blob.key, sealed backups, the owner's setup token. Back up apart from Postgres.
+      - ./volumes/broker/data:/data
+      # Daemon binaries and their signed release, from `mise run //deploy:prod:downloads`.
+      - ./volumes/broker/downloads:/downloads:ro
+      # Key files (*_KEY_FILE=/secrets/…). Mounted and not passed as variables: the environment shows in
+      # `docker inspect`.
+      - ./volumes/broker/secrets:/secrets:ro
+      - broker-run:/run/broker:ro
+    healthcheck:
+      test: ["CMD", "/broker", "health"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 30s
+    depends_on:
+      postgres: { condition: service_healthy }
+      openbao-agent: { condition: service_healthy }
+      seaweedfs: { condition: service_healthy, required: false }
+    networks: [shared]
+
+networks:
+  shared:
+    name: app
+
+volumes:
+  # In memory only, readable by the stack's user alone: the broker's OpenBao token and its env file.
+  broker-run:
+    driver: local
+    driver_opts:
+      type: tmpfs
+      device: tmpfs
+      o: "uid=${STACK_UID},gid=${STACK_GID},mode=0700,size=1m"

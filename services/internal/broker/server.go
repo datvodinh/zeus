@@ -50,6 +50,10 @@ type Config struct {
 	DownloadDir string
 	// Migrate runs goose migrations on start.
 	Migrate bool
+	// Blobs names the S3 bucket sealed blobs go to; the zero value keeps them in the data folder.
+	Blobs blob.S3
+	// VaultKeys say where the keys that seal stored credentials are: a file in the data folder, or OpenBao.
+	VaultKeys lease.Keys
 	// Timing knobs (tests shorten them).
 	HeartbeatEvery time.Duration
 	OfflineAfter   time.Duration
@@ -211,13 +215,13 @@ func Open(ctx context.Context, workspace string, cfg Config, h Shared) (*Server,
 	if err != nil {
 		return nil, err
 	}
-	leaser, err := lease.Open(cfg.DataDir, q)
+	leaser, err := lease.Open(ctx, cfg.DataDir, workspace, cfg.VaultKeys, q)
 	if err != nil {
 		return nil, err
 	}
 	// Older brokers kept a bearer token here for a coordinator service; nothing reads it now (ADR 0007).
 	_ = os.Remove(filepath.Join(cfg.DataDir, "coordinator-token"))
-	blobs, err := blob.Open(filepath.Join(cfg.DataDir, "blobs"))
+	blobs, err := openBlobs(ctx, workspace, &cfg)
 	if err != nil {
 		return nil, err
 	}
@@ -360,3 +364,15 @@ func (s *Server) emit(ctx context.Context, stream string, ev *pb.StreamEvent) *p
 }
 
 func (s *Server) settings(ctx context.Context) *pb.Settings { return s.Settings(ctx) }
+
+// openBlobs opens a workspace's blob store: in its data folder, or in the broker's bucket under the workspace's
+// own prefix. The store key is in the data folder either way.
+func openBlobs(ctx context.Context, workspace string, cfg *Config) (*blob.Store, error) {
+	dir := filepath.Join(cfg.DataDir, "blobs")
+	if !cfg.Blobs.Use() {
+		return blob.Open(dir)
+	}
+	c := cfg.Blobs
+	c.Prefix = workspace + "/"
+	return blob.OpenS3(ctx, dir, c)
+}

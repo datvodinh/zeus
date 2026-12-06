@@ -18,7 +18,7 @@ tests are end-to-end only (`e2e/`).
 | `apps/landing/` | The public landing page, a static site | Vite + React |
 | `apps/desktop/` | Tauri 2 shell for Windows and Linux | Tauri |
 | `apps/apple/` | iPhone, iPad, Mac app + Widgets; `Shared` Swift package | Tuist |
-| `deploy/` | `compose.yaml` (Postgres, object storage, LiveKit, broker), Dockerfiles | Docker |
+| `deploy/` | Dev stack `compose.yaml` and production stack `prod/` (broker, Postgres, OpenBao, S3, Caddy), the broker's Dockerfile | Docker |
 | `tools/` | `affected` (CI lanes), `lint` (lint and format, every language), `structure` (structure check), `docs` (docs check, diagrams), `rename` (product.json), `publish` (public snapshot), `gen-components` | |
 | `docs/` | Start at `docs/README.md`. `product/` and `engineering/` describe the system as it is now (overview, architecture, security, agents, coordinator, threads, machines, apps; development, structure, CI, gaps, `adr/`); `projects/` is work in flight; `audits/`, `research/` and `releases/` are point in time | |
 
@@ -30,7 +30,7 @@ mise run gen                 # proto + tokens + component contracts + Swift core
 mise run check               # lint, type-check and build every lane that runs on Linux
 mise run //services:check    # one lane
 mise run e2e                 # every end-to-end test: e2e:go, then e2e:web (broad changes only, see docs/engineering/ci.md)
-mise run //deploy:up         # Postgres, object storage, LiveKit
+mise run //deploy:up         # Postgres, SeaweedFS (S3), OpenBao, LiveKit
 mise run affected            # lanes your diff touches
 mise run lint                # lint and format checks for every language; lint:fix rewrites (docs/engineering/development.md)
 mise run structure           # file and folder size, generated names (also the pre-push hook; docs/engineering/structure.md)

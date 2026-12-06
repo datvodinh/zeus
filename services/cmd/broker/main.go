@@ -27,6 +27,11 @@ func env(k, d string) string {
 }
 
 func main() {
+	// Secrets an OpenBao Agent wrote out for this start; what the environment already sets wins.
+	if err := loadEnvFile(os.Getenv("BROKER_ENV_FILE")); err != nil {
+		fmt.Fprintln(os.Stderr, "broker:", err)
+		os.Exit(1)
+	}
 	var cfg broker.Config
 	flag.StringVar(&cfg.DataDir, "data", env("BROKER_DATA_DIR", "./data"), "directory for keys and tokens")
 	flag.StringVar(&cfg.DatabaseURL, "db", env("DATABASE_URL", "postgres://app:app-dev@127.0.0.1:54329/app?sslmode=disable"), "Postgres URL")
@@ -56,6 +61,14 @@ func main() {
 	flag.DurationVar(&cfg.LoginRenewEvery, "login-renew", dur("BROKER_LOGIN_RENEW", 24*time.Hour), "renew a shared sign-in at least this often")
 	flag.Int64Var(&cfg.CheckpointMaxBytes, "checkpoint-max", num("BROKER_CHECKPOINT_MAX_BYTES", 200<<20), "largest checkpoint a move carries; bigger asks to push a work branch")
 	flag.DurationVar(&cfg.CheckpointKeep, "checkpoint-keep", dur("BROKER_CHECKPOINT_KEEP", 7*24*time.Hour), "keep a resolved thread's checkpoints this long")
+	flag.StringVar(&cfg.VaultKeys.Addr, "bao", env("BROKER_BAO_ADDR", ""), "OpenBao address: keep the keys that seal credentials in its Transit engine instead of vault.key")
+	flag.StringVar(&cfg.VaultKeys.TokenFile, "bao-token-file", env("BROKER_BAO_TOKEN_FILE", ""), "file holding the broker's OpenBao token")
+	flag.StringVar(&cfg.VaultKeys.Mount, "bao-transit", env("BROKER_BAO_TRANSIT", "transit"), "where OpenBao's Transit engine is mounted")
+	flag.StringVar(&cfg.Blobs.Endpoint, "s3", env("BROKER_S3_ENDPOINT", ""), "S3 server URL: keep sealed blobs in a bucket instead of the data folder")
+	flag.StringVar(&cfg.Blobs.Bucket, "s3-bucket", env("BROKER_S3_BUCKET", ""), "the bucket for sealed blobs")
+	flag.StringVar(&cfg.Blobs.Region, "s3-region", env("BROKER_S3_REGION", ""), "the bucket's region (us-east-1 when empty)")
+	cfg.Blobs.AccessKey = os.Getenv("BROKER_S3_ACCESS_KEY")
+	cfg.Blobs.SecretKey = os.Getenv("BROKER_S3_SECRET_KEY")
 	// Sign-in providers switch on when configured. Secrets come from the environment only.
 	cfg.SMTPURL = os.Getenv("BROKER_SMTP_URL")
 	cfg.MailFrom = env("BROKER_MAIL_FROM", "")
@@ -87,6 +100,22 @@ func main() {
 	if *version {
 		fmt.Println("broker", common.Version)
 		return
+	}
+	if flag.Arg(0) == "health" {
+		// The container's health check: the image has no shell and no curl.
+		if err := health(cfg.HTTPAddr); err != nil {
+			fmt.Fprintln(os.Stderr, "broker:", err)
+			os.Exit(1)
+		}
+		return
+	}
+	if (cfg.Blobs.Endpoint == "") != (cfg.Blobs.Bucket == "") {
+		fmt.Fprintln(os.Stderr, "broker: -s3 and -s3-bucket go together (BROKER_S3_ENDPOINT, BROKER_S3_BUCKET)")
+		os.Exit(1)
+	}
+	if cfg.VaultKeys.Addr != "" && cfg.VaultKeys.TokenFile == "" {
+		fmt.Fprintln(os.Stderr, "broker: -bao needs -bao-token-file (BROKER_BAO_TOKEN_FILE)")
+		os.Exit(1)
 	}
 	logger := slog.New(slog.NewTextHandler(os.Stderr, &slog.HandlerOptions{Level: slog.LevelInfo}))
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)

@@ -36,7 +36,7 @@ that end in `apps/client` are that.
 | Computer action classes | `cu_action:send`, `buy`, `delete` always ask | The daemon reports every computer action as plain `cu_action`, so in `dev` all are allowed | `daemon/hook/hook.go`, `policy` |
 | Task tokens | Each run gets a scoped task token | `RunAssigned.task_token` exists on the wire and is never set; runs are identified by the daemon's mTLS identity and `ownRun` | `proto/protocol/v1/runs.proto`, `project/threads/place.go` |
 | Lease expiry | Short-lived credentials | Lease expiry is recorded; a value already in a process env lives until the process ends (revocation ends the run) | `broker/lease`, `broker/credentials` |
-| Vault key | "A KMS-wrapped data key replaces the file key in production" | File key `vault.key` | `broker/vault` |
+| Keys outside the broker | Every key the broker holds is kept by a key manager in production | The vault's key can be in OpenBao (`-bao`). The machine CA (`ca.key`), the blob key (`blob.key`) and the setup token are still files in the data folder; the stacks unseal OpenBao with a key file, which protects only if kept away from OpenBao's data | `broker/vault`, `broker/pairing`, `project/blob`, `deploy/openbao/server.hcl` |
 | Sign-in audit | Every sign-in audited | Sign-ins are not written to `audit` | `broker/auth` |
 | Desktop CSP | | `tauri.conf.json` sets `csp: null` | `apps/desktop/src-tauri` |
 
@@ -60,8 +60,8 @@ that end in `apps/client` are that.
 | --- | --- | --- |
 | Daemon as a service | LaunchAgent (macOS), `systemd --user` with linger (Linux), logon scheduled task (Windows); "Finish setup" list | The install scripts start `daemon run` with `nohup` / a hidden process; nothing restarts it after a reboot |
 | Moves to a better machine | A thread can move when a better computer frees up | Moves happen only when a machine goes offline past `-move-after`, is revoked, or a held credential is revoked |
-| Object storage | Blobs in object storage (MinIO in compose) | Local disk under `<data>/blobs`; MinIO is started but unused |
-| Compose broker | `deploy/compose.yaml` runs the broker | The `app` profile's broker binds loopback inside the container and only the daemon port is published; use the binaries |
+| Object storage | Everything the broker keeps as files is in object storage | Sealed blobs go to an S3 bucket with `-s3`. Sealed project backups (`<data>/backups/`) are still on disk, and there is no move from one bucket to another or back to disk |
+| Production stack | One command brings up everything a broker needs | `deploy/prod` runs the broker, Postgres, OpenBao, S3 and Caddy on one computer. No LiveKit (live screens need your own), no metrics, no backup job, and the image is built from the checkout |
 | Release images and installers | ko + distroless images to GHCR with cosign and SBOM; GoReleaser installers; notarized DMG | TODO steps in `release.yml`. The Mac app has only a local install: `apps/apple/mac-install.sh` builds it on the Mac and copies it to Applications, signed for that Mac alone |
 | Windows worker | Verified | install.ps1 and the Windows download are tested; a real Windows worker is not |
 | Held messages survive a broker restart | A message sent while a run's computer is away reaches that run | Held in the broker's memory (`threads/held.go`): after a broker restart the message is still in the thread, but the agent sees it only with the next message | `project/threads/held.go` |

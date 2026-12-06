@@ -1,0 +1,80 @@
+# OpenBao: the keys that seal stored credentials (Transit, one key a workspace) and the broker's own secrets
+# (KV, secret/broker). Only the broker talks to it; machines never do. Reachable on the stack's network only:
+# `./compose.sh exec openbao bao …` is how you reach it.
+#
+#   openbao        the server. Unsealed by the key file in BAO_SEAL_DIR, which must not sit with its data.
+#   openbao-init   runs deploy/openbao/bootstrap.sh on every start and exits: first-time setup, then nothing.
+#   openbao-agent  signs in as the broker and writes its token and env file to a memory-only volume.
+services:
+  openbao:
+    container_name: openbao
+    image: openbao/openbao:2.6.6
+    restart: unless-stopped
+    entrypoint: ["bao"]
+    command: server -config=/openbao/config/server.hcl
+    user: "${STACK_UID}:${STACK_GID}"
+    environment:
+      BAO_ADDR: http://127.0.0.1:8200
+      HOME: /tmp
+    configs:
+      - { source: bao-server, target: /openbao/config/server.hcl }
+    volumes:
+      - ../volumes/openbao/data:/openbao/data
+      - ../volumes/openbao/audit:/openbao/audit
+      - ${BAO_SEAL_DIR:-../volumes/openbao/seal}:/openbao/seal:ro
+    healthcheck:
+      # Exit 2 is sealed or not initialized yet: the server is up, and openbao-init takes it from there.
+      test: ["CMD-SHELL", "bao status >/dev/null 2>&1 || [ $? -eq 2 ]"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+    networks: [shared]
+
+  openbao-init:
+    container_name: openbao-init
+    image: openbao/openbao:2.6.6
+    restart: "no"
+    entrypoint: ["sh", "/openbao/config/bootstrap.sh"]
+    user: "${STACK_UID}:${STACK_GID}"
+    environment:
+      BAO_ADDR: http://openbao:8200
+      HOME: /tmp
+    configs:
+      - { source: bao-bootstrap, target: /openbao/config/bootstrap.sh }
+    volumes:
+      # init.json: the recovery key and root token. Move it off this computer once the stack runs.
+      - ../volumes/openbao/init:/openbao/init
+      - ../volumes/openbao/approle:/openbao/approle
+    depends_on:
+      openbao: { condition: service_healthy }
+    networks: [shared]
+
+  openbao-agent:
+    container_name: openbao-agent
+    image: openbao/openbao:2.6.6
+    restart: unless-stopped
+    entrypoint: ["bao"]
+    command: agent -config=/openbao/config/agent.hcl
+    user: "${STACK_UID}:${STACK_GID}"
+    environment:
+      HOME: /tmp
+    configs:
+      - { source: bao-agent, target: /openbao/config/agent.hcl }
+      - { source: bao-broker-env, target: /openbao/config/broker.env.ctmpl }
+    volumes:
+      - ../volumes/openbao/approle:/openbao/approle:ro
+      - broker-run:/run/broker
+    healthcheck:
+      test: ["CMD-SHELL", "test -s /run/broker/token && test -s /run/broker/broker.env"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+    depends_on:
+      openbao-init: { condition: service_completed_successfully }
+    networks: [shared]
+
+configs:
+  bao-server: { file: ../../openbao/server.hcl }
+  bao-bootstrap: { file: ../../openbao/bootstrap.sh }
+  bao-agent: { file: ../../openbao/agent.hcl }
+  bao-broker-env: { file: ../../openbao/broker.env.ctmpl }

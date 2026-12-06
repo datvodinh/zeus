@@ -1,0 +1,5 @@
+# The apps' origin. The broker gzips what it serves and sets its own cache headers, so this only ends TLS.
+# WebSockets (the app socket, and machines on /v1/via) pass through as they are.
+{$BROKER_HOST} {
+	reverse_proxy broker:8080
+}

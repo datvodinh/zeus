@@ -1,0 +1,21 @@
+# The build context is the repo root: send only what the stages copy.
+*
+!Cargo.toml
+!Cargo.lock
+!.cargo
+!crates
+!apps/desktop/src-tauri
+!package.json
+!pnpm-lock.yaml
+!pnpm-workspace.yaml
+!tsconfig.base.json
+!product.json
+!packages
+!apps/client
+!services
+**/node_modules
+**/dist
+**/target
+packages/client/wasm
+services/bin
+apps/desktop/src-tauri/icons
