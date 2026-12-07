@@ -206,6 +206,13 @@ Every screen follows the native states spec (`Common/States.swift`, `Common/Scen
 - `mise run //apps/apple:lint` checks the hand-written Swift on a Mac: `swift format` (`.swift-format`) for layout,
   then SwiftLint (`.swiftlint.yml`). From anywhere, `gh workflow run apple.yml --ref <branch> -f lint=true` runs it on
   the Mac runner and builds nothing. `mise run //apps/apple:format` rewrites the code so the check passes.
+- A test opens a thread from the chat with `openThread(chip)` (`e2e/apple/Tests/Chat/ThreadChip.swift`), not
+  `chip.tap()`. XCTest taps the point it read a moment earlier, and it calls a chip behind the chat's status line
+  hittable, so a plain tap opens nothing when the feed moves between the read and the touch (the coordinator still
+  writing, a new message) or when the chip has scrolled under the status line. The helper drags the chip into the
+  feed, waits for it to rest, and taps again only if the chip moved under the tap; a tap on a chip that stayed put and
+  opened nothing fails the test. `ThreadChipTests` drives both cases. The app is not at fault here: every tap that
+  reaches a chip opens its thread.
 - Accessibility identifiers go on the control itself. An identifier on a container renames every control inside it,
   so screens mark themselves with `.region(id)`.
 

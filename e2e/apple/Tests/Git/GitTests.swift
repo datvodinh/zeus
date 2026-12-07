@@ -12,11 +12,9 @@ final class GitTests: ShotCase {
     private func startThread(_ message: String) {
         openChat("Billing web")
         send(message)
-        let chip = el("thread-chip")
-        see(chip, 60)
+        see(el("thread-chip"), 60)
         hideKeyboard()
-        chip.tap()
-        see(el("thread-feed"))
+        openThread(el("thread-chip"))
     }
 
     func testPullRequestChecksLinesAndMerge() async throws {
