@@ -191,9 +191,7 @@ final class InboxTests: AppCase {
         gone(el("inbox-question"), 20)
         tab("Projects")
         if !el("composer").exists { openChat("Billing web") }
-        let chip = el("thread-chip")
-        see(chip)
-        chip.tap()
+        openThread(el("thread-chip"), 30)
         see(text("Pushed."), 30)
     }
 
@@ -260,9 +258,7 @@ final class ThreadTests: AppCase {
         try await launch()
         openChat("Billing web")
         send("start: fix the double submit")
-        let chip = el("thread-chip")
-        see(chip, 60)
-        chip.tap()
+        openThread(el("thread-chip"))
         see(text("Patched: listen to pointerup only."), 60)
         see(el("step-row"))
         see(text("PR #486"))

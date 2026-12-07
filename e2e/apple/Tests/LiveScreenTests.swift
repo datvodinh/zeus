@@ -11,9 +11,7 @@ final class LiveScreenTests: AppCase {
         try await launch()
         openChat("Billing web")
         send("start: screen check")
-        let chip = el("thread-chip")
-        see(chip, 60)
-        chip.tap()
+        openThread(el("thread-chip"))
         see(el("live-screen"), 150)
         see(el("live-video"), 60)
         if wide {
@@ -63,9 +61,7 @@ final class LiveScreenFallbackTests: AppCase {
         try await launch()
         openChat("Billing web")
         send("start: screen check")
-        let chip = el("thread-chip")
-        see(chip, 60)
-        chip.tap()
+        openThread(el("thread-chip"))
         see(el("live-screen"), 60)
         see(el("live-frame"), 60)
         if wide {
