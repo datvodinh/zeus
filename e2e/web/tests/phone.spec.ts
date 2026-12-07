@@ -30,7 +30,7 @@ test("phone: Projects home, a project's chat without the tab bar, Threads and Sc
   await expect(app).toHaveURL(new RegExp(`/p/${p}$`));
 });
 
-test("phone: Settings list leads to Workers, Agents and Connections; Face ID for Production saves", async ({ app, broker }) => {
+test("phone: Settings list leads to Machines, Agents and Credentials; Face ID for Production saves", async ({ app, broker }) => {
   await broker.project("Billing web");
   await broker.machine("linux-02", worker);
   await app.goto(broker.url);
@@ -39,14 +39,14 @@ test("phone: Settings list leads to Workers, Agents and Connections; Face ID for
   await expect(app.getByTestId("profile")).toContainText("Dana");
   await expect(app.getByTestId("go-machines")).toContainText("1");
   await app.getByTestId("go-machines").click();
-  await expect(app.getByTestId("title")).toHaveText("Workers");
+  await expect(app.getByTestId("title")).toHaveText("Machines");
   await expect(app.getByTestId("machine-card")).toContainText("linux-02");
   await app.getByRole("button", { name: "Settings" }).click();
   await app.getByTestId("go-agents").click();
   await expect(app.getByTestId("coordinator-detail")).toBeVisible();
   await app.getByRole("button", { name: "Settings" }).click();
   await app.getByTestId("go-credentials").click();
-  await expect(app.getByTestId("title")).toHaveText("Connections");
+  await expect(app.getByTestId("title")).toHaveText("Credentials");
   await app.getByRole("button", { name: "Back" }).click();
   const faceId = app.getByRole("switch", { name: "Face ID for Production" });
   await expect(faceId).toHaveAttribute("aria-checked", "true");

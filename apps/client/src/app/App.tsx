@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { ChatScreen } from "../features/chat/index.ts";
 import { CredentialsScreen } from "../features/credentials/index.ts";
 import { FilesScreen } from "../features/files/index.ts";
-import { ChangePage, DiffPage, DiffWindow } from "../features/git/index.ts";
+import { ChangePage, DiffPage } from "../features/git/index.ts";
 import { InboxScreen } from "../features/inbox/index.ts";
 import { LibraryScreen } from "../features/library/index.ts";
 import { MachineEditorScreen, MachinesScreen } from "../features/machines/index.ts";
@@ -19,17 +19,18 @@ import {
 import { CoordinatorScreen, ProjectsScreen } from "../features/projects/index.ts";
 import { SchedulesScreen } from "../features/schedules/index.ts";
 import { SearchScreen } from "../features/search/index.ts";
-import { SettingsScreen } from "../features/settings/index.ts";
+import { AgentsScreen, SettingsScreen } from "../features/settings/index.ts";
 import { TakeoverScreen, ThreadScreen } from "../features/thread/index.ts";
 import { ThreadsScreen } from "../features/threads/index.ts";
 import { AuthContext, useAuth } from "../hooks/useAuth.ts";
 import { ClientContext, useClient, useConnection, useLoad, useView } from "../hooks/useClient.ts";
 import { ProjectsContext, useProjects } from "../hooks/useProjects.ts";
-import { useWide } from "../hooks/useWide.ts";
+import { useWideWindow as useWide } from "../hooks/useWide.ts";
 import { match, navigate, usePath } from "../lib/router.ts";
 import { useToast } from "../lib/toast.ts";
 import { gitRoute } from "./gitRoute.ts";
-import { Sidebar } from "./Sidebar.tsx";
+import { MacShell } from "./mac/MacShell.tsx";
+import { movedTo } from "./mac/routes.tsx";
 
 // One-time values from the URL fragment: #setup=<token> (claim link), #auth=<result> (OAuth return).
 function readHash(): { setup?: string; auth?: string } {
@@ -224,9 +225,10 @@ function Shell() {
     if (conn === "signed_out") void refresh();
   }, [conn, refresh]);
 
-  // Home: on a wide screen the first project's chat, on a phone the Projects list.
+  // Home: on a wide screen the last project's chat, on a phone the Projects list.
   useEffect(() => {
-    if (path === "/" && wide && projects[0]) navigate(`/p/${projects[0].id}`, true);
+    const last = projects.find((p) => p.id === localStorage.getItem("lastProject")) ?? projects[0];
+    if (path === "/" && wide && last) navigate(`/p/${last.id}`, true);
   }, [path, wide, projects]);
 
   // An address from before the sections were renamed opens the page it named.
@@ -235,10 +237,29 @@ function Shell() {
     if (moved) navigate(moved, true);
   }, [moved]);
 
-  const r = route(moved ?? path, wide, () => setNewProject(true));
+  const sheet = newProject && (
+    <NewProjectSheet
+      onCreated={(id) => {
+        setNewProject(false);
+        navigate(`/p/${id}`);
+      }}
+      onClose={() => setNewProject(false)}
+      onAddMachine={() => {
+        setNewProject(false);
+        navigate("/machines/new");
+      }}
+    />
+  );
+  if (wide)
+    return (
+      <div className="app dk">
+        <MacShell path={moved ?? path} onNewProject={() => setNewProject(true)} />
+        {sheet}
+      </div>
+    );
+  const r = route(moved ?? path, () => setNewProject(true));
   return (
     <div className="app dk">
-      <Sidebar path={path} onNewProject={() => setNewProject(true)} />
       <main className="mmain" data-testid="main">
         {conn === "offline" && (
           <p className="t-fn l2" style={{ textAlign: "center", padding: 4 }} data-testid="offline">
@@ -248,46 +269,16 @@ function Shell() {
         {r}
       </main>
       <TabBar path={path} />
-      {newProject && (
-        <NewProjectSheet
-          onCreated={(id) => {
-            setNewProject(false);
-            navigate(`/p/${id}`);
-          }}
-          onClose={() => setNewProject(false)}
-          onAddMachine={() => {
-            setNewProject(false);
-            navigate("/workers");
-          }}
-        />
-      )}
+      {sheet}
     </div>
   );
 }
 
-/** Where a renamed page lives now: Machines is Workers, Credentials is Connections, a project's Library is its Artifacts. */
-function movedTo(path: string): string | undefined {
-  if (path === "/machines" || path.startsWith("/machines/")) return `/workers${path.slice(9)}`;
-  if (path === "/credentials" || path.startsWith("/credentials/")) return `/connections${path.slice(12)}`;
-  const m = match("/p/:project/library", path) ?? match("/p/:project/artifacts", path);
-  if (m) return `/p/${m.project}/artifacts/${path.endsWith("/library") ? "assets" : "files"}`;
-  return undefined;
-}
-
-function route(path: string, wide: boolean, onNewProject: () => void) {
+/** The phone's pages (the iPhone layout under 700 wide). */
+function route(path: string, onNewProject: () => void) {
   let m: Record<string, string> | null;
   const g = gitRoute(path);
-  if (g) {
-    if (wide && g.files) return <DiffWindow place={g.place} path={g.path} />;
-    if (!wide && g.path) return <DiffPage place={g.place} path={g.path} />;
-    if (!wide) return <ChangePage place={g.place} />;
-    const pane = <ChangePage key={path} place={g.place} pane />;
-    return g.thread ? (
-      <ThreadScreen key={g.thread} id={g.thread} pane={pane} />
-    ) : (
-      <ChatScreen key={g.project} project={g.project} pane={pane} />
-    );
-  }
+  if (g) return g.path ? <DiffPage place={g.place} path={g.path} /> : <ChangePage place={g.place} />;
   if ((m = match("/p/:project", path))) return <ChatScreen key={m.project} project={m.project as string} />;
   if ((m = match("/p/:project/coordinator", path)))
     return <CoordinatorScreen project={m.project as string} />;
@@ -305,12 +296,14 @@ function route(path: string, wide: boolean, onNewProject: () => void) {
   if ((m = match("/t/:thread/takeover", path))) return <TakeoverScreen id={m.thread as string} />;
   if ((m = match("/inbox", path))) return <InboxScreen />;
   if ((m = match("/inbox/:id", path))) return <InboxScreen id={m.id} />;
-  if ((m = match("/workers", path))) return <MachinesScreen />;
-  if ((m = match("/workers/new", path))) return <MachinesScreen key="new" adding />;
-  if ((m = match("/workers/:id", path))) return <MachinesScreen id={m.id} />;
-  if ((m = match("/workers/:id/editor", path))) return <MachineEditorScreen id={m.id ?? ""} />;
-  if ((m = match("/connections", path))) return <CredentialsScreen />;
-  if ((m = match("/connections/:key", path))) return <CredentialsScreen sel={m.key} />;
+  if ((m = match("/machines", path))) return <MachinesScreen />;
+  if ((m = match("/machines/new", path))) return <MachinesScreen key="new" adding />;
+  if ((m = match("/machines/agents", path))) return <AgentsScreen />;
+  if ((m = match("/machines/agents/:id", path))) return <AgentsScreen id={m.id} />;
+  if ((m = match("/machines/credentials", path))) return <CredentialsScreen />;
+  if ((m = match("/machines/credentials/:key", path))) return <CredentialsScreen sel={m.key} />;
+  if ((m = match("/machines/:id", path))) return <MachinesScreen id={m.id} />;
+  if ((m = match("/machines/:id/editor", path))) return <MachineEditorScreen id={m.id ?? ""} />;
   if ((m = match("/settings", path))) return <SettingsScreen />;
   if ((m = match("/settings/:tab", path))) return <SettingsScreen tab={m.tab} />;
   if ((m = match("/settings/:tab/:id", path))) return <SettingsScreen tab={m.tab} id={m.id} />;
@@ -319,7 +312,7 @@ function route(path: string, wide: boolean, onNewProject: () => void) {
 }
 
 /** The phone tab bar shows on the top-level screens only (as on the iPhone boards). */
-const tabPaths = new Set(["/", "/inbox", "/library", "/settings", "/workers", "/connections", "/search"]);
+const tabPaths = new Set(["/", "/inbox", "/library", "/settings", "/machines", "/search"]);
 
 function TabBar({ path }: { path: string }) {
   if (!tabPaths.has(path)) return null;

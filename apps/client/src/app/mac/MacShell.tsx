@@ -1,0 +1,95 @@
+import { Icon } from "@app/ui";
+import { type ReactNode, useEffect, useState } from "react";
+import { useConnection } from "../../hooks/useClient.ts";
+import { PlaceContext } from "../../hooks/usePlace.ts";
+import { useProjects } from "../../hooks/useProjects.ts";
+import { navigate } from "../../lib/router.ts";
+import { FirstRun } from "./FirstRun.tsx";
+import { MacSidebar } from "./MacSidebar.tsx";
+import { Palette } from "./Palette.tsx";
+import { lastProject, setLastProject, setPaneOpen } from "./pane.ts";
+import { useMacRoute } from "./routes.tsx";
+
+/**
+ * The wide window as the Mac app's (mac-spec v1.1, The window): the sidebar, the main column, and the pane on the
+ * right for the project's Overview and its threads. The main column is a project's chat, Inbox, Schedules or
+ * Machines; what the iPhone pushes over the chat opens in the pane beside it. Settings opens over the window as its
+ * own, and Search as the Command K palette. Under 1100 wide with the pane open, the sidebar tucks away.
+ */
+export function MacShell({ path, onNewProject }: { path: string; onNewProject: () => void }) {
+  const { projects } = useProjects();
+  const conn = useConnection();
+  const [searching, setSearching] = useState(false);
+  const [sideShown, setSideShown] = useState(false);
+  const fallback = projects.find((p) => p.id === lastProject())?.id ?? projects[0]?.id;
+  const r = useMacRoute(path, fallback);
+  useEffect(() => {
+    if (r.project) setLastProject(r.project);
+  }, [r.project]);
+  useEffect(() => {
+    if (r.project && r.chat) setPaneOpen(!!r.pane);
+  }, [r.project, r.chat, r.pane]);
+  useEffect(() => {
+    if (path === "/search") setSearching(true);
+  }, [path]);
+  // Command K opens the palette anywhere.
+  useEffect(() => {
+    const key = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        setSearching((s) => !s);
+      }
+    };
+    window.addEventListener("keydown", key);
+    return () => window.removeEventListener("keydown", key);
+  }, []);
+  const main: ReactNode = r.main ?? (projects.length === 0 ? <FirstRun onNewProject={onNewProject} /> : null);
+  return (
+    <div
+      className="mac"
+      data-pane={r.pane ? "open" : undefined}
+      data-side={sideShown ? "shown" : undefined}
+      data-testid="mac-window"
+    >
+      <MacSidebar
+        path={path}
+        project={r.chat ? r.project : undefined}
+        onNewProject={onNewProject}
+        onSearch={() => setSearching(true)}
+      />
+      <main className="mmain" data-testid="main">
+        {r.pane && (
+          <button
+            type="button"
+            className="gbtn glass show-side"
+            aria-label="Show Sidebar"
+            onClick={() => setSideShown(!sideShown)}
+            data-testid="show-sidebar"
+          >
+            <Icon name="sidebar" size="s" />
+          </button>
+        )}
+        {conn === "offline" && (
+          <p className="offline-line" data-testid="offline">
+            Reconnecting…
+          </p>
+        )}
+        <PlaceContext.Provider value="main">{main}</PlaceContext.Provider>
+      </main>
+      {r.pane && (
+        <aside className="mpane" data-testid="pane">
+          <PlaceContext.Provider value="pane">{r.pane}</PlaceContext.Provider>
+        </aside>
+      )}
+      {r.over && <PlaceContext.Provider value="main">{r.over}</PlaceContext.Provider>}
+      {searching && (
+        <Palette
+          onClose={() => {
+            setSearching(false);
+            if (path === "/search") navigate(r.project ? `/p/${r.project}` : "/", true);
+          }}
+        />
+      )}
+    </div>
+  );
+}

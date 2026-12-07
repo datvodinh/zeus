@@ -42,7 +42,7 @@ export function FilesScreen({ project }: { project: string }) {
         left={!wide && <Back to={`/p/${project}`} />}
         right={<ArtifactTabs project={project} on="Files" />}
       />
-      {wide && editors.length > 0 && (
+      {editors.length > 0 && (
         <div className="row edwhere" data-testid="files-where">
           <button type="button" className={on ? "" : "on"} onClick={() => setWhere("")}>
             Project Folder

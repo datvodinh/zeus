@@ -6,7 +6,8 @@ test("project chat: you write, the coordinator answers and starts a thread with 
   await broker.coordinator(coordinator);
   await broker.machine("linux-02", worker);
   await app.goto(`${broker.url}/p/${p}`);
-  await expect(app.getByTestId("title")).toHaveText("Billing web");
+  await expect(app.getByTestId("project-title")).toHaveText("Billing web");
+  await expect(app.getByTestId("chat-status")).toContainText("All quiet");
 
   const box = app.getByRole("textbox", { name: "Message" });
   await box.fill("start: fix Safari checkout");
@@ -15,7 +16,7 @@ test("project chat: you write, the coordinator answers and starts a thread with 
   await expect(box).toHaveValue("");
   await expect(app.getByTestId("coordinator-message").filter({ hasText: "On it." })).toBeVisible();
 
-  // The thread card lands inline, and in the inspector while it works.
+  // The thread lands inline as its connector line, and the status line counts it while it works.
   const card = app.getByTestId("thread-chip").filter({ hasText: "start: fix Safari checkout" });
   await expect(card).toBeVisible();
   // When the thread finishes, the coordinator reports and the card shows it is done.
@@ -65,30 +66,45 @@ test("the coordinator names a thread inline: a live tag that opens it", async ({
   await expect(app.getByTestId("title")).toHaveText("start: tagged fix");
 });
 
-test("sidebar: projects, sections, new project, and counts", async ({ app, broker }) => {
+test("sidebar: Inbox, Schedules, Machines, the projects as chat rows, and New Project", async ({ app, broker }) => {
   await broker.project("Billing web");
   await broker.project("Data reports");
   // New Project needs a computer for the coordinator.
   await broker.coordinator(coordinator);
+  // With no project opened before on this browser, Home opens the one at the top of the list, the latest one.
+  await app.goto(broker.url);
+  await app.evaluate(() => localStorage.removeItem("lastProject"));
   await app.goto(broker.url);
   const side = app.getByTestId("sidebar");
-  await expect(side).toContainText("Billing web");
-  await expect(side).toContainText("Data reports");
-  // Home opens the chat of the project at the top of the list, the latest one; its sections are listed under it.
-  await expect(app.getByTestId("title")).toHaveText("Data reports");
-  for (const s of ["Chat", "Artifacts", "Schedules"]) await expect(side.getByRole("link", { name: s, exact: true })).toBeVisible();
-  await side.getByRole("link", { name: "Billing web" }).click();
-  await expect(app.getByTestId("title")).toHaveText("Billing web");
+  await expect(side.getByTestId("project-row")).toHaveText([/Data reports/, /Billing web/]);
+  await expect(app.getByTestId("project-title")).toHaveText("Data reports");
+  await expect(side.getByTestId("project-row").first()).toHaveAttribute("aria-current", "page");
+  for (const id of ["side-search", "side-inbox", "side-schedules", "side-machines", "side-account"])
+    await expect(side.getByTestId(id)).toBeVisible();
+  await side.getByTestId("project-row").filter({ hasText: "Billing web" }).click();
+  await expect(app.getByTestId("project-title")).toHaveText("Billing web");
 
+  // New Project: the name, a Mochi and its fill, the repository, then Create.
   await app.getByTestId("new-project").click();
   await app.getByTestId("project-name").fill("Website");
-  await app.getByTestId("project-env").selectOption("staging");
+  await app.getByTestId("look-chef").click();
+  await app.getByTestId("tone-3").click();
   await app.getByTestId("make-repository").click();
   await app.getByTestId("sheet-primary").click();
-  await expect(app.getByTestId("title")).toHaveText("Website");
+  await expect(app.getByTestId("project-title")).toHaveText("Website");
   await expect(side).toContainText("Website");
-  const list = await broker.do<{ projects: { projects: { name: string; env: string }[] } }>({ projectList: {} });
-  expect(list.projects.projects.find((x) => x.name === "Website")?.env).toBe("staging");
+  const list = await broker.do<{ projects: { projects: { name: string; avatar: string }[] } }>({ projectList: {} });
+  expect(list.projects.projects.find((x) => x.name === "Website")?.avatar).toBe("chef-3");
+
+  // The capsule opens the project's page, where its environment changes.
+  await app.getByTestId("project-name-capsule").click();
+  await app.getByTestId("project-env").selectOption("staging");
+  await expect
+    .poll(async () => {
+      const l = await broker.do<{ projects: { projects: { name: string; env: string }[] } }>({ projectList: {} });
+      return l.projects.projects.find((x) => x.name === "Website")?.env;
+    })
+    .toBe("staging");
 });
 
 test("the model capsule in the chat changes the coordinator's agent and model", async ({ app, broker }) => {
@@ -102,6 +118,6 @@ test("the model capsule in the chat changes the coordinator's agent and model", 
   await expect(app.getByTestId("model-agent").locator("option")).toHaveText(["Claude Code", "Codex", "OpenCode"]);
   await app.getByTestId("model-option").filter({ hasText: "Sonnet" }).click();
   await expect(capsule).toHaveText("Sonnet");
-  await app.goto(`${broker.url}/settings/agents`);
+  await app.goto(`${broker.url}/machines/agents`);
   await expect(app.getByTestId("host").first()).toContainText("Sonnet");
 });

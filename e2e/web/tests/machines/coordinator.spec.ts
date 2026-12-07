@@ -36,7 +36,7 @@ test("New Project: no computer asks for one, one is taken, and with two you choo
   const second = await broker.machine("linux-02", host);
   await app.getByTestId("project-coordinator").selectOption(second);
   await app.getByTestId("sheet-primary").click();
-  await expect(app.getByTestId("title")).toHaveText("Website");
+  await expect(app.getByTestId("project-title")).toHaveText("Website");
   const list = await broker.do<Projects>({ projectList: {} });
   const made = list.projects.projects.find((x) => x.name === "Website");
   expect(made?.coordinatorMachine).toBe(second);
@@ -87,7 +87,7 @@ test("the coordinator's computer: move the project, and the chat waits while tha
   const second = await broker.machine("linux-02", host);
   const p = await broker.project("Billing web", { coordinatorMachine: first });
   await app.goto(`${broker.url}/p/${p}`);
-  await app.getByTestId("open-coordinator").click();
+  await app.getByTestId("project-name-capsule").click();
   await expect(app.getByTestId("coordinator-now")).toContainText("linux-01");
   await expect(app.getByTestId("coordinator-state")).toHaveText("Online");
   const moveTo = app.getByTestId("coordinator-move");
@@ -113,7 +113,7 @@ test("the coordinator's computer: move the project, and the chat waits while tha
   await box.press("Enter");
   await expect(app.getByTestId("chat-waits")).toHaveText("Sends when linux-02 is back");
   // While it is off the project can't move: its history is on that computer.
-  await app.getByTestId("open-coordinator").click();
+  await app.getByTestId("project-name-capsule").click();
   await expect(app.getByTestId("coordinator-state")).toHaveText("Offline");
   await expect(moveTo.getByRole("button", { name: /linux-01/ })).toBeDisabled();
 
@@ -187,7 +187,7 @@ test("a standby: you choose it on the Coordinator page, it takes the project ove
   await expect(page.getByTestId("coordinator-message").filter({ hasText: "Noted." })).toBeVisible();
 
   // Off by default; the menu has your other computers that can host.
-  await page.getByTestId("open-coordinator").click();
+  await page.getByTestId("project-name-capsule").click();
   const standby = page.getByTestId("coordinator-standby");
   await expect(standby).toHaveValue("");
   await expect(page.getByTestId("coordinator-standby-row")).toContainText("Off");
@@ -207,7 +207,7 @@ test("a standby: you choose it on the Coordinator page, it takes the project ove
   await box.press("Enter");
   await expect(page.getByTestId("coordinator-message").filter({ hasText: "Back." })).toBeVisible({ timeout: 40_000 });
   expect(JSON.stringify(await broker.calls("mac-studio"))).toContain("are you there");
-  await page.getByTestId("open-coordinator").click();
+  await page.getByTestId("project-name-capsule").click();
   await expect(page.getByTestId("coordinator-now")).toContainText("mac-studio");
   await expect(page.getByTestId("coordinator-state")).toHaveText("Until linux-01 is back");
   await expect(page.getByTestId("coordinator-standby-row")).toHaveCount(0);

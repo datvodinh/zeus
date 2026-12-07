@@ -67,7 +67,7 @@ export function MachineAbout({ id }: { id: string }) {
           <MCell
             label="Open VS Code"
             value="On this worker's work folder"
-            onClick={() => navigate(`/workers/${id}/editor`)}
+            onClick={() => navigate(`/machines/${id}/editor`)}
             testId="machine-editor"
           />
         )}

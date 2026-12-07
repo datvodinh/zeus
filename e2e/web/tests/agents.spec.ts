@@ -1,5 +1,5 @@
 import { coordinator, worker } from "../support/scenarios.ts";
-import { expect, startThread, test } from "../support/stack.ts";
+import { expect, openDetails, startThread, test } from "../support/stack.ts";
 
 test("Add an Agent limited to one computer: threads run there", async ({ app, broker }) => {
   const p = await broker.project("Billing web");
@@ -27,6 +27,7 @@ test("Add an Agent limited to one computer: threads run there", async ({ app, br
 
   // Agents work on their own: pushing a branch runs straight away, on linux-03.
   await startThread(app, broker, p, "start: branch one");
+  await openDetails(app);
   await expect(app.getByTestId("details")).toContainText("linux-03");
   await expect(app.getByTestId("agent-text").last()).toHaveText("Pushed the branch.");
   await expect(app.getByTestId("question")).toHaveCount(0);
@@ -46,6 +47,7 @@ test("the agent's model is the model of its new threads", async ({ app, broker }
   await app.getByRole("button", { name: "Agents", exact: true }).click();
   await expect(app.getByTestId("agent-row").first()).toContainText("Opus");
   await startThread(app, broker, p, "start: push one");
+  await openDetails(app);
   await expect(app.getByTestId("model")).toHaveValue("opus");
   // The run starts after the thread opens, and the model probe's own CLI start is recorded first: wait for the run's.
   await expect.poll(async () => JSON.stringify(await broker.calls("linux-02")), { timeout: 30_000 }).toContain('"opus"');

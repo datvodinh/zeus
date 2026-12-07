@@ -2,26 +2,31 @@ import { Composer } from "@app/ui";
 import type { ReactNode } from "react";
 import { Back } from "../../components/chrome/Back.tsx";
 import { Gb } from "../../components/chrome/Gb.tsx";
-import { Mg } from "../../components/chrome/Mg.tsx";
 import { Tbar } from "../../components/chrome/Tbar.tsx";
 import { ModelCapsule } from "../../components/form/ModelCapsule.tsx";
-import { AgentList } from "../../components/thread/AgentList.tsx";
+import { MochiAvatar } from "../../components/mochi/Avatar.tsx";
+import { ThreadsButton } from "../../components/thread/ThreadsButton.tsx";
 import { Feed } from "../../feed/Feed.tsx";
 import { useClient, useLoad, useView } from "../../hooks/useClient.ts";
 import { useProjects } from "../../hooks/useProjects.ts";
 import { useStickToBottom } from "../../hooks/useStickToBottom.ts";
 import { useWide } from "../../hooks/useWide.ts";
 import { hostHarnesses } from "../../lib/names.ts";
-import { navigate } from "../../lib/router.ts";
+import { navigate, usePath } from "../../lib/router.ts";
 import { toast } from "../../lib/toast.ts";
 import { ChooseRepository } from "./ChooseRepository.tsx";
 import { NewChat } from "./NewChat.tsx";
+import { StatusLine } from "./StatusLine.tsx";
 
-// Project chat with the coordinator; on a wide screen the list beside it holds the coordinator and its agents.
-/** Keeps a feed pinned to the bottom while you're at the bottom. */
+/**
+ * Project chat with the coordinator (design system 40): the project capsule centered on the bar with the threads
+ * button at the right, the status line under it, the feed in the reading column and the one-row composer.
+ */
 export function ChatScreen({ project, pane }: { project: string; pane?: ReactNode }) {
   const c = useClient();
   const wide = useWide();
+  // The pane beside the chat is open: its own bar carries the threads button at the window's edge.
+  const paneOpen = usePath() !== `/p/${project}`;
   const { projects, reload } = useProjects();
   const p = projects.find((x) => x.id === project);
   const chat = useView([`chat:${project}`], (c) => c.core.chat(project));
@@ -43,9 +48,17 @@ export function ChatScreen({ project, pane }: { project: string; pane?: ReactNod
   const pick = async (harness: string, model: string) => {
     const st = settings.data;
     if (!st) return;
-    const host = { $typeName: "protocol.v1.CoordinatorHost" as const, harness, model, noLogin: false };
+    const host = {
+      $typeName: "protocol.v1.CoordinatorHost" as const,
+      harness,
+      model,
+      noLogin: false,
+    };
     const rest = st.coordinatorHosts.filter((h) => h.harness !== harness);
-    await c.request("settingsSet", { ...st, coordinatorHosts: [host, ...rest] });
+    await c.request("settingsSet", {
+      ...st,
+      coordinatorHosts: [host, ...rest],
+    });
     settings.reload();
   };
   const send = async (text: string) => {
@@ -58,39 +71,27 @@ export function ChatScreen({ project, pane }: { project: string; pane?: ReactNod
   };
   return (
     <>
-      <Tbar
-        title={p?.name ?? ""}
-        sub={
-          restoring ? (
-            <span data-testid="coordinator-restoring">Restoring on {restoring.name}</span>
-          ) : away && host ? (
-            <span data-testid="coordinator-away">{host.name} is offline</span>
-          ) : host && home ? (
-            <span data-testid="coordinator-standby-line">
-              On {host.name} until {home.name} is back
-            </span>
-          ) : undefined
-        }
-        left={!wide && <Back to="/" label="Projects" />}
-        right={
-          wide ? (
-            <Mg
-              items={[
-                {
-                  icon: "cpu",
-                  label: "Coordinator",
-                  onClick: () => navigate(`/p/${project}/coordinator`),
-                  testId: "open-coordinator",
-                },
-                {
-                  icon: "grid",
-                  label: "Threads",
-                  onClick: () => navigate(`/p/${project}/threads`),
-                  testId: "open-threads",
-                },
-              ]}
-            />
-          ) : (
+      {wide ? (
+        <div className="tbar chatbar">
+          <span className="tl" />
+          <span className="tt">
+            <button
+              type="button"
+              className="pcap glass"
+              onClick={() => navigate(`/p/${project}/coordinator`)}
+              data-testid="project-name-capsule"
+            >
+              {p && <MochiAvatar id={p.id} avatar={p.avatar} size={27} />}
+              <b data-testid="project-title">{p?.name ?? ""}</b>
+            </button>
+          </span>
+          <span className="tr">{!paneOpen && <ThreadsButton project={project} />}</span>
+        </div>
+      ) : (
+        <Tbar
+          title={p?.name ?? ""}
+          left={<Back to="/" label="Projects" />}
+          right={
             <>
               <Gb
                 icon="cpu"
@@ -98,18 +99,18 @@ export function ChatScreen({ project, pane }: { project: string; pane?: ReactNod
                 onClick={() => navigate(`/p/${project}/coordinator`)}
                 testId="open-coordinator"
               />
-              <Gb
-                icon="grid"
-                label="Threads"
-                onClick={() => navigate(`/p/${project}/threads`)}
-                testId="open-threads"
-              />
+              <ThreadsButton project={project} />
             </>
-          )
-        }
+          }
+        />
+      )}
+      <StatusLine
+        chat={chat}
+        away={away && host ? host.name : ""}
+        standby={host && home ? `On ${host.name} until ${home.name} is back` : ""}
+        restoring={restoring?.name ?? ""}
       />
       <div className="mcols">
-        {wide && <AgentList project={project} />}
         <div className="mdet mchat">
           {p && <ChooseRepository project={p} onChosen={reload} />}
           <div className="feed" ref={feed} data-testid="chat-feed">

@@ -1,5 +1,11 @@
 // Icons from the canvas boards (16 px grid, stroked). Icons only on tabs, toolbars, chevrons and status marks.
 export const iconPaths = {
+  calendar:
+    "M2.5 4a1.5 1.5 0 0 1 1.5-1.5h8A1.5 1.5 0 0 1 13.5 4v8a1.5 1.5 0 0 1-1.5 1.5H4A1.5 1.5 0 0 1 2.5 12zM2.5 6h11M5.5 1.5v2M10.5 1.5v2M5 8.5h.01M8 8.5h.01M11 8.5h.01M5 11h.01M8 11h.01",
+  checklist: "M2.5 4.5l1 1 2-2M7.5 4.5h6M2.5 10.5l1 1 2-2M7.5 10.5h6",
+  updown: "M5.5 6 8 3.5 10.5 6M5.5 10 8 12.5 10.5 10",
+  pencil: "M10.5 3 13 5.5 6 12.5H3.5V10z",
+  sidebar: "M2.5 3.5h11v9h-11zM6 3.5v9",
   chat: "M2.5 4.5a2 2 0 0 1 2-2h7a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2H7l-3 2.5v-2.5a2 2 0 0 1-1.5-2z",
   list: "M3 4h10M3 8h10M3 12h6",
   inbox: "M2.5 9.5 4 3.5h8l1.5 6v3h-11zM2.5 9.5h3l1 1.5h3l1-1.5h3",

@@ -34,9 +34,13 @@ test("a script schedule: save, Run Now, the run's log, pause and resume, delete"
   await app.getByRole("button", { name: "Back" }).last().click();
 
   await app.getByTestId("pause").click();
-  await expect(app.getByTestId("schedule-row")).toContainText("Paused");
   await expect(app.getByTestId("resume")).toBeVisible();
-  await app.getByTestId("schedule-row").getByRole("switch").click();
+  // Back in the Overview, the row's switch resumes it.
+  await app.getByTestId("pane").getByRole("button", { name: "Back" }).click();
+  const row = app.getByTestId("pane").getByTestId("schedule-row");
+  await expect(row).toContainText("Paused");
+  await row.getByRole("switch").click();
+  await row.click();
   await expect(app.getByTestId("pause")).toBeVisible();
 
   await app.getByTestId("delete").click();

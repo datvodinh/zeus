@@ -1,0 +1,107 @@
+import type { ReactNode } from "react";
+import { ChatScreen } from "../../features/chat/index.ts";
+import { ChangePage, DiffWindow } from "../../features/git/index.ts";
+import { InboxScreen } from "../../features/inbox/index.ts";
+import { LibraryScreen } from "../../features/library/index.ts";
+import { MachineEditorScreen } from "../../features/machines/index.ts";
+import { CoordinatorScreen } from "../../features/projects/index.ts";
+import { AgendaScreen, SchedulesScreen } from "../../features/schedules/index.ts";
+import { SettingsScreen } from "../../features/settings/index.ts";
+import { TakeoverScreen, ThreadScreen } from "../../features/thread/index.ts";
+import { useView } from "../../hooks/useClient.ts";
+import { match } from "../../lib/router.ts";
+import { gitRoute } from "../gitRoute.ts";
+import { MachinesPage } from "./MachinesPage.tsx";
+import { Overview, type OverviewTab } from "./Overview.tsx";
+
+export interface MacPlace {
+  /** The main column. */
+  main?: ReactNode;
+  /** The pane beside the chat. */
+  pane?: ReactNode;
+  /** A window over the app (Settings). */
+  over?: ReactNode;
+  /** The project the window shows. */
+  project?: string;
+  /** The main column is that project's chat. */
+  chat?: boolean;
+}
+
+const chat = (project: string, pane?: ReactNode): MacPlace => ({
+  main: <ChatScreen key={project} project={project} />,
+  pane,
+  project,
+  chat: true,
+});
+
+const overview = (project: string, tab: OverviewTab) =>
+  chat(project, <Overview key={project} project={project} tab={tab} />);
+
+/** An old address: Workers and Connections are Machines and Credentials again (the Mac's names). */
+export function movedTo(path: string): string | undefined {
+  if (path === "/workers" || path.startsWith("/workers/")) return `/machines${path.slice(8)}`;
+  if (path === "/connections" || path.startsWith("/connections/"))
+    return `/machines/credentials${path.slice(12)}`;
+  if (path === "/credentials" || path.startsWith("/credentials/"))
+    return `/machines/credentials${path.slice(12)}`;
+  if (path === "/settings/agents" || path.startsWith("/settings/agents/"))
+    return `/machines/agents${path.slice(16)}`;
+  return undefined;
+}
+
+/** Which page goes where in the wide window for an address. */
+export function useMacRoute(path: string, fallback?: string): MacPlace {
+  let m: Record<string, string> | null;
+  const g = gitRoute(path);
+  // A thread's page opens beside its project's chat, once the thread says which project it is.
+  const tid = g?.thread || match("/t/:thread", path)?.thread || "";
+  const tproject = useView(tid ? [`thread:${tid}`] : [], (c) =>
+    tid ? (c.core.thread(tid).thread?.project ?? "") : "",
+  );
+  if (g) {
+    if (g.files)
+      return {
+        main: <DiffWindow place={g.place} path={g.path} />,
+        project: g.project,
+      };
+    const project = g.project || tproject;
+    return chat(project, <ChangePage key={path} place={g.place} pane />);
+  }
+  if ((m = match("/p/:project", path))) return chat(m.project as string);
+  if ((m = match("/p/:project/threads", path))) return overview(m.project as string, "threads");
+  for (const sub of ["files", "artifacts", "artifacts/files", "artifacts/assets", "library"]) {
+    if ((m = match(`/p/:project/${sub}`, path))) return overview(m.project as string, "files");
+  }
+  if ((m = match("/p/:project/schedules", path))) return overview(m.project as string, "schedules");
+  if ((m = match("/p/:project/schedules/:id", path)))
+    return chat(m.project as string, <SchedulesScreen project={m.project as string} id={m.id} />);
+  if ((m = match("/p/:project/schedules/:id/runs/:run", path)))
+    return chat(m.project as string, <SchedulesScreen project={m.project as string} id={m.id} run={m.run} />);
+  if ((m = match("/p/:project/coordinator", path)))
+    return chat(m.project as string, <CoordinatorScreen project={m.project as string} />);
+  if ((m = match("/t/:thread", path))) {
+    const id = m.thread as string;
+    const project = tproject;
+    const pane = <ThreadScreen key={id} id={id} />;
+    return project ? chat(project, pane) : { pane, main: null };
+  }
+  if ((m = match("/t/:thread/takeover", path)))
+    return {
+      main: <TakeoverScreen id={m.thread as string} />,
+      project: fallback,
+    };
+  if (match("/inbox", path)) return { main: <InboxScreen />, project: fallback };
+  if ((m = match("/inbox/:id", path))) return { main: <InboxScreen id={m.id} />, project: fallback };
+  if (path === "/schedules") return { main: <AgendaScreen />, project: fallback };
+  if ((m = match("/machines/:id/editor", path)))
+    return { main: <MachineEditorScreen id={m.id ?? ""} />, project: fallback };
+  if (path === "/machines" || path.startsWith("/machines/"))
+    return { main: <MachinesPage path={path} />, project: fallback };
+  if (match("/library", path)) return { main: <LibraryScreen />, project: fallback };
+  const behind = fallback ? chat(fallback) : {};
+  if (path === "/settings") return { ...behind, over: <SettingsScreen /> };
+  if ((m = match("/settings/:tab", path))) return { ...behind, over: <SettingsScreen tab={m.tab} /> };
+  if ((m = match("/settings/:tab/:id", path)))
+    return { ...behind, over: <SettingsScreen tab={m.tab} id={m.id} /> };
+  return behind;
+}

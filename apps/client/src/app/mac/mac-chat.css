@@ -1,0 +1,293 @@
+/* The project chat and a thread's feed as the Apple apps draw them: the capsule bar, the status line, connectors over
+ * thread posts, your accent bubble and the one-row composer (design system 40, v3.4; mac-spec, Chat). */
+
+/* ---------- the bar: the project capsule centered ---------- */
+.pcap {
+  height: 40px;
+  max-width: 100%;
+  border-radius: 20px;
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  padding: 0 16px 0 7px;
+  color: var(--l1);
+}
+.pcap b {
+  font-size: 17px;
+  font-weight: 600;
+  letter-spacing: -0.4px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* ---------- the status line under the bar ---------- */
+.chat-status {
+  height: 24px;
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-size: 15px;
+  color: var(--l2);
+  font-variant-numeric: tabular-nums;
+  margin-top: -6px;
+  position: relative;
+  z-index: 7;
+}
+.chat-status .i {
+  width: 14px;
+  height: 14px;
+  stroke-width: 2.2;
+}
+.chat-status b {
+  font-weight: 400;
+  color: var(--l1);
+}
+.sworking {
+  width: 7px;
+  height: 7px;
+  border-radius: 4px;
+  background: var(--l1);
+}
+.sneeds {
+  width: 9px;
+  height: 9px;
+  border-radius: 2.5px;
+  background: var(--accent);
+  flex: none;
+}
+.sdot-sep {
+  color: var(--l3);
+}
+
+/* ---------- connectors over a thread's posts ---------- */
+.connector {
+  height: 24px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 100%;
+  font-size: 15px;
+  color: var(--l3);
+  text-align: left;
+}
+.connector b {
+  font-weight: 600;
+  color: var(--l2);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.connector.asking b {
+  color: var(--l1);
+}
+.connector > span {
+  font-family: var(--mono);
+  font-size: 14px;
+  white-space: nowrap;
+}
+.ccurve {
+  flex: none;
+  margin-left: 4px;
+  transform: translateY(1px);
+}
+.ccurve path {
+  fill: none;
+  stroke: var(--bg4);
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+.chat .post {
+  gap: 8px;
+}
+.chat .qwrap {
+  gap: 12px;
+}
+
+/* ---------- the feed in the reading column ---------- */
+.mac .mmain .mcols {
+  flex: 1;
+  min-height: 0;
+}
+.mac .mmain .mchat .feed {
+  padding: 0 max(16px, calc((100% - 720px) / 2)) 110px;
+}
+.mac .mchat .chat {
+  gap: 14px;
+  padding: 12px 0 0;
+}
+.mac .me {
+  font-size: 17px;
+  line-height: 23px;
+  padding: 11px 16px;
+  min-height: 46px;
+  border-radius: 22px;
+}
+
+/* ---------- the composer: one glass row ---------- */
+.mac .mmain .composer {
+  left: max(16px, calc((100% - 720px) / 2));
+  right: max(16px, calc((100% - 720px) / 2));
+  bottom: 20px;
+}
+.mac .composer {
+  min-height: 52px;
+  border-radius: 26px;
+  padding: 7px;
+  gap: 10px;
+}
+.mac .composer textarea {
+  font-size: 17px;
+  line-height: 23px;
+}
+.composer .cplus {
+  width: 38px;
+  height: 38px;
+  border-radius: 19px;
+  flex: none;
+  background: rgb(var(--ov) / calc(8% * var(--ovk)));
+  color: var(--l1);
+}
+.composer .cmic {
+  width: 34px;
+  height: 34px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  color: var(--l1);
+  border-radius: 17px;
+}
+.composer .cmic.on {
+  background: rgb(var(--ov) / calc(14% * var(--ovk)));
+}
+.composer .csend {
+  width: 38px;
+  height: 38px;
+  border-radius: 19px;
+  flex: none;
+}
+.composer .csend:disabled {
+  background: rgb(var(--ov) / calc(8% * var(--ovk)));
+  color: var(--l3);
+}
+
+/* ---------- a thread: the back circle and its capsule, the screen strip ---------- */
+.thbar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 16px;
+  height: 52px;
+  flex: none;
+}
+.mac .mpane .thbar {
+  height: 48px;
+  margin-top: -4px;
+}
+.tcap {
+  flex: 1;
+  min-width: 0;
+  height: 40px;
+  border-radius: 20px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 16px 0 14px;
+}
+.tcap b {
+  flex: 1;
+  min-width: 0;
+  font-size: 16px;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.tcap small {
+  font-family: var(--mono);
+  font-size: 14px;
+  color: var(--l2);
+}
+.chat-status .mono {
+  font-size: 14px;
+}
+.sstrip {
+  height: 72px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0 10px 0 8px;
+  margin: 8px 0 12px;
+  border-radius: 18px;
+  background: var(--bg2);
+}
+.sthumb {
+  width: 96px;
+  height: 58px;
+  flex: none;
+  border-radius: 10px;
+  overflow: hidden;
+  background: var(--bg3);
+  pointer-events: none;
+}
+.sthumb > * {
+  width: 100%;
+  height: 100%;
+  font-size: 4px;
+  line-height: 5px;
+}
+.stext {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.stext b {
+  font-size: 15px;
+  font-weight: 600;
+}
+.stext small {
+  font-size: 14px;
+  color: var(--l2);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.sbig {
+  padding: 8px 0 12px;
+}
+.mchat .over-composer {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 84px;
+  z-index: 6;
+  justify-content: center;
+  pointer-events: none;
+}
+.mchat .over-composer > * {
+  pointer-events: auto;
+}
+.mchat .over-composer .mbtn {
+  border-radius: 999px;
+  padding: 0 18px;
+  height: 36px;
+}
+.me {
+  white-space: pre-wrap;
+}
+
+/* The strip and the big screen stay put above the conversation, which scrolls under them. */
+.mchat > .sstrip,
+.mchat > .sbig {
+  flex: none;
+  margin-left: 16px;
+  margin-right: 16px;
+}
+.mchat > .sbig {
+  max-height: 60%;
+  overflow: hidden;
+}

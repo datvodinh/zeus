@@ -48,7 +48,7 @@ test("machine detail: what it works on, change its environment, remove it", asyn
   const card = app.getByTestId("machine-card").filter({ hasText: "linux-02" });
   await expect(card).toContainText("Dev · Working");
   await card.click();
-  await expect(app).toHaveURL(new RegExp(`/workers/${id}$`));
+  await expect(app).toHaveURL(new RegExp(`/machines/${id}$`));
   const d = app.getByTestId("machine-detail");
   await expect(d).toContainText("Working on");
   await expect(d).toContainText("start: slow job");
@@ -75,11 +75,11 @@ test("machine detail: what it works on, change its environment, remove it", asyn
 
   await app.getByTestId("remove").click();
   await app.getByTestId("remove-confirm").click();
-  await expect(app).toHaveURL(/\/workers$/);
+  await expect(app).toHaveURL(/\/machines$/);
   // Only the computer that runs the coordinator is left.
   await expect(card).toHaveCount(0);
   await expect(app.getByTestId("machine-card")).toHaveCount(1);
   // The thread it was running loses its machine and waits.
-  await app.goto(`${broker.url}/p/${p}`);
-  await expect(app.getByTestId("chat-agents")).toContainText("Needs you", { timeout: 20_000 });
+  await app.goto(`${broker.url}/p/${p}/threads`);
+  await expect(app.getByTestId("threads-grid")).toContainText("No computer fits", { timeout: 20_000 });
 });

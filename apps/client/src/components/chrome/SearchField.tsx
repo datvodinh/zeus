@@ -4,13 +4,16 @@ export function SearchField({
   value,
   onChange,
   placeholder = "Search",
+  always = false,
 }: {
   value: string;
   onChange: (v: string) => void;
   placeholder?: string;
+  /** Shown in a narrow place too (the pane), not only in a wide toolbar. */
+  always?: boolean;
 }) {
   return (
-    <label className="mfield glass wide-only">
+    <label className={always ? "mfield glass" : "mfield glass wide-only"}>
       <Icon name="search" size="s" />
       <input
         aria-label={placeholder}

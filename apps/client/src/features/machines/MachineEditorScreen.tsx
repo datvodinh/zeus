@@ -9,7 +9,7 @@ export function MachineEditorScreen({ id }: { id: string }) {
   const m = fleet.machines.find((x) => x.id === id);
   return (
     <div className="edpage">
-      <Tbar title={m?.name ?? "Worker"} sub="VS Code" left={<Back to={`/workers/${id}`} />} />
+      <Tbar title={m?.name ?? "Machine"} sub="VS Code" left={<Back to={`/machines/${id}`} />} />
       <EditorFrame key={id} machine={id} />
     </div>
   );

@@ -26,7 +26,7 @@ test("GitHub claims the account; after a passkey is added, GitHub sign-in asks f
   await page.getByTestId("github").click();
   await expect(page.getByTestId("passkey")).toBeVisible();
   await page.getByTestId("passkey-go").click();
-  await expect(page.getByTestId("title")).toHaveText("Billing web");
+  await expect(page.getByTestId("project-title")).toHaveText("Billing web");
 
   // Without the passkey: a recovery code, once.
   await page.goto(`${b.url}/settings/accounts`);
@@ -35,7 +35,7 @@ test("GitHub claims the account; after a passkey is added, GitHub sign-in asks f
   await page.getByRole("button", { name: "Use Recovery Code" }).click();
   await page.getByRole("textbox", { name: "Recovery code" }).fill(code);
   await page.getByTestId("passkey-go").click();
-  await expect(page.getByTestId("title")).toHaveText("Billing web");
+  await expect(page.getByTestId("project-title")).toHaveText("Billing web");
   await page.goto(`${b.url}/settings/accounts`);
   await page.getByTestId("sign-out").click();
   await page.getByTestId("github").click();

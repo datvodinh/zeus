@@ -19,7 +19,7 @@ const look = (app: import("@playwright/test").Page) =>
 
 const boxes = async (app: import("@playwright/test").Page) => {
   const out: string[] = [];
-  for (const id of ["appearance", "appearance-mode", "accent-default", "accent-sand", "settings-general"]) {
+  for (const id of ["appearance", "appearance-mode", "accent-default", "accent-sand", "settings"]) {
     const b = await app.getByTestId(id).boundingBox();
     out.push(`${id} ${JSON.stringify(b)}`);
   }
@@ -31,7 +31,7 @@ test("Appearance: System follows the computer, a choice applies at once, moves n
   await broker.coordinator(coordinator);
   await broker.machine("linux-02", worker);
   await app.emulateMedia({ colorScheme: "light" });
-  await app.goto(`${broker.url}/settings/general`);
+  await app.goto(`${broker.url}/settings`);
   await expect(app.getByTestId("appearance")).toBeVisible();
   // System is the default: the page is light because the computer is.
   const mode = app.getByTestId("appearance-mode");
@@ -137,7 +137,7 @@ test("Appearance: the recommended answer, Send and your message are the accent; 
       localStorage.setItem("appearance", m);
       localStorage.setItem("accent", "default");
     }, mode);
-    for (const [path, name] of [["/", "projects"], ["/inbox", "inbox"], ["/workers", "machines"], ["/settings/general", "settings"]] as const) {
+    for (const [path, name] of [["/", "projects"], ["/inbox", "inbox"], ["/machines", "machines"], ["/settings", "settings"]] as const) {
       await app.goto(`${broker.url}${path}`);
       await app.waitForTimeout(1200);
       await app.screenshot({ path: `${dir}/appearance-${name}-${mode}.png` });

@@ -17,7 +17,9 @@
 - Components come from `@app/ui`; styles are the classes in `packages/ui/src/styles`.
 - Colors are the CSS variables of `styles/theme.css` (`--accent`, `--on-accent`, the overlay
   `rgb(var(--ov) / calc(N% * var(--ovk)))`). Never a hex value or `rgb(...)` in a component.
-- At 700 px and wider copy the Mac board; below, the iPhone board.
+- At 700 px and wider copy the Mac board; below, the iPhone board. Copy, don't adapt (owner, 2026-12-07): the
+  sidebar, the pane with the Overview, the Settings window and the page names are the Mac's, and a page inside the
+  pane draws its iPhone layout as the Mac's pane does. The wide window's styles are `apps/client/src/app/mac/*.css`.
 
 ### Both
 

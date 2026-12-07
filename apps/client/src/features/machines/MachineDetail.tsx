@@ -159,7 +159,7 @@ export function MachineDetail({ m, working }: { m: MachineVm; working: ThreadVm[
                 onClick={() =>
                   void c
                     .request("machineDecide", { machine: m.id, decision: "revoke", env: "", harnesses: [] })
-                    .then(() => navigate("/workers"))
+                    .then(() => navigate("/machines"))
                 }
                 data-testid="remove-confirm"
               >

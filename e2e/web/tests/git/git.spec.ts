@@ -51,7 +51,7 @@ test("a thread's pull request: chip, page, checks, lines to ask about, merge", a
   await app.getByTestId("ask-thread").click();
   const composer = app.locator(".composer");
   await expect(composer.getByTestId("quote-chip")).toHaveText("refunds.ts46–49");
-  const box = app.getByRole("textbox", { name: "Message" });
+  const box = app.getByTestId("pane").getByRole("textbox", { name: "Message" });
   await box.fill("Why not round each line?");
   await box.press("Enter");
   await expect(app.getByTestId("thread-feed").getByTestId("quote-chip")).toHaveText("refunds.ts46–49");
@@ -71,6 +71,8 @@ test("a thread's pull request: chip, page, checks, lines to ask about, merge", a
   await pane.getByTestId("merge-confirm").click();
   await expect(pane.getByTestId("change-state")).toContainText("Merged");
   await expect(pane.getByTestId("merge")).toHaveCount(0);
+  // Back on the thread's page, its row says so too.
+  await pane.getByRole("button", { name: "Back" }).click();
   await expect(row.getByTestId("git-mark")).toHaveAttribute("data-state", "merged");
   expect(await broker.merges()).toHaveLength(1);
 });
@@ -90,7 +92,8 @@ test("chips say the state with their mark alone, in the sentence", async ({ app,
   const states = () => msg.getByTestId("pull-chip").getByTestId("git-mark").evaluateAll((xs) => xs.map((x) => (x as HTMLElement).dataset.state));
   await expect.poll(states).toEqual(["open", "merged", "draft", "closed"]);
   await expect(msg.getByTestId("commit-chip")).toHaveText("a1b2c3d");
-  await expect(msg).toContainText("[elsewhere](https://github.com/other/place/pull/9)");
+  // A pull request of another repository stays a plain link.
+  await expect(msg.getByRole("link", { name: "elsewhere" })).toHaveAttribute("href", "https://github.com/other/place/pull/9");
 
   if (process.env.GIT_SHOTS) await app.screenshot({ path: `${process.env.GIT_SHOTS}/w-chips.png` });
 
@@ -126,7 +129,7 @@ test("chips say the state with their mark alone, in the sentence", async ({ app,
   await win.getByRole("button", { name: "Back" }).click();
   await expect(pane).toBeVisible();
   await pane.getByRole("button", { name: "Back" }).click();
-  await expect(app.getByTestId("chat-agents")).toBeVisible();
+  await expect(app.getByTestId("chat-status")).toBeVisible();
 });
 
 test("a thread's work before it is a pull request, live and after its computer went off", async ({ app, broker }) => {

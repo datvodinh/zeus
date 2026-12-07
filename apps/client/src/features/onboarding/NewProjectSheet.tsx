@@ -1,9 +1,6 @@
-import { Sheet } from "@app/ui";
-import { useState } from "react";
+import { Icon } from "@app/ui";
+import { useEffect, useState } from "react";
 import { Grp } from "../../components/form/Grp.tsx";
-import { MCell } from "../../components/form/MCell.tsx";
-import { Popup } from "../../components/form/Popup.tsx";
-import { SheetFoot } from "../../components/form/SheetFoot.tsx";
 import {
   type Choice,
   type Reachable,
@@ -11,10 +8,15 @@ import {
   slugOf,
 } from "../../components/repository/RepositoryGroup.tsx";
 import { useClient, useLoad, useView } from "../../hooks/useClient.ts";
+import { useProjects } from "../../hooks/useProjects.ts";
 import { repoTitle } from "../../lib/repos.ts";
 import { CoordinatorRow, hostsOf } from "./CoordinatorRow.tsx";
+import { freshFace, ProjectFace } from "./ProjectFace.tsx";
 
-/** New Project: name, the coordinator's computer, its one GitHub repository, machines and environment. */
+/**
+ * New Project as the Mac's sheet (component 54): the round close and the title, the name, the project's Mochi and its
+ * fill, the coordinator's computer and its one GitHub repository, then one full-width Create pinned under the form.
+ */
 export function NewProjectSheet({
   onCreated,
   onClose,
@@ -37,14 +39,18 @@ export function NewProjectSheet({
   const [filled, setFilled] = useState("");
   const [choice, setChoice] = useState<Choice>({ repo: "", make: false });
   const [owner, setOwner] = useState("");
-  const [machine, setMachine] = useState("all");
-  const [env, setEnv] = useState("dev");
+  const { projects } = useProjects();
+  const [face, setFace] = useState(() => freshFace(projects.map((p) => p.avatar)));
   const [chosen, setChosen] = useState("");
   const [failed, setFailed] = useState("");
   const [busy, setBusy] = useState(false);
+  useEffect(() => {
+    const k = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    window.addEventListener("keydown", k);
+    return () => window.removeEventListener("keydown", k);
+  }, [onClose]);
   const list = repos.data?.items ?? [];
   const reachable = reach.data as Reachable | undefined;
-  const machines = fleet.machines.filter((m) => m.status === "approved" && m.role !== "coordinator");
   const { hosts, first } = hostsOf(fleet.machines);
   // Yours once you choose, else a computer that has the repository checked out, else the first that can host.
   const has = list.find((r) => r.repo === choice.repo)?.machines ?? [];
@@ -68,23 +74,50 @@ export function NewProjectSheet({
     const off = on.length > 0 && !on.some((m) => m.online);
     return [...on.map((m) => m.name), ...(off ? ["offline"] : [])].join(" · ");
   };
-  const body = (
-    <>
-      <Grp>
-        <MCell
-          label="Name"
-          right={
-            <input
-              className="field-in"
-              aria-label="Name"
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              data-testid="project-name"
-              autoFocus
-            />
-          }
-        />
-      </Grp>
+  const create = async () => {
+    setBusy(true);
+    setFailed("");
+    try {
+      const r = await c.call(
+        "projectCreate",
+        {
+          name: name.trim(),
+          instructions: "",
+          repository,
+          makeRepository: choice.make,
+          machines: [],
+          env: "dev",
+          coordinatorMachine: host,
+          avatar: `${face.look}-${face.tone}`,
+        },
+        "project",
+      );
+      onCreated(r.project?.id ?? "");
+    } catch (e) {
+      setFailed(createFailed(e, repository));
+    } finally {
+      setBusy(false);
+    }
+  };
+  const ready = !!name.trim() && !!host && !!repository && !busy;
+  const form = (
+    <div className="npform" data-testid="new-project-sheet">
+      <input
+        className="npname"
+        aria-label="Name"
+        placeholder="Name"
+        value={name}
+        onChange={(e) => setName(e.target.value)}
+        onKeyDown={(e) => e.key === "Enter" && ready && void create()}
+        data-testid="project-name"
+        autoFocus
+      />
+      <ProjectFace
+        look={face.look}
+        tone={face.tone}
+        onLook={(look) => setFace({ ...face, look })}
+        onTone={(tone) => setFace({ ...face, tone })}
+      />
       <Grp>
         <CoordinatorRow hosts={hosts} value={host} onChange={setChosen} onAdd={onAddMachine ?? onClose} />
       </Grp>
@@ -98,88 +131,53 @@ export function NewProjectSheet({
         newName={slugOf(name)}
         places={places}
       />
-      <Grp>
-        <MCell
-          label="Machines"
-          right={
-            <Popup
-              label="Machines"
-              value={machine}
-              onChange={setMachine}
-              options={[
-                { value: "all", label: "All" },
-                ...machines.map((m) => ({ value: m.id, label: m.name })),
-              ]}
-            />
-          }
-        />
-        <MCell
-          label="Environment"
-          right={
-            <Popup
-              label="Environment"
-              value={env}
-              onChange={setEnv}
-              options={[
-                { value: "dev", label: "Dev" },
-                { value: "staging", label: "Staging" },
-                { value: "prod", label: "Prod" },
-              ]}
-              testId="project-env"
-            />
-          }
-        />
-      </Grp>
-      <p className="err" style={{ minHeight: 20, textAlign: "center" }} data-testid="create-failed">
+    </div>
+  );
+  const foot = (
+    <div className="npfoot">
+      <p className="err" data-testid="create-failed">
         {failed}
       </p>
-      <SheetFoot
-        onBack={onClose}
-        primary={busy ? "Creating" : "Create"}
-        disabled={!name.trim() || !host || !repository}
-        busy={busy}
-        onPrimary={async () => {
-          setBusy(true);
-          setFailed("");
-          try {
-            const r = await c.call(
-              "projectCreate",
-              {
-                name: name.trim(),
-                instructions: "",
-                repository,
-                makeRepository: choice.make,
-                machines: machine === "all" ? [] : [machine],
-                env,
-                coordinatorMachine: host,
-              },
-              "project",
-            );
-            onCreated(r.project?.id ?? "");
-          } catch (e) {
-            setFailed(createFailed(e, repository));
-          } finally {
-            setBusy(false);
-          }
-        }}
-      />
-    </>
+      <button
+        type="button"
+        className="npcreate"
+        onClick={() => void create()}
+        disabled={!ready}
+        data-testid="sheet-primary"
+      >
+        {busy ? "Creating" : "Create"}
+      </button>
+    </div>
   );
   if (standalone)
     return (
-      <div className="onb" data-testid="new-project-sheet">
+      <div className="onb npsheet">
         <h1>New Project</h1>
-        <div className="col" style={{ gap: 14 }}>
-          {body}
-        </div>
+        {form}
+        {foot}
       </div>
     );
   return (
-    <Sheet title="New Project" onClose={onClose}>
-      <div className="col" style={{ gap: 14 }} data-testid="new-project-sheet">
-        {body}
+    <>
+      <div className="mdim" onClick={onClose} onKeyDown={() => {}} />
+      <div className="msheet npsheet" role="dialog" aria-label="New Project" aria-modal="true">
+        <div className="sethead">
+          <button
+            type="button"
+            className="gbtn glass"
+            aria-label="Close"
+            onClick={onClose}
+            data-testid="new-project-close"
+          >
+            <Icon name="x" size="s" />
+          </button>
+          <b>New Project</b>
+          <span />
+        </div>
+        {form}
+        {foot}
       </div>
-    </Sheet>
+    </>
   );
 }
 

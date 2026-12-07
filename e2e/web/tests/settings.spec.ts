@@ -1,5 +1,5 @@
 import { coordinator, worker } from "../support/scenarios.ts";
-import { expect, startThread, test } from "../support/stack.ts";
+import { expect, openDetails, startThread, test, threadMenu } from "../support/stack.ts";
 
 test("Defaults by environment: Ask every step on Dev asks even for work inside the thread's folder", async ({ app, broker }) => {
   const p = await broker.project("Billing web");
@@ -18,9 +18,9 @@ test("Defaults by environment: Ask every step on Dev asks even for work inside t
   await app.reload();
   await expect(app.getByRole("combobox", { name: "dev", exact: true })).toHaveValue("ask_every");
   await startThread(app, broker, p, "start: fix the button");
-  await expect(app.getByTestId("question")).toContainText("echo '2 failed, 38 passed'");
+  await expect(app.getByTestId("pane").getByTestId("question")).toContainText("echo '2 failed, 38 passed'");
   await app.goto(`${broker.url}/inbox`);
-  await expect(app.getByTestId("inbox-row").first()).toContainText("echo '2 failed, 38 passed'");
+  await expect(app.getByTestId("inbox-question").first()).toContainText("echo '2 failed, 38 passed'");
 });
 
 test("Approve production with Hold: no passkey needed", async ({ app, broker }) => {
@@ -56,12 +56,12 @@ test("Threads at once per subscription: the next thread waits until one stops", 
   await startThread(app, broker, p, "start: slow one");
   await startThread(app, broker, p, "start: slow two");
   await expect(app.getByTestId("thread-feed")).not.toContainText("Working on it.");
-  await app.goto(`${broker.url}/p/${p}`);
-  await expect(app.getByTestId("chat-agents")).toContainText("Needs you");
+  await app.goto(`${broker.url}/p/${p}/threads`);
+  await expect(app.getByTestId("threads-grid")).toContainText("No agent login has room right now");
   // Pausing the first frees the slot: the second starts.
-  await app.getByTestId("chat-agent").filter({ hasText: "start: slow one" }).click();
-  await app.getByTestId("pause").click();
-  await expect(app.getByTestId("resume")).toBeVisible();
+  await app.getByTestId("thread-card").filter({ hasText: "start: slow one" }).click();
+  await threadMenu(app, "pause");
+  await expect(app.getByTestId("thread-status")).toContainText("Paused");
   await app.goto(`${broker.url}/p/${p}`);
   await app.getByTestId("thread-chip").filter({ hasText: "start: slow two" }).click();
   await expect(app.getByTestId("agent-text").first()).toHaveText("Working on it.", { timeout: 20_000 });
@@ -76,6 +76,7 @@ test("Model for new threads, and no daily brief", async ({ app, broker }) => {
   await model.selectOption("haiku");
   await expect(model).toHaveValue("haiku");
   await startThread(app, broker, p, "start: slow one");
+  await openDetails(app);
   await expect(app.getByTestId("model")).toHaveValue("haiku");
 
   // There is no daily brief: Settings has no row for it and the chat gets none.
