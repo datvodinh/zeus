@@ -1,4 +1,4 @@
-import { type ReactNode, useState } from "react";
+import { type ReactNode, useRef, useState } from "react";
 import { Icon } from "../basics/Icon.tsx";
 
 export function Composer({
@@ -18,6 +18,7 @@ export function Composer({
 }) {
   const [draft, setDraft] = useState("");
   const [busy, setBusy] = useState(false);
+  const dictation = useDictation((words) => setDraft((d) => (d.trim() ? `${d.trimEnd()} ${words}` : words)));
   const send = async () => {
     const t = draft.trim();
     if (!t || busy) return;
@@ -56,11 +57,67 @@ export function Composer({
         }}
       />
       {accessory}
-      {draft.trim() && (
-        <button type="submit" className="csend" aria-label="Send" disabled={busy}>
-          <Icon name="up" size="s" />
+      {dictation.can && (
+        <button
+          type="button"
+          className={dictation.on ? "cmic on" : "cmic"}
+          aria-label={dictation.on ? "Stop Dictation" : "Dictate"}
+          aria-pressed={dictation.on}
+          onClick={dictation.toggle}
+          data-testid="dictate"
+        >
+          <Icon name="mic" size="s" />
         </button>
       )}
+      <button type="submit" className="csend" aria-label="Send" disabled={busy || !draft.trim()}>
+        <Icon name="up" size="s" />
+      </button>
     </form>
   );
+}
+
+interface Recognition {
+  continuous: boolean;
+  interimResults: boolean;
+  onresult:
+    | ((e: { results: ArrayLike<ArrayLike<{ transcript: string }>>; resultIndex: number }) => void)
+    | null;
+  onend: (() => void) | null;
+  start: () => void;
+  stop: () => void;
+}
+
+/** The mic: the browser's speech recognition where it has one (the Apple apps use the system's dictation). */
+function useDictation(heard: (words: string) => void) {
+  const w = globalThis as unknown as {
+    SpeechRecognition?: new () => Recognition;
+    webkitSpeechRecognition?: new () => Recognition;
+  };
+  const Rec = w.SpeechRecognition ?? w.webkitSpeechRecognition;
+  const [on, setOn] = useState(false);
+  const rec = useRef<Recognition | null>(null);
+  const toggle = () => {
+    if (!Rec) return;
+    if (rec.current) {
+      rec.current.stop();
+      return;
+    }
+    const r = new Rec();
+    r.continuous = true;
+    r.interimResults = false;
+    r.onresult = (e) => {
+      for (let i = e.resultIndex; i < e.results.length; i++) {
+        const words = e.results[i]?.[0]?.transcript.trim();
+        if (words) heard(words);
+      }
+    };
+    r.onend = () => {
+      rec.current = null;
+      setOn(false);
+    };
+    rec.current = r;
+    setOn(true);
+    r.start();
+  };
+  return { can: !!Rec, on, toggle };
 }

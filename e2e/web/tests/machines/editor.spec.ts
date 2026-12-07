@@ -36,7 +36,7 @@ test("Files shows VS Code on a worker, from the editor's own origin; the worker'
   // From the worker's page: the same editor (one per person, worker and folder), on the whole page.
   await app.goto(`${broker.url}/workers/${id}`);
   await app.getByTestId("machine-editor").click();
-  await expect(app).toHaveURL(new RegExp(`/workers/${id}/editor$`));
+  await expect(app).toHaveURL(new RegExp(`/machines/${id}/editor$`));
   await expect(app.getByTestId("editor-frame").contentFrame().locator("#name")).toContainText("Fake editor");
 });
 

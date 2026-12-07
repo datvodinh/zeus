@@ -17,7 +17,10 @@ import { IntegrationGroup } from "./IntegrationGroup.tsx";
 
 const system = (m: MachineVm) => [systemName(m.os), m.arch].filter(Boolean).join(" · ");
 
-/** A project's coordinator: the computer it runs on and its state, the computers it can move to, and its standby. */
+/**
+ * A project's page, opened from its capsule on the chat's bar: the coordinator's computer and its state, the project's
+ * environment, the computers it can move to, and its standby.
+ */
 export function CoordinatorScreen({ project }: { project: string }) {
   const c = useClient();
   const { projects, reload } = useProjects();
@@ -32,7 +35,7 @@ export function CoordinatorScreen({ project }: { project: string }) {
   const p = projects.find((x) => x.id === project);
   const now = fleet.machines.find((m) => m.id === p?.coordinatorMachine);
   const others = fleet.machines.filter((m) => m.status === "approved" && m.canHost && m.id !== now?.id);
-  const update = (change: { coordinatorMachine?: string; coordinatorStandby?: string }) =>
+  const update = (change: { coordinatorMachine?: string; coordinatorStandby?: string; env?: string }) =>
     p
       ? c.request("projectUpdate", {
           id: p.id,
@@ -123,6 +126,30 @@ export function CoordinatorScreen({ project }: { project: string }) {
               </div>
             )}
           </div>
+          {p && (
+            <Grp head="Project">
+              <MCell
+                label="Environment"
+                right={
+                  <Popup
+                    label="Environment"
+                    value={p.env || "dev"}
+                    onChange={(env) =>
+                      void update({ env })
+                        .then(reload)
+                        .catch((e: Error) => toast(e.message))
+                    }
+                    options={[
+                      { value: "dev", label: "Dev" },
+                      { value: "staging", label: "Staging" },
+                      { value: "prod", label: "Production" },
+                    ]}
+                    testId="project-env"
+                  />
+                }
+              />
+            </Grp>
+          )}
           {others.length > 0 && (
             <Grp head={restores ? "Restore To" : "Move To"} testId="coordinator-move">
               {others.map((m) => {

@@ -9,6 +9,7 @@ import { Seg } from "../../components/chrome/Seg.tsx";
 import { Tbar } from "../../components/chrome/Tbar.tsx";
 import { outputHref } from "../../feed/Feed.tsx";
 import { useLoad } from "../../hooks/useClient.ts";
+import { usePlace } from "../../hooks/usePlace.ts";
 import { useProjects } from "../../hooks/useProjects.ts";
 import { useWide } from "../../hooks/useWide.ts";
 import { navigate } from "../../lib/router.ts";
@@ -34,6 +35,8 @@ export function LibraryScreen({ project }: { project?: string }) {
   const [f, setF] = useState<(typeof filters)[number]>("All");
   const [q, setQ] = useState("");
   const wide = useWide();
+  // In the Overview's Files tab the files and what threads made share one page: no tabs between them.
+  const embedded = usePlace() === "embedded";
   const list = (out.data ?? [])
     .filter(
       (o) => o.output && (f === "All" || (f === "PRs" ? o.output.kind === "pr" : o.output.kind !== "pr")),
@@ -63,7 +66,7 @@ export function LibraryScreen({ project }: { project?: string }) {
           )
         }
       />
-      {!wide && project && (
+      {!wide && project && !embedded && (
         <div className="pseg">
           <ArtifactTabs project={project} on="Assets" />
         </div>
@@ -71,6 +74,7 @@ export function LibraryScreen({ project }: { project?: string }) {
       {!wide && (
         <div className="pseg">
           <Seg options={filters} value={f} onChange={setF} testIds={(x) => `filter-${x.toLowerCase()}`} />
+          {embedded && <SearchField value={q} onChange={setQ} always />}
         </div>
       )}
       <div className="mgridc" data-testid="library-grid">

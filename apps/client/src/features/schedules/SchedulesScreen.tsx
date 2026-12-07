@@ -5,7 +5,9 @@ import { Gb } from "../../components/chrome/Gb.tsx";
 import { PhoneTabs } from "../../components/chrome/PhoneTabs.tsx";
 import { SearchField } from "../../components/chrome/SearchField.tsx";
 import { Tbar } from "../../components/chrome/Tbar.tsx";
+import { Mochi } from "../../components/mochi/Mochi.tsx";
 import { useClient, useLoad, useView } from "../../hooks/useClient.ts";
+import { usePress } from "../../hooks/usePress.ts";
 import { useWide } from "../../hooks/useWide.ts";
 import { dayTime } from "../../lib/format.ts";
 import { navigate } from "../../lib/router.ts";
@@ -16,7 +18,18 @@ import { Detail } from "./ScheduleDetail.tsx";
 import { lastWord } from "./words.ts";
 
 // Schedules: list with on/off, detail (action, grant and policy, runs), a run's log, and New Schedule.
-export function SchedulesScreen({ project, id, run }: { project: string; id?: string; run?: string }) {
+export function SchedulesScreen({
+  project,
+  id,
+  run,
+  adding = 0,
+}: {
+  project: string;
+  id?: string;
+  run?: string;
+  /** Counts presses of a New Schedule button outside the page (the Overview's plus). */
+  adding?: number;
+}) {
   const c = useClient();
   const wide = useWide();
   // Every schedule change and run state arrives on the project's schedules stream; reload when it moves.
@@ -25,6 +38,7 @@ export function SchedulesScreen({ project, id, run }: { project: string; id?: st
   const list = useLoad((c) => c.call("scheduleList", { project }, "schedules"), [project, head]);
   const [q, setQ] = useState("");
   const [add, setAdd] = useState(false);
+  usePress(adding, () => setAdd(true));
   const items = (list.data?.schedules ?? []).filter((s) => s.name.toLowerCase().includes(q.toLowerCase()));
   const sel = id ? items.find((s) => s.id === id) : wide ? items[0] : undefined;
   const act = async (sid: string, action: string) => {
@@ -75,6 +89,12 @@ export function SchedulesScreen({ project, id, run }: { project: string; id?: st
           style={{ width: wide ? 320 : undefined }}
           data-testid="schedule-list"
         >
+          {list.data && list.data.schedules.length === 0 && (
+            <div className="empty-scene" data-testid="schedules-empty">
+              <Mochi state="idle" size={160} />
+              <b>No schedules yet</b>
+            </div>
+          )}
           {items.map((s) => (
             <ScheduleRow
               key={s.id}

@@ -7,6 +7,7 @@ import { Mg } from "../../components/chrome/Mg.tsx";
 import { SearchField } from "../../components/chrome/SearchField.tsx";
 import { Tbar } from "../../components/chrome/Tbar.tsx";
 import { useView } from "../../hooks/useClient.ts";
+import { usePress } from "../../hooks/usePress.ts";
 import { useWide } from "../../hooks/useWide.ts";
 import { envWord } from "../../lib/names.ts";
 import { navigate } from "../../lib/router.ts";
@@ -16,18 +17,28 @@ import { MachineDetail } from "./MachineDetail.tsx";
 import { NodeDetail } from "./NodeDetail.tsx";
 import { activityOf, useWorkByMachine } from "./useWorkByMachine.ts";
 
-// Workers (machines on the wire): card grid, detail (live screen, access, leases), and the Add a Machine sheet.
+// Machines: card grid, detail (live screen, access, leases), and the Add a Machine sheet.
 /** OS tabs, the one command with its code, Copy, and a waiting spinner. */
-export function MachinesScreen({ id, adding }: { id?: string; adding?: boolean }) {
+export function MachinesScreen({
+  id,
+  adding,
+  addPress = 0,
+}: {
+  id?: string;
+  adding?: boolean;
+  addPress?: number;
+}) {
   const fleet = useView(["fleet"], (c) => c.core.fleet());
   const work = useWorkByMachine();
   const [q, setQ] = useState("");
   const [add, setAddState] = useState(!!adding);
-  // The sidebar's plus opens the sheet by address (/workers/new); closing it returns to the list.
+  // The address /machines/new opens the sheet; closing it returns to the list.
   const setAdd = (on: boolean) => {
     setAddState(on);
-    if (!on && adding) navigate("/workers", true);
+    if (!on && adding) navigate("/machines", true);
   };
+  // The Machines page's plus, outside this page.
+  usePress(addPress, () => setAddState(true));
   const wide = useWide();
   const list = fleet.machines.filter(
     (m) => m.status !== "revoked" && m.name.toLowerCase().includes(q.toLowerCase()),
@@ -39,7 +50,7 @@ export function MachinesScreen({ id, adding }: { id?: string; adding?: boolean }
         items={[
           {
             icon: "plus",
-            label: "Add Worker",
+            label: "Add a Machine",
             show: wide,
             onClick: () => setAdd(true),
             testId: "add-machine",
@@ -54,13 +65,13 @@ export function MachinesScreen({ id, adding }: { id?: string; adding?: boolean }
       <>
         <Tbar
           large={!wide}
-          title="Workers"
+          title="Machines"
           left={!wide && <Back to="/settings" label="Settings" />}
           right={
             wide ? (
               toolbar
             ) : (
-              <Gb icon="plus" label="Add Worker" onClick={() => setAdd(true)} testId="add-machine" />
+              <Gb icon="plus" label="Add a Machine" onClick={() => setAdd(true)} testId="add-machine" />
             )
           }
         />
@@ -83,29 +94,10 @@ export function MachinesScreen({ id, adding }: { id?: string; adding?: boolean }
               ? `Coordinator · ${stateWord(sel)}`
               : `${envWord[sel.env] ?? sel.env} · ${activityOf(sel) === "work" ? "working" : activityOf(sel) === "idle" ? "idle" : "asleep"}`
         }
-        left={!wide && <Back to="/workers" />}
-        right={wide ? toolbar : undefined}
+        left={<Back to="/machines" label="Machines" />}
       />
       <div className="mcols">
-        <div className="mlist hide-mob" style={{ width: 260 }}>
-          {list.map((m) => (
-            <button
-              key={m.id}
-              type="button"
-              className={`mrow ${m.id === sel.id ? "on" : ""}`}
-              style={{ alignItems: "center", width: "100%", textAlign: "left" }}
-              onClick={() => navigate(`/workers/${m.id}`)}
-            >
-              <span className="col" style={{ minWidth: 0 }}>
-                <b>{m.name}</b>
-                <small>
-                  {m.role === "coordinator" ? stateWord(m) : `${envWord[m.env] ?? m.env} · ${stateWord(m)}`}
-                </small>
-              </span>
-            </button>
-          ))}
-        </div>
-        <div className="mdet">
+        <div className="mdet page-col">
           {sel.role === "capability" && sel.status !== "pending" ? (
             <NodeDetail m={sel} />
           ) : (
@@ -146,7 +138,7 @@ function MachineCardLive({ m, working }: { m: MachineVm; working: ThreadVm[] }) 
             <Pill label="Node" />
           </>
         }
-        onClick={() => navigate(`/workers/${m.id}`)}
+        onClick={() => navigate(`/machines/${m.id}`)}
       />
     );
   if (m.role === "coordinator")
@@ -163,7 +155,7 @@ function MachineCardLive({ m, working }: { m: MachineVm; working: ThreadVm[] }) 
             <Pill label="Coordinator" />
           </>
         }
-        onClick={() => navigate(`/workers/${m.id}`)}
+        onClick={() => navigate(`/machines/${m.id}`)}
       />
     );
   return (
@@ -176,7 +168,7 @@ function MachineCardLive({ m, working }: { m: MachineVm; working: ThreadVm[] }) 
           <FaceOf threads={working} none={<span className="t-fn l3">No screen</span>} />
         ) : undefined
       }
-      onClick={() => navigate(`/workers/${m.id}`)}
+      onClick={() => navigate(`/machines/${m.id}`)}
     />
   );
 }

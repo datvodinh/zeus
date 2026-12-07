@@ -51,18 +51,19 @@ test("relays: the chat and the thread each show their side, folded, and open to 
   await expect(url).toHaveAttribute("href", "https://rates.example.test:8443/setup");
   await expect(url.locator("code")).toHaveText("https://rates.example.test:8443/setup");
   // The thread's own post still reads in the chat under its name.
-  await expect(app.getByTestId("coordinator-message").filter({ hasText: "Rates applied, the export is running." })).toBeVisible({ timeout: 60_000 });
+  await expect(app.getByTestId("thread-post").filter({ hasText: "Rates applied, the export is running." })).toBeVisible({ timeout: 60_000 });
 
   const dir = process.env.SHOTS;
   if (dir) await app.screenshot({ path: `${dir}/relay-chat.png` });
 
   // The thread: the coordinator's note and the thread's own message to the coordinator.
   await body.getByRole("button", { name: "Open thread" }).click();
-  const got = app.getByTestId("relay-received");
+  const pane = app.getByTestId("pane");
+  const got = pane.getByTestId("relay-received");
   await expect(got).toHaveCount(1);
   await expect(got.locator("summary")).toContainText("From the coordinator");
-  await expect(app.getByTestId("you-message")).toHaveCount(0);
-  const back = app.getByTestId("relay-sent");
+  await expect(pane.getByTestId("you-message")).toHaveCount(0);
+  const back = pane.getByTestId("relay-sent");
   await expect(back).toHaveCount(1);
   await expect(back.locator("summary")).toContainText("Sent to the coordinator");
   await back.locator("summary").click();

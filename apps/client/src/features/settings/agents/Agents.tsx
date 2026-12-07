@@ -28,7 +28,7 @@ export function Agents({ s, id, reload }: { s: Settings; id?: string; reload: ()
       <>
         <div className="row" style={{ gap: 10, alignItems: "center" }}>
           <span className="wide-only">
-            <Back to="/settings/agents" label="Agents" />
+            <Back to="/machines/agents" label="Agents" />
           </span>
           <b style={{ fontSize: 15 }} data-testid="agent-name">
             {harnessName[sel.harness] ?? sel.harness}
@@ -47,7 +47,7 @@ export function Agents({ s, id, reload }: { s: Settings; id?: string; reload: ()
             key={a.id}
             label={harnessName[a.harness] ?? a.harness}
             value={modelName(a.model)}
-            onClick={() => navigate(`/settings/agents/${a.id}`)}
+            onClick={() => navigate(`/machines/agents/${a.id}`)}
             testId="agent-row"
           />
         ))}
@@ -64,7 +64,7 @@ export function Agents({ s, id, reload }: { s: Settings; id?: string; reload: ()
             setAdd(false);
             agents.reload();
             toast(`${harnessName[a.harness] ?? a.harness} added`);
-            navigate(`/settings/agents/${a.id}`);
+            navigate(`/machines/agents/${a.id}`);
           }}
         />
       )}

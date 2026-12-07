@@ -197,14 +197,35 @@ latest message (`project.list {archived: true}` lists the archived ones), and th
   (Oxlint rule).
 - `apps/client/src/features/<name>/` (one screen, detail or sheet per file): onboarding, projects, chat, threads, thread, inbox, library, schedules, machines,
   credentials, settings, search.
-- **Navigation at 700 px and wider** (`app/Sidebar.tsx`): Search and Inbox (with its count), then three headed
-  sections. **Projects**: each row has the project's icon (`design/icons.json`) and opens to Chat, Artifacts and
-  Schedules; the plus is New Project. **Workers**: your computers, with how many are online; the plus opens Add
-  Worker (`/workers/new`). **Connections**: your credentials. At the bottom, the fullest usage meter opens
-  Settings > Usage and the account row opens Settings. Workers and Connections are the web's names for Machines and
-  Credentials; the pages, the wire and the other apps keep the old words ([gaps.md](../engineering/gaps.md#the-web-apps-navigation-2026-12-06)).
-  An address from before (`/machines`, `/credentials`, `/p/<id>/library`) opens the page it named. Under 700 px the
-  web app keeps the iPhone's tab bar.
+- **The wide window is the Mac app's window** (`app/mac/`, owner's choice 2026-12-07: "exact Mac copy"). At 700 px
+  and wider the web draws the Mac's three columns: the sidebar (306, `MacSidebar.tsx`), the main column and the pane
+  (450, `MacShell.tsx`). The sidebar has New Project (the plus at its top), the search capsule (⌘K opens the palette,
+  `Palette.tsx`, which searches projects, threads and pages), the round-icon rows Inbox (with its count), Schedules
+  and Machines, the projects as the Mac's chat list (a Mochi avatar, the name and time, two lines of the latest
+  message, the question or unread count, a working dot) and the account row, whose menu has Settings… and Sign Out.
+  The main column is the project's chat under a toolbar with the centered glass capsule (avatar and name; it opens the
+  Coordinator page in the pane) and the threads button; under it the status line ("All quiet", "2 working · 1 needs
+  you", the coordinator's computer off or restoring). The pane is the project's Overview (Threads, Files, Schedules
+  under the native segmented control, `Overview.tsx`) or a page pushed onto it: a thread, a pull request, a schedule,
+  the Coordinator page. Under 1100 px with the pane open the sidebar tucks away behind a show-sidebar button.
+  Inbox, Schedules (the agenda), Machines (Machines, Agents and Credentials tabs, `MachinesPage.tsx`) and the Library
+  (from the palette) open in the main column. Settings is the Mac's Settings window over the app (558 × 640). Old
+  addresses (`/workers`, `/connections`, `/credentials`, `/settings/agents`, `/p/<id>/artifacts`, `/p/<id>/library`)
+  open the page they named (`movedTo`, `useMacRoute` in `app/mac/routes.tsx`). Under 700 px the web keeps the
+  iPhone's tab bar. A page inside the pane or the Overview draws its iPhone layout (`usePlace`, `useWide`).
+- **The chat** (`features/chat/`, `feed/`): your message is the accent bubble; the coordinator's words have no header;
+  a thread's post hangs under a curved connector with the thread's title and time (`feed/Connector.tsx`), one per run
+  of posts; a thread the coordinator starts is one connector line, which reads "asks" while its question is open;
+  tool runs show only inside a thread. The composer is the Mac's one glass row: plus, field, mic (the browser's speech
+  recognition where it has one) and Send, which stays in place and is dimmed while the field is empty.
+- **A thread** (`features/thread/ThreadBar.tsx`): in the pane, the toolbar has the ··· menu (Details, Resolve or
+  Reopen, Pause or Resume, Take Over while its screen is live) and the threads button; under it Back and the thread's
+  glass capsule (its mark, title and step), then the status line. A live screen or terminal is a 72 px strip above the
+  conversation that opens it big. Details (model, environment, runs) open from the menu in place of the conversation.
+- **Inbox** (`features/inbox/InboxScreen.tsx`): one column. Under "Needs you" each open question with its project and
+  thread over its panel; a step that asks has that line as a button to its page (the exact action, Approve or Hold to
+  Approve, Ask Why). Then Setup: sign-ins to finish and steps that wait without a question. Nothing waiting is
+  Mochi's empty scene.
 - **A worker's page** (`features/machines/MachineAbout.tsx`) adds what the worker says of itself and what you say of
   it: Hardware (processor and cores, graphics, and meters for processor load, memory and disk while it is online),
   System (operating system, architecture, daemon version, last seen), Description (free text, saved with Save) and
@@ -224,7 +245,7 @@ latest message (`project.list {archived: true}` lists the archived ones), and th
   login`. You can also set the agent's key in the environment the worker's daemon runs in." and "The worker's page
   then shows the agent under Signed in. A sign-in stays on its worker.", then the GitHub row (Connect stores a
   `github_token`) and one Continue.
-- **Connections** (`features/credentials/`, `components/credentials/`): Add Connection offers Connection as the first
+- **Credentials** (Machines > Credentials, `features/credentials/`, `components/credentials/`): Add a Credential offers Connection as the first
   type, then Environment Variable, SSH Key and Login; there is no API key type. A connection's second step has Name,
   "What it is for" (`conn-description`) and rows of variable and value (`conn-key`, `conn-secret`, Add a Value) with
   "A variable is capitals, digits and _, like STRIPE_API_KEY.", then "Where it is used" (`conn-hosts`, hosts split
@@ -240,26 +261,22 @@ latest message (`project.list {archived: true}` lists the archived ones), and th
 - **Inbox sign-ins.** A device sign-in on a worker is a Setup row with its code and page ("Sign in to ChatGPT on
   linux-02", or "… for the coordinator"); there is no field to paste a code into.
 - **VS Code on a worker** (`components/editor/EditorFrame.tsx`): when a worker offers an editor, is on and is not
-  production, Artifacts > Files shows a row above the list, Project Folder and `VS Code on <worker>`, and the
-  worker's page has Open VS Code (`/workers/<id>/editor`). The editor is a frame from the broker's editor origin
+  production, the Overview's Files tab shows a row above the list, Project Folder and `VS Code on <worker>`, and the
+  worker's page has Open VS Code (`/machines/<id>/editor`). The editor is a frame from the broker's editor origin
   ([security.md](security.md#the-editor)); opening it again gives the one you have. Wide screens only in Files.
-- **Agents beside the chat** (`components/thread/AgentList.tsx`): on a wide screen a project's chat and each of its
-  threads have a list on the left: the coordinator, then the project's threads under Needs you, Working and
-  Finished, each named by its task with its state line. A row opens that thread, and Coordinator goes back to the
-  chat. No computer or harness name appears in it (contract section 7).
-- **Artifacts** (`/p/<id>/artifacts`): two pages behind one control. Files (`features/files`) lists the project's
-  folder one level at a time (`files_list`); a folder opens in place and a file opens in a new tab
-  (`/v1/files/<project>/raw`). Assets is the project's Library: what its threads made.
+- **Files** (the Overview's Files tab): Files (`features/files`) lists the project's folder one level at a time
+  (`files_list`); a folder opens in place and a file opens in a new tab (`/v1/files/<project>/raw`). Under it the
+  project's Library: what its threads made, with All, Files and PRs and a search field.
 - **Usage** (Settings > Usage, `features/settings/Usage.tsx`): one meter per subscription or key from the `fleet`
   stream's usage (a subscription's window and reset, a key's spend today against the cap, how many run on it), then
   the two limits (threads at once, API key spend a day), then "Signed in on": each agent with the workers whose row
   says `yes` ("No worker says it is signed in" when none does).
-- **Agents** (Settings > Agents, `features/settings/agents/`): the coordinator's hosts in order (drag or the arrow
+- **Agents** (Machines > Agents, `features/settings/agents/`): the coordinator's hosts in order (drag or the arrow
   keys reorder, a row opens its sheet, Add Host) with the two failover switches, then a row per agent and Add Agent.
   A coordinator host has Agent and Model only; a host the broker flags `noLogin` reads "No worker is signed in to
-  \<agent\>". An agent's row opens its page at `/settings/agents/<id>`: model, where it is signed in, the computers it
-  runs on, threads at once, its meters and the three "Without asking, on Dev" switches. There is no Agents screen of its own
-  and no `/agents` address.
+  \<agent\>". An agent's row opens its page at `/machines/agents/<id>`: model, where it is signed in, the computers it
+  runs on, threads at once, its meters and the three "Without asking, on Dev" switches. It is the Agents tab of Machines,
+  as on the Mac; there is no `/agents` address.
 - The socket is `wss://<same origin>/v1/ws` with the session cookie, one connection, requests with ids, refcounted
   stream subscriptions, and reconnect with backoff from the core's cursors.
 - Passkeys use the browser's WebAuthn against the broker's `/v1/auth/*` endpoints.
@@ -426,7 +443,9 @@ Structure, look and navigation are in `apps/apple/README.md`. How they talk to t
   over it for a failure. Only the repositories scroll; with no room for the whole Coordinator row (the keyboard) the row
   goes, and at a Text size where the form itself has no room the form scrolls. The chat of a project with no message is `Features/Chat/NewChat.swift`: the bust, the name,
   the repositories and the coordinator's computer, and the first messages (a panel on the iPhone, capsules on the
-  Mac). On the web the sheet has no Mochi and keeps Machines and Environment, which have no settings page there.
+  Mac). The web's sheet is the Mac's board (`features/onboarding/NewProjectSheet.tsx`, `ProjectFace.tsx`): a round close,
+  the name field, twelve Mochis six across and three fills, the Coordinator row and the repository, and one Create.
+  It has no Machines or Environment rows; the project's environment is on its Coordinator page.
   Its Repository group (`features/onboarding/RepositoryGroup.tsx`, from `repository.list`) is the project's one
   repository, chosen like a radio: every repository the broker's GitHub App reaches, with Private or Public and the
   computers that have it checked out, a repository another project has dimmed with "Used by another project", and

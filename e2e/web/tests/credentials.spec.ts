@@ -1,5 +1,5 @@
 import { coordinator, worker } from "../support/scenarios.ts";
-import { expect, startThread, test } from "../support/stack.ts";
+import { expect, openDetails, startThread, test } from "../support/stack.ts";
 
 async function addKey(app: import("@playwright/test").Page) {
   await app.getByTestId("add-credential").click();
@@ -19,7 +19,7 @@ test("add a secret, a run leases it, the detail shows the lease, Revoke All Leas
   const p = await broker.project("Billing web");
   await broker.coordinator(coordinator);
   await broker.machine("linux-02", worker);
-  await app.goto(`${broker.url}/connections`);
+  await app.goto(`${broker.url}/machines/credentials`);
   await addKey(app);
   await app.getByTestId("sheet-primary").click();
   await expect(app.getByTestId("toast")).toContainText("Credential saved");
@@ -34,8 +34,9 @@ test("add a secret, a run leases it, the detail shows the lease, Revoke All Leas
   await app.getByTestId("tool").first().click();
   await expect(app.getByTestId("thread-feed")).toContainText("has-key");
 
-  await app.goto(`${broker.url}/connections`);
+  await app.goto(`${broker.url}/machines/credentials`);
   await expect(app.getByTestId("credential-row")).toContainText("Leased to 1");
+  await app.getByTestId("credential-row").click();
   await expect(app.getByTestId("leases")).toContainText("linux-02 · Claude Code · start: deploy");
   await expect(app.getByTestId("meter")).toHaveCount(1);
   await app.getByTestId("revoke-all").click();
@@ -54,7 +55,7 @@ test("scope: a key limited to one computer places the thread there", async ({ ap
   await broker.coordinator(coordinator);
   await broker.machine("linux-02", worker);
   await broker.machine("linux-03", worker);
-  await app.goto(`${broker.url}/connections`);
+  await app.goto(`${broker.url}/machines/credentials`);
   await addKey(app);
   await app.getByTestId("sheet-primary").click();
   await expect(app.getByTestId("credential-detail")).toBeVisible();
@@ -65,7 +66,10 @@ test("scope: a key limited to one computer places the thread there", async ({ ap
   await expect(app.getByTestId("scope-machines")).toContainText("linux-03");
 
   await startThread(app, broker, p, "start: deploy");
+  await openDetails(app);
   await expect(app.getByTestId("details")).toContainText("linux-03");
+  await app.getByTestId("thread-more").click();
+  await app.getByTestId("toggle-details").click();
   await app.getByTestId("tool").first().click();
   await expect(app.getByTestId("thread-feed")).toContainText("has-key");
 });
@@ -75,7 +79,7 @@ test("a connection: what it is for and several values, each a variable; edit kee
   broker,
 }) => {
   await broker.project("Billing web");
-  await app.goto(`${broker.url}/connections`);
+  await app.goto(`${broker.url}/machines/credentials`);
   await app.getByTestId("add-credential").click();
   const sheet = app.getByTestId("add-credential-sheet");
   await sheet.getByRole("tab", { name: "Dev" }).click();

@@ -79,15 +79,11 @@ export function QuestionPanel({ q, from }: { q: QuestionVm; from: "chat" | "inbo
       data-testid="question"
       data-state={answered || closed ? q.state : held ? "held" : "open"}
     >
-      {(q.threadTitle || q.from === "coordinator") && from !== "thread" && (
+      {q.items.length > 1 && !folded && (
         <div className="qwho">
-          <span className="qmark" />
-          <b>{q.from === "coordinator" ? "Coordinator" : q.threadTitle}</b>
-          {q.items.length > 1 && !folded && (
-            <span className="qstep">
-              {step + 1} of {q.items.length}
-            </span>
-          )}
+          <span className="qstep">
+            {step + 1} of {q.items.length}
+          </span>
         </div>
       )}
       {folded ? (

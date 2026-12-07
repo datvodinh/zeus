@@ -21,7 +21,8 @@ that end in `apps/client` are that.
 | [Projects as a chat list](#projects-as-a-chat-list-contract-18-2026-11-27-broker-built) | Read marks, removed rows, notifications |
 | [Short answers and message actions](#short-answers-and-message-actions-contract-19-2026-11-27-broker-built) | Reactions, replies, forwards, edits and deletes on the web |
 | [Git in the chat](#git-in-the-chat-contract-21-2026-11-30) | Pull requests and changes in the chat |
-| [The web app's navigation](#the-web-apps-navigation-2026-12-06) | What of the new web navigation is built: VS Code on a worker, what a worker says of itself, connections, names |
+| [The web app's navigation](#the-web-apps-navigation-2026-12-06) | What of the web navigation project is still open: VS Code on a worker, what a worker says of itself, connections |
+| [The web app as the Mac's window](#the-web-app-as-the-macs-window-2026-12-07) | Where the web's copy of the Mac window differs |
 | [Memory and project files](#memory-and-project-files) | The Files panel on the web, thumbnails |
 | [Protocol and clients](#protocol-and-clients) | Wire fields nothing reads, ADRs the code departs from, appearance |
 | [The Mac app](#the-mac-app-mac-spec-v10-designed-2026-11-28) | What of the Mac design is built differently or not reviewed |
@@ -99,7 +100,7 @@ ADR's "What this changes").
 | Gap | Design | Built | Where |
 | --- | --- | --- | --- |
 | New Thread from a thread | New Thread in a thread's menu: a goal sheet that sends `thread.spawn` and opens the new thread | Built on iPhone; the web app has no menu item or sheet yet (iPhone first, Dat 2026-11-25) | `apps/client` |
-| New thread from the Overview | The Overview's plus pushes an empty thread page; its first message sends `thread.spawn` with `project` | Built on iPhone; the web app has no Overview yet | `apps/client` |
+| New thread from the Overview | The Overview's plus pushes an empty thread page; its first message sends `thread.spawn` with `project` | Built on iPhone; the web's Overview has no plus for it yet | `apps/client` |
 | Machines > Screen in the apps | The Screen list under each computer (live thumbnails, who drives), opening the standing desktop, the control view | Built on iPhone (computer page, Screen grid, watch, Control view); the web app still has only Take Over on a thread | `apps/client` |
 | Real screens (host) | Off until you turn it on (step-up); macOS ScreenCaptureKit + CGEvent, Linux X11 or the Wayland portal, Windows Desktop Duplication; agents only with a second switch | Built for Linux X11 (`-host-screen`, the two switches and control behind step-up: a passkey on the web, Face ID with the device key in the Apple apps; agents on it, iPhone Real screen group); not on macOS, Windows or Wayland, and the web app has no switches | `daemon`, `apps/client` |
 | Desktops by default | The sandbox sidecar is set up at install wherever Docker or Podman exists; Finish setup says what is missing otherwise | Any agent on a computer with the sidecar gets `computer_*`, booting its desktop at the first call; the sidecar is still a flag you pass by hand (`-sidecar`), the install scripts do not set it up | install scripts (`broker/fleet/install.go`), Finish setup |
@@ -146,7 +147,7 @@ removed on 2026-12-06.
 | --- | --- | --- | --- |
 | Read mark per person | `project.read` moves your own mark; every device follows | One read mark per project, shared by the workspace's members (one person today), so `unread` on the `projects` stream is the same for everyone | `project/projects/rows.go` |
 | Removed rows | `project.removed {id}` when a project is deleted | Projects can't be deleted yet, so nothing sends it | `broker/` |
-| Rows in the apps | The iPhone's Projects tab is the chat list with the Mochi avatars (design system v1.8) | Built on the iPhone (rows, swipe and hold for Pin, Mute, Archive, read marks, Mascot picker). No place lists archived projects yet; the web sidebar has no avatars or rows | `apps/apple`, `apps/client` |
+| Rows in the apps | The iPhone's Projects tab is the chat list with the Mochi avatars (design system v1.8) | Built on the iPhone (rows, swipe and hold for Pin, Mute, Archive, read marks, Mascot picker). No place lists archived projects yet; the web sidebar has the rows and avatars but no menu to pin, mute or archive | `apps/apple`, `apps/client` |
 | Question notifications | "Billing web · Fix currency asks", the question as the body, the options as actions, then Open | The push names the project and thread, never the question, with no actions | `broker/devices.go`, `apps/apple` |
 
 ## Short answers and message actions (contract 19, 2026-11-27; broker built)
@@ -164,28 +165,37 @@ removed on 2026-12-06.
 
 ## The web app's navigation (2026-12-06)
 
-Designed in `docs/projects/web-navigation/` (the spec, its prototype and the plan's phases). The web app's shell is
-built from what the broker already sends; the rows below are what the design has and the code does not. The
-interaction contract still describes the navigation the Apple apps have.
+Designed in `docs/projects/web-navigation/` (the spec, its prototype and the plan's phases). On 2026-12-07 the owner
+chose that the web app copies the Mac app screen for screen, so its sidebar, page names (Machines, Credentials) and
+places follow the Mac ([apps.md](../product/apps.md#web-app)); what that project built on the broker, the daemon and
+the pages stays, where the Mac puts it. The rows below are what of that design is still open.
 
 | Gap | Design | Built |
 | --- | --- | --- |
-| VS Code on a worker | Artifacts > Files is the full VS Code running on a worker you pick, shown in the page, with the thread's branch and the agent editing there | Built on the broker, the daemon and the web (2026-12-06) with a stand-in server in the tests; **not yet run against a real VS Code server**. Open: Files picks a worker, not a thread (the daemon opens a thread's folder when asked, no page asks); nothing names the agent editing; opening asks for no passkey, so a stolen session reaches a terminal on non-production workers that offer an editor; the editor's token is in the server's command line for VS Code's server and openvscode-server; the editor's server is outside the egress proxy and the sandbox; the broker sees what it carries; not on Windows; not in the Apple apps; the production stack (`deploy/prod`) sets no editor host ([security.md](../product/security.md#the-editor)) |
+| VS Code on a worker | The Overview's Files tab is the full VS Code running on a worker you pick, shown in the page, with the thread's branch and the agent editing there | Built on the broker, the daemon and the web (2026-12-06) with a stand-in server in the tests; **not yet run against a real VS Code server**. Open: Files picks a worker, not a thread (the daemon opens a thread's folder when asked, no page asks); nothing names the agent editing; opening asks for no passkey, so a stolen session reaches a terminal on non-production workers that offer an editor; the editor's token is in the server's command line for VS Code's server and openvscode-server; the editor's server is outside the egress proxy and the sandbox; the broker sees what it carries; not on Windows; not in the Apple apps; the production stack (`deploy/prod`) sets no editor host ([security.md](../product/security.md#the-editor)) |
 | Assets from the project's bucket | The images and videos in the project's S3 folder, as tiles with a detail column (size, dimensions, the thread that made it, Download, Copy link, Send to chat) | Assets is the Library: thread outputs as tiles, a tap opens the output. No bucket folder a project (ADR 0009), no video, no detail column |
 | What a worker says of itself | Processor, memory, disk and graphics with their load; a description the coordinator reads; free labels; the AI sign-ins found on it | Built on the broker, the daemon and the web (2026-12-06) (the sign-ins found on a worker too: `Machine.sign_ins`, where Claude Code's reads "not known" unless a token, a key or its credentials file is there, because it may keep its sign-in in the system's keychain) except: processor load on Windows; graphics other than a Mac's own or an NVIDIA card; and the Apple apps, which show the sign-ins (a "Signed in" group on a machine's page) and none of the rest |
-| Workers as a list with its detail | A list (waiting for approval first) beside the chosen worker's page; Add Worker asks for name, environment, role and description first | The Machines grid of cards, then a list beside the detail once one is chosen; Add a Machine as before, with a line for the description |
 | Connections | A connection is an outside system: a description and a group of values, with where it may be used | Built on the broker and the web (2026-12-06): Connection is the first type, with "What it is for" and rows of variable and value, and its page edits them. Env vars, SSH keys and logins stay one value each. The Apple apps show a connection's description and variables but cannot add or edit one |
 | AI sign-ins only on the worker | The broker stores no Claude or Codex credential and only monitors usage; a meter names the workers it is signed in on | Built (2026-12-06): no shared sign-ins and no model key in the vault ([agents.md](../product/agents.md#sign-ins-and-limits)). Usage lists each agent with the workers it is signed in on; a meter itself is per agent and kind, not per worker. Left: [Sign-ins on each worker](#sign-ins-on-each-worker-real-model-lists-contract-17-2026-12-06) |
-| One name everywhere | Workers and Connections replace Machines and Credentials in every app and the docs | Only the web's sidebar, page titles and addresses say Workers and Connections. Its sheets and rows (Add a Machine, Runs on, a credential's scope), the Apple apps, the wire, the contract and these docs say Machines and Credentials |
-| Agents has no place in the sidebar | Sign-ins, models and limits are reached from Usage and from each worker | The web app has no Agents screen: its content is the Agents tab of Settings (`/settings/agents`). Sign-ins are on a worker's page (Signed in); the agent's setup is still the workspace's, not a project's (ADR 0009) |
-| The phone layout | Under 760 px the sidebar is a drawer with the same sections | Under 700 px the web keeps the iPhone's tab bar (Projects, Inbox, Library) and Settings list; Artifacts and Usage are reachable there only by address or from Settings |
-| A thread beside its agents at 1360 px | The chat keeps a comfortable width | With the sidebar, the agents list and a thread's inspector all open, the conversation is about 500 px wide at 1360 |
+
+## The web app as the Mac's window (2026-12-07)
+
+The web app draws the Mac app's window at 700 px and wider ([apps.md](../product/apps.md#web-app)). Where it differs:
+
+| Gap | The Mac | The web |
+| --- | --- | --- |
+| Window chrome | The system's title bar and traffic lights, Liquid Glass | No title bar of its own (the browser's); glass is a translucent fill with a blur |
+| Project rows | Right-click and hold menus: Pin, Mute, Archive, Mascot | Rows open the chat only; nothing pins, mutes or archives a project |
+| The Overview's plus | Pushes an empty thread page | Only Schedules has a plus |
+| Picture in picture | A tile when you leave a thread with its screen open | None: the screen closes with the thread |
+| Text size | The app's Text size setting scales the chat | The browser's zoom only |
+| Message actions | Reactions, reply, forward, edit and delete from the hold menu | None ([Short answers and message actions](#short-answers-and-message-actions-contract-19-2026-11-27-broker-built)) |
 
 ## Memory and project files
 
 | Gap | Design | Built |
 | --- | --- | --- |
-| Files panel in the apps | The iPhone's Files panel (approved design) and the web app's Library list the folder | The iPhone is built (Files panel, viewer, search, composer uploads, file cards); the web app lists the folder in Artifacts > Files, read only: no viewer, search, upload, versions or trash, and its Library still lists thread outputs. Memory shows Rules, Commitments and Knowledge as the three files the broker renders, without "Recently changed" (memory has no per-entry files) |
+| Files panel in the apps | The iPhone's Files panel (approved design) and the web app's Library list the folder | The iPhone is built (Files panel, viewer, search, composer uploads, file cards); the web app lists the folder in the Overview's Files tab, read only: no viewer, search, upload, versions or trash, and its Library still lists thread outputs. Memory shows Rules, Commitments and Knowledge as the three files the broker renders, without "Recently changed" (memory has no per-entry files) |
 | Thumbnails for documents | PDFs and videos get a first-page or first-frame thumbnail | Images only (PNG, GIF, JPEG) |
 
 ## Protocol and clients

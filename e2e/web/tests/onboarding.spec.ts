@@ -54,13 +54,13 @@ test("first run: claim with the setup link, email code, where agents sign in, pa
   await page.getByTestId("project-name").fill("Billing web");
   await page.getByTestId("make-repository").click();
   await page.getByTestId("sheet-primary").click();
-  await expect(page.getByTestId("title")).toHaveText("Billing web");
+  await expect(page.getByTestId("project-title")).toHaveText("Billing web");
   await expect(page.getByTestId("sidebar")).toContainText("Billing web");
   await expect(page.getByRole("textbox", { name: "Message" })).toBeVisible();
 
   // Reloading keeps you signed in and on the project.
   await page.reload();
-  await expect(page.getByTestId("title")).toHaveText("Billing web");
+  await expect(page.getByTestId("project-title")).toHaveText("Billing web");
 });
 
 test("a wrong code is refused and the setup link is required to claim", async ({ page, newBroker }) => {

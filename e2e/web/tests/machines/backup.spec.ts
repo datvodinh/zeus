@@ -54,7 +54,7 @@ test("backup: turn it on and keep the phrase, then restore a project whose compu
   await expect(page.getByTestId("backup-row")).toContainText("Billing web");
   await expect(page.getByTestId("backup-row")).toContainText(/\d:\d\d/);
   await page.goto(`${broker.url}/p/${p}`);
-  await page.getByTestId("open-coordinator").click();
+  await page.getByTestId("project-name-capsule").click();
   await expect(page.getByTestId("coordinator-backup")).toContainText(/\d:\d\d/);
   await expect(page.getByTestId("coordinator-move")).toContainText("Move To");
   // The backup that will be restored has the exchange: one made after the answer.

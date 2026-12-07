@@ -1,7 +1,7 @@
 import { coordinator, talkers } from "../support/scenarios.ts";
-import { expect, startThread, test } from "../support/stack.ts";
+import { expect, openDetails, startThread, test } from "../support/stack.ts";
 
-test("a thread set to Ask holds messages from other threads in the Inbox's Messages group", async ({ app, broker }) => {
+test("a thread set to Ask holds messages from other threads in the Inbox, under Setup", async ({ app, broker }) => {
   const p = await broker.project("Billing web");
   await broker.coordinator(coordinator);
   await broker.machine("mac-studio", talkers);
@@ -10,6 +10,7 @@ test("a thread set to Ask holds messages from other threads in the Inbox's Messa
   await startThread(app, broker, p, "start: export");
   const target = new URL(app.url()).pathname.split("/").at(-1) ?? "";
   // Details: the thread inherits Accept from Dev; set it to Ask for this thread only.
+  await openDetails(app);
   const inbound = app.getByTestId("details").getByTestId("inbound");
   await expect(inbound.locator("option:checked")).toHaveText("Accept · Dev");
   await inbound.selectOption("ask");
@@ -30,7 +31,7 @@ test("a thread set to Ask holds messages from other threads in the Inbox's Messa
   await app.goto(`${broker.url}/inbox`);
   const row = app.getByTestId("inbox-list").getByText("Can you re-run the export?");
   await expect(row).toBeVisible({ timeout: 30_000 });
-  await expect(app.getByTestId("inbox-list")).toContainText("Messages");
+  await expect(app.getByTestId("inbox-group-setup")).toContainText("Can you re-run the export?");
   await expect(app.getByTestId("inbox-list")).toContainText("from start: notes");
   await expect(app.getByTestId("inbox-list")).toContainText("To start: export");
   await row.click();
@@ -41,13 +42,18 @@ test("a thread set to Ask holds messages from other threads in the Inbox's Messa
   await detail.getByTestId("allow-conversation").click();
   await expect(app.getByTestId("inbox-list").getByText("Can you re-run the export?")).toHaveCount(0);
   await expect(app.getByTestId("approve-error")).toHaveCount(0);
-  const ap = await broker.do<{ approvals: { approvals?: { action: string; status: string }[] } }>({ approvalList: {} });
-  expect(ap.approvals.approvals?.filter((a) => a.action === "peer_message" && a.status === "pending") ?? []).toHaveLength(0);
+  // The answer goes out once the Undo time is over.
+  const pending = async () => {
+    const ap = await broker.do<{ approvals: { approvals?: { action: string; status: string }[] } }>({ approvalList: {} });
+    return (ap.approvals.approvals ?? []).filter((a) => a.action === "peer_message" && a.status === "pending").length;
+  };
+  await expect.poll(pending, { timeout: 15_000 }).toBe(0);
 
   // The target shows the message, labeled with where it came from.
   await app.goto(`${broker.url}/t/${target}`);
-  await expect(app.getByTestId("feed")).toContainText("from start: notes (peer)", { timeout: 30_000 });
-  await expect(app.getByTestId("feed")).toContainText("Can you re-run the export?");
+  const feed = app.getByTestId("pane").getByTestId("feed");
+  await expect(feed).toContainText("from start: notes (peer)", { timeout: 30_000 });
+  await expect(feed).toContainText("Can you re-run the export?");
 });
 
 test("Settings: messages from threads per environment, accepted by default", async ({ app, broker }) => {

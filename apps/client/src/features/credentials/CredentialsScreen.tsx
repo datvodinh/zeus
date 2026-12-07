@@ -6,19 +6,23 @@ import { Mg } from "../../components/chrome/Mg.tsx";
 import { SearchField } from "../../components/chrome/SearchField.tsx";
 import { Tbar } from "../../components/chrome/Tbar.tsx";
 import { AddCredentialSheet } from "../../components/credentials/AddCredentialSheet.tsx";
+import { Mochi } from "../../components/mochi/Mochi.tsx";
 import { useLoad } from "../../hooks/useClient.ts";
 import { useNow } from "../../hooks/useNow.ts";
+import { usePress } from "../../hooks/usePress.ts";
 import { useWide } from "../../hooks/useWide.ts";
 import { navigate } from "../../lib/router.ts";
 import { CredentialDetail } from "./CredentialDetail.tsx";
 import { keyOf, kindName } from "./credentials.ts";
 
 // Credentials: grouped by environment, detail with lease bars and scope, and the Add a Credential sheet.
-export function CredentialsScreen({ sel }: { sel?: string }) {
+export function CredentialsScreen({ sel, adding = 0 }: { sel?: string; adding?: number }) {
   const creds = useLoad((c) => c.call("credentialList", {}, "credentials"), [sel]);
   const now = useNow(30000);
   const [q, setQ] = useState("");
   const [add, setAdd] = useState(false);
+  // The Machines page's plus, outside this page.
+  usePress(adding, () => setAdd(true));
   const wide = useWide();
   const list = (creds.data?.credentials ?? []).filter((c) => c.name.toLowerCase().includes(q.toLowerCase()));
   const groups: [string, CredentialInfo[]][] = [
@@ -34,7 +38,7 @@ export function CredentialsScreen({ sel }: { sel?: string }) {
         items={[
           {
             icon: "plus",
-            label: "Add Connection",
+            label: "Add a Credential",
             show: wide,
             onClick: () => setAdd(true),
             testId: "add-credential",
@@ -48,13 +52,18 @@ export function CredentialsScreen({ sel }: { sel?: string }) {
     <>
       <Tbar
         large={!wide && !cur}
-        title={!wide && cur ? cur.name : "Connections"}
-        left={!wide && <Back to={cur ? "/connections" : "/settings"} />}
+        title={!wide && cur ? cur.name : "Credentials"}
+        left={!wide && <Back to={cur ? "/machines/credentials" : "/settings"} />}
         right={
           wide
             ? toolbar
             : !cur && (
-                <Gb icon="plus" label="Add Connection" onClick={() => setAdd(true)} testId="add-credential" />
+                <Gb
+                  icon="plus"
+                  label="Add a Credential"
+                  onClick={() => setAdd(true)}
+                  testId="add-credential"
+                />
               )
         }
       />
@@ -64,6 +73,12 @@ export function CredentialsScreen({ sel }: { sel?: string }) {
           style={{ width: 300 }}
           data-testid="credential-list"
         >
+          {creds.data && list.length === 0 && !q && (
+            <div className="empty-scene" data-testid="credentials-empty">
+              <Mochi state="idle" size={160} />
+              <b>No credentials yet</b>
+            </div>
+          )}
           {groups
             .filter(([, items]) => items.length)
             .map(([env, items]) => (
@@ -80,7 +95,7 @@ export function CredentialsScreen({ sel }: { sel?: string }) {
                         key={keyOf(c)}
                         className={`mrow ${cur && keyOf(cur) === keyOf(c) ? "on" : ""}`}
                         style={{ alignItems: "center", width: "100%", textAlign: "left" }}
-                        onClick={() => navigate(`/connections/${encodeURIComponent(keyOf(c))}`)}
+                        onClick={() => navigate(`/machines/credentials/${encodeURIComponent(keyOf(c))}`)}
                         data-testid="credential-row"
                       >
                         <span className="col" style={{ minWidth: 0 }}>
@@ -114,7 +129,7 @@ export function CredentialsScreen({ sel }: { sel?: string }) {
           onSaved={(k) => {
             setAdd(false);
             creds.reload();
-            navigate(`/connections/${encodeURIComponent(k)}`);
+            navigate(`/machines/credentials/${encodeURIComponent(k)}`);
           }}
         />
       )}

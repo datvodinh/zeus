@@ -3,7 +3,11 @@
 > Status, 2026-12-06: In execution. Phases 1 (the web shell, from what the broker already sends), 2 (a worker's
 > hardware, load, description and labels), 3 (VS Code on a worker, not yet run with a real server) and 4 (the
 > sign-ins found on a worker, no shared sign-in and no model key in the vault, connections with several values) are
-> built; phases 5 and 6 are not started. The owner answered every question (1 to 9 on 2026-12-06, 10 the same day when phase 4 began).
+> built; phases 5 and 6 are not started.
+> **The navigation is superseded (2026-12-07):** the owner chose that the web app copies the Mac app screen for screen
+> ("exact Mac copy"). The sidebar, the agents list beside the chat and the Workers and Connections names below are
+> replaced by the Mac's sidebar, Overview and names ([apps.md](../../product/apps.md#web-app)); the pages this project
+> built stay, where the Mac puts them. The owner answered every question (1 to 9 on 2026-12-06, 10 the same day when phase 4 began).
 > Scope: `apps/client` only for the screens; the broker, the daemon and `proto/` for what the screens need that is not
 > on the wire yet; a change to `contract/interaction-contract.md` (sections 5 to 7); no migration decided.
 > Plan: [plan.md](plan.md), which also holds the checklists.

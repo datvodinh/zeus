@@ -7,16 +7,17 @@ test("a push to main confirms: Allow and Don't allow in the thread, the Inbox ro
   await broker.machine("linux-02", worker);
   await startThread(app, broker, p, "start: push the branch");
   // The thread shows the confirmation with the exact command, and the sidebar shows the badge.
-  const panel = app.getByTestId("question");
+  const panel = app.getByTestId("pane").getByTestId("question");
   await expect(panel).toContainText("git push origin main");
   await expect(panel.getByTestId("question-option")).toHaveText([/Allow/, /Don't allow/]);
   await expect(app.getByTestId("inbox-badge")).toHaveText("1");
   await app.goto(`${broker.url}/inbox`);
 
+  // The Inbox shows the question's panel under its project and thread; the head opens the step's page.
   const row = app.getByTestId("inbox-row").first();
-  await expect(app.getByTestId("inbox-group-dev")).toBeVisible();
   await expect(row).toContainText("Billing web · start: push the branch");
-  await expect(row).toContainText("git push origin main");
+  await expect(app.getByTestId("inbox-question")).toContainText("git push origin main");
+  await row.click();
   const d = app.getByTestId("approval-detail");
   await expect(d.getByTestId("action-hero")).toContainText("Development");
   await expect(d.getByTestId("action-hero")).toContainText("git push origin main");
@@ -38,7 +39,7 @@ test("a push to main confirms: Allow and Don't allow in the thread, the Inbox ro
   await app.goto(`${broker.url}/p/${p}`);
   await app.getByTestId("thread-chip").first().click();
   await expect(app.getByTestId("agent-text").last()).toHaveText("Pushed.");
-  await expect(app.getByTestId("question")).toHaveAttribute("data-state", "answered");
+  await expect(app.getByTestId("pane").getByTestId("question")).toHaveAttribute("data-state", "answered");
 });
 
 test("Don't allow from the thread folds the Inbox row; a push to main can't be always allowed", async ({ app, broker }) => {
@@ -46,7 +47,7 @@ test("Don't allow from the thread folds the Inbox row; a push to main can't be a
   await broker.coordinator(coordinator);
   await broker.machine("linux-02", worker);
   await startThread(app, broker, p, "start: push one");
-  const panel = app.getByTestId("question");
+  const panel = app.getByTestId("pane").getByTestId("question");
   await panel.getByRole("button", { name: /Don't allow/ }).click();
   await expect(panel).toHaveAttribute("data-state", "answered", { timeout: 15_000 });
   await expect(app.getByTestId("inbox-badge")).toHaveCount(0, { timeout: 15_000 });
@@ -74,7 +75,7 @@ test("production needs Hold to Approve and the passkey", async ({ app, broker, p
 
   await startThread(app, broker, p, "start: push to prod");
   await app.goto(`${broker.url}/inbox`);
-  await expect(app.getByTestId("inbox-group-production")).toBeVisible();
+  await expect(app.getByTestId("inbox-question")).toContainText("Payments · start: push to prod");
   await app.getByTestId("inbox-row").first().click();
   await expect(app.getByTestId("approval-detail").getByTestId("action-hero")).toContainText("Production");
   await expect(app.getByTestId("approve")).toHaveCount(0);
@@ -82,7 +83,7 @@ test("production needs Hold to Approve and the passkey", async ({ app, broker, p
   const hold = app.getByTestId("hold-to-approve");
   // A tap is not enough.
   await hold.click();
-  await expect(app.getByTestId("inbox-row")).toHaveCount(1);
+  await expect(hold).toBeVisible();
   // Holding fills the button, then the passkey confirms.
   const box = await hold.boundingBox();
   if (!box) throw new Error("no hold button");
@@ -103,7 +104,8 @@ test("Sign In: a computer's ChatGPT code with Open, gone once you sign in", asyn
   await broker.project("Signing in");
   await broker.machine("linux-07", '{"rules":[]}', "dev", [], false, ["FAKE_CODEX_SIGNED_OUT=1"]);
   await app.goto(`${broker.url}/inbox`);
-  const group = app.getByTestId("inbox-group-sign-in");
+  // A sign-in to finish waits under Setup.
+  const group = app.getByTestId("inbox-group-setup");
   await expect(group).toBeVisible();
   const row = group.getByTestId("inbox-row");
   await expect(row).toHaveCount(1);
@@ -128,20 +130,21 @@ test("a Codex thread waiting on the computer's sign-in opens it from the chat ca
   const box = app.getByRole("textbox", { name: "Message" });
   await box.fill("start: codex build");
   await box.press("Enter");
+  // The thread's line asks, and Open Sign In sits under it.
   const chip = app.getByTestId("thread-chip").filter({ hasText: "start: codex build" });
-  await expect(chip).toContainText("Waiting for you to sign in to ChatGPT");
+  await expect(chip).toContainText("start: codex build asks");
   await expect(chip).not.toContainText("linux-08");
-  await expect(app.getByTestId("chat-agents").getByTestId("open-sign-in")).toBeVisible();
   await app.getByTestId("feed").getByTestId("open-sign-in").click();
   await expect(app).toHaveURL(/\/inbox\/login/);
-  const row = app.getByTestId("inbox-group-sign-in").getByTestId("inbox-row");
+  const row = app.getByTestId("inbox-group-setup").getByTestId("inbox-row");
   await expect(row).toHaveClass(/on/);
   await expect(row).toContainText("linux-08");
 
   await app.goto(`${broker.url}/p/${p}`);
   await chip.click();
-  await expect(app.getByTestId("open-sign-in")).toBeVisible();
+  const pane = app.getByTestId("pane");
+  await expect(pane.getByTestId("open-sign-in")).toBeVisible();
   await broker.touch("linux-08", "codex-device-ok");
   await expect(app.getByTestId("agent-text").last()).toHaveText("Signed in and done.", { timeout: 20_000 });
-  await expect(app.getByTestId("open-sign-in")).toHaveCount(0);
+  await expect(pane.getByTestId("open-sign-in")).toHaveCount(0);
 });

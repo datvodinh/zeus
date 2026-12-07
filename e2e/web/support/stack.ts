@@ -275,3 +275,16 @@ export async function startThread(app: Page, broker: Broker, project: string, te
   await app.getByTestId("thread-chip").filter({ hasText: text }).click();
   await expect(app.getByTestId("title")).toHaveText(text);
 }
+
+/** The thread's Details: its ··· menu, then Details (the Mac keeps them off the conversation). */
+export async function openDetails(app: Page) {
+  await app.getByTestId("thread-more").click();
+  await app.getByTestId("toggle-details").click();
+  await expect(app.getByTestId("details")).toBeVisible();
+}
+
+/** Opens the thread's ··· menu and picks an item. */
+export async function threadMenu(app: Page, item: string) {
+  await app.getByTestId("thread-more").click();
+  await app.getByTestId(item).click();
+}
