@@ -1,6 +1,6 @@
 # Development
 
-The repo map and the hard rules are in the root `CLAUDE.md`; each top folder's `CLAUDE.md` has its own commands. This
+The repo map and the hard rules are in the root `AGENTS.md`; each top folder's `AGENTS.md` has its own commands. This
 page is the workflow around them.
 
 ## Tools

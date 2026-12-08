@@ -85,7 +85,7 @@ The pre-commit hook refuses a change to an existing audit or to a finished proje
 | [public-release.md](engineering/public-release.md) | The public repository: what is published, how the snapshot is made, what stays private |
 
 Other docs live next to their code: `apps/apple/README.md` (Apple app structure and look), `e2e/README.md` (how the
-end-to-end tests work), the root `CLAUDE.md` (repo map and hard rules) and each top folder's `CLAUDE.md` (its
+end-to-end tests work), the root `AGENTS.md` (repo map and hard rules) and each top folder's `AGENTS.md` (its
 commands).
 
 ## How we know it works

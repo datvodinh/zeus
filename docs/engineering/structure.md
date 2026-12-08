@@ -1,7 +1,7 @@
 # Code structure
 
 Where code goes, in every language, and the check that keeps it there. The top-level folders are in the
-[repo map](../../CLAUDE.md). This page is about what happens inside them.
+[repo map](../../AGENTS.md). This page is about what happens inside them.
 
 Why a check and not review: each area had grown as a few very large files in one folder (one broker package with
 every handler on one type, Swift files of up to 1,159 lines, a flat web app). Most code here is written by agents,

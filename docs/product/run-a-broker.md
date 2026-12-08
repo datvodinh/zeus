@@ -291,7 +291,7 @@ same computer and exits 0 or 1 (the container's health check: its image has no s
 
 ## The compose stacks
 
-`deploy/` has two stacks ([deploy/CLAUDE.md](../../deploy/CLAUDE.md)). Both build the broker's image from this
+`deploy/` has two stacks ([deploy/AGENTS.md](../../deploy/AGENTS.md)). Both build the broker's image from this
 checkout (`deploy/docker/broker.Dockerfile`); release images are still a TODO in `release.yml`.
 
 ### Dev

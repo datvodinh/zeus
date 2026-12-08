@@ -5,7 +5,7 @@ Thanks for looking. A few rules here differ from most projects, so read these fi
 ## Before you write code
 
 - Open an issue for anything larger than a small fix, so the design can be agreed before the work.
-- [`CLAUDE.md`](CLAUDE.md) is the repo map and the rule list, for people and for agents. [`docs/README.md`](docs/README.md)
+- [`AGENTS.md`](AGENTS.md) is the repo map and the rule list, for people and for agents. [`docs/README.md`](docs/README.md)
   is the index of how the system works.
 
 ## The rules that surprise people

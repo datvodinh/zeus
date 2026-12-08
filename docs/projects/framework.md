@@ -1,7 +1,7 @@
 # Project framework
 
 How a project under `docs/projects/` is started, designed, planned, built and closed. It binds people and agents
-alike. Where it disagrees with the root `CLAUDE.md` or [docs/README.md](../README.md), those win and this page is
+alike. Where it disagrees with the root `AGENTS.md` or [docs/README.md](../README.md), those win and this page is
 corrected.
 
 A project is work that crosses lanes or takes more than a few days: a new feature across the broker and the apps, a
@@ -26,7 +26,7 @@ A project with more than one phase repeats stages 4 and 5 for each phase.
 ## Stage 1: Start
 
 1. Read [docs/README.md](../README.md), the pages under `product/` and `engineering/` the work touches, and the
-   `CLAUDE.md` of every top folder it changes.
+   `AGENTS.md` of every top folder it changes.
 2. Check `docs/projects/`, `stale/` and `finished/` for a project that already owns the work. Extending an active
    project is preferred to opening a second one. A finished project is reopened by moving its folder back out of
    `finished/`.
