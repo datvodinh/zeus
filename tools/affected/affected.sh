@@ -13,13 +13,13 @@ while IFS= read -r f; do
   [ -z "$f" ] && continue
   case "$f" in
     proto/*|contract/*|design/*|mise.toml|.github/*) for l in $all; do add "$l"; done ;;
-    services/*|deploy/*) add go; add e2e ;;
+    shared/*|project/*|broker/*|worker/daemon/*|deploy/*) add go; add e2e ;;
     apps/shared/*) add rust; add apple; add desktop; add ts; add e2e ;;
     apps/pwa/desktop/*) add desktop ;;
     apps/pwa/*|tools/*) add ts; add desktop; add e2e ;;
     apps/landing/*) add ts ;;
     apps/apple/*) add apple ;;
-    sidecars/*) add python; add e2e ;;
+    worker/sandbox/*) add python; add e2e ;;
     e2e/*) add e2e ;;
   esac
 done <<< "$files"

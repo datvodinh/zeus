@@ -6,7 +6,7 @@ package protocol.v1;
 
 import "protocol/v1/common.proto";
 
-option go_package = "example.com/app/services/gen/protocolv1;protocolv1";
+option go_package = "example.com/app/shared/gen/protocolv1;protocolv1";
 
 // ScreenWatch starts or stops a run's live screen. With LiveKit set up, an app gets a ScreenLive room token and the
 // daemon publishes a video track; frames asks for JPEG frames over the socket instead (no LiveKit, or it failed).

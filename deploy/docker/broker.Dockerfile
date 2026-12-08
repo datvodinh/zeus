@@ -35,13 +35,18 @@ RUN pnpm --filter client build
 FROM golang:1.27 AS build
 # The version the broker reports.
 ARG VERSION=dev
-WORKDIR /src
-COPY services/go.mod services/go.sum ./
+WORKDIR /src/broker
+# The broker module replaces shared/ and project/ with their folders, so all three come in.
+COPY shared/go.mod shared/go.sum /src/shared/
+COPY project/go.mod project/go.sum /src/project/
+COPY broker/go.mod broker/go.sum ./
 RUN --mount=type=cache,target=/go/pkg/mod go mod download
-COPY services .
+COPY shared /src/shared
+COPY project /src/project
+COPY broker .
 RUN --mount=type=cache,target=/go/pkg/mod --mount=type=cache,target=/root/.cache/go-build \
     CGO_ENABLED=0 go build -trimpath \
-      -ldflags "-s -w -X example.com/app/services/internal/common.Version=${VERSION}" \
+      -ldflags "-s -w -X example.com/app/shared/common.Version=${VERSION}" \
       -o /out/broker ./cmd/broker
 
 # No shell and no package manager: `broker health` is the health check.

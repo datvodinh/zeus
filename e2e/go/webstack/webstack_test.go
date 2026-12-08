@@ -24,7 +24,7 @@ import (
 
 	"example.com/app/e2e/codehost"
 	"example.com/app/e2e/stack"
-	pb "example.com/app/services/gen/protocolv1"
+	pb "example.com/app/shared/gen/protocolv1"
 )
 
 // TestWebStack serves the web suite (apps/pwa/e2e): a control API that starts real brokers serving the built web app,

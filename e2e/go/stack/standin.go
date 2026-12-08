@@ -25,7 +25,7 @@ import (
 	"github.com/coder/websocket"
 	"google.golang.org/protobuf/encoding/protojson"
 
-	pb "example.com/app/services/gen/protocolv1"
+	pb "example.com/app/shared/gen/protocolv1"
 )
 
 // StandIn takes the broker's place on the daemon port, with the broker's own CA: the test speaks to real daemons

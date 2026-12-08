@@ -92,7 +92,7 @@ jobs:
             ~/.cache/go-build
             ~/Library/Caches/go-build
             ~/go/pkg/mod
-          key: apple-go-${{ hashFiles('services/go.sum', 'e2e/go/go.sum') }}
+          key: apple-go-${{ hashFiles('**/go.sum') }}
       - name: Build the Rust core for iOS, the simulator and the Mac
         run: '[ -d apps/apple/Shared/CoreFFI.xcframework ] || mise run //apps/apple:core'
       - uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4

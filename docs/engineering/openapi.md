@@ -34,7 +34,7 @@ flowchart LR
   report -->|"E2E_OPENAPI_COVER"| cover["TestEverySpecOperationIsDriven"]
 ```
 
-- **The check.** `services/internal/broker/apicheck` wraps both listeners. With `-tags apicheck` and
+- **The check.** `broker/internal/apicheck` wraps both listeners. With `-tags apicheck` and
   `BROKER_APICHECK_DIR` set, it validates each request under `/v1/` and `/.well-known/` before the handler runs, and
   the answer after: status, headers, content type and, for JSON, the body against its schema. A route the broker
   answers with success that the spec does not name is a violation too. It never changes an answer. Without the

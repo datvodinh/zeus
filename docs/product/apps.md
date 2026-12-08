@@ -280,7 +280,7 @@ latest message (`project.list {archived: true}` lists the archived ones), and th
 - The socket is `wss://<same origin>/v1/ws` with the session cookie, one connection, requests with ids, refcounted
   stream subscriptions, and reconnect with backoff from the core's cursors.
 - Passkeys use the browser's WebAuthn against the broker's `/v1/auth/*` endpoints.
-- The broker serves the build (`services/internal/broker/web`): text files (HTML, JS, CSS, wasm, JSON, SVG) go out
+- The broker serves the build (`broker/internal/web`): text files (HTML, JS, CSS, wasm, JSON, SVG) go out
   gzipped to any client that accepts it, compressed once and kept in memory until the file changes; pictures and
   video go as they are. Everything under `/assets/` (Vite names those files by content hash) is sent with
   `Cache-Control: public, max-age=31536000, immutable`, so a second visit downloads none of it; `index.html` and
@@ -539,7 +539,7 @@ images in git and anything big in the project's S3 folder, with git history in p
 and conflict copies. What follows is what is built.
 
 Each project's files (the folder every run gets, [agents.md](agents.md#worker-sessions)) are open to the apps too.
-Code: `services/internal/project/files` (`app.go`, `http.go`).
+Code: `project/files` (`app.go`, `http.go`).
 
 | Request or route | What it does |
 | --- | --- |
@@ -605,7 +605,7 @@ coordinator's as file cards.
 
 A computer run sends a small still of its screen (640 wide) every 30 seconds, the first as soon as the screen is up,
 whether or not anyone watches: a `ScreenFrame` with `cover: true`, which the broker keeps instead of relaying
-(`services/internal/project/threads/covers.go`). The newest still per thread is held in memory and in the project's sealed blob
+(`project/threads/covers.go`). The newest still per thread is held in memory and in the project's sealed blob
 store, so a restart keeps it. Apps fetch it with their session from `GET /v1/threads/{id}/cover` (JPEG,
 `Last-Modified`, 304 when unchanged, 404 until the first still) and draw it on project covers, thread cards and
 machine tiles (`Common/Covers.swift` refetches every 30 s while a running thread is on screen). A code thread has no

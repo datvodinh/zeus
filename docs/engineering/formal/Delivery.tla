@@ -1,5 +1,5 @@
 ----------------------------- MODULE Delivery -----------------------------
-(* A run's events from the daemon's spool (services/internal/daemon/spool, runner/run.go send) into the thread's
+(* A run's events from the daemon's spool (worker/daemon/internal/spool, runner/run.go send) into the thread's
    stream on the broker (threads/runs.go RunEvents, eventlog.AppendMany, AdvanceRunDseq).
 
    The daemon numbers events (dseq from 1), sends the unacknowledged ones as one batch and waits for the answer.

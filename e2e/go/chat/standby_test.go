@@ -10,7 +10,7 @@ import (
 	"time"
 
 	"example.com/app/e2e/stack"
-	pb "example.com/app/services/gen/protocolv1"
+	pb "example.com/app/shared/gen/protocolv1"
 )
 
 // You choose a standby computer for a project (contract 20): another of your computers that can run a

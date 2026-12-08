@@ -7,7 +7,7 @@ import (
 	"time"
 
 	"example.com/app/e2e/stack"
-	pb "example.com/app/services/gen/protocolv1"
+	pb "example.com/app/shared/gen/protocolv1"
 )
 
 // You make a project and name no computer: it starts on the computer its coordinator would take, so the

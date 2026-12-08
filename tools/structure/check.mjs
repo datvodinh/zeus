@@ -30,15 +30,17 @@ const TOP = new Set([
   ".githooks",
   ".github",
   "apps",
+  "broker",
   "contract",
   "deploy",
   "design",
   "docs",
   "e2e",
   "proto",
-  "services",
-  "sidecars",
+  "project",
+  "shared",
   "tools",
+  "worker",
 ]);
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..", "..");

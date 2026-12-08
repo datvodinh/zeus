@@ -9,7 +9,7 @@ import (
 	"example.com/app/e2e/kit"
 
 	"example.com/app/e2e/stack"
-	pb "example.com/app/services/gen/protocolv1"
+	pb "example.com/app/shared/gen/protocolv1"
 )
 
 // The coordinator answers or delegates: "write a report" becomes one thread and a one-line reply, and the turn's

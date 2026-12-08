@@ -10,7 +10,7 @@ import (
 
 	"example.com/app/e2e/kit"
 	"example.com/app/e2e/stack"
-	pb "example.com/app/services/gen/protocolv1"
+	pb "example.com/app/shared/gen/protocolv1"
 )
 
 // A broker that kept its machine CA's key in a file is given OpenBao: the key moves into OpenBao and the file is

@@ -172,7 +172,7 @@ Stage words, in order: Designing, Designed, Planned, In execution, Built (not re
 
 | # | Finding | Evidence | Effect |
 | --- | --- | --- | --- |
-| H1 | | `services/internal/...:10-20` at `<commit>` | |
+| H1 | | `broker/internal/...:10-20` at `<commit>` | |
 
 ## What stays
 
@@ -206,7 +206,7 @@ Spec: [README.md](README.md). State: [coding](coding-checklist.md), [tests](test
 
 | Phase | Work | Done when |
 | --- | --- | --- |
-| P1 | | `mise run //services:check` passes; test items T.1 to T.3 pass |
+| P1 | | `mise run //broker:check` passes; test items T.1 to T.3 pass |
 
 ## Order
 

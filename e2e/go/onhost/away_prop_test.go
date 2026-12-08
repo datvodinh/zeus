@@ -7,7 +7,7 @@ import (
 	"time"
 
 	"example.com/app/e2e/stack"
-	pb "example.com/app/services/gen/protocolv1"
+	pb "example.com/app/shared/gen/protocolv1"
 )
 
 // Bug: an app that began to follow a chat while the computer that keeps it was away (off, or still connecting after

@@ -10,7 +10,7 @@ import (
 
 	"github.com/coder/websocket"
 
-	pb "example.com/app/services/gen/protocolv1"
+	pb "example.com/app/shared/gen/protocolv1"
 )
 
 // App is one signed-in client socket (what the web, Mac and iPhone apps hold).

@@ -80,10 +80,10 @@ sequenceDiagram
 
 | Part | What it does | Code |
 | --- | --- | --- |
-| Broker | The control plane: your sign-in, pairing, placement, policy, the vault for keys, the relay between the apps and your machines | `services/cmd/broker` (Go, Postgres) |
-| Daemon | Runs on every paired machine: starts agents, gates what they do, streams their output and screen | `services/cmd/daemon` |
-| Coordinator | One per project, run by the daemon of a machine you choose, on a harness of your choice with failover to the next one | `services/internal/daemon/coordinator` |
-| Sandbox sidecar | Gives agents a desktop to work on for computer use | `sidecars/sandbox` (Python, Cua) |
+| Broker | The control plane: your sign-in, pairing, placement, policy, the vault for keys, the relay between the apps and your machines | `broker/cmd/broker` (Go, Postgres) |
+| Daemon | Runs on every paired machine: starts agents, gates what they do, streams their output and screen | `worker/daemon/cmd/daemon` |
+| Coordinator | One per project, run by the daemon of a machine you choose, on a harness of your choice with failover to the next one | `worker/daemon/internal/coordinator` |
+| Sandbox sidecar | Gives agents a desktop to work on for computer use | `worker/sandbox` (Python, Cua) |
 | Client core | One Rust library every app shares | `apps/shared/` |
 | Apps | SwiftUI for Apple platforms, React for the web, Tauri for Windows and Linux | `apps/` |
 
@@ -167,7 +167,8 @@ You need Postgres, the `broker` binary, and one or more computers to pair.
 ```sh
 mise install
 mise run //deploy:up                                             # Postgres, S3, OpenBao and LiveKit for local use
-go build -o bin/ ./services/cmd/...                              # broker, daemon
+(cd broker && go build -o ../bin/ ./cmd/...)                    # broker
+(cd worker/daemon && go build -o ../../bin/ ./cmd/...)          # daemon, release
 pnpm --filter @app/client wasm && pnpm --filter client build     # the web app
 
 bin/broker -web apps/pwa/app/dist -downloads downloads            # prints a setup link: open it to become the owner
@@ -202,13 +203,14 @@ does, from sandboxing outside Linux to installing the daemon as a service.
 
 | Folder | What |
 | --- | --- |
-| `services/` | Broker and daemon (one Go module) |
+| `broker/` | The broker (Go module) |
+| `project/`, `shared/` | The project side, which the broker and a hosting daemon both run, and what every Go module shares |
 | `apps/shared/` | Wire types, the shared client core, its Swift and wasm bindings |
 | `apps/apple/` | iPhone, iPad and Mac app, Widgets and Live Activity (SwiftUI) |
 | `apps/pwa/` | Web app (React), the Tauri shell around it, their shared packages and Playwright tests |
 | `apps/landing/` | The public landing page |
 | `proto/`, `contract/`, `design/` | The wire schema, the interaction contract and the design tokens everything is generated from |
-| `sidecars/sandbox/` | The computer-use desktop sidecar |
+| `worker/` | What runs on your computers: `daemon/` (Go module) and `sandbox/` (the computer-use desktop sidecar) |
 | `e2e/` | End-to-end tests: real binaries, fake agent CLIs that speak the real protocols |
 | `docs/` | How it all works |
 

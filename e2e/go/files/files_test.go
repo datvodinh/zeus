@@ -9,7 +9,7 @@ import (
 	"example.com/app/e2e/kit"
 
 	"example.com/app/e2e/stack"
-	pb "example.com/app/services/gen/protocolv1"
+	pb "example.com/app/shared/gen/protocolv1"
 )
 
 // Project files: one folder per project. The coordinator writes a note, a thread finds it (and memory/ and the

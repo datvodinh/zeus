@@ -11,7 +11,7 @@ import (
 	"testing"
 
 	"example.com/app/e2e/stack"
-	pb "example.com/app/services/gen/protocolv1"
+	pb "example.com/app/shared/gen/protocolv1"
 )
 
 // deviceKey is a native app's device key: P-256, as the Secure Enclave makes it.

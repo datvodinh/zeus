@@ -6,7 +6,7 @@ import (
 	"time"
 
 	"example.com/app/e2e/stack"
-	pb "example.com/app/services/gen/protocolv1"
+	pb "example.com/app/shared/gen/protocolv1"
 )
 
 // The coordinator's answer streams into the project chat as it is written: the chat shows it working, its thinking

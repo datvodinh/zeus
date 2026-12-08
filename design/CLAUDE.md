@@ -7,7 +7,7 @@
 `icons.json` is the shared project icon set and palette (contract v1.22): neutral keys on the wire, mapped to an SF
 Symbol and a Lucide icon. `mise run //design:gen` writes `apps/pwa/packages/ui/src/project-icons.gen.ts`,
 `apps/apple/Shared/Sources/Components/ProjectLook.gen.swift` and the broker's key check
-(`services/internal/project/projects/icons.gen.go`), each with the same id-hash fallback.
+(`project/projects/icons.gen.go`), each with the same id-hash fallback.
 
 The `native` group in `tokens.json` holds the apps' colours, radii and spacing (from `boards/native.css`):
 `native.color` is the dark value of each colour, `native.light` the light value of the same name (every name needs

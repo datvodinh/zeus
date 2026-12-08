@@ -66,9 +66,9 @@ jobs:
           path: |
             ~/.cache/go-build
             ~/go/pkg/mod
-          key: go-${{ hashFiles('services/go.sum') }}
-      - run: mise run //services:check
-      - run: cd services && govulncheck ./...
+          key: go-${{ hashFiles('**/go.sum') }}
+      - run: 'mise run //shared:check ::: //project:check ::: //broker:check ::: //worker/daemon:check'
+      - run: for m in shared project broker worker/daemon; do (cd $m && govulncheck ./...) || exit 1; done
 
   rust:
     needs: changes
@@ -106,7 +106,7 @@ jobs:
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
       - uses: jdx/mise-action@5228313ee0372e111a38da051671ca30fc5a96db # v3
-      - run: mise run //sidecars/sandbox:check
+      - run: mise run //worker/sandbox:check
 
   # The one required check. Skipped lanes count as passed; failed or cancelled ones do not.
   summary:

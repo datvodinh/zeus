@@ -8,7 +8,8 @@ __pycache__/
 .venv/
 .pytest_cache/
 .ruff_cache/
-services/bin/
+broker/bin/
+worker/daemon/bin/
 apps/pwa/packages/client/wasm/
 # Apple: Tuist generates the project
 apps/apple/*.xcodeproj

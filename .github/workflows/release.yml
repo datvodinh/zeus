@@ -18,8 +18,9 @@ jobs:
       pull-requests: write
     outputs:
       releases: ${{ toJSON(steps.rp.outputs) }}
-      server: ${{ steps.rp.outputs['services--release_created'] }}
-      sidecar: ${{ steps.rp.outputs['sidecars/sandbox--release_created'] }}
+      server: ${{ steps.rp.outputs['broker--release_created'] }}
+      daemon: ${{ steps.rp.outputs['worker/daemon--release_created'] }}
+      sidecar: ${{ steps.rp.outputs['worker/sandbox--release_created'] }}
       apple: ${{ steps.rp.outputs['apps/apple--release_created'] }}
       desktop: ${{ steps.rp.outputs['apps/pwa/desktop--release_created'] }}
     steps:
@@ -38,7 +39,18 @@ jobs:
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
       - uses: jdx/mise-action@5228313ee0372e111a38da051671ca30fc5a96db # v3
-      - run: echo "TODO P1 - ko build broker, migrate -> GHCR + cosign + SBOM; GoReleaser for daemon installers"
+      - run: echo "TODO P1 - ko build broker, migrate -> GHCR + cosign + SBOM"
+
+  daemon:
+    needs: release-please
+    if: needs.release-please.outputs.daemon == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - uses: jdx/mise-action@5228313ee0372e111a38da051671ca30fc5a96db # v3
+      - run: echo "TODO P1 - GoReleaser for daemon installers"
 
   sidecar:
     needs: release-please
@@ -49,7 +61,7 @@ jobs:
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
       - uses: jdx/mise-action@5228313ee0372e111a38da051671ca30fc5a96db # v3
-      - run: cd sidecars/sandbox && uv build
+      - run: cd worker/sandbox && uv build
 
   apple:
     needs: release-please

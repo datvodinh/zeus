@@ -3,11 +3,12 @@
 # Code names (broker, coordinator, daemon, client-core, @app/*) stay neutral; only these values move.
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
-cur_mod="$(awk '/^module /{print $2}' services/go.mod)"
+# goModule is the prefix every Go module path starts with (example.com/app/shared, .../broker, ...).
+cur_mod="$(awk '/^module /{sub("/shared$", "", $2); print $2}' shared/go.mod)"
 new_mod="$(jq -r .goModule product.json)"
 if [ "$cur_mod" != "$new_mod" ]; then
-  grep -rl --exclude-dir=node_modules --exclude-dir=target --exclude-dir=.git "$cur_mod" . \
-    | xargs sed -i "s#${cur_mod}#${new_mod}#g"
+  grep -rl --exclude-dir=node_modules --exclude-dir=target --exclude-dir=.git "$cur_mod/" . \
+    | xargs sed -i "s#${cur_mod}/#${new_mod}/#g"
   echo "go module: $cur_mod -> $new_mod (run mise run gen)"
 fi
 prefix="$(jq -r .bundleIdPrefix product.json)"

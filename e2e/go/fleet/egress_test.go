@@ -12,7 +12,7 @@ import (
 	"example.com/app/e2e/kit"
 
 	"example.com/app/e2e/stack"
-	pb "example.com/app/services/gen/protocolv1"
+	pb "example.com/app/shared/gen/protocolv1"
 )
 
 // Every connection a run makes goes through its egress proxy, and agents reach any host without a card: the first

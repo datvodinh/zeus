@@ -1,5 +1,5 @@
 [tasks.gen]
-description = "buf generate into services/gen, apps/shared/protocol, apps/pwa/packages/protocol"
+description = "buf generate into shared/gen, apps/shared/protocol, apps/pwa/packages/protocol"
 depends = ["//apps/pwa:install"]
 run = "buf generate"
 

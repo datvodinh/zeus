@@ -10,7 +10,7 @@ import (
 
 	"example.com/app/e2e/kit"
 	"example.com/app/e2e/stack"
-	pb "example.com/app/services/gen/protocolv1"
+	pb "example.com/app/shared/gen/protocolv1"
 )
 
 // A project whose records are on its coordinator's computer delegates like any other: the coordinator

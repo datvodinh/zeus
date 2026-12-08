@@ -7,7 +7,7 @@ import (
 	"time"
 
 	"example.com/app/e2e/stack"
-	pb "example.com/app/services/gen/protocolv1"
+	pb "example.com/app/shared/gen/protocolv1"
 )
 
 // The project side on a computer reads your computers and the workspace's settings from its own records, so the

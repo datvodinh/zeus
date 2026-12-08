@@ -4,7 +4,7 @@ syntax = "proto3";
 
 package protocol.v1;
 
-option go_package = "example.com/app/services/gen/protocolv1;protocolv1";
+option go_package = "example.com/app/shared/gen/protocolv1;protocolv1";
 
 // PullRequest is one pull request on a project's repository, as GitHub last said.
 message PullRequest {

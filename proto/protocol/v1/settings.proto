@@ -6,7 +6,7 @@ package protocol.v1;
 
 import "protocol/v1/common.proto";
 
-option go_package = "example.com/app/services/gen/protocolv1;protocolv1";
+option go_package = "example.com/app/shared/gen/protocolv1;protocolv1";
 
 // AgentList lists configured agents.
 message AgentList {}

@@ -6,7 +6,7 @@ package protocol.v1;
 
 import "protocol/v1/common.proto";
 
-option go_package = "example.com/app/services/gen/protocolv1;protocolv1";
+option go_package = "example.com/app/shared/gen/protocolv1;protocolv1";
 
 // ModelInfo is one model a harness's own CLI lists for its sign-in (never a list kept in this repo).
 message ModelInfo {

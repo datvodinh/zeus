@@ -20,8 +20,8 @@ description = "Production stack, once: write prod/.env, the folders under prod/v
 run = "prod/setup.sh"
 
 [tasks."prod:downloads"]
-description = "Build the daemons machines download ($VERSION, $RELEASE_KEY, $RELEASE_SIGNING_KEY as in //services:dist) into the production stack"
-run = 'DIST="{{config_root}}/prod/volumes/broker/downloads" mise run //services:dist'
+description = "Build the daemons machines download ($VERSION, $RELEASE_KEY, $RELEASE_SIGNING_KEY as in //worker/daemon:dist) into the production stack"
+run = 'DIST="{{config_root}}/prod/volumes/broker/downloads" mise run //worker/daemon:dist'
 
 [tasks."prod:up"]
 description = "Build and start the production stack and wait until it is healthy"

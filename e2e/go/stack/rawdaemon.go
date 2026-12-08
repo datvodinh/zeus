@@ -15,7 +15,7 @@ import (
 
 	"github.com/coder/websocket"
 
-	pb "example.com/app/services/gen/protocolv1"
+	pb "example.com/app/shared/gen/protocolv1"
 )
 
 // RawDaemon is a daemon socket the test drives itself, with a paired machine's own key and certificate: for what a

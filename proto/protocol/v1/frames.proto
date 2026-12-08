@@ -19,7 +19,7 @@ import "protocol/v1/schedules.proto";
 import "protocol/v1/settings.proto";
 import "protocol/v1/threads.proto";
 
-option go_package = "example.com/app/services/gen/protocolv1;protocolv1";
+option go_package = "example.com/app/shared/gen/protocolv1;protocolv1";
 
 // Frame is the only top-level message on the socket.
 message Frame {

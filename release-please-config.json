@@ -3,8 +3,9 @@
   "separate-pull-requests": true,
   "include-component-in-tag": true,
   "packages": {
-    "services": { "release-type": "go", "component": "server" },
-    "sidecars/sandbox": { "release-type": "python", "component": "sidecar" },
+    "broker": { "release-type": "go", "component": "server" },
+    "worker/daemon": { "release-type": "go", "component": "daemon" },
+    "worker/sandbox": { "release-type": "python", "component": "sidecar" },
     "apps/apple": { "release-type": "simple", "component": "apple" },
     "apps/pwa/desktop": { "release-type": "node", "component": "desktop" }
   }

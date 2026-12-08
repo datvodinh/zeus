@@ -130,7 +130,7 @@ var projectAvatars = []string{${avatarKeys.map((k) => `"${k}"`).join(", ")}}
 const out = [
   ["apps/pwa/packages/ui/src/project-icons.gen.ts", ts],
   ["apps/apple/Shared/Sources/Components/ProjectLook.gen.swift", swift],
-  ["services/internal/project/projects/icons.gen.go", go],
+  ["project/projects/icons.gen.go", go],
 ];
 for (const [path, text] of out) {
   mkdirSync(dirname(resolve(root, path)), { recursive: true });

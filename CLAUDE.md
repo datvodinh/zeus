@@ -10,8 +10,10 @@ tests are end-to-end only (`e2e/`).
 | `contract/` | Interaction contract (objects, states, events, screens). Change only when UI and architecture agree | |
 | `proto/` | Wire types, package `protocol.v1`. The only hand-written schema | Buf |
 | `design/` | `tokens.json`, `components.json`, fixtures, prototype (reference) | Style Dictionary |
-| `services/` | One Go module: `cmd/broker`, `cmd/daemon`, `internal/*`; migrations and queries in `internal/db` | go, sqlc, goose |
-| `sidecars/sandbox/` | Python sandbox sidecar (stdio JSON-RPC over Cua). No keys | uv |
+| `broker/` | Go module: the broker (`cmd/broker`); its features under `internal/` | go |
+| `project/` | Go module: the project side (threads, chat, inbox, schedules, memory, files), run by the broker and by the daemon that hosts a project | go |
+| `shared/` | Go module: what every Go module uses: wire types (`gen/`), `db` (migrations, queries), `eventlog`, `computers`, `seam`, `common` | go, sqlc, goose |
+| `worker/` | What runs on a user's computer: `daemon/` (Go module: the daemon, release signing, harness adapters) and `sandbox/` (Python sidecar, stdio JSON-RPC over Cua, no keys) | go, uv |
 | `apps/shared/` | The Rust every client app links, one Cargo workspace: `protocol`, `client-core`, `ffi` (UniFFI), `wasm`, `xtask` | Cargo |
 | `apps/pwa/` | Every web client, one pnpm workspace: `app/` (web app and PWA, also the desktop frontend), `packages/` (`@app/protocol`, `@app/tokens`, `@app/client`, `@app/ui`), `desktop/` (Tauri 2 shell for Windows and Linux), `e2e/` (Playwright) | pnpm, Vite + React, Tauri |
 | `apps/landing/` | The public landing page, a static site; its own pnpm project | Vite + React |
@@ -26,7 +28,7 @@ tests are end-to-end only (`e2e/`).
 mise install                 # every pinned tool
 mise run gen                 # proto + tokens + component contracts + Swift core bindings (commit the output)
 mise run check               # lint, type-check and build every lane that runs on Linux
-mise run //services:check    # one lane
+mise run //broker:check      # one Go module (shared, project, broker, worker/daemon)
 mise run e2e                 # every end-to-end test: e2e:go, then e2e:web (broad changes only, see docs/engineering/ci.md)
 mise run //deploy:up         # Postgres, SeaweedFS (S3), OpenBao, LiveKit
 mise run affected            # lanes your diff touches
@@ -40,8 +42,8 @@ mise run //apps/apple:open   # macOS only: build core, generate Xcode project
 
 - Wire types change only in `proto/`, then `mise run gen`. A plain HTTP route outside the sockets changes its OpenAPI
   spec in `proto/openapi/` in the same pull request: every e2e broker checks itself and its clients against it
-  (`docs/engineering/openapi.md`). Never hand-edit `services/gen`, `apps/shared/protocol/src/gen`,
-  `apps/pwa/packages/protocol/src/gen`, `apps/pwa/packages/tokens/tokens.gen.css`, `*.gen.ts`, `*.gen.swift`, `Shared/Sources/CoreFFI/gen` or `internal/db/gen/store`.
+  (`docs/engineering/openapi.md`). Never hand-edit `shared/gen`, `apps/shared/protocol/src/gen`,
+  `apps/pwa/packages/protocol/src/gen`, `apps/pwa/packages/tokens/tokens.gen.css`, `*.gen.ts`, `*.gen.swift`, `Shared/Sources/CoreFFI/gen` or `shared/db/gen/store`.
 - A contract change is one pull request: edit `proto/` or `design/`, run gen, update every platform.
 - Import boundaries are enforced by depguard and Oxlint. Only `lease` imports `vault`; harness adapters never
   import broker or daemon code; `@app/ui` never imports `@app/client`; in `apps/pwa/app` a feature never imports

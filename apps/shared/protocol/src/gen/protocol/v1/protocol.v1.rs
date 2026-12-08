@@ -2954,7 +2954,7 @@ pub struct RelayRequest {
     /// Pairs the RelayReply with this request.
     #[prost(string, tag="1")]
     pub id: ::prost::alloc::string::String,
-    /// Who asks and for what, signed by the broker's CA key (services/internal/common/relaytoken). The computer checks
+    /// Who asks and for what, signed by the broker's CA key (shared/common/relaytoken). The computer checks
     /// the signature, that the token names this computer and these exact call bytes, and that it has not run out.
     #[prost(string, tag="2")]
     pub token: ::prost::alloc::string::String,

@@ -58,9 +58,9 @@ func build() {
 	}
 	for _, c := range []struct{ dir, pkg, out, tags string }{
 		// The broker checks its HTTP against proto/openapi (apicheck.go).
-		{"services", "./cmd/broker", "broker", "apicheck"},
-		{"services", "./cmd/daemon", "daemon", ""},
-		{"services", "./cmd/release", "release", ""},
+		{"broker", "./cmd/broker", "broker", "apicheck"},
+		{"worker/daemon", "./cmd/daemon", "daemon", ""},
+		{"worker/daemon", "./cmd/release", "release", ""},
 		{"e2e/go", "./fakes/claude", "claude", ""},
 		{"e2e/go", "./fakes/codex", "codex", ""},
 		{"e2e/go", "./fakes/acp", "opencode", ""},
@@ -84,8 +84,8 @@ func build() {
 func DaemonAt(t testing.TB, version, dir, name string) string {
 	t.Helper()
 	out := filepath.Join(dir, name)
-	cmd := exec.Command("go", "build", "-ldflags", "-X example.com/app/services/internal/common.Version="+version, "-o", out, "./cmd/daemon")
-	cmd.Dir = filepath.Join(Root, "services")
+	cmd := exec.Command("go", "build", "-ldflags", "-X example.com/app/shared/common.Version="+version, "-o", out, "./cmd/daemon")
+	cmd.Dir = filepath.Join(Root, "worker", "daemon")
 	if b, err := cmd.CombinedOutput(); err != nil {
 		t.Fatalf("build daemon %s: %v\n%s", version, err, b)
 	}

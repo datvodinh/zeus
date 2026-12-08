@@ -2,10 +2,10 @@
 version: v2
 clean: true
 plugins:
-  # Go -> services/gen/protocolv1
-  - local: ["go", "-C", "../services", "tool", "protoc-gen-go"]
-    out: ../services/gen
-    opt: module=example.com/app/services/gen
+  # Go -> shared/gen/protocolv1
+  - local: ["go", "-C", "../shared", "tool", "protoc-gen-go"]
+    out: ../shared/gen
+    opt: module=example.com/app/shared/gen
   # Rust (prost + pbjson serde for protojson) -> apps/shared/protocol/src/gen
   - local: protoc-gen-prost
     out: ../apps/shared/protocol/src/gen

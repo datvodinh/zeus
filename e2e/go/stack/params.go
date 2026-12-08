@@ -3,7 +3,7 @@ package stack
 import (
 	"reflect"
 
-	pb "example.com/app/services/gen/protocolv1"
+	pb "example.com/app/shared/gen/protocolv1"
 )
 
 // setParams puts a oneof wrapper such as &pb.Request_ChatSend{...} into a request.

@@ -27,12 +27,13 @@ flowchart LR
 ```sh
 mise install
 mise run //deploy:up                       # Postgres (127.0.0.1:54329), SeaweedFS, OpenBao, LiveKit (127.0.0.1:7880)
-go build -o bin/ ./services/cmd/...        # broker, daemon, release
+(cd broker && go build -o ../bin/ ./cmd/...)                 # broker
+(cd worker/daemon && go build -o ../../bin/ ./cmd/...)       # daemon, release
 pnpm --filter @app/client wasm && pnpm --filter client build   # web app in apps/pwa/app/dist
 ```
 
 Build daemons for each OS and architecture you pair into one downloads folder, named `daemon-<os>-<arch>[.exe]`
-(`GOOS=darwin GOARCH=arm64 go build -o downloads/daemon-darwin-arm64 ./services/cmd/daemon`, and so on). For
+(`GOOS=darwin GOARCH=arm64 go build -o downloads/daemon-darwin-arm64 ./worker/daemon/cmd/daemon`, and so on). For
 self-update, build them with the version and release key and sign the folder ([machines.md](machines.md#self-update)).
 
 ## Broker

@@ -4,11 +4,11 @@
 
 | Component | Code | Runs where | Job |
 | --- | --- | --- | --- |
-| Broker | `services/cmd/broker`, `services/internal/broker/...` | Your server | Auth, the app socket, pairing and the daemon socket, event log, placement, Inbox and policy, vault and leases, schedules, session protocol, checkpoints, pushes, live-screen tokens |
-| Daemon | `services/cmd/daemon`, `services/internal/daemon/...` | Every paired machine | Keeps one mTLS socket to the broker, starts harness sessions, answers their hooks and agent tools, runs the egress proxy, checkpoints work, drives sandboxes |
-| Coordinator turns | `services/internal/daemon/coordinator` | In the daemon of each project's coordinator machine | Runs each coordinator turn ("wake") on a host harness with the coordinator MCP tools |
-| Harness adapters | `services/internal/harness/adapters/{claudecode,codex,acp,computeruse,script}` | Inside the daemon | Start one harness and map its native stream to protocol events |
-| Sandbox sidecar | `sidecars/sandbox` (Python, uv) | On computer machines, started by the daemon per run | Boots a Cua desktop and drives it over stdio JSON-RPC; publishes the screen to LiveKit. Holds no keys |
+| Broker | `broker/cmd/broker`, `broker/internal/...` | Your server | Auth, the app socket, pairing and the daemon socket, event log, placement, Inbox and policy, vault and leases, schedules, session protocol, checkpoints, pushes, live-screen tokens |
+| Daemon | `worker/daemon/cmd/daemon`, `worker/daemon/internal/...` | Every paired machine | Keeps one mTLS socket to the broker, starts harness sessions, answers their hooks and agent tools, runs the egress proxy, checkpoints work, drives sandboxes |
+| Coordinator turns | `worker/daemon/internal/coordinator` | In the daemon of each project's coordinator machine | Runs each coordinator turn ("wake") on a host harness with the coordinator MCP tools |
+| Harness adapters | `worker/daemon/internal/harness/adapters/{claudecode,codex,acp,computeruse,script}` | Inside the daemon | Start one harness and map its native stream to protocol events |
+| Sandbox sidecar | `worker/sandbox` (Python, uv) | On computer machines, started by the daemon per run | Boots a Cua desktop and drives it over stdio JSON-RPC; publishes the screen to LiveKit. Holds no keys |
 | Client core | `apps/shared/client-core` (Rust), `apps/shared/ffi` (UniFFI), `apps/shared/wasm` | Inside every app | Folds stream events into state and builds view models |
 | Web app | `apps/pwa/app` (Vite + React), `apps/pwa/packages/*` | Browser; served by the broker at `/` | The UI on the web, and the desktop frontend |
 | Desktop shell | `apps/pwa/desktop/src-tauri` (Tauri 2) | Windows and Linux | Wraps the web build |
@@ -18,12 +18,13 @@
 | S3 bucket (optional) | SeaweedFS in `deploy/compose.yaml` and `deploy/prod`, or your own | Next to the broker or elsewhere | The broker's sealed blobs |
 | LiveKit (optional) | `deploy/compose.yaml` | Next to the broker | WebRTC video for live screens |
 
-Go import boundaries are enforced by depguard (`services/.golangci.yml`): only `internal/broker/lease`
-imports `vault`; `internal/harness` never imports broker or daemon code; the daemon never imports broker packages;
-`placement`, `policy` and `cronexpr` are pure (no network, files, database or store). The control side
-(`internal/broker`: sign-in, computers, secrets) never imports the project side (`internal/project`: chat, threads,
-the Inbox, schedules, memory, files), and the project side links no broker code: what it needs from the control side
-is an interface in `internal/seam`. See [structure.md](../engineering/structure.md#go-services).
+The Go code is four modules, and the module graph is the main boundary: `shared` imports nothing in the repo,
+`project` imports `shared`, and `broker` and `worker/daemon` each import both and never each other. So the daemon
+links no broker code, and the project side (chat, threads, the Inbox, schedules, memory, files) links neither: what
+it needs from the control side is an interface in `shared/seam`. Inside a module depguard (`.golangci.yml`) holds the
+rest: only `broker/internal/lease` imports `vault`; the harness adapters never import the rest of the daemon; the
+broker's control side never imports the project side; `placement`, `policy` and `cronexpr` are pure (no network,
+files, database or store). See [structure.md](../engineering/structure.md#go).
 
 ## Why it is built this way
 
@@ -133,7 +134,7 @@ the socket routing does not.
 ## Workspaces
 
 One broker serves several workspaces. They are kept apart by construction: the front
-(`broker/workspaces`, `Host`) owns the two listeners and sign-in, and opens a `broker.Server` for each workspace
+(`broker/internal/workspaces`, `Host`) owns the two listeners and sign-in, and opens a `broker.Server` for each workspace
 with its own schema in the database, its own data folder and so its own CA, vault key, blob key, event log and
 everything it holds in memory. A request never reaches the server of another workspace, so no query needs a
 workspace filter and a forgotten one cannot leak.
@@ -168,7 +169,7 @@ flowchart TB
   schema, folder and keys are made when its owner first signs in (`-workspaces=false` keeps a broker to its first).
 - **The GitHub App** is the broker's and may be installed on anyone's repositories, so a workspace beside the first
   gets an installation token only for a repository its own GitHub connection (Connect GitHub) can push to
-  (`broker/github`, `Gate`; the proof is kept ten minutes). The first workspace is the operator's, who set the App
+  (`broker/internal/github`, `Gate`; the proof is kept ten minutes). The first workspace is the operator's, who set the App
   up, and uses it as it is.
 
 ## How a message becomes work
@@ -227,7 +228,7 @@ sequenceDiagram
 ## The relay
 
 The broker passes an app's call to the computer that hosts a project and returns the answer; it stores neither
-(`services/internal/broker/relay`). The app sends `relay.call {project, call}`; the broker signs a token
+(`broker/internal/relay`). The app sends `relay.call {project, call}`; the broker signs a token
 for that computer and those bytes ([security.md](security.md#relay-tokens)), pushes `relay_request` on the
 computer's daemon socket and waits for its `relay.reply`. The first call is `host_info`: the computer says, in its
 own words, which machine it is, its daemon version, the harnesses it found, how many coordinator turns run and
@@ -280,22 +281,22 @@ sequenceDiagram
 
 | What | How it travels | Code |
 | --- | --- | --- |
-| An app's request about the project (it names the project, a thread, or a stream of either) | `relay_request` carrying the request itself, with a token naming who asked; the answer is that computer's response | `gateway/route.go` (`Routed`), `relay.Ask`, `daemon/relay.go` |
+| An app's request about the project (it names the project, a thread, or a stream of either) | `relay_request` carrying the request itself, with a token naming who asked; the answer is that computer's response | `gateway/route.go` (`Routed`), `relay.Ask`, `worker/daemon/relay.go` |
 | The lists that span projects (projects, approvals, questions, usage, every project's schedules) | The broker's own list plus each such computer's. Usage is one row a subscription: running threads and spend added up, the later window, and within one window the fuller reading | `Routed.everywhere`, `gateway/usage.go` |
 | The Inbox and the list of projects (`inbox`, `projects`: one stream each for all your projects) | The project's computer stores the event in its own log and sends it (`emit`). The broker gives it the next seq of its stream of that name and keeps it in memory only, the latest event of each item; a replay is what the broker stored itself (a sign-in, a computer asking to join, a project it still holds) and what it keeps in memory, in seq order. After a broker restart the memory is empty: when a computer's project side is ready the broker reads that computer's own `inbox` and `projects` streams from where it stopped (from the start after a restart) and gives the events new seqs, so an app gets every card again as it stands. A live event that is not the next of its computer's stream is not taken; the gap is read the same way | `homes/shared.go` (`share`, `readShared`, `Kept`), `eventlog.Pass`, `gateway.RoutedStreams.Replay` |
-| A project whose computer is off | The broker keeps the project's row as that computer last sent it, without the words of its last message (`project_homes.project`; the full row only in memory), lists it marked `away`, and says so on `projects` when the computer leaves. A request for the project is `unavailable` (reason `away`). When the computer is back it sends every row again, and an app that began to follow one of the project's streams meanwhile reads it then | `homes.AwayProjects`, `homes.MachineGone`, `homes.catchUp`, `daemon/host/mirror.go` |
-| HTTP about the project: an app's file upload, download, thumbnail, a thread's cover or step picture; a computer's checkpoint and its run's project files | The broker takes the request as always (the app's session, the computer's certificate), finds whose records it is about from the project, thread or run in the path, and passes it on: `http.open`, the body in `http.write` pieces of 512 KB, `http.head` for the status and headers, `http.read` for the answer's pieces. Each step is a call, so nothing is held whole on the way and the broker stores none of it | `broker/passed.go`, `homes.Pass`, `daemon/host/http.go`, `side.AppRoutes`, `side.MachineRoutes` |
+| A project whose computer is off | The broker keeps the project's row as that computer last sent it, without the words of its last message (`project_homes.project`; the full row only in memory), lists it marked `away`, and says so on `projects` when the computer leaves. A request for the project is `unavailable` (reason `away`). When the computer is back it sends every row again, and an app that began to follow one of the project's streams meanwhile reads it then | `homes.AwayProjects`, `homes.MachineGone`, `homes.catchUp`, `worker/daemon/internal/host/mirror.go` |
+| HTTP about the project: an app's file upload, download, thumbnail, a thread's cover or step picture; a computer's checkpoint and its run's project files | The broker takes the request as always (the app's session, the computer's certificate), finds whose records it is about from the project, thread or run in the path, and passes it on: `http.open`, the body in `http.write` pieces of 512 KB, `http.head` for the status and headers, `http.read` for the answer's pieces. Each step is a call, so nothing is held whole on the way and the broker stores none of it | `broker/passed.go`, `homes.Pass`, `worker/daemon/internal/host/http.go`, `side.AppRoutes`, `side.MachineRoutes` |
 | The screen of a run of the project | Shown by the broker, as every screen: frames go from the computer that runs the thread to the apps that watch, and are stored nowhere. The broker asks the project's computer which computer and thread the run is on (`run.info`), and has it write who drives into the thread (`stream.append`). The still for the thread's cover goes to the project's computer | `homes/screens.go`, `side.Elsewhere`, `Routed.FromMachine` |
 | Git for the project: pull requests and a thread's changes | The project's computer asks the broker for what only the broker has, the GitHub App: tokens and each read or change of a repository cross as `control.call` (`github.*`). A thread's changes are asked of the computer that ran it (`diff_get`), and its answer goes back to the computer that asked | `seam/remote/github.go`, `homes.toMachine` |
 | An answer to an approval or a question | The broker finds whose records hold it and passes the request on | `homes.Owner` |
 | An "always allow" answered on such a card | The computer asks the broker to add the rule to the workspace's saved rules (`control.call` `control.save_rule`); the broker saves it and sends every such computer the new mirror | `seam/remote`, `controlHost.SaveRule` |
-| A stream of the project (`chat:`, `thread:`, `files:`, `schedules:`) | Reading it: `host_frame` `stream.head` and `stream.replay`, answered from that computer's log. Following it: the computer sends each event it stores (`emit`), and the broker hands it to the apps that follow the stream without storing it. An app that sees a gap reads it again | `gateway.RoutedStreams`, `homes/streams.go`, `daemon/host/uplink.go` |
+| A stream of the project (`chat:`, `thread:`, `files:`, `schedules:`) | Reading it: `host_frame` `stream.head` and `stream.replay`, answered from that computer's log. Following it: the computer sends each event it stores (`emit`), and the broker hands it to the apps that follow the stream without storing it. An app that sees a gap reads it again | `gateway.RoutedStreams`, `homes/streams.go`, `worker/daemon/internal/host/uplink.go` |
 | Which streams an app follows now | `host_frame` `stream.watched`, the whole list, when it changes and when the computer's project side starts. The computer keeps an open pull request current at the faster pace while a stream that names it is on someone's screen; the two paces themselves come with the mirror | `homes.TellWatched`, `eventlog.SetWatched`, `forge.SetPace` |
 | Events on the streams every project shares (`inbox`, `projects`) | The computer sends them the same way, and the broker adds them to its own stream of that name | `homes.emitted` |
 | What the project side sends one of your computers (a wake, a run) | `host_frame` `machine.event`; the broker pushes it on that computer's own socket and remembers whose run or turn it is. Frames keep the order they were sent in (the broker handles a computer's tunnel frames one after another), so a message for a run never passes the assignment that starts it | `homes.toMachine` |
 | What that computer answers (a turn's or a run's events, tool calls, approval asks, the end) | The broker finds whose records hold the run or the turn (what it remembered, else its own database, else it asks: `owns`) and passes the request on as `machine.request` | `Routed.FromMachine`, `homes.Owner` |
-| What the control side asks the project side (a run or a thread it must read, a thread that now waits for a sign-in, a run to stop because a secret it holds was revoked, paused threads to place again, how busy a computer is) | `host_frame` `side.call`, answered from that computer's records. Sign-ins, secrets and your computers read no thread or run table of their own for such a project: a run's sign-in report stays with the control side whoever holds the run, Machines adds up the runs every such computer counts, and a project's computer is found in `project_homes` when the broker has no row for the project | `broker/across.go`, `homes.Side`, `daemon/host/sidecall.go` |
-| What the project side asks the control side (a lease of a thread's secrets, a model list, a push to your phone) | `host_frame` `control.call`, answered by the control side's own services | `internal/seam/remote` |
+| What the control side asks the project side (a run or a thread it must read, a thread that now waits for a sign-in, a run to stop because a secret it holds was revoked, paused threads to place again, how busy a computer is) | `host_frame` `side.call`, answered from that computer's records. Sign-ins, secrets and your computers read no thread or run table of their own for such a project: a run's sign-in report stays with the control side whoever holds the run, Machines adds up the runs every such computer counts, and a project's computer is found in `project_homes` when the broker has no row for the project | `broker/across.go`, `homes.Side`, `worker/daemon/internal/host/sidecall.go` |
+| What the project side asks the control side (a lease of a thread's secrets, a model list, a push to your phone) | `host_frame` `control.call`, answered by the control side's own services | `shared/seam/remote` |
 
 ### A project the broker held
 
@@ -303,7 +304,7 @@ The broker also lets go of the projects it holds itself. Every second it looks f
 coordinator's computer is connected with its project side running (a computer that never held a project is asked
 how it is, which opens its records) and that has no work in flight: no run queued or going, no coordinator turn
 running, no schedule's run. It carries that project there, one project at a time (`broker/moves.go`,
-`internal/project/carry`, `daemon/host/move.go`).
+`project/carry`, `worker/daemon/internal/host/move.go`).
 
 ```mermaid
 sequenceDiagram
@@ -344,7 +345,7 @@ sequenceDiagram
 
 The records also follow the coordinator. When you choose another computer for a project's coordinator
 ([machines.md](machines.md)) while its records are on the first, the same pass carries them across once both
-computers are connected and nothing is in flight (`broker/moves_between.go`, `daemon/host/moveout.go`). Your
+computers are connected and nothing is in flight (`broker/moves_between.go`, `worker/daemon/internal/host/moveout.go`). Your
 computers do not talk to each other, so the broker is the road: it has the first computer hold the rows still
 (`move.out.begin`), asks it for one piece after another (`move.out.next`, each a `move.rows`, `move.blob` or
 `move.blob.end` frame) and hands each to the second, has the second keep them (`move.commit`), and only then has the
@@ -363,7 +364,7 @@ That is why the switch is off.
 ### The standby's copy
 
 A project can have a standby computer ([coordinator.md](coordinator.md)). The broker keeps a copy of the project on
-it (`broker/standby`): every `-standby-every` (30 s) it asks the project's computer for the project's mark
+it (`broker/internal/standby`): every `-standby-every` (30 s) it asks the project's computer for the project's mark
 (`copy.mark`: a hash of its row and the heads of its streams, which every message, step, file and schedule moves)
 and, when the standby's copy has another mark, carries a new copy across. The road is the one a move takes, with two
 differences. The first computer opens a read-only snapshot (`copy.out.begin`) instead of holding the rows still, so
@@ -396,7 +397,7 @@ stores none of it.
 
 ### The standby takes over
 
-The same pass watches for a project whose computer is away (`broker/standby/takeover.go`). Once it has been away for
+The same pass watches for a project whose computer is away (`broker/internal/standby/takeover.go`). Once it has been away for
 `-standby-after` (2 min) and the standby is connected with a copy in the schema its records are on:
 
 1. The broker writes down that the first computer must set the project aside (`project_asides`). If that computer
@@ -442,7 +443,7 @@ broker does not store since when a computer is away.
 A standby is a second computer. The backup is for the day there is none, or both are gone: the broker keeps the
 newest snapshot of each project, sealed so that only your recovery phrase opens it
 ([security.md](security.md#the-tunnel-to-a-computer-with-records)). The app makes the phrase and from it a key pair, and sends the
-broker only the public half (`backup.key_set`). From then on a pass (`broker/backup`, with the housekeeping tick)
+broker only the public half (`backup.key_set`). From then on a pass (`broker/internal/backup`, with the housekeeping tick)
 asks each connected computer for the mark of each project it holds, and when the backup the broker has is of
 another mark or sealed for another key, has a new one made:
 
@@ -464,7 +465,7 @@ sequenceDiagram
 ```
 
 The computer reads the project in one read-only snapshot, as for a standby's copy, and writes the records of a
-copy (the head, the rows, the blobs) into one sealed stream (`common/sealstream`): a fresh data key sealed for the
+copy (the head, the rows, the blobs) into one sealed stream (`shared/common/sealstream`): a fresh data key sealed for the
 public key, then chunks bound to their place, so a backup that was cut short or joined to another does not open.
 The broker writes the pieces to `<data>/backups/<project>` and notes the mark, size and time in `project_backups`.
 A project that keeps changing is backed up at most every `-backup-every` (10 min). Replacing the key makes every
@@ -472,7 +473,7 @@ backup again; turning backups off (an empty key) deletes them all. `backup.list`
 `GET /v1/backups/{project}` gives the sealed bytes to a signed-in app.
 
 A backup is restored when the project's computer is away or gone, onto another of your computers
-(`backup.restore`, `broker/backup/restore.go`). The data key never reaches the broker in the open: the app opens
+(`backup.restore`, `broker/internal/backup/restore.go`). The data key never reaches the broker in the open: the app opens
 it with the key the phrase makes and seals it again for the box key of the computer that restores.
 
 ```mermaid
@@ -509,11 +510,11 @@ While a restore runs the broker marks the project's row `restoring` with the com
 (`homes.SetRestoring`, in memory, laid over the row as `away` is): the project's own computer cannot say so. The
 mark ends with the call; a restore that failed leaves the row away. The take carries the time the broker took the
 backup (`CopyTake.made_ms`), and the computer that restored writes "Restored from the backup of 03:40" into the
-project's chat in your time zone (`daemon/host/restoredline.go`). That time is the broker's word.
+project's chat in your time zone (`worker/daemon/internal/host/restoredline.go`). That time is the broker's word.
 
 ## Wire protocol
 
-Hand-written schema: `proto/protocol/v1` (package `protocol.v1`). Generated into Go (`services/gen`), Rust
+Hand-written schema: `proto/protocol/v1` (package `protocol.v1`). Generated into Go (`shared/gen`), Rust
 (`apps/shared/protocol`), TypeScript (`apps/pwa/packages/protocol`) and Swift (`apps/apple/Shared/Sources/Wire/gen`). The socket
 carries **protojson** text frames. The plain HTTP routes outside the sockets (sign-in, files, checkpoints, pairing,
 install) are specified in OpenAPI, `proto/openapi/app.yaml` and `daemon.yaml`, and every e2e test checks the broker
@@ -616,7 +617,7 @@ agentic state, S3 its assets, Postgres system state and the live streams, and Op
 is what is built; [gaps.md](../engineering/gaps.md#git-as-the-source-of-truth-2026-12-06) lists the differences.
 
 The project's instructions and thread summaries are files in `.zeus/` on the project's integration branch, written by
-the state writer (`services/internal/project/state`). A write is checked for secrets (refused with `secret_in_state`),
+the state writer (`project/state`). A write is checked for secrets (refused with `secret_in_state`),
 kept as a row of `state_changes` (one a path, the latest winning) and committed by the project side through the
 broker's GitHub App with the Git Data API (a tree on the branch's head, a commit by the App, the branch moved forward
 only), so it works the same wherever the project side runs and never touches the default branch. While GitHub cannot
@@ -624,8 +625,8 @@ be reached the rows wait and the writer tries again every `-pull-poll`; `Project
 take the waiting row, else the branch's head; the brief reads `.zeus/instructions.md` there, and `projects.instructions`
 follows the file as its copy for the apps.
 
-Postgres, migrated with goose on start (`services/internal/db/migrations`, queries in `db/queries` beside them, Go code
-generated by sqlc into `internal/db/gen/store`). Tables: `users`, `passkeys`, `recovery_codes`, `web_sessions`,
+Postgres, migrated with goose on start (`shared/db/migrations`, queries in `db/queries` beside them, Go code
+generated by sqlc into `shared/db/gen/store`). Tables: `users`, `passkeys`, `recovery_codes`, `web_sessions`,
 `email_codes`, `devices`, `projects`, `machines`, `setup_codes`, `threads`, `runs`, `stream_heads`, `events`,
 `approvals`, `credentials`, `credential_values`, `leases`, `usage_meters`, `wakes`, `coordinator_state`, `settings`, `audit`, `schedules`,
 `schedule_runs`, `conversations`, `peer_messages`, `checkpoints`, `capability_calls`, `state_changes`.
@@ -644,13 +645,13 @@ setup token of the first workspace and the mail outbox are the broker's:
 
 Three of these can live outside the data folder ([run-a-broker.md](run-a-broker.md#openbao)):
 
-- **The vault's key in OpenBao** (`broker/vault`, `Transit`). The key that seals a workspace's credentials is a
+- **The vault's key in OpenBao** (`broker/internal/vault`, `Transit`). The key that seals a workspace's credentials is a
   Transit key (`broker-<workspace id>`) that never leaves OpenBao. The broker posts a value with the row's
   `kind/name/env` (a connection's value: `kind/name/env/key`) as associated data and stores what comes back
   (`vault:v1:…`) in `credentials.value_sealed` or `credential_values.value_sealed`; opening is the same call the
   other way. A value sealed under `vault.key` is told apart by its first bytes, and the first
   start with OpenBao seals every such value again under the OpenBao key.
-- **The machine CA's key in OpenBao** (`broker/pairing`, `Transit`). The CA key of a workspace is an Ed25519
+- **The machine CA's key in OpenBao** (`broker/internal/pairing`, `Transit`). The CA key of a workspace is an Ed25519
   Transit key (`ca-<workspace id>`) that never leaves OpenBao. The broker builds a certificate or a relay token
   and the CA signs through a signer that posts the bytes to `transit/sign` and gets the signature back, with the
   version of the key `ca.pem` names. A new CA's key is made in OpenBao. A CA whose key was `ca.key` has it taken in

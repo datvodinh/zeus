@@ -2,8 +2,8 @@
 
 One coordinator per project talks with you in the project chat, starts and steers threads, and reports back. Its
 turns run on one of your own paired machines, the project's **coordinator machine**, inside that machine's daemon
-(`services/internal/daemon/coordinator`), on whichever harness you set as its host. The broker
-(`services/internal/project/chat/`) queues the turns, answers the coordinator's tools and keeps its state (memory,
+(`worker/daemon/internal/coordinator`), on whichever harness you set as its host. The broker
+(`project/chat/`) queues the turns, answers the coordinator's tools and keeps its state (memory,
 which host is active), so no harness is locked in. There is no coordinator server ([the broker is a control plane](architecture.md#the-broker-is-a-control-plane)).
 
 ## The coordinator machine
@@ -225,7 +225,7 @@ On `WakeDone`:
   its limit" (or "no host has a login for its model").
 
 Sign-ins per wake: the host runs on what the coordinator's computer is signed in with, like a worker; the broker
-sends no sign-in and no key (`hostLogin` in `daemon/coordinator/service.go`). Claude Code, Codex and Grok Build run
+sends no sign-in and no key (`hostLogin` in `worker/daemon/internal/coordinator/service.go`). Claude Code, Codex and Grok Build run
 on the computer's own sign-in, or on a key their CLI reads from the daemon's environment. Gemini CLI runs on
 `GEMINI_API_KEY` from the daemon's environment; without it the wake ends `no_login` ("No Gemini key on this computer:
 set GEMINI_API_KEY in the daemon's environment"). OpenCode on an OpenAI model runs on the ChatGPT sign-in it keeps in
@@ -242,7 +242,7 @@ Saving the list refuses no host.
 
 ## Tools
 
-Defined in `services/internal/daemon/coordinator/tools.go`, executed by the broker in `coordTool`:
+Defined in `worker/daemon/internal/coordinator/tools.go`, executed by the broker in `coordTool`:
 
 | Tool | Does |
 | --- | --- |
@@ -267,7 +267,7 @@ Defined in `services/internal/daemon/coordinator/tools.go`, executed by the brok
 
 ### Coordinators messaging each other
 
-Code: `services/internal/project/chat/across.go`, `controlHost.MessageProject` in `services/internal/broker/seam_host.go`.
+Code: `project/chat/across.go`, `controlHost.MessageProject` in `broker/seam_host.go`.
 
 ```mermaid
 sequenceDiagram
@@ -292,7 +292,7 @@ start again when it restarts.
 Memory is files in the project's repository: one entry a file,
 `.zeus/memory/<kind>/<slug>.md` on the integration branch, YAML front matter (`id`, `kind`, `subject`, and where set
 `pinned`, `env`, `expires`, `due`, `by`, `thread`, `cite`) and the text. The entries in the records
-(`memory_entries`, `services/internal/project/memory`) are their index, rebuilt from the files (`memory/files.go`):
+(`memory_entries`, `project/memory`) are their index, rebuilt from the files (`memory/files.go`):
 an entry's change is written to its file through the state writer, and before every brief and search, and every two
 minutes on the upkeep tick, the files at the integration branch's head are read back. A file changed in git changes
 its entry, a new file is a new entry (by `repository`), and an entry whose file was removed is retired. A rule is
@@ -305,7 +305,7 @@ Each entry has a kind (`fact`,
 `decision`, `rule`, `preference`, `commitment`, `pointer`, `lesson`), a subject, at most 600 characters of text, who
 wrote it (you, the coordinator or a thread), a version, and a status: `proposed`, `active`, `rejected`, `superseded`, `retired` (its file removed) or `moved` (a workspace entry, copied).
 Every edit keeps the earlier text in `memory_versions`, and nothing is overwritten: a newer fact supersedes the old one.
-Up to 40 entries are pinned per project. Text that looks like a credential is refused (`internal/common/secrets`, the same check checkpoints use).
+Up to 40 entries are pinned per project. Text that looks like a credential is refused (`shared/common/secrets`, the same check checkpoints use).
 
 Who writes what:
 

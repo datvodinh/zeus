@@ -9,7 +9,7 @@ import "protocol/v1/files.proto";
 import "protocol/v1/git.proto";
 import "protocol/v1/schedules.proto";
 
-option go_package = "example.com/app/services/gen/protocolv1;protocolv1";
+option go_package = "example.com/app/shared/gen/protocolv1;protocolv1";
 
 // StreamEvent is stored once in the event log and fanned out to subscribers.
 message StreamEvent {

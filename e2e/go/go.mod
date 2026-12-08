@@ -3,7 +3,7 @@ module example.com/app/e2e
 go 1.27.4
 
 require (
-	example.com/app/services v0.0.0-00010101000000-000000000000
+	example.com/app/shared v0.0.0
 	github.com/coder/websocket v1.8.15
 	github.com/fxamacker/cbor/v2 v2.10.0
 	github.com/golang-jwt/jwt/v5 v5.3.1
@@ -108,4 +108,4 @@ require (
 	gopkg.in/ini.v1 v1.67.3 // indirect
 )
 
-replace example.com/app/services => ../../services
+replace example.com/app/shared => ../../shared

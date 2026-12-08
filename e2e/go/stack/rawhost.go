@@ -6,7 +6,7 @@ import (
 	"encoding/hex"
 	"time"
 
-	pb "example.com/app/services/gen/protocolv1"
+	pb "example.com/app/shared/gen/protocolv1"
 )
 
 // Control asks the broker's control side a question as a computer that holds projects would (a "control.call" frame

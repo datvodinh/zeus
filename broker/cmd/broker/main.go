@@ -1,0 +1,158 @@
+// Command broker is the broker: gateway, pairing, registry, event log, approvals, placement and scheduler.
+package main
+
+import (
+	"context"
+	"flag"
+	"fmt"
+	"log/slog"
+	"os"
+	"os/signal"
+	"strconv"
+	"strings"
+	"syscall"
+	"time"
+
+	"example.com/app/broker/internal/workspaces"
+
+	"example.com/app/broker"
+	"example.com/app/shared/common"
+)
+
+func env(k, d string) string {
+	if v := os.Getenv(k); v != "" {
+		return v
+	}
+	return d
+}
+
+func main() {
+	// Secrets an OpenBao Agent wrote out for this start; what the environment already sets wins.
+	if err := loadEnvFile(os.Getenv("BROKER_ENV_FILE")); err != nil {
+		fmt.Fprintln(os.Stderr, "broker:", err)
+		os.Exit(1)
+	}
+	var cfg broker.Config
+	flag.StringVar(&cfg.DataDir, "data", env("BROKER_DATA_DIR", "./data"), "directory for keys and tokens")
+	flag.StringVar(&cfg.DatabaseURL, "db", env("DATABASE_URL", "postgres://app:app-dev@127.0.0.1:54329/app?sslmode=disable"), "Postgres URL")
+	flag.StringVar(&cfg.HTTPAddr, "http", env("BROKER_HTTP_ADDR", "127.0.0.1:8080"), "app, auth and coordinator listener")
+	flag.StringVar(&cfg.DaemonAddr, "daemon", env("BROKER_DAEMON_ADDR", "127.0.0.1:8443"), "pairing and daemon TLS listener")
+	flag.StringVar(&cfg.PublicURL, "public-url", env("BROKER_PUBLIC_URL", "http://localhost:8080"), "app origin (passkey relying party)")
+	flag.StringVar(&cfg.DaemonURL, "daemon-url", env("BROKER_DAEMON_URL", "https://localhost:8443"), "URL machines use to reach the daemon listener")
+	flag.StringVar(&cfg.EditorURL, "editor-url", env("BROKER_EDITOR_URL", ""), "origin editors (VS Code on your computers) are shown on: another host name than public-url that reaches the same listener (off unless set)")
+	flag.StringVar(&cfg.WebDir, "web", env("BROKER_WEB_DIR", ""), "built web app to serve at /")
+	flag.StringVar(&cfg.DownloadDir, "downloads", env("BROKER_DOWNLOAD_DIR", ""), "daemon binaries for the install scripts")
+	flag.BoolVar(&cfg.Migrate, "migrate", env("BROKER_MIGRATE", "1") == "1", "run migrations on start")
+	flag.DurationVar(&cfg.HeartbeatEvery, "heartbeat", dur("BROKER_HEARTBEAT", 15*time.Second), "daemon heartbeat interval")
+	flag.DurationVar(&cfg.MoveAfter, "move-after", dur("BROKER_MOVE_AFTER", time.Minute), "move runs off a machine offline this long")
+	flag.DurationVar(&cfg.HandBack, "hand-back", dur("BROKER_HAND_BACK", 120*time.Second), "hand a desktop back this long after the driving app goes to the background or quiet")
+	flag.DurationVar(&cfg.Retention, "retention", dur("BROKER_RETENTION", 30*24*time.Hour), "keep raw deltas and terminal chunks this long")
+	flag.BoolVar(&cfg.Workspaces, "workspaces", os.Getenv("BROKER_WORKSPACES") != "0", "serve the workspaces made with `broker workspace add` beside the first one")
+	flag.BoolVar(&cfg.RecordsOnHost, "records-on-host", os.Getenv("BROKER_RECORDS_ON_HOST") != "0", "keep a project's records on the computer chosen for its coordinator")
+	flag.DurationVar(&cfg.StandbyEvery, "standby-every", dur("BROKER_STANDBY_EVERY", 30*time.Second), "copy a project that changed to its standby computer at most this often")
+	flag.DurationVar(&cfg.StandbyAfter, "standby-after", dur("BROKER_STANDBY_AFTER", 2*time.Minute), "a project's standby computer takes it over once its own computer was away this long")
+	flag.DurationVar(&cfg.BackupEvery, "backup-every", dur("BROKER_BACKUP_EVERY", 10*time.Minute), "back up a project that changed at most this often, once a backup key is set")
+	flag.DurationVar(&cfg.RelayTimeout, "relay-timeout", dur("BROKER_RELAY_TIMEOUT", 15*time.Second), "how long a project's computer has to answer a relayed call")
+	flag.DurationVar(&cfg.ApprovalTTL, "approval-ttl", dur("BROKER_APPROVAL_TTL", 30*time.Minute), "how long an approval waits")
+	flag.DurationVar(&cfg.QuestionWait, "question-wait", dur("BROKER_QUESTION_WAIT", 2*time.Minute), "how long ask_user waits for a quick answer")
+	flag.DurationVar(&cfg.ScheduleJitter, "schedule-jitter", dur("BROKER_SCHEDULE_JITTER", time.Minute), "random delay for schedules due on the hour")
+	flag.DurationVar(&cfg.ScheduleRetryBackoff, "schedule-retry", dur("BROKER_SCHEDULE_RETRY", 30*time.Second), "delay before retrying a failed scheduled run")
+	flag.DurationVar(&cfg.PullPoll, "pull-poll", dur("BROKER_PULL_POLL", time.Minute), "ask GitHub about an open pull request this often while an app shows a chat that names it")
+	flag.DurationVar(&cfg.PullIdle, "pull-idle", dur("BROKER_PULL_IDLE", 10*time.Minute), "ask GitHub about an open pull request this often otherwise")
+	flag.Int64Var(&cfg.CheckpointMaxBytes, "checkpoint-max", num("BROKER_CHECKPOINT_MAX_BYTES", 200<<20), "largest checkpoint a move carries; bigger asks to push a work branch")
+	flag.DurationVar(&cfg.CheckpointKeep, "checkpoint-keep", dur("BROKER_CHECKPOINT_KEEP", 7*24*time.Hour), "keep a resolved thread's checkpoints this long")
+	flag.StringVar(&cfg.VaultKeys.Addr, "bao", env("BROKER_BAO_ADDR", ""), "OpenBao address: keep the keys that seal credentials and the machine CA's key in its Transit engine instead of vault.key and ca.key")
+	flag.StringVar(&cfg.VaultKeys.TokenFile, "bao-token-file", env("BROKER_BAO_TOKEN_FILE", ""), "file holding the broker's OpenBao token")
+	flag.StringVar(&cfg.VaultKeys.Mount, "bao-transit", env("BROKER_BAO_TRANSIT", "transit"), "where OpenBao's Transit engine is mounted")
+	flag.StringVar(&cfg.Blobs.Endpoint, "s3", env("BROKER_S3_ENDPOINT", ""), "S3 server URL: keep sealed blobs in a bucket instead of the data folder")
+	flag.StringVar(&cfg.Blobs.Bucket, "s3-bucket", env("BROKER_S3_BUCKET", ""), "the bucket for sealed blobs")
+	flag.StringVar(&cfg.Blobs.Region, "s3-region", env("BROKER_S3_REGION", ""), "the bucket's region (us-east-1 when empty)")
+	cfg.Blobs.AccessKey = os.Getenv("BROKER_S3_ACCESS_KEY")
+	cfg.Blobs.SecretKey = os.Getenv("BROKER_S3_SECRET_KEY")
+	// Sign-in providers switch on when configured. Secrets come from the environment only.
+	cfg.SMTPURL = os.Getenv("BROKER_SMTP_URL")
+	cfg.MailFrom = env("BROKER_MAIL_FROM", "")
+	cfg.GitHubClientID = os.Getenv("BROKER_GITHUB_CLIENT_ID")
+	cfg.GitHubClientSecret = os.Getenv("BROKER_GITHUB_CLIENT_SECRET")
+	cfg.GitHubWebURL = os.Getenv("BROKER_GITHUB_WEB_URL")
+	cfg.GitHubAPIURL = os.Getenv("BROKER_GITHUB_API_URL")
+	cfg.GitHubAppID = os.Getenv("BROKER_GITHUB_APP_ID")
+	cfg.GitHubAppKeyFile = os.Getenv("BROKER_GITHUB_APP_KEY_FILE")
+	cfg.LiveKitURL = os.Getenv("BROKER_LIVEKIT_URL")
+	cfg.LiveKitKey = os.Getenv("BROKER_LIVEKIT_API_KEY")
+	cfg.LiveKitSecret = os.Getenv("BROKER_LIVEKIT_API_SECRET")
+	cfg.AppleClientID = os.Getenv("BROKER_APPLE_CLIENT_ID")
+	cfg.AppleTeamID = os.Getenv("BROKER_APPLE_TEAM_ID")
+	cfg.AppleKeyID = os.Getenv("BROKER_APPLE_KEY_ID")
+	cfg.AppleKeyFile = os.Getenv("BROKER_APPLE_KEY_FILE")
+	cfg.AppleURL = os.Getenv("BROKER_APPLE_URL")
+	for id := range strings.SplitSeq(os.Getenv("BROKER_APPLE_APP_IDS"), ",") {
+		if id = strings.TrimSpace(id); id != "" {
+			cfg.AppIDs = append(cfg.AppIDs, id)
+		}
+	}
+	cfg.APNsKeyFile = os.Getenv("BROKER_APNS_KEY_FILE")
+	cfg.APNsKeyID = os.Getenv("BROKER_APNS_KEY_ID")
+	cfg.APNsTeamID = os.Getenv("BROKER_APNS_TEAM_ID")
+	cfg.APNsURL = os.Getenv("BROKER_APNS_URL")
+	version := flag.Bool("version", false, "print the version")
+	flag.Parse()
+	if *version {
+		fmt.Println("broker", common.Version)
+		return
+	}
+	if flag.Arg(0) == "health" {
+		// The container's health check: the image has no shell and no curl.
+		if err := health(cfg.HTTPAddr); err != nil {
+			fmt.Fprintln(os.Stderr, "broker:", err)
+			os.Exit(1)
+		}
+		return
+	}
+	if (cfg.Blobs.Endpoint == "") != (cfg.Blobs.Bucket == "") {
+		fmt.Fprintln(os.Stderr, "broker: -s3 and -s3-bucket go together (BROKER_S3_ENDPOINT, BROKER_S3_BUCKET)")
+		os.Exit(1)
+	}
+	if cfg.VaultKeys.Addr != "" && cfg.VaultKeys.TokenFile == "" {
+		fmt.Fprintln(os.Stderr, "broker: -bao needs -bao-token-file (BROKER_BAO_TOKEN_FILE)")
+		os.Exit(1)
+	}
+	logger := slog.New(slog.NewTextHandler(os.Stderr, &slog.HandlerOptions{Level: slog.LevelInfo}))
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
+	if flag.Arg(0) == "workspace" && flag.Arg(1) == "add" {
+		// The operator makes a workspace: the link it prints claims it, once.
+		link, err := workspaces.Add(ctx, cfg, flag.Arg(2))
+		if err != nil {
+			logger.Error("workspace add", "err", err)
+			stop()
+			os.Exit(1)
+		}
+		fmt.Println(link)
+		return
+	}
+	s, err := workspaces.New(ctx, cfg, logger)
+	if err != nil {
+		logger.Error("start", "err", err)
+		stop()
+		os.Exit(1)
+	}
+	if err := s.Run(ctx); err != nil {
+		logger.Error("run", "err", err)
+		os.Exit(1)
+	}
+}
+
+func dur(k string, d time.Duration) time.Duration {
+	if v, err := time.ParseDuration(os.Getenv(k)); err == nil {
+		return v
+	}
+	return d
+}
+
+func num(k string, d int64) int64 {
+	if v, err := strconv.ParseInt(os.Getenv(k), 10, 64); err == nil && v > 0 {
+		return v
+	}
+	return d
+}

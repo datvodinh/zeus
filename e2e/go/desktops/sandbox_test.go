@@ -12,7 +12,7 @@ import (
 	"example.com/app/e2e/kit"
 
 	"example.com/app/e2e/stack"
-	pb "example.com/app/services/gen/protocolv1"
+	pb "example.com/app/shared/gen/protocolv1"
 )
 
 // Scheduled scripts run in a sandbox where the computer has one: the file system read-only, the daemon's state and

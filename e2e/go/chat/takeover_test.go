@@ -9,7 +9,7 @@ import (
 	"time"
 
 	"example.com/app/e2e/stack"
-	pb "example.com/app/services/gen/protocolv1"
+	pb "example.com/app/shared/gen/protocolv1"
 )
 
 // A project's computer stays away and its standby takes the project over from its copy, answering in the chat.

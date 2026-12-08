@@ -9,10 +9,12 @@
 !product.json
 !apps/pwa/packages
 !apps/pwa/app
-!services
+!shared
+!project
+!broker
 **/node_modules
 **/dist
 **/target
 apps/pwa/packages/client/wasm
-services/bin
+broker/bin
 apps/pwa/desktop/src-tauri/icons

@@ -37,10 +37,10 @@ lanes_of() {
     esac
     case "$f" in
       *.swift | apps/apple/.swiftlint.yml | apps/apple/.swift-format) add swift ;;
-      services/* | e2e/go/*) add go ;;
+      shared/* | project/* | broker/* | worker/daemon/* | e2e/go/*) add go ;;
       apps/shared/* | apps/pwa/desktop/src-tauri/*) add rust ;;
       apps/pwa/* | apps/landing/* | tools/*) add ts ;;
-      sidecars/sandbox/*) add python ;;
+      worker/sandbox/*) add python ;;
       proto/*) add proto ;;
       .github/workflows/*) add actions ;;
     esac
@@ -72,10 +72,10 @@ run() { # run <lane> <command...>
 skip() { echo "lint[$1]: skipped, $2 is not installed (mise install)" >&2 && skipped="$skipped $1"; }
 fast() { [ "$mode" = staged ]; }
 # golangci-lint refuses a module newer than the Go it was built with ("can't load config"), so an older build
-# counts as not installed. Compares major.minor of its "built with goX.Y" against the go line of services/go.mod.
+# counts as not installed. Compares major.minor of its "built with goX.Y" against the go line of shared/go.mod.
 go_lint_fits() {
   built="$($x golangci-lint version 2>/dev/null | sed -n 's/.*built with go\([0-9]*\)\.\([0-9]*\).*/\1 \2/p')"
-  want="$(sed -n 's/^go \([0-9]*\)\.\([0-9]*\).*/\1 \2/p' services/go.mod)"
+  want="$(sed -n 's/^go \([0-9]*\)\.\([0-9]*\).*/\1 \2/p' shared/go.mod)"
   [ -n "$built" ] && [ -n "$want" ] || return 0
   # shellcheck disable=SC2086 # two numbers each, split on purpose
   set -- $built $want
@@ -86,9 +86,9 @@ for lane in $lanes; do
   case "$lane" in
     go)
       has golangci-lint || { skip go golangci-lint; continue; }
-      go_lint_fits || { skip go "a golangci-lint built with the Go of services/go.mod"; continue; }
-      cfg="$root/services/.golangci.yml"
-      for dir in services e2e/go; do
+      go_lint_fits || { skip go "a golangci-lint built with the Go of shared/go.mod"; continue; }
+      cfg="$root/.golangci.yml"
+      for dir in shared project broker worker/daemon e2e/go; do
         if [ $fix = 1 ]; then
           run go sh -c "cd $dir && golangci-lint fmt -c $cfg ./... && golangci-lint run -c $cfg --fix ./..."
         elif fast; then
@@ -123,9 +123,9 @@ for lane in $lanes; do
     python)
       if has uv; then ruff="uv run --frozen --only-group dev ruff"; elif has ruff; then ruff="ruff"; else skip python ruff && continue; fi
       if [ $fix = 1 ]; then
-        run python sh -c "cd sidecars/sandbox && $ruff check --fix . && $ruff format ."
+        run python sh -c "cd worker/sandbox && $ruff check --fix . && $ruff format ."
       else
-        run python sh -c "cd sidecars/sandbox && $ruff check . && $ruff format --check ."
+        run python sh -c "cd worker/sandbox && $ruff check . && $ruff format --check ."
       fi
       ;;
     proto)

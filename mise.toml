@@ -1,5 +1,5 @@
 # Pins every tool for every machine and CI runner. `mise install` once, then `mise run <task>`.
-# Folder tasks live in each top folder's mise.toml and run as `mise run //services:check`.
+# Folder tasks live in each top folder's mise.toml and run as `mise run //broker:check`.
 monorepo_root = true
 
 [settings]
@@ -33,7 +33,7 @@ cargo-deny = "0.22.0"
 "cargo:wasm-bindgen-cli" = "0.2.130"
 
 [monorepo]
-config_roots = ["deploy", "services", "apps/shared", "apps/pwa", "apps/pwa/app", "apps/pwa/desktop", "apps/landing", "apps/apple", "tools", "sidecars/sandbox", "proto", "design"]
+config_roots = ["deploy", "shared", "project", "broker", "worker/daemon", "apps/shared", "apps/pwa", "apps/pwa/app", "apps/pwa/desktop", "apps/landing", "apps/apple", "tools", "worker/sandbox", "proto", "design"]
 
 [tasks.gen]
 description = "Run every generator (proto, tokens, components, Swift bindings for the core)"
@@ -45,12 +45,15 @@ run = [
   "mise run structure",
   "mise run docs",
   "mise run lint",
-  "mise run //services:check",
+  "mise run //shared:check",
+  "mise run //project:check",
+  "mise run //broker:check",
+  "mise run //worker/daemon:check",
   "mise run //apps/shared:check",
   "mise run //apps/pwa:check",
   "mise run //apps/landing:check",
   "mise run //tools:check",
-  "mise run //sidecars/sandbox:check",
+  "mise run //worker/sandbox:check",
   "actionlint",
 ]
 
@@ -84,7 +87,7 @@ run = "git config core.hooksPath .githooks"
 
 [tasks."gen:verify"]
 description = "Fail if generated code is out of date (CI)"
-run = ["mise run gen", "git diff --exit-code -- services/gen apps/shared/protocol/src apps/pwa/packages/protocol/src apps/pwa/packages/tokens apps/pwa/packages/ui/src apps/apple/Shared/Sources/Components services/internal/project/projects/icons.gen.go"]
+run = ["mise run gen", "git diff --exit-code -- shared/gen apps/shared/protocol/src apps/pwa/packages/protocol/src apps/pwa/packages/tokens apps/pwa/packages/ui/src apps/apple/Shared/Sources/Components project/projects/icons.gen.go"]
 
 [tasks.e2e]
 description = "Every end-to-end lane that runs on Linux (the only tests in this repo)"

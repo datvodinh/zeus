@@ -8,7 +8,7 @@ import (
 	"example.com/app/e2e/kit"
 
 	"example.com/app/e2e/stack"
-	pb "example.com/app/services/gen/protocolv1"
+	pb "example.com/app/shared/gen/protocolv1"
 )
 
 // The coordinator side of schedules: it creates them (they wait in the Inbox) and widens them (they wait again).

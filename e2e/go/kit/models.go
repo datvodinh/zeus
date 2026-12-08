@@ -5,7 +5,7 @@ import (
 	"time"
 
 	"example.com/app/e2e/stack"
-	pb "example.com/app/services/gen/protocolv1"
+	pb "example.com/app/shared/gen/protocolv1"
 )
 
 // waitModels asks for a harness's model list and waits until a computer's CLI has answered.

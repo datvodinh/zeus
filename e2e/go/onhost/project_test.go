@@ -7,7 +7,7 @@ import (
 	"time"
 
 	"example.com/app/e2e/stack"
-	pb "example.com/app/services/gen/protocolv1"
+	pb "example.com/app/shared/gen/protocolv1"
 )
 
 // With -records-on-host, a new project's records are kept on the computer chosen for its coordinator:

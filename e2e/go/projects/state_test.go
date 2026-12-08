@@ -8,7 +8,7 @@ import (
 
 	"example.com/app/e2e/codehost"
 	"example.com/app/e2e/stack"
-	pb "example.com/app/services/gen/protocolv1"
+	pb "example.com/app/shared/gen/protocolv1"
 )
 
 const instructionsFile = ".zeus/instructions.md"

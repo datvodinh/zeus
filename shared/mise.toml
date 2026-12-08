@@ -1,0 +1,21 @@
+[tasks.lint]
+description = "golangci-lint over this module, with the format check (config: the root .golangci.yml)"
+run = "golangci-lint run -c ../.golangci.yml ./... && golangci-lint fmt -c ../.golangci.yml --diff ./..."
+
+[tasks.compile]
+run = "go build ./..."
+
+[tasks.props]
+description = "Property tests for past bugs (docs/engineering/property-tests.md)"
+run = "go test ./..."
+
+[tasks.check]
+depends = ["lint", "compile", "props"]
+
+[tasks."sqlc:gen"]
+description = "Regenerate db/gen/store from migrations + queries"
+run = "sqlc generate"
+
+[tasks.migrate]
+description = "Apply migrations to $DATABASE_URL"
+run = "goose -dir db/migrations postgres \"$DATABASE_URL\" up"

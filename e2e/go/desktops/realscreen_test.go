@@ -13,7 +13,7 @@ import (
 	"example.com/app/e2e/kit"
 
 	"example.com/app/e2e/stack"
-	pb "example.com/app/services/gen/protocolv1"
+	pb "example.com/app/shared/gen/protocolv1"
 )
 
 const workerHost = `{"rules":[
@@ -82,7 +82,7 @@ func TestRealScreen(t *testing.T) {
 	b.StartCoordinator(kit.CoordStart)
 	m := b.Pair(app, stack.MachineOpts{
 		Name: "desk", Role: "computer", Scenario: workerHost,
-		HostScreen: "uv run --quiet --project " + filepath.Join(stack.Root, "sidecars", "sandbox") + " python -m sandbox host --display " + display,
+		HostScreen: "uv run --quiet --project " + filepath.Join(stack.Root, "worker", "sandbox") + " python -m sandbox host --display " + display,
 	})
 
 	machine, sc := machineScreen(t, app)

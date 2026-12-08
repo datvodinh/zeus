@@ -16,7 +16,7 @@ import (
 	"github.com/coder/websocket"
 
 	"example.com/app/e2e/stack"
-	pb "example.com/app/services/gen/protocolv1"
+	pb "example.com/app/shared/gen/protocolv1"
 )
 
 // loopback reaches whatever host a URL names on this computer: the editor's origin is a name of its own

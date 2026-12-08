@@ -1,0 +1,37 @@
+[tasks.lint]
+description = "golangci-lint over this module, with the format check (config: the root .golangci.yml)"
+run = "golangci-lint run -c ../../.golangci.yml ./... && golangci-lint fmt -c ../../.golangci.yml --diff ./..."
+
+[tasks.build]
+run = "go build -o bin/ ./cmd/..."
+
+[tasks.compile]
+description = "Compile every package, and the daemon for every OS it ships on"
+run = [
+  "go build ./...",
+  "GOOS=darwin GOARCH=arm64 go build -o /dev/null ./cmd/daemon",
+  "GOOS=windows GOARCH=amd64 go build -o /dev/null ./cmd/daemon",
+]
+
+[tasks.props]
+description = "Property tests for past bugs (docs/engineering/property-tests.md)"
+run = "go test ./..."
+
+[tasks.check]
+depends = ["lint", "compile", "props"]
+
+[tasks.dist]
+description = "Build the daemon for every OS into the downloads folder ($DIST, default dist/downloads) at $VERSION with $RELEASE_KEY built in; signs it when $RELEASE_SIGNING_KEY names the offline key file"
+run = """
+set -eu
+out="${DIST:-dist/downloads}"
+mkdir -p "$out"
+flags="-s -w -X example.com/app/shared/common.Version=${VERSION:?set VERSION, e.g. 1.2.0} -X example.com/app/shared/common.ReleaseKey=${RELEASE_KEY:-}"
+for t in linux/amd64 linux/arm64 darwin/amd64 darwin/arm64 windows/amd64 windows/arm64; do
+  os="${t%/*}"; arch="${t#*/}"; ext=""
+  [ "$os" = windows ] && ext=.exe
+  GOOS="$os" GOARCH="$arch" CGO_ENABLED=0 go build -trimpath -ldflags "$flags" -o "$out/daemon-$os-$arch$ext" ./cmd/daemon
+done
+if [ -n "${RELEASE_SIGNING_KEY:-}" ]; then go run ./cmd/release sign -key "$RELEASE_SIGNING_KEY" -version "$VERSION" "$out"; fi
+ls -la "$out"
+"""

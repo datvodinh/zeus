@@ -16,7 +16,7 @@ import (
 	"time"
 
 	"example.com/app/e2e/stack"
-	pb "example.com/app/services/gen/protocolv1"
+	pb "example.com/app/shared/gen/protocolv1"
 )
 
 // The broker stores a sealed backup of each project that it cannot read: no chat in the bytes, opened only by the

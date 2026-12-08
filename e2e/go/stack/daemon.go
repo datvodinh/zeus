@@ -12,7 +12,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	pb "example.com/app/services/gen/protocolv1"
+	pb "example.com/app/shared/gen/protocolv1"
 )
 
 // Machine is a paired daemon with the fake harness.
@@ -68,7 +68,7 @@ func NoModelKeys() []string {
 
 // FakeSidecar is the sidecar command for the drawn test screen.
 func FakeSidecar() string {
-	return "uv run --quiet --project " + filepath.Join(Root, "sidecars", "sandbox") + " python -m sandbox fake"
+	return "uv run --quiet --project " + filepath.Join(Root, "worker", "sandbox") + " python -m sandbox fake"
 }
 
 // Pair pairs a new machine through the Inbox and starts its daemon.

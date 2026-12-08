@@ -49,12 +49,12 @@ To pair by hand, or to give a machine checkouts and apps:
 ```sh
 daemon pair https://broker.example.com:8443 'CODE-CODE#fingerprint'
 daemon run -repo org/web=/home/me/src/web -repo org/api=/home/me/src/api -app safari \
-           -sidecar 'uv run --project /path/to/sidecars/sandbox python -m sandbox cua'
+           -sidecar 'uv run --project /path/to/worker/sandbox python -m sandbox cua'
 ```
 
 ## The daemon
 
-`services/cmd/daemon`. Subcommands:
+`worker/daemon/cmd/daemon`. Subcommands:
 
 | Command | What |
 | --- | --- |
@@ -137,7 +137,7 @@ it and takes a second or more of a daemon's start). Each heartbeat carries how b
 every 10 seconds apart from the heartbeats, so a slow reading never makes one late): the
 1-minute load average as a share of the cores, the share of memory in use and the free bytes on that disk. A reading
 it cannot take is 0, empty, or below 0 for a share (the processor load on Windows). The daemon runs a few system
-commands for this (`internal/daemon/hardware`) and adds no dependency. Placement reads none of it.
+commands for this (`worker/daemon/internal/hardware`) and adds no dependency. Placement reads none of it.
 
 The broker adds what it sees: online or not, `activity` (`work` while a run is active on it, `idle`, `off`),
 `last_seen_ms` (its last heartbeat) and `last_active_ms` (when its latest agent run or scheduled script started or
@@ -181,7 +181,7 @@ agentic state moving to `.zeus/` in its git repository. The instructions and thr
 records keeping changes not yet pushed (`state_changes`); memory, schedules and policy are still rows here.
 
 The computer that hosts a project keeps a database for that project's records
-(`services/internal/daemon/records`). A computer that hosts nothing has none.
+(`worker/daemon/internal/records`). A computer that hosts nothing has none.
 
 ```mermaid
 flowchart LR
@@ -212,8 +212,8 @@ flowchart LR
   ("PostgreSQL 17.12"), `managed`, `error`, `since_ms` (when this computer first made the database) and `schema`
   (the newest migration applied). A failure is tried again after a minute.
 - **The project side runs on it.** Once the database answers, the daemon applies the same migrations the broker
-  applies to its own (`db.Up`) and starts the project side on it (`services/internal/daemon/host`): the same
-  assembly the broker runs (`internal/project/side`), with its own event log, its housekeeping every second and
+  applies to its own (`db.Up`) and starts the project side on it (`worker/daemon/internal/host`): the same
+  assembly the broker runs (`project/side`), with its own event log, its housekeeping every second and
   its files in `<state>/project/blobs`. The records count as ready only after that.
 
 - **The mirror.** The project side reads your computers' rows and the workspace's settings (the settings, the
@@ -221,7 +221,7 @@ flowchart LR
   computer says hello to the broker when its project side starts and each time it connects, and the broker sends
   it a copy: at hello, when a computer connects or leaves, at once when you change a computer, the settings or an agent
   (added, changed or removed) in an app, so a thread started right after runs where the agent may, and within a second of any other change
-  (`services/internal/broker/homes`). The copy also says which computers are connected.
+  (`broker/internal/homes`). The copy also says which computers are connected.
   A change to them goes to the broker, never into the copy: the settings, agents and rules you save in an app are
   the broker's own requests, and an "always allow" you answer on a card of such a project is sent to the broker by
   that computer (`control.save_rule`), which sends the new copy at once.
@@ -242,7 +242,7 @@ project's chat, threads and the rest and answers for them. Otherwise (the defaul
 chose is created in this database, a project the broker held is carried into it
 ([architecture.md](architecture.md#a-project-the-broker-held)), and the broker is the road for both
 ([architecture.md](architecture.md#a-project-on-its-computer)). What the project side asks the control side (leases,
-sign-ins, model lists) goes through the same tunnel (`internal/seam/remote`).
+sign-ins, model lists) goes through the same tunnel (`shared/seam/remote`).
 
 ## Capability nodes
 
@@ -280,8 +280,8 @@ Build each daemon with the version and release key, sign the folder, and the bro
 
 ```sh
 go run ./cmd/release keygen -out release.key        # once; keep it offline. Prints the public key
-go build -ldflags "-X example.com/app/services/internal/common.Version=1.2.0 \
-  -X example.com/app/services/internal/common.ReleaseKey=<public key>" -o downloads/daemon-linux-amd64 ./cmd/daemon
+go build -ldflags "-X example.com/app/shared/common.Version=1.2.0 \
+  -X example.com/app/shared/common.ReleaseKey=<public key>" -o downloads/daemon-linux-amd64 ./cmd/daemon
 go run ./cmd/release sign -key release.key -version 1.2.0 downloads/   # writes release.json and release.json.sig
 ```
 

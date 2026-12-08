@@ -1,0 +1,391 @@
+package broker
+
+import (
+	"context"
+	"crypto/tls"
+	"encoding/pem"
+	"errors"
+	"fmt"
+	"log/slog"
+	"net/http"
+	"net/url"
+	"os"
+	"path/filepath"
+	"time"
+
+	"github.com/jackc/pgx/v5/pgxpool"
+	"google.golang.org/protobuf/encoding/protojson"
+
+	"example.com/app/broker/internal/auth"
+	"example.com/app/broker/internal/backup"
+	"example.com/app/broker/internal/editor"
+	"example.com/app/broker/internal/fleet"
+	"example.com/app/broker/internal/github"
+	"example.com/app/broker/internal/homes"
+	"example.com/app/broker/internal/lease"
+	"example.com/app/broker/internal/pairing"
+	"example.com/app/broker/internal/push"
+	"example.com/app/broker/internal/standby"
+	"example.com/app/project/blob"
+	"example.com/app/shared/db"
+	"example.com/app/shared/db/gen/store"
+	"example.com/app/shared/eventlog"
+	pb "example.com/app/shared/gen/protocolv1"
+)
+
+// Config is the broker's runtime configuration.
+type Config struct {
+	DataDir     string
+	DatabaseURL string
+	// HTTPAddr serves the web app, the app socket, auth and the coordinator socket (put TLS in front in production).
+	HTTPAddr string
+	// DaemonAddr serves pairing and the mutual-TLS daemon socket.
+	DaemonAddr string
+	// PublicURL is the app origin, e.g. https://agents.example.com (also the passkey relying party).
+	PublicURL string
+	// DaemonURL is how machines reach DaemonAddr, e.g. https://agents.example.com:8443.
+	DaemonURL string
+	// EditorURL is the origin editors are shown on, e.g. https://editor.example.com: another host name than
+	// PublicURL's that reaches HTTPAddr too. Empty: no editor opens (docs/product/security.md, The editor).
+	EditorURL string
+	// WebDir holds the built web app. Empty serves nothing at /.
+	WebDir string
+	// DownloadDir holds daemon binaries (daemon-<os>-<arch>[.exe]) that the install scripts fetch.
+	DownloadDir string
+	// Migrate runs goose migrations on start.
+	Migrate bool
+	// Blobs names the S3 bucket sealed blobs go to; the zero value keeps them in the data folder.
+	Blobs blob.S3
+	// VaultKeys say where the keys that seal stored credentials and the machine CA's key are: files in the data
+	// folder, or OpenBao.
+	VaultKeys lease.Keys
+	// Timing knobs (tests shorten them).
+	HeartbeatEvery time.Duration
+	OfflineAfter   time.Duration
+	MoveAfter      time.Duration
+	// HandBack is how long a desktop you drive stays yours once the app goes to the background or quiet.
+	HandBack    time.Duration
+	ApprovalTTL time.Duration
+	// StandbyEvery is how often a project that keeps changing is copied to its standby computer (30 s when zero).
+	StandbyEvery time.Duration
+	// StandbyAfter is how long a project's computer stays away before its standby takes the project over (2 min
+	// when zero).
+	StandbyAfter time.Duration
+	// BackupEvery is how often a project that keeps changing is backed up again (10 min when zero).
+	BackupEvery time.Duration
+	// RelayTimeout is how long a project's computer has to answer a relayed call (15 s when zero).
+	RelayTimeout time.Duration
+	// RecordsOnHost keeps a project's records on the computer chosen for its coordinator, once that computer's
+	// project side runs; the broker binary turns it on unless told not to. Off: a new project's records
+	// are in the broker's database, and those the broker holds stay.
+	RecordsOnHost bool
+	// How long ask_user waits for a quick answer before the agent goes on.
+	QuestionWait time.Duration
+	// Retention keeps raw deltas and terminal chunks this long; the final record of each item is kept with its thread.
+	Retention time.Duration
+	// ScheduleJitter delays runs due on the hour by up to this much; ScheduleRetryBackoff spaces retries.
+	ScheduleJitter       time.Duration
+	ScheduleRetryBackoff time.Duration
+	// Sign-in. Without SMTP, codes go to <data>/mail-outbox.jsonl (0600) for the operator.
+	SMTPURL, MailFrom                                              string
+	GitHubClientID, GitHubClientSecret, GitHubWebURL, GitHubAPIURL string
+	// GitHub App for git pushes and pull requests (installation tokens per task); its key stays on the broker.
+	GitHubAppID, GitHubAppKeyFile string
+	// LiveKit carries live screens as WebRTC video when set; screen.frame over the socket otherwise.
+	LiveKitURL, LiveKitKey, LiveKitSecret string
+	// Checkpoints: the largest archive carried by a move (bigger asks to push a work branch), and how long a
+	// resolved thread's checkpoints are kept.
+	CheckpointMaxBytes                                             int64
+	CheckpointKeep                                                 time.Duration
+	AppleClientID, AppleTeamID, AppleKeyID, AppleKeyFile, AppleURL string
+	// Native apps ("TEAMID.bundle.id") for passkeys, links and sign-in handoff.
+	AppIDs []string
+	// APNs for approval pushes to the apps. The .p8 key file stays on the broker; URL overrides the Apple host.
+	APNsKeyFile, APNsKeyID, APNsTeamID, APNsURL string
+	// PullPoll is how often an open pull request is asked about while an app shows a chat that names it, PullIdle
+	// how often otherwise.
+	PullPoll, PullIdle time.Duration
+	// Workspaces lets a setup link the operator made (`broker workspace add`) claim a workspace beside the first.
+	Workspaces bool
+}
+
+// Server is one workspace of the broker: its people's requests, its computers and its rows, apart from every
+// other workspace's (its own schema, data folder, CA and vault key). The Host owns the listeners and sign-in.
+type Server struct {
+	features
+	cfg    Config
+	pool   *pgxpool.Pool
+	q      *store.Queries
+	log    *eventlog.Log
+	ca     *pairing.CA
+	auth   *auth.Auth
+	lease  *lease.Leaser
+	logger *slog.Logger
+	gh     *github.App
+	blobs  *blob.Store
+	apns   *push.APNs
+	// editors are the editors open through this broker, shared by its workspaces.
+	editors *editor.Hub
+	moves   *moves
+	// standby keeps each project's copy on its standby computer current.
+	standby *standby.Service
+	// backups keeps a sealed backup of each project.
+	backups *backup.Service
+	// workspace is the workspace this server is, and owner the person it belongs to ("" until it is claimed).
+	workspace string
+	first     bool
+	owner     func(ctx context.Context) string
+	// leaf is the daemon listener's certificate for this workspace's computers.
+	leaf *tls.Certificate
+	// app and dmn serve this workspace's signed-in requests and its computers.
+	app, dmn http.Handler
+}
+
+// Defaults fills the timing knobs that were left at zero.
+func (cfg *Config) Defaults() {
+	if cfg.HeartbeatEvery == 0 {
+		cfg.HeartbeatEvery = 15 * time.Second
+	}
+	if cfg.OfflineAfter == 0 {
+		cfg.OfflineAfter = 2 * cfg.HeartbeatEvery
+	}
+	if cfg.HandBack == 0 {
+		cfg.HandBack = 120 * time.Second
+	}
+	if cfg.BackupEvery == 0 {
+		cfg.BackupEvery = 10 * time.Minute
+	}
+	if cfg.StandbyAfter == 0 {
+		cfg.StandbyAfter = 2 * time.Minute
+	}
+	if cfg.StandbyEvery == 0 {
+		cfg.StandbyEvery = 30 * time.Second
+	}
+	if cfg.MoveAfter == 0 {
+		cfg.MoveAfter = time.Minute
+	}
+	if cfg.Retention == 0 {
+		cfg.Retention = 30 * 24 * time.Hour
+	}
+	if cfg.CheckpointMaxBytes == 0 {
+		cfg.CheckpointMaxBytes = 200 << 20
+	}
+	if cfg.CheckpointKeep == 0 {
+		cfg.CheckpointKeep = 7 * 24 * time.Hour
+	}
+	if cfg.ApprovalTTL == 0 {
+		cfg.ApprovalTTL = 30 * time.Minute
+	}
+	if cfg.QuestionWait == 0 {
+		cfg.QuestionWait = 2 * time.Minute
+	}
+	if cfg.ScheduleRetryBackoff == 0 {
+		cfg.ScheduleRetryBackoff = 30 * time.Second
+	}
+}
+
+// Shared is what every workspace of a broker has in common: sign-in, the GitHub App, push, and who a workspace
+// belongs to.
+type Shared struct {
+	Auth   *auth.Auth
+	GitHub *github.App
+	APNs   *push.APNs
+	Logger *slog.Logger
+	// Editor is every editor open through this broker; nil shows none.
+	Editor *editor.Hub
+	// Owner is the person a workspace belongs to, "" while nobody claimed it.
+	Owner func(ctx context.Context, workspace string) string
+	// First is the broker's first workspace: its operator's own.
+	First string
+}
+
+// Open opens one workspace: its schema in the database, its data folder and its keys. cfg is the broker's with
+// the workspace's own database URL and data folder.
+//
+//nolint:gocritic // hugeParam: called once for a workspace
+func Open(ctx context.Context, workspace string, cfg Config, h Shared) (*Server, error) {
+	logger := h.Logger.With("workspace", workspace)
+	if h.Editor == nil {
+		h.Editor, _ = editor.New(editor.Config{}, h.Logger)
+	}
+	if err := os.MkdirAll(cfg.DataDir, 0o700); err != nil {
+		return nil, err
+	}
+	if cfg.Migrate {
+		if err := Migrate(cfg.DatabaseURL); err != nil {
+			return nil, fmt.Errorf("migrate: %w", err)
+		}
+	}
+	pool, err := pgxpool.New(ctx, cfg.DatabaseURL)
+	if err != nil {
+		return nil, err
+	}
+	q := store.New(pool)
+	var caKey *pairing.Transit
+	if k := cfg.VaultKeys; k.Addr != "" {
+		caKey = &pairing.Transit{Addr: k.Addr, TokenFile: k.TokenFile, Mount: k.Mount, Key: "ca-" + workspace}
+	}
+	ca, err := pairing.OpenCA(ctx, cfg.DataDir, caKey)
+	if err != nil {
+		return nil, fmt.Errorf("machine CA: %w", err)
+	}
+	if ca.KeyFileLeft {
+		logger.Warn("the machine CA's key is in OpenBao and ca.key is not read any more: move the file off this computer, or delete it")
+	}
+	leaser, err := lease.Open(ctx, cfg.DataDir, workspace, cfg.VaultKeys, q)
+	if err != nil {
+		return nil, err
+	}
+	// Older brokers kept a bearer token here for a coordinator service; nothing reads it now.
+	_ = os.Remove(filepath.Join(cfg.DataDir, "coordinator-token"))
+	blobs, err := openBlobs(ctx, workspace, &cfg)
+	if err != nil {
+		return nil, err
+	}
+	s := &Server{
+		cfg: cfg, pool: pool, q: q, log: eventlog.New(pool), ca: ca, auth: h.Auth, lease: leaser, logger: logger, gh: h.GitHub, blobs: blobs, apns: h.APNs, editors: h.Editor,
+		workspace: workspace, first: workspace == h.First, owner: func(ctx context.Context) string { return h.Owner(ctx, workspace) },
+	}
+	s.features = newFeatures(s, cfg, pool, q)
+	s.moves = newMoves(s)
+	s.standby = standby.New(s.homes, cfg.StandbyEvery, cfg.StandbyAfter, s.online.Is, s.moves.open, logger)
+	s.backups = backup.New(pool, s.homes, filepath.Join(cfg.DataDir, "backups"), cfg.BackupEvery, backup.Hooks{
+		Online: s.online.Is,
+		Open:   s.moves.open,
+		Take: func(ctx context.Context, p homes.Held, madeMs int64) error {
+			return s.standby.TakeOver(ctx, p, false, madeMs)
+		},
+	}, logger)
+	s.Projects.AssignAvatars(ctx)
+	if s.leaf, err = s.daemonCert(); err != nil {
+		return nil, err
+	}
+	s.app, s.dmn = s.appHandler(), s.daemonHandler()
+	return s, nil
+}
+
+// Migrate brings the schema a database URL names to the newest version.
+func Migrate(dsn string) error {
+	_, err := db.Up(dsn)
+	return err
+}
+
+// Run starts the workspace's own work: its timers, and what it does for the computers that connect.
+func (s *Server) Run(ctx context.Context) {
+	s.Start(ctx)
+	go s.housekeeping(ctx)
+}
+
+// Close lets go of the workspace's database.
+func (s *Server) Close() { s.pool.Close() }
+
+// App serves the signed-in requests of this workspace's people, and Daemon its computers.
+func (s *Server) App() http.Handler    { return s.app }
+func (s *Server) Daemon() http.Handler { return s.dmn }
+
+// Leaf is the certificate the daemon listener answers this workspace's computers with, and Pin the fingerprint of
+// the CA it comes from: a computer names its workspace by it.
+func (s *Server) Leaf() *tls.Certificate { return s.leaf }
+func (s *Server) Pin() string            { return s.ca.Fingerprint() }
+
+// Installs serves the install scripts and the daemon binaries, which are the same for every workspace.
+func (s *Server) Installs() *fleet.Installs { return s.installs }
+
+// PutGitHubToken keeps the repository token from Connect GitHub in this workspace's vault.
+func (s *Server) PutGitHubToken(ctx context.Context, token string) error {
+	return s.lease.Put(ctx, "github_token", "github", "", "github", token, time.Time{})
+}
+
+// appHandler serves the signed-in requests of this workspace's people.
+func (s *Server) appHandler() http.Handler {
+	mux := http.NewServeMux()
+	mux.HandleFunc("GET /v1/ws", s.gateway.Serve)
+	for pattern, h := range s.AppRoutes() {
+		mux.Handle(pattern, s.onItsComputer(false, h))
+	}
+	mux.HandleFunc("GET /v1/backups/{project}", s.backups.Download)
+	return mux
+}
+
+// daemonCert is the certificate the daemon listener answers this workspace's computers with, from its own CA.
+func (s *Server) daemonCert() (*tls.Certificate, error) {
+	u, err := url.Parse(s.cfg.DaemonURL)
+	if err != nil {
+		return nil, err
+	}
+	certPEM, key, err := s.ca.ServerCert([]string{u.Hostname(), "localhost", "127.0.0.1"})
+	if err != nil {
+		return nil, err
+	}
+	blk, _ := pem.Decode(certPEM)
+	if blk == nil {
+		return nil, errors.New("server certificate is not PEM")
+	}
+	return &tls.Certificate{Certificate: [][]byte{blk.Bytes, s.ca.Cert.Raw}, PrivateKey: key}, nil
+}
+
+// daemonHandler serves this workspace's computers: pairing, the daemon socket and what a computer fetches.
+func (s *Server) daemonHandler() http.Handler {
+	mux := http.NewServeMux()
+	mux.HandleFunc("GET /v1/pair", s.pairing.Serve)
+	mux.HandleFunc("GET /v1/daemon", s.daemons.Serve)
+	mux.HandleFunc("GET /v1/editor/conn", s.editorConn)
+	for pattern, h := range s.MachineRoutes() {
+		mux.Handle(pattern, s.onItsComputer(true, h))
+	}
+	mux.HandleFunc("GET /v1/download/{file}", s.installs.Download)
+	return mux
+}
+
+// housekeeping marks machines offline, moves runs off machines that stay away and expires approvals.
+func (s *Server) housekeeping(ctx context.Context) {
+	t := time.NewTicker(time.Second)
+	defer t.Stop()
+	var lastRelease time.Time
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case <-t.C:
+		}
+		s.daemons.CheckHeartbeats(ctx)
+		own := s.homes.Own()
+		s.Tick(ctx)
+		own()
+		s.homes.Sync(ctx)
+		if s.cfg.RecordsOnHost {
+			// A project the broker still holds goes to its coordinator's computer once it can.
+			go s.moves.Pass(ctx)
+			go s.standby.Pass(ctx)
+			go s.backups.Pass(ctx)
+		}
+		if time.Since(lastRelease) > 30*time.Second {
+			lastRelease = time.Now()
+			s.installs.ReleaseTick(ctx)
+		}
+	}
+}
+
+func (s *Server) audit(ctx context.Context, actor, action string, detail any) {
+	s.Audit(ctx, actor, action, detail)
+}
+
+var jsonOut = protojson.MarshalOptions{}
+
+func (s *Server) emit(ctx context.Context, stream string, ev *pb.StreamEvent) *pb.StreamEvent {
+	return s.Emit(ctx, stream, ev)
+}
+
+func (s *Server) settings(ctx context.Context) *pb.Settings { return s.Settings(ctx) }
+
+// openBlobs opens a workspace's blob store: in its data folder, or in the broker's bucket under the workspace's
+// own prefix. The store key is in the data folder either way.
+func openBlobs(ctx context.Context, workspace string, cfg *Config) (*blob.Store, error) {
+	dir := filepath.Join(cfg.DataDir, "blobs")
+	if !cfg.Blobs.Use() {
+		return blob.Open(dir)
+	}
+	c := cfg.Blobs
+	c.Prefix = workspace + "/"
+	return blob.OpenS3(ctx, dir, c)
+}

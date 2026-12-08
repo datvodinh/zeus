@@ -8,7 +8,7 @@ import "protocol/v1/common.proto";
 import "protocol/v1/events.proto";
 import "protocol/v1/settings.proto";
 
-option go_package = "example.com/app/services/gen/protocolv1;protocolv1";
+option go_package = "example.com/app/shared/gen/protocolv1;protocolv1";
 
 // CoordHello opens the coordinator service's session.
 message CoordHello {

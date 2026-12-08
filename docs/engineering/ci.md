@@ -81,7 +81,7 @@ whether it needs an end-to-end run at all, then run only the affected tests.
 | Change | What to run |
 | --- | --- |
 | Docs, comments, copy, CI config | Nothing |
-| `services/`, `e2e/go/` | The Go tests for that feature: `cd e2e/go && go test -count=1 ./inbox ./threads` (one folder per feature), or some of them with `-run 'TestA\|TestB'`. For a bug fix, also its property test: `mise run //services:props` ([property-tests.md](property-tests.md)) |
+| `shared/`, `project/`, `broker/`, `worker/daemon/`, `e2e/go/` | The Go tests for that feature: `cd e2e/go && go test -count=1 ./inbox ./threads` (one folder per feature), or some of them with `-run 'TestA\|TestB'`. For a bug fix, also its property test: `mise run //services:props` ([property-tests.md](property-tests.md)) |
 | A change made for speed | The same, plus `mise run perf` before and after, with the numbers in the pull request and in [performance.md](performance.md) |
 | A change made for how smoothly the iPhone app scrolls | `gh workflow run apple.yml --ref <branch> -f only=AppUITests/ScrollSpeedTests` before and after, with the numbers in the pull request and in [performance.md](performance.md) |
 | `apps/pwa/packages/`, `apps/pwa/app/` | The specs for those screens: `pnpm --filter e2e-web e2e -- --grep "<title>"`, after `pnpm --filter @app/client wasm` and `pnpm --filter client build` when core or app code changed |

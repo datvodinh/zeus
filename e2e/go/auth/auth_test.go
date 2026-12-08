@@ -4,7 +4,7 @@ import (
 	"testing"
 
 	"example.com/app/e2e/stack"
-	pb "example.com/app/services/gen/protocolv1"
+	pb "example.com/app/shared/gen/protocolv1"
 )
 
 // Owner sign-up with the setup token and a passkey, sign-in, recovery codes, sign-out, and who may claim the workspace.

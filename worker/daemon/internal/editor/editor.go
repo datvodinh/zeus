@@ -1,0 +1,248 @@
+// Package editor runs an editor (VS Code's own server) on this computer for the person who owns it, and joins the
+// connections the broker asks for to it. It is off unless the daemon was started with the command of one (-editor):
+// an editor is a terminal on this computer, so the computer's owner turns it on, not the broker. The server listens
+// on a unix socket in a folder only the daemon's user can enter, never on a port.
+package editor
+
+import (
+	"context"
+	"errors"
+	"io"
+	"log/slog"
+	"net"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"regexp"
+	"runtime"
+	"strings"
+	"sync"
+	"time"
+
+	pb "example.com/app/shared/gen/protocolv1"
+	"example.com/app/worker/daemon/internal/harness/procgroup"
+)
+
+type Config struct {
+	// Cmd is the editor server's command, e.g. "code serve-web --accept-server-license-terms", "openvscode-server"
+	// or "code-server". Empty: this computer offers no editor.
+	Cmd []string
+	// WorkDir is the daemon's work folder: one folder per thread, and projects/<id> for a project's files.
+	WorkDir string
+	// StartWait is how long a server may take to listen; 0 is two minutes (a first start may fetch the server).
+	StartWait time.Duration
+	// Dial opens one connection to the broker for the named conn.
+	Dial func(ctx context.Context, conn string) (net.Conn, error)
+	// Report tells the broker an editor is up, or why it is not.
+	Report func(ctx context.Context, r *pb.EditorReport)
+	Log    *slog.Logger
+}
+
+// Service is the editors running on this computer, by session.
+type Service struct {
+	cfg Config
+	mu  sync.Mutex
+	run map[string]*session
+}
+
+type session struct {
+	dir  string
+	sock string
+	cmd  *exec.Cmd
+	done chan struct{}
+}
+
+func New(cfg Config) *Service {
+	if cfg.StartWait == 0 {
+		cfg.StartWait = 2 * time.Minute
+	}
+	return &Service{cfg: cfg, run: map[string]*session{}}
+}
+
+// Available: the daemon was given an editor's command and it is there. Not on Windows yet (no unix socket there).
+func (s *Service) Available() bool { return Offered(s.cfg.Cmd) }
+
+// Offered is Available for a command, before there is a Service (what the computer says of itself at pairing).
+func Offered(cmd []string) bool {
+	if len(cmd) == 0 || runtime.GOOS == "windows" {
+		return false
+	}
+	_, err := exec.LookPath(cmd[0])
+	return err == nil
+}
+
+var safeID = regexp.MustCompile(`^[A-Za-z0-9_-]{1,64}$`)
+
+// folder is what an editor opens: the thread's folder, else the project's files, else the whole work folder. An id
+// that is not one names nothing.
+func (s *Service) folder(project, thread string) string {
+	for _, dir := range []string{thread, filepath.Join("projects", project)} {
+		if !safeID.MatchString(filepath.Base(dir)) {
+			continue
+		}
+		p := filepath.Join(s.cfg.WorkDir, dir)
+		if st, err := os.Stat(p); err == nil && st.IsDir() {
+			return p
+		}
+	}
+	// The work folder is made with the first run; an editor may come before one.
+	_ = os.MkdirAll(s.cfg.WorkDir, 0o700)
+	return s.cfg.WorkDir
+}
+
+// args are the server's own flags for the socket and the path it is reached under. code-server serves any path as
+// it is; VS Code's server and openvscode-server must be told theirs.
+func (s *Service) args(sock, base string) (args []string, strip bool) {
+	args = append([]string{}, s.cfg.Cmd[1:]...)
+	if strings.TrimSuffix(filepath.Base(s.cfg.Cmd[0]), ".exe") == "code-server" {
+		return append(args, "--socket", sock, "--auth", "none"), true
+	}
+	return append(args, "--socket-path", sock, "--without-connection-token", "--server-base-path", base), false
+}
+
+// Start starts an editor for a session and reports it. It returns at once.
+func (s *Service) Start(ctx context.Context, st *pb.EditorStart) {
+	go func() {
+		rep := &pb.EditorReport{Session: st.Session}
+		if err := s.start(ctx, st, rep); err != nil {
+			rep.Error = err.Error()
+			s.Stop(st.Session)
+		}
+		s.cfg.Report(ctx, rep)
+	}()
+}
+
+func (s *Service) start(ctx context.Context, st *pb.EditorStart, rep *pb.EditorReport) error {
+	if !s.Available() {
+		return errors.New("this computer has no editor")
+	}
+	if !safeID.MatchString(st.Session) {
+		return errors.New("bad session")
+	}
+	// A short path of its own: a unix socket's name is at most about a hundred bytes.
+	dir, err := os.MkdirTemp("", "ed-")
+	if err != nil {
+		return err
+	}
+	se := &session{dir: dir, sock: filepath.Join(dir, "s"), done: make(chan struct{})}
+	args, strip := s.args(se.sock, st.BasePath)
+	rep.StripBase, rep.Folder = strip, s.folder(st.Project, st.Thread)
+	se.cmd = exec.Command(s.cfg.Cmd[0], args...) // the command the computer's owner gave the daemon
+	se.cmd.Dir = rep.Folder
+	var out tail
+	se.cmd.Stdout, se.cmd.Stderr = &out, &out
+	procgroup.Own(se.cmd)
+	s.mu.Lock()
+	if s.run[st.Session] != nil {
+		s.mu.Unlock()
+		_ = os.RemoveAll(dir)
+		return errors.New("that editor is already running")
+	}
+	s.run[st.Session] = se
+	s.mu.Unlock()
+	if err := se.cmd.Start(); err != nil {
+		close(se.done)
+		return err
+	}
+	go func() {
+		_ = se.cmd.Wait()
+		close(se.done)
+	}()
+	deadline := time.After(s.cfg.StartWait)
+	for {
+		if c, err := net.Dial("unix", se.sock); err == nil {
+			_ = c.Close()
+			s.cfg.Log.Info("editor started", "session", st.Session, "folder", rep.Folder)
+			return nil
+		}
+		select {
+		case <-se.done:
+			return errors.New("the editor stopped: " + out.String())
+		case <-deadline:
+			return errors.New("the editor did not start in time")
+		case <-ctx.Done():
+			return ctx.Err()
+		case <-time.After(100 * time.Millisecond):
+		}
+	}
+}
+
+// Dial joins one connection from the broker to a running editor, until either end closes.
+func (s *Service) Dial(ctx context.Context, d *pb.EditorDial) {
+	s.mu.Lock()
+	se := s.run[d.Session]
+	s.mu.Unlock()
+	if se == nil {
+		return
+	}
+	go func() {
+		local, err := net.Dial("unix", se.sock)
+		if err != nil {
+			return
+		}
+		defer func() { _ = local.Close() }()
+		dctx, cancel := context.WithTimeout(ctx, 20*time.Second)
+		far, err := s.cfg.Dial(dctx, d.Conn)
+		cancel()
+		if err != nil {
+			s.cfg.Log.Warn("editor connection", "err", err)
+			return
+		}
+		defer func() { _ = far.Close() }()
+		go func() {
+			_, _ = io.Copy(local, far)
+			_ = local.Close()
+		}()
+		_, _ = io.Copy(far, local)
+	}()
+}
+
+// Stop ends a session's editor and everything it started.
+func (s *Service) Stop(id string) {
+	s.mu.Lock()
+	se := s.run[id]
+	delete(s.run, id)
+	s.mu.Unlock()
+	if se == nil {
+		return
+	}
+	if se.cmd != nil {
+		_ = procgroup.Kill(se.cmd)
+	}
+	_ = os.RemoveAll(se.dir)
+}
+
+// StopAll ends every editor: the daemon stops, or it connects anew and the broker knows none of them any more.
+func (s *Service) StopAll() {
+	s.mu.Lock()
+	ids := make([]string, 0, len(s.run))
+	for id := range s.run {
+		ids = append(ids, id)
+	}
+	s.mu.Unlock()
+	for _, id := range ids {
+		s.Stop(id)
+	}
+}
+
+// tail keeps the end of what the server printed, to say why it stopped.
+type tail struct {
+	mu sync.Mutex
+	b  []byte
+}
+
+func (t *tail) Write(p []byte) (int, error) {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	t.b = append(t.b, p...)
+	if len(t.b) > 2000 {
+		t.b = t.b[len(t.b)-2000:]
+	}
+	return len(p), nil
+}
+
+func (t *tail) String() string {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	return strings.TrimSpace(string(t.b))
+}

@@ -7,7 +7,7 @@ package protocol.v1;
 import "protocol/v1/files.proto";
 import "protocol/v1/git.proto";
 
-option go_package = "example.com/app/services/gen/protocolv1;protocolv1";
+option go_package = "example.com/app/shared/gen/protocolv1;protocolv1";
 
 // Needs is what a thread asks of a computer. Placement filters and ranks machines by it.
 message Needs {

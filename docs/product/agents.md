@@ -10,7 +10,7 @@ them in tests.
 
 ## The adapter interface
 
-`services/internal/harness/harness.go`. Each adapter registers by name and implements:
+`worker/daemon/internal/harness/harness.go`. Each adapter registers by name and implements:
 
 ```go
 type Adapter interface {
@@ -62,7 +62,7 @@ OpenCode, Gemini CLI and Grok Build share one ACP adapter (`adapters/acp`) with 
   variable they inherit and pass the one the run uses on their own (OpenCode through a file), Codex drops
   `OPENAI_API_KEY` and signs in with it over its protocol, and Claude Code inherits the daemon's environment as it is,
   which is how a key or token set there reaches it;
-- runs the process in its own process group (`harness/procgroup`) so a stop kills its children.
+- runs the process in its own process group (`worker/daemon/internal/harness/procgroup`) so a stop kills its children.
 
 ## Sign-ins and limits
 
@@ -87,7 +87,7 @@ environment, never from the broker:
 | `XAI_API_KEY` | Grok Build, OpenCode's xAI models |
 | `OPENROUTER_API_KEY`, `GOOGLE_GENERATIVE_AI_API_KEY`, `GROQ_API_KEY`, `DEEPSEEK_API_KEY`, `MISTRAL_API_KEY`, `OPENCODE_API_KEY` | OpenCode's other providers |
 
-What each run takes (`daemon/runner/login.go`; the coordinator's host does the same, [coordinator.md](coordinator.md)):
+What each run takes (`worker/daemon/internal/runner/login.go`; the coordinator's host does the same, [coordinator.md](coordinator.md)):
 
 - **Claude Code** runs in the computer's own config folder (`~/.claude`, or the daemon's `CLAUDE_CONFIG_DIR`) and
   inherits the daemon's environment, so a key or a token set there reaches it. It is metered `api_key` when
@@ -117,7 +117,7 @@ daemon drops any model key variable from a lease before an agent sees it. A scri
 ### Device sign-in on the worker
 
 A worker whose Codex, OpenCode (ChatGPT) or Grok Build is not signed in runs the CLI's own device sign-in on itself
-(`daemon/logins/device.go`) and sends `LoginReport {harness, code, url, expires_ms, done, ok, run, error}`. The Inbox
+(`worker/daemon/internal/logins/device.go`) and sends `LoginReport {harness, code, url, expires_ms, done, ok, run, error}`. The Inbox
 shows it as `login.required` with id `login:<harness>:<machine>`: "Sign in to ChatGPT on \<machine\>: code
 ABCD-EFGH". The coordinator's host has its own, `login:<harness>:coordinator`, "… for the coordinator". An expired
 code is replaced in the same row. The thread whose run waits goes `needs_you` with `sign_in` set to that item and the
@@ -215,7 +215,7 @@ No model is named in this repo: every picker shows what the harness's own CLI li
 `cli_version`, `login`, `machine_name`, `error`). When the list is missing, older than an hour, or `refresh` is set,
 the broker pushes `ModelsProbe {harness}` to one connected computer with that CLI, one whose sign-in row says `yes`
 first, and answers with `refreshing: true`. The daemon runs the adapter's `Lister` signed in as its runs are on that
-computer (`daemon/logins/models.go`: its own sign-in, else the key in its environment; OpenCode with every provider
+computer (`worker/daemon/internal/logins/models.go`: its own sign-in, else the key in its environment; OpenCode with every provider
 key there) and sends `ModelsReport`, whose `login` says which (`subscription` or `api_key`). A changed list is
 stored (setting `models:<harness>`) and announced on the fleet stream as `models.updated {harness}`; the apps ask
 again and update the picker in place. An unchanged list only moves `fetched_ms`. A failed probe keeps the last good
@@ -229,7 +229,7 @@ has no model set. A thread whose model its CLI stopped listing keeps it, but its
 
 ## Worker sessions
 
-What the daemon gives every worker (`services/internal/daemon/runner/run.go`):
+What the daemon gives every worker (`worker/daemon/internal/runner/run.go`):
 
 - **A folder.** A git worktree of the named repository on branch `thread/<id>` under `<work>/<thread id>`, or a plain
   folder there when the thread has no repo (a repo path without `.git` is used as is). A thread that moved here is
@@ -251,7 +251,7 @@ What the daemon gives every worker (`services/internal/daemon/runner/run.go`):
   over their protocols; they use `ask_user` like any MCP tool.
 - **Its own memory off.** Claude Code runs get `CLAUDE_CODE_DISABLE_AUTO_MEMORY=1`, so nothing lands in the machine's
   `~/.claude`; Gemini CLI has `save_memory` excluded; Codex memories are off by default. Project memory lives only on the broker.
-- **The agent MCP tools** (`daemon mcp`, `services/internal/daemon/mcp/tools.go`): `post_progress` (checklist),
+- **The agent MCP tools** (`daemon mcp`, `worker/daemon/internal/mcp/tools.go`): `post_progress` (checklist),
   `message_coordinator` (milestones of at most 280 characters, which also show in the chat under the thread's name),
   `react` (one of five emoji on a message, [threads.md](threads.md#messages-reactions-replies-forwards-edits-deletes)), `ask_user`
   (questions for you, [threads.md](threads.md#questions)), `report_output`, `open_pull_request` (the broker opens it),
@@ -289,7 +289,7 @@ acts, waits 300 ms, takes a screenshot (JPEG, max width 1280) and records a `cu_
 ### Desktops and their lifecycle
 
 A computer runs desktops when the daemon has the sidecar (`-sidecar` / `DAEMON_SIDECAR`); it reports that as
-`Machine.screen.sandbox`. The daemon's desktop manager (`services/internal/daemon/desktops/`) keeps one sidecar per
+`Machine.screen.sandbox`. The daemon's desktop manager (`worker/daemon/internal/desktops/`) keeps one sidecar per
 **desktop**, by id:
 
 | Desktop | Id | Boots | Stops |
@@ -315,7 +315,7 @@ stateDiagram-v2
 ```
 
 - **One desktop per run.** When a computer run starts (or another agent first calls a computer tool), the daemon starts the sandbox sidecar
-  (`-sidecar` / `DAEMON_SIDECAR`, e.g. `uv run --project sidecars/sandbox python -m sandbox cua`) in the background.
+  (`-sidecar` / `DAEMON_SIDECAR`, e.g. `uv run --project worker/sandbox python -m sandbox cua`) in the background.
   The sidecar boots an ephemeral Cua Linux desktop: `Sandbox.ephemeral(Image.linux(), kind="container")` on the
   `runc` runtime, or gVisor with `SANDBOX_RUNTIME=runsc` where it is installed. The first pull takes about 2 minutes;
   a tool call waits up to 10 minutes for it. Cua telemetry is turned off.
@@ -341,9 +341,9 @@ stateDiagram-v2
 
 ### The real screen (Linux)
 
-A daemon started with `-host-screen` (`DAEMON_HOST_SCREEN`, e.g. `uv run --project sidecars/sandbox python -m
+A daemon started with `-host-screen` (`DAEMON_HOST_SCREEN`, e.g. `uv run --project worker/sandbox python -m
 sandbox host --display :1`) can show the computer's own screen; it reports `Machine.screen.host`. The sidecar's host
-backend (`HostBackend` in `sidecars/sandbox`) reads the X display with `XGetImage` and sends input with XTEST
+backend (`HostBackend` in `worker/sandbox`) reads the X display with `XGetImage` and sends input with XTEST
 (`python-xlib`); characters missing from the keymap are typed through a spare keycode. It starts nothing and closes
 nothing: your session stays as it is, and paste types the text. It has no shell.
 
@@ -375,12 +375,12 @@ run history.
 
 ## Adding a harness
 
-1. Write an adapter under `services/internal/harness/adapters/<name>` (or a quirks entry if it speaks ACP), register
+1. Write an adapter under `worker/daemon/internal/harness/adapters/<name>` (or a quirks entry if it speaks ACP), register
    it in `init()`, and import it in `cmd/daemon` (which also hosts the coordinator).
-2. Add its key variables to `modelkeys.ByHarness` (`services/internal/common/modelkeys`; an ACP agent also to its
-   quirks' `KeyVars`), teach `daemon/logins/found.go` how to tell it is signed in, and settle in
-   `daemon/runner/login.go` what a run takes.
-3. Add it to `agents.KnownHarnesses` (`services/internal/project/agents`) and to the `Agent.harness` comment in `proto/protocol/v1/common.proto`.
+2. Add its key variables to `modelkeys.ByHarness` (`shared/common/modelkeys`; an ACP agent also to its
+   quirks' `KeyVars`), teach `worker/daemon/internal/logins/found.go` how to tell it is signed in, and settle in
+   `worker/daemon/internal/runner/login.go` what a run takes.
+3. Add it to `agents.KnownHarnesses` (`project/agents`) and to the `Agent.harness` comment in `proto/protocol/v1/common.proto`.
 4. Record its protocol into `proto/testdata/<harness>/` and teach a fake in `e2e/go/fakes` to replay it, then add the
    e2e test that drives it.
 5. Update this page, the contract's section 9, and Settings > Agents in every app.

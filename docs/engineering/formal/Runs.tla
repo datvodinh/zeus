@@ -1,6 +1,6 @@
 ------------------------------- MODULE Runs -------------------------------
 (* One thread, its runs, and the computers they run on, as the broker's threads hub drives them
-   (services/internal/project/threads: state.go, place.go, moves.go, runs.go; gateway/daemon.go).
+   (project/threads: state.go, place.go, moves.go, runs.go; gateway/daemon.go).
 
    Fixed = FALSE is the code as it was on main at bc73ffa. Fixed = TRUE is the code with the fixes:
      - a message for a thread whose run is on a computer that is away is held for that run, never placed again

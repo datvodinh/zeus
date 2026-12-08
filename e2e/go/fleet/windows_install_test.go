@@ -15,7 +15,7 @@ import (
 	"example.com/app/e2e/kit"
 
 	"example.com/app/e2e/stack"
-	pb "example.com/app/services/gen/protocolv1"
+	pb "example.com/app/shared/gen/protocolv1"
 )
 
 // The Windows pairing command: the broker serves the PowerShell installer and the Windows daemon it downloads. On a
@@ -25,7 +25,7 @@ func TestWindowsInstallScript(t *testing.T) {
 	dl := t.TempDir()
 	exe := filepath.Join(dl, "daemon-windows-"+runtime.GOARCH+".exe")
 	build := exec.Command("go", "build", "-o", exe, "./cmd/daemon")
-	build.Dir = filepath.Join(stack.Root, "services")
+	build.Dir = filepath.Join(stack.Root, "worker", "daemon")
 	build.Env = append(os.Environ(), "GOOS=windows", "CGO_ENABLED=0")
 	if out, err := build.CombinedOutput(); err != nil {
 		t.Fatalf("build the Windows daemon: %v\n%s", err, out)

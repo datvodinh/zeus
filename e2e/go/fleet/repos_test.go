@@ -5,7 +5,7 @@ import (
 	"testing"
 
 	"example.com/app/e2e/stack"
-	pb "example.com/app/services/gen/protocolv1"
+	pb "example.com/app/shared/gen/protocolv1"
 )
 
 // New Project lists every repository your computers have, with the computers that have each one; a computer that is
