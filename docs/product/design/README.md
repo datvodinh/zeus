@@ -26,8 +26,7 @@ There are two surfaces. Pick the one you are working on before reading further:
 | Component names, props and states | `design/components.json` | Frozen names shared by React and Swift |
 | Project icons and their palette | `design/icons.json` | A neutral key on the wire, an SF Symbol and a Lucide icon |
 | Project avatars | `design/avatars.json` | Twelve Mochi busts on three circle tones |
-| Reference boards | `design/boards/`, `design/prototype/` | HTML boards every screen is checked against. Reference, not app code |
-| Web app first screens | `design/web-p1-guide.md` | The guide the first web screens were built from. Where it and these pages differ, these pages are current |
+| Reference boards | `design/boards/` | HTML boards every screen is checked against. Reference, not app code |
 | The Apple apps' design code | `apps/apple/Shared/Sources/DesignSystem` | `Theme`, cells, controls, chips, presence, Mochi, text size. Its API is in `apps/apple/README.md`, Look |
 | The web's design code | `apps/pwa/packages/ui/src/styles`, `apps/pwa/packages/ui/src/components` | `theme.css` holds both modes |
 | A project's prototype | `docs/projects/<name>/prototype/` | HTML built from the tokens, reviewed before app code ([framework](../../projects/framework.md#stage-2-design)) |

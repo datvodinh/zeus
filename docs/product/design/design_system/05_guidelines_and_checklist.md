@@ -23,7 +23,7 @@
 
 ### Both
 
-- Start from the board for the screen (`design/boards`, `design/prototype`). A screen with no board gets an HTML
+- Start from the board for the screen (`design/boards`). A screen with no board gets an HTML
   prototype first, reviewed before app code.
 - A change to a token or a component contract is one pull request: edit `design/`, run `mise run gen`, update every
   platform.

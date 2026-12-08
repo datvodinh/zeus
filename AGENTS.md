@@ -8,7 +8,7 @@ tests are end-to-end only (`e2e/`).
 | Folder | What | Tool |
 | --- | --- | --- |
 | `proto/` | Wire types, package `protocol.v1`. The only hand-written schema | Buf |
-| `design/` | `tokens.json`, `components.json`, fixtures, prototype (reference) | Style Dictionary |
+| `design/` | `tokens.json`, `components.json`, `icons.json`, `avatars.json`; `boards/` (reference) | Style Dictionary |
 | `broker/` | Go module: the broker (`cmd/broker`); its features under `internal/` | go |
 | `project/` | Go module: the project side (threads, chat, inbox, schedules, memory, files), run by the broker and by the daemon that hosts a project | go |
 | `shared/` | Go module: what every Go module uses: wire types (`gen/`), `db` (migrations, queries), `eventlog`, `computers`, `seam`, `common` | go, sqlc, goose |

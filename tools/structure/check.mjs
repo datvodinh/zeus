@@ -12,8 +12,8 @@ const MAX_FILES = 15; // hand-written source files directly in one folder
 const SOURCE = /\.(go|swift|ts|tsx|mjs|rs|py|css|proto|sh)$/;
 // Generated code: a gen/ folder or .gen. in the name. Nothing else.
 const GENERATED = /(^|\/)gen\/|\.gen\./;
-// Not source: reference boards, fixtures and recorded streams.
-const IGNORED = /^(design\/boards\/|design\/prototype\/|proto\/testdata\/)/;
+// Not source: reference boards and recorded streams.
+const IGNORED = /^(design\/boards\/|proto\/testdata\/)/;
 // Pictures, video, fonts and archives. The repo keeps only the ones an app ships or the README shows.
 const MEDIA =
   /\.(png|jpe?g|gif|webp|avif|heic|bmp|tiff?|svg|ico|icns|mov|mp4|m4v|webm|pdf|psd|fig|sketch|zip|ttf|otf|woff2?)$/i;
