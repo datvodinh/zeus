@@ -2,7 +2,7 @@
 
 One coordinator per project talks with you in the project chat, starts and steers threads, and reports back. Its
 turns run on one of your own paired machines, the project's **coordinator machine**, inside that machine's daemon
-(`worker/daemon/internal/coordinator`), on whichever harness you set as its host. The broker
+(`worker/daemon/coordinator`), on whichever harness you set as its host. The broker
 (`project/chat/`) queues the turns, answers the coordinator's tools and keeps its state (memory,
 which host is active), so no harness is locked in. There is no coordinator server ([the broker is a control plane](architecture.md#the-broker-is-a-control-plane)).
 
@@ -225,7 +225,7 @@ On `WakeDone`:
   its limit" (or "no host has a login for its model").
 
 Sign-ins per wake: the host runs on what the coordinator's computer is signed in with, like a worker; the broker
-sends no sign-in and no key (`hostLogin` in `worker/daemon/internal/coordinator/service.go`). Claude Code, Codex and Grok Build run
+sends no sign-in and no key (`hostLogin` in `worker/daemon/coordinator/service.go`). Claude Code, Codex and Grok Build run
 on the computer's own sign-in, or on a key their CLI reads from the daemon's environment. Gemini CLI runs on
 `GEMINI_API_KEY` from the daemon's environment; without it the wake ends `no_login` ("No Gemini key on this computer:
 set GEMINI_API_KEY in the daemon's environment"). OpenCode on an OpenAI model runs on the ChatGPT sign-in it keeps in
@@ -242,7 +242,7 @@ Saving the list refuses no host.
 
 ## Tools
 
-Defined in `worker/daemon/internal/coordinator/tools.go`, executed by the broker in `coordTool`:
+Defined in `worker/daemon/coordinator/tools.go`, executed by the broker in `coordTool`:
 
 | Tool | Does |
 | --- | --- |
@@ -267,7 +267,7 @@ Defined in `worker/daemon/internal/coordinator/tools.go`, executed by the broker
 
 ### Coordinators messaging each other
 
-Code: `project/chat/across.go`, `controlHost.MessageProject` in `broker/seam_host.go`.
+Code: `project/chat/across.go`, `controlHost.MessageProject` in `broker/internal/server/seam_host.go`.
 
 ```mermaid
 sequenceDiagram

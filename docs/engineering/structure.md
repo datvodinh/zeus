@@ -84,9 +84,11 @@ both run it.
 
 The broker is laid out by role rather than flat: binaries in `cmd/`, the wiring in
 `internal/server/`, the edge (sockets, relay, tunnels, the web build) in `internal/gateway/`, background passes in
-`internal/worker/`, and the control-side features in `pkg/`. The daemon keeps the Go team's layout: the root package at
-the module root (the wiring), every feature a package under `internal/`. `project/` and `shared/` have no `internal/`,
-since other modules import them.
+`internal/worker/`, and the control-side features in `pkg/`. The daemon has no `internal/`: the root package is the
+`Daemon` that joins the parts, each part is a package at the module root, and small helpers that are not a part of
+their own (hardware facts, the keystore, the spool) are under `utils/`. Nothing else may import the daemon anyway,
+since no other module requires it. `project/` and `shared/` have no `internal/` either, since other modules import
+them.
 
 Why: twenty packages side by side under `broker/internal/` and fifteen wiring files at the module root said nothing of
 what each was for. A folder per role says it, and a new package has one obvious place.
@@ -123,13 +125,13 @@ shared/                what every module uses
   seam/        what the project side needs from the control side, as interfaces
   common/      tunnel, relaytoken, sealbox, who, secrets, ...
 worker/
-  daemon/              the daemon: root package = the broker connection, pairing, state, capability commands
+  daemon/              the daemon: root package = Daemon (the facade), pairing, state, capability commands
     cmd/daemon/  cmd/release/
-    internal/
-      link/        the broker connection every part shares: Call, HTTPClient, Life
-      runner/  desktops/  logins/  records/  host/  update/  files/  checkpoint/  egress/  hook/  mcp/  ...
-      harness/     the harness interface (Adapter, Process, Lister)
-        adapters/  the list of adapters (adapters.go) and each one: claudecode, codex, acp, computeruse, script
+    link/          the broker connection every part shares: Call, HTTPClient, Life
+    runner/  coordinator/  desktops/  logins/  records/  host/  update/  editor/  checkpoint/  egress/  sidecar/  hook/  mcp/
+    harness/       the harness interface (Adapter, Process, Lister), procgroup/, rpc/
+      adapters/    the list of adapters (adapters.go) and each one: claudecode, codex, acp, computeruse, script
+    utils/         hardware/  keystore/  spool/
   sandbox/             the Python sandbox sidecar (not Go)
 ```
 
@@ -137,8 +139,8 @@ Every broker feature is its own package and `broker/internal/server` holds only 
 config, HTTP, housekeeping, phone pushes and the host adapters of the control side (`agents_host.go`: credentials and
 models; `fleet_host.go`: pairing and machines; `seam_host.go`: what the broker gives the project side). The host adapters
 of the project side are in `project/side`, one file per area (`threads.go`: threads, forge, the hub, sessions
-and chat; `projects.go`: projects and files). In the daemon, `update/`, `logins/`, `desktops/` and `runner/` are under `internal/`; the root keeps pairing, state,
-the capability commands and the `Daemon` that joins the parts (Go below).
+and chat; `projects.go`: projects and files). In the daemon, each part (`runner/`, `desktops/`, `logins/`, `update/`, …) is a package at the module root; the root
+package keeps pairing, state, the capability commands and the `Daemon` that joins the parts (development.md, Go design).
 
 How a feature package is cut out (`schedules` is the model):
 
@@ -171,7 +173,7 @@ require them.
 The project side is one assembly, `side.Side`: `side.New` builds every project service and joins them, `Start` runs
 the coordinator's loop and `Tick` its housekeeping. Whoever holds the project's records runs it. Today that is the
 broker (`features.go` builds the control services, then the assembly, then the sockets), and the daemon on a computer
-that hosts a project runs the same assembly on its records database (`worker/daemon/internal/host`), where it has nothing
+that hosts a project runs the same assembly on its records database (`worker/daemon/host`), where it has nothing
 to do until the broker routes that project to it. The sockets reach it through one narrow interface, `gateway.Project`: `Request` answers an app's request when it is about
 projects and their work, `FromMachine` a computer's, and it hears when an app or a computer comes or goes; every
 other request stays in the gateway's own switch (sign-in, computers, secrets). That interface is what the relay

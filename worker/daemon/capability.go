@@ -15,7 +15,7 @@ import (
 
 	"example.com/app/shared/common/capability"
 	pb "example.com/app/shared/gen/protocolv1"
-	"example.com/app/worker/daemon/internal/harness/procgroup"
+	"example.com/app/worker/daemon/harness/procgroup"
 )
 
 // Command is one typed command a capability node answers, as its commands file declares it.

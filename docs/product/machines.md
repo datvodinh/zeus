@@ -137,7 +137,7 @@ it and takes a second or more of a daemon's start). Each heartbeat carries how b
 every 10 seconds apart from the heartbeats, so a slow reading never makes one late): the
 1-minute load average as a share of the cores, the share of memory in use and the free bytes on that disk. A reading
 it cannot take is 0, empty, or below 0 for a share (the processor load on Windows). The daemon runs a few system
-commands for this (`worker/daemon/internal/hardware`) and adds no dependency. Placement reads none of it.
+commands for this (`worker/daemon/utils/hardware`) and adds no dependency. Placement reads none of it.
 
 The broker adds what it sees: online or not, `activity` (`work` while a run is active on it, `idle`, `off`),
 `last_seen_ms` (its last heartbeat) and `last_active_ms` (when its latest agent run or scheduled script started or
@@ -181,7 +181,7 @@ agentic state moving to `.zeus/` in its git repository. The instructions and thr
 records keeping changes not yet pushed (`state_changes`); memory, schedules and policy are still rows here.
 
 The computer that hosts a project keeps a database for that project's records
-(`worker/daemon/internal/records`). A computer that hosts nothing has none.
+(`worker/daemon/records`). A computer that hosts nothing has none.
 
 ```mermaid
 flowchart LR
@@ -212,7 +212,7 @@ flowchart LR
   ("PostgreSQL 17.12"), `managed`, `error`, `since_ms` (when this computer first made the database) and `schema`
   (the newest migration applied). A failure is tried again after a minute.
 - **The project side runs on it.** Once the database answers, the daemon applies the same migrations the broker
-  applies to its own (`db.Up`) and starts the project side on it (`worker/daemon/internal/host`): the same
+  applies to its own (`db.Up`) and starts the project side on it (`worker/daemon/host`): the same
   assembly the broker runs (`project/side`), with its own event log, its housekeeping every second and
   its files in `<state>/project/blobs`. The records count as ready only after that.
 

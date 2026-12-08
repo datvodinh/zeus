@@ -146,7 +146,7 @@ every computer action and every finished tool call, numbered by the broker from 
 | `screenshot_blob` | The screen after the action | Empty |
 | `status` | `done` or `failed` | `done` or `failed` |
 
-The daemon makes the steps (`worker/daemon/internal/runner/tools.go`: `addStep`, `toolStep`) and sends a computer step with its screenshot
+The daemon makes the steps (`worker/daemon/runner/tools.go`: `addStep`, `toolStep`) and sends a computer step with its screenshot
 inside; the broker numbers it, stores the screenshot in the project's blobs (`step-<thread>-<index>`) and clears it
 from the event. Steps are never compacted (each has its own id), so they and their screenshots last as long as the
 thread. `thread.steps {thread, after, limit}` pages them oldest first (default 200, at most 500);
@@ -219,7 +219,7 @@ started again from where it stopped". Between turns it just closes.
 
 These rules are model-checked in [`formal/Runs.tla`](../engineering/formal/README.md). Details shows "Moved from linux-02 to mac-mini" (`run.moved`) and the chat gets one plain note.
 
-**Checkpoints** carry the work (`worker/daemon/internal/checkpoint`, `project/threads/checkpoints.go`):
+**Checkpoints** carry the work (`worker/daemon/checkpoint`, `project/threads/checkpoints.go`):
 
 1. At every turn end the daemon archives the thread's folder: a git worktree becomes a work-in-progress commit of
    tracked and untracked, non-ignored files, carried as a git bundle against the base commit; a plain folder is a tar.

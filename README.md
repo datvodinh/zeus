@@ -82,7 +82,7 @@ sequenceDiagram
 | --- | --- | --- |
 | Broker | The control plane: your sign-in, pairing, placement, policy, the vault for keys, the relay between the apps and your machines | `broker/cmd/broker` (Go, Postgres) |
 | Daemon | Runs on every paired machine: starts agents, gates what they do, streams their output and screen | `worker/daemon/cmd/daemon` |
-| Coordinator | One per project, run by the daemon of a machine you choose, on a harness of your choice with failover to the next one | `worker/daemon/internal/coordinator` |
+| Coordinator | One per project, run by the daemon of a machine you choose, on a harness of your choice with failover to the next one | `worker/daemon/coordinator` |
 | Sandbox sidecar | Gives agents a desktop to work on for computer use | `worker/sandbox` (Python, Cua) |
 | Client core | One Rust library every app shares | `apps/shared/` |
 | Apps | SwiftUI for Apple platforms, React for the web, Tauri for Windows and Linux | `apps/` |

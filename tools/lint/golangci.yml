@@ -142,12 +142,12 @@ linters:
         harness-stays-neutral:
           list-mode: lax
           files:
-            - "**/worker/daemon/internal/harness/**"
+            - "**/worker/daemon/harness/**"
           deny:
             - pkg: example.com/app/worker/daemon
               desc: harness adapters must not import daemon packages
           allow:
-            - example.com/app/worker/daemon/internal/harness
+            - example.com/app/worker/daemon/harness
         # A feature package reaches the rest through its Host interface, never by importing another feature.
         # Add each new feature package to files and to deny. fleet is the layer below: features may import it.
         features-stand-alone:

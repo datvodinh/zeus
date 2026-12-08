@@ -17,8 +17,8 @@ import (
 
 	"example.com/app/shared/common"
 
-	"example.com/app/worker/daemon/internal/keystore"
-	"example.com/app/worker/daemon/internal/update"
+	"example.com/app/worker/daemon/update"
+	"example.com/app/worker/daemon/utils/keystore"
 )
 
 // State is what a paired machine keeps on disk (all files 0600 in a 0700 directory).

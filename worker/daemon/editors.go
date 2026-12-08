@@ -10,7 +10,7 @@ import (
 
 	"example.com/app/shared/common/reach"
 	pb "example.com/app/shared/gen/protocolv1"
-	"example.com/app/worker/daemon/internal/editor"
+	"example.com/app/worker/daemon/editor"
 )
 
 // newEditors is the editors this computer runs for its owner (off unless the daemon was given an editor's command).

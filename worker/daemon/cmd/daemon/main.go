@@ -23,10 +23,10 @@ import (
 	"example.com/app/shared/common/toolsock"
 	pb "example.com/app/shared/gen/protocolv1"
 	"example.com/app/worker/daemon"
-	"example.com/app/worker/daemon/internal/coordinator"
-	"example.com/app/worker/daemon/internal/egress"
-	"example.com/app/worker/daemon/internal/hook"
-	"example.com/app/worker/daemon/internal/mcp"
+	"example.com/app/worker/daemon/coordinator"
+	"example.com/app/worker/daemon/egress"
+	"example.com/app/worker/daemon/hook"
+	"example.com/app/worker/daemon/mcp"
 )
 
 type multi []string

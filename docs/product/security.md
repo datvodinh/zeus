@@ -363,7 +363,7 @@ Code: `broker/pkg/vault`, `broker/pkg/lease`, `broker/pkg/credentials`
 - **Stand-ins.** For each value of a connection with hosts the daemon makes a stand-in for the run: the value's kind
   prefix when it is 24 characters or more and starts with one (`sk_test_`, `ghp_`), then random letters and digits,
   as long as the value and at least 24. The run's variable holds the stand-in, and the agent's brief says so; only the
-  run's egress proxy holds the values (`worker/daemon/internal/egress`, `runner/connectors.go`). For a host that a
+  run's egress proxy holds the values (`worker/daemon/egress`, `runner/connectors.go`). For a host that a
   connection names, and only for those, the proxy ends the run's TLS with a certificate from a CA made for the run (a
   key in the daemon's memory only, gone with the run) and sends each request on over TLS it checks against the
   system's roots (and `-egress-roots`, a PEM file for a company's own CA). On the way out it puts each value in for
@@ -419,7 +419,7 @@ Code: `broker/pkg/vault`, `broker/pkg/lease`, `broker/pkg/credentials`
 Agents work on their own (contract 16, 2026-11-27). Policy allows by default, the network is open except for a block
 list, and only a short list still confirms with you, as a question ([threads.md](threads.md#questions)).
 
-Code: `project/policy` (pure), `project/inbox/approvals.go`, `worker/daemon/internal/hook`.
+Code: `project/policy` (pure), `project/inbox/approvals.go`, `worker/daemon/hook`.
 
 How a request reaches the broker:
 
@@ -465,7 +465,7 @@ Identical pending requests collapse into one card with a count. Resolving is pos
 
 ## Network egress
 
-Code: `worker/daemon/internal/egress`, `worker/daemon/internal/runner/sandbox.go`.
+Code: `worker/daemon/egress`, `worker/daemon/runner/sandbox.go`.
 
 - Every run gets its own HTTP proxy (CONNECT for TLS, absolute URIs for plain HTTP). The proxy resolves DNS itself
   and asks the broker once per host. Every host is reachable except the block list; the first time a thread reaches
@@ -545,11 +545,11 @@ sequenceDiagram
 | The editor's host is used to reach the app's routes | A request to the editor's host gets an editor or 404: no sign-in route, no API, no web app | `workspaces.editorGate` |
 | The frame moves the app's page to a look-alike, or another site frames the editor | The frame is sandboxed without top navigation; every answer from the editor's origin says `frame-ancestors <public-url>` (the server's own `X-Frame-Options` and `frame-ancestors` rules are taken off) | `EditorFrame.tsx`, `editor.headers` |
 | Someone else opens your editor | Its address holds a 256-bit random token, given only to the session that asked. Answers carry `Referrer-Policy: no-referrer`. The editor ends when you close it, when you sign out, when its computer goes off or is removed, and after 30 minutes with no request in flight | `editor.Hub` |
-| A broker that is taken over opens a terminal on every computer | A computer runs an editor only if its owner started the daemon with `-editor <command>`. Without it the daemon refuses `editor_start`, whatever the broker says | `worker/daemon/internal/editor` |
+| A broker that is taken over opens a terminal on every computer | A computer runs an editor only if its owner started the daemon with `-editor <command>`. Without it the daemon refuses `editor_start`, whatever the broker says | `worker/daemon/editor` |
 | An editor is a way around production's passkey | No editor opens on a computer whose environment is `prod` | `editor.Hub.Open` |
-| Another program on the computer talks to the editor's server | It listens on a unix socket in a folder only the daemon's user can enter, never on a port; the daemon joins connections to it only for a session the broker started | `worker/daemon/internal/editor` |
+| Another program on the computer talks to the editor's server | It listens on a unix socket in a folder only the daemon's user can enter, never on a port; the daemon joins connections to it only for a session the broker started | `worker/daemon/editor` |
 | One computer answers for another | The connection for an editor is taken only from the computer it was asked of (its client certificate), once | `editor.Hub.ServeConn` |
-| Nobody knows an editor was opened | `editor.open` and `editor.refused` are in the audit log with the person, the computer and the folder | `broker/app.go` |
+| Nobody knows an editor was opened | `editor.open` and `editor.refused` are in the audit log with the person, the computer and the folder | `broker/internal/server/app.go` |
 
 What is left open, each in [gaps.md](../engineering/gaps.md):
 
@@ -590,7 +590,7 @@ secret, the work is flattened onto the base. The broker seals each archive with 
 3 per thread, and deletes them 7 days after the thread is resolved. Archives over 200 MB are refused; pushing a work
 branch instead is an Inbox item.
 
-Project files (`project/files`, `worker/daemon/internal/runner/files.go`) use the same checks and the same sealing: a run's changed files
+Project files (`project/files`, `worker/daemon/runner/files.go`) use the same checks and the same sealing: a run's changed files
 go up at turn end only if they pass the secret checks above, are regular files (no links) and are at most 25 MB;
 `.git` and `node_modules` folders stay behind. The coordinator's `files_write` refuses text shaped like a token.
 Paths are relative to the folder, without `..`. Each project's files are capped at 2 GB.
@@ -603,7 +603,7 @@ moved, deleted or written over.
 
 ## Daemon updates
 
-Code: `worker/daemon/cmd/release`, `worker/daemon/internal/update/`. Releases are signed offline with an Ed25519 key
+Code: `worker/daemon/cmd/release`, `worker/daemon/update/`. Releases are signed offline with an Ed25519 key
 (`release keygen`, keep it off the server). The daemon pins the release public key at install and never replaces it.
 It accepts only a manifest signed by that key, only newer versions, checks each binary's SHA-256, swaps when no work
 runs, keeps the previous binary as `daemon.old`, and rolls back if the new one has not connected within a minute;
