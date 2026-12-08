@@ -1,6 +1,6 @@
 [package]
 name = "client-core"
-description = "Socket, reconnect, fold, store and view models shared by every app. No UI or platform crates."
+description = "Fold, stream cursors, snapshot and view models shared by every app. Sans-IO: no socket, UI or platform crates."
 edition.workspace = true
 version.workspace = true
 publish.workspace = true

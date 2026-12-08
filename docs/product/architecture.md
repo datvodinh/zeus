@@ -60,13 +60,17 @@ standby, and a lost disk with no standby and no backup loses the history.
 
 ### One client core for every app
 
-`apps/shared/client-core` (Rust) owns the socket, reconnect, replay since a seq, folding events into state (by seq, merged
-by id), the offline store and the view models. Swift reaches it through UniFFI (`apps/shared/ffi`), the browser through
-wasm (`apps/shared/wasm`), and the Windows and Linux desktop shell runs the same wasm build. Navigation, sheets and
-toolbars stay native to each platform ([apps.md](apps.md)).
+`apps/shared/client-core` (Rust) folds stream events into state (by seq, merged by id), keeps each stream's cursor
+for replay after a reconnect, snapshots and restores that state for the offline cache, and builds the view models.
+It does no I/O: each app owns its socket and reconnect (`ClientKit/Client.swift` on Apple, `@app/client` on the web
+and desktop), passes every event to the core, resubscribes with its cursors, and writes the snapshot to disk (the
+Apple apps; the web app keeps no snapshot yet). Swift reaches the core through UniFFI (`apps/shared/ffi`), the
+browser through wasm (`apps/shared/wasm`), and the Windows and Linux desktop shell runs the same wasm build.
+Navigation, sheets and toolbars stay native to each platform ([apps.md](apps.md)).
 
 Why: the iPhone, Mac, web and desktop apps show the same state from the same code, and the golden streams in
-`proto/testdata` test the fold once.
+`proto/testdata` test the fold once. The socket stays outside so each platform uses its own networking
+(`URLSession`, the browser's WebSocket) and the core builds for wasm and iOS without a network or async runtime.
 
 ### Two hand-written wire schemas
 
