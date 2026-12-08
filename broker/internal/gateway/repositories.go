@@ -3,7 +3,7 @@ package gateway
 import (
 	"context"
 
-	"example.com/app/broker/internal/auth"
+	"example.com/app/broker/pkg/auth"
 	"example.com/app/project/desktops"
 	"example.com/app/project/projects"
 	"example.com/app/shared/common/wire"

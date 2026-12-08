@@ -11,9 +11,9 @@ import (
 	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/reflect/protoreflect"
 
-	"example.com/app/broker/internal/auth"
-	"example.com/app/broker/internal/homes"
-	"example.com/app/broker/internal/relay"
+	"example.com/app/broker/internal/gateway/homes"
+	"example.com/app/broker/internal/gateway/relay"
+	"example.com/app/broker/pkg/auth"
 	"example.com/app/project/desktops"
 	"example.com/app/shared/common/tunnel"
 	"example.com/app/shared/common/wire"

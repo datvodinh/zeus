@@ -133,11 +133,11 @@ linters:
         vault-only-from-lease:
           files:
             - "$all"
-            - "!**/broker/internal/lease/**"
-            - "!**/broker/internal/vault/**"
+            - "!**/broker/pkg/lease/**"
+            - "!**/broker/pkg/vault/**"
           deny:
-            - pkg: example.com/app/broker/internal/vault
-              desc: only broker/internal/lease may import vault
+            - pkg: example.com/app/broker/pkg/vault
+              desc: only broker/pkg/lease may import vault
         # Harness adapters emit proto events and never reach into the rest of the daemon.
         harness-stays-neutral:
           list-mode: lax
@@ -155,14 +155,14 @@ linters:
             - "**/project/schedules/**"
             - "**/project/memory/**"
             - "**/project/files/**"
-            - "**/broker/internal/fleet/**"
-            - "**/broker/internal/logins/**"
+            - "**/broker/pkg/fleet/**"
+            - "**/broker/pkg/logins/**"
             - "**/project/desktops/**"
             - "**/project/inbox/**"
             - "**/project/projects/**"
             - "**/project/agents/**"
-            - "**/broker/internal/credentials/**"
-            - "**/broker/internal/models/**"
+            - "**/broker/pkg/credentials/**"
+            - "**/broker/pkg/models/**"
             - "**/project/nodes/**"
             - "**/project/forge/**"
           deny:
@@ -186,9 +186,9 @@ linters:
               desc: a feature package never imports another feature; use its Host interface
             - pkg: example.com/app/project/agents
               desc: a feature package never imports another feature; use its Host interface
-            - pkg: example.com/app/broker/internal/credentials
+            - pkg: example.com/app/broker/pkg/credentials
               desc: a feature package never imports another feature; use its Host interface
-            - pkg: example.com/app/broker/internal/models
+            - pkg: example.com/app/broker/pkg/models
               desc: a feature package never imports another feature; use its Host interface
             - pkg: example.com/app/project/nodes
               desc: a feature package never imports another feature; use its Host interface
@@ -198,28 +198,28 @@ linters:
               desc: a feature package never imports another feature; use its Host interface
             - pkg: example.com/app/project/schedules
               desc: a feature package never imports another feature; use its Host interface
-            - pkg: example.com/app/broker/internal/logins
+            - pkg: example.com/app/broker/pkg/logins
               desc: a feature package never imports another feature; use its Host interface
         # The control side (who you are, your computers, your secrets) never imports the project side (the work and its
         # records), which moves to the computer that hosts a project. Add each new broker package here.
         control-no-project:
           files:
-            - "**/broker/internal/auth/**"
-            - "**/broker/internal/pairing/**"
-            - "**/broker/internal/vault/**"
-            - "**/broker/internal/lease/**"
-            - "**/broker/internal/credentials/**"
-            - "**/broker/internal/fleet/**"
-            - "**/broker/internal/logins/**"
-            - "**/broker/internal/models/**"
-            - "**/broker/internal/push/**"
-            - "**/broker/internal/github/**"
-            - "**/broker/internal/web/**"
-            - "**/broker/internal/relay/**"
-            - "**/broker/internal/homes/**"
-            - "**/broker/internal/standby/**"
-            - "**/broker/internal/backup/**"
-            - "**/broker/internal/grants/**"
+            - "**/broker/pkg/auth/**"
+            - "**/broker/pkg/pairing/**"
+            - "**/broker/pkg/vault/**"
+            - "**/broker/pkg/lease/**"
+            - "**/broker/pkg/credentials/**"
+            - "**/broker/pkg/fleet/**"
+            - "**/broker/pkg/logins/**"
+            - "**/broker/pkg/models/**"
+            - "**/broker/pkg/push/**"
+            - "**/broker/pkg/github/**"
+            - "**/broker/internal/gateway/web/**"
+            - "**/broker/internal/gateway/relay/**"
+            - "**/broker/internal/gateway/homes/**"
+            - "**/broker/internal/worker/standby/**"
+            - "**/broker/internal/worker/backup/**"
+            - "**/broker/pkg/grants/**"
           deny:
             - pkg: example.com/app/project
               desc: the control side never imports the project side

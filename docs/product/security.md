@@ -57,7 +57,7 @@ flowchart LR
 
 ## Owner sign-in
 
-Code: `broker/internal/auth`.
+Code: `broker/pkg/auth`.
 
 - **Workspaces.** A person belongs to one workspace and a session's identity names it; the broker hands a
   signed-in request only to that workspace's server ([architecture.md](architecture.md#workspaces)). A workspace
@@ -101,7 +101,7 @@ Code: `broker/internal/auth`.
 
 ## Machine identity
 
-Code: `broker/internal/pairing`, `broker/internal/fleet/pair.go`, `broker/internal/gateway/daemon.go`, `worker/daemon/{pair,state}.go`.
+Code: `broker/pkg/pairing`, `broker/pkg/fleet/pair.go`, `broker/internal/gateway/daemon.go`, `worker/daemon/{pair,state}.go`.
 
 ```mermaid
 sequenceDiagram
@@ -284,8 +284,8 @@ The vault holds what you gave the broker to hand out: connections, env vars, SSH
 holds no model credential of any kind: no subscription sign-in, no model API key, no Claude token (Model sign-ins,
 below).
 
-Code: `broker/internal/vault`, `broker/internal/lease`, `broker/internal/credentials`
-(`LeaseSecrets`, `connections.go`), `broker/internal/grants`, `project/threads/leases.go`
+Code: `broker/pkg/vault`, `broker/pkg/lease`, `broker/pkg/credentials`
+(`LeaseSecrets`, `connections.go`), `broker/pkg/grants`, `project/threads/leases.go`
 (`RunLease`).
 
 - **Storage.** Every credential value is sealed with AES-256-GCM under `<data>/vault.key` (32 random bytes, 0600),
@@ -336,7 +336,7 @@ Code: `broker/internal/vault`, `broker/internal/lease`, `broker/internal/credent
   another environment's is never offered. For a project held on its computer a connection's values go through the
   broker's stand-ins like any other secret (below).
 - **A project on its computer: grants.** The computer that holds a project decides which run gets which secret, and
-  never has a value (`broker/internal/grants`, `shared/seam/remote/grant.go`). When its project
+  never has a value (`broker/pkg/grants`, `shared/seam/remote/grant.go`). When its project
   side asks the broker for a task secret, a connection or a GitHub token, the question carries a grant: the computer the
   secret is for, an expiry a minute away, and a signature by the asking computer's machine key over
   `secret-grant-v1`, the question, that computer and the expiry. The broker checks it against the key the computer

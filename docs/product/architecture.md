@@ -4,7 +4,7 @@
 
 | Component | Code | Runs where | Job |
 | --- | --- | --- | --- |
-| Broker | `broker/cmd/broker`, `broker/internal/...` | Your server | Auth, the app socket, pairing and the daemon socket, event log, placement, Inbox and policy, vault and leases, schedules, session protocol, checkpoints, pushes, live-screen tokens |
+| Broker | `broker/cmd/broker`, `broker/internal/...`, `broker/pkg/...` | Your server | Auth, the app socket, pairing and the daemon socket, event log, placement, Inbox and policy, vault and leases, schedules, session protocol, checkpoints, pushes, live-screen tokens |
 | Daemon | `worker/daemon/cmd/daemon`, `worker/daemon/internal/...` | Every paired machine | Keeps one mTLS socket to the broker, starts harness sessions, answers their hooks and agent tools, runs the egress proxy, checkpoints work, drives sandboxes |
 | Coordinator turns | `worker/daemon/internal/coordinator` | In the daemon of each project's coordinator machine | Runs each coordinator turn ("wake") on a host harness with the coordinator MCP tools |
 | Harness adapters | `worker/daemon/internal/harness/adapters/{claudecode,codex,acp,computeruse,script}` | Inside the daemon | Start one harness and map its native stream to protocol events |
@@ -22,7 +22,7 @@ The Go code is four modules, and the module graph is the main boundary: `shared`
 `project` imports `shared`, and `broker` and `worker/daemon` each import both and never each other. So the daemon
 links no broker code, and the project side (chat, threads, the Inbox, schedules, memory, files) links neither: what
 it needs from the control side is an interface in `shared/seam`. Inside a module depguard (`tools/lint/golangci.yml`) holds the
-rest: only `broker/internal/lease` imports `vault`; the harness adapters never import the rest of the daemon; the
+rest: only `broker/pkg/lease` imports `vault`; the harness adapters never import the rest of the daemon; the
 broker's control side never imports the project side; `placement`, `policy` and `cronexpr` are pure (no network,
 files, database or store). See [structure.md](../engineering/structure.md#go).
 
@@ -134,7 +134,7 @@ the socket routing does not.
 ## Workspaces
 
 One broker serves several workspaces. They are kept apart by construction: the front
-(`broker/internal/workspaces`, `Host`) owns the two listeners and sign-in, and opens a `broker.Server` for each workspace
+(`broker/internal/gateway/workspaces`, `Host`) owns the two listeners and sign-in, and opens a `server.Server` for each workspace
 with its own schema in the database, its own data folder and so its own CA, vault key, blob key, event log and
 everything it holds in memory. A request never reaches the server of another workspace, so no query needs a
 workspace filter and a forgotten one cannot leak.
@@ -169,7 +169,7 @@ flowchart TB
   schema, folder and keys are made when its owner first signs in (`-workspaces=false` keeps a broker to its first).
 - **The GitHub App** is the broker's and may be installed on anyone's repositories, so a workspace beside the first
   gets an installation token only for a repository its own GitHub connection (Connect GitHub) can push to
-  (`broker/internal/github`, `Gate`; the proof is kept ten minutes). The first workspace is the operator's, who set the App
+  (`broker/pkg/github`, `Gate`; the proof is kept ten minutes). The first workspace is the operator's, who set the App
   up, and uses it as it is.
 
 ## How a message becomes work
@@ -228,7 +228,7 @@ sequenceDiagram
 ## The relay
 
 The broker passes an app's call to the computer that hosts a project and returns the answer; it stores neither
-(`broker/internal/relay`). The app sends `relay.call {project, call}`; the broker signs a token
+(`broker/internal/gateway/relay`). The app sends `relay.call {project, call}`; the broker signs a token
 for that computer and those bytes ([security.md](security.md#relay-tokens)), pushes `relay_request` on the
 computer's daemon socket and waits for its `relay.reply`. The first call is `host_info`: the computer says, in its
 own words, which machine it is, its daemon version, the harnesses it found, how many coordinator turns run and
@@ -364,7 +364,7 @@ That is why the switch is off.
 ### The standby's copy
 
 A project can have a standby computer ([coordinator.md](coordinator.md)). The broker keeps a copy of the project on
-it (`broker/internal/standby`): every `-standby-every` (30 s) it asks the project's computer for the project's mark
+it (`broker/internal/worker/standby`): every `-standby-every` (30 s) it asks the project's computer for the project's mark
 (`copy.mark`: a hash of its row and the heads of its streams, which every message, step, file and schedule moves)
 and, when the standby's copy has another mark, carries a new copy across. The road is the one a move takes, with two
 differences. The first computer opens a read-only snapshot (`copy.out.begin`) instead of holding the rows still, so
@@ -397,7 +397,7 @@ stores none of it.
 
 ### The standby takes over
 
-The same pass watches for a project whose computer is away (`broker/internal/standby/takeover.go`). Once it has been away for
+The same pass watches for a project whose computer is away (`broker/internal/worker/standby/takeover.go`). Once it has been away for
 `-standby-after` (2 min) and the standby is connected with a copy in the schema its records are on:
 
 1. The broker writes down that the first computer must set the project aside (`project_asides`). If that computer
@@ -443,7 +443,7 @@ broker does not store since when a computer is away.
 A standby is a second computer. The backup is for the day there is none, or both are gone: the broker keeps the
 newest snapshot of each project, sealed so that only your recovery phrase opens it
 ([security.md](security.md#the-tunnel-to-a-computer-with-records)). The app makes the phrase and from it a key pair, and sends the
-broker only the public half (`backup.key_set`). From then on a pass (`broker/internal/backup`, with the housekeeping tick)
+broker only the public half (`backup.key_set`). From then on a pass (`broker/internal/worker/backup`, with the housekeeping tick)
 asks each connected computer for the mark of each project it holds, and when the backup the broker has is of
 another mark or sealed for another key, has a new one made:
 
@@ -473,7 +473,7 @@ backup again; turning backups off (an empty key) deletes them all. `backup.list`
 `GET /v1/backups/{project}` gives the sealed bytes to a signed-in app.
 
 A backup is restored when the project's computer is away or gone, onto another of your computers
-(`backup.restore`, `broker/internal/backup/restore.go`). The data key never reaches the broker in the open: the app opens
+(`backup.restore`, `broker/internal/worker/backup/restore.go`). The data key never reaches the broker in the open: the app opens
 it with the key the phrase makes and seals it again for the box key of the computer that restores.
 
 ```mermaid
@@ -645,13 +645,13 @@ setup token of the first workspace and the mail outbox are the broker's:
 
 Three of these can live outside the data folder ([run-a-broker.md](run-a-broker.md#openbao)):
 
-- **The vault's key in OpenBao** (`broker/internal/vault`, `Transit`). The key that seals a workspace's credentials is a
+- **The vault's key in OpenBao** (`broker/pkg/vault`, `Transit`). The key that seals a workspace's credentials is a
   Transit key (`broker-<workspace id>`) that never leaves OpenBao. The broker posts a value with the row's
   `kind/name/env` (a connection's value: `kind/name/env/key`) as associated data and stores what comes back
   (`vault:v1:…`) in `credentials.value_sealed` or `credential_values.value_sealed`; opening is the same call the
   other way. A value sealed under `vault.key` is told apart by its first bytes, and the first
   start with OpenBao seals every such value again under the OpenBao key.
-- **The machine CA's key in OpenBao** (`broker/internal/pairing`, `Transit`). The CA key of a workspace is an Ed25519
+- **The machine CA's key in OpenBao** (`broker/pkg/pairing`, `Transit`). The CA key of a workspace is an Ed25519
   Transit key (`ca-<workspace id>`) that never leaves OpenBao. The broker builds a certificate or a relay token
   and the CA signs through a signer that posts the bytes to `transit/sign` and gets the signature back, with the
   version of the key `ca.pem` names. A new CA's key is made in OpenBao. A CA whose key was `ca.key` has it taken in

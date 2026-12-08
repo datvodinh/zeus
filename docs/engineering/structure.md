@@ -82,18 +82,29 @@ new package had to join, and gave every program every dependency of every other.
 turns a crossing into a build error. The project side is its own module rather than part of either program because
 both run it.
 
-Each program follows the Go team's layout: binaries in `cmd/`, the root package at the module root (the wiring), every
-feature a package under `internal/`. `project/` and `shared/` have no `internal/`, since other modules import them.
+The broker is laid out like thinkmay's `gateway/`, by role rather than flat: binaries in `cmd/`, the wiring in
+`internal/server/`, the edge (sockets, relay, tunnels, the web build) in `internal/gateway/`, background passes in
+`internal/worker/`, and the control-side features in `pkg/`. The daemon keeps the Go team's layout: the root package at
+the module root (the wiring), every feature a package under `internal/`. `project/` and `shared/` have no `internal/`,
+since other modules import them.
+
+Why: twenty packages side by side under `broker/internal/` and fifteen wiring files at the module root said nothing of
+what each was for. A folder per role says it, and a new package has one obvious place.
 Each feature is a package with its own `Service` type that owns its state and lock and takes what it needs (the store,
 the event log, a way to reach machines) as small interfaces.
 
 ```
-broker/                the broker: root package = the wiring (config, HTTP, housekeeping, host adapters)
-  cmd/broker/
+broker/                the broker
+  cmd/broker/            main: flags, environment, health
   internal/
-    gateway/     the app socket, request routing, stream subscriptions
-    fleet/       devices, install, pairing/
-    logins/  auth/  credentials/  models/  lease/  vault/  push/  github/  relay/  web/  ...
+    server/              the wiring: config, HTTP, housekeeping, phone pushes, host adapters
+    gateway/             the app and daemon sockets, request routing, stream subscriptions
+      workspaces/        the listeners, sign-in, one server.Server per workspace
+      relay/  homes/  editor/  web/  apicheck/
+    worker/              background passes
+      standby/  backup/
+  pkg/                   the control side: who you are, your computers, your secrets
+    auth/  pairing/  fleet/  vault/  lease/  credentials/  grants/  logins/  models/  push/  github/
 project/               the project side: the work and its records
   threads/     threads, steps, checkpoints
   sessions/    agent sessions: list, send, spawn, wait
@@ -120,7 +131,7 @@ worker/
   sandbox/             the Python sandbox sidecar (not Go)
 ```
 
-Today every broker feature is its own package and the broker root (`broker/*.go`) holds only the wiring:
+Every broker feature is its own package and `broker/internal/server` holds only the wiring:
 config, HTTP, housekeeping, phone pushes and the host adapters of the control side (`agents_host.go`: credentials and
 models; `fleet_host.go`: pairing and machines; `seam_host.go`: what the broker gives the project side). The host adapters
 of the project side are in `project/side`, one file per area (`threads.go`: threads, forge, the hub, sessions
@@ -147,9 +158,9 @@ module, which links no broker code, so the daemon can run it too:
 
 | Side | Packages | What it is |
 | --- | --- | --- |
-| Control (`broker/internal`) | `auth`, `pairing`, `fleet`, `vault`, `lease`, `credentials`, `logins`, `models`, `push`, `github`, `web` | Who you are, your computers, your secrets |
+| Control (`broker/pkg`) | `auth`, `pairing`, `fleet`, `vault`, `lease`, `credentials`, `grants`, `logins`, `models`, `push`, `github` | Who you are, your computers, your secrets |
 | Project (`project/`) | `side`, `chat`, `threads`, `sessions`, `inbox`, `policy`, `placement`, `schedules`, `cronexpr`, `memory`, `files`, `blob`, `carry`, `projects`, `forge`, `desktops`, `nodes`, `agents` | The work and its records |
-| Edge (`broker/internal`) | `workspaces`, `gateway`, `relay`, `homes`, `standby`, `backup` | `workspaces` is the front of the broker: the listeners, sign-in, the list of workspaces and a `broker.Server` for each. `standby` keeps each project's copy on its standby computer current; `backup` keeps the sealed backup of each project that the broker stores and cannot read. The app and daemon sockets, which route to both sides; `homes`, the tunnels to the computers that run the project side on their own records, with the mirror it sends them, whose records hold what, and their streams (`common/tunnel` is the pairing of calls and replies both ends use; `gateway/route.go` sends each request to the right place); and the relay: an app's call passed to the computer that hosts a project, with a token that computer checks (`relay` imports only the control side) |
+| Edge (`broker/internal/gateway`, `broker/internal/worker`) | `gateway` with `workspaces`, `relay`, `homes`, `editor`, `web`, `apicheck`; `worker/standby`, `worker/backup` | `workspaces` is the front of the broker: the listeners, sign-in, the list of workspaces and a `server.Server` for each. `standby` keeps each project's copy on its standby computer current; `backup` keeps the sealed backup of each project that the broker stores and cannot read. The app and daemon sockets, which route to both sides; `homes`, the tunnels to the computers that run the project side on their own records, with the mirror it sends them, whose records hold what, and their streams (`common/tunnel` is the pairing of calls and replies both ends use; `gateway/route.go` sends each request to the right place); and the relay: an app's call passed to the computer that hosts a project, with a token that computer checks (`relay` imports only the control side) |
 | Shared (`shared/`) | `gen`, `db`, `eventlog`, `computers`, `common`, `seam` (with `seam/remote`, the seam carried between two computers) | The schema and its queries, the event log, the connected computers and their facts, and the seam between the sides |
 
 The control side never imports the project side (`control-no-project` in depguard; add each new broker package to
@@ -166,7 +177,7 @@ carries when the assembly runs on another computer. Besides the seam, the assemb
 the list of computers, a pairing decision, and a push to the owner's phones. What the project side takes
 from the control side is written down in `shared/seam`, as interfaces the broker implements in process today and
 the relay carries for a project on its computer, where a secret crosses only as a stand-in against a signed grant
-(`shared/seam/remote/grant.go`, `broker/internal/grants`): leases (`seam.Leases`), the coordinator host's device sign-in (`seam.Logins`), credentials
+(`shared/seam/remote/grant.go`, `broker/pkg/grants`): leases (`seam.Leases`), the coordinator host's device sign-in (`seam.Logins`), credentials
 (`seam.Credentials`), model lists (`seam.Models`), the passkey step-up (`seam.StepUp`), which computer an HTTP
 request comes from (`seam.Certs`) and GitHub (`seam.GitHub`). Who is asking is `common/who.Identity`, and the
 connected computers are `computers.Online`.
@@ -176,7 +187,7 @@ What both the broker and the daemon must agree on to trust each other across the
 Boundaries inside a module (`depguard` in `tools/lint/golangci.yml`): only `lease` imports `vault`; the harness
 adapters never import the rest of the daemon (`harness-stays-neutral`); `placement`, `policy` and `cronexpr` are pure.
 A feature package never imports another feature package (`features-stand-alone`: add each new package to its `files`
-and `deny` lists), and only the broker root imports them all.
+and `deny` lists), and only `broker/internal/server` imports them all.
 
 ### Apple (`apps/apple/`)
 

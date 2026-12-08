@@ -280,7 +280,7 @@ latest message (`project.list {archived: true}` lists the archived ones), and th
 - The socket is `wss://<same origin>/v1/ws` with the session cookie, one connection, requests with ids, refcounted
   stream subscriptions, and reconnect with backoff from the core's cursors.
 - Passkeys use the browser's WebAuthn against the broker's `/v1/auth/*` endpoints.
-- The broker serves the build (`broker/internal/web`): text files (HTML, JS, CSS, wasm, JSON, SVG) go out
+- The broker serves the build (`broker/internal/gateway/web`): text files (HTML, JS, CSS, wasm, JSON, SVG) go out
   gzipped to any client that accepts it, compressed once and kept in memory until the file changes; pictures and
   video go as they are. Everything under `/assets/` (Vite names those files by content hash) is sent with
   `Cache-Control: public, max-age=31536000, immutable`, so a second visit downloads none of it; `index.html` and

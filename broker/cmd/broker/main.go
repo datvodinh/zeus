@@ -13,9 +13,9 @@ import (
 	"syscall"
 	"time"
 
-	"example.com/app/broker/internal/workspaces"
+	"example.com/app/broker/internal/gateway/workspaces"
 
-	"example.com/app/broker"
+	"example.com/app/broker/internal/server"
 	"example.com/app/shared/common"
 )
 
@@ -32,7 +32,7 @@ func main() {
 		fmt.Fprintln(os.Stderr, "broker:", err)
 		os.Exit(1)
 	}
-	var cfg broker.Config
+	var cfg server.Config
 	flag.StringVar(&cfg.DataDir, "data", env("BROKER_DATA_DIR", "./data"), "directory for keys and tokens")
 	flag.StringVar(&cfg.DatabaseURL, "db", env("DATABASE_URL", "postgres://app:app-dev@127.0.0.1:54329/app?sslmode=disable"), "Postgres URL")
 	flag.StringVar(&cfg.HTTPAddr, "http", env("BROKER_HTTP_ADDR", "127.0.0.1:8080"), "app, auth and coordinator listener")

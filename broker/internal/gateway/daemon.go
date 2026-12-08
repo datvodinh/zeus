@@ -12,8 +12,8 @@ import (
 
 	"github.com/coder/websocket"
 
-	"example.com/app/broker/internal/fleet"
-	"example.com/app/broker/internal/pairing"
+	"example.com/app/broker/pkg/fleet"
+	"example.com/app/broker/pkg/pairing"
 	"example.com/app/shared/common/sealbox"
 	"example.com/app/shared/common/wire"
 	"example.com/app/shared/computers"
