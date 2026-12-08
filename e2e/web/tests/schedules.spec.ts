@@ -5,6 +5,8 @@ import { type Broker, expect, test } from "../support/stack.ts";
 async function newSchedule(app: Page, broker: Broker, project: string, name: string, script: string, env = "dev") {
   await app.goto(`${broker.url}/p/${project}/schedules`);
   await app.getByTestId("new-schedule").click();
+  // The sheet sits over the whole window, not clipped by the pane it was opened from.
+  await expect(app.getByTestId("schedule-name")).toBeInViewport({ ratio: 1 });
   await app.getByTestId("schedule-name").fill(name);
   await app.getByTestId("schedule-what").fill(script);
   await app.getByTestId("schedule-when").selectOption("every");

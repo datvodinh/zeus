@@ -209,7 +209,7 @@ latest message (`project.list {archived: true}` lists the archived ones), and th
   under the native segmented control, `Overview.tsx`) or a page pushed onto it: a thread, a pull request, a schedule,
   the Coordinator page. Under 1100 px with the pane open the sidebar tucks away behind a show-sidebar button.
   Inbox, Schedules (the agenda), Machines (Machines, Agents and Credentials tabs, `MachinesPage.tsx`) and the Library
-  (from the palette) open in the main column. Settings is the Mac's Settings window over the app (558 × 640). Old
+  (from the palette) open in the main column. Settings is the Mac's Settings window over the app (558 × 640). A sheet (New Schedule, Add a Machine, Add a Credential) covers the whole window, wherever the page that opens it sits. Old
   addresses (`/workers`, `/connections`, `/credentials`, `/settings/agents`, `/p/<id>/artifacts`, `/p/<id>/library`)
   open the page they named (`movedTo`, `useMacRoute` in `app/mac/routes.tsx`). Under 700 px the web keeps the
   iPhone's tab bar. A page inside the pane or the Overview draws its iPhone layout (`usePlace`, `useWide`).

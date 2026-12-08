@@ -412,3 +412,13 @@
     grid-template-columns: 260px minmax(0, 1fr);
   }
 }
+
+/* A sheet covers the whole window as the Mac's sheets do, wherever the page that opens it sits (the pane too). */
+.mac .mdim {
+  position: fixed;
+  z-index: 55;
+}
+.mac .msheet {
+  position: fixed;
+  z-index: 56;
+}
