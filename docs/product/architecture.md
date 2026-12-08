@@ -9,7 +9,7 @@
 | Coordinator turns | `services/internal/daemon/coordinator` | In the daemon of each project's coordinator machine | Runs each coordinator turn ("wake") on a host harness with the coordinator MCP tools |
 | Harness adapters | `services/internal/harness/adapters/{claudecode,codex,acp,computeruse,script}` | Inside the daemon | Start one harness and map its native stream to protocol events |
 | Sandbox sidecar | `sidecars/sandbox` (Python, uv) | On computer machines, started by the daemon per run | Boots a Cua desktop and drives it over stdio JSON-RPC; publishes the screen to LiveKit. Holds no keys |
-| Client core | `crates/client-core` (Rust), `crates/ffi` (UniFFI), `crates/wasm` | Inside every app | Folds stream events into state and builds view models |
+| Client core | `apps/shared/client-core` (Rust), `apps/shared/ffi` (UniFFI), `apps/shared/wasm` | Inside every app | Folds stream events into state and builds view models |
 | Web app | `apps/pwa/app` (Vite + React), `apps/pwa/packages/*` | Browser; served by the broker at `/` | The UI on the web, and the desktop frontend |
 | Desktop shell | `apps/pwa/desktop/src-tauri` (Tauri 2) | Windows and Linux | Wraps the web build |
 | Apple apps | `apps/apple` (SwiftUI, Tuist) | iPhone, iPad, Mac | Native UI over the same core |
@@ -60,9 +60,9 @@ standby, and a lost disk with no standby and no backup loses the history.
 
 ### One client core for every app
 
-`crates/client-core` (Rust) owns the socket, reconnect, replay since a seq, folding events into state (by seq, merged
-by id), the offline store and the view models. Swift reaches it through UniFFI (`crates/ffi`), the browser through
-wasm (`crates/wasm`), and the Windows and Linux desktop shell runs the same wasm build. Navigation, sheets and
+`apps/shared/client-core` (Rust) owns the socket, reconnect, replay since a seq, folding events into state (by seq, merged
+by id), the offline store and the view models. Swift reaches it through UniFFI (`apps/shared/ffi`), the browser through
+wasm (`apps/shared/wasm`), and the Windows and Linux desktop shell runs the same wasm build. Navigation, sheets and
 toolbars stay native to each platform ([apps.md](apps.md)).
 
 Why: the iPhone, Mac, web and desktop apps show the same state from the same code, and the golden streams in
@@ -510,7 +510,7 @@ project's chat in your time zone (`daemon/host/restoredline.go`). That time is t
 ## Wire protocol
 
 Hand-written schema: `proto/protocol/v1` (package `protocol.v1`). Generated into Go (`services/gen`), Rust
-(`crates/protocol`), TypeScript (`apps/pwa/packages/protocol`) and Swift (`apps/apple/Shared/Sources/Wire/gen`). The socket
+(`apps/shared/protocol`), TypeScript (`apps/pwa/packages/protocol`) and Swift (`apps/apple/Shared/Sources/Wire/gen`). The socket
 carries **protojson** text frames. The plain HTTP routes outside the sockets (sign-in, files, checkpoints, pairing,
 install) are specified in OpenAPI, `proto/openapi/app.yaml` and `daemon.yaml`, and every e2e test checks the broker
 and its clients against them ([openapi.md](../engineering/openapi.md)).
@@ -557,7 +557,7 @@ moves the head on by their count and inserts every row at its seq, all or none.
 
 An event's `id` is its **merge key**: a later event with the same id replaces the earlier one (streamed text appends
 with `append: true`, a tool call updates its status). UI state is each stream's events folded in `seq` order, merged
-by `id` (`crates/client-core/src/fold.rs`). The broker sets `visibility`: `chat` (shown in the conversation) or
+by `id` (`apps/shared/client-core/src/fold.rs`). The broker sets `visibility`: `chat` (shown in the conversation) or
 `details` (placement, moves, sessions).
 
 A client subscribes with `{stream, since_seq}` per stream. The broker replays what came after `since_seq`, then

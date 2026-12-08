@@ -1,4 +1,4 @@
-// The browser build of client-core (crates/wasm, written to ../wasm by `cargo xtask wasm`).
+// The browser build of client-core (apps/shared/wasm, written to ../wasm by `cargo xtask wasm`).
 import init, { Core as WasmCore } from "../wasm/core.js";
 import type { ChatView, FleetView, InboxView, PullVm, ThreadView, ThreadVm } from "./types.ts";
 

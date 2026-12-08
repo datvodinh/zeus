@@ -11,7 +11,8 @@ holds for import direction: each language's own tool checks it (depguard, Oxlint
 request.
 
 Each client owns its toolchain inside its own folder, so the root holds only what every language shares
-(`product.json`, `mise.toml`, the Cargo workspace that spans `crates/` and the desktop shell). `apps/pwa/` is one
+(`product.json`, `mise.toml`). `apps/shared/` is the Rust every client links, one Cargo workspace whose `.cargo/`,
+`Cargo.lock` and `deny.toml` stay with it; the Tauri shell joins it from `apps/pwa/desktop`. `apps/pwa/` is one
 pnpm workspace with the web app, its `@app/*` packages, the Tauri shell and the Playwright suite, and keeps its
 lockfile, Oxlint and Biome config and `tsconfig.base.json`. `apps/landing/` and `tools/` are pnpm projects of their
 own that extend that lint config. An Android app would arrive as `apps/android/` the same way.
@@ -218,9 +219,9 @@ Oxlint lints the TypeScript and Biome formats it; the rule set, and the rules le
 [development.md](development.md) (Lint and format). Turn a rule back on in the pull request that fixes its
 findings; do not add to the off list.
 
-### Rust (`crates/`)
+### Rust (`apps/shared/`)
 
-Flat `crates/`, one folder per crate, no nesting. A crate's `lib.rs` only declares modules and exports.
+Flat `apps/shared/`, one folder per crate, no nesting. A crate's `lib.rs` only declares modules and exports.
 `client-core` is `core.rs`, `streams.rs`, `error.rs`, `fold.rs`, `screens.rs` (builds the views) and `view/` with one file
 per screen (`chat.rs`, `thread.rs`, `inbox.rs`, `fleet.rs`). It keeps no UI, Tauri or platform dependencies.
 
@@ -260,7 +261,7 @@ similar) file anywhere else. Before adding one to an app, check that the app loa
 
 | Kind | Where |
 | --- | --- |
-| Proto: Go, Rust, TypeScript, Swift | `services/gen`, `crates/protocol/src/gen`, `apps/pwa/packages/protocol/src/gen`, `apps/apple/Shared/Sources/Wire/gen` |
+| Proto: Go, Rust, TypeScript, Swift | `services/gen`, `apps/shared/protocol/src/gen`, `apps/pwa/packages/protocol/src/gen`, `apps/apple/Shared/Sources/Wire/gen` |
 | Component and icon contracts | `*.gen.ts`, `*.gen.swift`, `*.gen.go` |
 | sqlc | `services/internal/db/gen/store` |
 | UniFFI bindings | `apps/apple/Shared/Sources/CoreFFI/gen` |

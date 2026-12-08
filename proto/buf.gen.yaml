@@ -6,11 +6,11 @@ plugins:
   - local: ["go", "-C", "../services", "tool", "protoc-gen-go"]
     out: ../services/gen
     opt: module=example.com/app/services/gen
-  # Rust (prost + pbjson serde for protojson) -> crates/protocol/src/gen
+  # Rust (prost + pbjson serde for protojson) -> apps/shared/protocol/src/gen
   - local: protoc-gen-prost
-    out: ../crates/protocol/src/gen
+    out: ../apps/shared/protocol/src/gen
   - local: protoc-gen-prost-serde
-    out: ../crates/protocol/src/gen
+    out: ../apps/shared/protocol/src/gen
   # TypeScript (protobuf-es) -> apps/pwa/packages/protocol/src/gen
   - local: ../apps/pwa/packages/protocol/node_modules/.bin/protoc-gen-es
     out: ../apps/pwa/packages/protocol/src/gen

@@ -38,7 +38,7 @@ lanes_of() {
     case "$f" in
       *.swift | apps/apple/.swiftlint.yml | apps/apple/.swift-format) add swift ;;
       services/* | e2e/go/*) add go ;;
-      crates/* | apps/pwa/desktop/src-tauri/* | Cargo.toml | Cargo.lock | rustfmt.toml) add rust ;;
+      apps/shared/* | apps/pwa/desktop/src-tauri/*) add rust ;;
       apps/pwa/* | apps/landing/* | tools/*) add ts ;;
       sidecars/sandbox/*) add python ;;
       proto/*) add proto ;;
@@ -101,11 +101,11 @@ for lane in $lanes; do
     rust)
       has cargo || { skip rust cargo; continue; }
       if [ $fix = 1 ]; then
-        run rust cargo fmt --all
-        run rust cargo clippy --fix --allow-dirty --allow-staged --all-targets
+        run rust sh -c "cd apps/shared && cargo fmt --all"
+        run rust sh -c "cd apps/shared && cargo clippy --fix --allow-dirty --allow-staged --all-targets"
       else
-        run rust cargo fmt --all --check
-        fast || run rust cargo clippy --all-targets -- -D warnings
+        run rust sh -c "cd apps/shared && cargo fmt --all --check"
+        fast || run rust sh -c "cd apps/shared && cargo clippy --all-targets -- -D warnings"
       fi
       ;;
     ts)

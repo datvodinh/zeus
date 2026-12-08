@@ -84,7 +84,7 @@ sequenceDiagram
 | Daemon | Runs on every paired machine: starts agents, gates what they do, streams their output and screen | `services/cmd/daemon` |
 | Coordinator | One per project, run by the daemon of a machine you choose, on a harness of your choice with failover to the next one | `services/internal/daemon/coordinator` |
 | Sandbox sidecar | Gives agents a desktop to work on for computer use | `sidecars/sandbox` (Python, Cua) |
-| Client core | One Rust library every app shares | `crates/` |
+| Client core | One Rust library every app shares | `apps/shared/` |
 | Apps | SwiftUI for Apple platforms, React for the web, Tauri for Windows and Linux | `apps/` |
 
 The full picture is in [docs/product/architecture.md](docs/product/architecture.md).
@@ -203,7 +203,7 @@ does, from sandboxing outside Linux to installing the daemon as a service.
 | Folder | What |
 | --- | --- |
 | `services/` | Broker and daemon (one Go module) |
-| `crates/` | Wire types, the shared client core, its Swift and wasm bindings |
+| `apps/shared/` | Wire types, the shared client core, its Swift and wasm bindings |
 | `apps/apple/` | iPhone, iPad and Mac app, Widgets and Live Activity (SwiftUI) |
 | `apps/pwa/` | Web app (React), the Tauri shell around it, their shared packages and Playwright tests |
 | `apps/landing/` | The public landing page |

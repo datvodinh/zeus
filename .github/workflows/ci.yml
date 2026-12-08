@@ -81,9 +81,11 @@ jobs:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
       - uses: jdx/mise-action@5228313ee0372e111a38da051671ca30fc5a96db # v3
       - uses: mozilla-actions/sccache-action@7d986dd989559c6ecdb630a3fd2557667be217ad # v0.0.9
-      - run: mise run //crates:check
+      - run: mise run //apps/shared:check
       - run: cargo deny check licenses bans
+        working-directory: apps/shared
       - run: cargo build -p wasm --target wasm32-unknown-unknown
+        working-directory: apps/shared
 
   ts:
     needs: changes

@@ -1,5 +1,5 @@
 # build output
-/target/
+apps/shared/target/
 node_modules/
 dist/
 .vite/

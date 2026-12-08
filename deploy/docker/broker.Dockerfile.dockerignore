@@ -1,9 +1,6 @@
 # The build context is the repo root: send only what the stages copy.
 *
-!Cargo.toml
-!Cargo.lock
-!.cargo
-!crates
+!apps/shared
 !apps/pwa/desktop/src-tauri
 !apps/pwa/package.json
 !apps/pwa/pnpm-lock.yaml

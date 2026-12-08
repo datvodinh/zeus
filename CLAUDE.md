@@ -12,7 +12,7 @@ tests are end-to-end only (`e2e/`).
 | `design/` | `tokens.json`, `components.json`, fixtures, prototype (reference) | Style Dictionary |
 | `services/` | One Go module: `cmd/broker`, `cmd/daemon`, `internal/*`; migrations and queries in `internal/db` | go, sqlc, goose |
 | `sidecars/sandbox/` | Python sandbox sidecar (stdio JSON-RPC over Cua). No keys | uv |
-| `crates/` | `protocol`, `client-core`, `ffi` (UniFFI), `wasm`, `xtask` | Cargo |
+| `apps/shared/` | The Rust every client app links, one Cargo workspace: `protocol`, `client-core`, `ffi` (UniFFI), `wasm`, `xtask` | Cargo |
 | `apps/pwa/` | Every web client, one pnpm workspace: `app/` (web app and PWA, also the desktop frontend), `packages/` (`@app/protocol`, `@app/tokens`, `@app/client`, `@app/ui`), `desktop/` (Tauri 2 shell for Windows and Linux), `e2e/` (Playwright) | pnpm, Vite + React, Tauri |
 | `apps/landing/` | The public landing page, a static site; its own pnpm project | Vite + React |
 | `apps/apple/` | iPhone, iPad, Mac app + Widgets; `Shared` Swift package | Tuist |
@@ -40,7 +40,7 @@ mise run //apps/apple:open   # macOS only: build core, generate Xcode project
 
 - Wire types change only in `proto/`, then `mise run gen`. A plain HTTP route outside the sockets changes its OpenAPI
   spec in `proto/openapi/` in the same pull request: every e2e broker checks itself and its clients against it
-  (`docs/engineering/openapi.md`). Never hand-edit `services/gen`, `crates/protocol/src/gen`,
+  (`docs/engineering/openapi.md`). Never hand-edit `services/gen`, `apps/shared/protocol/src/gen`,
   `apps/pwa/packages/protocol/src/gen`, `apps/pwa/packages/tokens/tokens.gen.css`, `*.gen.ts`, `*.gen.swift`, `Shared/Sources/CoreFFI/gen` or `internal/db/gen/store`.
 - A contract change is one pull request: edit `proto/` or `design/`, run gen, update every platform.
 - Import boundaries are enforced by depguard and Oxlint. Only `lease` imports `vault`; harness adapters never

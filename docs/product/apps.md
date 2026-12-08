@@ -155,7 +155,7 @@ and drag extras ([gaps.md](../engineering/gaps.md)).
 
 ## Client core
 
-`crates/client-core` is sans-IO. A shell hands every `event` frame's `StreamEvent` (protojson text) to
+`apps/shared/client-core` is sans-IO. A shell hands every `event` frame's `StreamEvent` (protojson text) to
 `Core::ingest`, which folds it into per-stream state (by `seq`, merged by `id`, `fold.rs`) and returns which stream
 changed (or nothing for a duplicate). Views (`view/`, one file per screen; `screens.rs` builds them) are plain structs per screen: chat, thread, inbox, fleet.
 Questions are `QuestionVm` (an `Item::Question` in chat and thread feeds, open ones in `InboxView.questions`); an
@@ -167,8 +167,8 @@ a reconnect the shell resubscribes with `Core::cursors()`, so the broker replays
 
 It is exposed as:
 
-- **UniFFI** for Swift (`crates/ffi`, built into `apps/apple/Shared/CoreFFI.xcframework` by `cargo xtask apple`);
-- **wasm-bindgen** for the browser (`crates/wasm`, loaded by `@app/client`);
+- **UniFFI** for Swift (`apps/shared/ffi`, built into `apps/apple/Shared/CoreFFI.xcframework` by `cargo xtask apple`);
+- **wasm-bindgen** for the browser (`apps/shared/wasm`, loaded by `@app/client`);
 - Tauri commands (`apps/pwa/desktop/src-tauri`): only `core_version` today; the desktop uses the wasm build like the web.
 
 Golden streams in `proto/testdata` exercise the fold.
@@ -428,7 +428,7 @@ Structure, look and navigation are in `apps/apple/README.md`. How they talk to t
   the computer in the `coordinator` role. Such a computer's tile shows the busts of the projects it hosts (at most
   four, then three and "+N"; the web shows the count) and "3 projects" under its name.
 - **Backup (component 56, contract 20):** the recovery phrase and the keys it makes are in the shared core
-  (`crates/client-core/src/backup.rs`: twelve words, the public key, the restore key), reached as `phrase` from
+  (`apps/shared/client-core/src/backup.rs`: twelve words, the public key, the restore key), reached as `phrase` from
   `@app/client` and as `phraseNew`, `backupPublicKey`, `backupRestoreKey` from `CoreFFI`; the shell supplies the
   random bytes. Settings has the Backup page (`features/settings/Backup.tsx`, `Features/Settings/BackupPage.swift`)
   with the phrase sheet shown once (`components/backup/PhraseSheet.tsx`, `Features/Settings/PhraseSheet.swift`).

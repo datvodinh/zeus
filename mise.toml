@@ -33,11 +33,11 @@ cargo-deny = "0.22.0"
 "cargo:wasm-bindgen-cli" = "0.2.130"
 
 [monorepo]
-config_roots = ["deploy", "services", "crates", "apps/pwa", "apps/pwa/app", "apps/pwa/desktop", "apps/landing", "apps/apple", "tools", "sidecars/sandbox", "proto", "design"]
+config_roots = ["deploy", "services", "apps/shared", "apps/pwa", "apps/pwa/app", "apps/pwa/desktop", "apps/landing", "apps/apple", "tools", "sidecars/sandbox", "proto", "design"]
 
 [tasks.gen]
 description = "Run every generator (proto, tokens, components, Swift bindings for the core)"
-run = ["mise run //proto:gen", "mise run //design:gen", "cargo xtask swift"]
+run = ["mise run //proto:gen", "mise run //design:gen", "cd apps/shared && cargo xtask swift"]
 
 [tasks.check]
 description = "Lint, type-check and build every lane (tests are end-to-end only: mise run e2e)"
@@ -46,7 +46,7 @@ run = [
   "mise run docs",
   "mise run lint",
   "mise run //services:check",
-  "mise run //crates:check",
+  "mise run //apps/shared:check",
   "mise run //apps/pwa:check",
   "mise run //apps/landing:check",
   "mise run //tools:check",
@@ -84,7 +84,7 @@ run = "git config core.hooksPath .githooks"
 
 [tasks."gen:verify"]
 description = "Fail if generated code is out of date (CI)"
-run = ["mise run gen", "git diff --exit-code -- services/gen crates/protocol/src apps/pwa/packages/protocol/src apps/pwa/packages/tokens apps/pwa/packages/ui/src apps/apple/Shared/Sources/Components services/internal/project/projects/icons.gen.go"]
+run = ["mise run gen", "git diff --exit-code -- services/gen apps/shared/protocol/src apps/pwa/packages/protocol/src apps/pwa/packages/tokens apps/pwa/packages/ui/src apps/apple/Shared/Sources/Components services/internal/project/projects/icons.gen.go"]
 
 [tasks.e2e]
 description = "Every end-to-end lane that runs on Linux (the only tests in this repo)"

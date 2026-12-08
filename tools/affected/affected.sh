@@ -14,7 +14,7 @@ while IFS= read -r f; do
   case "$f" in
     proto/*|contract/*|design/*|mise.toml|.github/*) for l in $all; do add "$l"; done ;;
     services/*|deploy/*) add go; add e2e ;;
-    crates/*|Cargo.toml|Cargo.lock|.cargo/*) add rust; add apple; add desktop; add ts; add e2e ;;
+    apps/shared/*) add rust; add apple; add desktop; add ts; add e2e ;;
     apps/pwa/desktop/*) add desktop ;;
     apps/pwa/*|tools/*) add ts; add desktop; add e2e ;;
     apps/landing/*) add ts ;;

@@ -27,7 +27,7 @@ the second runner.
 
 ## What a run does
 
-1. Builds the Rust core for iOS, the simulator and the Mac (cached by the hash of `crates/`, `Cargo.lock`, `proto/`).
+1. Builds the Rust core for iOS, the simulator and the Mac (cached by the hash of `apps/shared/` and `proto/`).
 2. Generates the Xcode project with Tuist and builds the iPhone/iPad app and the Mac app for testing.
 3. Starts Postgres on a free port, a LiveKit server (built from its tag, cached) and the `e2e/go` web stack.
 4. Runs the UI tests on one iPhone simulator (each test has its own broker; the Mac's 18 GB of memory doesn't fit parallel clones), then, when

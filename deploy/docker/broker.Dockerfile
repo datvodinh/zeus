@@ -5,20 +5,18 @@
 # Only the stages a target needs are built, so the dev image never compiles the web app.
 # Migrations are embedded in the binary and run when it starts.
 
-# The web app's core: crates/wasm for the browser, with its bindings (what `cargo xtask wasm` does on a desk).
+# The web app's core: apps/shared/wasm for the browser, with its bindings (what `cargo xtask wasm` does on a desk).
 FROM rust:1.100-bookworm AS wasm
 RUN rustup target add wasm32-unknown-unknown
 RUN --mount=type=cache,target=/usr/local/cargo/registry \
     cargo install wasm-bindgen-cli --version 0.2.130 --locked
 WORKDIR /src
-COPY Cargo.toml Cargo.lock ./
-COPY .cargo .cargo
-COPY crates crates
+COPY apps/shared apps/shared
 # A workspace member: cargo reads its manifest and builds none of it.
 COPY apps/pwa/desktop/src-tauri apps/pwa/desktop/src-tauri
 RUN --mount=type=cache,target=/usr/local/cargo/registry \
-    --mount=type=cache,target=/src/target \
-    cargo xtask wasm
+    --mount=type=cache,target=/src/apps/shared/target \
+    cd apps/shared && cargo xtask wasm
 
 # The web app: apps/pwa/app/dist.
 FROM node:24-bookworm-slim AS web

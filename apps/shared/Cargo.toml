@@ -1,8 +1,8 @@
 [workspace]
 resolver = "3"
-members = ["crates/*", "apps/pwa/desktop/src-tauri"]
+members = ["client-core", "ffi", "protocol", "uniffi-bindgen", "wasm", "xtask", "../pwa/desktop/src-tauri"]
 # The Tauri shell needs WebKitGTK system libraries; the desktop CI lane builds it.
-default-members = ["crates/*"]
+default-members = ["client-core", "ffi", "protocol", "uniffi-bindgen", "wasm", "xtask"]
 
 [workspace.package]
 edition = "2024"
@@ -11,8 +11,8 @@ publish = false
 license = "Apache-2.0"
 
 [workspace.dependencies]
-protocol = { path = "crates/protocol" }
-client-core = { path = "crates/client-core" }
+protocol = { path = "protocol" }
+client-core = { path = "client-core" }
 prost = "0.14"
 pbjson = "0.8"
 serde = { version = "1", features = ["derive"] }
@@ -23,7 +23,7 @@ tauri = "2"
 tauri-build = "2"
 
 # Lint rules for every crate (docs/engineering/development.md, Lint and format). The check runs clippy with -D warnings, so a
-# warning here fails it. Generated code opts out where it is mounted (crates/protocol/src/lib.rs).
+# warning here fails it. Generated code opts out where it is mounted (protocol/src/lib.rs).
 [workspace.lints.rust]
 unsafe_code = "deny"
 rust_2018_idioms = { level = "warn", priority = -1 }

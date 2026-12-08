@@ -6,7 +6,7 @@ use std::process::{Command, ExitCode};
 
 fn main() -> ExitCode {
     let task = std::env::args().nth(1).unwrap_or_default();
-    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../..");
     let ok = match task.as_str() {
         "wasm" => wasm(&root),
         "gen" => run(Command::new("buf")
@@ -33,7 +33,7 @@ fn main() -> ExitCode {
     }
 }
 
-/// Builds crates/wasm for the browser and writes the bindings to apps/pwa/packages/client/wasm.
+/// Builds the wasm crate for the browser and writes the bindings to apps/pwa/packages/client/wasm.
 fn wasm(root: &Path) -> bool {
     let built = run(Command::new("cargo")
         .args([
@@ -44,7 +44,7 @@ fn wasm(root: &Path) -> bool {
             "wasm32-unknown-unknown",
             "--release",
         ])
-        .current_dir(root));
+        .current_dir(workspace(root)));
     if !built {
         return false;
     }
@@ -56,16 +56,20 @@ fn wasm(root: &Path) -> bool {
         .arg(&out))
 }
 
-fn target_dir(root: &Path) -> PathBuf {
-    std::env::var("CARGO_TARGET_DIR").map_or_else(|_| root.join("target"), PathBuf::from)
+fn workspace(root: &Path) -> PathBuf {
+    root.join("apps/shared")
 }
 
-/// Writes the Swift bindings of crates/ffi to apps/apple/Shared/Sources/CoreFFI/gen and returns the folder holding the
+fn target_dir(root: &Path) -> PathBuf {
+    std::env::var("CARGO_TARGET_DIR").map_or_else(|_| workspace(root).join("target"), PathBuf::from)
+}
+
+/// Writes the Swift bindings of the ffi crate to apps/apple/Shared/Sources/CoreFFI/gen and returns the folder holding the
 /// C header and module map. Runs on any host: the bindings do not depend on the target.
 fn swift(root: &Path) -> Option<PathBuf> {
     if !run(Command::new("cargo")
         .args(["build", "-p", "ffi"])
-        .current_dir(root))
+        .current_dir(workspace(root)))
     {
         return None;
     }
@@ -94,7 +98,7 @@ fn swift(root: &Path) -> Option<PathBuf> {
         .arg(&lib)
         .arg("--out-dir")
         .arg(&out)
-        .current_dir(root))
+        .current_dir(workspace(root)))
     {
         return None;
     }
@@ -125,7 +129,7 @@ fn swift(root: &Path) -> Option<PathBuf> {
     Some(headers)
 }
 
-/// Builds crates/ffi for iPhone, the iPhone simulator and the Mac (arm64) and packs them with the bindings' header
+/// Builds the ffi crate for iPhone, the iPhone simulator and the Mac (arm64) and packs them with the bindings' header
 /// into apps/apple/Shared/CoreFFI.xcframework.
 fn apple(root: &Path) -> bool {
     let Some(headers) = swift(root) else {
@@ -143,7 +147,7 @@ fn apple(root: &Path) -> bool {
     for t in targets {
         if !run(Command::new("cargo")
             .args(["build", "-p", "ffi", "--release", "--target", t])
-            .current_dir(root))
+            .current_dir(workspace(root)))
         {
             return false;
         }

@@ -17,7 +17,7 @@ fi
 cd "$apple"
 mise install rust tuist
 
-cd "$repo"
+cd "$repo/apps/shared"
 mise exec rust -- cargo xtask apple
 
 # Signing uses the team Xcode Cloud builds for. Bundle IDs and names keep their defaults in Project.swift.

@@ -1,4 +1,4 @@
 [tasks.check]
-dir = "{{config_root}}/.."
+dir = "{{config_root}}/../.."
 run = ["tools/lint/lint.sh rust"]
 # default-members only; the desktop lane checks apps/pwa/desktop/src-tauri

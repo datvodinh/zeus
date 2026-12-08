@@ -1,4 +1,4 @@
-// View models from client-core (crates/client-core/src/view.rs). Every field is always present.
+// View models from client-core (apps/shared/client-core/src/view/). Every field is always present.
 
 export type ThreadState = "working" | "needs_you" | "review_ready" | "done" | "failed" | "paused";
 

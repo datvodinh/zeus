@@ -12,7 +12,7 @@ import (
 	pb "example.com/app/services/gen/protocolv1"
 )
 
-// Folded is a stream the way the apps hold it (crates/client-core/src/fold.rs): events merged by id in seq order.
+// Folded is a stream the way the apps hold it (apps/shared/client-core/src/fold.rs): events merged by id in seq order.
 type Folded struct {
 	// Seq is the highest seq seen, the cursor a client resubscribes from.
 	Seq   uint64

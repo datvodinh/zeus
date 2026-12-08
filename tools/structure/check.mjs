@@ -27,12 +27,10 @@ const MEDIA_HOMES = [
 ];
 // The folders a repo root may hold. A new one is a line in docs/engineering/structure.md too, not a drive-by.
 const TOP = new Set([
-  ".cargo",
   ".githooks",
   ".github",
   "apps",
   "contract",
-  "crates",
   "deploy",
   "design",
   "docs",

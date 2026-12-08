@@ -8,7 +8,7 @@
   },
   "scripts": {
     "typecheck": "tsc -b",
-    "wasm": "cargo xtask wasm"
+    "wasm": "cd ../../../shared && cargo xtask wasm"
   },
   "dependencies": {
     "@app/protocol": "workspace:*",

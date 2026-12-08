@@ -15,5 +15,5 @@ Third-party material in this repository
 Geist Mono (apps/apple/App/Resources/Fonts): Copyright The Geist Project Authors, SIL Open Font License 1.1.
 The license text is OFL.txt in that folder.
 
-Dependencies are fetched at build time and keep their own licenses: see Cargo.lock, services/go.sum,
+Dependencies are fetched at build time and keep their own licenses: see apps/shared/Cargo.lock, services/go.sum,
 apps/pwa/pnpm-lock.yaml, sidecars/sandbox/uv.lock and apps/apple/.package.resolved.
