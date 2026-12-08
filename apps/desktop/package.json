@@ -3,6 +3,13 @@
   "description": "Tauri 2 shell around apps/client for Windows and Linux.",
   "private": true,
   "type": "module",
-  "scripts": { "tauri": "tauri", "dev": "tauri dev", "build": "tauri build" },
-  "devDependencies": { "@tauri-apps/cli": "catalog:" }
+  "scripts": {
+    "tauri": "tauri",
+    "dev": "tauri dev",
+    "build": "tauri build"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "catalog:"
+  },
+  "version": "1.0.0"
 }

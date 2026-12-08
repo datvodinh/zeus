@@ -2,5 +2,5 @@
   "services": "0.0.0",
   "sidecars/sandbox": "0.0.0",
   "apps/apple": "0.0.0",
-  "apps/desktop": "0.0.0"
+  "apps/desktop": "1.0.0"
 }
