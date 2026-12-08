@@ -3,7 +3,7 @@
 One broker serves the apps and the machines of its workspaces, each with one owner and apart from the others
 ([overview.md](overview.md#tenancy)). A deployment is the `broker` binary, Postgres, the built web app, daemon
 downloads, and optionally OpenBao for the keys that seal credentials, an S3 bucket for sealed blobs and LiveKit for
-live screens. [The compose stacks](#the-compose-stacks) run all of it with Docker; the sections before them say
+live screens. [The stack](#the-stack) runs all of it with Docker (`mise run configure`); the sections before it say
 what each part is, and are all you need to run the binaries yourself. There is no coordinator to deploy: each project's coordinator
 runs in the daemon of one of your paired machines ([coordinator.md](coordinator.md#the-coordinator-machine)).
 
@@ -26,7 +26,6 @@ flowchart LR
 
 ```sh
 mise install
-mise run //deploy:up                       # Postgres (127.0.0.1:54329), SeaweedFS, OpenBao, LiveKit (127.0.0.1:7880)
 (cd broker && go build -o ../bin/ ./cmd/...)                 # broker
 (cd worker/daemon && go build -o ../../bin/ ./cmd/...)       # daemon, release
 pnpm --filter @app/client wasm && pnpm --filter client build   # web app in apps/pwa/app/dist
@@ -113,7 +112,7 @@ which secret is still decided by the broker's leases and grants ([security.md](s
   for each. `ca.key` is not made; `ca.pem`, the public certificate, stays in the data folder.
 - **The broker's own secrets.** The settings above that are secrets (GitHub, SMTP, LiveKit, Apple, S3 keys) can
   live in OpenBao's KV store. An OpenBao Agent beside the broker writes them to a file and the broker reads it
-  (`BROKER_ENV_FILE`). The production stack sets this up; `bao kv patch secret/broker KEY=value` adds one, and a
+  (`BROKER_ENV_FILE`). The stack sets this up; `bao kv patch secret/broker KEY=value` adds one, and a
   restart of the broker takes it.
 
 What to know before turning it on:
@@ -289,33 +288,13 @@ tool call is denied, so the agent asks again.
 All three binaries log to stderr (text slog). `GET /v1/health` answers `ok`, and `broker health` asks it from the
 same computer and exits 0 or 1 (the container's health check: its image has no shell). There are no metrics yet.
 
-## The compose stacks
+## The stack
 
-`deploy/` has two stacks ([deploy/AGENTS.md](../../deploy/AGENTS.md)). Both build the broker's image from this
-checkout (`deploy/docker/broker.Dockerfile`); release images are still a TODO in `release.yml`.
-
-### Dev
-
-`deploy/compose.yaml`: Postgres 18, SeaweedFS (S3 on `127.0.0.1:8333`), OpenBao (`127.0.0.1:8210`) and LiveKit in
-`--dev` mode, all on localhost ports with placeholder secrets.
-
-```sh
-mise run //deploy:up     # the services, for a broker you run from a shell and for the e2e tests
-mise run //deploy:app    # plus the broker in a container: http://localhost:8080, machines on https://localhost:8443
-mise run //deploy:down
-```
-
-- A broker run from a shell uses none of OpenBao or S3 unless you pass the flags. For the dev stack's:
-  `-bao http://127.0.0.1:8210 -bao-token-file <a file holding dev-only-broker-token>` and
-  `-s3 http://127.0.0.1:8333 -s3-bucket broker` with `BROKER_S3_ACCESS_KEY=app-dev BROKER_S3_SECRET_KEY=app-dev-secret`.
-- The broker in the container uses both, and its own database (`broker`), so it never shares one with a broker
-  you run from a shell. If that one holds ports 8080 and 8443, set `BROKER_HTTP_PORT` and `BROKER_DAEMON_PORT`.
-- It has no web app and no TLS. `docker compose -f deploy/compose.yaml logs broker` shows the owner's setup link.
-
-### Production
-
-`deploy/prod/`: the broker with the web app, Postgres, OpenBao with its Agent, SeaweedFS and Caddy for HTTPS, on
-one computer. Only Caddy's ports are open; everything else is on the stack's own network.
+`compose.yaml` at the repo root runs a broker with everything it needs, on a laptop or a server: the broker with
+the web app, Postgres, OpenBao with its Agent, SeaweedFS, and Caddy for HTTPS on a server or LiveKit in dev mode on
+a laptop. `.env` decides which, and everything the stack keeps is under `volumes/`
+([deploy/AGENTS.md](../../deploy/AGENTS.md) lists the parts). It builds the broker's image from this checkout
+(`deploy/docker/broker.Dockerfile`); release images are still a TODO in `release.yml`.
 
 ```mermaid
 flowchart LR
@@ -329,35 +308,48 @@ flowchart LR
   broker -- "sealed blobs" --> s3[(SeaweedFS<br/>or your S3)]
 ```
 
-You need Docker with Compose 2.24 or newer, a host name that resolves to the computer, and ports 80 and 443
-reachable from the internet (Caddy gets its certificate from Let's Encrypt over them).
+You need Docker with Compose 2.24 or newer, and mise ([development.md](../engineering/development.md)). On a server
+you also need a host name that resolves to it and ports 80 and 443 reachable from the internet (Caddy gets its
+certificate from Let's Encrypt over them).
 
 ```sh
-mise run //deploy:prod:setup            # or deploy/prod/setup.sh: writes .env, volumes/ and OpenBao's seal key
-$EDITOR deploy/prod/.env                # set BROKER_HOST=agents.example.com
-VERSION=1.0.0 mise run //deploy:prod:downloads   # the daemons machines install (optional until you pair one)
-mise run //deploy:prod:up               # or deploy/prod/compose.sh up -d --build --wait
-deploy/prod/compose.sh logs broker      # the owner's setup link, on the first start
+mise run configure            # asks for the host name, writes .env and volumes/, starts the stack, runs doctor
+VERSION=1.0.0 mise run downloads   # the daemons machines install (optional until you pair one)
 ```
 
-What each part does:
+`configure` prints the owner's setup link at the end ([First owner](#first-owner)). It asks one question, the host
+name: `localhost` gives a broker at `http://localhost:8080` with LiveKit for live screens; any other name gives
+`https://<name>` behind Caddy. `--host <name> --yes` asks nothing. Run it again at any time: it only fills what
+is missing, so it never changes a secret it already wrote. After that:
 
-| Service | What | Keeps (under `deploy/prod/volumes/`) |
+| Task | What |
+| --- | --- |
+| `mise run up` | Build and start the stack, and wait until it is healthy (also the upgrade: pull the checkout, then this) |
+| `mise run down` | Stop it; `volumes/` stays |
+| `mise run logs [service]` | Follow the logs |
+| `mise run doctor` | Check it without changing anything: tools, `.env`, the seal key, every service's health, the broker's |
+| `mise run clear-data` | Start over: stop it and move `volumes/` to `volumes/_backups/<time>/` (nothing is deleted) |
+
+`.env` is ignored by git and only `configure` writes it from `.env.example`. It holds the host name and what follows
+from it (`COMPOSE_PROFILES`, `BROKER_PUBLIC_URL`, `BROKER_DAEMON_URL`; clear those three and run `configure` again
+after changing the name), the stack's user, the Postgres password and the S3 keys. What each service does:
+
+| Service | What | Keeps (under `volumes/`) |
 | --- | --- | --- |
-| `broker` | The broker, with the web app in its image. Runs as you, not root | `broker/data` (the data folder), `broker/downloads`, `broker/secrets` (key files, read-only) |
+| `broker` | The broker, with the web app in its image. Runs as you, not root. Its port is on loopback (`BROKER_HTTP_PORT`, 8080) | `broker/data` (the data folder), `broker/downloads`, `broker/secrets` (key files, read-only) |
 | `postgres` | The database | `postgres` |
-| `openbao` | Seals credentials; holds the broker's secrets | `openbao/data`, `openbao/audit` (the audit log); its seal key in `BAO_SEAL_DIR` |
+| `openbao` | Seals credentials; holds the broker's secrets | `openbao/data`, `openbao/audit` (the audit log), `openbao/seal/unseal.key` (its seal key) |
 | `openbao-init` | Runs `deploy/openbao/bootstrap.sh` at every start and exits: sets OpenBao up the first time, then changes nothing | `openbao/init/init.json` (recovery key and root token), `openbao/approle` |
 | `openbao-agent` | Signs in as the broker; writes its token and `broker.env` to a memory-only volume | nothing |
-| `seaweedfs` | S3 for sealed blobs. Left out when `.env` names your own | `seaweedfs` |
-| `caddy` | HTTPS in front of the broker | `caddy` (certificates) |
+| `seaweedfs` | S3 for sealed blobs (profile `seaweedfs`). Left out when `.env` names your own | `seaweedfs` |
+| `caddy` | HTTPS in front of the broker (profile `edge`, a server) | `caddy` (certificates) |
+| `livekit` | LiveKit in dev mode on loopback (profile `livekit`, a laptop) | nothing |
 
-After the first start, do these three things:
+On a server, after the first start, do these three things:
 
-1. **Move the seal key off the data's storage.** `setup.sh` writes it to `volumes/openbao/seal/unseal.key` so the
-   first start works. Put it on other storage, set `BAO_SEAL_DIR` in `.env` to that absolute path, and keep a
-   copy somewhere else: whoever has the key and `volumes/openbao/data` has every secret, and without the key
-   OpenBao's data is lost.
+1. **Keep a copy of the seal key off the computer.** Whoever has `volumes/openbao/seal/unseal.key` and
+   `volumes/openbao/data` has every secret, and without the key OpenBao's data is lost. Back the key up apart
+   from `volumes/`.
 2. **Take `volumes/openbao/init/init.json` off the computer** and keep it safe. It holds the root token.
    `openbao-init` leaves the setup alone while it is gone; put it back when you need to change the setup.
 3. **Register a passkey** right after you claim the workspace ([First owner](#first-owner)).
@@ -365,24 +357,27 @@ After the first start, do these three things:
 Settings in `.env`:
 
 - **Your own S3.** Set `S3_ENDPOINT`, `S3_BUCKET`, `S3_ACCESS_KEY`, `S3_SECRET_KEY` (and `S3_REGION` if it has
-  one). `compose.sh` then leaves SeaweedFS out. Do this before the first start, or stop the stack and copy the
-  bucket over yourself: the broker moves blobs from disk to a bucket, not from one bucket to another.
+  one) before the first `configure`, which then leaves SeaweedFS out of `COMPOSE_PROFILES`. Later, stop the stack
+  and copy the bucket over yourself: the broker moves blobs from disk to a bucket, not from one bucket to another.
 - **The broker's secrets** (GitHub, SMTP, LiveKit, Apple) go in OpenBao, not `.env`:
-  `deploy/prod/compose.sh exec -e BAO_TOKEN=<root token> openbao bao kv patch secret/broker BROKER_SMTP_URL=…`, then
-  `deploy/prod/compose.sh restart openbao-agent broker` (the Agent writes the file again, the broker reads it). Key files go in `volumes/broker/secrets/` and are named as
-  `/secrets/<file>` (`BROKER_GITHUB_APP_KEY_FILE=/secrets/github-app.pem`).
+  `docker compose exec -e BAO_TOKEN=<root token> openbao bao kv patch secret/broker BROKER_SMTP_URL=…`, then
+  `docker compose restart openbao-agent broker` (the Agent writes the file again, the broker reads it). Key files
+  go in `volumes/broker/secrets/` and are named as `/secrets/<file>` (`BROKER_GITHUB_APP_KEY_FILE=/secrets/github-app.pem`).
 - **Machines** come in through the public address (`via+https://<BROKER_HOST>`,
   [above](#machines-through-the-public-address)), so no second port is open. To open the daemon port instead, set
   `DAEMON_BIND=0.0.0.0` and `BROKER_DAEMON_URL=https://<host>:8443`. Caddy never sits in front of that port.
-- **Upgrades:** pull the checkout, then `mise run //deploy:prod:up` builds the new image and restarts the broker.
-  Read OpenBao's release notes before changing its image version.
+- Read OpenBao's release notes before changing its image version.
 
 The audit log (`volumes/openbao/audit/audit.log`) grows with every call and OpenBao answers nothing it cannot
 write there: watch the disk, and rotate the file by moving it away and sending OpenBao a SIGHUP
-(`compose.sh kill -s HUP openbao`).
+(`docker compose kill -s HUP openbao`).
 
-Back up, each apart from the others: Postgres (`pg_dump` through `compose.sh exec postgres`), `volumes/broker/data`,
-`volumes/openbao/data` (stop OpenBao or use `bao operator raft snapshot save`), the seal key, and the bucket.
+Back up, each apart from the others: Postgres (`pg_dump` through `docker compose exec postgres`),
+`volumes/broker/data`, `volumes/openbao/data` (stop OpenBao or use `bao operator raft snapshot save`), the seal
+key, and the bucket.
 
-Not in the stack: LiveKit for live screens (run your own and give the broker `BROKER_LIVEKIT_*`), metrics, and more
+The e2e tests never use this stack: they start Postgres, SeaweedFS and OpenBao from `e2e/compose.yaml`, on loopback
+ports with placeholder secrets.
+
+Not in the stack: LiveKit on a server (run your own and give the broker `BROKER_LIVEKIT_*`), metrics, and more
 than one computer ([gaps.md](../engineering/gaps.md)).

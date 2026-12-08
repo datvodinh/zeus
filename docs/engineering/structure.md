@@ -11,7 +11,8 @@ holds for import direction: each language's own tool checks it (depguard, Oxlint
 request.
 
 Each client owns its toolchain inside its own folder, so the root holds only what every language shares
-(`product.json`, `mise.toml`). `apps/shared/` is the Rust every client links, one Cargo workspace whose `.cargo/`,
+(`product.json`, `mise.toml`), and the broker's stack (`compose.yaml`, `.env.example`, `volumes/`), which
+Docker Compose and an operator look for there. `apps/shared/` is the Rust every client links, one Cargo workspace whose `.cargo/`,
 `Cargo.lock` and `deny.toml` stay with it; the Tauri shell joins it from `apps/pwa/desktop`. `apps/pwa/` is one
 pnpm workspace with the web app, its `@app/*` packages, the Tauri shell and the Playwright suite, and keeps its
 lockfile, Oxlint and Biome config and `tsconfig.base.json`. `apps/landing/` and `tools/` are pnpm projects of their

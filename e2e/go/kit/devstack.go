@@ -16,7 +16,7 @@ import (
 	"example.com/app/e2e/stack"
 )
 
-// The dev stack's OpenBao and SeaweedFS (deploy/compose.yaml), on the loopback ports it publishes, with its
+// The OpenBao and SeaweedFS of e2e/compose.yaml, on the loopback ports it publishes, with its
 // placeholder secrets.
 const (
 	baoAddr    = "http://127.0.0.1:8210"
@@ -30,7 +30,7 @@ const (
 // that sets another up and exits).
 func devStack(t testing.TB, services, once []string) {
 	t.Helper()
-	file := filepath.Join(stack.Root, "deploy", "compose.yaml")
+	file := filepath.Join(stack.Root, "e2e", "compose.yaml")
 	up := append([]string{"compose", "-f", file, "up", "-d", "--wait"}, services...)
 	if out, err := exec.Command("docker", up...).CombinedOutput(); err != nil {
 		t.Fatalf("start %v: %v\n%s", services, err, out)

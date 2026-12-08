@@ -21,8 +21,7 @@ mise run check               # lint, type-check and build every Linux lane
 mise run lint                # lint and format checks for every language (lint:fix rewrites)
 mise run //broker:check      # one Go module: shared, project, broker or worker/daemon
 mise run affected            # the lanes your diff touches
-mise run //deploy:up         # Postgres, SeaweedFS (S3), OpenBao, LiveKit for local runs
-mise run //deploy:app        # the same plus the broker in a container (docs/product/run-a-broker.md)
+mise run configure           # the broker stack on this computer, at http://localhost:8080 (docs/product/run-a-broker.md)
 mise run //apps/apple:open   # macOS only: build the Rust core, generate and open the Xcode project
 ```
 
@@ -71,8 +70,8 @@ pnpm --filter e2e-web exec playwright test tests/inbox.spec.ts --project=phone  
 gh workflow run apple.yml --ref <branch> -f only=AppUITests/InboxTests         # one Apple test class
 ```
 
-`E2E_LOGS=1` prints every process log. Postgres comes from `mise run //deploy:up`; each Go test creates and drops its
-own database. The tests that need OpenBao or S3 start them from the same stack.
+`E2E_LOGS=1` prints every process log. The tests start their own Postgres from `e2e/compose.yaml`; each Go test creates and
+drops its own database. The tests that need OpenBao or S3 start them from the same file.
 
 Decide from the change whether e2e is needed at all: docs, styling and non-functional changes do not need it.
 

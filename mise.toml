@@ -33,7 +33,36 @@ cargo-deny = "0.22.0"
 "cargo:wasm-bindgen-cli" = "0.2.130"
 
 [monorepo]
-config_roots = ["deploy", "shared", "project", "broker", "worker/daemon", "apps/shared", "apps/pwa", "apps/pwa/app", "apps/pwa/desktop", "apps/landing", "apps/apple", "tools", "worker/sandbox", "proto", "design"]
+config_roots = ["shared", "project", "broker", "worker/daemon", "apps/shared", "apps/pwa", "apps/pwa/app", "apps/pwa/desktop", "apps/landing", "apps/apple", "tools", "worker/sandbox", "proto", "design"]
+
+# The broker stack (compose.yaml, docs/product/run-a-broker.md). `mise run configure` is all a new computer needs.
+[tasks.configure]
+description = "Set up the broker stack and start it: .env, volumes/, OpenBao's seal key, then up and doctor (--host, --no-up, --yes)"
+run = "deploy/scripts/configure.sh"
+
+[tasks.up]
+description = "Build and start the broker stack and wait until it is healthy"
+run = "docker compose up -d --build --wait"
+
+[tasks.down]
+description = "Stop the broker stack; volumes/ stays"
+run = "docker compose down"
+
+[tasks.logs]
+description = "Follow the broker stack's logs (name a service: mise run logs broker)"
+run = "docker compose logs -f --tail=200"
+
+[tasks.doctor]
+description = "Check the broker stack without changing it: tools, .env, volumes/, every service's health"
+run = "deploy/scripts/doctor.sh"
+
+[tasks.clear-data]
+description = "Stop the broker stack and move volumes/ to volumes/_backups/, so the next start is a new broker (--yes)"
+run = "deploy/scripts/clear-data.sh"
+
+[tasks.downloads]
+description = "Build the daemons machines download ($VERSION, $RELEASE_KEY, $RELEASE_SIGNING_KEY as in //worker/daemon:dist) into volumes/broker/downloads"
+run = 'DIST="{{config_root}}/volumes/broker/downloads" mise run //worker/daemon:dist'
 
 [tasks.gen]
 description = "Run every generator (proto, tokens, components, Swift bindings for the core)"

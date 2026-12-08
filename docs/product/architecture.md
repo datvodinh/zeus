@@ -13,10 +13,10 @@
 | Web app | `apps/pwa/app` (Vite + React), `apps/pwa/packages/*` | Browser; served by the broker at `/` | The UI on the web, and the desktop frontend |
 | Desktop shell | `apps/pwa/desktop/src-tauri` (Tauri 2) | Windows and Linux | Wraps the web build |
 | Apple apps | `apps/apple` (SwiftUI, Tuist) | iPhone, iPad, Mac | Native UI over the same core |
-| Postgres | `deploy/compose.yaml`, `deploy/prod` | Next to the broker | All durable state |
-| OpenBao (optional) | `deploy/compose.yaml`, `deploy/prod` | Next to the broker | Holds the keys that seal stored credentials, the machine CA's key, and the broker's own secrets |
-| S3 bucket (optional) | SeaweedFS in `deploy/compose.yaml` and `deploy/prod`, or your own | Next to the broker or elsewhere | The broker's sealed blobs |
-| LiveKit (optional) | `deploy/compose.yaml` | Next to the broker | WebRTC video for live screens |
+| Postgres | `compose.yaml` | Next to the broker | All durable state |
+| OpenBao (optional) | `compose.yaml` | Next to the broker | Holds the keys that seal stored credentials, the machine CA's key, and the broker's own secrets |
+| S3 bucket (optional) | SeaweedFS in `compose.yaml`, or your own | Next to the broker or elsewhere | The broker's sealed blobs |
+| LiveKit (optional) | `compose.yaml` on a laptop, your own on a server | Next to the broker | WebRTC video for live screens |
 
 The Go code is four modules, and the module graph is the main boundary: `shared` imports nothing in the repo,
 `project` imports `shared`, and `broker` and `worker/daemon` each import both and never each other. So the daemon

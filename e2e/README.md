@@ -22,7 +22,7 @@ Only end-to-end tests live in this repo: they start the real binaries and drive 
 
 CI never runs these. Run only the tests a change touches before pushing (`docs/engineering/ci.md`).
 
-Postgres comes from `deploy/compose.yaml` (`docker compose up -d postgres`); each test creates and drops its own database.
+Postgres comes from `e2e/compose.yaml`, started by the tests themselves; each test creates and drops its own database.
 The tests of the vault's keys in OpenBao (`go/logins/openbao_test.go`) and of blobs in a bucket (`go/files/bucket_test.go`)
 start OpenBao and SeaweedFS from the same file (`go/kit/devstack.go`); a bucket is made for one test and removed after it.
 Set `E2E_LOGS=1` to print every process log.

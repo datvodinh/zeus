@@ -20,5 +20,5 @@ they run commands and reach the network on the machines you pair without asking 
 [docs/engineering/gaps.md](../docs/engineering/gaps.md) for what is designed but not built. Do not put a broker on the open internet for
 people you do not trust.
 
-The values in `deploy/compose.yaml` are development placeholders bound to localhost. Never use them for a real
+The values in `e2e/compose.yaml` are test placeholders bound to localhost. Never use them for a real
 deployment ([docs/product/run-a-broker.md](../docs/product/run-a-broker.md)).

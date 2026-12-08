@@ -32,7 +32,7 @@ var (
 	binDir    string
 )
 
-// AdminDB is the dev Postgres from deploy/compose.yaml.
+// AdminDB is the Postgres of e2e/compose.yaml.
 var AdminDB = envOr("E2E_DATABASE_URL", "postgres://app:app-dev@127.0.0.1:54329/app?sslmode=disable")
 
 func envOr(k, d string) string {
@@ -100,7 +100,7 @@ func ensurePostgres() error {
 		_ = c.Close(context.Background())
 		return nil
 	}
-	cmd := exec.Command("docker", "compose", "-f", filepath.Join(Root, "deploy", "compose.yaml"), "up", "-d", "--wait", "postgres")
+	cmd := exec.Command("docker", "compose", "-f", filepath.Join(Root, "e2e", "compose.yaml"), "up", "-d", "--wait", "postgres")
 	if out, err := cmd.CombinedOutput(); err != nil {
 		return fmt.Errorf("start postgres: %w\n%s", err, out)
 	}

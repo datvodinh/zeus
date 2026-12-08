@@ -1,0 +1,11 @@
+# LiveKit in dev mode, the livekit profile: live screens on a laptop, on loopback with its fixed dev keys
+# (devkey, secret). A server runs its own LiveKit and gives the broker BROKER_LIVEKIT_* through OpenBao.
+services:
+  livekit:
+    container_name: livekit
+    image: livekit/livekit-server:v1.13.11
+    profiles: [livekit]
+    restart: unless-stopped
+    command: --dev --bind 0.0.0.0
+    ports: ["127.0.0.1:7880:7880", "127.0.0.1:7881:7881", "127.0.0.1:7882:7882/udp"]
+    networks: [shared]

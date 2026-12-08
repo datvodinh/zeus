@@ -1,0 +1,50 @@
+#!/bin/sh
+# Checks the broker stack without changing it: tools, .env, volumes/, each service's health and the broker's.
+# Exits 1 when anything fails; every line says what to do about it.
+set -u
+cd "$(dirname "$0")/../.."
+
+failed=0
+ok() { echo "  ok    $*"; }
+bad() { echo "  FAIL  $*" && failed=1; }
+get() { sed -n "s/^$1=//p" .env 2>/dev/null | head -n 1; }
+
+echo "doctor: tools"
+if docker info >/dev/null 2>&1; then ok "Docker is running"; else bad "Docker is not running"; fi
+if docker compose version >/dev/null 2>&1; then ok "$(docker compose version)"; else bad "docker compose is missing"; fi
+
+echo "doctor: settings"
+if [ -f .env ]; then
+  for key in BROKER_HOST COMPOSE_PROFILES BROKER_PUBLIC_URL BROKER_DAEMON_URL STACK_UID STACK_GID POSTGRES_PASSWORD \
+    S3_ACCESS_KEY S3_SECRET_KEY; do
+    if [ -n "$(get "$key")" ]; then ok "$key"; else bad "$key is empty in .env: run mise run configure"; fi
+  done
+  case "$(get BROKER_PUBLIC_URL)" in
+    *"$(get BROKER_HOST)"*) ;;
+    *) bad "BROKER_PUBLIC_URL does not name BROKER_HOST: clear the derived lines in .env and run mise run configure" ;;
+  esac
+else
+  bad "no .env: run mise run configure"
+fi
+key=volumes/openbao/seal/unseal.key
+if [ "$(wc -c <"$key" 2>/dev/null | tr -d ' ')" = 32 ]; then ok "$key"; else bad "$key is missing: run mise run configure"; fi
+
+echo "doctor: services"
+running="$(docker compose ps --format '{{.Service}} {{.State}} {{.Health}}' 2>/dev/null)"
+for svc in $(docker compose config --services 2>/dev/null); do
+  [ "$svc" = openbao-init ] && continue
+  line="$(echo "$running" | grep "^$svc " || true)"
+  case "$line" in
+    *" running healthy" | *" running ") ok "$svc" ;;
+    "") bad "$svc is not running: mise run up" ;;
+    *) bad "$svc is ${line#"$svc" }: mise run logs $svc" ;;
+  esac
+done
+if docker compose exec -T broker /broker health >/dev/null 2>&1; then
+  ok "the broker answers /v1/health"
+else
+  bad "the broker does not answer: mise run logs broker"
+fi
+
+if [ $failed = 0 ]; then echo "doctor: all good, the apps open $(get BROKER_PUBLIC_URL)"; else echo "doctor: see FAIL above"; fi
+exit $failed

@@ -161,18 +161,15 @@ never holds it. Details and limits: [docs/product/agents.md](docs/product/agents
 
 ## Run it
 
-You need Postgres, the `broker` binary, and one or more computers to pair.
-[mise](https://mise.jdx.dev) pins every tool.
+You need Docker and [mise](https://mise.jdx.dev), which pins every tool, then one or more computers to pair.
 
 ```sh
 mise install
-mise run //deploy:up                                             # Postgres, S3, OpenBao and LiveKit for local use
-(cd broker && go build -o ../bin/ ./cmd/...)                    # broker
-(cd worker/daemon && go build -o ../../bin/ ./cmd/...)          # daemon, release
-pnpm --filter @app/client wasm && pnpm --filter client build     # the web app
-
-bin/broker -web apps/pwa/app/dist -downloads downloads            # prints a setup link: open it to become the owner
+mise run configure     # asks for the host name (localhost here), writes .env, starts the stack, prints the setup link
 ```
+
+Open the setup link to become the owner. `mise run doctor` checks the stack, `mise run logs broker` follows it,
+and everything it keeps is under `volumes/`.
 
 Then, in the app, open Machines, choose Add, and run the command it shows on each computer you want to pair. There
 is no coordinator to start: it runs in the daemon of a machine that has an agent CLI (`claude` at least).

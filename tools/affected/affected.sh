@@ -13,7 +13,7 @@ while IFS= read -r f; do
   [ -z "$f" ] && continue
   case "$f" in
     proto/*|design/*|docs/product/interaction-contract.md|mise.toml|.github/*) for l in $all; do add "$l"; done ;;
-    shared/*|project/*|broker/*|worker/daemon/*|deploy/*) add go; add e2e ;;
+    shared/*|project/*|broker/*|worker/daemon/*|deploy/*|compose.yaml) add go; add e2e ;;
     apps/shared/*) add rust; add apple; add desktop; add ts; add e2e ;;
     apps/pwa/desktop/*) add desktop ;;
     apps/pwa/*|tools/*) add ts; add desktop; add e2e ;;

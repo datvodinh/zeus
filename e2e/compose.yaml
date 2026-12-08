@@ -1,0 +1,77 @@
+# The services the e2e tests start for themselves (e2e/go/stack, e2e/go/kit/devstack.go): Postgres, SeaweedFS and
+# OpenBao on loopback ports with placeholder secrets. Never a broker's stack: that is compose.yaml at the root.
+name: app-e2e
+
+services:
+  postgres:
+    image: postgres:18
+    environment:
+      POSTGRES_USER: app
+      POSTGRES_PASSWORD: app-dev
+      POSTGRES_DB: app
+    ports: ["127.0.0.1:54329:5432"]
+    volumes: [pgdata:/var/lib/postgresql]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U app"]
+      interval: 2s
+      retries: 30
+
+  # The S3 endpoint for sealed blobs (BROKER_S3_ENDPOINT=http://localhost:8333, bucket `broker`).
+  seaweedfs:
+    image: chrislusf/seaweedfs:4.56
+    command: server -dir=/data -s3 -s3.port=8333 -volume.max=20 -master.volumeSizeLimitMB=1024
+    environment:
+      AWS_ACCESS_KEY_ID: app-dev
+      AWS_SECRET_ACCESS_KEY: app-dev-secret
+    ports: ["127.0.0.1:8333:8333"]
+    volumes: [blobs:/data]
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8333/healthz"]
+      interval: 2s
+      retries: 30
+
+  # Holds the keys that seal stored credentials (http://127.0.0.1:8210). `openbao-init` sets it
+  # up on every start and makes the fixed dev token below.
+  openbao:
+    image: openbao/openbao:2.6.6
+    entrypoint: ["bao"]
+    command: server -config=/openbao/config/server.hcl
+    user: root
+    environment:
+      BAO_ADDR: http://127.0.0.1:8200
+    ports: ["127.0.0.1:8210:8200"]
+    configs:
+      - { source: bao-server, target: /openbao/config/server.hcl }
+      - { source: bao-seal-key, target: /openbao/seal/unseal.key }
+    volumes: [baodata:/openbao/data, baoaudit:/openbao/audit]
+    healthcheck:
+      # Exit 2 is sealed or not initialized yet: the server is up, and openbao-init takes it from there.
+      test: ["CMD-SHELL", "bao status >/dev/null 2>&1 || [ $? -eq 2 ]"]
+      interval: 2s
+      retries: 30
+
+  openbao-init:
+    image: openbao/openbao:2.6.6
+    entrypoint: ["sh", "/openbao/config/bootstrap.sh"]
+    user: root
+    restart: "no"
+    environment:
+      BAO_ADDR: http://openbao:8200
+      BAO_DEV_TOKEN: dev-only-broker-token
+    configs:
+      - { source: bao-bootstrap, target: /openbao/config/bootstrap.sh }
+    volumes: [baoinit:/openbao/init, baoinit:/openbao/approle]
+    depends_on: { openbao: { condition: service_healthy } }
+
+configs:
+  bao-server: { file: ../deploy/openbao/server.hcl }
+  bao-bootstrap: { file: ../deploy/openbao/bootstrap.sh }
+  # 32 bytes, as the static seal wants. A placeholder: it protects nothing.
+  bao-seal-key: { content: "dev-only-seal-key-0123456789abcd" }
+
+volumes:
+  pgdata:
+  blobs:
+  baodata:
+  baoinit:
+  baoaudit:

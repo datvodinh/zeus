@@ -1,6 +1,6 @@
-# SeaweedFS: the S3 endpoint for sealed blobs when you bring none. compose.sh leaves it out once .env names your
-# own (S3_ENDPOINT). The broker seals every blob before it leaves, so this holds ciphertext only. Reachable on the
-# stack's network only.
+# SeaweedFS: the S3 endpoint for sealed blobs when you bring none (the seaweedfs profile, which configure leaves
+# out once .env names your own S3_ENDPOINT). The broker seals every blob before it leaves, so this holds ciphertext
+# only. Reachable on the stack's network only.
 services:
   seaweedfs:
     container_name: seaweedfs
@@ -13,7 +13,7 @@ services:
       AWS_ACCESS_KEY_ID: ${S3_ACCESS_KEY}
       AWS_SECRET_ACCESS_KEY: ${S3_SECRET_KEY}
     volumes:
-      - ../volumes/seaweedfs:/data
+      - ./volumes/seaweedfs:/data
     healthcheck:
       test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8333/healthz"]
       interval: 5s

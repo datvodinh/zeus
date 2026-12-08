@@ -40,6 +40,7 @@ const TOP = new Set([
   "project",
   "shared",
   "tools",
+  "volumes",
   "worker",
 ]);
 

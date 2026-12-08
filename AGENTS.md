@@ -17,7 +17,8 @@ tests are end-to-end only (`e2e/`).
 | `apps/pwa/` | Every web client, one pnpm workspace: `app/` (web app and PWA, also the desktop frontend), `packages/` (`@app/protocol`, `@app/tokens`, `@app/client`, `@app/ui`), `desktop/` (Tauri 2 shell for Windows and Linux), `e2e/` (Playwright) | pnpm, Vite + React, Tauri |
 | `apps/landing/` | The public landing page, a static site; its own pnpm project | Vite + React |
 | `apps/apple/` | iPhone, iPad, Mac app + Widgets; `Shared` Swift package | Tuist |
-| `deploy/` | Dev stack `compose.yaml` and production stack `prod/` (broker, Postgres, OpenBao, S3, Caddy), the broker's Dockerfile | Docker |
+| `compose.yaml`, `.env.example`, `volumes/` | The broker's stack, one for a laptop and a server: `mise run configure` writes `.env` and starts it; everything it keeps is under `volumes/` | Docker |
+| `deploy/` | The stack's parts: `compose/` (one file a service), `openbao/`, `Caddyfile`, `scripts/` (configure, doctor, clear-data), the broker's Dockerfile | Docker |
 | `tools/` | `affected` (CI lanes), `lint` (lint and format, every language), `structure` (structure check), `docs` (docs check, diagrams), `rename` (product.json), `publish` (public snapshot), `gen-components` | |
 | `docs/` | Start at `docs/README.md`. `product/` and `engineering/` describe the system as it is now (overview, architecture, security, agents, coordinator, threads, machines, apps; development, structure, CI, gaps); `projects/` is work in flight; `audits/`, `research/` and `releases/` are point in time | |
 
@@ -29,7 +30,7 @@ mise run gen                 # proto + tokens + component contracts + Swift core
 mise run check               # lint, type-check and build every lane that runs on Linux
 mise run //broker:check      # one Go module (shared, project, broker, worker/daemon)
 mise run e2e                 # every end-to-end test: e2e:go, then e2e:web (broad changes only, see docs/engineering/ci.md)
-mise run //deploy:up         # Postgres, SeaweedFS (S3), OpenBao, LiveKit
+mise run configure           # the broker stack: .env, volumes/, start, doctor (then up, down, logs, doctor)
 mise run affected            # lanes your diff touches
 mise run lint                # lint and format checks for every language; lint:fix rewrites (docs/engineering/development.md)
 mise run structure           # file and folder size, generated names (also the pre-push hook; docs/engineering/structure.md)

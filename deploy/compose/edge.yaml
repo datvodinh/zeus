@@ -1,9 +1,10 @@
-# Caddy: HTTPS for the apps (and for machines that come in through the public address), with a certificate it
-# gets and renews by itself. BROKER_HOST must resolve to this computer and ports 80 and 443 must reach it.
+# Caddy, the edge profile: HTTPS for the apps (and for machines that come in through the public address), with a
+# certificate it gets and renews by itself. BROKER_HOST must resolve to this computer and ports 80 and 443 reach it.
 services:
   caddy:
     container_name: caddy
     image: caddy:2.11.9-alpine
+    profiles: [edge]
     restart: unless-stopped
     environment:
       BROKER_HOST: ${BROKER_HOST}
@@ -15,11 +16,11 @@ services:
       - { source: caddyfile, target: /etc/caddy/Caddyfile }
     volumes:
       # Certificates and the account key: keep them, or every restart asks Let's Encrypt again.
-      - ../volumes/caddy/data:/data
-      - ../volumes/caddy/config:/config
+      - ./volumes/caddy/data:/data
+      - ./volumes/caddy/config:/config
     depends_on:
       broker: { condition: service_healthy }
     networks: [shared]
 
 configs:
-  caddyfile: { file: ../Caddyfile }
+  caddyfile: { file: ./deploy/Caddyfile }
