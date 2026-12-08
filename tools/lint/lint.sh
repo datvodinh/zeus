@@ -87,7 +87,7 @@ for lane in $lanes; do
     go)
       has golangci-lint || { skip go golangci-lint; continue; }
       go_lint_fits || { skip go "a golangci-lint built with the Go of shared/go.mod"; continue; }
-      cfg="$root/.golangci.yml"
+      cfg="$root/tools/lint/golangci.yml"
       for dir in shared project broker worker/daemon e2e/go; do
         if [ $fix = 1 ]; then
           run go sh -c "cd $dir && golangci-lint fmt -c $cfg ./... && golangci-lint run -c $cfg --fix ./..."

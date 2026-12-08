@@ -26,7 +26,7 @@ as one commit. It never pushes.
 | --- | --- |
 | Export | `git archive` of the commit: tracked files only, no history |
 | Owner-only values | The default broker host in `apps/apple/Project.swift` becomes empty (builds set `TUIST_BROKER_HOSTS`); the contract's notes on who decided what say "the owner" |
-| Refusal checks | Stops if the tree holds a tailnet host, a real home folder path, a personal mail address, a private session link, a private key, no `LICENSE`, or anything gitleaks reports (`.gitleaks.toml`) |
+| Refusal checks | Stops if the tree holds a tailnet host, a real home folder path, a personal mail address, a private session link, a private key, no `LICENSE`, or anything gitleaks reports (`tools/publish/gitleaks.toml`) |
 | Commit | One commit, "Initial public release", authored and committed with the GitHub noreply address you pass in |
 
 ```sh
@@ -47,7 +47,7 @@ Set these when it is created, before the first push:
 
 - Actions: require approval for all external contributors; workflow token read-only by default.
 - A ruleset on `main`: pull requests required, no force pushes, review from code owners (`.github/CODEOWNERS`).
-- Secret scanning with push protection, Dependabot alerts, private vulnerability reporting ([SECURITY.md](../../SECURITY.md)).
+- Secret scanning with push protection, Dependabot alerts, private vulnerability reporting ([SECURITY.md](../../.github/SECURITY.md)).
 - Wiki off.
 
 ## License and names

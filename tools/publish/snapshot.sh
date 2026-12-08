@@ -44,7 +44,7 @@ check "private session link" 'claude\.ai/code/(session|project)'
 check "private key" 'BEGIN [A-Z ]*PRIVATE KEY'
 [ -f LICENSE ] || { echo "== no LICENSE file" >&2; fail=1; }
 if command -v gitleaks > /dev/null 2>&1; then
-  gitleaks dir --no-banner --redact . >&2 || fail=1
+  gitleaks dir --no-banner --redact --config tools/publish/gitleaks.toml . >&2 || fail=1
 else
   echo "gitleaks is not installed: the secret scan was skipped" >&2; fail=1
 fi

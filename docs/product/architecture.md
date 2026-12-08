@@ -21,7 +21,7 @@
 The Go code is four modules, and the module graph is the main boundary: `shared` imports nothing in the repo,
 `project` imports `shared`, and `broker` and `worker/daemon` each import both and never each other. So the daemon
 links no broker code, and the project side (chat, threads, the Inbox, schedules, memory, files) links neither: what
-it needs from the control side is an interface in `shared/seam`. Inside a module depguard (`.golangci.yml`) holds the
+it needs from the control side is an interface in `shared/seam`. Inside a module depguard (`tools/lint/golangci.yml`) holds the
 rest: only `broker/internal/lease` imports `vault`; the harness adapters never import the rest of the daemon; the
 broker's control side never imports the project side; `placement`, `policy` and `cronexpr` are pure (no network,
 files, database or store). See [structure.md](../engineering/structure.md#go).

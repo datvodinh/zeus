@@ -173,7 +173,7 @@ connected computers are `computers.Online`.
 What both the broker and the daemon must agree on to trust each other across the relay is in `shared/common`:
 `relaytoken` (a token a computer checks) and `sealbox` (a message sealed for one computer's key).
 
-Boundaries inside a module (`depguard` in the root `.golangci.yml`): only `lease` imports `vault`; the harness
+Boundaries inside a module (`depguard` in `tools/lint/golangci.yml`): only `lease` imports `vault`; the harness
 adapters never import the rest of the daemon (`harness-stays-neutral`); `placement`, `policy` and `cronexpr` are pure.
 A feature package never imports another feature package (`features-stand-alone`: add each new package to its `files`
 and `deny` lists), and only the broker root imports them all.

@@ -83,7 +83,7 @@ them. `tools/lint/lint.sh` runs them all; the rules live in each tool's own conf
 
 | Language | Formatter | Linter | Config |
 | --- | --- | --- | --- |
-| Go (`shared/`, `project/`, `broker/`, `worker/daemon/`, `e2e/go/`) | gofumpt, goimports | golangci-lint: the standard set plus about 40 more for bugs (errorlint, nilerr, bodyclose, sqlclosecheck, rowserrcheck, exhaustive, gosec, ...), performance (gocritic's performance checks, perfsprint, modernize, intrange, unconvert) and import boundaries (depguard) | `.golangci.yml` |
+| Go (`shared/`, `project/`, `broker/`, `worker/daemon/`, `e2e/go/`) | gofumpt, goimports | golangci-lint: the standard set plus about 40 more for bugs (errorlint, nilerr, bodyclose, sqlclosecheck, rowserrcheck, exhaustive, gosec, ...), performance (gocritic's performance checks, perfsprint, modernize, intrange, unconvert) and import boundaries (depguard) | `tools/lint/golangci.yml` |
 | Rust (`apps/shared/`, `apps/pwa/desktop/src-tauri/`) | rustfmt | clippy: `all`, `pedantic` and `perf`, plus picked nursery and restriction rules (`redundant_clone`, `needless_collect`, `unwrap_used`, `dbg_macro`, ...), all with `-D warnings` | `[workspace.lints]` in `apps/shared/Cargo.toml` |
 | TypeScript and React (`apps/pwa/`, `apps/landing/`, `tools/`: each its own pnpm project, linted with its own config) | Biome | Oxlint with type-aware rules (tsgolint): the `correctness`, `suspicious` and `perf` groups, React and hooks rules, promise and import rules, and the import boundaries. Biome lints the CSS and JSON | `apps/pwa/.oxlintrc.json`, `apps/pwa/biome.json` (landing and tools extend them) |
 | Swift (`apps/apple/`, `e2e/apple/`) | swift format | SwiftLint (`--strict`, defaults plus about 60 opt-in rules: no force unwraps, performance idioms) | `apps/apple/.swift-format`, `apps/apple/.swiftlint.yml` |
@@ -208,7 +208,7 @@ Affected lanes (`tools/affected/affected.sh`):
 
 ## Releases
 
-release-please (`release-please-config.json`) keeps one release PR per component with tags `server-v*`
+release-please (`.github/release-please/config.json`) keeps one release PR per component with tags `server-v*`
 (broker, daemon), `sidecar-v*`, `apple-v*`, `desktop-v*`. The daemon is versioned with the server.
 Signing keys (Apple, App Store Connect, the daemon release key) come from environment variables or files outside the
 repo only.

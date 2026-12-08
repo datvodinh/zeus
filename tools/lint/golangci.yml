@@ -2,6 +2,8 @@
 version: "2"
 run:
   build-tags: [e2e, apicheck]
+  # Paths in the rules below are from the repository root, not from this file's folder.
+  relative-path-mode: gitroot
 linters:
   # standard = errcheck, govet, ineffassign, staticcheck, unused.
   default: standard

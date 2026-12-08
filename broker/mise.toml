@@ -1,6 +1,6 @@
 [tasks.lint]
-description = "golangci-lint over this module, with the format check (config: the root .golangci.yml)"
-run = "golangci-lint run -c ../.golangci.yml ./... && golangci-lint fmt -c ../.golangci.yml --diff ./..."
+description = "golangci-lint over this module, with the format check (config: tools/lint/golangci.yml)"
+run = "golangci-lint run -c ../tools/lint/golangci.yml ./... && golangci-lint fmt -c ../tools/lint/golangci.yml --diff ./..."
 
 [tasks.build]
 run = "go build -o bin/ ./cmd/..."
