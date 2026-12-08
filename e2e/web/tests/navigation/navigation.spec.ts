@@ -39,6 +39,11 @@ test("sidebar as on the Mac: Machines has its three tabs, Settings opens from th
   await expect(app).toHaveURL(/\/machines\/credentials$/);
   await app.goto(`${broker.url}/settings/agents`);
   await expect(app).toHaveURL(/\/machines\/agents$/);
+
+  // Add a Machine by its address, on a fresh page: the computers already there don't count as the new one.
+  await app.goto(`${broker.url}/machines/new`);
+  await expect(app.getByTestId("pair-command")).toBeVisible();
+  await expect(app).toHaveURL(/\/machines\/new$/);
 });
 
 test("Overview Files lists the project's folder and what its threads made", async ({ app, broker }) => {

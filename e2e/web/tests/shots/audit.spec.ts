@@ -57,6 +57,15 @@ for (const mode of ["dark", "light"] as const) {
           await app.getByTestId("thread-chip").filter({ hasText: "double submit" }).first().click();
         },
       ],
+      ["thread-details", async () => {
+        await app.getByTestId("thread-more").click();
+        await app.getByTestId("toggle-details").click();
+      }],
+      ["screen", async () => {
+        await app.goto(`${url}/p/${p}`);
+        await app.getByTestId("thread-chip").filter({ hasText: "screen check" }).first().click();
+        await app.getByTestId("pane").getByTestId("screen-open").click();
+      }],
       ["threads", async () => {
         await app.goto(`${url}/p/${p}/threads`);
       }],
@@ -76,6 +85,10 @@ for (const mode of ["dark", "light"] as const) {
       ["inbox", async () => {
         await app.goto(`${url}/inbox`);
       }],
+      ["approval", () => app.getByTestId("inbox-row").first().click()],
+      ["agenda", async () => {
+        await app.goto(`${url}/schedules`);
+      }],
       ["machines", async () => {
         await app.goto(`${url}/machines`);
       }],
@@ -87,6 +100,10 @@ for (const mode of ["dark", "light"] as const) {
         await app.goto(`${url}/machines/credentials`);
       }],
       ["add-credential", () => app.getByTestId("add-credential").click()],
+      ["account-menu", async () => {
+        await app.goto(`${url}/p/${p}`);
+        await app.getByTestId("side-account").click();
+      }],
       ["search", async () => {
         await app.goto(`${url}/search`);
       }],
@@ -109,7 +126,7 @@ for (const mode of ["dark", "light"] as const) {
         await app.goto(`${url}/settings/backup`);
       }],
       ["settings-account", async () => {
-        await app.goto(`${url}/settings/account`);
+        await app.goto(`${url}/settings/accounts`);
       }],
       [
         "new-project",
