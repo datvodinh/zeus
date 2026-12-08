@@ -43,13 +43,13 @@ func (k *Desktop) frames(ctx context.Context, stop chan struct{}) {
 		if cover && time.Since(covered) >= coverEvery {
 			covered = time.Now()
 			if jpg, fw, fh, err := sc.Screenshot(ctx, 55, 640); err == nil {
-				_, _ = k.d.host.Call(ctx, &pb.Request{Params: &pb.Request_ScreenFrame{ScreenFrame: &pb.ScreenFrame{Run: run, Desktop: k.id, Jpeg: jpg, Width: int32(fw), Height: int32(fh), Cover: true}}})
+				_, _ = k.d.link.Call(ctx, &pb.Request{Params: &pb.Request_ScreenFrame{ScreenFrame: &pb.ScreenFrame{Run: run, Desktop: k.id, Jpeg: jpg, Width: int32(fw), Height: int32(fh), Cover: true}}})
 			}
 		}
 		if w.Thumb && time.Since(thumbed) >= time.Second {
 			thumbed = time.Now()
 			if jpg, fw, fh, err := sc.Screenshot(ctx, 55, 320); err == nil {
-				_, _ = k.d.host.Call(ctx, &pb.Request{Params: &pb.Request_ScreenFrame{ScreenFrame: &pb.ScreenFrame{Run: run, Desktop: k.id, Jpeg: jpg, Width: int32(fw), Height: int32(fh), Thumb: true}}})
+				_, _ = k.d.link.Call(ctx, &pb.Request{Params: &pb.Request_ScreenFrame{ScreenFrame: &pb.ScreenFrame{Run: run, Desktop: k.id, Jpeg: jpg, Width: int32(fw), Height: int32(fh), Thumb: true}}})
 			}
 		}
 		if !w.On {
@@ -78,7 +78,7 @@ func (k *Desktop) frames(ctx context.Context, stop chan struct{}) {
 			continue
 		}
 		k.frame++
-		_, _ = k.d.host.Call(ctx, &pb.Request{Params: &pb.Request_ScreenFrame{ScreenFrame: &pb.ScreenFrame{Run: run, Desktop: k.id, Jpeg: jpg, Width: int32(fw), Height: int32(fh), Frame: k.frame}}})
+		_, _ = k.d.link.Call(ctx, &pb.Request{Params: &pb.Request_ScreenFrame{ScreenFrame: &pb.ScreenFrame{Run: run, Desktop: k.id, Jpeg: jpg, Width: int32(fw), Height: int32(fh), Frame: k.frame}}})
 	}
 }
 

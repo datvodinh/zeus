@@ -16,6 +16,7 @@ import (
 	"example.com/app/worker/daemon/internal/checkpoint"
 	"example.com/app/worker/daemon/internal/egress"
 	"example.com/app/worker/daemon/internal/harness"
+	"example.com/app/worker/daemon/internal/harness/adapters"
 	"example.com/app/worker/daemon/internal/mcp"
 )
 
@@ -92,7 +93,7 @@ func (r *run) start(ctx context.Context) error {
 		return err
 	}
 	r.startFromBase(ctx)
-	a, err := harness.Get(r.a.Run.Harness)
+	a, err := adapters.Get(r.a.Run.Harness)
 	if err != nil {
 		return err
 	}

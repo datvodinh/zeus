@@ -26,14 +26,13 @@ import (
 	"example.com/app/worker/daemon/internal/harness"
 )
 
-func init() { harness.Register(adapter{}) }
+// Adapter is this harness's adapter.
+type Adapter struct{}
 
-type adapter struct{}
-
-func (adapter) Name() string { return "computer-use" }
+func (Adapter) Name() string { return "computer-use" }
 
 // Binary is empty: the loop is built into the daemon.
-func (adapter) Binary() string { return "" }
+func (Adapter) Binary() string { return "" }
 
 const (
 	defaultModel = "claude-opus-5-5"
@@ -65,7 +64,7 @@ func toolset() anthropic.BetaToolUnionParam {
 
 func param(b bool) paramopt.Opt[bool] { return anthropic.Bool(b) }
 
-func (adapter) Start(ctx context.Context, s harness.Spec) (harness.Process, error) {
+func (Adapter) Start(ctx context.Context, s harness.Spec) (harness.Process, error) {
 	key := s.Env["ANTHROPIC_API_KEY"]
 	if key == "" {
 		return nil, errors.New("the computer-use agent needs an Anthropic API key")

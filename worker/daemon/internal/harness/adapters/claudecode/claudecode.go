@@ -19,8 +19,6 @@ import (
 	"example.com/app/worker/daemon/internal/harness/procgroup"
 )
 
-func init() { harness.Register(Adapter{}) }
-
 // Adapter runs `claude -p` in stream-json mode, one process per session across turns.
 type Adapter struct{}
 

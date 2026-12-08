@@ -19,6 +19,7 @@ import (
 	"example.com/app/shared/common/wire"
 	pb "example.com/app/shared/gen/protocolv1"
 	"example.com/app/worker/daemon/internal/harness"
+	"example.com/app/worker/daemon/internal/harness/adapters"
 	"example.com/app/worker/daemon/internal/harness/adapters/acp"
 )
 
@@ -128,7 +129,7 @@ func (s *Service) RunWake(ctx context.Context, conn *wire.Conn, w *pb.Wake) {
 	if host == nil || host.Harness == "" {
 		host = &pb.CoordinatorHost{Harness: "claude-code"}
 	}
-	a, err := harness.Get(host.Harness)
+	a, err := adapters.Get(host.Harness)
 	if err != nil {
 		done.Error = err.Error()
 		return

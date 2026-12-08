@@ -12,6 +12,7 @@ import (
 
 	pb "example.com/app/shared/gen/protocolv1"
 	"example.com/app/worker/daemon/internal/desktops"
+	"example.com/app/worker/daemon/internal/link"
 	"example.com/app/worker/daemon/internal/logins"
 )
 
@@ -35,35 +36,28 @@ type Config struct {
 	Sandboxes, HostScreen bool
 }
 
-// Host is what runs need from the daemon.
-type Host interface {
-	Call(ctx context.Context, req *pb.Request) (*pb.Response, error)
-	// HTTPClient talks to the broker's daemon port with this machine's certificate.
-	HTTPClient() (*http.Client, string, error)
-}
-
 // Runner holds this computer's runs by id.
 type Runner struct {
 	cfg    Config
 	log    *slog.Logger
 	logins *logins.Service
 	desks  *desktops.Set
-	host   Host
+	link   *link.Link
 
 	mu   sync.Mutex
 	runs map[string]*run
 }
 
 // New makes the runner.
-func New(cfg Config, log *slog.Logger, signIns *logins.Service, desks *desktops.Set, host Host) *Runner {
-	return &Runner{cfg: cfg, log: log, logins: signIns, desks: desks, host: host, runs: map[string]*run{}}
+func New(cfg Config, log *slog.Logger, signIns *logins.Service, desks *desktops.Set, l *link.Link) *Runner {
+	return &Runner{cfg: cfg, log: log, logins: signIns, desks: desks, link: l, runs: map[string]*run{}}
 }
 
 func (d *Runner) call(ctx context.Context, req *pb.Request) (*pb.Response, error) {
-	return d.host.Call(ctx, req)
+	return d.link.Call(ctx, req)
 }
 
-func (d *Runner) httpClient() (*http.Client, string, error) { return d.host.HTTPClient() }
+func (d *Runner) httpClient() (*http.Client, string, error) { return d.link.HTTPClient() }
 
 func (d *Runner) run(id string) *run {
 	d.mu.Lock()

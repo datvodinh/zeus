@@ -4,7 +4,9 @@ What runs on a user's computer. Each folder is its own project.
 
 - `daemon/`: Go module `example.com/app/worker/daemon`, the daemon (`cmd/daemon`), release signing (`cmd/release`) and
   the harness adapters (`internal/harness`). Imports `shared` and `project`, never `broker`. `mise run //worker/daemon:check`;
-  `mise run //worker/daemon:dist` builds and signs the daemon for every OS.
+  `mise run //worker/daemon:dist` builds and signs the daemon for every OS. Design rules (development.md, Go design):
+  an interface only where something has several forms (the harness adapters), otherwise concrete types; `Daemon` composes
+  the parts and embeds the broker `link`; no `init()` registries, factories or other patterns.
 - `sandbox/`: uv project, `src/` layout. Stdio JSON-RPC that the daemon calls for sandbox actions. It never holds
   model keys or secrets. `mise run //worker/sandbox:check` (ruff, pytest).
 

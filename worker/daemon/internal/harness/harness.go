@@ -4,9 +4,6 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
-	"fmt"
-	"sort"
-	"sync"
 	"time"
 
 	pb "example.com/app/shared/gen/protocolv1"
@@ -108,41 +105,6 @@ type Adapter interface {
 // The list is the CLI's own, read through its protocol; version is the CLI's version as it reports it.
 type Lister interface {
 	Models(ctx context.Context, s Spec) (models []*pb.ModelInfo, version string, err error)
-}
-
-var (
-	mu       sync.Mutex
-	adapters = map[string]Adapter{}
-)
-
-// Register makes an adapter available by name.
-func Register(a Adapter) {
-	mu.Lock()
-	defer mu.Unlock()
-	adapters[a.Name()] = a
-}
-
-// Get returns a registered adapter.
-func Get(name string) (Adapter, error) {
-	mu.Lock()
-	defer mu.Unlock()
-	a, ok := adapters[name]
-	if !ok {
-		return nil, fmt.Errorf("no harness adapter %q", name)
-	}
-	return a, nil
-}
-
-// Names lists registered adapters.
-func Names() []string {
-	mu.Lock()
-	defer mu.Unlock()
-	var out []string
-	for n := range adapters {
-		out = append(out, n)
-	}
-	sort.Strings(out)
-	return out
 }
 
 // Device is a device-code sign-in waiting for the person: open URL and enter Code before Expires.

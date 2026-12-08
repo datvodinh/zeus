@@ -149,6 +149,31 @@ documentation and `must_use` rules (the core is an internal crate); in Swift, Sw
 that need labels chosen by hand, a gap in `docs/engineering/gaps.md`), `empty_count`, `legacy_objc_type` and the
 optional boolean and collection rules (nil means "not set" in the wire types).
 
+## Go design
+
+How Go code is put together, kept plain so a reader follows it without knowing a pattern by name. The daemon follows
+these rules throughout; the broker and the project side still reach the rest through a `Host` interface per feature
+(structure.md, Go).
+
+- **An interface only where something has more than one form.** The harness boundary is the example:
+  `harness.Adapter`, `harness.Process` and `harness.Lister` are what every agent CLI is made to look like, and each
+  adapter (`claudecode`, `codex`, `acp`, `computeruse`, `script`) is one form of them. A dependency with one
+  implementation is passed as its concrete type. The daemon's parts all take the same `*link.Link` (the broker
+  connection: `Call`, `HTTPClient`, `Life`) rather than each declaring a `Host` interface the daemon fills with a
+  small adapter struct.
+- **Composition, with one struct as the facade.** `Daemon` is built from its parts as fields (runner, desktops,
+  sign-ins, coordinator, records, editors, updater) and embeds the `*link.Link`, so `d.Call` is the link's. The
+  outside world sees only `Daemon`'s methods: `onEvent` routes each broker event to the part that owns it, and parts
+  never call each other except through what `New` handed them. A single value the daemon computes is passed as a
+  function (the updater's `busy`), not as an interface with one method.
+- **No pattern beyond those.** No registries filled by `init()`, no blank imports for side effects, no factories,
+  options builders or observers. What exists is listed where it is used: `harness/adapters/adapters.go` names every
+  adapter, so adding a harness is one line there.
+
+Why: four one-method interfaces each filled by a wrapper around the same connection, and adapters that registered
+themselves from `init()` through blank imports in `main`, hid how the daemon is wired. Concrete types and one list
+show it, and the interfaces that remain mark the places that really vary.
+
 ## Structure
 
 Where code goes and how big a file or folder may get is in [structure.md](structure.md). `mise run structure`

@@ -19,8 +19,6 @@ import (
 	"example.com/app/worker/daemon/internal/harness/rpc"
 )
 
-func init() { harness.Register(Adapter{}) }
-
 // ErrSignedOut: this computer's Codex has no ChatGPT sign-in and the run has no API key.
 var ErrSignedOut = errors.New("codex is not signed in to ChatGPT on this computer")
 

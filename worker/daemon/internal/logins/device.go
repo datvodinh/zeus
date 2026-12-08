@@ -11,6 +11,7 @@ import (
 
 	pb "example.com/app/shared/gen/protocolv1"
 	"example.com/app/worker/daemon/internal/harness"
+	"example.com/app/worker/daemon/internal/harness/adapters"
 	"example.com/app/worker/daemon/internal/harness/adapters/acp"
 	"example.com/app/worker/daemon/internal/harness/adapters/codex"
 )
@@ -58,7 +59,7 @@ func (d *Service) Bin(name string) string {
 	if b := d.bins[name]; b != "" {
 		return b
 	}
-	a, err := harness.Get(name)
+	a, err := adapters.Get(name)
 	if err != nil || a.Binary() == "" {
 		return ""
 	}
@@ -125,7 +126,7 @@ func (d *Service) GrokSigner() Signer {
 func (d *Service) Report(ctx context.Context, l *pb.LoginReport) {
 	ctx, cancel := context.WithTimeout(ctx, time.Minute)
 	defer cancel()
-	if _, err := d.host.Call(ctx, &pb.Request{Params: &pb.Request_LoginReport{LoginReport: l}}); err != nil {
+	if _, err := d.link.Call(ctx, &pb.Request{Params: &pb.Request_LoginReport{LoginReport: l}}); err != nil {
 		d.log.Warn("login report", "err", err)
 	}
 }
@@ -138,10 +139,7 @@ func (d *Service) For(s Signer) *SignIn {
 		return f
 	}
 	f := &SignIn{ready: make(chan struct{}), done: make(chan struct{})}
-	life := d.life
-	if life == nil {
-		life = context.Background()
-	}
+	life := d.link.Life()
 	if d.flights == nil {
 		d.flights = map[string]*SignIn{}
 	}
@@ -197,12 +195,7 @@ func (d *Service) OfferCodex() {
 	if offered && string(prev) == "done" {
 		return
 	}
-	d.mu.Lock()
-	life := d.life
-	d.mu.Unlock()
-	if life == nil {
-		life = context.Background()
-	}
+	life := d.link.Life()
 	ctx, cancel := context.WithTimeout(life, time.Minute)
 	ok, err := s.SignedIn(ctx)
 	cancel()

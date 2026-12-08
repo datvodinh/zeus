@@ -375,8 +375,8 @@ run history.
 
 ## Adding a harness
 
-1. Write an adapter under `worker/daemon/internal/harness/adapters/<name>` (or a quirks entry if it speaks ACP), register
-   it in `init()`, and import it in `cmd/daemon` (which also hosts the coordinator).
+1. Write an adapter under `worker/daemon/internal/harness/adapters/<name>` (or a quirks entry if it speaks ACP) and add
+   it to the list in `worker/daemon/internal/harness/adapters/adapters.go` (an ACP agent joins through `quirks.All`).
 2. Add its key variables to `modelkeys.ByHarness` (`shared/common/modelkeys`; an ACP agent also to its
    quirks' `KeyVars`), teach `worker/daemon/internal/logins/found.go` how to tell it is signed in, and settle in
    `worker/daemon/internal/runner/login.go` what a run takes.

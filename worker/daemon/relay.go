@@ -126,7 +126,7 @@ func (d *Daemon) relayCall(ctx context.Context, req *pb.RelayRequest) (*pb.Relay
 		return nil, errors.New("the relay token is for another project")
 	}
 	// A relayed call for a project means this computer hosts it: its records are needed from here on.
-	d.records.Ensure(d.logins.Life())
+	d.records.Ensure(d.Life())
 	switch call.Call.(type) {
 	case *pb.RelayCall_HostInfo:
 		return &pb.RelayResult{Result: &pb.RelayResult_HostInfo{HostInfo: &pb.HostInfo{

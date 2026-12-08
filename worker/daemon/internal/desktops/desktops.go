@@ -17,24 +17,18 @@ import (
 	"time"
 
 	pb "example.com/app/shared/gen/protocolv1"
+	"example.com/app/worker/daemon/internal/link"
 	"example.com/app/worker/daemon/internal/sidecar"
 )
 
 // standingIdle is how long the standing desktop stays up after its last use.
 var standingIdle = 30 * time.Minute
 
-// Host is what desktops need from the daemon.
-type Host interface {
-	Call(ctx context.Context, req *pb.Request) (*pb.Response, error)
-	// Life is the context that ends when the daemon stops.
-	Life() context.Context
-}
-
 // Set holds this computer's desktops by id.
 type Set struct {
 	sidecarCmd, hostCmd []string
 	log                 *slog.Logger
-	host                Host
+	link                *link.Link
 
 	mu    sync.Mutex
 	desks map[string]*Desktop
@@ -42,8 +36,8 @@ type Set struct {
 
 // New makes the set. sidecarCmd starts a sandbox desktop's sidecar, hostCmd the one on the computer's real screen;
 // an empty command means the computer has none of that kind.
-func New(sidecarCmd, hostCmd []string, log *slog.Logger, host Host) *Set {
-	return &Set{sidecarCmd: sidecarCmd, hostCmd: hostCmd, log: log, host: host}
+func New(sidecarCmd, hostCmd []string, log *slog.Logger, l *link.Link) *Set {
+	return &Set{sidecarCmd: sidecarCmd, hostCmd: hostCmd, log: log, link: l}
 }
 
 type Desktop struct {
@@ -147,7 +141,7 @@ func (k *Desktop) Boot() {
 	k.mu.Unlock()
 	k.report()
 	go func() {
-		ctx := k.d.host.Life()
+		ctx := k.d.link.Life()
 		c, err := sidecar.Start(ctx, k.cmd)
 		k.mu.Lock()
 		select {
@@ -247,11 +241,11 @@ func (k *Desktop) report() {
 }
 
 func (k *Desktop) sendReports() {
-	life := k.d.host.Life()
+	life := k.d.link.Life()
 	send := func(dk *pb.Desktop) {
 		ctx, cancel := context.WithTimeout(life, 30*time.Second)
 		defer cancel()
-		_, _ = k.d.host.Call(ctx, &pb.Request{Params: &pb.Request_DesktopReport{DesktopReport: &pb.DesktopReport{Desktop: dk}}})
+		_, _ = k.d.link.Call(ctx, &pb.Request{Params: &pb.Request_DesktopReport{DesktopReport: &pb.DesktopReport{Desktop: dk}}})
 	}
 	for {
 		select {

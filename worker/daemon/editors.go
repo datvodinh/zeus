@@ -18,7 +18,7 @@ func (d *Daemon) newEditors() *editor.Service {
 	return editor.New(editor.Config{
 		Cmd: d.cfg.EditorCmd, WorkDir: d.cfg.WorkDir, Dial: d.editorDial, Log: d.log,
 		Report: func(ctx context.Context, r *pb.EditorReport) {
-			_, _ = d.call(ctx, &pb.Request{Params: &pb.Request_EditorReport{EditorReport: r}})
+			_, _ = d.Call(ctx, &pb.Request{Params: &pb.Request_EditorReport{EditorReport: r}})
 		},
 	})
 }

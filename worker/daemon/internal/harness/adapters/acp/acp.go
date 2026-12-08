@@ -21,14 +21,11 @@ import (
 	"example.com/app/worker/daemon/internal/harness/rpc"
 )
 
-func init() {
-	for _, a := range quirks.All {
-		harness.Register(Adapter{a: a})
-	}
-}
-
 // Adapter runs one ACP agent over stdio, one process per session across turns.
 type Adapter struct{ a quirks.Agent }
+
+// New is the adapter of one ACP agent.
+func New(a quirks.Agent) Adapter { return Adapter{a: a} }
 
 // Name is the harness id.
 func (a Adapter) Name() string { return a.a.Name }

@@ -13,7 +13,6 @@ import (
 	"runtime"
 	"sort"
 	"strings"
-	"sync"
 	"time"
 
 	"github.com/coder/websocket"
@@ -27,8 +26,9 @@ import (
 	"example.com/app/worker/daemon/internal/desktops"
 	"example.com/app/worker/daemon/internal/editor"
 	"example.com/app/worker/daemon/internal/hardware"
-	"example.com/app/worker/daemon/internal/harness"
+	"example.com/app/worker/daemon/internal/harness/adapters"
 	"example.com/app/worker/daemon/internal/host"
+	"example.com/app/worker/daemon/internal/link"
 	"example.com/app/worker/daemon/internal/logins"
 	"example.com/app/worker/daemon/internal/records"
 	"example.com/app/worker/daemon/internal/runner"
@@ -69,16 +69,17 @@ type Config struct {
 	RecordsBin string
 }
 
-// Daemon is one machine's connection to the broker.
+// Daemon is one machine's connection to the broker. It is a facade: it composes the parts below, hands each the
+// same Link, and routes every broker event to the part that owns it (onEvent). Parts never reach each other.
 type Daemon struct {
-	st   *State
-	cfg  Config
-	log  *slog.Logger
-	mu   sync.Mutex
-	conn *wire.Conn
+	// Link is the broker connection every part shares: Call, HTTPClient, Life.
+	*link.Link
+
+	st  *State
+	cfg Config
+	log *slog.Logger
 	// editors are the editors this computer runs for its owner.
 	editors *editor.Service
-	connCh  chan struct{} // closed and replaced on each new connection
 	// logins are the sign-ins on this computer; they also hold the context that ends when Run returns.
 	logins *logins.Service
 	// updater takes signed releases from the broker.
@@ -117,23 +118,23 @@ func New(st *State, cfg Config, log *slog.Logger) (*Daemon, error) {
 	if cfg.HealthAfter == 0 {
 		cfg.HealthAfter = time.Minute
 	}
-	d := &Daemon{st: st, cfg: cfg, log: log, connCh: make(chan struct{})}
-	d.logins = logins.New(st.Dir, cfg.HarnessBins, log, loginsHost{d})
-	d.desks = desktops.New(cfg.SidecarCmd, cfg.HostScreenCmd, log, desktopsHost{d})
+	d := &Daemon{Link: link.New(st.DaemonURL, st.tlsConfig), st: st, cfg: cfg, log: log}
+	d.logins = logins.New(st.Dir, cfg.HarnessBins, log, d.Link)
+	d.desks = desktops.New(cfg.SidecarCmd, cfg.HostScreenCmd, log, d.Link)
 	d.runner = runner.New(runner.Config{
 		Dir: st.Dir, WorkDir: cfg.WorkDir, Repos: cfg.Repos, HarnessBins: cfg.HarnessBins, Self: cfg.Self, EgressRoots: cfg.EgressRoots,
 		IdleAfter: cfg.IdleAfter, Sandboxes: len(cfg.SidecarCmd) > 0, HostScreen: len(cfg.HostScreenCmd) > 0,
-	}, log, d.logins, d.desks, runnerHost{d})
+	}, log, d.logins, d.desks, d.Link)
 	d.coord = coordinator.New(coordinator.Config{
 		Self: cfg.Self, HarnessBins: cfg.HarnessBins, Home: filepath.Join(st.Dir, "coordinator"),
 		Clones: filepath.Join(st.Dir, "project", "repos"),
 	}, log)
 	d.editors = d.newEditors()
-	d.host = host.New(filepath.Join(st.Dir, "project"), d.call, log)
+	d.host = host.New(filepath.Join(st.Dir, "project"), d.Call, log)
 	d.host.Box = func() *ecdh.PrivateKey { return st.box }
 	d.host.Sign = func(msg []byte) []byte { return ed25519.Sign(st.key, msg) }
 	d.records = records.New(records.Config{Dir: filepath.Join(st.Dir, "records"), URL: cfg.RecordsURL, BinDir: cfg.RecordsBin, Opened: d.host.Open}, log)
-	d.updater = update.New(st.Dir, cfg.Self, cfg.HealthAfter, log, updateHost{d})
+	d.updater = update.New(st.Dir, cfg.Self, cfg.HealthAfter, log, d.Link, func() int { return d.runner.Count() + d.coord.Count() })
 	return d, nil
 }
 
@@ -148,8 +149,8 @@ func Facts(cfg Config) *pb.Machine {
 		Screen:   &pb.MachineScreen{Sandbox: len(cfg.SidecarCmd) > 0, Host: len(cfg.HostScreenCmd) > 0},
 		Hardware: hardware.Info(), Editor: editor.Offered(cfg.EditorCmd),
 	}
-	for _, n := range harness.Names() {
-		a, _ := harness.Get(n)
+	for _, n := range adapters.Names() {
+		a, _ := adapters.Get(n)
 		if bin := cfg.HarnessBins[n]; bin != "" {
 			m.Harnesses = append(m.Harnesses, n)
 		} else if a.Binary() == "" {
@@ -180,7 +181,7 @@ func osName() string {
 
 // Run keeps the broker connection up until ctx ends, or returns ErrUpdated once a new version took over.
 func (d *Daemon) Run(ctx context.Context) error {
-	d.logins.SetLife(ctx)
+	d.SetLife(ctx)
 	// A computer that hosted a project before opens its records at once; a new host opens them with its first turn.
 	if d.records.Exists() {
 		d.records.Ensure(ctx)
@@ -259,11 +260,7 @@ func (d *Daemon) session(ctx context.Context, next **update.Release) error {
 		return nil, wire.Errf("forbidden", "the daemon takes no requests")
 	}
 	err = conn.Serve(sctx)
-	d.mu.Lock()
-	if d.conn == conn {
-		d.conn = nil
-	}
-	d.mu.Unlock()
+	d.Dropped(conn)
 	select {
 	case u := <-got:
 		*next = &u
@@ -271,29 +268,6 @@ func (d *Daemon) session(ctx context.Context, next **update.Release) error {
 	default:
 	}
 	return err
-}
-
-// call sends a request on the current connection, waiting for one if the broker is away.
-func (d *Daemon) call(ctx context.Context, req *pb.Request) (*pb.Response, error) {
-	for {
-		d.mu.Lock()
-		c, ch := d.conn, d.connCh
-		d.mu.Unlock()
-		if c != nil {
-			res, err := c.Call(ctx, req)
-			var we *wire.Error
-			if err == nil || errors.As(err, &we) || ctx.Err() != nil {
-				return res, err
-			}
-			// Connection dropped mid-call: wait for the next one and retry.
-		}
-		select {
-		case <-ch:
-		case <-time.After(5 * time.Second):
-		case <-ctx.Done():
-			return nil, ctx.Err()
-		}
-	}
 }
 
 func (d *Daemon) onEvent(ctx context.Context, conn *wire.Conn, ev *pb.Event) {
@@ -304,7 +278,7 @@ func (d *Daemon) onEvent(ctx context.Context, conn *wire.Conn, ev *pb.Event) {
 		// Taken in order with what follows: a message for the run that comes next must find it.
 		d.runner.Start(ctx, k.RunAssigned)
 	case *pb.Event_Wake:
-		d.records.Ensure(d.logins.Life())
+		d.records.Ensure(d.Life())
 		go d.coord.RunWake(ctx, conn, k.Wake)
 	case *pb.Event_RelayRequest:
 		go d.relay(ctx, conn, k.RelayRequest)
@@ -333,11 +307,11 @@ func (d *Daemon) onEvent(ctx context.Context, conn *wire.Conn, ev *pb.Event) {
 	case *pb.Event_DiffGet:
 		go d.runner.Diff(context.WithoutCancel(ctx), k.DiffGet)
 	case *pb.Event_DaemonUpdate:
-		go d.updater.Offer(d.logins.Life(), k.DaemonUpdate)
+		go d.updater.Offer(d.Life(), k.DaemonUpdate)
 	case *pb.Event_CapabilityRun:
 		go d.capabilityRun(context.WithoutCancel(ctx), k.CapabilityRun)
 	case *pb.Event_ModelsProbe:
-		go d.logins.OnModelsProbe(d.logins.Life(), k.ModelsProbe)
+		go d.logins.OnModelsProbe(d.Life(), k.ModelsProbe)
 	case *pb.Event_EditorStart:
 		d.editors.Start(ctx, k.EditorStart)
 	case *pb.Event_EditorDial:
@@ -371,11 +345,7 @@ func (d *Daemon) hello(ctx context.Context, conn *wire.Conn, nonce string) {
 	}
 	// The broker knows no editor from before this connection.
 	d.editors.StopAll()
-	d.mu.Lock()
-	d.conn = conn
-	close(d.connCh)
-	d.connCh = make(chan struct{})
-	d.mu.Unlock()
+	d.Connected(conn)
 	d.log.Info("connected", "machine", d.st.MachineID, "version", common.Version)
 	d.updater.MarkHealthy()
 	go d.logins.OfferCodex()
@@ -403,44 +373,3 @@ func (d *Daemon) heartbeat(ctx context.Context, conn *wire.Conn, every time.Dura
 
 // ErrUpdated is what Run returns once a new version took over.
 var ErrUpdated = update.ErrUpdated
-
-// updateHost is what the updater needs from the daemon.
-type updateHost struct{ d *Daemon }
-
-func (h updateHost) HTTPClient() (*http.Client, string, error) { return h.d.httpClient() }
-
-func (h updateHost) Busy() int { return h.d.runner.Count() + h.d.coord.Count() }
-
-// desktopsHost is what desktops need from the daemon.
-type desktopsHost struct{ d *Daemon }
-
-func (h desktopsHost) Call(ctx context.Context, req *pb.Request) (*pb.Response, error) {
-	return h.d.call(ctx, req)
-}
-
-func (h desktopsHost) Life() context.Context { return h.d.logins.Life() }
-
-// loginsHost is what sign-ins need from the daemon.
-type loginsHost struct{ d *Daemon }
-
-func (h loginsHost) Call(ctx context.Context, req *pb.Request) (*pb.Response, error) {
-	return h.d.call(ctx, req)
-}
-
-// runnerHost is what runs need from the daemon.
-type runnerHost struct{ d *Daemon }
-
-func (h runnerHost) Call(ctx context.Context, req *pb.Request) (*pb.Response, error) {
-	return h.d.call(ctx, req)
-}
-
-func (h runnerHost) HTTPClient() (*http.Client, string, error) { return h.d.httpClient() }
-
-// httpClient talks to the broker's daemon port with this machine's certificate.
-func (d *Daemon) httpClient() (*http.Client, string, error) {
-	tc, err := d.st.tlsConfig()
-	if err != nil {
-		return nil, "", err
-	}
-	return &http.Client{Transport: reach.Transport(d.st.DaemonURL, tc), Timeout: 10 * time.Minute}, reach.Base(d.st.DaemonURL), nil
-}

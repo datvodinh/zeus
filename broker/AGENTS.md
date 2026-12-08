@@ -1,6 +1,6 @@
 # broker
 
-Go module `example.com/app/broker`: the broker binary (`cmd/broker`). Laid out by role, like thinkmay's `gateway/`:
+Go module `example.com/app/broker`: the broker binary (`cmd/broker`). Laid out by role:
 `internal/server` is the wiring (config, HTTP, housekeeping, the host adapters), `internal/gateway/` the edge (sockets,
 workspaces, relay, homes, editor, web), `internal/worker/` the background passes (standby, backup), `pkg/` the control
 side (auth, pairing, fleet, vault, lease, credentials, grants, logins, models, push, github). Imports `shared` and `project`,

@@ -26,6 +26,7 @@ import (
 	"example.com/app/shared/common"
 	pb "example.com/app/shared/gen/protocolv1"
 	"example.com/app/worker/daemon/internal/harness/procgroup"
+	"example.com/app/worker/daemon/internal/link"
 )
 
 // Updater takes a signed release the broker offers, swaps it in when the computer is idle, and rolls back if the
@@ -34,7 +35,9 @@ type Updater struct {
 	dir, self   string
 	healthAfter time.Duration
 	log         *slog.Logger
-	host        Host
+	link        *link.Link
+	// busy is how many runs are going: an update waits for none.
+	busy func() int
 
 	// mu guards updating; ready carries a checked release binary to the daemon's run loop.
 	mu       sync.Mutex
@@ -42,17 +45,9 @@ type Updater struct {
 	ready    chan Release
 }
 
-// Host is what the updater needs from the daemon.
-type Host interface {
-	// HTTPClient reaches the broker with the computer's certificate; the string is the base URL.
-	HTTPClient() (*http.Client, string, error)
-	// Busy is how many runs are going: an update waits for none.
-	Busy() int
-}
-
-// New makes an updater for the daemon binary at self, with its state in dir.
-func New(dir, self string, healthAfter time.Duration, log *slog.Logger, host Host) *Updater {
-	return &Updater{dir: dir, self: self, healthAfter: healthAfter, log: log, host: host, ready: make(chan Release, 1)}
+// New makes an updater for the daemon binary at self, with its state in dir. busy counts the runs going.
+func New(dir, self string, healthAfter time.Duration, log *slog.Logger, l *link.Link, busy func() int) *Updater {
+	return &Updater{dir: dir, self: self, healthAfter: healthAfter, log: log, link: l, busy: busy, ready: make(chan Release, 1)}
 }
 
 // Ready delivers a downloaded, checked release to try.
@@ -198,7 +193,7 @@ func (d *Updater) Offer(ctx context.Context, u *pb.DaemonUpdate) {
 		return
 	}
 	for {
-		busy := d.host.Busy()
+		busy := d.busy()
 		if busy == 0 {
 			break
 		}
@@ -220,7 +215,7 @@ func (d *Updater) Offer(ctx context.Context, u *pb.DaemonUpdate) {
 }
 
 func (d *Updater) fetchBinary(ctx context.Context, name, sum string) (string, error) {
-	c, base, err := d.host.HTTPClient()
+	c, base, err := d.link.HTTPClient()
 	if err != nil {
 		return "", err
 	}

@@ -25,11 +25,6 @@ import (
 	"example.com/app/worker/daemon"
 	"example.com/app/worker/daemon/internal/coordinator"
 	"example.com/app/worker/daemon/internal/egress"
-	_ "example.com/app/worker/daemon/internal/harness/adapters/acp"
-	_ "example.com/app/worker/daemon/internal/harness/adapters/claudecode"
-	_ "example.com/app/worker/daemon/internal/harness/adapters/codex"
-	_ "example.com/app/worker/daemon/internal/harness/adapters/computeruse"
-	_ "example.com/app/worker/daemon/internal/harness/adapters/script"
 	"example.com/app/worker/daemon/internal/hook"
 	"example.com/app/worker/daemon/internal/mcp"
 )

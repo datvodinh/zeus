@@ -82,7 +82,7 @@ new package had to join, and gave every program every dependency of every other.
 turns a crossing into a build error. The project side is its own module rather than part of either program because
 both run it.
 
-The broker is laid out like thinkmay's `gateway/`, by role rather than flat: binaries in `cmd/`, the wiring in
+The broker is laid out by role rather than flat: binaries in `cmd/`, the wiring in
 `internal/server/`, the edge (sockets, relay, tunnels, the web build) in `internal/gateway/`, background passes in
 `internal/worker/`, and the control-side features in `pkg/`. The daemon keeps the Go team's layout: the root package at
 the module root (the wiring), every feature a package under `internal/`. `project/` and `shared/` have no `internal/`,
@@ -126,8 +126,10 @@ worker/
   daemon/              the daemon: root package = the broker connection, pairing, state, capability commands
     cmd/daemon/  cmd/release/
     internal/
+      link/        the broker connection every part shares: Call, HTTPClient, Life
       runner/  desktops/  logins/  records/  host/  update/  files/  checkpoint/  egress/  hook/  mcp/  ...
-      harness/     the harness adapters (adapters/claudecode, codex, acp, computeruse, script)
+      harness/     the harness interface (Adapter, Process, Lister)
+        adapters/  the list of adapters (adapters.go) and each one: claudecode, codex, acp, computeruse, script
   sandbox/             the Python sandbox sidecar (not Go)
 ```
 
@@ -135,8 +137,8 @@ Every broker feature is its own package and `broker/internal/server` holds only 
 config, HTTP, housekeeping, phone pushes and the host adapters of the control side (`agents_host.go`: credentials and
 models; `fleet_host.go`: pairing and machines; `seam_host.go`: what the broker gives the project side). The host adapters
 of the project side are in `project/side`, one file per area (`threads.go`: threads, forge, the hub, sessions
-and chat; `projects.go`: projects and files). In the daemon, `update/`, `logins/`, `desktops/` and `runner/` are under `internal/`, which keeps the broker connection,
-pairing, state and the capability commands.
+and chat; `projects.go`: projects and files). In the daemon, `update/`, `logins/`, `desktops/` and `runner/` are under `internal/`; the root keeps pairing, state,
+the capability commands and the `Daemon` that joins the parts (Go below).
 
 How a feature package is cut out (`schedules` is the model):
 

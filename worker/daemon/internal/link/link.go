@@ -1,0 +1,99 @@
+// Package link is this computer's connection to the broker. The daemon embeds one Link and hands the same pointer
+// to every part that talks to the broker, so none of them needs an interface back to the daemon.
+package link
+
+import (
+	"context"
+	"crypto/tls"
+	"errors"
+	"net/http"
+	"sync"
+	"time"
+
+	"example.com/app/shared/common/reach"
+	"example.com/app/shared/common/wire"
+	pb "example.com/app/shared/gen/protocolv1"
+)
+
+// Link holds the current broker connection, the daemon's lifetime and how to reach the broker over HTTP.
+type Link struct {
+	url string
+	tls func() (*tls.Config, error)
+
+	mu     sync.Mutex
+	conn   *wire.Conn
+	connCh chan struct{} // closed and replaced on each new connection
+	life   context.Context
+}
+
+// New makes a link to the broker at url; tlsConfig presents the machine certificate.
+func New(url string, tlsConfig func() (*tls.Config, error)) *Link {
+	return &Link{url: url, tls: tlsConfig, connCh: make(chan struct{})}
+}
+
+// Connected makes conn the one calls go out on, and wakes the calls waiting for one.
+func (l *Link) Connected(conn *wire.Conn) {
+	l.mu.Lock()
+	l.conn = conn
+	close(l.connCh)
+	l.connCh = make(chan struct{})
+	l.mu.Unlock()
+}
+
+// Dropped forgets conn if it is still the current one.
+func (l *Link) Dropped(conn *wire.Conn) {
+	l.mu.Lock()
+	if l.conn == conn {
+		l.conn = nil
+	}
+	l.mu.Unlock()
+}
+
+// Call sends a request on the current connection, waiting for one if the broker is away.
+func (l *Link) Call(ctx context.Context, req *pb.Request) (*pb.Response, error) {
+	for {
+		l.mu.Lock()
+		c, ch := l.conn, l.connCh
+		l.mu.Unlock()
+		if c != nil {
+			res, err := c.Call(ctx, req)
+			var we *wire.Error
+			if err == nil || errors.As(err, &we) || ctx.Err() != nil {
+				return res, err
+			}
+			// Connection dropped mid-call: wait for the next one and retry.
+		}
+		select {
+		case <-ch:
+		case <-time.After(5 * time.Second):
+		case <-ctx.Done():
+			return nil, ctx.Err()
+		}
+	}
+}
+
+// HTTPClient talks to the broker's daemon port with this machine's certificate; the string is the base URL.
+func (l *Link) HTTPClient() (*http.Client, string, error) {
+	tc, err := l.tls()
+	if err != nil {
+		return nil, "", err
+	}
+	return &http.Client{Transport: reach.Transport(l.url, tc), Timeout: 10 * time.Minute}, reach.Base(l.url), nil
+}
+
+// SetLife gives the context that ends when the daemon stops.
+func (l *Link) SetLife(ctx context.Context) {
+	l.mu.Lock()
+	l.life = ctx
+	l.mu.Unlock()
+}
+
+// Life is that context, or the background one before the daemon runs.
+func (l *Link) Life() context.Context {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	if l.life == nil {
+		return context.Background()
+	}
+	return l.life
+}

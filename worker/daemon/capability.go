@@ -99,7 +99,7 @@ func (d *Daemon) capabilityRun(ctx context.Context, cr *pb.CapabilityRun) {
 	res.Call = cr.Call
 	cctx, cancel := context.WithTimeout(ctx, time.Minute)
 	defer cancel()
-	if _, err := d.call(cctx, &pb.Request{Params: &pb.Request_CapabilityResult{CapabilityResult: res}}); err != nil {
+	if _, err := d.Call(cctx, &pb.Request{Params: &pb.Request_CapabilityResult{CapabilityResult: res}}); err != nil {
 		d.log.Warn("capability result", "call", cr.Call, "err", err)
 	}
 }

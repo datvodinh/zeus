@@ -5,11 +5,11 @@
 package logins
 
 import (
-	"context"
 	"log/slog"
 	"sync"
 
 	pb "example.com/app/shared/gen/protocolv1"
+	"example.com/app/worker/daemon/internal/link"
 )
 
 // Service holds the sign-ins in flight on this computer.
@@ -17,15 +17,13 @@ type Service struct {
 	dir  string
 	bins map[string]string
 	log  *slog.Logger
-	host Host
+	link *link.Link
 
-	// mu guards flights (the device-code sign-ins in flight per harness), probing and life.
+	// mu guards flights (the device-code sign-ins in flight per harness) and probing.
 	mu      sync.Mutex
 	flights map[string]*SignIn
 	// probing marks harnesses whose model list is being read.
 	probing map[string]bool
-	// life ends when the daemon stops; sign-ins run under it.
-	life context.Context
 
 	// foundMu guards foundNow: which harnesses are signed in here, as WatchFound last read.
 	foundMu  sync.Mutex
@@ -33,31 +31,9 @@ type Service struct {
 	foundCh  chan struct{}
 }
 
-// Host is what sign-ins need from the daemon: a request to the broker on the current connection.
-type Host interface {
-	Call(ctx context.Context, req *pb.Request) (*pb.Response, error)
-}
-
 // New makes the service. dir is the daemon's state folder, bins the harness executables set by hand.
-func New(dir string, bins map[string]string, log *slog.Logger, host Host) *Service {
-	return &Service{dir: dir, bins: bins, log: log, host: host, foundCh: make(chan struct{}, 1)}
-}
-
-// SetLife gives the context sign-ins run under.
-func (d *Service) SetLife(ctx context.Context) {
-	d.mu.Lock()
-	d.life = ctx
-	d.mu.Unlock()
-}
-
-// Life is that context, or the background one before the daemon runs.
-func (d *Service) Life() context.Context {
-	d.mu.Lock()
-	defer d.mu.Unlock()
-	if d.life == nil {
-		return context.Background()
-	}
-	return d.life
+func New(dir string, bins map[string]string, log *slog.Logger, l *link.Link) *Service {
+	return &Service{dir: dir, bins: bins, log: log, link: l, foundCh: make(chan struct{}, 1)}
 }
 
 // Flights are the device-code sign-ins in flight.

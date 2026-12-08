@@ -9,6 +9,7 @@ import (
 
 	pb "example.com/app/shared/gen/protocolv1"
 	"example.com/app/worker/daemon/internal/harness"
+	"example.com/app/worker/daemon/internal/harness/adapters"
 	"example.com/app/worker/daemon/internal/harness/adapters/codex"
 )
 
@@ -39,7 +40,7 @@ func (d *Service) OnModelsProbe(ctx context.Context, m *pb.ModelsProbe) {
 	out.Models, out.CliVersion, out.Login = models, version, login
 	rctx, cancel := context.WithTimeout(ctx, 30*time.Second)
 	defer cancel()
-	if _, err := d.host.Call(rctx, &pb.Request{Params: &pb.Request_ModelsReport{ModelsReport: &pb.ModelsReport{Models: out}}}); err != nil {
+	if _, err := d.link.Call(rctx, &pb.Request{Params: &pb.Request_ModelsReport{ModelsReport: &pb.ModelsReport{Models: out}}}); err != nil {
 		d.log.Warn("models report", "harness", m.Harness, "err", err)
 	}
 }
@@ -53,7 +54,7 @@ var (
 // key from the daemon's environment (api_key).
 func (d *Service) listModels(ctx context.Context, h string) (models []*pb.ModelInfo, version, login string, err error) {
 	login = "subscription"
-	a, err := harness.Get(h)
+	a, err := adapters.Get(h)
 	if err != nil {
 		return nil, "", login, err
 	}

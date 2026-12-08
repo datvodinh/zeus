@@ -20,17 +20,16 @@ import (
 	"example.com/app/worker/daemon/internal/harness/procgroup"
 )
 
-func init() { harness.Register(adapter{}) }
+// Adapter is this harness's adapter.
+type Adapter struct{}
 
-type adapter struct{}
-
-func (adapter) Name() string   { return "script" }
-func (adapter) Binary() string { return "sh" }
+func (Adapter) Name() string   { return "script" }
+func (Adapter) Binary() string { return "sh" }
 
 // maxOutput keeps the log readable; the tail is what matters on failure.
 const maxOutput = 64 << 10
 
-func (adapter) Start(ctx context.Context, s harness.Spec) (harness.Process, error) {
+func (Adapter) Start(ctx context.Context, s harness.Spec) (harness.Process, error) {
 	bin := s.Binary
 	if bin == "" {
 		bin = "sh"
