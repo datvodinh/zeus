@@ -84,10 +84,11 @@ them. `tools/lint/lint.sh` runs them all; the rules live in each tool's own conf
 | Protobuf (`proto/`) | buf format | buf lint (`STANDARD`), buf breaking (`PACKAGE`) | `proto/buf.yaml` |
 | Workflows (`.github/workflows/`) | | actionlint | |
 | Colors (`design/tokens.json`, Swift, CSS, TSX) | | `tools/lint/colors.mjs`: the token table keeps its contrast in dark and in light, and no color is written outside the theme ([colors](../product/design/design_system/02_colors_and_typography.md#color-system)) | `tools/lint/colors.mjs` |
+| Comments and docs (every language, `*.md`) | | `tools/lint/comments.mjs`: the rules in [Comments](#comments), on added lines only | `tools/lint/comments.mjs` |
 
 ```sh
 mise run lint                # every lane, check only
-mise run lint go ts          # the lanes named: go rust ts python proto swift actions colors
+mise run lint go ts          # the lanes named: go rust ts python proto swift actions colors comments
 mise run lint:fix            # rewrite what the tools can fix (formatting and safe lint fixes)
 ```
 
@@ -101,6 +102,25 @@ How it is enforced (pull requests run no checks on GitHub, [ci.md](ci.md)):
   with a warning, and so is the Go lane when golangci-lint was built with an older Go than `services/go.mod` asks
   for (it cannot load the module); the Swift lane runs on a Mac only (`gh workflow run apple.yml -f lint=true` from anywhere).
 - `ci.yml` (manual) runs every lane, and `mise run check` includes `mise run lint`.
+
+### Comments
+
+Comment only what the code cannot say: an edge case, an ordering that matters, a workaround, why this and not the
+obvious thing. Say why, never what; a name, a signature or a small helper is the explanation. The `comments` lane
+enforces the rest, with the rule ID it prints:
+
+| ID | Rule | Applies to |
+| --- | --- | --- |
+| COMMENT001 | At most 3 comment lines in a row, doc comments included. Anything longer goes in `docs/` | every code file |
+| JSX001 | No `{/* ... */}` in markup: name a subcomponent or a variable instead | `*.tsx`, `*.jsx` |
+| NARRATE001 | A comment does not narrate the change (`added for X`, `was previously Y`); git records that. Warning only | every code file |
+| DOC001 | Docs are English. Sample data goes in `code`, a fenced block, or a line marked `<!-- non-english-ok -->` | `*.md` |
+| ABSPATH001 | No path in one person's home folder (`/Users/<name>/`); placeholders such as `/home/me` pass | `*.md` |
+
+Each rule judges only the lines a change adds: the commit's at pre-commit, the branch's against `origin/main` at
+push and in `mise run lint`. More than 200 comment runs over the cap predate the rule and stay until someone edits
+them; a line added to one makes the whole run yours, so bring it to the cap then. Directives (`//nolint`,
+`// swiftlint:`, `# noqa`, `-- +goose`, ...) do not count as comment lines. Generated code is skipped.
 
 Rules of the rules:
 

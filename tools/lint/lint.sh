@@ -1,17 +1,7 @@
 #!/bin/sh
 # Lint and format checks for every language, one lane per language (docs/engineering/development.md, Lint and format).
-#
-#   tools/lint/lint.sh                  every lane
-#   tools/lint/lint.sh go ts            the lanes named: go rust ts python proto swift actions colors
-#   tools/lint/lint.sh --staged         the lanes of the staged files, fast checks only (the pre-commit hook)
-#   tools/lint/lint.sh --changed [ref]  the lanes changed since ref, default origin/main (the pre-push hook)
-#   tools/lint/lint.sh --fix [lanes]    rewrite what the tools can fix (formatting, safe lint fixes)
-#
-# Fast checks are the formatters and the linters that take a second (Oxlint, Biome, Ruff, Buf, gofumpt, rustfmt).
-# The full run adds golangci-lint and clippy, which compile the code. A lane whose tool is not installed (or, for
-# golangci-lint, built with an older Go than the module asks for) is skipped with a warning, so a machine without
-# the Go or Swift toolchain can still commit to the other lanes;
-# `mise install` gives a machine every tool, and the manual ci workflow runs every lane.
+# lint.sh [lanes] | --staged (pre-commit, fast checks) | --changed [ref] (pre-push) | --fix [lanes]
+# Lanes: go rust ts python proto swift actions colors comments. A lane whose tool is missing is skipped with a warning.
 set -u
 root="$(git rev-parse --show-toplevel)"
 cd "$root" || exit 1
@@ -23,11 +13,11 @@ while [ $# -gt 0 ]; do
     --changed)
       mode=changed
       if [ $# -gt 1 ] && [ "${2#-}" = "$2" ]; then
-        case "$2" in go | rust | ts | python | proto | swift | actions | colors) ;; *) base="$2" && shift ;; esac
+        case "$2" in go | rust | ts | python | proto | swift | actions | colors | comments) ;; *) base="$2" && shift ;; esac
       fi
       ;;
     --fix) fix=1 ;;
-    go | rust | ts | python | proto | swift | actions | colors) lanes="$lanes $1" ;;
+    go | rust | ts | python | proto | swift | actions | colors | comments) lanes="$lanes $1" ;;
     *) echo "lint: unknown argument $1" >&2 && exit 2 ;;
   esac
   shift
@@ -41,6 +31,9 @@ lanes_of() {
     # Colors: the tokens, and every file that could write a color outside the theme (tools/lint/colors.mjs).
     case "$f" in
       design/tokens.json | tools/lint/colors.mjs | apps/apple/*.swift | packages/ui/src/* | apps/client/src/* | apps/client/index.html) add colors ;;
+    esac
+    case "$f" in
+      *.go | *.rs | *.ts | *.tsx | *.js | *.jsx | *.mjs | *.cjs | *.swift | *.kt | *.proto | *.py | *.sh | *.toml | *.yml | *.yaml | *.sql | *.css | *.md) add comments ;;
     esac
     case "$f" in
       *.swift | apps/apple/.swiftlint.yml | apps/apple/.swift-format) add swift ;;
@@ -57,7 +50,7 @@ lanes_of() {
 
 if [ -z "$lanes" ]; then
   case "$mode" in
-    all) lanes="go rust ts python proto swift actions colors" ;;
+    all) lanes="go rust ts python proto swift actions colors comments" ;;
     staged) lanes="$(git diff --cached --name-only --diff-filter=ACMR | lanes_of)" ;;
     changed)
       git rev-parse --verify -q "$base" >/dev/null || base="$(git rev-list --max-parents=0 HEAD | tail -1)"
@@ -150,6 +143,11 @@ for lane in $lanes; do
     colors)
       has node || { skip colors node; continue; }
       run colors node tools/lint/colors.mjs
+      ;;
+    comments)
+      has node || { skip comments node; continue; }
+      # Only lines a change adds are judged: the commit's at pre-commit, the branch's against $base otherwise.
+      if [ $fix = 1 ]; then :; elif fast; then run comments node tools/lint/comments.mjs --staged; else run comments node tools/lint/comments.mjs "$base"; fi
       ;;
     actions)
       has actionlint || { skip actions actionlint; continue; }

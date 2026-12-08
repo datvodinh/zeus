@@ -56,6 +56,8 @@ mise run //apps/apple:open   # macOS only: build core, generate Xcode project
 - Lint and format (`docs/engineering/development.md`): every language has a formatter and a strict linter, and the git hooks
   refuse a commit or push that breaks them (`mise run lint`, `mise run lint:fix`). Fix a finding; silence one only on
   its own line with the reason, and never switch a rule off to get a change through.
+- Comments (`docs/engineering/development.md`, Comments): only the why the code cannot say, at most 3 lines in a row,
+  none in JSX markup, none narrating the change. Docs are English. The `comments` lint lane checks the lines you add.
 - No secrets in the repo. Apple signing and App Store Connect keys come from environment variables only.
 - Each top folder has a short CLAUDE.md with its own commands.
 - Docs ship with the change: update the page in `docs/product/` or `docs/engineering/` that describes the behavior, and
