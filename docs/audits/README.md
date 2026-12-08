@@ -22,3 +22,9 @@ and reviews are audits too. An audit made inside a project stays in that project
 | --- | --- | --- |
 | 2026-11-23 | [harness_cli_output_2026-11-23](harness_cli_output_2026-11-23.md) | What each harness CLI actually emits, recorded before the adapters were written. Moved here from `docs/spikes/week0.md` on 2026-12-06 |
 | 2026-12-06 | [git_source_of_truth_2026-12-06](git_source_of_truth_2026-12-06.md) | ADR 0009 checked rule by rule against the code and a live install: none of it is built, where each kind of state is today, and six differences the gaps list did not have |
+| 2026-12-07 | [openbot_worker_overview_2026-12-07](openbot_worker_overview_2026-12-07.md) | Our worker compared with OpenBot's at the worker level only: scope, method, summary, and the five parts below |
+| 2026-12-07 | [openbot_worker_harnesses_2026-12-07](openbot_worker_harnesses_2026-12-07.md) | How each side starts and talks to agent CLIs: transports, sessions, stalls, steering, effort, subagents |
+| 2026-12-07 | [openbot_worker_tools_2026-12-07](openbot_worker_tools_2026-12-07.md) | The tools each side gives agents and how they reach each CLI; outside MCP servers; questions; permission requests |
+| 2026-12-07 | [openbot_worker_isolation_2026-12-07](openbot_worker_isolation_2026-12-07.md) | Files, network, OS user, environment, agent homes, sign-ins and keys, local attack surface |
+| 2026-12-07 | [openbot_worker_screens_2026-12-07](openbot_worker_screens_2026-12-07.md) | Computer use, watching and driving from another device, browser control |
+| 2026-12-07 | [openbot_worker_runtime_2026-12-07](openbot_worker_runtime_2026-12-07.md) | The host process: connecting, crash recovery, updates, state, moving work, machine reporting |
