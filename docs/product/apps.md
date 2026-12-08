@@ -9,8 +9,8 @@ component contracts in `design/components.json`.
 | --- | --- | --- |
 | iPhone and iPad | `apps/apple` (SwiftUI, Tuist), target `App`, plus `Widgets` | Current priority; TestFlight on every merge to `main` |
 | Mac | `apps/apple`, the same `App` sources for macOS 26, with its own window in `App/Sources/App/Mac` | Being built to `mac-spec.md` v1.0 ([The Mac window](#the-mac-window)); compiled on the Mac runner and seen only in background pictures (`docs/engineering/ci.md`, The Mac app's pictures) |
-| Web | `apps/client` (Vite + React), served by the broker at `/` | Full flows; also the desktop frontend |
-| Windows and Linux desktop | `apps/desktop/src-tauri` (Tauri 2) | A thin shell around the web build; paused |
+| Web | `apps/pwa/app` (Vite + React), served by the broker at `/` | Full flows; also the desktop frontend |
+| Windows and Linux desktop | `apps/pwa/desktop/src-tauri` (Tauri 2) | A thin shell around the web build; paused |
 | Landing page | `apps/landing` (Vite + React) | A static site, one app with two routes that show the product: the main page at `/` and the page for business readers at `/team` ([The landing page](#the-landing-page)); not served by the broker; deployed to Cloudflare by hand ([Deploying the landing page](#deploying-the-landing-page)) |
 
 ## The landing page
@@ -169,7 +169,7 @@ It is exposed as:
 
 - **UniFFI** for Swift (`crates/ffi`, built into `apps/apple/Shared/CoreFFI.xcframework` by `cargo xtask apple`);
 - **wasm-bindgen** for the browser (`crates/wasm`, loaded by `@app/client`);
-- Tauri commands (`apps/desktop/src-tauri`): only `core_version` today; the desktop uses the wasm build like the web.
+- Tauri commands (`apps/pwa/desktop/src-tauri`): only `core_version` today; the desktop uses the wasm build like the web.
 
 Golden streams in `proto/testdata` exercise the fold.
 
@@ -191,11 +191,11 @@ latest message (`project.list {archived: true}` lists the archived ones), and th
 
 ## Web app
 
-- `packages/protocol` (generated types), `packages/tokens` (CSS variables from `design/tokens.json`),
-  `packages/client` (the socket, auth helpers and the wasm core behind one TypeScript API), `packages/ui` (React
+- `apps/pwa/packages/protocol` (generated types), `apps/pwa/packages/tokens` (CSS variables from `design/tokens.json`),
+  `apps/pwa/packages/client` (the socket, auth helpers and the wasm core behind one TypeScript API), `apps/pwa/packages/ui` (React
   components generated against `design/components.json`). `@app/ui` never imports `@app/client`
   (Oxlint rule).
-- `apps/client/src/features/<name>/` (one screen, detail or sheet per file): onboarding, projects, chat, threads, thread, inbox, library, schedules, machines,
+- `apps/pwa/app/src/features/<name>/` (one screen, detail or sheet per file): onboarding, projects, chat, threads, thread, inbox, library, schedules, machines,
   credentials, settings, search.
 - **The wide window is the Mac app's window** (`app/mac/`, owner's choice 2026-12-07: "exact Mac copy"). At 700 px
   and wider the web draws the Mac's three columns: the sidebar (306, `MacSidebar.tsx`), the main column and the pane
@@ -434,7 +434,7 @@ Structure, look and navigation are in `apps/apple/README.md`. How they talk to t
   with the phrase sheet shown once (`components/backup/PhraseSheet.tsx`, `Features/Settings/PhraseSheet.swift`).
   The Coordinator page has the Backup row and, when the project's computer is away and a backup exists, Restore To
   with the phrase (`components/backup/RestoreSheet.tsx`, `Features/Projects/RestoreSheet.swift`). No screen keeps
-  the words. Tests: `e2e/web/tests/machines/backup.spec.ts`, `e2e/apple/Tests/Projects/BackupTests.swift`.
+  the words. Tests: `apps/pwa/e2e/tests/machines/backup.spec.ts`, `e2e/apple/Tests/Projects/BackupTests.swift`.
 - **New Project (component 54, contract 20):** `Features/NewProject/`, one form in a full-height sheet, on a page in
   first run and in a 576 sheet on the Mac. `ProjectDraft` holds what it collects: a Mochi no other project uses, the
   name, the coordinator's computer and the repositories. `MochiRow` is the iPhone's row (native scrolling that snaps,

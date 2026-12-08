@@ -92,8 +92,10 @@ jobs:
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
       - uses: jdx/mise-action@5228313ee0372e111a38da051671ca30fc5a96db # v3
-      - run: mise run //packages:check
-      - run: pnpm --filter client build
+      - run: mise run //apps/pwa:check
+      - run: mise run //apps/landing:check
+      - run: mise run //tools:check
+      - run: pnpm --dir apps/pwa --filter client build
 
   python:
     needs: changes

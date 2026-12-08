@@ -13,10 +13,8 @@ tests are end-to-end only (`e2e/`).
 | `services/` | One Go module: `cmd/broker`, `cmd/daemon`, `internal/*`; migrations and queries in `internal/db` | go, sqlc, goose |
 | `sidecars/sandbox/` | Python sandbox sidecar (stdio JSON-RPC over Cua). No keys | uv |
 | `crates/` | `protocol`, `client-core`, `ffi` (UniFFI), `wasm`, `xtask` | Cargo |
-| `packages/` | `@app/protocol`, `@app/tokens`, `@app/client`, `@app/ui` | pnpm |
-| `apps/client/` | Web app and PWA; also the desktop frontend | Vite + React |
-| `apps/landing/` | The public landing page, a static site | Vite + React |
-| `apps/desktop/` | Tauri 2 shell for Windows and Linux | Tauri |
+| `apps/pwa/` | Every web client, one pnpm workspace: `app/` (web app and PWA, also the desktop frontend), `packages/` (`@app/protocol`, `@app/tokens`, `@app/client`, `@app/ui`), `desktop/` (Tauri 2 shell for Windows and Linux), `e2e/` (Playwright) | pnpm, Vite + React, Tauri |
+| `apps/landing/` | The public landing page, a static site; its own pnpm project | Vite + React |
 | `apps/apple/` | iPhone, iPad, Mac app + Widgets; `Shared` Swift package | Tuist |
 | `deploy/` | Dev stack `compose.yaml` and production stack `prod/` (broker, Postgres, OpenBao, S3, Caddy), the broker's Dockerfile | Docker |
 | `tools/` | `affected` (CI lanes), `lint` (lint and format, every language), `structure` (structure check), `docs` (docs check, diagrams), `rename` (product.json), `publish` (public snapshot), `gen-components` | |
@@ -43,10 +41,10 @@ mise run //apps/apple:open   # macOS only: build core, generate Xcode project
 - Wire types change only in `proto/`, then `mise run gen`. A plain HTTP route outside the sockets changes its OpenAPI
   spec in `proto/openapi/` in the same pull request: every e2e broker checks itself and its clients against it
   (`docs/engineering/openapi.md`). Never hand-edit `services/gen`, `crates/protocol/src/gen`,
-  `packages/protocol/src/gen`, `packages/tokens/tokens.gen.css`, `*.gen.ts`, `*.gen.swift`, `Shared/Sources/CoreFFI/gen` or `internal/db/gen/store`.
+  `apps/pwa/packages/protocol/src/gen`, `apps/pwa/packages/tokens/tokens.gen.css`, `*.gen.ts`, `*.gen.swift`, `Shared/Sources/CoreFFI/gen` or `internal/db/gen/store`.
 - A contract change is one pull request: edit `proto/` or `design/`, run gen, update every platform.
 - Import boundaries are enforced by depguard and Oxlint. Only `lease` imports `vault`; harness adapters never
-  import broker or daemon code; `@app/ui` never imports `@app/client`; in `apps/client` a feature never imports
+  import broker or daemon code; `@app/ui` never imports `@app/client`; in `apps/pwa/app` a feature never imports
   another feature and the shell uses a feature only through its `index.ts`.
 - Structure (`docs/engineering/structure.md`): group code by feature, one main thing per file, at most 500 lines a file
   and 15 source files a folder. New code goes where the target layout puts it, in a new file: a file on
@@ -68,7 +66,7 @@ mise run //apps/apple:open   # macOS only: build core, generate Xcode project
   changes, rewrite that page; git keeps what it said before.
 - Never edit an existing file in `docs/audits/` or `docs/projects/finished/`: they are point in time and the pre-commit
   hook refuses it. A correction is a new dated audit; a finished project is reopened by moving it back out.
-- Tests are end-to-end only (`e2e/go`, `e2e/web`, `e2e/apple`): no unit tests. A change ships with the e2e test that drives it.
+- Tests are end-to-end only (`e2e/go`, `apps/pwa/e2e`, `e2e/apple`): no unit tests. A change ships with the e2e test that drives it.
   The one exception: a bug fix also ships with a property test for the rule it restored (`*_prop_test.go`, `docs/engineering/property-tests.md`).
 - Pull requests and merges run only release and deploy (`release.yml`; Xcode Cloud uploads the iPhone app to TestFlight,
   so never dispatch `testflight.yml` after a merge). Before pushing, run the

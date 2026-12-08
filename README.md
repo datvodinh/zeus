@@ -170,7 +170,7 @@ mise run //deploy:up                                             # Postgres, S3,
 go build -o bin/ ./services/cmd/...                              # broker, daemon
 pnpm --filter @app/client wasm && pnpm --filter client build     # the web app
 
-bin/broker -web apps/client/dist -downloads downloads            # prints a setup link: open it to become the owner
+bin/broker -web apps/pwa/app/dist -downloads downloads            # prints a setup link: open it to become the owner
 ```
 
 Then, in the app, open Machines, choose Add, and run the command it shows on each computer you want to pair. There
@@ -205,9 +205,8 @@ does, from sandboxing outside Linux to installing the daemon as a service.
 | `services/` | Broker and daemon (one Go module) |
 | `crates/` | Wire types, the shared client core, its Swift and wasm bindings |
 | `apps/apple/` | iPhone, iPad and Mac app, Widgets and Live Activity (SwiftUI) |
-| `apps/client/`, `apps/desktop/` | Web app (React) and the Tauri shell around it |
+| `apps/pwa/` | Web app (React), the Tauri shell around it, their shared packages and Playwright tests |
 | `apps/landing/` | The public landing page |
-| `packages/` | `@app/protocol`, `@app/tokens`, `@app/client`, `@app/ui` |
 | `proto/`, `contract/`, `design/` | The wire schema, the interaction contract and the design tokens everything is generated from |
 | `sidecars/sandbox/` | The computer-use desktop sidecar |
 | `e2e/` | End-to-end tests: real binaries, fake agent CLIs that speak the real protocols |

@@ -15,5 +15,5 @@ name="$(jq -r .displayName product.json)"
 sed -i "s#getString(default: \"io\.[^\"]*\")#getString(default: \"${prefix}\")#; s#displayName.getString(default: \"[^\"]*\")#displayName.getString(default: \"${name}\")#" apps/apple/Project.swift
 tmp="$(mktemp)"
 jq --arg n "$name" --arg id "${prefix}.desktop" '.productName=$n | .identifier=$id | .app.windows[0].title=$n' \
-  apps/desktop/src-tauri/tauri.conf.json > "$tmp" && mv "$tmp" apps/desktop/src-tauri/tauri.conf.json
+  apps/pwa/desktop/src-tauri/tauri.conf.json > "$tmp" && mv "$tmp" apps/pwa/desktop/src-tauri/tauri.conf.json
 echo "bundle prefix: $prefix, display name: $name"

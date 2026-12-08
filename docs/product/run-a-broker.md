@@ -28,7 +28,7 @@ flowchart LR
 mise install
 mise run //deploy:up                       # Postgres (127.0.0.1:54329), SeaweedFS, OpenBao, LiveKit (127.0.0.1:7880)
 go build -o bin/ ./services/cmd/...        # broker, daemon, release
-pnpm --filter @app/client wasm && pnpm --filter client build   # web app in apps/client/dist
+pnpm --filter @app/client wasm && pnpm --filter client build   # web app in apps/pwa/app/dist
 ```
 
 Build daemons for each OS and architecture you pair into one downloads folder, named `daemon-<os>-<arch>[.exe]`
@@ -252,7 +252,7 @@ another VPN (for example Cloudflare WARP) may not resolve the tailnet name: add 
 ### The trial broker
 
 The trial broker for the apps runs on the build server: the HTTP listener on `127.0.0.1:8890`, published on the
-tailnet with `tailscale serve --https=8443`, the web app from `apps/client/dist`, and a daemon beside it that hosts the coordinators. The
+tailnet with `tailscale serve --https=8443`, the web app from `apps/pwa/app/dist`, and a daemon beside it that hosts the coordinators. The
 Apple apps list its host as the default passkey and associated-domains host (`brokerHosts` in
 `apps/apple/Project.swift`; set `TUIST_BROKER_HOSTS` to build for another broker).
 

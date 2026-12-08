@@ -128,7 +128,7 @@ var projectAvatars = []string{${avatarKeys.map((k) => `"${k}"`).join(", ")}}
 `;
 
 const out = [
-  ["packages/ui/src/project-icons.gen.ts", ts],
+  ["apps/pwa/packages/ui/src/project-icons.gen.ts", ts],
   ["apps/apple/Shared/Sources/Components/ProjectLook.gen.swift", swift],
   ["services/internal/project/projects/icons.gen.go", go],
 ];

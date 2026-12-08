@@ -10,7 +10,7 @@ Thanks for looking. A few rules here differ from most projects, so read these fi
 
 ## The rules that surprise people
 
-- **Tests are end-to-end only** (`e2e/go`, `e2e/web`, `e2e/apple`). There are no unit tests. A change ships with the
+- **Tests are end-to-end only** (`e2e/go`, `apps/pwa/e2e`, `e2e/apple`). There are no unit tests. A change ships with the
   end-to-end test that drives it. The one exception is a property test for each fixed bug
   ([`docs/engineering/property-tests.md`](docs/engineering/property-tests.md)).
 - **Docs ship with the change.** Update the page in `docs/` that describes the behavior, and `docs/engineering/gaps.md` when you

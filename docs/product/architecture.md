@@ -10,8 +10,8 @@
 | Harness adapters | `services/internal/harness/adapters/{claudecode,codex,acp,computeruse,script}` | Inside the daemon | Start one harness and map its native stream to protocol events |
 | Sandbox sidecar | `sidecars/sandbox` (Python, uv) | On computer machines, started by the daemon per run | Boots a Cua desktop and drives it over stdio JSON-RPC; publishes the screen to LiveKit. Holds no keys |
 | Client core | `crates/client-core` (Rust), `crates/ffi` (UniFFI), `crates/wasm` | Inside every app | Folds stream events into state and builds view models |
-| Web app | `apps/client` (Vite + React), `packages/*` | Browser; served by the broker at `/` | The UI on the web, and the desktop frontend |
-| Desktop shell | `apps/desktop/src-tauri` (Tauri 2) | Windows and Linux | Wraps the web build |
+| Web app | `apps/pwa/app` (Vite + React), `apps/pwa/packages/*` | Browser; served by the broker at `/` | The UI on the web, and the desktop frontend |
+| Desktop shell | `apps/pwa/desktop/src-tauri` (Tauri 2) | Windows and Linux | Wraps the web build |
 | Apple apps | `apps/apple` (SwiftUI, Tuist) | iPhone, iPad, Mac | Native UI over the same core |
 | Postgres | `deploy/compose.yaml`, `deploy/prod` | Next to the broker | All durable state |
 | OpenBao (optional) | `deploy/compose.yaml`, `deploy/prod` | Next to the broker | Holds the keys that seal stored credentials, the machine CA's key, and the broker's own secrets |
@@ -510,7 +510,7 @@ project's chat in your time zone (`daemon/host/restoredline.go`). That time is t
 ## Wire protocol
 
 Hand-written schema: `proto/protocol/v1` (package `protocol.v1`). Generated into Go (`services/gen`), Rust
-(`crates/protocol`), TypeScript (`packages/protocol`) and Swift (`apps/apple/Shared/Sources/Wire/gen`). The socket
+(`crates/protocol`), TypeScript (`apps/pwa/packages/protocol`) and Swift (`apps/apple/Shared/Sources/Wire/gen`). The socket
 carries **protojson** text frames. The plain HTTP routes outside the sockets (sign-in, files, checkpoints, pairing,
 install) are specified in OpenAPI, `proto/openapi/app.yaml` and `daemon.yaml`, and every e2e test checks the broker
 and its clients against them ([openapi.md](../engineering/openapi.md)).

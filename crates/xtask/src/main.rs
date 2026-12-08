@@ -33,7 +33,7 @@ fn main() -> ExitCode {
     }
 }
 
-/// Builds crates/wasm for the browser and writes the bindings to packages/client/wasm.
+/// Builds crates/wasm for the browser and writes the bindings to apps/pwa/packages/client/wasm.
 fn wasm(root: &Path) -> bool {
     let built = run(Command::new("cargo")
         .args([
@@ -49,7 +49,7 @@ fn wasm(root: &Path) -> bool {
         return false;
     }
     let input = target_dir(root).join("wasm32-unknown-unknown/release/wasm.wasm");
-    let out = root.join("packages/client/wasm");
+    let out = root.join("apps/pwa/packages/client/wasm");
     run(Command::new("wasm-bindgen")
         .arg(&input)
         .args(["--target", "web", "--out-name", "core", "--out-dir"])

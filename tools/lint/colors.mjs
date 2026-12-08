@@ -76,9 +76,9 @@ const files = execFileSync(
     "apps/apple/App/Sources",
     "apps/apple/Widgets/Sources",
     "apps/apple/Shared/Sources",
-    "packages/ui/src",
-    "apps/client/src",
-    "apps/client/index.html",
+    "apps/pwa/packages/ui/src",
+    "apps/pwa/app/src",
+    "apps/pwa/app/index.html",
   ],
   { cwd: root, encoding: "utf8" },
 )

@@ -5,7 +5,7 @@ import XCTest
 // swiftlint:disable line_length
 
 /// A code host with a project, a machine that has its repository, and pull requests as GitHub would answer them, as in
-/// e2e/web/support/git.ts.
+/// apps/pwa/e2e/support/git.ts.
 extension Broker {
     /// Sets a pull request on the stand-in code host, as someone there would.
     func pull(_ id: String, _ pull: JSON) async throws {

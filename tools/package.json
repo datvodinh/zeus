@@ -3,12 +3,18 @@
   "description": "Repo tools: token and component generators, parity check.",
   "private": true,
   "type": "module",
+  "packageManager": "pnpm@12.23.0",
   "scripts": {
     "gen:tokens": "style-dictionary build --config ../design/style-dictionary.config.mjs",
     "gen:components": "node gen-components/gen-components.mjs",
-    "gen:icons": "node gen-icons/gen-icons.mjs"
+    "gen:icons": "node gen-icons/gen-icons.mjs",
+    "lint": "oxlint && biome check .",
+    "lint:fix": "oxlint --fix && biome check --write ."
   },
   "devDependencies": {
-    "style-dictionary": "catalog:"
+    "@biomejs/biome": "2.6.8",
+    "oxlint": "1.95.0",
+    "oxlint-tsgolint": "7.0.2009",
+    "style-dictionary": "5.8.0"
   }
 }

@@ -1,0 +1,6 @@
+[tasks.install]
+run = "pnpm install --frozen-lockfile=false"
+
+[tasks.check]
+depends = ["install"]
+run = ["pnpm --filter @app/client wasm", "pnpm exec oxlint", "pnpm exec biome check .", "pnpm typecheck"]

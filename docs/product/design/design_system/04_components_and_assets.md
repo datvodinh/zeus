@@ -3,7 +3,7 @@
 ## The component set
 
 `design/components.json` freezes each component's name, props and states, and `mise run gen` writes the contract
-for React (`packages/ui/src/contract.gen.ts`) and Swift. A new shared component is added there first. Navigation,
+for React (`apps/pwa/packages/ui/src/contract.gen.ts`) and Swift. A new shared component is added there first. Navigation,
 sheets, the tab bar, the sidebar and toolbars are not in the set: they stay the platform's own.
 
 | Group | Components |
@@ -106,7 +106,7 @@ and Always Allow on Dev with a rule sheet. Approving shows an Undo toast.
 
 - Icons appear only on tabs, toolbar buttons, disclosure chevrons and status marks. A row or a button with a label
   has no icon.
-- Apple platforms use SF Symbols; the web uses Lucide (`packages/ui/src/icons.ts`).
+- Apple platforms use SF Symbols; the web uses Lucide (`apps/pwa/packages/ui/src/icons.ts`).
 - A project icon is a neutral key on the wire (`design/icons.json`): database, table, globe, box, bolt, pin, timer,
   gift, doc, chart, each mapped to one SF Symbol and one Lucide icon, in one of seven colors.
 

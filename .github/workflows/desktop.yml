@@ -21,7 +21,7 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf
-      - run: pnpm install --frozen-lockfile
+      - run: pnpm --dir apps/pwa install --frozen-lockfile
       - run: cargo clippy -p desktop -- -D warnings
       # Unsigned until signing is set up (Windows: Trusted Signing; see the release workflow).
-      - run: pnpm --filter desktop build
+      - run: pnpm --dir apps/pwa --filter desktop build

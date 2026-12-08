@@ -29,7 +29,7 @@ There are two surfaces. Pick the one you are working on before reading further:
 | Reference boards | `design/boards/`, `design/prototype/` | HTML boards every screen is checked against. Reference, not app code |
 | Web app first screens | `design/web-p1-guide.md` | The guide the first web screens were built from. Where it and these pages differ, these pages are current |
 | The Apple apps' design code | `apps/apple/Shared/Sources/DesignSystem` | `Theme`, cells, controls, chips, presence, Mochi, text size. Its API is in `apps/apple/README.md`, Look |
-| The web's design code | `packages/ui/src/styles`, `packages/ui/src/components` | `theme.css` holds both modes |
+| The web's design code | `apps/pwa/packages/ui/src/styles`, `apps/pwa/packages/ui/src/components` | `theme.css` holds both modes |
 | A project's prototype | `docs/projects/<name>/prototype/` | HTML built from the tokens, reviewed before app code ([framework](../../projects/framework.md#stage-2-design)) |
 
 The design system's own spec (`implementation-spec.md`, v3.1) and the full canvas are kept outside the repo, in the

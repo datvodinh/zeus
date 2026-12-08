@@ -1,7 +1,7 @@
 # Colors and typography
 
 The source is the `native` group of `design/tokens.json`. `mise run gen` writes it to
-`apps/apple/Shared/Sources/Tokens/Tokens.gen.swift` and `packages/tokens/tokens.gen.css`. The values below are copied
+`apps/apple/Shared/Sources/Tokens/Tokens.gen.swift` and `apps/pwa/packages/tokens/tokens.gen.css`. The values below are copied
 from it on 2026-12-06; when they differ, the token file is right.
 
 ## Color system
@@ -16,7 +16,7 @@ flowchart LR
   P --> TH["DesignSystem/Theme.swift<br/>Theme.bg, Theme.accent, Theme.overlay(n)"]
   P --> W["Widgets and the Live Activity"]
   TH --> SC["iPhone, iPad and Mac screens"]
-  C --> TC["packages/ui/src/styles/theme.css<br/>data-theme and data-accent on html"]
+  C --> TC["apps/pwa/packages/ui/src/styles/theme.css<br/>data-theme and data-accent on html"]
   TC --> WS["web and desktop screens"]
   L["tools/lint/colors.mjs and SwiftLint theme_colors_only"] -.->|refuse a color written anywhere else| SC
   L -.-> WS
@@ -113,7 +113,7 @@ gray). They mark which project, never a state.
   modes (text 12 to 1 and text-2 4.5 to 1 on the three grounds; every accent 5 to 1 on the page and its label 5.7 to
   1 on it) and refuses a hex value, `rgb(...)`, `.white`, `.black` or `Color(red:)` outside `Theme.swift`,
   `Palette.swift`, `theme.css` and generated files. SwiftLint's `theme_colors_only` says the same on the Mac.
-  `e2e/apple/Tests/Appearance` and `e2e/web/tests/appearance.spec.ts` check that a change moves no frame and is kept,
+  `e2e/apple/Tests/Appearance` and `apps/pwa/e2e/tests/appearance.spec.ts` check that a change moves no frame and is kept,
   and take the review pictures in dark and light.
 
 ## Typography
@@ -127,7 +127,7 @@ gray). They mark which project, never a state.
 ### Type scale
 
 Sizes are in points on iPhone and iPad (`Theme.F` in `apps/apple/Shared/Sources/DesignSystem/Theme.swift`) and the
-same in pixels on the phone web layout (`packages/ui/src/styles/type.css`). The Mac draws the iPhone sizes at 0.9
+same in pixels on the phone web layout (`apps/pwa/packages/ui/src/styles/type.css`). The Mac draws the iPhone sizes at 0.9
 (`DesignSystem/TextScale.swift`).
 
 | Style | Size | Weight | Web class | Use |

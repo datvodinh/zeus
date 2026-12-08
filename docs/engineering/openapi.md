@@ -41,7 +41,7 @@ flowchart LR
   tag, `Wrap` returns the handler as it is, so release builds carry no checking.
 - **Every e2e test.** `e2e/go/stack` builds the broker with the tag and gives each broker a report. When a test
   ends, any violation fails it, with the operation, the status and what broke. That covers both sides: the
-  broker's answers, and the requests of whatever called it, the web app in `e2e/web` included (its brokers run under
+  broker's answers, and the requests of whatever called it, the web app in `apps/pwa/e2e` included (its brokers run under
   `TestWebStack`). A test that breaks the spec on purpose takes its violations with `Broker.TakeAPIViolations`.
 - **The check checks itself.** `e2e/go/openapi` `TestCheckCatchesWhatBreaksTheSpec` sends a body of the wrong shape,
   a missing required field, the wrong content type and a missing parameter, and fails unless each is reported.

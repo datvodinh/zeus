@@ -10,7 +10,7 @@ differ (the pinned morning brief, some radii), that folder is right.
 - Final reference: only the top-level files in /mnt/project-files/zeus/canvas/ (canvas.json, *.dc.html, native.css). Anything in v0.x/ or archive-pre-v0.6/ is old and wrong; current boards are exactly the 81 listed in canvas.json. Generators: canvas-gen/ios.py, mac.py and nat.py.
 
 ## 2. Tokens
-- native.css is the source; there is no newer list. Dark first. Since design system v3.1 every color also has a light value and the values below are the dark ones: `packages/ui/src/styles/theme.css` holds both (`docs/product/design/design_system/02_colors_and_typography.md`).
+- native.css is the source; there is no newer list. Dark first. Since design system v3.1 every color also has a light value and the values below are the dark ones: `apps/pwa/packages/ui/src/styles/theme.css` holds both (`docs/product/design/design_system/02_colors_and_typography.md`).
 - Background: bg #161618 · bg2 #232326 · bg3 #2f2f33 · bg4 #3d3d42
 - Mac only: desk #2a2a2d · inspector #1d1d20 · code block #1e1e21
 - Text: l1 #fff · l2 rgb(235 235 245/60%) · l3 30% · l4 18%

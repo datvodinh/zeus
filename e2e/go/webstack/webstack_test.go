@@ -27,7 +27,7 @@ import (
 	pb "example.com/app/services/gen/protocolv1"
 )
 
-// TestWebStack serves the web suite (e2e/web): a control API that starts real brokers serving the built web app,
+// TestWebStack serves the web suite (apps/pwa/e2e): a control API that starts real brokers serving the built web app,
 // pairs daemons with the fake harness, runs the coordinator and seeds state. It runs only with E2E_WEB_STACK set
 // to the file where it writes its address, and ends when the suite posts /stop.
 func TestWebStack(t *testing.T) {
@@ -37,7 +37,7 @@ func TestWebStack(t *testing.T) {
 	}
 	web := os.Getenv("E2E_WEB_DIR")
 	if web == "" {
-		web = filepath.Join(stack.Root, "apps", "client", "dist")
+		web = filepath.Join(stack.Root, "apps", "pwa", "app", "dist")
 	}
 	if _, err := os.Stat(filepath.Join(web, "index.html")); err != nil {
 		t.Fatalf("build the web app first: %v", err)

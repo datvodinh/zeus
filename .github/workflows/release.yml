@@ -21,7 +21,7 @@ jobs:
       server: ${{ steps.rp.outputs['services--release_created'] }}
       sidecar: ${{ steps.rp.outputs['sidecars/sandbox--release_created'] }}
       apple: ${{ steps.rp.outputs['apps/apple--release_created'] }}
-      desktop: ${{ steps.rp.outputs['apps/desktop--release_created'] }}
+      desktop: ${{ steps.rp.outputs['apps/pwa/desktop--release_created'] }}
     steps:
       - id: rp
         uses: googleapis/release-please-action@5c625bfb5d1ff62eadeeb3772007f7f66fdcf071 # v4

@@ -1,6 +1,6 @@
 [tasks.gen]
-description = "buf generate into services/gen, crates/protocol, packages/protocol"
-depends = ["//packages:install"]
+description = "buf generate into services/gen, crates/protocol, apps/pwa/packages/protocol"
+depends = ["//apps/pwa:install"]
 run = "buf generate"
 
 [tasks.lint]

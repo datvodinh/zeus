@@ -9,7 +9,7 @@ __pycache__/
 .pytest_cache/
 .ruff_cache/
 services/bin/
-packages/client/wasm/
+apps/pwa/packages/client/wasm/
 # Apple: Tuist generates the project
 apps/apple/*.xcodeproj
 apps/apple/*.xcworkspace
@@ -25,8 +25,8 @@ apps/apple/Shared/CoreFFI.xcframework/
 *.key
 .DS_Store
 # Playwright output
-e2e/web/test-results/
-e2e/web/playwright-report/
+apps/pwa/e2e/test-results/
+apps/pwa/e2e/playwright-report/
 # Raw evidence of a project or an audit: logs, captures, exports (docs/projects/framework.md)
 docs/**/raw/
 

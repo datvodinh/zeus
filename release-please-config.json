@@ -6,6 +6,6 @@
     "services": { "release-type": "go", "component": "server" },
     "sidecars/sandbox": { "release-type": "python", "component": "sidecar" },
     "apps/apple": { "release-type": "simple", "component": "apple" },
-    "apps/desktop": { "release-type": "node", "component": "desktop" }
+    "apps/pwa/desktop": { "release-type": "node", "component": "desktop" }
   }
 }

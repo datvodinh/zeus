@@ -233,7 +233,7 @@ final class Broker: @unchecked Sendable {
     }
 }
 
-/// Scripts for the fake coordinator host and the fake worker harness, as in e2e/web/support/scenarios.ts.
+/// Scripts for the fake coordinator host and the fake worker harness, as in apps/pwa/e2e/support/scenarios.ts.
 enum Scenarios {
     static let coordinator = #"""
         {"rules":[

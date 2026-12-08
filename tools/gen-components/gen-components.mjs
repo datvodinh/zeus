@@ -13,7 +13,7 @@ const ts = `${header}export const componentNames = [\n${names.map((n) => `  "${n
 const swift = `${header}public enum ComponentName: String, CaseIterable, Sendable {\n${names.map((n) => `    case ${n[0].toLowerCase()}${n.slice(1)} = "${n}"`).join("\n")}\n}\n`;
 
 const out = [
-  ["packages/ui/src/contract.gen.ts", ts],
+  ["apps/pwa/packages/ui/src/contract.gen.ts", ts],
   ["apps/apple/Shared/Sources/Components/Contract.gen.swift", swift],
 ];
 for (const [path, text] of out) {

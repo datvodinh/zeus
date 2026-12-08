@@ -1,8 +1,0 @@
-[tasks.install]
-dir = "{{config_root}}/.."
-run = "pnpm install --frozen-lockfile=false"
-
-[tasks.check]
-dir = "{{config_root}}/.."
-depends = ["install"]
-run = ["pnpm --filter @app/client wasm", "tools/lint/lint.sh ts", "pnpm typecheck"]

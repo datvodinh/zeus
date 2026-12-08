@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["crates/*", "apps/desktop/src-tauri"]
+members = ["crates/*", "apps/pwa/desktop/src-tauri"]
 # The Tauri shell needs WebKitGTK system libraries; the desktop CI lane builds it.
 default-members = ["crates/*"]
 

@@ -6,7 +6,7 @@ entry in the pull request that closes it, and add one in the pull request that o
 
 Each table says what the design says, what is built, and (where it helps) the code to look at. Code paths are under
 `services/internal/` unless they start with a top folder. The web app trails the iPhone app on purpose: most rows
-that end in `apps/client` are that.
+that end in `apps/pwa/app` are that.
 
 | Section | What it lists |
 | --- | --- |
@@ -42,7 +42,7 @@ that end in `apps/client` are that.
 | Stand-ins everywhere | A secret never enters an agent's context | Only connections with hosts: env vars, secrets, SSH keys, logins and plain connections reach the run as values. gRPC and HTTP/2 from the agent to a connection's host do not work (the proxy speaks HTTP/1.1 to the run there); WebSocket frames are not swapped; a Go client on macOS does not trust the run's CA and fails. The connectors project (P2, P3) moves SSH keys to an agent socket and the other kinds into connections | `daemon/egress`, `daemon/runner/connectors.go` |
 | Keys outside the broker | Every key the broker holds is kept by a key manager in production | The vault's key and the machine CA's key can be in OpenBao (`-bao`). The blob key (`blob.key`) and the setup token are still files in the data folder, and a `ca.key` taken into OpenBao stays on disk until you remove it; the stacks unseal OpenBao with a key file, which protects only if kept away from OpenBao's data | `broker/vault`, `broker/pairing`, `project/blob`, `deploy/openbao/server.hcl` |
 | Sign-in audit | Every sign-in audited | Sign-ins are not written to `audit` | `broker/auth` |
-| Desktop CSP | | `tauri.conf.json` sets `csp: null` | `apps/desktop/src-tauri` |
+| Desktop CSP | | `tauri.conf.json` sets `csp: null` | `apps/pwa/desktop/src-tauri` |
 
 ## The coordinator on your machine (2026-11-30)
 
@@ -99,10 +99,10 @@ interaction contract still says what is built: each row's step changes its contr
 
 | Gap | Design | Built | Where |
 | --- | --- | --- | --- |
-| New Thread from a thread | New Thread in a thread's menu: a goal sheet that sends `thread.spawn` and opens the new thread | Built on iPhone; the web app has no menu item or sheet yet (iPhone first, Dat 2026-11-25) | `apps/client` |
-| New thread from the Overview | The Overview's plus pushes an empty thread page; its first message sends `thread.spawn` with `project` | Built on iPhone; the web's Overview has no plus for it yet | `apps/client` |
-| Machines > Screen in the apps | The Screen list under each computer (live thumbnails, who drives), opening the standing desktop, the control view | Built on iPhone (computer page, Screen grid, watch, Control view); the web app still has only Take Over on a thread | `apps/client` |
-| Real screens (host) | Off until you turn it on (step-up); macOS ScreenCaptureKit + CGEvent, Linux X11 or the Wayland portal, Windows Desktop Duplication; agents only with a second switch | Built for Linux X11 (`-host-screen`, the two switches and control behind step-up: a passkey on the web, Face ID with the device key in the Apple apps; agents on it, iPhone Real screen group); not on macOS, Windows or Wayland, and the web app has no switches | `daemon`, `apps/client` |
+| New Thread from a thread | New Thread in a thread's menu: a goal sheet that sends `thread.spawn` and opens the new thread | Built on iPhone; the web app has no menu item or sheet yet (iPhone first, Dat 2026-11-25) | `apps/pwa/app` |
+| New thread from the Overview | The Overview's plus pushes an empty thread page; its first message sends `thread.spawn` with `project` | Built on iPhone; the web's Overview has no plus for it yet | `apps/pwa/app` |
+| Machines > Screen in the apps | The Screen list under each computer (live thumbnails, who drives), opening the standing desktop, the control view | Built on iPhone (computer page, Screen grid, watch, Control view); the web app still has only Take Over on a thread | `apps/pwa/app` |
+| Real screens (host) | Off until you turn it on (step-up); macOS ScreenCaptureKit + CGEvent, Linux X11 or the Wayland portal, Windows Desktop Duplication; agents only with a second switch | Built for Linux X11 (`-host-screen`, the two switches and control behind step-up: a passkey on the web, Face ID with the device key in the Apple apps; agents on it, iPhone Real screen group); not on macOS, Windows or Wayland, and the web app has no switches | `daemon`, `apps/pwa/app` |
 | Desktops by default | The sandbox sidecar is set up at install wherever Docker or Podman exists; Finish setup says what is missing otherwise | Any agent on a computer with the sidecar gets `computer_*`, booting its desktop at the first call; the sidecar is still a flag you pass by hand (`-sidecar`), the install scripts do not set it up | install scripts (`broker/fleet/install.go`), Finish setup |
 | Touch control on iPhone | Tap, drag, two-finger scroll, trackpad mode, key bar, paste; hand back after 2 minutes in the background | Take over sends click, type, key and scroll | `Features/Desktops/ControlScreen.swift` `TakeoverScreen` |
 
@@ -110,15 +110,15 @@ interaction contract still says what is built: each row's step changes its contr
 
 | Gap | Design | Built | Where |
 | --- | --- | --- | --- |
-| Live thread cards | Cards show the checklist step ("2 of 5") from `Thread.plan_now` and `plan_total`, and a live thumbnail from `Thread.desktop` | Broker built: `plan_now` and `plan_total` on `Thread`, sent with `thread.state` on the chat stream when they change. The iPhone and Mac apps draw the step count (thread posts and tags in the chat, the thread's header capsule); no card shows a live thumbnail from `Thread.desktop`, and the web app draws neither | `apps/apple` `Feed/FeedRow.swift`, `apps/client` |
+| Live thread cards | Cards show the checklist step ("2 of 5") from `Thread.plan_now` and `plan_total`, and a live thumbnail from `Thread.desktop` | Broker built: `plan_now` and `plan_total` on `Thread`, sent with `thread.state` on the chat stream when they change. The iPhone and Mac apps draw the step count (thread posts and tags in the chat, the thread's header capsule); no card shows a live thumbnail from `Thread.desktop`, and the web app draws neither | `apps/apple` `Feed/FeedRow.swift`, `apps/pwa/app` |
 | Steps list | `step` events merged from `cu_step` and `tool_call`, with label, why and a screenshot per computer step; `thread.steps`; `ScreenInfo.step_label` | Daemon and broker built ([threads.md](../product/threads.md#steps)): steps with label, why and screenshot, `thread.steps`, `GET /v1/threads/{id}/steps/{index}`, the caption on `ScreenInfo`. The iPhone thread sheet draws one step row per tool call from the feed; it does not read `thread.steps` yet, so tapping a step opens what the call showed rather than the screen as it was (Look back, with the Live capsule) | apps |
 
 ## Agents on their own, questions only (contract 16, 2026-11-27; broker built)
 
 | Gap | Design | Built | Where |
 | --- | --- | --- | --- |
-| Network and "ask before" settings in the apps | Settings > Network keeps a block list and a per-environment "only listed hosts" switch; an "Agents ask before" list can shrink the short list | The broker reads `Settings.network` (`blocked`, `listed_only`) and allows every other host; the apps have no Network screen yet and still show the credentials' "ask each time" switch, which no longer asks; the short list is fixed (production deploys and capability writes, publishing, pushing to a default branch) | `apps/apple`, `apps/client`, `project/policy` |
-| Question panels on the iPhone | Question panels in chat, thread and Inbox; live inline thread tags; the connector on thread posts; confirmations as panels instead of approval rows | Built on the iPhone and the web. Left: an answered Inbox panel goes when the broker settles it instead of staying 5 s after; a tag's working dot doesn't pulse (it is drawn inside the text); a needs-you tag opens the thread rather than scrolling to its question; the web still answers confirmations from their Inbox approval row too | `apps/apple`, `apps/client` |
+| Network and "ask before" settings in the apps | Settings > Network keeps a block list and a per-environment "only listed hosts" switch; an "Agents ask before" list can shrink the short list | The broker reads `Settings.network` (`blocked`, `listed_only`) and allows every other host; the apps have no Network screen yet and still show the credentials' "ask each time" switch, which no longer asks; the short list is fixed (production deploys and capability writes, publishing, pushing to a default branch) | `apps/apple`, `apps/pwa/app`, `project/policy` |
+| Question panels on the iPhone | Question panels in chat, thread and Inbox; live inline thread tags; the connector on thread posts; confirmations as panels instead of approval rows | Built on the iPhone and the web. Left: an answered Inbox panel goes when the broker settles it instead of staying 5 s after; a tag's working dot doesn't pulse (it is drawn inside the text); a needs-you tag opens the thread rather than scrolling to its question; the web still answers confirmations from their Inbox approval row too | `apps/apple`, `apps/pwa/app` |
 
 ## Sign-ins on each worker, real model lists (contract 17, 2026-12-06)
 
@@ -133,12 +133,12 @@ removed on 2026-12-06.
 | A limit without a fall-back | At a limit the thread waits for the reset; nothing else is tried in its place | A thread paused at a limit can be placed again at once on another worker that runs the same agent on its own key, because that worker's meter is `<harness>:api_key` and has room | `project/threads/place.go` |
 | Meters | One meter per agent and kind of sign-in, shown to the apps | A meter lives where the project's records are: usage of a project held on its computer is kept there and does not reach the apps' `fleet` stream | `project/threads/leases.go` |
 | Files from before | A computer keeps no sign-in for the others | The daemon does not clean up what the shared sign-ins left on a computer that ran them: `<state>/kept/`, the `homes/*-shared` folders and `homes/claude-code` | `daemon/` |
-| GitHub in onboarding | Nothing stored that a worker could hold itself | The onboarding step's GitHub row still stores a `github_token` credential | `apps/client`, `apps/apple` |
+| GitHub in onboarding | Nothing stored that a worker could hold itself | The onboarding step's GitHub row still stores a `github_token` credential | `apps/pwa/app`, `apps/apple` |
 | The coordinator's quiet line | Speak of sign-ins, not logins | A host passed over for want of a sign-in still reads "Coordinator on Claude: no login for openai/gpt-5" (`crates/client-core/src/screens.rs`) | `crates/client-core` |
 | The Apple apps | The same as the web: the signed-in lines, a machine's "Signed in" group, "Open Sign In" on a waiting thread, no in-app sign-in | Written and type-checked from a scratch build of the macOS sources only: not built with Xcode and not run in `e2e/apple`. `Client.workers` is loaded when a page opens and does not update live | `apps/apple` |
 | Real model lists | A catalog per harness and sign-in, read from the CLI itself by a probe (`models.list`, `models.updated`), fetched again daily and on change | Built for the broker, daemon and web app (docs/product/agents.md, Model lists). The list is read again when a picker asks and it is over an hour old, not on a schedule or when a sign-in changes. Computer use has no list (it runs the adapter's own model). The iPhone picker (component 38) is built; its "Model for New Threads" setting reads Claude Code's list | `apps/apple` |
 | Harness defaults and retired models | An empty model means the CLI's default; a saved model that left the catalog falls back with a quiet line | Built: an empty model is the CLI's default, and a run whose model left the list starts on the default with a Details line. The iPhone's thread Details shows the line; a harness page does not | `apps` |
-| Model capsule | The input bar names the model and one sheet changes the model and the agent (design system 59) | Built on iPhone, iPad, Mac and the web for the project chat, a thread and New thread. The quiet line names the model by its id, not its display name. The web's Agent menu does not turn off an agent that is not signed in; its list says why it is empty instead. Thread Details still change the model only | `crates/client-core`, `apps/client` |
+| Model capsule | The input bar names the model and one sheet changes the model and the agent (design system 59) | Built on iPhone, iPad, Mac and the web for the project chat, a thread and New thread. The quiet line names the model by its id, not its display name. The web's Agent menu does not turn off an agent that is not signed in; its list says why it is empty instead. Thread Details still change the model only | `crates/client-core`, `apps/pwa/app` |
 | Effort | The picker's Effort row sets the reasoning effort for the model | Each model's `efforts` and `default_effort` are listed; nothing sends a chosen effort to a run yet, so the iPhone picker has no Effort row | `proto/`, adapters, `apps/apple` |
 
 ## Projects as a chat list (contract 18, 2026-11-27; broker built)
@@ -147,14 +147,14 @@ removed on 2026-12-06.
 | --- | --- | --- | --- |
 | Read mark per person | `project.read` moves your own mark; every device follows | One read mark per project, shared by the workspace's members (one person today), so `unread` on the `projects` stream is the same for everyone | `project/projects/rows.go` |
 | Removed rows | `project.removed {id}` when a project is deleted | Projects can't be deleted yet, so nothing sends it | `broker/` |
-| Rows in the apps | The iPhone's Projects tab is the chat list with the Mochi avatars (design system v1.8) | Built on the iPhone (rows, swipe and hold for Pin, Mute, Archive, read marks, Mascot picker). No place lists archived projects yet; the web sidebar has the rows and avatars but no menu to pin, mute or archive | `apps/apple`, `apps/client` |
+| Rows in the apps | The iPhone's Projects tab is the chat list with the Mochi avatars (design system v1.8) | Built on the iPhone (rows, swipe and hold for Pin, Mute, Archive, read marks, Mascot picker). No place lists archived projects yet; the web sidebar has the rows and avatars but no menu to pin, mute or archive | `apps/apple`, `apps/pwa/app` |
 | Question notifications | "Billing web · Fix currency asks", the question as the body, the options as actions, then Open | The push names the project and thread, never the question, with no actions | `broker/devices.go`, `apps/apple` |
 
 ## Short answers and message actions (contract 19, 2026-11-27; broker built)
 
 | Gap | Design | Built | Where |
 | --- | --- | --- | --- |
-| Web client | The web app shows reactions, replies, forwards, edits and deletes and their hold menu | The wire types are generated; the web app draws the messages as before, without marks or actions | `apps/client` |
+| Web client | The web app shows reactions, replies, forwards, edits and deletes and their hold menu | The wire types are generated; the web app draws the messages as before, without marks or actions | `apps/pwa/app` |
 
 ## Git in the chat (contract 21, 2026-11-30)
 

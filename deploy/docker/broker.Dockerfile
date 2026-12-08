@@ -15,19 +15,21 @@ COPY Cargo.toml Cargo.lock ./
 COPY .cargo .cargo
 COPY crates crates
 # A workspace member: cargo reads its manifest and builds none of it.
-COPY apps/desktop/src-tauri apps/desktop/src-tauri
+COPY apps/pwa/desktop/src-tauri apps/pwa/desktop/src-tauri
 RUN --mount=type=cache,target=/usr/local/cargo/registry \
     --mount=type=cache,target=/src/target \
     cargo xtask wasm
 
-# The web app: apps/client/dist.
+# The web app: apps/pwa/app/dist.
 FROM node:24-bookworm-slim AS web
 RUN npm install -g pnpm@12.23.0
 WORKDIR /src
-COPY package.json pnpm-lock.yaml pnpm-workspace.yaml tsconfig.base.json product.json ./
-COPY packages packages
-COPY apps/client apps/client
-COPY --from=wasm /src/packages/client/wasm packages/client/wasm
+COPY product.json ./
+COPY apps/pwa/package.json apps/pwa/pnpm-lock.yaml apps/pwa/pnpm-workspace.yaml apps/pwa/tsconfig.base.json apps/pwa/
+COPY apps/pwa/packages apps/pwa/packages
+COPY apps/pwa/app apps/pwa/app
+COPY --from=wasm /src/apps/pwa/packages/client/wasm apps/pwa/packages/client/wasm
+WORKDIR /src/apps/pwa
 RUN --mount=type=cache,target=/root/.local/share/pnpm/store \
     pnpm install --frozen-lockfile --filter client...
 RUN pnpm --filter client build
@@ -50,5 +52,5 @@ COPY --from=build /out/broker /broker
 ENTRYPOINT ["/broker"]
 
 FROM broker AS broker-web
-COPY --from=web /src/apps/client/dist /web
+COPY --from=web /src/apps/pwa/app/dist /web
 ENV BROKER_WEB_DIR=/web

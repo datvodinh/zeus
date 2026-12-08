@@ -19,10 +19,10 @@ const MEDIA =
   /\.(png|jpe?g|gif|webp|avif|heic|bmp|tiff?|svg|ico|icns|mov|mp4|m4v|webm|pdf|psd|fig|sketch|zip|ttf|otf|woff2?)$/i;
 const MEDIA_HOMES = [
   /^apps\/apple\/[^/]+\/Resources\//, // the Apple apps' bundles
-  /^apps\/client\/src\/assets\//, // the web app's bundle
-  /^apps\/client\/public\//,
+  /^apps\/pwa\/app\/src\/assets\//, // the web app's bundle
+  /^apps\/pwa\/app\/public\//,
   /^apps\/landing\/public\//, // the landing page's screens and films
-  /^apps\/desktop\/src-tauri\/icons\//,
+  /^apps\/pwa\/desktop\/src-tauri\/icons\//,
   /^docs\/readme\//, // pictures the README shows
 ];
 // The folders a repo root may hold. A new one is a line in docs/engineering/structure.md too, not a drive-by.
@@ -37,7 +37,6 @@ const TOP = new Set([
   "design",
   "docs",
   "e2e",
-  "packages",
   "proto",
   "services",
   "sidecars",

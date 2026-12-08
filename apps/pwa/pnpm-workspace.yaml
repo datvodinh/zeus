@@ -1,0 +1,31 @@
+packages:
+  - app
+  - packages/*
+  - desktop
+  - e2e
+
+# One version of each shared dependency; packages use "catalog:".
+catalog:
+  "@bufbuild/protobuf": 2.17.0
+  "@bufbuild/protoc-gen-es": 2.17.0
+  "@biomejs/biome": 2.6.8
+  oxlint: 1.95.0
+  oxlint-tsgolint: 7.0.2009
+  "@tauri-apps/api": 2.12.5
+  "@tauri-apps/cli": 2.12.6
+  "@playwright/test": 1.65.1
+  "@types/node": 26.6.6
+  "@types/react": 19.3.0
+  "@types/react-dom": 19.3.0
+  livekit-client: 2.23.0
+  lucide-react: 1.71.0
+  "@vitejs/plugin-react": 6.3.0
+  react: 19.3.1
+  react-dom: 19.3.1
+  typescript: 7.0.2
+  vite: 8.3.8
+  vitest: 5.1.1
+
+# Dependencies allowed to run install scripts.
+allowBuilds:
+  esbuild: true

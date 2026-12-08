@@ -33,7 +33,7 @@ cargo-deny = "0.22.0"
 "cargo:wasm-bindgen-cli" = "0.2.130"
 
 [monorepo]
-config_roots = ["deploy", "services", "crates", "packages", "apps/client", "apps/landing", "apps/desktop", "apps/apple", "sidecars/sandbox", "proto", "design"]
+config_roots = ["deploy", "services", "crates", "apps/pwa", "apps/pwa/app", "apps/pwa/desktop", "apps/landing", "apps/apple", "tools", "sidecars/sandbox", "proto", "design"]
 
 [tasks.gen]
 description = "Run every generator (proto, tokens, components, Swift bindings for the core)"
@@ -47,7 +47,9 @@ run = [
   "mise run lint",
   "mise run //services:check",
   "mise run //crates:check",
-  "mise run //packages:check",
+  "mise run //apps/pwa:check",
+  "mise run //apps/landing:check",
+  "mise run //tools:check",
   "mise run //sidecars/sandbox:check",
   "actionlint",
 ]
@@ -82,7 +84,7 @@ run = "git config core.hooksPath .githooks"
 
 [tasks."gen:verify"]
 description = "Fail if generated code is out of date (CI)"
-run = ["mise run gen", "git diff --exit-code -- services/gen crates/protocol/src packages/protocol/src packages/tokens packages/ui/src apps/apple/Shared/Sources/Components services/internal/project/projects/icons.gen.go"]
+run = ["mise run gen", "git diff --exit-code -- services/gen crates/protocol/src apps/pwa/packages/protocol/src apps/pwa/packages/tokens apps/pwa/packages/ui/src apps/apple/Shared/Sources/Components services/internal/project/projects/icons.gen.go"]
 
 [tasks.e2e]
 description = "Every end-to-end lane that runs on Linux (the only tests in this repo)"
@@ -111,9 +113,9 @@ run = "go test -count=1 -p 1 -timeout 20m -v -run TestSpeed ./perf"
 [tasks."e2e:web"]
 description = "End-to-end: build the wasm core and the web app, then Playwright at Mac and iPhone widths on real brokers"
 run = [
-  "pnpm --filter @app/client wasm",
-  "pnpm --filter client build",
-  "pnpm --filter e2e-web e2e",
+  "pnpm --dir apps/pwa --filter @app/client wasm",
+  "pnpm --dir apps/pwa --filter client build",
+  "pnpm --dir apps/pwa --filter e2e-web e2e",
 ]
 
 [tasks.affected]

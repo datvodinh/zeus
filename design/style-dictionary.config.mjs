@@ -14,7 +14,7 @@ export default {
   platforms: {
     css: {
       transformGroup: "css",
-      buildPath: "../packages/tokens/",
+      buildPath: "../apps/pwa/packages/tokens/",
       files: [{ destination: "tokens.gen.css", format: "css/variables" }],
     },
     swift: {

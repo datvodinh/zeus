@@ -29,7 +29,7 @@ in light, on every platform.
 | --- | --- | --- |
 | iPhone | `apps/apple` | Four tabs in the floating glass tab bar, one stack each |
 | iPad, Mac | `apps/apple` | Sidebar, list and detail, or chat with an inspector. The Mac draws the iPhone sizes at 0.9 |
-| Web app, desktop shell | `apps/client`, `packages/ui`, `apps/desktop` | The Mac layout at 700 px and wider, the iPhone layout below |
+| Web app, desktop shell | `apps/pwa/app`, `apps/pwa/packages/ui`, `apps/pwa/desktop` | The Mac layout at 700 px and wider, the iPhone layout below |
 | Widgets, Live Activity | `apps/apple/Widgets` | Take the accent; follow the system's mode |
 
 ## Where the truth lives

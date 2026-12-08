@@ -10,6 +10,12 @@ holds for import direction: each language's own tool checks it (depguard, Oxlint
 `cargo deny`), not a reviewer. A new top-level folder is a line on this page and in the check, in the same pull
 request.
 
+Each client owns its toolchain inside its own folder, so the root holds only what every language shares
+(`product.json`, `mise.toml`, the Cargo workspace that spans `crates/` and the desktop shell). `apps/pwa/` is one
+pnpm workspace with the web app, its `@app/*` packages, the Tauri shell and the Playwright suite, and keeps its
+lockfile, Oxlint and Biome config and `tsconfig.base.json`. `apps/landing/` and `tools/` are pnpm projects of their
+own that extend that lint config. An Android app would arrive as `apps/android/` the same way.
+
 ## Rules
 
 1. **Group by feature, not by kind.** A folder is named after what the product does (`inbox`, `threads`,
@@ -173,10 +179,10 @@ static references; `docs/engineering/development.md`, Lint and format), minus th
 SwiftUI bodies, one closure after another), with lines up to 180 characters. `swift format` (`apps/apple/.swift-format`) sets the layout.
 `mise run //apps/apple:lint` checks both on a Mac, and `mise run //apps/apple:format` rewrites the code to pass.
 
-### Web (`apps/client/`, `packages/ui/`)
+### Web (`apps/pwa/app/`, `apps/pwa/packages/ui/`)
 
 ```
-apps/client/src/
+apps/pwa/app/src/
   main.tsx
   app/          App.tsx (gate, shell, routes, sidebar, tab bar), app.css and its parts in styles/
   features/
@@ -188,7 +194,7 @@ apps/client/src/
   hooks/        useClient (useView, useLoad), useScreen, useModels, useAuth, useProjects, useNow, useWide, …
   lib/          router.ts, toast.ts, format.ts, names.ts
   assets/
-packages/ui/src/
+apps/pwa/packages/ui/src/
   components/<group>/<Name>.tsx   one component per file; groups: basics, lists, cards, chat, code,
                                   inbox, screen, settings. index.ts lists what the package exports
   styles/*.css, styles/mac/*.css  the board kit in parts; native.css imports them in cascade order
@@ -200,7 +206,7 @@ option lists a feature shares go in a small `.ts` file beside them. A new `@app/
 group plus a line in `components/index.ts`; its classes go in the matching `styles/` part. `@app/ui` is
 presentational and never imports `@app/client` (Oxlint).
 
-Import rules (Oxlint, `.oxlintrc.json`):
+Import rules (Oxlint, `apps/pwa/.oxlintrc.json`):
 
 - A feature never imports another feature or `app/`. What two features share lives in `components/`, `hooks/` or
   `lib/` (`AddCredentialSheet`, `ApproveGroups`, `PairCommand`, `PhoneTabs`, `ThreadMiniCard`, `useStickToBottom`
@@ -222,7 +228,7 @@ per screen (`chat.rs`, `thread.rs`, `inbox.rs`, `fleet.rs`). It keeps no UI, Tau
 
 One package, `protocol.v1`, one file per feature (`threads.proto`, `inbox.proto`, …) beside `common.proto`,
 `events.proto` and `frames.proto`. Moving a message between files keeps it in the package, so nothing on the wire
-changes; `packages/protocol/src/index.ts` exports every generated file.
+changes; `apps/pwa/packages/protocol/src/index.ts` exports every generated file.
 
 ### Python (`sidecars/sandbox/`)
 
@@ -242,9 +248,9 @@ version of a binary file for good, so one screenshot pass costs megabytes that n
 | What | Where |
 | --- | --- |
 | Apple app and widget resources (Mochi loops and posters, app icon, avatars, fonts) | `apps/apple/*/Resources/` |
-| Web app assets | `apps/client/src/assets/`, `apps/client/public/` |
+| Web app assets | `apps/pwa/app/src/assets/`, `apps/pwa/app/public/` |
 | Landing page screens and films | `apps/landing/public/` (the business page's own set in `public/business/`) |
-| Desktop app icons | `apps/desktop/src-tauri/icons/` |
+| Desktop app icons | `apps/pwa/desktop/src-tauri/icons/` |
 | Pictures the README shows | `docs/readme/` |
 
 The check fails on any `.png .jpg .gif .webp .svg .ico .icns .mov .mp4 .webm .pdf .zip .ttf .otf .woff` (and
@@ -254,20 +260,20 @@ similar) file anywhere else. Before adding one to an app, check that the app loa
 
 | Kind | Where |
 | --- | --- |
-| Proto: Go, Rust, TypeScript, Swift | `services/gen`, `crates/protocol/src/gen`, `packages/protocol/src/gen`, `apps/apple/Shared/Sources/Wire/gen` |
+| Proto: Go, Rust, TypeScript, Swift | `services/gen`, `crates/protocol/src/gen`, `apps/pwa/packages/protocol/src/gen`, `apps/apple/Shared/Sources/Wire/gen` |
 | Component and icon contracts | `*.gen.ts`, `*.gen.swift`, `*.gen.go` |
 | sqlc | `services/internal/db/gen/store` |
 | UniFFI bindings | `apps/apple/Shared/Sources/CoreFFI/gen` |
-| Tokens | `packages/tokens/tokens.gen.css`, `apps/apple/Shared/Sources/Tokens/Tokens.gen.swift` |
+| Tokens | `apps/pwa/packages/tokens/tokens.gen.css`, `apps/apple/Shared/Sources/Tokens/Tokens.gen.swift` |
 
 ## Status
 
 | Track | What | State |
 | --- | --- | --- |
 | 0 | This page, the structure check, the baseline and the pre-push hook | Done |
-| A | Web: `@app/ui` per component, `apps/client` into features, Biome rules on | Done |
+| A | Web: `@app/ui` per component, `apps/pwa/app` into features, Biome rules on | Done |
 | B | Go: `db/`, one broker feature package at a time, daemon root, `e2e/go` per feature | `db/` done, stubs removed, `schedules`, `memory`, `files`, `logins`, `desktops`, `inbox`, `projects`, `agents`, `credentials` and `models`, `nodes` (capability nodes) and `forge` (git credentials, pull requests) moved out, `fleet` holds connected computers, pairing and installs. `threads` holds covers, steps, checkpoints and the hub (`threads.Hub`: start, placement, runs, turns, moves, leases; it holds the feature services directly and reaches chat, sessions and the apps through its Host). `sessions` holds the session protocol (agent tools `sessions_*`, messages between threads, New Thread); like `threads` it sits above the features and uses the hub directly. `chat` holds messages (`chat.Messages`: reactions, edits, deletes, forwards, replies, thread tags) and the coordinator's side (`chat.Coordinator`: wake queue, the machine that runs each project's turns, its tools, the agents' tools that reach the chat, the daily brief). `gateway` holds the app socket (`gateway.App`: sessions, request routing, stream subscriptions) and the daemon socket (`gateway.Daemons`: hello, heartbeats, request routing); `fleet.Machines` manages computers for the apps (list, setup code, approve or remove, scope), your chat message and decision answers are in `chat`, thread detail and usage in `threads`. The root (`broker`, about 1,700 lines in 20 files) is the wiring: config, HTTP, housekeeping, settings, phone pushes and the host adapters. In the daemon, `coordinator` (the turns of the coordinators this machine hosts), `update` (self-update from a signed release) and `logins` (sign-ins run on the computer, shared sign-in files, model lists) and `desktops` (`desktops.Set`: the sandbox desktops and the real screen, live frames, your input) are their own packages with a Host; `runner` (`runner.Runner`) holds the agent runs: lifecycle (`run.go`), start and working folder (`start.go`), tool socket, asks and computer use (`tools.go`), holding a run for its sign-in (`login.go`), project files, checkpoints and the sandbox. No Go file is over the size limit any more: the broker's sign-in is split by provider (`auth/email.go`, `github.go`, `apple.go`, `stepup.go`) and each fake harness into `scenario.go`, `signin.go`, `turn.go` and `mcp.go`; the daemon root keeps only the wiring. `e2e/go` is one test package per feature with shared helpers in `kit/`; the packages run one after another (`-p 1`), as the single package did |
-| C | Generated names to one rule, one proto file per feature, `client-core` per screen | `client-core` done: `view/` has one file per screen (`chat`, `thread`, `inbox`, `fleet`) and `screens.rs` builds them, `core.rs` holds the folded streams, `lib.rs` only declares and exports. The web tests keep their support code in `e2e/web/support/` the screenshot specs in `tests/shots/` and the machine specs in `tests/machines/`. The proto split is done: `proto/protocol/v1/` has one file per feature and every language regenerates from it (Swift into `Shared/Sources/Wire/gen`). The last generated names follow the rule too: `tokens.gen.css`, `Tokens.gen.swift` and `CoreFFI/gen`. Done |
+| C | Generated names to one rule, one proto file per feature, `client-core` per screen | `client-core` done: `view/` has one file per screen (`chat`, `thread`, `inbox`, `fleet`) and `screens.rs` builds them, `core.rs` holds the folded streams, `lib.rs` only declares and exports. The web tests keep their support code in `apps/pwa/e2e/support/` the screenshot specs in `tests/shots/` and the machine specs in `tests/machines/`. The proto split is done: `proto/protocol/v1/` has one file per feature and every language regenerates from it (Swift into `Shared/Sources/Wire/gen`). The last generated names follow the rule too: `tokens.gen.css`, `Tokens.gen.swift` and `CoreFFI/gen`. Done |
 | D | Apple: feature folders, `DesignSystem` in `Shared`, SwiftLint and `swift format` | `Screens/` is gone: every screen is in `Features/<feature>/`, no screen file over the limit. `Kit/` is gone: `Feed/` and `DesignSystem/` hold it, no file over the limit. `Client` keeps the socket and requests in `Client.swift`, with its types, sign-ins, view models and live screens in `Client*.swift` extensions; the Apple tests have `AppCase.swift` and `PlanShotsTests.swift` out of the two long files. No Apple file is over the limit. `DesignSystem` is a target of `Shared`. `Shell/` is `App/` and `Support/` is `Services/`. SwiftLint checks the hand-written Swift (`apps/apple/.swiftlint.yml`, `mise run //apps/apple:lint`, or `apple.yml` with `-f lint=true`). The code is written with `swift format` (`apps/apple/.swift-format`, `mise run //apps/apple:format`), and the lint task checks that too |
 
 A move is its own pull request: `git mv` and splits only, no behavior change, with the docs for the paths it moves and

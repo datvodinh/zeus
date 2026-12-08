@@ -1,4 +1,4 @@
-//! Browser surface of client-core. `cargo xtask wasm` writes packages/client/wasm.
+//! Browser surface of client-core. `cargo xtask wasm` writes apps/pwa/packages/client/wasm.
 //! Views cross the boundary as JSON strings; `@app/client` parses them into typed objects.
 
 use wasm_bindgen::prelude::*;

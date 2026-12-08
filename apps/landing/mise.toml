@@ -1,3 +1,10 @@
+[tasks.install]
+run = "pnpm install --frozen-lockfile=false"
+
+[tasks.check]
+depends = ["install"]
+run = ["pnpm lint", "pnpm typecheck"]
+
 [tasks.dev]
 run = "pnpm dev"
 

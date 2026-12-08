@@ -30,7 +30,7 @@ lanes_of() {
   while IFS= read -r f; do
     # Colors: the tokens, and every file that could write a color outside the theme (tools/lint/colors.mjs).
     case "$f" in
-      design/tokens.json | tools/lint/colors.mjs | apps/apple/*.swift | packages/ui/src/* | apps/client/src/* | apps/client/index.html) add colors ;;
+      design/tokens.json | tools/lint/colors.mjs | apps/apple/*.swift | apps/pwa/packages/ui/src/* | apps/pwa/app/src/* | apps/pwa/app/index.html) add colors ;;
     esac
     case "$f" in
       *.go | *.rs | *.ts | *.tsx | *.js | *.jsx | *.mjs | *.cjs | *.swift | *.kt | *.proto | *.py | *.sh | *.toml | *.yml | *.yaml | *.sql | *.css | *.md) add comments ;;
@@ -38,8 +38,8 @@ lanes_of() {
     case "$f" in
       *.swift | apps/apple/.swiftlint.yml | apps/apple/.swift-format) add swift ;;
       services/* | e2e/go/*) add go ;;
-      crates/* | apps/desktop/src-tauri/* | Cargo.toml | Cargo.lock | rustfmt.toml) add rust ;;
-      packages/* | apps/client/* | apps/landing/* | apps/desktop/* | tools/* | e2e/web/* | biome.json | .oxlintrc.json | package.json | tsconfig.base.json) add ts ;;
+      crates/* | apps/pwa/desktop/src-tauri/* | Cargo.toml | Cargo.lock | rustfmt.toml) add rust ;;
+      apps/pwa/* | apps/landing/* | tools/*) add ts ;;
       sidecars/sandbox/*) add python ;;
       proto/*) add proto ;;
       .github/workflows/*) add actions ;;
@@ -109,14 +109,16 @@ for lane in $lanes; do
       fi
       ;;
     ts)
-      has pnpm && [ -d node_modules ] || { skip ts "pnpm (or pnpm install)"; continue; }
-      if [ $fix = 1 ]; then
-        run ts pnpm exec oxlint --fix
-        run ts pnpm exec biome check --write .
-      else
-        run ts pnpm exec oxlint
-        run ts pnpm exec biome check .
-      fi
+      has pnpm || { skip ts pnpm; continue; }
+      # Each pnpm project lints itself with its own config: the web app's workspace, the landing site, the repo tools.
+      for dir in apps/pwa apps/landing tools; do
+        [ -d "$dir/node_modules" ] || { skip ts "pnpm install in $dir"; continue; }
+        if [ $fix = 1 ]; then
+          run ts sh -c "cd $dir && pnpm exec oxlint --fix && pnpm exec biome check --write ."
+        else
+          run ts sh -c "cd $dir && pnpm exec oxlint && pnpm exec biome check ."
+        fi
+      done
       ;;
     python)
       if has uv; then ruff="uv run --frozen --only-group dev ruff"; elif has ruff; then ruff="ruff"; else skip python ruff && continue; fi

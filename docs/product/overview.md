@@ -88,7 +88,7 @@ Phases P0 to P4 of the monorepo plan are implemented on `main`, with the gaps li
   the script runner.
 - The shared Rust client core, the web app (React, also the desktop frontend) and the native iPhone, iPad and Mac
   apps (SwiftUI) with Widgets and a Live Activity.
-- End-to-end tests (`e2e/go`, `e2e/web`, `e2e/apple`) against fake harnesses that replay recorded protocols, with
+- End-to-end tests (`e2e/go`, `apps/pwa/e2e`, `e2e/apple`) against fake harnesses that replay recorded protocols, with
   no unit tests. Beside them: a property test for every fixed bug ([property-tests.md](../engineering/property-tests.md)), speed
   tests ([performance.md](../engineering/performance.md)) and TLA+ models of the run lifecycle and event delivery
   ([formal/](../engineering/formal/README.md)).

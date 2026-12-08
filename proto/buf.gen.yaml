@@ -11,7 +11,7 @@ plugins:
     out: ../crates/protocol/src/gen
   - local: protoc-gen-prost-serde
     out: ../crates/protocol/src/gen
-  # TypeScript (protobuf-es) -> packages/protocol/src/gen
-  - local: ../packages/protocol/node_modules/.bin/protoc-gen-es
-    out: ../packages/protocol/src/gen
+  # TypeScript (protobuf-es) -> apps/pwa/packages/protocol/src/gen
+  - local: ../apps/pwa/packages/protocol/node_modules/.bin/protoc-gen-es
+    out: ../apps/pwa/packages/protocol/src/gen
     opt: target=ts
