@@ -23,7 +23,7 @@ cd "$out"
 # 1. Owner-only values leave the tree. Builds for a real broker set TUIST_BROKER_HOSTS.
 sed -i.bak -E 's#(Environment\.brokerHosts\.getString\(default: ")[^"]*("\))#\1\2#' apps/apple/Project.swift
 # The contract records who decided what; the public copy says "the owner".
-for f in contract/*.md; do
+for f in docs/product/interaction-contract.md; do
   perl -pi.bak -e "s/\\bDat's\\b/the owner's/g; s/\\bDat\\b/the owner/g" "$f"
 done
 find . -name '*.bak' -delete

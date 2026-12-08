@@ -75,7 +75,7 @@ The README is the spec. It is written so that a person who has not seen the code
 - **Prototypes.** A project that changes a screen has an HTML prototype of it in `prototype/`, reviewed before app
   code is written. A later design change goes into the prototype first.
 - **Contract.** A project that changes what the apps and the broker say to each other states the change to
-  `contract/interaction-contract.md`, `proto/` or `design/` here, since that change is one pull request across every
+  `docs/product/interaction-contract.md`, `proto/` or `design/` here, since that change is one pull request across every
   platform.
 - **Research** done for the design stays in the project's `research.md`. A question with no build attached goes to
   [research/](../research/README.md) instead.

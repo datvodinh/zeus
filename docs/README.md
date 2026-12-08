@@ -2,7 +2,7 @@
 
 Zeus (code name; see `product.json`) runs coding and computer-use agents on every computer you pair, and lets you
 drive all of them from one chat per project. The pages under `product/` and `engineering/` describe the system
-**as built** on `main`. Where the design (`contract/interaction-contract.md`, the architecture page) says more than
+**as built** on `main`. Where the design (`docs/product/interaction-contract.md`, the architecture page) says more than
 the code does, the page says so and [`gaps.md`](engineering/gaps.md) lists it.
 
 New here? Read the [overview](product/overview.md), then [architecture](product/architecture.md) and

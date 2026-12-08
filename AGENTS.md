@@ -7,7 +7,6 @@ tests are end-to-end only (`e2e/`).
 
 | Folder | What | Tool |
 | --- | --- | --- |
-| `contract/` | Interaction contract (objects, states, events, screens). Change only when UI and architecture agree | |
 | `proto/` | Wire types, package `protocol.v1`. The only hand-written schema | Buf |
 | `design/` | `tokens.json`, `components.json`, fixtures, prototype (reference) | Style Dictionary |
 | `broker/` | Go module: the broker (`cmd/broker`); its features under `internal/` | go |

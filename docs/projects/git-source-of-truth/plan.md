@@ -7,7 +7,7 @@ written before it.
 
 ## Constraints
 
-- A contract change is one pull request: `proto/` or `contract/`, `mise run gen`, the broker, the daemon and every
+- A contract change is one pull request: `proto/` or the interaction contract, `mise run gen`, the broker, the daemon and every
   app (root `AGENTS.md`).
 - Tests are end-to-end only. Each phase ships with the `e2e/go` test that drives it, and with `e2e/web` or
   `e2e/apple` tests where a screen changes.

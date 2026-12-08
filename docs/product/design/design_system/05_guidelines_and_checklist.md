@@ -27,7 +27,7 @@
   prototype first, reviewed before app code.
 - A change to a token or a component contract is one pull request: edit `design/`, run `mise run gen`, update every
   platform.
-- A change to what a screen holds or to its states is a change to `contract/interaction-contract.md` first.
+- A change to what a screen holds or to its states is a change to `docs/product/interaction-contract.md` first.
 
 ## Do and don't
 

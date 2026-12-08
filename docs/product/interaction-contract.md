@@ -3,6 +3,8 @@
 Single source of truth for the architecture page and the UI (iPhone + Mac).
 Merged from the architecture draft and the UI draft (ui-draft.md), 2026-11-23.
 Change it only by agreeing in both threads.
+Unlike the rest of `docs/product/`, some sections describe what is designed but not built yet; each section's heading
+says which, and `docs/engineering/gaps.md` lists what is left.
 
 Model: Zeus works like Claude Projects. You talk to one coordinator per project.
 The coordinator starts threads and decides which computer and agent run them. You never pick a machine.

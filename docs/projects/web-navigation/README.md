@@ -9,7 +9,7 @@
 > replaced by the Mac's sidebar, Overview and names ([apps.md](../../product/apps.md#web-app)); the pages this project
 > built stay, where the Mac puts them. The owner answered every question (1 to 9 on 2026-12-06, 10 the same day when phase 4 began).
 > Scope: `apps/client` only for the screens; the broker, the daemon and `proto/` for what the screens need that is not
-> on the wire yet; a change to `contract/interaction-contract.md` (sections 5 to 7); no migration decided.
+> on the wire yet; a change to `docs/product/interaction-contract.md` (sections 5 to 7); no migration decided.
 > Plan: [plan.md](plan.md), which also holds the checklists.
 
 | File | Holds |

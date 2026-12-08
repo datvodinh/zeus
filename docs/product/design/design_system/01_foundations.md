@@ -40,7 +40,7 @@ A value lives in one place and everything else is generated from it or checked a
 | --- | --- | --- |
 | A color, radius or spacing | `design/tokens.json`, group `native` | `mise run gen`; `tools/lint/colors.mjs` |
 | A component's name, props and states | `design/components.json` | `mise run gen` writes the React and Swift contracts |
-| What a screen holds and what its states are | `contract/interaction-contract.md` | Changed only when UI and architecture agree |
+| What a screen holds and what its states are | `docs/product/interaction-contract.md` | Changed only when UI and architecture agree |
 | What a screen looks like | The boards in `design/boards` and the spec outside the repo | Review against the board; the e2e picture tests |
 
 A screen never writes a hex value, `.white`, `.black` or a fixed font. It reads `Theme` (Swift) or the CSS variables

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Print the CI lanes a change touches, one per line. Usage: affected.sh [base-ref] (default origin/main).
-# A change under proto/, design/, contract/, mise.toml or .github/ runs every lane.
+# A change under proto/, design/, the interaction contract, mise.toml or .github/ runs every lane.
 set -euo pipefail
 base="${1:-origin/main}"
 if ! git rev-parse --verify -q "$base" >/dev/null; then base="$(git rev-list --max-parents=0 HEAD | tail -1)"; fi
@@ -12,7 +12,7 @@ add() { case " $lanes " in *" $1 "*) ;; *) lanes="$lanes $1" ;; esac; }
 while IFS= read -r f; do
   [ -z "$f" ] && continue
   case "$f" in
-    proto/*|contract/*|design/*|mise.toml|.github/*) for l in $all; do add "$l"; done ;;
+    proto/*|design/*|docs/product/interaction-contract.md|mise.toml|.github/*) for l in $all; do add "$l"; done ;;
     shared/*|project/*|broker/*|worker/daemon/*|deploy/*) add go; add e2e ;;
     apps/shared/*) add rust; add apple; add desktop; add ts; add e2e ;;
     apps/pwa/desktop/*) add desktop ;;

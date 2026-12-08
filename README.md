@@ -209,7 +209,7 @@ does, from sandboxing outside Linux to installing the daemon as a service.
 | `apps/apple/` | iPhone, iPad and Mac app, Widgets and Live Activity (SwiftUI) |
 | `apps/pwa/` | Web app (React), the Tauri shell around it, their shared packages and Playwright tests |
 | `apps/landing/` | The public landing page |
-| `proto/`, `contract/`, `design/` | The wire schema, the interaction contract and the design tokens everything is generated from |
+| `proto/`, `design/` | The wire schema and the design tokens everything is generated from |
 | `worker/` | What runs on your computers: `daemon/` (Go module) and `sandbox/` (the computer-use desktop sidecar) |
 | `e2e/` | End-to-end tests: real binaries, fake agent CLIs that speak the real protocols |
 | `docs/` | How it all works |

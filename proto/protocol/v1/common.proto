@@ -1,4 +1,4 @@
-// Shared records. States are strings with the exact values of contract/interaction-contract.md section 2,
+// Shared records. States are strings with the exact values of docs/product/interaction-contract.md section 2,
 // so JSON on the wire reads the same as the contract.
 syntax = "proto3";
 

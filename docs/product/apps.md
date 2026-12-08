@@ -2,7 +2,7 @@
 
 Every app shows the same state from the same code: the Rust **client core** folds stream events into state and builds
 each screen's view model. The platform shell owns the socket, navigation, sheets and toolbars ([one client core](architecture.md#one-client-core-for-every-app)). Screens
-follow `contract/interaction-contract.md` sections 5 and 6, the design tokens in `design/tokens.json` and the
+follow `docs/product/interaction-contract.md` sections 5 and 6, the design tokens in `design/tokens.json` and the
 component contracts in `design/components.json`.
 
 | App | Code | Status |

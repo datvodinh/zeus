@@ -87,7 +87,7 @@ whether it needs an end-to-end run at all, then run only the affected tests.
 | `apps/pwa/packages/`, `apps/pwa/app/` | The specs for those screens: `pnpm --filter e2e-web e2e -- --grep "<title>"`, after `pnpm --filter @app/client wasm` and `pnpm --filter client build` when core or app code changed |
 | `apps/landing/` | `pnpm --filter landing build`, then look at both pages (`/`, `/team`) at phone and desktop widths (`pnpm --filter landing preview`). It has no end-to-end test: it is a static site with no flows |
 | `apps/apple/`, `apps/shared/client-core`, `apps/shared/ffi` | `gh workflow run apple.yml --ref <branch> -f only=AppUITests/<Class>` for the classes that drive the change |
-| `proto/`, `contract/`, the event log, auth, migrations that touch many tables | The full suite: `mise run e2e`, plus the iPhone suite on the Mac |
+| `proto/`, the interaction contract, the event log, auth, migrations that touch many tables | The full suite: `mise run e2e`, plus the iPhone suite on the Mac |
 
 - The Mac has 18 GB of memory: the iPhone suite runs on one simulator. Add `-f pad=true` only when the change
   touches the iPad; the iPad tests run on a 13-inch iPad, the width the three-column layout needs. A change to the

@@ -38,7 +38,7 @@ committed. Never hand-edit `shared/gen`, `apps/shared/protocol/src/gen`,
 Database: edit `shared/db/migrations/` (goose) and `shared/db/queries/`, then
 `mise run //shared:sqlc:gen`. The broker applies migrations on start.
 
-A contract change is one pull request: edit `proto/` or `design/` (and `contract/` when the interaction changes),
+A contract change is one pull request: edit `proto/` or `design/` (and `docs/product/interaction-contract.md` when the interaction changes),
 run gen, update every platform, update the docs.
 
 ## Naming
@@ -196,7 +196,7 @@ Affected lanes (`tools/affected/affected.sh`):
 
 | Changed path | Lanes |
 | --- | --- |
-| `proto/`, `contract/`, `design/`, `mise.toml`, `.github/` | all |
+| `proto/`, `design/`, `docs/product/interaction-contract.md`, `mise.toml`, `.github/` | all |
 | `shared/`, `project/`, `broker/`, `worker/daemon/`, `deploy/` | go, e2e |
 | `apps/shared/` | rust, apple, desktop, ts, e2e |
 | `apps/pwa/` (outside `desktop/`), `tools/` | ts, desktop, e2e |

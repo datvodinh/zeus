@@ -664,6 +664,6 @@ Three of these can live outside the data folder ([run-a-broker.md](run-a-broker.
 
 ## The interaction contract
 
-`contract/interaction-contract.md` is the agreement between the UI and the architecture: objects, states, events per
+`docs/product/interaction-contract.md` is the agreement between the UI and the architecture: objects, states, events per
 surface, screens, placement, logins, coordinator hosts, schedules, and section 12, "as built". Change it only when
 both sides agree, in the same pull request as the proto and UI changes.

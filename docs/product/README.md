@@ -15,6 +15,6 @@ updates it in the same pull request. What is designed but not built is in [gaps.
 | [apps.md](apps.md) | Clients: the landing page, the shared Rust core, web app, desktop shell, iPhone, iPad and Mac apps, the design system |
 | [design/](design/README.md) | The design system (principles, colors and type, layout, components, states, checklist) and the mascot |
 | [run-a-broker.md](run-a-broker.md) | Deployment and operations: build, flags, environment, first owner, TLS, data folder, backups, upgrades |
+| [interaction-contract.md](interaction-contract.md) | The agreement between UI and architecture: objects, states, events, screens. Some sections are designed, not built |
 
-The interaction contract (`contract/interaction-contract.md`) and the design files (`design/`) live outside `docs/`,
-next to what they define.
+The design files (`design/`) live outside `docs/`, next to the code generated from them.
