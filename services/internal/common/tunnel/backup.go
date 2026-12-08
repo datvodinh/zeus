@@ -1,6 +1,6 @@
 package tunnel
 
-// A project's backup (ADR 0007) is a snapshot as a standby's copy is, sealed on the computer that holds the project
+// A project's backup is a snapshot as a standby's copy is, sealed on the computer that holds the project
 // for the key your recovery phrase makes. The broker asks for it, carries the pieces and keeps them; it cannot open
 // one.
 const (

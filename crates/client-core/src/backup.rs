@@ -1,10 +1,6 @@
-//! The recovery phrase and what it opens (ADR 0007, contract section 20, Backup and Restore).
-//!
-//! A project's backup is sealed for a key only the phrase makes. The phrase is twelve words of the standard list
-//! with a checksum, made from sixteen random bytes the shell supplies; the key pair is derived from those bytes.
-//! Only the public half leaves the app. To restore, the app opens the backup's data key with the private half and
-//! seals it again for the box key of the computer that restores. Nothing here is stored: the shell passes the
-//! words in each time.
+//! The recovery phrase (twelve words from sixteen random bytes the shell supplies) and the key pair it derives,
+//! which a project's backup is sealed for. Only the public half leaves the app; restoring reseals the backup's data
+//! key for the restoring computer's box key. Nothing is stored: the shell passes the words in each time.
 
 use base64::Engine as _;
 use base64::engine::general_purpose::STANDARD;

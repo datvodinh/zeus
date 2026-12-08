@@ -1,4 +1,4 @@
-// Package stategit names where a project keeps its durable state in its repository (ADR 0009). These are the only
+// Package stategit names where a project keeps its durable state in its repository. These are the only
 // places the product's name is written in Go: `mise run rename` rewrites them with product.json (phase 9).
 package stategit
 

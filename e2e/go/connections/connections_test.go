@@ -1,5 +1,5 @@
 // Package connections tests connections: an outside system your agents may use, kept as a description and several
-// values (ADR 0009, decision 3).
+// values.
 package connections
 
 import (

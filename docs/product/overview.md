@@ -48,7 +48,7 @@ Settings and the model picker you open from the input bar (contract section 7).
 
 ## Where state lives
 
-The project is the center, and each kind of state is meant to have one store ([ADR 0009](../engineering/adr/0009-git-is-the-source-of-truth.md), designed, not built):
+The project is the center, and each kind of state is meant to have one store ([the git-as-source-of-truth design](../projects/git-source-of-truth/design.md), designed, not built):
 
 | Store | Holds | Today |
 | --- | --- | --- |
@@ -58,12 +58,12 @@ The project is the center, and each kind of state is meant to have one store ([A
 | The vault (OpenBao) | Secrets, shown as connectors: a group of key-value pairs and the external system they are for | Connections are built: a description and several values, each sealed in Postgres on its own; other kinds are one value each. OpenBao is optional and holds the key |
 
 Agents send each other notices and hand over results as pull requests; the coordinator merges them into the
-project's integration branch, and only you merge into the default branch. [gaps.md](../engineering/gaps.md#git-as-the-source-of-truth-adr-0009-2026-12-06) lists what is not built.
+project's integration branch, and only you merge into the default branch. [gaps.md](../engineering/gaps.md#git-as-the-source-of-truth-2026-12-06) lists what is not built.
 
 ## Tenancy
 
 A broker serves **several workspaces**, each apart from the others by construction
-([architecture.md](architecture.md#workspaces), [ADR 0007](../engineering/adr/0007-coordinator-on-your-machine.md)): its own
+([architecture.md](architecture.md#workspaces), [why](architecture.md#the-broker-is-a-control-plane)): its own
 schema in the database, its own data folder, its own CA and vault key, and its own server inside the broker. A
 workspace has one owner today.
 

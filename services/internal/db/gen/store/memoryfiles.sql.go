@@ -20,7 +20,7 @@ WHERE m.project_id IS NULL AND m.status = 'active'
   AND NOT EXISTS (SELECT 1 FROM memory_entries c WHERE c.project_id = p.id AND c.copied_from = m.id)
 `
 
-// Workspace memory moves into each project (ADR 0009): a copy for every project that has none of it yet.
+// Workspace memory moves into each project: a copy for every project that has none of it yet.
 func (q *Queries) CopyWorkspaceMemory(ctx context.Context) (int64, error) {
 	result, err := q.db.Exec(ctx, copyWorkspaceMemory)
 	if err != nil {

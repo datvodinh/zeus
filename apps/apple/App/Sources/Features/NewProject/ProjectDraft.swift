@@ -4,7 +4,7 @@ import CoreFFI
 import SwiftUI
 
 /// What New Project collects (component 54): a Mochi, a name, the coordinator's computer and the project's one GitHub
-/// repository (ADR 0009): one the broker's GitHub App reaches, or a new private one it makes.
+/// repository: one the broker's GitHub App reaches, or a new private one it makes.
 @MainActor
 @Observable
 final class ProjectDraft {

@@ -170,7 +170,7 @@ message DaemonUpdate {
   bytes signature = 2;
 }
 
-// The relay: an app's request to the computer that hosts a project, passed on by the broker (ADR 0007).
+// The relay: an app's request to the computer that hosts a project, passed on by the broker.
 
 // RelayCall asks the computer that runs a project's coordinator. The broker checks who asks, signs a token that
 // computer can check, passes the call on and returns the answer. It stores neither.
@@ -216,7 +216,7 @@ message HostInfo {
   Records records = 7;
 }
 
-// Records is the state of the database a coordinator's computer keeps its projects' records in (ADR 0007).
+// Records is the state of the database a coordinator's computer keeps its projects' records in.
 message Records {
   // starting | ready | failed. Empty on a computer whose daemon has no such database yet.
   string state = 1;

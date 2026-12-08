@@ -19,7 +19,7 @@ func scheduleByID(app *stack.App, project, id string) *pb.Schedule {
 	return nil
 }
 
-// A schedule is a file in the project's repository (ADR 0009): .zeus/schedules/<name>.yaml on the integration branch.
+// A schedule is a file in the project's repository: .zeus/schedules/<name>.yaml on the integration branch.
 // Edited there it runs at its new time and keeps its runs; a file added by hand is a new schedule, and one removed
 // deletes its schedule. Schedules merge freely: nothing asks you.
 func TestScheduleFollowsItsFile(t *testing.T) {

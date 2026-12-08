@@ -1609,7 +1609,7 @@ func (x *HostInfo) GetRecords() *Records {
 	return nil
 }
 
-// Records is the state of the database a coordinator's computer keeps its projects' records in (ADR 0007).
+// Records is the state of the database a coordinator's computer keeps its projects' records in.
 type Records struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// starting | ready | failed. Empty on a computer whose daemon has no such database yet.

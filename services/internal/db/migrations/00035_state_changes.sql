@@ -1,5 +1,5 @@
 -- +goose Up
--- State the project keeps in its repository's .zeus/ folder (ADR 0009), waiting to be committed to the integration
+-- State the project keeps in its repository's .zeus/ folder, waiting to be committed to the integration
 -- branch: one row a path, the latest write. A row goes once its commit is on the git host; version guards a write
 -- that arrives while the commit is made.
 CREATE TABLE state_changes (

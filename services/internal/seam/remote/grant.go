@@ -12,10 +12,9 @@ import (
 	"example.com/app/services/internal/common/wire"
 )
 
-// A secret never crosses to the computer that asks for it here (ADR 0007). That computer holds a project and
-// decides which of your computers gets which secret for a run; it says so in a grant it signs with its machine
-// key, and the answer is a stand-in for each value. The broker swaps a stand-in for its value only in what it
-// passes on to the computer the grant names, or when the asking computer has the broker use it at GitHub.
+// A secret never crosses to the computer that holds a project: it signs a grant naming which computer gets which
+// secret and gets stand-ins back. The broker swaps a stand-in for its value only in what it passes to the computer the
+// grant names, or when the asking computer has the broker use it at GitHub.
 
 // valued are the questions whose answer is a secret.
 var valued = map[string]bool{

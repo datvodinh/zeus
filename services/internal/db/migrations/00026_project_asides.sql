@@ -1,5 +1,5 @@
 -- +goose Up
--- A project its standby took over (ADR 0007): the computer that held it before sets its own rows of it aside when it
+-- A project its standby took over: the computer that held it before sets its own rows of it aside when it
 -- next connects, before its project side is routed anything.
 CREATE TABLE project_asides (
   project_id text NOT NULL,

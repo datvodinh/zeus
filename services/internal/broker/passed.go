@@ -9,7 +9,7 @@ import (
 )
 
 // onItsComputer answers an HTTP request about a project, a thread or a run: from the broker's own records, or, when
-// a computer holds them (ADR 0007), by passing the request to that computer. A request from one of your computers
+// a computer holds them, by passing the request to that computer. A request from one of your computers
 // is passed on only once its certificate checked out, with the computer's id.
 func (s *Server) onItsComputer(fromMachine bool, own http.HandlerFunc) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {

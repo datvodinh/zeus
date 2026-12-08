@@ -1,9 +1,8 @@
 # Research
 
 Answers to one question each, as of a date: a market, a price, a product idea, how other tools solve a problem.
-Research builds nothing. A decision taken from it is written into `product/` or `engineering/` (an ADR when it is a
-decision about the code), and a build it starts is a project under [projects/](../projects/README.md) that links back
-here.
+Research builds nothing. A decision taken from it is written into the `product/` or `engineering/` page it governs,
+and a build it starts is a project under [projects/](../projects/README.md) that links back here.
 
 ## Rules
 

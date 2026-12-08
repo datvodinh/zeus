@@ -31,14 +31,9 @@ func hostOf(app *stack.App, project string) string {
 
 const sayHello = `{"rules":[{"match":["chat.message"],"steps":[{"text":"Hello from %s."}]}]}`
 
-// The coordinator runs on one of your own computers (ADR 0007): a project takes a computer as soon as one can host it and
-// keeps it. A computer paired as a coordinator is taken before the others and gets no agent runs. While a project's
-// computer is off its messages wait, even with another computer free, and are answered when it is back. A project
-// whose computer was removed takes another. There is no coordinator socket on the broker.
-//
-// This is a project the broker holds (-records-on-host=false). One whose records are on its computer refuses a
-// message while that computer is off (onhost.TestAProjectWhoseComputerIsOff) and cannot take another computer by
-// itself, because its records are on the first.
+// A project held by the broker (-records-on-host=false) takes a coordinator computer as soon as one can host, a
+// coordinator-only one first, and keeps it. While it is off messages wait, even with another computer free; a project
+// whose computer was removed takes another. On-host projects refuse instead (onhost.TestAProjectWhoseComputerIsOff).
 func TestCoordinatorRunsOnYourComputer(t *testing.T) {
 	b := stack.StartBroker(t, stack.Options{Args: []string{"-records-on-host=false"}})
 	br, app := b.Owner()

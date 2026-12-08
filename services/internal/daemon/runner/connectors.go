@@ -12,10 +12,9 @@ import (
 	"example.com/app/services/internal/daemon/egress"
 )
 
-// A connection bound to hosts never reaches the run: each of its variables holds a stand-in made here for this run,
-// and the run's egress proxy alone holds the values. It puts a value in only in a request to one of the
-// connection's hosts, and puts the stand-in back where an answer holds the value (ADR 0009: a secret never enters
-// an agent's context).
+// A connection bound to hosts never reaches the run: its variables hold stand-ins made for this run, and only the
+// egress proxy holds the values, putting one in only in a request to the connection's hosts and back to the
+// stand-in in an answer, so a secret never enters the agent's context.
 
 // standIns puts a stand-in in env for each value of the lease's connectors and returns them for the proxy. A value
 // under a model key variable never reaches an agent, as in leased.

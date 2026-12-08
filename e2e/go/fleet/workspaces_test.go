@@ -18,10 +18,9 @@ import (
 
 const helloFrom = `{"rules":[{"match":["chat.message"],"steps":[{"text":"Hello from %s."}]}]}`
 
-// One broker serves several workspaces (ADR 0007), each apart from the others by construction: its own schema in
-// the database, its own data folder, its own CA and vault key. The operator makes a workspace and its one-time
-// link claims it, unless the broker was told to serve only its first. Two owners on one broker each pair a computer and run a
-// project there; neither sees, reaches or is told of anything of the other's, by its id or otherwise.
+// One broker serves several workspaces, apart by construction (a schema, data folder, CA and vault key each). Two
+// owners on one broker each pair a computer and run a project; neither sees, reaches or is told of anything of the
+// other's, by its id or otherwise.
 func TestTwoWorkspacesOnOneBroker(t *testing.T) {
 	b := stack.StartBroker(t, stack.Options{Args: []string{"-backup-every=1s", "-workspaces=false"}})
 	dana, mine := b.Owner()

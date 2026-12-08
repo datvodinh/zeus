@@ -1,7 +1,6 @@
-// Package sealbox seals a message for one paired computer (ADR 0007). Each computer has a box key: an X25519 key its
-// machine key signed. With the machine certificate the broker CA issued, any other paired computer can check whose
-// key it is before sealing, so the broker carries what it cannot read. Sealing is HPKE (RFC 9180: X25519,
-// HKDF-SHA256, ChaCha20-Poly1305); info names what the message is for, and opening with another info fails.
+// Package sealbox seals a message for one paired computer's box key (X25519, signed by its machine key), so the
+// broker carries what it cannot read. Sealing is HPKE (RFC 9180: X25519, HKDF-SHA256, ChaCha20-Poly1305); info
+// names what the message is for, and opening with another info fails.
 package sealbox
 
 import (

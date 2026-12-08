@@ -16,10 +16,9 @@ import (
 	"example.com/app/services/internal/common/wire"
 )
 
-// backupIn starts a restore (ADR 0007): a project's sealed backup arrives as the broker keeps it, and this computer
-// was handed its data key, sealed for its own box key by the app that holds the recovery phrase. It is opened as it
-// arrives and kept as a standby keeps a copy; copy.take then runs the project from it. A backup that does not open
-// whole, or is another project's, is not kept. The caller holds copies.mu.
+// backupIn starts a restore: the sealed backup arrives with its data key resealed for this computer by the app that
+// holds the recovery phrase, and is opened and kept as a standby's copy for copy.take to run. A backup that does not
+// open whole, or is another project's, is not kept. The caller holds copies.mu.
 func (s *Service) backupIn(body []byte) error {
 	var b tunnel.BackupIn
 	if err := json.Unmarshal(body, &b); err != nil || b.Project == "" || b.Machine == "" || len(b.Key) == 0 {

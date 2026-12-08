@@ -9,7 +9,7 @@ info:
 
     Errors are plain text (`http.Error`), so every operation's `default` response is `text/plain`.
 
-    Every e2e test checks the broker and its daemons against this file (ADR 0008, docs/engineering/openapi.md).
+    Every e2e test checks the broker and its daemons against this file (docs/engineering/openapi.md).
 tags:
   - name: sockets
     description: WebSocket upgrades; what flows over them is in proto/protocol/v1

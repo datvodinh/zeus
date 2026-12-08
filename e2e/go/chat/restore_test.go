@@ -18,11 +18,9 @@ import (
 	pb "example.com/app/services/gen/protocolv1"
 )
 
-// A project is restored from its backup (ADR 0007): its computer is gone and it has no standby. The app opens the
-// backup's data key with the recovery phrase's key and seals it again for the computer that restores; the broker
-// carries the sealed backup there and the project runs there with what was said, and answers. A key sealed for
-// another computer or with the wrong phrase restores nothing, and a project whose computer is connected is not
-// restored over. When the first computer comes back it puts its rows aside and the project stays where it is.
+// A project whose computer is gone, with no standby, is restored from its backup and answers with what was said. A
+// key sealed for another computer or with the wrong phrase restores nothing, a connected project is not restored
+// over, and the first computer, back again, sets its rows aside.
 func TestAProjectIsRestoredFromItsBackup(t *testing.T) {
 	b := stack.StartBroker(t, stack.Options{Args: []string{"-backup-every=1s"}})
 	owner, app := b.Owner()

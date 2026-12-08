@@ -41,7 +41,7 @@ func refused(t *testing.T, err error, want ...string) {
 	}
 }
 
-// An app reaches the computer that hosts a project through the broker's relay (ADR 0007): the computer answers in
+// An app reaches the computer that hosts a project through the broker's relay: the computer answers in
 // its own words, a project with no computer and a computer that is off say so, and nothing is stored on the way.
 func TestRelayReachesTheProjectsComputer(t *testing.T) {
 	b := stack.StartBroker(t, stack.Options{})
@@ -168,7 +168,7 @@ func TestARelayedCallCarriesATokenForOneComputerAndOneCall(t *testing.T) {
 	refused(t, got.err, "unavailable", "did not answer")
 }
 
-// A computer trusts a relayed call only by its token (ADR 0007): the test stands in for the broker, with the
+// A computer trusts a relayed call only by its token: the test stands in for the broker, with the
 // broker's own CA, and a real daemon refuses a token signed by another key, for another computer, for other bytes,
 // for another project, past its time or lasting too long, and a token it has already answered.
 func TestAComputerRefusesARelayedCallWithoutAGoodToken(t *testing.T) {

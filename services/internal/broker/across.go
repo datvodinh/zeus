@@ -14,7 +14,7 @@ import (
 )
 
 // What the control side (sign-ins, secrets, your computers) reads and changes of a thread or a run, wherever its
-// project's records are (ADR 0007): in the broker's own, or on the computer that holds the project, which is asked
+// project's records are: in the broker's own, or on the computer that holds the project, which is asked
 // through the tunnel (tunnel.KindSideCall).
 
 // runAnywhere reads a run.

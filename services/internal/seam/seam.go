@@ -1,5 +1,5 @@
 // Package seam is what the project side (internal/project: the work and its records) needs from the control side
-// (who you are, your computers, your secrets), as interfaces and the few types both sides share (ADR 0007). The
+// (who you are, your computers, your secrets), as interfaces and the few types both sides share. The
 // broker implements them in process; the computer that hosts a project reaches them through the relay.
 package seam
 

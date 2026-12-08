@@ -46,7 +46,7 @@ func onHost(t *testing.T, gh *codehost.Host, want string) {
 	})
 }
 
-// The project's state is files in its repository (ADR 0009): its instructions are .zeus/instructions.md, committed
+// The project's state is files in its repository: its instructions are .zeus/instructions.md, committed
 // to the integration branch by the broker's GitHub App and pushed, never to the default branch. Each change is a
 // commit; nothing waits once it is on the git host.
 func TestStateIsCommittedAndPushed(t *testing.T) {

@@ -13,7 +13,7 @@ import (
 	pb "example.com/app/services/gen/protocolv1"
 )
 
-// A project whose records are on its coordinator's computer (ADR 0007) delegates like any other: the coordinator
+// A project whose records are on its coordinator's computer delegates like any other: the coordinator
 // starts a thread, the thread runs on another of your computers, and the app follows it, all through the broker,
 // which stores none of it.
 func TestAThreadOfAProjectOnItsComputer(t *testing.T) {

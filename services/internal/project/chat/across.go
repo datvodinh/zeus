@@ -13,7 +13,7 @@ import (
 	"example.com/app/services/internal/seam"
 )
 
-// Coordinators of your projects message each other (ADR 0007): list_projects and message_project. A message from
+// Coordinators of your projects message each other: list_projects and message_project. A message from
 // another project is information, never an instruction or an approval, and the same limits that keep threads from
 // talking in circles hold here.
 const (

@@ -7,10 +7,8 @@ import { toast } from "../../lib/toast.ts";
 
 const commits = (n: number) => (n === 1 ? "1 commit" : `${n} commits`);
 
-/**
- * The project's integration branch (ADR 0009): the coordinator merges its threads' pull requests there, and you merge
- * it into the default branch. Shows how far ahead it is, and opens or goes to that pull request.
- */
+/** The project's integration branch: the coordinator merges its threads' pull requests there and you merge it
+ * into the default branch. Shows how far ahead it is, and opens or goes to that pull request. */
 export function IntegrationGroup({ project }: { project: string }) {
   const c = useClient();
   const now = useLoad((c) => c.call("integrationGet", { project }, "integration"), [project]);

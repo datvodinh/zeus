@@ -111,7 +111,7 @@ with its date and a note on what was done, or why its shape changed. Test items 
 - [ ] 9.1 Migrations that drop the emptied tables and columns. Tests: T9.1.
 - [ ] 9.2 The standby keeps a clone; the sealed backup covers the live streams only. Tests: T9.2.
 - [ ] 9.3 `tools/rename` renames `.zeus/` and the integration branch. Tests: T9.3.
-- [ ] 9.4 ADR 0007's two changed lines; the gaps section for ADR 0009 is empty. Tests: none, docs or a spike.
+- [ ] 9.4 The two changed lines of [the broker as a control plane](../../product/architecture.md#the-broker-is-a-control-plane); the gaps section for this design is empty. Tests: none, docs or a spike.
 
 ## Finish
 

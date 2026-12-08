@@ -1,4 +1,4 @@
-// Package carry takes one project's records out of a database and puts them into another (ADR 0007): the rows that
+// Package carry takes one project's records out of a database and puts them into another: the rows that
 // belong to the project, in an order their foreign keys allow, as JSON the other end reads back into the same
 // columns. Both ends must be on the same schema version.
 package carry

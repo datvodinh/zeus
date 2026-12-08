@@ -89,7 +89,7 @@ public nonisolated struct Protocol_V1_Project: @unchecked Sendable {
   }
 
   /// Repositories the project works in (owner/name). Kept for apps not yet updated: it holds `repository` alone
-  /// once the project has one (ADR 0009).
+  /// once the project has one.
   public var repos: [String] {
     get {_storage._repos}
     set {_uniqueStorage()._repos = newValue}
@@ -215,15 +215,15 @@ public nonisolated struct Protocol_V1_Project: @unchecked Sendable {
     set {_uniqueStorage()._restoringOn = newValue}
   }
 
-  /// The project's one GitHub repository (owner/name), where its work and its durable state are kept (ADR 0009). Empty
+  /// The project's one GitHub repository (owner/name), where its work and its durable state are kept. Empty
   /// only for a project made before it, until you choose one.
   public var repository: String {
     get {_storage._repository}
     set {_uniqueStorage()._repository = newValue}
   }
 
-  /// The branch of the repository threads start from and merge into, which the coordinator merges into by itself
-  /// (ADR 0009). Only you merge it into the default branch. Empty while the project has no repository.
+  /// The branch of the repository threads start from and merge into, which the coordinator merges into by itself.
+  /// Only you merge it into the default branch. Empty while the project has no repository.
   public var integrationBranch: String {
     get {_storage._integrationBranch}
     set {_uniqueStorage()._integrationBranch = newValue}

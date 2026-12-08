@@ -12,10 +12,9 @@ import (
 	pb "example.com/app/services/gen/protocolv1"
 )
 
-// A project's computer stays away and its standby takes the project over (ADR 0007): the standby opens its copy, the
-// project's row says it runs there until the first computer is back, the chat has what was said and answers from the
-// standby. When the first computer is back it sets its old rows aside, the project goes back to it with what
-// happened meanwhile, and the standby is its standby again.
+// A project's computer stays away and its standby takes the project over from its copy, answering in the chat.
+// When the first computer is back it sets its old rows aside, the project returns to it with what happened
+// meanwhile, and the standby is its standby again.
 func TestTheStandbyTakesOverAndGivesBack(t *testing.T) {
 	b := stack.StartBroker(t, stack.Options{Args: []string{"-standby-every=1s", "-standby-after=3s"}})
 	owner, app := b.Owner()

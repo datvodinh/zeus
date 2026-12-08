@@ -1,4 +1,4 @@
-// Package relaytoken is the token the broker signs for one relayed call (ADR 0007): who asks, which computer may
+// Package relaytoken is the token the broker signs for one relayed call: who asks, which computer may
 // answer, for which project and for which exact call bytes. A computer checks it with the broker CA's public key it
 // pinned at pairing, so a call that reaches it over the relay carries proof that a signed-in owner made it.
 package relaytoken

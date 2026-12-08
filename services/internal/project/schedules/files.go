@@ -15,10 +15,9 @@ import (
 	"example.com/app/services/internal/project/state"
 )
 
-// Schedules are files in the project's repository (ADR 0009): .zeus/schedules/<name>.yaml, one a file. The rows are
-// the scheduler's index: next_run_at is claimed from them and the runs hang off them. The mirror writes a schedule's
-// file when its row changes; the read-back takes a file changed in git into its row, so a schedule edited in the
-// repository runs at its new time and keeps its runs. Schedules merge freely (D8): only the policy file asks you.
+// Schedules are files in the repository (.zeus/schedules/<name>.yaml) and the rows are the scheduler's index. The
+// mirror writes a file when its row changes and the read-back takes a file changed in git into its row, so an edited
+// schedule runs at its new time and keeps its runs. Schedules merge freely (D8): only the policy file asks you.
 
 // Folder is where schedule files live.
 var Folder = state.File("schedules/")

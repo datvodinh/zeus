@@ -1,8 +1,8 @@
 # The OpenAPI specs
 
 The broker answers two kinds of traffic. The two sockets (`/v1/ws` for apps, `/v1/daemon` for computers) carry
-protojson frames specified in `proto/protocol/v1` ([ADR 0002](adr/0002-protobuf-contract.md)). Everything else is
-plain HTTP, specified in OpenAPI 3.0 ([ADR 0008](adr/0008-openapi-for-plain-http.md)):
+protojson frames specified in `proto/protocol/v1`. Everything else is plain HTTP, specified in OpenAPI 3.0
+([why two schemas](../product/architecture.md#two-hand-written-wire-schemas)):
 
 | File | Listener | Who calls it | What it covers |
 | --- | --- | --- | --- |

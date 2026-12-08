@@ -1,8 +1,7 @@
 -- +goose Up
--- A broker serves several workspaces (ADR 0007). Each has its own schema in this database and its own data folder,
--- so its rows, keys and files are apart from every other's by construction; what is kept here, in the broker's
--- own schema, is who signs in and which workspace is theirs. The first workspace keeps the schema and the folder
--- the broker had before there were several. setup_hash is the hash of the one-time link that claims the workspace.
+-- A broker serves several workspaces, each with its own schema and data folder, so they are apart by construction;
+-- the broker's own schema keeps only who signs in and which workspace is theirs. The first workspace keeps what the
+-- broker had before. setup_hash is the hash of the one-time link that claims a workspace.
 CREATE TABLE workspaces (
   id text PRIMARY KEY,
   name text NOT NULL DEFAULT '',

@@ -1,4 +1,4 @@
-// Package homes is the broker's side of the computers that hold projects' records (ADR 0007). Such a computer runs
+// Package homes is the broker's side of the computers that hold projects' records. Such a computer runs
 // the project side on its own database and says so; the broker keeps a tunnel to it and sends it what that project
 // side reads from the control side: your computers, which of them are connected, and the workspace's settings.
 package homes

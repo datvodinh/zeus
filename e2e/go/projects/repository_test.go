@@ -24,7 +24,7 @@ func create(c *pb.ProjectCreate) *pb.Request_ProjectCreate {
 	return &pb.Request_ProjectCreate{ProjectCreate: c}
 }
 
-// A project keeps its work and its state in one GitHub repository (ADR 0009): making one names it, and without one,
+// A project keeps its work and its state in one GitHub repository: making one names it, and without one,
 // or with one that is not owner/name, nothing is made.
 func TestProjectNeedsARepository(t *testing.T) {
 	b := stack.StartBroker(t, stack.Options{})

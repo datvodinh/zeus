@@ -170,7 +170,7 @@ Each wake's coordinator MCP endpoint is a localhost streamable-HTTP server with 
 
 ## Relay tokens
 
-An app reaches the computer that hosts a project through the broker's relay (`relay.call`, ADR 0007). The broker is
+An app reaches the computer that hosts a project through the broker's relay (`relay.call`). The broker is
 the road, not the authority: the computer acts on a relayed call only by the token that comes with it
 (`services/internal/common/relaytoken`).
 
@@ -274,10 +274,10 @@ For a project on its computer (the default, `-records-on-host`) the tunnel carri
 
 ## Secrets: the vault and leases
 
-The connector shape of [ADR 0009](../engineering/adr/0009-git-is-the-source-of-truth.md) is built as the
+The connector shape of [the git-as-source-of-truth design](../projects/git-source-of-truth/design.md) is built as the
 **connection** (below). An agent never holds a connection's value: its run gets a stand-in for each, and the run's
 egress proxy puts the value in only on the way to the connection's hosts (Stand-ins, below). Its values are still
-sealed in Postgres, not kept in OpenBao's key-value store, so a broker does not need OpenBao yet; [gaps.md](../engineering/gaps.md#git-as-the-source-of-truth-adr-0009-2026-12-06) lists
+sealed in Postgres, not kept in OpenBao's key-value store, so a broker does not need OpenBao yet; [gaps.md](../engineering/gaps.md#git-as-the-source-of-truth-2026-12-06) lists
 the differences.
 
 The vault holds what you gave the broker to hand out: connections, env vars, SSH keys, logins, the GitHub token. It

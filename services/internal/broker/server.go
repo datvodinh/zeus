@@ -76,7 +76,7 @@ type Config struct {
 	// RelayTimeout is how long a project's computer has to answer a relayed call (15 s when zero).
 	RelayTimeout time.Duration
 	// RecordsOnHost keeps a project's records on the computer chosen for its coordinator, once that computer's
-	// project side runs (ADR 0007); the broker binary turns it on unless told not to. Off: a new project's records
+	// project side runs; the broker binary turns it on unless told not to. Off: a new project's records
 	// are in the broker's database, and those the broker holds stay.
 	RecordsOnHost bool
 	// How long ask_user waits for a quick answer before the agent goes on.
@@ -236,7 +236,7 @@ func Open(ctx context.Context, workspace string, cfg Config, h Shared) (*Server,
 	if err != nil {
 		return nil, err
 	}
-	// Older brokers kept a bearer token here for a coordinator service; nothing reads it now (ADR 0007).
+	// Older brokers kept a bearer token here for a coordinator service; nothing reads it now.
 	_ = os.Remove(filepath.Join(cfg.DataDir, "coordinator-token"))
 	blobs, err := openBlobs(ctx, workspace, &cfg)
 	if err != nil {

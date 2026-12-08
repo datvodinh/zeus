@@ -12,10 +12,9 @@ import (
 	"example.com/app/services/internal/common/tunnel"
 )
 
-// sharedLog is what the broker keeps of the streams every project writes to (the Inbox, the list of projects) for
-// the projects that live on a computer (ADR 0007): the latest event of each item, in memory only. Their own log is
-// on that computer; the broker gives each event its place among the others and forgets it when it stops. After a
-// start it reads them again from each computer.
+// sharedLog keeps, in memory only, the latest event of each item on the shared streams (the Inbox, the list of
+// projects) for projects that live on a computer. Their log stays on that computer; the broker only orders the
+// events, and after a start reads them again from each computer.
 type sharedLog struct {
 	// kept is the latest event of each item by stream and event id, with the seq the broker gave it.
 	kept map[string]map[string]*pb.StreamEvent

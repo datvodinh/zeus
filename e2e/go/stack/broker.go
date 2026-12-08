@@ -66,7 +66,7 @@ type Options struct {
 	// it would skew).
 	NoAPICheck bool
 	// NoGitHubApp runs the broker with no GitHub App. Otherwise it gets the stand-in GitHub's App (Broker.GitHub)
-	// unless Env names an App of its own: a project needs a repository the App reaches (ADR 0009).
+	// unless Env names an App of its own: a project needs a repository the App reaches.
 	NoGitHubApp bool
 }
 
@@ -359,7 +359,7 @@ func (b *Broker) AddWorkspace(name string) string {
 const RepoOwner = "acme"
 
 // NewRepository is a repository name no project of the test has: a project makes it through the App
-// (MakeRepository), since a project needs one GitHub repository of its own (ADR 0009).
+// (MakeRepository), since a project needs one GitHub repository of its own.
 func NewRepository(name string) string {
 	raw := make([]byte, 3)
 	_, _ = rand.Read(raw)

@@ -19,11 +19,9 @@ const echoCoord = `{"rules":[
  {"match":["New event"],"steps":[{"sleep_ms":1}]}
 ]}`
 
-// The computer that runs a project's coordinator keeps a clone of the project's one repository (ADR 0009): made at
-// its first turn and fetched at each one after, with a token the broker's GitHub App mints for that repository
-// alone. The token reaches git as a header in its environment: the clone's config has none of it. When the project
-// moves to another computer, the clone is made there at its next turn. The same whether the project is held on its
-// computer or by the broker.
+// The coordinator's computer clones the project's one repository at its first turn and fetches it at each one after,
+// with a token minted for that repository alone and passed as a header, never written to the clone's config. A
+// project that moves gets its clone on the new computer at its next turn, whoever holds its records.
 func TestCloneFollowsTheCoordinator(t *testing.T) {
 	t.Run("on its computer", func(t *testing.T) { cloneFollows(t, true) })
 	t.Run("held by the broker", func(t *testing.T) { cloneFollows(t, false) })

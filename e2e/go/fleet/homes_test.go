@@ -11,7 +11,7 @@ import (
 )
 
 // The project side on a computer reads your computers and the workspace's settings from its own records, so the
-// broker mirrors them there (ADR 0007): when that computer's project side starts, and whenever one changes.
+// broker mirrors them there: when that computer's project side starts, and whenever one changes.
 func TestAHostMirrorsYourComputersAndSettings(t *testing.T) {
 	b := stack.StartBroker(t, stack.Options{})
 	_, app := b.Owner()

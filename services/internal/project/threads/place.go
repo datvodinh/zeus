@@ -126,7 +126,7 @@ func (s *Hub) assign(ctx context.Context, run store.Run, t store.Thread, resumeP
 		Run: RunPB(run, d.Name), Thread: PB(t), Prompt: prompt, ResumeSession: resume,
 		ProjectInstructions: s.State.Instructions(ctx, pr), Checkpoint: s.Checkpoints.For(ctx, t, run),
 	}
-	// A thread in the project's own repository starts from its integration branch (ADR 0009).
+	// A thread in the project's own repository starts from its integration branch.
 	if repo := strings.ToLower(strings.TrimSuffix(NeedsFromJSON(t.Needs).GetRepo(), ".git")); pr.Repository != "" && repo == pr.Repository {
 		ra.BaseBranch = stategit.IntegrationBranch
 	}

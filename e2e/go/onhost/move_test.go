@@ -18,7 +18,7 @@ import (
 	pb "example.com/app/services/gen/protocolv1"
 )
 
-// A project the broker held from before goes to its coordinator's computer once -records-on-host is on (ADR 0007):
+// A project the broker held from before goes to its coordinator's computer once -records-on-host is on:
 // its chat, its thread and its file are there as they were, with the same place in each stream, the broker keeps
 // none of it, and the project carries on from its computer.
 func TestAProjectTheBrokerHeldGoesToItsComputer(t *testing.T) {

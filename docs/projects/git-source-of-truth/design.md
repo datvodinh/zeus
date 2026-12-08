@@ -1,15 +1,14 @@
-# 0009. A project is a git repository; each kind of state has one store
+# Git as the source of truth: the design
 
-Status: accepted, 2026-12-06. Not built: the pages in `docs/product/` describe `main`, and
-[gaps.md](../gaps.md#git-as-the-source-of-truth-adr-0009-2026-12-06) lists every difference. The interaction
-contract still says what is built; each step that builds part of this changes its contract section in the same pull
-request ([below](#what-this-changes)).
+The design this project builds, approved 2026-12-06 and paused after phase 4. None of it describes the running
+system: what ships is written into `docs/product/` and `docs/engineering/`, and
+[gaps.md](../../engineering/gaps.md#git-as-the-source-of-truth-2026-12-06) lists what is not built yet.
 
 ## Context
 A project's state is spread over places that grew one feature at a time: a database on the coordinator's computer
-holds chat, threads, memory, schedules and policy (ADR 0007), the broker's Postgres holds sealed credentials, and
+holds chat, threads, memory, schedules and policy, the broker's Postgres holds sealed credentials, and
 project files of every size go to the blob store with a versioning of their own. Little of it can be read, reviewed
-or repaired without the system running, and an agent reaches it only through tools written for each table. This ADR
+or repaired without the system running, and an agent reaches it only through tools written for each table. This design
 states the rules new work follows, so each kind of state has one store and agents work with the tools they already
 know: files and git.
 
@@ -21,7 +20,7 @@ A project maps to exactly two places:
 
 - **One git repository.** Git is the database agents read and write. It is a code repository on your git host, and
   it is required: making a project names one or makes one. A project has no second repository; work that spans
-  repositories is several projects, whose coordinators message each other (ADR 0007).
+  repositories is several projects, whose coordinators message each other.
 - **One folder in an S3 bucket.** It holds the project's assets.
 
 What is not a project's belongs to the workspace: sign-in, machines and connectors. There is no workspace memory:
@@ -40,7 +39,7 @@ memory is a project's.
 - **Durable agentic state is in the `.zeus/` folder of the project's repository**: memory, schedules, policy, the
   project's instructions and each thread's summary. The folder is named after the product's code name
   (`product.json`), and `tools/rename` renames it with the rest.
-- **Live streams stay in the records database** on the coordinator's computer (ADR 0007): chat messages and the
+- **Live streams stay in the records database** on the coordinator's computer: chat messages and the
   event log, with what only they need (cursors, the Inbox's open items, placement). Git serves a stream with cursors
   poorly, and a conversation stays on your machine.
 - **Files there are for people and agents alike:** Markdown or YAML, not JSON. A person can read, edit and review
@@ -67,7 +66,7 @@ memory is a project's.
   no path can promise it.
 - **Secrets are stored only in the broker's vault.** A worker holds a value for as long as it needs it and no
   longer (least privilege). **Harness subscription sign-ins are the one exception:** they stay on a coordinator
-  computer and never in the broker, as ADR 0007 decided.
+  computer and never in the broker.
 
 ### 4. Agents collaborate through git
 
@@ -86,8 +85,8 @@ memory is a project's.
 
 | Where | Says today | Becomes |
 | --- | --- | --- |
-| ADR 0007 | Nothing of a project leaves your machines but a sealed backup | True for the conversation (chat, the event log). Durable agentic state is on your git host |
-| ADR 0007 | A project's records are a database on the coordinator's computer | The database keeps the live streams only; the standby's copy and the sealed backup cover those |
+| [architecture.md](../../product/architecture.md#the-broker-is-a-control-plane) | Nothing of a project leaves your machines but a sealed backup | True for the conversation (chat, the event log). Durable agentic state is on your git host |
+| [architecture.md](../../product/architecture.md#the-broker-is-a-control-plane) | A project's records are a database on the coordinator's computer | The database keeps the live streams only; the standby's copy and the sealed backup cover those |
 | Contract 13 | Memory is "entries, not free files", with workspace entries; one synced project folder with kept versions | Memory is files in `.zeus/`, a project's only; the folder is the repository and S3 |
 | Contract 20 | New Project takes repositories "if you want" | One repository, required |
 | Contract 21 | "Merging is yours. Only an app may merge" | Still true of the default branch; the coordinator merges into the integration branch |
@@ -96,7 +95,8 @@ memory is a project's.
 | [security.md](../../product/security.md#secrets-the-vault-and-leases) | Values sealed in Postgres, the key in a file or in OpenBao | Values in OpenBao, which is no longer optional |
 
 ## Consequences
-- ADR 0007 still decides where work runs, that the broker is a control plane and where sign-ins are kept.
+- Where work runs, that the broker is a control plane and where sign-ins are kept stay as they are
+  ([architecture.md](../../product/architecture.md#the-broker-is-a-control-plane)).
 - A project with no repository or with several has to be changed before it can move: given a repository, or split.
 - Existing memory entries are written out as files once; workspace entries are copied into each project that saw
   them.

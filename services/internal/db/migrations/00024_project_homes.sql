@@ -1,5 +1,5 @@
 -- +goose Up
--- A project whose records are on one of your computers (ADR 0007): the broker keeps which computer, to route the
+-- A project whose records are on one of your computers: the broker keeps which computer, to route the
 -- project's requests there, and the project's row as that computer last sent it, to show the project in the list
 -- while the computer is off. A project with no row here still has its records in this database.
 CREATE TABLE project_homes (

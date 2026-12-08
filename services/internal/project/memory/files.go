@@ -21,10 +21,9 @@ import (
 	"example.com/app/services/internal/project/state"
 )
 
-// Memory is files in the project's repository (ADR 0009, D6): one entry a file, .zeus/memory/<kind>/<slug>.md, YAML
-// front matter and the text. The entries in the records are their index (D11): the mirror writes an entry's file
-// when the entry changes, and the reconcile reads the files back, so one a thread or a person changed in git is what
-// the brief and search say. Superseding is git history: an entry that is no longer active has no file.
+// Memory is files in the repository (.zeus/memory/<kind>/<slug>.md, YAML front matter and text) and the records are
+// their index (D11): the mirror writes a file when its entry changes and the reconcile reads files back, so a change
+// made in git is what the brief and search say. An entry no longer active has no file; git keeps its history.
 
 // Folder is where memory files live.
 var Folder = state.File("memory/")

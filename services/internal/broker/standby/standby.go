@@ -1,4 +1,4 @@
-// Package standby keeps a copy of each project on its standby computer (ADR 0007): whenever a project changed, the
+// Package standby keeps a copy of each project on its standby computer: whenever a project changed, the
 // broker has the computer that holds it give a snapshot and the standby keep it, sealed and apart from its records.
 package standby
 

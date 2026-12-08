@@ -28,10 +28,9 @@ func machine(t *testing.T, app *stack.App, name string) *pb.Machine {
 	return nil
 }
 
-// Sign-ins and your computers are the broker's side, threads and runs the project's (ADR 0007). When a project's
-// records are on its computer the broker asks that computer instead of reading its own tables: a thread whose run
-// waits for a sign-in needs you and points at the Sign In item, it runs once you sign in, and Machines shows the
-// project under its coordinator's computer and the run under the computer it is on.
+// When a project's records are on its computer the broker asks that computer for threads and runs: a run waiting for
+// a sign-in points at the Sign In item and runs once you sign in, and Machines shows the project under its
+// coordinator's computer and the run under the computer it is on.
 func TestAThreadOfAProjectOnItsComputerWaitsForASignIn(t *testing.T) {
 	b := stack.StartBroker(t, stack.Options{Args: []string{"-records-on-host"}})
 	_, app := b.Owner()

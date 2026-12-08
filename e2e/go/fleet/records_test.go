@@ -34,7 +34,7 @@ func records(t *testing.T, app *stack.App, project string) *pb.Records {
 	return nil
 }
 
-// The computer that hosts a project keeps a database for its records (ADR 0007). It opens it when it first hosts a
+// The computer that hosts a project keeps a database for its records. It opens it when it first hosts a
 // project, says so in its own words through the relay, and a computer that hosts nothing opens none.
 func TestAHostOpensItsRecordsWhenItFirstHostsAProject(t *testing.T) {
 	b := stack.StartBroker(t, stack.Options{})

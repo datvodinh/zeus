@@ -190,7 +190,7 @@ func (ca *CA) ClientCert(machineID string, pub ed25519.PublicKey) ([]byte, error
 	return pem.EncodeToMemory(&pem.Block{Type: "CERTIFICATE", Bytes: der}), nil
 }
 
-// RelayToken signs a relay token (ADR 0007) with the CA key, apart from certificates by the token's own domain
+// RelayToken signs a relay token with the CA key, apart from certificates by the token's own domain
 // prefix. Every paired computer pinned this CA, so each can check the token. It fails only when the key is in
 // OpenBao and OpenBao does not sign.
 func (ca *CA) RelayToken(c relaytoken.Claims) (string, error) { return relaytoken.Sign(ca.key, c) }

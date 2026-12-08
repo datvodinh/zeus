@@ -214,7 +214,7 @@ export const SettingsSchema: GenMessage<Settings> = /*@__PURE__*/
   messageDesc(file_protocol_v1_settings, 5);
 
 /**
- * BackupKeySet sets the key your projects' backups are sealed for (ADR 0007): the public half of an X25519 key pair
+ * BackupKeySet sets the key your projects' backups are sealed for: the public half of an X25519 key pair
  * the app makes from your recovery phrase, base64. The broker keeps each backup and cannot open one; only the phrase
  * can. Empty turns backups off and deletes the ones kept. Answers Backups.
  *

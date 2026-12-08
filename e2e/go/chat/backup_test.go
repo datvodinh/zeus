@@ -19,10 +19,9 @@ import (
 	pb "example.com/app/services/gen/protocolv1"
 )
 
-// The broker keeps a sealed backup of each project (ADR 0007): once the owner sets the public half of the key their
-// recovery phrase makes, the project's computer seals a snapshot for it and the broker stores what it cannot read.
-// The stored bytes have none of the chat in them, open with the private half as the contract says (section 20,
-// Backup), and do not open with another key or as another project's backup. Nobody gets one without signing in.
+// The broker stores a sealed backup of each project that it cannot read: no chat in the bytes, opened only by the
+// recovery phrase's private half (contract section 20, Backup), never with another key or as another project's
+// backup, and to nobody who has not signed in.
 func TestTheBrokerKeepsASealedBackup(t *testing.T) {
 	b := stack.StartBroker(t, stack.Options{Args: []string{"-backup-every=1s"}})
 	owner, app := b.Owner()

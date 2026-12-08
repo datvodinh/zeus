@@ -1,5 +1,5 @@
 -- +goose Up
--- The newest backup the broker keeps of each project (ADR 0007): sealed for the key your recovery phrase makes, so
+-- The newest backup the broker keeps of each project: sealed for the key your recovery phrase makes, so
 -- the broker has its size and age and cannot open it. key_id is the start of the hash of the key it is sealed for.
 CREATE TABLE project_backups (
   project_id text PRIMARY KEY,

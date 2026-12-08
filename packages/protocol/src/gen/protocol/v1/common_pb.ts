@@ -119,7 +119,7 @@ export type Project = Message<"protocol.v1.Project"> & {
 
   /**
    * Repositories the project works in (owner/name). Kept for apps not yet updated: it holds `repository` alone
-   * once the project has one (ADR 0009).
+   * once the project has one.
    *
    * @generated from field: repeated string repos = 6;
    */
@@ -259,7 +259,7 @@ export type Project = Message<"protocol.v1.Project"> & {
   restoringOn: string;
 
   /**
-   * The project's one GitHub repository (owner/name), where its work and its durable state are kept (ADR 0009). Empty
+   * The project's one GitHub repository (owner/name), where its work and its durable state are kept. Empty
    * only for a project made before it, until you choose one.
    *
    * @generated from field: string repository = 30;
@@ -267,8 +267,8 @@ export type Project = Message<"protocol.v1.Project"> & {
   repository: string;
 
   /**
-   * The branch of the repository threads start from and merge into, which the coordinator merges into by itself
-   * (ADR 0009). Only you merge it into the default branch. Empty while the project has no repository.
+   * The branch of the repository threads start from and merge into, which the coordinator merges into by itself.
+   * Only you merge it into the default branch. Empty while the project has no repository.
    *
    * @generated from field: string integration_branch = 31;
    */

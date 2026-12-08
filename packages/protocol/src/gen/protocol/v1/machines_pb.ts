@@ -799,7 +799,7 @@ export const HostInfoSchema: GenMessage<HostInfo> = /*@__PURE__*/
   messageDesc(file_protocol_v1_machines, 24);
 
 /**
- * Records is the state of the database a coordinator's computer keeps its projects' records in (ADR 0007).
+ * Records is the state of the database a coordinator's computer keeps its projects' records in.
  *
  * @generated from message protocol.v1.Records
  */

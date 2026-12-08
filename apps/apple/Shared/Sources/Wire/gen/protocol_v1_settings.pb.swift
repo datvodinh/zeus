@@ -202,7 +202,7 @@ public nonisolated struct Protocol_V1_Settings: @unchecked Sendable {
   fileprivate var _storage = _StorageClass.defaultInstance
 }
 
-/// BackupKeySet sets the key your projects' backups are sealed for (ADR 0007): the public half of an X25519 key pair
+/// BackupKeySet sets the key your projects' backups are sealed for: the public half of an X25519 key pair
 /// the app makes from your recovery phrase, base64. The broker keeps each backup and cannot open one; only the phrase
 /// can. Empty turns backups off and deletes the ones kept. Answers Backups.
 public nonisolated struct Protocol_V1_BackupKeySet: Sendable {

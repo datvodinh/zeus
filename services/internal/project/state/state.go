@@ -1,7 +1,6 @@
-// Package state is the project's state writer (ADR 0009): what a project keeps in its repository's .zeus/ folder is
-// written here, checked for secrets, and committed to the project's integration branch through the broker's GitHub
-// App, which authors the commit. A change waits in the records while the git host cannot be reached and is committed
-// when it can (D12); a newer write to the same file replaces one still waiting.
+// Package state writes what a project keeps in its repository's .zeus/ folder: checked for secrets, then committed
+// to the integration branch by the broker's GitHub App. A change waits in the records while the git host is away
+// (D12); a newer write to the same file replaces one still waiting.
 package state
 
 import (

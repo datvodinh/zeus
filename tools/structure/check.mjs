@@ -1,8 +1,7 @@
 #!/usr/bin/env node
-// Structure check (docs/engineering/structure.md, ADR 0006). No dependencies; reads tracked and new files from git.
-//   node tools/structure/check.mjs            fail on any new problem
-//   node tools/structure/check.mjs --update   shrink baseline.json to what is still over the limits
-// baseline.json lists what was over the limits when the rules arrived. An entry may shrink or go, never grow or appear.
+// Structure check (docs/engineering/structure.md): `node tools/structure/check.mjs` fails on any new problem, and
+// `--update` shrinks baseline.json, the list of what was over the limits when the rules arrived. An entry there may
+// shrink or go, never grow or appear. No dependencies; reads tracked and new files from git.
 import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -26,7 +25,7 @@ const MEDIA_HOMES = [
   /^apps\/desktop\/src-tauri\/icons\//,
   /^docs\/readme\//, // pictures the README shows
 ];
-// The folders a repo root may hold. A new one is an ADR, not a drive-by.
+// The folders a repo root may hold. A new one is a line in docs/engineering/structure.md too, not a drive-by.
 const TOP = new Set([
   ".cargo",
   ".githooks",
@@ -119,7 +118,7 @@ for (const f of files) {
 for (const top of new Set(files.filter((f) => f.includes("/")).map((f) => f.split("/")[0]))) {
   if (!TOP.has(top))
     errors.push(
-      `${top}/: new top-level folder. Add it to docs/engineering/structure.md and this check in an ADR.`,
+      `${top}/: new top-level folder. Add it to docs/engineering/structure.md and this check in the same pull request.`,
     );
 }
 

@@ -9,13 +9,9 @@ import (
 	pb "example.com/app/services/gen/protocolv1"
 )
 
-// Bug: the Schedules tab (iPhone and Mac) stayed on "No schedules yet" although a project had schedules, and a
-// failed run never showed there. The tab asks for every project's schedules at once (`schedule.list` with no
-// project), and the broker answered that from its own records only, so the schedules of a project whose records
-// are on its coordinator's computer (ADR 0007, every new project) were left out. Asking for one project's
-// schedules worked, which is why the project's own Schedules list had them.
-// Property: `schedule.list` with no project has every schedule that `schedule.list` for each listed project has,
-// with the same last runs, wherever each project's records are.
+// Bug: the Schedules tab showed "No schedules yet" because `schedule.list` with no project read only the broker's
+// own records, missing every project whose records are on its coordinator's computer.
+// Property: `schedule.list` with no project has every schedule and last run that each project's own list has.
 func TestTheSchedulesTabHasTheSchedulesOfProjectsOnTheirComputers(t *testing.T) {
 	b := stack.StartBroker(t, stack.Options{Args: []string{"-records-on-host"}})
 	_, app := b.Owner()

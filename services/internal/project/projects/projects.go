@@ -28,7 +28,7 @@ type Host interface {
 	HostMoved(ctx context.Context, project, from, to string)
 	// Repository checks that the broker's GitHub App reaches repo and may push to it, making it first with makeIt.
 	Repository(ctx context.Context, repo string, makeIt bool) error
-	// WriteInstructions keeps the project's instructions in its repository's .zeus/instructions.md (ADR 0009).
+	// WriteInstructions keeps the project's instructions in its repository's .zeus/instructions.md.
 	WriteInstructions(ctx context.Context, project, text string) error
 }
 

@@ -5,8 +5,8 @@ import (
 	"net/http"
 )
 
-// oldProjectRoute makes a project the broker holds look like one made before a project had one repository
-// (ADR 0009): no repository, and these repositories in its list.
+// oldProjectRoute makes a project the broker holds look like one made before a project had one repository:
+// no repository, and these repositories in its list.
 func (ws *webStack) oldProjectRoute(mux *http.ServeMux) {
 	mux.HandleFunc("POST /broker/{id}/old-project", func(w http.ResponseWriter, r *http.Request) {
 		wb, err := ws.get(r.PathValue("id"))

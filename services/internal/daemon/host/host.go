@@ -1,4 +1,4 @@
-// Package host is the project side on a computer that holds projects' records (ADR 0007): the same assembly the
+// Package host is the project side on a computer that holds projects' records: the same assembly the
 // broker runs (internal/project/side), on this computer's own records database.
 package host
 

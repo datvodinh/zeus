@@ -11,7 +11,7 @@ written before it.
   app (root `CLAUDE.md`).
 - Tests are end-to-end only. Each phase ships with the `e2e/go` test that drives it, and with `e2e/web` or
   `e2e/apple` tests where a screen changes.
-- The conversation never leaves your machines (ADR 0007). Only `.zeus/` and the project's work reach the git host.
+- The conversation never leaves your machines. Only `.zeus/` and the project's work reach the git host.
 - The secret scanner runs on every commit the system makes to `.zeus/`.
 - Only `lease` imports `vault`; the coordinator's new git reaches the integration branch and nothing else.
 - Each phase leaves the system working for a project that has not moved yet. A project moves one kind of state at a

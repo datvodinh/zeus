@@ -203,7 +203,7 @@ linters:
               desc: a broker feature package never imports another feature; use its Host interface
             - pkg: example.com/app/services/internal/broker/logins
               desc: a broker feature package never imports another feature; use its Host interface
-        # Two sides (ADR 0007). The control side (who you are, your computers, your secrets) is internal/broker and
+        # Two sides. The control side (who you are, your computers, your secrets) is internal/broker and
         # never imports the project side (internal/project: the work and its records), which moves to the computer
         # that hosts a project. internal/db, eventlog, computers and seam are shared. Add each new broker package here.
         control-no-project:
@@ -226,7 +226,7 @@ linters:
             - "**/internal/broker/grants/**"
           deny:
             - pkg: example.com/app/services/internal/project
-              desc: the control side never imports the project side (ADR 0007)
+              desc: the control side never imports the project side
         # The project side runs in the broker today and on the computer that hosts a project next, so it links no
         # broker code: what it needs from the control side is an interface in internal/seam.
         project-no-broker:

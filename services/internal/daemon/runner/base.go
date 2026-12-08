@@ -14,7 +14,7 @@ import (
 const baseTimeout = 2 * time.Minute
 
 // startFromBase moves a thread's new worktree to the head of its base branch on origin: the project's integration
-// branch, which threads start from and merge into (ADR 0009). git fetches with the run's own credentials, through
+// branch, which threads start from and merge into. git fetches with the run's own credentials, through
 // this daemon. A checkout with no origin, or an origin without the branch, keeps the HEAD it started on.
 func (r *run) startFromBase(ctx context.Context) {
 	branch := r.a.GetBaseBranch()

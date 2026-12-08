@@ -145,10 +145,10 @@ Checked against `proto/protocol/v1/common.proto` and the pages under `docs/produ
 | Chat with the coordinator | All of it (`features/chat`) | Nothing |
 | Chat with an agent | A thread's page and its composer (`features/thread`) | Showing it beside the chat instead of as a pushed page |
 | Files in VS Code | Nothing. The relay carries one call, `host_info` | A VS Code server started by the daemon, and a way for the browser to reach it through the broker. It is a remote shell on your computer in a browser tab, so the plan carries a security review before it ships |
-| Assets | The Library and project files as sealed blobs | A bucket folder per project ([ADR 0009](../../engineering/adr/0009-git-is-the-source-of-truth.md), not built), thumbnails, video playback |
+| Assets | The Library and project files as sealed blobs | A bucket folder per project ([the git-as-source-of-truth design](../git-source-of-truth/design.md), not built), thumbnails, video playback |
 | Workers list, role, system | `Machine`: name, role, env, os, arch, version, harnesses, online, activity, hosted projects | The sign-ins found on it (phase 4). Hardware, load, description and labels are built (phase 2) |
 | Add worker | The setup code, the install command, approval, a description (`SetupCodeCreate.description`) | The three-step sheet |
-| Connections | Credentials, one named value each | A group of values with a description (ADR 0009's connectors, not built) |
+| Connections | Credentials, one named value each | A group of values with a description (the git-as-source-of-truth design's connectors, not built) |
 | Usage meters, limits | `Usage` per login, `daily_spend_cap_usd`, the parallel cap | Which workers each sign-in is on |
 | Schedules | All of it (`features/schedules`) | Nothing |
 

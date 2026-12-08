@@ -41,7 +41,7 @@ func memoryFile(t *testing.T, b *stack.Broker, repo, want string) string {
 	return found
 }
 
-// Memory moves to files (ADR 0009, D6): every entry a project had is a file in its repository,
+// Memory moves to files: every entry a project had is a file in its repository,
 // .zeus/memory/<kind>/<slug>.md, and a workspace entry is copied into each project, then kept as moved.
 func TestMemoryMovesToFiles(t *testing.T) {
 	b := stack.StartBroker(t, stack.Options{})

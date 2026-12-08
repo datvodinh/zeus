@@ -13,6 +13,8 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
+// Audits and finished projects, as tools/docs/frozen.mjs keeps them.
+const FROZEN = /^docs\/(audits\/(?!README\.md$)|projects\/finished\/(?!README\.md$))/;
 const MERMAID_CLIS = ["@mermaid-js/mermaid-cli@10.9.1", "@mermaid-js/mermaid-cli@12.2.0"];
 // HTML that GitHub keeps. Anything else in angle brackets outside code is dropped from the page.
 const HTML_OK = new Set([
@@ -75,7 +77,9 @@ for (const page of pages) {
   const plain = prose(text);
   const at = (index) => `${page}:${lineOf(text, index)}`;
 
-  for (const m of plain.matchAll(/!?\[[^\]]*\]\(([^)\s]+)(?:\s+"[^"]*")?\)/g)) {
+  // A frozen page is never edited, so a link the rest of the docs moved away from is history there, not a defect.
+  const links = FROZEN.test(page) ? [] : plain.matchAll(/!?\[[^\]]*\]\(([^)\s]+)(?:\s+"[^"]*")?\)/g);
+  for (const m of links) {
     const url = m[1];
     if (/^[a-z][a-z0-9+.-]*:/i.test(url)) continue;
     const [path, anchor] = url.split("#");

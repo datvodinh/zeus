@@ -1,5 +1,5 @@
 -- +goose Up
--- A harness subscription sign-in is kept on one of your own computers, never here (ADR 0007). The broker records
+-- A harness subscription sign-in is kept on one of your own computers, never here. The broker records
 -- only which computer keeps it and what that computer read from it: who is signed in, the plan, until when.
 CREATE TABLE shared_logins (
   harness text PRIMARY KEY,

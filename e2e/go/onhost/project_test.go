@@ -10,7 +10,7 @@ import (
 	pb "example.com/app/services/gen/protocolv1"
 )
 
-// With -records-on-host, a new project's records are kept on the computer chosen for its coordinator (ADR 0007):
+// With -records-on-host, a new project's records are kept on the computer chosen for its coordinator:
 // the broker passes the app's requests there, passes that computer's coordinator turn back and forth, and passes
 // the chat's events to the app. Nothing of the conversation is in the broker's database.
 func TestAProjectLivesOnItsComputer(t *testing.T) {

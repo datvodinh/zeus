@@ -1,4 +1,4 @@
-// Package backup keeps a sealed backup of each project in the broker (ADR 0007). A backup is made on the computer
+// Package backup keeps a sealed backup of each project in the broker. A backup is made on the computer
 // that holds the project and sealed there for the key your recovery phrase makes; the broker asks for it, stores the
 // sealed bytes and can open none of them. Only the public half of that key is ever here.
 package backup

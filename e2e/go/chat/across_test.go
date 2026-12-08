@@ -36,10 +36,9 @@ func from(app *stack.App, project, name string) []string {
 	return out
 }
 
-// Coordinators of your projects message each other (ADR 0007), each project on a computer of its own: a message
-// shows in the other project's chat under the sender's name and wakes its coordinator, which may answer. Two
-// coordinators that only answer each other stop after five messages each, until you speak again. A computer
-// cannot speak for a project it does not hold.
+// Coordinators of your projects message each other, each project on a computer of its own. Two coordinators that
+// only answer each other stop after five messages each, until you speak again, and a computer cannot speak for a
+// project it does not hold.
 func TestCoordinatorsMessageEachOther(t *testing.T) {
 	b := stack.StartBroker(t, stack.Options{})
 	_, app := b.Owner()

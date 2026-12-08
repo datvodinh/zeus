@@ -55,10 +55,9 @@ func ask(d *stack.RawDaemon, method, machine string, signed bool, args ...any) [
 	return body
 }
 
-// A secret of a project on its computer (ADR 0007): the script that needs it runs on another of your computers and
-// has it, the computer that holds the project grants it and never has the value, and a computer that asks the
-// broker for a secret gets a stand-in at most: nothing without a grant it signed, nothing for a grant that was
-// signed for another secret.
+// A secret of a project on its computer reaches the script on another computer that needs it, while the computer
+// that holds the project only grants it and never has the value. Asking without a signed grant, or with one signed
+// for another secret, gets a stand-in at most.
 func TestASecretGoesOnlyToTheComputerThatRuns(t *testing.T) {
 	b := stack.StartBroker(t, stack.Options{})
 	_, app := b.Owner()

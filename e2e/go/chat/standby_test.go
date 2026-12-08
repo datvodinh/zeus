@@ -13,7 +13,7 @@ import (
 	pb "example.com/app/services/gen/protocolv1"
 )
 
-// You choose a standby computer for a project (ADR 0007, contract 20): another of your computers that can run a
+// You choose a standby computer for a project (contract 20): another of your computers that can run a
 // coordinator. The project's row says which one it is, a change that names none keeps it, "none" turns it off, and
 // moving the coordinator onto its standby leaves the project with no standby.
 func TestChooseTheStandbyComputer(t *testing.T) {
@@ -92,7 +92,7 @@ func copyMark(m *stack.Machine, project string) string {
 	return marks[project].Mark
 }
 
-// A project's standby keeps a copy of it (ADR 0007): the broker has the project's computer give a snapshot whenever
+// A project's standby keeps a copy of it: the broker has the project's computer give a snapshot whenever
 // the project changed, and the standby keeps it sealed in one file beside its records, never in them. A standby that
 // is turned off drops its copy.
 func TestTheStandbyKeepsACopy(t *testing.T) {

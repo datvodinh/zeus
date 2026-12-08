@@ -2,7 +2,7 @@ import { expect, test } from "../../support/stack.ts";
 
 type Projects = { projects: { projects: { id: string; repository?: string; repos?: string[] }[] } };
 
-// A project made before a project had one repository (ADR 0009, D10) keeps working, and its chat asks you to choose
+// A project made before a project had one repository keeps working, and its chat asks you to choose
 // one: the banner names the repositories it has, the sheet starts on one the GitHub App reaches, and once chosen
 // the project keeps it and the banner goes.
 test("a project from before chooses its one repository", async ({ app, broker }) => {

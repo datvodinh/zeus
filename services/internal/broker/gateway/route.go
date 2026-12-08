@@ -22,7 +22,7 @@ import (
 	"example.com/app/services/internal/project/desktops"
 )
 
-// Routed is the project side as the sockets see it when some projects' records are on your computers (ADR 0007):
+// Routed is the project side as the sockets see it when some projects' records are on your computers:
 // a request about such a project goes to the computer that holds it, and everything else to the project side the
 // broker runs itself.
 type Routed struct {

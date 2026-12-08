@@ -10,7 +10,7 @@ import (
 	pb "example.com/app/services/gen/protocolv1"
 )
 
-// You make a project and name no computer (ADR 0007): it starts on the computer its coordinator would take, so the
+// You make a project and name no computer: it starts on the computer its coordinator would take, so the
 // broker holds nothing of it, not even for the time before its first message. The project says which computer that
 // is, and its chat runs there.
 func TestANewProjectWithNoComputerNamedStartsOnOne(t *testing.T) {

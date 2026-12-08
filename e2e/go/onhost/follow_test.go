@@ -11,7 +11,7 @@ import (
 	pb "example.com/app/services/gen/protocolv1"
 )
 
-// You choose another computer for a project's coordinator: the project's records follow it there (ADR 0007). The
+// You choose another computer for a project's coordinator: the project's records follow it there. The
 // chat, the thread and the file read as before, the first computer keeps none of it, and the next turn runs from
 // the records on the new one.
 func TestAProjectFollowsItsCoordinatorToAnotherComputer(t *testing.T) {

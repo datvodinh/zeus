@@ -110,7 +110,7 @@ func toolsBy(app *stack.App, thread, native string) []*pb.ToolCall {
 }
 
 // Without a GitHub App the broker makes no project: a project keeps its work and its state in a GitHub repository
-// the App reaches (ADR 0009). The workspace's own GitHub connection does not stand in for it, and is not used.
+// the App reaches. The workspace's own GitHub connection does not stand in for it, and is not used.
 func TestNoProjectWithoutTheGitHubApp(t *testing.T) {
 	gh := codehost.Start(t, "acme", "web")
 	gh.Tokens["gho_workspace0001"] = []string{"acme/web"}

@@ -23,7 +23,7 @@ func (s *Service) Write(ctx context.Context, project string, args map[string]any
 	str := func(k string) string { v, _ := args[k].(string); return strings.TrimSpace(v) }
 	pinned, _ := args["pinned"].(bool)
 	if str("scope") == "workspace" {
-		return nil, bad("memory is a project's own (ADR 0009): write it in each project that needs it")
+		return nil, bad("memory is a project's own: write it in each project that needs it")
 	}
 	workspace := false
 	id := str("id")

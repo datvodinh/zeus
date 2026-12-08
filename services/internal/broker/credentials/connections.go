@@ -15,7 +15,7 @@ import (
 )
 
 // A connection is an outside system your agents may use: a description that says what it is and what for, and its
-// values, each reaching a run as its own variable (ADR 0009, decision 3). Nothing here connects to that system:
+// values, each reaching a run as its own variable. Nothing here connects to that system:
 // the agent reads the description and works out how.
 
 const (

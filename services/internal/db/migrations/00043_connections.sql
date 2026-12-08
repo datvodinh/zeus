@@ -1,6 +1,6 @@
 -- +goose Up
 -- A connection is a credential of kind 'connection': a description of the outside system it connects to and what
--- for, and several values, each sealed in its own row under the variable it reaches a run as (ADR 0009, decision 3).
+-- for, and several values, each sealed in its own row under the variable it reaches a run as.
 ALTER TABLE credentials ADD COLUMN description text NOT NULL DEFAULT '';
 
 CREATE TABLE credential_values (

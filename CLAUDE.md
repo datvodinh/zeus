@@ -1,7 +1,7 @@
 # Repo map
 
 One repo for the broker, the daemon on every machine, and every app. The product name lives only in `product.json`;
-code uses neutral names (ADR 0003). Status: the broker, the daemon (with the
+code uses neutral names. Status: the broker, the daemon (with the
 coordinator's turns), the web app and the iPhone, iPad and Mac apps are built, and `docs/engineering/gaps.md` lists what is not;
 tests are end-to-end only (`e2e/`).
 
@@ -20,7 +20,7 @@ tests are end-to-end only (`e2e/`).
 | `apps/apple/` | iPhone, iPad, Mac app + Widgets; `Shared` Swift package | Tuist |
 | `deploy/` | Dev stack `compose.yaml` and production stack `prod/` (broker, Postgres, OpenBao, S3, Caddy), the broker's Dockerfile | Docker |
 | `tools/` | `affected` (CI lanes), `lint` (lint and format, every language), `structure` (structure check), `docs` (docs check, diagrams), `rename` (product.json), `publish` (public snapshot), `gen-components` | |
-| `docs/` | Start at `docs/README.md`. `product/` and `engineering/` describe the system as it is now (overview, architecture, security, agents, coordinator, threads, machines, apps; development, structure, CI, gaps, `adr/`); `projects/` is work in flight; `audits/`, `research/` and `releases/` are point in time | |
+| `docs/` | Start at `docs/README.md`. `product/` and `engineering/` describe the system as it is now (overview, architecture, security, agents, coordinator, threads, machines, apps; development, structure, CI, gaps); `projects/` is work in flight; `audits/`, `research/` and `releases/` are point in time | |
 
 ## Commands
 
@@ -42,13 +42,13 @@ mise run //apps/apple:open   # macOS only: build core, generate Xcode project
 
 - Wire types change only in `proto/`, then `mise run gen`. A plain HTTP route outside the sockets changes its OpenAPI
   spec in `proto/openapi/` in the same pull request: every e2e broker checks itself and its clients against it
-  (`docs/engineering/openapi.md`, ADR 0008). Never hand-edit `services/gen`, `crates/protocol/src/gen`,
+  (`docs/engineering/openapi.md`). Never hand-edit `services/gen`, `crates/protocol/src/gen`,
   `packages/protocol/src/gen`, `packages/tokens/tokens.gen.css`, `*.gen.ts`, `*.gen.swift`, `Shared/Sources/CoreFFI/gen` or `internal/db/gen/store`.
 - A contract change is one pull request: edit `proto/` or `design/`, run gen, update every platform.
-- Import boundaries are enforced by depguard and Oxlint (ADR 0005). Only `lease` imports `vault`; harness adapters never
+- Import boundaries are enforced by depguard and Oxlint. Only `lease` imports `vault`; harness adapters never
   import broker or daemon code; `@app/ui` never imports `@app/client`; in `apps/client` a feature never imports
   another feature and the shell uses a feature only through its `index.ts`.
-- Structure (`docs/engineering/structure.md`, ADR 0006): group code by feature, one main thing per file, at most 500 lines a file
+- Structure (`docs/engineering/structure.md`): group code by feature, one main thing per file, at most 500 lines a file
   and 15 source files a folder. New code goes where the target layout puts it, in a new file: a file on
   `tools/structure/baseline.json` may shrink but never grow. Never add to the baseline by hand.
 - No design pictures, screenshots or exported diagrams in the repo: diagrams are Mermaid, designs are HTML, and media
@@ -63,6 +63,9 @@ mise run //apps/apple:open   # macOS only: build core, generate Xcode project
 - Docs ship with the change: update the page in `docs/product/` or `docs/engineering/` that describes the behavior, and
   `docs/engineering/gaps.md` when you open or close a gap. Those two folders are always current. Drafts, plans and
   measurements of work in flight stay in `docs/projects/<name>/` (`docs/projects/framework.md`).
+- A decision has no file of its own: what was decided and why goes in the page it governs (the system's in
+  `docs/product/architecture.md`, Why it is built this way; the repo's in `development.md` or `structure.md`). When it
+  changes, rewrite that page; git keeps what it said before.
 - Never edit an existing file in `docs/audits/` or `docs/projects/finished/`: they are point in time and the pre-commit
   hook refuses it. A correction is a new dated audit; a finished project is reopened by moving it back out.
 - Tests are end-to-end only (`e2e/go`, `e2e/web`, `e2e/apple`): no unit tests. A change ships with the e2e test that drives it.

@@ -10,7 +10,7 @@ import (
 	pb "example.com/app/services/gen/protocolv1"
 )
 
-// A step that needs you, in a project whose records are on its coordinator's computer (ADR 0007): the card shows in
+// A step that needs you, in a project whose records are on its coordinator's computer: the card shows in
 // the one Inbox and its list, your answer reaches the computer that asked, and the thread goes on.
 func TestAnApprovalOfAProjectOnItsComputer(t *testing.T) {
 	b := stack.StartBroker(t, stack.Options{Args: []string{"-records-on-host"}})
@@ -90,10 +90,9 @@ func TestAnAlwaysAllowRuleOfAProjectOnItsComputer(t *testing.T) {
 	})
 }
 
-// The Inbox and the list of projects are one stream each for all your projects, and the broker gives every event
-// its place on them. Of a project on its computer it stores none (ADR 0007): it keeps them in memory, and after a
-// restart reads them again from that computer, so an app that opens then still has the card, and your answer
-// still settles it.
+// The broker keeps the Inbox and project-list events of a project on its computer in memory only. After a restart it
+// reads them again from that computer, so an app that opens then still has the card, and your answer still settles
+// it.
 func TestTheInboxOfAProjectOnItsComputerIsNotStoredInTheBroker(t *testing.T) {
 	b := stack.StartBroker(t, stack.Options{})
 	owner, app := b.Owner()

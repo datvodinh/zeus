@@ -614,7 +614,7 @@ public nonisolated struct Protocol_V1_HostInfo: Sendable {
   fileprivate var _records: Protocol_V1_Records? = nil
 }
 
-/// Records is the state of the database a coordinator's computer keeps its projects' records in (ADR 0007).
+/// Records is the state of the database a coordinator's computer keeps its projects' records in.
 public nonisolated struct Protocol_V1_Records: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for

@@ -14,8 +14,8 @@ import (
 	"example.com/app/services/internal/project/carry"
 )
 
-// moves carries the projects the broker's own records still hold to the computer chosen for their coordinator
-// (ADR 0007), one at a time.
+// moves carries the projects the broker's own records still hold to the computer chosen for their coordinator,
+// one at a time.
 type moves struct {
 	s *Server
 	// going is taken while a pass runs; later holds back a project or a computer that was just tried.

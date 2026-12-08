@@ -1,6 +1,6 @@
 package tunnel
 
-// A project's standby computer keeps a copy of it (ADR 0007). The broker asks the computer that holds the project for
+// A project's standby computer keeps a copy of it. The broker asks the computer that holds the project for
 // a snapshot, piece by piece as in a move, and hands each piece to the standby, which keeps the whole sealed in one
 // file beside its records and never in them: a copy does nothing until the standby takes the project over.
 const (

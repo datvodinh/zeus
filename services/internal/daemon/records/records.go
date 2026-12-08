@@ -1,4 +1,4 @@
-// Package records is the database a coordinator's computer keeps its projects' records in (ADR 0007). The daemon
+// Package records is the database a coordinator's computer keeps its projects' records in. The daemon
 // runs a Postgres of its own in the state folder, or uses one it was given, and opens it the first time this
 // computer hosts a project.
 package records

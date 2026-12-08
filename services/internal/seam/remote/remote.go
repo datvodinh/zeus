@@ -1,5 +1,5 @@
 // Package remote carries the seam (internal/seam) between two computers: the project side on a computer that holds
-// records asks, and the broker's control side answers (ADR 0007). Client is the asking end and Server the
+// records asks, and the broker's control side answers. Client is the asking end and Server the
 // answering end; both are here so that what one writes the other reads.
 package remote
 

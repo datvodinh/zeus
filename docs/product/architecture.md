@@ -6,7 +6,7 @@
 | --- | --- | --- | --- |
 | Broker | `services/cmd/broker`, `services/internal/broker/...` | Your server | Auth, the app socket, pairing and the daemon socket, event log, placement, Inbox and policy, vault and leases, schedules, session protocol, checkpoints, pushes, live-screen tokens |
 | Daemon | `services/cmd/daemon`, `services/internal/daemon/...` | Every paired machine | Keeps one mTLS socket to the broker, starts harness sessions, answers their hooks and agent tools, runs the egress proxy, checkpoints work, drives sandboxes |
-| Coordinator turns | `services/internal/daemon/coordinator` | In the daemon of each project's coordinator machine | Runs each coordinator turn ("wake") on a host harness with the coordinator MCP tools (ADR 0007) |
+| Coordinator turns | `services/internal/daemon/coordinator` | In the daemon of each project's coordinator machine | Runs each coordinator turn ("wake") on a host harness with the coordinator MCP tools |
 | Harness adapters | `services/internal/harness/adapters/{claudecode,codex,acp,computeruse,script}` | Inside the daemon | Start one harness and map its native stream to protocol events |
 | Sandbox sidecar | `sidecars/sandbox` (Python, uv) | On computer machines, started by the daemon per run | Boots a Cua desktop and drives it over stdio JSON-RPC; publishes the screen to LiveKit. Holds no keys |
 | Client core | `crates/client-core` (Rust), `crates/ffi` (UniFFI), `crates/wasm` | Inside every app | Folds stream events into state and builds view models |
@@ -18,12 +18,67 @@
 | S3 bucket (optional) | SeaweedFS in `deploy/compose.yaml` and `deploy/prod`, or your own | Next to the broker or elsewhere | The broker's sealed blobs |
 | LiveKit (optional) | `deploy/compose.yaml` | Next to the broker | WebRTC video for live screens |
 
-Go import boundaries are enforced by depguard (`services/.golangci.yml`, ADR 0005): only `internal/broker/lease`
+Go import boundaries are enforced by depguard (`services/.golangci.yml`): only `internal/broker/lease`
 imports `vault`; `internal/harness` never imports broker or daemon code; the daemon never imports broker packages;
 `placement`, `policy` and `cronexpr` are pure (no network, files, database or store). The control side
 (`internal/broker`: sign-in, computers, secrets) never imports the project side (`internal/project`: chat, threads,
 the Inbox, schedules, memory, files), and the project side links no broker code: what it needs from the control side
 is an interface in `internal/seam`. See [structure.md](../engineering/structure.md#go-services).
+
+## Why it is built this way
+
+The choices below shape every other page. Each says what holds today and why; when one changes, this section is
+rewritten in the same pull request, and the history is in git.
+
+### The broker is a control plane
+
+The broker keeps sign-in and workspaces, the machine registry (pairing, the CA, certificates, daemon updates), the
+secrets service and a relay between the apps and your computers. It runs no harness. A project's records (chat,
+threads, the event log, the Inbox, policy, placement, schedules, memory and files) live on one of your own
+computers, its coordinator's, whose daemon runs the project side on its own database; the apps are a remote view of
+it. What the broker keeps about such a project is its name, avatar, which computer holds it and badge counts, plus a
+sealed backup it cannot open. It holds a project's records itself only while no computer of yours can take it, or
+when run with `-records-on-host=false` ([A project on its computer](#a-project-on-its-computer)).
+
+- **Model sign-ins and keys never reach the broker.** Each worker runs its agents on its own sign-in or key
+  ([agents.md](agents.md#sign-ins-and-limits)).
+- **Other secrets stay in the broker's secrets service.** The computer that holds a project hands them out as
+  stand-ins against a grant, and the broker puts the values in only on the way to the computer the grant names
+  ([security.md](security.md#secrets-the-vault-and-leases)).
+- **A standby computer is optional.** It keeps a sealed copy and takes the project over while its computer is away
+  ([The standby's copy](#the-standbys-copy)).
+- **Coordinators of one owner's projects message each other** through the relay, labeled as information and never
+  as an approval ([coordinator.md](coordinator.md#coordinators-messaging-each-other)).
+- **One broker serves several workspaces**, each apart by construction: its own schema, data folder, vault key and
+  CA ([Workspaces](#workspaces)).
+
+Why: when the broker host ran the coordinator's harness, the owner's model login sat next to the vault key, and one
+process owned every secret and every conversation, so a second person needed a whole second broker. Keeping the work
+and its history on the owner's computers lets the broker be small, shared and hosted anywhere, and a breach of it
+exposes no conversation and no subscription. The cost: a project is as available as its computer, unless it has a
+standby, and a lost disk with no standby and no backup loses the history.
+
+### One client core for every app
+
+`crates/client-core` (Rust) owns the socket, reconnect, replay since a seq, folding events into state (by seq, merged
+by id), the offline store and the view models. Swift reaches it through UniFFI (`crates/ffi`), the browser through
+wasm (`crates/wasm`), and the Windows and Linux desktop shell runs the same wasm build. Navigation, sheets and
+toolbars stay native to each platform ([apps.md](apps.md)).
+
+Why: the iPhone, Mac, web and desktop apps show the same state from the same code, and the golden streams in
+`proto/testdata` test the fold once.
+
+### Two hand-written wire schemas
+
+The sockets are protobuf (`proto/protocol/v1`, package `protocol.v1`, carried as protojson), generated by Buf into
+Go, Rust, TypeScript and Swift with every plugin pinned and run locally, so codegen works offline. The plain HTTP
+routes outside the sockets are OpenAPI 3.0 (`proto/openapi/`), and every e2e broker checks itself and its clients
+against them ([openapi.md](../engineering/openapi.md)). Nothing else on the wire is written by hand; the
+compatibility rules are under [Wire protocol](#wire-protocol).
+
+Why: the sockets carry almost all the traffic and need one schema every language generates from. The forty or so
+plain routes (sign-in, files, backups, pairing, installs) were written down nowhere but in the handlers and each
+client's guess of them; a spec that every e2e test enforces keeps both ends honest.
 
 ## Inside the broker
 
@@ -73,7 +128,7 @@ the socket routing does not.
 
 ## Workspaces
 
-One broker serves several workspaces (ADR 0007). They are kept apart by construction: the front
+One broker serves several workspaces. They are kept apart by construction: the front
 (`broker/workspaces`, `Host`) owns the two listeners and sign-in, and opens a `broker.Server` for each workspace
 with its own schema in the database, its own data folder and so its own CA, vault key, blob key, event log and
 everything it holds in memory. A request never reaches the server of another workspace, so no query needs a
@@ -168,7 +223,7 @@ sequenceDiagram
 ## The relay
 
 The broker passes an app's call to the computer that hosts a project and returns the answer; it stores neither
-(`services/internal/broker/relay`, ADR 0007). The app sends `relay.call {project, call}`; the broker signs a token
+(`services/internal/broker/relay`). The app sends `relay.call {project, call}`; the broker signs a token
 for that computer and those bytes ([security.md](security.md#relay-tokens)), pushes `relay_request` on the
 computer's daemon socket and waits for its `relay.reply`. The first call is `host_info`: the computer says, in its
 own words, which machine it is, its daemon version, the harnesses it found, how many coordinator turns run and
@@ -182,12 +237,12 @@ reads where it goes and passes the body on unread). The first frames are `hello`
 
 ## A project on its computer
 
-Partly built ([ADR 0009](../engineering/adr/0009-git-is-the-source-of-truth.md)): the records database keeps only the live streams (chat, the event log). Memory, schedules,
+Partly built ([the git-as-source-of-truth design](../projects/git-source-of-truth/design.md)): the records database keeps only the live streams (chat, the event log). Memory, schedules,
 policy, the project's instructions and thread summaries become Markdown or YAML in the `.zeus/` folder of the
 project's one repository, pushed to your git host; the instructions and thread summaries are there now
 ([Storage](#storage)). What follows is what is built.
 
-A new project keeps its records on its coordinator's computer (ADR 0007): the one you chose, or, when you named
+A new project keeps its records on its coordinator's computer: the one you chose, or, when you named
 none, the one its coordinator would take at its first turn (the first connected computer that has the host's
 harness, one paired for coordinators before the others). The project is created there, so the broker holds nothing
 of it even before its first message. Only when no computer can take it yet does the broker hold the new project. It
@@ -480,7 +535,7 @@ only an app session can resolve an approval.
 
 Error codes: `bad_request`, `unauthorized`, `forbidden`, `not_found`, `conflict`, `unavailable`, `internal`.
 
-Compatibility rules (ADR 0002): `buf lint` and `buf breaking` against `main` on every pull request, checked per package
+Compatibility rules: `buf lint` and `buf breaking` against `main` on every pull request, checked per package
 (`PACKAGE` in `proto/buf.yaml`), so a message may move between files of `protocol.v1`; a breaking change
 is a new `protocol.v2` beside v1; event bodies are a `oneof`, and clients render unknown kinds as `other`. Event
 `Other { harness, raw_json }` keeps any native event an adapter does not map, so nothing is dropped.
@@ -552,9 +607,9 @@ comes back holding the stream up to any seq. The one item left as it is: a tool 
 
 ## Storage
 
-Designed, not built ([ADR 0009](../engineering/adr/0009-git-is-the-source-of-truth.md)): each kind of state gets one store. Git holds a project's work, files and durable
+Designed, not built ([the git-as-source-of-truth design](../projects/git-source-of-truth/design.md)): each kind of state gets one store. Git holds a project's work, files and durable
 agentic state, S3 its assets, Postgres system state and the live streams, and OpenBao the secret values. This section
-is what is built; [gaps.md](../engineering/gaps.md#git-as-the-source-of-truth-adr-0009-2026-12-06) lists the differences.
+is what is built; [gaps.md](../engineering/gaps.md#git-as-the-source-of-truth-2026-12-06) lists the differences.
 
 The project's instructions and thread summaries are files in `.zeus/` on the project's integration branch, written by
 the state writer (`services/internal/project/state`). A write is checked for secrets (refused with `secret_in_state`),

@@ -2,7 +2,7 @@ import { expect, test } from "../../support/stack.ts";
 
 type Integration = { integration: { ahead?: number; pullRequest?: { number: number } } };
 
-// The coordinator merges threads' work into the project's integration branch (ADR 0009); you merge that into the
+// The coordinator merges threads' work into the project's integration branch; you merge that into the
 // default branch. The coordinator's page says how far ahead it is, opens the pull request into main, and that pull
 // request says where it merges and merges with the one Merge button.
 test("you merge the integration branch into main", async ({ app, broker }) => {

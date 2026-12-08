@@ -4,7 +4,7 @@ One coordinator per project talks with you in the project chat, starts and steer
 turns run on one of your own paired machines, the project's **coordinator machine**, inside that machine's daemon
 (`services/internal/daemon/coordinator`), on whichever harness you set as its host. The broker
 (`services/internal/project/chat/`) queues the turns, answers the coordinator's tools and keeps its state (memory,
-which host is active), so no harness is locked in. There is no coordinator server (ADR 0007).
+which host is active), so no harness is locked in. There is no coordinator server ([the broker is a control plane](architecture.md#the-broker-is-a-control-plane)).
 
 ## The coordinator machine
 
@@ -81,7 +81,7 @@ place of "All quiet").
 
 ## What it does and cannot do
 
-The coordinator also integrates ([ADR 0009](../engineering/adr/0009-git-is-the-source-of-truth.md)). A project's repository has an integration branch,
+The coordinator also integrates. A project's repository has an integration branch,
 `zeus/integration`, made from the default branch with the project. Threads working in that repository start from it
 and open their pull requests against it, and the coordinator merges them there by itself with `merge_pull_request`:
 no card, no person, audited as `pr.merge` with the actor `coordinator:<project>`. A pull request into any other branch
@@ -289,7 +289,7 @@ start again when it restarts.
 
 ## Project memory
 
-Memory is files in the project's repository ([ADR 0009](../engineering/adr/0009-git-is-the-source-of-truth.md)): one entry a file,
+Memory is files in the project's repository: one entry a file,
 `.zeus/memory/<kind>/<slug>.md` on the integration branch, YAML front matter (`id`, `kind`, `subject`, and where set
 `pinned`, `env`, `expires`, `due`, `by`, `thread`, `cite`) and the text. The entries in the records
 (`memory_entries`, `services/internal/project/memory`) are their index, rebuilt from the files (`memory/files.go`):

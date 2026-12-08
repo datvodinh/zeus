@@ -14,7 +14,7 @@ New here? Read the [overview](product/overview.md), then [architecture](product/
 ```
 docs/
   product/        What the system is and how it works: objects, architecture, security, apps, running a broker
-  engineering/    Working in the repo: tools, structure, CI, gaps, speed, checked models, decisions (adr/)
+  engineering/    Working in the repo: tools, structure, CI, gaps, speed, checked models
   projects/       Work in flight: each project folder is its own scratch space
     stale/        Projects that stopped moving before they finished: revived or finished from here
     finished/     The record of shipped work: frozen once a project lands here
@@ -41,6 +41,12 @@ Every folder answers one question, and that question decides who may change a fi
 Two consequences. A project is not finished until what it built is described in `product/` or `engineering/`,
 because `finished/` is never read as the description of the system. And those pages never link into a project's
 drafts for a fact they should carry themselves.
+
+A decision has no file of its own. What was decided and why is written into the page it governs (the system's in
+[architecture.md](product/architecture.md#why-it-is-built-this-way), the repo's in
+[development.md](engineering/development.md) and [structure.md](engineering/structure.md)), and when it changes that
+page is rewritten in the same pull request. How it was reached stays in its project, and git keeps what it said
+before.
 
 The pre-commit hook refuses a change to an existing audit or to a finished project (`tools/docs/frozen.mjs`, see
 [development.md](engineering/development.md#docs)).
@@ -90,20 +96,6 @@ commands).
 | [property-tests.md](engineering/property-tests.md) | Every fixed bug, its fix and the property test that keeps its rule, and the fixes that have none yet |
 | [performance.md](engineering/performance.md) | How fast the paths people wait on are, the speed tests (`mise run perf`), and the numbers before and after each change |
 | [formal/](engineering/formal/README.md) | TLA+ models of the run lifecycle, event delivery and subscriptions, checked with TLC: the rules they prove and how to run them |
-
-## Decisions and records
-
-| Page | Decision |
-| --- | --- |
-| [adr/0001](engineering/adr/0001-monorepo-tooling.md) | Native build tools under mise |
-| [adr/0002](engineering/adr/0002-protobuf-contract.md) | Protobuf with Buf is the only hand-written wire schema |
-| [adr/0003](engineering/adr/0003-neutral-names.md) | The product name lives only in `product.json` |
-| [adr/0004](engineering/adr/0004-shared-client-core.md) | One Rust client core for every app |
-| [adr/0005](engineering/adr/0005-generated-code-and-boundaries.md) | Generated source is committed; boundaries are enforced by tools |
-| [adr/0006](engineering/adr/0006-structure-rules.md) | Code is grouped by feature and a check keeps it that way |
-| [adr/0007](engineering/adr/0007-coordinator-on-your-machine.md) | The coordinator and its history run on your machine; the broker is a control plane |
-| [adr/0008](engineering/adr/0008-openapi-for-plain-http.md) | OpenAPI specifies the broker's plain HTTP, checked by every e2e test |
-| [adr/0009](engineering/adr/0009-git-is-the-source-of-truth.md) | A project is a git repository; git, S3, Postgres and the vault each hold one kind of state |
 
 ## Work in flight and records
 

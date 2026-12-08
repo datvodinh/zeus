@@ -20,7 +20,7 @@ import (
 	"example.com/app/services/internal/common/wire"
 )
 
-// relayed answers calls an app makes to this computer through the broker's relay (ADR 0007). The broker is only
+// relayed answers calls an app makes to this computer through the broker's relay. The broker is only
 // the road: each call carries a token signed with the CA key this computer pinned at pairing, naming this computer
 // and the call's exact bytes, and each token is answered once.
 type relayed struct {

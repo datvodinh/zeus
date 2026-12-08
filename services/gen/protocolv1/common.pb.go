@@ -141,7 +141,7 @@ type Project struct {
 	// Thread states waiting on you, for the sidebar badge.
 	NeedsYou int32 `protobuf:"varint,5,opt,name=needs_you,json=needsYou,proto3" json:"needs_you,omitempty"`
 	// Repositories the project works in (owner/name). Kept for apps not yet updated: it holds `repository` alone
-	// once the project has one (ADR 0009).
+	// once the project has one.
 	Repos []string `protobuf:"bytes,6,rep,name=repos,proto3" json:"repos,omitempty"`
 	// Machines the project may use (names); empty = all.
 	Machines []string `protobuf:"bytes,7,rep,name=machines,proto3" json:"machines,omitempty"`
@@ -183,11 +183,11 @@ type Project struct {
 	StandbyFor string `protobuf:"bytes,24,opt,name=standby_for,json=standbyFor,proto3" json:"standby_for,omitempty"`
 	// While the project is restored from its backup: the computer that will run it. Empty otherwise.
 	RestoringOn string `protobuf:"bytes,25,opt,name=restoring_on,json=restoringOn,proto3" json:"restoring_on,omitempty"`
-	// The project's one GitHub repository (owner/name), where its work and its durable state are kept (ADR 0009). Empty
+	// The project's one GitHub repository (owner/name), where its work and its durable state are kept. Empty
 	// only for a project made before it, until you choose one.
 	Repository string `protobuf:"bytes,30,opt,name=repository,proto3" json:"repository,omitempty"`
-	// The branch of the repository threads start from and merge into, which the coordinator merges into by itself
-	// (ADR 0009). Only you merge it into the default branch. Empty while the project has no repository.
+	// The branch of the repository threads start from and merge into, which the coordinator merges into by itself.
+	// Only you merge it into the default branch. Empty while the project has no repository.
 	IntegrationBranch string `protobuf:"bytes,31,opt,name=integration_branch,json=integrationBranch,proto3" json:"integration_branch,omitempty"`
 	// Changes to the project's .zeus/ folder not yet committed to the git host: they wait while it cannot be reached.
 	StateUnpushed int32 `protobuf:"varint,32,opt,name=state_unpushed,json=stateUnpushed,proto3" json:"state_unpushed,omitempty"`

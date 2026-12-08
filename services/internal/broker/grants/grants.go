@@ -1,4 +1,4 @@
-// Package grants keeps secret values in the broker while a computer that holds a project hands them out (ADR 0007).
+// Package grants keeps secret values in the broker while a computer that holds a project hands them out.
 // That computer decides which run gets which secret, and never reads one: what it is given is a stand-in, a random
 // name for the value, and the broker puts the value in its place only on the way to the computer the grant names.
 package grants

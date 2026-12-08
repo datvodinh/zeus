@@ -10,10 +10,8 @@ import {
 import { useClient, useLoad } from "../../hooks/useClient.ts";
 import { repoLine } from "../../lib/repos.ts";
 
-/**
- * The banner over the chat of a project made before a project had one repository (ADR 0009, D10). It keeps working
- * as it did; the banner stays until you choose one, which the project then keeps.
- */
+/** The banner over the chat of a project made before a project had one repository. The project keeps
+ * working as it did; the banner stays until you choose one, which the project then keeps. */
 export function ChooseRepository({ project, onChosen }: { project: Project; onChosen: () => void }) {
   const [open, setOpen] = useState(false);
   if (project.repository) return null;

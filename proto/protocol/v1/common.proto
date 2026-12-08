@@ -36,7 +36,7 @@ message Project {
   // Thread states waiting on you, for the sidebar badge.
   int32 needs_you = 5;
   // Repositories the project works in (owner/name). Kept for apps not yet updated: it holds `repository` alone
-  // once the project has one (ADR 0009).
+  // once the project has one.
   repeated string repos = 6;
   // Machines the project may use (names); empty = all.
   repeated string machines = 7;
@@ -78,11 +78,11 @@ message Project {
   string standby_for = 24;
   // While the project is restored from its backup: the computer that will run it. Empty otherwise.
   string restoring_on = 25;
-  // The project's one GitHub repository (owner/name), where its work and its durable state are kept (ADR 0009). Empty
+  // The project's one GitHub repository (owner/name), where its work and its durable state are kept. Empty
   // only for a project made before it, until you choose one.
   string repository = 30;
-  // The branch of the repository threads start from and merge into, which the coordinator merges into by itself
-  // (ADR 0009). Only you merge it into the default branch. Empty while the project has no repository.
+  // The branch of the repository threads start from and merge into, which the coordinator merges into by itself.
+  // Only you merge it into the default branch. Empty while the project has no repository.
   string integration_branch = 31;
   // Changes to the project's .zeus/ folder not yet committed to the git host: they wait while it cannot be reached.
   int32 state_unpushed = 32;

@@ -17,7 +17,7 @@ import (
 // cloneTimeout bounds one clone or fetch.
 const cloneTimeout = 3 * time.Minute
 
-// keepClone makes or fetches the project's clone of its one repository (ADR 0009), beside the wake rather than
+// keepClone makes or fetches the project's clone of its one repository, beside the wake rather than
 // before it: nothing reads the clone yet, so a turn never waits on GitHub. One at a time a project; a wake that
 // finds one running leaves it. ctx is the connection's: git stops when the daemon does (WaitClones).
 func (s *Service) keepClone(ctx context.Context, conn *wire.Conn, project string) {

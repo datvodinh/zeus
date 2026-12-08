@@ -20,7 +20,7 @@ import (
 	"example.com/app/services/internal/project/carry"
 )
 
-// copies are the projects this computer is the standby of (ADR 0007): each one whole in one sealed file under
+// copies are the projects this computer is the standby of: each one whole in one sealed file under
 // copies/, beside the records and never in them, so nothing here acts on a copy.
 type copies struct {
 	mu    sync.Mutex

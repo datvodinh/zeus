@@ -1,4 +1,4 @@
-// Package relay passes an app's call to the computer that hosts a project and returns its answer (ADR 0007). The
+// Package relay passes an app's call to the computer that hosts a project and returns its answer. The
 // broker checks who asks, signs a token that computer can check, and stores neither the call nor the answer.
 package relay
 

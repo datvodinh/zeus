@@ -18,7 +18,7 @@
 
 ## Why
 
-[ADR 0009, decision 3](../../engineering/adr/0009-git-is-the-source-of-truth.md#3-secrets-are-connectors) sets the
+[The git-as-source-of-truth design, section 3](../git-source-of-truth/design.md#3-secrets-are-connectors) sets the
 rules for secrets:
 
 1. A secret is a connector: a group of key-value pairs with a description of the outside system and what it is for,
@@ -141,7 +141,7 @@ to main"). Each can be overruled; the build follows the answer.
 | D1 | Where is a stand-in swapped for its value? | Any host; only the connector's hosts | Only its hosts | 90%: swapping on any host turns a stand-in into the value for whoever an agent is talked into sending it to | Only its hosts | Claude on the owner's go-ahead, 2026-12-07 |
 | D2 | Hosts per connector or per value? | Connector; value | Connector | 75%: one system, one set of hosts; changes if a connector mixes systems | Connector | same |
 | D3 | Swap over plain HTTP? | Yes; no | No | 85%: the value would cross the network in the clear | No | same |
-| D4 | What of a secret that cannot be swapped? | Refuse it; plain, marked | Plain, marked in the apps | 70%: ADR 0009 says best effort; refusing leaves databases and AWS out | Plain | same |
+| D4 | What of a secret that cannot be swapped? | Refuse it; plain, marked | Plain, marked in the apps | 70%: the git-as-source-of-truth design says best effort; refusing leaves databases and AWS out | Plain | same |
 | D5 | SSH keys | A variable; an SSH agent socket | Agent socket | 85%: `ssh` and `git` use it as they are | Agent socket | same |
 | D6 | The other kinds | Keep; move into connectors as plain | Move, plain | 80%: one shape; plain keeps their runs working until hosts are added | Move | same |
 | D7 | Scopes | Keep all; environment and computers; environment only | Environment and computers | 65%: "only on my workstation" is real least privilege; agent scope and lease length were never enforced in a way that held | Environment and computers | same |

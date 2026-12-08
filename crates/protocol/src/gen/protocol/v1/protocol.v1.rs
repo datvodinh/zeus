@@ -460,7 +460,7 @@ pub struct Project {
     #[prost(int32, tag="5")]
     pub needs_you: i32,
     /// Repositories the project works in (owner/name). Kept for apps not yet updated: it holds `repository` alone
-    /// once the project has one (ADR 0009).
+    /// once the project has one.
     #[prost(string, repeated, tag="6")]
     pub repos: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
     /// Machines the project may use (names); empty = all.
@@ -522,12 +522,12 @@ pub struct Project {
     /// While the project is restored from its backup: the computer that will run it. Empty otherwise.
     #[prost(string, tag="25")]
     pub restoring_on: ::prost::alloc::string::String,
-    /// The project's one GitHub repository (owner/name), where its work and its durable state are kept (ADR 0009). Empty
+    /// The project's one GitHub repository (owner/name), where its work and its durable state are kept. Empty
     /// only for a project made before it, until you choose one.
     #[prost(string, tag="30")]
     pub repository: ::prost::alloc::string::String,
-    /// The branch of the repository threads start from and merge into, which the coordinator merges into by itself
-    /// (ADR 0009). Only you merge it into the default branch. Empty while the project has no repository.
+    /// The branch of the repository threads start from and merge into, which the coordinator merges into by itself.
+    /// Only you merge it into the default branch. Empty while the project has no repository.
     #[prost(string, tag="31")]
     pub integration_branch: ::prost::alloc::string::String,
     /// Changes to the project's .zeus/ folder not yet committed to the git host: they wait while it cannot be reached.
@@ -1962,7 +1962,7 @@ pub struct Settings {
     #[prost(message, optional, tag="16")]
     pub network: ::core::option::Option<NetworkSettings>,
 }
-/// BackupKeySet sets the key your projects' backups are sealed for (ADR 0007): the public half of an X25519 key pair
+/// BackupKeySet sets the key your projects' backups are sealed for: the public half of an X25519 key pair
 /// the app makes from your recovery phrase, base64. The broker keeps each backup and cannot open one; only the phrase
 /// can. Empty turns backups off and deletes the ones kept. Answers Backups.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -2853,7 +2853,7 @@ pub struct DaemonUpdate {
     #[prost(bytes="vec", tag="2")]
     pub signature: ::prost::alloc::vec::Vec<u8>,
 }
-// The relay: an app's request to the computer that hosts a project, passed on by the broker (ADR 0007).
+// The relay: an app's request to the computer that hosts a project, passed on by the broker.
 
 /// RelayCall asks the computer that runs a project's coordinator. The broker checks who asks, signs a token that
 /// computer can check, passes the call on and returns the answer. It stores neither.
@@ -2925,7 +2925,7 @@ pub struct HostInfo {
     #[prost(message, optional, tag="7")]
     pub records: ::core::option::Option<Records>,
 }
-/// Records is the state of the database a coordinator's computer keeps its projects' records in (ADR 0007).
+/// Records is the state of the database a coordinator's computer keeps its projects' records in.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct Records {
     /// starting | ready | failed. Empty on a computer whose daemon has no such database yet.

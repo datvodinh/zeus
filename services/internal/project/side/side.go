@@ -1,7 +1,6 @@
-// Package side assembles the project side: the work and its records (chat, threads, the Inbox, schedules, memory,
-// files). Its features reach each other through the adapters in this package and reach the control side (who you
-// are, your computers, your secrets) only through Deps. The broker builds one today; the computer that hosts a
-// project builds its own next (ADR 0007).
+// Package side assembles the project side: the work and its records. Its features reach each other through this
+// package's adapters and reach the control side (who you are, your computers, your secrets) only through Deps, so the
+// broker and the computer that hosts a project can each run it.
 package side
 
 import (

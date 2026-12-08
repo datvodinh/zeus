@@ -1,4 +1,4 @@
-# Git as the source of truth: building ADR 0009
+# Git as the source of truth
 
 > Status, 2026-12-06: Planned. Nothing is built. The owner answered every question (D1 to D17) and approved the spec
 > and the plan; the prototype of the seven changed screens waits for approval, and phase 1's code waits for
@@ -10,7 +10,8 @@
 
 | Doc | What it holds |
 | --- | --- |
-| This README | The design and every decision |
+| This README | The findings and every decision |
+| [design.md](design.md) | The design: four stores, connectors, agents collaborating through git |
 | [plan.md](plan.md) | Constraints, spikes, phases, the test design, the release plan |
 | [coding-checklist.md](coding-checklist.md) | Build state: the gates and one item a task |
 | [test-checklist.md](test-checklist.md) | Test state: one item a test run |
@@ -20,7 +21,7 @@
 
 ## Why
 
-[ADR 0009](../../engineering/adr/0009-git-is-the-source-of-truth.md) decides that a project is one git repository
+[The design](design.md) decides that a project is one git repository
 and one S3 folder, that durable agentic state is files in `.zeus/` in that repository, that secrets are connectors
 in OpenBao, and that agents pass results as pull requests the coordinator integrates. None of it is built. This
 project builds it in steps that each ship alone.
@@ -40,12 +41,12 @@ commit `8d6cbcc1`.
 | H6 | A secret is one sealed value in Postgres; OpenBao holds only the sealing key and is optional | `credentials.value_sealed`; the broker's `-bao` | The move of values is one way and makes OpenBao required |
 | H7 | Agents reach state through nine memory tools and six schedule tools | Tool names in `services/internal` | The tools shrink as each kind of state becomes a file |
 | H8 | The standby's copy and the sealed backup carry the whole records database | [audit](../../audits/git_source_of_truth_2026-12-06.md), finding 5 | A standby also needs the repository's clone, and the backup gets smaller |
-| H9 | The coordinator may merge into the integration branch by itself, and policy becomes a file there. An agent could then loosen its own policy with a pull request | A reading of ADR 0009 sections 2 and 4 together; a guess about the risk, not a tested attack | Question D8 |
-| H10 | web-navigation phase 4 builds "Connections as groups of values with a description", which is ADR 0009's connector | [web-navigation plan](../web-navigation/plan.md), phase 4 | Two projects must not both define the connector's wire shape |
+| H9 | The coordinator may merge into the integration branch by itself, and policy becomes a file there. An agent could then loosen its own policy with a pull request | A reading of the design's sections 2 and 4 together; a guess about the risk, not a tested attack | Question D8 |
+| H10 | web-navigation phase 4 builds "Connections as groups of values with a description", which is the design's connector | [web-navigation plan](../web-navigation/plan.md), phase 4 | Two projects must not both define the connector's wire shape |
 
 ## What stays
 
-- Where work runs, that the broker is a control plane, and where harness sign-ins are kept (ADR 0007).
+- Where work runs, that the broker is a control plane, and where harness sign-ins are kept ([architecture.md](../../product/architecture.md#the-broker-is-a-control-plane)).
 - The live streams: chat, the event log, the Inbox's open items, cursors, placement. They stay in the records
   database on the coordinator's computer, and the standby's copy and the sealed backup still cover them.
 - The default branch is yours: only an app merges into it. The short list that always asks is unchanged.
@@ -134,17 +135,17 @@ answers.
 | D2 | What is the integration branch called? | `zeus/integration`; `integration`; you choose per project | `zeus/integration`, renamed by `tools/rename` with the product | 60%: a naming choice | `zeus/integration` | Owner, 2026-12-06 |
 | D3 | The size limit for git | 256 KB; 1 MiB; 5 MiB | 1 MiB a file, and only PNG, JPEG, GIF, WebP and SVG images in git at any size under it | 50%: not measured; spike S3 measures clone size | 1 MiB | Owner, 2026-12-06 |
 | D4 | The reference file for a big file | Git LFS pointers; a YAML file `name.ext.ref.yaml` of our own | Our own YAML file: the S3 folder is not an LFS server, and a person can read it | 75%: LFS needs its own API on the host | Our own YAML file | Owner, 2026-12-06 |
-| D5 | Are a project's S3 objects sealed, and does a project on its own computer use the broker's bucket? | Sealed in the broker's bucket; plain in the broker's bucket; kept on the computer as today | Sealed, in the broker's bucket: ADR 0009 gives every project a folder, and sealing keeps ADR 0007's promise for content | 65%: changes "blobs stay on that computer"; changes if you want links that open without the broker | Plain (not sealed), in the broker's bucket | Owner, 2026-12-06 |
+| D5 | Are a project's S3 objects sealed, and does a project on its own computer use the broker's bucket? | Sealed in the broker's bucket; plain in the broker's bucket; kept on the computer as today | Sealed, in the broker's bucket: the design gives every project a folder, and sealing keeps the control plane's promise for content | 65%: changes "blobs stay on that computer"; changes if you want links that open without the broker | Plain (not sealed), in the broker's bucket | Owner, 2026-12-06 |
 | D6 | The shape of memory files | One file an entry; one file a kind; one file a project | One file an entry, with `pinned`, `expires` and `due` in the front matter; superseding is git history | 70%: small diffs and few merge conflicts; spike S2 tests conflicts | One file an entry | Owner, 2026-12-06 |
 | D7 | What becomes of proposed memory (`memory_propose`, `memory_review`)? | A pull request against the integration branch; a `proposed/` folder; dropped | A pull request: it is how every other result travels | 55%: changes the Inbox's memory review card | A pull request | Owner, 2026-12-06 |
 | D8 | Who may change `.zeus/policy.yaml` and schedules? | The coordinator merges them like any file; a change to them always asks you; they take effect only from the default branch | A pull request that touches `.zeus/policy.yaml` always asks you; schedules merge freely | 80%: H9; without it an agent can widen its own rights | A change to `.zeus/policy.yaml` always asks you; schedules merge freely | Owner, 2026-12-06 |
-| D9 | What may a project's repository be? | Only a GitHub repository through the App; any git remote a worker can push to; a local repository with no remote | Any git remote; the App only makes one for you | 60%: a broker without the GitHub App could otherwise make no project; ADR 0009 says "on your git host" | Only a GitHub repository through the App | Owner, 2026-12-06 |
-| D10 | A project with several repositories, or none | You choose one and the rest become projects by hand; the system splits it; it stays as it is and cannot use `.zeus/` | You choose one; a project with none is given one before it moves; nothing is split for you | 70%: ADR 0009's consequence, made concrete | You choose one | Owner, 2026-12-06 |
+| D9 | What may a project's repository be? | Only a GitHub repository through the App; any git remote a worker can push to; a local repository with no remote | Any git remote; the App only makes one for you | 60%: a broker without the GitHub App could otherwise make no project; the design says "on your git host" | Only a GitHub repository through the App | Owner, 2026-12-06 |
+| D10 | A project with several repositories, or none | You choose one and the rest become projects by hand; the system splits it; it stays as it is and cannot use `.zeus/` | You choose one; a project with none is given one before it moves; nothing is split for you | 70%: the design's consequence, made concrete | You choose one | Owner, 2026-12-06 |
 | D11 | Is there a search index over `.zeus/`? | Agents and apps search files only; a rebuildable index in the records database | A rebuildable index, named as a cache: the apps search memory without a clone | 65%: a table whose reason is that the apps have no checkout | A rebuildable index | Owner, 2026-12-06 |
 | D12 | What if the git host cannot be reached? | State changes are refused; they are committed and pushed later | Committed and pushed later, with the unpushed count shown on the project | 80%: a schedule edit should not fail because GitHub is down | Committed and pushed later | Owner, 2026-12-06 |
 | D13 | Who is the author of a state commit? | The GitHub App's bot; you; a name per thread | The App's bot, with the thread or app that asked in the message | 60%: a naming choice | The App's bot | Owner, 2026-12-06 |
 | D14 | Who builds the connector's wire shape and screens? | web-navigation phase 4, and this project only moves the values into OpenBao; this project builds all of it | web-navigation phase 4 | 70%: it is planned there already (H10); waits for that project's answer | web-navigation phase 4 | Owner, 2026-12-06 |
-| D15 | Does work in flight move through git instead of checkpoints? | Checkpoints stay; uncommitted work is pushed to a branch on the host | Checkpoints stay: ADR 0009 does not decide it, and pushing unapproved work breaks the push rule | 75%: out of scope unless you want it in | Checkpoints stay | Owner, 2026-12-06 |
+| D15 | Does work in flight move through git instead of checkpoints? | Checkpoints stay; uncommitted work is pushed to a branch on the host | Checkpoints stay: the design does not decide it, and pushing unapproved work breaks the push rule | 75%: out of scope unless you want it in | Checkpoints stay | Owner, 2026-12-06 |
 | D16 | Does `report_output` keep any kind? | Links and pull requests only; nothing | Links and pull requests; the `file` kind goes | 70%: an agent still needs to point at a pull request | Links and pull requests only | Owner, 2026-12-06 |
 | D17 | May two projects name the same repository? | Refuse it; allow it | Refuse it: both would write one `.zeus/` | 85%: two writers of one state folder | Refuse it | Owner, 2026-12-06 |
 

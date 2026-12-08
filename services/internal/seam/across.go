@@ -1,7 +1,7 @@
 package seam
 
-// A project's coordinator can message the coordinators of your other projects, wherever their records are (ADR
-// 0007). The control side knows where each project is and carries the message; these are the types both sides share.
+// A project's coordinator can message the coordinators of your other projects, wherever their records are. The
+// control side knows where each project is and carries the message; these are the types both sides share.
 
 // ProjectName is one of your projects as another project's coordinator sees it.
 type ProjectName struct {

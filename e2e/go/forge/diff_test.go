@@ -39,7 +39,7 @@ func TestThreadChanges(t *testing.T) {
 	}
 	kit.GitRun(t, s.checkout, "add", ".")
 	kit.GitRun(t, s.checkout, "-c", "user.name=seed", "-c", "user.email=seed@example.com", "commit", "-q", "-m", "more")
-	// A thread in the project's repository starts from its integration branch (ADR 0009).
+	// A thread in the project's repository starts from its integration branch.
 	kit.GitRun(t, s.checkout, "push", "-q", filepath.Join(s.gh.Root, "acme", "web.git"), "HEAD:zeus/integration")
 
 	th := kit.StartThread(t, s.app, s.pr.Id, "start: fix")

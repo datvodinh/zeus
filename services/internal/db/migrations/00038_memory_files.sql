@@ -1,8 +1,7 @@
 -- +goose Up
--- Memory is files in the project's repository (ADR 0009, .zeus/memory/<kind>/<slug>.md); these rows become their
--- index, rebuilt from the files. path is an entry's file, mirrored the git blob SHA of what was last written to it or
--- read from it, so a file changed elsewhere is told apart. copied_from is the workspace entry a project's copy came
--- from (workspace memory moves into each project), pull the pull request a proposal is.
+-- Memory is files in the project's repository (.zeus/memory/<kind>/<slug>.md); these rows are their index. path is
+-- the file, mirrored the git blob SHA last written or read, so a change elsewhere is told apart. copied_from is the
+-- workspace entry a project's copy came from, pull the pull request a proposal is.
 ALTER TABLE memory_entries ADD COLUMN path text NOT NULL DEFAULT '';
 ALTER TABLE memory_entries ADD COLUMN mirrored text NOT NULL DEFAULT '';
 ALTER TABLE memory_entries ADD COLUMN copied_from text NOT NULL DEFAULT '';

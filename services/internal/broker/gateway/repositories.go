@@ -11,7 +11,7 @@ import (
 )
 
 // taken is every project's repository, by repository: the broker's own projects and those each computer holds,
-// archived ones too. A repository belongs to one project (ADR 0009), and only the broker sees them all.
+// archived ones too. A repository belongs to one project, and only the broker sees them all.
 func (r *Routed) taken(ctx context.Context, who auth.Identity, viewer desktops.Viewer) (map[string]string, error) {
 	out := map[string]string{}
 	for _, archived := range []bool{false, true} {

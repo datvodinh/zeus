@@ -83,7 +83,7 @@ func (h filesHost) CertMachine(r *http.Request) (string, int, string) {
 	return h.s.control.CertMachine(r)
 }
 
-// Repository checks, or makes and checks, the GitHub repository a project names (ADR 0009).
+// Repository checks, or makes and checks, the GitHub repository a project names.
 func (h projectsHost) Repository(ctx context.Context, repo string, makeIt bool) error {
 	return h.s.Forge.Repository(ctx, repo, makeIt)
 }

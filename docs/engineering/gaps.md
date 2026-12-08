@@ -1,6 +1,6 @@
 # Design vs built
 
-Every known place where the design (the interaction contract, the architecture page, the ADRs, project rules) says
+Every known place where the design (the interaction contract, the architecture page, project rules) says
 more than, or something different from, the code on `main`. Last checked against the code on 2026-12-04. Remove an
 entry in the pull request that closes it, and add one in the pull request that opens it.
 
@@ -11,8 +11,8 @@ that end in `apps/client` are that.
 | Section | What it lists |
 | --- | --- |
 | [Security](#security) | Checks and isolation the design promises that the code does not enforce yet |
-| [The coordinator on your machine](#the-coordinator-on-your-machine-adr-0007-2026-11-30-steps-1-to-3-choosing-the-machine-and-sign-ins-on-your-machine-built) | What of ADR 0007 is built: the coordinator machine, standby, records and sign-ins on your own machine |
-| [Git as the source of truth](#git-as-the-source-of-truth-adr-0009-2026-12-06) | What of ADR 0009 is built: one repository and one S3 folder a project, durable state in `.zeus/`, connectors, the coordinator integrating pull requests |
+| [The coordinator on your machine](#the-coordinator-on-your-machine-2026-11-30) | What of [the broker as a control plane](../product/architecture.md#the-broker-is-a-control-plane) is built: the coordinator machine, standby, records and sign-ins on your own machine |
+| [Git as the source of truth](#git-as-the-source-of-truth-2026-12-06) | What of [the git-as-source-of-truth design](../projects/git-source-of-truth/design.md) is built: one repository and one S3 folder a project, durable state in `.zeus/`, connectors, the coordinator integrating pull requests |
 | [Machines and operations](#machines-and-operations) | Installing, moving, storing, releasing |
 | [Threads from threads, desktops and delegation](#threads-from-threads-desktops-and-delegation-contract-14-designed-2026-11-27) | Threads started from threads, the Screen list, real screens |
 | [Live thread cards and steps](#live-thread-cards-and-steps-contract-15-designed-2026-11-27) | The checklist step and thumbnail on cards, the steps list |
@@ -24,7 +24,7 @@ that end in `apps/client` are that.
 | [The web app's navigation](#the-web-apps-navigation-2026-12-06) | What of the web navigation project is still open: VS Code on a worker, what a worker says of itself, connections |
 | [The web app as the Mac's window](#the-web-app-as-the-macs-window-2026-12-07) | Where the web's copy of the Mac window differs |
 | [Memory and project files](#memory-and-project-files) | The Files panel on the web, thumbnails |
-| [Protocol and clients](#protocol-and-clients) | Wire fields nothing reads, ADRs the code departs from, appearance |
+| [Protocol and clients](#protocol-and-clients) | Wire fields nothing reads, the desktop's broker, appearance |
 | [The Mac app](#the-mac-app-mac-spec-v10-designed-2026-11-28) | What of the Mac design is built differently or not reviewed |
 
 ## Security
@@ -39,12 +39,12 @@ that end in `apps/client` are that.
 | Computer action classes | `cu_action:send`, `buy`, `delete` always ask | The daemon reports every computer action as plain `cu_action`, so in `dev` all are allowed | `daemon/hook/hook.go`, `policy` |
 | Task tokens | Each run gets a scoped task token | `RunAssigned.task_token` exists on the wire and is never set; runs are identified by the daemon's mTLS identity and `ownRun` | `proto/protocol/v1/runs.proto`, `project/threads/place.go` |
 | Lease expiry | Short-lived credentials | Lease expiry is recorded; a value already in a process env lives until the process ends (revocation ends the run). A connection with hosts is never in the process: its proxy holds the values for the run | `broker/lease`, `broker/credentials` |
-| Stand-ins everywhere | A secret never enters an agent's context (ADR 0009) | Only connections with hosts: env vars, secrets, SSH keys, logins and plain connections reach the run as values. gRPC and HTTP/2 from the agent to a connection's host do not work (the proxy speaks HTTP/1.1 to the run there); WebSocket frames are not swapped; a Go client on macOS does not trust the run's CA and fails. The connectors project (P2, P3) moves SSH keys to an agent socket and the other kinds into connections | `daemon/egress`, `daemon/runner/connectors.go` |
+| Stand-ins everywhere | A secret never enters an agent's context | Only connections with hosts: env vars, secrets, SSH keys, logins and plain connections reach the run as values. gRPC and HTTP/2 from the agent to a connection's host do not work (the proxy speaks HTTP/1.1 to the run there); WebSocket frames are not swapped; a Go client on macOS does not trust the run's CA and fails. The connectors project (P2, P3) moves SSH keys to an agent socket and the other kinds into connections | `daemon/egress`, `daemon/runner/connectors.go` |
 | Keys outside the broker | Every key the broker holds is kept by a key manager in production | The vault's key and the machine CA's key can be in OpenBao (`-bao`). The blob key (`blob.key`) and the setup token are still files in the data folder, and a `ca.key` taken into OpenBao stays on disk until you remove it; the stacks unseal OpenBao with a key file, which protects only if kept away from OpenBao's data | `broker/vault`, `broker/pairing`, `project/blob`, `deploy/openbao/server.hcl` |
 | Sign-in audit | Every sign-in audited | Sign-ins are not written to `audit` | `broker/auth` |
 | Desktop CSP | | `tauri.conf.json` sets `csp: null` | `apps/desktop/src-tauri` |
 
-## The coordinator on your machine (ADR 0007, 2026-11-30; steps 1 to 3, choosing the machine and sign-ins on your machine built)
+## The coordinator on your machine (2026-11-30)
 
 | Gap | Design | Built |
 | --- | --- | --- |
@@ -58,11 +58,11 @@ that end in `apps/client` are that.
 | Coordinators talking to each other | Coordinators of one owner's projects message each other through the relay | Built (`list_projects`, `message_project`; [coordinator.md](../product/coordinator.md#coordinators-messaging-each-other)). A message to a project whose computer is away is refused, not held until it is back. The apps show it with the line they have for a peer message ("from Alpha (peer)" on the web); no design of its own yet |
 | `coord.hello` | Gone with the coordinator service | The message is still in `proto/` and nothing sends or answers it; it leaves with the next wire change |
 
-## Git as the source of truth (ADR 0009, 2026-12-06)
+## Git as the source of truth (2026-12-06)
 
-[ADR 0009](adr/0009-git-is-the-source-of-truth.md) is accepted, and its first phase (one repository a project) is
-built. The interaction contract still says what is built: each row's step changes its contract section too (the
-ADR's "What this changes").
+[The design](../projects/git-source-of-truth/design.md) is approved and paused after its fourth phase. The
+interaction contract still says what is built: each row's step changes its contract section too (the design's
+"What this changes").
 
 | Gap | Design | Built |
 | --- | --- | --- |
@@ -72,7 +72,7 @@ ADR's "What this changes").
 | Memory as files, a project's only | Memory is files a person can read and review; there is no workspace memory | Built on the broker: entries are files in `.zeus/memory/`, the records their index, workspace entries copied into each project, and a proposal is a pull request ([coordinator.md](../product/coordinator.md#project-memory)). The apps have no memory screen: the project folder's `memory/` is still rendered from the index and read-only until the folder moves to `.zeus/files/` (phase 6) |
 | Project files in the repository | The project's files are files under `.zeus/`: text and lightweight images in git, anything big in S3 with a reference file in git. Git history is their versions | A synced folder outside git, every file a sealed blob whatever its size, with its own kept versions (10 a file, 30 days), `.trash/` and conflict copies ([apps.md](../product/apps.md#project-files)) |
 | The repository on your git host | The repository is pushed with `.zeus/`, and the secret scanner guards every commit to it | Nothing is pushed to origin but through an approved `push_branch` or the agent's own approved `git push`, and no state is in the repository |
-| Thin Postgres | Postgres holds worker state, sign-in and permissions, plain CRUD and the live streams | The broker's Postgres is close (ADR 0007), but it also holds the sealed credential values and any project no computer could take; the records database holds all agentic state |
+| Thin Postgres | Postgres holds worker state, sign-in and permissions, plain CRUD and the live streams | The broker's Postgres is close, but it also holds the sealed credential values and any project no computer could take; the records database holds all agentic state |
 | Connectors | A secret is a connector: a group of key-value pairs with a description of the external system and what it is for, the workspace's, scoped by environment | The shape is built as the connection (2026-12-06): a description, up to 32 values and the hosts they are used at; a run gets stand-ins that its egress proxy swaps for the values on the way to those hosts (2026-12-07, [security.md](../product/security.md#secrets-the-vault-and-leases)). Its values are still sealed in Postgres (`credential_values`), not in OpenBao's key-value store. "Connector" names the line joining a thread's posts in the chat |
 | OpenBao is the secret store | Secret values are stored in OpenBao only, and a broker needs it | OpenBao is optional and holds only the key that seals (`-bao`, Transit); the sealed values are in `credentials.value_sealed` and, for a Connection's values, `credential_values.value_sealed` in Postgres ([security.md](../product/security.md#secrets-the-vault-and-leases)) |
 | Secrets out of an agent's context | Best effort on every path | The control side holds no model key or sign-in: each worker keeps its own, in its own environment and the agent's own files; a task secret or Connection value is an environment variable of the run, which the agent can read |
@@ -173,7 +173,7 @@ the pages stays, where the Mac puts it. The rows below are what of that design i
 | Gap | Design | Built |
 | --- | --- | --- |
 | VS Code on a worker | The Overview's Files tab is the full VS Code running on a worker you pick, shown in the page, with the thread's branch and the agent editing there | Built on the broker, the daemon and the web (2026-12-06) with a stand-in server in the tests; **not yet run against a real VS Code server**. Open: Files picks a worker, not a thread (the daemon opens a thread's folder when asked, no page asks); nothing names the agent editing; opening asks for no passkey, so a stolen session reaches a terminal on non-production workers that offer an editor; the editor's token is in the server's command line for VS Code's server and openvscode-server; the editor's server is outside the egress proxy and the sandbox; the broker sees what it carries; not on Windows; not in the Apple apps; the production stack (`deploy/prod`) sets no editor host ([security.md](../product/security.md#the-editor)) |
-| Assets from the project's bucket | The images and videos in the project's S3 folder, as tiles with a detail column (size, dimensions, the thread that made it, Download, Copy link, Send to chat) | Assets is the Library: thread outputs as tiles, a tap opens the output. No bucket folder a project (ADR 0009), no video, no detail column |
+| Assets from the project's bucket | The images and videos in the project's S3 folder, as tiles with a detail column (size, dimensions, the thread that made it, Download, Copy link, Send to chat) | Assets is the Library: thread outputs as tiles, a tap opens the output. No bucket folder a project, no video, no detail column |
 | What a worker says of itself | Processor, memory, disk and graphics with their load; a description the coordinator reads; free labels; the AI sign-ins found on it | Built on the broker, the daemon and the web (2026-12-06) (the sign-ins found on a worker too: `Machine.sign_ins`, where Claude Code's reads "not known" unless a token, a key or its credentials file is there, because it may keep its sign-in in the system's keychain) except: processor load on Windows; graphics other than a Mac's own or an NVIDIA card; and the Apple apps, which show the sign-ins (a "Signed in" group on a machine's page) and none of the rest |
 | Connections | A connection is an outside system: a description and a group of values, with where it may be used | Built on the broker and the web (2026-12-06): Connection is the first type, with "What it is for" and rows of variable and value, and its page edits them. Env vars, SSH keys and logins stay one value each. The Apple apps show a connection's description and variables but cannot add or edit one |
 | AI sign-ins only on the worker | The broker stores no Claude or Codex credential and only monitors usage; a meter names the workers it is signed in on | Built (2026-12-06): no shared sign-ins and no model key in the vault ([agents.md](../product/agents.md#sign-ins-and-limits)). Usage lists each agent with the workers it is signed in on; a meter itself is per agent and kind, not per worker. Left: [Sign-ins on each worker](#sign-ins-on-each-worker-real-model-lists-contract-17-2026-12-06) |
@@ -205,8 +205,7 @@ The web app draws the Mac app's window at 700 px and wider ([apps.md](../product
 | Appearance beyond the iPhone and web checks | Dark and light on every surface, checked in pictures; the accent everywhere at once (design system 57, mac-spec v1.2) | iPhone and web are tested in both modes ([colors](../product/design/design_system/02_colors_and_typography.md#color-system)). The Mac app compiles with the same colors but has no pictures in light yet (`mac_pictures.py` takes dark only). Widgets read the accent when their timeline next reloads, not at the moment it is changed |
 | Idempotency keys | Requests with side effects carry `idem` | The broker never reads `Request.idem` |
 | `Subscribe.detail` | `full` or `summary` | Not read; every subscription gets full detail |
-| Swift wire types | ADR 0002: "Swift gets no protobuf types; it reads view models from client-core" | The Apple client encodes frames with SwiftProtobuf types (`Shared/Sources/Wire/gen`) and passes events to the core as JSON |
-| Tauri commands | ADR 0004: client-core over Tauri commands on Windows and Linux | Only `core_version`; the desktop runs the wasm build, which connects to its own origin, so it has no way to pick a broker yet |
+| The desktop's broker | The Windows and Linux desktop app connects to the broker you choose | The desktop runs the wasm build, which connects to its own origin, so it has no way to pick a broker yet; the Tauri shell exposes only `core_version` |
 | Daemon spool | The package doc says events are buffered on disk | In memory (the type's comment is right: a daemon restart ends the harness anyway) |
 | SuperGrok login for OpenCode | Subscription login | Not built; Grok models use the xAI key |
 | Coordinator host sign-in rows | Device sign-in for coordinator hosts | Only OpenCode's ChatGPT sign-in for the coordinator |

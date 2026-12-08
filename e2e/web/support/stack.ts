@@ -93,7 +93,7 @@ export class Broker {
     return (await call<{ repository: string }>(`/broker/${this.id}/repository`, { name })).repository;
   }
 
-  /** A new project, in a new private repository the broker's GitHub App makes (ADR 0009: one repository a project). */
+  /** A new project, in a new private repository the broker's GitHub App makes (one repository a project). */
   async project(name: string, extra: Record<string, unknown> = {}): Promise<string> {
     const slug = name.toLowerCase().replaceAll(/[^a-z0-9]+/g, "-").replaceAll(/^-|-$/g, "") || "project";
     const repository = `acme/${slug}-${Math.random().toString(16).slice(2, 8)}`;

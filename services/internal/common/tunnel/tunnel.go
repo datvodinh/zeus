@@ -1,5 +1,5 @@
 // Package tunnel pairs the messages the broker and a computer that holds projects' records send each other
-// (pb.HostFrame, ADR 0007): a call waits for its reply, and a frame from the other end is served and answered. Both
+// (pb.HostFrame): a call waits for its reply, and a frame from the other end is served and answered. Both
 // ends use it, each with its own way to send.
 package tunnel
 

@@ -1,7 +1,6 @@
-// Package sealstream seals a long stream for the holder of a box key (ADR 0007): a project's backup, written on the
-// computer that holds the project and kept by a broker that cannot read it. A fresh data key is sealed for the box key
-// as in sealbox (HPKE), and the stream follows in chunks under AES-256-GCM, each bound to its place and to whether it
-// is the last, so a stream that was cut short, reordered or joined to another does not open.
+// Package sealstream seals a long stream (a project's backup) for a box key: a fresh data key sealed as in sealbox,
+// then AES-256-GCM chunks, each bound to its place and to whether it is the last, so a stream cut short, reordered or
+// joined to another does not open.
 package sealstream
 
 import (

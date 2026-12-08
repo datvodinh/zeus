@@ -1,4 +1,4 @@
-// Package workspaces is the front of a broker that serves several workspaces (ADR 0007): the listeners, sign-in,
+// Package workspaces is the front of a broker that serves several workspaces: the listeners, sign-in,
 // the list of workspaces, and a broker.Server for each.
 package workspaces
 
@@ -32,10 +32,9 @@ import (
 	"example.com/app/services/internal/db/gen/store"
 )
 
-// Host is the broker (ADR 0007). It owns the two listeners and signs people in, and hands every request to the
-// workspace it is for: a signed-in request to the workspace of the person, a computer's to the workspace whose CA
-// it names. Each workspace is a Server of its own, so nothing one workspace keeps or remembers is within reach of
-// a request for another.
+// Host is the broker: it owns the two listeners, signs people in and hands each request to its workspace (a person's,
+// or the one whose CA a computer's certificate names). Each workspace is a Server of its own, so nothing one keeps is
+// within reach of a request for another.
 type Host struct {
 	cfg    broker.Config
 	pool   *pgxpool.Pool

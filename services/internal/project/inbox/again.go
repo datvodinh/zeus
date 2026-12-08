@@ -10,7 +10,7 @@ import (
 
 // Again puts every Inbox item of a project on the Inbox once more, as it stands: the cards that wait for you and
 // the ones already settled. The project's records just arrived on this computer, and its Inbox is now told from
-// here (ADR 0007).
+// here.
 func (s *Service) Again(ctx context.Context, project string) {
 	aps, _ := s.q.ApprovalsOfProject(ctx, pgval.PText(project))
 	for _, r := range aps {

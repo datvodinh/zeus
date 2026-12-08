@@ -21,10 +21,8 @@ export const slugOf = (name: string) =>
     .replaceAll(/[^a-z0-9._-]+/g, "-")
     .replaceAll(/^-+|-+$/g, "");
 
-/**
- * New Project's Repository group (ADR 0009): a project has one GitHub repository. Each one the App reaches is a
- * choice, unless another project has it; the App can also make a new private one in an organization it is on.
- */
+/** New Project's Repository group: a project has one GitHub repository, any the App reaches that no other
+ * project has, or a new private one the App makes in an organization it is on. */
 export function RepositoryGroup({
   reach,
   loaded,

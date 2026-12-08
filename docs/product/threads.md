@@ -97,8 +97,8 @@ it is sent (contract 19). Code: `services/internal/project/chat/`.
 
 ## Pull requests and changes
 
-A thread working in the project's repository starts from its integration branch, `zeus/integration`
-([ADR 0009](../engineering/adr/0009-git-is-the-source-of-truth.md)): the run's daemon fetches it into the fresh worktree (`RunAssigned.base_branch`), and
+A thread working in the project's repository starts from its integration branch, `zeus/integration`:
+the run's daemon fetches it into the fresh worktree (`RunAssigned.base_branch`), and
 `open_pull_request` without a `base` targets it. The coordinator merges those pull requests there itself
 ([coordinator.md](coordinator.md#what-it-does-and-cannot-do)); merging into the default branch stays yours, as below. Pull requests
 replacing `report_output` files is not built yet.
