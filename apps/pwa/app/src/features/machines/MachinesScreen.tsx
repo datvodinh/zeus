@@ -63,7 +63,6 @@ export function MachinesScreen({
     return (
       <>
         <Tbar
-          large={!wide}
           title="Machines"
           left={!wide && <Back to="/settings" label="Settings" />}
           right={

@@ -89,11 +89,11 @@ test("a card opens the computer's page", async () => {
   expect(location.pathname).toBe("/machines/m7");
 });
 
-test("on the phone the page has a large title, Back to Settings and a plus that opens the sheet", async () => {
+test("on the phone the page has a centered title, Back to Settings and a plus that opens the sheet", async () => {
   const user = userEvent.setup();
   history.replaceState(null, "", "/machines");
   const c = renderScreen(<MachinesScreen />, { client: client() });
-  expect(screen.getByTestId("title").className).toBe("t-lt");
+  expect(screen.getByTestId("title").className).toBe("t-hl");
   expect(screen.queryByLabelText("Search")).toBeNull();
   await user.click(screen.getByTestId("add-machine"));
   expect((await screen.findByTestId("command")).textContent).toBe("curl x | sh -s tiger#1");

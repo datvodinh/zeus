@@ -17,7 +17,7 @@ export function SearchScreen() {
   const ts = k ? threads.filter((t) => t.title.toLowerCase().includes(k)).slice(0, 30) : [];
   return (
     <>
-      <Tbar large title="Search" />
+      <Tbar title="Search" />
       <div className="col vs" style={{ padding: "0 16px 120px", gap: 22 }} data-testid="search">
         <label
           className="row"

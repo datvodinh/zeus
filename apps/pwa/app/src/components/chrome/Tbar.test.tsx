@@ -21,13 +21,6 @@ test("on a phone: the title centered with its sub line, and both sides", () => {
   expect(screen.getByRole("button", { name: "R" })).toBeTruthy();
 });
 
-test("on a phone, large: the title is the large title under the row and the sub line is dropped", () => {
-  renderScreen(<Tbar large title="Projects" sub="x" />);
-  expect(screen.getAllByTestId("title")).toHaveLength(1);
-  expect(screen.getByTestId("title").className).toBe("t-lt");
-  expect(document.querySelector(".ttl")).toBeNull();
-});
-
 test.each([
   ["main", "tbar"],
   ["pane", "tbar ptbar"],

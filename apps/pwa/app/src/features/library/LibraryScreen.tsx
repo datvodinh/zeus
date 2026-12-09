@@ -46,7 +46,6 @@ export function LibraryScreen({ project }: { project?: string }) {
   return (
     <>
       <Tbar
-        large={!wide}
         title={project ? "Artifacts" : "Library"}
         right={
           wide && (
