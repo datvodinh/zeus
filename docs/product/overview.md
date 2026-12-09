@@ -75,7 +75,8 @@ workspace has one owner today.
 - After a workspace is claimed, sign-in only accepts its existing user (an email code is sent only to a known
   address). One person belongs to one workspace.
 
-Multi-member workspaces would need roles on approvals and credentials first (see [gaps.md](../engineering/gaps.md)).
+Multi-member workspaces are designed in [team-workspaces](../projects/team-workspaces/README.md), and
+[gaps.md](../engineering/gaps.md#team-workspaces-2026-12-10) lists what they need.
 
 ## What is built
 

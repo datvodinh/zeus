@@ -14,6 +14,7 @@ that end in `apps/pwa/app` are that.
 | [The coordinator on your machine](#the-coordinator-on-your-machine-2026-11-30) | What of [the broker as a control plane](../product/architecture.md#the-broker-is-a-control-plane) is built: the coordinator machine, standby, records and sign-ins on your own machine |
 | [Git as the source of truth](#git-as-the-source-of-truth-2026-12-06) | What of [the git-as-source-of-truth design](../projects/git-source-of-truth/design.md) is built: one repository and one S3 folder a project, durable state in `.zeus/`, connectors, the coordinator integrating pull requests |
 | [Persistent agents](#persistent-agents-2026-12-10) | What of [the product model](../product/model.md) is built: lasting agents, the coordinator as an agent, a thread's agent and requester, pins, mailboxes, outside events |
+| [Team workspaces](#team-workspaces-2026-12-10) | Members of a workspace, a shared chat, rules and approvals by role |
 | [Machines and operations](#machines-and-operations) | Installing, moving, storing, releasing |
 | [Threads from threads, desktops and delegation](#threads-from-threads-desktops-and-delegation-contract-14-designed-2026-11-27) | Threads started from threads, the Screen list, real screens |
 | [Live thread cards and steps](#live-thread-cards-and-steps-contract-15-designed-2026-11-27) | The checklist step and thumbnail on cards, the steps list |
@@ -97,7 +98,19 @@ interaction contract still says what is built: each row's step changes its contr
 | The agent says ready | The agent says the goal is met; the requester accepts or reopens | The broker sets `review_ready` when a turn leaves outputs; only you or the coordinator resolve or reopen (`project/threads/state.go`) |
 | A pin | Work held to one worker, with a reason | `needs.prefer` only ranks; a schedule's machine is a preference too (`project/schedules/tick.go`) |
 | The worker's facts and the roster in the brief | A run is told its worker's OS, hardware and apps, and the other agents with their roles | The brief has the thread, project memory and a board of threads |
-| Mailboxes and outside events | A message wakes an idle agent; CI failing or a webhook can too, as outside input | Wakes exist for the coordinator only; no outside event wakes anything |
+| Mailboxes and outside events | A message wakes an idle agent; so do health facts from workers that match its runbook, then CI failing or a webhook, as outside input | Wakes exist for the coordinator only; no outside event wakes anything |
+| Grants | A permission in an agent's file, in force once a person approves it; deleting data and secrets never grantable | Policy is one list for every agent; capability writes always confirm |
+
+## Team workspaces (2026-12-10)
+
+[The product model](../product/model.md#who-it-is-for) names a small team as the first user;
+[the team-workspaces project](../projects/team-workspaces/README.md) designs it. None of it is built.
+
+| Gap | Design | Built |
+| --- | --- | --- |
+| Members | A workspace has several members, who join by invite | One owner a workspace; sign-in accepts only that person ([overview.md](../product/overview.md#tenancy)) |
+| A shared chat | A project's chat is shared by its members; the coordinator says who asked what | One person talks to the coordinator |
+| Rules and approvals by role | Anyone asks; only members who approve make rules or approve | Rules cite the owner's message; approvals come from the owner's session |
 
 ## Machines and operations
 

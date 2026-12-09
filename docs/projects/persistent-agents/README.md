@@ -1,6 +1,6 @@
 # Persistent agents
 
-> Status, 2026-12-10: Designing. Findings, research and the design are written and all 17 questions answered; the
+> Status, 2026-12-10: Designing. Findings, research and the design are written and all 24 questions answered; the
 > prototype waits for the owner's review; the [code audit](audit_code_2026-12-10.md) orders the work; nothing built.
 > Scope: `proto/`, `project/` (a new agents package, sessions, threads, placement, memory brief), `worker/daemon`
 > (the brief, the debrief), outside events waking an agent, the apps (agents in a project, Settings > Harnesses),
@@ -182,6 +182,7 @@ The coordinator is an agent whose `agent.md` holds every permission. Others hold
 | `memory` | Review proposals and write project memory |
 | `merge` | Merge pull requests into the integration branch |
 | `schedules` | Create and change schedules |
+| A named command | Run one capability command without asking, such as restarting a service (D19); deleting data and secrets are never grantable (D20) |
 
 Every agent may open a thread on another agent, message it, and ask you a question, within the limits that exist
 (H3). A hierarchy is the coordinator granting `spawn` to a lead. A grant is a change to a file in the repository,
@@ -198,6 +199,19 @@ given by the coordinator with a reason, which schedules lack too today: their ma
 An outside event (a failing CI run, a webhook) is delivered to an agent's mailbox like a message, labeled as untrusted
 outside input: it can wake a mailbox turn and lead the agent to open a thread, never carry a permission or an
 approval. Which events, how they are subscribed to and how a sender is checked is the first open part of the plan.
+
+### Running infrastructure
+
+The first project that is not code (D18): the repository holds infrastructure as code, runbooks and an incident
+log. Production servers are paired as full workers (D23), and the daemon on each reports health facts about its
+computer (D21): services up or down, disk, memory, load. An agent subscribes to facts with conditions written in its
+own files, and the broker only matches them (D22). Each incident is a thread that leaves an incident file, a
+message to the team and a runbook improvement (D24).
+
+Grants follow D19 and D20: a permission is a line in the agent's file, in force once a person approves it in the
+Inbox; deleting data and touching secrets or keys always ask. Because agents may run on the servers themselves, that
+rule holds for the actions that go through our tools, not for what a shell on the server can do
+([security.md](../../product/security.md#threat-model)). Closing the Linux sandbox gap narrows it most.
 
 ### Flexible, with defaults
 
@@ -228,10 +242,17 @@ hierarchy or peers asking peers gets it by grants and by agents opening threads 
 | D15 | Outside events (a failing CI run, a webhook) waking an agent | In this project; later | Later: messages and schedules wake agents here | In this project | Owner, 2026-12-10 |
 | D16 | A limit on agents a project | None; a cap | A cap, since every brief carries the roster; the number is the owner's | No cap | Owner, 2026-12-10 |
 | D17 | Where an agent's files live | `.zeus/agents/<name>/`; inside `.zeus/memory/` | `.zeus/agents/<name>/`, notes written only by the agent | `.zeus/agents/<name>/`, notes written only by the agent | Owner, 2026-12-10 |
+| D18 | The first project that is not code | | | | Running infrastructure: infra as code, runbooks and an incident log in the repository | Owner, 2026-12-10 |
+| D19 | How a dangerous permission is granted | The file is the truth; only a person edits it; the file, then a person approves | The file, then a person approves | | Written in the agent's file; in force only after a person approves it in the Inbox, so no agent grants itself rights | Owner, 2026-12-10 |
+| D20 | What can never be granted | | | | Deleting data, and anything touching secrets or keys: they always ask a person | Owner, 2026-12-10 |
+| D21 | Where the first outside events come from | Our own workers; monitoring tools; GitHub; chat | | | Our own workers: the daemon reports health facts about its computer | Owner, 2026-12-10 |
+| D22 | Who decides a fact is worth waking an agent | The agent's runbook; fixed defaults in the daemon; a person in the app | The agent's runbook | | The agent subscribes with conditions in its files; the broker only matches | Owner, 2026-12-10 |
+| D23 | Are the servers an infra agent maintains workers | Capability nodes; full workers; reached over SSH | Capability nodes, with a time-limited mode for an agent on the server | 80%: a terminal agent is the daemon's user on its computer, so D20 holds only for our own tools there | Full workers, agents may run on them; accepted that D20 holds only for actions through our tools | Owner, 2026-12-10 |
+| D24 | What an incident leaves | | | | An incident file in the repository, a message to the team, and a pull request improving the runbook | Owner, 2026-12-10 |
 
 ## Out of scope
 
 - Agents that belong to a workspace or to more than one project.
 - A2A or any wire protocol for agents outside our own workers ([research.md](research.md#findings) R7).
-- Members of a workspace other than its owner.
+- Members of a workspace other than its owner: [team-workspaces](../team-workspaces/README.md).
 - A project with more than one repository: a question for git-source-of-truth, not for this page.

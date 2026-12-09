@@ -10,16 +10,57 @@ every decision behind it are in [the persistent-agents project](../projects/pers
 
 ## What it is for
 
-You run agents on your own computers: coding agents on any of five harnesses (Claude Code, Codex, OpenCode, Gemini
-CLI, Grok Build) and a computer-use agent that drives a desktop. You group them by what you are working on, a
-**project**, which can be anything: a codebase, a legacy system to keep alive, a report, research. Inside a project
-the agents know each other, know what each one is for, and talk to each other in one language whatever computer or
-harness each runs on. You talk to one of them, the **coordinator**, and it brings in the others.
+A team of persistent agents, on the team's own computers. Each agent has a role, remembers what it learned, knows
+the other agents and talks to them, and keeps working while nobody watches. That is the reason to use the product,
+and what a hosted agent that runs one task and forgets does not give. Three things make it possible, and are reasons
+of their own:
+
+- **Any harness, one place.** Agents run on whatever the team already pays for: Claude Code, Codex, OpenCode, Gemini
+  CLI, Grok Build, and a computer-use agent that drives a desktop.
+- **Real computers.** Agents use the team's real desktops, apps, sign-ins and hardware, not a cloud sandbox.
+- **Your own machines and data.** Work and secrets stay on computers the team owns.
+
+Agents are grouped by what is being worked on, a **project**, which can be anything: a codebase, a fleet of servers
+to keep running, a legacy system to keep alive, research. Inside a project the agents talk to each other in one
+language whatever computer or harness each runs on. People talk to one of them, the **coordinator**, and it brings
+in the others.
 
 The product does not decide how agents should work together. A coordinator with helpers, a lead with its own team,
 peers asking peers, an agent that only watches and waits: each is a way of using the same few objects. What the
-product does is make agents on different machines and harnesses able to work together at all, and keep you in
+product does is make agents on different machines and harnesses able to work together at all, and keep people in
 charge of what matters.
+
+## Who it is for
+
+The first user is **a small software team or agency**, three to twenty people. Today they run agent CLIs by hand in
+terminals on each machine and carry context between them themselves, or they pay people for work agents could do.
+
+They are technical. The repository is part of the product, not hidden behind it: people read and change runbooks,
+agent roles and notes as files in git, and the app shows them. A project need not be about code, but the people who
+run it can use git.
+
+A workspace has one member today; a team sharing it is designed in
+[the team-workspaces project](../projects/team-workspaces/README.md) and listed in
+[gaps.md](../engineering/gaps.md#team-workspaces-2026-12-10).
+
+## An example: running infrastructure (Designed)
+
+The first project that is not code is keeping a fleet of servers healthy.
+
+- **The repository** holds the infrastructure as code, the runbooks (how each kind of problem is handled) and an
+  incident log, one file an incident.
+- **The servers are workers.** Each production server is paired and runs the daemon, which reports facts about it:
+  a service is down, a disk is 95% full. Agents may run on it.
+- **A Maintainer agent** watches. Its runbooks say which facts wake it (a disk over 90%, a service down for two
+  minutes); the broker only matches facts to those conditions and decides nothing.
+- **What it may do without asking** is granted to it, one permission at a time: "may restart services". A grant is
+  written in its file and takes effect only once a person approves it. Deleting data and anything touching secrets
+  or keys can never be granted: they always ask.
+- **Each incident** is a thread, and ends with an incident file, a message to the team, and a pull request that
+  improves the runbook so the next one is faster.
+
+An agent running on a server can do there whatever the daemon's user can. What always asks covers only actions
+that go through the product's own tools ([security.md](security.md#threat-model)).
 
 ## Two layers
 
@@ -149,7 +190,9 @@ Whatever the pattern, the same rules hold:
 
 ## What reaches you
 
-The coordinator is the place you talk by default, and you can message any agent directly. Any agent can put a
+The coordinator is the place you talk by default, and you can message any agent directly. In a team (designed), a
+project has one chat shared by its members: anyone can ask for work, the coordinator says who asked what, and only
+members who approve can make a project rule or approve a step. Any agent can put a
 question in front of you: it lands in the one Inbox for the workspace and in the chat it came from. Agents work on
 their own: policy allows by default, and only a short list of steps (capability writes, publishing, pushing to a
 default branch) confirms with you ([security.md](security.md#approvals-and-policy)).
