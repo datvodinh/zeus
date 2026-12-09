@@ -55,7 +55,7 @@ Every gesture does what the same gesture does in Apple's own apps, so nothing ha
 
 | Gesture | Where | What happens |
 | --- | --- | --- |
-| Hold | Any message, a project row, an Inbox row | The system's menu: the item lifts in place, the rest dims (no blur), and the menu is Liquid Glass with no fill of its own. A message's menu starts with the five reactions in one row, then Reply, Copy, Forward, Edit (yours) and Delete in red. A project row shows its chat as the preview with Pin, Mute and Archive. An Inbox row offers Delete. Never a hand-drawn menu or dim |
+| Hold | Any message, a project row, an Inbox row, a schedule row | The system's menu: the item lifts in place, the rest dims (no blur), and the menu is Liquid Glass with no fill of its own. A message's menu starts with the five reactions in one row, then Reply, Copy, Forward, Edit (yours) and Delete in red. A project row shows its chat as the preview with Pin, Mute and Archive. An Inbox row offers Delete; a schedule row Run Now and Pause or Resume. Never a hand-drawn menu or dim |
 | Swipe right | A message | Reply: the message follows the finger up to 56, the reply arrow fills in beside it, a tick, and letting go puts the reply chip on the composer. Starts only from a sideways swipe away from the screen's edge, so the back swipe and scrolling are untouched |
 | Swipe left | A project row, an Inbox row | The row's actions (Pin, Mute, Archive; Delete in red, a full swipe deletes) |
 | Swipe from the edge | Any pushed page | Back. A project's chat is a plain push, as in Messages: pulling the chat down scrolls it and never closes it. Only a card that is recognized by sight (a thread card) zooms into its page |
