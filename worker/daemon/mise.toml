@@ -49,3 +49,18 @@ cp dist/checksums.txt "$out/"
 if [ -n "${RELEASE_SIGNING_KEY:-}" ]; then go run ./cmd/release sign -key "$RELEASE_SIGNING_KEY" -version "$VERSION" "$out"; fi
 ls -la "$out"
 """
+
+[tasks.publish]
+description = "Upload the downloads folder ($DIST, default dist/downloads) to Cloudflare R2 under daemon/v$VERSION/ and daemon/latest/ ($R2_ENDPOINT, $R2_BUCKET, $R2_ACCESS_KEY_ID, $R2_SECRET_ACCESS_KEY; DRY_RUN=1 only prints)"
+run = """
+set -eu
+: "${VERSION:?set VERSION, e.g. 1.2.0}"
+src="${DIST:-dist/downloads}"
+export AWS_ACCESS_KEY_ID="${R2_ACCESS_KEY_ID:?}" AWS_SECRET_ACCESS_KEY="${R2_SECRET_ACCESS_KEY:?}" AWS_DEFAULT_REGION=auto
+# R2 refuses some of the checksum headers newer AWS CLIs send by default.
+export AWS_REQUEST_CHECKSUM_CALCULATION=when_required AWS_RESPONSE_CHECKSUM_VALIDATION=when_required
+dry=""; [ -n "${DRY_RUN:-}" ] && dry=--dryrun
+for prefix in "v$VERSION" latest; do
+  aws s3 sync $dry --delete --no-progress --endpoint-url "${R2_ENDPOINT:?}" "$src/" "s3://${R2_BUCKET:?}/daemon/$prefix/"
+done
+"""

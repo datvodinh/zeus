@@ -43,8 +43,8 @@ jobs:
       - uses: jdx/mise-action@5228313ee0372e111a38da051671ca30fc5a96db # v3
       - run: echo "TODO P1 - ko build broker, migrate -> GHCR + cosign + SBOM"
 
-  # GoReleaser builds every daemon-<os>-<arch> with checksums.txt; they go on release-please's GitHub release and
-  # in a workflow artifact. Signing for self-update stays offline: download them, `release sign`, serve.
+  # GoReleaser builds every daemon-<os>-<arch> with checksums.txt; they go to Cloudflare R2, on release-please's
+  # GitHub release and in a workflow artifact. Signing for self-update stays offline: download, `release sign`, serve.
   daemon:
     needs: release-please
     if: needs.release-please.outputs.daemon == 'true'
@@ -61,6 +61,12 @@ jobs:
         with: { fetch-depth: 0, persist-credentials: false }
       - uses: jdx/mise-action@5228313ee0372e111a38da051671ca30fc5a96db # v3
       - run: mise run //worker/daemon:dist
+      - run: mise run //worker/daemon:publish
+        env:
+          R2_ENDPOINT: ${{ secrets.R2_ENDPOINT }}
+          R2_BUCKET: ${{ secrets.R2_BUCKET }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: daemon-${{ env.VERSION }}
