@@ -20,7 +20,8 @@ test("Agents: Ask every step asks even for work inside the thread's folder", asy
   await startThread(app, broker, p, "start: fix the button");
   await expect(app.getByTestId("pane").getByTestId("question")).toContainText("echo '2 failed, 38 passed'");
   await app.goto(`${broker.url}/inbox`);
-  await expect(app.getByTestId("inbox-question").first()).toContainText("echo '2 failed, 38 passed'");
+  await app.getByTestId("inbox-row").first().click();
+  await expect(app.getByTestId("approval-detail")).toContainText("echo '2 failed, 38 passed'");
 });
 
 test("Threads at once per subscription: the next thread waits until one stops", async ({ app, broker }) => {

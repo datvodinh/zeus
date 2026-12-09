@@ -110,34 +110,6 @@
     font-weight: 400;
     color: var(--l2);
   }
-  .mlist .irow {
-    padding: 14px 18px 15px;
-    gap: 3px;
-    border-radius: 0;
-  }
-  .mlist .irow + .irow::before {
-    left: 18px;
-    right: 0;
-    background: var(--sep);
-  }
-  .mlist .irow .m,
-  .mlist .irow .c {
-    font-size: 15px;
-    line-height: 20px;
-  }
-  .mlist .irow .a {
-    font-size: 19px;
-    line-height: 25px;
-  }
-  .mlist .irow .a.mono {
-    font-size: 16px;
-  }
-  .mlist .irow .open {
-    right: 16px;
-    height: 34px;
-    padding: 0 16px;
-    font-size: 15px;
-  }
   .mrows .mrow {
     border-radius: 0;
     padding: 10px 16px;

@@ -222,14 +222,19 @@ latest message (`project.list {archived: true}` lists the archived ones), and th
   Reopen, Pause or Resume, Take Over while its screen is live) and the threads button; under it Back and the thread's
   glass capsule (its mark, title and step), then the status line. A live screen or terminal is a 72 px strip above the
   conversation that opens it big. Details (model, runs) open from the menu in place of the conversation.
-- **Inbox** (`features/inbox/InboxScreen.tsx`): one column. Under "Needs you" each open question with its project and
-  thread over its panel; a step that asks has that line as a button to its page (the exact action, Approve,
-  Ask Why). Then Setup: sign-ins to finish and steps that wait without a question. Nothing waiting is
-  Mochi's empty scene. A question or a step is deleted (design system 64) by dragging it left on a touch screen or
-  with the trash that shows over its age under a pointer (`SwipeDelete` in `@app/ui`); it folds to "Deleted · Undo"
-  and `deletes.ts` sends `question.answer` with `dismiss`, or denies the step, five seconds later. The Mac sidebar and the phone's
-  tab bar take one count (`useInboxCount` in `count.ts`: a step and its confirmation once), and leave an item out as
-  soon as it folds.
+- **Inbox** (`features/inbox/InboxScreen.tsx`, design system 65): one mail-style list of everything that waits for
+  you, newest first (`items.ts`): open questions, steps that wait without a question, and sign-ins to finish; a step
+  that asks is one row, its question's. A row is the project's Mochi avatar (a computer for what has no project), the
+  project and the age, the ask in up to two lines, and where it comes from (`InboxRow` in `@app/ui`). Nothing waiting
+  is Mochi's empty scene. A row opens its page at `/inbox/<id>`: a question's page (`QuestionPage.tsx`: the head,
+  the question as the title, its options as rows), a step's (`ApprovalDetail.tsx`: the head, the ask, the command and
+  facts, Thread and Machine, Deny and Approve pinned to the bottom on a phone, Ask Why), a message between threads
+  (`MessageDetail.tsx`) or a sign-in (`SignInPage.tsx`: the code and Open). A question or a step is deleted (design
+  system 64) by dragging its row left on a touch screen, with the trash that shows over its age under a pointer
+  (`SwipeDelete` in `@app/ui`), or with the trash in its page's bar; the row leaves at once, the toast says "Deleted"
+  with Undo for every delete still waiting, and `deletes.ts` sends `question.answer` with `dismiss`, or denies the
+  step, five seconds later. The Mac sidebar and the phone's tab bar take one count (`useInboxCount` in `count.ts`: a
+  step and its confirmation once), and leave an item out as soon as it is deleted.
 - **A worker's page** (`features/machines/MachineAbout.tsx`) adds what the worker says of itself and what you say of
   it: Hardware (processor and cores, graphics, and meters for processor load, memory and disk while it is online),
   System (operating system, architecture, daemon version, last seen), Description (free text, saved with Save) and
@@ -371,12 +376,15 @@ Structure, look and navigation are in `apps/apple/README.md`. How they talk to t
   `question.answer` is sent. If the broker refuses the answer, the chosen
   row keeps its fill without the check, the other rows stay as they were, and the footer reads "Couldn't answer" after
   the red failed glyph, with Retry. A question off screen shows the white jump
-  capsule above the composer. The Inbox lists the same panels under "Needs you", then setup tasks (pairing,
-  sign-ins) as rows, in one native `List` on the iPhone, the iPad and the Mac; its badge counts each question once.
-  A question or a setup step swipes left to Delete (a full swipe deletes; Delete is also in the Mac's right-click
-  menu), folds to "Deleted · Undo" and is sent five seconds later (`Features/Inbox/InboxDeletes.swift`, design
-  system 64). Sign-ins have no Delete. Approve and Deny, the approval sheet from the chat, Always
-  Allow and the Undo toast are gone from the iPhone (pairing a computer still opens its approval). The chat's
+  capsule above the composer. The Inbox (design system 65) is one mail-style native `List` on the iPhone, the
+  iPad and the Mac, newest first (`Features/Inbox/InboxItems.swift`): a row is the project's Mochi avatar, the
+  project and the age, the ask in up to two lines and where it comes from (`InboxRow.swift`); its badge counts each
+  question once. A row pushes its page (`InboxItemScreen.swift`, route `inboxItem`): a step's page with Deny and
+  Approve pinned to the bottom on the iPhone, a question's with its options as rows, or a sign-in's. A question or a
+  step swipes left to a red Delete (a full swipe deletes; Delete is also in the Mac's right-click menu and in the
+  item page's bar); the row leaves at once, the toast says "Deleted" with Undo, and the delete is sent five seconds
+  later (`InboxDeletes.swift`, design system 64). Sign-ins have no Delete. Approve and Deny live only on a step's page; the chat
+  answers a confirmation in its panel, and Always Allow is gone from the iPhone. The chat's
   top-right `checklist` button (a 44 glass circle like Back, with a white dot when a thread asks) pushes the project's
   **Overview** (`Features/Overview/`, design system 43), a full page with back, "Overview" and a glass plus
   that follows the tab (New thread, Add file, New schedule), and the system segmented control pinned under the nav

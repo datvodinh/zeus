@@ -4,8 +4,8 @@ import DesignSystem
 import Observation
 import SwiftUI
 
-/// Deleting from the Inbox (design system 64): an item folds to "Deleted · Undo" at once, and the delete is sent after
-/// the same five seconds of Undo a deleted message gets. A question closes without an answer; a setup step is denied.
+/// Deleting from the Inbox (design system 64): the row leaves at once, the toast says "Deleted" with Undo for every
+/// delete still waiting, and each delete is sent after five seconds. A question closes without an answer; a step is denied.
 @MainActor
 @Observable
 final class InboxDeletes {
@@ -18,7 +18,7 @@ final class InboxDeletes {
     func isOut(_ id: String) -> Bool { undoable.contains(id) || gone.contains(id) }
 
     func dismiss(_ q: QuestionVm, model: AppModel) {
-        start(q.id) {
+        start(q.id, model: model) {
             await model.run(
                 .questionAnswer(
                     .with {
@@ -30,7 +30,7 @@ final class InboxDeletes {
     }
 
     func deny(_ a: ApprovalVm, model: AppModel) {
-        start(a.id) {
+        start(a.id, model: model) {
             await model.run(
                 .approvalResolve(
                     .with {
@@ -41,11 +41,12 @@ final class InboxDeletes {
         }
     }
 
-    func undo(_ id: String) {
-        guard undoable.contains(id) else { return }
-        timers[id]?.cancel()
-        timers[id] = nil
-        _ = withAnimation(.easeOut(duration: 0.25)) { undoable.remove(id) }
+    func undoAll() {
+        for id in undoable {
+            timers[id]?.cancel()
+            timers[id] = nil
+        }
+        withAnimation(.snappy(duration: 0.3)) { undoable = [] }
     }
 
     /// Forgets sent deletes once the broker's event has removed the item, so an id seen again starts fresh.
@@ -54,9 +55,11 @@ final class InboxDeletes {
         if !stale.isEmpty { gone.subtract(stale) }
     }
 
-    private func start(_ id: String, send: @escaping @MainActor () async -> Bool) {
+    private func start(_ id: String, model: AppModel, send: @escaping @MainActor () async -> Bool) {
         timers[id]?.cancel()
-        _ = withAnimation(.easeOut(duration: 0.25)) { undoable.insert(id) }
+        _ = withAnimation(.snappy(duration: 0.3)) { undoable.insert(id) }
+        let n = undoable.count
+        model.show(n > 1 ? "\(n) Deleted" : "Deleted", action: "Undo") { [weak self] in self?.undoAll() }
         timers[id] = Task { [weak self] in
             try? await Task.sleep(for: .seconds(MessageActions.undoSeconds))
             guard !Task.isCancelled, let self else { return }
@@ -69,30 +72,5 @@ final class InboxDeletes {
                 _ = withAnimation(.easeOut(duration: 0.25)) { self.gone.remove(id) }
             }
         }
-    }
-}
-
-/// Where a deleted Inbox item was, for its five seconds of Undo: "Deleted · Undo", as a deleted message reads.
-struct InboxDeletedLine: View {
-    let id: String
-    var tall = false
-
-    var body: some View {
-        HStack(spacing: 6) {
-            Text("Deleted").foregroundStyle(Theme.text3)
-            Text(verbatim: "\u{00B7}").foregroundStyle(Theme.text3)
-            Button("Undo") { InboxDeletes.shared.undo(id) }
-                .buttonStyle(.plain)
-                .fontWeight(.semibold)
-                .foregroundStyle(Theme.text)
-                .accessibilityIdentifier("inbox-undo")
-        }
-        .font(.scaled(size: 16))
-        .frame(height: tall ? 52 : 22)
-        .frame(maxWidth: .infinity, alignment: .trailing)
-        .padding(.horizontal, tall ? 18 : 6)
-        .transition(.opacity)
-        .accessibilityElement(children: .contain)
-        .accessibilityIdentifier("inbox-deleted")
     }
 }

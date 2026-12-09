@@ -169,24 +169,26 @@ final class InboxTests: AppCase {
         return p
     }
 
-    func testAConfirmationAnsweredInTheInboxWithUndoAndTheThreadGoesOn() async throws {
+    func testAConfirmationApprovedOnItsPageWithUndoAndTheThreadGoesOn() async throws {
         try XCTSkipIf(wide)
         _ = try await waitingThread("start: push the branch")
         openInbox()
-        see(el("inbox-question"))
+        let row = el("inbox-question")
+        see(row)
+        row.tap()
+        see(el("item-head"))
         see(text("git push origin main"))
-        let allow = option("Allow")
-        see(allow)
-        allow.tap()
-        see(el("question-undo"))
-        tap("question-undo")
-        gone(el("question-undo"))
+        tap("approve")
+        gone(el("item-head"))
+        gone(el("inbox-question"))
+        tap("toast-action")
+        see(el("inbox-question"))
         let pending = try await broker.approvals()
         XCTAssertEqual(pending.count, 1)
 
-        option("Allow").tap()
-        see(el("question-answered"))
-        try await eventually("the confirmation is answered", 20) { try await broker.approvals().isEmpty }
+        el("inbox-question").tap()
+        tap("approve")
+        try await eventually("the confirmation is approved", 20) { try await broker.approvals().isEmpty }
         gone(el("inbox-question"), 20)
         tab("Projects")
         if !el("composer").exists { openChat("Billing web") }
@@ -206,13 +208,16 @@ final class InboxTests: AppCase {
         let item = el("inbox-question")
         see(item)
         swipeDelete(item)
-        see(el("inbox-deleted"))
+        see(el("toast-action"))
         gone(item)
-        tap("inbox-undo")
+        tap("toast-action")
         see(el("inbox-question"))
-        swipeDelete(el("inbox-question"))
-        see(el("inbox-deleted"))
-        gone(el("inbox-deleted"), 30)
+        el("inbox-question").tap()
+        tap("item-delete")
+        gone(el("item-head"))
+        gone(el("inbox-question"))
+        see(el("toast-action"))
+        gone(el("toast-action"), 30)
         see(el("empty"))
         tab("Projects")
         if !el("composer").exists { openChat("Billing web") }

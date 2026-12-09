@@ -176,5 +176,6 @@ test("the coordinator asks in the Inbox for its own ChatGPT sign-in in OpenCode"
   const row = app.getByTestId("inbox-row").filter({ hasText: "for the coordinator" });
   await expect(row).toContainText("Sign in to ChatGPT in OpenCode for the coordinator");
   await expect(row).toContainText("Coordinator");
-  await expect(row.getByRole("button", { name: "Open" })).toBeVisible();
+  await row.click();
+  await expect(app.getByTestId("sign-in-page").getByTestId("open-login")).toBeVisible();
 });

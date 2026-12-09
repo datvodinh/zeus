@@ -3,9 +3,9 @@ import CoreFFI
 import DesignSystem
 import SwiftUI
 
-/// One approval. On iPhone it is a glass sheet: the label line (environment and when it expires), the amount (mono
-/// 44) or the action, what it does, the command or facts in a code block, Thread and Machine, then Deny and Approve at
-/// 50 pt. Production adds Face ID to Approve.
+/// One step's page (design system 65): the head (avatar, project, thread, age), the ask in 28 or the amount in mono 44,
+/// what it does, the command and facts in code blocks, Thread and Machine, then Deny and Approve at 50 pt, pinned to the
+/// bottom on iPhone. Outside the Inbox it is a glass sheet.
 struct ApprovalScreen: View {
     @Environment(AppModel.self) private var model
     @Environment(Client.self) private var client
@@ -18,6 +18,9 @@ struct ApprovalScreen: View {
     @State private var error = ""
     @State private var contentHeight: CGFloat = 0
     @State private var barHeight: CGFloat = 0
+
+    /// Code blocks and groups: one step up from the page, or from the sheet's own fill.
+    private var fill: Color { inSheet ? Theme.bg3 : Theme.bg2 }
 
     /// iPad and Mac: the buttons sit under the detail in one row; iPhone pins them to the bottom.
     private var wide: Bool { Theme.mac || !nav.compact }
@@ -82,20 +85,6 @@ struct ApprovalScreen: View {
         if let onDone { onDone(aid) } else if nav.compact { nav.back() }
     }
 
-    /// The label line: the environment and the project (or what kind of ask), and the time it expires in mono.
-    private func labelLine(_ text: String, _ a: ApprovalVm) -> some View {
-        HStack(spacing: 6) {
-            Text(text).lineLimit(1)
-            Spacer(minLength: 8)
-            if a.expiresMs > 0, a.status == "pending" {
-                Text("Expires \(Text(Fmt.clock(a.expiresMs)).font(Theme.mono(13.5, .medium)))")
-            }
-        }
-        .font(.scaled(size: 13.5, weight: .semibold))
-        .foregroundStyle(Theme.text2)
-        .accessibilityIdentifier("approval-label")
-    }
-
     private func codeBlock(_ lines: [Text]) -> some View {
         VStack(alignment: .leading, spacing: 4) {
             ForEach(Array(lines.enumerated()), id: \.offset) { _, l in l }
@@ -104,7 +93,7 @@ struct ApprovalScreen: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.horizontal, 14)
         .padding(.vertical, 12)
-        .background(RoundedRectangle(cornerRadius: Theme.R.inner, style: .continuous).fill(Theme.bg3))
+        .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(fill))
         .textSelection(.enabled)
     }
 
@@ -118,36 +107,24 @@ struct ApprovalScreen: View {
                 : a.action == "pair"
                     ? "New machine"
                     : a.projectName.isEmpty ? "Approval" : a.projectName
-        let label = kind
         let machineName = client.fleet().machines.first { $0.id == a.machine }?.name ?? a.machine
-        let what = a.isNode ? (a.write ? "Write" : "Read") : (a.amount != nil ? a.actionText : a.consequence)
+        let from = a.action == "schedule" ? (a.harness.isEmpty ? "Coordinator" : a.harness) : a.threadTitle
+        let title = a.amount ?? (a.isMono && !a.consequence.isEmpty ? a.consequence : a.actionText)
+        let what =
+            a.isNode
+            ? (a.write ? "Write" : "Read")
+            : a.amount != nil ? (a.consequence.isEmpty ? a.detail : a.consequence) : a.isMono ? "" : a.consequence
         VStack(alignment: .leading, spacing: 0) {
             if inSheet { ConnectionCapsule().frame(maxWidth: .infinity).padding(.top, 14) }
-            labelLine(label, a).padding(.top, wide ? 40 : 18)
-            if let amount = a.amount {
-                Text(amount)
-                    .font(Theme.F.amount)
-                    .tracking(-2.2)
-                    .monospacedDigit()
-                    .padding(.top, 10)
-                    .accessibilityIdentifier("approval-action")
-            } else if !a.isMono {
-                Text(a.actionText)
-                    .font(.scaled(size: 28, weight: .semibold))
-                    .textSelection(.enabled)
-                    .padding(.top, 10)
-                    .accessibilityIdentifier("approval-action")
-            }
-            if !what.isEmpty, a.amount != nil || !a.isMono {
+            ItemHead(project: a.project, projectName: kind, from: from, createdMs: a.createdMs, title: title, amount: a.amount != nil)
+                .padding(.top, wide ? 40 : 12)
+            if !what.isEmpty {
                 Text(what).font(.scaled(size: 17)).foregroundStyle(Theme.text2).padding(.top, 6)
             }
-            if a.isMono, a.amount == nil {
-                if !a.consequence.isEmpty {
-                    Text(a.consequence).font(.scaled(size: 28, weight: .semibold)).padding(.top, 10)
-                }
+            if a.amount == nil, title != a.actionText {
                 codeBlock([Text(a.actionText).foregroundStyle(Theme.text)])
-                    .padding(.top, 14)
-                    .accessibilityIdentifier("approval-action")
+                    .padding(.top, 16)
+                    .accessibilityIdentifier("command")
             }
             let facts = a.factLines
             if !facts.isEmpty {
@@ -161,18 +138,19 @@ struct ApprovalScreen: View {
                 .padding(.top, 14)
                 .accessibilityIdentifier("facts")
             }
-            if !a.thread.isEmpty || !a.machine.isEmpty {
+            let machine = !a.machine.isEmpty && !a.thread.isEmpty
+            if !a.thread.isEmpty || machine {
                 Group2 {
                     if !a.thread.isEmpty {
                         Cell("Thread", action: { nav.open(.thread(a.thread)) }) { Text(a.threadTitle) }
                             .accessibilityIdentifier("approval-thread")
                     }
-                    if !a.machine.isEmpty {
+                    if machine {
                         if !a.thread.isEmpty { Sep() }
                         Cell("Machine", value: machineName)
                     }
                 }
-                .environment(\.groupFill, Theme.bg3)
+                .environment(\.groupFill, fill)
                 .padding(.top, 18)
             }
             if !error.isEmpty {
@@ -229,11 +207,11 @@ struct ApprovalScreen: View {
             GlassEffectContainer {
                 Theme.pair {
                     Button("Deny") { Task { await deny(a) } }
-                        .buttonStyle(.pillLarge)
+                        .buttonStyle(PillButtonStyle(kind: .destructive, large: true))
                         .frame(maxWidth: wide ? 140 : .infinity)
                         .accessibilityIdentifier("deny")
                     Button("Approve") { approve(a) }
-                        .buttonStyle(.approveLarge)
+                        .buttonStyle(.pillPrimaryLarge)
                         .frame(maxWidth: wide ? 240 : .infinity)
                         .keyboardShortcut(.return, modifiers: .command)
                         .accessibilityIdentifier("approve")
@@ -284,34 +262,26 @@ struct ApprovalScreen: View {
     @ViewBuilder
     private func message(_ a: ApprovalVm) -> some View {
         VStack(alignment: .leading, spacing: 0) {
-            HStack {
-                Text("Message \u{00B7} from \(a.fromTitle)").lineLimit(1)
-                Spacer(minLength: 8)
-                Text(Fmt.age(a.createdMs)).monospacedDigit()
-            }
-            .font(.scaled(size: 14, weight: .semibold))
-            .foregroundStyle(Theme.text2)
-            .padding(.top, wide ? 40 : 18)
-            Text(a.actionText)
-                .font(.scaled(size: 24, weight: .semibold))
-                .padding(.top, 10)
-                .accessibilityIdentifier("approval-action")
-            Text(a.consequence).font(Theme.F.body).foregroundStyle(Theme.text2).padding(.top, 6)
+            ItemHead(
+                project: a.project, projectName: a.projectName.isEmpty ? "Message" : a.projectName,
+                from: "from \(a.fromTitle)", createdMs: a.createdMs, title: a.actionText
+            )
+            .padding(.top, wide ? 40 : 12)
             Text(a.detail)
                 .font(Theme.F.body)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.horizontal, 14)
                 .padding(.vertical, 12)
-                .background(RoundedRectangle(cornerRadius: Theme.R.inner, style: .continuous).fill(Theme.bg3))
+                .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(fill))
                 .textSelection(.enabled)
-                .padding(.top, 14)
+                .padding(.top, 16)
                 .accessibilityIdentifier("message-text")
             Group2 {
                 Cell("From", action: { nav.open(.thread(a.fromThread)) }) { Text(a.fromTitle) }
                 Sep()
                 Cell("To", action: { nav.open(.thread(a.thread)) }) { Text(a.threadTitle) }
             }
-            .environment(\.groupFill, Theme.bg3)
+            .environment(\.groupFill, fill)
             .padding(.top, 18)
             if !error.isEmpty { Text(error).foregroundStyle(Theme.danger).font(Theme.F.footnote).padding(.top, 12) }
         }
@@ -322,8 +292,9 @@ struct ApprovalScreen: View {
         VStack(spacing: 10) {
             GlassEffectContainer {
                 Theme.pair {
-                    Button("Deny") { decide(a, "deny", "once") }.buttonStyle(.pillLarge).accessibilityIdentifier("deny")
-                    Button("Allow") { decide(a, "allow", "once") }.buttonStyle(.approveLarge).accessibilityIdentifier("approve")
+                    Button("Deny") { decide(a, "deny", "once") }.buttonStyle(PillButtonStyle(kind: .destructive, large: true))
+                        .accessibilityIdentifier("deny")
+                    Button("Allow") { decide(a, "allow", "once") }.buttonStyle(.pillPrimaryLarge).accessibilityIdentifier("approve")
                 }
             }
             Button("Allow This Conversation") { decide(a, "allow", "conversation") }

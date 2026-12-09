@@ -94,9 +94,6 @@
   font-weight: 500;
   color: var(--l1);
 }
-.mlist .irow {
-  cursor: pointer;
-}
 .toast {
   position: fixed;
   bottom: 28px;

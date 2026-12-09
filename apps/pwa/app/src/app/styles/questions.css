@@ -136,3 +136,27 @@
 .qsum b {
   color: var(--l1);
 }
+/* On an Inbox item's page the panel has no card: each option is its own row under the page's title. */
+.qpanel.page {
+  background: none;
+  padding: 0;
+  gap: 8px;
+}
+.qpanel.page .qopts {
+  gap: 8px;
+}
+.qpanel.page .qopt {
+  min-height: 60px;
+  padding: 12px 16px;
+  background: var(--bg2);
+}
+.qpanel.page .qopt.rec {
+  background: var(--accent);
+}
+.qpanel.page .qopt.on,
+.qpanel.page .qopt:hover:not(:disabled, .rec) {
+  background: var(--bg3);
+}
+.qpanel.page .qlast {
+  padding: 0 16px;
+}

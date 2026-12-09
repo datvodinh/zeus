@@ -36,9 +36,7 @@ test("a thread set to Ask holds messages from other threads in the Inbox, under 
   await app.goto(`${broker.url}/inbox`);
   const row = app.getByTestId("inbox-list").getByText("Can you re-run the export?");
   await expect(row).toBeVisible({ timeout: 30_000 });
-  await expect(app.getByTestId("inbox-group-setup")).toContainText("Can you re-run the export?");
   await expect(app.getByTestId("inbox-list")).toContainText("from start: notes");
-  await expect(app.getByTestId("inbox-list")).toContainText("To start: export");
   await row.click();
   const detail = app.getByTestId("approval-detail");
   await expect(detail.getByTestId("message-text")).toHaveText(

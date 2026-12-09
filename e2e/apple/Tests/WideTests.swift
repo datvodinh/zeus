@@ -20,10 +20,11 @@ final class WideTests: AppCase {
         see(el("thread-inspector"))
 
         openInbox()
-        see(el("inbox-question"))
-        let allow = option("Allow")
-        see(allow)
-        allow.tap()
+        let row = el("inbox-question")
+        see(row)
+        row.tap()
+        see(el("item-head"))
+        tap("approve")
         try await eventually("approved", 30) { try await broker.approvals().isEmpty }
     }
 

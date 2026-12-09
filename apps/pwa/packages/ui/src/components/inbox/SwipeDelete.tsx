@@ -6,36 +6,15 @@ const OPEN = 88;
 const REST = 72;
 const FLICK = 0.6;
 
-/** An Inbox item you can delete (design system 64): dragged left on a touch screen it slides over Delete and past 40%
- * of its width, or on a flick, deletes; under a pointer a trash button covers its age. Deleted, it reads
- * "Deleted · Undo" until the app sends the delete. */
-export function SwipeDelete({
-  deleted,
-  onDelete,
-  onUndo,
-  children,
-}: {
-  deleted: boolean;
-  onDelete: () => void;
-  onUndo: () => void;
-  children: ReactNode;
-}) {
+/** An Inbox row you can delete (design system 64): dragged left on a touch screen it slides over the red Delete and
+ * past 40% of its width, or on a flick, deletes; under a pointer a trash button covers its age. The row then leaves the
+ * list and the toast offers Undo. */
+export function SwipeDelete({ onDelete, children }: { onDelete: () => void; children: ReactNode }) {
   const [dx, setDx] = useState(0);
   const [dragging, setDragging] = useState(false);
   const drag = useRef<{ x: number; y: number; t: number; on: boolean; base: number } | null>(null);
   const moved = useRef(false);
   const box = useRef<HTMLDivElement>(null);
-
-  if (deleted)
-    return (
-      <div className="swd-gone" data-testid="inbox-deleted">
-        <span>Deleted</span>
-        <span aria-hidden="true">·</span>
-        <button type="button" onClick={onUndo} data-testid="inbox-undo">
-          Undo
-        </button>
-      </div>
-    );
 
   const remove = () => {
     setDx(0);

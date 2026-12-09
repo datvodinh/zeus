@@ -21,6 +21,7 @@ enum Route: Hashable, Codable {
     case newThread(String)
     case takeover(String)
     case inbox
+    case inboxItem(String)
     case approval(String)
     case machines
     case machine(String)
@@ -43,7 +44,7 @@ extension Route {
     /// while one is anywhere in the tab's stack, so a page pushed over one keeps it hidden.
     var ownsScreen: Bool {
         switch self {
-        case .chat, .thread, .change, .changedFile, .overview, .newThread, .takeover, .control, .approval: true
+        case .chat, .thread, .change, .changedFile, .overview, .newThread, .takeover, .control, .approval, .inboxItem: true
         default: false
         }
     }
@@ -136,6 +137,9 @@ final class Nav {
             case .inbox:
                 tab = .inbox
                 inboxPath = []
+            case .inboxItem:
+                tab = .inbox
+                inboxPath = [r]
             case .approval(let id): approval = id
             case .library(let p):
                 if let p {
@@ -201,7 +205,7 @@ final class Nav {
         switch r {
         case .inbox, .machines, .agents, .credentials, .settings, .search, .chat, .threads, .schedules, .allSchedules, .library:
             select(r)
-        case .approval:
+        case .approval, .inboxItem:
             if section != .inbox { section = .inbox }
             path = [r]
         default:
@@ -377,6 +381,7 @@ struct RouteView: View {
         case .files(let p, let path): FolderPage(project: p, path: path).fileHost()
         case .takeover(let id): TakeoverScreen(id: id)
         case .inbox: InboxScreen()
+        case .inboxItem(let id): InboxItemScreen(id: id)
         case .approval(let id): ApprovalScreen(id: id)
         case .machines: MachinesScreen()
         case .machine(let id): MachineDetailScreen(id: id)

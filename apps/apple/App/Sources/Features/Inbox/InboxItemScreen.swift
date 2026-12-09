@@ -1,0 +1,85 @@
+import ClientKit
+import CoreFFI
+import DesignSystem
+import SwiftUI
+
+/// An Inbox row's page (design system 65): a step's page, a question's page or a sign-in's, with Delete in the bar for
+/// what can be deleted.
+struct InboxItemScreen: View {
+    @Environment(AppModel.self) private var model
+    @Environment(Client.self) private var client
+    @Environment(Nav.self) private var nav
+    let id: String
+
+    var body: some View {
+        let inbox = client.inbox()
+        let item = InboxItem.all(inbox) { _ in false }.first { $0.open == id }
+        Group {
+            if let q = inbox.questions.first(where: { $0.id == id }) {
+                QuestionItemPage(q: q)
+            } else {
+                ApprovalScreen(id: id)
+            }
+        }
+        .task(id: "inbox") { await client.watching([Streams.inbox, Streams.fleet]) }
+        .toolbar {
+            if let item, deletable(item) {
+                ToolbarItem(placement: .primaryAction) {
+                    Button {
+                        remove(item)
+                    } label: {
+                        Image(systemName: "trash")
+                    }
+                    .accessibilityLabel("Delete")
+                    .accessibilityIdentifier("item-delete")
+                }
+            }
+        }
+    }
+
+    private func deletable(_ item: InboxItem) -> Bool {
+        switch item {
+        case .login: false
+        case .question(let q, _): !InboxDeletes.shared.isOut(q.id) && q.state == "open"
+        case .step(let a): !InboxDeletes.shared.isOut(a.id) && !Held.shared.ids.contains(a.id) && a.status == "pending"
+        }
+    }
+
+    private func remove(_ item: InboxItem) {
+        switch item {
+        case .question(let q, _): InboxDeletes.shared.dismiss(q, model: model)
+        case .step(let a): InboxDeletes.shared.deny(a, model: model)
+        case .login: return
+        }
+        nav.back()
+    }
+}
+
+/// A question's page: the head, the question as the title, then its options as rows and your own words.
+struct QuestionItemPage: View {
+    @Environment(Nav.self) private var nav
+    let q: QuestionVm
+
+    private var wide: Bool { Theme.mac || !nav.compact }
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 20) {
+                ItemHead(
+                    project: q.project, projectName: q.projectName.isEmpty ? "Coordinator" : q.projectName,
+                    from: q.from == "coordinator" ? "Coordinator" : q.threadTitle, createdMs: q.createdMs,
+                    title: q.items.first?.prompt ?? "")
+                QuestionPanel(q: q, from: "inbox", page: true)
+            }
+            .frame(maxWidth: wide ? 520 : .infinity, alignment: .leading)
+            .padding(.horizontal, wide ? 0 : 20)
+            .padding(.top, wide ? 40 : 12)
+            .padding(.bottom, 40)
+            .frame(maxWidth: .infinity)
+        }
+        .scrollContentBackground(.hidden)
+        .background(Theme.bg.ignoresSafeArea())
+        .inlineTitle()
+        .accessibilityIdentifier("question-page")
+    }
+}

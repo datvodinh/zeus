@@ -405,37 +405,6 @@
   min-width: 360px;
 }
 
-/* ---------- Inbox: one column of question panels, then Setup ---------- */
-.inbox .inq {
-  display: flex;
-  flex-direction: column;
-  gap: 18px;
-  padding-bottom: 22px;
-}
-.inbox .inhead {
-  font-size: 15px;
-  font-weight: 600;
-  color: var(--l2);
-  padding: 4px 6px 0;
-  margin-bottom: -10px;
-}
-.inbox .inqitem {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-.inbox .inqwho {
-  display: flex;
-  justify-content: space-between;
-  gap: 8px;
-  font-size: 15px;
-  color: var(--l2);
-  padding: 0 6px;
-}
-.inbox .inqwho .mono {
-  font-size: 14px;
-}
-
 /* The Overview's tabs share the pane's toolbar line with the plus and the threads button. */
 .mac .ovbar {
   grid-template-columns: 0 minmax(0, 1fr) auto;
@@ -476,14 +445,6 @@
 .mac .mpage-body .mcard small {
   font-size: 14px;
 }
-.inbox button.inqwho {
-  width: 100%;
-  text-align: left;
-}
-.inbox button.inqwho:hover span:first-child {
-  color: var(--l1);
-}
-
 /* ---------- the Overview's Files tab: filters and search above what threads made ---------- */
 .mac .ovbody .pseg {
   display: flex;

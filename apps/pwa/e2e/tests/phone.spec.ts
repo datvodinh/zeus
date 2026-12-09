@@ -89,7 +89,7 @@ test("phone: swiping a confirmation left deletes it, the Inbox tab's count drops
   await app.goto(`${broker.url}/inbox`);
   const badge = app.getByTestId("inbox-badge");
   await expect(badge).toHaveText("1");
-  const item = app.getByTestId("inbox-question");
+  const item = app.getByTestId("inbox-row");
   const box = await item.boundingBox();
   if (!box) throw new Error("no item");
   const y = box.y + box.height / 2;
@@ -109,10 +109,11 @@ test("phone: swiping a confirmation left deletes it, the Inbox tab's count drops
   await app.waitForTimeout(200);
   await touch("touchEnd", 110);
   await app.getByTestId("inbox-swipe-delete").click();
-  await expect(app.getByTestId("inbox-deleted")).toHaveText("Deleted·Undo");
+  await expect(item).toHaveCount(0);
+  await expect(app.getByTestId("toast")).toContainText("Deleted");
   // Before the delete is sent, so the count comes from the Undo state, not from the broker.
   await expect(badge).toHaveCount(0, { timeout: 2000 });
-  await app.getByTestId("inbox-undo").click();
+  await app.getByTestId("toast").getByRole("button", { name: "Undo" }).click();
   await expect(item).toBeVisible();
   await expect(badge).toHaveText("1");
 });
