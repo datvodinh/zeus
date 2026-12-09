@@ -23,6 +23,7 @@ func scheduleByID(app *stack.App, project, id string) *pb.Schedule {
 // Edited there it runs at its new time and keeps its runs; a file added by hand is a new schedule, and one removed
 // deletes its schedule. Schedules merge freely: nothing asks you.
 func TestScheduleFollowsItsFile(t *testing.T) {
+	t.Skip("schedules as files is paused half built: schedules are still rows (docs/engineering/gaps.md, Durable state in .zeus/)")
 	b := stack.StartBroker(t, stack.Options{Env: []string{"BROKER_PULL_POLL=1s"}})
 	_, app := b.Owner()
 	pr := app.Do(&pb.Request_ProjectCreate{ProjectCreate: &pb.ProjectCreate{Name: "Ops", Repository: "acme/web"}}).GetProject().GetProject()

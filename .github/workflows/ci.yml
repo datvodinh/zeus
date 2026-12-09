@@ -125,7 +125,7 @@ jobs:
             ~/go/pkg/mod
           key: go-${{ hashFiles('**/go.sum') }}
       - name: Lint, compile and unit tests
-        run: "mise run //shared:check ::: //project:check ::: //broker:check ::: //worker/daemon:check"
+        run: for m in shared project broker worker/daemon; do mise run "//$m:check" || exit 1; done
       - run: for m in shared project broker worker/daemon; do (cd $m && govulncheck ./...) || exit 1; done
 
   go-integration:
@@ -157,8 +157,8 @@ jobs:
       RUSTC_WRAPPER: sccache
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
-      - uses: jdx/mise-action@5228313ee0372e111a38da051671ca30fc5a96db # v3
       - uses: mozilla-actions/sccache-action@7d986dd989559c6ecdb630a3fd2557667be217ad # v0.0.9
+      - uses: jdx/mise-action@5228313ee0372e111a38da051671ca30fc5a96db # v3
       - name: Lint and tests
         run: mise run //apps/shared:check
       - run: cargo deny check licenses bans
@@ -226,8 +226,8 @@ jobs:
       RUSTC_WRAPPER: sccache
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
-      - uses: jdx/mise-action@5228313ee0372e111a38da051671ca30fc5a96db # v3
       - uses: mozilla-actions/sccache-action@7d986dd989559c6ecdb630a3fd2557667be217ad # v0.0.9
+      - uses: jdx/mise-action@5228313ee0372e111a38da051671ca30fc5a96db # v3
       - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         if: runner.environment == 'github-hosted'
         with:
@@ -253,8 +253,8 @@ jobs:
       RUSTC_WRAPPER: sccache
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
-      - uses: jdx/mise-action@5228313ee0372e111a38da051671ca30fc5a96db # v3
       - uses: mozilla-actions/sccache-action@7d986dd989559c6ecdb630a3fd2557667be217ad # v0.0.9
+      - uses: jdx/mise-action@5228313ee0372e111a38da051671ca30fc5a96db # v3
       - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         if: runner.environment == 'github-hosted'
         with:

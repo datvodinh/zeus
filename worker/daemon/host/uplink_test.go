@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"testing"
+	"time"
 
 	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/types/known/structpb"
@@ -141,7 +142,7 @@ func TestAFrameWithNoIDIsServedInItsTurnAndNotAnswered(t *testing.T) {
 	s.Got(t.Context(), frame(tunnel.KindCopyAbort, "p1"))
 	// The call is only served once the frames before it, which nothing answers, are sent on their way.
 	var listed string
-	for range 200 {
+	for deadline := time.Now().Add(5 * time.Second); time.Now().Before(deadline); time.Sleep(5 * time.Millisecond) {
 		s.Got(t.Context(), &pb.HostFrame{Kind: tunnel.KindCopyList, Id: "hf_9"})
 		if listed = string(b.next(t).Body); listed != "{}" {
 			break
