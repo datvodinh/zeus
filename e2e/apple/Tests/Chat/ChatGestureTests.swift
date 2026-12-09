@@ -1,0 +1,52 @@
+import XCTest
+
+/// iPhone: the chat's everyday gestures (design system, Holding, swiping and scrolling): scrolled up, the arrow takes
+/// you back to the end; a message swiped right is replied to; what you were writing is still there when you come
+/// back; a held message opens the system's menu; pulling the chat down scrolls it and never closes it.
+final class ChatGestureTests: ShotCase {
+    func testScrollBackSwipeToReplyDraftsAndHold() async throws {
+        try XCTSkipIf(wide)
+        let billing = try await broker.project("Billing web")
+        try await broker.coordinator(Scenarios.coordinator)
+        for i in 1...10 {
+            try await broker.chat(billing, "Note \(i): the refund export needs the charge id, the credit note and the amount on one line.")
+            try await Task.sleep(for: .milliseconds(250))
+        }
+        try await launch()
+        openChat("Billing web")
+        see(text("Note 10"), 30)
+
+        drag(0.3, 0.85)
+        drag(0.3, 0.85)
+        see(el("composer"))
+        see(el("scroll-to-bottom"), 10)
+        tap("scroll-to-bottom")
+        gone(el("scroll-to-bottom"), 10)
+
+        let note = all("you-message").matching(NSPredicate(format: "label CONTAINS %@", "Note 10")).firstMatch
+        see(note)
+        let start = note.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.5))
+        start.press(forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: 140, dy: 0)))
+        see(el("reply-chip"), 10)
+
+        type("composer", "Half a thought")
+        hideKeyboard()
+        tab("Projects")
+        openChat("Billing web")
+        XCTAssertTrue((el("composer").value as? String ?? "").contains("Half a thought"), "the draft is gone")
+
+        hideKeyboard()
+        note.press(forDuration: 0.9)
+        see(el("message-reply"))
+        see(el("react-0"))
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.06)).tap()
+        gone(el("message-reply"))
+    }
+
+    private func drag(_ from: CGFloat, _ to: CGFloat) {
+        let o = app.coordinate(withNormalizedOffset: .zero)
+        let h = app.frame.height
+        o.withOffset(CGVector(dx: 200, dy: h * from)).press(forDuration: 0.05, thenDragTo: o.withOffset(CGVector(dx: 200, dy: h * to)))
+        Thread.sleep(forTimeInterval: 1)
+    }
+}
