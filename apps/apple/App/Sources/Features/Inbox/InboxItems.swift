@@ -34,17 +34,17 @@ enum InboxItem: Identifiable {
     }
 
     /// Everything that waits for you, newest first, less what is held after an approve or deleted.
-    static func all(_ inbox: InboxView, out: (String) -> Bool) -> [InboxItem] {
+    static func all(_ inbox: InboxView, out: (String) -> Bool) -> [Self] {
         let asked = Set(inbox.questions.map(\.id))
-        let questions: [InboxItem] = inbox.questions.compactMap { q in
+        let questions: [Self] = inbox.questions.compactMap { q in
             let step = inbox.pending.first { $0.question == q.id }
             if out(q.id) || step.map({ out($0.id) }) == true { return nil }
             return .question(q, step: step)
         }
-        let steps: [InboxItem] = inbox.pending
+        let steps: [Self] = inbox.pending
             .filter { !out($0.id) && !asked.contains($0.question) }
             .map { .step($0) }
-        let logins: [InboxItem] = inbox.logins.map { .login($0) }
+        let logins: [Self] = inbox.logins.map { .login($0) }
         return (questions + steps + logins).sorted { $0.createdMs > $1.createdMs }
     }
 
