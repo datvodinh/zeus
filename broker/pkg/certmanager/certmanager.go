@@ -5,6 +5,7 @@ package certmanager
 import (
 	"crypto/tls"
 	"crypto/x509"
+	"errors"
 	"fmt"
 	"net"
 	"net/http"
@@ -39,7 +40,7 @@ type Manager struct {
 // New makes a Manager. It reaches the ACME server only when a handshake needs a certificate it does not have.
 func New(cfg Config) (*Manager, error) {
 	if len(cfg.Hosts) == 0 {
-		return nil, fmt.Errorf("certmanager: no host names")
+		return nil, errors.New("certmanager: no host names")
 	}
 	if err := os.MkdirAll(cfg.CacheDir, 0o700); err != nil {
 		return nil, fmt.Errorf("certmanager: %w", err)
