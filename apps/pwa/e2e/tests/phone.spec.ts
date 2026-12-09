@@ -33,7 +33,7 @@ test("phone: Projects home, a project's chat without the tab bar, Threads and Sc
   await expect(app).toHaveURL(new RegExp(`/p/${p}$`));
 });
 
-test("phone: Settings list leads to Machines, Agents and Credentials; Face ID for Production saves", async ({
+test("phone: Settings list leads to Machines, Agents, Credentials and the account's passkeys", async ({
   app,
   broker,
 }) => {
@@ -54,16 +54,6 @@ test("phone: Settings list leads to Machines, Agents and Credentials; Face ID fo
   await app.getByTestId("go-credentials").click();
   await expect(app.getByTestId("title")).toHaveText("Credentials");
   await app.getByRole("button", { name: "Back" }).click();
-  const faceId = app.getByRole("switch", { name: "Face ID for Production" });
-  await expect(faceId).toHaveAttribute("aria-checked", "true");
-  await faceId.click();
-  // The switch shows the saved value, so this waits for the save before the reload could cut it off.
-  await expect(faceId).toHaveAttribute("aria-checked", "false");
-  await app.reload();
-  await expect(app.getByRole("switch", { name: "Face ID for Production" })).toHaveAttribute(
-    "aria-checked",
-    "false",
-  );
   await app.getByTestId("profile").click();
   await expect(app.getByTestId("settings-accounts")).toContainText("Passkeys");
 });
@@ -86,4 +76,43 @@ test("phone: approve from the Inbox, and Search finds the thread", async ({ app,
   await app.getByTestId("search-thread").click();
   await expect(app.getByTestId("title")).toHaveText("start: push the branch");
   await expect(app.getByTestId("agent-text").last()).toHaveText("Pushed.");
+});
+
+test("phone: swiping a confirmation left deletes it, the Inbox tab's count drops, and Undo brings it back", async ({
+  app,
+  broker,
+}) => {
+  const p = await broker.project("Billing web");
+  await broker.coordinator(coordinator);
+  await broker.machine("linux-02", worker);
+  await startThread(app, broker, p, "start: push the branch");
+  await app.goto(`${broker.url}/inbox`);
+  const badge = app.getByTestId("inbox-badge");
+  await expect(badge).toHaveText("1");
+  const item = app.getByTestId("inbox-question");
+  const box = await item.boundingBox();
+  if (!box) throw new Error("no item");
+  const y = box.y + box.height / 2;
+  const x = box.x + box.width * 0.7;
+  const cdp = await app.context().newCDPSession(app);
+  const touch = (type: "touchStart" | "touchMove" | "touchEnd", dx: number) =>
+    cdp.send("Input.dispatchTouchEvent", {
+      type,
+      touchPoints: type === "touchEnd" ? [] : [{ x: x - dx, y }],
+    });
+  await touch("touchStart", 0);
+  for (let dx = 10; dx <= 110; dx += 10) {
+    await touch("touchMove", dx);
+    await app.waitForTimeout(30);
+  }
+  await expect(app.getByTestId("inbox-swipe-delete")).toBeVisible();
+  await app.waitForTimeout(200);
+  await touch("touchEnd", 110);
+  await app.getByTestId("inbox-swipe-delete").click();
+  await expect(app.getByTestId("inbox-deleted")).toHaveText("Deleted·Undo");
+  // Before the delete is sent, so the count comes from the Undo state, not from the broker.
+  await expect(badge).toHaveCount(0, { timeout: 2000 });
+  await app.getByTestId("inbox-undo").click();
+  await expect(item).toBeVisible();
+  await expect(badge).toHaveText("1");
 });

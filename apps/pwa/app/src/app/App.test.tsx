@@ -153,18 +153,18 @@ describe("signed in on a phone", () => {
     expect(location.pathname).toBe("/search");
   });
 
-  test("the Inbox tab counts approvals, sign-ins and questions that are not a policy's confirmation", async () => {
+  test("the Inbox tab counts a step and its confirmation once, with sign-ins and questions", async () => {
     const { client } = start();
     await screen.findByTestId("projects");
     expect(within(screen.getByRole("button", { name: "Inbox" })).queryByText(/\d/)).toBeNull();
     client.inbox = inboxView({
-      pending: [approvalVm()],
+      pending: [approvalVm({ question: "q2" }), approvalVm({ id: "a2" })],
       logins: [loginVm()],
       questions: [questionVm(), questionVm({ id: "q2", from: "policy" })],
     });
     act(() => client.emit("inbox"));
     await waitFor(() =>
-      expect(screen.getByRole("button", { name: "Inbox" }).querySelector(".badge")?.textContent).toBe("3"),
+      expect(screen.getByRole("button", { name: "Inbox" }).querySelector(".badge")?.textContent).toBe("4"),
     );
   });
 
