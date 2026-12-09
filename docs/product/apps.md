@@ -225,7 +225,10 @@ latest message (`project.list {archived: true}` lists the archived ones), and th
 - **Inbox** (`features/inbox/InboxScreen.tsx`): one column. Under "Needs you" each open question with its project and
   thread over its panel; a step that asks has that line as a button to its page (the exact action, Approve or Hold to
   Approve, Ask Why). Then Setup: sign-ins to finish and steps that wait without a question. Nothing waiting is
-  Mochi's empty scene.
+  Mochi's empty scene. A question or a step is deleted (design system 64) by dragging it left on a touch screen or
+  with the trash that shows over its age under a pointer (`SwipeDelete` in `@app/ui`); it folds to "Deleted · Undo"
+  and `deletes.ts` sends `question.answer` with `dismiss`, or denies the step, five seconds later. The badges leave
+  it out as soon as it folds.
 - **A worker's page** (`features/machines/MachineAbout.tsx`) adds what the worker says of itself and what you say of
   it: Hardware (processor and cores, graphics, and meters for processor load, memory and disk while it is online),
   System (operating system, architecture, daemon version, last seen), Description (free text, saved with Save) and
@@ -369,7 +372,10 @@ Structure, look and navigation are in `apps/apple/README.md`. How they talk to t
   row keeps its fill without the check, the other rows stay as they were, and the footer reads "Couldn't answer" after
   the red failed glyph, with Retry. A question off screen shows the white jump
   capsule above the composer. The Inbox lists the same panels under "Needs you", then setup tasks (pairing,
-  sign-ins) as rows; its badge counts each question once. Approve and Deny, the approval sheet from the chat, Always
+  sign-ins) as rows, in one native `List` on the iPhone, the iPad and the Mac; its badge counts each question once.
+  A question or a setup step swipes left to Delete (a full swipe deletes; Delete is also in the Mac's right-click
+  menu), folds to "Deleted · Undo" and is sent five seconds later (`Features/Inbox/InboxDeletes.swift`, design
+  system 64). Sign-ins have no Delete. Approve and Deny, the approval sheet from the chat, Always
   Allow and the Undo toast are gone from the iPhone (pairing a computer still opens its approval). The chat's
   top-right `checklist` button (a 44 glass circle like Back, with a white dot when a thread asks) pushes the project's
   **Overview** (`Features/Overview/`, design system 43), a full page with back, "Overview" and a glass plus

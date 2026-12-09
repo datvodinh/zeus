@@ -163,7 +163,11 @@ export function QuestionPanel({ q, from }: { q: QuestionVm; from: "chat" | "inbo
             )}
           </>
         ) : closed ? (
-          <span className="qdone">Closed</span>
+          <span className="qdone" data-testid="question-closed">
+            {q.answeredFrom
+              ? `Deleted${from !== q.answeredFrom ? ` in the ${q.answeredFrom === "inbox" ? "Inbox" : q.answeredFrom}` : ""}`
+              : "Closed"}
+          </span>
         ) : writing ? (
           <OwnWords onSend={ownWords} onCancel={() => setWriting(false)} />
         ) : (

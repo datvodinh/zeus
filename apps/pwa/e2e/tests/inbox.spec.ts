@@ -167,3 +167,31 @@ test("a Codex thread waiting on the computer's sign-in opens it from the chat ca
   await expect(app.getByTestId("agent-text").last()).toHaveText("Signed in and done.", { timeout: 20_000 });
   await expect(pane.getByTestId("open-sign-in")).toHaveCount(0);
 });
+
+test("deleting a confirmation from the Inbox: Undo brings it back, then it closes as Don't allow and the thread says so", async ({
+  app,
+  broker,
+}) => {
+  const p = await broker.project("Billing web");
+  await broker.coordinator(coordinator);
+  await broker.machine("linux-02", worker);
+  await startThread(app, broker, p, "start: push the branch");
+  await expect(app.getByTestId("inbox-badge")).toHaveText("1");
+  await app.goto(`${broker.url}/inbox`);
+  const item = app.getByTestId("inbox-question");
+  await item.hover();
+  await app.getByTestId("inbox-delete").click();
+  await expect(app.getByTestId("inbox-deleted")).toHaveText("Deleted·Undo");
+  await expect(app.getByTestId("inbox-badge")).toHaveCount(0);
+  await app.getByTestId("inbox-undo").click();
+  await expect(item).toBeVisible();
+  await expect(app.getByTestId("inbox-badge")).toHaveText("1");
+
+  await item.hover();
+  await app.getByTestId("inbox-delete").click();
+  await expect(app.getByTestId("inbox-deleted")).toHaveCount(0, { timeout: 15_000 });
+  await expect(app.getByTestId("inbox-clear")).toContainText("Nothing needs you");
+  await app.goto(`${broker.url}/p/${p}`);
+  await app.getByTestId("thread-chip").first().click();
+  await expect(app.getByTestId("pane").getByTestId("question-closed")).toHaveText("Deleted in the Inbox");
+});

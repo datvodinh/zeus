@@ -5,7 +5,7 @@ import { ChatScreen } from "../features/chat/index.ts";
 import { CredentialsScreen } from "../features/credentials/index.ts";
 import { FilesScreen } from "../features/files/index.ts";
 import { ChangePage, DiffPage } from "../features/git/index.ts";
-import { InboxScreen } from "../features/inbox/index.ts";
+import { InboxScreen, useDeletes } from "../features/inbox/index.ts";
 import { LibraryScreen } from "../features/library/index.ts";
 import { MachineEditorScreen, MachinesScreen } from "../features/machines/index.ts";
 import {
@@ -331,8 +331,12 @@ function tab(to: string, icon: "chat" | "inbox" | "doc", label: string, on: bool
 
 function Tabs({ path }: { path: string }) {
   const inbox = useView(["inbox"], (c) => c.core.inbox());
+  const d = useDeletes();
+  const kept = (id: string) => !d.undoable(id) && !d.gone(id);
   const badge =
-    inbox.pending.length + inbox.logins.length + inbox.questions.filter((q) => q.from !== "policy").length;
+    inbox.pending.filter((a) => kept(a.id)).length +
+    inbox.logins.length +
+    inbox.questions.filter((q) => q.from !== "policy" && kept(q.id)).length;
   const inboxOn = path.startsWith("/inbox");
   const libOn = path.endsWith("/library");
   return (

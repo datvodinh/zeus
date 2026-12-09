@@ -120,3 +120,123 @@
   color: var(--l1);
   font-weight: 500;
 }
+
+/* Delete from the Inbox (design system 64): the item slides left over the Delete well on touch; a pointer shows the
+ * trash over the age; deleted, one "Deleted · Undo" line holds its place. */
+.swd {
+  position: relative;
+  overflow: hidden;
+  --swd-top: -6px;
+  --swd-end: 0px;
+}
+.swd-body {
+  position: relative;
+  background: var(--bg);
+  transition: transform 0.25s ease-out;
+  touch-action: pan-y;
+}
+.igrp .swd-body {
+  background: var(--bg2);
+}
+.igrp .swd {
+  --swd-top: 8px;
+  --swd-end: 12px;
+}
+.swd-body.drag {
+  transition: none;
+}
+.swd-well {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  justify-content: flex-end;
+  background: var(--bg4);
+  border-radius: 22px;
+}
+.igrp .swd-well {
+  border-radius: 0;
+}
+.swd:not(.open) .swd-well {
+  visibility: hidden;
+}
+.swd-well button {
+  width: 88px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--l1);
+}
+.swd-trash {
+  position: absolute;
+  top: var(--swd-top);
+  right: var(--swd-end);
+  width: 32px;
+  height: 32px;
+  border-radius: 16px;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  color: var(--l2);
+  background: var(--bg3);
+}
+.swd-trash:hover {
+  color: var(--l1);
+  background: var(--bg4);
+}
+@media (hover: hover) and (pointer: fine) {
+  .swd:hover .swd-trash,
+  .swd:focus-within .swd-trash {
+    display: flex;
+  }
+  .swd:hover [data-age],
+  .swd:focus-within [data-age] {
+    visibility: hidden;
+  }
+}
+.swd-trash:focus-visible {
+  display: flex;
+}
+.swd-gone {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 6px;
+  height: 22px;
+  padding: 0 6px;
+  font-size: 16px;
+  color: var(--l3);
+  animation: swd-fold 0.25s ease-out;
+}
+.igrp .swd-gone {
+  height: 52px;
+  padding: 0 18px;
+}
+.swd-gone button {
+  font-weight: 600;
+  color: var(--l1);
+}
+@keyframes swd-fold {
+  from {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .swd-body,
+  .swd-gone {
+    transition: none;
+    animation: none;
+  }
+}
+.igrp > .swd:not(:first-child) .irow::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 18px;
+  right: 0;
+  height: 0.5px;
+  background: var(--sep);
+}

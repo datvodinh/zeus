@@ -16,6 +16,9 @@ message QuestionAnswer {
   repeated QuestionAnswerItem answers = 2;
   // chat | inbox | thread
   string from = 3;
+  // dismiss closes the question without an answer (swiped away in the Inbox); answers must be empty. Whoever asked
+  // is told you set it aside and goes on by itself; a confirmation from policy is denied.
+  bool dismiss = 4;
 }
 
 // QuestionList lists open questions across projects (the Inbox).

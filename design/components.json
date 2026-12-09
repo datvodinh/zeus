@@ -55,6 +55,17 @@
     "rows": "InboxRow[]"
    }
   },
+  "SwipeDelete": {
+   "props": {
+    "label": "string"
+   },
+   "states": [
+    "rest",
+    "open",
+    "deleted"
+   ],
+   "notes": "design system 64: an Inbox item (a question panel or a setup row) swiped left shows Delete; a full swipe, Delete, the Mac's right-click Delete or the web's hover trash folds it to \"Deleted · Undo\" for 5 s, then the app sends the delete. Sign-ins have none"
+  },
   "ActionHero": {
    "props": {
     "label": "string",

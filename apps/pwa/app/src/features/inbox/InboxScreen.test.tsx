@@ -4,12 +4,14 @@ import { afterEach, expect, test, vi } from "vitest";
 import { FakeClient } from "../../test/fakeClient.ts";
 import { renderScreen, wrapper } from "../../test/render.tsx";
 import { approvalVm, inboxView, loginVm, questionVm } from "../../test/vm.ts";
+import { clearDeletes } from "./deletes.ts";
 import { held } from "./held.ts";
 import { InboxScreen } from "./InboxScreen.tsx";
 
 afterEach(() => {
   for (const t of held.values()) clearTimeout(t);
   held.clear();
+  clearDeletes();
   vi.useRealTimers();
 });
 
@@ -177,4 +179,53 @@ test("the list follows the inbox stream", async () => {
 test("wide: the title sits in the toolbar, not as a large title", () => {
   show({}, undefined, true);
   expect(screen.getByTestId("title").tagName).toBe("B");
+});
+
+test("deleting a question folds it to Deleted · Undo, then closes it without an answer after five seconds", async () => {
+  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+  const c = show({ questions: [questionVm({ id: "q1" }), questionVm({ id: "q2" })] });
+  act(() => screen.getAllByTestId("inbox-delete")[0]?.click());
+  expect(screen.getAllByTestId("inbox-question")).toHaveLength(1);
+  expect(screen.getByTestId("inbox-deleted").textContent).toBe("Deleted·Undo");
+  await act(() => vi.advanceTimersByTimeAsync(4999));
+  expect(c.sentOf("questionAnswer")).toEqual([]);
+  await act(() => vi.advanceTimersByTimeAsync(1));
+  expect(c.sentOf("questionAnswer")).toEqual([{ id: "q1", answers: [], from: "inbox", dismiss: true }]);
+  expect(screen.queryByTestId("inbox-deleted")).toBeNull();
+  expect(screen.getAllByTestId("inbox-question")).toHaveLength(1);
+});
+
+test("Undo puts the question back where it was and sends nothing", async () => {
+  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+  const c = show({ questions: [questionVm({ id: "q1" })] });
+  act(() => screen.getByTestId("inbox-delete").click());
+  act(() => screen.getByTestId("inbox-undo").click());
+  expect(screen.getByTestId("inbox-question")).toBeTruthy();
+  await act(() => vi.advanceTimersByTimeAsync(6000));
+  expect(c.sentOf("questionAnswer")).toEqual([]);
+});
+
+test("deleting a setup step denies it once after the undo window", async () => {
+  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+  const c = show({ pending: [approvalVm({ id: "a1", action: "pair", detail: "Laptop" })] });
+  act(() => screen.getByTestId("inbox-delete").click());
+  expect(within(screen.getByTestId("inbox-group-setup")).getByTestId("inbox-deleted")).toBeTruthy();
+  await act(() => vi.advanceTimersByTimeAsync(5000));
+  expect(c.sentOf("approvalResolve")).toEqual([{ id: "a1", decision: "deny", scope: "once" }]);
+  expect(screen.queryByTestId("inbox-group-setup")).toBeNull();
+});
+
+test("a refused delete brings the question back", async () => {
+  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+  const c = new FakeClient().fail("questionAnswer", "conflict", "already answered");
+  c.inbox = inboxView({ questions: [questionVm({ id: "q1" })] });
+  renderScreen(<InboxScreen />, { client: c });
+  act(() => screen.getByTestId("inbox-delete").click());
+  await act(() => vi.advanceTimersByTimeAsync(5000));
+  expect(screen.getByTestId("inbox-question")).toBeTruthy();
+});
+
+test("sign-ins have no delete", () => {
+  show({ logins: [loginVm({ id: "l1" })] });
+  expect(screen.queryByTestId("inbox-delete")).toBeNull();
 });
