@@ -172,7 +172,7 @@ extension EnvironmentValues {
     }
 }
 
-/// The zoom transition from a project's cover into its chat (iPhone).
+/// The zoom transition from a thread's card into its page (iPhone). A project's chat is a plain push, as in Messages.
 struct ZoomSource: ViewModifier {
     let id: String
     let ns: Namespace.ID?
@@ -364,7 +364,7 @@ struct SearchResults: View {
     }
 }
 
-/// The chat's end of the zoom.
+/// The thread page's end of the zoom.
 struct ZoomDestination: ViewModifier {
     let id: String
     var on = true

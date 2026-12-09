@@ -14,7 +14,6 @@ struct ProjectsScreen: View {
     @Environment(AppModel.self) private var model
     @Environment(Client.self) private var client
     @Environment(Nav.self) private var nav
-    @Environment(\.coverZoom) private var zoom
     @State private var touching = false
     @State private var shown: [String] = []
 
@@ -127,7 +126,6 @@ struct ProjectsScreen: View {
             ProjectRowView(project: p)
         }
         .buttonStyle(.plain)
-        .modifier(ZoomSource(id: p.id, ns: zoom))
         .listRowInsets(EdgeInsets())
         .listRowSeparator(.hidden)
         .listRowBackground(Color.clear)
