@@ -15,8 +15,9 @@ message ProjectCreate {
   string instructions = 2;
   repeated string repos = 3;
   repeated string machines = 4;
-  string env = 5;
-  // Which threads a thread can see: tree | env (default) | project.
+  reserved 5;
+  reserved "env";
+  // Which threads a thread can see: tree | project (the default).
   string session_visibility = 6;
   // Optional appearance keys from design/icons.json; unknown keys are refused.
   string icon = 7;
@@ -40,7 +41,8 @@ message ProjectUpdate {
   string instructions = 3;
   repeated string repos = 4;
   repeated string machines = 5;
-  string env = 6;
+  reserved 6;
+  reserved "env";
   string session_visibility = 7;
   string icon = 8;
   string color = 9;

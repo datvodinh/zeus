@@ -6,7 +6,6 @@ async function addKey(app: import("@playwright/test").Page) {
   const sheet = app.getByTestId("add-credential-sheet");
   // A model's key is never kept here: it stays on its worker.
   await expect(app.getByTestId("type-api_key")).toHaveCount(0);
-  await sheet.getByRole("tab", { name: "Dev" }).click();
   await app.getByTestId("type-env_var").click();
   await app.getByTestId("sheet-primary").click();
   await app.getByTestId("cred-name").fill("stripe/deploy-key");
@@ -28,11 +27,11 @@ test("add a secret, a run leases it, the detail shows the lease, Revoke All Leas
   await expect(app.getByTestId("toast")).toContainText("Credential saved");
   const d = app.getByTestId("credential-detail");
   await expect(d).toContainText("stripe/deploy-key");
-  await expect(d).toContainText("Environment variable · Dev · ••••1234");
+  await expect(d).toContainText("Environment variable · ••••1234");
   await expect(d).not.toContainText("sk-or-test");
   await expect(app.getByTestId("leases")).toContainText("Not in use");
 
-  // A thread that needs the key gets it in its environment on the dev machine.
+  // A thread that needs the key gets it in its environment on the machine.
   await startThread(app, broker, p, "start: deploy");
   await app.getByTestId("tool").first().click();
   await expect(app.getByTestId("thread-feed")).toContainText("has-key");
@@ -90,7 +89,6 @@ test("a connection: what it is for and several values, each a variable; edit kee
   await app.goto(`${broker.url}/machines/credentials`);
   await app.getByTestId("add-credential").click();
   const sheet = app.getByTestId("add-credential-sheet");
-  await sheet.getByRole("tab", { name: "Dev" }).click();
   // A connection is what the sheet offers first.
   await app.getByTestId("sheet-primary").click();
   await app.getByTestId("cred-name").fill("stripe");
@@ -115,7 +113,7 @@ test("a connection: what it is for and several values, each a variable; edit kee
   await expect(app.getByTestId("toast")).toContainText("Connection saved");
 
   const d = app.getByTestId("credential-detail");
-  await expect(d).toContainText("Connection · Dev");
+  await expect(d).toContainText("Connection");
   await expect(app.getByTestId("conn-about")).toContainText(
     "Stripe, the payment provider: refunds in test mode.",
   );

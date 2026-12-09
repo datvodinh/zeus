@@ -5,12 +5,12 @@ import (
 	"encoding/json"
 	"strings"
 
-	pb "example.com/app/shared/gen/protocolv1"
+	"example.com/app/project/files"
 	"example.com/app/shared/common/ids"
 	"example.com/app/shared/common/wire"
 	"example.com/app/shared/db/gen/store"
 	"example.com/app/shared/eventlog"
-	"example.com/app/project/files"
+	pb "example.com/app/shared/gen/protocolv1"
 )
 
 // AgentTool: the agent MCP tools a session may call through its daemon.

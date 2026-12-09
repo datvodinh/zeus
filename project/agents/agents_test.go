@@ -53,8 +53,8 @@ func TestRulesComeOnlyFromTheTogglesThatAreOn(t *testing.T) {
 		var out []string
 		for _, r := range Rules([]*pb.Agent{a}) {
 			out = append(out, r.Note)
-			if r.Effect != policy.Allow || !slices.Equal(r.Env, []string{"dev"}) || !slices.Equal(r.Harness, []string{a.Harness}) {
-				t.Errorf("rule %+v is not an allow rule for dev and %s", r, a.Harness)
+			if r.Effect != policy.Allow || !slices.Equal(r.Harness, []string{a.Harness}) {
+				t.Errorf("rule %+v is not an allow rule for %s", r, a.Harness)
 			}
 		}
 		return out
@@ -70,7 +70,7 @@ func TestRulesComeOnlyFromTheTogglesThatAreOn(t *testing.T) {
 	}
 }
 
-func TestRulesDecideForTheAgentsHarnessInDevOnly(t *testing.T) {
+func TestRulesDecideForTheAgentsHarnessOnly(t *testing.T) {
 	t.Parallel()
 	ask := policy.Rule{Effect: policy.Ask, Note: "ask every step"}
 	rules := append(Rules([]*pb.Agent{{Harness: "codex", AutoTests: true, AutoEdits: true, AutoPackages: true}}), ask)
@@ -79,15 +79,14 @@ func TestRulesDecideForTheAgentsHarnessInDevOnly(t *testing.T) {
 		req  policy.Request
 		want policy.Effect
 	}{
-		{"tests run", policy.Request{Env: "dev", Harness: "codex", Action: "shell", Detail: "go test ./..."}, policy.Allow},
-		{"linters run", policy.Request{Env: "dev", Harness: "codex", Action: "shell", Detail: "pnpm lint"}, policy.Allow},
-		{"files are edited", policy.Request{Env: "dev", Harness: "codex", Action: "file_write", Detail: "a.go"}, policy.Allow},
-		{"a commit is made", policy.Request{Env: "dev", Harness: "codex", Action: "shell", Detail: "git commit -m x"}, policy.Allow},
-		{"a branch is pushed", policy.Request{Env: "dev", Harness: "codex", Action: "push", Detail: "git push origin feature"}, policy.Allow},
-		{"packages install", policy.Request{Env: "dev", Harness: "codex", Action: "shell", Detail: "npm install zod"}, policy.Allow},
-		{"another command still asks", policy.Request{Env: "dev", Harness: "codex", Action: "shell", Detail: "curl example.com"}, policy.Ask},
-		{"another harness still asks", policy.Request{Env: "dev", Harness: "claude-code", Action: "shell", Detail: "go test ./..."}, policy.Ask},
-		{"production still asks", policy.Request{Env: "prod", Harness: "codex", Action: "shell", Detail: "go test ./..."}, policy.Ask},
+		{"tests run", policy.Request{Harness: "codex", Action: "shell", Detail: "go test ./..."}, policy.Allow},
+		{"linters run", policy.Request{Harness: "codex", Action: "shell", Detail: "pnpm lint"}, policy.Allow},
+		{"files are edited", policy.Request{Harness: "codex", Action: "file_write", Detail: "a.go"}, policy.Allow},
+		{"a commit is made", policy.Request{Harness: "codex", Action: "shell", Detail: "git commit -m x"}, policy.Allow},
+		{"a branch is pushed", policy.Request{Harness: "codex", Action: "push", Detail: "git push origin feature"}, policy.Allow},
+		{"packages install", policy.Request{Harness: "codex", Action: "shell", Detail: "npm install zod"}, policy.Allow},
+		{"another command still asks", policy.Request{Harness: "codex", Action: "shell", Detail: "curl example.com"}, policy.Ask},
+		{"another harness still asks", policy.Request{Harness: "claude-code", Action: "shell", Detail: "go test ./..."}, policy.Ask},
 	}
 	for _, c := range cases {
 		if got := policy.Decide(rules, c.req).Effect; got != c.want {

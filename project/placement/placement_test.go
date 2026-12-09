@@ -6,7 +6,7 @@ import (
 )
 
 func worker(id string, edit ...func(*Machine)) Machine {
-	m := Machine{ID: id, Name: id, Role: "code", Env: "dev", OS: "linux", Harnesses: []string{"claude-code"}, Online: true, Approved: true, Capacity: 2}
+	m := Machine{ID: id, Name: id, Role: "code", OS: "linux", Harnesses: []string{"claude-code"}, Online: true, Approved: true, Capacity: 2}
 	for _, e := range edit {
 		e(&m)
 	}
@@ -36,7 +36,6 @@ func TestPlaceFiltersEachUnfitMachineAndSaysWhy(t *testing.T) {
 		{"offline Mac", Request{Needs: Needs{OS: "macos"}}, func(m *Machine) { m.Online = false; m.OS = "macOS" }, "No Mac is online", "Turn on a paired Mac"},
 		{"busy", Request{}, func(m *Machine) { m.Running = 2 }, "Every computer that fits is busy", "frees up"},
 		{"wrong role for computer work", Request{Needs: Needs{Kind: "computer"}}, nil, "No computer fits", "Pair a computer"},
-		{"wrong env", Request{Needs: Needs{Env: "prod"}}, nil, "No computer fits", "Pair a computer for prod"},
 		{"wrong os", Request{Needs: Needs{OS: "windows"}}, nil, "No Windows PC fits", "Pair a Windows PC"},
 		{"other os name", Request{Needs: Needs{OS: "plan9"}}, nil, "No plan9 computer fits", "Pair a plan9 computer"},
 		{"missing app", Request{Needs: Needs{Apps: []string{"Xcode", "Figma"}}}, func(m *Machine) { m.Apps = []string{"xcode"} }, "No computer has Xcode, Figma", "Pair a computer with Xcode, Figma"},
@@ -51,7 +50,7 @@ func TestPlaceFiltersEachUnfitMachineAndSaysWhy(t *testing.T) {
 		{"script needs the host", Request{Needs: Needs{Script: true, Runtime: "host"}}, func(m *Machine) { m.Sandbox = true }, "No computer allows scripts outside a sandbox", "Allow host scripts"},
 		{"script with neither", Request{Needs: Needs{Script: true}}, nil, "No computer can run this script in a sandbox", "bubblewrap"},
 		{"avoided", Request{Avoid: []string{"a"}}, nil, "No computer fits", "Pair a computer"},
-		{"no capability node", Request{Needs: Needs{Kind: "capability", Env: "prod"}}, func(m *Machine) { m.Env = "prod" }, "No capability node fits", "Pair a capability node for prod"},
+		{"no capability node", Request{Needs: Needs{Kind: "capability"}}, nil, "No capability node fits", "Pair a capability node"},
 		{"unknown kind", Request{Needs: Needs{Kind: "quantum"}}, nil, "No computer fits", "Pair a computer"},
 	}
 	for _, c := range cases {

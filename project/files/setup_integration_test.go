@@ -33,7 +33,7 @@ func newWorld(t *testing.T) *world {
 	if err != nil {
 		t.Fatal(err)
 	}
-	h := &fakeHost{hidden: map[string]bool{}}
+	h := &fakeHost{}
 	w := &world{t: t, h: h, pool: pool, q: store.New(pool), blobs: blobs}
 	w.s = New(w.q, blobs, h)
 	w.exec(`INSERT INTO projects (id, name) VALUES ('p1', 'One')`)

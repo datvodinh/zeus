@@ -37,7 +37,7 @@ machines.
   computer, plus computer use on a desktop of its own. Pick the agent and model from the input bar, or leave it to
   the coordinator.
 - **Agents work on their own.** They ask only when they have a question or reach a short list of steps that always
-  confirm (production deploys, publishing, pushing to a default branch). What needs you shows in the Inbox and inline
+  confirm (capability writes, publishing, pushing to a default branch). What needs you shows in the Inbox and inline
   in the chat.
 - **Watch, or take over.** See an agent's screen live with its steps beside it, and take control when you want to.
 - **Native apps.** SwiftUI on iPhone, iPad and Mac, a React web app, and a Tauri shell for Windows and Linux, all on

@@ -282,7 +282,7 @@ type ApprovalResolve struct {
 	Decision string `protobuf:"bytes,2,opt,name=decision,proto3" json:"decision,omitempty"`
 	// once | always | conversation (peer_message: allow the rest of this conversation)
 	Scope string `protobuf:"bytes,3,opt,name=scope,proto3" json:"scope,omitempty"`
-	// For scope always: the rule sheet (pattern, agent, environment, expiry). Empty fields use the item's own.
+	// For scope always: the rule sheet (pattern, agent, expiry). Empty fields use the item's own.
 	Rule          *RuleInfo `protobuf:"bytes,4,opt,name=rule,proto3" json:"rule,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache

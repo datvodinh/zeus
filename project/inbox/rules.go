@@ -35,9 +35,6 @@ func (s *Service) RuleList(ctx context.Context) []*pb.RuleInfo {
 		if len(r.Action) > 0 {
 			ri.Action = r.Action[0]
 		}
-		if len(r.Env) > 0 {
-			ri.Env = r.Env[0]
-		}
 		if len(r.Harness) > 0 {
 			ri.Harness = r.Harness[0]
 		}

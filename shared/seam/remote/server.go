@@ -83,9 +83,9 @@ func (s *Server) Answer(ctx context.Context, body []byte) ([]byte, error) {
 	}
 	switch q.Method {
 	case "leases.named":
-		if kind, name, env := a.str(), a.str(), a.str(); a.err == nil {
+		if kind, name := a.str(), a.str(); a.err == nil {
 			var v string
-			v, err = s.Leases.Named(ctx, kind, name, env)
+			v, err = s.Leases.Named(ctx, kind, name)
 			out = s.stand(ctx, host, to, kind+" "+name, v)
 		}
 	case "logins.coordinator_report":
@@ -94,13 +94,13 @@ func (s *Server) Answer(ctx context.Context, body []byte) ([]byte, error) {
 			s.Logins.CoordinatorReport(ctx, l)
 		}
 	case "credentials.record_lease":
-		kind, name, env := a.str(), a.str(), a.str()
+		kind, name := a.str(), a.str()
 		var r store.Run
 		var exp time.Time
 		a.next(&r)
 		a.next(&exp)
 		if a.err == nil {
-			s.Credentials.RecordLease(ctx, kind, name, env, r, exp)
+			s.Credentials.RecordLease(ctx, kind, name, r, exp)
 		}
 	case "credentials.lease_secrets":
 		machine := a.str()
@@ -146,9 +146,7 @@ func (s *Server) Answer(ctx context.Context, body []byte) ([]byte, error) {
 	case "credentials.connections":
 		out = s.Credentials.Connections(ctx)
 	case "credentials.scopes":
-		if env := a.str(); a.err == nil {
-			out = s.Credentials.Scopes(ctx, env)
-		}
+		out = s.Credentials.Scopes(ctx)
 	case "models.lists":
 		if h, id := a.str(), a.str(); a.err == nil {
 			out = s.Models.Lists(ctx, h, id)

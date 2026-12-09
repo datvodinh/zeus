@@ -64,9 +64,6 @@ func render(e store.MemoryEntry) []byte {
 	if e.Pinned {
 		b.WriteString("pinned: true\n")
 	}
-	if e.Env != "" {
-		fmt.Fprintf(&b, "env: %s\n", e.Env)
-	}
 	if e.ExpiresAt.Valid {
 		fmt.Fprintf(&b, "expires: %s\n", e.ExpiresAt.Time.UTC().Format(time.RFC3339))
 	}
@@ -87,9 +84,9 @@ func render(e store.MemoryEntry) []byte {
 
 // parsed is a memory file as read: its front matter and text.
 type parsed struct {
-	id, kind, subject, env, text string
-	pinned                       bool
-	expires, due                 pgtype.Timestamptz
+	id, kind, subject, text string
+	pinned                  bool
+	expires, due            pgtype.Timestamptz
 }
 
 // parse reads a memory file. The kind is its folder; a file without front matter is all text, its subject its name.
@@ -117,8 +114,6 @@ func parse(p string, body []byte) (parsed, error) {
 				out.subject = v
 			case "pinned":
 				out.pinned = v == "true"
-			case "env":
-				out.env = v
 			case "expires", "due":
 				t, err := time.Parse(time.RFC3339, v)
 				if err != nil {
@@ -305,7 +300,7 @@ func (s *Service) reconcile(ctx context.Context, project string) error {
 			status = "proposed"
 		}
 		ne, err := s.q.InsertMemory(ctx, store.InsertMemoryParams{
-			ID: id, ProjectID: pgval.PText(project), Env: f.env, Kind: f.kind, Subject: f.subject, Body: f.text,
+			ID: id, ProjectID: pgval.PText(project), Kind: f.kind, Subject: f.subject, Body: f.text,
 			Pinned: f.pinned, Status: status, Actor: "repository", Trust: "peer", ExpiresAt: f.expires,
 		})
 		if err != nil {

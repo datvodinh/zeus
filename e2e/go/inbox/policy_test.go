@@ -11,19 +11,18 @@ import (
 	pb "example.com/app/shared/gen/protocolv1"
 )
 
-// Agents work on their own: an install, a build and a branch push run without a card in every environment's default
-// mode; pushing to the default branch is the one confirmation; an always-blocked step is refused with no card.
-// Settings can raise an environment to "ask for installs and deploys" or "ask every step".
+// Agents work on their own: an install, a build, a deploy and a branch push run without a card in the default mode;
+// pushing to the default branch is the one confirmation; an always-blocked step is refused with no card. Settings
+// can raise the mode to "ask for installs and deploys" or "ask every step", and allowing never takes a passkey.
 func TestAgentsWorkOnTheirOwn(t *testing.T) {
 	b := stack.StartBroker(t, stack.Options{})
 	_, app := b.Owner()
 	pr := kit.NewProject(t, app, "Shop")
-	b.StartCoordinator(kit.CoordEnvs)
-	b.Pair(app, stack.MachineOpts{Name: "dev-box", Role: "code", Env: "dev", Scenario: kit.WorkerEnvs})
-	b.Pair(app, stack.MachineOpts{Name: "stg-box", Role: "code", Env: "staging", Scenario: kit.WorkerEnvs})
+	b.StartCoordinator(kit.CoordStart)
+	b.Pair(app, stack.MachineOpts{Name: "box", Role: "code", Scenario: kit.WorkerSteps})
 
-	if got := kit.Settings(app).EnvDefaults; got["dev"] != "auto" || got["staging"] != "auto" || got["prod"] != "auto" {
-		t.Fatalf("defaults %v", got)
+	if got := kit.Settings(app).AgentMode; got != "auto" {
+		t.Fatalf("default mode %q", got)
 	}
 	runs := func(title string) {
 		t.Helper()
@@ -37,13 +36,13 @@ func TestAgentsWorkOnTheirOwn(t *testing.T) {
 		}
 	}
 
-	// 1. Installs and builds run on dev and staging without asking.
-	runs("start: dev install")
-	runs("start: stg install")
-	runs("start: stg build")
+	// 1. Installs, builds and deploys run without asking.
+	runs("start: install")
+	runs("start: build")
+	runs("start: deploy")
 
 	// 2. Pushing to main is the one confirmation; "always" is not saved for it.
-	th := kit.StartThread(t, app, pr.Id, "start: dev push")
+	th := kit.StartThread(t, app, pr.Id, "start: push")
 	ap := kit.AskedFor(t, app, th)
 	if ap == nil || ap.Action != "push" || !strings.Contains(ap.Detail, "git push origin main") {
 		t.Fatalf("push card %+v", ap)
@@ -55,7 +54,7 @@ func TestAgentsWorkOnTheirOwn(t *testing.T) {
 	if rules := app.Do(&pb.Request_RuleList{RuleList: &pb.RuleList{}}).GetRules().GetRules(); len(rules) != 0 {
 		t.Fatalf("saved a rule for the short list: %+v", rules)
 	}
-	th = kit.StartThread(t, app, pr.Id, "start: dev push again")
+	th = kit.StartThread(t, app, pr.Id, "start: push again")
 	if ap := kit.AskedFor(t, app, th); ap == nil {
 		t.Fatal("the second push to main did not confirm")
 	} else {
@@ -64,7 +63,7 @@ func TestAgentsWorkOnTheirOwn(t *testing.T) {
 	kit.WaitFinished(t, app, th.Id, 1)
 
 	// 3. Always blocked: refused at once, with a reason and no card.
-	th = kit.StartThread(t, app, pr.Id, "start: dev force")
+	th = kit.StartThread(t, app, pr.Id, "start: force")
 	if ap := kit.AskedFor(t, app, th); ap != nil {
 		t.Fatalf("a blocked step raised a card: %+v", ap)
 	}
@@ -73,114 +72,49 @@ func TestAgentsWorkOnTheirOwn(t *testing.T) {
 		t.Fatalf("force push %+v", tc)
 	}
 
-	// 4. Staging asks for installs and deploys; dev asks every step.
-	kit.SaveSettings(app, func(s *pb.Settings) {
-		s.EnvDefaults = map[string]string{"dev": "ask_every", "staging": "ask_installs"}
-	})
-	if got := kit.Settings(app).EnvDefaults; got["dev"] != "ask_every" || got["staging"] != "ask_installs" || got["prod"] != "auto" {
-		t.Fatalf("saved defaults %v", got)
+	// 4. "Ask for installs and deploys" asks for those and lets a build run; allowing needs no passkey.
+	kit.SaveSettings(app, func(s *pb.Settings) { s.AgentMode = "ask_installs" })
+	if got := kit.Settings(app).AgentMode; got != "ask_installs" {
+		t.Fatalf("saved mode %q", got)
 	}
-	for _, title := range []string{"start: stg install", "start: dev build"} {
-		th := kit.StartThread(t, app, pr.Id, title)
-		ap := kit.AskedFor(t, app, th)
-		if ap == nil || ap.Machine == "" {
-			t.Fatalf("%s did not ask: %+v", title, ap)
-		}
-		_ = kit.Resolve(app, ap.Id, "deny", "once", nil)
-		kit.WaitFinished(t, app, th.Id, 1)
+	th = kit.StartThread(t, app, pr.Id, "start: deploy again")
+	ap = kit.AskedFor(t, app, th)
+	if ap == nil || ap.Machine == "" {
+		t.Fatalf("a deploy did not ask: %+v", ap)
 	}
-	runs("start: stg build")
+	if err := kit.Resolve(app, ap.Id, "allow", "once", nil); err != nil {
+		t.Fatalf("allow: %v", err)
+	}
+	kit.WaitFinished(t, app, th.Id, 1)
+	runs("start: build again")
 
-	// 5. The retired "ask for risky steps" reads as working on their own.
-	kit.SaveSettings(app, func(s *pb.Settings) { s.EnvDefaults = map[string]string{"dev": "ask_risky"} })
-	if got := kit.Settings(app).EnvDefaults["dev"]; got != "auto" {
+	// 5. "Ask every step" asks for a build too.
+	kit.SaveSettings(app, func(s *pb.Settings) { s.AgentMode = "ask_every" })
+	th = kit.StartThread(t, app, pr.Id, "start: build once more")
+	if ap := kit.AskedFor(t, app, th); ap == nil {
+		t.Fatal("a build did not ask in ask every step")
+	} else {
+		_ = kit.Resolve(app, ap.Id, "deny", "once", nil)
+	}
+	kit.WaitFinished(t, app, th.Id, 1)
+
+	// 6. The retired "ask for risky steps" reads as working on their own.
+	kit.SaveSettings(app, func(s *pb.Settings) { s.AgentMode = "ask_risky" })
+	if got := kit.Settings(app).AgentMode; got != "auto" {
 		t.Fatalf("ask_risky reads as %q", got)
 	}
-	runs("start: dev build again")
+	runs("start: build at last")
 }
 
-// Production runs builds on its own but confirms deploys, and approving one takes the passkey (unless Settings says
-// hold only); production is never always-allowed.
-func TestProductionNeedsThePasskey(t *testing.T) {
-	b := stack.StartBroker(t, stack.Options{})
-	br, app := b.Owner()
-	pr := kit.NewProject(t, app, "Shop")
-	b.StartCoordinator(kit.CoordEnvs)
-	// Pairing a production computer is itself a production approval: confirm on another signed-in browser.
-	// Confirming is per session, so the first browser stays unconfirmed.
-	brP := b.NewBrowser()
-	brP.Passkey = br.Passkey
-	if st := brP.SignIn(); st != 200 {
-		t.Fatalf("sign-in %d", st)
-	}
-	appP := brP.Open()
-	appP.Subscribe("fleet", "inbox")
-	kit.StepUp(t, brP)
-	b.Pair(appP, stack.MachineOpts{Name: "prod-box", Role: "code", Env: "prod", Scenario: kit.WorkerEnvs})
-
-	// 1. A build runs without asking; a deploy asks, as a high-risk production card.
-	th := kit.StartThread(t, app, pr.Id, "start: prod build")
-	if ap := kit.AskedFor(t, app, th); ap != nil {
-		t.Fatalf("prod build asked: %+v", ap)
-	}
-	kit.WaitFinished(t, app, th.Id, 1)
-	th = kit.StartThread(t, app, pr.Id, "start: prod deploy")
-	ap := kit.AskedFor(t, app, th)
-	if ap == nil || ap.Env != "prod" || ap.Risk != "high" {
-		t.Fatalf("prod card %+v", ap)
-	}
-	// 2. Allow without the passkey is refused; deny never needs it.
-	if err := kit.Resolve(app, ap.Id, "allow", "once", nil); err == nil || !strings.Contains(err.Error(), "passkey") {
-		t.Fatalf("prod allow without step-up: %v", err)
-	}
-	// 3. Confirm with the passkey, then allow "always": it runs, and no production rule is saved.
-	kit.StepUp(t, br)
-	if err := kit.Resolve(app, ap.Id, "allow", "always", nil); err != nil {
-		t.Fatal(err)
-	}
-	kit.WaitFinished(t, app, th.Id, 1)
-	if tc := kit.ToolBy(app, th.Id, "Bash"); tc.Status != "completed" {
-		t.Fatalf("prod deploy %+v", tc)
-	}
-	for _, r := range app.Do(&pb.Request_RuleList{RuleList: &pb.RuleList{}}).GetRules().GetRules() {
-		if r.Env == "prod" {
-			t.Fatalf("saved a production rule %+v", r)
-		}
-	}
-	th = kit.StartThread(t, app, pr.Id, "start: prod deploy two")
-	ap = kit.AskedFor(t, app, th)
-	if ap == nil {
-		t.Fatal("prod deploy ran without asking after always")
-	}
-
-	// 4. A new sign-in has not confirmed: allow is refused again on that session.
-	br2 := b.NewBrowser()
-	br2.Passkey = br.Passkey
-	if st := br2.SignIn(); st != 200 {
-		t.Fatalf("second sign-in %d", st)
-	}
-	app2 := br2.Open()
-	if err := kit.Resolve(app2, ap.Id, "allow", "once", nil); err == nil {
-		t.Fatal("a fresh session approved production without the passkey")
-	}
-
-	// 5. Settings › Approve production with: Hold to Approve only.
-	kit.SaveSettings(app2, func(s *pb.Settings) { s.ApproveProdWith = "hold" })
-	if err := kit.Resolve(app2, ap.Id, "allow", "once", nil); err != nil {
-		t.Fatalf("hold only: %v", err)
-	}
-	kit.WaitFinished(t, app, th.Id, 1)
-}
-
-// "Always allow" rules (for an environment set to "ask every step"): the sheet's pattern and expiry are kept, they are
+// "Always allow" rules (with "ask every step" on): the sheet's pattern and expiry are kept, they are
 // listed, they stop at expiry, and deleting one asks again.
 func TestAlwaysAllowRules(t *testing.T) {
 	b := stack.StartBroker(t, stack.Options{})
 	_, app := b.Owner()
 	pr := kit.NewProject(t, app, "Shop")
-	b.StartCoordinator(kit.CoordEnvs)
-	b.Pair(app, stack.MachineOpts{Name: "dev-box", Role: "code", Scenario: kit.WorkerEnvs})
-	kit.SaveSettings(app, func(s *pb.Settings) { s.EnvDefaults = map[string]string{"dev": "ask_every"} })
+	b.StartCoordinator(kit.CoordStart)
+	b.Pair(app, stack.MachineOpts{Name: "box", Role: "code", Scenario: kit.WorkerSteps})
+	kit.SaveSettings(app, func(s *pb.Settings) { s.AgentMode = "ask_every" })
 
 	// 1. Always allow for five seconds.
 	th := kit.StartThread(t, app, pr.Id, "start: build one")

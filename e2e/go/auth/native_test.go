@@ -211,7 +211,7 @@ func TestNativeAppSignIn(t *testing.T) {
 	}
 	phoneApp.Do(&pb.Request_ProjectList{ProjectList: &pb.ProjectList{}})
 
-	// Step-up for production on the page confirms the app's own session.
+	// Step-up on the page confirms the app's own session.
 	stepSheet := newSheet(t, b)
 	if r, err := stepSheet.http.Get(b.URL + "/v1/auth/web/passkey?mode=stepup&scheme=" + appScheme + "&ticket=" + ticket(t, phone)); err != nil || r.StatusCode != http.StatusOK {
 		t.Fatalf("step-up page %v %v", err, r)

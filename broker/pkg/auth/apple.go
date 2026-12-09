@@ -224,4 +224,4 @@ func appleKeys(ctx context.Context, u string) (map[string]*rsa.PublicKey, error)
 	return out, nil
 }
 
-// ---------- step-up (Hold to Approve, then the passkey) ----------
+// ---------- step-up (the passkey) ----------

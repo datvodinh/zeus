@@ -103,14 +103,14 @@ func TestProjectPBCarriesTheRow(t *testing.T) {
 	at := time.Date(2026, 2, 3, 4, 5, 6, 0, time.UTC)
 	p := store.Project{
 		ID: "p1", Name: "Web", Instructions: "be kind", CreatedAt: pgtype.Timestamptz{Time: at, Valid: true},
-		Repos: []string{"acme/web"}, Machines: []string{"mac"}, Env: "prod", SessionVisibility: "tree", Icon: "globe", Color: "teal",
+		Repos: []string{"acme/web"}, Machines: []string{"mac"}, SessionVisibility: "tree", Icon: "globe", Color: "teal",
 		Avatar: "cap-1", Pinned: true, Muted: true, Archived: true, CoordinatorMachine: "m1", CoordinatorStandby: "m2", StandbyFor: "m3",
 		Repository: "acme/web",
 	}
 	got := projectPB(p, 4)
 	want := &pb.Project{
 		Id: "p1", Name: "Web", Instructions: "be kind", CreatedMs: at.UnixMilli(), NeedsYou: 4, Repos: []string{"acme/web"},
-		Machines: []string{"mac"}, Env: "prod", SessionVisibility: "tree", Icon: "globe", Color: "teal", Avatar: "cap-1",
+		Machines: []string{"mac"}, SessionVisibility: "tree", Icon: "globe", Color: "teal", Avatar: "cap-1",
 		Pinned: true, Muted: true, Archived: true, CoordinatorMachine: "m1", CoordinatorStandby: "m2", StandbyFor: "m3",
 		Repository: "acme/web", IntegrationBranch: stategit.IntegrationBranch,
 	}

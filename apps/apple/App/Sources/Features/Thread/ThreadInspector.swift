@@ -103,8 +103,7 @@ struct DetailsGroup: View {
 
     var body: some View {
         if let t = tv.thread {
-            let env = t.needsEnv.isEmpty ? "dev" : t.needsEnv
-            let inherited = model.settings?.envInbound[env].flatMap { $0.isEmpty ? nil : $0 } ?? (env == "prod" ? "ask" : "accept")
+            let inherited = (model.settings?.inbound).flatMap { $0.isEmpty ? nil : $0 } ?? "accept"
             let last = tv.runs.last
             let current = t.model.isEmpty ? (last?.model ?? "") : t.model
             Group2(head: nav.compact ? nil : "Details") {
@@ -145,7 +144,7 @@ struct DetailsGroup: View {
                                 }
                             })
                     ) {
-                        Text("\(Self.inboundWord[inherited] ?? inherited) · \(Fmt.env(env))").tag("")
+                        Text("\(Self.inboundWord[inherited] ?? inherited) · Default").tag("")
                         ForEach(["accept", "ask", "refuse"], id: \.self) { Text(Self.inboundWord[$0] ?? $0).tag($0) }
                     }
                     .labelsHidden()

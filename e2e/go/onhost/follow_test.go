@@ -64,7 +64,7 @@ func TestAProjectFollowsItsCoordinatorToAnotherComputer(t *testing.T) {
 	})
 	threadWas := read(br.Open(), ts)
 
-	upd := &pb.ProjectUpdate{Id: pr.Id, Name: pr.Name, Env: pr.Env, SessionVisibility: pr.SessionVisibility, CoordinatorMachine: machines["second"]}
+	upd := &pb.ProjectUpdate{Id: pr.Id, Name: pr.Name, SessionVisibility: pr.SessionVisibility, CoordinatorMachine: machines["second"]}
 	if moved := app.Do(&pb.Request_ProjectUpdate{ProjectUpdate: upd}).GetProject().GetProject(); moved.CoordinatorMachine != machines["second"] {
 		t.Fatalf("after choosing the other computer: %q", moved.CoordinatorMachine)
 	}

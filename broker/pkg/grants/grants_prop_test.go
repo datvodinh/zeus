@@ -21,7 +21,7 @@ import (
 // vaulted is a lease's plain values and the values of one connection bound to a host.
 type vaulted struct{ plain, bound map[string]string }
 
-func (v vaulted) RecordLease(context.Context, string, string, string, store.Run, time.Time) {}
+func (v vaulted) RecordLease(context.Context, string, string, store.Run, time.Time) {}
 
 func (v vaulted) Connections(context.Context) []*pb.CredentialInfo {
 	return nil
@@ -33,7 +33,7 @@ func (v vaulted) LeaseSecrets(_ context.Context, _ *computers.Machine, _ store.R
 		l.Connectors = append(l.Connectors, &pb.LeasedConnector{Name: "api", Hosts: []string{"api.example.com"}, Values: maps.Clone(v.bound)})
 	}
 }
-func (vaulted) Scopes(context.Context, string) []store.ListCredentialsForEnvRow { return nil }
+func (vaulted) Scopes(context.Context) []store.ListRunCredentialsRow { return nil }
 
 // Bug: the secrets a thread needs never reached its run when the project was on its computer: the control side
 // wrote them into a map that did not come back across the tunnel, and placement read the list of secrets from

@@ -22,7 +22,7 @@ var ada = who.Identity{UserID: "u1", Name: "Ada"}
 
 func TestAskAllowsWhatPolicyAllowsWithoutACard(t *testing.T) {
 	t.Parallel()
-	k := newStack(t, "dev", false, Config{})
+	k := newStack(t, Config{})
 	d, err := k.s.Ask(context.Background(), k.mach, &pb.ApprovalAsk{Run: k.run.ID, Approval: &pb.Approval{Action: "shell", Detail: "ls -la"}})
 	if err != nil || d.Decision != "allow" {
 		t.Fatalf("Ask = %v, %v, want allow", d, err)
@@ -37,7 +37,7 @@ func TestAskAllowsWhatPolicyAllowsWithoutACard(t *testing.T) {
 
 func TestAskNetworkCleansTheHostAndNotesTheFirstContact(t *testing.T) {
 	t.Parallel()
-	k := newStack(t, "dev", false, Config{})
+	k := newStack(t, Config{})
 	for range 2 {
 		d, err := k.s.Ask(context.Background(), k.mach, &pb.ApprovalAsk{Run: k.run.ID, Approval: &pb.Approval{Action: "network", Detail: "Example.COM:443"}})
 		if err != nil || d.Decision != "allow" {
@@ -52,7 +52,7 @@ func TestAskNetworkCleansTheHostAndNotesTheFirstContact(t *testing.T) {
 
 func TestAskDeniesWhatPolicyBlocks(t *testing.T) {
 	t.Parallel()
-	k := newStack(t, "dev", false, Config{})
+	k := newStack(t, Config{})
 	k.h.settings = &pb.Settings{Network: &pb.NetworkSettings{Blocked: []string{"Evil.example"}}}
 	cases := []struct {
 		ap   *pb.Approval
@@ -75,7 +75,7 @@ func TestAskDeniesWhatPolicyBlocks(t *testing.T) {
 
 func TestAskRefusals(t *testing.T) {
 	t.Parallel()
-	k := newStack(t, "dev", false, Config{})
+	k := newStack(t, Config{})
 	ctx := context.Background()
 	if _, err := k.s.Ask(ctx, k.mach, &pb.ApprovalAsk{Run: k.run.ID}); err == nil {
 		t.Error("an ask with no approval was accepted")
@@ -93,11 +93,11 @@ func TestAskRefusals(t *testing.T) {
 
 func TestAskPutsACardAndWaitsForTheInbox(t *testing.T) {
 	t.Parallel()
-	k := newStack(t, "dev", false, Config{})
+	k := newStack(t, Config{})
 	ctx := context.Background()
 	ch := k.askAsync(&pb.Approval{Action: "shell", Detail: "npm publish --tag next", Cwd: "/work/thr_1/pkg"})
 	ap := k.pending(t)[0]
-	if ap.Env != "dev" || ap.Machine != "m1" || ap.Harness != "claude" || ap.Project != "p1" || ap.ProjectName != "Shop" || ap.Thread != "thr_1" ||
+	if ap.Machine != "m1" || ap.Harness != "claude" || ap.Project != "p1" || ap.ProjectName != "Shop" || ap.Thread != "thr_1" ||
 		ap.ThreadTitle != "Ship it" || ap.Status != "pending" || ap.Count != 1 || ap.Risk != "medium" || ap.Question == "" {
 		t.Errorf("card = %v", ap)
 	}
@@ -105,7 +105,7 @@ func TestAskPutsACardAndWaitsForTheInbox(t *testing.T) {
 		t.Errorf("card lives %s, want the configured minute", ttl)
 	}
 	row := k.approval(t, ap.Id)
-	if row.Pattern != "dev|shell|npm publish*" || row.RunID.String != "run_1" || row.ThreadID.String != "thr_1" || row.ProjectID.String != "p1" || row.Status != "pending" {
+	if row.Pattern != "shell|npm publish*" || row.RunID.String != "run_1" || row.ThreadID.String != "thr_1" || row.ProjectID.String != "p1" || row.Status != "pending" {
 		t.Errorf("row = %+v", row)
 	}
 	eventually(t, "the confirmation question", func() bool { _, err := k.q.GetQuestion(ctx, ap.Question); return err == nil })
@@ -149,7 +149,7 @@ func TestAskPutsACardAndWaitsForTheInbox(t *testing.T) {
 
 func TestResolveDenyTellsTheRunWhy(t *testing.T) {
 	t.Parallel()
-	k := newStack(t, "dev", false, Config{})
+	k := newStack(t, Config{})
 	ch := k.askAsync(&pb.Approval{Action: "shell", Detail: "npm publish"})
 	ap := k.pending(t)[0]
 	if err := k.s.Resolve(context.Background(), ada, &pb.ApprovalResolve{Id: ap.Id, Decision: "deny"}); err != nil {
@@ -170,13 +170,13 @@ func TestResolveDenyTellsTheRunWhy(t *testing.T) {
 
 func TestResolveAnUnknownApprovalIsNotFound(t *testing.T) {
 	t.Parallel()
-	k := newStack(t, "dev", false, Config{})
+	k := newStack(t, Config{})
 	wantCode(t, k.s.Resolve(context.Background(), ada, &pb.ApprovalResolve{Id: "ap_none", Decision: "allow"}), "not_found")
 }
 
 func TestIdenticalRequestsShareOneCard(t *testing.T) {
 	t.Parallel()
-	k := newStack(t, "dev", false, Config{})
+	k := newStack(t, Config{})
 	first := k.askAsync(&pb.Approval{Action: "shell", Detail: "npm publish"})
 	ap := k.pending(t)[0]
 	second := k.askAsync(&pb.Approval{Action: "shell", Detail: "npm publish --dry-run"})
@@ -191,7 +191,7 @@ func TestIdenticalRequestsShareOneCard(t *testing.T) {
 
 func TestAScheduledRunIsRefusedInsteadOfAsked(t *testing.T) {
 	t.Parallel()
-	k := newStack(t, "dev", false, Config{})
+	k := newStack(t, Config{})
 	ctx := context.Background()
 	if err := k.q.PutSchedule(ctx, store.PutScheduleParams{ID: "sch_1", ProjectID: "p1", Body: []byte("{}"), State: "active"}); err != nil {
 		t.Fatal(err)
@@ -214,19 +214,19 @@ func TestAScheduledRunIsRefusedInsteadOfAsked(t *testing.T) {
 
 func TestResolveAlwaysSavesARuleExceptOnTheShortList(t *testing.T) {
 	t.Parallel()
-	k := newStack(t, "dev", false, Config{})
+	k := newStack(t, Config{})
 	ctx := context.Background()
 	far := time.Now().Add(time.Hour)
-	k.card(t, &pb.Approval{Id: "ap_make", Project: "p1", Env: "dev", Action: "shell", Detail: "make build"}, "dev|shell|make build*", far)
-	k.card(t, &pb.Approval{Id: "ap_edit", Project: "p1", Env: "dev", Action: "shell", Detail: "go test ./..."}, "dev|shell|go test*", far)
-	k.card(t, &pb.Approval{Id: "ap_pub", Project: "p1", Env: "dev", Action: "shell", Detail: "npm publish"}, "dev|shell|npm publish*", far)
-	k.card(t, &pb.Approval{Id: "ap_secret", Project: "p1", Env: "dev", Action: "secret", Detail: "API_KEY"}, "dev|secret|API_KEY", far)
-	k.card(t, &pb.Approval{Id: "ap_odd", Project: "p1", Env: "dev", Action: "shell", Detail: "x"}, "no-bars", far)
+	k.card(t, &pb.Approval{Id: "ap_make", Project: "p1", Action: "shell", Detail: "make build"}, "shell|make build*", far)
+	k.card(t, &pb.Approval{Id: "ap_edit", Project: "p1", Action: "shell", Detail: "go test ./..."}, "shell|go test*", far)
+	k.card(t, &pb.Approval{Id: "ap_pub", Project: "p1", Action: "shell", Detail: "npm publish"}, "shell|npm publish*", far)
+	k.card(t, &pb.Approval{Id: "ap_secret", Project: "p1", Action: "secret", Detail: "API_KEY"}, "secret|API_KEY", far)
+	k.card(t, &pb.Approval{Id: "ap_odd", Project: "p1", Action: "shell", Detail: "x"}, "no-bars", far)
 
 	if err := k.s.Resolve(ctx, ada, &pb.ApprovalResolve{Id: "ap_make", Decision: "allow", Scope: "always"}); err != nil {
 		t.Fatal(err)
 	}
-	if err := k.s.Resolve(ctx, ada, &pb.ApprovalResolve{Id: "ap_edit", Decision: "allow", Scope: "always", Rule: &pb.RuleInfo{Pattern: " go * ", Env: "staging", Harness: "codex", ExpiresMs: 99}}); err != nil {
+	if err := k.s.Resolve(ctx, ada, &pb.ApprovalResolve{Id: "ap_edit", Decision: "allow", Scope: "always", Rule: &pb.RuleInfo{Pattern: " go * ", Harness: "codex", ExpiresMs: 99}}); err != nil {
 		t.Fatal(err)
 	}
 	for _, id := range []string{"ap_pub", "ap_secret", "ap_odd"} {
@@ -239,18 +239,18 @@ func TestResolveAlwaysSavesARuleExceptOnTheShortList(t *testing.T) {
 		t.Fatalf("saved %d rules, want 2 (publishing, secrets and odd patterns save none): %+v", len(rules), rules)
 	}
 	a, b := rules[0], rules[1]
-	if a.Effect != policy.Allow || a.Project != "p1" || a.Cmd != "make build*" || a.Env[0] != "dev" || a.Action[0] != "shell" || a.CreatedBy != "Ada" || !strings.HasPrefix(a.ID, "rule") {
+	if a.Effect != policy.Allow || a.Project != "p1" || a.Cmd != "make build*" || a.Action[0] != "shell" || a.CreatedBy != "Ada" || !strings.HasPrefix(a.ID, "rule") {
 		t.Errorf("first rule = %+v", a)
 	}
-	if b.Cmd != "go *" || b.Env[0] != "staging" || b.Harness[0] != "codex" || b.ExpiresMs != 99 {
+	if b.Cmd != "go *" || b.Harness[0] != "codex" || b.ExpiresMs != 99 {
 		t.Errorf("second rule = %+v, want what the person chose", b)
 	}
 }
 
 func TestResolveDenyAlwaysSavesNoRule(t *testing.T) {
 	t.Parallel()
-	k := newStack(t, "dev", false, Config{})
-	k.card(t, &pb.Approval{Id: "ap_1", Project: "p1", Env: "dev", Action: "shell", Detail: "make build"}, "dev|shell|make build*", time.Now().Add(time.Hour))
+	k := newStack(t, Config{})
+	k.card(t, &pb.Approval{Id: "ap_1", Project: "p1", Action: "shell", Detail: "make build"}, "shell|make build*", time.Now().Add(time.Hour))
 	if err := k.s.Resolve(context.Background(), ada, &pb.ApprovalResolve{Id: "ap_1", Decision: "deny", Scope: "always"}); err != nil {
 		t.Fatal(err)
 	}
@@ -259,58 +259,14 @@ func TestResolveDenyAlwaysSavesNoRule(t *testing.T) {
 	}
 }
 
-func TestResolveProductionNeedsThePasskey(t *testing.T) {
-	t.Parallel()
-	far := time.Now().Add(time.Hour)
-	cases := []struct {
-		name     string
-		auth     stepUp
-		with     string
-		ap       *pb.Approval
-		decision string
-		code     string
-	}{
-		{"allow without the passkey", false, "", &pb.Approval{Env: "prod", Action: "shell", Detail: "make deploy"}, "allow", "forbidden"},
-		{"allow with the passkey", true, "", &pb.Approval{Env: "prod", Action: "shell", Detail: "make deploy"}, "allow", ""},
-		{"allow by holding, when Settings say hold", false, "hold", &pb.Approval{Env: "prod", Action: "shell", Detail: "make deploy"}, "allow", ""},
-		{"a production write needs it even with hold", false, "hold", &pb.Approval{Env: "prod", Action: "capability", Detail: "db.migrate", Write: true}, "allow", "forbidden"},
-		{"deny needs no passkey", false, "", &pb.Approval{Env: "prod", Action: "shell", Detail: "make deploy"}, "deny", ""},
-		{"a peer message needs no passkey", false, "", &pb.Approval{Env: "prod", Action: "peer_message", Detail: "hello"}, "allow", ""},
-		{"dev needs no passkey", false, "", &pb.Approval{Env: "dev", Action: "shell", Detail: "make deploy"}, "allow", ""},
-	}
-	for _, c := range cases {
-		t.Run(c.name, func(t *testing.T) {
-			t.Parallel()
-			k := newStack(t, "prod", c.auth, Config{})
-			k.h.settings = &pb.Settings{ApproveProdWith: c.with}
-			c.ap.Id = "ap_1"
-			k.card(t, c.ap, c.ap.Env+"|"+c.ap.Action+"|"+c.ap.Detail, far)
-			err := k.s.Resolve(context.Background(), ada, &pb.ApprovalResolve{Id: "ap_1", Decision: c.decision})
-			if c.code == "" {
-				if err != nil {
-					t.Fatalf("refused: %v", err)
-				}
-				if got := k.approval(t, "ap_1").Status; got == "pending" {
-					t.Errorf("status = %s after a decision", got)
-				}
-				return
-			}
-			wantCode(t, err, c.code)
-			if got := k.approval(t, "ap_1").Status; got != "pending" {
-				t.Errorf("a refused decision left the card %s", got)
-			}
-		})
-	}
-}
-
 func TestResolveNeverAllowsWhatIsAlwaysBlockedOrAWriteForGood(t *testing.T) {
 	t.Parallel()
-	k := newStack(t, "dev", true, Config{})
+	k := newStack(t, Config{})
 	ctx := context.Background()
 	far := time.Now().Add(time.Hour)
-	k.card(t, &pb.Approval{Id: "ap_rm", Env: "dev", Action: "shell", Detail: "rm -rf /"}, "dev|shell|rm -rf*", far)
-	k.card(t, &pb.Approval{Id: "ap_force", Env: "dev", Action: "push", Detail: "git push --force origin main"}, "dev|push|x", far)
-	k.card(t, &pb.Approval{Id: "ap_write", Env: "dev", Action: "capability", Detail: "db.migrate", Write: true}, "dev|capability|db.migrate", far)
+	k.card(t, &pb.Approval{Id: "ap_rm", Action: "shell", Detail: "rm -rf /"}, "shell|rm -rf*", far)
+	k.card(t, &pb.Approval{Id: "ap_force", Action: "push", Detail: "git push --force origin main"}, "push|x", far)
+	k.card(t, &pb.Approval{Id: "ap_write", Action: "capability", Detail: "db.migrate", Write: true}, "capability|db.migrate", far)
 	for _, id := range []string{"ap_rm", "ap_force"} {
 		wantCode(t, k.s.Resolve(ctx, ada, &pb.ApprovalResolve{Id: id, Decision: "allow"}), "forbidden")
 	}
@@ -327,14 +283,14 @@ func TestResolveNeverAllowsWhatIsAlwaysBlockedOrAWriteForGood(t *testing.T) {
 
 func TestResolveFollowsUpByKindOfCard(t *testing.T) {
 	t.Parallel()
-	k := newStack(t, "dev", false, Config{})
+	k := newStack(t, Config{})
 	ctx := context.Background()
 	far := time.Now().Add(time.Hour)
-	k.card(t, &pb.Approval{Id: "ap_peer", Env: "dev", Action: "peer_message", Detail: "hi"}, "peer|x", far)
-	k.card(t, &pb.Approval{Id: "ap_push", Env: "dev", Action: "push_branch", Detail: "feature"}, "push|x", far)
-	k.card(t, &pb.Approval{Id: "ap_sched", Env: "dev", Action: "schedule", Detail: "Nightly"}, "schedule:sch_9", far)
-	k.card(t, &pb.Approval{Id: "ap_pair", Env: "dev", Action: "pair", Machine: "m1"}, "pair|m1", far)
-	k.card(t, &pb.Approval{Id: "ap_pair2", Env: "dev", Action: "pair", Machine: "m2"}, "pair|m2", far)
+	k.card(t, &pb.Approval{Id: "ap_peer", Action: "peer_message", Detail: "hi"}, "peer|x", far)
+	k.card(t, &pb.Approval{Id: "ap_push", Action: "push_branch", Detail: "feature"}, "push|x", far)
+	k.card(t, &pb.Approval{Id: "ap_sched", Action: "schedule", Detail: "Nightly"}, "schedule:sch_9", far)
+	k.card(t, &pb.Approval{Id: "ap_pair", Action: "pair", Machine: "m1"}, "pair|m1", far)
+	k.card(t, &pb.Approval{Id: "ap_pair2", Action: "pair", Machine: "m2"}, "pair|m2", far)
 	for id, decision := range map[string]string{"ap_peer": "allow", "ap_push": "deny", "ap_sched": "allow", "ap_pair": "allow", "ap_pair2": "deny"} {
 		if err := k.s.Resolve(ctx, ada, &pb.ApprovalResolve{Id: id, Decision: decision, Scope: "always"}); err != nil {
 			t.Fatalf("%s: %v", id, err)
@@ -363,10 +319,10 @@ func TestResolveFollowsUpByKindOfCard(t *testing.T) {
 
 func TestExpireDeniesWhatNobodyAnswered(t *testing.T) {
 	t.Parallel()
-	k := newStack(t, "dev", false, Config{})
+	k := newStack(t, Config{})
 	ctx := context.Background()
-	k.card(t, &pb.Approval{Id: "ap_old", Project: "p1", Thread: "thr_1", Env: "dev", Action: "shell", Detail: "npm publish", Question: "q_old"}, "dev|shell|npm publish*", time.Now().Add(-time.Second))
-	k.card(t, &pb.Approval{Id: "ap_new", Env: "dev", Action: "shell", Detail: "x"}, "dev|shell|x*", time.Now().Add(time.Hour))
+	k.card(t, &pb.Approval{Id: "ap_old", Project: "p1", Thread: "thr_1", Action: "shell", Detail: "npm publish", Question: "q_old"}, "shell|npm publish*", time.Now().Add(-time.Second))
+	k.card(t, &pb.Approval{Id: "ap_new", Action: "shell", Detail: "x"}, "shell|x*", time.Now().Add(time.Hour))
 	if _, err := k.s.AskQuestion(ctx, &pb.Question{Id: "q_old", Project: "p1", Thread: "thr_1", From: "policy"}, "run_1", "ap_old"); err != nil {
 		t.Fatal(err)
 	}
@@ -397,7 +353,7 @@ func TestExpireDeniesWhatNobodyAnswered(t *testing.T) {
 
 func TestRequestPairThenClearPairing(t *testing.T) {
 	t.Parallel()
-	k := newStack(t, "dev", false, Config{})
+	k := newStack(t, Config{})
 	ctx := context.Background()
 	m, err := k.q.GetMachine(ctx, "m1")
 	if err != nil {
@@ -429,27 +385,27 @@ func TestRequestPairThenClearPairing(t *testing.T) {
 
 func TestApprovedInThreadCountsOnlyAllowedCardsOfThatThread(t *testing.T) {
 	t.Parallel()
-	k := newStack(t, "dev", false, Config{})
+	k := newStack(t, Config{})
 	ctx := context.Background()
 	far := time.Now().Add(time.Hour)
-	k.card(t, &pb.Approval{Id: "ap_1", Thread: "thr_1", Env: "dev", Action: "shell", Detail: "make"}, "dev|shell|make*", far)
-	if k.s.ApprovedInThread(ctx, "thr_1", "dev|shell|make*") {
+	k.card(t, &pb.Approval{Id: "ap_1", Thread: "thr_1", Action: "shell", Detail: "make"}, "shell|make*", far)
+	if k.s.ApprovedInThread(ctx, "thr_1", "shell|make*") {
 		t.Error("a pending card counts as approved")
 	}
 	if err := k.s.Resolve(ctx, ada, &pb.ApprovalResolve{Id: "ap_1", Decision: "allow"}); err != nil {
 		t.Fatal(err)
 	}
-	if !k.s.ApprovedInThread(ctx, "thr_1", "dev|shell|make*") {
+	if !k.s.ApprovedInThread(ctx, "thr_1", "shell|make*") {
 		t.Error("an allowed card does not count")
 	}
-	if k.s.ApprovedInThread(ctx, "thr_2", "dev|shell|make*") || k.s.ApprovedInThread(ctx, "thr_1", "dev|shell|go*") {
+	if k.s.ApprovedInThread(ctx, "thr_2", "shell|make*") || k.s.ApprovedInThread(ctx, "thr_1", "shell|go*") {
 		t.Error("another thread or pattern counts")
 	}
 }
 
 func TestRulesAreDefaultsThenSavedThenTheAgents(t *testing.T) {
 	t.Parallel()
-	k := newStack(t, "dev", false, Config{})
+	k := newStack(t, Config{})
 	ctx := context.Background()
 	saved, _ := json.Marshal([]policy.Rule{{Effect: policy.Allow, ID: "rule_saved", Cmd: "make *"}})
 	if err := k.q.PutSetting(ctx, store.PutSettingParams{Key: "policy.saved", Value: saved}); err != nil {
@@ -469,7 +425,7 @@ func TestRulesAreDefaultsThenSavedThenTheAgents(t *testing.T) {
 		t.Errorf("rules = %s, want the saved one then the agent's", got)
 	}
 	k.h.mu.Lock()
-	k.h.settings = &pb.Settings{EnvDefaults: map[string]string{"dev": "ask_every"}}
+	k.h.settings = &pb.Settings{AgentMode: "ask_every"}
 	k.h.mu.Unlock()
 	if got := ids(); got != "rule_saved" {
 		t.Errorf("with Dev on ask every step rules = %s, want no agent allowances", got)

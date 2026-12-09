@@ -1,9 +1,9 @@
 import { expect, test } from "vitest";
 import { keyOf, kindName } from "./credentials.ts";
 
-test("keyOf joins kind, name and environment; an account has an empty environment", () => {
-  expect(keyOf({ kind: "env_var", name: "NPM_TOKEN", env: "prod" })).toBe("env_var:NPM_TOKEN:prod");
-  expect(keyOf({ kind: "github_token", name: "octo", env: "" })).toBe("github_token:octo:");
+test("keyOf joins kind and name", () => {
+  expect(keyOf({ kind: "env_var", name: "NPM_TOKEN" })).toBe("env_var:NPM_TOKEN");
+  expect(keyOf({ kind: "github_token", name: "octo" })).toBe("github_token:octo");
 });
 
 test("kindName names every kind of credential the list shows", () => {

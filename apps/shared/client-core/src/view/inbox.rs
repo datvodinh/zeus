@@ -12,7 +12,6 @@ pub struct ApprovalVm {
     pub thread: String,
     pub thread_title: String,
     pub machine: String,
-    pub env: String,
     pub harness: String,
     pub action: String,
     pub detail: String,
@@ -42,7 +41,6 @@ impl From<&pb::Approval> for ApprovalVm {
             thread: a.thread.clone(),
             thread_title: a.thread_title.clone(),
             machine: a.machine.clone(),
-            env: a.env.clone(),
             harness: a.harness.clone(),
             action: a.action.clone(),
             detail: a.detail.clone(),
@@ -110,7 +108,6 @@ pub struct QuestionVm {
     /// For a confirmation: what runs and the exact command or target.
     pub action: String,
     pub detail: String,
-    pub env: String,
     /// open, answered or closed.
     pub state: String,
     pub answers: Vec<AnswerVm>,
@@ -157,7 +154,6 @@ impl From<&pb::Question> for QuestionVm {
             items,
             action: q.action.clone(),
             detail: q.detail.clone(),
-            env: q.env.clone(),
             state: if q.state.is_empty() {
                 "open".to_owned()
             } else {

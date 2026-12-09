@@ -70,7 +70,7 @@ func TestCreateWritesTheProjectAndTellsTheApps(t *testing.T) {
 	ctx := context.Background()
 	p, err := w.s.Create(ctx, you, &pb.ProjectCreate{
 		Name: "  Web ", Repository: "Acme/Web.git", MakeRepository: true, Instructions: "be brief", Machines: []string{"mac"},
-		Env: "staging", Icon: "globe", Color: "teal", CoordinatorMachine: "m1",
+		Icon: "globe", Color: "teal", CoordinatorMachine: "m1",
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -79,8 +79,8 @@ func TestCreateWritesTheProjectAndTellsTheApps(t *testing.T) {
 	if err != nil {
 		t.Fatalf("no row was written: %v", err)
 	}
-	if row.Name != "Web" || row.Repository != "acme/web" || !slices.Equal(row.Repos, []string{"acme/web"}) || row.Env != "staging" ||
-		row.SessionVisibility != "env" || row.Instructions != "be brief" || row.CoordinatorMachine != "m1" || !slices.Equal(row.Machines, []string{"mac"}) {
+	if row.Name != "Web" || row.Repository != "acme/web" || !slices.Equal(row.Repos, []string{"acme/web"}) ||
+		row.SessionVisibility != "project" || row.Instructions != "be brief" || row.CoordinatorMachine != "m1" || !slices.Equal(row.Machines, []string{"mac"}) {
 		t.Errorf("row = %+v", row)
 	}
 	if !slices.Contains(projectAvatars, row.Avatar) {
@@ -189,14 +189,14 @@ func TestUpdateChangesSettingsAndKeepsTheRepository(t *testing.T) {
 	}
 
 	got, err := w.s.Update(ctx, you, &pb.ProjectUpdate{
-		Id: p.Id, Name: "Site", Env: "prod", SessionVisibility: "tree", Instructions: "ask first", Repos: []string{"ignored/one"},
+		Id: p.Id, Name: "Site", SessionVisibility: "tree", Instructions: "ask first", Repos: []string{"ignored/one"},
 		Machines: []string{"mac"}, Avatar: "cap-3", Color: "rose", CoordinatorMachine: "m1", CoordinatorStandby: "m2",
 	})
 	if err != nil {
 		t.Fatal(err)
 	}
 	row, _ := w.q.GetProject(ctx, p.Id)
-	if row.Name != "Site" || row.Env != "prod" || row.SessionVisibility != "tree" || row.Instructions != "ask first" || row.Avatar != "cap-3" ||
+	if row.Name != "Site" || row.SessionVisibility != "tree" || row.Instructions != "ask first" || row.Avatar != "cap-3" ||
 		row.Color != "rose" || row.CoordinatorMachine != "m1" || row.CoordinatorStandby != "m2" || !slices.Equal(row.Repos, []string{"acme/web"}) {
 		t.Errorf("row = %+v", row)
 	}
@@ -214,7 +214,7 @@ func TestUpdateChangesSettingsAndKeepsTheRepository(t *testing.T) {
 	}
 
 	// Moving the coordinator onto its standby leaves the project with none.
-	if _, err := w.s.Update(ctx, you, &pb.ProjectUpdate{Id: p.Id, Name: "Site", Env: "prod", Instructions: "ask first", CoordinatorMachine: "m2"}); err != nil {
+	if _, err := w.s.Update(ctx, you, &pb.ProjectUpdate{Id: p.Id, Name: "Site", Instructions: "ask first", CoordinatorMachine: "m2"}); err != nil {
 		t.Fatal(err)
 	}
 	if row, _ := w.q.GetProject(ctx, p.Id); row.CoordinatorMachine != "m2" || row.CoordinatorStandby != "" {

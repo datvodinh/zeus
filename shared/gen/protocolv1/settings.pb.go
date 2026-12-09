@@ -244,21 +244,19 @@ type Settings struct {
 	SwitchOnLimit        bool `protobuf:"varint,6,opt,name=switch_on_limit,json=switchOnLimit,proto3" json:"switch_on_limit,omitempty"`
 	SwitchBackAfterReset bool `protobuf:"varint,7,opt,name=switch_back_after_reset,json=switchBackAfterReset,proto3" json:"switch_back_after_reset,omitempty"`
 	// Daily brief time "08:00" (empty = off) and topics (threads | approvals | usage | schedules).
-	BriefTime   string   `protobuf:"bytes,8,opt,name=brief_time,json=briefTime,proto3" json:"brief_time,omitempty"`
-	BriefTopics []string `protobuf:"bytes,9,rep,name=brief_topics,json=briefTopics,proto3" json:"brief_topics,omitempty"`
-	// hold_passkey | hold
-	ApproveProdWith  string `protobuf:"bytes,10,opt,name=approve_prod_with,json=approveProdWith,proto3" json:"approve_prod_with,omitempty"`
-	ApprovalsOnPhone bool   `protobuf:"varint,11,opt,name=approvals_on_phone,json=approvalsOnPhone,proto3" json:"approvals_on_phone,omitempty"`
+	BriefTime        string   `protobuf:"bytes,8,opt,name=brief_time,json=briefTime,proto3" json:"brief_time,omitempty"`
+	BriefTopics      []string `protobuf:"bytes,9,rep,name=brief_topics,json=briefTopics,proto3" json:"brief_topics,omitempty"`
+	ApprovalsOnPhone bool     `protobuf:"varint,11,opt,name=approvals_on_phone,json=approvalsOnPhone,proto3" json:"approvals_on_phone,omitempty"`
 	// "22:00-07:00" or empty.
 	QuietHours string `protobuf:"bytes,12,opt,name=quiet_hours,json=quietHours,proto3" json:"quiet_hours,omitempty"`
-	// Per environment: auto (agents work on their own, the default) | ask_installs | ask_every.
-	EnvDefaults map[string]string `protobuf:"bytes,13,rep,name=env_defaults,json=envDefaults,proto3" json:"env_defaults,omitempty" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value"`
 	// Set once onboarding is finished.
 	Onboarded bool `protobuf:"varint,14,opt,name=onboarded,proto3" json:"onboarded,omitempty"`
-	// Per environment: messages from other threads accept | ask | refuse (accept by default).
-	EnvInbound map[string]string `protobuf:"bytes,15,rep,name=env_inbound,json=envInbound,proto3" json:"env_inbound,omitempty" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value"`
 	// Settings > Network.
-	Network       *NetworkSettings `protobuf:"bytes,16,opt,name=network,proto3" json:"network,omitempty"`
+	Network *NetworkSettings `protobuf:"bytes,16,opt,name=network,proto3" json:"network,omitempty"`
+	// auto (agents work on their own, the default) | ask_installs | ask_every.
+	AgentMode string `protobuf:"bytes,17,opt,name=agent_mode,json=agentMode,proto3" json:"agent_mode,omitempty"`
+	// Messages from other threads: accept | ask | refuse (accept by default).
+	Inbound       string `protobuf:"bytes,18,opt,name=inbound,proto3" json:"inbound,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -356,13 +354,6 @@ func (x *Settings) GetBriefTopics() []string {
 	return nil
 }
 
-func (x *Settings) GetApproveProdWith() string {
-	if x != nil {
-		return x.ApproveProdWith
-	}
-	return ""
-}
-
 func (x *Settings) GetApprovalsOnPhone() bool {
 	if x != nil {
 		return x.ApprovalsOnPhone
@@ -377,13 +368,6 @@ func (x *Settings) GetQuietHours() string {
 	return ""
 }
 
-func (x *Settings) GetEnvDefaults() map[string]string {
-	if x != nil {
-		return x.EnvDefaults
-	}
-	return nil
-}
-
 func (x *Settings) GetOnboarded() bool {
 	if x != nil {
 		return x.Onboarded
@@ -391,18 +375,25 @@ func (x *Settings) GetOnboarded() bool {
 	return false
 }
 
-func (x *Settings) GetEnvInbound() map[string]string {
-	if x != nil {
-		return x.EnvInbound
-	}
-	return nil
-}
-
 func (x *Settings) GetNetwork() *NetworkSettings {
 	if x != nil {
 		return x.Network
 	}
 	return nil
+}
+
+func (x *Settings) GetAgentMode() string {
+	if x != nil {
+		return x.AgentMode
+	}
+	return ""
+}
+
+func (x *Settings) GetInbound() string {
+	if x != nil {
+		return x.Inbound
+	}
+	return ""
 }
 
 // BackupKeySet sets the key your projects' backups are sealed for: the public half of an X25519 key pair
@@ -746,10 +737,10 @@ func (x *BackupRestore) GetKey() []byte {
 type NetworkSettings struct {
 	state   protoimpl.MessageState `protogen:"open.v1"`
 	Blocked []string               `protobuf:"bytes,1,rep,name=blocked,proto3" json:"blocked,omitempty"`
-	// Per environment: reach only the listed hosts (the model APIs, code hosts, registries and a schedule's grant).
-	ListedOnly    map[string]bool `protobuf:"bytes,2,rep,name=listed_only,json=listedOnly,proto3" json:"listed_only,omitempty" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"varint,2,opt,name=value"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	// Reach only the listed hosts (the model APIs, code hosts, registries and a schedule's grant).
+	OnlyListedHosts bool `protobuf:"varint,3,opt,name=only_listed_hosts,json=onlyListedHosts,proto3" json:"only_listed_hosts,omitempty"`
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
 }
 
 func (x *NetworkSettings) Reset() {
@@ -789,11 +780,11 @@ func (x *NetworkSettings) GetBlocked() []string {
 	return nil
 }
 
-func (x *NetworkSettings) GetListedOnly() map[string]bool {
+func (x *NetworkSettings) GetOnlyListedHosts() bool {
 	if x != nil {
-		return x.ListedOnly
+		return x.OnlyListedHosts
 	}
-	return nil
+	return false
 }
 
 // CoordinatorHost is one entry in the coordinator's ordered host list.
@@ -870,7 +861,7 @@ const file_protocol_v1_settings_proto_rawDesc = "" +
 	"\x02id\x18\x01 \x01(\tR\x02id\"4\n" +
 	"\x06Agents\x12*\n" +
 	"\x06agents\x18\x01 \x03(\v2\x12.protocol.v1.AgentR\x06agents\"\r\n" +
-	"\vSettingsGet\"\x9a\a\n" +
+	"\vSettingsGet\"\xd5\x05\n" +
 	"\bSettings\x12I\n" +
 	"\x11coordinator_hosts\x18\x01 \x03(\v2\x1c.protocol.v1.CoordinatorHostR\x10coordinatorHosts\x12A\n" +
 	"\x1dmax_parallel_per_subscription\x18\x02 \x01(\x05R\x1amaxParallelPerSubscription\x12-\n" +
@@ -881,23 +872,16 @@ const file_protocol_v1_settings_proto_rawDesc = "" +
 	"\x17switch_back_after_reset\x18\a \x01(\bR\x14switchBackAfterReset\x12\x1d\n" +
 	"\n" +
 	"brief_time\x18\b \x01(\tR\tbriefTime\x12!\n" +
-	"\fbrief_topics\x18\t \x03(\tR\vbriefTopics\x12*\n" +
-	"\x11approve_prod_with\x18\n" +
-	" \x01(\tR\x0fapproveProdWith\x12,\n" +
+	"\fbrief_topics\x18\t \x03(\tR\vbriefTopics\x12,\n" +
 	"\x12approvals_on_phone\x18\v \x01(\bR\x10approvalsOnPhone\x12\x1f\n" +
 	"\vquiet_hours\x18\f \x01(\tR\n" +
-	"quietHours\x12I\n" +
-	"\fenv_defaults\x18\r \x03(\v2&.protocol.v1.Settings.EnvDefaultsEntryR\venvDefaults\x12\x1c\n" +
-	"\tonboarded\x18\x0e \x01(\bR\tonboarded\x12F\n" +
-	"\venv_inbound\x18\x0f \x03(\v2%.protocol.v1.Settings.EnvInboundEntryR\n" +
-	"envInbound\x126\n" +
-	"\anetwork\x18\x10 \x01(\v2\x1c.protocol.v1.NetworkSettingsR\anetwork\x1a>\n" +
-	"\x10EnvDefaultsEntry\x12\x10\n" +
-	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
-	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\x1a=\n" +
-	"\x0fEnvInboundEntry\x12\x10\n" +
-	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
-	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\"-\n" +
+	"quietHours\x12\x1c\n" +
+	"\tonboarded\x18\x0e \x01(\bR\tonboarded\x126\n" +
+	"\anetwork\x18\x10 \x01(\v2\x1c.protocol.v1.NetworkSettingsR\anetwork\x12\x1d\n" +
+	"\n" +
+	"agent_mode\x18\x11 \x01(\tR\tagentMode\x12\x18\n" +
+	"\ainbound\x18\x12 \x01(\tR\ainboundJ\x04\b\n" +
+	"\x10\vJ\x04\b\r\x10\x0eJ\x04\b\x0f\x10\x10R\x11approve_prod_withR\fenv_defaultsR\venv_inbound\"-\n" +
 	"\fBackupKeySet\x12\x1d\n" +
 	"\n" +
 	"public_key\x18\x01 \x01(\tR\tpublicKey\"\f\n" +
@@ -920,14 +904,10 @@ const file_protocol_v1_settings_proto_rawDesc = "" +
 	"\rBackupRestore\x12\x18\n" +
 	"\aproject\x18\x01 \x01(\tR\aproject\x12\x18\n" +
 	"\amachine\x18\x02 \x01(\tR\amachine\x12\x10\n" +
-	"\x03key\x18\x03 \x01(\fR\x03key\"\xb9\x01\n" +
+	"\x03key\x18\x03 \x01(\fR\x03key\"j\n" +
 	"\x0fNetworkSettings\x12\x18\n" +
-	"\ablocked\x18\x01 \x03(\tR\ablocked\x12M\n" +
-	"\vlisted_only\x18\x02 \x03(\v2,.protocol.v1.NetworkSettings.ListedOnlyEntryR\n" +
-	"listedOnly\x1a=\n" +
-	"\x0fListedOnlyEntry\x12\x10\n" +
-	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
-	"\x05value\x18\x02 \x01(\bR\x05value:\x028\x01\"b\n" +
+	"\ablocked\x18\x01 \x03(\tR\ablocked\x12*\n" +
+	"\x11only_listed_hosts\x18\x03 \x01(\bR\x0fonlyListedHostsJ\x04\b\x02\x10\x03R\vlisted_only\"b\n" +
 	"\x0fCoordinatorHost\x12\x18\n" +
 	"\aharness\x18\x01 \x01(\tR\aharness\x12\x14\n" +
 	"\x05model\x18\x02 \x01(\tR\x05model\x12\x19\n" +
@@ -945,7 +925,7 @@ func file_protocol_v1_settings_proto_rawDescGZIP() []byte {
 	return file_protocol_v1_settings_proto_rawDescData
 }
 
-var file_protocol_v1_settings_proto_msgTypes = make([]protoimpl.MessageInfo, 17)
+var file_protocol_v1_settings_proto_msgTypes = make([]protoimpl.MessageInfo, 14)
 var file_protocol_v1_settings_proto_goTypes = []any{
 	(*AgentList)(nil),       // 0: protocol.v1.AgentList
 	(*AgentSet)(nil),        // 1: protocol.v1.AgentSet
@@ -961,25 +941,19 @@ var file_protocol_v1_settings_proto_goTypes = []any{
 	(*BackupRestore)(nil),   // 11: protocol.v1.BackupRestore
 	(*NetworkSettings)(nil), // 12: protocol.v1.NetworkSettings
 	(*CoordinatorHost)(nil), // 13: protocol.v1.CoordinatorHost
-	nil,                     // 14: protocol.v1.Settings.EnvDefaultsEntry
-	nil,                     // 15: protocol.v1.Settings.EnvInboundEntry
-	nil,                     // 16: protocol.v1.NetworkSettings.ListedOnlyEntry
-	(*Agent)(nil),           // 17: protocol.v1.Agent
+	(*Agent)(nil),           // 14: protocol.v1.Agent
 }
 var file_protocol_v1_settings_proto_depIdxs = []int32{
-	17, // 0: protocol.v1.AgentSet.agent:type_name -> protocol.v1.Agent
-	17, // 1: protocol.v1.Agents.agents:type_name -> protocol.v1.Agent
+	14, // 0: protocol.v1.AgentSet.agent:type_name -> protocol.v1.Agent
+	14, // 1: protocol.v1.Agents.agents:type_name -> protocol.v1.Agent
 	13, // 2: protocol.v1.Settings.coordinator_hosts:type_name -> protocol.v1.CoordinatorHost
-	14, // 3: protocol.v1.Settings.env_defaults:type_name -> protocol.v1.Settings.EnvDefaultsEntry
-	15, // 4: protocol.v1.Settings.env_inbound:type_name -> protocol.v1.Settings.EnvInboundEntry
-	12, // 5: protocol.v1.Settings.network:type_name -> protocol.v1.NetworkSettings
-	9,  // 6: protocol.v1.Backups.backups:type_name -> protocol.v1.Backup
-	16, // 7: protocol.v1.NetworkSettings.listed_only:type_name -> protocol.v1.NetworkSettings.ListedOnlyEntry
-	8,  // [8:8] is the sub-list for method output_type
-	8,  // [8:8] is the sub-list for method input_type
-	8,  // [8:8] is the sub-list for extension type_name
-	8,  // [8:8] is the sub-list for extension extendee
-	0,  // [0:8] is the sub-list for field type_name
+	12, // 3: protocol.v1.Settings.network:type_name -> protocol.v1.NetworkSettings
+	9,  // 4: protocol.v1.Backups.backups:type_name -> protocol.v1.Backup
+	5,  // [5:5] is the sub-list for method output_type
+	5,  // [5:5] is the sub-list for method input_type
+	5,  // [5:5] is the sub-list for extension type_name
+	5,  // [5:5] is the sub-list for extension extendee
+	0,  // [0:5] is the sub-list for field type_name
 }
 
 func init() { file_protocol_v1_settings_proto_init() }
@@ -994,7 +968,7 @@ func file_protocol_v1_settings_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_protocol_v1_settings_proto_rawDesc), len(file_protocol_v1_settings_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   17,
+			NumMessages:   14,
 			NumExtensions: 0,
 			NumServices:   0,
 		},

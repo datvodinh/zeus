@@ -3,7 +3,7 @@ import CoreFFI
 import DesignSystem
 import SwiftUI
 
-/// A computer that asks to join (component 52): its name and system, its environment, and one row for its agents.
+/// A computer that asks to join (component 52): its name and system, and one row for its agents.
 struct ApproveGroups: View {
     let machine: MachineVm
     @Bindable var draft: ApproveDraft
@@ -24,18 +24,10 @@ struct ApproveGroups: View {
                 Sep()
                 ToggleCell(label: "Runs Threads", isOn: $draft.runsThreads, id: "approve-runs-threads")
             }
-            // A computer that runs coordinators only has no environment or agents to choose.
-            Group {
-                VStack(alignment: .leading, spacing: 0) {
-                    Header(text: "Environment")
-                    FormSegments(
-                        id: "approve-env", options: [("dev", "Dev"), ("staging", "Staging"), ("prod", "Prod")],
-                        selection: $draft.env)
-                }
-                Group2 {
-                    Cell("Agents", action: agents) { ApproveCount(on: chosen, of: offered.count) }
-                        .accessibilityIdentifier("approve-agents")
-                }
+            // A computer that runs coordinators only has no agents to choose.
+            Group2 {
+                Cell("Agents", action: agents) { ApproveCount(on: chosen, of: offered.count) }
+                    .accessibilityIdentifier("approve-agents")
             }
             .opacity(draft.runsThreads ? 1 : 0.4)
             .disabled(!draft.runsThreads)

@@ -158,7 +158,7 @@ export type ApprovalResolve = Message<"protocol.v1.ApprovalResolve"> & {
   scope: string;
 
   /**
-   * For scope always: the rule sheet (pattern, agent, environment, expiry). Empty fields use the item's own.
+   * For scope always: the rule sheet (pattern, agent, expiry). Empty fields use the item's own.
    *
    * @generated from field: protocol.v1.RuleInfo rule = 4;
    */

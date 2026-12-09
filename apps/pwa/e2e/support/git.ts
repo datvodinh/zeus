@@ -93,6 +93,6 @@ export const refund = (over: Partial<FakePull> = {}): FakePull => ({
 export async function gitProject(broker: Broker): Promise<string> {
   const p = await broker.project("Billing web", { repository: "acme/web", makeRepository: false });
   await broker.coordinator(gitCoordinator);
-  await broker.machine("linux-01", gitWorker, "dev", [], false, [], ["claude-code"], "", ["acme/web"]);
+  await broker.machine("linux-01", gitWorker, [], false, [], ["claude-code"], "", ["acme/web"]);
   return p;
 }

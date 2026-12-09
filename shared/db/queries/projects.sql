@@ -15,7 +15,7 @@ SELECT memory FROM projects WHERE id = $1;
 UPDATE projects SET memory = $2 WHERE id = $1;
 
 -- name: CreateProjectScoped :one
-INSERT INTO projects (id, name, instructions, repos, machines, env, session_visibility, icon, color, avatar, repository) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11) RETURNING *;
+INSERT INTO projects (id, name, instructions, repos, machines, session_visibility, icon, color, avatar, repository) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) RETURNING *;
 
 -- name: CountActiveThreads :many
 SELECT project_id, count(*)::int AS active FROM threads WHERE in_turn GROUP BY project_id;
@@ -30,7 +30,7 @@ WHERE t.project_id = $1 AND e.id LIKE 'out:%'
 ORDER BY e.ts DESC LIMIT 500;
 
 -- name: UpdateProject :one
-UPDATE projects SET name = $2, instructions = $3, repos = $4, machines = $5, env = $6, session_visibility = $7, icon = $8, color = $9
+UPDATE projects SET name = $2, instructions = $3, repos = $4, machines = $5, session_visibility = $6, icon = $7, color = $8
 WHERE id = $1 RETURNING *;
 
 -- name: ProjectAvatars :many

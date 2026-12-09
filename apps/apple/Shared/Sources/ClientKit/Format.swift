@@ -74,10 +74,6 @@ public enum Fmt {
         return m >= 60 ? "\(Int((Double(m) / 60).rounded())) h left" : "\(m) min left"
     }
 
-    public static let envWord = ["dev": "Dev", "staging": "Staging", "prod": "Prod"]
-
-    public static func env(_ e: String) -> String { envWord[e] ?? e }
-
     public static let harnessNames = [
         "claude-code": "Claude Code",
         "codex": "Codex",

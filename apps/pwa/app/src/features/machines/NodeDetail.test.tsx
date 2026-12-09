@@ -105,21 +105,6 @@ test.each([
   expect(projectsCell()).toBe(want);
 });
 
-test("changing the environment sends an update that keeps the node's agents", async () => {
-  const { client, user } = show(node({ harnesses: ["script"] }));
-  await user.selectOptions(screen.getByTestId("machine-env"), "staging");
-  expect(client.sentOf("machineDecide")).toEqual([
-    { machine: "n1", decision: "update", env: "staging", harnesses: ["script"] },
-  ]);
-});
-
-test("a refused environment change is told in a toast", async () => {
-  const client = new FakeClient().fail("machineDecide", "denied", "Not allowed");
-  const { user } = show(node(), { client });
-  await user.selectOptions(screen.getByTestId("machine-env"), "prod");
-  await waitFor(() => expect(toast).toHaveBeenCalledWith("Not allowed"));
-});
-
 test("Remove asks first, then revokes the node and returns to Machines", async () => {
   const { client, user } = show();
   await user.click(screen.getByTestId("remove"));
@@ -128,8 +113,6 @@ test("Remove asks first, then revokes the node and returns to Machines", async (
   await user.click(screen.getByTestId("remove"));
   expect(screen.getByTestId("remove-confirm").textContent).toBe("Remove DB");
   await user.click(screen.getByTestId("remove-confirm"));
-  expect(client.sentOf("machineDecide")).toEqual([
-    { machine: "n1", decision: "revoke", env: "", harnesses: [] },
-  ]);
+  expect(client.sentOf("machineDecide")).toEqual([{ machine: "n1", decision: "revoke", harnesses: [] }]);
   await waitFor(() => expect(location.pathname).toBe("/machines"));
 });

@@ -59,14 +59,14 @@ func TestMachinePBShowsTheRowAndItsFacts(t *testing.T) {
 	seen := time.UnixMilli(1_700_000_000_000)
 	last := time.UnixMilli(1_700_000_500_000)
 	m := store.Machine{
-		ID: "m_1", Name: "box", Role: "computer", Env: "prod", Os: "linux", Arch: "arm64", Status: "approved", Version: "1.2.3",
+		ID: "m_1", Name: "box", Role: "computer", Os: "linux", Arch: "arm64", Status: "approved", Version: "1.2.3",
 		LastSeen: pgval.Tsz(seen), Allowed: []string{"codex"},
 		Facts: []byte(`{"apps":["chrome"],"harnesses":["claude-code","codex","script"],"repos":["acme/api"],"sandbox":true,
 			"desktops":true,"hostScripts":true,"hostScreen":true,"hostOn":true,"agentsOnHost":true,"editor":true,
 			"description":"the build box","labels":["team=infra"],"hardware":{"cpu":"M4","cores":10}}`),
 	}
 	got := machinePB(m, true, 0, pgval.Tsz(last))
-	if got.Id != "m_1" || got.Name != "box" || got.Role != "computer" || got.Env != "prod" || got.Os != "linux" || got.Arch != "arm64" ||
+	if got.Id != "m_1" || got.Name != "box" || got.Role != "computer" || got.Os != "linux" || got.Arch != "arm64" ||
 		got.Status != "approved" || got.Version != "1.2.3" {
 		t.Fatalf("the row is shown as %v", got)
 	}

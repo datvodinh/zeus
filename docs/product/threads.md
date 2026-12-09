@@ -53,7 +53,7 @@ What reaches you from a thread is a question (contract 16), never a request to a
 - **One item, three places.** `question.asked` with id `q:<id>` on `chat:<project>`, `thread:<id>` and `inbox`;
   `question.answer {id, answers[{chosen[], text}], from: chat | inbox | thread}` from any of them; the first answer
   wins and `question.answered` folds every copy (with `answered_from` and `answered_by`). `question.list` returns the
-  open ones. Allowing a production confirmation needs the passkey.
+  open ones.
 - **Asking doesn't stop the work.** `ask_user` waits up to 2 minutes (`-question-wait`) and returns the answers, or
   `{pending: true}`; the agent goes on with what does not depend on it, and the later answer reaches the thread as your
   message (trust `human`). A thread is `needs_you` only when its turn ended with a question open. Resolving a thread
@@ -124,7 +124,7 @@ both open one page (contract 21). Code: `project/forge/`, requests in `project/s
 - **Merge.** `pr.merge {head_sha}` is an app request only, and the only way into the default branch. The broker asks GitHub first and refuses with a reason when
   the pull request is not open (`not_open`), a check failed or runs (`checks_failed`, `checks_running`), the head is not
   the one you looked at (`head_moved`), or GitHub says no (`blocked`). With checks `unknown` GitHub's own branch rules
-  decide. A production project needs a fresh step-up. Merges and refusals are audited.
+  decide. Merges and refusals are audited.
 - **A thread's changes.** When a turn is saved, the daemon counts the work against the commit the thread started from
   (`Thread.changes`) and puts the files, with secrets redacted, in the checkpoint as `changes.json`. `thread.diff` asks
   the thread's computer (`DiffGet`, answered with `DiffReport` within 20 s) and falls back to that file, so the page
@@ -158,13 +158,13 @@ the run's `ScreenInfo` (`step_label`, `step_index`) for the live screen's captio
 The coordinator states **needs**; `project/placement` (pure) picks the machine and harness.
 
 ```
-needs = { kind: computer|code|capability, os?: macos|linux|windows, apps?: [...], env: dev|staging|prod,
+needs = { kind: computer|code|capability, os?: macos|linux|windows, apps?: [...],
           repo?: owner/name, secrets?: [...], prefer?: [machine names], runtime?: sandbox|host }
 ```
 
 **Filter:** approved and online; role fits the kind (`code` work runs on `code` or `computer` machines, `computer`
-work only on `computer`, `capability` only on nodes); allowed for the project (`Project.machines`, empty = all) and
-environment; OS and apps match; holds every named secret (a credential counts as held on every machine its scope
+work only on `computer`, `capability` only on nodes); allowed for the project (`Project.machines`, empty = all); OS
+and apps match; holds every named secret (a credential counts as held on every machine its scope
 allows); has a harness that is allowed there, matches the thread's fixed harness if any, and has room (parallel cap,
 the meter of what that computer runs it on not at its limit, spend cap on a key); Gemini CLI and the computer-use
 agent only where the computer's sign-in row says it has their key ([agents.md](agents.md#what-the-broker-sees)); for
@@ -246,7 +246,7 @@ capability nodes appear as `n_<machine>` cards.
 
 | Tool | Does |
 | --- | --- |
-| `sessions_list` | Visible sessions with title, state, environment, kind. Visibility: `tree` (own thread tree), `env` (same environment, default) or `project` (`Project.session_visibility`) |
+| `sessions_list` | Visible sessions with title, state, kind. Visibility: `tree` (own thread tree) or `project` (the default, `Project.session_visibility`) |
 | `sessions_describe`, `sessions_history` | One session's details; its recent messages (cut at 4000 characters) |
 | `sessions_send` | `notify` (no reply, delivered at the next turn boundary), `ask` (reply expected; waits up to 300 s, else `pending` and a later `reply_to` message), `steer` (into the running turn; only the coordinator, the thread that started it or you) |
 | `sessions_spawn` | Start another thread ([limits below](#threads-that-start-threads)); the coordinator gets `thread.spawned` |
@@ -283,11 +283,11 @@ it runs, a grant and a policy:
 | --- | --- |
 | Trigger | `cron` (5 fields, in `tz`), `every` (`15m`, `6h`) or `at` (one RFC 3339 time) |
 | Action | `kind: agent` with a `goal` (opens a thread labeled "Scheduled · Every day 08:00"), or `kind: script` with a command run in the repo, a `timeout_s` (default 600) and a `runtime` |
-| Where | `env`, optionally a pinned `machine` |
+| Where | Any machine, or a pinned `machine` |
 | Grant | `secrets`, `egress` hosts, `commands` |
 | Policy | `overlap` (skip, queue, replace, allow), `catchup` (none, latest:1h, all:6h), `retries` on infrastructure failure (default 2), `notify` (always, on_failure, never, digest) |
 
-- A schedule is active as soon as it is made, in every environment, whoever made it; one the coordinator makes also
+- A schedule is active as soon as it is made, whoever made it; one the coordinator makes also
   shows in the project chat (`schedule.created` on `chat:<project>`), where you can pause it. An update keeps a paused
   schedule paused. Only you can delete one.
 - The broker ticks every second and claims due rows with `FOR UPDATE SKIP LOCKED`; runs due on the hour get up to a

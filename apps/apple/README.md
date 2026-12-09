@@ -75,9 +75,8 @@ Pro for words and Geist Mono (`App/Resources/Fonts`, OFL) only for numbers that 
     monochrome compositions picked by FNV-1a of the project id, the same every time); never a letter or a symbol.
     Running adds a pulsing dot in the corner. Needs you dims the cover to 55% under a white plate with the ask and a
     count. A project opens with a zoom from its cover.
-  - **Inbox**: Production, Staging, Sign-ins, Messages and Dev (Approve All), each row with Deny and Approve in
-    place. Production Approve carries the Face ID glyph and asks for Face ID unless Account turns it off
-    (`approveProdWith`). A tap elsewhere on a row opens the approval sheet.
+  - **Inbox**: one column, the open questions under Needs you, then Setup, each row with Deny and Approve in place;
+    approving asks for no Face ID. A swipe left deletes an item. A tap elsewhere on a row opens the approval sheet.
   - **Schedules**: the Agenda (failed runs and schedules waiting for approval pinned white, then Now, Later today,
     Tomorrow, with today's successes folded into one line); the list button on the left pushes All Schedules (by
     project). New Schedule is a sheet with one big field, repeat chips, Time, Project, Notify and Advanced.
@@ -85,7 +84,7 @@ Pro for words and Geist Mono (`App/Resources/Fonts`, OFL) only for numbers that 
     pages, then the machine tiles; an idle tile shows the machine's generated art. Agents opens on the subscription
     meters, then each agent with the machines it runs on, then one Coordinator row (its order and when it switches)
     that opens the hosts and the switch toggles. A computer's page shows its busiest desktop live, then Screen (the
-    desktops grid), Threads here, Agents and Details (environment, leases, scripts, Remove). The Control view owns the
+    desktops grid), Threads here, Agents and Details (leases, scripts, Remove). The Control view owns the
     whole screen (no back button: Hand Back leaves it).
   - Schedule times are 24-hour and set in Geist Mono (`Theme.timed`): "Every day 08:00", "Next run Tomorrow 08:00",
     quiet hours "22:00–07:00". A schedule's detail has its name centered in the nav row and Edit on the right.
@@ -101,9 +100,8 @@ Pro for words and Geist Mono (`App/Resources/Fonts`, OFL) only for numbers that 
   feed; the keyboard never shrinks it. Before a first frame the tile breathes at the same size (`FrameSkeleton`); a
   failed or done thread shows its last frame at 45%. A short thread sits at the top (Plan, then the transcript); chat
   sits at the bottom.
-- The approval sheet fits its content: the label line ("Production · Billing web", "Expires" and the time in mono),
-  the amount or the action at 28, what it does, the code block, Thread and Machine, then Deny and Approve. Only Dev
-  adds the quiet "Always Allow in \<project\>".
+- The approval sheet fits its content: the label line ("Billing web", "Expires" and the time in mono), the amount or
+  the action at 28, what it does, the code block, Thread and Machine, then Deny and Approve.
 - Approve turns into the "Approved · Undo" capsule for 5 s before it is sent; decided rows keep their full height in
   text3 with the result line where the buttons were, and collapse together once 5 s pass without a touch. The lock-screen notification has Approve and Deny for approvals
   that need no step-up.
@@ -225,7 +223,7 @@ gets a 4 s recording of the iPhone simulator (`PThreadLive.mov`, `PProjectsLoadi
 (`P…` for iPhone, `D…` for iPad) and the `shots` artifact holds them, exported from the result bundles. Nothing in
 this run touches the Mac's own screen. The seed matches the boards: two projects, one machine that reports two
 repositories, and Claude and GitHub connected during onboarding. `ShotsTests` captures the design system's boards by
-name (Projects, Search, ProjectChat, PanelThreads, Thread, Inbox, ProductionApproval, DevApproval, Approved, Agenda,
+name (Projects, Search, ProjectChat, PanelThreads, Thread, Inbox, Approved, Agenda,
 SchedulesAll, Schedule, SchedulePaused, NewSchedule, Machines, Agents, Credentials, Account); `StatesShotsTests` the
 loading, empty, offline and failure states; `AddMachineShotsTests` pairing a computer, at the default and the largest
 Text size.

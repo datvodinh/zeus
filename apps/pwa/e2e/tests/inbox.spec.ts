@@ -1,5 +1,5 @@
 import { coordinator, worker } from "../support/scenarios.ts";
-import { expect, startThread, test, virtualPasskey } from "../support/stack.ts";
+import { expect, startThread, test } from "../support/stack.ts";
 
 test("a push to main confirms: Allow and Don't allow in the thread, the Inbox row with Undo, and the thread goes on", async ({
   app,
@@ -22,7 +22,7 @@ test("a push to main confirms: Allow and Don't allow in the thread, the Inbox ro
   await expect(app.getByTestId("inbox-question")).toContainText("git push origin main");
   await row.click();
   const d = app.getByTestId("approval-detail");
-  await expect(d.getByTestId("action-hero")).toContainText("Development");
+  await expect(d.getByTestId("action-hero")).toContainText("Claude Code");
   await expect(d.getByTestId("action-hero")).toContainText("git push origin main");
   await expect(d.getByTestId("action-hero")).toContainText("Push the branch");
 
@@ -69,48 +69,9 @@ test("Don't allow from the thread folds the Inbox row; a push to main can't be a
   await expect(app.getByTestId("always-allow")).toHaveCount(0);
 });
 
-test("production needs Hold to Approve and the passkey", async ({ app, broker, page }) => {
-  const p = await broker.project("Payments", { env: "prod" });
-  await broker.coordinator(coordinator);
-  await broker.machine("prod-01", worker, "prod");
-  const pk = await virtualPasskey(page);
-  // Add this browser's passkey (Settings, Accounts).
-  await app.goto(`${broker.url}/settings/accounts`);
-  await app.getByTestId("add-passkey").click();
-  // The owner already has a passkey, so this one adds to it (recovery codes come with the first only).
-  await expect(app.getByTestId("settings-accounts")).toContainText("2 passkeys");
-  expect(await pk.count()).toBe(1);
-
-  await startThread(app, broker, p, "start: push to prod");
-  await app.goto(`${broker.url}/inbox`);
-  await expect(app.getByTestId("inbox-question")).toContainText("Payments · start: push to prod");
-  await app.getByTestId("inbox-row").first().click();
-  await expect(app.getByTestId("approval-detail").getByTestId("action-hero")).toContainText("Production");
-  await expect(app.getByTestId("approve")).toHaveCount(0);
-  await expect(app.getByTestId("always-allow")).toHaveCount(0);
-  const hold = app.getByTestId("hold-to-approve");
-  // A tap is not enough.
-  await hold.click();
-  await expect(hold).toBeVisible();
-  // Holding fills the button, then the passkey confirms.
-  const box = await hold.boundingBox();
-  if (!box) throw new Error("no hold button");
-  await app.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
-  await app.mouse.down();
-  await expect(hold).toContainText("Keep Holding");
-  await app.waitForTimeout(1100);
-  await app.mouse.up();
-  await expect(app.getByTestId("toast")).toContainText("Approved");
-  await expect(app.getByTestId("inbox-row")).toHaveCount(0);
-  await expect(app.getByTestId("inbox-badge")).toHaveCount(0, { timeout: 15_000 });
-  await app.goto(`${broker.url}/p/${p}`);
-  await app.getByTestId("thread-chip").first().click();
-  await expect(app.getByTestId("agent-text").last()).toHaveText("Pushed.", { timeout: 30_000 });
-});
-
 test("Sign In: a computer's ChatGPT code with Open, gone once you sign in", async ({ app, broker }) => {
   await broker.project("Signing in");
-  await broker.machine("linux-07", '{"rules":[]}', "dev", [], false, ["FAKE_CODEX_SIGNED_OUT=1"]);
+  await broker.machine("linux-07", '{"rules":[]}', [], false, ["FAKE_CODEX_SIGNED_OUT=1"]);
   await app.goto(`${broker.url}/inbox`);
   // A sign-in to finish waits under Setup.
   const group = app.getByTestId("inbox-group-setup");
@@ -136,15 +97,7 @@ test("a Codex thread waiting on the computer's sign-in opens it from the chat ca
 }) => {
   const p = await broker.project("Codex web");
   await broker.coordinator(coordinator);
-  await broker.machine(
-    "linux-08",
-    worker,
-    "dev",
-    [],
-    false,
-    ["FAKE_CODEX_SIGNED_OUT=1"],
-    ["claude-code", "codex"],
-  );
+  await broker.machine("linux-08", worker, [], false, ["FAKE_CODEX_SIGNED_OUT=1"], ["claude-code", "codex"]);
   await app.goto(`${broker.url}/p/${p}`);
   const box = app.getByRole("textbox", { name: "Message" });
   await box.fill("start: codex build");

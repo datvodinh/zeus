@@ -65,20 +65,6 @@ describe("the list on a phone", () => {
     expect(location.pathname).toBe(path);
   });
 
-  test("the production switch says Face ID and saves hold or hold with the passkey", async () => {
-    const client = show();
-    const sw = await screen.findByRole("switch", { name: "Face ID for production" });
-    expect(sw.getAttribute("aria-checked")).toBe("true");
-    await userEvent.click(sw);
-    await waitFor(() => expect(sw.getAttribute("aria-checked")).toBe("false"));
-    expect(client.sentOf("settingsSet")[0]).toMatchObject({
-      approveProdWith: "hold",
-      timeZone: "Europe/Paris",
-    });
-    await userEvent.click(sw);
-    await waitFor(() => expect(client.sentOf("settingsSet")[1]?.approveProdWith).toBe("hold_passkey"));
-  });
-
   test("quiet hours offer Off and the three spans, plus one saved from elsewhere", async () => {
     const client = show({}, { client: settingsClient({ quietHours: "20:00-06:00" }) });
     const quiet = await screen.findByLabelText<HTMLSelectElement>("Quiet hours");
@@ -93,14 +79,15 @@ describe("the list on a phone", () => {
     await waitFor(() => expect(client.sentOf("settingsSet")[0]?.quietHours).toBe("22:00-07:00"));
   });
 
-  test("a refused save is said in a toast and the switch stays as it was", async () => {
+  test("a refused save is said in a toast and the setting stays as it was", async () => {
     show({}, { client: settingsClient().fail("settingsSet", "denied", "Only the owner changes settings") });
-    const sw = await screen.findByRole("switch", { name: "Face ID for production" });
-    await userEvent.click(sw);
+    const quiet = await screen.findByLabelText<HTMLSelectElement>("Quiet hours");
+    const was = quiet.value;
+    await userEvent.selectOptions(quiet, "22:00-07:00");
     await waitFor(() =>
       expect(screen.getByTestId("toast").textContent).toBe("Only the owner changes settings"),
     );
-    expect(sw.getAttribute("aria-checked")).toBe("true");
+    expect(quiet.value).toBe(was);
   });
 
   test("Sign Out ends the session and leaves for the start page", async () => {
@@ -121,9 +108,9 @@ describe("the list on a phone", () => {
 });
 
 describe("the list in the wide window", () => {
-  test("leaves Machines, Agents and Credentials to the sidebar and says Touch ID", async () => {
+  test("leaves Machines, Agents and Credentials to the sidebar", async () => {
     show({}, { wide: true });
-    expect(await screen.findByRole("switch", { name: "Touch ID for production" })).toBeTruthy();
+    expect(await screen.findByLabelText("Quiet hours")).toBeTruthy();
     expect(screen.queryByTestId("go-machines")).toBeNull();
     expect(screen.queryByTestId("go-agents")).toBeNull();
     expect(screen.queryByTestId("go-credentials")).toBeNull();

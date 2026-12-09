@@ -23,7 +23,7 @@ func TestMachineCAKeyMovesToOpenBao(t *testing.T) {
 	app.Subscribe("fleet")
 	b.Pair(app, stack.MachineOpts{Name: "before", Role: "code"})
 	id := machineNamed(t, app, "before")
-	pr := app.Do(&pb.Request_ProjectCreate{ProjectCreate: &pb.ProjectCreate{Repository: stack.NewRepository("project"), MakeRepository: true, Name: "Billing", Env: "dev", CoordinatorMachine: id}}).GetProject().GetProject()
+	pr := app.Do(&pb.Request_ProjectCreate{ProjectCreate: &pb.ProjectCreate{Repository: stack.NewRepository("project"), MakeRepository: true, Name: "Billing", CoordinatorMachine: id}}).GetProject().GetProject()
 	answers := func(app *stack.App, project, machine string) {
 		t.Helper()
 		stack.Eventually(t, 30*time.Second, "the computer answers a relayed call", func() bool {
@@ -62,7 +62,7 @@ func TestMachineCAKeyMovesToOpenBao(t *testing.T) {
 	// A computer pairs with no key file anywhere.
 	b.Pair(app, stack.MachineOpts{Name: "after", Role: "code"})
 	after := machineNamed(t, app, "after")
-	pr2 := app.Do(&pb.Request_ProjectCreate{ProjectCreate: &pb.ProjectCreate{Repository: stack.NewRepository("project"), MakeRepository: true, Name: "Ledger", Env: "dev", CoordinatorMachine: after}}).GetProject().GetProject()
+	pr2 := app.Do(&pb.Request_ProjectCreate{ProjectCreate: &pb.ProjectCreate{Repository: stack.NewRepository("project"), MakeRepository: true, Name: "Ledger", CoordinatorMachine: after}}).GetProject().GetProject()
 	answers(app, pr2.Id, after)
 	if _, err := os.Stat(keyFile); !os.IsNotExist(err) {
 		t.Fatalf("with OpenBao no key file comes back: %v", err)
@@ -84,7 +84,7 @@ func TestMachineCAKeyIsMadeInOpenBao(t *testing.T) {
 	}
 	b.Pair(app, stack.MachineOpts{Name: "linux-1", Role: "code"})
 	id := machineNamed(t, app, "linux-1")
-	pr := app.Do(&pb.Request_ProjectCreate{ProjectCreate: &pb.ProjectCreate{Repository: stack.NewRepository("project"), MakeRepository: true, Name: "Billing", Env: "dev", CoordinatorMachine: id}}).GetProject().GetProject()
+	pr := app.Do(&pb.Request_ProjectCreate{ProjectCreate: &pb.ProjectCreate{Repository: stack.NewRepository("project"), MakeRepository: true, Name: "Billing", CoordinatorMachine: id}}).GetProject().GetProject()
 	if got := app.Do(hostInfo(pr.Id)).GetRelayResult().GetHostInfo().GetMachine(); got != id {
 		t.Fatalf("the computer should answer for itself: %q", got)
 	}

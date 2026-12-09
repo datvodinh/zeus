@@ -31,7 +31,7 @@ func exec(t *testing.T, pool *pgxpool.Pool, sql string, args ...any) {
 func seed(t *testing.T, pool *pgxpool.Pool) {
 	t.Helper()
 	exec(t, pool, `INSERT INTO projects (id, name) VALUES ('p1', 'One'), ('p2', 'Two')`)
-	exec(t, pool, `INSERT INTO machines (id, name, role, env, public_key, status) VALUES ('m1', 'mac', 'code', 'dev', 'k', 'approved')`)
+	exec(t, pool, `INSERT INTO machines (id, name, role, public_key, status) VALUES ('m1', 'mac', 'code', 'k', 'approved')`)
 	exec(t, pool, `INSERT INTO threads (id, project_id, title, goal, state) VALUES ('t1', 'p1', 'Fix', 'g', 'done'), ('t2', 'p2', 'Other', 'g', 'done')`)
 	exec(t, pool, `INSERT INTO runs (id, thread_id, machine_id, state, harness, model) VALUES ('r1', 't1', 'm1', 'done', 'codex', 'm'), ('r2', 't2', 'm1', 'done', 'codex', 'm')`)
 	exec(t, pool, `INSERT INTO project_files (project_id, path, blob, size, sha256, actor) VALUES ('p1', 'notes.md', 'f-notes', 3, 'a', 'human'), ('p2', 'other.md', 'f-other', 3, 'b', 'human')`)
@@ -91,7 +91,7 @@ func TestExportThenImportCarriesTheProjectAndOnlyIt(t *testing.T) {
 	from, to := dbtest.Pool(t), dbtest.Pool(t)
 	seed(t, from)
 	// The run points at a computer, which is the control side's and is at the other end already.
-	exec(t, to, `INSERT INTO machines (id, name, role, env, public_key, status) VALUES ('m1', 'mac', 'code', 'dev', 'k', 'approved')`)
+	exec(t, to, `INSERT INTO machines (id, name, role, public_key, status) VALUES ('m1', 'mac', 'code', 'k', 'approved')`)
 	before, err := Mark(context.Background(), from, "p1")
 	if err != nil {
 		t.Fatal(err)

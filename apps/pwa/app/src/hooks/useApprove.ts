@@ -8,7 +8,6 @@ export interface WaitingMachine {
   os: string;
   arch: string;
   harnesses: string[];
-  env: string;
 }
 
 function offeredBy(m: WaitingMachine): string[] {
@@ -17,13 +16,12 @@ function offeredBy(m: WaitingMachine): string[] {
   );
 }
 
-/** What you choose for a computer that asks to join: its environment and agents, and whether Agents is open. */
+/** What you choose for a computer that asks to join: its agents, and whether Agents is open. */
 export function useApprove(machine: WaitingMachine | undefined, onApproved?: (name: string) => void) {
   const c = useClient();
-  const [env, setEnv] = useState("dev");
   const [on, setOn] = useState<string[]>([]);
   const [agents, setAgents] = useState(false);
-  // Off: the computer runs coordinators only, so its environment and agents don't apply.
+  // Off: the computer runs coordinators only, so its agents don't apply.
   const [threads, setThreads] = useState(true);
   const [err, setErr] = useState("");
   const id = machine?.id;
@@ -31,7 +29,6 @@ export function useApprove(machine: WaitingMachine | undefined, onApproved?: (na
     setAgents(false);
     setThreads(true);
     setErr("");
-    setEnv(machine?.env || "dev");
     setOn(machine ? offeredBy(machine).filter((h) => h !== "codex") : []);
     // oxlint-disable-next-line react-hooks/exhaustive-deps -- start over only when another computer asks
   }, [id]);
@@ -43,7 +40,6 @@ export function useApprove(machine: WaitingMachine | undefined, onApproved?: (na
       await c.request("machineDecide", {
         machine: machine.id,
         decision,
-        env: decision === "approve" ? env : "",
         harnesses: decision === "approve" ? offered.filter((h) => on.includes(h)) : [],
         role: decision === "approve" && !threads ? "coordinator" : "",
       });
@@ -57,8 +53,6 @@ export function useApprove(machine: WaitingMachine | undefined, onApproved?: (na
   };
   return {
     machine,
-    env,
-    setEnv,
     offered,
     on,
     toggle: (h: string, x: boolean) => setOn((was) => (x ? [...was, h] : was.filter((y) => y !== h))),

@@ -32,7 +32,7 @@ for (const mode of ["dark", "light"] as const) {
     await broker.project("Payments");
     await broker.coordinator(coordinator);
     await broker.machine("linux-02", worker);
-    await broker.machine("mac-studio", screenWorker, "dev");
+    await broker.machine("mac-studio", screenWorker);
     await app.emulateMedia({ colorScheme: mode });
     await app.goto(`${broker.url}/p/${p}`);
     const box = app.getByRole("textbox", { name: "Message" });

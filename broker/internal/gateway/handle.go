@@ -57,8 +57,8 @@ func (a *session) handle(ctx context.Context, req *pb.Request) (*pb.Response, er
 				return nil, err
 			}
 		}
-		if md.Decision == "update" || (md.Decision == "approve" && (md.Env != "" || md.Harnesses != nil)) {
-			if err := s.host.ScopeMachine(ctx, a.who, md.Machine, md.Env, md.Harnesses, md.HostScripts); err != nil {
+		if md.Decision == "update" || (md.Decision == "approve" && md.Harnesses != nil) {
+			if err := s.host.ScopeMachine(ctx, a.who, md.Machine, md.Harnesses, md.HostScripts); err != nil {
 				return nil, err
 			}
 			if md.Decision == "update" {

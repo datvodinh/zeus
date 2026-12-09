@@ -66,7 +66,7 @@ func generatedPath(p string) bool { return p == "README.md" || strings.HasPrefix
 func shaHex(b []byte) string { s := sha256.Sum256(b); return hex.EncodeToString(s[:]) }
 
 // generatedFiles renders memory/ (what the thread may see) and the README.md map of the folder.
-func (s *Service) generatedFiles(ctx context.Context, project string, t *store.Thread, stored []store.ProjectFile) map[string][]byte {
+func (s *Service) generatedFiles(ctx context.Context, project string, _ *store.Thread, stored []store.ProjectFile) map[string][]byte {
 	out := map[string][]byte{}
 	all, _ := s.q.ListMemory(ctx, store.ListMemoryParams{Project: project, Lim: 2000})
 	byFile := map[string]*strings.Builder{}
@@ -79,7 +79,7 @@ func (s *Service) generatedFiles(ctx context.Context, project string, t *store.T
 		b.WriteString(line)
 	}
 	for _, e := range all {
-		if e.Status != "active" || !s.host.MemoryVisible(e, t) {
+		if e.Status != "active" {
 			continue
 		}
 		file := "memory/knowledge.md"

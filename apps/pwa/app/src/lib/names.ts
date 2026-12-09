@@ -1,7 +1,3 @@
-export const envWord: Record<string, string> = { dev: "Dev", staging: "Staging", prod: "Prod" };
-
-export const envLong: Record<string, string> = { dev: "Development", staging: "Staging", prod: "Production" };
-
 export const harnessName: Record<string, string> = {
   "claude-code": "Claude Code",
   codex: "Codex",

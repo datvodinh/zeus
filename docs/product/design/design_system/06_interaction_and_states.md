@@ -35,8 +35,7 @@ The nav buttons stay where they are in every state.
 ## Approvals
 
 - Approvals never queue: offline, their buttons dim to 30%.
-- A production approval is Hold to Approve: the button fills while held, then Face ID or Touch ID. A dev approval
-  is a plain Approve.
+- An approval is a plain Approve; it asks for no passkey.
 - Approving shows an Undo toast. A refused approve or deny brings the row back and shows the failure with Retry
   for 4 s.
 - Approvals are answered only in the Inbox. A chat shows a read-only pointer to one.

@@ -17,7 +17,6 @@ const stripe = (over: Parameters<typeof credential>[0] = {}) =>
   credential({
     kind: "connection",
     name: "stripe",
-    env: "staging",
     provider: "stripe",
     machines: ["Studio"],
     agents: ["codex"],
@@ -89,7 +88,6 @@ test("saving sends the trimmed description, kept values empty, new ones filled, 
     {
       kind: "connection",
       name: "stripe",
-      env: "staging",
       provider: "stripe",
       value: "",
       expiresMs: 0n,

@@ -7,7 +7,7 @@ connection to your **broker**. You talk to one **coordinator** per project in a 
 ask into **threads**, and the broker's placement engine picks which computer and which agent (Claude Code, Codex,
 OpenCode, Gemini CLI, Grok Build, or the built-in computer-use agent) runs each one. You never pick a machine.
 
-Agents work on their own: policy allows by default, and only a short list of steps (production deploys, publishing,
+Agents work on their own: policy allows by default, and only a short list of steps (capability writes, publishing,
 pushing to a default branch) still confirms with you. What needs you, a question or one of those confirmations, lands
 in one **Inbox** for the whole workspace and inline in the chat it came from ([security.md](security.md#approvals-and-policy)).
 You can watch a computer-use run live and take over its screen. Threads can message each other, start
@@ -29,13 +29,13 @@ flowchart LR
 | Object | What it is | Where it lives |
 | --- | --- | --- |
 | Workspace | Everything one owner has: projects, machines, credentials, one Inbox | Its own schema, data folder, CA and vault key inside a broker |
-| Project | A goal with instructions, memory, one GitHub repository, allowed machines and an environment (`dev`, `staging`, `prod`). `project.create` makes one and needs the repository: one the broker's GitHub App reaches and may push to, or a new private one the App makes (`make_repository`); no two projects have the same one. `project.update` rewrites its settings (name, instructions, machines, environment, thread visibility, icon, color) with the same checks, and gives a project made before this rule its repository once | `projects` table; chat stream `chat:<project>` |
+| Project | A goal with instructions, memory, one GitHub repository, and allowed machines. `project.create` makes one and needs the repository: one the broker's GitHub App reaches and may push to, or a new private one the App makes (`make_repository`); no two projects have the same one. `project.update` rewrites its settings (name, instructions, machines, environment, thread visibility, icon, color) with the same checks, and gives a project made before this rule its repository once | `projects` table; chat stream `chat:<project>` |
 | Coordinator chat | You and the coordinator. The only place work starts | `chat:<project>` |
 | Thread | One unit of work with a title, goal, state, checklist, messages and outputs. Started by the coordinator | `threads` table; stream `thread:<id>` |
 | Run | One agent process for a thread on one machine. A thread has at most one live run | `runs` table; shown only in thread Details |
 | Machine | A paired computer with a role: `computer` (can drive a desktop), `code` (terminal agents only) or `capability` (answers typed commands) | `machines` table; stream `fleet` |
 | Agent | A harness and model config (which machines, how many in parallel). It runs on what each worker is signed in with | `settings`; Settings > Agents |
-| Credential | A sealed secret for an outside system: a connection (a description and several values, each reaching a run as its own variable), env var, SSH key, login, GitHub token. Scoped per environment, optionally per machine and agent. Never a model key or sign-in: those stay on the worker | `credentials` and `credential_values` tables, sealed by the vault |
+| Credential | A sealed secret for an outside system: a connection (a description and several values, each reaching a run as its own variable), env var, SSH key, login, GitHub token. Optionally scoped per machine and agent. Never a model key or sign-in: those stay on the worker | `credentials` and `credential_values` tables, sealed by the vault |
 | Approval | A normalized permission request from any run, decided by policy or by you in the Inbox | `approvals` table; stream `inbox` |
 | Schedule | A trigger (cron, every, once) plus an agent goal or a script, with a grant | `schedules`, `schedule_runs`; stream `schedules:<project>` |
 | Output | A file, pull request, screenshot or link a thread produced | Events; the Library |

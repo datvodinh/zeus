@@ -42,7 +42,7 @@ func TestRenderThenParseKeepsAnEntry(t *testing.T) {
 		{ID: "mem_abcdef123456", Kind: "fact", Subject: "deploy", Body: "Deploys go out on Friday.", Actor: "coordinator"},
 		{
 			ID: "mem_abcdef654321", Kind: "commitment", Subject: `say "hi": to #all`, Body: "Line one.\n\nLine three: with a colon.\n--- not a rule",
-			Pinned: true, Env: "prod", ExpiresAt: ts(when.Add(48 * time.Hour)), DueAt: ts(when), Actor: "human", ThreadID: "thr_1", Cite: `she said "ok"`,
+			Pinned: true, ExpiresAt: ts(when.Add(48 * time.Hour)), DueAt: ts(when), Actor: "human", ThreadID: "thr_1", Cite: `she said "ok"`,
 		},
 		{ID: "mem_abcdef000001", Kind: "lesson", Subject: "ünïcödé", Body: "Tabs\tand accents é stay.", Actor: "thread"},
 	}
@@ -53,7 +53,7 @@ func TestRenderThenParseKeepsAnEntry(t *testing.T) {
 			if err != nil {
 				t.Fatalf("parse(render): %v\n%s", err, render(e))
 			}
-			if f.id != e.ID || f.kind != e.Kind || f.subject != e.Subject || f.env != e.Env || f.text != e.Body || f.pinned != e.Pinned {
+			if f.id != e.ID || f.kind != e.Kind || f.subject != e.Subject || f.text != e.Body || f.pinned != e.Pinned {
 				t.Errorf("round trip changed the entry: %+v", f)
 			}
 			if f.due.Valid != e.DueAt.Valid || !f.due.Time.Equal(e.DueAt.Time) || f.expires.Valid != e.ExpiresAt.Valid || !f.expires.Time.Equal(e.ExpiresAt.Time) {

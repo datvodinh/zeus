@@ -59,7 +59,7 @@ func newFeatures(s *Server, cfg Config, pool *pgxpool.Pool, q *store.Queries) fe
 	var f features
 	// The GitHub App is the broker's: a workspace beside the first uses it only where its own connection can push.
 	gh := forgeGitHub{api: cfg.GitHubAPIURL, app: github.NewGate(s.gh, cfg.GitHubAPIURL, s.first, func(ctx context.Context) string {
-		v, _ := s.lease.Named(ctx, "github_token", "github", "")
+		v, _ := s.lease.Named(ctx, "github_token", "github")
 		return v
 	})}
 	// The control side first. Its hosts reach the project side through s, once it is built below.

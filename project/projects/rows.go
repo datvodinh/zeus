@@ -129,7 +129,7 @@ func (s *Service) hostState(p store.Project) string {
 func projectPB(p store.Project, needsYou int32) *pb.Project {
 	out := &pb.Project{
 		Id: p.ID, Name: p.Name, Instructions: p.Instructions, CreatedMs: pgval.Ms(p.CreatedAt), NeedsYou: needsYou, Repos: p.Repos,
-		Machines: p.Machines, Env: p.Env, SessionVisibility: p.SessionVisibility, Icon: p.Icon, Color: p.Color,
+		Machines: p.Machines, SessionVisibility: p.SessionVisibility, Icon: p.Icon, Color: p.Color,
 		Avatar: p.Avatar, Pinned: p.Pinned, Muted: p.Muted, Archived: p.Archived, CoordinatorMachine: p.CoordinatorMachine,
 		CoordinatorStandby: p.CoordinatorStandby, StandbyFor: p.StandbyFor, Repository: p.Repository,
 	}
@@ -230,7 +230,7 @@ func (s *Service) List(ctx context.Context, archived bool) (*pb.Projects, error)
 		}
 		out.Projects = append(out.Projects, s.Row(ctx, store.Project{
 			ID: r.ID, Name: r.Name, Instructions: r.Instructions,
-			CreatedAt: r.CreatedAt, Repos: r.Repos, Machines: r.Machines, Env: r.Env, SessionVisibility: r.SessionVisibility,
+			CreatedAt: r.CreatedAt, Repos: r.Repos, Machines: r.Machines, SessionVisibility: r.SessionVisibility,
 			Icon: r.Icon, Color: r.Color, Avatar: r.Avatar, Pinned: r.Pinned, Muted: r.Muted, Archived: r.Archived, ReadSeq: r.ReadSeq, CoordinatorMachine: r.CoordinatorMachine,
 			CoordinatorStandby: r.CoordinatorStandby, StandbyFor: r.StandbyFor, Repository: r.Repository,
 		}))

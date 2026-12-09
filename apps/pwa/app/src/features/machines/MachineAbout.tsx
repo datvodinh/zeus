@@ -63,7 +63,7 @@ export function MachineAbout({ id }: { id: string }) {
           label="Last Seen"
           value={m.online ? "Now" : m.lastSeenMs ? age(Number(m.lastSeenMs)) : "Never"}
         />
-        {m.editor && m.online && m.env !== "prod" && (
+        {m.editor && m.online && (
           <MCell
             label="Open VS Code"
             value="On this worker's work folder"

@@ -21,7 +21,7 @@ func colour() []*pb.QuestionItem {
 
 func TestAskQuestionStoresItAndShowsItEverywhere(t *testing.T) {
 	t.Parallel()
-	k := newStack(t, "dev", false, Config{})
+	k := newStack(t, Config{})
 	ctx := context.Background()
 	q, err := k.s.AskQuestion(ctx, &pb.Question{Project: "p1", Thread: "thr_1", From: "agent", Items: colour(), State: "answered"}, "run_1", "")
 	if err != nil {
@@ -53,7 +53,7 @@ func TestAskQuestionStoresItAndShowsItEverywhere(t *testing.T) {
 
 func TestAskQuestionTwiceWithOneIdIsRefused(t *testing.T) {
 	t.Parallel()
-	k := newStack(t, "dev", false, Config{})
+	k := newStack(t, Config{})
 	ctx := context.Background()
 	if _, err := k.s.AskQuestion(ctx, &pb.Question{Id: "q_1", Project: "p1", From: "coordinator", Text: "Why?"}, "", ""); err != nil {
 		t.Fatal(err)
@@ -68,7 +68,7 @@ func TestAskQuestionTwiceWithOneIdIsRefused(t *testing.T) {
 
 func TestAnswerQuestionRefusals(t *testing.T) {
 	t.Parallel()
-	k := newStack(t, "dev", false, Config{})
+	k := newStack(t, Config{})
 	ctx := context.Background()
 	q, err := k.s.AskQuestion(ctx, &pb.Question{Project: "p1", Thread: "thr_1", From: "agent", Items: colour()}, "run_1", "")
 	if err != nil {
@@ -88,7 +88,7 @@ func TestAnswerQuestionRefusals(t *testing.T) {
 
 func TestAnswerQuestionTheFirstAnswerWinsAndReachesTheThread(t *testing.T) {
 	t.Parallel()
-	k := newStack(t, "dev", false, Config{})
+	k := newStack(t, Config{})
 	ctx := context.Background()
 	q, err := k.s.AskQuestion(ctx, &pb.Question{Project: "p1", Thread: "thr_1", From: "agent", Items: colour()}, "run_1", "")
 	if err != nil {
@@ -120,7 +120,7 @@ func TestAnswerQuestionTheFirstAnswerWinsAndReachesTheThread(t *testing.T) {
 
 func TestAnswerQuestionKeepsWhereItWasAnswered(t *testing.T) {
 	t.Parallel()
-	k := newStack(t, "dev", false, Config{})
+	k := newStack(t, Config{})
 	ctx := context.Background()
 	for _, from := range []string{"chat", "thread", "inbox"} {
 		q, err := k.s.AskQuestion(ctx, &pb.Question{Project: "p1", From: "agent", Items: colour()}, "", "")
@@ -138,7 +138,7 @@ func TestAnswerQuestionKeepsWhereItWasAnswered(t *testing.T) {
 
 func TestAnswerToTheCoordinatorsQuestionWakesIt(t *testing.T) {
 	t.Parallel()
-	k := newStack(t, "dev", false, Config{})
+	k := newStack(t, Config{})
 	ctx := context.Background()
 	q, err := k.s.AskQuestion(ctx, &pb.Question{Project: "p1", From: "coordinator", Text: "Ship today?"}, "", "")
 	if err != nil {
@@ -178,7 +178,7 @@ func TestAnsweringAConfirmationDecidesItsApproval(t *testing.T) {
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
 			t.Parallel()
-			k := newStack(t, "dev", false, Config{})
+			k := newStack(t, Config{})
 			ctx := context.Background()
 			ch := k.askAsync(&pb.Approval{Action: "shell", Detail: "npm publish"})
 			ap := k.pending(t)[0]
@@ -203,26 +203,24 @@ func TestAnsweringAConfirmationDecidesItsApproval(t *testing.T) {
 	}
 }
 
-func TestAllowingAProductionConfirmationNeedsThePasskey(t *testing.T) {
+func TestAllowingAConfirmationNeedsNoPasskey(t *testing.T) {
 	t.Parallel()
-	k := newStack(t, "prod", false, Config{})
+	k := newStack(t, Config{})
 	ctx := context.Background()
-	if _, err := k.s.AskQuestion(ctx, &pb.Question{Id: "q_1", Project: "p1", From: "policy", Env: "prod", Items: colour()}, "", ""); err != nil {
+	if _, err := k.s.AskQuestion(ctx, &pb.Question{Id: "q_1", Project: "p1", From: "policy", Items: colour()}, "", ""); err != nil {
 		t.Fatal(err)
 	}
-	err := k.s.AnswerQuestion(ctx, ada, &pb.QuestionAnswer{Id: "q_1", Answers: []*pb.QuestionAnswerItem{answer("", 0)}})
-	wantCode(t, err, "forbidden")
-	if row, _ := k.question(t, "q_1"); row.State != "open" {
-		t.Errorf("a refused allow left the question %s", row.State)
+	if err := k.s.AnswerQuestion(ctx, ada, &pb.QuestionAnswer{Id: "q_1", Answers: []*pb.QuestionAnswerItem{answer("", 0)}}); err != nil {
+		t.Fatalf("allowing refused: %v", err)
 	}
-	if err := k.s.AnswerQuestion(ctx, ada, &pb.QuestionAnswer{Id: "q_1", Answers: []*pb.QuestionAnswerItem{answer("", 1)}}); err != nil {
-		t.Errorf("saying no on production refused: %v", err)
+	if row, _ := k.question(t, "q_1"); row.State == "open" {
+		t.Error("an allow left the question open")
 	}
 }
 
 func TestAskUserReturnsAQuickAnswer(t *testing.T) {
 	t.Parallel()
-	k := newStack(t, "dev", false, Config{})
+	k := newStack(t, Config{})
 	ctx := context.Background()
 	type result struct {
 		out string
@@ -260,7 +258,7 @@ func TestAskUserReturnsAQuickAnswer(t *testing.T) {
 
 func TestAskUserGoesOnWithoutAnAnswerAndGetsItLaterAsAMessage(t *testing.T) {
 	t.Parallel()
-	k := newStack(t, "dev", false, Config{QuestionWait: time.Millisecond})
+	k := newStack(t, Config{QuestionWait: time.Millisecond})
 	ctx := context.Background()
 	out, err := k.s.AskUser(ctx, k.run, k.th, map[string]any{"questions": []any{map[string]any{"question": "Which colour?", "options": []any{"Red", "Blue"}}}})
 	if err != nil {
@@ -287,7 +285,7 @@ func TestAskUserGoesOnWithoutAnAnswerAndGetsItLaterAsAMessage(t *testing.T) {
 
 func TestCloseQuestionsFoldsAThreadsOpenQuestions(t *testing.T) {
 	t.Parallel()
-	k := newStack(t, "dev", false, Config{})
+	k := newStack(t, Config{})
 	ctx := context.Background()
 	mine, _ := k.s.AskQuestion(ctx, &pb.Question{Project: "p1", Thread: "thr_1", From: "agent", Items: colour()}, "", "")
 	other, _ := k.s.AskQuestion(ctx, &pb.Question{Project: "p1", From: "coordinator", Text: "Why?"}, "", "")
@@ -307,14 +305,14 @@ func TestCloseQuestionsFoldsAThreadsOpenQuestions(t *testing.T) {
 
 func TestRuleListShowsSavedRulesThatHaveNotExpired(t *testing.T) {
 	t.Parallel()
-	k := newStack(t, "dev", false, Config{})
+	k := newStack(t, Config{})
 	ctx := context.Background()
 	if got := k.s.RuleList(ctx); len(got) != 0 {
 		t.Errorf("rules with nothing saved = %v", got)
 	}
 	now := time.Now().UnixMilli()
 	saved, _ := json.Marshal([]policy.Rule{
-		{ID: "rule_live", Effect: policy.Allow, Cmd: "make *", Project: "p1", Env: []string{"dev"}, Action: []string{"shell"}, Harness: []string{"claude"}, CreatedBy: "Ada", CreatedMs: 5},
+		{ID: "rule_live", Effect: policy.Allow, Cmd: "make *", Project: "p1", Action: []string{"shell"}, Harness: []string{"claude"}, CreatedBy: "Ada", CreatedMs: 5},
 		{ID: "rule_old", Effect: policy.Allow, Cmd: "go *", ExpiresMs: now - 1000},
 		{ID: "rule_later", Effect: policy.Allow, Cmd: "ls", ExpiresMs: now + 3600_000},
 	})
@@ -325,14 +323,14 @@ func TestRuleListShowsSavedRulesThatHaveNotExpired(t *testing.T) {
 	if len(got) != 2 || got[0].Id != "rule_live" || got[1].Id != "rule_later" {
 		t.Fatalf("rules = %v, want the live two", got)
 	}
-	if r := got[0]; r.Pattern != "make *" || r.Project != "p1" || r.Env != "dev" || r.Action != "shell" || r.Harness != "claude" || r.CreatedBy != "Ada" || r.CreatedMs != 5 {
+	if r := got[0]; r.Pattern != "make *" || r.Project != "p1" || r.Action != "shell" || r.Harness != "claude" || r.CreatedBy != "Ada" || r.CreatedMs != 5 {
 		t.Errorf("rule = %v", r)
 	}
 }
 
 func TestDeleteRuleRemovesOnlyThatRule(t *testing.T) {
 	t.Parallel()
-	k := newStack(t, "dev", false, Config{})
+	k := newStack(t, Config{})
 	ctx := context.Background()
 	wantCode(t, k.s.DeleteRule(ctx, ada, "rule_a"), "not_found")
 	saved, _ := json.Marshal([]policy.Rule{{ID: "rule_a", Effect: policy.Allow, Cmd: "a"}, {ID: "rule_b", Effect: policy.Allow, Cmd: "b"}})
@@ -353,12 +351,12 @@ func TestDeleteRuleRemovesOnlyThatRule(t *testing.T) {
 
 func TestAgainPutsEveryItemOfAProjectOnTheInboxAsItStands(t *testing.T) {
 	t.Parallel()
-	k := newStack(t, "dev", false, Config{})
+	k := newStack(t, Config{})
 	ctx := context.Background()
 	far := time.Now().Add(time.Hour)
-	k.card(t, &pb.Approval{Id: "ap_open", Project: "p1", Env: "dev", Action: "shell", Detail: "a"}, "x|1", far)
-	k.card(t, &pb.Approval{Id: "ap_done", Project: "p1", Env: "dev", Action: "shell", Detail: "b"}, "x|2", far)
-	k.card(t, &pb.Approval{Id: "ap_else", Project: "p2", Env: "dev", Action: "shell", Detail: "c"}, "x|3", far)
+	k.card(t, &pb.Approval{Id: "ap_open", Project: "p1", Action: "shell", Detail: "a"}, "x|1", far)
+	k.card(t, &pb.Approval{Id: "ap_done", Project: "p1", Action: "shell", Detail: "b"}, "x|2", far)
+	k.card(t, &pb.Approval{Id: "ap_else", Project: "p2", Action: "shell", Detail: "c"}, "x|3", far)
 	if err := k.s.Resolve(ctx, ada, &pb.ApprovalResolve{Id: "ap_done", Decision: "deny"}); err != nil {
 		t.Fatal(err)
 	}

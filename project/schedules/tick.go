@@ -161,7 +161,7 @@ func (s *Service) recordRun(ctx context.Context, sc *pb.Schedule, forAt time.Tim
 }
 
 func (s *Service) startScheduleRun(ctx context.Context, sc *pb.Schedule, sr store.ScheduleRun) {
-	needs := &pb.Needs{Kind: "code", Env: sc.Env, Secrets: sc.Secrets, Runtime: sc.Runtime}
+	needs := &pb.Needs{Kind: "code", Secrets: sc.Secrets, Runtime: sc.Runtime}
 	if sc.Machine != "" {
 		needs.Prefer = []string{sc.Machine}
 	}

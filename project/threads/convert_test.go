@@ -21,7 +21,7 @@ func TestNeedsFromJSONReadsStoredNeeds(t *testing.T) {
 	}{
 		{
 			"all fields", `{"kind":"computer","os":"macos","apps":["xcode"],"env":"prod","repo":"a/b","secrets":["k"],"prefer":["mini"],"runtime":"sandbox"}`,
-			&pb.Needs{Kind: "computer", Os: "macos", Apps: []string{"xcode"}, Env: "prod", Repo: "a/b", Secrets: []string{"k"}, Prefer: []string{"mini"}, Runtime: "sandbox"},
+			&pb.Needs{Kind: "computer", Os: "macos", Apps: []string{"xcode"}, Repo: "a/b", Secrets: []string{"k"}, Prefer: []string{"mini"}, Runtime: "sandbox"},
 		},
 		{"unknown fields are dropped", `{"kind":"code","later":true}`, &pb.Needs{Kind: "code"}},
 		{"empty object", `{}`, &pb.Needs{}},
@@ -58,7 +58,7 @@ func TestPBShowsTheThreadAsStored(t *testing.T) {
 	}
 	want := &pb.Thread{
 		Id: "th_1", Project: "p_1", Title: "Fix login", Goal: "Make login work", State: "paused", Reason: PausedByYou, Fix: "resume it",
-		Latest: "reading", Needs: &pb.Needs{Kind: "code", Env: "dev"}, Harness: "codex", Provider: "openai", Model: "gpt",
+		Latest: "reading", Needs: &pb.Needs{Kind: "code"}, Harness: "codex", Provider: "openai", Model: "gpt",
 		CreatedMs: created.UnixMilli(), UpdatedMs: updated.UnixMilli(), ScheduleLabel: "nightly", PauseReason: "user", Inbound: "ask",
 		Active: true, SignIn: "needed", PlanNow: 2, PlanTotal: 5, PlanStep: "write tests",
 		Changes: &pb.Changes{Files: 3, Additions: 10, Deletions: 4},

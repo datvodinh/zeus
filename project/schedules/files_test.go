@@ -19,7 +19,7 @@ func TestRenderThenParseKeepsWhatSetKeeps(t *testing.T) {
 	cases := []*pb.Schedule{
 		{
 			Id: "sch_1", Name: "Nightly: build & \"test\"", Kind: "script", Cron: "0 3 * * 1-5", Tz: "Europe/Paris", Run: "make test\nmake lint",
-			Runtime: "host", Env: "staging", Machine: "m1", TimeoutS: 90, Retries: 4, Overlap: "queue", Catchup: "all:2h", Notify: "always",
+			Runtime: "host", Machine: "m1", TimeoutS: 90, Retries: 4, Overlap: "queue", Catchup: "all:2h", Notify: "always",
 			Secrets: []string{"A", "B"}, Egress: []string{"example.com"}, Commands: []string{"gh"}, State: "paused",
 		},
 		{Id: "sch_2", Name: "Every hour", Kind: "agent", Every: "1h", Goal: "Look at the queue", State: "active"},

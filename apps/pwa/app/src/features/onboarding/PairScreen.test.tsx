@@ -35,7 +35,7 @@ test("with no computer yet: the command with its code word marked, waiting, and 
   const { client, onContinue, onBack } = show();
   await waitFor(() => expect(screen.getByTestId("command").textContent).toContain("wolf-7"));
   expect(screen.getByTestId("command").querySelector("b")?.textContent).toBe("wolf-7");
-  expect(client.sentOf("setupCodeCreate")).toEqual([{ name: "", role: "computer", env: "dev" }]);
+  expect(client.sentOf("setupCodeCreate")).toEqual([{ name: "", role: "computer" }]);
   expect(screen.getByTestId("pair-waiting").textContent).toBe("Waiting for your computer");
   await userEvent.click(screen.getByTestId("skip"));
   expect(onContinue).toHaveBeenCalledTimes(1);
@@ -77,13 +77,12 @@ test("a computer that asks to join replaces the command with its name, system an
   expect(within(screen.getByTestId("approve-agents")).getByText(/of/).textContent).toBe("1 of 2");
 });
 
-test("Approve and Add sends the environment and the agents that are on, never scripts or the ones left off", async () => {
+test("Approve and Add sends the agents that are on, never scripts or the ones left off", async () => {
   const { client } = show([waiting]);
-  await userEvent.click(screen.getByText("Staging"));
   await userEvent.click(screen.getByTestId("approve-add"));
   await waitFor(() =>
     expect(client.sentOf("machineDecide")).toEqual([
-      { machine: "m2", decision: "approve", env: "staging", harnesses: ["claude-code"], role: "" },
+      { machine: "m2", decision: "approve", harnesses: ["claude-code"], role: "" },
     ]),
   );
 });
@@ -111,12 +110,12 @@ test("a computer that runs no threads joins as a coordinator host", async () => 
   await waitFor(() => expect(client.sentOf("machineDecide")[0]?.role).toBe("coordinator"));
 });
 
-test("Reject revokes it with no environment and no agents", async () => {
+test("Reject revokes it with no agents", async () => {
   const { client } = show([waiting]);
   await userEvent.click(screen.getByTestId("reject"));
   await waitFor(() =>
     expect(client.sentOf("machineDecide")).toEqual([
-      { machine: "m2", decision: "revoke", env: "", harnesses: [], role: "" },
+      { machine: "m2", decision: "revoke", harnesses: [], role: "" },
     ]),
   );
 });

@@ -17,14 +17,14 @@ function Toasts() {
   return <output data-testid="toast">{useToast()?.text}</output>;
 }
 
-function show(pull = pullVm(), client = new FakeClient(), env = "dev") {
+function show(pull = pullVm(), client = new FakeClient()) {
   const onMerged = vi.fn();
   renderScreen(
     <>
       <Toasts />
       <MergeButton pull={pull} onMerged={onMerged} />
     </>,
-    { client, projects: [project({ env })] },
+    { client, projects: [project()] },
   );
   return { client, onMerged };
 }
@@ -84,33 +84,6 @@ test("a click outside the question takes it back", async () => {
   if (!dim) throw new Error("no dim layer");
   await userEvent.click(dim);
   expect(screen.queryByTestId("merge-confirm")).toBeNull();
-});
-
-test("a production project confirms with the passkey before it merges", async () => {
-  const order: string[] = [];
-  vi.mocked(stepUp).mockImplementation(() => {
-    order.push("stepUp");
-    return Promise.resolve();
-  });
-  const client = new FakeClient().on("prMerge", () => {
-    order.push("prMerge");
-    return undefined;
-  });
-  const { onMerged } = show(pullVm(), client, "prod");
-  await userEvent.click(mergeButton());
-  await userEvent.click(screen.getByTestId("merge-confirm"));
-  await waitFor(() => expect(onMerged).toHaveBeenCalled());
-  expect(order).toEqual(["stepUp", "prMerge"]);
-});
-
-test("a passkey that was not used stops the merge and says why", async () => {
-  vi.mocked(stepUp).mockRejectedValue(new Error("No passkey was used"));
-  const { client, onMerged } = show(pullVm(), new FakeClient(), "prod");
-  await userEvent.click(mergeButton());
-  await userEvent.click(screen.getByTestId("merge-confirm"));
-  await waitFor(() => expect(screen.getByTestId("toast").textContent).toBe("No passkey was used"));
-  expect(client.sentOf("prMerge")).toEqual([]);
-  expect(onMerged).not.toHaveBeenCalled();
 });
 
 test("a refused merge shows the broker's words and offers merge again", async () => {

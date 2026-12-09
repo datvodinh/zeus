@@ -1019,9 +1019,6 @@ impl serde::Serialize for Approval {
         if !self.machine.is_empty() {
             len += 1;
         }
-        if !self.env.is_empty() {
-            len += 1;
-        }
         if !self.harness.is_empty() {
             len += 1;
         }
@@ -1091,9 +1088,6 @@ impl serde::Serialize for Approval {
         }
         if !self.machine.is_empty() {
             struct_ser.serialize_field("machine", &self.machine)?;
-        }
-        if !self.env.is_empty() {
-            struct_ser.serialize_field("env", &self.env)?;
         }
         if !self.harness.is_empty() {
             struct_ser.serialize_field("harness", &self.harness)?;
@@ -1168,7 +1162,6 @@ impl<'de> serde::Deserialize<'de> for Approval {
             "thread_title",
             "threadTitle",
             "machine",
-            "env",
             "harness",
             "action",
             "detail",
@@ -1202,7 +1195,6 @@ impl<'de> serde::Deserialize<'de> for Approval {
             Thread,
             ThreadTitle,
             Machine,
-            Env,
             Harness,
             Action,
             Detail,
@@ -1247,7 +1239,6 @@ impl<'de> serde::Deserialize<'de> for Approval {
                             "thread" => Ok(GeneratedField::Thread),
                             "threadTitle" | "thread_title" => Ok(GeneratedField::ThreadTitle),
                             "machine" => Ok(GeneratedField::Machine),
-                            "env" => Ok(GeneratedField::Env),
                             "harness" => Ok(GeneratedField::Harness),
                             "action" => Ok(GeneratedField::Action),
                             "detail" => Ok(GeneratedField::Detail),
@@ -1290,7 +1281,6 @@ impl<'de> serde::Deserialize<'de> for Approval {
                 let mut thread__ = None;
                 let mut thread_title__ = None;
                 let mut machine__ = None;
-                let mut env__ = None;
                 let mut harness__ = None;
                 let mut action__ = None;
                 let mut detail__ = None;
@@ -1345,12 +1335,6 @@ impl<'de> serde::Deserialize<'de> for Approval {
                                 return Err(serde::de::Error::duplicate_field("machine"));
                             }
                             machine__ = Some(map_.next_value()?);
-                        }
-                        GeneratedField::Env => {
-                            if env__.is_some() {
-                                return Err(serde::de::Error::duplicate_field("env"));
-                            }
-                            env__ = Some(map_.next_value()?);
                         }
                         GeneratedField::Harness => {
                             if harness__.is_some() {
@@ -1469,7 +1453,6 @@ impl<'de> serde::Deserialize<'de> for Approval {
                     thread: thread__.unwrap_or_default(),
                     thread_title: thread_title__.unwrap_or_default(),
                     machine: machine__.unwrap_or_default(),
-                    env: env__.unwrap_or_default(),
                     harness: harness__.unwrap_or_default(),
                     action: action__.unwrap_or_default(),
                     detail: detail__.unwrap_or_default(),
@@ -6800,9 +6783,6 @@ impl serde::Serialize for CredentialInfo {
         if !self.name.is_empty() {
             len += 1;
         }
-        if !self.env.is_empty() {
-            len += 1;
-        }
         if !self.provider.is_empty() {
             len += 1;
         }
@@ -6848,9 +6828,6 @@ impl serde::Serialize for CredentialInfo {
         }
         if !self.name.is_empty() {
             struct_ser.serialize_field("name", &self.name)?;
-        }
-        if !self.env.is_empty() {
-            struct_ser.serialize_field("env", &self.env)?;
         }
         if !self.provider.is_empty() {
             struct_ser.serialize_field("provider", &self.provider)?;
@@ -6907,7 +6884,6 @@ impl<'de> serde::Deserialize<'de> for CredentialInfo {
         const FIELDS: &[&str] = &[
             "kind",
             "name",
-            "env",
             "provider",
             "expires_ms",
             "expiresMs",
@@ -6931,7 +6907,6 @@ impl<'de> serde::Deserialize<'de> for CredentialInfo {
         enum GeneratedField {
             Kind,
             Name,
-            Env,
             Provider,
             ExpiresMs,
             UpdatedMs,
@@ -6968,7 +6943,6 @@ impl<'de> serde::Deserialize<'de> for CredentialInfo {
                         match value {
                             "kind" => Ok(GeneratedField::Kind),
                             "name" => Ok(GeneratedField::Name),
-                            "env" => Ok(GeneratedField::Env),
                             "provider" => Ok(GeneratedField::Provider),
                             "expiresMs" | "expires_ms" => Ok(GeneratedField::ExpiresMs),
                             "updatedMs" | "updated_ms" => Ok(GeneratedField::UpdatedMs),
@@ -7003,7 +6977,6 @@ impl<'de> serde::Deserialize<'de> for CredentialInfo {
             {
                 let mut kind__ = None;
                 let mut name__ = None;
-                let mut env__ = None;
                 let mut provider__ = None;
                 let mut expires_ms__ = None;
                 let mut updated_ms__ = None;
@@ -7030,12 +7003,6 @@ impl<'de> serde::Deserialize<'de> for CredentialInfo {
                                 return Err(serde::de::Error::duplicate_field("name"));
                             }
                             name__ = Some(map_.next_value()?);
-                        }
-                        GeneratedField::Env => {
-                            if env__.is_some() {
-                                return Err(serde::de::Error::duplicate_field("env"));
-                            }
-                            env__ = Some(map_.next_value()?);
                         }
                         GeneratedField::Provider => {
                             if provider__.is_some() {
@@ -7126,7 +7093,6 @@ impl<'de> serde::Deserialize<'de> for CredentialInfo {
                 Ok(CredentialInfo {
                     kind: kind__.unwrap_or_default(),
                     name: name__.unwrap_or_default(),
-                    env: env__.unwrap_or_default(),
                     provider: provider__.unwrap_or_default(),
                     expires_ms: expires_ms__.unwrap_or_default(),
                     updated_ms: updated_ms__.unwrap_or_default(),
@@ -7339,9 +7305,6 @@ impl serde::Serialize for CredentialRevoke {
         if !self.name.is_empty() {
             len += 1;
         }
-        if !self.env.is_empty() {
-            len += 1;
-        }
         if self.delete {
             len += 1;
         }
@@ -7351,9 +7314,6 @@ impl serde::Serialize for CredentialRevoke {
         }
         if !self.name.is_empty() {
             struct_ser.serialize_field("name", &self.name)?;
-        }
-        if !self.env.is_empty() {
-            struct_ser.serialize_field("env", &self.env)?;
         }
         if self.delete {
             struct_ser.serialize_field("delete", &self.delete)?;
@@ -7370,7 +7330,6 @@ impl<'de> serde::Deserialize<'de> for CredentialRevoke {
         const FIELDS: &[&str] = &[
             "kind",
             "name",
-            "env",
             "delete",
         ];
 
@@ -7378,7 +7337,6 @@ impl<'de> serde::Deserialize<'de> for CredentialRevoke {
         enum GeneratedField {
             Kind,
             Name,
-            Env,
             Delete,
         }
         impl<'de> serde::Deserialize<'de> for GeneratedField {
@@ -7403,7 +7361,6 @@ impl<'de> serde::Deserialize<'de> for CredentialRevoke {
                         match value {
                             "kind" => Ok(GeneratedField::Kind),
                             "name" => Ok(GeneratedField::Name),
-                            "env" => Ok(GeneratedField::Env),
                             "delete" => Ok(GeneratedField::Delete),
                             _ => Err(serde::de::Error::unknown_field(value, FIELDS)),
                         }
@@ -7426,7 +7383,6 @@ impl<'de> serde::Deserialize<'de> for CredentialRevoke {
             {
                 let mut kind__ = None;
                 let mut name__ = None;
-                let mut env__ = None;
                 let mut delete__ = None;
                 while let Some(k) = map_.next_key()? {
                     match k {
@@ -7442,12 +7398,6 @@ impl<'de> serde::Deserialize<'de> for CredentialRevoke {
                             }
                             name__ = Some(map_.next_value()?);
                         }
-                        GeneratedField::Env => {
-                            if env__.is_some() {
-                                return Err(serde::de::Error::duplicate_field("env"));
-                            }
-                            env__ = Some(map_.next_value()?);
-                        }
                         GeneratedField::Delete => {
                             if delete__.is_some() {
                                 return Err(serde::de::Error::duplicate_field("delete"));
@@ -7459,7 +7409,6 @@ impl<'de> serde::Deserialize<'de> for CredentialRevoke {
                 Ok(CredentialRevoke {
                     kind: kind__.unwrap_or_default(),
                     name: name__.unwrap_or_default(),
-                    env: env__.unwrap_or_default(),
                     delete: delete__.unwrap_or_default(),
                 })
             }
@@ -7479,9 +7428,6 @@ impl serde::Serialize for CredentialSet {
             len += 1;
         }
         if !self.name.is_empty() {
-            len += 1;
-        }
-        if !self.env.is_empty() {
             len += 1;
         }
         if !self.provider.is_empty() {
@@ -7523,9 +7469,6 @@ impl serde::Serialize for CredentialSet {
         }
         if !self.name.is_empty() {
             struct_ser.serialize_field("name", &self.name)?;
-        }
-        if !self.env.is_empty() {
-            struct_ser.serialize_field("env", &self.env)?;
         }
         if !self.provider.is_empty() {
             struct_ser.serialize_field("provider", &self.provider)?;
@@ -7574,7 +7517,6 @@ impl<'de> serde::Deserialize<'de> for CredentialSet {
         const FIELDS: &[&str] = &[
             "kind",
             "name",
-            "env",
             "provider",
             "value",
             "expires_ms",
@@ -7595,7 +7537,6 @@ impl<'de> serde::Deserialize<'de> for CredentialSet {
         enum GeneratedField {
             Kind,
             Name,
-            Env,
             Provider,
             Value,
             ExpiresMs,
@@ -7630,7 +7571,6 @@ impl<'de> serde::Deserialize<'de> for CredentialSet {
                         match value {
                             "kind" => Ok(GeneratedField::Kind),
                             "name" => Ok(GeneratedField::Name),
-                            "env" => Ok(GeneratedField::Env),
                             "provider" => Ok(GeneratedField::Provider),
                             "value" => Ok(GeneratedField::Value),
                             "expiresMs" | "expires_ms" => Ok(GeneratedField::ExpiresMs),
@@ -7663,7 +7603,6 @@ impl<'de> serde::Deserialize<'de> for CredentialSet {
             {
                 let mut kind__ = None;
                 let mut name__ = None;
-                let mut env__ = None;
                 let mut provider__ = None;
                 let mut value__ = None;
                 let mut expires_ms__ = None;
@@ -7688,12 +7627,6 @@ impl<'de> serde::Deserialize<'de> for CredentialSet {
                                 return Err(serde::de::Error::duplicate_field("name"));
                             }
                             name__ = Some(map_.next_value()?);
-                        }
-                        GeneratedField::Env => {
-                            if env__.is_some() {
-                                return Err(serde::de::Error::duplicate_field("env"));
-                            }
-                            env__ = Some(map_.next_value()?);
                         }
                         GeneratedField::Provider => {
                             if provider__.is_some() {
@@ -7770,7 +7703,6 @@ impl<'de> serde::Deserialize<'de> for CredentialSet {
                 Ok(CredentialSet {
                     kind: kind__.unwrap_or_default(),
                     name: name__.unwrap_or_default(),
-                    env: env__.unwrap_or_default(),
                     provider: provider__.unwrap_or_default(),
                     value: value__.unwrap_or_default(),
                     expires_ms: expires_ms__.unwrap_or_default(),
@@ -16614,9 +16546,6 @@ impl serde::Serialize for Machine {
         if !self.role.is_empty() {
             len += 1;
         }
-        if !self.env.is_empty() {
-            len += 1;
-        }
         if !self.os.is_empty() {
             len += 1;
         }
@@ -16698,9 +16627,6 @@ impl serde::Serialize for Machine {
         }
         if !self.role.is_empty() {
             struct_ser.serialize_field("role", &self.role)?;
-        }
-        if !self.env.is_empty() {
-            struct_ser.serialize_field("env", &self.env)?;
         }
         if !self.os.is_empty() {
             struct_ser.serialize_field("os", &self.os)?;
@@ -16791,7 +16717,6 @@ impl<'de> serde::Deserialize<'de> for Machine {
             "id",
             "name",
             "role",
-            "env",
             "os",
             "arch",
             "apps",
@@ -16830,7 +16755,6 @@ impl<'de> serde::Deserialize<'de> for Machine {
             Id,
             Name,
             Role,
-            Env,
             Os,
             Arch,
             Apps,
@@ -16879,7 +16803,6 @@ impl<'de> serde::Deserialize<'de> for Machine {
                             "id" => Ok(GeneratedField::Id),
                             "name" => Ok(GeneratedField::Name),
                             "role" => Ok(GeneratedField::Role),
-                            "env" => Ok(GeneratedField::Env),
                             "os" => Ok(GeneratedField::Os),
                             "arch" => Ok(GeneratedField::Arch),
                             "apps" => Ok(GeneratedField::Apps),
@@ -16926,7 +16849,6 @@ impl<'de> serde::Deserialize<'de> for Machine {
                 let mut id__ = None;
                 let mut name__ = None;
                 let mut role__ = None;
-                let mut env__ = None;
                 let mut os__ = None;
                 let mut arch__ = None;
                 let mut apps__ = None;
@@ -16970,12 +16892,6 @@ impl<'de> serde::Deserialize<'de> for Machine {
                                 return Err(serde::de::Error::duplicate_field("role"));
                             }
                             role__ = Some(map_.next_value()?);
-                        }
-                        GeneratedField::Env => {
-                            if env__.is_some() {
-                                return Err(serde::de::Error::duplicate_field("env"));
-                            }
-                            env__ = Some(map_.next_value()?);
                         }
                         GeneratedField::Os => {
                             if os__.is_some() {
@@ -17131,7 +17047,6 @@ impl<'de> serde::Deserialize<'de> for Machine {
                     id: id__.unwrap_or_default(),
                     name: name__.unwrap_or_default(),
                     role: role__.unwrap_or_default(),
-                    env: env__.unwrap_or_default(),
                     os: os__.unwrap_or_default(),
                     arch: arch__.unwrap_or_default(),
                     apps: apps__.unwrap_or_default(),
@@ -17176,9 +17091,6 @@ impl serde::Serialize for MachineDecide {
         if !self.decision.is_empty() {
             len += 1;
         }
-        if !self.env.is_empty() {
-            len += 1;
-        }
         if !self.harnesses.is_empty() {
             len += 1;
         }
@@ -17206,9 +17118,6 @@ impl serde::Serialize for MachineDecide {
         }
         if !self.decision.is_empty() {
             struct_ser.serialize_field("decision", &self.decision)?;
-        }
-        if !self.env.is_empty() {
-            struct_ser.serialize_field("env", &self.env)?;
         }
         if !self.harnesses.is_empty() {
             struct_ser.serialize_field("harnesses", &self.harnesses)?;
@@ -17243,7 +17152,6 @@ impl<'de> serde::Deserialize<'de> for MachineDecide {
         const FIELDS: &[&str] = &[
             "machine",
             "decision",
-            "env",
             "harnesses",
             "host_scripts",
             "hostScripts",
@@ -17260,7 +17168,6 @@ impl<'de> serde::Deserialize<'de> for MachineDecide {
         enum GeneratedField {
             Machine,
             Decision,
-            Env,
             Harnesses,
             HostScripts,
             HostScreen,
@@ -17291,7 +17198,6 @@ impl<'de> serde::Deserialize<'de> for MachineDecide {
                         match value {
                             "machine" => Ok(GeneratedField::Machine),
                             "decision" => Ok(GeneratedField::Decision),
-                            "env" => Ok(GeneratedField::Env),
                             "harnesses" => Ok(GeneratedField::Harnesses),
                             "hostScripts" | "host_scripts" => Ok(GeneratedField::HostScripts),
                             "hostScreen" | "host_screen" => Ok(GeneratedField::HostScreen),
@@ -17320,7 +17226,6 @@ impl<'de> serde::Deserialize<'de> for MachineDecide {
             {
                 let mut machine__ = None;
                 let mut decision__ = None;
-                let mut env__ = None;
                 let mut harnesses__ = None;
                 let mut host_scripts__ = None;
                 let mut host_screen__ = None;
@@ -17341,12 +17246,6 @@ impl<'de> serde::Deserialize<'de> for MachineDecide {
                                 return Err(serde::de::Error::duplicate_field("decision"));
                             }
                             decision__ = Some(map_.next_value()?);
-                        }
-                        GeneratedField::Env => {
-                            if env__.is_some() {
-                                return Err(serde::de::Error::duplicate_field("env"));
-                            }
-                            env__ = Some(map_.next_value()?);
                         }
                         GeneratedField::Harnesses => {
                             if harnesses__.is_some() {
@@ -17395,7 +17294,6 @@ impl<'de> serde::Deserialize<'de> for MachineDecide {
                 Ok(MachineDecide {
                     machine: machine__.unwrap_or_default(),
                     decision: decision__.unwrap_or_default(),
-                    env: env__.unwrap_or_default(),
                     harnesses: harnesses__.unwrap_or_default(),
                     host_scripts: host_scripts__,
                     host_screen: host_screen__,
@@ -20032,9 +19930,6 @@ impl serde::Serialize for Needs {
         if !self.apps.is_empty() {
             len += 1;
         }
-        if !self.env.is_empty() {
-            len += 1;
-        }
         if !self.repo.is_empty() {
             len += 1;
         }
@@ -20056,9 +19951,6 @@ impl serde::Serialize for Needs {
         }
         if !self.apps.is_empty() {
             struct_ser.serialize_field("apps", &self.apps)?;
-        }
-        if !self.env.is_empty() {
-            struct_ser.serialize_field("env", &self.env)?;
         }
         if !self.repo.is_empty() {
             struct_ser.serialize_field("repo", &self.repo)?;
@@ -20085,7 +19977,6 @@ impl<'de> serde::Deserialize<'de> for Needs {
             "kind",
             "os",
             "apps",
-            "env",
             "repo",
             "secrets",
             "prefer",
@@ -20097,7 +19988,6 @@ impl<'de> serde::Deserialize<'de> for Needs {
             Kind,
             Os,
             Apps,
-            Env,
             Repo,
             Secrets,
             Prefer,
@@ -20126,7 +20016,6 @@ impl<'de> serde::Deserialize<'de> for Needs {
                             "kind" => Ok(GeneratedField::Kind),
                             "os" => Ok(GeneratedField::Os),
                             "apps" => Ok(GeneratedField::Apps),
-                            "env" => Ok(GeneratedField::Env),
                             "repo" => Ok(GeneratedField::Repo),
                             "secrets" => Ok(GeneratedField::Secrets),
                             "prefer" => Ok(GeneratedField::Prefer),
@@ -20153,7 +20042,6 @@ impl<'de> serde::Deserialize<'de> for Needs {
                 let mut kind__ = None;
                 let mut os__ = None;
                 let mut apps__ = None;
-                let mut env__ = None;
                 let mut repo__ = None;
                 let mut secrets__ = None;
                 let mut prefer__ = None;
@@ -20177,12 +20065,6 @@ impl<'de> serde::Deserialize<'de> for Needs {
                                 return Err(serde::de::Error::duplicate_field("apps"));
                             }
                             apps__ = Some(map_.next_value()?);
-                        }
-                        GeneratedField::Env => {
-                            if env__.is_some() {
-                                return Err(serde::de::Error::duplicate_field("env"));
-                            }
-                            env__ = Some(map_.next_value()?);
                         }
                         GeneratedField::Repo => {
                             if repo__.is_some() {
@@ -20214,7 +20096,6 @@ impl<'de> serde::Deserialize<'de> for Needs {
                     kind: kind__.unwrap_or_default(),
                     os: os__.unwrap_or_default(),
                     apps: apps__.unwrap_or_default(),
-                    env: env__.unwrap_or_default(),
                     repo: repo__.unwrap_or_default(),
                     secrets: secrets__.unwrap_or_default(),
                     prefer: prefer__.unwrap_or_default(),
@@ -20236,15 +20117,15 @@ impl serde::Serialize for NetworkSettings {
         if !self.blocked.is_empty() {
             len += 1;
         }
-        if !self.listed_only.is_empty() {
+        if self.only_listed_hosts {
             len += 1;
         }
         let mut struct_ser = serializer.serialize_struct("protocol.v1.NetworkSettings", len)?;
         if !self.blocked.is_empty() {
             struct_ser.serialize_field("blocked", &self.blocked)?;
         }
-        if !self.listed_only.is_empty() {
-            struct_ser.serialize_field("listedOnly", &self.listed_only)?;
+        if self.only_listed_hosts {
+            struct_ser.serialize_field("onlyListedHosts", &self.only_listed_hosts)?;
         }
         struct_ser.end()
     }
@@ -20257,14 +20138,14 @@ impl<'de> serde::Deserialize<'de> for NetworkSettings {
     {
         const FIELDS: &[&str] = &[
             "blocked",
-            "listed_only",
-            "listedOnly",
+            "only_listed_hosts",
+            "onlyListedHosts",
         ];
 
         #[allow(clippy::enum_variant_names)]
         enum GeneratedField {
             Blocked,
-            ListedOnly,
+            OnlyListedHosts,
         }
         impl<'de> serde::Deserialize<'de> for GeneratedField {
             fn deserialize<D>(deserializer: D) -> std::result::Result<GeneratedField, D::Error>
@@ -20287,7 +20168,7 @@ impl<'de> serde::Deserialize<'de> for NetworkSettings {
                     {
                         match value {
                             "blocked" => Ok(GeneratedField::Blocked),
-                            "listedOnly" | "listed_only" => Ok(GeneratedField::ListedOnly),
+                            "onlyListedHosts" | "only_listed_hosts" => Ok(GeneratedField::OnlyListedHosts),
                             _ => Err(serde::de::Error::unknown_field(value, FIELDS)),
                         }
                     }
@@ -20308,7 +20189,7 @@ impl<'de> serde::Deserialize<'de> for NetworkSettings {
                     V: serde::de::MapAccess<'de>,
             {
                 let mut blocked__ = None;
-                let mut listed_only__ = None;
+                let mut only_listed_hosts__ = None;
                 while let Some(k) = map_.next_key()? {
                     match k {
                         GeneratedField::Blocked => {
@@ -20317,19 +20198,17 @@ impl<'de> serde::Deserialize<'de> for NetworkSettings {
                             }
                             blocked__ = Some(map_.next_value()?);
                         }
-                        GeneratedField::ListedOnly => {
-                            if listed_only__.is_some() {
-                                return Err(serde::de::Error::duplicate_field("listedOnly"));
+                        GeneratedField::OnlyListedHosts => {
+                            if only_listed_hosts__.is_some() {
+                                return Err(serde::de::Error::duplicate_field("onlyListedHosts"));
                             }
-                            listed_only__ = Some(
-                                map_.next_value::<std::collections::HashMap<_, _>>()?
-                            );
+                            only_listed_hosts__ = Some(map_.next_value()?);
                         }
                     }
                 }
                 Ok(NetworkSettings {
                     blocked: blocked__.unwrap_or_default(),
-                    listed_only: listed_only__.unwrap_or_default(),
+                    only_listed_hosts: only_listed_hosts__.unwrap_or_default(),
                 })
             }
         }
@@ -22555,9 +22434,6 @@ impl serde::Serialize for Project {
         if !self.machines.is_empty() {
             len += 1;
         }
-        if !self.env.is_empty() {
-            len += 1;
-        }
         if self.open_threads != 0 {
             len += 1;
         }
@@ -22642,9 +22518,6 @@ impl serde::Serialize for Project {
         if !self.machines.is_empty() {
             struct_ser.serialize_field("machines", &self.machines)?;
         }
-        if !self.env.is_empty() {
-            struct_ser.serialize_field("env", &self.env)?;
-        }
         if self.open_threads != 0 {
             struct_ser.serialize_field("openThreads", &self.open_threads)?;
         }
@@ -22724,7 +22597,6 @@ impl<'de> serde::Deserialize<'de> for Project {
             "needsYou",
             "repos",
             "machines",
-            "env",
             "open_threads",
             "openThreads",
             "session_visibility",
@@ -22768,7 +22640,6 @@ impl<'de> serde::Deserialize<'de> for Project {
             NeedsYou,
             Repos,
             Machines,
-            Env,
             OpenThreads,
             SessionVisibility,
             Icon,
@@ -22817,7 +22688,6 @@ impl<'de> serde::Deserialize<'de> for Project {
                             "needsYou" | "needs_you" => Ok(GeneratedField::NeedsYou),
                             "repos" => Ok(GeneratedField::Repos),
                             "machines" => Ok(GeneratedField::Machines),
-                            "env" => Ok(GeneratedField::Env),
                             "openThreads" | "open_threads" => Ok(GeneratedField::OpenThreads),
                             "sessionVisibility" | "session_visibility" => Ok(GeneratedField::SessionVisibility),
                             "icon" => Ok(GeneratedField::Icon),
@@ -22864,7 +22734,6 @@ impl<'de> serde::Deserialize<'de> for Project {
                 let mut needs_you__ = None;
                 let mut repos__ = None;
                 let mut machines__ = None;
-                let mut env__ = None;
                 let mut open_threads__ = None;
                 let mut session_visibility__ = None;
                 let mut icon__ = None;
@@ -22932,12 +22801,6 @@ impl<'de> serde::Deserialize<'de> for Project {
                                 return Err(serde::de::Error::duplicate_field("machines"));
                             }
                             machines__ = Some(map_.next_value()?);
-                        }
-                        GeneratedField::Env => {
-                            if env__.is_some() {
-                                return Err(serde::de::Error::duplicate_field("env"));
-                            }
-                            env__ = Some(map_.next_value()?);
                         }
                         GeneratedField::OpenThreads => {
                             if open_threads__.is_some() {
@@ -23079,7 +22942,6 @@ impl<'de> serde::Deserialize<'de> for Project {
                     needs_you: needs_you__.unwrap_or_default(),
                     repos: repos__.unwrap_or_default(),
                     machines: machines__.unwrap_or_default(),
-                    env: env__.unwrap_or_default(),
                     open_threads: open_threads__.unwrap_or_default(),
                     session_visibility: session_visibility__.unwrap_or_default(),
                     icon: icon__.unwrap_or_default(),
@@ -23217,9 +23079,6 @@ impl serde::Serialize for ProjectCreate {
         if !self.machines.is_empty() {
             len += 1;
         }
-        if !self.env.is_empty() {
-            len += 1;
-        }
         if !self.session_visibility.is_empty() {
             len += 1;
         }
@@ -23253,9 +23112,6 @@ impl serde::Serialize for ProjectCreate {
         }
         if !self.machines.is_empty() {
             struct_ser.serialize_field("machines", &self.machines)?;
-        }
-        if !self.env.is_empty() {
-            struct_ser.serialize_field("env", &self.env)?;
         }
         if !self.session_visibility.is_empty() {
             struct_ser.serialize_field("sessionVisibility", &self.session_visibility)?;
@@ -23292,7 +23148,6 @@ impl<'de> serde::Deserialize<'de> for ProjectCreate {
             "instructions",
             "repos",
             "machines",
-            "env",
             "session_visibility",
             "sessionVisibility",
             "icon",
@@ -23311,7 +23166,6 @@ impl<'de> serde::Deserialize<'de> for ProjectCreate {
             Instructions,
             Repos,
             Machines,
-            Env,
             SessionVisibility,
             Icon,
             Color,
@@ -23344,7 +23198,6 @@ impl<'de> serde::Deserialize<'de> for ProjectCreate {
                             "instructions" => Ok(GeneratedField::Instructions),
                             "repos" => Ok(GeneratedField::Repos),
                             "machines" => Ok(GeneratedField::Machines),
-                            "env" => Ok(GeneratedField::Env),
                             "sessionVisibility" | "session_visibility" => Ok(GeneratedField::SessionVisibility),
                             "icon" => Ok(GeneratedField::Icon),
                             "color" => Ok(GeneratedField::Color),
@@ -23375,7 +23228,6 @@ impl<'de> serde::Deserialize<'de> for ProjectCreate {
                 let mut instructions__ = None;
                 let mut repos__ = None;
                 let mut machines__ = None;
-                let mut env__ = None;
                 let mut session_visibility__ = None;
                 let mut icon__ = None;
                 let mut color__ = None;
@@ -23408,12 +23260,6 @@ impl<'de> serde::Deserialize<'de> for ProjectCreate {
                                 return Err(serde::de::Error::duplicate_field("machines"));
                             }
                             machines__ = Some(map_.next_value()?);
-                        }
-                        GeneratedField::Env => {
-                            if env__.is_some() {
-                                return Err(serde::de::Error::duplicate_field("env"));
-                            }
-                            env__ = Some(map_.next_value()?);
                         }
                         GeneratedField::SessionVisibility => {
                             if session_visibility__.is_some() {
@@ -23464,7 +23310,6 @@ impl<'de> serde::Deserialize<'de> for ProjectCreate {
                     instructions: instructions__.unwrap_or_default(),
                     repos: repos__.unwrap_or_default(),
                     machines: machines__.unwrap_or_default(),
-                    env: env__.unwrap_or_default(),
                     session_visibility: session_visibility__.unwrap_or_default(),
                     icon: icon__.unwrap_or_default(),
                     color: color__.unwrap_or_default(),
@@ -24028,9 +23873,6 @@ impl serde::Serialize for ProjectUpdate {
         if !self.machines.is_empty() {
             len += 1;
         }
-        if !self.env.is_empty() {
-            len += 1;
-        }
         if !self.session_visibility.is_empty() {
             len += 1;
         }
@@ -24068,9 +23910,6 @@ impl serde::Serialize for ProjectUpdate {
         if !self.machines.is_empty() {
             struct_ser.serialize_field("machines", &self.machines)?;
         }
-        if !self.env.is_empty() {
-            struct_ser.serialize_field("env", &self.env)?;
-        }
         if !self.session_visibility.is_empty() {
             struct_ser.serialize_field("sessionVisibility", &self.session_visibility)?;
         }
@@ -24107,7 +23946,6 @@ impl<'de> serde::Deserialize<'de> for ProjectUpdate {
             "instructions",
             "repos",
             "machines",
-            "env",
             "session_visibility",
             "sessionVisibility",
             "icon",
@@ -24127,7 +23965,6 @@ impl<'de> serde::Deserialize<'de> for ProjectUpdate {
             Instructions,
             Repos,
             Machines,
-            Env,
             SessionVisibility,
             Icon,
             Color,
@@ -24161,7 +23998,6 @@ impl<'de> serde::Deserialize<'de> for ProjectUpdate {
                             "instructions" => Ok(GeneratedField::Instructions),
                             "repos" => Ok(GeneratedField::Repos),
                             "machines" => Ok(GeneratedField::Machines),
-                            "env" => Ok(GeneratedField::Env),
                             "sessionVisibility" | "session_visibility" => Ok(GeneratedField::SessionVisibility),
                             "icon" => Ok(GeneratedField::Icon),
                             "color" => Ok(GeneratedField::Color),
@@ -24193,7 +24029,6 @@ impl<'de> serde::Deserialize<'de> for ProjectUpdate {
                 let mut instructions__ = None;
                 let mut repos__ = None;
                 let mut machines__ = None;
-                let mut env__ = None;
                 let mut session_visibility__ = None;
                 let mut icon__ = None;
                 let mut color__ = None;
@@ -24232,12 +24067,6 @@ impl<'de> serde::Deserialize<'de> for ProjectUpdate {
                                 return Err(serde::de::Error::duplicate_field("machines"));
                             }
                             machines__ = Some(map_.next_value()?);
-                        }
-                        GeneratedField::Env => {
-                            if env__.is_some() {
-                                return Err(serde::de::Error::duplicate_field("env"));
-                            }
-                            env__ = Some(map_.next_value()?);
                         }
                         GeneratedField::SessionVisibility => {
                             if session_visibility__.is_some() {
@@ -24289,7 +24118,6 @@ impl<'de> serde::Deserialize<'de> for ProjectUpdate {
                     instructions: instructions__.unwrap_or_default(),
                     repos: repos__.unwrap_or_default(),
                     machines: machines__.unwrap_or_default(),
-                    env: env__.unwrap_or_default(),
                     session_visibility: session_visibility__.unwrap_or_default(),
                     icon: icon__.unwrap_or_default(),
                     color: color__.unwrap_or_default(),
@@ -24903,9 +24731,6 @@ impl serde::Serialize for Question {
         if self.created_ms != 0 {
             len += 1;
         }
-        if !self.env.is_empty() {
-            len += 1;
-        }
         let mut struct_ser = serializer.serialize_struct("protocol.v1.Question", len)?;
         if !self.text.is_empty() {
             struct_ser.serialize_field("text", &self.text)?;
@@ -24957,9 +24782,6 @@ impl serde::Serialize for Question {
             #[allow(clippy::needless_borrows_for_generic_args)]
             struct_ser.serialize_field("createdMs", ToString::to_string(&self.created_ms).as_str())?;
         }
-        if !self.env.is_empty() {
-            struct_ser.serialize_field("env", &self.env)?;
-        }
         struct_ser.end()
     }
 }
@@ -24992,7 +24814,6 @@ impl<'de> serde::Deserialize<'de> for Question {
             "answeredBy",
             "created_ms",
             "createdMs",
-            "env",
         ];
 
         #[allow(clippy::enum_variant_names)]
@@ -25013,7 +24834,6 @@ impl<'de> serde::Deserialize<'de> for Question {
             AnsweredFrom,
             AnsweredBy,
             CreatedMs,
-            Env,
         }
         impl<'de> serde::Deserialize<'de> for GeneratedField {
             fn deserialize<D>(deserializer: D) -> std::result::Result<GeneratedField, D::Error>
@@ -25051,7 +24871,6 @@ impl<'de> serde::Deserialize<'de> for Question {
                             "answeredFrom" | "answered_from" => Ok(GeneratedField::AnsweredFrom),
                             "answeredBy" | "answered_by" => Ok(GeneratedField::AnsweredBy),
                             "createdMs" | "created_ms" => Ok(GeneratedField::CreatedMs),
-                            "env" => Ok(GeneratedField::Env),
                             _ => Err(serde::de::Error::unknown_field(value, FIELDS)),
                         }
                     }
@@ -25087,7 +24906,6 @@ impl<'de> serde::Deserialize<'de> for Question {
                 let mut answered_from__ = None;
                 let mut answered_by__ = None;
                 let mut created_ms__ = None;
-                let mut env__ = None;
                 while let Some(k) = map_.next_key()? {
                     match k {
                         GeneratedField::Text => {
@@ -25188,12 +25006,6 @@ impl<'de> serde::Deserialize<'de> for Question {
                                 Some(map_.next_value::<::pbjson::private::NumberDeserialize<_>>()?.0)
                             ;
                         }
-                        GeneratedField::Env => {
-                            if env__.is_some() {
-                                return Err(serde::de::Error::duplicate_field("env"));
-                            }
-                            env__ = Some(map_.next_value()?);
-                        }
                     }
                 }
                 Ok(Question {
@@ -25213,7 +25025,6 @@ impl<'de> serde::Deserialize<'de> for Question {
                     answered_from: answered_from__.unwrap_or_default(),
                     answered_by: answered_by__.unwrap_or_default(),
                     created_ms: created_ms__.unwrap_or_default(),
-                    env: env__.unwrap_or_default(),
                 })
             }
         }
@@ -30344,9 +30155,6 @@ impl serde::Serialize for RuleInfo {
         if !self.harness.is_empty() {
             len += 1;
         }
-        if !self.env.is_empty() {
-            len += 1;
-        }
         if !self.project.is_empty() {
             len += 1;
         }
@@ -30371,9 +30179,6 @@ impl serde::Serialize for RuleInfo {
         }
         if !self.harness.is_empty() {
             struct_ser.serialize_field("harness", &self.harness)?;
-        }
-        if !self.env.is_empty() {
-            struct_ser.serialize_field("env", &self.env)?;
         }
         if !self.project.is_empty() {
             struct_ser.serialize_field("project", &self.project)?;
@@ -30405,7 +30210,6 @@ impl<'de> serde::Deserialize<'de> for RuleInfo {
             "pattern",
             "action",
             "harness",
-            "env",
             "project",
             "expires_ms",
             "expiresMs",
@@ -30421,7 +30225,6 @@ impl<'de> serde::Deserialize<'de> for RuleInfo {
             Pattern,
             Action,
             Harness,
-            Env,
             Project,
             ExpiresMs,
             CreatedBy,
@@ -30451,7 +30254,6 @@ impl<'de> serde::Deserialize<'de> for RuleInfo {
                             "pattern" => Ok(GeneratedField::Pattern),
                             "action" => Ok(GeneratedField::Action),
                             "harness" => Ok(GeneratedField::Harness),
-                            "env" => Ok(GeneratedField::Env),
                             "project" => Ok(GeneratedField::Project),
                             "expiresMs" | "expires_ms" => Ok(GeneratedField::ExpiresMs),
                             "createdBy" | "created_by" => Ok(GeneratedField::CreatedBy),
@@ -30479,7 +30281,6 @@ impl<'de> serde::Deserialize<'de> for RuleInfo {
                 let mut pattern__ = None;
                 let mut action__ = None;
                 let mut harness__ = None;
-                let mut env__ = None;
                 let mut project__ = None;
                 let mut expires_ms__ = None;
                 let mut created_by__ = None;
@@ -30509,12 +30310,6 @@ impl<'de> serde::Deserialize<'de> for RuleInfo {
                                 return Err(serde::de::Error::duplicate_field("harness"));
                             }
                             harness__ = Some(map_.next_value()?);
-                        }
-                        GeneratedField::Env => {
-                            if env__.is_some() {
-                                return Err(serde::de::Error::duplicate_field("env"));
-                            }
-                            env__ = Some(map_.next_value()?);
                         }
                         GeneratedField::Project => {
                             if project__.is_some() {
@@ -30551,7 +30346,6 @@ impl<'de> serde::Deserialize<'de> for RuleInfo {
                     pattern: pattern__.unwrap_or_default(),
                     action: action__.unwrap_or_default(),
                     harness: harness__.unwrap_or_default(),
-                    env: env__.unwrap_or_default(),
                     project: project__.unwrap_or_default(),
                     expires_ms: expires_ms__.unwrap_or_default(),
                     created_by: created_by__.unwrap_or_default(),
@@ -32500,9 +32294,6 @@ impl serde::Serialize for Schedule {
         if self.timeout_s != 0 {
             len += 1;
         }
-        if !self.env.is_empty() {
-            len += 1;
-        }
         if !self.machine.is_empty() {
             len += 1;
         }
@@ -32596,9 +32387,6 @@ impl serde::Serialize for Schedule {
         if self.timeout_s != 0 {
             struct_ser.serialize_field("timeoutS", &self.timeout_s)?;
         }
-        if !self.env.is_empty() {
-            struct_ser.serialize_field("env", &self.env)?;
-        }
         if !self.machine.is_empty() {
             struct_ser.serialize_field("machine", &self.machine)?;
         }
@@ -32685,7 +32473,6 @@ impl<'de> serde::Deserialize<'de> for Schedule {
             "goal",
             "timeout_s",
             "timeoutS",
-            "env",
             "machine",
             "secrets",
             "egress",
@@ -32727,7 +32514,6 @@ impl<'de> serde::Deserialize<'de> for Schedule {
             Run,
             Goal,
             TimeoutS,
-            Env,
             Machine,
             Secrets,
             Egress,
@@ -32779,7 +32565,6 @@ impl<'de> serde::Deserialize<'de> for Schedule {
                             "run" => Ok(GeneratedField::Run),
                             "goal" => Ok(GeneratedField::Goal),
                             "timeoutS" | "timeout_s" => Ok(GeneratedField::TimeoutS),
-                            "env" => Ok(GeneratedField::Env),
                             "machine" => Ok(GeneratedField::Machine),
                             "secrets" => Ok(GeneratedField::Secrets),
                             "egress" => Ok(GeneratedField::Egress),
@@ -32829,7 +32614,6 @@ impl<'de> serde::Deserialize<'de> for Schedule {
                 let mut run__ = None;
                 let mut goal__ = None;
                 let mut timeout_s__ = None;
-                let mut env__ = None;
                 let mut machine__ = None;
                 let mut secrets__ = None;
                 let mut egress__ = None;
@@ -32920,12 +32704,6 @@ impl<'de> serde::Deserialize<'de> for Schedule {
                             timeout_s__ = 
                                 Some(map_.next_value::<::pbjson::private::NumberDeserialize<_>>()?.0)
                             ;
-                        }
-                        GeneratedField::Env => {
-                            if env__.is_some() {
-                                return Err(serde::de::Error::duplicate_field("env"));
-                            }
-                            env__ = Some(map_.next_value()?);
                         }
                         GeneratedField::Machine => {
                             if machine__.is_some() {
@@ -33066,7 +32844,6 @@ impl<'de> serde::Deserialize<'de> for Schedule {
                     run: run__.unwrap_or_default(),
                     goal: goal__.unwrap_or_default(),
                     timeout_s: timeout_s__.unwrap_or_default(),
-                    env: env__.unwrap_or_default(),
                     machine: machine__.unwrap_or_default(),
                     secrets: secrets__.unwrap_or_default(),
                     egress: egress__.unwrap_or_default(),
@@ -35330,25 +35107,22 @@ impl serde::Serialize for Settings {
         if !self.brief_topics.is_empty() {
             len += 1;
         }
-        if !self.approve_prod_with.is_empty() {
-            len += 1;
-        }
         if self.approvals_on_phone {
             len += 1;
         }
         if !self.quiet_hours.is_empty() {
             len += 1;
         }
-        if !self.env_defaults.is_empty() {
-            len += 1;
-        }
         if self.onboarded {
             len += 1;
         }
-        if !self.env_inbound.is_empty() {
+        if self.network.is_some() {
             len += 1;
         }
-        if self.network.is_some() {
+        if !self.agent_mode.is_empty() {
+            len += 1;
+        }
+        if !self.inbound.is_empty() {
             len += 1;
         }
         let mut struct_ser = serializer.serialize_struct("protocol.v1.Settings", len)?;
@@ -35379,26 +35153,23 @@ impl serde::Serialize for Settings {
         if !self.brief_topics.is_empty() {
             struct_ser.serialize_field("briefTopics", &self.brief_topics)?;
         }
-        if !self.approve_prod_with.is_empty() {
-            struct_ser.serialize_field("approveProdWith", &self.approve_prod_with)?;
-        }
         if self.approvals_on_phone {
             struct_ser.serialize_field("approvalsOnPhone", &self.approvals_on_phone)?;
         }
         if !self.quiet_hours.is_empty() {
             struct_ser.serialize_field("quietHours", &self.quiet_hours)?;
         }
-        if !self.env_defaults.is_empty() {
-            struct_ser.serialize_field("envDefaults", &self.env_defaults)?;
-        }
         if self.onboarded {
             struct_ser.serialize_field("onboarded", &self.onboarded)?;
         }
-        if !self.env_inbound.is_empty() {
-            struct_ser.serialize_field("envInbound", &self.env_inbound)?;
-        }
         if let Some(v) = self.network.as_ref() {
             struct_ser.serialize_field("network", v)?;
+        }
+        if !self.agent_mode.is_empty() {
+            struct_ser.serialize_field("agentMode", &self.agent_mode)?;
+        }
+        if !self.inbound.is_empty() {
+            struct_ser.serialize_field("inbound", &self.inbound)?;
         }
         struct_ser.end()
     }
@@ -35428,18 +35199,15 @@ impl<'de> serde::Deserialize<'de> for Settings {
             "briefTime",
             "brief_topics",
             "briefTopics",
-            "approve_prod_with",
-            "approveProdWith",
             "approvals_on_phone",
             "approvalsOnPhone",
             "quiet_hours",
             "quietHours",
-            "env_defaults",
-            "envDefaults",
             "onboarded",
-            "env_inbound",
-            "envInbound",
             "network",
+            "agent_mode",
+            "agentMode",
+            "inbound",
         ];
 
         #[allow(clippy::enum_variant_names)]
@@ -35453,13 +35221,12 @@ impl<'de> serde::Deserialize<'de> for Settings {
             SwitchBackAfterReset,
             BriefTime,
             BriefTopics,
-            ApproveProdWith,
             ApprovalsOnPhone,
             QuietHours,
-            EnvDefaults,
             Onboarded,
-            EnvInbound,
             Network,
+            AgentMode,
+            Inbound,
         }
         impl<'de> serde::Deserialize<'de> for GeneratedField {
             fn deserialize<D>(deserializer: D) -> std::result::Result<GeneratedField, D::Error>
@@ -35490,13 +35257,12 @@ impl<'de> serde::Deserialize<'de> for Settings {
                             "switchBackAfterReset" | "switch_back_after_reset" => Ok(GeneratedField::SwitchBackAfterReset),
                             "briefTime" | "brief_time" => Ok(GeneratedField::BriefTime),
                             "briefTopics" | "brief_topics" => Ok(GeneratedField::BriefTopics),
-                            "approveProdWith" | "approve_prod_with" => Ok(GeneratedField::ApproveProdWith),
                             "approvalsOnPhone" | "approvals_on_phone" => Ok(GeneratedField::ApprovalsOnPhone),
                             "quietHours" | "quiet_hours" => Ok(GeneratedField::QuietHours),
-                            "envDefaults" | "env_defaults" => Ok(GeneratedField::EnvDefaults),
                             "onboarded" => Ok(GeneratedField::Onboarded),
-                            "envInbound" | "env_inbound" => Ok(GeneratedField::EnvInbound),
                             "network" => Ok(GeneratedField::Network),
+                            "agentMode" | "agent_mode" => Ok(GeneratedField::AgentMode),
+                            "inbound" => Ok(GeneratedField::Inbound),
                             _ => Err(serde::de::Error::unknown_field(value, FIELDS)),
                         }
                     }
@@ -35525,13 +35291,12 @@ impl<'de> serde::Deserialize<'de> for Settings {
                 let mut switch_back_after_reset__ = None;
                 let mut brief_time__ = None;
                 let mut brief_topics__ = None;
-                let mut approve_prod_with__ = None;
                 let mut approvals_on_phone__ = None;
                 let mut quiet_hours__ = None;
-                let mut env_defaults__ = None;
                 let mut onboarded__ = None;
-                let mut env_inbound__ = None;
                 let mut network__ = None;
+                let mut agent_mode__ = None;
+                let mut inbound__ = None;
                 while let Some(k) = map_.next_key()? {
                     match k {
                         GeneratedField::CoordinatorHosts => {
@@ -35592,12 +35357,6 @@ impl<'de> serde::Deserialize<'de> for Settings {
                             }
                             brief_topics__ = Some(map_.next_value()?);
                         }
-                        GeneratedField::ApproveProdWith => {
-                            if approve_prod_with__.is_some() {
-                                return Err(serde::de::Error::duplicate_field("approveProdWith"));
-                            }
-                            approve_prod_with__ = Some(map_.next_value()?);
-                        }
                         GeneratedField::ApprovalsOnPhone => {
                             if approvals_on_phone__.is_some() {
                                 return Err(serde::de::Error::duplicate_field("approvalsOnPhone"));
@@ -35610,33 +35369,29 @@ impl<'de> serde::Deserialize<'de> for Settings {
                             }
                             quiet_hours__ = Some(map_.next_value()?);
                         }
-                        GeneratedField::EnvDefaults => {
-                            if env_defaults__.is_some() {
-                                return Err(serde::de::Error::duplicate_field("envDefaults"));
-                            }
-                            env_defaults__ = Some(
-                                map_.next_value::<std::collections::HashMap<_, _>>()?
-                            );
-                        }
                         GeneratedField::Onboarded => {
                             if onboarded__.is_some() {
                                 return Err(serde::de::Error::duplicate_field("onboarded"));
                             }
                             onboarded__ = Some(map_.next_value()?);
                         }
-                        GeneratedField::EnvInbound => {
-                            if env_inbound__.is_some() {
-                                return Err(serde::de::Error::duplicate_field("envInbound"));
-                            }
-                            env_inbound__ = Some(
-                                map_.next_value::<std::collections::HashMap<_, _>>()?
-                            );
-                        }
                         GeneratedField::Network => {
                             if network__.is_some() {
                                 return Err(serde::de::Error::duplicate_field("network"));
                             }
                             network__ = map_.next_value()?;
+                        }
+                        GeneratedField::AgentMode => {
+                            if agent_mode__.is_some() {
+                                return Err(serde::de::Error::duplicate_field("agentMode"));
+                            }
+                            agent_mode__ = Some(map_.next_value()?);
+                        }
+                        GeneratedField::Inbound => {
+                            if inbound__.is_some() {
+                                return Err(serde::de::Error::duplicate_field("inbound"));
+                            }
+                            inbound__ = Some(map_.next_value()?);
                         }
                     }
                 }
@@ -35650,13 +35405,12 @@ impl<'de> serde::Deserialize<'de> for Settings {
                     switch_back_after_reset: switch_back_after_reset__.unwrap_or_default(),
                     brief_time: brief_time__.unwrap_or_default(),
                     brief_topics: brief_topics__.unwrap_or_default(),
-                    approve_prod_with: approve_prod_with__.unwrap_or_default(),
                     approvals_on_phone: approvals_on_phone__.unwrap_or_default(),
                     quiet_hours: quiet_hours__.unwrap_or_default(),
-                    env_defaults: env_defaults__.unwrap_or_default(),
                     onboarded: onboarded__.unwrap_or_default(),
-                    env_inbound: env_inbound__.unwrap_or_default(),
                     network: network__,
+                    agent_mode: agent_mode__.unwrap_or_default(),
+                    inbound: inbound__.unwrap_or_default(),
                 })
             }
         }
@@ -35896,9 +35650,6 @@ impl serde::Serialize for SetupCodeCreate {
         if !self.role.is_empty() {
             len += 1;
         }
-        if !self.env.is_empty() {
-            len += 1;
-        }
         if !self.description.is_empty() {
             len += 1;
         }
@@ -35908,9 +35659,6 @@ impl serde::Serialize for SetupCodeCreate {
         }
         if !self.role.is_empty() {
             struct_ser.serialize_field("role", &self.role)?;
-        }
-        if !self.env.is_empty() {
-            struct_ser.serialize_field("env", &self.env)?;
         }
         if !self.description.is_empty() {
             struct_ser.serialize_field("description", &self.description)?;
@@ -35927,7 +35675,6 @@ impl<'de> serde::Deserialize<'de> for SetupCodeCreate {
         const FIELDS: &[&str] = &[
             "name",
             "role",
-            "env",
             "description",
         ];
 
@@ -35935,7 +35682,6 @@ impl<'de> serde::Deserialize<'de> for SetupCodeCreate {
         enum GeneratedField {
             Name,
             Role,
-            Env,
             Description,
         }
         impl<'de> serde::Deserialize<'de> for GeneratedField {
@@ -35960,7 +35706,6 @@ impl<'de> serde::Deserialize<'de> for SetupCodeCreate {
                         match value {
                             "name" => Ok(GeneratedField::Name),
                             "role" => Ok(GeneratedField::Role),
-                            "env" => Ok(GeneratedField::Env),
                             "description" => Ok(GeneratedField::Description),
                             _ => Err(serde::de::Error::unknown_field(value, FIELDS)),
                         }
@@ -35983,7 +35728,6 @@ impl<'de> serde::Deserialize<'de> for SetupCodeCreate {
             {
                 let mut name__ = None;
                 let mut role__ = None;
-                let mut env__ = None;
                 let mut description__ = None;
                 while let Some(k) = map_.next_key()? {
                     match k {
@@ -35999,12 +35743,6 @@ impl<'de> serde::Deserialize<'de> for SetupCodeCreate {
                             }
                             role__ = Some(map_.next_value()?);
                         }
-                        GeneratedField::Env => {
-                            if env__.is_some() {
-                                return Err(serde::de::Error::duplicate_field("env"));
-                            }
-                            env__ = Some(map_.next_value()?);
-                        }
                         GeneratedField::Description => {
                             if description__.is_some() {
                                 return Err(serde::de::Error::duplicate_field("description"));
@@ -36016,7 +35754,6 @@ impl<'de> serde::Deserialize<'de> for SetupCodeCreate {
                 Ok(SetupCodeCreate {
                     name: name__.unwrap_or_default(),
                     role: role__.unwrap_or_default(),
-                    env: env__.unwrap_or_default(),
                     description: description__.unwrap_or_default(),
                 })
             }

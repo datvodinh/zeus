@@ -254,14 +254,3 @@
   background: var(--fill3);
   color: var(--red);
 }
-.hold {
-  position: relative;
-  overflow: hidden;
-}
-.hold .f {
-  position: absolute;
-  left: 0;
-  top: 0;
-  bottom: 0;
-  background: rgb(var(--shade) / calc(14% * var(--shk)));
-}

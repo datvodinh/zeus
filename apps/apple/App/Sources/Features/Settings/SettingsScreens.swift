@@ -40,8 +40,8 @@ struct SettingsScreen: View {
     }
 }
 
-/// iPhone: the Account sheet from the Projects avatar. Your name with your accounts, then Face ID for production,
-/// quiet hours and notifications, the rest of Settings, and Sign Out in red.
+/// iPhone: the Account sheet from the Projects avatar. Your name with your accounts, then quiet hours and
+/// notifications, the rest of Settings, and Sign Out in red.
 struct AccountSheet: View {
     @Environment(\.dismiss) private var dismiss
 
@@ -94,9 +94,9 @@ struct PhoneSettings: View {
     @State private var backupOn = false
     #if os(macOS)
         @AppStorage("menuBar") private var menuBar = true
-        private static let title = "Settings", unlock = "Touch ID for production", updates = "Updates"
+        private static let title = "Settings", updates = "Updates"
     #else
-        private static let title = "Account", unlock = "Face ID for production", updates = "Notifications"
+        private static let title = "Account", updates = "Notifications"
     #endif
 
     var body: some View {
@@ -136,8 +136,8 @@ struct PhoneSettings: View {
             Group2 { TextSizeRow() }
             Group2(head: "Appearance") { AppearanceRows() }
             if let s = model.settings {
-                Group2(head: "Questions") {
-                    #if os(macOS)
+                #if os(macOS)
+                    Group2(head: "Questions") {
                         NavigationLink {
                             Form { ApprovalSettings() }.boardForm().navigationTitle("Agents Ask Before")
                         } label: {
@@ -145,16 +145,8 @@ struct PhoneSettings: View {
                         }
                         .buttonStyle(.plain)
                         .accessibilityIdentifier("ask-before")
-                        Sep()
-                    #endif
-                    ToggleCell(
-                        label: Self.unlock,
-                        isOn: Binding(
-                            get: { s.approveProdWith != "hold" },
-                            set: { v in
-                                saveSetting(model, s) { $0.approveProdWith = v ? "hold_passkey" : "hold" }
-                            }), id: "face-id-prod")
-                }
+                    }
+                #endif
                 Group2(head: Self.updates) {
                     NavigationLink {
                         ScrollView {

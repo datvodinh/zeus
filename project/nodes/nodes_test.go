@@ -18,8 +18,6 @@ func (*fakeHost) Audit(context.Context, string, string, any) {}
 
 func (h *fakeHost) Commands(store.Machine) []*pb.CapabilityCommand { return h.commands }
 
-func (*fakeHost) EnvOf(store.Thread) string { return "dev" }
-
 func (*fakeHost) Approve(context.Context, store.Run, store.Thread, store.Machine, *pb.CapabilityCommand, string, map[string]string, []string) (bool, string) {
 	return true, ""
 }
@@ -64,10 +62,10 @@ func TestCardShowsANodeAndItsCommands(t *testing.T) {
 	}}}
 	online := computers.NewOnline()
 	s := New(nil, online, host)
-	m := store.Machine{ID: "m_db", Name: "db", Env: "prod"}
+	m := store.Machine{ID: "m_db", Name: "db"}
 
 	c := card(t, s, m)
-	for k, want := range map[string]any{"id": "n_db", "name": "db", "kind": "capability", "env": "prod", "status": "offline", "call_with": "capability_call"} {
+	for k, want := range map[string]any{"id": "n_db", "name": "db", "kind": "capability", "status": "offline", "call_with": "capability_call"} {
 		if c[k] != want {
 			t.Errorf("card[%s] = %v, want %v", k, c[k], want)
 		}

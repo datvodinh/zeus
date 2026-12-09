@@ -137,7 +137,7 @@ describe("Accounts", () => {
 });
 
 describe("Approvals", () => {
-  type Rule = { id: string; pattern: string; harness?: string; env?: string; expiresMs?: bigint };
+  type Rule = { id: string; pattern: string; harness?: string; expiresMs?: bigint };
 
   function show(over: Parameters<typeof settings>[0] = {}, rules: Rule[] = []) {
     let list = rules;
@@ -154,32 +154,23 @@ describe("Approvals", () => {
 
   test("how you approve: each control saves its own setting", async () => {
     const { save } = show();
-    await userEvent.selectOptions(screen.getByTestId("approve-prod-with"), "hold");
     await userEvent.click(screen.getByRole("switch", { name: "Approvals on iPhone" }));
     await userEvent.selectOptions(screen.getByLabelText("Quiet hours"), "21:00-07:00");
-    expect(save.mock.calls).toEqual([
-      [{ approveProdWith: "hold" }],
-      [{ approvalsOnPhone: false }],
-      [{ quietHours: "21:00-07:00" }],
-    ]);
+    expect(save.mock.calls).toEqual([[{ approvalsOnPhone: false }], [{ quietHours: "21:00-07:00" }]]);
   });
 
-  test("an environment without a default works on its own; changing one keeps the others", async () => {
-    const { save } = show({ envDefaults: { dev: "auto", prod: "ask_every" } });
-    expect(screen.getByLabelText<HTMLSelectElement>("staging").value).toBe("auto");
-    expect(screen.getByLabelText<HTMLSelectElement>("prod").value).toBe("ask_every");
-    await userEvent.selectOptions(screen.getByLabelText("staging"), "ask_installs");
-    expect(save).toHaveBeenCalledWith({
-      envDefaults: { dev: "auto", prod: "ask_every", staging: "ask_installs" },
-    });
+  test("agents work on their own unless set; choosing a mode saves it", async () => {
+    const { save } = show({ agentMode: "" });
+    expect(screen.getByTestId<HTMLSelectElement>("agent-mode").value).toBe("auto");
+    await userEvent.selectOptions(screen.getByTestId("agent-mode"), "ask_installs");
+    expect(save).toHaveBeenCalledWith({ agentMode: "ask_installs" });
   });
 
-  test("messages from threads are accepted unless set; changing one keeps the others", async () => {
-    const { save } = show({ envInbound: { prod: "refuse" } });
-    expect(screen.getByTestId<HTMLSelectElement>("inbound-dev").value).toBe("accept");
-    expect(screen.getByTestId<HTMLSelectElement>("inbound-prod").value).toBe("refuse");
-    await userEvent.selectOptions(screen.getByTestId("inbound-dev"), "ask");
-    expect(save).toHaveBeenCalledWith({ envInbound: { prod: "refuse", dev: "ask" } });
+  test("messages from threads are accepted unless set; choosing one saves it", async () => {
+    const { save } = show();
+    expect(screen.getByTestId<HTMLSelectElement>("workspace-inbound").value).toBe("accept");
+    await userEvent.selectOptions(screen.getByTestId("workspace-inbound"), "refuse");
+    expect(save).toHaveBeenCalledWith({ inbound: "refuse" });
   });
 
   test("with no standing rule the group is not shown", async () => {
@@ -188,7 +179,7 @@ describe("Approvals", () => {
     expect(screen.queryByTestId("rules")).toBeNull();
   });
 
-  test("a rule reads its pattern, agent and environment, and how long it has left", async () => {
+  test("a rule reads its pattern and agent, and how long it has left", async () => {
     vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(at(2026, 3, 10, 12));
     show({}, [
@@ -196,17 +187,16 @@ describe("Approvals", () => {
         id: "r1",
         pattern: "npm test",
         harness: "codex",
-        env: "prod",
         expiresMs: BigInt(at(2026, 3, 12, 13)),
       },
       { id: "r2", pattern: "git status" },
-      { id: "r3", pattern: "ls", harness: "mine", env: "lab", expiresMs: BigInt(at(2026, 3, 1)) },
+      { id: "r3", pattern: "ls", harness: "mine", expiresMs: BigInt(at(2026, 3, 1)) },
     ]);
     const rows = await screen.findAllByTestId("rule");
     expect(rows.map((r) => r.textContent)).toEqual([
-      "npm test · Codex · Prod3 days left",
+      "npm test · Codex3 days left",
       "git statusNo end",
-      "ls · mine · lab0 days left",
+      "ls · mine0 days left",
     ]);
   });
 

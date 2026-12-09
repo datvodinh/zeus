@@ -13,7 +13,7 @@ export const quietLabel = (v: string) =>
         .join(" – ")
     : "Off";
 
-export const envModes = [
+export const agentModes = [
   { value: "auto", label: "Work on their own" },
   { value: "ask_installs", label: "Ask for installs and deploys" },
   { value: "ask_every", label: "Ask every step" },

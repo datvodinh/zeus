@@ -18,7 +18,7 @@ func TestAHostMirrorsYourComputersAndSettings(t *testing.T) {
 	app.Subscribe("fleet")
 	b.Pair(app, stack.MachineOpts{Name: "host", Role: "code"})
 	id := machineNamed(t, app, "host")
-	pr := app.Do(&pb.Request_ProjectCreate{ProjectCreate: &pb.ProjectCreate{Repository: stack.NewRepository("project"), MakeRepository: true, Name: "Billing", Env: "dev", CoordinatorMachine: id}}).GetProject().GetProject()
+	pr := app.Do(&pb.Request_ProjectCreate{ProjectCreate: &pb.ProjectCreate{Repository: stack.NewRepository("project"), MakeRepository: true, Name: "Billing", CoordinatorMachine: id}}).GetProject().GetProject()
 	records(t, app, pr.Id)
 	schema := b.Strings(`SELECT table_schema::text FROM information_schema.tables WHERE table_schema LIKE 'records\_%' AND table_name = 'machines'`)
 	if len(schema) != 1 {

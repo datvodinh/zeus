@@ -71,7 +71,6 @@ type CoordinatorState struct {
 type Credential struct {
 	Kind        string
 	Name        string
-	Env         string
 	Provider    string
 	ValueSealed []byte
 	ExpiresAt   pgtype.Timestamptz
@@ -84,16 +83,17 @@ type Credential struct {
 	Description string
 	Hosts       []string
 	Plain       bool
+	SealedAs    string
 }
 
 type CredentialValue struct {
 	Kind        string
 	Name        string
-	Env         string
 	Key         string
 	ValueSealed []byte
 	Hint        string
 	UpdatedAt   pgtype.Timestamptz
+	SealedAs    string
 }
 
 type Device struct {
@@ -111,6 +111,13 @@ type EmailCode struct {
 	CodeHash  []byte
 	Attempts  int32
 	ExpiresAt pgtype.Timestamptz
+}
+
+type EnvRename struct {
+	Kind    string
+	Name    string
+	Env     string
+	NewName interface{}
 }
 
 type Event struct {
@@ -133,7 +140,6 @@ type Lease struct {
 	ID        string
 	Kind      string
 	Name      string
-	Env       string
 	RunID     string
 	MachineID pgtype.Text
 	Harness   string
@@ -146,7 +152,6 @@ type Machine struct {
 	ID        string
 	Name      string
 	Role      string
-	Env       string
 	Os        string
 	Arch      string
 	Facts     []byte
@@ -161,7 +166,6 @@ type Machine struct {
 type MemoryEntry struct {
 	ID           string
 	ProjectID    pgtype.Text
-	Env          string
 	Kind         string
 	Subject      string
 	Body         string
@@ -223,7 +227,6 @@ type Project struct {
 	CreatedAt          pgtype.Timestamptz
 	Repos              []string
 	Machines           []string
-	Env                string
 	SessionVisibility  string
 	Icon               string
 	Color              string
@@ -372,7 +375,6 @@ type SetupCode struct {
 	CodeHash    []byte
 	Name        string
 	Role        string
-	Env         string
 	ExpiresAt   pgtype.Timestamptz
 	UsedAt      pgtype.Timestamptz
 	MachineID   pgtype.Text

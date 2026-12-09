@@ -2,8 +2,8 @@ import ClientKit
 import DesignSystem
 import SwiftUI
 
-/// Credentials on the Mac (mac-spec v1.1.1, Machines): the same grouped list as Agents, in the reading column. One
-/// group per environment under its label, rows split by hairlines, the name in Geist Mono.
+/// Credentials on the Mac (mac-spec v1.1.1, Machines): the same grouped list as Agents, in the reading column, accounts
+/// first, rows split by hairlines, the name in Geist Mono.
 struct CredentialGroups: View {
     @Environment(Nav.self) private var nav
     let groups: [(String, [Credential])]
@@ -33,7 +33,7 @@ struct CredentialGroups: View {
     private func row(_ c: Credential) -> some View {
         let live = c.liveLeases()
         let left = live.map(\.expiresMs).max().map { Fmt.minutesLeft($0) } ?? ""
-        let use = c.env == "prod" ? "Asks every use" : live.isEmpty ? "Not in use" : left.isEmpty ? "Leased to \(live.count)" : left
+        let use = c.askEachTime ? "Asks every use" : live.isEmpty ? "Not in use" : left.isEmpty ? "Leased to \(live.count)" : left
         return Button {
             nav.open(.credential(c.key))
         } label: {
@@ -48,7 +48,7 @@ struct CredentialGroups: View {
                 }
                 .padding(.vertical, 10)
                 Spacer(minLength: 8)
-                if c.env == "prod" {
+                if c.askEachTime {
                     Image(systemName: "lock.fill").font(.scaled(size: 13)).foregroundStyle(Theme.text2).accessibilityLabel("Locked")
                 }
                 Image(systemName: "chevron.right").font(.scaled(size: 14, weight: .semibold)).foregroundStyle(Theme.text3)

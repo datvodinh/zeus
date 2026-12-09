@@ -34,7 +34,6 @@ fn a_thread_view_carries_the_record_and_flattens_what_it_needs() {
     let mut t = wire_thread();
     t.needs = Some(pb::Needs {
         kind: "computer".to_owned(),
-        env: "staging".to_owned(),
         ..Default::default()
     });
     t.changes = Some(pb::Changes {
@@ -59,7 +58,6 @@ fn a_thread_view_carries_the_record_and_flattens_what_it_needs() {
         created_ms: 10,
         updated_ms: 20,
         needs_kind: "computer".to_owned(),
-        needs_env: "staging".to_owned(),
         inbound: "ask".to_owned(),
         active: true,
         sign_in: "codex".to_owned(),
@@ -80,7 +78,6 @@ fn a_thread_view_carries_the_record_and_flattens_what_it_needs() {
 fn a_thread_without_needs_or_changes_has_them_empty() {
     let vm = ThreadVm::from(&wire_thread());
     assert_eq!(vm.needs_kind, "");
-    assert_eq!(vm.needs_env, "");
     assert_eq!(vm.changes, ChangesVm::default());
 }
 

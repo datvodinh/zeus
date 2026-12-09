@@ -121,7 +121,7 @@ func (h *Hub) FromEditor(r *http.Request) bool {
 
 // Target is the computer an editor is asked of, as the caller found it.
 type Target struct {
-	ID, Env string
+	ID string
 	// Offers: the computer's daemon was started with an editor.
 	Offers bool
 	// Link is the computer's connection; nil while it is off.
@@ -135,9 +135,6 @@ func (h *Hub) Open(ctx context.Context, user string, t Target, req *pb.EditorOpe
 		return nil, wire.Errf("unavailable", "this broker has no address for editors (editor-url)")
 	case !t.Offers:
 		return nil, wire.Errf("unavailable", "that computer offers no editor: start its daemon with -editor")
-	case t.Env == "prod":
-		// A production step needs a fresh passkey; an editor would be a way around it.
-		return nil, wire.Errf("forbidden", "an editor does not open on a production computer")
 	case t.Link == nil:
 		return nil, wire.Errf("unavailable", "that computer is offline")
 	}

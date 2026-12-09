@@ -22,7 +22,6 @@ const (
 // Rule matches requests. Empty fields match anything.
 type Rule struct {
 	Effect Effect   `json:"effect"`
-	Env    []string `json:"env,omitempty"`
 	Action []string `json:"action,omitempty"`
 	// Glob patterns over the command or path, "|" separated.
 	Cmd string `json:"cmd,omitempty"`
@@ -60,7 +59,6 @@ type Rule struct {
 // Request is one normalized permission request.
 type Request struct {
 	Project  string
-	Env      string
 	Action   string
 	Detail   string
 	Cwd      string
@@ -86,24 +84,21 @@ type Result struct {
 	Risk string
 }
 
-// Network settings: hosts no run reaches, and the environments that reach only listed hosts.
+// Network settings: hosts no run reaches, and whether runs reach only listed hosts.
 type Network struct {
 	Blocked    []string
-	ListedOnly map[string]bool
+	ListedOnly bool
 }
 
-// Defaults are the starting rules, with each environment's default mode.
-func Defaults() []Rule { return ForModes(nil, Network{}) }
+// Defaults are the starting rules, in the default mode.
+func Defaults() []Rule { return ForMode("", Network{}) }
 
-// DefaultModes: what each environment asks for when Settings has not changed it.
-var DefaultModes = map[string]string{"dev": "auto", "staging": "auto", "prod": "auto"}
-
-// Mode is an environment's mode: auto (agents work on their own), ask_installs or ask_every.
+// Mode is what agents ask before: auto (they work on their own, the default), ask_installs or ask_every.
 // Anything else, the retired ask_risky included, is auto.
-func Mode(modes map[string]string, env string) string {
-	switch m := modes[env]; m {
+func Mode(mode string) string {
+	switch mode {
 	case "ask_installs", "ask_every":
-		return m
+		return mode
 	}
 	return "auto"
 }
@@ -111,40 +106,35 @@ func Mode(modes map[string]string, env string) string {
 // Installs are the commands "Ask for installs and deploys" asks for, with Deploys.
 const Installs = "npm install*|npm i *|npm ci*|pnpm install*|pnpm add *|yarn add *|yarn install*|pip install *|uv add *|uv sync*|cargo add *|cargo install *|go get *|go install *|brew install *|apt-get install *|apt install *|sudo *"
 
-// Deploys are the commands that change what runs; on a production computer they confirm in every mode.
+// Deploys are the commands that change what runs; "Ask for installs and deploys" asks for them.
 const Deploys = "*deploy*|kubectl apply*|kubectl rollout*|kubectl delete*|helm install*|helm upgrade*|helm uninstall*|terraform apply*|terraform destroy*|vercel *|wrangler *|fly *|flyctl *|mise run *deploy*"
 
 // MetadataHosts are cloud metadata and link-local addresses, which no run reaches.
 var MetadataHosts = []string{"169.254.*", "fd00:ec2::254", "metadata.google.internal", "metadata.goog"}
 
-// ForModes builds the rules for Settings: always-blocked commands and hosts, the short list that still confirms
-// (production deploys and capability writes, publishing, pushing to a default branch), and each environment's mode.
-func ForModes(modes map[string]string, net Network) []Rule {
+// ForMode builds the rules for Settings: always-blocked commands and hosts, the short list that still confirms
+// (capability writes, publishing, pushing to a default branch), and the mode.
+func ForMode(mode string, net Network) []Rule {
 	rules := []Rule{
 		{Effect: Deny, Action: []string{"shell", "push"}, Cmd: "rm -rf /|rm -rf /*|rm -rf ~*|git push --force*|git push -f*|mkfs*|dd if=*of=/dev/*", AlwaysBlocked: true, Note: "destructive"},
 		{Effect: Deny, Action: []string{"network"}, Host: append(slices.Clone(MetadataHosts), net.Blocked...), AlwaysBlocked: true, Note: "blocked host"},
 	}
-	for _, env := range []string{"dev", "staging", "prod"} {
-		if net.ListedOnly[env] {
-			rules = append(rules, Rule{Effect: Deny, Env: []string{env}, Action: []string{"network"}, Unlisted: true, Note: env + ": only listed hosts"})
-		}
+	if net.ListedOnly {
+		rules = append(rules, Rule{Effect: Deny, Action: []string{"network"}, Unlisted: true, Note: "only listed hosts"})
 	}
 	rules = append(rules,
-		Rule{Effect: Ask, Firm: true, Env: []string{"prod"}, Action: []string{"shell"}, Cmd: Deploys, Note: "production: deploys"},
-		Rule{Effect: Ask, Firm: true, Env: []string{"prod"}, Action: []string{"capability"}, WriteOnly: true, Note: "production: capability writes"},
+		Rule{Effect: Ask, Firm: true, Action: []string{"capability"}, WriteOnly: true, Note: "capability writes"},
 		Rule{Effect: Ask, Firm: true, Action: []string{"shell", "push"}, Publishes: true, Note: "publishing"},
 		Rule{Effect: Allow, Action: []string{"file_read", "search"}},
 		// A connection is never a card: a host is reached or refused (the block list, "only listed hosts"), in
 		// every mode, "ask every step" included.
 		Rule{Effect: Allow, Action: []string{"network"}},
 	)
-	for _, env := range []string{"dev", "staging", "prod"} {
-		switch Mode(modes, env) {
-		case "ask_installs":
-			rules = append(rules, Rule{Effect: Ask, Env: []string{env}, Action: []string{"shell"}, Cmd: Installs + "|" + Deploys, Note: env + ": ask for installs and deploys"})
-		case "ask_every":
-			rules = append(rules, Rule{Effect: Ask, Env: []string{env}, Note: env + ": ask every step"})
-		}
+	switch Mode(mode) {
+	case "ask_installs":
+		rules = append(rules, Rule{Effect: Ask, Action: []string{"shell"}, Cmd: Installs + "|" + Deploys, Note: "ask for installs and deploys"})
+	case "ask_every":
+		rules = append(rules, Rule{Effect: Ask, Note: "ask every step"})
 	}
 	return rules
 }
@@ -236,9 +226,6 @@ func matches(r *Rule, q Request) bool {
 		return false
 	}
 	if len(r.Harness) > 0 && !slices.Contains(r.Harness, q.Harness) {
-		return false
-	}
-	if len(r.Env) > 0 && !slices.Contains(r.Env, q.Env) {
 		return false
 	}
 	if len(r.Action) > 0 && !slices.ContainsFunc(r.Action, func(a string) bool { return actionMatch(a, q.Action) }) {
@@ -350,7 +337,7 @@ func inside(worktree, cwd, detail, action string) bool {
 
 func risk(q Request, e Effect) string {
 	switch {
-	case e == Deny || q.Env == "prod" || q.Action == "push" || q.Action == "spend" || strings.HasPrefix(q.Action, "cu_action:"):
+	case e == Deny || q.Action == "push" || q.Action == "spend" || strings.HasPrefix(q.Action, "cu_action:"):
 		return "high"
 	case q.Action == "shell" || q.Action == "file_write" || q.Action == "network":
 		return "medium"
@@ -369,5 +356,5 @@ func Pattern(q Request) string {
 			}
 		}
 	}
-	return q.Env + "|" + q.Action + "|" + d
+	return q.Action + "|" + d
 }

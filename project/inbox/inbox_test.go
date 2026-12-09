@@ -170,14 +170,9 @@ func yes(b bool) string {
 	return "no"
 }
 
-// stepUp is whether the person just confirmed with a passkey.
-type stepUp bool
-
-func (s stepUp) SteppedUp(context.Context, who.Identity) bool { return bool(s) }
-
 // newService is an inbox with no database: for what answers before the store is asked.
 func newService(h *fakeHost) *Service {
-	return New(Config{ApprovalTTL: time.Minute, QuestionWait: time.Minute}, nil, nil, stepUp(false), slog.New(slog.NewTextHandler(io.Discard, nil)), h)
+	return New(Config{ApprovalTTL: time.Minute, QuestionWait: time.Minute}, nil, nil, slog.New(slog.NewTextHandler(io.Discard, nil)), h)
 }
 
 // wantCode fails unless err is a wire error with this code.

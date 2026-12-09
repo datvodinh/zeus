@@ -63,9 +63,6 @@ func memoryJSON(e store.MemoryEntry) map[string]any {
 		"id": e.ID, "kind": e.Kind, "subject": e.Subject, "text": e.Body, "status": e.Status, "version": e.Version,
 		"pinned": e.Pinned, "scope": scope, "by": e.Actor, "updated": e.UpdatedAt.Time.UTC().Format("2006-01-02"),
 	}
-	if e.Env != "" {
-		m["env"] = e.Env
-	}
 	if e.ThreadID != "" {
 		m["thread"] = e.ThreadID
 	}
@@ -82,11 +79,6 @@ func memoryJSON(e store.MemoryEntry) map[string]any {
 		m["expires_at"] = e.ExpiresAt.Time.UTC().Format(time.RFC3339)
 	}
 	return m
-}
-
-// Visible: env-scoped entries reach only sessions in that environment; the coordinator (nil thread) sees all.
-func (s *Service) Visible(e store.MemoryEntry, t *store.Thread) bool {
-	return t == nil || e.Env == "" || e.Env == s.host.Env(*t)
 }
 
 func memArgs(args map[string]any) (kind, subject, text string) {
@@ -148,8 +140,6 @@ type Host interface {
 	// Wake wakes the project's coordinator with an event from memory.
 	Wake(ctx context.Context, project, kind, id, subject, body string)
 	TimeZone(ctx context.Context) *time.Location
-	// Env is the environment a thread runs in.
-	Env(t store.Thread) string
 	// VisibleTo reports whether thread from may see thread to.
 	VisibleTo(ctx context.Context, from, to store.Thread) bool
 	PendingApprovals(ctx context.Context) ([]*pb.Approval, error)

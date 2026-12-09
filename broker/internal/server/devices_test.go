@@ -52,18 +52,17 @@ func TestRegisterDeviceRefusesABadTokenPlatformOrApp(t *testing.T) {
 	}
 }
 
-func TestQuickActionIsNeverOfferedForProductionCredentialsSchedulesMachinesOrNodes(t *testing.T) {
+func TestQuickActionIsNeverOfferedForCredentialsSchedulesMachinesOrNodes(t *testing.T) {
 	t.Parallel()
 	for name, c := range map[string]struct {
 		ap   *pb.Approval
 		want bool
 	}{
-		"a shell command in dev":     {&pb.Approval{Action: "shell", Env: "dev"}, true},
-		"a file write with no env":   {&pb.Approval{Action: "file_write"}, true},
-		"a push in dev":              {&pb.Approval{Action: "push", Env: "dev"}, true},
+		"a shell command":            {&pb.Approval{Action: "shell"}, true},
+		"a file write":               {&pb.Approval{Action: "file_write"}, true},
+		"a push":                     {&pb.Approval{Action: "push"}, true},
 		"a capability of the broker": {&pb.Approval{Action: "capability"}, true},
 		"a capability of a node":     {&pb.Approval{Action: "capability", NodeName: "printer"}, false},
-		"anything in production":     {&pb.Approval{Action: "shell", Env: "prod"}, false},
 		"a schedule":                 {&pb.Approval{Action: "schedule"}, false},
 		"a new machine":              {&pb.Approval{Action: "pair"}, false},
 		"a credential":               {&pb.Approval{Action: "secret"}, false},

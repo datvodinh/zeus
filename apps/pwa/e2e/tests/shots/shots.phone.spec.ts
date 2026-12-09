@@ -12,7 +12,7 @@ test("phone screens", async ({ app, broker }) => {
   await broker.project("Data reports");
   await broker.coordinator(coordinator);
   await broker.machine("linux-02", worker);
-  await broker.machine("mac-studio", screenWorker, "dev");
+  await broker.machine("mac-studio", screenWorker);
   await app.goto(`${broker.url}/p/${p}`);
   const box = app.getByRole("textbox", { name: "Message" });
   for (const m of [

@@ -23,7 +23,7 @@ func TestSetupCodeIsStoredHashedAndComesWithItsCommands(t *testing.T) {
 	t.Parallel()
 	r := newRig(t)
 	before := time.Now()
-	sc, err := r.machines.SetupCode(ctx, &pb.SetupCodeCreate{Name: "  build box ", Role: "code", Env: "prod", Description: " for builds "})
+	sc, err := r.machines.SetupCode(ctx, &pb.SetupCodeCreate{Name: "  build box ", Role: "code", Description: " for builds "})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -41,7 +41,7 @@ func TestSetupCodeIsStoredHashedAndComesWithItsCommands(t *testing.T) {
 	if err != nil {
 		t.Fatalf("the code does not redeem: %v", err)
 	}
-	if row.Name != "build box" || row.Role != "code" || row.Env != "prod" || row.Description != "for builds" {
+	if row.Name != "build box" || row.Role != "code" || row.Description != "for builds" {
 		t.Fatalf("stored as %+v", row)
 	}
 }
@@ -55,7 +55,7 @@ func TestSetupCodeDefaultsAndRefusals(t *testing.T) {
 	}
 	code, _, _ := strings.Cut(sc.Code, "#")
 	row, err := r.q.RedeemSetupCode(ctx, pairing.HashCode(code))
-	if err != nil || row.Role != "computer" || row.Env != "dev" {
+	if err != nil || row.Role != "computer" {
 		t.Fatalf("defaults are %+v, %v", row, err)
 	}
 	for _, role := range []string{"capability", computers.RoleCoordinator} {
@@ -215,39 +215,39 @@ func TestReposAreThoseOfApprovedComputersByName(t *testing.T) {
 	}
 }
 
-func TestScopeSetsEnvironmentAndAllowedAgents(t *testing.T) {
+func TestScopeSetsAllowedAgents(t *testing.T) {
 	t.Parallel()
 	r := newRig(t)
 	r.add(t, "m_1", "computer", "approved", `{"harnesses":["claude-code","codex"]}`)
-	if err := r.machines.Scope(ctx, "u_me", "m_1", "prod", []string{"codex"}, nil); err != nil {
+	if err := r.machines.Scope(ctx, "u_me", "m_1", []string{"codex"}, nil); err != nil {
 		t.Fatal(err)
 	}
 	wait(t, r.host.replaced, "paused threads to be placed again")
 	m := r.get(t, "m_1")
-	if m.Env != "prod" || !slices.Equal(m.Allowed, []string{"codex"}) {
-		t.Fatalf("stored env %q allowed %v", m.Env, m.Allowed)
+	if !slices.Equal(m.Allowed, []string{"codex"}) {
+		t.Fatalf("stored allowed %v", m.Allowed)
 	}
 	_, ev := r.host.lastEvent(t)
-	if got := ev.GetComputer().GetMachine(); got.Env != "prod" || !slices.Equal(got.Harnesses, []string{"codex"}) {
+	if got := ev.GetComputer().GetMachine(); !slices.Equal(got.Harnesses, []string{"codex"}) {
 		t.Fatalf("emitted %v", got)
 	}
-	if want := `audit u_me machine.scope {"agents":"codex","env":"prod","machine":"m_1"}`; !r.host.has(want) {
+	if want := `audit u_me machine.scope {"agents":"codex","machine":"m_1"}`; !r.host.has(want) {
 		t.Fatalf("missing %q in %v", want, r.host.said())
 	}
 
-	if err := r.machines.Scope(ctx, "u_me", "m_1", "", nil, nil); err != nil {
+	if err := r.machines.Scope(ctx, "u_me", "m_1", nil, nil); err != nil {
 		t.Fatal(err)
 	}
 	wait(t, r.host.replaced, "paused threads to be placed again")
-	if m := r.get(t, "m_1"); m.Env != "prod" || !slices.Equal(m.Allowed, []string{"codex"}) {
-		t.Fatalf("an empty scope changed env %q allowed %v", m.Env, m.Allowed)
+	if m := r.get(t, "m_1"); !slices.Equal(m.Allowed, []string{"codex"}) {
+		t.Fatalf("an empty scope changed allowed %v", m.Allowed)
 	}
-	if err := r.machines.Scope(ctx, "u_me", "m_1", "dev", []string{}, nil); err != nil {
+	if err := r.machines.Scope(ctx, "u_me", "m_1", []string{}, nil); err != nil {
 		t.Fatal(err)
 	}
 	wait(t, r.host.replaced, "paused threads to be placed again")
-	if m := r.get(t, "m_1"); m.Env != "dev" || len(m.Allowed) != 0 {
-		t.Fatalf("clearing the choice left env %q allowed %v", m.Env, m.Allowed)
+	if m := r.get(t, "m_1"); len(m.Allowed) != 0 {
+		t.Fatalf("clearing the choice left allowed %v", m.Allowed)
 	}
 }
 
@@ -256,7 +256,7 @@ func TestScopeHostScriptsKeepsTheOtherFacts(t *testing.T) {
 	r := newRig(t)
 	r.add(t, "m_1", "computer", "approved", `{"harnesses":["codex"],"description":"mine"}`)
 	on := true
-	if err := r.machines.Scope(ctx, "u_me", "m_1", "", nil, &on); err != nil {
+	if err := r.machines.Scope(ctx, "u_me", "m_1", nil, &on); err != nil {
 		t.Fatal(err)
 	}
 	wait(t, r.host.replaced, "paused threads to be placed again")
@@ -268,7 +268,7 @@ func TestScopeHostScriptsKeepsTheOtherFacts(t *testing.T) {
 		t.Fatalf("missing %q in %v", want, r.host.said())
 	}
 	off := false
-	if err := r.machines.Scope(ctx, "u_me", "m_1", "", nil, &off); err != nil {
+	if err := r.machines.Scope(ctx, "u_me", "m_1", nil, &off); err != nil {
 		t.Fatal(err)
 	}
 	wait(t, r.host.replaced, "paused threads to be placed again")
@@ -277,22 +277,12 @@ func TestScopeHostScriptsKeepsTheOtherFacts(t *testing.T) {
 	}
 }
 
-func TestScopeRefusals(t *testing.T) {
+func TestScopeRefusesAnUnknownComputer(t *testing.T) {
 	t.Parallel()
 	r := newRig(t)
-	r.add(t, "m_1", "computer", "approved", "")
 	on := true
-	if err := r.machines.Scope(ctx, "u_me", "m_none", "dev", nil, nil); !refused(err, "not_found") {
+	if err := r.machines.Scope(ctx, "u_me", "m_none", []string{"codex"}, &on); !refused(err, "not_found") {
 		t.Fatalf("an unknown computer: %v", err)
-	}
-	for _, env := range []string{"production", "DEV", " dev"} {
-		if err := r.machines.Scope(ctx, "u_me", "m_1", env, []string{"codex"}, &on); !refused(err, "bad_request") {
-			t.Errorf("env %q: %v", env, err)
-		}
-	}
-	m := r.get(t, "m_1")
-	if m.Env != "dev" || len(m.Allowed) != 0 || computers.FactsOf(m).HostScripts {
-		t.Fatalf("a refused scope changed the computer: %+v", m)
 	}
 	if n := r.host.eventCount(); n != 0 || len(r.host.said()) != 0 {
 		t.Fatalf("a refused scope was told: %d events, %v", n, r.host.said())

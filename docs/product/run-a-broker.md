@@ -177,7 +177,7 @@ there is nothing to start here: pair a machine ([machines.md](machines.md)) that
 
 With no owner yet, the broker logs a setup link (`<public-url>/#setup=…`). Opening it claims the workspace. Anyone who
 can read the log or the data folder can claim it, so keep both private and never share the link. Register a passkey
-right after: until you have one, production approvals need no step-up.
+right after: until you have one, turning on a real screen needs no step-up.
 
 ## TLS and reaching it from phones
 

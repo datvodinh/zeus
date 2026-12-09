@@ -35,7 +35,7 @@ final class AddMachineShotsTests: ShotCase {
         try await broker.pair(el("command").label, name: "linux-03")
         see(el("approve-machine"), 90)
         shot("AddMachineApprove" + suffix)
-        print("SIZE env \(el("approve-env").frame) reject \(el("reject").frame) approve \(el("approve-add").frame) screen \(app.frame)")
+        print("SIZE reject \(el("reject").frame) approve \(el("approve-add").frame) screen \(app.frame)")
         if !el("approve-agents").isHittable { app.swipeUp() }
         tap("approve-agents")
         see(el("approve-agents-page"))

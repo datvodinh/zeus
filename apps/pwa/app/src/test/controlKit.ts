@@ -20,7 +20,6 @@ export function schedule(over: MessageInitShape<typeof ScheduleSchema> = {}): Sc
     run: "make build",
     cron: "0 8 * * *",
     timeoutS: 600,
-    env: "dev",
     notify: "on_failure",
     state: "active",
     label: "Every day at 08:00",
@@ -38,7 +37,6 @@ export function machine(over: MessageInitShape<typeof MachineSchema> = {}): Mach
     name: "Studio",
     status: "approved",
     online: true,
-    env: "dev",
     os: "darwin",
     ...over,
   });
@@ -48,7 +46,6 @@ export function credential(over: MessageInitShape<typeof CredentialInfoSchema> =
   return create(CredentialInfoSchema, {
     kind: "env_var",
     name: "NPM_TOKEN",
-    env: "dev",
     leaseS: 3600,
     ...over,
   });

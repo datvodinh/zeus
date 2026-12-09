@@ -50,7 +50,7 @@ func (s *Hub) place(ctx context.Context, t store.Thread, avoid []string, resumeP
 	}
 	req := placement.Request{
 		Needs: placement.Needs{
-			Kind: needs.Kind, OS: needs.Os, Apps: needs.Apps, Env: needs.Env, Repo: needs.Repo, Secrets: needs.Secrets, Prefer: prefer,
+			Kind: needs.Kind, OS: needs.Os, Apps: needs.Apps, Repo: needs.Repo, Secrets: needs.Secrets, Prefer: prefer,
 			Runtime: needs.Runtime, Script: t.Harness == "script",
 		},
 		Harness: t.Harness, Available: s.harnessesWithRoom(ctx), Avoid: avoid,
@@ -170,16 +170,13 @@ func (s *Hub) candidates(ctx context.Context) ([]placement.Machine, error) {
 		return nil, err
 	}
 	as := s.Agents.List(ctx)
-	vault := map[string][]store.ListCredentialsForEnvRow{}
+	vault := s.Credentials.Scopes(ctx)
 	shut := map[string]bool{}
 	var out []placement.Machine
 	for _, m := range rows {
 		f := computers.FactsOf(m)
 		// Secrets in Credentials count as on every computer their scope allows.
-		if _, ok := vault[m.Env]; !ok {
-			vault[m.Env] = s.Credentials.Scopes(ctx, m.Env)
-		}
-		for _, c := range vault[m.Env] {
+		for _, c := range vault {
 			if len(c.Machines) == 0 || slices.Contains(c.Machines, m.Name) {
 				f.Secrets = append(f.Secrets, c.Name)
 			}
@@ -192,7 +189,7 @@ func (s *Hub) candidates(ctx context.Context) ([]placement.Machine, error) {
 		}
 		has, noKey := s.signedIn(ctx, agents.Usable(m, f.Harnesses, as), f.SignIns, shut)
 		out = append(out, placement.Machine{
-			ID: m.ID, Name: m.Name, Role: m.Role, Env: m.Env, OS: m.Os, Apps: f.Apps, Harnesses: has, Repos: f.Repos,
+			ID: m.ID, Name: m.Name, Role: m.Role, OS: m.Os, Apps: f.Apps, Harnesses: has, Repos: f.Repos,
 			Secrets: f.Secrets, Online: online, Approved: m.Status == "approved", Running: int(busy), Capacity: capacity,
 			Sandbox: f.Sandbox, HostScripts: f.HostScripts, NoKey: noKey,
 		})

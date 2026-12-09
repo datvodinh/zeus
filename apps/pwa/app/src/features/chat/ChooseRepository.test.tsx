@@ -63,7 +63,7 @@ test("the sheet preselects the project's own free repository and offers no new o
 test("Choose is disabled until a repository is picked, then sends the whole project with it", async () => {
   const user = userEvent.setup();
   const onChosen = vi.fn();
-  const p = project({ instructions: "Be kind", machines: ["m1"], env: "dev", icon: "box", avatar: "a3" });
+  const p = project({ instructions: "Be kind", machines: ["m1"], icon: "box", avatar: "a3" });
   const c = renderScreen(<ChooseRepository project={p} onChosen={onChosen} />, { client: reach() });
   await user.click(screen.getByTestId("choose-repository-open"));
   await screen.findAllByRole("radio");
@@ -80,7 +80,6 @@ test("Choose is disabled until a repository is picked, then sends the whole proj
       instructions: "Be kind",
       repos: [],
       machines: ["m1"],
-      env: "dev",
       sessionVisibility: "",
       icon: "box",
       color: "",

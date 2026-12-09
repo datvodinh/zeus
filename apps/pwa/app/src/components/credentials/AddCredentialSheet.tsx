@@ -1,4 +1,4 @@
-import { Icon, Segmented, Sheet } from "@app/ui";
+import { Icon, Sheet } from "@app/ui";
 import { useState } from "react";
 import { useClient } from "../../hooks/useClient.ts";
 import { toast } from "../../lib/toast.ts";
@@ -9,10 +9,7 @@ import { SheetFoot } from "../form/SheetFoot.tsx";
 import { ConnectionFields, connectionReady, hostsOf, type ValueRow } from "./ConnectionFields.tsx";
 import { type Scope, ScopeFields, types } from "./ScopeFields.tsx";
 
-/**
- * Add a Connection: type and environment; then a name and its values (a connection: what it is for and several
- * values, each a variable); then who can lease it.
- */
+/** Add a Connection: its type; then a name and its values; then who can lease it. */
 export function AddCredentialSheet({
   onClose,
   onSaved,
@@ -22,7 +19,6 @@ export function AddCredentialSheet({
 }) {
   const cl = useClient();
   const [step, setStep] = useState(0);
-  const [env, setEnv] = useState(1);
   const [kind, setKind] = useState("connection");
   const [description, setDescription] = useState("");
   const [rows, setRows] = useState<ValueRow[]>([{ key: "", value: "" }]);
@@ -35,7 +31,6 @@ export function AddCredentialSheet({
   const [scope, setScope] = useState<Scope>({ machines: [], agents: [], leaseS: 3600, askEachTime: false });
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
-  const envValue = ["dev", "staging", "prod"][env - 1] ?? "dev";
   const save = async () => {
     setBusy(true);
     setErr("");
@@ -44,7 +39,6 @@ export function AddCredentialSheet({
       await cl.request("credentialSet", {
         kind,
         name: name.trim(),
-        env: envValue,
         provider: "",
         value: kind === "connection" ? "" : v,
         expiresMs: 0n,
@@ -55,7 +49,7 @@ export function AddCredentialSheet({
         plain: kind === "connection" && plain,
       });
       toast(kind === "connection" ? "Connection saved" : "Credential saved");
-      onSaved(`${kind}:${name.trim()}:${envValue}`);
+      onSaved(`${kind}:${name.trim()}`);
     } catch (e) {
       setErr((e as Error).message);
     } finally {
@@ -67,16 +61,6 @@ export function AddCredentialSheet({
       <div className="col" style={{ gap: 14 }} data-testid="add-credential-sheet">
         {step === 0 && (
           <>
-            <Field label="Environment">
-              <div style={{ width: 300 }}>
-                <Segmented
-                  options={["Dev", "Staging", "Prod"]}
-                  selected={env - 1}
-                  onSelect={(i) => setEnv(i + 1)}
-                  label="Environment"
-                />
-              </div>
-            </Field>
             <Grp head="Type">
               {types.map((t) => (
                 <PickCell

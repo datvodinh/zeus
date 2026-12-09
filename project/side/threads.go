@@ -3,9 +3,7 @@ package side
 import (
 	"context"
 
-	"example.com/app/project/sessions"
 	"example.com/app/project/threads"
-	"example.com/app/shared/common/who"
 	"example.com/app/shared/computers"
 	"example.com/app/shared/db/gen/store"
 	pb "example.com/app/shared/gen/protocolv1"
@@ -37,10 +35,6 @@ func (h forgeHost) OwnRun(ctx context.Context, d *computers.Machine, run string)
 }
 
 func (h forgeHost) Repo(t store.Thread) string { return threads.NeedsFromJSON(t.Needs).GetRepo() }
-
-func (h forgeHost) SteppedUp(ctx context.Context, id who.Identity) bool {
-	return h.s.stepUp.SteppedUp(ctx, id)
-}
 
 func (h forgeHost) Ask(ctx context.Context, d *computers.Machine, a *pb.ApprovalAsk) (*pb.ApprovalDecision, error) {
 	return h.s.Inbox.Ask(ctx, d, a)
@@ -85,8 +79,6 @@ func (h hubHost) CaptionScreen(ctx context.Context, r store.Run, evs []*pb.Strea
 
 // sessionsHost is what agent sessions need from the rest of the broker (it is the hub's host, less what it does not use).
 type sessionsHost struct{ hubHost }
-
-func envOf(t store.Thread) string { return sessions.EnvOf(t) }
 
 // chatHost is what the coordinator's side needs from the rest of the broker.
 type chatHost struct{ hubHost }

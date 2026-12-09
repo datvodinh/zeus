@@ -36,10 +36,10 @@ func TestPutSealsAValueAndGetOpensIt(t *testing.T) {
 		t.Fatal(err)
 	}
 	exp := time.Now().Add(time.Hour).Truncate(time.Second)
-	if err := v.Put(t.Context(), "secret", "stripe/api-key", "prod", "stripe", []byte("sk_live_value"), pgtype.Timestamptz{Time: exp, Valid: true}); err != nil {
+	if err := v.Put(t.Context(), "secret", "stripe/api-key", "stripe", []byte("sk_live_value"), pgtype.Timestamptz{Time: exp, Valid: true}); err != nil {
 		t.Fatalf("Put: %v", err)
 	}
-	got, err := v.Get(t.Context(), "secret", "stripe/api-key", "prod")
+	got, err := v.Get(t.Context(), "secret", "stripe/api-key")
 	if err != nil || string(got) != "sk_live_value" {
 		t.Fatalf("Get = %q, %v", got, err)
 	}
@@ -51,30 +51,29 @@ func TestPutSealsAValueAndGetOpensIt(t *testing.T) {
 		t.Fatalf("expires_at = %v (%v), want %v", at, err, exp)
 	}
 
-	if err := v.Put(t.Context(), "secret", "stripe/api-key", "prod", "stripe", []byte("rotated"), pgtype.Timestamptz{}); err != nil {
+	if err := v.Put(t.Context(), "secret", "stripe/api-key", "stripe", []byte("rotated"), pgtype.Timestamptz{}); err != nil {
 		t.Fatalf("Put again: %v", err)
 	}
-	if got, _ := v.Get(t.Context(), "secret", "stripe/api-key", "prod"); string(got) != "rotated" {
+	if got, _ := v.Get(t.Context(), "secret", "stripe/api-key"); string(got) != "rotated" {
 		t.Fatalf("after a second Put, Get = %q", got)
 	}
 }
 
-func TestGetOfWhatWasNeverStoredOrOfAnotherEnvironmentFails(t *testing.T) {
+func TestGetOfWhatWasNeverStoredFails(t *testing.T) {
 	t.Parallel()
 	pool := dbtest.Pool(t)
 	v, err := Open(t.Context(), Options{Dir: t.TempDir()}, store.New(pool))
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := v.Put(t.Context(), "secret", "db", "dev", "", []byte("dev-password"), pgtype.Timestamptz{}); err != nil {
+	if err := v.Put(t.Context(), "secret", "db", "", []byte("dev-password"), pgtype.Timestamptz{}); err != nil {
 		t.Fatal(err)
 	}
-	for name, c := range map[string][3]string{
-		"another environment": {"secret", "db", "prod"},
-		"another kind":        {"ssh_key", "db", "dev"},
-		"another name":        {"secret", "db2", "dev"},
+	for name, c := range map[string][2]string{
+		"another kind": {"ssh_key", "db"},
+		"another name": {"secret", "db2"},
 	} {
-		if got, err := v.Get(t.Context(), c[0], c[1], c[2]); !errors.Is(err, pgx.ErrNoRows) {
+		if got, err := v.Get(t.Context(), c[0], c[1]); !errors.Is(err, pgx.ErrNoRows) {
 			t.Errorf("%s: Get = %q, %v; want no rows", name, got, err)
 		}
 	}
@@ -87,16 +86,16 @@ func TestASealedValueMovedToAnotherRowDoesNotOpen(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, env := range []string{"dev", "prod"} {
-		if err := v.Put(t.Context(), "secret", "db", env, "", []byte(env+"-password"), pgtype.Timestamptz{}); err != nil {
+	for _, name := range []string{"db", "db_admin"} {
+		if err := v.Put(t.Context(), "secret", name, "", []byte(name+"-password"), pgtype.Timestamptz{}); err != nil {
 			t.Fatal(err)
 		}
 	}
-	if _, err := pool.Exec(t.Context(), `UPDATE credentials SET value_sealed = (SELECT value_sealed FROM credentials WHERE env = 'prod') WHERE env = 'dev'`); err != nil {
+	if _, err := pool.Exec(t.Context(), `UPDATE credentials SET value_sealed = (SELECT value_sealed FROM credentials WHERE name = 'db_admin') WHERE name = 'db'`); err != nil {
 		t.Fatal(err)
 	}
-	if got, err := v.Get(t.Context(), "secret", "db", "dev"); err == nil {
-		t.Fatalf("the production value opened as the dev one: %q", got)
+	if got, err := v.Get(t.Context(), "secret", "db"); err == nil {
+		t.Fatalf("the admin value opened as the other one: %q", got)
 	}
 }
 
@@ -107,14 +106,14 @@ func TestAVaultOpenedWithAnotherKeyFileOpensNothing(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := v.Put(t.Context(), "secret", "db", "dev", "", []byte("password"), pgtype.Timestamptz{}); err != nil {
+	if err := v.Put(t.Context(), "secret", "db", "", []byte("password"), pgtype.Timestamptz{}); err != nil {
 		t.Fatal(err)
 	}
 	other, err := Open(t.Context(), Options{Dir: t.TempDir()}, store.New(pool))
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got, err := other.Get(t.Context(), "secret", "db", "dev"); err == nil {
+	if got, err := other.Get(t.Context(), "secret", "db"); err == nil {
 		t.Fatalf("a vault with another key read %q", got)
 	}
 }
@@ -126,21 +125,21 @@ func TestValuesOfAConnectionAreSealedEachUnderItsOwnKey(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := v.PutValue(t.Context(), "connection", "stripe", "dev", "STRIPE_KEY", []byte("v"), ""); err == nil {
+	if err := v.PutValue(t.Context(), "connection", "stripe", "STRIPE_KEY", []byte("v"), ""); err == nil {
 		t.Fatal("a value was stored for a connection that does not exist")
 	}
-	if err := v.Put(t.Context(), "connection", "stripe", "dev", "", nil, pgtype.Timestamptz{}); err != nil {
+	if err := v.Put(t.Context(), "connection", "stripe", "", nil, pgtype.Timestamptz{}); err != nil {
 		t.Fatal(err)
 	}
-	if got, err := v.Values(t.Context(), "connection", "stripe", "dev"); err != nil || len(got) != 0 {
+	if got, err := v.Values(t.Context(), "connection", "stripe"); err != nil || len(got) != 0 {
 		t.Fatalf("Values of a connection with none = %v, %v", got, err)
 	}
 	for k, val := range map[string]string{"STRIPE_KEY": "sk_live_1", "STRIPE_HOOK": "whsec_2"} {
-		if err := v.PutValue(t.Context(), "connection", "stripe", "dev", k, []byte(val), "hint"); err != nil {
+		if err := v.PutValue(t.Context(), "connection", "stripe", k, []byte(val), "hint"); err != nil {
 			t.Fatalf("PutValue %s: %v", k, err)
 		}
 	}
-	got, err := v.Values(t.Context(), "connection", "stripe", "dev")
+	got, err := v.Values(t.Context(), "connection", "stripe")
 	if err != nil || len(got) != 2 || string(got["STRIPE_KEY"]) != "sk_live_1" || string(got["STRIPE_HOOK"]) != "whsec_2" {
 		t.Fatalf("Values = %v, %v", got, err)
 	}
@@ -150,7 +149,7 @@ func TestValuesOfAConnectionAreSealedEachUnderItsOwnKey(t *testing.T) {
 	if _, err := pool.Exec(t.Context(), `UPDATE credential_values SET value_sealed = (SELECT value_sealed FROM credential_values WHERE key = 'STRIPE_HOOK') WHERE key = 'STRIPE_KEY'`); err != nil {
 		t.Fatal(err)
 	}
-	if got, err := v.Values(t.Context(), "connection", "stripe", "dev"); err == nil {
+	if got, err := v.Values(t.Context(), "connection", "stripe"); err == nil {
 		t.Fatalf("a value moved under another key opened: %v", got)
 	}
 }
@@ -164,13 +163,13 @@ func TestOpeningWithOpenBaoMovesEveryFileKeyValueOnceAndTheyStillOpen(t *testing
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := file.Put(t.Context(), "secret", "db", "dev", "", []byte("password"), pgtype.Timestamptz{}); err != nil {
+	if err := file.Put(t.Context(), "secret", "db", "", []byte("password"), pgtype.Timestamptz{}); err != nil {
 		t.Fatal(err)
 	}
-	if err := file.Put(t.Context(), "connection", "stripe", "dev", "", nil, pgtype.Timestamptz{}); err != nil {
+	if err := file.Put(t.Context(), "connection", "stripe", "", nil, pgtype.Timestamptz{}); err != nil {
 		t.Fatal(err)
 	}
-	if err := file.PutValue(t.Context(), "connection", "stripe", "dev", "STRIPE_KEY", []byte("sk_live_1"), ""); err != nil {
+	if err := file.PutValue(t.Context(), "connection", "stripe", "STRIPE_KEY", []byte("sk_live_1"), ""); err != nil {
 		t.Fatal(err)
 	}
 
@@ -182,10 +181,10 @@ func TestOpeningWithOpenBaoMovesEveryFileKeyValueOnceAndTheyStillOpen(t *testing
 	if !isTransit(stored(t, pool, "credentials", `name = 'db'`)) || !isTransit(stored(t, pool, "credential_values", `key = 'STRIPE_KEY'`)) {
 		t.Fatal("a value is still sealed under the key file after the move")
 	}
-	if got, err := v.Get(t.Context(), "secret", "db", "dev"); err != nil || string(got) != "password" {
+	if got, err := v.Get(t.Context(), "secret", "db"); err != nil || string(got) != "password" {
 		t.Fatalf("Get after the move = %q, %v", got, err)
 	}
-	if got, err := v.Values(t.Context(), "connection", "stripe", "dev"); err != nil || string(got["STRIPE_KEY"]) != "sk_live_1" {
+	if got, err := v.Values(t.Context(), "connection", "stripe"); err != nil || string(got["STRIPE_KEY"]) != "sk_live_1" {
 		t.Fatalf("Values after the move = %v, %v", got, err)
 	}
 
@@ -197,7 +196,7 @@ func TestOpeningWithOpenBaoMovesEveryFileKeyValueOnceAndTheyStillOpen(t *testing
 	if n := countOf(bao.seen()[before:], "encrypt"); n > 1 {
 		t.Fatalf("the second start sealed %d values, want none of the stored ones again", n)
 	}
-	if err := v.Put(t.Context(), "secret", "new", "dev", "", []byte("fresh"), pgtype.Timestamptz{}); err != nil {
+	if err := v.Put(t.Context(), "secret", "new", "", []byte("fresh"), pgtype.Timestamptz{}); err != nil {
 		t.Fatal(err)
 	}
 	if !isTransit(stored(t, pool, "credentials", `name = 'new'`)) {
@@ -224,7 +223,7 @@ func TestOpeningWithOpenBaoStopsWhenFileKeyValuesAreLeftAndTheKeyFileIsGone(t *t
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := file.Put(t.Context(), "secret", "db", "dev", "", []byte("password"), pgtype.Timestamptz{}); err != nil {
+	if err := file.Put(t.Context(), "secret", "db", "", []byte("password"), pgtype.Timestamptz{}); err != nil {
 		t.Fatal(err)
 	}
 	before := stored(t, pool, "credentials", `name = 'db'`)
@@ -239,5 +238,94 @@ func TestOpeningWithOpenBaoStopsWhenFileKeyValuesAreLeftAndTheKeyFileIsGone(t *t
 	}
 	if !bytes.Equal(stored(t, pool, "credentials", `name = 'db'`), before) {
 		t.Fatal("the value nobody can open was overwritten")
+	}
+}
+
+func TestOpeningResealsAValueKeptFromWhenCredentialsHadAnEnvironmentOnce(t *testing.T) {
+	t.Parallel()
+	pool := dbtest.Pool(t)
+	q := store.New(pool)
+	dir := t.TempDir()
+	v, err := Open(t.Context(), Options{Dir: dir}, q)
+	if err != nil {
+		t.Fatal(err)
+	}
+	ctx := t.Context()
+	old := func(name string, plain string) []byte {
+		b, err := v.key.seal(ctx, name, []byte(plain))
+		if err != nil {
+			t.Fatal(err)
+		}
+		return b
+	}
+	for _, r := range []struct {
+		name, as string
+		sealed   []byte
+	}{
+		{"STRIPE", "secret/STRIPE/dev", old("secret/STRIPE/dev", "test-key")},
+		{"STRIPE_PROD", "secret/STRIPE/prod", old("secret/STRIPE/prod", "live-key")},
+		{"TAKEN", "secret/STRIPE/prod", old("secret/STRIPE/prod", "live-key")},
+	} {
+		if _, err := pool.Exec(ctx, `INSERT INTO credentials (kind, name, value_sealed, sealed_as) VALUES ('secret', $1, $2, $3)`, r.name, r.sealed, r.as); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := v.Put(ctx, "connection", "db", "", nil, pgtype.Timestamptz{}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := pool.Exec(ctx, `INSERT INTO credential_values (kind, name, key, value_sealed, sealed_as) VALUES ('connection', 'db', 'DB_PASSWORD', $1, 'connection/db/dev/DB_PASSWORD')`,
+		old("connection/db/dev/DB_PASSWORD", "pw")); err != nil {
+		t.Fatal(err)
+	}
+
+	again, err := Open(ctx, Options{Dir: dir}, q)
+	if err != nil {
+		t.Fatalf("Open: %v", err)
+	}
+	for name, want := range map[string]string{"STRIPE": "test-key", "STRIPE_PROD": "live-key"} {
+		if got, err := again.Get(ctx, "secret", name); err != nil || string(got) != want {
+			t.Errorf("%s = %q, %v; want %q", name, got, err, want)
+		}
+	}
+	if got, err := again.Values(ctx, "connection", "db"); err != nil || string(got["DB_PASSWORD"]) != "pw" {
+		t.Errorf("values = %v, %v", got, err)
+	}
+	if got, err := again.Get(ctx, "secret", "TAKEN"); err == nil {
+		t.Errorf("a value written into another row under a former name opened: %q", got)
+	}
+	var left int
+	if err := pool.QueryRow(ctx, `SELECT (SELECT count(*) FROM credentials WHERE sealed_as <> '' AND name <> 'TAKEN') + (SELECT count(*) FROM credential_values WHERE sealed_as <> '')`).Scan(&left); err != nil || left != 0 {
+		t.Fatalf("%d values still carry a former name, %v", left, err)
+	}
+	before := stored(t, pool, "credentials", `name = 'STRIPE_PROD'`)
+	if _, err := Open(ctx, Options{Dir: dir}, q); err != nil {
+		t.Fatal(err)
+	}
+	if !bytes.Equal(stored(t, pool, "credentials", `name = 'STRIPE_PROD'`), before) {
+		t.Fatal("a second start resealed a value again")
+	}
+}
+
+func TestFormerNamesAreOnlyTheRowsOwn(t *testing.T) {
+	t.Parallel()
+	for _, c := range []struct{ kind, name, as, want string }{
+		{"secret", "STRIPE", "secret/STRIPE/dev", "secret/STRIPE/dev"},
+		{"secret", "STRIPE_PROD", "secret/STRIPE/prod", "secret/STRIPE/prod"},
+		{"secret", "STRIPE_STAGING", "secret/STRIPE/staging", "secret/STRIPE/staging"},
+		{"github_token", "github", "github_token/github/", "github_token/github/"},
+		{"secret", "STRIPE_PROD", "secret/STRIPE/dev", ""},
+		{"secret", "OTHER", "secret/STRIPE/prod", ""},
+		{"ssh_key", "STRIPE", "secret/STRIPE/dev", ""},
+		{"secret", "STRIPE", "", ""},
+	} {
+		if got := former(c.kind, c.name, c.as); got != c.want {
+			t.Errorf("former(%s, %s, %s) = %q, want %q", c.kind, c.name, c.as, got, c.want)
+		}
+	}
+	if got := formerValue("connection", "db", "KEY", "connection/db/dev/KEY"); got != "connection/db/dev/KEY" {
+		t.Errorf("formerValue = %q", got)
+	}
+	if got := formerValue("connection", "db", "KEY", "connection/db/dev/OTHER"); got != "" {
+		t.Errorf("formerValue of another key = %q", got)
 	}
 }

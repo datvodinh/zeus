@@ -51,7 +51,6 @@ function show(w: World = {}) {
     id: "p1",
     name: "Site",
     coordinatorMachine: "m1",
-    env: "dev",
     instructions: "be kind",
     ...w.p,
   });
@@ -121,7 +120,6 @@ describe("moving", () => {
         instructions: "be kind",
         repos: [],
         machines: [],
-        env: "dev",
         sessionVisibility: "",
         icon: "",
         color: "",
@@ -153,27 +151,7 @@ describe("moving", () => {
   });
 });
 
-describe("environment and standby", () => {
-  test("choosing an environment saves it and reloads", async () => {
-    const { client, reloadProjects } = show();
-    const env = screen.getByTestId<HTMLSelectElement>("project-env");
-    expect(env.value).toBe("dev");
-    await userEvent.selectOptions(env, "prod");
-    await waitFor(() => expect(reloadProjects).toHaveBeenCalled());
-    expect(client.sentOf("projectUpdate")[0]).toMatchObject({ id: "p1", env: "prod" });
-  });
-
-  test("a project without an environment shows Dev", () => {
-    show({ p: { env: "" } });
-    expect(screen.getByTestId<HTMLSelectElement>("project-env").value).toBe("dev");
-  });
-
-  test("a refused environment change is said in a toast", async () => {
-    show({ client: new FakeClient().fail("projectUpdate", "denied", "Confirm with your passkey") });
-    await userEvent.selectOptions(screen.getByTestId("project-env"), "prod");
-    await waitFor(() => expect(screen.getByTestId("toast").textContent).toBe("Confirm with your passkey"));
-  });
-
+describe("standby", () => {
   test("a standby is one of the other computers; Off sends none", async () => {
     const { client } = show({ p: { coordinatorStandby: "m2" } });
     const standby = screen.getByTestId<HTMLSelectElement>("coordinator-standby");

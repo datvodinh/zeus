@@ -29,7 +29,7 @@ type stack struct {
 	run  store.Run
 }
 
-func newStack(t *testing.T, env string, auth stepUp, cfg Config) *stack {
+func newStack(t *testing.T, cfg Config) *stack {
 	t.Helper()
 	ctx := context.Background()
 	pool := dbtest.Pool(t)
@@ -42,7 +42,7 @@ func newStack(t *testing.T, env string, auth stepUp, cfg Config) *stack {
 	}
 	_, err := q.CreateProject(ctx, store.CreateProjectParams{ID: "p1", Name: "Shop"})
 	must(err)
-	_, err = q.CreateMachine(ctx, store.CreateMachineParams{ID: "m1", Name: "laptop", Role: "worker", Env: env, Os: "linux", Arch: "arm64", Facts: []byte("{}"), PublicKey: []byte("key")})
+	_, err = q.CreateMachine(ctx, store.CreateMachineParams{ID: "m1", Name: "laptop", Role: "worker", Os: "linux", Arch: "arm64", Facts: []byte("{}"), PublicKey: []byte("key")})
 	must(err)
 	th, err := q.CreateThread(ctx, store.CreateThreadParams{ID: "thr_1", ProjectID: "p1", Title: "Ship it", State: "working", Needs: []byte("{}")})
 	must(err)
@@ -59,7 +59,7 @@ func newStack(t *testing.T, env string, auth stepUp, cfg Config) *stack {
 	if cfg.QuestionWait == 0 {
 		cfg.QuestionWait = time.Minute
 	}
-	s := New(cfg, pool, q, auth, slog.New(slog.NewTextHandler(io.Discard, nil)), h)
+	s := New(cfg, pool, q, slog.New(slog.NewTextHandler(io.Discard, nil)), h)
 	return &stack{s: s, h: h, q: q, pool: pool, mach: &computers.Machine{ID: "m1"}, th: th, run: run}
 }
 

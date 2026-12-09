@@ -80,26 +80,11 @@ extension Held {
     }
 }
 
-/// Approve and Deny wherever they show: a production approval asks for Face ID first (unless Account says not to),
-/// and a node write always does.
+/// Approve and Deny wherever they show. Approving asks for no passkey: the card is the confirmation.
 @MainActor
 enum Decide {
-    static func faceID(_ a: ApprovalVm, model: AppModel) -> Bool {
-        a.env == "prod" && (model.settings?.approveProdWith != "hold" || (a.isNode && a.write))
-    }
-
-    /// Returns the Face ID error, or nil once approved.
-    @discardableResult
-    static func approve(_ a: ApprovalVm, model: AppModel) async -> String? {
-        if faceID(a, model: model) {
-            do {
-                try await Passkeys.stepUp(model: model)
-            } catch {
-                return error.localizedDescription
-            }
-        }
+    static func approve(_ a: ApprovalVm, model: AppModel) {
         Held.shared.approve([a], model: model)
-        return nil
     }
 
     @discardableResult

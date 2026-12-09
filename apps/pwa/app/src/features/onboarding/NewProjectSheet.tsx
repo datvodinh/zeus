@@ -86,7 +86,6 @@ export function NewProjectSheet({
           repository,
           makeRepository: choice.make,
           machines: [],
-          env: "dev",
           coordinatorMachine: host,
           avatar: `${face.look}-${face.tone}`,
         },

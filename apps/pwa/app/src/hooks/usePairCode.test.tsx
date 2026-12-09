@@ -37,7 +37,7 @@ test("asks for a computer's code and shows the command for this system", async (
   await waitFor(() => expect(result.current.code).toBe("CODE-1"));
   expect(result.current.os).toBe(0);
   expect(result.current.command).toBe("curl install | sh -s CODE-1");
-  expect(c.sentOf("setupCodeCreate")).toEqual([{ name: "", role: "computer", env: "dev" }]);
+  expect(c.sentOf("setupCodeCreate")).toEqual([{ name: "", role: "computer" }]);
 });
 
 test.each([

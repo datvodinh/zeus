@@ -37,9 +37,6 @@ public nonisolated struct Protocol_V1_Needs: Sendable {
 
   public var apps: [String] = []
 
-  /// dev | staging | prod
-  public var env: String = String()
-
   public var repo: String = String()
 
   public var secrets: [String] = []
@@ -101,19 +98,13 @@ public nonisolated struct Protocol_V1_Project: @unchecked Sendable {
     set {_uniqueStorage()._machines = newValue}
   }
 
-  /// dev | staging | prod
-  public var env: String {
-    get {_storage._env}
-    set {_uniqueStorage()._env = newValue}
-  }
-
   /// Threads not yet done, for the sidebar count.
   public var openThreads: Int32 {
     get {_storage._openThreads}
     set {_uniqueStorage()._openThreads = newValue}
   }
 
-  /// Which threads a thread can see: tree ("Own thread tree") | env ("Same environment") | project ("Whole project").
+  /// Which threads a thread can see: tree ("Own thread tree") | project ("Whole project", the default).
   public var sessionVisibility: String {
     get {_storage._sessionVisibility}
     set {_uniqueStorage()._sessionVisibility = newValue}
@@ -362,7 +353,7 @@ public nonisolated struct Protocol_V1_Thread: @unchecked Sendable {
     set {_uniqueStorage()._pauseReason = newValue}
   }
 
-  /// Messages from other threads: accept | ask | refuse. Empty inherits the environment's setting.
+  /// Messages from other threads: accept | ask | refuse. Empty inherits Settings.inbound.
   public var inbound: String {
     get {_storage._inbound}
     set {_uniqueStorage()._inbound = newValue}
@@ -466,11 +457,6 @@ public nonisolated struct Protocol_V1_Machine: @unchecked Sendable {
   public var role: String {
     get {_storage._role}
     set {_uniqueStorage()._role = newValue}
-  }
-
-  public var env: String {
-    get {_storage._env}
-    set {_uniqueStorage()._env = newValue}
   }
 
   public var os: String {
@@ -958,11 +944,6 @@ public nonisolated struct Protocol_V1_Approval: @unchecked Sendable {
     set {_uniqueStorage()._machine = newValue}
   }
 
-  public var env: String {
-    get {_storage._env}
-    set {_uniqueStorage()._env = newValue}
-  }
-
   public var harness: String {
     get {_storage._harness}
     set {_uniqueStorage()._harness = newValue}
@@ -1160,8 +1141,6 @@ public nonisolated struct Protocol_V1_RuleInfo: Sendable {
   /// Harness; empty = any agent.
   public var harness: String = String()
 
-  public var env: String = String()
-
   public var project: String = String()
 
   public var expiresMs: Int64 = 0
@@ -1204,7 +1183,7 @@ fileprivate nonisolated let _protobuf_package = "protocol.v1"
 
 nonisolated extension Protocol_V1_Needs: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".Needs"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}kind\0\u{1}os\0\u{1}apps\0\u{1}env\0\u{1}repo\0\u{1}secrets\0\u{1}prefer\0\u{1}runtime\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}kind\0\u{1}os\0\u{1}apps\0\u{2}\u{2}repo\0\u{1}secrets\0\u{1}prefer\0\u{1}runtime\0\u{b}env\0\u{c}\u{4}\u{1}")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -1215,7 +1194,6 @@ nonisolated extension Protocol_V1_Needs: SwiftProtobuf.Message, SwiftProtobuf._M
       case 1: try { try decoder.decodeSingularStringField(value: &self.kind) }()
       case 2: try { try decoder.decodeSingularStringField(value: &self.os) }()
       case 3: try { try decoder.decodeRepeatedStringField(value: &self.apps) }()
-      case 4: try { try decoder.decodeSingularStringField(value: &self.env) }()
       case 5: try { try decoder.decodeSingularStringField(value: &self.repo) }()
       case 6: try { try decoder.decodeRepeatedStringField(value: &self.secrets) }()
       case 7: try { try decoder.decodeRepeatedStringField(value: &self.prefer) }()
@@ -1234,9 +1212,6 @@ nonisolated extension Protocol_V1_Needs: SwiftProtobuf.Message, SwiftProtobuf._M
     }
     if !self.apps.isEmpty {
       try visitor.visitRepeatedStringField(value: self.apps, fieldNumber: 3)
-    }
-    if !self.env.isEmpty {
-      try visitor.visitSingularStringField(value: self.env, fieldNumber: 4)
     }
     if !self.repo.isEmpty {
       try visitor.visitSingularStringField(value: self.repo, fieldNumber: 5)
@@ -1257,7 +1232,6 @@ nonisolated extension Protocol_V1_Needs: SwiftProtobuf.Message, SwiftProtobuf._M
     if lhs.kind != rhs.kind {return false}
     if lhs.os != rhs.os {return false}
     if lhs.apps != rhs.apps {return false}
-    if lhs.env != rhs.env {return false}
     if lhs.repo != rhs.repo {return false}
     if lhs.secrets != rhs.secrets {return false}
     if lhs.prefer != rhs.prefer {return false}
@@ -1269,7 +1243,7 @@ nonisolated extension Protocol_V1_Needs: SwiftProtobuf.Message, SwiftProtobuf._M
 
 nonisolated extension Protocol_V1_Project: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".Project"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}id\0\u{1}name\0\u{1}instructions\0\u{3}created_ms\0\u{3}needs_you\0\u{1}repos\0\u{1}machines\0\u{1}env\0\u{3}open_threads\0\u{3}session_visibility\0\u{1}icon\0\u{1}color\0\u{3}active_threads\0\u{1}avatar\0\u{3}last_message\0\u{1}unread\0\u{3}open_questions\0\u{1}pinned\0\u{1}muted\0\u{1}archived\0\u{3}coordinator_machine\0\u{3}coordinator_state\0\u{3}coordinator_standby\0\u{3}standby_for\0\u{3}restoring_on\0\u{2}\u{5}repository\0\u{3}integration_branch\0\u{3}state_unpushed\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}id\0\u{1}name\0\u{1}instructions\0\u{3}created_ms\0\u{3}needs_you\0\u{1}repos\0\u{1}machines\0\u{4}\u{2}open_threads\0\u{3}session_visibility\0\u{1}icon\0\u{1}color\0\u{3}active_threads\0\u{1}avatar\0\u{3}last_message\0\u{1}unread\0\u{3}open_questions\0\u{1}pinned\0\u{1}muted\0\u{1}archived\0\u{3}coordinator_machine\0\u{3}coordinator_state\0\u{3}coordinator_standby\0\u{3}standby_for\0\u{3}restoring_on\0\u{2}\u{5}repository\0\u{3}integration_branch\0\u{3}state_unpushed\0\u{b}env\0\u{c}\u{8}\u{1}")
 
   fileprivate class _StorageClass {
     var _id: String = String()
@@ -1279,7 +1253,6 @@ nonisolated extension Protocol_V1_Project: SwiftProtobuf.Message, SwiftProtobuf.
     var _needsYou: Int32 = 0
     var _repos: [String] = []
     var _machines: [String] = []
-    var _env: String = String()
     var _openThreads: Int32 = 0
     var _sessionVisibility: String = String()
     var _icon: String = String()
@@ -1317,7 +1290,6 @@ nonisolated extension Protocol_V1_Project: SwiftProtobuf.Message, SwiftProtobuf.
       _needsYou = source._needsYou
       _repos = source._repos
       _machines = source._machines
-      _env = source._env
       _openThreads = source._openThreads
       _sessionVisibility = source._sessionVisibility
       _icon = source._icon
@@ -1363,7 +1335,6 @@ nonisolated extension Protocol_V1_Project: SwiftProtobuf.Message, SwiftProtobuf.
         case 5: try { try decoder.decodeSingularInt32Field(value: &_storage._needsYou) }()
         case 6: try { try decoder.decodeRepeatedStringField(value: &_storage._repos) }()
         case 7: try { try decoder.decodeRepeatedStringField(value: &_storage._machines) }()
-        case 8: try { try decoder.decodeSingularStringField(value: &_storage._env) }()
         case 9: try { try decoder.decodeSingularInt32Field(value: &_storage._openThreads) }()
         case 10: try { try decoder.decodeSingularStringField(value: &_storage._sessionVisibility) }()
         case 11: try { try decoder.decodeSingularStringField(value: &_storage._icon) }()
@@ -1416,9 +1387,6 @@ nonisolated extension Protocol_V1_Project: SwiftProtobuf.Message, SwiftProtobuf.
       }
       if !_storage._machines.isEmpty {
         try visitor.visitRepeatedStringField(value: _storage._machines, fieldNumber: 7)
-      }
-      if !_storage._env.isEmpty {
-        try visitor.visitSingularStringField(value: _storage._env, fieldNumber: 8)
       }
       if _storage._openThreads != 0 {
         try visitor.visitSingularInt32Field(value: _storage._openThreads, fieldNumber: 9)
@@ -1496,7 +1464,6 @@ nonisolated extension Protocol_V1_Project: SwiftProtobuf.Message, SwiftProtobuf.
         if _storage._needsYou != rhs_storage._needsYou {return false}
         if _storage._repos != rhs_storage._repos {return false}
         if _storage._machines != rhs_storage._machines {return false}
-        if _storage._env != rhs_storage._env {return false}
         if _storage._openThreads != rhs_storage._openThreads {return false}
         if _storage._sessionVisibility != rhs_storage._sessionVisibility {return false}
         if _storage._icon != rhs_storage._icon {return false}
@@ -1872,13 +1839,12 @@ nonisolated extension Protocol_V1_Run: SwiftProtobuf.Message, SwiftProtobuf._Mes
 
 nonisolated extension Protocol_V1_Machine: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".Machine"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}id\0\u{1}name\0\u{1}role\0\u{1}env\0\u{1}os\0\u{1}arch\0\u{1}apps\0\u{1}harnesses\0\u{1}status\0\u{1}online\0\u{1}activity\0\u{3}last_seen_ms\0\u{1}repos\0\u{1}version\0\u{1}sandbox\0\u{3}host_scripts\0\u{1}commands\0\u{3}last_active_ms\0\u{1}screen\0\u{3}can_host\0\u{3}host_blocker\0\u{3}hosted_projects\0\u{1}hardware\0\u{1}load\0\u{1}description\0\u{1}labels\0\u{1}editor\0\u{3}sign_ins\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}id\0\u{1}name\0\u{1}role\0\u{2}\u{2}os\0\u{1}arch\0\u{1}apps\0\u{1}harnesses\0\u{1}status\0\u{1}online\0\u{1}activity\0\u{3}last_seen_ms\0\u{1}repos\0\u{1}version\0\u{1}sandbox\0\u{3}host_scripts\0\u{1}commands\0\u{3}last_active_ms\0\u{1}screen\0\u{3}can_host\0\u{3}host_blocker\0\u{3}hosted_projects\0\u{1}hardware\0\u{1}load\0\u{1}description\0\u{1}labels\0\u{1}editor\0\u{3}sign_ins\0\u{b}env\0\u{c}\u{4}\u{1}")
 
   fileprivate class _StorageClass {
     var _id: String = String()
     var _name: String = String()
     var _role: String = String()
-    var _env: String = String()
     var _os: String = String()
     var _arch: String = String()
     var _apps: [String] = []
@@ -1916,7 +1882,6 @@ nonisolated extension Protocol_V1_Machine: SwiftProtobuf.Message, SwiftProtobuf.
       _id = source._id
       _name = source._name
       _role = source._role
-      _env = source._env
       _os = source._os
       _arch = source._arch
       _apps = source._apps
@@ -1962,7 +1927,6 @@ nonisolated extension Protocol_V1_Machine: SwiftProtobuf.Message, SwiftProtobuf.
         case 1: try { try decoder.decodeSingularStringField(value: &_storage._id) }()
         case 2: try { try decoder.decodeSingularStringField(value: &_storage._name) }()
         case 3: try { try decoder.decodeSingularStringField(value: &_storage._role) }()
-        case 4: try { try decoder.decodeSingularStringField(value: &_storage._env) }()
         case 5: try { try decoder.decodeSingularStringField(value: &_storage._os) }()
         case 6: try { try decoder.decodeSingularStringField(value: &_storage._arch) }()
         case 7: try { try decoder.decodeRepeatedStringField(value: &_storage._apps) }()
@@ -2007,9 +1971,6 @@ nonisolated extension Protocol_V1_Machine: SwiftProtobuf.Message, SwiftProtobuf.
       }
       if !_storage._role.isEmpty {
         try visitor.visitSingularStringField(value: _storage._role, fieldNumber: 3)
-      }
-      if !_storage._env.isEmpty {
-        try visitor.visitSingularStringField(value: _storage._env, fieldNumber: 4)
       }
       if !_storage._os.isEmpty {
         try visitor.visitSingularStringField(value: _storage._os, fieldNumber: 5)
@@ -2095,7 +2056,6 @@ nonisolated extension Protocol_V1_Machine: SwiftProtobuf.Message, SwiftProtobuf.
         if _storage._id != rhs_storage._id {return false}
         if _storage._name != rhs_storage._name {return false}
         if _storage._role != rhs_storage._role {return false}
-        if _storage._env != rhs_storage._env {return false}
         if _storage._os != rhs_storage._os {return false}
         if _storage._arch != rhs_storage._arch {return false}
         if _storage._apps != rhs_storage._apps {return false}
@@ -2761,7 +2721,7 @@ nonisolated extension Protocol_V1_Content: SwiftProtobuf.Message, SwiftProtobuf.
 
 nonisolated extension Protocol_V1_Approval: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".Approval"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}id\0\u{1}project\0\u{3}project_name\0\u{1}thread\0\u{3}thread_title\0\u{1}machine\0\u{1}env\0\u{1}harness\0\u{1}action\0\u{1}detail\0\u{1}cwd\0\u{1}risk\0\u{1}why\0\u{3}created_ms\0\u{3}expires_ms\0\u{1}status\0\u{3}decided_by\0\u{1}count\0\u{1}facts\0\u{3}from_thread\0\u{3}from_title\0\u{3}node_name\0\u{1}write\0\u{1}question\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}id\0\u{1}project\0\u{3}project_name\0\u{1}thread\0\u{3}thread_title\0\u{1}machine\0\u{2}\u{2}harness\0\u{1}action\0\u{1}detail\0\u{1}cwd\0\u{1}risk\0\u{1}why\0\u{3}created_ms\0\u{3}expires_ms\0\u{1}status\0\u{3}decided_by\0\u{1}count\0\u{1}facts\0\u{3}from_thread\0\u{3}from_title\0\u{3}node_name\0\u{1}write\0\u{1}question\0\u{b}env\0\u{c}\u{7}\u{1}")
 
   fileprivate class _StorageClass {
     var _id: String = String()
@@ -2770,7 +2730,6 @@ nonisolated extension Protocol_V1_Approval: SwiftProtobuf.Message, SwiftProtobuf
     var _thread: String = String()
     var _threadTitle: String = String()
     var _machine: String = String()
-    var _env: String = String()
     var _harness: String = String()
     var _action: String = String()
     var _detail: String = String()
@@ -2804,7 +2763,6 @@ nonisolated extension Protocol_V1_Approval: SwiftProtobuf.Message, SwiftProtobuf
       _thread = source._thread
       _threadTitle = source._threadTitle
       _machine = source._machine
-      _env = source._env
       _harness = source._harness
       _action = source._action
       _detail = source._detail
@@ -2846,7 +2804,6 @@ nonisolated extension Protocol_V1_Approval: SwiftProtobuf.Message, SwiftProtobuf
         case 4: try { try decoder.decodeSingularStringField(value: &_storage._thread) }()
         case 5: try { try decoder.decodeSingularStringField(value: &_storage._threadTitle) }()
         case 6: try { try decoder.decodeSingularStringField(value: &_storage._machine) }()
-        case 7: try { try decoder.decodeSingularStringField(value: &_storage._env) }()
         case 8: try { try decoder.decodeSingularStringField(value: &_storage._harness) }()
         case 9: try { try decoder.decodeSingularStringField(value: &_storage._action) }()
         case 10: try { try decoder.decodeSingularStringField(value: &_storage._detail) }()
@@ -2889,9 +2846,6 @@ nonisolated extension Protocol_V1_Approval: SwiftProtobuf.Message, SwiftProtobuf
       }
       if !_storage._machine.isEmpty {
         try visitor.visitSingularStringField(value: _storage._machine, fieldNumber: 6)
-      }
-      if !_storage._env.isEmpty {
-        try visitor.visitSingularStringField(value: _storage._env, fieldNumber: 7)
       }
       if !_storage._harness.isEmpty {
         try visitor.visitSingularStringField(value: _storage._harness, fieldNumber: 8)
@@ -2959,7 +2913,6 @@ nonisolated extension Protocol_V1_Approval: SwiftProtobuf.Message, SwiftProtobuf
         if _storage._thread != rhs_storage._thread {return false}
         if _storage._threadTitle != rhs_storage._threadTitle {return false}
         if _storage._machine != rhs_storage._machine {return false}
-        if _storage._env != rhs_storage._env {return false}
         if _storage._harness != rhs_storage._harness {return false}
         if _storage._action != rhs_storage._action {return false}
         if _storage._detail != rhs_storage._detail {return false}
@@ -3147,7 +3100,7 @@ nonisolated extension Protocol_V1_Agent: SwiftProtobuf.Message, SwiftProtobuf._M
 
 nonisolated extension Protocol_V1_RuleInfo: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".RuleInfo"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}id\0\u{1}pattern\0\u{1}action\0\u{1}harness\0\u{1}env\0\u{1}project\0\u{3}expires_ms\0\u{3}created_by\0\u{3}created_ms\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}id\0\u{1}pattern\0\u{1}action\0\u{1}harness\0\u{2}\u{2}project\0\u{3}expires_ms\0\u{3}created_by\0\u{3}created_ms\0\u{b}env\0\u{c}\u{5}\u{1}")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -3159,7 +3112,6 @@ nonisolated extension Protocol_V1_RuleInfo: SwiftProtobuf.Message, SwiftProtobuf
       case 2: try { try decoder.decodeSingularStringField(value: &self.pattern) }()
       case 3: try { try decoder.decodeSingularStringField(value: &self.action) }()
       case 4: try { try decoder.decodeSingularStringField(value: &self.harness) }()
-      case 5: try { try decoder.decodeSingularStringField(value: &self.env) }()
       case 6: try { try decoder.decodeSingularStringField(value: &self.project) }()
       case 7: try { try decoder.decodeSingularInt64Field(value: &self.expiresMs) }()
       case 8: try { try decoder.decodeSingularStringField(value: &self.createdBy) }()
@@ -3182,9 +3134,6 @@ nonisolated extension Protocol_V1_RuleInfo: SwiftProtobuf.Message, SwiftProtobuf
     if !self.harness.isEmpty {
       try visitor.visitSingularStringField(value: self.harness, fieldNumber: 4)
     }
-    if !self.env.isEmpty {
-      try visitor.visitSingularStringField(value: self.env, fieldNumber: 5)
-    }
     if !self.project.isEmpty {
       try visitor.visitSingularStringField(value: self.project, fieldNumber: 6)
     }
@@ -3205,7 +3154,6 @@ nonisolated extension Protocol_V1_RuleInfo: SwiftProtobuf.Message, SwiftProtobuf
     if lhs.pattern != rhs.pattern {return false}
     if lhs.action != rhs.action {return false}
     if lhs.harness != rhs.harness {return false}
-    if lhs.env != rhs.env {return false}
     if lhs.project != rhs.project {return false}
     if lhs.expiresMs != rhs.expiresMs {return false}
     if lhs.createdBy != rhs.createdBy {return false}

@@ -15,7 +15,7 @@ import (
 	pb "example.com/app/shared/gen/protocolv1"
 )
 
-// send delivers one message from a thread: environment rules, inbound setting, loop limits, then the
+// send delivers one message from a thread: inbound setting, loop limits, then the
 // target's inbox (its running process, a new turn, or an Inbox card when it asks first).
 func (s *Service) send(ctx context.Context, from store.Thread, args map[string]any) (string, error) {
 	str := func(k string) string { v, _ := args[k].(string); return strings.TrimSpace(v) }
@@ -46,13 +46,6 @@ func (s *Service) send(ctx context.Context, from store.Thread, args map[string]a
 	}
 	if mode == "steer" && pgval.Text(target.ParentID) != from.ID {
 		return "", wire.Errf("forbidden", "only the coordinator, the parent thread or the person can steer")
-	}
-	// Environment rules: same environment may notify and ask; prod may only notify other environments; nothing
-	// else crosses (capability calls are the way into prod).
-	if fe, te := EnvOf(from), EnvOf(target); fe != te {
-		if fe != "prod" || mode != "notify" {
-			return "", wire.Errf("forbidden", "a %s thread may not %s a %s thread", fe, mode, te)
-		}
 	}
 	inbound := s.inboundOf(ctx, target)
 	if inbound == "refuse" {
@@ -188,7 +181,7 @@ func (s *Service) deliverPeerMessage(ctx context.Context, from, to store.Thread,
 func (s *Service) holdPeerMessage(ctx context.Context, from, to store.Thread, m store.PeerMessage) {
 	first, _, _ := strings.Cut(m.Text, "\n")
 	ap := &pb.Approval{
-		Id: ids.New("ap"), Project: to.ProjectID, Thread: to.ID, ThreadTitle: to.Title, Env: EnvOf(to), Action: "peer_message",
+		Id: ids.New("ap"), Project: to.ProjectID, Thread: to.ID, ThreadTitle: to.Title, Action: "peer_message",
 		Detail: m.Text, Why: first, Risk: "low", Status: "pending", Count: 1, FromThread: from.ID, FromTitle: from.Title,
 		Facts:     []string{"msg " + m.ID, "conversation " + m.ConvID},
 		CreatedMs: time.Now().UnixMilli(), ExpiresMs: time.Now().Add(7 * 24 * time.Hour).UnixMilli(),

@@ -72,7 +72,6 @@ function TokenSheet({ onClose, onSaved }: { onClose: () => void; onSaved: () => 
             await c.request("credentialSet", {
               kind: "github_token",
               name: "",
-              env: "",
               provider: "",
               value: v.trim(),
               expiresMs: 0n,

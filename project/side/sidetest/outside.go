@@ -101,13 +101,13 @@ var errOutside = errors.New("sidetest: nothing outside the project side is there
 // outside stands for the seam's services with nothing behind them: no secrets, no models, no GitHub.
 type outside struct{}
 
-func (outside) Named(context.Context, string, string, string) (string, error) { return "", errOutside }
+func (outside) Named(context.Context, string, string) (string, error) { return "", errOutside }
 
-func (outside) RecordLease(context.Context, string, string, string, store.Run, time.Time) {}
+func (outside) RecordLease(context.Context, string, string, store.Run, time.Time) {}
 
 func (outside) LeaseSecrets(context.Context, *computers.Machine, store.Run, []string, *pb.Lease) {}
 
-func (outside) Scopes(context.Context, string) []store.ListCredentialsForEnvRow { return nil }
+func (outside) Scopes(context.Context) []store.ListRunCredentialsRow { return nil }
 
 func (outside) Connections(context.Context) []*pb.CredentialInfo { return nil }
 

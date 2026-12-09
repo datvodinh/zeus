@@ -182,7 +182,6 @@ struct CoordinatorPage: View {
                             $0.instructions = p.instructions
                             $0.repos = p.repos
                             $0.machines = p.machines
-                            $0.env = p.env
                             $0.sessionVisibility = p.sessionVisibility
                             $0.icon = p.icon
                             $0.color = p.color

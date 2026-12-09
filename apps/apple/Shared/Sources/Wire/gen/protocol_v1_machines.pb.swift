@@ -38,8 +38,6 @@ public nonisolated struct Protocol_V1_SetupCodeCreate: Sendable {
   /// computer | code | capability
   public var role: String = String()
 
-  public var env: String = String()
-
   /// What this computer is for; kept as the machine's description once it joins.
   public var description_p: String = String()
 
@@ -69,9 +67,6 @@ public nonisolated struct Protocol_V1_MachineDecide: Sendable {
 
   /// approve | revoke | update
   public var decision: String = String()
-
-  /// dev | staging | prod (approve and update)
-  public var env: String = String()
 
   /// Agents to install and allow on it (harness names); empty keeps what it has.
   public var harnesses: [String] = []
@@ -861,7 +856,7 @@ fileprivate nonisolated let _protobuf_package = "protocol.v1"
 
 nonisolated extension Protocol_V1_SetupCodeCreate: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".SetupCodeCreate"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}name\0\u{1}role\0\u{1}env\0\u{1}description\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}name\0\u{1}role\0\u{2}\u{2}description\0\u{b}env\0\u{c}\u{3}\u{1}")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -871,7 +866,6 @@ nonisolated extension Protocol_V1_SetupCodeCreate: SwiftProtobuf.Message, SwiftP
       switch fieldNumber {
       case 1: try { try decoder.decodeSingularStringField(value: &self.name) }()
       case 2: try { try decoder.decodeSingularStringField(value: &self.role) }()
-      case 3: try { try decoder.decodeSingularStringField(value: &self.env) }()
       case 4: try { try decoder.decodeSingularStringField(value: &self.description_p) }()
       default: break
       }
@@ -885,9 +879,6 @@ nonisolated extension Protocol_V1_SetupCodeCreate: SwiftProtobuf.Message, SwiftP
     if !self.role.isEmpty {
       try visitor.visitSingularStringField(value: self.role, fieldNumber: 2)
     }
-    if !self.env.isEmpty {
-      try visitor.visitSingularStringField(value: self.env, fieldNumber: 3)
-    }
     if !self.description_p.isEmpty {
       try visitor.visitSingularStringField(value: self.description_p, fieldNumber: 4)
     }
@@ -897,7 +888,6 @@ nonisolated extension Protocol_V1_SetupCodeCreate: SwiftProtobuf.Message, SwiftP
   public static func ==(lhs: Protocol_V1_SetupCodeCreate, rhs: Protocol_V1_SetupCodeCreate) -> Bool {
     if lhs.name != rhs.name {return false}
     if lhs.role != rhs.role {return false}
-    if lhs.env != rhs.env {return false}
     if lhs.description_p != rhs.description_p {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
@@ -925,7 +915,7 @@ nonisolated extension Protocol_V1_MachineList: SwiftProtobuf.Message, SwiftProto
 
 nonisolated extension Protocol_V1_MachineDecide: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".MachineDecide"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}machine\0\u{1}decision\0\u{1}env\0\u{1}harnesses\0\u{3}host_scripts\0\u{3}host_screen\0\u{3}agents_on_host\0\u{1}role\0\u{1}description\0\u{1}labels\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}machine\0\u{1}decision\0\u{2}\u{2}harnesses\0\u{3}host_scripts\0\u{3}host_screen\0\u{3}agents_on_host\0\u{1}role\0\u{1}description\0\u{1}labels\0\u{b}env\0\u{c}\u{3}\u{1}")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -935,7 +925,6 @@ nonisolated extension Protocol_V1_MachineDecide: SwiftProtobuf.Message, SwiftPro
       switch fieldNumber {
       case 1: try { try decoder.decodeSingularStringField(value: &self.machine) }()
       case 2: try { try decoder.decodeSingularStringField(value: &self.decision) }()
-      case 3: try { try decoder.decodeSingularStringField(value: &self.env) }()
       case 4: try { try decoder.decodeRepeatedStringField(value: &self.harnesses) }()
       case 5: try { try decoder.decodeSingularBoolField(value: &self._hostScripts) }()
       case 6: try { try decoder.decodeSingularBoolField(value: &self._hostScreen) }()
@@ -958,9 +947,6 @@ nonisolated extension Protocol_V1_MachineDecide: SwiftProtobuf.Message, SwiftPro
     }
     if !self.decision.isEmpty {
       try visitor.visitSingularStringField(value: self.decision, fieldNumber: 2)
-    }
-    if !self.env.isEmpty {
-      try visitor.visitSingularStringField(value: self.env, fieldNumber: 3)
     }
     if !self.harnesses.isEmpty {
       try visitor.visitRepeatedStringField(value: self.harnesses, fieldNumber: 4)
@@ -989,7 +975,6 @@ nonisolated extension Protocol_V1_MachineDecide: SwiftProtobuf.Message, SwiftPro
   public static func ==(lhs: Protocol_V1_MachineDecide, rhs: Protocol_V1_MachineDecide) -> Bool {
     if lhs.machine != rhs.machine {return false}
     if lhs.decision != rhs.decision {return false}
-    if lhs.env != rhs.env {return false}
     if lhs.harnesses != rhs.harnesses {return false}
     if lhs._hostScripts != rhs._hostScripts {return false}
     if lhs._hostScreen != rhs._hostScreen {return false}

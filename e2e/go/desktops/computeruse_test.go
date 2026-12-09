@@ -149,8 +149,8 @@ func TestComputerUseAgentOnTheAPIKey(t *testing.T) {
 		t.Fatal("the agent ran without a key")
 	}
 
-	// Every step asks in dev, so the agent's screen actions reach the Inbox like Claude Code's do.
-	kit.SaveSettings(app, func(s *pb.Settings) { s.EnvDefaults["dev"] = "ask_every" })
+	// Every step asks, so the agent's screen actions reach the Inbox like Claude Code's do.
+	kit.SaveSettings(app, func(s *pb.Settings) { s.AgentMode = "ask_every" })
 	const key = "sk-ant-e2e-computer-use-0001"
 	desk.Proc.Stop()
 	desk.SetEnv("ANTHROPIC_API_KEY=" + key)

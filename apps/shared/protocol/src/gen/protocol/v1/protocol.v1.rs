@@ -361,8 +361,7 @@ pub struct PrChecks {
 }
 /// PrMerge merges a pull request; only an app may ask, and the app's own question is the confirmation. Refused with a
 /// reason when it is not open (not_open), a check failed or still runs (checks_failed, checks_running), the head moved
-/// since you read it (head_moved), or GitHub refuses (blocked). On a production project it needs a fresh
-/// passkey step-up. Answered with PullRequest.
+/// since you read it (head_moved), or GitHub refuses (blocked). Answered with PullRequest.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct PrMerge {
     #[prost(string, tag="1")]
@@ -430,9 +429,6 @@ pub struct Needs {
     pub os: ::prost::alloc::string::String,
     #[prost(string, repeated, tag="3")]
     pub apps: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
-    /// dev | staging | prod
-    #[prost(string, tag="4")]
-    pub env: ::prost::alloc::string::String,
     #[prost(string, tag="5")]
     pub repo: ::prost::alloc::string::String,
     #[prost(string, repeated, tag="6")]
@@ -466,13 +462,10 @@ pub struct Project {
     /// Machines the project may use (names); empty = all.
     #[prost(string, repeated, tag="7")]
     pub machines: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
-    /// dev | staging | prod
-    #[prost(string, tag="8")]
-    pub env: ::prost::alloc::string::String,
     /// Threads not yet done, for the sidebar count.
     #[prost(int32, tag="9")]
     pub open_threads: i32,
-    /// Which threads a thread can see: tree ("Own thread tree") | env ("Same environment") | project ("Whole project").
+    /// Which threads a thread can see: tree ("Own thread tree") | project ("Whole project", the default).
     #[prost(string, tag="10")]
     pub session_visibility: ::prost::alloc::string::String,
     /// Appearance: a key from design/icons.json (database, table, globe, box, bolt, pin, timer, gift, doc, chart) and a
@@ -592,7 +585,7 @@ pub struct Thread {
     /// When paused: user (you paused it; Resume carries the last summary) | no_computer (nothing fits; reason and fix say why).
     #[prost(string, tag="17")]
     pub pause_reason: ::prost::alloc::string::String,
-    /// Messages from other threads: accept | ask | refuse. Empty inherits the environment's setting.
+    /// Messages from other threads: accept | ask | refuse. Empty inherits Settings.inbound.
     #[prost(string, tag="18")]
     pub inbound: ::prost::alloc::string::String,
     /// A turn is running: the card's live dot. False between turns.
@@ -648,8 +641,6 @@ pub struct Machine {
     /// computer | code | capability | coordinator (runs coordinators only)
     #[prost(string, tag="3")]
     pub role: ::prost::alloc::string::String,
-    #[prost(string, tag="4")]
-    pub env: ::prost::alloc::string::String,
     #[prost(string, tag="5")]
     pub os: ::prost::alloc::string::String,
     #[prost(string, tag="6")]
@@ -947,8 +938,6 @@ pub struct Approval {
     pub thread_title: ::prost::alloc::string::String,
     #[prost(string, tag="6")]
     pub machine: ::prost::alloc::string::String,
-    #[prost(string, tag="7")]
-    pub env: ::prost::alloc::string::String,
     #[prost(string, tag="8")]
     pub harness: ::prost::alloc::string::String,
     /// shell | file_write | network | cu_action | capability | push | spend | schedule | login | peer_message
@@ -1056,8 +1045,6 @@ pub struct RuleInfo {
     /// Harness; empty = any agent.
     #[prost(string, tag="4")]
     pub harness: ::prost::alloc::string::String,
-    #[prost(string, tag="5")]
-    pub env: ::prost::alloc::string::String,
     #[prost(string, tag="6")]
     pub project: ::prost::alloc::string::String,
     #[prost(int64, tag="7")]
@@ -1111,9 +1098,7 @@ pub struct Schedule {
     pub goal: ::prost::alloc::string::String,
     #[prost(int32, tag="11")]
     pub timeout_s: i32,
-    /// Placement: env and machine.
-    #[prost(string, tag="12")]
-    pub env: ::prost::alloc::string::String,
+    /// Placement: the machine.
     #[prost(string, tag="13")]
     pub machine: ::prost::alloc::string::String,
     #[prost(string, repeated, tag="14")]
@@ -1195,7 +1180,7 @@ pub struct ScheduleList {
     #[prost(string, tag="1")]
     pub project: ::prost::alloc::string::String,
 }
-/// ScheduleSet creates or updates a schedule (empty id creates). From the app it is active at once, except prod.
+/// ScheduleSet creates or updates a schedule (empty id creates). From the app it is active at once.
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct ScheduleSet {
     #[prost(message, optional, tag="1")]
@@ -1685,9 +1670,6 @@ pub struct Question {
     pub answered_by: ::prost::alloc::string::String,
     #[prost(int64, tag="16")]
     pub created_ms: i64,
-    /// Confirmations on production need the passkey.
-    #[prost(string, tag="17")]
-    pub env: ::prost::alloc::string::String,
 }
 /// QuestionItem is one question: a prompt and 2 to 4 options.
 #[derive(Clone, PartialEq, ::prost::Message)]
@@ -1941,26 +1923,23 @@ pub struct Settings {
     pub brief_time: ::prost::alloc::string::String,
     #[prost(string, repeated, tag="9")]
     pub brief_topics: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
-    /// hold_passkey | hold
-    #[prost(string, tag="10")]
-    pub approve_prod_with: ::prost::alloc::string::String,
     #[prost(bool, tag="11")]
     pub approvals_on_phone: bool,
     /// "22:00-07:00" or empty.
     #[prost(string, tag="12")]
     pub quiet_hours: ::prost::alloc::string::String,
-    /// Per environment: auto (agents work on their own, the default) | ask_installs | ask_every.
-    #[prost(map="string, string", tag="13")]
-    pub env_defaults: ::std::collections::HashMap<::prost::alloc::string::String, ::prost::alloc::string::String>,
     /// Set once onboarding is finished.
     #[prost(bool, tag="14")]
     pub onboarded: bool,
-    /// Per environment: messages from other threads accept | ask | refuse (accept by default).
-    #[prost(map="string, string", tag="15")]
-    pub env_inbound: ::std::collections::HashMap<::prost::alloc::string::String, ::prost::alloc::string::String>,
     /// Settings > Network.
     #[prost(message, optional, tag="16")]
     pub network: ::core::option::Option<NetworkSettings>,
+    /// auto (agents work on their own, the default) | ask_installs | ask_every.
+    #[prost(string, tag="17")]
+    pub agent_mode: ::prost::alloc::string::String,
+    /// Messages from other threads: accept | ask | refuse (accept by default).
+    #[prost(string, tag="18")]
+    pub inbound: ::prost::alloc::string::String,
 }
 /// BackupKeySet sets the key your projects' backups are sealed for: the public half of an X25519 key pair
 /// the app makes from your recovery phrase, base64. The broker keeps each backup and cannot open one; only the phrase
@@ -2024,13 +2003,13 @@ pub struct BackupRestore {
     pub key: ::prost::alloc::vec::Vec<u8>,
 }
 /// NetworkSettings: every host is reachable except cloud metadata, link-local addresses and the block list.
-#[derive(Clone, PartialEq, ::prost::Message)]
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct NetworkSettings {
     #[prost(string, repeated, tag="1")]
     pub blocked: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
-    /// Per environment: reach only the listed hosts (the model APIs, code hosts, registries and a schedule's grant).
-    #[prost(map="string, bool", tag="2")]
-    pub listed_only: ::std::collections::HashMap<::prost::alloc::string::String, bool>,
+    /// Reach only the listed hosts (the model APIs, code hosts, registries and a schedule's grant).
+    #[prost(bool, tag="3")]
+    pub only_listed_hosts: bool,
 }
 /// CoordinatorHost is one entry in the coordinator's ordered host list.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -2300,7 +2279,7 @@ pub struct ApprovalResolve {
     /// once | always | conversation (peer_message: allow the rest of this conversation)
     #[prost(string, tag="3")]
     pub scope: ::prost::alloc::string::String,
-    /// For scope always: the rule sheet (pattern, agent, environment, expiry). Empty fields use the item's own.
+    /// For scope always: the rule sheet (pattern, agent, expiry). Empty fields use the item's own.
     #[prost(message, optional, tag="4")]
     pub rule: ::core::option::Option<RuleInfo>,
 }
@@ -2422,8 +2401,6 @@ pub struct CredentialSet {
     pub kind: ::prost::alloc::string::String,
     #[prost(string, tag="2")]
     pub name: ::prost::alloc::string::String,
-    #[prost(string, tag="3")]
-    pub env: ::prost::alloc::string::String,
     #[prost(string, tag="4")]
     pub provider: ::prost::alloc::string::String,
     /// Empty keeps the stored value (scope changes only).
@@ -2473,8 +2450,6 @@ pub struct CredentialRevoke {
     pub kind: ::prost::alloc::string::String,
     #[prost(string, tag="2")]
     pub name: ::prost::alloc::string::String,
-    #[prost(string, tag="3")]
-    pub env: ::prost::alloc::string::String,
     #[prost(bool, tag="4")]
     pub delete: bool,
 }
@@ -2590,8 +2565,6 @@ pub struct CredentialInfo {
     pub kind: ::prost::alloc::string::String,
     #[prost(string, tag="2")]
     pub name: ::prost::alloc::string::String,
-    #[prost(string, tag="3")]
-    pub env: ::prost::alloc::string::String,
     #[prost(string, tag="4")]
     pub provider: ::prost::alloc::string::String,
     #[prost(int64, tag="5")]
@@ -2644,8 +2617,6 @@ pub struct SetupCodeCreate {
     /// computer | code | capability
     #[prost(string, tag="2")]
     pub role: ::prost::alloc::string::String,
-    #[prost(string, tag="3")]
-    pub env: ::prost::alloc::string::String,
     /// What this computer is for; kept as the machine's description once it joins.
     #[prost(string, tag="4")]
     pub description: ::prost::alloc::string::String,
@@ -2662,9 +2633,6 @@ pub struct MachineDecide {
     /// approve | revoke | update
     #[prost(string, tag="2")]
     pub decision: ::prost::alloc::string::String,
-    /// dev | staging | prod (approve and update)
-    #[prost(string, tag="3")]
-    pub env: ::prost::alloc::string::String,
     /// Agents to install and allow on it (harness names); empty keeps what it has.
     #[prost(string, repeated, tag="4")]
     pub harnesses: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
@@ -3097,9 +3065,7 @@ pub struct ProjectCreate {
     pub repos: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
     #[prost(string, repeated, tag="4")]
     pub machines: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
-    #[prost(string, tag="5")]
-    pub env: ::prost::alloc::string::String,
-    /// Which threads a thread can see: tree | env (default) | project.
+    /// Which threads a thread can see: tree | project (the default).
     #[prost(string, tag="6")]
     pub session_visibility: ::prost::alloc::string::String,
     /// Optional appearance keys from design/icons.json; unknown keys are refused.
@@ -3135,8 +3101,6 @@ pub struct ProjectUpdate {
     pub repos: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
     #[prost(string, repeated, tag="5")]
     pub machines: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
-    #[prost(string, tag="6")]
-    pub env: ::prost::alloc::string::String,
     #[prost(string, tag="7")]
     pub session_visibility: ::prost::alloc::string::String,
     #[prost(string, tag="8")]

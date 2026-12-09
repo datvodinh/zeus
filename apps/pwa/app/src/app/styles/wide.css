@@ -97,18 +97,6 @@
 .mlist .irow {
   cursor: pointer;
 }
-.hold {
-  position: relative;
-  overflow: hidden;
-  min-width: 240px;
-}
-.hold .f {
-  position: absolute;
-  left: 0;
-  top: 0;
-  bottom: 0;
-  background: rgb(var(--shade) / calc(14% * var(--shk)));
-}
 .toast {
   position: fixed;
   bottom: 28px;

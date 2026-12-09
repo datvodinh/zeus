@@ -115,7 +115,6 @@ function Chooser({
                 instructions: project.instructions,
                 repos: project.repos,
                 machines: project.machines,
-                env: project.env,
                 sessionVisibility: project.sessionVisibility,
                 icon: project.icon,
                 color: project.color,

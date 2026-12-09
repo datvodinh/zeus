@@ -45,22 +45,6 @@ func TestNumIsAJSONNumberOrZero(t *testing.T) {
 	}
 }
 
-func TestEnvOfIsTheThreadsEnvironmentOrDev(t *testing.T) {
-	t.Parallel()
-	cases := []struct{ needs, want string }{
-		{`{"env":"prod"}`, "prod"},
-		{`{"env":"staging","kind":"code"}`, "staging"},
-		{`{}`, "dev"},
-		{``, "dev"},
-		{`not json`, "dev"},
-	}
-	for _, c := range cases {
-		if got := EnvOf(store.Thread{Needs: []byte(c.needs)}); got != c.want {
-			t.Errorf("EnvOf(%q) = %q, want %q", c.needs, got, c.want)
-		}
-	}
-}
-
 func TestStatusIsHowASessionReadsToOtherThreads(t *testing.T) {
 	t.Parallel()
 	cases := []struct {
@@ -92,22 +76,19 @@ func TestStatusIsHowASessionReadsToOtherThreads(t *testing.T) {
 	}
 }
 
-func TestInboundOfIsTheThreadsSettingThenItsEnvironmentsThenAccept(t *testing.T) {
+func TestInboundOfIsTheThreadsSettingThenTheWorkspacesThenAccept(t *testing.T) {
 	t.Parallel()
-	host := &fakeHost{settings: &pb.Settings{EnvInbound: map[string]string{"prod": "refuse", "dev": ""}}}
-	s := newTestService(host)
 	cases := []struct {
-		name string
-		t    store.Thread
-		want string
+		name, workspace string
+		t               store.Thread
+		want            string
 	}{
-		{"its own setting wins", store.Thread{Inbound: "ask", Needs: []byte(`{"env":"prod"}`)}, "ask"},
-		{"its environment's setting", store.Thread{Needs: []byte(`{"env":"prod"}`)}, "refuse"},
-		{"an environment with an empty setting", store.Thread{Needs: []byte(`{"env":"dev"}`)}, "accept"},
-		{"an environment with no setting", store.Thread{Needs: []byte(`{"env":"staging"}`)}, "accept"},
-		{"no environment reads as dev", store.Thread{}, "accept"},
+		{"its own setting wins", "refuse", store.Thread{Inbound: "ask"}, "ask"},
+		{"the workspace's setting", "refuse", store.Thread{}, "refuse"},
+		{"no setting anywhere", "", store.Thread{}, "accept"},
 	}
 	for _, c := range cases {
+		s := newTestService(&fakeHost{settings: &pb.Settings{Inbound: c.workspace}})
 		if got := s.inboundOf(context.Background(), c.t); got != c.want {
 			t.Errorf("%s: inboundOf = %q, want %q", c.name, got, c.want)
 		}

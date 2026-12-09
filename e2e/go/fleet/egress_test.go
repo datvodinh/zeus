@@ -87,8 +87,8 @@ func TestEgressThroughTheProxy(t *testing.T) {
 	}
 	noCards("a blocked host")
 
-	// 4. Only listed hosts on dev: a scheduled script reaches its grant's host, and the rest is refused at once.
-	kit.SaveSettings(app, func(s *pb.Settings) { s.Network = &pb.NetworkSettings{ListedOnly: map[string]bool{"dev": true}} })
+	// 4. Only listed hosts: a scheduled script reaches its grant's host, and the rest is refused at once.
+	kit.SaveSettings(app, func(s *pb.Settings) { s.Network = &pb.NetworkSettings{OnlyListedHosts: true} })
 	sc := kit.SetSchedule(t, app, &pb.Schedule{
 		Project: pr.Id, Name: "Ping", Every: "6h", Kind: "script", Notify: "never",
 		Run: get("status") + "; echo; " + get("granted"), Egress: []string{"granted.localhost"},

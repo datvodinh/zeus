@@ -32,33 +32,30 @@ func TestMachineDecideDoesEachPartOfTheDecision(t *testing.T) {
 		{"approve with a role", &pb.MachineDecide{Decision: "approve", Role: "coordinator"}, []string{
 			"SetMachineRole u_ada m_1 coordinator", "DecideMachine u_ada m_1 approve",
 		}},
-		{"approve with an environment", &pb.MachineDecide{Decision: "approve", Env: "prod"}, []string{
-			"ScopeMachine u_ada m_1 env=prod harnesses=[] scripts=-", "DecideMachine u_ada m_1 approve",
-		}},
 		{"approve with harnesses", &pb.MachineDecide{Decision: "approve", Harnesses: []string{"claude"}, HostScripts: &yes}, []string{
-			"ScopeMachine u_ada m_1 env= harnesses=[claude] scripts=true", "DecideMachine u_ada m_1 approve",
+			"ScopeMachine u_ada m_1 harnesses=[claude] scripts=true", "DecideMachine u_ada m_1 approve",
 		}},
 		{"approve ignores what only an update sets", &pb.MachineDecide{Decision: "approve", HostScreen: &yes, Description: &words}, []string{
 			"DecideMachine u_ada m_1 approve",
 		}},
 		{"update scopes and decides nothing", &pb.MachineDecide{Decision: "update"}, []string{
-			"ScopeMachine u_ada m_1 env= harnesses=[] scripts=-",
+			"ScopeMachine u_ada m_1 harnesses=[] scripts=-",
 		}},
 		{"update with everything", &pb.MachineDecide{
-			Decision: "update", Role: "worker", HostScreen: &yes, AgentsOnHost: &no, Description: &words, Labels: &pb.MachineLabels{}, Env: "dev", HostScripts: &no,
+			Decision: "update", Role: "worker", HostScreen: &yes, AgentsOnHost: &no, Description: &words, Labels: &pb.MachineLabels{}, HostScripts: &no,
 		}, []string{
 			"SetMachineRole u_ada m_1 worker",
 			"SetHostScreen u_ada m_1 screen=true agents=false",
 			"DescribeMachine u_ada m_1 description=the build box labels=true",
-			"ScopeMachine u_ada m_1 env=dev harnesses=[] scripts=false",
+			"ScopeMachine u_ada m_1 harnesses=[] scripts=false",
 		}},
 		{"update of the agents' screen alone", &pb.MachineDecide{Decision: "update", AgentsOnHost: &yes}, []string{
-			"SetHostScreen u_ada m_1 screen=- agents=true", "ScopeMachine u_ada m_1 env= harnesses=[] scripts=-",
+			"SetHostScreen u_ada m_1 screen=- agents=true", "ScopeMachine u_ada m_1 harnesses=[] scripts=-",
 		}},
 		{"update of the labels alone", &pb.MachineDecide{Decision: "update", Labels: &pb.MachineLabels{}}, []string{
-			"DescribeMachine u_ada m_1 description=- labels=true", "ScopeMachine u_ada m_1 env= harnesses=[] scripts=-",
+			"DescribeMachine u_ada m_1 description=- labels=true", "ScopeMachine u_ada m_1 harnesses=[] scripts=-",
 		}},
-		{"revoke takes no role or scope", &pb.MachineDecide{Decision: "revoke", Role: "coordinator", Env: "prod", HostScreen: &yes}, []string{
+		{"revoke takes no role or scope", &pb.MachineDecide{Decision: "revoke", Role: "coordinator", HostScreen: &yes}, []string{
 			"DecideMachine u_ada m_1 revoke",
 		}},
 		{"an unknown decision is the host's to refuse", &pb.MachineDecide{Decision: "explode"}, []string{"DecideMachine u_ada m_1 explode"}},
@@ -86,7 +83,7 @@ func TestMachineDecideStopsAtTheFirstRefusal(t *testing.T) {
 		return &pb.MachineDecide{Decision: "update", Role: "worker", HostScreen: &yes, Description: &words}
 	}
 	approve := func() *pb.MachineDecide {
-		return &pb.MachineDecide{Decision: "approve", Role: "worker", Env: "prod"}
+		return &pb.MachineDecide{Decision: "approve", Role: "worker", Harnesses: []string{"claude"}}
 	}
 	cases := []struct {
 		fails string

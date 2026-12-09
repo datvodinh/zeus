@@ -86,12 +86,11 @@ func (s *Pairing) Serve(w http.ResponseWriter, r *http.Request) {
 			}
 			facts := s.host.Facts(sc.Role, sc.Description, f)
 			m, err := s.q.CreateMachine(ctx, store.CreateMachineParams{
-				ID: ids.New("m"), Name: name, Role: sc.Role, Env: sc.Env, Os: f.Os, Arch: f.Arch, Facts: facts, PublicKey: key,
+				ID: ids.New("m"), Name: name, Role: sc.Role, Os: f.Os, Arch: f.Arch, Facts: facts, PublicKey: key,
 			})
 			if err != nil {
-				// The key is known: an earlier pairing of this computer that was cut off before its certificate
-				// arrived (the pair command stopped, or the wait ran out). It goes on from where it stopped, with
-				// the name, role and environment it joined with; the key is proved below like any other. A
+				// The key is known: an earlier pairing cut off before its certificate arrived goes on from where
+				// it stopped, with the name and role it joined with; the key is proved below like any other. A
 				// computer you removed stays out.
 				old, gerr := s.q.GetMachineByKey(ctx, key)
 				if gerr != nil || old.Status == "revoked" {

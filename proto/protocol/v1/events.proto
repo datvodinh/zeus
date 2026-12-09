@@ -313,8 +313,8 @@ message Question {
   string answered_from = 14;
   string answered_by = 15;
   int64 created_ms = 16;
-  // Confirmations on production need the passkey.
-  string env = 17;
+  reserved 17;
+  reserved "env";
 }
 
 // QuestionItem is one question: a prompt and 2 to 4 options.

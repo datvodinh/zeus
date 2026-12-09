@@ -1,4 +1,4 @@
-import { Icon, Segmented, Toggle } from "@app/ui";
+import { Icon, Toggle } from "@app/ui";
 import type { Approve } from "../../hooks/useApprove.ts";
 import { systemName } from "../../lib/names.ts";
 import { Grp } from "../form/Grp.tsx";
@@ -6,14 +6,12 @@ import { MCell } from "../form/MCell.tsx";
 import { ApproveAgents } from "./ApproveAgents.tsx";
 import { ApproveCount } from "./ApproveCount.tsx";
 
-const envs = ["dev", "staging", "prod"];
-
-/** A computer that asks to join: its name and system, its environment, and one row that opens its agents. */
+/** A computer that asks to join: its name and system, and one row that opens its agents. */
 export function ApproveGroups({ approve }: { approve: Approve }) {
   const m = approve.machine;
   if (!m) return null;
   if (approve.agents) return <ApproveAgents approve={approve} />;
-  // A computer that runs coordinators only has no environment or agents to choose.
+  // A computer that runs coordinators only has no agents to choose.
   const dim = approve.threads ? undefined : ({ opacity: 0.4, pointerEvents: "none" } as const);
   return (
     <div className="col" style={{ gap: 22 }} data-testid="approve-machine">
@@ -25,15 +23,6 @@ export function ApproveGroups({ approve }: { approve: Approve }) {
         <MCell
           label="Runs Threads"
           right={<Toggle on={approve.threads} label="Runs Threads" onChange={approve.setThreads} />}
-        />
-      </div>
-      <div className="formseg" style={dim}>
-        <div className="mh">Environment</div>
-        <Segmented
-          options={["Dev", "Staging", "Prod"]}
-          selected={Math.max(0, envs.indexOf(approve.env))}
-          onSelect={(i) => approve.setEnv(envs[i] ?? "dev")}
-          label="Environment"
         />
       </div>
       <div style={dim}>

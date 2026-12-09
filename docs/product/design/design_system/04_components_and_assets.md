@@ -9,7 +9,7 @@ sheets, the tab bar, the sidebar and toolbars are not in the set: they stay the 
 | Group | Components |
 | --- | --- |
 | Lists and forms | `Section`, `Cell`, `Segmented`, `Toggle`, `Radio`, `Sheet`, `StepDots` |
-| Actions | `Button`, `Pill`, `GlassButton`, `GlassCapsule`, `HoldButton`, `Toast` |
+| Actions | `Button`, `Pill`, `GlassButton`, `GlassCapsule`, `Toast` |
 | Projects | `ProjectRow`, `ProjectAvatar`, `CountBadge`, `StatusLine`, `JumpCapsule` |
 | Chat and threads | `CoordinatorMessage`, `Composer`, `ThreadCard`, `ThreadTag`, `Connector`, `QuestionPanel`, `ChecklistPin`, `QuietLine`, `Presence`, `FileChip`, `CodeBlock`, `LiveScreen`, `StatusMark` |
 | Inbox | `InboxGroup`, `InboxRow`, `SwipeDelete`, `ActionHero`, `LeaseBar` |
@@ -17,7 +17,7 @@ sheets, the tab bar, the sidebar and toolbars are not in the set: they stay the 
 | Machines and Library | `MachineCard`, `LibraryTile` |
 
 States that are part of the contract: `Cell` (default, pressed, disabled), `InboxRow` (default, selected, removed),
-`HoldButton` (idle, holding, confirmed), `SwipeDelete` (rest, open, deleted), `ProjectRow` (default, question, unread, working, muted, skeleton) and
+`SwipeDelete` (rest, open, deleted), `ProjectRow` (default, question, unread, working, muted, skeleton) and
 `QuestionPanel` (open, answering, held, answered, summary, confirmation).
 
 ## Buttons
@@ -29,7 +29,6 @@ States that are part of the contract: `Cell` (default, pressed, disabled), `Inbo
 | Small | Tinted glass, 40 pt | Undo, Open, Retry | `.pillPrimary` | |
 | Allow | Tinted glass | A confirmation's Allow. Never the accent | `.approve` | |
 | Over a live screen | Clear glass | Pause, Take Over | `ClearGlass` | |
-| Hold to approve | Fills while held, then Face ID or Touch ID | A production approval | `HoldButton` | |
 
 One screen or sheet has one main button. Destructive actions are red text, not a red button.
 

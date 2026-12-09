@@ -29,7 +29,6 @@ type SetupCodeCreate struct {
 	Name  string                 `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
 	// computer | code | capability
 	Role string `protobuf:"bytes,2,opt,name=role,proto3" json:"role,omitempty"`
-	Env  string `protobuf:"bytes,3,opt,name=env,proto3" json:"env,omitempty"`
 	// What this computer is for; kept as the machine's description once it joins.
 	Description   string `protobuf:"bytes,4,opt,name=description,proto3" json:"description,omitempty"`
 	unknownFields protoimpl.UnknownFields
@@ -76,13 +75,6 @@ func (x *SetupCodeCreate) GetName() string {
 func (x *SetupCodeCreate) GetRole() string {
 	if x != nil {
 		return x.Role
-	}
-	return ""
-}
-
-func (x *SetupCodeCreate) GetEnv() string {
-	if x != nil {
-		return x.Env
 	}
 	return ""
 }
@@ -137,8 +129,6 @@ type MachineDecide struct {
 	Machine string                 `protobuf:"bytes,1,opt,name=machine,proto3" json:"machine,omitempty"`
 	// approve | revoke | update
 	Decision string `protobuf:"bytes,2,opt,name=decision,proto3" json:"decision,omitempty"`
-	// dev | staging | prod (approve and update)
-	Env string `protobuf:"bytes,3,opt,name=env,proto3" json:"env,omitempty"`
 	// Agents to install and allow on it (harness names); empty keeps what it has.
 	Harnesses []string `protobuf:"bytes,4,rep,name=harnesses,proto3" json:"harnesses,omitempty"`
 	// update: allow or stop scheduled scripts on the host, outside a sandbox; unset keeps it.
@@ -199,13 +189,6 @@ func (x *MachineDecide) GetMachine() string {
 func (x *MachineDecide) GetDecision() string {
 	if x != nil {
 		return x.Decision
-	}
-	return ""
-}
-
-func (x *MachineDecide) GetEnv() string {
-	if x != nil {
-		return x.Env
 	}
 	return ""
 }
@@ -2377,17 +2360,15 @@ var File_protocol_v1_machines_proto protoreflect.FileDescriptor
 
 const file_protocol_v1_machines_proto_rawDesc = "" +
 	"\n" +
-	"\x1aprotocol/v1/machines.proto\x12\vprotocol.v1\x1a\x18protocol/v1/common.proto\"m\n" +
+	"\x1aprotocol/v1/machines.proto\x12\vprotocol.v1\x1a\x18protocol/v1/common.proto\"f\n" +
 	"\x0fSetupCodeCreate\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12\x12\n" +
-	"\x04role\x18\x02 \x01(\tR\x04role\x12\x10\n" +
-	"\x03env\x18\x03 \x01(\tR\x03env\x12 \n" +
-	"\vdescription\x18\x04 \x01(\tR\vdescription\"\r\n" +
-	"\vMachineList\"\xa1\x03\n" +
+	"\x04role\x18\x02 \x01(\tR\x04role\x12 \n" +
+	"\vdescription\x18\x04 \x01(\tR\vdescriptionJ\x04\b\x03\x10\x04R\x03env\"\r\n" +
+	"\vMachineList\"\x9a\x03\n" +
 	"\rMachineDecide\x12\x18\n" +
 	"\amachine\x18\x01 \x01(\tR\amachine\x12\x1a\n" +
-	"\bdecision\x18\x02 \x01(\tR\bdecision\x12\x10\n" +
-	"\x03env\x18\x03 \x01(\tR\x03env\x12\x1c\n" +
+	"\bdecision\x18\x02 \x01(\tR\bdecision\x12\x1c\n" +
 	"\tharnesses\x18\x04 \x03(\tR\tharnesses\x12&\n" +
 	"\fhost_scripts\x18\x05 \x01(\bH\x00R\vhostScripts\x88\x01\x01\x12$\n" +
 	"\vhost_screen\x18\x06 \x01(\bH\x01R\n" +
@@ -2400,7 +2381,7 @@ const file_protocol_v1_machines_proto_rawDesc = "" +
 	"\r_host_scriptsB\x0e\n" +
 	"\f_host_screenB\x11\n" +
 	"\x0f_agents_on_hostB\x0e\n" +
-	"\f_description\"'\n" +
+	"\f_descriptionJ\x04\b\x03\x10\x04R\x03env\"'\n" +
 	"\rMachineLabels\x12\x16\n" +
 	"\x06labels\x18\x01 \x03(\tR\x06labels\"!\n" +
 	"\tChallenge\x12\x14\n" +

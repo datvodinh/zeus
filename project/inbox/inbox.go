@@ -9,7 +9,6 @@ import (
 	"time"
 
 	"example.com/app/shared/common/who"
-	"example.com/app/shared/seam"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 	"google.golang.org/protobuf/encoding/protojson"
@@ -60,7 +59,6 @@ type Service struct {
 	cfg    Config
 	pool   *pgxpool.Pool
 	q      *store.Queries
-	auth   seam.StepUp
 	logger *slog.Logger
 	host   Host
 
@@ -70,9 +68,9 @@ type Service struct {
 	questionWaits map[string]chan *pb.Question
 }
 
-func New(cfg Config, pool *pgxpool.Pool, q *store.Queries, a seam.StepUp, logger *slog.Logger, host Host) *Service {
+func New(cfg Config, pool *pgxpool.Pool, q *store.Queries, logger *slog.Logger, host Host) *Service {
 	return &Service{
-		cfg: cfg, pool: pool, q: q, auth: a, logger: logger, host: host,
+		cfg: cfg, pool: pool, q: q, logger: logger, host: host,
 		approvals: map[string]chan *pb.ApprovalDecision{}, hostsSeen: map[string]bool{}, questionWaits: map[string]chan *pb.Question{},
 	}
 }

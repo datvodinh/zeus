@@ -29,11 +29,10 @@ const cell = (label: string) =>
     .map((l) => l.parentElement?.textContent.slice(label.length));
 
 test("a script schedule shows its command, limits and what it may reach, with defaults spelled out", () => {
-  show(schedule({ run: "make build --all", timeoutS: 1800, env: "staging", notify: "digest" }));
+  show(schedule({ run: "make build --all", timeoutS: 1800, notify: "digest" }));
   expect(cell("Script")).toEqual(["make build --all"]);
   expect(cell("Timeout")).toEqual(["30 min"]);
   expect(cell("Runs on")).toEqual(["Any machine"]);
-  expect(cell("Environment")).toEqual(["Staging"]);
   expect(cell("Secrets")).toEqual(["None"]);
   expect(cell("Network")).toEqual(["None"]);
   expect(cell("Commands")).toEqual(["make"]);
@@ -47,7 +46,6 @@ test("an agent schedule shows its goal, its grants joined, and unknown words as 
       run: "",
       goal: "Sort the issues",
       machine: "Studio",
-      env: "qa",
       notify: "weekly",
       secrets: ["NPM_TOKEN", "GH"],
       egress: ["npmjs.org"],
@@ -55,7 +53,6 @@ test("an agent schedule shows its goal, its grants joined, and unknown words as 
   );
   expect(cell("Goal")).toEqual(["Sort the issues"]);
   expect(cell("Runs on")).toEqual(["Studio"]);
-  expect(cell("Environment")).toEqual(["qa"]);
   expect(cell("Secrets")).toEqual(["NPM_TOKEN, GH"]);
   expect(cell("Network")).toEqual(["npmjs.org"]);
   expect(cell("Commands")).toEqual(["Agent"]);

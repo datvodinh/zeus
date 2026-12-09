@@ -69,21 +69,13 @@ test("the threads it works on are listed with their project and open on click", 
   expect(location.pathname).toBe("/t/t1");
 });
 
-test("changing the environment sends an update that keeps the agents", async () => {
-  const { client, user } = show(machineVm({ id: "m3", harnesses: ["codex"] }));
-  await user.selectOptions(screen.getByTestId("machine-env"), "prod");
-  expect(client.sentOf("machineDecide")).toEqual([
-    { machine: "m3", decision: "update", env: "prod", harnesses: ["codex"] },
-  ]);
-});
-
-test("the script switch sends hostScripts with the same environment and no agents", async () => {
-  const { client, user } = show(machineVm({ id: "m3", env: "staging", hostScripts: true }));
+test("the script switch sends hostScripts and no agents", async () => {
+  const { client, user } = show(machineVm({ id: "m3", hostScripts: true }));
   const sw = screen.getByRole("switch", { name: "Run Outside the Sandbox" });
   expect(sw.getAttribute("aria-checked")).toBe("true");
   await user.click(sw);
   expect(client.sentOf("machineDecide")).toEqual([
-    { machine: "m3", decision: "update", env: "staging", harnesses: [], hostScripts: false },
+    { machine: "m3", decision: "update", harnesses: [], hostScripts: false },
   ]);
 });
 
@@ -102,17 +94,16 @@ test.each([
   expect(sw.getAttribute("aria-checked")).toBe(checked);
   await user.click(sw);
   expect(client.sentOf("machineDecide")).toEqual([
-    { machine: "m1", decision: "update", env: "dev", harnesses: ["codex"], hostScripts: true, role },
+    { machine: "m1", decision: "update", harnesses: ["codex"], hostScripts: true, role },
   ]);
 });
 
 test("a refused change is told in a toast", async () => {
   const client = new FakeClient().fail("machineDecide", "denied", "Only the owner changes access");
   const { user } = show(machineVm(), { client });
-  await user.selectOptions(screen.getByTestId("machine-env"), "prod");
   await user.click(screen.getByRole("switch", { name: "Runs Threads" }));
   await user.click(screen.getByRole("switch", { name: "Run Outside the Sandbox" }));
-  await waitFor(() => expect(toast).toHaveBeenCalledTimes(3));
+  await waitFor(() => expect(toast).toHaveBeenCalledTimes(2));
   expect(toast).toHaveBeenCalledWith("Only the owner changes access");
 });
 
@@ -166,8 +157,6 @@ test("Remove asks first: Cancel backs out, the named button revokes and returns 
   await user.click(screen.getByTestId("remove"));
   expect(screen.getByTestId("remove-confirm").textContent).toBe("Remove Studio");
   await user.click(screen.getByTestId("remove-confirm"));
-  expect(client.sentOf("machineDecide")).toEqual([
-    { machine: "m3", decision: "revoke", env: "", harnesses: [] },
-  ]);
+  expect(client.sentOf("machineDecide")).toEqual([{ machine: "m3", decision: "revoke", harnesses: [] }]);
   await waitFor(() => expect(location.pathname).toBe("/machines"));
 });

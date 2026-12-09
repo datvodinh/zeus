@@ -153,8 +153,6 @@ public nonisolated struct Protocol_V1_CredentialSet: Sendable {
 
   public var name: String = String()
 
-  public var env: String = String()
-
   public var provider: String = String()
 
   /// Empty keeps the stored value (scope changes only).
@@ -217,8 +215,6 @@ public nonisolated struct Protocol_V1_CredentialRevoke: Sendable {
   public var kind: String = String()
 
   public var name: String = String()
-
-  public var env: String = String()
 
   public var delete: Bool = false
 
@@ -397,8 +393,6 @@ public nonisolated struct Protocol_V1_CredentialInfo: Sendable {
   public var kind: String = String()
 
   public var name: String = String()
-
-  public var env: String = String()
 
   public var provider: String = String()
 
@@ -697,7 +691,7 @@ nonisolated extension Protocol_V1_ModelsReport: SwiftProtobuf.Message, SwiftProt
 
 nonisolated extension Protocol_V1_CredentialSet: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".CredentialSet"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}kind\0\u{1}name\0\u{1}env\0\u{1}provider\0\u{1}value\0\u{3}expires_ms\0\u{1}machines\0\u{1}agents\0\u{3}lease_s\0\u{3}ask_each_time\0\u{1}description\0\u{1}values\0\u{1}hosts\0\u{1}plain\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}kind\0\u{1}name\0\u{2}\u{2}provider\0\u{1}value\0\u{3}expires_ms\0\u{1}machines\0\u{1}agents\0\u{3}lease_s\0\u{3}ask_each_time\0\u{1}description\0\u{1}values\0\u{1}hosts\0\u{1}plain\0\u{b}env\0\u{c}\u{3}\u{1}")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -707,7 +701,6 @@ nonisolated extension Protocol_V1_CredentialSet: SwiftProtobuf.Message, SwiftPro
       switch fieldNumber {
       case 1: try { try decoder.decodeSingularStringField(value: &self.kind) }()
       case 2: try { try decoder.decodeSingularStringField(value: &self.name) }()
-      case 3: try { try decoder.decodeSingularStringField(value: &self.env) }()
       case 4: try { try decoder.decodeSingularStringField(value: &self.provider) }()
       case 5: try { try decoder.decodeSingularStringField(value: &self.value) }()
       case 6: try { try decoder.decodeSingularInt64Field(value: &self.expiresMs) }()
@@ -730,9 +723,6 @@ nonisolated extension Protocol_V1_CredentialSet: SwiftProtobuf.Message, SwiftPro
     }
     if !self.name.isEmpty {
       try visitor.visitSingularStringField(value: self.name, fieldNumber: 2)
-    }
-    if !self.env.isEmpty {
-      try visitor.visitSingularStringField(value: self.env, fieldNumber: 3)
     }
     if !self.provider.isEmpty {
       try visitor.visitSingularStringField(value: self.provider, fieldNumber: 4)
@@ -773,7 +763,6 @@ nonisolated extension Protocol_V1_CredentialSet: SwiftProtobuf.Message, SwiftPro
   public static func ==(lhs: Protocol_V1_CredentialSet, rhs: Protocol_V1_CredentialSet) -> Bool {
     if lhs.kind != rhs.kind {return false}
     if lhs.name != rhs.name {return false}
-    if lhs.env != rhs.env {return false}
     if lhs.provider != rhs.provider {return false}
     if lhs.value != rhs.value {return false}
     if lhs.expiresMs != rhs.expiresMs {return false}
@@ -827,7 +816,7 @@ nonisolated extension Protocol_V1_CredentialValue: SwiftProtobuf.Message, SwiftP
 
 nonisolated extension Protocol_V1_CredentialRevoke: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".CredentialRevoke"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}kind\0\u{1}name\0\u{1}env\0\u{1}delete\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}kind\0\u{1}name\0\u{2}\u{2}delete\0\u{b}env\0\u{c}\u{3}\u{1}")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -837,7 +826,6 @@ nonisolated extension Protocol_V1_CredentialRevoke: SwiftProtobuf.Message, Swift
       switch fieldNumber {
       case 1: try { try decoder.decodeSingularStringField(value: &self.kind) }()
       case 2: try { try decoder.decodeSingularStringField(value: &self.name) }()
-      case 3: try { try decoder.decodeSingularStringField(value: &self.env) }()
       case 4: try { try decoder.decodeSingularBoolField(value: &self.delete) }()
       default: break
       }
@@ -851,9 +839,6 @@ nonisolated extension Protocol_V1_CredentialRevoke: SwiftProtobuf.Message, Swift
     if !self.name.isEmpty {
       try visitor.visitSingularStringField(value: self.name, fieldNumber: 2)
     }
-    if !self.env.isEmpty {
-      try visitor.visitSingularStringField(value: self.env, fieldNumber: 3)
-    }
     if self.delete != false {
       try visitor.visitSingularBoolField(value: self.delete, fieldNumber: 4)
     }
@@ -863,7 +848,6 @@ nonisolated extension Protocol_V1_CredentialRevoke: SwiftProtobuf.Message, Swift
   public static func ==(lhs: Protocol_V1_CredentialRevoke, rhs: Protocol_V1_CredentialRevoke) -> Bool {
     if lhs.kind != rhs.kind {return false}
     if lhs.name != rhs.name {return false}
-    if lhs.env != rhs.env {return false}
     if lhs.delete != rhs.delete {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
@@ -1206,7 +1190,7 @@ nonisolated extension Protocol_V1_GitCredential: SwiftProtobuf.Message, SwiftPro
 
 nonisolated extension Protocol_V1_CredentialInfo: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".CredentialInfo"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}kind\0\u{1}name\0\u{1}env\0\u{1}provider\0\u{3}expires_ms\0\u{3}updated_ms\0\u{1}machines\0\u{1}agents\0\u{3}lease_s\0\u{3}ask_each_time\0\u{1}leases\0\u{1}hint\0\u{1}description\0\u{1}keys\0\u{1}hosts\0\u{1}plain\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}kind\0\u{1}name\0\u{2}\u{2}provider\0\u{3}expires_ms\0\u{3}updated_ms\0\u{1}machines\0\u{1}agents\0\u{3}lease_s\0\u{3}ask_each_time\0\u{1}leases\0\u{1}hint\0\u{1}description\0\u{1}keys\0\u{1}hosts\0\u{1}plain\0\u{b}env\0\u{c}\u{3}\u{1}")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -1216,7 +1200,6 @@ nonisolated extension Protocol_V1_CredentialInfo: SwiftProtobuf.Message, SwiftPr
       switch fieldNumber {
       case 1: try { try decoder.decodeSingularStringField(value: &self.kind) }()
       case 2: try { try decoder.decodeSingularStringField(value: &self.name) }()
-      case 3: try { try decoder.decodeSingularStringField(value: &self.env) }()
       case 4: try { try decoder.decodeSingularStringField(value: &self.provider) }()
       case 5: try { try decoder.decodeSingularInt64Field(value: &self.expiresMs) }()
       case 6: try { try decoder.decodeSingularInt64Field(value: &self.updatedMs) }()
@@ -1241,9 +1224,6 @@ nonisolated extension Protocol_V1_CredentialInfo: SwiftProtobuf.Message, SwiftPr
     }
     if !self.name.isEmpty {
       try visitor.visitSingularStringField(value: self.name, fieldNumber: 2)
-    }
-    if !self.env.isEmpty {
-      try visitor.visitSingularStringField(value: self.env, fieldNumber: 3)
     }
     if !self.provider.isEmpty {
       try visitor.visitSingularStringField(value: self.provider, fieldNumber: 4)
@@ -1290,7 +1270,6 @@ nonisolated extension Protocol_V1_CredentialInfo: SwiftProtobuf.Message, SwiftPr
   public static func ==(lhs: Protocol_V1_CredentialInfo, rhs: Protocol_V1_CredentialInfo) -> Bool {
     if lhs.kind != rhs.kind {return false}
     if lhs.name != rhs.name {return false}
-    if lhs.env != rhs.env {return false}
     if lhs.provider != rhs.provider {return false}
     if lhs.expiresMs != rhs.expiresMs {return false}
     if lhs.updatedMs != rhs.updatedMs {return false}

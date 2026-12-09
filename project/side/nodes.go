@@ -24,10 +24,8 @@ func (h nodesHost) Commands(m store.Machine) []*pb.CapabilityCommand {
 	return computers.FactsOf(m).Commands
 }
 
-func (h nodesHost) EnvOf(t store.Thread) string { return envOf(t) }
-
-// Approve decides one call with the node's environment: reads collapse per command (so a prod read is
-// asked once per thread), writes always ask with their exact arguments and never become an always-allow rule.
+// Approve decides one call: reads collapse per command (so a read is asked once per thread), writes always ask
+// with their exact arguments and never become an always-allow rule.
 func (h nodesHost) Approve(ctx context.Context, r store.Run, t store.Thread, node store.Machine, cmd *pb.CapabilityCommand, call string,
 	args map[string]string, argv []string,
 ) (bool, string) {
@@ -37,8 +35,8 @@ func (h nodesHost) Approve(ctx context.Context, r store.Run, t store.Thread, nod
 	} else {
 		key += "*"
 	}
-	req := policy.Request{Project: t.ProjectID, Env: node.Env, Action: "capability", Detail: node.Name + " " + call, Harness: r.Harness, Write: cmd.Write, NowMs: time.Now().UnixMilli()}
-	pattern := node.Env + "|capability|" + key
+	req := policy.Request{Project: t.ProjectID, Action: "capability", Detail: node.Name + " " + call, Harness: r.Harness, Write: cmd.Write, NowMs: time.Now().UnixMilli()}
+	pattern := "capability|" + key
 	req.ApprovedInThread = h.s.Inbox.ApprovedInThread(ctx, t.ID, pattern)
 	res := policy.Decide(h.s.Inbox.Rules(ctx), req)
 	switch res.Effect {
@@ -50,7 +48,7 @@ func (h nodesHost) Approve(ctx context.Context, r store.Run, t store.Thread, nod
 		// Falls through to the approval below.
 	}
 	ap := &pb.Approval{
-		Action: "capability", Detail: call, Env: node.Env, Machine: node.ID, NodeName: node.Name, Write: cmd.Write, Harness: r.Harness,
+		Action: "capability", Detail: call, Machine: node.ID, NodeName: node.Name, Write: cmd.Write, Harness: r.Harness,
 		Project: t.ProjectID, Thread: t.ID, ThreadTitle: t.Title, Risk: res.Risk, Why: cmd.Description,
 	}
 	if pr, err := h.s.q.GetProject(ctx, t.ProjectID); err == nil {

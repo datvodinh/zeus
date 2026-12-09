@@ -9,7 +9,7 @@ let kindName = [
 ]
 
 extension Credential {
-    var key: String { "\(kind):\(name):\(env)" }
+    var key: String { "\(kind):\(name)" }
 
     func liveLeases(_ now: Int64 = Fmt.nowMs()) -> [Protocol_V1_LeaseInfo] { leases.filter { $0.expiresMs > now } }
 }

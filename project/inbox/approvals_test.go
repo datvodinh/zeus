@@ -40,14 +40,14 @@ func TestHostOnlyLowercasesAndDropsThePort(t *testing.T) {
 func TestNetworkOfCleansBlockedHostsAndSkipsEmptyOnes(t *testing.T) {
 	t.Parallel()
 	n := networkOf(&pb.Settings{Network: &pb.NetworkSettings{
-		Blocked:    []string{"Evil.Example:443", "  ", "", "tracker.test"},
-		ListedOnly: map[string]bool{"prod": true},
+		Blocked:         []string{"Evil.Example:443", "  ", "", "tracker.test"},
+		OnlyListedHosts: true,
 	}})
 	if want := []string{"evil.example", "tracker.test"}; !slices.Equal(n.Blocked, want) {
 		t.Errorf("Blocked = %q, want %q", n.Blocked, want)
 	}
-	if !n.ListedOnly["prod"] || n.ListedOnly["dev"] {
-		t.Errorf("ListedOnly = %v, want prod only", n.ListedOnly)
+	if !n.ListedOnly {
+		t.Error("ListedOnly is off, want it on")
 	}
 }
 
@@ -55,7 +55,7 @@ func TestNetworkOfNoSettingsBlocksNothing(t *testing.T) {
 	t.Parallel()
 	for _, st := range []*pb.Settings{nil, {}} {
 		n := networkOf(st)
-		if len(n.Blocked) != 0 || len(n.ListedOnly) != 0 {
+		if len(n.Blocked) != 0 || n.ListedOnly {
 			t.Errorf("networkOf(%v) = %+v, want empty", st, n)
 		}
 	}

@@ -26,8 +26,6 @@ type Host interface {
 	Audit(ctx context.Context, actor, action string, detail any)
 	// Commands are the commands a node said it answers.
 	Commands(m store.Machine) []*pb.CapabilityCommand
-	// EnvOf is the environment a thread works in.
-	EnvOf(t store.Thread) string
 	// Approve decides a call by policy, asking you when the policy says so; it returns why when the answer is no.
 	Approve(ctx context.Context, r store.Run, t store.Thread, node store.Machine, cmd *pb.CapabilityCommand, call string, args map[string]string, argv []string) (bool, string)
 }
@@ -101,13 +99,13 @@ func (s *Service) Card(m store.Machine) map[string]any {
 		cmds = append(cmds, map[string]any{"name": c.Name, "description": c.Description, "args": args, "returns": c.Returns, "write": c.Write})
 	}
 	return map[string]any{
-		"id": ID(m), "name": m.Name, "kind": "capability", "env": m.Env, "status": map[bool]string{true: "idle", false: "offline"}[s.online.Get(m.ID) != nil],
+		"id": ID(m), "name": m.Name, "kind": "capability", "status": map[bool]string{true: "idle", false: "offline"}[s.online.Get(m.ID) != nil],
 		"commands": cmds, "accepts": map[string]any{"inbound": "refuse", "modes": []string{}}, "call_with": "capability_call",
 	}
 }
 
 // Call runs one typed command on a capability node for a thread. Every call is checked (node, project,
-// environment, arguments, rate), approved by policy or in the Inbox with the resolved command shown, audited, and
+// arguments, rate), approved by policy or in the Inbox with the resolved command shown, audited, and
 // recorded for the node's Recent calls.
 func (s *Service) Call(ctx context.Context, d *computers.Machine, r store.Run, t store.Thread, args map[string]any) (string, error) {
 	str := func(k string) string { v, _ := args[k].(string); return strings.TrimSpace(v) }
@@ -130,9 +128,6 @@ func (s *Service) Call(ctx context.Context, d *computers.Machine, r store.Run, t
 	if cmd == nil {
 		return refuse(fmt.Sprintf("%s has no command %q; it answers %s", node.Name, command, strings.Join(capability.Names(s.host.Commands(*node)), ", ")))
 	}
-	if env := s.host.EnvOf(t); env != node.Env && cmd.Write {
-		return refuse(fmt.Sprintf("a %s thread may only call read commands on a %s node", env, node.Env))
-	}
 	raw, _ := args["args"].(map[string]any)
 	if raw == nil {
 		raw = map[string]any{}
@@ -148,7 +143,7 @@ func (s *Service) Call(ctx context.Context, d *computers.Machine, r store.Run, t
 	argv := capability.Argv(cmd, checked)
 	id := ids.New("cc")
 	audit := map[string]any{
-		"call": id, "node": node.ID, "node_name": node.Name, "env": node.Env, "command": cmd.Name, "args": checked,
+		"call": id, "node": node.ID, "node_name": node.Name, "command": cmd.Name, "args": checked,
 		"argv": argv, "write": cmd.Write, "thread": t.ID, "run": r.ID,
 	}
 	_ = s.q.AddCapabilityCall(ctx, store.AddCapabilityCallParams{ID: id, MachineID: node.ID, ThreadID: pgval.PText(t.ID), Command: cmd.Name, Call: call, Write: cmd.Write})

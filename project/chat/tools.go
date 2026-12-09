@@ -184,7 +184,7 @@ func (s *Coordinator) coordTool(ctx context.Context, call *pb.CoordToolCall) (st
 		}
 		var list []map[string]any
 		for _, m := range ms {
-			row := map[string]any{"name": m.Name, "role": m.Role, "env": m.Env, "os": m.Os, "online": m.Online, "activity": m.Activity, "apps": m.Apps}
+			row := map[string]any{"name": m.Name, "role": m.Role, "os": m.Os, "online": m.Online, "activity": m.Activity, "apps": m.Apps}
 			// What you wrote about the computer, and what it has: for the coordinator to read, not a rule for placing work.
 			if m.Description != "" {
 				row["description"] = m.Description
@@ -205,7 +205,7 @@ func (s *Coordinator) coordTool(ctx context.Context, call *pb.CoordToolCall) (st
 			for _, k := range c.Keys {
 				vars = append(vars, k.Key)
 			}
-			row := map[string]any{"name": c.Name, "env": c.Env, "description": c.Description, "variables": vars}
+			row := map[string]any{"name": c.Name, "description": c.Description, "variables": vars}
 			if len(c.Machines) > 0 {
 				row["only_on"] = c.Machines
 			}
@@ -218,7 +218,7 @@ func (s *Coordinator) coordTool(ctx context.Context, call *pb.CoordToolCall) (st
 		}
 		return out(map[string]any{
 			"connections": list,
-			"how":         "Name a connection in start_thread's needs.secrets: its values reach the thread's run as these variables, on a computer of that environment. Each holds a stand-in that becomes the value only in an HTTPS request to the connection's used_at hosts, so the agent uses the variable as the key and never sees the value.",
+			"how":         "Name a connection in start_thread's needs.secrets: its values reach the thread's run as these variables. Each holds a stand-in that becomes the value only in an HTTPS request to the connection's used_at hosts, so the agent uses the variable as the key and never sees the value.",
 		})
 	case "schedule_create", "schedule_update", "schedule_list", "schedule_runs", "schedule_run_now", "schedule_pause":
 		return s.Schedules.Tool(ctx, project, call.Tool, args)

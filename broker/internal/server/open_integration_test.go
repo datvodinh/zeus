@@ -141,7 +141,7 @@ func (s *Server) connect(id string) *computers.Machine {
 func addMachine(t *testing.T, pool *pgxpool.Pool, id, role, status string, harnesses ...string) {
 	t.Helper()
 	facts, _ := json.Marshal(map[string]any{"harnesses": harnesses})
-	if _, err := store.New(pool).CreateMachine(t.Context(), store.CreateMachineParams{ID: id, Name: "row of " + id, Role: role, Env: "dev", Os: "linux", Arch: "arm64", Facts: facts, PublicKey: []byte("key of " + id)}); err != nil {
+	if _, err := store.New(pool).CreateMachine(t.Context(), store.CreateMachineParams{ID: id, Name: "row of " + id, Role: role, Os: "linux", Arch: "arm64", Facts: facts, PublicKey: []byte("key of " + id)}); err != nil {
 		t.Fatalf("machine %s: %v", id, err)
 	}
 	if _, err := pool.Exec(t.Context(), `UPDATE machines SET status = $2 WHERE id = $1`, id, status); err != nil {
@@ -205,7 +205,7 @@ func TestTheGitHubTokenIsKeptInTheWorkspacesVault(t *testing.T) {
 	if err := s.PutGitHubToken(t.Context(), "ghp_token"); err != nil {
 		t.Fatalf("PutGitHubToken: %v", err)
 	}
-	if got, err := s.lease.Named(t.Context(), "github_token", "github", ""); err != nil || got != "ghp_token" {
+	if got, err := s.lease.Named(t.Context(), "github_token", "github"); err != nil || got != "ghp_token" {
 		t.Fatalf("read back %q, %v", got, err)
 	}
 	var plain int

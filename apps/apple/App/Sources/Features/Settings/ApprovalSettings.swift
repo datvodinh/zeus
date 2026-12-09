@@ -2,7 +2,7 @@ import ClientKit
 import DesignSystem
 import SwiftUI
 
-private let envModes = [("auto", "Work on their own"), ("ask_installs", "Ask for installs and deploys"), ("ask_every", "Ask every step")]
+private let agentModes = [("auto", "Work on their own"), ("ask_installs", "Ask for installs and deploys"), ("ask_every", "Ask every step")]
 
 struct ApprovalSettings: View {
     @Environment(AppModel.self) private var model
@@ -11,63 +11,38 @@ struct ApprovalSettings: View {
     var body: some View {
         if let s = model.settings {
             Sec("How You Approve") {
-                Picker(
-                    "Approve Production With",
-                    selection: Binding(
-                        get: { s.approveProdWith },
-                        set: { v in
-                            saveSetting(model, s) { $0.approveProdWith = v }
-                        })
-                ) {
-                    #if os(macOS)
-                        Text("Hold + Touch ID").tag("hold_passkey")
-                    #else
-                        Text("Hold + Face ID").tag("hold_passkey")
-                    #endif
-                    Text("Hold").tag("hold")
-                }
-                .accessibilityIdentifier("approve-prod-with")
                 Toggle("Approvals on iPhone", isOn: Binding(get: { s.approvalsOnPhone }, set: { v in saveSetting(model, s) { $0.approvalsOnPhone = v } }))
                 QuietPicker(s: s)
             }
             .task { await loadRules() }
-            Sec("Defaults by Environment") {
-                ForEach(["dev", "staging", "prod"], id: \.self) { e in
-                    Picker(
-                        Fmt.env(e),
-                        selection: Binding(
-                            get: { s.envDefaults[e] ?? "auto" },
-                            set: { v in
-                                saveSetting(model, s) { $0.envDefaults[e] = v }
-                            })
-                    ) {
-                        ForEach(envModes, id: \.0) { Text($0.1).tag($0.0) }
-                    }
+            Sec("Agents") {
+                Picker(
+                    "Agents",
+                    selection: Binding(
+                        get: { s.agentMode.isEmpty ? "auto" : s.agentMode },
+                        set: { v in saveSetting(model, s) { $0.agentMode = v } })
+                ) {
+                    ForEach(agentModes, id: \.0) { Text($0.1).tag($0.0) }
                 }
-            }
-            Sec("Messages from Threads") {
-                ForEach(["dev", "staging", "prod"], id: \.self) { e in
-                    Picker(
-                        Fmt.env(e),
-                        selection: Binding(
-                            get: { s.envInbound[e].flatMap { $0.isEmpty ? nil : $0 } ?? "accept" },
-                            set: { v in saveSetting(model, s) { $0.envInbound[e] = v } })
-                    ) {
-                        Text("Accept").tag("accept")
-                        Text("Ask").tag("ask")
-                        Text("Refuse").tag("refuse")
-                    }
-                    .accessibilityIdentifier("inbound-\(e)")
+                .accessibilityIdentifier("agent-mode")
+                Picker(
+                    "Messages from Threads",
+                    selection: Binding(
+                        get: { s.inbound.isEmpty ? "accept" : s.inbound },
+                        set: { v in saveSetting(model, s) { $0.inbound = v } })
+                ) {
+                    Text("Accept").tag("accept")
+                    Text("Ask").tag("ask")
+                    Text("Refuse").tag("refuse")
                 }
+                .accessibilityIdentifier("workspace-inbound")
             }
             if !rules.isEmpty {
                 Sec("Standing Rules") {
                     ForEach(rules, id: \.id) { r in
                         HStack {
                             Text(r.pattern).font(Theme.F.monoBody)
-                            Text(
-                                [r.harness.isEmpty ? "" : Fmt.harness(r.harness), r.env.isEmpty ? "" : Fmt.env(r.env)]
-                                    .filter { !$0.isEmpty }.map { " · " + $0 }.joined())
+                            Text(r.harness.isEmpty ? "" : " · " + Fmt.harness(r.harness))
                             Spacer()
                             Text(r.expiresMs > 0 ? "\(max(0, Int(ceil(Double(r.expiresMs - Fmt.nowMs()) / 86_400_000)))) days left" : "No end")
                                 .foregroundStyle(Theme.text2)

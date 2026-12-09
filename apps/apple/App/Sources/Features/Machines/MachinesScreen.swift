@@ -111,7 +111,7 @@ struct MachinesScreen: View {
     /// iPhone: Agents and Credentials as rows that push their pages, then a Machines label over the tiles.
     private func phone(_ list: [MachineVm], work: [String: [ThreadVm]]) -> some View {
         let harnesses = agents.map { Fmt.harness($0.harness) }.reduce(into: [String]()) { if !$0.contains($1) { $0.append($1) } }
-        let asks = creds.filter { $0.askEachTime || $0.env == "prod" }.count
+        let asks = creds.filter(\.askEachTime).count
         let keys = creds.isEmpty ? "" : "\(creds.count) \(creds.count == 1 ? "key" : "keys")" + (asks > 0 ? " \u{00B7} \(asks) ask every use" : "")
         return ScrollView {
             VStack(alignment: .leading, spacing: 0) {
@@ -172,14 +172,14 @@ struct MachinesScreen: View {
         .refreshable { await client.refresh([Streams.fleet]) }
     }
 
-    /// A machine in the list beside the detail: name, then environment and what it works on.
+    /// A machine in the list beside the detail: name, then what it works on.
     private func row(_ m: MachineVm, work: [ThreadVm], on: Bool) -> some View {
         Button {
             selected = m.id
         } label: {
             VStack(alignment: .leading, spacing: 2) {
                 Text(m.name).font(.scaled(size: Theme.mac ? 13 : 15, weight: .semibold)).foregroundStyle(Theme.text)
-                Text("\(Fmt.env(m.env)) · \(work.first?.title ?? m.stateWord)")
+                Text(work.first?.title ?? m.stateWord)
                     .font(.scaled(size: Theme.mac ? 12 : 13)).foregroundStyle(Theme.text2).lineLimit(1)
             }
             .padding(.horizontal, 10)

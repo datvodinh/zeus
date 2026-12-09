@@ -33,8 +33,8 @@
         func testChatOverviewAndThread() async throws {
             try XCTSkipUnless(shots)
             try await seed()
-            let prod = try await broker.project("Payments", env: "prod")
-            try await broker.machine("prod-01", env: "prod")
+            let prod = try await broker.project("Payments")
+            try await broker.machine("prod-01")
             try await launch()
             openChat("Billing web")
             send("start: push the branch")

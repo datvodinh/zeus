@@ -11,7 +11,6 @@ const waiting = (over: Partial<WaitingMachine> = {}): WaitingMachine => ({
   os: "darwin",
   arch: "arm64",
   harnesses: ["claude-code", "codex", "script", "opencode"],
-  env: "",
   ...over,
 });
 
@@ -25,11 +24,10 @@ function setup(machine: WaitingMachine | undefined, client = new FakeClient()) {
   return { ...hook, client, onApproved };
 }
 
-test("offers the computer's agents without scripts, with all but Codex switched on, in Development", () => {
+test("offers the computer's agents without scripts, with all but Codex switched on", () => {
   const { result } = setup(waiting());
   expect(result.current.a.offered).toEqual(["claude-code", "codex", "opencode"]);
   expect(result.current.a.on).toEqual(["claude-code", "opencode"]);
-  expect(result.current.a.env).toBe("dev");
   expect(result.current.a.threads).toBe(true);
 });
 
@@ -38,21 +36,15 @@ test("a computer that names no agents is offered the standard three", () => {
   expect(result.current.a.offered).toEqual(["claude-code", "codex", "computer-use"]);
 });
 
-test("the environment the computer asked for is the starting choice", () => {
-  const { result } = setup(waiting({ env: "staging" }));
-  expect(result.current.a.env).toBe("staging");
-});
-
-test("approve sends the environment and the agents switched on, in the offered order, then toasts and tells the caller", async () => {
+test("approve sends the agents switched on, in the offered order, then toasts and tells the caller", async () => {
   const { result, client, onApproved } = setup(waiting());
   act(() => {
-    result.current.a.setEnv("prod");
     result.current.a.toggle("codex", true);
     result.current.a.toggle("claude-code", false);
   });
   await act(() => result.current.a.decide("approve"));
   expect(client.sentOf("machineDecide")).toEqual([
-    { machine: "m1", decision: "approve", env: "prod", harnesses: ["codex", "opencode"], role: "" },
+    { machine: "m1", decision: "approve", harnesses: ["codex", "opencode"], role: "" },
   ]);
   expect(result.current.toast?.text).toBe("Studio is ready");
   expect(onApproved).toHaveBeenCalledWith("Studio");
@@ -65,12 +57,12 @@ test("with threads off the computer is approved as a coordinator host", async ()
   expect(client.sentOf("machineDecide")[0].role).toBe("coordinator");
 });
 
-test("revoke sends no environment, agents or role and tells nobody it is ready", async () => {
+test("revoke sends no agents or role and tells nobody it is ready", async () => {
   const { result, client, onApproved } = setup(waiting());
   act(() => result.current.a.setThreads(false));
   await act(() => result.current.a.decide("revoke"));
   expect(client.sentOf("machineDecide")).toEqual([
-    { machine: "m1", decision: "revoke", env: "", harnesses: [], role: "" },
+    { machine: "m1", decision: "revoke", harnesses: [], role: "" },
   ]);
   expect(onApproved).not.toHaveBeenCalled();
   expect(result.current.toast).toBeNull();
@@ -97,13 +89,11 @@ test("with no computer waiting, deciding sends nothing", async () => {
 test("another computer asking starts the choices over", () => {
   const { result, rerender } = setup(waiting());
   act(() => {
-    result.current.a.setEnv("prod");
     result.current.a.setAgents(true);
     result.current.a.setThreads(false);
     result.current.a.toggle("claude-code", false);
   });
   rerender({ m: waiting({ id: "m2", harnesses: ["codex", "opencode"] }) });
-  expect(result.current.a.env).toBe("dev");
   expect(result.current.a.agents).toBe(false);
   expect(result.current.a.threads).toBe(true);
   expect(result.current.a.on).toEqual(["opencode"]);
@@ -111,7 +101,7 @@ test("another computer asking starts the choices over", () => {
 
 test("the same computer re-rendered keeps the choices made", () => {
   const { result, rerender } = setup(waiting());
-  act(() => result.current.a.setEnv("prod"));
+  act(() => result.current.a.toggle("codex", true));
   rerender({ m: waiting({ name: "Renamed" }) });
-  expect(result.current.a.env).toBe("prod");
+  expect(result.current.a.on).toContain("codex");
 });

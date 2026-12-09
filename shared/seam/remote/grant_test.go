@@ -26,7 +26,7 @@ func forbidden(t *testing.T, err error, want string) {
 func TestASecretCrossesOnlyAsAStandInForTheComputerTheGrantNames(t *testing.T) {
 	t.Parallel()
 	s := newSide(t)
-	v, err := s.client.Named(For(ctx, "m1"), "secret", "db", "prod")
+	v, err := s.client.Named(For(ctx, "m1"), "secret", "db")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -39,7 +39,7 @@ func TestASecretCrossesOnlyAsAStandInForTheComputerTheGrantNames(t *testing.T) {
 	if strings.Contains(s.audit[0], "value-of-db") {
 		t.Fatal("the audit note holds the secret")
 	}
-	if s.got() != "named secret db prod" {
+	if s.got() != "named secret db" {
 		t.Fatalf("the control side got %q", s.got())
 	}
 }
@@ -47,7 +47,7 @@ func TestASecretCrossesOnlyAsAStandInForTheComputerTheGrantNames(t *testing.T) {
 func TestASecretThatIsNotSetIsAnsweredEmptyAndNotNoted(t *testing.T) {
 	t.Parallel()
 	s := newSide(t)
-	v, err := s.client.Named(ctx, "secret", "unset", "prod")
+	v, err := s.client.Named(ctx, "secret", "unset")
 	if err != nil || v != "" || len(s.audit) != 0 {
 		t.Fatalf("Named = %q, %v; audit %v", v, err, s.audit)
 	}
@@ -107,7 +107,7 @@ func TestEveryQuestionForASecretIsRefusedWithoutAGoodGrant(t *testing.T) {
 			t.Parallel()
 			s := newSide(t)
 			tc.setup(s)
-			v, err := s.client.Named(For(ctx, "m1"), "secret", "db", "prod")
+			v, err := s.client.Named(For(ctx, "m1"), "secret", "db")
 			forbidden(t, err, tc.want)
 			if v != "" || s.got() != "" || len(s.audit) != 0 {
 				t.Fatalf("a refused question got %q, reached %q, audit %v", v, s.got(), s.audit)

@@ -60,17 +60,11 @@ func (s *Service) Set(ctx context.Context, who auth.Identity, c *pb.CredentialSe
 	value := strings.TrimSpace(c.Value)
 	switch {
 	case c.Kind == "github_token":
-		name, c.Provider, c.Env = "github", "github", ""
+		name, c.Provider = "github", "github"
 	case name == "":
 		return bad("a credential needs a name")
 	}
-	if c.Env == "" && c.Kind != "github_token" {
-		c.Env = "dev"
-	}
-	if c.Env != "" && !slices.Contains([]string{"dev", "staging", "prod"}, c.Env) {
-		return bad("environment is dev, staging or prod")
-	}
-	_, existsErr := s.q.GetCredentialScope(ctx, store.GetCredentialScopeParams{Kind: c.Kind, Name: name, Env: c.Env})
+	_, existsErr := s.q.GetCredentialScope(ctx, store.GetCredentialScopeParams{Kind: c.Kind, Name: name})
 	if c.Kind == "connection" {
 		if err := s.setConnection(ctx, c, name); err != nil {
 			return err
@@ -84,7 +78,7 @@ func (s *Service) Set(ctx context.Context, who auth.Identity, c *pb.CredentialSe
 		if c.ExpiresMs > 0 {
 			exp = time.UnixMilli(c.ExpiresMs)
 		}
-		if err := s.lease.Put(ctx, c.Kind, name, c.Env, c.Provider, value, exp); err != nil {
+		if err := s.lease.Put(ctx, c.Kind, name, c.Provider, value, exp); err != nil {
 			return err
 		}
 		if len(value) >= 12 {
@@ -96,11 +90,11 @@ func (s *Service) Set(ctx context.Context, who auth.Identity, c *pb.CredentialSe
 		lease = 3600
 	}
 	if err := s.q.SetCredentialScope(ctx, store.SetCredentialScopeParams{
-		Kind: c.Kind, Name: name, Env: c.Env, Machines: text.NonNil(c.Machines), Agents: text.NonNil(c.Agents), LeaseS: lease, AskEachTime: c.AskEachTime, Hint: hint,
+		Kind: c.Kind, Name: name, Machines: text.NonNil(c.Machines), Agents: text.NonNil(c.Agents), LeaseS: lease, AskEachTime: c.AskEachTime, Hint: hint,
 	}); err != nil {
 		return err
 	}
-	s.host.Audit(ctx, who.UserID, "credential.set", map[string]string{"kind": c.Kind, "name": name, "env": c.Env})
+	s.host.Audit(ctx, who.UserID, "credential.set", map[string]string{"kind": c.Kind, "name": name})
 	// A new secret: paused threads waiting for one may fit now.
 	go s.host.ReplacePaused(context.WithoutCancel(ctx))
 	return nil
@@ -116,17 +110,17 @@ func (s *Service) List(ctx context.Context) (*pb.Credentials, error) {
 	out := &pb.Credentials{}
 	for _, r := range rows {
 		ci := &pb.CredentialInfo{
-			Kind: r.Kind, Name: r.Name, Env: r.Env, Provider: r.Provider, ExpiresMs: pgval.Ms(r.ExpiresAt), UpdatedMs: pgval.Ms(r.UpdatedAt),
+			Kind: r.Kind, Name: r.Name, Provider: r.Provider, ExpiresMs: pgval.Ms(r.ExpiresAt), UpdatedMs: pgval.Ms(r.UpdatedAt),
 			Machines: r.Machines, Agents: r.Agents, LeaseS: r.LeaseS, AskEachTime: r.AskEachTime, Hint: r.Hint, Description: r.Description,
 			Hosts: r.Hosts, Plain: r.Plain,
 		}
 		for _, k := range keys {
-			if k.Kind == r.Kind && k.Name == r.Name && k.Env == r.Env {
+			if k.Kind == r.Kind && k.Name == r.Name {
 				ci.Keys = append(ci.Keys, &pb.CredentialKey{Key: k.Key, Hint: k.Hint})
 			}
 		}
 		for _, l := range leases {
-			if l.Kind == r.Kind && l.Name == r.Name && l.Env == r.Env {
+			if l.Kind == r.Kind && l.Name == r.Name {
 				ci.Leases = append(ci.Leases, &pb.LeaseInfo{Run: l.RunID, MachineName: l.MachineName, Harness: l.Harness, ThreadTitle: l.ThreadTitle, IssuedMs: pgval.Ms(l.IssuedAt), ExpiresMs: pgval.Ms(l.ExpiresAt)})
 			}
 		}
@@ -137,7 +131,7 @@ func (s *Service) List(ctx context.Context) (*pb.Credentials, error) {
 
 // Revoke ends every live lease: running harnesses holding it are cancelled and re-placed with a fresh lease.
 func (s *Service) Revoke(ctx context.Context, who auth.Identity, c *pb.CredentialRevoke) error {
-	runs, err := s.q.RevokeLeases(ctx, store.RevokeLeasesParams{Kind: c.Kind, Name: c.Name, Env: c.Env})
+	runs, err := s.q.RevokeLeases(ctx, store.RevokeLeasesParams{Kind: c.Kind, Name: c.Name})
 	if err != nil {
 		return err
 	}
@@ -147,11 +141,11 @@ func (s *Service) Revoke(ctx context.Context, who auth.Identity, c *pb.Credentia
 		}
 	}
 	if c.Delete {
-		if err := s.q.DeleteCredential(ctx, store.DeleteCredentialParams{Kind: c.Kind, Name: c.Name, Env: c.Env}); err != nil {
+		if err := s.q.DeleteCredential(ctx, store.DeleteCredentialParams{Kind: c.Kind, Name: c.Name}); err != nil {
 			return err
 		}
 	}
-	s.host.Audit(ctx, who.UserID, "credential.revoke", map[string]string{"kind": c.Kind, "name": c.Name, "env": c.Env, "delete": boolWord(c.Delete)})
+	s.host.Audit(ctx, who.UserID, "credential.revoke", map[string]string{"kind": c.Kind, "name": c.Name, "delete": boolWord(c.Delete)})
 	return nil
 }
 
@@ -163,17 +157,17 @@ func boolWord(b bool) string {
 }
 
 // RecordLease notes a credential handed to a run, for Credentials › Leases now.
-func (s *Service) RecordLease(ctx context.Context, kind, name, env string, r store.Run, exp time.Time) {
+func (s *Service) RecordLease(ctx context.Context, kind, name string, r store.Run, exp time.Time) {
 	if name == "" {
 		return
 	}
 	_ = s.q.AddLease(ctx, store.AddLeaseParams{
-		ID: ids.New("ls"), Kind: kind, Name: name, Env: env, RunID: r.ID, MachineID: r.MachineID, Harness: r.Harness, ExpiresAt: pgval.Tsz(exp),
+		ID: ids.New("ls"), Kind: kind, Name: name, RunID: r.ID, MachineID: r.MachineID, Harness: r.Harness, ExpiresAt: pgval.Tsz(exp),
 	})
 }
 
-// LeaseSecrets adds the thread's named secrets to a run's lease, within each credential's scope (environment,
-// computers, agents). Each one handed out is recorded as a lease that Revoke All Leases can end.
+// LeaseSecrets adds the thread's named secrets to a run's lease, within each credential's scope (computers and
+// agents). Each one handed out is recorded as a lease that Revoke All Leases can end.
 func (s *Service) LeaseSecrets(ctx context.Context, d *computers.Machine, r store.Run, secrets []string, l *pb.Lease) {
 	if l.Env == nil {
 		l.Env = map[string]string{}
@@ -181,12 +175,11 @@ func (s *Service) LeaseSecrets(ctx context.Context, d *computers.Machine, r stor
 	if len(secrets) == 0 {
 		return
 	}
-	// Credentials are per environment: the computer's environment picks which ones apply.
-	m, err := s.q.GetMachine(ctx, d.ID)
-	if err != nil {
+	// Only a computer this workspace knows gets any.
+	if _, err := s.q.GetMachine(ctx, d.ID); err != nil {
 		return
 	}
-	creds, err := s.q.ListCredentialsForEnv(ctx, m.Env)
+	creds, err := s.q.ListRunCredentials(ctx)
 	if err != nil {
 		return
 	}
@@ -206,27 +199,27 @@ func (s *Service) LeaseSecrets(ctx context.Context, d *computers.Machine, r stor
 			// script has no agent to sign in and gets what it named.
 			if c.Kind == "connection" {
 				if s.leaseConnection(ctx, c, r, l) {
-					s.RecordLease(ctx, c.Kind, c.Name, c.Env, r, time.Now().Add(time.Duration(c.LeaseS)*time.Second))
+					s.RecordLease(ctx, c.Kind, c.Name, r, time.Now().Add(time.Duration(c.LeaseS)*time.Second))
 				}
 				break
 			}
 			if r.Harness != "script" && modelkeys.Is(envName(c.Name)) {
 				continue
 			}
-			v, err := s.lease.Named(ctx, c.Kind, c.Name, c.Env)
+			v, err := s.lease.Named(ctx, c.Kind, c.Name)
 			if err != nil {
 				continue
 			}
 			l.Env[envName(c.Name)] = v
-			s.RecordLease(ctx, c.Kind, c.Name, c.Env, r, time.Now().Add(time.Duration(c.LeaseS)*time.Second))
+			s.RecordLease(ctx, c.Kind, c.Name, r, time.Now().Add(time.Duration(c.LeaseS)*time.Second))
 			break
 		}
 	}
 }
 
-// Scopes are the secrets of an environment by name and scope, without their values.
-func (s *Service) Scopes(ctx context.Context, env string) []store.ListCredentialsForEnvRow {
-	rows, _ := s.q.ListCredentialsForEnv(ctx, env)
+// Scopes are the secrets by name and scope, without their values.
+func (s *Service) Scopes(ctx context.Context) []store.ListRunCredentialsRow {
+	rows, _ := s.q.ListRunCredentials(ctx)
 	return rows
 }
 

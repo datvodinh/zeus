@@ -1,7 +1,6 @@
 // Questions (contract 16): what an agent, the coordinator or policy needs you to answer. The same panel shows in the
 // chat, the thread and the Inbox; the first answer from any of them wins.
 import type { AnswerVm, QuestionVm } from "@app/client";
-import { stepUp } from "@app/client";
 import { Icon } from "@app/ui";
 import { useEffect, useRef, useState } from "react";
 import { useClient } from "../hooks/useClient.ts";
@@ -28,11 +27,9 @@ export function QuestionPanel({ q, from }: { q: QuestionVm; from: "chat" | "inbo
   const shown = answered ? q.answers : (held ?? picked);
   const item = q.items[Math.min(step, q.items.length - 1)];
   const confirm = q.from === "policy";
-  const prod = confirm && q.env === "prod";
 
   const send = async (answers: AnswerVm[]) => {
     try {
-      if (prod) await stepUp();
       await c.request("questionAnswer", { id: q.id, answers, from });
     } catch (e) {
       setHeld(null);

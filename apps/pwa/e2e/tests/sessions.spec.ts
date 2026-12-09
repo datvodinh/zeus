@@ -12,10 +12,10 @@ test("a thread set to Ask holds messages from other threads in the Inbox, under 
 
   await startThread(app, broker, p, "start: export");
   const target = new URL(app.url()).pathname.split("/").at(-1) ?? "";
-  // Details: the thread inherits Accept from Dev; set it to Ask for this thread only.
+  // Details: the thread inherits Accept from Settings; set it to Ask for this thread only.
   await openDetails(app);
   const inbound = app.getByTestId("details").getByTestId("inbound");
-  await expect(inbound.locator("option:checked")).toHaveText("Accept · Dev");
+  await expect(inbound.locator("option:checked")).toHaveText("Accept · Default");
   await inbound.selectOption("ask");
   await expect(inbound).toHaveValue("ask");
   // The select shows the choice before the broker has it: leaving the page at once could drop the save, and the
@@ -66,15 +66,18 @@ test("a thread set to Ask holds messages from other threads in the Inbox, under 
   await expect(feed).toContainText("Can you re-run the export?");
 });
 
-test("Settings: messages from threads per environment, accepted by default", async ({ app, broker }) => {
+test("Settings: messages from threads, accepted by default", async ({ app, broker }) => {
   await broker.project("Billing web");
   await app.goto(`${broker.url}/settings/approvals`);
-  const g = app.getByTestId("env-inbound");
-  await expect(g.getByTestId("inbound-prod")).toHaveValue("accept");
-  await expect(g.getByTestId("inbound-dev")).toHaveValue("accept");
-  await g.getByTestId("inbound-dev").selectOption("refuse");
+  const inbound = app.getByTestId("workspace-inbound");
+  await expect(inbound).toHaveValue("accept");
+  await inbound.selectOption("refuse");
+  await expect
+    .poll(async () => {
+      const s = await broker.do<{ settings: { inbound?: string } }>({ settingsGet: {} });
+      return s.settings.inbound;
+    })
+    .toBe("refuse");
   await app.reload();
-  await expect(app.getByTestId("env-inbound").getByTestId("inbound-dev")).toHaveValue("refuse");
-  const s = await broker.do<{ settings: { envInbound?: Record<string, string> } }>({ settingsGet: {} });
-  expect(s.settings.envInbound?.dev).toBe("refuse");
+  await expect(app.getByTestId("workspace-inbound")).toHaveValue("refuse");
 });

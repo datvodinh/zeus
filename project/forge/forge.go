@@ -15,7 +15,6 @@ import (
 
 	"example.com/app/project/blob"
 	"example.com/app/shared/common/ids"
-	"example.com/app/shared/common/who"
 	"example.com/app/shared/computers"
 	"example.com/app/shared/db/gen/store"
 	"example.com/app/shared/eventlog"
@@ -33,8 +32,6 @@ type Host interface {
 	Repo(t store.Thread) string
 	// Ask asks you to approve an action of a run.
 	Ask(ctx context.Context, d *computers.Machine, a *pb.ApprovalAsk) (*pb.ApprovalDecision, error)
-	// SteppedUp says the session confirmed with a passkey just now.
-	SteppedUp(ctx context.Context, id who.Identity) bool
 	// MachineName is a machine's name, empty when it is gone.
 	MachineName(ctx context.Context, id string) string
 }
@@ -118,7 +115,7 @@ func (s *Service) repo(ctx context.Context, repo string) (seam.Repo, error) {
 		}
 		return s.gh.On(repo, tok), nil
 	}
-	if v, err := s.lease.Named(ctx, "github_token", "github", ""); err == nil && v != "" {
+	if v, err := s.lease.Named(ctx, "github_token", "github"); err == nil && v != "" {
 		return s.gh.On(repo, v), nil
 	}
 	return nil, errors.New("GitHub is not connected: install the GitHub App or connect GitHub in Settings")

@@ -26,10 +26,10 @@ export function FilesScreen({ project }: { project: string }) {
   const files = useLoad((c) => c.call("filesList", { project, prefix }, "files"), [project, prefix]);
   const list = files.data?.files ?? [];
   const up = prefix.replace(/[^/]+\/$/, "");
-  // The workers that can show an editor now: their daemon has one, they are on, and they are not production.
+  // The workers that can show an editor now: their daemon has one and they are on.
   const machines = useLoad((c) => c.call("machineList", {}, "machines"), []);
   const editors = (machines.data?.machines ?? []).filter(
-    (m) => m.editor && m.online && m.status === "approved" && m.env !== "prod",
+    (m) => m.editor && m.online && m.status === "approved",
   );
   // Where Files looks: "" is the project's folder, otherwise the worker whose editor is shown.
   const [where, setWhere] = useState("");

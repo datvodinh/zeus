@@ -68,7 +68,6 @@ test("without GitHub sign-in a token is pasted: trimmed, saved as the GitHub cre
     {
       kind: "github_token",
       name: "",
-      env: "",
       provider: "",
       value: "ghp_abc",
       expiresMs: 0n,

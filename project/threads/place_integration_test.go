@@ -32,8 +32,8 @@ func TestStartPlacesTheThreadOnTheComputerThatFits(t *testing.T) {
 	if th.Harness != "claude-code" || th.State != "working" {
 		t.Fatalf("Start returned %v, not the thread as placed", th)
 	}
-	if n := threads.NeedsFromJSON(row.Needs); n.Kind != "code" || n.Env != "dev" {
-		t.Fatalf("needs = %v, want code in dev by default", n)
+	if n := threads.NeedsFromJSON(row.Needs); n.Kind != "code" {
+		t.Fatalf("needs = %v, want code by default", n)
 	}
 	run := w.activeRun(th.Id)
 	if run.State != "starting" || pgval.Text(run.MachineID) != "m1" || run.Harness != "claude-code" {
@@ -58,24 +58,24 @@ func TestStartPlacesTheThreadOnTheComputerThatFits(t *testing.T) {
 	}
 }
 
-func TestStartTakesTheProjectsEnvironmentAndItsOnlyRepo(t *testing.T) {
+func TestStartTakesTheProjectsOnlyRepo(t *testing.T) {
 	w := newWorld(t)
 	w.project()
-	if _, err := w.pool.Exec(w.ctx, `UPDATE projects SET env = 'staging', repos = '{acme/web}' WHERE id = 'p1'`); err != nil {
+	if _, err := w.pool.Exec(w.ctx, `UPDATE projects SET repos = '{acme/web}' WHERE id = 'p1'`); err != nil {
 		t.Fatal(err)
 	}
 	th, err := w.side.Hub.Start(w.ctx, threads.StartArgs{Project: "p1", Title: "T", Goal: "G"})
 	if err != nil {
 		t.Fatal(err)
 	}
-	if th.Needs.Env != "staging" || th.Needs.Repo != "acme/web" {
-		t.Fatalf("needs = %v, want the project's staging and acme/web", th.Needs)
+	if th.Needs.Repo != "acme/web" {
+		t.Fatalf("needs = %v, want the project's acme/web", th.Needs)
 	}
-	explicit, err := w.side.Hub.Start(w.ctx, threads.StartArgs{Project: "p1", Title: "T", Goal: "G", Needs: &pb.Needs{Env: "prod", Repo: "acme/api"}})
+	explicit, err := w.side.Hub.Start(w.ctx, threads.StartArgs{Project: "p1", Title: "T", Goal: "G", Needs: &pb.Needs{Repo: "acme/api"}})
 	if err != nil {
 		t.Fatal(err)
 	}
-	if explicit.Needs.Env != "prod" || explicit.Needs.Repo != "acme/api" {
+	if explicit.Needs.Repo != "acme/api" {
 		t.Fatalf("needs = %v, want what the caller asked for", explicit.Needs)
 	}
 }

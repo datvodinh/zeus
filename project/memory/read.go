@@ -28,7 +28,7 @@ func (s *Service) Search(ctx context.Context, project string, t *store.Thread, a
 	}
 	var out []map[string]any
 	for _, e := range all {
-		if !s.Visible(e, t) || e.Status == "rejected" || e.Status == "moved" {
+		if e.Status == "rejected" || e.Status == "moved" {
 			continue
 		}
 		if (e.Status == "superseded" || e.Status == "done" || e.Status == "retired") && !history {
@@ -63,7 +63,7 @@ func (s *Service) Search(ctx context.Context, project string, t *store.Thread, a
 }
 
 // Get: one entry with its earlier versions and what replaced it, or a subject's active entries.
-func (s *Service) Get(ctx context.Context, project string, t *store.Thread, args map[string]any) (map[string]any, error) {
+func (s *Service) Get(ctx context.Context, project string, _ *store.Thread, args map[string]any) (map[string]any, error) {
 	id, _ := args["id"].(string)
 	if id == "" {
 		subject, _ := args["subject"].(string)
@@ -74,14 +74,12 @@ func (s *Service) Get(ctx context.Context, project string, t *store.Thread, args
 		}
 		var out []map[string]any
 		for _, e := range es {
-			if s.Visible(e, t) {
-				out = append(out, memoryJSON(e))
-			}
+			out = append(out, memoryJSON(e))
 		}
 		return map[string]any{"subject": subject, "entries": out}, nil
 	}
 	e, err := s.q.GetMemory(ctx, id)
-	if err != nil || (e.ProjectID.Valid && e.ProjectID.String != project) || !s.Visible(e, t) {
+	if err != nil || (e.ProjectID.Valid && e.ProjectID.String != project) {
 		return nil, wire.Errf("not_found", "no such memory entry")
 	}
 	out := memoryJSON(e)

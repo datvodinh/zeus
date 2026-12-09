@@ -195,14 +195,13 @@ func TestAnEditorOpensOnAComputerThroughTheBroker(t *testing.T) {
 	}
 }
 
-// An editor is refused wherever it would be a way around a rule: on a production computer, on a computer whose
-// owner did not start its daemon with one, and on a broker with no origin of its own for editors.
+// An editor is refused wherever it would be a way around a rule: on a computer whose owner did not start its daemon
+// with one, and on a broker with no origin of its own for editors.
 func TestAnEditorIsRefusedWhereItIsNotAllowed(t *testing.T) {
 	b := stack.StartBroker(t, stack.Options{Editor: true})
 	_, app := b.Owner()
 	app.Subscribe("fleet", "inbox")
 	ed := []string{"-editor", stack.Bin(t, "openvscode-server")}
-	b.Pair(app, stack.MachineOpts{Name: "prod-box", Args: ed})
 	b.Pair(app, stack.MachineOpts{Name: "plain-box"})
 	b.Pair(app, stack.MachineOpts{Name: "broken-box", Args: []string{"-editor", stack.Bin(t, "openvscode-server") + " --fail"}})
 	refused := func(name, want string) {
@@ -212,15 +211,13 @@ func TestAnEditorIsRefusedWhereItIsNotAllowed(t *testing.T) {
 			t.Fatalf("%s: %v, want a refusal with %q", name, err, want)
 		}
 	}
-	app.Do(&pb.Request_MachineDecide{MachineDecide: &pb.MachineDecide{Machine: machine(t, app, "prod-box").Id, Decision: "update", Env: "prod"}})
-	refused("prod-box", "production")
 	refused("plain-box", "offers no editor")
 	// A server that stops says why, in its own words.
 	refused("broken-box", "told to fail")
 	if _, err := app.Try(&pb.Request_EditorOpen{EditorOpen: &pb.EditorOpen{Machine: "m_nobody"}}); err == nil {
 		t.Fatal("an editor opened on no computer")
 	}
-	if rows := b.Strings(`SELECT detail->>'name' FROM audit WHERE action = 'editor.refused' ORDER BY id`); strings.Join(rows, ",") != "prod-box,plain-box,broken-box" {
+	if rows := b.Strings(`SELECT detail->>'name' FROM audit WHERE action = 'editor.refused' ORDER BY id`); strings.Join(rows, ",") != "plain-box,broken-box" {
 		t.Fatalf("audit has editor.refused for %v", rows)
 	}
 

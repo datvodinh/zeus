@@ -86,11 +86,11 @@ final class Broker: @unchecked Sendable {
     func `do`(_ req: JSON) async throws -> JSON { try await Stack.call("/broker/\(id)/do", req) }
 
     /// A new project, in a new private repository the broker's GitHub App makes (one repository a project).
-    func project(_ name: String, env: String = "dev") async throws -> String {
+    func project(_ name: String) async throws -> String {
         let slug = name.lowercased().split { !$0.isLetter && !$0.isNumber }.joined(separator: "-")
         let repository = "acme/\(slug.isEmpty ? "project" : slug)-\(UInt32.random(in: 0..<0xFFFFFF))"
         let r = try await self.do([
-            "projectCreate": ["name": name, "env": env, "repository": repository, "makeRepository": true]
+            "projectCreate": ["name": name, "repository": repository, "makeRepository": true]
         ])
         return ((r["project"] as? JSON)?["project"] as? JSON)?["id"] as? String ?? ""
     }
@@ -145,14 +145,14 @@ final class Broker: @unchecked Sendable {
         ((try await self.do(["machineList": [:]])["machines"] as? JSON)?["machines"] as? [JSON]) ?? []
     }
 
-    /// Pairs a machine with the fake harness and approves it in an environment; returns its id.
+    /// Pairs a machine with the fake harness and approves it; returns its id.
     @discardableResult
     func machine(
-        _ name: String, scenario: String = Scenarios.worker, env: String = "dev", hostScripts: Bool = false,
+        _ name: String, scenario: String = Scenarios.worker, hostScripts: Bool = false,
         repos: [String] = [], hostScreen: Bool = false, harnesses: [String] = ["claude-code", "computer-use"],
         extraEnv: [String] = []
     ) async throws -> String {
-        let sc = try await self.do(["setupCodeCreate": ["name": name, "role": "computer", "env": env]])
+        let sc = try await self.do(["setupCodeCreate": ["name": name, "role": "computer"]])
         let code = (sc["setupCode"] as? JSON)?["code"] as? String ?? ""
         try await pair(code, name: name, scenario: scenario, repos: repos, hostScreen: hostScreen, extraEnv: extraEnv)
         var id = ""
@@ -160,10 +160,10 @@ final class Broker: @unchecked Sendable {
             id = try await machines().first { $0["name"] as? String == name }?["id"] as? String ?? ""
             if id.isEmpty { try await Task.sleep(for: .milliseconds(100)) }
         }
-        try await self.do(["machineDecide": ["machine": id, "decision": "approve", "env": env, "harnesses": harnesses]])
+        try await self.do(["machineDecide": ["machine": id, "decision": "approve", "harnesses": harnesses]])
         for _ in 0..<200 {
             if try await machines().first(where: { $0["name"] as? String == name })?["online"] as? Bool == true {
-                if hostScripts { try await self.do(["machineDecide": ["machine": id, "decision": "update", "env": env, "hostScripts": true]]) }
+                if hostScripts { try await self.do(["machineDecide": ["machine": id, "decision": "update", "hostScripts": true]]) }
                 return id
             }
             try await Task.sleep(for: .milliseconds(150))
@@ -178,7 +178,7 @@ final class Broker: @unchecked Sendable {
             "scheduleSet": [
                 "schedule": [
                     "project": project, "name": name, "kind": "script", "run": run,
-                    "cron": cron, "tz": TimeZone.current.identifier, "env": "dev"
+                    "cron": cron, "tz": TimeZone.current.identifier
                 ]
             ]
         ])
@@ -207,8 +207,8 @@ final class Broker: @unchecked Sendable {
     }
 
     /// Stores a test credential (a made-up value).
-    func credential(_ name: String, kind: String = "env_var", env: String = "dev", ask: Bool = false) async throws {
-        try await self.do(["credentialSet": ["kind": kind, "name": name, "env": env, "value": "e2e-not-a-secret-0001", "askEachTime": ask]])
+    func credential(_ name: String, kind: String = "env_var", ask: Bool = false) async throws {
+        try await self.do(["credentialSet": ["kind": kind, "name": name, "value": "e2e-not-a-secret-0001", "askEachTime": ask]])
     }
 
     /// Adds an agent for a harness on the named machines.

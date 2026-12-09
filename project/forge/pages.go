@@ -143,12 +143,8 @@ func (s *Service) Merge(ctx context.Context, id who.Identity, p *pb.PrMerge) (*p
 	if err != nil {
 		return nil, err
 	}
-	pr, err := s.q.GetProject(ctx, k.project)
-	if err != nil {
+	if _, err := s.q.GetProject(ctx, k.project); err != nil {
 		return nil, wire.Errf("not_found", "no such project")
-	}
-	if pr.Env == "prod" && !s.host.SteppedUp(ctx, id) {
-		return nil, &wire.Error{Code: "forbidden", Message: "confirm with your passkey to merge on production", Reason: "passkey"}
 	}
 	now, err := s.now(ctx, k)
 	if err != nil {

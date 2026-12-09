@@ -105,7 +105,7 @@ func TestSessionsAskSpawnAndWait(t *testing.T) {
 	if len(cards) < 2 || cards[0].(map[string]any)["kind"] != "coordinator" || byID[sub.Id] == nil || byID[lead.Id] != nil {
 		t.Fatalf("cards %v", cards)
 	}
-	if c := byID[sub.Id]; c["env"] != "dev" || c["kind"] != "code" || c["name"] != "Check totals" || c["accepts"].(map[string]any)["inbound"] != "accept" {
+	if c := byID[sub.Id]; c["kind"] != "code" || c["name"] != "Check totals" || c["accepts"].(map[string]any)["inbound"] != "accept" {
 		t.Fatalf("sub card %v", c)
 	}
 	if found, _ := res(subList)["sessions"].([]any); len(found) != 2 || found[1].(map[string]any)["id"] != lead.Id {
@@ -219,8 +219,6 @@ func TestSessionMessagesWaitInTheInboxWhenAsked(t *testing.T) {
 }
 
 const coordSessions = `{"rules":[
- {"match":["chat.message","start: prod"],"steps":[
-   {"mcp":"start_thread","args":{"title":"{{env.text}}","goal":"{{env.text}}","needs":{"kind":"code","env":"prod"}}}]},
  {"match":["chat.message","start:"],"steps":[
    {"mcp":"start_thread","args":{"title":"{{env.text}}","goal":"{{env.text}}","needs":{"kind":"code"}}}]},
  {"match":["New event"],"steps":[{"sleep_ms":1}]}
@@ -236,8 +234,6 @@ const workerLimits = `{"rules":[
  {"match":["go now"],"steps":[
    {"mcp":"sessions_send","args":{"to":"{{env.to}}","text":"same note","mode":"notify"}},
    {"mcp":"sessions_send","args":{"to":"{{env.to}}","text":"same note","mode":"notify"}},
-   {"mcp":"sessions_send","args":{"to":"{{env.prod}}","text":"how many failed orders?","mode":"ask"}},
-   {"mcp":"sessions_send","args":{"to":"{{env.prod}}","text":"FYI the deploy is done","mode":"notify"}},
    {"mcp":"sessions_list","args":{}},
    {"mcp":"sessions_send","args":{"to":"{{env.to}}","text":"PING start","mode":"ask"}},
    {"sleep_ms":5000},{"text":"started"}]},
@@ -245,9 +241,8 @@ const workerLimits = `{"rules":[
  {"match":["start: pinger"],"steps":[{"text":"pinger ready"}]}
 ]}`
 
-// The broker keeps sessions from looping and from crossing environments: an identical repeat is dropped, a dev
-// thread may not ask a prod thread (or even notify it), and a back-and-forth stops at four hops.
-func TestSessionLimitsAndEnvironmentRules(t *testing.T) {
+// The broker keeps sessions from looping: an identical repeat is dropped, and a back-and-forth stops at four hops.
+func TestSessionLimits(t *testing.T) {
 	b := stack.StartBroker(t, stack.Options{})
 	_, app := b.Owner()
 	pr := app.Do(&pb.Request_ProjectCreate{ProjectCreate: &pb.ProjectCreate{Repository: stack.NewRepository("project"), MakeRepository: true, Name: "Ops", SessionVisibility: "project"}}).GetProject().GetProject()
@@ -259,11 +254,11 @@ func TestSessionLimitsAndEnvironmentRules(t *testing.T) {
 	m1 := b.Pair(app, stack.MachineOpts{Name: "box", Role: "code", Scenario: workerLimits})
 	m2 := b.Pair(app, stack.MachineOpts{Name: "box2", Role: "code", Scenario: workerLimits})
 
-	prod := kit.StartThread(t, app, pr.Id, "start: prod report")
+	report := kit.StartThread(t, app, pr.Id, "start: report")
 	ponger := kit.StartThread(t, app, pr.Id, "start: ponger")
 	pinger := kit.StartThread(t, app, pr.Id, "start: pinger")
 	kit.WaitFinished(t, app, pinger.Id, 1)
-	to, _ := json.Marshal(map[string]string{"to": ponger.Id, "prod": prod.Id})
+	to, _ := json.Marshal(map[string]string{"to": ponger.Id})
 	app.Do(&pb.Request_ThreadSend{ThreadSend: &pb.ThreadSend{Thread: pinger.Id, Text: "go now\n" + string(to)}})
 
 	var sends []map[string]any
@@ -286,34 +281,28 @@ func TestSessionLimitsAndEnvironmentRules(t *testing.T) {
 	if !strings.Contains(result(0), `"status":"delivered"`) || !strings.Contains(result(1), `"status":"dropped"`) {
 		t.Fatalf("repeat: %s / %s", result(0), result(1))
 	}
-	if sends[2]["is_error"] != true || !strings.Contains(result(2), "a dev thread may not ask a prod thread") {
-		t.Fatalf("dev asked prod: %s", result(2))
-	}
-	if sends[3]["is_error"] != true || !strings.Contains(result(3), "a dev thread may not notify a prod thread") {
-		t.Fatalf("dev notified prod: %s", result(3))
-	}
 	var list map[string]any
 	for _, c := range kit.Calls(m1.Calls()+"\n"+m2.Calls(), "mcp") {
 		if c["tool"] == "sessions_list" {
 			_ = json.Unmarshal([]byte(fmt.Sprint(c["result"])), &list)
 		}
 	}
-	envs := map[string]string{}
+	inbound := map[string]string{}
 	for _, c := range list["sessions"].([]any) {
 		cm := c.(map[string]any)
-		envs[fmt.Sprint(cm["id"])] = fmt.Sprint(cm["env"]) + "/" + fmt.Sprint(cm["accepts"].(map[string]any)["inbound"])
+		inbound[fmt.Sprint(cm["id"])] = fmt.Sprint(cm["accepts"].(map[string]any)["inbound"])
 	}
-	if envs[prod.Id] != "prod/accept" || envs[ponger.Id] != "dev/accept" {
-		t.Fatalf("cards across the project %v", envs)
+	if inbound[report.Id] != "accept" || inbound[ponger.Id] != "accept" {
+		t.Fatalf("cards across the project %v", inbound)
 	}
 	// Four hops went through (PING, PONG, PING, PONG); the fifth was refused.
 	delivered := 0
-	for _, c := range sends[4:] {
+	for _, c := range sends[2:] {
 		if c["is_error"] != true {
 			delivered++
 		}
 	}
 	if delivered != 4 {
-		t.Fatalf("%d hops delivered: %v", delivered, sends[4:])
+		t.Fatalf("%d hops delivered: %v", delivered, sends[2:])
 	}
 }

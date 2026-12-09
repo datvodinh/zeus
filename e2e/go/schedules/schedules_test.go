@@ -49,7 +49,7 @@ func TestScriptSchedules(t *testing.T) {
 	pr := kit.NewProject(t, app, "Ops")
 	b.StartCoordinator(coordSchedules)
 	b.Pair(app, stack.MachineOpts{Name: "runner", Role: "code", HostScripts: true})
-	app.Do(&pb.Request_CredentialSet{CredentialSet: &pb.CredentialSet{Kind: "secret", Name: "openrouter/api-key", Env: "dev", Value: "sk-or-test-1234"}})
+	app.Do(&pb.Request_CredentialSet{CredentialSet: &pb.CredentialSet{Kind: "secret", Name: "openrouter/api-key", Value: "sk-or-test-1234"}})
 	app.Subscribe("schedules:" + pr.Id)
 
 	// 1. A script that succeeds, with its secret in the environment and never in the log.
@@ -189,7 +189,7 @@ func TestScriptSchedules(t *testing.T) {
 }
 
 // Schedules are active as soon as they are made, by the coordinator too (shown in the chat, where you can pause
-// them), in production too; widening one keeps it running, and a paused one stays paused; nothing reaches the Inbox.
+// them) and from the app; widening one keeps it running, and a paused one stays paused; nothing reaches the Inbox.
 // An agent schedule opens a labelled thread.
 func TestSchedulesStartActive(t *testing.T) {
 	b := stack.StartBroker(t, stack.Options{})
@@ -222,17 +222,17 @@ func TestSchedulesStartActive(t *testing.T) {
 	app.Do(&pb.Request_ChatSend{ChatSend: &pb.ChatSend{Project: pr.Id, Text: id}})
 	kit.ChatSays(t, app, pr.Id, "Updated: paused")
 
-	// 3. A production schedule from the app is active at once too.
-	prod := kit.SetSchedule(t, app, &pb.Schedule{Project: pr.Id, Name: "Prod report", Every: "24h", Kind: "agent", Goal: "Write the changelog", Env: "prod"})
-	if prod.State != "active" {
-		t.Fatalf("prod schedule %+v", prod)
+	// 3. A schedule from the app is active at once too.
+	report := kit.SetSchedule(t, app, &pb.Schedule{Project: pr.Id, Name: "Report", Every: "24h", Kind: "agent", Goal: "Write the changelog"})
+	if report.State != "active" {
+		t.Fatalf("schedule from the app %+v", report)
 	}
 	for _, ev := range app.Events("inbox") {
 		if a := ev.GetApprovalRequested(); a != nil && a.Approval.Action == "schedule" {
 			t.Fatalf("a schedule reached the Inbox: %+v", a.Approval)
 		}
 	}
-	_, _ = kit.ActSchedule(app, prod.Id, "pause")
+	_, _ = kit.ActSchedule(app, report.Id, "pause")
 
 	agent := kit.SetSchedule(t, app, &pb.Schedule{Project: pr.Id, Name: "Changelog", Every: "24h", Kind: "agent", Goal: "Write the changelog", Notify: "always"})
 	_, _ = kit.ActSchedule(app, agent.Id, "run_now")

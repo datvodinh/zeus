@@ -224,10 +224,9 @@ describe("several questions", () => {
   });
 });
 
-const confirm = (env: string) =>
+const confirm = () =>
   questionVm({
     from: "policy",
-    env,
     detail: "terraform apply",
     items: [
       {
@@ -245,42 +244,17 @@ const confirm = (env: string) =>
 
 describe("a confirmation from policy", () => {
   test("shows the command and recommends nothing", () => {
-    show(confirm("dev"));
+    show(confirm());
     expect(panel().querySelector(".qdetail")?.textContent).toBe("terraform apply");
     expect(panel().textContent).not.toContain("Recommended");
   });
 
-  test("on production the passkey is asked before the answer is sent", async () => {
-    const { client } = show(confirm("prod"));
-    click(options()[0] as Element);
-    await wait(5000);
-    expect(stepUp).toHaveBeenCalledOnce();
-    expect(client.sentOf("questionAnswer")).toHaveLength(1);
-  });
-
-  test("a refused passkey sends nothing, opens the question again and toasts why", async () => {
-    vi.mocked(stepUp).mockRejectedValue(new Error("No passkey was used"));
-    const { client } = show(confirm("prod"));
-    click(options()[0] as Element);
-    await wait(5000);
-    expect(client.sent).toEqual([]);
-    expect(panel().dataset.state).toBe("open");
-    expect(screen.getByTestId("toast").textContent).toBe("No passkey was used");
-  });
-
-  test("off production no passkey is asked", async () => {
-    const { client } = show(confirm("staging"));
+  test("is answered with no passkey", async () => {
+    const { client } = show(confirm());
     click(options()[0] as Element);
     await wait(5000);
     expect(stepUp).not.toHaveBeenCalled();
     expect(client.sentOf("questionAnswer")).toHaveLength(1);
-  });
-
-  test("an agent's question about production asks for no passkey", async () => {
-    show(questionVm({ env: "prod" }));
-    click(options()[0] as Element);
-    await wait(5000);
-    expect(stepUp).not.toHaveBeenCalled();
   });
 });
 

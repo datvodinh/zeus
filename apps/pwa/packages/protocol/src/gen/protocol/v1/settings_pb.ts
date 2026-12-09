@@ -14,7 +14,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file protocol/v1/settings.proto.
  */
 export const file_protocol_v1_settings: GenFile = /*@__PURE__*/
-  fileDesc("Chpwcm90b2NvbC92MS9zZXR0aW5ncy5wcm90bxILcHJvdG9jb2wudjEiCwoJQWdlbnRMaXN0Ii0KCEFnZW50U2V0EiEKBWFnZW50GAEgASgLMhIucHJvdG9jb2wudjEuQWdlbnQiGQoLQWdlbnREZWxldGUSCgoCaWQYASABKAkiLAoGQWdlbnRzEiIKBmFnZW50cxgBIAMoCzISLnByb3RvY29sLnYxLkFnZW50Ig0KC1NldHRpbmdzR2V0IosFCghTZXR0aW5ncxI3ChFjb29yZGluYXRvcl9ob3N0cxgBIAMoCzIcLnByb3RvY29sLnYxLkNvb3JkaW5hdG9ySG9zdBIlCh1tYXhfcGFyYWxsZWxfcGVyX3N1YnNjcmlwdGlvbhgCIAEoBRIbChNkYWlseV9zcGVuZF9jYXBfdXNkGAMgASgBEhEKCXRpbWVfem9uZRgEIAEoCRIcChRkZWZhdWx0X3dvcmtlcl9tb2RlbBgFIAEoCRIXCg9zd2l0Y2hfb25fbGltaXQYBiABKAgSHwoXc3dpdGNoX2JhY2tfYWZ0ZXJfcmVzZXQYByABKAgSEgoKYnJpZWZfdGltZRgIIAEoCRIUCgxicmllZl90b3BpY3MYCSADKAkSGQoRYXBwcm92ZV9wcm9kX3dpdGgYCiABKAkSGgoSYXBwcm92YWxzX29uX3Bob25lGAsgASgIEhMKC3F1aWV0X2hvdXJzGAwgASgJEjwKDGVudl9kZWZhdWx0cxgNIAMoCzImLnByb3RvY29sLnYxLlNldHRpbmdzLkVudkRlZmF1bHRzRW50cnkSEQoJb25ib2FyZGVkGA4gASgIEjoKC2Vudl9pbmJvdW5kGA8gAygLMiUucHJvdG9jb2wudjEuU2V0dGluZ3MuRW52SW5ib3VuZEVudHJ5Ei0KB25ldHdvcmsYECABKAsyHC5wcm90b2NvbC52MS5OZXR3b3JrU2V0dGluZ3MaMgoQRW52RGVmYXVsdHNFbnRyeRILCgNrZXkYASABKAkSDQoFdmFsdWUYAiABKAk6AjgBGjEKD0VudkluYm91bmRFbnRyeRILCgNrZXkYASABKAkSDQoFdmFsdWUYAiABKAk6AjgBIiIKDEJhY2t1cEtleVNldBISCgpwdWJsaWNfa2V5GAEgASgJIgwKCkJhY2t1cExpc3QiQwoHQmFja3VwcxISCgpwdWJsaWNfa2V5GAEgASgJEiQKB2JhY2t1cHMYAiADKAsyEy5wcm90b2NvbC52MS5CYWNrdXAibgoGQmFja3VwEg8KB3Byb2plY3QYASABKAkSDQoFYXRfbXMYAiABKAMSDQoFYnl0ZXMYAyABKAMSDgoGa2V5X2lkGAQgASgJEhIKCnNlYWxlZF9rZXkYBSABKAwSEQoJd2FpdHNfZm9yGAYgASgJIhwKCUJhY2t1cEJveBIPCgdtYWNoaW5lGAEgASgJIj4KDUJhY2t1cFJlc3RvcmUSDwoHcHJvamVjdBgBIAEoCRIPCgdtYWNoaW5lGAIgASgJEgsKA2tleRgDIAEoDCKYAQoPTmV0d29ya1NldHRpbmdzEg8KB2Jsb2NrZWQYASADKAkSQQoLbGlzdGVkX29ubHkYAiADKAsyLC5wcm90b2NvbC52MS5OZXR3b3JrU2V0dGluZ3MuTGlzdGVkT25seUVudHJ5GjEKD0xpc3RlZE9ubHlFbnRyeRILCgNrZXkYASABKAkSDQoFdmFsdWUYAiABKAg6AjgBIkkKD0Nvb3JkaW5hdG9ySG9zdBIPCgdoYXJuZXNzGAEgASgJEg0KBW1vZGVsGAIgASgJEhAKCG5vX2xvZ2luGAQgASgISgQIAxAEQjJaMGV4YW1wbGUuY29tL2FwcC9zaGFyZWQvZ2VuL3Byb3RvY29sdjE7cHJvdG9jb2x2MWIGcHJvdG8z", [file_protocol_v1_common]);
+  fileDesc("Chpwcm90b2NvbC92MS9zZXR0aW5ncy5wcm90bxILcHJvdG9jb2wudjEiCwoJQWdlbnRMaXN0Ii0KCEFnZW50U2V0EiEKBWFnZW50GAEgASgLMhIucHJvdG9jb2wudjEuQWdlbnQiGQoLQWdlbnREZWxldGUSCgoCaWQYASABKAkiLAoGQWdlbnRzEiIKBmFnZW50cxgBIAMoCzISLnByb3RvY29sLnYxLkFnZW50Ig0KC1NldHRpbmdzR2V0IvQDCghTZXR0aW5ncxI3ChFjb29yZGluYXRvcl9ob3N0cxgBIAMoCzIcLnByb3RvY29sLnYxLkNvb3JkaW5hdG9ySG9zdBIlCh1tYXhfcGFyYWxsZWxfcGVyX3N1YnNjcmlwdGlvbhgCIAEoBRIbChNkYWlseV9zcGVuZF9jYXBfdXNkGAMgASgBEhEKCXRpbWVfem9uZRgEIAEoCRIcChRkZWZhdWx0X3dvcmtlcl9tb2RlbBgFIAEoCRIXCg9zd2l0Y2hfb25fbGltaXQYBiABKAgSHwoXc3dpdGNoX2JhY2tfYWZ0ZXJfcmVzZXQYByABKAgSEgoKYnJpZWZfdGltZRgIIAEoCRIUCgxicmllZl90b3BpY3MYCSADKAkSGgoSYXBwcm92YWxzX29uX3Bob25lGAsgASgIEhMKC3F1aWV0X2hvdXJzGAwgASgJEhEKCW9uYm9hcmRlZBgOIAEoCBItCgduZXR3b3JrGBAgASgLMhwucHJvdG9jb2wudjEuTmV0d29ya1NldHRpbmdzEhIKCmFnZW50X21vZGUYESABKAkSDwoHaW5ib3VuZBgSIAEoCUoECAoQC0oECA0QDkoECA8QEFIRYXBwcm92ZV9wcm9kX3dpdGhSDGVudl9kZWZhdWx0c1ILZW52X2luYm91bmQiIgoMQmFja3VwS2V5U2V0EhIKCnB1YmxpY19rZXkYASABKAkiDAoKQmFja3VwTGlzdCJDCgdCYWNrdXBzEhIKCnB1YmxpY19rZXkYASABKAkSJAoHYmFja3VwcxgCIAMoCzITLnByb3RvY29sLnYxLkJhY2t1cCJuCgZCYWNrdXASDwoHcHJvamVjdBgBIAEoCRINCgVhdF9tcxgCIAEoAxINCgVieXRlcxgDIAEoAxIOCgZrZXlfaWQYBCABKAkSEgoKc2VhbGVkX2tleRgFIAEoDBIRCgl3YWl0c19mb3IYBiABKAkiHAoJQmFja3VwQm94Eg8KB21hY2hpbmUYASABKAkiPgoNQmFja3VwUmVzdG9yZRIPCgdwcm9qZWN0GAEgASgJEg8KB21hY2hpbmUYAiABKAkSCwoDa2V5GAMgASgMIlAKD05ldHdvcmtTZXR0aW5ncxIPCgdibG9ja2VkGAEgAygJEhkKEW9ubHlfbGlzdGVkX2hvc3RzGAMgASgISgQIAhADUgtsaXN0ZWRfb25seSJJCg9Db29yZGluYXRvckhvc3QSDwoHaGFybmVzcxgBIAEoCRINCgVtb2RlbBgCIAEoCRIQCghub19sb2dpbhgEIAEoCEoECAMQBEIyWjBleGFtcGxlLmNvbS9hcHAvc2hhcmVkL2dlbi9wcm90b2NvbHYxO3Byb3RvY29sdjFiBnByb3RvMw", [file_protocol_v1_common]);
 
 /**
  * AgentList lists configured agents.
@@ -159,13 +159,6 @@ export type Settings = Message<"protocol.v1.Settings"> & {
   briefTopics: string[];
 
   /**
-   * hold_passkey | hold
-   *
-   * @generated from field: string approve_prod_with = 10;
-   */
-  approveProdWith: string;
-
-  /**
    * @generated from field: bool approvals_on_phone = 11;
    */
   approvalsOnPhone: boolean;
@@ -178,13 +171,6 @@ export type Settings = Message<"protocol.v1.Settings"> & {
   quietHours: string;
 
   /**
-   * Per environment: auto (agents work on their own, the default) | ask_installs | ask_every.
-   *
-   * @generated from field: map<string, string> env_defaults = 13;
-   */
-  envDefaults: { [key: string]: string };
-
-  /**
    * Set once onboarding is finished.
    *
    * @generated from field: bool onboarded = 14;
@@ -192,18 +178,25 @@ export type Settings = Message<"protocol.v1.Settings"> & {
   onboarded: boolean;
 
   /**
-   * Per environment: messages from other threads accept | ask | refuse (accept by default).
-   *
-   * @generated from field: map<string, string> env_inbound = 15;
-   */
-  envInbound: { [key: string]: string };
-
-  /**
    * Settings > Network.
    *
    * @generated from field: protocol.v1.NetworkSettings network = 16;
    */
   network?: NetworkSettings | undefined;
+
+  /**
+   * auto (agents work on their own, the default) | ask_installs | ask_every.
+   *
+   * @generated from field: string agent_mode = 17;
+   */
+  agentMode: string;
+
+  /**
+   * Messages from other threads: accept | ask | refuse (accept by default).
+   *
+   * @generated from field: string inbound = 18;
+   */
+  inbound: string;
 };
 
 /**
@@ -388,11 +381,11 @@ export type NetworkSettings = Message<"protocol.v1.NetworkSettings"> & {
   blocked: string[];
 
   /**
-   * Per environment: reach only the listed hosts (the model APIs, code hosts, registries and a schedule's grant).
+   * Reach only the listed hosts (the model APIs, code hosts, registries and a schedule's grant).
    *
-   * @generated from field: map<string, bool> listed_only = 2;
+   * @generated from field: bool only_listed_hosts = 3;
    */
-  listedOnly: { [key: string]: boolean };
+  onlyListedHosts: boolean;
 };
 
 /**

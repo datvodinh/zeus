@@ -21,7 +21,7 @@ func TestCredentialsSealedByOpenBao(t *testing.T) {
 	b := stack.StartBroker(t, stack.Options{})
 	br, app := b.Owner()
 	const key = "tok-e2e-openbao-secret-0123456789abcdefgh"
-	app.Do(&pb.Request_CredentialSet{CredentialSet: &pb.CredentialSet{Kind: "secret", Name: "deploy/token", Env: "dev", Value: key}})
+	app.Do(&pb.Request_CredentialSet{CredentialSet: &pb.CredentialSet{Kind: "secret", Name: "deploy/token", Value: key}})
 
 	// byOpenBao says, for each stored credential, whether OpenBao's Transit sealed it.
 	byOpenBao := func() string {
@@ -45,7 +45,7 @@ func TestCredentialsSealedByOpenBao(t *testing.T) {
 	b.Start()
 	app = br.Open()
 	const xai = "sk-e2e-openbao-later-0123456789abcdef"
-	app.Do(&pb.Request_CredentialSet{CredentialSet: &pb.CredentialSet{Kind: "secret", Name: "stripe/key", Env: "dev", Value: xai}})
+	app.Do(&pb.Request_CredentialSet{CredentialSet: &pb.CredentialSet{Kind: "secret", Name: "stripe/key", Value: xai}})
 	if _, err := os.Stat(keyFile); !os.IsNotExist(err) || byOpenBao() != "deploy/token=true stripe/key=true" {
 		t.Fatalf("with OpenBao no key file comes back: %v, sealed %q", err, byOpenBao())
 	}

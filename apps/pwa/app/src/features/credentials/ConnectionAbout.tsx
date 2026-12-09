@@ -81,7 +81,6 @@ function EditConnection({
       await cl.request("credentialSet", {
         kind: c.kind,
         name: c.name,
-        env: c.env,
         provider: c.provider,
         value: "",
         expiresMs: 0n,

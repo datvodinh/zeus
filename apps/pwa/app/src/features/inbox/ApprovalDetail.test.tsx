@@ -1,5 +1,5 @@
 import { stepUp } from "@app/client";
-import { act, fireEvent, screen, waitFor } from "@testing-library/react";
+import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, expect, test, vi } from "vitest";
 import { useToast } from "../../lib/toast.ts";
@@ -24,13 +24,8 @@ function Toasts() {
   return <output data-testid="toast">{useToast()?.text}</output>;
 }
 
-function show(a = approvalVm(), opts: { client?: FakeClient; held?: boolean; prodWith?: string } = {}) {
-  const client =
-    opts.client ??
-    new FakeClient().on("settingsGet", () => ({
-      case: "settings",
-      value: { approveProdWith: opts.prodWith ?? "passkey" },
-    }));
+function show(a = approvalVm(), opts: { client?: FakeClient; held?: boolean } = {}) {
+  const client = opts.client ?? new FakeClient();
   client.fleet = fleetView({ machines: [machineVm({ id: "m1", name: "Studio" })] });
   const onDone = vi.fn();
   const send = vi.fn(() => Promise.resolve());
@@ -46,9 +41,9 @@ function show(a = approvalVm(), opts: { client?: FakeClient; held?: boolean; pro
 
 const hero = (cls: string) => screen.getByTestId("action-hero").querySelector(`.${cls}`)?.textContent;
 
-test("shows the command, its environment, where it comes from and the machine's name", () => {
-  show(approvalVm({ createdMs: Date.now(), why: "Cleans the build" }));
-  expect(hero("lab")).toBe("Development");
+test("shows the command, the agent, where it comes from and the machine's name", () => {
+  show(approvalVm({ createdMs: Date.now(), why: "Cleans the build", harness: "claude-code" }));
+  expect(hero("lab")).toBe("Claude Code");
   expect(hero("cmd")).toBe("rm -rf build");
   expect(hero("what")).toBe("Cleans the build");
   expect(hero("meta")).toBe("Site · Fix the login page · now");
@@ -64,13 +59,13 @@ test("an amount in the detail becomes the headline and the command is dropped", 
 
 test("a capability names its node and whether it writes", () => {
   show(approvalVm({ action: "capability", nodeName: "db", write: true, detail: "db.exec" }));
-  expect(hero("lab")).toBe("Development · db");
+  expect(hero("lab")).toBe("db");
   expect(hero("what")).toBe("Write");
 });
 
 test("a new schedule is labelled so and names the agent instead of a thread", () => {
   show(approvalVm({ action: "schedule", harness: "codex", thread: "", detail: "Daily report" }));
-  expect(hero("lab")).toBe("Development · New schedule");
+  expect(hero("lab")).toBe("New schedule");
   expect(hero("meta")).toContain("Site · Codex");
   expect(screen.queryByText("Machine")).toBeNull();
 });
@@ -109,18 +104,15 @@ test("a refused denial is shown and the page stays", async () => {
 });
 
 test.each([
-  ["shell", "dev", "Always Allow on Dev"],
-  ["shell", "staging", "Always Allow on Staging"],
-  ["network", "dev", "Allow This Host on Dev"],
-  ["shell", "", "Always Allow on Dev"],
-])("a %s step on %j offers %s", (action, env, label) => {
-  show(approvalVm({ action, env }));
+  ["shell", "Always Allow"],
+  ["network", "Allow This Host"],
+])("a %s step offers %s", (action, label) => {
+  show(approvalVm({ action }));
   expect(screen.getByTestId("always-allow").textContent).toBe(label);
   expect(screen.queryByTestId("ask-why")).toBeNull();
 });
 
 test.each([
-  [{ env: "prod" }],
   [{ question: "q1" }],
   [{ action: "schedule" }],
   [{ action: "pair" }],
@@ -174,63 +166,11 @@ test("Always Allow opens the rule sheet; saving approves with the rule and leave
   expect(screen.queryByRole("dialog")).toBeNull();
 });
 
-async function hold() {
-  const button = screen.getByTestId("hold-to-approve");
-  fireEvent.pointerDown(button);
-  await act(() => vi.advanceTimersByTimeAsync(1000));
-}
-
-test("production is approved by holding, then confirmed with the passkey", async () => {
-  vi.useFakeTimers();
-  const { onDone } = show(approvalVm({ env: "prod" }));
-  expect(hero("lab")).toBe("Production");
-  expect(screen.queryByTestId("approve")).toBeNull();
-  await act(() => vi.advanceTimersByTimeAsync(0));
-  await hold();
-  expect(stepUp).toHaveBeenCalledOnce();
-  expect(onDone).toHaveBeenCalledOnce();
-  expect(held.has("a1")).toBe(true);
-});
-
-test("a hold released early approves nothing", async () => {
-  vi.useFakeTimers();
-  const { onDone } = show(approvalVm({ env: "prod" }));
-  const button = screen.getByTestId("hold-to-approve");
-  fireEvent.pointerDown(button);
-  await act(() => vi.advanceTimersByTimeAsync(300));
-  fireEvent.pointerUp(button);
-  await act(() => vi.advanceTimersByTimeAsync(2000));
-  expect(onDone).not.toHaveBeenCalled();
-  expect(held.size).toBe(0);
-});
-
-test("a failed passkey shows why and approves nothing", async () => {
-  vi.useFakeTimers();
-  vi.mocked(stepUp).mockRejectedValueOnce(new Error("No passkey was used"));
-  const { onDone } = show(approvalVm({ env: "prod" }));
-  await act(() => vi.advanceTimersByTimeAsync(0));
-  await hold();
-  expect(screen.getByTestId("approve-error").textContent).toBe("No passkey was used");
-  expect(onDone).not.toHaveBeenCalled();
-  expect(held.size).toBe(0);
-});
-
-test("with production set to hold only, the hold is enough", async () => {
-  vi.useFakeTimers();
-  const { onDone } = show(approvalVm({ env: "prod" }), { prodWith: "hold" });
-  await act(() => vi.advanceTimersByTimeAsync(0));
-  await hold();
+test("a write through a capability is approved with Approve, with no passkey", async () => {
+  const { onDone } = show(approvalVm({ action: "capability", nodeName: "db", write: true }));
+  expect(screen.queryByTestId("hold-to-approve")).toBeNull();
+  await userEvent.click(screen.getByTestId("approve"));
   expect(stepUp).not.toHaveBeenCalled();
-  expect(onDone).toHaveBeenCalledOnce();
-});
-
-test("a production write through a capability asks for the passkey even when set to hold only", async () => {
-  vi.useFakeTimers();
-  const a = approvalVm({ env: "prod", action: "capability", nodeName: "db", write: true });
-  const { onDone } = show(a, { prodWith: "hold" });
-  await act(() => vi.advanceTimersByTimeAsync(0));
-  await hold();
-  expect(stepUp).toHaveBeenCalledOnce();
   expect(onDone).toHaveBeenCalledOnce();
 });
 

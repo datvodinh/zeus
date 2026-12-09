@@ -64,10 +64,9 @@ test("an offline computer shows how long ago it was seen, or Never, and an unkno
 });
 
 test.each([
-  [{ editor: true, online: true, env: "dev" }, true],
-  [{ editor: true, online: true, env: "prod" }, false],
-  [{ editor: true, online: false, env: "dev" }, false],
-  [{ editor: false, online: true, env: "dev" }, false],
+  [{ editor: true, online: true }, true],
+  [{ editor: true, online: false }, false],
+  [{ editor: false, online: true }, false],
 ])("Open VS Code for %j is offered: %s", async (over, offered) => {
   const { user } = show(over);
   await screen.findByTestId("machine-system");

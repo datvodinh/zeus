@@ -22,7 +22,6 @@ final class PairCode {
                         .setupCodeCreate(
                             .with {
                                 $0.role = "computer"
-                                $0.env = "dev"
                             }),
                         { if case .setupCode(let x) = $0 { x } else { nil } })
                     error = ""

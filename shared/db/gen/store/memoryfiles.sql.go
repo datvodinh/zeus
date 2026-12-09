@@ -12,8 +12,8 @@ import (
 )
 
 const copyWorkspaceMemory = `-- name: CopyWorkspaceMemory :execrows
-INSERT INTO memory_entries (id, project_id, env, kind, subject, body, pinned, status, actor, trust, cite, expires_at, due_at, copied_from)
-SELECT 'mem_' || substr(md5(m.id || ':' || p.id), 1, 20), p.id, m.env, m.kind, m.subject, m.body, m.pinned, 'active', m.actor,
+INSERT INTO memory_entries (id, project_id, kind, subject, body, pinned, status, actor, trust, cite, expires_at, due_at, copied_from)
+SELECT 'mem_' || substr(md5(m.id || ':' || p.id), 1, 20), p.id, m.kind, m.subject, m.body, m.pinned, 'active', m.actor,
   m.trust, m.cite, m.expires_at, m.due_at, m.id
 FROM memory_entries m CROSS JOIN projects p
 WHERE m.project_id IS NULL AND m.status = 'active'
@@ -32,7 +32,7 @@ func (q *Queries) CopyWorkspaceMemory(ctx context.Context) (int64, error) {
 const memoryFromFile = `-- name: MemoryFromFile :one
 UPDATE memory_entries SET body = $2, kind = $3, subject = $4, pinned = $5, expires_at = $6, due_at = $7, status = $8,
   path = $9, mirrored = $10, actor = 'repository', version = version + 1, updated_at = now()
-WHERE id = $1 RETURNING id, project_id, env, kind, subject, body, pinned, status, version, supersedes, superseded_by, actor, trust, thread_id, cite, expires_at, created_at, updated_at, due_at, reminded_at, path, mirrored, copied_from, pull
+WHERE id = $1 RETURNING id, project_id, kind, subject, body, pinned, status, version, supersedes, superseded_by, actor, trust, thread_id, cite, expires_at, created_at, updated_at, due_at, reminded_at, path, mirrored, copied_from, pull
 `
 
 type MemoryFromFileParams struct {
@@ -66,7 +66,6 @@ func (q *Queries) MemoryFromFile(ctx context.Context, arg MemoryFromFileParams) 
 	err := row.Scan(
 		&i.ID,
 		&i.ProjectID,
-		&i.Env,
 		&i.Kind,
 		&i.Subject,
 		&i.Body,
@@ -118,7 +117,7 @@ func (q *Queries) MemoryProjects(ctx context.Context) ([]string, error) {
 }
 
 const projectMemory = `-- name: ProjectMemory :many
-SELECT id, project_id, env, kind, subject, body, pinned, status, version, supersedes, superseded_by, actor, trust, thread_id, cite, expires_at, created_at, updated_at, due_at, reminded_at, path, mirrored, copied_from, pull FROM memory_entries WHERE project_id = $1 ORDER BY created_at, id
+SELECT id, project_id, kind, subject, body, pinned, status, version, supersedes, superseded_by, actor, trust, thread_id, cite, expires_at, created_at, updated_at, due_at, reminded_at, path, mirrored, copied_from, pull FROM memory_entries WHERE project_id = $1 ORDER BY created_at, id
 `
 
 // Every entry of one project, whatever its status: what its files are made from.
@@ -134,7 +133,6 @@ func (q *Queries) ProjectMemory(ctx context.Context, projectID pgtype.Text) ([]M
 		if err := rows.Scan(
 			&i.ID,
 			&i.ProjectID,
-			&i.Env,
 			&i.Kind,
 			&i.Subject,
 			&i.Body,

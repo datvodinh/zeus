@@ -167,7 +167,6 @@ func TestSetRefusesBeforeItStoresAnything(t *testing.T) {
 		"an unknown kind":           {&pb.CredentialSet{Kind: "password", Name: "x", Value: "v"}, "unknown credential kind"},
 		"no kind":                   {&pb.CredentialSet{Name: "x", Value: "v"}, "unknown credential kind"},
 		"no name":                   {&pb.CredentialSet{Kind: "secret", Name: "  ", Value: "v"}, "a credential needs a name"},
-		"an unknown environment":    {&pb.CredentialSet{Kind: "secret", Name: "x", Value: "v", Env: "production"}, "environment is dev, staging or prod"},
 		"a connection with no name": {&pb.CredentialSet{Kind: "connection", Description: "d"}, "a credential needs a name"},
 	} {
 		t.Run(name, func(t *testing.T) {

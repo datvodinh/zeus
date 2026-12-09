@@ -24,12 +24,11 @@ const nodeCommands = `{"commands":[
 const dbPassword = "s3cret-db-pass"
 
 func capCall(cmd string, args map[string]any) string {
-	b, _ := json.Marshal(map[string]any{"mcp": "capability_call", "args": map[string]any{"node": "prod-db", "command": cmd, "args": args}})
+	b, _ := json.Marshal(map[string]any{"mcp": "capability_call", "args": map[string]any{"node": "shop-db", "command": cmd, "args": args}})
 	return string(b)
 }
 
-// workerNodes: a dev thread reads from the prod node (asked once per command in the thread), hits the argument,
-// environment and rate checks; a prod thread asks for a write.
+// workerNodes: one thread reads from the node and hits the argument and rate checks; another asks for a write.
 func workerNodes() string {
 	steps := []string{
 		`{"mcp":"sessions_list","args":{"kind":"capability"}}`,
@@ -37,16 +36,15 @@ func workerNodes() string {
 		capCall("failed_orders", map[string]any{"hours": 150}),
 		capCall("failed_orders", map[string]any{"hours": 500}),
 		capCall("failed_orders", map[string]any{"days": 2}),
-		capCall("refund_order", map[string]any{"order": "A-1"}),
 		`{"mcp":"capability_call","args":{"node":"nope","command":"failed_orders","args":{"hours":1}}}`,
 	}
 	for range 19 {
 		steps = append(steps, capCall("failed_orders", map[string]any{"hours": 1}))
 	}
-	steps = append(steps, `{"text":"dev reads done"}`)
+	steps = append(steps, `{"text":"reads done"}`)
 	return `{"rules":[
- {"match":["dev reads"],"steps":[` + strings.Join(steps, ",") + `]},
- {"match":["prod refund"],"steps":[` + capCall("refund_order", map[string]any{"order": "A-17"}) + `,{"text":"refund done"}]}
+ {"match":["reads"],"steps":[` + strings.Join(steps, ",") + `]},
+ {"match":["refund"],"steps":[` + capCall("refund_order", map[string]any{"order": "A-17"}) + `,{"text":"refund done"}]}
 ]}`
 }
 
@@ -69,32 +67,21 @@ func waitCard(t *testing.T, app *stack.App, thread string, after int) *pb.Approv
 	return ap
 }
 
-// A capability node answers typed commands with its own credentials. Its commands show on its card; a thread finds it
-// with sessions_list and calls it with capability_call. Production reads run without asking; arguments are checked,
-// output is capped, the node's secret never comes back, other environments only read, calls are rate limited and
-// every call is audited and listed on the node. A production write always asks, with the call, the credential and the
-// resolved command on the card, never becomes an always-allow rule and needs the passkey even with Hold to Approve.
+// A capability node answers typed commands with its own credentials, found with sessions_list and called with
+// capability_call. Reads run without asking; arguments are checked, output capped, the secret never comes back, calls
+// are rate limited and audited. A write always asks, shows the resolved command, and never becomes an always rule.
 func TestCapabilityNode(t *testing.T) {
 	b := stack.StartBroker(t, stack.Options{})
-	br, app := b.Owner()
+	_, app := b.Owner()
 	app.Subscribe("inbox", "fleet")
 	pr := kit.NewProject(t, app, "Shop")
-	b.StartCoordinator(kit.CoordEnvs)
-	brP := b.NewBrowser()
-	brP.Passkey = br.Passkey
-	if st := brP.SignIn(); st != 200 {
-		t.Fatalf("sign-in %d", st)
-	}
-	appP := brP.Open()
-	appP.Subscribe("fleet", "inbox")
-	kit.StepUp(t, brP)
-	b.Pair(appP, stack.MachineOpts{Name: "prod-db", Role: "capability", Env: "prod", Commands: nodeCommands, ExtraEnv: []string{"FAKE_DB_PASSWORD=" + dbPassword}})
-	b.Pair(appP, stack.MachineOpts{Name: "prod-box", Role: "code", Env: "prod", Scenario: workerNodes()})
-	box := b.Pair(app, stack.MachineOpts{Name: "dev-box", Role: "code", Scenario: workerNodes()})
+	b.StartCoordinator(kit.CoordStart)
+	b.Pair(app, stack.MachineOpts{Name: "shop-db", Role: "capability", Commands: nodeCommands, ExtraEnv: []string{"FAKE_DB_PASSWORD=" + dbPassword}})
+	box := b.Pair(app, stack.MachineOpts{Name: "box", Role: "code", Scenario: workerNodes()})
 
 	var node *pb.Machine
 	for _, m := range app.Do(&pb.Request_MachineList{MachineList: &pb.MachineList{}}).GetMachines().GetMachines() {
-		if m.Name == "prod-db" {
+		if m.Name == "shop-db" {
 			node = m
 		}
 	}
@@ -103,11 +90,11 @@ func TestCapabilityNode(t *testing.T) {
 		t.Fatalf("node %+v", node)
 	}
 
-	// 1. Production reads run without asking.
-	th := kit.StartThread(t, app, pr.Id, "start: dev reads")
-	stack.Eventually(t, 60*time.Second, "dev reads done", func() bool {
+	// 1. Reads run without asking.
+	th := kit.StartThread(t, app, pr.Id, "start: reads")
+	stack.Eventually(t, 60*time.Second, "reads done", func() bool {
 		txt := app.Text("thread:" + th.Id)
-		return len(txt) > 0 && txt[len(txt)-1] == "dev reads done"
+		return len(txt) > 0 && txt[len(txt)-1] == "reads done"
 	})
 	raw := box.Calls()
 	if strings.Contains(raw, dbPassword) {
@@ -120,7 +107,7 @@ func TestCapabilityNode(t *testing.T) {
 	}
 	card := cards[0].(map[string]any)
 	cmds, _ := card["commands"].([]any)
-	if card["kind"] != "capability" || card["id"] != "n_"+strings.TrimPrefix(node.Id, "m_") || card["name"] != "prod-db" || card["env"] != "prod" || len(cmds) != 3 || card["status"] != "idle" {
+	if card["kind"] != "capability" || card["id"] != "n_"+strings.TrimPrefix(node.Id, "m_") || card["name"] != "shop-db" || len(cmds) != 3 || card["status"] != "idle" {
 		t.Fatalf("node card %v", card)
 	}
 	first := cmds[0].(map[string]any)
@@ -128,7 +115,7 @@ func TestCapabilityNode(t *testing.T) {
 		t.Fatalf("command card %v", first)
 	}
 	res := kit.McpResults(t, raw, "capability_call")
-	if len(res) != 25 {
+	if len(res) != 24 {
 		t.Fatalf("%d capability calls", len(res))
 	}
 	rows := func(r map[string]any) []any { v, _ := r["rows"].([]any); return v }
@@ -147,20 +134,17 @@ func TestCapabilityNode(t *testing.T) {
 	if r := res[3]; r["ok"] != false || !strings.Contains(fmt.Sprint(r["error"]), "failed_orders has no argument days") {
 		t.Fatalf("unknown argument %v", r)
 	}
-	// 4. A dev thread may only read a production node; an unknown node says which ones exist.
-	if r := res[4]; r["ok"] != false || !strings.Contains(fmt.Sprint(r["error"]), "a dev thread may only call read commands on a prod node") {
-		t.Fatalf("cross-environment write %v", r)
-	}
-	if r := res[5]; r["ok"] != false || !strings.Contains(fmt.Sprint(r["error"]), `no capability node "nope"`) {
+	// 4. An unknown node says which ones exist.
+	if r := res[4]; r["ok"] != false || !strings.Contains(fmt.Sprint(r["error"]), `no capability node "nope"`) {
 		t.Fatalf("unknown node %v", r)
 	}
 	// 5. Calls per thread are rate limited (twenty a minute).
-	for i, r := range res[6:24] {
+	for i, r := range res[5:23] {
 		if r["ok"] != true {
-			t.Fatalf("call %d %v", i+6, r)
+			t.Fatalf("call %d %v", i+5, r)
 		}
 	}
-	if r := res[24]; r["is_error"] != true || !strings.Contains(fmt.Sprint(r["raw"]), "too many capability calls") {
+	if r := res[23]; r["is_error"] != true || !strings.Contains(fmt.Sprint(r["raw"]), "too many capability calls") {
 		t.Fatalf("rate limit %v", r)
 	}
 	n := 0
@@ -173,28 +157,17 @@ func TestCapabilityNode(t *testing.T) {
 		t.Fatalf("%d read cards in one thread", n)
 	}
 
-	// 6. A production write: always asks, never always-allowed, and needs the passkey even with Hold to Approve.
-	kit.SaveSettings(app, func(s *pb.Settings) { s.ApproveProdWith = "hold" })
-	br2 := b.NewBrowser()
-	br2.Passkey = br.Passkey
-	if st := br2.SignIn(); st != 200 {
-		t.Fatalf("sign-in %d", st)
-	}
-	app2 := br2.Open()
-	pth := kit.StartThread(t, app, pr.Id, "start: prod refund")
+	// 6. A write always asks and is never always-allowed.
+	pth := kit.StartThread(t, app, pr.Id, "start: refund")
 	wp := waitCard(t, app, pth.Id, 0)
-	if !wp.Write || wp.Detail != `refund_order(order: "A-17")` || wp.NodeName != "prod-db" || !strings.Contains(strings.Join(wp.Facts, "\n"), "argv echo refunded A-17") ||
+	if !wp.Write || wp.Detail != `refund_order(order: "A-17")` || wp.NodeName != "shop-db" || !strings.Contains(strings.Join(wp.Facts, "\n"), "argv echo refunded A-17") ||
 		!strings.Contains(strings.Join(wp.Facts, "\n"), "credential none") {
 		t.Fatalf("write card %+v", wp)
 	}
-	if err := kit.Resolve(app2, wp.Id, "allow", "always", nil); err == nil || !strings.Contains(err.Error(), "one call at a time") {
+	if err := kit.Resolve(app, wp.Id, "allow", "always", nil); err == nil || !strings.Contains(err.Error(), "one call at a time") {
 		t.Fatalf("always on a write: %v", err)
 	}
-	if err := kit.Resolve(app2, wp.Id, "allow", "once", nil); err == nil || !strings.Contains(err.Error(), "passkey") {
-		t.Fatalf("prod write with hold only: %v", err)
-	}
-	kit.StepUp(t, br2)
-	if err := kit.Resolve(app2, wp.Id, "allow", "once", nil); err != nil {
+	if err := kit.Resolve(app, wp.Id, "allow", "once", nil); err != nil {
 		t.Fatal(err)
 	}
 	kit.WaitFinished(t, app, pth.Id, 1)
@@ -206,7 +179,7 @@ func TestCapabilityNode(t *testing.T) {
 
 	// 7. The node lists its calls, newest first; the audit log has every call and its result.
 	got := app.Do(&pb.Request_NodeCalls{NodeCalls: &pb.NodeCalls{Machine: node.Id}}).GetNodeCalls().GetCalls()
-	if len(got) != 20 || got[0].Call != `refund_order(order: "A-17")` || got[0].Status != "ok" || got[0].Rows != 1 || got[0].ThreadTitle != "start: prod refund" {
+	if len(got) != 20 || got[0].Call != `refund_order(order: "A-17")` || got[0].Status != "ok" || got[0].Rows != 1 || got[0].ThreadTitle != "start: refund" {
 		t.Fatalf("recent calls %d %+v", len(got), got[0])
 	}
 	last := got[len(got)-1]

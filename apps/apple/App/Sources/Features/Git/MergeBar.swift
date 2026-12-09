@@ -72,19 +72,11 @@ enum Merge {
             .foregroundStyle(Theme.text)
     }
 
-    /// Merges the head you looked at. A production project asks for Face ID first.
+    /// Merges the head you looked at.
     static func run(_ p: PullVm, change: ChangeModel, model: AppModel) async {
         guard !change.merging else { return }
         change.merging = true
         defer { change.merging = false }
-        if model.project(p.project)?.env == "prod" {
-            do {
-                try await Passkeys.stepUp(model: model)
-            } catch {
-                model.show(error.localizedDescription)
-                return
-            }
-        }
         var q = Protocol_V1_PrMerge()
         q.project = p.project
         q.repo = p.repo

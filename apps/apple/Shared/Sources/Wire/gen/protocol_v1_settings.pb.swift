@@ -98,108 +98,60 @@ public nonisolated struct Protocol_V1_SettingsGet: Sendable {
 }
 
 /// Settings are workspace and coordinator settings.
-public nonisolated struct Protocol_V1_Settings: @unchecked Sendable {
+public nonisolated struct Protocol_V1_Settings: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
 
-  public var coordinatorHosts: [Protocol_V1_CoordinatorHost] {
-    get {_storage._coordinatorHosts}
-    set {_uniqueStorage()._coordinatorHosts = newValue}
-  }
+  public var coordinatorHosts: [Protocol_V1_CoordinatorHost] = []
 
-  public var maxParallelPerSubscription: Int32 {
-    get {_storage._maxParallelPerSubscription}
-    set {_uniqueStorage()._maxParallelPerSubscription = newValue}
-  }
+  public var maxParallelPerSubscription: Int32 = 0
 
-  public var dailySpendCapUsd: Double {
-    get {_storage._dailySpendCapUsd}
-    set {_uniqueStorage()._dailySpendCapUsd = newValue}
-  }
+  public var dailySpendCapUsd: Double = 0
 
-  public var timeZone: String {
-    get {_storage._timeZone}
-    set {_uniqueStorage()._timeZone = newValue}
-  }
+  public var timeZone: String = String()
 
-  public var defaultWorkerModel: String {
-    get {_storage._defaultWorkerModel}
-    set {_uniqueStorage()._defaultWorkerModel = newValue}
-  }
+  public var defaultWorkerModel: String = String()
 
   /// Coordinator failover.
-  public var switchOnLimit: Bool {
-    get {_storage._switchOnLimit}
-    set {_uniqueStorage()._switchOnLimit = newValue}
-  }
+  public var switchOnLimit: Bool = false
 
-  public var switchBackAfterReset: Bool {
-    get {_storage._switchBackAfterReset}
-    set {_uniqueStorage()._switchBackAfterReset = newValue}
-  }
+  public var switchBackAfterReset: Bool = false
 
   /// Daily brief time "08:00" (empty = off) and topics (threads | approvals | usage | schedules).
-  public var briefTime: String {
-    get {_storage._briefTime}
-    set {_uniqueStorage()._briefTime = newValue}
-  }
+  public var briefTime: String = String()
 
-  public var briefTopics: [String] {
-    get {_storage._briefTopics}
-    set {_uniqueStorage()._briefTopics = newValue}
-  }
+  public var briefTopics: [String] = []
 
-  /// hold_passkey | hold
-  public var approveProdWith: String {
-    get {_storage._approveProdWith}
-    set {_uniqueStorage()._approveProdWith = newValue}
-  }
-
-  public var approvalsOnPhone: Bool {
-    get {_storage._approvalsOnPhone}
-    set {_uniqueStorage()._approvalsOnPhone = newValue}
-  }
+  public var approvalsOnPhone: Bool = false
 
   /// "22:00-07:00" or empty.
-  public var quietHours: String {
-    get {_storage._quietHours}
-    set {_uniqueStorage()._quietHours = newValue}
-  }
-
-  /// Per environment: auto (agents work on their own, the default) | ask_installs | ask_every.
-  public var envDefaults: Dictionary<String,String> {
-    get {_storage._envDefaults}
-    set {_uniqueStorage()._envDefaults = newValue}
-  }
+  public var quietHours: String = String()
 
   /// Set once onboarding is finished.
-  public var onboarded: Bool {
-    get {_storage._onboarded}
-    set {_uniqueStorage()._onboarded = newValue}
-  }
-
-  /// Per environment: messages from other threads accept | ask | refuse (accept by default).
-  public var envInbound: Dictionary<String,String> {
-    get {_storage._envInbound}
-    set {_uniqueStorage()._envInbound = newValue}
-  }
+  public var onboarded: Bool = false
 
   /// Settings > Network.
   public var network: Protocol_V1_NetworkSettings {
-    get {_storage._network ?? Protocol_V1_NetworkSettings()}
-    set {_uniqueStorage()._network = newValue}
+    get {_network ?? Protocol_V1_NetworkSettings()}
+    set {_network = newValue}
   }
   /// Returns true if `network` has been explicitly set.
-  public var hasNetwork: Bool {_storage._network != nil}
+  public var hasNetwork: Bool {self._network != nil}
   /// Clears the value of `network`. Subsequent reads from it will return its default value.
-  public mutating func clearNetwork() {_uniqueStorage()._network = nil}
+  public mutating func clearNetwork() {self._network = nil}
+
+  /// auto (agents work on their own, the default) | ask_installs | ask_every.
+  public var agentMode: String = String()
+
+  /// Messages from other threads: accept | ask | refuse (accept by default).
+  public var inbound: String = String()
 
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public init() {}
 
-  fileprivate var _storage = _StorageClass.defaultInstance
+  fileprivate var _network: Protocol_V1_NetworkSettings? = nil
 }
 
 /// BackupKeySet sets the key your projects' backups are sealed for: the public half of an X25519 key pair
@@ -313,8 +265,8 @@ public nonisolated struct Protocol_V1_NetworkSettings: Sendable {
 
   public var blocked: [String] = []
 
-  /// Per environment: reach only the listed hosts (the model APIs, code hosts, registries and a schedule's grant).
-  public var listedOnly: Dictionary<String,Bool> = [:]
+  /// Reach only the listed hosts (the model APIs, code hosts, registries and a schedule's grant).
+  public var onlyListedHosts: Bool = false
 
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
@@ -477,174 +429,103 @@ nonisolated extension Protocol_V1_SettingsGet: SwiftProtobuf.Message, SwiftProto
 
 nonisolated extension Protocol_V1_Settings: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".Settings"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}coordinator_hosts\0\u{3}max_parallel_per_subscription\0\u{3}daily_spend_cap_usd\0\u{3}time_zone\0\u{3}default_worker_model\0\u{3}switch_on_limit\0\u{3}switch_back_after_reset\0\u{3}brief_time\0\u{3}brief_topics\0\u{3}approve_prod_with\0\u{3}approvals_on_phone\0\u{3}quiet_hours\0\u{3}env_defaults\0\u{1}onboarded\0\u{3}env_inbound\0\u{1}network\0")
-
-  fileprivate class _StorageClass {
-    var _coordinatorHosts: [Protocol_V1_CoordinatorHost] = []
-    var _maxParallelPerSubscription: Int32 = 0
-    var _dailySpendCapUsd: Double = 0
-    var _timeZone: String = String()
-    var _defaultWorkerModel: String = String()
-    var _switchOnLimit: Bool = false
-    var _switchBackAfterReset: Bool = false
-    var _briefTime: String = String()
-    var _briefTopics: [String] = []
-    var _approveProdWith: String = String()
-    var _approvalsOnPhone: Bool = false
-    var _quietHours: String = String()
-    var _envDefaults: Dictionary<String,String> = [:]
-    var _onboarded: Bool = false
-    var _envInbound: Dictionary<String,String> = [:]
-    var _network: Protocol_V1_NetworkSettings? = nil
-
-      // This property is used as the initial default value for new instances of the type.
-      // The type itself is protecting the reference to its storage via CoW semantics.
-      // This will force a copy to be made of this reference when the first mutation occurs;
-      // hence, it is safe to mark this as `nonisolated(unsafe)`.
-      static nonisolated(unsafe) let defaultInstance = _StorageClass()
-
-    private init() {}
-
-    init(copying source: _StorageClass) {
-      _coordinatorHosts = source._coordinatorHosts
-      _maxParallelPerSubscription = source._maxParallelPerSubscription
-      _dailySpendCapUsd = source._dailySpendCapUsd
-      _timeZone = source._timeZone
-      _defaultWorkerModel = source._defaultWorkerModel
-      _switchOnLimit = source._switchOnLimit
-      _switchBackAfterReset = source._switchBackAfterReset
-      _briefTime = source._briefTime
-      _briefTopics = source._briefTopics
-      _approveProdWith = source._approveProdWith
-      _approvalsOnPhone = source._approvalsOnPhone
-      _quietHours = source._quietHours
-      _envDefaults = source._envDefaults
-      _onboarded = source._onboarded
-      _envInbound = source._envInbound
-      _network = source._network
-    }
-  }
-
-  fileprivate mutating func _uniqueStorage() -> _StorageClass {
-    if !isKnownUniquelyReferenced(&_storage) {
-      _storage = _StorageClass(copying: _storage)
-    }
-    return _storage
-  }
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}coordinator_hosts\0\u{3}max_parallel_per_subscription\0\u{3}daily_spend_cap_usd\0\u{3}time_zone\0\u{3}default_worker_model\0\u{3}switch_on_limit\0\u{3}switch_back_after_reset\0\u{3}brief_time\0\u{3}brief_topics\0\u{4}\u{2}approvals_on_phone\0\u{3}quiet_hours\0\u{2}\u{2}onboarded\0\u{2}\u{2}network\0\u{3}agent_mode\0\u{1}inbound\0\u{b}approve_prod_with\0\u{b}env_defaults\0\u{b}env_inbound\0\u{c}\u{a}\u{1}\u{c}\u{d}\u{1}\u{c}\u{f}\u{1}")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
-    _ = _uniqueStorage()
-    try withExtendedLifetime(_storage) { (_storage: _StorageClass) in
-      while let fieldNumber = try decoder.nextFieldNumber() {
-        // The use of inline closures is to circumvent an issue where the compiler
-        // allocates stack space for every case branch when no optimizations are
-        // enabled. https://github.com/apple/swift-protobuf/issues/1034
-        switch fieldNumber {
-        case 1: try { try decoder.decodeRepeatedMessageField(value: &_storage._coordinatorHosts) }()
-        case 2: try { try decoder.decodeSingularInt32Field(value: &_storage._maxParallelPerSubscription) }()
-        case 3: try { try decoder.decodeSingularDoubleField(value: &_storage._dailySpendCapUsd) }()
-        case 4: try { try decoder.decodeSingularStringField(value: &_storage._timeZone) }()
-        case 5: try { try decoder.decodeSingularStringField(value: &_storage._defaultWorkerModel) }()
-        case 6: try { try decoder.decodeSingularBoolField(value: &_storage._switchOnLimit) }()
-        case 7: try { try decoder.decodeSingularBoolField(value: &_storage._switchBackAfterReset) }()
-        case 8: try { try decoder.decodeSingularStringField(value: &_storage._briefTime) }()
-        case 9: try { try decoder.decodeRepeatedStringField(value: &_storage._briefTopics) }()
-        case 10: try { try decoder.decodeSingularStringField(value: &_storage._approveProdWith) }()
-        case 11: try { try decoder.decodeSingularBoolField(value: &_storage._approvalsOnPhone) }()
-        case 12: try { try decoder.decodeSingularStringField(value: &_storage._quietHours) }()
-        case 13: try { try decoder.decodeMapField(fieldType: SwiftProtobuf._ProtobufMap<SwiftProtobuf.ProtobufString,SwiftProtobuf.ProtobufString>.self, value: &_storage._envDefaults) }()
-        case 14: try { try decoder.decodeSingularBoolField(value: &_storage._onboarded) }()
-        case 15: try { try decoder.decodeMapField(fieldType: SwiftProtobuf._ProtobufMap<SwiftProtobuf.ProtobufString,SwiftProtobuf.ProtobufString>.self, value: &_storage._envInbound) }()
-        case 16: try { try decoder.decodeSingularMessageField(value: &_storage._network) }()
-        default: break
-        }
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeRepeatedMessageField(value: &self.coordinatorHosts) }()
+      case 2: try { try decoder.decodeSingularInt32Field(value: &self.maxParallelPerSubscription) }()
+      case 3: try { try decoder.decodeSingularDoubleField(value: &self.dailySpendCapUsd) }()
+      case 4: try { try decoder.decodeSingularStringField(value: &self.timeZone) }()
+      case 5: try { try decoder.decodeSingularStringField(value: &self.defaultWorkerModel) }()
+      case 6: try { try decoder.decodeSingularBoolField(value: &self.switchOnLimit) }()
+      case 7: try { try decoder.decodeSingularBoolField(value: &self.switchBackAfterReset) }()
+      case 8: try { try decoder.decodeSingularStringField(value: &self.briefTime) }()
+      case 9: try { try decoder.decodeRepeatedStringField(value: &self.briefTopics) }()
+      case 11: try { try decoder.decodeSingularBoolField(value: &self.approvalsOnPhone) }()
+      case 12: try { try decoder.decodeSingularStringField(value: &self.quietHours) }()
+      case 14: try { try decoder.decodeSingularBoolField(value: &self.onboarded) }()
+      case 16: try { try decoder.decodeSingularMessageField(value: &self._network) }()
+      case 17: try { try decoder.decodeSingularStringField(value: &self.agentMode) }()
+      case 18: try { try decoder.decodeSingularStringField(value: &self.inbound) }()
+      default: break
       }
     }
   }
 
   public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
-    try withExtendedLifetime(_storage) { (_storage: _StorageClass) in
-      // The use of inline closures is to circumvent an issue where the compiler
-      // allocates stack space for every if/case branch local when no optimizations
-      // are enabled. https://github.com/apple/swift-protobuf/issues/1034 and
-      // https://github.com/apple/swift-protobuf/issues/1182
-      if !_storage._coordinatorHosts.isEmpty {
-        try visitor.visitRepeatedMessageField(value: _storage._coordinatorHosts, fieldNumber: 1)
-      }
-      if _storage._maxParallelPerSubscription != 0 {
-        try visitor.visitSingularInt32Field(value: _storage._maxParallelPerSubscription, fieldNumber: 2)
-      }
-      if _storage._dailySpendCapUsd.bitPattern != 0 {
-        try visitor.visitSingularDoubleField(value: _storage._dailySpendCapUsd, fieldNumber: 3)
-      }
-      if !_storage._timeZone.isEmpty {
-        try visitor.visitSingularStringField(value: _storage._timeZone, fieldNumber: 4)
-      }
-      if !_storage._defaultWorkerModel.isEmpty {
-        try visitor.visitSingularStringField(value: _storage._defaultWorkerModel, fieldNumber: 5)
-      }
-      if _storage._switchOnLimit != false {
-        try visitor.visitSingularBoolField(value: _storage._switchOnLimit, fieldNumber: 6)
-      }
-      if _storage._switchBackAfterReset != false {
-        try visitor.visitSingularBoolField(value: _storage._switchBackAfterReset, fieldNumber: 7)
-      }
-      if !_storage._briefTime.isEmpty {
-        try visitor.visitSingularStringField(value: _storage._briefTime, fieldNumber: 8)
-      }
-      if !_storage._briefTopics.isEmpty {
-        try visitor.visitRepeatedStringField(value: _storage._briefTopics, fieldNumber: 9)
-      }
-      if !_storage._approveProdWith.isEmpty {
-        try visitor.visitSingularStringField(value: _storage._approveProdWith, fieldNumber: 10)
-      }
-      if _storage._approvalsOnPhone != false {
-        try visitor.visitSingularBoolField(value: _storage._approvalsOnPhone, fieldNumber: 11)
-      }
-      if !_storage._quietHours.isEmpty {
-        try visitor.visitSingularStringField(value: _storage._quietHours, fieldNumber: 12)
-      }
-      if !_storage._envDefaults.isEmpty {
-        try visitor.visitMapField(fieldType: SwiftProtobuf._ProtobufMap<SwiftProtobuf.ProtobufString,SwiftProtobuf.ProtobufString>.self, value: _storage._envDefaults, fieldNumber: 13)
-      }
-      if _storage._onboarded != false {
-        try visitor.visitSingularBoolField(value: _storage._onboarded, fieldNumber: 14)
-      }
-      if !_storage._envInbound.isEmpty {
-        try visitor.visitMapField(fieldType: SwiftProtobuf._ProtobufMap<SwiftProtobuf.ProtobufString,SwiftProtobuf.ProtobufString>.self, value: _storage._envInbound, fieldNumber: 15)
-      }
-      try { if let v = _storage._network {
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 16)
-      } }()
+    // The use of inline closures is to circumvent an issue where the compiler
+    // allocates stack space for every if/case branch local when no optimizations
+    // are enabled. https://github.com/apple/swift-protobuf/issues/1034 and
+    // https://github.com/apple/swift-protobuf/issues/1182
+    if !self.coordinatorHosts.isEmpty {
+      try visitor.visitRepeatedMessageField(value: self.coordinatorHosts, fieldNumber: 1)
+    }
+    if self.maxParallelPerSubscription != 0 {
+      try visitor.visitSingularInt32Field(value: self.maxParallelPerSubscription, fieldNumber: 2)
+    }
+    if self.dailySpendCapUsd.bitPattern != 0 {
+      try visitor.visitSingularDoubleField(value: self.dailySpendCapUsd, fieldNumber: 3)
+    }
+    if !self.timeZone.isEmpty {
+      try visitor.visitSingularStringField(value: self.timeZone, fieldNumber: 4)
+    }
+    if !self.defaultWorkerModel.isEmpty {
+      try visitor.visitSingularStringField(value: self.defaultWorkerModel, fieldNumber: 5)
+    }
+    if self.switchOnLimit != false {
+      try visitor.visitSingularBoolField(value: self.switchOnLimit, fieldNumber: 6)
+    }
+    if self.switchBackAfterReset != false {
+      try visitor.visitSingularBoolField(value: self.switchBackAfterReset, fieldNumber: 7)
+    }
+    if !self.briefTime.isEmpty {
+      try visitor.visitSingularStringField(value: self.briefTime, fieldNumber: 8)
+    }
+    if !self.briefTopics.isEmpty {
+      try visitor.visitRepeatedStringField(value: self.briefTopics, fieldNumber: 9)
+    }
+    if self.approvalsOnPhone != false {
+      try visitor.visitSingularBoolField(value: self.approvalsOnPhone, fieldNumber: 11)
+    }
+    if !self.quietHours.isEmpty {
+      try visitor.visitSingularStringField(value: self.quietHours, fieldNumber: 12)
+    }
+    if self.onboarded != false {
+      try visitor.visitSingularBoolField(value: self.onboarded, fieldNumber: 14)
+    }
+    try { if let v = self._network {
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 16)
+    } }()
+    if !self.agentMode.isEmpty {
+      try visitor.visitSingularStringField(value: self.agentMode, fieldNumber: 17)
+    }
+    if !self.inbound.isEmpty {
+      try visitor.visitSingularStringField(value: self.inbound, fieldNumber: 18)
     }
     try unknownFields.traverse(visitor: &visitor)
   }
 
   public static func ==(lhs: Protocol_V1_Settings, rhs: Protocol_V1_Settings) -> Bool {
-    if lhs._storage !== rhs._storage {
-      let storagesAreEqual: Bool = withExtendedLifetime((lhs._storage, rhs._storage)) { (_args: (_StorageClass, _StorageClass)) in
-        let _storage = _args.0
-        let rhs_storage = _args.1
-        if _storage._coordinatorHosts != rhs_storage._coordinatorHosts {return false}
-        if _storage._maxParallelPerSubscription != rhs_storage._maxParallelPerSubscription {return false}
-        if _storage._dailySpendCapUsd != rhs_storage._dailySpendCapUsd {return false}
-        if _storage._timeZone != rhs_storage._timeZone {return false}
-        if _storage._defaultWorkerModel != rhs_storage._defaultWorkerModel {return false}
-        if _storage._switchOnLimit != rhs_storage._switchOnLimit {return false}
-        if _storage._switchBackAfterReset != rhs_storage._switchBackAfterReset {return false}
-        if _storage._briefTime != rhs_storage._briefTime {return false}
-        if _storage._briefTopics != rhs_storage._briefTopics {return false}
-        if _storage._approveProdWith != rhs_storage._approveProdWith {return false}
-        if _storage._approvalsOnPhone != rhs_storage._approvalsOnPhone {return false}
-        if _storage._quietHours != rhs_storage._quietHours {return false}
-        if _storage._envDefaults != rhs_storage._envDefaults {return false}
-        if _storage._onboarded != rhs_storage._onboarded {return false}
-        if _storage._envInbound != rhs_storage._envInbound {return false}
-        if _storage._network != rhs_storage._network {return false}
-        return true
-      }
-      if !storagesAreEqual {return false}
-    }
+    if lhs.coordinatorHosts != rhs.coordinatorHosts {return false}
+    if lhs.maxParallelPerSubscription != rhs.maxParallelPerSubscription {return false}
+    if lhs.dailySpendCapUsd != rhs.dailySpendCapUsd {return false}
+    if lhs.timeZone != rhs.timeZone {return false}
+    if lhs.defaultWorkerModel != rhs.defaultWorkerModel {return false}
+    if lhs.switchOnLimit != rhs.switchOnLimit {return false}
+    if lhs.switchBackAfterReset != rhs.switchBackAfterReset {return false}
+    if lhs.briefTime != rhs.briefTime {return false}
+    if lhs.briefTopics != rhs.briefTopics {return false}
+    if lhs.approvalsOnPhone != rhs.approvalsOnPhone {return false}
+    if lhs.quietHours != rhs.quietHours {return false}
+    if lhs.onboarded != rhs.onboarded {return false}
+    if lhs._network != rhs._network {return false}
+    if lhs.agentMode != rhs.agentMode {return false}
+    if lhs.inbound != rhs.inbound {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }
@@ -861,7 +742,7 @@ nonisolated extension Protocol_V1_BackupRestore: SwiftProtobuf.Message, SwiftPro
 
 nonisolated extension Protocol_V1_NetworkSettings: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".NetworkSettings"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}blocked\0\u{3}listed_only\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}blocked\0\u{4}\u{2}only_listed_hosts\0\u{b}listed_only\0\u{c}\u{2}\u{1}")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -870,7 +751,7 @@ nonisolated extension Protocol_V1_NetworkSettings: SwiftProtobuf.Message, SwiftP
       // enabled. https://github.com/apple/swift-protobuf/issues/1034
       switch fieldNumber {
       case 1: try { try decoder.decodeRepeatedStringField(value: &self.blocked) }()
-      case 2: try { try decoder.decodeMapField(fieldType: SwiftProtobuf._ProtobufMap<SwiftProtobuf.ProtobufString,SwiftProtobuf.ProtobufBool>.self, value: &self.listedOnly) }()
+      case 3: try { try decoder.decodeSingularBoolField(value: &self.onlyListedHosts) }()
       default: break
       }
     }
@@ -880,15 +761,15 @@ nonisolated extension Protocol_V1_NetworkSettings: SwiftProtobuf.Message, SwiftP
     if !self.blocked.isEmpty {
       try visitor.visitRepeatedStringField(value: self.blocked, fieldNumber: 1)
     }
-    if !self.listedOnly.isEmpty {
-      try visitor.visitMapField(fieldType: SwiftProtobuf._ProtobufMap<SwiftProtobuf.ProtobufString,SwiftProtobuf.ProtobufBool>.self, value: self.listedOnly, fieldNumber: 2)
+    if self.onlyListedHosts != false {
+      try visitor.visitSingularBoolField(value: self.onlyListedHosts, fieldNumber: 3)
     }
     try unknownFields.traverse(visitor: &visitor)
   }
 
   public static func ==(lhs: Protocol_V1_NetworkSettings, rhs: Protocol_V1_NetworkSettings) -> Bool {
     if lhs.blocked != rhs.blocked {return false}
-    if lhs.listedOnly != rhs.listedOnly {return false}
+    if lhs.onlyListedHosts != rhs.onlyListedHosts {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }

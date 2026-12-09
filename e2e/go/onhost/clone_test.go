@@ -74,7 +74,7 @@ func cloneFollows(t *testing.T, onHost bool) {
 	stack.Eventually(t, 60*time.Second, "the fetch", func() bool { return strings.HasPrefix(origin(clone), "Second\n") })
 
 	// The project moves to the other computer, and its next turn makes the clone there.
-	upd := &pb.ProjectUpdate{Id: pr.Id, Name: pr.Name, Env: pr.Env, SessionVisibility: pr.SessionVisibility, CoordinatorMachine: machines["second"]}
+	upd := &pb.ProjectUpdate{Id: pr.Id, Name: pr.Name, SessionVisibility: pr.SessionVisibility, CoordinatorMachine: machines["second"]}
 	app.Do(&pb.Request_ProjectUpdate{ProjectUpdate: upd})
 	if onHost {
 		stack.Eventually(t, 90*time.Second, "the project on the other computer", func() bool {

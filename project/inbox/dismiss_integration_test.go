@@ -15,7 +15,7 @@ import (
 
 func TestDeletingAQuestionClosesItEverywhereAndTellsTheThread(t *testing.T) {
 	t.Parallel()
-	k := newStack(t, "dev", false, Config{})
+	k := newStack(t, Config{})
 	ctx := context.Background()
 	q, err := k.s.AskQuestion(ctx, &pb.Question{Project: "p1", Thread: "thr_1", From: "agent", Items: colour()}, "run_1", "")
 	if err != nil {
@@ -47,14 +47,14 @@ func TestDeletingAQuestionClosesItEverywhereAndTellsTheThread(t *testing.T) {
 
 func TestDeletingAQuestionNobodyHasIsNotFound(t *testing.T) {
 	t.Parallel()
-	k := newStack(t, "dev", false, Config{})
+	k := newStack(t, Config{})
 	err := k.s.AnswerQuestion(context.Background(), ada, &pb.QuestionAnswer{Id: "q_nobody", Dismiss: true})
 	wantCode(t, err, "not_found")
 }
 
 func TestDeletingTheCoordinatorsQuestionWakesIt(t *testing.T) {
 	t.Parallel()
-	k := newStack(t, "dev", false, Config{})
+	k := newStack(t, Config{})
 	ctx := context.Background()
 	q, err := k.s.AskQuestion(ctx, &pb.Question{Project: "p1", From: "coordinator", Text: "Ship today?"}, "", "")
 	if err != nil {
@@ -81,7 +81,7 @@ func TestDeletingTheCoordinatorsQuestionWakesIt(t *testing.T) {
 
 func TestDeletingAConfirmationDeniesItsStep(t *testing.T) {
 	t.Parallel()
-	k := newStack(t, "dev", false, Config{})
+	k := newStack(t, Config{})
 	ctx := context.Background()
 	ch := k.askAsync(&pb.Approval{Action: "shell", Detail: "npm publish"})
 	ap := k.pending(t)[0]
@@ -102,7 +102,7 @@ func TestDeletingAConfirmationDeniesItsStep(t *testing.T) {
 
 func TestAskUserHearsADeletedQuestionAtOnce(t *testing.T) {
 	t.Parallel()
-	k := newStack(t, "dev", false, Config{QuestionWait: time.Minute})
+	k := newStack(t, Config{QuestionWait: time.Minute})
 	ctx := context.Background()
 	type result struct {
 		out string

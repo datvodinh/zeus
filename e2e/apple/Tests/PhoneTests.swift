@@ -30,7 +30,6 @@ final class OnboardingTests: AppCase {
         XCTAssertTrue(cmd.label.contains("install.sh"), cmd.label)
         try await broker.pair(cmd.label, name: "linux-02", scenario: Scenarios.worker)
         see(el("approve-machine"), 90)
-        segment("Dev")
         tap("approve-agents")
         see(el("approve-agents-page"))
         XCTAssertTrue(el("approve-add").isHittable, "the buttons stay through the push to Agents")
@@ -313,18 +312,13 @@ final class ThreadTests: AppCase {
 }
 
 final class SettingsTests: AppCase {
-    func testAccountSavesFaceIDAndTextSizeAndTheMachinesTabShowsMachinesAgentsAndCredentials() async throws {
+    func testAccountTextSizeAndTheMachinesTabShowsMachinesAgentsAndCredentials() async throws {
         try XCTSkipIf(wide)
         _ = try await broker.project("Billing web")
         try await broker.machine("linux-02")
         try await launch()
         openSettings()
         see(text("Dana"))
-        let faceID = el("face-id-prod")
-        see(faceID)
-        XCTAssertEqual(faceID.value as? String, "1")
-        faceID.switches.firstMatch.exists ? faceID.switches.firstMatch.tap() : faceID.tap()
-        try await eventually("approve production without Face ID") { try await broker.settings()["approveProdWith"] as? String == "hold" }
         let size = el("text-size")
         see(size)
         XCTAssertEqual(size.value as? String, "2 of 5")
@@ -357,7 +351,7 @@ final class SettingsTests: AppCase {
 }
 
 final class MachinesTests: AppCase {
-    func testAddAMachineApproveItInStagingAndItShowsReady() async throws {
+    func testAddAMachineApproveItAndItShowsReady() async throws {
         try XCTSkipIf(wide)
         try await broker.onboarded()
         try await launch()
@@ -367,21 +361,16 @@ final class MachinesTests: AppCase {
         see(cmd)
         try await broker.pair(cmd.label, name: "linux-03")
         see(el("approve-machine"), 90)
-        segment("Staging")
         tap("approve-agents")
         see(el("approve-agents-page"))
         XCTAssertTrue(el("approve-add").isHittable, "the buttons stay through the push to Agents")
         tap("agents-back")
         see(el("approve-machine"))
         tap("approve-add")
-        try await eventually("approved in staging") {
-            try await broker.machines().contains { $0["status"] as? String == "approved" && $0["env"] as? String == "staging" }
-        }
+        try await eventually("approved") { try await broker.machines().contains { $0["status"] as? String == "approved" } }
         see(el("machine-card"), 30)
         tap("machine-card")
         tap("machine-details")
-        see(el("machine-env"))
-        see(text("Staging"))
         tap("details-screen")
         see(el("desktop-sandbox"), 30)
     }
@@ -451,7 +440,7 @@ final class CredentialsTests: AppCase {
         if back.exists { back.tap() }
         see(el("credential-row"))
         try await eventually("the variable is stored") {
-            try await broker.credentials().contains { $0["name"] as? String == "DEPLOY_TOKEN" && $0["kind"] as? String == "env_var" && $0["env"] as? String == "dev" }
+            try await broker.credentials().contains { $0["name"] as? String == "DEPLOY_TOKEN" && $0["kind"] as? String == "env_var" }
         }
     }
 }

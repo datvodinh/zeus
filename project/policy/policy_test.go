@@ -8,15 +8,11 @@ import (
 
 func TestModeFallsBackToAuto(t *testing.T) {
 	t.Parallel()
-	modes := map[string]string{"dev": "ask_installs", "staging": "ask_every", "prod": "ask_risky", "x": ""}
-	want := map[string]string{"dev": "ask_installs", "staging": "ask_every", "prod": "auto", "x": "auto", "missing": "auto"}
-	for env, w := range want {
-		if got := Mode(modes, env); got != w {
-			t.Errorf("Mode(%q) = %q, want %q", env, got, w)
+	want := map[string]string{"ask_installs": "ask_installs", "ask_every": "ask_every", "ask_risky": "auto", "": "auto", "x": "auto"}
+	for mode, w := range want {
+		if got := Mode(mode); got != w {
+			t.Errorf("Mode(%q) = %q, want %q", mode, got, w)
 		}
-	}
-	if got := Mode(nil, "dev"); got != "auto" {
-		t.Errorf("Mode(nil) = %q, want auto", got)
 	}
 }
 
@@ -30,27 +26,26 @@ func TestDefaultsDecide(t *testing.T) {
 		risk   string
 		note   string
 	}{
-		{"a shell command just runs", Request{Env: "dev", Action: "shell", Detail: "go test ./..."}, Allow, "medium", ""},
-		{"an install just runs in auto", Request{Env: "dev", Action: "shell", Detail: "npm install left-pad"}, Allow, "medium", ""},
-		{"reading a file is allowed by rule", Request{Env: "dev", Action: "file_read", Detail: "/etc/hosts"}, Allow, "low", ""},
-		{"writing a file", Request{Env: "dev", Action: "file_write", Detail: "a.txt"}, Allow, "medium", ""},
-		{"rm -rf / is blocked", Request{Env: "dev", Action: "shell", Detail: "rm -rf /"}, Deny, "high", "destructive"},
-		{"rm -rf of home is blocked", Request{Env: "dev", Action: "shell", Detail: "  rm -rf ~/work "}, Deny, "high", "destructive"},
-		{"a force push is blocked", Request{Env: "dev", Action: "push", Detail: "git push --force origin feature"}, Deny, "high", "destructive"},
-		{"a short force push is blocked", Request{Env: "dev", Action: "shell", Detail: "git push -f"}, Deny, "high", "destructive"},
-		{"dd onto a device is blocked", Request{Env: "dev", Action: "shell", Detail: "dd if=/dev/zero of=/dev/sda"}, Deny, "high", "destructive"},
-		{"the metadata address is blocked", Request{Env: "dev", Action: "network", Host: "169.254.169.254"}, Deny, "high", "blocked host"},
-		{"the metadata name is blocked", Request{Env: "dev", Action: "network", Host: "metadata.google.internal"}, Deny, "high", "blocked host"},
-		{"any other host is reached", Request{Env: "dev", Action: "network", Host: "example.com"}, Allow, "medium", ""},
-		{"a production deploy asks", Request{Env: "prod", Action: "shell", Detail: "kubectl apply -f app.yaml"}, Ask, "high", "production: deploys"},
-		{"a dev deploy just runs", Request{Env: "dev", Action: "shell", Detail: "kubectl apply -f app.yaml"}, Allow, "medium", ""},
-		{"a production capability write asks", Request{Env: "prod", Action: "capability", Write: true}, Ask, "high", "production: capability writes"},
-		{"a production capability read runs", Request{Env: "prod", Action: "capability"}, Allow, "high", ""},
-		{"publishing asks", Request{Env: "dev", Action: "shell", Detail: "npm publish"}, Ask, "medium", "publishing"},
-		{"a push to main asks", Request{Env: "dev", Action: "push", Detail: "git push origin main"}, Ask, "high", "publishing"},
-		{"a push to a branch runs", Request{Env: "dev", Action: "push", Detail: "git push origin feature"}, Allow, "high", ""},
-		{"a computer action is high risk", Request{Env: "dev", Action: "cu_action:click"}, Allow, "high", ""},
-		{"spending is high risk", Request{Env: "dev", Action: "spend"}, Allow, "high", ""},
+		{"a shell command just runs", Request{Action: "shell", Detail: "go test ./..."}, Allow, "medium", ""},
+		{"an install just runs in auto", Request{Action: "shell", Detail: "npm install left-pad"}, Allow, "medium", ""},
+		{"reading a file is allowed by rule", Request{Action: "file_read", Detail: "/etc/hosts"}, Allow, "low", ""},
+		{"writing a file", Request{Action: "file_write", Detail: "a.txt"}, Allow, "medium", ""},
+		{"rm -rf / is blocked", Request{Action: "shell", Detail: "rm -rf /"}, Deny, "high", "destructive"},
+		{"rm -rf of home is blocked", Request{Action: "shell", Detail: "  rm -rf ~/work "}, Deny, "high", "destructive"},
+		{"a force push is blocked", Request{Action: "push", Detail: "git push --force origin feature"}, Deny, "high", "destructive"},
+		{"a short force push is blocked", Request{Action: "shell", Detail: "git push -f"}, Deny, "high", "destructive"},
+		{"dd onto a device is blocked", Request{Action: "shell", Detail: "dd if=/dev/zero of=/dev/sda"}, Deny, "high", "destructive"},
+		{"the metadata address is blocked", Request{Action: "network", Host: "169.254.169.254"}, Deny, "high", "blocked host"},
+		{"the metadata name is blocked", Request{Action: "network", Host: "metadata.google.internal"}, Deny, "high", "blocked host"},
+		{"any other host is reached", Request{Action: "network", Host: "example.com"}, Allow, "medium", ""},
+		{"a deploy just runs", Request{Action: "shell", Detail: "kubectl apply -f app.yaml"}, Allow, "medium", ""},
+		{"a capability write asks", Request{Action: "capability", Write: true}, Ask, "low", "capability writes"},
+		{"a capability read runs", Request{Action: "capability"}, Allow, "low", ""},
+		{"publishing asks", Request{Action: "shell", Detail: "npm publish"}, Ask, "medium", "publishing"},
+		{"a push to main asks", Request{Action: "push", Detail: "git push origin main"}, Ask, "high", "publishing"},
+		{"a push to a branch runs", Request{Action: "push", Detail: "git push origin feature"}, Allow, "high", ""},
+		{"a computer action is high risk", Request{Action: "cu_action:click"}, Allow, "high", ""},
+		{"spending is high risk", Request{Action: "spend"}, Allow, "high", ""},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
@@ -95,47 +90,50 @@ func TestDecideOrder(t *testing.T) {
 	}
 }
 
-func TestForModesAsksPerEnvironment(t *testing.T) {
+func TestForModeAsksByTheMode(t *testing.T) {
 	t.Parallel()
-	rules := ForModes(map[string]string{"dev": "ask_installs", "staging": "ask_every"}, Network{})
+	installs, every := ForMode("ask_installs", Network{}), ForMode("ask_every", Network{})
 	cases := []struct {
 		name   string
+		rules  []Rule
 		req    Request
 		effect Effect
 	}{
-		{"an install asks in ask_installs", Request{Env: "dev", Action: "shell", Detail: "pnpm add zod"}, Ask},
-		{"sudo asks in ask_installs", Request{Env: "dev", Action: "shell", Detail: "sudo ls"}, Ask},
-		{"a deploy asks in ask_installs", Request{Env: "dev", Action: "shell", Detail: "fly deploy"}, Ask},
-		{"other commands run in ask_installs", Request{Env: "dev", Action: "shell", Detail: "ls -la"}, Allow},
-		{"every step asks in ask_every", Request{Env: "staging", Action: "shell", Detail: "ls"}, Ask},
-		{"a file write asks in ask_every", Request{Env: "staging", Action: "file_write", Detail: "a"}, Ask},
-		{"reading still runs in ask_every", Request{Env: "staging", Action: "file_read", Detail: "a"}, Allow},
-		{"a connection is never a card", Request{Env: "staging", Action: "network", Host: "example.com"}, Allow},
-		{"prod stays auto", Request{Env: "prod", Action: "shell", Detail: "npm install"}, Allow},
+		{"an install asks in ask_installs", installs, Request{Action: "shell", Detail: "pnpm add zod"}, Ask},
+		{"sudo asks in ask_installs", installs, Request{Action: "shell", Detail: "sudo ls"}, Ask},
+		{"a deploy asks in ask_installs", installs, Request{Action: "shell", Detail: "fly deploy"}, Ask},
+		{"other commands run in ask_installs", installs, Request{Action: "shell", Detail: "ls -la"}, Allow},
+		{"every step asks in ask_every", every, Request{Action: "shell", Detail: "ls"}, Ask},
+		{"a file write asks in ask_every", every, Request{Action: "file_write", Detail: "a"}, Ask},
+		{"reading still runs in ask_every", every, Request{Action: "file_read", Detail: "a"}, Allow},
+		{"a connection is never a card", every, Request{Action: "network", Host: "example.com"}, Allow},
+		{"auto just runs", Defaults(), Request{Action: "shell", Detail: "npm install"}, Allow},
 	}
 	for _, c := range cases {
-		if got := Decide(rules, c.req); got.Effect != c.effect {
+		if got := Decide(c.rules, c.req); got.Effect != c.effect {
 			t.Errorf("%s: Decide = %s, want %s", c.name, got.Effect, c.effect)
 		}
 	}
 }
 
-func TestForModesNetworkSettings(t *testing.T) {
+func TestForModeNetworkSettings(t *testing.T) {
 	t.Parallel()
-	rules := ForModes(nil, Network{Blocked: []string{"*.evil.test"}, ListedOnly: map[string]bool{"prod": true}})
+	open := ForMode("", Network{Blocked: []string{"*.evil.test"}})
+	listed := ForMode("", Network{Blocked: []string{"*.evil.test"}, ListedOnly: true})
 	cases := []struct {
 		name   string
+		rules  []Rule
 		req    Request
 		effect Effect
 	}{
-		{"a blocked host is refused", Request{Env: "dev", Action: "network", Host: "a.evil.test"}, Deny},
-		{"a listed host is reached in a listed-only env", Request{Env: "prod", Action: "network", Host: "api.github.com", EgressAllowlist: []string{"*.github.com"}}, Allow},
-		{"an unlisted host is refused in a listed-only env", Request{Env: "prod", Action: "network", Host: "example.com", EgressAllowlist: []string{"*.github.com"}}, Deny},
-		{"an unlisted host is reached elsewhere", Request{Env: "dev", Action: "network", Host: "example.com", EgressAllowlist: []string{"*.github.com"}}, Allow},
-		{"a blocked host stays blocked even when listed", Request{Env: "prod", Action: "network", Host: "a.evil.test", EgressAllowlist: []string{"a.evil.test"}}, Deny},
+		{"a blocked host is refused", open, Request{Action: "network", Host: "a.evil.test"}, Deny},
+		{"a listed host is reached with only listed hosts", listed, Request{Action: "network", Host: "api.github.com", EgressAllowlist: []string{"*.github.com"}}, Allow},
+		{"an unlisted host is refused with only listed hosts", listed, Request{Action: "network", Host: "example.com", EgressAllowlist: []string{"*.github.com"}}, Deny},
+		{"an unlisted host is reached otherwise", open, Request{Action: "network", Host: "example.com", EgressAllowlist: []string{"*.github.com"}}, Allow},
+		{"a blocked host stays blocked even when listed", listed, Request{Action: "network", Host: "a.evil.test", EgressAllowlist: []string{"a.evil.test"}}, Deny},
 	}
 	for _, c := range cases {
-		if got := Decide(rules, c.req); got.Effect != c.effect {
+		if got := Decide(c.rules, c.req); got.Effect != c.effect {
 			t.Errorf("%s: Decide = %s, want %s", c.name, got.Effect, c.effect)
 		}
 	}
@@ -146,7 +144,7 @@ func TestForModesNetworkSettings(t *testing.T) {
 
 func TestRuleFields(t *testing.T) {
 	t.Parallel()
-	base := Request{Project: "p1", Env: "dev", Action: "shell", Detail: "make build", Harness: "codex", NowMs: 1000, Cwd: "/w/t1", Worktree: "/w/t1"}
+	base := Request{Project: "p1", Action: "shell", Detail: "make build", Harness: "codex", NowMs: 1000, Cwd: "/w/t1", Worktree: "/w/t1"}
 	with := func(edit func(*Request)) Request {
 		q := base
 		edit(&q)
@@ -166,8 +164,6 @@ func TestRuleFields(t *testing.T) {
 		{"expiry is skipped without a clock", Rule{ExpiresMs: 1}, with(func(q *Request) { q.NowMs = 0 }), true},
 		{"harness scope", Rule{Harness: []string{"codex"}}, base, true},
 		{"another harness", Rule{Harness: []string{"claude-code"}}, base, false},
-		{"env", Rule{Env: []string{"staging", "dev"}}, base, true},
-		{"another env", Rule{Env: []string{"prod"}}, base, false},
 		{"action", Rule{Action: []string{"shell"}}, base, true},
 		{"another action", Rule{Action: []string{"push"}}, base, false},
 		{"an action family", Rule{Action: []string{"cu_action"}}, with(func(q *Request) { q.Action = "cu_action:send" }), true},
@@ -269,12 +265,12 @@ func TestPattern(t *testing.T) {
 		req  Request
 		want string
 	}{
-		{Request{Env: "dev", Action: "shell", Detail: "npm install left-pad"}, "dev|shell|npm install*"},
-		{Request{Env: "dev", Action: "shell", Detail: "  ls -la /tmp "}, "dev|shell|ls*"},
-		{Request{Env: "dev", Action: "shell", Detail: "make"}, "dev|shell|make*"},
-		{Request{Env: "prod", Action: "shell", Detail: ""}, "prod|shell|"},
-		{Request{Env: "dev", Action: "file_write", Detail: " src/a.go "}, "dev|file_write|src/a.go"},
-		{Request{Action: "network", Detail: "example.com"}, "|network|example.com"},
+		{Request{Action: "shell", Detail: "npm install left-pad"}, "shell|npm install*"},
+		{Request{Action: "shell", Detail: "  ls -la /tmp "}, "shell|ls*"},
+		{Request{Action: "shell", Detail: "make"}, "shell|make*"},
+		{Request{Action: "shell", Detail: ""}, "shell|"},
+		{Request{Action: "file_write", Detail: " src/a.go "}, "file_write|src/a.go"},
+		{Request{Action: "network", Detail: "example.com"}, "network|example.com"},
 	}
 	for _, c := range cases {
 		if got := Pattern(c.req); got != c.want {
@@ -285,25 +281,20 @@ func TestPattern(t *testing.T) {
 
 func TestASavedPatternMatchesTheRequestsItCollapses(t *testing.T) {
 	t.Parallel()
-	q := Request{Env: "dev", Action: "shell", Detail: "npm install left-pad"}
-	_, _, glob := cut3(Pattern(q))
+	q := Request{Action: "shell", Detail: "npm install left-pad"}
+	_, glob, _ := strings.Cut(Pattern(q), "|")
 	saved := []Rule{{Effect: Deny, Action: []string{"shell"}, Cmd: glob}}
-	if Decide(saved, Request{Env: "dev", Action: "shell", Detail: "npm install zod"}).Effect != Deny {
+	if Decide(saved, Request{Action: "shell", Detail: "npm install zod"}).Effect != Deny {
 		t.Error("the saved pattern does not match another install")
 	}
-	if Decide(saved, Request{Env: "dev", Action: "shell", Detail: "npm publish"}).Effect == Deny {
+	if Decide(saved, Request{Action: "shell", Detail: "npm publish"}).Effect == Deny {
 		t.Error("the saved pattern matches a different subcommand")
 	}
 }
 
-func cut3(s string) (a, b, c string) {
-	p := strings.SplitN(s, "|", 3)
-	return p[0], p[1], p[2]
-}
-
 func TestRuleJSONRoundTripsAndRefusesGarbage(t *testing.T) {
 	t.Parallel()
-	in := Rule{Effect: Allow, Env: []string{"dev"}, Action: []string{"shell"}, Cmd: "npm *", Project: "p1", ID: "r1", ExpiresMs: 5, Firm: true}
+	in := Rule{Effect: Allow, Action: []string{"shell"}, Cmd: "npm *", Project: "p1", ID: "r1", ExpiresMs: 5, Firm: true}
 	b, err := json.Marshal(in)
 	if err != nil {
 		t.Fatal(err)
@@ -315,10 +306,10 @@ func TestRuleJSONRoundTripsAndRefusesGarbage(t *testing.T) {
 	if out.Effect != in.Effect || out.Cmd != in.Cmd || out.Project != in.Project || out.ID != in.ID || out.ExpiresMs != 5 || !out.Firm {
 		t.Fatalf("round trip = %+v, want %+v", out, in)
 	}
-	if string(b) != `{"effect":"allow","env":["dev"],"action":["shell"],"cmd":"npm *","firm":true,"project":"p1","id":"r1","expiresMs":5}` {
+	if string(b) != `{"effect":"allow","action":["shell"],"cmd":"npm *","firm":true,"project":"p1","id":"r1","expiresMs":5}` {
 		t.Errorf("wire form changed: %s", b)
 	}
-	for _, bad := range []string{`{"effect":`, `{"env":"dev"}`, `[]`, `{"expiresMs":"soon"}`} {
+	for _, bad := range []string{`{"effect":`, `{"action":"shell"}`, `[]`, `{"expiresMs":"soon"}`} {
 		if err := json.Unmarshal([]byte(bad), &out); err == nil {
 			t.Errorf("Unmarshal(%s) succeeded", bad)
 		}

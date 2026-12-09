@@ -138,7 +138,7 @@ export class Broker {
         .replaceAll(/^-|-$/g, "") || "project";
     const repository = `acme/${slug}-${Math.random().toString(16).slice(2, 8)}`;
     const r = await this.do<{ project: { project: { id: string } } } & { project?: { id: string } }>({
-      projectCreate: { name, env: "dev", repository, makeRepository: true, ...extra },
+      projectCreate: { name, repository, makeRepository: true, ...extra },
     });
     const p = (r as unknown as { project: { project: { id: string } } }).project.project;
     return p.id;
@@ -185,11 +185,10 @@ export class Broker {
     await call(`/broker/${this.id}/machine/${machine}/touch`, { file });
   }
 
-  /** Creates a code, pairs a machine and approves it with the given environment. */
+  /** Creates a code, pairs a machine and approves it. */
   async machine(
     name: string,
     scenario = '{"rules":[]}',
-    env = "dev",
     apps: string[] = [],
     hostScripts = false,
     procEnv: string[] = [],
@@ -198,7 +197,7 @@ export class Broker {
     repos: string[] = [],
   ): Promise<string> {
     const role = commands ? "capability" : "computer";
-    const sc = await this.do<{ setupCode: { code: string } }>({ setupCodeCreate: { name, role, env } });
+    const sc = await this.do<{ setupCode: { code: string } }>({ setupCodeCreate: { name, role } });
     await this.pair(sc.setupCode.code, name, scenario, apps, procEnv, commands, repos);
     let id = "";
     for (let i = 0; i < 200 && !id; i++) {
@@ -208,14 +207,14 @@ export class Broker {
       id = ms.machines.machines?.find((m) => m.name === name)?.id ?? "";
       if (!id) await new Promise((r) => setTimeout(r, 100));
     }
-    await this.do({ machineDecide: { machine: id, decision: "approve", env, harnesses } });
+    await this.do({ machineDecide: { machine: id, decision: "approve", harnesses } });
     for (let i = 0; i < 200; i++) {
       const ms = await this.do<{ machines: { machines?: { name: string; online?: boolean }[] } }>({
         machineList: {},
       });
       if (ms.machines.machines?.find((m) => m.name === name)?.online) {
         if (hostScripts)
-          await this.do({ machineDecide: { machine: id, decision: "update", env, hostScripts: true } });
+          await this.do({ machineDecide: { machine: id, decision: "update", hostScripts: true } });
         return id;
       }
       await new Promise((r) => setTimeout(r, 150));
@@ -223,10 +222,10 @@ export class Broker {
     throw new Error(`${name} did not come online`);
   }
 
-  /** Pairs and approves a dev machine whose daemon offers an editor (a stand-in for VS Code's server). */
+  /** Pairs and approves a machine whose daemon offers an editor (a stand-in for VS Code's server). */
   async editorMachine(name: string): Promise<string> {
     const sc = await this.do<{ setupCode: { code: string } }>({
-      setupCodeCreate: { name, role: "computer", env: "dev" },
+      setupCodeCreate: { name, role: "computer" },
     });
     await call(`/broker/${this.id}/pair`, {
       code: sc.setupCode.code,
@@ -242,7 +241,7 @@ export class Broker {
       const m = await find();
       if (m && !approved) {
         await this.do({
-          machineDecide: { machine: m.id, decision: "approve", env: "dev", harnesses: ["claude-code"] },
+          machineDecide: { machine: m.id, decision: "approve", harnesses: ["claude-code"] },
         });
         approved = true;
       }

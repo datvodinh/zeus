@@ -24,7 +24,6 @@ import (
 // policyHost answers the node's questions about a call and records what it was asked and told.
 type policyHost struct {
 	fakeHost
-	env    string
 	deny   string
 	mu     sync.Mutex
 	audits []string
@@ -36,8 +35,6 @@ func (h *policyHost) Audit(_ context.Context, _, action string, _ any) {
 	defer h.mu.Unlock()
 	h.audits = append(h.audits, action)
 }
-
-func (h *policyHost) EnvOf(store.Thread) string { return h.env }
 
 func (h *policyHost) Approve(_ context.Context, _ store.Run, _ store.Thread, _ store.Machine, _ *pb.CapabilityCommand, call string, _ map[string]string, argv []string) (bool, string) {
 	h.mu.Lock()
@@ -82,20 +79,20 @@ var orders = &pb.CapabilityCommand{
 
 var refund = &pb.CapabilityCommand{Name: "refund", Write: true, Argv: []string{"refund"}}
 
-// newWorld has project p1 with a thread, an approved prod capability node "db" and a worker the thread runs on.
+// newWorld has project p1 with a thread, an approved capability node "db" and a worker the thread runs on.
 func newWorld(t *testing.T) *world {
 	t.Helper()
 	pool := dbtest.Pool(t)
-	h := &policyHost{env: "prod"}
+	h := &policyHost{}
 	h.commands = []*pb.CapabilityCommand{orders, refund}
 	w := &world{t: t, h: h, pool: pool, q: store.New(pool), online: computers.NewOnline()}
 	w.s = New(w.q, w.online, h)
 	w.exec(`INSERT INTO projects (id, name) VALUES ('p1', 'One')`)
-	w.exec(`INSERT INTO machines (id, name, role, env, public_key, status) VALUES
-		('m_db', 'db', 'capability', 'prod', 'k1', 'approved'),
-		('m_other', 'other', 'capability', 'prod', 'k2', 'approved'),
-		('m_new', 'new', 'capability', 'prod', 'k3', 'pending'),
-		('m_w', 'worker', 'code', 'dev', 'k4', 'approved')`)
+	w.exec(`INSERT INTO machines (id, name, role, public_key, status) VALUES
+		('m_db', 'db', 'capability', 'k1', 'approved'),
+		('m_other', 'other', 'capability', 'k2', 'approved'),
+		('m_new', 'new', 'capability', 'k3', 'pending'),
+		('m_w', 'worker', 'code', 'k4', 'approved')`)
 	w.exec(`INSERT INTO threads (id, project_id, title, goal, state) VALUES ('t1', 'p1', 'Check orders', 'g', 'working')`)
 	var err error
 	if w.thread, err = w.q.GetThread(context.Background(), "t1"); err != nil {
@@ -184,7 +181,6 @@ func TestCallRefusesBeforeAnythingRuns(t *testing.T) {
 		t.Error("a refused call reached the node")
 		return &pb.CapabilityResult{}
 	})
-	w.h.env = "dev"
 	cases := []struct {
 		name string
 		args map[string]any
@@ -196,7 +192,6 @@ func TestCallRefusesBeforeAnythingRuns(t *testing.T) {
 		{"a worker is no node", map[string]any{"node": "worker", "command": "orders"}, `no capability node "worker"`},
 		{"an unknown command", map[string]any{"node": "db", "command": "drop"}, `db has no command "drop"; it answers orders, refund`},
 		{"a node that is not text", map[string]any{"node": 7, "command": "orders"}, `no capability node ""`},
-		{"a write from another environment", map[string]any{"node": "db", "command": "refund"}, "a dev thread may only call read commands on a prod node"},
 		{"a missing argument", map[string]any{"node": "db", "command": "orders"}, "orders needs hours"},
 		{"an argument out of range", map[string]any{"node": "db", "command": "orders", "args": map[string]any{"hours": float64(99)}}, "hours is from 1 to 24"},
 		{"an argument of the wrong type", map[string]any{"node": "db", "command": "orders", "args": map[string]any{"hours": "soon"}}, "hours is a whole number"},
@@ -225,7 +220,6 @@ func TestCallRunsOnTheNodeAndRecordsIt(t *testing.T) {
 		got = run
 		return &pb.CapabilityResult{Rows: []string{"o1", "o2"}, Truncated: true}
 	})
-	w.h.env = "dev"
 	out := w.call(map[string]any{"node": "n_db", "command": " orders ", "args": map[string]any{"hours": float64(2), "state": "open"}})
 	if out["ok"] != true || out["node"] != "db" || out["call"] != `orders(hours: 2, state: "open")` || out["truncated"] != true || len(out["rows"].([]any)) != 2 {
 		t.Fatalf("answer = %v", out)

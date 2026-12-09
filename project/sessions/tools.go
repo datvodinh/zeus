@@ -36,9 +36,6 @@ func (s *Service) Tool(ctx context.Context, _ store.Run, t store.Thread, tool st
 				continue
 			}
 			c := s.card(ctx, o)
-			if e := str("env"); e != "" && c["env"] != e {
-				continue
-			}
 			if k := str("kind"); k != "" && c["kind"] != k {
 				continue
 			}
@@ -60,9 +57,6 @@ func (s *Service) Tool(ctx context.Context, _ store.Run, t store.Thread, tool st
 		}
 		if start == 0 && (str("kind") == "" || str("kind") == "capability") {
 			for _, m := range s.nodes.For(ctx, t) {
-				if e := str("env"); e != "" && m.Env != e {
-					continue
-				}
 				if q != "" && !strings.Contains(strings.ToLower(m.Name), q) {
 					continue
 				}
