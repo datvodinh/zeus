@@ -222,8 +222,8 @@ struct InboxCard: View {
                                 .buttonStyle(PillButtonStyle(kind: .glass, large: false, fill: true))
                                 .accessibilityIdentifier("row-deny")
                             Button(a.action == "peer_message" ? "Allow" : "Approve") { Decide.approve(a, model: model) }
-                            .buttonStyle(PillButtonStyle(kind: .approve, large: false, fill: true))
-                            .accessibilityIdentifier("row-approve")
+                                .buttonStyle(PillButtonStyle(kind: .approve, large: false, fill: true))
+                                .accessibilityIdentifier("row-approve")
                         }
                     }
                     .offlineDimmed()

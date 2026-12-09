@@ -233,10 +233,10 @@ struct ApprovalScreen: View {
                         .frame(maxWidth: wide ? 140 : .infinity)
                         .accessibilityIdentifier("deny")
                     Button("Approve") { approve(a) }
-                    .buttonStyle(.approveLarge)
-                    .frame(maxWidth: wide ? 240 : .infinity)
-                    .keyboardShortcut(.return, modifiers: .command)
-                    .accessibilityIdentifier("approve")
+                        .buttonStyle(.approveLarge)
+                        .frame(maxWidth: wide ? 240 : .infinity)
+                        .keyboardShortcut(.return, modifiers: .command)
+                        .accessibilityIdentifier("approve")
                 }
                 .frame(maxWidth: .infinity, alignment: wide ? .trailing : .center)
             }
