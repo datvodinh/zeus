@@ -18,7 +18,7 @@ final class MessagesTests: ShotCase {
         hold(mine)
         shot("HoldYourMessage")
         tap("react-0")
-        gone(el("hold-menu"))
+        gone(el("message-reply"))
         see(el("reaction"))
         shot("Reactions")
 
@@ -79,6 +79,6 @@ final class MessagesTests: ShotCase {
     private func hold(_ e: XCUIElement) {
         see(e)
         e.press(forDuration: 0.9)
-        see(el("hold-menu"))
+        see(el("message-reply"))
     }
 }

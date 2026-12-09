@@ -95,7 +95,7 @@ struct CoordinatorPage: View {
         } label: {
             Cell(m.name, sub: [Fmt.system(m.os), m.arch].filter { !$0.isEmpty }.joined(separator: " \u{00B7} ")) {
                 if going {
-                    ProgressView().controlSize(.small)
+                    Dots(size: 5)
                 } else if !m.online {
                     Text("Offline").foregroundStyle(Theme.text3)
                 }

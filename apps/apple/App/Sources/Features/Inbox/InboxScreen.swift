@@ -70,8 +70,8 @@ struct InboxScreen: View {
 }
 
 extension View {
-    /// Delete on the trailing swipe (a full swipe deletes, as in Mail), in red, and in the Mac's right-click menu. A
-    /// question closes without an answer, a step is denied; a sign-in has no Delete.
+    /// Delete on the trailing swipe (a full swipe deletes, as in Mail), in red, and in the hold menu (right-click on
+    /// the Mac). A question closes without an answer, a step is denied; a sign-in has no Delete.
     @ViewBuilder
     fileprivate func deletable(_ it: InboxItem, model: AppModel) -> some View {
         switch it {
@@ -90,11 +90,9 @@ extension View {
                 .tint(Theme.danger)
                 .accessibilityIdentifier(id)
         }
-        #if os(macOS)
-            .contextMenu {
-                Button(role: .destructive, action: delete) { Label("Delete", systemImage: "trash") }.accessibilityIdentifier("menu-\(id)")
-            }
-        #endif
+        .contextMenu {
+            Button(role: .destructive, action: delete) { Label("Delete", systemImage: "trash") }.accessibilityIdentifier("menu-\(id)")
+        }
     }
 }
 

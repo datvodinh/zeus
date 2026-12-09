@@ -91,7 +91,6 @@
             }
             .onChange(of: nav.lastProject) { _, p in lastProject = p ?? "" }
             .onChange(of: nav.pane) { _, on in paneOpen = on }
-            .holdLayer("chat")
             .modifier(RootSheets())
             .region("mac-window")
             .task(id: "inbox") { await client.watching([Streams.inbox]) }

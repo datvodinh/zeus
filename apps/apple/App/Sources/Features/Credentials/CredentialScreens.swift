@@ -151,7 +151,7 @@ struct CredentialDetailScreen: View {
             } else if creds != nil {
                 EmptyState(title: "")
             } else {
-                ProgressView()
+                Dots()
             }
         }
         .navigationTitle(creds?.first(where: { $0.key == key })?.name ?? "")

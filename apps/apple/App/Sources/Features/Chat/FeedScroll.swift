@@ -3,7 +3,8 @@ import CoreFFI
 import DesignSystem
 import SwiftUI
 
-/// A feed that keeps to the bottom while you're at the bottom.
+/// A feed that keeps to the bottom while you're at the bottom. Scrolled more than a screen's worth away, a glass arrow
+/// takes you back; new activity while you're away turns it into the New activity capsule.
 struct FeedScroll<Content: View, Top: View>: View {
     let last: String
     /// A thread starts at the top when it is short (live screen, Plan, transcript) and fades out under the pinned
@@ -15,6 +16,7 @@ struct FeedScroll<Content: View, Top: View>: View {
     @ViewBuilder var content: Content
     @ViewBuilder var header: (ScrollViewProxy) -> Top
     @State private var nearBottom = true
+    @State private var far = false
     @State private var fresh = false
 
     var body: some View {
@@ -28,6 +30,7 @@ struct FeedScroll<Content: View, Top: View>: View {
                 .padding(.top, fade ? Self.fadeHeight : 8)
                 .frame(maxWidth: Theme.mac ? 720 : .infinity)
                 .frame(maxWidth: .infinity)
+                .background { Color.clear.contentShape(Rectangle()).onTapGesture(perform: Keyboard.hide) }
             }
             .screen()
             .modifier(TopFade(on: fade, height: Self.fadeHeight))
@@ -40,6 +43,11 @@ struct FeedScroll<Content: View, Top: View>: View {
             } action: { _, near in
                 nearBottom = near
                 if near { fresh = false }
+            }
+            .onScrollGeometryChange(for: Bool.self) { g in
+                g.contentSize.height - g.visibleRect.maxY > max(240, g.containerSize.height * 0.6)
+            } action: { _, now in
+                withAnimation(.easeOut(duration: 0.2)) { far = now }
             }
             .onChange(of: last) { _, _ in
                 if nearBottom {
@@ -79,6 +87,21 @@ struct FeedScroll<Content: View, Top: View>: View {
                     .padding(.bottom, 12)
                     .transition(.opacity.combined(with: .scale(scale: 0.95)))
                     .accessibilityIdentifier("new-activity")
+                } else if far {
+                    Button {
+                        withAnimation(.spring(duration: 0.4)) { proxy.scrollTo("bottom", anchor: .bottom) }
+                    } label: {
+                        Image(systemName: "arrow.down")
+                            .font(.scaled(size: Theme.mac ? 13 : 16, weight: .semibold))
+                            .foregroundStyle(Theme.text)
+                            .frame(width: Theme.mac ? 30 : 40, height: Theme.mac ? 30 : 40)
+                            .glassEffect(Theme.glass.interactive(), in: .circle)
+                    }
+                    .buttonStyle(.plain)
+                    .padding(.bottom, 12)
+                    .transition(.opacity.combined(with: .scale(scale: 0.8)))
+                    .accessibilityLabel("Scroll to Bottom")
+                    .accessibilityIdentifier("scroll-to-bottom")
                 }
             }
         }

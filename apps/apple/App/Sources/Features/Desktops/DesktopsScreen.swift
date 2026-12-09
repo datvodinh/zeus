@@ -77,7 +77,7 @@ struct DesktopPicture: View {
                         .resizable().scaledToFit()
                         .accessibilityIdentifier(thumb ? "desktop-thumb" : "live-frame")
                 } else if desktop.state == "booting" || live {
-                    ProgressView().controlSize(.small)
+                    Dots(size: 5)
                 } else {
                     Image(systemName: locked ? "lock.fill" : "power")
                         .font(.scaled(size: 22, weight: .medium))

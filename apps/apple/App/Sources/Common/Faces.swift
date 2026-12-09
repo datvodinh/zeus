@@ -182,7 +182,7 @@ struct TerminalFace: View {
             .padding(.top, small ? 6 : 12)
             .padding(.bottom, small ? 4 : 10)
             if busy {
-                ProgressView().controlSize(.small).padding(10).accessibilityIdentifier("face-spin")
+                Dots(size: 5).padding(10).accessibilityIdentifier("face-spin")
             }
         }
         .background(Theme.bg2)
@@ -215,7 +215,7 @@ struct ThreadFace: View {
                 if !term.caption.isEmpty, thread.state != "done" {
                     TerminalFace(caption: term.caption, lines: term.lines, busy: thread.inTurn, small: true)
                 } else if thread.state == "working" {
-                    if thread.inTurn { ProgressView().controlSize(.small).frame(maxWidth: .infinity, maxHeight: .infinity) } else { Color.clear }
+                    if thread.inTurn { Dots(size: 5).frame(maxWidth: .infinity, maxHeight: .infinity) } else { Color.clear }
                 } else if thread.state == "needs_you" || thread.state == "failed" {
                     mark("exclamationmark")
                 } else {

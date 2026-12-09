@@ -40,7 +40,7 @@ struct FeedRowView: View {
                 let ref = MessageRef(stream: stream, id: id, text: text, mine: true, author: "You", project: project)
                 VStack(alignment: .trailing, spacing: 6) {
                     if !files.isEmpty { SentFiles(project: project, files: files) }
-                    if !text.isEmpty { YouBubble(text: text, marks: mk, ref: ref).holdable(ref, marks: mk) }
+                    if !text.isEmpty { YouBubble(text: text, marks: mk, ref: ref) }
                     if mk.hasLine { MarkLine(marks: mk, ref: ref) }
                 }
                 .frame(maxWidth: .infinity, alignment: .trailing)
@@ -60,6 +60,7 @@ struct FeedRowView: View {
                         }
                     }
                     .holdable(text.isEmpty ? nil : ref, marks: mk)
+                    .swipeReply(text.isEmpty ? nil : ref)
                     if !mk.chips.isEmpty { ReactionRow(marks: mk, ref: ref) }
                     if mk.hasLine { MarkLine(marks: mk, ref: ref, chips: false) }
                     OutputChips(outputs: outputs, project: project, inThread: inThread)
@@ -80,7 +81,7 @@ struct FeedRowView: View {
                 let ref = MessageRef(stream: stream, id: id, text: text, mine: true, author: "You", project: project)
                 VStack(alignment: .trailing, spacing: 6) {
                     if !quote.path.isEmpty { QuoteChip(path: quote.path, from: quote.startLine, to: quote.endLine) }
-                    YouBubble(text: text, marks: mk, ref: ref).holdable(ref, marks: mk)
+                    YouBubble(text: text, marks: mk, ref: ref)
                     if mk.hasLine { MarkLine(marks: mk, ref: ref) }
                 }
                 .frame(maxWidth: .infinity, alignment: .trailing)
@@ -94,6 +95,7 @@ struct FeedRowView: View {
                     StreamingText(text: text, streaming: marks.streaming && marks.streamingId == id, project: project)
                         .accessibilityIdentifier("agent-text")
                         .holdable(text.isEmpty ? nil : ref, marks: mk)
+                        .swipeReply(text.isEmpty ? nil : ref)
                     if !mk.chips.isEmpty { ReactionRow(marks: mk, ref: ref) }
                     if mk.hasLine { MarkLine(marks: mk, ref: ref, chips: false) }
                 }
@@ -255,6 +257,8 @@ struct YouBubble: View {
             .padding(.vertical, 11)
             .frame(minHeight: 51)
             .background(RoundedRectangle(cornerRadius: Theme.R.bubble, style: .continuous).fill(Theme.accent))
+            .messageMenu(ref, marks: marks)
+            .swipeReply(ref)
             .overlay(alignment: .bottomLeading) {
                 if let m = marks, let ref, !m.hasLine, !m.chips.isEmpty {
                     ReactionRow(marks: m, ref: ref, ring: Theme.bg)

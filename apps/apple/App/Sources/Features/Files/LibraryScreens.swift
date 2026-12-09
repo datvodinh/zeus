@@ -200,7 +200,7 @@ struct FilePreview: View {
                 } else if !err.isEmpty {
                     EmptyState(title: err)
                 } else {
-                    ProgressView()
+                    Dots()
                 }
             }
             .navigationTitle(url.lastPathComponent)

@@ -121,7 +121,6 @@ struct Composer: View {
             Quotes.shared.asked = ""
             focused = true
         }
-        .onChange(of: MessageActions.shared.held?.id) { _, now in if now != nil { focused = false } }
         .onChange(of: nav.current.count) { was, now in if now > was { focused = false } }
         .onChange(of: editing?.id) { _, now in
             if now != nil, let m = editing { text = m.text }

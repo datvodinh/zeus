@@ -155,7 +155,7 @@ struct AgentDetailScreen: View {
             } else if agents != nil {
                 EmptyState(title: "")
             } else {
-                ProgressView()
+                Dots()
             }
         }
         .task { agents = await loadAgents(client) }
