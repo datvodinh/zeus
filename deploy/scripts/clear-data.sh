@@ -10,7 +10,7 @@ if [ "${1:-}" != --yes ]; then
   [ "$answer" = yes ] || { echo "clear-data: nothing changed" && exit 1; }
 fi
 
-docker compose down
+[ ! -f .env ] || docker compose down
 stamp="$(date +%Y%m%d-%H%M%S)"
 # Postgres and others own their folders as other users, so the move runs as root in a container.
 docker run --rm -v "$PWD/volumes:/v" postgres:18 sh -c \

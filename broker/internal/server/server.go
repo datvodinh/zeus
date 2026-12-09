@@ -34,6 +34,17 @@ import (
 )
 
 // Config is the broker's runtime configuration.
+// TLS is the broker's own HTTPS (pkg/certmanager): the app listener's handler on HTTPSAddr, for the host names
+// of PublicURL and EditorURL, and on ACMEAddr the ACME challenges and a redirect to HTTPS.
+type TLS struct {
+	On        bool
+	HTTPSAddr string
+	ACMEAddr  string
+	Email     string
+	Directory string
+	CAFile    string
+}
+
 type Config struct {
 	DataDir     string
 	DatabaseURL string
@@ -48,6 +59,8 @@ type Config struct {
 	// EditorURL is the origin editors are shown on, e.g. https://editor.example.com: another host name than
 	// PublicURL's that reaches HTTPAddr too. Empty: no editor opens (docs/product/security.md, The editor).
 	EditorURL string
+	// TLS has the broker serve HTTPS itself with certificates it gets over ACME; off, a proxy in front does.
+	TLS TLS
 	// WebDir holds the built web app. Empty serves nothing at /.
 	WebDir string
 	// DownloadDir holds daemon binaries (daemon-<os>-<arch>[.exe]) that the install scripts fetch.

@@ -165,11 +165,12 @@ You need Docker and [mise](https://mise.jdx.dev), which pins every tool, then on
 
 ```sh
 mise install
-mise run configure     # asks for the host name (localhost here), writes .env, starts the stack, prints the setup link
+mise run configure     # this computer only, or a domain with HTTPS; writes .env, starts the stack, prints the setup link
 ```
 
 Open the setup link to become the owner. `mise run doctor` checks the stack, `mise run logs broker` follows it,
-and everything it keeps is under `volumes/`.
+and everything it keeps is under `volumes/`. On a domain the broker gets its own certificate from Let's Encrypt,
+so phones, other computers and the native apps can reach it.
 
 Then, in the app, open Machines, choose Add, and run the command it shows on each computer you want to pair. There
 is no coordinator to start: it runs in the daemon of a machine that has an agent CLI (`claude` at least).

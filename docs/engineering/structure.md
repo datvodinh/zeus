@@ -107,7 +107,7 @@ broker/                the broker
     worker/              background passes
       standby/  backup/
   pkg/                   the control side: who you are, your computers, your secrets
-    auth/  pairing/  fleet/  vault/  lease/  credentials/  grants/  logins/  models/  push/  github/
+    auth/  pairing/  fleet/  vault/  lease/  credentials/  grants/  logins/  models/  push/  github/  certmanager/
 project/               the project side: the work and its records
   threads/     threads, steps, checkpoints
   sessions/    agent sessions: list, send, spawn, wait

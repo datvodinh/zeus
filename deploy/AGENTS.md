@@ -5,9 +5,8 @@ everything under `volumes/`; `docs/product/run-a-broker.md` explains it.
 
 | Path | What |
 | --- | --- |
-| `compose/` | One file a service, included by the root `compose.yaml`: Postgres, OpenBao (server, init, Agent), SeaweedFS (profile `seaweedfs`), Caddy (profile `edge`), LiveKit in dev mode (profile `livekit`) |
+| `compose/` | One file a service, included by the root `compose.yaml`: Postgres, OpenBao (server, init, Agent), SeaweedFS (profile `seaweedfs`), LiveKit in dev mode (profile `livekit`); `https.yaml` (added by `COMPOSE_FILE` for a domain) has the broker serve HTTPS itself on ports 80 and 443, its certificate from Let's Encrypt |
 | `openbao/` | OpenBao's server and Agent config and `bootstrap.sh`; `e2e/compose.yaml` uses them too |
-| `Caddyfile` | HTTPS in front of the broker |
 | `scripts/` | `configure.sh` (writes `.env`, `volumes/` and the seal key, then starts the stack), `doctor.sh`, `clear-data.sh` |
 | `docker/broker.Dockerfile` | The broker's image: target `broker` (binary) or `broker-web` (with the web app, what the stack runs). Build context is the repo root |
 

@@ -7,6 +7,7 @@ cd "$(dirname "$0")/../.."
 failed=0
 ok() { echo "  ok    $*"; }
 bad() { echo "  FAIL  $*" && failed=1; }
+warn() { echo "  WARN  $*"; }
 get() { sed -n "s/^$1=//p" .env 2>/dev/null | head -n 1; }
 
 echo "doctor: tools"
@@ -15,7 +16,7 @@ if docker compose version >/dev/null 2>&1; then ok "$(docker compose version)"; 
 
 echo "doctor: settings"
 if [ -f .env ]; then
-  for key in BROKER_HOST COMPOSE_PROFILES BROKER_PUBLIC_URL BROKER_DAEMON_URL STACK_UID STACK_GID POSTGRES_PASSWORD \
+  for key in BROKER_HOST BROKER_PUBLIC_URL BROKER_DAEMON_URL STACK_UID STACK_GID POSTGRES_PASSWORD \
     S3_ACCESS_KEY S3_SECRET_KEY; do
     if [ -n "$(get "$key")" ]; then ok "$key"; else bad "$key is empty in .env: run mise run configure"; fi
   done
@@ -45,6 +46,18 @@ if docker compose exec -T broker /broker health >/dev/null 2>&1; then
 else
   bad "the broker does not answer: mise run logs broker"
 fi
+
+# A domain: the way people come in, from here. A router that cannot loop back to itself fails this alone.
+public="$(get BROKER_PUBLIC_URL)"
+case "$public" in
+  https://*)
+    if curl -fsS --max-time 15 "$public/v1/health" >/dev/null 2>&1; then
+      ok "$public answers with a valid certificate"
+    else
+      warn "$public does not answer from here: check that $(get BROKER_HOST) points at this computer, that ports 80 and 443 reach it, and mise run logs broker for the certificate"
+    fi
+    ;;
+esac
 
 if [ $failed = 0 ]; then echo "doctor: all good, the apps open $(get BROKER_PUBLIC_URL)"; else echo "doctor: see FAIL above"; fi
 exit $failed

@@ -1,16 +1,18 @@
 #!/bin/sh
 # Sets up the broker stack on this computer and starts it: .env, volumes/, OpenBao's seal key, then up and doctor.
-# Safe to run again: it only fills what is missing. Flags: --host <name>, --no-up, --yes (no questions).
+# Safe to run again: it only fills what is missing. Flags: --mode local|domain, --host, --email, --no-up, --yes.
 set -eu
 cd "$(dirname "$0")/../.."
 
-host="" up=1 ask=1
+mode="" host="" email="" up=1 ask=1
 while [ $# -gt 0 ]; do
   case "$1" in
+    --mode) mode="$2" && shift ;;
     --host) host="$2" && shift ;;
+    --email) email="$2" && shift ;;
     --no-up) up=0 ;;
     --yes) ask=0 ;;
-    *) echo "configure: unknown flag $1 (--host <name>, --no-up, --yes)" >&2 && exit 2 ;;
+    *) echo "configure: unknown flag $1 (--mode local|domain, --host, --email, --no-up, --yes)" >&2 && exit 2 ;;
   esac
   shift
 done
@@ -41,22 +43,49 @@ if [ ! -f .env ]; then
 fi
 chmod 600 .env
 
+# How people reach the broker decides the rest; a .env that names a host already answered it.
 if [ -z "$(get BROKER_HOST)" ]; then
-  if [ -z "$host" ] && [ $ask = 1 ]; then
-    printf 'Host name people open (localhost on a laptop, agents.example.com on a server) [localhost]: '
-    read -r host
+  [ -n "$host" ] && [ -z "$mode" ] && mode=domain
+  if [ -z "$mode" ] && [ $ask = 1 ]; then
+    echo "How will people reach this broker?"
+    echo "  1) Only this computer, at http://localhost. Phones, other computers and the native apps cannot reach it."
+    echo "  2) A domain with HTTPS. The broker gets a certificate from Let's Encrypt by itself: the name must point"
+    echo "     at this computer, and ports 80 and 443 must reach it from the internet."
+    printf 'Choose [1]: '
+    read -r answer
+    [ "$answer" != 2 ] || mode=domain
   fi
-  fill BROKER_HOST "${host:-localhost}"
+  case "${mode:-local}" in
+    local) host=localhost ;;
+    domain)
+      if [ -z "$host" ] && [ $ask = 1 ]; then
+        printf 'Domain name (e.g. agents.example.com): '
+        read -r host
+      fi
+      [ -n "$host" ] && [ "$host" != localhost ] || die "a domain needs its name: --host agents.example.com"
+      if [ -z "$email" ] && [ $ask = 1 ]; then
+        printf "Email for Let's Encrypt's expiry notices (optional): "
+        read -r email
+      fi
+      ;;
+    *) die "--mode is local or domain" ;;
+  esac
+  fill BROKER_HOST "$host"
+  [ -z "$email" ] || fill ACME_EMAIL "$email"
 fi
 host="$(get BROKER_HOST)"
 
 http_port="$(get BROKER_HTTP_PORT)" && http_port="${http_port:-8080}"
 daemon_port="$(get DAEMON_PORT)" && daemon_port="${daemon_port:-8443}"
-case "$host" in
-  localhost | 127.0.0.1) profiles=livekit ports="BROKER_HTTP_PORT=$http_port DAEMON_PORT=$daemon_port livekit=7880" ;;
-  *) profiles=edge ports="BROKER_HTTP_PORT=$http_port DAEMON_PORT=$daemon_port HTTP_PORT=$(get HTTP_PORT | grep . || echo 80) HTTPS_PORT=$(get HTTPS_PORT | grep . || echo 443)" ;;
-esac
-[ -n "$(get S3_ENDPOINT)" ] || profiles="$profiles,seaweedfs"
+https_port="$(get HTTPS_PORT)" && https_port="${https_port:-443}"
+if [ "$host" = localhost ]; then
+  profiles=livekit
+  ports="BROKER_HTTP_PORT=$http_port DAEMON_PORT=$daemon_port livekit=7880"
+else
+  profiles=""
+  ports="BROKER_HTTP_PORT=$http_port DAEMON_PORT=$daemon_port HTTP_PORT=$(get HTTP_PORT | grep . || echo 80) HTTPS_PORT=$https_port"
+fi
+[ -n "$(get S3_ENDPOINT)" ] || profiles="${profiles:+$profiles,}seaweedfs"
 
 # A port another program holds stops the stack half way, so find it now. Ports this stack publishes are fine.
 if [ $up = 1 ]; then
@@ -70,15 +99,18 @@ if [ $up = 1 ]; then
   done
 fi
 
-if [ "$profiles" = "${profiles#edge}" ]; then
+if [ "$host" = localhost ]; then
   fill BROKER_PUBLIC_URL "http://localhost:$http_port"
   fill BROKER_DAEMON_URL "https://localhost:$daemon_port"
   fill LIVEKIT_URL ws://localhost:7880
   fill LIVEKIT_API_KEY devkey
   fill LIVEKIT_API_SECRET secret
+  fill COMPOSE_FILE compose.yaml
 else
-  fill BROKER_PUBLIC_URL "https://$host"
-  fill BROKER_DAEMON_URL "via+https://$host"
+  origin="https://$host" && [ "$https_port" = 443 ] || origin="https://$host:$https_port"
+  fill BROKER_PUBLIC_URL "$origin"
+  fill BROKER_DAEMON_URL "via+$origin"
+  fill COMPOSE_FILE compose.yaml:deploy/compose/https.yaml
 fi
 fill COMPOSE_PROFILES "$profiles"
 
@@ -89,8 +121,7 @@ fill S3_ACCESS_KEY "$(rand 10)"
 fill S3_SECRET_KEY "$(rand 24)"
 
 mkdir -p volumes/broker/data volumes/broker/downloads volumes/broker/secrets volumes/postgres volumes/seaweedfs \
-  volumes/openbao/data volumes/openbao/audit volumes/openbao/init volumes/openbao/approle volumes/openbao/seal \
-  volumes/caddy/data volumes/caddy/config
+  volumes/openbao/data volumes/openbao/audit volumes/openbao/init volumes/openbao/approle volumes/openbao/seal
 chmod 700 volumes/broker/data volumes/broker/secrets volumes/openbao/data volumes/openbao/audit \
   volumes/openbao/init volumes/openbao/approle volumes/openbao/seal
 if [ ! -s volumes/openbao/seal/unseal.key ]; then
@@ -105,7 +136,7 @@ fi
 
 say "building and starting the stack (the first build takes a few minutes)"
 docker compose up -d --build --wait
-deploy/scripts/doctor.sh
+deploy/scripts/doctor.sh || true
 
 link="$(docker compose logs broker 2>/dev/null | sed -n 's/.*no owner yet.*url="*\([^" ]*\).*/\1/p' | tail -n 1)"
 if [ -n "$link" ]; then

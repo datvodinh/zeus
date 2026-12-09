@@ -1,5 +1,5 @@
-# The broker's stack, on a laptop or a server: `mise run configure` writes .env, then starts it.
-# .env decides what runs (COMPOSE_PROFILES: edge, seaweedfs, livekit) and everything it keeps is under volumes/.
+# The broker's stack, on a laptop or a server: `mise run configure` writes .env, then starts it. .env decides what
+# runs (COMPOSE_PROFILES, and COMPOSE_FILE adds deploy/compose/https.yaml for a domain); all it keeps is in volumes/.
 # docs/product/run-a-broker.md has the whole story; deploy/ holds the parts.
 name: app
 
@@ -7,7 +7,6 @@ include:
   - { path: deploy/compose/postgres.yaml, project_directory: . }
   - { path: deploy/compose/openbao.yaml, project_directory: . }
   - { path: deploy/compose/seaweedfs.yaml, project_directory: . }
-  - { path: deploy/compose/edge.yaml, project_directory: . }
   - { path: deploy/compose/livekit.yaml, project_directory: . }
 
 services:
@@ -50,11 +49,11 @@ services:
       BROKER_LIVEKIT_API_KEY: ${LIVEKIT_API_KEY:-}
       BROKER_LIVEKIT_API_SECRET: ${LIVEKIT_API_SECRET:-}
     ports:
-      # The apps' port, on loopback: Caddy (the edge profile) is the way in from outside, and this is the way in
-      # on a laptop and for `mise run doctor`.
+      # The apps' plain HTTP, on loopback: the way in on a laptop and for `mise run doctor`. A domain's HTTPS
+      # ports are in deploy/compose/https.yaml.
       - "127.0.0.1:${BROKER_HTTP_PORT:-8080}:8080"
       # The daemon listener ends its own TLS (machines show client certificates only the broker can check), so
-      # it is published as it is, never behind Caddy. On loopback until DAEMON_BIND opens it.
+      # it is published as it is, never behind a TLS proxy. On loopback until DAEMON_BIND opens it.
       - "${DAEMON_BIND:-127.0.0.1}:${DAEMON_PORT:-8443}:8443"
     volumes:
       # ca.pem, blob.key, sealed backups, the owner's setup token. Back up apart from Postgres.

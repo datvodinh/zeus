@@ -24,6 +24,7 @@ import (
 	"example.com/app/broker/internal/gateway/editor"
 	"example.com/app/broker/internal/gateway/web"
 	"example.com/app/broker/pkg/auth"
+	"example.com/app/broker/pkg/certmanager"
 	"example.com/app/broker/pkg/github"
 	"example.com/app/broker/pkg/push"
 	"example.com/app/shared/common"
@@ -221,7 +222,12 @@ func (h *Host) named(serverName string) *server.Server {
 // Run serves both listeners until ctx ends.
 func (h *Host) Run(ctx context.Context) error {
 	go h.sweepEditors(ctx)
-	appSrv := &http.Server{Addr: h.cfg.HTTPAddr, Handler: h.editorGate(apicheck.Wrap("app", h.appMux())), ReadHeaderTimeout: 10 * time.Second}
+	app := h.editorGate(apicheck.Wrap("app", h.appMux()))
+	appSrv := &http.Server{Addr: h.cfg.HTTPAddr, Handler: app, ReadHeaderTimeout: 10 * time.Second}
+	httpsSrv, acmeSrv, err := h.httpsServers(app)
+	if err != nil {
+		return err
+	}
 	dmn := &http.Server{
 		Addr: h.cfg.DaemonAddr,
 		Handler: apicheck.Wrap("daemon", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -249,15 +255,22 @@ func (h *Host) Run(ctx context.Context) error {
 		s.Run(ctx)
 	}
 	h.mu.Unlock()
-	errc := make(chan error, 3)
+	errc := make(chan error, 5)
 	go func() { errc <- serve(appSrv, func() error { return appSrv.ListenAndServe() }) }()
 	go func() { errc <- serve(dmn, func() error { return dmn.ListenAndServeTLS("", "") }) }()
+	if httpsSrv != nil {
+		go func() { errc <- serve(httpsSrv, func() error { return httpsSrv.ListenAndServeTLS("", "") }) }()
+		go func() { errc <- serve(acmeSrv, acmeSrv.ListenAndServe) }()
+	}
 	if h.via != nil {
 		// The same server, certificates and checks as the daemon port, on the connections the app listener hands over.
 		go func() { errc <- serve(dmn, func() error { return dmn.ServeTLS(h.via, "", "") }) }()
 		defer func() { _ = h.via.Close() }()
 	}
 	h.logger.Info("broker listening", "app", h.cfg.HTTPAddr, "daemon", h.cfg.DaemonAddr)
+	if httpsSrv != nil {
+		h.logger.Info("serving HTTPS with certificates from ACME", "https", h.cfg.TLS.HTTPSAddr, "acme", h.cfg.TLS.ACMEAddr, "hosts", certmanager.HostsOf(h.cfg.PublicURL, h.cfg.EditorURL))
+	}
 	select {
 	case <-ctx.Done():
 	case err := <-errc:
@@ -267,6 +280,10 @@ func (h *Host) Run(ctx context.Context) error {
 	defer cancel()
 	_ = appSrv.Shutdown(sctx)
 	_ = dmn.Shutdown(sctx)
+	if httpsSrv != nil {
+		_ = httpsSrv.Shutdown(sctx)
+		_ = acmeSrv.Shutdown(sctx)
+	}
 	h.mu.Lock()
 	for _, s := range h.servers {
 		s.Close()

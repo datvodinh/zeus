@@ -40,6 +40,12 @@ func main() {
 	flag.StringVar(&cfg.PublicURL, "public-url", env("BROKER_PUBLIC_URL", "http://localhost:8080"), "app origin (passkey relying party)")
 	flag.StringVar(&cfg.DaemonURL, "daemon-url", env("BROKER_DAEMON_URL", "https://localhost:8443"), "URL machines use to reach the daemon listener")
 	flag.StringVar(&cfg.EditorURL, "editor-url", env("BROKER_EDITOR_URL", ""), "origin editors (VS Code on your computers) are shown on: another host name than public-url that reaches the same listener (off unless set)")
+	flag.BoolVar(&cfg.TLS.On, "tls", os.Getenv("BROKER_TLS") == "1", "serve HTTPS itself, with certificates from Let's Encrypt for the public and editor host names")
+	flag.StringVar(&cfg.TLS.HTTPSAddr, "https", env("BROKER_HTTPS_ADDR", ":443"), "HTTPS listener, with -tls")
+	flag.StringVar(&cfg.TLS.ACMEAddr, "acme-http", env("BROKER_ACME_HTTP_ADDR", ":80"), "listener for the ACME HTTP-01 challenge and the redirect to HTTPS, with -tls")
+	flag.StringVar(&cfg.TLS.Email, "acme-email", env("BROKER_ACME_EMAIL", ""), "contact for certificate expiry notices")
+	flag.StringVar(&cfg.TLS.Directory, "acme-directory", env("BROKER_ACME_DIRECTORY", ""), "ACME server's directory URL (Let's Encrypt when empty)")
+	flag.StringVar(&cfg.TLS.CAFile, "acme-ca", env("BROKER_ACME_CA_FILE", ""), "PEM bundle to trust for a private ACME server")
 	flag.StringVar(&cfg.WebDir, "web", env("BROKER_WEB_DIR", ""), "built web app to serve at /")
 	flag.StringVar(&cfg.DownloadDir, "downloads", env("BROKER_DOWNLOAD_DIR", ""), "daemon binaries for the install scripts")
 	flag.BoolVar(&cfg.Migrate, "migrate", env("BROKER_MIGRATE", "1") == "1", "run migrations on start")
@@ -111,6 +117,10 @@ func main() {
 	}
 	if (cfg.Blobs.Endpoint == "") != (cfg.Blobs.Bucket == "") {
 		fmt.Fprintln(os.Stderr, "broker: -s3 and -s3-bucket go together (BROKER_S3_ENDPOINT, BROKER_S3_BUCKET)")
+		os.Exit(1)
+	}
+	if cfg.TLS.On && !strings.HasPrefix(cfg.PublicURL, "https://") {
+		fmt.Fprintln(os.Stderr, "broker: -tls needs an https:// -public-url (BROKER_PUBLIC_URL): its host name is what the certificate is for")
 		os.Exit(1)
 	}
 	if cfg.VaultKeys.Addr != "" && cfg.VaultKeys.TokenFile == "" {

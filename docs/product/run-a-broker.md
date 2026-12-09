@@ -9,7 +9,7 @@ runs in the daemon of one of your paired machines ([coordinator.md](coordinator.
 
 ```mermaid
 flowchart LR
-  phone([Apps]) -- HTTPS --> tls[TLS proxy or tunnel<br/>Cloudflare Tunnel, Caddy, nginx, tailscale serve]
+  phone([Apps]) -- HTTPS --> tls["the broker's own HTTPS (-tls),<br/>or a TLS proxy or tunnel"]
   tls -- HTTP --> http["broker HTTP listener<br/>BROKER_HTTP_ADDR"]
   m([Machines]) -- "TLS 1.3 + client cert (direct, no TLS termination)" --> dl["broker daemon listener<br/>BROKER_DAEMON_ADDR"]
   m -. "or the same TLS inside a WebSocket (/v1/via)" .-> tls
@@ -177,8 +177,15 @@ right after: until you have one, production approvals need no step-up.
 
 ## TLS and reaching it from phones
 
-- The **HTTP listener** speaks plain HTTP. Put a TLS proxy in front of it and set `-public-url` to the HTTPS origin.
-  Passkeys and the native apps need HTTPS.
+- The **HTTP listener** speaks plain HTTP. Passkeys, the native apps, phones and other computers need HTTPS, so
+  set `-public-url` to an HTTPS origin and either let the broker serve it (below) or put a TLS proxy in front.
+- **The broker's own HTTPS** (`-tls`, `BROKER_TLS=1`) serves the same handler on `-https` (`:443`) with a
+  certificate it gets from Let's Encrypt for the host names of `-public-url` and `-editor-url`, and keeps it in
+  `<data>/certs/` (a restart asks for none, and it renews by itself). Port `-acme-http` (`:80`) answers Let's
+  Encrypt's HTTP-01 challenge and sends everything else to HTTPS, so the name must point at the computer and both
+  ports must reach it from the internet. `-acme-email` gets expiry notices; `-acme-directory` and `-acme-ca` name
+  another ACME server (a private one such as step-ca, or the e2e tests' Pebble). The plain listener stays, for
+  the health check and a proxy on the same computer.
 - The **daemon listener** must be reached **directly**, or through a TCP pass-through, never a TLS-terminating
   proxy: machines present client certificates that only the broker can check. Set `-daemon-url` to the host and port
   machines use; that host is written into the listener's certificate. Where no second port can be opened, machines
@@ -291,16 +298,16 @@ same computer and exits 0 or 1 (the container's health check: its image has no s
 ## The stack
 
 `compose.yaml` at the repo root runs a broker with everything it needs, on a laptop or a server: the broker with
-the web app, Postgres, OpenBao with its Agent, SeaweedFS, and Caddy for HTTPS on a server or LiveKit in dev mode on
-a laptop. `.env` decides which, and everything the stack keeps is under `volumes/`
+the web app, Postgres, OpenBao with its Agent, SeaweedFS, and LiveKit in dev mode on a laptop; on a domain the
+broker serves HTTPS itself ([above](#tls-and-reaching-it-from-phones)). `.env` decides which, and everything the stack keeps is under `volumes/`
 ([deploy/AGENTS.md](../../deploy/AGENTS.md) lists the parts). It builds the broker's image from this checkout
 (`deploy/docker/broker.Dockerfile`); release images are still a TODO in `release.yml`.
 
 ```mermaid
 flowchart LR
-  apps([Apps]) -- "HTTPS 443" --> caddy[Caddy<br/>certificate by itself]
-  machines([Machines]) -- "wss /v1/via, their own TLS inside" --> caddy
-  caddy -- HTTP --> broker[broker<br/>web app at /]
+  le([Let's Encrypt]) -- "HTTP-01 on port 80" --> broker
+  apps([Apps]) -- "HTTPS 443" --> broker[broker<br/>web app at /, its own certificate]
+  machines([Machines]) -- "wss /v1/via, their own TLS inside" --> broker
   broker --- pg[(Postgres)]
   broker -- "seal, open" --> bao[OpenBao]
   agent[OpenBao Agent] -- "signs in as the broker" --> bao
@@ -308,18 +315,25 @@ flowchart LR
   broker -- "sealed blobs" --> s3[(SeaweedFS<br/>or your S3)]
 ```
 
-You need Docker with Compose 2.24 or newer, and mise ([development.md](../engineering/development.md)). On a server
-you also need a host name that resolves to it and ports 80 and 443 reachable from the internet (Caddy gets its
-certificate from Let's Encrypt over them).
+You need Docker with Compose 2.24 or newer, and mise ([development.md](../engineering/development.md)). For a domain
+you also need its name pointing at this computer and ports 80 and 443 reachable from the internet (the broker gets
+its certificate from Let's Encrypt over them).
 
 ```sh
-mise run configure            # asks for the host name, writes .env and volumes/, starts the stack, runs doctor
+mise run configure            # asks how people reach it, writes .env and volumes/, starts the stack, runs doctor
 VERSION=1.0.0 mise run downloads   # the daemons machines install (optional until you pair one)
 ```
 
-`configure` prints the owner's setup link at the end ([First owner](#first-owner)). It asks one question, the host
-name: `localhost` gives a broker at `http://localhost:8080` with LiveKit for live screens; any other name gives
-`https://<name>` behind Caddy. `--host <name> --yes` asks nothing. Run it again at any time: it only fills what
+`configure` prints the owner's setup link at the end ([First owner](#first-owner)). It first asks how people will
+reach the broker:
+
+- **This computer only:** `http://localhost:8080`, with LiveKit for live screens. Nothing else can reach it: no
+  phone, no other computer, no native app, and passkeys only on this computer.
+- **A domain with HTTPS:** it asks the name and an optional email for Let's Encrypt, and the broker serves
+  `https://<name>` with its own certificate (`deploy/compose/https.yaml` opens ports 80 and 443). `mise run
+  doctor` then also checks the name from this computer.
+
+`--mode local` or `--mode domain --host <name> [--email <address>]` with `--yes` asks nothing. Run it again at any time: it only fills what
 is missing, so it never changes a secret it already wrote. After that:
 
 | Task | What |
@@ -336,13 +350,12 @@ after changing the name), the stack's user, the Postgres password and the S3 key
 
 | Service | What | Keeps (under `volumes/`) |
 | --- | --- | --- |
-| `broker` | The broker, with the web app in its image. Runs as you, not root. Its port is on loopback (`BROKER_HTTP_PORT`, 8080) | `broker/data` (the data folder), `broker/downloads`, `broker/secrets` (key files, read-only) |
+| `broker` | The broker, with the web app in its image. Runs as you, not root. Its plain HTTP port is on loopback (`BROKER_HTTP_PORT`, 8080); on a domain it also serves 80 and 443 | `broker/data` (the data folder, and the certificates in `certs/`), `broker/downloads`, `broker/secrets` (key files, read-only) |
 | `postgres` | The database | `postgres` |
 | `openbao` | Seals credentials; holds the broker's secrets | `openbao/data`, `openbao/audit` (the audit log), `openbao/seal/unseal.key` (its seal key) |
 | `openbao-init` | Runs `deploy/openbao/bootstrap.sh` at every start and exits: sets OpenBao up the first time, then changes nothing | `openbao/init/init.json` (recovery key and root token), `openbao/approle` |
 | `openbao-agent` | Signs in as the broker; writes its token and `broker.env` to a memory-only volume | nothing |
 | `seaweedfs` | S3 for sealed blobs (profile `seaweedfs`). Left out when `.env` names your own | `seaweedfs` |
-| `caddy` | HTTPS in front of the broker (profile `edge`, a server) | `caddy` (certificates) |
 | `livekit` | LiveKit in dev mode on loopback (profile `livekit`, a laptop) | nothing |
 
 On a server, after the first start, do these three things:
@@ -365,7 +378,7 @@ Settings in `.env`:
   go in `volumes/broker/secrets/` and are named as `/secrets/<file>` (`BROKER_GITHUB_APP_KEY_FILE=/secrets/github-app.pem`).
 - **Machines** come in through the public address (`via+https://<BROKER_HOST>`,
   [above](#machines-through-the-public-address)), so no second port is open. To open the daemon port instead, set
-  `DAEMON_BIND=0.0.0.0` and `BROKER_DAEMON_URL=https://<host>:8443`. Caddy never sits in front of that port.
+  `DAEMON_BIND=0.0.0.0` and `BROKER_DAEMON_URL=https://<host>:8443`. No TLS proxy may sit in front of that port.
 - Read OpenBao's release notes before changing its image version.
 
 The audit log (`volumes/openbao/audit/audit.log`) grows with every call and OpenBao answers nothing it cannot
