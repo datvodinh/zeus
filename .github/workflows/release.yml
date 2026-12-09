@@ -20,6 +20,8 @@ jobs:
       releases: ${{ toJSON(steps.rp.outputs) }}
       server: ${{ steps.rp.outputs['broker--release_created'] }}
       daemon: ${{ steps.rp.outputs['worker/daemon--release_created'] }}
+      daemon_version: ${{ steps.rp.outputs['worker/daemon--version'] }}
+      daemon_tag: ${{ steps.rp.outputs['worker/daemon--tag_name'] }}
       sidecar: ${{ steps.rp.outputs['worker/sandbox--release_created'] }}
       apple: ${{ steps.rp.outputs['apps/apple--release_created'] }}
       desktop: ${{ steps.rp.outputs['apps/pwa/desktop--release_created'] }}
@@ -41,16 +43,32 @@ jobs:
       - uses: jdx/mise-action@5228313ee0372e111a38da051671ca30fc5a96db # v3
       - run: echo "TODO P1 - ko build broker, migrate -> GHCR + cosign + SBOM"
 
+  # GoReleaser builds every daemon-<os>-<arch> with checksums.txt; they go on release-please's GitHub release and
+  # in a workflow artifact. Signing for self-update stays offline: download them, `release sign`, serve.
   daemon:
     needs: release-please
     if: needs.release-please.outputs.daemon == 'true'
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     permissions:
-      contents: read
+      contents: write
+    env:
+      VERSION: ${{ needs.release-please.outputs.daemon_version }}
+      TAG: ${{ needs.release-please.outputs.daemon_tag }}
+      RELEASE_KEY: ${{ vars.DAEMON_RELEASE_KEY }}
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with: { fetch-depth: 0, persist-credentials: false }
       - uses: jdx/mise-action@5228313ee0372e111a38da051671ca30fc5a96db # v3
-      - run: echo "TODO P1 - GoReleaser for daemon installers"
+      - run: mise run //worker/daemon:dist
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: daemon-${{ env.VERSION }}
+          path: worker/daemon/dist/downloads/
+          if-no-files-found: error
+      - run: gh release upload "$TAG" worker/daemon/dist/downloads/* --clobber --repo "$GITHUB_REPOSITORY"
+        env:
+          GH_TOKEN: ${{ github.token }}
 
   sidecar:
     needs: release-please

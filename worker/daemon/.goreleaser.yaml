@@ -1,0 +1,36 @@
+# Builds the daemon for every OS it ships on: `mise run //worker/daemon:release` (VERSION=1.2.0).
+# release-please owns the tag (daemon-v1.2.0), the changelog and the GitHub release, so GoReleaser only builds;
+# release.yml uploads dist/ to that release. Signing stays offline: `release sign` (worker/AGENTS.md).
+version: 2
+
+project_name: daemon
+
+builds:
+  - id: daemon
+    main: ./cmd/daemon
+    # The self-updater and `release sign` look for exactly daemon-<os>-<arch>[.exe].
+    binary: daemon-{{ .Os }}-{{ .Arch }}
+    env:
+      - CGO_ENABLED=0
+    flags:
+      - -trimpath
+    ldflags:
+      - -s -w
+      - -X example.com/app/shared/common.Version={{ .Version }}
+      - -X example.com/app/shared/common.ReleaseKey={{ envOrDefault "RELEASE_KEY" "" }}
+    goos: [linux, darwin, windows]
+    goarch: [amd64, arm64]
+
+archives:
+  - id: daemon
+    formats: [binary]
+    name_template: "{{ .Binary }}"
+
+checksum:
+  name_template: checksums.txt
+
+changelog:
+  disable: true
+
+release:
+  disable: true

@@ -280,10 +280,14 @@ Build each daemon with the version and release key, sign the folder, and the bro
 
 ```sh
 go run ./cmd/release keygen -out release.key        # once; keep it offline. Prints the public key
-go build -ldflags "-X example.com/app/shared/common.Version=1.2.0 \
-  -X example.com/app/shared/common.ReleaseKey=<public key>" -o downloads/daemon-linux-amd64 ./cmd/daemon
-go run ./cmd/release sign -key release.key -version 1.2.0 downloads/   # writes release.json and release.json.sig
+VERSION=1.2.0 RELEASE_KEY=<public key> mise run //worker/daemon:dist   # GoReleaser: every OS, into dist/downloads
+go run ./cmd/release sign -key release.key -version 1.2.0 dist/downloads/   # writes release.json and release.json.sig
 ```
+
+Merging the daemon's release PR does the build on GitHub (`release.yml`): the six `daemon-<os>-<arch>` binaries and
+`checksums.txt` go on the `daemon-v1.2.0` GitHub release and in a workflow artifact, built with the public key in
+the repository variable `DAEMON_RELEASE_KEY`. GitHub never holds the private key, so to offer that release, download
+its files into the broker's downloads folder and run `release sign` there.
 
 The broker notices a new `release.json` within 30 s and offers it to every connected daemon on another version. Each
 daemon checks the signature against the key it pinned at install, takes only newer versions, verifies the binary's

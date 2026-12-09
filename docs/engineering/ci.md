@@ -13,7 +13,7 @@ GitHub; the minutes are kept down by running only the touched lanes and by the s
 | --- | --- | --- |
 | `ci.yml` | A pull request and a push to `main`: the lanes the change touches. Weekly on `main` and on dispatch: every lane (`-f affected=true` on a dispatch for only the branch's lanes) | The table below |
 | `desktop.yml` | A pull request or a push to `main` that touches `apps/pwa/desktop/`, weekly, on dispatch, and from `release.yml` | Clippy and the Tauri build for Windows and Linux |
-| `release.yml` | Push to `main` | release-please opens the release PRs; merging one builds and publishes that component |
+| `release.yml` | Push to `main` | release-please opens the release PRs; merging one builds and publishes that component. The daemon's: GoReleaser builds every `daemon-<os>-<arch>` and `checksums.txt` onto its GitHub release and into a workflow artifact, unsigned ([machines.md](../product/machines.md#self-update)) |
 | `cache-cleanup.yml` | A pull request closes | Deletes that pull request's caches, which nothing can read any more |
 
 `ci.yml`'s jobs. `changes` always runs: the structure check, the docs check, the lanes
@@ -24,7 +24,7 @@ skipped ones.
 | Job | Lane | Runs |
 | --- | --- | --- |
 | `proto` | proto | `buf lint`, `buf breaking` against a pull request's base, and the generated-code check (`mise run gen:verify`) |
-| `go` | go | Lint, build and the unit and property tests of the four Go modules (`mise run //<module>:check`), then `govulncheck` |
+| `go` | go | Lint, build and the unit and property tests of the four Go modules (`mise run //<module>:check`, with the daemon's GoReleaser config check), then `govulncheck` |
 | `go-integration` | go | `mise run integration`: the Go tests that need Postgres |
 | `rust` | rust | Lint and the tests of the client core, `cargo deny`, and the wasm build |
 | `ts` | ts | Lint, type-check and the Vitest tests of the web app and its packages; the landing page; the repo's own checks and their tests; the web app's build |
