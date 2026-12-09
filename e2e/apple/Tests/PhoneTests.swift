@@ -209,7 +209,6 @@ final class InboxTests: AppCase {
         swipeDelete(item)
         see(el("inbox-deleted"))
         gone(item)
-        shot("InboxDeleted")
         tap("inbox-undo")
         see(el("inbox-question"))
         swipeDelete(el("inbox-question"))
