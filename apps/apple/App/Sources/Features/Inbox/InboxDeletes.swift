@@ -60,7 +60,7 @@ final class InboxDeletes {
         timers[id] = Task { [weak self] in
             try? await Task.sleep(for: .seconds(MessageActions.undoSeconds))
             guard !Task.isCancelled, let self else { return }
-            self.timers[id] = nil
+            timers[id] = nil
             withAnimation(.easeOut(duration: 0.25)) {
                 self.undoable.remove(id)
                 self.gone.insert(id)
