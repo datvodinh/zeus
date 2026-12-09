@@ -3,24 +3,11 @@ import type { Project } from "@app/protocol";
 import { Icon, type IconName } from "@app/ui";
 import { useEffect, useRef, useState } from "react";
 import { MochiAvatar } from "../../components/mochi/Avatar.tsx";
-import { useDeletes } from "../../features/inbox/index.ts";
+import { useInboxCount } from "../../features/inbox/index.ts";
 import { useAuth } from "../../hooks/useAuth.ts";
-import { useView } from "../../hooks/useClient.ts";
 import { useProjects } from "../../hooks/useProjects.ts";
 import { navigate } from "../../lib/router.ts";
 import { paneOpen } from "./pane.ts";
-
-/** Inbox's count: open questions and the setup steps that wait for you (as the Mac's sidebar counts it). */
-export function useInboxCount(): number {
-  const inbox = useView(["inbox"], (c) => c.core.inbox());
-  const d = useDeletes();
-  const kept = (id: string) => !d.undoable(id) && !d.gone(id);
-  return (
-    inbox.questions.filter((q) => kept(q.id)).length +
-    inbox.pending.filter((a) => !a.question && kept(a.id)).length +
-    inbox.logins.length
-  );
-}
 
 function SideRow({
   icon,

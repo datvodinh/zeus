@@ -227,8 +227,9 @@ latest message (`project.list {archived: true}` lists the archived ones), and th
   Ask Why). Then Setup: sign-ins to finish and steps that wait without a question. Nothing waiting is
   Mochi's empty scene. A question or a step is deleted (design system 64) by dragging it left on a touch screen or
   with the trash that shows over its age under a pointer (`SwipeDelete` in `@app/ui`); it folds to "Deleted · Undo"
-  and `deletes.ts` sends `question.answer` with `dismiss`, or denies the step, five seconds later. The badges leave
-  it out as soon as it folds.
+  and `deletes.ts` sends `question.answer` with `dismiss`, or denies the step, five seconds later. The Mac sidebar and the phone's
+  tab bar take one count (`useInboxCount` in `count.ts`: a step and its confirmation once), and leave an item out as
+  soon as it folds.
 - **A worker's page** (`features/machines/MachineAbout.tsx`) adds what the worker says of itself and what you say of
   it: Hardware (processor and cores, graphics, and meters for processor load, memory and disk while it is online),
   System (operating system, architecture, daemon version, last seen), Description (free text, saved with Save) and

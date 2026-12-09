@@ -5,7 +5,7 @@ import { ChatScreen } from "../features/chat/index.ts";
 import { CredentialsScreen } from "../features/credentials/index.ts";
 import { FilesScreen } from "../features/files/index.ts";
 import { ChangePage, DiffPage } from "../features/git/index.ts";
-import { InboxScreen, useDeletes } from "../features/inbox/index.ts";
+import { InboxScreen, useInboxCount } from "../features/inbox/index.ts";
 import { LibraryScreen } from "../features/library/index.ts";
 import { MachineEditorScreen, MachinesScreen } from "../features/machines/index.ts";
 import {
@@ -23,7 +23,7 @@ import { AgentsScreen, SettingsScreen } from "../features/settings/index.ts";
 import { TakeoverScreen, ThreadScreen } from "../features/thread/index.ts";
 import { ThreadsScreen } from "../features/threads/index.ts";
 import { AuthContext, useAuth } from "../hooks/useAuth.ts";
-import { ClientContext, useClient, useConnection, useLoad, useView } from "../hooks/useClient.ts";
+import { ClientContext, useClient, useConnection, useLoad } from "../hooks/useClient.ts";
 import { ProjectsContext, useProjects } from "../hooks/useProjects.ts";
 import { useWideWindow as useWide } from "../hooks/useWide.ts";
 import { match, navigate, usePath } from "../lib/router.ts";
@@ -324,19 +324,17 @@ function tab(to: string, icon: "chat" | "inbox" | "doc", label: string, on: bool
     <button type="button" className={`tab ${on ? "on" : ""}`} onClick={() => navigate(to)} aria-label={label}>
       <Icon name={icon} />
       {label}
-      {b ? <span className="badge">{b}</span> : null}
+      {b ? (
+        <span className="badge" data-testid={`${icon}-badge`}>
+          {b}
+        </span>
+      ) : null}
     </button>
   );
 }
 
 function Tabs({ path }: { path: string }) {
-  const inbox = useView(["inbox"], (c) => c.core.inbox());
-  const d = useDeletes();
-  const kept = (id: string) => !d.undoable(id) && !d.gone(id);
-  const badge =
-    inbox.pending.filter((a) => kept(a.id)).length +
-    inbox.logins.length +
-    inbox.questions.filter((q) => q.from !== "policy" && kept(q.id)).length;
+  const badge = useInboxCount();
   const inboxOn = path.startsWith("/inbox");
   const libOn = path.endsWith("/library");
   return (
