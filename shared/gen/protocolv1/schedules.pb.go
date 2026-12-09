@@ -40,8 +40,7 @@ type Schedule struct {
 	Run      string `protobuf:"bytes,9,opt,name=run,proto3" json:"run,omitempty"`
 	Goal     string `protobuf:"bytes,10,opt,name=goal,proto3" json:"goal,omitempty"`
 	TimeoutS int32  `protobuf:"varint,11,opt,name=timeout_s,json=timeoutS,proto3" json:"timeout_s,omitempty"`
-	// Placement: env and machine.
-	Env      string   `protobuf:"bytes,12,opt,name=env,proto3" json:"env,omitempty"`
+	// Placement: the machine.
 	Machine  string   `protobuf:"bytes,13,opt,name=machine,proto3" json:"machine,omitempty"`
 	Secrets  []string `protobuf:"bytes,14,rep,name=secrets,proto3" json:"secrets,omitempty"`
 	Egress   []string `protobuf:"bytes,15,rep,name=egress,proto3" json:"egress,omitempty"`
@@ -179,13 +178,6 @@ func (x *Schedule) GetTimeoutS() int32 {
 		return x.TimeoutS
 	}
 	return 0
-}
-
-func (x *Schedule) GetEnv() string {
-	if x != nil {
-		return x.Env
-	}
-	return ""
 }
 
 func (x *Schedule) GetMachine() string {
@@ -492,7 +484,7 @@ func (x *ScheduleList) GetProject() string {
 	return ""
 }
 
-// ScheduleSet creates or updates a schedule (empty id creates). From the app it is active at once, except prod.
+// ScheduleSet creates or updates a schedule (empty id creates). From the app it is active at once.
 type ScheduleSet struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Schedule      *Schedule              `protobuf:"bytes,1,opt,name=schedule,proto3" json:"schedule,omitempty"`
@@ -730,7 +722,7 @@ var File_protocol_v1_schedules_proto protoreflect.FileDescriptor
 
 const file_protocol_v1_schedules_proto_rawDesc = "" +
 	"\n" +
-	"\x1bprotocol/v1/schedules.proto\x12\vprotocol.v1\"\xa3\x06\n" +
+	"\x1bprotocol/v1/schedules.proto\x12\vprotocol.v1\"\x9c\x06\n" +
 	"\bSchedule\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x18\n" +
 	"\aproject\x18\x02 \x01(\tR\aproject\x12\x12\n" +
@@ -743,8 +735,7 @@ const file_protocol_v1_schedules_proto_rawDesc = "" +
 	"\x03run\x18\t \x01(\tR\x03run\x12\x12\n" +
 	"\x04goal\x18\n" +
 	" \x01(\tR\x04goal\x12\x1b\n" +
-	"\ttimeout_s\x18\v \x01(\x05R\btimeoutS\x12\x10\n" +
-	"\x03env\x18\f \x01(\tR\x03env\x12\x18\n" +
+	"\ttimeout_s\x18\v \x01(\x05R\btimeoutS\x12\x18\n" +
 	"\amachine\x18\r \x01(\tR\amachine\x12\x18\n" +
 	"\asecrets\x18\x0e \x03(\tR\asecrets\x12\x16\n" +
 	"\x06egress\x18\x0f \x03(\tR\x06egress\x12\x1a\n" +
@@ -767,7 +758,7 @@ const file_protocol_v1_schedules_proto_rawDesc = "" +
 	"\x06recent\x18\x1d \x03(\v2\x18.protocol.v1.ScheduleRunR\x06recent\x12\x1f\n" +
 	"\vupcoming_ms\x18\x1e \x03(\x03R\n" +
 	"upcomingMs\x12\x1b\n" +
-	"\tpaused_ms\x18\x1f \x01(\x03R\bpausedMs\"\xa4\x02\n" +
+	"\tpaused_ms\x18\x1f \x01(\x03R\bpausedMsJ\x04\b\f\x10\rR\x03env\"\xa4\x02\n" +
 	"\vScheduleRun\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x1a\n" +
 	"\bschedule\x18\x02 \x01(\tR\bschedule\x12\x15\n" +

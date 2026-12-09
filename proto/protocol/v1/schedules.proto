@@ -22,8 +22,9 @@ message Schedule {
   string run = 9;
   string goal = 10;
   int32 timeout_s = 11;
-  // Placement: env and machine.
-  string env = 12;
+  reserved 12;
+  reserved "env";
+  // Placement: the machine.
   string machine = 13;
   repeated string secrets = 14;
   repeated string egress = 15;
@@ -75,7 +76,7 @@ message ScheduleList {
   string project = 1;
 }
 
-// ScheduleSet creates or updates a schedule (empty id creates). From the app it is active at once, except prod.
+// ScheduleSet creates or updates a schedule (empty id creates). From the app it is active at once.
 message ScheduleSet {
   Schedule schedule = 1;
 }

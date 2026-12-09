@@ -50,8 +50,8 @@ func (c *control) CoordinatorReport(_ context.Context, l *pb.LoginReport) {
 	c.note("report %s %s %v", l.Harness, l.Code, l.Done)
 }
 
-func (c *control) RecordLease(_ context.Context, kind, name, env string, r store.Run, exp time.Time) {
-	c.note("record %s %s %s %s %d", kind, name, env, r.ID, exp.UnixMilli())
+func (c *control) RecordLease(_ context.Context, kind, name string, r store.Run, exp time.Time) {
+	c.note("record %s %s %s %d", kind, name, r.ID, exp.UnixMilli())
 }
 
 func (c *control) LeaseSecrets(_ context.Context, d *computers.Machine, r store.Run, secrets []string, l *pb.Lease) {
@@ -62,12 +62,12 @@ func (c *control) LeaseSecrets(_ context.Context, d *computers.Machine, r store.
 	l.Connectors = append(l.Connectors, &pb.LeasedConnector{Name: "stripe", Hosts: []string{"api.stripe.com"}, Values: map[string]string{"KEY": "value-of-stripe"}})
 }
 
-func (c *control) Scopes(_ context.Context, env string) []store.ListCredentialsForEnvRow {
-	return []store.ListCredentialsForEnvRow{{Kind: "secret", Name: "db", Env: env, Machines: []string{"m1"}, LeaseS: 60, AskEachTime: true}}
+func (c *control) Scopes(context.Context) []store.ListRunCredentialsRow {
+	return []store.ListRunCredentialsRow{{Kind: "secret", Name: "db", Machines: []string{"m1"}, LeaseS: 60, AskEachTime: true}}
 }
 
 func (c *control) Connections(context.Context) []*pb.CredentialInfo {
-	return []*pb.CredentialInfo{{Kind: "connection", Name: "stripe", Env: "prod", ExpiresMs: 5}}
+	return []*pb.CredentialInfo{{Kind: "connection", Name: "stripe", ExpiresMs: 5}}
 }
 
 func (c *control) Lists(_ context.Context, h, id string) bool { return h == "codex" && id == "gpt" }

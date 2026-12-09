@@ -61,8 +61,8 @@ func (c *Client) CoordinatorReport(ctx context.Context, l *pb.LoginReport) {
 	_ = c.do(ctx, "logins.coordinator_report", nil, l)
 }
 
-func (c *Client) RecordLease(ctx context.Context, kind, name, env string, r store.Run, exp time.Time) {
-	_ = c.do(ctx, "credentials.record_lease", nil, kind, name, env, r, exp)
+func (c *Client) RecordLease(ctx context.Context, kind, name string, r store.Run, exp time.Time) {
+	_ = c.do(ctx, "credentials.record_lease", nil, kind, name, r, exp)
 }
 
 func (c *Client) LeaseSecrets(ctx context.Context, d *computers.Machine, r store.Run, secrets []string, l *pb.Lease) {
@@ -84,9 +84,9 @@ func (c *Client) Connections(ctx context.Context) []*pb.CredentialInfo {
 	return out
 }
 
-func (c *Client) Scopes(ctx context.Context, env string) []store.ListCredentialsForEnvRow {
-	var rows []store.ListCredentialsForEnvRow
-	_ = c.do(ctx, "credentials.scopes", &rows, env)
+func (c *Client) Scopes(ctx context.Context) []store.ListRunCredentialsRow {
+	var rows []store.ListRunCredentialsRow
+	_ = c.do(ctx, "credentials.scopes", &rows)
 	return rows
 }
 

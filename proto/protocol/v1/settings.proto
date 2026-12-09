@@ -42,19 +42,21 @@ message Settings {
   // Daily brief time "08:00" (empty = off) and topics (threads | approvals | usage | schedules).
   string brief_time = 8;
   repeated string brief_topics = 9;
-  // hold_passkey | hold
-  string approve_prod_with = 10;
+  // 10: how production confirmations were approved, 13 and 15: per-environment modes; removed in v1.56 (one
+  // environment): agent_mode and inbound replace 13 and 15.
+  reserved 10, 13, 15;
+  reserved "approve_prod_with", "env_defaults", "env_inbound";
   bool approvals_on_phone = 11;
   // "22:00-07:00" or empty.
   string quiet_hours = 12;
-  // Per environment: auto (agents work on their own, the default) | ask_installs | ask_every.
-  map<string, string> env_defaults = 13;
   // Set once onboarding is finished.
   bool onboarded = 14;
-  // Per environment: messages from other threads accept | ask | refuse (accept by default).
-  map<string, string> env_inbound = 15;
   // Settings > Network.
   NetworkSettings network = 16;
+  // auto (agents work on their own, the default) | ask_installs | ask_every.
+  string agent_mode = 17;
+  // Messages from other threads: accept | ask | refuse (accept by default).
+  string inbound = 18;
 }
 
 // BackupKeySet sets the key your projects' backups are sealed for: the public half of an X25519 key pair
@@ -107,8 +109,11 @@ message BackupRestore {
 // NetworkSettings: every host is reachable except cloud metadata, link-local addresses and the block list.
 message NetworkSettings {
   repeated string blocked = 1;
-  // Per environment: reach only the listed hosts (the model APIs, code hosts, registries and a schedule's grant).
-  map<string, bool> listed_only = 2;
+  // 2: per environment, removed in v1.56; only_listed_hosts replaces it.
+  reserved 2;
+  reserved "listed_only";
+  // Reach only the listed hosts (the model APIs, code hosts, registries and a schedule's grant).
+  bool only_listed_hosts = 3;
 }
 
 // CoordinatorHost is one entry in the coordinator's ordered host list.

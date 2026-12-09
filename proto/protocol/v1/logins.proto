@@ -65,7 +65,8 @@ message CredentialSet {
   // connection | env_var | ssh_key | login | github_token | secret
   string kind = 1;
   string name = 2;
-  string env = 3;
+  reserved 3;
+  reserved "env";
   string provider = 4;
   // Empty keeps the stored value (scope changes only).
   string value = 5;
@@ -100,7 +101,8 @@ message CredentialValue {
 message CredentialRevoke {
   string kind = 1;
   string name = 2;
-  string env = 3;
+  reserved 3;
+  reserved "env";
   bool delete = 4;
 }
 
@@ -190,7 +192,8 @@ message GitCredential {
 message CredentialInfo {
   string kind = 1;
   string name = 2;
-  string env = 3;
+  reserved 3;
+  reserved "env";
   string provider = 4;
   int64 expires_ms = 5;
   int64 updated_ms = 6;

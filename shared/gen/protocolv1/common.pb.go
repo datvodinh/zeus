@@ -30,10 +30,8 @@ type Needs struct {
 	// computer | code | capability
 	Kind string `protobuf:"bytes,1,opt,name=kind,proto3" json:"kind,omitempty"`
 	// macos | linux | windows (empty: any)
-	Os   string   `protobuf:"bytes,2,opt,name=os,proto3" json:"os,omitempty"`
-	Apps []string `protobuf:"bytes,3,rep,name=apps,proto3" json:"apps,omitempty"`
-	// dev | staging | prod
-	Env     string   `protobuf:"bytes,4,opt,name=env,proto3" json:"env,omitempty"`
+	Os      string   `protobuf:"bytes,2,opt,name=os,proto3" json:"os,omitempty"`
+	Apps    []string `protobuf:"bytes,3,rep,name=apps,proto3" json:"apps,omitempty"`
 	Repo    string   `protobuf:"bytes,5,opt,name=repo,proto3" json:"repo,omitempty"`
 	Secrets []string `protobuf:"bytes,6,rep,name=secrets,proto3" json:"secrets,omitempty"`
 	// Preferred machine names, from project settings or an @mention. A constraint, never a picker.
@@ -96,13 +94,6 @@ func (x *Needs) GetApps() []string {
 	return nil
 }
 
-func (x *Needs) GetEnv() string {
-	if x != nil {
-		return x.Env
-	}
-	return ""
-}
-
 func (x *Needs) GetRepo() string {
 	if x != nil {
 		return x.Repo
@@ -145,11 +136,9 @@ type Project struct {
 	Repos []string `protobuf:"bytes,6,rep,name=repos,proto3" json:"repos,omitempty"`
 	// Machines the project may use (names); empty = all.
 	Machines []string `protobuf:"bytes,7,rep,name=machines,proto3" json:"machines,omitempty"`
-	// dev | staging | prod
-	Env string `protobuf:"bytes,8,opt,name=env,proto3" json:"env,omitempty"`
 	// Threads not yet done, for the sidebar count.
 	OpenThreads int32 `protobuf:"varint,9,opt,name=open_threads,json=openThreads,proto3" json:"open_threads,omitempty"`
-	// Which threads a thread can see: tree ("Own thread tree") | env ("Same environment") | project ("Whole project").
+	// Which threads a thread can see: tree ("Own thread tree") | project ("Whole project", the default).
 	SessionVisibility string `protobuf:"bytes,10,opt,name=session_visibility,json=sessionVisibility,proto3" json:"session_visibility,omitempty"`
 	// Appearance: a key from design/icons.json (database, table, globe, box, bolt, pin, timer, gift, doc, chart) and a
 	// palette key (amber, blue, green, violet, rose, teal, gray). Empty: clients derive both from a hash of the id.
@@ -272,13 +261,6 @@ func (x *Project) GetMachines() []string {
 		return x.Machines
 	}
 	return nil
-}
-
-func (x *Project) GetEnv() string {
-	if x != nil {
-		return x.Env
-	}
-	return ""
 }
 
 func (x *Project) GetOpenThreads() int32 {
@@ -526,7 +508,7 @@ type Thread struct {
 	ScheduleLabel string `protobuf:"bytes,16,opt,name=schedule_label,json=scheduleLabel,proto3" json:"schedule_label,omitempty"`
 	// When paused: user (you paused it; Resume carries the last summary) | no_computer (nothing fits; reason and fix say why).
 	PauseReason string `protobuf:"bytes,17,opt,name=pause_reason,json=pauseReason,proto3" json:"pause_reason,omitempty"`
-	// Messages from other threads: accept | ask | refuse. Empty inherits the environment's setting.
+	// Messages from other threads: accept | ask | refuse. Empty inherits Settings.inbound.
 	Inbound string `protobuf:"bytes,18,opt,name=inbound,proto3" json:"inbound,omitempty"`
 	// A turn is running: the card's live dot. False between turns.
 	Active bool `protobuf:"varint,19,opt,name=active,proto3" json:"active,omitempty"`
@@ -853,7 +835,6 @@ type Machine struct {
 	Name  string                 `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
 	// computer | code | capability | coordinator (runs coordinators only)
 	Role      string   `protobuf:"bytes,3,opt,name=role,proto3" json:"role,omitempty"`
-	Env       string   `protobuf:"bytes,4,opt,name=env,proto3" json:"env,omitempty"`
 	Os        string   `protobuf:"bytes,5,opt,name=os,proto3" json:"os,omitempty"`
 	Arch      string   `protobuf:"bytes,6,opt,name=arch,proto3" json:"arch,omitempty"`
 	Apps      []string `protobuf:"bytes,7,rep,name=apps,proto3" json:"apps,omitempty"`
@@ -945,13 +926,6 @@ func (x *Machine) GetName() string {
 func (x *Machine) GetRole() string {
 	if x != nil {
 		return x.Role
-	}
-	return ""
-}
-
-func (x *Machine) GetEnv() string {
-	if x != nil {
-		return x.Env
 	}
 	return ""
 }
@@ -2139,7 +2113,6 @@ type Approval struct {
 	Thread      string                 `protobuf:"bytes,4,opt,name=thread,proto3" json:"thread,omitempty"`
 	ThreadTitle string                 `protobuf:"bytes,5,opt,name=thread_title,json=threadTitle,proto3" json:"thread_title,omitempty"`
 	Machine     string                 `protobuf:"bytes,6,opt,name=machine,proto3" json:"machine,omitempty"`
-	Env         string                 `protobuf:"bytes,7,opt,name=env,proto3" json:"env,omitempty"`
 	Harness     string                 `protobuf:"bytes,8,opt,name=harness,proto3" json:"harness,omitempty"`
 	// shell | file_write | network | cu_action | capability | push | spend | schedule | login | peer_message
 	Action string `protobuf:"bytes,9,opt,name=action,proto3" json:"action,omitempty"`
@@ -2238,13 +2211,6 @@ func (x *Approval) GetThreadTitle() string {
 func (x *Approval) GetMachine() string {
 	if x != nil {
 		return x.Machine
-	}
-	return ""
-}
-
-func (x *Approval) GetEnv() string {
-	if x != nil {
-		return x.Env
 	}
 	return ""
 }
@@ -2622,7 +2588,6 @@ type RuleInfo struct {
 	Action  string `protobuf:"bytes,3,opt,name=action,proto3" json:"action,omitempty"`
 	// Harness; empty = any agent.
 	Harness       string `protobuf:"bytes,4,opt,name=harness,proto3" json:"harness,omitempty"`
-	Env           string `protobuf:"bytes,5,opt,name=env,proto3" json:"env,omitempty"`
 	Project       string `protobuf:"bytes,6,opt,name=project,proto3" json:"project,omitempty"`
 	ExpiresMs     int64  `protobuf:"varint,7,opt,name=expires_ms,json=expiresMs,proto3" json:"expires_ms,omitempty"`
 	CreatedBy     string `protobuf:"bytes,8,opt,name=created_by,json=createdBy,proto3" json:"created_by,omitempty"`
@@ -2685,13 +2650,6 @@ func (x *RuleInfo) GetAction() string {
 func (x *RuleInfo) GetHarness() string {
 	if x != nil {
 		return x.Harness
-	}
-	return ""
-}
-
-func (x *RuleInfo) GetEnv() string {
-	if x != nil {
-		return x.Env
 	}
 	return ""
 }
@@ -2813,16 +2771,15 @@ var File_protocol_v1_common_proto protoreflect.FileDescriptor
 
 const file_protocol_v1_common_proto_rawDesc = "" +
 	"\n" +
-	"\x18protocol/v1/common.proto\x12\vprotocol.v1\x1a\x17protocol/v1/files.proto\x1a\x15protocol/v1/git.proto\"\xb1\x01\n" +
+	"\x18protocol/v1/common.proto\x12\vprotocol.v1\x1a\x17protocol/v1/files.proto\x1a\x15protocol/v1/git.proto\"\xaa\x01\n" +
 	"\x05Needs\x12\x12\n" +
 	"\x04kind\x18\x01 \x01(\tR\x04kind\x12\x0e\n" +
 	"\x02os\x18\x02 \x01(\tR\x02os\x12\x12\n" +
-	"\x04apps\x18\x03 \x03(\tR\x04apps\x12\x10\n" +
-	"\x03env\x18\x04 \x01(\tR\x03env\x12\x12\n" +
+	"\x04apps\x18\x03 \x03(\tR\x04apps\x12\x12\n" +
 	"\x04repo\x18\x05 \x01(\tR\x04repo\x12\x18\n" +
 	"\asecrets\x18\x06 \x03(\tR\asecrets\x12\x16\n" +
 	"\x06prefer\x18\a \x03(\tR\x06prefer\x12\x18\n" +
-	"\aruntime\x18\b \x01(\tR\aruntime\"\x9b\a\n" +
+	"\aruntime\x18\b \x01(\tR\aruntimeJ\x04\b\x04\x10\x05R\x03env\"\x94\a\n" +
 	"\aProject\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12\"\n" +
@@ -2831,8 +2788,7 @@ const file_protocol_v1_common_proto_rawDesc = "" +
 	"created_ms\x18\x04 \x01(\x03R\tcreatedMs\x12\x1b\n" +
 	"\tneeds_you\x18\x05 \x01(\x05R\bneedsYou\x12\x14\n" +
 	"\x05repos\x18\x06 \x03(\tR\x05repos\x12\x1a\n" +
-	"\bmachines\x18\a \x03(\tR\bmachines\x12\x10\n" +
-	"\x03env\x18\b \x01(\tR\x03env\x12!\n" +
+	"\bmachines\x18\a \x03(\tR\bmachines\x12!\n" +
 	"\fopen_threads\x18\t \x01(\x05R\vopenThreads\x12-\n" +
 	"\x12session_visibility\x18\n" +
 	" \x01(\tR\x11sessionVisibility\x12\x12\n" +
@@ -2856,7 +2812,7 @@ const file_protocol_v1_common_proto_rawDesc = "" +
 	"repository\x18\x1e \x01(\tR\n" +
 	"repository\x12-\n" +
 	"\x12integration_branch\x18\x1f \x01(\tR\x11integrationBranch\x12%\n" +
-	"\x0estate_unpushed\x18  \x01(\x05R\rstateUnpushed\"\x85\x01\n" +
+	"\x0estate_unpushed\x18  \x01(\x05R\rstateUnpushedJ\x04\b\b\x10\tR\x03env\"\x85\x01\n" +
 	"\vLastMessage\x12\x12\n" +
 	"\x04text\x18\x01 \x01(\tR\x04text\x12\x12\n" +
 	"\x04from\x18\x02 \x01(\tR\x04from\x12\x16\n" +
@@ -2901,12 +2857,11 @@ const file_protocol_v1_common_proto_rawDesc = "" +
 	"\x05model\x18\a \x01(\tR\x05model\x12\x1d\n" +
 	"\n" +
 	"started_ms\x18\b \x01(\x03R\tstartedMs\x12\x19\n" +
-	"\bended_ms\x18\t \x01(\x03R\aendedMs\"\xf2\x06\n" +
+	"\bended_ms\x18\t \x01(\x03R\aendedMs\"\xeb\x06\n" +
 	"\aMachine\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12\x12\n" +
-	"\x04role\x18\x03 \x01(\tR\x04role\x12\x10\n" +
-	"\x03env\x18\x04 \x01(\tR\x03env\x12\x0e\n" +
+	"\x04role\x18\x03 \x01(\tR\x04role\x12\x0e\n" +
 	"\x02os\x18\x05 \x01(\tR\x02os\x12\x12\n" +
 	"\x04arch\x18\x06 \x01(\tR\x04arch\x12\x12\n" +
 	"\x04apps\x18\a \x03(\tR\x04apps\x12\x1c\n" +
@@ -2932,7 +2887,7 @@ const file_protocol_v1_common_proto_rawDesc = "" +
 	"\vdescription\x18\x19 \x01(\tR\vdescription\x12\x16\n" +
 	"\x06labels\x18\x1a \x03(\tR\x06labels\x12\x16\n" +
 	"\x06editor\x18\x1b \x01(\bR\x06editor\x125\n" +
-	"\bsign_ins\x18\x1c \x03(\v2\x1a.protocol.v1.MachineSignInR\asignIns\"\x81\x01\n" +
+	"\bsign_ins\x18\x1c \x03(\v2\x1a.protocol.v1.MachineSignInR\asignInsJ\x04\b\x04\x10\x05R\x03env\"\x81\x01\n" +
 	"\rMachineSignIn\x12\x18\n" +
 	"\aharness\x18\x01 \x01(\tR\aharness\x12\x14\n" +
 	"\x05state\x18\x02 \x01(\tR\x05state\x12\x12\n" +
@@ -3018,15 +2973,14 @@ const file_protocol_v1_common_proto_rawDesc = "" +
 	"\x06stream\x18\x03 \x01(\tR\x06stream\x12\x12\n" +
 	"\x04path\x18\x04 \x01(\tR\x04path\x12\x12\n" +
 	"\x04blob\x18\x05 \x01(\tR\x04blob\x12\x12\n" +
-	"\x04diff\x18\x06 \x01(\tR\x04diff\"\xf0\x04\n" +
+	"\x04diff\x18\x06 \x01(\tR\x04diff\"\xe9\x04\n" +
 	"\bApproval\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x18\n" +
 	"\aproject\x18\x02 \x01(\tR\aproject\x12!\n" +
 	"\fproject_name\x18\x03 \x01(\tR\vprojectName\x12\x16\n" +
 	"\x06thread\x18\x04 \x01(\tR\x06thread\x12!\n" +
 	"\fthread_title\x18\x05 \x01(\tR\vthreadTitle\x12\x18\n" +
-	"\amachine\x18\x06 \x01(\tR\amachine\x12\x10\n" +
-	"\x03env\x18\a \x01(\tR\x03env\x12\x18\n" +
+	"\amachine\x18\x06 \x01(\tR\amachine\x12\x18\n" +
 	"\aharness\x18\b \x01(\tR\aharness\x12\x16\n" +
 	"\x06action\x18\t \x01(\tR\x06action\x12\x16\n" +
 	"\x06detail\x18\n" +
@@ -3049,7 +3003,7 @@ const file_protocol_v1_common_proto_rawDesc = "" +
 	"from_title\x18\x15 \x01(\tR\tfromTitle\x12\x1b\n" +
 	"\tnode_name\x18\x16 \x01(\tR\bnodeName\x12\x14\n" +
 	"\x05write\x18\x17 \x01(\bR\x05write\x12\x1a\n" +
-	"\bquestion\x18\x18 \x01(\tR\bquestion\"\x90\x01\n" +
+	"\bquestion\x18\x18 \x01(\tR\bquestionJ\x04\b\a\x10\bR\x03env\"\x90\x01\n" +
 	"\x06Output\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
 	"\x04kind\x18\x02 \x01(\tR\x04kind\x12\x12\n" +
@@ -3071,20 +3025,19 @@ const file_protocol_v1_common_proto_rawDesc = "" +
 	"\n" +
 	"auto_edits\x18\t \x01(\bR\tautoEdits\x12#\n" +
 	"\rauto_packages\x18\n" +
-	" \x01(\bR\fautoPackagesJ\x04\b\x04\x10\x05J\x04\b\x05\x10\x06\"\xef\x01\n" +
+	" \x01(\bR\fautoPackagesJ\x04\b\x04\x10\x05J\x04\b\x05\x10\x06\"\xe8\x01\n" +
 	"\bRuleInfo\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x18\n" +
 	"\apattern\x18\x02 \x01(\tR\apattern\x12\x16\n" +
 	"\x06action\x18\x03 \x01(\tR\x06action\x12\x18\n" +
-	"\aharness\x18\x04 \x01(\tR\aharness\x12\x10\n" +
-	"\x03env\x18\x05 \x01(\tR\x03env\x12\x18\n" +
+	"\aharness\x18\x04 \x01(\tR\aharness\x12\x18\n" +
 	"\aproject\x18\x06 \x01(\tR\aproject\x12\x1d\n" +
 	"\n" +
 	"expires_ms\x18\a \x01(\x03R\texpiresMs\x12\x1d\n" +
 	"\n" +
 	"created_by\x18\b \x01(\tR\tcreatedBy\x12\x1d\n" +
 	"\n" +
-	"created_ms\x18\t \x01(\x03R\tcreatedMs\"\xb9\x01\n" +
+	"created_ms\x18\t \x01(\x03R\tcreatedMsJ\x04\b\x05\x10\x06R\x03env\"\xb9\x01\n" +
 	"\tLeaseInfo\x12\x10\n" +
 	"\x03run\x18\x01 \x01(\tR\x03run\x12!\n" +
 	"\fmachine_name\x18\x02 \x01(\tR\vmachineName\x12\x18\n" +

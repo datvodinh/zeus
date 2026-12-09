@@ -26,7 +26,7 @@ func TestEveryPlainQuestionReachesTheControlSideWithItsArguments(t *testing.T) {
 	c := s.client
 	c.CoordinatorReport(ctx, &pb.LoginReport{Harness: "codex", Code: "AB-12", Done: true})
 	exp := time.UnixMilli(1_800_000_000_123)
-	c.RecordLease(ctx, "secret", "db", "prod", store.Run{ID: "r_1"}, exp)
+	c.RecordLease(ctx, "secret", "db", store.Run{ID: "r_1"}, exp)
 	c.MachinesChanged(ctx, "m1", "m2")
 	c.PushApproval(&pb.Approval{Id: "ap_1"})
 	c.PushQuestion(&pb.Question{Id: "q_1"})
@@ -80,8 +80,8 @@ func TestEveryPlainAnswerComesBackAsTheControlSideGaveIt(t *testing.T) {
 	if web, host, ok := c.App(); web != "https://github.com" || host != "github.com" || !ok {
 		t.Fatalf("App = %q, %q, %v", web, host, ok)
 	}
-	scopes := c.Scopes(ctx, "prod")
-	if len(scopes) != 1 || scopes[0].Name != "db" || scopes[0].Env != "prod" || scopes[0].Machines[0] != "m1" || scopes[0].LeaseS != 60 || !scopes[0].AskEachTime {
+	scopes := c.Scopes(ctx)
+	if len(scopes) != 1 || scopes[0].Name != "db" || scopes[0].Machines[0] != "m1" || scopes[0].LeaseS != 60 || !scopes[0].AskEachTime {
 		t.Fatalf("Scopes = %+v", scopes)
 	}
 	conns := c.Connections(ctx)

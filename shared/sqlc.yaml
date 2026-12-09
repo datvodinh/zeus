@@ -1,10 +1,10 @@
 version: "2"
 sql:
   - engine: postgresql
-    schema: internal/db/migrations
-    queries: internal/db/queries
+    schema: db/migrations
+    queries: db/queries
     gen:
       go:
         package: store
-        out: internal/db/gen/store
+        out: db/gen/store
         sql_package: pgx/v5

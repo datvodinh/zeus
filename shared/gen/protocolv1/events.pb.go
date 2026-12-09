@@ -2368,11 +2368,9 @@ type Question struct {
 	State   string                `protobuf:"bytes,12,opt,name=state,proto3" json:"state,omitempty"`
 	Answers []*QuestionAnswerItem `protobuf:"bytes,13,rep,name=answers,proto3" json:"answers,omitempty"`
 	// chat | inbox | thread
-	AnsweredFrom string `protobuf:"bytes,14,opt,name=answered_from,json=answeredFrom,proto3" json:"answered_from,omitempty"`
-	AnsweredBy   string `protobuf:"bytes,15,opt,name=answered_by,json=answeredBy,proto3" json:"answered_by,omitempty"`
-	CreatedMs    int64  `protobuf:"varint,16,opt,name=created_ms,json=createdMs,proto3" json:"created_ms,omitempty"`
-	// Confirmations on production need the passkey.
-	Env           string `protobuf:"bytes,17,opt,name=env,proto3" json:"env,omitempty"`
+	AnsweredFrom  string `protobuf:"bytes,14,opt,name=answered_from,json=answeredFrom,proto3" json:"answered_from,omitempty"`
+	AnsweredBy    string `protobuf:"bytes,15,opt,name=answered_by,json=answeredBy,proto3" json:"answered_by,omitempty"`
+	CreatedMs     int64  `protobuf:"varint,16,opt,name=created_ms,json=createdMs,proto3" json:"created_ms,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -2517,13 +2515,6 @@ func (x *Question) GetCreatedMs() int64 {
 		return x.CreatedMs
 	}
 	return 0
-}
-
-func (x *Question) GetEnv() string {
-	if x != nil {
-		return x.Env
-	}
-	return ""
 }
 
 // QuestionItem is one question: a prompt and 2 to 4 options.
@@ -3907,7 +3898,7 @@ const file_protocol_v1_events_proto_rawDesc = "" +
 	"\x11ApprovalRequested\x121\n" +
 	"\bapproval\x18\x01 \x01(\v2\x15.protocol.v1.ApprovalR\bapproval\"E\n" +
 	"\x10ApprovalResolved\x121\n" +
-	"\bapproval\x18\x01 \x01(\v2\x15.protocol.v1.ApprovalR\bapproval\"\x82\x04\n" +
+	"\bapproval\x18\x01 \x01(\v2\x15.protocol.v1.ApprovalR\bapproval\"\xfb\x03\n" +
 	"\bQuestion\x12\x12\n" +
 	"\x04text\x18\x01 \x01(\tR\x04text\x12\x16\n" +
 	"\x06thread\x18\x02 \x01(\tR\x06thread\x12\x0e\n" +
@@ -3928,8 +3919,7 @@ const file_protocol_v1_events_proto_rawDesc = "" +
 	"\vanswered_by\x18\x0f \x01(\tR\n" +
 	"answeredBy\x12\x1d\n" +
 	"\n" +
-	"created_ms\x18\x10 \x01(\x03R\tcreatedMs\x12\x10\n" +
-	"\x03env\x18\x11 \x01(\tR\x03env\"\xad\x01\n" +
+	"created_ms\x18\x10 \x01(\x03R\tcreatedMsJ\x04\b\x11\x10\x12R\x03env\"\xad\x01\n" +
 	"\fQuestionItem\x12\x16\n" +
 	"\x06prompt\x18\x01 \x01(\tR\x06prompt\x125\n" +
 	"\aoptions\x18\x02 \x03(\v2\x1b.protocol.v1.QuestionOptionR\aoptions\x12 \n" +

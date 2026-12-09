@@ -1,6 +1,6 @@
 -- name: InsertMemory :one
-INSERT INTO memory_entries (id, project_id, env, kind, subject, body, pinned, status, supersedes, actor, trust, thread_id, cite, expires_at)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14) RETURNING *;
+INSERT INTO memory_entries (id, project_id, kind, subject, body, pinned, status, supersedes, actor, trust, thread_id, cite, expires_at)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13) RETURNING *;
 
 -- name: GetMemory :one
 SELECT * FROM memory_entries WHERE id = $1;
@@ -65,7 +65,7 @@ WITH ranked AS (
   SELECT id, first_value(id) OVER w AS keep, row_number() OVER w AS n
   FROM memory_entries
   WHERE status = 'active'
-  WINDOW w AS (PARTITION BY coalesce(project_id, ''), env, kind, lower(btrim(body)) ORDER BY updated_at DESC, id DESC)
+  WINDOW w AS (PARTITION BY coalesce(project_id, ''), kind, lower(btrim(body)) ORDER BY updated_at DESC, id DESC)
 )
 UPDATE memory_entries m SET status = 'superseded', superseded_by = ranked.keep, updated_at = now()
 FROM ranked WHERE m.id = ranked.id AND ranked.n > 1

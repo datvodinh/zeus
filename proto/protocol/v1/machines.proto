@@ -13,7 +13,8 @@ message SetupCodeCreate {
   string name = 1;
   // computer | code | capability
   string role = 2;
-  string env = 3;
+  reserved 3;
+  reserved "env";
   // What this computer is for; kept as the machine's description once it joins.
   string description = 4;
 }
@@ -26,8 +27,8 @@ message MachineDecide {
   string machine = 1;
   // approve | revoke | update
   string decision = 2;
-  // dev | staging | prod (approve and update)
-  string env = 3;
+  reserved 3;
+  reserved "env";
   // Agents to install and allow on it (harness names); empty keeps what it has.
   repeated string harnesses = 4;
   // update: allow or stop scheduled scripts on the host, outside a sandbox; unset keeps it.

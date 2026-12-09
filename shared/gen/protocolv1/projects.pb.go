@@ -30,8 +30,7 @@ type ProjectCreate struct {
 	Instructions string                 `protobuf:"bytes,2,opt,name=instructions,proto3" json:"instructions,omitempty"`
 	Repos        []string               `protobuf:"bytes,3,rep,name=repos,proto3" json:"repos,omitempty"`
 	Machines     []string               `protobuf:"bytes,4,rep,name=machines,proto3" json:"machines,omitempty"`
-	Env          string                 `protobuf:"bytes,5,opt,name=env,proto3" json:"env,omitempty"`
-	// Which threads a thread can see: tree | env (default) | project.
+	// Which threads a thread can see: tree | project (the default).
 	SessionVisibility string `protobuf:"bytes,6,opt,name=session_visibility,json=sessionVisibility,proto3" json:"session_visibility,omitempty"`
 	// Optional appearance keys from design/icons.json; unknown keys are refused.
 	Icon  string `protobuf:"bytes,7,opt,name=icon,proto3" json:"icon,omitempty"`
@@ -107,13 +106,6 @@ func (x *ProjectCreate) GetMachines() []string {
 	return nil
 }
 
-func (x *ProjectCreate) GetEnv() string {
-	if x != nil {
-		return x.Env
-	}
-	return ""
-}
-
 func (x *ProjectCreate) GetSessionVisibility() string {
 	if x != nil {
 		return x.SessionVisibility
@@ -172,7 +164,6 @@ type ProjectUpdate struct {
 	Instructions      string                 `protobuf:"bytes,3,opt,name=instructions,proto3" json:"instructions,omitempty"`
 	Repos             []string               `protobuf:"bytes,4,rep,name=repos,proto3" json:"repos,omitempty"`
 	Machines          []string               `protobuf:"bytes,5,rep,name=machines,proto3" json:"machines,omitempty"`
-	Env               string                 `protobuf:"bytes,6,opt,name=env,proto3" json:"env,omitempty"`
 	SessionVisibility string                 `protobuf:"bytes,7,opt,name=session_visibility,json=sessionVisibility,proto3" json:"session_visibility,omitempty"`
 	Icon              string                 `protobuf:"bytes,8,opt,name=icon,proto3" json:"icon,omitempty"`
 	Color             string                 `protobuf:"bytes,9,opt,name=color,proto3" json:"color,omitempty"`
@@ -253,13 +244,6 @@ func (x *ProjectUpdate) GetMachines() []string {
 		return x.Machines
 	}
 	return nil
-}
-
-func (x *ProjectUpdate) GetEnv() string {
-	if x != nil {
-		return x.Env
-	}
-	return ""
 }
 
 func (x *ProjectUpdate) GetSessionVisibility() string {
@@ -1058,13 +1042,12 @@ var File_protocol_v1_projects_proto protoreflect.FileDescriptor
 
 const file_protocol_v1_projects_proto_rawDesc = "" +
 	"\n" +
-	"\x1aprotocol/v1/projects.proto\x12\vprotocol.v1\x1a\x18protocol/v1/common.proto\x1a\x15protocol/v1/git.proto\"\xf6\x02\n" +
+	"\x1aprotocol/v1/projects.proto\x12\vprotocol.v1\x1a\x18protocol/v1/common.proto\x1a\x15protocol/v1/git.proto\"\xef\x02\n" +
 	"\rProjectCreate\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12\"\n" +
 	"\finstructions\x18\x02 \x01(\tR\finstructions\x12\x14\n" +
 	"\x05repos\x18\x03 \x03(\tR\x05repos\x12\x1a\n" +
-	"\bmachines\x18\x04 \x03(\tR\bmachines\x12\x10\n" +
-	"\x03env\x18\x05 \x01(\tR\x03env\x12-\n" +
+	"\bmachines\x18\x04 \x03(\tR\bmachines\x12-\n" +
 	"\x12session_visibility\x18\x06 \x01(\tR\x11sessionVisibility\x12\x12\n" +
 	"\x04icon\x18\a \x01(\tR\x04icon\x12\x14\n" +
 	"\x05color\x18\b \x01(\tR\x05color\x12\x16\n" +
@@ -1074,14 +1057,13 @@ const file_protocol_v1_projects_proto_rawDesc = "" +
 	"\n" +
 	"repository\x18\v \x01(\tR\n" +
 	"repository\x12'\n" +
-	"\x0fmake_repository\x18\f \x01(\bR\x0emakeRepository\"\x8e\x03\n" +
+	"\x0fmake_repository\x18\f \x01(\bR\x0emakeRepositoryJ\x04\b\x05\x10\x06R\x03env\"\x87\x03\n" +
 	"\rProjectUpdate\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12\"\n" +
 	"\finstructions\x18\x03 \x01(\tR\finstructions\x12\x14\n" +
 	"\x05repos\x18\x04 \x03(\tR\x05repos\x12\x1a\n" +
-	"\bmachines\x18\x05 \x03(\tR\bmachines\x12\x10\n" +
-	"\x03env\x18\x06 \x01(\tR\x03env\x12-\n" +
+	"\bmachines\x18\x05 \x03(\tR\bmachines\x12-\n" +
 	"\x12session_visibility\x18\a \x01(\tR\x11sessionVisibility\x12\x12\n" +
 	"\x04icon\x18\b \x01(\tR\x04icon\x12\x14\n" +
 	"\x05color\x18\t \x01(\tR\x05color\x12\x16\n" +
@@ -1091,7 +1073,7 @@ const file_protocol_v1_projects_proto_rawDesc = "" +
 	"\x13coordinator_standby\x18\f \x01(\tR\x12coordinatorStandby\x12\x1e\n" +
 	"\n" +
 	"repository\x18\r \x01(\tR\n" +
-	"repository\"\x10\n" +
+	"repositoryJ\x04\b\x06\x10\aR\x03env\"\x10\n" +
 	"\x0eRepositoryList\"u\n" +
 	"\fRepositories\x12\x10\n" +
 	"\x03app\x18\x01 \x01(\bR\x03app\x12;\n" +

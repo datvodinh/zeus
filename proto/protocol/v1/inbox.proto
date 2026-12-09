@@ -41,7 +41,7 @@ message ApprovalResolve {
   string decision = 2;
   // once | always | conversation (peer_message: allow the rest of this conversation)
   string scope = 3;
-  // For scope always: the rule sheet (pattern, agent, environment, expiry). Empty fields use the item's own.
+  // For scope always: the rule sheet (pattern, agent, expiry). Empty fields use the item's own.
   RuleInfo rule = 4;
 }
 

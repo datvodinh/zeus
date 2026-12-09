@@ -385,7 +385,6 @@ type CredentialSet struct {
 	// connection | env_var | ssh_key | login | github_token | secret
 	Kind     string `protobuf:"bytes,1,opt,name=kind,proto3" json:"kind,omitempty"`
 	Name     string `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
-	Env      string `protobuf:"bytes,3,opt,name=env,proto3" json:"env,omitempty"`
 	Provider string `protobuf:"bytes,4,opt,name=provider,proto3" json:"provider,omitempty"`
 	// Empty keeps the stored value (scope changes only).
 	Value     string `protobuf:"bytes,5,opt,name=value,proto3" json:"value,omitempty"`
@@ -451,13 +450,6 @@ func (x *CredentialSet) GetKind() string {
 func (x *CredentialSet) GetName() string {
 	if x != nil {
 		return x.Name
-	}
-	return ""
-}
-
-func (x *CredentialSet) GetEnv() string {
-	if x != nil {
-		return x.Env
 	}
 	return ""
 }
@@ -598,7 +590,6 @@ type CredentialRevoke struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Kind          string                 `protobuf:"bytes,1,opt,name=kind,proto3" json:"kind,omitempty"`
 	Name          string                 `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
-	Env           string                 `protobuf:"bytes,3,opt,name=env,proto3" json:"env,omitempty"`
 	Delete        bool                   `protobuf:"varint,4,opt,name=delete,proto3" json:"delete,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -644,13 +635,6 @@ func (x *CredentialRevoke) GetKind() string {
 func (x *CredentialRevoke) GetName() string {
 	if x != nil {
 		return x.Name
-	}
-	return ""
-}
-
-func (x *CredentialRevoke) GetEnv() string {
-	if x != nil {
-		return x.Env
 	}
 	return ""
 }
@@ -1204,7 +1188,6 @@ type CredentialInfo struct {
 	state       protoimpl.MessageState `protogen:"open.v1"`
 	Kind        string                 `protobuf:"bytes,1,opt,name=kind,proto3" json:"kind,omitempty"`
 	Name        string                 `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
-	Env         string                 `protobuf:"bytes,3,opt,name=env,proto3" json:"env,omitempty"`
 	Provider    string                 `protobuf:"bytes,4,opt,name=provider,proto3" json:"provider,omitempty"`
 	ExpiresMs   int64                  `protobuf:"varint,5,opt,name=expires_ms,json=expiresMs,proto3" json:"expires_ms,omitempty"`
 	UpdatedMs   int64                  `protobuf:"varint,6,opt,name=updated_ms,json=updatedMs,proto3" json:"updated_ms,omitempty"`
@@ -1265,13 +1248,6 @@ func (x *CredentialInfo) GetKind() string {
 func (x *CredentialInfo) GetName() string {
 	if x != nil {
 		return x.Name
-	}
-	return ""
-}
-
-func (x *CredentialInfo) GetEnv() string {
-	if x != nil {
-		return x.Env
 	}
 	return ""
 }
@@ -1500,11 +1476,10 @@ const file_protocol_v1_logins_proto_rawDesc = "" +
 	"\vModelsProbe\x12\x18\n" +
 	"\aharness\x18\x01 \x01(\tR\aharnessJ\x04\b\x02\x10\x03J\x04\b\x03\x10\x04\";\n" +
 	"\fModelsReport\x12+\n" +
-	"\x06models\x18\x01 \x01(\v2\x13.protocol.v1.ModelsR\x06models\"\x8f\x03\n" +
+	"\x06models\x18\x01 \x01(\v2\x13.protocol.v1.ModelsR\x06models\"\x88\x03\n" +
 	"\rCredentialSet\x12\x12\n" +
 	"\x04kind\x18\x01 \x01(\tR\x04kind\x12\x12\n" +
-	"\x04name\x18\x02 \x01(\tR\x04name\x12\x10\n" +
-	"\x03env\x18\x03 \x01(\tR\x03env\x12\x1a\n" +
+	"\x04name\x18\x02 \x01(\tR\x04name\x12\x1a\n" +
 	"\bprovider\x18\x04 \x01(\tR\bprovider\x12\x14\n" +
 	"\x05value\x18\x05 \x01(\tR\x05value\x12\x1d\n" +
 	"\n" +
@@ -1517,15 +1492,14 @@ const file_protocol_v1_logins_proto_rawDesc = "" +
 	"\vdescription\x18\v \x01(\tR\vdescription\x124\n" +
 	"\x06values\x18\f \x03(\v2\x1c.protocol.v1.CredentialValueR\x06values\x12\x14\n" +
 	"\x05hosts\x18\r \x03(\tR\x05hosts\x12\x14\n" +
-	"\x05plain\x18\x0e \x01(\bR\x05plain\"9\n" +
+	"\x05plain\x18\x0e \x01(\bR\x05plainJ\x04\b\x03\x10\x04R\x03env\"9\n" +
 	"\x0fCredentialValue\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
-	"\x05value\x18\x02 \x01(\tR\x05value\"d\n" +
+	"\x05value\x18\x02 \x01(\tR\x05value\"]\n" +
 	"\x10CredentialRevoke\x12\x12\n" +
 	"\x04kind\x18\x01 \x01(\tR\x04kind\x12\x12\n" +
-	"\x04name\x18\x02 \x01(\tR\x04name\x12\x10\n" +
-	"\x03env\x18\x03 \x01(\tR\x03env\x12\x16\n" +
-	"\x06delete\x18\x04 \x01(\bR\x06delete\"\x10\n" +
+	"\x04name\x18\x02 \x01(\tR\x04name\x12\x16\n" +
+	"\x06delete\x18\x04 \x01(\bR\x06deleteJ\x04\b\x03\x10\x04R\x03env\"\x10\n" +
 	"\x0eCredentialList\".\n" +
 	"\bLeaseGet\x12\x10\n" +
 	"\x03run\x18\x01 \x01(\tR\x03runJ\x04\b\x02\x10\x03J\x04\b\x03\x10\x04J\x04\b\x04\x10\x05\"\xfb\x01\n" +
@@ -1576,11 +1550,10 @@ const file_protocol_v1_logins_proto_rawDesc = "" +
 	"\bpassword\x18\x02 \x01(\tR\bpassword\x12\x1d\n" +
 	"\n" +
 	"expires_ms\x18\x03 \x01(\x03R\texpiresMs\x12\x10\n" +
-	"\x03url\x18\x04 \x01(\tR\x03url\"\xd7\x03\n" +
+	"\x03url\x18\x04 \x01(\tR\x03url\"\xd0\x03\n" +
 	"\x0eCredentialInfo\x12\x12\n" +
 	"\x04kind\x18\x01 \x01(\tR\x04kind\x12\x12\n" +
-	"\x04name\x18\x02 \x01(\tR\x04name\x12\x10\n" +
-	"\x03env\x18\x03 \x01(\tR\x03env\x12\x1a\n" +
+	"\x04name\x18\x02 \x01(\tR\x04name\x12\x1a\n" +
 	"\bprovider\x18\x04 \x01(\tR\bprovider\x12\x1d\n" +
 	"\n" +
 	"expires_ms\x18\x05 \x01(\x03R\texpiresMs\x12\x1d\n" +
@@ -1596,7 +1569,7 @@ const file_protocol_v1_logins_proto_rawDesc = "" +
 	"\vdescription\x18\r \x01(\tR\vdescription\x12.\n" +
 	"\x04keys\x18\x0e \x03(\v2\x1a.protocol.v1.CredentialKeyR\x04keys\x12\x14\n" +
 	"\x05hosts\x18\x0f \x03(\tR\x05hosts\x12\x14\n" +
-	"\x05plain\x18\x10 \x01(\bR\x05plain\"5\n" +
+	"\x05plain\x18\x10 \x01(\bR\x05plainJ\x04\b\x03\x10\x04R\x03env\"5\n" +
 	"\rCredentialKey\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x12\n" +
 	"\x04hint\x18\x02 \x01(\tR\x04hint\"L\n" +
