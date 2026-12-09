@@ -55,7 +55,7 @@ is doing: an earlier round the same day gave 3.5 ms for one event and 6.3 ms for
 
 ## Web app download (2026-11-30)
 
-The broker serves the web build gzipped and lets the browser keep the hashed files ([apps.md](../product/apps.md#web-app)).
+The web build is served gzipped and the browser keeps the hashed files ([apps.md](../product/apps.md#web-app)) (measured when the broker served the build itself, by the same rules).
 The page, the app's JS and CSS, the core's wasm and the live-screen chunk, as a browser asks for them:
 
 | | Before | After |

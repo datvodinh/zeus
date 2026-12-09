@@ -61,8 +61,9 @@ type Config struct {
 	EditorURL string
 	// TLS has the broker serve HTTPS itself with certificates it gets over ACME; off, a proxy in front does.
 	TLS TLS
-	// WebDir holds the built web app. Empty serves nothing at /.
-	WebDir string
+	// WebURL is the web server the web app is served from (http://web:8080): the broker passes it every request
+	// outside /v1. Empty serves nothing at /.
+	WebURL string
 	// DownloadDir holds daemon binaries (daemon-<os>-<arch>[.exe]) that the install scripts fetch.
 	DownloadDir string
 	// Migrate runs goose migrations on start.

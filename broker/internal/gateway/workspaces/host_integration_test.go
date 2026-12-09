@@ -10,7 +10,9 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
+	"sync"
 	"testing"
 
 	"example.com/app/broker/internal/gateway/apicheck"
@@ -203,12 +205,7 @@ func TestAWorkspaceBesideTheFirstOpensInItsOwnSchemaFolderAndCA(t *testing.T) {
 
 func TestTheAppListenerAnswersHealthAndInstallForAnyoneAndTheRestOnlySignedIn(t *testing.T) {
 	t.Parallel()
-	cfg := config(t)
-	cfg.WebDir = t.TempDir()
-	if err := os.WriteFile(filepath.Join(cfg.WebDir, "index.html"), []byte("<html>the app</html>"), 0o600); err != nil {
-		t.Fatal(err)
-	}
-	h := started(t, cfg)
+	h := started(t, config(t))
 	app := apicheck.Wrap("app", h.appMux())
 
 	w := get(app, http.MethodGet, "/v1/health", nil)
@@ -229,11 +226,57 @@ func TestTheAppListenerAnswersHealthAndInstallForAnyoneAndTheRestOnlySignedIn(t 
 	if w := get(app, http.MethodGet, "/v1/backups/p1", &http.Cookie{Name: auth.CookieName, Value: "forged"}); w.Code != http.StatusUnauthorized {
 		t.Fatalf("a forged session: %d", w.Code)
 	}
-	if w := get(app, http.MethodGet, "/", nil); w.Code != http.StatusOK || !strings.Contains(w.Body.String(), "the app") {
-		t.Fatalf("the web app: %d %q", w.Code, w.Body.String())
+	// With no web server named, the broker has no web app to show.
+	if w := get(app, http.MethodGet, "/", nil); w.Code != http.StatusNotFound {
+		t.Fatalf("/ with no web server: %d, want 404", w.Code)
+	}
+}
+
+func TestTheWebAppComesFromItsWebServerAndNothingUnderV1Does(t *testing.T) {
+	t.Parallel()
+	var asked []string
+	var mu sync.Mutex
+	webServer := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		mu.Lock()
+		asked = append(asked, r.Method+" "+r.URL.Path+" cookie="+r.Header.Get("Cookie"))
+		mu.Unlock()
+		w.Header().Set("X-Frame-Options", "SAMEORIGIN")
+		_, _ = w.Write([]byte("<html>the app</html>"))
+	}))
+	t.Cleanup(webServer.Close)
+	cfg := config(t)
+	cfg.WebURL = webServer.URL
+	app := apicheck.Wrap("app", started(t, cfg).appMux())
+
+	for _, path := range []string{"/", "/projects/p_1/threads/th_1", "/assets/index-abc123.js"} {
+		w := get(app, http.MethodGet, path, &http.Cookie{Name: auth.CookieName, Value: "secret"})
+		if w.Code != http.StatusOK || !strings.Contains(w.Body.String(), "the app") {
+			t.Fatalf("%s: %d %q", path, w.Code, w.Body.String())
+		}
+		if got := w.Header().Values("X-Frame-Options"); len(got) != 1 || got[0] != "DENY" {
+			t.Fatalf("%s: X-Frame-Options = %v, want the broker's alone", path, got)
+		}
 	}
 	if w := get(app, http.MethodPost, "/", nil); w.Code != http.StatusMethodNotAllowed {
 		t.Fatalf("POST /: %d, want 405", w.Code)
+	}
+	if w := get(app, http.MethodGet, "/v1/anything", nil); w.Code != http.StatusUnauthorized {
+		t.Fatalf("/v1/anything with no session: %d, want 401", w.Code)
+	}
+	mu.Lock()
+	defer mu.Unlock()
+	want := []string{"GET / cookie=", "GET /projects/p_1/threads/th_1 cookie=", "GET /assets/index-abc123.js cookie="}
+	if !slices.Equal(asked, want) {
+		t.Fatalf("the web server was asked %q, want %q", asked, want)
+	}
+}
+
+func TestABrokerDoesNotStartWithAWebServerAddressItCannotUse(t *testing.T) {
+	t.Parallel()
+	cfg := config(t)
+	cfg.WebURL = "web:8080"
+	if _, err := New(t.Context(), cfg, slog.New(slog.DiscardHandler)); err == nil {
+		t.Fatal("New took a web server address with no scheme")
 	}
 }
 

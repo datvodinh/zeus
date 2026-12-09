@@ -10,7 +10,7 @@
 | Harness adapters | `worker/daemon/harness/adapters/{claudecode,codex,acp,computeruse,script}` | Inside the daemon | Start one harness and map its native stream to protocol events |
 | Sandbox sidecar | `worker/sandbox` (Python, uv) | On computer machines, started by the daemon per run | Boots a Cua desktop and drives it over stdio JSON-RPC; publishes the screen to LiveKit. Holds no keys |
 | Client core | `apps/shared/client-core` (Rust), `apps/shared/ffi` (UniFFI), `apps/shared/wasm` | Inside every app | Folds stream events into state and builds view models |
-| Web app | `apps/pwa/app` (Vite + React), `apps/pwa/packages/*` | Browser; served by the broker at `/` | The UI on the web, and the desktop frontend |
+| Web app | `apps/pwa/app` (Vite + React), `apps/pwa/packages/*` | Browser; served by a web server of its own, reached through the broker's `/` | The UI on the web, and the desktop frontend |
 | Desktop shell | `apps/pwa/desktop/src-tauri` (Tauri 2) | Windows and Linux | Wraps the web build |
 | Apple apps | `apps/apple` (SwiftUI, Tuist) | iPhone, iPad, Mac | Native UI over the same core |
 | Postgres | `compose.yaml` | Next to the broker | All durable state |
@@ -59,6 +59,17 @@ and its history on the owner's computers lets the broker be small, shared and ho
 exposes no conversation and no subscription. The cost: a project is as available as its computer, unless it has a
 standby, and a lost disk with no standby and no backup loses the history.
 
+### The web app has a web server of its own
+
+The built web app is served by its own container (nginx), and the broker passes it every request outside `/v1`
+([run-a-broker.md](run-a-broker.md#the-stack)). The apps still open one address: the broker's.
+
+Why: there is one broker a database, and what is connected and who waits for an approval is in its memory, so it
+should restart only when the broker itself changes. With the build inside the broker's image, every change to the web
+app restarted it, and its image needed Rust and Node to build. The broker stays in front, instead of a second
+public address, so the session cookie, passkeys and the socket keep one origin and need no cross-origin rules. The
+cost: one more container, and a hop on the stack's network for each file, which the browser then caches.
+
 ### One client core for every app
 
 `apps/shared/client-core` (Rust) folds stream events into state (by seq, merged by id), keeps each stream's cursor
@@ -92,7 +103,7 @@ flowchart TB
   subgraph http["HTTP listener (BROKER_HTTP_ADDR, put TLS in front)"]
     auth["auth: passkeys, email, GitHub, Apple, step-up, native handoff"]
     appws["/v1/ws app socket (cookie)"]
-    web["/ web app, /v1/install.sh, /v1/download"]
+    web["/ web app (passed to its web server), /v1/install.sh, /v1/download"]
     via["/v1/via: a machine's TLS inside a WebSocket (only with a via+ daemon URL)"]
     files["/v1/files/{project}/upload · raw · thumb (cookie)"]
   end

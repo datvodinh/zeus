@@ -9,7 +9,7 @@ component contracts in `design/components.json`.
 | --- | --- | --- |
 | iPhone and iPad | `apps/apple` (SwiftUI, Tuist), target `App`, plus `Widgets` | Current priority; TestFlight on every merge to `main` |
 | Mac | `apps/apple`, the same `App` sources for macOS 26, with its own window in `App/Sources/App/Mac` | Being built to `mac-spec.md` v1.0 ([The Mac window](#the-mac-window)); compiled on the Mac runner and seen only in background pictures (`docs/engineering/ci.md`, The Mac app's pictures) |
-| Web | `apps/pwa/app` (Vite + React), served by the broker at `/` | Full flows; also the desktop frontend |
+| Web | `apps/pwa/app` (Vite + React), on a web server of its own behind the broker's `/` | Full flows; also the desktop frontend |
 | Windows and Linux desktop | `apps/pwa/desktop/src-tauri` (Tauri 2) | A thin shell around the web build; paused |
 | Landing page | `apps/landing` (Vite + React) | A static site, one app with two routes that show the product: the main page at `/` and the page for business readers at `/team` ([The landing page](#the-landing-page)); not served by the broker; deployed to Cloudflare by hand ([Deploying the landing page](#deploying-the-landing-page)) |
 
@@ -280,11 +280,16 @@ latest message (`project.list {archived: true}` lists the archived ones), and th
 - The socket is `wss://<same origin>/v1/ws` with the session cookie, one connection, requests with ids, refcounted
   stream subscriptions, and reconnect with backoff from the core's cursors.
 - Passkeys use the browser's WebAuthn against the broker's `/v1/auth/*` endpoints.
-- The broker serves the build (`broker/internal/gateway/web`): text files (HTML, JS, CSS, wasm, JSON, SVG) go out
-  gzipped to any client that accepts it, compressed once and kept in memory until the file changes; pictures and
-  video go as they are. Everything under `/assets/` (Vite names those files by content hash) is sent with
-  `Cache-Control: public, max-age=31536000, immutable`, so a second visit downloads none of it; `index.html` and
-  every app path that falls back to it is `no-cache`, so a new build shows on the next load.
+- The build is served by a web server of its own (nginx in the stack's `web` container, `deploy/web/nginx.conf`),
+  and the broker passes it every `GET` outside `/v1` (`-web-url`, `broker/internal/gateway/web`), so the app, the
+  socket and sign-in stay on one origin. The session cookie is not passed on and the web server can set none; the
+  security headers are the broker's. While the web server is away (a new build restarts it), a page load gets a
+  page that loads again every 5 seconds (503) and a file request gets 502; the broker and its sockets are untouched.
+- The web server's rules: text files (HTML, JS, CSS, wasm, JSON, SVG) go out gzipped to any client that accepts
+  it, compressed once when the image is built; pictures and video go as they are. Everything under `/assets/`
+  (Vite names those files by content hash) is sent with `Cache-Control: public, max-age=31536000, immutable`, so a
+  second visit downloads none of it, and a name that is gone is a 404; `index.html` and every app path that falls
+  back to it is `no-cache`, so a new build shows on the next load. The broker serves no files itself.
 - Questions ([threads.md](threads.md#questions)): `feed/QuestionPanel.tsx` draws one panel for the chat, the thread and the
   Inbox (the core's `Item::Question` and `InboxView.questions`): the prompt, options with their detail and
   "Recommended", multiple choice with Done, "Answer in your own words", one item at a time with "2 of 3", then

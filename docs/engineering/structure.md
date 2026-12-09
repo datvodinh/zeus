@@ -86,7 +86,7 @@ turns a crossing into a build error. The project side is its own module rather t
 both run it.
 
 The broker is laid out by role rather than flat: binaries in `cmd/`, the wiring in
-`internal/server/`, the edge (sockets, relay, tunnels, the web build) in `internal/gateway/`, background passes in
+`internal/server/`, the edge (sockets, relay, tunnels, the web app) in `internal/gateway/`, background passes in
 `internal/worker/`, and the control-side features in `pkg/`. The daemon has no `internal/`: the root package is the
 `Daemon` that joins the parts, each part is a package at the module root, and small helpers that are not a part of
 their own (hardware facts, the keystore, the spool) are under `utils/`. Nothing else may import the daemon anyway,

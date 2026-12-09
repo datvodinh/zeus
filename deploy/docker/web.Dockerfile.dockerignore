@@ -1,0 +1,17 @@
+# The build context is the repo root: send only what the stages copy.
+*
+!apps/shared
+!apps/pwa/desktop/src-tauri
+!apps/pwa/package.json
+!apps/pwa/pnpm-lock.yaml
+!apps/pwa/pnpm-workspace.yaml
+!apps/pwa/tsconfig.base.json
+!product.json
+!apps/pwa/packages
+!apps/pwa/app
+!deploy/web
+**/node_modules
+**/dist
+**/target
+apps/pwa/packages/client/wasm
+apps/pwa/desktop/src-tauri/icons

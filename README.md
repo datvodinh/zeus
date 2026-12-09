@@ -125,7 +125,7 @@ agent CLIs standing in for the models.
   <img src="docs/readme/web-chat.png" width="100%" alt="The web app: a project chat with the coordinator's question and the working threads beside it">
 </p>
 
-<p align="center"><sub>The web app, served by the broker. It is also the frontend of the Windows and Linux desktop app.</sub></p>
+<p align="center"><sub>The web app, reached through the broker. It is also the frontend of the Windows and Linux desktop app.</sub></p>
 
 ## Meet Mochi
 

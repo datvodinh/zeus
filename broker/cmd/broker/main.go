@@ -46,7 +46,7 @@ func main() {
 	flag.StringVar(&cfg.TLS.Email, "acme-email", env("BROKER_ACME_EMAIL", ""), "contact for certificate expiry notices")
 	flag.StringVar(&cfg.TLS.Directory, "acme-directory", env("BROKER_ACME_DIRECTORY", ""), "ACME server's directory URL (Let's Encrypt when empty)")
 	flag.StringVar(&cfg.TLS.CAFile, "acme-ca", env("BROKER_ACME_CA_FILE", ""), "PEM bundle to trust for a private ACME server")
-	flag.StringVar(&cfg.WebDir, "web", env("BROKER_WEB_DIR", ""), "built web app to serve at /")
+	flag.StringVar(&cfg.WebURL, "web-url", env("BROKER_WEB_URL", ""), "web server that serves the web app (http://host:port): everything outside /v1 is passed to it")
 	flag.StringVar(&cfg.DownloadDir, "downloads", env("BROKER_DOWNLOAD_DIR", ""), "daemon binaries for the install scripts")
 	flag.BoolVar(&cfg.Migrate, "migrate", env("BROKER_MIGRATE", "1") == "1", "run migrations on start")
 	flag.DurationVar(&cfg.HeartbeatEvery, "heartbeat", dur("BROKER_HEARTBEAT", 15*time.Second), "daemon heartbeat interval")

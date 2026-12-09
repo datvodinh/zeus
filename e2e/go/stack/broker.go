@@ -53,7 +53,8 @@ type Options struct {
 	Heartbeat   time.Duration
 	MoveAfter   time.Duration
 	ApprovalTTL time.Duration
-	WebDir      string
+	// WebURL is the web server the broker passes the web app's requests to (StartWebServer for a built app).
+	WebURL string
 	// Via has computers reach the broker through its public address (the app listener), as behind a tunnel.
 	Via bool
 	// Env is extra broker environment (sign-in providers, mail).
@@ -89,8 +90,8 @@ func StartBroker(t testing.TB, o Options) *Broker {
 		b.DaemonURL = "via+" + b.URL
 	}
 	b.extra = []string{"-heartbeat", o.Heartbeat.String(), "-move-after", o.MoveAfter.String(), "-approval-ttl", o.ApprovalTTL.String()}
-	if o.WebDir != "" {
-		b.extra = append(b.extra, "-web", o.WebDir)
+	if o.WebURL != "" {
+		b.extra = append(b.extra, "-web-url", o.WebURL)
 	}
 	if o.Editor {
 		// A name of its own: nothing else reaches the broker by it. A browser takes *.localhost for this computer;
