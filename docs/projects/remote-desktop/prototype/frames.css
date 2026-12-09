@@ -1,0 +1,334 @@
+/* Device frames and the drawn desktop picture. The picture is dark in both modes (data-theme="dark" on it). */
+.phone {
+  width: 375px;
+  height: 780px;
+  border-radius: 46px;
+  border: 10px solid var(--bg4);
+  background: var(--bg);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  flex: none;
+}
+.phone.land {
+  width: 780px;
+  height: 375px;
+}
+.bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 16px 8px;
+  font-weight: 600;
+  font-size: 15px;
+}
+.bar .back {
+  color: var(--accent);
+  font-weight: 400;
+  font-size: 22px;
+  line-height: 1;
+}
+.bar .title {
+  flex: 1;
+  text-align: center;
+  margin-right: 20px;
+}
+.bar .title small {
+  display: block;
+  font-weight: 400;
+  font-size: 11.5px;
+  color: var(--l3);
+}
+.body {
+  flex: 1;
+  overflow: auto;
+  padding: 6px 16px 20px;
+}
+.body.dark {
+  background: var(--bg);
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+.window {
+  width: 1040px;
+  max-width: 100%;
+  border-radius: 12px;
+  border: 1px solid var(--sep);
+  background: var(--bg);
+  overflow: hidden;
+}
+.window .chrome {
+  height: 34px;
+  background: var(--bg3);
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 0 12px;
+}
+.window .chrome i {
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: var(--fill3);
+}
+.web {
+  display: flex;
+  min-height: 600px;
+}
+.web .side {
+  width: 210px;
+  background: var(--bg2);
+  border-right: 1px solid var(--sep);
+  padding: 14px 10px;
+  font-size: 13px;
+}
+.web .side div {
+  padding: 6px 10px;
+  border-radius: 7px;
+  color: var(--l2);
+}
+.web .side div.on {
+  background: var(--bg4);
+  color: var(--l1);
+}
+.web .side h4 {
+  margin: 12px 10px 4px;
+  font-size: 11px;
+  color: var(--l3);
+  font-weight: 600;
+}
+.web .page {
+  flex: 1;
+  padding: 22px 28px;
+  min-width: 0;
+}
+.web .page h3 {
+  font-size: 20px;
+}
+.web .cols {
+  display: grid;
+  grid-template-columns: 1.4fr 1fr;
+  gap: 22px;
+  margin-top: 16px;
+}
+
+/* The computer's screen, drawn: a desktop with two windows and a dock. */
+.screen {
+  position: relative;
+  aspect-ratio: 16 / 10;
+  border-radius: 10px;
+  overflow: hidden;
+  background: linear-gradient(135deg, var(--bg3), var(--bg4));
+}
+.screen.flat {
+  border-radius: 0;
+}
+.screen .w1,
+.screen .w2 {
+  position: absolute;
+  border-radius: 6px;
+  background: var(--bg2);
+  border: 1px solid var(--sep);
+}
+.screen .w1 {
+  left: 8%;
+  top: 12%;
+  width: 52%;
+  height: 58%;
+}
+.screen .w2 {
+  left: 50%;
+  top: 28%;
+  width: 40%;
+  height: 50%;
+  background: var(--bg);
+}
+.screen .w1::before,
+.screen .w2::before {
+  content: "";
+  display: block;
+  height: 12%;
+  background: var(--fill3);
+}
+.screen .lines {
+  position: absolute;
+  left: 10%;
+  right: 10%;
+  top: 26%;
+  display: grid;
+  gap: 7%;
+}
+.screen .lines span {
+  height: 5px;
+  border-radius: 3px;
+  background: var(--fill4);
+}
+.screen .dock {
+  position: absolute;
+  left: 32%;
+  right: 32%;
+  bottom: 3%;
+  height: 7%;
+  border-radius: 6px;
+  background: var(--fill3);
+}
+.screen .cursor {
+  position: absolute;
+  left: 63%;
+  top: 46%;
+  font-size: 15px;
+  color: var(--l1);
+}
+.screen .tag {
+  position: absolute;
+  left: 8px;
+  top: 8px;
+  font-size: 11px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: var(--fill3);
+  color: var(--l1);
+}
+.screen .mid {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: var(--l2);
+  font-size: 13px;
+  text-align: center;
+  padding: 20px;
+}
+.screen.dim > :not(.mid) {
+  opacity: 0.25;
+}
+
+/* Overlays on the live picture. */
+.overbar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 14px;
+  font-size: 13px;
+  color: var(--l2);
+}
+.overbar .sp {
+  flex: 1;
+}
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: var(--fill3);
+  color: var(--l1);
+  font-size: 13px;
+}
+.banner {
+  margin: 10px 12px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--bg2);
+  font-size: 13px;
+  color: var(--l2);
+}
+.banner b {
+  color: var(--l1);
+}
+.glass {
+  display: flex;
+  justify-content: center;
+  gap: 4px;
+  margin: 10px auto;
+  padding: 5px;
+  border-radius: 999px;
+  background: var(--bg3);
+  width: max-content;
+}
+.glass span {
+  padding: 7px 13px;
+  border-radius: 999px;
+  font-size: 13px;
+  color: var(--l1);
+}
+.glass span.on {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+.keys {
+  display: flex;
+  gap: 6px;
+  padding: 8px 10px;
+  background: var(--bg2);
+  overflow: hidden;
+}
+.keys span {
+  padding: 7px 10px;
+  border-radius: 8px;
+  background: var(--fill3);
+  font-size: 12.5px;
+  white-space: nowrap;
+}
+.keys span.held {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+.keys span.held::after {
+  content: " \2022";
+}
+.pad {
+  flex: 1;
+  margin: 10px 12px;
+  border-radius: 14px;
+  background: var(--bg2);
+  display: grid;
+  place-items: center;
+  color: var(--l3);
+  font-size: 12px;
+}
+.tiles {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+.tile .cap {
+  font-size: 12px;
+  color: var(--l2);
+  margin-top: 6px;
+}
+.tile .cap small {
+  display: block;
+  color: var(--l3);
+}
+.sheet {
+  margin-top: auto;
+  background: var(--bg2);
+  border-radius: 18px 18px 0 0;
+  padding: 26px 20px 22px;
+  text-align: center;
+}
+.sheet .big {
+  font-size: 38px;
+  color: var(--l2);
+}
+.sheet h3 {
+  font-size: 18px;
+  margin: 10px 0 8px;
+}
+.sheet p {
+  color: var(--l2);
+  font-size: 13.5px;
+  margin-bottom: 18px;
+}
+.sheet .btn + .btn {
+  margin-top: 8px;
+}
+.steps {
+  text-align: left;
+  margin: 0 0 16px;
+  padding-left: 20px;
+  color: var(--l2);
+  font-size: 13px;
+}
