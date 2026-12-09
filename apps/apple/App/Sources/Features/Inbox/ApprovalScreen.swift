@@ -207,11 +207,11 @@ struct ApprovalScreen: View {
             GlassEffectContainer {
                 Theme.pair {
                     Button("Deny") { Task { await deny(a) } }
-                        .buttonStyle(.pillLarge)
+                        .buttonStyle(PillButtonStyle(kind: .destructive, large: true))
                         .frame(maxWidth: wide ? 140 : .infinity)
                         .accessibilityIdentifier("deny")
                     Button("Approve") { approve(a) }
-                        .buttonStyle(.approveLarge)
+                        .buttonStyle(.pillPrimaryLarge)
                         .frame(maxWidth: wide ? 240 : .infinity)
                         .keyboardShortcut(.return, modifiers: .command)
                         .accessibilityIdentifier("approve")
@@ -292,8 +292,9 @@ struct ApprovalScreen: View {
         VStack(spacing: 10) {
             GlassEffectContainer {
                 Theme.pair {
-                    Button("Deny") { decide(a, "deny", "once") }.buttonStyle(.pillLarge).accessibilityIdentifier("deny")
-                    Button("Allow") { decide(a, "allow", "once") }.buttonStyle(.approveLarge).accessibilityIdentifier("approve")
+                    Button("Deny") { decide(a, "deny", "once") }.buttonStyle(PillButtonStyle(kind: .destructive, large: true))
+                        .accessibilityIdentifier("deny")
+                    Button("Allow") { decide(a, "allow", "once") }.buttonStyle(.pillPrimaryLarge).accessibilityIdentifier("approve")
                 }
             }
             Button("Allow This Conversation") { decide(a, "allow", "conversation") }
