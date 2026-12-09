@@ -1,4 +1,8 @@
+[tasks.test]
+description = "Unit tests and the core's integration tests (docs/engineering/testing.md)"
+run = "cargo nextest run --no-tests=warn"
+
 [tasks.check]
 dir = "{{config_root}}/../.."
-run = ["tools/lint/lint.sh rust"]
+run = ["tools/lint/lint.sh rust", "cd apps/shared && cargo nextest run --no-tests=warn"]
 # default-members only; the desktop lane checks apps/pwa/desktop/src-tauri

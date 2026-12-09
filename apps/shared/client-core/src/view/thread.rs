@@ -178,3 +178,7 @@ pub struct ThreadView {
     pub session: String,
     pub loaded: bool,
 }
+
+#[cfg(test)]
+#[path = "thread_test.rs"]
+mod tests;

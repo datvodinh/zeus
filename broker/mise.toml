@@ -8,9 +8,20 @@ run = "go build -o bin/ ./cmd/..."
 [tasks.compile]
 run = "go build ./..."
 
-[tasks.props]
-description = "Property tests for past bugs (docs/engineering/property-tests.md)"
+[tasks.test]
+description = "Unit tests, in-process integration tests and the property tests: no Docker (docs/engineering/testing.md)"
 run = "go test ./..."
 
+[tasks.props]
+description = "Property tests for past bugs (docs/engineering/property-tests.md): they run with the unit tests"
+depends = ["test"]
+
+[tasks.integration]
+description = "Every test, with the ones that need the Postgres of e2e/compose.yaml (build tag integration)"
+run = [
+  "docker compose -f {{config_root}}/../e2e/compose.yaml up -d --wait postgres",
+  "go test -count=1 -p 1 -tags integration ./...",
+]
+
 [tasks.check]
-depends = ["lint", "compile", "props"]
+depends = ["lint", "compile", "test"]

@@ -482,3 +482,7 @@ fn cu_caption(c: &protocol::v1::CuStep) -> String {
         other => other.to_owned(),
     }
 }
+
+#[cfg(test)]
+#[path = "screens_test.rs"]
+mod tests;

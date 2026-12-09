@@ -207,3 +207,7 @@ pub struct InboxView {
     pub decided: Vec<ApprovalVm>,
     pub loaded: bool,
 }
+
+#[cfg(test)]
+#[path = "inbox_test.rs"]
+mod tests;

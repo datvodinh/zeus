@@ -155,3 +155,7 @@ fn thread_of(ev: &StreamEvent) -> Option<ThreadVm> {
     }?;
     Some(ThreadVm::from(t))
 }
+
+#[cfg(test)]
+#[path = "core_test.rs"]
+mod tests;

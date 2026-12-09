@@ -90,6 +90,8 @@ const allowed = [
   /DesignSystem\/Theme\.swift$/,
   /Tokens\/Palette\.swift$/,
   /styles\/theme\.css$/,
+  // Tests feed and assert color values; nothing they hold is drawn.
+  /\.test\.tsx?$/,
 ];
 const swift =
   /(?<!weight: )(?<![\w)\]])(?:Color)?\.(?:white|black)\b|\b(?:Color|UIColor|NSColor)\((?:red|white|hue|hex|\.sRGB|srgbRed|calibratedRed|displayP3Red):/;

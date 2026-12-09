@@ -2989,6 +2989,7 @@ dependencies = [
  "pbjson",
  "prost",
  "serde",
+ "serde_json",
 ]
 
 [[package]]

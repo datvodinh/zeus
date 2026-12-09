@@ -80,7 +80,8 @@ The pre-commit hook refuses a change to an existing audit or to a finished proje
 | [development.md](engineering/development.md) | Tools, codegen, naming, tests, lint and format, docs, releases, pull requests |
 | [openapi.md](engineering/openapi.md) | The OpenAPI specs of the broker's plain HTTP and the check every e2e test runs |
 | [structure.md](engineering/structure.md) | Where code goes in every language, the size limits, where media may live, and the check that enforces them |
-| [ci.md](engineering/ci.md) | What runs on GitHub (only release and deploy) and which tests to run before you push |
+| [testing.md](engineering/testing.md) | The test layers (unit, property, integration, end-to-end), the rules and each module's tools |
+| [ci.md](engineering/ci.md) | What runs on GitHub for a pull request and a push, where a Linux job runs, and what to run before you push |
 | [apple-runner.md](engineering/apple-runner.md) | The self-hosted Mac runner for the Apple workflows |
 | [public-release.md](engineering/public-release.md) | The public repository: what is published, how the snapshot is made, what stays private |
 

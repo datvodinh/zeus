@@ -3,4 +3,8 @@ run = "pnpm install --frozen-lockfile=false"
 
 [tasks.check]
 depends = ["install"]
-run = "pnpm lint"
+run = ["pnpm lint", "node --test"]
+
+[tasks.test]
+description = "Tests of the repo's own checks, on Node's test runner (docs/engineering/testing.md)"
+run = "node --test"

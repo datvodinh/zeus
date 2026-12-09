@@ -69,7 +69,7 @@ description = "Run every generator (proto, tokens, components, Swift bindings fo
 run = ["mise run //proto:gen", "mise run //design:gen", "cd apps/shared && cargo xtask swift"]
 
 [tasks.check]
-description = "Lint, type-check and build every lane (tests are end-to-end only: mise run e2e)"
+description = "Lint, type-check, build and unit-test every lane that runs on Linux (then: mise run integration, mise run e2e)"
 run = [
   "mise run structure",
   "mise run docs",
@@ -118,8 +118,30 @@ run = "git config core.hooksPath .githooks"
 description = "Fail if generated code is out of date (CI)"
 run = ["mise run gen", "git diff --exit-code -- shared/gen apps/shared/protocol/src apps/pwa/packages/protocol/src apps/pwa/packages/tokens apps/pwa/packages/ui/src apps/apple/Shared/Sources/Components project/projects/icons.gen.go"]
 
+[tasks.test]
+description = "Every unit and in-process integration test, every language: no Docker (docs/engineering/testing.md)"
+run = [
+  "mise run //shared:test",
+  "mise run //project:test",
+  "mise run //broker:test",
+  "mise run //worker/daemon:test",
+  "mise run //apps/shared:test",
+  "mise run //apps/pwa:test",
+  "mise run //worker/sandbox:test",
+  "mise run //tools:test",
+]
+
+[tasks.integration]
+description = "The Go modules' tests again, with the ones that need the Postgres of e2e/compose.yaml"
+run = [
+  "mise run //shared:integration",
+  "mise run //project:integration",
+  "mise run //broker:integration",
+  "mise run //worker/daemon:integration",
+]
+
 [tasks.e2e]
-description = "Every end-to-end lane that runs on Linux (the only tests in this repo)"
+description = "Every end-to-end lane that runs on Linux (docs/engineering/testing.md)"
 run = ["mise run e2e:go", "mise run e2e:web"]
 
 [tasks."e2e:go"]

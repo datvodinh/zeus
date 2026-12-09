@@ -103,3 +103,7 @@ impl From<Option<&pb::Quote>> for QuoteVm {
         })
     }
 }
+
+#[cfg(test)]
+#[path = "git_test.rs"]
+mod tests;

@@ -239,3 +239,7 @@ impl TryRng for Stretch {
 }
 
 impl TryCryptoRng for Stretch {}
+
+#[cfg(test)]
+#[path = "backup_test.rs"]
+mod tests;

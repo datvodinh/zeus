@@ -148,3 +148,7 @@ pub struct FleetView {
     pub usage: Vec<UsageVm>,
     pub loaded: bool,
 }
+
+#[cfg(test)]
+#[path = "fleet_test.rs"]
+mod tests;

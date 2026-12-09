@@ -28,8 +28,10 @@ own that extend that lint config. An Android app would arrive as `apps/android/`
    hand-written source file is at most **500 lines**. Small private helpers live beside what they help.
 3. **Dependencies point one way.** App shell, then features, then shared code, then generated wire types. A feature
    never imports another feature: what two features share moves down a layer.
-4. **A folder stays small.** At most **15 source files** directly in one folder. A folder never exists only to hold a
-   placeholder: a package appears when its code does.
+4. **A folder stays small.** At most **15 source files** directly in one folder, not counting test files
+   (`*_test.go`, `*_test.rs`, `*.test.ts(x)`, `*.test.mjs`, `test_*.py`): a test sits beside the file it tests, so
+   counting it would halve every folder. A folder never exists only to hold a placeholder: a package appears when
+   its code does.
 5. **Generated code is obvious.** It lives in a `gen/` folder or has `.gen.` in its file name. Nothing else, so one
    pattern covers lint excludes, diffs and reviews. Never edit it by hand (`mise run gen`).
 6. **Tools enforce it.** `mise run structure` checks rules 2, 4 and 5 and the list of top-level folders; the

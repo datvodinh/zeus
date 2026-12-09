@@ -3,7 +3,7 @@
 One repo for the broker, the daemon on every machine, and every app. The product name lives only in `product.json`;
 code uses neutral names. Status: the broker, the daemon (with the
 coordinator's turns), the web app and the iPhone, iPad and Mac apps are built, and `docs/engineering/gaps.md` lists what is not;
-tests are end-to-end only (`e2e/`).
+every module has unit and integration tests, and the end-to-end suites are in `e2e/`.
 
 | Folder | What | Tool |
 | --- | --- | --- |
@@ -27,8 +27,10 @@ tests are end-to-end only (`e2e/`).
 ```sh
 mise install                 # every pinned tool
 mise run gen                 # proto + tokens + component contracts + Swift core bindings (commit the output)
-mise run check               # lint, type-check and build every lane that runs on Linux
+mise run check               # lint, type-check, build and unit-test every lane that runs on Linux
 mise run //broker:check      # one Go module (shared, project, broker, worker/daemon)
+mise run test                # every unit and in-process integration test (also part of each //<lane>:check)
+mise run integration         # the Go tests that need Postgres (starts the one in e2e/compose.yaml)
 mise run e2e                 # every end-to-end test: e2e:go, then e2e:web (broad changes only, see docs/engineering/ci.md)
 mise run configure           # the broker stack: .env, volumes/, start, doctor (then up, down, logs, doctor)
 mise run affected            # lanes your diff touches
@@ -69,9 +71,11 @@ mise run //apps/apple:open   # macOS only: build core, generate Xcode project
   changes, rewrite that page; git keeps what it said before.
 - Never edit an existing file in `docs/audits/` or `docs/projects/finished/`: they are point in time and the pre-commit
   hook refuses it. A correction is a new dated audit; a finished project is reopened by moving it back out.
-- Tests are end-to-end only (`e2e/go`, `apps/pwa/e2e`, `e2e/apple`): no unit tests. A change ships with the e2e test that drives it.
-  The one exception: a bug fix also ships with a property test for the rule it restored (`*_prop_test.go`, `docs/engineering/property-tests.md`).
-- Pull requests and merges run only release and deploy (`release.yml`; Xcode Cloud uploads the iPhone app to TestFlight,
-  so never dispatch `testflight.yml` after a merge). Before pushing, run the
-  checks for the lanes you touched and only the e2e tests your change touches, or none for docs and config; the full
-  suite only for broad changes. Say in the PR what ran. See `docs/engineering/ci.md`.
+- Tests (`docs/engineering/testing.md`): a change ships with its tests, written first. Unit tests beside the code in
+  every module, an integration test where packages meet (`*_integration_test.go` behind the `integration` tag when it
+  needs Postgres), an end-to-end test (`e2e/go`, `apps/pwa/e2e`, `e2e/apple`) when it crosses a module boundary, and
+  a bug fix also ships a property test for the rule it restored (`*_prop_test.go`, `docs/engineering/property-tests.md`).
+- GitHub runs every test layer for the lanes a pull request or a push to `main` touches (`ci.yml`), and the release
+  (`release.yml`; Xcode Cloud uploads the iPhone app to TestFlight, so never dispatch `testflight.yml` after a merge).
+  The Apple tests are dispatched by hand. Before pushing, run `mise run //<lane>:check` for the lanes you touched and
+  the e2e tests of the feature you changed. See `docs/engineering/ci.md`.

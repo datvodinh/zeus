@@ -3,4 +3,9 @@ run = "pnpm install --frozen-lockfile=false"
 
 [tasks.check]
 depends = ["install"]
-run = ["pnpm --filter @app/client wasm", "pnpm exec oxlint", "pnpm exec biome check .", "pnpm typecheck"]
+run = ["pnpm --filter @app/client wasm", "pnpm exec oxlint", "pnpm exec biome check .", "pnpm typecheck", "pnpm -r --if-present test"]
+
+[tasks.test]
+description = "Unit and integration tests of the web app and its packages, on Vitest (docs/engineering/testing.md)"
+depends = ["install"]
+run = "pnpm -r --if-present test"

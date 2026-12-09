@@ -1,14 +1,13 @@
 # Property tests for past bugs
 
 Every bug fixed in this repo gets a property test where one fits: a test that states the rule the fix restored and
-checks it against generated inputs, not only the one case that failed. They are the one exception to "tests are
-end-to-end only": an end-to-end test shows the case that broke works again, and a property test keeps the rule from
-breaking another way.
+checks it against generated inputs, not only the one case that failed. A unit or end-to-end test shows the case that broke works again; a property test
+keeps the rule from breaking another way. They run with the unit tests ([testing.md](testing.md)).
 
 ## How they are written
 
 - Go: [rapid](https://pkg.go.dev/pgregory.net/rapid), in a `*_prop_test.go` file beside the code it checks. Run
-  `mise run //<module>:props` in the module that holds them (`shared`, `project`, `broker`, `worker/daemon`), or
+  `mise run //<module>:test` in the module that holds them (`shared`, `project`, `broker`, `worker/daemon`), or
   `go test ./<package>` inside it for one. `mise run //<module>:check` runs them too.
 - The test's comment names the bug and its fix, then the property in one sentence. Keep that shape.
 - A test must fail when its bug is put back. Check that by hand before the test goes in, and say so in the pull

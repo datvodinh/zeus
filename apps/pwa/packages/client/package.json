@@ -8,7 +8,8 @@
   },
   "scripts": {
     "typecheck": "tsc -b",
-    "wasm": "cd ../../../shared && cargo xtask wasm"
+    "wasm": "cd ../../../shared && cargo xtask wasm",
+    "test": "vitest run"
   },
   "dependencies": {
     "@app/protocol": "workspace:*",
@@ -16,6 +17,7 @@
     "livekit-client": "catalog:"
   },
   "devDependencies": {
-    "typescript": "catalog:"
+    "typescript": "catalog:",
+    "vitest": "catalog:"
   }
 }

@@ -166,3 +166,7 @@ pub fn backup_restore_key(
     client_core::backup::restore_key(&words, &project, &machine, &sealed_key, &box_key, &random)
         .map_err(backup_error)
 }
+
+#[cfg(test)]
+#[path = "lib_test.rs"]
+mod tests;

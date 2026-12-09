@@ -1,10 +1,14 @@
 name: ci
 
-# Lint (tools/lint/lint.sh, every language but Swift: apple.yml -f lint=true), type-check, build and generated code.
-# Manual only: agents run these checks on their own machine before pushing, and the git hooks run the lint
-# (docs/engineering/ci.md). By default it checks every lane; `-f affected=true` checks only the lanes the branch touches.
+# Every test layer for the lanes a change touches; the weekly run and a dispatch run every lane. The jobs and the
+# runner rules are in docs/engineering/ci.md. Apple runs stay on apple.yml: that runner is its owner's own Mac.
 
 on:
+  pull_request:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "0 20 * * 0" # Monday 03:00 Asia/Ho_Chi_Minh; also keeps main's caches warm for pull requests
   workflow_dispatch:
     inputs:
       affected:
@@ -12,8 +16,10 @@ on:
         type: boolean
         default: false
 
+# A new push to a pull request replaces its run. Runs on main are never cancelled: each push is checked against the
+# push before it, so a cancelled run would leave its lanes unchecked.
 concurrency:
-  group: ci-${{ github.ref }}
+  group: ci-${{ github.ref }}-${{ github.event_name == 'push' && github.sha || 'head' }}
   cancel-in-progress: true
 
 permissions:
@@ -22,66 +28,139 @@ permissions:
 jobs:
   changes:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     outputs:
       lanes: ${{ steps.affected.outputs.lanes }}
+      e2e_go: ${{ steps.affected.outputs.e2e_go }}
+      e2e_web: ${{ steps.affected.outputs.e2e_web }}
+      e2e_full: ${{ steps.affected.outputs.e2e_full }}
+      self_hosted: ${{ steps.pick.outputs.self_hosted }}
+      labels: '["self-hosted","Linux","X64"]'
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with: { fetch-depth: 0 }
       - name: Structure rules
         run: node tools/structure/check.mjs
+      - name: Docs check
+        run: node tools/docs/docs.mjs
       - id: affected
+        env:
+          EVENT: ${{ github.event_name }}
+          ONLY_AFFECTED: ${{ github.event.inputs.affected }}
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before || 'origin/main' }}
         run: |
-          base="${{ github.event.pull_request.base.sha || github.event.before || 'origin/main' }}"
-          if [ "${{ github.event.inputs.affected }}" != true ] || ! git cat-file -e "$base" 2>/dev/null; then
-            lanes="proto go rust ts python"
+          every="proto go rust ts python desktop e2e"
+          case "$EVENT" in
+            pull_request | push) narrow=true ;;
+            workflow_dispatch) narrow="$ONLY_AFFECTED" ;;
+            *) narrow=false ;;
+          esac
+          if [ "$narrow" != true ] || ! git cat-file -e "$BASE^{commit}" 2>/dev/null; then
+            lanes="$every"
           else
-            lanes="$(tools/affected/affected.sh "$base" | tr '\n' ' ')"
+            lanes="$(tools/affected/affected.sh "$BASE" | tr '\n' ' ')"
           fi
-          echo "lanes=$lanes" >> "$GITHUB_OUTPUT"
-          echo "Lanes: $lanes"
+          has() { case " $lanes " in *" $1 "*) return 0 ;; esac; return 1; }
+          e2e_go=false e2e_web=false e2e_full=false
+          if [ "$EVENT" = schedule ]; then
+            e2e_full=true
+          elif has e2e; then
+            e2e_web=true
+            # A change to the web side alone cannot break the Go suite: it never loads the web app.
+            if has go || has python || ! has ts; then e2e_go=true; fi
+          fi
+          {
+            echo "lanes=$lanes"
+            echo "e2e_go=$e2e_go"
+            echo "e2e_web=$e2e_web"
+            echo "e2e_full=$e2e_full"
+          } | tee -a "$GITHUB_OUTPUT"
+      # Self-hosted Linux runner when one is online, GitHub's otherwise. A fork's pull request has no
+      # RUNNER_STATUS_TOKEN, so it never runs code on the server (docs/engineering/ci.md).
+      - id: pick
+        env:
+          GH_TOKEN: ${{ secrets.RUNNER_STATUS_TOKEN }}
+          REPO: ${{ github.repository }}
+        run: |
+          n=0
+          if [ -z "$GH_TOKEN" ]; then
+            echo "::notice::RUNNER_STATUS_TOKEN is not set; using GitHub-hosted runners"
+          elif ! n=$(gh api "repos/$REPO/actions/runners" --jq \
+              '[.runners[] | select(.status == "online" and any(.labels[]; .name == "Linux"))] | length' 2>err); then
+            echo "::warning::Could not list runners, using GitHub-hosted: $(tr '\n' ' ' <err)"
+            n=0
+          fi
+          if [ "${n:-0}" -gt 0 ]; then echo "self_hosted=true"; else echo "self_hosted=false"; fi | tee -a "$GITHUB_OUTPUT"
 
   proto:
     needs: changes
     if: contains(needs.changes.outputs.lanes, 'proto')
-    runs-on: ubuntu-latest
+    runs-on: ${{ needs.changes.outputs.self_hosted == 'true' && fromJSON(needs.changes.outputs.labels) || 'ubuntu-latest' }}
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with: { fetch-depth: 0 }
       - uses: jdx/mise-action@5228313ee0372e111a38da051671ca30fc5a96db # v3
       - run: mise run //proto:lint
       - if: github.event_name == 'pull_request'
-        run: buf breaking proto --against ".git#ref=${{ github.event.pull_request.base.sha }},subdir=proto"
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: buf breaking proto --against ".git#ref=$BASE,subdir=proto"
       - name: Generated code is up to date
         run: mise run gen:verify
 
   go:
     needs: changes
     if: contains(needs.changes.outputs.lanes, 'go')
-    runs-on: ubuntu-latest
+    runs-on: ${{ needs.changes.outputs.self_hosted == 'true' && fromJSON(needs.changes.outputs.labels) || 'ubuntu-latest' }}
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
       - uses: jdx/mise-action@5228313ee0372e111a38da051671ca30fc5a96db # v3
       - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        if: runner.environment == 'github-hosted'
         with:
           path: |
             ~/.cache/go-build
             ~/go/pkg/mod
           key: go-${{ hashFiles('**/go.sum') }}
-      - run: 'mise run //shared:check ::: //project:check ::: //broker:check ::: //worker/daemon:check'
+      - name: Lint, compile and unit tests
+        run: "mise run //shared:check ::: //project:check ::: //broker:check ::: //worker/daemon:check"
       - run: for m in shared project broker worker/daemon; do (cd $m && govulncheck ./...) || exit 1; done
+
+  go-integration:
+    needs: changes
+    if: contains(needs.changes.outputs.lanes, 'go')
+    runs-on: ${{ needs.changes.outputs.self_hosted == 'true' && fromJSON(needs.changes.outputs.labels) || 'ubuntu-latest' }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - uses: jdx/mise-action@5228313ee0372e111a38da051671ca30fc5a96db # v3
+      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        if: runner.environment == 'github-hosted'
+        with:
+          path: |
+            ~/.cache/go-build
+            ~/go/pkg/mod
+          key: go-integration-${{ hashFiles('**/go.sum') }}
+          restore-keys: go-
+      - name: Integration tests on the Postgres of e2e/compose.yaml
+        run: mise run integration
 
   rust:
     needs: changes
     if: contains(needs.changes.outputs.lanes, 'rust')
-    runs-on: ubuntu-latest
+    runs-on: ${{ needs.changes.outputs.self_hosted == 'true' && fromJSON(needs.changes.outputs.labels) || 'ubuntu-latest' }}
+    timeout-minutes: 30
     env:
-      SCCACHE_GHA_ENABLED: "true"
+      SCCACHE_GHA_ENABLED: ${{ needs.changes.outputs.self_hosted != 'true' && 'true' || 'false' }}
       RUSTC_WRAPPER: sccache
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
       - uses: jdx/mise-action@5228313ee0372e111a38da051671ca30fc5a96db # v3
       - uses: mozilla-actions/sccache-action@7d986dd989559c6ecdb630a3fd2557667be217ad # v0.0.9
-      - run: mise run //apps/shared:check
+      - name: Lint and tests
+        run: mise run //apps/shared:check
       - run: cargo deny check licenses bans
         working-directory: apps/shared
       - run: cargo build -p wasm --target wasm32-unknown-unknown
@@ -90,29 +169,119 @@ jobs:
   ts:
     needs: changes
     if: contains(needs.changes.outputs.lanes, 'ts')
-    runs-on: ubuntu-latest
+    runs-on: ${{ needs.changes.outputs.self_hosted == 'true' && fromJSON(needs.changes.outputs.labels) || 'ubuntu-latest' }}
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
       - uses: jdx/mise-action@5228313ee0372e111a38da051671ca30fc5a96db # v3
-      - run: mise run //apps/pwa:check
+      - name: Lint, type-check and tests of the web app and its packages
+        run: mise run //apps/pwa:check
       - run: mise run //apps/landing:check
-      - run: mise run //tools:check
+      - name: Lint and tests of the repo's own checks
+        run: mise run //tools:check
       - run: pnpm --dir apps/pwa --filter client build
 
   python:
     needs: changes
     if: contains(needs.changes.outputs.lanes, 'python')
-    runs-on: ubuntu-latest
+    runs-on: ${{ needs.changes.outputs.self_hosted == 'true' && fromJSON(needs.changes.outputs.labels) || 'ubuntu-latest' }}
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
       - uses: jdx/mise-action@5228313ee0372e111a38da051671ca30fc5a96db # v3
-      - run: mise run //worker/sandbox:check
+      - name: Lint and tests
+        run: mise run //worker/sandbox:check
+
+  e2e-go:
+    needs: changes
+    if: needs.changes.outputs.e2e_go == 'true'
+    runs-on: ${{ needs.changes.outputs.self_hosted == 'true' && fromJSON(needs.changes.outputs.labels) || 'ubuntu-latest' }}
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - uses: jdx/mise-action@5228313ee0372e111a38da051671ca30fc5a96db # v3
+      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        if: runner.environment == 'github-hosted'
+        with:
+          path: |
+            ~/.cache/go-build
+            ~/go/pkg/mod
+          key: e2e-go-${{ hashFiles('**/go.sum') }}
+          restore-keys: go-
+      - name: Let bubblewrap make sandboxes (scheduled scripts run in one)
+        if: runner.environment == 'github-hosted'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends bubblewrap
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0 || true
+      - run: mise run e2e:go
+
+  e2e-web:
+    needs: changes
+    if: needs.changes.outputs.e2e_web == 'true'
+    runs-on: ${{ needs.changes.outputs.self_hosted == 'true' && fromJSON(needs.changes.outputs.labels) || 'ubuntu-latest' }}
+    timeout-minutes: 60
+    env:
+      SCCACHE_GHA_ENABLED: ${{ needs.changes.outputs.self_hosted != 'true' && 'true' || 'false' }}
+      RUSTC_WRAPPER: sccache
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - uses: jdx/mise-action@5228313ee0372e111a38da051671ca30fc5a96db # v3
+      - uses: mozilla-actions/sccache-action@7d986dd989559c6ecdb630a3fd2557667be217ad # v0.0.9
+      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        if: runner.environment == 'github-hosted'
+        with:
+          path: |
+            ~/.cache/go-build
+            ~/go/pkg/mod
+          key: e2e-go-${{ hashFiles('**/go.sum') }}
+          restore-keys: go-
+      - run: mise run //apps/pwa:install
+      - name: Chromium for Playwright
+        if: runner.environment == 'github-hosted'
+        run: pnpm --dir apps/pwa --filter e2e-web exec playwright install --with-deps chromium
+      - run: mise run e2e:web
+
+  # Weekly: both suites under the OpenAPI check, then fail if any operation of the spec went undriven.
+  e2e-full:
+    needs: changes
+    if: needs.changes.outputs.e2e_full == 'true'
+    runs-on: ${{ needs.changes.outputs.self_hosted == 'true' && fromJSON(needs.changes.outputs.labels) || 'ubuntu-latest' }}
+    timeout-minutes: 120
+    env:
+      SCCACHE_GHA_ENABLED: ${{ needs.changes.outputs.self_hosted != 'true' && 'true' || 'false' }}
+      RUSTC_WRAPPER: sccache
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - uses: jdx/mise-action@5228313ee0372e111a38da051671ca30fc5a96db # v3
+      - uses: mozilla-actions/sccache-action@7d986dd989559c6ecdb630a3fd2557667be217ad # v0.0.9
+      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        if: runner.environment == 'github-hosted'
+        with:
+          path: |
+            ~/.cache/go-build
+            ~/go/pkg/mod
+          key: e2e-go-${{ hashFiles('**/go.sum') }}
+          restore-keys: go-
+      - name: Let bubblewrap make sandboxes (scheduled scripts run in one)
+        if: runner.environment == 'github-hosted'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends bubblewrap
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0 || true
+      - run: mise run //apps/pwa:install
+      - name: Chromium for Playwright
+        if: runner.environment == 'github-hosted'
+        run: pnpm --dir apps/pwa --filter e2e-web exec playwright install --with-deps chromium
+      - run: mise run e2e:openapi
 
   # The one required check. Skipped lanes count as passed; failed or cancelled ones do not.
   summary:
     if: always()
-    needs: [changes, proto, go, rust, ts, python]
+    needs: [changes, proto, go, go-integration, rust, ts, python, e2e-go, e2e-web, e2e-full]
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
-      - run: |
-          echo '${{ toJSON(needs) }}' | jq -e 'all(.[]; .result == "success" or .result == "skipped")'
+      - env:
+          NEEDS: ${{ toJSON(needs) }}
+        run: echo "$NEEDS" | jq -e 'all(.[]; .result == "success" or .result == "skipped")'

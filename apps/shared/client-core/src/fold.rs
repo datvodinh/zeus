@@ -104,3 +104,7 @@ fn merge(old: &mut StreamEvent, new: StreamEvent) {
     // Keep the first time so a card stays where it first appeared.
     old.ts_ms = if first_ts == 0 { new.ts_ms } else { first_ts };
 }
+
+#[cfg(test)]
+#[path = "fold_test.rs"]
+mod tests;

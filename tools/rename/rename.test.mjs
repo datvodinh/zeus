@@ -1,0 +1,108 @@
+import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { test } from "node:test";
+import { repo, TOOLS } from "../testkit/fixture.mjs";
+
+const SCRIPT = join(TOOLS, "rename/rename.sh");
+// The script edits in place with GNU sed's `-i`, which the sed on a Mac reads differently.
+const gnuSed = /GNU/.test(spawnSync("sed", ["--version"], { encoding: "utf8" }).stdout ?? "");
+const hasJq = spawnSync("jq", ["--version"]).status === 0;
+const skip = gnuSed && hasJq ? false : "needs GNU sed and jq";
+
+const PROJECT_SWIFT = [
+  'let prefix = Environment.bundleIdPrefix.getString(default: "io.example.old")',
+  'let name = Environment.displayName.getString(default: "Old Name")',
+  'let other = Environment.team.getString(default: "TEAM")',
+  "",
+].join("\n");
+
+function fixture(product) {
+  const r = repo({
+    "product.json": JSON.stringify({
+      goModule: "example.com/app",
+      bundleIdPrefix: "io.example.old",
+      displayName: "Old Name",
+      ...product,
+    }),
+    "shared/go.mod": "module example.com/app/shared\n\ngo 1.25\n",
+    "broker/go.mod": "module example.com/app/broker\n\nrequire example.com/app/shared v0.0.0\n",
+    "broker/main.go":
+      'package main\n\nimport "example.com/app/shared/db"\n\nconst site = "https://example.com/apps"\n',
+    "apps/pwa/node_modules/x/a.go": 'import "example.com/app/shared/db"\n',
+    "apps/apple/Project.swift": PROJECT_SWIFT,
+    "apps/pwa/desktop/src-tauri/tauri.conf.json": JSON.stringify({
+      productName: "Old Name",
+      identifier: "io.example.old.desktop",
+      version: "1.0.0",
+      app: { windows: [{ title: "Old Name", width: 900 }] },
+    }),
+  });
+  r.commit("first");
+  const read = (path) => readFileSync(join(r.dir, path), "utf8");
+  return { r, read, run: () => r.run("bash", [SCRIPT]) };
+}
+
+test("a new display name and bundle prefix reach the Apple project and the desktop shell", { skip }, () => {
+  const f = fixture({ bundleIdPrefix: "io.acme.app", displayName: "Acme" });
+  const out = f.run();
+  assert.equal(out.code, 0, out.out);
+  assert.equal(out.stdout, "bundle prefix: io.acme.app, display name: Acme\n");
+  assert.equal(
+    f.read("apps/apple/Project.swift"),
+    PROJECT_SWIFT.replace("io.example.old", "io.acme.app").replace("Old Name", "Acme"),
+  );
+  assert.deepEqual(JSON.parse(f.read("apps/pwa/desktop/src-tauri/tauri.conf.json")), {
+    productName: "Acme",
+    identifier: "io.acme.app.desktop",
+    version: "1.0.0",
+    app: { windows: [{ title: "Acme", width: 900 }] },
+  });
+});
+
+test("a new Go module prefix is applied to every module path and import, and to nothing else", {
+  skip,
+}, () => {
+  const f = fixture({ goModule: "git.acme.dev/acme" });
+  const out = f.run();
+  assert.equal(out.code, 0, out.out);
+  assert.match(out.stdout, /^go module: example\.com\/app -> git\.acme\.dev\/acme \(run mise run gen\)\n/);
+  assert.equal(f.read("shared/go.mod"), "module git.acme.dev/acme/shared\n\ngo 1.25\n");
+  assert.equal(
+    f.read("broker/go.mod"),
+    "module git.acme.dev/acme/broker\n\nrequire git.acme.dev/acme/shared v0.0.0\n",
+  );
+  assert.equal(
+    f.read("broker/main.go"),
+    'package main\n\nimport "git.acme.dev/acme/shared/db"\n\nconst site = "https://example.com/apps"\n',
+  );
+  assert.equal(f.read("apps/pwa/node_modules/x/a.go"), 'import "example.com/app/shared/db"\n');
+});
+
+test("an unchanged product.json changes no file", { skip }, () => {
+  const f = fixture({});
+  const out = f.run();
+  assert.equal(out.code, 0, out.out);
+  assert.doesNotMatch(out.stdout, /go module:/);
+  assert.equal(f.read("apps/apple/Project.swift"), PROJECT_SWIFT);
+  assert.equal(f.read("broker/main.go").includes("example.com/app/shared/db"), true);
+});
+
+test("it works from a subfolder, on the repository root", { skip }, () => {
+  const f = fixture({ displayName: "Acme" });
+  const out = f.r.run("bash", [SCRIPT], { cwd: join(f.r.dir, "broker") });
+  assert.equal(out.code, 0, out.out);
+  assert.match(f.read("apps/apple/Project.swift"), /displayName\.getString\(default: "Acme"\)/);
+});
+
+test("without product.json it fails and leaves the tree as it was", {
+  skip: hasJq ? false : "needs jq",
+}, () => {
+  const f = fixture({});
+  f.r.remove("product.json");
+  const out = f.run();
+  assert.notEqual(out.code, 0);
+  assert.equal(f.read("apps/apple/Project.swift"), PROJECT_SWIFT);
+  assert.equal(f.read("shared/go.mod"), "module example.com/app/shared\n\ngo 1.25\n");
+});

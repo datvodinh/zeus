@@ -243,3 +243,7 @@ pub struct ChatView {
     pub pulls: Vec<PullVm>,
     pub loaded: bool,
 }
+
+#[cfg(test)]
+#[path = "chat_test.rs"]
+mod tests;

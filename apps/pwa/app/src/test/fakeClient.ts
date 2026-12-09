@@ -1,0 +1,161 @@
+// The client boundary, faked: views a test sets, requests it answers, and a record of what the screen sent.
+import {
+  type ChatView,
+  type Client,
+  type Connection,
+  type FleetView,
+  type InboxView,
+  type PullVm,
+  RequestError,
+  type ScreenFrame,
+  type ThreadView,
+} from "@app/client";
+import { type Response, ResponseSchema } from "@app/protocol";
+import { create, type MessageInitShape } from "@bufbuild/protobuf";
+import { chatView, fleetView, inboxView, threadView } from "./vm.ts";
+
+/** What a faked request answers with: one case of the Response's result. */
+export type Reply = NonNullable<MessageInitShape<typeof ResponseSchema>["result"]>;
+// oxlint-disable-next-line typescript/no-explicit-any -- a handler reads the params of its own request kind
+type Handler = (value: any) => Reply | undefined | Promise<Reply | undefined>;
+
+export interface Sent {
+  kind: string;
+  // oxlint-disable-next-line typescript/no-explicit-any -- tests assert on the fields they sent
+  value: any;
+  idem: string;
+}
+
+export class FakeClient {
+  connection: Connection = "open";
+  /** Every request the screen sent, in order. */
+  sent: Sent[] = [];
+  /** Streams currently watched, with their watcher counts. */
+  watched = new Map<string, number>();
+  chats = new Map<string, ChatView>();
+  threads = new Map<string, ThreadView>();
+  pulls = new Map<string, PullVm[]>();
+  inbox: InboxView = inboxView();
+  fleet: FleetView = fleetView();
+  closed = false;
+
+  private handlers = new Map<string, Handler>();
+  private listeners = new Set<(stream: string) => void>();
+  private connListeners = new Set<(c: Connection) => void>();
+  private modelListeners = new Set<(harness: string) => void>();
+  private frameListeners = new Map<string, Set<(f: ScreenFrame) => void>>();
+  private seq = 0;
+
+  readonly core = {
+    chat: (project: string): ChatView => this.chats.get(project) ?? chatView({ project }),
+    thread: (id: string): ThreadView => this.threads.get(id) ?? threadView(),
+    threads: (project: string) => this.core.chat(project).threads,
+    pulls: (project: string): PullVm[] => this.pulls.get(project) ?? this.core.chat(project).pulls,
+    inbox: (): InboxView => this.inbox,
+    fleet: (): FleetView => this.fleet,
+    cursors: (): { stream: string; sinceSeq: string }[] => [],
+  };
+
+  /** Answers every request of this kind. */
+  on(kind: string, handler: Handler): this {
+    this.handlers.set(kind, handler);
+    return this;
+  }
+
+  /** Refuses every request of this kind, as the broker would. */
+  fail(kind: string, code: string, message: string): this {
+    return this.on(kind, () => {
+      throw new RequestError(code, message);
+    });
+  }
+
+  /** The requests of one kind the screen sent. */
+  sentOf(kind: string): Sent["value"][] {
+    return this.sent.filter((s) => s.kind === kind).map((s) => s.value);
+  }
+
+  async request(kind: string, value: unknown, idem = ""): Promise<Response> {
+    this.sent.push({ kind, value, idem });
+    const result = (await this.handlers.get(kind)?.(value)) ?? { case: "done", value: {} };
+    return create(ResponseSchema, { id: `q${++this.seq}`, ok: true, result });
+  }
+
+  async call(kind: string, value: unknown, result: string): Promise<unknown> {
+    const r = await this.request(kind, value);
+    if (r.result.case !== result)
+      throw new RequestError("internal", `Expected ${result}, got ${r.result.case}`);
+    return r.result.value;
+  }
+
+  watch(streams: string[]): () => void {
+    for (const s of streams) this.watched.set(s, (this.watched.get(s) ?? 0) + 1);
+    return () => {
+      for (const s of streams) {
+        const n = (this.watched.get(s) ?? 1) - 1;
+        if (n <= 0) this.watched.delete(s);
+        else this.watched.set(s, n);
+      }
+    };
+  }
+
+  onChange(f: (stream: string) => void): () => void {
+    this.listeners.add(f);
+    return () => this.listeners.delete(f);
+  }
+
+  /** Tells the screens a stream's view changed, as a folded event would. */
+  emit(stream: string): void {
+    for (const f of this.listeners) f(stream);
+  }
+
+  onConnection(f: (c: Connection) => void): () => void {
+    this.connListeners.add(f);
+    return () => this.connListeners.delete(f);
+  }
+
+  setConnection(c: Connection): void {
+    this.connection = c;
+    for (const f of this.connListeners) f(c);
+  }
+
+  onModels(f: (harness: string) => void): () => void {
+    this.modelListeners.add(f);
+    return () => this.modelListeners.delete(f);
+  }
+
+  emitModels(harness: string): void {
+    for (const f of this.modelListeners) f(harness);
+  }
+
+  watchScreen(run: string, f: (fr: ScreenFrame) => void): () => void {
+    let set = this.frameListeners.get(run);
+    if (!set) {
+      set = new Set();
+      this.frameListeners.set(run, set);
+    }
+    set.add(f);
+    const listeners = set;
+    return () => {
+      listeners.delete(f);
+      if (listeners.size === 0) this.frameListeners.delete(run);
+    };
+  }
+
+  /** The runs whose screen is being watched. */
+  screens(): string[] {
+    return [...this.frameListeners.keys()];
+  }
+
+  pushFrame(frame: ScreenFrame): void {
+    for (const f of this.frameListeners.get(frame.run) ?? []) f(frame);
+  }
+
+  close(): void {
+    this.closed = true;
+  }
+
+  /** The fake, typed as the client the app's context holds. */
+  asClient(): Client {
+    return this as unknown as Client;
+  }
+}

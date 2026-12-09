@@ -1,0 +1,26 @@
+name: cache-cleanup
+
+# A pull request's caches are scoped to its merge ref, which nothing reads once it closes; they would otherwise sit
+# in the repository's 10 GB budget until GitHub ages them out.
+on:
+  pull_request:
+    types: [closed]
+
+permissions:
+  actions: write
+
+jobs:
+  cleanup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Delete the pull request's caches
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          REF: refs/pull/${{ github.event.pull_request.number }}/merge
+        run: |
+          gh api --paginate "repos/$REPO/actions/caches?per_page=100&ref=$REF" --jq '.actions_caches[].id' |
+            while read -r id; do
+              gh api -X DELETE "repos/$REPO/actions/caches/$id"
+            done

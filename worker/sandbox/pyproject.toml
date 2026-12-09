@@ -9,11 +9,14 @@ dependencies = ["cua-sandbox==0.10.2", "pillow>=11", "livekit==1.2.0", "python-x
 sandbox-sidecar = "sandbox.__main__:main"
 
 [dependency-groups]
-dev = ["ruff>=0.14"]
+dev = ["ruff>=0.14", "pytest>=8"]
 
 [build-system]
 requires = ["hatchling"]
 build-backend = "hatchling.build"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
 
 [tool.ruff]
 line-length = 110
@@ -33,3 +36,6 @@ ignore = [
   "PLR0913", # screen calls carry x, y, button and friends
   "PLR0917",
 ]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["S101"] # a pytest test states what it expects with assert

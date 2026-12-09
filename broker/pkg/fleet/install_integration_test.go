@@ -1,0 +1,61 @@
+//go:build integration
+
+package fleet
+
+import (
+	"os"
+	"path/filepath"
+	"testing"
+	"time"
+
+	"example.com/app/shared/computers"
+)
+
+func TestReleaseTickOffersANewlyPlacedReleaseToDaemonsOnAnotherVersion(t *testing.T) {
+	t.Parallel()
+	r := newRig(t)
+	dir := r.installs.cfg.DownloadDir
+	release(t, dir, `{"version":"1.4.0"}`, "SIG-1")
+	r.installs.ReleaseTick(ctx)
+
+	links := map[string]*link{}
+	for id, version := range map[string]string{"m_old": "1.4.0", "m_new": "1.5.0"} {
+		r.add(t, id, "computer", "approved", "")
+		if _, err := r.pool.Exec(ctx, `UPDATE machines SET version = $2 WHERE id = $1`, id, version); err != nil {
+			t.Fatal(err)
+		}
+		links[id] = &link{}
+		r.online.Add(computers.NewMachine(id, id, links[id]))
+	}
+	links["m_unknown"] = &link{}
+	r.online.Add(computers.NewMachine("m_unknown", "not in the records", links["m_unknown"]))
+
+	r.installs.ReleaseTick(ctx)
+	for id, l := range links {
+		if n := len(l.pushed()); n != 0 {
+			t.Fatalf("%s was offered an unchanged release", id)
+		}
+	}
+
+	release(t, dir, `{"version":"1.5.0"}`, "SIG-2")
+	later := time.Now().Add(time.Hour)
+	if err := os.Chtimes(filepath.Join(dir, "release.json"), later, later); err != nil {
+		t.Fatal(err)
+	}
+	r.installs.ReleaseTick(ctx)
+	got := links["m_old"].pushed()
+	if len(got) != 1 || string(got[0].GetDaemonUpdate().GetManifest()) != `{"version":"1.5.0"}` || string(got[0].GetDaemonUpdate().GetSignature()) != "SIG-2" {
+		t.Fatalf("the daemon on 1.4.0 got %v", got)
+	}
+	if n := len(links["m_new"].pushed()); n != 0 {
+		t.Fatal("a daemon already on the release was offered it")
+	}
+	if n := len(links["m_unknown"].pushed()); n != 0 {
+		t.Fatal("a computer the records do not hold was offered a release")
+	}
+
+	r.installs.ReleaseTick(ctx)
+	if n := len(links["m_old"].pushed()); n != 1 {
+		t.Fatalf("the same release was offered %d times", n)
+	}
+}

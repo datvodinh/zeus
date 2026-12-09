@@ -1,7 +1,7 @@
 # Lint and format rules for the Go module (docs/engineering/development.md, Lint and format). e2e/go uses this file too.
 version: "2"
 run:
-  build-tags: [e2e, apicheck]
+  build-tags: [e2e, apicheck, integration]
   # Paths in the rules below are from the repository root, not from this file's folder.
   relative-path-mode: gitroot
 linters:

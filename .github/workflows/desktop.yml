@@ -1,8 +1,23 @@
 name: desktop
 
+# Builds on a pull request or a push to main that touches the shell, weekly, on dispatch, and when release.yml cuts a
+# desktop release (docs/engineering/ci.md).
 on:
+  pull_request:
+    paths: &shell
+      - "apps/pwa/desktop/**"
+      - ".github/workflows/desktop.yml"
+  push:
+    branches: [main]
+    paths: *shell
+  schedule:
+    - cron: "0 20 * * 0"
   workflow_dispatch:
   workflow_call:
+
+concurrency:
+  group: desktop-${{ github.ref }}-${{ github.event_name == 'push' && github.sha || 'head' }}
+  cancel-in-progress: true
 
 permissions:
   contents: read

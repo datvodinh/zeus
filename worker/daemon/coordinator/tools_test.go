@@ -1,0 +1,96 @@
+package coordinator
+
+import (
+	"encoding/json"
+	"regexp"
+	"slices"
+	"strings"
+	"testing"
+)
+
+func TestEveryToolHasAUniqueNameADescriptionAndAnObjectSchema(t *testing.T) {
+	t.Parallel()
+	name := regexp.MustCompile(`^[a-z][a-z0-9_]{1,63}$`)
+	seen := map[string]bool{}
+	for _, tool := range Tools() {
+		if !name.MatchString(tool.Name) {
+			t.Errorf("%q is not a tool name a host accepts", tool.Name)
+		}
+		if seen[tool.Name] {
+			t.Errorf("%s is listed twice", tool.Name)
+		}
+		seen[tool.Name] = true
+		if strings.TrimSpace(tool.Description) == "" {
+			t.Errorf("%s has no description", tool.Name)
+		}
+		if tool.Schema["type"] != "object" {
+			t.Errorf("%s: schema type %v", tool.Name, tool.Schema["type"])
+		}
+		props, ok := tool.Schema["properties"].(map[string]any)
+		if !ok {
+			t.Errorf("%s: no properties", tool.Name)
+			continue
+		}
+		required, _ := tool.Schema["required"].([]string)
+		for _, r := range required {
+			if _, ok := props[r]; !ok {
+				t.Errorf("%s requires %q, which it does not declare", tool.Name, r)
+			}
+		}
+		for p, def := range props {
+			d, ok := def.(map[string]any)
+			if !ok || d["type"] == nil {
+				t.Errorf("%s.%s has no type", tool.Name, p)
+			}
+		}
+		// A host drops a server whose tool list does not encode.
+		if _, err := json.Marshal(tool.Schema); err != nil {
+			t.Errorf("%s: schema does not encode: %v", tool.Name, err)
+		}
+	}
+}
+
+func TestTheCoordinatorCanStartSteerAndCloseThreadsButNotApprove(t *testing.T) {
+	t.Parallel()
+	var names []string
+	for _, tool := range Tools() {
+		names = append(names, tool.Name)
+	}
+	for _, want := range []string{"start_thread", "message_thread", "resolve_thread", "post_message", "request_decision", "memory_write", "files_write", "schedule_create"} {
+		if !slices.Contains(names, want) {
+			t.Errorf("the coordinator lost %s", want)
+		}
+	}
+	for _, n := range names {
+		if strings.Contains(n, "approv") || strings.Contains(n, "secret") || strings.Contains(n, "credential") {
+			t.Errorf("%s: the coordinator holds no secrets and approves nothing", n)
+		}
+	}
+}
+
+func TestToolsThatActOnAThreadRequireIt(t *testing.T) {
+	t.Parallel()
+	for _, tool := range Tools() {
+		props := tool.Schema["properties"].(map[string]any)
+		if _, has := props["thread"]; !has || tool.Name == "list_threads" {
+			continue
+		}
+		required, _ := tool.Schema["required"].([]string)
+		if !slices.Contains(required, "thread") {
+			t.Errorf("%s takes a thread but does not require it", tool.Name)
+		}
+	}
+}
+
+func TestToolNamesAreTheToolsUnderTheCoordinatorServer(t *testing.T) {
+	t.Parallel()
+	tools, names := Tools(), ToolNames()
+	if len(names) != len(tools) {
+		t.Fatalf("%d names for %d tools", len(names), len(tools))
+	}
+	for i, tool := range tools {
+		if names[i] != "mcp__coordinator__"+tool.Name {
+			t.Fatalf("name %d is %q, want the tool %q under the coordinator server", i, names[i], tool.Name)
+		}
+	}
+}

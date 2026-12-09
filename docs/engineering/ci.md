@@ -1,24 +1,47 @@
 # CI and tests
 
-Pull requests and merges run only release and deploy. Checks and end-to-end tests run on the agent's own machine
-before it pushes, and only the ones the change touches.
+Every test layer ([testing.md](testing.md)) runs on GitHub for the lanes a change touches, on a pull request and on a
+push to `main`. Releases run on a push to `main`; everything that needs the Mac is dispatched by hand.
+
+Until 2026-12-09 nothing but the release ran on its own, to save Actions minutes, and the checks were left to
+whoever pushed. A check that depends on being remembered is skipped sooner or later, so the checks moved back to
+GitHub; the minutes are kept down by running only the touched lanes and by the self-hosted Linux runner (below).
 
 ## What runs on GitHub
 
-Only release and deploy run on their own:
+| Workflow | When | What it does |
+| --- | --- | --- |
+| `ci.yml` | A pull request and a push to `main`: the lanes the change touches. Weekly on `main` and on dispatch: every lane (`-f affected=true` on a dispatch for only the branch's lanes) | The table below |
+| `desktop.yml` | A pull request or a push to `main` that touches `apps/pwa/desktop/`, weekly, on dispatch, and from `release.yml` | Clippy and the Tauri build for Windows and Linux |
+| `release.yml` | Push to `main` | release-please opens the release PRs; merging one builds and publishes that component |
+| `cache-cleanup.yml` | A pull request closes | Deletes that pull request's caches, which nothing can read any more |
 
-| Workflow | When |
-| --- | --- |
-| `release.yml` | Push to `main`: release-please opens the release PRs; merging one builds and publishes that component |
+`ci.yml`'s jobs. `changes` always runs: the structure check, the docs check, the lanes
+(`tools/affected/affected.sh`, [development.md](development.md#ci)) and the runner. Every other job runs only when
+its lane is touched, and `summary` is the one check to require: it fails when any job failed and passes over the
+skipped ones.
 
-Everything else is manual only (`workflow_dispatch`) and never runs on a pull request or a merge:
+| Job | Lane | Runs |
+| --- | --- | --- |
+| `proto` | proto | `buf lint`, `buf breaking` against a pull request's base, and the generated-code check (`mise run gen:verify`) |
+| `go` | go | Lint, build and the unit and property tests of the four Go modules (`mise run //<module>:check`), then `govulncheck` |
+| `go-integration` | go | `mise run integration`: the Go tests that need Postgres |
+| `rust` | rust | Lint and the tests of the client core, `cargo deny`, and the wasm build |
+| `ts` | ts | Lint, type-check and the Vitest tests of the web app and its packages; the landing page; the repo's own checks and their tests; the web app's build |
+| `python` | python | ruff and pytest for the sidecar |
+| `e2e-go` | e2e, unless only the web side changed | `mise run e2e:go` |
+| `e2e-web` | e2e | `mise run e2e:web` |
+| `e2e-full` | The weekly run only, in place of the two above | `mise run e2e:openapi`: both suites under the OpenAPI check, then every operation of the spec must have been driven ([openapi.md](openapi.md)) |
+
+A run on `main` is never cancelled by the next push: each push is compared with the push before it, so a cancelled
+run would leave its lanes unchecked. A new push to a pull request replaces that pull request's run.
+
+Manual only (`workflow_dispatch`), because they need the Mac:
 
 | Workflow | What it does |
 | --- | --- |
-| `ci.yml` | Lint, type-check, build and the generated-code check for every Linux lane (`-f affected=true` for only the lanes the branch touched) |
 | `testflight.yml` | Signed iPhone build on the self-hosted Mac, uploaded to TestFlight. Only the fallback when Xcode Cloud is down or out of hours: it refuses a commit Xcode Cloud is building or has uploaded |
 | `apple.yml` | The e2e UI tests on the self-hosted Mac; pass `only` for the test classes a change touches. `-f build_only=true` only compiles the iPhone and Mac apps and their tests: no simulator run, and no app is opened (the Mac app's compile check). `-f mac_pictures=true` takes only the Mac app's pictures, with agent-desktop in the background (see below); they are in the `mac-pictures` artifact. `-f lint=true` only runs the `swift format` check and SwiftLint over the hand-written Swift (`mise run //apps/apple:lint`): nothing is built |
-| `desktop.yml` | Tauri builds for Windows and Linux; `release.yml` also calls it when a desktop release is cut |
 
 Xcode Cloud is the one other automatic build. It builds the iPhone app on Apple's machines and the team's free compute
 hours: on every push to `main` that touches the app or the core it archives the app and hands it to internal
@@ -29,7 +52,7 @@ After a merge that touches the app, do nothing to ship it: the build shows up as
 and reaches TestFlight in about ten minutes. Never dispatch `testflight.yml` for a commit Xcode Cloud has; two uploads
 of one merge only produce duplicate builds.
 
-No GitHub-hosted macOS runners. Apple jobs run on `[self-hosted, macOS, ARM64]` only.
+Apple jobs run on `[self-hosted, macOS, ARM64]` only.
 
 ## The Mac app's pictures
 
@@ -63,35 +86,50 @@ moves the pointer, sends keys or records the screen.
   window does not answer within 20 s of the app starting, the notes say so and a two-second `sample` of the app's
   process (text, `slow-<seconds>.txt`) is kept beside the pictures; the step then waits up to 160 s more.
 
-## Where runs go
+## Where a Linux job runs
 
-Only what needs a Mac or an iPhone runs on Apple's side (Xcode Cloud, or the self-hosted Mac). Everything that runs
-on Linux runs on the Linux server: lint, type checks, builds, `mise run e2e:go`, `mise run e2e:web`, and above all
-the long ones (a full suite, a long build). An agent in a cloud session sends those to the server too, in its own
-`git worktree` so the checkout there is untouched; the cloud session is the fallback when the server is unreachable.
+Every Linux job of `ci.yml` runs on a self-hosted Linux runner when one is online and on a GitHub-hosted runner
+otherwise, so it has to work on both. The `changes` job lists the repository's runners with `RUNNER_STATUS_TOKEN`, a
+token with the repository permission Administration: read (`GITHUB_TOKEN` cannot list runners). Without the secret,
+or when the call fails, the answer is GitHub's runners and the run goes on. A fork's pull request gets no secrets, so
+it never runs code on the server.
+
+- A step that only GitHub's image needs (apt packages, the AppArmor switch for bubblewrap, Playwright's Chromium,
+  the Actions cache for Go) is guarded by `runner.environment == 'github-hosted'`. The server keeps its own Go and
+  cargo caches, bubblewrap and a Chromium for Playwright.
+- The server needs Docker with compose, `mise`, bubblewrap and unprivileged user namespaces allowed. Runs use fresh
+  ports and a database each, so two runs, or a run beside an agent's own tests, do not collide.
+- No runner is registered and the secret is not set yet (2026-12-09): until both are, every Linux job uses hosted
+  minutes ([gaps.md](gaps.md)).
+
+Only what needs a Mac or an iPhone runs on Apple's side (Xcode Cloud, or the self-hosted Mac). No GitHub-hosted macOS
+runners.
 
 ## Before you push
 
-Run the checks for the lanes you touched (`mise run affected`, then `mise run //<lane>:check`). The git hooks do part of
-it for you: pre-commit runs the formatters and fast linters for the staged files' languages, and pre-push runs the
-structure check (`mise run structure`, [structure.md](structure.md)), the docs check and the full linters for the
-languages the branch touched ([development.md](development.md), Lint and format). Decide from the change
-whether it needs an end-to-end run at all, then run only the affected tests.
+GitHub checks the change, but a red run costs a round trip, so run the fast layers first: `mise run affected`, then
+`mise run //<lane>:check` for each lane touched (lint, build and unit tests). The git hooks do part of it: pre-commit
+runs the formatters and fast linters for the staged files' languages, and pre-push runs the structure check
+(`mise run structure`, [structure.md](structure.md)), the docs check and the full linters for the languages the
+branch touched ([development.md](development.md), Lint and format). The end-to-end suites are slow: run the tests of
+the feature you changed and leave the rest to GitHub.
 
 | Change | What to run |
 | --- | --- |
 | Docs, comments, copy, CI config | Nothing |
-| `shared/`, `project/`, `broker/`, `worker/daemon/`, `e2e/go/` | The Go tests for that feature: `cd e2e/go && go test -count=1 ./inbox ./threads` (one folder per feature), or some of them with `-run 'TestA\|TestB'`. For a bug fix, also its property test: `mise run //<module>:props` ([property-tests.md](property-tests.md)) |
+| `shared/`, `project/`, `broker/`, `worker/daemon/` | `mise run //<module>:check`; `mise run //<module>:integration` when the change touches the database; the end-to-end tests of that feature: `cd e2e/go && go test -count=1 ./inbox ./threads` (one folder per feature), or some of them with `-run 'TestA\|TestB'` |
 | A change made for speed | The same, plus `mise run perf` before and after, with the numbers in the pull request and in [performance.md](performance.md) |
 | A change made for how smoothly the iPhone app scrolls | `gh workflow run apple.yml --ref <branch> -f only=AppUITests/ScrollSpeedTests` before and after, with the numbers in the pull request and in [performance.md](performance.md) |
-| `apps/pwa/packages/`, `apps/pwa/app/` | The specs for those screens: `pnpm --filter e2e-web e2e -- --grep "<title>"`, after `pnpm --filter @app/client wasm` and `pnpm --filter client build` when core or app code changed |
-| `apps/landing/` | `pnpm --filter landing build`, then look at both pages (`/`, `/team`) at phone and desktop widths (`pnpm --filter landing preview`). It has no end-to-end test: it is a static site with no flows |
-| `apps/apple/`, `apps/shared/client-core`, `apps/shared/ffi` | `gh workflow run apple.yml --ref <branch> -f only=AppUITests/<Class>` for the classes that drive the change |
-| `proto/`, the interaction contract, the event log, auth, migrations that touch many tables | The full suite: `mise run e2e`, plus the iPhone suite on the Mac |
+| `apps/shared/` | `mise run //apps/shared:check` |
+| `apps/pwa/packages/`, `apps/pwa/app/` | `mise run //apps/pwa:check`; the specs for those screens: `pnpm --filter e2e-web e2e -- --grep "<title>"`, after `pnpm --filter @app/client wasm` and `pnpm --filter client build` when core or app code changed |
+| `worker/sandbox/`, `tools/` | `mise run //worker/sandbox:check`, `mise run //tools:check` |
+| `apps/landing/` | `pnpm --filter landing build`, then look at both pages (`/`, `/team`) at phone and desktop widths (`pnpm --filter landing preview`). It has no tests: it is a static site with no flows |
+| `apps/apple/`, `apps/shared/client-core`, `apps/shared/ffi` | `gh workflow run apple.yml --ref <branch> -f only=AppUITests/<Class>` for the classes that drive the change: GitHub does not run the Apple tests on its own |
+| `proto/`, the interaction contract, the event log, auth, migrations that touch many tables | Nothing more by hand on Linux: GitHub runs every lane. The iPhone suite on the Mac |
 
 - The Mac has 18 GB of memory: the iPhone suite runs on one simulator. Add `-f pad=true` only when the change
   touches the iPad; the iPad tests run on a 13-inch iPad, the width the three-column layout needs. A change to the
   Mac app is checked with `-f build_only=true` (it compiles, nothing opens) and
   `-f mac_pictures=true`; its UI tests run on Xcode Cloud.
 - After a failure, re-run only the failing tests.
-- Say in the pull request which tests ran.
+- Say in the pull request which tests you ran by hand; the run on GitHub shows the rest.

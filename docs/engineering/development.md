@@ -50,10 +50,11 @@ Never add a product-name prefix to a module, package, crate, target, binary or i
 
 ## Tests
 
-There are only end-to-end tests (`e2e/README.md`): they start the real binaries and drive them as people and machines
-do, against fake harnesses that speak the recorded protocols. A change ships with the e2e test that drives it.
-The one exception is a property test for each fixed bug, beside the Go code it checks
-([property-tests.md](property-tests.md), `mise run //<module>:props`).
+Every module has unit tests and integration tests beside its code, and a fixed bug has a property test; the rules,
+the layers and each module's tools are in [testing.md](testing.md) (`mise run test`, `mise run integration`,
+[property-tests.md](property-tests.md)). The end-to-end tests (`e2e/README.md`) start the real binaries and drive them
+as people and machines do, against fake harnesses that speak the recorded protocols; a change that crosses a module
+boundary ships with the one that drives it. Their lanes:
 
 | Lane | Where | Run |
 | --- | --- | --- |
@@ -98,7 +99,7 @@ mise run lint go ts          # the lanes named: go rust ts python proto swift ac
 mise run lint:fix            # rewrite what the tools can fix (formatting and safe lint fixes)
 ```
 
-How it is enforced (pull requests run no checks on GitHub, [ci.md](ci.md)):
+How it is enforced (GitHub runs the same lint in each lane's check, [ci.md](ci.md)):
 
 - `pre-commit` (`.githooks/pre-commit`): the formatters and the fast linters (Oxlint, Biome, ruff, buf, gofumpt,
   rustfmt) for the languages of the staged files. A second or two.
@@ -201,17 +202,18 @@ new one (12), since GitHub does not say which version it runs. It goes through `
 
 ## CI
 
-The owner's GitHub Actions minutes and the Mac are limited, so only release and deploy run on their own. Checks and
-end-to-end tests run on the agent's own machine (the Linux server or the self-hosted Mac) before it pushes, and only
-the ones the change touches. [ci.md](ci.md) has the full rules and the "what to run before you push" table.
+A pull request and a push to `main` run every test layer for the lanes they touch, on a self-hosted Linux runner
+when one is online and on GitHub's otherwise; the Mac's workflows stay manual. [ci.md](ci.md) has the jobs, the runner
+rules and the "what to run before you push" table.
 
 | Workflow | When it runs | Does |
 | --- | --- | --- |
 | `release.yml` | Push to `main` | release-please PRs per component; merging one builds that component (image, installer and Apple release steps are TODOs) |
 | `testflight.yml` | Manual only | Signed build uploaded to TestFlight, on the self-hosted Mac; only the fallback for Xcode Cloud, which uploads every merge to `main`, and it refuses a commit Xcode Cloud has |
-| `ci.yml` | Manual only | Lint, type-check, build and the generated-code check for the affected lanes; never e2e |
+| `ci.yml` | A pull request and a push to `main` (touched lanes); weekly and on dispatch (every lane) | Lint, type-check, build, unit and integration tests, the generated-code check and the end-to-end suites |
 | `apple.yml` | Manual only | The iPhone UI tests on one simulator on the self-hosted Mac; inputs `only`, `shots`, `pad`, `mac` |
-| `desktop.yml` | Manual only | Tauri builds for Windows and Linux |
+| `desktop.yml` | A change under `apps/pwa/desktop/`, weekly, on dispatch, on a desktop release | Tauri builds for Windows and Linux |
+| `cache-cleanup.yml` | A pull request closes | Deletes that pull request's caches |
 
 - Never GitHub-hosted macOS runners: Apple jobs run only on `[self-hosted, macOS, ARM64]`.
 - Docs are updated in every change.
@@ -239,5 +241,5 @@ repo only.
 
 ## Pull requests
 
-Keep docs in the same PR as the behavior they describe. Run the affected e2e tests locally first and say which ones
-in the PR. Do not add GitHub-hosted macOS jobs.
+Keep docs and tests in the same PR as the behavior they describe ([testing.md](testing.md)). Run the touched lanes'
+checks locally first; GitHub runs every layer. Do not add GitHub-hosted macOS jobs.

@@ -12,6 +12,8 @@ const MAX_FILES = 15; // hand-written source files directly in one folder
 const SOURCE = /\.(go|swift|ts|tsx|mjs|rs|py|css|proto|sh)$/;
 // Generated code: a gen/ folder or .gen. in the name. Nothing else.
 const GENERATED = /(^|\/)gen\/|\.gen\./;
+// Test files: held to the line limit, not counted toward a folder's 15 (docs/engineering/testing.md).
+const TEST = /(_test\.(go|rs)|\.test\.(tsx?|mjs)|(^|\/)test_[^/]*\.py)$/;
 // Not source: reference boards and recorded streams.
 const IGNORED = /^(design\/boards\/|proto\/testdata\/)/;
 // Pictures, video, fonts and archives. The repo keeps only the ones an app ships or the README shows.
@@ -82,7 +84,7 @@ for (const f of sources) {
 
 // 2. Folder size.
 const perFolder = new Map();
-for (const f of sources) perFolder.set(dirname(f), (perFolder.get(dirname(f)) ?? 0) + 1);
+for (const f of sources) if (!TEST.test(f)) perFolder.set(dirname(f), (perFolder.get(dirname(f)) ?? 0) + 1);
 for (const [dir, n] of perFolder) {
   if (n <= MAX_FILES) continue;
   const was = seed ? n : baseline.folders[dir];
@@ -92,7 +94,9 @@ for (const [dir, n] of perFolder) {
 }
 
 // 3. No placeholder packages: a folder whose only source file is doc.go.
-for (const [dir, n] of perFolder) {
+const withTests = new Map();
+for (const f of sources) withTests.set(dirname(f), (withTests.get(dirname(f)) ?? 0) + 1);
+for (const [dir, n] of withTests) {
   if (n !== 1 || !files.includes(`${dir}/doc.go`)) continue;
   if (seed || baseline.stubs.includes(dir)) next.stubs.push(dir);
   else report(dir, "holds only doc.go. A package appears when its code does.");

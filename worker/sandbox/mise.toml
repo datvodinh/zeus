@@ -1,2 +1,6 @@
 [tasks.check]
-run = ["uv sync --frozen", "uv run ruff check .", "uv run ruff format --check ."]
+run = ["uv sync --frozen", "uv run ruff check .", "uv run ruff format --check .", "uv run pytest"]
+
+[tasks.test]
+description = "Unit and integration tests of the sidecar, on pytest (docs/engineering/testing.md)"
+run = ["uv sync --frozen", "uv run pytest"]

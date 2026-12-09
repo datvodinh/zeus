@@ -10,21 +10,22 @@ Thanks for looking. A few rules here differ from most projects, so read these fi
 
 ## The rules that surprise people
 
-- **Tests are end-to-end only** (`e2e/go`, `apps/pwa/e2e`, `e2e/apple`). There are no unit tests. A change ships with the
-  end-to-end test that drives it. The one exception is a property test for each fixed bug
-  ([`docs/engineering/property-tests.md`](../docs/engineering/property-tests.md)).
+- **A change ships with its tests**: unit tests beside the code, an integration test where packages meet, an
+  end-to-end test (`e2e/go`, `apps/pwa/e2e`, `e2e/apple`) where it crosses a module boundary, and a property test for
+  each fixed bug ([`docs/engineering/testing.md`](../docs/engineering/testing.md)).
 - **Docs ship with the change.** Update the page in `docs/` that describes the behavior, and `docs/engineering/gaps.md` when you
   open or close a gap.
 - **Wire types change only in `proto/`**, then `mise run gen`. Never edit generated files by hand.
 - **Structure is checked**: one main thing per file, at most 500 lines a file and 15 source files a folder
   ([docs/engineering/structure.md](../docs/engineering/structure.md)).
-- **Checks run on your machine, not on GitHub.** No workflow runs on a pull request. Run the checks for the lanes you
-  touched and say in the pull request what ran ([docs/engineering/ci.md](../docs/engineering/ci.md)).
+- **GitHub checks the lanes a pull request touches**, every test layer. Run the fast ones first on your machine
+  ([docs/engineering/ci.md](../docs/engineering/ci.md)).
 
 ```sh
 mise install          # every pinned tool
 mise run affected     # lanes your diff touches
-mise run check        # lint, type-check and build
+mise run check        # lint, type-check, build and unit tests
+mise run integration  # the Go tests that need Postgres (Docker)
 mise run structure && mise run docs
 ```
 

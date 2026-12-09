@@ -1,6 +1,7 @@
 # End-to-end tests
 
-Only end-to-end tests live in this repo: they start the real binaries and drive them the way people and machines do.
+The end-to-end tests start the real binaries and drive them the way people and machines do. Unit and integration
+tests live beside the code they test (`docs/engineering/testing.md`).
 
 - `go/`: the broker and paired daemons (one of them hosts each project's coordinator) on fresh ports and a fresh database. A fake Claude Code CLI
   (`go/fakes/claude`) speaks the real stream-json protocol, runs the real approval hook and calls the real agent MCP
@@ -20,7 +21,8 @@ Only end-to-end tests live in this repo: they start the real binaries and drive 
   core and the web app first. `SHOTS=<dir>` with `shots*.spec.ts` saves screenshots of every screen.
 - `apple/`: XCUITest flows, run on the self-hosted Mac by dispatching `apple.yml`.
 
-CI never runs these. Run only the tests a change touches before pushing (`docs/engineering/ci.md`).
+GitHub runs `go/` and `web/` for a change that touches them, and `apple/` runs only when dispatched
+(`docs/engineering/ci.md`). Before pushing, run the tests of the feature you changed.
 
 Postgres comes from `e2e/compose.yaml`, started by the tests themselves; each test creates and drops its own database.
 The tests of the vault's keys in OpenBao (`go/logins/openbao_test.go`) and of blobs in a bucket (`go/files/bucket_test.go`)
