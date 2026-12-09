@@ -2262,6 +2262,10 @@ pub struct QuestionAnswer {
     /// chat | inbox | thread
     #[prost(string, tag="3")]
     pub from: ::prost::alloc::string::String,
+    /// dismiss closes the question without an answer (swiped away in the Inbox); answers must be empty. Whoever asked
+    /// is told you set it aside and goes on by itself; a confirmation from policy is denied.
+    #[prost(bool, tag="4")]
+    pub dismiss: bool,
 }
 /// QuestionList lists open questions across projects (the Inbox).
 #[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]

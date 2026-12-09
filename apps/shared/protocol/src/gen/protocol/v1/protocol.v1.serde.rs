@@ -25237,6 +25237,9 @@ impl serde::Serialize for QuestionAnswer {
         if !self.from.is_empty() {
             len += 1;
         }
+        if self.dismiss {
+            len += 1;
+        }
         let mut struct_ser = serializer.serialize_struct("protocol.v1.QuestionAnswer", len)?;
         if !self.id.is_empty() {
             struct_ser.serialize_field("id", &self.id)?;
@@ -25246,6 +25249,9 @@ impl serde::Serialize for QuestionAnswer {
         }
         if !self.from.is_empty() {
             struct_ser.serialize_field("from", &self.from)?;
+        }
+        if self.dismiss {
+            struct_ser.serialize_field("dismiss", &self.dismiss)?;
         }
         struct_ser.end()
     }
@@ -25260,6 +25266,7 @@ impl<'de> serde::Deserialize<'de> for QuestionAnswer {
             "id",
             "answers",
             "from",
+            "dismiss",
         ];
 
         #[allow(clippy::enum_variant_names)]
@@ -25267,6 +25274,7 @@ impl<'de> serde::Deserialize<'de> for QuestionAnswer {
             Id,
             Answers,
             From,
+            Dismiss,
         }
         impl<'de> serde::Deserialize<'de> for GeneratedField {
             fn deserialize<D>(deserializer: D) -> std::result::Result<GeneratedField, D::Error>
@@ -25291,6 +25299,7 @@ impl<'de> serde::Deserialize<'de> for QuestionAnswer {
                             "id" => Ok(GeneratedField::Id),
                             "answers" => Ok(GeneratedField::Answers),
                             "from" => Ok(GeneratedField::From),
+                            "dismiss" => Ok(GeneratedField::Dismiss),
                             _ => Err(serde::de::Error::unknown_field(value, FIELDS)),
                         }
                     }
@@ -25313,6 +25322,7 @@ impl<'de> serde::Deserialize<'de> for QuestionAnswer {
                 let mut id__ = None;
                 let mut answers__ = None;
                 let mut from__ = None;
+                let mut dismiss__ = None;
                 while let Some(k) = map_.next_key()? {
                     match k {
                         GeneratedField::Id => {
@@ -25333,12 +25343,19 @@ impl<'de> serde::Deserialize<'de> for QuestionAnswer {
                             }
                             from__ = Some(map_.next_value()?);
                         }
+                        GeneratedField::Dismiss => {
+                            if dismiss__.is_some() {
+                                return Err(serde::de::Error::duplicate_field("dismiss"));
+                            }
+                            dismiss__ = Some(map_.next_value()?);
+                        }
                     }
                 }
                 Ok(QuestionAnswer {
                     id: id__.unwrap_or_default(),
                     answers: answers__.unwrap_or_default(),
                     from: from__.unwrap_or_default(),
+                    dismiss: dismiss__.unwrap_or_default(),
                 })
             }
         }
