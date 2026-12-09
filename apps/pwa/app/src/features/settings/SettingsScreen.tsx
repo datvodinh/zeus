@@ -61,7 +61,6 @@ export function SettingsScreen({ tab, id }: { tab?: string; id?: string }) {
     return (
       <>
         <Tbar
-          large={!cur}
           title={title}
           left={
             cur ? (

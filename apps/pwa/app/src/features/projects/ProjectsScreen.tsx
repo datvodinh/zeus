@@ -18,7 +18,6 @@ export function ProjectsScreen({ onNewProject }: { onNewProject: () => void }) {
   return (
     <>
       <Tbar
-        large
         title="Projects"
         left={
           <Gb icon="person" label="Settings" onClick={() => navigate("/settings")} testId="open-settings" />

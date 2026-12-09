@@ -91,7 +91,7 @@ export function InboxScreen({ id }: { id?: string }) {
   const clear = inbox.loaded && items.length === 0;
   return (
     <>
-      <Tbar large={!wide} title="Inbox" />
+      <Tbar title="Inbox" />
       <div className="page-col inbox" data-testid="inbox-list">
         {clear && (
           <div className="empty-scene" data-testid="inbox-clear">
