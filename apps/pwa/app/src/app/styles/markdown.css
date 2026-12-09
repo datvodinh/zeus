@@ -229,6 +229,12 @@
   box-shadow: inset 2px 0 0 var(--bg4);
   color: var(--l2);
 }
+/* The open message is quoted, not said: the line's size, never as tall as the chat around it. */
+.relay .relay-body .ctext {
+  font-size: 13px;
+  line-height: 18px;
+  letter-spacing: normal;
+}
 .relay-open {
   margin-top: 8px;
   padding: 0;

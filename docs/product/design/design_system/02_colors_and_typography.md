@@ -153,7 +153,8 @@ same in pixels on the phone web layout (`apps/pwa/packages/ui/src/styles/type.cs
   with 2 between lines (`Theme.chatSize`; on the Mac it draws at 17 with 4 between lines, and the desktop web
   layout is 17/24 too): the coordinator's and an agent's words, your message and
   the composer. Code in a line is Geist Mono three points under the words around it (two on the Mac), so it stands
-  no taller than them.
+  no taller than them. A relay's open message is quoted, not said, so it is the relay line's size instead: 16 on
+  iPhone and iPad, 13 on the Mac and the web (design system 62).
 
 ### Text size
 
