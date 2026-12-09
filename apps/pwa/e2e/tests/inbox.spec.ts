@@ -16,15 +16,16 @@ test("a push to main confirms: Allow and Don't allow in the thread, the Inbox ro
   await expect(app.getByTestId("inbox-badge")).toHaveText("1");
   await app.goto(`${broker.url}/inbox`);
 
-  // The Inbox shows the question's panel under its project and thread; the head opens the step's page.
+  // The Inbox has one row for it: the project, what it asks and its thread; the row opens the step's page.
   const row = app.getByTestId("inbox-row").first();
-  await expect(row).toContainText("Billing web · start: push the branch");
-  await expect(app.getByTestId("inbox-question")).toContainText("git push origin main");
+  await expect(row).toContainText("Billing web");
+  await expect(row).toContainText("Push the branch");
+  await expect(row).toContainText("start: push the branch");
   await row.click();
   const d = app.getByTestId("approval-detail");
-  await expect(d.getByTestId("action-hero")).toContainText("Claude Code");
-  await expect(d.getByTestId("action-hero")).toContainText("git push origin main");
-  await expect(d.getByTestId("action-hero")).toContainText("Push the branch");
+  await expect(d.getByTestId("item-title")).toHaveText("Push the branch");
+  await expect(d.getByTestId("command")).toContainText("git push origin main");
+  await expect(d).toContainText("Claude Code");
 
   // Approve, then Undo inside the grace period: it stays pending.
   await d.getByTestId("approve").click();
@@ -63,7 +64,7 @@ test("Don't allow from the thread folds the Inbox row; a push to main can't be a
   await startThread(app, broker, p, "start: push two");
   await app.goto(`${broker.url}/inbox`);
   await app.getByTestId("inbox-row").first().click();
-  await expect(app.getByTestId("approval-detail").getByTestId("action-hero")).toContainText(
+  await expect(app.getByTestId("approval-detail").getByTestId("command")).toContainText(
     "git push origin main",
   );
   await expect(app.getByTestId("always-allow")).toHaveCount(0);
@@ -73,21 +74,23 @@ test("Sign In: a computer's ChatGPT code with Open, gone once you sign in", asyn
   await broker.project("Signing in");
   await broker.machine("linux-07", '{"rules":[]}', [], false, ["FAKE_CODEX_SIGNED_OUT=1"]);
   await app.goto(`${broker.url}/inbox`);
-  // A sign-in to finish waits under Setup.
-  const group = app.getByTestId("inbox-group-setup");
-  await expect(group).toBeVisible();
-  const row = group.getByTestId("inbox-row");
+  // A sign-in to finish is a row with the computer, what to sign in to and the code; it opens its page.
+  const row = app.getByTestId("inbox-row");
   await expect(row).toHaveCount(1);
   await expect(row).toContainText("linux-07");
   await expect(row).toContainText("Sign in to ChatGPT");
   await expect(row).toContainText(/FAKE-[A-Z0-9]{4}/);
   await expect(app.getByTestId("inbox-badge")).toHaveText("1");
+  await row.click();
+  const page = app.getByTestId("sign-in-page");
+  await expect(page.getByTestId("sign-in-code")).toHaveText(/FAKE-[A-Z0-9]{4}/);
   await app.context().route("https://auth.openai.com/**", (r) => r.fulfill({ body: "sign in" }));
   const popup = app.waitForEvent("popup");
-  await row.getByRole("button", { name: "Open" }).click();
+  await page.getByTestId("open-login").click();
   expect((await popup).url()).toContain("auth.openai.com/codex/device");
   await broker.touch("linux-07", "codex-device-ok");
-  await expect(group).toHaveCount(0, { timeout: 15_000 });
+  await app.goto(`${broker.url}/inbox`);
+  await expect(app.getByTestId("inbox-row")).toHaveCount(0, { timeout: 15_000 });
   await expect(app.getByTestId("inbox-badge")).toHaveCount(0);
 });
 
@@ -108,9 +111,7 @@ test("a Codex thread waiting on the computer's sign-in opens it from the chat ca
   await expect(chip).not.toContainText("linux-08");
   await app.getByTestId("feed").getByTestId("open-sign-in").click();
   await expect(app).toHaveURL(/\/inbox\/login/);
-  const row = app.getByTestId("inbox-group-setup").getByTestId("inbox-row");
-  await expect(row).toHaveClass(/on/);
-  await expect(row).toContainText("linux-08");
+  await expect(app.getByTestId("sign-in-page")).toContainText("linux-08");
 
   await app.goto(`${broker.url}/p/${p}`);
   await chip.click();
@@ -131,20 +132,25 @@ test("deleting a confirmation from the Inbox: Undo brings it back, then it close
   await startThread(app, broker, p, "start: push the branch");
   await expect(app.getByTestId("inbox-badge")).toHaveText("1");
   await app.goto(`${broker.url}/inbox`);
-  const item = app.getByTestId("inbox-question");
+  const item = app.getByTestId("inbox-row");
   await item.hover();
   await app.getByTestId("inbox-delete").click();
-  await expect(app.getByTestId("inbox-deleted")).toHaveText("Deleted·Undo");
+  await expect(item).toHaveCount(0);
+  await expect(app.getByTestId("toast")).toContainText("Deleted");
   await expect(app.getByTestId("inbox-badge")).toHaveCount(0);
-  await app.getByTestId("inbox-undo").click();
+  await app.getByTestId("toast").getByRole("button", { name: "Undo" }).click();
   await expect(item).toBeVisible();
   await expect(app.getByTestId("inbox-badge")).toHaveText("1");
 
-  await item.hover();
-  await app.getByTestId("inbox-delete").click();
-  await expect(app.getByTestId("inbox-deleted")).toHaveCount(0, { timeout: 15_000 });
+  // Delete on the item's page does the same, and back on the list the row is gone.
+  await item.click();
+  await app.getByTestId("item-delete").click();
+  await expect(app).toHaveURL(/\/inbox$/);
+  await expect(item).toHaveCount(0);
   await expect(app.getByTestId("inbox-clear")).toContainText("Nothing needs you");
-  await app.goto(`${broker.url}/p/${p}`);
+  // The delete is sent when the toast's five seconds end; going on inside the app keeps it on its way.
+  await expect(app.getByTestId("toast")).toHaveCount(0, { timeout: 10_000 });
+  await app.getByTestId("project-row").first().click();
   await app.getByTestId("thread-chip").first().click();
   await expect(app.getByTestId("pane").getByTestId("question-closed")).toHaveText("Deleted in the Inbox");
 });

@@ -7,12 +7,11 @@ beforeAll(() => {
   HTMLElement.prototype.setPointerCapture = () => {};
 });
 
-function show(over: { deleted?: boolean; width?: number } = {}) {
+function show(over: { width?: number } = {}) {
   const onDelete = vi.fn();
-  const onUndo = vi.fn();
   const onOpen = vi.fn();
   render(
-    <SwipeDelete deleted={over.deleted ?? false} onDelete={onDelete} onUndo={onUndo}>
+    <SwipeDelete onDelete={onDelete}>
       <button type="button" onClick={onOpen}>
         Row
       </button>
@@ -20,7 +19,7 @@ function show(over: { deleted?: boolean; width?: number } = {}) {
   );
   const box = document.querySelector<HTMLElement>(".swd");
   if (box) Object.defineProperty(box, "offsetWidth", { value: over.width ?? 400 });
-  return { onDelete, onUndo, onOpen, box };
+  return { onDelete, onOpen, box };
 }
 
 const body = () => document.querySelector(".swd-body") as HTMLElement;
@@ -99,12 +98,4 @@ test("a mouse drag is not a swipe", () => {
   fireEvent.pointerMove(el, { pointerType: "mouse", clientX: 0, clientY: 0 });
   fireEvent.pointerUp(el, { pointerType: "mouse", clientX: 0, clientY: 0 });
   expect(onDelete).not.toHaveBeenCalled();
-});
-
-test("deleted, it is one line with Undo in place of the row", async () => {
-  const { onUndo } = show({ deleted: true });
-  expect(screen.queryByText("Row")).toBeNull();
-  expect(screen.getByTestId("inbox-deleted").textContent).toBe("Deleted·Undo");
-  await userEvent.click(screen.getByTestId("inbox-undo"));
-  expect(onUndo).toHaveBeenCalledOnce();
 });

@@ -12,12 +12,12 @@ sheets, the tab bar, the sidebar and toolbars are not in the set: they stay the 
 | Actions | `Button`, `Pill`, `GlassButton`, `GlassCapsule`, `Toast` |
 | Projects | `ProjectRow`, `ProjectAvatar`, `CountBadge`, `StatusLine`, `JumpCapsule` |
 | Chat and threads | `CoordinatorMessage`, `Composer`, `ThreadCard`, `ThreadTag`, `Connector`, `QuestionPanel`, `ChecklistPin`, `QuietLine`, `Presence`, `FileChip`, `CodeBlock`, `LiveScreen`, `StatusMark` |
-| Inbox | `InboxGroup`, `InboxRow`, `SwipeDelete`, `ActionHero`, `LeaseBar` |
+| Inbox | `InboxRow`, `InboxItem`, `SwipeDelete`, `LeaseBar` |
 | Schedules | `ScheduleRow`, `ScheduleDetail`, `RunRow`, `RunLog` |
 | Machines and Library | `MachineCard`, `LibraryTile` |
 
-States that are part of the contract: `Cell` (default, pressed, disabled), `InboxRow` (default, selected, removed),
-`SwipeDelete` (rest, open, deleted), `ProjectRow` (default, question, unread, working, muted, skeleton) and
+States that are part of the contract: `Cell` (default, pressed, disabled), `InboxRow` (default, pressed, selected, removed),
+`SwipeDelete` (rest, open), `ProjectRow` (default, question, unread, working, muted, skeleton) and
 `QuestionPanel` (open, answering, held, answered, summary, confirmation).
 
 ## Buttons
@@ -96,24 +96,52 @@ screen (in the inspector on the Mac, at the top on iPhone) and sub-thread cards.
 
 ## Inbox parts
 
-The Inbox is one column on every app: the open questions under "Needs you", each a question panel with its project,
-thread and age above it, then Setup, grouped rows for what only you can do (a sign-in with its code and Open, a
-computer that asks to join). A setup row opens its page with the exact action, Approve and Deny.
+Design system 65 (Dat, 2026-12-09: "UI looks very bad, maybe have a completely redesign of the inbox pages",
+"especially in mobile"). The Inbox reads like a mail list: one row for each thing that waits for you, newest first,
+and each row opens its own page, where you answer.
 
-**Delete from the Inbox** (design system 64, `SwipeDelete`; Dat, 2026-12-09: "like swiping, like how Gmail does").
-Every question and every setup step can be deleted; a sign-in cannot, since it ends by itself.
+**The list.** One plain list on every app: no group headers, no cards, no buttons in a row. Questions, confirmations,
+messages from threads, setup steps and sign-ins are all rows, newest first. A step that asks has one row, its
+question's. Empty, it is Mochi's idle scene and "Nothing needs you". Pull to refresh on iPhone and iPad.
+
+| Part of a row (`InboxRow`) | iPhone, iPad, the web under 700 px | Mac (x 0.9), the web at 700 px and wider |
+| --- | --- | --- |
+| Avatar | The project's Mochi, 44. A sign-in, or a computer that asks to join, has its glyph on a `bg-3` circle | 40 |
+| First line | The project, 17 semibold `text`; the age at the end, 15 `text-3`, tabular digits | 15 and 13 |
+| Second line | The ask, 17 `text`, at most two lines: the question, or the step in words ("Push the branch") | 15 |
+| Third line | Where it comes from, 15 `text-2`, one line: the thread's title or "Coordinator"; a command in mono | 13 |
+| Space | 12 above and below, the screen's edge at the sides, 12 between the avatar and the text; the hairline `sep` between rows starts at the text | the same |
+
+A row has no fill. Pressed, it takes `fill`; the open one on the Mac and the wide web is `bg-2`, rounded 12.
+
+**The item page** (`InboxItem`). Pushed on iPhone and the web under 700 px; the detail on iPad, the Mac and the wide
+web, its content at most 560 wide.
+
+- The bar: back, and Delete (`trash`) at the trailing end.
+- The head: the avatar at 36, the project in 15 semibold and the thread or "Coordinator" in 15 `text-2` under it, the
+  age at the end.
+- The title: the ask, 28 semibold, up to four lines.
+- A question: its options as rows under the title (the question panel without its card, `page` style), then Answer in
+  your own words. One tap answers; Undo for five seconds, as everywhere.
+- A step or a confirmation: what it does in 17 `text-2`, the command in a code block, its facts, Thread and Machine in
+  one group, then Deny and Approve at 50 (pinned to the bottom on iPhone) and Ask Why, quiet, under them.
+- A message from a thread: the message in a block, From and To, then Deny, Allow and Allow This Conversation.
+- A sign-in: the computer, "Sign in to Codex", the code in mono 28 and Open.
+
+**Delete** (design system 64, Dat, 2026-12-09: "like swiping, like how Gmail does"). Every row but a sign-in, which
+ends by itself.
 
 | Where | How |
 | --- | --- |
-| iPhone and iPad | Swipe the item left: one action, Delete (`trash`), in `raised2` like the project row's swipe actions (component 33). Nothing is red. A full swipe deletes, as in Mail |
+| iPhone and iPad | Swipe the row left: one action, Delete, a white `trash` and its word on `danger`. A full swipe deletes, as in Mail |
 | Mac | The same two-finger swipe, and Delete in the right-click menu |
-| Web, touch | Drag the item left: it follows the finger over a `raised2` well holding the trash glyph and "Delete". Let go past 40% of its width, or with a quick flick, and it deletes; past 72 px it rests open with Delete to tap; less snaps back |
-| Web, pointer | A 32 round trash button at the end of the meta line, shown while the pointer is over the item or it holds the focus |
+| Web, touch | Drag the row left: it follows the finger over the `danger` well. Let go past 40% of its width, or with a quick flick, and it deletes; past 72 px it rests open on Delete; less snaps back |
+| Web, pointer | A 32 round trash button over the age, shown while the pointer is over the row or it holds the focus |
+| The item page | Delete in the bar: back to the list |
 
-Deleting folds the item in place, 0.25 s, to one line: "Deleted · **Undo**", 16 in `text-3` with Undo semibold in
-text color, as a deleted message reads (component 46). No toast and no confirm. Five seconds later the line closes
-and the app sends the delete; Undo before then puts the item back where it was and sends nothing. The Inbox count
-drops when the item folds. If the delete is refused, the item comes back.
+The row closes at once (0.25 s) and the toast says "Deleted" with Undo; deleting more within the five seconds
+counts them ("3 Deleted") and Undo brings them all back where they were. After five seconds the app sends the delete.
+The Inbox count drops at once. A refused delete brings the row back. No confirm.
 
 What a delete does: a question closes without an answer for everyone, its panel in the chat and the thread reads
 "Deleted in the Inbox", and whoever asked goes on with its own judgement; a confirmation counts as Don't allow. A

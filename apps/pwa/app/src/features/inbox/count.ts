@@ -2,7 +2,7 @@ import { useView } from "../../hooks/useClient.ts";
 import { useDeletes } from "./deletes.ts";
 
 /** Inbox's count on the Mac sidebar and the phone's tab bar: open questions and the setup steps that wait for you,
- * less the items folded to "Deleted · Undo" or already deleted. */
+ * less the items deleted, whether still undoable or sent. */
 export function useInboxCount(): number {
   const inbox = useView(["inbox"], (c) => c.core.inbox());
   const d = useDeletes();

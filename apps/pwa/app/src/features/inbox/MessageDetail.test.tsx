@@ -39,11 +39,9 @@ function show(a = message(), client = new FakeClient(), held = false) {
 test("shows the whole message, its first line as the headline, and who it is from and to", () => {
   show();
   expect(screen.getByTestId("message-text").textContent).toBe("Please share the schema.\nIt is urgent.");
-  const hero = screen.getByTestId("action-hero");
-  expect(hero.querySelector(".lab")?.textContent).toBe("Message");
-  expect(hero.querySelector(".cmd")?.textContent).toBe("Please share the schema.");
-  expect(hero.querySelector(".what")?.textContent).toBe("To Docs");
-  expect(hero.querySelector(".meta")?.textContent).toBe("Site · from Api · now");
+  expect(screen.getByTestId("item-title").textContent).toBe("Please share the schema.");
+  expect(screen.getByTestId("item-head").textContent).toBe("Sitefrom Apinow");
+  expect(screen.getByText("To").closest(".mcell")?.textContent).toContain("Docs");
 });
 
 test.each([

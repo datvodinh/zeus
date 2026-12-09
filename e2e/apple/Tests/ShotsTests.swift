@@ -143,9 +143,12 @@ final class ShotsTests: ShotCase {
         openInbox()
         see(el("inbox-question"))
         shot("Inbox")
-        option("Allow").tap()
-        see(el("question-undo"))
-        shot("Answered")
+        el("inbox-question").tap()
+        see(el("item-head"))
+        shot("InboxItem")
+        tap("approve")
+        see(el("toast-action"))
+        shot("Approved")
     }
 
     /// The fourth Text size step (`.xxxLarge`): taller project rows and question panels.

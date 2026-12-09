@@ -1,34 +1,3 @@
-/* Mac inbox */
-.mlist .irow {
-  padding: 10px 12px 11px;
-  gap: 2px;
-  border-radius: 12px;
-}
-.mlist .irow + .irow::before {
-  left: 12px;
-  right: 12px;
-  background: rgb(var(--ov) / calc(7% * var(--ovk)));
-}
-.mlist .irow.on {
-  background: rgb(var(--ov) / calc(11% * var(--ovk)));
-}
-.mlist .irow.on::before,
-.mlist .irow.on + .irow::before {
-  display: none;
-}
-.mlist .irow .m,
-.mlist .irow .c {
-  font-size: 12px;
-  line-height: 16px;
-}
-.mlist .irow .a {
-  font-size: 14px;
-  line-height: 19px;
-  letter-spacing: -0.15px;
-}
-.mlist .irow .a.mono {
-  font-size: 12.5px;
-}
 .mlist .ihd {
   padding: 14px 12px 6px;
   font-size: 13px;
@@ -42,48 +11,6 @@
   letter-spacing: 0;
   color: var(--l1);
   font-weight: 500;
-}
-.mdet .ihero {
-  padding: 64px 40px 34px;
-}
-.mdet .ihero .amt {
-  font-size: 64px;
-  line-height: 72px;
-}
-.mdet .ihero .cmd {
-  font-size: 28px;
-  line-height: 36px;
-}
-.mdet .ihero .what {
-  font-size: 17px;
-  line-height: 22px;
-}
-.mdet .ihero .meta {
-  font-size: 13px;
-}
-.mdet .icode {
-  margin: 0 auto 18px;
-  width: 520px;
-  background: rgb(var(--ov) / calc(5% * var(--ovk)));
-  border-radius: 14px;
-  font-size: 12.5px;
-  line-height: 20px;
-}
-.irow .open {
-  position: absolute;
-  right: 16px;
-  top: 50%;
-  transform: translateY(-50%);
-  height: 34px;
-  padding: 0 16px;
-  font-size: 15px;
-  font-weight: 600;
-}
-.mlist .irow .open {
-  right: 12px;
-  height: 26px;
-  padding: 0 12px;
-  font-size: 12px;
 }
 .grip {
   width: 18px;
@@ -120,4 +47,46 @@
 }
 .mrow .tg.sm.on::after {
   left: 16px;
+}
+.mac .irow {
+  gap: 11px;
+  padding: 10px 12px;
+  border-radius: 12px;
+}
+.mac .irow:hover {
+  background: var(--fill);
+}
+.mac .ilist > * + * .irow::before {
+  left: 63px;
+  right: 12px;
+}
+.mac .irow .iav {
+  width: 40px;
+  height: 40px;
+}
+.mac .irow .m {
+  font-size: 15px;
+  line-height: 20px;
+  letter-spacing: -0.2px;
+}
+.mac .irow .m [data-age] {
+  font-size: 13px;
+}
+.mac .irow .a {
+  font-size: 15px;
+  line-height: 20px;
+  letter-spacing: -0.2px;
+}
+.mac .irow .c {
+  font-size: 13px;
+  line-height: 18px;
+}
+.mac .irow .c.mono {
+  font-size: 12.5px;
+}
+.mac .swd-trash {
+  top: 6px;
+}
+.mac .iitem {
+  padding-top: 40px;
 }

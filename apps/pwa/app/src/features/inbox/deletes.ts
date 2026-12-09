@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from "react";
+import { hideToast, toast } from "../../lib/toast.ts";
 
 export const UNDO_MS = 5000;
 
@@ -14,7 +15,7 @@ const bump = () => {
 };
 
 export type Deletes = {
-  /** Deleted and still undoable: the item reads "Deleted · Undo". */
+  /** Deleted and still undoable: the row is out and the toast offers Undo. */
   undoable: (id: string) => boolean;
   /** Sent: the item is gone from the list until the broker's event removes it, or comes back if refused. */
   gone: (id: string) => boolean;
@@ -31,7 +32,8 @@ export function useDeletes(): Deletes {
   };
 }
 
-/** Folds the item at once and sends the delete after five seconds of Undo; a refused delete brings the item back. */
+/** Takes the row out at once, says so in the toast with Undo, and sends the delete after five seconds; a refused delete
+ * brings the row back. Several deletes in the window are counted, and Undo brings them all back. */
 export function deleteWithUndo(id: string, send: () => Promise<unknown>) {
   clearTimeout(entries.get(id)?.timer);
   const entry: Entry = { sent: false };
@@ -46,6 +48,19 @@ export function deleteWithUndo(id: string, send: () => Promise<unknown>) {
   }, UNDO_MS);
   entries.set(id, entry);
   bump();
+  const n = undoableIds().length;
+  toast(n > 1 ? `${n} Deleted` : "Deleted", "Undo", () => {
+    undoAll();
+    hideToast();
+  });
+}
+
+function undoableIds(): string[] {
+  return [...entries].filter(([, e]) => !e.sent).map(([id]) => id);
+}
+
+export function undoAll() {
+  for (const id of undoableIds()) undoDelete(id);
 }
 
 export function undoDelete(id: string) {

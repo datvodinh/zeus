@@ -1,24 +1,25 @@
+import type { ReactNode } from "react";
 import { cx } from "../../lib/cx.ts";
 
+/** One row of the Inbox (design system 65): the avatar, then the project and the age, the ask in up to two lines,
+ * and where it comes from. No buttons: a tap opens the item's page. */
 export function InboxRow({
+  avatar,
   project,
-  thread,
-  action,
-  actionMono,
-  consequence,
+  ask,
+  from,
+  fromMono,
   age,
   selected,
-  open,
   onClick,
 }: {
+  avatar: ReactNode;
   project: string;
-  thread: string;
-  action: string;
-  actionMono?: boolean;
-  consequence: string;
+  ask: string;
+  from: string;
+  fromMono?: boolean;
   age: string;
   selected?: boolean;
-  open?: { label: string; onClick: () => void };
   onClick?: () => void;
 }) {
   return (
@@ -30,26 +31,15 @@ export function InboxRow({
       onKeyDown={(e) => e.key === "Enter" && onClick?.()}
       data-testid="inbox-row"
     >
-      <div className="m">
-        <span>{[project, thread].filter(Boolean).join(" · ")}</span>
-        {!open && <span data-age="">{age}</span>}
-      </div>
-      <div className={cx("a", actionMono && "mono")}>{action}</div>
-      <div className={cx("c", actionMono === false && "", consequence.match(/^[A-Z0-9-]{4,}$/) && "mono")}>
-        {consequence}
-      </div>
-      {open && (
-        <button
-          type="button"
-          className="mbtn open"
-          onClick={(e) => {
-            e.stopPropagation();
-            open.onClick();
-          }}
-        >
-          {open.label}
-        </button>
-      )}
+      <span className="iav">{avatar}</span>
+      <span className="itx">
+        <span className="m">
+          <b>{project}</b>
+          <span data-age="">{age}</span>
+        </span>
+        <span className="a">{ask}</span>
+        {from && <span className={cx("c", fromMono && "mono")}>{from}</span>}
+      </span>
     </div>
   );
 }

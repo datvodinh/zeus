@@ -39,34 +39,37 @@ function show(a = approvalVm(), opts: { client?: FakeClient; held?: boolean } = 
   return { client, onDone, send };
 }
 
-const hero = (cls: string) => screen.getByTestId("action-hero").querySelector(`.${cls}`)?.textContent;
+const head = () => screen.getByTestId("item-head").textContent;
+const title = () => screen.getByTestId("item-title").textContent;
+const cell = (label: string) => screen.getByText(label).closest(".mcell")?.textContent;
 
-test("shows the command, the agent, where it comes from and the machine's name", () => {
+test("a command's page: what it does as the title, the command under it, the thread, the agent and the machine", () => {
   show(approvalVm({ createdMs: Date.now(), why: "Cleans the build", harness: "claude-code" }));
-  expect(hero("lab")).toBe("Claude Code");
-  expect(hero("cmd")).toBe("rm -rf build");
-  expect(hero("what")).toBe("Cleans the build");
-  expect(hero("meta")).toBe("Site · Fix the login page · now");
-  expect(screen.getByText("Studio")).toBeTruthy();
+  expect(head()).toBe("SiteFix the login pagenow");
+  expect(title()).toBe("Cleans the build");
+  expect(screen.getByTestId("command").textContent).toBe("rm -rf build");
+  expect(cell("Agent")).toContain("Claude Code");
+  expect(cell("Machine")).toContain("Studio");
 });
 
-test("an amount in the detail becomes the headline and the command is dropped", () => {
+test("an amount in the detail becomes the title and the command is dropped", () => {
   show(approvalVm({ action: "network", detail: "Pay $40 to Stripe", why: "" }));
-  expect(hero("amt")).toBe("$40");
-  expect(screen.getByTestId("action-hero").querySelector(".cmd")).toBeNull();
-  expect(hero("what")).toBe("Reaches the network");
+  expect(title()).toBe("$40");
+  expect(screen.getByTestId("item-title").className).toBe("ititle amt");
+  expect(screen.queryByTestId("command")).toBeNull();
+  expect(screen.getByText("Reaches the network")).toBeTruthy();
 });
 
 test("a capability names its node and whether it writes", () => {
   show(approvalVm({ action: "capability", nodeName: "db", write: true, detail: "db.exec" }));
-  expect(hero("lab")).toBe("db");
-  expect(hero("what")).toBe("Write");
+  expect(cell("Node")).toContain("db");
+  expect(screen.getByText("Write")).toBeTruthy();
 });
 
 test("a new schedule is labelled so and names the agent instead of a thread", () => {
   show(approvalVm({ action: "schedule", harness: "codex", thread: "", detail: "Daily report" }));
-  expect(hero("lab")).toBe("New schedule");
-  expect(hero("meta")).toContain("Site · Codex");
+  expect(cell("Kind")).toContain("New schedule");
+  expect(head()).toContain("Codex");
   expect(screen.queryByText("Machine")).toBeNull();
 });
 

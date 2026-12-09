@@ -143,9 +143,9 @@ final class StatesShotsTests: ShotCase {
         shot("SendFailed")
         tab("Inbox")
         see(el("inbox-question"))
-        option("Allow").tap()
-        see(el("question-retry"), 30)
-        XCTAssertFalse(el("action-failed").exists, "the panel's footer says it, no toast")
+        el("inbox-question").tap()
+        tap("approve")
+        see(el("action-failed"), 30)
         try await Task.sleep(for: .milliseconds(300))
         let a = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
         a.name = "PAnswerFailed"

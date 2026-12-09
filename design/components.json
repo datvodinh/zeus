@@ -33,27 +33,25 @@
   },
   "InboxRow": {
    "props": {
+    "avatar": "project|machine",
     "project": "string",
-    "thread": "string",
-    "action": "string",
-    "actionMono": "bool",
-    "consequence": "string",
+    "ask": "string",
+    "from": "string",
+    "fromMono": "bool",
     "age": "string",
     "selected": "bool"
    },
    "states": [
     "default",
+    "pressed",
     "selected",
     "removed"
    ],
-   "notes": "also used for schedule approvals (action = script or goal, consequence = trigger) and sign-in items (code + Open)"
-  },
-  "InboxGroup": {
-   "props": {
-    "title": "Production|Dev|Staging",
-    "approveAll": "bool",
-    "rows": "InboxRow[]"
-   }
+   "size": {
+    "avatar": 44,
+    "padding": 12
+   },
+   "notes": "design system 65: a mail-list row for everything that waits for you (question, confirmation, step, message from a thread, sign-in); no buttons, a tap opens InboxItem"
   },
   "SwipeDelete": {
    "props": {
@@ -61,19 +59,9 @@
    },
    "states": [
     "rest",
-    "open",
-    "deleted"
+    "open"
    ],
-   "notes": "design system 64: an Inbox item (a question panel or a setup row) swiped left shows Delete; a full swipe, Delete, the Mac's right-click Delete or the web's hover trash folds it to \"Deleted · Undo\" for 5 s, then the app sends the delete. Sign-ins have none"
-  },
-  "ActionHero": {
-   "props": {
-    "label": "string",
-    "amount": "string?",
-    "command": "string?",
-    "what": "string",
-    "meta": "string"
-   }
+   "notes": "design system 64: an Inbox row swiped left shows Delete on danger; a full swipe, Delete, the Mac's right-click Delete, the web's hover trash or the item page's Delete closes the row and the toast offers Undo for 5 s (\"3 Deleted\" for several), then the app sends the delete. Sign-ins have none"
   },
   "CodeBlock": {
    "props": {
@@ -342,7 +330,8 @@
     "allowText": "bool",
     "from": "agent|coordinator|policy",
     "command": "string?",
-    "state": "open|held|answered|closed"
+    "state": "open|held|answered|closed",
+    "variant": "card|page"
    },
    "states": [
     "open",
@@ -358,7 +347,7 @@
     "row": 56,
     "footer": 52
    },
-   "note": "same panel in the chat and the Inbox; Undo 5 s in the footer"
+   "note": "same panel in the chat and the thread (card); on the Inbox item page without its card (page); Undo 5 s in the footer"
   },
   "FileChip": {
    "props": {
@@ -387,6 +376,17 @@
     "height": 24
    },
    "note": "under the chat title, always reserved"
+  },
+  "InboxItem": {
+   "props": {
+    "kind": "question|step|message|signIn"
+   },
+   "states": [
+    "open",
+    "answered",
+    "decided"
+   ],
+   "notes": "design system 65: the page an Inbox row opens: bar with Delete, head (avatar 36, project, thread), the ask at 28, then the question's options, the step's command with Deny and Approve, the message with Allow, or the sign-in code with Open"
   }
  },
  "platformNative": [

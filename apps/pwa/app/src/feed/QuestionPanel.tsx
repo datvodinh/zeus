@@ -8,7 +8,15 @@ import { toast } from "../lib/toast.ts";
 
 const UNDO_MS = 5000;
 
-export function QuestionPanel({ q, from }: { q: QuestionVm; from: "chat" | "inbox" | "thread" }) {
+export function QuestionPanel({
+  q,
+  from,
+  variant = "card",
+}: {
+  q: QuestionVm;
+  from: "chat" | "inbox" | "thread";
+  variant?: "card" | "page";
+}) {
   const c = useClient();
   const [step, setStep] = useState(0);
   const [picked, setPicked] = useState<AnswerVm[]>(() => q.items.map(() => ({ chosen: [], text: "" })));
@@ -72,7 +80,7 @@ export function QuestionPanel({ q, from }: { q: QuestionVm; from: "chat" | "inbo
   const folded = (answered || held) && q.items.length > 1;
   return (
     <div
-      className="qpanel"
+      className={variant === "page" ? "qpanel page" : "qpanel"}
       data-testid="question"
       data-state={answered || closed ? q.state : held ? "held" : "open"}
     >
@@ -100,7 +108,7 @@ export function QuestionPanel({ q, from }: { q: QuestionVm; from: "chat" | "inbo
       ) : (
         item && (
           <>
-            <div className="qprompt">{item.prompt}</div>
+            {(variant === "card" || q.items.length > 1) && <div className="qprompt">{item.prompt}</div>}
             {confirm && q.detail && <div className="qdetail mono">{q.detail}</div>}
             <div className="qopts">
               {item.options.map((o, i) => {

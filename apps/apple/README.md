@@ -75,8 +75,9 @@ Pro for words and Geist Mono (`App/Resources/Fonts`, OFL) only for numbers that 
     monochrome compositions picked by FNV-1a of the project id, the same every time); never a letter or a symbol.
     Running adds a pulsing dot in the corner. Needs you dims the cover to 55% under a white plate with the ask and a
     count. A project opens with a zoom from its cover.
-  - **Inbox**: one column, the open questions under Needs you, then Setup, each row with Deny and Approve in place;
-    approving asks for no Face ID. A swipe left deletes an item. A tap elsewhere on a row opens the approval sheet.
+  - **Inbox**: one mail-style list, newest first: the project's Mochi, the project and the age, the ask, where it
+    comes from. A row pushes its page (Deny and Approve pinned to the bottom; approving asks for no Face ID). A swipe
+    left deletes an item, with Undo in the toast.
   - **Schedules**: the Agenda (failed runs and schedules waiting for approval pinned white, then Now, Later today,
     Tomorrow, with today's successes folded into one line); the list button on the left pushes All Schedules (by
     project). New Schedule is a sheet with one big field, repeat chips, Time, Project, Notify and Advanced.

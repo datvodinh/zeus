@@ -1,6 +1,7 @@
 import { act, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, expect, test, vi } from "vitest";
+import { useToast } from "../../lib/toast.ts";
 import { FakeClient } from "../../test/fakeClient.ts";
 import { renderScreen, wrapper } from "../../test/render.tsx";
 import { approvalVm, inboxView, loginVm, questionVm } from "../../test/vm.ts";
@@ -15,10 +16,30 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
+function Toasts() {
+  const t = useToast();
+  return (
+    <output data-testid="toast">
+      {t?.text}
+      {t?.action && (
+        <button type="button" onClick={t.onAction}>
+          {t.action}
+        </button>
+      )}
+    </output>
+  );
+}
+
 function show(inbox: Parameters<typeof inboxView>[0], id?: string, wide = false): FakeClient {
   const c = new FakeClient();
   c.inbox = inboxView(inbox);
-  return renderScreen(<InboxScreen id={id} />, { client: c, wide });
+  return renderScreen(
+    <>
+      <Toasts />
+      <InboxScreen id={id} />
+    </>,
+    { client: c, wide },
+  );
 }
 
 const rowText = (el: Element, cls: string) => el.querySelector(`.${cls}`)?.textContent;
@@ -35,70 +56,83 @@ test("an inbox that has not loaded shows no empty scene", () => {
   expect(screen.queryByTestId("inbox-clear")).toBeNull();
 });
 
-test("Setup lists sign-ins first, then waiting steps newest first, with their words", () => {
+test("one list, newest first: each row has the project, the ask and where it comes from", () => {
   const now = Date.now();
   show({
-    logins: [loginVm({ id: "l1", harness: "codex", machineName: "Studio", code: "ABCD-1234" })],
-    pending: [
-      approvalVm({ id: "old", detail: "ls", createdMs: now - 3 * 60_000 }),
-      approvalVm({ id: "new", action: "pair", detail: "Laptop", createdMs: now }),
+    logins: [
+      loginVm({
+        id: "l1",
+        harness: "codex",
+        machineName: "Studio",
+        code: "ABCD-1234",
+        createdMs: now - 60_000,
+      }),
     ],
+    pending: [
+      approvalVm({ id: "old", detail: "ls", why: "", createdMs: now - 3 * 60_000 }),
+      approvalVm({
+        id: "new",
+        action: "pair",
+        detail: "Laptop",
+        projectName: "",
+        threadTitle: "",
+        createdMs: now,
+      }),
+    ],
+    questions: [questionVm({ id: "q1", from: "coordinator", createdMs: now - 2 * 60_000 })],
   });
-  const rows = within(screen.getByTestId("inbox-group-setup")).getAllByTestId("inbox-row");
-  expect(rows.map((r) => rowText(r, "a"))).toEqual(["Sign in to ChatGPT", "Add Laptop", "ls"]);
-  expect(rowText(rows[0] as Element, "c")).toBe("ABCD-1234");
-  expect(rowText(rows[1] as Element, "c")).toBe("Joins your machines");
-  expect(rows[1]?.querySelector(".a")?.className).toBe("a");
-  expect(rows[2]?.querySelector(".a")?.className).toBe("a mono");
-  expect(rowText(rows[2] as Element, "m")).toBe("Site · Fix the login page3m");
+  const rows = screen.getAllByTestId("inbox-row");
+  expect(rows.map((r) => rowText(r, "m b"))).toEqual(["New machine", "Studio", "Site", "Site"]);
+  expect(rows.map((r) => rowText(r, "a"))).toEqual([
+    "Add Laptop",
+    "Sign in to ChatGPT",
+    "Which database?",
+    "ls",
+  ]);
+  expect(rows.map((r) => rowText(r, "c") ?? "")).toEqual([
+    "",
+    "ABCD-1234",
+    "Coordinator",
+    "Fix the login page",
+  ]);
+  expect(rows[1]?.querySelector(".c")?.className).toBe("c mono");
+  expect(rowText(rows[3] as Element, "m [data-age]")).toBe("3m");
   expect(screen.queryByTestId("inbox-clear")).toBeNull();
 });
 
-test("a sign-in for the coordinator says so and Open opens its address in a new tab", async () => {
+test("a sign-in opens its page: the code, and Open opens its address in a new tab", async () => {
   const open = vi.spyOn(window, "open").mockReturnValue(null);
-  show({ logins: [loginVm({ machine: "coordinator", harness: "claude-code" })] });
-  const row = screen.getByTestId("inbox-row");
-  expect(rowText(row, "a")).toBe("Sign in to Claude for the coordinator");
-  await userEvent.click(within(row).getByRole("button", { name: "Open" }));
+  show({ logins: [loginVm({ id: "l1", machine: "coordinator", harness: "claude-code" })] }, "l1");
+  expect(screen.getByTestId("sign-in-page").textContent).toContain("Sign in to Claude for the coordinator");
+  await userEvent.click(screen.getByTestId("open-login"));
   expect(open).toHaveBeenCalledExactlyOnceWith("https://example.com/device", "_blank", "noopener");
 });
 
-test("a sign-in named in the address is selected in the list, not opened as a page", () => {
-  show({ logins: [loginVm({ id: "l1" })] }, "l1");
-  expect(screen.getByTestId("inbox-list")).toBeTruthy();
-  expect(screen.getByTestId("inbox-row").className).toContain("on");
+test("a question opens its own page with the question as the title and its options", async () => {
+  show({ questions: [questionVm({ id: "q1", createdMs: Date.now() })] });
+  await userEvent.click(screen.getByTestId("inbox-row"));
+  expect(location.pathname).toBe("/inbox/q1");
+  show({ questions: [questionVm({ id: "q2", createdMs: Date.now() })] }, "q2");
+  expect(screen.getByTestId("item-title").textContent).toBe("Which database?");
+  expect(
+    within(screen.getByTestId("question-page")).getAllByTestId("question-option").length,
+  ).toBeGreaterThan(0);
 });
 
-test("open questions are listed under Needs you with project and thread; the coordinator's says Coordinator", () => {
-  show({
-    questions: [
-      questionVm({ id: "q1", createdMs: Date.now() }),
-      questionVm({ id: "q2", from: "coordinator", threadTitle: "ignored", createdMs: Date.now() }),
-    ],
-  });
-  const items = screen.getAllByTestId("inbox-question");
-  expect(items.map((i) => rowText(i, "inqwho"))).toEqual([
-    "Site · Fix the login pagenow",
-    "Site · Coordinatornow",
-  ]);
-  expect(within(items[0] as HTMLElement).getByText("Which database?")).toBeTruthy();
-  expect(screen.queryByTestId("inbox-group-setup")).toBeNull();
-});
-
-test("a step whose question is listed is answered there: it is not under Setup, and its head opens the step", async () => {
+test("a step that asks is one row, its question's, and opens the step", async () => {
   show({
     questions: [questionVm({ id: "q1" })],
-    pending: [approvalVm({ id: "a1", question: "q1" }), approvalVm({ id: "a2", detail: "ls" })],
+    pending: [approvalVm({ id: "a1", question: "q1" }), approvalVm({ id: "a2", detail: "ls", why: "" })],
   });
-  const setup = within(screen.getByTestId("inbox-group-setup")).getAllByTestId("inbox-row");
-  expect(setup.map((r) => rowText(r, "a"))).toEqual(["ls"]);
-  await userEvent.click(within(screen.getByTestId("inbox-question")).getByTestId("inbox-row"));
+  const rows = screen.getAllByTestId("inbox-row");
+  expect(rows).toHaveLength(2);
+  await userEvent.click(rows.find((r) => rowText(r, "a") === "Which database?") as HTMLElement);
   expect(location.pathname).toBe("/inbox/a1");
 });
 
-test("a step whose question is not in the list waits under Setup", () => {
+test("a step whose question is not in the list is its own row", () => {
   show({ pending: [approvalVm({ id: "a1", question: "gone" })] });
-  expect(within(screen.getByTestId("inbox-group-setup")).getAllByTestId("inbox-row")).toHaveLength(1);
+  expect(screen.getAllByTestId("inbox-row")).toHaveLength(1);
 });
 
 test("a row opens its page", async () => {
@@ -151,12 +185,11 @@ test("approving returns to the list, hides the step at once and sends allow once
   });
   expect(location.pathname).toBe("/inbox");
   rerender(view());
-  expect(screen.queryByTestId("inbox-question")).toBeNull();
-  expect(within(screen.getByTestId("inbox-group-setup")).getAllByTestId("inbox-row")).toHaveLength(1);
+  expect(screen.getAllByTestId("inbox-row").map((r) => rowText(r, "a"))).toEqual(["ls"]);
   expect(c.sentOf("approvalResolve")).toEqual([]);
   await act(() => vi.advanceTimersByTimeAsync(4000));
   expect(c.sentOf("approvalResolve")).toEqual([{ id: "a1", decision: "allow", scope: "once" }]);
-  expect(screen.getByTestId("inbox-question")).toBeTruthy();
+  expect(screen.getAllByTestId("inbox-row")).toHaveLength(2);
 });
 
 test("a held step's page says Approved while it waits", async () => {
@@ -181,51 +214,64 @@ test("wide: the title sits in the toolbar, not as a large title", () => {
   expect(screen.getByTestId("title").tagName).toBe("B");
 });
 
-test("deleting a question folds it to Deleted · Undo, then closes it without an answer after five seconds", async () => {
+test("deleting a question takes its row out, the toast says Deleted, and it closes without an answer after five seconds", async () => {
   vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
   const c = show({ questions: [questionVm({ id: "q1" }), questionVm({ id: "q2" })] });
   act(() => screen.getAllByTestId("inbox-delete")[0]?.click());
-  expect(screen.getAllByTestId("inbox-question")).toHaveLength(1);
-  expect(screen.getByTestId("inbox-deleted").textContent).toBe("Deleted·Undo");
+  expect(screen.getAllByTestId("inbox-row")).toHaveLength(1);
+  expect(screen.getByTestId("toast").textContent).toBe("DeletedUndo");
   await act(() => vi.advanceTimersByTimeAsync(4999));
   expect(c.sentOf("questionAnswer")).toEqual([]);
   await act(() => vi.advanceTimersByTimeAsync(1));
   expect(c.sentOf("questionAnswer")).toEqual([{ id: "q1", answers: [], from: "inbox", dismiss: true }]);
-  expect(screen.queryByTestId("inbox-deleted")).toBeNull();
-  expect(screen.getAllByTestId("inbox-question")).toHaveLength(1);
+  expect(screen.getAllByTestId("inbox-row")).toHaveLength(1);
 });
 
-test("Undo puts the question back where it was and sends nothing", async () => {
+test("deletes in the same window are counted, and Undo brings them all back and sends nothing", async () => {
   vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
-  const c = show({ questions: [questionVm({ id: "q1" })] });
-  act(() => screen.getByTestId("inbox-delete").click());
-  act(() => screen.getByTestId("inbox-undo").click());
-  expect(screen.getByTestId("inbox-question")).toBeTruthy();
+  const c = show({ questions: [questionVm({ id: "q1" }), questionVm({ id: "q2" })] });
+  act(() => screen.getAllByTestId("inbox-delete")[0]?.click());
+  act(() => screen.getAllByTestId("inbox-delete")[0]?.click());
+  expect(screen.queryAllByTestId("inbox-row")).toHaveLength(0);
+  expect(screen.getByTestId("toast").textContent).toBe("2 DeletedUndo");
+  act(() => within(screen.getByTestId("toast")).getByRole("button", { name: "Undo" }).click());
+  expect(screen.getAllByTestId("inbox-row")).toHaveLength(2);
   await act(() => vi.advanceTimersByTimeAsync(6000));
   expect(c.sentOf("questionAnswer")).toEqual([]);
 });
 
-test("deleting a setup step denies it once after the undo window", async () => {
+test("deleting a step denies it once after the undo window", async () => {
   vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
   const c = show({ pending: [approvalVm({ id: "a1", action: "pair", detail: "Laptop" })] });
   act(() => screen.getByTestId("inbox-delete").click());
-  expect(within(screen.getByTestId("inbox-group-setup")).getByTestId("inbox-deleted")).toBeTruthy();
+  expect(screen.queryByTestId("inbox-row")).toBeNull();
   await act(() => vi.advanceTimersByTimeAsync(5000));
   expect(c.sentOf("approvalResolve")).toEqual([{ id: "a1", decision: "deny", scope: "once" }]);
-  expect(screen.queryByTestId("inbox-group-setup")).toBeNull();
 });
 
-test("a refused delete brings the question back", async () => {
+test("Delete on an item's page deletes it and returns to the list", async () => {
+  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+  history.replaceState(null, "", "/inbox/a1");
+  const c = show({ pending: [approvalVm({ id: "a1" })] }, "a1");
+  act(() => screen.getByTestId("item-delete").click());
+  expect(location.pathname).toBe("/inbox");
+  await act(() => vi.advanceTimersByTimeAsync(5000));
+  expect(c.sentOf("approvalResolve")).toEqual([{ id: "a1", decision: "deny", scope: "once" }]);
+});
+
+test("a refused delete brings the row back", async () => {
   vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
   const c = new FakeClient().fail("questionAnswer", "conflict", "already answered");
   c.inbox = inboxView({ questions: [questionVm({ id: "q1" })] });
   renderScreen(<InboxScreen />, { client: c });
   act(() => screen.getByTestId("inbox-delete").click());
   await act(() => vi.advanceTimersByTimeAsync(5000));
-  expect(screen.getByTestId("inbox-question")).toBeTruthy();
+  expect(screen.getByTestId("inbox-row")).toBeTruthy();
 });
 
-test("sign-ins have no delete", () => {
+test("sign-ins have no delete, in the list or on their page", () => {
   show({ logins: [loginVm({ id: "l1" })] });
   expect(screen.queryByTestId("inbox-delete")).toBeNull();
+  show({ logins: [loginVm({ id: "l1" })] }, "l1");
+  expect(screen.queryByTestId("item-delete")).toBeNull();
 });

@@ -1,146 +1,276 @@
-/* Inbox v1.0: Mail-style list, hero action detail */
+/* Inbox (design system 65): a mail list, one row for each thing that waits for you; each opens its own page. */
 .irow {
   display: flex;
-  flex-direction: column;
-  gap: 3px;
-  padding: 14px 18px 15px;
+  gap: 12px;
+  padding: 12px 16px;
   position: relative;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
 }
-.irow + .irow::before {
+.irow:active {
+  background: var(--fill);
+}
+.ilist > * + * .irow::before {
   content: "";
   position: absolute;
   top: 0;
-  left: 18px;
+  left: 72px;
   right: 0;
   height: 0.5px;
   background: var(--sep);
 }
-.irow .m {
-  display: flex;
-  gap: 8px;
-  font-size: 15px;
-  line-height: 20px;
+.irow .iav {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--bg3);
   color: var(--l2);
-  letter-spacing: -0.23px;
+  overflow: hidden;
 }
-.irow .m span:first-child {
+.irow .itx {
   flex: 1;
   min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.irow .m {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  font-size: 17px;
+  line-height: 22px;
+  letter-spacing: -0.4px;
+}
+.irow .m b {
+  flex: 1;
+  min-width: 0;
+  font-weight: 600;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+.irow .m [data-age] {
+  flex: none;
+  font-size: 15px;
+  color: var(--l3);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.2px;
 }
 .irow .a {
-  font-size: 19px;
-  line-height: 25px;
-  font-weight: 600;
+  font-size: 17px;
+  line-height: 22px;
   letter-spacing: -0.4px;
-  white-space: nowrap;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
   overflow: hidden;
-  text-overflow: ellipsis;
-}
-.irow .a.mono {
-  font-size: 16px;
-  font-weight: 500;
-  letter-spacing: -0.2px;
 }
 .irow .c {
   font-size: 15px;
   line-height: 20px;
   color: var(--l2);
+  letter-spacing: -0.2px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
-.ihd {
-  display: flex;
-  align-items: baseline;
-  padding: 10px 20px 10px;
-  font-size: 20px;
-  line-height: 25px;
-  font-weight: 700;
-  letter-spacing: -0.45px;
+.irow .c.mono {
+  font-size: 14px;
+  letter-spacing: 0;
 }
-.ihd a {
-  margin-left: auto;
-  font-size: 17px;
-  font-weight: 400;
-  letter-spacing: -0.4px;
-  color: var(--l2);
+.irow.on {
+  background: var(--bg2);
+  border-radius: 12px;
 }
-.ihero {
+.irow.on::before,
+.ilist > :has(.irow.on) + * .irow::before {
+  display: none;
+}
+
+/* The item page: the head, the ask, then what it needs from you. */
+.iitem {
   display: flex;
   flex-direction: column;
+  width: 560px;
+  max-width: 100%;
+  margin: 0 auto;
+  padding: 12px 20px 32px;
+  text-align: left;
+}
+.ihead {
+  display: flex;
   align-items: center;
-  text-align: center;
-  gap: 6px;
-  padding: 26px 24px 30px;
+  gap: 12px;
 }
-.ihero .lab {
-  font-size: 13px;
-  font-weight: 600;
-  letter-spacing: 0.8px;
-  text-transform: uppercase;
+.ihead .iav {
+  flex: none;
+  width: 36px;
+  height: 36px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--bg3);
   color: var(--l2);
+  overflow: hidden;
 }
-.ihero .amt {
-  font-size: 56px;
-  line-height: 64px;
-  font-weight: 700;
-  letter-spacing: -2px;
-  margin-top: 4px;
-}
-.ihero .cmd {
-  font-size: 24px;
-  line-height: 32px;
-  font-weight: 600;
-  letter-spacing: -0.4px;
-  margin: 6px 0 2px;
-}
-.ihero .what {
-  font-size: 19px;
-  line-height: 25px;
-  font-weight: 600;
-  letter-spacing: -0.4px;
-}
-.ihero .meta {
+.ihead .iwho {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  text-align: left;
   font-size: 15px;
   line-height: 20px;
-  color: var(--l2);
-  margin-top: 6px;
 }
-.icode {
-  margin: 0 16px 22px;
-  background: var(--bg2);
-  border-radius: 22px;
-  padding: 16px 18px;
-  font-size: 14px;
+.ihead .iwho b {
+  font-weight: 600;
+}
+.ihead .iwho span,
+.ihead [data-age] {
+  color: var(--l2);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ihead [data-age] {
+  flex: none;
+  font-variant-numeric: tabular-nums;
+}
+.ititle {
+  margin: 18px 0 0;
+  font-size: 28px;
+  line-height: 34px;
+  font-weight: 600;
+  letter-spacing: -0.6px;
+  overflow-wrap: anywhere;
+}
+.ititle.amt {
+  font-size: 44px;
+  line-height: 52px;
+  letter-spacing: -1.6px;
+  font-variant-numeric: tabular-nums;
+}
+.iwhat {
+  margin-top: 6px;
+  font-size: 17px;
   line-height: 22px;
   color: var(--l2);
-  white-space: pre;
+}
+.icode {
+  margin-top: 16px;
+  background: var(--bg2);
+  border-radius: 14px;
+  padding: 12px 14px;
+  font-size: 14px;
+  line-height: 21px;
+  color: var(--l2);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
 .icode b {
   color: var(--l1);
   font-weight: 500;
 }
+.iitem .mgrp {
+  margin: 18px 0 0;
+}
+.iitem .qpanel {
+  margin-top: 14px;
+}
+.icode-msg {
+  white-space: pre-wrap;
+  font-family: inherit;
+  font-size: 17px;
+  line-height: 24px;
+  color: var(--l1);
+}
+.ibtns {
+  display: flex;
+  gap: 10px;
+  margin-top: 26px;
+}
+.ibtns .mbtn {
+  flex: 1;
+  height: 50px;
+  border-radius: 25px;
+  font-size: 17px;
+  font-weight: 600;
+}
+.iquiet {
+  align-self: center;
+  margin-top: 10px;
+  min-height: 44px;
+  padding: 0 12px;
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--l2);
+}
+.iquiet:hover {
+  color: var(--l1);
+}
+.idone {
+  margin-top: 26px;
+  text-align: center;
+  font-size: 17px;
+  color: var(--l2);
+}
+.iitem.isign {
+  align-items: center;
+  text-align: center;
+  padding-top: 40px;
+}
+.isign .code {
+  margin-top: 12px;
+  font-size: 28px;
+  line-height: 34px;
+  font-weight: 600;
+  user-select: all;
+}
+.isign .mbtn {
+  margin-top: 26px;
+  width: 100%;
+  max-width: 280px;
+  height: 50px;
+  border-radius: 25px;
+  font-size: 17px;
+  font-weight: 600;
+}
+@media (max-width: 699px) {
+  .iitem:has(.ibtns-w) {
+    padding-bottom: 170px;
+  }
+  .ibtns-w {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 5;
+    display: flex;
+    flex-direction: column;
+    padding: 20px 20px calc(8px + env(safe-area-inset-bottom, 0px));
+    background: linear-gradient(transparent, var(--bg) 20px);
+  }
+  .ibtns {
+    margin-top: 0;
+  }
+}
 
-/* Delete from the Inbox (design system 64): the item slides left over the Delete well on touch; a pointer shows the
- * trash over the age; deleted, one "Deleted · Undo" line holds its place. */
+/* Delete from the Inbox (design system 64): on touch the row slides left over the red Delete; a pointer shows the
+ * trash over the age. The row then leaves the list and the toast offers Undo. */
 .swd {
   position: relative;
   overflow: hidden;
-  --swd-top: -6px;
-  --swd-end: 0px;
 }
 .swd-body {
   position: relative;
   background: var(--bg);
   transition: transform 0.25s ease-out;
   touch-action: pan-y;
-}
-.igrp .swd-body {
-  background: var(--bg2);
-}
-.igrp .swd {
-  --swd-top: 8px;
-  --swd-end: 12px;
 }
 .swd-body.drag {
   transition: none;
@@ -150,11 +280,7 @@
   inset: 0;
   display: flex;
   justify-content: flex-end;
-  background: var(--bg4);
-  border-radius: 22px;
-}
-.igrp .swd-well {
-  border-radius: 0;
+  background: var(--red);
 }
 .swd:not(.open) .swd-well {
   visibility: hidden;
@@ -168,12 +294,12 @@
   gap: 4px;
   font-size: 13px;
   font-weight: 600;
-  color: var(--l1);
+  color: var(--on-red);
 }
 .swd-trash {
   position: absolute;
-  top: var(--swd-top);
-  right: var(--swd-end);
+  top: 9px;
+  right: 12px;
   width: 32px;
   height: 32px;
   border-radius: 16px;
@@ -200,43 +326,8 @@
 .swd-trash:focus-visible {
   display: flex;
 }
-.swd-gone {
-  display: flex;
-  justify-content: flex-end;
-  align-items: center;
-  gap: 6px;
-  height: 22px;
-  padding: 0 6px;
-  font-size: 16px;
-  color: var(--l3);
-  animation: swd-fold 0.25s ease-out;
-}
-.igrp .swd-gone {
-  height: 52px;
-  padding: 0 18px;
-}
-.swd-gone button {
-  font-weight: 600;
-  color: var(--l1);
-}
-@keyframes swd-fold {
-  from {
-    opacity: 0;
-  }
-}
 @media (prefers-reduced-motion: reduce) {
-  .swd-body,
-  .swd-gone {
+  .swd-body {
     transition: none;
-    animation: none;
   }
-}
-.igrp > .swd:not(:first-child) .irow::before {
-  content: "";
-  position: absolute;
-  top: 0;
-  left: 18px;
-  right: 0;
-  height: 0.5px;
-  background: var(--sep);
 }

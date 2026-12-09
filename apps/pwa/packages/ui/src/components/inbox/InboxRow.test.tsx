@@ -1,86 +1,41 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { expect, test, vi } from "vitest";
 import { InboxRow } from "./InboxRow.tsx";
 
 const base = {
+  avatar: <i data-testid="av" />,
   project: "Site",
-  thread: "Fix login",
-  action: "rm -rf build",
-  consequence: "Deletes the build",
+  ask: "Push the branch",
+  from: "Fix login",
   age: "2m",
 };
 const row = () => screen.getByTestId("inbox-row");
 
-test("the top line names project and thread, then the age", () => {
+test("the row reads avatar, project and age, the ask, then where it comes from", () => {
   render(<InboxRow {...base} />);
-  expect([...(row().querySelector(".m")?.children ?? [])].map((c) => c.textContent)).toEqual([
-    "Site · Fix login",
-    "2m",
-  ]);
+  expect(row().querySelector(".iav")?.contains(screen.getByTestId("av"))).toBe(true);
+  expect(row().querySelector(".m b")?.textContent).toBe("Site");
+  expect(row().querySelector("[data-age]")?.textContent).toBe("2m");
+  expect(row().querySelector(".a")?.textContent).toBe("Push the branch");
+  expect(row().querySelector(".c")?.textContent).toBe("Fix login");
 });
 
-test.each([
-  ["Site", "", "Site"],
-  ["", "Fix login", "Fix login"],
-  ["", "", ""],
-])("project %j and thread %j head the row as %j", (project, thread, want) => {
-  render(<InboxRow {...base} project={project} thread={thread} />);
-  expect(row().querySelector(".m span")?.textContent).toBe(want);
+test("a command reads in mono, and no source line is drawn when there is none", () => {
+  const { rerender } = render(<InboxRow {...base} fromMono />);
+  expect(row().querySelector(".c")?.className).toBe("c mono");
+  rerender(<InboxRow {...base} from="" />);
+  expect(row().querySelector(".c")).toBeNull();
 });
 
-test("the action is monospaced only when asked", () => {
-  const { rerender } = render(<InboxRow {...base} />);
-  expect(row().querySelector(".a")?.className).toBe("a");
-  rerender(<InboxRow {...base} actionMono />);
-  expect(row().querySelector(".a")?.className).toBe("a mono");
-});
-
-test.each([
-  ["ABCD-1234", "c mono"],
-  ["WXYZ", "c mono"],
-  ["AB1", "c"],
-  ["Deletes the build", "c"],
-  ["abcd-1234", "c"],
-  ["ABCD 1234", "c"],
-  ["", "c"],
-])("a consequence of %j is drawn as %j: only a code is monospaced", (consequence, cls) => {
-  render(<InboxRow {...base} consequence={consequence} />);
-  expect(row().querySelector(".c")?.className).toBe(cls);
-});
-
-test("is a focusable button: click and Enter open it, other keys do not", async () => {
+test("a tap or Enter opens the item; the open one is marked", async () => {
   const onClick = vi.fn();
-  const user = userEvent.setup();
-  render(<InboxRow {...base} onClick={onClick} />);
-  expect(row().getAttribute("role")).toBe("button");
-  await user.tab();
-  expect(document.activeElement).toBe(row());
-  await user.keyboard("{Enter}");
-  await user.click(row());
+  const { rerender } = render(<InboxRow {...base} onClick={onClick} />);
+  await userEvent.click(row());
+  row().focus();
+  await userEvent.keyboard("{Enter}");
   expect(onClick).toHaveBeenCalledTimes(2);
-  fireEvent.keyDown(row(), { key: " " });
-  fireEvent.keyDown(row(), { key: "Escape" });
-  expect(onClick).toHaveBeenCalledTimes(2);
-});
-
-test("Enter on a row with no handler does nothing", () => {
-  render(<InboxRow {...base} />);
-  fireEvent.keyDown(row(), { key: "Enter" });
-  expect(row()).toBeTruthy();
-});
-
-test("selected marks the row", () => {
-  render(<InboxRow {...base} selected />);
+  expect(row().className).toBe("irow");
+  rerender(<InboxRow {...base} selected />);
   expect(row().className).toBe("irow on");
-});
-
-test("an open action replaces the age, and its click does not also open the row", async () => {
-  const onClick = vi.fn();
-  const open = vi.fn();
-  render(<InboxRow {...base} onClick={onClick} open={{ label: "Open Sign-In", onClick: open }} />);
-  expect(row().querySelector(".m")?.children).toHaveLength(1);
-  await userEvent.click(screen.getByRole("button", { name: "Open Sign-In" }));
-  expect(open).toHaveBeenCalledTimes(1);
-  expect(onClick).not.toHaveBeenCalled();
 });

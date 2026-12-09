@@ -11,6 +11,10 @@ export function toast(text: string, action?: string, onAction?: () => void) {
   for (const f of toastListeners) f(t);
 }
 
+export function hideToast() {
+  for (const f of toastListeners) f(null);
+}
+
 export function useToast(): ToastT | null {
   const [t, setT] = useState<ToastT | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
@@ -18,7 +22,7 @@ export function useToast(): ToastT | null {
     const f = (x: ToastT | null) => {
       setT(x);
       clearTimeout(timer.current);
-      timer.current = setTimeout(() => setT(null), 4000);
+      timer.current = setTimeout(() => setT(null), x?.action ? 5000 : 4000);
     };
     toastListeners.add(f);
     return () => {

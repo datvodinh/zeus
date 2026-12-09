@@ -13,6 +13,8 @@ struct QuestionPanel: View {
     let q: QuestionVm
     /// chat, thread or inbox: where the answer came from.
     let from: String
+    /// The Inbox's item page: no card, the options as filled rows, and the prompt only when there are several.
+    var page = false
     @State private var step = 0
     @State private var picked: [AnswerVm] = []
     @State private var writing = false
@@ -50,8 +52,8 @@ struct QuestionPanel: View {
             .animation(.easeInOut(duration: 0.3), value: folded)
             footer
         }
-        .padding(8)
-        .background(RoundedRectangle(cornerRadius: 22, style: .continuous).fill(Theme.bg2))
+        .padding(page ? 0 : 8)
+        .background(RoundedRectangle(cornerRadius: 22, style: .continuous).fill(page ? .clear : Theme.bg2))
         .onAppear { if picked.count != q.items.count { picked = q.items.map { _ in AnswerVm(chosen: [], text: "") } } }
         .onChange(of: q.state) { _, s in
             if s != "open" {
@@ -73,25 +75,8 @@ struct QuestionPanel: View {
 
     private func item(_ it: QuestionItemVm, _ i: Int) -> some View {
         VStack(alignment: .leading, spacing: 0) {
-            Text(it.prompt)
-                .font(.scaled(size: 19))
-                .lineSpacing(3)
-                .foregroundStyle(Theme.text2)
-                .fixedSize(horizontal: false, vertical: true)
-                .padding(.horizontal, 16)
-                .padding(.top, 8)
-                .padding(.bottom, confirm && !q.detail.isEmpty ? 6 : 10)
-            if confirm, !q.detail.isEmpty {
-                Text(q.detail)
-                    .font(Theme.mono(15))
-                    .foregroundStyle(Theme.text3)
-                    .lineLimit(1)
-                    .truncationMode(.tail)
-                    .padding(.horizontal, 16)
-                    .padding(.bottom, 10)
-                    .accessibilityIdentifier("question-command")
-            }
-            VStack(spacing: 0) {
+            prompt(it)
+            VStack(spacing: page ? 8 : 0) {
                 ForEach(Array(it.options.enumerated()), id: \.offset) { k, o in
                     option(o, k, item: it, index: i)
                 }
@@ -105,6 +90,30 @@ struct QuestionPanel: View {
                     .frame(maxWidth: .infinity, alignment: .trailing)
                     .accessibilityIdentifier("question-next")
             }
+        }
+    }
+
+    @ViewBuilder
+    private func prompt(_ it: QuestionItemVm) -> some View {
+        if !page || q.items.count > 1 {
+            Text(it.prompt)
+                .font(.scaled(size: 19))
+                .lineSpacing(3)
+                .foregroundStyle(Theme.text2)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.horizontal, 16)
+                .padding(.top, 8)
+                .padding(.bottom, confirm && !q.detail.isEmpty ? 6 : 10)
+        }
+        if confirm, !q.detail.isEmpty {
+            Text(q.detail)
+                .font(Theme.mono(15))
+                .foregroundStyle(Theme.text3)
+                .lineLimit(page ? nil : 1)
+                .truncationMode(.tail)
+                .padding(.horizontal, page ? 0 : 16)
+                .padding(.bottom, page ? 14 : 10)
+                .accessibilityIdentifier("question-command")
         }
     }
 
@@ -143,8 +152,8 @@ struct QuestionPanel: View {
             }
             .padding(.horizontal, 16)
             .padding(.vertical, 12)
-            .frame(minHeight: 56)
-            .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(on ? Theme.bg4 : rec ? Theme.accent : .clear))
+            .frame(minHeight: page ? 60 : 56)
+            .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(on ? Theme.bg4 : rec ? Theme.accent : page ? Theme.bg2 : .clear))
             .contentShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
         }
         .buttonStyle(RowPress())
