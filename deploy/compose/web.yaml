@@ -1,0 +1,16 @@
+# The web app on a web server of its own (nginx with the built files). Reachable on the stack's network only: the
+# broker passes it every request outside /v1 (BROKER_WEB_URL), so the apps still open one address.
+services:
+  web:
+    container_name: web
+    image: app-web:${BROKER_VERSION:-dev}
+    build:
+      context: .
+      dockerfile: deploy/docker/web.Dockerfile
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/index.html"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+    networks: [shared]

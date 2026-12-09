@@ -1,8 +1,8 @@
 # Run a broker
 
 One broker serves the apps and the machines of its workspaces, each with one owner and apart from the others
-([overview.md](overview.md#tenancy)). A deployment is the `broker` binary, Postgres, the built web app, daemon
-downloads, and optionally OpenBao for the keys that seal credentials, an S3 bucket for sealed blobs and LiveKit for
+([overview.md](overview.md#tenancy)). A deployment is the `broker` binary, Postgres, the web app on a web server
+of its own, daemon downloads, and optionally OpenBao for the keys that seal credentials, an S3 bucket for sealed blobs and LiveKit for
 live screens. [The stack](#the-stack) runs all of it with Docker (`mise run configure`); the sections before it say
 what each part is, and are all you need to run the binaries yourself. There is no coordinator to deploy: each project's coordinator
 runs in the daemon of one of your paired machines ([coordinator.md](coordinator.md#the-coordinator-machine)).
@@ -18,6 +18,7 @@ flowchart LR
   dl --- pg
   http -. "seal and open credentials" .-> bao[OpenBao]
   http -. "sealed blobs" .-> s3[(S3 bucket)]
+  http -. "everything outside /v1" .-> web[web server<br/>the built web app]
   http -.-> lk[LiveKit]
   m -.-> lk
 ```
@@ -30,6 +31,9 @@ mise install
 (cd worker/daemon && go build -o ../../bin/ ./cmd/...)       # daemon, release
 pnpm --filter @app/client wasm && pnpm --filter client build   # web app in apps/pwa/app/dist
 ```
+
+The broker serves no files: put the web build on a web server that answers every unknown path with `index.html`
+(`deploy/web/nginx.conf` is the one the stack uses) and give the broker its address with `-web-url`.
 
 Build daemons for each OS and architecture you pair into one downloads folder, named `daemon-<os>-<arch>[.exe]`
 (`GOOS=darwin GOARCH=arm64 go build -o downloads/daemon-darwin-arm64 ./worker/daemon/cmd/daemon`, and so on). For
@@ -47,7 +51,7 @@ self-update, build them with the version and release key and sign the folder ([m
 | `-public-url` | `BROKER_PUBLIC_URL` | `http://localhost:8080` | The app's origin; also the passkey relying party and OAuth redirect base |
 | `-daemon-url` | `BROKER_DAEMON_URL` | `https://localhost:8443` | How machines reach the daemon listener; its host goes in the server cert. `via+https://<public host>` has them come in through the public address ([Machines through the public address](#machines-through-the-public-address)) |
 | `-editor-url` | `BROKER_EDITOR_URL` | none | The origin editors (VS Code on your computers) are shown on: another host name than `-public-url`'s that reaches the same listener, e.g. `https://editor.example.com` beside `https://agents.example.com`. The broker refuses to start when the two host names are the same, and opens no editor without it ([security.md](security.md#the-editor)) |
-| `-web` | `BROKER_WEB_DIR` | none | Built web app served at `/`, gzipped, with the hashed files under `/assets/` cached for good ([apps.md](apps.md#web-app)) |
+| `-web-url` | `BROKER_WEB_URL` | none | The web server that serves the web app, `http://host:port` and nothing after it. The broker passes it every `GET` outside `/v1` and stays the one address the apps open; the web server gets no cookie and sets none, and while it is away a page load gets a page that loads again by itself ([apps.md](apps.md#web-app)). Unset, nothing is served at `/` |
 | `-downloads` | `BROKER_DOWNLOAD_DIR` | none | Daemon binaries and the signed release for the install scripts |
 | `-heartbeat` | `BROKER_HEARTBEAT` | `15s` | Daemon heartbeat; two missed = offline |
 | `-move-after` | `BROKER_MOVE_AFTER` | `1m` | Move runs off a machine offline this long |
@@ -259,7 +263,7 @@ another VPN (for example Cloudflare WARP) may not resolve the tailnet name: add 
 ### The trial broker
 
 The trial broker for the apps runs on the build server: the HTTP listener on `127.0.0.1:8890`, published on the
-tailnet with `tailscale serve --https=8443`, the web app from `apps/pwa/app/dist`, and a daemon beside it that hosts the coordinators. The
+tailnet with `tailscale serve --https=8443`, the web app from a web server beside it (`-web-url`), and a daemon beside it that hosts the coordinators. The
 Apple apps list its host as the default passkey and associated-domains host (`brokerHosts` in
 `apps/apple/Project.swift`; set `TUIST_BROKER_HOSTS` to build for another broker).
 
@@ -297,16 +301,17 @@ same computer and exits 0 or 1 (the container's health check: its image has no s
 
 ## The stack
 
-`compose.yaml` at the repo root runs a broker with everything it needs, on a laptop or a server: the broker with
-the web app, Postgres, OpenBao with its Agent, SeaweedFS, and LiveKit in dev mode on a laptop; on a domain the
+`compose.yaml` at the repo root runs a broker with everything it needs, on a laptop or a server: the broker, the
+web app's web server, Postgres, OpenBao with its Agent, SeaweedFS, and LiveKit in dev mode on a laptop; on a domain the
 broker serves HTTPS itself ([above](#tls-and-reaching-it-from-phones)). `.env` decides which, and everything the stack keeps is under `volumes/`
-([deploy/AGENTS.md](../../deploy/AGENTS.md) lists the parts). It builds the broker's image from this checkout
-(`deploy/docker/broker.Dockerfile`); release images are still a TODO in `release.yml`.
+([deploy/AGENTS.md](../../deploy/AGENTS.md) lists the parts). It builds the broker's image and the web app's from this checkout
+(`deploy/docker/broker.Dockerfile`, `deploy/docker/web.Dockerfile`); release images are still a TODO in `release.yml`.
 
 ```mermaid
 flowchart LR
   le([Let's Encrypt]) -- "HTTP-01 on port 80" --> broker
-  apps([Apps]) -- "HTTPS 443" --> broker[broker<br/>web app at /, its own certificate]
+  apps([Apps]) -- "HTTPS 443" --> broker[broker<br/>its own certificate]
+  broker -- "everything outside /v1" --> web[web<br/>nginx, the built web app]
   machines([Machines]) -- "wss /v1/via, their own TLS inside" --> broker
   broker --- pg[(Postgres)]
   broker -- "seal, open" --> bao[OpenBao]
@@ -338,7 +343,7 @@ is missing, so it never changes a secret it already wrote. After that:
 
 | Task | What |
 | --- | --- |
-| `mise run up` | Build and start the stack, and wait until it is healthy (also the upgrade: pull the checkout, then this) |
+| `mise run up` | Build and start the stack, and wait until it is healthy (also the upgrade: pull the checkout, then this). Only a service whose image changed starts again, so a change to the web app alone leaves the broker running |
 | `mise run down` | Stop it; `volumes/` stays |
 | `mise run logs [service]` | Follow the logs |
 | `mise run doctor` | Check it without changing anything: tools, `.env`, the seal key, every service's health, the broker's |
@@ -350,7 +355,8 @@ after changing the name), the stack's user, the Postgres password and the S3 key
 
 | Service | What | Keeps (under `volumes/`) |
 | --- | --- | --- |
-| `broker` | The broker, with the web app in its image. Runs as you, not root. Its plain HTTP port is on loopback (`BROKER_HTTP_PORT`, 8080); on a domain it also serves 80 and 443 | `broker/data` (the data folder, and the certificates in `certs/`), `broker/downloads`, `broker/secrets` (key files, read-only) |
+| `broker` | The broker: the Go binary alone in its image. Runs as you, not root. Its plain HTTP port is on loopback (`BROKER_HTTP_PORT`, 8080); on a domain it also serves 80 and 443 | `broker/data` (the data folder, and the certificates in `certs/`), `broker/downloads`, `broker/secrets` (key files, read-only) |
+| `web` | The web app: nginx with the built files (`deploy/web/nginx.conf`), as nginx's own user. On the stack's network only: the broker passes it every request outside `/v1` | nothing |
 | `postgres` | The database | `postgres` |
 | `openbao` | Seals credentials; holds the broker's secrets | `openbao/data`, `openbao/audit` (the audit log), `openbao/seal/unseal.key` (its seal key) |
 | `openbao-init` | Runs `deploy/openbao/bootstrap.sh` at every start and exits: sets OpenBao up the first time, then changes nothing | `openbao/init/init.json` (recovery key and root token), `openbao/approle` |

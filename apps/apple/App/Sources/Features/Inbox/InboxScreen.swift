@@ -3,192 +3,113 @@ import CoreFFI
 import DesignSystem
 import SwiftUI
 
-/// Inbox: the only place approvals happen. Groups Sign In, Messages and Approvals, Mail-style rows.
+/// Inbox (design system 3, one column on iPhone, iPad and the Mac): the open questions under "Needs you", then Setup,
+/// what only you can do. Every question and setup step can be deleted (design system 64): swiped left, or with
+/// Delete in the Mac's right-click menu; it folds to "Deleted · Undo" and is sent five seconds later.
 struct InboxScreen: View {
     @Environment(AppModel.self) private var model
     @Environment(Client.self) private var client
-    @Environment(Nav.self) private var nav
     @Environment(\.openURL) private var openURL
-    @State private var query = ""
-    @State private var selected: String?
 
     var body: some View {
         let inbox = client.inbox()
-        let held = Held.shared.ids
+        let deletes = InboxDeletes.shared
         let settled = Held.shared.settled
-        let live = inbox.pending.filter { nav.compact ? true : !held.contains($0.id) }
-        let kept = nav.compact ? settled.values.map(\.approval).filter { s in !live.contains { $0.id == s.id } } : []
+        let live = inbox.pending
+        let kept = settled.values.map(\.approval).filter { s in !live.contains { $0.id == s.id } }
         let pending = (live + kept)
-            .filter { matches($0) }
+            .filter { !deletes.gone.contains($0.id) }
             .sorted { $0.createdMs > $1.createdMs }
-        let messages = pending.filter { $0.action == "peer_message" }
-        let asks = pending.filter { $0.action != "peer_message" }
-        let ordered = messages + asks
-        Group {
-            if nav.compact {
-                let questions = inbox.questions.filter { matches($0) }
-                let setup = ordered.filter { $0.question.isEmpty }
-                Loading(ready: inbox.loaded, failed: client.loadFailure("Inbox", loaded: inbox.loaded, model: model)) {
-                    if questions.isEmpty, setup.isEmpty, inbox.logins.isEmpty, query.isEmpty {
-                        StateView(scene: .inbox, title: "Nothing needs you")
-                    } else if questions.isEmpty, setup.isEmpty, inbox.logins.isEmpty {
-                        StateView(scene: .search, title: "No results for \u{201C}\(query)\u{201D}")
-                    } else {
-                        phoneList(questions: questions, own: inbox.logins, setup: setup)
-                    }
-                } skeleton: {
-                    InboxSkeleton()
-                }
-                .screen()
+        let questions = inbox.questions.filter { !deletes.gone.contains($0.id) }
+        let setup = pending.filter { $0.question.isEmpty }
+        Loading(ready: inbox.loaded, failed: client.loadFailure("Inbox", loaded: inbox.loaded, model: model)) {
+            if questions.isEmpty, setup.isEmpty, inbox.logins.isEmpty {
+                StateView(scene: .inbox, title: "Nothing needs you")
             } else {
-                HStack(spacing: 0) {
-                    ScrollView {
-                        LazyVStack(alignment: .leading, spacing: 0) {
-                            if !inbox.logins.isEmpty {
-                                head("Sign In")
-                                ForEach(inbox.logins) { l in
-                                    login(l)
-                                        .background(RoundedRectangle(cornerRadius: Theme.R.macRow).fill(selected == l.id ? Theme.macRowOn : .clear))
-                                        .contentShape(Rectangle())
-                                        .onTapGesture { selected = l.id }
-                                }
-                            }
-                            wideSection("Messages", messages)
-                            wideSection("Approvals", asks, approveAll: true)
-                        }
-                        .padding(.horizontal, 10)
-                        .padding(.vertical, 6)
-                    }
-                    .frame(width: 330)
-                    .region("inbox-list")
-                    Rectangle().fill(Theme.macLine).frame(width: 0.5)
-                    Group {
-                        if let id = selected ?? ordered.first?.id {
-                            ApprovalScreen(id: id) { after in selected = next(after, ordered) }
-                                .id(id)
-                        } else {
-                            EmptyState(title: "Nothing needs you")
-                        }
-                    }
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-                }
-                .background(Theme.bg.ignoresSafeArea())
+                list(questions: questions, own: inbox.logins, setup: setup)
             }
+        } skeleton: {
+            InboxSkeleton()
         }
-        .searchable(!nav.compact, text: $query)
+        .screen()
         .navigationTitle("Inbox")
         .inlineTitle()
         .connectionCapsule()
+        .sensoryFeedback(.impact(weight: .light), trigger: deletes.undoable.count) { was, now in now > was }
         .task(id: "inbox") { await client.watching([Streams.inbox, Streams.fleet] + model.projects.map { Streams.chat($0.id) }) }
-        .onChange(of: nav.path) { _, p in
-            if case .approval(let id)? = p.last, !nav.compact {
-                selected = id
-                nav.path = []
-            }
-        }
+        .onChange(of: inbox.questions.map(\.id) + inbox.pending.map(\.id)) { _, ids in deletes.forget(keeping: Set(ids)) }
     }
 
-    /// The Inbox on iPhone (design system 3): question panels under "Needs you", each with its project and thread
-    /// above it, then setup tasks (pairing a computer, a sign-in) as grouped rows.
-    private func phoneList(questions: [QuestionVm], own: [LoginVm], setup: [ApprovalVm]) -> some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 0) {
-                if !questions.isEmpty {
-                    Text("Needs you").font(.scaled(size: 15, weight: .semibold)).foregroundStyle(Theme.text2)
-                        .padding(.leading, 6).padding(.top, 4).padding(.bottom, 8)
-                    VStack(alignment: .leading, spacing: 18) {
-                        ForEach(questions, id: \.id) { q in
-                            VStack(alignment: .leading, spacing: 8) {
-                                HStack(alignment: .firstTextBaseline) {
-                                    Text([q.projectName, q.from == "coordinator" ? "Coordinator" : q.threadTitle].filter { !$0.isEmpty }.joined(separator: " \u{00B7} "))
-                                        .lineLimit(1)
-                                    Spacer(minLength: 8)
-                                    Text(Fmt.age(q.createdMs)).font(Theme.mono(15))
-                                }
-                                .font(.scaled(size: 16))
-                                .foregroundStyle(Theme.text2)
-                                .padding(.horizontal, 6)
-                                QuestionPanel(q: q, from: "inbox")
-                            }
-                            .accessibilityElement(children: .contain)
-                            .accessibilityIdentifier("inbox-question")
+    /// One native list, so rows swipe the system's way: question panels with their project and thread above them,
+    /// then the Setup rows drawn as one rounded group.
+    private func list(questions: [QuestionVm], own: [LoginVm], setup: [ApprovalVm]) -> some View {
+        let deletes = InboxDeletes.shared
+        let rows = own.count + setup.count
+        return List {
+            if !questions.isEmpty {
+                Text("Needs you").font(.scaled(size: 15, weight: .semibold)).foregroundStyle(Theme.text2)
+                    .padding(.leading, 6).padding(.top, 4)
+                    .inboxRow(top: 0, bottom: 8)
+                ForEach(questions, id: \.id) { q in
+                    Group {
+                        if deletes.undoable.contains(q.id) {
+                            InboxDeletedLine(id: q.id)
+                        } else {
+                            question(q)
+                                .deletable("delete-question") { deletes.dismiss(q, model: model) }
                         }
                     }
-                }
-                if !setup.isEmpty || !own.isEmpty {
-                    Group2(head: "Setup") {
-                        ForEach(Array(own.enumerated()), id: \.element.id) { i, l in
-                            if i > 0 { Sep() }
-                            login(l)
-                        }
-                        ForEach(Array(setup.enumerated()), id: \.element.id) { i, a in
-                            if i > 0 || !own.isEmpty { Sep() }
-                            InboxCard(approval: a, settled: Held.shared.settled[a.id]?.word)
-                        }
-                    }
-                    .padding(.top, questions.isEmpty ? 0 : 22)
+                    .inboxRow(top: 0, bottom: 18)
                 }
             }
-            .padding(.horizontal, Theme.S.edge)
-            .padding(.top, 4)
-            .padding(.bottom, 140)
-            .animation(.snappy(duration: 0.3), value: questions.map(\.id))
+            if rows > 0 {
+                Header(text: "Setup")
+                    .inboxRow(top: questions.isEmpty ? 0 : 4, bottom: 0)
+                ForEach(Array(own.enumerated()), id: \.element.id) { i, l in
+                    login(l)
+                        .setupCell(index: i, count: rows)
+                        .inboxRow(top: 0, bottom: 0)
+                }
+                ForEach(Array(setup.enumerated()), id: \.element.id) { i, a in
+                    Group {
+                        if deletes.undoable.contains(a.id) {
+                            InboxDeletedLine(id: a.id, tall: true)
+                        } else {
+                            InboxCard(approval: a, settled: Held.shared.settled[a.id]?.word)
+                                .deletable("delete-step") { deletes.deny(a, model: model) }
+                        }
+                    }
+                    .setupCell(index: own.count + i, count: rows)
+                    .inboxRow(top: 0, bottom: 0)
+                }
+            }
         }
-        .screen()
+        .listStyle(.plain)
+        .scrollContentBackground(.hidden)
+        .contentMargins(.horizontal, Theme.S.edge, for: .scrollContent)
+        .contentMargins(.bottom, 140, for: .scrollContent)
+        .environment(\.defaultMinListRowHeight, 0)
+        .animation(.snappy(duration: 0.3), value: questions.map(\.id) + setup.map(\.id))
+        .animation(.easeOut(duration: 0.25), value: deletes.undoable)
         .region("inbox-list")
         .refreshable { await client.refresh([Streams.inbox, Streams.fleet]) }
     }
 
-    private func head(_ title: String, approveAll ids: [String]? = nil) -> some View {
-        HStack(alignment: .firstTextBaseline) {
-            Text(title).font(Theme.F.sectionTitle).foregroundStyle(Theme.mac ? Theme.text2 : Theme.text)
-            Spacer()
-            if let ids {
-                Button("Approve All") {
-                    let list = client.inbox().pending.filter { ids.contains($0.id) }
-                    Held.shared.approve(list, model: model, label: "Approved \(ids.count)")
-                }
-                .font(.scaled(size: Theme.mac ? 13 : 17, weight: Theme.mac ? .medium : .regular))
-                .foregroundStyle(Theme.mac ? Theme.text : Theme.text2)
-                .buttonStyle(.plain)
-                .accessibilityIdentifier("approve-all")
+    private func question(_ q: QuestionVm) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(alignment: .firstTextBaseline) {
+                Text([q.projectName, q.from == "coordinator" ? "Coordinator" : q.threadTitle].filter { !$0.isEmpty }.joined(separator: " \u{00B7} "))
+                    .lineLimit(1)
+                Spacer(minLength: 8)
+                Text(Fmt.age(q.createdMs)).font(Theme.mono(15))
             }
+            .font(.scaled(size: 16))
+            .foregroundStyle(Theme.text2)
+            .padding(.horizontal, 6)
+            QuestionPanel(q: q, from: "inbox")
         }
-        .textCase(nil)
-        .padding(.horizontal, Theme.mac ? 2 : 4)
-        .padding(.top, Theme.mac ? 14 : 10)
-        .padding(.bottom, Theme.mac ? 6 : 4)
-    }
-
-    @ViewBuilder
-    private func wideSection(_ title: String, _ list: [ApprovalVm], approveAll: Bool = false) -> some View {
-        if !list.isEmpty {
-            head(title, approveAll: approveAll ? list.map(\.id) : nil)
-            ForEach(Array(list.enumerated()), id: \.element.id) { i, a in
-                let on = (selected ?? "") == a.id
-                if i > 0, !on, (selected ?? "") != list[i - 1].id {
-                    Rectangle().fill(Theme.overlay(0.07)).frame(height: 0.5).padding(.horizontal, 12)
-                }
-                InboxRow(approval: a)
-                    .background(RoundedRectangle(cornerRadius: Theme.R.macRow, style: .continuous).fill(on ? Theme.macRowOn : .clear))
-                    .contentShape(Rectangle())
-                    .onTapGesture { selected = a.id }
-            }
-        }
-    }
-
-    private func matches(_ q: QuestionVm) -> Bool {
-        query.isEmpty || "\(q.projectName) \(q.threadTitle) \(q.items.map(\.prompt).joined(separator: " "))".localizedCaseInsensitiveContains(query)
-    }
-
-    private func matches(_ a: ApprovalVm) -> Bool {
-        query.isEmpty || "\(a.projectName) \(a.threadTitle) \(a.detail) \(a.action)".localizedCaseInsensitiveContains(query)
-    }
-
-    private func next(_ after: String, _ ordered: [ApprovalVm]) -> String? {
-        guard let i = ordered.firstIndex(where: { $0.id == after }) else { return nil }
-        if i + 1 < ordered.count { return ordered[i + 1].id }
-        return i > 0 ? ordered[i - 1].id : nil
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("inbox-question")
     }
 
     private func login(_ l: LoginVm) -> some View {
@@ -210,42 +131,44 @@ struct InboxScreen: View {
         .padding(.trailing, Theme.mac ? 12 : 16)
         .padding(.top, Theme.mac ? 10 : 14)
         .padding(.bottom, Theme.mac ? 11 : 15)
-        .listRowInsets(EdgeInsets())
-        .alignmentGuide(.listRowSeparatorLeading) { _ in 18 }
         .accessibilityIdentifier("inbox-row")
     }
 }
 
-/// One Inbox row: project and thread with the age, the action (monospaced for commands), what it does.
-struct InboxRow: View {
-    let approval: ApprovalVm
+extension View {
+    /// A row of the Inbox's list: no system background, separator or inset, only the given space above and below.
+    fileprivate func inboxRow(top: CGFloat, bottom: CGFloat) -> some View {
+        listRowInsets(EdgeInsets(top: top, leading: 0, bottom: bottom, trailing: 0))
+            .listRowSeparator(.hidden)
+            .listRowBackground(Color.clear)
+    }
 
-    var body: some View {
-        let a = approval
-        VStack(alignment: .leading, spacing: Theme.mac ? 2 : 3) {
-            HStack(spacing: 8) {
-                Text([a.projectName, a.threadWord].filter { !$0.isEmpty }.joined(separator: " · "))
-                    .lineLimit(1)
-                Spacer(minLength: 4)
-                Text(Fmt.age(a.createdMs))
-            }
-            .font(Theme.F.inboxMeta)
-            .foregroundStyle(Theme.text2)
-            Text(a.actionText)
-                .font(a.isMono ? Theme.F.inboxActionMono : Theme.F.inboxAction)
-                .foregroundStyle(Theme.text)
-                .lineLimit(1)
-                .padding(.vertical, a.isMono ? 2 : 0)
-            if !a.consequence.isEmpty {
-                Text(a.consequence).font(Theme.F.inboxMeta).foregroundStyle(Theme.text2).lineLimit(1)
-            }
+    /// One cell of the Setup group: the group's fill, its corners only on the first and last cell, a hairline above
+    /// every cell but the first.
+    fileprivate func setupCell(index: Int, count: Int) -> some View {
+        let r = Theme.R.group
+        let shape = UnevenRoundedRectangle(
+            topLeadingRadius: index == 0 ? r : 0, bottomLeadingRadius: index == count - 1 ? r : 0,
+            bottomTrailingRadius: index == count - 1 ? r : 0, topTrailingRadius: index == 0 ? r : 0, style: .continuous)
+        return frame(maxWidth: .infinity, alignment: .leading)
+            .background(shape.fill(Theme.group))
+            .overlay(alignment: .top) { if index > 0 { Sep() } }
+            .clipShape(shape)
+    }
+
+    /// Delete on the trailing swipe (a full swipe deletes, as in Mail), in the gray of the project row's actions, and
+    /// in the Mac's right-click menu.
+    fileprivate func deletable(_ id: String, _ delete: @escaping () -> Void) -> some View {
+        swipeActions(edge: .trailing, allowsFullSwipe: true) {
+            Button(action: delete) { Label("Delete", systemImage: "trash") }
+                .tint(Theme.bg4)
+                .accessibilityIdentifier(id)
         }
-        .padding(.horizontal, Theme.mac ? 12 : 18)
-        .padding(.top, Theme.mac ? 10 : 14)
-        .padding(.bottom, Theme.mac ? 11 : 15)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .accessibilityElement(children: .combine)
-        .accessibilityIdentifier("inbox-row")
+        #if os(macOS)
+            .contextMenu {
+                Button(action: delete) { Label("Delete", systemImage: "trash") }.accessibilityIdentifier("menu-\(id)")
+            }
+        #endif
     }
 }
 

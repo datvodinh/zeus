@@ -50,6 +50,8 @@ type Host struct {
 	home string
 	// via takes the computers that come in through the public address ("via+" daemon URL), nil without one.
 	via *reach.Listener
+	// web serves the web app at / from its web server. Nil serves nothing there.
+	web http.Handler
 
 	mu sync.Mutex
 	// servers are the open workspaces by id, and pins the same by the fingerprint of their CA.
@@ -64,6 +66,10 @@ type Host struct {
 //nolint:gocritic // hugeParam: called once at start
 func New(ctx context.Context, cfg server.Config, logger *slog.Logger) (*Host, error) {
 	cfg.Defaults()
+	app, err := webApp(&cfg)
+	if err != nil {
+		return nil, err
+	}
 	if err := os.MkdirAll(cfg.DataDir, 0o700); err != nil {
 		return nil, err
 	}
@@ -71,7 +77,7 @@ func New(ctx context.Context, cfg server.Config, logger *slog.Logger) (*Host, er
 	if err != nil {
 		return nil, err
 	}
-	h := &Host{cfg: cfg, pool: pool, q: q, logger: logger, servers: map[string]*server.Server{}, pins: map[string]*server.Server{}}
+	h := &Host{cfg: cfg, pool: pool, q: q, web: app, logger: logger, servers: map[string]*server.Server{}, pins: map[string]*server.Server{}}
 	if _, via := reach.Split(cfg.DaemonURL); via {
 		h.via = reach.NewListener()
 	}
@@ -300,6 +306,14 @@ func serve(_ *http.Server, f func() error) error {
 	return nil
 }
 
+// webApp passes the web app's requests to its web server, nil when the broker has none.
+func webApp(cfg *server.Config) (http.Handler, error) {
+	if cfg.WebURL == "" {
+		return nil, nil //nolint:nilnil // no web app is a way to run a broker, not an error
+	}
+	return web.Proxy(cfg.WebURL)
+}
+
 func (h *Host) appMux() http.Handler {
 	mux := http.NewServeMux()
 	h.auth.Routes(mux)
@@ -322,9 +336,8 @@ func (h *Host) appMux() http.Handler {
 	mux.Handle("GET /v1/install.sh", http.HandlerFunc(installs.Script))
 	mux.Handle("GET /v1/install.ps1", http.HandlerFunc(installs.PowerShell))
 	mux.Handle("GET /v1/download/{file}", http.HandlerFunc(installs.Download))
-	if h.cfg.WebDir != "" {
+	if app := h.web; app != nil {
 		// Every method, as "/v1/" above: the mux refuses a pattern with fewer methods and a wider path beside it.
-		app := web.New(h.cfg.WebDir)
 		mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
 			if r.Method != http.MethodGet && r.Method != http.MethodHead {
 				http.Error(w, "method not allowed", http.StatusMethodNotAllowed)

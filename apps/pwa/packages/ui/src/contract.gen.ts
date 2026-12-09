@@ -37,6 +37,7 @@ export const componentNames = [
   "StatusLine",
   "StatusMark",
   "StepDots",
+  "SwipeDelete",
   "ThreadCard",
   "ThreadTag",
   "Toast",

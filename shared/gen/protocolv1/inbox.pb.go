@@ -30,7 +30,10 @@ type QuestionAnswer struct {
 	Id      string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
 	Answers []*QuestionAnswerItem  `protobuf:"bytes,2,rep,name=answers,proto3" json:"answers,omitempty"`
 	// chat | inbox | thread
-	From          string `protobuf:"bytes,3,opt,name=from,proto3" json:"from,omitempty"`
+	From string `protobuf:"bytes,3,opt,name=from,proto3" json:"from,omitempty"`
+	// dismiss closes the question without an answer (swiped away in the Inbox); answers must be empty. Whoever asked
+	// is told you set it aside and goes on by itself; a confirmation from policy is denied.
+	Dismiss       bool `protobuf:"varint,4,opt,name=dismiss,proto3" json:"dismiss,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -84,6 +87,13 @@ func (x *QuestionAnswer) GetFrom() string {
 		return x.From
 	}
 	return ""
+}
+
+func (x *QuestionAnswer) GetDismiss() bool {
+	if x != nil {
+		return x.Dismiss
+	}
+	return false
 }
 
 // QuestionList lists open questions across projects (the Inbox).
@@ -619,11 +629,12 @@ var File_protocol_v1_inbox_proto protoreflect.FileDescriptor
 
 const file_protocol_v1_inbox_proto_rawDesc = "" +
 	"\n" +
-	"\x17protocol/v1/inbox.proto\x12\vprotocol.v1\x1a\x18protocol/v1/common.proto\x1a\x18protocol/v1/events.proto\"o\n" +
+	"\x17protocol/v1/inbox.proto\x12\vprotocol.v1\x1a\x18protocol/v1/common.proto\x1a\x18protocol/v1/events.proto\"\x89\x01\n" +
 	"\x0eQuestionAnswer\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x129\n" +
 	"\aanswers\x18\x02 \x03(\v2\x1f.protocol.v1.QuestionAnswerItemR\aanswers\x12\x12\n" +
-	"\x04from\x18\x03 \x01(\tR\x04from\"\x0e\n" +
+	"\x04from\x18\x03 \x01(\tR\x04from\x12\x18\n" +
+	"\adismiss\x18\x04 \x01(\bR\adismiss\"\x0e\n" +
 	"\fQuestionList\"@\n" +
 	"\tQuestions\x123\n" +
 	"\tquestions\x18\x01 \x03(\v2\x15.protocol.v1.QuestionR\tquestions\"P\n" +

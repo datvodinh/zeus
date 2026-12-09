@@ -194,6 +194,38 @@ final class InboxTests: AppCase {
         see(text("Pushed."), 30)
     }
 
+    func testSwipeDeletesAQuestionWithUndoAndTheChatSaysSo() async throws {
+        try XCTSkipIf(wide)
+        _ = try await broker.project("Billing web")
+        try await broker.coordinator(Scenarios.coordinator)
+        try await launch()
+        openChat("Billing web")
+        send("which account for refunds?")
+        see(text("Which Stripe account is canonical for refunds?"), 60)
+        tab("Inbox")
+        let item = el("inbox-question")
+        see(item)
+        swipeDelete(item)
+        see(el("inbox-deleted"))
+        gone(item)
+        tap("inbox-undo")
+        see(el("inbox-question"))
+        swipeDelete(el("inbox-question"))
+        see(el("inbox-deleted"))
+        gone(el("inbox-deleted"), 30)
+        see(el("empty"))
+        tab("Projects")
+        if !el("composer").exists { openChat("Billing web") }
+        see(text("Deleted in the Inbox"), 20)
+    }
+
+    /// Swipes the item left; a full swipe deletes at once, a shorter one shows Delete to tap.
+    private func swipeDelete(_ item: XCUIElement) {
+        item.swipeLeft(velocity: .fast)
+        let button = el("delete-question")
+        if button.waitForExistence(timeout: 2) { button.tap() }
+    }
+
     func testDontAllowInTheChat() async throws {
         try XCTSkipIf(wide)
         _ = try await waitingThread("start: push one")

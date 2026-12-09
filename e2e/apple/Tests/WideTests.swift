@@ -1,6 +1,6 @@
 import XCTest
 
-/// iPad and Mac: the three-column split view with the sidebar, the inspector, and the Inbox list beside the detail.
+/// iPad and Mac: the three-column split view with the sidebar, the inspector, and the one-column Inbox.
 final class WideTests: AppCase {
     func testSidebarChatThreadInspectorAndInboxApprove() async throws {
         try XCTSkipUnless(wide)
@@ -20,10 +20,11 @@ final class WideTests: AppCase {
         see(el("thread-inspector"))
 
         openInbox()
-        see(el("inbox-row"))
-        see(el("approval-detail"))
-        tap("approve")
-        try await eventually("approved", 20) { try await broker.approvals().isEmpty }
+        see(el("inbox-question"))
+        let allow = option("Allow")
+        see(allow)
+        allow.tap()
+        try await eventually("approved", 30) { try await broker.approvals().isEmpty }
     }
 
     func testSettingsApprovalsSaveAndRulesShow() async throws {

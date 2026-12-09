@@ -101,6 +101,9 @@ func (s *Service) AnswerQuestion(ctx context.Context, who who.Identity, ans *pb.
 	if row.State != "open" {
 		return wire.Errf("conflict", "already answered")
 	}
+	if ans.Dismiss {
+		return s.dismissQuestion(ctx, who, q, row, ans.From)
+	}
 	if err := checkAnswers(q, ans.Answers); err != nil {
 		return err
 	}
@@ -233,19 +236,28 @@ func (s *Service) deliverAnswer(ctx context.Context, q *pb.Question, who who.Ide
 		}
 		return
 	}
+	if s.handWaiting(q) {
+		return
+	}
+	if q.Thread != "" {
+		s.host.Deliver(ctx, q.Thread, "The person answered your question:\n"+answerWords(q), "human", false)
+	}
+}
+
+// handWaiting gives the question to the ask_user call still waiting on it, if there is one.
+func (s *Service) handWaiting(q *pb.Question) bool {
 	s.mu.Lock()
 	ch := s.questionWaits[q.Id]
 	delete(s.questionWaits, q.Id)
 	s.mu.Unlock()
-	if ch != nil {
-		select {
-		case ch <- q:
-			return
-		default:
-		}
+	if ch == nil {
+		return false
 	}
-	if q.Thread != "" {
-		s.host.Deliver(ctx, q.Thread, "The person answered your question:\n"+answerWords(q), "human", false)
+	select {
+	case ch <- q:
+		return true
+	default:
+		return false
 	}
 }
 
@@ -398,6 +410,9 @@ func (s *Service) AskUser(ctx context.Context, r store.Run, t store.Thread, args
 	out := func(v any) (string, error) { b, err := json.Marshal(v); return string(b), err }
 	select {
 	case got := <-ch:
+		if got.State == "closed" {
+			return out(map[string]any{"dismissed": true, "note": dismissedNote})
+		}
 		return out(map[string]any{"answers": answersJSON(got)})
 	case <-timer.C:
 	case <-ctx.Done():

@@ -12,12 +12,12 @@ sheets, the tab bar, the sidebar and toolbars are not in the set: they stay the 
 | Actions | `Button`, `Pill`, `GlassButton`, `GlassCapsule`, `Toast` |
 | Projects | `ProjectRow`, `ProjectAvatar`, `CountBadge`, `StatusLine`, `JumpCapsule` |
 | Chat and threads | `CoordinatorMessage`, `Composer`, `ThreadCard`, `ThreadTag`, `Connector`, `QuestionPanel`, `ChecklistPin`, `QuietLine`, `Presence`, `FileChip`, `CodeBlock`, `LiveScreen`, `StatusMark` |
-| Inbox | `InboxGroup`, `InboxRow`, `ActionHero`, `LeaseBar` |
+| Inbox | `InboxGroup`, `InboxRow`, `SwipeDelete`, `ActionHero`, `LeaseBar` |
 | Schedules | `ScheduleRow`, `ScheduleDetail`, `RunRow`, `RunLog` |
 | Machines and Library | `MachineCard`, `LibraryTile` |
 
 States that are part of the contract: `Cell` (default, pressed, disabled), `InboxRow` (default, selected, removed),
-`ProjectRow` (default, question, unread, working, muted, skeleton) and
+`SwipeDelete` (rest, open, deleted), `ProjectRow` (default, question, unread, working, muted, skeleton) and
 `QuestionPanel` (open, answering, held, answered, summary, confirmation).
 
 ## Buttons
@@ -96,9 +96,28 @@ screen (in the inspector on the Mac, at the top on iPhone) and sub-thread cards.
 
 ## Inbox parts
 
-Rows read like mail: a meta line (project, thread, age), the exact action as the hero, and a consequence line.
-Groups are Sign In, Messages and Approvals, and Approvals has Approve All. The detail shows the action hero, a code
-block with the exact call or grant, then the buttons: Approve, Deny, Ask Why, and Always Allow with a rule sheet. Approving shows an Undo toast.
+The Inbox is one column on every app: the open questions under "Needs you", each a question panel with its project,
+thread and age above it, then Setup, grouped rows for what only you can do (a sign-in with its code and Open, a
+computer that asks to join). A setup row opens its page with the exact action, Approve and Deny.
+
+**Delete from the Inbox** (design system 64, `SwipeDelete`; Dat, 2026-12-09: "like swiping, like how Gmail does").
+Every question and every setup step can be deleted; a sign-in cannot, since it ends by itself.
+
+| Where | How |
+| --- | --- |
+| iPhone and iPad | Swipe the item left: one action, Delete (`trash`), in `raised2` like the project row's swipe actions (component 33). Nothing is red. A full swipe deletes, as in Mail |
+| Mac | The same two-finger swipe, and Delete in the right-click menu |
+| Web, touch | Drag the item left: it follows the finger over a `raised2` well holding the trash glyph and "Delete". Let go past 40% of its width, or with a quick flick, and it deletes; past 72 px it rests open with Delete to tap; less snaps back |
+| Web, pointer | A 32 round trash button at the end of the meta line, shown while the pointer is over the item or it holds the focus |
+
+Deleting folds the item in place, 0.25 s, to one line: "Deleted · **Undo**", 16 in `text-3` with Undo semibold in
+text color, as a deleted message reads (component 46). No toast and no confirm. Five seconds later the line closes
+and the app sends the delete; Undo before then puts the item back where it was and sends nothing. The Inbox count
+drops when the item folds. If the delete is refused, the item comes back.
+
+What a delete does: a question closes without an answer for everyone, its panel in the chat and the thread reads
+"Deleted in the Inbox", and whoever asked goes on with its own judgement; a confirmation counts as Don't allow. A
+setup step is denied. Haptic `.impact(.light)` on the iPhone.
 
 ## Icons
 

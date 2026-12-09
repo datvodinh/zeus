@@ -8,6 +8,7 @@ include:
   - { path: deploy/compose/openbao.yaml, project_directory: . }
   - { path: deploy/compose/seaweedfs.yaml, project_directory: . }
   - { path: deploy/compose/livekit.yaml, project_directory: . }
+  - { path: deploy/compose/web.yaml, project_directory: . }
 
 services:
   broker:
@@ -18,7 +19,6 @@ services:
     build:
       context: .
       dockerfile: deploy/docker/broker.Dockerfile
-      target: broker-web
       args:
         VERSION: ${BROKER_VERSION:-dev}
     restart: unless-stopped
@@ -35,6 +35,9 @@ services:
       # daemon port (DAEMON_BIND) and names it here.
       BROKER_DAEMON_URL: ${BROKER_DAEMON_URL:-via+https://${BROKER_HOST}}
       BROKER_DOWNLOAD_DIR: /downloads
+      # The web app's own container (deploy/compose/web.yaml). Not in depends_on: the broker starts and stays up
+      # without it, and shows a page that loads again while it restarts.
+      BROKER_WEB_URL: http://web:8080
       # What the OpenBao Agent wrote out: the broker's token, and its secrets from secret/broker.
       BROKER_ENV_FILE: /run/broker/broker.env
       BROKER_BAO_ADDR: http://openbao:8200

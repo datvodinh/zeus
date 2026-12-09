@@ -40,6 +40,14 @@ The nav buttons stay where they are in every state.
   for 4 s.
 - Approvals are answered only in the Inbox. A chat shows a read-only pointer to one.
 
+## Deleting
+
+- Deleting acts at once and waits out five seconds of Undo in the item's own place before the app sends it: a
+  message ("Deleted · Undo" under where it was) and an Inbox item (the same line where the item was;
+  [Delete from the Inbox](04_components_and_assets.md#inbox-parts)). No toast and no confirm.
+- An Inbox item is swiped left on iPhone, iPad and the Mac's trackpad, right-clicked on the Mac, dragged on a touch
+  screen on the web, or deleted with the trash button that shows on hover on the web.
+
 ## Feedback
 
 | What | How |

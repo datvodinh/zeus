@@ -43,7 +43,7 @@ func TestWebStack(t *testing.T) {
 		t.Fatalf("build the web app first: %v", err)
 	}
 	stack.Bin(t, "broker")
-	ws := &webStack{t: t, web: web, brokers: map[string]*webBroker{}, done: make(chan struct{})}
+	ws := &webStack{t: t, web: stack.StartWebServer(t, web), brokers: map[string]*webBroker{}, done: make(chan struct{})}
 	ln, err := net.Listen("tcp", "127.0.0.1:0")
 	if err != nil {
 		t.Fatal(err)
@@ -63,7 +63,8 @@ func TestWebStack(t *testing.T) {
 }
 
 type webStack struct {
-	t       *testing.T
+	t *testing.T
+	// web is the address of the web server with the built web app, which every broker passes requests to.
 	web     string
 	mu      sync.Mutex
 	n       int
@@ -165,7 +166,7 @@ func (ws *webStack) routes() http.Handler {
 						"BROKER_LIVEKIT_API_SECRET=e2e-livekit-secret-0123456789abcdef0123456789")
 				}
 				args := append([]string{"-schedule-jitter", "0s", "-schedule-retry", "1s"}, in.Args...)
-				wb.b = stack.StartBroker(st, stack.Options{WebDir: ws.web, Env: env, Args: args, MoveAfter: 30 * time.Second, Editor: true})
+				wb.b = stack.StartBroker(st, stack.Options{WebURL: ws.web, Env: env, Args: args, MoveAfter: 30 * time.Second, Editor: true})
 				ready <- nil
 				select {
 				case <-wb.stop:

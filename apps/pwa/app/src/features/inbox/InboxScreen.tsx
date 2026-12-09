@@ -1,5 +1,6 @@
 import type { ApprovalVm, LoginVm } from "@app/client";
-import { InboxGroup, InboxRow } from "@app/ui";
+import { InboxGroup, InboxRow, SwipeDelete } from "@app/ui";
+import { useEffect } from "react";
 import { Back } from "../../components/chrome/Back.tsx";
 import { Tbar } from "../../components/chrome/Tbar.tsx";
 import { Mochi } from "../../components/mochi/Mochi.tsx";
@@ -10,6 +11,7 @@ import { useWide } from "../../hooks/useWide.ts";
 import { age } from "../../lib/format.ts";
 import { navigate } from "../../lib/router.ts";
 import { Detail } from "./ApprovalDetail.tsx";
+import { deleteWithUndo, forgetDeletes, undoDelete, useDeletes } from "./deletes.ts";
 import { type Resolve, useHeld } from "./held.ts";
 import { MessageDetail } from "./MessageDetail.tsx";
 import { actionText, consequence, loginName, monoActions, threadWord } from "./words.ts";
@@ -19,11 +21,8 @@ function done() {
   navigate("/inbox", true);
 }
 
-/**
- * Inbox (design system 3, as the iPhone and the Mac draw it): the open questions under "Needs you", each with its
- * project and thread above its panel, then Setup: sign-ins to finish and the steps that wait for you without a
- * question. One column; a setup step opens its page with the exact action, Approve, Deny and Ask Why.
- */
+/** Inbox (design system 3): questions under "Needs you", then Setup (sign-ins, steps that wait for you). A question
+ * or a step can be deleted (design system 64): it folds to "Deleted · Undo" and is sent five seconds later. */
 export function InboxScreen({ id: target }: { id?: string }) {
   const c = useClient();
   const wide = useWide();
@@ -32,33 +31,48 @@ export function InboxScreen({ id: target }: { id?: string }) {
   const signIn = inbox.logins.find((l) => l.id === target)?.id;
   const id = signIn ? undefined : target;
   const held = useHeld();
+  const deletes = useDeletes();
   const now = useNow(30000);
   // A step that asks has its question here; its head opens the step's page (Approve, Ask Why).
   const stepOf = (qid: string) => inbox.pending.find((a) => a.question === qid);
   const questions = inbox.questions.filter((x) => {
     const a = stepOf(x.id);
-    return !(a && held.has(a.id));
+    return !(a && held.has(a.id)) && !deletes.gone(x.id);
   });
   const asked = new Set(inbox.questions.map((x) => x.id));
   // A step whose question is in the list is answered there; the rest wait under Setup.
   const setup = inbox.pending
-    .filter((a) => !held.has(a.id) && !(a.question && asked.has(a.question)))
+    .filter((a) => !held.has(a.id) && !deletes.gone(a.id) && !(a.question && asked.has(a.question)))
     .toSorted((a, b) => b.createdMs - a.createdMs);
   const sel = id
     ? (inbox.pending.find((a) => a.id === id) ?? inbox.decided.find((a) => a.id === id))
     : undefined;
+  const live = [...inbox.questions.map((x) => x.id), ...inbox.pending.map((a) => a.id)].join(" ");
+  useEffect(() => forgetDeletes(new Set(live.split(" "))), [live]);
   const send: Resolve = (aid) => c.request("approvalResolve", { id: aid, decision: "allow", scope: "once" });
+  const dismiss = (qid: string) => () =>
+    deleteWithUndo(qid, () =>
+      c.request("questionAnswer", { id: qid, answers: [], from: "inbox", dismiss: true }),
+    );
+  const deny = (aid: string) => () =>
+    deleteWithUndo(aid, () => c.request("approvalResolve", { id: aid, decision: "deny", scope: "once" }));
   const row = (a: ApprovalVm) => (
-    <InboxRow
+    <SwipeDelete
       key={a.id}
-      project={a.projectName}
-      thread={threadWord(a)}
-      action={actionText(a)}
-      actionMono={monoActions.has(a.action)}
-      consequence={consequence(a)}
-      age={age(a.createdMs, now)}
-      onClick={() => navigate(`/inbox/${a.id}`)}
-    />
+      deleted={deletes.undoable(a.id)}
+      onDelete={deny(a.id)}
+      onUndo={() => undoDelete(a.id)}
+    >
+      <InboxRow
+        project={a.projectName}
+        thread={threadWord(a)}
+        action={actionText(a)}
+        actionMono={monoActions.has(a.action)}
+        consequence={consequence(a)}
+        age={age(a.createdMs, now)}
+        onClick={() => navigate(`/inbox/${a.id}`)}
+      />
+    </SwipeDelete>
   );
   const loginRow = (l: LoginVm) => (
     <InboxRow
@@ -109,25 +123,34 @@ export function InboxScreen({ id: target }: { id?: string }) {
                       .filter(Boolean)
                       .join(" · ")}
                   </span>
-                  <span className="mono">{age(x.createdMs, now)}</span>
+                  <span className="mono" data-age="">
+                    {age(x.createdMs, now)}
+                  </span>
                 </>
               );
               return (
-                <div key={x.id} className="inqitem" data-testid="inbox-question">
-                  {step ? (
-                    <button
-                      type="button"
-                      className="inqwho"
-                      onClick={() => navigate(`/inbox/${step.id}`)}
-                      data-testid="inbox-row"
-                    >
-                      {who}
-                    </button>
-                  ) : (
-                    <div className="inqwho">{who}</div>
-                  )}
-                  <QuestionPanel q={x} from="inbox" />
-                </div>
+                <SwipeDelete
+                  key={x.id}
+                  deleted={deletes.undoable(x.id)}
+                  onDelete={dismiss(x.id)}
+                  onUndo={() => undoDelete(x.id)}
+                >
+                  <div className="inqitem" data-testid="inbox-question">
+                    {step ? (
+                      <button
+                        type="button"
+                        className="inqwho"
+                        onClick={() => navigate(`/inbox/${step.id}`)}
+                        data-testid="inbox-row"
+                      >
+                        {who}
+                      </button>
+                    ) : (
+                      <div className="inqwho">{who}</div>
+                    )}
+                    <QuestionPanel q={x} from="inbox" />
+                  </div>
+                </SwipeDelete>
               );
             })}
           </div>

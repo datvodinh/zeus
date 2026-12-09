@@ -300,6 +300,11 @@ describe("a question already settled", () => {
     expect(client.sent).toEqual([]);
   });
 
+  test("one deleted in the Inbox says so in the chat", () => {
+    show(questionVm({ state: "closed", answeredFrom: "inbox" }));
+    expect(panel().querySelector(".qlast")?.textContent).toBe("Deleted in the Inbox");
+  });
+
   test("an answer arriving from elsewhere while yours is held wins: yours is never sent", async () => {
     const { client, again } = show(questionVm());
     click(options()[0] as Element);

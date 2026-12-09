@@ -23,6 +23,11 @@ struct QuestionPanel: View {
     private var failedAnswers: [AnswerVm]? { answered ? nil : HeldAnswers.shared.failed[q.id] }
     private var answered: Bool { q.state == "answered" }
     private var closed: Bool { q.state == "closed" }
+    /// A question deleted in the Inbox (design system 64) says where; one closed with its thread says Closed.
+    private var closedWords: String {
+        guard !q.answeredFrom.isEmpty else { return "Closed" }
+        return q.answeredFrom == from ? "Deleted" : "Deleted in the \(Self.place(q.answeredFrom))"
+    }
     private var shown: [AnswerVm] { answered ? q.answers : (held ?? failedAnswers ?? picked) }
     private var settled: Bool { answered || held != nil || failedAnswers != nil }
     private var confirm: Bool { q.from == "policy" }
@@ -215,7 +220,7 @@ struct QuestionPanel: View {
                 .padding(.leading, 16)
                 .padding(.trailing, 6)
             } else if closed {
-                Text("Closed").font(.scaled(size: 17)).foregroundStyle(Theme.text3).padding(.leading, 16)
+                Text(closedWords).font(.scaled(size: 17)).foregroundStyle(Theme.text3).padding(.leading, 16)
                     .frame(maxWidth: .infinity, alignment: .leading)
             } else if writing, from == "inbox" {
                 HStack(spacing: 8) {
