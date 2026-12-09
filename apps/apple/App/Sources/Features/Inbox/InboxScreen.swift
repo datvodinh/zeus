@@ -4,8 +4,8 @@ import DesignSystem
 import SwiftUI
 
 /// Inbox (design system 65, one column on iPhone, iPad and the Mac): one mail-style list of everything that waits for
-/// you, newest first; a row opens its page. A row can be deleted (design system 64): swiped left, or with Delete in the
-/// Mac's right-click menu; it leaves at once and the toast offers Undo for five seconds.
+/// you, newest first; a row opens its page. A row can be deleted (design system 64): swiped left, or with Delete in its
+/// hold menu (right-click on the Mac); it leaves at once and the toast offers Undo for five seconds.
 struct InboxScreen: View {
     @Environment(AppModel.self) private var model
     @Environment(Client.self) private var client
@@ -27,9 +27,7 @@ struct InboxScreen: View {
         }
         .screen()
         .navigationTitle("Inbox")
-        #if os(iOS)
-            .navigationBarTitleDisplayMode(.large)
-        #endif
+        .inlineTitle()
         .connectionCapsule()
         .sensoryFeedback(.impact(weight: .light), trigger: deletes.undoable.count) { was, now in now > was }
         .task(id: "inbox") { await client.watching([Streams.inbox, Streams.fleet] + model.projects.map { Streams.chat($0.id) }) }

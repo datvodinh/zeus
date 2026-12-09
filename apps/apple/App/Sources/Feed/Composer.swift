@@ -127,7 +127,9 @@ struct Composer: View {
         }
         .onChange(of: text) { _, now in
             if editing != nil, now.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { cancelEdit() }
+            if editing == nil, !stream.isEmpty { Drafts.shared[stream] = now }
         }
+        .onAppear { if text.isEmpty, editing == nil, !stream.isEmpty { text = Drafts.shared[stream] } }
         #if os(iOS)
             .sheet(isPresented: $attaching) { if let project { AttachSheet(project: project) } }
         #endif

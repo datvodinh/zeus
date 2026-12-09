@@ -345,7 +345,8 @@ Structure, look and navigation are in `apps/apple/README.md`. How they talk to t
   gets this layout, also a large one on its side, where the width reads as regular (`SignedIn.compact`). The tab bar hides
   while a page that owns the screen (chat, Overview, thread, New thread, take-over, control, approval) is anywhere in
   the tab's stack, so a page pushed over one keeps it hidden. Every screen in the stack reads that one state
-  (`Nav.barHidden`, `App/Chrome.swift`), so a pop brings the bar back as it starts, not after the zoom has ended. The
+  (`Nav.barHidden`, `App/Chrome.swift`), so a pop brings the bar back as it starts. A project's chat opens as a plain push, as in Messages (no zoom, so
+  pulling a short chat down never closes it); only a thread card zooms into its page. The
   thread pages draw their own back button and keep the edge swipe back; the control page has a back button (it hands
   the desktop back) but no edge swipe, since a drag there belongs to the screen you drive (`EdgeSwipe`). Every tab is built once behind a cover in the launch screen's
   color when the tabs first appear, so a tab's first visit draws at once (`App/Warm.swift`). The cover lifts when the
@@ -357,7 +358,8 @@ Structure, look and navigation are in `apps/apple/README.md`. How they talk to t
   the Mochi avatar (asset catalog `Avatars/mochi-<look>`, on the tone's gray circle), the name and time, two lines of
   `last_message`, the count badge (white for open questions, gray for unread) and the working dot (only while a thread runs, not while it waits on you). The app keeps the
   `projects` stream subscribed while signed in and reloads the list when a row changes; rows hold their order while
-  the list is touched. Trailing swipe and touch-and-hold give Pin, Mute and Archive (`project.flags`); the held row's
+  the list is touched. Trailing swipe and touch-and-hold give Pin, Mute and Archive (the hold is the benchmark for every other hold menu,
+  design system Holding, swiping and scrolling) (`project.flags`); the held row's
   menu sits over a read-only preview of the chat (`ChatPreview`), which SwiftUI draws outside the screen, so the row
   hands it the client, the model and the navigation itself (`ProjectHoldTests` holds a row); opening a chat
   sends `project.read` with the chat's cursor. Project Settings has the Mascot picker; New Project has the Mochi row
@@ -506,11 +508,11 @@ Structure, look and navigation are in `apps/apple/README.md`. How they talk to t
   (design system 63): three dots in a soft capsule, never a spinner or the word "Thinking". A failed thread ends on the
   reason card, which starts with the reason (no "Failed" header: the capsule and status line say it), then Open Log and
   Run Again. A done or failed strip names the last tool call as written ("Write refunds.md").
-- **Message actions (iPhone, design system v2.0, contract 19):** hold any message in the chat or a thread
-  (`Feed/HoldMenu.swift`): the keyboard goes away, it lifts over one dim (black 45%, no blur) that covers the
-  whole window (nav row and input bar too, `holdLayer`), and a Liquid Glass
-  menu (no fill, tint or shadow of its own; the chat shows through) opens beside it with the five reactions, Reply, Forward, Copy, Edit (yours) and Delete. An agent's text lifts on a platter
-  that hugs it with 12 around. Reactions show as chips (on your bubble's lower edge, or in a row under an agent's
+- **Message actions (iPhone, design system v2.0, contract 19):** hold any message in the chat or a thread for the
+  system's menu (`Feed/Actions/MessageMenu.swift`): the message lifts in place over the system's dim and a Liquid
+  Glass menu opens with the five reactions in one row (a palette), then Reply, Copy, Forward, Edit (yours) and Delete.
+  Your bubble lifts as itself; an agent's text lifts on a plate of the page's gray
+  10 past its words. Swiping a message right replies to it (`Feed/Actions/SwipeReply.swift`). Reactions show as chips (on your bubble's lower edge, or in a row under an agent's
   text); Edited, Forwarded to/from and a quoted reply are lines around the message; a delete holds "Deleted · Undo"
   in place for five seconds before `message.delete` goes out, then the message leaves the feed. Edit and Reply use the input bar's chip row ("Editing", "Reply" for the coordinator, "Reply to \<thread\>"; the quote
   in your bubble is one line, the thread's name in semibold then the excerpt, or just the excerpt for the coordinator); Forward

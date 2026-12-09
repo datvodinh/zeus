@@ -20,7 +20,7 @@ struct MessageMenu: ViewModifier {
             content
                 .padding(bleed)
                 .background { if bleed > 0 { RoundedRectangle(cornerRadius: radius, style: .continuous).fill(inSheet ? Theme.bg2 : Theme.bg) } }
-                .contentShape(.contextMenuPreview, RoundedRectangle(cornerRadius: radius, style: .continuous))
+                .previewShape(RoundedRectangle(cornerRadius: radius, style: .continuous))
                 .contextMenu { items(ref) }
                 .padding(-bleed)
                 .opacity(editing ? 0.55 : 1)
@@ -84,6 +84,14 @@ struct MessageMenu: ViewModifier {
 }
 
 extension View {
+    fileprivate func previewShape(_ shape: some Shape) -> some View {
+        #if os(iOS)
+            contentShape(.contextMenuPreview, shape)
+        #else
+            self
+        #endif
+    }
+
     /// A message in a bubble: the bubble itself lifts.
     func messageMenu(_ ref: MessageRef?, marks: MarksVm?) -> some View { modifier(MessageMenu(ref: ref, marks: marks)) }
 
