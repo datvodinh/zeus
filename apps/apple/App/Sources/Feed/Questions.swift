@@ -200,9 +200,8 @@ struct FileChips: View {
 }
 
 extension InboxView {
-    /// What waits for you, each once: open questions (a confirmation counts once, not again as its approval), setup
-    /// tasks and sign-ins.
-    var needsYou: Int {
-        questions.count + pending.filter { $0.question.isEmpty }.count + logins.count
+    /// What waits for you, each once, as the Inbox lists it: a deleted item or a held approval leaves the count at once.
+    @MainActor var needsYou: Int {
+        InboxItem.all(self) { InboxDeletes.shared.isOut($0) || Held.shared.ids.contains($0) }.count
     }
 }
