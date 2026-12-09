@@ -11,6 +11,10 @@ final class AuditShotsTests: ShotCase {
         return true
     }
 
+    func pause(_ s: TimeInterval) {
+        Thread.sleep(forTimeInterval: s)
+    }
+
     func record(_ name: String) {
         print("RECORD:\(name)")
         Thread.sleep(forTimeInterval: 1.5)
@@ -59,7 +63,7 @@ final class AuditShotsTests: ShotCase {
         row("Docs site").swipeLeft()
         shot("A03ProjectSwipe")
         row("Docs site").swipeRight()
-        Thread.sleep(forTimeInterval: 0.6)
+        pause( 0.6)
 
         app.swipeDown()
         shot("A04ProjectsPulled")
@@ -78,7 +82,7 @@ final class AuditShotsTests: ShotCase {
         record("OpenChat")
         row("Billing web").tap()
         see(el("composer"))
-        Thread.sleep(forTimeInterval: 1.5)
+        pause( 1.5)
         shot("A07Chat")
 
         for _ in 0..<4 { app.swipeDown(velocity: .fast) }
@@ -104,7 +108,7 @@ final class AuditShotsTests: ShotCase {
         let chip = threadLink()
         if chip.waitForExistence(timeout: 10) {
             chip.press(forDuration: 1.2)
-            Thread.sleep(forTimeInterval: 0.8)
+            pause( 0.8)
             shot("A11HoldThreadLink")
             dim()
         }
@@ -116,12 +120,12 @@ final class AuditShotsTests: ShotCase {
         hideKeyboard()
 
         if soft("composer-plus") {
-            Thread.sleep(forTimeInterval: 1)
+            pause( 1)
             shot("A13Attach")
             dismissSheet()
         }
         if soft("model-capsule") {
-            Thread.sleep(forTimeInterval: 1)
+            pause( 1)
             shot("A14Model")
             dismissSheet()
         }
@@ -133,7 +137,7 @@ final class AuditShotsTests: ShotCase {
         record("OpenOverview")
         if soft("open-threads") {
             see(el("overview"))
-            Thread.sleep(forTimeInterval: 1)
+            pause( 1)
             shot("A16Overview")
             let files = app.segmentedControls.buttons["Files"].firstMatch
             if files.exists {
@@ -148,10 +152,10 @@ final class AuditShotsTests: ShotCase {
             record("OpenThread")
             link.tap()
             see(el("thread-feed"))
-            Thread.sleep(forTimeInterval: 1.5)
+            pause( 1.5)
             shot("A18Thread")
             if soft("thread-more") {
-                Thread.sleep(forTimeInterval: 0.8)
+                pause( 0.8)
                 shot("A19ThreadMore")
                 dim()
             }
@@ -163,12 +167,12 @@ final class AuditShotsTests: ShotCase {
             record("EdgeSwipeBack")
             let origin = app.coordinate(withNormalizedOffset: .zero)
             origin.withOffset(CGVector(dx: 0, dy: 400)).press(forDuration: 0.05, thenDragTo: origin.withOffset(CGVector(dx: 300, dy: 400)))
-            Thread.sleep(forTimeInterval: 1.5)
+            pause( 1.5)
             shot("A21BackFromThread")
         }
         record("BackToProjects")
         tab("Projects")
-        Thread.sleep(forTimeInterval: 1.5)
+        pause( 1.5)
         shot("A22ProjectsAgain")
     }
 
@@ -191,16 +195,16 @@ final class AuditShotsTests: ShotCase {
 
         record("OpenInbox")
         openInbox()
-        Thread.sleep(forTimeInterval: 1)
+        pause( 1)
         shot("B01Inbox")
         let first = el("inbox-question")
         if first.waitForExistence(timeout: 10) {
             first.swipeLeft()
             shot("B02InboxSwipe")
             first.swipeRight()
-            Thread.sleep(forTimeInterval: 0.6)
+            pause( 0.6)
             first.press(forDuration: 1.2)
-            Thread.sleep(forTimeInterval: 0.8)
+            pause( 0.8)
             shot("B03InboxHold")
             dim()
             record("OpenInboxItem")
@@ -211,14 +215,14 @@ final class AuditShotsTests: ShotCase {
         }
 
         tab("Schedules")
-        Thread.sleep(forTimeInterval: 1.5)
+        pause( 1.5)
         shot("B05Agenda")
         if soft("all-schedules") {
             shot("B06SchedulesAll")
             let r = all("schedule-row").firstMatch
             if r.waitForExistence(timeout: 5) {
                 r.press(forDuration: 1.2)
-                Thread.sleep(forTimeInterval: 0.8)
+                pause( 0.8)
                 shot("B07ScheduleHold")
                 dim()
                 r.tap()
@@ -227,7 +231,7 @@ final class AuditShotsTests: ShotCase {
                 back()
             }
             if soft("new-schedule") {
-                Thread.sleep(forTimeInterval: 1)
+                pause( 1)
                 shot("B09NewSchedule")
                 hideKeyboard()
                 dismissSheet()
@@ -235,36 +239,36 @@ final class AuditShotsTests: ShotCase {
         }
 
         openMachines()
-        Thread.sleep(forTimeInterval: 1.5)
+        pause( 1.5)
         shot("B10Machines")
         let card = el("machine-card")
         if card.waitForExistence(timeout: 10) {
             card.press(forDuration: 1.2)
-            Thread.sleep(forTimeInterval: 0.8)
+            pause( 0.8)
             shot("B11MachineHold")
             dim()
             card.tap()
-            Thread.sleep(forTimeInterval: 1.5)
+            pause( 1.5)
             shot("B12Machine")
             back()
         }
         if soft("add-machine") {
-            Thread.sleep(forTimeInterval: 1)
+            pause( 1)
             shot("B13AddMachine")
             dismissSheet()
         }
         if soft("open-agents") {
-            Thread.sleep(forTimeInterval: 1)
+            pause( 1)
             shot("B14Agents")
             back()
         }
         if soft("open-credentials") {
-            Thread.sleep(forTimeInterval: 1)
+            pause( 1)
             shot("B15Credentials")
             let c = el("credential-row")
             if c.waitForExistence(timeout: 5) {
                 c.tap()
-                Thread.sleep(forTimeInterval: 1)
+                pause( 1)
                 shot("B16Credential")
                 back()
             }
@@ -272,7 +276,7 @@ final class AuditShotsTests: ShotCase {
         }
         tab("Projects")
         openSettings()
-        Thread.sleep(forTimeInterval: 1)
+        pause( 1)
         shot("B17Settings")
         app.swipeUp()
         shot("B18SettingsLower")
