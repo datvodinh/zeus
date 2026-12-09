@@ -1,6 +1,6 @@
 import { act, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
-import { toast, useToast } from "./toast.ts";
+import { hideToast, toast, useToast } from "./toast.ts";
 
 beforeEach(() => {
   vi.useFakeTimers();
@@ -9,7 +9,7 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-test("a toast shows with its action and goes away after four seconds", () => {
+test("a toast with an action shows it and goes away after five seconds", () => {
   const undo = vi.fn();
   const { result } = renderHook(() => useToast());
   expect(result.current).toBeNull();
@@ -18,9 +18,25 @@ test("a toast shows with its action and goes away after four seconds", () => {
   expect(result.current?.action).toBe("Undo");
   result.current?.onAction?.();
   expect(undo).toHaveBeenCalledOnce();
-  act(() => void vi.advanceTimersByTime(3999));
+  act(() => void vi.advanceTimersByTime(4999));
   expect(result.current).not.toBeNull();
   act(() => void vi.advanceTimersByTime(1));
+  expect(result.current).toBeNull();
+});
+
+test("a toast without an action goes away after four seconds", () => {
+  const { result } = renderHook(() => useToast());
+  act(() => toast("Saved"));
+  act(() => void vi.advanceTimersByTime(3999));
+  expect(result.current?.text).toBe("Saved");
+  act(() => void vi.advanceTimersByTime(1));
+  expect(result.current).toBeNull();
+});
+
+test("hideToast takes the toast away at once", () => {
+  const { result } = renderHook(() => useToast());
+  act(() => toast("Deleted", "Undo", () => {}));
+  act(() => hideToast());
   expect(result.current).toBeNull();
 });
 
