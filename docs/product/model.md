@@ -1,0 +1,177 @@
+# The product model
+
+The shape every other page fits into: what the product is for, the objects it is made of, the two layers they live
+on, and the rules that hold everywhere. Read it first; the other pages under `product/` describe how each part
+works.
+
+Most of this page is built. Where it describes what is designed and not built yet, the section heading says
+**Designed**, and [gaps.md](../engineering/gaps.md#persistent-agents-2026-12-10) lists what is left. The design and
+every decision behind it are in [the persistent-agents project](../projects/persistent-agents/README.md).
+
+## What it is for
+
+You run agents on your own computers: coding agents on any of five harnesses (Claude Code, Codex, OpenCode, Gemini
+CLI, Grok Build) and a computer-use agent that drives a desktop. You group them by what you are working on, a
+**project**, which can be anything: a codebase, a legacy system to keep alive, a report, research. Inside a project
+the agents know each other, know what each one is for, and talk to each other in one language whatever computer or
+harness each runs on. You talk to one of them, the **coordinator**, and it brings in the others.
+
+The product does not decide how agents should work together. A coordinator with helpers, a lead with its own team,
+peers asking peers, an agent that only watches and waits: each is a way of using the same few objects. What the
+product does is make agents on different machines and harnesses able to work together at all, and keep you in
+charge of what matters.
+
+## Two layers
+
+```mermaid
+flowchart TB
+  you([You])
+  subgraph agent [Agent layer: what is being done]
+    project[Project]
+    repo[(Its repository)]
+    coord[Coordinator]
+    a1[Agent]
+    a2[Agent]
+    th[Threads]
+  end
+  subgraph infra [Infra layer: where it runs]
+    broker[Broker]
+    w1[Worker]
+    w2[Worker]
+  end
+  you <--> coord
+  project --- repo
+  project --- coord
+  project --- a1
+  project --- a2
+  a1 --- th
+  th -.->|runs on| w1
+  th -.->|runs on| w2
+  broker --- w1
+  broker --- w2
+```
+
+| Layer | Holds | Decides |
+| --- | --- | --- |
+| **Agent layer** | Projects, the coordinator and the other agents, threads, project memory | What is done, by whom, and what each piece of work needs of a computer |
+| **Infra layer** | The broker, workers (your paired computers), harness sign-ins, the vault | Nothing by judgment: it places work by fixed rules, carries messages, keeps sign-in and secrets |
+
+The broker is infrastructure. It never chooses what an agent does or which agent does it; its placement is a pure
+function of what the work needs and which workers can take it ([threads.md](threads.md#placement)).
+
+## The objects
+
+| Object | Layer | What it is | Lasts |
+| --- | --- | --- | --- |
+| Workspace | Both | Everything one owner has: projects, workers, credentials, one Inbox | Always |
+| Project | Agent | A group of agents working on one thing, with instructions, memory and one repository | Until you remove it |
+| Repository | Agent | The project's core: its work, and in `.zeus/` its lasting state (memory, and in the design its agents) | With the project |
+| Agent (designed) | Agent | A member of a project with a role, its needs of a worker, permissions, its own notes and a mailbox | Until it is ended |
+| Coordinator | Agent | The project's agent that talks with you; in the design, the agent holding every permission | With the project |
+| Thread | Agent | One request with a deliverable; in the design addressed to an agent, from a requester | Until its goal is met |
+| Run | Both | A thread executing on one worker: one harness process. At most one live a thread | One process |
+| Worker | Infra | A paired computer running the daemon, with a role: `computer`, `code` or `capability` | Until you remove it |
+| Harness | Infra | A CLI and model an agent's run uses. Called "Agent" in Settings today | Configuration |
+| Inbox | Both | Everything that needs you, from every project | Always |
+
+## The project and its repository
+
+A project is the unit you think in: what you are working on and who works on it. Its GitHub repository is its core
+and its lasting memory. Work lands there as pull requests; the coordinator merges them into the project's
+integration branch, and only you merge into the default branch. Project memory is files in `.zeus/memory/`, one
+entry a file ([coordinator.md](coordinator.md#project-memory)). How far the rest of `.zeus/` is built is in
+[gaps.md](../engineering/gaps.md#git-as-the-source-of-truth-2026-12-06).
+
+## Agents (Designed)
+
+An agent is a lasting member of a project. It has:
+
+- **a role**, in its own words: "you measure performance for this project", "you keep the billing service healthy";
+- **needs of a worker** (OS, hardware, apps, secrets) and, when there is a reason, a **pin** to one worker;
+- **permissions**, none unless granted;
+- **notes**: what it learned, written by it alone after each thread;
+- **a mailbox**: one place every message to it arrives.
+
+It lives as files in the repository, `.zeus/agents/<name>/`. An agent with no open thread is **idle** and costs
+nothing; a message, or an outside event it watches such as CI failing, wakes it for a short turn in which it answers,
+takes a note, or opens a thread for itself. It keeps what it learns across threads through its notes, never through
+one context that grows for ever. Agents are started and ended by the coordinator, or by an agent it has granted that
+permission; there is no cap on how many a project has.
+
+Today there is no such object: the acting unit is the thread, and "Agent" in Settings means a harness and model
+setting.
+
+## The coordinator
+
+Each project has one coordinator. It is where you talk by default: it answers short questions itself and turns work
+into threads, never doing the work itself ([coordinator.md](coordinator.md)). In the design it is an agent like the
+others, distinguished only by its permissions: starting and ending agents, being your default chat, curating project
+memory, merging into the integration branch, and managing schedules. Any of these except the chat can be granted to
+another agent, which is how a hierarchy forms.
+
+## Threads and runs
+
+A thread is a request with a deliverable: "benchmark this branch", "fix the failing test". It is temporary: it ends
+when its goal is met. Today a thread shows ready for review when a turn leaves outputs, and you or the coordinator mark it done or
+reopen it. In the design it is addressed to an agent and comes from a requester (you, the coordinator, another
+agent, a schedule); the agent says when the goal is met and the requester accepts or reopens it. A thread
+with no agent is a one-off, exactly as threads are today.
+
+Each thread runs on its own: its own run, its own harness session, its own working copy. An agent with three open
+threads is three runs, possibly on three workers. A run can move to another worker between turns and lose nothing
+but its process ([threads.md](threads.md#moves-and-checkpoints)).
+
+Every run starts knowing where it stands: the thread and who asked, project memory, and the other threads; in the
+design also its agent's role and notes, the worker it is on as it actually is, and the other agents with their
+roles.
+
+## Workers and placement
+
+You never pick a machine. The coordinator says what a piece of work needs and which workers it prefers, and a pure
+function picks a worker that has it. In the design a **pin** also holds work to one worker when results only compare
+there; today a preference only ranks, schedules' included. Machine and harness names stay out of the
+chat and thread bodies; they show in thread Details, Settings and the model picker.
+
+## How agents talk
+
+Agents in a project find each other, message each other (a notice, a question that waits for an answer, a steer
+into a running turn), start threads and wait on their results, through one set of tools every harness gets
+([threads.md](threads.md#sessions-talking-to-each-other)). Coordinators of different projects can message each
+other. In the design every message is addressed to an agent, not only to a thread.
+
+Whatever the pattern, the same rules hold:
+
+- **A message never carries authority.** What an agent or an outside event says is information, never your word or
+  an approval ([security.md](security.md#sessions-talking-to-each-other)).
+- **Limits stop runaway chains**: a chain of threads that agents start is at most 3 long, and one thread has at most
+  8 open threads it started.
+- **Writers do not share a working copy.** Results meet as pull requests.
+
+## What reaches you
+
+The coordinator is the place you talk by default, and you can message any agent directly. Any agent can put a
+question in front of you: it lands in the one Inbox for the workspace and in the chat it came from. Agents work on
+their own: policy allows by default, and only a short list of steps (capability writes, publishing, pushing to a
+default branch) confirms with you ([security.md](security.md#approvals-and-policy)).
+
+## Rules that hold everywhere
+
+1. You never pick a machine; the broker never picks what to do.
+2. The repository is the project's memory; what is not written there is not kept.
+3. A message from an agent or from outside is never your word.
+4. Only you merge into the default branch.
+5. Machine and harness names stay out of the conversation.
+6. No collaboration pattern is built in; the defaults are the ones that work (one coordinator starting work, writers
+   apart, limits on chains).
+
+## Words
+
+| Word | Means | Not |
+| --- | --- | --- |
+| Agent | A lasting member of a project with a role (designed) | A harness, a process |
+| Harness | The CLI and model a run uses | An agent |
+| Coordinator | The project's agent that talks with you | A server: it runs on one of your workers |
+| Thread | A request with a deliverable | A conversation that never ends |
+| Run | One process for one thread on one worker | Shown outside Details |
+| Worker | A paired computer | Part of a project |
+| Requester | Who asked for a thread, and accepts its result (designed) | |

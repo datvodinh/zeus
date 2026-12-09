@@ -172,7 +172,7 @@ scripts, can sandbox or allows host scripts; fewer than `capacity` runs mid-turn
 is offered only for `computer` work, and the script runner only for schedule scripts.
 
 **Rank:** preference (`needs.prefer`: the machine the thread last ran on comes first, so a resume keeps its native
-session; then what the coordinator passed, e.g. from an `@mention` in your message; a schedule's pinned machine) >
+session; then what the coordinator passed, e.g. from an `@mention` in your message; a schedule's machine) >
 already has the repo > idle > least busy > a `code` machine over a `computer` one for code work > name. A project's
 `machines` list is a hard filter, not a preference.
 
@@ -283,7 +283,7 @@ it runs, a grant and a policy:
 | --- | --- |
 | Trigger | `cron` (5 fields, in `tz`), `every` (`15m`, `6h`) or `at` (one RFC 3339 time) |
 | Action | `kind: agent` with a `goal` (opens a thread labeled "Scheduled · Every day 08:00"), or `kind: script` with a command run in the repo, a `timeout_s` (default 600) and a `runtime` |
-| Where | Any machine, or a pinned `machine` |
+| Where | Any machine, or a `machine` it prefers: placed there first when it fits, elsewhere when it does not |
 | Grant | `secrets`, `egress` hosts, `commands` |
 | Policy | `overlap` (skip, queue, replace, allow), `catchup` (none, latest:1h, all:6h), `retries` on infrastructure failure (default 2), `notify` (always, on_failure, never, digest) |
 

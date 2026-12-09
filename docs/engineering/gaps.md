@@ -13,6 +13,7 @@ that end in `apps/pwa/app` are that.
 | [Security](#security) | Checks and isolation the design promises that the code does not enforce yet |
 | [The coordinator on your machine](#the-coordinator-on-your-machine-2026-11-30) | What of [the broker as a control plane](../product/architecture.md#the-broker-is-a-control-plane) is built: the coordinator machine, standby, records and sign-ins on your own machine |
 | [Git as the source of truth](#git-as-the-source-of-truth-2026-12-06) | What of [the git-as-source-of-truth design](../projects/git-source-of-truth/design.md) is built: one repository and one S3 folder a project, durable state in `.zeus/`, connectors, the coordinator integrating pull requests |
+| [Persistent agents](#persistent-agents-2026-12-10) | What of [the product model](../product/model.md) is built: lasting agents, the coordinator as an agent, a thread's agent and requester, pins, mailboxes, outside events |
 | [Machines and operations](#machines-and-operations) | Installing, moving, storing, releasing |
 | [Threads from threads, desktops and delegation](#threads-from-threads-desktops-and-delegation-contract-14-designed-2026-11-27) | Threads started from threads, the Screen list, real screens |
 | [Live thread cards and steps](#live-thread-cards-and-steps-contract-15-designed-2026-11-27) | The checklist step and thumbnail on cards, the steps list |
@@ -80,6 +81,23 @@ interaction contract still says what is built: each row's step changes its contr
 | Work in flight in git | Git is the source of truth for a project's work | A thread's branch is a worktree of a checkout on the worker (`-repo name=path`, which needs no origin); a move carries it as a sealed checkpoint (a git bundle, or a tar with no repository), and the git host sees it only after an approved push ([audit](../audits/git_source_of_truth_2026-12-06.md)) |
 | No special tools, readable formats | State is Markdown or YAML an agent edits as files | Nine memory tools and six schedule tools, one set a table; schedules, policy and a project's memory settings are JSON columns |
 | Backup and standby cover the streams only | The standby's copy and the sealed backup hold the live streams | Both copy the whole records database, agentic state included |
+
+## Persistent agents (2026-12-10)
+
+[The product model](../product/model.md) describes agents as lasting members of a project; the design is in
+[the persistent-agents project](../projects/persistent-agents/README.md) and what the code does was checked in
+[its audit](../projects/persistent-agents/audit_code_2026-12-10.md). None of it is built.
+
+| Gap | Design | Built |
+| --- | --- | --- |
+| The agent | A lasting member of a project: a role, needs of a worker, permissions, its own notes, a mailbox; files in `.zeus/agents/<name>/` | No such object. The acting unit is the thread; `Agent` on the wire is a harness and model setting (`proto/protocol/v1/common.proto`, `project/agents`) |
+| "Agent" in Settings is "Harness" | The setting of a CLI and model is a harness | Still named Agent on the wire, in the broker and in every app |
+| The coordinator is an agent | The agent holding every permission, its mailbox the project chat | A runtime of its own: wire messages, a daemon package, a tool list, a brief and a state table (`project/chat`, `worker/daemon/coordinator`) |
+| A thread's agent and requester | A thread is addressed to an agent and comes from a requester, who accepts its result | A thread has neither; agent-started threads keep their starter internally |
+| The agent says ready | The agent says the goal is met; the requester accepts or reopens | The broker sets `review_ready` when a turn leaves outputs; only you or the coordinator resolve or reopen (`project/threads/state.go`) |
+| A pin | Work held to one worker, with a reason | `needs.prefer` only ranks; a schedule's machine is a preference too (`project/schedules/tick.go`) |
+| The worker's facts and the roster in the brief | A run is told its worker's OS, hardware and apps, and the other agents with their roles | The brief has the thread, project memory and a board of threads |
+| Mailboxes and outside events | A message wakes an idle agent; CI failing or a webhook can too, as outside input | Wakes exist for the coordinator only; no outside event wakes anything |
 
 ## Machines and operations
 

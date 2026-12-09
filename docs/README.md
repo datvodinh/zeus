@@ -5,7 +5,7 @@ drive all of them from one chat per project. The pages under `product/` and `eng
 **as built** on `main`. Where the design (`docs/product/interaction-contract.md`, the architecture page) says more than
 the code does, the page says so and [`gaps.md`](engineering/gaps.md) lists it.
 
-New here? Read the [overview](product/overview.md), then [architecture](product/architecture.md) and
+New here? Read [the product model](product/model.md) and the [overview](product/overview.md), then [architecture](product/architecture.md) and
 [security](product/security.md). To try it, go to [run-a-broker.md](product/run-a-broker.md). To change it, read
 [development.md](engineering/development.md) and the page for the part you are changing.
 
@@ -55,6 +55,7 @@ The pre-commit hook refuses a change to an existing audit or to a finished proje
 
 | Page | What it covers |
 | --- | --- |
+| [model.md](product/model.md) | The product's shape: what it is for, the agent layer and the infra layer, projects, agents, the coordinator, threads, workers, how agents talk, the rules that hold everywhere |
 | [overview.md](product/overview.md) | What the system is, the objects you see (project, thread, run, machine), tenancy, what is built |
 | [architecture.md](product/architecture.md) | Components, workspaces, how a message becomes work, the relay, a project on its computer (records, standby, backup), the wire protocol, streams, delivery and storage |
 | [security.md](product/security.md) | Trust boundaries, sign-in and step-up, machine identity, the vault and leases, approvals and policy, sandboxing, threat model |

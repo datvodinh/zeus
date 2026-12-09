@@ -1,7 +1,7 @@
 # Persistent agents
 
 > Status, 2026-12-10: Designing. Findings, research and the design are written and all 17 questions answered; the
-> prototype of agents in the apps is next; nothing built.
+> prototype waits for the owner's review; the [code audit](audit_code_2026-12-10.md) orders the work; nothing built.
 > Scope: `proto/`, `project/` (a new agents package, sessions, threads, placement, memory brief), `worker/daemon`
 > (the brief, the debrief), outside events waking an agent, the apps (agents in a project, Settings > Harnesses),
 > `docs/product/`; contract change: yes (an agent with a role, a thread's agent and requester, a pinned worker);
@@ -11,9 +11,19 @@
 | Doc | What it holds |
 | --- | --- |
 | This README | The design and every decision |
+| [prototype/index.html](prototype/index.html) | Every screen the project changes: the project chat with its members, the agents list, an agent's page and chat, a thread ready for review, an agent woken by CI, the Inbox, Settings > Harnesses, and the web app's project and agent pages; dark and light |
+| `prototype/*.js`, `prototype/*.css` | Its screens (`phone.js`, `web.js`), builders (`ui.js`) and styles. Colors are read from `apps/pwa/packages/tokens` and `apps/pwa/packages/ui/src/styles/theme.css` |
+| [audit_code_2026-12-10.md](audit_code_2026-12-10.md) | The concept checked against the code at `5c52fe08`, rule by rule: what is built, what changes, the rename's size, the work in order |
 | [research.md](research.md) | How eleven other systems model agents, tasks and messaging; what the five harnesses can do with sessions; sources |
 
-`plan.md` and the three checklists are written at stage 3, once the spec is approved and every question answered.
+To see the prototype, serve the repository root and open the page:
+
+```sh
+python3 -m http.server 8766
+# http://127.0.0.1:8766/docs/projects/persistent-agents/prototype/index.html
+```
+
+`plan.md` and the three checklists are written at stage 3, once the spec and the prototype are approved.
 
 ## Why
 
@@ -35,19 +45,19 @@ This project adds the missing object, the **agent**, and fits the thread, the ru
 
 ## Findings
 
-Ours at `087759de`. Other systems' facts are cited in [research.md](research.md) (R1 to R12 are its findings).
+Ours at `087759de`; H3, H4 and H9 corrected from the [code audit](audit_code_2026-12-10.md) at `5c52fe08`. Other systems' facts are cited in [research.md](research.md) (R1 to R12 are its findings).
 
 | # | Finding | Evidence | Effect |
 | --- | --- | --- | --- |
 | H1 | There is no persistent agent. `Agent` on the wire is a harness and model setting; the acting unit is the thread, which has no role | `proto/protocol/v1/common.proto:415-427` (`Agent`), `:103-115` (`Thread`) | A standing responsibility has nowhere to live |
 | H2 | Messaging between threads is built: list, describe, history, send (`notify`, `ask`, `steer`), spawn, wait | `docs/product/threads.md:250-262`; `project/sessions/` | The "one language" exists; it addresses threads, not agents |
-| H3 | A thread can already start a thread, with limits: a chain at most 3 long, at most 8 open per starter | `docs/product/threads.md:264-275` | Spawning by others than the coordinator is a matter of permission, not of new machinery |
-| H4 | The coordinator states needs and a pure function picks the worker. `prefer` only ranks; a hard pin exists for schedules only | `docs/product/threads.md:156-177`, `:286`; `proto/protocol/v1/common.proto:13-25`; `docs/product/coordinator.md:97` | Matches the owner's two layers; "can pin" is a small addition |
+| H3 | A thread can already start a thread, with limits: a chain at most 3 long, at most 8 open per starter. The limits count only `sessions_spawn`; the coordinator's `start_thread` and your New thread are not counted | `docs/product/threads.md:264-275`; [audit](audit_code_2026-12-10.md) | Spawning by others than the coordinator is a matter of permission, not of new machinery |
+| H4 | The coordinator states needs and a pure function picks the worker. `prefer` only ranks. There is no hard pin, not even for schedules: a schedule's machine becomes `prefer`. The only hard filters by machine are the project's machine list and a harness setting's machine list | `project/schedules/tick.go:165-167`; `project/threads/place.go:66-69`; `docs/product/coordinator.md:97` | Matches the owner's two layers; a pin is new, small, and also fixes schedules |
 | H5 | Project memory is files in the repository, one entry a file under `.zeus/memory/`. Threads propose, the coordinator reviews. Memory belongs to the project; no agent has notes of its own | `docs/product/coordinator.md:290-312` | The place and the writer for agent files exist; agent notes do not |
 | H6 | Every run starts with a brief: the thread's title and goal, the tools, project memory, and a board of the other threads with their states | `docs/product/agents.md:244-248`; `docs/product/coordinator.md:314-318` | The carrier for role, roster and worker facts exists; the roster has no roles |
 | H7 | A later message to a thread resumes its harness session on the same worker; on another worker it starts from the summary and checklist | `docs/product/agents.md:270-271`; `docs/product/threads.md:174-175` | Context carries inside one thread, never from one thread to the next |
 | H8 | The coordinator is its own kind of thing: turns raised by wakes, one at a time a project, its own tool list, its host's tools off | `docs/product/coordinator.md:1-7`, `:140-160` | "An agent with a role and extra permissions" is a change of model, and its wake loop is the pattern for every agent's mailbox |
-| H9 | Thread states assume a deliverable: `working`, `needs_you`, `review_ready`, `done`, `failed`, `paused` | `proto/protocol/v1/common.proto:109-111` | Fine for a thread once the waiting is done by the agent, not the thread |
+| H9 | Thread states assume a deliverable: `working`, `needs_you`, `review_ready`, `done`, `failed`, `paused`. The broker sets `review_ready` when a turn ends with outputs; the agent does not say it. Only you or the coordinator resolve or reopen, never a thread that started another | `project/threads/state.go:72-86` | The waiting moves to the agent; D10 needs the agent to say ready and any requester to accept |
 | H10 | Four of the five harnesses can start a session from a copy of another (Claude Code, Codex, OpenCode, Grok Build); Gemini CLI cannot. A copy carries history, not files, and none is documented as portable across machines by default | [research.md](research.md#what-the-harnesses-can-do-with-sessions) | Carrying live context from thread to thread is possible on one worker and one harness only |
 | H11 | Published evidence favors a lasting identity with written notes over a long-lived context, and warns against free-form agent networks and parallel writers | [research.md](research.md#findings) R2, R3, R5, R8 | Shapes D6, D7 and the defaults below |
 
@@ -180,7 +190,7 @@ so it is visible and reviewable. No message carries a permission (R10).
 ### Placement
 
 A thread's needs are its agent's needs with the thread's own on top. `pin` is new: a hard filter to one worker,
-given by the coordinator with a reason, as a schedule's pinned machine is today (H4). Everything else in
+given by the coordinator with a reason, which schedules lack too today: their machine is only a preference (H4). Everything else in
 `project/placement` stays.
 
 ### Outside events
