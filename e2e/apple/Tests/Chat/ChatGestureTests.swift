@@ -38,7 +38,7 @@ final class ChatGestureTests: ShotCase {
         hideKeyboard()
         note.press(forDuration: 0.9)
         see(el("message-reply"))
-        see(el("react-0"))
+        see(app.buttons["👍"].firstMatch)
         app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.06)).tap()
         gone(el("message-reply"))
     }

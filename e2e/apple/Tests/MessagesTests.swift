@@ -17,7 +17,7 @@ final class MessagesTests: ShotCase {
 
         hold(mine)
         shot("HoldYourMessage")
-        tap("react-0")
+        app.buttons["👍"].firstMatch.tap()
         gone(el("message-reply"))
         see(el("reaction"))
         shot("Reactions")

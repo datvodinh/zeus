@@ -33,15 +33,13 @@ struct MessageMenu: ViewModifier {
     private func items(_ ref: MessageRef) -> some View {
         let a = MessageActions.shared
         ControlGroup {
-            ForEach(Array(MessageActions.reactions.enumerated()), id: \.offset) { i, e in
+            ForEach(MessageActions.reactions, id: \.self) { e in
                 let given = marks?.given(e) ?? false
                 Button {
                     a.react(ref, e, on: !given, model: model)
                 } label: {
                     Text(verbatim: e)
                 }
-                .accessibilityLabel(given ? "Take back \(e)" : "React \(e)")
-                .accessibilityIdentifier("react-\(i)")
             }
         }
         .controlGroupStyle(.palette)
