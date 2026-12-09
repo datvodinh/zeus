@@ -166,8 +166,7 @@ extension View {
         }
         #if os(macOS)
             .contextMenu {
-                Button(action: delete) { Label("Delete", systemImage: "trash") }
-                    .accessibilityIdentifier("menu-\(id)")
+                Button(action: delete) { Label("Delete", systemImage: "trash") }.accessibilityIdentifier("menu-\(id)")
             }
         #endif
     }
