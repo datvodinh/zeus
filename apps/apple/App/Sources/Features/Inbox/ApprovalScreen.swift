@@ -262,9 +262,11 @@ struct ApprovalScreen: View {
     @ViewBuilder
     private func message(_ a: ApprovalVm) -> some View {
         VStack(alignment: .leading, spacing: 0) {
-            ItemHead(project: a.project, projectName: a.projectName.isEmpty ? "Message" : a.projectName,
-                     from: "from \(a.fromTitle)", createdMs: a.createdMs, title: a.actionText)
-                .padding(.top, wide ? 40 : 12)
+            ItemHead(
+                project: a.project, projectName: a.projectName.isEmpty ? "Message" : a.projectName,
+                from: "from \(a.fromTitle)", createdMs: a.createdMs, title: a.actionText
+            )
+            .padding(.top, wide ? 40 : 12)
             Text(a.detail)
                 .font(Theme.F.body)
                 .frame(maxWidth: .infinity, alignment: .leading)
