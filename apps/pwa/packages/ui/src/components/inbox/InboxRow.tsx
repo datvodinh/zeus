@@ -32,7 +32,7 @@ export function InboxRow({
     >
       <div className="m">
         <span>{[project, thread].filter(Boolean).join(" · ")}</span>
-        {!open && <span>{age}</span>}
+        {!open && <span data-age="">{age}</span>}
       </div>
       <div className={cx("a", actionMono && "mono")}>{action}</div>
       <div className={cx("c", actionMono === false && "", consequence.match(/^[A-Z0-9-]{4,}$/) && "mono")}>

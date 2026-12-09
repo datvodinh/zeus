@@ -8,7 +8,7 @@
 // For information on using the generated types, please see the documentation:
 //   https://github.com/apple/swift-protobuf/
 
-/// Shared records. States are strings with the exact values of contract/interaction-contract.md section 2,
+/// Shared records. States are strings with the exact values of docs/product/interaction-contract.md section 2,
 /// so JSON on the wire reads the same as the contract.
 
 import SwiftProtobuf

@@ -36,6 +36,10 @@ public nonisolated struct Protocol_V1_QuestionAnswer: Sendable {
   /// chat | inbox | thread
   public var from: String = String()
 
+  /// dismiss closes the question without an answer (swiped away in the Inbox); answers must be empty. Whoever asked
+  /// is told you set it aside and goes on by itself; a confirmation from policy is denied.
+  public var dismiss: Bool = false
+
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public init() {}
@@ -218,7 +222,7 @@ fileprivate nonisolated let _protobuf_package = "protocol.v1"
 
 nonisolated extension Protocol_V1_QuestionAnswer: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".QuestionAnswer"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}id\0\u{1}answers\0\u{1}from\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}id\0\u{1}answers\0\u{1}from\0\u{1}dismiss\0")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -229,6 +233,7 @@ nonisolated extension Protocol_V1_QuestionAnswer: SwiftProtobuf.Message, SwiftPr
       case 1: try { try decoder.decodeSingularStringField(value: &self.id) }()
       case 2: try { try decoder.decodeRepeatedMessageField(value: &self.answers) }()
       case 3: try { try decoder.decodeSingularStringField(value: &self.from) }()
+      case 4: try { try decoder.decodeSingularBoolField(value: &self.dismiss) }()
       default: break
       }
     }
@@ -244,6 +249,9 @@ nonisolated extension Protocol_V1_QuestionAnswer: SwiftProtobuf.Message, SwiftPr
     if !self.from.isEmpty {
       try visitor.visitSingularStringField(value: self.from, fieldNumber: 3)
     }
+    if self.dismiss != false {
+      try visitor.visitSingularBoolField(value: self.dismiss, fieldNumber: 4)
+    }
     try unknownFields.traverse(visitor: &visitor)
   }
 
@@ -251,6 +259,7 @@ nonisolated extension Protocol_V1_QuestionAnswer: SwiftProtobuf.Message, SwiftPr
     if lhs.id != rhs.id {return false}
     if lhs.answers != rhs.answers {return false}
     if lhs.from != rhs.from {return false}
+    if lhs.dismiss != rhs.dismiss {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }

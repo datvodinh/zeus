@@ -653,7 +653,7 @@ public nonisolated struct Protocol_V1_RelayRequest: Sendable {
   /// Pairs the RelayReply with this request.
   public var id: String = String()
 
-  /// Who asks and for what, signed by the broker's CA key (services/internal/common/relaytoken). The computer checks
+  /// Who asks and for what, signed by the broker's CA key (shared/common/relaytoken). The computer checks
   /// the signature, that the token names this computer and these exact call bytes, and that it has not run out.
   public var token: String = String()
 

@@ -38,6 +38,7 @@ public enum ComponentName: String, CaseIterable, Sendable {
     case statusLine = "StatusLine"
     case statusMark = "StatusMark"
     case stepDots = "StepDots"
+    case swipeDelete = "SwipeDelete"
     case threadCard = "ThreadCard"
     case threadTag = "ThreadTag"
     case toast = "Toast"
