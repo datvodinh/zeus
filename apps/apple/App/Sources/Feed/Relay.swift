@@ -16,10 +16,9 @@ final class RelayFolds {
     }
 }
 
-/// A message between the coordinator and a thread (design system 62), on either side of it: "Sent to **Fix
-/// currency**" in the project chat, "Sent to **the coordinator**" and "From **the coordinator**" in a thread. At
-/// rest it is one quiet line: which way it went, who is on the other end and the message's first words. A tap opens
-/// the whole message under it, in place, hanging from a rail; in the chat it ends with the way into the thread.
+/// A message between the coordinator and a thread (design system 62), either side: one quiet line (which way, who is
+/// on the other end, the first words) that a tap opens in place to the whole message, at the line's size and hanging
+/// from a rail. The details are in docs/product/design/design_system/04_components_and_assets.md, Relays.
 struct RelayRow: View {
     @Environment(Nav.self) private var nav
     let id: String
@@ -72,7 +71,7 @@ struct RelayRow: View {
                 .font(.scaled(size: Theme.mac ? 11 : 13, weight: .semibold))
                 .rotationEffect(.degrees(open ? 90 : 0))
         }
-        .font(.scaled(size: Theme.mac ? 13 : 16))
+        .font(.scaled(size: Relay.size))
         .foregroundStyle(Theme.text3)
         .frame(minHeight: 28)
         .contentShape(Rectangle())
@@ -80,7 +79,7 @@ struct RelayRow: View {
 
     private var message: some View {
         VStack(alignment: .leading, spacing: 10) {
-            ProseText(text: text, project: project)
+            ProseText(text: text, project: project, size: Relay.size)
             if !thread.isEmpty {
                 Button {
                     nav.open(.thread(thread))
@@ -89,7 +88,7 @@ struct RelayRow: View {
                         Text("Open thread")
                         Image(systemName: "chevron.right").font(.scaled(size: Theme.mac ? 10 : 12, weight: .semibold))
                     }
-                    .font(.scaled(size: Theme.mac ? 13 : 16, weight: .semibold))
+                    .font(.scaled(size: Relay.size, weight: .semibold))
                     .foregroundStyle(Theme.text2)
                     .frame(minHeight: 28)
                     .contentShape(Rectangle())
@@ -113,6 +112,8 @@ struct RelayRow: View {
 enum Relay {
     /// The round mark that says which way the message went.
     static var mark: CGFloat { Theme.mac ? 18 : 22 }
+    /// The line's size, and the open message's.
+    static var size: CGFloat { Theme.mac ? 13 : 16 }
 
     private static var marks: Regex<Substring> { /[*_`#>]+/ }
 

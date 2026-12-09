@@ -70,10 +70,13 @@ and on a project row.
 - **Relays** (design system 62, contract 19). A message between the coordinator and a thread is one quiet line on
   each side: a round mark with an arrow (up and right for sent, down and left for received), "Sent to **Fix
   currency**" in the chat, "From **the coordinator**" and "Sent to **the coordinator**" in a thread, then the
-  message's first words and a chevron. A tap opens the whole message under the line, as Markdown, hanging from a
-  rail under the mark; in the chat it ends with "Open thread". The line itself never moves when it opens, and an
-  open row stays open when it scrolls away and back (`RelayFolds`). Swift: `Feed/Relay.swift`; web:
-  `feed/Relay.tsx` (a native `details`).
+  message's first words and a chevron, 16 on iPhone and iPad, 13 on the Mac and the web. A tap opens the whole
+  message under the line, as Markdown at the line's size (with 2 between lines on iPhone, 4 on the Mac, 18 px lines
+  on the web), hanging from a rail under the mark: it is quoted, so it never stands as tall as the chat around it.
+  "Open thread" ends it in the chat, at the same size in semibold. In the apps the Text size setting scales the line
+  and the message together. The line itself never moves when it opens, and an open row stays open when it scrolls
+  away and back (`RelayFolds`). Swift: `Feed/Relay.swift` (`Relay.size`); web: `feed/Relay.tsx` (a native
+  `details`) and `.relay-body` in `markdown.css`.
 - **Presence** (design system 63). Nothing in the apps spins and nothing says "Thinking". What an agent is doing is
   three dots in a soft capsule at the end of its turn, the same height and place in every state, so the feed never
   moves. Thinking is the dots alone, lifting one after another. Words join them only when they say something the dots

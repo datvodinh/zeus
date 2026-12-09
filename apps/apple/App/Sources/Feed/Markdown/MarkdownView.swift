@@ -73,7 +73,7 @@ struct MarkdownStack: View {
     private func words(_ t: String) -> some View {
         Group {
             if let project {
-                NamedText(text: t, project: project)
+                NamedText(text: t, project: project, size: size)
             } else {
                 InlineMarkdown.text(t, size: size).textRenderer(TagRenderer())
             }

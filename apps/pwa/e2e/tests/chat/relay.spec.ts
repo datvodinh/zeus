@@ -64,9 +64,15 @@ test("relays: the chat and the thread each show their side, folded, and open to 
   await expect(url).toHaveAttribute("href", "https://rates.example.test:8443/setup");
   await expect(url.locator("code")).toHaveText("https://rates.example.test:8443/setup");
   // The thread's own post still reads in the chat under its name.
-  await expect(
-    app.getByTestId("thread-post").filter({ hasText: "Rates applied, the export is running." }),
-  ).toBeVisible({ timeout: 60_000 });
+  const post = app.getByTestId("thread-post").filter({ hasText: "Rates applied, the export is running." });
+  await expect(post).toBeVisible({ timeout: 60_000 });
+  // The open message is quoted: the line's size, under the chat's.
+  const size = (l: typeof body) => l.evaluate((e) => getComputedStyle(e).fontSize);
+  const words = body.locator(".ctext");
+  expect(await size(words)).toBe(await size(sent.locator("summary")));
+  expect(Number.parseFloat(await size(words))).toBeLessThan(
+    Number.parseFloat(await size(post.locator(".ctext"))),
+  );
 
   const dir = process.env.SHOTS;
   if (dir) await app.screenshot({ path: `${dir}/relay-chat.png` });

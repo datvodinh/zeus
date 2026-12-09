@@ -59,10 +59,11 @@ enum InlineMarkdown {
 struct ProseText: View {
     let text: String
     let project: String
+    var size: CGFloat = Theme.chatSize
 
     var body: some View {
         if MarkdownBlocks.has(text) {
-            MarkdownView(text: text, project: project)
+            MarkdownView(text: text, project: project, size: size)
                 .fixedSize(horizontal: false, vertical: true)
                 #if os(macOS)
                     .textSelection(.enabled)
@@ -73,8 +74,8 @@ struct ProseText: View {
     }
 
     private var plain: some View {
-        NamedText(text: text, project: project)
-            .font(Theme.F.chat)
+        NamedText(text: text, project: project, size: size)
+            .font(.scaled(size: size))
             .lineSpacing(Theme.mac ? 4 : 2)
             .foregroundStyle(Theme.text)
             .tint(Theme.text)
@@ -93,6 +94,7 @@ struct NamedText: View {
     @Environment(\.gitPlace) private var place
     let text: String
     let project: String
+    var size: CGFloat = Theme.chatSize
 
     var body: some View {
         if Names.may(text) {
@@ -100,11 +102,11 @@ struct NamedText: View {
             let states =
                 text.contains("](thread:")
                 ? Dictionary(client.threads(project).map { ($0.id, $0.state) }, uniquingKeysWith: { a, _ in a }) : [:]
-            Self.build(text, states: states, pulls: place.pulls)
+            Self.build(text, states: states, pulls: place.pulls, size: size)
                 .textRenderer(TagRenderer())
                 .environment(\.openURL, OpenURLAction { open($0) })
         } else {
-            InlineMarkdown.text(text).textRenderer(TagRenderer())
+            InlineMarkdown.text(text, size: size).textRenderer(TagRenderer())
         }
     }
 
@@ -120,11 +122,11 @@ struct NamedText: View {
         return .systemAction
     }
 
-    static func build(_ text: String, states: [String: String], pulls: [PullVm]) -> Text {
+    static func build(_ text: String, states: [String: String], pulls: [PullVm], size: CGFloat = Theme.chatSize) -> Text {
         var out = Text(verbatim: "")
         for (n, piece) in Names.pieces(text, pulls: pulls).enumerated() {
             switch piece {
-            case .words(let s): out = Text("\(out)\(InlineMarkdown.text(s))")
+            case .words(let s): out = Text("\(out)\(InlineMarkdown.text(s, size: size))")
             case .thread(let id, let title): out = Text("\(out)\(chip(title, id: id, state: states[id] ?? "", n: n))")
             case .pull(let repo, let number):
                 let state = pulls.first { $0.repo == repo && $0.number == number }?.state ?? ""
