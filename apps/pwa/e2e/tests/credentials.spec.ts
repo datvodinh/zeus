@@ -6,7 +6,6 @@ async function addKey(app: import("@playwright/test").Page) {
   const sheet = app.getByTestId("add-credential-sheet");
   // A model's key is never kept here: it stays on its worker.
   await expect(app.getByTestId("type-api_key")).toHaveCount(0);
-  await sheet.getByRole("tab", { name: "Dev" }).click();
   await app.getByTestId("type-env_var").click();
   await app.getByTestId("sheet-primary").click();
   await app.getByTestId("cred-name").fill("stripe/deploy-key");
@@ -90,7 +89,6 @@ test("a connection: what it is for and several values, each a variable; edit kee
   await app.goto(`${broker.url}/machines/credentials`);
   await app.getByTestId("add-credential").click();
   const sheet = app.getByTestId("add-credential-sheet");
-  await sheet.getByRole("tab", { name: "Dev" }).click();
   // A connection is what the sheet offers first.
   await app.getByTestId("sheet-primary").click();
   await app.getByTestId("cred-name").fill("stripe");
@@ -115,7 +113,7 @@ test("a connection: what it is for and several values, each a variable; edit kee
   await expect(app.getByTestId("toast")).toContainText("Connection saved");
 
   const d = app.getByTestId("credential-detail");
-  await expect(d).toContainText("Connection · Dev");
+  await expect(d).toContainText("Connection");
   await expect(app.getByTestId("conn-about")).toContainText(
     "Stripe, the payment provider: refunds in test mode.",
   );

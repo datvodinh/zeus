@@ -12,10 +12,10 @@ test("a thread set to Ask holds messages from other threads in the Inbox, under 
 
   await startThread(app, broker, p, "start: export");
   const target = new URL(app.url()).pathname.split("/").at(-1) ?? "";
-  // Details: the thread inherits Accept from Dev; set it to Ask for this thread only.
+  // Details: the thread inherits Accept from Settings; set it to Ask for this thread only.
   await openDetails(app);
   const inbound = app.getByTestId("details").getByTestId("inbound");
-  await expect(inbound.locator("option:checked")).toHaveText("Accept · Dev");
+  await expect(inbound.locator("option:checked")).toHaveText("Accept · Default");
   await inbound.selectOption("ask");
   await expect(inbound).toHaveValue("ask");
   // The select shows the choice before the broker has it: leaving the page at once could drop the save, and the

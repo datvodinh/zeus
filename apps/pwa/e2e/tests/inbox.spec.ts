@@ -22,7 +22,7 @@ test("a push to main confirms: Allow and Don't allow in the thread, the Inbox ro
   await expect(app.getByTestId("inbox-question")).toContainText("git push origin main");
   await row.click();
   const d = app.getByTestId("approval-detail");
-  await expect(d.getByTestId("action-hero")).toContainText("Development");
+  await expect(d.getByTestId("action-hero")).toContainText("Claude Code");
   await expect(d.getByTestId("action-hero")).toContainText("git push origin main");
   await expect(d.getByTestId("action-hero")).toContainText("Push the branch");
 
@@ -67,23 +67,6 @@ test("Don't allow from the thread folds the Inbox row; a push to main can't be a
     "git push origin main",
   );
   await expect(app.getByTestId("always-allow")).toHaveCount(0);
-});
-
-test("a push is approved with Approve, and no passkey is asked", async ({ app, broker }) => {
-  const p = await broker.project("Payments");
-  await broker.coordinator(coordinator);
-  await broker.machine("linux-02", worker);
-  await startThread(app, broker, p, "start: push to main");
-  await app.goto(`${broker.url}/inbox`);
-  await expect(app.getByTestId("inbox-question")).toContainText("Payments · start: push to main");
-  await app.getByTestId("inbox-row").first().click();
-  await expect(app.getByTestId("hold-to-approve")).toHaveCount(0);
-  await app.getByTestId("approve").click();
-  await expect(app.getByTestId("inbox-row")).toHaveCount(0);
-  await expect(app.getByTestId("inbox-badge")).toHaveCount(0, { timeout: 15_000 });
-  await app.goto(`${broker.url}/p/${p}`);
-  await app.getByTestId("thread-chip").first().click();
-  await expect(app.getByTestId("agent-text").last()).toHaveText("Pushed.", { timeout: 30_000 });
 });
 
 test("Sign In: a computer's ChatGPT code with Open, gone once you sign in", async ({ app, broker }) => {

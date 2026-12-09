@@ -37,7 +37,7 @@ const worker = JSON.stringify({
   ],
 });
 
-test("capability node: dev calls run on their own, the node card and detail list its commands and calls", async ({
+test("capability node: a read runs on its own, a write asks, the node card and detail list its commands and calls", async ({
   app,
   broker,
 }) => {
@@ -46,13 +46,15 @@ test("capability node: dev calls run on their own, the node card and detail list
   await broker.machine("dev-box", worker);
   const node = await broker.machine("orders-db", '{"rules":[]}', [], false, [], [], commands);
 
-  // A read and a write on Dev run without asking; only production writes confirm.
+  // A read runs without asking; a write asks every time, with the call on the card.
   await startThread(app, broker, p, "start: read orders");
   await expect(app.getByTestId("agent-text").last()).toHaveText("Two failed orders.");
   await startThread(app, broker, p, "start: refund");
-  await expect(app.getByTestId("agent-text").last()).toHaveText("Refunded.");
-  await expect(app.getByTestId("question")).toHaveCount(0);
-  await expect(app.getByTestId("inbox-badge")).toHaveCount(0);
+  const panel = app.getByTestId("pane").getByTestId("question");
+  await expect(panel).toContainText("refund_order");
+  await panel.getByTestId("question-option").first().click();
+  await expect(app.getByTestId("agent-text").last()).toHaveText("Refunded.", { timeout: 30_000 });
+  await expect(app.getByTestId("inbox-badge")).toHaveCount(0, { timeout: 15_000 });
 
   // Machines: the node keeps a card with its command count and a Node pill instead of a screen.
   await app.goto(`${broker.url}/workers`);
@@ -62,7 +64,7 @@ test("capability node: dev calls run on their own, the node card and detail list
   await expect(card).toContainText("Idle");
   await card.click();
   await expect(app).toHaveURL(new RegExp(`/machines/${node}$`));
-  await expect(app.locator(".tbar").first()).toContainText("Node · Dev");
+  await expect(app.locator(".tbar").first()).toContainText("Node · Idle");
   const nd = app.getByTestId("node-detail");
   const cmds = nd.getByTestId("node-command");
   await expect(cmds).toHaveCount(3);
