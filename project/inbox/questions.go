@@ -105,9 +105,6 @@ func (s *Service) AnswerQuestion(ctx context.Context, who who.Identity, ans *pb.
 		return err
 	}
 	allow := q.From == "policy" && len(ans.Answers) > 0 && len(ans.Answers[0].Chosen) == 1 && ans.Answers[0].Chosen[0] == 0
-	if allow && q.Env == "prod" && !s.auth.SteppedUp(ctx, who) {
-		return wire.Errf("forbidden", "confirm with your passkey to allow this on production")
-	}
 	from := ans.From
 	switch from {
 	case "chat", "inbox", "thread":
@@ -303,7 +300,7 @@ func (s *Service) confirmQuestion(ctx context.Context, ap *pb.Approval, runID st
 	}
 	q := &pb.Question{
 		Id: ap.Question, Project: ap.Project, ProjectName: ap.ProjectName, Thread: ap.Thread, ThreadTitle: ap.ThreadTitle, From: "policy",
-		Action: ap.Action, Detail: ap.Detail, Env: ap.Env, AllowText: true,
+		Action: ap.Action, Detail: ap.Detail, AllowText: true,
 		Items: []*pb.QuestionItem{{Prompt: prompt, Recommended: -1, Options: []*pb.QuestionOption{
 			{Label: "Allow", Detail: "Run it once"}, {Label: "Don't allow", Detail: "The agent stops this step and says what it needs"},
 		}}},

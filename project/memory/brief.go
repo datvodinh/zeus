@@ -22,9 +22,6 @@ func (s *Service) Brief(ctx context.Context, project string, t *store.Thread, wi
 	all, _ := s.q.ListMemory(ctx, store.ListMemoryParams{Project: project, Lim: 2000})
 	var rules, commits, know, proposed []store.MemoryEntry
 	for _, e := range all {
-		if !s.Visible(e, t) {
-			continue
-		}
 		switch {
 		case e.Status == "proposed":
 			if t == nil || e.ThreadID == t.ID {

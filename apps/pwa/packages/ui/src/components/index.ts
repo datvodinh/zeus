@@ -30,7 +30,6 @@ export * from "./code/CodeBlock.tsx";
 export * from "./code/RunLog.tsx";
 export * from "./code/RunRow.tsx";
 export * from "./inbox/ActionHero.tsx";
-export * from "./inbox/HoldButton.tsx";
 export * from "./inbox/InboxGroup.tsx";
 export * from "./inbox/InboxRow.tsx";
 export * from "./lists/Cell.tsx";

@@ -20,8 +20,6 @@ func (h memoryHost) Wake(ctx context.Context, project, kind, id, subject, body s
 
 func (h memoryHost) TimeZone(ctx context.Context) *time.Location { return h.s.workspaceTZ(ctx) }
 
-func (h memoryHost) Env(t store.Thread) string { return envOf(t) }
-
 func (h memoryHost) VisibleTo(ctx context.Context, from, to store.Thread) bool {
 	return h.s.Sessions.VisibleTo(ctx, from, to)
 }

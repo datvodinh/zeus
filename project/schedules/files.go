@@ -34,7 +34,6 @@ type file struct {
 	Goal     string   `yaml:"goal,omitempty"`
 	Run      string   `yaml:"run,omitempty"`
 	Runtime  string   `yaml:"runtime,omitempty"`
-	Env      string   `yaml:"env,omitempty"`
 	Machine  string   `yaml:"machine,omitempty"`
 	Timeout  int32    `yaml:"timeout,omitempty"`
 	Retries  *int32   `yaml:"retries,omitempty"`
@@ -52,7 +51,7 @@ type file struct {
 func render(sc *pb.Schedule) []byte {
 	f := file{
 		ID: sc.Id, Name: sc.Name, Kind: sc.Kind, Cron: sc.Cron, Every: sc.Every, Tz: sc.Tz, Goal: sc.Goal, Run: sc.Run,
-		Runtime: sc.Runtime, Env: sc.Env, Machine: sc.Machine, Timeout: sc.TimeoutS, Retries: &sc.Retries, Overlap: sc.Overlap,
+		Runtime: sc.Runtime, Machine: sc.Machine, Timeout: sc.TimeoutS, Retries: &sc.Retries, Overlap: sc.Overlap,
 		Catchup: sc.Catchup, Notify: sc.Notify, Secrets: sc.Secrets, Egress: sc.Egress, Commands: sc.Commands, By: sc.CreatedBy,
 	}
 	if sc.AtMs > 0 {
@@ -72,7 +71,7 @@ func parse(body []byte) (*pb.Schedule, error) {
 	}
 	sc := &pb.Schedule{
 		Id: f.ID, Name: f.Name, Kind: f.Kind, Cron: f.Cron, Every: f.Every, Tz: f.Tz, Goal: f.Goal, Run: f.Run, Runtime: f.Runtime,
-		Env: f.Env, Machine: f.Machine, TimeoutS: f.Timeout, Overlap: f.Overlap, Catchup: f.Catchup, Notify: f.Notify,
+		Machine: f.Machine, TimeoutS: f.Timeout, Overlap: f.Overlap, Catchup: f.Catchup, Notify: f.Notify,
 		Secrets: f.Secrets, Egress: f.Egress, Commands: f.Commands, State: f.State,
 	}
 	if f.Retries != nil {

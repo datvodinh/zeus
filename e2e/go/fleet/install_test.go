@@ -58,7 +58,7 @@ func TestInstallScriptPairsAComputer(t *testing.T) {
 	}
 
 	// 2. Run the printed command, with curl's output piped into sh exactly as on the pairing screen.
-	sc := app.Do(&pb.Request_SetupCodeCreate{SetupCodeCreate: &pb.SetupCodeCreate{Name: "new-laptop", Role: "code", Env: "dev"}}).GetSetupCode()
+	sc := app.Do(&pb.Request_SetupCodeCreate{SetupCodeCreate: &pb.SetupCodeCreate{Name: "new-laptop", Role: "code"}}).GetSetupCode()
 	if !strings.HasPrefix(sc.Command, "curl -fsSL "+b.URL+"/v1/install.sh | sh -s -- ") {
 		t.Fatalf("pairing command %q", sc.Command)
 	}

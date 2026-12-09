@@ -31,7 +31,6 @@ export function NewScheduleSheet({
   const [day, setDay] = useState("1");
   const [every, setEvery] = useState("15m");
   const [cron, setCron] = useState("0 8 * * *");
-  const [env, setEnv] = useState("dev");
   const [machine, setMachine] = useState("");
   const [timeout, setTimeout_] = useState("600");
   const [notify, setNotify] = useState("on_failure");
@@ -61,7 +60,6 @@ export function NewScheduleSheet({
             cron: when === "every" ? "" : cronOf(),
             every: when === "every" ? every : "",
             tz: Intl.DateTimeFormat().resolvedOptions().timeZone,
-            env,
             machine,
             timeoutS: Number(timeout),
             notify,
@@ -183,22 +181,6 @@ export function NewScheduleSheet({
           )}
         </Grp>
         <Grp>
-          <MCell
-            label="Environment"
-            right={
-              <Popup
-                label="Environment"
-                value={env}
-                onChange={setEnv}
-                options={[
-                  { value: "dev", label: "Dev" },
-                  { value: "staging", label: "Staging" },
-                  { value: "prod", label: "Prod" },
-                ]}
-                testId="schedule-env"
-              />
-            }
-          />
           <MCell
             label="Runs on"
             right={

@@ -30,7 +30,6 @@ export function RuleSheet({
     a.action === "shell" || a.action === "push" ? rulePattern(a.detail) : a.detail,
   );
   const [harness, setHarness] = useState(a.harness);
-  const [env, setEnv] = useState(a.env === "staging" ? "staging" : "dev");
   const [days, setDays] = useState("30");
   const [err, setErr] = useState("");
   return (
@@ -58,20 +57,6 @@ export function RuleSheet({
           }
         />
         <MCell
-          label="Environment"
-          right={
-            <Popup
-              label="Environment"
-              value={env}
-              onChange={setEnv}
-              options={[
-                { value: "dev", label: "Dev" },
-                { value: "staging", label: "Staging" },
-              ]}
-            />
-          }
-        />
-        <MCell
           label="Expires"
           right={
             <Popup label="Expires" value={days} onChange={setDays} options={expiries} testId="rule-expires" />
@@ -94,7 +79,6 @@ export function RuleSheet({
                 pattern: pattern.trim(),
                 action: a.action,
                 harness,
-                env,
                 project: a.project,
                 expiresMs: days === "0" ? 0n : BigInt(Date.now() + Number(days) * 86400000),
                 createdBy: "",

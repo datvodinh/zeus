@@ -30,7 +30,7 @@ func TestTheControlSideHoldsNoModelCredential(t *testing.T) {
 	for _, c := range []*pb.CredentialSet{
 		{Kind: "api_key", Provider: "anthropic", Value: "sk-ant-e2e-rule-secret-0123456789"},
 		{Kind: "api_key", Provider: "openai", Value: "sk-proj-e2e-rule-secret-0123456789"},
-		{Kind: "api_key", Name: "google/api-key", Env: "dev", Value: "AIzaSyE2ERuleSecret0123456789abcdefghij"},
+		{Kind: "api_key", Name: "google/api-key", Value: "AIzaSyE2ERuleSecret0123456789abcdefghij"},
 		{Kind: "claude_token", Value: "sk-ant-oat01-e2e-rule-secret-0123456789"},
 	} {
 		if _, err := app.Try(&pb.Request_CredentialSet{CredentialSet: c}); err == nil || !strings.Contains(err.Error(), "bad_request") || !strings.Contains(err.Error(), refused) {
@@ -46,9 +46,9 @@ func TestTheControlSideHoldsNoModelCredential(t *testing.T) {
 
 	// Secrets of other kinds are stored as before. Two of them spell a model key variable.
 	const token, router, anthropic = "tok-e2e-deploy-0123456789", "sk-or-v1-e2e-rule-0123456789", "sk-ant-e2e-rule-named-0123456789"
-	app.Do(&pb.Request_CredentialSet{CredentialSet: &pb.CredentialSet{Kind: "secret", Name: "deploy/token", Env: "dev", Value: token}})
-	app.Do(&pb.Request_CredentialSet{CredentialSet: &pb.CredentialSet{Kind: "secret", Name: "openrouter/api-key", Env: "dev", Value: router}})
-	app.Do(&pb.Request_CredentialSet{CredentialSet: &pb.CredentialSet{Kind: "env_var", Name: "anthropic/api-key", Env: "dev", Value: anthropic}})
+	app.Do(&pb.Request_CredentialSet{CredentialSet: &pb.CredentialSet{Kind: "secret", Name: "deploy/token", Value: token}})
+	app.Do(&pb.Request_CredentialSet{CredentialSet: &pb.CredentialSet{Kind: "secret", Name: "openrouter/api-key", Value: router}})
+	app.Do(&pb.Request_CredentialSet{CredentialSet: &pb.CredentialSet{Kind: "env_var", Name: "anthropic/api-key", Value: anthropic}})
 
 	m := b.Pair(app, stack.MachineOpts{
 		Name: "worker", Role: "code",

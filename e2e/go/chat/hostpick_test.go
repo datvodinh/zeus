@@ -105,7 +105,7 @@ func TestChooseTheCoordinatorsComputer(t *testing.T) {
 	waitRow(t, app, pr.Id, "ready when linux-1 is back", func(p *pb.Project) bool { return p.CoordinatorState == "ready" })
 
 	// Move the project: the next turn runs on the new computer, and the two computers' rows trade the project.
-	upd := &pb.ProjectUpdate{Id: pr.Id, Name: pr.Name, Env: pr.Env, SessionVisibility: pr.SessionVisibility, CoordinatorMachine: cm.Id}
+	upd := &pb.ProjectUpdate{Id: pr.Id, Name: pr.Name, SessionVisibility: pr.SessionVisibility, CoordinatorMachine: cm.Id}
 	if moved := app.Do(&pb.Request_ProjectUpdate{ProjectUpdate: upd}).GetProject().GetProject(); moved.CoordinatorMachine != cm.Id || moved.CoordinatorState != "ready" {
 		t.Fatalf("after the move: %q %q", moved.CoordinatorMachine, moved.CoordinatorState)
 	}

@@ -36,9 +36,9 @@ const value = (label: string) =>
     ?.textContent;
 
 test.each([
-  [{ kind: "env_var", env: "prod", hint: "9f2c" }, "Environment variable · Prod · ••••9f2c"],
-  [{ kind: "github_token", env: "" }, "GitHub"],
-  [{ kind: "oauth", env: "staging" }, "oauth · Staging"],
+  [{ kind: "env_var", hint: "9f2c" }, "Environment variable · ••••9f2c"],
+  [{ kind: "github_token" }, "GitHub"],
+  [{ kind: "oauth" }, "oauth"],
 ])("the head of %j reads %s", (over, want) => {
   show(credential(over));
   expect(head()).toBe(want);
@@ -79,13 +79,11 @@ test("live leases show who holds them and the time left; expired ones are left o
 
 test("Revoke All Leases revokes without deleting, says so and reloads", async () => {
   const { client, onChanged, user } = show(
-    credential({ env: "prod", leases: [{ run: "r1", issuedMs: min(-1), expiresMs: min(5) }] }),
+    credential({ leases: [{ run: "r1", issuedMs: min(-1), expiresMs: min(5) }] }),
   );
   await user.click(screen.getByTestId("revoke-all"));
   await waitFor(() => expect(onChanged).toHaveBeenCalledTimes(1));
-  expect(client.sentOf("credentialRevoke")).toEqual([
-    { kind: "env_var", name: "NPM_TOKEN", env: "prod", delete: false },
-  ]);
+  expect(client.sentOf("credentialRevoke")).toEqual([{ kind: "env_var", name: "NPM_TOKEN", delete: false }]);
   expect(toast).toHaveBeenCalledWith("Leases revoked");
 });
 
@@ -107,7 +105,6 @@ test("Ask each time saves the flag and nothing else: no value, the same scope, h
   const c = credential({
     kind: "connection",
     name: "stripe",
-    env: "staging",
     provider: "stripe",
     machines: ["Studio"],
     agents: ["codex"],
@@ -126,7 +123,6 @@ test("Ask each time saves the flag and nothing else: no value, the same scope, h
     {
       kind: "connection",
       name: "stripe",
-      env: "staging",
       provider: "stripe",
       value: "",
       expiresMs: 0n,

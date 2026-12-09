@@ -12,7 +12,6 @@ type Needs struct {
 	Kind    string
 	OS      string
 	Apps    []string
-	Env     string
 	Repo    string
 	Secrets []string
 	Prefer  []string
@@ -26,7 +25,6 @@ type Machine struct {
 	ID        string
 	Name      string
 	Role      string
-	Env       string
 	OS        string
 	Apps      []string
 	Harnesses []string
@@ -84,8 +82,6 @@ func Place(req Request, machines []Machine) Decision {
 			reasons["offline"]++
 		case !roleFits(kind, m.Role):
 			reasons["role"]++
-		case n.Env != "" && m.Env != n.Env:
-			reasons["env"]++
 		case n.OS != "" && !strings.EqualFold(n.OS, m.OS):
 			reasons["os"]++
 		case !containsAll(m.Apps, n.Apps):
@@ -266,14 +262,10 @@ func paused(req Request, reasons map[string]int, noKey string) Decision {
 		d.Fix = "Add " + strings.Join(n.Secrets, ", ") + " in Connections"
 	case n.Kind == "capability":
 		d.Reason = "No capability node fits"
-		d.Fix = "Pair a capability node for " + n.Env
+		d.Fix = "Pair a capability node"
 	default:
 		d.Reason = "No " + what + " fits"
-		if n.Env != "" {
-			d.Fix = "Pair a " + what + " for " + n.Env
-		} else {
-			d.Fix = "Pair a " + what
-		}
+		d.Fix = "Pair a " + what
 	}
 	return d
 }

@@ -13,8 +13,8 @@ A `code` or `computer` machine can run coordinators too: any approved machine bu
 project's coordinator machine ([coordinator.md](coordinator.md#the-coordinator-machine)). In the apps the
 `coordinator` role is the "Runs Threads" switch turned off, in Add a Machine and on the machine's page.
 
-The role, name and environment (`dev`, `staging`, `prod`) come from the setup code you created. You can change the
-environment, which agents may run there and the role later (Machines > the machine, `machine.decide update`).
+The role and name come from the setup code you created. You can change which agents may run there and the role
+later (Machines > the machine, `machine.decide update`).
 `machine.decide` takes `role` (`computer`, `code` or `coordinator`) on approve and update; a capability node's role
 never changes. A machine that stops running threads keeps the coordinators it hosts and its runs move to your other
 machines; turned on again it takes threads at the next placement. Its tile on Machines shows the projects it hosts
@@ -35,10 +35,10 @@ instead of a screen.
    (`nohup`, log in `~/.local/state/daemon.log`; Windows: a hidden process). No admin rights are needed.
 3. The daemon pins the broker CA from the code's fingerprint, sends its public key and facts, proves the key, and
    waits (up to 15 minutes) while an "approve this computer" card sits in your Inbox. Approve it there, in the
-   Add a Machine sheet or from Machines, with its environment and agents. Details of the handshake: [security.md](security.md#machine-identity).
+   Add a Machine sheet or from Machines, with its agents. Details of the handshake: [security.md](security.md#machine-identity).
 4. A pairing that was cut off (the command stopped, the network dropped, the wait ran out) is finished by running
-   `daemon pair` again with a new code: the broker knows the computer by its key, keeps the name, role and
-   environment it first joined with, asks for the key proof again, and does not ask you twice if you already
+   `daemon pair` again with a new code: the broker knows the computer by its key, keeps the name and role it
+   first joined with, asks for the key proof again, and does not ask you twice if you already
    approved it. A computer you removed stays out until its key file is deleted.
 
 The install script does not register a service: the daemon does not restart after a reboot or logout until you start
@@ -247,7 +247,7 @@ sign-ins, model lists) goes through the same tunnel (`shared/seam/remote`).
 ## Capability nodes
 
 A node is a daemon with role `capability` and a commands file. It answers typed commands with its own credentials,
-so production secrets never leave the production machine.
+so the secrets it uses never leave that machine.
 
 ```json
 {

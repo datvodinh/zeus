@@ -7,4 +7,4 @@ export const kindName: Record<string, string> = {
   secret: "Secret",
 };
 
-export const keyOf = (c: { kind: string; name: string; env: string }) => `${c.kind}:${c.name}:${c.env}`;
+export const keyOf = (c: { kind: string; name: string }) => `${c.kind}:${c.name}`;

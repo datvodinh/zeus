@@ -65,7 +65,7 @@ func TestASecretGoesOnlyToTheComputerThatRuns(t *testing.T) {
 	coord := b.StartCoordinator(grantsCoord)
 	b.Pair(app, stack.MachineOpts{Name: "runner", Role: "code", HostScripts: true})
 	on, runner := machineNamed(t, app, stack.CoordinatorName), machineNamed(t, app, "runner")
-	app.Do(&pb.Request_CredentialSet{CredentialSet: &pb.CredentialSet{Kind: "secret", Name: "openrouter/api-key", Env: "dev", Value: grantSecret}})
+	app.Do(&pb.Request_CredentialSet{CredentialSet: &pb.CredentialSet{Kind: "secret", Name: "openrouter/api-key", Value: grantSecret}})
 	pr := app.Do(&pb.Request_ProjectCreate{ProjectCreate: &pb.ProjectCreate{Repository: stack.NewRepository("project"), MakeRepository: true, Name: "Ops", CoordinatorMachine: on.Id}}).GetProject().GetProject()
 	app.Subscribe("schedules:" + pr.Id)
 
@@ -112,17 +112,17 @@ func TestASecretGoesOnlyToTheComputerThatRuns(t *testing.T) {
 	rogueID := machineNamed(t, app, "rogue").Id
 	rogue.Proc.Stop()
 	raw := rogue.Raw(b)
-	if f := raw.Control(ask(raw, "leases.named", "", false, "secret", "openrouter/api-key", "dev")); f.ErrorCode != "forbidden" {
+	if f := raw.Control(ask(raw, "leases.named", "", false, "secret", "openrouter/api-key")); f.ErrorCode != "forbidden" {
 		t.Fatalf("a secret with no grant: %q %q %s", f.ErrorCode, f.ErrorMessage, f.Body)
 	}
 	// A grant signed for another secret does not fit this one.
-	wrong := ask(raw, "leases.named", rogueID, true, "secret", "other", "dev")
+	wrong := ask(raw, "leases.named", rogueID, true, "secret", "other")
 	wrong = bytes.Replace(wrong, []byte(`"other"`), []byte(`"openrouter/api-key"`), 1)
 	if f := raw.Control(wrong); f.ErrorCode != "forbidden" {
 		t.Fatalf("a grant for another secret: %q %q %s", f.ErrorCode, f.ErrorMessage, f.Body)
 	}
 	// With its own grant it gets a stand-in, never the value.
-	f := raw.Control(ask(raw, "leases.named", rogueID, true, "secret", "openrouter/api-key", "dev"))
+	f := raw.Control(ask(raw, "leases.named", rogueID, true, "secret", "openrouter/api-key"))
 	var got string
 	if f.ErrorCode != "" || json.Unmarshal(f.Body, &got) != nil || !strings.HasPrefix(got, "stand-in:") || bytes.Contains(f.Body, []byte(grantSecret)) {
 		t.Fatalf("a granted secret: %q %s", f.ErrorCode, f.Body)

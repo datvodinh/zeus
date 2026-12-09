@@ -3,7 +3,7 @@ import CoreFFI
 import DesignSystem
 import SwiftUI
 
-/// Inbox: the only place approvals happen. Groups Production, Staging, Sign In, Messages and Dev, Mail-style rows.
+/// Inbox: the only place approvals happen. Groups Sign In, Messages and Approvals, Mail-style rows.
 struct InboxScreen: View {
     @Environment(AppModel.self) private var model
     @Environment(Client.self) private var client
@@ -23,10 +23,7 @@ struct InboxScreen: View {
             .sorted { $0.createdMs > $1.createdMs }
         let messages = pending.filter { $0.action == "peer_message" }
         let asks = pending.filter { $0.action != "peer_message" }
-        let prod = asks.filter { $0.env == "prod" }
-        let staging = asks.filter { $0.env == "staging" }
-        let dev = asks.filter { $0.env != "prod" && $0.env != "staging" }
-        let ordered = prod + staging + messages + dev
+        let ordered = messages + asks
         Group {
             if nav.compact {
                 let questions = inbox.questions.filter { matches($0) }
@@ -47,8 +44,6 @@ struct InboxScreen: View {
                 HStack(spacing: 0) {
                     ScrollView {
                         LazyVStack(alignment: .leading, spacing: 0) {
-                            wideSection("Production", prod)
-                            wideSection("Staging", staging)
                             if !inbox.logins.isEmpty {
                                 head("Sign In")
                                 ForEach(inbox.logins) { l in
@@ -59,7 +54,7 @@ struct InboxScreen: View {
                                 }
                             }
                             wideSection("Messages", messages)
-                            wideSection("Dev", dev, approveAll: true)
+                            wideSection("Approvals", asks, approveAll: true)
                         }
                         .padding(.horizontal, 10)
                         .padding(.vertical, 6)
@@ -254,16 +249,14 @@ struct InboxRow: View {
     }
 }
 
-/// An iPhone Inbox row: a dark grouped cell with the meta and age, the action (21 pt semibold, or mono for a command),
-/// what it does, then Deny (glass) and Approve (white, with the Face ID glyph for production) side by side. A tap
-/// anywhere else opens the approval sheet. Once decided it cross-fades to its result line and stays until the rows
-/// collapse.
+/// An iPhone Inbox row: the meta and age, the action, what it does, then Deny (glass) and Approve (white) side by side.
+/// A tap anywhere else opens the approval sheet. Once decided it cross-fades to its result line and stays until the
+/// rows collapse.
 struct InboxCard: View {
     @Environment(AppModel.self) private var model
     @Environment(Nav.self) private var nav
     let approval: ApprovalVm
     var settled: String?
-    @State private var error = ""
 
     var body: some View {
         let a = approval
@@ -305,23 +298,13 @@ struct InboxCard: View {
                             Button("Deny") { Task { await Decide.deny(a, model: model) } }
                                 .buttonStyle(PillButtonStyle(kind: .glass, large: false, fill: true))
                                 .accessibilityIdentifier("row-deny")
-                            Button {
-                                Task { error = await Decide.approve(a, model: model) ?? "" }
-                            } label: {
-                                HStack(spacing: 6) {
-                                    if Decide.faceID(a, model: model) { Image(systemName: "faceid") }
-                                    Text(a.action == "peer_message" ? "Allow" : "Approve")
-                                }
-                            }
+                            Button(a.action == "peer_message" ? "Allow" : "Approve") { Decide.approve(a, model: model) }
                             .buttonStyle(PillButtonStyle(kind: .approve, large: false, fill: true))
                             .accessibilityIdentifier("row-approve")
                         }
                     }
                     .offlineDimmed()
                     .padding(.top, 10)
-                    if !error.isEmpty {
-                        Text(error).font(Theme.F.footnote).foregroundStyle(Theme.danger).accessibilityIdentifier("approve-error")
-                    }
                 }
                 .padding(.horizontal, 16)
                 .padding(.vertical, 14)

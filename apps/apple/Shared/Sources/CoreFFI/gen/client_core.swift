@@ -642,7 +642,6 @@ public struct ApprovalVm: Equatable, Hashable {
     public var thread: String
     public var threadTitle: String
     public var machine: String
-    public var env: String
     public var harness: String
     public var action: String
     public var detail: String
@@ -666,7 +665,7 @@ public struct ApprovalVm: Equatable, Hashable {
 
     // Default memberwise initializers are never public by default, so we
     // declare one manually.
-    public init(id: String, project: String, projectName: String, thread: String, threadTitle: String, machine: String, env: String, harness: String, action: String, detail: String, cwd: String, risk: String, why: String, createdMs: Int64, expiresMs: Int64, status: String, decidedBy: String, count: Int32, facts: [String], fromThread: String, fromTitle: String, nodeName: String, write: Bool, 
+    public init(id: String, project: String, projectName: String, thread: String, threadTitle: String, machine: String, harness: String, action: String, detail: String, cwd: String, risk: String, why: String, createdMs: Int64, expiresMs: Int64, status: String, decidedBy: String, count: Int32, facts: [String], fromThread: String, fromTitle: String, nodeName: String, write: Bool, 
         /**
          * The question that asks you about this step; the apps show that instead of the approval.
          */question: String) {
@@ -676,7 +675,6 @@ public struct ApprovalVm: Equatable, Hashable {
         self.thread = thread
         self.threadTitle = threadTitle
         self.machine = machine
-        self.env = env
         self.harness = harness
         self.action = action
         self.detail = detail
@@ -718,7 +716,6 @@ public struct FfiConverterTypeApprovalVm: FfiConverterRustBuffer {
                 thread: FfiConverterString.read(from: &buf), 
                 threadTitle: FfiConverterString.read(from: &buf), 
                 machine: FfiConverterString.read(from: &buf), 
-                env: FfiConverterString.read(from: &buf), 
                 harness: FfiConverterString.read(from: &buf), 
                 action: FfiConverterString.read(from: &buf), 
                 detail: FfiConverterString.read(from: &buf), 
@@ -746,7 +743,6 @@ public struct FfiConverterTypeApprovalVm: FfiConverterRustBuffer {
         FfiConverterString.write(value.thread, into: &buf)
         FfiConverterString.write(value.threadTitle, into: &buf)
         FfiConverterString.write(value.machine, into: &buf)
-        FfiConverterString.write(value.env, into: &buf)
         FfiConverterString.write(value.harness, into: &buf)
         FfiConverterString.write(value.action, into: &buf)
         FfiConverterString.write(value.detail, into: &buf)
@@ -1497,7 +1493,6 @@ public struct MachineVm: Equatable, Hashable {
     public var id: String
     public var name: String
     public var role: String
-    public var env: String
     public var os: String
     public var arch: String
     public var apps: [String]
@@ -1538,7 +1533,7 @@ public struct MachineVm: Equatable, Hashable {
 
     // Default memberwise initializers are never public by default, so we
     // declare one manually.
-    public init(id: String, name: String, role: String, env: String, os: String, arch: String, apps: [String], harnesses: [String], status: String, online: Bool, activity: String, lastSeenMs: Int64, 
+    public init(id: String, name: String, role: String, os: String, arch: String, apps: [String], harnesses: [String], status: String, online: Bool, activity: String, lastSeenMs: Int64, 
         /**
          * When its last run started or ended; 0 if it never ran one.
          */lastActiveMs: Int64, repos: [String], version: String, sandbox: Bool, hostScripts: Bool, commands: [CommandVm], 
@@ -1558,7 +1553,6 @@ public struct MachineVm: Equatable, Hashable {
         self.id = id
         self.name = name
         self.role = role
-        self.env = env
         self.os = os
         self.arch = arch
         self.apps = apps
@@ -1601,7 +1595,6 @@ public struct FfiConverterTypeMachineVm: FfiConverterRustBuffer {
                 id: FfiConverterString.read(from: &buf), 
                 name: FfiConverterString.read(from: &buf), 
                 role: FfiConverterString.read(from: &buf), 
-                env: FfiConverterString.read(from: &buf), 
                 os: FfiConverterString.read(from: &buf), 
                 arch: FfiConverterString.read(from: &buf), 
                 apps: FfiConverterSequenceString.read(from: &buf), 
@@ -1630,7 +1623,6 @@ public struct FfiConverterTypeMachineVm: FfiConverterRustBuffer {
         FfiConverterString.write(value.id, into: &buf)
         FfiConverterString.write(value.name, into: &buf)
         FfiConverterString.write(value.role, into: &buf)
-        FfiConverterString.write(value.env, into: &buf)
         FfiConverterString.write(value.os, into: &buf)
         FfiConverterString.write(value.arch, into: &buf)
         FfiConverterSequenceString.write(value.apps, into: &buf)
@@ -2115,7 +2107,6 @@ public struct QuestionVm: Equatable, Hashable {
      */
     public var action: String
     public var detail: String
-    public var env: String
     /**
      * open, answered or closed.
      */
@@ -2133,7 +2124,7 @@ public struct QuestionVm: Equatable, Hashable {
          */from: String, items: [QuestionItemVm], allowText: Bool, 
         /**
          * For a confirmation: what runs and the exact command or target.
-         */action: String, detail: String, env: String, 
+         */action: String, detail: String, 
         /**
          * open, answered or closed.
          */state: String, answers: [AnswerVm], answeredFrom: String, answeredBy: String, createdMs: Int64) {
@@ -2147,7 +2138,6 @@ public struct QuestionVm: Equatable, Hashable {
         self.allowText = allowText
         self.action = action
         self.detail = detail
-        self.env = env
         self.state = state
         self.answers = answers
         self.answeredFrom = answeredFrom
@@ -2181,7 +2171,6 @@ public struct FfiConverterTypeQuestionVm: FfiConverterRustBuffer {
                 allowText: FfiConverterBool.read(from: &buf), 
                 action: FfiConverterString.read(from: &buf), 
                 detail: FfiConverterString.read(from: &buf), 
-                env: FfiConverterString.read(from: &buf), 
                 state: FfiConverterString.read(from: &buf), 
                 answers: FfiConverterSequenceTypeAnswerVm.read(from: &buf), 
                 answeredFrom: FfiConverterString.read(from: &buf), 
@@ -2201,7 +2190,6 @@ public struct FfiConverterTypeQuestionVm: FfiConverterRustBuffer {
         FfiConverterBool.write(value.allowText, into: &buf)
         FfiConverterString.write(value.action, into: &buf)
         FfiConverterString.write(value.detail, into: &buf)
-        FfiConverterString.write(value.env, into: &buf)
         FfiConverterString.write(value.state, into: &buf)
         FfiConverterSequenceTypeAnswerVm.write(value.answers, into: &buf)
         FfiConverterString.write(value.answeredFrom, into: &buf)
@@ -2691,9 +2679,8 @@ public struct ThreadVm: Equatable, Hashable {
     public var createdMs: Int64
     public var updatedMs: Int64
     public var needsKind: String
-    public var needsEnv: String
     /**
-     * Messages from threads: accept | ask | refuse, or empty for the environment's setting.
+     * Messages from threads: accept | ask | refuse, or empty for the workspace's setting.
      */
     public var inbound: String
     /**
@@ -2714,9 +2701,9 @@ public struct ThreadVm: Equatable, Hashable {
     public init(id: String, project: String, title: String, goal: String, 
         /**
          * working | `needs_you` | `review_ready` | done | failed | paused
-         */state: String, reason: String, fix: String, latest: String, harness: String, provider: String, model: String, scheduleLabel: String, createdMs: Int64, updatedMs: Int64, needsKind: String, needsEnv: String, 
+         */state: String, reason: String, fix: String, latest: String, harness: String, provider: String, model: String, scheduleLabel: String, createdMs: Int64, updatedMs: Int64, needsKind: String, 
         /**
-         * Messages from threads: accept | ask | refuse, or empty for the environment's setting.
+         * Messages from threads: accept | ask | refuse, or empty for the workspace's setting.
          */inbound: String, 
         /**
          * A turn is running (the live dot); false between turns.
@@ -2739,7 +2726,6 @@ public struct ThreadVm: Equatable, Hashable {
         self.createdMs = createdMs
         self.updatedMs = updatedMs
         self.needsKind = needsKind
-        self.needsEnv = needsEnv
         self.inbound = inbound
         self.active = active
         self.signIn = signIn
@@ -2780,7 +2766,6 @@ public struct FfiConverterTypeThreadVm: FfiConverterRustBuffer {
                 createdMs: FfiConverterInt64.read(from: &buf), 
                 updatedMs: FfiConverterInt64.read(from: &buf), 
                 needsKind: FfiConverterString.read(from: &buf), 
-                needsEnv: FfiConverterString.read(from: &buf), 
                 inbound: FfiConverterString.read(from: &buf), 
                 active: FfiConverterBool.read(from: &buf), 
                 signIn: FfiConverterString.read(from: &buf), 
@@ -2807,7 +2792,6 @@ public struct FfiConverterTypeThreadVm: FfiConverterRustBuffer {
         FfiConverterInt64.write(value.createdMs, into: &buf)
         FfiConverterInt64.write(value.updatedMs, into: &buf)
         FfiConverterString.write(value.needsKind, into: &buf)
-        FfiConverterString.write(value.needsEnv, into: &buf)
         FfiConverterString.write(value.inbound, into: &buf)
         FfiConverterBool.write(value.active, into: &buf)
         FfiConverterString.write(value.signIn, into: &buf)

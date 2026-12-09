@@ -15,7 +15,7 @@ import { navigate } from "../../lib/router.ts";
 import { CredentialDetail } from "./CredentialDetail.tsx";
 import { keyOf, kindName } from "./credentials.ts";
 
-// Credentials: grouped by environment, detail with lease bars and scope, and the Add a Credential sheet.
+// Credentials: accounts, then the rest; detail with lease bars and scope, and the Add a Credential sheet.
 export function CredentialsScreen({ sel, adding = 0 }: { sel?: string; adding?: number }) {
   const creds = useLoad((c) => c.call("credentialList", {}, "credentials"), [sel]);
   const now = useNow(30000);
@@ -26,10 +26,8 @@ export function CredentialsScreen({ sel, adding = 0 }: { sel?: string; adding?: 
   const wide = useWide();
   const list = (creds.data?.credentials ?? []).filter((c) => c.name.toLowerCase().includes(q.toLowerCase()));
   const groups: [string, CredentialInfo[]][] = [
-    ["Accounts", list.filter((c) => !c.env)],
-    ["Dev", list.filter((c) => c.env === "dev")],
-    ["Staging", list.filter((c) => c.env === "staging")],
-    ["Prod", list.filter((c) => c.env === "prod")],
+    ["Accounts", list.filter((c) => c.kind === "github_token")],
+    ["Credentials", list.filter((c) => c.kind !== "github_token")],
   ];
   const cur = sel ? list.find((c) => keyOf(c) === sel) : wide ? list[0] : undefined;
   const toolbar = (
@@ -81,10 +79,10 @@ export function CredentialsScreen({ sel, adding = 0 }: { sel?: string; adding?: 
           )}
           {groups
             .filter(([, items]) => items.length)
-            .map(([env, items]) => (
-              <div key={env}>
+            .map(([head, items]) => (
+              <div key={head}>
                 <div className="mh" style={wide ? { padding: "12px 10px 4px", fontSize: 11 } : undefined}>
-                  {env}
+                  {head}
                 </div>
                 <div className={wide ? undefined : "mrows"}>
                   {items.map((c) => {

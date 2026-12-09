@@ -9,18 +9,7 @@ import (
 	pb "example.com/app/shared/gen/protocolv1"
 )
 
-// "start: <env> …" starts a code thread in that environment.
-const CoordEnvs = `{"rules":[
- {"match":["chat.message","start: stg"],"steps":[
-   {"mcp":"start_thread","args":{"title":"{{env.text}}","goal":"{{env.text}}","needs":{"kind":"code","env":"staging"}}}]},
- {"match":["chat.message","start: prod"],"steps":[
-   {"mcp":"start_thread","args":{"title":"{{env.text}}","goal":"{{env.text}}","needs":{"kind":"code","env":"prod"}}}]},
- {"match":["chat.message","start:"],"steps":[
-   {"mcp":"start_thread","args":{"title":"{{env.text}}","goal":"{{env.text}}","needs":{"kind":"code"}}}]},
- {"match":["New event"],"steps":[{"sleep_ms":1}]}
-]}`
-
-const WorkerEnvs = `{"rules":[
+const WorkerSteps = `{"rules":[
  {"match":["install"],"steps":[
    {"tool":"Bash","input":{"command":"npm install left-pad >/dev/null 2>&1; echo installed","description":"Install a package"}},
    {"text":"install step done"}]},

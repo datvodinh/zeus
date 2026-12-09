@@ -1,6 +1,6 @@
 // Package sessions is the session protocol: every thread is a session other threads in the project can find,
-// message, spawn and wait on. The broker filters what each one sees, stamps the trust label, applies the environment
-// rules and the loop limits, and keeps every message once.
+// message, spawn and wait on. The broker filters what each one sees, stamps the trust label, applies the inbound
+// setting and the loop limits, and keeps every message once.
 package sessions
 
 import (
@@ -81,13 +81,6 @@ const (
 	historyCut     = 4000
 )
 
-func EnvOf(t store.Thread) string {
-	if e := threads.NeedsFromJSON(t.Needs).Env; e != "" {
-		return e
-	}
-	return "dev"
-}
-
 func (s *Service) status(_ context.Context, t store.Thread) string {
 	switch {
 	case t.State == "needs_you":
@@ -103,13 +96,12 @@ func (s *Service) status(_ context.Context, t store.Thread) string {
 	}
 }
 
-// inboundOf is the thread's "Messages from threads": its own setting, else its environment's (accept by default).
+// inboundOf is the thread's "Messages from threads": its own setting, else Settings' (accept by default).
 func (s *Service) inboundOf(ctx context.Context, t store.Thread) string {
 	if t.Inbound != "" {
 		return t.Inbound
 	}
-	env := EnvOf(t)
-	if v := s.host.Settings(ctx).EnvInbound[env]; v != "" {
+	if v := s.host.Settings(ctx).GetInbound(); v != "" {
 		return v
 	}
 	return "accept"
@@ -159,24 +151,16 @@ func (s *Service) ancestors(ctx context.Context, t store.Thread) []string {
 	return out
 }
 
-// VisibleTo: may thread from see thread to? Per project: tree (its own spawns and its parents), env (same
-// environment, the default) or project.
+// VisibleTo: may thread from see thread to? Per project: tree (its own spawns and its parents) or project (the
+// default).
 func (s *Service) VisibleTo(ctx context.Context, from, to store.Thread) bool {
 	if from.ProjectID != to.ProjectID || from.ID == to.ID {
 		return false
 	}
-	mode := "env"
-	if pr, err := s.q.GetProject(ctx, from.ProjectID); err == nil && pr.SessionVisibility != "" {
-		mode = pr.SessionVisibility
-	}
-	switch mode {
-	case "project":
-		return true
-	case "tree":
+	if pr, err := s.q.GetProject(ctx, from.ProjectID); err == nil && pr.SessionVisibility == "tree" {
 		return slices.Contains(s.ancestors(ctx, to), from.ID) || slices.Contains(s.ancestors(ctx, from), to.ID)
-	default:
-		return EnvOf(from) == EnvOf(to)
 	}
+	return true
 }
 
 // finished: resolved or failed, whatever its process is doing. A message to it is kept and shown, not woken on.
@@ -188,7 +172,7 @@ func (s *Service) finished(_ context.Context, t store.Thread) bool {
 func (s *Service) card(ctx context.Context, t store.Thread) map[string]any {
 	n := threads.NeedsFromJSON(t.Needs)
 	card := map[string]any{
-		"id": t.ID, "name": t.Title, "kind": n.Kind, "env": EnvOf(t), "thread": t.ID, "goal": t.Goal,
+		"id": t.ID, "name": t.Title, "kind": n.Kind, "thread": t.ID, "goal": t.Goal,
 		"status": s.status(ctx, t), "updated_at": t.UpdatedAt.Time.UTC().Format(time.RFC3339),
 	}
 	if t.State == "paused" {

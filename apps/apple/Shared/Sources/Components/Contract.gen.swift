@@ -12,7 +12,6 @@ public enum ComponentName: String, CaseIterable, Sendable {
     case fileChip = "FileChip"
     case glassButton = "GlassButton"
     case glassCapsule = "GlassCapsule"
-    case holdButton = "HoldButton"
     case inboxGroup = "InboxGroup"
     case inboxRow = "InboxRow"
     case jumpCapsule = "JumpCapsule"

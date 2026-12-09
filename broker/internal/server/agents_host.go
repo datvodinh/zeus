@@ -4,10 +4,10 @@ import (
 	"context"
 	"slices"
 
-	pb "example.com/app/shared/gen/protocolv1"
 	"example.com/app/shared/common/tunnel"
 	"example.com/app/shared/computers"
 	"example.com/app/shared/db/gen/store"
+	pb "example.com/app/shared/gen/protocolv1"
 )
 
 // credentialsHost is what the credentials package may use from the rest of the broker.

@@ -74,10 +74,6 @@ func (s *Machines) SetupCode(ctx context.Context, req *pb.SetupCodeCreate) (*pb.
 	if role != "computer" && role != "code" && role != "capability" && role != computers.RoleCoordinator {
 		return nil, wire.Errf("bad_request", "role is computer, code, capability or coordinator")
 	}
-	env := req.Env
-	if env == "" {
-		env = "dev"
-	}
 	name := strings.TrimSpace(req.Name)
 	desc, err := checkedDescription(req.Description)
 	if err != nil {
@@ -86,7 +82,7 @@ func (s *Machines) SetupCode(ctx context.Context, req *pb.SetupCodeCreate) (*pb.
 	code := pairing.NewCode()
 	exp := time.Now().Add(10 * time.Minute)
 	if err := s.q.CreateSetupCode(ctx, store.CreateSetupCodeParams{
-		CodeHash: pairing.HashCode(code), Name: name, Role: role, Env: env, ExpiresAt: pgval.Tsz(exp), Description: desc,
+		CodeHash: pairing.HashCode(code), Name: name, Role: role, ExpiresAt: pgval.Tsz(exp), Description: desc,
 	}); err != nil {
 		return nil, err
 	}
@@ -175,17 +171,11 @@ func (s *Machines) Repos(ctx context.Context) (*pb.Repos, error) {
 	return out, nil
 }
 
-// Scope sets a machine's environment and allowed agents (from Add a Machine or the machine's page).
-func (s *Machines) Scope(ctx context.Context, who string, id, env string, harnesses []string, hostScripts *bool) error {
+// Scope sets a machine's allowed agents (from Add a Machine or the machine's page).
+func (s *Machines) Scope(ctx context.Context, who string, id string, harnesses []string, hostScripts *bool) error {
 	m, err := s.q.GetMachine(ctx, id)
 	if err != nil {
 		return wire.Errf("not_found", "no such machine")
-	}
-	if env == "" {
-		env = m.Env
-	}
-	if !slices.Contains([]string{"dev", "staging", "prod"}, env) {
-		return wire.Errf("bad_request", "environment is dev, staging or prod")
 	}
 	allowed := m.Allowed
 	if harnesses != nil {
@@ -200,11 +190,11 @@ func (s *Machines) Scope(ctx context.Context, who string, id, env string, harnes
 		}
 		s.host.Audit(ctx, who, "machine.host_scripts", map[string]any{"machine": id, "on": *hostScripts})
 	}
-	m, err = s.q.SetMachineScope(ctx, store.SetMachineScopeParams{ID: id, Env: env, Allowed: txt.NonNil(allowed)})
+	m, err = s.q.SetMachineScope(ctx, store.SetMachineScopeParams{ID: id, Allowed: txt.NonNil(allowed)})
 	if err != nil {
 		return err
 	}
-	s.host.Audit(ctx, who, "machine.scope", map[string]string{"machine": id, "env": env, "agents": strings.Join(allowed, ",")})
+	s.host.Audit(ctx, who, "machine.scope", map[string]string{"machine": id, "agents": strings.Join(allowed, ",")})
 	s.host.Emit(ctx, eventlog.FleetStream, &pb.StreamEvent{Id: "machine:" + id, Kind: "computer.updated", Body: &pb.StreamEvent_Computer{Computer: &pb.ComputerChanged{Machine: s.View(ctx, m)}}})
 	go s.host.ReplacePaused(context.WithoutCancel(ctx))
 	return nil
@@ -220,7 +210,7 @@ func machinePB(m store.Machine, online bool, running int, lastRun pgtype.Timesta
 		}
 	}
 	return &pb.Machine{
-		Id: m.ID, Name: m.Name, Role: m.Role, Env: m.Env, Os: m.Os, Arch: m.Arch, Apps: f.Apps, Harnesses: allowedHarnesses(m, f.Harnesses),
+		Id: m.ID, Name: m.Name, Role: m.Role, Os: m.Os, Arch: m.Arch, Apps: f.Apps, Harnesses: allowedHarnesses(m, f.Harnesses),
 		Repos: f.Repos, Status: m.Status, Online: online, Activity: activity, LastSeenMs: pgval.Ms(m.LastSeen), Version: m.Version,
 		Sandbox: f.Sandbox, HostScripts: f.HostScripts, Commands: f.Commands, LastActiveMs: pgval.Ms(lastRun),
 		Screen:   &pb.MachineScreen{Sandbox: f.Desktops, Host: f.HostScreen, HostOn: f.HostShown(), AgentsOnHost: f.AgentsOnScreen()},

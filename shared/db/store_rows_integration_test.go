@@ -19,10 +19,10 @@ func TestASetupCodeIsRedeemedOnceAndNotAfterItRanOut(t *testing.T) {
 	t.Parallel()
 	q := store.New(dbtest.Pool(t))
 	good, old := []byte("hash-good"), []byte("hash-old")
-	if err := q.CreateSetupCode(ctx, store.CreateSetupCodeParams{CodeHash: good, Name: "mac", Role: "agent", Env: "dev", ExpiresAt: pgval.Tsz(time.Now().Add(time.Hour)), Description: "desk"}); err != nil {
+	if err := q.CreateSetupCode(ctx, store.CreateSetupCodeParams{CodeHash: good, Name: "mac", Role: "agent", ExpiresAt: pgval.Tsz(time.Now().Add(time.Hour)), Description: "desk"}); err != nil {
 		t.Fatal(err)
 	}
-	if err := q.CreateSetupCode(ctx, store.CreateSetupCodeParams{CodeHash: old, Name: "old", Role: "agent", Env: "dev", ExpiresAt: pgval.Tsz(time.Now().Add(-time.Second))}); err != nil {
+	if err := q.CreateSetupCode(ctx, store.CreateSetupCodeParams{CodeHash: old, Name: "old", Role: "agent", ExpiresAt: pgval.Tsz(time.Now().Add(-time.Second))}); err != nil {
 		t.Fatal(err)
 	}
 	code, err := q.RedeemSetupCode(ctx, good)
@@ -45,7 +45,7 @@ func TestASetupCodeIsRedeemedOnceAndNotAfterItRanOut(t *testing.T) {
 
 func machine(t *testing.T, q *store.Queries, id string, facts string) store.Machine {
 	t.Helper()
-	m, err := q.CreateMachine(ctx, store.CreateMachineParams{ID: id, Name: id, Role: "agent", Env: "dev", Os: "darwin", Arch: "arm64", Facts: []byte(facts), PublicKey: []byte("key-" + id)})
+	m, err := q.CreateMachine(ctx, store.CreateMachineParams{ID: id, Name: id, Role: "agent", Os: "darwin", Arch: "arm64", Facts: []byte(facts), PublicKey: []byte("key-" + id)})
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -38,8 +38,8 @@ func (c *control) got() string {
 	return strings.Join(c.calls, "\n")
 }
 
-func (c *control) Named(_ context.Context, kind, name, env string) (string, error) {
-	c.note("named %s %s %s", kind, name, env)
+func (c *control) Named(_ context.Context, kind, name string) (string, error) {
+	c.note("named %s %s", kind, name)
 	if name == "unset" {
 		return "", c.err
 	}

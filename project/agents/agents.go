@@ -10,11 +10,11 @@ import (
 
 	"google.golang.org/protobuf/encoding/protojson"
 
-	pb "example.com/app/shared/gen/protocolv1"
+	"example.com/app/project/policy"
 	"example.com/app/shared/common/ids"
 	"example.com/app/shared/common/wire"
 	"example.com/app/shared/db/gen/store"
-	"example.com/app/project/policy"
+	pb "example.com/app/shared/gen/protocolv1"
 )
 
 // Host is what agents needs from the rest of the broker.
@@ -119,21 +119,21 @@ const (
 	packageCmds = "npm install*|npm i *|npm ci*|pnpm install*|pnpm add *|yarn add *|pip install *|uv add *|uv sync*|cargo add *|cargo fetch*|go get *|go mod download*|brew install *|apt-get install *|apt install *"
 )
 
-// agentRules turns each agent's dev toggles into allow rules scoped to its harness.
+// agentRules turns each agent's toggles into allow rules scoped to its harness.
 func Rules(as []*pb.Agent) []policy.Rule {
 	var out []policy.Rule
 	for _, a := range as {
 		h := []string{a.Harness}
 		if a.AutoTests {
-			out = append(out, policy.Rule{Effect: policy.Allow, Env: []string{"dev"}, Action: []string{"shell"}, Cmd: testCmds, Harness: h, Note: "agent: tests and linters"})
+			out = append(out, policy.Rule{Effect: policy.Allow, Action: []string{"shell"}, Cmd: testCmds, Harness: h, Note: "agent: tests and linters"})
 		}
 		if a.AutoEdits {
 			out = append(out,
-				policy.Rule{Effect: policy.Allow, Env: []string{"dev"}, Action: []string{"file_write"}, Harness: h, Note: "agent: edit files"},
-				policy.Rule{Effect: policy.Allow, Env: []string{"dev"}, Action: []string{"shell", "push"}, Cmd: prCmds, Harness: h, Note: "agent: open PRs"})
+				policy.Rule{Effect: policy.Allow, Action: []string{"file_write"}, Harness: h, Note: "agent: edit files"},
+				policy.Rule{Effect: policy.Allow, Action: []string{"shell", "push"}, Cmd: prCmds, Harness: h, Note: "agent: open PRs"})
 		}
 		if a.AutoPackages {
-			out = append(out, policy.Rule{Effect: policy.Allow, Env: []string{"dev"}, Action: []string{"shell"}, Cmd: packageCmds, Harness: h, Note: "agent: install packages"})
+			out = append(out, policy.Rule{Effect: policy.Allow, Action: []string{"shell"}, Cmd: packageCmds, Harness: h, Note: "agent: install packages"})
 		}
 	}
 	return out

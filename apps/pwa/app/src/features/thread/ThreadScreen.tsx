@@ -19,7 +19,7 @@ import { useScreen } from "../../hooks/useScreen.ts";
 import { useStickToBottom } from "../../hooks/useStickToBottom.ts";
 import { useWide } from "../../hooks/useWide.ts";
 import { clock } from "../../lib/format.ts";
-import { envWord, harnessName, listedHarnesses, pickHarnesses } from "../../lib/names.ts";
+import { harnessName, listedHarnesses, pickHarnesses } from "../../lib/names.ts";
 import { holdQuote, useQuote } from "../../lib/quotes.ts";
 import { navigate } from "../../lib/router.ts";
 import { toast } from "../../lib/toast.ts";
@@ -56,8 +56,7 @@ function Details({ tv }: { tv: ThreadView }) {
   const settings = useLoad((c) => c.call("settingsGet", {}, "settings"), []);
   const t = tv.thread;
   if (!t) return null;
-  const env = t.needsEnv || "dev";
-  const inherited = settings.data?.envInbound[env] || (env === "prod" ? "ask" : "accept");
+  const inherited = settings.data?.inbound || "accept";
   const last = tv.runs.at(-1);
   const current = t.model || last?.model || "";
   const moved = tv.runs
@@ -101,7 +100,7 @@ function Details({ tv }: { tv: ThreadView }) {
                 .catch((e: Error) => toast(e.message))
             }
             options={[
-              { value: "", label: `${inboundWord[inherited] ?? inherited} · ${envWord[env] ?? env}` },
+              { value: "", label: `${inboundWord[inherited] ?? inherited} · Default` },
               ...["accept", "ask", "refuse"].map((v) => ({ value: v, label: inboundWord[v] ?? v })),
             ]}
             testId="inbound"

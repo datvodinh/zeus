@@ -2,7 +2,7 @@ import ClientKit
 import DesignSystem
 import SwiftUI
 
-/// Credentials grouped by environment; a list beside the detail on wide screens.
+/// Credentials, accounts first; a list beside the detail on wide screens.
 struct CredentialsScreen: View {
     @Environment(AppModel.self) private var model
     @Environment(Client.self) private var client
@@ -17,8 +17,7 @@ struct CredentialsScreen: View {
     var body: some View {
         let list = creds.filter { query.isEmpty || $0.name.localizedCaseInsensitiveContains(query) }
         let groups: [(String, [Credential])] = [
-            ("Accounts", list.filter { $0.env.isEmpty }), ("Dev", list.filter { $0.env == "dev" }),
-            ("Staging", list.filter { $0.env == "staging" }), ("Production", list.filter { $0.env == "prod" })
+            ("Accounts", list.filter { $0.kind == "github_token" }), ("Credentials", list.filter { $0.kind != "github_token" })
         ].filter { !$0.1.isEmpty }
         let wide = !nav.compact
         let failure = failed.map { cause in
@@ -97,11 +96,11 @@ struct CredentialsScreen: View {
         let label = HStack(spacing: 10) {
             VStack(alignment: .leading, spacing: 2) {
                 Text(c.name).font(Theme.mono(17)).lineLimit(1)
-                Text("\(kindName[c.kind] ?? c.kind) · \(c.env == "prod" ? "Asks every use" : live.isEmpty ? "Not in use" : left.isEmpty ? "Leased to \(live.count)" : left)")
+                Text("\(kindName[c.kind] ?? c.kind) · \(c.askEachTime ? "Asks every use" : live.isEmpty ? "Not in use" : left.isEmpty ? "Leased to \(live.count)" : left)")
                     .font(Theme.F.status).foregroundStyle(Theme.text2).lineLimit(1)
             }
             Spacer(minLength: 4)
-            if c.env == "prod" {
+            if c.askEachTime {
                 Image(systemName: "lock.fill").font(.scaled(size: 13)).foregroundStyle(Theme.text2).accessibilityLabel("Locked")
             }
             if nav.compact {
@@ -178,7 +177,7 @@ struct CredentialDetail: View {
                         VStack(alignment: .leading, spacing: 2) {
                             Text(c.name).font(.scaled(size: Theme.mac ? 15 : 20, weight: .semibold, design: .monospaced))
                             Text(
-                                ([kindName[c.kind] ?? c.kind, Fmt.envWord[c.env] ?? ""].filter { !$0.isEmpty }.joined(separator: " · "))
+                                (kindName[c.kind] ?? c.kind)
                                     + (c.hint.isEmpty ? "" : " · ••••\(c.hint)")
                             )
                             .font(Theme.F.footnote).foregroundStyle(Theme.text2)
@@ -249,7 +248,6 @@ struct CredentialDetail: View {
                 .with {
                     $0.kind = c.kind
                     $0.name = c.name
-                    $0.env = c.env
                 })) != nil
         {
             model.show("Leases revoked")
@@ -261,7 +259,6 @@ struct CredentialDetail: View {
         let req = Protocol_V1_CredentialSet.with {
             $0.kind = c.kind
             $0.name = c.name
-            $0.env = c.env
             $0.provider = c.provider
             $0.machines = machines
             $0.agents = agents
@@ -353,14 +350,13 @@ struct ScopeSheet: View {
     }
 }
 
-/// Add a Credential: type and environment, name and value, then who can lease it.
+/// Add a Credential: its type, name and value, then who can lease it.
 struct AddCredentialSheet: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
     var initialKind = "env_var"
     let saved: (String) -> Void
     @State private var step = 0
-    @State private var env = "dev"
     @State private var kind = ""
     @State private var name = ""
     @State private var value = ""
@@ -382,15 +378,6 @@ struct AddCredentialSheet: View {
                     .listRowBackground(Color.clear)
                 switch step {
                 case 0:
-                    Sec {
-                        Picker("Environment", selection: $env) {
-                            Text("Dev").tag("dev")
-                            Text("Staging").tag("staging")
-                            Text("Prod").tag("prod")
-                        }
-                        .pickerStyle(.segmented)
-                        .accessibilityIdentifier("cred-env")
-                    }
                     Sec("Type") {
                         ForEach(types, id: \.0) { t in
                             Button {
@@ -477,7 +464,6 @@ struct AddCredentialSheet: View {
         let req = Protocol_V1_CredentialSet.with {
             $0.kind = k
             $0.name = n
-            $0.env = env
             $0.value = k == "login" ? "\(user)\n\(value)" : value
             $0.machines = scope.machines
             $0.agents = scope.agents
@@ -488,7 +474,7 @@ struct AddCredentialSheet: View {
         do {
             try await client.send(.credentialSet(req))
             model.show("Credential saved")
-            saved("\(k):\(n):\(env)")
+            saved("\(k):\(n)")
         } catch {
             err = error.localizedDescription
         }

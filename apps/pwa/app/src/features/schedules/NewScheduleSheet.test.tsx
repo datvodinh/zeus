@@ -54,7 +54,6 @@ test("a daily script is sent with trimmed words, the cron of its time and the de
     cron: "0 8 * * *",
     every: "",
     tz: Intl.DateTimeFormat().resolvedOptions().timeZone,
-    env: "dev",
     machine: "",
     timeoutS: 600,
     notify: "on_failure",
@@ -135,17 +134,11 @@ test("environment, machine, timeout and notify are sent as picked; only approved
   const runsOn = screen.getByLabelText<HTMLSelectElement>("Runs on");
   expect([...runsOn.options].map((o) => o.textContent)).toEqual(["Any machine", "Studio"]);
   await user.selectOptions(runsOn, "Studio");
-  await user.selectOptions(screen.getByLabelText("Environment"), "prod");
   await user.selectOptions(screen.getByLabelText("Timeout"), "30 min");
   await user.selectOptions(screen.getByLabelText("Notify"), "Never");
   await user.click(screen.getByTestId("sheet-primary"));
   await vi.waitFor(() => expect(client.sentOf("scheduleSet")).toHaveLength(1));
-  expect(sentSchedule(client)).toMatchObject({
-    env: "prod",
-    machine: "Studio",
-    timeoutS: 1800,
-    notify: "never",
-  });
+  expect(sentSchedule(client)).toMatchObject({ machine: "Studio", timeoutS: 1800, notify: "never" });
 });
 
 test("a schedule that needs approval says where it waits", async () => {

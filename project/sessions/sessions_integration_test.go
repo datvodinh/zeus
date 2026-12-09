@@ -157,15 +157,13 @@ func TestSendDeliversAMessageOnceAndShowsItOnTheTarget(t *testing.T) {
 func TestSendRefusals(t *testing.T) {
 	w := newWorld(t)
 	w.Project(t, "p2", "Two")
-	a, b, refuses, prod := w.thread("A"), w.thread("B"), w.thread("Refuses"), w.thread("Prod")
+	a, b, refuses, other := w.thread("A"), w.thread("B"), w.thread("Refuses"), w.thread("Other")
 	elsewhere, err := w.Side.Hub.Start(context.Background(), threads.StartArgs{Project: "p2", Title: "Elsewhere", Goal: "g"})
 	if err != nil {
 		t.Fatal(err)
 	}
 	w.exec(`UPDATE threads SET inbound = 'refuse' WHERE id = $1`, refuses.ID)
 	w.exec(`UPDATE projects SET session_visibility = 'project' WHERE id = 'p1'`)
-	w.exec(`UPDATE threads SET needs = '{"env":"prod"}' WHERE id = $1`, prod.ID)
-	prod = w.get(prod.ID)
 	cases := []struct {
 		name string
 		from store.Thread
@@ -181,9 +179,6 @@ func TestSendRefusals(t *testing.T) {
 		{"itself", a, map[string]any{"to": a.ID, "text": "x"}, "not_found", ""},
 		{"another project's thread", a, map[string]any{"to": elsewhere.Id, "text": "x"}, "not_found", ""},
 		{"steering a thread it did not start", a, map[string]any{"to": b.ID, "text": "x", "mode": "steer"}, "forbidden", "steer"},
-		{"asking across environments", a, map[string]any{"to": prod.ID, "text": "x", "mode": "ask"}, "forbidden", "a dev thread may not ask a prod thread"},
-		{"notifying prod from dev", a, map[string]any{"to": prod.ID, "text": "x"}, "forbidden", "a dev thread may not notify a prod thread"},
-		{"asking dev from prod", prod, map[string]any{"to": a.ID, "text": "x", "mode": "ask"}, "forbidden", "a prod thread may not ask a dev thread"},
 		{"a thread that takes no messages", a, map[string]any{"to": refuses.ID, "text": "x"}, "forbidden", `"Refuses" does not take messages`},
 		{"a reply to a message that is not there", a, map[string]any{"to": b.ID, "text": "x", "reply_to": "pm_nope"}, "bad_request", "reply_to is not a message"},
 	}
@@ -196,8 +191,8 @@ func TestSendRefusals(t *testing.T) {
 	if n := w.count(`SELECT count(*) FROM peer_messages`); n != 0 {
 		t.Fatalf("%d messages were stored by refused sends", n)
 	}
-	if out := w.send(prod, map[string]any{"to": a.ID, "text": "deployed"}); out["status"] != "delivered" {
-		t.Errorf("prod notifying dev = %v, want it delivered", out)
+	if out := w.send(other, map[string]any{"to": a.ID, "text": "deployed"}); out["status"] != "delivered" {
+		t.Errorf("a thread notifying another = %v, want it delivered", out)
 	}
 }
 

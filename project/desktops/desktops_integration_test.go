@@ -41,7 +41,7 @@ func newStack(t *testing.T, online ...string) *stack {
 	}
 	for _, r := range rows {
 		_, err := pool.Exec(context.Background(),
-			`INSERT INTO machines (id, name, role, env, public_key, status, facts) VALUES ($1, $1, 'code', 'dev', convert_to($1, 'UTF8'), $2, $3)`, r.id, r.status, r.facts)
+			`INSERT INTO machines (id, name, role, public_key, status, facts) VALUES ($1, $1, 'code', convert_to($1, 'UTF8'), $2, $3)`, r.id, r.status, r.facts)
 		if err != nil {
 			t.Fatalf("seed machine %s: %v", r.id, err)
 		}

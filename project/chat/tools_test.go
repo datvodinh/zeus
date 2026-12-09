@@ -111,9 +111,9 @@ func TestCoordToolPassesOnAHostError(t *testing.T) {
 func TestCoordToolFleetDescribesEachComputer(t *testing.T) {
 	t.Parallel()
 	h := &fakeHost{machines: []*pb.Machine{
-		{Name: "mac", Role: "agent", Env: "dev", Os: "darwin", Online: true, Apps: []string{"xcode"}},
+		{Name: "mac", Role: "agent", Os: "darwin", Online: true, Apps: []string{"xcode"}},
 		{
-			Name: "box", Env: "prod", Description: "the build box", Labels: []string{"rack=3"},
+			Name: "box", Description: "the build box", Labels: []string{"rack=3"},
 			Hardware: &pb.MachineHardware{Cpu: "M4", Cores: 12, MemoryBytes: 36 << 30, DiskBytes: 3 << 29, Gpu: "none"},
 		},
 	}}
@@ -126,7 +126,7 @@ func TestCoordToolFleetDescribesEachComputer(t *testing.T) {
 		t.Fatalf("got %s (%v), want two machines", out, err)
 	}
 	mac, box := got.Machines[0], got.Machines[1]
-	if mac["name"] != "mac" || mac["online"] != true || mac["env"] != "dev" || mac["os"] != "darwin" {
+	if mac["name"] != "mac" || mac["online"] != true || mac["os"] != "darwin" {
 		t.Errorf("mac: %v", mac)
 	}
 	for _, k := range []string{"description", "labels", "hardware"} {
@@ -154,9 +154,9 @@ func TestCoordToolFleetWithNoComputersIsStillJSON(t *testing.T) {
 func TestCoordToolConnectionsNeverCarryValues(t *testing.T) {
 	t.Parallel()
 	h := &fakeHost{connections: []*pb.CredentialInfo{
-		{Name: "stripe", Env: "prod", Description: "payments", Keys: []*pb.CredentialKey{{Key: "STRIPE_KEY", Hint: "sk_…9f"}}, Hosts: []string{"api.stripe.com"}, Machines: []string{"box"}},
-		{Name: "flags", Env: "dev", Plain: true, Keys: []*pb.CredentialKey{{Key: "FLAG_A"}, {Key: "FLAG_B"}}, Hosts: []string{"ignored.example"}},
-		{Name: "bare", Env: "dev"},
+		{Name: "stripe", Description: "payments", Keys: []*pb.CredentialKey{{Key: "STRIPE_KEY", Hint: "sk_…9f"}}, Hosts: []string{"api.stripe.com"}, Machines: []string{"box"}},
+		{Name: "flags", Plain: true, Keys: []*pb.CredentialKey{{Key: "FLAG_A"}, {Key: "FLAG_B"}}, Hosts: []string{"ignored.example"}},
+		{Name: "bare"},
 	}}
 	out, err := unitCoordinator(h).coordTool(context.Background(), call("connections", ""))
 	if err != nil {

@@ -3,7 +3,7 @@ import DesignSystem
 import SwiftUI
 
 /// New Schedule: one big field for what should happen, the repeat chips (Hourly, Every day, Weekdays, Weekly, Once),
-/// then Time, Project and Notify, and Advanced (name, script or agent, environment, machine, timeout, cron). Opened
+/// then Time, Project and Notify, and Advanced (name, script or agent, machine, timeout, cron). Opened
 /// with a schedule, it edits that one.
 struct NewScheduleSheet: View {
     @Environment(AppModel.self) private var model
@@ -23,7 +23,6 @@ struct NewScheduleSheet: View {
     @State private var day = 1
     @State private var every = "1h"
     @State private var cron = "0 8 * * *"
-    @State private var env = "dev"
     @State private var machine = ""
     @State private var timeout: Int32 = 600
     @State private var notify = "on_failure"
@@ -136,12 +135,6 @@ struct NewScheduleSheet: View {
                 .accessibilityIdentifier("schedule-kind")
             }
             Sec {
-                Picker("Environment", selection: $env) {
-                    Text("Dev").tag("dev")
-                    Text("Staging").tag("staging")
-                    Text("Prod").tag("prod")
-                }
-                .accessibilityIdentifier("schedule-env")
                 Picker("Runs On", selection: $machine) {
                     Text("Any machine").tag("")
                     ForEach(machines, id: \.self) { Text($0).tag($0) }
@@ -172,7 +165,6 @@ struct NewScheduleSheet: View {
         name = e.name
         kind = e.kind
         what = e.kind == "script" ? e.run : e.goal
-        env = e.env
         machine = e.machine
         timeout = e.timeoutS
         notify = e.notify
@@ -233,7 +225,6 @@ struct NewScheduleSheet: View {
         s.every = when == "hourly" ? every : ""
         s.atMs = when == "once" ? Int64(once.timeIntervalSince1970 * 1000) : 0
         if s.tz.isEmpty { s.tz = TimeZone.current.identifier }
-        s.env = env
         s.machine = machine
         s.timeoutS = timeout
         s.notify = notify

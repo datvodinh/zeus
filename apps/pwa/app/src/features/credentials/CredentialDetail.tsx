@@ -7,7 +7,7 @@ import { MCell } from "../../components/form/MCell.tsx";
 import { Meter } from "../../components/form/Meter.tsx";
 import { useClient } from "../../hooks/useClient.ts";
 import { minutesLeft } from "../../lib/format.ts";
-import { envWord, harnessName } from "../../lib/names.ts";
+import { harnessName } from "../../lib/names.ts";
 import { toast } from "../../lib/toast.ts";
 import { ConnectionAbout } from "./ConnectionAbout.tsx";
 import { kindName } from "./credentials.ts";
@@ -26,7 +26,7 @@ export function CredentialDetail({
   const [edit, setEdit] = useState(false);
   const leases = c.leases.filter((l) => Number(l.expiresMs) > now);
   const revoke = async () => {
-    await cl.request("credentialRevoke", { kind: c.kind, name: c.name, env: c.env, delete: false });
+    await cl.request("credentialRevoke", { kind: c.kind, name: c.name, delete: false });
     toast("Leases revoked");
     onChanged();
   };
@@ -34,7 +34,6 @@ export function CredentialDetail({
     await cl.request("credentialSet", {
       kind: c.kind,
       name: c.name,
-      env: c.env,
       provider: c.provider,
       value: "",
       expiresMs: 0n,
@@ -58,7 +57,7 @@ export function CredentialDetail({
             {c.name}
           </b>
           <span className="l2" style={{ fontSize: 12 }}>
-            {[kindName[c.kind] ?? c.kind, envWord[c.env]].filter(Boolean).join(" · ")}
+            {kindName[c.kind] ?? c.kind}
             {c.hint && ` · ••••${c.hint}`}
           </span>
         </span>

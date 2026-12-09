@@ -19,8 +19,6 @@ type Host interface {
 	Emit(ctx context.Context, stream string, ev *pb.StreamEvent) *pb.StreamEvent
 	Audit(ctx context.Context, actor, action string, detail any)
 	TimeZone(ctx context.Context) *time.Location
-	// MemoryVisible reports whether a thread may see a memory entry (nil thread: the coordinator).
-	MemoryVisible(e store.MemoryEntry, t *store.Thread) bool
 	// CertMachine is the machine whose certificate signed the request, or an HTTP status and why not.
 	CertMachine(r *http.Request) (machine string, code int, why string)
 }

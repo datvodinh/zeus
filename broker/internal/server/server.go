@@ -306,7 +306,7 @@ func (s *Server) Installs() *fleet.Installs { return s.installs }
 
 // PutGitHubToken keeps the repository token from Connect GitHub in this workspace's vault.
 func (s *Server) PutGitHubToken(ctx context.Context, token string) error {
-	return s.lease.Put(ctx, "github_token", "github", "", "github", token, time.Time{})
+	return s.lease.Put(ctx, "github_token", "github", "github", token, time.Time{})
 }
 
 // appHandler serves the signed-in requests of this workspace's people.

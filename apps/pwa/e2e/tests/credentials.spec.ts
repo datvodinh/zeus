@@ -28,11 +28,11 @@ test("add a secret, a run leases it, the detail shows the lease, Revoke All Leas
   await expect(app.getByTestId("toast")).toContainText("Credential saved");
   const d = app.getByTestId("credential-detail");
   await expect(d).toContainText("stripe/deploy-key");
-  await expect(d).toContainText("Environment variable · Dev · ••••1234");
+  await expect(d).toContainText("Environment variable · ••••1234");
   await expect(d).not.toContainText("sk-or-test");
   await expect(app.getByTestId("leases")).toContainText("Not in use");
 
-  // A thread that needs the key gets it in its environment on the dev machine.
+  // A thread that needs the key gets it in its environment on the machine.
   await startThread(app, broker, p, "start: deploy");
   await app.getByTestId("tool").first().click();
   await expect(app.getByTestId("thread-feed")).toContainText("has-key");

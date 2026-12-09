@@ -219,9 +219,6 @@ func (s *Service) set(ctx context.Context, by string, in *pb.Schedule, fromFile 
 	default:
 		return nil, wire.Errf("bad_request", "kind is script or agent")
 	}
-	if sc.Env == "" {
-		sc.Env = "dev"
-	}
 	switch sc.Runtime {
 	case "", "sandbox", "host":
 	default:

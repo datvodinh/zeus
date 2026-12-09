@@ -9,7 +9,7 @@ sheets, the tab bar, the sidebar and toolbars are not in the set: they stay the 
 | Group | Components |
 | --- | --- |
 | Lists and forms | `Section`, `Cell`, `Segmented`, `Toggle`, `Radio`, `Sheet`, `StepDots` |
-| Actions | `Button`, `Pill`, `GlassButton`, `GlassCapsule`, `HoldButton`, `Toast` |
+| Actions | `Button`, `Pill`, `GlassButton`, `GlassCapsule`, `Toast` |
 | Projects | `ProjectRow`, `ProjectAvatar`, `CountBadge`, `StatusLine`, `JumpCapsule` |
 | Chat and threads | `CoordinatorMessage`, `Composer`, `ThreadCard`, `ThreadTag`, `Connector`, `QuestionPanel`, `ChecklistPin`, `QuietLine`, `Presence`, `FileChip`, `CodeBlock`, `LiveScreen`, `StatusMark` |
 | Inbox | `InboxGroup`, `InboxRow`, `ActionHero`, `LeaseBar` |
@@ -17,7 +17,7 @@ sheets, the tab bar, the sidebar and toolbars are not in the set: they stay the 
 | Machines and Library | `MachineCard`, `LibraryTile` |
 
 States that are part of the contract: `Cell` (default, pressed, disabled), `InboxRow` (default, selected, removed),
-`HoldButton` (idle, holding, confirmed), `ProjectRow` (default, question, unread, working, muted, skeleton) and
+`ProjectRow` (default, question, unread, working, muted, skeleton) and
 `QuestionPanel` (open, answering, held, answered, summary, confirmation).
 
 ## Buttons
@@ -29,7 +29,6 @@ States that are part of the contract: `Cell` (default, pressed, disabled), `Inbo
 | Small | Tinted glass, 40 pt | Undo, Open, Retry | `.pillPrimary` | |
 | Allow | Tinted glass | A confirmation's Allow. Never the accent | `.approve` | |
 | Over a live screen | Clear glass | Pause, Take Over | `ClearGlass` | |
-| Hold to approve | Fills while held, then Face ID or Touch ID | A production approval | `HoldButton` | |
 
 One screen or sheet has one main button. Destructive actions are red text, not a red button.
 
@@ -98,9 +97,8 @@ screen (in the inspector on the Mac, at the top on iPhone) and sub-thread cards.
 ## Inbox parts
 
 Rows read like mail: a meta line (project, thread, age), the exact action as the hero, and a consequence line.
-Groups are Production, Sign In and Dev, and Dev has Approve All. The detail shows the action hero, a code block with
-the exact call or grant, then the buttons: Hold to Approve for production, plain Approve for dev, Deny, Ask Why,
-and Always Allow on Dev with a rule sheet. Approving shows an Undo toast.
+Groups are Sign In, Messages and Approvals, and Approvals has Approve All. The detail shows the action hero, a code
+block with the exact call or grant, then the buttons: Approve, Deny, Ask Why, and Always Allow with a rule sheet. Approving shows an Undo toast.
 
 ## Icons
 

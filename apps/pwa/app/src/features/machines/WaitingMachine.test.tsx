@@ -54,14 +54,8 @@ test("the Agents page has its own Back, and switching every agent off reads None
   expect(screen.getByTestId("approve-agents").textContent).toBe("AgentsNone");
 });
 
-test("the environment starts at the one the computer asked for, Dev when it asked for none", () => {
-  show({ env: "" });
-  expect(screen.getByRole("tab", { name: "Dev" }).getAttribute("aria-selected")).toBe("true");
-});
-
 test("Approve and Add sends what was chosen, in the order the agents were offered", async () => {
-  const { client, user } = show({ env: "prod", harnesses: ["claude-code", "codex"] });
-  await user.click(screen.getByRole("tab", { name: "Staging" }));
+  const { client, user } = show({ harnesses: ["claude-code", "codex"] });
   await user.click(screen.getByTestId("approve-agents"));
   await user.click(screen.getByRole("switch", { name: "Claude Code" }));
   await user.click(screen.getByRole("switch", { name: "Codex" }));
@@ -69,15 +63,15 @@ test("Approve and Add sends what was chosen, in the order the agents were offere
   await user.click(screen.getByTestId("approve-add"));
   await waitFor(() => expect(toast).toHaveBeenCalledWith("Mini is ready"));
   expect(client.sentOf("machineDecide")).toEqual([
-    { machine: "w1", decision: "approve", env: "staging", harnesses: ["claude-code", "codex"], role: "" },
+    { machine: "w1", decision: "approve", harnesses: ["claude-code", "codex"], role: "" },
   ]);
 });
 
 test("Reject sends a revoke and says nothing", async () => {
-  const { client, user } = show({ env: "prod" });
+  const { client, user } = show();
   await user.click(screen.getByTestId("reject"));
   expect(client.sentOf("machineDecide")).toEqual([
-    { machine: "w1", decision: "revoke", env: "", harnesses: [], role: "" },
+    { machine: "w1", decision: "revoke", harnesses: [], role: "" },
   ]);
   expect(toast).not.toHaveBeenCalled();
 });

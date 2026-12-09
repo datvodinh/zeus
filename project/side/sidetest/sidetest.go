@@ -64,7 +64,7 @@ func (w *World) Machine(t testing.TB, id, name string, harnesses ...string) (*co
 	t.Helper()
 	ctx := context.Background()
 	facts, _ := json.Marshal(computers.Facts{Harnesses: harnesses, Capacity: 2})
-	if _, err := w.Q.CreateMachine(ctx, store.CreateMachineParams{ID: id, Name: name, Role: "agent", Env: "dev", Os: "linux", Arch: "arm64", Facts: facts, PublicKey: []byte(id)}); err != nil {
+	if _, err := w.Q.CreateMachine(ctx, store.CreateMachineParams{ID: id, Name: name, Role: "agent", Os: "linux", Arch: "arm64", Facts: facts, PublicKey: []byte(id)}); err != nil {
 		t.Fatalf("sidetest: create machine: %v", err)
 	}
 	if _, err := w.Q.SetMachineStatus(ctx, store.SetMachineStatusParams{ID: id, Status: "approved"}); err != nil {

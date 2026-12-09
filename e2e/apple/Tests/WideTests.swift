@@ -35,13 +35,13 @@ final class WideTests: AppCase {
             let tab = text("Approvals")
             see(tab)
             tab.tap()
-            see(el("inbound-dev"))
+            see(el("agent-mode"))
+            see(el("workspace-inbound"))
         #else
             // The iPad has the iPhone's Account page: what agents ask before is set on the Mac only.
             openSettings()
             see(el("settings-phone"))
         #endif
-        see(el("face-id-prod"))
     }
 
     func testMachinesGridAndDetail() async throws {

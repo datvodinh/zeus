@@ -33,7 +33,7 @@ struct ProjectSettingsSheet: View {
     }
 }
 
-/// A project's Settings: the project's name, instructions, environment, which threads can see each other, and the
+/// A project's Settings: the project's name, instructions, which threads can see each other, and the
 /// computer its coordinator runs on.
 struct ProjectSettings: View {
     @Environment(AppModel.self) private var model
@@ -41,8 +41,7 @@ struct ProjectSettings: View {
     let project: String
     @State private var name = ""
     @State private var instructions = ""
-    @State private var env = "dev"
-    @State private var visibility = "env"
+    @State private var visibility = "project"
     @State private var look = ""
     @State private var tone = "1"
     @State private var busy = false
@@ -52,7 +51,7 @@ struct ProjectSettings: View {
         let p = model.project(project)
         let dirty =
             p.map {
-                $0.name != name || $0.instructions != instructions || $0.env != env || $0.sessionVisibility != visibility
+                $0.name != name || $0.instructions != instructions || $0.sessionVisibility != visibility
                     || ProjectLook.avatar(id: $0.id, avatar: $0.avatar).look != look || ProjectLook.avatar(id: $0.id, avatar: $0.avatar).tone != tone
             } ?? false
         Page(spacing: 22) {
@@ -73,12 +72,8 @@ struct ProjectSettings: View {
             }
             Group2 {
                 PickCell(
-                    label: "Environment", selection: $env, options: [("dev", "Dev"), ("staging", "Staging"), ("prod", "Production")],
-                    id: "project-env")
-                Sep()
-                PickCell(
                     label: "Threads See", selection: $visibility,
-                    options: [("tree", "Own thread tree"), ("env", "Same environment"), ("project", "Whole project")])
+                    options: [("tree", "Own thread tree"), ("project", "Whole project")])
                 if let p, !p.repos.isEmpty {
                     Sep()
                     Cell("Repositories", value: p.repos.joined(separator: ", "))
@@ -113,8 +108,7 @@ struct ProjectSettings: View {
         guard let p = model.project(project) else { return }
         name = p.name
         instructions = p.instructions
-        env = p.env.isEmpty ? "dev" : p.env
-        visibility = p.sessionVisibility.isEmpty ? "env" : p.sessionVisibility
+        visibility = p.sessionVisibility.isEmpty ? "project" : p.sessionVisibility
         let a = ProjectLook.avatar(id: p.id, avatar: p.avatar)
         look = a.look
         tone = a.tone
@@ -134,7 +128,6 @@ struct ProjectSettings: View {
                         $0.instructions = instructions
                         $0.repos = p.repos
                         $0.machines = p.machines
-                        $0.env = env
                         $0.sessionVisibility = visibility
                         $0.icon = p.icon
                         $0.color = p.color

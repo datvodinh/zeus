@@ -23,11 +23,11 @@ test.each([
   expect(pattern().value).toBe(want);
 });
 
-test("saving sends an always rule with the approval's action, agent, environment and a 30 day expiry", async () => {
+test("saving sends an always rule with the approval's action, agent and a 30 day expiry", async () => {
   vi.useFakeTimers({ toFake: ["Date"] });
   vi.setSystemTime(1_000_000);
   const onSaved = vi.fn();
-  const a = approvalVm({ id: "a7", action: "shell", detail: "npm test", harness: "codex", env: "staging" });
+  const a = approvalVm({ id: "a7", action: "shell", detail: "npm test", harness: "codex" });
   const c = renderScreen(<RuleSheet a={a} onClose={() => {}} onSaved={onSaved} />);
   await userEvent.click(save());
   await waitFor(() => expect(onSaved).toHaveBeenCalledOnce());
@@ -41,7 +41,6 @@ test("saving sends an always rule with the approval's action, agent, environment
         pattern: "npm test*",
         action: "shell",
         harness: "codex",
-        env: "staging",
         project: "p1",
         expiresMs: BigInt(1_000_000 + 30 * 86_400_000),
         createdBy: "",
@@ -51,9 +50,9 @@ test("saving sends an always rule with the approval's action, agent, environment
   ]);
 });
 
-test("the edited pattern is trimmed, and agent, environment and Never are sent as picked", async () => {
+test("the edited pattern is trimmed, and agent and Never are sent as picked", async () => {
   const user = userEvent.setup();
-  const a = approvalVm({ action: "network", detail: "api.example.com", harness: "my-agent", env: "prod" });
+  const a = approvalVm({ action: "network", detail: "api.example.com", harness: "my-agent" });
   const c = renderScreen(<RuleSheet a={a} onClose={() => {}} onSaved={() => {}} />);
   const agent = screen.getByRole<HTMLSelectElement>("combobox", { name: "Agent" });
   expect([...agent.options].map((o) => o.textContent)).toEqual([
@@ -63,18 +62,15 @@ test("the edited pattern is trimmed, and agent, environment and Never are sent a
     "OpenCode",
     "Computer Use",
   ]);
-  expect(screen.getByRole<HTMLSelectElement>("combobox", { name: "Environment" }).value).toBe("dev");
   await user.clear(pattern());
   await user.type(pattern(), "  *.example.com ");
   await user.selectOptions(agent, "codex");
-  await user.selectOptions(screen.getByRole("combobox", { name: "Environment" }), "staging");
   await user.selectOptions(screen.getByTestId("rule-expires"), "0");
   await user.click(save());
   await waitFor(() => expect(c.sentOf("approvalResolve")).toHaveLength(1));
   expect(c.sentOf("approvalResolve")[0].rule).toMatchObject({
     pattern: "*.example.com",
     harness: "codex",
-    env: "staging",
     expiresMs: 0n,
   });
 });

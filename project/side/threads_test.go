@@ -11,44 +11,16 @@ import (
 func TestForgeReadsAThreadsRepositoryFromItsNeeds(t *testing.T) {
 	t.Parallel()
 	cases := map[string]string{
-		`{"repo":"acme/app"}`:             "acme/app",
-		`{"repo":"acme/app","env":"dev"}`: "acme/app",
-		`{}`:                              "",
-		``:                                "",
-		`{"repo":`:                        "",
-		`{"repo":7}`:                      "",
+		`{"repo":"acme/app"}`:              "acme/app",
+		`{"repo":"acme/app","os":"linux"}`: "acme/app",
+		`{}`:                               "",
+		``:                                 "",
+		`{"repo":`:                         "",
+		`{"repo":7}`:                       "",
 	}
 	for needs, want := range cases {
 		if got := (forgeHost{}).Repo(store.Thread{Needs: []byte(needs)}); got != want {
 			t.Errorf("%s: got %q, want %q", needs, got, want)
-		}
-	}
-}
-
-func TestEnvOfAThreadIsDevUnlessItsNeedsSay(t *testing.T) {
-	t.Parallel()
-	cases := map[string]string{`{"env":"prod"}`: "prod", `{"env":"staging"}`: "staging", `{}`: "dev", ``: "dev", `{"env":`: "dev", `{"env":""}`: "dev"}
-	for needs, want := range cases {
-		th := store.Thread{Needs: []byte(needs)}
-		if got := envOf(th); got != want {
-			t.Errorf("%s: got %q, want %q", needs, got, want)
-		}
-		if got := (memoryHost{}).Env(th); got != want {
-			t.Errorf("%s: memory reads %q, want %q", needs, got, want)
-		}
-		if got := (nodesHost{}).EnvOf(th); got != want {
-			t.Errorf("%s: nodes read %q, want %q", needs, got, want)
-		}
-	}
-}
-
-func TestStepUpAnswerReachesTheForge(t *testing.T) {
-	t.Parallel()
-	for _, up := range []bool{true, false} {
-		s, _ := unitSide(fakeDB{})
-		s.stepUp = fakeStepUp(up)
-		if got := (forgeHost{threadsHost{s}}).SteppedUp(context.Background(), ada); got != up {
-			t.Errorf("stepped up %v read as %v", up, got)
 		}
 	}
 }

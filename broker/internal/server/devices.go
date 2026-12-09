@@ -45,13 +45,13 @@ var actionWord = map[string]string{ //nolint:gosec // G101: words for the screen
 	"peer_message": "Message",
 }
 
-// quickAction says a push may carry Allow and Deny: never production, credentials, schedules, machines or nodes.
+// quickAction says a push may carry Allow and Deny: never credentials, schedules, machines or nodes.
 func quickAction(ap *pb.Approval) bool {
 	switch ap.Action {
 	case "schedule", "pair", "secret", "push_branch", "login", "peer_message":
 		return false
 	}
-	return ap.Env != "prod" && (ap.Action != "capability" || ap.NodeName == "")
+	return ap.Action != "capability" || ap.NodeName == ""
 }
 
 // inQuiet says now falls in quiet hours ("22:00-07:00") in the owner's time zone.

@@ -64,7 +64,7 @@ type Host interface {
 	CreateSetupCode(ctx context.Context, req *pb.SetupCodeCreate) (*pb.SetupCode, error)
 	Machines(ctx context.Context) ([]*pb.Machine, error)
 	SetHostScreen(ctx context.Context, who auth.Identity, id string, screen, agents *bool) error
-	ScopeMachine(ctx context.Context, who auth.Identity, id, env string, harnesses []string, hostScripts *bool) error
+	ScopeMachine(ctx context.Context, who auth.Identity, id string, harnesses []string, hostScripts *bool) error
 	DecideMachine(ctx context.Context, who auth.Identity, id, decision string) error
 	SetMachineRole(ctx context.Context, who auth.Identity, id, role string) error
 	// EditorOpen opens an editor on one of your computers.

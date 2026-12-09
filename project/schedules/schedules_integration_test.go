@@ -119,7 +119,7 @@ func (w *world) fire(sc *pb.Schedule, at time.Time) store.Thread {
 func TestSetStoresAnActiveScheduleWithDefaults(t *testing.T) {
 	w := newWorld(t)
 	sc := w.set(script("Report"))
-	if sc.Id == "" || sc.State != "active" || sc.Label != "Every 1h" || sc.CreatedBy != "u1" || sc.ApprovedBy != "u1" || sc.Tz != "UTC" || sc.Env != "dev" ||
+	if sc.Id == "" || sc.State != "active" || sc.Label != "Every 1h" || sc.CreatedBy != "u1" || sc.ApprovedBy != "u1" || sc.Tz != "UTC" ||
 		sc.Overlap != "skip" || sc.Catchup != "latest:1h" || sc.Notify != "on_failure" || sc.TimeoutS != 600 || sc.Retries != 2 {
 		t.Fatalf("schedule = %v", sc)
 	}
@@ -228,7 +228,7 @@ func TestActRefusals(t *testing.T) {
 func TestRunNowStartsAThreadAndRecordsTheRun(t *testing.T) {
 	w := newWorld(t)
 	in := script("Report")
-	in.Machine, in.Secrets, in.Runtime, in.Env = "mac", []string{"stripe"}, "sandbox", "staging"
+	in.Machine, in.Secrets, in.Runtime = "mac", []string{"stripe"}, "sandbox"
 	sc := w.set(in)
 	if _, err := w.s.Act(context.Background(), "u1", sc.Id, "run_now", true); err != nil {
 		t.Fatal(err)
@@ -237,7 +237,7 @@ func TestRunNowStartsAThreadAndRecordsTheRun(t *testing.T) {
 	if a.Project != "p1" || a.Title != "Report" || a.Goal != "make report" || a.Harness != "script" || !a.Hidden || a.Label != "Scheduled · Every 1h" {
 		t.Errorf("thread started with %+v", a)
 	}
-	if n := a.Needs; n.Kind != "code" || n.Env != "staging" || n.Runtime != "sandbox" || !slices.Equal(n.Secrets, []string{"stripe"}) || !slices.Equal(n.Prefer, []string{"mac"}) {
+	if n := a.Needs; n.Kind != "code" || n.Runtime != "sandbox" || !slices.Equal(n.Secrets, []string{"stripe"}) || !slices.Equal(n.Prefer, []string{"mac"}) {
 		t.Errorf("needs = %v", n)
 	}
 	w.until("the run points at its thread", func() bool {
@@ -369,7 +369,7 @@ func TestReplaceStopsTheOlderRunOnItsComputer(t *testing.T) {
 	in.Overlap = "replace"
 	sc := w.set(in)
 	first := w.fire(sc, time.Now().Add(-time.Minute))
-	w.exec(`INSERT INTO machines (id, name, role, env, public_key, status) VALUES ('m1', 'mac', 'code', 'dev', 'k', 'approved')`)
+	w.exec(`INSERT INTO machines (id, name, role, public_key, status) VALUES ('m1', 'mac', 'code', 'k', 'approved')`)
 	w.exec(`INSERT INTO threads (id, project_id, title, goal, state) VALUES ($1, 'p1', 'Report', 'g', 'working')`, first.ID)
 	w.exec(`INSERT INTO runs (id, thread_id, machine_id, state, harness, model) VALUES ('r1', $1, 'm1', 'running', 'script', '')`, first.ID)
 	w.s.fireSchedule(ctx, sc, time.Now(), 1)

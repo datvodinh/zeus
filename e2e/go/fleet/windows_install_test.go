@@ -44,7 +44,7 @@ func TestWindowsInstallScript(t *testing.T) {
 		return r.StatusCode, body
 	}
 
-	sc := app.Do(&pb.Request_SetupCodeCreate{SetupCodeCreate: &pb.SetupCodeCreate{Name: "win-laptop", Role: "computer", Env: "dev"}}).GetSetupCode()
+	sc := app.Do(&pb.Request_SetupCodeCreate{SetupCodeCreate: &pb.SetupCodeCreate{Name: "win-laptop", Role: "computer"}}).GetSetupCode()
 	if want := "$env:SETUP_CODE='" + sc.Code + "'; irm " + b.URL + "/v1/install.ps1 | iex"; sc.WindowsCommand != want {
 		t.Fatalf("windows command %q", sc.WindowsCommand)
 	}

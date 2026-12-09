@@ -18,7 +18,6 @@ export interface ThreadVm {
   createdMs: number;
   updatedMs: number;
   needsKind: string;
-  needsEnv: string;
   inbound: string;
   /** A turn is running (the live dot); false between turns. */
   active: boolean;
@@ -70,7 +69,6 @@ export interface ApprovalVm {
   thread: string;
   threadTitle: string;
   machine: string;
-  env: string;
   harness: string;
   action: string;
   detail: string;
@@ -123,7 +121,6 @@ export interface QuestionVm {
   allowText: boolean;
   action: string;
   detail: string;
-  env: string;
   state: "open" | "answered" | "closed" | (string & {});
   answers: AnswerVm[];
   answeredFrom: string;
@@ -149,7 +146,6 @@ export interface MachineVm {
   id: string;
   name: string;
   role: string;
-  env: string;
   os: string;
   arch: string;
   apps: string[];

@@ -49,9 +49,6 @@ func (h *fakeHost) woke() []wake {
 
 func (h *fakeHost) TimeZone(context.Context) *time.Location { return h.loc }
 
-// Env reads a thread's environment from its goal, which these tests set to it.
-func (h *fakeHost) Env(t store.Thread) string { return t.Goal }
-
 func (h *fakeHost) VisibleTo(_ context.Context, _, to store.Thread) bool { return !h.hidden[to.ID] }
 
 func (h *fakeHost) PendingApprovals(context.Context) ([]*pb.Approval, error) {
@@ -91,13 +88,13 @@ func TestMemoryJSONShowsAnEntryAsToolsSeeIt(t *testing.T) {
 	t.Parallel()
 	day := time.Date(2026, 3, 1, 23, 30, 0, 0, time.FixedZone("west", -5*3600))
 	full := memoryJSON(store.MemoryEntry{
-		ID: "mem_1", ProjectID: pgtype.Text{String: "p1", Valid: true}, Env: "prod", Kind: "commitment", Subject: "deploy", Body: "Ship Friday",
+		ID: "mem_1", ProjectID: pgtype.Text{String: "p1", Valid: true}, Kind: "commitment", Subject: "deploy", Body: "Ship Friday",
 		Pinned: true, Status: "active", Version: 3, Supersedes: "mem_0", SupersededBy: "mem_2", Actor: "coordinator", ThreadID: "thr_1",
 		UpdatedAt: ts(day), DueAt: ts(day), ExpiresAt: ts(day.Add(time.Hour)),
 	})
 	want := map[string]any{
 		"id": "mem_1", "kind": "commitment", "subject": "deploy", "text": "Ship Friday", "status": "active", "version": int32(3), "pinned": true,
-		"scope": "project", "by": "coordinator", "updated": "2026-03-02", "env": "prod", "thread": "thr_1", "superseded_by": "mem_2",
+		"scope": "project", "by": "coordinator", "updated": "2026-03-02", "thread": "thr_1", "superseded_by": "mem_2",
 		"supersedes": "mem_0", "due": "2026-03-02T04:30:00Z", "expires_at": "2026-03-02T05:30:00Z",
 	}
 	if len(full) != len(want) {
@@ -116,31 +113,9 @@ func TestMemoryJSONLeavesOutWhatAnEntryDoesNotHave(t *testing.T) {
 	if m["scope"] != "workspace" {
 		t.Errorf("scope = %v, want workspace for an entry with no project", m["scope"])
 	}
-	for _, k := range []string{"env", "thread", "superseded_by", "supersedes", "due", "expires_at"} {
+	for _, k := range []string{"thread", "superseded_by", "supersedes", "due", "expires_at"} {
 		if _, ok := m[k]; ok {
 			t.Errorf("%s is there with no value", k)
-		}
-	}
-}
-
-func TestVisibleKeepsAnEnvironmentsEntriesToItsOwnThreads(t *testing.T) {
-	t.Parallel()
-	s := newService(newHost())
-	prod, dev := &store.Thread{Goal: "prod"}, &store.Thread{Goal: "dev"}
-	cases := []struct {
-		name string
-		env  string
-		t    *store.Thread
-		want bool
-	}{
-		{"the coordinator sees everything", "prod", nil, true},
-		{"an entry for every environment", "", dev, true},
-		{"the same environment", "prod", prod, true},
-		{"another environment", "prod", dev, false},
-	}
-	for _, c := range cases {
-		if got := s.Visible(store.MemoryEntry{Env: c.env}, c.t); got != c.want {
-			t.Errorf("%s: visible = %v, want %v", c.name, got, c.want)
 		}
 	}
 }

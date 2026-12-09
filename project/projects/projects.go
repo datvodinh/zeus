@@ -47,7 +47,7 @@ func New(q *store.Queries, log *eventlog.Log, host Host) *Service {
 func bad(format string, args ...any) error { return wire.Errf("bad_request", format, args...) }
 
 func (s *Service) Create(ctx context.Context, who who.Identity, p *pb.ProjectCreate) (*pb.Project, error) {
-	f, err := projectFields(p.Name, p.Env, p.SessionVisibility, p.Icon, p.Color)
+	f, err := projectFields(p.Name, p.SessionVisibility, p.Icon, p.Color)
 	if err != nil {
 		return nil, err
 	}
@@ -75,7 +75,7 @@ func (s *Service) Create(ctx context.Context, who who.Identity, p *pb.ProjectCre
 		avatar = s.pickAvatar(ctx, id)
 	}
 	pr, err := s.q.CreateProjectScoped(ctx, store.CreateProjectScopedParams{
-		ID: id, Name: f.name, Instructions: p.Instructions, Repos: []string{repo}, Machines: text.NonNil(p.Machines), Env: f.env,
+		ID: id, Name: f.name, Instructions: p.Instructions, Repos: []string{repo}, Machines: text.NonNil(p.Machines),
 		SessionVisibility: f.vis, Icon: p.Icon, Color: p.Color, Avatar: avatar, Repository: repo,
 	})
 	if err != nil {
@@ -114,7 +114,7 @@ func (s *Service) Update(ctx context.Context, who who.Identity, p *pb.ProjectUpd
 	if err != nil {
 		return nil, err
 	}
-	f, err := projectFields(p.Name, p.Env, p.SessionVisibility, p.Icon, p.Color)
+	f, err := projectFields(p.Name, p.SessionVisibility, p.Icon, p.Color)
 	if err != nil {
 		return nil, err
 	}
@@ -142,7 +142,7 @@ func (s *Service) Update(ctx context.Context, who who.Identity, p *pb.ProjectUpd
 		}
 	}
 	pr, err := s.q.UpdateProject(ctx, store.UpdateProjectParams{
-		ID: p.Id, Name: f.name, Instructions: p.Instructions, Repos: repos, Machines: text.NonNil(p.Machines), Env: f.env,
+		ID: p.Id, Name: f.name, Instructions: p.Instructions, Repos: repos, Machines: text.NonNil(p.Machines),
 		SessionVisibility: f.vis, Icon: p.Icon, Color: p.Color,
 	})
 	if err != nil {
@@ -163,7 +163,7 @@ func (s *Service) Update(ctx context.Context, who who.Identity, p *pb.ProjectUpd
 		s.host.Audit(ctx, who.UserID, "project.coordinator_standby", map[string]string{"id": pr.ID, "from": old.CoordinatorStandby, "to": standby})
 	}
 	pr.CoordinatorStandby = standby
-	s.host.Audit(ctx, who.UserID, "project.update", map[string]string{"id": pr.ID, "name": pr.Name, "env": pr.Env})
+	s.host.Audit(ctx, who.UserID, "project.update", map[string]string{"id": pr.ID, "name": pr.Name})
 	s.Changed(ctx, pr.ID, true)
 	return s.Row(ctx, pr), nil
 }
@@ -176,25 +176,19 @@ func checkInstructions(text string) error {
 	return nil
 }
 
-type projectSettings struct{ name, env, vis string }
+type projectSettings struct{ name, vis string }
 
-// projectFields checks a project's name, environment, thread visibility and appearance keys, filling the defaults.
-func projectFields(name, env, vis, icon, color string) (projectSettings, error) {
-	f := projectSettings{name: strings.TrimSpace(name), env: env, vis: vis}
+// projectFields checks a project's name, thread visibility and appearance keys, filling the defaults.
+func projectFields(name, vis, icon, color string) (projectSettings, error) {
+	f := projectSettings{name: strings.TrimSpace(name), vis: vis}
 	if f.name == "" {
 		return f, bad("a project needs a name")
 	}
-	if f.env == "" {
-		f.env = "dev"
+	if f.vis == "" || f.vis == "env" {
+		f.vis = "project"
 	}
-	if !slices.Contains([]string{"dev", "staging", "prod"}, f.env) {
-		return f, bad("environment is dev, staging or prod")
-	}
-	if f.vis == "" {
-		f.vis = "env"
-	}
-	if !slices.Contains([]string{"tree", "env", "project"}, f.vis) {
-		return f, bad("session visibility is tree, env or project")
+	if !slices.Contains([]string{"tree", "project"}, f.vis) {
+		return f, bad("session visibility is tree or project")
 	}
 	if icon != "" && !projectIcons[icon] {
 		return f, bad("unknown project icon %s", icon)

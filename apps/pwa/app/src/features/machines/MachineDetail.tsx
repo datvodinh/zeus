@@ -3,7 +3,6 @@ import { LiveScreen, Toggle } from "@app/ui";
 import { useState } from "react";
 import { Grp } from "../../components/form/Grp.tsx";
 import { MCell } from "../../components/form/MCell.tsx";
-import { Popup } from "../../components/form/Popup.tsx";
 import { useClient, useLoad } from "../../hooks/useClient.ts";
 import { useNow } from "../../hooks/useNow.ts";
 import { useProjects } from "../../hooks/useProjects.ts";
@@ -30,20 +29,12 @@ export function MachineDetail({ m, working }: { m: MachineVm; working: ThreadVm[
   );
   const [confirm, setConfirm] = useState(false);
   if (m.status === "pending") return <WaitingMachine machine={m} />;
-  const setAccess = async (env: string, harnesses: string[]) => {
-    try {
-      await c.request("machineDecide", { machine: m.id, decision: "update", env, harnesses });
-    } catch (e) {
-      toast((e as Error).message);
-    }
-  };
   const outside = wide ? "Run outside the sandbox" : "Run Outside the Sandbox";
   const setHostScripts = async (on: boolean) => {
     try {
       await c.request("machineDecide", {
         machine: m.id,
         decision: "update",
-        env: m.env,
         harnesses: [],
         hostScripts: on,
       });
@@ -58,7 +49,6 @@ export function MachineDetail({ m, working }: { m: MachineVm; working: ThreadVm[
       await c.request("machineDecide", {
         machine: m.id,
         decision: "update",
-        env: m.env,
         harnesses: m.harnesses,
         hostScripts: m.hostScripts,
         role: on ? (m.desktops ? "computer" : "code") : "coordinator",
@@ -95,22 +85,6 @@ export function MachineDetail({ m, working }: { m: MachineVm; working: ThreadVm[
           <MCell
             label="Runs Threads"
             right={<Toggle on={runsThreads} label="Runs Threads" onChange={(v) => void setRunsThreads(v)} />}
-          />
-          <MCell
-            label="Environment"
-            right={
-              <Popup
-                label="Environment"
-                value={m.env}
-                onChange={(e) => setAccess(e, m.harnesses)}
-                options={[
-                  { value: "dev", label: "Dev" },
-                  { value: "staging", label: "Staging" },
-                  { value: "prod", label: "Prod" },
-                ]}
-                testId="machine-env"
-              />
-            }
           />
           <MCell
             label="Agents"
@@ -158,7 +132,7 @@ export function MachineDetail({ m, working }: { m: MachineVm; working: ThreadVm[
                 className="mbtn dest"
                 onClick={() =>
                   void c
-                    .request("machineDecide", { machine: m.id, decision: "revoke", env: "", harnesses: [] })
+                    .request("machineDecide", { machine: m.id, decision: "revoke", harnesses: [] })
                     .then(() => navigate("/machines"))
                 }
                 data-testid="remove-confirm"

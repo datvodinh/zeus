@@ -153,7 +153,7 @@ func TestProjectRequestsChangeTheRowAndTheList(t *testing.T) {
 	if err != nil || !res.GetProject().GetProject().GetPinned() {
 		t.Fatalf("project.flags = %v, %v", res, err)
 	}
-	res, err = ask(t, w, &pb.Request{Params: &pb.Request_ProjectUpdate{ProjectUpdate: &pb.ProjectUpdate{Id: "p1", Name: "Renamed", Env: "staging"}}})
+	res, err = ask(t, w, &pb.Request{Params: &pb.Request_ProjectUpdate{ProjectUpdate: &pb.ProjectUpdate{Id: "p1", Name: "Renamed"}}})
 	if err != nil || res.GetProject().GetProject().GetName() != "Renamed" {
 		t.Fatalf("project.update = %v, %v", res, err)
 	}
@@ -163,9 +163,9 @@ func TestProjectRequestsChangeTheRowAndTheList(t *testing.T) {
 	}
 	var names []string
 	for _, p := range res.GetProjects().GetProjects() {
-		names = append(names, p.Name+"/"+p.Env)
+		names = append(names, p.Name)
 	}
-	if !slices.Equal(names, []string{"Two/dev", "Renamed/staging"}) {
+	if !slices.Equal(names, []string{"Two", "Renamed"}) {
 		t.Errorf("project.list = %v, want the pinned project first", names)
 	}
 	if n := count(t, w, `SELECT count(*) FROM audit WHERE action IN ('project.flags', 'project.update')`); n != 2 {
@@ -180,8 +180,8 @@ func TestAProjectsCoordinatorComputerMustBeAbleToHostOne(t *testing.T) {
 	w.Project(t, "p1", "One")
 	w.Machine(t, "m_ok", "mac", "claude-code")
 	w.Machine(t, "m_none", "bare", "codex")
-	exec(t, w, `INSERT INTO machines (id, name, role, env, public_key, status, facts) VALUES ('m_cap', 'db', 'capability', 'prod', 'k1', 'approved', '{"harnesses":["claude-code"]}')`)
-	exec(t, w, `INSERT INTO machines (id, name, role, env, public_key, status, facts) VALUES ('m_new', 'new', 'agent', 'dev', 'k2', 'pending', '{"harnesses":["claude-code"]}')`)
+	exec(t, w, `INSERT INTO machines (id, name, role, public_key, status, facts) VALUES ('m_cap', 'db', 'capability', 'k1', 'approved', '{"harnesses":["claude-code"]}')`)
+	exec(t, w, `INSERT INTO machines (id, name, role, public_key, status, facts) VALUES ('m_new', 'new', 'agent', 'k2', 'pending', '{"harnesses":["claude-code"]}')`)
 	update := func(machine string) error {
 		_, err := ask(t, w, &pb.Request{Params: &pb.Request_ProjectUpdate{ProjectUpdate: &pb.ProjectUpdate{Id: "p1", Name: "One", CoordinatorMachine: machine}}})
 		return err
@@ -350,9 +350,9 @@ func TestTickFiresADueScheduleAsAThread(t *testing.T) {
 func TestSettingsAreReadFromTheWorkspaceRow(t *testing.T) {
 	w := sidetest.New(t)
 	ctx := context.Background()
-	exec(t, w, `INSERT INTO settings (key, value) VALUES ('workspace', '{"timeZone":"Asia/Tokyo","envDefaults":{"prod":"ask_every","dev":"ask_risky"},"someNewField":1}')`)
+	exec(t, w, `INSERT INTO settings (key, value) VALUES ('workspace', '{"timeZone":"Asia/Tokyo","agentMode":"ask_every","inbound":"ask","someNewField":1}')`)
 	st := w.Side.Settings(ctx)
-	if st.TimeZone != "Asia/Tokyo" || st.EnvDefaults["prod"] != "ask_every" || st.EnvDefaults["dev"] != "auto" || st.EnvDefaults["staging"] != "auto" {
+	if st.TimeZone != "Asia/Tokyo" || st.AgentMode != "ask_every" || st.Inbound != "ask" {
 		t.Fatalf("settings = %v", st)
 	}
 }

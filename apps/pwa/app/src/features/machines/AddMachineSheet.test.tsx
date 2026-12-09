@@ -41,7 +41,6 @@ const asking = machineVm({
   status: "pending",
   os: "linux",
   arch: "amd64",
-  env: "staging",
   harnesses: ["claude-code", "codex", "script"],
 });
 
@@ -82,16 +81,14 @@ test("a computer that asks to join replaces the command with its approval page",
   const page = await screen.findByTestId("approve-machine");
   expect(page.querySelector(".askcell")?.textContent).toBe("MiniLinux · amd64");
   expect(screen.queryByTestId("pair-command")).toBeNull();
-  expect(screen.getByRole("tab", { name: "Staging" }).getAttribute("aria-selected")).toBe("true");
   expect(screen.getByTestId("approve-agents").textContent).toBe("Agents1 of 2");
 });
 
-test("Approve and Add sends the chosen environment and agents, sets the description and closes", async () => {
+test("Approve and Add sends the chosen agents, sets the description and closes", async () => {
   const { client, onClose, user, join } = open();
   await user.type(await screen.findByTestId("add-machine-description"), "  Builds the site ");
   join(asking);
   await screen.findByTestId("approve-machine");
-  await user.click(screen.getByRole("tab", { name: "Prod" }));
   await user.click(screen.getByTestId("approve-agents"));
   expect(screen.getByRole("dialog", { name: "Agents" })).toBeTruthy();
   expect(screen.queryByTestId("add-machine-description")).toBeNull();
@@ -101,7 +98,7 @@ test("Approve and Add sends the chosen environment and agents, sets the descript
   await user.click(screen.getByTestId("approve-add"));
   await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
   expect(client.sentOf("machineDecide")).toEqual([
-    { machine: "new", decision: "approve", env: "prod", harnesses: ["claude-code", "codex"], role: "" },
+    { machine: "new", decision: "approve", harnesses: ["claude-code", "codex"], role: "" },
     { machine: "new", decision: "update", description: "Builds the site" },
   ]);
   expect(toast).toHaveBeenCalledWith("Mini is ready");
@@ -123,7 +120,7 @@ test("Reject revokes the computer with nothing granted and keeps the sheet", asy
   join(asking);
   await user.click(await screen.findByTestId("reject"));
   expect(client.sentOf("machineDecide")).toEqual([
-    { machine: "new", decision: "revoke", env: "", harnesses: [], role: "" },
+    { machine: "new", decision: "revoke", harnesses: [], role: "" },
   ]);
   expect(onClose).not.toHaveBeenCalled();
   expect(toast).not.toHaveBeenCalled();

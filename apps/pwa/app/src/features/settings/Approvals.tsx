@@ -8,7 +8,7 @@ import { useClient, useLoad } from "../../hooks/useClient.ts";
 import { useNow } from "../../hooks/useNow.ts";
 import { harnessName } from "../../lib/names.ts";
 import type { Save } from "./General.tsx";
-import { envModes, quiet, quietLabel } from "./options.ts";
+import { agentModes, quiet, quietLabel } from "./options.ts";
 
 export function Approvals({ s, save }: { s: Settings; save: Save }) {
   const c = useClient();
@@ -18,21 +18,6 @@ export function Approvals({ s, save }: { s: Settings; save: Save }) {
   return (
     <>
       <Grp head="How you approve">
-        <MCell
-          label="Approve production with"
-          right={
-            <Popup
-              label="Approve production with"
-              value={s.approveProdWith}
-              onChange={(v) => void save({ approveProdWith: v })}
-              options={[
-                { value: "hold_passkey", label: "Hold + Touch ID" },
-                { value: "hold", label: "Hold" },
-              ]}
-              testId="approve-prod-with"
-            />
-          }
-        />
         <MCell
           label="Approvals on iPhone"
           right={
@@ -58,42 +43,35 @@ export function Approvals({ s, save }: { s: Settings; save: Save }) {
           }
         />
       </Grp>
-      <Grp head="Defaults by environment">
-        {(["dev", "staging", "prod"] as const).map((e) => (
-          <MCell
-            key={e}
-            label={{ dev: "Dev", staging: "Staging", prod: "Prod" }[e]}
-            right={
-              <Popup
-                label={e}
-                value={s.envDefaults[e] ?? "auto"}
-                onChange={(v) => void save({ envDefaults: { ...s.envDefaults, [e]: v } })}
-                options={envModes}
-              />
-            }
-          />
-        ))}
-      </Grp>
-      <Grp head="Messages from threads" testId="env-inbound">
-        {(["dev", "staging", "prod"] as const).map((e) => (
-          <MCell
-            key={e}
-            label={{ dev: "Dev", staging: "Staging", prod: "Prod" }[e]}
-            right={
-              <Popup
-                label={`Messages from threads in ${e}`}
-                value={s.envInbound[e] || "accept"}
-                onChange={(v) => void save({ envInbound: { ...s.envInbound, [e]: v } })}
-                options={[
-                  { value: "accept", label: "Accept" },
-                  { value: "ask", label: "Ask" },
-                  { value: "refuse", label: "Refuse" },
-                ]}
-                testId={`inbound-${e}`}
-              />
-            }
-          />
-        ))}
+      <Grp head="Agents" testId="agents-ask">
+        <MCell
+          label="Agents"
+          right={
+            <Popup
+              label="Agents"
+              value={s.agentMode || "auto"}
+              onChange={(v) => void save({ agentMode: v })}
+              options={agentModes}
+              testId="agent-mode"
+            />
+          }
+        />
+        <MCell
+          label="Messages from threads"
+          right={
+            <Popup
+              label="Messages from threads"
+              value={s.inbound || "accept"}
+              onChange={(v) => void save({ inbound: v })}
+              options={[
+                { value: "accept", label: "Accept" },
+                { value: "ask", label: "Ask" },
+                { value: "refuse", label: "Refuse" },
+              ]}
+              testId="workspace-inbound"
+            />
+          }
+        />
       </Grp>
       {(rules.data?.rules.length ?? 0) > 0 && (
         <Grp head="Standing rules" testId="rules">
@@ -105,7 +83,6 @@ export function Approvals({ s, save }: { s: Settings; save: Save }) {
                 <>
                   <span className="mono">{r.pattern}</span>
                   {r.harness && ` · ${harnessName[r.harness] ?? r.harness}`}
-                  {r.env && ` · ${{ dev: "Dev", staging: "Staging", prod: "Prod" }[r.env] ?? r.env}`}
                 </>
               }
               right={

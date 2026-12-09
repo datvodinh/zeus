@@ -9,7 +9,6 @@ import (
 	"testing"
 	"time"
 
-	"example.com/app/shared/common/who"
 	"example.com/app/shared/common/wire"
 	"example.com/app/shared/computers"
 	"example.com/app/shared/db/gen/store"
@@ -34,13 +33,12 @@ type fakeHost struct {
 	audits []auditRow
 	asked  []*pb.ApprovalAsk
 
-	run       store.Run
-	runErr    error
-	repos     map[string]string
-	decision  *pb.ApprovalDecision
-	askErr    error
-	steppedUp bool
-	names     map[string]string
+	run      store.Run
+	runErr   error
+	repos    map[string]string
+	decision *pb.ApprovalDecision
+	askErr   error
+	names    map[string]string
 }
 
 func (h *fakeHost) Emit(_ context.Context, stream string, ev *pb.StreamEvent) *pb.StreamEvent {
@@ -68,8 +66,6 @@ func (h *fakeHost) Ask(_ context.Context, _ *computers.Machine, a *pb.ApprovalAs
 	h.asked = append(h.asked, a)
 	return h.decision, h.askErr
 }
-
-func (h *fakeHost) SteppedUp(context.Context, who.Identity) bool { return h.steppedUp }
 
 func (h *fakeHost) MachineName(_ context.Context, id string) string { return h.names[id] }
 
@@ -303,7 +299,7 @@ type fakeLeases struct {
 	err   error
 }
 
-func (l fakeLeases) Named(context.Context, string, string, string) (string, error) {
+func (l fakeLeases) Named(context.Context, string, string) (string, error) {
 	return l.token, l.err
 }
 

@@ -1,6 +1,6 @@
 import { signOut } from "@app/client";
 import type { Settings } from "@app/protocol";
-import { Icon, Toggle } from "@app/ui";
+import { Icon } from "@app/ui";
 import { Grp } from "../../components/form/Grp.tsx";
 import { MCell } from "../../components/form/MCell.tsx";
 import { Popup } from "../../components/form/Popup.tsx";
@@ -39,7 +39,6 @@ export function SettingsList() {
     }
   };
   const name = auth.name || auth.email || "?";
-  const unlock = wide ? "Touch ID for production" : "Face ID for production";
   return (
     <div className="col vs setlist" data-testid="settings-phone">
       <div className="mgrp">
@@ -98,16 +97,6 @@ export function SettingsList() {
               onClick={() => navigate("/settings/approvals")}
               value={chev}
               testId="ask-before"
-            />
-            <MCell
-              label={unlock}
-              right={
-                <Toggle
-                  on={s.approveProdWith !== "hold"}
-                  label={unlock}
-                  onChange={(v) => void save({ approveProdWith: v ? "hold_passkey" : "hold" })}
-                />
-              }
             />
           </Grp>
           <Grp head="Notifications">

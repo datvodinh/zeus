@@ -449,7 +449,7 @@ func TestThreadDiffComesFromTheLastCheckpointWhenNoMachineAnswers(t *testing.T) 
 		t.Errorf("diff of a thread that never ran = %v", got)
 	}
 
-	w.exec(`INSERT INTO machines (id, name, role, env, public_key, status) VALUES ('m1', 'laptop', 'code', 'dev', 'key', 'approved')`)
+	w.exec(`INSERT INTO machines (id, name, role, public_key, status) VALUES ('m1', 'laptop', 'code', 'key', 'approved')`)
 	w.exec(`INSERT INTO runs (id, thread_id, machine_id, state, harness, model) VALUES ('run_1', 'thr_1', 'm1', 'done', 'claude', '')`)
 	w.exec(`INSERT INTO checkpoints (id, thread_id, run_id, machine_id, size, meta) VALUES ('cp_1', 'thr_1', 'run_1', 'm1', 1, '{}')`)
 	b := archive(t, entry{"meta.json", `{}`}, entry{"changes.json", changesJSON})

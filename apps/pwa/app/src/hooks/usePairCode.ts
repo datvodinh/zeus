@@ -9,10 +9,7 @@ export function usePairCode() {
   );
   const [n, setN] = useState(0);
   const [copied, setCopied] = useState(false);
-  const sc = useLoad(
-    (c) => c.call("setupCodeCreate", { name: "", role: "computer", env: "dev" }, "setupCode"),
-    [n],
-  );
+  const sc = useLoad((c) => c.call("setupCodeCreate", { name: "", role: "computer" }, "setupCode"), [n]);
   const now = useNow(15000);
   useEffect(() => {
     if (sc.data && Number(sc.data.expiresMs) < now) setN((x) => x + 1);

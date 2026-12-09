@@ -281,8 +281,7 @@ public nonisolated struct Protocol_V1_PrChecks: Sendable {
 
 /// PrMerge merges a pull request; only an app may ask, and the app's own question is the confirmation. Refused with a
 /// reason when it is not open (not_open), a check failed or still runs (checks_failed, checks_running), the head moved
-/// since you read it (head_moved), or GitHub refuses (blocked). On a production project it needs a fresh
-/// passkey step-up. Answered with PullRequest.
+/// since you read it (head_moved), or GitHub refuses (blocked). Answered with PullRequest.
 public nonisolated struct Protocol_V1_PrMerge: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for

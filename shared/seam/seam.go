@@ -17,7 +17,7 @@ import (
 // Leases hands out stored secrets for outside systems. Never a model sign-in or key: the control side stores none,
 // and an agent runs on what its own computer is signed in with.
 type Leases interface {
-	Named(ctx context.Context, kind, name, env string) (string, error)
+	Named(ctx context.Context, kind, name string) (string, error)
 }
 
 // Logins shows the device-code sign-in a coordinator's host runs on its own computer.
@@ -34,7 +34,7 @@ type Credentials interface {
 	// Scopes are the secrets by name, with the computers and agents each is for: never a value. Placement reads them
 	// to know which computer can have what a thread needs.
 	Scopes(ctx context.Context) []store.ListRunCredentialsRow
-	// Connections are the connections as an agent may read them: name, environment, description, the variables
+	// Connections are the connections as an agent may read them: name, description, the variables
 	// their values reach a run as, and scope. Never a value.
 	Connections(ctx context.Context) []*pb.CredentialInfo
 }

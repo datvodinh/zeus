@@ -44,7 +44,7 @@ test("capability node: dev calls run on their own, the node card and detail list
   const p = await broker.project("Shop");
   await broker.coordinator(coordinator);
   await broker.machine("dev-box", worker);
-  const node = await broker.machine("orders-db", '{"rules":[]}', "dev", [], false, [], [], commands);
+  const node = await broker.machine("orders-db", '{"rules":[]}', [], false, [], [], commands);
 
   // A read and a write on Dev run without asking; only production writes confirm.
   await startThread(app, broker, p, "start: read orders");
@@ -59,7 +59,7 @@ test("capability node: dev calls run on their own, the node card and detail list
   const card = app.getByTestId("machine-card").filter({ hasText: "orders-db" });
   await expect(card.getByTestId("node-face")).toHaveText("3 commands");
   await expect(card).toContainText("Node");
-  await expect(card).toContainText("Dev · Idle");
+  await expect(card).toContainText("Idle");
   await card.click();
   await expect(app).toHaveURL(new RegExp(`/machines/${node}$`));
   await expect(app.locator(".tbar").first()).toContainText("Node · Dev");

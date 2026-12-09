@@ -28,11 +28,6 @@ func TestSpawnStartsASubThreadWithinTheLimits(t *testing.T) {
 		t.Errorf("%d thread.spawned wakes, want 1", n)
 	}
 
-	_, err = w.tool(parent, "sessions_spawn", map[string]any{"goal": "Deploy", "needs": map[string]any{"env": "prod"}})
-	if we := wireErr(t, err, "forbidden"); !strings.Contains(we.Message, "may not start work in prod") {
-		t.Errorf("a spawn into another environment: %v", err)
-	}
-
 	grandchild, err := w.tool(child, "sessions_spawn", map[string]any{"goal": "Go deeper", "title": "Deeper", "visible": false})
 	if err != nil {
 		t.Fatalf("a child's own spawn: %v", err)
@@ -83,8 +78,7 @@ func sessionIDs(out map[string]any) []string {
 
 func TestListShowsOnlyWhatTheCallerMaySee(t *testing.T) {
 	w := newWorld(t)
-	a, b, prod := w.thread("Alpha"), w.thread("Beta"), w.thread("Prod")
-	w.exec(`UPDATE threads SET needs = '{"env":"prod"}' WHERE id = $1`, prod.ID)
+	a, b, other := w.thread("Alpha"), w.thread("Beta"), w.thread("Gamma")
 	w.exec(`UPDATE threads SET parent_id = $1 WHERE id = $2`, a.ID, b.ID)
 
 	list := func(args map[string]any) []string {
@@ -95,19 +89,12 @@ func TestListShowsOnlyWhatTheCallerMaySee(t *testing.T) {
 		}
 		return sessionIDs(out)
 	}
-	if got := list(nil); !slices.Equal(got, []string{"coordinator", b.ID}) {
-		t.Errorf("by environment: %v, want the coordinator and the dev thread", got)
-	}
-	w.exec(`UPDATE projects SET session_visibility = 'project' WHERE id = 'p1'`)
 	got := list(nil)
 	slices.Sort(got[1:])
-	want := []string{b.ID, prod.ID}
+	want := []string{b.ID, other.ID}
 	slices.Sort(want)
 	if got[0] != "coordinator" || !slices.Equal(got[1:], want) {
 		t.Errorf("by project: %v", got)
-	}
-	if got := list(map[string]any{"env": "prod"}); !slices.Equal(got, []string{"coordinator", prod.ID}) {
-		t.Errorf("filtered to prod: %v", got)
 	}
 	if got := list(map[string]any{"text": "BET"}); !slices.Equal(got, []string{"coordinator", b.ID}) {
 		t.Errorf("filtered by text: %v", got)
@@ -119,16 +106,16 @@ func TestListShowsOnlyWhatTheCallerMaySee(t *testing.T) {
 	if got := list(nil); !slices.Equal(got, []string{"coordinator", b.ID}) {
 		t.Errorf("by tree: %v, want only its own sub-thread", got)
 	}
-	out, err := w.tool(w.get(prod.ID), "sessions_list", map[string]any{"limit": float64(1)})
+	out, err := w.tool(w.get(other.ID), "sessions_list", map[string]any{"limit": float64(1)})
 	if err != nil || !slices.Equal(sessionIDs(out), []string{"coordinator"}) {
 		t.Errorf("a thread outside the tree sees %v, %v", out, err)
 	}
 
 	card, err := w.tool(a, "sessions_describe", map[string]any{"id": b.ID})
-	if err != nil || card["name"] != "Beta" || card["env"] != "dev" || card["goal"] != "Do Beta" {
+	if err != nil || card["name"] != "Beta" || card["goal"] != "Do Beta" {
 		t.Errorf("describe = %v, %v", card, err)
 	}
-	_, err = w.tool(a, "sessions_describe", map[string]any{"id": prod.ID})
+	_, err = w.tool(a, "sessions_describe", map[string]any{"id": other.ID})
 	wantCode(t, err, "not_found")
 	_, err = w.tool(a, "sessions_nope", nil)
 	wantCode(t, err, "not_found")

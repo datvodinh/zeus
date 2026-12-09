@@ -305,18 +305,7 @@ struct QuestionPanel: View {
     }
 
     private func finish(_ answers: [AnswerVm]) {
-        let allow = confirm && answers.first?.chosen.first == 0 && answers.first?.text.isEmpty == true
-        Task {
-            if allow, q.env == "prod" {
-                do {
-                    try await Passkeys.stepUp(model: model)
-                } catch {
-                    model.show(error.localizedDescription)
-                    return
-                }
-            }
-            HeldAnswers.shared.hold(q, answers, from: from, model: model)
-        }
+        HeldAnswers.shared.hold(q, answers, from: from, model: model)
     }
 
     private func undo() {

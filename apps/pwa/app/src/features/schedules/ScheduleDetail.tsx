@@ -4,7 +4,6 @@ import { Grp } from "../../components/form/Grp.tsx";
 import { MCell } from "../../components/form/MCell.tsx";
 import { useLoad } from "../../hooks/useClient.ts";
 import { dayTime } from "../../lib/format.ts";
-import { envWord } from "../../lib/names.ts";
 import { navigate } from "../../lib/router.ts";
 import { notifyWord, runResult } from "./words.ts";
 
@@ -63,7 +62,6 @@ export function Detail({
           )}
           <MCell label="Timeout" value={`${Math.round(s.timeoutS / 60)} min`} />
           <MCell label="Runs on" value={s.machine || "Any machine"} />
-          <MCell label="Environment" value={envWord[s.env] ?? s.env} />
         </Grp>
         <Grp head="Grant and policy">
           <MCell label="Secrets" value={s.secrets.join(", ") || "None"} />

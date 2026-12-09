@@ -116,7 +116,7 @@ func standIns(t *testing.T, brokerArgs []string) {
 	b.StartCoordinator(callRule)
 	pr := kit.NewProject(t, app, "Shop")
 	app.Do(&pb.Request_CredentialSet{CredentialSet: &pb.CredentialSet{
-		Kind: "connection", Name: "stripe", Env: "dev", Description: about, Hosts: []string{"LOCALHOST"},
+		Kind: "connection", Name: "stripe", Description: about, Hosts: []string{"LOCALHOST"},
 		Values: []*pb.CredentialValue{{Key: "STRIPE_API_KEY", Value: apiKey}, {Key: "STRIPE_WEBHOOK_SECRET", Value: webhook}},
 	}})
 	for _, ci := range app.Do(&pb.Request_CredentialList{CredentialList: &pb.CredentialList{}}).GetCredentials().GetCredentials() {

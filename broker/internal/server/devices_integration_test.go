@@ -93,7 +93,7 @@ func TestPushApprovalSendsAShortNoticeAndDropsATokenAppleForgot(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	s.pushApproval(&pb.Approval{Id: "ap1", Project: "p1", ProjectName: "Alpha", ThreadTitle: "Fix the build", Action: "shell", Env: "dev", Detail: "rm -rf /tmp/secret-thing", Cwd: "/srv/secret-thing"})
+	s.pushApproval(&pb.Approval{Id: "ap1", Project: "p1", ProjectName: "Alpha", ThreadTitle: "Fix the build", Action: "shell", Detail: "rm -rf /tmp/secret-thing", Cwd: "/srv/secret-thing"})
 
 	payload, header := a.got("tok-live")
 	if payload == nil {

@@ -14,17 +14,12 @@ func (s *Side) Settings(ctx context.Context) *pb.Settings {
 		CoordinatorHosts:           []*pb.CoordinatorHost{{Harness: "claude-code"}},
 		MaxParallelPerSubscription: 3, DailySpendCapUsd: 20, TimeZone: "UTC",
 		SwitchOnLimit: true, SwitchBackAfterReset: true,
-		ApproveProdWith: "hold_passkey", ApprovalsOnPhone: true, QuietHours: "22:00-07:00",
-		EnvDefaults: map[string]string{"dev": "auto", "staging": "auto", "prod": "auto"},
+		ApprovalsOnPhone: true, QuietHours: "22:00-07:00", AgentMode: "auto",
 	}
 	if b, err := s.q.GetSetting(ctx, "workspace"); err == nil {
 		_ = jsonIn.Unmarshal(b, st)
 	}
-	modes := map[string]string{}
-	for _, env := range []string{"dev", "staging", "prod"} {
-		modes[env] = policy.Mode(st.EnvDefaults, env)
-	}
-	st.EnvDefaults = modes
+	st.AgentMode = policy.Mode(st.AgentMode)
 	return st
 }
 

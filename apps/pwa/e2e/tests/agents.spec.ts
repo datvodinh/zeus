@@ -100,7 +100,7 @@ test("Add an Agent says where the agent is signed in, and so does the agent's pa
   broker,
 }) => {
   await broker.project("Billing web");
-  await broker.machine("linux-02", worker, "dev", [], false, ["GEMINI_API_KEY=x"]);
+  await broker.machine("linux-02", worker, [], false, ["GEMINI_API_KEY=x"]);
   await broker.machine("linux-03", worker);
   await app.goto(`${broker.url}/settings/agents`);
   const line = app.getByTestId("add-agent-sheet").getByTestId("agent-signed-in");
@@ -129,7 +129,7 @@ test("a coordinator host no worker is signed in to says so, and a key on the wor
   broker,
 }) => {
   await broker.project("OpenCode web");
-  await broker.machine("linux-02", worker, "dev", [], false, [], ["claude-code", "opencode"]);
+  await broker.machine("linux-02", worker, [], false, [], ["claude-code", "opencode"]);
   await app.goto(`${broker.url}/settings/agents`);
   const hosts = app.getByTestId("host");
   await app.getByTestId("add-host").click();
@@ -140,15 +140,7 @@ test("a coordinator host no worker is signed in to says so, and a key on the wor
   await expect(hosts.nth(1)).toContainText("No worker is signed in to OpenCode");
 
   // The owner sets a key in the daemon's own environment on a second worker.
-  await broker.machine(
-    "linux-03",
-    worker,
-    "dev",
-    [],
-    false,
-    ["OPENROUTER_API_KEY=x"],
-    ["claude-code", "opencode"],
-  );
+  await broker.machine("linux-03", worker, [], false, ["OPENROUTER_API_KEY=x"], ["claude-code", "opencode"]);
   await app.reload();
   await expect(app.getByTestId("host").nth(1)).toContainText("Fake Claude");
   await expect(app.getByTestId("host").nth(1)).not.toContainText("No worker is signed in");

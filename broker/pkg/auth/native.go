@@ -219,10 +219,9 @@ func (a *Auth) nativeHandback(w http.ResponseWriter, r *http.Request) {
 // that brings no ticket opens without one; step-up and adding a passkey always need the app's session.
 func pageTakesTicket(mode, ticket string) bool { return ticket != "" || mode != "login" }
 
-// webPasskey runs a passkey step for the app in the sheet: step-up before a production approval, the second factor
-// of a sign-in, or adding a passkey, each with the app's session from a ticket. A first-factor sign-in (an owner with
-// only a passkey) has no session yet: it runs without a ticket and hands the new session back as a redeem code. It
-// ends on the app's scheme.
+// webPasskey runs a passkey step for the app in the sheet: step-up, a sign-in's second factor or adding a passkey,
+// each with the app's session from a ticket. A first-factor sign-in has no session yet: it runs without a ticket and
+// hands the new session back as a redeem code. It ends on the app's scheme.
 func (a *Auth) webPasskey(w http.ResponseWriter, r *http.Request) {
 	q := r.URL.Query()
 	mode := q.Get("mode")

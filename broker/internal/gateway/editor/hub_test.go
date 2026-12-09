@@ -215,7 +215,6 @@ func TestOpenRefusals(t *testing.T) {
 	}{
 		{"the broker has no editor origin", off, Target{ID: "m1", Offers: true, Link: link}, "unavailable", "editor-url"},
 		{"the computer offers none", on, Target{ID: "m1", Link: link}, "unavailable", "-editor"},
-		{"a production computer", on, Target{ID: "m1", Env: "prod", Offers: true, Link: link}, "forbidden", "production"},
 		{"the computer is off", on, Target{ID: "m1", Offers: true}, "unavailable", "offline"},
 		{"the computer's connection fails", on, Target{ID: "m1", Offers: true, Link: down}, "unavailable", "offline"},
 	}

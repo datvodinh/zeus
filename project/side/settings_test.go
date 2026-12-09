@@ -19,19 +19,18 @@ func TestSettingsOfANewWorkspaceAreTheDefaults(t *testing.T) {
 	if st.MaxParallelPerSubscription != 3 || st.DailySpendCapUsd != 20 || st.TimeZone != "UTC" || st.QuietHours != "22:00-07:00" {
 		t.Errorf("limits: %v", st)
 	}
-	if !st.SwitchOnLimit || !st.SwitchBackAfterReset || !st.ApprovalsOnPhone || st.ApproveProdWith != "hold_passkey" {
+	if !st.SwitchOnLimit || !st.SwitchBackAfterReset || !st.ApprovalsOnPhone {
 		t.Errorf("switches: %v", st)
 	}
-	want := map[string]string{"dev": "auto", "staging": "auto", "prod": "auto"}
-	if !reflect.DeepEqual(st.EnvDefaults, want) {
-		t.Errorf("modes: %v, want %v", st.EnvDefaults, want)
+	if st.AgentMode != "auto" {
+		t.Errorf("mode: %q, want auto", st.AgentMode)
 	}
 }
 
 func TestSettingsStoredOverTheDefaults(t *testing.T) {
 	t.Parallel()
 	stored := `{"timeZone":"Asia/Ho_Chi_Minh","coordinatorHosts":[{"harness":"codex","model":"m"},{"harness":"claude-code"}],
-		"envDefaults":{"prod":"ask_every","staging":"ask_installs","dev":"yolo","moon":"ask_every"},"someFieldFromTheFuture":1}`
+		"agentMode":"ask_installs","someFieldFromTheFuture":1}`
 	s, _ := unitSide(fakeDB{setting: []byte(stored)})
 	st := s.Settings(context.Background())
 	if st.TimeZone != "Asia/Ho_Chi_Minh" {
@@ -40,18 +39,21 @@ func TestSettingsStoredOverTheDefaults(t *testing.T) {
 	if got := HostHarnesses(st); !reflect.DeepEqual(got, []string{"codex", "claude-code"}) {
 		t.Errorf("hosts %v", got)
 	}
-	want := map[string]string{"dev": "auto", "staging": "ask_installs", "prod": "ask_every"}
-	if !reflect.DeepEqual(st.EnvDefaults, want) {
-		t.Errorf("modes: %v, want %v (an unknown mode is auto, an unknown environment is dropped)", st.EnvDefaults, want)
+	if st.AgentMode != "ask_installs" {
+		t.Errorf("mode: %q, want the stored one", st.AgentMode)
+	}
+	unknown, _ := unitSide(fakeDB{setting: []byte(`{"agentMode":"yolo"}`)})
+	if got := unknown.Settings(context.Background()).AgentMode; got != "auto" {
+		t.Errorf("an unknown mode reads as %q, want auto", got)
 	}
 }
 
-func TestSettingsThatCannotBeReadStillNameAModeForEveryEnvironment(t *testing.T) {
+func TestSettingsThatCannotBeReadStillNameAMode(t *testing.T) {
 	t.Parallel()
-	for _, stored := range []string{"{", "not json", `{"timeZone":`, `[1,2]`, "\x00", `{"envDefaults":"x"}`, strings.Repeat("{", 100000)} {
+	for _, stored := range []string{"{", "not json", `{"timeZone":`, `[1,2]`, "\x00", `{"agentMode":7}`, strings.Repeat("{", 100000)} {
 		s, _ := unitSide(fakeDB{setting: []byte(stored)})
 		st := s.Settings(context.Background())
-		if st.EnvDefaults["prod"] != "auto" || st.EnvDefaults["dev"] != "auto" || len(st.EnvDefaults) != 3 {
+		if st.AgentMode != "auto" {
 			t.Errorf("stored %.20q: %v", stored, st)
 		}
 		if got := s.workspaceTZ(context.Background()); got == nil {

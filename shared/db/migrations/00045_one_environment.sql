@@ -1,8 +1,7 @@
 -- +goose Up
--- One environment (contract v1.56): computers, projects, credentials and memory no longer carry dev, staging or prod.
--- A credential name kept in more than one environment keeps its dev copy (else staging) under its name; each other
--- copy is renamed with the environment as a suffix (STRIPE_KEY_PROD), so no value is lost. sealed_as is the name a
--- value was sealed under; the broker reseals each one under its new name once, on start, and clears it.
+-- One environment (contract v1.56): a name kept in several environments keeps its dev copy (else staging); each other
+-- copy gets the environment as a suffix (STRIPE_KEY_PROD), so no value is lost. sealed_as is the name a value was
+-- sealed under; the broker reseals each one under its new name once, on start, and clears it.
 ALTER TABLE machines DROP COLUMN env;
 ALTER TABLE setup_codes DROP COLUMN env;
 ALTER TABLE projects DROP COLUMN env;
@@ -14,16 +13,20 @@ UPDATE settings SET value = (value - 'envDefaults' - 'envInbound' - 'approveProd
   || jsonb_strip_nulls(jsonb_build_object('agentMode', value->'envDefaults'->>'dev', 'inbound', value->'envInbound'->>'dev'))
 WHERE key = 'workspace';
 UPDATE settings SET value = jsonb_set(value, '{network}',
-  (value->'network' - 'listedOnly') || CASE WHEN value->'network'->'listedOnly'->>'dev' = 'true'
+  ((value->'network') - 'listedOnly') || CASE WHEN value->'network'->'listedOnly'->>'dev' = 'true'
     THEN '{"onlyListedHosts": true}'::jsonb ELSE '{}'::jsonb END)
 WHERE key = 'workspace' AND value->'network' ? 'listedOnly';
+-- A saved rule keeps applying only if it applied to Dev; it loses its environments.
+UPDATE settings SET value = COALESCE((SELECT jsonb_agg(r - 'env') FROM jsonb_array_elements(value) r
+  WHERE jsonb_typeof(r->'env') IS DISTINCT FROM 'array' OR jsonb_array_length(r->'env') = 0 OR r->'env' ? 'dev'), '[]'::jsonb)
+WHERE key = 'policy.saved' AND jsonb_typeof(value) = 'array';
 UPDATE approvals SET pattern = substr(pattern, strpos(pattern, '|') + 1) WHERE pattern ~ '^(dev|staging|prod)?\|[^|]*\|';
 
 ALTER TABLE credential_values DROP CONSTRAINT credential_values_kind_name_env_fkey;
 ALTER TABLE credentials ADD COLUMN sealed_as text NOT NULL DEFAULT '';
 ALTER TABLE credential_values ADD COLUMN sealed_as text NOT NULL DEFAULT '';
 UPDATE credentials SET sealed_as = kind || '/' || name || '/' || env;
-UPDATE credential_values SET sealed_as = kind || '/' || name || '/' || env;
+UPDATE credential_values SET sealed_as = kind || '/' || name || '/' || env || '/' || key;
 CREATE TEMP TABLE env_renames ON COMMIT DROP AS
 SELECT kind, name, env, name || '_' || upper(env) AS new_name FROM (
   SELECT kind, name, env, row_number() OVER (

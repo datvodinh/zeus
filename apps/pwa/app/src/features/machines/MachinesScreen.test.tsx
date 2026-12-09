@@ -21,21 +21,21 @@ function client(machines = [machineVm()]): FakeClient {
 
 const cards = () => screen.getAllByTestId("machine-card").map((c) => c.textContent);
 
-test("the grid shows each computer with its environment and state, and leaves out removed ones", () => {
+test("the grid shows each computer with its state, and leaves out removed ones", () => {
   renderScreen(<MachinesScreen />, {
     client: client([
-      machineVm({ id: "m1", name: "Studio", env: "dev", activity: "work" }),
-      machineVm({ id: "m2", name: "Mini", env: "staging" }),
-      machineVm({ id: "m3", name: "Rack", env: "prod", online: false }),
-      machineVm({ id: "m4", name: "New", env: "qa", status: "pending" }),
+      machineVm({ id: "m1", name: "Studio", activity: "work" }),
+      machineVm({ id: "m2", name: "Mini" }),
+      machineVm({ id: "m3", name: "Rack", online: false }),
+      machineVm({ id: "m4", name: "New", status: "pending" }),
       machineVm({ id: "m5", name: "Gone", status: "revoked" }),
     ]),
   });
   expect(cards()).toEqual([
-    "IdleStudioDev · Working",
-    "IdleMiniStaging · Ready",
-    "AsleepRackProd · Asleep",
-    "IdleNewqa · Waiting for approval",
+    "IdleStudioWorking",
+    "IdleMiniReady",
+    "AsleepRackAsleep",
+    "IdleNewWaiting for approval",
   ]);
 });
 
@@ -55,8 +55,8 @@ test("a node shows its command count and a coordinator its projects", () => {
     ]),
   });
   expect(cards()).toEqual([
-    "1 commandNodeDBDev · Idle",
-    "0 commandsNodeDB2Dev · Asleep",
+    "1 commandNodeDBIdle",
+    "0 commandsNodeDB2Asleep",
     "1 projectCoordinatorHost1 project",
     "2 projectsCoordinatorHost22 projects",
     "0 projectsCoordinatorHost3Asleep",
@@ -78,7 +78,7 @@ test("a computer with a working thread shows that thread's screen, or No screen 
   renderScreen(<MachinesScreen />, { client: c });
   const [studio, mini] = screen.getAllByTestId("machine-card");
   expect(within(studio as HTMLElement).getByTestId("live-screen").textContent).toBe("Editing");
-  expect(mini?.textContent).toBe("No screenMiniDev · Ready");
+  expect(mini?.textContent).toBe("No screenMiniReady");
   expect(c.screens()).toEqual(["r"]);
 });
 
@@ -97,7 +97,7 @@ test("on the phone the page has a large title, Back to Settings and a plus that 
   expect(screen.queryByLabelText("Search")).toBeNull();
   await user.click(screen.getByTestId("add-machine"));
   expect((await screen.findByTestId("command")).textContent).toBe("curl x | sh -s tiger#1");
-  expect(c.sentOf("setupCodeCreate")).toEqual([{ name: "", role: "computer", env: "dev" }]);
+  expect(c.sentOf("setupCodeCreate")).toEqual([{ name: "", role: "computer" }]);
   await user.click(screen.getByTestId("sheet-close"));
   expect(screen.queryByTestId("add-machine-sheet")).toBeNull();
   expect(location.pathname).toBe("/machines");
@@ -113,7 +113,7 @@ test("the wide window filters the grid by name, whatever the case", async () => 
   });
   expect(screen.getByTestId("add-machine").textContent).toBe("Add a Machine");
   await user.type(screen.getByLabelText("Search"), "MIN");
-  expect(cards()).toEqual(["IdleMiniDev · Ready"]);
+  expect(cards()).toEqual(["IdleMiniReady"]);
 });
 
 test("the address /machines/new opens the sheet, and closing it returns to the list in place", async () => {
@@ -136,14 +136,14 @@ test("a press of the plus outside the page opens the sheet; a count found on ope
 });
 
 test.each([
-  [machineVm({ env: "staging", activity: "work" }), "Staging · working", "machine-detail"],
-  [machineVm({ env: "dev" }), "Dev · idle", "machine-detail"],
-  [machineVm({ env: "qa", online: false }), "qa · asleep", "machine-detail"],
-  [machineVm({ role: "capability", env: "prod" }), "Node · Prod", "node-detail"],
+  [machineVm({ activity: "work" }), "Working", "machine-detail"],
+  [machineVm(), "Idle", "machine-detail"],
+  [machineVm({ online: false }), "Asleep", "machine-detail"],
+  [machineVm({ role: "capability" }), "Node · Idle", "node-detail"],
   [machineVm({ role: "coordinator", hostedProjects: ["p1"] }), "Coordinator · 1 project", "machine-detail"],
   [machineVm({ role: "coordinator", online: false }), "Coordinator · Asleep", "machine-detail"],
-  [machineVm({ role: "capability", status: "pending" }), "Node · Dev", "approve-machine"],
-  [machineVm({ status: "pending" }), "Dev · idle", "approve-machine"],
+  [machineVm({ role: "capability", status: "pending" }), "Node · Waiting for approval", "approve-machine"],
+  [machineVm({ status: "pending" }), "Idle", "approve-machine"],
 ])("the page of %o is headed %s and shows its %s", (m, sub, body) => {
   renderScreen(<MachinesScreen id={m.id} />, { client: client([m]), wide: true });
   expect(screen.getByTestId("title").textContent).toBe("Studio");

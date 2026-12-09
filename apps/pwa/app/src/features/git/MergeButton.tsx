@@ -1,8 +1,6 @@
 import type { PullVm } from "@app/client";
-import { stepUp } from "@app/client";
 import { useEffect, useState } from "react";
 import { useClient } from "../../hooks/useClient.ts";
-import { useProjects } from "../../hooks/useProjects.ts";
 import { toast } from "../../lib/toast.ts";
 
 /** Merge, asked once. Gone when the pull request is merged or closed; waits while a check fails or runs. */
@@ -16,7 +14,6 @@ export function MergeButton({
   onMerged?: () => void;
 }) {
   const c = useClient();
-  const { projects } = useProjects();
   const [asking, setAsking] = useState(false);
   const [busy, setBusy] = useState(false);
   useEffect(() => {
@@ -31,7 +28,6 @@ export function MergeButton({
     setAsking(false);
     setBusy(true);
     try {
-      if (projects.find((p) => p.id === pull.project)?.env === "prod") await stepUp();
       await c.request("prMerge", {
         project: pull.project,
         repo: pull.repo,

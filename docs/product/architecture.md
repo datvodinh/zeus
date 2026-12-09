@@ -647,7 +647,7 @@ Three of these can live outside the data folder ([run-a-broker.md](run-a-broker.
 
 - **The vault's key in OpenBao** (`broker/pkg/vault`, `Transit`). The key that seals a workspace's credentials is a
   Transit key (`broker-<workspace id>`) that never leaves OpenBao. The broker posts a value with the row's
-  `kind/name/env` (a connection's value: `kind/name/env/key`) as associated data and stores what comes back
+  `kind/name` (a connection's value: `kind/name/key`) as associated data and stores what comes back
   (`vault:v1:…`) in `credentials.value_sealed` or `credential_values.value_sealed`; opening is the same call the
   other way. A value sealed under `vault.key` is told apart by its first bytes, and the first
   start with OpenBao seals every such value again under the OpenBao key.

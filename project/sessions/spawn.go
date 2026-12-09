@@ -38,12 +38,6 @@ func (s *Service) spawn(ctx context.Context, parent store.Thread, args map[strin
 		_ = jsonIn.Unmarshal(b, needs)
 	}
 	pn := threads.NeedsFromJSON(parent.Needs)
-	if needs.Env == "" {
-		needs.Env = pn.Env
-	}
-	if needs.Env != pn.Env {
-		return "", wire.Errf("forbidden", "a %s thread may not start work in %s", pn.Env, needs.Env)
-	}
 	if needs.Repo == "" {
 		needs.Repo = pn.Repo
 	}

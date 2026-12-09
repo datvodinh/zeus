@@ -60,10 +60,10 @@ func TestAnAlwaysAllowRuleOfAProjectOnItsComputer(t *testing.T) {
 	b := stack.StartBroker(t, stack.Options{Args: []string{"-records-on-host"}})
 	_, app := b.Owner()
 	app.Subscribe("fleet", "inbox")
-	b.StartCoordinator(kit.CoordEnvs)
-	b.Pair(app, stack.MachineOpts{Name: "dev-box", Role: "code", Scenario: kit.WorkerEnvs})
+	b.StartCoordinator(kit.CoordStart)
+	b.Pair(app, stack.MachineOpts{Name: "dev-box", Role: "code", Scenario: kit.WorkerSteps})
 	pr := onHost(t, app, "Shop")
-	kit.SaveSettings(app, func(s *pb.Settings) { s.EnvDefaults = map[string]string{"dev": "ask_every"} })
+	kit.SaveSettings(app, func(s *pb.Settings) { s.AgentMode = "ask_every" })
 
 	// The setting reaches the computer with the next mirror, so the first step asks.
 	var ap *pb.Approval

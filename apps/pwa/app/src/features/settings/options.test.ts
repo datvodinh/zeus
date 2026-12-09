@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import { harnessList, providerOf } from "./agents/agents.ts";
-import { envModes, quiet, quietLabel } from "./options.ts";
+import { agentModes, quiet, quietLabel } from "./options.ts";
 
 test.each([
   ["", "Off"],
@@ -17,8 +17,8 @@ test("every offered quiet-hours choice has its own label, and Off is first", () 
   expect(new Set(quiet.map(quietLabel)).size).toBe(quiet.length);
 });
 
-test("the environment modes are the three the broker knows, the default first", () => {
-  expect(envModes.map((m) => m.value)).toEqual(["auto", "ask_installs", "ask_every"]);
+test("the agent modes are the three the broker knows, the default first", () => {
+  expect(agentModes.map((m) => m.value)).toEqual(["auto", "ask_installs", "ask_every"]);
 });
 
 test.each([

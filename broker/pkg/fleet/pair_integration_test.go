@@ -119,13 +119,13 @@ func TestPairingGivesACertificateOnceYouApprove(t *testing.T) {
 	t.Parallel()
 	r := newRig(t)
 	j := r.dial(t, nil)
-	code := r.code(t, &pb.SetupCodeCreate{Name: "build box", Role: "code", Env: "staging", Description: "for builds"})
+	code := r.code(t, &pb.SetupCodeCreate{Name: "build box", Role: "code", Description: "for builds"})
 	if err := j.join(code, &pb.Machine{Name: "its-hostname", Os: "linux", Arch: "arm64", Harnesses: []string{"codex"}}); err != nil {
 		t.Fatal(err)
 	}
 	done := j.proveLater()
 	asked := wait(t, r.host.asked, "the approval request")
-	if asked.Name != "build box" || asked.Role != "code" || asked.Env != "staging" || asked.Os != "linux" || asked.Arch != "arm64" || asked.Status != "pending" {
+	if asked.Name != "build box" || asked.Role != "code" || asked.Os != "linux" || asked.Arch != "arm64" || asked.Status != "pending" {
 		t.Fatalf("asked to approve %+v", asked)
 	}
 	if f := computers.FactsOf(asked); f.Description != "for builds" || !slices.Equal(f.Harnesses, []string{"codex"}) {
@@ -185,7 +185,7 @@ func TestPairingNamesTheComputerAfterItselfWhenTheCodeHasNoName(t *testing.T) {
 		t.Fatal(err)
 	}
 	m, err := r.q.GetMachineByKey(ctx, j.pub)
-	if err != nil || m.Name != "its-hostname" || m.Role != "computer" || m.Env != "dev" || m.Status != "pending" {
+	if err != nil || m.Name != "its-hostname" || m.Role != "computer" || m.Status != "pending" {
 		t.Fatalf("stored %+v, %v", m, err)
 	}
 }
@@ -243,7 +243,7 @@ func TestPairJoinRefusals(t *testing.T) {
 	})
 	t.Run("an expired code", func(t *testing.T) {
 		if err := r.q.CreateSetupCode(ctx, store.CreateSetupCodeParams{
-			CodeHash: pairing.HashCode("EXPD-CODE"), Name: "late", Role: "computer", Env: "dev", ExpiresAt: pgval.Tsz(time.Now().Add(-time.Second)),
+			CodeHash: pairing.HashCode("EXPD-CODE"), Name: "late", Role: "computer", ExpiresAt: pgval.Tsz(time.Now().Add(-time.Second)),
 		}); err != nil {
 			t.Fatal(err)
 		}
@@ -328,7 +328,7 @@ func TestPairingCutOffGoesOnWithTheSameComputer(t *testing.T) {
 	r := newRig(t)
 	_, key, _ := ed25519.GenerateKey(nil)
 	first := r.dial(t, key)
-	if err := first.join(r.code(t, &pb.SetupCodeCreate{Name: "first name", Env: "prod"}), nil); err != nil {
+	if err := first.join(r.code(t, &pb.SetupCodeCreate{Name: "first name"}), nil); err != nil {
 		t.Fatal(err)
 	}
 	m, err := r.q.GetMachineByKey(ctx, first.pub)
@@ -343,7 +343,7 @@ func TestPairingCutOffGoesOnWithTheSameComputer(t *testing.T) {
 	}
 	done := again.proveLater()
 	asked := wait(t, r.host.asked, "the approval request")
-	if asked.ID != m.ID || asked.Name != "first name" || asked.Env != "prod" {
+	if asked.ID != m.ID || asked.Name != "first name" {
 		t.Fatalf("asked to approve %+v, want the computer that joined first", asked)
 	}
 	if err := r.machines.Decide(ctx, "u_me", m.ID, "approve"); err != nil {

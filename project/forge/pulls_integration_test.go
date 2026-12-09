@@ -259,7 +259,6 @@ func TestMergeRefusals(t *testing.T) {
 		reason string
 	}{
 		{"not one of the project's", func(*world) {}, &pb.PrMerge{Project: "p1", Repo: "other/repo", Number: 7}, "not_found", ""},
-		{"production without a passkey", func(w *world) { w.exec(`UPDATE projects SET env = 'prod' WHERE id = 'p1'`) }, &pb.PrMerge{Project: "p1", Repo: "acme/app", Number: 7}, "forbidden", "passkey"},
 		{"already merged", func(w *world) {
 			p := open(7, "abc")
 			p.Merged, p.State = true, "closed"
@@ -305,8 +304,6 @@ func TestMergeRefusals(t *testing.T) {
 func TestMergeMergesTheHeadTheAppSawAndStoresTheResult(t *testing.T) {
 	w := newWorld(t)
 	ctx := context.Background()
-	w.exec(`UPDATE projects SET env = 'prod' WHERE id = 'p1'`)
-	w.h.steppedUp = true
 	w.pull("acme/app", open(7, "abc"))
 	w.s.track(ctx, key{"p1", "acme/app", 7}, "", "chat:p1")
 

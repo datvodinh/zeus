@@ -1,13 +1,12 @@
 import type { ApprovalVm } from "@app/client";
-import { stepUp } from "@app/client";
-import { ActionHero, HoldButton } from "@app/ui";
+import { ActionHero } from "@app/ui";
 import { useEffect, useState } from "react";
 import { Grp } from "../../components/form/Grp.tsx";
 import { MCell } from "../../components/form/MCell.tsx";
-import { useClient, useLoad, useView } from "../../hooks/useClient.ts";
+import { useClient, useView } from "../../hooks/useClient.ts";
 import { useNow } from "../../hooks/useNow.ts";
 import { age } from "../../lib/format.ts";
-import { envLong, envWord, harnessName } from "../../lib/names.ts";
+import { harnessName } from "../../lib/names.ts";
 import { navigate } from "../../lib/router.ts";
 import { toast } from "../../lib/toast.ts";
 import { approveWithUndo, type Resolve } from "./held.ts";
@@ -28,15 +27,20 @@ export function Detail({
   const c = useClient();
   const fleet = useView(["fleet"], (c) => c.core.fleet());
   const now = useNow(30000);
-  const settings = useLoad((c) => c.call("settingsGet", {}, "settings"), []);
   const [rule, setRule] = useState(false);
   const [err, setErr] = useState("");
   useEffect(() => setErr(""), [a.id]);
   const decided = a.status !== "pending" || held;
-  const prod = a.env === "prod";
   const amount = amountOf(a);
   const node = a.action === "capability" && a.nodeName !== "";
-  const label = `${envLong[a.env] ?? a.env}${a.action === "schedule" ? " · New schedule" : node ? ` · ${a.nodeName}` : ""}`;
+  const label =
+    a.action === "schedule"
+      ? "New schedule"
+      : node
+        ? a.nodeName
+        : a.action === "pair"
+          ? "New machine"
+          : harnessName[a.harness] || "Agent";
   const meta = [
     a.projectName,
     a.action === "schedule" ? harnessName[a.harness] || "Coordinator" : a.threadTitle,
@@ -53,16 +57,8 @@ export function Detail({
       setErr((e as Error).message);
     }
   };
-  const approve = async () => {
+  const approve = () => {
     setErr("");
-    if (prod && (settings.data?.approveProdWith !== "hold" || (node && a.write))) {
-      try {
-        await stepUp();
-      } catch (e) {
-        setErr((e as Error).message);
-        return;
-      }
-    }
     approveWithUndo([a.id], send);
     onDone();
   };
@@ -128,8 +124,7 @@ export function Detail({
       )}
       {a.status === "pending" && !held ? (
         <div className="abtns">
-          {prod ||
-          a.question ||
+          {a.question ||
           a.action === "schedule" ||
           a.action === "pair" ||
           a.action === "secret" ||
@@ -145,7 +140,7 @@ export function Detail({
               onClick={() => setRule(true)}
               data-testid="always-allow"
             >
-              {a.action === "network" ? "Allow This Host" : "Always Allow"} on {envWord[a.env] ?? "Dev"}
+              {a.action === "network" ? "Allow This Host" : "Always Allow"}
             </button>
           )}
           <span className="sp" />
@@ -158,19 +153,15 @@ export function Detail({
           >
             Deny
           </button>
-          {prod ? (
-            <HoldButton onConfirm={approve} />
-          ) : (
-            <button
-              type="button"
-              className="mbtn pri lg"
-              style={{ width: 160 }}
-              onClick={approve}
-              data-testid="approve"
-            >
-              Approve
-            </button>
-          )}
+          <button
+            type="button"
+            className="mbtn pri lg"
+            style={{ width: 160 }}
+            onClick={approve}
+            data-testid="approve"
+          >
+            Approve
+          </button>
         </div>
       ) : (
         decided && (

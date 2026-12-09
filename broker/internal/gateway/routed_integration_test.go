@@ -345,7 +345,7 @@ func TestSignInsAreKeptOnlyWhenTheyDifferFromWhatIsStored(t *testing.T) {
 	t.Parallel()
 	pool := dbtest.Pool(t)
 	q := store.New(pool)
-	if _, err := q.CreateMachine(t.Context(), store.CreateMachineParams{ID: "m1", Name: "m1", Role: "worker", Env: "dev", Os: "linux", Arch: "arm64", Facts: []byte(`{"harnesses":["codex"]}`), PublicKey: []byte("k")}); err != nil {
+	if _, err := q.CreateMachine(t.Context(), store.CreateMachineParams{ID: "m1", Name: "m1", Role: "worker", Os: "linux", Arch: "arm64", Facts: []byte(`{"harnesses":["codex"]}`), PublicKey: []byte("k")}); err != nil {
 		t.Fatal(err)
 	}
 	fl := homestest.New(pool)

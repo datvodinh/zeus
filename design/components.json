@@ -70,18 +70,6 @@
     "emphasis": "string?"
    }
   },
-  "HoldButton": {
-   "props": {
-    "label": "string",
-    "progress": "0..1",
-    "biometric": "faceid|touchid"
-   },
-   "states": [
-    "idle",
-    "holding",
-    "confirmed"
-   ]
-  },
   "ThreadCard": {
    "props": {
     "title": "string",

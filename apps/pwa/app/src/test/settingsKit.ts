@@ -11,10 +11,9 @@ export function settings(over: Init = {}): Settings {
     maxParallelPerSubscription: 2,
     dailySpendCapUsd: 10,
     timeZone: "Europe/Paris",
-    approveProdWith: "hold_passkey",
     approvalsOnPhone: true,
     quietHours: "",
-    envDefaults: { dev: "auto" },
+    agentMode: "auto",
     ...over,
   });
 }

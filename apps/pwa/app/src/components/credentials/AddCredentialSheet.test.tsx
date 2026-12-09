@@ -45,12 +45,11 @@ test("a connection: its description, values and hosts go as fields of their own,
   await next();
   expect(primary().textContent).toBe("Save Connection");
   await next();
-  await waitFor(() => expect(onSaved).toHaveBeenCalledWith("connection:stripe:dev"));
+  await waitFor(() => expect(onSaved).toHaveBeenCalledWith("connection:stripe"));
   expect(client.sentOf("credentialSet")).toEqual([
     {
       kind: "connection",
       name: "stripe",
-      env: "dev",
       provider: "",
       value: "",
       expiresMs: 0n,
@@ -82,9 +81,8 @@ test("a connection whose values agents may see sends no hosts", async () => {
   expect(client.sentOf("credentialSet")[0]).toMatchObject({ plain: true, hosts: [] });
 });
 
-test("an environment variable in production: the value is hidden until shown, and sent as it is", async () => {
+test("an environment variable: the value is hidden until shown, and sent as it is", async () => {
   const { client, onSaved } = show();
-  await userEvent.click(screen.getByRole("tab", { name: "Prod" }));
   await userEvent.click(screen.getByTestId("type-env_var"));
   await next();
   expect(screen.getByTestId("cred-name").getAttribute("placeholder")).toBe("GITHUB_TOKEN");
@@ -100,11 +98,10 @@ test("an environment variable in production: the value is hidden until shown, an
   await next();
   expect(primary().textContent).toBe("Save Credential");
   await next();
-  await waitFor(() => expect(onSaved).toHaveBeenCalledWith("env_var:NPM_TOKEN:prod"));
+  await waitFor(() => expect(onSaved).toHaveBeenCalledWith("env_var:NPM_TOKEN"));
   expect(client.sentOf("credentialSet")[0]).toMatchObject({
     kind: "env_var",
     name: "NPM_TOKEN",
-    env: "prod",
     value: "abc 123",
     description: "",
     values: [],

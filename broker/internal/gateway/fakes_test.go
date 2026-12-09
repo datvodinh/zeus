@@ -87,8 +87,8 @@ func (h *fakeHost) SetHostScreen(_ context.Context, who auth.Identity, id string
 	return h.did("SetHostScreen", "%s %s screen=%v agents=%v", who.UserID, id, deref(screen), deref(agents))
 }
 
-func (h *fakeHost) ScopeMachine(_ context.Context, who auth.Identity, id, env string, harnesses []string, hostScripts *bool) error {
-	return h.did("ScopeMachine", "%s %s env=%s harnesses=%v scripts=%v", who.UserID, id, env, harnesses, deref(hostScripts))
+func (h *fakeHost) ScopeMachine(_ context.Context, who auth.Identity, id string, harnesses []string, hostScripts *bool) error {
+	return h.did("ScopeMachine", "%s %s harnesses=%v scripts=%v", who.UserID, id, harnesses, deref(hostScripts))
 }
 
 func (h *fakeHost) DecideMachine(_ context.Context, who auth.Identity, id, decision string) error {

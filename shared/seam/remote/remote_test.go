@@ -47,7 +47,7 @@ func TestEveryPlainQuestionReachesTheControlSideWithItsArguments(t *testing.T) {
 	}
 	want := strings.Join([]string{
 		"report codex AB-12 true",
-		"record secret db prod r_1 1800000000123",
+		"record secret db r_1 1800000000123",
 		"changed [m1 m2]",
 		"approval ap_1",
 		"question q_1",
@@ -85,7 +85,7 @@ func TestEveryPlainAnswerComesBackAsTheControlSideGaveIt(t *testing.T) {
 		t.Fatalf("Scopes = %+v", scopes)
 	}
 	conns := c.Connections(ctx)
-	if len(conns) != 1 || conns[0].Name != "stripe" || conns[0].Env != "prod" || conns[0].ExpiresMs != 5 {
+	if len(conns) != 1 || conns[0].Name != "stripe" || conns[0].ExpiresMs != 5 {
 		t.Fatalf("Connections = %v", conns)
 	}
 	if v := c.MachineView(ctx, store.Machine{ID: "m1", Name: "mac"}); v.Id != "m1" || v.Name != "view of mac" {

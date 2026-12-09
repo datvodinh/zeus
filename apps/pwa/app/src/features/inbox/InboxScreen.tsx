@@ -33,7 +33,7 @@ export function InboxScreen({ id: target }: { id?: string }) {
   const id = signIn ? undefined : target;
   const held = useHeld();
   const now = useNow(30000);
-  // A step that asks has its question here; its head opens the step's page (Hold to Approve, Ask Why).
+  // A step that asks has its question here; its head opens the step's page (Approve, Ask Why).
   const stepOf = (qid: string) => inbox.pending.find((a) => a.question === qid);
   const questions = inbox.questions.filter((x) => {
     const a = stepOf(x.id);

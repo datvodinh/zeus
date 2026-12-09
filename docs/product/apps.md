@@ -138,7 +138,7 @@ second set of screens:
   stacked diff as the iPhone's page, with Merge pinned at the end. Expand opens `MacDiffWindow`, a window of its own per
   change (`MacScenes`, id `diff`, 1196 by 640): files on the left, Unified or Split, and Merge.
 - Settings is the system Settings window, 558 wide, holding the iPhone Account sheet's groups (`PhoneSettings`) with
-  the Mac's rows: Agents Ask Before, Touch ID for production and
+  the Mac's rows: Agents Ask Before and
   Show in menu bar. It leaves out General and Advanced.
 - With no projects, the main column is the first run board (`MacFirstRun`): Mochi, "Welcome to" the app and New
   Project. The sidebar keeps its three places.
@@ -221,10 +221,10 @@ latest message (`project.list {archived: true}` lists the archived ones), and th
 - **A thread** (`features/thread/ThreadBar.tsx`): in the pane, the toolbar has the ··· menu (Details, Resolve or
   Reopen, Pause or Resume, Take Over while its screen is live) and the threads button; under it Back and the thread's
   glass capsule (its mark, title and step), then the status line. A live screen or terminal is a 72 px strip above the
-  conversation that opens it big. Details (model, environment, runs) open from the menu in place of the conversation.
+  conversation that opens it big. Details (model, runs) open from the menu in place of the conversation.
 - **Inbox** (`features/inbox/InboxScreen.tsx`): one column. Under "Needs you" each open question with its project and
-  thread over its panel; a step that asks has that line as a button to its page (the exact action, Approve or Hold to
-  Approve, Ask Why). Then Setup: sign-ins to finish and steps that wait without a question. Nothing waiting is
+  thread over its panel; a step that asks has that line as a button to its page (the exact action, Approve,
+  Ask Why). Then Setup: sign-ins to finish and steps that wait without a question. Nothing waiting is
   Mochi's empty scene.
 - **A worker's page** (`features/machines/MachineAbout.tsx`) adds what the worker says of itself and what you say of
   it: Hardware (processor and cores, graphics, and meters for processor load, memory and disk while it is online),
@@ -260,8 +260,8 @@ latest message (`project.list {archived: true}` lists the archived ones), and th
   ([security.md](security.md#secrets-the-vault-and-leases)).
 - **Inbox sign-ins.** A device sign-in on a worker is a Setup row with its code and page ("Sign in to ChatGPT on
   linux-02", or "… for the coordinator"); there is no field to paste a code into.
-- **VS Code on a worker** (`components/editor/EditorFrame.tsx`): when a worker offers an editor, is on and is not
-  production, the Overview's Files tab shows a row above the list, Project Folder and `VS Code on <worker>`, and the
+- **VS Code on a worker** (`components/editor/EditorFrame.tsx`): when a worker offers an editor and is on, the
+  Overview's Files tab shows a row above the list, Project Folder and `VS Code on <worker>`, and the
   worker's page has Open VS Code (`/machines/<id>/editor`). The editor is a frame from the broker's editor origin
   ([security.md](security.md#the-editor)); opening it again gives the one you have. Wide screens only in Files.
 - **Files** (the Overview's Files tab): Files (`features/files`) lists the project's folder one level at a time
@@ -288,8 +288,7 @@ latest message (`project.list {archived: true}` lists the archived ones), and th
 - Questions ([threads.md](threads.md#questions)): `feed/QuestionPanel.tsx` draws one panel for the chat, the thread and the
   Inbox (the core's `Item::Question` and `InboxView.questions`): the prompt, options with their detail and
   "Recommended", multiple choice with Done, "Answer in your own words", one item at a time with "2 of 3", then
-  "Answered" with Undo for 5 s before `question.answer` is sent (a production confirmation asks for the passkey
-  first). Several questions fold into summary rows once answered. A confirmation (`from: policy`) also keeps its
+  "Answered" with Undo for 5 s before `question.answer` is sent. Several questions fold into summary rows once answered. A confirmation (`from: policy`) also keeps its
   Inbox approval row; the core drops the approval's chat and thread pointers, since the panel stands for them.
 - Inline thread tags: the coordinator's `[title](thread:<id>)` links become tags with the thread's live state that
   open the thread; a post from a thread shows under the thread's name.
@@ -324,8 +323,8 @@ Structure, look and navigation are in `apps/apple/README.md`. How they talk to t
   fallback (a Mac build without a provisioning profile cannot keep the key). The simulator's key is a plain key in the
   app's defaults with no prompt (the tests build unsigned, so there is no keychain). See [security.md](security.md#owner-sign-in).
 - **Push:** the app registers its APNs token per signed-in session (`device.register`); sign-out removes it. A push
-  carries the project name, an action word and the thread title. Approve and Deny on the notification appear only for
-  non-production approvals that need no step-up; production and secret approvals open the app.
+  carries the project name, an action word and the thread title. Approve and Deny on the notification appear for
+  every approval but a capability node's call, which opens the app.
 - **Agenda:** the Schedules tab asks `schedule.list` with no project, so every schedule comes back with its last 14
   runs (`recent`) and its next runs within 48 hours (`upcoming_ms`).
 - **Moving between screens (iPhone):** four tabs in the system tab bar, one `NavigationStack` each. An iPhone always
@@ -360,7 +359,7 @@ Structure, look and navigation are in `apps/apple/README.md`. How they talk to t
   chips. A message that couldn't go out reads "Not sent · Retry" under its bubble (the failed glyph and "Not sent" in red).
   Questions are `QuestionPanel`s (`Feed/QuestionPanel.swift`): one tap answers, the footer holds "Answer in your own
   words" (it puts the composer in answer mode) and then Answered with Undo for 5 s (`HeldAnswers`) before
-  `question.answer` is sent; a production Allow asks for Face ID first. If the broker refuses the answer, the chosen
+  `question.answer` is sent. If the broker refuses the answer, the chosen
   row keeps its fill without the check, the other rows stay as they were, and the footer reads "Couldn't answer" after
   the red failed glyph, with Retry. A question off screen shows the white jump
   capsule above the composer. The Inbox lists the same panels under "Needs you", then setup tasks (pairing,
@@ -378,7 +377,7 @@ Structure, look and navigation are in `apps/apple/README.md`. How they talk to t
   waiting for a computer, the keyboard up) whose first message starts the thread in the project (`thread.spawn` with
   `project`); the thread's own page then takes its place, and back with nothing typed leaves nothing. The project's Settings open from
   the chat's title capsule as their own sheet with an xmark (`ProjectSettingsSheet`). On tab pages the connection capsule sits 12 pt above the tab bar; nothing floats over the top of a page.
-  Account has Questions (Agents Ask Before, Face ID for production) and Notifications, whose page holds quiet hours and whose subtitle shows them.
+  Account has Notifications, whose page holds quiet hours and whose subtitle shows them.
 - **Agent sign-ins and models (iPhone, iPad, Mac, design system 35 to 38):** Machines › Agents lists a row per
   harness with where it is signed in, from the workers' sign-in rows (`Features/SignIn/Harnesses.swift`,
   `SignedInOn.swift`: the web's words, "Signed in on linux-02, linux-03"), then the Coordinator; the list is fixed,
@@ -424,7 +423,7 @@ Structure, look and navigation are in `apps/apple/README.md`. How they talk to t
   off the chat's status line reads "linux-01 is offline" and your last message shows "Sends when linux-01 is back".
   While the project is restored from its backup (`coordinator_state` `restoring`, `restoring_on`) both read
   "Restoring on mac-studio" and the message shows "Sends after the restore".
-  Add a Machine and the computer's page have a "Runs Threads" switch; off dims Environment and Agents and approves
+  Add a Machine and the computer's page have a "Runs Threads" switch; off dims Agents and approves
   the computer in the `coordinator` role. Such a computer's tile shows the busts of the projects it hosts (at most
   four, then three and "+N"; the web shows the count) and "3 projects" under its name.
 - **Backup (component 56, contract 20):** the recovery phrase and the keys it makes are in the shared core
@@ -445,7 +444,7 @@ Structure, look and navigation are in `apps/apple/README.md`. How they talk to t
   the repositories and the coordinator's computer, and the first messages (a panel on the iPhone, capsules on the
   Mac). The web's sheet is the Mac's board (`features/onboarding/NewProjectSheet.tsx`, `ProjectFace.tsx`): a round close,
   the name field, twelve Mochis six across and three fills, the Coordinator row and the repository, and one Create.
-  It has no Machines or Environment rows; the project's environment is on its Coordinator page.
+  It has no Machines row.
   Its Repository group (`features/onboarding/RepositoryGroup.tsx`, from `repository.list`) is the project's one
   repository, chosen like a radio: every repository the broker's GitHub App reaches, with Private or Public and the
   computers that have it checked out, a repository another project has dimmed with "Used by another project", and
@@ -454,7 +453,7 @@ Structure, look and navigation are in `apps/apple/README.md`. How they talk to t
 - **Add a Machine (component 52):** pairing a computer, from Machines › + and in first run. The sheet has the sign-in
   sheet's shape, 548 tall at both steps (taller by one button where the two buttons stack; 468 wide on the Mac): Mac, Linux or Windows and the command, with Copy
   Command and "Waiting for your computer" at the bottom, then the computer that asks to join. That step is one screen:
-  the computer, Environment as Dev, Staging and Prod, and one Agents row with a count ("All", "5 of 6", "None") that
+  the computer and one Agents row with a count ("All", "5 of 6", "None") that
   opens a page of switches (all on but Codex). Reject and Approve and Add belong to the sheet, the first-run page or
   the waiting machine's page, never to what scrolls, and stay on the Agents page; errors take the status line above
   them. First run has Skip as plain words in the nav row, and one row of buttons: Copy Command, then Reject and
@@ -516,7 +515,7 @@ Structure, look and navigation are in `apps/apple/README.md`. How they talk to t
 - **Desktops (iPhone):** the core folds `desktop.changed` on `fleet` into `FleetView.desktops` (each computer that runs
   desktops also lists its standing sandbox, off until opened, and its real screen where it can show it; agents'
   desktops show while their run has one). A
-  computer's page shows its busiest desktop live, then Screen, Threads here, Agents and Details (Screen again, environment,
+  computer's page shows its busiest desktop live, then Screen, Threads here, Agents and Details (Screen again,
   leases, scripts, Remove; its picture also opens Screen). Screen is a two-column grid of thumbnails (`ScreenWatch { desktop, thumb }`) with who
   drives each. Opening one watches it at its own shape (`DesktopScreen`): the latest steps of the thread on it sit
   under the picture, Open Thread and Control are pinned at the bottom (with a thread on the desktop Open Thread leads

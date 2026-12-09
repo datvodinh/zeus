@@ -137,7 +137,7 @@ func (s *Service) Write(ctx context.Context, project string, args map[string]any
 		pid = pgtype.Text{}
 	}
 	e, err := s.q.InsertMemory(ctx, store.InsertMemoryParams{
-		ID: ids.New("mem"), ProjectID: pid, Env: str("env"), Kind: kind, Subject: subject, Body: text,
+		ID: ids.New("mem"), ProjectID: pid, Kind: kind, Subject: subject, Body: text,
 		Pinned: pinned, Status: "active", Actor: actor, Trust: trust, Cite: cite, ExpiresAt: expires,
 	})
 	if err != nil {
@@ -287,7 +287,7 @@ func (s *Service) Supersede(ctx context.Context, project string, args map[string
 	}
 	reason, _ := args["reason"].(string)
 	e, err := s.q.InsertMemory(ctx, store.InsertMemoryParams{
-		ID: ids.New("mem"), ProjectID: old.ProjectID, Env: old.Env, Kind: old.Kind, Subject: old.Subject,
+		ID: ids.New("mem"), ProjectID: old.ProjectID, Kind: old.Kind, Subject: old.Subject,
 		Body: text, Pinned: old.Pinned, Status: "active", Supersedes: old.ID, Actor: "coordinator", Trust: "coordinator", Cite: reason,
 	})
 	if err != nil {

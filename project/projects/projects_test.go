@@ -84,27 +84,28 @@ func wantCode(t *testing.T, err error, code string) {
 
 func TestProjectFieldsFillDefaultsAndRefuseUnknownValues(t *testing.T) {
 	t.Parallel()
-	f, err := projectFields("  Web  ", "", "", "", "")
-	if err != nil || f.name != "Web" || f.env != "dev" || f.vis != "env" {
-		t.Fatalf("projectFields = %+v, %v; want Web / dev / env", f, err)
+	f, err := projectFields("  Web  ", "", "", "")
+	if err != nil || f.name != "Web" || f.vis != "project" {
+		t.Fatalf("projectFields = %+v, %v; want Web / project", f, err)
 	}
-	f, err = projectFields("Web", "prod", "tree", "globe", "teal")
-	if err != nil || f.env != "prod" || f.vis != "tree" {
+	if f, err = projectFields("Web", "env", "", ""); err != nil || f.vis != "project" {
+		t.Fatalf("the old env visibility = %+v, %v; want project", f, err)
+	}
+	f, err = projectFields("Web", "tree", "globe", "teal")
+	if err != nil || f.vis != "tree" {
 		t.Fatalf("projectFields = %+v, %v", f, err)
 	}
 	cases := []struct {
-		name, env, vis, icon, color, want string
+		name, vis, icon, color, want string
 	}{
-		{"", "", "", "", "", "needs a name"},
-		{" \t\n", "", "", "", "", "needs a name"},
-		{"Web", "production", "", "", "", "environment is"},
-		{"Web", "DEV", "", "", "", "environment is"},
-		{"Web", "", "all", "", "", "session visibility"},
-		{"Web", "", "", "rocket", "", "unknown project icon rocket"},
-		{"Web", "", "", "", "pink", "unknown project color pink"},
+		{"", "", "", "", "needs a name"},
+		{" \t\n", "", "", "", "needs a name"},
+		{"Web", "all", "", "", "session visibility"},
+		{"Web", "", "rocket", "", "unknown project icon rocket"},
+		{"Web", "", "", "pink", "unknown project color pink"},
 	}
 	for _, c := range cases {
-		_, err := projectFields(c.name, c.env, c.vis, c.icon, c.color)
+		_, err := projectFields(c.name, c.vis, c.icon, c.color)
 		wantCode(t, err, "bad_request")
 		if !strings.Contains(err.Error(), c.want) {
 			t.Errorf("projectFields(%+v) error = %v, want one containing %q", c, err, c.want)
@@ -135,7 +136,6 @@ func TestCreateRefusesBeforeAnythingIsWritten(t *testing.T) {
 		is   error
 	}{
 		{name: "no name", in: &pb.ProjectCreate{Repository: "acme/web"}, code: "bad_request"},
-		{name: "unknown env", in: &pb.ProjectCreate{Name: "Web", Env: "qa"}, code: "bad_request"},
 		{name: "unknown avatar", in: &pb.ProjectCreate{Name: "Web", Avatar: "wizard-9"}, code: "bad_request"},
 		{name: "a secret in the instructions", in: &pb.ProjectCreate{Name: "Web", Instructions: "token AKIAIOSFODNN7EXAMPLE"}, code: "secret_in_state"},
 		{name: "a computer that cannot host", in: &pb.ProjectCreate{Name: "Web", CoordinatorMachine: "m1"}, host: &fakeHost{hostErr: map[string]error{"m1": noHost}}, is: noHost},

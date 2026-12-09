@@ -47,7 +47,7 @@ test("with no limits every approved computer and every agent is on; unapproved c
 });
 
 test("switching one off from All limits the credential to the others", async () => {
-  const { client, onSaved, user } = open(credential({ name: "AWS", env: "prod", provider: "aws" }));
+  const { client, onSaved, user } = open(credential({ name: "AWS", provider: "aws" }));
   await user.click(await screen.findByRole("switch", { name: "Codex" }));
   await user.click(screen.getByRole("switch", { name: "Mini" }));
   expect([checked("Studio"), checked("Mini"), checked("Claude Code"), checked("Codex")]).toEqual([
@@ -64,7 +64,6 @@ test("switching one off from All limits the credential to the others", async () 
     {
       kind: "env_var",
       name: "AWS",
-      env: "prod",
       provider: "aws",
       value: "",
       expiresMs: 0n,

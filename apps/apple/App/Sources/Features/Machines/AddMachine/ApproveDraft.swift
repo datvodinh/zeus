@@ -4,13 +4,12 @@ import DesignSystem
 import Observation
 import SwiftUI
 
-/// What you choose for a computer that asks to join: its environment and the agents to install.
+/// What you choose for a computer that asks to join: the agents to install.
 @MainActor @Observable
 final class ApproveDraft {
     let id: String
-    var env: String
     var on: Set<String>
-    /// Off: the computer runs coordinators only, so its environment and agents don't apply.
+    /// Off: the computer runs coordinators only, so its agents don't apply.
     var runsThreads = true
     var error = ""
     private(set) var busy = false
@@ -18,7 +17,6 @@ final class ApproveDraft {
 
     init(_ machine: MachineVm) {
         id = machine.id
-        env = machine.env.isEmpty ? "dev" : machine.env
         on = Set(Self.offered(machine).filter { $0 != "codex" })
     }
 
@@ -46,7 +44,6 @@ final class ApproveDraft {
                         .with {
                             $0.machine = machine.id
                             $0.decision = approve ? "approve" : "revoke"
-                            $0.env = approve ? env : ""
                             $0.harnesses = approve ? Self.offered(machine).filter { on.contains($0) } : []
                             if approve, !runsThreads { $0.role = "coordinator" }
                         }))

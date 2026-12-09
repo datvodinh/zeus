@@ -54,9 +54,9 @@ struct MachineDetailScreen: View {
 
     private func subtitle(_ m: MachineVm) -> String {
         switch m.role {
-        case "capability": "Node · \(Fmt.env(m.env))"
+        case "capability": "Node · \(m.stateWord.lowercased())"
         case "coordinator": "Coordinator · \(m.stateWord.lowercased())"
-        default: "\(Fmt.env(m.env)) · \(m.stateWord.lowercased())"
+        default: m.stateWord
         }
     }
 
@@ -75,25 +75,18 @@ struct MachineDetailScreen: View {
         }
     }
 
-    private func decide(_ m: MachineVm, env: String, harnesses: [String], hostScripts: Bool? = nil, role: String = "") {
+    private func decide(_ m: MachineVm, harnesses: [String], hostScripts: Bool? = nil, role: String = "") {
         Task {
             await model.run(
                 .machineDecide(
                     .with {
                         $0.machine = m.id
                         $0.decision = "update"
-                        $0.env = env
                         $0.harnesses = harnesses
                         if let hostScripts { $0.hostScripts = hostScripts }
                         $0.role = role
                     }))
         }
-    }
-
-    private func envPicker(_ m: MachineVm) -> some View {
-        PickCell(
-            label: "Environment", selection: Binding(get: { m.env }, set: { decide(m, env: $0, harnesses: m.harnesses) }),
-            options: [("dev", "Dev"), ("staging", "Staging"), ("prod", "Prod")], id: "machine-env")
     }
 
     /// iPhone: the busiest desktop live on top, then Screen, Threads here, Agents and Details.
@@ -102,7 +95,7 @@ struct MachineDetailScreen: View {
         let top = desktops.first { $0.state == "ready" && $0.driver != "none" }
         let agents = m.harnesses.filter { $0 != "script" }.map(Fmt.harness)
         VStack(alignment: .leading, spacing: Theme.S.section) {
-            StatusWords(m.online ? .running : .offline, [m.online ? "Online" : "Offline", Fmt.system(m.os), Fmt.env(m.env)].filter { !$0.isEmpty }.joined(separator: " \u{00B7} "))
+            StatusWords(m.online ? .running : .offline, [m.online ? "Online" : "Offline", Fmt.system(m.os)].filter { !$0.isEmpty }.joined(separator: " \u{00B7} "))
                 .frame(maxWidth: .infinity)
             if let top {
                 Button {
@@ -198,10 +191,8 @@ struct MachineDetailScreen: View {
                     isOn: Binding(
                         get: { m.role != "coordinator" },
                         set: {
-                            decide(m, env: m.env, harnesses: m.harnesses, role: $0 ? (m.desktops ? "computer" : "code") : "coordinator")
+                            decide(m, harnesses: m.harnesses, role: $0 ? (m.desktops ? "computer" : "code") : "coordinator")
                         }), id: "machine-runs-threads")
-                Sep()
-                envPicker(m)
                 Sep()
                 Cell("Agents", value: m.harnesses.filter { $0 != "script" }.map(Fmt.harness).joined(separator: ", "))
             }
@@ -230,7 +221,7 @@ struct MachineDetailScreen: View {
                     isOn: Binding(
                         get: { m.hostScripts },
                         set: {
-                            decide(m, env: m.env, harnesses: [], hostScripts: $0)
+                            decide(m, harnesses: [], hostScripts: $0)
                         }))
             }
             remove(m)
@@ -262,8 +253,6 @@ struct MachineDetailScreen: View {
                 }
             }
             Group2(head: "Access") {
-                envPicker(m)
-                Sep()
                 Cell(
                     "Projects",
                     value: allowed.count == model.projects.count

@@ -47,20 +47,20 @@ func TestPutThenNamedAndSecretReadTheValueBack(t *testing.T) {
 	pool := dbtest.Pool(t)
 	l := opened(t, pool, t.TempDir())
 	exp := time.Now().Add(2 * time.Hour).Truncate(time.Second)
-	if err := l.Put(t.Context(), "secret", "deploy", "prod", "fly", "token-value", exp); err != nil {
+	if err := l.Put(t.Context(), "secret", "deploy", "fly", "token-value", exp); err != nil {
 		t.Fatalf("Put: %v", err)
 	}
-	if err := l.Put(t.Context(), "ssh_key", "deploy", "prod", "", "key-value", time.Time{}); err != nil {
+	if err := l.Put(t.Context(), "ssh_key", "deploy", "", "key-value", time.Time{}); err != nil {
 		t.Fatalf("Put: %v", err)
 	}
-	if got, err := l.Secret(t.Context(), "deploy", "prod"); err != nil || got != "token-value" {
+	if got, err := l.Secret(t.Context(), "deploy"); err != nil || got != "token-value" {
 		t.Fatalf("Secret = %q, %v", got, err)
 	}
-	if got, err := l.Named(t.Context(), "ssh_key", "deploy", "prod"); err != nil || got != "key-value" {
+	if got, err := l.Named(t.Context(), "ssh_key", "deploy"); err != nil || got != "key-value" {
 		t.Fatalf("Named = %q, %v", got, err)
 	}
-	if got, err := l.Secret(t.Context(), "deploy", "dev"); err == nil {
-		t.Fatalf("Secret of another environment = %q", got)
+	if got, err := l.Secret(t.Context(), "other"); err == nil {
+		t.Fatalf("Secret of a name never stored = %q", got)
 	}
 	var withExpiry, without int
 	if err := pool.QueryRow(t.Context(), `SELECT count(*) FILTER (WHERE expires_at = $1), count(*) FILTER (WHERE expires_at IS NULL) FROM credentials`, exp).Scan(&withExpiry, &without); err != nil {
@@ -74,21 +74,21 @@ func TestPutThenNamedAndSecretReadTheValueBack(t *testing.T) {
 func TestValuesAreAConnectionsValuesByVariable(t *testing.T) {
 	t.Parallel()
 	l := opened(t, dbtest.Pool(t), t.TempDir())
-	if err := l.Put(t.Context(), "connection", "stripe", "dev", "", "", time.Time{}); err != nil {
+	if err := l.Put(t.Context(), "connection", "stripe", "", "", time.Time{}); err != nil {
 		t.Fatal(err)
 	}
-	if err := l.PutValue(t.Context(), "connection", "stripe", "dev", "STRIPE_KEY", "sk_live_1", "ve_1"); err != nil {
+	if err := l.PutValue(t.Context(), "connection", "stripe", "STRIPE_KEY", "sk_live_1", "ve_1"); err != nil {
 		t.Fatalf("PutValue: %v", err)
 	}
-	if err := l.PutValue(t.Context(), "connection", "stripe", "dev", "STRIPE_KEY", "sk_live_2", "ve_2"); err != nil {
+	if err := l.PutValue(t.Context(), "connection", "stripe", "STRIPE_KEY", "sk_live_2", "ve_2"); err != nil {
 		t.Fatalf("PutValue again: %v", err)
 	}
-	got, err := l.Values(t.Context(), "connection", "stripe", "dev")
+	got, err := l.Values(t.Context(), "connection", "stripe")
 	if err != nil || len(got) != 1 || got["STRIPE_KEY"] != "sk_live_2" {
 		t.Fatalf("Values = %v, %v; want the newest value", got, err)
 	}
-	if got, err := l.Values(t.Context(), "connection", "stripe", "prod"); err != nil || len(got) != 0 {
-		t.Fatalf("Values of another environment = %v, %v", got, err)
+	if got, err := l.Values(t.Context(), "connection", "other"); err != nil || len(got) != 0 {
+		t.Fatalf("Values of another connection = %v, %v", got, err)
 	}
 }
 
@@ -120,10 +120,10 @@ func TestOpenWithOpenBaoUsesTheWorkspacesOwnKeyAndWritesNoKeyFile(t *testing.T) 
 	if err != nil {
 		t.Fatalf("Open: %v", err)
 	}
-	if err := l.Put(t.Context(), "secret", "deploy", "dev", "", "token-value", time.Time{}); err != nil {
+	if err := l.Put(t.Context(), "secret", "deploy", "", "token-value", time.Time{}); err != nil {
 		t.Fatalf("Put: %v", err)
 	}
-	if got, err := l.Secret(t.Context(), "deploy", "dev"); err != nil || got != "token-value" {
+	if got, err := l.Secret(t.Context(), "deploy"); err != nil || got != "token-value" {
 		t.Fatalf("Secret = %q, %v", got, err)
 	}
 	mu.Lock()

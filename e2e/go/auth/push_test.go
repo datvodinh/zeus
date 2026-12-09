@@ -126,11 +126,11 @@ func TestApprovalPushes(t *testing.T) {
 	owner, app := b.Owner()
 	app.Subscribe("inbox", "fleet")
 
-	// A staging install asks (staging set to ask for installs): the push may carry Allow and Deny, and names the thread, never the command.
+	// An install asks (Settings set to ask for installs): the push may carry Allow and Deny, and names the thread, never the command.
 	pr := kit.NewProject(t, app, "Shop")
-	b.StartCoordinator(kit.CoordEnvs)
-	b.Pair(app, stack.MachineOpts{Name: "stg-box", Role: "code", Env: "staging", Scenario: kit.WorkerEnvs})
-	kit.SaveSettings(app, func(s *pb.Settings) { s.EnvDefaults = map[string]string{"staging": "ask_installs"} })
+	b.StartCoordinator(kit.CoordStart)
+	b.Pair(app, stack.MachineOpts{Name: "stg-box", Role: "code", Scenario: kit.WorkerSteps})
+	kit.SaveSettings(app, func(s *pb.Settings) { s.AgentMode = "ask_installs" })
 	reg := func(a *stack.App, token, platform, topic string) error {
 		_, err := a.Try(&pb.Request_DeviceRegister{DeviceRegister: &pb.DeviceRegister{Token: token, Platform: platform, Topic: topic, Sandbox: true}})
 		return err
@@ -157,7 +157,7 @@ func TestApprovalPushes(t *testing.T) {
 	th := kit.StartThread(t, app, pr.Id, "start: stg install")
 	ap := kit.AskedFor(t, app, th)
 	if ap == nil {
-		t.Fatal("the staging install did not ask")
+		t.Fatal("the install did not ask")
 	}
 	got := apns.waitFor(t, ap.Id, 3)
 	tokens := map[string]bool{}
@@ -184,7 +184,7 @@ func TestApprovalPushes(t *testing.T) {
 
 	// A new machine is opened in the app (no quick actions); in quiet hours the push is passive and silent.
 	kit.SaveSettings(app, func(s *pb.Settings) { s.QuietHours = "00:00-23:59"; s.TimeZone = "UTC" })
-	sc := app.Do(&pb.Request_SetupCodeCreate{SetupCodeCreate: &pb.SetupCodeCreate{Name: "new-box", Role: "computer", Env: "dev"}}).GetSetupCode()
+	sc := app.Do(&pb.Request_SetupCodeCreate{SetupCodeCreate: &pb.SetupCodeCreate{Name: "new-box", Role: "computer"}}).GetSetupCode()
 	b.PairPending(stack.MachineOpts{Name: "new-box"}, sc.Code)
 	pair := inboxCard(t, app, func(a *pb.Approval) bool { return a.Action == "pair" && strings.Contains(a.Detail, "new-box") })
 	got = apns.waitFor(t, pair.Id, 2)
@@ -203,7 +203,7 @@ func TestApprovalPushes(t *testing.T) {
 
 	// Approvals on iPhone off: nothing is pushed.
 	kit.SaveSettings(app, func(s *pb.Settings) { s.ApprovalsOnPhone = false })
-	sc = app.Do(&pb.Request_SetupCodeCreate{SetupCodeCreate: &pb.SetupCodeCreate{Name: "box-3", Role: "computer", Env: "dev"}}).GetSetupCode()
+	sc = app.Do(&pb.Request_SetupCodeCreate{SetupCodeCreate: &pb.SetupCodeCreate{Name: "box-3", Role: "computer"}}).GetSetupCode()
 	b.PairPending(stack.MachineOpts{Name: "box-3"}, sc.Code)
 	quiet := inboxCard(t, app, func(a *pb.Approval) bool { return a.Action == "pair" && strings.Contains(a.Detail, "box-3") })
 	time.Sleep(2 * time.Second)

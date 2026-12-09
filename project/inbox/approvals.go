@@ -26,7 +26,7 @@ import (
 // rules returns the defaults plus saved "always allow" rules.
 func (s *Service) Rules(ctx context.Context) []policy.Rule {
 	st := s.host.Settings(ctx)
-	rules := policy.ForModes(st.EnvDefaults, networkOf(st))
+	rules := policy.ForMode(st.GetAgentMode(), networkOf(st))
 	if b, err := s.q.GetSetting(ctx, "policy.saved"); err == nil {
 		var saved []policy.Rule
 		if json.Unmarshal(b, &saved) == nil {
@@ -34,8 +34,8 @@ func (s *Service) Rules(ctx context.Context) []policy.Rule {
 			rules = append(rules, saved...)
 		}
 	}
-	// The agent toggles are Dev allowances; "Ask every step" on Dev turns them off too.
-	if policy.Mode(st.EnvDefaults, "dev") == "ask_every" {
+	// The agent toggles are allowances; "Ask every step" turns them off too.
+	if policy.Mode(st.GetAgentMode()) == "ask_every" {
 		return rules
 	}
 	return append(rules, s.host.AgentRules(ctx)...)
@@ -56,12 +56,10 @@ func (s *Service) Ask(ctx context.Context, d *computers.Machine, ask *pb.Approva
 	if err != nil {
 		return nil, err
 	}
-	m, _ := s.q.GetMachine(ctx, d.ID)
 	ap := ask.Approval
 	if ap == nil {
 		return nil, bad("no approval")
 	}
-	ap.Env = m.Env
 	ap.Machine = d.ID
 	ap.Harness = r.Harness
 	ap.Project, ap.Thread, ap.ThreadTitle = t.ProjectID, t.ID, t.Title
@@ -72,7 +70,7 @@ func (s *Service) Ask(ctx context.Context, d *computers.Machine, ask *pb.Approva
 	if strings.HasPrefix(ap.Cwd, "/") {
 		worktree = worktreeOf(ap.Cwd, t.ID)
 	}
-	req := policy.Request{Project: t.ProjectID, Env: m.Env, Action: ap.Action, Detail: ap.Detail, Cwd: ap.Cwd, Worktree: worktree, Harness: r.Harness, NowMs: time.Now().UnixMilli()}
+	req := policy.Request{Project: t.ProjectID, Action: ap.Action, Detail: ap.Detail, Cwd: ap.Cwd, Worktree: worktree, Harness: r.Harness, NowMs: time.Now().UnixMilli()}
 	if work, ok := strings.CutSuffix(worktree, "/"+t.ID); ok && (ap.Action == "file_write" || ap.Action == "file_read") {
 		// The daemon keeps the run's copy of the project's files at <work>/projects/<project>/<thread>.
 		req.Files = work + "/projects/" + t.ProjectID + "/" + t.ID
@@ -150,7 +148,7 @@ func (s *Service) reachedHost(ctx context.Context, t store.Thread, host string) 
 
 // networkOf is Settings > Network for the policy.
 func networkOf(st *pb.Settings) policy.Network {
-	n := policy.Network{ListedOnly: st.GetNetwork().GetListedOnly()}
+	n := policy.Network{ListedOnly: st.GetNetwork().GetOnlyListedHosts()}
 	for _, h := range st.GetNetwork().GetBlocked() {
 		if h = hostOnly(h); h != "" {
 			n.Blocked = append(n.Blocked, h)
@@ -161,7 +159,7 @@ func networkOf(st *pb.Settings) policy.Network {
 
 // defaultEgress is every run's network allowlist before grants and rules: the model APIs the harnesses use, and
 // the code hosts and package registries a coding task needs. Every other host is reachable too unless Settings >
-// Network blocks it; an environment set to "only listed hosts" reaches just these and a schedule's grant.
+// Network blocks it; with "only listed hosts" on, a run reaches just these and a schedule's grant.
 var defaultEgress = []string{
 	"localhost", "api.anthropic.com", "statsig.anthropic.com", "*.anthropic.com", "claude.ai", "platform.claude.com", "api.openai.com", "chatgpt.com", "auth.openai.com",
 	"generativelanguage.googleapis.com", "api.x.ai", "openrouter.ai",
@@ -308,17 +306,11 @@ func (s *Service) Resolve(ctx context.Context, who who.Identity, res *pb.Approva
 	}
 	ap := &pb.Approval{}
 	_ = jsonIn.Unmarshal(row.Body, ap)
-	// Production: Hold to Approve, then the passkey (Face ID / Touch ID) within the last two minutes.
 	if res.Scope == "always" && ap.Action == "capability" && ap.Write {
 		return wire.Errf("forbidden", "a write command is approved one call at a time")
 	}
-	// A production write always needs the passkey, whatever the hold setting.
-	prodWrite := ap.Action == "capability" && ap.Write
-	if status == "allowed" && ap.Env == "prod" && ap.Action != "peer_message" && (prodWrite || s.host.Settings(ctx).ApproveProdWith != "hold") && !s.auth.SteppedUp(ctx, who) {
-		return wire.Errf("forbidden", "confirm with your passkey to approve production")
-	}
 	if status == "allowed" && (ap.Action == "shell" || ap.Action == "push") {
-		if r := policy.Decide(policy.Defaults(), policy.Request{Env: ap.Env, Action: ap.Action, Detail: ap.Detail}); r.Rule != nil && r.Rule.AlwaysBlocked {
+		if r := policy.Decide(policy.Defaults(), policy.Request{Action: ap.Action, Detail: ap.Detail}); r.Rule != nil && r.Rule.AlwaysBlocked {
 			return wire.Errf("forbidden", "this action is always blocked, even when approved")
 		}
 	}
@@ -335,11 +327,10 @@ func (s *Service) Resolve(ctx context.Context, who who.Identity, res *pb.Approva
 	if ap.Action == "push_branch" {
 		s.host.PushDecided(ctx, ap, status == "allowed")
 	}
-	if res.Scope == "always" && status == "allowed" && ap.Action != "secret" && ap.Action != "peer_message" && ap.Action != "push_branch" {
-		parts := strings.SplitN(row.Pattern, "|", 3)
-		if len(parts) == 3 {
+	if res.Scope == "always" && status == "allowed" && !slices.Contains([]string{"secret", "peer_message", "push_branch", "pair"}, ap.Action) {
+		if action, cmd, ok := strings.Cut(row.Pattern, "|"); ok {
 			rule := policy.Rule{
-				Effect: policy.Allow, Project: ap.Project, Env: []string{parts[0]}, Action: []string{parts[1]}, Cmd: parts[2], Note: "always allow by " + who.Name,
+				Effect: policy.Allow, Project: ap.Project, Action: []string{action}, Cmd: cmd, Note: "always allow by " + who.Name,
 				ID: ids.New("rule"), CreatedBy: who.Name, CreatedMs: time.Now().UnixMilli(),
 			}
 			if rs := res.Rule; rs != nil {
@@ -347,17 +338,14 @@ func (s *Service) Resolve(ctx context.Context, who who.Identity, res *pb.Approva
 				if strings.TrimSpace(rs.Pattern) != "" && ap.Action != "capability" {
 					rule.Cmd = strings.TrimSpace(rs.Pattern)
 				}
-				if rs.Env != "" {
-					rule.Env = []string{rs.Env}
-				}
 				if rs.Harness != "" {
 					rule.Harness = []string{rs.Harness}
 				}
 				rule.ExpiresMs = rs.ExpiresMs
 			}
-			// Production and the short list (publishing, pushing to a default branch) are never always-allowed.
-			firm := policy.Decide(policy.Defaults(), policy.Request{Env: ap.Env, Action: ap.Action, Detail: ap.Detail, Write: ap.Write})
-			if !slices.Contains(rule.Env, "prod") && (firm.Rule == nil || !firm.Rule.Firm) {
+			// The short list (capability writes, publishing, pushing to a default branch) is never always-allowed.
+			firm := policy.Decide(policy.Defaults(), policy.Request{Action: ap.Action, Detail: ap.Detail, Write: ap.Write})
+			if firm.Rule == nil || !firm.Rule.Firm {
 				s.saveRule(ctx, rule)
 			}
 		}
@@ -415,7 +403,7 @@ func (s *Service) Expire(ctx context.Context) {
 // requestPairApproval puts "approve this new machine" in the Inbox.
 func (s *Service) RequestPair(ctx context.Context, m store.Machine) {
 	ap := &pb.Approval{
-		Id: ids.New("ap"), Machine: m.ID, Env: m.Env, Action: "pair", Detail: m.Name + " (" + m.Os + ", " + m.Role + ")",
+		Id: ids.New("ap"), Machine: m.ID, Action: "pair", Detail: m.Name + " (" + m.Os + ", " + m.Role + ")",
 		Risk: "medium", Why: "A new computer asked to join with a setup code", Status: "pending", Count: 1,
 		CreatedMs: time.Now().UnixMilli(), ExpiresMs: time.Now().Add(15 * time.Minute).UnixMilli(),
 	}

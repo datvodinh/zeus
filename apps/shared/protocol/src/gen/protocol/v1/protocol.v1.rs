@@ -3,360 +3,360 @@
 /// FileRef points at a file in a project's files, for file cards.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct FileRef {
-    #[prost(string, tag = "1")]
+    #[prost(string, tag="1")]
     pub path: ::prost::alloc::string::String,
-    #[prost(int64, tag = "2")]
+    #[prost(int64, tag="2")]
     pub size: i64,
-    #[prost(string, tag = "3")]
+    #[prost(string, tag="3")]
     pub mime: ::prost::alloc::string::String,
 }
 /// FileBy says who wrote a file's version.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct FileBy {
     /// human | coordinator | thread
-    #[prost(string, tag = "1")]
+    #[prost(string, tag="1")]
     pub kind: ::prost::alloc::string::String,
-    #[prost(string, tag = "2")]
+    #[prost(string, tag="2")]
     pub thread_id: ::prost::alloc::string::String,
-    #[prost(string, tag = "3")]
+    #[prost(string, tag="3")]
     pub thread_title: ::prost::alloc::string::String,
 }
 /// FileEntry is one row of a project's Files: a folder or a file.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct FileEntry {
-    #[prost(string, tag = "1")]
+    #[prost(string, tag="1")]
     pub path: ::prost::alloc::string::String,
-    #[prost(string, tag = "2")]
+    #[prost(string, tag="2")]
     pub name: ::prost::alloc::string::String,
     /// dir | file
-    #[prost(string, tag = "3")]
+    #[prost(string, tag="3")]
     pub kind: ::prost::alloc::string::String,
-    #[prost(int64, tag = "4")]
+    #[prost(int64, tag="4")]
     pub size: i64,
-    #[prost(int32, tag = "5")]
+    #[prost(int32, tag="5")]
     pub version: i32,
-    #[prost(string, tag = "6")]
+    #[prost(string, tag="6")]
     pub mime: ::prost::alloc::string::String,
-    #[prost(message, optional, tag = "7")]
+    #[prost(message, optional, tag="7")]
     pub by: ::core::option::Option<FileBy>,
-    #[prost(int64, tag = "8")]
+    #[prost(int64, tag="8")]
     pub modified_ms: i64,
     /// Folders: files under it (recursive).
-    #[prost(int32, tag = "9")]
+    #[prost(int32, tag="9")]
     pub child_count: i32,
     /// memory/ and README.md are rendered by the broker.
-    #[prost(bool, tag = "10")]
+    #[prost(bool, tag="10")]
     pub read_only: bool,
     /// A conflict copy: the original's path.
-    #[prost(string, tag = "11")]
+    #[prost(string, tag="11")]
     pub conflict_of: ::prost::alloc::string::String,
     /// In .trash/: when it was deleted; it is removed for good 30 days later.
-    #[prost(int64, tag = "12")]
+    #[prost(int64, tag="12")]
     pub deleted_ms: i64,
     /// Set in results that span projects (search without a project).
-    #[prost(string, tag = "13")]
+    #[prost(string, tag="13")]
     pub project: ::prost::alloc::string::String,
 }
 /// FilesList lists a project's files under prefix: one level, or every file with recursive. order: name (default,
 /// folders first) | modified_desc. .trash/ is listed only when prefix is under it.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct FilesList {
-    #[prost(string, tag = "1")]
+    #[prost(string, tag="1")]
     pub project: ::prost::alloc::string::String,
-    #[prost(string, tag = "2")]
+    #[prost(string, tag="2")]
     pub prefix: ::prost::alloc::string::String,
-    #[prost(bool, tag = "3")]
+    #[prost(bool, tag="3")]
     pub recursive: bool,
-    #[prost(string, tag = "4")]
+    #[prost(string, tag="4")]
     pub order: ::prost::alloc::string::String,
-    #[prost(int32, tag = "5")]
+    #[prost(int32, tag="5")]
     pub limit: i32,
 }
 /// Files answers FilesList.
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct Files {
-    #[prost(message, repeated, tag = "1")]
+    #[prost(message, repeated, tag="1")]
     pub files: ::prost::alloc::vec::Vec<FileEntry>,
 }
 /// FilesSearch matches file names and text lines holding every word. No project searches every project.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct FilesSearch {
-    #[prost(string, tag = "1")]
+    #[prost(string, tag="1")]
     pub project: ::prost::alloc::string::String,
-    #[prost(string, tag = "2")]
+    #[prost(string, tag="2")]
     pub query: ::prost::alloc::string::String,
-    #[prost(int32, tag = "3")]
+    #[prost(int32, tag="3")]
     pub limit: i32,
 }
 /// FileRange is a match inside a snippet, in characters.
 #[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct FileRange {
-    #[prost(int32, tag = "1")]
+    #[prost(int32, tag="1")]
     pub start: i32,
-    #[prost(int32, tag = "2")]
+    #[prost(int32, tag="2")]
     pub end: i32,
 }
 /// FileLine is one matching line, at most 3 per file.
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct FileLine {
-    #[prost(string, tag = "1")]
+    #[prost(string, tag="1")]
     pub project: ::prost::alloc::string::String,
-    #[prost(string, tag = "2")]
+    #[prost(string, tag="2")]
     pub path: ::prost::alloc::string::String,
-    #[prost(int32, tag = "3")]
+    #[prost(int32, tag="3")]
     pub line: i32,
-    #[prost(string, tag = "4")]
+    #[prost(string, tag="4")]
     pub snippet: ::prost::alloc::string::String,
-    #[prost(message, repeated, tag = "5")]
+    #[prost(message, repeated, tag="5")]
     pub ranges: ::prost::alloc::vec::Vec<FileRange>,
 }
 /// FileSearchResult answers FilesSearch.
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct FileSearchResult {
-    #[prost(message, repeated, tag = "1")]
+    #[prost(message, repeated, tag="1")]
     pub names: ::prost::alloc::vec::Vec<FileEntry>,
-    #[prost(message, repeated, tag = "2")]
+    #[prost(message, repeated, tag="2")]
     pub lines: ::prost::alloc::vec::Vec<FileLine>,
 }
 /// FileVersions lists a file's earlier versions (the last 10, for 30 days); downloads take ?v=.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct FileVersions {
-    #[prost(string, tag = "1")]
+    #[prost(string, tag="1")]
     pub project: ::prost::alloc::string::String,
-    #[prost(string, tag = "2")]
+    #[prost(string, tag="2")]
     pub path: ::prost::alloc::string::String,
 }
 /// FileVersion is one version of a file.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct FileVersion {
-    #[prost(int32, tag = "1")]
+    #[prost(int32, tag="1")]
     pub version: i32,
-    #[prost(message, optional, tag = "2")]
+    #[prost(message, optional, tag="2")]
     pub by: ::core::option::Option<FileBy>,
-    #[prost(int64, tag = "3")]
+    #[prost(int64, tag="3")]
     pub at_ms: i64,
-    #[prost(int64, tag = "4")]
+    #[prost(int64, tag="4")]
     pub size: i64,
 }
 /// FileVersionList answers FileVersions, newest first.
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct FileVersionList {
-    #[prost(message, repeated, tag = "1")]
+    #[prost(message, repeated, tag="1")]
     pub versions: ::prost::alloc::vec::Vec<FileVersion>,
 }
 /// FileMove renames or moves a file or a folder.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct FileMove {
-    #[prost(string, tag = "1")]
+    #[prost(string, tag="1")]
     pub project: ::prost::alloc::string::String,
-    #[prost(string, tag = "2")]
+    #[prost(string, tag="2")]
     pub from: ::prost::alloc::string::String,
-    #[prost(string, tag = "3")]
+    #[prost(string, tag="3")]
     pub to: ::prost::alloc::string::String,
 }
 /// FileDelete moves a file or folder to .trash/.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct FileDelete {
-    #[prost(string, tag = "1")]
+    #[prost(string, tag="1")]
     pub project: ::prost::alloc::string::String,
-    #[prost(string, tag = "2")]
+    #[prost(string, tag="2")]
     pub path: ::prost::alloc::string::String,
 }
 /// FileRestore brings a file back from .trash/ (path is its .trash/ path); a taken name gets " 2".
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct FileRestore {
-    #[prost(string, tag = "1")]
+    #[prost(string, tag="1")]
     pub project: ::prost::alloc::string::String,
-    #[prost(string, tag = "2")]
+    #[prost(string, tag="2")]
     pub path: ::prost::alloc::string::String,
 }
 /// ConflictResolve settles a conflict copy: keep copy makes it the original's next version; keep original deletes it.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct ConflictResolve {
-    #[prost(string, tag = "1")]
+    #[prost(string, tag="1")]
     pub project: ::prost::alloc::string::String,
-    #[prost(string, tag = "2")]
+    #[prost(string, tag="2")]
     pub copy_path: ::prost::alloc::string::String,
     /// copy | original
-    #[prost(string, tag = "3")]
+    #[prost(string, tag="3")]
     pub keep: ::prost::alloc::string::String,
 }
 /// PullRequest is one pull request on a project's repository, as GitHub last said.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct PullRequest {
     /// owner/name, lower case
-    #[prost(string, tag = "1")]
+    #[prost(string, tag="1")]
     pub repo: ::prost::alloc::string::String,
-    #[prost(int32, tag = "2")]
+    #[prost(int32, tag="2")]
     pub number: i32,
     /// open | draft | merged | closed
-    #[prost(string, tag = "3")]
+    #[prost(string, tag="3")]
     pub state: ::prost::alloc::string::String,
     /// How many files it changes, and lines.
-    #[prost(int32, tag = "4")]
+    #[prost(int32, tag="4")]
     pub files: i32,
-    #[prost(int32, tag = "5")]
+    #[prost(int32, tag="5")]
     pub additions: i32,
-    #[prost(int32, tag = "6")]
+    #[prost(int32, tag="6")]
     pub deletions: i32,
     /// passed | failed | running | none | unknown (GitHub did not let the broker read them)
-    #[prost(string, tag = "7")]
+    #[prost(string, tag="7")]
     pub checks: ::prost::alloc::string::String,
-    #[prost(string, tag = "8")]
+    #[prost(string, tag="8")]
     pub title: ::prost::alloc::string::String,
-    #[prost(string, tag = "9")]
+    #[prost(string, tag="9")]
     pub url: ::prost::alloc::string::String,
     /// The branches: head into base.
-    #[prost(string, tag = "10")]
+    #[prost(string, tag="10")]
     pub head: ::prost::alloc::string::String,
-    #[prost(string, tag = "11")]
+    #[prost(string, tag="11")]
     pub base: ::prost::alloc::string::String,
-    #[prost(string, tag = "12")]
+    #[prost(string, tag="12")]
     pub head_sha: ::prost::alloc::string::String,
     /// The thread that opened it; empty when none did.
-    #[prost(string, tag = "13")]
+    #[prost(string, tag="13")]
     pub thread: ::prost::alloc::string::String,
-    #[prost(string, tag = "14")]
+    #[prost(string, tag="14")]
     pub thread_title: ::prost::alloc::string::String,
-    #[prost(string, tag = "15")]
+    #[prost(string, tag="15")]
     pub project: ::prost::alloc::string::String,
     /// When GitHub was last asked.
-    #[prost(int64, tag = "16")]
+    #[prost(int64, tag="16")]
     pub checked_ms: i64,
 }
 /// PullRequestChanged (pr.changed, id pr:<owner>/<repo>#<number>) is the pull request as it stands, on every chat and
 /// thread stream that names it. The apps draw its chip from it and show no row for it.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct PullRequestChanged {
-    #[prost(message, optional, tag = "1")]
+    #[prost(message, optional, tag="1")]
     pub pull_request: ::core::option::Option<PullRequest>,
 }
 /// Changes is how much a thread's work changes against its base: the changes chip in its last message.
 #[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct Changes {
-    #[prost(int32, tag = "1")]
+    #[prost(int32, tag="1")]
     pub files: i32,
-    #[prost(int32, tag = "2")]
+    #[prost(int32, tag="2")]
     pub additions: i32,
-    #[prost(int32, tag = "3")]
+    #[prost(int32, tag="3")]
     pub deletions: i32,
     /// When the work was saved (its last turn's end).
-    #[prost(int64, tag = "4")]
+    #[prost(int64, tag="4")]
     pub as_of_ms: i64,
 }
 /// ChangedFile is one file of a change.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct ChangedFile {
-    #[prost(string, tag = "1")]
+    #[prost(string, tag="1")]
     pub path: ::prost::alloc::string::String,
     /// Where a renamed file was.
-    #[prost(string, tag = "2")]
+    #[prost(string, tag="2")]
     pub old_path: ::prost::alloc::string::String,
     /// added | modified | removed | renamed
-    #[prost(string, tag = "3")]
+    #[prost(string, tag="3")]
     pub status: ::prost::alloc::string::String,
-    #[prost(int32, tag = "4")]
+    #[prost(int32, tag="4")]
     pub additions: i32,
-    #[prost(int32, tag = "5")]
+    #[prost(int32, tag="5")]
     pub deletions: i32,
     /// Unified hunks, without the file header. Empty when binary or too large.
-    #[prost(string, tag = "6")]
+    #[prost(string, tag="6")]
     pub patch: ::prost::alloc::string::String,
     /// The patch is cut or left out because the file is too large.
-    #[prost(bool, tag = "7")]
+    #[prost(bool, tag="7")]
     pub truncated: bool,
-    #[prost(bool, tag = "8")]
+    #[prost(bool, tag="8")]
     pub binary: bool,
 }
 /// ChangedFiles is a page of a change's files.
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct ChangedFiles {
-    #[prost(message, repeated, tag = "1")]
+    #[prost(message, repeated, tag="1")]
     pub files: ::prost::alloc::vec::Vec<ChangedFile>,
     /// The next page, 0 when this is the last.
-    #[prost(int32, tag = "2")]
+    #[prost(int32, tag="2")]
     pub next_page: i32,
     /// thread.diff only. Where the files came from: live (the thread's own machine) | saved (its last saved turn) | none
     /// (its machine is off and nothing was saved).
-    #[prost(string, tag = "3")]
+    #[prost(string, tag="3")]
     pub source: ::prost::alloc::string::String,
-    #[prost(int64, tag = "4")]
+    #[prost(int64, tag="4")]
     pub as_of_ms: i64,
-    #[prost(string, tag = "5")]
+    #[prost(string, tag="5")]
     pub machine_name: ::prost::alloc::string::String,
-    #[prost(bool, tag = "6")]
+    #[prost(bool, tag="6")]
     pub machine_online: bool,
-    #[prost(string, tag = "7")]
+    #[prost(string, tag="7")]
     pub repo: ::prost::alloc::string::String,
     /// The thread's branch and the commit it started from.
-    #[prost(string, tag = "8")]
+    #[prost(string, tag="8")]
     pub branch: ::prost::alloc::string::String,
-    #[prost(string, tag = "9")]
+    #[prost(string, tag="9")]
     pub base: ::prost::alloc::string::String,
     /// Everything here is on the code host already.
-    #[prost(bool, tag = "10")]
+    #[prost(bool, tag="10")]
     pub pushed: bool,
-    #[prost(int32, tag = "11")]
+    #[prost(int32, tag="11")]
     pub additions: i32,
-    #[prost(int32, tag = "12")]
+    #[prost(int32, tag="12")]
     pub deletions: i32,
     /// How many files the whole change has.
-    #[prost(int32, tag = "13")]
+    #[prost(int32, tag="13")]
     pub total: i32,
 }
 /// CheckRun is one check on a pull request's head.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct CheckRun {
-    #[prost(string, tag = "1")]
+    #[prost(string, tag="1")]
     pub name: ::prost::alloc::string::String,
     /// passed | failed | running | skipped
-    #[prost(string, tag = "2")]
+    #[prost(string, tag="2")]
     pub state: ::prost::alloc::string::String,
     /// What it says, e.g. "2 tests failed".
-    #[prost(string, tag = "3")]
+    #[prost(string, tag="3")]
     pub detail: ::prost::alloc::string::String,
-    #[prost(string, tag = "4")]
+    #[prost(string, tag="4")]
     pub url: ::prost::alloc::string::String,
 }
 /// CheckRuns lists a pull request's checks: failed, running, passed, then skipped.
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct CheckRuns {
-    #[prost(message, repeated, tag = "1")]
+    #[prost(message, repeated, tag="1")]
     pub checks: ::prost::alloc::vec::Vec<CheckRun>,
     /// GitHub refused: the GitHub App has no permission to read checks yet.
-    #[prost(bool, tag = "2")]
+    #[prost(bool, tag="2")]
     pub denied: bool,
 }
 /// PrGet asks GitHub for one pull request now. Answered with PullRequest.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct PrGet {
-    #[prost(string, tag = "1")]
+    #[prost(string, tag="1")]
     pub project: ::prost::alloc::string::String,
-    #[prost(string, tag = "2")]
+    #[prost(string, tag="2")]
     pub repo: ::prost::alloc::string::String,
-    #[prost(int32, tag = "3")]
+    #[prost(int32, tag="3")]
     pub number: i32,
 }
 /// PrFiles reads a pull request's files with their patches from GitHub, in pages from 1. Nothing is stored.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct PrFiles {
-    #[prost(string, tag = "1")]
+    #[prost(string, tag="1")]
     pub project: ::prost::alloc::string::String,
-    #[prost(string, tag = "2")]
+    #[prost(string, tag="2")]
     pub repo: ::prost::alloc::string::String,
-    #[prost(int32, tag = "3")]
+    #[prost(int32, tag="3")]
     pub number: i32,
-    #[prost(int32, tag = "4")]
+    #[prost(int32, tag="4")]
     pub page: i32,
 }
 /// PrChecks lists the checks on a pull request's head.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct PrChecks {
-    #[prost(string, tag = "1")]
+    #[prost(string, tag="1")]
     pub project: ::prost::alloc::string::String,
-    #[prost(string, tag = "2")]
+    #[prost(string, tag="2")]
     pub repo: ::prost::alloc::string::String,
-    #[prost(int32, tag = "3")]
+    #[prost(int32, tag="3")]
     pub number: i32,
 }
 /// PrMerge merges a pull request; only an app may ask, and the app's own question is the confirmation. Refused with a
@@ -364,957 +364,957 @@ pub struct PrChecks {
 /// since you read it (head_moved), or GitHub refuses (blocked). Answered with PullRequest.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct PrMerge {
-    #[prost(string, tag = "1")]
+    #[prost(string, tag="1")]
     pub project: ::prost::alloc::string::String,
-    #[prost(string, tag = "2")]
+    #[prost(string, tag="2")]
     pub repo: ::prost::alloc::string::String,
-    #[prost(int32, tag = "3")]
+    #[prost(int32, tag="3")]
     pub number: i32,
     /// The head you looked at.
-    #[prost(string, tag = "4")]
+    #[prost(string, tag="4")]
     pub head_sha: ::prost::alloc::string::String,
 }
 /// ThreadDiff reads a thread's work against its base from the machine that has it, else from its last saved turn.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct ThreadDiff {
-    #[prost(string, tag = "1")]
+    #[prost(string, tag="1")]
     pub thread: ::prost::alloc::string::String,
 }
 /// DiffGet asks a daemon for a thread's changes (answered with DiffReport under the same id).
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct DiffGet {
-    #[prost(string, tag = "1")]
+    #[prost(string, tag="1")]
     pub id: ::prost::alloc::string::String,
-    #[prost(string, tag = "2")]
+    #[prost(string, tag="2")]
     pub thread: ::prost::alloc::string::String,
-    #[prost(string, tag = "3")]
+    #[prost(string, tag="3")]
     pub repo: ::prost::alloc::string::String,
 }
 /// DiffReport answers DiffGet. found is false when the daemon has no work folder for the thread.
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct DiffReport {
-    #[prost(string, tag = "1")]
+    #[prost(string, tag="1")]
     pub id: ::prost::alloc::string::String,
-    #[prost(message, optional, tag = "2")]
+    #[prost(message, optional, tag="2")]
     pub changes: ::core::option::Option<ChangedFiles>,
-    #[prost(bool, tag = "3")]
+    #[prost(bool, tag="3")]
     pub found: bool,
-    #[prost(string, tag = "4")]
+    #[prost(string, tag="4")]
     pub error: ::prost::alloc::string::String,
 }
 /// Quote is the lines of a file a message is about.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct Quote {
-    #[prost(string, tag = "1")]
+    #[prost(string, tag="1")]
     pub path: ::prost::alloc::string::String,
-    #[prost(int32, tag = "2")]
+    #[prost(int32, tag="2")]
     pub start_line: i32,
-    #[prost(int32, tag = "3")]
+    #[prost(int32, tag="3")]
     pub end_line: i32,
     /// new (lines as they are after the change) | old
-    #[prost(string, tag = "4")]
+    #[prost(string, tag="4")]
     pub side: ::prost::alloc::string::String,
     /// The lines themselves, as the app showed them.
-    #[prost(string, tag = "5")]
+    #[prost(string, tag="5")]
     pub text: ::prost::alloc::string::String,
 }
 /// Needs is what a thread asks of a computer. Placement filters and ranks machines by it.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct Needs {
     /// computer | code | capability
-    #[prost(string, tag = "1")]
+    #[prost(string, tag="1")]
     pub kind: ::prost::alloc::string::String,
     /// macos | linux | windows (empty: any)
-    #[prost(string, tag = "2")]
+    #[prost(string, tag="2")]
     pub os: ::prost::alloc::string::String,
-    #[prost(string, repeated, tag = "3")]
+    #[prost(string, repeated, tag="3")]
     pub apps: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
-    #[prost(string, tag = "5")]
+    #[prost(string, tag="5")]
     pub repo: ::prost::alloc::string::String,
-    #[prost(string, repeated, tag = "6")]
+    #[prost(string, repeated, tag="6")]
     pub secrets: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
     /// Preferred machine names, from project settings or an @mention. A constraint, never a picker.
-    #[prost(string, repeated, tag = "7")]
+    #[prost(string, repeated, tag="7")]
     pub prefer: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
     /// Scripts: sandbox (needs a computer that can sandbox) | host (needs one that allows host scripts) | empty
     /// (a sandbox where the computer has one, else the host where you allowed it).
-    #[prost(string, tag = "8")]
+    #[prost(string, tag="8")]
     pub runtime: ::prost::alloc::string::String,
 }
 /// Project is one goal with its own coordinator chat.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct Project {
-    #[prost(string, tag = "1")]
+    #[prost(string, tag="1")]
     pub id: ::prost::alloc::string::String,
-    #[prost(string, tag = "2")]
+    #[prost(string, tag="2")]
     pub name: ::prost::alloc::string::String,
-    #[prost(string, tag = "3")]
+    #[prost(string, tag="3")]
     pub instructions: ::prost::alloc::string::String,
-    #[prost(int64, tag = "4")]
+    #[prost(int64, tag="4")]
     pub created_ms: i64,
     /// Thread states waiting on you, for the sidebar badge.
-    #[prost(int32, tag = "5")]
+    #[prost(int32, tag="5")]
     pub needs_you: i32,
     /// Repositories the project works in (owner/name). Kept for apps not yet updated: it holds `repository` alone
     /// once the project has one.
-    #[prost(string, repeated, tag = "6")]
+    #[prost(string, repeated, tag="6")]
     pub repos: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
     /// Machines the project may use (names); empty = all.
-    #[prost(string, repeated, tag = "7")]
+    #[prost(string, repeated, tag="7")]
     pub machines: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
     /// Threads not yet done, for the sidebar count.
-    #[prost(int32, tag = "9")]
+    #[prost(int32, tag="9")]
     pub open_threads: i32,
     /// Which threads a thread can see: tree ("Own thread tree") | project ("Whole project", the default).
-    #[prost(string, tag = "10")]
+    #[prost(string, tag="10")]
     pub session_visibility: ::prost::alloc::string::String,
     /// Appearance: a key from design/icons.json (database, table, globe, box, bolt, pin, timer, gift, doc, chart) and a
     /// palette key (amber, blue, green, violet, rose, teal, gray). Empty: clients derive both from a hash of the id.
-    #[prost(string, tag = "11")]
+    #[prost(string, tag="11")]
     pub icon: ::prost::alloc::string::String,
-    #[prost(string, tag = "12")]
+    #[prost(string, tag="12")]
     pub color: ::prost::alloc::string::String,
     /// Threads with a turn running now, for the sidebar spinner.
-    #[prost(int32, tag = "13")]
+    #[prost(int32, tag="13")]
     pub active_threads: i32,
     /// The project's Mochi: <look>-<tone>, a key from design/avatars.json (contract 18). Assigned at creation.
-    #[prost(string, tag = "14")]
+    #[prost(string, tag="14")]
     pub avatar: ::prost::alloc::string::String,
     /// The latest post in the project chat, as plain text (at most 140 characters).
-    #[prost(message, optional, tag = "15")]
+    #[prost(message, optional, tag="15")]
     pub last_message: ::core::option::Option<LastMessage>,
     /// The chat's posts that are not yours since you last read it.
-    #[prost(int32, tag = "16")]
+    #[prost(int32, tag="16")]
     pub unread: i32,
     /// Open questions in the project (contract 16).
-    #[prost(int32, tag = "17")]
+    #[prost(int32, tag="17")]
     pub open_questions: i32,
-    #[prost(bool, tag = "18")]
+    #[prost(bool, tag="18")]
     pub pinned: bool,
     /// No notifications except questions.
-    #[prost(bool, tag = "19")]
+    #[prost(bool, tag="19")]
     pub muted: bool,
     /// Out of the list (project.list {archived: true} lists them); no notifications except questions.
-    #[prost(bool, tag = "20")]
+    #[prost(bool, tag="20")]
     pub archived: bool,
     /// The computer that runs the project's coordinator (a Machine id). Empty until one is chosen or taken.
-    #[prost(string, tag = "21")]
+    #[prost(string, tag="21")]
     pub coordinator_machine: ::prost::alloc::string::String,
     /// ready (its computer is connected) | away (its computer is offline: messages wait) | no_host (no computer yet)
     /// | standby (it runs on the standby computer until standby_for is back) | moving (it is being carried to another
     /// computer: messages wait) | restoring (it is being restored from its backup on restoring_on: messages wait)
-    #[prost(string, tag = "22")]
+    #[prost(string, tag="22")]
     pub coordinator_state: ::prost::alloc::string::String,
     /// The standby computer (a Machine id): it holds a copy of the project and takes over by itself when the
     /// coordinator's computer stays away. Empty: no standby.
-    #[prost(string, tag = "23")]
+    #[prost(string, tag="23")]
     pub coordinator_standby: ::prost::alloc::string::String,
     /// While the project runs on its standby: the computer it returns to. Empty otherwise.
-    #[prost(string, tag = "24")]
+    #[prost(string, tag="24")]
     pub standby_for: ::prost::alloc::string::String,
     /// While the project is restored from its backup: the computer that will run it. Empty otherwise.
-    #[prost(string, tag = "25")]
+    #[prost(string, tag="25")]
     pub restoring_on: ::prost::alloc::string::String,
     /// The project's one GitHub repository (owner/name), where its work and its durable state are kept. Empty
     /// only for a project made before it, until you choose one.
-    #[prost(string, tag = "30")]
+    #[prost(string, tag="30")]
     pub repository: ::prost::alloc::string::String,
     /// The branch of the repository threads start from and merge into, which the coordinator merges into by itself.
     /// Only you merge it into the default branch. Empty while the project has no repository.
-    #[prost(string, tag = "31")]
+    #[prost(string, tag="31")]
     pub integration_branch: ::prost::alloc::string::String,
     /// Changes to the project's .zeus/ folder not yet committed to the git host: they wait while it cannot be reached.
-    #[prost(int32, tag = "32")]
+    #[prost(int32, tag="32")]
     pub state_unpushed: i32,
 }
 /// LastMessage is a project row's preview. The apps write the prefix ("You: ", "Fix currency: ").
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct LastMessage {
-    #[prost(string, tag = "1")]
+    #[prost(string, tag="1")]
     pub text: ::prost::alloc::string::String,
     /// coordinator | thread | user
-    #[prost(string, tag = "2")]
+    #[prost(string, tag="2")]
     pub from: ::prost::alloc::string::String,
-    #[prost(string, tag = "3")]
+    #[prost(string, tag="3")]
     pub thread: ::prost::alloc::string::String,
-    #[prost(string, tag = "4")]
+    #[prost(string, tag="4")]
     pub thread_title: ::prost::alloc::string::String,
-    #[prost(int64, tag = "5")]
+    #[prost(int64, tag="5")]
     pub at_ms: i64,
 }
 /// Thread is one unit of work started by the coordinator.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct Thread {
-    #[prost(string, tag = "1")]
+    #[prost(string, tag="1")]
     pub id: ::prost::alloc::string::String,
-    #[prost(string, tag = "2")]
+    #[prost(string, tag="2")]
     pub project: ::prost::alloc::string::String,
-    #[prost(string, tag = "4")]
+    #[prost(string, tag="4")]
     pub title: ::prost::alloc::string::String,
-    #[prost(string, tag = "5")]
+    #[prost(string, tag="5")]
     pub goal: ::prost::alloc::string::String,
     /// working | needs_you | review_ready | done | failed | paused. Done means resolved (by you or the coordinator);
     /// between turns a thread stays working (no live dot) or review_ready when it left outputs.
-    #[prost(string, tag = "6")]
+    #[prost(string, tag="6")]
     pub state: ::prost::alloc::string::String,
     /// Why the thread is paused and how to fix it.
-    #[prost(string, tag = "7")]
+    #[prost(string, tag="7")]
     pub reason: ::prost::alloc::string::String,
-    #[prost(string, tag = "8")]
+    #[prost(string, tag="8")]
     pub fix: ::prost::alloc::string::String,
     /// Latest line for the card.
-    #[prost(string, tag = "9")]
+    #[prost(string, tag="9")]
     pub latest: ::prost::alloc::string::String,
-    #[prost(message, optional, tag = "10")]
+    #[prost(message, optional, tag="10")]
     pub needs: ::core::option::Option<Needs>,
     /// Set by the first placement, or by you (thread.spawn, thread.set_model with a harness).
-    #[prost(string, tag = "11")]
+    #[prost(string, tag="11")]
     pub harness: ::prost::alloc::string::String,
-    #[prost(string, tag = "12")]
+    #[prost(string, tag="12")]
     pub provider: ::prost::alloc::string::String,
     /// Changeable to another model its harness's CLI lists.
-    #[prost(string, tag = "13")]
+    #[prost(string, tag="13")]
     pub model: ::prost::alloc::string::String,
-    #[prost(int64, tag = "14")]
+    #[prost(int64, tag="14")]
     pub created_ms: i64,
-    #[prost(int64, tag = "15")]
+    #[prost(int64, tag="15")]
     pub updated_ms: i64,
     /// Set when a schedule started it ("Scheduled · daily 8 AM").
-    #[prost(string, tag = "16")]
+    #[prost(string, tag="16")]
     pub schedule_label: ::prost::alloc::string::String,
     /// When paused: user (you paused it; Resume carries the last summary) | no_computer (nothing fits; reason and fix say why).
-    #[prost(string, tag = "17")]
+    #[prost(string, tag="17")]
     pub pause_reason: ::prost::alloc::string::String,
     /// Messages from other threads: accept | ask | refuse. Empty inherits Settings.inbound.
-    #[prost(string, tag = "18")]
+    #[prost(string, tag="18")]
     pub inbound: ::prost::alloc::string::String,
     /// A turn is running: the card's live dot. False between turns.
-    #[prost(bool, tag = "19")]
+    #[prost(bool, tag="19")]
     pub active: bool,
     /// While needs_you waits on a computer's sign-in: the Inbox Sign In item to open.
-    #[prost(string, tag = "20")]
+    #[prost(string, tag="20")]
     pub sign_in: ::prost::alloc::string::String,
     /// The card's "2 of 5": the checklist step it is on (the one in progress, else the steps done) and how many steps the
     /// latest plan has. Both 0 before the first plan.
-    #[prost(int32, tag = "21")]
+    #[prost(int32, tag="21")]
     pub plan_now: i32,
-    #[prost(int32, tag = "22")]
+    #[prost(int32, tag="22")]
     pub plan_total: i32,
     /// The current step's text ("Prepare refunds in Stripe"): the thread's status line and its Threads row. Empty before
     /// the first plan.
-    #[prost(string, tag = "23")]
+    #[prost(string, tag="23")]
     pub plan_step: ::prost::alloc::string::String,
     /// What its work changes against its base, as of its last saved turn; unset before one, or without a repository.
-    #[prost(message, optional, tag = "24")]
+    #[prost(message, optional, tag="24")]
     pub changes: ::core::option::Option<Changes>,
 }
 /// Run is one agent execution on one machine (Details only).
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct Run {
-    #[prost(string, tag = "1")]
+    #[prost(string, tag="1")]
     pub id: ::prost::alloc::string::String,
-    #[prost(string, tag = "2")]
+    #[prost(string, tag="2")]
     pub thread: ::prost::alloc::string::String,
-    #[prost(string, tag = "3")]
+    #[prost(string, tag="3")]
     pub machine: ::prost::alloc::string::String,
-    #[prost(string, tag = "4")]
+    #[prost(string, tag="4")]
     pub machine_name: ::prost::alloc::string::String,
     /// queued | starting | running | handing_off | finished | failed
-    #[prost(string, tag = "5")]
+    #[prost(string, tag="5")]
     pub state: ::prost::alloc::string::String,
-    #[prost(string, tag = "6")]
+    #[prost(string, tag="6")]
     pub harness: ::prost::alloc::string::String,
-    #[prost(string, tag = "7")]
+    #[prost(string, tag="7")]
     pub model: ::prost::alloc::string::String,
-    #[prost(int64, tag = "8")]
+    #[prost(int64, tag="8")]
     pub started_ms: i64,
-    #[prost(int64, tag = "9")]
+    #[prost(int64, tag="9")]
     pub ended_ms: i64,
 }
 /// Machine is a paired computer or capability node.
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct Machine {
-    #[prost(string, tag = "1")]
+    #[prost(string, tag="1")]
     pub id: ::prost::alloc::string::String,
-    #[prost(string, tag = "2")]
+    #[prost(string, tag="2")]
     pub name: ::prost::alloc::string::String,
     /// computer | code | capability | coordinator (runs coordinators only)
-    #[prost(string, tag = "3")]
+    #[prost(string, tag="3")]
     pub role: ::prost::alloc::string::String,
-    #[prost(string, tag = "5")]
+    #[prost(string, tag="5")]
     pub os: ::prost::alloc::string::String,
-    #[prost(string, tag = "6")]
+    #[prost(string, tag="6")]
     pub arch: ::prost::alloc::string::String,
-    #[prost(string, repeated, tag = "7")]
+    #[prost(string, repeated, tag="7")]
     pub apps: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
-    #[prost(string, repeated, tag = "8")]
+    #[prost(string, repeated, tag="8")]
     pub harnesses: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
     /// pending | approved | revoked
-    #[prost(string, tag = "9")]
+    #[prost(string, tag="9")]
     pub status: ::prost::alloc::string::String,
-    #[prost(bool, tag = "10")]
+    #[prost(bool, tag="10")]
     pub online: bool,
     /// work | idle | off
-    #[prost(string, tag = "11")]
+    #[prost(string, tag="11")]
     pub activity: ::prost::alloc::string::String,
-    #[prost(int64, tag = "12")]
+    #[prost(int64, tag="12")]
     pub last_seen_ms: i64,
-    #[prost(string, repeated, tag = "13")]
+    #[prost(string, repeated, tag="13")]
     pub repos: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
-    #[prost(string, tag = "14")]
+    #[prost(string, tag="14")]
     pub version: ::prost::alloc::string::String,
     /// The computer can run scripts in a sandbox (bubblewrap with no network but the egress proxy, on Linux).
-    #[prost(bool, tag = "15")]
+    #[prost(bool, tag="15")]
     pub sandbox: bool,
     /// You allowed scheduled scripts to run directly on this computer, outside a sandbox.
-    #[prost(bool, tag = "16")]
+    #[prost(bool, tag="16")]
     pub host_scripts: bool,
     /// capability: the typed commands this node answers.
-    #[prost(message, repeated, tag = "17")]
+    #[prost(message, repeated, tag="17")]
     pub commands: ::prost::alloc::vec::Vec<CapabilityCommand>,
     /// When its last run started or ended; 0 if it never ran one.
-    #[prost(int64, tag = "18")]
+    #[prost(int64, tag="18")]
     pub last_active_ms: i64,
     /// The screens it can show.
-    #[prost(message, optional, tag = "19")]
+    #[prost(message, optional, tag="19")]
     pub screen: ::core::option::Option<MachineScreen>,
     /// It can run a project's coordinator: approved, not a capability node, and it has a coordinator host's CLI.
-    #[prost(bool, tag = "20")]
+    #[prost(bool, tag="20")]
     pub can_host: bool,
     /// Why it cannot, for the picker: capability | no_agent (none of the coordinator's host CLIs is installed). Empty when it can.
-    #[prost(string, tag = "21")]
+    #[prost(string, tag="21")]
     pub host_blocker: ::prost::alloc::string::String,
     /// The projects whose coordinator runs on it (Project ids).
-    #[prost(string, repeated, tag = "22")]
+    #[prost(string, repeated, tag="22")]
     pub hosted_projects: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
     /// Its hardware, as it says at each connect. Unset for a daemon too old to say.
-    #[prost(message, optional, tag = "23")]
+    #[prost(message, optional, tag="23")]
     pub hardware: ::core::option::Option<MachineHardware>,
     /// How busy it is, from its last heartbeat. Unset while it is offline or has not said.
-    #[prost(message, optional, tag = "24")]
+    #[prost(message, optional, tag="24")]
     pub load: ::core::option::Option<MachineLoad>,
     /// What you wrote about it. The coordinator reads it with the fleet.
-    #[prost(string, tag = "25")]
+    #[prost(string, tag="25")]
     pub description: ::prost::alloc::string::String,
     /// Free "key=value" labels you gave it. Shown only: placement does not read them.
-    #[prost(string, repeated, tag = "26")]
+    #[prost(string, repeated, tag="26")]
     pub labels: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
     /// It can run an editor (VS Code) for you: its daemon was started with one. See EditorOpen.
-    #[prost(bool, tag = "27")]
+    #[prost(bool, tag="27")]
     pub editor: bool,
     /// Which agents are signed in on it, as its daemon found. The sign-ins themselves never leave the computer.
-    #[prost(message, repeated, tag = "28")]
+    #[prost(message, repeated, tag="28")]
     pub sign_ins: ::prost::alloc::vec::Vec<MachineSignIn>,
 }
 /// MachineSignIn is whether one agent's CLI is signed in on a computer. The broker stores this and nothing of the
 /// sign-in itself: no token, no key.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct MachineSignIn {
-    #[prost(string, tag = "1")]
+    #[prost(string, tag="1")]
     pub harness: ::prost::alloc::string::String,
     /// yes | no | unknown (the CLI keeps its sign-in where the daemon cannot look, so a run finds out)
-    #[prost(string, tag = "2")]
+    #[prost(string, tag="2")]
     pub state: ::prost::alloc::string::String,
     /// subscription | api_key (a key in the daemon's environment). Empty unless state is yes.
-    #[prost(string, tag = "3")]
+    #[prost(string, tag="3")]
     pub kind: ::prost::alloc::string::String,
     /// Who is signed in and on which plan, where the CLI's own file says.
-    #[prost(string, tag = "4")]
+    #[prost(string, tag="4")]
     pub account: ::prost::alloc::string::String,
-    #[prost(string, tag = "5")]
+    #[prost(string, tag="5")]
     pub plan: ::prost::alloc::string::String,
 }
 /// MachineHardware is what a computer has, as its daemon reads it. A field it could not read is empty or 0.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct MachineHardware {
     /// The processor's name, e.g. "Apple M2 Ultra".
-    #[prost(string, tag = "1")]
+    #[prost(string, tag="1")]
     pub cpu: ::prost::alloc::string::String,
-    #[prost(int32, tag = "2")]
+    #[prost(int32, tag="2")]
     pub cores: i32,
-    #[prost(int64, tag = "3")]
+    #[prost(int64, tag="3")]
     pub memory_bytes: i64,
     /// The disk the daemon's home folder is on.
-    #[prost(int64, tag = "4")]
+    #[prost(int64, tag="4")]
     pub disk_bytes: i64,
     /// The graphics processor's name; empty when there is none it knows.
-    #[prost(string, tag = "5")]
+    #[prost(string, tag="5")]
     pub gpu: ::prost::alloc::string::String,
 }
 /// MachineLoad is how busy a computer is right now. A share is 0..1; below 0 means the daemon could not tell.
 #[derive(Clone, Copy, PartialEq, ::prost::Message)]
 pub struct MachineLoad {
-    #[prost(double, tag = "1")]
+    #[prost(double, tag="1")]
     pub cpu: f64,
-    #[prost(double, tag = "2")]
+    #[prost(double, tag="2")]
     pub memory: f64,
-    #[prost(int64, tag = "3")]
+    #[prost(int64, tag="3")]
     pub disk_free_bytes: i64,
 }
 /// MachineScreen is what Machines > computer > Screen offers.
 #[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct MachineScreen {
     /// It runs sandbox desktops (Docker or Podman and the sidecar): a standing one you can open, one per agent.
-    #[prost(bool, tag = "1")]
+    #[prost(bool, tag="1")]
     pub sandbox: bool,
     /// It can show its real screen (a helper is installed); host_on once you turned it on with your passkey.
-    #[prost(bool, tag = "2")]
+    #[prost(bool, tag="2")]
     pub host: bool,
-    #[prost(bool, tag = "3")]
+    #[prost(bool, tag="3")]
     pub host_on: bool,
     /// Agents may drive the real screen too (a second switch, off by default).
-    #[prost(bool, tag = "4")]
+    #[prost(bool, tag="4")]
     pub agents_on_host: bool,
 }
 /// Desktop is one screen on a computer: its standing sandbox (sandbox:<machine>), an agent's own sandbox
 /// (run:<run>), or its real screen (host:<machine>).
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct Desktop {
-    #[prost(string, tag = "1")]
+    #[prost(string, tag="1")]
     pub id: ::prost::alloc::string::String,
-    #[prost(string, tag = "2")]
+    #[prost(string, tag="2")]
     pub machine: ::prost::alloc::string::String,
     /// sandbox | host
-    #[prost(string, tag = "3")]
+    #[prost(string, tag="3")]
     pub kind: ::prost::alloc::string::String,
     /// The computer's own desktop that stays (its home keeps sign-ins), not an agent's.
-    #[prost(bool, tag = "4")]
+    #[prost(bool, tag="4")]
     pub standing: bool,
     /// off | booting | ready
-    #[prost(string, tag = "5")]
+    #[prost(string, tag="5")]
     pub state: ::prost::alloc::string::String,
     /// none | agent | you
-    #[prost(string, tag = "6")]
+    #[prost(string, tag="6")]
     pub driver: ::prost::alloc::string::String,
     /// The thread whose agent has it.
-    #[prost(string, tag = "7")]
+    #[prost(string, tag="7")]
     pub thread: ::prost::alloc::string::String,
-    #[prost(string, tag = "8")]
+    #[prost(string, tag="8")]
     pub thread_title: ::prost::alloc::string::String,
     /// The thread's title, "Sandbox" or "Real screen".
-    #[prost(string, tag = "9")]
+    #[prost(string, tag="9")]
     pub title: ::prost::alloc::string::String,
     /// Machines only, never in chat or threads.
-    #[prost(string, tag = "10")]
+    #[prost(string, tag="10")]
     pub driver_harness: ::prost::alloc::string::String,
-    #[prost(string, tag = "11")]
+    #[prost(string, tag="11")]
     pub run: ::prost::alloc::string::String,
-    #[prost(int32, tag = "12")]
+    #[prost(int32, tag="12")]
     pub width: i32,
-    #[prost(int32, tag = "13")]
+    #[prost(int32, tag="13")]
     pub height: i32,
 }
 /// CapabilityCommand is one typed command a capability node answers with its own credentials.
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct CapabilityCommand {
-    #[prost(string, tag = "1")]
+    #[prost(string, tag="1")]
     pub name: ::prost::alloc::string::String,
-    #[prost(string, tag = "2")]
+    #[prost(string, tag="2")]
     pub description: ::prost::alloc::string::String,
-    #[prost(message, repeated, tag = "3")]
+    #[prost(message, repeated, tag="3")]
     pub args: ::prost::alloc::vec::Vec<CapabilityArg>,
     /// What it returns, e.g. "rows, max 100".
-    #[prost(string, tag = "4")]
+    #[prost(string, tag="4")]
     pub returns: ::prost::alloc::string::String,
-    #[prost(bool, tag = "5")]
+    #[prost(bool, tag="5")]
     pub write: bool,
     /// The program and arguments it runs, with {{arg}} placeholders (shown on the approval card).
-    #[prost(string, repeated, tag = "6")]
+    #[prost(string, repeated, tag="6")]
     pub argv: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
     /// Names of the node's own environment variables the command gets (never their values).
-    #[prost(string, repeated, tag = "7")]
+    #[prost(string, repeated, tag="7")]
     pub secrets: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
 }
 /// CapabilityArg is one typed argument of a capability command.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct CapabilityArg {
-    #[prost(string, tag = "1")]
+    #[prost(string, tag="1")]
     pub name: ::prost::alloc::string::String,
     /// int | string
-    #[prost(string, tag = "2")]
+    #[prost(string, tag="2")]
     pub r#type: ::prost::alloc::string::String,
-    #[prost(int64, tag = "3")]
+    #[prost(int64, tag="3")]
     pub min: i64,
-    #[prost(int64, tag = "4")]
+    #[prost(int64, tag="4")]
     pub max: i64,
-    #[prost(string, repeated, tag = "5")]
+    #[prost(string, repeated, tag="5")]
     pub r#enum: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
     /// A regular expression a string must match whole.
-    #[prost(string, tag = "6")]
+    #[prost(string, tag="6")]
     pub pattern: ::prost::alloc::string::String,
-    #[prost(bool, tag = "7")]
+    #[prost(bool, tag="7")]
     pub optional: bool,
 }
 /// CapabilityCallInfo is one call a node answered, for its Recent calls.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct CapabilityCallInfo {
-    #[prost(string, tag = "1")]
+    #[prost(string, tag="1")]
     pub id: ::prost::alloc::string::String,
-    #[prost(string, tag = "2")]
+    #[prost(string, tag="2")]
     pub thread: ::prost::alloc::string::String,
-    #[prost(string, tag = "3")]
+    #[prost(string, tag="3")]
     pub thread_title: ::prost::alloc::string::String,
     /// e.g. failed_orders(hours: 1)
-    #[prost(string, tag = "4")]
+    #[prost(string, tag="4")]
     pub call: ::prost::alloc::string::String,
     /// ok | failed | denied
-    #[prost(string, tag = "5")]
+    #[prost(string, tag="5")]
     pub status: ::prost::alloc::string::String,
-    #[prost(int32, tag = "6")]
+    #[prost(int32, tag="6")]
     pub rows: i32,
-    #[prost(int64, tag = "7")]
+    #[prost(int64, tag="7")]
     pub at_ms: i64,
 }
 /// Usage is one meter per subscription or API key.
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct Usage {
     /// e.g. claude-subscription, anthropic-api
-    #[prost(string, tag = "1")]
+    #[prost(string, tag="1")]
     pub login: ::prost::alloc::string::String,
-    #[prost(string, tag = "2")]
+    #[prost(string, tag="2")]
     pub provider: ::prost::alloc::string::String,
     /// 0..1 of the tightest window
-    #[prost(double, tag = "3")]
+    #[prost(double, tag="3")]
     pub utilization: f64,
-    #[prost(string, tag = "4")]
+    #[prost(string, tag="4")]
     pub window: ::prost::alloc::string::String,
-    #[prost(int64, tag = "5")]
+    #[prost(int64, tag="5")]
     pub resets_ms: i64,
     /// allowed | limited
-    #[prost(string, tag = "6")]
+    #[prost(string, tag="6")]
     pub status: ::prost::alloc::string::String,
-    #[prost(int32, tag = "7")]
+    #[prost(int32, tag="7")]
     pub running: i32,
-    #[prost(int32, tag = "8")]
+    #[prost(int32, tag="8")]
     pub max_parallel: i32,
-    #[prost(double, tag = "9")]
+    #[prost(double, tag="9")]
     pub spend_today_usd: f64,
-    #[prost(double, tag = "10")]
+    #[prost(double, tag="10")]
     pub spend_cap_usd: f64,
 }
 /// ToolCall is one harness tool call, mapped to a category.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct ToolInfo {
     /// read | edit | execute | search | fetch | mcp | computer | other
-    #[prost(string, tag = "1")]
+    #[prost(string, tag="1")]
     pub category: ::prost::alloc::string::String,
-    #[prost(string, tag = "2")]
+    #[prost(string, tag="2")]
     pub title: ::prost::alloc::string::String,
     /// Harness-native tool name, Details only.
-    #[prost(string, tag = "3")]
+    #[prost(string, tag="3")]
     pub native: ::prost::alloc::string::String,
-    #[prost(string, tag = "4")]
+    #[prost(string, tag="4")]
     pub input_json: ::prost::alloc::string::String,
 }
 /// Content attached to a tool call or message.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct Content {
     /// text | terminal | diff | image
-    #[prost(string, tag = "1")]
+    #[prost(string, tag="1")]
     pub r#type: ::prost::alloc::string::String,
-    #[prost(string, tag = "2")]
+    #[prost(string, tag="2")]
     pub text: ::prost::alloc::string::String,
-    #[prost(string, tag = "3")]
+    #[prost(string, tag="3")]
     pub stream: ::prost::alloc::string::String,
-    #[prost(string, tag = "4")]
+    #[prost(string, tag="4")]
     pub path: ::prost::alloc::string::String,
-    #[prost(string, tag = "5")]
+    #[prost(string, tag="5")]
     pub blob: ::prost::alloc::string::String,
-    #[prost(string, tag = "6")]
+    #[prost(string, tag="6")]
     pub diff: ::prost::alloc::string::String,
 }
 /// Approval is a normalized permission request (architecture, Approvals).
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct Approval {
-    #[prost(string, tag = "1")]
+    #[prost(string, tag="1")]
     pub id: ::prost::alloc::string::String,
-    #[prost(string, tag = "2")]
+    #[prost(string, tag="2")]
     pub project: ::prost::alloc::string::String,
-    #[prost(string, tag = "3")]
+    #[prost(string, tag="3")]
     pub project_name: ::prost::alloc::string::String,
-    #[prost(string, tag = "4")]
+    #[prost(string, tag="4")]
     pub thread: ::prost::alloc::string::String,
-    #[prost(string, tag = "5")]
+    #[prost(string, tag="5")]
     pub thread_title: ::prost::alloc::string::String,
-    #[prost(string, tag = "6")]
+    #[prost(string, tag="6")]
     pub machine: ::prost::alloc::string::String,
-    #[prost(string, tag = "8")]
+    #[prost(string, tag="8")]
     pub harness: ::prost::alloc::string::String,
     /// shell | file_write | network | cu_action | capability | push | spend | schedule | login | peer_message
-    #[prost(string, tag = "9")]
+    #[prost(string, tag="9")]
     pub action: ::prost::alloc::string::String,
     /// What exactly: command, path, recipient, amount.
-    #[prost(string, tag = "10")]
+    #[prost(string, tag="10")]
     pub detail: ::prost::alloc::string::String,
-    #[prost(string, tag = "11")]
+    #[prost(string, tag="11")]
     pub cwd: ::prost::alloc::string::String,
     /// low | medium | high
-    #[prost(string, tag = "12")]
+    #[prost(string, tag="12")]
     pub risk: ::prost::alloc::string::String,
-    #[prost(string, tag = "13")]
+    #[prost(string, tag="13")]
     pub why: ::prost::alloc::string::String,
-    #[prost(int64, tag = "14")]
+    #[prost(int64, tag="14")]
     pub created_ms: i64,
-    #[prost(int64, tag = "15")]
+    #[prost(int64, tag="15")]
     pub expires_ms: i64,
     /// pending | allowed | denied | expired
-    #[prost(string, tag = "16")]
+    #[prost(string, tag="16")]
     pub status: ::prost::alloc::string::String,
-    #[prost(string, tag = "17")]
+    #[prost(string, tag="17")]
     pub decided_by: ::prost::alloc::string::String,
     /// Identical pending requests collapsed into this one.
-    #[prost(int32, tag = "18")]
+    #[prost(int32, tag="18")]
     pub count: i32,
     /// "key value" lines for the detail's code block (a schedule's grant, a charge's ids).
-    #[prost(string, repeated, tag = "19")]
+    #[prost(string, repeated, tag="19")]
     pub facts: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
     /// peer_message: the thread that sent it (the card reads "from <title>").
-    #[prost(string, tag = "20")]
+    #[prost(string, tag="20")]
     pub from_thread: ::prost::alloc::string::String,
-    #[prost(string, tag = "21")]
+    #[prost(string, tag="21")]
     pub from_title: ::prost::alloc::string::String,
     /// capability: the node that answers and whether the command writes.
-    #[prost(string, tag = "22")]
+    #[prost(string, tag="22")]
     pub node_name: ::prost::alloc::string::String,
-    #[prost(bool, tag = "23")]
+    #[prost(bool, tag="23")]
     pub write: bool,
     /// A confirmation from the short list is also a question (v1.31): the apps show the question, not this card.
-    #[prost(string, tag = "24")]
+    #[prost(string, tag="24")]
     pub question: ::prost::alloc::string::String,
 }
 /// Output is a file, PR, screenshot or link a thread produced.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct Output {
-    #[prost(string, tag = "1")]
+    #[prost(string, tag="1")]
     pub id: ::prost::alloc::string::String,
     /// file | pr | screenshot | link
-    #[prost(string, tag = "2")]
+    #[prost(string, tag="2")]
     pub kind: ::prost::alloc::string::String,
-    #[prost(string, tag = "3")]
+    #[prost(string, tag="3")]
     pub name: ::prost::alloc::string::String,
-    #[prost(string, tag = "4")]
+    #[prost(string, tag="4")]
     pub url: ::prost::alloc::string::String,
-    #[prost(string, tag = "5")]
+    #[prost(string, tag="5")]
     pub blob: ::prost::alloc::string::String,
     /// A file in the project's files (url project:<path>).
-    #[prost(message, optional, tag = "6")]
+    #[prost(message, optional, tag="6")]
     pub file: ::core::option::Option<FileRef>,
 }
 /// ChecklistStep is one line of a thread plan.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct ChecklistStep {
-    #[prost(string, tag = "1")]
+    #[prost(string, tag="1")]
     pub text: ::prost::alloc::string::String,
     /// done | now | todo
-    #[prost(string, tag = "2")]
+    #[prost(string, tag="2")]
     pub state: ::prost::alloc::string::String,
 }
 /// Agent is one configured worker harness: which model it uses, where it may run, and what it may do
 /// on dev without asking.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct Agent {
-    #[prost(string, tag = "1")]
+    #[prost(string, tag="1")]
     pub id: ::prost::alloc::string::String,
     /// claude-code | codex | opencode | computer-use | gemini-cli | grok
-    #[prost(string, tag = "2")]
+    #[prost(string, tag="2")]
     pub harness: ::prost::alloc::string::String,
-    #[prost(string, tag = "3")]
+    #[prost(string, tag="3")]
     pub model: ::prost::alloc::string::String,
     /// Machine names; empty = any that has the harness.
-    #[prost(string, repeated, tag = "6")]
+    #[prost(string, repeated, tag="6")]
     pub machines: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
-    #[prost(int32, tag = "7")]
+    #[prost(int32, tag="7")]
     pub max_parallel: i32,
-    #[prost(bool, tag = "8")]
+    #[prost(bool, tag="8")]
     pub auto_tests: bool,
-    #[prost(bool, tag = "9")]
+    #[prost(bool, tag="9")]
     pub auto_edits: bool,
-    #[prost(bool, tag = "10")]
+    #[prost(bool, tag="10")]
     pub auto_packages: bool,
 }
 /// RuleInfo is a standing "always allow" rule.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct RuleInfo {
-    #[prost(string, tag = "1")]
+    #[prost(string, tag="1")]
     pub id: ::prost::alloc::string::String,
     /// Glob over the command or path.
-    #[prost(string, tag = "2")]
+    #[prost(string, tag="2")]
     pub pattern: ::prost::alloc::string::String,
-    #[prost(string, tag = "3")]
+    #[prost(string, tag="3")]
     pub action: ::prost::alloc::string::String,
     /// Harness; empty = any agent.
-    #[prost(string, tag = "4")]
+    #[prost(string, tag="4")]
     pub harness: ::prost::alloc::string::String,
-    #[prost(string, tag = "6")]
+    #[prost(string, tag="6")]
     pub project: ::prost::alloc::string::String,
-    #[prost(int64, tag = "7")]
+    #[prost(int64, tag="7")]
     pub expires_ms: i64,
-    #[prost(string, tag = "8")]
+    #[prost(string, tag="8")]
     pub created_by: ::prost::alloc::string::String,
-    #[prost(int64, tag = "9")]
+    #[prost(int64, tag="9")]
     pub created_ms: i64,
 }
 /// LeaseInfo is one live credential lease.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct LeaseInfo {
-    #[prost(string, tag = "1")]
+    #[prost(string, tag="1")]
     pub run: ::prost::alloc::string::String,
-    #[prost(string, tag = "2")]
+    #[prost(string, tag="2")]
     pub machine_name: ::prost::alloc::string::String,
-    #[prost(string, tag = "3")]
+    #[prost(string, tag="3")]
     pub harness: ::prost::alloc::string::String,
-    #[prost(string, tag = "4")]
+    #[prost(string, tag="4")]
     pub thread_title: ::prost::alloc::string::String,
-    #[prost(int64, tag = "5")]
+    #[prost(int64, tag="5")]
     pub issued_ms: i64,
-    #[prost(int64, tag = "6")]
+    #[prost(int64, tag="6")]
     pub expires_ms: i64,
 }
 /// Schedule runs an agent thread or a script on a trigger.
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct Schedule {
-    #[prost(string, tag = "1")]
+    #[prost(string, tag="1")]
     pub id: ::prost::alloc::string::String,
-    #[prost(string, tag = "2")]
+    #[prost(string, tag="2")]
     pub project: ::prost::alloc::string::String,
-    #[prost(string, tag = "3")]
+    #[prost(string, tag="3")]
     pub name: ::prost::alloc::string::String,
     /// cron expression, "every 15m" or an RFC 3339 time for once.
-    #[prost(string, tag = "4")]
+    #[prost(string, tag="4")]
     pub cron: ::prost::alloc::string::String,
-    #[prost(string, tag = "5")]
+    #[prost(string, tag="5")]
     pub every: ::prost::alloc::string::String,
-    #[prost(int64, tag = "6")]
+    #[prost(int64, tag="6")]
     pub at_ms: i64,
-    #[prost(string, tag = "7")]
+    #[prost(string, tag="7")]
     pub tz: ::prost::alloc::string::String,
     /// script | agent
-    #[prost(string, tag = "8")]
+    #[prost(string, tag="8")]
     pub kind: ::prost::alloc::string::String,
     /// Script path or agent goal.
-    #[prost(string, tag = "9")]
+    #[prost(string, tag="9")]
     pub run: ::prost::alloc::string::String,
-    #[prost(string, tag = "10")]
+    #[prost(string, tag="10")]
     pub goal: ::prost::alloc::string::String,
-    #[prost(int32, tag = "11")]
+    #[prost(int32, tag="11")]
     pub timeout_s: i32,
     /// Placement: the machine.
-    #[prost(string, tag = "13")]
+    #[prost(string, tag="13")]
     pub machine: ::prost::alloc::string::String,
-    #[prost(string, repeated, tag = "14")]
+    #[prost(string, repeated, tag="14")]
     pub secrets: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
-    #[prost(string, repeated, tag = "15")]
+    #[prost(string, repeated, tag="15")]
     pub egress: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
-    #[prost(string, repeated, tag = "16")]
+    #[prost(string, repeated, tag="16")]
     pub commands: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
     /// skip | queue | replace | allow
-    #[prost(string, tag = "17")]
+    #[prost(string, tag="17")]
     pub overlap: ::prost::alloc::string::String,
     /// none | latest:1h | all:1h
-    #[prost(string, tag = "18")]
+    #[prost(string, tag="18")]
     pub catchup: ::prost::alloc::string::String,
-    #[prost(int32, tag = "19")]
+    #[prost(int32, tag="19")]
     pub retries: i32,
     /// always | on_failure | never | digest
-    #[prost(string, tag = "20")]
+    #[prost(string, tag="20")]
     pub notify: ::prost::alloc::string::String,
     /// pending_approval | active | paused
-    #[prost(string, tag = "21")]
+    #[prost(string, tag="21")]
     pub state: ::prost::alloc::string::String,
-    #[prost(string, tag = "22")]
+    #[prost(string, tag="22")]
     pub created_by: ::prost::alloc::string::String,
-    #[prost(string, tag = "23")]
+    #[prost(string, tag="23")]
     pub approved_by: ::prost::alloc::string::String,
-    #[prost(int64, tag = "24")]
+    #[prost(int64, tag="24")]
     pub next_run_ms: i64,
     /// Last run, for the list.
-    #[prost(string, tag = "25")]
+    #[prost(string, tag="25")]
     pub last_state: ::prost::alloc::string::String,
-    #[prost(int64, tag = "26")]
+    #[prost(int64, tag="26")]
     pub last_run_ms: i64,
-    #[prost(string, tag = "27")]
+    #[prost(string, tag="27")]
     pub label: ::prost::alloc::string::String,
     /// Script runs: sandbox | host | empty (sandbox where available, else host where allowed).
-    #[prost(string, tag = "28")]
+    #[prost(string, tag="28")]
     pub runtime: ::prost::alloc::string::String,
     /// List only: the last 14 runs, newest first, without their logs (run history bars and the agenda).
-    #[prost(message, repeated, tag = "29")]
+    #[prost(message, repeated, tag="29")]
     pub recent: ::prost::alloc::vec::Vec<ScheduleRun>,
     /// List only: when it fires next over the coming two days, at most four times (the agenda).
-    #[prost(int64, repeated, tag = "30")]
+    #[prost(int64, repeated, tag="30")]
     pub upcoming_ms: ::prost::alloc::vec::Vec<i64>,
     /// When it was paused; 0 unless paused.
-    #[prost(int64, tag = "31")]
+    #[prost(int64, tag="31")]
     pub paused_ms: i64,
 }
 /// ScheduleRun is one firing.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct ScheduleRun {
-    #[prost(string, tag = "1")]
+    #[prost(string, tag="1")]
     pub id: ::prost::alloc::string::String,
-    #[prost(string, tag = "2")]
+    #[prost(string, tag="2")]
     pub schedule: ::prost::alloc::string::String,
-    #[prost(int64, tag = "3")]
+    #[prost(int64, tag="3")]
     pub for_ms: i64,
-    #[prost(int64, tag = "4")]
+    #[prost(int64, tag="4")]
     pub started_ms: i64,
-    #[prost(int64, tag = "5")]
+    #[prost(int64, tag="5")]
     pub ended_ms: i64,
-    #[prost(string, tag = "6")]
+    #[prost(string, tag="6")]
     pub machine_name: ::prost::alloc::string::String,
     /// queued | running | succeeded | failed | timed_out | missed | skipped
-    #[prost(string, tag = "7")]
+    #[prost(string, tag="7")]
     pub state: ::prost::alloc::string::String,
-    #[prost(int32, tag = "8")]
+    #[prost(int32, tag="8")]
     pub exit_code: i32,
-    #[prost(string, tag = "9")]
+    #[prost(string, tag="9")]
     pub log: ::prost::alloc::string::String,
-    #[prost(int32, tag = "10")]
+    #[prost(int32, tag="10")]
     pub attempt: i32,
-    #[prost(string, tag = "11")]
+    #[prost(string, tag="11")]
     pub thread: ::prost::alloc::string::String,
 }
 /// ScheduleList returns a project's schedules, or every project's when project is empty (the Schedules tab).
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct ScheduleList {
-    #[prost(string, tag = "1")]
+    #[prost(string, tag="1")]
     pub project: ::prost::alloc::string::String,
 }
 /// ScheduleSet creates or updates a schedule (empty id creates). From the app it is active at once.
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct ScheduleSet {
-    #[prost(message, optional, tag = "1")]
+    #[prost(message, optional, tag="1")]
     pub schedule: ::core::option::Option<Schedule>,
 }
 /// ScheduleAct runs, pauses, resumes or deletes a schedule.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct ScheduleAct {
-    #[prost(string, tag = "1")]
+    #[prost(string, tag="1")]
     pub id: ::prost::alloc::string::String,
     /// run_now | pause | resume | delete
-    #[prost(string, tag = "2")]
+    #[prost(string, tag="2")]
     pub action: ::prost::alloc::string::String,
 }
 /// ScheduleRuns lists a schedule's history.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct ScheduleRuns {
-    #[prost(string, tag = "1")]
+    #[prost(string, tag="1")]
     pub id: ::prost::alloc::string::String,
 }
 /// Schedules returns schedules.
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct Schedules {
-    #[prost(message, repeated, tag = "1")]
+    #[prost(message, repeated, tag="1")]
     pub schedules: ::prost::alloc::vec::Vec<Schedule>,
 }
 /// ScheduleHistory returns runs, newest first.
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct ScheduleHistory {
-    #[prost(message, repeated, tag = "1")]
+    #[prost(message, repeated, tag="1")]
     pub runs: ::prost::alloc::vec::Vec<ScheduleRun>,
 }
 /// StreamEvent is stored once in the event log and fanned out to subscribers.
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct StreamEvent {
-    #[prost(string, tag = "1")]
+    #[prost(string, tag="1")]
     pub stream: ::prost::alloc::string::String,
-    #[prost(uint64, tag = "2")]
+    #[prost(uint64, tag="2")]
     pub seq: u64,
     /// Merge key: a later event with the same id updates the earlier one in place.
-    #[prost(string, tag = "3")]
+    #[prost(string, tag="3")]
     pub id: ::prost::alloc::string::String,
-    #[prost(int64, tag = "4")]
+    #[prost(int64, tag="4")]
     pub ts_ms: i64,
-    #[prost(string, tag = "5")]
+    #[prost(string, tag="5")]
     pub turn: ::prost::alloc::string::String,
     /// Event kind name from the contract (thread.started, tool_call, ...). Mirrors the body.
-    #[prost(string, tag = "6")]
+    #[prost(string, tag="6")]
     pub kind: ::prost::alloc::string::String,
     /// chat: shown in the conversation | details: only in Details (placement, moves, sessions). Set by the broker.
-    #[prost(string, tag = "7")]
+    #[prost(string, tag="7")]
     pub visibility: ::prost::alloc::string::String,
-    #[prost(oneof = "stream_event::Body", tags = "10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 48, 49, 99")]
+    #[prost(oneof="stream_event::Body", tags="10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 48, 49, 99")]
     pub body: ::core::option::Option<stream_event::Body>,
 }
 /// Nested message and enum types in `StreamEvent`.
 pub mod stream_event {
     #[derive(Clone, PartialEq, ::prost::Oneof)]
     pub enum Body {
-        #[prost(message, tag = "10")]
+        #[prost(message, tag="10")]
         ChatMessage(super::ChatMessage),
-        #[prost(message, tag = "11")]
+        #[prost(message, tag="11")]
         ThreadStarted(super::ThreadStarted),
-        #[prost(message, tag = "12")]
+        #[prost(message, tag="12")]
         ThreadState(super::ThreadState),
-        #[prost(message, tag = "13")]
+        #[prost(message, tag="13")]
         RunPlaced(super::RunPlaced),
-        #[prost(message, tag = "14")]
+        #[prost(message, tag="14")]
         RunMoved(super::RunMoved),
-        #[prost(message, tag = "15")]
+        #[prost(message, tag="15")]
         Plan(super::PlanUpdate),
-        #[prost(message, tag = "16")]
+        #[prost(message, tag="16")]
         AgentMessage(super::AgentMessage),
-        #[prost(message, tag = "17")]
+        #[prost(message, tag="17")]
         Thought(super::Thought),
-        #[prost(message, tag = "18")]
+        #[prost(message, tag="18")]
         ToolCall(super::ToolCall),
-        #[prost(message, tag = "19")]
+        #[prost(message, tag="19")]
         TurnEnd(super::TurnEnd),
-        #[prost(message, tag = "20")]
+        #[prost(message, tag="20")]
         SessionState(super::SessionState),
-        #[prost(message, tag = "21")]
+        #[prost(message, tag="21")]
         CuStep(super::CuStep),
-        #[prost(message, tag = "22")]
+        #[prost(message, tag="22")]
         Screen(super::ScreenInfo),
-        #[prost(message, tag = "23")]
+        #[prost(message, tag="23")]
         ApprovalRequested(super::ApprovalRequested),
-        #[prost(message, tag = "24")]
+        #[prost(message, tag="24")]
         ApprovalResolved(super::ApprovalResolved),
-        #[prost(message, tag = "25")]
+        #[prost(message, tag="25")]
         Question(super::Question),
-        #[prost(message, tag = "26")]
+        #[prost(message, tag="26")]
         ThreadFinished(super::ThreadFinished),
-        #[prost(message, tag = "27")]
+        #[prost(message, tag="27")]
         OutputAdded(super::OutputAdded),
-        #[prost(message, tag = "29")]
+        #[prost(message, tag="29")]
         PeerMessage(super::PeerMessage),
-        #[prost(message, tag = "30")]
+        #[prost(message, tag="30")]
         BriefPosted(super::BriefPosted),
-        #[prost(message, tag = "31")]
+        #[prost(message, tag="31")]
         Computer(super::ComputerChanged),
-        #[prost(message, tag = "32")]
+        #[prost(message, tag="32")]
         Usage(super::UsageUpdated),
-        #[prost(message, tag = "33")]
+        #[prost(message, tag="33")]
         LoginRequired(super::LoginRequired),
-        #[prost(message, tag = "34")]
+        #[prost(message, tag="34")]
         HostChanged(super::HostChanged),
-        #[prost(message, tag = "35")]
+        #[prost(message, tag="35")]
         ModelChanged(super::ModelChanged),
-        #[prost(message, tag = "36")]
+        #[prost(message, tag="36")]
         QuietLine(super::QuietLine),
-        #[prost(message, tag = "37")]
+        #[prost(message, tag="37")]
         Decision(super::Decision),
-        #[prost(message, tag = "38")]
+        #[prost(message, tag="38")]
         UserMessage(super::UserMessage),
-        #[prost(message, tag = "39")]
+        #[prost(message, tag="39")]
         ScheduleEvent(super::ScheduleEvent),
-        #[prost(message, tag = "40")]
+        #[prost(message, tag="40")]
         FileChanged(super::FileChanged),
-        #[prost(message, tag = "41")]
+        #[prost(message, tag="41")]
         DesktopChanged(super::DesktopChanged),
-        #[prost(message, tag = "42")]
+        #[prost(message, tag="42")]
         Step(super::Step),
-        #[prost(message, tag = "43")]
+        #[prost(message, tag="43")]
         ProjectChanged(super::ProjectChanged),
-        #[prost(message, tag = "44")]
+        #[prost(message, tag="44")]
         ProjectRemoved(super::ProjectRemoved),
-        #[prost(message, tag = "45")]
+        #[prost(message, tag="45")]
         ModelsUpdated(super::ModelsUpdated),
-        #[prost(message, tag = "48")]
+        #[prost(message, tag="48")]
         PullRequestChanged(super::PullRequestChanged),
-        #[prost(message, tag = "49")]
+        #[prost(message, tag="49")]
         Relay(super::Relay),
-        #[prost(message, tag = "99")]
+        #[prost(message, tag="99")]
         Other(super::Other),
     }
 }
@@ -1322,93 +1322,93 @@ pub mod stream_event {
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct ChatMessage {
     /// human | coordinator | thread | system
-    #[prost(string, tag = "1")]
+    #[prost(string, tag="1")]
     pub author: ::prost::alloc::string::String,
-    #[prost(string, tag = "2")]
+    #[prost(string, tag="2")]
     pub author_name: ::prost::alloc::string::String,
-    #[prost(string, tag = "3")]
+    #[prost(string, tag="3")]
     pub text: ::prost::alloc::string::String,
     /// Thread cards and pointers shown under the message.
-    #[prost(string, repeated, tag = "4")]
+    #[prost(string, repeated, tag="4")]
     pub thread_refs: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
-    #[prost(string, repeated, tag = "5")]
+    #[prost(string, repeated, tag="5")]
     pub approval_refs: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
-    #[prost(message, repeated, tag = "6")]
+    #[prost(message, repeated, tag="6")]
     pub outputs: ::prost::alloc::vec::Vec<Output>,
     /// Streaming: append text to the message with the same id.
-    #[prost(bool, tag = "7")]
+    #[prost(bool, tag="7")]
     pub append: bool,
     /// File cards: attachments you sent, files the coordinator points at.
-    #[prost(message, repeated, tag = "8")]
+    #[prost(message, repeated, tag="8")]
     pub files: ::prost::alloc::vec::Vec<FileRef>,
     /// A post from a thread: its id and title, for the connector above the text (v1.31).
-    #[prost(string, tag = "9")]
+    #[prost(string, tag="9")]
     pub thread: ::prost::alloc::string::String,
-    #[prost(string, tag = "10")]
+    #[prost(string, tag="10")]
     pub thread_title: ::prost::alloc::string::String,
     /// Reactions, edit, delete, reply and forward marks (contract 19). A change re-sends the message with the same id.
-    #[prost(message, optional, tag = "11")]
+    #[prost(message, optional, tag="11")]
     pub marks: ::core::option::Option<MessageMarks>,
 }
 /// MessageMarks are what happened to a message after it was posted.
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct MessageMarks {
-    #[prost(message, repeated, tag = "1")]
+    #[prost(message, repeated, tag="1")]
     pub reactions: ::prost::alloc::vec::Vec<Reaction>,
     /// When you last edited it; 0 if never.
-    #[prost(int64, tag = "2")]
+    #[prost(int64, tag="2")]
     pub edited_ms: i64,
     /// Deleted: the apps show nothing, agents no longer read it.
-    #[prost(bool, tag = "3")]
+    #[prost(bool, tag="3")]
     pub deleted: bool,
     /// The message this one replies to.
-    #[prost(message, optional, tag = "4")]
+    #[prost(message, optional, tag="4")]
     pub reply: ::core::option::Option<ReplyRef>,
     /// Your message, passed on to a thread word for word.
-    #[prost(message, optional, tag = "5")]
+    #[prost(message, optional, tag="5")]
     pub forwarded_to: ::core::option::Option<ForwardRef>,
     /// A copy forwarded into this thread: the original's id, and where it came from ("project chat").
-    #[prost(string, tag = "6")]
+    #[prost(string, tag="6")]
     pub forwarded_from: ::prost::alloc::string::String,
-    #[prost(string, tag = "7")]
+    #[prost(string, tag="7")]
     pub forwarded_from_title: ::prost::alloc::string::String,
 }
 /// Reaction is one emoji on a message: 👍 ❤️ ⚠️ 🎉 👀.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct Reaction {
-    #[prost(string, tag = "1")]
+    #[prost(string, tag="1")]
     pub emoji: ::prost::alloc::string::String,
     /// human | coordinator | thread
-    #[prost(string, tag = "2")]
+    #[prost(string, tag="2")]
     pub by: ::prost::alloc::string::String,
     /// by thread: which one.
-    #[prost(string, tag = "3")]
+    #[prost(string, tag="3")]
     pub thread: ::prost::alloc::string::String,
-    #[prost(string, tag = "4")]
+    #[prost(string, tag="4")]
     pub thread_title: ::prost::alloc::string::String,
 }
 /// ReplyRef quotes the message replied to: its author and first line.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct ReplyRef {
-    #[prost(string, tag = "1")]
+    #[prost(string, tag="1")]
     pub message: ::prost::alloc::string::String,
     /// human | coordinator | thread | agent
-    #[prost(string, tag = "2")]
+    #[prost(string, tag="2")]
     pub author: ::prost::alloc::string::String,
-    #[prost(string, tag = "3")]
+    #[prost(string, tag="3")]
     pub author_name: ::prost::alloc::string::String,
-    #[prost(string, tag = "4")]
+    #[prost(string, tag="4")]
     pub excerpt: ::prost::alloc::string::String,
 }
 /// ForwardRef names the thread a message went to.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct ForwardRef {
-    #[prost(string, tag = "1")]
+    #[prost(string, tag="1")]
     pub thread: ::prost::alloc::string::String,
-    #[prost(string, tag = "2")]
+    #[prost(string, tag="2")]
     pub thread_title: ::prost::alloc::string::String,
     /// The copy's id in the thread's stream.
-    #[prost(string, tag = "3")]
+    #[prost(string, tag="3")]
     pub message: ::prost::alloc::string::String,
 }
 /// Relay is a message between the coordinator and a thread, kept in the sender's own stream so both sides of the
@@ -1418,136 +1418,136 @@ pub struct ForwardRef {
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct Relay {
     /// The thread the coordinator wrote to; empty in a thread's stream, where the coordinator is the receiver.
-    #[prost(string, tag = "1")]
+    #[prost(string, tag="1")]
     pub thread: ::prost::alloc::string::String,
-    #[prost(string, tag = "2")]
+    #[prost(string, tag="2")]
     pub thread_title: ::prost::alloc::string::String,
-    #[prost(string, tag = "3")]
+    #[prost(string, tag="3")]
     pub text: ::prost::alloc::string::String,
 }
 /// UserMessage is your message inside a thread.
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct UserMessage {
-    #[prost(string, tag = "1")]
+    #[prost(string, tag="1")]
     pub text: ::prost::alloc::string::String,
-    #[prost(string, tag = "2")]
+    #[prost(string, tag="2")]
     pub author_name: ::prost::alloc::string::String,
-    #[prost(message, optional, tag = "3")]
+    #[prost(message, optional, tag="3")]
     pub marks: ::core::option::Option<MessageMarks>,
     /// human | coordinator; empty is human.
-    #[prost(string, tag = "4")]
+    #[prost(string, tag="4")]
     pub author: ::prost::alloc::string::String,
     /// The lines of a diff you asked about.
-    #[prost(message, optional, tag = "5")]
+    #[prost(message, optional, tag="5")]
     pub quote: ::core::option::Option<Quote>,
 }
 /// ThreadStarted posts a card in chat and Threads.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct ThreadStarted {
-    #[prost(message, optional, tag = "1")]
+    #[prost(message, optional, tag="1")]
     pub thread: ::core::option::Option<Thread>,
 }
 /// ThreadState updates the card state, list and badge.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct ThreadState {
-    #[prost(message, optional, tag = "1")]
+    #[prost(message, optional, tag="1")]
     pub thread: ::core::option::Option<Thread>,
 }
 /// RunPlaced fills thread Details ("Running on mac-mini").
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct RunPlaced {
-    #[prost(message, optional, tag = "1")]
+    #[prost(message, optional, tag="1")]
     pub run: ::core::option::Option<Run>,
-    #[prost(string, tag = "2")]
+    #[prost(string, tag="2")]
     pub reason: ::prost::alloc::string::String,
 }
 /// RunMoved is shown as "moved to another computer".
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct RunMoved {
-    #[prost(message, optional, tag = "1")]
+    #[prost(message, optional, tag="1")]
     pub from: ::core::option::Option<Run>,
-    #[prost(message, optional, tag = "2")]
+    #[prost(message, optional, tag="2")]
     pub to: ::core::option::Option<Run>,
-    #[prost(string, tag = "3")]
+    #[prost(string, tag="3")]
     pub reason: ::prost::alloc::string::String,
 }
 /// PlanUpdate pins the checklist above the thread.
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct PlanUpdate {
-    #[prost(message, repeated, tag = "1")]
+    #[prost(message, repeated, tag="1")]
     pub steps: ::prost::alloc::vec::Vec<ChecklistStep>,
 }
 /// AgentMessage streams a markdown bubble.
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct AgentMessage {
-    #[prost(string, tag = "1")]
+    #[prost(string, tag="1")]
     pub text: ::prost::alloc::string::String,
-    #[prost(bool, tag = "2")]
+    #[prost(bool, tag="2")]
     pub append: bool,
-    #[prost(message, optional, tag = "3")]
+    #[prost(message, optional, tag="3")]
     pub marks: ::core::option::Option<MessageMarks>,
 }
 /// Thought is a collapsed "Thinking" row.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct Thought {
-    #[prost(string, tag = "1")]
+    #[prost(string, tag="1")]
     pub text: ::prost::alloc::string::String,
-    #[prost(bool, tag = "2")]
+    #[prost(bool, tag="2")]
     pub append: bool,
 }
 /// ToolCall is a tool row; updates with the same id change status and output.
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct ToolCall {
     /// pending | in_progress | completed | failed
-    #[prost(string, tag = "1")]
+    #[prost(string, tag="1")]
     pub status: ::prost::alloc::string::String,
-    #[prost(message, optional, tag = "2")]
+    #[prost(message, optional, tag="2")]
     pub tool: ::core::option::Option<ToolInfo>,
-    #[prost(message, repeated, tag = "3")]
+    #[prost(message, repeated, tag="3")]
     pub content: ::prost::alloc::vec::Vec<Content>,
-    #[prost(int32, tag = "4")]
+    #[prost(int32, tag="4")]
     pub exit_code: i32,
-    #[prost(string, tag = "5")]
+    #[prost(string, tag="5")]
     pub output: ::prost::alloc::string::String,
 }
 /// TurnEnd draws a turn divider and feeds the usage meter.
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct TurnEnd {
-    #[prost(int64, tag = "1")]
+    #[prost(int64, tag="1")]
     pub input_tokens: i64,
-    #[prost(int64, tag = "2")]
+    #[prost(int64, tag="2")]
     pub output_tokens: i64,
-    #[prost(double, tag = "3")]
+    #[prost(double, tag="3")]
     pub cost_usd: f64,
-    #[prost(int64, tag = "4")]
+    #[prost(int64, tag="4")]
     pub duration_ms: i64,
     /// completed | error | interrupted | limited
-    #[prost(string, tag = "5")]
+    #[prost(string, tag="5")]
     pub reason: ::prost::alloc::string::String,
     /// Coordinator turns: the read calls the turn used.
-    #[prost(int32, tag = "6")]
+    #[prost(int32, tag="6")]
     pub reads: i32,
 }
 /// SessionState is the status pill.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct SessionState {
     /// starting | running | idle | blocked | ended
-    #[prost(string, tag = "1")]
+    #[prost(string, tag="1")]
     pub state: ::prost::alloc::string::String,
 }
 /// CuStep is one computer-use action with its screenshot, for the filmstrip.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct CuStep {
     /// click | double_click | type | key | scroll | drag | screenshot
-    #[prost(string, tag = "1")]
+    #[prost(string, tag="1")]
     pub action: ::prost::alloc::string::String,
-    #[prost(int32, tag = "2")]
+    #[prost(int32, tag="2")]
     pub x: i32,
-    #[prost(int32, tag = "3")]
+    #[prost(int32, tag="3")]
     pub y: i32,
-    #[prost(string, tag = "4")]
+    #[prost(string, tag="4")]
     pub text: ::prost::alloc::string::String,
-    #[prost(string, tag = "5")]
+    #[prost(string, tag="5")]
     pub screenshot_blob: ::prost::alloc::string::String,
 }
 /// ScreenInfo says a run has a live screen and who drives it.
@@ -1555,28 +1555,28 @@ pub struct CuStep {
 /// the app went quiet).
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct DesktopChanged {
-    #[prost(message, optional, tag = "1")]
+    #[prost(message, optional, tag="1")]
     pub desktop: ::core::option::Option<Desktop>,
-    #[prost(string, tag = "2")]
+    #[prost(string, tag="2")]
     pub reason: ::prost::alloc::string::String,
 }
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct ScreenInfo {
-    #[prost(string, tag = "1")]
+    #[prost(string, tag="1")]
     pub run: ::prost::alloc::string::String,
-    #[prost(bool, tag = "2")]
+    #[prost(bool, tag="2")]
     pub live: bool,
     /// agent | you
-    #[prost(string, tag = "3")]
+    #[prost(string, tag="3")]
     pub driving: ::prost::alloc::string::String,
-    #[prost(int32, tag = "4")]
+    #[prost(int32, tag="4")]
     pub width: i32,
-    #[prost(int32, tag = "5")]
+    #[prost(int32, tag="5")]
     pub height: i32,
     /// The latest computer step, for the live screen's caption.
-    #[prost(string, tag = "6")]
+    #[prost(string, tag="6")]
     pub step_label: ::prost::alloc::string::String,
-    #[prost(int32, tag = "7")]
+    #[prost(int32, tag="7")]
     pub step_index: i32,
 }
 /// Step is one thing an agent did, in one ordered list per thread (id step:<index>): every computer action and every
@@ -1584,46 +1584,46 @@ pub struct ScreenInfo {
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct Step {
     /// 1-based across the thread's runs; the broker numbers them.
-    #[prost(int32, tag = "1")]
+    #[prost(int32, tag="1")]
     pub index: i32,
-    #[prost(int64, tag = "2")]
+    #[prost(int64, tag="2")]
     pub at_ms: i64,
     /// computer | tool
-    #[prost(string, tag = "3")]
+    #[prost(string, tag="3")]
     pub kind: ::prost::alloc::string::String,
     /// A short verb and object: "Click (300, 230)", "Type “hello”", "Edit revenue.sql".
-    #[prost(string, tag = "4")]
+    #[prost(string, tag="4")]
     pub label: ::prost::alloc::string::String,
     /// The agent's reason, from the computer tools' why.
-    #[prost(string, tag = "5")]
+    #[prost(string, tag="5")]
     pub why: ::prost::alloc::string::String,
     /// The tool's own words (Details): the command, the path, the keys.
-    #[prost(string, tag = "6")]
+    #[prost(string, tag="6")]
     pub detail: ::prost::alloc::string::String,
-    #[prost(int32, tag = "7")]
+    #[prost(int32, tag="7")]
     pub x: i32,
-    #[prost(int32, tag = "8")]
+    #[prost(int32, tag="8")]
     pub y: i32,
     /// Set by the broker when the step has a screenshot.
-    #[prost(string, tag = "9")]
+    #[prost(string, tag="9")]
     pub screenshot_blob: ::prost::alloc::string::String,
     /// done | failed
-    #[prost(string, tag = "10")]
+    #[prost(string, tag="10")]
     pub status: ::prost::alloc::string::String,
     /// The screenshot after the action, daemon to broker only: the broker stores it and clears this.
-    #[prost(bytes = "vec", tag = "11")]
+    #[prost(bytes="vec", tag="11")]
     pub screenshot: ::prost::alloc::vec::Vec<u8>,
 }
 /// ApprovalRequested adds an Inbox row; chat and thread show a read-only pointer.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct ApprovalRequested {
-    #[prost(message, optional, tag = "1")]
+    #[prost(message, optional, tag="1")]
     pub approval: ::core::option::Option<Approval>,
 }
 /// ApprovalResolved clears the Inbox row.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct ApprovalResolved {
-    #[prost(message, optional, tag = "1")]
+    #[prost(message, optional, tag="1")]
     pub approval: ::core::option::Option<Approval>,
 }
 /// Question is relayed as a coordinator chat message.
@@ -1633,245 +1633,245 @@ pub struct ApprovalResolved {
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct Question {
     /// A one-line question from message_coordinator {question: true} (kept for one release; also the first prompt).
-    #[prost(string, tag = "1")]
+    #[prost(string, tag="1")]
     pub text: ::prost::alloc::string::String,
-    #[prost(string, tag = "2")]
+    #[prost(string, tag="2")]
     pub thread: ::prost::alloc::string::String,
-    #[prost(string, tag = "3")]
+    #[prost(string, tag="3")]
     pub id: ::prost::alloc::string::String,
-    #[prost(string, tag = "4")]
+    #[prost(string, tag="4")]
     pub project: ::prost::alloc::string::String,
-    #[prost(string, tag = "5")]
+    #[prost(string, tag="5")]
     pub project_name: ::prost::alloc::string::String,
-    #[prost(string, tag = "6")]
+    #[prost(string, tag="6")]
     pub thread_title: ::prost::alloc::string::String,
     /// agent | coordinator | policy
-    #[prost(string, tag = "7")]
+    #[prost(string, tag="7")]
     pub from: ::prost::alloc::string::String,
-    #[prost(message, repeated, tag = "8")]
+    #[prost(message, repeated, tag="8")]
     pub items: ::prost::alloc::vec::Vec<QuestionItem>,
     /// A last row for your own words.
-    #[prost(bool, tag = "9")]
+    #[prost(bool, tag="9")]
     pub allow_text: bool,
     /// Confirmations: the action (shell, push, capability, ...) and the exact command or target.
-    #[prost(string, tag = "10")]
+    #[prost(string, tag="10")]
     pub action: ::prost::alloc::string::String,
-    #[prost(string, tag = "11")]
+    #[prost(string, tag="11")]
     pub detail: ::prost::alloc::string::String,
     /// open | answered | closed
-    #[prost(string, tag = "12")]
+    #[prost(string, tag="12")]
     pub state: ::prost::alloc::string::String,
-    #[prost(message, repeated, tag = "13")]
+    #[prost(message, repeated, tag="13")]
     pub answers: ::prost::alloc::vec::Vec<QuestionAnswerItem>,
     /// chat | inbox | thread
-    #[prost(string, tag = "14")]
+    #[prost(string, tag="14")]
     pub answered_from: ::prost::alloc::string::String,
-    #[prost(string, tag = "15")]
+    #[prost(string, tag="15")]
     pub answered_by: ::prost::alloc::string::String,
-    #[prost(int64, tag = "16")]
+    #[prost(int64, tag="16")]
     pub created_ms: i64,
 }
 /// QuestionItem is one question: a prompt and 2 to 4 options.
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct QuestionItem {
-    #[prost(string, tag = "1")]
+    #[prost(string, tag="1")]
     pub prompt: ::prost::alloc::string::String,
-    #[prost(message, repeated, tag = "2")]
+    #[prost(message, repeated, tag="2")]
     pub options: ::prost::alloc::vec::Vec<QuestionOption>,
     /// Index of the recommended option, -1 for none.
-    #[prost(int32, tag = "3")]
+    #[prost(int32, tag="3")]
     pub recommended: i32,
-    #[prost(bool, tag = "4")]
+    #[prost(bool, tag="4")]
     pub multi: bool,
     /// A short label (12 characters) for the panel's counter row.
-    #[prost(string, tag = "5")]
+    #[prost(string, tag="5")]
     pub header: ::prost::alloc::string::String,
 }
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct QuestionOption {
-    #[prost(string, tag = "1")]
+    #[prost(string, tag="1")]
     pub label: ::prost::alloc::string::String,
-    #[prost(string, tag = "2")]
+    #[prost(string, tag="2")]
     pub detail: ::prost::alloc::string::String,
 }
 /// QuestionAnswerItem answers one item: the chosen option indexes and/or your own words.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct QuestionAnswerItem {
-    #[prost(int32, repeated, tag = "1")]
+    #[prost(int32, repeated, tag="1")]
     pub chosen: ::prost::alloc::vec::Vec<i32>,
-    #[prost(string, tag = "2")]
+    #[prost(string, tag="2")]
     pub text: ::prost::alloc::string::String,
 }
 /// Decision is a choice for you, answered inline.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct Decision {
-    #[prost(string, tag = "1")]
+    #[prost(string, tag="1")]
     pub question: ::prost::alloc::string::String,
-    #[prost(string, repeated, tag = "2")]
+    #[prost(string, repeated, tag="2")]
     pub options: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
-    #[prost(int32, tag = "3")]
+    #[prost(int32, tag="3")]
     pub recommended: i32,
     /// Index chosen, -1 while open.
-    #[prost(int32, tag = "4")]
+    #[prost(int32, tag="4")]
     pub chosen: i32,
 }
 /// ThreadFinished is a coordinator summary with output chips.
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct ThreadFinished {
-    #[prost(message, optional, tag = "1")]
+    #[prost(message, optional, tag="1")]
     pub thread: ::core::option::Option<Thread>,
-    #[prost(string, tag = "2")]
+    #[prost(string, tag="2")]
     pub summary: ::prost::alloc::string::String,
-    #[prost(message, repeated, tag = "3")]
+    #[prost(message, repeated, tag="3")]
     pub outputs: ::prost::alloc::vec::Vec<Output>,
 }
 /// OutputAdded adds a chip to the message and thread header.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct OutputAdded {
-    #[prost(message, optional, tag = "1")]
+    #[prost(message, optional, tag="1")]
     pub output: ::core::option::Option<Output>,
 }
 /// PeerMessage is labeled "from <thread> (peer)".
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct PeerMessage {
-    #[prost(string, tag = "1")]
+    #[prost(string, tag="1")]
     pub from_thread: ::prost::alloc::string::String,
-    #[prost(string, tag = "2")]
+    #[prost(string, tag="2")]
     pub from_title: ::prost::alloc::string::String,
     /// human | coordinator | peer | system, set by the broker
-    #[prost(string, tag = "3")]
+    #[prost(string, tag="3")]
     pub trust: ::prost::alloc::string::String,
-    #[prost(string, tag = "4")]
+    #[prost(string, tag="4")]
     pub text: ::prost::alloc::string::String,
-    #[prost(string, tag = "5")]
+    #[prost(string, tag="5")]
     pub id: ::prost::alloc::string::String,
     /// notify | ask | steer
-    #[prost(string, tag = "6")]
+    #[prost(string, tag="6")]
     pub mode: ::prost::alloc::string::String,
-    #[prost(string, tag = "7")]
+    #[prost(string, tag="7")]
     pub reply_to: ::prost::alloc::string::String,
-    #[prost(string, tag = "8")]
+    #[prost(string, tag="8")]
     pub to_thread: ::prost::alloc::string::String,
-    #[prost(string, tag = "9")]
+    #[prost(string, tag="9")]
     pub to_title: ::prost::alloc::string::String,
 }
 /// BriefPosted is the daily brief.
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct BriefPosted {
-    #[prost(string, tag = "1")]
+    #[prost(string, tag="1")]
     pub text: ::prost::alloc::string::String,
-    #[prost(message, repeated, tag = "2")]
+    #[prost(message, repeated, tag="2")]
     pub items: ::prost::alloc::vec::Vec<ChecklistStep>,
 }
 /// ComputerChanged is computer.joined / computer.offline / computer.updated.
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct ComputerChanged {
-    #[prost(message, optional, tag = "1")]
+    #[prost(message, optional, tag="1")]
     pub machine: ::core::option::Option<Machine>,
 }
 /// UsageUpdated is usage.updated / usage.limit.
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct UsageUpdated {
-    #[prost(message, optional, tag = "1")]
+    #[prost(message, optional, tag="1")]
     pub usage: ::core::option::Option<Usage>,
 }
 /// LoginRequired is an Inbox item for a device-code login, or login.expiring.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct LoginRequired {
-    #[prost(string, tag = "1")]
+    #[prost(string, tag="1")]
     pub harness: ::prost::alloc::string::String,
-    #[prost(string, tag = "2")]
+    #[prost(string, tag="2")]
     pub machine: ::prost::alloc::string::String,
-    #[prost(string, tag = "3")]
+    #[prost(string, tag="3")]
     pub machine_name: ::prost::alloc::string::String,
-    #[prost(string, tag = "4")]
+    #[prost(string, tag="4")]
     pub code: ::prost::alloc::string::String,
-    #[prost(string, tag = "5")]
+    #[prost(string, tag="5")]
     pub url: ::prost::alloc::string::String,
-    #[prost(int64, tag = "6")]
+    #[prost(int64, tag="6")]
     pub expires_ms: i64,
     /// paste: no code to type on the page; the page shows one to paste back here (LoginCode).
-    #[prost(bool, tag = "7")]
+    #[prost(bool, tag="7")]
     pub paste: bool,
 }
 /// ModelsUpdated is models.updated on the fleet stream: a harness's catalog changed; ask models.list again.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct ModelsUpdated {
-    #[prost(string, tag = "1")]
+    #[prost(string, tag="1")]
     pub harness: ::prost::alloc::string::String,
 }
 /// HostChanged is coordinator.host_changed.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct HostChanged {
-    #[prost(string, tag = "1")]
+    #[prost(string, tag="1")]
     pub harness: ::prost::alloc::string::String,
-    #[prost(string, tag = "2")]
+    #[prost(string, tag="2")]
     pub model: ::prost::alloc::string::String,
-    #[prost(int64, tag = "3")]
+    #[prost(int64, tag="3")]
     pub until_ms: i64,
     /// limit | error | limit reset | no_login
-    #[prost(string, tag = "4")]
+    #[prost(string, tag="4")]
     pub reason: ::prost::alloc::string::String,
     /// The host passed over, for no_login.
-    #[prost(string, tag = "5")]
+    #[prost(string, tag="5")]
     pub skipped_model: ::prost::alloc::string::String,
 }
 /// ModelChanged is thread.model_changed.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct ModelChanged {
-    #[prost(string, tag = "1")]
+    #[prost(string, tag="1")]
     pub model: ::prost::alloc::string::String,
-    #[prost(string, tag = "2")]
+    #[prost(string, tag="2")]
     pub by: ::prost::alloc::string::String,
     /// Set when the thread also moved to another agent.
-    #[prost(string, tag = "3")]
+    #[prost(string, tag="3")]
     pub harness: ::prost::alloc::string::String,
 }
 /// QuietLine is a centered note: moves, host switches, API key fallback.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct QuietLine {
-    #[prost(string, tag = "1")]
+    #[prost(string, tag="1")]
     pub text: ::prost::alloc::string::String,
 }
 /// Other keeps any native event an adapter does not map. Never dropped.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct Other {
-    #[prost(string, tag = "1")]
+    #[prost(string, tag="1")]
     pub harness: ::prost::alloc::string::String,
-    #[prost(string, tag = "2")]
+    #[prost(string, tag="2")]
     pub raw_json: ::prost::alloc::string::String,
 }
 /// ScheduleEvent is one change on a project's schedules stream (schedule.created, schedule.run_finished, ...).
 /// The kind names it; run is set for run events. Run logs stay on the run's own thread stream.
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct ScheduleEvent {
-    #[prost(message, optional, tag = "1")]
+    #[prost(message, optional, tag="1")]
     pub schedule: ::core::option::Option<Schedule>,
-    #[prost(message, optional, tag = "2")]
+    #[prost(message, optional, tag="2")]
     pub run: ::core::option::Option<ScheduleRun>,
 }
 /// FileChanged: a file in a project's files was created, updated, deleted (moved to .trash/) or moved. Stream
 /// "files:<project>", id file:<path>.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct FileChanged {
-    #[prost(message, optional, tag = "1")]
+    #[prost(message, optional, tag="1")]
     pub file: ::core::option::Option<FileEntry>,
     /// created | updated | deleted | moved | restored
-    #[prost(string, tag = "2")]
+    #[prost(string, tag="2")]
     pub change: ::prost::alloc::string::String,
-    #[prost(string, tag = "3")]
+    #[prost(string, tag="3")]
     pub old_path: ::prost::alloc::string::String,
 }
 /// ProjectChanged (stream `projects`, id `p:<id>`): the whole row, at most once a second per project.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct ProjectChanged {
-    #[prost(message, optional, tag = "1")]
+    #[prost(message, optional, tag="1")]
     pub project: ::core::option::Option<Project>,
 }
 /// ProjectRemoved (stream `projects`): the project was deleted.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct ProjectRemoved {
-    #[prost(string, tag = "1")]
+    #[prost(string, tag="1")]
     pub id: ::prost::alloc::string::String,
 }
 /// AgentList lists configured agents.
@@ -1881,19 +1881,19 @@ pub struct AgentList {
 /// AgentSet adds or updates an agent (empty id adds).
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct AgentSet {
-    #[prost(message, optional, tag = "1")]
+    #[prost(message, optional, tag="1")]
     pub agent: ::core::option::Option<Agent>,
 }
 /// AgentDelete removes an agent.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct AgentDelete {
-    #[prost(string, tag = "1")]
+    #[prost(string, tag="1")]
     pub id: ::prost::alloc::string::String,
 }
 /// Agents returns configured agents.
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct Agents {
-    #[prost(message, repeated, tag = "1")]
+    #[prost(message, repeated, tag="1")]
     pub agents: ::prost::alloc::vec::Vec<Agent>,
 }
 /// SettingsGet returns workspace settings.
@@ -1903,42 +1903,42 @@ pub struct SettingsGet {
 /// Settings are workspace and coordinator settings.
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct Settings {
-    #[prost(message, repeated, tag = "1")]
+    #[prost(message, repeated, tag="1")]
     pub coordinator_hosts: ::prost::alloc::vec::Vec<CoordinatorHost>,
-    #[prost(int32, tag = "2")]
+    #[prost(int32, tag="2")]
     pub max_parallel_per_subscription: i32,
-    #[prost(double, tag = "3")]
+    #[prost(double, tag="3")]
     pub daily_spend_cap_usd: f64,
-    #[prost(string, tag = "4")]
+    #[prost(string, tag="4")]
     pub time_zone: ::prost::alloc::string::String,
-    #[prost(string, tag = "5")]
+    #[prost(string, tag="5")]
     pub default_worker_model: ::prost::alloc::string::String,
     /// Coordinator failover.
-    #[prost(bool, tag = "6")]
+    #[prost(bool, tag="6")]
     pub switch_on_limit: bool,
-    #[prost(bool, tag = "7")]
+    #[prost(bool, tag="7")]
     pub switch_back_after_reset: bool,
     /// Daily brief time "08:00" (empty = off) and topics (threads | approvals | usage | schedules).
-    #[prost(string, tag = "8")]
+    #[prost(string, tag="8")]
     pub brief_time: ::prost::alloc::string::String,
-    #[prost(string, repeated, tag = "9")]
+    #[prost(string, repeated, tag="9")]
     pub brief_topics: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
-    #[prost(bool, tag = "11")]
+    #[prost(bool, tag="11")]
     pub approvals_on_phone: bool,
     /// "22:00-07:00" or empty.
-    #[prost(string, tag = "12")]
+    #[prost(string, tag="12")]
     pub quiet_hours: ::prost::alloc::string::String,
     /// Set once onboarding is finished.
-    #[prost(bool, tag = "14")]
+    #[prost(bool, tag="14")]
     pub onboarded: bool,
     /// Settings > Network.
-    #[prost(message, optional, tag = "16")]
+    #[prost(message, optional, tag="16")]
     pub network: ::core::option::Option<NetworkSettings>,
     /// auto (agents work on their own, the default) | ask_installs | ask_every.
-    #[prost(string, tag = "17")]
+    #[prost(string, tag="17")]
     pub agent_mode: ::prost::alloc::string::String,
     /// Messages from other threads: accept | ask | refuse (accept by default).
-    #[prost(string, tag = "18")]
+    #[prost(string, tag="18")]
     pub inbound: ::prost::alloc::string::String,
 }
 /// BackupKeySet sets the key your projects' backups are sealed for: the public half of an X25519 key pair
@@ -1946,7 +1946,7 @@ pub struct Settings {
 /// can. Empty turns backups off and deletes the ones kept. Answers Backups.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct BackupKeySet {
-    #[prost(string, tag = "1")]
+    #[prost(string, tag="1")]
     pub public_key: ::prost::alloc::string::String,
 }
 /// BackupList lists the backups the broker keeps.
@@ -1956,9 +1956,9 @@ pub struct BackupList {
 /// Backups are the key backups are sealed for ("" when they are off) and the newest backup of each project.
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct Backups {
-    #[prost(string, tag = "1")]
+    #[prost(string, tag="1")]
     pub public_key: ::prost::alloc::string::String,
-    #[prost(message, repeated, tag = "2")]
+    #[prost(message, repeated, tag="2")]
     pub backups: ::prost::alloc::vec::Vec<Backup>,
 }
 /// Backup is one project's newest backup: when it was made, its size sealed, and the start of the hash of the key it
@@ -1966,27 +1966,27 @@ pub struct Backups {
 /// listed with at_ms 0 while backups are on.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct Backup {
-    #[prost(string, tag = "1")]
+    #[prost(string, tag="1")]
     pub project: ::prost::alloc::string::String,
-    #[prost(int64, tag = "2")]
+    #[prost(int64, tag="2")]
     pub at_ms: i64,
-    #[prost(int64, tag = "3")]
+    #[prost(int64, tag="3")]
     pub bytes: i64,
-    #[prost(string, tag = "4")]
+    #[prost(string, tag="4")]
     pub key_id: ::prost::alloc::string::String,
     /// The backup's data key, sealed for the backup key: the phrase opens it, and a restore seals it again for the
     /// computer that restores.
-    #[prost(bytes = "vec", tag = "5")]
+    #[prost(bytes="vec", tag="5")]
     pub sealed_key: ::prost::alloc::vec::Vec<u8>,
     /// The computer a project with no backup yet waits for, when the one that holds it is not connected.
-    #[prost(string, tag = "6")]
+    #[prost(string, tag="6")]
     pub waits_for: ::prost::alloc::string::String,
 }
 /// BackupBox asks for the key a connected computer takes sealed messages on, to seal a backup's data key for it.
 /// Answers BoxKey.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct BackupBox {
-    #[prost(string, tag = "1")]
+    #[prost(string, tag="1")]
     pub machine: ::prost::alloc::string::String,
 }
 /// BackupRestore restores a project from its backup onto one of your computers, when the computer that held it is
@@ -1995,251 +1995,251 @@ pub struct BackupBox {
 /// Answers Ok once the project runs there.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct BackupRestore {
-    #[prost(string, tag = "1")]
+    #[prost(string, tag="1")]
     pub project: ::prost::alloc::string::String,
-    #[prost(string, tag = "2")]
+    #[prost(string, tag="2")]
     pub machine: ::prost::alloc::string::String,
-    #[prost(bytes = "vec", tag = "3")]
+    #[prost(bytes="vec", tag="3")]
     pub key: ::prost::alloc::vec::Vec<u8>,
 }
 /// NetworkSettings: every host is reachable except cloud metadata, link-local addresses and the block list.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct NetworkSettings {
-    #[prost(string, repeated, tag = "1")]
+    #[prost(string, repeated, tag="1")]
     pub blocked: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
     /// Reach only the listed hosts (the model APIs, code hosts, registries and a schedule's grant).
-    #[prost(bool, tag = "3")]
+    #[prost(bool, tag="3")]
     pub only_listed_hosts: bool,
 }
 /// CoordinatorHost is one entry in the coordinator's ordered host list.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct CoordinatorHost {
-    #[prost(string, tag = "1")]
+    #[prost(string, tag="1")]
     pub harness: ::prost::alloc::string::String,
-    #[prost(string, tag = "2")]
+    #[prost(string, tag="2")]
     pub model: ::prost::alloc::string::String,
     /// Set by the broker when no computer that can host says it is signed in to this agent; never saved.
-    #[prost(bool, tag = "4")]
+    #[prost(bool, tag="4")]
     pub no_login: bool,
 }
 /// CoordHello opens the coordinator service's session.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct CoordHello {
-    #[prost(string, tag = "1")]
+    #[prost(string, tag="1")]
     pub token: ::prost::alloc::string::String,
-    #[prost(string, tag = "2")]
+    #[prost(string, tag="2")]
     pub version: ::prost::alloc::string::String,
 }
 /// Wake is one coordinator turn: an event turned into an envelope, serialized per project.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct Wake {
-    #[prost(string, tag = "1")]
+    #[prost(string, tag="1")]
     pub id: ::prost::alloc::string::String,
-    #[prost(string, tag = "2")]
+    #[prost(string, tag="2")]
     pub project: ::prost::alloc::string::String,
     /// chat.message | thread.done | thread.failed | question | approval.requested | brief | schedule.fired | ...
-    #[prost(string, tag = "3")]
+    #[prost(string, tag="3")]
     pub kind: ::prost::alloc::string::String,
     /// The envelope text the host reads.
-    #[prost(string, tag = "4")]
+    #[prost(string, tag="4")]
     pub envelope: ::prost::alloc::string::String,
     /// Context pack for a new host: instructions, memory, open threads, last chat messages.
-    #[prost(string, tag = "5")]
+    #[prost(string, tag="5")]
     pub context_pack: ::prost::alloc::string::String,
     /// Host session to resume while the same host stays in use.
-    #[prost(string, tag = "6")]
+    #[prost(string, tag="6")]
     pub resume_session: ::prost::alloc::string::String,
-    #[prost(message, optional, tag = "7")]
+    #[prost(message, optional, tag="7")]
     pub host: ::core::option::Option<CoordinatorHost>,
     /// How long the turn may run: 3 minutes for a wake from your message, 5 for others.
-    #[prost(int64, tag = "8")]
+    #[prost(int64, tag="8")]
     pub timeout_ms: i64,
 }
 /// WakeDone ends a wake.
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct WakeDone {
-    #[prost(string, tag = "1")]
+    #[prost(string, tag="1")]
     pub wake: ::prost::alloc::string::String,
-    #[prost(string, tag = "2")]
+    #[prost(string, tag="2")]
     pub host_session: ::prost::alloc::string::String,
     /// ok | limit | error | no_login | timed_out
-    #[prost(string, tag = "3")]
+    #[prost(string, tag="3")]
     pub outcome: ::prost::alloc::string::String,
-    #[prost(string, tag = "4")]
+    #[prost(string, tag="4")]
     pub error: ::prost::alloc::string::String,
-    #[prost(message, optional, tag = "5")]
+    #[prost(message, optional, tag="5")]
     pub usage: ::core::option::Option<Usage>,
 }
 /// CoordToolCall is one coordinator MCP tool call, executed by the broker.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct CoordToolCall {
-    #[prost(string, tag = "1")]
+    #[prost(string, tag="1")]
     pub wake: ::prost::alloc::string::String,
-    #[prost(string, tag = "2")]
+    #[prost(string, tag="2")]
     pub project: ::prost::alloc::string::String,
-    #[prost(string, tag = "3")]
+    #[prost(string, tag="3")]
     pub tool: ::prost::alloc::string::String,
-    #[prost(string, tag = "4")]
+    #[prost(string, tag="4")]
     pub args_json: ::prost::alloc::string::String,
 }
 /// CoordEvents carries the host's live output during a wake (thinking, text, tool calls, in order) for the project chat.
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct CoordEvents {
-    #[prost(string, tag = "1")]
+    #[prost(string, tag="1")]
     pub wake: ::prost::alloc::string::String,
-    #[prost(message, repeated, tag = "2")]
+    #[prost(message, repeated, tag="2")]
     pub events: ::prost::alloc::vec::Vec<StreamEvent>,
 }
 /// CoordToolResult answers CoordToolCall.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct CoordToolResult {
-    #[prost(string, tag = "1")]
+    #[prost(string, tag="1")]
     pub result_json: ::prost::alloc::string::String,
 }
 /// ScreenWatch starts or stops a run's live screen. With LiveKit set up, an app gets a ScreenLive room token and the
 /// daemon publishes a video track; frames asks for JPEG frames over the socket instead (no LiveKit, or it failed).
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct ScreenWatch {
-    #[prost(string, tag = "1")]
+    #[prost(string, tag="1")]
     pub run: ::prost::alloc::string::String,
-    #[prost(bool, tag = "2")]
+    #[prost(bool, tag="2")]
     pub on: bool,
-    #[prost(bool, tag = "3")]
+    #[prost(bool, tag="3")]
     pub frames: bool,
     /// Broker to daemon only: where to publish, and a publish-only room token.
-    #[prost(string, tag = "4")]
+    #[prost(string, tag="4")]
     pub livekit_url: ::prost::alloc::string::String,
-    #[prost(string, tag = "5")]
+    #[prost(string, tag="5")]
     pub livekit_token: ::prost::alloc::string::String,
     /// The desktop to watch (run still works for a run's own screen).
-    #[prost(string, tag = "6")]
+    #[prost(string, tag="6")]
     pub desktop: ::prost::alloc::string::String,
     /// Thumbnails for lists and grids: JPEG ScreenFrames at 1 per second, 320 px wide, no LiveKit.
-    #[prost(bool, tag = "7")]
+    #[prost(bool, tag="7")]
     pub thumb: bool,
 }
 /// ScreenLive is a subscribe-only LiveKit room token for one run's screen.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct ScreenLive {
-    #[prost(string, tag = "1")]
+    #[prost(string, tag="1")]
     pub url: ::prost::alloc::string::String,
-    #[prost(string, tag = "2")]
+    #[prost(string, tag="2")]
     pub token: ::prost::alloc::string::String,
-    #[prost(string, tag = "3")]
+    #[prost(string, tag="3")]
     pub room: ::prost::alloc::string::String,
 }
 /// ScreenControl takes over or hands back a live screen.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct ScreenControl {
-    #[prost(string, tag = "1")]
+    #[prost(string, tag="1")]
     pub run: ::prost::alloc::string::String,
-    #[prost(bool, tag = "2")]
+    #[prost(bool, tag="2")]
     pub take_over: bool,
-    #[prost(string, tag = "3")]
+    #[prost(string, tag="3")]
     pub desktop: ::prost::alloc::string::String,
     /// The app went to the background: the broker hands back after 120 s unless you come back.
-    #[prost(bool, tag = "4")]
+    #[prost(bool, tag="4")]
     pub background: bool,
 }
 /// ScreenInput is your mouse or keyboard input while you drive.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct ScreenInput {
-    #[prost(string, tag = "1")]
+    #[prost(string, tag="1")]
     pub run: ::prost::alloc::string::String,
     /// click | double | move | drag | type | key | paste | scroll
-    #[prost(string, tag = "2")]
+    #[prost(string, tag="2")]
     pub action: ::prost::alloc::string::String,
-    #[prost(int32, tag = "3")]
+    #[prost(int32, tag="3")]
     pub x: i32,
-    #[prost(int32, tag = "4")]
+    #[prost(int32, tag="4")]
     pub y: i32,
     /// type and paste: the text; key: a key name (esc, tab, enter, backspace, up, down, left, right, home, end,
     /// pageup, pagedown) or a character.
-    #[prost(string, tag = "5")]
+    #[prost(string, tag="5")]
     pub text: ::prost::alloc::string::String,
-    #[prost(int32, tag = "6")]
+    #[prost(int32, tag="6")]
     pub dy: i32,
-    #[prost(string, tag = "7")]
+    #[prost(string, tag="7")]
     pub desktop: ::prost::alloc::string::String,
     /// left | right (click, double, drag).
-    #[prost(string, tag = "8")]
+    #[prost(string, tag="8")]
     pub button: ::prost::alloc::string::String,
     /// Held modifiers: ctrl, option, cmd, shift.
-    #[prost(string, repeated, tag = "9")]
+    #[prost(string, repeated, tag="9")]
     pub mods: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
     /// drag: where it ends.
-    #[prost(int32, tag = "10")]
+    #[prost(int32, tag="10")]
     pub to_x: i32,
-    #[prost(int32, tag = "11")]
+    #[prost(int32, tag="11")]
     pub to_y: i32,
 }
 /// DesktopList lists the desktops of one computer, or of every computer.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct DesktopList {
-    #[prost(string, tag = "1")]
+    #[prost(string, tag="1")]
     pub machine: ::prost::alloc::string::String,
 }
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct Desktops {
-    #[prost(message, repeated, tag = "1")]
+    #[prost(message, repeated, tag="1")]
     pub desktops: ::prost::alloc::vec::Vec<Desktop>,
 }
 /// DesktopOpen boots a computer's standing desktop (kind sandbox) and answers with it; it stops 30 minutes after its
 /// last use. Broker to daemon, desktop is the id to use.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct DesktopOpen {
-    #[prost(string, tag = "1")]
+    #[prost(string, tag="1")]
     pub machine: ::prost::alloc::string::String,
-    #[prost(string, tag = "2")]
+    #[prost(string, tag="2")]
     pub kind: ::prost::alloc::string::String,
-    #[prost(string, tag = "3")]
+    #[prost(string, tag="3")]
     pub desktop: ::prost::alloc::string::String,
 }
 /// DesktopClose stops a desktop now.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct DesktopClose {
-    #[prost(string, tag = "1")]
+    #[prost(string, tag="1")]
     pub desktop: ::prost::alloc::string::String,
 }
 /// DesktopReport is the daemon telling the broker where a desktop stands.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct DesktopReport {
-    #[prost(message, optional, tag = "1")]
+    #[prost(message, optional, tag="1")]
     pub desktop: ::core::option::Option<Desktop>,
 }
 /// ScreenFrame is one JPEG frame of a run's screen. Not stored in the log.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct ScreenFrame {
-    #[prost(string, tag = "1")]
+    #[prost(string, tag="1")]
     pub run: ::prost::alloc::string::String,
-    #[prost(bytes = "vec", tag = "2")]
+    #[prost(bytes="vec", tag="2")]
     pub jpeg: ::prost::alloc::vec::Vec<u8>,
-    #[prost(int32, tag = "3")]
+    #[prost(int32, tag="3")]
     pub width: i32,
-    #[prost(int32, tag = "4")]
+    #[prost(int32, tag="4")]
     pub height: i32,
-    #[prost(uint64, tag = "5")]
+    #[prost(uint64, tag="5")]
     pub frame: u64,
     /// Daemon to broker only: the periodic still for the thread's cover (GET /v1/threads/{id}/cover), sent whether or
     /// not anyone watches.
-    #[prost(bool, tag = "6")]
+    #[prost(bool, tag="6")]
     pub cover: bool,
-    #[prost(string, tag = "7")]
+    #[prost(string, tag="7")]
     pub desktop: ::prost::alloc::string::String,
     /// A 320 px thumbnail for lists (ScreenWatch thumb).
-    #[prost(bool, tag = "8")]
+    #[prost(bool, tag="8")]
     pub thumb: bool,
 }
 /// DecisionAnswer answers a decision card.
 /// QuestionAnswer answers a question from the chat, a thread or the Inbox; the first answer wins everywhere.
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct QuestionAnswer {
-    #[prost(string, tag = "1")]
+    #[prost(string, tag="1")]
     pub id: ::prost::alloc::string::String,
-    #[prost(message, repeated, tag = "2")]
+    #[prost(message, repeated, tag="2")]
     pub answers: ::prost::alloc::vec::Vec<QuestionAnswerItem>,
     /// chat | inbox | thread
-    #[prost(string, tag = "3")]
+    #[prost(string, tag="3")]
     pub from: ::prost::alloc::string::String,
 }
 /// QuestionList lists open questions across projects (the Inbox).
@@ -2248,16 +2248,16 @@ pub struct QuestionList {
 }
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct Questions {
-    #[prost(message, repeated, tag = "1")]
+    #[prost(message, repeated, tag="1")]
     pub questions: ::prost::alloc::vec::Vec<Question>,
 }
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct DecisionAnswer {
-    #[prost(string, tag = "1")]
+    #[prost(string, tag="1")]
     pub stream: ::prost::alloc::string::String,
-    #[prost(string, tag = "2")]
+    #[prost(string, tag="2")]
     pub id: ::prost::alloc::string::String,
-    #[prost(int32, tag = "3")]
+    #[prost(int32, tag="3")]
     pub chosen: i32,
 }
 /// ApprovalList lists pending Inbox items.
@@ -2267,16 +2267,16 @@ pub struct ApprovalList {
 /// ApprovalResolve answers an Inbox item. Only members can; never a session.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct ApprovalResolve {
-    #[prost(string, tag = "1")]
+    #[prost(string, tag="1")]
     pub id: ::prost::alloc::string::String,
     /// allow | deny
-    #[prost(string, tag = "2")]
+    #[prost(string, tag="2")]
     pub decision: ::prost::alloc::string::String,
     /// once | always | conversation (peer_message: allow the rest of this conversation)
-    #[prost(string, tag = "3")]
+    #[prost(string, tag="3")]
     pub scope: ::prost::alloc::string::String,
     /// For scope always: the rule sheet (pattern, agent, expiry). Empty fields use the item's own.
-    #[prost(message, optional, tag = "4")]
+    #[prost(message, optional, tag="4")]
     pub rule: ::core::option::Option<RuleInfo>,
 }
 /// RuleList lists standing rules.
@@ -2286,106 +2286,106 @@ pub struct RuleList {
 /// RuleDelete removes a standing rule.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct RuleDelete {
-    #[prost(string, tag = "1")]
+    #[prost(string, tag="1")]
     pub id: ::prost::alloc::string::String,
 }
 /// Rules returns standing rules.
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct Rules {
-    #[prost(message, repeated, tag = "1")]
+    #[prost(message, repeated, tag="1")]
     pub rules: ::prost::alloc::vec::Vec<RuleInfo>,
 }
 /// ApprovalAsk blocks until the policy or you decide.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct ApprovalAsk {
-    #[prost(string, tag = "1")]
+    #[prost(string, tag="1")]
     pub run: ::prost::alloc::string::String,
-    #[prost(message, optional, tag = "2")]
+    #[prost(message, optional, tag="2")]
     pub approval: ::core::option::Option<Approval>,
 }
 /// ApprovalDecision answers ApprovalAsk.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct ApprovalDecision {
     /// allow | deny
-    #[prost(string, tag = "1")]
+    #[prost(string, tag="1")]
     pub decision: ::prost::alloc::string::String,
-    #[prost(string, tag = "2")]
+    #[prost(string, tag="2")]
     pub reason: ::prost::alloc::string::String,
 }
 /// Approvals returns Inbox items.
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct Approvals {
-    #[prost(message, repeated, tag = "1")]
+    #[prost(message, repeated, tag="1")]
     pub approvals: ::prost::alloc::vec::Vec<Approval>,
 }
 /// ModelInfo is one model a harness's own CLI lists for its sign-in (never a list kept in this repo).
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct ModelInfo {
     /// What the CLI takes as its model (--model, model/list id, ACP modelId).
-    #[prost(string, tag = "1")]
+    #[prost(string, tag="1")]
     pub id: ::prost::alloc::string::String,
-    #[prost(string, tag = "2")]
+    #[prost(string, tag="2")]
     pub name: ::prost::alloc::string::String,
-    #[prost(string, tag = "3")]
+    #[prost(string, tag="3")]
     pub description: ::prost::alloc::string::String,
     /// The model's maker, for harnesses that take any provider (OpenCode groups by it).
-    #[prost(string, tag = "4")]
+    #[prost(string, tag="4")]
     pub provider: ::prost::alloc::string::String,
     /// The CLI's own default for this sign-in.
-    #[prost(bool, tag = "5")]
+    #[prost(bool, tag="5")]
     pub is_default: bool,
     /// The CLI keeps it out of its own picker.
-    #[prost(bool, tag = "6")]
+    #[prost(bool, tag="6")]
     pub hidden: bool,
     /// Reasoning effort levels the model takes, in the CLI's order; empty when it takes none.
-    #[prost(string, repeated, tag = "7")]
+    #[prost(string, repeated, tag="7")]
     pub efforts: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
-    #[prost(string, tag = "8")]
+    #[prost(string, tag="8")]
     pub default_effort: ::prost::alloc::string::String,
 }
 /// Models is a harness's model catalog as its CLI last listed it on a machine.
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct Models {
-    #[prost(string, tag = "1")]
+    #[prost(string, tag="1")]
     pub harness: ::prost::alloc::string::String,
     /// The sign-in the list was read with on that computer: subscription | api_key.
-    #[prost(string, tag = "2")]
+    #[prost(string, tag="2")]
     pub login: ::prost::alloc::string::String,
-    #[prost(message, repeated, tag = "3")]
+    #[prost(message, repeated, tag="3")]
     pub models: ::prost::alloc::vec::Vec<ModelInfo>,
-    #[prost(int64, tag = "4")]
+    #[prost(int64, tag="4")]
     pub fetched_ms: i64,
-    #[prost(string, tag = "5")]
+    #[prost(string, tag="5")]
     pub cli_version: ::prost::alloc::string::String,
     /// A new probe is running; the list is shown as it is and updated in place.
-    #[prost(bool, tag = "6")]
+    #[prost(bool, tag="6")]
     pub refreshing: bool,
     /// Why the last probe failed: offline (no computer with the CLI online) or the CLI's error.
-    #[prost(string, tag = "7")]
+    #[prost(string, tag="7")]
     pub error: ::prost::alloc::string::String,
     /// The machine whose CLI answered.
-    #[prost(string, tag = "8")]
+    #[prost(string, tag="8")]
     pub machine_name: ::prost::alloc::string::String,
 }
 /// ModelsList returns a harness's model catalog. refresh asks a computer's CLI again even when the list is new.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct ModelsList {
-    #[prost(string, tag = "1")]
+    #[prost(string, tag="1")]
     pub harness: ::prost::alloc::string::String,
-    #[prost(bool, tag = "2")]
+    #[prost(bool, tag="2")]
     pub refresh: bool,
 }
 /// ModelsProbe, broker to daemon: list this harness's models with its CLI, signed in as its runs on this computer
 /// are, and answer with ModelsReport.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct ModelsProbe {
-    #[prost(string, tag = "1")]
+    #[prost(string, tag="1")]
     pub harness: ::prost::alloc::string::String,
 }
 /// ModelsReport answers ModelsProbe: the CLI's list, or why it could not list.
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct ModelsReport {
-    #[prost(message, optional, tag = "1")]
+    #[prost(message, optional, tag="1")]
     pub models: ::core::option::Option<Models>,
 }
 /// CredentialSet stores a secret for an outside system. Values are write-only. Never a model sign-in or key: those
@@ -2393,60 +2393,60 @@ pub struct ModelsReport {
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct CredentialSet {
     /// connection | env_var | ssh_key | login | github_token | secret
-    #[prost(string, tag = "1")]
+    #[prost(string, tag="1")]
     pub kind: ::prost::alloc::string::String,
-    #[prost(string, tag = "2")]
+    #[prost(string, tag="2")]
     pub name: ::prost::alloc::string::String,
-    #[prost(string, tag = "4")]
+    #[prost(string, tag="4")]
     pub provider: ::prost::alloc::string::String,
     /// Empty keeps the stored value (scope changes only).
-    #[prost(string, tag = "5")]
+    #[prost(string, tag="5")]
     pub value: ::prost::alloc::string::String,
-    #[prost(int64, tag = "6")]
+    #[prost(int64, tag="6")]
     pub expires_ms: i64,
     /// Who can use it: machine names and harnesses; empty = any.
-    #[prost(string, repeated, tag = "7")]
+    #[prost(string, repeated, tag="7")]
     pub machines: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
-    #[prost(string, repeated, tag = "8")]
+    #[prost(string, repeated, tag="8")]
     pub agents: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
-    #[prost(int32, tag = "9")]
+    #[prost(int32, tag="9")]
     pub lease_s: i32,
-    #[prost(bool, tag = "10")]
+    #[prost(bool, tag="10")]
     pub ask_each_time: bool,
     /// A connection: what outside system it connects to and what for, in your words. Agents read it to work out how to
     /// connect; it is never a secret.
-    #[prost(string, tag = "11")]
+    #[prost(string, tag="11")]
     pub description: ::prost::alloc::string::String,
     /// A connection's values, each the variable a run gets it as. They replace the stored set: a key left out is
     /// removed, and an empty value keeps the stored one. None at all keeps every value (a change of scope only).
-    #[prost(message, repeated, tag = "12")]
+    #[prost(message, repeated, tag="12")]
     pub values: ::prost::alloc::vec::Vec<CredentialValue>,
     /// A connection: the hosts its values are sent to (api.stripe.com, *.supabase.co). A run gets a stand-in for each
     /// value, and its egress proxy puts the value in only in a request to one of these hosts, over TLS.
-    #[prost(string, repeated, tag = "13")]
+    #[prost(string, repeated, tag="13")]
     pub hosts: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
     /// A connection whose values cannot be swapped in on the way (a database password, a key that signs requests): the
     /// run gets them as they are, and agents see them. A connection needs hosts unless it is plain.
-    #[prost(bool, tag = "14")]
+    #[prost(bool, tag="14")]
     pub plain: bool,
 }
 /// CredentialValue is one value of a connection: the variable it reaches a run as, and the value (write-only).
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct CredentialValue {
     /// An environment variable name: capitals, digits and _, not starting with a digit.
-    #[prost(string, tag = "1")]
+    #[prost(string, tag="1")]
     pub key: ::prost::alloc::string::String,
-    #[prost(string, tag = "2")]
+    #[prost(string, tag="2")]
     pub value: ::prost::alloc::string::String,
 }
 /// CredentialRevoke ends every live lease of a credential; with delete, removes it too.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct CredentialRevoke {
-    #[prost(string, tag = "1")]
+    #[prost(string, tag="1")]
     pub kind: ::prost::alloc::string::String,
-    #[prost(string, tag = "2")]
+    #[prost(string, tag="2")]
     pub name: ::prost::alloc::string::String,
-    #[prost(bool, tag = "4")]
+    #[prost(bool, tag="4")]
     pub delete: bool,
 }
 /// CredentialList returns names only.
@@ -2456,70 +2456,70 @@ pub struct CredentialList {
 /// LeaseGet asks for the secrets a run's thread needs (its connections), short-lived.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct LeaseGet {
-    #[prost(string, tag = "1")]
+    #[prost(string, tag="1")]
     pub run: ::prost::alloc::string::String,
 }
 /// Lease is the secrets a run asked for, as environment variables for one process, and when they expire. It never
 /// carries a model sign-in or key: an agent runs on what its own computer is signed in with.
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct Lease {
-    #[prost(map = "string, string", tag = "1")]
+    #[prost(map="string, string", tag="1")]
     pub env: ::std::collections::HashMap<::prost::alloc::string::String, ::prost::alloc::string::String>,
-    #[prost(int64, tag = "2")]
+    #[prost(int64, tag="2")]
     pub expires_ms: i64,
     /// The connections bound to hosts. env holds plain values only; these values never reach the run: it gets a
     /// stand-in for each, which its egress proxy swaps for the value in a request to one of the hosts.
-    #[prost(message, repeated, tag = "11")]
+    #[prost(message, repeated, tag="11")]
     pub connectors: ::prost::alloc::vec::Vec<LeasedConnector>,
 }
 /// LeasedConnector is one connection a run leased, with its values, for the run's egress proxy only.
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct LeasedConnector {
-    #[prost(string, tag = "1")]
+    #[prost(string, tag="1")]
     pub name: ::prost::alloc::string::String,
-    #[prost(string, repeated, tag = "2")]
+    #[prost(string, repeated, tag="2")]
     pub hosts: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
     /// By the variable each reaches the run as (holding its stand-in).
-    #[prost(map = "string, string", tag = "3")]
+    #[prost(map="string, string", tag="3")]
     pub values: ::std::collections::HashMap<::prost::alloc::string::String, ::prost::alloc::string::String>,
 }
 /// BoxKey is the key a computer takes sealed messages on: an X25519 key signed by its machine key, with the machine
 /// certificate the broker CA issued. Any paired computer can check it against the CA it pinned at pairing.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct BoxKey {
-    #[prost(string, tag = "1")]
+    #[prost(string, tag="1")]
     pub machine: ::prost::alloc::string::String,
     /// The machine certificate, DER.
-    #[prost(bytes = "vec", tag = "2")]
+    #[prost(bytes="vec", tag="2")]
     pub cert: ::prost::alloc::vec::Vec<u8>,
-    #[prost(bytes = "vec", tag = "3")]
+    #[prost(bytes="vec", tag="3")]
     pub key: ::prost::alloc::vec::Vec<u8>,
     /// The machine key's signature over "box-key-v1\n" and key.
-    #[prost(bytes = "vec", tag = "4")]
+    #[prost(bytes="vec", tag="4")]
     pub sig: ::prost::alloc::vec::Vec<u8>,
 }
 /// LoginReport is a device-code sign-in running on this machine (login.required in the Inbox), or its end. The
 /// sign-in is the CLI's own and what it produces stays on the machine: the broker passes the code and the page on.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct LoginReport {
-    #[prost(string, tag = "1")]
+    #[prost(string, tag="1")]
     pub harness: ::prost::alloc::string::String,
-    #[prost(string, tag = "2")]
+    #[prost(string, tag="2")]
     pub code: ::prost::alloc::string::String,
-    #[prost(string, tag = "3")]
+    #[prost(string, tag="3")]
     pub url: ::prost::alloc::string::String,
-    #[prost(int64, tag = "4")]
+    #[prost(int64, tag="4")]
     pub expires_ms: i64,
     /// done ends the sign-in: ok when it worked.
-    #[prost(bool, tag = "5")]
+    #[prost(bool, tag="5")]
     pub done: bool,
-    #[prost(bool, tag = "6")]
+    #[prost(bool, tag="6")]
     pub ok: bool,
     /// run is the run waiting on it, if any.
-    #[prost(string, tag = "7")]
+    #[prost(string, tag="7")]
     pub run: ::prost::alloc::string::String,
     /// Why it failed, in the CLI's words.
-    #[prost(string, tag = "12")]
+    #[prost(string, tag="12")]
     pub error: ::prost::alloc::string::String,
 }
 /// AgentToolCall is an agent MCP tool call from a session, relayed by its daemon.
@@ -2527,94 +2527,94 @@ pub struct LoginReport {
 /// only for the forge it holds an app for and only for the run's task repositories.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct GitCredentialGet {
-    #[prost(string, tag = "1")]
+    #[prost(string, tag="1")]
     pub run: ::prost::alloc::string::String,
-    #[prost(string, tag = "2")]
+    #[prost(string, tag="2")]
     pub protocol: ::prost::alloc::string::String,
-    #[prost(string, tag = "3")]
+    #[prost(string, tag="3")]
     pub host: ::prost::alloc::string::String,
     /// owner/name(.git) when credential.useHttpPath is on.
-    #[prost(string, tag = "4")]
+    #[prost(string, tag="4")]
     pub path: ::prost::alloc::string::String,
     /// Set instead of run by the computer that keeps the project's clone (its coordinator's computer): the
     /// credential for that project's repository. protocol, host and path may then be empty.
-    #[prost(string, tag = "5")]
+    #[prost(string, tag="5")]
     pub project: ::prost::alloc::string::String,
 }
 /// GitCredential is a short-lived token for git over HTTPS; empty when the broker has none for that remote.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct GitCredential {
-    #[prost(string, tag = "1")]
+    #[prost(string, tag="1")]
     pub username: ::prost::alloc::string::String,
-    #[prost(string, tag = "2")]
+    #[prost(string, tag="2")]
     pub password: ::prost::alloc::string::String,
-    #[prost(int64, tag = "3")]
+    #[prost(int64, tag="3")]
     pub expires_ms: i64,
     /// For a project's clone: the repository's remote (<https://github.com/owner/name.git>).
-    #[prost(string, tag = "4")]
+    #[prost(string, tag="4")]
     pub url: ::prost::alloc::string::String,
 }
 /// CredentialInfo is a credential name without its value.
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct CredentialInfo {
-    #[prost(string, tag = "1")]
+    #[prost(string, tag="1")]
     pub kind: ::prost::alloc::string::String,
-    #[prost(string, tag = "2")]
+    #[prost(string, tag="2")]
     pub name: ::prost::alloc::string::String,
-    #[prost(string, tag = "4")]
+    #[prost(string, tag="4")]
     pub provider: ::prost::alloc::string::String,
-    #[prost(int64, tag = "5")]
+    #[prost(int64, tag="5")]
     pub expires_ms: i64,
-    #[prost(int64, tag = "6")]
+    #[prost(int64, tag="6")]
     pub updated_ms: i64,
-    #[prost(string, repeated, tag = "7")]
+    #[prost(string, repeated, tag="7")]
     pub machines: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
-    #[prost(string, repeated, tag = "8")]
+    #[prost(string, repeated, tag="8")]
     pub agents: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
-    #[prost(int32, tag = "9")]
+    #[prost(int32, tag="9")]
     pub lease_s: i32,
-    #[prost(bool, tag = "10")]
+    #[prost(bool, tag="10")]
     pub ask_each_time: bool,
-    #[prost(message, repeated, tag = "11")]
+    #[prost(message, repeated, tag="11")]
     pub leases: ::prost::alloc::vec::Vec<LeaseInfo>,
     /// Last characters of the value, for recognition (never the value).
-    #[prost(string, tag = "12")]
+    #[prost(string, tag="12")]
     pub hint: ::prost::alloc::string::String,
     /// A connection's description and the variables its values reach a run as, with their hints.
-    #[prost(string, tag = "13")]
+    #[prost(string, tag="13")]
     pub description: ::prost::alloc::string::String,
-    #[prost(message, repeated, tag = "14")]
+    #[prost(message, repeated, tag="14")]
     pub keys: ::prost::alloc::vec::Vec<CredentialKey>,
     /// A connection's hosts and whether agents see its values (CredentialSet).
-    #[prost(string, repeated, tag = "15")]
+    #[prost(string, repeated, tag="15")]
     pub hosts: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
-    #[prost(bool, tag = "16")]
+    #[prost(bool, tag="16")]
     pub plain: bool,
 }
 /// CredentialKey is one value of a connection without the value.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct CredentialKey {
-    #[prost(string, tag = "1")]
+    #[prost(string, tag="1")]
     pub key: ::prost::alloc::string::String,
-    #[prost(string, tag = "2")]
+    #[prost(string, tag="2")]
     pub hint: ::prost::alloc::string::String,
 }
 /// Credentials returns names only.
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct Credentials {
-    #[prost(message, repeated, tag = "1")]
+    #[prost(message, repeated, tag="1")]
     pub credentials: ::prost::alloc::vec::Vec<CredentialInfo>,
 }
 /// SetupCodeCreate starts pairing a machine.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct SetupCodeCreate {
-    #[prost(string, tag = "1")]
+    #[prost(string, tag="1")]
     pub name: ::prost::alloc::string::String,
     /// computer | code | capability
-    #[prost(string, tag = "2")]
+    #[prost(string, tag="2")]
     pub role: ::prost::alloc::string::String,
     /// What this computer is for; kept as the machine's description once it joins.
-    #[prost(string, tag = "4")]
+    #[prost(string, tag="4")]
     pub description: ::prost::alloc::string::String,
 }
 /// MachineList lists the fleet.
@@ -2624,201 +2624,201 @@ pub struct MachineList {
 /// MachineDecide approves or revokes a machine.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct MachineDecide {
-    #[prost(string, tag = "1")]
+    #[prost(string, tag="1")]
     pub machine: ::prost::alloc::string::String,
     /// approve | revoke | update
-    #[prost(string, tag = "2")]
+    #[prost(string, tag="2")]
     pub decision: ::prost::alloc::string::String,
     /// Agents to install and allow on it (harness names); empty keeps what it has.
-    #[prost(string, repeated, tag = "4")]
+    #[prost(string, repeated, tag="4")]
     pub harnesses: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
     /// update: allow or stop scheduled scripts on the host, outside a sandbox; unset keeps it.
-    #[prost(bool, optional, tag = "5")]
+    #[prost(bool, optional, tag="5")]
     pub host_scripts: ::core::option::Option<bool>,
     /// update: show the computer's real screen in the apps (turning it on needs your passkey); off also turns agents_on_host
     /// off and hands its screen back. Unset keeps it.
-    #[prost(bool, optional, tag = "6")]
+    #[prost(bool, optional, tag="6")]
     pub host_screen: ::core::option::Option<bool>,
     /// update: let computer threads drive the real screen instead of a sandbox (needs host_screen; on needs your passkey).
-    #[prost(bool, optional, tag = "7")]
+    #[prost(bool, optional, tag="7")]
     pub agents_on_host: ::core::option::Option<bool>,
     /// approve and update: computer | code | coordinator (runs coordinators only, takes no threads). Empty keeps its
     /// role. A capability node's role does not change.
-    #[prost(string, tag = "8")]
+    #[prost(string, tag="8")]
     pub role: ::prost::alloc::string::String,
     /// update: what you wrote about it (at most 500 characters). Unset keeps it.
-    #[prost(string, optional, tag = "9")]
+    #[prost(string, optional, tag="9")]
     pub description: ::core::option::Option<::prost::alloc::string::String>,
     /// update: its labels, replacing the ones it has. Unset keeps them.
-    #[prost(message, optional, tag = "10")]
+    #[prost(message, optional, tag="10")]
     pub labels: ::core::option::Option<MachineLabels>,
 }
 /// MachineLabels is a computer's whole set of labels: "key=value", at most 20 of 64 characters each.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct MachineLabels {
-    #[prost(string, repeated, tag = "1")]
+    #[prost(string, repeated, tag="1")]
     pub labels: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
 }
 /// Challenge is sent by the broker on every connect; the daemon signs the nonce with its machine key.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct Challenge {
-    #[prost(string, tag = "1")]
+    #[prost(string, tag="1")]
     pub nonce: ::prost::alloc::string::String,
 }
 /// PairJoin redeems a setup code.
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct PairJoin {
-    #[prost(string, tag = "1")]
+    #[prost(string, tag="1")]
     pub code: ::prost::alloc::string::String,
     /// Ed25519 public key, base64.
-    #[prost(string, tag = "2")]
+    #[prost(string, tag="2")]
     pub public_key: ::prost::alloc::string::String,
-    #[prost(message, optional, tag = "3")]
+    #[prost(message, optional, tag="3")]
     pub facts: ::core::option::Option<Machine>,
 }
 /// PairProve answers the challenge during pairing.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct PairProve {
-    #[prost(string, tag = "1")]
+    #[prost(string, tag="1")]
     pub signature: ::prost::alloc::string::String,
 }
 /// PairResult is returned once you approve the machine.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct PairResult {
-    #[prost(string, tag = "1")]
+    #[prost(string, tag="1")]
     pub machine_id: ::prost::alloc::string::String,
-    #[prost(string, tag = "2")]
+    #[prost(string, tag="2")]
     pub cert_pem: ::prost::alloc::string::String,
-    #[prost(string, tag = "3")]
+    #[prost(string, tag="3")]
     pub ca_pem: ::prost::alloc::string::String,
-    #[prost(string, tag = "4")]
+    #[prost(string, tag="4")]
     pub daemon_url: ::prost::alloc::string::String,
 }
 /// DaemonHello opens an approved machine's session.
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct DaemonHello {
-    #[prost(string, tag = "1")]
+    #[prost(string, tag="1")]
     pub signature: ::prost::alloc::string::String,
-    #[prost(string, tag = "2")]
+    #[prost(string, tag="2")]
     pub version: ::prost::alloc::string::String,
-    #[prost(message, optional, tag = "3")]
+    #[prost(message, optional, tag="3")]
     pub facts: ::core::option::Option<Machine>,
     /// The key this computer takes sealed messages on, and the machine key's signature over "box-key-v1\n" and it.
-    #[prost(bytes = "vec", tag = "4")]
+    #[prost(bytes="vec", tag="4")]
     pub box_key: ::prost::alloc::vec::Vec<u8>,
-    #[prost(bytes = "vec", tag = "5")]
+    #[prost(bytes="vec", tag="5")]
     pub box_sig: ::prost::alloc::vec::Vec<u8>,
 }
 /// HelloResult carries the machine record and a renewed client certificate.
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct HelloResult {
-    #[prost(message, optional, tag = "1")]
+    #[prost(message, optional, tag="1")]
     pub machine: ::core::option::Option<Machine>,
-    #[prost(string, tag = "2")]
+    #[prost(string, tag="2")]
     pub cert_pem: ::prost::alloc::string::String,
-    #[prost(int32, tag = "3")]
+    #[prost(int32, tag="3")]
     pub heartbeat_s: i32,
 }
 /// Heartbeat every 15 s; two missed = offline.
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct Heartbeat {
-    #[prost(string, repeated, tag = "1")]
+    #[prost(string, repeated, tag="1")]
     pub runs: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
     /// How busy the computer is now. The broker keeps the last one in memory only.
-    #[prost(message, optional, tag = "2")]
+    #[prost(message, optional, tag="2")]
     pub load: ::core::option::Option<MachineLoad>,
     /// The sign-ins the computer has now. Unset before its first look; the broker stores a list that differs.
-    #[prost(message, optional, tag = "3")]
+    #[prost(message, optional, tag="3")]
     pub sign_ins: ::core::option::Option<MachineSignIns>,
 }
 /// MachineSignIns is a list of its own, so "none found" differs from "not sent".
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct MachineSignIns {
-    #[prost(message, repeated, tag = "1")]
+    #[prost(message, repeated, tag="1")]
     pub sign_ins: ::prost::alloc::vec::Vec<MachineSignIn>,
 }
 /// SetupCode is shown once on the pairing screen.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct SetupCode {
-    #[prost(string, tag = "1")]
+    #[prost(string, tag="1")]
     pub code: ::prost::alloc::string::String,
-    #[prost(string, tag = "2")]
+    #[prost(string, tag="2")]
     pub command: ::prost::alloc::string::String,
-    #[prost(int64, tag = "3")]
+    #[prost(int64, tag="3")]
     pub expires_ms: i64,
     /// The one-liner for Windows (PowerShell); command is for macOS and Linux.
-    #[prost(string, tag = "4")]
+    #[prost(string, tag="4")]
     pub windows_command: ::prost::alloc::string::String,
 }
 /// Machines returns the fleet.
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct Machines {
-    #[prost(message, repeated, tag = "1")]
+    #[prost(message, repeated, tag="1")]
     pub machines: ::prost::alloc::vec::Vec<Machine>,
 }
 /// CapabilityRun asks a capability node to run one of its commands with checked arguments.
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct CapabilityRun {
-    #[prost(string, tag = "1")]
+    #[prost(string, tag="1")]
     pub call: ::prost::alloc::string::String,
-    #[prost(string, tag = "2")]
+    #[prost(string, tag="2")]
     pub command: ::prost::alloc::string::String,
-    #[prost(map = "string, string", tag = "3")]
+    #[prost(map="string, string", tag="3")]
     pub args: ::std::collections::HashMap<::prost::alloc::string::String, ::prost::alloc::string::String>,
 }
 /// CapabilityResult is a node's answer: output lines (rows), capped, with its own secrets redacted.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct CapabilityResult {
-    #[prost(string, tag = "1")]
+    #[prost(string, tag="1")]
     pub call: ::prost::alloc::string::String,
-    #[prost(int32, tag = "2")]
+    #[prost(int32, tag="2")]
     pub exit: i32,
-    #[prost(string, repeated, tag = "3")]
+    #[prost(string, repeated, tag="3")]
     pub rows: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
-    #[prost(bool, tag = "4")]
+    #[prost(bool, tag="4")]
     pub truncated: bool,
-    #[prost(string, tag = "5")]
+    #[prost(string, tag="5")]
     pub error: ::prost::alloc::string::String,
 }
 /// NodeCalls lists the recent calls a capability node answered.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct NodeCalls {
-    #[prost(string, tag = "1")]
+    #[prost(string, tag="1")]
     pub machine: ::prost::alloc::string::String,
 }
 /// DeviceRegister lets this signed-in app take approval pushes (APNs). Signing out removes it.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct DeviceRegister {
-    #[prost(string, tag = "1")]
+    #[prost(string, tag="1")]
     pub token: ::prost::alloc::string::String,
     /// ios | macos
-    #[prost(string, tag = "2")]
+    #[prost(string, tag="2")]
     pub platform: ::prost::alloc::string::String,
     /// The app's bundle id (the APNs topic).
-    #[prost(string, tag = "3")]
+    #[prost(string, tag="3")]
     pub topic: ::prost::alloc::string::String,
     /// Development builds push through the APNs sandbox.
-    #[prost(bool, tag = "4")]
+    #[prost(bool, tag="4")]
     pub sandbox: bool,
 }
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct DeviceUnregister {
-    #[prost(string, tag = "1")]
+    #[prost(string, tag="1")]
     pub token: ::prost::alloc::string::String,
 }
 /// NodeCallList answers NodeCalls, newest first.
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct NodeCallList {
-    #[prost(message, repeated, tag = "1")]
+    #[prost(message, repeated, tag="1")]
     pub calls: ::prost::alloc::vec::Vec<CapabilityCallInfo>,
 }
 /// DaemonUpdate offers a release: the manifest (version, sha256 per binary) as signed, and its signature. The daemon
 /// checks it against the release key it pinned at install; the broker only relays it.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct DaemonUpdate {
-    #[prost(bytes = "vec", tag = "1")]
+    #[prost(bytes="vec", tag="1")]
     pub manifest: ::prost::alloc::vec::Vec<u8>,
-    #[prost(bytes = "vec", tag = "2")]
+    #[prost(bytes="vec", tag="2")]
     pub signature: ::prost::alloc::vec::Vec<u8>,
 }
 // The relay: an app's request to the computer that hosts a project, passed on by the broker.
@@ -2827,23 +2827,23 @@ pub struct DaemonUpdate {
 /// computer can check, passes the call on and returns the answer. It stores neither.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct RelayCall {
-    #[prost(string, tag = "1")]
+    #[prost(string, tag="1")]
     pub project: ::prost::alloc::string::String,
     /// The display name of who asks, for what the computer writes down (the token names the user id).
-    #[prost(string, tag = "2")]
+    #[prost(string, tag="2")]
     pub user_name: ::prost::alloc::string::String,
-    #[prost(oneof = "relay_call::Call", tags = "10, 11")]
+    #[prost(oneof="relay_call::Call", tags="10, 11")]
     pub call: ::core::option::Option<relay_call::Call>,
 }
 /// Nested message and enum types in `RelayCall`.
 pub mod relay_call {
     #[derive(Clone, PartialEq, Eq, Hash, ::prost::Oneof)]
     pub enum Call {
-        #[prost(message, tag = "10")]
+        #[prost(message, tag="10")]
         HostInfo(super::HostInfoGet),
         /// A Request about this project's work, in protobuf binary, for the computer that holds its records to answer.
         /// Only the broker sends it (it passes an app's own request on); an app that sends it is refused.
-        #[prost(bytes, tag = "11")]
+        #[prost(bytes, tag="11")]
         Request(::prost::alloc::vec::Vec<u8>),
     }
 }
@@ -2854,17 +2854,17 @@ pub struct HostInfoGet {
 /// RelayResult is the computer's answer to a RelayCall.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct RelayResult {
-    #[prost(oneof = "relay_result::Result", tags = "10, 11")]
+    #[prost(oneof="relay_result::Result", tags="10, 11")]
     pub result: ::core::option::Option<relay_result::Result>,
 }
 /// Nested message and enum types in `RelayResult`.
 pub mod relay_result {
     #[derive(Clone, PartialEq, Eq, Hash, ::prost::Oneof)]
     pub enum Result {
-        #[prost(message, tag = "10")]
+        #[prost(message, tag="10")]
         HostInfo(super::HostInfo),
         /// The Response to a relayed Request, in protobuf binary.
-        #[prost(bytes, tag = "11")]
+        #[prost(bytes, tag="11")]
         Response(::prost::alloc::vec::Vec<u8>),
     }
 }
@@ -2872,62 +2872,62 @@ pub mod relay_result {
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct HostInfo {
     /// The Machine id of the computer that answered.
-    #[prost(string, tag = "1")]
+    #[prost(string, tag="1")]
     pub machine: ::prost::alloc::string::String,
     /// Its daemon's version.
-    #[prost(string, tag = "2")]
+    #[prost(string, tag="2")]
     pub version: ::prost::alloc::string::String,
     /// The harnesses it found installed.
-    #[prost(string, repeated, tag = "3")]
+    #[prost(string, repeated, tag="3")]
     pub harnesses: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
     /// Coordinator turns running on it now, over all the projects it hosts.
-    #[prost(int32, tag = "4")]
+    #[prost(int32, tag="4")]
     pub turns: i32,
     /// It holds the coordinator's home for this project (the host's session and files live there).
-    #[prost(bool, tag = "5")]
+    #[prost(bool, tag="5")]
     pub has_home: bool,
     /// Its clock when it answered.
-    #[prost(int64, tag = "6")]
+    #[prost(int64, tag="6")]
     pub at_ms: i64,
     /// The database that holds the records of the projects it hosts.
-    #[prost(message, optional, tag = "7")]
+    #[prost(message, optional, tag="7")]
     pub records: ::core::option::Option<Records>,
 }
 /// Records is the state of the database a coordinator's computer keeps its projects' records in.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct Records {
     /// starting | ready | failed. Empty on a computer whose daemon has no such database yet.
-    #[prost(string, tag = "1")]
+    #[prost(string, tag="1")]
     pub state: ::prost::alloc::string::String,
     /// What answers, e.g. "PostgreSQL 17.12".
-    #[prost(string, tag = "2")]
+    #[prost(string, tag="2")]
     pub engine: ::prost::alloc::string::String,
     /// The daemon runs the database itself, in its state folder; false when it was given one to use.
-    #[prost(bool, tag = "3")]
+    #[prost(bool, tag="3")]
     pub managed: bool,
     /// Why it failed, in plain words.
-    #[prost(string, tag = "4")]
+    #[prost(string, tag="4")]
     pub error: ::prost::alloc::string::String,
     /// When this computer first made the database: it stays the same for as long as the records are kept.
-    #[prost(int64, tag = "5")]
+    #[prost(int64, tag="5")]
     pub since_ms: i64,
     /// The version of the records' schema, once this computer's project side runs on them (the newest migration it
     /// applied); 0 until then.
-    #[prost(int64, tag = "6")]
+    #[prost(int64, tag="6")]
     pub schema: i64,
 }
 /// RelayRequest is a RelayCall on its way to the computer (an Event on the daemon socket).
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct RelayRequest {
     /// Pairs the RelayReply with this request.
-    #[prost(string, tag = "1")]
+    #[prost(string, tag="1")]
     pub id: ::prost::alloc::string::String,
     /// Who asks and for what, signed by the broker's CA key (shared/common/relaytoken). The computer checks
     /// the signature, that the token names this computer and these exact call bytes, and that it has not run out.
-    #[prost(string, tag = "2")]
+    #[prost(string, tag="2")]
     pub token: ::prost::alloc::string::String,
     /// The RelayCall, in protobuf binary, so the token can name its bytes.
-    #[prost(bytes = "vec", tag = "3")]
+    #[prost(bytes="vec", tag="3")]
     pub call: ::prost::alloc::vec::Vec<u8>,
 }
 /// HostFrame is one message between the broker and a computer that holds projects' records, in either direction on
@@ -2937,39 +2937,39 @@ pub struct RelayRequest {
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct HostFrame {
     /// What body is and where it goes, e.g. "machine.request", "machine.event", "control.call", "reply", "emit".
-    #[prost(string, tag = "1")]
+    #[prost(string, tag="1")]
     pub kind: ::prost::alloc::string::String,
     /// Pairs a reply with what it answers; empty for a message nothing answers.
-    #[prost(string, tag = "2")]
+    #[prost(string, tag="2")]
     pub id: ::prost::alloc::string::String,
     /// The other computer this is from or for, when there is one.
-    #[prost(string, tag = "3")]
+    #[prost(string, tag="3")]
     pub machine: ::prost::alloc::string::String,
-    #[prost(string, tag = "4")]
+    #[prost(string, tag="4")]
     pub project: ::prost::alloc::string::String,
     /// The stream an emitted event belongs to.
-    #[prost(string, tag = "5")]
+    #[prost(string, tag="5")]
     pub stream: ::prost::alloc::string::String,
     /// The message itself, in protobuf binary (a Request, Response, Event or StreamEvent, by kind).
-    #[prost(bytes = "vec", tag = "6")]
+    #[prost(bytes="vec", tag="6")]
     pub body: ::prost::alloc::vec::Vec<u8>,
     /// Set on a reply instead of body when the other end refuses or fails: an ErrorInfo code and message.
-    #[prost(string, tag = "7")]
+    #[prost(string, tag="7")]
     pub error_code: ::prost::alloc::string::String,
-    #[prost(string, tag = "8")]
+    #[prost(string, tag="8")]
     pub error_message: ::prost::alloc::string::String,
 }
 /// RelayReply is the computer's answer (a Request on the daemon socket). Only the computer that was asked may send it.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct RelayReply {
-    #[prost(string, tag = "1")]
+    #[prost(string, tag="1")]
     pub id: ::prost::alloc::string::String,
-    #[prost(message, optional, tag = "2")]
+    #[prost(message, optional, tag="2")]
     pub result: ::core::option::Option<RelayResult>,
     /// Set instead of result when the computer refuses or fails: an ErrorInfo code and message.
-    #[prost(string, tag = "3")]
+    #[prost(string, tag="3")]
     pub error_code: ::prost::alloc::string::String,
-    #[prost(string, tag = "4")]
+    #[prost(string, tag="4")]
     pub error_message: ::prost::alloc::string::String,
 }
 // The editor: VS Code's own server on one of your computers, shown in the web app through the broker.
@@ -2978,144 +2978,144 @@ pub struct RelayReply {
 /// or the project's, or the computer's work folder when neither is named or there. Answers an EditorSession.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct EditorOpen {
-    #[prost(string, tag = "1")]
+    #[prost(string, tag="1")]
     pub machine: ::prost::alloc::string::String,
-    #[prost(string, tag = "2")]
+    #[prost(string, tag="2")]
     pub project: ::prost::alloc::string::String,
-    #[prost(string, tag = "3")]
+    #[prost(string, tag="3")]
     pub thread: ::prost::alloc::string::String,
 }
 /// EditorSession is one editor that is running. The address is on the editor's own origin, never the app's, and
 /// whoever holds it has the editor: it is given to the person who opened it and to nobody else.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct EditorSession {
-    #[prost(string, tag = "1")]
+    #[prost(string, tag="1")]
     pub id: ::prost::alloc::string::String,
     /// The page to show, with the folder to open.
-    #[prost(string, tag = "2")]
+    #[prost(string, tag="2")]
     pub url: ::prost::alloc::string::String,
-    #[prost(string, tag = "3")]
+    #[prost(string, tag="3")]
     pub machine: ::prost::alloc::string::String,
     /// The folder it opened, as the computer names it.
-    #[prost(string, tag = "4")]
+    #[prost(string, tag="4")]
     pub folder: ::prost::alloc::string::String,
     /// It ends after this long with nobody using it.
-    #[prost(int64, tag = "5")]
+    #[prost(int64, tag="5")]
     pub idle_ms: i64,
 }
 /// EditorClose ends an editor you opened.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct EditorClose {
-    #[prost(string, tag = "1")]
+    #[prost(string, tag="1")]
     pub id: ::prost::alloc::string::String,
 }
 /// EditorStart tells a computer to start an editor (broker to daemon). It answers with an EditorReport.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct EditorStart {
-    #[prost(string, tag = "1")]
+    #[prost(string, tag="1")]
     pub session: ::prost::alloc::string::String,
     /// The path the browser reaches it under, for a server that must be told.
-    #[prost(string, tag = "2")]
+    #[prost(string, tag="2")]
     pub base_path: ::prost::alloc::string::String,
-    #[prost(string, tag = "3")]
+    #[prost(string, tag="3")]
     pub project: ::prost::alloc::string::String,
-    #[prost(string, tag = "4")]
+    #[prost(string, tag="4")]
     pub thread: ::prost::alloc::string::String,
 }
 /// EditorReport says an editor is up, or why it is not (daemon to broker).
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct EditorReport {
-    #[prost(string, tag = "1")]
+    #[prost(string, tag="1")]
     pub session: ::prost::alloc::string::String,
-    #[prost(string, tag = "2")]
+    #[prost(string, tag="2")]
     pub error: ::prost::alloc::string::String,
     /// The server wants paths without base_path.
-    #[prost(bool, tag = "3")]
+    #[prost(bool, tag="3")]
     pub strip_base: bool,
-    #[prost(string, tag = "4")]
+    #[prost(string, tag="4")]
     pub folder: ::prost::alloc::string::String,
 }
 /// EditorDial asks the computer for one more connection to a running editor: it connects to the broker's
 /// /v1/editor/conn with conn and joins that to the editor (broker to daemon).
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct EditorDial {
-    #[prost(string, tag = "1")]
+    #[prost(string, tag="1")]
     pub session: ::prost::alloc::string::String,
-    #[prost(string, tag = "2")]
+    #[prost(string, tag="2")]
     pub conn: ::prost::alloc::string::String,
 }
 /// EditorStop ends an editor (broker to daemon).
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct EditorStop {
-    #[prost(string, tag = "1")]
+    #[prost(string, tag="1")]
     pub session: ::prost::alloc::string::String,
 }
 /// ProjectCreate makes a project with its coordinator chat.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct ProjectCreate {
-    #[prost(string, tag = "1")]
+    #[prost(string, tag="1")]
     pub name: ::prost::alloc::string::String,
-    #[prost(string, tag = "2")]
+    #[prost(string, tag="2")]
     pub instructions: ::prost::alloc::string::String,
-    #[prost(string, repeated, tag = "3")]
+    #[prost(string, repeated, tag="3")]
     pub repos: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
-    #[prost(string, repeated, tag = "4")]
+    #[prost(string, repeated, tag="4")]
     pub machines: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
     /// Which threads a thread can see: tree | project (the default).
-    #[prost(string, tag = "6")]
+    #[prost(string, tag="6")]
     pub session_visibility: ::prost::alloc::string::String,
     /// Optional appearance keys from design/icons.json; unknown keys are refused.
-    #[prost(string, tag = "7")]
+    #[prost(string, tag="7")]
     pub icon: ::prost::alloc::string::String,
-    #[prost(string, tag = "8")]
+    #[prost(string, tag="8")]
     pub color: ::prost::alloc::string::String,
     /// A key from design/avatars.json; empty: the broker picks one (contract 18).
-    #[prost(string, tag = "9")]
+    #[prost(string, tag="9")]
     pub avatar: ::prost::alloc::string::String,
     /// The computer that runs the coordinator (a Machine id that can_host). Empty: the broker takes the first that can
     /// at the project's first turn.
-    #[prost(string, tag = "10")]
+    #[prost(string, tag="10")]
     pub coordinator_machine: ::prost::alloc::string::String,
     /// The project's one GitHub repository (owner/name), required: one the broker's GitHub App reaches, or, with
     /// make_repository, the private one the App makes under that owner.
-    #[prost(string, tag = "11")]
+    #[prost(string, tag="11")]
     pub repository: ::prost::alloc::string::String,
-    #[prost(bool, tag = "12")]
+    #[prost(bool, tag="12")]
     pub make_repository: bool,
 }
 /// ProjectUpdate changes a project's settings: every field is written as given (send the whole set). Same rules as
 /// ProjectCreate; answers ProjectResult.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct ProjectUpdate {
-    #[prost(string, tag = "1")]
+    #[prost(string, tag="1")]
     pub id: ::prost::alloc::string::String,
-    #[prost(string, tag = "2")]
+    #[prost(string, tag="2")]
     pub name: ::prost::alloc::string::String,
-    #[prost(string, tag = "3")]
+    #[prost(string, tag="3")]
     pub instructions: ::prost::alloc::string::String,
-    #[prost(string, repeated, tag = "4")]
+    #[prost(string, repeated, tag="4")]
     pub repos: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
-    #[prost(string, repeated, tag = "5")]
+    #[prost(string, repeated, tag="5")]
     pub machines: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
-    #[prost(string, tag = "7")]
+    #[prost(string, tag="7")]
     pub session_visibility: ::prost::alloc::string::String,
-    #[prost(string, tag = "8")]
+    #[prost(string, tag="8")]
     pub icon: ::prost::alloc::string::String,
-    #[prost(string, tag = "9")]
+    #[prost(string, tag="9")]
     pub color: ::prost::alloc::string::String,
     /// Empty keeps the current avatar.
-    #[prost(string, tag = "10")]
+    #[prost(string, tag="10")]
     pub avatar: ::prost::alloc::string::String,
     /// Empty keeps the current computer. Another one starts a new host session there.
-    #[prost(string, tag = "11")]
+    #[prost(string, tag="11")]
     pub coordinator_machine: ::prost::alloc::string::String,
     /// The standby computer (a Machine id that can_host, not the coordinator's own). Empty keeps the current one;
     /// "none" turns the standby off.
-    #[prost(string, tag = "12")]
+    #[prost(string, tag="12")]
     pub coordinator_standby: ::prost::alloc::string::String,
     /// Sets the repository of a project that has none (owner/name). A project that has one keeps it: another value is
     /// refused. Empty changes nothing.
-    #[prost(string, tag = "13")]
+    #[prost(string, tag="13")]
     pub repository: ::prost::alloc::string::String,
 }
 /// RepositoryList lists the GitHub repositories a new project may name: every one the broker's GitHub App reaches
@@ -3127,56 +3127,56 @@ pub struct RepositoryList {
 /// no project can be made.
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct Repositories {
-    #[prost(bool, tag = "1")]
+    #[prost(bool, tag="1")]
     pub app: bool,
-    #[prost(message, repeated, tag = "2")]
+    #[prost(message, repeated, tag="2")]
     pub repositories: ::prost::alloc::vec::Vec<Repository>,
     /// Owners under which the App may make a new repository (organizations it is installed on).
-    #[prost(string, repeated, tag = "3")]
+    #[prost(string, repeated, tag="3")]
     pub owners: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
 }
 /// IntegrationGet asks where a project's integration branch stands against its default branch. Answers Integration.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct IntegrationGet {
-    #[prost(string, tag = "1")]
+    #[prost(string, tag="1")]
     pub project: ::prost::alloc::string::String,
 }
 /// IntegrationPropose opens the pull request from the integration branch into the default branch, which you then
 /// merge with pr.merge; one that is open already is answered as it is. Answers Integration.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct IntegrationPropose {
-    #[prost(string, tag = "1")]
+    #[prost(string, tag="1")]
     pub project: ::prost::alloc::string::String,
 }
 /// Integration is the project's integration branch against its default branch.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct Integration {
-    #[prost(string, tag = "1")]
+    #[prost(string, tag="1")]
     pub project: ::prost::alloc::string::String,
-    #[prost(string, tag = "2")]
+    #[prost(string, tag="2")]
     pub repository: ::prost::alloc::string::String,
     /// The integration branch, and the default branch it is merged into.
-    #[prost(string, tag = "3")]
+    #[prost(string, tag="3")]
     pub branch: ::prost::alloc::string::String,
-    #[prost(string, tag = "4")]
+    #[prost(string, tag="4")]
     pub base: ::prost::alloc::string::String,
     /// How many commits the integration branch has that the default branch does not.
-    #[prost(int32, tag = "5")]
+    #[prost(int32, tag="5")]
     pub ahead: i32,
     /// The open pull request from the integration branch into the default branch; empty when there is none.
-    #[prost(message, optional, tag = "6")]
+    #[prost(message, optional, tag="6")]
     pub pull_request: ::core::option::Option<PullRequest>,
 }
 /// Repository is one GitHub repository a project may name.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct Repository {
     /// owner/name
-    #[prost(string, tag = "1")]
+    #[prost(string, tag="1")]
     pub name: ::prost::alloc::string::String,
-    #[prost(bool, tag = "2")]
+    #[prost(bool, tag="2")]
     pub private: bool,
     /// The project that has it already (its id), if one does: a repository belongs to one project.
-    #[prost(string, tag = "3")]
+    #[prost(string, tag="3")]
     pub taken_by: ::prost::alloc::string::String,
 }
 /// RepoList lists repositories the paired machines have, for a worker's page.
@@ -3186,219 +3186,219 @@ pub struct RepoList {
 /// Repos returns owner/name strings, and the same with the computers that have each one.
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct Repos {
-    #[prost(string, repeated, tag = "1")]
+    #[prost(string, repeated, tag="1")]
     pub repos: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
-    #[prost(message, repeated, tag = "2")]
+    #[prost(message, repeated, tag="2")]
     pub items: ::prost::alloc::vec::Vec<RepoItem>,
 }
 /// RepoItem is one repository and the computers that have it (Machine ids; offline ones too).
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct RepoItem {
-    #[prost(string, tag = "1")]
+    #[prost(string, tag="1")]
     pub repo: ::prost::alloc::string::String,
-    #[prost(string, repeated, tag = "2")]
+    #[prost(string, repeated, tag="2")]
     pub machines: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
 }
 /// ProjectList lists projects: pinned first, then by the latest message. Archived ones only with archived.
 #[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct ProjectList {
-    #[prost(bool, tag = "1")]
+    #[prost(bool, tag="1")]
     pub archived: bool,
 }
 /// ProjectRead moves your read mark in a project's chat forward (never back) to seq; every device follows.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct ProjectRead {
-    #[prost(string, tag = "1")]
+    #[prost(string, tag="1")]
     pub project: ::prost::alloc::string::String,
-    #[prost(uint64, tag = "2")]
+    #[prost(uint64, tag="2")]
     pub seq: u64,
 }
 /// ProjectFlags pins, mutes or archives a project; unset fields stay as they are.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct ProjectFlags {
-    #[prost(string, tag = "1")]
+    #[prost(string, tag="1")]
     pub id: ::prost::alloc::string::String,
-    #[prost(bool, optional, tag = "2")]
+    #[prost(bool, optional, tag="2")]
     pub pinned: ::core::option::Option<bool>,
-    #[prost(bool, optional, tag = "3")]
+    #[prost(bool, optional, tag="3")]
     pub muted: ::core::option::Option<bool>,
-    #[prost(bool, optional, tag = "4")]
+    #[prost(bool, optional, tag="4")]
     pub archived: ::core::option::Option<bool>,
 }
 /// ProjectResult returns one project.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct ProjectResult {
-    #[prost(message, optional, tag = "1")]
+    #[prost(message, optional, tag="1")]
     pub project: ::core::option::Option<Project>,
 }
 /// Projects returns many.
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct Projects {
-    #[prost(message, repeated, tag = "1")]
+    #[prost(message, repeated, tag="1")]
     pub projects: ::prost::alloc::vec::Vec<Project>,
 }
 /// RunAssigned pushes a run to a machine.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct RunAssigned {
-    #[prost(message, optional, tag = "1")]
+    #[prost(message, optional, tag="1")]
     pub run: ::core::option::Option<Run>,
-    #[prost(message, optional, tag = "2")]
+    #[prost(message, optional, tag="2")]
     pub thread: ::core::option::Option<Thread>,
     /// First user message of the run (goal + context on a move).
-    #[prost(string, tag = "3")]
+    #[prost(string, tag="3")]
     pub prompt: ::prost::alloc::string::String,
     /// Harness session to resume after a move or model change.
-    #[prost(string, tag = "4")]
+    #[prost(string, tag="4")]
     pub resume_session: ::prost::alloc::string::String,
-    #[prost(string, tag = "5")]
+    #[prost(string, tag="5")]
     pub task_token: ::prost::alloc::string::String,
-    #[prost(string, tag = "6")]
+    #[prost(string, tag="6")]
     pub project_instructions: ::prost::alloc::string::String,
     /// Script runs: the time limit in seconds.
-    #[prost(int32, tag = "7")]
+    #[prost(int32, tag="7")]
     pub timeout_s: i32,
     /// Script runs: run inside the sandbox (no network but the egress proxy); false runs it on the host.
-    #[prost(bool, tag = "8")]
+    #[prost(bool, tag="8")]
     pub sandbox: bool,
     /// The thread's work from another computer, to restore before starting (GET /v1/checkpoints/{run}).
-    #[prost(message, optional, tag = "9")]
+    #[prost(message, optional, tag="9")]
     pub checkpoint: ::core::option::Option<Checkpoint>,
     /// The desktop its computer tools drive: host:<machine> when you let agents use this computer's real screen and it is
     /// free; empty gives the run a sandbox desktop of its own.
-    #[prost(string, tag = "10")]
+    #[prost(string, tag="10")]
     pub desktop: ::prost::alloc::string::String,
     /// The branch of the thread's repository its work starts from: the project's integration branch when the thread
     /// works in the project's repository. Empty: the checkout's own HEAD.
-    #[prost(string, tag = "11")]
+    #[prost(string, tag="11")]
     pub base_branch: ::prost::alloc::string::String,
 }
 /// Checkpoint is a thread's work saved at a turn end: a git bundle of a work-in-progress commit, or the folder's files.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct Checkpoint {
-    #[prost(string, tag = "1")]
+    #[prost(string, tag="1")]
     pub id: ::prost::alloc::string::String,
     /// What the archive holds: {"kind":"git"|"files","base","branch","repo","pushed"}.
-    #[prost(string, tag = "2")]
+    #[prost(string, tag="2")]
     pub meta_json: ::prost::alloc::string::String,
-    #[prost(int64, tag = "3")]
+    #[prost(int64, tag="3")]
     pub size: i64,
-    #[prost(string, tag = "4")]
+    #[prost(string, tag="4")]
     pub from_machine: ::prost::alloc::string::String,
 }
 /// RunPushBranch asks the daemon to push the thread's work to origin (a checkpoint too big to carry, approved in the
 /// Inbox), so a move can fetch it.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct RunPushBranch {
-    #[prost(string, tag = "1")]
+    #[prost(string, tag="1")]
     pub run: ::prost::alloc::string::String,
-    #[prost(string, tag = "2")]
+    #[prost(string, tag="2")]
     pub branch: ::prost::alloc::string::String,
 }
 /// RunAccept confirms the daemon started the run.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct RunAccept {
-    #[prost(string, tag = "1")]
+    #[prost(string, tag="1")]
     pub run: ::prost::alloc::string::String,
-    #[prost(string, tag = "2")]
+    #[prost(string, tag="2")]
     pub native_session: ::prost::alloc::string::String,
     /// The work from the last computer could not be restored; the run started from the base branch.
-    #[prost(string, tag = "3")]
+    #[prost(string, tag="3")]
     pub restore_error: ::prost::alloc::string::String,
 }
 /// RunEvents carries mapped events. dseq orders them per run; the broker dedupes and assigns stream seq.
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct RunEvents {
-    #[prost(string, tag = "1")]
+    #[prost(string, tag="1")]
     pub run: ::prost::alloc::string::String,
-    #[prost(uint64, tag = "2")]
+    #[prost(uint64, tag="2")]
     pub first_dseq: u64,
-    #[prost(message, repeated, tag = "3")]
+    #[prost(message, repeated, tag="3")]
     pub events: ::prost::alloc::vec::Vec<StreamEvent>,
 }
 /// RunEventsAck says the broker stored events up to dseq (the daemon drops them from its spool).
 #[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct RunEventsAck {
-    #[prost(uint64, tag = "1")]
+    #[prost(uint64, tag="1")]
     pub upto_dseq: u64,
 }
 /// RunFinish ends a run.
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct RunFinish {
-    #[prost(string, tag = "1")]
+    #[prost(string, tag="1")]
     pub run: ::prost::alloc::string::String,
     /// finished | failed
-    #[prost(string, tag = "2")]
+    #[prost(string, tag="2")]
     pub state: ::prost::alloc::string::String,
-    #[prost(string, tag = "3")]
+    #[prost(string, tag="3")]
     pub summary: ::prost::alloc::string::String,
-    #[prost(message, repeated, tag = "4")]
+    #[prost(message, repeated, tag="4")]
     pub outputs: ::prost::alloc::vec::Vec<Output>,
-    #[prost(string, tag = "5")]
+    #[prost(string, tag="5")]
     pub native_session: ::prost::alloc::string::String,
-    #[prost(string, tag = "6")]
+    #[prost(string, tag="6")]
     pub error: ::prost::alloc::string::String,
 }
 /// RunInput delivers your message (or the coordinator's) to a running thread.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct RunInput {
-    #[prost(string, tag = "1")]
+    #[prost(string, tag="1")]
     pub run: ::prost::alloc::string::String,
-    #[prost(string, tag = "2")]
+    #[prost(string, tag="2")]
     pub text: ::prost::alloc::string::String,
     /// human | coordinator | peer
-    #[prost(string, tag = "3")]
+    #[prost(string, tag="3")]
     pub trust: ::prost::alloc::string::String,
     /// Stop the current turn first, then continue with this message.
-    #[prost(bool, tag = "4")]
+    #[prost(bool, tag="4")]
     pub steer: bool,
 }
 /// RunCancel stops a run.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct RunCancel {
-    #[prost(string, tag = "1")]
+    #[prost(string, tag="1")]
     pub run: ::prost::alloc::string::String,
-    #[prost(string, tag = "2")]
+    #[prost(string, tag="2")]
     pub reason: ::prost::alloc::string::String,
 }
 /// RunSetModel applies at the next turn boundary.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct RunSetModel {
-    #[prost(string, tag = "1")]
+    #[prost(string, tag="1")]
     pub run: ::prost::alloc::string::String,
-    #[prost(string, tag = "2")]
+    #[prost(string, tag="2")]
     pub model: ::prost::alloc::string::String,
 }
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct AgentToolCall {
-    #[prost(string, tag = "1")]
+    #[prost(string, tag="1")]
     pub run: ::prost::alloc::string::String,
     /// message_coordinator | post_progress | ...
-    #[prost(string, tag = "2")]
+    #[prost(string, tag="2")]
     pub tool: ::prost::alloc::string::String,
-    #[prost(string, tag = "3")]
+    #[prost(string, tag="3")]
     pub args_json: ::prost::alloc::string::String,
 }
 /// AgentToolResult answers AgentToolCall.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct AgentToolResult {
-    #[prost(string, tag = "1")]
+    #[prost(string, tag="1")]
     pub result_json: ::prost::alloc::string::String,
 }
 /// ThreadSend talks to a thread directly.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct ThreadSend {
-    #[prost(string, tag = "1")]
+    #[prost(string, tag="1")]
     pub thread: ::prost::alloc::string::String,
-    #[prost(string, tag = "2")]
+    #[prost(string, tag="2")]
     pub text: ::prost::alloc::string::String,
     /// Into the running turn now instead of after it (Claude Code is interrupted first).
-    #[prost(bool, tag = "3")]
+    #[prost(bool, tag="3")]
     pub steer: bool,
     /// The message this one replies to (an event id in this thread).
-    #[prost(string, tag = "4")]
+    #[prost(string, tag="4")]
     pub reply_to: ::prost::alloc::string::String,
     /// The lines of a diff it is about (Ask the Thread).
-    #[prost(message, optional, tag = "5")]
+    #[prost(message, optional, tag="5")]
     pub quote: ::core::option::Option<Quote>,
 }
 /// ThreadSetModel changes a thread's model to one its harness's CLI lists (models.list); an empty model is the CLI's
@@ -3406,22 +3406,22 @@ pub struct ThreadSend {
 /// opencode | grok-build | gemini-cli): its session on the old agent ends and it goes on from a summary.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct ThreadSetModel {
-    #[prost(string, tag = "1")]
+    #[prost(string, tag="1")]
     pub thread: ::prost::alloc::string::String,
-    #[prost(string, tag = "2")]
+    #[prost(string, tag="2")]
     pub model: ::prost::alloc::string::String,
     /// Empty keeps the thread's agent.
-    #[prost(string, tag = "3")]
+    #[prost(string, tag="3")]
     pub harness: ::prost::alloc::string::String,
 }
 /// ThreadList lists a project's threads.
 /// ThreadAct pauses a thread (its run stops; it waits until you resume) or resumes it.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct ThreadAct {
-    #[prost(string, tag = "1")]
+    #[prost(string, tag="1")]
     pub thread: ::prost::alloc::string::String,
     /// pause | resume | retry | stop | resolve | reopen
-    #[prost(string, tag = "2")]
+    #[prost(string, tag="2")]
     pub action: ::prost::alloc::string::String,
 }
 /// ThreadSpawn starts an ordinary thread from a thread's menu: from_thread's goal and latest summary go into the new
@@ -3430,57 +3430,57 @@ pub struct ThreadAct {
 /// project's. Answered with ThreadDetail.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct ThreadSpawn {
-    #[prost(string, tag = "1")]
+    #[prost(string, tag="1")]
     pub from_thread: ::prost::alloc::string::String,
-    #[prost(string, tag = "2")]
+    #[prost(string, tag="2")]
     pub goal: ::prost::alloc::string::String,
-    #[prost(string, tag = "3")]
+    #[prost(string, tag="3")]
     pub title: ::prost::alloc::string::String,
-    #[prost(message, optional, tag = "4")]
+    #[prost(message, optional, tag="4")]
     pub needs: ::core::option::Option<Needs>,
-    #[prost(string, tag = "5")]
+    #[prost(string, tag="5")]
     pub project: ::prost::alloc::string::String,
     /// The agent and model it starts on (the New thread page's picker). Empty leaves both to placement.
-    #[prost(string, tag = "6")]
+    #[prost(string, tag="6")]
     pub harness: ::prost::alloc::string::String,
-    #[prost(string, tag = "7")]
+    #[prost(string, tag="7")]
     pub model: ::prost::alloc::string::String,
 }
 /// ThreadSetInbound overrides a thread's "Messages from threads" (accept | ask | refuse; empty inherits).
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct ThreadSetInbound {
-    #[prost(string, tag = "1")]
+    #[prost(string, tag="1")]
     pub thread: ::prost::alloc::string::String,
-    #[prost(string, tag = "2")]
+    #[prost(string, tag="2")]
     pub inbound: ::prost::alloc::string::String,
 }
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct ThreadList {
-    #[prost(string, tag = "1")]
+    #[prost(string, tag="1")]
     pub project: ::prost::alloc::string::String,
-    #[prost(string, tag = "2")]
+    #[prost(string, tag="2")]
     pub state: ::prost::alloc::string::String,
 }
 /// ThreadGet returns a thread with its runs (Details).
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct ThreadGet {
-    #[prost(string, tag = "1")]
+    #[prost(string, tag="1")]
     pub thread: ::prost::alloc::string::String,
 }
 /// ThreadSteps pages a thread's steps, oldest first: those after index after, at most limit (default 200, max 500).
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct ThreadSteps {
-    #[prost(string, tag = "1")]
+    #[prost(string, tag="1")]
     pub thread: ::prost::alloc::string::String,
-    #[prost(int32, tag = "2")]
+    #[prost(int32, tag="2")]
     pub after: i32,
-    #[prost(int32, tag = "3")]
+    #[prost(int32, tag="3")]
     pub limit: i32,
 }
 /// Steps is a page of a thread's steps.
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct Steps {
-    #[prost(message, repeated, tag = "1")]
+    #[prost(message, repeated, tag="1")]
     pub steps: ::prost::alloc::vec::Vec<Step>,
 }
 /// UsageList returns one meter per login.
@@ -3490,81 +3490,81 @@ pub struct UsageList {
 /// OutputList lists a project's outputs for the Library.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct OutputList {
-    #[prost(string, tag = "1")]
+    #[prost(string, tag="1")]
     pub project: ::prost::alloc::string::String,
 }
 /// OutputItem is one Library tile.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct OutputItem {
-    #[prost(message, optional, tag = "1")]
+    #[prost(message, optional, tag="1")]
     pub output: ::core::option::Option<Output>,
-    #[prost(string, tag = "2")]
+    #[prost(string, tag="2")]
     pub thread: ::prost::alloc::string::String,
-    #[prost(string, tag = "3")]
+    #[prost(string, tag="3")]
     pub thread_title: ::prost::alloc::string::String,
-    #[prost(int64, tag = "4")]
+    #[prost(int64, tag="4")]
     pub created_ms: i64,
 }
 /// Outputs returns Library tiles, newest first.
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct Outputs {
-    #[prost(message, repeated, tag = "1")]
+    #[prost(message, repeated, tag="1")]
     pub outputs: ::prost::alloc::vec::Vec<OutputItem>,
 }
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct UsageReport {
-    #[prost(string, tag = "1")]
+    #[prost(string, tag="1")]
     pub run: ::prost::alloc::string::String,
-    #[prost(message, optional, tag = "2")]
+    #[prost(message, optional, tag="2")]
     pub usage: ::core::option::Option<Usage>,
 }
 /// Threads returns many.
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct Threads {
-    #[prost(message, repeated, tag = "1")]
+    #[prost(message, repeated, tag="1")]
     pub threads: ::prost::alloc::vec::Vec<Thread>,
 }
 /// ThreadDetail returns a thread and its runs.
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct ThreadDetail {
-    #[prost(message, optional, tag = "1")]
+    #[prost(message, optional, tag="1")]
     pub thread: ::core::option::Option<Thread>,
-    #[prost(message, repeated, tag = "2")]
+    #[prost(message, repeated, tag="2")]
     pub runs: ::prost::alloc::vec::Vec<Run>,
 }
 /// Usages returns meters.
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct Usages {
-    #[prost(message, repeated, tag = "1")]
+    #[prost(message, repeated, tag="1")]
     pub usages: ::prost::alloc::vec::Vec<Usage>,
 }
 /// ChatSend posts your message in a project chat. The coordinator wakes on it.
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct ChatSend {
-    #[prost(string, tag = "1")]
+    #[prost(string, tag="1")]
     pub project: ::prost::alloc::string::String,
-    #[prost(string, tag = "2")]
+    #[prost(string, tag="2")]
     pub text: ::prost::alloc::string::String,
     /// Files sent with the message: an upload (POST /v1/files/{project}/upload) or a file already in the project.
-    #[prost(message, repeated, tag = "3")]
+    #[prost(message, repeated, tag="3")]
     pub attachments: ::prost::alloc::vec::Vec<ChatAttachment>,
     /// The message this one replies to (an event id in this chat). A reply to a thread's post also goes to that thread.
-    #[prost(string, tag = "4")]
+    #[prost(string, tag="4")]
     pub reply_to: ::prost::alloc::string::String,
 }
 /// ChatAttachment is one file on a message.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct ChatAttachment {
-    #[prost(oneof = "chat_attachment::Ref", tags = "1, 2")]
+    #[prost(oneof="chat_attachment::Ref", tags="1, 2")]
     pub r#ref: ::core::option::Option<chat_attachment::Ref>,
 }
 /// Nested message and enum types in `ChatAttachment`.
 pub mod chat_attachment {
     #[derive(Clone, PartialEq, Eq, Hash, ::prost::Oneof)]
     pub enum Ref {
-        #[prost(string, tag = "1")]
+        #[prost(string, tag="1")]
         UploadId(::prost::alloc::string::String),
-        #[prost(string, tag = "2")]
+        #[prost(string, tag="2")]
         Path(::prost::alloc::string::String),
     }
 }
@@ -3572,76 +3572,76 @@ pub mod chat_attachment {
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct MessageReact {
     /// chat:<project> or thread:<id>
-    #[prost(string, tag = "1")]
+    #[prost(string, tag="1")]
     pub stream: ::prost::alloc::string::String,
-    #[prost(string, tag = "2")]
+    #[prost(string, tag="2")]
     pub message: ::prost::alloc::string::String,
     /// One of 👍 ❤️ ⚠️ 🎉 👀.
-    #[prost(string, tag = "3")]
+    #[prost(string, tag="3")]
     pub emoji: ::prost::alloc::string::String,
-    #[prost(bool, tag = "4")]
+    #[prost(bool, tag="4")]
     pub on: bool,
 }
 /// MessageEdit replaces the text of your own message; every agent that got it gets the new text as a correction.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct MessageEdit {
-    #[prost(string, tag = "1")]
+    #[prost(string, tag="1")]
     pub stream: ::prost::alloc::string::String,
-    #[prost(string, tag = "2")]
+    #[prost(string, tag="2")]
     pub message: ::prost::alloc::string::String,
-    #[prost(string, tag = "3")]
+    #[prost(string, tag="3")]
     pub text: ::prost::alloc::string::String,
 }
 /// MessageDelete hides a message: agents no longer read it, and those that had it are told to disregard it.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct MessageDelete {
-    #[prost(string, tag = "1")]
+    #[prost(string, tag="1")]
     pub stream: ::prost::alloc::string::String,
-    #[prost(string, tag = "2")]
+    #[prost(string, tag="2")]
     pub message: ::prost::alloc::string::String,
 }
 /// MessageForward passes a message on to a thread word for word (an agent's post arrives as a quote), or starts a
 /// thread with it (new). Answers Accepted with the thread's id.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct MessageForward {
-    #[prost(string, tag = "1")]
+    #[prost(string, tag="1")]
     pub stream: ::prost::alloc::string::String,
-    #[prost(string, tag = "2")]
+    #[prost(string, tag="2")]
     pub message: ::prost::alloc::string::String,
-    #[prost(string, tag = "3")]
+    #[prost(string, tag="3")]
     pub thread: ::prost::alloc::string::String,
-    #[prost(bool, tag = "4")]
+    #[prost(bool, tag="4")]
     pub new: bool,
 }
 /// Frame is the only top-level message on the socket.
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct Frame {
-    #[prost(oneof = "frame::Kind", tags = "1, 2, 3")]
+    #[prost(oneof="frame::Kind", tags="1, 2, 3")]
     pub kind: ::core::option::Option<frame::Kind>,
 }
 /// Nested message and enum types in `Frame`.
 pub mod frame {
     #[derive(Clone, PartialEq, ::prost::Oneof)]
     pub enum Kind {
-        #[prost(message, tag = "1")]
+        #[prost(message, tag="1")]
         Req(super::Request),
-        #[prost(message, tag = "2")]
+        #[prost(message, tag="2")]
         Res(super::Response),
-        #[prost(message, tag = "3")]
+        #[prost(message, tag="3")]
         Event(super::Event),
     }
 }
 /// Request is answered by exactly one Response with the same id.
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct Request {
-    #[prost(string, tag = "1")]
+    #[prost(string, tag="1")]
     pub id: ::prost::alloc::string::String,
     /// Method name, e.g. chat.send. Mirrors the params case.
-    #[prost(string, tag = "2")]
+    #[prost(string, tag="2")]
     pub method: ::prost::alloc::string::String,
-    #[prost(string, tag = "3")]
+    #[prost(string, tag="3")]
     pub idem: ::prost::alloc::string::String,
-    #[prost(oneof = "request::Params", tags = "10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 170, 171, 172, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 84, 100, 101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111, 112, 113, 114, 115, 116, 130, 131, 132, 133, 140, 141, 142, 143, 144, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 68, 69, 80, 81, 82, 83, 150, 151, 153, 154, 155, 156, 157, 158, 159")]
+    #[prost(oneof="request::Params", tags="10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 170, 171, 172, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 84, 100, 101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111, 112, 113, 114, 115, 116, 130, 131, 132, 133, 140, 141, 142, 143, 144, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 68, 69, 80, 81, 82, 83, 150, 151, 153, 154, 155, 156, 157, 158, 159")]
     pub params: ::core::option::Option<request::Params>,
 }
 /// Nested message and enum types in `Request`.
@@ -3649,385 +3649,385 @@ pub mod request {
     #[derive(Clone, PartialEq, ::prost::Oneof)]
     pub enum Params {
         /// app
-        #[prost(message, tag = "10")]
+        #[prost(message, tag="10")]
         Subscribe(super::Subscribe),
-        #[prost(message, tag = "11")]
+        #[prost(message, tag="11")]
         Unsubscribe(super::Unsubscribe),
-        #[prost(message, tag = "12")]
+        #[prost(message, tag="12")]
         ProjectCreate(super::ProjectCreate),
-        #[prost(message, tag = "13")]
+        #[prost(message, tag="13")]
         ProjectList(super::ProjectList),
-        #[prost(message, tag = "14")]
+        #[prost(message, tag="14")]
         ChatSend(super::ChatSend),
-        #[prost(message, tag = "15")]
+        #[prost(message, tag="15")]
         ThreadSend(super::ThreadSend),
-        #[prost(message, tag = "16")]
+        #[prost(message, tag="16")]
         ThreadSetModel(super::ThreadSetModel),
-        #[prost(message, tag = "17")]
+        #[prost(message, tag="17")]
         ThreadList(super::ThreadList),
-        #[prost(message, tag = "18")]
+        #[prost(message, tag="18")]
         ThreadGet(super::ThreadGet),
-        #[prost(message, tag = "19")]
+        #[prost(message, tag="19")]
         DecisionAnswer(super::DecisionAnswer),
-        #[prost(message, tag = "20")]
+        #[prost(message, tag="20")]
         SetupCodeCreate(super::SetupCodeCreate),
-        #[prost(message, tag = "21")]
+        #[prost(message, tag="21")]
         MachineList(super::MachineList),
-        #[prost(message, tag = "22")]
+        #[prost(message, tag="22")]
         MachineDecide(super::MachineDecide),
-        #[prost(message, tag = "23")]
+        #[prost(message, tag="23")]
         ApprovalList(super::ApprovalList),
-        #[prost(message, tag = "24")]
+        #[prost(message, tag="24")]
         ApprovalResolve(super::ApprovalResolve),
-        #[prost(message, tag = "25")]
+        #[prost(message, tag="25")]
         CredentialSet(super::CredentialSet),
-        #[prost(message, tag = "26")]
+        #[prost(message, tag="26")]
         CredentialList(super::CredentialList),
-        #[prost(message, tag = "27")]
+        #[prost(message, tag="27")]
         UsageList(super::UsageList),
-        #[prost(message, tag = "28")]
+        #[prost(message, tag="28")]
         ScreenWatch(super::ScreenWatch),
-        #[prost(message, tag = "29")]
+        #[prost(message, tag="29")]
         ScreenControl(super::ScreenControl),
-        #[prost(message, tag = "30")]
+        #[prost(message, tag="30")]
         ScreenInput(super::ScreenInput),
-        #[prost(message, tag = "31")]
+        #[prost(message, tag="31")]
         SettingsGet(super::SettingsGet),
-        #[prost(message, tag = "32")]
+        #[prost(message, tag="32")]
         SettingsSet(super::Settings),
-        #[prost(message, tag = "33")]
+        #[prost(message, tag="33")]
         RepoList(super::RepoList),
-        #[prost(message, tag = "170")]
+        #[prost(message, tag="170")]
         RepositoryList(super::RepositoryList),
-        #[prost(message, tag = "171")]
+        #[prost(message, tag="171")]
         IntegrationGet(super::IntegrationGet),
-        #[prost(message, tag = "172")]
+        #[prost(message, tag="172")]
         IntegrationPropose(super::IntegrationPropose),
-        #[prost(message, tag = "34")]
+        #[prost(message, tag="34")]
         RuleList(super::RuleList),
-        #[prost(message, tag = "35")]
+        #[prost(message, tag="35")]
         RuleDelete(super::RuleDelete),
-        #[prost(message, tag = "36")]
+        #[prost(message, tag="36")]
         CredentialRevoke(super::CredentialRevoke),
-        #[prost(message, tag = "37")]
+        #[prost(message, tag="37")]
         AgentList(super::AgentList),
-        #[prost(message, tag = "38")]
+        #[prost(message, tag="38")]
         AgentSet(super::AgentSet),
-        #[prost(message, tag = "39")]
+        #[prost(message, tag="39")]
         AgentDelete(super::AgentDelete),
-        #[prost(message, tag = "40")]
+        #[prost(message, tag="40")]
         OutputList(super::OutputList),
-        #[prost(message, tag = "41")]
+        #[prost(message, tag="41")]
         ScheduleList(super::ScheduleList),
-        #[prost(message, tag = "42")]
+        #[prost(message, tag="42")]
         ScheduleSet(super::ScheduleSet),
-        #[prost(message, tag = "43")]
+        #[prost(message, tag="43")]
         ScheduleAct(super::ScheduleAct),
-        #[prost(message, tag = "44")]
+        #[prost(message, tag="44")]
         ScheduleRuns(super::ScheduleRuns),
-        #[prost(message, tag = "45")]
+        #[prost(message, tag="45")]
         ThreadAct(super::ThreadAct),
-        #[prost(message, tag = "46")]
+        #[prost(message, tag="46")]
         ThreadSetInbound(super::ThreadSetInbound),
-        #[prost(message, tag = "47")]
+        #[prost(message, tag="47")]
         NodeCalls(super::NodeCalls),
-        #[prost(message, tag = "48")]
+        #[prost(message, tag="48")]
         DeviceRegister(super::DeviceRegister),
-        #[prost(message, tag = "49")]
+        #[prost(message, tag="49")]
         DeviceUnregister(super::DeviceUnregister),
-        #[prost(message, tag = "84")]
+        #[prost(message, tag="84")]
         ProjectUpdate(super::ProjectUpdate),
-        #[prost(message, tag = "100")]
+        #[prost(message, tag="100")]
         FilesList(super::FilesList),
-        #[prost(message, tag = "101")]
+        #[prost(message, tag="101")]
         FilesSearch(super::FilesSearch),
-        #[prost(message, tag = "102")]
+        #[prost(message, tag="102")]
         FileVersions(super::FileVersions),
-        #[prost(message, tag = "103")]
+        #[prost(message, tag="103")]
         FileMove(super::FileMove),
-        #[prost(message, tag = "104")]
+        #[prost(message, tag="104")]
         FileDelete(super::FileDelete),
-        #[prost(message, tag = "105")]
+        #[prost(message, tag="105")]
         FileRestore(super::FileRestore),
-        #[prost(message, tag = "106")]
+        #[prost(message, tag="106")]
         ConflictResolve(super::ConflictResolve),
-        #[prost(message, tag = "107")]
+        #[prost(message, tag="107")]
         ThreadSpawn(super::ThreadSpawn),
-        #[prost(message, tag = "108")]
+        #[prost(message, tag="108")]
         DesktopList(super::DesktopList),
-        #[prost(message, tag = "109")]
+        #[prost(message, tag="109")]
         DesktopOpen(super::DesktopOpen),
-        #[prost(message, tag = "110")]
+        #[prost(message, tag="110")]
         DesktopClose(super::DesktopClose),
-        #[prost(message, tag = "111")]
+        #[prost(message, tag="111")]
         ThreadSteps(super::ThreadSteps),
-        #[prost(message, tag = "112")]
+        #[prost(message, tag="112")]
         QuestionAnswer(super::QuestionAnswer),
-        #[prost(message, tag = "113")]
+        #[prost(message, tag="113")]
         QuestionList(super::QuestionList),
-        #[prost(message, tag = "114")]
+        #[prost(message, tag="114")]
         ProjectRead(super::ProjectRead),
-        #[prost(message, tag = "115")]
+        #[prost(message, tag="115")]
         ProjectFlags(super::ProjectFlags),
-        #[prost(message, tag = "116")]
+        #[prost(message, tag="116")]
         ModelsList(super::ModelsList),
-        #[prost(message, tag = "130")]
+        #[prost(message, tag="130")]
         MessageReact(super::MessageReact),
-        #[prost(message, tag = "131")]
+        #[prost(message, tag="131")]
         MessageEdit(super::MessageEdit),
-        #[prost(message, tag = "132")]
+        #[prost(message, tag="132")]
         MessageDelete(super::MessageDelete),
-        #[prost(message, tag = "133")]
+        #[prost(message, tag="133")]
         MessageForward(super::MessageForward),
-        #[prost(message, tag = "140")]
+        #[prost(message, tag="140")]
         PrGet(super::PrGet),
-        #[prost(message, tag = "141")]
+        #[prost(message, tag="141")]
         PrFiles(super::PrFiles),
-        #[prost(message, tag = "142")]
+        #[prost(message, tag="142")]
         PrChecks(super::PrChecks),
-        #[prost(message, tag = "143")]
+        #[prost(message, tag="143")]
         PrMerge(super::PrMerge),
-        #[prost(message, tag = "144")]
+        #[prost(message, tag="144")]
         ThreadDiff(super::ThreadDiff),
         /// daemon
-        #[prost(message, tag = "50")]
+        #[prost(message, tag="50")]
         PairJoin(super::PairJoin),
-        #[prost(message, tag = "51")]
+        #[prost(message, tag="51")]
         PairProve(super::PairProve),
-        #[prost(message, tag = "52")]
+        #[prost(message, tag="52")]
         DaemonHello(super::DaemonHello),
-        #[prost(message, tag = "53")]
+        #[prost(message, tag="53")]
         Heartbeat(super::Heartbeat),
-        #[prost(message, tag = "54")]
+        #[prost(message, tag="54")]
         RunAccept(super::RunAccept),
-        #[prost(message, tag = "55")]
+        #[prost(message, tag="55")]
         RunEvents(super::RunEvents),
-        #[prost(message, tag = "56")]
+        #[prost(message, tag="56")]
         RunFinish(super::RunFinish),
-        #[prost(message, tag = "57")]
+        #[prost(message, tag="57")]
         ScreenFrame(super::ScreenFrame),
-        #[prost(message, tag = "58")]
+        #[prost(message, tag="58")]
         LeaseGet(super::LeaseGet),
-        #[prost(message, tag = "59")]
+        #[prost(message, tag="59")]
         ApprovalAsk(super::ApprovalAsk),
-        #[prost(message, tag = "60")]
+        #[prost(message, tag="60")]
         UsageReport(super::UsageReport),
-        #[prost(message, tag = "61")]
+        #[prost(message, tag="61")]
         AgentTool(super::AgentToolCall),
-        #[prost(message, tag = "62")]
+        #[prost(message, tag="62")]
         GitCredentialGet(super::GitCredentialGet),
-        #[prost(message, tag = "63")]
+        #[prost(message, tag="63")]
         LoginReport(super::LoginReport),
-        #[prost(message, tag = "64")]
+        #[prost(message, tag="64")]
         CapabilityResult(super::CapabilityResult),
-        #[prost(message, tag = "65")]
+        #[prost(message, tag="65")]
         DesktopReport(super::DesktopReport),
-        #[prost(message, tag = "66")]
+        #[prost(message, tag="66")]
         ModelsReport(super::ModelsReport),
-        #[prost(message, tag = "68")]
+        #[prost(message, tag="68")]
         DiffReport(super::DiffReport),
-        #[prost(message, tag = "69")]
+        #[prost(message, tag="69")]
         EditorReport(super::EditorReport),
         /// coordinator
-        #[prost(message, tag = "80")]
+        #[prost(message, tag="80")]
         CoordHello(super::CoordHello),
-        #[prost(message, tag = "81")]
+        #[prost(message, tag="81")]
         WakeDone(super::WakeDone),
-        #[prost(message, tag = "82")]
+        #[prost(message, tag="82")]
         CoordTool(super::CoordToolCall),
-        #[prost(message, tag = "83")]
+        #[prost(message, tag="83")]
         CoordEvents(super::CoordEvents),
         /// relay: an app asks a project's computer (relay_call), and that computer answers the broker (relay_reply)
-        #[prost(message, tag = "150")]
+        #[prost(message, tag="150")]
         RelayCall(super::RelayCall),
-        #[prost(message, tag = "151")]
+        #[prost(message, tag="151")]
         RelayReply(super::RelayReply),
         /// a computer that holds projects' records speaks to the broker (see HostFrame)
-        #[prost(message, tag = "153")]
+        #[prost(message, tag="153")]
         HostFrame(super::HostFrame),
         /// backups, sealed for your recovery phrase
-        #[prost(message, tag = "154")]
+        #[prost(message, tag="154")]
         BackupKeySet(super::BackupKeySet),
-        #[prost(message, tag = "155")]
+        #[prost(message, tag="155")]
         BackupList(super::BackupList),
-        #[prost(message, tag = "156")]
+        #[prost(message, tag="156")]
         BackupBox(super::BackupBox),
-        #[prost(message, tag = "157")]
+        #[prost(message, tag="157")]
         BackupRestore(super::BackupRestore),
         /// the editor (VS Code) on one of your computers
-        #[prost(message, tag = "158")]
+        #[prost(message, tag="158")]
         EditorOpen(super::EditorOpen),
-        #[prost(message, tag = "159")]
+        #[prost(message, tag="159")]
         EditorClose(super::EditorClose),
     }
 }
 /// Response answers the Request with the same id.
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct Response {
-    #[prost(string, tag = "1")]
+    #[prost(string, tag="1")]
     pub id: ::prost::alloc::string::String,
-    #[prost(bool, tag = "2")]
+    #[prost(bool, tag="2")]
     pub ok: bool,
-    #[prost(message, optional, tag = "3")]
+    #[prost(message, optional, tag="3")]
     pub error: ::core::option::Option<ErrorInfo>,
-    #[prost(oneof = "response::Result", tags = "10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 70, 71, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 50, 51, 52, 53, 60, 61, 62, 63")]
+    #[prost(oneof="response::Result", tags="10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 70, 71, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 50, 51, 52, 53, 60, 61, 62, 63")]
     pub result: ::core::option::Option<response::Result>,
 }
 /// Nested message and enum types in `Response`.
 pub mod response {
     #[derive(Clone, PartialEq, ::prost::Oneof)]
     pub enum Result {
-        #[prost(message, tag = "10")]
+        #[prost(message, tag="10")]
         Done(super::Ok),
-        #[prost(message, tag = "11")]
+        #[prost(message, tag="11")]
         Project(super::ProjectResult),
-        #[prost(message, tag = "12")]
+        #[prost(message, tag="12")]
         Projects(super::Projects),
-        #[prost(message, tag = "13")]
+        #[prost(message, tag="13")]
         Threads(super::Threads),
-        #[prost(message, tag = "14")]
+        #[prost(message, tag="14")]
         ThreadDetail(super::ThreadDetail),
-        #[prost(message, tag = "15")]
+        #[prost(message, tag="15")]
         SetupCode(super::SetupCode),
-        #[prost(message, tag = "16")]
+        #[prost(message, tag="16")]
         Machines(super::Machines),
-        #[prost(message, tag = "17")]
+        #[prost(message, tag="17")]
         Approvals(super::Approvals),
-        #[prost(message, tag = "18")]
+        #[prost(message, tag="18")]
         Credentials(super::Credentials),
-        #[prost(message, tag = "19")]
+        #[prost(message, tag="19")]
         Usages(super::Usages),
-        #[prost(message, tag = "20")]
+        #[prost(message, tag="20")]
         Accepted(super::Accepted),
-        #[prost(message, tag = "21")]
+        #[prost(message, tag="21")]
         StreamEvents(super::StreamEvents),
-        #[prost(message, tag = "22")]
+        #[prost(message, tag="22")]
         Settings(super::Settings),
-        #[prost(message, tag = "23")]
+        #[prost(message, tag="23")]
         Repos(super::Repos),
-        #[prost(message, tag = "70")]
+        #[prost(message, tag="70")]
         Repositories(super::Repositories),
-        #[prost(message, tag = "71")]
+        #[prost(message, tag="71")]
         Integration(super::Integration),
-        #[prost(message, tag = "24")]
+        #[prost(message, tag="24")]
         Rules(super::Rules),
-        #[prost(message, tag = "25")]
+        #[prost(message, tag="25")]
         Agents(super::Agents),
-        #[prost(message, tag = "26")]
+        #[prost(message, tag="26")]
         Outputs(super::Outputs),
-        #[prost(message, tag = "27")]
+        #[prost(message, tag="27")]
         Schedules(super::Schedules),
-        #[prost(message, tag = "28")]
+        #[prost(message, tag="28")]
         ScheduleHistory(super::ScheduleHistory),
-        #[prost(message, tag = "29")]
+        #[prost(message, tag="29")]
         Schedule(super::Schedule),
-        #[prost(message, tag = "30")]
+        #[prost(message, tag="30")]
         PairResult(super::PairResult),
-        #[prost(message, tag = "31")]
+        #[prost(message, tag="31")]
         Hello(super::HelloResult),
-        #[prost(message, tag = "32")]
+        #[prost(message, tag="32")]
         RunEventsAck(super::RunEventsAck),
-        #[prost(message, tag = "33")]
+        #[prost(message, tag="33")]
         Lease(super::Lease),
-        #[prost(message, tag = "34")]
+        #[prost(message, tag="34")]
         ApprovalDecision(super::ApprovalDecision),
-        #[prost(message, tag = "35")]
+        #[prost(message, tag="35")]
         AgentToolResult(super::AgentToolResult),
-        #[prost(message, tag = "36")]
+        #[prost(message, tag="36")]
         GitCredential(super::GitCredential),
-        #[prost(message, tag = "37")]
+        #[prost(message, tag="37")]
         ScreenLive(super::ScreenLive),
-        #[prost(message, tag = "38")]
+        #[prost(message, tag="38")]
         NodeCalls(super::NodeCallList),
-        #[prost(message, tag = "39")]
+        #[prost(message, tag="39")]
         Files(super::Files),
-        #[prost(message, tag = "40")]
+        #[prost(message, tag="40")]
         FileSearch(super::FileSearchResult),
-        #[prost(message, tag = "41")]
+        #[prost(message, tag="41")]
         FileVersions(super::FileVersionList),
-        #[prost(message, tag = "42")]
+        #[prost(message, tag="42")]
         File(super::FileEntry),
-        #[prost(message, tag = "43")]
+        #[prost(message, tag="43")]
         Desktops(super::Desktops),
-        #[prost(message, tag = "44")]
+        #[prost(message, tag="44")]
         Desktop(super::Desktop),
-        #[prost(message, tag = "45")]
+        #[prost(message, tag="45")]
         Steps(super::Steps),
-        #[prost(message, tag = "46")]
+        #[prost(message, tag="46")]
         Questions(super::Questions),
-        #[prost(message, tag = "47")]
+        #[prost(message, tag="47")]
         Models(super::Models),
-        #[prost(message, tag = "50")]
+        #[prost(message, tag="50")]
         CoordToolResult(super::CoordToolResult),
-        #[prost(message, tag = "51")]
+        #[prost(message, tag="51")]
         PullRequest(super::PullRequest),
-        #[prost(message, tag = "52")]
+        #[prost(message, tag="52")]
         ChangedFiles(super::ChangedFiles),
-        #[prost(message, tag = "53")]
+        #[prost(message, tag="53")]
         CheckRuns(super::CheckRuns),
-        #[prost(message, tag = "60")]
+        #[prost(message, tag="60")]
         RelayResult(super::RelayResult),
-        #[prost(message, tag = "61")]
+        #[prost(message, tag="61")]
         Backups(super::Backups),
-        #[prost(message, tag = "62")]
+        #[prost(message, tag="62")]
         BoxKey(super::BoxKey),
-        #[prost(message, tag = "63")]
+        #[prost(message, tag="63")]
         EditorSession(super::EditorSession),
     }
 }
 /// Event is pushed without a request.
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct Event {
-    #[prost(oneof = "event::Kind", tags = "1, 2, 3, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 21, 20, 26, 30, 31, 34, 35, 36, 37")]
+    #[prost(oneof="event::Kind", tags="1, 2, 3, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 21, 20, 26, 30, 31, 34, 35, 36, 37")]
     pub kind: ::core::option::Option<event::Kind>,
 }
 /// Nested message and enum types in `Event`.
 pub mod event {
     #[derive(Clone, PartialEq, ::prost::Oneof)]
     pub enum Kind {
-        #[prost(message, tag = "1")]
+        #[prost(message, tag="1")]
         StreamEvent(super::StreamEvent),
-        #[prost(message, tag = "2")]
+        #[prost(message, tag="2")]
         ScreenFrame(super::ScreenFrame),
-        #[prost(message, tag = "3")]
+        #[prost(message, tag="3")]
         Challenge(super::Challenge),
-        #[prost(message, tag = "10")]
+        #[prost(message, tag="10")]
         RunAssigned(super::RunAssigned),
-        #[prost(message, tag = "11")]
+        #[prost(message, tag="11")]
         RunInput(super::RunInput),
-        #[prost(message, tag = "12")]
+        #[prost(message, tag="12")]
         RunCancel(super::RunCancel),
-        #[prost(message, tag = "13")]
+        #[prost(message, tag="13")]
         RunSetModel(super::RunSetModel),
-        #[prost(message, tag = "14")]
+        #[prost(message, tag="14")]
         ScreenWatch(super::ScreenWatch),
-        #[prost(message, tag = "15")]
+        #[prost(message, tag="15")]
         ScreenInput(super::ScreenInput),
-        #[prost(message, tag = "16")]
+        #[prost(message, tag="16")]
         RunPushBranch(super::RunPushBranch),
-        #[prost(message, tag = "17")]
+        #[prost(message, tag="17")]
         CapabilityRun(super::CapabilityRun),
-        #[prost(message, tag = "18")]
+        #[prost(message, tag="18")]
         DaemonUpdate(super::DaemonUpdate),
-        #[prost(message, tag = "19")]
+        #[prost(message, tag="19")]
         DesktopOpen(super::DesktopOpen),
-        #[prost(message, tag = "21")]
+        #[prost(message, tag="21")]
         DesktopClose(super::DesktopClose),
-        #[prost(message, tag = "20")]
+        #[prost(message, tag="20")]
         Wake(super::Wake),
-        #[prost(message, tag = "26")]
+        #[prost(message, tag="26")]
         ModelsProbe(super::ModelsProbe),
-        #[prost(message, tag = "30")]
+        #[prost(message, tag="30")]
         DiffGet(super::DiffGet),
-        #[prost(message, tag = "31")]
+        #[prost(message, tag="31")]
         RelayRequest(super::RelayRequest),
-        #[prost(message, tag = "34")]
+        #[prost(message, tag="34")]
         HostFrame(super::HostFrame),
-        #[prost(message, tag = "35")]
+        #[prost(message, tag="35")]
         EditorStart(super::EditorStart),
-        #[prost(message, tag = "36")]
+        #[prost(message, tag="36")]
         EditorDial(super::EditorDial),
-        #[prost(message, tag = "37")]
+        #[prost(message, tag="37")]
         EditorStop(super::EditorStop),
     }
 }
@@ -4035,15 +4035,15 @@ pub mod event {
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct ErrorInfo {
     /// bad_request | unauthorized | forbidden | not_found | conflict | unavailable | internal
-    #[prost(string, tag = "1")]
+    #[prost(string, tag="1")]
     pub code: ::prost::alloc::string::String,
-    #[prost(string, tag = "2")]
+    #[prost(string, tag="2")]
     pub message: ::prost::alloc::string::String,
     /// Why exactly, for refusals the apps word themselves (e.g. depth or per_thread when a thread can't start another).
-    #[prost(string, tag = "3")]
+    #[prost(string, tag="3")]
     pub reason: ::prost::alloc::string::String,
     /// The numbers behind the refusal, e.g. {open: 8, limit: 8}.
-    #[prost(map = "string, int32", tag = "4")]
+    #[prost(map="string, int32", tag="4")]
     pub counts: ::std::collections::HashMap<::prost::alloc::string::String, i32>,
 }
 // Subscribing to streams, and the plain results.
@@ -4051,24 +4051,24 @@ pub struct ErrorInfo {
 /// StreamCursor resumes one stream after since_seq (0 = from the start or the last snapshot).
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct StreamCursor {
-    #[prost(string, tag = "1")]
+    #[prost(string, tag="1")]
     pub stream: ::prost::alloc::string::String,
-    #[prost(uint64, tag = "2")]
+    #[prost(uint64, tag="2")]
     pub since_seq: u64,
 }
 /// Subscribe replays each stream to its head, then streams live.
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct Subscribe {
-    #[prost(message, repeated, tag = "1")]
+    #[prost(message, repeated, tag="1")]
     pub streams: ::prost::alloc::vec::Vec<StreamCursor>,
     /// full | summary
-    #[prost(string, tag = "2")]
+    #[prost(string, tag="2")]
     pub detail: ::prost::alloc::string::String,
 }
 /// Unsubscribe stops streams.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct Unsubscribe {
-    #[prost(string, repeated, tag = "1")]
+    #[prost(string, repeated, tag="1")]
     pub streams: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
 }
 /// Ok is an empty success.
@@ -4078,13 +4078,13 @@ pub struct Ok {
 /// Accepted acknowledges a message with its event id.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct Accepted {
-    #[prost(string, tag = "1")]
+    #[prost(string, tag="1")]
     pub id: ::prost::alloc::string::String,
 }
 /// StreamEvents is a replay or history page.
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct StreamEvents {
-    #[prost(message, repeated, tag = "1")]
+    #[prost(message, repeated, tag="1")]
     pub events: ::prost::alloc::vec::Vec<StreamEvent>,
 }
 include!("protocol.v1.serde.rs");

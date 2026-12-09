@@ -290,12 +290,7 @@ func TestPullRequestPagesAndPermissions(t *testing.T) {
 		t.Fatalf("checks %+v", cs)
 	}
 
-	// On production the app confirms with the passkey first.
-	s.app.Do(&pb.Request_ProjectUpdate{ProjectUpdate: &pb.ProjectUpdate{Id: s.pr.Id, Name: "Web", Repos: s.pr.Repos, Env: "prod"}})
-	if _, err := merge(s.app, s.pr.Id, 1, "w1"); err == nil || !strings.Contains(fmt.Sprint(err), "passkey") {
-		t.Fatalf("merged production without the passkey: %v", err)
-	}
-	kit.StepUp(t, s.br)
+	// A merge needs no passkey.
 	if p, err := merge(s.app, s.pr.Id, 1, "w1"); err != nil || p.State != "merged" {
 		t.Fatalf("merge: %+v %v", p, err)
 	}

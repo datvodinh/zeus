@@ -118,7 +118,7 @@ struct ApprovalScreen: View {
                 : a.action == "pair"
                     ? "New machine"
                     : a.projectName.isEmpty ? "Approval" : a.projectName
-        let label = "\(a.env == "prod" ? "Production" : Fmt.env(a.env.isEmpty ? "dev" : a.env)) \u{00B7} \(kind)"
+        let label = kind
         let machineName = client.fleet().machines.first { $0.id == a.machine }?.name ?? a.machine
         let what = a.isNode ? (a.write ? "Write" : "Read") : (a.amount != nil ? a.actionText : a.consequence)
         VStack(alignment: .leading, spacing: 0) {
@@ -184,7 +184,7 @@ struct ApprovalScreen: View {
     }
 
     private func offerWhy(_ a: ApprovalVm) -> Bool {
-        a.env == "prod" || ["schedule", "pair", "secret", "push_branch"].contains(a.action) || (a.isNode && a.write)
+        ["schedule", "pair", "secret", "push_branch"].contains(a.action) || (a.isNode && a.write)
     }
 
     /// The quiet text button under Deny and Approve: Ask Why.
@@ -192,7 +192,7 @@ struct ApprovalScreen: View {
     private func quiet(_ a: ApprovalVm) -> some View {
         if a.status == "pending", !Held.shared.ids.contains(a.id), a.action != "peer_message" {
             HStack(spacing: 24) {
-                if offerWhy(a), a.env != "prod" {
+                if offerWhy(a) {
                     Button("Ask Why") { Task { await askWhy(a) } }.accessibilityIdentifier("ask-why")
                 }
             }
@@ -232,14 +232,7 @@ struct ApprovalScreen: View {
                         .buttonStyle(.pillLarge)
                         .frame(maxWidth: wide ? 140 : .infinity)
                         .accessibilityIdentifier("deny")
-                    Button {
-                        Task { await approve(a) }
-                    } label: {
-                        HStack(spacing: 7) {
-                            if Decide.faceID(a, model: model) { Image(systemName: "faceid") }
-                            Text("Approve")
-                        }
-                    }
+                    Button("Approve") { approve(a) }
                     .buttonStyle(.approveLarge)
                     .frame(maxWidth: wide ? 240 : .infinity)
                     .keyboardShortcut(.return, modifiers: .command)
@@ -250,12 +243,9 @@ struct ApprovalScreen: View {
         }
     }
 
-    private func approve(_ a: ApprovalVm) async {
+    private func approve(_ a: ApprovalVm) {
         error = ""
-        if let e = await Decide.approve(a, model: model) {
-            error = e
-            return
-        }
+        Decide.approve(a, model: model)
         done(a.id)
     }
 

@@ -1,50 +1,26 @@
 import { coordinator, worker } from "../support/scenarios.ts";
 import { expect, openDetails, startThread, test, threadMenu } from "../support/stack.ts";
 
-test("Defaults by environment: Ask every step on Dev asks even for work inside the thread's folder", async ({
-  app,
-  broker,
-}) => {
+test("Agents: Ask every step asks even for work inside the thread's folder", async ({ app, broker }) => {
   const p = await broker.project("Billing web");
   await broker.coordinator(coordinator);
   await broker.machine("linux-02", worker);
   await app.goto(`${broker.url}/settings/approvals`);
-  await app.getByRole("combobox", { name: "dev", exact: true }).selectOption("ask_every");
+  await app.getByTestId("agent-mode").selectOption("ask_every");
   // The save is on its way when the option is chosen: a reload at once could cut it off, so wait until the broker
   // has it.
   await expect
     .poll(async () => {
-      const st = await broker.do<{ settings: { envDefaults?: Record<string, string> } }>({ settingsGet: {} });
-      return st.settings.envDefaults?.dev;
+      const st = await broker.do<{ settings: { agentMode?: string } }>({ settingsGet: {} });
+      return st.settings.agentMode;
     })
     .toBe("ask_every");
   await app.reload();
-  await expect(app.getByRole("combobox", { name: "dev", exact: true })).toHaveValue("ask_every");
+  await expect(app.getByTestId("agent-mode")).toHaveValue("ask_every");
   await startThread(app, broker, p, "start: fix the button");
   await expect(app.getByTestId("pane").getByTestId("question")).toContainText("echo '2 failed, 38 passed'");
   await app.goto(`${broker.url}/inbox`);
   await expect(app.getByTestId("inbox-question").first()).toContainText("echo '2 failed, 38 passed'");
-});
-
-test("Approve production with Hold: no passkey needed", async ({ app, broker }) => {
-  const p = await broker.project("Payments", { env: "prod" });
-  await broker.coordinator(coordinator);
-  await broker.machine("prod-01", worker, "prod");
-  await app.goto(`${broker.url}/settings/approvals`);
-  await app.getByTestId("approve-prod-with").selectOption("hold");
-  await expect(app.getByTestId("approve-prod-with")).toHaveValue("hold");
-  await startThread(app, broker, p, "start: push to prod");
-  await app.goto(`${broker.url}/inbox`);
-  await app.getByTestId("inbox-row").first().click();
-  const hold = app.getByTestId("hold-to-approve");
-  const box = await hold.boundingBox();
-  if (!box) throw new Error("no hold button");
-  await app.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
-  await app.mouse.down();
-  await app.waitForTimeout(1100);
-  await app.mouse.up();
-  await expect(app.getByTestId("approve-error")).toHaveCount(0);
-  await expect(app.getByTestId("inbox-badge")).toHaveCount(0, { timeout: 15_000 });
 });
 
 test("Threads at once per subscription: the next thread waits until one stops", async ({ app, broker }) => {

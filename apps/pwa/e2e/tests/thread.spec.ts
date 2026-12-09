@@ -7,7 +7,7 @@ test("thread: checklist, collapsed tools that open to output and diff, outputs, 
 }) => {
   const p = await broker.project("Billing web");
   await broker.coordinator(coordinator);
-  await broker.machine("linux-02", worker, "dev", [], false, [], ["claude-code", "computer-use", "codex"]);
+  await broker.machine("linux-02", worker, [], false, [], ["claude-code", "computer-use", "codex"]);
   await startThread(app, broker, p, "start: fix Safari checkout");
 
   const pin = app.getByTestId("checklist");

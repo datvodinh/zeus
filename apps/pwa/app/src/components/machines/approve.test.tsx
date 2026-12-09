@@ -12,9 +12,7 @@ import { PairStatus } from "./PairStatus.tsx";
 
 function approve(over: Partial<Approve> = {}): Approve {
   return {
-    machine: { id: "m1", name: "Studio", os: "darwin", arch: "arm64", harnesses: [], env: "dev" },
-    env: "dev",
-    setEnv: vi.fn(),
+    machine: { id: "m1", name: "Studio", os: "darwin", arch: "arm64", harnesses: [] },
     offered: ["claude-code", "codex", "my-agent"],
     on: ["claude-code"],
     toggle: vi.fn(),
@@ -63,7 +61,7 @@ describe("ApproveGroups", () => {
     const page = screen.getByTestId("approve-machine");
     expect(page.querySelector(".askcell")?.textContent).toBe("StudiomacOS · arm64");
     expect(screen.getByTestId("approve-agents").textContent).toContain("1 of 3");
-    expect(screen.getByRole("tab", { name: "Dev" }).getAttribute("aria-selected")).toBe("true");
+    expect(screen.queryByRole("tab")).toBeNull();
   });
 
   test("an agent switched on that the computer does not offer is not counted", () => {
@@ -71,27 +69,18 @@ describe("ApproveGroups", () => {
     expect(screen.getByTestId("approve-agents").textContent).toContain("1 of 3");
   });
 
-  test("the environment, the threads switch and the agents row report what was chosen", async () => {
-    const a = approve({ env: "staging" });
+  test("the threads switch and the agents row report what was chosen", async () => {
+    const a = approve();
     render(<ApproveGroups approve={a} />);
-    expect(screen.getByRole("tab", { name: "Staging" }).getAttribute("aria-selected")).toBe("true");
-    await userEvent.click(screen.getByRole("tab", { name: "Prod" }));
-    expect(a.setEnv).toHaveBeenCalledWith("prod");
     await userEvent.click(screen.getByRole("switch", { name: "Runs Threads" }));
     expect(a.setThreads).toHaveBeenCalledWith(false);
     await userEvent.click(screen.getByTestId("approve-agents"));
     expect(a.setAgents).toHaveBeenCalledWith(true);
   });
 
-  test("an environment the app does not know shows Dev", () => {
-    render(<ApproveGroups approve={approve({ env: "qa" })} />);
-    expect(screen.getByRole("tab", { name: "Dev" }).getAttribute("aria-selected")).toBe("true");
-  });
-
-  test("a computer that runs coordinators only cannot have its environment or agents touched", () => {
+  test("a computer that runs coordinators only cannot have its agents touched", () => {
     render(<ApproveGroups approve={approve({ threads: false })} />);
-    const [, seg, agents] = [...screen.getByTestId("approve-machine").children] as HTMLElement[];
-    expect(seg?.style.pointerEvents).toBe("none");
+    const [, agents] = [...screen.getByTestId("approve-machine").children] as HTMLElement[];
     expect(agents?.style.pointerEvents).toBe("none");
     expect(agents?.contains(screen.getByTestId("approve-agents"))).toBe(true);
   });

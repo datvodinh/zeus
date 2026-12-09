@@ -36,9 +36,7 @@ public nonisolated struct Protocol_V1_ProjectCreate: Sendable {
 
   public var machines: [String] = []
 
-  public var env: String = String()
-
-  /// Which threads a thread can see: tree | env (default) | project.
+  /// Which threads a thread can see: tree | project (the default).
   public var sessionVisibility: String = String()
 
   /// Optional appearance keys from design/icons.json; unknown keys are refused.
@@ -80,8 +78,6 @@ public nonisolated struct Protocol_V1_ProjectUpdate: Sendable {
   public var repos: [String] = []
 
   public var machines: [String] = []
-
-  public var env: String = String()
 
   public var sessionVisibility: String = String()
 
@@ -389,7 +385,7 @@ fileprivate nonisolated let _protobuf_package = "protocol.v1"
 
 nonisolated extension Protocol_V1_ProjectCreate: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".ProjectCreate"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}name\0\u{1}instructions\0\u{1}repos\0\u{1}machines\0\u{1}env\0\u{3}session_visibility\0\u{1}icon\0\u{1}color\0\u{1}avatar\0\u{3}coordinator_machine\0\u{1}repository\0\u{3}make_repository\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}name\0\u{1}instructions\0\u{1}repos\0\u{1}machines\0\u{4}\u{2}session_visibility\0\u{1}icon\0\u{1}color\0\u{1}avatar\0\u{3}coordinator_machine\0\u{1}repository\0\u{3}make_repository\0\u{b}env\0\u{c}\u{5}\u{1}")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -401,7 +397,6 @@ nonisolated extension Protocol_V1_ProjectCreate: SwiftProtobuf.Message, SwiftPro
       case 2: try { try decoder.decodeSingularStringField(value: &self.instructions) }()
       case 3: try { try decoder.decodeRepeatedStringField(value: &self.repos) }()
       case 4: try { try decoder.decodeRepeatedStringField(value: &self.machines) }()
-      case 5: try { try decoder.decodeSingularStringField(value: &self.env) }()
       case 6: try { try decoder.decodeSingularStringField(value: &self.sessionVisibility) }()
       case 7: try { try decoder.decodeSingularStringField(value: &self.icon) }()
       case 8: try { try decoder.decodeSingularStringField(value: &self.color) }()
@@ -426,9 +421,6 @@ nonisolated extension Protocol_V1_ProjectCreate: SwiftProtobuf.Message, SwiftPro
     }
     if !self.machines.isEmpty {
       try visitor.visitRepeatedStringField(value: self.machines, fieldNumber: 4)
-    }
-    if !self.env.isEmpty {
-      try visitor.visitSingularStringField(value: self.env, fieldNumber: 5)
     }
     if !self.sessionVisibility.isEmpty {
       try visitor.visitSingularStringField(value: self.sessionVisibility, fieldNumber: 6)
@@ -459,7 +451,6 @@ nonisolated extension Protocol_V1_ProjectCreate: SwiftProtobuf.Message, SwiftPro
     if lhs.instructions != rhs.instructions {return false}
     if lhs.repos != rhs.repos {return false}
     if lhs.machines != rhs.machines {return false}
-    if lhs.env != rhs.env {return false}
     if lhs.sessionVisibility != rhs.sessionVisibility {return false}
     if lhs.icon != rhs.icon {return false}
     if lhs.color != rhs.color {return false}
@@ -474,7 +465,7 @@ nonisolated extension Protocol_V1_ProjectCreate: SwiftProtobuf.Message, SwiftPro
 
 nonisolated extension Protocol_V1_ProjectUpdate: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".ProjectUpdate"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}id\0\u{1}name\0\u{1}instructions\0\u{1}repos\0\u{1}machines\0\u{1}env\0\u{3}session_visibility\0\u{1}icon\0\u{1}color\0\u{1}avatar\0\u{3}coordinator_machine\0\u{3}coordinator_standby\0\u{1}repository\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}id\0\u{1}name\0\u{1}instructions\0\u{1}repos\0\u{1}machines\0\u{4}\u{2}session_visibility\0\u{1}icon\0\u{1}color\0\u{1}avatar\0\u{3}coordinator_machine\0\u{3}coordinator_standby\0\u{1}repository\0\u{b}env\0\u{c}\u{6}\u{1}")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -487,7 +478,6 @@ nonisolated extension Protocol_V1_ProjectUpdate: SwiftProtobuf.Message, SwiftPro
       case 3: try { try decoder.decodeSingularStringField(value: &self.instructions) }()
       case 4: try { try decoder.decodeRepeatedStringField(value: &self.repos) }()
       case 5: try { try decoder.decodeRepeatedStringField(value: &self.machines) }()
-      case 6: try { try decoder.decodeSingularStringField(value: &self.env) }()
       case 7: try { try decoder.decodeSingularStringField(value: &self.sessionVisibility) }()
       case 8: try { try decoder.decodeSingularStringField(value: &self.icon) }()
       case 9: try { try decoder.decodeSingularStringField(value: &self.color) }()
@@ -515,9 +505,6 @@ nonisolated extension Protocol_V1_ProjectUpdate: SwiftProtobuf.Message, SwiftPro
     }
     if !self.machines.isEmpty {
       try visitor.visitRepeatedStringField(value: self.machines, fieldNumber: 5)
-    }
-    if !self.env.isEmpty {
-      try visitor.visitSingularStringField(value: self.env, fieldNumber: 6)
     }
     if !self.sessionVisibility.isEmpty {
       try visitor.visitSingularStringField(value: self.sessionVisibility, fieldNumber: 7)
@@ -549,7 +536,6 @@ nonisolated extension Protocol_V1_ProjectUpdate: SwiftProtobuf.Message, SwiftPro
     if lhs.instructions != rhs.instructions {return false}
     if lhs.repos != rhs.repos {return false}
     if lhs.machines != rhs.machines {return false}
-    if lhs.env != rhs.env {return false}
     if lhs.sessionVisibility != rhs.sessionVisibility {return false}
     if lhs.icon != rhs.icon {return false}
     if lhs.color != rhs.color {return false}

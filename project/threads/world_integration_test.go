@@ -126,7 +126,7 @@ func (l *link) cancels() []*pb.RunCancel {
 func (w *world) machine(id string, facts computers.Facts) store.Machine {
 	w.t.Helper()
 	b, _ := json.Marshal(facts)
-	if _, err := w.q.CreateMachine(w.ctx, store.CreateMachineParams{ID: id, Name: "name-" + id, Role: "code", Env: "dev", Os: "linux", Arch: "arm64", Facts: b, PublicKey: []byte("key-" + id)}); err != nil {
+	if _, err := w.q.CreateMachine(w.ctx, store.CreateMachineParams{ID: id, Name: "name-" + id, Role: "code", Os: "linux", Arch: "arm64", Facts: b, PublicKey: []byte("key-" + id)}); err != nil {
 		w.t.Fatalf("create machine: %v", err)
 	}
 	m, err := w.q.SetMachineStatus(w.ctx, store.SetMachineStatusParams{ID: id, Status: "approved"})
@@ -224,7 +224,7 @@ func codeOf(t *testing.T, err error) string {
 
 type leases struct{}
 
-func (leases) Named(context.Context, string, string, string) (string, error) {
+func (leases) Named(context.Context, string, string) (string, error) {
 	return "", errors.New("no such secret")
 }
 
@@ -234,7 +234,7 @@ func (logins) CoordinatorReport(context.Context, *pb.LoginReport) {}
 
 type credentials struct{}
 
-func (credentials) RecordLease(context.Context, string, string, string, store.Run, time.Time) {}
+func (credentials) RecordLease(context.Context, string, string, store.Run, time.Time) {}
 
 func (credentials) LeaseSecrets(_ context.Context, _ *computers.Machine, _ store.Run, secrets []string, l *pb.Lease) {
 	for _, s := range secrets {
@@ -242,7 +242,7 @@ func (credentials) LeaseSecrets(_ context.Context, _ *computers.Machine, _ store
 	}
 }
 
-func (credentials) Scopes(context.Context, string) []store.ListCredentialsForEnvRow { return nil }
+func (credentials) Scopes(context.Context) []store.ListRunCredentialsRow { return nil }
 
 func (credentials) Connections(context.Context) []*pb.CredentialInfo { return nil }
 

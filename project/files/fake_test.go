@@ -9,7 +9,6 @@ import (
 	"time"
 
 	"example.com/app/shared/common/wire"
-	"example.com/app/shared/db/gen/store"
 	pb "example.com/app/shared/gen/protocolv1"
 )
 
@@ -28,7 +27,6 @@ type fakeHost struct {
 	machine string
 	code    int
 	why     string
-	hidden  map[string]bool
 }
 
 func (h *fakeHost) Emit(_ context.Context, stream string, ev *pb.StreamEvent) *pb.StreamEvent {
@@ -45,8 +43,6 @@ func (h *fakeHost) Audit(_ context.Context, actor, action string, detail any) {
 }
 
 func (h *fakeHost) TimeZone(context.Context) *time.Location { return time.UTC }
-
-func (h *fakeHost) MemoryVisible(e store.MemoryEntry, _ *store.Thread) bool { return !h.hidden[e.ID] }
 
 func (h *fakeHost) CertMachine(*http.Request) (string, int, string) { return h.machine, h.code, h.why }
 

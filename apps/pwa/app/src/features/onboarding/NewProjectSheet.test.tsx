@@ -114,7 +114,6 @@ describe("NewProjectSheet", () => {
       repository: "acme/pricing-study",
       makeRepository: false,
       machines: [],
-      env: "dev",
       coordinatorMachine: "m1",
     });
     expect(sent.avatar).toMatch(/^[a-z]+-1$/);

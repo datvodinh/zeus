@@ -89,8 +89,8 @@ func (h gatewayHost) SetHostScreen(ctx context.Context, who auth.Identity, id st
 	return h.mirrored(ctx, h.s.setHostScreen(ctx, who, id, screen, agents))
 }
 
-func (h gatewayHost) ScopeMachine(ctx context.Context, who auth.Identity, id, env string, harnesses []string, hostScripts *bool) error {
-	return h.mirrored(ctx, h.s.machines.Scope(ctx, who.UserID, id, env, harnesses, hostScripts))
+func (h gatewayHost) ScopeMachine(ctx context.Context, who auth.Identity, id string, harnesses []string, hostScripts *bool) error {
+	return h.mirrored(ctx, h.s.machines.Scope(ctx, who.UserID, id, harnesses, hostScripts))
 }
 
 func (h gatewayHost) DecideMachine(ctx context.Context, who auth.Identity, id, decision string) error {
@@ -154,7 +154,7 @@ func (h gatewayHost) EditorOpen(ctx context.Context, who auth.Identity, req *pb.
 	if err != nil || m.Status != "approved" {
 		return nil, wire.Errf("not_found", "no such machine")
 	}
-	t := editor.Target{ID: m.ID, Env: m.Env, Offers: factsOf(m).Editor}
+	t := editor.Target{ID: m.ID, Offers: factsOf(m).Editor}
 	if d := s.online.Get(m.ID); d != nil {
 		t.Link = d.Conn
 	}

@@ -55,16 +55,15 @@ test("an empty folder says so once the list has loaded", async () => {
   expect((await screen.findByTestId("files-empty")).textContent).toBe("No files here yet");
 });
 
-test("only an approved, online, non-production worker with an editor is offered for VS Code", async () => {
+test("only an approved, online worker with an editor is offered for VS Code", async () => {
   const c = client().on("machineList", () => ({
     case: "machines",
     value: {
       machines: [
-        { id: "m1", name: "Studio", editor: true, online: true, status: "approved", env: "dev" },
-        { id: "m2", name: "Prod", editor: true, online: true, status: "approved", env: "prod" },
-        { id: "m3", name: "Asleep", editor: true, online: false, status: "approved", env: "dev" },
-        { id: "m4", name: "Waiting", editor: true, online: true, status: "pending", env: "dev" },
-        { id: "m5", name: "Plain", editor: false, online: true, status: "approved", env: "dev" },
+        { id: "m1", name: "Studio", editor: true, online: true, status: "approved" },
+        { id: "m3", name: "Asleep", editor: true, online: false, status: "approved" },
+        { id: "m4", name: "Waiting", editor: true, online: true, status: "pending" },
+        { id: "m5", name: "Plain", editor: false, online: true, status: "approved" },
       ],
     },
   }));

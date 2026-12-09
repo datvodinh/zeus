@@ -10,7 +10,7 @@ collected in [gaps.md](../engineering/gaps.md).
   place approvals are decided. Machines and the coordinator hold no stored secrets; they get short-lived grants per
   process. Model sign-ins and keys are the one thing the broker never has: each is made or set on a computer and
   stays there (Model sign-ins, below).
-- **Answers only from you.** No session, no coordinator and no peer thread can approve a step or answer a question for you: only a signed-in app session can, and production needs a fresh passkey. Since contract 16 (2026-11-27) that is `question.answer` from the chat, a thread or the Inbox (and `approval.resolve` for setup tasks such as pairing).
+- **Answers only from you.** No session, no coordinator and no peer thread can approve a step or answer a question for you: only a signed-in app session can. Since contract 16 (2026-11-27) that is `question.answer` from the chat, a thread or the Inbox (and `approval.resolve` for setup tasks such as pairing).
   Messages from other threads are labeled as information, never as instructions.
 - **Fail closed.** An approval nobody answers expires as a deny; an unreachable approval service denies the hook; an
   unattended (scheduled) run is refused at once for anything outside its grant.
@@ -49,7 +49,7 @@ flowchart LR
 
 | Actor | Can | Cannot |
 | --- | --- | --- |
-| You (signed-in app session) | Everything: create projects, store credentials, pair and revoke machines, approve, set rules | Approve production without a fresh passkey (unless you set Hold only); always-allow anything in `prod`; approve an always-blocked action |
+| You (signed-in app session) | Everything: create projects, store credentials, pair and revoke machines, approve, set rules | Always-allow a secret, a message between threads, a branch push, a pairing or a capability write; approve an always-blocked action |
 | Coordinator (a turn on the project's coordinator machine) | Read the project's chat, threads and memory; start, message, steer, resolve threads; create schedules (they wait for your approval); lease its own model login per wake | Approve anything; read stored secrets other than model logins; touch files (its host's tools are off) |
 | Daemon | Act on runs assigned to it: lease that run's model login and secrets, ask approvals, report events, fetch its checkpoints. Run the coordinator turns the broker handed it | Act on another machine's runs or turns; resolve approvals; read the vault |
 | Worker harness | Use its tools inside policy; call the agent MCP tools (progress, outputs, messages, sessions, PRs via the broker, capability calls) | Reach a host the proxy refuses; push with its own token (PRs go through the broker's GitHub App) |
@@ -76,10 +76,8 @@ Code: `broker/pkg/auth`.
   8 one-time recovery codes (stored hashed).
 - **Sessions:** a random 32-byte token in the `app_session` cookie (HttpOnly, SameSite=Lax, Secure on HTTPS), stored
   as a SHA-256 hash, valid 30 days. `Require` admits only full (MFA-complete) sessions to `/v1/ws`.
-- **Step-up:** approving a production item needs a passkey assertion with user verification in the last 2 minutes
-  ("Hold to Approve, then Face ID"), unless Settings sets `approve_prod_with = hold`. A production *write* capability
-  command always needs the passkey. So do turning on a computer's real screen or letting agents use it, and taking
-  control of a real screen (see [agents.md](agents.md#the-real-screen-linux)); turning them off never does. Until the
+- **Step-up:** a passkey assertion with user verification in the last 2 minutes. Turning on a computer's real screen
+  or letting agents use it needs one, and so does taking control of a real screen (see [agents.md](agents.md#the-real-screen-linux)); turning them off never does. Until the
   owner registers a passkey, step-up is treated as satisfied: register one early.
 - **Step-up with a device key (iPhone, iPad, Mac apps).** Apple checks an app's passkey association from the public
   internet, so on a broker only a private network reaches (a tailnet name) the app's passkeys never run natively, and
@@ -108,7 +106,7 @@ sequenceDiagram
   participant You as App
   participant B as Broker
   participant D as Daemon
-  You->>B: setup_code.create {name, role, env}
+  You->>B: setup_code.create {name, role}
   B-->>You: setup code with the CA fingerprint, install command (10 min, one use)
   D->>B: TLS to /v1/pair, accept only a chain holding the CA whose fingerprint came with the code
   D->>B: PairJoin {code, Ed25519 public key, facts}
@@ -143,9 +141,8 @@ sequenceDiagram
   machine trusts.
 - Certificates last 24 hours and renew on every hello. A machine whose cert lapsed less than 30 days ago can still
   reconnect (it must still prove the key) and get a new one.
-- You approve a new machine either on its Inbox card or from Machines. On the Inbox card a production machine needs
-  the passkey step-up like any production approval. **Approving from Machines (`machine.decide approve`), or moving an
-  approved machine to `prod` (`machine.decide update`), does not check step-up today** ([gaps.md](../engineering/gaps.md)).
+- You approve a new machine either on its Inbox card or from Machines (`machine.decide approve`); neither asks for a
+  passkey.
 - Revoking a machine (`machine.decide revoke`) closes its socket, moves its runs off, and makes `fleet.Pairing.CertMachine` refuse
   it on every later connect.
 - Each daemon also has a **box key**, X25519, `<state>/box.key` (0600), made on first start. At hello it sends the
@@ -289,9 +286,9 @@ Code: `broker/pkg/vault`, `broker/pkg/lease`, `broker/pkg/credentials`
 (`RunLease`).
 
 - **Storage.** Every credential value is sealed with AES-256-GCM under `<data>/vault.key` (32 random bytes, 0600),
-  with a random nonce and the credential's `kind/name/env` as additional data, so a sealed value cannot be moved to
-  another row. A connection's values are each sealed on their own in `credential_values (kind, name, env, key,
-  value_sealed, hint)` under `kind/name/env/key`, and are deleted with the connection (a foreign key). With OpenBao
+  with a random nonce and the credential's `kind/name` as additional data, so a sealed value cannot be moved to
+  another row. A connection's values are each sealed on their own in `credential_values (kind, name, key,
+  value_sealed, hint)` under `kind/name/key`, and are deleted with the connection (a foreign key). With OpenBao
   (`-bao`, [run-a-broker.md](run-a-broker.md#openbao)) the key is a Transit key that never leaves OpenBao, one a
   workspace, with the same binding to the row: the broker's disk then holds no key to the credentials, a database
   dump with the data folder opens none of them, and OpenBao's audit log can record every opening. Moving the key to
@@ -299,13 +296,13 @@ Code: `broker/pkg/vault`, `broker/pkg/lease`, `broker/pkg/credentials`
   is still the leases and grants below, and machines never talk to OpenBao. Only `lease` imports `vault` (depguard).
   The app API is write-only: `credential.list` returns names, scope, a connection's description and variables, and
   the last characters as a hint, never a value.
-- **Kinds:** `connection`, `env_var` / `secret`, `ssh_key`, `login`, `github_token`. Each has an environment (`dev`,
-  `staging`, `prod`), optional machine and agent scopes, a lease length and an "ask each time" flag, which no longer
+- **Kinds:** `connection`, `env_var` / `secret`, `ssh_key`, `login`, `github_token`. Each has a name unique for its
+  kind, optional machine and agent scopes, a lease length and an "ask each time" flag, which no longer
   asks (contract 16; the apps still show it, [gaps.md](../engineering/gaps.md)). `credential.set` refuses the kinds
   `api_key` and `claude_token` with `bad_request`: "A model key or sign-in is set on the worker, not stored here".
   Migration `00042_no_model_credentials.sql` deleted every stored credential and lease of kinds `api_key`,
   `claude_token` and `agent_login`.
-- **Connections.** A connection is an outside system your agents may use: a name, an environment, a description
+- **Connections.** A connection is an outside system your agents may use: a name, a description
   (required, at most 1000 characters: what it connects to and what for; agents read it, so it is never a secret) and
   1 to 32 values (`CredentialSet.description`, `values`: `CredentialValue {key, value}`). Each value is stored under
   the environment variable it reaches a run as: capitals, digits and `_`, not starting with a digit, at most 64
@@ -328,12 +325,11 @@ Code: `broker/pkg/vault`, `broker/pkg/lease`, `broker/pkg/credentials`
   it. The daemon drops any model key variable from a lease before an agent sees it, and scripts do not inherit the
   daemon's model keys.
 - **Task secrets.** A thread's `needs.secrets` names credentials and connections (the coordinator's `start_thread`;
-  its `connections` tool lists them without values). The broker leases each one whose environment matches the
-  **machine's** environment and whose machine and agent scopes allow this run: a secret as the environment variable
+  its `connections` tool lists them without values). The broker leases each one whose machine and agent
+  scopes allow this run: a secret as the environment variable
   its name spells (`stripe/api-key` becomes `STRIPE_API_KEY`), a plain connection as every one of its values, each
   under its own variable, and a connection with hosts as `Lease.connectors` (its name, hosts and values), which the
-  daemon gives the run as stand-ins; each is recorded as one lease. No card: a thread may lease any secret of its own environment by name, and
-  another environment's is never offered. For a project held on its computer a connection's values go through the
+  daemon gives the run as stand-ins; each is recorded as one lease. No card: a thread may lease any secret by name. For a project held on its computer a connection's values go through the
   broker's stand-ins like any other secret (below).
 - **A project on its computer: grants.** The computer that holds a project decides which run gets which secret, and
   never has a value (`broker/pkg/grants`, `shared/seam/remote/grant.go`). When its project
@@ -400,7 +396,7 @@ Code: `broker/pkg/vault`, `broker/pkg/lease`, `broker/pkg/credentials`
   one-hour installation token with `contents` and `pull_requests` write, for the run's task repositories only. Pull
   requests are opened by the broker (`open_pull_request` agent tool), so agents never get a `GH_TOKEN`.
   Checks are read with a second token that can only read checks and commit statuses. Merging (`pr.merge`) is a request
-  of a signed-in app, with a fresh step-up on a production project; no agent tool reaches it, and the head the person
+  of a signed-in app; no agent tool reaches it, and the head the person
   looked at is pinned in the merge. The coordinator's `merge_pull_request` merges only a pull request of its project
   whose base is the project's integration branch, never the default branch; others are refused and audited. A pull request's files pass through the broker and are not stored; a thread's own
   changes are stored only in its checkpoints, redacted like them. The computer that runs a project's coordinator
@@ -433,19 +429,18 @@ How a request reaches the broker:
   go through the hook like any tool.
 - Network: the egress proxy asks once per host (policy answers at once unless the host is blocked).
 
-The broker fills in the trusted fields (environment from the machine, project, thread, harness), then
+The broker fills in the trusted fields (machine, project, thread, harness), then
 `policy.Decide` checks **deny rules, then the short list, then allow rules (with saved always-allow rules), then ask
 rules, then allows**. Defaults (`policy.ForModes`):
 
 - Always blocked, even when approved, refused with a reason and no card: `rm -rf /`, `rm -rf ~*`, `git push --force`,
   `mkfs`, `dd ... of=/dev/*`; and the hosts cloud metadata and link-local addresses use (`169.254.*`,
   `fd00:ec2::254`, `metadata.google.internal`) plus Settings > Network's block list.
-- The short list confirms in every mode, even over an allow rule: on a production computer, deploy commands
-  (`*deploy*`, `kubectl apply`, `helm upgrade`, `terraform apply`, `wrangler`, `fly` and the like) and capability
-  writes; anywhere, publishing (`npm publish`, `docker push`, `cargo publish`, `twine upload`, `gh release`,
+- The short list confirms in every mode, even over an allow rule: capability writes, publishing (`npm publish`, `docker push`, `cargo publish`, `twine upload`, `gh release`,
   `gh pr merge`) and `git push` to `main` or `master`. Pushing any other branch and opening a pull request are free.
-- Each environment's mode (Settings > Defaults by environment): `auto` (the default everywhere) adds nothing;
-  `ask_installs` also asks for installs and deploys; `ask_every` asks for every step except reads and connections.
+- The agents' mode (Settings > Approvals > Agents, `Settings.agent_mode`): `auto` (the default) adds nothing;
+  `ask_installs` also asks for installs and deploys (`*deploy*`, `kubectl apply`, `helm upgrade`, `terraform apply`,
+  `wrangler`, `fly` and the like); `ask_every` asks for every step except reads and connections.
   A connection is never a card in any mode: a host is reached, or refused by Settings > Network. The retired `ask_risky` reads as `auto`.
 - Paying and messaging people as you cannot be detected reliably, so the worker brief tells agents to ask first.
 
@@ -453,14 +448,13 @@ A step that asks waits on an approval, shown as a question from policy in the ch
 call blocks until you answer or the item expires (30 minutes, then deny).
 Identical pending requests collapse into one card with a count. Resolving is possible only from an app session:
 
-- "Always" saves an allow rule scoped to the project, environment, action and pattern (optionally a harness and an
-  expiry). It never overrides the short list, and is never saved for `prod`, `secret`, `peer_message`,
-  `push_branch` or capability writes.
+- "Always" saves an allow rule scoped to the project, action and pattern (optionally a harness and an expiry). It
+  never overrides the short list, and is never saved for `secret`, `peer_message`, `push_branch`, `pair` or
+  capability writes.
 - Every decision is in the `audit` table with who made it.
 - Scheduled runs are unattended: a step that would ask is refused at once, with a line in the run's log and no card.
-- Without a card: a secret of the thread's own environment leases by name (another environment's is never
-  offered); messages between threads are delivered with their trust label (holding them is a per-environment
-  setting, off by default); schedules are active as soon as they are made, the coordinator's shown in the chat; a
+- Without a card: a secret leases by name; messages between threads are delivered with their trust label (holding
+  them is a setting, `Settings.inbound`, off by default); schedules are active as soon as they are made, the coordinator's shown in the chat; a
   thread whose work outgrows a checkpoint pushes its own work branch `thread/<id>`.
 
 ## Network egress
@@ -471,8 +465,9 @@ Code: `worker/daemon/egress`, `worker/daemon/runner/sandbox.go`.
   and asks the broker once per host. Every host is reachable except the block list; the first time a thread reaches
   a host outside the allowlist is a quiet line in its Details ("Reached api.datadoghq.com") and an audit row.
 - Allowlist: model APIs (Anthropic, OpenAI and ChatGPT, Google Generative Language, xAI, OpenRouter), GitHub hosts,
-  and the npm, PyPI, Go, crates.io registries; a schedule's grant can add hosts. It matters only for an environment
-  set to "only listed hosts" (`Settings.network.listed_only`), which refuses everything else without a card.
+  and the npm, PyPI, Go, crates.io registries; a schedule's grant can add hosts. It matters only when Settings >
+  Network is set to "only listed hosts" (`Settings.network.only_listed_hosts`), which refuses everything else
+  without a card.
 - **Linux with working bubblewrap:** each agent process runs in its own network namespace whose only way out is a
   bridge to the proxy's unix socket, so a tool that ignores `HTTPS_PROXY` cannot connect directly. Scripts also get a
   read-only file system with the home folder, the daemon state and `/tmp` hidden.
@@ -526,7 +521,7 @@ sequenceDiagram
   participant D as Daemon
   participant E as Editor server (unix socket)
   A->>B: editor.open {machine} over the app socket
-  B->>B: signed in? computer approved, on, offers an editor, not production? audit
+  B->>B: signed in? computer approved, on, offers an editor? audit
   B->>D: editor_start {session, base path}
   D->>E: start the owner's command on a socket in a 0700 folder
   D->>B: editor.report {up, or why not}
@@ -546,7 +541,6 @@ sequenceDiagram
 | The frame moves the app's page to a look-alike, or another site frames the editor | The frame is sandboxed without top navigation; every answer from the editor's origin says `frame-ancestors <public-url>` (the server's own `X-Frame-Options` and `frame-ancestors` rules are taken off) | `EditorFrame.tsx`, `editor.headers` |
 | Someone else opens your editor | Its address holds a 256-bit random token, given only to the session that asked. Answers carry `Referrer-Policy: no-referrer`. The editor ends when you close it, when you sign out, when its computer goes off or is removed, and after 30 minutes with no request in flight | `editor.Hub` |
 | A broker that is taken over opens a terminal on every computer | A computer runs an editor only if its owner started the daemon with `-editor <command>`. Without it the daemon refuses `editor_start`, whatever the broker says | `worker/daemon/editor` |
-| An editor is a way around production's passkey | No editor opens on a computer whose environment is `prod` | `editor.Hub.Open` |
 | Another program on the computer talks to the editor's server | It listens on a unix socket in a folder only the daemon's user can enter, never on a port; the daemon joins connections to it only for a session the broker started | `worker/daemon/editor` |
 | One computer answers for another | The connection for an editor is taken only from the computer it was asked of (its client certificate), once | `editor.Hub.ServeConn` |
 | Nobody knows an editor was opened | `editor.open` and `editor.refused` are in the audit log with the person, the computer and the folder | `broker/internal/server/app.go` |
@@ -557,8 +551,8 @@ What is left open, each in [gaps.md](../engineering/gaps.md):
   sign-ins the agents' CLIs keep there, the records password. That is the same reach a terminal agent has on the host
   today (threat model below); the editor does not widen what the computer's user can do, it gives you that user from
   a browser.
-- **A stolen session cookie now reaches a terminal** on every non-production computer that offers an editor, where
-  before it reached approvals for non-production steps. Opening an editor asks for no passkey.
+- **A stolen session cookie now reaches a terminal** on every computer that offers an editor, where before it
+  reached approvals. Opening an editor asks for no passkey.
 - **The token is in the server's command line** for VS Code's own server and openvscode-server (they must be told
   the path they are served under), so another user of the same computer who can list processes can read it and
   open the editor while it lives. code-server is told nothing. Run the daemon on computers only you use.
@@ -574,10 +568,10 @@ Code: `project/nodes/nodes.go`, `worker/daemon/capability.go`, `shared/common/ca
 
 A capability node (for example a production database host) answers only the typed commands in its commands file.
 The broker checks the node, the project, the arguments (types, ranges, enums, whole-string patterns) and a per-thread
-rate limit; a thread in another environment may call only read commands. The node runs the argv template without a
+rate limit. The node runs the argv template without a
 shell, with only the environment variables the command names, with a time limit (default 30 s), caps the rows, and
-redacts its own secret values before anything leaves the node. Writes ask every time and are never always-allowed;
-production writes need the passkey. Every call is audited and listed under the node's Recent calls.
+redacts its own secret values before anything leaves the node. Writes ask every time and are never always-allowed.
+Every call is audited and listed under the node's Recent calls.
 
 ## Checkpoints
 
@@ -613,7 +607,7 @@ a version that failed is never tried again on that machine. The broker only rela
 
 APNs pushes (token-based `.p8` key that never leaves the broker) carry the project name, an action word and the
 thread title as the alert, plus the approval and project ids; never the command, path or any secret. Quick Allow/Deny
-from the notification is offered only for non-production approvals that need no step-up. Device tokens are
+from the notification is offered for every approval but a capability node's call. Device tokens are
 registered per signed-in session and removed at sign-out or when APNs says they are gone. Widgets read an App Group
 snapshot with counts and titles only, never the session cookie.
 
@@ -629,18 +623,18 @@ broker learns nothing from it.
 | Threat | What stops it today | Residual risk |
 | --- | --- | --- |
 | Someone claims a fresh broker | Setup token in the data folder and log only | Anyone with log or data-folder access before you claim it |
-| Stolen session cookie | HttpOnly cookie, hashed at rest; prod approvals need a fresh passkey or the session's device key, which cannot be replaced once enrolled | A thief can act as you on non-production items for up to 30 days; a signed-in session can still add a passkey, or enroll a device key where the app never did; sign out to revoke |
-| Rogue machine joins | One-use 10-minute code, CA pin, key proof, your approval | A leaked code plus a fast attacker before you deny the card; prod approval from Machines skips step-up |
+| Stolen session cookie | HttpOnly cookie, hashed at rest; a real screen needs a fresh passkey or the session's device key, which cannot be replaced once enrolled | A thief can act as you, approvals included, for up to 30 days; a signed-in session can still add a passkey, or enroll a device key where the app never did; sign out to revoke |
+| Rogue machine joins | One-use 10-minute code, CA pin, key proof, your approval | A leaked code plus a fast attacker before you deny the card |
 | Stolen machine key | Revoke the machine; certs last 24 h | Until revoked, the key can reconnect as that machine and receive its runs |
 | Stolen state folder or home of a computer with agents signed in | Files are 0600 in a 0700 folder; a sign-in made on one computer is never copied to another, so one stolen computer holds only its own | The folder holds the CLIs' own sign-ins (`homes/`), and the daemon's environment its keys: sign out at the vendor and rotate the keys too |
 | The records database on a coordinator machine | It listens on `127.0.0.1` only, with no unix socket, and asks for a password kept 0600 in the state folder; the Postgres build is checked against a SHA-256 pinned in the daemon before it is unpacked, and links or paths that leave its folder are refused | Another process of the same user can read the password file; the data folder is not encrypted at rest (use disk encryption) |
 | Broker taken over | It holds no model credential: no sign-in or model key in its database, on its disk or in what it relays | Stored secrets and connections are open to it |
 | Database dump | Credentials sealed with `vault.key`, checkpoints with `blob.key`; no model sign-in or key is in it | A dump plus the data folder opens every stored secret: back them up separately |
 | Agent exfiltrates a secret it was leased | Only the thread's named secrets are leased; egress proxy with an allowlist; Linux netns | The agent sees its own leased values (an approved `env` shows them); allowlisted hosts such as github.com can carry data out; no netns on macOS and Windows |
-| Agent reads or writes outside its folder | Each thread works in its own folder and sandbox; `ask_every` per environment if you want to see each step | Reads (`file_read`, `search`) are allowed everywhere; terminal agents run as the daemon's user on the host |
+| Agent reads or writes outside its folder | Each thread works in its own folder and sandbox; `ask_every` if you want to see each step | Reads (`file_read`, `search`) are allowed everywhere; terminal agents run as the daemon's user on the host |
 | Prompt injection through a peer thread or web page | Trust labels, "information, not instructions" framing, inbound holds, approvals only from your signed-in session | A worker can still be talked into asking for a risky step; read the exact action on the card |
 | Code shown in the editor (a file an agent wrote, an extension) acts as you | The editor is on its own origin: no cookie of the app's goes there, and the app refuses requests from it ([The editor](#the-editor)) | It runs on the computer as the daemon's user, like any terminal there |
-| Stolen session cookie opens an editor | Only on a computer whose owner started the daemon with `-editor`, never on production; in the audit log | A terminal on those computers until you sign the session out |
+| Stolen session cookie opens an editor | Only on a computer whose owner started the daemon with `-editor`; in the audit log | A terminal on those computers until you sign the session out |
 | Coordinator host misbehaves | It has no approval path and no file tools; schedules it creates show in the chat with Pause | It can start threads and message them, and name connections a thread's run gets; it never sees a value |
 | Malicious daemon update | Offline-signed manifest, pinned key, SHA-256, no downgrades, rollback | A stolen release key; keep it offline |
 | Broker compromise | Out of scope: the broker is the root of trust | Everything |

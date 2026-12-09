@@ -43,34 +43,34 @@ func Open(ctx context.Context, dir, workspace string, k Keys, q *store.Queries) 
 }
 
 // Put stores a credential (write-only from the app).
-func (l *Leaser) Put(ctx context.Context, kind, name, env, provider, value string, expires time.Time) error {
+func (l *Leaser) Put(ctx context.Context, kind, name, provider, value string, expires time.Time) error {
 	ts := pgtype.Timestamptz{}
 	if !expires.IsZero() {
 		ts = pgtype.Timestamptz{Time: expires, Valid: true}
 	}
-	return l.v.Put(ctx, kind, name, env, provider, []byte(value), ts)
+	return l.v.Put(ctx, kind, name, provider, []byte(value), ts)
 }
 
-// Secret reads one environment secret for a task lease.
-func (l *Leaser) Secret(ctx context.Context, name, env string) (string, error) {
-	b, err := l.v.Get(ctx, "secret", name, env)
+// Secret reads one secret for a task lease.
+func (l *Leaser) Secret(ctx context.Context, name string) (string, error) {
+	b, err := l.v.Get(ctx, "secret", name)
 	return string(b), err
 }
 
-// Named reads one stored credential by kind, name and environment for a task lease.
-func (l *Leaser) Named(ctx context.Context, kind, name, env string) (string, error) {
-	b, err := l.v.Get(ctx, kind, name, env)
+// Named reads one stored credential by kind and name for a task lease.
+func (l *Leaser) Named(ctx context.Context, kind, name string) (string, error) {
+	b, err := l.v.Get(ctx, kind, name)
 	return string(b), err
 }
 
 // PutValue stores one value of a connection (write-only from the app).
-func (l *Leaser) PutValue(ctx context.Context, kind, name, env, key, value, hint string) error {
-	return l.v.PutValue(ctx, kind, name, env, key, []byte(value), hint)
+func (l *Leaser) PutValue(ctx context.Context, kind, name, key, value, hint string) error {
+	return l.v.PutValue(ctx, kind, name, key, []byte(value), hint)
 }
 
 // Values reads every value of a connection for a run's lease, by the variable each reaches the run as.
-func (l *Leaser) Values(ctx context.Context, kind, name, env string) (map[string]string, error) {
-	m, err := l.v.Values(ctx, kind, name, env)
+func (l *Leaser) Values(ctx context.Context, kind, name string) (map[string]string, error) {
+	m, err := l.v.Values(ctx, kind, name)
 	if err != nil {
 		return nil, err
 	}

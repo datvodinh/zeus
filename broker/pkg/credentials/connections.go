@@ -62,14 +62,14 @@ func checkedConnection(c *pb.CredentialSet, existing []string) (desc string, err
 }
 
 // keysOf is the keys a connection has now; nil when there is no such connection.
-func (s *Service) keysOf(ctx context.Context, name, env string) []string {
-	if _, err := s.q.GetCredentialScope(ctx, store.GetCredentialScopeParams{Kind: "connection", Name: name, Env: env}); err != nil {
+func (s *Service) keysOf(ctx context.Context, name string) []string {
+	if _, err := s.q.GetCredentialScope(ctx, store.GetCredentialScopeParams{Kind: "connection", Name: name}); err != nil {
 		return nil
 	}
 	keys := []string{}
 	rows, _ := s.q.ListCredentialKeys(ctx)
 	for _, r := range rows {
-		if r.Kind == "connection" && r.Name == name && r.Env == env {
+		if r.Kind == "connection" && r.Name == name {
 			keys = append(keys, r.Key)
 		}
 	}
@@ -78,7 +78,7 @@ func (s *Service) keysOf(ctx context.Context, name, env string) []string {
 
 // setConnection stores a connection: its row (with no value of its own), its description and its values.
 func (s *Service) setConnection(ctx context.Context, c *pb.CredentialSet, name string) error {
-	existing := s.keysOf(ctx, name, c.Env)
+	existing := s.keysOf(ctx, name)
 	desc, err := checkedConnection(c, existing)
 	if err != nil {
 		return err
@@ -88,14 +88,14 @@ func (s *Service) setConnection(ctx context.Context, c *pb.CredentialSet, name s
 		return err
 	}
 	if existing == nil {
-		if err := s.lease.Put(ctx, "connection", name, c.Env, "", "", time.Time{}); err != nil {
+		if err := s.lease.Put(ctx, "connection", name, "", "", time.Time{}); err != nil {
 			return err
 		}
 	}
-	if err := s.q.SetCredentialDescription(ctx, store.SetCredentialDescriptionParams{Kind: "connection", Name: name, Env: c.Env, Description: desc}); err != nil {
+	if err := s.q.SetCredentialDescription(ctx, store.SetCredentialDescriptionParams{Kind: "connection", Name: name, Description: desc}); err != nil {
 		return err
 	}
-	if err := s.q.SetCredentialHosts(ctx, store.SetCredentialHostsParams{Kind: "connection", Name: name, Env: c.Env, Hosts: hosts, Plain: c.Plain}); err != nil {
+	if err := s.q.SetCredentialHosts(ctx, store.SetCredentialHostsParams{Kind: "connection", Name: name, Hosts: hosts, Plain: c.Plain}); err != nil {
 		return err
 	}
 	if len(c.Values) == 0 {
@@ -108,11 +108,11 @@ func (s *Service) setConnection(ctx context.Context, c *pb.CredentialSet, name s
 		if value == "" {
 			continue
 		}
-		if err := s.lease.PutValue(ctx, "connection", name, c.Env, k, value, hintOf(value)); err != nil {
+		if err := s.lease.PutValue(ctx, "connection", name, k, value, hintOf(value)); err != nil {
 			return err
 		}
 	}
-	return s.q.KeepCredentialValues(ctx, store.KeepCredentialValuesParams{Kind: "connection", Name: name, Env: c.Env, Keep: keep})
+	return s.q.KeepCredentialValues(ctx, store.KeepCredentialValuesParams{Kind: "connection", Name: name, Keep: keep})
 }
 
 // hintOf is the last characters of a long value, for recognizing it; nothing of a short one.
@@ -123,8 +123,7 @@ func hintOf(value string) string {
 	return ""
 }
 
-// Connections are the connections of every environment as an agent may read them: name, environment, description,
-// the variables their values reach a run as and the scope. Never a value.
+// Connections are the connections as an agent may read them: name, description, the variables their values reach a run as and the scope. Never a value.
 func (s *Service) Connections(ctx context.Context) []*pb.CredentialInfo {
 	all, err := s.List(ctx)
 	if err != nil {
@@ -133,7 +132,7 @@ func (s *Service) Connections(ctx context.Context) []*pb.CredentialInfo {
 	var out []*pb.CredentialInfo
 	for _, c := range all.Credentials {
 		if c.Kind == "connection" {
-			out = append(out, &pb.CredentialInfo{Kind: c.Kind, Name: c.Name, Env: c.Env, Description: c.Description, Keys: c.Keys, Machines: c.Machines, Agents: c.Agents, Hosts: c.Hosts, Plain: c.Plain})
+			out = append(out, &pb.CredentialInfo{Kind: c.Kind, Name: c.Name, Description: c.Description, Keys: c.Keys, Machines: c.Machines, Agents: c.Agents, Hosts: c.Hosts, Plain: c.Plain})
 		}
 	}
 	return out
@@ -142,8 +141,8 @@ func (s *Service) Connections(ctx context.Context) []*pb.CredentialInfo {
 // leaseConnection adds a connection's values to a run's lease: a plain one's to its env, as they are; one bound to
 // hosts as a connector, whose values the run's egress proxy alone holds. A value under a model key variable never
 // reaches an agent (none can be stored; this holds should one be there all the same).
-func (s *Service) leaseConnection(ctx context.Context, c store.ListCredentialsForEnvRow, r store.Run, l *pb.Lease) bool {
-	vs, err := s.lease.Values(ctx, c.Kind, c.Name, c.Env)
+func (s *Service) leaseConnection(ctx context.Context, c store.ListRunCredentialsRow, r store.Run, l *pb.Lease) bool {
+	vs, err := s.lease.Values(ctx, c.Kind, c.Name)
 	if err != nil || len(vs) == 0 {
 		return false
 	}

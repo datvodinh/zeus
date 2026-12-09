@@ -34,7 +34,7 @@ func (h *host) Audit(_ context.Context, actor, action string, detail any) {
 	h.mu.Lock()
 	defer h.mu.Unlock()
 	d := detail.(map[string]string)
-	h.audits = append(h.audits, actor+" "+action+" "+d["kind"]+"/"+d["name"]+"/"+d["env"]+" "+d["delete"])
+	h.audits = append(h.audits, actor+" "+action+" "+d["kind"]+"/"+d["name"]+" "+d["delete"])
 }
 
 func (h *host) ReplacePaused(context.Context) { h.replaced <- struct{}{} }
@@ -82,14 +82,14 @@ func (k *kit) set(t *testing.T, c *pb.CredentialSet) {
 	<-k.h.replaced
 }
 
-func (k *kit) one(t *testing.T, kind, name, env string) *pb.CredentialInfo {
+func (k *kit) one(t *testing.T, kind, name string) *pb.CredentialInfo {
 	t.Helper()
 	all, err := k.s.List(t.Context())
 	if err != nil {
 		t.Fatalf("List: %v", err)
 	}
 	for _, c := range all.Credentials {
-		if c.Kind == kind && c.Name == name && c.Env == env {
+		if c.Kind == kind && c.Name == name {
 			return c
 		}
 	}
@@ -98,8 +98,8 @@ func (k *kit) one(t *testing.T, kind, name, env string) *pb.CredentialInfo {
 
 func (k *kit) machine(t *testing.T) *computers.Machine {
 	t.Helper()
-	const id, env = "m1", "dev"
-	if _, err := store.New(k.pool).CreateMachine(t.Context(), store.CreateMachineParams{ID: id, Name: "name of " + id, Role: "worker", Env: env, Os: "linux", Arch: "arm64", Facts: []byte(`{}`), PublicKey: []byte("key of " + id)}); err != nil {
+	const id = "m1"
+	if _, err := store.New(k.pool).CreateMachine(t.Context(), store.CreateMachineParams{ID: id, Name: "name of " + id, Role: "worker", Os: "linux", Arch: "arm64", Facts: []byte(`{}`), PublicKey: []byte("key of " + id)}); err != nil {
 		t.Fatalf("machine: %v", err)
 	}
 	return computers.NewMachine(id, "name of "+id, nil)
@@ -111,9 +111,9 @@ func TestSetStoresASecretWithItsScopeAndNeverListsItsValue(t *testing.T) {
 	exp := time.Now().Add(time.Hour).UnixMilli()
 	k.set(t, &pb.CredentialSet{Kind: "secret", Name: " stripe/api-key ", Value: " sk_live_0123456789abcd ", Provider: "stripe", Machines: []string{"mac"}, Agents: []string{"codex"}, ExpiresMs: exp, AskEachTime: true})
 
-	c := k.one(t, "secret", "stripe/api-key", "dev")
+	c := k.one(t, "secret", "stripe/api-key")
 	if c == nil {
-		t.Fatal("the secret is not listed under its trimmed name in dev")
+		t.Fatal("the secret is not listed under its trimmed name")
 	}
 	if c.Hint != "abcd" || c.Provider != "stripe" || c.LeaseS != 3600 || !c.AskEachTime || c.ExpiresMs != exp {
 		t.Fatalf("listed = %v", c)
@@ -124,10 +124,10 @@ func TestSetStoresASecretWithItsScopeAndNeverListsItsValue(t *testing.T) {
 	if strings.Contains(c.String(), "sk_live") {
 		t.Fatalf("the list carries the value: %v", c)
 	}
-	if got, err := k.s.lease.Named(t.Context(), "secret", "stripe/api-key", "dev"); err != nil || got != "sk_live_0123456789abcd" {
+	if got, err := k.s.lease.Named(t.Context(), "secret", "stripe/api-key"); err != nil || got != "sk_live_0123456789abcd" {
 		t.Fatalf("stored value = %q, %v; want it trimmed", got, err)
 	}
-	if want := "u1 credential.set secret/stripe/api-key/dev "; !slices.Contains(k.h.audits, want) {
+	if want := "u1 credential.set secret/stripe/api-key "; !slices.Contains(k.h.audits, want) {
 		t.Fatalf("audit = %v, want %q", k.h.audits, want)
 	}
 }
@@ -135,27 +135,27 @@ func TestSetStoresASecretWithItsScopeAndNeverListsItsValue(t *testing.T) {
 func TestSetWithNoValueChangesTheScopeOfAnExistingSecretOnly(t *testing.T) {
 	t.Parallel()
 	k := newKit(t)
-	err := k.s.Set(t.Context(), k.me, &pb.CredentialSet{Kind: "secret", Name: "deploy", Env: "prod"})
+	err := k.s.Set(t.Context(), k.me, &pb.CredentialSet{Kind: "secret", Name: "deploy"})
 	wantBad(t, err, "empty value")
 
-	k.set(t, &pb.CredentialSet{Kind: "secret", Name: "deploy", Env: "prod", Value: "short"})
-	k.set(t, &pb.CredentialSet{Kind: "secret", Name: "deploy", Env: "prod", LeaseS: 60, Agents: []string{"codex"}})
+	k.set(t, &pb.CredentialSet{Kind: "secret", Name: "deploy", Value: "short"})
+	k.set(t, &pb.CredentialSet{Kind: "secret", Name: "deploy", LeaseS: 60, Agents: []string{"codex"}})
 
-	c := k.one(t, "secret", "deploy", "prod")
+	c := k.one(t, "secret", "deploy")
 	if c == nil || c.LeaseS != 60 || !slices.Equal(c.Agents, []string{"codex"}) || c.Hint != "" {
 		t.Fatalf("listed = %v, want the new scope and no hint for a short value", c)
 	}
-	if got, _ := k.s.lease.Named(t.Context(), "secret", "deploy", "prod"); got != "short" {
+	if got, _ := k.s.lease.Named(t.Context(), "secret", "deploy"); got != "short" {
 		t.Fatalf("value = %q, want it kept", got)
 	}
 }
 
-func TestTheGitHubTokenIsOneCredentialWithNoEnvironment(t *testing.T) {
+func TestTheGitHubTokenIsOneCredentialNamedGitHub(t *testing.T) {
 	t.Parallel()
 	k := newKit(t)
-	k.set(t, &pb.CredentialSet{Kind: "github_token", Name: "whatever", Env: "prod", Value: "ghp_0123456789abcdef"})
-	if c := k.one(t, "github_token", "github", ""); c == nil || c.Provider != "github" || c.Hint != "cdef" {
-		t.Fatalf("listed = %v, want the token as github with no environment", c)
+	k.set(t, &pb.CredentialSet{Kind: "github_token", Name: "whatever", Value: "ghp_0123456789abcdef"})
+	if c := k.one(t, "github_token", "github"); c == nil || c.Provider != "github" || c.Hint != "cdef" {
+		t.Fatalf("listed = %v, want the token as github", c)
 	}
 }
 
@@ -166,7 +166,7 @@ func TestAConnectionKeepsItsDescriptionHostsAndValuesAndDropsTheKeysLeftOut(t *t
 		Kind: "connection", Name: "stripe", Description: " Stripe, for refunds ", Hosts: []string{"API.stripe.com"},
 		Values: []*pb.CredentialValue{{Key: "STRIPE_KEY", Value: "sk_live_0123456789abcd"}, {Key: "STRIPE_HOOK", Value: "whsec"}},
 	})
-	c := k.one(t, "connection", "stripe", "dev")
+	c := k.one(t, "connection", "stripe")
 	if c == nil || c.Description != "Stripe, for refunds" || !slices.Equal(c.Hosts, []string{"api.stripe.com"}) || c.Plain {
 		t.Fatalf("listed = %v", c)
 	}
@@ -182,13 +182,13 @@ func TestAConnectionKeepsItsDescriptionHostsAndValuesAndDropsTheKeysLeftOut(t *t
 		Kind: "connection", Name: "stripe", Description: "Stripe", Hosts: []string{"api.stripe.com"},
 		Values: []*pb.CredentialValue{{Key: "STRIPE_KEY"}, {Key: "STRIPE_NEW", Value: "n"}},
 	})
-	got, err := k.s.lease.Values(t.Context(), "connection", "stripe", "dev")
+	got, err := k.s.lease.Values(t.Context(), "connection", "stripe")
 	if err != nil || len(got) != 2 || got["STRIPE_KEY"] != "sk_live_0123456789abcd" || got["STRIPE_NEW"] != "n" {
 		t.Fatalf("values = %v, %v; want the kept key's old value, the new key and not the one left out", got, err)
 	}
 
 	k.set(t, &pb.CredentialSet{Kind: "connection", Name: "stripe", Description: "Stripe again", Plain: true})
-	c = k.one(t, "connection", "stripe", "dev")
+	c = k.one(t, "connection", "stripe")
 	if c.Description != "Stripe again" || !c.Plain || len(c.Keys) != 2 {
 		t.Fatalf("after describing it anew: %v, want its values kept", c)
 	}
@@ -203,7 +203,7 @@ func TestAConnectionThatIsRefusedStoresNothing(t *testing.T) {
 	k := newKit(t)
 	err := k.s.Set(t.Context(), k.me, &pb.CredentialSet{Kind: "connection", Name: "stripe", Description: "Stripe", Values: []*pb.CredentialValue{{Key: "STRIPE_KEY", Value: "v"}}})
 	wantBad(t, err, "Say where the connection is used")
-	if c := k.one(t, "connection", "stripe", "dev"); c != nil {
+	if c := k.one(t, "connection", "stripe"); c != nil {
 		t.Fatalf("a refused connection was stored: %v", c)
 	}
 }
@@ -216,8 +216,8 @@ func TestLeaseSecretsHandsOutOnlyWhatIsInScopeAndRecordsEachLease(t *testing.T) 
 	t.Parallel()
 	k := newKit(t)
 	d := k.machine(t)
-	k.set(t, &pb.CredentialSet{Kind: "secret", Name: "stripe/api-key", Value: "dev-value"})
-	k.set(t, &pb.CredentialSet{Kind: "secret", Name: "stripe/api-key", Env: "prod", Value: "prod-value"})
+	k.set(t, &pb.CredentialSet{Kind: "secret", Name: "stripe/api-key", Value: "old-value"})
+	k.set(t, &pb.CredentialSet{Kind: "secret", Name: "stripe/api-key", Value: "new-value"})
 	k.set(t, &pb.CredentialSet{Kind: "secret", Name: "other-machine", Value: "x", Machines: []string{"name of m2"}})
 	k.set(t, &pb.CredentialSet{Kind: "secret", Name: "this-machine", Value: "y", Machines: []string{"name of m1"}})
 	k.set(t, &pb.CredentialSet{Kind: "secret", Name: "other-agent", Value: "z", Agents: []string{"claude-code"}})
@@ -227,17 +227,17 @@ func TestLeaseSecretsHandsOutOnlyWhatIsInScopeAndRecordsEachLease(t *testing.T) 
 	l := &pb.Lease{}
 	k.s.LeaseSecrets(t.Context(), d, run("r1", "m1", "codex"), []string{"stripe/api-key", "other-machine", "this-machine", "other-agent", "anthropic/api-key", "never-stored"}, l)
 
-	if len(l.Env) != 2 || l.Env["STRIPE_API_KEY"] != "dev-value" || l.Env["THIS_MACHINE"] != "y" {
-		t.Fatalf("leased env = %v, want the dev value and the secret scoped to this computer", l.Env)
+	if len(l.Env) != 2 || l.Env["STRIPE_API_KEY"] != "new-value" || l.Env["THIS_MACHINE"] != "y" {
+		t.Fatalf("leased env = %v, want the newest value and the secret scoped to this computer", l.Env)
 	}
-	c := k.one(t, "secret", "stripe/api-key", "dev")
+	c := k.one(t, "secret", "stripe/api-key")
 	if len(c.Leases) != 1 || c.Leases[0].Run != "r1" || c.Leases[0].Harness != "codex" || c.Leases[0].MachineName != "name of m1" {
 		t.Fatalf("leases of the secret = %v", c.Leases)
 	}
 	if left := c.Leases[0].ExpiresMs - time.Now().UnixMilli(); left < 3500_000 || left > 3600_000 {
 		t.Fatalf("the lease ends in %d ms, want the credential's hour", left)
 	}
-	if c := k.one(t, "secret", "other-agent", "dev"); len(c.Leases) != 0 {
+	if c := k.one(t, "secret", "other-agent"); len(c.Leases) != 0 {
 		t.Fatalf("a secret that was not handed out has leases: %v", c.Leases)
 	}
 
@@ -283,7 +283,7 @@ func TestAConnectionBoundToHostsReachesARunAsAConnectorAndAPlainOneAsEnv(t *test
 	if c := l.Connectors[0]; c.Name != "stripe" || !slices.Equal(c.Hosts, []string{"api.stripe.com"}) || c.Values["STRIPE_KEY"] != "sk" || len(c.Values) != 1 {
 		t.Fatalf("connector = %v", c)
 	}
-	if c := k.one(t, "connection", "stripe", "dev"); len(c.Leases) != 1 {
+	if c := k.one(t, "connection", "stripe"); len(c.Leases) != 1 {
 		t.Fatalf("leases of the connection = %v", c.Leases)
 	}
 }
@@ -300,27 +300,27 @@ func TestRevokeEndsLeasesCancelsTheirLiveRunsAndDeletesWhenAsked(t *testing.T) {
 	done.State = "finished"
 	k.h.runs["r-live"], k.h.runs["r-done"] = run("r-live", "m1", "codex"), done
 
-	if err := k.s.Revoke(t.Context(), k.me, &pb.CredentialRevoke{Kind: "secret", Name: "deploy", Env: "dev"}); err != nil {
+	if err := k.s.Revoke(t.Context(), k.me, &pb.CredentialRevoke{Kind: "secret", Name: "deploy"}); err != nil {
 		t.Fatalf("Revoke: %v", err)
 	}
 	if !slices.Equal(k.h.cancelled, []string{"r-live"}) {
 		t.Fatalf("cancelled = %v, want only the run that is still going", k.h.cancelled)
 	}
-	c := k.one(t, "secret", "deploy", "dev")
+	c := k.one(t, "secret", "deploy")
 	if c == nil || len(c.Leases) != 0 {
 		t.Fatalf("after Revoke: %v, want the credential kept with no live lease", c)
 	}
-	if want := "u1 credential.revoke secret/deploy/dev no"; !slices.Contains(k.h.audits, want) {
+	if want := "u1 credential.revoke secret/deploy no"; !slices.Contains(k.h.audits, want) {
 		t.Fatalf("audit = %v, want %q", k.h.audits, want)
 	}
 
-	if err := k.s.Revoke(t.Context(), k.me, &pb.CredentialRevoke{Kind: "secret", Name: "deploy", Env: "dev", Delete: true}); err != nil {
+	if err := k.s.Revoke(t.Context(), k.me, &pb.CredentialRevoke{Kind: "secret", Name: "deploy", Delete: true}); err != nil {
 		t.Fatalf("Revoke and delete: %v", err)
 	}
-	if c := k.one(t, "secret", "deploy", "dev"); c != nil {
+	if c := k.one(t, "secret", "deploy"); c != nil {
 		t.Fatalf("the credential is still listed: %v", c)
 	}
-	if _, err := k.s.lease.Named(t.Context(), "secret", "deploy", "dev"); err == nil {
+	if _, err := k.s.lease.Named(t.Context(), "secret", "deploy"); err == nil {
 		t.Fatal("the deleted credential's value can still be read")
 	}
 	if len(k.h.cancelled) != 1 {
@@ -328,16 +328,17 @@ func TestRevokeEndsLeasesCancelsTheirLiveRunsAndDeletesWhenAsked(t *testing.T) {
 	}
 }
 
-func TestScopesAreTheSecretsOfOneEnvironment(t *testing.T) {
+func TestScopesAreEverySecretARunCanHaveWithoutTheGitHubToken(t *testing.T) {
 	t.Parallel()
 	k := newKit(t)
+	k.set(t, &pb.CredentialSet{Kind: "secret", Name: "b", Value: "2"})
 	k.set(t, &pb.CredentialSet{Kind: "secret", Name: "a", Value: "1"})
-	k.set(t, &pb.CredentialSet{Kind: "secret", Name: "b", Env: "prod", Value: "2"})
+	k.set(t, &pb.CredentialSet{Kind: "github_token", Value: "ghp_x"})
 	var names []string
-	for _, r := range k.s.Scopes(t.Context(), "prod") {
+	for _, r := range k.s.Scopes(t.Context()) {
 		names = append(names, r.Name)
 	}
-	if !slices.Equal(names, []string{"b"}) {
-		t.Fatalf("prod scopes = %v, want only b", names)
+	if !slices.Equal(names, []string{"a", "b"}) {
+		t.Fatalf("scopes = %v, want a and b", names)
 	}
 }

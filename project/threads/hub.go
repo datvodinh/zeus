@@ -151,15 +151,9 @@ func (s *Hub) Start(ctx context.Context, a StartArgs) (*pb.Thread, error) {
 		a.Needs.Kind = "code"
 	}
 	if pr, err := s.q.GetProject(ctx, a.Project); err == nil {
-		if a.Needs.Env == "" {
-			a.Needs.Env = pr.Env
-		}
 		if a.Needs.Repo == "" && len(pr.Repos) == 1 {
 			a.Needs.Repo = pr.Repos[0]
 		}
-	}
-	if a.Needs.Env == "" {
-		a.Needs.Env = "dev"
 	}
 	// No model given: the agent's model once placement picks the agent (see place).
 	model := a.Model

@@ -35,7 +35,7 @@ export function CoordinatorScreen({ project }: { project: string }) {
   const p = projects.find((x) => x.id === project);
   const now = fleet.machines.find((m) => m.id === p?.coordinatorMachine);
   const others = fleet.machines.filter((m) => m.status === "approved" && m.canHost && m.id !== now?.id);
-  const update = (change: { coordinatorMachine?: string; coordinatorStandby?: string; env?: string }) =>
+  const update = (change: { coordinatorMachine?: string; coordinatorStandby?: string }) =>
     p
       ? c.request("projectUpdate", {
           id: p.id,
@@ -43,7 +43,6 @@ export function CoordinatorScreen({ project }: { project: string }) {
           instructions: p.instructions,
           repos: p.repos,
           machines: p.machines,
-          env: p.env,
           sessionVisibility: p.sessionVisibility,
           icon: p.icon,
           color: p.color,
@@ -126,30 +125,6 @@ export function CoordinatorScreen({ project }: { project: string }) {
               </div>
             )}
           </div>
-          {p && (
-            <Grp head="Project">
-              <MCell
-                label="Environment"
-                right={
-                  <Popup
-                    label="Environment"
-                    value={p.env || "dev"}
-                    onChange={(env) =>
-                      void update({ env })
-                        .then(reload)
-                        .catch((e: Error) => toast(e.message))
-                    }
-                    options={[
-                      { value: "dev", label: "Dev" },
-                      { value: "staging", label: "Staging" },
-                      { value: "prod", label: "Production" },
-                    ]}
-                    testId="project-env"
-                  />
-                }
-              />
-            </Grp>
-          )}
           {others.length > 0 && (
             <Grp head={restores ? "Restore To" : "Move To"} testId="coordinator-move">
               {others.map((m) => {

@@ -166,7 +166,7 @@ func (r *rig) add(t *testing.T, id, role, status, facts string) ed25519.PublicKe
 		facts = "{}"
 	}
 	ctx := context.Background()
-	if _, err := r.q.CreateMachine(ctx, store.CreateMachineParams{ID: id, Name: "name-" + id, Role: role, Env: "dev", Os: "linux", Arch: "arm64", Facts: []byte(facts), PublicKey: pub}); err != nil {
+	if _, err := r.q.CreateMachine(ctx, store.CreateMachineParams{ID: id, Name: "name-" + id, Role: role, Os: "linux", Arch: "arm64", Facts: []byte(facts), PublicKey: pub}); err != nil {
 		t.Fatal(err)
 	}
 	if status != "pending" {

@@ -187,7 +187,6 @@ struct ScheduleDetail: View {
             Sec("Placement") {
                 LabeledContent("Timeout", value: "\(Int((Double(s.timeoutS) / 60).rounded())) min")
                 LabeledContent("Runs On", value: s.machine.isEmpty ? "Any machine" : s.machine)
-                LabeledContent("Environment", value: Fmt.env(s.env))
             }
             Sec("Grant and Policy") {
                 LabeledContent("Secrets", value: s.secrets.isEmpty ? "None" : s.secrets.joined(separator: ", "))

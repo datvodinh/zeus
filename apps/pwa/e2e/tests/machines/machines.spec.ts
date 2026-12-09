@@ -2,10 +2,7 @@ import { hostname } from "node:os";
 import { coordinator, worker } from "../../support/scenarios.ts";
 import { expect, startThread, test } from "../../support/stack.ts";
 
-test("Add a Machine: command, the machine checks in, approve with an environment, it shows Ready", async ({
-  app,
-  broker,
-}) => {
+test("Add a Machine: command, the machine checks in, approve it, it shows Ready", async ({ app, broker }) => {
   await broker.project("Billing web");
   await app.goto(`${broker.url}/workers`);
   await expect(app.getByTestId("machine-card")).toHaveCount(0);
@@ -15,7 +12,6 @@ test("Add a Machine: command, the machine checks in, approve with an environment
   await broker.pair(cmd, "build-mac");
   const host = hostname();
   await expect(app.getByTestId("approve-machine")).toContainText(host);
-  await app.getByRole("tab", { name: "Staging" }).click();
   await app.getByTestId("approve-agents").click();
   await expect(app.getByTestId("approve-agents-page")).toBeVisible();
   await expect(app.getByTestId("approve-add")).toBeInViewport();
@@ -24,7 +20,7 @@ test("Add a Machine: command, the machine checks in, approve with an environment
   await app.getByTestId("approve-add").click();
   await expect(app.getByTestId("approve-machine")).toHaveCount(0);
   const card = app.getByTestId("machine-card").filter({ hasText: host });
-  await expect(card).toContainText("Staging · Ready");
+  await expect(card).toContainText("Ready");
 });
 
 test("Reject a machine that checks in, and it never shows", async ({ app, broker }) => {
@@ -42,14 +38,14 @@ test("Reject a machine that checks in, and it never shows", async ({ app, broker
   expect((ms.machines.machines ?? []).every((m) => m.status === "revoked")).toBe(true);
 });
 
-test("machine detail: what it works on, change its environment, remove it", async ({ app, broker }) => {
+test("machine detail: what it works on, its scripts, remove it", async ({ app, broker }) => {
   const p = await broker.project("Billing web");
   await broker.coordinator(coordinator);
   const id = await broker.machine("linux-02", worker);
   await startThread(app, broker, p, "start: slow job");
   await app.goto(`${broker.url}/workers`);
   const card = app.getByTestId("machine-card").filter({ hasText: "linux-02" });
-  await expect(card).toContainText("Dev · Working");
+  await expect(card).toContainText("Working");
   await card.click();
   await expect(app).toHaveURL(new RegExp(`/machines/${id}$`));
   const d = app.getByTestId("machine-detail");
@@ -58,12 +54,6 @@ test("machine detail: what it works on, change its environment, remove it", asyn
   await expect(d).toContainText("Claude Code");
   // A code thread has no screen: the page says so instead of waiting for one.
   await expect(d.getByTestId("live-screen")).toContainText("No screen");
-
-  await app.getByTestId("machine-env").selectOption("staging");
-  await expect(app.getByTestId("title")).toContainText("linux-02");
-  await expect(app.locator(".tbar").first()).toContainText("Staging");
-  const ms = await broker.do<{ machines: { machines?: { id: string; env: string }[] } }>({ machineList: {} });
-  expect(ms.machines.machines?.find((m) => m.id === id)?.env).toBe("staging");
 
   // Scripts: whether it can sandbox them, and your choice to let them run outside the sandbox.
   await expect(app.getByTestId("machine-sandbox")).toContainText(/Available|Not on this computer/);

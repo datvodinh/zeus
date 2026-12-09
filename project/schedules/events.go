@@ -24,7 +24,7 @@ func arg(project string, args map[string]any) *pb.Schedule {
 	}
 	sc := &pb.Schedule{
 		Id: str("id"), Project: project, Name: str("name"), Cron: str("cron"), Every: str("every"), Tz: str("tz"), Kind: str("kind"),
-		Run: str("run"), Goal: str("goal"), Env: str("env"), Machine: str("machine"), Secrets: list("secrets"), Egress: list("egress"),
+		Run: str("run"), Goal: str("goal"), Machine: str("machine"), Secrets: list("secrets"), Egress: list("egress"),
 		Commands: list("commands"), Overlap: str("overlap"), Catchup: str("catchup"), Notify: str("notify"),
 		Runtime: str("runtime"),
 	}

@@ -12,15 +12,7 @@ const host = JSON.stringify({
 
 /** The rest of a machine's setup, up to the repositories it has. */
 const having = (...repos: string[]) =>
-  ["dev", [], false, [], ["claude-code"], "", repos] as [
-    string,
-    string[],
-    boolean,
-    string[],
-    string[],
-    string,
-    string[],
-  ];
+  [[], false, [], ["claude-code"], "", repos] as [string[], boolean, string[], string[], string, string[]];
 
 type Projects = {
   projects: {

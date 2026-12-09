@@ -110,18 +110,6 @@ test("sidebar: Inbox, Schedules, Machines, the projects as chat rows, and New Pr
     projectList: {},
   });
   expect(list.projects.projects.find((x) => x.name === "Website")?.avatar).toBe("chef-3");
-
-  // The capsule opens the project's page, where its environment changes.
-  await app.getByTestId("project-name-capsule").click();
-  await app.getByTestId("project-env").selectOption("staging");
-  await expect
-    .poll(async () => {
-      const l = await broker.do<{ projects: { projects: { name: string; env: string }[] } }>({
-        projectList: {},
-      });
-      return l.projects.projects.find((x) => x.name === "Website")?.env;
-    })
-    .toBe("staging");
 });
 
 test("the model capsule in the chat changes the coordinator's agent and model", async ({ app, broker }) => {

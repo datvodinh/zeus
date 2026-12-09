@@ -198,10 +198,8 @@ func TestMemoryFilesHoldOnlyActiveEntriesTheReaderMaySee(t *testing.T) {
 	add("mem_fact", "p1", "fact", "db", "Postgres 18", "active")
 	add("mem_ws", nil, "fact", "team", "Four people", "active")
 	add("mem_proposed", "p1", "fact", "maybe", "Not yet agreed", "proposed")
-	add("mem_hidden", "p1", "fact", "private", "Only for prod", "active")
 	w.exec(`INSERT INTO projects (id, name) VALUES ('p2', 'Two')`)
 	add("mem_other", "p2", "rule", "other", "Another project's rule", "active")
-	w.h.hidden["mem_hidden"] = true
 
 	rules, commitments, knowledge := w.content("memory/rules.md"), w.content("memory/commitments.md"), w.content("memory/knowledge.md")
 	if !strings.Contains(rules, "- [rule · style] Use tabs (human, ") || !strings.Contains(rules, "mem_rule") {
@@ -216,8 +214,8 @@ func TestMemoryFilesHoldOnlyActiveEntriesTheReaderMaySee(t *testing.T) {
 	if !strings.Contains(knowledge, "Postgres 18") || !strings.Contains(knowledge, "Four people (human, workspace, ") {
 		t.Errorf("knowledge.md:\n%s", knowledge)
 	}
-	if strings.Contains(knowledge, "Not yet agreed") || strings.Contains(knowledge, "Only for prod") {
-		t.Errorf("knowledge.md holds a proposed or hidden entry:\n%s", knowledge)
+	if strings.Contains(knowledge, "Not yet agreed") {
+		t.Errorf("knowledge.md holds a proposed entry:\n%s", knowledge)
 	}
 }
 

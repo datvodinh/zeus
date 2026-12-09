@@ -29,7 +29,7 @@ const agent = (text: string): Item => ({ type: "agent", id: `a-${text}`, tsMs: 1
 
 function client(tv: Partial<ThreadView> = {}): FakeClient {
   const c = new FakeClient()
-    .on("settingsGet", () => ({ case: "settings", value: { envInbound: { prod: "refuse" } } }))
+    .on("settingsGet", () => ({ case: "settings", value: { inbound: "refuse" } }))
     .on("modelsList", () => ({
       case: "models",
       value: {

@@ -66,7 +66,7 @@ func TestTwoWorkspacesOnOneBroker(t *testing.T) {
 	run := func(app *stack.App, create *pb.ProjectCreate, machine, from string) string {
 		t.Helper()
 		name := create.Name
-		create.Env, create.CoordinatorMachine = "dev", machine
+		create.CoordinatorMachine = machine
 		pr := app.Do(&pb.Request_ProjectCreate{ProjectCreate: create}).GetProject().GetProject()
 		app.Subscribe("chat:" + pr.Id)
 		stack.Eventually(t, 60*time.Second, "send in "+name, func() bool {
@@ -111,7 +111,7 @@ func TestTwoWorkspacesOnOneBroker(t *testing.T) {
 	}
 	no("a message", &pb.Request_ChatSend{ChatSend: &pb.ChatSend{Project: billing, Text: "Let me in"}})
 	no("a call to the project's computer", hostInfo(billing))
-	no("a project on the other's computer", &pb.Request_ProjectCreate{ProjectCreate: &pb.ProjectCreate{Repository: stack.NewRepository("project"), MakeRepository: true, Name: "Squat", Env: "dev", CoordinatorMachine: danaBox}})
+	no("a project on the other's computer", &pb.Request_ProjectCreate{ProjectCreate: &pb.ProjectCreate{Repository: stack.NewRepository("project"), MakeRepository: true, Name: "Squat", CoordinatorMachine: danaBox}})
 	no("removing the other's computer", &pb.Request_MachineDecide{MachineDecide: &pb.MachineDecide{Machine: danaBox, Decision: "revoke"}})
 	no("a move onto the own computer", &pb.Request_ProjectUpdate{ProjectUpdate: &pb.ProjectUpdate{Id: billing, CoordinatorMachine: rileyBox}})
 	theirs.SubscribeFrom("chat:"+billing, 0)

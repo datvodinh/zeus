@@ -13,7 +13,6 @@ fn an_approval_view_carries_the_record() {
         thread: "t1".to_owned(),
         thread_title: "Fold fix".to_owned(),
         machine: "m1".to_owned(),
-        env: "prod".to_owned(),
         harness: "codex".to_owned(),
         action: "shell".to_owned(),
         detail: "rm -rf build".to_owned(),
@@ -39,7 +38,6 @@ fn an_approval_view_carries_the_record() {
         thread: "t1".to_owned(),
         thread_title: "Fold fix".to_owned(),
         machine: "m1".to_owned(),
-        env: "prod".to_owned(),
         harness: "codex".to_owned(),
         action: "shell".to_owned(),
         detail: "rm -rf build".to_owned(),
@@ -162,7 +160,6 @@ fn a_question_view_carries_who_asked_and_what_was_answered() {
         from: "policy".to_owned(),
         action: "shell".to_owned(),
         detail: "git push".to_owned(),
-        env: "prod".to_owned(),
         state: "answered".to_owned(),
         answers: vec![pb::QuestionAnswerItem {
             chosen: vec![1, 2],
@@ -184,7 +181,6 @@ fn a_question_view_carries_who_asked_and_what_was_answered() {
         allow_text: true,
         action: "shell".to_owned(),
         detail: "git push".to_owned(),
-        env: "prod".to_owned(),
         state: "answered".to_owned(),
         answers: vec![AnswerVm {
             chosen: vec![1, 2],

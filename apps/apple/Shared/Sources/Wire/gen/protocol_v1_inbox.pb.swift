@@ -105,7 +105,7 @@ public nonisolated struct Protocol_V1_ApprovalResolve: Sendable {
   /// once | always | conversation (peer_message: allow the rest of this conversation)
   public var scope: String = String()
 
-  /// For scope always: the rule sheet (pattern, agent, environment, expiry). Empty fields use the item's own.
+  /// For scope always: the rule sheet (pattern, agent, expiry). Empty fields use the item's own.
   public var rule: Protocol_V1_RuleInfo {
     get {_rule ?? Protocol_V1_RuleInfo()}
     set {_rule = newValue}

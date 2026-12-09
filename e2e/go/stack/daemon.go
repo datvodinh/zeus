@@ -34,7 +34,6 @@ type Machine struct {
 type MachineOpts struct {
 	Name     string
 	Role     string // computer | code | capability
-	Env      string
 	Apps     []string
 	Repos    map[string]string
 	Scenario string // fake harness scenario JSON
@@ -77,7 +76,7 @@ func (b *Broker) Pair(app *App, o MachineOpts) *Machine {
 	if o.Role == "" {
 		o.Role = "computer"
 	}
-	sc := app.Do(&pb.Request_SetupCodeCreate{SetupCodeCreate: &pb.SetupCodeCreate{Name: o.Name, Role: o.Role, Env: o.Env}}).GetSetupCode()
+	sc := app.Do(&pb.Request_SetupCodeCreate{SetupCodeCreate: &pb.SetupCodeCreate{Name: o.Name, Role: o.Role}}).GetSetupCode()
 	m := b.PairPending(o, sc.Code)
 	b.ApprovePairing(app, o.Name)
 	if err := m.pairProc.Wait(30 * time.Second); err != nil {

@@ -247,7 +247,7 @@ Defined in `worker/daemon/coordinator/tools.go`, executed by the broker in `coor
 | Tool | Does |
 | --- | --- |
 | `post_message` | Post a message that points at threads (`thread_refs`) or hands you files from the project's files (`files`: paths). The host's plain text is already its reply |
-| `start_thread` | Start a thread: `title`, `goal`, `needs` (kind, os, apps, env, repo, secrets, prefer), optional `harness`, `model` |
+| `start_thread` | Start a thread: `title`, `goal`, `needs` (kind, os, apps, repo, secrets, prefer), optional `harness`, `model` |
 | `message_thread` | Send a thread of this project a message (a thread of another project is refused as unknown); wakes an idle one, reopens a resolved one; `steer` interrupts the running turn. The chat keeps it as a relay line |
 | `list_threads`, `read_thread` | Threads with state and latest line; one thread's messages, tools and checklist (since a seq) |
 | `list_projects`, `message_project` | Your other projects by id and name; a message to the coordinator of one, wherever that project is kept. It shows in that project's chat under this project's name and wakes its coordinator as information, never as your word or an approval. At most 4,000 characters, 10 a minute, and 5 to one project until you speak in this chat again |
@@ -261,8 +261,8 @@ Defined in `worker/daemon/coordinator/tools.go`, executed by the broker in `coor
 | `memory_supersede` | Replace an entry with a newer one; the old one stays as history |
 | `memory_read` | The older file form (`path` is the subject, `.md` dropped), kept for hosts that learned it |
 | `files_list`, `files_read`, `files_write`, `files_delete`, `files_search` | The project's files ([agents.md](agents.md#worker-sessions)): list by prefix, read text (100 KB), write a short note (4 KB, `if_version`; a newer version keeps both), move to `.trash/`, grep (lines with every word) |
-| `usage`, `fleet` | Usage meters; machines with role, OS, apps, environment and online state, and where set their description, labels and hardware |
-| `connections` | "Check the connections": each connection's name, environment, description and variables, its hosts (`used_at`) or `agents_see_values`, and `only_on` computers when it is limited to some, never a value, with a line saying to name one in `start_thread`'s `needs.secrets` and that each variable holds a stand-in that works only at its hosts |
+| `usage`, `fleet` | Usage meters; machines with role, OS, apps and online state, and where set their description, labels and hardware |
+| `connections` | "Check the connections": each connection's name, description and variables, its hosts (`used_at`) or `agents_see_values`, and `only_on` computers when it is limited to some, never a value, with a line saying to name one in `start_thread`'s `needs.secrets` and that each variable holds a stand-in that works only at its hosts |
 | `schedule_create`, `schedule_update`, `schedule_list`, `schedule_runs`, `schedule_run_now`, `schedule_pause` | Schedules ([threads.md](threads.md#schedules)); active at once, shown in the chat with Pause |
 
 ### Coordinators messaging each other
@@ -291,7 +291,7 @@ start again when it restarts.
 
 Memory is files in the project's repository: one entry a file,
 `.zeus/memory/<kind>/<slug>.md` on the integration branch, YAML front matter (`id`, `kind`, `subject`, and where set
-`pinned`, `env`, `expires`, `due`, `by`, `thread`, `cite`) and the text. The entries in the records
+`pinned`, `expires`, `due`, `by`, `thread`, `cite`) and the text. The entries in the records
 (`memory_entries`, `project/memory`) are their index, rebuilt from the files (`memory/files.go`):
 an entry's change is written to its file through the state writer, and before every brief and search, and every two
 minutes on the upkeep tick, the files at the integration branch's head are read back. A file changed in git changes
@@ -322,7 +322,7 @@ coordinator reviews them in the wake it already gets, with no extra model call.
 of …)`, then for workers **Now** (the state board: other visible threads with state and latest line, the Inbox count,
 the next schedules, within 2,000 characters; derived, never written), **Rules** (your own words), **Open
 commitments**, **Knowledge** (pinned first, then newest) and proposals waiting for review. What does not fit is a
-`memory_search` away. Workers see the project's entries for their environment.
+`memory_search` away. Workers see the project's entries.
 
 **Commitments and upkeep** (`memory/upkeep.go`). A commitment can carry `due` (RFC 3339, or `2026-11-27 09:00` or a
 date in your time zone). When it comes due the broker wakes the coordinator once with `commitment.due`; the

@@ -86,12 +86,7 @@ public nonisolated struct Protocol_V1_Schedule: @unchecked Sendable {
     set {_uniqueStorage()._timeoutS = newValue}
   }
 
-  /// Placement: env and machine.
-  public var env: String {
-    get {_storage._env}
-    set {_uniqueStorage()._env = newValue}
-  }
-
+  /// Placement: the machine.
   public var machine: String {
     get {_storage._machine}
     set {_uniqueStorage()._machine = newValue}
@@ -250,7 +245,7 @@ public nonisolated struct Protocol_V1_ScheduleList: Sendable {
   public init() {}
 }
 
-/// ScheduleSet creates or updates a schedule (empty id creates). From the app it is active at once, except prod.
+/// ScheduleSet creates or updates a schedule (empty id creates). From the app it is active at once.
 public nonisolated struct Protocol_V1_ScheduleSet: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
@@ -333,7 +328,7 @@ fileprivate nonisolated let _protobuf_package = "protocol.v1"
 
 nonisolated extension Protocol_V1_Schedule: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".Schedule"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}id\0\u{1}project\0\u{1}name\0\u{1}cron\0\u{1}every\0\u{3}at_ms\0\u{1}tz\0\u{1}kind\0\u{1}run\0\u{1}goal\0\u{3}timeout_s\0\u{1}env\0\u{1}machine\0\u{1}secrets\0\u{1}egress\0\u{1}commands\0\u{1}overlap\0\u{1}catchup\0\u{1}retries\0\u{1}notify\0\u{1}state\0\u{3}created_by\0\u{3}approved_by\0\u{3}next_run_ms\0\u{3}last_state\0\u{3}last_run_ms\0\u{1}label\0\u{1}runtime\0\u{1}recent\0\u{3}upcoming_ms\0\u{3}paused_ms\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}id\0\u{1}project\0\u{1}name\0\u{1}cron\0\u{1}every\0\u{3}at_ms\0\u{1}tz\0\u{1}kind\0\u{1}run\0\u{1}goal\0\u{3}timeout_s\0\u{2}\u{2}machine\0\u{1}secrets\0\u{1}egress\0\u{1}commands\0\u{1}overlap\0\u{1}catchup\0\u{1}retries\0\u{1}notify\0\u{1}state\0\u{3}created_by\0\u{3}approved_by\0\u{3}next_run_ms\0\u{3}last_state\0\u{3}last_run_ms\0\u{1}label\0\u{1}runtime\0\u{1}recent\0\u{3}upcoming_ms\0\u{3}paused_ms\0\u{b}env\0\u{c}\u{c}\u{1}")
 
   fileprivate class _StorageClass {
     var _id: String = String()
@@ -347,7 +342,6 @@ nonisolated extension Protocol_V1_Schedule: SwiftProtobuf.Message, SwiftProtobuf
     var _run: String = String()
     var _goal: String = String()
     var _timeoutS: Int32 = 0
-    var _env: String = String()
     var _machine: String = String()
     var _secrets: [String] = []
     var _egress: [String] = []
@@ -388,7 +382,6 @@ nonisolated extension Protocol_V1_Schedule: SwiftProtobuf.Message, SwiftProtobuf
       _run = source._run
       _goal = source._goal
       _timeoutS = source._timeoutS
-      _env = source._env
       _machine = source._machine
       _secrets = source._secrets
       _egress = source._egress
@@ -437,7 +430,6 @@ nonisolated extension Protocol_V1_Schedule: SwiftProtobuf.Message, SwiftProtobuf
         case 9: try { try decoder.decodeSingularStringField(value: &_storage._run) }()
         case 10: try { try decoder.decodeSingularStringField(value: &_storage._goal) }()
         case 11: try { try decoder.decodeSingularInt32Field(value: &_storage._timeoutS) }()
-        case 12: try { try decoder.decodeSingularStringField(value: &_storage._env) }()
         case 13: try { try decoder.decodeSingularStringField(value: &_storage._machine) }()
         case 14: try { try decoder.decodeRepeatedStringField(value: &_storage._secrets) }()
         case 15: try { try decoder.decodeRepeatedStringField(value: &_storage._egress) }()
@@ -497,9 +489,6 @@ nonisolated extension Protocol_V1_Schedule: SwiftProtobuf.Message, SwiftProtobuf
       }
       if _storage._timeoutS != 0 {
         try visitor.visitSingularInt32Field(value: _storage._timeoutS, fieldNumber: 11)
-      }
-      if !_storage._env.isEmpty {
-        try visitor.visitSingularStringField(value: _storage._env, fieldNumber: 12)
       }
       if !_storage._machine.isEmpty {
         try visitor.visitSingularStringField(value: _storage._machine, fieldNumber: 13)
@@ -578,7 +567,6 @@ nonisolated extension Protocol_V1_Schedule: SwiftProtobuf.Message, SwiftProtobuf
         if _storage._run != rhs_storage._run {return false}
         if _storage._goal != rhs_storage._goal {return false}
         if _storage._timeoutS != rhs_storage._timeoutS {return false}
-        if _storage._env != rhs_storage._env {return false}
         if _storage._machine != rhs_storage._machine {return false}
         if _storage._secrets != rhs_storage._secrets {return false}
         if _storage._egress != rhs_storage._egress {return false}

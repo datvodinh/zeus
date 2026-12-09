@@ -83,9 +83,9 @@ func (s *Server) Answer(ctx context.Context, body []byte) ([]byte, error) {
 	}
 	switch q.Method {
 	case "leases.named":
-		if kind, name, env := a.str(), a.str(), a.str(); a.err == nil {
+		if kind, name := a.str(), a.str(); a.err == nil {
 			var v string
-			v, err = s.Leases.Named(ctx, kind, name, env)
+			v, err = s.Leases.Named(ctx, kind, name)
 			out = s.stand(ctx, host, to, kind+" "+name, v)
 		}
 	case "logins.coordinator_report":

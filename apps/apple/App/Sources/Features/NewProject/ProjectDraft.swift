@@ -105,7 +105,6 @@ final class ProjectDraft {
                             $0.name = name.trimmingCharacters(in: .whitespacesAndNewlines)
                             $0.repository = repository
                             $0.makeRepository = make
-                            $0.env = "dev"
                             $0.coordinatorMachine = host
                             $0.avatar = "\(look)-\(tone)"
                         }), { if case .project(let x) = $0 { x } else { nil } })

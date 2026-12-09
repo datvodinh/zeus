@@ -54,7 +54,7 @@ func putSetting(t *testing.T, pool *pgxpool.Pool, key, value string) {
 
 func addMachine(t *testing.T, pool *pgxpool.Pool, id string) {
 	t.Helper()
-	_, err := store.New(pool).CreateMachine(t.Context(), store.CreateMachineParams{ID: id, Name: "row of " + id, Role: "worker", Env: "dev", Os: "linux", Arch: "arm64", Facts: []byte(`{}`), PublicKey: []byte("key of " + id)})
+	_, err := store.New(pool).CreateMachine(t.Context(), store.CreateMachineParams{ID: id, Name: "row of " + id, Role: "worker", Os: "linux", Arch: "arm64", Facts: []byte(`{}`), PublicKey: []byte("key of " + id)})
 	if err != nil {
 		t.Fatalf("machine %s: %v", id, err)
 	}

@@ -51,9 +51,9 @@ func short() (context.Context, context.CancelFunc) {
 	return context.WithTimeout(context.Background(), 10*time.Second)
 }
 
-func (c *Client) Named(ctx context.Context, kind, name, env string) (string, error) {
+func (c *Client) Named(ctx context.Context, kind, name string) (string, error) {
 	var v string
-	err := c.do(ctx, "leases.named", &v, kind, name, env)
+	err := c.do(ctx, "leases.named", &v, kind, name)
 	return v, err
 }
 

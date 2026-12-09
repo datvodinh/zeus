@@ -13,24 +13,23 @@ import (
 	pb "example.com/app/shared/gen/protocolv1"
 )
 
-func TestSearchGetAndReadRespectEnvironmentAndProject(t *testing.T) {
+func TestSearchGetAndReadKeepToTheProject(t *testing.T) {
 	w := newWorld(t)
 	ctx := context.Background()
-	prod := w.write(map[string]any{"kind": "fact", "subject": "db", "text": "The prod database is db-1", "env": "prod"})
-	anyEnv := w.write(map[string]any{"kind": "pointer", "subject": "docs", "text": "Docs live in docs/"})
+	prod := w.write(map[string]any{"kind": "fact", "subject": "db", "text": "The prod database is db-1"})
+	w.write(map[string]any{"kind": "pointer", "subject": "docs", "text": "Docs live in docs/"})
 	if _, err := w.s.Write(ctx, "p2", map[string]any{"kind": "fact", "subject": "db", "text": "Another project's database"}); err != nil {
 		t.Fatal(err)
 	}
-	dev := store.Thread{ID: "t1", ProjectID: "p1", Goal: "dev"}
-	inProd := store.Thread{ID: "t2", ProjectID: "p1", Goal: "prod"}
+	th := store.Thread{ID: "t1", ProjectID: "p1"}
 
-	out, _ := w.s.Search(ctx, "p1", &dev, map[string]any{"query": ""})
-	if got := found(out); len(got) != 1 || got[0] != anyEnv["id"] {
-		t.Errorf("a dev thread finds %v, want only the entry with no environment", got)
+	out, _ := w.s.Search(ctx, "p1", &th, map[string]any{"query": ""})
+	if got := found(out); len(got) != 2 {
+		t.Errorf("a thread finds %v, want both of its project's entries", got)
 	}
-	out, _ = w.s.Search(ctx, "p1", &inProd, map[string]any{"query": "database"})
+	out, _ = w.s.Search(ctx, "p1", &th, map[string]any{"query": "database"})
 	if got := found(out); len(got) != 1 || got[0] != prod["id"] {
-		t.Errorf("a prod thread searching finds %v", got)
+		t.Errorf("a thread searching finds %v", got)
 	}
 	if out, _ := w.s.Search(ctx, "p1", nil, map[string]any{"query": "", "limit": float64(1)}); out["count"] != 1 {
 		t.Errorf("limit 1 returned %v entries", out["count"])
@@ -42,9 +41,7 @@ func TestSearchGetAndReadRespectEnvironmentAndProject(t *testing.T) {
 		t.Errorf("a search for nothing returned %v entries", out["count"])
 	}
 
-	_, err := w.s.Get(ctx, "p1", &dev, map[string]any{"id": prod["id"]})
-	wantCode(t, err, "not_found")
-	_, err = w.s.Get(ctx, "p2", nil, map[string]any{"id": prod["id"]})
+	_, err := w.s.Get(ctx, "p2", nil, map[string]any{"id": prod["id"]})
 	wantCode(t, err, "not_found")
 	bySubject, err := w.s.Get(ctx, "p1", nil, map[string]any{"subject": " db.md "})
 	if err != nil || bySubject["subject"] != "db" || len(bySubject["entries"].([]map[string]any)) != 1 {

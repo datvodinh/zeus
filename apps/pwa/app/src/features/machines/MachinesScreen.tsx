@@ -9,7 +9,6 @@ import { Tbar } from "../../components/chrome/Tbar.tsx";
 import { useView } from "../../hooks/useClient.ts";
 import { usePress } from "../../hooks/usePress.ts";
 import { useWide } from "../../hooks/useWide.ts";
-import { envWord } from "../../lib/names.ts";
 import { navigate } from "../../lib/router.ts";
 import { AddMachineSheet } from "./AddMachineSheet.tsx";
 import { FaceOf } from "./FaceOf.tsx";
@@ -89,10 +88,14 @@ export function MachinesScreen({
         title={sel.name}
         sub={
           sel.role === "capability"
-            ? `Node · ${envWord[sel.env] ?? sel.env}`
+            ? `Node · ${stateWord(sel)}`
             : sel.role === "coordinator"
               ? `Coordinator · ${stateWord(sel)}`
-              : `${envWord[sel.env] ?? sel.env} · ${activityOf(sel) === "work" ? "working" : activityOf(sel) === "idle" ? "idle" : "asleep"}`
+              : activityOf(sel) === "work"
+                ? "Working"
+                : activityOf(sel) === "idle"
+                  ? "Idle"
+                  : "Asleep"
         }
         left={<Back to="/machines" label="Machines" />}
       />
@@ -129,7 +132,7 @@ function MachineCardLive({ m, working }: { m: MachineVm; working: ThreadVm[] }) 
       <MachineCard
         name={m.name}
         state={activityOf(m) === "off" ? "off" : "idle"}
-        subtitle={`${envWord[m.env] ?? m.env} · ${stateWord(m)}`}
+        subtitle={stateWord(m)}
         screen={
           <>
             <span className="t-t2" data-testid="node-face">
@@ -162,7 +165,7 @@ function MachineCardLive({ m, working }: { m: MachineVm; working: ThreadVm[] }) 
     <MachineCard
       name={m.name}
       state={activityOf(m)}
-      subtitle={`${envWord[m.env] ?? m.env} · ${stateWord(m)}`}
+      subtitle={stateWord(m)}
       screen={
         working.length > 0 ? (
           <FaceOf threads={working} none={<span className="t-fn l3">No screen</span>} />

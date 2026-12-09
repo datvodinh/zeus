@@ -27,7 +27,7 @@ const run = (over: Partial<RunVm>): RunVm => ({
 
 function client(tv: Partial<ThreadView> = {}): FakeClient {
   const c = new FakeClient()
-    .on("settingsGet", () => ({ case: "settings", value: { envInbound: { staging: "ask" } } }))
+    .on("settingsGet", () => ({ case: "settings", value: { inbound: "ask" } }))
     .on("modelsList", () => ({
       case: "models",
       value: {
@@ -126,16 +126,12 @@ test("an agent whose models are not listed shows the model as words", () => {
   expect(screen.queryByTestId("model")).toBeNull();
 });
 
-test.each([
-  [{}, "Accept · Dev"],
-  [{ needsEnv: "prod" }, "Ask · Prod"],
-  [{ needsEnv: "staging" }, "Ask · Staging"],
-])("messages from threads inherit the environment's rule: %j reads %s", async (over, word) => {
-  const c = client({ thread: threadVm({ harness: "claude-code", ...over }) });
+test("messages from threads inherit the workspace's setting", async () => {
+  const c = client({ thread: threadVm({ harness: "claude-code" }) });
   show(c);
   await waitFor(() => expect(c.sentOf("settingsGet")).toHaveLength(1));
   await waitFor(() =>
-    expect(screen.getByTestId<HTMLSelectElement>("inbound").options[0]?.textContent).toBe(word),
+    expect(screen.getByTestId<HTMLSelectElement>("inbound").options[0]?.textContent).toBe("Ask · Default"),
   );
 });
 
