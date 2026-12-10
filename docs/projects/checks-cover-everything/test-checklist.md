@@ -13,10 +13,20 @@ One test run per item. Authoritative for test state. A check item passes only af
 - [ ] T.6 P2.1, ci.yml: a clippy warning in the shell with an `apps/shared/` change fails `desktop` and `summary`.
       Result:
 - [ ] T.7 P2.1, ci.yml: a docs-only pull request skips `desktop`. Result:
-- [ ] T.8 P3.1, e2e:go: `TestTheAgentSeesAStandIn` passes on Linux with bubblewrap and on the Mac. Result:
-- [ ] T.9 P3.1, e2e:go: `TestCoordinatorMergesIntoIntegration` passes on Linux with bubblewrap and on the Mac.
-      Result:
-- [ ] T.10 P3.2, e2e:go: the `e2e-go` job is green on a pull request that touches `go`. Result:
+- [x] T.8 P3.1, e2e:go: `TestTheAgentSeesAStandIn` passes on Linux with bubblewrap and on the Mac. Result:
+      2026-12-10, failed at `b474af86` in the Linux container ("the other host heard """), passes after P3.1 there
+      and on the Mac (`go test -count=1 ./connections`).
+- [x] T.9 P3.1, e2e:go: `TestCoordinatorMergesIntoIntegration` passes on Linux with bubblewrap and on the Mac.
+      Result: 2026-12-10, failed at `b474af86` in the Linux container ("did not start from the integration branch"),
+      passes after P3.1 there and on the Mac, with the rest of `./forge`; `fleet`'s
+      `TestAgentNetworkOnlyThroughTheProxy` ran its jailed half there, so the namespace was on.
+- [x] T.9a P3.1, unit: `TestTheBaseBranchIsFetchedThroughTheRunsProxyOnThisComputer`. Result: 2026-12-10, fails on
+      the old `startFromBase` on the Mac, passes on the fix; `mise run //worker/daemon:check` passes.
+- [x] T.9b P3.1, property: `TestTheBaseFetchUsesTheProxyThisComputerReaches`. Result: 2026-12-10, fails with the
+      proxy dropped from `baseEnv` ("HTTPS_PROXY is """), passes on the fix.
+- [ ] T.10 P3.2, e2e:go: the `e2e-go` job is green on a pull request that touches `go`. Result: waits for the push
+      of the P3 commit to `main` and its `e2e-go` run on GitHub's runner. The whole suite was not run in the Linux
+      container: it has no `docker`, LiveKit or sandbox sidecar, which other packages need.
 - [ ] T.11 P4.1, unit: `TestAHostToolCallReachesTheBrokerAfterTheTextBeforeIt` passes with `-count=200`. Result:
 - [ ] T.12 P4.1, property: `TestEveryTextBeforeAToolCallReachesTheBrokerFirst` fails on the old `settle`, passes on
       the fix. Result:

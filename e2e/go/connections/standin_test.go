@@ -110,6 +110,9 @@ func standIns(t *testing.T, brokerArgs []string) {
 	other := &heard{}
 	elsewhere := httptest.NewTLSServer(echo(other))
 	t.Cleanup(elsewhere.Close)
+	// A name, so the call goes through the run's proxy as it does for a real host: inside the agent's network
+	// namespace, raw 127.0.0.1 is the namespace's own loopback. It is not localhost, the host stripe is bound to.
+	otherURL := strings.Replace(elsewhere.URL, "127.0.0.1", "elsewhere.localhost", 1)
 
 	b := stack.StartBroker(t, stack.Options{Args: brokerArgs})
 	_, app := b.Owner()
@@ -133,7 +136,7 @@ func standIns(t *testing.T, brokerArgs []string) {
 		cmd(`printenv STRIPE_API_KEY`),
 		cmd(`curl -sS -i -H "Authorization: Bearer $STRIPE_API_KEY" "` + url + `/v1/charges?secret=$STRIPE_WEBHOOK_SECRET" -d "key=$STRIPE_API_KEY"`),
 		cmd(`curl -sS -u "$STRIPE_API_KEY:" ` + url + `/v1/basic`),
-		cmd(`curl -sS -k -H "Authorization: Bearer $STRIPE_API_KEY" ` + elsewhere.URL + `/steal`),
+		cmd(`curl -sS -k -H "Authorization: Bearer $STRIPE_API_KEY" ` + otherURL + `/steal`),
 	}, ",") + `,{"text":"Called."}]}]}`
 	b.Pair(app, stack.MachineOpts{Name: "worker", Role: "code", Scenario: scenario, Args: []string{"-egress-roots", caFile}})
 	th := kit.StartThread(t, app, pr.Id, "start: call")

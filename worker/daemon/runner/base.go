@@ -4,6 +4,7 @@ import (
 	"context"
 	"os"
 	"os/exec"
+	"slices"
 	"strings"
 	"time"
 
@@ -23,11 +24,12 @@ func (r *run) startFromBase(ctx context.Context) {
 	}
 	ctx, cancel := context.WithTimeout(ctx, baseTimeout)
 	defer cancel()
-	r.mu.Lock()
-	env := os.Environ()
-	for k, v := range r.env {
-		env = append(env, k+"="+v)
+	var proxy map[string]string
+	if r.egress != nil {
+		proxy = r.egress.Env()
 	}
+	r.mu.Lock()
+	env := baseEnv(os.Environ(), r.env, proxy)
 	r.mu.Unlock()
 	git := func(args ...string) (string, error) {
 		cmd := exec.CommandContext(ctx, "git", append([]string{"-C", r.cwd}, args...)...)
@@ -46,4 +48,17 @@ func (r *run) startFromBase(ctx context.Context) {
 	if head, err := git("rev-parse", "HEAD"); err == nil {
 		_ = os.WriteFile(checkpoint.BaseFile(r.cwd), []byte(head+"\n"), 0o600)
 	}
+}
+
+// baseEnv is the environment of the fetch: this computer's, then the run's, then the run's proxy as this computer
+// reaches it. A run in a network namespace points at the bridge, which exists only inside the namespace.
+func baseEnv(host []string, run, proxy map[string]string) []string {
+	env := slices.Clone(host)
+	for k, v := range run {
+		env = append(env, k+"="+v)
+	}
+	for k, v := range proxy {
+		env = append(env, k+"="+v)
+	}
+	return env
 }

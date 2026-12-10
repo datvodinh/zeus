@@ -1,14 +1,20 @@
 package runner
 
 import (
+	"context"
 	"log/slog"
+	"net/http/cgi"
+	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
+	"sync"
 	"testing"
 
 	pb "example.com/app/shared/gen/protocolv1"
 	"example.com/app/worker/daemon/checkpoint"
+	"example.com/app/worker/daemon/egress"
 )
 
 // cloned is a checkout of a new origin whose branch integration is one commit ahead of main; it returns the
@@ -94,6 +100,44 @@ func TestAWorktreeKeepsTheHeadItStartedOn(t *testing.T) {
 				t.Fatal("the base file or the work in the folder changed")
 			}
 		})
+	}
+}
+
+// A run in a network namespace has its proxy at the bridge address, which exists only inside the namespace. The
+// fetch runs on this computer, so it goes through the run's proxy at the address the computer reaches.
+func TestTheBaseBranchIsFetchedThroughTheRunsProxyOnThisComputer(t *testing.T) {
+	t.Parallel()
+	checkout, ahead := cloned(t)
+	served := t.TempDir()
+	git(t, checkout, "clone", "-q", "--bare", git(t, checkout, "remote", "get-url", "origin"), filepath.Join(served, "web.git"))
+	backend := filepath.Join(git(t, "", "--exec-path"), "git-http-backend")
+	origin := httptest.NewServer(&cgi.Handler{Path: backend, Env: []string{"GIT_PROJECT_ROOT=" + served, "GIT_HTTP_EXPORT_ALL=1"}})
+	t.Cleanup(origin.Close)
+	git(t, checkout, "remote", "set-url", "origin", strings.Replace(origin.URL, "127.0.0.1", "localhost", 1)+"/web.git")
+
+	r := worktree(t, checkout, "integration")
+	var mu sync.Mutex
+	var asked []string
+	p, err := egress.Start(func(_ context.Context, host string) (bool, string) {
+		mu.Lock()
+		defer mu.Unlock()
+		asked = append(asked, host)
+		return true, ""
+	}, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(p.Close)
+	r.egress = p
+	r.env = egress.EnvFor("http://" + bridgeAddr)
+	r.startFromBase(t.Context())
+	if head := git(t, r.cwd, "rev-parse", "HEAD"); head != ahead {
+		t.Fatalf("the worktree is at %s, want the head of integration on origin %s", head, ahead)
+	}
+	mu.Lock()
+	defer mu.Unlock()
+	if !slices.Contains(asked, "localhost") {
+		t.Fatalf("the fetch did not go through the run's proxy: it asked for %v", asked)
 	}
 }
 

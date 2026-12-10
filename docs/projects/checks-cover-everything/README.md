@@ -1,9 +1,10 @@
 # The checks cover everything
 
-> Status, 2026-12-10: Planned. Spec and plan approved by the owner (G.1 to G.3); every question answered;
-> ready to build; no prototype owed. P3 (Linux e2e) goes first. Nothing built.
-> Scope: CI workflows (`ci.yml`, `apple.yml`), mise tasks, tests in Go and Rust, one Go fix in the daemon's
-> coordinator, the `e2e/go` test stack; no contract change; no migration.
+> Status, 2026-12-10: In execution. P3 (Linux e2e) built: spike S2 run; the `connections` test's other host goes
+> through the proxy, and the daemon fetches a thread's base branch through the run's proxy (a bug S2 found); both
+> tests pass on Linux with bubblewrap and on the Mac. Owed: the `e2e-go` job green in CI (T.10), then P1, P2, P4 to P7.
+> Scope: CI workflows (`ci.yml`, `apple.yml`), mise tasks, tests in Go and Rust, two Go fixes in the daemon (the
+> coordinator, the base branch fetch), the `e2e/go` test stack; no contract change; no migration.
 > Plan: [plan.md](plan.md). State: [coding](coding-checklist.md), [tests](test-checklist.md),
 > [deployment](deployment-checklist.md).
 
@@ -36,7 +37,7 @@ marked "Corrected".
 | H3 | No `_test.go` in `shared/common/stategit` and `shared/common/who`; only integration-tagged tests in `project/carry`, `broker/internal/worker/standby`, `broker/pkg/lease`. Corrected: `stategit` holds two constants and `who` one struct, so neither has behavior to test as it stands. `stategit`'s comment says `mise run rename` rewrites it, and `tools/rename/rename.sh` does not | `shared/common/stategit/stategit.go:1-10`, `shared/common/who/who.go:1-12`, `tools/rename/rename.sh:15-20`, `project/carry/carry_integration_test.go:1`, `broker/pkg/lease/lease_integration_test.go:1` | `mise run test` checks nothing there; a product rename would leave `.zeus` and `zeus/integration` behind |
 | H4 | No tests in `apps/shared/xtask`, `apps/shared/uniffi-bindgen` and the Tauri shell | `apps/shared/xtask/src/main.rs` (170 lines), `apps/shared/uniffi-bindgen/src/main.rs` (3 lines), `apps/pwa/desktop/src-tauri/src/lib.rs` (14 lines) | See the design: only `xtask` has logic worth a test |
 | H5 | The Apple project has no unit test target | `apps/apple/Project.swift:148-167` | Owned by [apple-apps-finish](../apple-apps-finish/README.md) H8 and D3; listed so the rule's exceptions are in one place. Not planned here |
-| H6 | Corrected: two end-to-end tests fail on Linux with the agent's network namespace on, and this includes GitHub's own runner, since `ci.yml` installs bubblewrap there. The fake hosts are on raw `127.0.0.1`, which the run's proxy settings send direct (`NO_PROXY`), and inside the namespace `127.0.0.1` is the run's own loopback | `.github/workflows/ci.yml:211-216`, `worker/daemon/egress/egress.go:83-88`, `worker/daemon/runner/sandbox.go:86-93`, `e2e/go/connections/standin_test.go:106`, `e2e/go/codehost/codehost.go:183,246-256`; CI run 48516896202 at `76e1a507`: "the other host heard \"\"" and "the second thread did not start from the integration branch" | `e2e-go`, and so `summary`, fail on every Go change |
+| H6 | Corrected: two end-to-end tests fail on Linux with the agent's network namespace on, and this includes GitHub's own runner, since `ci.yml` installs bubblewrap there. The fake hosts are on raw `127.0.0.1`, which the run's proxy settings send direct (`NO_PROXY`), and inside the namespace `127.0.0.1` is the run's own loopback. Corrected by spike S2: that is the `connections` failure only. The fake GitHub was already addressed as `localhost`; `forge` fails because the daemon fetches the base branch on the computer with the run's proxy address, the bridge `127.0.0.1:3128` that exists only inside the namespace, so on every Linux computer with bubblewrap a thread starts from the checkout, not the integration branch (at `b474af86`: `worker/daemon/runner/base.go:26-31`, `runner/start.go:66-74`) | `.github/workflows/ci.yml:211-216`, `worker/daemon/egress/egress.go:83-88`, `worker/daemon/runner/sandbox.go:86-93`, `e2e/go/connections/standin_test.go:106`, `e2e/go/codehost/codehost.go:183,246-256`; CI run 48516896202 at `76e1a507`: "the other host heard \"\"" and "the second thread did not start from the integration branch" | `e2e-go`, and so `summary`, fail on every Go change |
 | H7 | `coordinator.TestAHostToolCallReachesTheBrokerAfterTheTextBeforeIt` is skipped. `settle` waits only for events already read from the host's output; the tool call comes over another path, so text still in the output pipe can land after it | `worker/daemon/coordinator/wake_test.go:104-107`, `worker/daemon/coordinator/live.go:82-100`, `worker/daemon/coordinator/service.go:150-171` | A known ordering bug in the chat |
 | H8 | Corrected: `//apps/apple:test` runs `tuist test` with no scheme, so it runs both schemes, `App` (iPhone and iPad, `AppUITests`) and `AppMac` (`MacUITests`). The iPhone and iPad share the one scheme `App` | `apps/apple/mise.toml:23-24`, `apps/apple/Project.swift:169-180` | Running it on the self-hosted Mac takes the owner's screen |
 | H9 | Corrected: `gitleaks` is not pinned by mise. When it is missing the snapshot refuses (it does not skip); when present, the result depends on whatever version is installed | `mise.toml:15-35`, `tools/publish/snapshot.sh:46-50` | The public snapshot's secret scan is not reproducible |
@@ -46,7 +47,8 @@ marked "Corrected".
 
 - The test layers and their rules in [testing.md](../../engineering/testing.md); the end-to-end suites and what they
   assert.
-- The product. The egress proxy, `NO_PROXY` (raw loopback only), bubblewrap's namespace: H6 is fixed in the test stack.
+- The product's isolation. The egress proxy, `NO_PROXY` (raw loopback only), bubblewrap's namespace: H6 is fixed in
+  the test stack and in where the daemon's own fetch finds the proxy.
 - `desktop.yml`: it keeps the Windows build, the weekly run and the release build. `ci.yml` gains a Linux job; it does
   not replace `desktop.yml`.
 - Apple tests stay dispatched by hand, and nothing in this project runs `MacUITests` on the self-hosted Mac.
@@ -113,14 +115,18 @@ Inside the namespace the run has only its own loopback and the egress bridge. Th
 `::1` direct and everything else, names included, through the proxy (`egress.go:86-87`). So the test stack addresses
 its fake hosts in a way that goes through the proxy, and the proxy, which runs on the host, reaches them:
 
-- The fake GitHub (`e2e/go/codehost`): `Checkout` sets the clone's remote to the `localhost` name (`Host.Web()`)
-  instead of `127.0.0.1`.
-- The "elsewhere" host of `standIns`: it listens on the machine's first non-loopback address (or another name than
-  `localhost`, which the connection is bound to), so it is not the bound host and still goes through the proxy.
-- If the proxy asks for the new host in the Inbox, the test allows it the way a person would; it does not widen the
-  product's allowlist.
+- The fake GitHub (`e2e/go/codehost`): `Checkout` already sets the clone's remote to the `localhost` name
+  (`Host.Web()`); nothing changes there.
+- The "elsewhere" host of `standIns` is addressed as `elsewhere.localhost`: a name, so it goes through the proxy, and
+  not `localhost`, which the connection is bound to. A name and not the machine's first non-loopback address, which a
+  CI machine may not route. The proxy asks nothing: a connection is never an Inbox card.
+- Changed in the build (spike S2): the daemon fetches a thread's base branch (`runner/base.go`) on the computer, not
+  in the namespace, so the fetch now gets the run's proxy as the computer reaches it (`egress.Proxy.URL`) instead of
+  the bridge address the run itself uses. It still goes through the run's proxy and its allowlist. This is a product
+  bug fix, outside D3's "the product is unchanged", which was about the namespace: the namespace and the proxy stay
+  as they are. It has a unit test and a property test (`runner.TestTheBaseFetchUsesTheProxyThisComputerReaches`).
 
-Spike S2 confirms which address works on Linux with the namespace and on a Mac without it. The product is unchanged.
+Spike S2 ([plan.md](plan.md)) ran both tests in a Linux container with bubblewrap and on the Mac.
 
 ### H7: text before a tool call always reaches the broker first
 

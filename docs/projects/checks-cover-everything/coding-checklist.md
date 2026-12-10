@@ -11,12 +11,18 @@ with its date and a note on what was done, or why its shape changed.
 
 ## P3: Linux e2e
 
-Pull request: not opened.
+Pull request: not opened (committed on `main`, not pushed).
 
-- [ ] P3.0 Spike S2 run and recorded in plan.md.
-- [ ] P3.1 `e2e/go/codehost` gives clones the `localhost` remote; `standIns` puts its "elsewhere" host on an address
-      that goes through the proxy; the test allows a new host in the Inbox if asked. Tests: T.8, T.9.
-- [ ] P3.2 gaps.md "End-to-end on Linux" row closed. Tests: T.10.
+- [x] P3.0 Spike S2 run and recorded in plan.md. 2026-12-10: run in a Linux container with bubblewrap (Docker on the
+      Mac) and on the Mac. Half disproved: the `forge` failure was a daemon bug, not the fake GitHub; the README's H6
+      and design say so.
+- [x] P3.1 `e2e/go/codehost` gives clones the `localhost` remote; `standIns` puts its "elsewhere" host on an address
+      that goes through the proxy; the test allows a new host in the Inbox if asked. Tests: T.8, T.9. 2026-12-10:
+      `codehost` already did (no change). The other host is `elsewhere.localhost`; no Inbox card comes, since a
+      connection is never asked. Shape changed: the daemon's base branch fetch (`runner/base.go`, `baseEnv`) gets the
+      run's proxy as the computer reaches it, with a unit and a property test (T.9a, T.9b); property-tests.md row.
+- [x] P3.2 gaps.md "End-to-end on Linux" row closed. Tests: T.10. 2026-12-10: row removed. T.10 waits for the push
+      and the `e2e-go` job.
 
 ## P1: Generated code
 
