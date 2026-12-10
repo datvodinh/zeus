@@ -349,7 +349,11 @@ mise run configure            # asks how people reach it, writes .env and volume
 ```
 
 `configure` builds the daemon for each system a computer may run (`mise run downloads` at the stack's version, or
-`0.0.0-dev` for a `dev` stack) when the downloads folder has none, so the first install command works. It ends on
+`0.0.0-dev` for a `dev` stack) when the downloads folder has none, so the first install command works. Those builds
+carry no release key, and a daemon pins the key it was installed with, so a computer paired from them never updates
+itself; doctor marks them unsigned. Before the first pairing on a server, make a release key offline, build with it
+and sign the folder ([updates.md](updates.md#self-update)); a small server builds one target at a time
+(`goreleaser release --parallelism 1`), since building them all at once runs out of memory. It ends on
 doctor's first-run list: the broker's own settings a first run needs (the daemon downloads, mail, the GitHub App),
 then what is done and what is next (claim the broker with its setup link, a passkey, a computer, the GitHub App, a
 project), with the one command or link for the next step. `mise run setup-link` prints the claim link again while
