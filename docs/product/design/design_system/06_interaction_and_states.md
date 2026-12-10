@@ -30,7 +30,7 @@ The nav buttons stay where they are in every state.
 ## Sending
 
 - While offline, your message waits in its bubble at 50% ("Sends when online") and goes out in order on reconnect.
-- After three refused tries it stays with a red ! ("Not sent · Tap to retry"); a long press deletes it.
+- After three refused tries it stays with a red ! ("Not sent · Retry"); a long press deletes it.
 
 ## Approvals
 
@@ -115,6 +115,6 @@ What you typed stays in each chat's and thread's box while you move around the a
 - No helper or description text. A label, a value, a button.
 - A button says its action in a few words: Run Now, Open Thread, Take Over, Hand Back, Try Again, Pair Later.
 - A status is a short word beside its glyph. Never "Thinking"; a waiting feed says "Waiting for you".
-- An error names what failed in one line ("Couldn't load Inbox", "Not sent · Tap to retry").
+- An error names what failed in one line ("Couldn't load Inbox", "Not sent · Retry").
 - Machine and harness names stay out of chats and lists; they appear in a thread's Details and in Settings.
 - The product's name comes from `product.json`, never a string in a screen.

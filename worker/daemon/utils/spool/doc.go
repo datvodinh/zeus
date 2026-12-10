@@ -1,2 +1,2 @@
-// Package spool buffers events on disk until the broker acknowledges them.
+// Package spool buffers events in memory until the broker acknowledges them.
 package spool

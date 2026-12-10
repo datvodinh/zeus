@@ -143,8 +143,9 @@ sequenceDiagram
 - **What the broker refuses:** a call from a socket that is not signed in, a project with no computer
   (`unavailable`, reason `no_host`), a computer that is offline (`away`) or does not answer within `-relay-timeout`
   (`timeout`), and an answer from any computer but the one it asked.
-- **What is not built yet:** the call's content is not sealed, so the broker can read what it relays; today that
-  is only `host_info`. Sealing end to end, and a signing key apart from the CA, come with the later steps
+- **What is not built yet:** the call's content is not sealed, so the broker can read what it relays: `host_info`
+  and every app request for a project on its computer (`relay.call`). Sealing end to end, and a signing key apart
+  from the CA, come with the later steps
   ([gaps.md](../../engineering/gaps.md)).
 
 ### The tunnel to a computer with records

@@ -160,7 +160,7 @@ func (s *Service) GitCredential(ctx context.Context, d *computers.Machine, g *pb
 }
 
 // OpenPullRequest is the agent's open_pull_request tool. The broker opens it with the app's token (or the
-// workspace's GitHub token), so no GitHub token is ever leased to an agent. Opening one is a push: it asks first.
+// workspace's GitHub token), so no GitHub token is ever leased to an agent. Opening one goes through policy as a push.
 func (s *Service) OpenPullRequest(ctx context.Context, d *computers.Machine, c *pb.AgentToolCall) (string, error) {
 	r, err := s.host.OwnRun(ctx, d, c.Run)
 	if err != nil {

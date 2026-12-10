@@ -128,3 +128,12 @@ func TestNoAgentToolOffersAnEnvironment(t *testing.T) {
 		}
 	}
 }
+
+func TestOpenPullRequestNamesTheIntegrationBranchAsItsBase(t *testing.T) {
+	t.Parallel()
+	for _, tool := range AgentTools(false) {
+		if tool.Name == "open_pull_request" && !strings.Contains(tool.Description, "integration branch") {
+			t.Fatalf("open_pull_request does not say a pull request on the project's repository merges into its integration branch: %q", tool.Description)
+		}
+	}
+}

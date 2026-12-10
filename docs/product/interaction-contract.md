@@ -1,4 +1,4 @@
-# Zeus interaction contract v1.59
+# Zeus interaction contract v1.60
 
 Single source of truth for the architecture page and the UI (iPhone + Mac).
 Merged from the architecture draft and the UI draft (ui-draft.md), 2026-11-23.
@@ -91,7 +91,7 @@ needs = { kind: computer|code|capability, os?: macos|linux|windows, apps?: [safa
 | `peer_message` | Thread view, labeled "from \<thread\> (peer)" |
 | `relay` | The sender's side of a message between the coordinator and a thread (v1.48): "Sent to \<thread\>" in the chat, "Sent to the coordinator" in the thread; one line that opens to the message (section 19) |
 | `brief.posted` | Retired in v1.46: never posted and never drawn. The event stays on the wire so old history reads |
-| `computer.joined` / `computer.offline` | Settings > Machines; coordinator can use a new computer right away |
+| `computer.joined` / `computer.offline` | Machines; coordinator can use a new computer right away |
 
 Seq is per stream. Stream names: `chat:<project>`, `thread:<id>`, `schedules:<project>`, `files:<project>`, and one each for the workspace: `inbox`, `fleet`, `projects`. Clients subscribe with a cursor per stream. UI state = each stream's events folded in `seq` order, merged by `id` (architecture page, "Live session view").
 
@@ -102,7 +102,7 @@ iPhone: tabs Projects, Inbox, Schedules, Machines (v1.57). Machines holds Machin
 Mac (as built, v1.58): one window. The sidebar has New Project, search, one Inbox entry for the whole workspace, Schedules and Machines (Machines, Agents, Credentials, with the add/pair flow), then the projects as a chat list, each with its Mochi avatar. A project opens to its chat in the main column; a pane beside it holds the project's Overview (Threads, Files, Schedules) or the page pushed onto it (a thread, a pull request).
 
 Removed: New Thread with computer/agent pickers; placement labels on cards. Added: New Project, project chat, Inbox, thread Details.
-Onboarding: sign in, "Agents sign in on your workers" (what to run on a worker, and GitHub), pair a computer, then the first project's chat. No sign-in or key is entered in the app (section 9).
+Onboarding: sign in (the web first shows Welcome on a new broker, and asks for a passkey when you have none), "Agents sign in on your workers" (what to run on a worker, and GitHub), pair a computer, New Project, then that project's chat. No sign-in or key is entered in the app (section 9).
 
 ## 9. Model logins (Dat, 2026-11-23; changed 2026-12-06: each worker signs in on its own, the broker stores none)
 - **The broker stores no model credential of any kind and hands none on** (the owner, 2026-12-06, web-navigation question 10). No computer keeps a sign-in for the others, nothing is sealed and handed between computers, there is no pasted Claude token and no `claude setup-token` run from the app, and no renewal is driven by the broker. Model API keys are not stored in the vault: `credential.set` refuses the kinds `api_key` and `claude_token` ("A model key or sign-in is set on the worker, not stored here").
@@ -130,7 +130,7 @@ Onboarding: sign in, "Agents sign in on your workers" (what to run on a worker, 
 - Naming: "Scheduler" = timed runs. Picking a machine is "placement" (was called scheduler before).
 - Schedule = trigger (cron + time zone, every N, or once at a time) + action (agent: goal, optional harness; or script: file in repo/project files, sandbox or host runtime, timeout) + where (needs or a pinned machine) + grant (secrets, egress, commands) + policy (overlap, catch-up, retries, notify).
 - Created by you (in the app or by asking in chat) or by the coordinator. A schedule is active as soon as it is made; one the coordinator makes shows as a card in the chat with Pause (section 16). Only you can delete.
-- Navigation: iPhone has no tabs inside screens: the Schedules tab is the Agenda, with All Schedules pushed from it; Mac toolbar tabs per project: Chat, Threads, Schedules, Library.
+- Navigation: iPhone has no tabs inside screens: the Schedules tab is the Agenda, with All Schedules pushed from it; the Mac and the web keep a project's schedules in its Overview beside the chat; the iPad shows a project as Chat, Threads, Schedules and Library, and the Mac's Go menu has the same four as Command 1 to 4.
 - Screens: Schedules per project (list: name, next run in your time zone, last result, on/off). Schedule detail: trigger in words ("Every day at 2:00 AM"), action, where, grant, policy, run history. Run detail: log (terminal) or link to its thread. Run now, pause.
 - Results: agent runs open a thread with a "Scheduled · daily 8 AM" label. Script runs live in the schedule's history. Notify: on failure (default), always or never. Failures: one coordinator line with the log.
 - Unattended runs never auto-approve and never wait on you: a step that would ask is refused at once, with a line in the run's log and no Inbox item (section 16).
@@ -374,3 +374,4 @@ Pull requests, what they change and merging them live in the conversation. There
 - v1.57: The iPhone's tabs as built (2026-12-10; section 6): Projects, Inbox, Schedules, Machines, not Library and Search.
 - v1.58: Older sections aligned with the later ones and the code (2026-12-10), no behavior changed: placement, not the coordinator, picks the computer (intro, sections 3 and 4); records live in the project's records, and a move's causes are as built (section 4); the workspace streams are named (section 5); the Mac window as built (section 6); work also starts from a thread's menu, the Overview, a thread or a schedule (section 7); schedules are active at once and unattended runs are refused at once, per section 16 (section 11); no `push_branch` card, no network card, no fall-back to a key, the install's services marked not built, the `host` switch asks nothing today (section 12); memory is the project's only, in its repository (section 13); a policy confirmation expires after 30 minutes and an answer reaches a thread with trust `human` (section 16).
 - v1.59: A push to the repository's own default branch asks, whatever it is called, beside `main` and `master` (section 16, the short list; the owner, 2026-12-10).
+- v1.60: Sections 5, 6 and 11 say what is built (2026-12-10), no behavior changed: `computer.joined` points at Machines, onboarding has New Project and the web's Welcome and passkey steps, and a project's pages are the Overview on the Mac and the web and Chat, Threads, Schedules, Library on the iPad.

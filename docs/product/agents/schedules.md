@@ -32,6 +32,13 @@ flowchart TD
 - A schedule is active as soon as it is made, whoever made it; one the coordinator makes also
   shows in the project chat (`schedule.created` on `chat:<project>`), where you can pause it. An update keeps a paused
   schedule paused. Only you can delete one.
+- A schedule is a file in the project's repository, `.zeus/schedules/<name>.yaml`, and its row is the scheduler's
+  index (`project/schedules/files.go`). A change made in an app or by the coordinator writes the file; a file changed
+  in git is read back into its row, so an edited schedule runs at its new time and keeps its history.
+- The apps make and change one with `schedule.set`, run, pause, resume or delete it with `schedule.act`, and read its
+  history with `schedule.runs` ([protocol](../infrastructure/protocol.md#requests)). A row still in the old
+  `pending_approval` state from before schedules were active at once keeps it only while its file is unchanged;
+  any change from an app makes it active.
 - The broker ticks every second and claims due rows with `FOR UPDATE SKIP LOCKED`; runs due on the hour get up to a
   minute of random delay (`-schedule-jitter`).
 - Unattended runs never wait on you: a step that would confirm with you (the short list in

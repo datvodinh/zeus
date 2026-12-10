@@ -53,7 +53,7 @@ setup token of the first workspace and the mail outbox are the broker's:
 
 | File | What | Sensitivity |
 | --- | --- | --- |
-| `ca.pem`, `ca.key` | Machine CA (Ed25519, 10 years). Signs the daemon listener cert, every machine cert and relay tokens. `ca.key` is not there when the keys are in OpenBao (`-bao`) | `ca.key` is critical: it mints machine identities |
+| `ca.pem`, `ca.key` | Machine CA (Ed25519, 10 years). Signs the daemon listener cert (valid 1 year), every machine cert and relay tokens. `ca.key` is not there when the keys are in OpenBao (`-bao`) | `ca.key` is critical: it mints machine identities |
 | `vault.key` | 32-byte AES-256-GCM key that seals every credential in Postgres. Not there when the keys are in OpenBao (`-bao`) | Critical: with a database dump it opens every secret |
 | `blobs/blob.key`, `blobs/` | Key for per-project sealing, and the sealed blobs (checkpoints, covers, project files). With a bucket (`-s3`) the sealed blobs are there and only the key is here | Critical for checkpoint and project file contents |
 | `owner-setup-token` | Claims the workspace while no owner exists | Critical until the owner exists |

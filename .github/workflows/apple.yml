@@ -32,7 +32,7 @@ on:
         type: boolean
         default: false
       lint:
-        description: "Only lint the Swift code (SwiftLint): nothing is built and no app is opened"
+        description: "Only check the Swift code (swift format and SwiftLint): nothing is built and no app is opened"
         type: boolean
         default: false
   workflow_call:

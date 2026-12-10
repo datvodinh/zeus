@@ -126,3 +126,20 @@ func TestNoToolSpeaksOfEnvironments(t *testing.T) {
 		}
 	}
 }
+
+func TestToolTextsDescribeWhatTheBrokerDoes(t *testing.T) {
+	t.Parallel()
+	desc := map[string]string{}
+	for _, tool := range Tools() {
+		desc[tool.Name] = tool.Description
+	}
+	// Memory is the project's only: there are no workspace entries to search.
+	if strings.Contains(desc["memory_search"], "workspace") {
+		t.Errorf("memory_search promises workspace entries: %q", desc["memory_search"])
+	}
+	for _, fact := range []string{"role", "online", "OS", "apps", "activity", "hardware"} {
+		if !strings.Contains(desc["fleet"], fact) {
+			t.Errorf("fleet does not say it returns %s: %q", fact, desc["fleet"])
+		}
+	}
+}

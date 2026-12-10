@@ -1,19 +1,20 @@
 # Docs match the code
 
-> Status, 2026-12-10: Designing. Findings written from an audit of the code at `4c9148ea`; nothing changed yet.
+> Status, 2026-12-10: Finished. Every finding below is fixed in the pages it names, the three tool descriptions and
+> two package comments in code, every request named in `protocol.md` (checked by `mise run docs`), every task in its
+> folder's AGENTS.md.
 > Scope: `docs/product/`, `docs/engineering/`, AGENTS.md files, agent tool descriptions; no contract change beyond
 > wording; no migration.
 
 | Doc | What it holds |
 | --- | --- |
 | This README | Every finding and its fix |
-| `plan.md` | Written at stage 3 |
 
 ## Why
 
 `docs/product/` and `docs/engineering/` are meant to be always current. An audit of the code at `4c9148ea` found pages
 that say less than the code does, more than it does, or something else; and rows in
-[gaps.md](../../engineering/gaps.md) that have closed or changed. None of it needs new code except three tool
+[gaps.md](../../../engineering/gaps.md) that have closed or changed. None of it needs new code except three tool
 descriptions an agent reads, so the whole project is one or two pull requests of edits.
 
 ## Findings
@@ -82,17 +83,20 @@ Every page's structure; the gaps that are still open stay in gaps.md under the p
 
 ## Design
 
-Edit each page to say what the code does; where the code is wrong rather than the page (P3, P4, P20), fix the
-string or comment in the code with a test that reads it. Where a finding is a product choice (P12, P13, P18), the
-page follows the code and the choice goes to [web-catches-up](../web-catches-up/README.md) or
-[apple-apps-finish](../apple-apps-finish/README.md).
+Each page now says what the code does; where the code is wrong rather than the page (P3, P4, P20), the
+string or comment in the code was fixed, with a test that reads the tool texts (`TestToolTextsDescribeWhatTheBrokerDoes`,
+`TestOpenPullRequestNamesTheIntegrationBranchAsItsBase`). Where a finding is a product choice (P12, P13, P18), the
+page follows the code and the choice goes to [web-catches-up](../../web-catches-up/README.md) or
+[apple-apps-finish](../../apple-apps-finish/README.md).
 
 ## Questions
 
 | # | Question | Options | Recommendation | Confidence and basis | Answer | Answered by, date |
 | --- | --- | --- | --- | --- | --- | --- |
-| D1 | P19: name every request in a doc | Yes, in `protocol.md`; only the ones a person meets | Every request in one table in `protocol.md` | 70%: a table checked against `proto/` can be kept current by a test | | |
-| D2 | E10: name every task | In each folder's AGENTS.md; only the ones a person runs | Each folder's AGENTS.md | 75%: that is where the commands already live | | |
+| D1 | P19: name every request in a doc | Yes, in `protocol.md`; only the ones a person meets | Every request in one table in `protocol.md` | 70%: a table checked against `proto/` can be kept current by a test | One table, checked by `mise run docs` | The owner, 2026-12-10 |
+| D2 | E10: name every task | In each folder's AGENTS.md; only the ones a person runs | Each folder's AGENTS.md | 75%: that is where the commands already live | Each folder's AGENTS.md, and one for `e2e/`, `tools/`, `docs/` | The owner, 2026-12-10 |
+| D3 | P12, P13: the web's narrow tab bar and the project pages | Describe the code; keep the design | Describe the code | 70%: the choice stays open in web-catches-up D1 and apple-apps-finish D1 | Describe the code | The owner, 2026-12-10 |
+| D4 | P18: web Settings | Describe the web as built; the Mac is the design | Describe the web | 70%: the choice stays open in web-catches-up D3 | Describe the web | The owner, 2026-12-10 |
 
 ## Out of scope
 

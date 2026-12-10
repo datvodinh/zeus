@@ -10,3 +10,13 @@ New code: a control-side feature (sign-in, computers, secrets) goes in its own p
 background pass under `internal/worker/<pass>/`, a piece of the edge under `internal/gateway/<part>/`,
 each with its own `Service` type, not as more methods on `Server`. Work and its records belong in `project/`. Layout in
 `docs/engineering/structure.md`. A bug fix ships with a property test in a `*_prop_test.go` file beside the code.
+
+```sh
+mise run //broker:check         # lint, compile, test
+mise run //broker:lint          # golangci-lint with the format check (tools/lint/golangci.yml)
+mise run //broker:compile       # go build ./...
+mise run //broker:build         # the binaries into bin/
+mise run //broker:test          # unit, in-process integration and property tests: no Docker
+mise run //broker:props         # the property tests (they run with test)
+mise run //broker:integration   # every test, with the ones that need the Postgres of e2e/compose.yaml
+```

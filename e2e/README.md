@@ -16,12 +16,12 @@ tests live beside the code they test (`docs/engineering/testing.md`).
   fails the test (`docs/engineering/openapi.md`); `mise run e2e:openapi` also checks that the suite drives every
   operation. Run `mise run e2e:go`, or one feature with `cd go && go test -count=1 ./inbox`. `go/perf` holds the speed tests
   (`mise run perf`, skipped without `PERF=1`; `docs/engineering/performance.md`).
-- `web/`: Playwright against the built web app on real brokers (started by `go/webstack` TestWebStack), at Mac width
+- `apps/pwa/e2e` (package `e2e-web`, outside this folder): Playwright against the built web app on real brokers (started by `go/webstack` TestWebStack), at Mac width
   (`mac` project) and iPhone width (`phone` project, `*.phone.spec.ts`). Run `mise run e2e:web`; it builds the wasm
   core and the web app first. `SHOTS=<dir>` with `shots*.spec.ts` saves screenshots of every screen.
 - `apple/`: XCUITest flows, run on the self-hosted Mac by dispatching `apple.yml`.
 
-GitHub runs `go/` and `web/` for a change that touches them, and `apple/` runs only when dispatched
+GitHub runs `go/` and the web suite for a change that touches them, and `apple/` runs only when dispatched
 (`docs/engineering/ci.md`). Before pushing, run the tests of the feature you changed.
 
 Postgres comes from `e2e/compose.yaml`, started by the tests themselves; each test creates and drops its own database.

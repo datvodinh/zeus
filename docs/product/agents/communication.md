@@ -26,7 +26,7 @@ capability nodes appear as `n_<machine>` cards.
 
 | Tool | Does |
 | --- | --- |
-| `sessions_list` | Visible sessions with title, state, kind. Visibility: `tree` (own thread tree) or `project` (the default, `Project.session_visibility`) |
+| `sessions_list` | Visible sessions with title, state, kind. The state is the agent's word, not the thread's: `blocked` while it needs you, `working` while a turn runs, `done`, `failed`, and `idle` for anything else (between turns, review ready, paused). Visibility: `tree` (own thread tree) or `project` (the default, `Project.session_visibility`) |
 | `sessions_describe`, `sessions_history` | One session's details; its recent messages (cut at 4000 characters) |
 | `sessions_send` | `notify` (no reply, delivered at the next turn boundary), `ask` (reply expected; waits up to 300 s, else `pending` and a later `reply_to` message), `steer` (into the running turn; only the coordinator, the thread that started it or you) |
 | `sessions_spawn` | Start another thread ([limits below](threads.md#threads-that-start-threads)); the coordinator gets `thread.spawned` |

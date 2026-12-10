@@ -103,7 +103,7 @@ func Tools() []m.Tool {
 			Schema: m.Obj(map[string]any{"thread": m.Str("thread id")}, "thread"),
 		},
 		{
-			Name: "memory_search", Description: "Search project memory: every word must appear in an entry's subject or text, like grep. Includes workspace entries.",
+			Name: "memory_search", Description: "Search project memory: every word must appear in an entry's subject or text, like grep.",
 			Schema: m.Obj(map[string]any{
 				"query": m.Str("words to match"), "kinds": m.Arr(m.Str("fact | decision | rule | preference | commitment | pointer | lesson"), "only these kinds"),
 				"subject": m.Str("only this subject"), "include_history": m.Bool("also superseded entries"), "limit": m.Num("default 10"),
@@ -154,7 +154,7 @@ func Tools() []m.Tool {
 			Schema: m.Obj(map[string]any{"query": m.Str("words"), "prefix": m.Str("only paths under this")}, "query"),
 		},
 		{Name: "usage", Description: "Subscription and API usage, limits and spend.", Schema: m.Obj(map[string]any{})},
-		{Name: "fleet", Description: "The project's computers: role, online, busy.", Schema: m.Obj(map[string]any{})},
+		{Name: "fleet", Description: "The project's computers: name, role, OS, online, activity, apps, and what you wrote of each (description, labels) and its hardware.", Schema: m.Obj(map[string]any{})},
 		{
 			Name: "connections", Description: "The outside systems your threads may use (a payment provider, a database, a site's login): what each is for, and the variables its values reach a run as. Never the values.",
 			Schema: m.Obj(map[string]any{}),

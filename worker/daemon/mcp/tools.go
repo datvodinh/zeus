@@ -33,7 +33,7 @@ func AgentTools(computer bool) []m.Tool {
 			Schema: m.Obj(map[string]any{"checklist": m.Arr(m.Obj(map[string]any{"text": m.Str("step"), "state": m.Str("done | now | todo")}, "text", "state"), "the whole checklist")}, "checklist"),
 		},
 		{
-			Name: "open_pull_request", Description: "Open a pull request for a branch you pushed. Head defaults to the checked-out branch, repo to origin, base to the default branch.",
+			Name: "open_pull_request", Description: "Open a pull request for a branch you pushed. Head defaults to the checked-out branch, repo to origin, base to the project's integration branch on its own repository and to the default branch on any other.",
 			Schema: m.Obj(map[string]any{
 				"title": m.Str("title"), "body": m.Str("description in Markdown"), "head": m.Str("branch you pushed"),
 				"base": m.Str("branch to merge into"), "repo": m.Str("owner/name"), "draft": m.Bool("open as a draft"),

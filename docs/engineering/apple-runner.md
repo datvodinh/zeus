@@ -38,6 +38,8 @@ the second runner.
 
 ## Inputs (manual runs)
 
+`apple.yml` can also be called from another workflow (`workflow_call`), with none of these inputs; nothing calls it yet.
+
 | Input | Effect |
 | --- | --- |
 | `only` | `-only-testing` filter for the iPhone run, e.g. `AppUITests/InboxTests` |
@@ -45,6 +47,7 @@ the second runner.
 | `pad` | Also runs the iPad tests, or the iPad screenshots with `shots`. Without it only the iPhone suite runs |
 | `build_only` | Only compiles the iPhone and Mac apps and their tests. No simulator run, no tests, nothing opens |
 | `mac_pictures` | Only the Mac app's pictures, taken with agent-desktop while the app stays in the background (`mac-pictures` artifact). The Mac app's UI tests never run here: they would take the mouse and keyboard |
+| `lint` | Only the `swift format` check and SwiftLint over the hand-written Swift (`mise run //apps/apple:lint`). Nothing is built and no app opens |
 
 Simulator runs are headless and leave the Mac's screen alone. Dispatch a run about ten seconds after pushing, or it
 can start on the previous commit.

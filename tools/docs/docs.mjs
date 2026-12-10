@@ -99,6 +99,21 @@ for (const page of pages) {
   }
 }
 
+// Every request on the wire has a row in protocol.md, so a new one cannot ship unnamed.
+const FRAMES = "proto/protocol/v1/frames.proto";
+const PROTOCOL = "docs/product/infrastructure/protocol.md";
+if (existsSync(join(root, FRAMES)) && existsSync(join(root, PROTOCOL))) {
+  const oneof = readFileSync(join(root, FRAMES), "utf8").match(
+    /message Request \{[\s\S]*?oneof params \{([\s\S]*?)\n {2}\}/,
+  );
+  const named = readFileSync(join(root, PROTOCOL), "utf8");
+  for (const m of oneof?.[1].matchAll(/^\s+\w+ (\w+) = \d+;/gm) ?? []) {
+    const method = m[1].replace("_", ".");
+    if (!named.includes(`\`${method}\``))
+      problems.push(`${PROTOCOL} does not name the request \`${method}\` (${FRAMES})`);
+  }
+}
+
 if (process.argv.includes("--diagrams")) {
   const tmp = mkdtempSync(join(tmpdir(), "diagrams-"));
   const config = join(tmp, "puppeteer.json");

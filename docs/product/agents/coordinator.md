@@ -162,6 +162,8 @@ Defined in `worker/daemon/coordinator/tools.go`, executed by the broker in `coor
 | --- | --- |
 | `post_message` | Post a message that points at threads (`thread_refs`) or hands you files from the project's files (`files`: paths). The host's plain text is already its reply |
 | `start_thread` | Start a thread: `title`, `goal`, `needs` (kind, os, apps, repo, secrets, prefer), optional `harness`, `model` |
+| `forward_message` | Pass your chat message (`message`) to a thread word for word; both places show it as forwarded |
+| `react` | React to a message (default your latest) with 👍 ❤️ ⚠️ 🎉 or 👀, in place of a reply that would only say OK |
 | `message_thread` | Send a thread of this project a message (a thread of another project is refused as unknown); wakes an idle one, reopens a resolved one; `steer` interrupts the running turn. The chat keeps it as a relay line |
 | `list_threads`, `read_thread` | Threads with state and latest line; one thread's messages, tools and checklist (since a seq) |
 | `list_projects`, `message_project` | Your other projects by id and name; a message to the coordinator of one, wherever that project is kept. It shows in that project's chat under this project's name and wakes its coordinator as information, never as your word or an approval. At most 4,000 characters, 10 a minute, and 5 to one project until you speak in this chat again |
@@ -169,10 +171,10 @@ Defined in `worker/daemon/coordinator/tools.go`, executed by the broker in `coor
 | `merge_pull_request` | Merge a pull request of the project (`number`, optional `repo`) into its integration branch. Refused when it merges anywhere else, is not open, or a check failed; a conflict answers `conflict` for the thread that opened it to resolve |
 | `set_thread_model` | Change a thread's model to one its CLI lists, from the next turn |
 | `resolve_thread`, `reopen_thread`, `resume_thread` | Mark done (closes the process), reopen, or place a paused or failed thread again |
-| `memory_search`, `memory_get` | Find entries (every word must match; `kind`, `include_history`); one entry with its earlier versions, or a subject's entries |
+| `memory_search`, `memory_get` | Find entries (every word must match; `kinds`, `subject`, `include_history`, `limit`, default 10); one entry with its earlier versions, or a subject's entries |
 | `memory_write` | Add or edit an entry: `kind`, `subject`, `text`, `pinned`, `expires_at`, `due` (commitments); `done` with the `id` of a kept commitment; with `id`, `if_version` must match or the current entry comes back (`version_conflict`). A rule needs `cite`, the id of your chat message that says it. Memory is the project's: a workspace scope is refused |
 | `memory_review` | `accept`, `merge` (`into`, `text`) or `reject` a thread's proposal; accepting one that supersedes an entry retires the old one. Rules wait for you |
-| `memory_supersede` | Replace an entry with a newer one; the old one stays as history |
+| `memory_supersede` | Replace an entry with a newer one (`text`, and `reason` for why it changed); the old one stays as history |
 | `memory_read` | The older file form (`path` is the subject, `.md` dropped), kept for hosts that learned it |
 | `files_list`, `files_read`, `files_write`, `files_delete`, `files_search` | The project's files ([agents.md](agents.md#worker-sessions)): list by prefix, read text (100 KB), write a short note (4 KB, `if_version`; a newer version keeps both), move to `.trash/`, grep (lines with every word) |
 | `usage`, `fleet` | Usage meters; machines with role, OS, apps and online state, and where set their description, labels and hardware |

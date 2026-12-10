@@ -22,7 +22,68 @@ Two socket roles, each with its own endpoint and authentication:
 | Role | Endpoint | Auth | Sends | Receives |
 | --- | --- | --- | --- | --- |
 | App | `GET /v1/ws` on the HTTP listener | `app_session` cookie (full session, passkey done) | `subscribe`, `chat.send`, `thread.*`, `approval.resolve`, `credential.*`, `machine.*`, `schedule.*`, settings, screens, devices | `StreamEvent`, `ScreenFrame` |
-| Daemon | `GET /v1/daemon` on the daemon listener | mutual TLS with a broker-signed client cert, then a signed nonce | `daemon.hello`, heartbeat, `run.accept`, `run.events`, `run.finish`, `lease.get`, `approval.ask`, `agent.tool`, `git.credential.get`, login and usage reports, capability results, screen frames, `desktop.report`; for a coordinator turn it runs: `wake.done`, `coord.tool`, `coord.events` (live output for the chat), the host's sign-in reports | `Wake`, `Challenge`, `RunAssigned`, `RunInput`, `RunCancel`, `RunSetModel`, `ScreenWatch`, `ScreenInput`, `DesktopOpen`, `DesktopClose`, `RunPushBranch`, `CapabilityRun`, `DaemonUpdate` |
+| Daemon | `GET /v1/daemon` on the daemon listener | mutual TLS with a broker-signed client cert, then a signed nonce | `daemon.hello`, heartbeat, `run.accept`, `run.events`, `run.finish`, `lease.get`, `approval.ask`, `agent.tool`, `git.credential_get`, login and usage reports, capability results, screen frames, `desktop.report`; for a coordinator turn it runs: `wake.done`, `coord.tool`, `coord.events` (live output for the chat), the host's sign-in reports | `Wake`, `Challenge`, `RunAssigned`, `RunInput`, `RunCancel`, `RunSetModel`, `ScreenWatch`, `ScreenInput`, `DesktopOpen`, `DesktopClose`, `RunPushBranch`, `CapabilityRun`, `DaemonUpdate` |
+
+### Requests
+
+Every request on the wire, by who sends it. A method is the name of its field in `Request`'s `params` oneof with
+the first underscore a dot (`chat_send` is `chat.send`, `wire.MethodName`); the body is the message of the same name
+in the file the table gives. `mise run docs` fails when `frames.proto` has a request this section does not name.
+
+From an app, about a project and its work:
+
+| Method | What it does |
+| --- | --- |
+| `subscribe`, `unsubscribe` | Replay each stream to its head, then follow it live; stop ([Streams](#streams)) |
+| `project.create`, `project.update`, `project.list` | Make a project with its coordinator chat; change its settings (the whole set each time); list them, pinned first, then by latest message, archived only when asked |
+| `project.read`, `project.flags` | Move your read mark forward; pin, mute or archive a project |
+| `chat.send` | Your message in a project chat; the coordinator wakes on it |
+| `thread.list`, `thread.get`, `thread.steps` | A project's threads; one thread with its runs (Details); a thread's steps, oldest first, 200 a page (at most 500) |
+| `thread.send`, `thread.spawn` | Talk to a thread directly; start a thread from a thread's menu or the Overview, with the first thread's goal and summary as context |
+| `thread.act`, `thread.set_model`, `thread.set_inbound` | Pause or resume a thread; change its model (from its next run); set whether it takes messages from other threads |
+| `thread.diff` | A thread's work against its base, from the computer that has it or its last saved turn |
+| `message.react`, `message.edit`, `message.delete`, `message.forward` | Your reaction; correct or hide your own message (agents that had it are told); pass a message on to a thread, or start one with it |
+| `question.list`, `question.answer`, `decision.answer` | Open questions across projects; answer one (the first answer wins everywhere); answer a decision card |
+| `approval.list`, `approval.resolve` | The Inbox's pending items; answer one (an app only) |
+| `rule.list`, `rule.delete` | Saved "Always" rules; remove one |
+| `output.list` | A project's outputs, for the Library |
+| `schedule.list`, `schedule.set`, `schedule.act`, `schedule.runs` | Schedules of a project or of every project; create or change one (active at once); run now, pause, resume or delete; its history |
+| `files.list`, `files.search`, `file.versions`, `file.move`, `file.delete`, `file.restore`, `conflict.resolve` | The project folder ([Project files](../apps.md#project-files)) |
+| `repository.list`, `integration.get`, `integration.propose` | Repositories a new project may name; where the integration branch stands; open its pull request into the default branch |
+| `pr.get`, `pr.files`, `pr.checks`, `pr.merge` | A pull request, its files and checks, read from the git host now; merge it (an app only) |
+
+From an app, about your computers, secrets and settings:
+
+| Method | What it does |
+| --- | --- |
+| `setup.code_create`, `machine.list`, `machine.decide` | Start pairing a computer; list them; approve or remove one ([identity](identity.md#machine-identity)) |
+| `repo.list` | The repositories your computers have checked out |
+| `desktop.list`, `desktop.open`, `desktop.close` | A computer's desktops; boot its standing desktop (it stops 30 minutes after its last use); stop one |
+| `screen.watch`, `screen.control`, `screen.input` | Watch a screen; take it over or hand it back; your mouse and keys while you drive ([desktops](desktops.md)) |
+| `editor.open`, `editor.close` | VS Code on a computer that offers it, on the thread's, the project's or the computer's folder; end it |
+| `node.calls` | The recent calls a capability node answered |
+| `credential.set`, `credential.list`, `credential.revoke` | Store a secret for an outside system (write only); names only; end every live lease of one, and remove it when asked ([secrets](secrets.md)) |
+| `agent.list`, `agent.set`, `agent.delete` | The harness and model settings named Agent on the wire |
+| `models.list` | A harness's model catalog, asked of a computer's CLI again when it is old or you ask ([harnesses](harnesses.md#model-lists)) |
+| `usage.list` | One meter per harness and kind of sign-in ([harnesses](harnesses.md#usage-meters)) |
+| `settings.get`, `settings.set` | Workspace and coordinator settings |
+| `device.register`, `device.unregister` | Let this app take pushes; stop |
+| `backup.key_set`, `backup.list`, `backup.box`, `backup.restore` | The key backups are sealed for; the backups the broker keeps; a computer's key to seal a backup's data key for; restore a project onto another of your computers ([hosts](hosts.md#the-sealed-backup)) |
+
+From a daemon:
+
+| Method | What it does |
+| --- | --- |
+| `pair.join`, `pair.prove`, `daemon.hello`, `heartbeat` | Redeem a setup code; answer the challenge; open an approved computer's session; every 15 s, two missed and it is offline |
+| `run.accept`, `run.events`, `run.finish` | A run started; its mapped events, ordered per run (the broker drops repeats and numbers the stream); its end |
+| `approval.ask`, `lease.get`, `git.credential_get` | Wait for policy or you to decide a step; the run's secrets, short-lived; a credential for one git remote |
+| `agent.tool` | An agent's tool call, passed on by its daemon |
+| `usage.report`, `login.report`, `models.report` | A run's usage; a device sign-in on this computer, or its end; the CLI's model list |
+| `screen.frame`, `desktop.report`, `editor.report`, `diff.report`, `capability.result` | A JPEG frame (not stored); where a desktop stands; whether an editor is up; a thread's work against its base; a capability node's answer, capped and redacted |
+| `wake.done`, `coord.tool`, `coord.events` | A coordinator turn on this computer: its end, its tool calls, its live output for the chat |
+| `coord.hello` | Unused: nothing sends it ([gaps.md](../../engineering/gaps.md#the-coordinator-on-your-machine-2026-11-30)) |
+| `relay.call`, `relay.reply` | An app's request passed to the computer that holds its project (the broker sends it; an app that does is refused); that computer's answer |
+| `host.frame` | Everything else between the broker and a computer that holds projects' records, in either direction ([hosts](hosts.md#a-project-on-its-computer)) |
 
 Every role's handler refuses the others' methods (`forbidden`). A daemon can only act on runs assigned to it
 (`ownRun`) and on the coordinator turns the broker handed it (`FromMachine` in `project/chat/hostmachine.go`), and

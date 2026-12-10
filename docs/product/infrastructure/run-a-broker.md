@@ -56,8 +56,10 @@ self-update, build them with the version and release key and sign the folder ([u
 | `-heartbeat` | `BROKER_HEARTBEAT` | `15s` | Daemon heartbeat; two missed = offline |
 | `-move-after` | `BROKER_MOVE_AFTER` | `1m` | Move runs off a machine offline this long |
 | `-approval-ttl` | `BROKER_APPROVAL_TTL` | `30m` | How long an approval waits before it expires as a deny |
+| `-question-wait` | `BROKER_QUESTION_WAIT` | `2m` | How long `ask_user` waits for a quick answer before the agent goes on ([approvals.md](../agents/approvals.md#questions)) |
+| `-hand-back` | `BROKER_HAND_BACK` | `2m` | Hand a desktop back this long after the driving app goes to the background or quiet ([desktops.md](desktops.md)) |
 | `-relay-timeout` | `BROKER_RELAY_TIMEOUT` | `15s` | How long a project's computer has to answer a call the broker relays to it |
-| `-records-on-host` | `BROKER_RECORDS_ON_HOST` | on | Keep a project's records on the computer chosen for its coordinator instead of in the broker's database, and carry the projects the broker holds to theirs ([hosts.md](hosts.md#a-project-on-its-computer)). `-records-on-host=false` or `BROKER_RECORDS_ON_HOST=0` keeps the projects the broker still holds where they are and creates new ones in the broker. There is no way back: a project that went to a computer stays there. A new project you named no computer for starts on the computer its coordinator would take; with no computer that can take it, or one that cannot open a database, the project stays with the broker until one connects, then goes there |
+| `-records-on-host` | `BROKER_RECORDS_ON_HOST` | on | Keep a project's records on the computer chosen for its coordinator instead of in the broker's database, and carry the projects the broker holds to theirs ([hosts.md](hosts.md#a-project-on-its-computer)). `-records-on-host=false` or `BROKER_RECORDS_ON_HOST=0` keeps the projects the broker still holds where they are and creates new ones in the broker. There is no way back: a project that went to a computer stays there. A new project you named no computer for starts on the computer its coordinator would take; with no computer that can take it, or one that cannot open a database, the project stays with the broker until one connects, then goes there With it off, the standby copies, takeovers and sealed backups of the projects that already moved stop too (`broker/internal/server/server.go`) |
 | `-backup-every` | `BROKER_BACKUP_EVERY` | `10m` | Back up a project that changed at most this often, once a backup key is set ([hosts.md](hosts.md#the-sealed-backup)) |
 | `-standby-after` | `BROKER_STANDBY_AFTER` | `2m` | A project's standby computer takes it over once its own computer was away this long ([hosts.md](hosts.md#the-standby-takes-over)) |
 | `-standby-every` | `BROKER_STANDBY_EVERY` | `30s` | Copy a project that changed to its standby computer at most this often ([hosts.md](hosts.md#the-standbys-copy)) |
@@ -74,6 +76,9 @@ self-update, build them with the version and release key and sign the folder ([u
 | `-s3` | `BROKER_S3_ENDPOINT` | none | S3 server URL: sealed blobs go to a bucket instead of `<data>/blobs` ([S3](#s3)) |
 | `-s3-bucket` | `BROKER_S3_BUCKET` | none | The bucket. Goes with `-s3` |
 | `-s3-region` | `BROKER_S3_REGION` | `us-east-1` | The bucket's region |
+| `-workspaces` | `BROKER_WORKSPACES` | on | Serve the workspaces made with `broker workspace add` beside the first one |
+| `-tls`, `-https`, `-acme-*` | `BROKER_TLS` and the rest | off | The broker's own HTTPS for a domain ([TLS and reaching it from phones](#tls-and-reaching-it-from-phones), below) |
+| `-version` | | | Print the version and exit |
 
 Optional features read the environment only:
 
@@ -85,7 +90,8 @@ Optional features read the environment only:
 - Live screens: `BROKER_LIVEKIT_URL`, `BROKER_LIVEKIT_API_KEY`, `BROKER_LIVEKIT_API_SECRET`.
 - Sign in with Apple: `BROKER_APPLE_CLIENT_ID`, `BROKER_APPLE_TEAM_ID`, `BROKER_APPLE_KEY_ID`, `BROKER_APPLE_KEY_FILE`.
 - Native apps: `BROKER_APPLE_APP_IDS` (team-prefixed bundle ids, comma separated) for passkeys and the app handoff,
-  and `BROKER_APNS_KEY_FILE`, `BROKER_APNS_KEY_ID`, `BROKER_APNS_TEAM_ID` for push.
+  and `BROKER_APNS_KEY_FILE`, `BROKER_APNS_KEY_ID`, `BROKER_APNS_TEAM_ID` for push. `BROKER_APPLE_URL` and
+  `BROKER_APNS_URL` point sign-in and push at another Apple endpoint (the tests' fakes); leave them unset.
 
 - An S3 bucket's keys: `BROKER_S3_ACCESS_KEY`, `BROKER_S3_SECRET_KEY`.
 

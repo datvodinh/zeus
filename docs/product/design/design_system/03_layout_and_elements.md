@@ -4,15 +4,18 @@
 
 | Platform | Structure |
 | --- | --- |
-| iPhone, and the web under 700 px | A floating glass tab bar with four tabs: Projects, Inbox, Schedules, Machines. One stack per tab. A project opens to its chat, and the chat's top-right button pushes its Overview (Threads, Files, Schedules). Machines holds Machines, Agents and Credentials. Settings opens from the avatar. Add flows open as bottom sheets |
-| Mac and iPad | A sidebar: New Project, search, Inbox (with its count), Schedules and Machines, then the projects as a chat list, and the account with Settings at the bottom. The main column is the open project's chat, or Inbox, Schedules or Machines; a pane beside the chat holds the project's Overview or the page pushed onto it (a thread, a pull request). See [apps.md](../../apps.md#the-mac-window) |
+| The web under 700 px | A floating glass tab bar with Projects, Inbox and Library, and a Search button beside it. A project opens to its chat as on the iPhone. Machines, Agents and Credentials are rows in Settings, which opens from the avatar. Schedules has no page at this width |
+| iPhone | A floating glass tab bar with four tabs: Projects, Inbox, Schedules, Machines. One stack per tab. A project opens to its chat, and the chat's top-right button pushes its Overview (Threads, Files, Schedules). Machines holds Machines, Agents and Credentials. Settings opens from the avatar. Add flows open as bottom sheets |
+| iPad | A sidebar: New Project, Search, Inbox (with its count), Machines, Agents and Credentials, then the projects under a Projects header. A project is one page with Chat, Threads, Schedules and Library as a segmented control (`App/ProjectTabs.swift`); there is no Overview pane and no Schedules row |
+| Mac | A sidebar: New Project, search, Inbox (with its count), Schedules and Machines, then the projects as a chat list, and the account with Settings at the bottom. The main column is the open project's chat, or Inbox, Schedules or Machines; a pane beside the chat holds the project's Overview or the page pushed onto it (a thread, a pull request). See [apps.md](../../apps.md#the-mac-window) |
 | The web at 700 px and wider | The Mac's window, copied: the same sidebar, main column and pane. See [apps.md](../../apps.md#web-app) |
 
 - Window chrome comes from the platform. Never draw traffic lights or a menu bar.
 - Titles sit centered in the nav row. There are no large titles.
 - No tabs inside a screen. Page sections are grouped rows that push their pages. A segmented control appears as a
-  form field, and in two places as a page's sections: a project's Overview (Threads, Files, Schedules), the pane the
-  Mac and the web keep beside the chat, and Machines (Machines, Agents, Credentials). Mac and iPad filters are a
+  form field, and in three places as a page's sections: a project's Overview (Threads, Files, Schedules), the pane the
+  Mac and the web keep beside the chat; Machines (Machines, Agents, Credentials); and a project on the iPad (Chat,
+  Threads, Schedules, Library). Mac and iPad filters are a
   toolbar menu whose icon fills while a filter is on.
 - Every scroll view gets the system's soft scroll edge, and a bar over content (the composer, an approval's
   buttons) lets the content fade under it.

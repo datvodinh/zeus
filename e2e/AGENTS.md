@@ -1,0 +1,18 @@
+# e2e
+
+The end-to-end tests: they start the real binaries and drive them the way people and machines do. `README.md` here
+says how each suite works. `go/` is the broker and paired daemons with fake harnesses, one package per feature on the
+shared `go/stack`. `apple/` holds the XCUITest flows. `compose.yaml` starts Postgres, OpenBao and SeaweedFS (S3) for the
+tests; the tests start it themselves. The web suite lives in `apps/pwa/e2e`.
+
+```sh
+mise run e2e:go                                  # the Go suite (root task)
+cd e2e/go && go test -count=1 ./inbox            # one feature: name its package
+mise run e2e:openapi                             # the Go and web suites under the OpenAPI check
+mise run perf                                    # the speed tests in go/perf
+```
+
+- The Apple suite runs only by dispatching `apple.yml` (`docs/engineering/ci.md`). Never run the Mac app's XCUITests
+  (`MacUITests`) on the self-hosted Mac: it is its owner's computer.
+- A change that crosses a module boundary ships an end-to-end test here. Before pushing, run the tests of the feature
+  you changed.

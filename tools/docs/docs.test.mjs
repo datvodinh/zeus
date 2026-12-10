@@ -145,3 +145,19 @@ test("only tracked Markdown pages are read", () => {
 test("a repository with no pages passes", () => {
   assert.equal(passes({ "broker/main.go": "package main\n" }).stdout, "0 pages, 0 diagrams, 0 problems\n");
 });
+
+const FRAMES = "proto/protocol/v1/frames.proto";
+const PROTOCOL = "docs/product/infrastructure/protocol.md";
+const frames =
+  "message Request {\n  string id = 1;\n  oneof params {\n    // app\n    ChatSend chat_send = 14;\n    BackupKeySet backup_key_set = 154;\n  }\n}\nmessage Response {\n  oneof result {\n    Ok done = 9;\n  }\n}\n";
+
+test("every request in frames.proto is named in protocol.md", () => {
+  passes({ [FRAMES]: frames, [PROTOCOL]: "# Protocol\n\n| `chat.send` | `backup.key_set` |\n" });
+});
+
+test("a request protocol.md does not name is reported", () => {
+  refuses(
+    { [FRAMES]: frames, [PROTOCOL]: "# Protocol\n\n`chat.send`, and backup.key_set outside code\n" },
+    `${PROTOCOL} does not name the request \`backup.key_set\` (${FRAMES})`,
+  );
+});

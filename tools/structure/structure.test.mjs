@@ -217,7 +217,6 @@ test("every folder the root may hold is accepted", () => {
     ".github",
     "apps",
     "broker",
-    "contract",
     "deploy",
     "design",
     "docs",

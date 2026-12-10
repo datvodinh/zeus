@@ -25,16 +25,16 @@ The broker fills in the trusted fields (machine, project, thread, harness), then
 `policy.Decide` checks **deny rules, then the short list, then allow rules (with saved always-allow rules), then ask
 rules, then allows**. Defaults (`policy.ForModes`):
 
-- Always blocked, even when approved, refused with a reason and no card: `rm -rf /`, `rm -rf ~*`, `git push --force`,
-  `mkfs`, `dd ... of=/dev/*`; and the hosts cloud metadata and link-local addresses use (`169.254.*`,
-  `fd00:ec2::254`, `metadata.google.internal`) plus Settings > Network's block list.
-- The short list confirms in every mode, even over an allow rule: capability writes, publishing (`npm publish`, `docker push`, `cargo publish`, `twine upload`, `gh release`,
-  `gh pr merge`) and `git push` to the default branch of the project's repository, or to `main` or `master`, which
+- Always blocked, even when approved, refused with a reason and no card: `rm -rf /`, `rm -rf /*`, `rm -rf ~*`,
+  `git push --force`, `git push -f`, `mkfs`, `dd ... of=/dev/*`; and the hosts cloud metadata and link-local addresses
+  use (`169.254.*`, `fd00:ec2::254`, `metadata.google.internal`, `metadata.goog`) plus Settings > Network's block list.
+- The short list confirms in every mode, even over an allow rule: capability writes, publishing (`npm`, `pnpm` or `yarn publish`, `cargo publish`, `twine upload`, `docker` or `podman push`,
+  `gem push`, `uv`, `poetry` or `flit publish`, `dotnet nuget`, `gh release`, `gh pr merge`) and `git push` to the default branch of the project's repository, or to `main` or `master`, which
   always count. The broker asks the git host for the default branch only for a command that pushes, and keeps it
   ten minutes (`forge.DefaultBranch`); while the host cannot say, `main` and `master` still ask. Pushing any other
   branch and opening a pull request are free.
 - The agents' mode (Settings > Approvals > Agents, `Settings.agent_mode`): `auto` (the default) adds nothing;
-  `ask_installs` also asks for installs and deploys (`*deploy*`, `kubectl apply`, `helm upgrade`, `terraform apply`,
+  `ask_installs` also asks for installs (the package managers' install and add commands, and any `sudo`) and deploys (`*deploy*`, `kubectl apply`, `helm upgrade`, `terraform apply`,
   `wrangler`, `fly` and the like); `ask_every` asks for every step except reads and connections.
   A connection is never a card in any mode: a host is reached, or refused by Settings > Network. The retired `ask_risky` reads as `auto`.
 - Paying and messaging people as you cannot be detected reliably, so the worker brief tells agents to ask first.
@@ -67,7 +67,8 @@ Identical pending requests collapse into one card with a count. Resolving is pos
 
 - "Always" saves an allow rule scoped to the project, action and pattern (optionally a harness and an expiry). It
   never overrides the short list, and is never saved for `secret`, `peer_message`, `push_branch`, `pair` or
-  capability writes.
+  capability writes. The saved rules are listed and removed with `rule.list` and `rule.delete`.
+- A new computer's pairing card expires after 15 minutes, not 30.
 - Every decision is in the `audit` table with who made it.
 - Scheduled runs are unattended: a step that would ask is refused at once, with a line in the run's log and no card.
 - Without a card: a secret leases by name; messages between threads are delivered with their trust label (holding
@@ -91,7 +92,7 @@ What reaches you from a thread is a question (contract 16), never a request to a
   open ones.
 - **Asking doesn't stop the work.** `ask_user` waits up to 2 minutes (`-question-wait`) and returns the answers, or
   `{pending: true}`; the agent goes on with what does not depend on it, and the later answer reaches the thread as your
-  message (trust `human`). A thread is `needs_you` only when its turn ended with a question open. Resolving a thread
+  message (trust `human`). A thread is `needs_you` while a confirmation from policy waits, and when its turn ended with a question open. Resolving a thread
   closes its open questions (`state: closed`). A question from an agent or the coordinator never expires; a
   confirmation from policy is an approval underneath and is denied after 30 minutes.
 ```mermaid

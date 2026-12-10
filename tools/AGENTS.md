@@ -1,0 +1,24 @@
+# tools
+
+The repo's own checks and generators, in Node and shell, one pnpm project (`package.json` here). The root
+`mise.toml` runs most of them (`mise run lint`, `structure`, `docs`, `affected`, `rename`, `publish:snapshot`).
+
+| Folder            | What                                                                                           |
+| ----------------- | ---------------------------------------------------------------------------------------------- |
+| `affected/`       | Print the lanes a diff touches (CI and `mise run affected`)                                    |
+| `lint/`           | Lint and format for every language (`lint.sh`), the comments and colors checks, `golangci.yml` |
+| `structure/`      | File and folder size, generated names; `baseline.json` only ever shrinks                       |
+| `docs/`           | Docs check (links, headings, Mermaid) and the frozen-folder check of the pre-commit hook       |
+| `rename/`         | Apply `product.json` across the repo                                                           |
+| `publish/`        | Build the public snapshot; `gitleaks.toml` for its secret scan                                 |
+| `gen-components/` | Component contracts from `design/components.json`                                              |
+| `gen-icons/`      | Project icon maps from `design/icons.json`                                                     |
+| `testkit/`        | A throwaway git repo for each test of the scripts above                                        |
+
+```sh
+mise run //tools:install   # pnpm install
+mise run //tools:check     # Oxlint, Biome, then the tests
+mise run //tools:test      # the tests, on Node's test runner
+```
+
+- Each tool ships with its test beside it (`*.test.mjs`), run against a real tree from `testkit/`.

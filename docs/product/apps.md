@@ -200,11 +200,11 @@ latest message (`project.list {archived: true}` lists the archived ones), and th
   components generated against `design/components.json`). `@app/ui` never imports `@app/client`
   (Oxlint rule).
 - `apps/pwa/app/src/features/<name>/` (one screen, detail or sheet per file): onboarding, projects, chat, threads, thread, inbox, library, schedules, machines,
-  credentials, settings, search.
+  credentials, settings, search, files, git.
 - **The wide window is the Mac app's window** (`app/mac/`, owner's choice 2026-12-07: "exact Mac copy"). At 700 px
   and wider the web draws the Mac's three columns: the sidebar (306, `MacSidebar.tsx`), the main column and the pane
   (450, `MacShell.tsx`). The sidebar has New Project (the plus at its top), the search capsule (⌘K opens the palette,
-  `Palette.tsx`, which searches projects, threads and pages), the round-icon rows Inbox (with its count), Schedules
+  `Palette.tsx`, which searches threads and projects), the round-icon rows Inbox (with its count), Schedules
   and Machines, the projects as the Mac's chat list (a Mochi avatar, the name and time, two lines of the latest
   message, the question or unread count, a working dot) and the account row, whose menu has Settings… and Sign Out.
   The main column is the project's chat under a toolbar with the centered glass capsule (avatar and name; it opens the
@@ -213,10 +213,10 @@ latest message (`project.list {archived: true}` lists the archived ones), and th
   under the native segmented control, `Overview.tsx`) or a page pushed onto it: a thread, a pull request, a schedule,
   the Coordinator page. Under 1100 px with the pane open the sidebar tucks away behind a show-sidebar button.
   Inbox, Schedules (the agenda), Machines (Machines, Agents and Credentials tabs, `MachinesPage.tsx`) and the Library
-  (from the palette) open in the main column. Settings is the Mac's Settings window over the app (558 × 640). A sheet (New Schedule, Add a Machine, Add a Credential) covers the whole window, wherever the page that opens it sits. Old
+  (at `/library`, which no sidebar row or palette entry opens) open in the main column. Settings opens over the app (558 × 640) as one list: you and Backup, Appearance, Questions, Notifications, then General, Usage and Advanced, which the Mac's Settings window does not have, and Sign Out (`features/settings/SettingsList.tsx`). A sheet (New Schedule, Add a Machine, Add a Credential) covers the whole window, wherever the page that opens it sits. Old
   addresses (`/workers`, `/connections`, `/credentials`, `/settings/agents`, `/p/<id>/artifacts`, `/p/<id>/library`)
-  open the page they named (`movedTo`, `useMacRoute` in `app/mac/routes.tsx`). Under 700 px the web keeps the
-  iPhone's tab bar. A page inside the pane or the Overview draws its iPhone layout (`usePlace`, `useWide`).
+  open the page they named (`movedTo`, `useMacRoute` in `app/mac/routes.tsx`). Under 700 px the web has its own tab bar: Projects, Inbox and Library, with Search beside it;
+  Machines, Agents and Credentials are rows in Settings, and Schedules has no page at that width. A page inside the pane or the Overview draws its iPhone layout (`usePlace`, `useWide`).
 - **The chat** (`features/chat/`, `feed/`): your message is the accent bubble; the coordinator's words have no header;
   a thread's post hangs under a curved connector with the thread's title and time (`feed/Connector.tsx`), one per run
   of posts; a thread the coordinator starts is one connector line, which reads "asks" while its question is open;

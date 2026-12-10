@@ -15,3 +15,18 @@ Build with `VERSION=1.2.0 RELEASE_KEY=<key> mise run //worker/daemon:dist` (or t
 the `daemon-v1.2.0` GitHub release, which `release.yml` builds and `mise run //worker/daemon:publish` uploads), put the `daemon-<os>-<arch>[.exe]` files in the broker's downloads folder
 and run `release sign`. Daemons pin the key at
 install, take only newer signed versions when idle, and roll back if the new one has not connected within a minute.
+
+```sh
+mise run //worker/daemon:check           # lint, compile, test, release:check
+mise run //worker/daemon:lint            # golangci-lint with the format check (tools/lint/golangci.yml)
+mise run //worker/daemon:compile         # every package, and the daemon for every OS it ships on
+mise run //worker/daemon:build           # the binaries into bin/
+mise run //worker/daemon:test            # unit, in-process integration and property tests: no Docker
+mise run //worker/daemon:props           # the property tests (they run with test)
+mise run //worker/daemon:integration     # every test, with the ones that need the Postgres of e2e/compose.yaml
+mise run //worker/daemon:release:check   # validate .goreleaser.yaml
+mise run //worker/daemon:dist            # build (and sign) the daemon for every OS into $DIST
+mise run //worker/daemon:publish         # upload $DIST to Cloudflare R2 (DRY_RUN=1 only prints)
+mise run //worker/sandbox:check          # ruff, format check, pytest
+mise run //worker/sandbox:test           # pytest
+```
