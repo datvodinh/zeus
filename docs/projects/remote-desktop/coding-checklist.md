@@ -5,12 +5,14 @@ with its date and a note on what was done, or why its shape changed.
 
 ## Gates
 
-- [ ] G.1 Spec approved by the owner (D1 to D28 answered 2026-12-09).
-- [ ] G.2 Prototype `prototype/index.html` approved by the owner: the computer page's remote desktop entry, the
+- [x] G.1 Spec approved by the owner (D1 to D28 answered 2026-12-09). Approved 2026-12-11.
+- [x] G.2 Prototype `prototype/index.html` approved by the owner: the computer page's remote desktop entry, the
       control view with held keys and mute, the can't-reach state, an agent desktop with no Control; iPhone and web,
-      dark and light.
+      dark and light. Approved 2026-12-11.
 - [ ] G.3 Plan and checklists approved; S1 to S6 recorded and the spec changed where they said so; every question
-      answered.
+      answered. The owner approved the plan on 2026-12-11, before the spikes ran, and started P1 at once, because P1
+      rests on no spike. P2 to P4 wait for S1 to S6 to be recorded; a result that disproves a hypothesis goes back to
+      the owner before the phase it changes starts.
 
 ## P0: spikes
 

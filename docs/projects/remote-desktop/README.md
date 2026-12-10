@@ -1,8 +1,8 @@
 # Remote desktop
 
-> Status, 2026-12-10: Planned. Nothing is built. The owner answered every question, D1 to D28, on 2026-12-09. The
-> spec, the prototype and the plan wait for the owner's approval (G.1 to G.3); the six spikes run after G.1 and G.2
-> and their results are written into the plan before G.3.
+> Status, 2026-12-11: In execution. The owner approved the spec, the prototype and the plan on 2026-12-11 and
+> started P1 (agent desktops without LiveKit and control) at once; the six spikes run beside it, and P2 to P4 wait
+> for their results. Nothing built yet.
 > Scope: `proto/`, `shared/`, `project/`, `broker/` (with a new media process), `worker/daemon`, `worker/sandbox`
 > (LiveKit and a person's input removed), `apps/pwa`, `apps/apple`, `deploy/`, `e2e/`, and a new public GPL repository
 > for the Sunshine fork (D24); contract change yes (`desktops.proto`, one pull request across every platform);
