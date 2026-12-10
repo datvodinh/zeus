@@ -40,6 +40,7 @@ struct MessageMenu: ViewModifier {
                 } label: {
                     Text(verbatim: e)
                 }
+                .menuActionDismissBehavior(.enabled)
             }
         }
         .controlGroupStyle(.palette)
