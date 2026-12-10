@@ -7,7 +7,7 @@ with its date and a note on what was done, or why its shape changed.
 
 - [x] G.1 Spec approved by the owner, 2026-12-10 (D1 to D8: the owner took every recommendation).
 - [x] G.2 Prototypes `prototype/first-run.html` and `prototype/configure.html` approved by the owner on 2026-12-10.
-- [ ] G.3 Plan and checklists approved by the owner; every question answered (D1 to D8 are).
+- [x] G.3 Plan and checklists approved by the owner on 2026-12-10; every question answered.
 
 ## Spikes
 

@@ -1,7 +1,7 @@
 # Guided onboarding plan
 
 Spec: [README.md](README.md). State: [coding](coding-checklist.md), [tests](test-checklist.md),
-[deployment](deployment-checklist.md). Written 2026-12-10; waits for the owner's approval; D1 to D8 answered.
+[deployment](deployment-checklist.md). Written 2026-12-10 and approved by the owner the same day; D1 to D8 answered.
 
 ## Constraints
 

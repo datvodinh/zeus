@@ -1,7 +1,7 @@
 # Guided onboarding
 
-> Status, 2026-12-10: Designed. Spec and prototypes approved by the owner (G.1, G.2); D1 to D8 answered; the plan of
-> five phases waits for the owner's approval (G.3); spikes S1 to S4 not run; nothing built.
+> Status, 2026-12-10: Planned. Spec, prototypes and plan approved by the owner (G.1 to G.3); every question answered;
+> spikes S1 to S4 and P1 next; nothing built.
 > Scope: `deploy/` (configure, doctor, setup-link), `broker/` (passkey claim, pairing state, first-run report, GitHub
 > App manifest flow), the web and Apple apps (Welcome, the passkey step, the pairing card, Getting started); contract
 > change: yes (`SetupCode` pairing state, v1.66; two OpenAPI routes); migration: none, or one additive column.
