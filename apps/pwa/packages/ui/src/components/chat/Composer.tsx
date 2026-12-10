@@ -1,4 +1,4 @@
-import { type ReactNode, useRef, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import { Icon } from "../basics/Icon.tsx";
 
 export function Composer({
@@ -7,6 +7,10 @@ export function Composer({
   disabled,
   above,
   accessory,
+  text,
+  onText,
+  focusKey = 0,
+  onEscape,
 }: {
   placeholder?: string;
   onSend: (text: string) => Promise<void> | void;
@@ -15,10 +19,33 @@ export function Composer({
   above?: ReactNode;
   /** A control at the end of the field, before Send (the model capsule). */
   accessory?: ReactNode;
+  /** The words, when the screen keeps them (a draft per chat); otherwise the box keeps its own. */
+  text?: string;
+  onText?: (text: string) => void;
+  /** Focuses the box each time it goes up (Reply, Edit). */
+  focusKey?: number;
+  /** Escape in the box: drop the reply or the edit. */
+  onEscape?: () => void;
 }) {
-  const [draft, setDraft] = useState("");
+  const [own, setOwn] = useState("");
+  const draft = text ?? own;
+  const latest = useRef(draft);
+  useEffect(() => {
+    latest.current = draft;
+  });
+  const setDraft = (t: string) => (onText ?? setOwn)(t);
   const [busy, setBusy] = useState(false);
-  const dictation = useDictation((words) => setDraft((d) => (d.trim() ? `${d.trimEnd()} ${words}` : words)));
+  const field = useRef<HTMLTextAreaElement>(null);
+  const seen = useRef(focusKey);
+  useEffect(() => {
+    if (focusKey === seen.current) return;
+    seen.current = focusKey;
+    field.current?.focus();
+  }, [focusKey]);
+  const dictation = useDictation((words) => {
+    const d = latest.current;
+    setDraft(d.trim() ? `${d.trimEnd()} ${words}` : words);
+  });
   const send = async () => {
     const t = draft.trim();
     if (!t || busy) return;
@@ -43,6 +70,7 @@ export function Composer({
         <Icon name="plus" size="s" />
       </span>
       <textarea
+        ref={field}
         aria-label={placeholder}
         placeholder={placeholder}
         value={draft}
@@ -50,10 +78,11 @@ export function Composer({
         disabled={disabled}
         onChange={(e) => setDraft(e.target.value)}
         onKeyDown={(e) => {
-          if (e.key === "Enter" && !e.shiftKey) {
+          if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
             e.preventDefault();
             void send();
           }
+          if (e.key === "Escape" && onEscape) onEscape();
         }}
       />
       {accessory}

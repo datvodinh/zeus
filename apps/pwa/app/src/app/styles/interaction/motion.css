@@ -1,0 +1,110 @@
+/* ---------- moving between pages (design system 06, Transitions): the browser's view transitions ---------- */
+::view-transition-group(root) {
+  animation-duration: 0.15s;
+}
+::view-transition-old(*),
+::view-transition-new(*) {
+  mix-blend-mode: normal;
+}
+
+/* A wide window: only the content changes, so the main column and the pane cross-fade. */
+@media (min-width: 700px) {
+  .mac .mmain {
+    view-transition-name: main;
+  }
+  .mac .mpane {
+    view-transition-name: pane;
+  }
+  ::view-transition-group(main),
+  ::view-transition-group(pane) {
+    animation-duration: 0.15s;
+  }
+}
+
+/* A phone: a page slides in from the right over the one it leaves, which shifts a third left and dims. */
+@media (max-width: 699px) {
+  .app > .mmain {
+    view-transition-name: page;
+  }
+  ::view-transition-group(page) {
+    animation-duration: 0.35s;
+  }
+  html[data-nav="push"]::view-transition-new(page) {
+    animation: page-in 0.35s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  }
+  html[data-nav="push"]::view-transition-old(page) {
+    animation: page-under 0.35s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  }
+  html[data-nav="pop"]::view-transition-old(page) {
+    z-index: 1;
+    animation: page-out 0.3s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  }
+  html[data-nav="pop"]::view-transition-new(page) {
+    animation: page-back 0.3s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  }
+}
+@keyframes page-in {
+  from {
+    transform: translateX(100%);
+  }
+}
+@keyframes page-under {
+  to {
+    transform: translateX(-30%);
+    filter: brightness(0.7);
+  }
+}
+@keyframes page-out {
+  to {
+    transform: translateX(100%);
+  }
+}
+@keyframes page-back {
+  from {
+    transform: translateX(-30%);
+    filter: brightness(0.7);
+  }
+}
+
+/* Sheets: rise from the bottom on a phone; on a wide window the centred panel fades and grows from 96%. */
+.msheet {
+  animation: sheet-grow 0.2s ease-out;
+}
+.mdim {
+  animation: dim-in 0.2s ease-out;
+}
+@media (max-width: 699px) {
+  .msheet {
+    animation: sheet-rise 0.35s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+}
+@keyframes sheet-grow {
+  from {
+    opacity: 0;
+    scale: 0.96;
+  }
+}
+@keyframes sheet-rise {
+  from {
+    translate: 0 100%;
+  }
+}
+@keyframes dim-in {
+  from {
+    opacity: 0;
+  }
+}
+
+/* Reduce Motion: everything fades instead. */
+@media (prefers-reduced-motion: reduce) {
+  html[data-nav]::view-transition-old(page),
+  html[data-nav]::view-transition-new(page) {
+    animation-name: -ua-view-transition-fade-out;
+  }
+  html[data-nav]::view-transition-new(page) {
+    animation-name: -ua-view-transition-fade-in;
+  }
+  .msheet {
+    animation: dim-in 0.2s ease-out;
+  }
+}

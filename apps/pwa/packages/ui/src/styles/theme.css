@@ -43,6 +43,8 @@
   --glass: color-mix(in srgb, var(--bg3) 52%, transparent);
   --glass-hi: rgb(255 255 255 / 14%);
   --hi: 255 255 255;
+  /* Behind a held message's menu: black 40% in dark, 20% in light, never a blur. */
+  --dim: var(--native-color-dim);
 }
 [data-theme="light"] {
   color-scheme: light;
@@ -80,6 +82,7 @@
   --seg-on: var(--bg);
   --glass: color-mix(in srgb, var(--bg) 72%, transparent);
   --glass-hi: rgb(255 255 255 / 60%);
+  --dim: var(--native-light-dim);
 }
 
 /* The accent: what waits for you and the one main action. Default is white in dark and near-black in light. */

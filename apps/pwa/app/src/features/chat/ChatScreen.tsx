@@ -1,12 +1,16 @@
 import { Composer } from "@app/ui";
-import type { ReactNode } from "react";
+import { type ReactNode, useRef } from "react";
 import { Back } from "../../components/chrome/Back.tsx";
 import { Gb } from "../../components/chrome/Gb.tsx";
+import { ScrollDown } from "../../components/chrome/ScrollDown.tsx";
 import { Tbar } from "../../components/chrome/Tbar.tsx";
 import { ModelCapsule } from "../../components/form/ModelCapsule.tsx";
 import { MochiAvatar } from "../../components/mochi/Avatar.tsx";
 import { ThreadsButton } from "../../components/thread/ThreadsButton.tsx";
+import { useMessageBox } from "../../feed/actions/MessageBox.tsx";
 import { Feed } from "../../feed/Feed.tsx";
+import { useDock } from "../../hooks/chat/useDock.ts";
+import { useScrollDown } from "../../hooks/chat/useScrollDown.ts";
 import { useClient, useLoad, useView } from "../../hooks/useClient.ts";
 import { useProjects } from "../../hooks/useProjects.ts";
 import { useStickToBottom } from "../../hooks/useStickToBottom.ts";
@@ -31,6 +35,9 @@ export function ChatScreen({ project, pane }: { project: string; pane?: ReactNod
   const p = projects.find((x) => x.id === project);
   const chat = useView([`chat:${project}`], (c) => c.core.chat(project));
   const feed = useStickToBottom(chat.items.length + (chat.items.at(-1)?.tsMs ?? 0));
+  const scroll = useScrollDown(feed);
+  const col = useRef<HTMLDivElement>(null);
+  useDock(col);
   // The coordinator runs on one of your computers: while that one is off, the chat says so and messages wait.
   const fleet = useView(["fleet"], (c) => c.core.fleet());
   const host = fleet.machines.find((m) => m.id === p?.coordinatorMachine);
@@ -61,14 +68,15 @@ export function ChatScreen({ project, pane }: { project: string; pane?: ReactNod
     });
     settings.reload();
   };
-  const send = async (text: string) => {
+  const send = async (text: string, replyTo = "") => {
     try {
-      await c.request("chatSend", { project, text });
+      await c.request("chatSend", { project, text, ...(replyTo && { replyTo }) });
     } catch (e) {
       toast((e as Error).message);
       throw e;
     }
   };
+  const box = useMessageBox(`chat:${project}`, send);
   return (
     <>
       {wide ? (
@@ -111,7 +119,7 @@ export function ChatScreen({ project, pane }: { project: string; pane?: ReactNod
         restoring={restoring?.name ?? ""}
       />
       <div className="mcols">
-        <div className="mdet mchat">
+        <div className="mdet mchat" ref={col}>
           {p && <ChooseRepository project={p} onChosen={reload} />}
           <div className="feed" ref={feed} data-testid="chat-feed">
             {chat.loaded && chat.items.length === 0 ? (
@@ -142,8 +150,14 @@ export function ChatScreen({ project, pane }: { project: string; pane?: ReactNod
               </p>
             )}
           </div>
+          <ScrollDown shown={scroll.away} onClick={scroll.down} />
           <Composer
-            onSend={send}
+            onSend={box.onSend}
+            text={box.text}
+            onText={box.onText}
+            above={box.above}
+            focusKey={box.focusKey}
+            onEscape={box.onEscape}
             accessory={
               first && (
                 <ModelCapsule

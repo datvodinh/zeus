@@ -2,9 +2,12 @@ import { signOut } from "@app/client";
 import type { Project } from "@app/protocol";
 import { Icon, type IconName } from "@app/ui";
 import { useEffect, useRef, useState } from "react";
+import { projectMenu } from "../../components/menu/rows.ts";
+import { useHold } from "../../components/menu/useHold.ts";
 import { MochiAvatar } from "../../components/mochi/Avatar.tsx";
 import { useInboxCount } from "../../features/inbox/index.ts";
 import { useAuth } from "../../hooks/useAuth.ts";
+import { useClient } from "../../hooks/useClient.ts";
 import { useProjects } from "../../hooks/useProjects.ts";
 import { navigate } from "../../lib/router.ts";
 import { paneOpen } from "./pane.ts";
@@ -86,8 +89,12 @@ function Preview({ p }: { p: Project }) {
 function ProjectRow({ p, on }: { p: Project; on: boolean }) {
   const n = p.openQuestions > 0 ? p.openQuestions : p.unread;
   const to = `/p/${p.id}${paneOpen() ? "/threads" : ""}`;
+  const c = useClient();
+  const { reload } = useProjects();
+  const hold = useHold(() => projectMenu(c, p, reload));
   return (
     <a
+      {...hold}
       href={to}
       className={on ? "prow on" : "prow"}
       aria-current={on ? "page" : undefined}

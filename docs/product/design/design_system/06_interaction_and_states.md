@@ -63,6 +63,19 @@ Every gesture does what the same gesture does in Apple's own apps, so nothing ha
 | Scroll up in a feed | Chat and thread | More than 60% of a screen from the end, a 44 Liquid Glass circle (tinted with the page at 55%, so its arrow reads over a white bubble) with a down arrow sits centred 12 above the composer, and one tap takes you all the way back in about a quarter of a second. New activity while you are up turns it into the New activity capsule; an open question off screen into the accent question capsule. The three share one place, so only one shows |
 | Tap the feed | Chat and thread | Hides the keyboard, as does dragging the feed down |
 
+The web app and the desktop app do the same, with a pointer's gestures where a finger's are missing
+(`apps/pwa/app/src/components/menu/`, owner, 2026-12-10: as seamless as the iPhone):
+
+| Gesture | Wide window (700 px and up) | Phone width |
+| --- | --- | --- |
+| Right-click (Control-click, the menu key) | The same menus as the hold, as one glass panel at the pointer with no dim, as on the Mac: a message's reactions in a row, Reply, Copy, Forward, Edit, a line, Delete in red; a project row's Pin, Mute, Archive; an Inbox row's Delete; a schedule's Run Now and Pause or Resume; a thread link's peek, Open, Resolve or Reopen, Stop. The arrow keys move through it, Escape or a click outside closes it | |
+| Hold (450 ms, a finger that moves is a scroll) | | The page dims (no blur) except what was held, and the menu grows out under it (over it when there is no room), 0.22 s; the finger lifting does not tap it |
+| Reply, Edit | The card in the box: a reply arrow (a pencil and "Editing" for an edit), the first line, an ×; Escape drops it | The same |
+| Scroll up in a feed | The 44 glass circle, centred 12 above the box (12 above Resolve when it shows), fading in; one click goes to the end as it is when the scroll settles | The same |
+| Swipe from the edge | | Back, in the installed app only (a browser tab's own swipe already goes back) |
+
+What you typed stays in each chat's and thread's box while you move around the app.
+
 ## Feedback
 
 | What | How |
@@ -79,6 +92,10 @@ Every gesture does what the same gesture does in Apple's own apps, so nothing ha
   motion in an empty scene.
 - Nothing moves the layout. A row that opens does not move its own line, and an open row stays open when it
   scrolls away and back.
+- On the web (`app/styles/interaction/motion.css`, view transitions): at phone width a pushed page slides in from the
+  right over the one it leaves, which shifts a third left and dims, 0.35 s, and going back reverses it; moving between
+  the tab bar's pages has no motion. A wide window only cross-fades the main column and the pane, 0.15 s. A sheet rises
+  from the bottom on a phone, and on a wide window fades in growing from 96%. Under Reduce Motion all of it fades.
 - Under Reduce Motion everything holds still: the dots, the shimmer, the empty scenes, and Mochi shows its poster.
   Low Power Mode also stops Mochi's loops. The landing page animates nothing with "reduce motion" on.
 

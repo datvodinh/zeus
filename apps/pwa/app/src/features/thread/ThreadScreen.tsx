@@ -1,8 +1,9 @@
 // A thread: its bar and status line, the screen strip, checklist, conversation with collapsed tool calls, and Details.
 import type { ThreadView } from "@app/client";
 import { ChecklistPin, Composer, LiveScreen } from "@app/ui";
-import { type ReactNode, useEffect, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import { Mg } from "../../components/chrome/Mg.tsx";
+import { ScrollDown } from "../../components/chrome/ScrollDown.tsx";
 import { Tbar } from "../../components/chrome/Tbar.tsx";
 import { Grp } from "../../components/form/Grp.tsx";
 import { MCell } from "../../components/form/MCell.tsx";
@@ -12,7 +13,10 @@ import { Popup } from "../../components/form/Popup.tsx";
 import { QuoteChip } from "../../components/git/index.ts";
 import { OpenSignIn } from "../../components/thread/OpenSignIn.tsx";
 import { lastTerminal, TerminalFace } from "../../components/thread/TerminalFace.tsx";
+import { useMessageBox } from "../../feed/actions/MessageBox.tsx";
 import { Feed } from "../../feed/Feed.tsx";
+import { useDock } from "../../hooks/chat/useDock.ts";
+import { useScrollDown } from "../../hooks/chat/useScrollDown.ts";
 import { useClient, useLoad, useView } from "../../hooks/useClient.ts";
 import { modelName } from "../../hooks/useModels.ts";
 import { useScreen } from "../../hooks/useScreen.ts";
@@ -123,17 +127,21 @@ export function ThreadScreen({ id, pane }: { id: string; pane?: ReactNode }) {
   const [details, setDetails] = useState(false);
   const [big, setBig] = useState(false);
   const feed = useStickToBottom(tv.items.length + (tv.items.at(-1)?.tsMs ?? 0));
+  const scroll = useScrollDown(feed);
+  const col = useRef<HTMLDivElement>(null);
+  useDock(col);
   const back = project ? `/p/${project}` : "/";
   const quote = useQuote(id);
-  const send = async (text: string) => {
+  const send = async (text: string, replyTo = "") => {
     try {
-      await c.request("threadSend", { thread: id, text, quote });
+      await c.request("threadSend", { thread: id, text, quote, ...(replyTo && { replyTo }) });
       holdQuote(id, null);
     } catch (e) {
       toast((e as Error).message);
       throw e;
     }
   };
+  const box = useMessageBox(`thread:${id}`, send);
   const showInsp = wide || details;
   const act = async (action: "resolve" | "reopen", undo = true) => {
     try {
@@ -176,7 +184,7 @@ export function ThreadScreen({ id, pane }: { id: string; pane?: ReactNode }) {
         ]}
       />
       <div className="mcols">
-        <div className={`mdet mchat ${details && !wide ? "hide-mob" : ""}`}>
+        <div className={`mdet mchat ${details && !wide ? "hide-mob" : ""}`} ref={col}>
           {big ? (
             <div className="sbig" data-testid="screen-big">
               <Screen tv={tv} onClick={() => tv.screen?.live && navigate(`/t/${id}/takeover`)} />
@@ -216,9 +224,21 @@ export function ThreadScreen({ id, pane }: { id: string; pane?: ReactNode }) {
               </button>
             </div>
           )}
+          <ScrollDown shown={scroll.away} onClick={scroll.down} />
           <Composer
-            onSend={send}
-            above={quote && <QuoteChip quote={quote} onDrop={() => holdQuote(id, null)} />}
+            onSend={box.onSend}
+            text={box.text}
+            onText={box.onText}
+            focusKey={box.focusKey}
+            onEscape={box.onEscape}
+            above={
+              (quote ?? box.above) && (
+                <>
+                  {quote && <QuoteChip quote={quote} onDrop={() => holdQuote(id, null)} />}
+                  {box.above}
+                </>
+              )
+            }
             accessory={
               t && pickHarnesses.includes(t.harness) && t.state !== "done" ? (
                 <ModelCapsule

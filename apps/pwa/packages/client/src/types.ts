@@ -236,6 +236,29 @@ interface Base {
   tsMs: number;
 }
 
+/** One reaction on a message: the emoji and who gave it (human, coordinator or thread). */
+export interface ReactionVm {
+  emoji: string;
+  by: string;
+  thread: string;
+  threadTitle: string;
+}
+
+/** What happened to a message after it was posted (contract 19). Empty fields mean none. */
+export interface MarksVm {
+  reactions: ReactionVm[];
+  editedMs: number;
+  deleted: boolean;
+  replyMessage: string;
+  replyAuthor: string;
+  replyName: string;
+  replyExcerpt: string;
+  forwardedTo: string;
+  forwardedToTitle: string;
+  forwardedFrom: string;
+  forwardedFromTitle: string;
+}
+
 export type Item =
   | (Base & {
       type: "message";
@@ -248,9 +271,17 @@ export type Item =
       files: FileRefVm[];
       thread: string;
       threadTitle: string;
+      marks?: MarksVm;
     })
-  | (Base & { type: "you"; text: string; authorName: string; author: string; quote: QuoteVm })
-  | (Base & { type: "agent"; text: string })
+  | (Base & {
+      type: "you";
+      text: string;
+      authorName: string;
+      author: string;
+      quote: QuoteVm;
+      marks?: MarksVm;
+    })
+  | (Base & { type: "agent"; text: string; marks?: MarksVm })
   | (Base & { type: "thought"; text: string })
   | (Base & {
       type: "tool";
