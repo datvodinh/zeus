@@ -51,14 +51,20 @@ Pull request: none yet.
 
 Pull request: none yet.
 
-- [ ] P3.1 `FolderList`, `FileRow`, `@app/ui` `FileIcon`: Recent, folders, Recently Deleted, live. Tests: T.10.
-- [ ] P3.2 `FileViewer`, `FileDocs`, `VersionsSheet`, `MoveSheet`, rename, conflict copies, Ask in Chat.
-      Tests: T.11.
-- [ ] P3.3 Delete with Undo, Restore. Tests: T.12.
-- [ ] P3.4 `FileSearch` with the project token. Tests: T.13.
-- [ ] P3.5 `components/upload/`: Add File, the composer's plus menu, drop on the chat, the tray, `chat.send` with
-      `attachments`. Tests: T.14, T.15.
-- [ ] P3.6 Docs: `apps.md` (Web app, Files; Project files), `gaps.md` (Files panel in the apps). Tests: none, docs.
+- [x] P3.1 `FolderList`, `FileRow`, `@app/ui` `FileIcon`: Recent, folders, Recently Deleted, live. Tests: T.10.
+      2026-12-11: `FileRow` and the words in `components/files/`, the order in `features/files/order.ts`.
+- [x] P3.2 `FileViewer`, `FileDocs`, `VersionsSheet`, `MoveSheet`, rename, conflict copies, Ask in Chat.
+      Tests: T.11. 2026-12-11: rename is `RenameSheet.tsx`; the viewer opens from anywhere through `lib/fileOpen.ts`
+      and `app/Hosts.tsx`.
+- [x] P3.3 Delete with Undo, Restore. Tests: T.12. 2026-12-11: `Trash.tsx`; `SwipeDelete` gained an `action`.
+- [x] P3.4 `FileSearch` with the project token. Tests: T.13. 2026-12-11: in place in the Files tab; every-project
+      search finds nothing in projects on computers (`gaps.md`).
+- [x] P3.5 `components/upload/`: Add File, the composer's plus menu, drop on the chat, the tray, `chat.send` with
+      `attachments`. Tests: T.14, T.15. 2026-12-11: `Composer` gained `plus`, `tray` and `ready`; Add File on the
+      Overview's plus and in the phone's Files header.
+- [x] P3.6 Docs: `apps.md` (Web app, Files; Project files), `gaps.md` (Files panel in the apps). Tests: none, docs.
+      2026-12-11: `apps.md` Web app (Files, Attachments, the Overview's plus) and Project files; `gaps.md` Files panel
+      updated, the Overview's plus closed, Search across every project opened.
 
 ## P4: the phone tab bar
 

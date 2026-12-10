@@ -26,7 +26,7 @@ repo root. The iPhone app was built first, and the web app now copies the Mac ap
 | [Git in the chat](#git-in-the-chat-contract-21-2026-11-30) | Pull requests and changes in the chat | [git-host-adapter](../projects/git-host-adapter/README.md), [web-catches-up](../projects/web-catches-up/README.md) |
 | [The web app's navigation](#the-web-apps-navigation-2026-12-06) | What of the web navigation project is still open: VS Code on a worker, what a worker says of itself, connections | [web-navigation](../projects/web-navigation/README.md) |
 | [The web app as the Mac's window](#the-web-app-as-the-macs-window-2026-12-07) | Where the web's copy of the Mac window differs | [web-catches-up](../projects/web-catches-up/README.md) |
-| [Memory and project files](#memory-and-project-files) | The Files panel on the web, thumbnails | [git-source-of-truth](../projects/git-source-of-truth/README.md), [web-catches-up](../projects/web-catches-up/README.md), [contract-leftovers](../projects/contract-leftovers/README.md) |
+| [Memory and project files](#memory-and-project-files) | The memory folder, document thumbnails, search across every project | [git-source-of-truth](../projects/git-source-of-truth/README.md), [web-catches-up](../projects/web-catches-up/README.md), [contract-leftovers](../projects/contract-leftovers/README.md) |
 | [Protocol and clients](#protocol-and-clients) | Wire fields nothing reads, the desktop's broker, appearance | [contract-leftovers](../projects/contract-leftovers/README.md), [apple-apps-finish](../projects/apple-apps-finish/README.md), [harness-adapters](../projects/harness-adapters/README.md), [web-catches-up](../projects/web-catches-up/README.md) |
 | [The Mac app](#the-mac-app-mac-spec-v11-designed-2026-11-28) | What of the Mac design is built differently or not reviewed | [apple-apps-finish](../projects/apple-apps-finish/README.md) |
 
@@ -234,7 +234,6 @@ The web app draws the Mac app's window at 700 px and wider ([apps.md](../product
 | --- | --- | --- |
 | Window chrome | The system's title bar and traffic lights, Liquid Glass | No title bar of its own (the browser's); glass is a translucent fill with a blur |
 | Project rows | Right-click and hold menus: Pin, Mute, Archive; the Mascot in Project Settings, as on Apple | Pin, Mute and Archive; no Mascot picker |
-| The Overview's plus | New thread, Add file or New schedule, following the tab | New thread and New Schedule; no Add File on Files yet |
 | Picture in picture | A tile when you leave a thread with its screen open | None: the screen closes with the thread |
 | Text size | The app's Text size setting scales the chat | The browser's zoom only |
 
@@ -242,8 +241,9 @@ The web app draws the Mac app's window at 700 px and wider ([apps.md](../product
 
 | Gap | Design | Built |
 | --- | --- | --- |
-| Files panel in the apps | The iPhone's Files panel (approved design) and the web app's Library list the folder | The iPhone is built (Files panel, viewer, search, composer uploads, file cards); the web app lists the folder in the Overview's Files tab, read only: no viewer, search, upload, versions or trash, and its Library still lists thread outputs. The project folder's `memory/` still shows Rules, Commitments and Knowledge as three files the broker renders from the index, without "Recently changed", though each entry is its own file in `.zeus/memory/` |
+| Files panel in the apps | The iPhone's Files panel (approved design) and the web app's Library list the folder | The iPhone and the web app are built (Files panel, viewer, search, composer uploads, file cards; the web since 2026-12-11), and the web's Library still lists thread outputs under the files. The project folder's `memory/` still shows Rules, Commitments and Knowledge as three files the broker renders from the index, without "Recently changed", though each entry is its own file in `.zeus/memory/` |
 | Thumbnails for documents | PDFs and videos get a first-page or first-frame thumbnail | Images only (PNG, GIF, JPEG) |
+| Search across every project | `files.search` with no project searches every project | The broker answers it from its own projects only: a project held on its coordinator's computer is not asked, so backspacing the project token in the apps finds nothing there (seen 2026-12-11 in the web's e2e, which asserts the request instead) |
 
 ## Protocol and clients
 

@@ -1,6 +1,22 @@
 import { type ReactNode, useRef, useState } from "react";
+import type { IconName } from "../../icons.ts";
 import { cx } from "../../lib/cx.ts";
 import { Icon } from "../basics/Icon.tsx";
+
+/** What the swipe does: Delete in the Inbox, Restore in Recently Deleted. */
+export interface SwipeAction {
+  label: string;
+  icon: IconName;
+  swipeTestId: string;
+  buttonTestId: string;
+}
+
+const deleteAction: SwipeAction = {
+  label: "Delete",
+  icon: "trash",
+  swipeTestId: "inbox-swipe-delete",
+  buttonTestId: "inbox-delete",
+};
 
 const OPEN = 88;
 const REST = 72;
@@ -9,7 +25,15 @@ const FLICK = 0.6;
 /** An Inbox row you can delete (design system 64): dragged left on a touch screen it slides over the red Delete and
  * past 40% of its width, or on a flick, deletes; under a pointer a trash button covers its age. The row then leaves the
  * list and the toast offers Undo. */
-export function SwipeDelete({ onDelete, children }: { onDelete: () => void; children: ReactNode }) {
+export function SwipeDelete({
+  onDelete,
+  children,
+  action = deleteAction,
+}: {
+  onDelete: () => void;
+  children: ReactNode;
+  action?: SwipeAction;
+}) {
   const [dx, setDx] = useState(0);
   const [dragging, setDragging] = useState(false);
   const drag = useRef<{ x: number; y: number; t: number; on: boolean; base: number } | null>(null);
@@ -81,9 +105,9 @@ export function SwipeDelete({ onDelete, children }: { onDelete: () => void; chil
       }}
     >
       <div className="swd-well" aria-hidden={dx === 0}>
-        <button type="button" tabIndex={-1} onClick={remove} data-testid="inbox-swipe-delete">
-          <Icon name="trash" />
-          Delete
+        <button type="button" tabIndex={-1} onClick={remove} data-testid={action.swipeTestId}>
+          <Icon name={action.icon} />
+          {action.label}
         </button>
       </div>
       <div
@@ -94,12 +118,12 @@ export function SwipeDelete({ onDelete, children }: { onDelete: () => void; chil
         <button
           type="button"
           className="swd-trash"
-          aria-label="Delete"
-          title="Delete"
+          aria-label={action.label}
+          title={action.label}
           onClick={remove}
-          data-testid="inbox-delete"
+          data-testid={action.buttonTestId}
         >
-          <Icon name="trash" size="s" />
+          <Icon name={action.icon} size="s" />
         </button>
       </div>
     </div>

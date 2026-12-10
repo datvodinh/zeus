@@ -234,3 +234,39 @@ export const talkers = JSON.stringify({
     { match: ["start: notes"], steps: [{ text: "Ready." }] },
   ],
 });
+
+/** "seed files": the coordinator writes a plan, a CSV, invoice notes and a conflict copy, then points at two files
+ * (the Apple suite's Scenarios.files); the plan is written twice, so it has two versions. */
+export const files = JSON.stringify({
+  rules: [
+    {
+      match: ["chat.message", "seed files"],
+      steps: [
+        { mcp: "files_write", args: { path: "outputs/currency-fix-plan.md", text: "# Draft plan\n" } },
+        {
+          mcp: "files_write",
+          args: {
+            path: "outputs/currency-fix-plan.md",
+            text: "# Currency fix plan\n\nThree October invoices were billed in USD.\n\n```\nacct_1Nx · US · canonical for refunds\n```\n",
+          },
+        },
+        { mcp: "files_write", args: { path: "outputs/refunds.csv", text: "customer,amount\nAcme,812.40\n" } },
+        {
+          mcp: "files_write",
+          args: { path: "invoices/october.md", text: "# October\n\nEU customers sit on acct_9Qa.\n" },
+        },
+        { mcp: "files_write", args: { path: "invoices/totals.md", text: "Total 2,140.18" } },
+        { mcp: "files_write", args: { path: "invoices/totals.md", text: "Total 2,140.81", if_version: 0 } },
+        {
+          mcp: "post_message",
+          args: {
+            text: "Done. The plan and the refunds are in Outputs.",
+            files: ["outputs/currency-fix-plan.md", "outputs/refunds.csv"],
+          },
+        },
+      ],
+    },
+    { match: ["chat.message"], steps: [{ mcp: "post_message", args: { text: "Noted." } }] },
+    { match: ["New event"], steps: [{ sleep_ms: 1 }] },
+  ],
+});

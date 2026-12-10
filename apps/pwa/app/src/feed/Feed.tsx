@@ -2,6 +2,7 @@
 import type { Item, OutputVm, PullVm, ThreadVm } from "@app/client";
 import { QuietLine } from "@app/ui";
 import { Fragment, type ReactNode } from "react";
+import { FileChips, SentFiles } from "../components/files/SentFiles.tsx";
 import { ChangesChip, PullChip, QuoteChip } from "../components/git/index.ts";
 import { OpenSignIn } from "../components/thread/OpenSignIn.tsx";
 import { useClient } from "../hooks/useClient.ts";
@@ -231,7 +232,14 @@ function renderRow(r: Row, at: At, continued: boolean): ReactNode {
   switch (r.type) {
     case "message":
       if (r.author === "human")
-        return <HeldYou m={ref(at, r.id, r.text, true, "You")} marks={r.marks} text={tagged(r.text, at)} />;
+        return (
+          <>
+            <SentFiles project={at.project} files={r.files} />
+            {(r.text || !r.files.length) && (
+              <HeldYou m={ref(at, r.id, r.text, true, "You")} marks={r.marks} text={tagged(r.text, at)} />
+            )}
+          </>
+        );
       // The coordinator's words carry no header; a peer's say who; a thread's post hangs under its connector.
       return (
         <div className="col post" data-testid={r.author === "thread" ? "thread-post" : "coordinator-message"}>
@@ -263,6 +271,7 @@ function renderRow(r: Row, at: At, continued: boolean): ReactNode {
             </HeldText>
           )}
           <OutputChips outputs={r.outputs} project={at.project} at={at} />
+          <FileChips project={at.project} files={r.files} />
         </div>
       );
     case "you":

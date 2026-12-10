@@ -1,5 +1,5 @@
 import { Composer } from "@app/ui";
-import { type ReactNode, useRef } from "react";
+import { type ReactNode, useEffect, useRef } from "react";
 import { Back } from "../../components/chrome/Back.tsx";
 import { Gb } from "../../components/chrome/Gb.tsx";
 import { ScrollDown } from "../../components/chrome/ScrollDown.tsx";
@@ -7,6 +7,12 @@ import { Tbar } from "../../components/chrome/Tbar.tsx";
 import { ModelCapsule } from "../../components/form/ModelCapsule.tsx";
 import { MochiAvatar } from "../../components/mochi/Avatar.tsx";
 import { ThreadsButton } from "../../components/thread/ThreadsButton.tsx";
+import { useDropFiles } from "../../components/upload/AddFile.tsx";
+import { AttachPlus } from "../../components/upload/AttachPlus.tsx";
+import { PendingSends } from "../../components/upload/Pending.tsx";
+import { sendWithFiles } from "../../components/upload/send.ts";
+import { Tray } from "../../components/upload/Tray.tsx";
+import { uploads, useUploads } from "../../components/upload/uploads.ts";
 import { useMessageBox } from "../../feed/actions/MessageBox.tsx";
 import { Feed } from "../../feed/Feed.tsx";
 import { useDock } from "../../hooks/chat/useDock.ts";
@@ -68,15 +74,38 @@ export function ChatScreen({ project, pane }: { project: string; pane?: ReactNod
     });
     settings.reload();
   };
+  const files = useUploads(project);
+  const drop = useDropFiles(project);
+  // A message that waited for its uploads and did not go: its words go back in the box.
+  const giveBack = useRef<(text: string) => void>(() => {});
   const send = async (text: string, replyTo = "") => {
     try {
-      await c.request("chatSend", { project, text, ...(replyTo && { replyTo }) });
+      await sendWithFiles(
+        uploads,
+        project,
+        text,
+        async (attachments) => {
+          await c.request("chatSend", {
+            project,
+            text,
+            ...(attachments.length > 0 && { attachments }),
+            ...(replyTo && { replyTo }),
+          });
+        },
+        (t, why) => {
+          toast(why);
+          giveBack.current(t);
+        },
+      );
     } catch (e) {
       toast((e as Error).message);
       throw e;
     }
   };
   const box = useMessageBox(`chat:${project}`, send);
+  useEffect(() => {
+    giveBack.current = box.onText;
+  });
   return (
     <>
       {wide ? (
@@ -119,7 +148,14 @@ export function ChatScreen({ project, pane }: { project: string; pane?: ReactNod
         restoring={restoring?.name ?? ""}
       />
       <div className="mcols">
-        <div className="mdet mchat" ref={col}>
+        <div
+          className={drop.over ? "mdet mchat dropping" : "mdet mchat"}
+          ref={col}
+          onDragOver={drop.onDragOver}
+          onDragLeave={drop.onDragLeave}
+          onDrop={drop.onDrop}
+          data-testid="chat-drop"
+        >
           {p && <ChooseRepository project={p} onChosen={reload} />}
           <div className="feed" ref={feed} data-testid="chat-feed">
             {chat.loaded && chat.items.length === 0 ? (
@@ -140,6 +176,7 @@ export function ChatScreen({ project, pane }: { project: string; pane?: ReactNod
                 working={chat.working}
               />
             )}
+            <PendingSends project={project} pending={files.pending} />
             {waits && (
               <p
                 className="t-fn l3"
@@ -158,6 +195,9 @@ export function ChatScreen({ project, pane }: { project: string; pane?: ReactNod
             above={box.above}
             focusKey={box.focusKey}
             onEscape={box.onEscape}
+            plus={<AttachPlus project={project} />}
+            tray={files.tray.length > 0 && <Tray project={project} items={files.tray} />}
+            ready={files.tray.length > 0}
             accessory={
               first && (
                 <ModelCapsule

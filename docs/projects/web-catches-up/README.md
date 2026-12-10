@@ -3,8 +3,9 @@
 > Status, 2026-12-11: In execution. P1 (starting work) built: New Thread from a thread's menu, the Overview's plus
 > following its tab, and the empty New thread page on Mac and phone widths. P2 (screens) built: the step count on
 > rows, a machine's Screen grid, a desktop's page, Control at both widths and the real-screen switches with step-up;
-> its CI run waits for the push. P3 to P5 not started. H1 and most of H2 closed by `c214d1f5` (PR 216); H3 closed by
-> P1; H4 and H5 closed by P2.
+> its CI run waits for the push. P3 (files) built: the Files tab's lists, the viewer and its sheets, Recently
+> Deleted, search, Add File and the composer's uploads; its CI run waits for the push. P4 and P5 not started. H1 and
+> most of H2 closed by `c214d1f5` (PR 216); H3 closed by P1; H4 and H5 closed by P2; H6 closed by P3.
 > Scope: `apps/pwa/app`, `apps/pwa/packages/ui`, `apps/pwa/packages/client`, `apps/pwa/desktop/src-tauri`; no
 > contract change (the wire already carries everything); no migration.
 > Plan: [plan.md](plan.md). State: [coding](coding-checklist.md), [tests](test-checklist.md),
@@ -223,6 +224,16 @@ flowchart LR
   picture's context menu when wide and More, Right Click on a phone. The desktop's page has no Full Screen button;
   the phone's Full Screen is an overlay with the bar on its side and no touch-mode switch. Control's title is the
   computer's name.
+- P3, 2026-12-11: `FileRow`, the words and the upload store live in `components/files/` and `components/upload/`,
+  not `features/files/` (`uploads.ts`, `words.ts`), since the chat and the feed use them and a feature never imports
+  another. The viewer opens from anywhere through `lib/fileOpen.ts`, drawn by `app/Hosts.tsx`. The folder you are in
+  is the tab's own state, not an address. Search opens in place in the Files tab, not as a separate page; Rename is a
+  sheet (`RenameSheet.tsx`). A PDF shows in an `<embed>` of the downloaded bytes, not a frame. On a phone Add File
+  sits in the Files header, since the phone Overview comes in P4. `SwipeDelete` gained an `action` (Restore), and
+  `Composer` gained `plus`, `tray` and `ready` (Send with only files). Send with a failed upload in the tray is refused
+  at once and keeps the words, where the iPhone would wait. The tray has no Download; the viewer's More has it.
+  Search with the project token backspaced sends `files.search` with no project, but the broker answers only from its
+  own projects, so projects on computers find nothing (`gaps.md`, Search across every project).
 
 ## Questions
 

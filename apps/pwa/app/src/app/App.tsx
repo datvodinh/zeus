@@ -1,7 +1,6 @@
 import { type AuthState, authState, Client } from "@app/client";
 import { Icon, Toast } from "@app/ui";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { ContextMenuHost } from "../components/menu/ContextMenu.tsx";
 import { useInboxCount } from "../features/inbox/index.ts";
 import {
   AddPasskeyStep,
@@ -16,7 +15,6 @@ import {
   SignInScreen,
   WelcomeScreen,
 } from "../features/onboarding/index.ts";
-import { ForwardHost } from "../feed/actions/ForwardSheet.tsx";
 import { AuthContext, useAuth } from "../hooks/useAuth.ts";
 import { ClientContext, useClient, useConnection, useLoad } from "../hooks/useClient.ts";
 import { useEdgeBack } from "../hooks/useEdgeBack.ts";
@@ -24,6 +22,7 @@ import { ProjectsContext, useProjects } from "../hooks/useProjects.ts";
 import { useWideWindow as useWide } from "../hooks/useWide.ts";
 import { navigate, usePath } from "../lib/router.ts";
 import { useToast } from "../lib/toast.ts";
+import { Hosts } from "./Hosts.tsx";
 import { MacShell } from "./mac/MacShell.tsx";
 import { movedTo } from "./mac/routes.tsx";
 import { phoneRoute } from "./phoneRoutes.tsx";
@@ -298,8 +297,7 @@ function Shell() {
       <div className="app dk">
         <MacShell path={moved ?? path} onNewProject={() => setNewProject(true)} />
         {sheet}
-        <ForwardHost />
-        <ContextMenuHost />
+        <Hosts />
       </div>
     );
   const r = phoneRoute(moved ?? path, () => setNewProject(true));
@@ -315,8 +313,7 @@ function Shell() {
       </main>
       <TabBar path={path} />
       {sheet}
-      <ForwardHost />
-      <ContextMenuHost />
+      <Hosts />
     </div>
   );
 }

@@ -99,3 +99,23 @@ test("a mouse drag is not a swipe", () => {
   fireEvent.pointerUp(el, { pointerType: "mouse", clientX: 0, clientY: 0 });
   expect(onDelete).not.toHaveBeenCalled();
 });
+
+test("another action names its well and its button, as Restore in Recently Deleted", async () => {
+  const onRestore = vi.fn();
+  render(
+    <SwipeDelete
+      onDelete={onRestore}
+      action={{
+        label: "Restore",
+        icon: "history",
+        swipeTestId: "file-swipe-restore",
+        buttonTestId: "file-restore",
+      }}
+    >
+      <span>Row</span>
+    </SwipeDelete>,
+  );
+  expect(screen.getByTestId("file-swipe-restore").textContent).toBe("Restore");
+  await userEvent.click(screen.getByRole("button", { name: "Restore" }));
+  expect(onRestore).toHaveBeenCalledOnce();
+});

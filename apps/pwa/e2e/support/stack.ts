@@ -299,6 +299,19 @@ export class Broker {
     await call(`/broker/${this.id}/machine/${machine}/off`, {});
   }
 
+  /** Uploads a file into a project as the composer does: text, or a gradient PNG of w×h. */
+  async upload(project: string, name: string, f: { text?: string; w?: number; h?: number } = {}) {
+    return call<{ path: string; upload_id: string }>(`/broker/${this.id}/upload`, { project, name, ...f });
+  }
+
+  /** The project's files, every folder. */
+  async files(project: string): Promise<{ path: string; conflictOf?: string }[]> {
+    const r = await this.do<{ files: { files?: { path: string; conflictOf?: string }[] } }>({
+      filesList: { project, recursive: true },
+    });
+    return r.files.files ?? [];
+  }
+
   async coordinator(scenario: string) {
     await call(`/broker/${this.id}/coordinator`, { scenario });
   }

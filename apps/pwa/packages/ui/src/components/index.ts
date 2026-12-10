@@ -33,6 +33,7 @@ export * from "./code/RunRow.tsx";
 export * from "./inbox/InboxRow.tsx";
 export * from "./inbox/SwipeDelete.tsx";
 export * from "./lists/Cell.tsx";
+export * from "./lists/FileIcon.tsx";
 export * from "./lists/Section.tsx";
 export * from "./screen/LiveScreen.tsx";
 export * from "./settings/LeaseBar.tsx";

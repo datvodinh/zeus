@@ -2,6 +2,7 @@ import { Icon } from "@app/ui";
 import { useState } from "react";
 import { Seg } from "../../components/chrome/Seg.tsx";
 import { ThreadsButton } from "../../components/thread/ThreadsButton.tsx";
+import { AddFile } from "../../components/upload/AddFile.tsx";
 import { FilesScreen } from "../../features/files/index.ts";
 import { LibraryScreen } from "../../features/library/index.ts";
 import { SchedulesScreen } from "../../features/schedules/index.ts";
@@ -31,6 +32,7 @@ export function Overview({ project, tab }: { project: string; tab: OverviewTab }
           />
         </span>
         <span className="tr">
+          {tab === "files" && <AddFile project={project} />}
           {tab !== "files" && (
             <button
               type="button"

@@ -11,6 +11,9 @@ export function Composer({
   onText,
   focusKey = 0,
   onEscape,
+  plus,
+  tray,
+  ready,
 }: {
   placeholder?: string;
   /** Rejecting keeps the words in the box. */
@@ -27,6 +30,12 @@ export function Composer({
   focusKey?: number;
   /** Escape in the box: drop the reply or the edit. */
   onEscape?: () => void;
+  /** The plus at the start of the field (its menu); without one the plus is only drawn. */
+  plus?: ReactNode;
+  /** The files going with the next message, over the text. */
+  tray?: ReactNode;
+  /** Something besides words goes with the message: Send works with no text. */
+  ready?: boolean;
 }) {
   const [own, setOwn] = useState("");
   const draft = text ?? own;
@@ -49,7 +58,7 @@ export function Composer({
   });
   const send = async () => {
     const t = draft.trim();
-    if (!t || busy) return;
+    if ((!t && !ready) || busy) return;
     setBusy(true);
     try {
       await onSend(t);
@@ -62,16 +71,19 @@ export function Composer({
   };
   return (
     <form
-      className={above ? "composer glass tall" : "composer glass"}
+      className={above || tray ? "composer glass tall" : "composer glass"}
       onSubmit={(e) => {
         e.preventDefault();
         void send();
       }}
     >
+      {tray && <div className="cabove ctray">{tray}</div>}
       {above && <div className="cabove">{above}</div>}
-      <span className="cplus" aria-hidden="true">
-        <Icon name="plus" size="s" />
-      </span>
+      {plus ?? (
+        <span className="cplus" aria-hidden="true">
+          <Icon name="plus" size="s" />
+        </span>
+      )}
       <textarea
         ref={field}
         aria-label={placeholder}
@@ -101,7 +113,7 @@ export function Composer({
           <Icon name="mic" size="s" />
         </button>
       )}
-      <button type="submit" className="csend" aria-label="Send" disabled={busy || !draft.trim()}>
+      <button type="submit" className="csend" aria-label="Send" disabled={busy || (!draft.trim() && !ready)}>
         <Icon name="up" size="s" />
       </button>
     </form>

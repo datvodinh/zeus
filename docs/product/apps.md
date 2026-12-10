@@ -242,7 +242,7 @@ latest message (`project.list {archived: true}` lists the archived ones), and th
   sends `thread.spawn` with `from_thread` and opens the new thread, and a refusal stays on the sheet in the broker's
   words.
 - **The Overview's plus** (`app/mac/Overview.tsx`) follows its tab: New thread on Threads, New Schedule on Schedules,
-  none on Files yet. At phone width the Threads page has the same plus. New thread opens the empty thread page at
+  Add File on Files. At phone width the Threads page has the same plus. New thread opens the empty thread page at
   `/p/<id>/threads/new` (`NewThreadPage.tsx`, copied from the Apple apps'): Back, the capsule "New thread", the strip
   waiting for a computer, and the "Message thread" box focused with the model capsule ("Automatic" until you pick).
   The first message sends `thread.spawn` with the project, and the thread's page replaces the empty one; Back with
@@ -311,9 +311,23 @@ latest message (`project.list {archived: true}` lists the archived ones), and th
   Thread and Control (Open for a desktop that is off, Turn On for a real screen that is off) pinned at the bottom.
   Control on an agent's desktop asks "Take control from Claude Code?" first. Control (`ControlPage.tsx`, at
   `…/control`, and a thread's Take Over at `/t/<id>/takeover`) is described in [Live screens](#live-screens).
-- **Files** (the Overview's Files tab): Files (`features/files`) lists the project's folder one level at a time
-  (`files_list`); a folder opens in place and a file opens in a new tab (`/v1/files/<project>/raw`). Under it the
-  project's Library: what its threads made, with All, Files and PRs and a search field.
+- **Files** (the Overview's Files tab, `features/files`, copying the iPhone's Files): Recent (the four newest), the
+  folders (Outputs and Uploads first, yours A to Z, Memory last and read only), the root's files and Recently Deleted,
+  each live from `files:<project>`. A folder opens in place with Up and its path; it lists folders, then files newest
+  first, each conflict copy under its original. A row (`components/files/FileRow.tsx`, `FileIcon` in `@app/ui`) has
+  the thumbnail or the kind's glyph and "who · when · size". A file opens over the window (`FileViewer.tsx`):
+  Markdown, text and code in wrapped mono (a search hit opens at its line), a PDF in the browser's viewer, an image;
+  More has Versions, Rename, Move, Download and Delete (with Undo); a conflict copy offers Delete Copy and Use This
+  One; Ask in Chat puts the file on the composer. Recently Deleted restores by swipe at phone width or the hold and
+  right-click menu (Restore, Delete Now), with the days left. Search sits in the tab with the project as a token
+  (backspace it to search every project): File names and Inside files. Add File (the Overview's plus on Files, the
+  tab's header on a phone) uploads with the browser's picker. Under the files, the project's Library: what its
+  threads made, with All, Files and PRs and a search field.
+- **Attachments** (`components/upload/`): the composer's plus offers Upload File and Project Files, and files dropped
+  on the chat upload too. Uploads start at once; the tray over the composer shows a ring on each and a red × that
+  retries or removes (a file over 25 MB is refused with "Files are up to 25 MB"). Send with an upload still going
+  shows the message as Sending until it is done, then sends `chat.send` with `attachments`; Send with a failed one is
+  refused and keeps the words. Your files show above your bubble, the coordinator's as file cards.
 - **Usage** (Settings > Usage, `features/settings/Usage.tsx`): one meter per subscription or key from the `fleet`
   stream's usage (a subscription's window and reset, a key's spend today against the cap, how many run on it), then
   the two limits (threads at once, API key spend a day), then "Signed in on": each agent with the workers whose row
@@ -661,7 +675,9 @@ path attachment. The search button opens the one search with the project as a to
 project): "File names" and "Inside files" (tapping a line opens the file there). The composer's + offers recent
 photos, Camera, Photos, Files and Project Files; uploads start at once (the tray shows a ring, a red × retries) and
 the message waits as Sending until they are done. Chat messages show your files above your bubble and the
-coordinator's as file cards.
+coordinator's as file cards. The web app copies all of it ([Web app](#web-app), Files and Attachments), with Upload
+File and Project Files on its plus and drop on the chat; search with no project returns nothing from a project held
+on its coordinator's computer ([gaps.md](../engineering/gaps.md#memory-and-project-files)).
 
 ## Live screens
 

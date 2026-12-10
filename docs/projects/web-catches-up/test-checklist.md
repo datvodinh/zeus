@@ -27,13 +27,20 @@ One test run per item. Authoritative for test state. Commands are in [plan.md](p
       locally with a virtual passkey and the drawn test screen as the real one (same run as T.5). CI waits for the push and the CI run.
 - [x] T.9 P2, Vitest and check: lost computer, cancelled step-up; `mise run //apps/pwa:check`. Result: 2026-12-11,
       `mise run //apps/pwa:check` passed (client 110 tests, ui 231, app 1730). CI waits for the push and the CI run.
-- [ ] T.10 P3.1, e2e:web: Recent, folders, Recently Deleted, live. `tests/files/files.spec.ts`. Result:
-- [ ] T.11 P3.2, e2e:web: the viewer, Versions, Rename, Move. `tests/files/files.spec.ts`. Result:
-- [ ] T.12 P3.3, e2e:web: delete with Undo, restore, Memory read only. `tests/files/files.spec.ts`. Result:
-- [ ] T.13 P3.4, e2e:web: search names and lines. `tests/files/files.spec.ts`. Result:
-- [ ] T.14 P3.5, e2e:web: Add File and composer uploads, Mac and phone. `tests/files/uploads.spec.ts`,
-      `uploads.phone.spec.ts`. Result:
-- [ ] T.15 P3, Vitest and check: a refused upload; `mise run //apps/pwa:check`. Result:
+- [x] T.10 P3.1, e2e:web: Recent, folders, Recently Deleted, live. `tests/files/files.spec.ts`. Result:
+      2026-12-11, passed locally and with `CI=1` (`tests/files/`, 7 passed). CI waits for the push and the CI run.
+- [x] T.11 P3.2, e2e:web: the viewer, Versions, Rename, Move. `tests/files/files.spec.ts`. Result: 2026-12-11,
+      passed locally (same run as T.10), with the conflict copy and Ask in Chat. CI waits for the push and the CI run.
+- [x] T.12 P3.3, e2e:web: delete with Undo, restore, Memory read only. `tests/files/files.spec.ts`. Result:
+      2026-12-11, passed locally (same run as T.10). CI waits for the push and the CI run.
+- [x] T.13 P3.4, e2e:web: search names and lines. `tests/files/files.spec.ts`. Result: 2026-12-11, passed locally
+      (same run as T.10); with the token backspaced it asserts the `files.search` sent with no project, since the
+      broker returns nothing from projects on computers (`gaps.md`). CI waits for the push and the CI run.
+- [x] T.14 P3.5, e2e:web: Add File and composer uploads, Mac and phone. `tests/files/uploads.spec.ts`,
+      `uploads.phone.spec.ts`. Result: 2026-12-11, passed locally (same run as T.10): Add File, Sending then sent,
+      Project Files, a refused upload with retry, drop on the chat. CI waits for the push and the CI run.
+- [x] T.15 P3, Vitest and check: a refused upload; `mise run //apps/pwa:check`. Result: 2026-12-11,
+      `mise run //apps/pwa:check` passed (client 110 tests, ui 237, app 1783). CI waits for the push and the CI run.
 - [ ] T.16 P4.1, e2e:web: four tabs, no Search button. `tests/navigation/tabs.phone.spec.ts`. Result:
 - [ ] T.17 P4.2, e2e:web: search on Projects. `tests/navigation/tabs.phone.spec.ts`. Result:
 - [ ] T.18 P4.3, e2e:web: the Overview on the phone, the Library in Files, `/library`.

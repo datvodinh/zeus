@@ -111,3 +111,23 @@ test("with no speech recognition in the browser there is no mic", () => {
   render(<Composer onSend={() => {}} />);
   expect(screen.queryByTestId("dictate")).toBeNull();
 });
+
+test("the screen's plus takes the place of the drawn one, and the tray sits over the text", () => {
+  const { container } = render(
+    <Composer onSend={() => {}} plus={<button type="button">Add</button>} tray={<span>shot.png</span>} />,
+  );
+  expect(container.querySelector(".cplus")).toBeNull();
+  expect(screen.getByRole("button", { name: "Add" })).toBeTruthy();
+  expect(container.querySelector("form")?.className).toBe("composer glass tall");
+  expect(container.querySelector(".ctray")?.textContent).toBe("shot.png");
+});
+
+test("files ready to go let Send work with no words", async () => {
+  const onSend = vi.fn();
+  const { rerender } = render(<Composer onSend={onSend} />);
+  expect(send().disabled).toBe(true);
+  rerender(<Composer onSend={onSend} ready />);
+  expect(send().disabled).toBe(false);
+  await userEvent.click(send());
+  expect(onSend.mock.calls).toEqual([[""]]);
+});
