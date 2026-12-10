@@ -1,8 +1,10 @@
 # The web catches up
 
 > Status, 2026-12-11: In execution. P1 (starting work) built: New Thread from a thread's menu, the Overview's plus
-> following its tab, and the empty New thread page on Mac and phone widths; P2 to P5 not started. H1 and most of H2
-> closed by `c214d1f5` (PR 216); H3 closed by P1.
+> following its tab, and the empty New thread page on Mac and phone widths. P2 (screens) built: the step count on
+> rows, a machine's Screen grid, a desktop's page, Control at both widths and the real-screen switches with step-up;
+> its CI run waits for the push. P3 to P5 not started. H1 and most of H2 closed by `c214d1f5` (PR 216); H3 closed by
+> P1; H4 and H5 closed by P2.
 > Scope: `apps/pwa/app`, `apps/pwa/packages/ui`, `apps/pwa/packages/client`, `apps/pwa/desktop/src-tauri`; no
 > contract change (the wire already carries everything); no migration.
 > Plan: [plan.md](plan.md). State: [coding](coding-checklist.md), [tests](test-checklist.md),
@@ -211,6 +213,16 @@ flowchart LR
   `@app/ui`'s `Composer` keeps the words when a send is refused, so the New thread page keeps what you wrote. To keep
   `App.tsx` and `ThreadScreen.tsx` shrinking, the phone routes moved to `app/phoneRoutes.tsx` (P4.1 names that file)
   and Details to `features/thread/Details.tsx`.
+- P2, 2026-12-11: `useDesktop` lives in `features/desktops/`, not `hooks/`, which is at its 15 files. `stepUp()`
+  already existed in `@app/client`; P2 adds `stepped(call)` (retry once after the passkey when the broker refuses with
+  reason `passkey`) and `needsPasskey(e)`, which security-hardening can reuse, and `RequestError` carries the
+  refusal's `reason`. The screen watches moved from `client.ts` to `packages/client/src/screens.ts`, one watch per
+  key with the strongest mode winning; `watchScreen(run)` is `watchDesktop("run:<run>")`. The sheet's button reads
+  "Continue with Passkey", not Face ID, since a browser cannot name the authenticator. The grid sits on the
+  machine page through a slot the shell fills, so the machines feature does not import desktops. Right click is the
+  picture's context menu when wide and More, Right Click on a phone. The desktop's page has no Full Screen button;
+  the phone's Full Screen is an overlay with the bar on its side and no touch-mode switch. Control's title is the
+  computer's name.
 
 ## Questions
 

@@ -1,13 +1,16 @@
+import type { MachineVm } from "@app/client";
 import { Icon } from "@app/ui";
 import { useState } from "react";
 import { Seg } from "../../components/chrome/Seg.tsx";
 import { CredentialsScreen } from "../../features/credentials/index.ts";
+import { DesktopGrid } from "../../features/desktops/index.ts";
 import { MachinesScreen } from "../../features/machines/index.ts";
 import { AgentsScreen } from "../../features/settings/index.ts";
 import { PlaceContext } from "../../hooks/usePlace.ts";
 import { match, navigate } from "../../lib/router.ts";
 
 const tabs = ["Machines", "Agents", "Credentials"] as const;
+const screenGroup = (m: MachineVm) => <DesktopGrid m={m} />;
 type Tab = (typeof tabs)[number];
 
 /**
@@ -25,7 +28,8 @@ export function MachinesPage({ path }: { path: string }) {
   const agent = match("/machines/agents/:id", path)?.id;
   const cred = match("/machines/credentials/:key", path)?.key;
   const machine = tab === "Machines" ? match("/machines/:id", path)?.id : undefined;
-  if (machine && machine !== "new") return <MachinesScreen key={machine} id={machine} />;
+  if (machine && machine !== "new")
+    return <MachinesScreen key={machine} id={machine} screens={screenGroup} />;
   if (agent) return <AgentsScreen id={agent} />;
   if (cred) return <CredentialsScreen sel={cred} />;
   return (

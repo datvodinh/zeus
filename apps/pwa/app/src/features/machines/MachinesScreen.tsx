@@ -1,6 +1,6 @@
 import type { MachineVm, ThreadVm } from "@app/client";
 import { MachineCard, Pill } from "@app/ui";
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import { Back } from "../../components/chrome/Back.tsx";
 import { Gb } from "../../components/chrome/Gb.tsx";
 import { Mg } from "../../components/chrome/Mg.tsx";
@@ -22,10 +22,13 @@ export function MachinesScreen({
   id,
   adding,
   addPress = 0,
+  screens,
 }: {
   id?: string;
   adding?: boolean;
   addPress?: number;
+  /** The machine's Screen group, from the desktops feature through the shell. */
+  screens?: (m: MachineVm) => ReactNode;
 }) {
   const fleet = useView(["fleet"], (c) => c.core.fleet());
   const work = useWorkByMachine();
@@ -103,7 +106,7 @@ export function MachinesScreen({
           {sel.role === "capability" && sel.status !== "pending" ? (
             <NodeDetail m={sel} />
           ) : (
-            <MachineDetail m={sel} working={work.get(sel.id) ?? []} />
+            <MachineDetail m={sel} working={work.get(sel.id) ?? []} screens={screens?.(sel)} />
           )}
         </div>
       </div>

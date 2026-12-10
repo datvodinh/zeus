@@ -1,6 +1,6 @@
 import type { MachineVm, ThreadVm } from "@app/client";
 import { LiveScreen, Toggle } from "@app/ui";
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import { Grp } from "../../components/form/Grp.tsx";
 import { MCell } from "../../components/form/MCell.tsx";
 import { useClient, useLoad } from "../../hooks/useClient.ts";
@@ -15,7 +15,16 @@ import { FaceOf } from "./FaceOf.tsx";
 import { MachineAbout } from "./MachineAbout.tsx";
 import { WaitingMachine } from "./WaitingMachine.tsx";
 
-export function MachineDetail({ m, working }: { m: MachineVm; working: ThreadVm[] }) {
+export function MachineDetail({
+  m,
+  working,
+  screens,
+}: {
+  m: MachineVm;
+  working: ThreadVm[];
+  /** The Screen group: every desktop on the computer, then its real-screen switches. */
+  screens?: ReactNode;
+}) {
   const c = useClient();
   const creds = useLoad((c) => c.call("credentialList", {}, "credentials"), [m.id]);
   const now = useNow(30000);
@@ -66,6 +75,7 @@ export function MachineDetail({ m, working }: { m: MachineVm; working: ThreadVm[
         ) : (
           <LiveScreen live={false} placeholder={m.online ? "Idle" : "Asleep"} />
         )}
+        {screens}
         {working.length > 0 && (
           <Grp head="Working on">
             {working.map((w) => (

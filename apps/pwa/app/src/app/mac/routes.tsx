@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { ChatScreen } from "../../features/chat/index.ts";
+import { ControlPage, DesktopPage } from "../../features/desktops/index.ts";
 import { ChangePage, DiffWindow } from "../../features/git/index.ts";
 import { InboxScreen } from "../../features/inbox/index.ts";
 import { LibraryScreen } from "../../features/library/index.ts";
@@ -7,7 +8,7 @@ import { MachineEditorScreen } from "../../features/machines/index.ts";
 import { CoordinatorScreen } from "../../features/projects/index.ts";
 import { AgendaScreen, SchedulesScreen } from "../../features/schedules/index.ts";
 import { SettingsScreen } from "../../features/settings/index.ts";
-import { NewThreadPage, TakeoverScreen, ThreadScreen } from "../../features/thread/index.ts";
+import { NewThreadPage, ThreadScreen } from "../../features/thread/index.ts";
 import { useView } from "../../hooks/useClient.ts";
 import { match } from "../../lib/router.ts";
 import { gitRoute } from "../gitRoute.ts";
@@ -89,12 +90,19 @@ export function useMacRoute(path: string, fallback?: string): MacPlace {
   }
   if ((m = match("/t/:thread/takeover", path)))
     return {
-      main: <TakeoverScreen id={m.thread as string} />,
+      main: <ControlPage key={m.thread} thread={m.thread} />,
       project: fallback,
     };
   if (match("/inbox", path)) return { main: <InboxScreen />, project: fallback };
   if ((m = match("/inbox/:id", path))) return { main: <InboxScreen id={m.id} />, project: fallback };
   if (path === "/schedules") return { main: <AgendaScreen />, project: fallback };
+  if ((m = match("/machines/:id/desktops/:desktop", path)))
+    return {
+      main: <DesktopPage key={m.desktop} machine={m.id ?? ""} id={m.desktop ?? ""} />,
+      project: fallback,
+    };
+  if ((m = match("/machines/:id/desktops/:desktop/control", path)))
+    return { main: <ControlPage key={m.desktop} machine={m.id} desktop={m.desktop} />, project: fallback };
   if ((m = match("/machines/:id/editor", path)))
     return { main: <MachineEditorScreen id={m.id ?? ""} />, project: fallback };
   if (path === "/machines" || path.startsWith("/machines/"))

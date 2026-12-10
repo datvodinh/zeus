@@ -95,6 +95,27 @@ test("a thread with an open question needs you and shows the question; policy as
   ]);
 });
 
+test("a working row with a plan leads its line with the count in mono and the step; one without shows its line", () => {
+  show({
+    threads: [
+      threadVm({
+        id: "a",
+        state: "working",
+        latest: "Ran tests",
+        planNow: 2,
+        planTotal: 5,
+        planStep: "Prepare refunds",
+        updatedMs: 2,
+      }),
+      threadVm({ id: "b", state: "working", latest: "Reading the logs", updatedMs: 1 }),
+    ],
+  });
+  const lines = cards().map((c) => c.querySelector(".ovline"));
+  expect(lines.map((l) => l?.textContent)).toEqual(["2/5 · Prepare refunds", "Reading the logs"]);
+  expect(lines[0]?.querySelector(".mono")?.textContent).toBe("2/5");
+  expect(lines[1]?.querySelector(".mono")).toBeNull();
+});
+
 test("Done shows the latest five until more is asked for", async () => {
   show({
     threads: Array.from({ length: 8 }, (_, i) =>

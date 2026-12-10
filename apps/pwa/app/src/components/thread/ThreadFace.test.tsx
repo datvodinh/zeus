@@ -99,6 +99,40 @@ describe("ThreadMiniCard", () => {
     expect(location.pathname).toBe("/t/t9");
   });
 
+  test("a working thread with a plan leads its line with the count in mono and the step", () => {
+    renderScreen(
+      <ThreadMiniCard
+        t={threadVm({
+          state: "working",
+          latest: "Ran tests",
+          planNow: 2,
+          planTotal: 5,
+          planStep: "Prepare refunds",
+        })}
+      />,
+    );
+    const line = screen.getByTestId("thread-card").querySelector("small");
+    expect(line?.textContent).toBe("2/5 · Prepare refunds");
+    expect(line?.querySelector(".mono")?.textContent).toBe("2/5");
+  });
+
+  test.each([
+    ["no plan", { state: "working" as const, latest: "Ran tests" }, "Ran tests"],
+    [
+      "a plan with no step words",
+      { state: "working" as const, latest: "Ran tests", planNow: 1, planTotal: 3 },
+      "1/3 · Ran tests",
+    ],
+    [
+      "a plan, but not working",
+      { state: "done" as const, latest: "Merged", planNow: 3, planTotal: 3 },
+      "Merged",
+    ],
+  ])("%s: the line is %j", (_, over, want) => {
+    renderScreen(<ThreadMiniCard t={threadVm(over)} />);
+    expect(screen.getByTestId("thread-card").querySelector("small")?.textContent).toBe(want);
+  });
+
   test("a thread waiting for a sign-in carries the way to it under the card", async () => {
     renderScreen(
       <ThreadMiniCard t={threadVm({ state: "needs_you", signIn: "l1", reason: "Sign in to Codex" })} />,

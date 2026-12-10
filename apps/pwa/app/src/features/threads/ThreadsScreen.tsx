@@ -1,10 +1,11 @@
 import type { ThreadVm } from "@app/client";
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import { Gb } from "../../components/chrome/Gb.tsx";
 import { PhoneTabs } from "../../components/chrome/PhoneTabs.tsx";
 import { Tbar } from "../../components/chrome/Tbar.tsx";
 import { Mochi } from "../../components/mochi/Mochi.tsx";
 import { Mark, markOf } from "../../components/thread/Mark.tsx";
+import { PlanLine } from "../../components/thread/PlanLine.tsx";
 import { stateLine } from "../../components/thread/stateLine.ts";
 import { useView } from "../../hooks/useClient.ts";
 import { navigate } from "../../lib/router.ts";
@@ -22,7 +23,7 @@ function when(ms: number): string {
   return d.toLocaleDateString([], { month: "short", day: "numeric" });
 }
 
-function Row({ t, line, strong }: { t: ThreadVm; line: string; strong?: boolean }) {
+function Row({ t, line, strong }: { t: ThreadVm; line: ReactNode; strong?: boolean }) {
   return (
     <button type="button" className="ovrow" onClick={() => navigate(`/t/${t.id}`)} data-testid="thread-card">
       <span className="ovmark">
@@ -110,7 +111,7 @@ export function ThreadsScreen({ project }: { project: string }) {
           <>
             <Label title="Working" count={working.length} />
             {working.map((t) => (
-              <Row key={t.id} t={t} line={stateLine(t)} />
+              <Row key={t.id} t={t} line={<PlanLine t={t} />} />
             ))}
           </>
         )}

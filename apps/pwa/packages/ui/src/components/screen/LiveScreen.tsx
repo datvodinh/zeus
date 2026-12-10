@@ -31,6 +31,7 @@ export function LiveScreen({
     y?: number;
     text?: string;
     dy?: number;
+    button?: "right";
   }) => void;
   className?: string;
   style?: CSSProperties;
@@ -88,6 +89,14 @@ export function LiveScreen({
         onInput
           ? (e) =>
               onInput({ action: "scroll", ...toScreen(e.clientX, e.clientY), dy: Math.sign(e.deltaY) * 3 })
+          : undefined
+      }
+      onContextMenu={
+        onInput
+          ? (e) => {
+              e.preventDefault();
+              onInput({ action: "click", button: "right", ...toScreen(e.clientX, e.clientY) });
+            }
           : undefined
       }
       onKeyDown={key}

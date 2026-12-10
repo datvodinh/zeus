@@ -1,5 +1,6 @@
 import { ChatScreen } from "../features/chat/index.ts";
 import { CredentialsScreen } from "../features/credentials/index.ts";
+import { ControlPage, DesktopGrid, DesktopPage } from "../features/desktops/index.ts";
 import { FilesScreen } from "../features/files/index.ts";
 import { GettingStarted } from "../features/getting-started/index.ts";
 import { ChangePage, DiffPage } from "../features/git/index.ts";
@@ -10,7 +11,7 @@ import { CoordinatorScreen, ProjectsScreen } from "../features/projects/index.ts
 import { SchedulesScreen } from "../features/schedules/index.ts";
 import { SearchScreen } from "../features/search/index.ts";
 import { AgentsScreen, SettingsScreen } from "../features/settings/index.ts";
-import { NewThreadPage, TakeoverScreen, ThreadScreen } from "../features/thread/index.ts";
+import { NewThreadPage, ThreadScreen } from "../features/thread/index.ts";
 import { ThreadsScreen } from "../features/threads/index.ts";
 import { match } from "../lib/router.ts";
 import { gitRoute } from "./gitRoute.ts";
@@ -36,7 +37,7 @@ export function phoneRoute(path: string, onNewProject: () => void) {
     return <FilesScreen key={m.project} project={m.project as string} />;
   if ((m = match("/library", path))) return <LibraryScreen />;
   if ((m = match("/t/:thread", path))) return <ThreadScreen key={m.thread} id={m.thread as string} />;
-  if ((m = match("/t/:thread/takeover", path))) return <TakeoverScreen id={m.thread as string} />;
+  if ((m = match("/t/:thread/takeover", path))) return <ControlPage key={m.thread} thread={m.thread} />;
   if ((m = match("/inbox", path))) return <InboxScreen />;
   if ((m = match("/inbox/:id", path))) return <InboxScreen id={m.id} />;
   if ((m = match("/machines", path))) return <MachinesScreen />;
@@ -45,7 +46,12 @@ export function phoneRoute(path: string, onNewProject: () => void) {
   if ((m = match("/machines/agents/:id", path))) return <AgentsScreen id={m.id} />;
   if ((m = match("/machines/credentials", path))) return <CredentialsScreen />;
   if ((m = match("/machines/credentials/:key", path))) return <CredentialsScreen sel={m.key} />;
-  if ((m = match("/machines/:id", path))) return <MachinesScreen id={m.id} />;
+  if ((m = match("/machines/:id", path)))
+    return <MachinesScreen id={m.id} screens={(x) => <DesktopGrid m={x} />} />;
+  if ((m = match("/machines/:id/desktops/:desktop", path)))
+    return <DesktopPage key={m.desktop} machine={m.id ?? ""} id={m.desktop ?? ""} />;
+  if ((m = match("/machines/:id/desktops/:desktop/control", path)))
+    return <ControlPage key={m.desktop} machine={m.id} desktop={m.desktop} />;
   if ((m = match("/machines/:id/editor", path))) return <MachineEditorScreen id={m.id ?? ""} />;
   if ((m = match("/settings", path))) return <SettingsScreen />;
   if ((m = match("/settings/:tab", path))) return <SettingsScreen tab={m.tab} />;

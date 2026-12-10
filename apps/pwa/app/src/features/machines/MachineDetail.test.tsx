@@ -160,3 +160,18 @@ test("Remove asks first: Cancel backs out, the named button revokes and returns 
   expect(client.sentOf("machineDecide")).toEqual([{ machine: "m3", decision: "revoke", harnesses: [] }]);
   await waitFor(() => expect(location.pathname).toBe("/machines"));
 });
+
+test("the Screen group the shell hands in sits under the live picture, before Working on", () => {
+  const client = new FakeClient();
+  renderScreen(
+    <MachineDetail
+      m={machineVm({ desktops: true })}
+      working={[threadVm({ title: "Fix login" })]}
+      screens={<div data-testid="screen-slot" />}
+    />,
+    { client },
+  );
+  const col = screen.getByTestId("screen-slot").parentElement as HTMLElement;
+  const order = [...col.children].map((e) => e.getAttribute("data-testid") ?? e.className);
+  expect(order.indexOf("screen-slot")).toBe(1);
+});

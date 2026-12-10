@@ -21,3 +21,22 @@ test("/p/:project/threads is the project's threads", () => {
   expect(screen.getByRole("button", { name: "New thread" })).toBeTruthy();
   expect(screen.queryByTestId("new-thread-page")).toBeNull();
 });
+
+test("/machines/:id/desktops/:desktop is the desktop's page, and /control under it the Control view", () => {
+  const client = new FakeClient();
+  renderScreen(
+    phoneRoute("/machines/m1/desktops/sandbox%3Am1", () => {}),
+    { client },
+  );
+  expect(screen.getByRole("button", { name: "Machines" })).toBeTruthy();
+});
+
+test("/t/:thread/takeover is the Control view of the thread's screen", () => {
+  const client = new FakeClient();
+  renderScreen(
+    phoneRoute("/t/t1/takeover", () => {}),
+    { client },
+  );
+  expect(screen.getByRole("button", { name: "Back" })).toBeTruthy();
+  expect(client.sentOf("screenControl")).toEqual([]);
+});

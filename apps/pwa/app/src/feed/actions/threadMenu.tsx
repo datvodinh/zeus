@@ -19,7 +19,11 @@ function ThreadPeek({ t }: { t: ThreadVm }) {
   return (
     <div className="tpeek" data-testid="thread-peek">
       <b>{t.title}</b>
-      <span>{words[t.state] ?? "Starting"}</span>
+      <span>
+        {t.state === "working" && t.planTotal > 0
+          ? `Working · step ${t.planNow} of ${t.planTotal}`
+          : (words[t.state] ?? "Starting")}
+      </span>
       {line && line !== words[t.state] && <p>{line}</p>}
     </div>
   );

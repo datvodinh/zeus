@@ -134,3 +134,19 @@ test("when you are not driving a key press is left to the page", () => {
   fireEvent(scr(), left);
   expect(left.defaultPrevented).toBe(false);
 });
+
+test("a right click while you drive right-clicks the screen there, not the page's menu", () => {
+  const onInput = driven();
+  layout(scr().querySelector("img") as Element, [100, 100], { left: 0, top: 0, width: 100, height: 100 });
+  const menu = createEvent.contextMenu(scr(), { clientX: 30, clientY: 40 });
+  fireEvent(scr(), menu);
+  expect(menu.defaultPrevented).toBe(true);
+  expect(onInput.mock.calls).toEqual([[{ action: "click", button: "right", x: 30, y: 40 }]]);
+});
+
+test("when you are not driving a right click is the page's", () => {
+  render(<LiveScreen live src="data:x" />);
+  const menu = createEvent.contextMenu(scr());
+  fireEvent(scr(), menu);
+  expect(menu.defaultPrevented).toBe(false);
+});

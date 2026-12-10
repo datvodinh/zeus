@@ -44,6 +44,7 @@ export class FakeClient {
   private connListeners = new Set<(c: Connection) => void>();
   private modelListeners = new Set<(harness: string) => void>();
   private frameListeners = new Map<string, Set<(f: ScreenFrame) => void>>();
+  private deskListeners = new Map<string, Set<{ thumb: boolean; f: (f: ScreenFrame) => void }>>();
   private seq = 0;
 
   readonly core = {
@@ -63,9 +64,9 @@ export class FakeClient {
   }
 
   /** Refuses every request of this kind, as the broker would. */
-  fail(kind: string, code: string, message: string): this {
+  fail(kind: string, code: string, message: string, reason = ""): this {
     return this.on(kind, () => {
-      throw new RequestError(code, message);
+      throw new RequestError(code, message, reason);
     });
   }
 
@@ -148,6 +149,32 @@ export class FakeClient {
 
   pushFrame(frame: ScreenFrame): void {
     for (const f of this.frameListeners.get(frame.run) ?? []) f(frame);
+  }
+
+  watchDesktop(desktop: string, opts: { thumb?: boolean }, f: (fr: ScreenFrame) => void): () => void {
+    let set = this.deskListeners.get(desktop);
+    if (!set) {
+      set = new Set();
+      this.deskListeners.set(desktop, set);
+    }
+    const w = { thumb: !!opts.thumb, f };
+    set.add(w);
+    const listeners = set;
+    return () => {
+      listeners.delete(w);
+      if (listeners.size === 0) this.deskListeners.delete(desktop);
+    };
+  }
+
+  /** The desktops being watched, each as "id thumb" or "id full", one per view. */
+  desktops(): string[] {
+    return [...this.deskListeners].flatMap(([d, ws]) =>
+      [...ws].map((w) => `${d} ${w.thumb ? "thumb" : "full"}`),
+    );
+  }
+
+  pushDesktop(desktop: string, frame: ScreenFrame): void {
+    for (const w of this.deskListeners.get(desktop) ?? []) w.f(frame);
   }
 
   close(): void {

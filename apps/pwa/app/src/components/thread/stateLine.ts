@@ -12,3 +12,9 @@ export function stateLine(t: ThreadVm): string {
     ""
   );
 }
+
+/** "2/5" and the step's words while a thread works through its plan; null otherwise, as the Apple apps' rows. */
+export function planOf(t: ThreadVm): { count: string; step: string } | null {
+  if (t.state !== "working" || t.planTotal <= 0) return null;
+  return { count: `${t.planNow}/${t.planTotal}`, step: t.planStep || stateLine(t) };
+}

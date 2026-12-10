@@ -1,5 +1,5 @@
 import type { RunVm, ThreadView } from "@app/client";
-import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { expect, test } from "vitest";
 import { clock } from "../../lib/format.ts";
@@ -7,7 +7,7 @@ import { useToast } from "../../lib/toast.ts";
 import { FakeClient } from "../../test/fakeClient.ts";
 import { renderScreen } from "../../test/render.tsx";
 import { chatView, threadView, threadVm } from "../../test/vm.ts";
-import { TakeoverScreen, ThreadScreen } from "./ThreadScreen.tsx";
+import { ThreadScreen } from "./ThreadScreen.tsx";
 
 function Toasts() {
   return <output data-testid="toast">{useToast()?.text}</output>;
@@ -144,101 +144,4 @@ test("choosing how messages from threads arrive is sent; a refusal is toasted", 
   c.fail("threadSetInbound", "internal", "Could not save");
   await user.selectOptions(screen.getByTestId("inbound"), "ask");
   await waitFor(() => expect(screen.getByTestId("toast").textContent).toBe("Could not save"));
-});
-
-function takeover(run: string | null) {
-  const c = new FakeClient();
-  c.threads.set(
-    "t1",
-    threadView({
-      thread: threadVm({ title: "Drive me" }),
-      screen: run ? { run, live: true, driving: "you", caption: "" } : null,
-    }),
-  );
-  renderScreen(
-    <>
-      <Toasts />
-      <TakeoverScreen id="t1" />
-    </>,
-    { client: c, wide: true },
-  );
-  return c;
-}
-
-test("taking over tells the broker you drive, and Hand Back gives the screen back and returns to the thread", async () => {
-  const c = takeover("run-take-1");
-  expect(screen.getByTestId("title").textContent).toBe("Drive me");
-  await waitFor(() => expect(c.sentOf("screenControl")).toEqual([{ run: "run-take-1", takeOver: true }]));
-  expect(c.screens()).toEqual(["run-take-1"]);
-  await userEvent.click(screen.getByTestId("hand-back"));
-  await waitFor(() => expect(location.pathname).toBe("/t/t1"));
-  expect(c.sentOf("screenControl").at(-1)).toEqual({ run: "run-take-1", takeOver: false });
-});
-
-test("a refused takeover toasts why", async () => {
-  const c = new FakeClient().fail("screenControl", "failed_precondition", "Someone else drives");
-  c.threads.set(
-    "t1",
-    threadView({
-      thread: threadVm(),
-      screen: { run: "run-take-2", live: true, driving: "you", caption: "" },
-    }),
-  );
-  renderScreen(
-    <>
-      <Toasts />
-      <TakeoverScreen id="t1" />
-    </>,
-    { client: c },
-  );
-  await waitFor(() => expect(screen.getByTestId("toast").textContent).toBe("Someone else drives"));
-});
-
-test("Hand Back still returns to the thread when the broker refuses", async () => {
-  const c = new FakeClient().fail("screenControl", "unavailable", "gone");
-  c.threads.set(
-    "t1",
-    threadView({
-      thread: threadVm(),
-      screen: { run: "run-take-3", live: true, driving: "you", caption: "" },
-    }),
-  );
-  renderScreen(<TakeoverScreen id="t1" />, { client: c });
-  await userEvent.click(screen.getByTestId("hand-back"));
-  await waitFor(() => expect(location.pathname).toBe("/t/t1"));
-});
-
-test("without a screen nothing is taken over and Hand Back only navigates", async () => {
-  const c = takeover(null);
-  await userEvent.click(screen.getByTestId("hand-back"));
-  await waitFor(() => expect(location.pathname).toBe("/t/t1"));
-  expect(c.sent).toEqual([]);
-});
-
-test("Pause pauses the thread, then hands the screen back", async () => {
-  const c = takeover("run-take-4");
-  await userEvent.click(screen.getByRole("button", { name: "Pause" }));
-  await waitFor(() => expect(location.pathname).toBe("/t/t1"));
-  expect(c.sentOf("threadAct")).toEqual([{ thread: "t1", action: "pause" }]);
-  expect(c.sentOf("screenControl").at(-1)).toEqual({ run: "run-take-4", takeOver: false });
-});
-
-test("keys, clicks and scrolls on the screen are sent as input for the run", async () => {
-  const c = takeover("run-take-5");
-  const live = screen.getByTestId("live-screen");
-  fireEvent.keyDown(live, { key: "a" });
-  fireEvent.keyDown(live, { key: "Enter" });
-  fireEvent.keyDown(live, { key: "c", ctrlKey: true });
-  fireEvent.click(live, { clientX: 10, clientY: 20 });
-  fireEvent.wheel(live, { deltaY: 120 });
-  fireEvent.wheel(live, { deltaY: -5 });
-  await waitFor(() => expect(c.sentOf("screenInput")).toHaveLength(6));
-  expect(c.sentOf("screenInput")).toEqual([
-    { run: "run-take-5", action: "type", x: 0, y: 0, text: "a", dy: 0 },
-    { run: "run-take-5", action: "key", x: 0, y: 0, text: "Enter", dy: 0 },
-    { run: "run-take-5", action: "key", x: 0, y: 0, text: "c", dy: 0 },
-    { run: "run-take-5", action: "click", x: 0, y: 0, text: "", dy: 0 },
-    { run: "run-take-5", action: "scroll", x: 0, y: 0, text: "", dy: 3 },
-    { run: "run-take-5", action: "scroll", x: 0, y: 0, text: "", dy: -3 },
-  ]);
 });

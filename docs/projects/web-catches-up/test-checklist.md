@@ -13,14 +13,20 @@ One test run per item. Authoritative for test state. Commands are in [plan.md](p
 - [x] T.3 P1, Vitest and check: refusals in `NewThreadSheet.test.tsx`; `mise run //apps/pwa:check`. Result:
       2026-12-11, `mise run //apps/pwa:check` passed (app 1645 tests, ui 223); Start off with an empty goal, a refused
       spawn keeps the sheet with the broker's words.
-- [ ] T.4 P2.1, Vitest: the step count on rows and cards. `ThreadsScreen.test.tsx`, `ThreadFace.test.tsx`. Result:
-- [ ] T.5 P2.2, P2.3, e2e:web: the Screen grid with thumbnails, one watch per desktop.
-      `tests/machines/screens.spec.ts`. Result:
-- [ ] T.6 P2.3, P2.4, e2e:web: a desktop's page, Open, Control, hand back. `tests/machines/screens.spec.ts`. Result:
-- [ ] T.7 P2.4, e2e:web: Control at phone width (trackpad, key bar, background).
-      `tests/machines/screens.phone.spec.ts`. Result:
-- [ ] T.8 P2.5, e2e:web: Show Real Screen with step-up. `tests/machines/screens.spec.ts`. Result:
-- [ ] T.9 P2, Vitest and check: lost computer, cancelled step-up; `mise run //apps/pwa:check`. Result:
+- [x] T.4 P2.1, Vitest: the step count on rows and cards. `ThreadsScreen.test.tsx`, `ThreadFace.test.tsx`. Result:
+      2026-12-11, passed in `mise run //apps/pwa:check` (also `threadMenu.test.tsx` for the peek); CI waits for the push and the CI run.
+- [x] T.5 P2.2, P2.3, e2e:web: the Screen grid with thumbnails, one watch per desktop.
+      `tests/machines/screens.spec.ts`. Result: 2026-12-11, passed locally (`pnpm --dir apps/pwa --filter e2e-web e2e
+      tests/machines/`, 23 passed); one thumbnail watch counted from the socket. CI waits for the push and the CI run.
+- [x] T.6 P2.3, P2.4, e2e:web: a desktop's page, Open, Control, hand back. `tests/machines/screens.spec.ts`. Result:
+      2026-12-11, passed locally (same run as T.5), the sandbox and an agent's desktop with the confirm. CI waits for the push and the CI run.
+- [x] T.7 P2.4, e2e:web: Control at phone width (trackpad, key bar, background).
+      `tests/machines/screens.phone.spec.ts`. Result: 2026-12-11, passed locally (same run as T.5); the trackpad is
+      driven with CDP touches. CI waits for the push and the CI run.
+- [x] T.8 P2.5, e2e:web: Show Real Screen with step-up. `tests/machines/screens.spec.ts`. Result: 2026-12-11, passed
+      locally with a virtual passkey and the drawn test screen as the real one (same run as T.5). CI waits for the push and the CI run.
+- [x] T.9 P2, Vitest and check: lost computer, cancelled step-up; `mise run //apps/pwa:check`. Result: 2026-12-11,
+      `mise run //apps/pwa:check` passed (client 110 tests, ui 231, app 1730). CI waits for the push and the CI run.
 - [ ] T.10 P3.1, e2e:web: Recent, folders, Recently Deleted, live. `tests/files/files.spec.ts`. Result:
 - [ ] T.11 P3.2, e2e:web: the viewer, Versions, Rename, Move. `tests/files/files.spec.ts`. Result:
 - [ ] T.12 P3.3, e2e:web: delete with Undo, restore, Memory read only. `tests/files/files.spec.ts`. Result:

@@ -233,15 +233,24 @@ export class Broker {
 
   /** Pairs and approves a machine whose daemon offers an editor (a stand-in for VS Code's server). */
   async editorMachine(name: string): Promise<string> {
+    return this.pairExtra(name, '{"rules":[]}', { editor: true }, ["claude-code"]);
+  }
+
+  /** Pairs and approves a computer whose real screen is the drawn test screen (its daemon's -host-screen). */
+  async screenMachine(name: string, scenario = '{"rules":[]}'): Promise<string> {
+    return this.pairExtra(name, scenario, { hostScreen: true }, ["claude-code", "computer-use"]);
+  }
+
+  private async pairExtra(
+    name: string,
+    scenario: string,
+    extra: Record<string, boolean>,
+    harnesses: string[],
+  ): Promise<string> {
     const sc = await this.do<{ setupCode: { code: string } }>({
       setupCodeCreate: { name, role: "computer" },
     });
-    await call(`/broker/${this.id}/pair`, {
-      code: sc.setupCode.code,
-      name,
-      scenario: '{"rules":[]}',
-      editor: true,
-    });
+    await call(`/broker/${this.id}/pair`, { code: sc.setupCode.code, name, scenario, ...extra });
     type List = { machines: { machines?: { id: string; name: string; online?: boolean }[] } };
     const find = async () =>
       (await this.do<List>({ machineList: {} })).machines.machines?.find((m) => m.name === name);
@@ -249,9 +258,7 @@ export class Broker {
     for (let i = 0; i < 300; i++) {
       const m = await find();
       if (m && !approved) {
-        await this.do({
-          machineDecide: { machine: m.id, decision: "approve", harnesses: ["claude-code"] },
-        });
+        await this.do({ machineDecide: { machine: m.id, decision: "approve", harnesses } });
         approved = true;
       }
       if (m?.online) return m.id;

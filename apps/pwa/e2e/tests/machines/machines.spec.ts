@@ -53,8 +53,8 @@ test("machine detail: what it works on, its scripts, remove it", async ({ app, b
   await expect(d).toContainText("Working on");
   await expect(d).toContainText("start: slow job");
   await expect(d).toContainText("Claude Code");
-  // A code thread has no screen: the page says so instead of waiting for one.
-  await expect(d.getByTestId("live-screen")).toContainText("No screen");
+  // A code thread has no screen: the page says so instead of waiting for one. The Screen grid's tiles come after.
+  await expect(d.getByTestId("live-screen").first()).toContainText("No screen");
 
   // Scripts: whether it can sandbox them, and your choice to let them run outside the sandbox.
   await expect(app.getByTestId("machine-sandbox")).toContainText(/Available|Not on this computer/);

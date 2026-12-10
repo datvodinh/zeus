@@ -3,4 +3,5 @@ export * from "./auth.ts";
 export { phrase } from "./backup.ts";
 export * from "./client.ts";
 export { Core, loadCore } from "./core.ts";
+export { needsPasskey, stepped } from "./stepped.ts";
 export * from "./types.ts";

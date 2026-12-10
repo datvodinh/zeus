@@ -1,10 +1,8 @@
 // A thread: its bar and status line, the screen strip, checklist, conversation with collapsed tool calls, and Details.
 import type { ThreadView } from "@app/client";
 import { ChecklistPin, Composer, LiveScreen } from "@app/ui";
-import { type ReactNode, useEffect, useRef, useState } from "react";
-import { Mg } from "../../components/chrome/Mg.tsx";
+import { type ReactNode, useRef, useState } from "react";
 import { ScrollDown } from "../../components/chrome/ScrollDown.tsx";
-import { Tbar } from "../../components/chrome/Tbar.tsx";
 import { ModelCapsule } from "../../components/form/ModelCapsule.tsx";
 import { QuoteChip } from "../../components/git/index.ts";
 import { OpenSignIn } from "../../components/thread/OpenSignIn.tsx";
@@ -194,69 +192,6 @@ export function ThreadScreen({ id, pane }: { id: string; pane?: ReactNode }) {
         )}
       </div>
       {spawning && <NewThreadSheet from={id} onClose={() => setSpawning(false)} />}
-    </>
-  );
-}
-
-/** You drive the screen; the agent waits until you hand it back. */
-export function TakeoverScreen({ id }: { id: string }) {
-  const c = useClient();
-  const tv = useView([`thread:${id}`], (c) => c.core.thread(id));
-  const run = tv.screen?.run;
-  const frame = useScreen(run, true);
-  useEffect(() => {
-    if (!run) return;
-    void c.request("screenControl", { run, takeOver: true }).catch((e: Error) => toast(e.message));
-  }, [c, run]);
-  const handBack = async () => {
-    if (run) await c.request("screenControl", { run, takeOver: false }).catch(() => {});
-    navigate(`/t/${id}`);
-  };
-  return (
-    <>
-      <Tbar
-        title={tv.thread?.title ?? ""}
-        right={
-          <>
-            <Mg
-              items={[
-                {
-                  icon: "pause",
-                  label: "Pause",
-                  onClick: () => void c.request("threadAct", { thread: id, action: "pause" }).then(handBack),
-                },
-              ]}
-            />
-            <button type="button" className="mbtn pri lg" onClick={handBack} data-testid="hand-back">
-              Hand Back
-            </button>
-          </>
-        }
-      />
-      <div className="mcols">
-        <div className="mdet" style={{ padding: "0 24px 24px", display: "flex", flexDirection: "column" }}>
-          <LiveScreen
-            src={frame?.url}
-            video={frame?.video}
-            live={!!frame}
-            driving
-            style={{ borderRadius: 14 }}
-            onInput={(e) => {
-              if (!run) return;
-              void c
-                .request("screenInput", {
-                  run,
-                  action: e.action,
-                  x: e.x ?? 0,
-                  y: e.y ?? 0,
-                  text: e.text ?? "",
-                  dy: e.dy ?? 0,
-                })
-                .catch(() => {});
-            }}
-          />
-        </div>
-      </div>
     </>
   );
 }

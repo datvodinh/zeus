@@ -1,7 +1,7 @@
 import type { ThreadVm } from "@app/client";
 import { navigate } from "../../lib/router.ts";
 import { OpenSignIn } from "./OpenSignIn.tsx";
-import { stateLine } from "./stateLine.ts";
+import { PlanLine } from "./PlanLine.tsx";
 import { ThreadFace } from "./ThreadFace.tsx";
 
 export function ThreadMiniCard({ t }: { t: ThreadVm }) {
@@ -20,7 +20,7 @@ export function ThreadMiniCard({ t }: { t: ThreadVm }) {
         <b style={{ whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{t.title}</b>
       </span>
       <small style={{ whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
-        {stateLine(t)}
+        <PlanLine t={t} />
       </small>
     </button>
   );

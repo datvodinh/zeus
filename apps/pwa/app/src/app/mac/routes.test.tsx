@@ -118,7 +118,9 @@ describe("useMacRoute", () => {
   });
 
   test.each([
-    ["/t/t1/takeover", ["TakeoverScreen", { id: "t1" }]],
+    ["/t/t1/takeover", ["ControlPage", { thread: "t1" }]],
+    ["/machines/m1/desktops/sandbox%3Am1", ["DesktopPage", { machine: "m1", id: "sandbox:m1" }]],
+    ["/machines/m1/desktops/run%3Ar1/control", ["ControlPage", { machine: "m1", desktop: "run:r1" }]],
     ["/inbox", ["InboxScreen", {}]],
     ["/inbox/a1", ["InboxScreen", { id: "a1" }]],
     ["/schedules", ["AgendaScreen", {}]],

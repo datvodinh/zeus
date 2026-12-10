@@ -190,3 +190,99 @@ describe("live video", () => {
     expect(rooms).toEqual([]);
   });
 });
+
+const thumb = (desktop: string, run = "") => ({
+  screenFrame: { run, desktop, jpeg: "TT", width: 320, height: 200, frame: "2", thumb: true },
+});
+const full = (desktop: string, run = "") => ({
+  screenFrame: { run, desktop, jpeg: "FF", width: 1280, height: 800, frame: "3" },
+});
+
+describe("desktops", () => {
+  test("tiles of one desktop share one thumbnail watch, by the desktop's id", async () => {
+    const { c, ws } = await opened();
+    const a: ScreenFrame[] = [];
+    const b: ScreenFrame[] = [];
+    c.watchDesktop("sandbox:m1", { thumb: true }, (f) => a.push(f));
+    c.watchDesktop("sandbox:m1", { thumb: true }, (f) => b.push(f));
+    expect(ws.of("screenWatch").map((r) => r.screenWatch)).toEqual([
+      { desktop: "sandbox:m1", on: true, thumb: true },
+    ]);
+    ws.event(thumb("sandbox:m1"));
+    ws.event(thumb("host:m1"));
+    const want = {
+      run: "",
+      url: "data:image/jpeg;base64,TT",
+      width: 320,
+      height: 200,
+      frame: 2,
+      desktop: "sandbox:m1",
+      thumb: true,
+    };
+    expect(a).toEqual([want]);
+    expect(b).toEqual([want]);
+  });
+
+  test("a full view of a desktop asks for frames, and thumbnails no longer reach it", async () => {
+    const { c, ws } = await opened();
+    const tile: ScreenFrame[] = [];
+    const page: ScreenFrame[] = [];
+    c.watchDesktop("sandbox:m1", { thumb: true }, (f) => tile.push(f));
+    c.watchDesktop("sandbox:m1", {}, (f) => page.push(f));
+    expect(ws.of("screenWatch").map((r) => r.screenWatch)).toEqual([
+      { desktop: "sandbox:m1", on: true, thumb: true },
+      { desktop: "sandbox:m1", on: true, frames: true },
+    ]);
+    ws.event(thumb("sandbox:m1"));
+    ws.event(full("sandbox:m1"));
+    expect(page.map((f) => f.url)).toEqual(["data:image/jpeg;base64,FF"]);
+    expect(tile.map((f) => f.url)).toEqual(["data:image/jpeg;base64,TT", "data:image/jpeg;base64,FF"]);
+  });
+
+  test("leaving the full view goes back to thumbnails after a second, then to nothing", async () => {
+    const { c, ws } = await opened();
+    const tile = c.watchDesktop("host:m1", { thumb: true }, () => {});
+    const page = c.watchDesktop("host:m1", {}, () => {});
+    page();
+    await pass(999);
+    expect(ws.of("screenWatch")).toHaveLength(2);
+    await pass(1);
+    expect(ws.of("screenWatch").at(-1)?.screenWatch).toEqual({ desktop: "host:m1", on: true, thumb: true });
+    tile();
+    await pass(1000);
+    expect(ws.of("screenWatch").at(-1)?.screenWatch).toEqual({ desktop: "host:m1" });
+    expect(ws.of("screenWatch")).toHaveLength(4);
+  });
+
+  test("an agent's desktop is its run: the tile and the thread's screen are one watch", async () => {
+    const { c, ws } = await opened();
+    const tile: ScreenFrame[] = [];
+    c.watchDesktop("run:r1", { thumb: true }, (f) => tile.push(f));
+    c.watchScreen("r1", () => {});
+    expect(ws.of("screenWatch").map((r) => r.screenWatch)).toEqual([
+      { run: "r1", on: true, thumb: true },
+      { run: "r1", on: true },
+    ]);
+    ws.event(full("run:r1", "r1"));
+    expect(tile).toHaveLength(1);
+  });
+
+  test("a reconnect asks again for each desktop as it is watched", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(() => Promise.resolve({ json: () => Promise.resolve({ signedIn: true }) })),
+    );
+    const { c, ws } = await opened();
+    c.watchDesktop("sandbox:m1", { thumb: true }, () => {});
+    c.watchDesktop("host:m1", {}, () => {});
+    ws.drop(1006);
+    await pass(300);
+    const { FakeSocket } = await import("./test/fakeSocket.ts");
+    const next = FakeSocket.last();
+    next.open();
+    expect(next.of("screenWatch").map((r) => r.screenWatch)).toEqual([
+      { desktop: "sandbox:m1", on: true, thumb: true },
+      { desktop: "host:m1", on: true, frames: true },
+    ]);
+  });
+});

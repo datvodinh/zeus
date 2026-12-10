@@ -34,6 +34,9 @@ export function threadVm(over: Partial<ThreadVm> = {}): ThreadVm {
     inbound: "",
     active: false,
     signIn: "",
+    planNow: 0,
+    planTotal: 0,
+    planStep: "",
     changes: { files: 0, additions: 0, deletions: 0, asOfMs: 0 },
     ...over,
   };

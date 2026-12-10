@@ -31,16 +31,21 @@ Pull request: none; committed on `main` (the owner's rule), waits for the push a
 
 Pull request: none yet.
 
-- [ ] P2.1 `@app/client`: `ThreadVm.planNow`, `planTotal`, `planStep`; rows and cards lead with the count.
-      Tests: T.4.
-- [ ] P2.2 `@app/client`: `watchDesktop(desktop, {thumb})`, one watch per desktop; `hooks/useDesktop.ts`.
-      Tests: T.5.
-- [ ] P2.3 `features/desktops/`: `DesktopGrid`, `DesktopPage`; `@app/ui` `DesktopTile`; the machine page's Screen
-      group. Tests: T.5, T.6.
-- [ ] P2.4 `ControlPage`, `ControlBar`, `KeyBar`; Take Over by `desktop`; `/t/:thread/takeover` opens it; Take Over
-      leaves `ThreadScreen.tsx`. Tests: T.6, T.7, T.9.
-- [ ] P2.5 `RealScreenGroup` with the confirm sheet and `stepUp()`. Tests: T.8, T.9.
-- [ ] P2.6 Docs: `apps.md` (Web app; Live screens), `gaps.md`. Tests: none, docs.
+- [x] P2.1 `@app/client`: `ThreadVm.planNow`, `planTotal`, `planStep`; rows and cards lead with the count.
+      Tests: T.4. 2026-12-11: `PlanLine.tsx` on rows and mini cards; the link's peek says "Working · step n of t".
+- [x] P2.2 `@app/client`: `watchDesktop(desktop, {thumb})`, one watch per desktop; `hooks/useDesktop.ts`.
+      Tests: T.5. 2026-12-11: the watches in `packages/client/src/screens.ts`; `useDesktop` in `features/desktops/`
+      (README, Changed in the build).
+- [x] P2.3 `features/desktops/`: `DesktopGrid`, `DesktopPage`; `@app/ui` `DesktopTile`; the machine page's Screen
+      group. Tests: T.5, T.6. 2026-12-11: the grid reaches the machine page through the shell's `screens` slot.
+- [x] P2.4 `ControlPage`, `ControlBar`, `KeyBar`; Take Over by `desktop`; `/t/:thread/takeover` opens it; Take Over
+      leaves `ThreadScreen.tsx`. Tests: T.6, T.7, T.9. 2026-12-11: with `Trackpad.tsx` and `useControl.ts`; the
+      routes on Mac and phone.
+- [x] P2.5 `RealScreenGroup` with the confirm sheet and `stepUp()`. Tests: T.8, T.9. 2026-12-11: `stepUp()`
+      existed; `stepped()` and `needsPasskey()` added to `@app/client` for security-hardening to reuse.
+- [x] P2.6 Docs: `apps.md` (Web app; Live screens), `gaps.md`. Tests: none, docs. 2026-12-11: `apps.md` Web app
+      (The step count, Screens) and Live screens 7; `gaps.md` Machines > Screen now names only the Mac, Real screens
+      and Live thread cards updated.
 
 ## P3: files
 

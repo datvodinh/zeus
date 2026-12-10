@@ -22,6 +22,10 @@ export interface ThreadVm {
   /** A turn is running (the live dot); false between turns. */
   active: boolean;
   signIn: string;
+  /** The plan: the step it is on, how many steps, and the current step's words. 0, 0 and "" before one. */
+  planNow: number;
+  planTotal: number;
+  planStep: string;
   changes: ChangesVm;
 }
 

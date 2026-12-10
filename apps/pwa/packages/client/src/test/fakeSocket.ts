@@ -68,7 +68,7 @@ export class FakeSocket {
     this.frame({ res: { id, ok: true, ...result } });
   }
 
-  refuse(id: string, error?: { code?: string; message?: string }): void {
+  refuse(id: string, error?: { code?: string; message?: string; reason?: string }): void {
     this.frame({ res: { id, ok: false, error } });
   }
 
