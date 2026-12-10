@@ -17,6 +17,7 @@ interface World {
   client?: FakeClient;
   standalone?: boolean;
   onAddMachine?: () => void;
+  onLater?: () => void;
   taken?: string[];
 }
 
@@ -43,6 +44,7 @@ function show(w: World = {}) {
       onCreated={onCreated}
       onClose={onClose}
       onAddMachine={w.onAddMachine}
+      onLater={w.onLater}
       standalone={w.standalone}
     />,
     { client, projects: (w.taken ?? []).map((avatar, i) => project({ id: `x${i}`, avatar })) },
@@ -174,22 +176,35 @@ describe("NewProjectSheet", () => {
     expect(screen.queryByTestId("make-repository")).toBeNull();
   });
 
-  test("a broker without a GitHub App says so and nothing can be created", async () => {
+  test("a broker without a GitHub App says so, with the command that adds it, and nothing can be created", async () => {
     show({ app: false });
-    expect((await screen.findByTestId("no-github-app")).textContent).toContain(
-      "This broker has no GitHub App.",
-    );
+    const missing = await screen.findByTestId("no-github-app");
+    expect(missing.textContent).toContain("This broker has no GitHub App.");
+    expect(screen.getByTestId("github-app-command").textContent).toContain("mise run configure --github-app");
     await userEvent.type(nameField(), "Mine");
     expect(create().disabled).toBe(true);
   });
 
-  test("with no computer that can host, the row asks for one and Create stays off", async () => {
+  test("with no computer, the Coordinator row says a project needs one and offers Pair a Computer", async () => {
     const onAddMachine = vi.fn();
-    show({ machines: [machineVm({ canHost: false })], onAddMachine });
+    show({ machines: [], onAddMachine });
     await userEvent.click((await repos())[0] as HTMLElement);
     expect(create().disabled).toBe(true);
-    await userEvent.click(screen.getByTestId("coordinator-add"));
+    expect(screen.getByTestId("coordinator-missing").textContent).toContain(
+      "No computer yet. A project’s coordinator runs on one of yours.",
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Pair a Computer" }));
     expect(onAddMachine).toHaveBeenCalledTimes(1);
+  });
+
+  test("with computers but none that can host, the row says so and Create stays off", async () => {
+    show({ machines: [machineVm({ canHost: false }), machineVm({ id: "m2", status: "pending" })] });
+    await userEvent.click((await repos())[0] as HTMLElement);
+    expect(create().disabled).toBe(true);
+    expect(screen.getByTestId("coordinator-missing").textContent).toContain(
+      "None of your computers can run a coordinator.",
+    );
+    expect(screen.getByTestId("coordinator-add").textContent).toBe("Pair a Computer");
   });
 
   test("one host is simply named; several can be chosen, offline ones marked and not selectable", async () => {
@@ -286,5 +301,13 @@ describe("NewProjectSheet", () => {
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(screen.getByRole("heading", { name: "New Project" })).toBeTruthy();
     expect(screen.queryByTestId("new-project-close")).toBeNull();
+    expect(screen.queryByTestId("skip")).toBeNull();
+  });
+
+  test("standalone with a way out, Skip leaves without a project", async () => {
+    const onLater = vi.fn();
+    show({ standalone: true, onLater, app: false });
+    await userEvent.click(screen.getByTestId("skip"));
+    expect(onLater).toHaveBeenCalledTimes(1);
   });
 });

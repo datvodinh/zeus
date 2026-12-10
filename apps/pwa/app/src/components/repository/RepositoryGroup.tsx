@@ -1,4 +1,5 @@
 import { repoName } from "../../lib/repos.ts";
+import { CommandBox, GITHUB_APP_COMMAND } from "../form/CommandBox.tsx";
 import { Grp } from "../form/Grp.tsx";
 import { MCell } from "../form/MCell.tsx";
 import { Popup } from "../form/Popup.tsx";
@@ -47,19 +48,23 @@ export function RepositoryGroup({
   if (!loaded) return null;
   if (!reach?.app)
     return (
-      <Grp head="Repository">
-        <MCell
-          testId="no-github-app"
-          label={
-            <span className="col" style={{ gap: 1 }}>
-              <span className="err">This broker has no GitHub App.</span>
-              <span className="t-fn l2" style={{ whiteSpace: "normal" }}>
-                A project keeps its work and its state in a GitHub repository. Connect GitHub first.
+      <>
+        <Grp head="Repository">
+          <MCell
+            testId="no-github-app"
+            label={
+              <span className="col" style={{ gap: 1 }}>
+                <span className="err">This broker has no GitHub App.</span>
+                <span className="t-fn l2" style={{ whiteSpace: "normal" }}>
+                  A project keeps its work and its state in a GitHub repository. Whoever runs the broker adds
+                  the App on its server:
+                </span>
               </span>
-            </span>
-          }
-        />
-      </Grp>
+            }
+          />
+        </Grp>
+        <CommandBox command={GITHUB_APP_COMMAND} testId="github-app-command" />
+      </>
     );
   const names = reach.repositories.map((r) => r.name);
   const made = owner && newName ? `${owner}/${newName}` : "";

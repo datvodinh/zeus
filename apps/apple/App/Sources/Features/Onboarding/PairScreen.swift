@@ -9,6 +9,8 @@ struct PairScreen: View {
     @Environment(Client.self) private var client
     let back: () -> Void
     let next: () -> Void
+    /// Skip leaves onboarding for the app, where Getting started keeps the steps left.
+    let skip: () -> Void
     @State private var pair = PairCode()
     @State private var draft: ApproveDraft?
     @State private var agents = false
@@ -31,7 +33,7 @@ struct PairScreen: View {
         let done = !busy && (!approved.isEmpty || stage == .approved || stage == .online)
         OnboardingPage(
             title: agents ? "Agents" : "Pair a Computer", id: "pair", back: agents ? { agents = false } : back,
-            skip: "Skip", onSkip: agents || done ? nil : next, plainSkip: true, inline: true, pinned: true
+            skip: "Skip", onSkip: agents || done ? nil : skip, plainSkip: true, inline: true, pinned: true
         ) {
             if !approved.isEmpty, !agents { PairedComputers(machines: approved) }
             Group {
@@ -51,6 +53,7 @@ struct PairScreen: View {
             }
             .animation(.easeInOut(duration: 0.2), value: stage)
         } foot: {
+            MacStepNav(back: agents ? { agents = false } : back, skip: agents || done ? nil : skip)
             if let waiting, let draft {
                 if !draft.error.isEmpty { PairStatus(error: draft.error) }
                 ApproveButtons(machine: waiting, draft: draft)

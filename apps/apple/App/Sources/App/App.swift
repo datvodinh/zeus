@@ -92,7 +92,10 @@ enum TestHooks {
                 exit(0)
             }
             guard let s = env["E2E_BROKER_URL"], let url = URL(string: s) else { return }
-            if env["E2E_KEEP_CACHE"] != "1" { DiskCache.wipeAll() }
+            if env["E2E_KEEP_CACHE"] != "1" {
+                DiskCache.wipeAll()
+                UserDefaults.standard.removeObject(forKey: "gettingStarted")
+            }
             for c in HTTPCookieStorage.shared.cookies ?? [] { HTTPCookieStorage.shared.deleteCookie(c) }
             UserDefaults.standard.removeObject(forKey: "followed")
             UserDefaults.standard.set(Int(env["E2E_TEXT_SIZE"] ?? "") ?? TextScale.defaultStep, forKey: TextScale.key)

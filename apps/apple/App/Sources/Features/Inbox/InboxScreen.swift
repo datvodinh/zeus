@@ -3,8 +3,8 @@ import CoreFFI
 import DesignSystem
 import SwiftUI
 
-/// Inbox (design system 65, one column on iPhone, iPad and the Mac): one mail-style list of everything that waits for
-/// you, newest first; a row opens its page. A row can be deleted (design system 64): swiped left, or with Delete in its
+/// Inbox (design system 65, one column on iPhone, iPad and the Mac): Getting started while it lasts, then one
+/// mail-style list of everything that waits for you, newest first; a row opens its page. A row can be deleted (design system 64): swiped left, or with Delete in its
 /// hold menu (right-click on the Mac); it leaves at once and the toast offers Undo for five seconds.
 struct InboxScreen: View {
     @Environment(AppModel.self) private var model
@@ -17,10 +17,13 @@ struct InboxScreen: View {
         let held = Held.shared.ids
         let items = InboxItem.all(inbox) { deletes.isOut($0) || held.contains($0) }
         Loading(ready: inbox.loaded, failed: client.loadFailure("Inbox", loaded: inbox.loaded, model: model)) {
-            if items.isEmpty {
-                StateView(scene: .inbox, title: "Nothing needs you")
-            } else {
-                list(items)
+            VStack(spacing: 0) {
+                GettingStarted()
+                if items.isEmpty {
+                    StateView(scene: .inbox, title: "Nothing needs you")
+                } else {
+                    list(items)
+                }
             }
         } skeleton: {
             InboxSkeleton()

@@ -5,6 +5,7 @@ import { ContextMenuHost } from "../components/menu/ContextMenu.tsx";
 import { ChatScreen } from "../features/chat/index.ts";
 import { CredentialsScreen } from "../features/credentials/index.ts";
 import { FilesScreen } from "../features/files/index.ts";
+import { GettingStarted } from "../features/getting-started/index.ts";
 import { ChangePage, DiffPage } from "../features/git/index.ts";
 import { InboxScreen, useInboxCount } from "../features/inbox/index.ts";
 import { LibraryScreen } from "../features/library/index.ts";
@@ -214,7 +215,7 @@ function Signed() {
             await c.request("settingsSet", { ...s, onboarded: true });
             projects.reload();
             settings.reload();
-            navigate(`/p/${projectId}`, true);
+            navigate(projectId ? `/p/${projectId}` : "/", true);
           }}
         />
       </ProjectsContext.Provider>
@@ -229,7 +230,8 @@ function Signed() {
 
 const onbSteps = { passkey: 2, connect: 3, pair: 4, project: 5 } as const;
 
-function Onboarding({ onDone }: { onDone: (project: string) => void }) {
+/** Onboarding's steps; Skip on Pair or New Project finishes it with no project, into Getting started. */
+function Onboarding({ onDone }: { onDone: (project?: string) => void }) {
   const { auth, refresh } = useAuth();
   // An owner with no passkey and no recovery codes owes the passkey step (a passkey claim has done it).
   const [step, setStep] = useState<keyof typeof onbSteps>(
@@ -242,16 +244,27 @@ function onboardingStep(
   step: keyof typeof onbSteps,
   setStep: (s: keyof typeof onbSteps) => void,
   refresh: () => Promise<void>,
-  onDone: (project: string) => void,
+  onDone: (project?: string) => void,
 ) {
   if (step === "passkey")
     return <AddPasskeyStep onDone={() => void refresh().then(() => setStep("connect"))} />;
   if (step === "connect") return <ConnectScreen onContinue={() => setStep("pair")} />;
   if (step === "pair")
-    return <PairScreen onBack={() => setStep("connect")} onContinue={() => setStep("project")} />;
+    return (
+      <PairScreen
+        onBack={() => setStep("connect")}
+        onContinue={() => setStep("project")}
+        onSkip={() => onDone()}
+      />
+    );
   return (
     <div className="center-page dk">
-      <NewProjectSheet standalone onCreated={(id) => onDone(id)} onClose={() => setStep("pair")} />
+      <NewProjectSheet
+        standalone
+        onCreated={(id) => onDone(id)}
+        onClose={() => setStep("pair")}
+        onLater={() => onDone()}
+      />
     </div>
   );
 }
@@ -355,7 +368,7 @@ function route(path: string, onNewProject: () => void) {
   if ((m = match("/settings/:tab", path))) return <SettingsScreen tab={m.tab} />;
   if ((m = match("/settings/:tab/:id", path))) return <SettingsScreen tab={m.tab} id={m.id} />;
   if ((m = match("/search", path))) return <SearchScreen />;
-  return <ProjectsScreen onNewProject={onNewProject} />;
+  return <ProjectsScreen onNewProject={onNewProject} head={<GettingStarted onNewProject={onNewProject} />} />;
 }
 
 /** The phone tab bar shows on the top-level screens only (as on the iPhone boards). */

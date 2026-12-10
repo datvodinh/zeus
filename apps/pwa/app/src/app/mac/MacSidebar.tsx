@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { projectMenu } from "../../components/menu/rows.ts";
 import { useHold } from "../../components/menu/useHold.ts";
 import { MochiAvatar } from "../../components/mochi/Avatar.tsx";
+import { GettingStarted } from "../../features/getting-started/index.ts";
 import { useInboxCount } from "../../features/inbox/index.ts";
 import { useAuth } from "../../hooks/useAuth.ts";
 import { useClient } from "../../hooks/useClient.ts";
@@ -195,10 +196,8 @@ function Account() {
   );
 }
 
-/**
- * The Mac's sidebar (mac-spec, Sidebar): New Project at the top, the search field, Inbox, Schedules and Machines, the
- * projects as a chat list, and the account pinned to the bottom. No headers, no dividers.
- */
+/** The Mac's sidebar (mac-spec, Sidebar): New Project, Getting started while it lasts, the search field, Inbox,
+ * Schedules and Machines, the projects as a chat list, and the account pinned to the bottom. */
 export function MacSidebar({
   path,
   project,
@@ -226,6 +225,7 @@ export function MacSidebar({
           <Icon name="plus" size="s" />
         </button>
       </div>
+      <GettingStarted onNewProject={onNewProject} />
       <button type="button" className="ssearch" onClick={onSearch} data-testid="side-search">
         <Icon name="search" size="s" />
         <span className="lb">Search</span>

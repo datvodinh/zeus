@@ -116,3 +116,37 @@ test("an owner who claimed with an email code adds a passkey as onboarding's fir
   await page.reload();
   await expect(page.getByTestId("connect")).toBeVisible();
 });
+
+test("Skip on Pair finishes onboarding into Getting started; New Project names the missing computer and GitHub App", async ({
+  page,
+  newBroker,
+}) => {
+  const b = await newBroker({ noGitHubApp: true });
+  await b.signIn(page.context());
+  await page.goto(b.url);
+  await page.getByTestId("continue").click();
+  await expect(page.getByTestId("onb-step")).toHaveText("Step 4 of 5");
+  await page.getByTestId("skip").click();
+
+  // The app, not a New Project that cannot be created.
+  const list = page.getByTestId("sidebar").getByTestId("getting-started");
+  await expect(list).toContainText("Getting Started · 2 of 5");
+  await expect(page.getByTestId("first-run")).toBeVisible();
+  await page.reload();
+  await expect(page.getByTestId("pair")).toHaveCount(0);
+  await expect(list).toBeVisible();
+
+  await page.getByTestId("new-project").click();
+  await page.getByTestId("project-name").fill("Website");
+  await expect(page.getByTestId("coordinator-missing")).toContainText(
+    "No computer yet. A project’s coordinator runs on one of yours.",
+  );
+  await expect(page.getByTestId("no-github-app")).toContainText("This broker has no GitHub App.");
+  await expect(page.getByTestId("github-app-command")).toContainText("mise run configure --github-app");
+  await expect(page.getByTestId("sheet-primary")).toBeDisabled();
+
+  // Its step is one press away.
+  await page.getByTestId("coordinator-add").click();
+  await expect(page).toHaveURL(/\/machines\/new$/);
+  await expect(page.getByTestId("command")).toContainText("install.sh");
+});

@@ -41,7 +41,7 @@ struct ProjectForm: View {
                 Group2 {
                     CoordinatorRow(
                         hosts: CoordinatorRow.eligible(machines).hosts, chosen: draft.host, choose: { draft.chosen = $0 },
-                        add: { addMachine = true })
+                        add: { addMachine = true }, computers: machines.filter { $0.status == "approved" }.count)
                 }
                 .padding(.top, Theme.mac ? 22 : 12)
                 .onGeometryChange(for: CGFloat.self) {
@@ -132,8 +132,14 @@ struct ProjectForm: View {
             Group2(head: "Repository") {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("This broker has no GitHub App.").font(.scaled(size: 19)).foregroundStyle(Theme.text)
-                    Text("A project keeps its work and its state in a GitHub repository. Connect GitHub first.")
-                        .font(.scaled(size: 16)).foregroundStyle(Theme.text2)
+                    let command = Text(verbatim: GettingStarted.configure).font(Theme.F.monoBody)
+                    Text(
+                        """
+                        A project keeps its work and its state in a GitHub repository. \
+                        Whoever runs the broker adds the App on its server with \(command).
+                        """
+                    )
+                    .font(.scaled(size: 16)).foregroundStyle(Theme.text2)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.horizontal, Theme.S.cell)

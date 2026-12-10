@@ -22,12 +22,15 @@ export function NewProjectSheet({
   onClose,
   onAddMachine,
   standalone,
+  onLater,
 }: {
   onCreated: (id: string) => void;
   onClose: () => void;
   /** With no computer that can run a coordinator, the Coordinator row asks for one. */
   onAddMachine?: () => void;
   standalone?: boolean;
+  /** Standalone, Skip: leave without a project (onboarding then finishes into Getting started). */
+  onLater?: () => void;
 }) {
   const c = useClient();
   const fleet = useView(["fleet"], (c) => c.core.fleet());
@@ -118,7 +121,13 @@ export function NewProjectSheet({
         onTone={(tone) => setFace({ ...face, tone })}
       />
       <Grp>
-        <CoordinatorRow hosts={hosts} value={host} onChange={setChosen} onAdd={onAddMachine ?? onClose} />
+        <CoordinatorRow
+          hosts={hosts}
+          value={host}
+          onChange={setChosen}
+          onAdd={onAddMachine ?? onClose}
+          computers={joined}
+        />
       </Grp>
       <RepositoryGroup
         reach={reachable}
@@ -151,6 +160,14 @@ export function NewProjectSheet({
   if (standalone)
     return (
       <div className="onb npsheet">
+        {onLater && (
+          <div className="onbhead">
+            <span className="sp" />
+            <button type="button" className="plainbtn" onClick={onLater} data-testid="skip">
+              Skip
+            </button>
+          </div>
+        )}
         <h1>New Project</h1>
         {form}
         {foot}

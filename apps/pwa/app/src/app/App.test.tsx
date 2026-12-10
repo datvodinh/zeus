@@ -53,6 +53,14 @@ function start(w: World = {}) {
   return { client, ...view };
 }
 
+/** The broker keeps what settingsSet sent, so settingsGet answers it after. */
+function keepSettings(client: FakeClient) {
+  client.on("settingsSet", (v) => {
+    client.on("settingsGet", () => ({ case: "settings", value: v }));
+    return undefined;
+  });
+}
+
 beforeEach(() => {
   sessionStorage.clear();
   vi.mocked(authState).mockReset();
@@ -297,6 +305,42 @@ describe("first run", () => {
     expect(screen.queryByTestId("add-passkey-step")).toBeNull();
   });
 
+  test("Skip on Pair finishes onboarding into the app, where Getting started lists what is left", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(() => Promise.resolve({ json: () => Promise.resolve({ providers: { github: false } }) })),
+    );
+    const { client } = start({ onboarded: false, projects: [], auth: { passkeys: 1 } });
+    keepSettings(client);
+    client
+      .on("setupCodeCreate", () => ({ case: "setupCode", value: { code: "K7QX-9MPA" } }))
+      .on("repositoryList", () => ({ case: "repositories", value: { app: false } }));
+    await userEvent.click(await screen.findByTestId("continue"));
+    await userEvent.click(await screen.findByTestId("skip"));
+    await waitFor(() => expect(client.sentOf("settingsSet")[0]).toMatchObject({ onboarded: true }));
+    const list = await screen.findByTestId("getting-started");
+    expect(list.textContent).toContain("Getting Started · 2 of 5");
+    expect(screen.getByTestId("projects")).toBeTruthy();
+    expect(location.pathname).toBe("/");
+  });
+
+  test("Skip on New Project finishes onboarding too", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(() => Promise.resolve({ json: () => Promise.resolve({ providers: { github: false } }) })),
+    );
+    const { client } = start({ onboarded: false, projects: [], auth: { passkeys: 1 } });
+    keepSettings(client);
+    client.on("repositoryList", () => ({ case: "repositories", value: { app: false } }));
+    client.fleet = fleetView({ machines: [machineVm()] });
+    await userEvent.click(await screen.findByTestId("continue"));
+    await userEvent.click(await screen.findByTestId("continue"));
+    expect(await screen.findByTestId("no-github-app")).toBeTruthy();
+    await userEvent.click(screen.getByTestId("skip"));
+    await waitFor(() => expect(client.sentOf("settingsSet")[0]).toMatchObject({ onboarded: true }));
+    expect((await screen.findByTestId("getting-started")).textContent).toContain("3 of 5");
+  });
+
   test("onboarded with no project is the app, not the first-run steps", async () => {
     start({ projects: [] });
     expect(await screen.findByTestId("projects")).toBeTruthy();
@@ -326,6 +370,16 @@ describe("signed in on a wide window", () => {
     start({ wide: true, projects: [] });
     expect(await screen.findByTestId("first-run")).toBeTruthy();
     expect(location.pathname).toBe("/");
+  });
+
+  test("Getting started heads the sidebar, and its project item opens New Project", async () => {
+    const { client } = start({ wide: true, projects: [], auth: { passkeys: 1 } });
+    client.on("repositoryList", () => ({ case: "repositories", value: { app: false } }));
+    const list = await within(await screen.findByTestId("sidebar")).findByTestId("getting-started");
+    expect(list.textContent).toContain("2 of 5");
+    await userEvent.click(within(list).getByTestId("gs-project"));
+    expect(await screen.findByTestId("new-project-sheet")).toBeTruthy();
+    expect(screen.getByTestId("coordinator-missing").textContent).toContain("No computer yet");
   });
 
   test("resizing to a phone's width swaps the window for the phone's pages", async () => {

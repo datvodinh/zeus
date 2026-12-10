@@ -57,9 +57,10 @@ describe("RepositoryGroup", () => {
   test.each([
     ["no answer", undefined],
     ["a broker with no App", { ...reach, app: false }],
-  ])("with %s it says GitHub must be connected first, and offers no repository", (_, r) => {
+  ])("with %s it says the broker has no GitHub App and how it is added, and offers no repository", (_, r) => {
     show({ reach: r });
     expect(screen.getByTestId("no-github-app").textContent).toContain("This broker has no GitHub App.");
+    expect(screen.getByTestId("github-app-command").textContent).toContain("mise run configure --github-app");
     expect(screen.queryByTestId("repo")).toBeNull();
     expect(screen.queryByTestId("make-repository")).toBeNull();
   });

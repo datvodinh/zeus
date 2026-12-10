@@ -1,7 +1,7 @@
 import XCTest
 
-/// First run on the iPhone: Welcome with and without the setup link, the email claim, Add a Passkey, Connect, Pair
-/// and the first project.
+/// First run on the iPhone and the Mac: Welcome with and without the setup link, the email claim, Add a Passkey,
+/// Connect, Pair and the first project; Skip on Pair into the app, and Getting started at the head of the Inbox.
 final class OnboardingTests: AppCase {
     override var claims: Bool { true }
 
@@ -65,6 +65,41 @@ final class OnboardingTests: AppCase {
         try await eventually("onboarded") { try await broker.settings()["onboarded"] as? Bool == true }
         let names = try await broker.projectNames()
         XCTAssertEqual(names, ["Billing web"])
+    }
+
+    func testSkipOnPairFinishesOnboardingAndGettingStartedHeadsTheInbox() async throws {
+        try await launch()
+        // The owner signed up with a passkey, so onboarding starts at Connect, step 3 of 5, on the iPhone and the Mac.
+        see(el("connect"))
+        XCTAssertEqual(el("onb-step").label, "Step 3 of 5")
+        tap("continue")
+        see(el("pair"))
+        tap("skip")
+        try await eventually("onboarded") { try await broker.settings()["onboarded"] as? Bool == true }
+        if wide { tap("side-inbox") } else { tab("Inbox") }
+
+        // Claimed, a passkey and the stand-in GitHub's App are done; a computer and a project are left.
+        let list = el("getting-started")
+        see(list)
+        see(text("Getting Started \u{00B7} 3 of 5"))
+        XCTAssertEqual(el("gs-passkey").value as? String, "Done")
+        tap("gs-computer")
+        see(el("command"))
+        XCTAssertTrue(el("command").label.contains("install.sh"), el("command").label)
+    }
+
+    func testGettingStartedOnceDismissedStaysGone() async throws {
+        try await broker.onboarded()
+        try await launch()
+        if wide { tap("side-inbox") } else { tab("Inbox") }
+        see(el("getting-started"))
+        tap("gs-dismiss")
+        gone(el("getting-started"))
+        app.terminate()
+        try await launch(keepCache: true)
+        if wide { tap("side-inbox") } else { tab("Inbox") }
+        try await Task.sleep(for: .seconds(2))
+        XCTAssertFalse(el("getting-started").exists)
     }
 
     func testWithoutTheSetupLinkTheBrokerSaysItHasNoOwnerAndOffersNoSignIn() async throws {

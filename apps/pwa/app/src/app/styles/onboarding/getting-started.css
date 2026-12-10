@@ -1,0 +1,44 @@
+/* Getting started: the first run's list at the top of the sidebar, and of Projects on a phone. */
+.gstart {
+  margin: 10px 0 6px;
+}
+.gstart .gshead {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 4px 7px 12px;
+  font-size: 13px;
+  color: var(--l2);
+}
+.gstart .mgrp {
+  background: rgb(var(--ov) / calc(7% * var(--ovk)));
+  border-radius: 16px;
+}
+.gstart .mcell {
+  width: 100%;
+  min-height: 40px;
+  gap: 10px;
+  padding: 6px 12px;
+  font-size: 15px;
+  text-align: left;
+  color: var(--l1);
+}
+.gstart .mcell[data-waits="true"] {
+  color: var(--l3);
+}
+.gstart .gsmark {
+  width: 16px;
+  height: 16px;
+  flex: none;
+  display: grid;
+  place-items: center;
+}
+.gstart .gsmark.todo {
+  border: 1.5px solid var(--l3);
+  border-radius: 8px;
+}
+.gstart .gsnote {
+  font-size: 13px;
+  color: var(--l2);
+  padding: 8px 12px 6px;
+}

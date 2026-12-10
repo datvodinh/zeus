@@ -29,3 +29,20 @@ struct StepBars: View {
         .padding(.horizontal, 4)
     }
 }
+
+/// Back and Skip on the Mac for a page whose buttons are pinned (Pair a Computer, New Project): the iPhone has them in
+/// the nav row, which the Mac's window does not draw.
+struct MacStepNav: View {
+    var back: (() -> Void)?
+    var skip: (() -> Void)?
+
+    var body: some View {
+        if Theme.mac, back != nil || skip != nil {
+            HStack(spacing: 10) {
+                if let back { Button("Back", action: back).buttonStyle(.pillLarge).accessibilityIdentifier("back") }
+                Spacer()
+                if let skip { Button("Skip", action: skip).buttonStyle(.pillLarge).accessibilityIdentifier("skip") }
+            }
+        }
+    }
+}

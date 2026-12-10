@@ -315,7 +315,18 @@ latest message (`project.list {archived: true}` lists the archived ones), and th
   no sign-in. On a broker with an owner, Sign In offers Sign In with Passkey above the other ways. After sign-in, an
   owner with no passkey and no recovery codes meets Add a Passkey (`AddPasskeyStep.tsx`) before Connect: Add Passkey,
   or Not on This Device (the recovery codes, once). Each onboarding page shows "Step N of 5" over five bars (`Onb.tsx`,
-  from the `OnbStep` context the shell sets: Add a Passkey 2, Connect 3, Pair 4, New Project 5).
+  from the `OnbStep` context the shell sets: Add a Passkey 2, Connect 3, Pair 4, New Project 5). Skip on Pair, and
+  on New Project, finishes onboarding with no project (`onboarded` set) into the app.
+- **Getting started** (`features/getting-started`, guided-onboarding D4): after onboarding, the first run's five
+  items head the sidebar (`MacSidebar`, under New Project) and, under 700 wide, the Projects page: Claim the broker
+  (done once signed in), Add a passkey (`passkeys` in the auth state), Pair a computer (an approved computer in the
+  fleet view), Add the GitHub App (`repository.list`'s `app`, asked again when the socket comes back, as it does
+  after the broker restarts to take the App) and Create a project (dimmed until a computer and the App are there).
+  The head reads "Getting Started · N of 5". An undone item is a button to its one step: Settings > Accounts, Add a
+  Machine (`/machines/new`), the command `mise run configure --github-app` with Copy for whoever runs the broker,
+  New Project. The list goes when the owner dismisses it, or on the visit after the one that saw every item ticked;
+  both are kept in this browser (`localStorage` `gettingStarted`), not with the owner's settings
+  ([gaps.md](../engineering/gaps.md)).
 - The build is served by a web server of its own (nginx in the stack's `web` container, `deploy/web/nginx.conf`),
   and the broker passes it every `GET` outside `/v1` (`-web-url`, `broker/internal/gateway/web`), so the app, the
   socket and sign-in stay on one origin. The session cookie is not passed on and the web server can set none; the
@@ -364,7 +375,12 @@ Structure, look and navigation are in `apps/apple/README.md`. How they talk to t
   way); Sign In hides email on a broker with no mail; without the link, "This Broker Has No Owner Yet" and the command; Add a Passkey
   with Not on This Device before Connect; "Step N of 5" over each onboarding page (`OnboardingStep.swift`). The
   passkey claim runs natively only, so on a broker whose host has no verified association it fails and the owner
-  claims with email instead. The owner link (`#recover=`) is web only. The Mac has no onboarding yet.
+  claims with email instead. The owner link (`#recover=`) is web only. The Mac runs the same onboarding on a new
+  workspace (`Root.swift`, before `MacRoot`); its pages whose buttons are pinned get Back and Skip as pills over them
+  (`MacStepNav`). Skip on Pair or New Project finishes onboarding into the app, as on the web. Getting started
+  (`Features/GettingStarted/GettingStarted.swift`) heads the Inbox on the iPhone, the iPad and the Mac with the web's
+  five items and actions (Add a passkey opens the account, Settings on the Mac; Pair a computer opens Add a Machine);
+  dismissal is kept on the device (`gettingStarted`).
 - **Confirming (step-up):** Face ID with this device's key first (`Services/DeviceKey.swift`): a Secure Enclave key
   per broker host, enrolled for the session right after sign-in, signing the broker's challenge. No browser sheet and
   no associated domain, so it works on a tailnet broker and on a phone that holds no passkey. A passkey is the
@@ -472,8 +488,8 @@ Structure, look and navigation are in `apps/apple/README.md`. How they talk to t
   computer-use thread and a resolved thread have no capsule.
 - **The coordinator's computer (component 54, contract 20):** New Project has a Coordinator row
   (`Features/NewProject/CoordinatorRow.swift`, `features/onboarding/CoordinatorRow.tsx` on the web): the first
-  computer that can host (`MachineVm.canHost`), a menu with two or more (an offline one can't be chosen), and "Add a
-  Machine" with Create off when there is none. Project settings have a Coordinator row that opens the Coordinator
+  computer that can host (`MachineVm.canHost`), a menu with two or more (an offline one can't be chosen), and with
+  none, why ("No computer yet" or none that can run a coordinator) and Pair a Computer, with Create off. Project settings have a Coordinator row that opens the Coordinator
   page (`Features/Projects/CoordinatorPage.swift`; `/p/<project>/coordinator` on the web, from the cpu button in the
   chat's toolbar): the computer with Online or Offline under it, then Move To. While the coordinator's computer is
   off the chat's status line reads "linux-01 is offline" and your last message shows "Sends when linux-01 is back".
@@ -505,7 +521,8 @@ Structure, look and navigation are in `apps/apple/README.md`. How they talk to t
   repository, chosen like a radio: every repository the broker's GitHub App reaches, with Private or Public and the
   computers that have it checked out, a repository another project has dimmed with "Used by another project", and
   "Make a new private repository" (named from the project's name, in the App's organization) when the App is on one.
-  Create stays off until one is chosen. With no GitHub App the group says so, and Create stays off.
+  Create stays off until one is chosen. With no GitHub App the group says so with the command that adds it (`mise run
+  configure --github-app`, with Copy on the web), and Create stays off.
 - **Add a Machine (component 52):** pairing a computer, from Machines › + and in first run. The sheet has the sign-in
   sheet's shape, 548 tall at both steps (taller by one button where the two buttons stack; 468 wide on the Mac): Mac, Linux or Windows and the command, with Copy
   Command and "Waiting for your computer" at the bottom, then the computer that asks to join. That step is one screen:

@@ -2,8 +2,8 @@ import ClientKit
 import DesignSystem
 import SwiftUI
 
-/// First run after sign-in: Add a Passkey when the owner has none, where agents sign in, Pair a Computer, then New
-/// Project. Sign in is step 1 of 5.
+/// First run after sign-in, on iPhone, iPad and the Mac: Add a Passkey when the owner has none, where agents sign in,
+/// Pair a Computer, then New Project. Sign in is step 1 of 5.
 struct OnboardingFlow: View {
     @Environment(AppModel.self) private var model
     @Environment(Nav.self) private var nav
@@ -28,12 +28,16 @@ struct OnboardingFlow: View {
         switch now {
         case -1: AddPasskeyScreen { step = 0 }
         case 0: ConnectScreen { step = 1 }
-        case 1: PairScreen(back: { step = 0 }, next: { step = 2 })
+        case 1: PairScreen(back: { step = 0 }, next: { step = 2 }, skip: later)
         default:
-            OnboardingPage(title: "New Project", id: "new-project-sheet", back: { step = 1 }, inline: true, pinned: true, fixed: true) {
+            OnboardingPage(
+                title: "New Project", id: "new-project-sheet", back: { step = 1 }, skip: "Skip", onSkip: later, plainSkip: true,
+                inline: true, pinned: true, fixed: true
+            ) {
                 ProjectForm(draft: draft, create: create, typing: $typing, top: 4)
                     .padding(.horizontal, -Theme.S.edge)
             } foot: {
+                MacStepNav(back: { step = 1 }, skip: later)
                 CreateStatus(failed: draft.failed)
                 CreateButton(draft: draft, create: create)
             }
@@ -44,13 +48,18 @@ struct OnboardingFlow: View {
         draft.create(model) { id in Task { await done(id) } }
     }
 
-    private func done(_ project: String) async {
+    /// Skip on Pair or New Project: onboarding ends with no project, and Getting started keeps what is left.
+    private func later() {
+        Task { await done(nil) }
+    }
+
+    private func done(_ project: String?) async {
         if var s = model.settings {
             s.onboarded = true
             await model.saveSettings(s)
         }
         await model.loadProjects()
-        nav.select(.chat(project))
+        if let project { nav.select(.chat(project)) }
     }
 }
 

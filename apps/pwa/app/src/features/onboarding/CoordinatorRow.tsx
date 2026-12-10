@@ -1,5 +1,4 @@
 import type { MachineVm } from "@app/client";
-import { Icon } from "@app/ui";
 import { MCell } from "../../components/form/MCell.tsx";
 import { Popup } from "../../components/form/Popup.tsx";
 
@@ -15,22 +14,39 @@ export function CoordinatorRow({
   value,
   onChange,
   onAdd,
+  computers,
 }: {
   hosts: MachineVm[];
   value: string;
   onChange: (id: string) => void;
   onAdd: () => void;
+  /** How many computers are approved, to say why none can host. */
+  computers: number;
 }) {
   if (hosts.length === 0)
     return (
       <MCell
-        label="Add a Machine"
-        onClick={onAdd}
-        testId="coordinator-add"
-        right={
-          <span className="v">
-            <Icon name="chevR" size="s" />
+        testId="coordinator-missing"
+        label={
+          <span className="col" style={{ gap: 1 }}>
+            <span>Coordinator</span>
+            <span className="t-fn l2" style={{ whiteSpace: "normal" }}>
+              {computers === 0
+                ? "No computer yet. A project’s coordinator runs on one of yours."
+                : "None of your computers can run a coordinator."}
+            </span>
           </span>
+        }
+        right={
+          <button
+            type="button"
+            className="mbtn"
+            style={{ marginLeft: "auto", flex: "none" }}
+            onClick={onAdd}
+            data-testid="coordinator-add"
+          >
+            Pair a Computer
+          </button>
         }
       />
     );

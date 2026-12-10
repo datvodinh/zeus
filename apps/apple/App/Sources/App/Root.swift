@@ -64,13 +64,20 @@ struct SignedIn: View {
         #endif
     }
 
+    /// A new workspace: not onboarded and no project yet.
+    private var onboarding: Bool { model.settings.map { !$0.onboarded } ?? false && model.projects.isEmpty }
+
     var body: some View {
         @Bindable var nav = nav
         Group {
             #if os(macOS)
-                MacRoot()
+                if onboarding {
+                    OnboardingFlow()
+                } else {
+                    MacRoot()
+                }
             #else
-                if model.settings.map({ !$0.onboarded }) ?? false, model.projects.isEmpty {
+                if onboarding {
                     OnboardingFlow()
                 } else if compact {
                     PhoneRoot()

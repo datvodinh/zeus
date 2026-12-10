@@ -63,6 +63,8 @@ export class Broker {
       codeHost?: boolean;
       /** A broker with no mail server: no email sign-in. */
       noMail?: boolean;
+      /** A broker with no GitHub App, as a stack before `configure --github-app`. */
+      noGitHubApp?: boolean;
       args?: string[];
     } = {},
   ) {
@@ -306,6 +308,7 @@ type Fixtures = {
     livekitDown?: boolean;
     codeHost?: boolean;
     noMail?: boolean;
+    noGitHubApp?: boolean;
     args?: string[];
   }) => Promise<Broker>;
 };

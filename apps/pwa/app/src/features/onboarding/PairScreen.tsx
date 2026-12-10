@@ -10,8 +10,17 @@ import { useApprove } from "../../hooks/useApprove.ts";
 import { usePairing } from "../../hooks/usePairing.ts";
 import { Onb } from "./Onb.tsx";
 
-/** Pair a computer: the command, then each step of its pairing, with one row of buttons at every step. */
-export function PairScreen({ onBack, onContinue }: { onBack: () => void; onContinue: () => void }) {
+/** Pair a computer: the command, then each step of its pairing, with one row of buttons at every step. Skip leaves
+ * onboarding for the app, where Getting started keeps the steps left. */
+export function PairScreen({
+  onBack,
+  onContinue,
+  onSkip,
+}: {
+  onBack: () => void;
+  onContinue: () => void;
+  onSkip: () => void;
+}) {
   const { pair, stage, progress, machine, fleet } = usePairing();
   const approved = fleet.machines.filter((m) => m.status === "approved");
   const waiting = stage === "approve" ? machine : undefined;
@@ -35,7 +44,7 @@ export function PairScreen({ onBack, onContinue }: { onBack: () => void; onConti
       testId="pair"
       title={agents ? "Agents" : "Pair a Computer"}
       onBack={agents ? () => approve.setAgents(false) : onBack}
-      onSkip={agents || done ? undefined : onContinue}
+      onSkip={agents || done ? undefined : onSkip}
       foot={
         <div className="col" style={{ gap: 12, flex: 1 }}>
           {waiting ? (

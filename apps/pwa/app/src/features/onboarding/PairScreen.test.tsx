@@ -19,8 +19,9 @@ function show(machines: ReturnType<typeof machineVm>[] = [], client = codes()) {
   client.fleet = fleetView({ machines });
   const onBack = vi.fn();
   const onContinue = vi.fn();
-  renderScreen(<PairScreen onBack={onBack} onContinue={onContinue} />, { client });
-  return { client, onBack, onContinue };
+  const onSkip = vi.fn();
+  renderScreen(<PairScreen onBack={onBack} onContinue={onContinue} onSkip={onSkip} />, { client });
+  return { client, onBack, onContinue, onSkip };
 }
 const waiting = machineVm({
   id: "m2",
@@ -31,14 +32,15 @@ const waiting = machineVm({
   harnesses: ["claude-code", "codex", "script"],
 });
 
-test("with no computer yet: the command with its code word marked, waiting, and Skip", async () => {
-  const { client, onContinue, onBack } = show();
+test("with no computer yet: the command with its code word marked, waiting, and Skip, which leaves onboarding", async () => {
+  const { client, onContinue, onSkip, onBack } = show();
   await waitFor(() => expect(screen.getByTestId("command").textContent).toContain("wolf-7"));
   expect(screen.getByTestId("command").querySelector("b")?.textContent).toBe("wolf-7");
   expect(client.sentOf("setupCodeCreate")).toEqual([{ name: "", role: "computer" }]);
   expect(screen.getByTestId("pair-waiting").textContent).toBe("Waiting for your computer");
   await userEvent.click(screen.getByTestId("skip"));
-  expect(onContinue).toHaveBeenCalledTimes(1);
+  expect(onSkip).toHaveBeenCalledTimes(1);
+  expect(onContinue).not.toHaveBeenCalled();
   await userEvent.click(screen.getByTestId("back"));
   expect(onBack).toHaveBeenCalledTimes(1);
 });

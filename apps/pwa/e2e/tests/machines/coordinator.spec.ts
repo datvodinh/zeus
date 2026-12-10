@@ -39,7 +39,7 @@ test("New Project: no computer asks for one, one is taken, and with two you choo
   await app.goto(broker.url);
   await app.getByTestId("new-project").click();
   await app.getByTestId("project-name").fill("Website");
-  await expect(app.getByTestId("coordinator-add")).toHaveText("Add a Machine");
+  await expect(app.getByTestId("coordinator-add")).toHaveText("Pair a Computer");
   await expect(app.getByTestId("sheet-primary")).toBeDisabled();
 
   await broker.machine("linux-01", host);

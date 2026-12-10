@@ -13,7 +13,8 @@ import { navigate } from "../../lib/router.ts";
 
 const day = 86_400_000;
 
-export function ProjectsScreen({ onNewProject }: { onNewProject: () => void }) {
+/** The phone's Projects; `head` is what the shell puts above the cards (Getting started). */
+export function ProjectsScreen({ onNewProject, head }: { onNewProject: () => void; head?: ReactNode }) {
   const { projects } = useProjects();
   const threads = useView(
     projects.map((p) => `chat:${p.id}`),
@@ -29,6 +30,7 @@ export function ProjectsScreen({ onNewProject }: { onNewProject: () => void }) {
         right={<Gb icon="plus" label="New Project" onClick={onNewProject} testId="new-project-phone" />}
       />
       <div className="col vs" style={{ gap: 12, padding: "0 16px 120px" }} data-testid="projects">
+        {head}
         {projects.map((p) => {
           const ts = threads[p.id] ?? [];
           const live = ts.filter((t) => t.state === "working");

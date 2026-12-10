@@ -4,12 +4,14 @@ import DesignSystem
 import SwiftUI
 
 /// New Project's Coordinator row (component 54): the computer the project's coordinator runs on. A menu with two or
-/// more computers (an offline one can't be chosen), the name alone with one, and "Add a Machine" with none.
+/// more computers (an offline one can't be chosen), the name alone with one, and with none, why and Pair a Computer.
 struct CoordinatorRow: View {
     let hosts: [MachineVm]
     let chosen: String
     let choose: (String) -> Void
     let add: () -> Void
+    /// How many computers are approved, to say why none can host.
+    var computers = 0
 
     /// The computers that can run a coordinator, and the one a new project takes unless you choose another.
     static func eligible(_ machines: [MachineVm]) -> (hosts: [MachineVm], first: String) {
@@ -20,8 +22,10 @@ struct CoordinatorRow: View {
     var body: some View {
         let name = hosts.first { $0.id == chosen }?.name ?? ""
         if hosts.isEmpty {
-            Cell("Coordinator", action: add) { Text("Add a Machine").foregroundStyle(Theme.text) }
-                .accessibilityIdentifier("coordinator-add")
+            Cell("Coordinator", sub: computers == 0 ? "No computer yet" : "None can run a coordinator", action: add) {
+                Text("Pair a Computer").foregroundStyle(Theme.text)
+            }
+            .accessibilityIdentifier("coordinator-add")
         } else if hosts.count == 1 {
             Cell("Coordinator", value: name).accessibilityIdentifier("coordinator-row")
         } else {

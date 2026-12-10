@@ -22,6 +22,7 @@
     final class MacShotsTests: MacCase {
         func testFirstRunAndNewProject() async throws {
             try XCTSkipUnless(shots)
+            try await broker.onboarded()
             try await launch()
             see(el("first-run"))
             shot("first")
