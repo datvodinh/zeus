@@ -15,6 +15,7 @@ that end in `apps/pwa/app` are that.
 | [Git as the source of truth](#git-as-the-source-of-truth-2026-12-06) | What of [the git-as-source-of-truth design](../projects/git-source-of-truth/design.md) is built: one repository and one S3 folder a project, durable state in `.zeus/`, connectors, the coordinator integrating pull requests |
 | [Persistent agents](#persistent-agents-2026-12-10) | What of [the product model](../product/model.md) is built: lasting agents, the coordinator as an agent, a thread's agent and requester, pins, mailboxes, outside events |
 | [Team workspaces](#team-workspaces-2026-12-10) | Members of a workspace, a shared chat, rules and approvals by role |
+| [Usage](#usage-2026-12-10) | Meters per account, usage records, no credit limit, warnings, a backup at a limit, pools, stop switches |
 | [Machines and operations](#machines-and-operations) | Installing, moving, storing, releasing |
 | [Threads from threads, desktops and delegation](#threads-from-threads-desktops-and-delegation-contract-14-designed-2026-11-27) | Threads started from threads, the Screen list, real screens |
 | [Live thread cards and steps](#live-thread-cards-and-steps-contract-15-designed-2026-11-27) | The checklist step and thumbnail on cards, the steps list |
@@ -111,6 +112,21 @@ interaction contract still says what is built: each row's step changes its contr
 | Members | A workspace has several members, who join by invite | One owner a workspace; sign-in accepts only that person ([overview.md](../product/overview.md#tenancy)) |
 | A shared chat | A project's chat is shared by its members; the coordinator says who asked what | One person talks to the coordinator |
 | Rules and approvals by role | Anyone asks; only members who approve make rules or approve | Rules cite the owner's message; approvals come from the owner's session |
+
+## Usage (2026-12-10)
+
+[The product model](../product/model.md#usage-designed) says usage is monitored, never limited;
+[the usage project](../projects/usage/README.md) designs it after OpenBot's model. None of it is built.
+
+| Gap | Design | Built |
+| --- | --- | --- |
+| Meters per account | A meter per signed-in account, every window the provider reports, on the `fleet` stream | A meter per harness and kind of sign-in; a project held on its computer keeps its meters there ([agents.md](../product/agents.md#usage-meters)) |
+| Usage records | A record per turn: tokens and cost by thread, project, agent, model, account; kept as long as the project | Spend today only |
+| No credit limit | Spend is shown, never capped | A $20 daily cap stops placing API-key runs |
+| Warnings | A notification at 80% of a window and at its reset | A thread's pause text at the limit |
+| A backup at a limit | Another account or harness with room, back after the reset | The thread pauses until the reset |
+| Pools | Several accounts of one provider on a worker, fill first or spread | One sign-in of a harness a worker |
+| Switches | Stop everything; pause a worker; pause one agent | None of the three |
 
 ## Machines and operations
 

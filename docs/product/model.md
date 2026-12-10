@@ -197,6 +197,18 @@ question in front of you: it lands in the one Inbox for the workspace and in the
 their own: policy allows by default, and only a short list of steps (capability writes, publishing, pushing to a
 default branch) confirms with you ([security.md](security.md#approvals-and-policy)).
 
+## Usage (Designed)
+
+Teams run agents mostly on subscriptions, which providers limit by 5-hour and weekly windows. The product
+**monitors usage and never limits a team's credit**: no budgets, no quotas. It shows each account's windows with
+time to reset, records every turn's tokens and estimated cost by project, agent, model and account, and notifies at
+80% of a window and at its reset. At a provider's own limit it keeps work moving: the thread goes to another
+account or harness with room, and back after the reset. Several accounts of one provider can form a pool.
+
+What a person can always do instead is stop: everything in the workspace at once, one worker, or one agent. The
+design is in [the usage project](../projects/usage/README.md). Today a meter is per harness, a $20 daily cap stops
+API-key runs, and a thread at a limit waits for the reset ([agents.md](agents.md#usage-meters)).
+
 ## Rules that hold everywhere
 
 1. You never pick a machine; the broker never picks what to do.
@@ -204,7 +216,8 @@ default branch) confirms with you ([security.md](security.md#approvals-and-polic
 3. A message from an agent or from outside is never your word.
 4. Only you merge into the default branch.
 5. Machine and harness names stay out of the conversation.
-6. No collaboration pattern is built in; the defaults are the ones that work (one coordinator starting work, writers
+6. Usage is shown, never capped by the product; a person can always stop everything.
+7. No collaboration pattern is built in; the defaults are the ones that work (one coordinator starting work, writers
    apart, limits on chains).
 
 ## Words
