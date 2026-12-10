@@ -1,15 +1,38 @@
 import { useSyncExternalStore } from "react";
+import { flushSync } from "react-dom";
 
 const routeListeners = new Set<() => void>();
-window.addEventListener("popstate", () => {
+
+/** The tab bar's own pages: moving between them has no motion, as on the iPhone. */
+const tabs = new Set(["/", "/inbox", "/library", "/settings", "/machines", "/search"]);
+
+function tell() {
   for (const f of routeListeners) f();
+}
+
+/** Shows the new page with the move's motion (motion.css): a push slides in, a pop slides back. */
+function swap(dir: "push" | "pop", from: string, to: string) {
+  if (!("startViewTransition" in document) || (tabs.has(from) && tabs.has(to))) return tell();
+  document.documentElement.dataset.nav = dir;
+  document.startViewTransition(() => flushSync(tell));
+}
+
+let shown = location.pathname;
+window.addEventListener("popstate", () => {
+  const from = shown;
+  shown = location.pathname;
+  swap("pop", from, shown);
 });
 
 export function navigate(to: string, replace = false) {
   if (to === location.pathname + location.search) return;
+  const from = location.pathname;
   if (replace) history.replaceState(null, "", to);
   else history.pushState(null, "", to);
-  for (const f of routeListeners) f();
+  shown = location.pathname;
+  if (replace) return tell();
+  // Going up to a page above this one reads as going back.
+  swap(from.startsWith(`${shown}/`) || (shown === "/" && from !== "/") ? "pop" : "push", from, shown);
 }
 
 export function usePath(): string {

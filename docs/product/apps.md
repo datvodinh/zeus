@@ -154,7 +154,7 @@ second set of screens:
   `MacMetrics`).
 - The window reopens the last project and remembers whether its pane was open. The account is the `Settings` scene.
 
-Not built yet on the Mac: the right-click message menu, the Mac layouts of Machines and the sheets, and the keyboard
+Not built yet on the Mac: the Mac layouts of Machines and the sheets, and the keyboard
 and drag extras ([gaps.md](../engineering/gaps.md)).
 
 ## Client core
@@ -222,6 +222,17 @@ latest message (`project.list {archived: true}` lists the archived ones), and th
   of posts; a thread the coordinator starts is one connector line, which reads "asks" while its question is open;
   tool runs show only inside a thread. The composer is the Mac's one glass row: plus, field, mic (the browser's speech
   recognition where it has one) and Send, which stays in place and is dimmed while the field is empty.
+- **Message actions, menus and motion** (`feed/actions/`, `components/menu/`, owner, 2026-12-10: the web as seamless
+  as the iPhone): right-click a message on a wide window, or hold it at phone width, for the glass menu
+  (`ContextMenu.tsx`, opened by `useHold`): the five reactions, Reply, Copy, Forward, Edit (yours) and Delete. The
+  marks show as on the iPhone (`Marks.tsx`): reaction chips (hanging off your bubble), Edited, Forwarded to or from,
+  the quoted reply in your bubble, and "Deleted · Undo" for five seconds before `message.delete` goes out. Reply and
+  Edit put a card in the box (`MessageBox.tsx`); Forward opens the sheet of the project's threads (`ForwardSheet.tsx`).
+  Project rows (Pin, Mute, Archive), Inbox rows (Delete), schedule and agenda rows (Run Now, Pause or Resume) and
+  thread links (a peek, Open, Resolve or Reopen, Stop) have the same menu. The chat and a thread have the
+  scroll-to-bottom button over the box (`ScrollDown.tsx`), keep a draft per box (`lib/drafts.ts`), and float Resolve
+  and the button above the box however tall it grows (`useDock`). Pages move with view transitions (`lib/router.ts`,
+  [design system 06](design/design_system/06_interaction_and_states.md#holding-swiping-and-scrolling)).
 - **A thread** (`features/thread/ThreadBar.tsx`): in the pane, the toolbar has the ··· menu (Details, Resolve or
   Reopen, Pause or Resume, Take Over while its screen is live) and the threads button; under it Back and the thread's
   glass capsule (its mark, title and step), then the status line. A live screen or terminal is a 72 px strip above the

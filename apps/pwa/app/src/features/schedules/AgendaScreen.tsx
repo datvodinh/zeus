@@ -1,7 +1,9 @@
 import type { Schedule, ScheduleRun } from "@app/protocol";
 import { Icon } from "@app/ui";
-import { useState } from "react";
+import { type ButtonHTMLAttributes, useState } from "react";
 import { Tbar } from "../../components/chrome/Tbar.tsx";
+import { scheduleMenu } from "../../components/menu/rows.ts";
+import { useHold } from "../../components/menu/useHold.ts";
 import { Mochi } from "../../components/mochi/Mochi.tsx";
 import { Mark } from "../../components/thread/Mark.tsx";
 import { useClient, useLoad, useView } from "../../hooks/useClient.ts";
@@ -92,7 +94,14 @@ export function AgendaScreen() {
           ? "Succeeded"
           : [name(x.s), x.s.label].filter(Boolean).join(" · ");
     return (
-      <button type="button" key={x.id} className="arow" onClick={() => open(x)} data-testid="agenda-row">
+      <HeldRow
+        key={x.id}
+        s={x.s}
+        after={list.reload}
+        className="arow"
+        onClick={() => open(x)}
+        data-testid="agenda-row"
+      >
         <span className={x.kind === "succeeded" ? "atime l2" : "atime"}>{hm(x.ms)}</span>
         <span className="abody">
           <b>{x.s.name}</b>
@@ -101,7 +110,7 @@ export function AgendaScreen() {
             {sub}
           </span>
         </span>
-      </button>
+      </HeldRow>
     );
   };
   const group = (head: string, rows: Entry[]) =>
@@ -217,4 +226,15 @@ export function AgendaScreen() {
       )}
     </>
   );
+}
+
+/** An agenda row with its menu, by right-click or hold: Run Now, then Pause or Resume. */
+function HeldRow({
+  s,
+  after,
+  ...rest
+}: { s: Schedule; after: () => void } & ButtonHTMLAttributes<HTMLButtonElement>) {
+  const c = useClient();
+  const hold = useHold(() => scheduleMenu(c, s, after));
+  return <button type="button" {...rest} {...hold} />;
 }

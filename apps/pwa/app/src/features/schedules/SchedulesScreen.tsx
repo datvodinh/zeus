@@ -1,10 +1,12 @@
 import { ScheduleRow } from "@app/ui";
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import { Back } from "../../components/chrome/Back.tsx";
 import { Gb } from "../../components/chrome/Gb.tsx";
 import { PhoneTabs } from "../../components/chrome/PhoneTabs.tsx";
 import { SearchField } from "../../components/chrome/SearchField.tsx";
 import { Tbar } from "../../components/chrome/Tbar.tsx";
+import { scheduleMenu } from "../../components/menu/rows.ts";
+import { useHold } from "../../components/menu/useHold.ts";
 import { Mochi } from "../../components/mochi/Mochi.tsx";
 import { useClient, useLoad, useView } from "../../hooks/useClient.ts";
 import { usePress } from "../../hooks/usePress.ts";
@@ -96,16 +98,17 @@ export function SchedulesScreen({
             </div>
           )}
           {items.map((s) => (
-            <ScheduleRow
-              key={s.id}
-              name={s.name}
-              nextRun={s.state === "active" && s.nextRunMs ? dayTime(Number(s.nextRunMs)) : s.label}
-              lastResult={lastWord(s)}
-              on={s.state === "active"}
-              selected={sel?.id === s.id}
-              onToggle={(on) => void act(s.id, on ? "resume" : "pause")}
-              onClick={() => navigate(`/p/${project}/schedules/${s.id}`)}
-            />
+            <Held key={s.id} s={s} after={list.reload}>
+              <ScheduleRow
+                name={s.name}
+                nextRun={s.state === "active" && s.nextRunMs ? dayTime(Number(s.nextRunMs)) : s.label}
+                lastResult={lastWord(s)}
+                on={s.state === "active"}
+                selected={sel?.id === s.id}
+                onToggle={(on) => void act(s.id, on ? "resume" : "pause")}
+                onClick={() => navigate(`/p/${project}/schedules/${s.id}`)}
+              />
+            </Held>
           ))}
         </div>
         {sel && (wide || id) && (
@@ -131,4 +134,19 @@ export function SchedulesScreen({
       )}
     </>
   );
+}
+
+/** A schedule's row with its menu, by right-click or hold: Run Now, then Pause or Resume. */
+function Held({
+  s,
+  after,
+  children,
+}: {
+  s: { id: string; name: string; state: string };
+  after: () => void;
+  children: ReactNode;
+}) {
+  const c = useClient();
+  const hold = useHold(() => scheduleMenu(c, s, after));
+  return <div {...hold}>{children}</div>;
 }

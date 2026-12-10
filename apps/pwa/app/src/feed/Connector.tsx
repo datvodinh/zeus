@@ -1,26 +1,34 @@
 import type { ThreadVm } from "@app/client";
+import { useContext } from "react";
+import { useHold } from "../components/menu/useHold.ts";
+import { ClientContext } from "../hooks/useClient.ts";
 import { clock } from "../lib/format.ts";
 import { navigate } from "../lib/router.ts";
+import { threadMenu } from "./actions/threadMenu.tsx";
 
-/**
- * The line above a thread's post in the project chat (design system v3.4): a curve from the post up to the thread's
- * title and its time, in the accent square and "asks" while it asks. A click opens the thread.
- */
+/** The line above a thread's post (design system v3.4): a curve up to its title and time, "asks" while it asks. A
+ * click opens the thread; a right-click or a hold peeks at it, with Open, Resolve and Stop. */
 export function Connector({
   thread,
   title,
   meta,
   asking = false,
   testId = "connector",
+  t,
 }: {
   thread: string;
+  /** The thread, when the feed has it: its peek. */
+  t?: ThreadVm;
   title: string;
   meta: string;
   asking?: boolean;
   testId?: string;
 }) {
+  const c = useContext(ClientContext);
+  const hold = useHold(() => (c && thread ? threadMenu(c, thread, t) : null));
   return (
     <button
+      {...hold}
       type="button"
       className={asking ? "connector asking" : "connector"}
       onClick={() => thread && navigate(`/t/${thread}`)}
@@ -54,6 +62,7 @@ export function ThreadLine({ t }: { t: ThreadVm }) {
       meta={meta}
       asking={t.state === "needs_you"}
       testId="thread-chip"
+      t={t}
     />
   );
 }

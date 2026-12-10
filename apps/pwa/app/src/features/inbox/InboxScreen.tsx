@@ -1,7 +1,8 @@
 import { Icon, InboxRow, SwipeDelete } from "@app/ui";
-import { useEffect } from "react";
+import { type ReactNode, useEffect } from "react";
 import { Back } from "../../components/chrome/Back.tsx";
 import { Tbar } from "../../components/chrome/Tbar.tsx";
+import { useHold } from "../../components/menu/useHold.ts";
 import { Mochi } from "../../components/mochi/Mochi.tsx";
 import { useClient, useView } from "../../hooks/useClient.ts";
 import { useNow } from "../../hooks/useNow.ts";
@@ -119,9 +120,9 @@ export function InboxScreen({ id }: { id?: string }) {
                   {row}
                 </div>
               ) : (
-                <SwipeDelete key={it.id} onDelete={() => remove(it)}>
-                  {row}
-                </SwipeDelete>
+                <Held key={it.id} onDelete={() => remove(it)}>
+                  <SwipeDelete onDelete={() => remove(it)}>{row}</SwipeDelete>
+                </Held>
               );
             })}
           </div>
@@ -129,4 +130,15 @@ export function InboxScreen({ id }: { id?: string }) {
       </div>
     </>
   );
+}
+
+/** A row's menu, by right-click or hold: Delete, the same as the swipe. */
+function Held({ onDelete, children }: { onDelete: () => void; children: ReactNode }) {
+  const hold = useHold(() => ({
+    testId: "inbox-menu",
+    items: [
+      { label: "Delete", icon: "trash", danger: true, onSelect: onDelete, testId: "hold-delete-inbox" },
+    ],
+  }));
+  return <div {...hold}>{children}</div>;
 }

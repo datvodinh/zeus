@@ -1,6 +1,6 @@
 // Chat and thread feeds: one renderer for every item kind from client-core.
 import type { Item, OutputVm, PullVm, ThreadVm } from "@app/client";
-import { QuietLine, YouMessage } from "@app/ui";
+import { QuietLine } from "@app/ui";
 import { Fragment, type ReactNode } from "react";
 import { ChangesChip, PullChip, QuoteChip } from "../components/git/index.ts";
 import { OpenSignIn } from "../components/thread/OpenSignIn.tsx";
@@ -8,6 +8,9 @@ import { useClient } from "../hooks/useClient.ts";
 import { age, clock } from "../lib/format.ts";
 import { navigate } from "../lib/router.ts";
 import { toast } from "../lib/toast.ts";
+import { type MessageRef, useActions } from "./actions/actions.ts";
+import { HeldText, HeldYou } from "./actions/Held.tsx";
+import { DeletedLine } from "./actions/Marks.tsx";
 import { Connector, ThreadLine } from "./Connector.tsx";
 import { markdown } from "./Markdown.tsx";
 import { QuestionPanel } from "./QuestionPanel.tsx";
@@ -117,6 +120,8 @@ interface At {
   base: string;
   /** Threads with an open question in this feed. */
   asking: Set<string>;
+  /** Messages you deleted here, in their five seconds of Undo. */
+  deleting: ReadonlySet<string>;
 }
 
 /** The thread's own pull requests and how much it changes, under its last message. */
@@ -159,7 +164,11 @@ export function Feed({
   /** Chat only: the coordinator is answering. */
   working?: boolean;
 }) {
-  const rows = group(items);
+  const { deleting, deleted } = useActions();
+  // A deleted message leaves the feed, except while its Undo is offered.
+  const rows = group(items).filter(
+    (r) => !deleted.has(r.id) && !(marksOf(r)?.deleted && !deleting.has(r.id)),
+  );
   const inThread = stream.startsWith("thread:");
   const base = inThread ? `/t/${stream.slice(7)}` : `/p/${project}`;
   const last = rows.findLast((r) => r.type === "agent")?.id;
@@ -167,7 +176,7 @@ export function Feed({
   const asking = new Set(
     items.flatMap((i) => (i.type === "question" && i.question.state === "open" ? [i.question.thread] : [])),
   );
-  const at: At = { stream, project, thread, inThread, threads, pulls, base, asking };
+  const at: At = { stream, project, thread, inThread, threads, pulls, base, asking, deleting };
   return (
     <div className="chat" data-testid="feed">
       {rows.map((r, i) => (
@@ -202,10 +211,27 @@ function gist(text: string): string {
     .trim();
 }
 
+const marksOf = (r: Row) =>
+  r.type === "message" || r.type === "you" || r.type === "agent" ? r.marks : undefined;
+
+const ref = (at: At, id: string, text: string, mine: boolean, author: string): MessageRef => ({
+  stream: at.stream,
+  id,
+  text,
+  mine,
+  author,
+  project: at.project,
+});
+
 function renderRow(r: Row, at: At, continued: boolean): ReactNode {
+  if (at.deleting.has(r.id))
+    return (
+      <DeletedLine id={r.id} leading={!(r.type === "message" && r.author === "human") && r.type !== "you"} />
+    );
   switch (r.type) {
     case "message":
-      if (r.author === "human") return <YouMessage text={tagged(r.text, at)} />;
+      if (r.author === "human")
+        return <HeldYou m={ref(at, r.id, r.text, true, "You")} marks={r.marks} text={tagged(r.text, at)} />;
       // The coordinator's words carry no header; a peer's say who; a thread's post hangs under its connector.
       return (
         <div className="col post" data-testid={r.author === "thread" ? "thread-post" : "coordinator-message"}>
@@ -215,9 +241,27 @@ function renderRow(r: Row, at: At, continued: boolean): ReactNode {
             </div>
           )}
           {r.author === "thread" && !at.inThread && !continued && (
-            <Connector thread={r.thread} title={r.threadTitle || "Thread"} meta={clock(r.tsMs)} />
+            <Connector
+              thread={r.thread}
+              title={r.threadTitle || "Thread"}
+              meta={clock(r.tsMs)}
+              t={at.threads.find((x) => x.id === r.thread)}
+            />
           )}
-          {r.text && <div className="ctext">{markdown(r.text, at)}</div>}
+          {r.text && (
+            <HeldText
+              m={ref(
+                at,
+                r.id,
+                r.text,
+                false,
+                r.author === "thread" ? r.threadTitle : r.author === "peer" ? r.authorName : "",
+              )}
+              marks={r.marks}
+            >
+              {markdown(r.text, at)}
+            </HeldText>
+          )}
           <OutputChips outputs={r.outputs} project={at.project} at={at} />
         </div>
       );
@@ -230,15 +274,23 @@ function renderRow(r: Row, at: At, continued: boolean): ReactNode {
           </RelayRow>
         );
       return (
-        <YouMessage
+        <HeldYou
+          m={ref(at, r.id, r.text, true, "You")}
+          marks={r.marks}
           text={tagged(r.text, at)}
           quote={r.quote.path ? <QuoteChip quote={r.quote} /> : undefined}
         />
       );
     case "agent":
       return (
-        <div className="ctext" data-testid="agent-text">
-          {markdown(r.text, at)}
+        <div className="col post">
+          <HeldText
+            m={ref(at, r.id, r.text, false, at.thread?.title ?? "")}
+            marks={r.marks}
+            testId="agent-text"
+          >
+            {markdown(r.text, at)}
+          </HeldText>
         </div>
       );
     case "thought":
@@ -279,6 +331,7 @@ function renderRow(r: Row, at: At, continued: boolean): ReactNode {
               }
               asking={r.question.state === "open"}
               testId="thread-chip"
+              t={at.threads.find((x) => x.id === r.question.thread)}
             />
           )}
           <QuestionPanel q={r.question} from={at.inThread ? "thread" : "chat"} />

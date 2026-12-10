@@ -22,7 +22,6 @@ that end in `apps/pwa/app` are that.
 | [Agents on their own, questions only](#agents-on-their-own-questions-only-contract-16-2026-11-27-broker-built) | Network settings and question panels in the apps |
 | [Sign-ins on each worker, real model lists](#sign-ins-on-each-worker-real-model-lists-contract-17-2026-12-06) | Sign-ins made and kept on each worker, limits, meters, model lists, effort |
 | [Projects as a chat list](#projects-as-a-chat-list-contract-18-2026-11-27-broker-built) | Read marks, removed rows, notifications |
-| [Short answers and message actions](#short-answers-and-message-actions-contract-19-2026-11-27-broker-built) | Reactions, replies, forwards, edits and deletes on the web |
 | [Git in the chat](#git-in-the-chat-contract-21-2026-11-30) | Pull requests and changes in the chat |
 | [The web app's navigation](#the-web-apps-navigation-2026-12-06) | What of the web navigation project is still open: VS Code on a worker, what a worker says of itself, connections |
 | [The web app as the Mac's window](#the-web-app-as-the-macs-window-2026-12-07) | Where the web's copy of the Mac window differs |
@@ -198,14 +197,8 @@ removed on 2026-12-06.
 | --- | --- | --- | --- |
 | Read mark per person | `project.read` moves your own mark; every device follows | One read mark per project, shared by the workspace's members (one person today), so `unread` on the `projects` stream is the same for everyone | `project/projects/rows.go` |
 | Removed rows | `project.removed {id}` when a project is deleted | Projects can't be deleted yet, so nothing sends it | `broker/` |
-| Rows in the apps | The iPhone's Projects tab is the chat list with the Mochi avatars (design system v1.8) | Built on the iPhone (rows, swipe and hold for Pin, Mute, Archive, read marks, Mascot picker). No place lists archived projects yet; the web sidebar has the rows and avatars but no menu to pin, mute or archive | `apps/apple`, `apps/pwa/app` |
+| Rows in the apps | The iPhone's Projects tab is the chat list with the Mochi avatars (design system v1.8) | Built on the iPhone (rows, swipe and hold for Pin, Mute, Archive, read marks, Mascot picker). No place lists archived projects yet; the web's rows pin, mute and archive by right-click or hold, but have no Mascot picker | `apps/apple`, `apps/pwa/app` |
 | Question notifications | "Billing web · Fix currency asks", the question as the body, the options as actions, then Open | The push names the project and thread, never the question, with no actions | `broker/internal/server/devices.go`, `apps/apple` |
-
-## Short answers and message actions (contract 19, 2026-11-27; broker built)
-
-| Gap | Design | Built | Where |
-| --- | --- | --- | --- |
-| Web client | The web app shows reactions, replies, forwards, edits and deletes and their hold menu | The wire types are generated; the web app draws the messages as before, without marks or actions | `apps/pwa/app` |
 
 ## Git in the chat (contract 21, 2026-11-30)
 
@@ -236,11 +229,10 @@ The web app draws the Mac app's window at 700 px and wider ([apps.md](../product
 | Gap | The Mac | The web |
 | --- | --- | --- |
 | Window chrome | The system's title bar and traffic lights, Liquid Glass | No title bar of its own (the browser's); glass is a translucent fill with a blur |
-| Project rows | Right-click and hold menus: Pin, Mute, Archive, Mascot | Rows open the chat only; nothing pins, mutes or archives a project |
+| Project rows | Right-click and hold menus: Pin, Mute, Archive, Mascot | Pin, Mute and Archive; no Mascot |
 | The Overview's plus | Pushes an empty thread page | Only Schedules has a plus |
 | Picture in picture | A tile when you leave a thread with its screen open | None: the screen closes with the thread |
 | Text size | The app's Text size setting scales the chat | The browser's zoom only |
-| Message actions | Reactions, reply, forward, edit and delete from the hold menu | None ([Short answers and message actions](#short-answers-and-message-actions-contract-19-2026-11-27-broker-built)) |
 
 ## Memory and project files
 

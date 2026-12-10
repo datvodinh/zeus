@@ -1,9 +1,13 @@
 // Projects (phone home): one card per project with a live strip of its working threads.
+import type { Project } from "@app/protocol";
 import { ProjectCard } from "@app/ui";
+import type { ReactNode } from "react";
 import { Gb } from "../../components/chrome/Gb.tsx";
 import { Tbar } from "../../components/chrome/Tbar.tsx";
+import { projectMenu } from "../../components/menu/rows.ts";
+import { useHold } from "../../components/menu/useHold.ts";
 import { ThreadFace } from "../../components/thread/ThreadFace.tsx";
-import { useView } from "../../hooks/useClient.ts";
+import { useClient, useView } from "../../hooks/useClient.ts";
 import { useProjects } from "../../hooks/useProjects.ts";
 import { navigate } from "../../lib/router.ts";
 
@@ -35,17 +39,30 @@ export function ProjectsScreen({ onNewProject }: { onNewProject: () => void }) {
               .filter(Boolean)
               .join(" · ") || (doneToday ? `${doneToday} done today` : "Idle");
           return (
-            <ProjectCard
-              key={p.id}
-              name={p.name}
-              needsYou={needs}
-              status={status}
-              strip={live.slice(0, 3).map((t) => <ThreadFace key={t.id} thread={t} />)}
-              onClick={() => navigate(`/p/${p.id}`)}
-            />
+            <Held key={p.id} p={p}>
+              <ProjectCard
+                name={p.name}
+                needsYou={needs}
+                status={status}
+                strip={live.slice(0, 3).map((t) => <ThreadFace key={t.id} thread={t} />)}
+                onClick={() => navigate(`/p/${p.id}`)}
+              />
+            </Held>
           );
         })}
       </div>
     </>
+  );
+}
+
+/** A project's card with the hold menu: Pin, Mute, Archive. */
+function Held({ p, children }: { p: Project; children: ReactNode }) {
+  const c = useClient();
+  const { reload } = useProjects();
+  const hold = useHold(() => projectMenu(c, p, reload));
+  return (
+    <div {...hold} data-testid="project-hold">
+      {children}
+    </div>
   );
 }

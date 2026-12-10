@@ -1,6 +1,7 @@
 import { type AuthState, authState, Client } from "@app/client";
 import { Icon, Toast } from "@app/ui";
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { ContextMenuHost } from "../components/menu/ContextMenu.tsx";
 import { ChatScreen } from "../features/chat/index.ts";
 import { CredentialsScreen } from "../features/credentials/index.ts";
 import { FilesScreen } from "../features/files/index.ts";
@@ -22,8 +23,10 @@ import { SearchScreen } from "../features/search/index.ts";
 import { AgentsScreen, SettingsScreen } from "../features/settings/index.ts";
 import { TakeoverScreen, ThreadScreen } from "../features/thread/index.ts";
 import { ThreadsScreen } from "../features/threads/index.ts";
+import { ForwardHost } from "../feed/actions/ForwardSheet.tsx";
 import { AuthContext, useAuth } from "../hooks/useAuth.ts";
 import { ClientContext, useClient, useConnection, useLoad } from "../hooks/useClient.ts";
+import { useEdgeBack } from "../hooks/useEdgeBack.ts";
 import { ProjectsContext, useProjects } from "../hooks/useProjects.ts";
 import { useWideWindow as useWide } from "../hooks/useWide.ts";
 import { match, navigate, usePath } from "../lib/router.ts";
@@ -221,6 +224,7 @@ function Shell() {
   const conn = useConnection();
   const [newProject, setNewProject] = useState(false);
   const { refresh } = useAuth();
+  useEdgeBack(!wide && !tabPaths.has(path));
   useEffect(() => {
     if (conn === "signed_out") void refresh();
   }, [conn, refresh]);
@@ -255,6 +259,8 @@ function Shell() {
       <div className="app dk">
         <MacShell path={moved ?? path} onNewProject={() => setNewProject(true)} />
         {sheet}
+        <ForwardHost />
+        <ContextMenuHost />
       </div>
     );
   const r = route(moved ?? path, () => setNewProject(true));
@@ -270,6 +276,8 @@ function Shell() {
       </main>
       <TabBar path={path} />
       {sheet}
+      <ForwardHost />
+      <ContextMenuHost />
     </div>
   );
 }

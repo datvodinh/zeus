@@ -1,5 +1,5 @@
 import { act, renderHook } from "@testing-library/react";
-import { describe, expect, test } from "vitest";
+import { describe, expect, test, vi } from "vitest";
 import { match, navigate, usePath } from "./router.ts";
 
 describe("match", () => {
@@ -64,5 +64,21 @@ describe("navigate", () => {
     unmount();
     navigate("/later");
     expect(result.current).toBe("/");
+  });
+});
+
+describe("motion", () => {
+  test("a push and a pop go through a view transition, marked for the slide; tab to tab has none", () => {
+    const start = vi.fn((update: () => void) => update());
+    Object.defineProperty(document, "startViewTransition", { value: start, configurable: true });
+    navigate("/inbox");
+    navigate("/");
+    expect(start).not.toHaveBeenCalled();
+    navigate("/p/abc");
+    expect(start).toHaveBeenCalledTimes(1);
+    expect(document.documentElement.dataset.nav).toBe("push");
+    navigate("/");
+    expect(document.documentElement.dataset.nav).toBe("pop");
+    Reflect.deleteProperty(document, "startViewTransition");
   });
 });
