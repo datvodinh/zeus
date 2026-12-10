@@ -81,8 +81,12 @@ memory is a project's.
   another session (`sessions_send` `ask`) is still a notice; a result is not.
 - **Results travel as pull requests.** Detailed reports, results and changes are a branch and a pull request, not a
   message and not a `report_output` file.
-- **The coordinator integrates.** Threads open pull requests against the project's integration branch. The
-  coordinator resolves their conflicts and decides whether each is merged there, by itself.
+- **The coordinator integrates.** Threads open pull requests against the project's integration branch, and the
+  coordinator decides whether each is merged there, by itself. Revised 2026-12-10: the coordinator is an agent with
+  a git workspace of its own ([persistent agents](../persistent-agents/README.md#the-coordinators-workspace-2026-12-10)).
+  It resolves a small conflict itself and sends one that needs the change's author back to the thread, and it
+  merges the default branch into the integration branch each time the default branch moves, so the pull request
+  into the default branch never conflicts.
 - **The default branch is yours.** Only you merge into it, from an app, as today. "Answers only from you"
   ([security.md](../../product/security.md#principles)) and the short list that always asks are unchanged.
 
@@ -117,7 +121,7 @@ project folders in the bucket, and the reference file's format.
 | Contract 13 | Memory is "entries, not free files", with workspace entries; one synced project folder with kept versions | Memory is files in `.zeus/`, a project's only; the folder is the repository and S3 |
 | Contract 20 | New Project takes repositories "if you want" | One repository, required |
 | Contract 21 | "Merging is yours. Only an app may merge" | Still true of the default branch; the coordinator merges into the integration branch |
-| Contract 3, rule 8 and [coordinator.md](../../product/coordinator.md#what-it-does-and-cannot-do) | The coordinator does no task work and cannot touch files or run commands | It gains git on the integration branch, and nothing else: merge, and resolve a conflict |
+| Contract 3, rule 8 and [coordinator.md](../../product/coordinator.md#what-it-does-and-cannot-do) | The coordinator does no task work and cannot touch files or run commands | It is an agent with a git workspace and a shell of its own; not doing task work becomes a norm in its role. It merges, resolves conflicts and keeps the integration branch in step with the default branch |
 | Contract 1 | Credentials: one named secret each | Connectors; "connector" stops meaning the line that joins a thread's posts in the chat |
 | [security.md](../../product/security.md#secrets-the-vault-and-leases) | Values sealed in Postgres, the key in a file or in OpenBao | Values in OpenBao, which is no longer optional |
 

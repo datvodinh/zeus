@@ -1,6 +1,6 @@
 # Persistent agents
 
-> Status, 2026-12-10: Designing. Findings, research and the design are written and all 25 questions answered; the
+> Status, 2026-12-10: Designing. Findings, research and the design are written and all 30 questions answered; the
 > prototype waits for the owner's review; the [code audit](audit_code_2026-12-10.md) orders the work; nothing built.
 > Scope: `proto/`, `project/` (a new agents package, sessions, threads, placement, memory brief), `worker/daemon`
 > (the brief, the debrief), outside events waking an agent, the apps (agents in a project, Settings > Harnesses),
@@ -188,6 +188,24 @@ Every agent may open a thread on another agent, message it, and ask you a questi
 (H3). A hierarchy is the coordinator granting `spawn` to a lead. A grant is a change to a file in the repository,
 so it is visible and reviewable. No message carries a permission (R10).
 
+### The coordinator's workspace (2026-12-10)
+
+The coordinator runs like every other agent (D26): a worktree from the project's clone, a shell in the run's
+sandbox, the git credential helper and the egress proxy. Its host no longer runs with its own tools off (H8); its
+permissions are what set it apart. Its role's instructions say to hand task work to threads and to use git for
+integrating (D27), a norm and not a block, so the chat's context stays small and work stays visible as threads.
+
+- **`merge` covers the integration branch:** merging threads' pull requests, resolving conflicts there, and keeping
+  it in step with the default branch.
+- **A thread's pull request conflicts** (D28): the coordinator resolves a small, mechanical conflict itself in its
+  worktree. One that needs an understanding of the change goes back to the thread that opened it, which merges the
+  integration branch into its branch, resolves and pushes.
+- **The integration pull request stays clean** (D29, D30): each time the default branch gets a commit the
+  integration branch lacks, the broker wakes the coordinator, which merges the default branch into
+  `zeus/integration` and pushes. It is never rebased: threads start from it. A conflict in that merge follows D28.
+- **The default branch stays yours.** A coordinator that writes on the integration branch can land work there that
+  no one else reviewed; you review it on its way to the default branch.
+
 ### Placement
 
 A thread's needs are its agent's needs with the thread's own on top. `pin` is new: a hard filter to one worker,
@@ -250,6 +268,11 @@ hierarchy or peers asking peers gets it by grants and by agents opening threads 
 | D23 | Are the servers an infra agent maintains workers | Capability nodes; full workers; reached over SSH | Capability nodes, with a time-limited mode for an agent on the server | 80%: a terminal agent is the daemon's user on its computer, so D20 holds only for our own tools there | Full workers, agents may run on them; accepted that D20 holds only for actions through our tools | Owner, 2026-12-10 |
 | D24 | What an incident leaves | | | | An incident file in the repository, a message to the team, and a pull request improving the runbook | Owner, 2026-12-10 |
 | D25 | Who may reach another project | Every agent; only the coordinator | | | Only the coordinator. No other agent can find or message another project: other projects would dilute its context, and the coordinator carries across what matters | Owner, 2026-12-10 |
+| D26 | Does the coordinator have a git workspace and the agent framework of its own? | No, tools only (as built, git-source-of-truth S5); yes, like every agent | Yes | 75%: follows from D1; S5 found git needs a shell, which an agent has | Yes, like every agent | Owner, 2026-12-10 |
+| D27 | With a shell, does the coordinator still avoid task work? | A norm in its role; no limit | A norm in its role | 70%: the chat's context and visible threads | A norm in its role | Owner, 2026-12-10 |
+| D28 | Who resolves a thread's pull request that conflicts with the integration branch? | The coordinator judges; always the coordinator; always the thread (as built) | The coordinator judges | 65%: small conflicts are cheaper to fix in place; a real one needs the change's author | The coordinator judges: small ones itself, the rest to the thread | Owner, 2026-12-10 |
+| D29 | When does the coordinator bring the default branch into the integration branch? | Every time it moves; only on conflict | Every time it moves | 70%: threads start from current code and conflicts stay small | Every time it moves | Owner, 2026-12-10 |
+| D30 | Merge or rebase the integration branch onto the default branch? | Merge; rebase | Merge | 85%: rebasing rewrites a branch threads started from | Merge | Owner, 2026-12-10 |
 
 ## Out of scope
 

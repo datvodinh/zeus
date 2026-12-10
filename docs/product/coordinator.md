@@ -90,6 +90,12 @@ page offers once the integration branch is ahead). The coordinator has no git or
 back: the tool answers `conflict`, the coordinator asks the thread that opened the pull request to merge the
 integration branch into its branch, resolve and push, and then merges again.
 
+Designed, not built ([persistent agents](../projects/persistent-agents/README.md#the-coordinators-workspace-2026-12-10),
+2026-12-10): the coordinator is an agent with a git workspace and a shell of its own, and handing task work to
+threads becomes a norm in its role. It resolves a small conflict itself and sends one that needs the change's author
+to the thread, and each time the default branch moves it merges it into the integration branch, so the pull request
+into the default branch never conflicts.
+
 It can: reply in chat, start threads, message or steer a thread, read threads, merge its threads' pull requests
 into the integration branch, put a decision card in front of you, change a thread's model to one its CLI lists, resolve, reopen or resume threads, read and write
 project memory, read usage, the fleet and the connections, and create, update, run or pause schedules.
