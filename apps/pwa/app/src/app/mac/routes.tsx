@@ -12,8 +12,8 @@ import { NewThreadPage, ThreadScreen } from "../../features/thread/index.ts";
 import { useView } from "../../hooks/useClient.ts";
 import { match } from "../../lib/router.ts";
 import { gitRoute } from "../gitRoute.ts";
+import { Overview, type OverviewTab } from "../Overview.tsx";
 import { MachinesPage } from "./MachinesPage.tsx";
-import { Overview, type OverviewTab } from "./Overview.tsx";
 
 export interface MacPlace {
   /** The main column. */

@@ -13,7 +13,7 @@ export function AgentsScreen({ id }: { id?: string }) {
     <>
       <Tbar
         title="Agents"
-        left={id ? <Back to="/machines/agents" label="Agents" /> : <Back to="/settings" label="Settings" />}
+        left={id ? <Back to="/machines/agents" label="Agents" /> : <Back to="/machines" label="Machines" />}
       />
       <div className="col vs page-col" style={{ gap: 22 }} data-testid="settings-agents">
         {settings.data && <Agents s={settings.data} id={id} reload={settings.reload} />}

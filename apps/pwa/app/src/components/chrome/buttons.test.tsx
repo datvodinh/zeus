@@ -5,7 +5,6 @@ import { ArtifactTabs } from "./ArtifactTabs.tsx";
 import { Back } from "./Back.tsx";
 import { Gb } from "./Gb.tsx";
 import { Mg } from "./Mg.tsx";
-import { PhoneTabs } from "./PhoneTabs.tsx";
 import { SearchField } from "./SearchField.tsx";
 import { Seg } from "./Seg.tsx";
 
@@ -73,12 +72,6 @@ test("ArtifactTabs replaces the address with the project's files or assets page"
   await userEvent.click(screen.getByTestId("artifacts-assets"));
   expect(location.pathname).toBe("/p/p1/artifacts/assets");
   expect(history.length).toBe(before);
-});
-
-test("PhoneTabs switches between a project's threads and schedules", async () => {
-  render(<PhoneTabs project="p1" on="Threads" />);
-  await userEvent.click(screen.getByRole("tab", { name: "Schedules" }));
-  expect(location.pathname).toBe("/p/p1/schedules");
 });
 
 test("SearchField reports what is typed and is named by its placeholder; it hides in narrow places unless told", async () => {

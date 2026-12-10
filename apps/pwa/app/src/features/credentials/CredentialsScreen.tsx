@@ -50,7 +50,7 @@ export function CredentialsScreen({ sel, adding = 0 }: { sel?: string; adding?: 
     <>
       <Tbar
         title={!wide && cur ? cur.name : "Credentials"}
-        left={!wide && <Back to={cur ? "/machines/credentials" : "/settings"} />}
+        left={!wide && <Back to={cur ? "/machines/credentials" : "/machines"} />}
         right={
           wide
             ? toolbar

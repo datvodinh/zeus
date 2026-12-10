@@ -111,12 +111,12 @@ describe("the list", () => {
     expect(screen.getByTestId("title").textContent).toBe("Agents");
   });
 
-  test("a row opens the agent; Back goes to Settings", async () => {
+  test("a row opens the agent; Back goes to Machines, where the phone keeps Agents", async () => {
     show();
     await userEvent.click((await screen.findAllByTestId("agent-row"))[1] as HTMLElement);
     expect(location.pathname).toBe("/machines/agents/a2");
-    await userEvent.click(screen.getByRole("button", { name: "Settings" }));
-    expect(location.pathname).toBe("/settings");
+    await userEvent.click(screen.getByRole("button", { name: "Machines" }));
+    expect(location.pathname).toBe("/machines");
   });
 });
 

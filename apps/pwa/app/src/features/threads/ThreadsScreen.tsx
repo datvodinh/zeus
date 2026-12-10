@@ -1,8 +1,5 @@
 import type { ThreadVm } from "@app/client";
 import { type ReactNode, useState } from "react";
-import { Gb } from "../../components/chrome/Gb.tsx";
-import { PhoneTabs } from "../../components/chrome/PhoneTabs.tsx";
-import { Tbar } from "../../components/chrome/Tbar.tsx";
 import { Mochi } from "../../components/mochi/Mochi.tsx";
 import { Mark, markOf } from "../../components/thread/Mark.tsx";
 import { PlanLine } from "../../components/thread/PlanLine.tsx";
@@ -74,66 +71,47 @@ export function ThreadsScreen({ project }: { project: string }) {
     return q.from === "policy" ? `Allow “${prompt}”?` : prompt;
   };
   return (
-    <>
-      <Tbar
-        title=""
-        left={
-          <>
-            <Gb icon="x" label="Close" onClick={() => navigate(`/p/${project}`)} />
-            <PhoneTabs project={project} on="Threads" />
-          </>
-        }
-        right={
-          <Gb
-            icon="plus"
-            label="New thread"
-            onClick={() => navigate(`/p/${project}/threads/new`)}
-            testId="new-thread"
-          />
-        }
-      />
-      <div className="ovlist" data-testid="threads-grid">
-        {chat.loaded && ts.length === 0 && (
-          <div className="empty-scene" data-testid="threads-empty">
-            <Mochi state="idle" size={160} />
-            <b>No threads yet</b>
-          </div>
-        )}
-        {asking.length > 0 && (
-          <>
-            <Label title="Needs you" count={asking.length} />
-            {asking.map((t) => (
-              <Row key={t.id} t={t} line={asks(t)} strong />
-            ))}
-          </>
-        )}
-        {working.length > 0 && (
-          <>
-            <Label title="Working" count={working.length} />
-            {working.map((t) => (
-              <Row key={t.id} t={t} line={<PlanLine t={t} />} />
-            ))}
-          </>
-        )}
-        {done.length > 0 && (
-          <>
-            <Label title="Done" count={done.length} />
-            {(more ? done : done.slice(0, 5)).map((t) => (
-              <Row key={t.id} t={t} line={t.latest || stateLine(t)} />
-            ))}
-            {done.length > 5 && !more && (
-              <button
-                type="button"
-                className="ovmore"
-                onClick={() => setMore(true)}
-                data-testid="overview-more-done"
-              >
-                {done.length - 5} more
-              </button>
-            )}
-          </>
-        )}
-      </div>
-    </>
+    <div className="ovlist" data-testid="threads-grid">
+      {chat.loaded && ts.length === 0 && (
+        <div className="empty-scene" data-testid="threads-empty">
+          <Mochi state="idle" size={160} />
+          <b>No threads yet</b>
+        </div>
+      )}
+      {asking.length > 0 && (
+        <>
+          <Label title="Needs you" count={asking.length} />
+          {asking.map((t) => (
+            <Row key={t.id} t={t} line={asks(t)} strong />
+          ))}
+        </>
+      )}
+      {working.length > 0 && (
+        <>
+          <Label title="Working" count={working.length} />
+          {working.map((t) => (
+            <Row key={t.id} t={t} line={<PlanLine t={t} />} />
+          ))}
+        </>
+      )}
+      {done.length > 0 && (
+        <>
+          <Label title="Done" count={done.length} />
+          {(more ? done : done.slice(0, 5)).map((t) => (
+            <Row key={t.id} t={t} line={t.latest || stateLine(t)} />
+          ))}
+          {done.length > 5 && !more && (
+            <button
+              type="button"
+              className="ovmore"
+              onClick={() => setMore(true)}
+              data-testid="overview-more-done"
+            >
+              {done.length - 5} more
+            </button>
+          )}
+        </>
+      )}
+    </div>
   );
 }

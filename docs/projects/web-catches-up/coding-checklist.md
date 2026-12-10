@@ -68,15 +68,22 @@ Pull request: none yet.
 
 ## P4: the phone tab bar
 
-Pull request: none yet.
+Pull request: none; committed on `main` (the owner's rule), waits for the push and the CI run.
 
-- [ ] P4.1 `app/PhoneTabs.tsx` and `app/phoneRoutes.tsx` out of `App.tsx`: four tabs, `/schedules`. Tests: T.16,
-      T.19.
-- [ ] P4.2 `features/projects/ProjectSearch.tsx`; `/search` focuses it. Tests: T.17.
-- [ ] P4.3 The Overview on the phone; `/library` moved. Tests: T.18.
-- [ ] P4.4 Machines with Agents and Credentials rows at phone width; the Settings rows removed. Tests: T.19.
-- [ ] P4.5 Docs: `apps.md` (Web app), design system `03_layout_and_elements.md` (the web under 700 px). Tests: none,
-      docs.
+- [x] P4.1 `app/PhoneTabs.tsx` and `app/phoneRoutes.tsx` out of `App.tsx`: four tabs, `/schedules`. Tests: T.16,
+      T.19. 2026-12-11: Projects, Inbox (its count), Schedules, Machines, no Search button; the tab paths in
+      `lib/router.ts` (`tabPaths`); `/schedules` is the agenda; `App.tsx` 359 to 320 lines.
+- [x] P4.2 `features/projects/ProjectSearch.tsx`; `/search` focuses it. Tests: T.17. 2026-12-11: projects by name,
+      threads by title or goal; the `search` feature folded into it; no project token or file hits (README, Changed in
+      the build).
+- [x] P4.3 The Overview on the phone; `/library` moved. Tests: T.18. 2026-12-11: `Overview.tsx` moved to `app/`, with
+      Back, "Overview", the plus (New thread, Add File, New Schedule) and the tabs under them; P1's Threads plus and
+      P3's Files-header Add File moved onto it; `/library` opens Projects on a phone (wide stays until P5).
+- [x] P4.4 Machines with Agents and Credentials rows at phone width; the Settings rows removed. Tests: T.19.
+      2026-12-11: `features/machines/PhoneRows.tsx` (harnesses; keys and how many ask), a Machines label over the
+      tiles; Agents and Credentials go Back to Machines.
+- [x] P4.5 Docs: `apps.md` (Web app), design system `03_layout_and_elements.md` (the web under 700 px). Tests: none,
+      docs. 2026-12-11: both rewritten for the four tabs; `apps.md` Files and the Overview's plus updated.
 
 ## P5: the rest
 

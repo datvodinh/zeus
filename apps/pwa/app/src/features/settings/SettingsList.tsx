@@ -5,8 +5,7 @@ import { Grp } from "../../components/form/Grp.tsx";
 import { MCell } from "../../components/form/MCell.tsx";
 import { Popup } from "../../components/form/Popup.tsx";
 import { useAuth } from "../../hooks/useAuth.ts";
-import { useClient, useLoad, useView } from "../../hooks/useClient.ts";
-import { useWideWindow } from "../../hooks/useWide.ts";
+import { useClient, useLoad } from "../../hooks/useClient.ts";
 import { navigate } from "../../lib/router.ts";
 import { toast } from "../../lib/toast.ts";
 import { Appearance } from "./Appearance.tsx";
@@ -14,20 +13,13 @@ import { quiet, quietLabel } from "./options.ts";
 
 const chev = <Icon name="chevR" size="s" />;
 
-/**
- * Settings as one list (the iPhone's Account page and the Mac's Settings window, design system 8): you and Backup,
- * Appearance, Questions, Notifications, then General, Usage and Advanced, and Sign Out. On a phone the Machines,
- * Agents and Credentials rows are here too; on the Mac they are in the sidebar.
- */
+/** Settings as one list (the iPhone's Account page, the Mac's Settings window): you and Backup, Appearance,
+ * Questions, Notifications, General, Usage, Advanced, Sign Out. Machines, Agents and Credentials live on Machines. */
 export function SettingsList() {
   const c = useClient();
   const { auth } = useAuth();
-  const wide = useWideWindow();
   const settings = useLoad((c) => c.call("settingsGet", {}, "settings"), []);
   const backup = useLoad((c) => c.call("backupList", {}, "backups"), []);
-  const agents = useLoad((c) => c.call("agentList", {}, "agents"), []);
-  const creds = useLoad((c) => c.call("credentialList", {}, "credentials"), []);
-  const fleet = useView(["fleet"], (c) => c.core.fleet());
   const s = settings.data;
   const save = async (patch: Partial<Settings>) => {
     if (!s) return;
@@ -67,28 +59,6 @@ export function SettingsList() {
         />
       </div>
       <Appearance />
-      {!wide && (
-        <Grp>
-          <MCell
-            label="Machines"
-            value={String(fleet.machines.filter((m) => m.status === "approved").length)}
-            onClick={() => navigate("/machines")}
-            testId="go-machines"
-          />
-          <MCell
-            label="Agents"
-            value={String(agents.data?.agents.length ?? 0)}
-            onClick={() => navigate("/machines/agents")}
-            testId="go-agents"
-          />
-          <MCell
-            label="Credentials"
-            value={String(creds.data?.credentials.length ?? 0)}
-            onClick={() => navigate("/machines/credentials")}
-            testId="go-credentials"
-          />
-        </Grp>
-      )}
       {s && (
         <>
           <Grp head="Questions">

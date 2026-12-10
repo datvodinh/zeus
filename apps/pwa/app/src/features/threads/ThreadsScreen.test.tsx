@@ -1,4 +1,4 @@
-import { screen, within } from "@testing-library/react";
+import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, expect, test, vi } from "vitest";
 import { FakeClient } from "../../test/fakeClient.ts";
@@ -166,25 +166,13 @@ test("a row shows the time today, the weekday within a week, the date before, an
   ]);
 });
 
-test("a row opens its thread, the tabs switch to Schedules and Close returns to the chat", async () => {
+test("a row opens its thread; the page has no bar of its own (the Overview draws it)", async () => {
   const user = userEvent.setup();
   show({ threads: [threadVm({ id: "t9", title: "Open me" })] });
+  expect(screen.queryByRole("tablist")).toBeNull();
+  expect(screen.queryByRole("button", { name: "New thread" })).toBeNull();
   await user.click(screen.getByRole("button", { name: /Open me/ }));
   expect(location.pathname).toBe("/t/t9");
-  await user.click(screen.getByRole("tab", { name: "Schedules" }));
-  expect(location.pathname).toBe("/p/p1/schedules");
-  expect(
-    within(screen.getByRole("tablist")).getByRole("tab", { name: "Threads" }).getAttribute("aria-selected"),
-  ).toBe("true");
-  await user.click(screen.getByRole("button", { name: "Close" }));
-  expect(location.pathname).toBe("/p/p1");
-});
-
-test("on a phone the plus opens the empty New thread page", async () => {
-  const user = userEvent.setup();
-  show({});
-  await user.click(screen.getByRole("button", { name: "New thread" }));
-  expect(location.pathname).toBe("/p/p1/threads/new");
 });
 
 test("the list follows the chat stream", async () => {

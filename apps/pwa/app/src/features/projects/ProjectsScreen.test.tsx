@@ -81,3 +81,13 @@ test("a card opens its project; the bar opens Settings and New Project", async (
   await userEvent.click(screen.getByTestId("new-project-phone"));
   expect(onNewProject).toHaveBeenCalledTimes(1);
 });
+
+test("the search field sits under the title; typing swaps the cards for what matches; search focuses it", async () => {
+  const client = new FakeClient();
+  renderScreen(<ProjectsScreen onNewProject={() => {}} search />, { client, projects });
+  const field = screen.getByRole("textbox", { name: "Search" });
+  expect(document.activeElement).toBe(field);
+  await userEvent.type(field, "bill");
+  expect(screen.queryAllByTestId("project-card")).toHaveLength(0);
+  expect(screen.getAllByTestId("search-project").map((x) => x.textContent)).toEqual(["Billing"]);
+});

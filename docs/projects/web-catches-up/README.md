@@ -4,8 +4,10 @@
 > following its tab, and the empty New thread page on Mac and phone widths. P2 (screens) built: the step count on
 > rows, a machine's Screen grid, a desktop's page, Control at both widths and the real-screen switches with step-up;
 > its CI run waits for the push. P3 (files) built: the Files tab's lists, the viewer and its sheets, Recently
-> Deleted, search, Add File and the composer's uploads; its CI run waits for the push. P4 and P5 not started. H1 and
-> most of H2 closed by `c214d1f5` (PR 216); H3 closed by P1; H4 and H5 closed by P2; H6 closed by P3.
+> Deleted, search, Add File and the composer's uploads; its CI run waits for the push. P4 (the phone tab bar) built:
+> the iPhone's four tabs, search on Projects, the Overview pushed from the chat with the Library in Files, the agenda
+> at `/schedules`, Agents and Credentials on Machines; its CI run waits for the push. P5 not started. H1 and most of
+> H2 closed by `c214d1f5` (PR 216); H3 closed by P1; H4 and H5 closed by P2; H6 closed by P3; H9 closed by P4.
 > Scope: `apps/pwa/app`, `apps/pwa/packages/ui`, `apps/pwa/packages/client`, `apps/pwa/desktop/src-tauri`; no
 > contract change (the wire already carries everything); no migration.
 > Plan: [plan.md](plan.md). State: [coding](coding-checklist.md), [tests](test-checklist.md),
@@ -209,8 +211,8 @@ flowchart LR
 
 - P1, 2026-12-11: New Thread sits before Details in the thread's menu, as `ThreadMore.swift` draws it (the design
   said after). Runs on is the web's `Popup` (as New Schedule's Runs on), not `Segmented`. The Overview's plus has no
-  Files action until P3's Add File. The phone's Threads page carries the same plus, since the phone Overview comes in
-  P4. The model capsule reads "Automatic" before a pick, as the Apple capsule does, and opens on the first agent.
+  Files action until P3's Add File. The phone's Threads page carried the same plus until P4's phone Overview took
+  it. The model capsule reads "Automatic" before a pick, as the Apple capsule does, and opens on the first agent.
   `@app/ui`'s `Composer` keeps the words when a send is refused, so the New thread page keeps what you wrote. To keep
   `App.tsx` and `ThreadScreen.tsx` shrinking, the phone routes moved to `app/phoneRoutes.tsx` (P4.1 names that file)
   and Details to `features/thread/Details.tsx`.
@@ -229,11 +231,21 @@ flowchart LR
   another. The viewer opens from anywhere through `lib/fileOpen.ts`, drawn by `app/Hosts.tsx`. The folder you are in
   is the tab's own state, not an address. Search opens in place in the Files tab, not as a separate page; Rename is a
   sheet (`RenameSheet.tsx`). A PDF shows in an `<embed>` of the downloaded bytes, not a frame. On a phone Add File
-  sits in the Files header, since the phone Overview comes in P4. `SwipeDelete` gained an `action` (Restore), and
-  `Composer` gained `plus`, `tray` and `ready` (Send with only files). Send with a failed upload in the tray is refused
+  sat in the Files header until P4's phone Overview took it as its plus. `SwipeDelete` gained an `action` (Restore),
+  and `Composer` gained `plus`, `tray` and `ready` (Send with only files). Send with a failed upload in the tray is refused
   at once and keeps the words, where the iPhone would wait. The tray has no Download; the viewer's More has it.
   Search with the project token backspaced sends `files.search` with no project, but the broker answers only from its
   own projects, so projects on computers find nothing (`gaps.md`, Search across every project).
+- P4, 2026-12-11: the tab bar's paths live in `lib/router.ts` (`tabPaths`), which already kept them for the tab
+  motion. `Overview.tsx` moved from `app/mac/` to `app/`, since both widths draw it; on a phone its tabs sit under the
+  nav row, and a tab of the Overview draws no bar of its own at any width (`Tbar`), so the Threads page's Close and the
+  Threads/Schedules control (`components/chrome/PhoneTabs.tsx`) went. Projects' search finds projects by name and
+  threads by title or goal; messages and files, which the iPhone's search also lists, wait for P5's palette (the
+  same hits), and Files' search stays in place in the Files tab (P3), so the Projects field has no project token. The
+  `search` feature folded into `features/projects/ProjectSearch.tsx`. On a wide window `/library` still opens the
+  every-project Library in the main column until P5 moves it with the palette; on a phone it opens Projects. The
+  phone's `/p/<id>/files`, `/artifacts`, `/artifacts/files`, `/artifacts/assets` and `/library` open the Overview's
+  Files tab, as on the wide window. The routing rows of T.18 are in `phoneRoutes.test.tsx`, not `routes.test.tsx`.
 
 ## Questions
 

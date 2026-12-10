@@ -151,7 +151,8 @@ describe("signed in on a phone", () => {
 
   test.each([
     ["/inbox", "inbox-list"],
-    ["/search", "search"],
+    ["/search", "project-search"],
+    ["/schedules", "agenda"],
     ["/settings", "settings-phone"],
     ["/settings/advanced", "settings-advanced"],
     ["/machines/agents", "settings-agents"],
@@ -163,7 +164,7 @@ describe("signed in on a phone", () => {
     expect(await screen.findByTestId(testId)).toBeTruthy();
   });
 
-  test("the tab bar is on top-level pages only, and its tabs navigate", async () => {
+  test("the tab bar is on top-level pages only, and its four tabs navigate", async () => {
     start({ path: "/p/p1/artifacts/files" });
     await screen.findByTestId("files-list");
     expect(screen.queryByRole("button", { name: "Inbox" })).toBeNull();
@@ -171,10 +172,19 @@ describe("signed in on a phone", () => {
     await userEvent.click(await screen.findByRole("button", { name: "Inbox" }));
     expect(location.pathname).toBe("/inbox");
     expect(screen.getByRole("button", { name: "Inbox" }).className).toContain("on");
-    await userEvent.click(screen.getByRole("button", { name: "Library" }));
-    expect(location.pathname).toBe("/library");
-    await userEvent.click(screen.getByRole("button", { name: "Search" }));
-    expect(location.pathname).toBe("/search");
+    await userEvent.click(screen.getByRole("button", { name: "Schedules" }));
+    expect(location.pathname).toBe("/schedules");
+    await userEvent.click(screen.getByRole("button", { name: "Machines" }));
+    expect(location.pathname).toBe("/machines");
+    expect(await screen.findByTestId("open-agents")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Library" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Search" })).toBeNull();
+  });
+
+  test("/library has no page on a phone: it opens Projects (the Library is each project's Files tab)", async () => {
+    start({ path: "/library" });
+    expect(await screen.findByTestId("projects")).toBeTruthy();
+    await waitFor(() => expect(location.pathname).toBe("/"));
   });
 
   test("the Inbox tab counts a step and its confirmation once, with sign-ins and questions", async () => {

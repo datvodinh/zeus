@@ -132,7 +132,7 @@ test("a run's page shows its log; Run Again sends run_now and returns to the sch
 test("New Schedule opens the sheet; saving closes it, reloads the list and opens the new schedule", async () => {
   const user = userEvent.setup();
   const c = client().on("scheduleSet", () => ({ case: "schedule", value: schedule({ id: "s9" }) }));
-  renderScreen(<SchedulesScreen project="p1" />, { client: c });
+  renderScreen(<SchedulesScreen project="p1" />, { client: c, wide: true });
   await rows();
   await user.click(screen.getByTestId("new-schedule"));
   await user.type(screen.getByLabelText("Name"), "Fresh");

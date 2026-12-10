@@ -1,7 +1,6 @@
 import { type AuthState, authState, Client } from "@app/client";
-import { Icon, Toast } from "@app/ui";
+import { Toast } from "@app/ui";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { useInboxCount } from "../features/inbox/index.ts";
 import {
   AddPasskeyStep,
   ConnectScreen,
@@ -20,11 +19,12 @@ import { ClientContext, useClient, useConnection, useLoad } from "../hooks/useCl
 import { useEdgeBack } from "../hooks/useEdgeBack.ts";
 import { ProjectsContext, useProjects } from "../hooks/useProjects.ts";
 import { useWideWindow as useWide } from "../hooks/useWide.ts";
-import { navigate, usePath } from "../lib/router.ts";
+import { navigate, tabPaths, usePath } from "../lib/router.ts";
 import { useToast } from "../lib/toast.ts";
 import { Hosts } from "./Hosts.tsx";
 import { MacShell } from "./mac/MacShell.tsx";
 import { movedTo } from "./mac/routes.tsx";
+import { PhoneTabs } from "./PhoneTabs.tsx";
 import { phoneRoute } from "./phoneRoutes.tsx";
 
 // One-time values from the URL fragment: #setup=<token> (claim link), #recover=<token> (owner link),
@@ -273,8 +273,9 @@ function Shell() {
     if (path === "/" && wide && last) navigate(`/p/${last.id}`, true);
   }, [path, wide, projects]);
 
-  // An address from before the sections were renamed opens the page it named.
-  const moved = movedTo(path);
+  // An address from before the sections were renamed opens the page it named; the phone has no Library page, its
+  // Library is each project's Files tab.
+  const moved = movedTo(path) ?? (!wide && path === "/library" ? "/" : undefined);
   useEffect(() => {
     if (moved) navigate(moved, true);
   }, [moved]);
@@ -311,49 +312,9 @@ function Shell() {
         )}
         {r}
       </main>
-      <TabBar path={path} />
+      <PhoneTabs path={path} />
       {sheet}
       <Hosts />
-    </div>
-  );
-}
-
-/** The phone tab bar shows on the top-level screens only (as on the iPhone boards). */
-const tabPaths = new Set(["/", "/inbox", "/library", "/settings", "/machines", "/search"]);
-
-function TabBar({ path }: { path: string }) {
-  if (!tabPaths.has(path)) return null;
-  return <Tabs path={path} />;
-}
-
-function tab(to: string, icon: "chat" | "inbox" | "doc", label: string, on: boolean, b?: number) {
-  return (
-    <button type="button" className={`tab ${on ? "on" : ""}`} onClick={() => navigate(to)} aria-label={label}>
-      <Icon name={icon} />
-      {label}
-      {b ? (
-        <span className="badge" data-testid={`${icon}-badge`}>
-          {b}
-        </span>
-      ) : null}
-    </button>
-  );
-}
-
-function Tabs({ path }: { path: string }) {
-  const badge = useInboxCount();
-  const inboxOn = path.startsWith("/inbox");
-  const libOn = path.endsWith("/library");
-  return (
-    <div className="tabsbar">
-      <div className="tabs glass">
-        {tab("/", "chat", "Projects", !inboxOn && !libOn)}
-        {tab("/inbox", "inbox", "Inbox", inboxOn, badge)}
-        {tab("/library", "doc", "Library", libOn)}
-      </div>
-      <button type="button" className="tsearch glass" aria-label="Search" onClick={() => navigate("/search")}>
-        <Icon name="search" />
-      </button>
     </div>
   );
 }

@@ -80,7 +80,7 @@ test("on the phone the list has no detail, and a row opens the credential by its
   expect(screen.queryByTestId("credential-detail")).toBeNull();
   expect(screen.getByTestId("title").textContent).toBe("Credentials");
   await user.click(screen.getByRole("button", { name: "Back" }));
-  expect(location.pathname).toBe("/settings");
+  expect(location.pathname).toBe("/machines");
 });
 
 test("on the phone a selected credential is titled by its name, shows its detail, and Back returns to the list", async () => {

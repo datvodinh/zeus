@@ -55,10 +55,10 @@ test("the search button opens search, and Cancel comes back to the list", async 
   await screen.findByTestId("file-folder");
 });
 
-test("Add File sits beside search on a phone; the Overview's plus carries it when wide", async () => {
+test("the Files header has no Add File: the Overview's plus carries it at every width", async () => {
   renderScreen(<FilesScreen project="p1" />, { client: client() });
   await screen.findByTestId("file-folder");
-  expect(screen.getByTestId("add-file")).toBeTruthy();
+  expect(screen.queryByTestId("add-file")).toBeNull();
 });
 
 test("only an approved, online worker with an editor is offered for VS Code", async () => {

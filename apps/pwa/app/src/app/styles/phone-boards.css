@@ -183,3 +183,25 @@
     width: 220px;
   }
 }
+
+/* ---------- Projects' search field, always under the title (iPhone searchable, navigationBarDrawer) ---------- */
+.psearch {
+  gap: 8px;
+  height: 40px;
+  border-radius: 20px;
+  background: var(--fill3);
+  padding: 0 12px;
+  color: var(--l2);
+}
+.psearch input {
+  flex: 1;
+  min-width: 0;
+  font-size: 17px;
+  color: var(--l1);
+  outline: none;
+}
+.psearch button {
+  display: grid;
+  place-items: center;
+  color: var(--l2);
+}

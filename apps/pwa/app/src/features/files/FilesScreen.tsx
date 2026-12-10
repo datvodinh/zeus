@@ -7,9 +7,7 @@ import { Back } from "../../components/chrome/Back.tsx";
 import { Tbar } from "../../components/chrome/Tbar.tsx";
 import { EditorFrame } from "../../components/editor/EditorFrame.tsx";
 import { folder, parent } from "../../components/files/words.ts";
-import { AddFile } from "../../components/upload/AddFile.tsx";
 import { useLoad } from "../../hooks/useClient.ts";
-import { usePlace } from "../../hooks/usePlace.ts";
 import { useProjects } from "../../hooks/useProjects.ts";
 import { useWide } from "../../hooks/useWide.ts";
 import { FileSearch } from "./FileSearch.tsx";
@@ -18,8 +16,6 @@ import { Trash } from "./Trash.tsx";
 
 export function FilesScreen({ project }: { project: string }) {
   const wide = useWide();
-  // In the Overview its own plus is Add File.
-  const embedded = usePlace() === "embedded";
   const { projects } = useProjects();
   const p = projects.find((x) => x.id === project);
   // The folder shown: "" is the root, ".trash" Recently Deleted, otherwise its path.
@@ -88,7 +84,6 @@ export function FilesScreen({ project }: { project: string }) {
                   <Icon name="search" size="s" />
                 </button>
               )}
-              {!embedded && !dir && <AddFile project={project} />}
             </div>
             {dir === ".trash" ? (
               <Trash project={project} />

@@ -200,7 +200,7 @@ latest message (`project.list {archived: true}` lists the archived ones), and th
   components generated against `design/components.json`). `@app/ui` never imports `@app/client`
   (Oxlint rule).
 - `apps/pwa/app/src/features/<name>/` (one screen, detail or sheet per file): onboarding, projects, chat, threads, thread, inbox, library, schedules, machines,
-  credentials, settings, search, files, git.
+  credentials, settings, files, git.
 - **The wide window is the Mac app's window** (`app/mac/`, owner's choice 2026-12-07: "exact Mac copy"). At 700 px
   and wider the web draws the Mac's three columns: the sidebar (306, `MacSidebar.tsx`), the main column and the pane
   (450, `MacShell.tsx`). The sidebar has New Project (the plus at its top), the search capsule (⌘K opens the palette,
@@ -215,8 +215,15 @@ latest message (`project.list {archived: true}` lists the archived ones), and th
   Inbox, Schedules (the agenda), Machines (Machines, Agents and Credentials tabs, `MachinesPage.tsx`) and the Library
   (at `/library`, which no sidebar row or palette entry opens) open in the main column. Settings opens over the app (558 × 640) as one list: you and Backup, Appearance, Questions, Notifications, then General, Usage and Advanced, which the Mac's Settings window does not have, and Sign Out (`features/settings/SettingsList.tsx`). A sheet (New Schedule, Add a Machine, Add a Credential) covers the whole window, wherever the page that opens it sits. Old
   addresses (`/workers`, `/connections`, `/credentials`, `/settings/agents`, `/p/<id>/artifacts`, `/p/<id>/library`)
-  open the page they named (`movedTo`, `useMacRoute` in `app/mac/routes.tsx`). Under 700 px the web has its own tab bar: Projects, Inbox and Library, with Search beside it;
-  Machines, Agents and Credentials are rows in Settings, and Schedules has no page at that width. A page inside the pane or the Overview draws its iPhone layout (`usePlace`, `useWide`).
+  open the page they named (`movedTo`, `useMacRoute` in `app/mac/routes.tsx`). Under 700 px the web copies the iPhone (`app/PhoneTabs.tsx`,
+  `app/phoneRoutes.tsx`): the floating glass tab bar has Projects, Inbox (with its count), Schedules (the agenda, at
+  `/schedules`) and Machines, with no Search button. Search is the Projects page's field, always under its title
+  (`features/projects/ProjectSearch.tsx`: projects by name, threads by title or goal); `/search` opens it focused. The
+  chat's threads button pushes the project's Overview, the same `app/Overview.tsx` as the pane, with Back, "Overview",
+  the plus that follows the tab (New thread, Add File, New Schedule) and the segmented control; its Files tab holds the
+  Library, and `/library` opens the Projects list. Machines opens with Agents and Credentials as rows that push their
+  pages, then a Machines label over the tiles; Settings has no Machines, Agents or Credentials rows. A page inside the
+  pane or the Overview draws its iPhone layout (`usePlace`, `useWide`).
 - **The chat** (`features/chat/`, `feed/`): your message is the accent bubble; the coordinator's words have no header;
   a thread's post hangs under a curved connector with the thread's title and time (`feed/Connector.tsx`), one per run
   of posts; a thread the coordinator starts is one connector line, which reads "asks" while its question is open;
@@ -241,8 +248,8 @@ latest message (`project.list {archived: true}` lists the archived ones), and th
   from the goal's first sentence until you edit it, and Runs on (Coordinator picks, or an approved computer); Start
   sends `thread.spawn` with `from_thread` and opens the new thread, and a refusal stays on the sheet in the broker's
   words.
-- **The Overview's plus** (`app/mac/Overview.tsx`) follows its tab: New thread on Threads, New Schedule on Schedules,
-  Add File on Files. At phone width the Threads page has the same plus. New thread opens the empty thread page at
+- **The Overview's plus** (`app/Overview.tsx`) follows its tab: New thread on Threads, New Schedule on Schedules,
+  Add File on Files; at phone width the pushed Overview has the same plus. New thread opens the empty thread page at
   `/p/<id>/threads/new` (`NewThreadPage.tsx`, copied from the Apple apps'): Back, the capsule "New thread", the strip
   waiting for a computer, and the "Message thread" box focused with the model capsule ("Automatic" until you pick).
   The first message sends `thread.spawn` with the project, and the thread's page replaces the empty one; Back with
@@ -320,8 +327,8 @@ latest message (`project.list {archived: true}` lists the archived ones), and th
   More has Versions, Rename, Move, Download and Delete (with Undo); a conflict copy offers Delete Copy and Use This
   One; Ask in Chat puts the file on the composer. Recently Deleted restores by swipe at phone width or the hold and
   right-click menu (Restore, Delete Now), with the days left. Search sits in the tab with the project as a token
-  (backspace it to search every project): File names and Inside files. Add File (the Overview's plus on Files, the
-  tab's header on a phone) uploads with the browser's picker. Under the files, the project's Library: what its
+  (backspace it to search every project): File names and Inside files. Add File (the Overview's plus on Files, at
+  every width) uploads with the browser's picker. Under the files, the project's Library: what its
   threads made, with All, Files and PRs and a search field.
 - **Attachments** (`components/upload/`): the composer's plus offers Upload File and Project Files, and files dropped
   on the chat upload too. Uploads start at once; the tray over the composer shows a ring on each and a red × that

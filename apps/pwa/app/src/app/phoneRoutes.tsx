@@ -1,20 +1,17 @@
 import { ChatScreen } from "../features/chat/index.ts";
 import { CredentialsScreen } from "../features/credentials/index.ts";
 import { ControlPage, DesktopGrid, DesktopPage } from "../features/desktops/index.ts";
-import { FilesScreen } from "../features/files/index.ts";
 import { GettingStarted } from "../features/getting-started/index.ts";
 import { ChangePage, DiffPage } from "../features/git/index.ts";
 import { InboxScreen } from "../features/inbox/index.ts";
-import { LibraryScreen } from "../features/library/index.ts";
 import { MachineEditorScreen, MachinesScreen } from "../features/machines/index.ts";
 import { CoordinatorScreen, ProjectsScreen } from "../features/projects/index.ts";
-import { SchedulesScreen } from "../features/schedules/index.ts";
-import { SearchScreen } from "../features/search/index.ts";
+import { AgendaScreen, SchedulesScreen } from "../features/schedules/index.ts";
 import { AgentsScreen, SettingsScreen } from "../features/settings/index.ts";
 import { NewThreadPage, ThreadScreen } from "../features/thread/index.ts";
-import { ThreadsScreen } from "../features/threads/index.ts";
 import { match } from "../lib/router.ts";
 import { gitRoute } from "./gitRoute.ts";
+import { Overview, type OverviewTab } from "./Overview.tsx";
 
 /** The phone's pages (the iPhone layout under 700 wide). */
 export function phoneRoute(path: string, onNewProject: () => void) {
@@ -22,24 +19,21 @@ export function phoneRoute(path: string, onNewProject: () => void) {
   const g = gitRoute(path);
   if (g) return g.path ? <DiffPage place={g.place} path={g.path} /> : <ChangePage place={g.place} />;
   if ((m = match("/p/:project", path))) return <ChatScreen key={m.project} project={m.project as string} />;
+  const ov = overviewOf(path);
+  if (ov) return <Overview key={ov.project} project={ov.project} tab={ov.tab} />;
   if ((m = match("/p/:project/coordinator", path)))
     return <CoordinatorScreen project={m.project as string} />;
-  if ((m = match("/p/:project/threads", path))) return <ThreadsScreen project={m.project as string} />;
   if ((m = match("/p/:project/threads/new", path)))
     return <NewThreadPage key={m.project} project={m.project as string} />;
-  if ((m = match("/p/:project/schedules", path))) return <SchedulesScreen project={m.project as string} />;
   if ((m = match("/p/:project/schedules/:id", path)))
     return <SchedulesScreen project={m.project as string} id={m.id} />;
   if ((m = match("/p/:project/schedules/:id/runs/:run", path)))
     return <SchedulesScreen project={m.project as string} id={m.id} run={m.run} />;
-  if ((m = match("/p/:project/artifacts/assets", path))) return <LibraryScreen project={m.project} />;
-  if ((m = match("/p/:project/artifacts/files", path)))
-    return <FilesScreen key={m.project} project={m.project as string} />;
-  if ((m = match("/library", path))) return <LibraryScreen />;
   if ((m = match("/t/:thread", path))) return <ThreadScreen key={m.thread} id={m.thread as string} />;
   if ((m = match("/t/:thread/takeover", path))) return <ControlPage key={m.thread} thread={m.thread} />;
   if ((m = match("/inbox", path))) return <InboxScreen />;
   if ((m = match("/inbox/:id", path))) return <InboxScreen id={m.id} />;
+  if (path === "/schedules") return <AgendaScreen />;
   if ((m = match("/machines", path))) return <MachinesScreen />;
   if ((m = match("/machines/new", path))) return <MachinesScreen key="new" adding />;
   if ((m = match("/machines/agents", path))) return <AgentsScreen />;
@@ -56,6 +50,28 @@ export function phoneRoute(path: string, onNewProject: () => void) {
   if ((m = match("/settings", path))) return <SettingsScreen />;
   if ((m = match("/settings/:tab", path))) return <SettingsScreen tab={m.tab} />;
   if ((m = match("/settings/:tab/:id", path))) return <SettingsScreen tab={m.tab} id={m.id} />;
-  if ((m = match("/search", path))) return <SearchScreen />;
-  return <ProjectsScreen onNewProject={onNewProject} head={<GettingStarted onNewProject={onNewProject} />} />;
+  return (
+    <ProjectsScreen
+      onNewProject={onNewProject}
+      head={<GettingStarted onNewProject={onNewProject} />}
+      search={path === "/search"}
+    />
+  );
+}
+
+/** The Overview's tab an address names; a project's old Artifacts and Library addresses open Files, as wide. */
+function overviewOf(path: string): { project: string; tab: OverviewTab } | undefined {
+  for (const sub of [
+    "threads",
+    "schedules",
+    "files",
+    "artifacts",
+    "artifacts/files",
+    "artifacts/assets",
+    "library",
+  ]) {
+    const project = match(`/p/:project/${sub}`, path)?.project;
+    if (project) return { project, tab: sub === "threads" || sub === "schedules" ? sub : "files" };
+  }
+  return undefined;
 }

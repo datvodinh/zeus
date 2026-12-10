@@ -1,13 +1,13 @@
-import { screen } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import { expect, test } from "vitest";
 import { FakeClient } from "../test/fakeClient.ts";
-import { renderScreen } from "../test/render.tsx";
+import { renderScreen, wrapper } from "../test/render.tsx";
 import { phoneRoute } from "./phoneRoutes.tsx";
 
 const show = (path: string) =>
-  renderScreen(
+  render(
     phoneRoute(path, () => {}),
-    { client: new FakeClient() },
+    { wrapper: wrapper({ client: new FakeClient() }).Wrap },
   );
 
 test("/p/:project/threads/new is the empty New thread page", () => {
@@ -16,10 +16,52 @@ test("/p/:project/threads/new is the empty New thread page", () => {
   expect(screen.getByTestId("thread-capsule").textContent).toBe("New thread");
 });
 
-test("/p/:project/threads is the project's threads", () => {
+test("/p/:project/threads is the Overview pushed over the chat, on Threads, with its plus", () => {
   show("/p/p1/threads");
+  expect(screen.getByTestId("overview")).toBeTruthy();
+  expect(screen.getByTestId("title").textContent).toBe("Overview");
+  expect(screen.getByTestId("overview-threads").getAttribute("aria-selected")).toBe("true");
   expect(screen.getByRole("button", { name: "New thread" })).toBeTruthy();
   expect(screen.queryByTestId("new-thread-page")).toBeNull();
+});
+
+test.each([
+  ["/p/p1/files", "files"],
+  ["/p/p1/artifacts", "files"],
+  ["/p/p1/artifacts/files", "files"],
+  ["/p/p1/artifacts/assets", "files"],
+  ["/p/p1/library", "files"],
+  ["/p/p1/schedules", "schedules"],
+])("%s is the Overview on %s", (path, tab) => {
+  show(path);
+  expect(screen.getByTestId(`overview-${tab}`).getAttribute("aria-selected")).toBe("true");
+});
+
+test("the Overview's Files holds the Library, and its plus is Add File", () => {
+  show("/p/p1/files");
+  expect(screen.getByTestId("library-grid")).toBeTruthy();
+  expect(screen.getAllByTestId("add-file")).toHaveLength(1);
+});
+
+test("/schedules is the agenda of every project", () => {
+  show("/schedules");
+  expect(screen.getByTestId("title").textContent).toBe("Schedules");
+  expect(screen.getByRole("button", { name: "New Schedule" })).toBeTruthy();
+});
+
+test("/search is Projects with its field focused; / is Projects with the field there, not focused", () => {
+  const view = show("/search");
+  expect(screen.getByTestId("projects")).toBeTruthy();
+  expect(document.activeElement).toBe(screen.getByRole("textbox", { name: "Search" }));
+  view.unmount();
+  show("/");
+  expect(document.activeElement).not.toBe(screen.getByRole("textbox", { name: "Search" }));
+});
+
+test("/machines opens with the Agents and Credentials rows", () => {
+  show("/machines");
+  expect(screen.getByTestId("open-agents")).toBeTruthy();
+  expect(screen.getByTestId("open-credentials")).toBeTruthy();
 });
 
 test("/machines/:id/desktops/:desktop is the desktop's page, and /control under it the Control view", () => {

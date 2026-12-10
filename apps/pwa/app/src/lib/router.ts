@@ -3,8 +3,9 @@ import { flushSync } from "react-dom";
 
 const routeListeners = new Set<() => void>();
 
-/** The tab bar's own pages: moving between them has no motion, as on the iPhone. */
-const tabs = new Set(["/", "/inbox", "/library", "/settings", "/machines", "/search"]);
+/** The phone tab bar's own pages (`/search` is Projects with its field focused): moving between them has no motion,
+ * as on the iPhone. */
+export const tabPaths: ReadonlySet<string> = new Set(["/", "/search", "/inbox", "/schedules", "/machines"]);
 
 function tell() {
   for (const f of routeListeners) f();
@@ -12,7 +13,7 @@ function tell() {
 
 /** Shows the new page with the move's motion (motion.css): a push slides in, a pop slides back. */
 function swap(dir: "push" | "pop", from: string, to: string) {
-  if (!("startViewTransition" in document) || (tabs.has(from) && tabs.has(to))) return tell();
+  if (!("startViewTransition" in document) || (tabPaths.has(from) && tabPaths.has(to))) return tell();
   document.documentElement.dataset.nav = dir;
   document.startViewTransition(() => flushSync(tell));
 }

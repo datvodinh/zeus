@@ -3,7 +3,7 @@ import { usePlace } from "../../hooks/usePlace.ts";
 import { useWideWindow } from "../../hooks/useWide.ts";
 
 /** The toolbar: on a phone the iPhone's nav row, title centered; wide, the Mac's 52 tall toolbar line; in the pane the
- * same row at the pane's width; embedded, nothing. */
+ * same row at the pane's width; embedded (a tab of the Overview, at any width), nothing. */
 export function Tbar({
   title,
   left,
@@ -17,7 +17,7 @@ export function Tbar({
 }) {
   const wide = useWideWindow();
   const place = usePlace();
-  if (wide && place === "embedded") return null;
+  if (place === "embedded") return null;
   if (!wide)
     return (
       <div className="nav pnav">

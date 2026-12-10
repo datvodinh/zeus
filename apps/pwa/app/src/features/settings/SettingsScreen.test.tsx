@@ -40,21 +40,20 @@ function show(props: { tab?: string; id?: string } = {}, opts: { client?: FakeCl
 }
 
 describe("the list on a phone", () => {
-  test("shows Backup's state and the counts of machines, agents and credentials", async () => {
-    show();
+  test("shows Backup's state, and no Machines, Agents or Credentials rows (the Machines tab holds them)", async () => {
+    const c = show();
     await waitFor(() => expect(screen.getByTestId("backup").textContent).toContain("On"));
-    expect(screen.getByTestId("go-machines").textContent).toBe("Machines1");
-    await waitFor(() => expect(screen.getByTestId("go-agents").textContent).toBe("Agents2"));
-    await waitFor(() => expect(screen.getByTestId("go-credentials").textContent).toBe("Credentials1"));
     expect(screen.getByTestId("title").textContent).toBe("Settings");
+    for (const row of ["go-machines", "go-agents", "go-credentials"])
+      expect(screen.queryByTestId(row)).toBeNull();
+    for (const label of ["Machines", "Agents", "Credentials"]) expect(screen.queryByText(label)).toBeNull();
+    expect(c.sentOf("agentList")).toEqual([]);
+    expect(c.sentOf("credentialList")).toEqual([]);
   });
 
   test.each([
     ["profile", "/settings/accounts"],
     ["backup", "/settings/backup"],
-    ["go-machines", "/machines"],
-    ["go-agents", "/machines/agents"],
-    ["go-credentials", "/machines/credentials"],
     ["ask-before", "/settings/approvals"],
     ["go-general", "/settings/general"],
     ["go-usage", "/settings/usage"],

@@ -1,4 +1,4 @@
-// Starting work at phone width: the Threads page's plus opens the empty New thread page.
+// Starting work at phone width: the Overview's plus on Threads opens the empty New thread page.
 import { coordinator, worker } from "../../support/scenarios.ts";
 import { expect, test } from "../../support/stack.ts";
 
@@ -12,6 +12,7 @@ test("the plus opens the empty New thread page; back leaves nothing; the first m
   await app.goto(`${broker.url}/p/${p}`);
   await app.getByTestId("open-threads").click();
   await expect(app).toHaveURL(new RegExp(`/p/${p}/threads$`));
+  await expect(app.getByTestId("title")).toHaveText("Overview");
   await expect(app.getByTestId("threads-empty")).toBeVisible();
 
   await app.getByRole("button", { name: "New thread" }).click();

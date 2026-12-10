@@ -10,11 +10,21 @@ import { ThreadFace } from "../../components/thread/ThreadFace.tsx";
 import { useClient, useView } from "../../hooks/useClient.ts";
 import { useProjects } from "../../hooks/useProjects.ts";
 import { navigate } from "../../lib/router.ts";
+import { ProjectSearch } from "./ProjectSearch.tsx";
 
 const day = 86_400_000;
 
-/** The phone's Projects; `head` is what the shell puts above the cards (Getting started). */
-export function ProjectsScreen({ onNewProject, head }: { onNewProject: () => void; head?: ReactNode }) {
+/** The phone's Projects; `head` is what the shell puts above the cards (Getting started), `search` focuses the
+ * search field under the title. */
+export function ProjectsScreen({
+  onNewProject,
+  head,
+  search,
+}: {
+  onNewProject: () => void;
+  head?: ReactNode;
+  search?: boolean;
+}) {
   const { projects } = useProjects();
   const threads = useView(
     projects.map((p) => `chat:${p.id}`),
@@ -30,28 +40,30 @@ export function ProjectsScreen({ onNewProject, head }: { onNewProject: () => voi
         right={<Gb icon="plus" label="New Project" onClick={onNewProject} testId="new-project-phone" />}
       />
       <div className="col vs" style={{ gap: 12, padding: "0 16px 120px" }} data-testid="projects">
-        {head}
-        {projects.map((p) => {
-          const ts = threads[p.id] ?? [];
-          const live = ts.filter((t) => t.state === "working");
-          const needs = ts.filter((t) => t.state === "needs_you").length;
-          const doneToday = ts.filter((t) => t.state === "done" && Date.now() - t.updatedMs < day).length;
-          const status =
-            [live.length && `${live.length} working`, needs && `${needs} needs you`]
-              .filter(Boolean)
-              .join(" · ") || (doneToday ? `${doneToday} done today` : "Idle");
-          return (
-            <Held key={p.id} p={p}>
-              <ProjectCard
-                name={p.name}
-                needsYou={needs}
-                status={status}
-                strip={live.slice(0, 3).map((t) => <ThreadFace key={t.id} thread={t} />)}
-                onClick={() => navigate(`/p/${p.id}`)}
-              />
-            </Held>
-          );
-        })}
+        <ProjectSearch focus={search}>
+          {head}
+          {projects.map((p) => {
+            const ts = threads[p.id] ?? [];
+            const live = ts.filter((t) => t.state === "working");
+            const needs = ts.filter((t) => t.state === "needs_you").length;
+            const doneToday = ts.filter((t) => t.state === "done" && Date.now() - t.updatedMs < day).length;
+            const status =
+              [live.length && `${live.length} working`, needs && `${needs} needs you`]
+                .filter(Boolean)
+                .join(" · ") || (doneToday ? `${doneToday} done today` : "Idle");
+            return (
+              <Held key={p.id} p={p}>
+                <ProjectCard
+                  name={p.name}
+                  needsYou={needs}
+                  status={status}
+                  strip={live.slice(0, 3).map((t) => <ThreadFace key={t.id} thread={t} />)}
+                  onClick={() => navigate(`/p/${p.id}`)}
+                />
+              </Held>
+            );
+          })}
+        </ProjectSearch>
       </div>
     </>
   );

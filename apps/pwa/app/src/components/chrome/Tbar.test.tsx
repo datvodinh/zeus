@@ -37,7 +37,7 @@ test("wide and embedded: no bar at all", () => {
   expect(screen.queryByRole("button")).toBeNull();
 });
 
-test("embedded on a phone still draws the phone's bar", () => {
+test("embedded on a phone (a tab of the phone's Overview) has no bar either", () => {
   renderScreen(bar, { place: "embedded" });
-  expect(screen.getByTestId("title")).toBeTruthy();
+  expect(screen.queryByTestId("title")).toBeNull();
 });

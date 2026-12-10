@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { expect, test } from "vitest";
 import { FakeClient } from "../../test/fakeClient.ts";
@@ -89,20 +89,66 @@ test("a card opens the computer's page", async () => {
   expect(location.pathname).toBe("/machines/m7");
 });
 
-test("on the phone the page has a centered title, Back to Settings and a plus that opens the sheet", async () => {
+test("on the phone the page is a tab: a centered title, no Back, and a plus that opens the sheet", async () => {
   const user = userEvent.setup();
   history.replaceState(null, "", "/machines");
   const c = renderScreen(<MachinesScreen />, { client: client() });
   expect(screen.getByTestId("title").className).toBe("t-hl");
   expect(screen.queryByLabelText("Search")).toBeNull();
+  expect(screen.queryByRole("button", { name: "Back" })).toBeNull();
+  expect(screen.queryByRole("button", { name: "Settings" })).toBeNull();
   await user.click(screen.getByTestId("add-machine"));
   expect((await screen.findByTestId("command")).textContent).toBe("curl x | sh -s tiger#1");
   expect(c.sentOf("setupCodeCreate")).toEqual([{ name: "", role: "computer" }]);
   await user.click(screen.getByTestId("sheet-close"));
   expect(screen.queryByTestId("add-machine-sheet")).toBeNull();
   expect(location.pathname).toBe("/machines");
-  await user.click(screen.getByRole("button", { name: "Settings" }));
-  expect(location.pathname).toBe("/settings");
+});
+
+test("on the phone Agents and Credentials are rows over a Machines label, as on the iPhone", async () => {
+  const user = userEvent.setup();
+  const c = client()
+    .on("agentList", () => ({
+      case: "agents",
+      value: {
+        agents: [
+          { id: "a1", harness: "claude-code" },
+          { id: "a2", harness: "codex" },
+          { id: "a3", harness: "claude-code" },
+        ],
+      },
+    }))
+    .on("credentialList", () => ({
+      case: "credentials",
+      value: { credentials: [{ name: "GH" }, { name: "AWS", askEachTime: true }] },
+    }));
+  renderScreen(<MachinesScreen />, { client: c });
+  await waitFor(() =>
+    expect(screen.getByTestId("open-agents").textContent).toBe("AgentsClaude Code · Codex"),
+  );
+  await waitFor(() =>
+    expect(screen.getByTestId("open-credentials").textContent).toBe("Credentials2 keys · 1 ask every use"),
+  );
+  expect(screen.getByTestId("machines-label").textContent).toBe("Machines");
+  await user.click(screen.getByTestId("open-agents"));
+  expect(location.pathname).toBe("/machines/agents");
+  await user.click(screen.getByTestId("open-credentials"));
+  expect(location.pathname).toBe("/machines/credentials");
+});
+
+test("one key reads as one key, and none as nothing", async () => {
+  const c = client().on("credentialList", () => ({
+    case: "credentials",
+    value: { credentials: [{ name: "GH" }] },
+  }));
+  renderScreen(<MachinesScreen />, { client: c });
+  await waitFor(() => expect(screen.getByTestId("open-credentials").textContent).toBe("Credentials1 key"));
+});
+
+test("wide (the Mac's Machines page has its own tabs) there are no Agents or Credentials rows", () => {
+  renderScreen(<MachinesScreen />, { client: client(), wide: true });
+  expect(screen.queryByTestId("open-agents")).toBeNull();
+  expect(screen.queryByTestId("machines-label")).toBeNull();
 });
 
 test("the wide window filters the grid by name, whatever the case", async () => {

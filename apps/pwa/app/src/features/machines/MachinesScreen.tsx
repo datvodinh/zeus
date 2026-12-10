@@ -8,12 +8,13 @@ import { SearchField } from "../../components/chrome/SearchField.tsx";
 import { Tbar } from "../../components/chrome/Tbar.tsx";
 import { useView } from "../../hooks/useClient.ts";
 import { usePress } from "../../hooks/usePress.ts";
-import { useWide } from "../../hooks/useWide.ts";
+import { useWide, useWideWindow } from "../../hooks/useWide.ts";
 import { navigate } from "../../lib/router.ts";
 import { AddMachineSheet } from "./AddMachineSheet.tsx";
 import { FaceOf } from "./FaceOf.tsx";
 import { MachineDetail } from "./MachineDetail.tsx";
 import { NodeDetail } from "./NodeDetail.tsx";
+import { PhoneRows } from "./PhoneRows.tsx";
 import { activityOf, useWorkByMachine } from "./useWorkByMachine.ts";
 
 // Machines: card grid, detail (live screen, access, leases), and the Add a Machine sheet.
@@ -42,6 +43,7 @@ export function MachinesScreen({
   // The Machines page's plus, outside this page.
   usePress(addPress, () => setAddState(true));
   const wide = useWide();
+  const phone = !useWideWindow();
   const list = fleet.machines.filter(
     (m) => m.status !== "revoked" && m.name.toLowerCase().includes(q.toLowerCase()),
   );
@@ -67,7 +69,6 @@ export function MachinesScreen({
       <>
         <Tbar
           title="Machines"
-          left={!wide && <Back to="/settings" label="Settings" />}
           right={
             wide ? (
               toolbar
@@ -76,6 +77,14 @@ export function MachinesScreen({
             )
           }
         />
+        {phone && (
+          <div className="col vs" style={{ padding: "4px 16px 0" }}>
+            <PhoneRows />
+            <div className="mh" data-testid="machines-label">
+              Machines
+            </div>
+          </div>
+        )}
         <div className="mgridc" data-testid="machines-grid">
           {list.map((m) => (
             <MachineCardLive key={m.id} m={m} working={work.get(m.id) ?? []} />

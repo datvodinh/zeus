@@ -1,4 +1,4 @@
-// Uploads at phone width: Add File beside Files' search, and the composer's plus with a picture.
+// Uploads at phone width: Add File, the Overview's plus on Files, and the composer's plus with a picture.
 import { expect, test } from "../../support/stack.ts";
 
 const png = Buffer.from(
@@ -11,7 +11,10 @@ test("Add File and the composer's Upload File upload at once; the picture goes w
   broker,
 }) => {
   const p = await broker.project("Billing web");
-  await app.goto(`${broker.url}/p/${p}/artifacts/files`);
+  await app.goto(`${broker.url}/p/${p}`);
+  await app.getByTestId("open-threads").click();
+  await app.getByTestId("overview-files").click();
+  await expect(app.getByTestId("title")).toHaveText("Overview");
   await expect(app.getByTestId("files-root")).toBeVisible();
   const chooser = app.waitForEvent("filechooser");
   await app.getByTestId("add-file").click();

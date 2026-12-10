@@ -1,8 +1,9 @@
-// iPhone layout (below 700 px): Projects home, tab bar on the top screens only, Settings list, Search, Inbox on a phone.
+// iPhone layout (below 700 px): Projects home, tab bar on the top screens only, the Overview, Machines, Settings,
+// search on Projects, Inbox on a phone.
 import { coordinator, worker } from "../support/scenarios.ts";
 import { expect, startThread, test } from "../support/stack.ts";
 
-test("phone: Projects home, a project's chat without the tab bar, Threads and Schedules tabs", async ({
+test("phone: Projects home, a project's chat without the tab bar, the Overview's Threads and Schedules", async ({
   app,
   broker,
 }) => {
@@ -29,36 +30,35 @@ test("phone: Projects home, a project's chat without the tab bar, Threads and Sc
   await app.getByRole("tab", { name: "Schedules" }).click();
   await expect(app).toHaveURL(new RegExp(`/p/${p}/schedules$`));
   await app.getByRole("tab", { name: "Threads" }).click();
-  await app.getByRole("button", { name: "Close" }).click();
+  await app.getByRole("button", { name: "Back" }).click();
   await expect(app).toHaveURL(new RegExp(`/p/${p}$`));
 });
 
-test("phone: Settings list leads to Machines, Agents, Credentials and the account's passkeys", async ({
+test("phone: the Machines tab leads to Machines, Agents and Credentials; Settings to the account's passkeys", async ({
   app,
   broker,
 }) => {
   await broker.project("Billing web");
   await broker.machine("linux-02", worker);
-  await app.goto(broker.url);
+  await app.goto(`${broker.url}/machines`);
+  await expect(app.getByTestId("title")).toHaveText("Machines");
+  await expect(app.getByTestId("machine-card")).toContainText("linux-02");
+  await app.getByTestId("open-agents").click();
+  await expect(app.getByTestId("coordinator-detail")).toBeVisible();
+  await app.getByRole("button", { name: "Machines" }).click();
+  await app.getByTestId("open-credentials").click();
+  await expect(app.getByTestId("title")).toHaveText("Credentials");
+  await app.getByRole("button", { name: "Back" }).click();
+  await expect(app.getByTestId("title")).toHaveText("Machines");
+  await app.getByTestId("tab-bar").getByRole("button", { name: "Projects" }).click();
   await app.getByTestId("open-settings").click();
   await expect(app.getByTestId("title")).toHaveText("Settings");
   await expect(app.getByTestId("profile")).toContainText("Dana");
-  await expect(app.getByTestId("go-machines")).toContainText("1");
-  await app.getByTestId("go-machines").click();
-  await expect(app.getByTestId("title")).toHaveText("Machines");
-  await expect(app.getByTestId("machine-card")).toContainText("linux-02");
-  await app.getByRole("button", { name: "Settings" }).click();
-  await app.getByTestId("go-agents").click();
-  await expect(app.getByTestId("coordinator-detail")).toBeVisible();
-  await app.getByRole("button", { name: "Settings" }).click();
-  await app.getByTestId("go-credentials").click();
-  await expect(app.getByTestId("title")).toHaveText("Credentials");
-  await app.getByRole("button", { name: "Back" }).click();
   await app.getByTestId("profile").click();
   await expect(app.getByTestId("settings-accounts")).toContainText("Passkeys");
 });
 
-test("phone: approve from the Inbox, and Search finds the thread", async ({ app, broker }) => {
+test("phone: approve from the Inbox, and Projects' search finds the thread", async ({ app, broker }) => {
   const p = await broker.project("Billing web");
   await broker.coordinator(coordinator);
   await broker.machine("linux-02", worker);
@@ -71,7 +71,7 @@ test("phone: approve from the Inbox, and Search finds the thread", async ({ app,
   await expect(app.getByTestId("toast")).toContainText("Approved");
   await expect(app.getByTestId("inbox-badge")).toHaveCount(0, { timeout: 15_000 });
 
-  await app.getByRole("button", { name: "Search" }).click();
+  await app.goto(broker.url);
   await app.getByRole("textbox", { name: "Search" }).fill("push");
   await app.getByTestId("search-thread").click();
   await expect(app.getByTestId("title")).toHaveText("start: push the branch");

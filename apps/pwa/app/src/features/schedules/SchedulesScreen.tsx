@@ -1,8 +1,6 @@
 import { ScheduleRow } from "@app/ui";
 import { type ReactNode, useState } from "react";
 import { Back } from "../../components/chrome/Back.tsx";
-import { Gb } from "../../components/chrome/Gb.tsx";
-import { PhoneTabs } from "../../components/chrome/PhoneTabs.tsx";
 import { SearchField } from "../../components/chrome/SearchField.tsx";
 import { Tbar } from "../../components/chrome/Tbar.tsx";
 import { scheduleMenu } from "../../components/menu/rows.ts";
@@ -55,17 +53,7 @@ export function SchedulesScreen({
     <>
       <Tbar
         title={wide ? "Schedules" : id ? (sel?.name ?? "") : ""}
-        left={
-          !wide &&
-          (id ? (
-            <Back to={run ? `/p/${project}/schedules/${id}` : `/p/${project}/schedules`} />
-          ) : (
-            <>
-              <Gb icon="x" label="Close" onClick={() => navigate(`/p/${project}`)} />
-              <PhoneTabs project={project} on="Schedules" />
-            </>
-          ))
-        }
+        left={!wide && id && <Back to={run ? `/p/${project}/schedules/${id}` : `/p/${project}/schedules`} />}
         right={
           wide ? (
             <>
@@ -80,9 +68,7 @@ export function SchedulesScreen({
               </button>
               <SearchField value={q} onChange={setQ} />
             </>
-          ) : (
-            !id && <Gb icon="plus" label="New Schedule" onClick={() => setAdd(true)} testId="new-schedule" />
-          )
+          ) : undefined
         }
       />
       <div className="mcols">
