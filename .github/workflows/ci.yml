@@ -302,10 +302,22 @@ jobs:
         run: pnpm --dir apps/pwa --filter e2e-web exec playwright install --with-deps chromium
       - run: mise run e2e:openapi
 
+  # Weekly and on dispatch: TLC over every checked model (docs/engineering/formal/README.md). The models change
+  # with the code they model, which a pull request's lanes do not track.
+  formal:
+    needs: changes
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ${{ needs.changes.outputs.self_hosted == 'true' && fromJSON(needs.changes.outputs.labels) || 'ubuntu-latest' }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - uses: jdx/mise-action@5228313ee0372e111a38da051671ca30fc5a96db # v3
+      - run: mise run formal
+
   # The one required check. Skipped lanes count as passed; failed or cancelled ones do not.
   summary:
     if: always()
-    needs: [changes, proto, go, go-integration, rust, desktop, ts, python, e2e-go, e2e-web, e2e-full]
+    needs: [changes, proto, go, go-integration, rust, desktop, ts, python, e2e-go, e2e-web, e2e-full, formal]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:

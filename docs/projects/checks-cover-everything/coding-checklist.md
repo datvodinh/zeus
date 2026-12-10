@@ -108,15 +108,37 @@ Pull request: not opened (committed on `main`, not pushed).
 
 ## P7: TLC
 
-Pull request: not opened.
+Pull request: not opened (committed on `main`, not pushed).
 
-- [ ] P7.1 `tools/formal/check.sh` with pinned `tla2tools.jar` and checksum; `mise run formal`; Java pinned. Tests:
-      T.22, T.23.
-- [ ] P7.2 Weekly `formal` job in `ci.yml`, in `summary`'s needs; formal/README.md and ci.md. Tests: T.24.
+- [x] P7.1 `tools/formal/check.sh` with pinned `tla2tools.jar` and checksum; `mise run formal`; Java pinned. Tests:
+      T.22, T.23. 2026-12-11: `tla2tools.jar` 1.7.4, SHA-256 `936a2620...e050e88` in the script; Java
+      `temurin-25.0.5.1+2.0.LTS` in `mise.toml`. Shape changed: 1.7.4, not 1.8.0, which is a rolling release (README,
+      H10, Changed in the build); the script has its own tests (`check.test.mjs`, 5, stand-in `java` and `curl`),
+      seen failing when a `.before.cfg` passed on any non-zero exit. `tools/AGENTS.md` and the root `AGENTS.md` name
+      it.
+- [x] P7.2 Weekly `formal` job in `ci.yml`, in `summary`'s needs; formal/README.md and ci.md. Tests: T.24.
+      2026-12-11: runs on `schedule` and `workflow_dispatch` only, on the same runner choice as the other Linux jobs;
+      `actionlint` passes. formal/README.md (Running them), ci.md (jobs table), testing.md (a layers row) and
+      development.md (tools, `ci.yml` row). T.24 waits for the push and the CI run.
 
 ## Finish
 
-- [ ] F.1 Current-state pages updated: `docs/engineering/ci.md`, `development.md`, `testing.md`, `formal/README.md`,
-      `gaps.md`.
-- [ ] F.2 What is left open is named (H5 stays with apple-apps-finish), and in `gaps.md` where it is a gap.
+- [x] F.1 Current-state pages updated: `docs/engineering/ci.md`, `development.md`, `testing.md`, `formal/README.md`,
+      `gaps.md`. 2026-12-11: each as P1 to P7 changed it (P1 to P5 in their own commits); also `public-release.md`,
+      the root `AGENTS.md`, `apps/AGENTS.md` and `tools/AGENTS.md`. gaps.md: the "End-to-end on Linux" and "Text
+      before a coordinator tool call" rows closed (P3, P4), two rows opened (below), and the Machines and operations
+      index names apple-apps-finish in place of this project.
+- [x] F.2 What is left open is named (H5 stays with apple-apps-finish), and in `gaps.md` where it is a gap.
+      2026-12-11. Left open:
+      - H5, the Apple unit test target: [apple-apps-finish](../apple-apps-finish/README.md) H8 and D3; gaps.md "Apple
+        unit tests". Its H11 also turns `//apps/apple:test` into `swift test`, replacing P6.1's task.
+      - T.20, `tuist test App` run: the owner, on a Mac with Xcode and an iPhone simulator that is not the
+        self-hosted runner; unblocked by installing Xcode here or using another Mac.
+      - The CI runs: T.4 to T.7, T.10, T.24 and the deployment checklist (R.1 to R.7): the owner; unblocked by the
+        push of these commits to `main`, then the dispatches it names.
+      - Codex, OpenCode and Gemini CLI under the H7 fix (spike S3 ran Claude Code only): unowned; unblocked by a
+        computer with them installed. gaps.md "Text before a coordinator tool call on every host".
+      - The public snapshot refuses at `main` on test fixtures (found in P6): unowned until a public release is
+        planned; gaps.md "Public snapshot".
+      - The `e2e-web` failures of CI runs 48516896202 and 48519943733: out of scope (README), not audited.
 - [ ] F.3 Moved to `finished/`, row added.

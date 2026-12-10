@@ -1,7 +1,7 @@
 # tools
 
 The repo's own checks and generators, in Node and shell, one pnpm project (`package.json` here). The root
-`mise.toml` runs most of them (`mise run lint`, `structure`, `docs`, `affected`, `rename`, `publish:snapshot`).
+`mise.toml` runs most of them (`mise run lint`, `structure`, `docs`, `formal`, `affected`, `rename`, `publish:snapshot`).
 
 | Folder            | What                                                                                           |
 | ----------------- | ---------------------------------------------------------------------------------------------- |
@@ -9,6 +9,7 @@ The repo's own checks and generators, in Node and shell, one pnpm project (`pack
 | `lint/`           | Lint and format for every language (`lint.sh`), the comments and colors checks, `golangci.yml` |
 | `structure/`      | File and folder size, generated names; `baseline.json` only ever shrinks                       |
 | `docs/`           | Docs check (links, headings, Mermaid) and the frozen-folder check of the pre-commit hook       |
+| `formal/`         | TLC over the checked models of `docs/engineering/formal` (`mise run formal`), jar pinned       |
 | `rename/`         | Apply `product.json` across the repo                                                           |
 | `publish/`        | Build the public snapshot; `gitleaks.toml` for its secret scan                                 |
 | `gen-components/` | Component contracts from `design/components.json`                                              |

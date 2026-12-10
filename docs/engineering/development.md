@@ -6,7 +6,7 @@ page is the workflow around them.
 ## Tools
 
 `mise` pins every tool (Go, Rust with the wasm and Apple targets, Node, pnpm, Python, uv, Buf, golangci-lint, sqlc,
-goose, LiveKit, cargo-deny, govulncheck, gitleaks for the public snapshot's secret scan, ...) in the root `mise.toml` and gives one task surface. Each
+goose, LiveKit, cargo-deny, govulncheck, gitleaks for the public snapshot's secret scan, Java for TLC, ...) in the root `mise.toml` and gives one task surface. Each
 language keeps its own build tool. Folder tasks run as `mise run //<folder>:<task>`.
 
 Why: Go, Cargo, pnpm and Xcode already cache and build well, so the repo needs only pinned tools, one way to run
@@ -216,7 +216,7 @@ rules and the "what to run before you push" table.
 | --- | --- | --- |
 | `release.yml` | Push to `main` | release-please PRs per component; merging one builds that component (image, installer and Apple release steps are TODOs) |
 | `testflight.yml` | Manual only | Signed build uploaded to TestFlight, on the self-hosted Mac; only the fallback for Xcode Cloud, which uploads every merge to `main`, and it refuses a commit Xcode Cloud has |
-| `ci.yml` | A pull request and a push to `main` (touched lanes); weekly and on dispatch (every lane) | Lint, type-check, build, unit and integration tests, the generated-code check, the desktop's Linux build and the end-to-end suites |
+| `ci.yml` | A pull request and a push to `main` (touched lanes); weekly and on dispatch (every lane) | Lint, type-check, build, unit and integration tests, the generated-code check, the desktop's Linux build and the end-to-end suites; weekly and on dispatch also TLC over the checked models |
 | `apple.yml` | Manual only | The iPhone UI tests on one simulator on the self-hosted Mac; inputs `only`, `shots`, `pad`, `build_only`, `mac_pictures`, `lint` ([apple-runner.md](apple-runner.md#inputs-manual-runs)) |
 | `desktop.yml` | A change under `apps/pwa/desktop/`, weekly, on dispatch, on a desktop release | Tauri builds for Windows and Linux (`ci.yml`'s `desktop` job builds Linux on every change to the desktop lane) |
 | `cache-cleanup.yml` | A pull request closes | Deletes that pull request's caches |

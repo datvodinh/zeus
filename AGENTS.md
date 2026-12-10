@@ -19,7 +19,7 @@ every module has unit and integration tests, and the end-to-end suites are in `e
 | `apps/apple/` | iPhone, iPad, Mac app + Widgets; `Shared` Swift package | Tuist |
 | `compose.yaml`, `.env.example`, `volumes/` | The broker's stack, one for a laptop and a server: `mise run configure` writes `.env` and starts it; everything it keeps is under `volumes/` | Docker |
 | `deploy/` | The stack's parts: `compose/` (one file a service, `https.yaml` for a domain), `openbao/`, `scripts/` (configure, doctor, clear-data), `docker/` (the broker's image and the web app's), `web/` (its nginx config) | Docker |
-| `tools/` | `affected` (CI lanes), `lint` (lint and format, every language), `structure` (structure check), `docs` (docs check, diagrams), `rename` (product.json), `publish` (public snapshot), `gen-components`, `gen-icons` (project icon maps), `testkit` (throwaway git repos for the tools' tests) | |
+| `tools/` | `affected` (CI lanes), `lint` (lint and format, every language), `structure` (structure check), `docs` (docs check, diagrams), `formal` (TLC over the checked models), `rename` (product.json), `publish` (public snapshot), `gen-components`, `gen-icons` (project icon maps), `testkit` (throwaway git repos for the tools' tests) | |
 | `docs/` | Start at `docs/README.md`. `product/` and `engineering/` describe the system as it is now (`product/` in two layers, `agents/` and `infrastructure/`, beside the model, the apps and the design system; development, structure, CI, gaps); `projects/` is work in flight; `audits/`, `research/` and `releases/` are point in time | |
 
 ## Commands
@@ -43,6 +43,7 @@ mise run structure:update    # drop fixed entries from tools/structure/baseline.
 mise run hooks               # use the repo's git hooks (pre-commit, pre-push)
 mise run e2e:openapi         # e2e under the OpenAPI check, then fail on any undriven operation
 mise run perf                # speed tests against the real binaries (docs/engineering/performance.md)
+mise run formal              # TLC over the checked models in docs/engineering/formal (weekly in CI)
 mise run clear-data          # stop the stack and move volumes/ to volumes/_backups/
 mise run downloads           # build the daemons machines download into volumes/broker/downloads
 mise run publish:snapshot    # build the public snapshot in a new folder; never pushes

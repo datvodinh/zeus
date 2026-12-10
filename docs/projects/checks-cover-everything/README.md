@@ -1,19 +1,14 @@
 # The checks cover everything
 
-> Status, 2026-12-11: In execution. P3 (Linux e2e) built: spike S2 run; the `connections` test's other host goes
-> through the proxy, and the daemon fetches a thread's base branch through the run's proxy (a bug S2 found); both
-> tests pass on Linux with bubblewrap and on the Mac. P1 (generated code) built: spike S1 run, `gen:verify` covers the
-> Swift tokens and core bindings and fails on files never committed, the `rust` lane runs it, and `apple.yml`'s lint
-> run compares the Swift wire types. P2 (desktop job) built: a `desktop` job in `ci.yml`, and the shell builds again
-> (two clippy findings, the missing icons). P4 (coordinator race) built: spike S3 run on Claude Code, a tool call
-> claims its `ToolCall` in the host's output and waits until the broker has it, the race test runs again and a
-> property test drives the interleavings. P5 (unit tests) built: `stategit` is tested against `product.json` and
-> `rename.sh` rewrites it; `carry`, `standby` and `xtask` have their decisions in pure functions with unit tests
-> (`carry`'s batching with a property test); `lease`'s two database-free tests run without Postgres. P6 (small pins)
-> built: `//apps/apple:test` runs only `App`, gitleaks pinned; its run (T.20) parked, no Xcode on this Mac. Owed: the
-> CI runs that prove P1 to P3 (T.4 to T.7, T.10), then P7.
-> Scope: CI workflows (`ci.yml`, `apple.yml`), mise tasks, tests in Go and Rust, two Go fixes in the daemon (the
-> coordinator, the base branch fetch), the `e2e/go` test stack; no contract change; no migration.
+> Status, 2026-12-11: Built (not released). Every phase is built and committed on `main`, not pushed: P3 (Linux
+> e2e, with the daemon's base branch fetch fixed), P1 (every generated file in `gen:verify`), P2 (the `desktop` job),
+> P4 (the coordinator race), P5 (unit tests), P6 (`//apps/apple:test` runs only `App`; gitleaks pinned) and P7
+> (`mise run formal` and a weekly `formal` job; all three models pass and their `.before.cfg` fail as recorded).
+> Owed: the CI runs that prove P1 to P3 and P7 (T.4 to T.7, T.10, T.24) and the deployment checklist, after the push;
+> T.20 is parked (no Xcode on this Mac). Then F.3.
+> Scope: CI workflows (`ci.yml`, `apple.yml`), mise tasks and pins, tests in Go, Rust and Node, `tools/formal`, two
+> Go fixes in the daemon (the coordinator, the base branch fetch), the `e2e/go` test stack; no contract change; no
+> migration.
 > Plan: [plan.md](plan.md). State: [coding](coding-checklist.md), [tests](test-checklist.md),
 > [deployment](deployment-checklist.md).
 
@@ -226,6 +221,14 @@ project only pins the scanner.
   cannot pass as "failed". A model without both files fails.
 - Java is pinned in `mise.toml`; the task is `mise run formal`.
 - A `formal` job in `ci.yml` runs on the weekly schedule and on dispatch, and joins `summary`.
+
+Changed in the build: `tla2tools.jar` is pinned at 1.7.4, not the latest 1.8.0: 1.8.0 is a rolling release whose jar
+is replaced in place (its asset was rebuilt on 2026-12-06), so no checksum would hold. The jar is fetched once into
+`~/.cache/tla2tools/1.7.4/` and checked on every run; `TLA2TOOLS_JAR` names another jar to use as it is. Java is
+Temurin 25 (LTS). The script has its own tests (`tools/formal/check.test.mjs`, a stand-in `java` and `curl`), as
+every tool in `tools/` does. Since Java is in the root `mise.toml`, every CI job that runs `mise-action` installs it
+(cached after the first run). The first real run, 2026-12-11 on the Mac: every `.cfg` passes and every `.before.cfg`
+fails with the violation its comment names ([test checklist](test-checklist.md), T.22), in about half a minute.
 
 ## Questions
 

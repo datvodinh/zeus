@@ -18,7 +18,7 @@ GitHub; the minutes are kept down by running only the touched lanes and by the s
 
 `ci.yml`'s jobs. `changes` always runs: the structure check, the docs check, the lanes
 (`tools/affected/affected.sh`, [development.md](development.md#ci)) and the runner. Every other job runs only when
-its lane is touched, and `summary` is the one check to require: it fails when any job failed and passes over the
+its lane is touched (`formal` only on the weekly run and a dispatch), and `summary` is the one check to require: it fails when any job failed and passes over the
 skipped ones.
 
 | Job | Lane | Runs |
@@ -33,6 +33,7 @@ skipped ones.
 | `e2e-go` | e2e, unless only the web side changed | `mise run e2e:go` |
 | `e2e-web` | e2e | `mise run e2e:web` |
 | `e2e-full` | The weekly run only, in place of the two above | `mise run e2e:openapi`: both suites under the OpenAPI check, then every operation of the spec must have been driven ([openapi.md](openapi.md)) |
+| `formal` | The weekly run and a dispatch, whatever the lanes | `mise run formal`: TLC over every checked model; each `.cfg` must pass and each `.before.cfg` must fail with a violation ([formal/README.md](formal/README.md#running-them)) |
 
 A run on `main` is never cancelled by the next push: each push is compared with the push before it, so a cancelled
 run would leave its lanes unchecked. A new push to a pull request replaces that pull request's run.

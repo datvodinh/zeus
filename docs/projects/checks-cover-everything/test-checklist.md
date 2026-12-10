@@ -88,7 +88,17 @@ One test run per item. Authoritative for test state. A check item passes only af
       18, the two new ones in `planted.txt` (`aws-access-token`, `generic-api-key`), and refused. Run without mise on `PATH` it
       refuses with the new message. The test changed first failed on the old message and passes (13 of 13). Found:
       the snapshot refuses at `HEAD` already, on test fixtures (named in the README, H9).
-- [ ] T.22 P7.1, formal: `mise run formal` passes at the merge commit. Result:
-- [ ] T.23 P7.1, formal: `Fixed = FALSE` in `Runs.cfg`, `Fixed = TRUE` in `Delivery.before.cfg` and a typo in
-      `Subscribe.before.cfg` each fail it, naming the file. Result:
-- [ ] T.24 P7.2, ci.yml: dispatched run on `main` shows the `formal` job green. Result:
+- [x] T.22 P7.1, formal: `mise run formal` passes at the merge commit. Result: 2026-12-11 on the Mac (Temurin
+      25.0.5.1, TLC 1.7.4), the P7 tree, 37 s with the jar's first fetch: `Runs.cfg` no error (309,034 states
+      generated, 49,878 distinct); `Runs.before.cfg` exit 12, `OneActiveRun` violated; `Delivery.cfg` no error
+      (4,896, 3,187); `Delivery.before.cfg` exit 12, `ExactlyOnceInOrder` violated; `Subscribe.cfg` no error (116,
+      68); `Subscribe.before.cfg` exit 13, `CaughtUp` (temporal) violated. Each as its config's comment expects; no
+      spec was changed. Run again in the clean tree of the commit before committing.
+- [x] T.23 P7.1, formal: `Fixed = FALSE` in `Runs.cfg`, `Fixed = TRUE` in `Delivery.before.cfg` and a typo in
+      `Subscribe.before.cfg` each fail it, naming the file. Result: 2026-12-11, each on a copy of the folder
+      (`tools/formal/check.sh <copy>`), exit 1 every time: "FAIL Runs.cfg: exit 12"; "FAIL Delivery.before.cfg:
+      passes: the counterexample it keeps is gone"; with `InOrderNoGapp`, "FAIL Subscribe.before.cfg: exit 151, not
+      a violation (12 or 13): TLC could not check it" and TLC's "not defined in the specification". The other five
+      configs passed each time. `check.test.mjs` covers the same cases with a stand-in `java`.
+- [ ] T.24 P7.2, ci.yml: dispatched run on `main` shows the `formal` job green. Result: waits for the push and the
+      CI run (`gh workflow run ci.yml --ref main`, deployment R.5). So far: `actionlint` passes.

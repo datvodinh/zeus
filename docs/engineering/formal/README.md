@@ -18,18 +18,32 @@ Every model has a `Fixed` switch. `<Model>.cfg` checks the code as it is and mus
 the code as it was before the fix that came with the model and must fail: it is the counterexample, kept so the
 reason for the code is on record.
 
-## Running one
+## Running them
 
-TLC needs Java 11 or later and `tla2tools.jar` from the [TLA+ releases](https://github.com/tlaplus/tlaplus/releases).
+```sh
+mise run formal   # every model: each .cfg must pass, each .before.cfg must fail with a violation
+```
+
+`tools/formal/check.sh` runs TLC over every `.tla` file here with Java from `mise.toml` and `tla2tools.jar` 1.7.4
+from the [TLA+ releases](https://github.com/tlaplus/tlaplus/releases) (the latest fixed one: 1.8.0 is a rolling release whose jar is
+replaced in place, so no checksum holds), fetched once into `~/.cache/tla2tools/` and
+refused when its SHA-256 is not the one in the script (`TLA2TOOLS_JAR` names another jar to use as it is). A
+`.before.cfg` passes only when TLC ends in an invariant or property violation (exit 12 or 13): a config that no
+longer parses, or names a rule the model lacks, fails the check, and so does a model without both files. On a
+failure it prints the end of TLC's output. The three models take about half a minute together.
+
+The `formal` job of `ci.yml` runs it every week and on a dispatch ([ci.md](../ci.md)), not on pull requests: no lane
+tracks the code a model describes, so whoever changes that code runs `mise run formal` (When to change one).
+
+One model by hand, to read a counterexample in full:
 
 ```sh
 cd docs/engineering/formal
-java -cp tla2tools.jar tlc2.TLC -deadlock -config Runs.cfg Runs.tla          # no error
-java -cp tla2tools.jar tlc2.TLC -deadlock -config Runs.before.cfg Runs.tla   # prints the counterexample
+java -cp ~/.cache/tla2tools/1.7.4/tla2tools.jar tlc2.TLC -deadlock -config Runs.before.cfg Runs.tla
 ```
 
 ## When to change one
 
 Change the model in the same pull request as the code it models when the change adds a state, a transition or a
-new way for two things to happen at once (a new run state, a new place that starts a run, a new retry). Run it before
-the end-to-end tests: it takes seconds and covers orders of events no test reaches.
+new way for two things to happen at once (a new run state, a new place that starts a run, a new retry). Run
+`mise run formal` before the end-to-end tests: it takes seconds and covers orders of events no test reaches.
