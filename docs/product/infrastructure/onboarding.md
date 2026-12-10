@@ -22,7 +22,15 @@ How a computer is paired with the broker and the daemon installed.
 4. A pairing that was cut off (the command stopped, the network dropped, the wait ran out) is finished by running
    `daemon pair` again with a new code: the broker knows the computer by its key, keeps the name and role it
    first joined with, asks for the key proof again, and does not ask you twice if you already
-   approved it. A computer you removed stays out until its key file is deleted.
+   approved it. Until then the computer is `expired`: its Inbox card is resolved, no app offers it, and approving it
+   is refused. A computer you removed stays out until its key file is deleted.
+
+The app follows each pairing on the code it made (contract v1.62, `setup_code.updated`): waiting, the computer
+joining with its name and system, waiting for your approval, approved, online; or the failure and what to do (code
+used, code expired, signature, denied, no approval in time, the command stopped), with New Command. The broker sees
+nothing before `daemon pair` reaches it, so after a minute with no word the card lists what to check: the
+terminal's error, `curl -I` of the broker's address, and the daemon's log. A code that runs out unused is replaced
+with a notice that the command copied before has expired; a used one is never replaced.
 
 ```mermaid
 sequenceDiagram

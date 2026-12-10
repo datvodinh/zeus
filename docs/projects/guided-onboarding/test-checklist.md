@@ -23,15 +23,25 @@ One test run per item. Authoritative for test state. Commands are in [plan.md](p
       `PairScreen.test.tsx`, `AddMachineSheet.test.tsx`, clippy and Biome; `TestAnEmailCodeExpires` (integration) fails on
       the Docker clock. P2's own: Vitest 102 of 102 in App and onboarding, `//broker:test`, golangci-lint on `pkg/auth` and
       `e2e/go/auth`, `mise run docs`, the comments lint, and `mise run structure` for P2's files pass.
-- [ ] T.12 P3.1, P3.2, e2e:go: the pairing's stages reach the app. `TestPairingStatesReachTheApp`. Result:
-- [ ] T.13 P3.2, e2e:go: each failure reaches the app; the daemon's errors unchanged. `TestPairingFailuresReachTheApp`. Result:
+- [x] T.12 P3.1, P3.2, e2e:go: the pairing's stages reach the app. `TestPairingStatesReachTheApp`. Result: 2026-12-10
+      pass (a83aa469); `e2e/go/fleet` whole package ok (137 s), `TestPairingMovesItsSetupCodeAndTellsTheApps` (integration) pass.
+- [x] T.13 P3.2, e2e:go: each failure reaches the app; the daemon's errors unchanged. `TestPairingFailuresReachTheApp`. Result:
+      2026-12-10 pass, 5 of 5 subtests (signature, used, expired, denial, time-out) (a83aa469).
 - [ ] T.14 P3.3, e2e:go and property: an ended pairing is never approvable. `TestEndedPairingIsNeverApprovable`,
-      `pairing_prop_test.go`. Result:
-- [ ] T.15 P3.5, e2e:web and property: no silent code renewal. `pair-code.spec.ts`. Result:
-- [ ] T.16 P3.4, e2e:web: the card's stages and failures. `pairing.spec.ts`. Result:
-- [ ] T.17 P3.4, e2e:web: the no-contact hint. `pairing.spec.ts`. Result:
-- [ ] T.18 P3.2, e2e:go: a pairing still needs approval; the code is still one use, 10 minutes. `TestPairingStillNeedsApproval`. Result:
-- [ ] T.19 P3.6, e2e:apple: the card on iPhone and the Mac. `AddMachineTests`; then `mise run check`. Result:
+      `pairing_prop_test.go`. Result: 2026-12-10 pass (a83aa469); the property fails with `approvable` or
+      `afterPairingEnded` broken; `//broker:integration` `pkg/fleet` ok.
+- [x] T.15 P3.5, e2e:web and property: no silent code renewal. `pair-code.spec.ts`. Result: 2026-12-10 pass, 2 of 2
+      (a83aa469); `usePairCode.prop.test.ts` pass, fails with the old renewal put back; `usePairCode.test.tsx` 13 of 13.
+- [x] T.16 P3.4, e2e:web: the card's stages and failures. `pairing.spec.ts`. Result: 2026-12-10 pass, 3 of 3 (a83aa469);
+      `tests/machines` and `tests/onboarding` 25 of 25 (`about`, `coordinator`, `machines` now press Done after approving).
+- [x] T.17 P3.4, e2e:web: the no-contact hint. `pairing.spec.ts`. Result: 2026-12-10 pass (a83aa469).
+- [x] T.18 P3.2, e2e:go: a pairing still needs approval; the code is still one use, 10 minutes. `TestPairingStillNeedsApproval`. Result:
+      2026-12-10 pass (a83aa469).
+- [ ] T.19 P3.6, e2e:apple: the card on iPhone and the Mac. `AddMachineTests`; then `mise run check`. Result: 2026-12-10
+      not run: written (`e2e/apple/Tests/Machines/AddMachineTests.swift`), but this Mac has no Xcode; dispatch `apple.yml`.
+      `mise run check` not green for reasons outside P3 (`pkg/auth` and `RecoverScreen.tsx` in flight, the `worker/daemon`
+      comments lint, `TestAnEmailCodeExpires`); P3's own lanes pass: `//apps/pwa:check` (app 1599), `//apps/shared:check`,
+      golangci-lint, `mise run structure`, `mise run docs`.
 - [ ] T.20 P4.1, e2e:web: Getting started. `getting-started.spec.ts`. Result:
 - [ ] T.21 P4.2, e2e:web: Skip leads to Getting started; New Project names what is missing. `onboarding.spec.ts`. Result:
 - [ ] T.22 P4.3, e2e:apple: the Inbox list; the Mac's onboarding. `OnboardingTests`. Result:

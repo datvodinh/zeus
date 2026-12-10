@@ -66,20 +66,35 @@ Pull request:
 
 Pull request:
 
-- [ ] P3.1 `proto/`: `SetupCode.state`, `failure`, the machine id, the `setup_code.updated` event; `mise run gen`;
+- [x] P3.1 `proto/`: `SetupCode.state`, `failure`, the machine id, the `setup_code.updated` event; `mise run gen`;
       decide whether the state needs a column (additive migration if so). Tests: T.12, T.13.
-- [ ] P3.2 Broker: record each stage and failure on the setup code in `broker/pkg/fleet` pairing; push it on the app
+      2026-12-10: `SetupCode` gains `id`, `state`, `failure`, `machine`, `machine_name`, `os`, `arch` (5 to 11);
+      `StreamEvent.setup_code` (50, `SetupCodeChanged`) on the fleet stream, merged by `setup:<id>`. The state is a
+      column: migration `00046_setup_code_pairing.sql` (`id`, `state`, `failure`; additive).
+- [x] P3.2 Broker: record each stage and failure on the setup code in `broker/pkg/fleet` pairing; push it on the app
       socket; the daemon's errors unchanged. Tests: T.12, T.13, T.18.
-- [ ] P3.3 Broker: a machine whose pairing ended is marked expired, its card resolved, and approving it refused (W3),
+      2026-12-10: `pairstate.go` (forward-only moves, compare-and-set in SQL), `progress.go`; online from the daemon's
+      hello; a code that runs out unused reaches `failed/code_expired` in the housekeeping tick. The wait for approval
+      is `min(15m, ApprovalTTL)`.
+- [x] P3.3 Broker: a machine whose pairing ended is marked expired, its card resolved, and approving it refused (W3),
       with a property test. Tests: T.14.
-- [ ] P3.4 Web: the card's stages, failures and their actions on Add a Machine and the Pair step; the no-contact hint
+      2026-12-10: `pairing_prop_test.go`; joining again with a new code makes it `pending` again. The core leaves
+      `expired` computers out of the fleet.
+- [x] P3.4 Web: the card's stages, failures and their actions on Add a Machine and the Pair step; the no-contact hint
       after a minute (D5). Tests: T.16, T.17.
-- [ ] P3.5 Web: the code replaced only with the old command marked expired (W2, D6), with a property test. Tests: T.15.
+      2026-12-10: `usePairing`, `PairCard`, `pairStage`; the sheet now stays open on "Is Ready" until Done. Against a
+      broker before v1.62 (no code id) the card offers pending computers as before.
+- [x] P3.5 Web: the code replaced only with the old command marked expired (W2, D6), with a property test. Tests: T.15.
+      2026-12-10: `usePairCode.prop.test.ts` (fast-check, added to the catalog). The ten minutes count on the page's
+      clock from when the code came, so a clock ahead of the broker's does not show 0 minutes.
 - [ ] P3.6 Apple: the same card on iPhone, iPad and the Mac. Tests: T.19.
+      2026-12-10: written (`PairProgress.swift`, `PairCode.swift`, `AddMachineSheet.swift`, `PairScreen.swift`), not
+      built: this Mac has only the command line tools; swift format and `swiftc -parse` pass. Ticked when T.19 runs.
 - [ ] P3.7 Show the machine fingerprint and Approve with Passkey when security-hardening's sections 2 and 3 are in.
-      Tests: covered there.
-- [ ] P3.8 Docs: `onboarding.md`, `identity.md` (machine identity), `interaction-contract.md` (Machines, v1.62),
-      `gaps.md`. Tests: T.19.
+      Tests: covered there. 2026-12-10: the place is left (`PairProgress` takes a `fingerprint`, web and Apple); not
+      built, waiting on security-hardening.
+- [x] P3.8 Docs: `onboarding.md`, `identity.md` (machine identity), `interaction-contract.md` (Machines, v1.62),
+      `gaps.md`. Tests: T.19. 2026-12-10: `mise run docs` 164 pages, 0 problems.
 
 ## P4: Getting started
 

@@ -68,7 +68,7 @@ sequenceDiagram
   D->>B: PairJoin {code, Ed25519 public key, facts}
   B-->>D: Challenge {nonce}
   D->>B: PairProve {signature over nonce}
-  B->>You: Inbox "approve this computer" (15 min)
+  B->>You: Inbox "approve this computer" (15 min); setup_code.updated at each stage
   You->>B: approve
   B-->>D: PairResult {machine id, client cert (24 h), CA}
   Note over D,B: every later connect
@@ -98,7 +98,12 @@ sequenceDiagram
 - Certificates last 24 hours and renew on every hello. A machine whose cert lapsed less than 30 days ago can still
   reconnect (it must still prove the key) and get a new one.
 - You approve a new machine either on its Inbox card or from Machines (`machine.decide approve`); neither asks for a
-  passkey.
+  passkey. Only a machine that is waiting for you (`pending`) or already in can be approved: one whose pairing socket
+  closed before your answer (the wait ran out or its command stopped) is `expired`, its card resolved, and approving
+  it is refused until it proves its key again with a new code (`broker/pkg/fleet/pairstate.go`).
+- The setup code carries the pairing's progress for the app that made it (`setup_codes.state`, `failure`,
+  `machine_id`): each stage and refusal is recorded only forward, and the event that tells the apps names the code by
+  an id, never by the code itself. What the daemon is told is unchanged.
 - Revoking a machine (`machine.decide revoke`) closes its socket, moves its runs off, and makes `fleet.Pairing.CertMachine` refuse
   it on every later connect.
 - Each daemon also has a **box key**, X25519, `<state>/box.key` (0600), made on first start. At hello it sends the
