@@ -70,7 +70,7 @@ have, so it is not used.
 
 - The system's own share of a turn is small: about 30 to 45 ms before a reply's first words and under 200 ms before a new
   thread's. What you wait for in practice is the model and the harness CLI starting (the coordinator starts its host
-  process again for every wake, see [agents/coordinator.md](../product/agents/coordinator.md)). Keeping that process warm between wakes is the
+  process again for every wake, see [agents/coordinator.md](../product/agents/coordinator.md#wakes)). Keeping that process warm between wakes is the
   one change left that a person would feel on every message; it is not built.
 - A single write (one event, one chat message) is one Postgres commit with a disk flush: 2 to 6 ms. Turning the flush
   off would make it sub-millisecond and lose the last moments of a stream in a crash; it stays on.

@@ -46,7 +46,9 @@ Pause ([schedules.md](schedules.md#schedules)).
 Every event that needs the coordinator becomes a **wake**: a row in `wakes` with the project, a kind and a JSON
 envelope `{kind, id, from, trust, name, text}`. The broker (`Loop` in `project/chat/hostmachine.go`) hands queued wakes to the project's coordinator
 machine, **one running wake per project**, so a project's turns never overlap. A wake that was in flight when that
-machine disconnected is requeued; on broker start every running wake is requeued.
+machine disconnected is requeued; on broker start every running wake is requeued. The daemon starts the host's CLI
+again for every wake (`RunWake` in `worker/daemon/coordinator/service.go`), so each reply waits for it to start;
+nothing keeps it warm between wakes.
 
 | Wake kind | Raised when | Trust |
 | --- | --- | --- |

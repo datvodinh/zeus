@@ -161,8 +161,10 @@ with "No agent login has room right now", fix "It starts when a limit resets".
 
 **At a limit.** When a run's turn ends `limited`, the broker stops the run, keeps its summary and pauses the thread:
 "Waiting for the limit reset at 16:40", fix "It goes on by itself when the limit resets". It is placed again after
-the reset (one hour if the harness reported none) and goes on in the same session. Nothing is tried in its place: no
-key, no other provider, and a move to another computer keeps the harness. One way round it is open: a thread paused
+the reset (one hour if the harness reported none) and goes on in the same session. Today nothing is tried in its
+place: no key, no other provider, and a move to another computer keeps the harness. The design is a backup at a
+limit, another account or harness with room and back after the reset ([model.md](../model.md#usage-designed)). One
+way round it is open today: a thread paused
 at a limit can be placed at once on another worker that runs the same agent on its own key, because that worker's
 meter is `<harness>:api_key` and has room ([gaps.md](../../engineering/gaps.md)).
 

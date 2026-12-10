@@ -38,6 +38,9 @@ rules, then allows**. Defaults (`policy.ForModes`):
   `wrangler`, `fly` and the like); `ask_every` asks for every step except reads and connections.
   A connection is never a card in any mode: a host is reached, or refused by Settings > Network. The retired `ask_risky` reads as `auto`.
 - Paying and messaging people as you cannot be detected reliably, so the worker brief tells agents to ask first.
+- Designed, not built: a computer action that sends, buys or deletes (`cu_action:send`, `cu_action:buy`,
+  `cu_action:delete`) joins the short list. Today the daemon reports every computer action as plain `cu_action`,
+  which is allowed ([gaps.md](../../engineering/gaps.md#security)).
 
 ```mermaid
 flowchart TD
