@@ -1,6 +1,6 @@
 # Operations and release
 
-> Status, 2026-12-10: Planned. Spec and plan written; waiting for the owner's approval of both. D1 to D5 answered by
+> Status, 2026-12-10: Planned. Spec approved by the owner (G.1); the plan waits for approval (G.3). D1 to D5 answered by
 > the owner. The Finish setup prototype is drawn and waits for the owner. Nothing built.
 > Scope: install scripts (`broker/pkg/fleet`), `worker/daemon` (supervised self-update, Finish setup), the broker
 > (backups in the blob store, metrics), `proto/` (`Machine.setup`), the web and Apple apps (a computer's Finish setup

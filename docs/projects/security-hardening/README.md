@@ -1,7 +1,7 @@
 # Security hardening
 
-> Status, 2026-12-10: Planned. Spec and plan written; waiting for the owner's approval of both (G.1, G.3); D1 to
-> D4 answered. Nothing built. No prototype: the one visible change is a line on the pairing card, described in
+> Status, 2026-12-10: Planned. Spec approved by the owner (G.1); the plan waits for approval (G.3); D1 to D4
+> answered. Nothing built. No prototype: the one visible change is a line on the pairing card, described in
 > the design.
 > Scope: broker, project side, daemon, sandbox sidecar, install scripts, web app, Apple apps, Tauri shell; contract
 > change (`Machine.fingerprint`, `Approval.fingerprint`, `RunAssigned.task_token` reserved, computer tools' `intent`,

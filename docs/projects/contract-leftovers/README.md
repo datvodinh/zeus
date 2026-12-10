@@ -1,7 +1,7 @@
 # Contract leftovers
 
-> Status, 2026-12-10: Planned. Spec and plan written; the prototypes and the plan wait for the owner's approval
-> (gates G.1 to G.3 open); nothing built.
+> Status, 2026-12-10: Planned. Spec approved by the owner (G.1); the prototypes and the plan wait for approval
+> (G.2, G.3); nothing built.
 > Scope: proto, broker, project side, daemon, client core, web and Apple apps; five contract changes, one pull request
 > each (v1.61 to v1.65 if they land in order); migrations: one drops `credentials.ask_each_time`, one adds
 > `deleted_projects`.

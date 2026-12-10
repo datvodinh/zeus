@@ -5,7 +5,7 @@ with its date and a note on what was done, or why its shape changed.
 
 ## Gates
 
-- [ ] G.1 Spec approved by the owner.
+- [x] G.1 Spec approved by the owner. 2026-12-10.
 - [ ] G.2 Prototype `prototype/index.html` approved by the owner, screen by screen: Find in chat, Answer with a number,
       Drop files on the chat, A found message, Mac Settings, Add Connection and Edit Connection, Machine hardware. The
       iPad layout, Open in New Window and the Escape order copy the approved Mac board and need no prototype.

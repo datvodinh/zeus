@@ -1,7 +1,7 @@
 # The checks cover everything
 
-> Status, 2026-12-10: Planned. Spec and plan are written and every question is answered. Both wait for the owner's
-> approval (gates G.1 and G.3). Nothing is built.
+> Status, 2026-12-10: Planned. Spec and plan are written and every question is answered. The spec is approved by
+> the owner (G.1); the plan waits (G.3). Nothing is built.
 > Scope: CI workflows (`ci.yml`, `apple.yml`), mise tasks, tests in Go and Rust, one Go fix in the daemon's
 > coordinator, the `e2e/go` test stack; no contract change; no migration.
 > Plan: [plan.md](plan.md). State: [coding](coding-checklist.md), [tests](test-checklist.md),

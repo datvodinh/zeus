@@ -2,7 +2,7 @@
 
 > Status, 2026-12-10: Planned. Findings checked again at `35f28ca9`; the owner answered D1 to D3 and named the
 > scope; the design and the plan are written; seven screens wait for the owner in `prototype/`; nothing built.
-> Gates: G.1 spec, G.2 prototype and G.3 plan are not yet approved.
+> Gates: G.1 spec approved by the owner; G.2 prototype and G.3 plan wait.
 > Scope: `apps/apple`, `e2e/apple`, `.github/workflows/apple.yml`; no contract change; no migration.
 > Plan: [plan.md](plan.md). State: [coding](coding-checklist.md), [tests](test-checklist.md),
 > [deployment](deployment-checklist.md).

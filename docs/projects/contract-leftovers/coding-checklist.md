@@ -5,7 +5,7 @@ with its date and a note on what was done, or why its shape changed.
 
 ## Gates
 
-- [ ] G.1 Spec approved by the owner (README: findings, design, questions D1 to D11 answered).
+- [x] G.1 Spec approved by the owner (README: findings, design, questions D1 to D11 answered). 2026-12-10.
 - [ ] G.2a Prototype `prototype/index.html`, Settings > Network, approved by the owner.
 - [ ] G.2b Prototype `prototype/index.html`, a credential's page without "Ask each time", approved by the owner.
 - [ ] G.2c Prototype `prototype/index.html`, Archived projects, approved by the owner.

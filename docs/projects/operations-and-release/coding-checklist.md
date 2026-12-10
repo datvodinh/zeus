@@ -5,7 +5,7 @@ with its date and a note on what was done, or why its shape changed.
 
 ## Gates
 
-- [ ] G.1 Spec approved by the owner.
+- [x] G.1 Spec approved by the owner. 2026-12-10.
 - [ ] G.2 Prototype `prototype/finish-setup.html` (a computer's Finish setup list, web and Apple) approved by
       the owner. Drawn 2026-12-10; P2's app work waits for the approval.
 - [ ] G.3 Plan and checklists approved; every question answered (D1 to D5).

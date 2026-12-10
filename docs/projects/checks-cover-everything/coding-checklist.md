@@ -5,8 +5,8 @@ with its date and a note on what was done, or why its shape changed.
 
 ## Gates
 
-- [ ] G.1 Spec approved by the owner.
-- [ ] G.2 Prototypes: none, because the project changes no screen.
+- [x] G.1 Spec approved by the owner. 2026-12-10.
+- [x] G.2 Prototypes: none, because the project changes no screen. 2026-12-10.
 - [ ] G.3 Plan and checklists approved; every question answered.
 
 ## P3: Linux e2e
