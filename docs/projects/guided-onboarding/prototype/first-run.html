@@ -1,0 +1,324 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-accent="default">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Guided onboarding: the first run</title>
+    <!-- Colors come from the app's own tokens: open this file from the repo, or serve the repo root. -->
+    <link rel="stylesheet" href="../../../../apps/pwa/packages/tokens/tokens.gen.css" />
+    <link rel="stylesheet" href="../../../../apps/pwa/packages/ui/src/styles/theme.css" />
+    <link rel="stylesheet" href="proto.css" />
+  </head>
+  <body>
+    <div class="wrap">
+      <nav>
+        <h1>The first run, waiting for the owner's approval</h1>
+        <button data-s="welcome" class="on">Welcome, with the setup link<small>Section 2, D1; L2</small></button>
+        <button data-s="nolink">Welcome, without the link<small>Section 2; L1 to L3</small></button>
+        <button data-s="passkey">Add a passkey<small>Section 3, D2; A2</small></button>
+        <button data-s="wait">Pair: waiting<small>Section 4, stage 1; A4, W1</small></button>
+        <button data-s="nocontact">Pair: no contact yet<small>Section 4, D5</small></button>
+        <button data-s="joining">Pair: joining<small>Section 4, stage 2</small></button>
+        <button data-s="approve">Pair: approve<small>Section 4, stage 3</small></button>
+        <button data-s="ready">Pair: ready<small>Section 4, stage 4</small></button>
+        <button data-s="fail">Pair: failures<small>Section 4; W1, W3</small></button>
+        <button data-s="expired">Pair: the code expired<small>Section 4, D6; W2</small></button>
+        <button data-s="project">New Project, a host missing<small>Section 3; A3</small></button>
+        <button data-s="started">Getting started<small>Section 3, D4; A4</small></button>
+        <button data-s="iphone">iPhone and Mac<small>Section 3; A5</small></button>
+      </nav>
+      <main>
+        <section id="welcome" class="on">
+          <h2>Welcome, with the setup link</h2>
+          <span class="wait">Waiting for the owner's approval</span>
+          <p class="why">
+            Opened from the link <code>configure</code> printed (<code>#setup=</code>). Create a passkey claims the
+            workspace with no email code; the other ways stay below it.
+          </p>
+          <div class="sheet">
+            <div class="face"><span class="mochi" style="display: inline-block; width: 64px; height: 64px"></span></div>
+            <h3>Welcome to Zeus</h3>
+            <p>Agents that work on your own computers. This broker is new: you're about to become its owner.</p>
+            <div class="col" style="display: grid; gap: 8px">
+              <button class="btn pri">Create a Passkey</button>
+              <button class="btn">Continue with Email</button>
+            </div>
+            <p class="more">The passkey stays on this device and signs you in from now on. No password, no code.</p>
+          </div>
+        </section>
+
+        <section id="nolink">
+          <h2>Welcome, without the link</h2>
+          <span class="wait">Waiting for the owner's approval</span>
+          <p class="why">
+            A broker with no owner, opened without <code>#setup=</code>: what zeus.thinkmay.net showed every visitor on
+            2026-12-10. It says why it cannot go on before anyone types an address.
+          </p>
+          <div class="sheet">
+            <div class="face"><span class="mochi" style="display: inline-block; width: 64px; height: 64px"></span></div>
+            <h3>This Broker Has No Owner Yet</h3>
+            <p>Whoever runs it claims it with the setup link the setup printed. On the server, this prints it again:</p>
+            <span class="cmd"><code>mise run setup-link</code><button class="btn">Copy</button></span>
+            <p class="more">Not yours? There is nothing to sign in to here until its owner claims it.</p>
+          </div>
+        </section>
+
+        <section id="passkey">
+          <h2>Add a passkey</h2>
+          <span class="wait">Waiting for the owner's approval</span>
+          <p class="why">
+            The owner claimed with an email code. Until a passkey exists every step-up passes, so it is a step, not a
+            setting. Not on This Device shows the recovery codes and leaves a Getting started item.
+          </p>
+          <div class="sheet">
+            <div class="stepword">Step 2 of 5</div>
+            <div class="steps"><i class="done"></i><i class="now"></i><i></i><i></i><i></i></div>
+            <h3>Add a Passkey</h3>
+            <p>
+              Approving a computer, opening an editor and other sensitive actions ask for it. It stays on this device or
+              in your password manager.
+            </p>
+            <div class="row end">
+              <button class="btn">Not on This Device</button>
+              <button class="btn pri">Add Passkey</button>
+            </div>
+          </div>
+        </section>
+
+        <section id="wait">
+          <h2>Pair: waiting</h2>
+          <span class="wait">Waiting for the owner's approval</span>
+          <p class="why">
+            The Pair step and Add a Machine show the same card. The code's time left and the CA fingerprint the command
+            pins are on it; the card moves by itself as the broker reports the pairing.
+          </p>
+          <div class="sheet">
+            <div class="stepword">Step 3 of 5</div>
+            <div class="steps"><i class="done"></i><i class="done"></i><i class="now"></i><i></i><i></i></div>
+            <h3>Pair a Computer</h3>
+            <p>Run this on a computer that stays on. Agents work there, with its own sign-ins.</p>
+            <div class="tabs"><span class="on">macOS · Linux</span><span>Windows</span></div>
+            <span class="cmd"
+              ><code>curl -fsSL https://zeus.acme.com/v1/install.sh | sh -s -- K7QX-9MPA#3f9a…c21e</code
+              ><button class="btn">Copy</button></span
+            >
+            <p class="more">This command works once, for 9 more minutes. It only connects to this broker.</p>
+            <div class="status"><span class="spin"></span>Waiting for your computer</div>
+            <div class="row end"><button class="btn">Skip</button></div>
+          </div>
+        </section>
+
+        <section id="nocontact">
+          <h2>Pair: no contact yet</h2>
+          <span class="wait">Waiting for the owner's approval</span>
+          <p class="why">
+            A minute after the code was made, nothing has reached the broker. What happens before that (the download,
+            DNS, a wrong URL) the broker cannot see, so the card says what to check.
+          </p>
+          <div class="sheet">
+            <h3>Pair a Computer</h3>
+            <div class="status"><span class="spin"></span>Nothing has reached the broker yet</div>
+            <div class="grp">
+              <div class="cell">
+                <span>Did the command print an error?<span class="sub">It says what went wrong in the terminal.</span></span>
+              </div>
+              <div class="cell">
+                <span>Can the computer reach zeus.acme.com?<span class="sub">Try <code>curl -I https://zeus.acme.com</code> there.</span></span>
+              </div>
+              <div class="cell">
+                <span>The daemon's log<span class="sub"><code>~/.local/state/daemon.log</code></span></span>
+              </div>
+            </div>
+            <p class="more">Troubleshooting pairing · Docs</p>
+          </div>
+        </section>
+
+        <section id="joining">
+          <h2>Pair: joining</h2>
+          <span class="wait">Waiting for the owner's approval</span>
+          <p class="why">The broker took the code and the computer is proving its key. Its facts show at once.</p>
+          <div class="sheet">
+            <h3>Pair a Computer</h3>
+            <div class="grp">
+              <div class="cell"><span class="tick">✓</span>Code accepted</div>
+              <div class="cell"><span class="spin"></span>mac-studio is proving its key</div>
+              <div class="cell dim"><span class="todo"></span>Your approval</div>
+            </div>
+            <div class="grp">
+              <div class="cell">System<span class="v">macOS 26 · arm64</span></div>
+            </div>
+          </div>
+        </section>
+
+        <section id="approve">
+          <h2>Pair: approve</h2>
+          <span class="wait">Waiting for the owner's approval</span>
+          <p class="why">
+            The fingerprint comes from security-hardening; the terminal on mac-studio prints the same one. Approve asks
+            for the passkey (step-up), so it has no undo hold.
+          </p>
+          <div class="sheet">
+            <h3>Approve mac-studio?</h3>
+            <div class="grp">
+              <div class="cell"><span class="tick">✓</span>Code accepted</div>
+              <div class="cell"><span class="tick">✓</span>Key proved</div>
+              <div class="cell"><span class="todo"></span>Your approval</div>
+            </div>
+            <div class="grp">
+              <div class="cell">System<span class="v">macOS 26 · arm64</span></div>
+              <div class="cell">Fingerprint<span class="v fp">K7QF 2MXD 9RTA</span></div>
+            </div>
+            <p class="more">Check the terminal on mac-studio shows the same fingerprint.</p>
+            <div class="row end">
+              <button class="btn">Deny</button>
+              <button class="btn pri">Approve with Passkey</button>
+            </div>
+          </div>
+        </section>
+
+        <section id="ready">
+          <h2>Pair: ready</h2>
+          <span class="wait">Waiting for the owner's approval</span>
+          <p class="why">
+            The card turns in place: three ticks, the Finish setup list from operations-and-release, one button to the
+            next step.
+          </p>
+          <div class="sheet">
+            <h3>mac-studio Is Ready</h3>
+            <div class="grp">
+              <div class="cell"><span class="tick">✓</span>Code accepted</div>
+              <div class="cell"><span class="tick">✓</span>Approved</div>
+              <div class="cell"><span class="tick">✓</span>Online · Claude Code and Codex found</div>
+            </div>
+            <div class="grp">
+              <h3>Finish Setup</h3>
+              <div class="cell">
+                <span>It waits for a login after a reboot<span class="sub">Turn on automatic login, once, as an administrator.</span></span>
+              </div>
+            </div>
+            <div class="row end"><button class="btn pri">Continue</button></div>
+          </div>
+        </section>
+
+        <section id="fail">
+          <h2>Pair: failures</h2>
+          <span class="wait">Waiting for the owner's approval</span>
+          <p class="why">
+            Each failure the broker sees shows in the card with its fix, not only in the computer's terminal. A pairing
+            that ended is never offered for approval.
+          </p>
+          <div class="sheet">
+            <h3>This Code Was Already Used</h3>
+            <p>Another computer used it first. If that wasn't you, nothing joined: you were never asked to approve it.</p>
+            <div class="row end"><button class="btn pri">New Command</button></div>
+          </div>
+          <div class="sheet">
+            <h3>mac-studio Stopped Waiting</h3>
+            <p>No approval came within 15 minutes. Run the new command on mac-studio; it keeps its name.</p>
+            <div class="row end"><button class="btn pri">New Command</button></div>
+          </div>
+          <div class="sheet">
+            <h3>mac-studio Was Denied</h3>
+            <p>It can't join with this code. To pair it after all, run a new command on it.</p>
+            <div class="row end"><button class="btn">Done</button><button class="btn pri">New Command</button></div>
+          </div>
+        </section>
+
+        <section id="expired">
+          <h2>Pair: the code expired</h2>
+          <span class="wait">Waiting for the owner's approval</span>
+          <p class="why">The code is replaced, never silently: the card says the command copied before will not work.</p>
+          <div class="sheet">
+            <h3>Pair a Computer</h3>
+            <p class="err">The command you copied before has expired. Use this one.</p>
+            <span class="cmd"
+              ><code>curl -fsSL https://zeus.acme.com/v1/install.sh | sh -s -- R2LD-8WNE#3f9a…c21e</code
+              ><button class="btn">Copy</button></span
+            >
+            <p class="more">This command works once, for 10 more minutes.</p>
+          </div>
+        </section>
+
+        <section id="project">
+          <h2>New Project, a host missing</h2>
+          <span class="wait">Waiting for the owner's approval</span>
+          <p class="why">After Skip on Pair, New Project says what it needs and offers that step, instead of a Create that never enables.</p>
+          <div class="sheet">
+            <h3>New Project</h3>
+            <input class="field" value="web" />
+            <div class="grp" style="margin-top: 12px">
+              <div class="cell"><span class="bad">!</span><span>Runs on<span class="sub">No computer yet. A project's coordinator runs on one of yours.</span></span><button class="btn" style="margin-left: auto">Pair a Computer</button></div>
+              <div class="cell"><span class="bad">!</span><span>Repository<span class="sub">This broker has no GitHub App. Whoever runs it adds it with <code>mise run configure</code>.</span></span></div>
+            </div>
+            <div class="row end"><button class="btn">Cancel</button><button class="btn pri" disabled>Create</button></div>
+          </div>
+        </section>
+
+        <section id="started">
+          <h2>Getting started</h2>
+          <span class="wait">Waiting for the owner's approval</span>
+          <p class="why">
+            At the top of the sidebar until every item is done or the owner dismisses it. Each item has one action. The
+            same items are in configure's end and in doctor, which also list Stack up: the app is only seen once the
+            stack is up.
+          </p>
+          <div class="side">
+            <div class="grp" style="background: var(--bg3)">
+              <h3>Getting Started · 3 of 5</h3>
+              <div class="cell"><span class="tick">✓</span>Claim the broker</div>
+              <div class="cell"><span class="tick">✓</span>Add a passkey</div>
+              <div class="cell"><span class="tick">✓</span>Pair a computer</div>
+              <div class="cell"><span class="todo"></span>Add the GitHub App</div>
+              <div class="cell dim"><span class="todo"></span>Create a project</div>
+            </div>
+            <div class="item on">Projects</div>
+            <div class="item">Workers</div>
+            <div class="item">Connections</div>
+            <div class="item">Usage</div>
+          </div>
+        </section>
+
+        <section id="iphone">
+          <h2>iPhone and Mac</h2>
+          <span class="wait">Waiting for the owner's approval</span>
+          <p class="why">
+            On iPhone and iPad the Getting started list heads the Inbox; the Mac gets the same onboarding as the
+            iPhone, which it has none of today.
+          </p>
+          <div class="row" style="align-items: flex-start; gap: 24px">
+            <div class="phone">
+              <div class="bar"></div>
+              <h2 style="font-size: 22px; margin-bottom: 10px">Inbox</h2>
+              <div class="grp" style="background: var(--bg3)">
+                <h3>Getting Started · 3 of 5</h3>
+                <div class="cell"><span class="todo"></span>Add the GitHub App</div>
+                <div class="cell dim"><span class="todo"></span>Create a project</div>
+              </div>
+              <div class="grp" style="background: var(--bg3)">
+                <div class="cell"><span>mac-studio is ready<span class="sub">Finish setup: 1 item</span></span></div>
+              </div>
+            </div>
+            <div class="phone">
+              <div class="bar"></div>
+              <div class="stepword">Step 3 of 5</div>
+              <div class="steps"><i class="done"></i><i class="done"></i><i class="now"></i><i></i><i></i></div>
+              <h2 style="font-size: 20px">Approve mac-studio?</h2>
+              <div class="grp" style="background: var(--bg3); margin-top: 10px">
+                <div class="cell">Fingerprint<span class="v fp">K7QF 2MXD 9RTA</span></div>
+              </div>
+              <button class="btn pri" style="width: 100%">Approve with Face ID</button>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+    <script>
+      for (const b of document.querySelectorAll("nav button"))
+        b.onclick = () => {
+          for (const x of document.querySelectorAll("nav button, section")) x.classList.remove("on");
+          b.classList.add("on");
+          document.getElementById(b.dataset.s).classList.add("on");
+        };
+    </script>
+  </body>
+</html>

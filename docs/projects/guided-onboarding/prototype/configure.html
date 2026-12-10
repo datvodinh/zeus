@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-accent="default">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Guided onboarding: configure and doctor</title>
+    <!-- Colors come from the app's own tokens: open this file from the repo, or serve the repo root. -->
+    <link rel="stylesheet" href="../../../../apps/pwa/packages/tokens/tokens.gen.css" />
+    <link rel="stylesheet" href="../../../../apps/pwa/packages/ui/src/styles/theme.css" />
+    <link rel="stylesheet" href="proto.css" />
+  </head>
+  <body>
+    <div class="wrap">
+      <nav>
+        <h1>The operator's first run, waiting for the owner's approval</h1>
+        <button data-s="end" class="on">configure's end, a domain<small>Section 1; B1, B2, B5</small></button>
+        <button data-s="github">The GitHub App<small>Section 1, D3; B3</small></button>
+        <button data-s="doctor">doctor, mid-way<small>Section 1, D8; B4</small></button>
+        <button data-s="done">doctor, all done<small>Section 1</small></button>
+        <button data-s="link">setup-link<small>Section 1; B6, L1</small></button>
+      </nav>
+      <main>
+        <section id="end" class="on">
+          <h2>configure's end, a domain</h2>
+          <span class="wait">Waiting for the owner's approval</span>
+          <p class="why">
+            The daemon downloads are fetched for the stack's version as it starts, so the first install command works.
+            The output ends on one list, the same as the app's Getting started.
+          </p>
+          <pre class="term">
+✓ Docker 27.3, Compose 2.31, openssl
+✓ .env written (secrets generated, nothing overwritten)
+✓ Stack started: broker, postgres, openbao, s3, web
+✓ HTTPS for zeus.acme.com (Let's Encrypt)
+✓ Daemon downloads for v0.42.0: macOS, Linux, Windows (signed release)
+
+First run                                           1 of 6
+  ✓ Stack up
+  → Claim the broker: open this link and create a passkey
+      https://zeus.acme.com/#setup=Q2h8…
+  · Add a passkey
+  · Pair a computer
+  · Add the GitHub App      mise run configure --github-app
+  · Create a project
+
+On a server, before you leave it:
+  - Copy volumes/openbao/seal/unseal.key somewhere off this machine.
+  - Move volumes/openbao/init.json off this machine.
+
+The same list, any time: mise run doctor
+</pre
+          >
+        </section>
+
+        <section id="github">
+          <h2>The GitHub App</h2>
+          <span class="wait">Waiting for the owner's approval</span>
+          <p class="why">
+            GitHub's manifest flow: one page on GitHub creates the App with the permissions the broker needs, and the
+            broker writes its id and key into OpenBao. No root token, no <code>bao kv patch</code>, no restart. A spike
+            confirms the callback on a localhost broker first.
+          </p>
+          <pre class="term">
+$ mise run configure --github-app
+
+Projects keep their work in GitHub repositories, through a GitHub App you own.
+Open this link, pick the account or organization, and press Create:
+
+  https://zeus.acme.com/v1/github/app/new        (expires in 10 minutes)
+
+Waiting for GitHub… ✓ App "zeus-acme" created
+✓ Its key is in OpenBao; the broker uses it now
+→ Install it on the repositories agents may use:
+  https://github.com/apps/zeus-acme/installations/new
+</pre
+          >
+        </section>
+
+        <section id="doctor">
+          <h2>doctor, mid-way</h2>
+          <span class="wait">Waiting for the owner's approval</span>
+          <p class="why">
+            doctor keeps its checks and adds the first-run items. The times are local counters (D8): how long each item
+            took from the claim. Nothing leaves the broker.
+          </p>
+          <pre class="term">
+$ mise run doctor
+
+Stack
+  ✓ .env, seal key, services healthy, https://zeus.acme.com/v1/health
+  ✓ Daemon downloads v0.42.0 (signed)
+  ! Mail: not set. Sign-in codes are written to volumes/broker/data/mail-outbox.jsonl
+      Set SMTP with: mise run configure --smtp
+
+First run                                           3 of 6
+  ✓ Stack up
+  ✓ Claimed                                      by you, 2 min after start
+  ✓ Passkey                                      1 registered
+  ✓ A computer paired                            mac-studio, 6 min after the claim
+  ✗ GitHub App                                   mise run configure --github-app
+  · Create a project                             waits for the GitHub App
+</pre
+          >
+        </section>
+
+        <section id="done">
+          <h2>doctor, all done</h2>
+          <span class="wait">Waiting for the owner's approval</span>
+          <p class="why">Once every item is done, the first-run block shrinks to one line.</p>
+          <pre class="term">
+$ mise run doctor
+
+Stack
+  ✓ .env, seal key, services healthy, https://zeus.acme.com/v1/health
+  ✓ Daemon downloads v0.42.0 (signed)
+  ✓ Mail via smtp.acme.com
+  ✓ GitHub App zeus-acme, installed on 12 repositories
+
+✓ First run done: first project 19 min after the claim
+</pre
+          >
+        </section>
+
+        <section id="link">
+          <h2>setup-link</h2>
+          <span class="wait">Waiting for the owner's approval</span>
+          <p class="why">
+            The link was a line in the broker's log. It is printed again on demand, and refused once the broker has an
+            owner. It only reads the token on the server; it makes no new one.
+          </p>
+          <pre class="term">
+$ mise run setup-link
+Claim this broker: https://zeus.acme.com/#setup=Q2h8…
+Anyone with this link can become the owner. Open it yourself, now.
+
+$ mise run setup-link
+This broker already has an owner. Sign in at https://zeus.acme.com
+</pre
+          >
+        </section>
+      </main>
+    </div>
+    <script>
+      for (const b of document.querySelectorAll("nav button"))
+        b.onclick = () => {
+          for (const x of document.querySelectorAll("nav button, section")) x.classList.remove("on");
+          b.classList.add("on");
+          document.getElementById(b.dataset.s).classList.add("on");
+        };
+    </script>
+  </body>
+</html>

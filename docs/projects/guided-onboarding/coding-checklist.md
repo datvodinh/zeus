@@ -1,0 +1,86 @@
+# Guided onboarding: coding checklist
+
+Build tasks for [plan.md](plan.md), design in [README.md](README.md). Authoritative for build state. Tick each item
+with its date and a note on what was done, or why its shape changed.
+
+## Gates
+
+- [x] G.1 Spec approved by the owner, 2026-12-10 (D1 to D8: the owner took every recommendation).
+- [x] G.2 Prototypes `prototype/first-run.html` and `prototype/configure.html` approved by the owner on 2026-12-10.
+- [ ] G.3 Plan and checklists approved by the owner; every question answered (D1 to D8 are).
+
+## Spikes
+
+- [ ] S1 GitHub App manifest flow on a localhost and a domain broker (before P5).
+- [ ] S2 Passkey claim on each browser and the iPhone app (before P2).
+- [ ] S3 The first run after the claim walked on a fresh local stack, desktop and phone width (before P2).
+- [ ] S4 Daemon downloads fetched from the release by `configure` (before P1).
+
+## P1: the operator's first run
+
+Pull request:
+
+- [ ] P1.1 `configure` gets the daemon downloads for the stack's version (from the release, or `mise run downloads`
+      when goreleaser is there); a stack without them says what to run. Tests: T.1.
+- [ ] P1.2 `broker firstrun`: claimed, passkeys, computers, GitHub App, projects, and the local counters (D8). Tests: T.5.
+- [ ] P1.3 The first-run list at the end of `configure` and in doctor, with the mail, downloads and GitHub App
+      checks. Tests: T.2.
+- [ ] P1.4 `mise run setup-link`, refused once claimed. Tests: T.3.
+- [ ] P1.5 `configure --smtp`, filling only empty values. Tests: T.4.
+- [ ] P1.6 Docs: `run-a-broker.md` (The stack, On a server), `onboarding.md`. Tests: T.6.
+
+## P2: claiming and the passkey
+
+Pull request:
+
+- [ ] P2.1 Welcome with the setup link: what the product is, Create a Passkey first (D1); web and Apple. Tests: T.7, T.8.
+- [ ] P2.2 Welcome without the link: "This Broker Has No Owner Yet", no sign-in field. Tests: T.8.
+- [ ] P2.3 Add a Passkey as a required onboarding step for an owner who claimed another way; Not on This Device shows
+      recovery codes (D2). Tests: T.9, T.10.
+- [ ] P2.4 Docs: `identity.md` (claiming), `interaction-contract.md` section 6, `apps.md`. Tests: T.11.
+
+## P3: pairing that shows its progress
+
+Pull request:
+
+- [ ] P3.1 `proto/`: `SetupCode.state`, `failure`, the machine id, the `setup_code.updated` event; `mise run gen`;
+      decide whether the state needs a column (additive migration if so). Tests: T.12, T.13.
+- [ ] P3.2 Broker: record each stage and failure on the setup code in `broker/pkg/fleet` pairing; push it on the app
+      socket; the daemon's errors unchanged. Tests: T.12, T.13, T.18.
+- [ ] P3.3 Broker: a machine whose pairing ended is marked expired, its card resolved, and approving it refused (W3),
+      with a property test. Tests: T.14.
+- [ ] P3.4 Web: the card's stages, failures and their actions on Add a Machine and the Pair step; the no-contact hint
+      after a minute (D5). Tests: T.16, T.17.
+- [ ] P3.5 Web: the code replaced only with the old command marked expired (W2, D6), with a property test. Tests: T.15.
+- [ ] P3.6 Apple: the same card on iPhone, iPad and the Mac. Tests: T.19.
+- [ ] P3.7 Show the machine fingerprint and Approve with Passkey when security-hardening's sections 2 and 3 are in.
+      Tests: covered there.
+- [ ] P3.8 Docs: `onboarding.md`, `identity.md` (machine identity), `interaction-contract.md` (Machines, v1.66),
+      `gaps.md`. Tests: T.19.
+
+## P4: Getting started
+
+Pull request:
+
+- [ ] P4.1 `features/getting-started` on web: five items, ticked as they happen, at the top of the sidebar until done
+      or dismissed (D4). Tests: T.20.
+- [ ] P4.2 Skip on Pair leads to Getting started; New Project names the missing host and repository and offers the
+      step (A3). Tests: T.21.
+- [ ] P4.3 Apple: Getting started heads the Inbox; the Mac runs onboarding (A5). Tests: T.22.
+- [ ] P4.4 Docs: `apps.md`, `interaction-contract.md` section 6. Tests: T.23, T.24.
+
+## P5: the GitHub App from configure
+
+Pull request:
+
+- [ ] P5.1 Broker: `GET /v1/github/app/new` and its callback, the App's id, key and webhook secret into OpenBao, used
+      without a restart; OpenAPI spec in the same pull request. Tests: T.25, T.26, T.27.
+- [ ] P5.2 `configure --github-app`. Tests: T.25.
+- [ ] P5.3 Docs: `run-a-broker.md` (GitHub), `git.md`. Tests: T.27.
+
+## Finish
+
+- [ ] F.1 Current-state pages updated: `docs/product/infrastructure/onboarding.md`, `run-a-broker.md`, `identity.md`,
+      `docs/product/apps.md`, `interaction-contract.md`.
+- [ ] F.2 What is left open is named, and in `gaps.md` where it is a gap.
+- [ ] F.3 Moved to `finished/`, row added.
