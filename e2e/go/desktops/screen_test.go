@@ -2,6 +2,7 @@ package desktops
 
 import (
 	"bytes"
+	"errors"
 	"image/jpeg"
 	"io"
 	"net/http"
@@ -26,9 +27,9 @@ const workerScreen = `{"rules":[
    {"text":"Typed it."}]}
 ]}`
 
-// A computer-use thread drives the sandbox screen through the agent tools; you watch frames live, take over,
-// type yourself, and hand back.
-func TestLiveScreenAndTakeOver(t *testing.T) {
+// A computer-use thread drives its sandbox through the agent tools, and you watch it as JPEG frames over the socket:
+// full frames for the thread's screen, 320 px thumbnails for lists. The agent's steps run as it chose them.
+func TestWatchingAnAgentIsFrames(t *testing.T) {
 	b := stack.StartBroker(t, stack.Options{})
 	_, app := b.Owner()
 	pr := kit.NewProject(t, app, "Desk")
@@ -39,29 +40,25 @@ func TestLiveScreenAndTakeOver(t *testing.T) {
 	ts := "thread:" + th.Id
 	step := app.Wait(ts, 60*time.Second, "first computer step", func(ev *pb.StreamEvent) bool { return ev.GetCuStep() != nil })
 	run := kit.RunsOf(t, app, th.Id)[0]
-	app.Do(&pb.Request_ScreenWatch{ScreenWatch: &pb.ScreenWatch{Run: run.Id, On: true}})
+	if res := app.Do(&pb.Request_ScreenWatch{ScreenWatch: &pb.ScreenWatch{Run: run.Id, On: true}}); res.GetScreenLive() != nil {
+		t.Fatalf("a watch answered %v, want frames only", res)
+	}
 	stack.Eventually(t, 20*time.Second, "live frames", func() bool { return len(app.Frames()) >= 3 })
 	f := app.Frames()[0]
 	img, err := jpeg.Decode(bytes.NewReader(f.Jpeg))
 	if err != nil || f.Width != 1280 || f.Height != 800 || img.Bounds().Dx() != 1280 || f.Run != run.Id {
 		t.Fatalf("frame %dx%d %v", f.Width, f.Height, err)
 	}
-	// Your input is refused until you take over.
-	if _, err := app.Try(&pb.Request_ScreenInput{ScreenInput: &pb.ScreenInput{Run: run.Id, Action: "type", Text: "x"}}); err == nil {
-		t.Fatal("input accepted without taking over")
-	}
-	app.Do(&pb.Request_ScreenControl{ScreenControl: &pb.ScreenControl{Run: run.Id, TakeOver: true}})
-	app.Wait(ts, 5*time.Second, "you drive", func(ev *pb.StreamEvent) bool {
-		s := ev.GetScreen()
-		return s != nil && s.Driving == "you"
+	app.Do(&pb.Request_ScreenWatch{ScreenWatch: &pb.ScreenWatch{Run: run.Id, On: true, Thumb: true}})
+	stack.Eventually(t, 20*time.Second, "thumbnails", func() bool {
+		for _, f := range app.Frames() {
+			if f.Thumb && f.Run == run.Id {
+				img, err := jpeg.Decode(bytes.NewReader(f.Jpeg))
+				return err == nil && img.Bounds().Dx() == 320
+			}
+		}
+		return false
 	})
-	app.Do(&pb.Request_ScreenInput{ScreenInput: &pb.ScreenInput{Run: run.Id, Action: "type", Text: " you typed"}})
-	app.Do(&pb.Request_ScreenInput{ScreenInput: &pb.ScreenInput{Run: run.Id, Action: "click", X: 640, Y: 400}})
-	time.Sleep(5 * time.Second) // the agent's next action waits while you drive
-	if len(kit.Calls(m.Calls(), "mcp")) > 4+1 {
-		t.Fatal("agent acted while you drove")
-	}
-	app.Do(&pb.Request_ScreenControl{ScreenControl: &pb.ScreenControl{Run: run.Id, TakeOver: false}})
 	kit.WaitFinished(t, app, th.Id, 1)
 
 	var actions []string
@@ -94,8 +91,39 @@ func TestLiveScreenAndTakeOver(t *testing.T) {
 			t.Fatalf("no screenshot in %v", c)
 		}
 	}
-	// The final frame shows both your typing and the agent's (the drawn test screen renders typed text).
 	app.Do(&pb.Request_ScreenWatch{ScreenWatch: &pb.ScreenWatch{Run: run.Id, On: false}})
+}
+
+// A person only watches an agent's desktop: taking control of it, by its run or its desktop id, and input to it are
+// refused with forbidden, reason agent_desktop, and the agent never waits for a person.
+func TestAgentDesktopRefusesControl(t *testing.T) {
+	b := stack.StartBroker(t, stack.Options{})
+	_, app := b.Owner()
+	pr := kit.NewProject(t, app, "Desk")
+	b.StartCoordinator(kit.CoordStart)
+	b.Pair(app, stack.MachineOpts{Name: "desk", Role: "computer", Scenario: workerScreen})
+
+	th := kit.StartThread(t, app, pr.Id, "start: screen")
+	ts := "thread:" + th.Id
+	app.Wait(ts, 60*time.Second, "first computer step", func(ev *pb.StreamEvent) bool { return ev.GetCuStep() != nil })
+	run := kit.RunsOf(t, app, th.Id)[0]
+	refused := func(what string, p any) {
+		t.Helper()
+		var re *stack.RPCError
+		if _, err := app.Try(p); !errors.As(err, &re) || re.Code != "forbidden" || re.Reason != "agent_desktop" {
+			t.Fatalf("%s: %v", what, err)
+		}
+	}
+	refused("take over by run", &pb.Request_ScreenControl{ScreenControl: &pb.ScreenControl{Run: run.Id, TakeOver: true}})
+	refused("take over by desktop", &pb.Request_ScreenControl{ScreenControl: &pb.ScreenControl{Desktop: "run:" + run.Id, TakeOver: true}})
+	refused("input by run", &pb.Request_ScreenInput{ScreenInput: &pb.ScreenInput{Run: run.Id, Action: "type", Text: "x"}})
+	refused("input by desktop", &pb.Request_ScreenInput{ScreenInput: &pb.ScreenInput{Desktop: "run:" + run.Id, Action: "click", X: 1, Y: 1}})
+	kit.WaitFinished(t, app, th.Id, 1)
+	for _, ev := range app.Events(ts) {
+		if s := ev.GetScreen(); s != nil && s.Driving == "you" {
+			t.Fatal("the thread was told a person drives its desktop")
+		}
+	}
 }
 
 // A computer thread's cover: its run sends a still of the screen while nobody watches, and the app fetches it with

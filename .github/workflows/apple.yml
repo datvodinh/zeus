@@ -147,20 +147,6 @@ jobs:
             tail -n 15 "$RUNNER_TEMP/build-$f.log"
           done
           [ $ios = 0 ] && [ $mac = 0 ]
-      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
-        id: lk
-        if: github.event.inputs.build_only != 'true'
-        with:
-          path: ~/.local/livekit/bin
-          key: livekit-server-1.13.11-${{ runner.os }}-${{ runner.arch }}
-      - name: LiveKit server for the live-screen tests (no macOS release binary, so built from its tag)
-        if: github.event.inputs.build_only != 'true'
-        run: |
-          if [ "${{ steps.lk.outputs.cache-hit }}" != "true" ]; then
-            git clone -q --depth 1 --branch v1.13.11 https://github.com/livekit/livekit "$RUNNER_TEMP/livekit"
-            (cd "$RUNNER_TEMP/livekit" && go build -o ~/.local/livekit/bin/livekit-server ./cmd/server)
-          fi
-          echo ~/.local/livekit/bin >> "$GITHUB_PATH"
       - name: Postgres
         if: github.event.inputs.build_only != 'true'
         run: |

@@ -895,7 +895,7 @@ export const MachineLoadSchema: GenMessage<MachineLoad> = /*@__PURE__*/
  */
 export type MachineScreen = Message<"protocol.v1.MachineScreen"> & {
   /**
-   * It runs sandbox desktops (Docker or Podman and the sidecar): a standing one you can open, one per agent.
+   * It runs sandbox desktops (Docker or Podman and the sidecar), one per agent.
    *
    * @generated from field: bool sandbox = 1;
    */
@@ -929,8 +929,8 @@ export const MachineScreenSchema: GenMessage<MachineScreen> = /*@__PURE__*/
   messageDesc(file_protocol_v1_common, 10);
 
 /**
- * Desktop is one screen on a computer: its standing sandbox (sandbox:<machine>), an agent's own sandbox
- * (run:<run>), or its real screen (host:<machine>).
+ * Desktop is one screen on a computer: an agent's own sandbox (run:<run>), or its real screen (host:<machine>).
+ * An agent's sandbox is only watched; only the real screen is driven by a person.
  *
  * @generated from message protocol.v1.Desktop
  */
@@ -953,7 +953,7 @@ export type Desktop = Message<"protocol.v1.Desktop"> & {
   kind: string;
 
   /**
-   * The computer's own desktop that stays (its home keeps sign-ins), not an agent's.
+   * The computer's own screen that stays (the real screen), not an agent's.
    *
    * @generated from field: bool standing = 4;
    */

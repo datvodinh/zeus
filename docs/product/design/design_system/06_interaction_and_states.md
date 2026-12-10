@@ -113,7 +113,7 @@ What you typed stays in each chat's and thread's box while you move around the a
 ## Words in the interface
 
 - No helper or description text. A label, a value, a button.
-- A button says its action in a few words: Run Now, Open Thread, Take Over, Hand Back, Try Again, Pair Later.
+- A button says its action in a few words: Run Now, Open Thread, Take Control, Hand Back, Try Again, Pair Later.
 - A status is a short word beside its glyph. Never "Thinking"; a waiting feed says "Waiting for you".
 - An error names what failed in one line ("Couldn't load Inbox", "Not sent · Retry").
 - Machine and harness names stay out of chats and lists; they appear in a thread's Details and in Settings.

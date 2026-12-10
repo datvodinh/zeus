@@ -1,4 +1,5 @@
-// Package desktops is the screens: sandbox desktops and real screens, who watches them and who drives them.
+// Package desktops is the screens: agents' sandbox desktops, which a person only watches, and real screens, which a
+// person may also drive.
 package desktops
 
 import (
@@ -43,21 +44,26 @@ type Host interface {
 
 // Config is the part of the broker's settings desktops reads.
 type Config struct {
-	// HandBack is how long a desktop you drove waits for you before it goes back to its agent.
-	HandBack                              time.Duration
-	LiveKitURL, LiveKitKey, LiveKitSecret string
+	// HandBack is how long a real screen you drove waits for you before it goes back to its agent.
+	HandBack time.Duration
+}
+
+// machineStore is the part of the store desktops reads.
+type machineStore interface {
+	GetMachine(ctx context.Context, id string) (store.Machine, error)
+	ListMachines(ctx context.Context) ([]store.Machine, error)
 }
 
 type Service struct {
 	cfg    Config
-	q      *store.Queries
+	q      machineStore
 	auth   seam.StepUp
 	online *computers.Online
 	host   Host
 
 	mu       sync.Mutex
 	watchers map[string]map[Viewer]watchMode // desktop -> the apps watching it
-	driving  map[string]Viewer               // desktop -> the app that took it over
+	driving  map[string]Viewer               // real screen -> the app that took it over
 	desks    map[string]*pb.Desktop          // desktop -> as its daemon last reported it
 	handBack map[string]*time.Timer          // desktop -> its pending hand-back
 }

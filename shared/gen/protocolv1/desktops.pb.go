@@ -23,19 +23,16 @@ const (
 	_ = protoimpl.EnforceVersion(protoimpl.MaxVersion - 20)
 )
 
-// ScreenWatch starts or stops a run's live screen. With LiveKit set up, an app gets a ScreenLive room token and the
-// daemon publishes a video track; frames asks for JPEG frames over the socket instead (no LiveKit, or it failed).
+// ScreenWatch starts or stops watching a screen: JPEG frames over the socket, about 3 a second.
 type ScreenWatch struct {
-	state  protoimpl.MessageState `protogen:"open.v1"`
-	Run    string                 `protobuf:"bytes,1,opt,name=run,proto3" json:"run,omitempty"`
-	On     bool                   `protobuf:"varint,2,opt,name=on,proto3" json:"on,omitempty"`
-	Frames bool                   `protobuf:"varint,3,opt,name=frames,proto3" json:"frames,omitempty"`
-	// Broker to daemon only: where to publish, and a publish-only room token.
-	LivekitUrl   string `protobuf:"bytes,4,opt,name=livekit_url,json=livekitUrl,proto3" json:"livekit_url,omitempty"`
-	LivekitToken string `protobuf:"bytes,5,opt,name=livekit_token,json=livekitToken,proto3" json:"livekit_token,omitempty"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	Run   string                 `protobuf:"bytes,1,opt,name=run,proto3" json:"run,omitempty"`
+	On    bool                   `protobuf:"varint,2,opt,name=on,proto3" json:"on,omitempty"`
+	// Every full watch is frames; an app may still send it.
+	Frames bool `protobuf:"varint,3,opt,name=frames,proto3" json:"frames,omitempty"`
 	// The desktop to watch (run still works for a run's own screen).
 	Desktop string `protobuf:"bytes,6,opt,name=desktop,proto3" json:"desktop,omitempty"`
-	// Thumbnails for lists and grids: JPEG ScreenFrames at 1 per second, 320 px wide, no LiveKit.
+	// Thumbnails for lists and grids: JPEG ScreenFrames at 1 per second, 320 px wide.
 	Thumb         bool `protobuf:"varint,7,opt,name=thumb,proto3" json:"thumb,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -92,20 +89,6 @@ func (x *ScreenWatch) GetFrames() bool {
 	return false
 }
 
-func (x *ScreenWatch) GetLivekitUrl() string {
-	if x != nil {
-		return x.LivekitUrl
-	}
-	return ""
-}
-
-func (x *ScreenWatch) GetLivekitToken() string {
-	if x != nil {
-		return x.LivekitToken
-	}
-	return ""
-}
-
 func (x *ScreenWatch) GetDesktop() string {
 	if x != nil {
 		return x.Desktop
@@ -120,7 +103,7 @@ func (x *ScreenWatch) GetThumb() bool {
 	return false
 }
 
-// ScreenLive is a subscribe-only LiveKit room token for one run's screen.
+// ScreenLive is not sent: the broker has no live video until the remote desktop gives it a new shape.
 type ScreenLive struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Url           string                 `protobuf:"bytes,1,opt,name=url,proto3" json:"url,omitempty"`
@@ -181,7 +164,8 @@ func (x *ScreenLive) GetRoom() string {
 	return ""
 }
 
-// ScreenControl takes over or hands back a live screen.
+// ScreenControl takes over or hands back a computer's real screen. An agent's desktop (run:, sandbox:) is only
+// watched: the broker refuses it with forbidden, reason agent_desktop.
 type ScreenControl struct {
 	state    protoimpl.MessageState `protogen:"open.v1"`
 	Run      string                 `protobuf:"bytes,1,opt,name=run,proto3" json:"run,omitempty"`
@@ -471,8 +455,8 @@ func (x *Desktops) GetDesktops() []*Desktop {
 	return nil
 }
 
-// DesktopOpen boots a computer's standing desktop (kind sandbox) and answers with it; it stops 30 minutes after its
-// last use. Broker to daemon, desktop is the id to use.
+// DesktopOpen shows a computer's real screen (kind host) once you turned it on, and answers with it. There is no
+// standing sandbox: an agent's sandbox boots at its first computer call. Broker to daemon, desktop is the id to use.
 type DesktopOpen struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Machine       string                 `protobuf:"bytes,1,opt,name=machine,proto3" json:"machine,omitempty"`
@@ -731,16 +715,13 @@ var File_protocol_v1_desktops_proto protoreflect.FileDescriptor
 
 const file_protocol_v1_desktops_proto_rawDesc = "" +
 	"\n" +
-	"\x1aprotocol/v1/desktops.proto\x12\vprotocol.v1\x1a\x18protocol/v1/common.proto\"\xbd\x01\n" +
+	"\x1aprotocol/v1/desktops.proto\x12\vprotocol.v1\x1a\x18protocol/v1/common.proto\"\x9f\x01\n" +
 	"\vScreenWatch\x12\x10\n" +
 	"\x03run\x18\x01 \x01(\tR\x03run\x12\x0e\n" +
 	"\x02on\x18\x02 \x01(\bR\x02on\x12\x16\n" +
-	"\x06frames\x18\x03 \x01(\bR\x06frames\x12\x1f\n" +
-	"\vlivekit_url\x18\x04 \x01(\tR\n" +
-	"livekitUrl\x12#\n" +
-	"\rlivekit_token\x18\x05 \x01(\tR\flivekitToken\x12\x18\n" +
+	"\x06frames\x18\x03 \x01(\bR\x06frames\x12\x18\n" +
 	"\adesktop\x18\x06 \x01(\tR\adesktop\x12\x14\n" +
-	"\x05thumb\x18\a \x01(\bR\x05thumb\"H\n" +
+	"\x05thumb\x18\a \x01(\bR\x05thumbJ\x04\b\x04\x10\x05J\x04\b\x05\x10\x06R\vlivekit_urlR\rlivekit_token\"H\n" +
 	"\n" +
 	"ScreenLive\x12\x10\n" +
 	"\x03url\x18\x01 \x01(\tR\x03url\x12\x14\n" +

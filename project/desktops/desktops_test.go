@@ -13,15 +13,15 @@ import (
 
 func TestDesktopIDs(t *testing.T) {
 	t.Parallel()
-	if standingID("m1") != "sandbox:m1" || HostID("m1") != "host:m1" {
-		t.Errorf("ids = %q, %q", standingID("m1"), HostID("m1"))
+	if HostID("m1") != "host:m1" {
+		t.Errorf("id = %q", HostID("m1"))
 	}
 }
 
 func TestScreenKeyIsTheDesktopElseTheRunsOwn(t *testing.T) {
 	t.Parallel()
 	cases := []struct{ desktop, run, want string }{
-		{"sandbox:m1", "r1", "sandbox:m1"},
+		{"host:m1", "r1", "host:m1"},
 		{"host:m1", "", "host:m1"},
 		{"", "r1", "run:r1"},
 		{"", "", ""},
@@ -37,9 +37,9 @@ func TestPhysKeyOfARunLentTheRealScreenIsThatScreen(t *testing.T) {
 	t.Parallel()
 	r := newRig(Config{})
 	r.s.desks["host:m1"] = &pb.Desktop{Id: "host:m1", Kind: "host", Run: "r1"}
-	r.s.desks["sandbox:m1"] = &pb.Desktop{Id: "sandbox:m1", Kind: "sandbox", Run: "r2"}
+	r.s.desks["run:r2"] = &pb.Desktop{Id: "run:r2", Kind: "sandbox", Run: "r2"}
 	for key, want := range map[string]string{
-		"run:r1": "host:m1", "run:r2": "run:r2", "run:r9": "run:r9", "host:m1": "host:m1", "sandbox:m1": "sandbox:m1", "": "",
+		"run:r1": "host:m1", "run:r2": "run:r2", "run:r9": "run:r9", "host:m1": "host:m1", "": "",
 	} {
 		if got := r.s.PhysKey(key); got != want {
 			t.Errorf("PhysKey(%q) = %q, want %q", key, got, want)
@@ -68,7 +68,7 @@ func TestDeskWhereRefusesWhatIsNotADesktop(t *testing.T) {
 func TestHostReadyOnlyGuardsTheRealScreen(t *testing.T) {
 	t.Parallel()
 	r := newRig(Config{})
-	for _, key := range []string{"run:r1", "sandbox:m1", ""} {
+	for _, key := range []string{"run:r1", "run:r2", ""} {
 		if err := r.s.hostReady(context.Background(), key); err != nil {
 			t.Errorf("hostReady(%q) = %v", key, err)
 		}
@@ -78,7 +78,7 @@ func TestHostReadyOnlyGuardsTheRealScreen(t *testing.T) {
 func TestDesktopViewFillsWhatADaemonLeftOut(t *testing.T) {
 	t.Parallel()
 	r := newRig(Config{})
-	v := r.s.desktopView(context.Background(), &pb.Desktop{Id: "sandbox:m1", Machine: "m1"})
+	v := r.s.desktopView(context.Background(), &pb.Desktop{Id: "run:r2", Machine: "m1"})
 	if v.State != "off" || v.Kind != "sandbox" || v.Driver != "none" || v.Title != "Sandbox" {
 		t.Errorf("view = %v", v)
 	}
@@ -141,7 +141,7 @@ func TestDeskOfStandsInForADesktopThatHasNotReported(t *testing.T) {
 	cases := []struct {
 		key, kind string
 		standing  bool
-	}{{"run:r2", "sandbox", false}, {"sandbox:m1", "sandbox", true}, {"host:m1", "host", true}}
+	}{{"run:r2", "sandbox", false}, {"host:m1", "host", true}}
 	for _, c := range cases {
 		d := r.s.deskOf(c.key, "m1", "r2")
 		if d.Id != c.key || d.Kind != c.kind || d.Standing != c.standing || d.State != "off" || d.Machine != "m1" || d.Run != "r2" {
@@ -195,12 +195,12 @@ func TestReportOffReleasesTheDriverAndItsHandBack(t *testing.T) {
 	t.Parallel()
 	r := newRig(Config{HandBack: time.Hour})
 	ctx := context.Background()
-	r.s.Report(ctx, r.m, &pb.Desktop{Id: "run:r1", Run: "r1", State: "on"})
-	r.s.driving["run:r1"] = &fakeViewer{id: "a1"}
-	r.s.StartHandBack("run:r1")
-	r.s.Report(ctx, r.m, &pb.Desktop{Id: "run:r1", Run: "r1", State: "off"})
-	if r.s.Driving("run:r1") || len(r.s.handBack) != 0 {
-		t.Errorf("driving = %v, hand-backs = %d", r.s.Driving("run:r1"), len(r.s.handBack))
+	r.s.Report(ctx, r.m, &pb.Desktop{Id: "host:m1", Kind: "host", Standing: true, State: "ready"})
+	r.s.driving["host:m1"] = &fakeViewer{id: "a1"}
+	r.s.StartHandBack("host:m1")
+	r.s.Report(ctx, r.m, &pb.Desktop{Id: "host:m1", Kind: "host", Standing: true, State: "off"})
+	if r.s.Driving("host:m1") || len(r.s.handBack) != 0 {
+		t.Errorf("driving = %v, hand-backs = %d", r.s.Driving("host:m1"), len(r.s.handBack))
 	}
 }
 
@@ -210,15 +210,15 @@ func TestMachineGoneTurnsItsDesktopsOff(t *testing.T) {
 	r.h.addRun("r2", "m2", "running")
 	ctx := context.Background()
 	r.s.desks["run:r1"] = &pb.Desktop{Id: "run:r1", Machine: "m1", Run: "r1", State: "on"}
-	r.s.desks["sandbox:m1"] = &pb.Desktop{Id: "sandbox:m1", Machine: "m1", Standing: true, State: "on"}
+	r.s.desks["host:m1"] = &pb.Desktop{Id: "host:m1", Machine: "m1", Kind: "host", Standing: true, State: "on"}
 	r.s.desks["run:r2"] = &pb.Desktop{Id: "run:r2", Machine: "m2", Run: "r2", State: "on"}
-	r.s.driving["run:r1"] = &fakeViewer{id: "a1"}
-	r.s.StartHandBack("run:r1")
+	r.s.driving["host:m1"] = &fakeViewer{id: "a1"}
+	r.s.StartHandBack("host:m1")
 	r.s.MachineGone(ctx, "m1")
 	if len(r.s.desks) != 1 || r.s.desks["run:r2"] == nil {
 		t.Errorf("desks left = %v", r.s.desks)
 	}
-	if r.s.Driving("run:r1") || len(r.s.handBack) != 0 {
+	if r.s.Driving("host:m1") || len(r.s.handBack) != 0 {
 		t.Error("the gone computer's desktop is still driven")
 	}
 	got := r.h.desktopChanges()
@@ -226,7 +226,7 @@ func TestMachineGoneTurnsItsDesktopsOff(t *testing.T) {
 		t.Fatalf("changes = %v", got)
 	}
 	for _, c := range got {
-		if c != "closed run:r1 off none" && c != "closed sandbox:m1 off none" {
+		if c != "closed run:r1 off none" && c != "closed host:m1 off none" {
 			t.Errorf("change = %q", c)
 		}
 	}

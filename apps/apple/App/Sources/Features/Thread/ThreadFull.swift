@@ -26,8 +26,8 @@ extension View {
     }
 }
 
-/// A thread's screen filling the display, to watch it: on its side on iPhone, with zoom and pan. Take Over stays in
-/// the thread's menu.
+/// A thread's screen filling the display, to watch it: on its side on iPhone, with zoom and pan. An agent's screen is
+/// only watched.
 struct FullScreen: View {
     let run: String
     let live: Bool
@@ -53,17 +53,5 @@ struct FullTerminal: View {
                 .padding(16)
         }
         .region("full-screen")
-    }
-}
-
-/// You drive a thread's screen: the Control view on its agent's desktop; the agent waits until you hand it back.
-struct TakeoverScreen: View {
-    @Environment(Client.self) private var client
-    let id: String
-
-    var body: some View {
-        let run = client.thread(id).screen?.run ?? ""
-        ControlScreen(desktop: Client.runKey(run))
-            .task(id: id) { await client.watching([Streams.thread(id), Streams.fleet]) }
     }
 }

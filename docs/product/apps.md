@@ -275,7 +275,7 @@ page of it to Projects and says "Storefront was deleted"; an old removal the str
   and the button above the box however tall it grows (`useDock`). Pages move with view transitions (`lib/router.ts`,
   [design system 06](design/design_system/06_interaction_and_states.md#holding-swiping-and-scrolling)).
 - **A thread** (`features/thread/ThreadBar.tsx`): in the pane, the toolbar has the ··· menu (New Thread, Details,
-  Resolve or Reopen, Pause or Resume, Take Over while its screen is live) and the threads button; under it Back and the
+  Resolve or Reopen, Pause or Resume) and the threads button; under it Back and the
   thread's glass capsule (its mark, title and step), then the status line. A live screen or terminal is a 72 px strip
   above the conversation that opens it big. Under it, the steps list (`features/thread/steps/`, contract 15): every
   computer action and tool call from the core's steps view (`thread.steps` paged when the thread opens and as the list
@@ -515,7 +515,7 @@ repository secrets). A build for one Mac from a checkout is `apps/apple/mac-inst
   runs (`recent`) and its next runs within 48 hours (`upcoming_ms`).
 - **Moving between screens (iPhone):** four tabs in the system tab bar, one `NavigationStack` each. An iPhone always
   gets this layout, also a large one on its side, where the width reads as regular (`SignedIn.compact`). The tab bar hides
-  while a page that owns the screen (chat, Overview, thread, New thread, take-over, control, approval) is anywhere in
+  while a page that owns the screen (chat, Overview, thread, New thread, control, approval) is anywhere in
   the tab's stack, so a page pushed over one keeps it hidden. Every screen in the stack reads that one state
   (`Nav.barHidden`, `App/Chrome.swift`), so a pop brings the bar back as it starts. A project's chat opens as a plain push, as in Messages (no zoom, so
   pulling a short chat down never closes it); only a thread card zooms into its page. The
@@ -661,7 +661,7 @@ repository secrets). A build for one Mac from a checkout is `apps/apple/mac-inst
 - **The thread (iPhone, design system v2.1):** a thread is a pushed full page (component 51), zooming out of its
   Overview row, from a chat tag or the Inbox a plain push; opening it puts the chat's keyboard away. Its nav row is
   the back circle, the capsule (state glyph, title and the plan count "2/5" from `plan_now`/`plan_total`) and the ···
-  menu (Take Over and Pause; New Thread, Details, Follow on Lock Screen; Resolve and a red Stop). New Thread and Details
+  menu (Pause; New Thread, Details, Follow on Lock Screen; Resolve and a red Stop). New Thread and Details
   open as sheets over the page; the inspector column is for Mac and iPad only. Tapping the capsule grows it into the
   plan panel (`PlanPanel`, one plain glass morph with the capsule, back and ··· in one container: done, now and to-do
   rows, closed with its X, a tap outside or a drag up); the thread under it does not move. Under the nav row: the
@@ -716,17 +716,18 @@ repository secrets). A build for one Mac from a checkout is `apps/apple/mac-inst
 - **Widgets and Live Activity:** the app writes a snapshot (counts and titles, never the cookie) to the App Group
   `group.<bundle prefix>.shared` (`Services/GlanceWriter.swift`, `Shared/Sources/Glance`). The Live Activity shows a
   thread's title, current step and progress.
-- **Live screens:** LiveKit Swift SDK, with the same JPEG fallback as the web; stopped in the background.
+- **Live screens:** JPEG frames over the socket, as on the web; stopped in the background. An agent's screen is only
+  watched: no Take Over on a thread.
 - **Desktops (iPhone):** the core folds `desktop.changed` on `fleet` into `FleetView.desktops` (each computer that runs
-  desktops also lists its standing sandbox, off until opened, and its real screen where it can show it; agents'
-  desktops show while their run has one). A
+  desktops lists its real screen where it can show it; agents' desktops show while their run has one, and a computer
+  with neither says so). A
   computer's page shows its busiest desktop live, then Screen, Threads here, Agents and Details (Screen again,
   leases, scripts, Remove; its picture also opens Screen). Screen is a two-column grid of thumbnails (`ScreenWatch { desktop, thumb }`) with who
   drives each. Opening one watches it at its own shape (`DesktopScreen`): the latest steps of the thread on it sit
-  under the picture, Open Thread and Control are pinned at the bottom (with a thread on the desktop Open Thread leads
-  and Control is narrow beside it; Open boots the sandbox), and the Full Screen
-  button in the nav row or a tap on the picture opens it full screen with zoom and pan; taking it from an agent asks
-  first. See [Live screens](#live-screens) for the Control view.
+  under the picture, Open Thread is pinned at the bottom, and on the real screen Open (or Turn On) and Control beside
+  it (with a thread on the desktop Open Thread leads and Control is narrow beside it); an agent's own desktop has no
+  Control. The Full Screen button in the nav row or a tap on the picture opens it full screen with zoom and pan;
+  taking the real screen from an agent it is lent to asks first. See [Live screens](#live-screens) for the Control view.
 - **Real screen (iPhone):** under the grid, a Real screen group has Show Real Screen and Let Agents Use It (the second
   is off and disabled until the first is on). Turning either on opens a sheet ("Turn on the real screen of X?",
   Continue with Face ID, Cancel); the app sends `machine.decide` and, when the broker answers with reason `passkey`,
@@ -787,16 +788,15 @@ hour after." sits under the group, and the group goes once the list is empty. Th
 ## Live screens
 
 1. The app sends `ScreenWatch { run, on: true }`.
-2. With LiveKit configured, the broker answers `ScreenLive { url, token, room: "screen-<run>" }` with a
-   subscribe-only token, and tells the daemon to publish with a publish-only token. The sidecar publishes a VP8
-   screen-share track (10 fps, max width 1280).
-3. If the room or the video is not up within 10 seconds, the app re-sends `ScreenWatch { on: true, frames: true }`
-   and gets JPEG `ScreenFrame`s over the socket (about 3 per second). The daemon also falls back to frames when it
-   cannot reach LiveKit. Frames are never stored in the event log.
-4. **Take over:** `ScreenControl { take_over }` makes you the driver; the agent's computer actions wait until you hand
-   back. Your input is `ScreenInput { click | double | move | drag | type | key | paste | scroll }` over the broker
-   socket, never over LiveKit. A desktop is named by `desktop` (`run:<run>` for an agent's, `sandbox:<machine>` for
-   the standing one, `host:<machine>` for the real screen); `run` alone still works, and names the real screen while
+2. The broker tells the daemon to send frames, and the app gets JPEG `ScreenFrame`s over the socket (about 3 per
+   second, max width 1280; `thumb: true` gives 320 px once a second). Frames are never stored in the event log.
+3. An agent's desktop is only watched: `ScreenControl` and `ScreenInput` on a `run:` desktop are refused
+   (`forbidden`, reason `agent_desktop`), and no app offers Take Over on a thread. Driving a worker's whole screen
+   is the [remote desktop](../projects/remote-desktop/README.md), in progress.
+4. **Control of the real screen:** `ScreenControl { take_over }` on `host:<machine>` makes you the driver (after the
+   passkey step); an agent it is lent to waits until you hand back. Your input is `ScreenInput { click | double |
+   move | drag | type | key | paste | scroll }` over the broker socket. A desktop is named by `desktop` (`run:<run>`
+   for an agent's, `host:<machine>` for the real screen); `run` alone still works, and names the real screen while
    it is lent to that run.
 5. **Control view (iPhone, `Features/Desktops/ControlScreen.swift`):** the back button in the nav row hands the
    desktop back and leaves. Upright, the picture takes touch (tap clicks, double tap double-clicks, a long press

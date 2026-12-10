@@ -12,5 +12,5 @@ export function FaceOf({ threads, none }: { threads: ThreadVm[]; none: ReactNode
   );
   const f = useScreen(v?.run, !!v?.live);
   if (!v) return none;
-  return <LiveScreen src={f?.url} video={f?.video} live={!!f} caption={v.caption} />;
+  return <LiveScreen src={f?.url} live={!!f} caption={v.caption} />;
 }

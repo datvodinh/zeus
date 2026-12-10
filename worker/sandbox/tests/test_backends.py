@@ -22,7 +22,7 @@ def started(**kwargs: Any) -> CuaBackend:
     return b
 
 
-def test_cua_without_a_name_enters_an_ephemeral_sandbox_and_reports_its_size() -> None:
+def test_cua_enters_an_ephemeral_sandbox_and_reports_its_size() -> None:
     b = CuaBackend()
     assert asyncio.run(b.start()) == {"width": 1024, "height": 768}
     assert fakes.JOURNAL == [["ephemeral", ["linux"], OPTIONS], ["enter"]]
@@ -50,36 +50,6 @@ def test_cua_runtime_comes_from_the_argument_then_the_environment_then_runc(
     assert fakes.JOURNAL[0] == ["ephemeral", ["linux", "ubuntu:24.04"], {**OPTIONS, "runtime": "runsc"}]
 
 
-@pytest.mark.parametrize(
-    ("resume", "connect", "steps"),
-    [
-        (True, True, ["resume"]),
-        (False, True, ["resume", "connect"]),
-        (False, False, ["resume", "connect", "create"]),
-    ],
-)
-def test_named_cua_desktop_resumes_else_connects_else_is_created(
-    resume: bool, connect: bool, steps: list[str]
-) -> None:
-    fakes.SWITCHES.update(resume=resume, connect=connect)
-    b = CuaBackend(name="standing")
-    assert asyncio.run(b.start()) == {"width": 1024, "height": 768}
-    assert [e[0] for e in fakes.JOURNAL] == steps
-    if steps[-1] == "create":
-        assert fakes.JOURNAL[-1] == ["create", ["linux"], {"name": "standing", **OPTIONS}]
-
-
-def test_named_cua_desktop_is_suspended_on_stop_and_a_second_stop_does_nothing() -> None:
-    b = started(name="standing")
-
-    async def stop_twice() -> None:
-        await b.stop()
-        await b.stop()
-
-    asyncio.run(stop_twice())
-    assert fakes.JOURNAL == [["suspend", "standing"]]
-
-
 def test_ephemeral_cua_sandbox_is_left_on_stop_and_a_second_stop_does_nothing() -> None:
     b = started()
 
@@ -93,7 +63,6 @@ def test_ephemeral_cua_sandbox_is_left_on_stop_and_a_second_stop_does_nothing() 
 
 def test_cua_stop_before_start_does_nothing() -> None:
     asyncio.run(CuaBackend().stop())
-    asyncio.run(CuaBackend(name="standing").stop())
     assert fakes.JOURNAL == []
 
 

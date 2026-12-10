@@ -137,8 +137,6 @@ func (ws *webStack) routes() http.Handler {
 			GitHub      bool     `json:"github"`
 			Apple       bool     `json:"apple"`
 			CodeHost    bool     `json:"codeHost"`
-			LiveKit     bool     `json:"livekit"`
-			LiveKitDown bool     `json:"livekitDown"`
 			NoMail      bool     `json:"noMail"`
 			NoGitHubApp bool     `json:"noGitHubApp"`
 			Args        []string `json:"args"`
@@ -162,13 +160,6 @@ func (ws *webStack) routes() http.Handler {
 				if in.CodeHost {
 					wb.code = codehost.Start(st, "acme", "web")
 					env = append(append(env, wb.code.Env()...), "BROKER_PULL_POLL=500ms")
-				}
-				if in.LiveKit {
-					env = append(env, stack.StartLiveKit(st).Env()...)
-				}
-				if in.LiveKitDown {
-					env = append(env, "BROKER_LIVEKIT_URL=ws://127.0.0.1:"+strconv.Itoa(stack.FreePort(st)), "BROKER_LIVEKIT_API_KEY=k",
-						"BROKER_LIVEKIT_API_SECRET=e2e-livekit-secret-0123456789abcdef0123456789")
 				}
 				args := append([]string{"-schedule-jitter", "0s", "-schedule-retry", "1s"}, in.Args...)
 				wb.b = stack.StartBroker(st, stack.Options{

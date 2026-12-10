@@ -76,7 +76,7 @@ func refusedFor(t *testing.T, err error, reason, what string) {
 // sandbox, waits while you drive, and gives it back when its run ends. Turning the screen off closes it.
 func TestRealScreen(t *testing.T) {
 	display := xvfb(t)
-	b := stack.StartBroker(t, stack.Options{})
+	b := stack.StartBroker(t, stack.Options{Args: []string{"-hand-back", "2s"}})
 	br, app := b.Owner()
 	pr := kit.NewProject(t, app, "Desk")
 	b.StartCoordinator(kit.CoordStart)
@@ -168,6 +168,16 @@ func TestRealScreen(t *testing.T) {
 		if c := ev.GetDesktopChanged(); c != nil && c.Desktop.Id == "run:"+run.Id {
 			t.Fatal("the thread booted a sandbox of its own")
 		}
+	}
+
+	// The app goes to the background while you drive: the broker hands the screen back after the grace time.
+	app.Do(&pb.Request_ScreenControl{ScreenControl: &pb.ScreenControl{Desktop: host, TakeOver: true}})
+	app.Do(&pb.Request_ScreenControl{ScreenControl: &pb.ScreenControl{Desktop: host, Background: true}})
+	desktopEvent(app, "handed back", func(c *pb.DesktopChanged) bool {
+		return c.Desktop.Id == host && c.Desktop.Driver == "none" && c.Reason == "timeout"
+	})
+	if _, err := app.Try(&pb.Request_ScreenInput{ScreenInput: &pb.ScreenInput{Desktop: host, Action: "type", Text: "x"}}); err == nil {
+		t.Fatal("input accepted after the hand-back")
 	}
 
 	// Turning the screen off closes it and turns agents off with it; turning off needs no passkey.

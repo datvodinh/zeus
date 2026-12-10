@@ -3,7 +3,7 @@ import CoreFFI
 import DesignSystem
 import SwiftUI
 
-/// A thread: its screen, the plan, its steps and messages, Take Over and Pause, and Details. iPhone: a pushed full page
+/// A thread: its screen, the plan, its steps and messages, Pause, and Details. iPhone: a pushed full page
 /// (design system 51) with the header capsule and its plan panel, the status line (the current step), the screen strip
 /// that opens the live frame over the conversation, and the conversation with its steps (41, 42, 22, 50, 18 and 24).
 struct ThreadScreen: View {
@@ -138,14 +138,6 @@ struct ThreadScreen: View {
         .connectionCapsule(!nav.compact)
         .toolbar {
             ToolbarItemGroup(placement: .primaryAction) {
-                if tv.screen?.live == true, !nav.compact {
-                    Button {
-                        nav.open(.takeover(id))
-                    } label: {
-                        Image(systemName: "cursorarrow")
-                    }
-                    .accessibilityLabel("Take Over")
-                }
                 if !nav.compact {
                     Button {
                         nav.inspector.toggle()
@@ -333,7 +325,6 @@ struct ThreadScreenFace: View {
                     run: sc.run, on: sc.live, liveBadge: sc.live, caption: sc.caption, driving: sc.driving == "you",
                     radius: card ? Theme.R.card : Theme.R.screen, captionInset: inset
                 )
-                .onTapGesture { if sc.live, let t = tv.thread { nav.open(.takeover(t.id)) } }
             } else {
                 let term = Feed.lastTerminal(tv)
                 if !term.caption.isEmpty {
@@ -366,15 +357,6 @@ struct ThreadScreenFace: View {
                             }
                             .buttonStyle(ClearGlass())
                             .accessibilityIdentifier("pause-thread")
-                        }
-                        if tv.screen != nil {
-                            Button {
-                                nav.open(.takeover(t.id))
-                            } label: {
-                                Label("Take Over", systemImage: "cursorarrow").labelStyle(.titleAndIcon)
-                            }
-                            .buttonStyle(ClearGlass())
-                            .accessibilityIdentifier("take-over")
                         }
                     }
                 }

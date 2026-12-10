@@ -64,9 +64,6 @@ public final class Client {
     @ObservationIgnored var lastFrames: [String: ScreenFrame] = [:]
     @ObservationIgnored var lastDesktopFrames: [String: ScreenFrame] = [:]
     @ObservationIgnored private var changeListeners: [UUID: (String) -> Void] = [:]
-    @ObservationIgnored public var onScreenLive: ((String, Protocol_V1_ScreenLive) -> Void)?
-    /// Called when nothing watches a run's screen any more, so its video room can be left.
-    @ObservationIgnored public var onScreenStop: ((String) -> Void)?
 
     /// Every machine with the sign-ins its daemon found, as `machine.list` last said (`loadWorkers`).
     public internal(set) var workers: [Protocol_V1_Machine] = []

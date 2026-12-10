@@ -59,7 +59,7 @@ From an app, about your computers, secrets and settings:
 | --- | --- |
 | `setup.code_create`, `machine.list`, `machine.decide` | Start pairing a computer; list them (each with its fingerprint); approve (step-up, else `forbidden` with reason `passkey`) or remove one ([identity](identity.md#machine-identity)) |
 | `repo.list` | The repositories your computers have checked out |
-| `desktop.list`, `desktop.open`, `desktop.close` | A computer's desktops; boot its standing desktop (it stops 30 minutes after its last use); stop one |
+| `desktop.list`, `desktop.open`, `desktop.close` | A computer's desktops; open or close its real screen (`kind: host`, the only kind they take) |
 | `screen.watch`, `screen.control`, `screen.input` | Watch a screen; take it over or hand it back; your mouse and keys while you drive ([desktops](desktops.md)) |
 | `editor.open`, `editor.close` | VS Code on a computer that offers it, on the thread's, the project's or the computer's folder (step-up); end it |
 | `node.calls` | The recent calls a capability node answered |

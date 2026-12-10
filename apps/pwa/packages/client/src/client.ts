@@ -279,7 +279,7 @@ export class Client {
     };
   }
 
-  /** Live screen frames (or video) for a run while the callback is registered. */
+  /** Live screen frames for a run while the callback is registered. */
   watchScreen(run: string, f: (fr: ScreenFrame) => void): () => void {
     return this.screens.watch(`run:${run}`, false, f);
   }

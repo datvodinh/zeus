@@ -1,17 +1,12 @@
-// Package desktops runs the screens on this computer for the daemon.
-//
-// Desktops are the screens this computer runs, one sidecar each, keyed by desktop id: the standing sandbox
-// (sandbox:<machine>, opened from Machines, its home kept between boots), one per agent run (run:<run>), booted at the
-// agent's first computer_* call or at the start of a computer thread, and the computer's real screen (host:<machine>)
-// where the daemon has a host-screen sidecar. The real screen is lent to one computer thread at a time and never torn
-// down with it.
+// Package desktops runs this computer's screens, one sidecar each: an agent run's (run:<run>) and the real screen
+// (host:<machine>). Only the real screen takes a person's input, since an agent's desktop is its working state; it is
+// lent to one computer thread at a time and never torn down with it.
 package desktops
 
 import (
 	"context"
 	"errors"
 	"log/slog"
-	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -21,7 +16,7 @@ import (
 	"example.com/app/worker/daemon/sidecar"
 )
 
-// standingIdle is how long the standing desktop stays up after its last use.
+// standingIdle is how long the real screen's sidecar stays up after its last use.
 var standingIdle = 30 * time.Minute
 
 // Set holds this computer's desktops by id.
@@ -79,14 +74,11 @@ func (d *Set) Get(id, run string) *Desktop {
 		return k
 	}
 	k := &Desktop{
-		d: d, id: id, run: run, kind: "sandbox", standing: strings.HasPrefix(id, "sandbox:"), cmd: d.sidecarCmd, state: "off", cover: run != "",
+		d: d, id: id, run: run, kind: "sandbox", cmd: d.sidecarCmd, state: "off", cover: run != "",
 		reports: make(chan *pb.Desktop, 32), gone: make(chan struct{}),
 	}
-	switch {
-	case strings.HasPrefix(id, "host:"):
+	if strings.HasPrefix(id, "host:") {
 		k.kind, k.standing, k.cmd = "host", true, d.hostCmd
-	case k.standing:
-		k.cmd = append(slices.Clone(d.sidecarCmd), "--name", "standing-desktop")
 	}
 	d.desks[id] = k
 	go k.sendReports()
@@ -200,8 +192,7 @@ func (k *Desktop) Client(ctx context.Context) (*sidecar.Client, error) {
 	return k.sc, k.err
 }
 
-// Close stops the sidecar; the standing desktop's home stays for its next boot. The real screen also stops being
-// lent to its agent.
+// Close stops the sidecar. The real screen also stops being lent to its agent.
 func (k *Desktop) Close() {
 	k.mu.Lock()
 	lent := k.kind == "host" && k.run != ""
@@ -266,7 +257,7 @@ func (k *Desktop) sendReports() {
 	}
 }
 
-// idle stops the standing desktop once nobody has used, watched or driven it for standingIdle.
+// idle stops the real screen's sidecar once nobody has used, watched or driven it for standingIdle.
 func (k *Desktop) idle(stop chan struct{}) {
 	t := time.NewTicker(time.Minute)
 	defer t.Stop()

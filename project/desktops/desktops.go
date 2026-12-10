@@ -16,17 +16,19 @@ import (
 	pb "example.com/app/shared/gen/protocolv1"
 )
 
-// Desktops (contract section 14): every computer that runs sandbox desktops has a standing one (sandbox:<machine>)
-// you open from Machines, and each agent on it gets its own (run:<run>), booted at its first computer_* call. A
-// computer whose daemon can show its real screen also lists host:<machine>, which opens only once you turn it on with
-// your passkey; with a second switch, a computer thread there drives it instead of a sandbox, and run:<run> then
-// names the real screen. Screens are watched, taken over and driven by desktop id; a run id still names its own.
+// Desktops (contract section 14, docs/product/infrastructure/desktops.md): an agent's own desktop (run:<run>) is only
+// watched by a person; the real screen (host:<machine>) is the only one a person takes over, since an agent's sandbox
+// is its working state and the remote desktop is where a person drives a worker.
 
-// watchMode is what one app watches a screen for: the LiveKit track (neither), JPEG frames, or 1 fps thumbnails.
-type watchMode struct{ frames, thumb bool }
+// watchMode is what one app watches a screen for: JPEG frames, or 1 fps thumbnails.
+type watchMode struct{ thumb bool }
 
-func standingID(machine string) string { return "sandbox:" + machine }
-func HostID(machine string) string     { return "host:" + machine }
+func HostID(machine string) string { return "host:" + machine }
+
+// agentDesktop refuses a person's control of a screen that is an agent's sandbox, not a real screen.
+func agentDesktop() error {
+	return &wire.Error{Code: "forbidden", Message: "an agent's desktop is only watched; take control of a computer's real screen instead", Reason: "agent_desktop"}
+}
 
 // physKey is the desktop a key really is: the run lent the real screen watches and drives host:<machine>.
 func (s *Service) PhysKey(key string) string {
@@ -113,17 +115,15 @@ func (s *Service) deskWhere(ctx context.Context, key string) (machine, run strin
 			return "", "", wire.Errf("not_found", "no such run")
 		}
 		return pgval.Text(r.MachineID), r.ID, nil
-	case "sandbox", "host":
+	case "host":
 		if _, err := s.q.GetMachine(ctx, id); err != nil {
 			return "", "", wire.Errf("not_found", "no such computer")
 		}
-		if kind == "host" {
-			s.mu.Lock()
-			if d := s.desks[key]; d != nil {
-				run = d.Run
-			}
-			s.mu.Unlock()
+		s.mu.Lock()
+		if d := s.desks[key]; d != nil {
+			run = d.Run
 		}
+		s.mu.Unlock()
 		return id, run, nil
 	}
 	return "", "", wire.Errf("not_found", "no such desktop")
@@ -166,8 +166,8 @@ func (s *Service) desktopView(ctx context.Context, d *pb.Desktop) *pb.Desktop {
 	return out
 }
 
-// desktopList is every desktop of one computer, or of every computer: the standing sandbox (off until opened) where
-// the computer runs desktops, its real screen where its daemon can show it, and the agents' own.
+// desktopList is every desktop of one computer, or of every computer: its real screen where its daemon can show it,
+// then the agents' own.
 func (s *Service) List(ctx context.Context, machine string) ([]*pb.Desktop, error) {
 	ms, err := s.q.ListMachines(ctx)
 	if err != nil {
@@ -185,23 +185,16 @@ func (s *Service) List(ctx context.Context, machine string) ([]*pb.Desktop, erro
 				mine = append(mine, d)
 			}
 		}
-		standing, host := s.desks[standingID(m.ID)], s.desks[HostID(m.ID)]
+		host := s.desks[HostID(m.ID)]
 		s.mu.Unlock()
-		f := s.host.Facts(m)
-		if standing == nil && f.Desktops {
-			mine = append(mine, &pb.Desktop{Id: standingID(m.ID), Machine: m.ID, Kind: "sandbox", Standing: true, State: "off"})
-		}
-		if host == nil && f.HostScreen {
+		if host == nil && s.host.Facts(m).HostScreen {
 			mine = append(mine, &pb.Desktop{Id: HostID(m.ID), Machine: m.ID, Kind: "host", Standing: true, State: "off"})
 		}
 		rank := func(d *pb.Desktop) int {
-			switch {
-			case d.Kind == "host":
-				return 1
-			case d.Standing:
+			if d.Kind == "host" {
 				return 0
 			}
-			return 2
+			return 1
 		}
 		slices.SortFunc(mine, func(a, b *pb.Desktop) int {
 			if ra, rb := rank(a), rank(b); ra != rb {
@@ -216,32 +209,25 @@ func (s *Service) List(ctx context.Context, machine string) ([]*pb.Desktop, erro
 	return out, nil
 }
 
-// desktopOpen boots a computer's standing sandbox, or shows its real screen once you turned that on.
+// desktopOpen shows a computer's real screen once you turned it on. There is no standing sandbox to open: an agent's
+// boots at its first computer call.
 func (s *Service) Open(ctx context.Context, who who.Identity, machine, kind string) (*pb.Desktop, error) {
 	if kind == "" {
-		kind = "sandbox"
+		kind = "host"
+	}
+	if kind != "host" {
+		return nil, bad("kind is host: an agent's sandbox opens at its first computer call")
 	}
 	m, err := s.q.GetMachine(ctx, machine)
 	if err != nil || m.Status != "approved" {
 		return nil, wire.Errf("not_found", "no such computer")
 	}
-	f := s.host.Facts(m)
-	id := standingID(m.ID)
-	switch kind {
-	case "host":
-		if !f.HostScreen {
-			return nil, wire.Errf("unavailable", "%s cannot show its real screen: its daemon runs without -host-screen", m.Name)
-		}
-		id = HostID(m.ID)
-		if err := s.hostReady(ctx, id); err != nil {
-			return nil, err
-		}
-	case "sandbox":
-		if !f.Desktops {
-			return nil, wire.Errf("unavailable", "%s does not run desktops: it needs Docker or Podman and the sandbox", m.Name)
-		}
-	default:
-		return nil, bad("kind is sandbox or host")
+	if !s.host.Facts(m).HostScreen {
+		return nil, wire.Errf("unavailable", "%s cannot show its real screen: its daemon runs without -host-screen", m.Name)
+	}
+	id := HostID(m.ID)
+	if err := s.hostReady(ctx, id); err != nil {
+		return nil, err
 	}
 	d := s.online.Get(m.ID)
 	if d == nil {
@@ -267,7 +253,7 @@ func (s *Service) Open(ctx context.Context, who who.Identity, machine, kind stri
 	return v, nil
 }
 
-// desktopClose stops a desktop now: the standing one keeps its home for the next open.
+// desktopClose stops a desktop now.
 func (s *Service) Close(ctx context.Context, who who.Identity, id string) error {
 	machine, _, err := s.deskWhere(ctx, id)
 	if err != nil {
@@ -347,7 +333,7 @@ func (s *Service) deskOf(key, machine, run string) *pb.Desktop {
 	if strings.HasPrefix(key, "host:") {
 		kind = "host"
 	}
-	return &pb.Desktop{Id: key, Machine: machine, Kind: kind, Standing: kind == "host" || strings.HasPrefix(key, "sandbox:"), Run: run, State: "off"}
+	return &pb.Desktop{Id: key, Machine: machine, Kind: kind, Standing: kind == "host", Run: run, State: "off"}
 }
 
 // desktopsGone: a computer went offline, so its desktops are off until it reports them again.

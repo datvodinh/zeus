@@ -62,6 +62,14 @@ if [ ! -f .env ]; then
 fi
 chmod 600 .env
 
+# LiveKit left the stack: a .env written before keeps its keys and profile, which nothing reads now.
+if grep -q '^LIVEKIT_\|^COMPOSE_PROFILES=.*livekit' .env; then
+  tmp="$(mktemp)"
+  sed -e '/^# Live screens on a laptop/d' -e '/^LIVEKIT_/d' \
+    -e '/^COMPOSE_PROFILES=/s/livekit,\{0,1\}//' -e '/^COMPOSE_PROFILES=/s/,$//' .env >"$tmp" && cat "$tmp" >.env && rm -f "$tmp"
+  say "removed LiveKit from .env"
+fi
+
 # How people reach the broker decides the rest; a .env that names a host already answered it.
 if [ -z "$(get BROKER_HOST)" ]; then
   [ -n "$host" ] && [ -z "$mode" ] && mode=domain
@@ -99,8 +107,8 @@ daemon_port="$(get DAEMON_PORT)" && daemon_port="${daemon_port:-8443}"
 metrics_port="$(get METRICS_PORT)" && metrics_port="${metrics_port:-9100}"
 https_port="$(get HTTPS_PORT)" && https_port="${https_port:-443}"
 if [ "$host" = localhost ]; then
-  profiles=livekit
-  ports="BROKER_HTTP_PORT=$http_port DAEMON_PORT=$daemon_port METRICS_PORT=$metrics_port livekit=7880"
+  profiles=""
+  ports="BROKER_HTTP_PORT=$http_port DAEMON_PORT=$daemon_port METRICS_PORT=$metrics_port"
 else
   profiles=""
   ports="BROKER_HTTP_PORT=$http_port DAEMON_PORT=$daemon_port METRICS_PORT=$metrics_port HTTP_PORT=$(get HTTP_PORT | grep . || echo 80) HTTPS_PORT=$https_port"
@@ -125,9 +133,6 @@ fi
 if [ "$host" = localhost ]; then
   fill BROKER_PUBLIC_URL "http://localhost:$http_port"
   fill BROKER_DAEMON_URL "https://localhost:$daemon_port"
-  fill LIVEKIT_URL ws://localhost:7880
-  fill LIVEKIT_API_KEY devkey
-  fill LIVEKIT_API_SECRET secret
   fill COMPOSE_FILE compose.yaml
 else
   origin="https://$host" && [ "$https_port" = 443 ] || origin="https://$host:$https_port"
@@ -197,7 +202,7 @@ if ! ls volumes/broker/downloads/daemon-* >/dev/null 2>&1; then
 fi
 
 say "building and starting the stack (the first build takes a few minutes)"
-docker compose up -d --build --wait
+docker compose up -d --build --wait --remove-orphans
 
 if [ $smtp = 1 ]; then
   url="${SMTP_URL:-}"

@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"slices"
+	"strings"
 	"sync"
 	"testing"
 	"time"
@@ -182,7 +183,30 @@ type fakeStepUp struct{ ok bool }
 
 func (f *fakeStepUp) SteppedUp(context.Context, who.Identity) bool { return f.ok }
 
-// rig is a Service without a store, one connected computer m1 and one live run r1 on it.
+// fakeMachines is the store's machines table: m1 runs sandboxes and shows its real screen, with both switches on;
+// m9 is approved but never connected.
+type fakeMachines map[string]store.Machine
+
+func (f fakeMachines) GetMachine(_ context.Context, id string) (store.Machine, error) {
+	m, ok := f[id]
+	if !ok {
+		return store.Machine{}, errors.New("no rows")
+	}
+	return m, nil
+}
+
+func (f fakeMachines) ListMachines(context.Context) ([]store.Machine, error) {
+	var out []store.Machine
+	for _, m := range f {
+		out = append(out, m)
+	}
+	slices.SortFunc(out, func(a, b store.Machine) int { return strings.Compare(a.ID, b.ID) })
+	return out, nil
+}
+
+const allOn = `{"desktops":true,"hostScreen":true,"hostOn":true,"agentsOnHost":true}`
+
+// rig is a Service with a stand-in store, one connected computer m1 and one live run r1 on it.
 type rig struct {
 	s    *Service
 	h    *fakeHost
@@ -199,10 +223,18 @@ func newRig(cfg Config) *rig {
 	m := computers.NewMachine("m1", "one", l)
 	online.Add(m)
 	auth := &fakeStepUp{}
-	return &rig{s: New(cfg, nil, auth, online, h), h: h, link: l, m: m, auth: auth}
+	s := New(cfg, nil, auth, online, h)
+	s.q = fakeMachines{
+		"m1": {ID: "m1", Name: "one", Status: "approved", Facts: []byte(allOn)},
+		"m9": {ID: "m9", Name: "far", Status: "approved", Facts: []byte(allOn)},
+	}
+	return &rig{s: s, h: h, link: l, m: m, auth: auth}
 }
 
-var liveKitCfg = Config{HandBack: time.Hour, LiveKitURL: "wss://live.example.com", LiveKitKey: "key1", LiveKitSecret: "secret1"}
+// lendHost puts r1 on m1's real screen, as a computer thread there would be.
+func (r *rig) lendHost() {
+	r.s.desks["host:m1"] = &pb.Desktop{Id: "host:m1", Machine: "m1", Kind: "host", Standing: true, State: "ready", Run: "r1"}
+}
 
 // wantCode fails unless err is a wire error with this code.
 func wantCode(t *testing.T, err error, code string) {

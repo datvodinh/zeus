@@ -75,9 +75,9 @@ func TestListShowsWhatEachApprovedComputerCanShow(t *testing.T) {
 		machine string
 		want    []string
 	}{
-		{"full", []string{standingID("full") + " sandbox off", HostID("full") + " host off"}},
+		{"full", []string{HostID("full") + " host off"}},
 		{"shown", []string{HostID("shown") + " host off"}},
-		{"plain", []string{standingID("plain") + " sandbox off"}},
+		{"plain", nil},
 		{"dark", []string{HostID("dark") + " host off"}},
 		{"bare", nil},
 		{"pending", nil},
@@ -88,19 +88,19 @@ func TestListShowsWhatEachApprovedComputerCanShow(t *testing.T) {
 			t.Errorf("desktops of %s = %v, want %v", c.machine, got, c.want)
 		}
 	}
-	if got := k.listed(""); len(got) != 5 {
-		t.Errorf("every computer's desktops = %v, want 5", got)
+	if got := k.listed(""); len(got) != 3 {
+		t.Errorf("every computer's desktops = %v, want 3", got)
 	}
 }
 
-func TestListPutsTheSandboxFirstThenTheRealScreenThenAgents(t *testing.T) {
+func TestListPutsTheRealScreenFirstThenAgents(t *testing.T) {
 	k := newStack(t, "full")
 	k.h.addRun("r1", "full", "running")
 	ctx := context.Background()
 	d := &computers.Machine{ID: "full"}
 	k.s.Report(ctx, d, &pb.Desktop{Id: "run:r1", Kind: "sandbox", State: "on", Run: "r1"})
 	k.s.Report(ctx, d, &pb.Desktop{Id: HostID("full"), Kind: "host", Standing: true, State: "on"})
-	want := []string{standingID("full") + " sandbox off", HostID("full") + " host on", "run:r1 sandbox on"}
+	want := []string{HostID("full") + " host on", "run:r1 sandbox on"}
 	if got := k.listed("full"); !slices.Equal(got, want) {
 		t.Errorf("desktops = %v, want %v", got, want)
 	}
@@ -111,10 +111,11 @@ func TestOpenRefusals(t *testing.T) {
 	cases := []struct {
 		name, machine, kind, code, reason string
 	}{
-		{"an unknown computer", "nope", "sandbox", "not_found", ""},
-		{"a computer not approved yet", "pending", "sandbox", "not_found", ""},
+		{"an unknown computer", "nope", "host", "not_found", ""},
+		{"a computer not approved yet", "pending", "host", "not_found", ""},
 		{"a kind that is neither", "full", "window", "bad_request", ""},
-		{"a sandbox where none runs", "bare", "", "unavailable", ""},
+		{"the standing sandbox, which is gone", "full", "sandbox", "bad_request", ""},
+		{"a real screen where none shows", "bare", "", "unavailable", ""},
 		{"a real screen the daemon cannot show", "plain", "host", "unavailable", ""},
 		{"a real screen that is switched off", "dark", "host", "forbidden", "host_off"},
 		{"an offline computer", "shown", "host", "unavailable", ""},
@@ -144,33 +145,28 @@ func TestOpenAsksTheComputerAndShowsTheDesktopBooting(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Open: %v", err)
 	}
-	if got.Id != standingID("full") || got.Kind != "sandbox" || got.State != "booting" || !got.Standing {
+	if got.Id != HostID("full") || got.Kind != "host" || got.State != "booting" || !got.Standing {
 		t.Errorf("desktop = %v", got)
 	}
 	evs := k.links["full"].all()
-	if len(evs) != 1 || evs[0].GetDesktopOpen().GetDesktop() != standingID("full") || evs[0].GetDesktopOpen().GetKind() != "sandbox" {
+	if len(evs) != 1 || evs[0].GetDesktopOpen().GetDesktop() != HostID("full") || evs[0].GetDesktopOpen().GetKind() != "host" {
 		t.Errorf("the computer was sent %v", evs)
 	}
 	if len(k.h.audits) != 1 || k.h.audits[0].action != "desktop.open" || k.h.audits[0].actor != "u1" {
 		t.Errorf("audits = %v", k.h.audits)
 	}
-	if got := k.h.desktopChanges(); len(got) != 1 || got[0] != "opened "+standingID("full")+" booting none" {
+	if got := k.h.desktopChanges(); len(got) != 1 || got[0] != "opened "+HostID("full")+" booting none" {
 		t.Errorf("changes = %q", got)
 	}
-	if got := k.listed("full"); got[0] != standingID("full")+" sandbox booting" {
+	if got := k.listed("full"); got[0] != HostID("full")+" host booting" {
 		t.Errorf("listed = %v", got)
-	}
-
-	host, err := k.s.Open(ctx, who.Identity{UserID: "u1"}, "full", "host")
-	if err != nil || host.Id != HostID("full") || host.Kind != "host" {
-		t.Errorf("real screen = %v, %v", host, err)
 	}
 }
 
 func TestOpenFailsWhenTheComputerCannotBeReached(t *testing.T) {
 	k := newStack(t, "full")
 	k.links["full"].err = errors.New("gone")
-	_, err := k.s.Open(context.Background(), who.Identity{UserID: "u1"}, "full", "sandbox")
+	_, err := k.s.Open(context.Background(), who.Identity{UserID: "u1"}, "full", "host")
 	wantCode(t, err, "unavailable")
 	if len(k.h.audits) != 0 {
 		t.Errorf("an open that never reached the computer was audited: %v", k.h.audits)
@@ -183,12 +179,12 @@ func TestCloseNeedsAKnownDesktopOnAConnectedComputer(t *testing.T) {
 	for _, id := range []string{"sandbox:nope", "host:nope", "run:nope", "window:full", ""} {
 		wantCode(t, k.s.Close(ctx, who.Identity{UserID: "u1"}, id), "not_found")
 	}
-	wantCode(t, k.s.Close(ctx, who.Identity{UserID: "u1"}, standingID("plain")), "unavailable")
-	if err := k.s.Close(ctx, who.Identity{UserID: "u1"}, standingID("full")); err != nil {
+	wantCode(t, k.s.Close(ctx, who.Identity{UserID: "u1"}, HostID("plain")), "unavailable")
+	if err := k.s.Close(ctx, who.Identity{UserID: "u1"}, HostID("full")); err != nil {
 		t.Fatalf("Close: %v", err)
 	}
 	evs := k.links["full"].all()
-	if len(evs) != 1 || evs[0].GetDesktopClose().GetDesktop() != standingID("full") {
+	if len(evs) != 1 || evs[0].GetDesktopClose().GetDesktop() != HostID("full") {
 		t.Errorf("the computer was sent %v", evs)
 	}
 }
@@ -196,21 +192,21 @@ func TestCloseNeedsAKnownDesktopOnAConnectedComputer(t *testing.T) {
 func TestReportIsTakenOnlyFromTheComputerThatHasTheDesktop(t *testing.T) {
 	k := newStack(t, "full", "plain")
 	ctx := context.Background()
-	k.s.Report(ctx, &computers.Machine{ID: "plain"}, &pb.Desktop{Id: standingID("full"), Kind: "sandbox", Standing: true, State: "on"})
-	k.s.Report(ctx, &computers.Machine{ID: "full"}, &pb.Desktop{Id: "sandbox:nope", Kind: "sandbox", Standing: true, State: "on"})
+	k.s.Report(ctx, &computers.Machine{ID: "plain"}, &pb.Desktop{Id: HostID("full"), Kind: "host", Standing: true, State: "on"})
+	k.s.Report(ctx, &computers.Machine{ID: "full"}, &pb.Desktop{Id: "host:nope", Kind: "host", Standing: true, State: "on"})
 	k.s.Report(ctx, &computers.Machine{ID: "full"}, nil)
 	k.s.Report(ctx, &computers.Machine{ID: "full"}, &pb.Desktop{State: "on"})
-	if got := k.listed("full"); got[0] != standingID("full")+" sandbox off" {
+	if got := k.listed("full"); got[0] != HostID("full")+" host off" {
 		t.Errorf("another computer's report was kept: %v", got)
 	}
 	if got := k.h.desktopChanges(); len(got) != 0 {
 		t.Errorf("refused reports were announced: %q", got)
 	}
-	k.s.Report(ctx, &computers.Machine{ID: "full"}, &pb.Desktop{Id: standingID("full"), Kind: "sandbox", Standing: true, State: "on", Machine: "plain"})
-	if got := k.listed("full"); got[0] != standingID("full")+" sandbox on" {
+	k.s.Report(ctx, &computers.Machine{ID: "full"}, &pb.Desktop{Id: HostID("full"), Kind: "host", Standing: true, State: "on", Machine: "plain"})
+	if got := k.listed("full"); got[0] != HostID("full")+" host on" {
 		t.Errorf("its own report was not kept: %v", got)
 	}
-	if got := k.listed("plain"); !slices.Equal(got, []string{standingID("plain") + " sandbox off"}) {
+	if got := k.listed("plain"); got != nil {
 		t.Errorf("a report naming another computer moved the desktop there: %v", got)
 	}
 }

@@ -58,8 +58,6 @@ export class Broker {
     opts: {
       github?: boolean;
       apple?: boolean;
-      livekit?: boolean;
-      livekitDown?: boolean;
       codeHost?: boolean;
       /** A broker with no mail server: no email sign-in. */
       noMail?: boolean;
@@ -341,8 +339,6 @@ type Fixtures = {
   newBroker: (opts?: {
     github?: boolean;
     apple?: boolean;
-    livekit?: boolean;
-    livekitDown?: boolean;
     codeHost?: boolean;
     noMail?: boolean;
     noGitHubApp?: boolean;

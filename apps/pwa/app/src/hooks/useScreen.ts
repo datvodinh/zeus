@@ -19,7 +19,7 @@ export function useScreen(run: string | undefined, on = true): ScreenFrame | nul
   }, [c, run, on]);
   if (!f && run) {
     const last = lastFrames.get(run);
-    if (last?.url) return { ...last, video: undefined };
+    if (last?.url) return last;
   }
   return f;
 }

@@ -24,7 +24,7 @@ func TestKeyNameMapsTheAppsKeyNamesToTheSandboxes(t *testing.T) {
 func TestTakingOverAndHandingBackNeedNoSidecar(t *testing.T) {
 	t.Parallel()
 	w := newWorld(t, "ok")
-	k := w.set.Get("sandbox:mac_1", "")
+	k := w.set.Get("host:mac_1", "")
 	k.Input(act("take_over"))
 	if !k.IsDriving() {
 		t.Fatal("take_over did not make the person the driver")
@@ -33,15 +33,35 @@ func TestTakingOverAndHandingBackNeedNoSidecar(t *testing.T) {
 	if k.IsDriving() {
 		t.Fatal("hand_back left the person driving")
 	}
-	if len(w.calls()) != 0 || len(w.reports("sandbox:mac_1")) != 0 {
+	if len(w.calls()) != 0 || len(w.reports("host:mac_1")) != 0 {
 		t.Fatalf("taking over booted the desktop: %v", w.calls())
+	}
+}
+
+func TestAPersonsInputToAnAgentsDesktopIsDropped(t *testing.T) {
+	t.Parallel()
+	w := newWorld(t, "ok")
+	for _, id := range []string{"run:r1", "sandbox:mac_1"} {
+		k := w.set.Get(id, "")
+		k.Input(act("take_over"))
+		k.Input(&pb.ScreenInput{Action: "click", X: 1, Y: 2})
+		k.Input(&pb.ScreenInput{Action: "type", Text: "secret"})
+		if k.IsDriving() {
+			t.Errorf("a person drives %s", id)
+		}
+		if len(w.reports(id)) != 0 {
+			t.Errorf("a person's input booted %s", id)
+		}
+	}
+	if len(w.calls()) != 0 {
+		t.Fatalf("an agent's desktop was sent a person's input: %v", w.calls())
 	}
 }
 
 func TestInputEventsReachTheSidecarAsItsCalls(t *testing.T) {
 	t.Parallel()
 	w := newWorld(t, "ok")
-	k := w.set.Get("sandbox:mac_1", "")
+	k := w.set.Get("host:mac_1", "")
 	inputs := []*pb.ScreenInput{
 		{Action: "click", X: 10, Y: 20},
 		{Action: "click", X: 1, Y: 2, Button: "right"},
@@ -84,13 +104,13 @@ func TestInputEventsReachTheSidecarAsItsCalls(t *testing.T) {
 func TestInputOnADesktopThatCannotBootIsDropped(t *testing.T) {
 	t.Parallel()
 	w := newWorld(t, "none")
-	w.set.Get("sandbox:mac_1", "").Input(&pb.ScreenInput{Action: "click", X: 1, Y: 1})
+	w.set.Get("host:mac_1", "").Input(&pb.ScreenInput{Action: "click", X: 1, Y: 1})
 }
 
 func TestAWatchedDesktopSendsNumberedFramesAndThumbnails(t *testing.T) {
 	t.Parallel()
 	w := newWorld(t, "ok")
-	k := w.set.Get("sandbox:mac_1", "")
+	k := w.set.Get("run:r1", "")
 	k.SetWatch(&pb.ScreenWatch{On: true, Frames: true, Thumb: true})
 	if _, err := k.Client(deadline(t)); err != nil {
 		t.Fatal(err)
@@ -108,7 +128,7 @@ func TestAWatchedDesktopSendsNumberedFramesAndThumbnails(t *testing.T) {
 	})
 	next := uint64(1)
 	for _, f := range w.frames() {
-		if f.GetDesktop() != "sandbox:mac_1" || string(f.GetJpeg()) != "jpg" || f.GetCover() || f.GetRun() != "" {
+		if f.GetDesktop() != "run:r1" || string(f.GetJpeg()) != "jpg" || f.GetCover() || f.GetRun() != "" {
 			t.Fatalf("frame = %v", f)
 		}
 		if f.GetThumb() {
@@ -135,59 +155,5 @@ func TestAnAgentsDesktopSendsACoverStillWithoutAnyoneWatching(t *testing.T) {
 	f := w.frames()[0]
 	if !f.GetCover() || f.GetRun() != "r1" || f.GetWidth() != 640 || f.GetThumb() || f.GetFrame() != 0 {
 		t.Fatalf("cover = %v", f)
-	}
-}
-
-func publishes(w *world) (pub, unpub int) {
-	for _, c := range w.calls() {
-		if strings.HasPrefix(c, "publish ") {
-			pub++
-		}
-		if strings.HasPrefix(c, "unpublish ") {
-			unpub++
-		}
-	}
-	return pub, unpub
-}
-
-func TestAWatchWithARoomTokenPublishesVideoInPlaceOfFrames(t *testing.T) {
-	t.Parallel()
-	w := newWorld(t, "ok")
-	k := w.set.Get("sandbox:mac_1", "")
-	k.SetWatch(&pb.ScreenWatch{On: true, LivekitUrl: "wss://live.example", LivekitToken: "room-token"})
-	if _, err := k.Client(deadline(t)); err != nil {
-		t.Fatal(err)
-	}
-	eventually(t, "the publish call", func() bool { pub, _ := publishes(w); return pub == 1 })
-	var call string
-	for _, c := range w.calls() {
-		if strings.HasPrefix(c, "publish ") {
-			call = c
-		}
-	}
-	if call != `publish {"fps":10,"max_width":1280,"token":"room-token","url":"wss://live.example"}` {
-		t.Fatalf("the sidecar was asked %s", call)
-	}
-	k.SetWatch(&pb.ScreenWatch{})
-	eventually(t, "the unpublish call", func() bool { _, unpub := publishes(w); return unpub == 1 })
-	if pub, _ := publishes(w); pub != 1 {
-		t.Fatalf("published %d times for one watch", pub)
-	}
-	if n := len(w.frames()); n != 0 {
-		t.Fatalf("%d frames went over the socket beside the video track", n)
-	}
-}
-
-func TestAWatchFallsBackToFramesWhenPublishingFails(t *testing.T) {
-	t.Parallel()
-	w := newWorld(t, "nopublish")
-	k := w.set.Get("sandbox:mac_1", "")
-	k.SetWatch(&pb.ScreenWatch{On: true, LivekitUrl: "wss://live.example", LivekitToken: "room-token"})
-	if _, err := k.Client(deadline(t)); err != nil {
-		t.Fatal(err)
-	}
-	eventually(t, "frames after the failed publish", func() bool { return len(w.frames()) >= 2 })
-	if pub, _ := publishes(w); pub != 1 {
-		t.Fatalf("publishing was tried %d times in one watch", pub)
 	}
 }

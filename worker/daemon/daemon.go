@@ -308,7 +308,7 @@ func (d *Daemon) onEvent(ctx context.Context, conn *wire.Conn, ev *pb.Event) {
 			k2.SetWatch(k.ScreenWatch)
 		}
 	case *pb.Event_DesktopOpen:
-		if strings.HasPrefix(k.DesktopOpen.Desktop, "sandbox:") || strings.HasPrefix(k.DesktopOpen.Desktop, "host:") {
+		if strings.HasPrefix(k.DesktopOpen.Desktop, "host:") {
 			d.desks.Get(k.DesktopOpen.Desktop, "").Boot()
 		}
 	case *pb.Event_DesktopClose:

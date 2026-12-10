@@ -287,7 +287,7 @@ struct PipScreen: View {
     }
 }
 
-/// Clear glass, only over a live screen: Pause and Take Over.
+/// Clear glass, only over a live screen: Pause.
 struct ClearGlass: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label

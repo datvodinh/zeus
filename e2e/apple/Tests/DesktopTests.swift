@@ -1,24 +1,28 @@
 import XCTest
 
-/// A computer's desktops on iPhone: Machines > computer > Screen, the standing sandbox opened, watched (also full
-/// screen) and driven (trackpad, Full Screen, key bar with a held modifier), then handed back with the back button;
-/// the real screen's two switches (the app confirms with its device key, as Face ID would; taking control is confirmed
-/// through the stack); and New Thread from a thread's menu.
+/// A computer's desktops on iPhone: the real screen turned on, watched and driven (trackpad, Full Screen, key bar),
+/// then handed back; its two switches (the device key stands in for Face ID; the stack confirms taking control); and
+/// New Thread from a thread's menu.
 final class DesktopTests: AppCase {
-    func testOpenTheSandboxControlItAndHandBack() async throws {
+    func testOpenTheRealScreenControlItAndHandBack() async throws {
         try XCTSkipIf(wide)
         try await broker.onboarded()
-        let machine = try await broker.machine("mac-studio")
+        let machine = try await broker.machine("studio-host", hostScreen: true)
         try await launch()
         openMachines()
         tap("machine-card")
         tap("machine-screen")
-        see(el("desktop-sandbox"), 30)
-        tap("desktop-sandbox")
+        see(el("desktop-host"), 30)
+        try await eventually("the app enrolled its device key for the session") { try await self.broker.authState()["deviceKey"] as? Bool == true }
+        tap("host-screen")
+        tap("host-continue")
+        try await eventually("the real screen is on") { try await self.screen(machine)["hostOn"] as? Bool == true }
+        tap("desktop-host")
         tap("desktop-open")
         let control = el("desktop-control")
-        see(control, 90)
-        try await eventually("the sandbox is ready", 90) { control.isEnabled }
+        see(control, 60)
+        try await eventually("the real screen is ready", 60) { control.isEnabled }
+        try await broker.stepUp()
         // Watching fills the display, lying on its side, and closes back to the page.
         tap("desktop-full")
         see(el("full-screen"))
@@ -34,7 +38,7 @@ final class DesktopTests: AppCase {
         see(el("control-full-exit"))
         tap("control-full-exit")
         see(el("control-full"))
-        try await eventually("you drive") { try await self.driver(machine) == "you" }
+        try await eventually("you drive") { try await self.driver(machine, "host:\(machine)") == "you" }
         el("screen-input").tap()
         tap("control-keyboard")
         see(el("key-bar"))
@@ -49,11 +53,11 @@ final class DesktopTests: AppCase {
         edge.press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.5)))
         try await Task.sleep(for: .seconds(1))
         see(el("hand-back"))
-        let still = try await driver(machine)
+        let still = try await driver(machine, "host:\(machine)")
         XCTAssertEqual(still, "you")
         tap("hand-back")
         see(el("desktop-control"))
-        try await eventually("handed back") { try await self.driver(machine) == "none" }
+        try await eventually("handed back") { try await self.driver(machine, "host:\(machine)") == "none" }
     }
 
     func testTurnOnTheRealScreenThenLetAgentsUseIt() async throws {

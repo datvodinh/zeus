@@ -72,7 +72,7 @@ flowchart TB
 
 - **What is shared.** The table `workspaces` (id, schema, folder, the hash of its setup link) and the sign-in
   tables in the broker's own schema: `users` carries `workspace_id`, and a session's identity names the workspace
-  (`who.Identity.Workspace`). Mail, APNs, LiveKit and the GitHub App are the broker's.
+  (`who.Identity.Workspace`). Mail, APNs and the GitHub App are the broker's.
 - **A signed-in request** goes to the server of the person's workspace; a workspace opens on first use and every
   one with an owner opens when the broker starts.
 - **A computer** says which workspace it is in before anything else: its TLS server name is the fingerprint of its

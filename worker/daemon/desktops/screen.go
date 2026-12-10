@@ -12,8 +12,7 @@ import (
 // coverEvery is how often an agent's desktop sends a still of its screen for the thread's cover.
 const coverEvery = 30 * time.Second
 
-// frames carries the screen while someone watches: a LiveKit video track when the broker sends a room token, JPEG
-// frames over the socket (about 3 per second) when asked for, with no token, or when publishing fails, and 320 px
+// frames carries the screen while someone watches: JPEG frames over the socket (about 3 per second), and 320 px
 // thumbnails once a second for lists. An agent's desktop also sends a still every 30 seconds for its thread's cover.
 func (k *Desktop) frames(ctx context.Context, stop chan struct{}) {
 	k.mu.Lock()
@@ -23,7 +22,6 @@ func (k *Desktop) frames(ctx context.Context, stop chan struct{}) {
 	if w == nil {
 		w = &pb.ScreenWatch{}
 	}
-	publishing, failed := false, false
 	var covered, thumbed time.Time
 	t := time.NewTicker(330 * time.Millisecond)
 	defer t.Stop()
@@ -53,24 +51,6 @@ func (k *Desktop) frames(ctx context.Context, stop chan struct{}) {
 			}
 		}
 		if !w.On {
-			if publishing {
-				_ = sc.Call(ctx, "unpublish", nil, nil)
-			}
-			publishing, failed = false, false
-			continue
-		}
-		if w.LivekitToken != "" && !publishing && !failed {
-			pctx, cancel := context.WithTimeout(ctx, 30*time.Second)
-			err := sc.Call(pctx, "publish", map[string]any{"url": w.LivekitUrl, "token": w.LivekitToken, "fps": 10, "max_width": 1280}, nil)
-			cancel()
-			if err != nil {
-				k.d.log.Warn("live screen: falling back to frames", "desktop", k.id, "err", err)
-				failed = true
-			} else {
-				publishing = true
-			}
-		}
-		if !w.Frames && w.LivekitToken != "" && !failed {
 			continue
 		}
 		jpg, fw, fh, err := sc.Screenshot(ctx, 60, 1280)
@@ -92,8 +72,13 @@ func keyName(k string) string {
 	return k
 }
 
-// Input is you driving: take over, hand back, or an input event.
+// Input is you driving the real screen: take over, hand back, or an input event. An agent's desktop is only watched,
+// so a person's input to one is dropped.
 func (k *Desktop) Input(in *pb.ScreenInput) {
+	if k.kind != "host" {
+		k.d.log.Warn("dropped a person's input to an agent's desktop", "desktop", k.id, "action", in.Action)
+		return
+	}
 	switch in.Action {
 	case "take_over", "hand_back":
 		k.mu.Lock()

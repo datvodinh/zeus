@@ -774,7 +774,7 @@ pub struct MachineLoad {
 /// MachineScreen is what Machines > computer > Screen offers.
 #[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct MachineScreen {
-    /// It runs sandbox desktops (Docker or Podman and the sidecar): a standing one you can open, one per agent.
+    /// It runs sandbox desktops (Docker or Podman and the sidecar), one per agent.
     #[prost(bool, tag="1")]
     pub sandbox: bool,
     /// It can show its real screen (a helper is installed); host_on once you turned it on with your passkey.
@@ -786,8 +786,8 @@ pub struct MachineScreen {
     #[prost(bool, tag="4")]
     pub agents_on_host: bool,
 }
-/// Desktop is one screen on a computer: its standing sandbox (sandbox:<machine>), an agent's own sandbox
-/// (run:<run>), or its real screen (host:<machine>).
+/// Desktop is one screen on a computer: an agent's own sandbox (run:<run>), or its real screen (host:<machine>).
+/// An agent's sandbox is only watched; only the real screen is driven by a person.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct Desktop {
     #[prost(string, tag="1")]
@@ -797,7 +797,7 @@ pub struct Desktop {
     /// sandbox | host
     #[prost(string, tag="3")]
     pub kind: ::prost::alloc::string::String,
-    /// The computer's own desktop that stays (its home keeps sign-ins), not an agent's.
+    /// The computer's own screen that stays (the real screen), not an agent's.
     #[prost(bool, tag="4")]
     pub standing: bool,
     /// off | booting | ready
@@ -2590,29 +2590,24 @@ pub struct CoordToolResult {
     #[prost(string, tag="1")]
     pub result_json: ::prost::alloc::string::String,
 }
-/// ScreenWatch starts or stops a run's live screen. With LiveKit set up, an app gets a ScreenLive room token and the
-/// daemon publishes a video track; frames asks for JPEG frames over the socket instead (no LiveKit, or it failed).
+/// ScreenWatch starts or stops watching a screen: JPEG frames over the socket, about 3 a second.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct ScreenWatch {
     #[prost(string, tag="1")]
     pub run: ::prost::alloc::string::String,
     #[prost(bool, tag="2")]
     pub on: bool,
+    /// Every full watch is frames; an app may still send it.
     #[prost(bool, tag="3")]
     pub frames: bool,
-    /// Broker to daemon only: where to publish, and a publish-only room token.
-    #[prost(string, tag="4")]
-    pub livekit_url: ::prost::alloc::string::String,
-    #[prost(string, tag="5")]
-    pub livekit_token: ::prost::alloc::string::String,
     /// The desktop to watch (run still works for a run's own screen).
     #[prost(string, tag="6")]
     pub desktop: ::prost::alloc::string::String,
-    /// Thumbnails for lists and grids: JPEG ScreenFrames at 1 per second, 320 px wide, no LiveKit.
+    /// Thumbnails for lists and grids: JPEG ScreenFrames at 1 per second, 320 px wide.
     #[prost(bool, tag="7")]
     pub thumb: bool,
 }
-/// ScreenLive is a subscribe-only LiveKit room token for one run's screen.
+/// ScreenLive is not sent: the broker has no live video until the remote desktop gives it a new shape.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct ScreenLive {
     #[prost(string, tag="1")]
@@ -2622,7 +2617,8 @@ pub struct ScreenLive {
     #[prost(string, tag="3")]
     pub room: ::prost::alloc::string::String,
 }
-/// ScreenControl takes over or hands back a live screen.
+/// ScreenControl takes over or hands back a computer's real screen. An agent's desktop (run:, sandbox:) is only
+/// watched: the broker refuses it with forbidden, reason agent_desktop.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct ScreenControl {
     #[prost(string, tag="1")]
@@ -2678,8 +2674,8 @@ pub struct Desktops {
     #[prost(message, repeated, tag="1")]
     pub desktops: ::prost::alloc::vec::Vec<Desktop>,
 }
-/// DesktopOpen boots a computer's standing desktop (kind sandbox) and answers with it; it stops 30 minutes after its
-/// last use. Broker to daemon, desktop is the id to use.
+/// DesktopOpen shows a computer's real screen (kind host) once you turned it on, and answers with it. There is no
+/// standing sandbox: an agent's sandbox boots at its first computer call. Broker to daemon, desktop is the id to use.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct DesktopOpen {
     #[prost(string, tag="1")]

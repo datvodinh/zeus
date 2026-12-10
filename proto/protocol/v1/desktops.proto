@@ -8,29 +8,29 @@ import "protocol/v1/common.proto";
 
 option go_package = "example.com/app/shared/gen/protocolv1;protocolv1";
 
-// ScreenWatch starts or stops a run's live screen. With LiveKit set up, an app gets a ScreenLive room token and the
-// daemon publishes a video track; frames asks for JPEG frames over the socket instead (no LiveKit, or it failed).
+// ScreenWatch starts or stops watching a screen: JPEG frames over the socket, about 3 a second.
 message ScreenWatch {
+  reserved 4, 5;
+  reserved "livekit_url", "livekit_token";
   string run = 1;
   bool on = 2;
+  // Every full watch is frames; an app may still send it.
   bool frames = 3;
-  // Broker to daemon only: where to publish, and a publish-only room token.
-  string livekit_url = 4;
-  string livekit_token = 5;
   // The desktop to watch (run still works for a run's own screen).
   string desktop = 6;
-  // Thumbnails for lists and grids: JPEG ScreenFrames at 1 per second, 320 px wide, no LiveKit.
+  // Thumbnails for lists and grids: JPEG ScreenFrames at 1 per second, 320 px wide.
   bool thumb = 7;
 }
 
-// ScreenLive is a subscribe-only LiveKit room token for one run's screen.
+// ScreenLive is not sent: the broker has no live video until the remote desktop gives it a new shape.
 message ScreenLive {
   string url = 1;
   string token = 2;
   string room = 3;
 }
 
-// ScreenControl takes over or hands back a live screen.
+// ScreenControl takes over or hands back a computer's real screen. An agent's desktop (run:, sandbox:) is only
+// watched: the broker refuses it with forbidden, reason agent_desktop.
 message ScreenControl {
   string run = 1;
   bool take_over = 2;
@@ -69,8 +69,8 @@ message Desktops {
   repeated Desktop desktops = 1;
 }
 
-// DesktopOpen boots a computer's standing desktop (kind sandbox) and answers with it; it stops 30 minutes after its
-// last use. Broker to daemon, desktop is the id to use.
+// DesktopOpen shows a computer's real screen (kind host) once you turned it on, and answers with it. There is no
+// standing sandbox: an agent's sandbox boots at its first computer call. Broker to daemon, desktop is the id to use.
 message DesktopOpen {
   string machine = 1;
   string kind = 2;

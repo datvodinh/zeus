@@ -11,7 +11,8 @@ OpenCode, Gemini CLI, Grok Build, or the built-in computer-use agent) runs each 
 Agents work on their own: policy allows by default, and only a short list of steps (capability writes, publishing,
 pushing to a default branch) still confirms with you. What needs you, a question or one of those confirmations, lands
 in one **Inbox** for the whole workspace and inline in the chat it came from ([agents/approvals.md](agents/approvals.md#approvals-and-policy)).
-You can watch a computer-use run live and take over its screen. Threads can message each other, start
+You can watch a computer-use run live, and drive a computer's real screen; a full remote desktop of a worker is
+coming ([remote desktop](../projects/remote-desktop/README.md)). Threads can message each other, start
 more threads on other computers, and move to another computer between turns without losing work.
 
 ```mermaid
@@ -84,8 +85,8 @@ Multi-member workspaces are designed in [team-workspaces](../projects/team-works
 Phases P0 to P4 of the monorepo plan are implemented on `main`, with the gaps listed in [gaps.md](../engineering/gaps.md):
 
 - Broker and daemon (Go; the daemon also runs the coordinator's turns), with pairing, placement, the event log, the Inbox and policy, the
-  vault and leases, schedules, the session protocol, moves with checkpoints, capability nodes, live screens over
-  LiveKit or JPEG frames, APNs pushes and signed daemon self-update.
+  vault and leases, schedules, the session protocol, moves with checkpoints, capability nodes, live screens as
+  JPEG frames, APNs pushes and signed daemon self-update.
 - Adapters for Claude Code, Codex, OpenCode, Gemini CLI and Grok Build, plus the daemon's own computer-use agent and
   the script runner.
 - The shared Rust client core, the web app (React, also the desktop frontend) and the native iPhone, iPad and Mac

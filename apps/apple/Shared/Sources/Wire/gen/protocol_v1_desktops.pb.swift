@@ -27,8 +27,7 @@ fileprivate nonisolated struct _GeneratedWithProtocGenSwiftVersion: SwiftProtobu
   typealias Version = _2
 }
 
-/// ScreenWatch starts or stops a run's live screen. With LiveKit set up, an app gets a ScreenLive room token and the
-/// daemon publishes a video track; frames asks for JPEG frames over the socket instead (no LiveKit, or it failed).
+/// ScreenWatch starts or stops watching a screen: JPEG frames over the socket, about 3 a second.
 public nonisolated struct Protocol_V1_ScreenWatch: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
@@ -38,17 +37,13 @@ public nonisolated struct Protocol_V1_ScreenWatch: Sendable {
 
   public var on: Bool = false
 
+  /// Every full watch is frames; an app may still send it.
   public var frames: Bool = false
-
-  /// Broker to daemon only: where to publish, and a publish-only room token.
-  public var livekitURL: String = String()
-
-  public var livekitToken: String = String()
 
   /// The desktop to watch (run still works for a run's own screen).
   public var desktop: String = String()
 
-  /// Thumbnails for lists and grids: JPEG ScreenFrames at 1 per second, 320 px wide, no LiveKit.
+  /// Thumbnails for lists and grids: JPEG ScreenFrames at 1 per second, 320 px wide.
   public var thumb: Bool = false
 
   public var unknownFields = SwiftProtobuf.UnknownStorage()
@@ -56,7 +51,7 @@ public nonisolated struct Protocol_V1_ScreenWatch: Sendable {
   public init() {}
 }
 
-/// ScreenLive is a subscribe-only LiveKit room token for one run's screen.
+/// ScreenLive is not sent: the broker has no live video until the remote desktop gives it a new shape.
 public nonisolated struct Protocol_V1_ScreenLive: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
@@ -73,7 +68,8 @@ public nonisolated struct Protocol_V1_ScreenLive: Sendable {
   public init() {}
 }
 
-/// ScreenControl takes over or hands back a live screen.
+/// ScreenControl takes over or hands back a computer's real screen. An agent's desktop (run:, sandbox:) is only
+/// watched: the broker refuses it with forbidden, reason agent_desktop.
 public nonisolated struct Protocol_V1_ScreenControl: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
@@ -157,8 +153,8 @@ public nonisolated struct Protocol_V1_Desktops: Sendable {
   public init() {}
 }
 
-/// DesktopOpen boots a computer's standing desktop (kind sandbox) and answers with it; it stops 30 minutes after its
-/// last use. Broker to daemon, desktop is the id to use.
+/// DesktopOpen shows a computer's real screen (kind host) once you turned it on, and answers with it. There is no
+/// standing sandbox: an agent's sandbox boots at its first computer call. Broker to daemon, desktop is the id to use.
 public nonisolated struct Protocol_V1_DesktopOpen: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
@@ -246,7 +242,7 @@ fileprivate nonisolated let _protobuf_package = "protocol.v1"
 
 nonisolated extension Protocol_V1_ScreenWatch: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".ScreenWatch"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}run\0\u{1}on\0\u{1}frames\0\u{3}livekit_url\0\u{3}livekit_token\0\u{1}desktop\0\u{1}thumb\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}run\0\u{1}on\0\u{1}frames\0\u{2}\u{3}desktop\0\u{1}thumb\0\u{b}livekit_url\0\u{b}livekit_token\0\u{c}\u{4}\u{1}\u{c}\u{5}\u{1}")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -257,8 +253,6 @@ nonisolated extension Protocol_V1_ScreenWatch: SwiftProtobuf.Message, SwiftProto
       case 1: try { try decoder.decodeSingularStringField(value: &self.run) }()
       case 2: try { try decoder.decodeSingularBoolField(value: &self.on) }()
       case 3: try { try decoder.decodeSingularBoolField(value: &self.frames) }()
-      case 4: try { try decoder.decodeSingularStringField(value: &self.livekitURL) }()
-      case 5: try { try decoder.decodeSingularStringField(value: &self.livekitToken) }()
       case 6: try { try decoder.decodeSingularStringField(value: &self.desktop) }()
       case 7: try { try decoder.decodeSingularBoolField(value: &self.thumb) }()
       default: break
@@ -276,12 +270,6 @@ nonisolated extension Protocol_V1_ScreenWatch: SwiftProtobuf.Message, SwiftProto
     if self.frames != false {
       try visitor.visitSingularBoolField(value: self.frames, fieldNumber: 3)
     }
-    if !self.livekitURL.isEmpty {
-      try visitor.visitSingularStringField(value: self.livekitURL, fieldNumber: 4)
-    }
-    if !self.livekitToken.isEmpty {
-      try visitor.visitSingularStringField(value: self.livekitToken, fieldNumber: 5)
-    }
     if !self.desktop.isEmpty {
       try visitor.visitSingularStringField(value: self.desktop, fieldNumber: 6)
     }
@@ -295,8 +283,6 @@ nonisolated extension Protocol_V1_ScreenWatch: SwiftProtobuf.Message, SwiftProto
     if lhs.run != rhs.run {return false}
     if lhs.on != rhs.on {return false}
     if lhs.frames != rhs.frames {return false}
-    if lhs.livekitURL != rhs.livekitURL {return false}
-    if lhs.livekitToken != rhs.livekitToken {return false}
     if lhs.desktop != rhs.desktop {return false}
     if lhs.thumb != rhs.thumb {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}

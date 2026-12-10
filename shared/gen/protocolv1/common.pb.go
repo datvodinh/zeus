@@ -1412,7 +1412,7 @@ func (x *MachineLoad) GetDiskFreeBytes() int64 {
 // MachineScreen is what Machines > computer > Screen offers.
 type MachineScreen struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// It runs sandbox desktops (Docker or Podman and the sidecar): a standing one you can open, one per agent.
+	// It runs sandbox desktops (Docker or Podman and the sidecar), one per agent.
 	Sandbox bool `protobuf:"varint,1,opt,name=sandbox,proto3" json:"sandbox,omitempty"`
 	// It can show its real screen (a helper is installed); host_on once you turned it on with your passkey.
 	Host   bool `protobuf:"varint,2,opt,name=host,proto3" json:"host,omitempty"`
@@ -1481,15 +1481,15 @@ func (x *MachineScreen) GetAgentsOnHost() bool {
 	return false
 }
 
-// Desktop is one screen on a computer: its standing sandbox (sandbox:<machine>), an agent's own sandbox
-// (run:<run>), or its real screen (host:<machine>).
+// Desktop is one screen on a computer: an agent's own sandbox (run:<run>), or its real screen (host:<machine>).
+// An agent's sandbox is only watched; only the real screen is driven by a person.
 type Desktop struct {
 	state   protoimpl.MessageState `protogen:"open.v1"`
 	Id      string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
 	Machine string                 `protobuf:"bytes,2,opt,name=machine,proto3" json:"machine,omitempty"`
 	// sandbox | host
 	Kind string `protobuf:"bytes,3,opt,name=kind,proto3" json:"kind,omitempty"`
-	// The computer's own desktop that stays (its home keeps sign-ins), not an agent's.
+	// The computer's own screen that stays (the real screen), not an agent's.
 	Standing bool `protobuf:"varint,4,opt,name=standing,proto3" json:"standing,omitempty"`
 	// off | booting | ready
 	State string `protobuf:"bytes,5,opt,name=state,proto3" json:"state,omitempty"`

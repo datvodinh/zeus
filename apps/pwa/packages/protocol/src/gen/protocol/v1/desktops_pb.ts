@@ -14,11 +14,10 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file protocol/v1/desktops.proto.
  */
 export const file_protocol_v1_desktops: GenFile = /*@__PURE__*/
-  fileDesc("Chpwcm90b2NvbC92MS9kZXNrdG9wcy5wcm90bxILcHJvdG9jb2wudjEiggEKC1NjcmVlbldhdGNoEgsKA3J1bhgBIAEoCRIKCgJvbhgCIAEoCBIOCgZmcmFtZXMYAyABKAgSEwoLbGl2ZWtpdF91cmwYBCABKAkSFQoNbGl2ZWtpdF90b2tlbhgFIAEoCRIPCgdkZXNrdG9wGAYgASgJEg0KBXRodW1iGAcgASgIIjYKClNjcmVlbkxpdmUSCwoDdXJsGAEgASgJEg0KBXRva2VuGAIgASgJEgwKBHJvb20YAyABKAkiVAoNU2NyZWVuQ29udHJvbBILCgNydW4YASABKAkSEQoJdGFrZV9vdmVyGAIgASgIEg8KB2Rlc2t0b3AYAyABKAkSEgoKYmFja2dyb3VuZBgEIAEoCCKlAQoLU2NyZWVuSW5wdXQSCwoDcnVuGAEgASgJEg4KBmFjdGlvbhgCIAEoCRIJCgF4GAMgASgFEgkKAXkYBCABKAUSDAoEdGV4dBgFIAEoCRIKCgJkeRgGIAEoBRIPCgdkZXNrdG9wGAcgASgJEg4KBmJ1dHRvbhgIIAEoCRIMCgRtb2RzGAkgAygJEgwKBHRvX3gYCiABKAUSDAoEdG9feRgLIAEoBSIeCgtEZXNrdG9wTGlzdBIPCgdtYWNoaW5lGAEgASgJIjIKCERlc2t0b3BzEiYKCGRlc2t0b3BzGAEgAygLMhQucHJvdG9jb2wudjEuRGVza3RvcCI9CgtEZXNrdG9wT3BlbhIPCgdtYWNoaW5lGAEgASgJEgwKBGtpbmQYAiABKAkSDwoHZGVza3RvcBgDIAEoCSIfCgxEZXNrdG9wQ2xvc2USDwoHZGVza3RvcBgBIAEoCSI2Cg1EZXNrdG9wUmVwb3J0EiUKB2Rlc2t0b3AYASABKAsyFC5wcm90b2NvbC52MS5EZXNrdG9wIoUBCgtTY3JlZW5GcmFtZRILCgNydW4YASABKAkSDAoEanBlZxgCIAEoDBINCgV3aWR0aBgDIAEoBRIOCgZoZWlnaHQYBCABKAUSDQoFZnJhbWUYBSABKAQSDQoFY292ZXIYBiABKAgSDwoHZGVza3RvcBgHIAEoCRINCgV0aHVtYhgIIAEoCEIyWjBleGFtcGxlLmNvbS9hcHAvc2hhcmVkL2dlbi9wcm90b2NvbHYxO3Byb3RvY29sdjFiBnByb3RvMw", [file_protocol_v1_common]);
+  fileDesc("Chpwcm90b2NvbC92MS9kZXNrdG9wcy5wcm90bxILcHJvdG9jb2wudjEifgoLU2NyZWVuV2F0Y2gSCwoDcnVuGAEgASgJEgoKAm9uGAIgASgIEg4KBmZyYW1lcxgDIAEoCBIPCgdkZXNrdG9wGAYgASgJEg0KBXRodW1iGAcgASgISgQIBBAFSgQIBRAGUgtsaXZla2l0X3VybFINbGl2ZWtpdF90b2tlbiI2CgpTY3JlZW5MaXZlEgsKA3VybBgBIAEoCRINCgV0b2tlbhgCIAEoCRIMCgRyb29tGAMgASgJIlQKDVNjcmVlbkNvbnRyb2wSCwoDcnVuGAEgASgJEhEKCXRha2Vfb3ZlchgCIAEoCBIPCgdkZXNrdG9wGAMgASgJEhIKCmJhY2tncm91bmQYBCABKAgipQEKC1NjcmVlbklucHV0EgsKA3J1bhgBIAEoCRIOCgZhY3Rpb24YAiABKAkSCQoBeBgDIAEoBRIJCgF5GAQgASgFEgwKBHRleHQYBSABKAkSCgoCZHkYBiABKAUSDwoHZGVza3RvcBgHIAEoCRIOCgZidXR0b24YCCABKAkSDAoEbW9kcxgJIAMoCRIMCgR0b194GAogASgFEgwKBHRvX3kYCyABKAUiHgoLRGVza3RvcExpc3QSDwoHbWFjaGluZRgBIAEoCSIyCghEZXNrdG9wcxImCghkZXNrdG9wcxgBIAMoCzIULnByb3RvY29sLnYxLkRlc2t0b3AiPQoLRGVza3RvcE9wZW4SDwoHbWFjaGluZRgBIAEoCRIMCgRraW5kGAIgASgJEg8KB2Rlc2t0b3AYAyABKAkiHwoMRGVza3RvcENsb3NlEg8KB2Rlc2t0b3AYASABKAkiNgoNRGVza3RvcFJlcG9ydBIlCgdkZXNrdG9wGAEgASgLMhQucHJvdG9jb2wudjEuRGVza3RvcCKFAQoLU2NyZWVuRnJhbWUSCwoDcnVuGAEgASgJEgwKBGpwZWcYAiABKAwSDQoFd2lkdGgYAyABKAUSDgoGaGVpZ2h0GAQgASgFEg0KBWZyYW1lGAUgASgEEg0KBWNvdmVyGAYgASgIEg8KB2Rlc2t0b3AYByABKAkSDQoFdGh1bWIYCCABKAhCMlowZXhhbXBsZS5jb20vYXBwL3NoYXJlZC9nZW4vcHJvdG9jb2x2MTtwcm90b2NvbHYxYgZwcm90bzM", [file_protocol_v1_common]);
 
 /**
- * ScreenWatch starts or stops a run's live screen. With LiveKit set up, an app gets a ScreenLive room token and the
- * daemon publishes a video track; frames asks for JPEG frames over the socket instead (no LiveKit, or it failed).
+ * ScreenWatch starts or stops watching a screen: JPEG frames over the socket, about 3 a second.
  *
  * @generated from message protocol.v1.ScreenWatch
  */
@@ -34,21 +33,11 @@ export type ScreenWatch = Message<"protocol.v1.ScreenWatch"> & {
   on: boolean;
 
   /**
+   * Every full watch is frames; an app may still send it.
+   *
    * @generated from field: bool frames = 3;
    */
   frames: boolean;
-
-  /**
-   * Broker to daemon only: where to publish, and a publish-only room token.
-   *
-   * @generated from field: string livekit_url = 4;
-   */
-  livekitUrl: string;
-
-  /**
-   * @generated from field: string livekit_token = 5;
-   */
-  livekitToken: string;
 
   /**
    * The desktop to watch (run still works for a run's own screen).
@@ -58,7 +47,7 @@ export type ScreenWatch = Message<"protocol.v1.ScreenWatch"> & {
   desktop: string;
 
   /**
-   * Thumbnails for lists and grids: JPEG ScreenFrames at 1 per second, 320 px wide, no LiveKit.
+   * Thumbnails for lists and grids: JPEG ScreenFrames at 1 per second, 320 px wide.
    *
    * @generated from field: bool thumb = 7;
    */
@@ -73,7 +62,7 @@ export const ScreenWatchSchema: GenMessage<ScreenWatch> = /*@__PURE__*/
   messageDesc(file_protocol_v1_desktops, 0);
 
 /**
- * ScreenLive is a subscribe-only LiveKit room token for one run's screen.
+ * ScreenLive is not sent: the broker has no live video until the remote desktop gives it a new shape.
  *
  * @generated from message protocol.v1.ScreenLive
  */
@@ -102,7 +91,8 @@ export const ScreenLiveSchema: GenMessage<ScreenLive> = /*@__PURE__*/
   messageDesc(file_protocol_v1_desktops, 1);
 
 /**
- * ScreenControl takes over or hands back a live screen.
+ * ScreenControl takes over or hands back a computer's real screen. An agent's desktop (run:, sandbox:) is only
+ * watched: the broker refuses it with forbidden, reason agent_desktop.
  *
  * @generated from message protocol.v1.ScreenControl
  */
@@ -254,8 +244,8 @@ export const DesktopsSchema: GenMessage<Desktops> = /*@__PURE__*/
   messageDesc(file_protocol_v1_desktops, 5);
 
 /**
- * DesktopOpen boots a computer's standing desktop (kind sandbox) and answers with it; it stops 30 minutes after its
- * last use. Broker to daemon, desktop is the id to use.
+ * DesktopOpen shows a computer's real screen (kind host) once you turned it on, and answers with it. There is no
+ * standing sandbox: an agent's sandbox boots at its first computer call. Broker to daemon, desktop is the id to use.
  *
  * @generated from message protocol.v1.DesktopOpen
  */

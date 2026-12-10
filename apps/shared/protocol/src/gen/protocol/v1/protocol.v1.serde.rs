@@ -34979,12 +34979,6 @@ impl serde::Serialize for ScreenWatch {
         if self.frames {
             len += 1;
         }
-        if !self.livekit_url.is_empty() {
-            len += 1;
-        }
-        if !self.livekit_token.is_empty() {
-            len += 1;
-        }
         if !self.desktop.is_empty() {
             len += 1;
         }
@@ -35000,12 +34994,6 @@ impl serde::Serialize for ScreenWatch {
         }
         if self.frames {
             struct_ser.serialize_field("frames", &self.frames)?;
-        }
-        if !self.livekit_url.is_empty() {
-            struct_ser.serialize_field("livekitUrl", &self.livekit_url)?;
-        }
-        if !self.livekit_token.is_empty() {
-            struct_ser.serialize_field("livekitToken", &self.livekit_token)?;
         }
         if !self.desktop.is_empty() {
             struct_ser.serialize_field("desktop", &self.desktop)?;
@@ -35026,10 +35014,6 @@ impl<'de> serde::Deserialize<'de> for ScreenWatch {
             "run",
             "on",
             "frames",
-            "livekit_url",
-            "livekitUrl",
-            "livekit_token",
-            "livekitToken",
             "desktop",
             "thumb",
         ];
@@ -35039,8 +35023,6 @@ impl<'de> serde::Deserialize<'de> for ScreenWatch {
             Run,
             On,
             Frames,
-            LivekitUrl,
-            LivekitToken,
             Desktop,
             Thumb,
         }
@@ -35067,8 +35049,6 @@ impl<'de> serde::Deserialize<'de> for ScreenWatch {
                             "run" => Ok(GeneratedField::Run),
                             "on" => Ok(GeneratedField::On),
                             "frames" => Ok(GeneratedField::Frames),
-                            "livekitUrl" | "livekit_url" => Ok(GeneratedField::LivekitUrl),
-                            "livekitToken" | "livekit_token" => Ok(GeneratedField::LivekitToken),
                             "desktop" => Ok(GeneratedField::Desktop),
                             "thumb" => Ok(GeneratedField::Thumb),
                             _ => Err(serde::de::Error::unknown_field(value, FIELDS)),
@@ -35093,8 +35073,6 @@ impl<'de> serde::Deserialize<'de> for ScreenWatch {
                 let mut run__ = None;
                 let mut on__ = None;
                 let mut frames__ = None;
-                let mut livekit_url__ = None;
-                let mut livekit_token__ = None;
                 let mut desktop__ = None;
                 let mut thumb__ = None;
                 while let Some(k) = map_.next_key()? {
@@ -35117,18 +35095,6 @@ impl<'de> serde::Deserialize<'de> for ScreenWatch {
                             }
                             frames__ = Some(map_.next_value()?);
                         }
-                        GeneratedField::LivekitUrl => {
-                            if livekit_url__.is_some() {
-                                return Err(serde::de::Error::duplicate_field("livekitUrl"));
-                            }
-                            livekit_url__ = Some(map_.next_value()?);
-                        }
-                        GeneratedField::LivekitToken => {
-                            if livekit_token__.is_some() {
-                                return Err(serde::de::Error::duplicate_field("livekitToken"));
-                            }
-                            livekit_token__ = Some(map_.next_value()?);
-                        }
                         GeneratedField::Desktop => {
                             if desktop__.is_some() {
                                 return Err(serde::de::Error::duplicate_field("desktop"));
@@ -35147,8 +35113,6 @@ impl<'de> serde::Deserialize<'de> for ScreenWatch {
                     run: run__.unwrap_or_default(),
                     on: on__.unwrap_or_default(),
                     frames: frames__.unwrap_or_default(),
-                    livekit_url: livekit_url__.unwrap_or_default(),
-                    livekit_token: livekit_token__.unwrap_or_default(),
                     desktop: desktop__.unwrap_or_default(),
                     thumb: thumb__.unwrap_or_default(),
                 })

@@ -48,10 +48,10 @@ final class Broker: @unchecked Sendable {
     }
 
     static func start(
-        github: Bool = false, livekit: Bool = false, livekitDown: Bool = false, codeHost: Bool = false, args: [String] = []
+        github: Bool = false, codeHost: Bool = false, args: [String] = []
     ) async throws -> Broker {
         let r = try await Stack.call(
-            "/broker", ["github": github, "livekit": livekit, "livekitDown": livekitDown, "codeHost": codeHost, "args": args])
+            "/broker", ["github": github, "codeHost": codeHost, "args": args])
         return Broker(id: r["id"] as? String ?? "", url: r["url"] as? String ?? "", setupToken: r["setupToken"] as? String ?? "")
     }
 

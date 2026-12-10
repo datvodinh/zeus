@@ -7,7 +7,6 @@ include:
   - { path: deploy/compose/postgres.yaml, project_directory: . }
   - { path: deploy/compose/openbao.yaml, project_directory: . }
   - { path: deploy/compose/seaweedfs.yaml, project_directory: . }
-  - { path: deploy/compose/livekit.yaml, project_directory: . }
   - { path: deploy/compose/web.yaml, project_directory: . }
   - { path: deploy/compose/metrics.yaml, project_directory: . }
   - { path: deploy/compose/backup.yaml, project_directory: . }
@@ -54,10 +53,6 @@ services:
       BROKER_MAIL_OUTBOX: ${BROKER_MAIL_OUTBOX:-}
       BROKER_S3_ACCESS_KEY: ${S3_ACCESS_KEY:?run mise run configure first}
       BROKER_S3_SECRET_KEY: ${S3_SECRET_KEY:?run mise run configure first}
-      # Empty unless the livekit profile runs (a laptop); a server's LiveKit goes in OpenBao with the other secrets.
-      BROKER_LIVEKIT_URL: ${LIVEKIT_URL:-}
-      BROKER_LIVEKIT_API_KEY: ${LIVEKIT_API_KEY:-}
-      BROKER_LIVEKIT_API_SECRET: ${LIVEKIT_API_SECRET:-}
     ports:
       # The apps' plain HTTP, on loopback: the way in on a laptop and for `mise run doctor`. A domain's HTTPS
       # ports are in deploy/compose/https.yaml.

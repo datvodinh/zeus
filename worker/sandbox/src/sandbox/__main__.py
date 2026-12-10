@@ -14,7 +14,6 @@ from PIL import Image
 from sandbox import __version__
 from sandbox.backends import Backend, CuaBackend, FakeBackend, HostBackend
 from sandbox.labels import focused_label, label_at
-from sandbox.live import Live
 
 if TYPE_CHECKING:
     from collections.abc import Awaitable, Callable
@@ -41,7 +40,7 @@ READS: dict[str, Callable[[Backend, dict], Awaitable[dict]]] = {
 }
 
 
-async def handle(b: Backend, live: Live, method: str, p: dict) -> dict:
+async def handle(b: Backend, method: str, p: dict) -> dict:
     if method == "start":
         return await b.start()
     if method == "screenshot":
@@ -63,12 +62,7 @@ async def handle(b: Backend, live: Live, method: str, p: dict) -> dict:
         await b.paste(p["text"])
     elif method in READS:
         return await READS[method](b, p)
-    elif method == "publish":
-        return await live.publish(p["url"], p["token"], int(p.get("fps", 10)), int(p.get("max_width", 1280)))
-    elif method == "unpublish":
-        await live.stop()
     elif method == "stop":
-        await live.stop()
         await b.stop()
     elif method == "version":
         return {"version": __version__}
@@ -82,7 +76,6 @@ async def serve(backend: Backend) -> None:
     reader = asyncio.StreamReader()
     await loop.connect_read_pipe(lambda: asyncio.StreamReaderProtocol(reader), sys.stdin)
     lock = asyncio.Lock()
-    live = Live(backend.screenshot, lock)
     while True:
         line = await reader.readline()
         if not line:
@@ -93,20 +86,18 @@ async def serve(backend: Backend) -> None:
             continue
         async with lock:
             try:
-                out = await handle(backend, live, req.get("method", ""), req.get("params") or {})
+                out = await handle(backend, req.get("method", ""), req.get("params") or {})
                 res = {"id": req.get("id"), "result": out}
             except Exception as e:  # noqa: BLE001 - every failure goes back to the daemon as an error
                 res = {"id": req.get("id"), "error": str(e)}
         sys.stdout.write(json.dumps(res) + "\n")
         sys.stdout.flush()
-    await live.stop()
     await backend.stop()
 
 
 def main() -> int:
     args = sys.argv[1:]
     kind = args[0] if args and not args[0].startswith("--") else "cua"
-    name = args[args.index("--name") + 1] if "--name" in args[:-1] else None
     display = args[args.index("--display") + 1] if "--display" in args[:-1] else None
     backend: Backend
     if kind == "fake":
@@ -114,7 +105,7 @@ def main() -> int:
     elif kind == "host":
         backend = HostBackend(display=display)
     else:
-        backend = CuaBackend(name=name)
+        backend = CuaBackend()
     asyncio.run(serve(backend))
     return 0
 

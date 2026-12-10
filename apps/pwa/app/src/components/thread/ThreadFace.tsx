@@ -14,14 +14,7 @@ export function ThreadFace({ thread, live = true }: { thread: ThreadVm; live?: b
   const frame = useScreen(v?.run, live && !!v?.live);
   if (thread.state === "paused") return <Icon name="pause" size="l" />;
   if (v && (frame || !v.live))
-    return (
-      <LiveScreen
-        src={frame?.url}
-        video={frame?.video}
-        live={turn && v.live && !!frame}
-        frozen={!thread.active}
-      />
-    );
+    return <LiveScreen src={frame?.url} live={turn && v.live && !!frame} frozen={!thread.active} />;
   const term = lastTerminal(tv);
   if (term.caption && thread.state !== "done") return <TerminalFace term={term} busy={turn} small />;
   if (thread.state === "working") return turn ? <Dots /> : null;

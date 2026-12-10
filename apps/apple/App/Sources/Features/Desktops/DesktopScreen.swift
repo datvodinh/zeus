@@ -3,9 +3,8 @@ import CoreFFI
 import DesignSystem
 import SwiftUI
 
-/// Watching one desktop: the picture at its own shape, what the agent on it is doing step by step under it, and
-/// Open Thread and Control pinned at the bottom. A tap on the picture or the Full Screen circle fills the display
-/// with it, where it zooms and pans.
+/// Watching one desktop: the picture, the agent's steps under it, and Open Thread pinned at the bottom; Control only on
+/// the computer's real screen, since an agent's own desktop is only watched. A tap on the picture fills the display.
 struct DesktopScreen: View {
     @Environment(AppModel.self) private var model
     @Environment(Client.self) private var client
@@ -50,7 +49,9 @@ struct DesktopScreen: View {
                             .buttonStyle(.pillPrimaryLarge)
                             .accessibilityIdentifier("open-thread")
                         }
-                        if locked {
+                        if d.kind != "host" {
+                            EmptyView()
+                        } else if locked {
                             Button {
                                 turnOn = .screen
                             } label: {

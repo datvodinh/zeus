@@ -2,8 +2,8 @@
 
 One broker serves the apps and the machines of its workspaces, each with one owner and apart from the others
 ([overview.md](../overview.md#tenancy)). A deployment is the `broker` binary, Postgres, the web app on a web server
-of its own, daemon downloads, and optionally OpenBao for the keys that seal credentials, an S3 bucket for sealed blobs and LiveKit for
-live screens. [The stack](#the-stack) runs all of it with Docker (`mise run configure`); the sections before it say
+of its own, daemon downloads, and optionally OpenBao for the keys that seal credentials and an S3 bucket for sealed blobs. Live screens are frames over
+the app socket and need nothing more. [The stack](#the-stack) runs all of it with Docker (`mise run configure`); the sections before it say
 what each part is, and are all you need to run the binaries yourself. There is no coordinator to deploy: each project's coordinator
 runs in the daemon of one of your paired machines ([hosts.md](hosts.md#the-coordinator-machine)).
 
@@ -19,8 +19,6 @@ flowchart LR
   http -. "seal and open credentials" .-> bao[OpenBao]
   http -. "sealed blobs" .-> s3[(S3 bucket)]
   http -. "everything outside /v1" .-> web[web server<br/>the built web app]
-  http -.-> lk[LiveKit]
-  m -.-> lk
 ```
 
 ## Build
@@ -111,7 +109,6 @@ Optional features read the environment only:
   organization, and Checks and Commit statuses (read) to show a pull request's checks; without the last two
   everything else works and the apps leave the checks out. On the stack, `mise run configure --github-app` makes the
   App with these permissions ([The stack](#the-stack)); `broker -cmd github-app` is the command it runs.
-- Live screens: `BROKER_LIVEKIT_URL`, `BROKER_LIVEKIT_API_KEY`, `BROKER_LIVEKIT_API_SECRET`.
 - Sign in with Apple: `BROKER_APPLE_CLIENT_ID`, `BROKER_APPLE_TEAM_ID`, `BROKER_APPLE_KEY_ID`, `BROKER_APPLE_KEY_FILE`.
 - Native apps: `BROKER_APPLE_APP_IDS` (team-prefixed bundle ids, comma separated) for passkeys and the app handoff,
   and `BROKER_APNS_KEY_FILE`, `BROKER_APNS_KEY_ID`, `BROKER_APNS_TEAM_ID` for push. `BROKER_APPLE_URL` and
@@ -144,7 +141,7 @@ which secret is still decided by the broker's leases and grants ([secrets.md](se
   (`ca-<workspace id>`) and never leaves OpenBao either. The broker still builds every certificate (its daemon
   listener's, each computer's 24-hour one) and every relay token, and OpenBao signs it: one line in the audit log
   for each. `ca.key` is not made; `ca.pem`, the public certificate, stays in the data folder.
-- **The broker's own secrets.** The settings above that are secrets (GitHub, SMTP, LiveKit, Apple, S3 keys) can
+- **The broker's own secrets.** The settings above that are secrets (GitHub, SMTP, Apple, S3 keys) can
   live in OpenBao's KV store. An OpenBao Agent beside the broker writes them to a file and the broker reads it
   (`BROKER_ENV_FILE`). The stack sets this up; `bao kv patch secret/broker KEY=value` adds one, and a
   restart of the broker takes it.
@@ -300,8 +297,7 @@ flowchart LR
 Do not put Cloudflare Access in front of the hostname: the native apps and the machines cannot answer its sign-in
 page, and the broker does its own. The public address is the passkey relying party, so changing it means signing
 in again and registering a new passkey ([identity.md](identity.md#owner-sign-in)); a host Apple can reach also lets
-the iPhone app run passkeys natively. Live screens need LiveKit reachable by the apps and machines on its own
-(a tunnel does not carry its media).
+the iPhone app run passkeys natively. Live screens are frames over the app socket, so a tunnel carries them.
 
 ### Tailscale
 
@@ -376,7 +372,7 @@ project, computer or person: every label has a short fixed set of values (`broke
 ## The stack
 
 `compose.yaml` at the repo root runs a broker with everything it needs, on a laptop or a server: the broker, the
-web app's web server, Postgres, OpenBao with its Agent, SeaweedFS, and LiveKit in dev mode on a laptop; on a domain the
+web app's web server, Postgres, OpenBao with its Agent, and SeaweedFS; on a domain the
 broker serves HTTPS itself ([above](#tls-and-reaching-it-from-phones)). `.env` decides which, and everything the stack keeps is under `volumes/`
 ([deploy/AGENTS.md](../../../deploy/AGENTS.md) lists the parts). It runs the released images of the broker and the web
 app, each checked against its signature before it starts ([Released images](#released-images)), or builds them from
@@ -418,7 +414,7 @@ project), with the one command or link for the next step. `mise run setup-link` 
 the broker has no owner and refuses once it has one; it never makes a new one ([First owner](#first-owner)). It first
 asks how people will reach the broker:
 
-- **This computer only:** `http://localhost:8080`, with LiveKit for live screens. Nothing else can reach it: no
+- **This computer only:** `http://localhost:8080`. Nothing else can reach it: no
   phone, no other computer, no native app, and passkeys only on this computer.
 - **A domain with HTTPS:** it asks the name and an optional email for Let's Encrypt, and the broker serves
   `https://<name>` with its own certificate (`deploy/compose/https.yaml` opens ports 80 and 443). `mise run
@@ -440,7 +436,8 @@ is missing, so it never changes a secret it already wrote. After that:
 
 `.env` is ignored by git and only `configure` writes it from `.env.example`. It holds the host name and what follows
 from it (`COMPOSE_PROFILES`, `BROKER_PUBLIC_URL`, `BROKER_DAEMON_URL`; clear those three and run `configure` again
-after changing the name), the stack's user, the Postgres password and the S3 keys. What each service does:
+after changing the name), the stack's user, the Postgres password and the S3 keys. A `.env` written while the stack had
+LiveKit keeps `LIVEKIT_*` lines and a `livekit` profile; `configure` removes them. What each service does:
 
 | Service | What | Keeps (under `volumes/`) |
 | --- | --- | --- |
@@ -451,7 +448,6 @@ after changing the name), the stack's user, the Postgres password and the S3 key
 | `openbao-init` | Runs `deploy/openbao/bootstrap.sh` at every start and exits: sets OpenBao up the first time, then changes nothing | `openbao/init/init.json` (recovery key and root token), `openbao/approle` |
 | `openbao-agent` | Signs in as the broker; writes its token and `broker.env` to a memory-only volume | nothing |
 | `seaweedfs` | S3 for sealed blobs (profile `seaweedfs`). Left out when `.env` names your own | `seaweedfs` |
-| `livekit` | LiveKit in dev mode on loopback (profile `livekit`, a laptop) | nothing |
 | `backup` | The backup job (profile `backup`, [The stack's backups](#the-stacks-backups)): each day an encrypted Postgres dump and OpenBao snapshot to the bucket | `backup` (the last run's result) |
 | `prometheus` | Prometheus (profile `metrics`, add it to `COMPOSE_PROFILES`): scrapes the broker's metrics every 15 s inside the stack's network and keeps 15 days (`deploy/prometheus/prometheus.yml`). Its page is on loopback (`PROMETHEUS_PORT`, 9090) | `prometheus` |
 
@@ -486,7 +482,7 @@ Settings in `.env`:
   on the server can start it: the link's state is made there, kept hashed in the data folder, and refused when
   wrong, used or expired, and both routes refuse once the broker has an App. The browser has to reach the broker at
   its public address (`BROKER_PUBLIC_URL`).
-- **The broker's secrets** (GitHub, SMTP, LiveKit, Apple) go in OpenBao, not `.env`. `deploy/scripts/secret.sh
+- **The broker's secrets** (GitHub, SMTP, Apple) go in OpenBao, not `.env`. `deploy/scripts/secret.sh
   KEY=value …` fills keys of `secret/broker` that have no value yet and restarts the broker, with the root token
   from `volumes/openbao/init/init.json` or `BAO_TOKEN`; to change a value,
   `docker compose exec -e BAO_TOKEN=<root token> openbao bao kv patch secret/broker BROKER_SMTP_URL=…`, then
@@ -589,5 +585,4 @@ The broker's metrics listener is on inside the stack (`BROKER_METRICS_ADDR=0.0.0
 (`METRICS_PORT`, 9100), so a collector of your own on the same computer can scrape it without the `metrics`
 profile. Dashboards and alerts are yours to add.
 
-Not in the stack: LiveKit on a server (run your own and give the broker `BROKER_LIVEKIT_*`), and more than one
-computer ([gaps.md](../../engineering/gaps.md)).
+Not in the stack: more than one computer ([gaps.md](../../engineering/gaps.md)).

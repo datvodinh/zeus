@@ -54,15 +54,6 @@ struct ThreadInspector: View {
     private var controls: some View {
         if let t = tv.thread {
             HStack(spacing: 8) {
-                if tv.screen?.live == true {
-                    Button {
-                        nav.open(.takeover(t.id))
-                    } label: {
-                        Text("Take Over").frame(maxWidth: .infinity)
-                    }
-                    .buttonStyle(.pillPrimary)
-                    .accessibilityIdentifier("take-over")
-                }
                 if t.state == "paused" {
                     Button {
                         act(t.id, "resume")

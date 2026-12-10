@@ -23,7 +23,6 @@ func TestWithDefaultsFillsOnlyWhatIsUnset(t *testing.T) {
 	set := Config{
 		HandBack: 1, Retention: 2, CheckpointKeep: 3, PullPoll: 4, PullIdle: 5, ApprovalTTL: 6, QuestionWait: 7,
 		ScheduleJitter: 8, ScheduleRetryBackoff: 9, CheckpointMaxBytes: 10,
-		LiveKitURL: "wss://lk", LiveKitKey: "k", LiveKitSecret: "s",
 	}
 	if got := set.WithDefaults(); got != set {
 		t.Fatalf("set values were replaced:\n got %+v\nwant %+v", got, set)

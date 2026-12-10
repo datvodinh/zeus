@@ -130,7 +130,7 @@ class Broker:
     """A fresh broker from the stack, as e2e/apple/Tests/Stack.swift makes them."""
 
     def __init__(self, code_host=False):
-        r = call("/broker", {"github": False, "livekit": False, "livekitDown": False, "codeHost": code_host, "args": []})
+        r = call("/broker", {"github": False, "codeHost": code_host, "args": []})
         self.id, self.url = r["id"], r["url"]
         self.cookie = call(f"/broker/{self.id}/owner")["cookie"]
 

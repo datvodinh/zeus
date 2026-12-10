@@ -27,11 +27,11 @@ messages and keeps sign-in and secrets ([model.md](../model.md#two-layers)). Wha
 
 | Component | Code | Runs where | Job |
 | --- | --- | --- | --- |
-| Broker | `broker/cmd/broker`, `broker/internal/...`, `broker/pkg/...` | Your server | Auth, the app socket, pairing and the daemon socket, event log, placement, Inbox and policy, vault and leases, schedules, session protocol, checkpoints, pushes, live-screen tokens |
+| Broker | `broker/cmd/broker`, `broker/internal/...`, `broker/pkg/...` | Your server | Auth, the app socket, pairing and the daemon socket, event log, placement, Inbox and policy, vault and leases, schedules, session protocol, checkpoints, pushes, live-screen frames |
 | Daemon | `worker/daemon/cmd/daemon`, `worker/daemon/...` | Every paired machine | Keeps one mTLS socket to the broker, starts harness sessions, answers their hooks and agent tools, runs the egress proxy, checkpoints work, drives sandboxes |
 | Coordinator turns | `worker/daemon/coordinator` | In the daemon of each project's coordinator machine | Runs each coordinator turn ("wake") on a host harness with the coordinator MCP tools |
 | Harness adapters | `worker/daemon/harness/adapters/{claudecode,codex,acp,computeruse,script}` | Inside the daemon | Start one harness and map its native stream to protocol events |
-| Sandbox sidecar | `worker/sandbox` (Python, uv) | On computer machines, started by the daemon per run | Boots a Cua desktop and drives it over stdio JSON-RPC; publishes the screen to LiveKit. Holds no keys |
+| Sandbox sidecar | `worker/sandbox` (Python, uv) | On computer machines, started by the daemon per run | Boots a Cua desktop and drives it over stdio JSON-RPC; its frames reach the apps through the daemon and the broker. Holds no keys |
 | Client core | `apps/shared/client-core` (Rust), `apps/shared/ffi` (UniFFI), `apps/shared/wasm` | Inside every app | Folds stream events into state and builds view models |
 | Web app | `apps/pwa/app` (Vite + React), `apps/pwa/packages/*` | Browser; served by a web server of its own, reached through the broker's `/` | The UI on the web, and the desktop frontend |
 | Desktop shell | `apps/pwa/desktop/src-tauri` (Tauri 2) | Windows and Linux | Wraps the web build |
@@ -39,7 +39,6 @@ messages and keeps sign-in and secrets ([model.md](../model.md#two-layers)). Wha
 | Postgres | `compose.yaml` | Next to the broker | All durable state |
 | OpenBao (optional) | `compose.yaml` | Next to the broker | Holds the keys that seal stored credentials, the machine CA's key, and the broker's own secrets |
 | S3 bucket (optional) | SeaweedFS in `compose.yaml`, or your own | Next to the broker or elsewhere | The broker's sealed blobs |
-| LiveKit (optional) | `compose.yaml` on a laptop, your own on a server | Next to the broker | WebRTC video for live screens |
 
 ```mermaid
 flowchart LR
@@ -52,7 +51,6 @@ flowchart LR
     pg[(Postgres)]
     bao[("OpenBao, optional")]
     s3[("S3 bucket, optional")]
-    lk["LiveKit, optional"]
   end
   subgraph worker [Every paired machine]
     daemon[Daemon]
@@ -72,9 +70,6 @@ flowchart LR
   daemon --> coord
   daemon --> sidecar
   harness --> proxy
-  sidecar -.->|screen| lk
-  lk -.->|video| web
-  lk -.->|video| apple
   broker -->|GitHub App| gh
 ```
 

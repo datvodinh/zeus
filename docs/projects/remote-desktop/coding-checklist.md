@@ -20,32 +20,44 @@ with its date and a note on what was done, or why its shape changed.
       GPL-3.0 repository created.
 - [ ] S.2 Spike S2 (macOS signed helper, grants across updates, VideoToolbox) recorded.
 - [ ] S.3 Spike S3 (Windows in the person's session, lock screen, UAC) recorded.
-- [ ] S.4 Spike S4 (quic-go with the workspace's certificates, loss) recorded.
-- [ ] S.5 Spike S5 (pion and TURN across the browsers and web views) recorded.
+- [x] S.4 Spike S4 (quic-go with the workspace's certificates, loss) recorded. 2026-12-11: disproved at 1% loss with
+      stock quic-go; the design changes in the plan's Spikes table go to the owner before P2.
+- [x] S.5 Spike S5 (pion and TURN across the browsers and web views) recorded. 2026-12-11: holds in Chrome, Chromium,
+      Firefox and WebKit, relay-only included; Safari.app, iPhone, WebView2, WebKitGTK and the network cases not yet run.
 - [ ] S.6 Spike S6 (WebRTC package in the Apple apps, its size) recorded.
 
 ## P1: agent desktops without LiveKit and control
 
 Pull request: one for the contract (P1.1 to P1.6), one for the stack (P1.7), each on `main`.
 
-- [ ] P1.1 Wire: `ScreenWatch` fields 4 and 5 reserved; `ScreenLive` marked for P2; `DesktopOpen` and `DesktopClose`
+- [x] P1.1 Wire: `ScreenWatch` fields 4 and 5 reserved; `ScreenLive` marked for P2; `DesktopOpen` and `DesktopClose`
       reserved; the `forbidden` reason for agent desktops written in the proto comments; `mise run gen`; every
-      platform builds. Tests: T.1.
-- [ ] P1.2 Broker: `project/desktops` refuses control and input for `run:` and `sandbox:`; `live.go` and the
+      platform builds. Tests: T.1. 2026-12-11: `DesktopOpen` and `DesktopClose` stay for the `host:` screen until
+      P2.10 instead of being reserved; the reason is `agent_desktop`.
+- [x] P1.2 Broker: `project/desktops` refuses control and input for `run:` and `sandbox:`; `live.go` and the
       `BROKER_LIVEKIT_*` settings removed from `broker/cmd/broker/main.go` and `broker/internal/server`;
       `features.go` stops announcing live video; `sandbox:<machine>` and `desktop.open` go. Tests: T.2 to T.5.
-- [ ] P1.3 Daemon: no `publish` and no person's input for agent desktops in `worker/daemon/desktops/screen.go`; the
-      standing sandbox's start and Machines entry go. Tests: T.6, T.7.
-- [ ] P1.4 Sidecar: `live.py`, `publish` and the `livekit` dependency removed. Tests: T.8.
-- [ ] P1.5 Web: `watchScreen` frames only; Take Over, Hand Back and "Waiting for you to hand back" removed from
-      `features/thread`; `livekit-client` removed. Tests: T.9.
+      2026-12-11: done; `desktop.open` stays for `host:` only; taking over from an agent lent the real screen asks
+      for the passkey.
+- [x] P1.3 Daemon: no `publish` and no person's input for agent desktops in `worker/daemon/desktops/screen.go`; the
+      standing sandbox's start and Machines entry go. Tests: T.6, T.7. 2026-12-11: done; input to a non-`host`
+      desktop is dropped with a warning.
+- [x] P1.4 Sidecar: `live.py`, `publish` and the `livekit` dependency removed. Tests: T.8. 2026-12-11: done; the
+      sidecar's backend is ephemeral only (no named, resumed sandbox).
+- [x] P1.5 Web: `watchScreen` frames only; Take Over, Hand Back and "Waiting for you to hand back" removed from
+      `features/thread`; `livekit-client` removed. Tests: T.9. 2026-12-11: done; the take-over route is gone too, and
+      `LiveScreen` keeps its `video` and `onInput` props for P2.
 - [ ] P1.6 Apple: `LiveScreens.swift` frames only; `ControlScreen` and `DesktopScreen` lose control of agent desktops;
-      the LiveKit package removed from `Project.swift`. Tests: T.10.
-- [ ] P1.7 Stack: `deploy/compose/livekit.yaml`, the `livekit` profile, `LIVEKIT_*` in `.env.example` and
+      the LiveKit package removed from `Project.swift`. Tests: T.10. 2026-12-11: written (`LiveScreens.swift` deleted,
+      the take-over route and buttons gone, Control and Open only on the real screen, LiveKit gone from
+      `Project.swift`, `.package.resolved` and `apple.yml`); not built here (no Xcode), waits for the Apple CI run.
+- [x] P1.7 Stack: `deploy/compose/livekit.yaml`, the `livekit` profile, `LIVEKIT_*` in `.env.example` and
       `configure.sh`, the `livekit-server` pin in `mise.toml` removed; `deploy/AGENTS.md` updated. Tests: T.11.
-- [ ] P1.8 Docs: `infrastructure/desktops.md`, `broker.md`, `run-a-broker.md`, `apps.md`, `interaction-contract.md`,
+      2026-12-11: done; `configure` removes old `LIVEKIT_*` lines and the profile from an existing `.env`.
+- [x] P1.8 Docs: `infrastructure/desktops.md`, `broker.md`, `run-a-broker.md`, `apps.md`, `interaction-contract.md`,
       `overview.md`, `development.md`, `testing.md`, `apple-runner.md`; `gaps.md` Production stack row (no LiveKit).
-      Tests: T.12.
+      Tests: T.12. 2026-12-11: done, with `users.md`, `infrastructure/README.md`, `interaction-contract.md` and the
+      design system's glass and button pages; the plan's spikes S4 and S5 recorded.
 
 ## P2: the remote desktop on Linux X11
 

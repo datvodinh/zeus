@@ -64,7 +64,7 @@ Buttons are pill-shaped.
 
 - Glass is for chrome: toolbar groups, the tab bar, the floating sidebar, menus and floating panels. On Apple
   platforms it is the system's Liquid Glass (`Theme.glass`); on the web it is a backdrop blur (`--glass`).
-- Clear glass appears only over a live screen, for Pause and Take Over. Neighbouring glass controls share one glass
+- Clear glass appears only over a live screen, for Pause. Neighbouring glass controls share one glass
   container.
 - In light, glass carries 5% gray so it has an edge on the white page, and shadows are a third as strong (halved on
   the web). In dark it carries nothing.

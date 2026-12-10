@@ -1,7 +1,6 @@
 import ClientKit
 import CoreFFI
 import DesignSystem
-import LiveKit
 import SwiftUI
 
 #if os(iOS)
@@ -16,8 +15,7 @@ import SwiftUI
     }
 #endif
 
-/// A run's screen: LiveKit video when the broker has it, else the frames it sends; the last picture stays when the
-/// screen stops.
+/// A run's screen: the frames the broker sends; the last picture stays when the screen stops.
 struct ScreenView: View {
     @Environment(Client.self) private var client
     let run: String
@@ -35,14 +33,9 @@ struct ScreenView: View {
     @State private var image: PlatformImage?
 
     var body: some View {
-        let video = on ? LiveScreens.shared.tracks[run] : nil
         ZStack {
             Rectangle().fill(Theme.bg2)
-            if let video {
-                LiveVideo(track: video)
-                    .saturation(frozen ? 0 : 1)
-                    .brightness(frozen ? -0.3 : 0)
-            } else if let image {
+            if let image {
                 Image(platform: image)
                     .resizable().scaledToFit()
                     .saturation(frozen ? 0 : 1)
@@ -51,14 +44,14 @@ struct ScreenView: View {
             }
         }
         .overlay(alignment: .topTrailing) {
-            if liveBadge, image != nil || video != nil {
+            if liveBadge, image != nil {
                 ScreenTag(text: driving ? "YOU" : "LIVE", dot: true).padding(8)
             }
         }
         .overlay(alignment: .bottomLeading) {
             if !caption.isEmpty { ScreenTag(text: caption).padding(8).padding(.trailing, captionInset) }
         }
-        .aspectRatio(aspect(video), contentMode: fill && aspect(video) >= 1 ? .fill : .fit)
+        .aspectRatio(aspect, contentMode: fill && aspect >= 1 ? .fill : .fit)
         .clipShape(RoundedRectangle(cornerRadius: radius, style: .continuous))
         .overlay {
             if driving {
@@ -67,7 +60,7 @@ struct ScreenView: View {
         }
         .overlay {
             if let onInput {
-                ScreenInputLayer(size: pixels(on ? LiveScreens.shared.tracks[run] : nil), send: onInput)
+                ScreenInputLayer(size: pixels, send: onInput)
             }
         }
         .region("live-screen")
@@ -78,15 +71,11 @@ struct ScreenView: View {
         }
     }
 
-    private func pixels(_ video: VideoTrack?) -> CGSize {
-        if let d = video?.dimensions, d.height > 0 { return CGSize(width: Int(d.width), height: Int(d.height)) }
-        return CGSize(width: frame?.width ?? 1280, height: frame?.height ?? 800)
+    private var pixels: CGSize {
+        CGSize(width: frame?.width ?? 1280, height: frame?.height ?? 800)
     }
 
-    private func aspect(_ video: VideoTrack?) -> CGFloat {
-        let p = pixels(video)
-        return p.width / max(p.height, 1)
-    }
+    private var aspect: CGFloat { pixels.width / max(pixels.height, 1) }
 
     private func show(_ f: ScreenFrame) {
         frame = f

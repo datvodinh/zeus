@@ -30,7 +30,6 @@ export function phoneRoute(path: string, onNewProject: () => void) {
   if ((m = match("/p/:project/schedules/:id/runs/:run", path)))
     return <SchedulesScreen project={m.project as string} id={m.id} run={m.run} />;
   if ((m = match("/t/:thread", path))) return <ThreadScreen key={m.thread} id={m.thread as string} />;
-  if ((m = match("/t/:thread/takeover", path))) return <ControlPage key={m.thread} thread={m.thread} />;
   if ((m = match("/inbox", path))) return <InboxScreen />;
   if ((m = match("/inbox/:id", path))) return <InboxScreen id={m.id} />;
   if (path === "/schedules") return <AgendaScreen />;

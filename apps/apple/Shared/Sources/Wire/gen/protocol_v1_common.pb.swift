@@ -719,7 +719,7 @@ public nonisolated struct Protocol_V1_MachineScreen: Sendable {
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
 
-  /// It runs sandbox desktops (Docker or Podman and the sidecar): a standing one you can open, one per agent.
+  /// It runs sandbox desktops (Docker or Podman and the sidecar), one per agent.
   public var sandbox: Bool = false
 
   /// It can show its real screen (a helper is installed); host_on once you turned it on with your passkey.
@@ -735,8 +735,8 @@ public nonisolated struct Protocol_V1_MachineScreen: Sendable {
   public init() {}
 }
 
-/// Desktop is one screen on a computer: its standing sandbox (sandbox:<machine>), an agent's own sandbox
-/// (run:<run>), or its real screen (host:<machine>).
+/// Desktop is one screen on a computer: an agent's own sandbox (run:<run>), or its real screen (host:<machine>).
+/// An agent's sandbox is only watched; only the real screen is driven by a person.
 public nonisolated struct Protocol_V1_Desktop: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
@@ -749,7 +749,7 @@ public nonisolated struct Protocol_V1_Desktop: Sendable {
   /// sandbox | host
   public var kind: String = String()
 
-  /// The computer's own desktop that stays (its home keeps sign-ins), not an agent's.
+  /// The computer's own screen that stays (the real screen), not an agent's.
   public var standing: Bool = false
 
   /// off | booting | ready

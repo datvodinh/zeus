@@ -1,19 +1,15 @@
 // Live screens: who watches which desktop, one screen.watch per desktop however many views show it. A run's own
-// screen is the desktop "run:<id>"; its full view joins the LiveKit room when the broker has one, everything else is
-// JPEG frames over the socket.
+// screen is the desktop "run:<id>"; every view is JPEG frames over the socket.
 
 import type { Response } from "@app/protocol";
-import type { RemoteTrack, Room } from "livekit-client";
 
 export interface ScreenFrame {
   run: string;
-  /** A JPEG frame over the socket; empty while video carries the screen. */
+  /** A JPEG frame over the socket. */
   url: string;
   width: number;
   height: number;
   frame: number;
-  /** The screen as WebRTC video (LiveKit), when the broker has it. */
-  video?: MediaStream;
   /** The desktop the frame is of, when the broker named one. */
   desktop?: string;
   /** A 320 px thumbnail for tiles. */
@@ -26,12 +22,6 @@ type Mode = 0 | 1 | 2;
 interface Watcher {
   thumb: boolean;
   f: (fr: ScreenFrame) => void;
-}
-
-interface Live {
-  room: Room;
-  frame?: ScreenFrame;
-  timer: ReturnType<typeof setTimeout>;
 }
 
 export interface WatchParams {
@@ -57,7 +47,6 @@ const runOf = (key: string) => (key.startsWith("run:") ? key.slice(4) : "");
 export class Screens {
   private watchers = new Map<string, Set<Watcher>>();
   private sent = new Map<string, Mode>();
-  private live = new Map<string, Live>();
 
   constructor(private ask: (w: WatchParams) => Promise<Response>) {}
 
@@ -70,8 +59,6 @@ export class Screens {
     }
     const w = { thumb, f };
     set.add(w);
-    const shown = this.live.get(runOf(key))?.frame;
-    if (shown) f(shown);
     this.sync(key);
     const mine = set;
     return () => {
@@ -93,7 +80,7 @@ export class Screens {
   frame(sf: FrameEvent): void {
     const key = sf.desktop || `run:${sf.run ?? ""}`;
     const set = this.watchers.get(key);
-    if (!set || !sf.jpeg || this.live.get(runOf(key))?.frame) return;
+    if (!set || !sf.jpeg) return;
     const fr: ScreenFrame = {
       run: sf.run ?? "",
       url: `data:image/jpeg;base64,${sf.jpeg}`,
@@ -125,68 +112,15 @@ export class Screens {
       }, 1000);
   }
 
-  private apply(key: string, mode: Mode, frames = false) {
-    const was = this.sent.get(key) ?? 0;
+  private apply(key: string, mode: Mode) {
     if (mode) this.sent.set(key, mode);
     else this.sent.delete(key);
     const run = runOf(key);
-    if (run && was === 2 && mode < 2) this.leaveLive(run);
     void this.ask({
       ...(run ? { run } : { desktop: key }),
       on: mode > 0,
       thumb: mode === 1,
-      // A desktop that is not a run's has no room of its own: its full view is frames.
-      frames: frames || (mode === 2 && !run),
-    })
-      .then((r) => {
-        if (run && r.result.case === "screenLive" && this.wanted(key) === 2)
-          return this.joinLive(run, r.result.value);
-      })
-      .catch(() => {});
-  }
-
-  /** Joins the run's LiveKit room; if no video arrives, asks for JPEG frames over the socket instead. */
-  private async joinLive(run: string, live: { url: string; token: string }) {
-    const key = `run:${run}`;
-    const { Room, RoomEvent, Track } = await import("livekit-client").catch(() => ({}) as never);
-    // oxlint-disable-next-line typescript/no-unnecessary-condition -- undefined when the import failed
-    if (!Room) {
-      this.apply(key, 2, true);
-      return;
-    }
-    if (this.wanted(key) !== 2) return;
-    this.leaveLive(run);
-    const room = new Room({ adaptiveStream: false, dynacast: false });
-    const fallback = () => {
-      if (this.live.get(run)?.room !== room) return;
-      this.leaveLive(run);
-      if (this.wanted(key) === 2) this.apply(key, 2, true);
-    };
-    const entry: Live = { room, timer: setTimeout(fallback, 10000) };
-    this.live.set(run, entry);
-    room.on(RoomEvent.TrackSubscribed, (track: RemoteTrack) => {
-      if (track.kind !== Track.Kind.Video) return;
-      clearTimeout(entry.timer);
-      const s = track.mediaStreamTrack.getSettings();
-      entry.frame = {
-        run,
-        url: "",
-        width: s.width ?? 0,
-        height: s.height ?? 0,
-        frame: 0,
-        video: new MediaStream([track.mediaStreamTrack]),
-      };
-      for (const w of this.watchers.get(key) ?? []) w.f(entry.frame);
-    });
-    room.on(RoomEvent.Disconnected, fallback);
-    room.connect(live.url, live.token).catch(fallback);
-  }
-
-  private leaveLive(run: string) {
-    const l = this.live.get(run);
-    if (!l) return;
-    this.live.delete(run);
-    clearTimeout(l.timer);
-    void l.room.disconnect();
+      frames: mode === 2,
+    }).catch(() => {});
   }
 }

@@ -44,7 +44,6 @@ test("a screen opened again shows the run's last picture until a new frame comes
   first.unmount();
   const again = renderHook(() => useScreen("us-run-4"), { wrapper: Wrap });
   expect(again.result.current?.frame).toBe(7);
-  expect(again.result.current?.video).toBeUndefined();
 });
 
 test("a screen switched off keeps its last picture", () => {
@@ -57,17 +56,6 @@ test("a screen switched off keeps its last picture", () => {
   rerender({ on: false });
   expect(result.current?.frame).toBe(3);
   expect(client.screens()).toEqual([]);
-});
-
-test("a video frame is shown but never kept as the last picture", () => {
-  const { client, Wrap } = wrapper();
-  const video = {} as MediaStream;
-  const first = renderHook(() => useScreen("us-run-6"), { wrapper: Wrap });
-  act(() => client.pushFrame(frame("us-run-6", { url: "", video })));
-  expect(first.result.current?.video).toBe(video);
-  first.unmount();
-  const again = renderHook(() => useScreen("us-run-6"), { wrapper: Wrap });
-  expect(again.result.current).toBeNull();
 });
 
 test("changing the run drops the old run's frame", () => {

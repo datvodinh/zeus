@@ -33,21 +33,21 @@ enum DesktopWords {
         d.kind == "host" && !(ms.first { $0.id == d.machine }?.hostOn ?? false)
     }
 
-    /// Agents driving first, then yours, then the standing sandbox.
+    /// The real screen first, then agents driving, then yours.
     static func sorted(_ ds: [DesktopVm]) -> [DesktopVm] {
         let rank = ["agent": 0, "you": 1]
         return ds.sorted { a, b in
+            if (a.kind == "host") != (b.kind == "host") { return a.kind == "host" }
             let ra = a.state == "ready" ? rank[a.driver] ?? 2 : 3
             let rb = b.state == "ready" ? rank[b.driver] ?? 2 : 3
             if ra != rb { return ra < rb }
-            if a.standing != b.standing { return !a.standing }
             return a.title < b.title
         }
     }
 }
 
-/// A desktop's picture: an agent's live screen (video or frames) by its run, the standing sandbox's frames, a
-/// thumbnail for tiles, or a mark while it is off or booting.
+/// A desktop's picture: an agent's live screen by its run, the real screen's frames, a thumbnail for tiles, or a mark
+/// while it is off or booting.
 struct DesktopPicture: View {
     @Environment(Client.self) private var client
     let desktop: DesktopVm
@@ -148,10 +148,14 @@ struct DesktopsScreen: View {
                             DesktopTile(desktop: d, locked: DesktopWords.locked(d, fleet.machines))
                         }
                         .buttonStyle(.plain)
-                        .accessibilityIdentifier(d.kind == "host" ? "desktop-host" : d.standing ? "desktop-sandbox" : "desktop-\(d.thread)")
+                        .accessibilityIdentifier(d.kind == "host" ? "desktop-host" : "desktop-\(d.thread)")
                     }
                 }
                 .region("desktops")
+                if desks.isEmpty {
+                    EmptyState(title: "No desktops yet. An agent\u{2019}s opens when it first uses this computer.")
+                        .accessibilityIdentifier("desktops-empty")
+                }
                 if let m, m.host { RealScreenGroup(machine: m) }
             }
             .padding(.horizontal, Theme.S.edge)

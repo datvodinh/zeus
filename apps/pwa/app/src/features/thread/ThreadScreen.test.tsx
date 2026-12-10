@@ -164,7 +164,7 @@ test.each([
   await waitFor(() => expect(c.sentOf("threadAct")).toEqual([{ thread: "t1", action }]));
 });
 
-test("a thread between turns offers neither Pause nor Resume, and Take Over only with a live screen", async () => {
+test("a thread between turns offers neither Pause nor Resume", async () => {
   show(client({ thread: threadVm({ state: "working", active: false }) }));
   await userEvent.click(screen.getByTestId("thread-more"));
   expect(
@@ -185,25 +185,22 @@ test("New Thread opens the sheet from this thread; Cancel closes it", async () =
   expect(c.sentOf("threadSpawn")).toEqual([]);
 });
 
-test("a live screen adds Take Over, which opens the takeover page", async () => {
+test("an agent's live screen is only watched: no Take Over, and the big screen opens nothing", async () => {
   const user = userEvent.setup();
+  history.replaceState(null, "", "/t/t1");
   const c = show(client({ screen: { run: "run-live-1", live: true, driving: "agent", caption: "Safari" } }));
   expect(c.screens()).toEqual(["run-live-1"]);
-  await pick(user, "take-over");
-  expect(location.pathname).toBe("/t/t1/takeover");
-});
-
-test("the screen strip opens the screen big; a live big screen opens the takeover on click", async () => {
-  const user = userEvent.setup();
-  show(client({ screen: { run: "run-live-2", live: true, driving: "agent", caption: "Safari" } }));
-  expect(screen.queryByTestId("screen-big")).toBeNull();
+  await userEvent.click(screen.getByTestId("thread-more"));
+  expect(screen.queryByTestId("take-over")).toBeNull();
+  await userEvent.keyboard("{Escape}");
   await user.click(screen.getByTestId("screen-open"));
   expect(screen.queryByTestId("screen-strip")).toBeNull();
   await user.click(within(screen.getByTestId("screen-big")).getByTestId("live-screen"));
-  expect(location.pathname).toBe("/t/t1/takeover");
+  expect(location.pathname).toBe("/t/t1");
+  expect(c.sentOf("screenControl")).toEqual([]);
 });
 
-test("a screen that is not live is not watched and does not open the takeover", async () => {
+test("a screen that is not live is not watched", async () => {
   const user = userEvent.setup();
   history.replaceState(null, "", "/t/t1");
   const c = show(client({ screen: { run: "run-still", live: false, driving: "agent", caption: "" } }));

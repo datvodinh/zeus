@@ -12,12 +12,12 @@ func TestViewerGoneForgetsWhatItWatchedAndSaysWhatItDrove(t *testing.T) {
 	r := newRig(Config{})
 	a, b := &fakeViewer{id: "a"}, &fakeViewer{id: "b"}
 	r.s.watchers["run:r1"] = map[Viewer]watchMode{a: {}, b: {}}
-	r.s.watchers["sandbox:m1"] = map[Viewer]watchMode{a: {thumb: true}}
+	r.s.watchers["run:r2"] = map[Viewer]watchMode{a: {thumb: true}}
 	r.s.watchers["host:m1"] = map[Viewer]watchMode{b: {}}
-	r.s.driving["run:r1"], r.s.driving["host:m1"] = a, b
+	r.s.driving["host:m1"], r.s.driving["host:m2"] = a, b
 	watched, drove := r.s.ViewerGone(a)
 	slices.Sort(watched)
-	if !slices.Equal(watched, []string{"run:r1", "sandbox:m1"}) || !slices.Equal(drove, []string{"run:r1"}) {
+	if !slices.Equal(watched, []string{"run:r1", "run:r2"}) || !slices.Equal(drove, []string{"host:m1"}) {
 		t.Errorf("watched, drove = %v, %v", watched, drove)
 	}
 	if _, ok := r.s.watchers["run:r1"][a]; ok {
@@ -27,8 +27,8 @@ func TestViewerGoneForgetsWhatItWatchedAndSaysWhatItDrove(t *testing.T) {
 		t.Error("another app's watch was dropped")
 	}
 	// What it drove stays driven: the caller starts the hand-back.
-	if !r.s.Driving("run:r1") {
-		t.Error("the desktop was handed back at once")
+	if !r.s.Driving("host:m1") {
+		t.Error("the real screen was handed back at once")
 	}
 	watched, drove = r.s.ViewerGone(&fakeViewer{id: "c"})
 	if watched != nil || drove != nil {
@@ -39,11 +39,11 @@ func TestViewerGoneForgetsWhatItWatchedAndSaysWhatItDrove(t *testing.T) {
 func TestDrivingIsFalseUntilYouTakeOver(t *testing.T) {
 	t.Parallel()
 	r := newRig(Config{})
-	if r.s.Driving("run:r1") {
+	if r.s.Driving("host:m1") {
 		t.Error("driving before any take-over")
 	}
-	r.s.driving["run:r1"] = &fakeViewer{id: "a"}
-	if !r.s.Driving("run:r1") || r.s.Driving("run:r2") {
+	r.s.driving["host:m1"] = &fakeViewer{id: "a"}
+	if !r.s.Driving("host:m1") || r.s.Driving("host:m2") {
 		t.Error("Driving does not follow the take-over")
 	}
 }

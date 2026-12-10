@@ -68,8 +68,6 @@ func fakeSidecar(mode, logPath string, extra []string) {
 			}
 			_ = json.Unmarshal(m.Params, &p)
 			answer(`{"jpeg":"anBn","width":` + jsonInt(int64(p.MaxWidth)) + `,"height":10}`)
-		case m.Method == "publish" && mode == "nopublish":
-			fail("no route to the room")
 		case m.Method == "stop":
 			answer("null")
 			os.Exit(0)

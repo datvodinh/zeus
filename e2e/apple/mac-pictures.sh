@@ -39,7 +39,6 @@ port=$(python3 -c 'import socket; s = socket.socket(); s.bind(("127.0.0.1", 0));
 "$pg/pg_ctl" -D "$work/pg" -o "-p $port -k $work" -l "$work/pg.log" -w start >/dev/null
 "$pg/psql" -q -h 127.0.0.1 -p "$port" -U app -d postgres -c "ALTER USER app PASSWORD 'app-dev'" -c "CREATE DATABASE app"
 export E2E_DATABASE_URL="postgres://app:app-dev@127.0.0.1:$port/app?sslmode=disable"
-[ -d ~/.local/livekit/bin ] && PATH="$HOME/.local/livekit/bin:$PATH"
 
 mkdir -p "$work/web" && echo '<!doctype html>' > "$work/web/index.html"
 (

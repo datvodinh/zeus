@@ -12,7 +12,7 @@ import (
 func TestKeyIsTheDesktopNamedOrTheRunsOwn(t *testing.T) {
 	t.Parallel()
 	for _, c := range []struct{ desktop, run, want string }{
-		{"sandbox:mac_1", "r1", "sandbox:mac_1"}, {"host:mac_1", "", "host:mac_1"}, {"", "r1", "run:r1"}, {"", "", "run:"},
+		{"host:mac_1", "r1", "host:mac_1"}, {"host:mac_1", "", "host:mac_1"}, {"", "r1", "run:r1"}, {"", "", "run:"},
 	} {
 		if got := Key(c.desktop, c.run); got != c.want {
 			t.Errorf("Key(%q, %q) = %q, want %q", c.desktop, c.run, got, c.want)
@@ -30,7 +30,7 @@ func TestGetMakesEachDesktopOnceByItsKind(t *testing.T) {
 	if w.set.Find("run:r2") != nil {
 		t.Fatal("Find made a desktop")
 	}
-	standing, host := w.set.Get("sandbox:mac_1", ""), w.set.Get("host:mac_1", "")
+	host := w.set.Get("host:mac_1", "")
 	cases := []struct {
 		k        *Desktop
 		kind     string
@@ -39,16 +39,12 @@ func TestGetMakesEachDesktopOnceByItsKind(t *testing.T) {
 		tail     string
 	}{
 		{run, "sandbox", false, true, w.log},
-		{standing, "sandbox", true, false, "--name standing-desktop"},
 		{host, "host", true, false, "host --display :0"},
 	}
 	for _, c := range cases {
 		if c.k.kind != c.kind || c.k.standing != c.standing || c.k.cover != c.cover || !strings.HasSuffix(strings.Join(c.k.cmd, " "), c.tail) {
 			t.Errorf("%s: kind %s, standing %v, cover %v, command %v", c.k.id, c.k.kind, c.k.standing, c.k.cover, c.k.cmd)
 		}
-	}
-	if slices.Contains(w.set.sidecarCmd, "--name") {
-		t.Error("the standing desktop's name was added to every sandbox's command")
 	}
 }
 
@@ -101,12 +97,12 @@ func TestASidecarThatDoesNotStartLeavesTheDesktopOff(t *testing.T) {
 	t.Parallel()
 	for mode, want := range map[string]string{"nostart": "sandbox did not start: no container runtime", "missing": "no-such-sidecar"} {
 		w := newWorld(t, mode)
-		k := w.set.Get("sandbox:mac_1", "")
+		k := w.set.Get("run:r1", "")
 		sc, err := k.Client(deadline(t))
 		if sc != nil || err == nil || !strings.Contains(err.Error(), want) {
 			t.Fatalf("%s: Client = %v, %v", mode, sc, err)
 		}
-		eventually(t, "the off report", func() bool { return slices.Equal(w.reports("sandbox:mac_1"), []string{"booting", "off"}) })
+		eventually(t, "the off report", func() bool { return slices.Equal(w.reports("run:r1"), []string{"booting", "off"}) })
 	}
 }
 
@@ -155,7 +151,7 @@ func TestADesktopClosedWhileItBootsIsNotHandedOut(t *testing.T) {
 func TestCloseStopsTheSidecarAndTheNextClientBootsItAgain(t *testing.T) {
 	t.Parallel()
 	w := newWorld(t, "ok")
-	k := w.set.Get("sandbox:mac_1", "")
+	k := w.set.Get("host:mac_1", "")
 	if _, err := k.Client(deadline(t)); err != nil {
 		t.Fatal(err)
 	}
@@ -167,12 +163,12 @@ func TestCloseStopsTheSidecarAndTheNextClientBootsItAgain(t *testing.T) {
 	}
 	eventually(t, "the sidecar's stop", func() bool { return slices.Contains(w.calls(), "stop null") })
 	eventually(t, "the off report", func() bool {
-		return slices.Equal(w.reports("sandbox:mac_1"), []string{"booting", "ready", "off"})
+		return slices.Equal(w.reports("host:mac_1"), []string{"booting", "ready", "off"})
 	})
 	if _, err := k.Client(deadline(t)); err != nil {
 		t.Fatalf("a closed desktop did not boot again: %v", err)
 	}
-	eventually(t, "a second boot", func() bool { return len(w.reports("sandbox:mac_1")) == 5 })
+	eventually(t, "a second boot", func() bool { return len(w.reports("host:mac_1")) == 5 })
 }
 
 func TestDropClosesARunsDesktopAndForgetsIt(t *testing.T) {

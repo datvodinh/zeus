@@ -19,7 +19,6 @@ enum Route: Hashable, Codable {
     case overview(String)
     case files(String, String)
     case newThread(String)
-    case takeover(String)
     case inbox
     case inboxItem(String)
     case approval(String)
@@ -40,11 +39,11 @@ enum Route: Hashable, Codable {
 }
 
 extension Route {
-    /// iPhone: chat, Overview, thread and take-over pages own the whole screen, as on the boards; the tab bar hides
+    /// iPhone: chat, Overview, thread and control pages own the whole screen, as on the boards; the tab bar hides
     /// while one is anywhere in the tab's stack, so a page pushed over one keeps it hidden.
     var ownsScreen: Bool {
         switch self {
-        case .chat, .thread, .change, .changedFile, .overview, .newThread, .takeover, .control, .approval, .inboxItem: true
+        case .chat, .thread, .change, .changedFile, .overview, .newThread, .control, .approval, .inboxItem: true
         default: false
         }
     }
@@ -52,7 +51,7 @@ extension Route {
     /// The control page, where you drive a remote screen.
     var drivesScreen: Bool {
         switch self {
-        case .takeover, .control: true
+        case .control: true
         default: false
         }
     }
@@ -403,7 +402,6 @@ struct RouteView: View {
         case .newThread(let p): NewThreadPage(project: p)
         case .overview(let p): OverviewScreen(project: p).fileHost()
         case .files(let p, let path): FolderPage(project: p, path: path).fileHost()
-        case .takeover(let id): TakeoverScreen(id: id)
         case .inbox: InboxScreen()
         case .inboxItem(let id): InboxItemScreen(id: id)
         case .approval(let id): ApprovalScreen(id: id)

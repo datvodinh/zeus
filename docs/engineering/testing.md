@@ -64,7 +64,7 @@ shell have none either: each is one call into UniFFI or the core, checked by `ge
 | `shared/`, `project/`, `broker/`, `worker/daemon/` | `*_test.go` beside the code, standard library `testing`; `*_prop_test.go` with rapid | In process in the same run; with Postgres in `*_integration_test.go` behind the build tag `integration`, on a database of its own from `shared/db/dbtest` | `mise run //<module>:test`, `mise run //<module>:integration` |
 | `apps/shared/` (Rust) | `#[cfg(test)]` beside the code, or a sibling `<name>_test.rs` when the tests are long | `client-core/tests/`: the core driven through its public API, and replays of the recorded streams in `proto/testdata` | `mise run //apps/shared:test` (cargo-nextest) |
 | `apps/pwa/` | `<name>.test.ts(x)` beside the code, on Vitest | A feature screen rendered against a faked `@app/client` | `mise run //apps/pwa:test` |
-| `worker/sandbox/` | `tests/test_*.py`, on pytest | The sidecar's loop over real pipes with the Cua SDK, Xlib and LiveKit faked | `mise run //worker/sandbox:test` |
+| `worker/sandbox/` | `tests/test_*.py`, on pytest | The sidecar's loop over real pipes with the Cua SDK and Xlib faked | `mise run //worker/sandbox:test` |
 | `tools/` | `<name>.test.mjs` beside each check, on Node's test runner, against a throwaway repository | | `mise run //tools:test` |
 | `apps/apple/` | None yet ([gaps.md](gaps.md)) | | `apple.yml` runs the end-to-end UI tests |
 | `apps/landing/` | None: a static site with no logic | | `pnpm --filter landing build` |
@@ -78,7 +78,7 @@ and drops its own database. `mise run //<lane>:check` runs the lane's unit tests
 `dbtest.New(t)` (`shared/db/dbtest`) makes a database with a random name on the Postgres at `E2E_DATABASE_URL`
 (default: the one `e2e/compose.yaml` publishes on 127.0.0.1:54329), applies every migration and drops it when the
 test ends. A test never shares a database with another, so they are safe side by side and beside an end-to-end run.
-OpenBao, SeaweedFS and LiveKit are not started for these tests: a package that talks to one fakes it at its own
+OpenBao and SeaweedFS are not started for these tests: a package that talks to one fakes it at its own
 boundary, and the real ones are driven by `e2e/go`.
 
 ## End-to-end tests

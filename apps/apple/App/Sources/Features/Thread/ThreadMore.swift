@@ -2,7 +2,7 @@ import ClientKit
 import DesignSystem
 import SwiftUI
 
-/// A thread's ··· menu: Take Over and Pause, then New Thread and Details, then Resolve and Stop. On iPhone it ends the
+/// A thread's ··· menu: Pause, then New Thread and Details, then Resolve and Stop. On iPhone it ends the
 /// thread's header row; on the Mac it sits in the toolbar beside the threads button while the pane shows the thread.
 struct ThreadMore: View {
     @Environment(AppModel.self) private var model
@@ -14,15 +14,10 @@ struct ThreadMore: View {
         let tv = client.thread(id)
         let t = tv.thread
         let state = t?.state ?? ""
-        let live = tv.screen?.live == true
         let pausable = state == "paused" || (state == "working" && t?.active == true)
         Menu {
-            if live || pausable {
+            if pausable {
                 Section {
-                    if live {
-                        Button("Take Over", systemImage: "cursorarrow") { nav.open(.takeover(id)) }
-                            .accessibilityIdentifier("take-over")
-                    }
                     if state == "paused" {
                         Button("Resume", systemImage: "play") { Task { await Self.act(id, "resume", model: model, undo: false) } }
                             .accessibilityIdentifier("resume")

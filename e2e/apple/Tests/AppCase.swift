@@ -13,10 +13,6 @@ class AppCase: XCTestCase {
     /// iPad and Mac runs (sidebar, inspector); iPhone otherwise.
     var wide: Bool { ProcessInfo.processInfo.environment["E2E_WIDE"] == "1" }
 
-    /// How this case's broker reaches LiveKit: not at all, a running server, or a port nobody listens on.
-    enum Video { case none, livekit, down }
-    var video: Video { .none }
-
     /// Onboarding cases claim the workspace through the app; every other case starts with the owner made.
     var claims: Bool { false }
     var cookie = ""
@@ -27,7 +23,7 @@ class AppCase: XCTestCase {
 
     override func setUp() async throws {
         continueAfterFailure = false
-        broker = try await Broker.start(livekit: video == .livekit, livekitDown: video == .down, codeHost: codeHost, args: brokerArgs)
+        broker = try await Broker.start(codeHost: codeHost, args: brokerArgs)
         if !claims { cookie = try await broker.owner() }
     }
 

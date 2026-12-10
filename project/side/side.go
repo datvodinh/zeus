@@ -41,10 +41,9 @@ import (
 
 // Config is the timing and limits of the project side.
 type Config struct {
-	// HandBack is how long a desktop you drive stays yours once the app goes quiet.
-	HandBack                              time.Duration
-	LiveKitURL, LiveKitKey, LiveKitSecret string
-	ApprovalTTL, QuestionWait             time.Duration
+	// HandBack is how long a real screen you drive stays yours once the app goes quiet.
+	HandBack                  time.Duration
+	ApprovalTTL, QuestionWait time.Duration
 	// Retention keeps raw deltas and terminal chunks this long.
 	Retention                            time.Duration
 	ScheduleJitter, ScheduleRetryBackoff time.Duration
@@ -173,7 +172,7 @@ func New(cfg Config, d Deps) *Side {
 	s.Schedules = schedules.New(schedules.Config{Jitter: cfg.ScheduleJitter, RetryBackoff: cfg.ScheduleRetryBackoff, Late: d.ScheduleLate}, pool, q, d.Log, scheduleHost{s}, s.State, d.Logger)
 	s.Memory = memory.New(q, d.Log, memoryHost{s}, s.State, d.Logger)
 	s.Files = files.New(q, d.Blobs, filesHost{s})
-	s.Desktops = desktops.New(desktops.Config{HandBack: cfg.HandBack, LiveKitURL: cfg.LiveKitURL, LiveKitKey: cfg.LiveKitKey, LiveKitSecret: cfg.LiveKitSecret},
+	s.Desktops = desktops.New(desktops.Config{HandBack: cfg.HandBack},
 		q, d.StepUp, online, desktopsHost{s})
 	s.Inbox = inbox.New(inbox.Config{ApprovalTTL: cfg.ApprovalTTL, QuestionWait: cfg.QuestionWait}, pool, q, d.Logger, inboxHost{s})
 	s.Projects = projects.New(q, d.Log, projectsHost{s})

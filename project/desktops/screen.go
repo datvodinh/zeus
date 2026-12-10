@@ -13,17 +13,16 @@ import (
 	pb "example.com/app/shared/gen/protocolv1"
 )
 
-// watch is an app watching a screen: the LiveKit room token when the broker has LiveKit (full view, not thumbnails),
-// else JPEG frames over the socket.
-func (s *Service) Watch(ctx context.Context, a Viewer, w *pb.ScreenWatch) (*pb.Response, error) {
+// watch is an app watching a screen as JPEG frames over the socket, or as thumbnails.
+func (s *Service) Watch(ctx context.Context, a Viewer, w *pb.ScreenWatch) error {
 	key := screenKey(w.Desktop, w.Run)
 	if _, _, err := s.deskWhere(ctx, key); err != nil {
-		return nil, err
+		return err
 	}
 	phys := s.PhysKey(key)
 	if w.On {
 		if err := s.hostReady(ctx, phys); err != nil {
-			return nil, err
+			return err
 		}
 	}
 	s.mu.Lock()
@@ -33,20 +32,13 @@ func (s *Service) Watch(ctx context.Context, a Viewer, w *pb.ScreenWatch) (*pb.R
 		s.watchers[key] = ws
 	}
 	if w.On {
-		ws[a] = watchMode{frames: !w.Thumb && (w.Frames || !s.liveKit()), thumb: w.Thumb}
+		ws[a] = watchMode{thumb: w.Thumb}
 	} else {
 		delete(ws, a)
 	}
 	s.mu.Unlock()
 	s.UpdateWatch(ctx, phys)
-	if !w.On || w.Thumb || w.Frames || !s.liveKit() {
-		return nil, nil
-	}
-	tok, err := s.roomToken(phys, "viewer-"+a.ViewerID(), false)
-	if err != nil {
-		return nil, err
-	}
-	return &pb.Response{Result: &pb.Response_ScreenLive{ScreenLive: &pb.ScreenLive{Url: s.cfg.LiveKitURL, Token: tok, Room: roomOf(phys)}}}, nil
+	return nil
 }
 
 // updateScreenWatch tells the desktop's daemon what its watchers want now. The real screen also counts those who
@@ -57,7 +49,7 @@ func (s *Service) UpdateWatch(ctx context.Context, key string) {
 		return
 	}
 	s.mu.Lock()
-	on, frames, thumb := false, false, false
+	on, thumb := false, false
 	groups := []map[Viewer]watchMode{s.watchers[key]}
 	if strings.HasPrefix(key, "host:") && run != "" {
 		groups = append(groups, s.watchers["run:"+run])
@@ -68,7 +60,7 @@ func (s *Service) UpdateWatch(ctx context.Context, key string) {
 				thumb = true
 				continue
 			}
-			on, frames = true, frames || m.frames
+			on = true
 		}
 	}
 	s.mu.Unlock()
@@ -76,12 +68,7 @@ func (s *Service) UpdateWatch(ctx context.Context, key string) {
 	if d == nil {
 		return
 	}
-	w := &pb.ScreenWatch{Run: run, Desktop: key, On: on, Frames: frames, Thumb: thumb}
-	if on && s.liveKit() {
-		if tok, err := s.roomToken(key, "computer-"+machine, true); err == nil {
-			w.LivekitUrl, w.LivekitToken = s.cfg.LiveKitURL, tok
-		}
-	}
+	w := &pb.ScreenWatch{Run: run, Desktop: key, On: on, Frames: on, Thumb: thumb}
 	_ = d.Conn.Push(ctx, &pb.Event{Kind: &pb.Event_ScreenWatch{ScreenWatch: w}})
 }
 
@@ -120,15 +107,18 @@ func (s *Service) RelayFrame(ctx context.Context, f *pb.ScreenFrame) {
 	}
 }
 
-// screenControl makes you the driver (an agent's actions wait until you hand back) or hands back. background starts
-// the 120 s hand-back. Taking over the real screen takes your passkey.
+// screenControl makes you the driver of a real screen (an agent lent it waits until you hand back) or hands back.
+// background starts the 120 s hand-back. Taking over takes your passkey; an agent's own desktop is never driven.
 func (s *Service) Control(ctx context.Context, a Viewer, c *pb.ScreenControl) error {
 	key := s.PhysKey(screenKey(c.Desktop, c.Run))
 	machine, run, err := s.deskWhere(ctx, key)
 	if err != nil {
 		return err
 	}
-	if c.TakeOver && strings.HasPrefix(key, "host:") {
+	if !strings.HasPrefix(key, "host:") {
+		return agentDesktop()
+	}
+	if c.TakeOver {
 		if err := s.hostReady(ctx, key); err != nil {
 			return err
 		}
@@ -208,9 +198,12 @@ func (s *Service) StartHandBack(key string) {
 	})
 }
 
-// screenInput is your input while you drive.
+// screenInput is your input while you drive a real screen.
 func (s *Service) Input(ctx context.Context, _ Viewer, in *pb.ScreenInput) error {
 	key := s.PhysKey(screenKey(in.Desktop, in.Run))
+	if !strings.HasPrefix(key, "host:") {
+		return agentDesktop()
+	}
 	s.mu.Lock()
 	_, driving := s.driving[key]
 	s.mu.Unlock()

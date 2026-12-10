@@ -18,7 +18,6 @@ import { useWide } from "../../hooks/useWide.ts";
 import { pickHarnesses } from "../../lib/names.ts";
 import { closePip, floatPip, floatsOnLeave } from "../../lib/pip.ts";
 import { holdQuote, useQuote } from "../../lib/quotes.ts";
-import { navigate } from "../../lib/router.ts";
 import { toast } from "../../lib/toast.ts";
 import { Details } from "./Details.tsx";
 import { NewThreadSheet } from "./NewThreadSheet.tsx";
@@ -26,18 +25,16 @@ import { StepPicture } from "./steps/StepPicture.tsx";
 import { StepsList } from "./steps/StepsList.tsx";
 import { ScreenStrip, ThreadBar } from "./ThreadBar.tsx";
 
-function Screen({ tv, onClick }: { tv: ThreadView; onClick?: () => void }) {
+function Screen({ tv }: { tv: ThreadView }) {
   const sc = tv.screen;
   const frame = useScreen(sc?.run, !!sc?.live);
   if (sc)
     return (
       <LiveScreen
         src={frame?.url}
-        video={frame?.video}
         live={sc.live && !!frame}
         caption={sc.caption}
         driving={sc.driving === "you"}
-        onClick={onClick}
         style={{ borderRadius: 12 }}
       />
     );
@@ -120,9 +117,6 @@ export function ThreadScreen({ id, pane }: { id: string; pane?: ReactNode }) {
             : t?.state === "working" && t.active
               ? [{ label: "Pause", onClick: () => void pause("pause"), testId: "pause" }]
               : []),
-          ...(tv.screen?.live
-            ? [{ label: "Take Over", onClick: () => navigate(`/t/${id}/takeover`), testId: "take-over" }]
-            : []),
         ]}
       />
       <div className="mcols">
@@ -131,7 +125,7 @@ export function ThreadScreen({ id, pane }: { id: string; pane?: ReactNode }) {
             <StepPicture thread={id} step={look} onLive={() => setLook(null)} />
           ) : big ? (
             <div className="sbig" data-testid="screen-big">
-              <Screen tv={tv} onClick={() => tv.screen?.live && navigate(`/t/${id}/takeover`)} />
+              <Screen tv={tv} />
             </div>
           ) : (
             <ScreenStrip tv={tv} face={<Screen tv={tv} />} onOpen={() => setBig(true)} />

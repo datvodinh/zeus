@@ -18,7 +18,7 @@ from sandbox.backends import CuaBackend, FakeBackend, HostBackend
 
 
 class Recorder:
-    """A backend and a live track in one: every call is kept as (name, arguments)."""
+    """A backend: every call is kept as (name, arguments)."""
 
     def __init__(self) -> None:
         self.calls: list[tuple[Any, ...]] = []
@@ -28,15 +28,15 @@ class Recorder:
             self.calls.append((name, *args))
             if name == "screenshot":
                 return png((200, 100))
-            return {"from": name} if name in {"start", "shell", "publish"} else None
+            return {"from": name} if name in {"start", "shell"} else None
 
         return call
 
 
 def dispatch(method: str, params: dict[str, Any]) -> tuple[dict[str, Any], list[tuple[Any, ...]]]:
-    backend, live = Recorder(), Recorder()
-    out = asyncio.run(sidecar.handle(backend, live, method, params))
-    return out, [("b", *c) for c in backend.calls] + [("live", *c) for c in live.calls]
+    backend = Recorder()
+    out = asyncio.run(sidecar.handle(backend, method, params))
+    return out, [("b", *c) for c in backend.calls]
 
 
 def jpeg(size: tuple[int, int]) -> bytes:
@@ -65,20 +65,7 @@ def jpeg(size: tuple[int, int]) -> bytes:
         ),
         ("paste", {"text": "clip"}, {}, [("b", "paste", "clip")]),
         ("shell", {"cmd": "ls"}, {"from": "shell"}, [("b", "shell", "ls")]),
-        (
-            "publish",
-            {"url": "wss://x", "token": "t"},
-            {"from": "publish"},
-            [("live", "publish", "wss://x", "t", 10, 1280)],
-        ),
-        (
-            "publish",
-            {"url": "wss://x", "token": "t", "fps": 5, "max_width": 640},
-            {"from": "publish"},
-            [("live", "publish", "wss://x", "t", 5, 640)],
-        ),
-        ("unpublish", {}, {}, [("live", "stop")]),
-        ("stop", {}, {}, [("b", "stop"), ("live", "stop")]),
+        ("stop", {}, {}, [("b", "stop")]),
         ("version", {}, {"version": sandbox.__version__}, []),
     ],
 )
@@ -102,13 +89,12 @@ def test_screenshot_max_width_shrinks_the_picture_but_reports_the_real_screen() 
     assert Image.open(io.BytesIO(base64.b64decode(out["jpeg"]))).size == (50, 25)
 
 
-@pytest.mark.parametrize("method", ["", "Start", "reboot", "__class__", "start "])
+@pytest.mark.parametrize("method", ["", "Start", "reboot", "__class__", "start ", "publish", "unpublish"])
 def test_unknown_method_is_refused_and_touches_nothing(method: str) -> None:
-    backend, live = Recorder(), Recorder()
+    backend = Recorder()
     with pytest.raises(ValueError, match="unknown method"):
-        asyncio.run(sidecar.handle(backend, live, method, {}))
+        asyncio.run(sidecar.handle(backend, method, {}))
     assert backend.calls == []
-    assert live.calls == []
 
 
 @pytest.mark.parametrize(
@@ -122,18 +108,15 @@ def test_unknown_method_is_refused_and_touches_nothing(method: str) -> None:
         ("drag", {"x": 1, "y": 2, "to_x": 3}, "to_y"),
         ("paste", {}, "text"),
         ("shell", {}, "cmd"),
-        ("publish", {"token": "t"}, "url"),
-        ("publish", {"url": "u"}, "token"),
     ],
 )
 def test_missing_parameter_is_refused_before_the_backend_is_called(
     method: str, params: dict[str, Any], missing: str
 ) -> None:
-    backend, live = Recorder(), Recorder()
+    backend = Recorder()
     with pytest.raises(KeyError, match=missing):
-        asyncio.run(sidecar.handle(backend, live, method, params))
+        asyncio.run(sidecar.handle(backend, method, params))
     assert backend.calls == []
-    assert live.calls == []
 
 
 @pytest.mark.parametrize(
@@ -146,17 +129,15 @@ def test_missing_parameter_is_refused_before_the_backend_is_called(
         ("scroll", {"dy": "down"}),
         ("drag", {"x": 1, "y": 2, "to_x": "a", "to_y": 4}),
         ("screenshot", {"quality": "high"}),
-        ("publish", {"url": "u", "token": "t", "fps": "fast"}),
     ],
 )
 def test_wrong_typed_number_is_refused_before_the_backend_is_called(
     method: str, params: dict[str, Any]
 ) -> None:
-    backend, live = Recorder(), Recorder()
+    backend = Recorder()
     with pytest.raises((TypeError, ValueError)):
-        asyncio.run(sidecar.handle(backend, live, method, params))
+        asyncio.run(sidecar.handle(backend, method, params))
     assert [c for c in backend.calls if c[0] != "screenshot"] == []
-    assert live.calls == []
 
 
 def test_to_jpeg_passes_a_jpeg_that_already_fits_through_untouched() -> None:
@@ -208,14 +189,10 @@ def test_to_jpeg_refuses_bytes_that_are_not_a_whole_picture(data: bytes) -> None
 @pytest.mark.parametrize(
     ("argv", "kind", "attrs"),
     [
-        ([], CuaBackend, {"name": None}),
-        (["cua"], CuaBackend, {"name": None}),
-        (["cua", "--name", "standing-desktop"], CuaBackend, {"name": "standing-desktop"}),
-        (["--name", "standing-desktop"], CuaBackend, {"name": "standing-desktop"}),
-        (["cua", "--name"], CuaBackend, {"name": None}),
-        (["anything-else"], CuaBackend, {"name": None}),
+        ([], CuaBackend, {}),
+        (["cua"], CuaBackend, {}),
+        (["anything-else"], CuaBackend, {}),
         (["fake"], FakeBackend, {}),
-        (["fake", "--name", "ignored"], FakeBackend, {}),
         (["host"], HostBackend, {"display_name": ":0"}),
         (["host", "--display", ":7"], HostBackend, {"display_name": ":7"}),
         (["host", "--display"], HostBackend, {"display_name": ":0"}),

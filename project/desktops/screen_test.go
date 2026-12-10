@@ -10,53 +10,27 @@ import (
 	pb "example.com/app/shared/gen/protocolv1"
 )
 
-func TestWatchWithoutLiveKitAsksTheDaemonForFrames(t *testing.T) {
+func TestWatchAsksTheDaemonForFrames(t *testing.T) {
 	t.Parallel()
 	r := newRig(Config{})
 	a := &fakeViewer{id: "a1"}
-	resp, err := r.s.Watch(context.Background(), a, &pb.ScreenWatch{Run: "r1", On: true})
-	if err != nil || resp != nil {
-		t.Fatalf("Watch = %v, %v", resp, err)
+	if err := r.s.Watch(context.Background(), a, &pb.ScreenWatch{Run: "r1", On: true}); err != nil {
+		t.Fatal(err)
 	}
 	w := r.link.lastWatch()
-	if w == nil || !w.On || !w.Frames || w.Thumb || w.Desktop != "run:r1" || w.Run != "r1" || w.LivekitToken != "" {
+	if w == nil || !w.On || !w.Frames || w.Thumb || w.Desktop != "run:r1" || w.Run != "r1" {
 		t.Errorf("the daemon was told %v", w)
 	}
 }
 
-func TestWatchWithLiveKitAnswersARoomToken(t *testing.T) {
-	t.Parallel()
-	r := newRig(liveKitCfg)
-	a := &fakeViewer{id: "a1"}
-	resp, err := r.s.Watch(context.Background(), a, &pb.ScreenWatch{Run: "r1", On: true})
-	if err != nil {
-		t.Fatal(err)
-	}
-	live := resp.GetScreenLive()
-	if live.GetUrl() != "wss://live.example.com" || live.GetRoom() != "screen-r1" {
-		t.Fatalf("answer = %v", resp)
-	}
-	claims, err := parse(t, live.Token, "secret1")
-	if err != nil || claims["sub"] != "viewer-a1" {
-		t.Errorf("viewer token: %v, %v", claims, err)
-	}
-	w := r.link.lastWatch()
-	if !w.On || w.Frames || w.LivekitUrl != "wss://live.example.com" {
-		t.Fatalf("the daemon was told %v", w)
-	}
-	claims, err = parse(t, w.LivekitToken, "secret1")
-	if err != nil || claims["sub"] != "computer-m1" {
-		t.Errorf("computer token: %v, %v", claims, err)
-	}
-}
-
-func TestWatchModesWithLiveKit(t *testing.T) {
+func TestWatchModes(t *testing.T) {
 	t.Parallel()
 	cases := []struct {
 		name              string
 		w                 *pb.ScreenWatch
 		on, frames, thumb bool
 	}{
+		{"a full watch", &pb.ScreenWatch{Run: "r1", On: true}, true, true, false},
 		{"frames asked for", &pb.ScreenWatch{Run: "r1", On: true, Frames: true}, true, true, false},
 		{"a thumbnail only", &pb.ScreenWatch{Run: "r1", On: true, Thumb: true}, false, false, true},
 		{"a thumbnail wins over frames", &pb.ScreenWatch{Run: "r1", On: true, Thumb: true, Frames: true}, false, false, true},
@@ -64,17 +38,13 @@ func TestWatchModesWithLiveKit(t *testing.T) {
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
 			t.Parallel()
-			r := newRig(liveKitCfg)
-			resp, err := r.s.Watch(context.Background(), &fakeViewer{id: "a1"}, c.w)
-			if err != nil || resp != nil {
-				t.Fatalf("Watch = %v, %v: want no room token", resp, err)
+			r := newRig(Config{})
+			if err := r.s.Watch(context.Background(), &fakeViewer{id: "a1"}, c.w); err != nil {
+				t.Fatal(err)
 			}
 			w := r.link.lastWatch()
 			if w.On != c.on || w.Frames != c.frames || w.Thumb != c.thumb {
 				t.Errorf("the daemon was told on=%v frames=%v thumb=%v", w.On, w.Frames, w.Thumb)
-			}
-			if !c.on && w.LivekitToken != "" {
-				t.Error("the daemon got a publish token with no one watching the track")
 			}
 		})
 	}
@@ -82,12 +52,12 @@ func TestWatchModesWithLiveKit(t *testing.T) {
 
 func TestWatchAddsUpWhatEveryViewerWants(t *testing.T) {
 	t.Parallel()
-	r := newRig(liveKitCfg)
+	r := newRig(Config{})
 	ctx := context.Background()
-	a, b, c := &fakeViewer{id: "a"}, &fakeViewer{id: "b"}, &fakeViewer{id: "c"}
-	watch := func(v *fakeViewer, on, frames, thumb bool) {
+	a, b := &fakeViewer{id: "a"}, &fakeViewer{id: "b"}
+	watch := func(v *fakeViewer, on, thumb bool) {
 		t.Helper()
-		if _, err := r.s.Watch(ctx, v, &pb.ScreenWatch{Run: "r1", On: on, Frames: frames, Thumb: thumb}); err != nil {
+		if err := r.s.Watch(ctx, v, &pb.ScreenWatch{Run: "r1", On: on, Thumb: thumb}); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -95,21 +65,16 @@ func TestWatchAddsUpWhatEveryViewerWants(t *testing.T) {
 		w := r.link.lastWatch()
 		return [3]bool{w.On, w.Frames, w.Thumb}
 	}
-	watch(a, true, false, true)
-	watch(b, true, false, false)
-	if got := state(); got != [3]bool{true, false, true} {
-		t.Errorf("a thumbnail and a track: on, frames, thumb = %v", got)
-	}
-	watch(c, true, true, false)
+	watch(a, true, true)
+	watch(b, true, false)
 	if got := state(); got != [3]bool{true, true, true} {
-		t.Errorf("plus frames: %v", got)
+		t.Errorf("a thumbnail and frames: on, frames, thumb = %v", got)
 	}
-	watch(c, false, false, false)
-	watch(b, false, false, false)
+	watch(b, false, false)
 	if got := state(); got != [3]bool{false, false, true} {
 		t.Errorf("only the thumbnail left: %v", got)
 	}
-	watch(a, false, false, false)
+	watch(a, false, false)
 	if got := state(); got != [3]bool{false, false, false} {
 		t.Errorf("no one left: %v", got)
 	}
@@ -119,8 +84,7 @@ func TestWatchRefusesADesktopThatIsNotThere(t *testing.T) {
 	t.Parallel()
 	r := newRig(Config{})
 	for _, w := range []*pb.ScreenWatch{{Run: "nope", On: true}, {On: true}, {Desktop: "bogus", On: true}} {
-		_, err := r.s.Watch(context.Background(), &fakeViewer{id: "a1"}, w)
-		wantCode(t, err, "not_found")
+		wantCode(t, r.s.Watch(context.Background(), &fakeViewer{id: "a1"}, w), "not_found")
 	}
 	if len(r.link.all()) != 0 || len(r.s.watchers) != 0 {
 		t.Errorf("a refused watch was kept or sent")
@@ -152,7 +116,7 @@ func TestRelayFrameReachesTheViewersOfItsKind(t *testing.T) {
 		{thumb, &pb.ScreenWatch{Run: "r1", On: true, Thumb: true}},
 		{other, &pb.ScreenWatch{Run: "r2", On: true}},
 	} {
-		if _, err := r.s.Watch(ctx, w.v, w.w); err != nil {
+		if err := r.s.Watch(ctx, w.v, w.w); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -177,7 +141,7 @@ func TestRelayFrameKeepsACoverAndShowsItToNoOne(t *testing.T) {
 	r := newRig(Config{})
 	ctx := context.Background()
 	a := &fakeViewer{id: "a"}
-	if _, err := r.s.Watch(ctx, a, &pb.ScreenWatch{Run: "r1", On: true}); err != nil {
+	if err := r.s.Watch(ctx, a, &pb.ScreenWatch{Run: "r1", On: true}); err != nil {
 		t.Fatal(err)
 	}
 	f := &pb.ScreenFrame{Run: "r1", Cover: true, Jpeg: []byte("C")}
@@ -194,8 +158,8 @@ func TestRelayFrameOfTheRealScreenAlsoReachesThoseWatchingByRun(t *testing.T) {
 	t.Parallel()
 	r := newRig(Config{})
 	byRun, byDesk := &fakeViewer{id: "run"}, &fakeViewer{id: "desk"}
-	r.s.watchers["run:r1"] = map[Viewer]watchMode{byRun: {frames: true}}
-	r.s.watchers["host:m1"] = map[Viewer]watchMode{byDesk: {frames: true}}
+	r.s.watchers["run:r1"] = map[Viewer]watchMode{byRun: {}}
+	r.s.watchers["host:m1"] = map[Viewer]watchMode{byDesk: {}}
 	f := &pb.ScreenFrame{Desktop: "host:m1", Run: "r1", Jpeg: []byte("H")}
 	r.s.RelayFrame(context.Background(), f)
 	if got := byDesk.got(); len(got) != 1 || got[0].Desktop != "host:m1" {
@@ -210,24 +174,47 @@ func TestRelayFrameOfTheRealScreenAlsoReachesThoseWatchingByRun(t *testing.T) {
 	}
 }
 
+func TestControlRefusedForAgentDesktops(t *testing.T) {
+	t.Parallel()
+	r := newRig(Config{HandBack: time.Hour})
+	r.auth.ok = true
+	ctx := context.Background()
+	a := &fakeViewer{id: "a1"}
+	for _, c := range []*pb.ScreenControl{{Run: "r1", TakeOver: true}, {Desktop: "run:r1", TakeOver: true}, {Run: "r1"}, {Run: "r1", Background: true}} {
+		if e := wireErr(t, r.s.Control(ctx, a, c), "forbidden"); e.Reason != "agent_desktop" {
+			t.Errorf("Control(%v) reason = %q", c, e.Reason)
+		}
+	}
+	for _, in := range []*pb.ScreenInput{{Run: "r1", Action: "click"}, {Desktop: "run:r1", Action: "key", Text: "a"}, {Desktop: "sandbox:m1", Action: "click"}} {
+		if e := wireErr(t, r.s.Input(ctx, a, in), "forbidden"); e.Reason != "agent_desktop" {
+			t.Errorf("Input(%v) reason = %q", in, e.Reason)
+		}
+	}
+	if r.s.Driving("run:r1") || len(r.link.all()) != 0 || len(r.h.events) != 0 {
+		t.Error("a refused control of an agent's desktop left a trace")
+	}
+}
+
 func TestControlTakeOverAndHandBack(t *testing.T) {
 	t.Parallel()
 	r := newRig(Config{HandBack: time.Hour})
+	r.auth.ok = true
+	r.lendHost()
 	ctx := context.Background()
 	a := &fakeViewer{id: "a1"}
 	if err := r.s.Control(ctx, a, &pb.ScreenControl{Run: "r1", TakeOver: true}); err != nil {
 		t.Fatal(err)
 	}
-	if !r.s.Driving("run:r1") {
+	if !r.s.Driving("host:m1") {
 		t.Fatal("you do not drive after taking over")
 	}
-	if err := r.s.Control(ctx, a, &pb.ScreenControl{Run: "r1", TakeOver: true}); err != nil {
+	if err := r.s.Control(ctx, a, &pb.ScreenControl{Desktop: "host:m1", TakeOver: true}); err != nil {
 		t.Fatal(err)
 	}
 	if err := r.s.Control(ctx, a, &pb.ScreenControl{Run: "r1"}); err != nil {
 		t.Fatal(err)
 	}
-	if r.s.Driving("run:r1") {
+	if r.s.Driving("host:m1") {
 		t.Fatal("you still drive after handing back")
 	}
 	if got, want := r.link.inputs(), []string{"take_over", "take_over", "hand_back"}; !reflect.DeepEqual(got, want) {
@@ -237,20 +224,33 @@ func TestControlTakeOverAndHandBack(t *testing.T) {
 		t.Errorf("the thread was told %v, want %v", got, want)
 	}
 	// Taking over twice changes nothing the second time, so the fleet hears of it once.
-	if got, want := r.h.desktopChanges(), []string{"driver run:r1 off you", "driver run:r1 off none"}; !reflect.DeepEqual(got, want) {
+	if got, want := r.h.desktopChanges(), []string{"driver host:m1 ready you", "driver host:m1 ready agent"}; !reflect.DeepEqual(got, want) {
 		t.Errorf("the fleet was told %v, want %v", got, want)
+	}
+}
+
+func TestTakingOverTheRealScreenNeedsThePasskey(t *testing.T) {
+	t.Parallel()
+	r := newRig(Config{HandBack: time.Hour})
+	r.lendHost()
+	if e := wireErr(t, r.s.Control(context.Background(), &fakeViewer{id: "a1"}, &pb.ScreenControl{Desktop: "host:m1", TakeOver: true}), "forbidden"); e.Reason != "passkey" {
+		t.Errorf("reason = %q", e.Reason)
+	}
+	if r.s.Driving("host:m1") || len(r.link.all()) != 0 {
+		t.Error("a take-over without the passkey left a trace")
 	}
 }
 
 func TestControlRefusals(t *testing.T) {
 	t.Parallel()
 	r := newRig(Config{HandBack: time.Hour})
-	r.h.addRun("far", "m9", "running")
+	r.auth.ok = true
 	a := &fakeViewer{id: "a1"}
 	wantCode(t, r.s.Control(context.Background(), a, &pb.ScreenControl{Run: "nope", TakeOver: true}), "not_found")
 	wantCode(t, r.s.Control(context.Background(), a, &pb.ScreenControl{TakeOver: true}), "not_found")
-	wantCode(t, r.s.Control(context.Background(), a, &pb.ScreenControl{Run: "far", TakeOver: true}), "unavailable")
-	if r.s.Driving("run:far") || len(r.link.all()) != 0 || len(r.h.events) != 0 {
+	wantCode(t, r.s.Control(context.Background(), a, &pb.ScreenControl{Desktop: "host:gone", TakeOver: true}), "not_found")
+	wantCode(t, r.s.Control(context.Background(), a, &pb.ScreenControl{Desktop: "host:m9", TakeOver: true}), "unavailable")
+	if r.s.Driving("host:m9") || len(r.link.all()) != 0 || len(r.h.events) != 0 {
 		t.Error("a refused take-over left a trace")
 	}
 }
@@ -258,8 +258,9 @@ func TestControlRefusals(t *testing.T) {
 func TestControlPassesOnAFailedPush(t *testing.T) {
 	t.Parallel()
 	r := newRig(Config{HandBack: time.Hour})
+	r.auth.ok = true
 	r.link.err = errors.New("socket closed")
-	if err := r.s.Control(context.Background(), &fakeViewer{id: "a1"}, &pb.ScreenControl{Run: "r1", TakeOver: true}); !errors.Is(err, r.link.err) {
+	if err := r.s.Control(context.Background(), &fakeViewer{id: "a1"}, &pb.ScreenControl{Desktop: "host:m1", TakeOver: true}); !errors.Is(err, r.link.err) {
 		t.Errorf("err = %v", err)
 	}
 }
@@ -267,22 +268,24 @@ func TestControlPassesOnAFailedPush(t *testing.T) {
 func TestBackgroundHandsBackAfterTheWait(t *testing.T) {
 	t.Parallel()
 	r := newRig(Config{HandBack: 5 * time.Millisecond})
+	r.auth.ok = true
+	r.lendHost()
 	ctx := context.Background()
 	a := &fakeViewer{id: "a1"}
-	if err := r.s.Control(ctx, a, &pb.ScreenControl{Run: "r1", TakeOver: true}); err != nil {
+	if err := r.s.Control(ctx, a, &pb.ScreenControl{Desktop: "host:m1", TakeOver: true}); err != nil {
 		t.Fatal(err)
 	}
-	if err := r.s.Control(ctx, a, &pb.ScreenControl{Run: "r1", Background: true}); err != nil {
+	if err := r.s.Control(ctx, a, &pb.ScreenControl{Desktop: "host:m1", Background: true}); err != nil {
 		t.Fatal(err)
 	}
 	eventually(t, "the hand-back", func() bool { return len(r.link.inputs()) == 2 })
 	if got := r.link.inputs(); got[1] != "hand_back" {
 		t.Errorf("the daemon was told %v", got)
 	}
-	if r.s.Driving("run:r1") {
+	if r.s.Driving("host:m1") {
 		t.Error("you still drive after the wait")
 	}
-	if got := r.h.desktopChanges(); got[len(got)-1] != "timeout run:r1 off none" {
+	if got := r.h.desktopChanges(); got[len(got)-1] != "timeout host:m1 ready agent" {
 		t.Errorf("the fleet was told %v", got)
 	}
 }
@@ -290,7 +293,7 @@ func TestBackgroundHandsBackAfterTheWait(t *testing.T) {
 func TestBackgroundDoesNothingWhenYouDoNotDrive(t *testing.T) {
 	t.Parallel()
 	r := newRig(Config{HandBack: time.Hour})
-	if err := r.s.Control(context.Background(), &fakeViewer{id: "a1"}, &pb.ScreenControl{Run: "r1", Background: true}); err != nil {
+	if err := r.s.Control(context.Background(), &fakeViewer{id: "a1"}, &pb.ScreenControl{Desktop: "host:m1", Background: true}); err != nil {
 		t.Fatal(err)
 	}
 	if len(r.s.handBack) != 0 || len(r.link.all()) != 0 {
@@ -301,9 +304,10 @@ func TestBackgroundDoesNothingWhenYouDoNotDrive(t *testing.T) {
 func TestTakingOverAgainCancelsThePendingHandBack(t *testing.T) {
 	t.Parallel()
 	r := newRig(Config{HandBack: time.Hour})
+	r.auth.ok = true
 	ctx := context.Background()
 	a := &fakeViewer{id: "a1"}
-	for _, c := range []*pb.ScreenControl{{Run: "r1", TakeOver: true}, {Run: "r1", Background: true}} {
+	for _, c := range []*pb.ScreenControl{{Desktop: "host:m1", TakeOver: true}, {Desktop: "host:m1", Background: true}} {
 		if err := r.s.Control(ctx, a, c); err != nil {
 			t.Fatal(err)
 		}
@@ -311,25 +315,27 @@ func TestTakingOverAgainCancelsThePendingHandBack(t *testing.T) {
 	if len(r.s.handBack) != 1 {
 		t.Fatalf("hand-backs = %d, want 1 pending", len(r.s.handBack))
 	}
-	r.s.StartHandBack("run:r1")
+	r.s.StartHandBack("host:m1")
 	if len(r.s.handBack) != 1 {
 		t.Errorf("a second hand-back was started")
 	}
-	if err := r.s.Control(ctx, a, &pb.ScreenControl{Run: "r1", TakeOver: true}); err != nil {
+	if err := r.s.Control(ctx, a, &pb.ScreenControl{Desktop: "host:m1", TakeOver: true}); err != nil {
 		t.Fatal(err)
 	}
-	if len(r.s.handBack) != 0 || !r.s.Driving("run:r1") {
-		t.Errorf("hand-backs = %d, driving = %v", len(r.s.handBack), r.s.Driving("run:r1"))
+	if len(r.s.handBack) != 0 || !r.s.Driving("host:m1") {
+		t.Errorf("hand-backs = %d, driving = %v", len(r.s.handBack), r.s.Driving("host:m1"))
 	}
 }
 
 func TestInputNeedsYouToDrive(t *testing.T) {
 	t.Parallel()
 	r := newRig(Config{HandBack: time.Hour})
+	r.auth.ok = true
+	r.lendHost()
 	ctx := context.Background()
 	a := &fakeViewer{id: "a1"}
-	wantCode(t, r.s.Input(ctx, a, &pb.ScreenInput{Run: "r1", Action: "click"}), "conflict")
-	if err := r.s.Control(ctx, a, &pb.ScreenControl{Run: "r1", TakeOver: true}); err != nil {
+	wantCode(t, r.s.Input(ctx, a, &pb.ScreenInput{Desktop: "host:m1", Action: "click"}), "conflict")
+	if err := r.s.Control(ctx, a, &pb.ScreenControl{Desktop: "host:m1", TakeOver: true}); err != nil {
 		t.Fatal(err)
 	}
 	if err := r.s.Input(ctx, a, &pb.ScreenInput{Run: "r1", Action: "click", X: 3, Y: 4}); err != nil {
@@ -337,17 +343,16 @@ func TestInputNeedsYouToDrive(t *testing.T) {
 	}
 	evs := r.link.all()
 	in := evs[len(evs)-1].GetScreenInput()
-	if in.GetAction() != "click" || in.Desktop != "run:r1" || in.Run != "r1" || in.X != 3 || in.Y != 4 {
+	if in.GetAction() != "click" || in.Desktop != "host:m1" || in.Run != "r1" || in.X != 3 || in.Y != 4 {
 		t.Errorf("the daemon got %v", in)
 	}
 }
 
-func TestInputRefusesWhenTheComputerOrRunIsGone(t *testing.T) {
+func TestInputRefusesWhenTheComputerIsGone(t *testing.T) {
 	t.Parallel()
 	r := newRig(Config{HandBack: time.Hour})
-	r.h.addRun("far", "m9", "running")
 	a := &fakeViewer{id: "a1"}
-	r.s.driving["run:far"], r.s.driving["run:gone"] = a, a
-	wantCode(t, r.s.Input(context.Background(), a, &pb.ScreenInput{Run: "far", Action: "click"}), "unavailable")
-	wantCode(t, r.s.Input(context.Background(), a, &pb.ScreenInput{Run: "gone", Action: "click"}), "not_found")
+	r.s.driving["host:m9"], r.s.driving["host:gone"] = a, a
+	wantCode(t, r.s.Input(context.Background(), a, &pb.ScreenInput{Desktop: "host:m9", Action: "click"}), "unavailable")
+	wantCode(t, r.s.Input(context.Background(), a, &pb.ScreenInput{Desktop: "host:gone", Action: "click"}), "not_found")
 }

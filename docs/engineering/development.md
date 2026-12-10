@@ -6,7 +6,7 @@ page is the workflow around them.
 ## Tools
 
 `mise` pins every tool (Go, Rust with the wasm and Apple targets, Node, pnpm, Python, uv, Buf, golangci-lint, sqlc,
-goose, LiveKit, cargo-deny, govulncheck, gitleaks for the public snapshot's secret scan, ...) in the root `mise.toml` and gives one task surface. A tool only
+goose, cargo-deny, govulncheck, gitleaks for the public snapshot's secret scan, ...) in the root `mise.toml` and gives one task surface. A tool only
 one task needs is pinned on that task (`tools =`), so `mise install` and every CI job skip it: Java for TLC is on `formal`. Each
 language keeps its own build tool. Folder tasks run as `mise run //<folder>:<task>`.
 
@@ -65,7 +65,7 @@ boundary ships with the one that drives it. Their lanes:
 
 | Lane | Where | Run |
 | --- | --- | --- |
-| `e2e/go` | Broker and daemons (one paired as the coordinator machine) on fresh ports and a fresh database per test; fake Claude Code, Codex and ACP agents; real git, bubblewrap, LiveKit. A test can speak as a paired machine (`Machine.Raw`) or take the broker's place in front of real daemons with the broker's own CA (`Broker.StandIn`) | `mise run e2e:go` |
+| `e2e/go` | Broker and daemons (one paired as the coordinator machine) on fresh ports and a fresh database per test; fake Claude Code, Codex and ACP agents; real git, bubblewrap. A test can speak as a paired machine (`Machine.Raw`) or take the broker's place in front of real daemons with the broker's own CA (`Broker.StandIn`) | `mise run e2e:go` |
 | `apps/pwa/e2e` | Playwright against the built web app on real brokers, at Mac and iPhone widths | `mise run e2e:web` |
 | `e2e/apple` | XCUITest on the iPhone and iPad simulators and the Mac | On the self-hosted Mac ([apple-runner.md](apple-runner.md)) |
 

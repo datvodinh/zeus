@@ -79,7 +79,7 @@ func newFeatures(s *Server, cfg Config, pool *pgxpool.Pool, q *store.Queries) fe
 	f.models = models.New(q, s.logger, modelsHost{s})
 	f.machines = fleet.NewMachines(q, pool, s.ca, online, pair, f.installs, machinesHost{s})
 	f.Side = side.New(side.Config{
-		HandBack: cfg.HandBack, LiveKitURL: cfg.LiveKitURL, LiveKitKey: cfg.LiveKitKey, LiveKitSecret: cfg.LiveKitSecret,
+		HandBack:    cfg.HandBack,
 		ApprovalTTL: cfg.ApprovalTTL, QuestionWait: cfg.QuestionWait, Retention: cfg.Retention,
 		ScheduleJitter: cfg.ScheduleJitter, ScheduleRetryBackoff: cfg.ScheduleRetryBackoff,
 		CheckpointMaxBytes: cfg.CheckpointMaxBytes, CheckpointKeep: cfg.CheckpointKeep,

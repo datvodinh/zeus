@@ -28,7 +28,7 @@ States that are part of the contract: `Cell` (default, pressed, disabled), `Inbo
 | Secondary | Plain glass | Second actions, and Deny | `.pill` | |
 | Small | Tinted glass, 40 pt | Undo, Open, Retry | `.pillPrimary` | |
 | Allow | Tinted glass | A confirmation's Allow. Never the accent | `.approve` | |
-| Over a live screen | Clear glass | Pause, Take Over | `ClearGlass` | |
+| Over a live screen | Clear glass | Pause | `ClearGlass` | |
 
 One screen or sheet has one main button. Destructive actions are red text, not a red button.
 

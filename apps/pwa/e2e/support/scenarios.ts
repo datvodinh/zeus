@@ -190,7 +190,7 @@ export const worker = JSON.stringify({
   ],
 });
 
-/** A computer-use worker that clicks and types on the sandbox screen and waits so you can take over. */
+/** A computer-use worker that clicks and types on its own desktop and waits so you can watch. */
 export const screenWorker = JSON.stringify({
   rules: [
     {

@@ -59,7 +59,7 @@ a crash and a reboot: on Linux with no login, on macOS and Windows once someone 
 | `-repo name=path` | A checkout threads may work in (repeatable); reported to the broker and used for placement and worktrees |
 | `-app name` | An app this computer can drive (repeatable); matched against `needs.apps` |
 | `-harness-bin name=path` | Override a harness executable (repeatable) |
-| `-sidecar` (`DAEMON_SIDECAR`) | Command that starts the sandbox sidecar; without it the machine runs no desktops (no computer-use, no standing desktop, no `computer_*` tools for agents) |
+| `-sidecar` (`DAEMON_SIDECAR`) | Command that starts the sandbox sidecar; without it the machine runs no desktops (no computer-use, no `computer_*` tools for agents) |
 | `-editor` (`DAEMON_EDITOR`) | Command of an editor server you may open from the web app (`code serve-web --accept-server-license-terms`, `openvscode-server`, `code-server`); without it this computer opens no editor, whatever the broker asks. It is a terminal on this computer. See [The editor](#the-editor) |
 | `-host-screen` (`DAEMON_HOST_SCREEN`) | Command that starts the sidecar on this computer's real screen (Linux X11: `... python -m sandbox host --display :0`); without it the real screen is out of reach whatever the app's switches say. See [desktops.md](desktops.md#the-real-screen-linux) |
 | `-egress-roots` (`DAEMON_EGRESS_ROOTS`) | A PEM file of roots the egress proxy also trusts when it puts a connection's values in (a company's own CA); the system's roots always ([secrets.md](secrets.md)) |

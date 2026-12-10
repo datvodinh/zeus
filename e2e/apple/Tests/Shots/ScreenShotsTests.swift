@@ -1,6 +1,6 @@
 import XCTest
 
-/// The desktop boards on iPhone (components 19 and 53): a desktop watched with its steps, Full Screen and zoomed in,
+/// The desktop boards on iPhone (components 19 and 53): a computer's real screen watched, Full Screen and zoomed in,
 /// then the Control view standing up and on its side; and the same at the largest Text size. Runs only with shots on.
 final class ScreenShotsTests: ShotCase {
     override func setUp() async throws {
@@ -19,17 +19,25 @@ final class ScreenShotsTests: ShotCase {
 
     private func desktop(suffix: String, textSize: Int?) async throws {
         try await broker.onboarded()
-        try await broker.machine("mac-studio")
+        let machine = try await broker.machine("mac-studio", hostScreen: true)
         try await launch(textSize: textSize)
         openMachines()
         tap("machine-card")
         tap("machine-screen")
-        see(el("desktop-sandbox"), 30)
-        tap("desktop-sandbox")
+        see(el("desktop-host"), 30)
+        try await eventually("the app enrolled its device key for the session") { try await self.broker.authState()["deviceKey"] as? Bool == true }
+        tap("host-screen")
+        tap("host-continue")
+        try await eventually("the real screen is on") {
+            let m = try await self.broker.machines().first { $0["id"] as? String == machine }
+            return (m?["screen"] as? [String: Any])?["hostOn"] as? Bool == true
+        }
+        tap("desktop-host")
         tap("desktop-open")
         let control = el("desktop-control")
-        see(control, 90)
-        try await eventually("the sandbox is ready", 90) { control.isEnabled }
+        see(control, 60)
+        try await eventually("the real screen is ready", 60) { control.isEnabled }
+        try await broker.stepUp()
         see(el("live-frame"), 30)
         shot("DesktopWatch" + suffix)
 

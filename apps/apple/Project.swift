@@ -68,7 +68,6 @@ let project = Project(
     name: "App",
     packages: [
         .local(path: "Shared"),
-        .remote(url: "https://github.com/livekit/client-sdk-swift", requirement: .exact("2.19.0")),
     ],
     settings: .settings(base: baseSettings, configurations: configurations),
     targets: [
@@ -97,7 +96,6 @@ let project = Project(
             dependencies: [
                 .target(name: "Widgets"),
                 .package(product: "Shared"),
-                .package(product: "LiveKit"),
             ]
         ),
         // The Mac app: same screens, sandboxed. Push, the App Group and native passkeys need a Mac provisioning
@@ -124,7 +122,7 @@ let project = Project(
                 // Dictation in the input bar; the system asks the first time the mic is pressed.
                 "com.apple.security.device.audio-input": true,
             ]),
-            dependencies: [.package(product: "Shared"), .package(product: "LiveKit")]
+            dependencies: [.package(product: "Shared")]
         ),
         .target(
             name: "Widgets",

@@ -35,7 +35,6 @@ struct MainApp: App {
                     Push.shared.nav = nav
                     model.onSignOut = {
                         GlanceWriter.shared.stop()
-                        LiveScreens.shared.detach()
                     }
                     #if DEBUG
                         if let s = ProcessInfo.processInfo.environment["E2E_SETUP"] { model.setupToken = s }

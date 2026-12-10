@@ -16,7 +16,7 @@ public typealias Params = Protocol_V1_Request.OneOf_Params
 
 public typealias Result = Protocol_V1_Response.OneOf_Result
 
-/// A screen picture: a JPEG frame from the socket. Video (LiveKit) arrives through `LiveScreens`.
+/// A screen picture: a JPEG frame from the socket.
 public struct ScreenFrame: Sendable, Equatable {
     public var run: String
     public var jpeg: Data

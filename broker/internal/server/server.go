@@ -121,8 +121,6 @@ type Config struct {
 	GitHubClientID, GitHubClientSecret, GitHubWebURL, GitHubAPIURL string
 	// GitHub App for git pushes and pull requests (installation tokens per task); its key stays on the broker.
 	GitHubAppID, GitHubAppKeyFile string
-	// LiveKit carries live screens as WebRTC video when set; screen.frame over the socket otherwise.
-	LiveKitURL, LiveKitKey, LiveKitSecret string
 	// Checkpoints: the largest archive carried by a move (bigger asks to push a work branch), and how long a
 	// resolved thread's checkpoints are kept.
 	CheckpointMaxBytes                                             int64

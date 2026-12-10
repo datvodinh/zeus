@@ -29,21 +29,22 @@ A computer runs desktops when the daemon has the sidecar (`-sidecar` / `DAEMON_S
 
 | Desktop | Id | Boots | Stops |
 | --- | --- | --- | --- |
-| The computer's standing sandbox | `sandbox:<machine>` | `desktop.open` from Machines | `desktop.close`, or 30 minutes after its last use (input, watching or driving) |
 | An agent's own | `run:<run>` | A computer thread's start; any other agent's first `computer_*` call | When its run ends |
 | The computer's real screen | `host:<machine>` | `desktop.open` once you turned it on; a computer thread's start when it is lent to it | `desktop.close`, turning the real screen off, or 30 minutes after its last use; never with a run |
 
-The standing desktop is a named Cua sandbox (`standing-desktop`): stopping suspends it and opening resumes it, so its
-home and the sign-ins in it stay. Agents never use it; it is yours. Every desktop reports `booting`, `ready` and `off`
+There is no desktop of your own beside the agents': `desktop.open` and `desktop.close` take only the real screen
+(`kind: host`), and any other kind is refused. An agent's desktop is only watched; a person drives only the real
+screen. Driving a worker's whole screen from anywhere is the [remote desktop](../../projects/remote-desktop/README.md),
+in progress. Every desktop reports `booting`, `ready` and `off`
 to the broker (`desktop.report`, in order), which keeps `Desktop` rows (with who drives each: `none`, `agent`, `you`)
 and posts `desktop.changed` on `fleet`.
 
 ```mermaid
 stateDiagram-v2
-  [*] --> Booting: a computer thread starts, an agent's first computer_* call, or desktop.open
+  [*] --> Booting: a computer thread starts, an agent's first computer_* call, or desktop.open of the real screen
   Booting --> Ready: sidecar "start" returns the screen size
   Ready --> Ready: computer_* actions, screenshots, live screen
-  Ready --> Driven: you take over
+  Ready --> Driven: you take control of the real screen
   Driven --> Ready: you hand back
   Ready --> TornDown: run ends
   TornDown --> [*]
@@ -58,16 +59,17 @@ stateDiagram-v2
   its run, and an idle session keeps its desktop until it closes, so a machine can briefly hold more desktops than
   that while sessions idle.
 - **Torn down** when the run ends for any reason: the thread is resolved, stopped, paused, moved to another machine,
-  fails, or sits idle 10 minutes after its last turn. The daemon closes the sidecar, which stops the live stream and
+  fails, or sits idle 10 minutes after its last turn. The daemon closes the sidecar, which stops sending frames and
   exits the Cua context (the container is removed).
 - **What survives.** Nothing inside the desktop. The harness works in the thread's folder on the host, and that
   folder is what a checkpoint carries to the next machine (a git bundle for a worktree, a tar for a plain folder;
   see [placement.md](placement.md#moves-and-checkpoints)). The next run gets a fresh desktop.
-- **Live screen and take over.** `screen.watch`, `screen.control` and `screen.input` take a `desktop` id (a `run`
-  still names its own). Watching starts a LiveKit VP8 screen-share track from the sidecar (10 fps, max width 1280,
-  room `screen-<run>` or `screen-sandbox-<machine>`) when the broker has LiveKit; otherwise, or if it fails, about 3
-  JPEG frames per second over the socket. `thumb: true` sends 320 px JPEG thumbnails once a second for lists instead.
-  Control makes you the driver: the agent's actions wait until you hand back. Input is `click`, `double`, `move`,
+- **Live screen.** `screen.watch`, `screen.control` and `screen.input` take a `desktop` id (a `run` still names its
+  own). Watching sends about 3 JPEG frames per second over the socket (max width 1280); `thumb: true` sends 320 px
+  JPEG thumbnails once a second for lists instead. An agent's desktop is only watched: `screen.control` and
+  `screen.input` on a `run:` desktop are refused (`forbidden`, reason `agent_desktop`), and the daemon drops a
+  person's input to any desktop but the real screen. On the real screen, control makes you the driver: the agent
+  lent it waits until you hand back. Input is `click`, `double`, `move`,
   `drag` (`to_x`, `to_y`), `type`, `paste`, `key` (a name such as esc, tab, enter, arrows, pageup, with held `mods`
   ctrl, option, cmd, shift) and `scroll`, with `button` left or right, through the broker socket. When the driving
   app reports `background: true` or disconnects, the broker hands back after 120 s (`-hand-back`) unless you take

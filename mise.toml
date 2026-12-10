@@ -23,7 +23,6 @@ buf = "1.75.0"
 golangci-lint = "2.15.0"
 sqlc = "1.31.1"
 "github:pressly/goose" = "3.30.1"
-"github:livekit/livekit" = { version = "1.13.11", os = ["linux"] }
 cargo-nextest = "0.9.152"
 actionlint = "1.7.12"
 "go:golang.org/x/vuln/cmd/govulncheck" = "1.10.0"

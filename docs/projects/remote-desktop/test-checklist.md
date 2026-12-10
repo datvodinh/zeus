@@ -9,13 +9,14 @@ One test run per item. Authoritative for test state. Designs and commands are in
 - [ ] T.2 P1.2, e2e:go and unit: `TestAgentDesktopRefusesControl` in `e2e/go/desktops`;
       `TestControlRefusedForAgentDesktops` in `project/desktops`. Result:
 - [ ] T.3 P1.2, property: `TestNoPersonDrivesAnAgentDesktop` in `project/desktops`. Result:
-- [ ] T.4 P1.2, e2e:go: `TestWatchingAnAgentIsFrames`. Result:
-- [ ] T.5 P1.2, e2e:go: `TestThreadCover`, unchanged. Result:
-- [ ] T.6 P1.3, e2e:go: `TestNoStandingSandbox`. Result:
-- [ ] T.7 P1.3, e2e:go: `TestAgentDesktopBootsAtFirstCall`, unchanged. Result:
-- [ ] T.8 P1.4, unit: `tests/test_methods.py`, `mise run //worker/sandbox:test`. Result:
+- [x] T.4 P1.2, e2e:go: `TestWatchingAnAgentIsFrames`. Result: pass 2026-12-11.
+- [x] T.5 P1.2, e2e:go: `TestThreadCover`, unchanged. Result: pass 2026-12-11.
+- [x] T.6 P1.3, e2e:go: `TestNoStandingSandbox`. Result: pass 2026-12-11.
+- [x] T.7 P1.3, e2e:go: `TestAgentDesktopBootsAtFirstCall`, unchanged. Result: pass 2026-12-11; it now also expects the `agent_desktop` refusal.
+- [x] T.8 P1.4, unit: `tests/test_methods.py`, `mise run //worker/sandbox:test`. Result: pass 2026-12-11, 126 tests.
 - [ ] T.9 P1.5, e2e:web and unit: `screen.spec.ts`, `ThreadScreen.test.tsx`. Result:
-- [ ] T.10 P1.6, e2e:apple: `DesktopTests.testWatchAnAgentDesktopWithNoControl`,
+- [ ] T.10 P1.6, e2e:apple: `LiveScreenTests.testTheLiveScreenIsFramesAndOnlyWatched`,
+      `DesktopTests.testOpenTheRealScreenControlItAndHandBack`,
       `gh workflow run apple.yml --ref main -f only=AppUITests/DesktopTests`. Result:
 - [ ] T.11 P1.7, e2e:go: `TestStackHasNoLiveKit` in `e2e/go/stack`. Result:
 - [ ] T.12 P1.8, docs: `mise run docs`; every lane's check from the plan's P1 row at the phase's last commit. Result:

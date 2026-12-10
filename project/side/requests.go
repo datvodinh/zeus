@@ -230,7 +230,7 @@ func (s *Side) request(ctx context.Context, who who.Identity, viewer desktops.Vi
 	case *pb.Request_ThreadSetInbound:
 		return nil, s.Sessions.SetInbound(ctx, p.ThreadSetInbound.Thread, p.ThreadSetInbound.Inbound, who.UserID)
 	case *pb.Request_ScreenWatch:
-		return s.Desktops.Watch(ctx, viewer, p.ScreenWatch)
+		return nil, s.Desktops.Watch(ctx, viewer, p.ScreenWatch)
 	case *pb.Request_ScreenControl:
 		return nil, s.Desktops.Control(ctx, viewer, p.ScreenControl)
 	case *pb.Request_ScreenInput:

@@ -308,7 +308,7 @@ final class MachinesTests: AppCase {
         tap("machine-card")
         tap("machine-details")
         tap("details-screen")
-        see(el("desktop-sandbox"), 30)
+        try await eventually("the computer's desktops", 30) { self.el("desktops-empty").exists || self.el("desktop-host").exists }
     }
 }
 

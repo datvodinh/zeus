@@ -33,7 +33,7 @@ only when it matters. Each row below is one thing a user notices, and where it s
 | **Work that runs without them** | Agents run commands, install, edit and reach the network without a card. Only a short list asks: capability writes, publishing, pushing to a default branch, paying, messaging people as them | Yes ([agents/approvals.md](agents/approvals.md#approvals-and-policy)) |
 | **One place for what needs them** | Every question from every project lands in one Inbox and in the chat it came from; answering it in one place answers it everywhere | Yes, on the broker and the apps |
 | **Any harness they already pay for** | Claude Code, Codex, OpenCode, Gemini CLI, Grok Build and a computer-use agent, each signed in once on its worker | Yes ([infrastructure/harnesses.md](infrastructure/harnesses.md#sign-ins-and-limits)) |
-| **Real computers, always on** | Agents run around the clock on the team's servers and desktops, and use their real apps, sign-ins and hardware. They can watch a computer-use run live without disturbing it, and take over its screen | Yes ([apps.md](apps.md#live-screens)) |
+| **Real computers, always on** | Agents run around the clock on the team's servers and desktops, and use their real apps, sign-ins and hardware. They can watch a computer-use run live without disturbing it, and drive a computer's real screen; a full remote desktop of a worker is coming | Yes ([apps.md](apps.md#live-screens)) |
 | **Their machines, their data** | Conversations, history and sign-ins stay on their own computers. A standby computer takes a project over when its own is off; a recovery phrase only they hold opens the backups | Yes ([infrastructure/README.md](infrastructure/README.md)) |
 | **Work that lands as pull requests** | Results show in the chat as a pull request number with its checks. The coordinator merges into the integration branch; they alone merge into the default branch, from any app | Yes ([infrastructure/git.md](infrastructure/git.md#pull-requests-and-changes)) |
 | **Work at night and on a timer** | Schedules run an agent or a script by cron, every N or once, and open a thread with what they did | Yes ([agents/schedules.md](agents/schedules.md#schedules)) |
@@ -116,8 +116,9 @@ flowchart LR
 
 ### Now and then
 
-- **Watch or take over a screen.** A computer-use run is watched live without input; Take over is a separate
-  action.
+- **Watch a screen, or drive a real one.** A computer-use run is watched live without input. A computer's real
+  screen can be driven once you turn it on; a full remote desktop of a worker is coming
+  ([remote desktop](../projects/remote-desktop/README.md)).
 - **Steer a thread.** Send it a message, pause it, resume it, or move it to another computer.
 - **Hand over what repeats.** Ask the coordinator for a schedule, or make one in the app.
 - **Look after the project's computer.** Move the coordinator to another computer, choose a standby, turn on backup,
