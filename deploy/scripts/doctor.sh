@@ -59,5 +59,17 @@ case "$public" in
     ;;
 esac
 
+# What a first run still needs (downloads, mail, the GitHub App, the owner's steps): the broker knows, so ask it.
+if report="$(docker compose exec -T broker /broker -cmd firstrun 2>&1)"; then
+  echo
+  echo "$report" | sed 's/^/  /'
+  echo
+else
+  case "$report" in
+    *"flag provided but not defined"*) warn "the broker's image is older than this checkout: mise run up, then doctor again" ;;
+    *) warn "the broker could not report the first run: $(echo "$report" | tail -n 1)" ;;
+  esac
+fi
+
 if [ $failed = 0 ]; then echo "doctor: all good, the apps open $(get BROKER_PUBLIC_URL)"; else echo "doctor: see FAIL above"; fi
 exit $failed

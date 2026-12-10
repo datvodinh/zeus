@@ -7,6 +7,8 @@ package store
 
 import (
 	"context"
+
+	"github.com/jackc/pgx/v5/pgtype"
 )
 
 const adoptUsers = `-- name: AdoptUsers :exec
@@ -39,6 +41,41 @@ func (q *Queries) CreateWorkspace(ctx context.Context, arg CreateWorkspaceParams
 		arg.SetupHash,
 	)
 	return err
+}
+
+const firstRun = `-- name: FirstRun :one
+SELECT
+  w.created_at AS started_at,
+  (SELECT min(u.created_at) FROM users u WHERE u.workspace_id = w.id)::timestamptz AS claimed_at,
+  (SELECT count(*) FROM passkeys p JOIN users u ON u.id = p.user_id WHERE u.workspace_id = w.id) AS passkeys,
+  (SELECT min(m.created_at) FROM machines m WHERE m.status = 'approved')::timestamptz AS paired_at,
+  coalesce((SELECT m.name FROM machines m WHERE m.status = 'approved' ORDER BY m.created_at, m.id LIMIT 1), '')::text AS paired_name,
+  (SELECT min(p.created_at) FROM projects p)::timestamptz AS project_at
+FROM workspaces w WHERE w.id = $1
+`
+
+type FirstRunRow struct {
+	StartedAt  pgtype.Timestamptz
+	ClaimedAt  pgtype.Timestamptz
+	Passkeys   int64
+	PairedAt   pgtype.Timestamptz
+	PairedName string
+	ProjectAt  pgtype.Timestamptz
+}
+
+// How far the first run of a workspace kept in the public schema got: when each step was first done, if it was.
+func (q *Queries) FirstRun(ctx context.Context, id string) (FirstRunRow, error) {
+	row := q.db.QueryRow(ctx, firstRun, id)
+	var i FirstRunRow
+	err := row.Scan(
+		&i.StartedAt,
+		&i.ClaimedAt,
+		&i.Passkeys,
+		&i.PairedAt,
+		&i.PairedName,
+		&i.ProjectAt,
+	)
+	return i, err
 }
 
 const getWorkspace = `-- name: GetWorkspace :one

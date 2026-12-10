@@ -39,7 +39,7 @@ config_roots = ["shared", "project", "broker", "worker/daemon", "apps/shared", "
 
 # The broker stack (compose.yaml, docs/product/infrastructure/run-a-broker.md). `mise run configure` is all a new computer needs.
 [tasks.configure]
-description = "Set up the broker stack and start it: .env, volumes/, OpenBao's seal key, then up and doctor (--host, --no-up, --yes)"
+description = "Set up the broker stack and start it: .env, volumes/, OpenBao's seal key, the daemon downloads, then up and doctor (--host, --no-up, --yes, --smtp)"
 run = "deploy/scripts/configure.sh"
 
 [tasks.up]
@@ -57,6 +57,10 @@ run = "docker compose logs -f --tail=200"
 [tasks.doctor]
 description = "Check the broker stack without changing it: tools, .env, volumes/, every service's health"
 run = "deploy/scripts/doctor.sh"
+
+[tasks.setup-link]
+description = "Print the link that claims the broker, while it has no owner (it never makes a new one)"
+run = "docker compose exec -T broker /broker -cmd setup-link"
 
 [tasks.clear-data]
 description = "Stop the broker stack and move volumes/ to volumes/_backups/, so the next start is a new broker (--yes)"

@@ -12,7 +12,8 @@ How a computer is paired with the broker and the daemon installed.
    $env:SETUP_CODE='CODE-CODE#fingerprint'; irm <public-url>/v1/install.ps1 | iex  # Windows
    ```
 
-2. The script downloads `daemon-<os>-<arch>[.exe]` from the broker's downloads folder into `~/.local/bin` (Windows:
+2. The script downloads `daemon-<os>-<arch>[.exe]` from the broker's downloads folder (the stack's `configure`
+   builds them; doctor says when the folder is empty) into `~/.local/bin` (Windows:
    `%LOCALAPPDATA%\daemon`), runs `daemon pair <daemon-url> <code>`, then starts `daemon run` in the background
    (`nohup`, log in `~/.local/state/daemon.log`; Windows: a hidden process). No admin rights are needed.
 3. The daemon pins the broker CA from the code's fingerprint, sends its public key and facts, proves the key, and

@@ -183,7 +183,8 @@ there is nothing to start here: pair a machine ([workers.md](workers.md)) that h
 
 ## First owner
 
-With no owner yet, the broker logs a setup link (`<public-url>/#setup=…`). Opening it claims the workspace. Anyone who
+With no owner yet, the broker logs a setup link (`<public-url>/#setup=…`), and `broker -cmd setup-link` (`mise run
+setup-link` in the stack) prints it again from the data folder. Opening it claims the workspace. Anyone who
 can read the log or the data folder can claim it, so keep both private and never share the link. Register a passkey
 right after: until you have one, turning on a real screen needs no step-up.
 
@@ -333,12 +334,17 @@ you also need its name pointing at this computer and ports 80 and 443 reachable 
 its certificate from Let's Encrypt over them).
 
 ```sh
-mise run configure            # asks how people reach it, writes .env and volumes/, starts the stack, runs doctor
-VERSION=1.0.0 mise run downloads   # the daemons machines install (optional until you pair one)
+mise run configure            # asks how people reach it, writes .env and volumes/, builds the daemon downloads,
+                              # starts the stack, runs doctor
 ```
 
-`configure` prints the owner's setup link at the end ([First owner](#first-owner)). It first asks how people will
-reach the broker:
+`configure` builds the daemon for each system a computer may run (`mise run downloads` at the stack's version, or
+`0.0.0-dev` for a `dev` stack) when the downloads folder has none, so the first install command works. It ends on
+doctor's first-run list: the broker's own settings a first run needs (the daemon downloads, mail, the GitHub App),
+then what is done and what is next (claim the broker with its setup link, a passkey, a computer, the GitHub App, a
+project), with the one command or link for the next step. `mise run setup-link` prints the claim link again while
+the broker has no owner and refuses once it has one; it never makes a new one ([First owner](#first-owner)). It first
+asks how people will reach the broker:
 
 - **This computer only:** `http://localhost:8080`, with LiveKit for live screens. Nothing else can reach it: no
   phone, no other computer, no native app, and passkeys only on this computer.
@@ -354,7 +360,8 @@ is missing, so it never changes a secret it already wrote. After that:
 | `mise run up` | Build and start the stack, and wait until it is healthy (also the upgrade: pull the checkout, then this). Only a service whose image changed starts again, so a change to the web app alone leaves the broker running |
 | `mise run down` | Stop it; `volumes/` stays |
 | `mise run logs [service]` | Follow the logs |
-| `mise run doctor` | Check it without changing anything: tools, `.env`, the seal key, every service's health, the broker's |
+| `mise run doctor` | Check it without changing anything: tools, `.env`, the seal key, every service's health, the broker's, then the first-run list (`broker -cmd firstrun`) |
+| `mise run setup-link` | The link that claims the broker, while it has no owner |
 | `mise run clear-data` | Start over: stop it and move `volumes/` to `volumes/_backups/<time>/` (nothing is deleted) |
 
 `.env` is ignored by git and only `configure` writes it from `.env.example`. It holds the host name and what follows
@@ -386,7 +393,12 @@ Settings in `.env`:
 - **Your own S3.** Set `S3_ENDPOINT`, `S3_BUCKET`, `S3_ACCESS_KEY`, `S3_SECRET_KEY` (and `S3_REGION` if it has
   one) before the first `configure`, which then leaves SeaweedFS out of `COMPOSE_PROFILES`. Later, stop the stack
   and copy the bucket over yourself: the broker moves blobs from disk to a bucket, not from one bucket to another.
-- **The broker's secrets** (GitHub, SMTP, LiveKit, Apple) go in OpenBao, not `.env`:
+- **Mail.** `mise run configure --smtp [--mail-from <address>]` asks for the SMTP URL without showing it (or reads
+  `SMTP_URL`), puts `BROKER_SMTP_URL` and `BROKER_MAIL_FROM` into OpenBao and restarts the broker. Until mail is set,
+  sign-in codes are written to `volumes/broker/data/mail-outbox.jsonl`, and doctor says so.
+- **The broker's secrets** (GitHub, SMTP, LiveKit, Apple) go in OpenBao, not `.env`. `deploy/scripts/secret.sh
+  KEY=value …` fills keys of `secret/broker` that have no value yet and restarts the broker, with the root token
+  from `volumes/openbao/init/init.json` or `BAO_TOKEN`; to change a value,
   `docker compose exec -e BAO_TOKEN=<root token> openbao bao kv patch secret/broker BROKER_SMTP_URL=…`, then
   `docker compose restart openbao-agent broker` (the Agent writes the file again, the broker reads it). Key files
   go in `volumes/broker/secrets/` and are named as `/secrets/<file>` (`BROKER_GITHUB_APP_KEY_FILE=/secrets/github-app.pem`).

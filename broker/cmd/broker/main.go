@@ -102,6 +102,7 @@ func main() {
 	cfg.APNsTeamID = os.Getenv("BROKER_APNS_TEAM_ID")
 	cfg.APNsURL = os.Getenv("BROKER_APNS_URL")
 	version := flag.Bool("version", false, "print the version")
+	command := flag.String("cmd", "", "run one operator command (setup-link, firstrun) and exit; a broker that does not know this flag exits too")
 	flag.Parse()
 	if *version {
 		fmt.Println("broker", common.Version)
@@ -130,6 +131,25 @@ func main() {
 	logger := slog.New(slog.NewTextHandler(os.Stderr, &slog.HandlerOptions{Level: slog.LevelInfo}))
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
+	cmd := flag.Arg(0)
+	if *command != "" {
+		cmd = *command
+	}
+	if cmd == "setup-link" || cmd == "firstrun" {
+		// The operator's first run: the claim link again, and how far the first run got (doctor prints it).
+		run := workspaces.FirstRun
+		if cmd == "setup-link" {
+			run = workspaces.SetupLink
+		}
+		out, err := run(ctx, cfg)
+		stop()
+		if err != nil {
+			fmt.Fprintln(os.Stderr, "broker:", err)
+			os.Exit(1)
+		}
+		fmt.Print(strings.TrimSuffix(out, "\n") + "\n")
+		return
+	}
 	if flag.Arg(0) == "workspace" && flag.Arg(1) == "add" {
 		// The operator makes a workspace: the link it prints claims it, once.
 		link, err := workspaces.Add(ctx, cfg, flag.Arg(2))
@@ -140,6 +160,16 @@ func main() {
 		}
 		fmt.Println(link)
 		return
+	}
+	if cmd != "" || flag.NArg() > 0 {
+		// A command this broker does not know must not start a second broker beside the running one.
+		name := *command
+		if name == "" {
+			name = strings.Join(flag.Args(), " ")
+		}
+		fmt.Fprintf(os.Stderr, "broker: unknown command %q (health, workspace add, setup-link, firstrun)\n", name)
+		stop()
+		os.Exit(2)
 	}
 	s, err := workspaces.New(ctx, cfg, logger)
 	if err != nil {

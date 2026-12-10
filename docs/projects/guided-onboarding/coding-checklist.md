@@ -14,20 +14,26 @@ with its date and a note on what was done, or why its shape changed.
 - [ ] S1 GitHub App manifest flow on a localhost and a domain broker (before P5).
 - [ ] S2 Passkey claim on each browser and the iPhone app (before P2).
 - [ ] S3 The first run after the claim walked on a fresh local stack, desktop and phone width (before P2).
-- [ ] S4 Daemon downloads fetched from the release by `configure` (before P1).
+- [x] S4 Daemon downloads fetched from the release by `configure` (before P1). 2026-12-10: disproved, no release exists; `configure` builds them (plan.md, Spikes).
 
 ## P1: the operator's first run
 
 Pull request:
 
-- [ ] P1.1 `configure` gets the daemon downloads for the stack's version (from the release, or `mise run downloads`
-      when goreleaser is there); a stack without them says what to run. Tests: T.1.
-- [ ] P1.2 `broker firstrun`: claimed, passkeys, computers, GitHub App, projects, and the local counters (D8). Tests: T.5.
-- [ ] P1.3 The first-run list at the end of `configure` and in doctor, with the mail, downloads and GitHub App
-      checks. Tests: T.2.
-- [ ] P1.4 `mise run setup-link`, refused once claimed. Tests: T.3.
-- [ ] P1.5 `configure --smtp`, filling only empty values. Tests: T.4.
-- [ ] P1.6 Docs: `run-a-broker.md` (The stack, On a server), `onboarding.md`. Tests: T.6.
+- [x] P1.1 `configure` gets the daemon downloads for the stack's version (from the release, or `mise run downloads`
+      when goreleaser is there); a stack without them says what to run. Tests: T.1. 2026-12-10: built with
+      `mise run downloads` at `BROKER_VERSION` or `0.0.0-dev`; on failure it says the command.
+- [x] P1.2 `broker firstrun`: claimed, passkeys, computers, GitHub App, projects, and the local counters (D8). Tests: T.5.
+      2026-12-10: times come from the records' `created_at` (no counters of their own, no migration). `-cmd`, and an
+      unknown command exits instead of starting a broker (found on an older image).
+- [x] P1.3 The first-run list at the end of `configure` and in doctor, with the mail, downloads and GitHub App
+      checks. Tests: T.2. 2026-12-10: doctor prints `broker -cmd firstrun`; `configure` ends on doctor and, on a
+      domain, the two server steps.
+- [x] P1.4 `mise run setup-link`, refused once claimed. Tests: T.3. 2026-12-10.
+- [x] P1.5 `configure --smtp`, filling only empty values. Tests: T.4. 2026-12-10: `deploy/scripts/secret.sh` fills
+      `secret/broker` keys with no value; the URL is asked without echo or read from `SMTP_URL`, passed on stdin.
+- [x] P1.6 Docs: `run-a-broker.md` (The stack, On a server), `onboarding.md`. Tests: T.6. 2026-12-10, also
+      `deploy/AGENTS.md`.
 
 ## P2: claiming and the passkey
 

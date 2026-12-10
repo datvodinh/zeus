@@ -2,11 +2,11 @@
 
 One test run per item. Authoritative for test state. Commands are in [plan.md](plan.md#test-design).
 
-- [ ] T.1 P1.1, e2e:go: `configure` leaves downloads `install.sh` can fetch. `TestConfigureLeavesDaemonDownloads`. Result:
-- [ ] T.2 P1.3, e2e:go: doctor's first-run list and its warnings. `TestDoctorFirstRunList`. Result:
-- [ ] T.3 P1.4, e2e:go: `setup-link` only while unclaimed, no new token. `TestSetupLinkOnlyWhileUnclaimed`. Result:
-- [ ] T.4 P1.5, e2e:go: `configure --smtp` fills only empty values. `TestConfigureSMTPFillsOnlyEmpty`. Result:
-- [ ] T.5 P1.2, e2e:go: `broker firstrun` reports and sends nothing out. `TestFirstRunReport`. Result:
+- [ ] T.1 P1.1, real run: `configure` on an empty downloads folder builds the six daemon builds; `install.sh` gets 200. Result: the build step run alone, 2026-12-10: six builds in 10 s; the full `configure` run waits for the stack restart the owner confirms.
+- [ ] T.2 P1.3, real run: doctor's first-run list; an older broker image is reported, not started. Result: 2026-12-10 on the local stack's older image: "the broker's image is older than this checkout: mise run up" (it had started a second broker before `-cmd`, fixed); the list itself waits for the restart.
+- [x] T.3 P1.4, e2e:go: `setup-link` only while unclaimed, no new token. `TestSetupLinkOnlyWhileUnclaimed`, `TestSetupLinkMakesNoToken`, `TestUnknownCommandStartsNoBroker`. Result: 2026-12-10, pass.
+- [ ] T.4 P1.5, real run: `configure --smtp` fills only empty values, twice. Result: waits for a stack the owner lets this run on.
+- [x] T.5 P1.2, e2e:go and unit: `broker firstrun`. `TestFirstRunReport`, `TestFirstRunReportNoPasskey`; `firstrun_test.go`. Result: 2026-12-10, pass.
 - [ ] T.6 P1, `mise run //broker:check`, `mise run lint`, `mise run docs`. Result:
 - [ ] T.7 P2.1, e2e:go: passkey claim with the token; refused without it or once claimed. `TestPasskeyClaim`,
       `TestPasskeyClaimRefusedWithoutToken`. Result:

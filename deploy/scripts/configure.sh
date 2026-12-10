@@ -1,10 +1,11 @@
 #!/bin/sh
 # Sets up the broker stack on this computer and starts it: .env, volumes/, OpenBao's seal key, then up and doctor.
-# Safe to run again: it only fills what is missing. Flags: --mode local|domain, --host, --email, --no-up, --yes.
+# Safe to run again: it only fills what is missing. Flags: --mode local|domain, --host, --email, --no-up, --yes,
+# --smtp (asks for the URL, or reads $SMTP_URL) and --mail-from.
 set -eu
 cd "$(dirname "$0")/../.."
 
-mode="" host="" email="" up=1 ask=1
+mode="" host="" email="" up=1 ask=1 smtp=0 mail_from=""
 while [ $# -gt 0 ]; do
   case "$1" in
     --mode) mode="$2" && shift ;;
@@ -12,7 +13,9 @@ while [ $# -gt 0 ]; do
     --email) email="$2" && shift ;;
     --no-up) up=0 ;;
     --yes) ask=0 ;;
-    *) echo "configure: unknown flag $1 (--mode local|domain, --host, --email, --no-up, --yes)" >&2 && exit 2 ;;
+    --smtp) smtp=1 ;;
+    --mail-from) mail_from="$2" && shift ;;
+    *) echo "configure: unknown flag $1 (--mode local|domain, --host, --email, --no-up, --yes, --smtp, --mail-from)" >&2 && exit 2 ;;
   esac
   shift
 done
@@ -134,13 +137,37 @@ if [ $up = 0 ]; then
   exit 0
 fi
 
+# A computer cannot install the daemon until its builds are in the downloads folder, so make them now.
+if ! ls volumes/broker/downloads/daemon-* >/dev/null 2>&1; then
+  version="$(get BROKER_VERSION)" && [ -n "$version" ] && [ "$version" != dev ] || version=0.0.0-dev
+  say "building the daemon for each computer's system (v$version; a few minutes the first time)"
+  VERSION="$version" mise run downloads >/dev/null 2>&1 ||
+    say "could not build the daemon downloads; computers cannot pair until: VERSION=$version mise run downloads"
+fi
+
 say "building and starting the stack (the first build takes a few minutes)"
 docker compose up -d --build --wait
-deploy/scripts/doctor.sh || true
 
-link="$(docker compose logs broker 2>/dev/null | sed -n 's/.*no owner yet.*url="*\([^" ]*\).*/\1/p' | tail -n 1)"
-if [ -n "$link" ]; then
-  say "claim the workspace: open $link"
-else
-  say "the broker is up at $(get BROKER_PUBLIC_URL)"
+if [ $smtp = 1 ]; then
+  url="${SMTP_URL:-}"
+  if [ -z "$url" ] && [ $ask = 1 ]; then
+    printf 'SMTP URL (smtp://user:password@host:587; not shown): '
+    stty -echo 2>/dev/null || true
+    read -r url
+    stty echo 2>/dev/null || true
+    echo
+  fi
+  [ -n "$url" ] || die "--smtp needs the URL: answer the question, or set SMTP_URL"
+  [ -n "$mail_from" ] || mail_from="noreply@$host"
+  deploy/scripts/secret.sh "BROKER_SMTP_URL=$url" "BROKER_MAIL_FROM=$mail_from"
 fi
+
+deploy/scripts/doctor.sh || true
+if [ "$host" != localhost ]; then
+  echo
+  echo "On a server, before you leave it:"
+  echo "  - Copy volumes/openbao/seal/unseal.key somewhere off this computer."
+  echo "  - Move volumes/openbao/init/init.json off this computer (put it back to change the broker's secrets)."
+fi
+echo
+echo "The same list, any time: mise run doctor"

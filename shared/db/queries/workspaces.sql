@@ -20,3 +20,14 @@ UPDATE users SET workspace_id = $1 WHERE workspace_id = '';
 
 -- name: WorkspaceOwner :one
 SELECT id FROM users WHERE workspace_id = $1 ORDER BY created_at, id LIMIT 1;
+
+-- name: FirstRun :one
+-- How far the first run of a workspace kept in the public schema got: when each step was first done, if it was.
+SELECT
+  w.created_at AS started_at,
+  (SELECT min(u.created_at) FROM users u WHERE u.workspace_id = w.id)::timestamptz AS claimed_at,
+  (SELECT count(*) FROM passkeys p JOIN users u ON u.id = p.user_id WHERE u.workspace_id = w.id) AS passkeys,
+  (SELECT min(m.created_at) FROM machines m WHERE m.status = 'approved')::timestamptz AS paired_at,
+  coalesce((SELECT m.name FROM machines m WHERE m.status = 'approved' ORDER BY m.created_at, m.id LIMIT 1), '')::text AS paired_name,
+  (SELECT min(p.created_at) FROM projects p)::timestamptz AS project_at
+FROM workspaces w WHERE w.id = $1;

@@ -7,14 +7,15 @@ everything under `volumes/`; `docs/product/infrastructure/run-a-broker.md` expla
 | --- | --- |
 | `compose/` | One file a service, included by the root `compose.yaml`: the web app's web server, Postgres, OpenBao (server, init, Agent), SeaweedFS (profile `seaweedfs`), LiveKit in dev mode (profile `livekit`); `https.yaml` (added by `COMPOSE_FILE` for a domain) has the broker serve HTTPS itself on ports 80 and 443, its certificate from Let's Encrypt |
 | `openbao/` | OpenBao's server and Agent config and `bootstrap.sh`; `e2e/compose.yaml` uses them too |
-| `scripts/` | `configure.sh` (writes `.env`, `volumes/` and the seal key, then starts the stack), `doctor.sh`, `clear-data.sh` |
+| `scripts/` | `configure.sh` (writes `.env`, `volumes/` and the seal key, builds the daemon downloads, then starts the stack; `--smtp`), `doctor.sh` (ends on the broker's first-run list), `secret.sh` (fills the broker's secrets in OpenBao), `clear-data.sh` |
 | `docker/` | `broker.Dockerfile` (the broker's image: the Go binary alone) and `web.Dockerfile` (the web app's: the build behind nginx). Build context is the repo root; each has its own `.dockerignore` |
 | `web/nginx.conf` | How the web app's files are served: compressed once, hashed files cached for good, every app path falls back to the page |
 
 ```sh
 mise run configure     # once on a new computer, and again whenever: it only fills what is missing
 mise run up            # build and start; down, logs [service], doctor
-mise run downloads     # the daemons machines download
+mise run downloads     # the daemons machines download (configure builds them when the folder is empty)
+mise run setup-link    # the link that claims the broker, while it has no owner
 mise run clear-data    # start over: volumes/ moves to volumes/_backups/
 ```
 
