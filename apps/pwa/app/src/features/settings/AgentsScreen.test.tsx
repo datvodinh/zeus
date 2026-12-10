@@ -34,6 +34,7 @@ function show(
     client?: FakeClient;
     agents?: AgentInit[];
     hosts?: { harness: string; model?: string; noLogin?: boolean }[];
+    wide?: boolean;
   } = {},
 ) {
   let agents = opts.agents ?? [
@@ -70,7 +71,7 @@ function show(
       <AgentsScreen {...props} />
       <Toasts />
     </>,
-    { client },
+    { client, wide: opts.wide },
   );
   return client;
 }
@@ -209,6 +210,15 @@ describe("the coordinator's hosts", () => {
 });
 
 describe("an agent's page", () => {
+  test.each([
+    ["wide", true],
+    ["phone", false],
+  ])("has one way back to Agents, on the toolbar (%s)", async (_, wide) => {
+    show({ id: "a1" }, { wide });
+    await screen.findByTestId("agent-name");
+    expect(screen.getAllByRole("button", { name: "Agents" })).toHaveLength(1);
+  });
+
   test("shows its setup, where it is signed in, where it runs and its subscription's usage", async () => {
     show({ id: "a1" });
     expect((await screen.findByTestId("agent-name")).textContent).toBe("Claude Code");

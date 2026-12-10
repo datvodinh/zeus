@@ -1,6 +1,5 @@
 import type { Settings } from "@app/protocol";
 import { useState } from "react";
-import { Back } from "../../../components/chrome/Back.tsx";
 import { Grp } from "../../../components/form/Grp.tsx";
 import { MCell } from "../../../components/form/MCell.tsx";
 import { useLoad } from "../../../hooks/useClient.ts";
@@ -27,9 +26,6 @@ export function Agents({ s, id, reload }: { s: Settings; id?: string; reload: ()
     return (
       <>
         <div className="row" style={{ gap: 10, alignItems: "center" }}>
-          <span className="wide-only">
-            <Back to="/machines/agents" label="Agents" />
-          </span>
           <b style={{ fontSize: 15 }} data-testid="agent-name">
             {harnessName[sel.harness] ?? sel.harness}
           </b>
