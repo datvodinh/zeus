@@ -1,6 +1,6 @@
 # Git host adapter
 
-> Status, 2026-12-10: Designing. Findings and the design written; 8 questions wait for the owner; nothing built.
+> Status, 2026-12-10: Designed. Findings and the design written; all 8 questions answered; the spike on GitLab's OAuth tokens and the plan come next; nothing built.
 > Scope: shared (`seam`), project (`forge`, `state`), broker (`pkg/github`, a new `pkg/gitlab`, wiring), the apps'
 > link parsing; a contract change (repository host, commit links, the credential kind); one migration (the
 > credential kind).
@@ -42,7 +42,7 @@ Evidence at `ae8a8f82`.
 | H9 | The daemon's side is already host-neutral: the git credential helper asks for host, protocol and path, and gets a username and a token | `project/forge/forge.go:124-157`; `proto/protocol/v1/logins.proto:182-188` | Workers need no change beyond the username each host expects (`x-access-token` on GitHub) |
 | H10 | Pull requests are polled, not pushed by webhooks | `broker/cmd/broker/main.go:66-67` (`-pull-poll`, `-pull-idle`) | No webhook receiver to port |
 | H11 | `.zeus/` is committed with GitHub's Git Data API, so it works wherever the project side runs, with no clone | `docs/product/architecture.md`, Storage; `seam.Repo.Commit` | Needs a GitLab equivalent; GitLab's Commits API takes several file actions in one commit |
-| H12 | GitLab has no counterpart to an installation token. A project access token expires on a date (the next day at the soonest), can be revoked by API, and lasts at most a year; a CI job token exists only inside a pipeline | GitLab's [project access tokens API](https://docs.gitlab.com/ee/api/project_access_tokens.html), [token TTL issue](https://gitlab.com/gitlab-org/gitlab/-/issues/335535); not yet tried here | Short-lived tokens on GitLab are minted and revoked by the broker, not expired by the host (Design, Tokens) |
+| H12 | GitLab has no counterpart to an installation token. A project access token expires on a date (the next day at the soonest), can be revoked by API, and lasts at most a year; a CI job token exists only inside a pipeline | GitLab's [project access tokens API](https://docs.gitlab.com/ee/api/project_access_tokens.html), [token TTL issue](https://gitlab.com/gitlab-org/gitlab/-/issues/335535); not yet tried here | GitLab's project access tokens do not fit; an OAuth application's two-hour tokens do, narrowed by the broker (D3, Design, Tokens) |
 | H13 | Words on the wire and in the database say GitHub: `PullRequest` "as GitHub last said", checks `unknown` "GitHub did not let the broker read them", `Project.repository` "the project's one GitHub repository", `-pull-poll` "ask GitHub" | `proto/protocol/v1/git.proto:9,20,32`; `common.proto:82`; `shared/db/migrations/00023_pull_requests.sql:2` | Comments and help text change; the shapes mostly do not |
 
 ## What stays
@@ -118,6 +118,7 @@ type Links interface {
 ```
 
 `Repo` keeps the methods of today's `seam.Repo` (H1). A GitLab merge request is a `Pull`; its `iid` is the number.
+The product calls it a pull request on every host (D6).
 
 ### Errors are typed
 
@@ -146,23 +147,36 @@ several segments. How the host is carried on the wire is D2.
 
 ### Tokens
 
-| | GitHub | GitLab |
+| | GitHub | GitLab (D3: an OAuth application) |
 | --- | --- | --- |
-| What the broker holds | The App's private key (today) | A group access token for a bot member, Maintainer, in the vault (D3) |
-| Token for a run's write | Installation token for the task's repositories, about an hour | A project access token per repository, `write_repository` and `api`, expiring the next day, **revoked by the broker when the run ends** or its lease expires |
-| Token for checks | Installation token with checks and statuses read only | A project access token with `read_api`, cached a day and revoked at expiry |
-| Username for git | `x-access-token` | The token's bot user name |
-| Fallback with nothing set up | The workspace's own token (`github_token` today) | The workspace's own personal token |
+| What the broker holds | The App's private key (today) | The OAuth application's ID and secret, the broker's. Each workspace authorizes it once, and its refresh token is kept in that workspace's vault |
+| Whose access a token carries | The App's installation, narrowed to the task's repositories | The account that authorized it, on every project that account can reach |
+| Token for a run's write | Installation token for the task's repositories, about an hour | The workspace's access token, `write_repository` and `api`, which GitLab expires after two hours; refreshed by the broker, which keeps the newest refresh token (each use replaces it) |
+| Token for checks | Installation token with checks and statuses read only | Read on the control side with the same token; never handed to a run |
+| Username for git | `x-access-token` | `oauth2` |
+| Fallback with nothing set up | The workspace's own token (`git_host_token`, D8) | The workspace's own personal token (`git_host_token`) |
 
-GitLab tokens cannot be made to expire in an hour (H12). The broker makes up for it: it records every token it
-mints as a lease, revokes it when the run ends, and a sweep revokes any it missed. Every mint and revoke is audited
-with the host, the repository and the run.
+An OAuth token cannot be narrowed to some repositories: it can do whatever its account can. So on GitLab the
+narrowing is the broker's, and the account is chosen for it:
+
+- **The credential helper hands a token out only for a run's task repositories** (`taskRepos`, as today), and
+  audits each one with the host, the repository and the run. A run that reaches another repository gets nothing.
+- **A workspace should authorize with a service account** that is a member of the project's groups only, not with
+  a person's own account. Setup says so; a person's account works, with that person's reach.
+- **Commits and merge requests made through the API show that account** as their author.
+
+Because each workspace authorizes with its own account, a GitLab token never gives a workspace more than its own
+account has, and the gate below has nothing to check on GitLab.
+
+Spike before the plan: GitLab.com and a self-managed GitLab expire access tokens at two hours and rotate the
+refresh token on use; git over HTTPS accepts `oauth2` and the token; a service account can authorize an OAuth
+application.
 
 ### The workspace gate, for every host
 
 `Gate` (H8) moves above the adapters: a workspace that is not the operator's gets a token from the broker's
-credential only for a repository its own connection to that host can push to, proved for ten minutes. Same rule,
-any host.
+credential only for a repository its own connection to that host can push to, proved for ten minutes. On GitHub it
+works as today. On GitLab every workspace authorizes with its own account (Tokens), so the gate always passes.
 
 ### Links reach the apps whole
 
@@ -177,9 +191,10 @@ Both map onto `passed | failed | running | none | unknown`.
 
 ### Configuration
 
-GitHub keeps `BROKER_GITHUB_*`. GitLab adds `BROKER_GITLAB_URL` (default `https://gitlab.com`) and its token, read
-from OpenBao or a file like the App key. `mise run doctor` checks each host it is set up for: it reaches the API,
-and the credential has the scopes it needs.
+One host a broker (D4). GitHub keeps `BROKER_GITHUB_*`. GitLab adds `BROKER_GITLAB_URL` (default
+`https://gitlab.com`) and the OAuth application's `BROKER_GITLAB_CLIENT_ID` and secret, the secret read from OpenBao
+or a file like the App key. `mise run doctor` checks the host it is set up for: it reaches the API, and the
+application asks for the scopes it needs.
 
 ### Testing
 
@@ -191,14 +206,14 @@ the suite against real GitHub and GitLab.com when their tokens are set.
 
 | # | Question | Options | Recommendation | Confidence and basis | Answer | Answered by, date |
 | --- | --- | --- | --- | --- | --- | --- |
-| D1 | Which hosts in this project? | GitHub only behind the adapter; GitHub and GitLab; also Gitea/Forgejo or Bitbucket | GitHub and GitLab, both cloud and self-managed. A second real adapter is what proves the interface; others later | 80%: GitLab is the common enterprise alternative; changes if a first customer uses another | | |
-| D2 | How does a project name its host? | A `repository_host` field beside `repository`, empty meaning the broker's default host; or one string `host/path` | A separate field. Old projects and every `pr:owner/name#N` key stay as they are | 65%: smaller migration; changes if one workspace must use two hosts often, where one string is simpler | | |
-| D3 | GitLab: what does the broker hold? | A group access token for a bot; an OAuth application acting as a user; personal tokens only | A group access token, minting and revoking project tokens per run | 55%: matches the App's shape and least privilege; **needs a spike**: whether a group token may mint project tokens, and whether GitLab.com needs Premium for them | | |
-| D4 | Can one workspace use several hosts at once? | One host a workspace; several, chosen per project | One host a broker in the first build; the interface allows several | 60%: a team usually has one host; changes if an enterprise migrating between hosts is a target | | |
-| D5 | The state writer on GitLab: API commit or git? | GitLab's Commits API through the adapter; a commit from the coordinator's clone | The API, through the adapter: the same design as GitHub, and no clone needed | 75%: GitLab's API takes several file actions in one commit; changes if its reported 100-file limit or a lack of atomicity bites | | |
-| D6 | What does the app call it on GitLab? | "Pull request" everywhere; "merge request" on a GitLab project | "Merge request" on a GitLab project: the words its users know. A string from the host kind | 50%: product shape, the owner's call | | |
-| D7 | Is "Continue with GitLab" sign-in in this project? | Yes; no, a later auth change | No. Sign-in is identity; an enterprise more likely signs in with its own SSO | 70%: SSO is the enterprise ask; changes if GitLab-only teams need it to start | | |
-| D8 | The credential kind `github_token` | Rename to `git_host_token` with a host; keep it and add `gitlab_token` | Rename, with a migration and the host as a field | 70%: one kind a host would grow with every adapter | | |
+| D1 | Which hosts in this project? | GitHub only behind the adapter; GitHub and GitLab; also Gitea/Forgejo or Bitbucket | GitHub and GitLab, both cloud and self-managed. A second real adapter is what proves the interface; others later | 80%: GitLab is the common enterprise alternative; changes if a first customer uses another | GitHub and GitLab, cloud and self-managed | Owner, 2026-12-10 |
+| D2 | How does a project name its host? | A `repository_host` field beside `repository`, empty meaning the broker's default host; or one string `host/path` | A separate field. Old projects and every `pr:owner/name#N` key stay as they are | 65%: smaller migration; changes if one workspace must use two hosts often, where one string is simpler | A separate `repository_host` field; empty is the broker's default host | Owner, 2026-12-10 |
+| D3 | GitLab: what does the broker hold? | A group access token for a bot; an OAuth application acting as a user; personal tokens only | A group access token, minting and revoking project tokens per run | 55%: matches the App's shape and least privilege; **needs a spike**: whether a group token may mint project tokens, and whether GitLab.com needs Premium for them | An OAuth application: tokens act as the person who authorized it and expire in two hours; the broker narrows them to a run's repositories (Design, Tokens) | Owner, 2026-12-10 |
+| D4 | Can one workspace use several hosts at once? | One host a workspace; several, chosen per project | One host a broker in the first build; the interface allows several | 60%: a team usually has one host; changes if an enterprise migrating between hosts is a target | One host a broker in the first build; the interface allows several | Owner, 2026-12-10 |
+| D5 | The state writer on GitLab: API commit or git? | GitLab's Commits API through the adapter; a commit from the coordinator's clone | The API, through the adapter: the same design as GitHub, and no clone needed | 75%: GitLab's API takes several file actions in one commit; changes if its reported 100-file limit or a lack of atomicity bites | GitLab's Commits API, through the adapter | Owner, 2026-12-10 |
+| D6 | What does the app call it on GitLab? | "Pull request" everywhere; "merge request" on a GitLab project | "Merge request" on a GitLab project: the words its users know. A string from the host kind | 50%: product shape, the owner's call | "Pull request" on every host: one product word | Owner, 2026-12-10 |
+| D7 | Is "Continue with GitLab" sign-in in this project? | Yes; no, a later auth change | No. Sign-in is identity; an enterprise more likely signs in with its own SSO | 70%: SSO is the enterprise ask; changes if GitLab-only teams need it to start | No: sign-in stays out of this project | Owner, 2026-12-10 |
+| D8 | The credential kind `github_token` | Rename to `git_host_token` with a host; keep it and add `gitlab_token` | Rename, with a migration and the host as a field | 70%: one kind a host would grow with every adapter | Rename to `git_host_token`, with the host as a field and a migration | Owner, 2026-12-10 |
 
 ## Out of scope
 
