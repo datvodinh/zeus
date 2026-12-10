@@ -108,12 +108,25 @@ Pull request:
 
 Pull request:
 
-- [ ] P4.1 `features/getting-started` on web: five items, ticked as they happen, at the top of the sidebar until done
-      or dismissed (D4). Tests: T.20.
-- [ ] P4.2 Skip on Pair leads to Getting started; New Project names the missing host and repository and offers the
-      step (A3). Tests: T.21.
-- [ ] P4.3 Apple: Getting started heads the Inbox; the Mac runs onboarding (A5). Tests: T.22.
-- [ ] P4.4 Docs: `apps.md`, `interaction-contract.md` section 6. Tests: T.23, T.24.
+- [x] P4.1 `features/getting-started` on web: five items, ticked as they happen, at the top of the sidebar until done
+      or dismissed (D4). Tests: T.20. 2026-12-11 (a85dc88a): also at the head of Projects under 700 wide. No wire: the
+      items read the auth state's `passkeys`, an approved computer in the fleet view, `repository.list`'s `app` (asked
+      again when the socket comes back, as after the broker's restart) and the projects. Shape changed: dismissal and
+      "seen complete" are kept in the browser (`localStorage` `gettingStarted`), since `Settings` is a typed message
+      with no field for it and one would be a contract change; `gaps.md` row.
+- [x] P4.2 Skip on Pair leads to Getting started; New Project names the missing host and repository and offers the
+      step (A3). Tests: T.21. 2026-12-11 (a85dc88a): Skip on Pair, and a new Skip on onboarding's New Project, set
+      `onboarded` and open the app. The Coordinator row says "No computer yet…" or that none can run a coordinator, with
+      Pair a Computer; the Repository group gives `mise run configure --github-app` with Copy (`CommandBox`). Same
+      words on Apple.
+- [ ] P4.3 Apple: Getting started heads the Inbox; the Mac runs onboarding (A5). Tests: T.22. 2026-12-11 (a85dc88a):
+      written, not built: `Features/GettingStarted/GettingStarted.swift` in `InboxScreen`, `OnboardingFlow` before
+      `MacRoot` in `Root.swift`, `MacStepNav` for Back and Skip on the Mac's pinned pages, Skip finishing onboarding;
+      the test launch clears `gettingStarted`. This Mac has only the command line tools: swift format and `swiftc
+      -parse` pass, SwiftLint needs Xcode. Ticked when T.22 runs.
+- [x] P4.4 Docs: `apps.md`, `interaction-contract.md` section 6. Tests: T.23, T.24. 2026-12-11 (a85dc88a): contract
+      v1.64; `gaps.md` gains the per-device dismissal row (it had no Mac onboarding row to close). `mise run docs` 164
+      pages, 0 problems.
 
 ## P5: the GitHub App from configure
 

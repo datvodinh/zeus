@@ -42,11 +42,23 @@ One test run per item. Authoritative for test state. Commands are in [plan.md](p
       `mise run check` not green for reasons outside P3 (`pkg/auth` and `RecoverScreen.tsx` in flight, the `worker/daemon`
       comments lint, `TestAnEmailCodeExpires`); P3's own lanes pass: `//apps/pwa:check` (app 1599), `//apps/shared:check`,
       golangci-lint, `mise run structure`, `mise run docs`.
-- [ ] T.20 P4.1, e2e:web: Getting started. `getting-started.spec.ts`. Result:
-- [ ] T.21 P4.2, e2e:web: Skip leads to Getting started; New Project names what is missing. `onboarding.spec.ts`. Result:
-- [ ] T.22 P4.3, e2e:apple: the Inbox list; the Mac's onboarding. `OnboardingTests`. Result:
-- [ ] T.23 P4, `mise run check`. Result:
-- [ ] T.24 P4, e2e:web for onboarding and machines in full: `pnpm --filter e2e-web e2e onboarding.spec.ts machines`. Result:
+- [x] T.20 P4.1, e2e:web: Getting started. `getting-started.spec.ts`. Result: 2026-12-11 pass, 3 of 3 (the five
+      items ticking live, dismissed and gone after a reload; ticked once then gone; the phone's Projects); Vitest
+      `items.test.ts` and `GettingStarted.test.tsx` 12 of 12 (a85dc88a).
+- [x] T.21 P4.2, e2e:web: Skip leads to Getting started; New Project names what is missing. `onboarding.spec.ts`. Result:
+      2026-12-11 pass, 4 of 4 (a broker with no GitHub App: `noGitHubApp` in the web stack); `App.test.tsx` (Skip on
+      Pair, Skip on New Project, the sidebar's list) and `NewProjectSheet.test.tsx` pass (a85dc88a).
+- [ ] T.22 P4.3, e2e:apple: the Inbox list; the Mac's onboarding. `OnboardingTests`. Result: 2026-12-11 not run:
+      written (`testSkipOnPairFinishesOnboardingAndGettingStartedHeadsTheInbox`,
+      `testGettingStartedOnceDismissedStaysGone`; `MacShotsTests` marks its empty workspace onboarded), but this Mac has
+      no Xcode, so the app was not built. Dispatch `gh workflow run apple.yml -f only=AppUITests/OnboardingTests`.
+- [ ] T.23 P4, `mise run check`. Result: 2026-12-11 not green for a reason outside P4: `mise run lint` fails only on
+      `tools/formal/check.test.mjs`, another session's untracked work, which stops `check` there. P4's own: `mise run
+      structure` ok, `mise run docs` 0 problems, every other lint lane (golangci-lint 0 issues in `e2e/go`, comments,
+      colors) passes, `//apps/pwa:check` passes (app 1623, ui 222, client 94). The Go lanes P4 does not touch were not run.
+- [x] T.24 P4, e2e:web for onboarding and machines in full: `pnpm --filter e2e-web e2e onboarding.spec.ts machines`. Result:
+      2026-12-11 `onboarding machines` 31 of 31 pass. The whole web suite: 86 pass, 5 skipped, 4 fail (`agents.spec.ts:41`,
+      three in `screen.spec.ts`), and the same 4 fail with Getting started switched off, so not P4's.
 - [x] T.25 P5.1, P5.2, e2e:go: the manifest flow. `TestGitHubAppManifestFlow`. Result: 2026-12-10 pass, against the
       stand-in GitHub (`e2e/go/codehost/manifest.go`); unit tests in `broker/pkg/githubapp` pass. `configure.sh`'s part
       (the move, `secret.sh`, the restart) is stood in for by the test and not run on a real stack (S1).
