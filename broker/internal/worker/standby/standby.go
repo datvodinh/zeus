@@ -77,19 +77,21 @@ func (s *Service) Pass(ctx context.Context) {
 				}
 			}
 		}
-		if p.Standby == "" || p.Standby == p.Machine || !s.homes.Running(p.Machine) || !s.online(p.Standby) || time.Now().Before(s.later[p.Project]) {
-			continue
-		}
 		list, running := kept[p.Standby]
-		if !running {
-			if time.Now().After(s.later[p.Standby]) {
-				s.later[p.Standby] = time.Now().Add(retryAfter)
-				s.open(ctx, p.Standby)
-			}
+		st := copyState{
+			machineRunning: s.homes.Running(p.Machine), standbyOnline: s.online(p.Standby), standbyRunning: running,
+			projectLater: s.later[p.Project], standbyLater: s.later[p.Standby],
+		}
+		step := nextCopy(p, st, time.Now())
+		if step == copyOpen {
+			s.later[p.Standby] = time.Now().Add(retryAfter)
+			s.open(ctx, p.Standby)
+		}
+		if step != copyCheck {
 			continue
 		}
 		mark, err := s.homes.Ask(ctx, p.Machine, &pb.HostFrame{Kind: tunnel.KindCopyMark, Body: []byte(p.Project)})
-		if err != nil || string(mark) == list[p.Project].Mark {
+		if err != nil || !copyStale(string(mark), list[p.Project]) {
 			continue
 		}
 		start := time.Now()

@@ -78,6 +78,7 @@ test too, so they stay true.
 | In any time zone, clock changes included, the next run is strictly later and the same from any moment before it | `cronexpr.TestCronNextInAnyZone` |
 | For any request and set of computers, a thread is paused with no computer named, or placed on a listed computer that is approved, connected, not avoided, fitting in role, with room, and with a harness it has and the request allows | `placement.TestPlaceOnlyPicksAComputerThatFits` |
 | For any stored stream and any place an app holds it up to, what the app held plus the folded replay folds to what the whole log folds to, the seqs rise, and the cursor ends at the head | `threads.TestReplayFoldsLikeTheLog` (`e2e/go/threads`) |
+| However a project's rows are sized, the batches it is carried in hold every row once and in order, none is empty, and a batch is over the size limit only when it is one row | `carry.TestPiecesKeepEveryRowInOrder` |
 
 No bug fix so far was in the Rust core or the web packages, so there are no proptest or fast-check tests yet. The
 first one brings the library with it.

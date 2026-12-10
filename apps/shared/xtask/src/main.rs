@@ -75,11 +75,7 @@ fn swift(root: &Path) -> Option<PathBuf> {
     }
     let lib = target_dir(root)
         .join("debug")
-        .join(if cfg!(target_os = "macos") {
-            "libffi.dylib"
-        } else {
-            "libffi.so"
-        });
+        .join(host_lib(std::env::consts::OS));
     let out = target_dir(root).join("swift-bindings");
     let _ = std::fs::remove_dir_all(&out);
     if !run(Command::new("cargo")
@@ -104,11 +100,10 @@ fn swift(root: &Path) -> Option<PathBuf> {
     }
     let sources = root.join("apps/apple/Shared/Sources/CoreFFI/gen");
     let headers = out.join("headers");
-    let mut modulemap = String::from("module CoreFFIC {\n");
     let made = std::fs::create_dir_all(&headers)
         .and_then(|()| std::fs::create_dir_all(&sources))
         .and_then(|()| {
-            for name in ["client_core", "ffi"] {
+            for name in BOUND {
                 std::fs::copy(
                     out.join(format!("{name}.swift")),
                     sources.join(format!("{name}.swift")),
@@ -117,16 +112,37 @@ fn swift(root: &Path) -> Option<PathBuf> {
                     out.join(format!("{name}FFI.h")),
                     headers.join(format!("{name}FFI.h")),
                 )?;
-                let _ = writeln!(modulemap, "    header \"{name}FFI.h\"");
             }
-            modulemap.push_str("    export *\n}\n");
-            std::fs::write(headers.join("module.modulemap"), &modulemap)
+            std::fs::write(headers.join("module.modulemap"), modulemap(&BOUND))
         });
     if let Err(e) = made {
         eprintln!("bindings: {e}");
         return None;
     }
     Some(headers)
+}
+
+/// The crates whose Swift bindings and C headers `swift` copies. The Swift package depends on these file names.
+const BOUND: [&str; 2] = ["client_core", "ffi"];
+
+/// The file name of the ffi crate's dynamic library on `os` (as `std::env::consts::OS` names it), which
+/// uniffi-bindgen reads the bindings from.
+fn host_lib(os: &str) -> &'static str {
+    if os == "macos" {
+        "libffi.dylib"
+    } else {
+        "libffi.so"
+    }
+}
+
+/// The module map of the `CoreFFIC` module the Swift bindings import: one header per crate, in order.
+fn modulemap(crates: &[&str]) -> String {
+    let mut out = String::from("module CoreFFIC {\n");
+    for name in crates {
+        let _ = writeln!(out, "    header \"{name}FFI.h\"");
+    }
+    out.push_str("    export *\n}\n");
+    out
 }
 
 /// Builds the ffi crate for iPhone, the iPhone simulator and the Mac (arm64) and packs them with the bindings' header
@@ -166,5 +182,24 @@ fn run(cmd: &mut Command) -> bool {
             eprintln!("{cmd:?}: {e}");
             false
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{BOUND, host_lib, modulemap};
+
+    #[test]
+    fn modulemap_names_both_headers_and_exports_them() {
+        assert_eq!(
+            modulemap(&BOUND),
+            "module CoreFFIC {\n    header \"client_coreFFI.h\"\n    header \"ffiFFI.h\"\n    export *\n}\n"
+        );
+    }
+
+    #[test]
+    fn host_lib_is_the_dynamic_library_of_each_os() {
+        assert_eq!(host_lib("macos"), "libffi.dylib");
+        assert_eq!(host_lib("linux"), "libffi.so");
     }
 }

@@ -1,13 +1,16 @@
 # The checks cover everything
 
-> Status, 2026-12-10: In execution. P3 (Linux e2e) built: spike S2 run; the `connections` test's other host goes
+> Status, 2026-12-11: In execution. P3 (Linux e2e) built: spike S2 run; the `connections` test's other host goes
 > through the proxy, and the daemon fetches a thread's base branch through the run's proxy (a bug S2 found); both
 > tests pass on Linux with bubblewrap and on the Mac. P1 (generated code) built: spike S1 run, `gen:verify` covers the
 > Swift tokens and core bindings and fails on files never committed, the `rust` lane runs it, and `apple.yml`'s lint
 > run compares the Swift wire types. P2 (desktop job) built: a `desktop` job in `ci.yml`, and the shell builds again
 > (two clippy findings, the missing icons). P4 (coordinator race) built: spike S3 run on Claude Code, a tool call
 > claims its `ToolCall` in the host's output and waits until the broker has it, the race test runs again and a
-> property test drives the interleavings. Owed: the CI runs that prove P1 to P3 (T.4 to T.7, T.10), then P5 to P7.
+> property test drives the interleavings. P5 (unit tests) built: `stategit` is tested against `product.json` and
+> `rename.sh` rewrites it; `carry`, `standby` and `xtask` have their decisions in pure functions with unit tests
+> (`carry`'s batching with a property test); `lease`'s two database-free tests run without Postgres. Owed: the CI runs
+> that prove P1 to P3 (T.4 to T.7, T.10), then P6 and P7.
 > Scope: CI workflows (`ci.yml`, `apple.yml`), mise tasks, tests in Go and Rust, two Go fixes in the daemon (the
 > coordinator, the base branch fetch), the `e2e/go` test stack; no contract change; no migration.
 > Plan: [plan.md](plan.md). State: [coding](coding-checklist.md), [tests](test-checklist.md),
@@ -119,6 +122,10 @@ packages stay with `desktop.yml`.
 | `project/carry` | (1) Every table named inside a `where` clause comes earlier in `tables`, so rows are written after the rows they point to. (2) The batching in `Export` moves into a pure function, tested and property-tested: every row comes out once, in order, and a batch is over `Piece` only when it is one row. (3) `Import` refuses a table that holds no project before it touches the transaction | The rest is SQL, which the integration tests already drive on Postgres |
 | `broker/internal/worker/standby` | The decisions move into pure functions with table tests: whether a project is copied now (standby set and not its own computer, both connected, not held back, mark changed) and whether a standby takes over (away longer than `after`, a copy of the standby's schema, not held back) | The copy itself talks to computers through `homes`, which the integration tests drive |
 | `broker/pkg/lease` | `Open` with no OpenBao and no database writes `vault.key` readable only by its owner; `Open` against an OpenBao that refuses fails with an error naming `broker-<workspace>`. Both move out of the integration file (they need no Postgres: `vault.Open` takes a nil `*store.Queries`) | `Put`, `Secret`, `Named` and `Values` are one line each over the vault, whose own unit tests cover the sealing |
+
+Changed in the build: the copy decision is a step, not a yes or no (`nextCopy`: nothing, ask the standby to open its
+records, or compare the mark), since the pass also asks a standby whose records are closed to open them; the mark
+comparison is its own function (`copyStale`), because the mark is asked of the computer only once the step says so.
 
 ### H4: Rust tooling
 

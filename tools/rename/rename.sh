@@ -1,8 +1,10 @@
 #!/usr/bin/env bash
-# Apply product.json across the repo: Go module path, npm scope, bundle ID prefix and display name.
+# Apply product.json across the repo: Go module path, bundle ID prefix, display name, and the state folder and
+# integration branch named after the product.
 # Code names (broker, coordinator, daemon, client-core, @app/*) stay neutral; only these values move.
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
+state="$(jq -er .name product.json | tr '[:upper:]' '[:lower:]')"
 # goModule is the prefix every Go module path starts with (example.com/app/shared, .../broker, ...).
 cur_mod="$(awk '/^module /{sub("/shared$", "", $2); print $2}' shared/go.mod)"
 new_mod="$(jq -r .goModule product.json)"
@@ -17,4 +19,6 @@ sed -i "s#getString(default: \"io\.[^\"]*\")#getString(default: \"${prefix}\")#;
 tmp="$(mktemp)"
 jq --arg n "$name" --arg id "${prefix}.desktop" '.productName=$n | .identifier=$id | .app.windows[0].title=$n' \
   apps/pwa/desktop/src-tauri/tauri.conf.json > "$tmp" && mv "$tmp" apps/pwa/desktop/src-tauri/tauri.conf.json
-echo "bundle prefix: $prefix, display name: $name"
+sed -i "s#^const Folder = \"[^\"]*\"#const Folder = \".${state}\"#; s#^const IntegrationBranch = \"[^\"]*\"#const IntegrationBranch = \"${state}/integration\"#" \
+  shared/common/stategit/stategit.go
+echo "bundle prefix: $prefix, display name: $name, state: .$state on $state/integration"

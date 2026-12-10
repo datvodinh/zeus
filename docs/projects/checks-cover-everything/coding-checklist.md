@@ -76,15 +76,23 @@ Pull request: not opened (committed on `main`, not pushed).
 
 ## P5: Unit tests
 
-Pull request: not opened.
+Pull request: not opened (committed on `main`, not pushed).
 
-- [ ] P5.1 `stategit` test; `rename.sh` rewrites the constants. Tests: T.14, T.15.
-- [ ] P5.2 `carry`: the order test, `Import` refusal, batching moved to a pure function with its property test.
-      Tests: T.16.
-- [ ] P5.3 `standby`: copy and takeover decisions as pure functions with table tests. Tests: T.17.
-- [ ] P5.4 `lease`: the two database-free tests moved to `lease_test.go`. Tests: T.18.
-- [ ] P5.5 `xtask`: module map and library name as pure functions with tests. Tests: T.19.
-- [ ] P5.6 testing.md names the types-only exception (`who`). Tests: none, because docs.
+- [x] P5.1 `stategit` test; `rename.sh` rewrites the constants. Tests: T.14, T.15. 2026-12-11: the test reads
+      `product.json` through `productFile`; `rename.sh` reads `name` first (fails before any edit when it is missing)
+      and rewrites `Folder` and `IntegrationBranch` in lower case.
+- [x] P5.2 `carry`: the order test, `Import` refusal, batching moved to a pure function with its property test.
+      Tests: T.16. 2026-12-11: `pieces(rows, limit)` holds `Export`'s batching unchanged; the property's row is in
+      property-tests.md, Rules that never broke.
+- [x] P5.3 `standby`: copy and takeover decisions as pure functions with table tests. Tests: T.17. 2026-12-11:
+      `decide.go`: `nextCopy` (none, open the standby's records, or check the mark), `copyStale`, `takeoverDue`.
+      What the computers are asked, and in which order, is unchanged.
+- [x] P5.4 `lease`: the two database-free tests moved to `lease_test.go`. Tests: T.18. 2026-12-11: they pass nil
+      queries to `Open`.
+- [x] P5.5 `xtask`: module map and library name as pure functions with tests. Tests: T.19. 2026-12-11:
+      `modulemap`, `host_lib` and the `BOUND` crate list; `cargo xtask swift` writes the same bindings as before.
+- [x] P5.6 testing.md names the types-only exception (`who`). Tests: none, because docs. 2026-12-11: "Exceptions
+      to rule 2", which also names `uniffi-bindgen` and the Tauri shell.
 
 ## P6: Small pins
 

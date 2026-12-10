@@ -39,11 +39,7 @@ func (s *Service) takeovers(ctx context.Context, held []homes.Held, kept map[str
 			s.away[p.Machine] = time.Now()
 			continue
 		}
-		if p.Standby == "" || p.Standby == p.Machine || time.Since(since) < s.after || time.Now().Before(s.later[p.Project]) {
-			continue
-		}
-		c, has := kept[p.Standby][p.Project]
-		if !has || c.Schema != schemas[p.Standby] {
+		if !takeoverDue(p, since, s.after, s.later[p.Project], time.Now(), kept, schemas) {
 			continue
 		}
 		if err := s.TakeOver(ctx, p, true, 0); err != nil {

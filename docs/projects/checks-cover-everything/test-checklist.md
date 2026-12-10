@@ -57,13 +57,25 @@ One test run per item. Authoritative for test state. A check item passes only af
       on when the fake clock fires, asks for 10 s and logs a warning naming the tool. `mise run
       //worker/daemon:check` passes (one run before hit `records.TestFreePortIsOneThatCanBeListenedOn`, "address
       already in use", a port race outside this change; it passed on the run after).
-- [ ] T.14 P5.1, unit: `stategit` test fails on a changed product name. `mise run //shared:check`. Result:
-- [ ] T.15 P5.1, unit: `rename.test.mjs` case for the constants. `mise run //tools:check`. Result:
-- [ ] T.16 P5.2, unit and property: `carry` tests; swapping two tables fails the order test.
-      `mise run //project:check`. Result:
-- [ ] T.17 P5.3, unit: `standby` decision tables. `mise run //broker:check`. Result:
-- [ ] T.18 P5.4, unit: `lease` tests run without Postgres. `mise run //broker:test`. Result:
-- [ ] T.19 P5.5, unit: `xtask` tests. `mise run //apps/shared:check`. Result:
+- [x] T.14 P5.1, unit: `stategit` test fails on a changed product name. `mise run //shared:check`. Result:
+      2026-12-11, `TestTheStateFolderAndBranchFollowTheProductName` passes; pointed at a copy of `product.json` named
+      "Acme" it fails naming `.acme` and `acme/integration`. `mise run //shared:check` passes.
+- [x] T.15 P5.1, unit: `rename.test.mjs` case for the constants. `mise run //tools:check`. Result: 2026-12-11, two
+      cases (a new name renames both in lower case; no name fails before any edit). All 7 rename tests pass in a Linux
+      container (`node:24-bookworm`, GNU sed and jq); on the Mac they skip as before (no GNU sed). `mise run
+      //tools:check` passes.
+- [x] T.16 P5.2, unit and property: `carry` tests; swapping two tables fails the order test.
+      `mise run //project:check`. Result: 2026-12-11, swapping `schedules` and `schedule_runs` fails
+      `TestTablesComeAfterWhatTheyPointTo`; dropping the `size > 0` guard makes `TestPiecesKeepEveryRowInOrder` find an
+      empty batch. `mise run //project:check` passes; `go test -tags integration ./carry` on Postgres passes (13).
+- [x] T.17 P5.3, unit: `standby` decision tables. `mise run //broker:check`. Result: 2026-12-11,
+      `TestACopyIsDueOnlyWhen`, `TestACopyIsMadeOnlyWhenTheMarkMoved`, `TestATakeoverIsDueOnlyWhen` pass and fail when a
+      boundary is moved (`<` to `<=` on the wait, `After` to not `Before`). `mise run //broker:check` passes; the
+      standby and lease integration tests pass on Postgres.
+- [x] T.18 P5.4, unit: `lease` tests run without Postgres. `mise run //broker:test`. Result: 2026-12-11, both pass
+      in `lease_test.go` with no build tag and nil queries.
+- [x] T.19 P5.5, unit: `xtask` tests. `mise run //apps/shared:check`. Result: 2026-12-11, `modulemap` and `host_lib`
+      tests pass (166 of 166 in the workspace); `cargo xtask swift` leaves `CoreFFI/gen` unchanged.
 - [ ] T.20 P6.1, manual: the task names only `App`; nothing ran `MacUITests`. Result:
 - [ ] T.21 P6.2, manual: `mise which gitleaks` is the pinned version; a planted fake key makes the snapshot refuse.
       Result:

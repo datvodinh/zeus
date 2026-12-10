@@ -35,6 +35,13 @@ only they can show: a flow through the broker, a daemon and an app.
 
 Exceptions to rule 1: a comment-only edit, regenerated code, a refactor whose behavior existing tests cover.
 
+Exceptions to rule 2: a package that holds only types or constants with no rule between them has nothing to observe,
+so it has no test (`shared/common/who`, one struct). A constant that must follow something else does get one:
+`shared/common/stategit` is tested against `product.json`. Where the logic of a package sits inside calls to a
+database or another computer, the decisions move into small functions with unit tests and the calls stay with the
+integration tests (`project/carry`, `broker/internal/worker/standby`). `apps/shared/uniffi-bindgen` and the Tauri
+shell have none either: each is one call into UniFFI or the core, checked by `gen:verify` and the desktop build.
+
 ## Writing a test
 
 - Assert what a caller can observe: a return value, an error, a status and its body, the rows written, the bytes on

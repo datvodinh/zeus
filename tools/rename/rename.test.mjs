@@ -18,9 +18,13 @@ const PROJECT_SWIFT = [
   "",
 ].join("\n");
 
+const STATEGIT = (name) =>
+  `package stategit\n\nconst Folder = ".${name}"\n\nconst IntegrationBranch = "${name}/integration"\n`;
+
 function fixture(product) {
   const r = repo({
     "product.json": JSON.stringify({
+      name: "Old",
       goModule: "example.com/app",
       bundleIdPrefix: "io.example.old",
       displayName: "Old Name",
@@ -32,6 +36,7 @@ function fixture(product) {
       'package main\n\nimport "example.com/app/shared/db"\n\nconst site = "https://example.com/apps"\n',
     "apps/pwa/node_modules/x/a.go": 'import "example.com/app/shared/db"\n',
     "apps/apple/Project.swift": PROJECT_SWIFT,
+    "shared/common/stategit/stategit.go": STATEGIT("old"),
     "apps/pwa/desktop/src-tauri/tauri.conf.json": JSON.stringify({
       productName: "Old Name",
       identifier: "io.example.old.desktop",
@@ -48,7 +53,10 @@ test("a new display name and bundle prefix reach the Apple project and the deskt
   const f = fixture({ bundleIdPrefix: "io.acme.app", displayName: "Acme" });
   const out = f.run();
   assert.equal(out.code, 0, out.out);
-  assert.equal(out.stdout, "bundle prefix: io.acme.app, display name: Acme\n");
+  assert.equal(
+    out.stdout,
+    "bundle prefix: io.acme.app, display name: Acme, state: .old on old/integration\n",
+  );
   assert.equal(
     f.read("apps/apple/Project.swift"),
     PROJECT_SWIFT.replace("io.example.old", "io.acme.app").replace("Old Name", "Acme"),
@@ -59,6 +67,26 @@ test("a new display name and bundle prefix reach the Apple project and the deskt
     version: "1.0.0",
     app: { windows: [{ title: "Acme", width: 900 }] },
   });
+});
+
+test("a new product name renames the state folder and the integration branch, in lower case", {
+  skip,
+}, () => {
+  const f = fixture({ name: "Acme" });
+  const out = f.run();
+  assert.equal(out.code, 0, out.out);
+  assert.match(out.stdout, /state: \.acme on acme\/integration\n$/);
+  assert.equal(f.read("shared/common/stategit/stategit.go"), STATEGIT("acme"));
+});
+
+test("without a product name it fails and leaves the tree as it was", {
+  skip: hasJq ? false : "needs jq",
+}, () => {
+  const f = fixture({ name: null, goModule: "git.acme.dev/acme" });
+  const out = f.run();
+  assert.notEqual(out.code, 0);
+  assert.equal(f.read("shared/go.mod"), "module example.com/app/shared\n\ngo 1.25\n");
+  assert.equal(f.read("shared/common/stategit/stategit.go"), STATEGIT("old"));
 });
 
 test("a new Go module prefix is applied to every module path and import, and to nothing else", {
@@ -86,6 +114,7 @@ test("an unchanged product.json changes no file", { skip }, () => {
   assert.equal(out.code, 0, out.out);
   assert.doesNotMatch(out.stdout, /go module:/);
   assert.equal(f.read("apps/apple/Project.swift"), PROJECT_SWIFT);
+  assert.equal(f.read("shared/common/stategit/stategit.go"), STATEGIT("old"));
   assert.equal(f.read("broker/main.go").includes("example.com/app/shared/db"), true);
 });
 

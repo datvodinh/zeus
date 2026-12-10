@@ -118,33 +118,36 @@ func Export(ctx context.Context, tx pgx.Tx, project string, send func(table stri
 		if err != nil {
 			return fmt.Errorf("read %s: %w", t.name, err)
 		}
-		var batch []json.RawMessage
-		size := 0
-		flush := func() error {
-			if len(batch) == 0 {
-				return nil
-			}
+		for _, batch := range pieces(all, Piece) {
 			body, err := json.Marshal(batch)
 			if err != nil {
 				return err
 			}
-			batch, size = nil, 0
-			return send(t.name, body)
-		}
-		for _, row := range all {
-			if size > 0 && size+len(row) > Piece {
-				if err := flush(); err != nil {
-					return err
-				}
+			if err := send(t.name, body); err != nil {
+				return err
 			}
-			batch = append(batch, json.RawMessage(row))
-			size += len(row)
-		}
-		if err := flush(); err != nil {
-			return err
 		}
 	}
 	return nil
+}
+
+// pieces splits rows, in order, into batches of at most limit bytes of row text; a row larger than limit goes alone.
+func pieces(rows []string, limit int) [][]json.RawMessage {
+	var out [][]json.RawMessage
+	var batch []json.RawMessage
+	size := 0
+	for _, row := range rows {
+		if size > 0 && size+len(row) > limit {
+			out = append(out, batch)
+			batch, size = nil, 0
+		}
+		batch = append(batch, json.RawMessage(row))
+		size += len(row)
+	}
+	if len(batch) > 0 {
+		out = append(out, batch)
+	}
+	return out
 }
 
 // Import writes a batch of rows Export made into table. A row that is there already is left as it is.
