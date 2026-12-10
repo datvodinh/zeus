@@ -204,7 +204,7 @@ struct FileViewer: View {
     @ViewBuilder
     private var content: some View {
         if data == nil, err.isEmpty {
-            ProgressView().tint(Theme.text2)
+            Dots(size: 6, ink: Theme.text2)
         } else if !err.isEmpty {
             StateView(scene: .error, title: "Couldn\u{2019}t open \(name)", button: "Try Again", buttonID: "try-again", glass: true) {
                 await download()

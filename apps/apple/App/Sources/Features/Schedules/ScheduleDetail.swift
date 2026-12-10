@@ -16,7 +16,7 @@ struct ScheduleDetailScreen: View {
             } else if list != nil {
                 EmptyState(title: "")
             } else {
-                ProgressView()
+                Dots()
             }
         }
         .task(id: "schedules:\(project)") { await client.watching([Streams.schedules(project)]) }
@@ -301,7 +301,7 @@ struct ScheduleRunScreen: View {
             } else if runs != nil {
                 EmptyState(title: "")
             } else {
-                ProgressView()
+                Dots()
             }
         }
         .task { runs = await loadRuns(client, schedule) }

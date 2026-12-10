@@ -15,35 +15,20 @@ struct MessageRef: Equatable, Identifiable {
     let project: String
 }
 
-/// What the hold menu, the input bar and the forward sheet share: the held message, the one being edited or replied
-/// to, and the deletes waiting out their five seconds of Undo (design system 45 to 48).
+/// What the message menu, the input bar and the forward sheet share: the message being edited or replied to, and
+/// the deletes waiting out their five seconds of Undo (design system 45 to 48).
 @MainActor
 @Observable
 final class MessageActions {
     static let shared = MessageActions()
     nonisolated static let reactions = ["👍", "❤️", "⚠️", "🎉", "👀"]
 
-    var held: MessageRef?
-    var heldFrame = CGRect.zero
-    var heldIn = ""
-    var heldMarks: MarksVm?
     var editing: MessageRef?
     var replying: MessageRef?
     var forwarding: MessageRef?
     private(set) var deleting: Set<String> = []
     private(set) var deleted: Set<String> = []
     @ObservationIgnored private var timers: [String: Task<Void, Never>] = [:]
-
-    func hold(_ m: MessageRef, frame: CGRect, marks: MarksVm?, in layer: String) {
-        heldFrame = frame
-        heldMarks = marks
-        heldIn = layer
-        withAnimation(.spring(duration: 0.25)) { held = m }
-    }
-
-    func release() {
-        withAnimation(.spring(duration: 0.25)) { held = nil }
-    }
 
     func react(_ m: MessageRef, _ emoji: String, on: Bool, model: AppModel) {
         Task {

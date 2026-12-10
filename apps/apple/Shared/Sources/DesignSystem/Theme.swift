@@ -60,6 +60,9 @@ public enum Theme {
     /// is the system's glass untouched.
     public static var glass: Glass { .regular.tint(glassTint) }
     static let glassTint = Color(light: Tokens.nativeLightOverlay.opacity(0.05), dark: Tokens.nativeColorOverlay.opacity(0))
+    /// Liquid Glass for a small control floating over the feed (the scroll-to-bottom arrow): the page's color at half
+    /// strength under the glass keeps its glyph readable over a white bubble as well as the page.
+    public static var glassOverContent: Glass { .regular.tint(bg.opacity(0.55)) }
     /// A mask's opaque part (only its alpha is used).
     public static let mask = Tokens.nativeColorShadow
     /// The page beside a picture in Full Screen, and text on it: dark in both modes.

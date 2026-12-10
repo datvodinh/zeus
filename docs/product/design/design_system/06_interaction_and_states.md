@@ -48,6 +48,20 @@ The nav buttons stay where they are in every state.
 - An Inbox row is swiped left on iPhone, iPad and the Mac's trackpad, right-clicked on the Mac, dragged on a touch
   screen on the web, or deleted with the trash button that shows on hover on the web, or with Delete on its page.
 
+## Holding, swiping and scrolling
+
+Every gesture does what the same gesture does in Apple's own apps, so nothing has to be learned
+(owner, 2026-12-09: the project row's hold is the benchmark).
+
+| Gesture | Where | What happens |
+| --- | --- | --- |
+| Hold | Any message, a thread link, a project row, an Inbox row, a schedule row | The system's menu: the item lifts in place, the rest dims (no blur), and the menu is Liquid Glass with no fill of its own. A message's menu starts with the five reactions in one row, then Reply, Copy, Forward, Edit (yours) and Delete in red. A project row shows its chat as the preview with Pin, Mute and Archive. A thread link lifts into a peek of the thread (title, where it stands, its latest words) with Open, Resolve or Reopen, and Stop while it runs. An Inbox row offers Delete; a schedule row Run Now and Pause or Resume. Never a hand-drawn menu or dim |
+| Swipe right | A message | Reply: the message follows the finger up to 56, the reply arrow fills in beside it, a tick, and letting go puts the reply chip on the composer. Starts only from a sideways swipe away from the screen's edge, so the back swipe and scrolling are untouched |
+| Swipe left | A project row, an Inbox row | The row's actions (Pin, Mute, Archive; Delete in red, a full swipe deletes) |
+| Swipe from the edge | Any pushed page | Back. A project's chat is a plain push, as in Messages: pulling the chat down scrolls it and never closes it. Only a card that is recognized by sight (a thread card) zooms into its page |
+| Scroll up in a feed | Chat and thread | More than 60% of a screen from the end, a 44 Liquid Glass circle (tinted with the page at 55%, so its arrow reads over a white bubble) with a down arrow sits at the right edge, 16 in and 12 above the composer, and takes you back. New activity while you are up turns it into the New activity capsule; an open question off screen into the accent question capsule. The three share one place, so only one shows |
+| Tap the feed | Chat and thread | Hides the keyboard, as does dragging the feed down |
+
 ## Feedback
 
 | What | How |

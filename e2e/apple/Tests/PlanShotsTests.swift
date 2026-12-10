@@ -113,9 +113,9 @@ final class PlanShotsTests: ShotCase {
         see(mine)
         for _ in 0..<3 {
             mine.press(forDuration: 0.9)
-            if el("hold-menu").waitForExistence(timeout: 5) { break }
+            if el("message-reply").waitForExistence(timeout: 5) { break }
         }
-        see(el("hold-menu"))
+        see(el("message-reply"))
         shot("HoldOverAFullChat")
         tap("message-forward")
         see(el("forward-sheet"))

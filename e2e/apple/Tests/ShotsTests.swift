@@ -33,16 +33,11 @@ class ShotCase: AppCase {
             if app.keyboards.count > 0 {
                 skipKeyboardIntro()
                 let hide = app.keyboards.buttons["Hide keyboard"].firstMatch
-                let mine = app.descendants(matching: .any).matching(identifier: "you-message").allElementsBoundByIndex
-                    .last { $0.isHittable }
+                let feed = el("chat-feed").exists ? el("chat-feed") : el("thread-feed")
                 if hide.exists {
                     hide.tap()
-                } else if let mine {
-                    mine.press(forDuration: 0.9)
-                    if el("hold-menu").waitForExistence(timeout: 5) {
-                        app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: 20, dy: app.frame.height * 0.3)).tap()
-                        gone(el("hold-menu"))
-                    }
+                } else if feed.exists {
+                    app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: 8, dy: app.frame.height * 0.3)).tap()
                 } else {
                     let kb = app.keyboards.firstMatch.frame
                     if kb.height > 0 {

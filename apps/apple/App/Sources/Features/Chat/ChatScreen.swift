@@ -96,7 +96,7 @@ struct ChatScreen: View {
                 }
             }
         }
-        .holdHost(layer: "chat", project: project)
+        .holdHost(project: project)
         .connectionCapsule(!nav.compact)
         .fileHost()
         .onChange(of: chat.working) { was, now in if was, !now { model.haptic(.turnDone) } }

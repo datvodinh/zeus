@@ -57,7 +57,7 @@ struct Composer: View {
             } else if editing != nil {
                 chip("Editing", id: "editing-chip") { cancelEdit() }
             } else if let m = replying {
-                chip(m.author.isEmpty ? "Reply" : "Reply to \(m.author)", id: "reply-chip") { MessageActions.shared.replying = nil }
+                chip(m.mine ? "Replying to yourself" : m.author.isEmpty ? "Reply" : "Reply to \(m.author)", id: "reply-chip") { MessageActions.shared.replying = nil }
             }
             if let project, nav.answering == nil { ComposerTray(project: project) }
             HStack(alignment: .bottom, spacing: 8) {
@@ -121,14 +121,15 @@ struct Composer: View {
             Quotes.shared.asked = ""
             focused = true
         }
-        .onChange(of: MessageActions.shared.held?.id) { _, now in if now != nil { focused = false } }
         .onChange(of: nav.current.count) { was, now in if now > was { focused = false } }
         .onChange(of: editing?.id) { _, now in
             if now != nil, let m = editing { text = m.text }
         }
         .onChange(of: text) { _, now in
             if editing != nil, now.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { cancelEdit() }
+            if editing == nil, !stream.isEmpty { Drafts.shared[stream] = now }
         }
+        .onAppear { if text.isEmpty, editing == nil, !stream.isEmpty { text = Drafts.shared[stream] } }
         #if os(iOS)
             .sheet(isPresented: $attaching) { if let project { AttachSheet(project: project) } }
         #endif

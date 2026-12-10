@@ -17,8 +17,8 @@ final class MessagesTests: ShotCase {
 
         hold(mine)
         shot("HoldYourMessage")
-        tap("react-0")
-        gone(el("hold-menu"))
+        app.buttons["👍"].firstMatch.tap()
+        gone(el("message-reply"))
         see(el("reaction"))
         shot("Reactions")
 
@@ -69,6 +69,15 @@ final class MessagesTests: ShotCase {
         see(el("deleted-message"))
         gone(el("deleted-message"), 20)
         XCTAssertFalse(message("Also check Firefox").exists)
+
+        let link = threadLink()
+        see(link, 20)
+        link.press(forDuration: 0.9)
+        see(el("hold-open-thread"))
+        see(el("thread-peek"))
+        shot("HoldThreadLink")
+        tap("hold-open-thread")
+        see(el("thread-feed"), 20)
     }
 
     private func message(_ words: String) -> XCUIElement {
@@ -79,6 +88,6 @@ final class MessagesTests: ShotCase {
     private func hold(_ e: XCUIElement) {
         see(e)
         e.press(forDuration: 0.9)
-        see(el("hold-menu"))
+        see(el("message-reply"))
     }
 }

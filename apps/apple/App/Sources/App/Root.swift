@@ -34,7 +34,7 @@ struct Root: View {
                     if let client = model.client {
                         SignedIn().environment(client)
                     } else {
-                        ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
+                        Dots().frame(maxWidth: .infinity, maxHeight: .infinity)
                     }
                 }
             }
@@ -169,7 +169,6 @@ struct PhoneRoot: View {
         }
         .tint(Theme.text)
         .modifier(WarmTabs())
-        .holdLayer("chat")
         .modifier(RootSheets())
         .task(id: "inbox") { await client.watching([Streams.inbox]) }
         #if DEBUG && os(iOS)
@@ -251,7 +250,6 @@ struct SplitRoot: View {
             }
             .id(nav.section)
         }
-        .holdLayer("chat")
         .onAppear {
             if nav.section == nil, let p = model.projects.first { nav.select(.chat(p.id)) }
         }

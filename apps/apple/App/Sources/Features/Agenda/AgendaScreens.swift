@@ -348,9 +348,11 @@ struct AllSchedulesScreen: View {
     }
 }
 
-/// A schedule in a list: the name, then its glyph and next run or state.
+/// A schedule in a list: the name, then its glyph and next run or state. Held, it offers Run Now and Pause or Resume.
 struct ScheduleRow: View {
     @Environment(Nav.self) private var nav
+    @Environment(AppModel.self) private var model
+    @Environment(\.groupFill) private var fill
     let schedule: Schedule
 
     var body: some View {
@@ -386,8 +388,35 @@ struct ScheduleRow: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .background(fill ?? Theme.group)
+        .contextMenu {
+            Button("Run Now", systemImage: "play") { act("run_now", done: "Running \(s.name)") }
+                .accessibilityIdentifier("hold-run-now")
+            if s.state == "paused" {
+                Button("Resume", systemImage: "arrow.clockwise") { act("resume", done: "Resumed") }
+                    .accessibilityIdentifier("hold-resume")
+            } else {
+                Button("Pause", systemImage: "pause") { act("pause", done: "Paused") }
+                    .accessibilityIdentifier("hold-pause")
+            }
+        }
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("schedule-row")
+    }
+
+    private func act(_ action: String, done: String) {
+        let id = schedule.id
+        Task {
+            if await model.run(
+                .scheduleAct(
+                    .with {
+                        $0.id = id
+                        $0.action = action
+                    })) != nil
+            {
+                model.show(done)
+            }
+        }
     }
 }
 

@@ -11,7 +11,8 @@
 - Window chrome comes from the platform. Never draw traffic lights or a menu bar.
 - Titles sit centered in the nav row. There are no large titles.
 - No tabs inside a screen. Page sections are grouped rows that push their pages. A segmented control appears only
-  as a form field. Mac and iPad filters are a toolbar menu whose icon fills while a filter is on.
+  as a form field, and as the one switch of a project's Overview (Threads, Files, Schedules), which is the pane the
+  Mac and the web keep beside the chat. Mac and iPad filters are a toolbar menu whose icon fills while a filter is on.
 - Every scroll view gets the system's soft scroll edge, and a bar over content (the composer, an approval's
   buttons) lets the content fade under it.
 - A thread is a pushed full page. Machine and harness names appear only in a thread's Details and in Settings.

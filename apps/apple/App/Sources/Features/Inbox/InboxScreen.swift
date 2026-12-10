@@ -4,8 +4,8 @@ import DesignSystem
 import SwiftUI
 
 /// Inbox (design system 65, one column on iPhone, iPad and the Mac): one mail-style list of everything that waits for
-/// you, newest first; a row opens its page. A row can be deleted (design system 64): swiped left, or with Delete in the
-/// Mac's right-click menu; it leaves at once and the toast offers Undo for five seconds.
+/// you, newest first; a row opens its page. A row can be deleted (design system 64): swiped left, or with Delete in its
+/// hold menu (right-click on the Mac); it leaves at once and the toast offers Undo for five seconds.
 struct InboxScreen: View {
     @Environment(AppModel.self) private var model
     @Environment(Client.self) private var client
@@ -27,9 +27,7 @@ struct InboxScreen: View {
         }
         .screen()
         .navigationTitle("Inbox")
-        #if os(iOS)
-            .navigationBarTitleDisplayMode(.large)
-        #endif
+        .inlineTitle()
         .connectionCapsule()
         .sensoryFeedback(.impact(weight: .light), trigger: deletes.undoable.count) { was, now in now > was }
         .task(id: "inbox") { await client.watching([Streams.inbox, Streams.fleet] + model.projects.map { Streams.chat($0.id) }) }
@@ -70,8 +68,8 @@ struct InboxScreen: View {
 }
 
 extension View {
-    /// Delete on the trailing swipe (a full swipe deletes, as in Mail), in red, and in the Mac's right-click menu. A
-    /// question closes without an answer, a step is denied; a sign-in has no Delete.
+    /// Delete on the trailing swipe (a full swipe deletes, as in Mail), in red, and in the hold menu (right-click on
+    /// the Mac). A question closes without an answer, a step is denied; a sign-in has no Delete.
     @ViewBuilder
     fileprivate func deletable(_ it: InboxItem, model: AppModel) -> some View {
         switch it {
@@ -90,11 +88,9 @@ extension View {
                 .tint(Theme.danger)
                 .accessibilityIdentifier(id)
         }
-        #if os(macOS)
-            .contextMenu {
-                Button(role: .destructive, action: delete) { Label("Delete", systemImage: "trash") }.accessibilityIdentifier("menu-\(id)")
-            }
-        #endif
+        .contextMenu {
+            Button(role: .destructive, action: delete) { Label("Delete", systemImage: "trash") }.accessibilityIdentifier("menu-\(id)")
+        }
     }
 }
 

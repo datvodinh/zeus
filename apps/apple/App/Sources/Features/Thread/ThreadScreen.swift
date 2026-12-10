@@ -122,7 +122,7 @@ struct ThreadScreen: View {
             }
         }
         .background(Theme.bg.ignoresSafeArea())
-        .holdHost(layer: "chat", project: project)
+        .holdHost(project: project)
         .navigationTitle(t?.title ?? "")
         .inlineTitle()
         #if os(iOS)
