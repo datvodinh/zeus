@@ -33,7 +33,7 @@ it is verified, and only after a person confirms it.
       every project's backup is listed, one is restored. Rollback: restore the folder and the previous broker. Result:
 - [ ] R.12 Broker with P7 and `metrics` in `COMPOSE_PROFILES` on the owner's server. After: T.15. Confirmed by:
       Verify: Prometheus shows the broker target up. Rollback: remove the profile and the variable. Result:
-- [ ] R.13 `backup` in `COMPOSE_PROFILES`, the age public key in `.env`, the private key offline. After: D5, T.17.
+- [ ] R.13 `backup` in `COMPOSE_PROFILES`, the age public key in `.env`, the private key offline. After: T.17.
       Confirmed by: Verify: the first night's backup in the bucket. Rollback: remove the profile. Result:
 - [ ] R.14 Watch R.11 to R.13 for 7 days: a backup each night, the newest sealed backup under the backup interval,
       no failed backup series. Stop if: a night is missed. Result:

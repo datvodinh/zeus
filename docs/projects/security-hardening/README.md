@@ -1,7 +1,7 @@
 # Security hardening
 
-> Status, 2026-12-10: Planned. Spec and plan written; waiting for the owner's approval of both (G.1, G.3), and for
-> the answer to D4. Nothing built. No prototype: the one visible change is a line on the pairing card, described in
+> Status, 2026-12-10: Planned. Spec and plan written; waiting for the owner's approval of both (G.1, G.3); D1 to
+> D4 answered. Nothing built. No prototype: the one visible change is a line on the pairing card, described in
 > the design.
 > Scope: broker, project side, daemon, sandbox sidecar, install scripts, web app, Apple apps, Tauri shell; contract
 > change (`Machine.fingerprint`, `Approval.fingerprint`, `RunAssigned.task_token` reserved, computer tools' `intent`,
@@ -103,7 +103,7 @@ sequenceDiagram
 - **Download route.** `GET /v1/download/{file}` serves only a file named in the checked manifest (and the manifest
   and its signature). An unchecked file is `404`. `proto/openapi/app.yaml` and `daemon.yaml` change in the same pull
   request.
-- **A broker with no signed release** follows D4: recommended, the pairing screen and both scripts refuse with
+- **A broker with no signed release** follows D4: the pairing screen and both scripts refuse with
   "This broker has no signed daemon release", unless the operator starts the broker with
   `-unsigned-downloads`, in which case the scripts check the sha256 the broker computed of the file and print
   "Not signed: checked against this broker only".
@@ -279,7 +279,7 @@ No database migration: the fingerprint is computed, the audit rows use the `audi
 | D1 | Which of H1 to H11 come first | All in one pass; the trust chain first (H1, H2, H3, H4), keys after | The trust chain first | 75%: those are reachable from outside; the keys need a stolen disk | All findings in one pass: one phase, its tasks in a sensible order; no separate releases for the trust chain and the keys | The owner, 2026-12-10 |
 | D2 | Should the relay be sealed end to end (H9) | Seal now; keep it readable until team workspaces | Decide with [team-workspaces](../team-workspaces/README.md) | 50%: sealing changes what the broker can route | Decided with team-workspaces: out of this project's build; recorded here, the gap stays | The owner, 2026-12-10 |
 | D3 | Task tokens (H7): build them or drop the field | Build; drop | Drop, keep mTLS plus `ownRun` | 60%: nothing needs a token a daemon could not already prove | Drop: remove `RunAssigned.task_token` from the wire (reserve the field number) and the design line | The owner, 2026-12-10 |
-| D4 | What a broker with no signed daemon release does at install (H1) | Refuse to install; install with a warning; refuse unless the operator passes `-unsigned-downloads`, then install with a warning | Refuse unless `-unsigned-downloads` | 70%: `mise run downloads` signs only when `RELEASE_SIGNING_KEY` is set (`mise.toml:64-66`, `worker/daemon/mise.toml:49`), so brokers that serve unsigned builds exist today and would stop pairing; changes if every broker gets its daemons from the signed release | | |
+| D4 | What a broker with no signed daemon release does at install (H1) | Refuse to install; install with a warning; refuse unless the operator passes `-unsigned-downloads`, then install with a warning | Refuse unless `-unsigned-downloads` | 70%: `mise run downloads` signs only when `RELEASE_SIGNING_KEY` is set (`mise.toml:64-66`, `worker/daemon/mise.toml:49`), so brokers that serve unsigned builds exist today and would stop pairing; changes if every broker gets its daemons from the signed release | Refuse unless the operator starts the broker with `-unsigned-downloads`; then the scripts check the broker's sha256 and print the warning (Design, download route) | The owner, 2026-12-10 |
 
 ## Out of scope
 

@@ -1,7 +1,7 @@
 # Operations and release
 
-> Status, 2026-12-10: Planned. Spec and plan written; waiting for the owner's approval of both. D1 to D4 answered by
-> the owner; D5 (the stack's backup job) is new and open. The Finish setup prototype is owed. Nothing built.
+> Status, 2026-12-10: Planned. Spec and plan written; waiting for the owner's approval of both. D1 to D5 answered by
+> the owner. The Finish setup prototype is owed. Nothing built.
 > Scope: install scripts (`broker/pkg/fleet`), `worker/daemon` (supervised self-update, Finish setup), the broker
 > (backups in the blob store, metrics), `proto/` (`Machine.setup`), the web and Apple apps (a computer's Finish setup
 > list), `deploy/`, `compose.yaml`, `release.yml`; contract change yes (`Machine.setup`); migration none.
@@ -177,8 +177,9 @@ the `metrics` profile adds one Prometheus on loopback that scrapes it.
 A `backup` profile adds a service that, on a schedule, writes a Postgres dump and an OpenBao raft snapshot, encrypts
 both to an age public key from `.env` (the private key stays offline, like the release key), and puts them in the
 stack's bucket under `stack-backups/`. It keeps the data folder's keys (`blob.key`, `ca.pem`) out: a backup holding
-the key beside what it opens protects nothing, so `doctor` reminds the operator to keep one copy of those apart. What
-it keeps and for how long is D5.
+the key beside what it opens protects nothing, so `doctor` reminds the operator to keep one copy of those apart. It runs
+daily at 03:00 server time and keeps the last 14 of each; the hour, the count and the age key are settings in `.env`
+(D5).
 
 ### 9. The owner's steps and docs (H6, H7, H9)
 
@@ -197,7 +198,7 @@ it keeps and for how long is D5.
 | D2 | LiveKit on a server (H5): in the stack or the operator's own | In the stack with TURN; the operator's own | Wait for [remote-desktop](../remote-desktop/README.md), which replaces LiveKit for screens | 70%: that project removes the need | Wait for remote-desktop; not built here | The owner, 2026-12-10 |
 | D3 | Moves to a better computer (H8) | Build; drop from the design | Drop until placement has pins ([persistent-agents](../persistent-agents/README.md)) | 55%: a move costs a checkpoint and a restart | Dropped; revisit with pins in persistent-agents. The design line and the gaps row go when this ships | The owner, 2026-12-10 |
 | D4 | How does the daemon survive reboots (H1) | User services; system services with admin; leave it | User services written by the install scripts: LaunchAgent, `systemd --user` with linger, a logon scheduled task; no root or admin; a Finish setup list of what is missing | 80%: the contract's install without admin (`interaction-contract.md:152`) | User services as recommended, plus Finish setup | The owner, 2026-12-10 |
-| D5 | What the stack's backup job keeps, where, and for how long (design 8) | Postgres and OpenBao, encrypted with age, to the bucket; the same on disk in `volumes/backups` only; no job, a documented command | To the bucket, encrypted with age, daily at 03:00 server time, the last 14 kept, all three settable in `.env` | 65%: the bucket is what survives losing the server; 14 days is a common default, not measured | | |
+| D5 | What the stack's backup job keeps, where, and for how long (design 8) | Postgres and OpenBao, encrypted with age, to the bucket; the same on disk in `volumes/backups` only; no job, a documented command | To the bucket, encrypted with age, daily at 03:00 server time, the last 14 kept, all three settable in `.env` | 65%: the bucket is what survives losing the server; 14 days is a common default, not measured | As recommended: to the bucket, encrypted with age, daily at 03:00 server time, the last 14 kept, all three settable in `.env` | The owner, 2026-12-10 |
 
 ## Out of scope
 

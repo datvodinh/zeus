@@ -1,7 +1,7 @@
 # Operations and release plan
 
 Spec: [README.md](README.md). State: [coding](coding-checklist.md), [tests](test-checklist.md),
-[deployment](deployment-checklist.md). Written 2026-12-10; waits for the owner's approval and the answer to D5.
+[deployment](deployment-checklist.md). Written 2026-12-10; waits for the owner's approval; D1 to D5 answered.
 
 ## Constraints
 
@@ -43,13 +43,13 @@ Run on throwaway machines or a throwaway branch before the phase that rests on t
 | P5 | The Mac app as a notarized DMG in `release.yml` | T.13 passes |
 | P6 | Sealed backups through the blob store, with the move from disk | `mise run //broker:check`, `mise run integration`; T.14 passes |
 | P7 | Metrics: `-metrics` listener, the `metrics` profile | `mise run //broker:check`; T.15 passes |
-| P8 | The stack's backup job, as D5 answers | T.17 passes |
+| P8 | The stack's backup job: daily at 03:00, the last 14 kept, to the bucket, age-encrypted (D5) | T.17 passes |
 
 ## Order
 
 P1 first: it is the point of the project and P2 reads its `DAEMON_SERVICE`. P2 waits for its prototype. P4 ships
 before many Macs pair, since a change of signing identity asks for macOS permissions again. P3, P5, P6 and P7 are
-independent of each other and of P1. P8 needs P3 (the stack on released images) and the answer to D5. The owner's
+independent of each other and of P1. P8 needs P3 (the stack on released images). The owner's
 steps (runner, Windows worker) can run at any time.
 
 ## Test design

@@ -1,7 +1,7 @@
 # Security hardening plan
 
 Spec: [README.md](README.md). State: [coding](coding-checklist.md), [tests](test-checklist.md),
-[deployment](deployment-checklist.md). Written 2026-12-10; waiting for the owner's approval and the answer to D4.
+[deployment](deployment-checklist.md). Written 2026-12-10; waiting for the owner's approval; D4 answered.
 
 ## Constraints
 
@@ -54,7 +54,7 @@ Tasks inside P1, in the order they are built:
 4. **P1.4 Step-up in the web app** (`stepped` helper, pair card, Machines, editor). Before the broker's release, so
    no owner is locked out of pairing from the web (H12).
 5. **P1.5 Apps show the fingerprint**, and Apple's pair card goes through `stepped`.
-6. **P1.6 Checked download** (broker release check, scripts, download route, OpenAPI). After D4.
+6. **P1.6 Checked download** (broker release check, scripts, download route, OpenAPI).
 7. **P1.7 Sign-in audit.**
 8. **P1.8 Broker keys in OpenBao** (`blob.key`, setup token, `ca.key`, `vault.key`).
 9. **P1.9 OS keystore** (macOS after S1, Windows, Linux unchanged; the move on `MarkHealthy`).

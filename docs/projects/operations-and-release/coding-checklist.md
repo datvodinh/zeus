@@ -8,7 +8,7 @@ with its date and a note on what was done, or why its shape changed.
 - [ ] G.1 Spec approved by the owner.
 - [ ] G.2 Prototype `prototype/finish-setup.html` (a computer's Finish setup list, web and Apple) drawn and approved
       by the owner. Not drawn yet; P2's app work waits for it.
-- [ ] G.3 Plan and checklists approved; every question answered (D5 is open).
+- [ ] G.3 Plan and checklists approved; every question answered (D1 to D5).
 
 ## P1: the daemon as a user service
 
@@ -71,7 +71,7 @@ with its date and a note on what was done, or why its shape changed.
 
 ## P8: the stack's backup job
 
-- [ ] P8.1 Waits for D5. The `backup` profile, its script and settings in `.env.example`; `doctor` reminds to keep the
+- [ ] P8.1 The `backup` profile (daily at 03:00, the last 14 kept, D5), its script and settings in `.env.example`; `doctor` reminds to keep the
       keys apart. Tests: T.17.
 - [ ] P8.2 Docs: `run-a-broker.md` (backup and restore), `gaps.md` "Production stack".
 

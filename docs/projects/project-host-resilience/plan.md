@@ -1,7 +1,7 @@
 # Project host resilience plan
 
 Spec: [README.md](README.md). State: [coding](coding-checklist.md), [tests](test-checklist.md),
-[deployment](deployment-checklist.md). Written 2026-12-10; waits for the owner's approval, and for D5.
+[deployment](deployment-checklist.md). Written 2026-12-10; waits for the owner's approval; D1 to D5 answered.
 
 ## Constraints
 
@@ -43,7 +43,7 @@ Spec: [README.md](README.md). State: [coding](coding-checklist.md), [tests](test
 | P3 | Records-side durability: `held_inputs` and `project_outbox`, both carried by moves and copies; the peer message held for an away project (H5, H12) | `//project:check`, `//worker/daemon:check`; T3.1 to T3.7 pass; `Runs.tla` passes with the restart action |
 | P4 | `moving` sent and shown; `coord_hello` removed and field 80 reserved (H3, H13); contract section 20 | `mise run check`; T4.1 to T4.5 pass |
 | P5 | The late records: the report built at `copy.aside`, carried through the broker, a thread and a `late.records` wake for the coordinator (H1, D1) | `//worker/daemon:check`, `//project:check`, `//broker:check`; T5.1 to T5.6 pass; `Hosts.tla` passes with the late report |
-| P6 | Cleanup and removed computers: orphan copies and backups; a removed computer's projects taken over at once or left for a restore; D5's answer (H7, H9) | `//broker:check`; T6.1 to T6.5 pass |
+| P6 | Cleanup and removed computers: orphan copies and backups; a removed computer's projects taken over at once or left for a restore; one with neither listed away until archived, D5 (H7, H9) | `//broker:check`; T6.1 to T6.5 pass |
 | P7 | `broker workspace remove` (H10, first half) | `//broker:check`; T7.1 to T7.3 pass |
 | P8 | The broker holds no project: creation refused without a computer, held projects carried first, migrations split, the project tables dropped, `-records-on-host` and the broker's own project side removed (D4) | `mise run check`, `mise run e2e`; T8.1 to T8.8 pass; no project table in the broker's schema |
 | P9 | Workspaces open on demand and close when idle (H10, second half) | `//broker:check`; T9.1 to T9.3 pass |
@@ -101,7 +101,7 @@ Run state is in [test-checklist.md](test-checklist.md). End-to-end commands run 
 | T6.2 | P6.1 | A backup of a project gone for 7 days is deleted with its row; one gone for less stays | `TestABackupOfAGoneProjectIsDeleted` in `broker/internal/worker/backup/backup_integration_test.go` | integration | `mise run //broker:integration` |
 | T6.3 | P6.2 | Removing a computer: a project with a standby copy runs on the standby at once and stays there | `TestRemovingAComputerHandsItsProjectToTheStandby` in `e2e/go/chat` | e2e:go | `go test ./chat -run TestRemovingAComputerHandsItsProjectToTheStandby` |
 | T6.4 | P6.2 | Removing a computer: a project with only a backup stays away and is restored onto another | `TestARemovedComputersProjectIsRestored` in `e2e/go/chat` | e2e:go | `go test ./chat -run TestARemovedComputersProjectIsRestored` |
-| T6.5 | P6.3 | D5's answer for a project with neither (row written once D5 is answered) | `TestAProjectLostWithItsComputer` in `e2e/go/chat` | e2e:go | `go test ./chat -run TestAProjectLostWithItsComputer` |
+| T6.5 | P6.3 | A project with neither copy nor backup stays listed away, read only, until archived; Archive works (D5) | `TestAProjectLostWithItsComputer` in `e2e/go/chat` | e2e:go | `go test ./chat -run TestAProjectLostWithItsComputer` |
 | T7.1 | P7.1 | `broker workspace remove` drops the schema and the data folder and revokes its computers; its sign-ins stop working | `TestAWorkspaceIsRemoved` in `e2e/go/auth` | e2e:go | `go test ./auth -run TestAWorkspaceIsRemoved` |
 | T7.2 | P7.1 | Refused: the first workspace; without `-yes`; an unknown id | `TestRemoveRefuses` in `broker/internal/gateway/workspaces/registry_test.go` | unit | `mise run //broker:test` |
 | T7.3 | P7.1 | Other workspaces keep working while one is removed | `TestRemovingOneWorkspaceLeavesTheOthers` in `broker/internal/gateway/workspaces/host_integration_test.go` | integration | `mise run //broker:integration` |

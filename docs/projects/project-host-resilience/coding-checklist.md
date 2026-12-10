@@ -9,7 +9,7 @@ with its date and a note on what was done, or why its shape changed.
 - [ ] G.2 Prototype `prototype/coordinator-state.html` approved: the "Moving to mac-studio" status line in the chat and
       on the Coordinator page, and New Project's refusal when no computer can host. Owed before P4.2 and P8.1's app
       work.
-- [ ] G.3 Plan and checklists approved; every question answered (D5 is open).
+- [ ] G.3 Plan and checklists approved; every question answered (D1 to D5).
 
 ## P1: schema versions
 
@@ -77,7 +77,7 @@ Pull request:
       T6.2.
 - [ ] P6.2 Fleet: removing a computer hands each project to a standby with a copy at once, leaves one with a backup
       away, clears its asides. Tests: T6.3, T6.4.
-- [ ] P6.3 D5's answer. Parked until D5 is answered. Tests: T6.5.
+- [ ] P6.3 A project with no copy and no backup stays listed away, read only, until archived (D5). Tests: T6.5.
 - [ ] P6.4 Docs: `hosts.md`, `workers.md`, `gaps.md`.
 
 ## P7: workspace removal

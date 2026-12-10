@@ -21,7 +21,7 @@ it is verified, and only after a person confirms it. The release plan is in [pla
 - [ ] R.6 Daemon, then broker, with P5. After: T5.1 to T5.6, R.5. Confirmed by:
       Verify: the broker sends `late.*` only to the new daemons; one takeover with late work makes one thread.
       Rollback: previous broker (no report sent, aside files kept). Result:
-- [ ] R.7 Broker with P6. After: T6.1 to T6.5, R.6, D5 answered. Confirmed by:
+- [ ] R.7 Broker with P6. After: T6.1 to T6.5, R.6. Confirmed by:
       Verify: the log lists copies dropped for gone projects; no backup of a live project is deleted. Rollback:
       previous version. Result:
 - [ ] R.8 Broker with P7. After: T7.1 to T7.3. Confirmed by:

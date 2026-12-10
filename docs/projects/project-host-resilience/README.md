@@ -1,7 +1,7 @@
 # Project host resilience
 
-> Status, 2026-12-10: Planned. The spec and the plan are written and wait for the owner's approval; D1 to D4 are
-> answered and D5 is open; nothing is built.
+> Status, 2026-12-10: Planned. The spec and the plan are written and wait for the owner's approval; D1 to D5 are
+> answered; nothing is built.
 > Scope: broker (gateway, homes, standby, backup, workspaces), daemon (host, records), project side, shared
 > (`db`, `tunnel`), web and Apple apps (one status line); contract change: `coord_hello` removed and its field
 > reserved, `coordinator_state: moving` sent; migrations: new tables in the broker and the records, then the
@@ -150,7 +150,9 @@ computer. Then, for each project in `project_homes` on it:
    project stays there (`standby_for` empty, as after a restore), since the computer it was taken for never returns.
 2. With a backup: the project stays `away`; the Coordinator page already offers Restore To for a project whose
    computer is removed (contract 20).
-3. With neither: the project stays listed `away`. What the person can do with it then is D5.
+3. With neither: the project stays listed `away` until the person archives it (D5). The apps show what the broker
+   still knows of it, read only, and Archive; nothing restarts it. Starting again from the repository is a later
+   project, once `.zeus/` holds the durable state.
 
 The aside written down for a removed computer is cleared, since it never says hello again.
 
@@ -210,7 +212,7 @@ The last phase, and only when nothing reads the broker's project tables:
 | D2 | Several brokers (H11) | Build now; after team workspaces; never | After team workspaces | 65%: one broker per server is enough for a small team | After team-workspaces, not in this project; the gap row stays | The owner, 2026-12-10 |
 | D3 | `-records-on-host=false` (H8) | Keep the passes running; document that they stop | Keep them running | 70%: the projects that moved still need them | Keep the standby and backup passes running for projects already on a computer | The owner, 2026-12-10 |
 | D4 | The broker's project tables (H7, H14, H15) | Drop them now; drop them last; keep them | Drop them last | 70%: a project must wait somewhere until then | Drop them in the last phase, only after nothing reads them, and remove `-records-on-host=false` in the same phase; until then D3 holds. A project no computer can take is refused at creation and held ones are carried first (Design) | The owner, 2026-12-10 |
-| D5 | A project whose computer is removed with no standby copy and no backup (H7) | (a) It stays listed away until the person archives it; (b) apps offer "Start again from the repository" on another computer, from `.zeus/`; (c) removal is refused while such a project exists | (a) in this project, (b) as a later project once `.zeus/` holds the durable state | 60%: (c) blocks removing a stolen computer; (b) is a new screen and depends on git-source-of-truth phase 9 | | |
+| D5 | A project whose computer is removed with no standby copy and no backup (H7) | (a) It stays listed away until the person archives it; (b) apps offer "Start again from the repository" on another computer, from `.zeus/`; (c) removal is refused while such a project exists | (a) in this project, (b) as a later project once `.zeus/` holds the durable state | 60%: (c) blocks removing a stolen computer; (b) is a new screen and depends on git-source-of-truth phase 9 | (a): listed away until the person archives it; (b) later | The owner, 2026-12-10 |
 
 ## Out of scope
 
