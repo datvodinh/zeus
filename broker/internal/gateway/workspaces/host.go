@@ -26,6 +26,7 @@ import (
 	"example.com/app/broker/pkg/auth"
 	"example.com/app/broker/pkg/certmanager"
 	"example.com/app/broker/pkg/github"
+	"example.com/app/broker/pkg/githubapp"
 	"example.com/app/broker/pkg/push"
 	"example.com/app/shared/common"
 	"example.com/app/shared/common/ids"
@@ -327,6 +328,7 @@ func (h *Host) appMux() http.Handler {
 		}
 		s.App().ServeHTTP(w, r)
 	})))
+	githubapp.New(githubapp.Config{DataDir: h.cfg.DataDir, PublicURL: h.cfg.PublicURL, WebURL: h.cfg.GitHubWebURL, Configured: h.gh != nil}).Routes(mux)
 	mux.HandleFunc("GET /v1/health", func(w http.ResponseWriter, _ *http.Request) { _, _ = w.Write([]byte("ok")) })
 	if h.via != nil {
 		mux.Handle("GET "+reach.Path, h.via)

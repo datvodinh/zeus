@@ -87,8 +87,8 @@ after them. P5 waits for S1 and is the only phase with a new HTTP route.
 | P4 | Getting started shows the five items, ticks them as they happen, stays until done or dismissed | `getting-started.spec.ts` | e2e:web | `pnpm --filter e2e-web e2e getting-started.spec.ts` |
 | P4 | Skip on Pair leads to Getting started; New Project names the missing host and repository and offers the step | `onboarding.spec.ts` | e2e:web | `pnpm --filter e2e-web e2e onboarding.spec.ts` |
 | P4 | Getting started heads the Inbox on iPhone; the Mac runs onboarding on a new workspace | `OnboardingTests` in `e2e/apple` | e2e:apple | `gh workflow run apple.yml -f only=AppUITests/OnboardingTests` |
-| P5 | `configure --github-app` gives a link; the callback stores the App in OpenBao; repositories list without a restart | `TestGitHubAppManifestFlow` in `e2e/go/codehost` (GitHub faked) | e2e:go | `cd e2e/go && go test ./codehost -run TestGitHubAppManifestFlow` |
-| P5 | Refused: a callback with a wrong or reused state, or once an App is set | `TestGitHubAppManifestRefusals` in `e2e/go/codehost` | e2e:go | `cd e2e/go && go test ./codehost -run TestGitHubAppManifestRefusals` |
+| P5 | `broker -cmd github-app` gives a link; GitHub's callback hands the code to the command, which writes the key to the data folder and prints the id, never a secret; with them in the broker's settings (what `configure` puts in OpenBao before its restart) repositories list | `TestGitHubAppManifestFlow` in `e2e/go/codehost` (GitHub faked) | e2e:go | `cd e2e/go && go test ./codehost -run TestGitHubAppManifestFlow` |
+| P5 | Refused: a link or callback with a wrong, reused or expired state, or once an App is set | `TestGitHubAppManifestRefusals` in `e2e/go/codehost` | e2e:go | `cd e2e/go && go test ./codehost -run TestGitHubAppManifestRefusals` |
 | P5 | The new routes match their OpenAPI spec | the OpenAPI check | e2e:go | `mise run e2e:openapi` |
 
 ## Release plan

@@ -39,7 +39,7 @@ config_roots = ["shared", "project", "broker", "worker/daemon", "apps/shared", "
 
 # The broker stack (compose.yaml, docs/product/infrastructure/run-a-broker.md). `mise run configure` is all a new computer needs.
 [tasks.configure]
-description = "Set up the broker stack and start it: .env, volumes/, OpenBao's seal key, the daemon downloads, then up and doctor (--host, --no-up, --yes, --smtp)"
+description = "Set up the broker stack and start it: .env, volumes/, OpenBao's seal key, the daemon downloads, then up and doctor (--host, --no-up, --yes, --smtp, --github-app)"
 run = "deploy/scripts/configure.sh"
 
 [tasks.up]

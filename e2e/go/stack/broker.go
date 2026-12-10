@@ -145,6 +145,12 @@ func (b *Broker) RestartWith(args ...string) {
 	b.Restart()
 }
 
+// RestartWithEnv is Restart with more environment from here on, as OpenBao's secret/broker gives it.
+func (b *Broker) RestartWithEnv(env ...string) {
+	b.env = append(b.env, env...)
+	b.Restart()
+}
+
 // Stop stops the broker process (its data and database stay).
 func (b *Broker) Stop() { b.Proc.Stop() }
 

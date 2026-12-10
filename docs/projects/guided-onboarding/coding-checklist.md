@@ -11,7 +11,12 @@ with its date and a note on what was done, or why its shape changed.
 
 ## Spikes
 
-- [ ] S1 GitHub App manifest flow on a localhost and a domain broker (before P5).
+- [ ] S1 GitHub App manifest flow on a localhost and a domain broker (before P5). 2026-12-10: not run; P5 was built
+      against a stand-in GitHub, since nothing may be made on github.com without the owner. To run it: in a throwaway
+      organization, on a local stack `mise run configure --github-app --org <org>`, open the link, press Create, then
+      check `mise run doctor` shows the App and New Project lists its repositories; the same on a domain stack. Watch
+      whether GitHub takes `http://localhost:8080` as `redirect_url` and as the inactive hook's URL, and whether an
+      App with Repository creation instead of Administration can make a repository.
 - [ ] S2 Passkey claim on each browser and the iPhone app (before P2).
 - [ ] S3 The first run after the claim walked on a fresh local stack, desktop and phone width (before P2).
 - [x] S4 Daemon downloads fetched from the release by `configure` (before P1). 2026-12-10: disproved, no release exists; `configure` builds them (plan.md, Spikes).
@@ -91,10 +96,15 @@ Pull request:
 
 Pull request:
 
-- [ ] P5.1 Broker: `GET /v1/github/app/new` and its callback, the App's id, key and webhook secret into OpenBao, used
-      without a restart; OpenAPI spec in the same pull request. Tests: T.25, T.26, T.27.
-- [ ] P5.2 `configure --github-app`. Tests: T.25.
-- [ ] P5.3 Docs: `run-a-broker.md` (GitHub), `git.md`. Tests: T.27.
+- [x] P5.1 Broker: `GET /v1/github/app/new` and its callback, the App's id, key and webhook secret into OpenBao, used
+      without a restart; OpenAPI spec in the same pull request. Tests: T.25, T.26, T.27. 2026-12-10: shape changed
+      (README, Design 1): `broker/pkg/githubapp`, and the operator's `broker -cmd github-app` exchanges the code and
+      writes the key to the data folder; the broker's AppRole stays read-only, so the id and key path go into OpenBao
+      through `configure` and its restart. The webhook and client secrets are dropped. Spec in `proto/openapi/app.yaml`.
+- [x] P5.2 `configure --github-app` (`--org`, `--app-name`). Tests: T.25. 2026-12-10: runs the command in the broker's
+      container, moves the key to `volumes/broker/secrets/github-app.pem`, `secret.sh` for the id and key path. Not
+      run on a real stack (S1).
+- [x] P5.3 Docs: `run-a-broker.md` (GitHub), `git.md`. Tests: T.27. 2026-12-10, also `deploy/AGENTS.md`, `openapi.md`.
 
 ## Finish
 

@@ -37,6 +37,14 @@ One test run per item. Authoritative for test state. Commands are in [plan.md](p
 - [ ] T.22 P4.3, e2e:apple: the Inbox list; the Mac's onboarding. `OnboardingTests`. Result:
 - [ ] T.23 P4, `mise run check`. Result:
 - [ ] T.24 P4, e2e:web for onboarding and machines in full: `pnpm --filter e2e-web e2e onboarding.spec.ts machines`. Result:
-- [ ] T.25 P5.1, P5.2, e2e:go: the manifest flow. `TestGitHubAppManifestFlow`. Result:
-- [ ] T.26 P5.1, e2e:go: its refusals. `TestGitHubAppManifestRefusals`. Result:
-- [ ] T.27 P5, `mise run e2e:openapi`, `mise run //broker:check`. Result:
+- [x] T.25 P5.1, P5.2, e2e:go: the manifest flow. `TestGitHubAppManifestFlow`. Result: 2026-12-10 pass, against the
+      stand-in GitHub (`e2e/go/codehost/manifest.go`); unit tests in `broker/pkg/githubapp` pass. `configure.sh`'s part
+      (the move, `secret.sh`, the restart) is stood in for by the test and not run on a real stack (S1).
+- [x] T.26 P5.1, e2e:go: its refusals. `TestGitHubAppManifestRefusals`. Result: 2026-12-10 pass (wrong, used and
+      expired state; the command and both routes with an App set).
+- [ ] T.27 P5, `mise run e2e:openapi`, `mise run //broker:check`. Result: 2026-12-10 `//broker:check` passes; `mise
+      run docs` passes; `mise run lint` and `mise run structure` fail only on other work in progress (daemon
+      `coordinator/live_test.go`, `e2e/go/stack/rawpair.go`, `usePairCode.ts`, a web spec's format, `core_test.rs`,
+      `e2e/go/stack` and `e2e/apple/Tests` at 16 files). `mise run e2e:openapi` not run (the whole Go and web suites,
+      with other phases half done): the codehost tests under `E2E_OPENAPI_COVER` drive `githubAppNew` and
+      `githubAppCallback` to success with no violation; `./codehost ./auth ./openapi ./forge` pass.

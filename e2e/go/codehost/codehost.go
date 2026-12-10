@@ -57,6 +57,8 @@ type Host struct {
 	Pushes    []string
 	Refused   []string
 	API       *Pulls
+	// Apps is the App manifest flow: the App it makes is this one.
+	Apps *AppFlow
 }
 
 func Start(t testing.TB, owner string, repos ...string) *Host {
@@ -154,6 +156,7 @@ func Start(t testing.TB, owner string, repos ...string) *Host {
 	addRepos(g, mux, owner)
 	addGit(g, mux)
 	g.API = addPulls(g, mux)
+	g.Apps = addAppFlow(g, mux)
 	backend := filepath.Join(strings.TrimSpace(gitOut(t, "", "--exec-path")), "git-http-backend")
 	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
 		i := strings.Index(r.URL.Path, ".git/")

@@ -85,8 +85,10 @@ Optional features read the environment only:
 - Email codes: `BROKER_SMTP_URL`, `BROKER_MAIL_FROM`. Without SMTP, codes go to `<data>/mail-outbox.jsonl`.
 - GitHub sign-in and the GitHub App: `BROKER_GITHUB_CLIENT_ID`, `BROKER_GITHUB_CLIENT_SECRET`, `BROKER_GITHUB_APP_ID`,
   `BROKER_GITHUB_APP_KEY_FILE` (and `BROKER_GITHUB_WEB_URL`, `BROKER_GITHUB_API_URL` for GitHub Enterprise or tests).
-  The App needs Contents and Pull requests (read and write), and Checks and Commit statuses (read) to show a pull
-  request's checks; without the last two everything else works and the apps leave the checks out.
+  The App needs Contents and Pull requests (read and write), Administration (write) to make a repository in an
+  organization, and Checks and Commit statuses (read) to show a pull request's checks; without the last two
+  everything else works and the apps leave the checks out. On the stack, `mise run configure --github-app` makes the
+  App with these permissions ([The stack](#the-stack)); `broker -cmd github-app` is the command it runs.
 - Live screens: `BROKER_LIVEKIT_URL`, `BROKER_LIVEKIT_API_KEY`, `BROKER_LIVEKIT_API_SECRET`.
 - Sign in with Apple: `BROKER_APPLE_CLIENT_ID`, `BROKER_APPLE_TEAM_ID`, `BROKER_APPLE_KEY_ID`, `BROKER_APPLE_KEY_FILE`.
 - Native apps: `BROKER_APPLE_APP_IDS` (team-prefixed bundle ids, comma separated) for passkeys and the app handoff,
@@ -362,6 +364,7 @@ is missing, so it never changes a secret it already wrote. After that:
 | `mise run logs [service]` | Follow the logs |
 | `mise run doctor` | Check it without changing anything: tools, `.env`, the seal key, every service's health, the broker's, then the first-run list (`broker -cmd firstrun`) |
 | `mise run setup-link` | The link that claims the broker, while it has no owner |
+| `mise run configure --github-app` | The broker's GitHub App, made on GitHub's page from a one-use link (below) |
 | `mise run clear-data` | Start over: stop it and move `volumes/` to `volumes/_backups/<time>/` (nothing is deleted) |
 
 `.env` is ignored by git and only `configure` writes it from `.env.example`. It holds the host name and what follows
@@ -396,6 +399,18 @@ Settings in `.env`:
 - **Mail.** `mise run configure --smtp [--mail-from <address>]` asks for the SMTP URL without showing it (or reads
   `SMTP_URL`), puts `BROKER_SMTP_URL` and `BROKER_MAIL_FROM` into OpenBao and restarts the broker. Until mail is set,
   sign-in codes are written to `volumes/broker/data/mail-outbox.jsonl`, and doctor says so.
+- **The GitHub App.** `mise run configure --github-app [--org <organization>] [--app-name <name>]` makes the
+  broker's own App with GitHub's manifest flow. The broker prints a link that works once, for 10 minutes; open it in
+  a browser signed in to GitHub and press Create on GitHub's page. GitHub sends the browser back to the broker
+  (`/v1/github/app/callback`), the command exchanges GitHub's one-use code for the App's id and private key,
+  `configure` moves the key to `volumes/broker/secrets/github-app.pem` (0600, the stack's user), puts
+  `BROKER_GITHUB_APP_ID` and `BROKER_GITHUB_APP_KEY_FILE` into OpenBao and restarts the broker. Then install the App
+  from the link it prints, choosing **Only select repositories**. The App is private, has no webhook, and asks for
+  the permissions [above](#broker). The key never reaches a browser, a log or the terminal; the App's client secret
+  and webhook secret are dropped, since the broker signs no one in with the App and takes no webhook. Only someone
+  on the server can start it: the link's state is made there, kept hashed in the data folder, and refused when
+  wrong, used or expired, and both routes refuse once the broker has an App. The browser has to reach the broker at
+  its public address (`BROKER_PUBLIC_URL`).
 - **The broker's secrets** (GitHub, SMTP, LiveKit, Apple) go in OpenBao, not `.env`. `deploy/scripts/secret.sh
   KEY=value …` fills keys of `secret/broker` that have no value yet and restarts the broker, with the root token
   from `volumes/openbao/init/init.json` or `BAO_TOKEN`; to change a value,

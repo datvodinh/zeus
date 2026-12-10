@@ -6,7 +6,7 @@ protojson frames specified in `proto/protocol/v1`. Everything else is plain HTTP
 
 | File | Listener | Who calls it | What it covers |
 | --- | --- | --- | --- |
-| `proto/openapi/app.yaml` | App (`BROKER_HTTP_ADDR`) | The web app, the Apple apps, browsers, install one-liners | Sign-in, passkeys, step-up, device keys, the native handoff, the app and tunnel sockets, project files, covers, step pictures, backups, health, install scripts, downloads |
+| `proto/openapi/app.yaml` | App (`BROKER_HTTP_ADDR`) | The web app, the Apple apps, browsers, install one-liners | Sign-in, passkeys, step-up, device keys, the native handoff, the GitHub App's manifest flow, the app and tunnel sockets, project files, covers, step pictures, backups, health, install scripts, downloads |
 | `proto/openapi/daemon.yaml` | Daemon (`BROKER_DAEMON_ADDR`, mutual TLS) | Daemons only | Pairing, the daemon socket, checkpoints, a run's project files, downloads for self-update |
 
 The web app's static files at `/` are outside both. Errors are plain text everywhere (`http.Error`), so each

@@ -1,11 +1,11 @@
 #!/bin/sh
 # Sets up the broker stack on this computer and starts it: .env, volumes/, OpenBao's seal key, then up and doctor.
 # Safe to run again: it only fills what is missing. Flags: --mode local|domain, --host, --email, --no-up, --yes,
-# --smtp (asks for the URL, or reads $SMTP_URL) and --mail-from.
+# --smtp (or $SMTP_URL), --mail-from, --github-app (GitHub's manifest flow) with --org and --app-name.
 set -eu
 cd "$(dirname "$0")/../.."
 
-mode="" host="" email="" up=1 ask=1 smtp=0 mail_from=""
+mode="" host="" email="" up=1 ask=1 smtp=0 mail_from="" github_app=0 org="" app_name=""
 while [ $# -gt 0 ]; do
   case "$1" in
     --mode) mode="$2" && shift ;;
@@ -15,7 +15,10 @@ while [ $# -gt 0 ]; do
     --yes) ask=0 ;;
     --smtp) smtp=1 ;;
     --mail-from) mail_from="$2" && shift ;;
-    *) echo "configure: unknown flag $1 (--mode local|domain, --host, --email, --no-up, --yes, --smtp, --mail-from)" >&2 && exit 2 ;;
+    --github-app) github_app=1 ;;
+    --org) org="$2" && shift ;;
+    --app-name) app_name="$2" && shift ;;
+    *) echo "configure: unknown flag $1 (--mode local|domain, --host, --email, --no-up, --yes, --smtp, --mail-from, --github-app, --org, --app-name)" >&2 && exit 2 ;;
   esac
   shift
 done
@@ -160,6 +163,24 @@ if [ $smtp = 1 ]; then
   [ -n "$url" ] || die "--smtp needs the URL: answer the question, or set SMTP_URL"
   [ -n "$mail_from" ] || mail_from="noreply@$host"
   deploy/scripts/secret.sh "BROKER_SMTP_URL=$url" "BROKER_MAIL_FROM=$mail_from"
+fi
+
+if [ $github_app = 1 ]; then
+  key=volumes/broker/secrets/github-app.pem
+  [ ! -e "$key" ] || die "$key is there already: the broker has a GitHub App (delete the file and the App on GitHub to make another)"
+  if [ -z "$app_name" ]; then
+    product="$(sed -n 's/^ *"name": *"\([^"]*\)".*/\1/p' product.json | head -n 1)"
+    app_name="$(printf '%s %s' "${product:-broker}" "$host" | tr '.' '-' | cut -c 1-34)"
+  fi
+  echo "Projects keep their work in GitHub repositories, through a GitHub App you own."
+  set -- -cmd github-app -github-app-name "$app_name"
+  [ -z "$org" ] || set -- "$@" -github-org "$org"
+  # The broker prints the link and what happens on stderr, the App's id on stdout; its key goes to its data folder.
+  out="$(docker compose exec -T broker /broker "$@")" || die "the GitHub App was not set up"
+  id="$(printf '%s\n' "$out" | sed -n 's/^id=//p')"
+  [ -n "$id" ] && [ -f volumes/broker/data/github-app.pem ] || die "the broker gave no App id or key"
+  mv volumes/broker/data/github-app.pem "$key"
+  deploy/scripts/secret.sh "BROKER_GITHUB_APP_ID=$id" "BROKER_GITHUB_APP_KEY_FILE=/secrets/github-app.pem"
 fi
 
 deploy/scripts/doctor.sh || true

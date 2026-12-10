@@ -18,6 +18,8 @@ tags:
     description: WebSocket upgrades; what flows over them is in proto/protocol/v1
   - name: files
     description: Project files, thread covers and step pictures, for a signed-in app
+  - name: github
+    description: The broker's GitHub App, made with GitHub's manifest flow from the one-use link `broker -cmd github-app` prints. No session; the link's state is the proof
   - name: install
     description: Install scripts, daemon binaries and health, for anyone
 components:
@@ -939,6 +941,49 @@ paths:
               schema:
                 type: string
                 enum: [ok]
+        default:
+          $ref: "#/components/responses/Error"
+  /v1/github/app/new:
+    get:
+      operationId: githubAppNew
+      tags: [github]
+      summary: The link the operator opens; a page that posts the App's manifest to GitHub
+      description: Refused (403) for a state that is not the waiting link's, used or expired; 409 once the broker has a GitHub App. It does not use the link up.
+      parameters:
+        - name: state
+          in: query
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: A page whose form posts the manifest to GitHub's new App page, with the same state
+          content:
+            text/html: {}
+        default:
+          $ref: "#/components/responses/Error"
+  /v1/github/app/callback:
+    get:
+      operationId: githubAppCallback
+      tags: [github]
+      summary: Where GitHub sends the browser back once the App is made
+      description: Uses the link up and hands the code to the waiting command, which exchanges it for the App's id and key. Refused (403) for a wrong, used or expired state; 409 once the broker has a GitHub App.
+      parameters:
+        - name: state
+          in: query
+          required: true
+          schema:
+            type: string
+        - name: code
+          in: query
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: A page that says to go back to the terminal; it carries no secret
+          content:
+            text/html: {}
         default:
           $ref: "#/components/responses/Error"
   /v1/install.sh:

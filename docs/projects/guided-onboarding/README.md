@@ -170,8 +170,36 @@ flowchart LR
   mail set or not (B4, B5).
 - The setup link can be printed again (`mise run setup-link`) instead of searched for in the log (B6).
 - Mail: `configure --smtp` sets it; until then doctor says sign-in codes go to the outbox file.
-- The GitHub App: `configure --github-app` creates it with GitHub's manifest flow (one page on GitHub, the App's id and
-  key written into OpenBao by the broker) instead of a root token and `bao kv patch` (B3) (D3).
+- The GitHub App: `configure --github-app` creates it with GitHub's manifest flow (one link, one Create press on
+  GitHub) instead of a root token and `bao kv patch` (B3) (D3). Built in P5 as follows:
+  - **Who starts it.** `broker -cmd github-app`, run by `configure` in the broker's container, makes a one-use state
+    (32 random bytes) and prints the link `/v1/github/app/new?state=…`. The data folder keeps only the state's
+    SHA-256 and its expiry (10 minutes), with the organization and the App's name. The link's page posts the
+    manifest to GitHub; GitHub sends the browser back to `/v1/github/app/callback` with a code and the state. The
+    callback refuses a missing, wrong, used or expired state (403) and anything once the broker has an App (409); a
+    good one is used up there and its code handed to the waiting command through a 0600 file. Neither route needs a
+    session: the state, which only someone on the server has, is the proof.
+  - **Where the key goes: the operator's side, not the broker's.** The command (not the broker serving requests)
+    exchanges the code (`POST /app-manifests/{code}/conversions`) and writes only the private key, to
+    `github-app.pem` in the data folder (0600, the stack's user); it prints the App's id and slug, never the key.
+    `configure` moves the key to `volumes/broker/secrets/github-app.pem`, puts `BROKER_GITHUB_APP_ID` and
+    `BROKER_GITHUB_APP_KEY_FILE=/secrets/github-app.pem` into `secret/broker` with `secret.sh` (the root token, as
+    `--smtp` does) and restarts the broker. Why: the broker's AppRole may only read `secret/data/broker`
+    (`deploy/openbao/bootstrap.sh`), and writing the App there from the broker would give a process that faces the
+    internet a write to its own secrets; a PEM key also cannot be one line of the Agent's env file, and
+    `github.Load` already reads a key file at start, as every other `*_KEY_FILE` does. The cost is the restart
+    `secret.sh` does, which `configure` runs, so nothing is left to do by hand.
+  - **What is dropped.** The answer's client secret and webhook secret are not kept: the broker signs no one in
+    with the App ([contract-leftovers](../contract-leftovers/README.md) H7 removes the token connect) and the App's
+    webhook is off. Both can be made again on GitHub if that changes.
+  - **The manifest.** Private, no webhook (`hook_attributes.active` false), `redirect_url` the callback, `url` the
+    public URL; permissions Contents and Pull requests write, Administration write, Checks, Commit statuses and
+    Metadata read. Administration is wider than GitHub's "Repository creation" permission, but an installation
+    token (how `broker/pkg/github` makes a repository) cannot ask for the narrower one: its `permissions` have no
+    such key. S1 checks whether an App with only Repository creation can make one. The name is `--app-name`, or
+    the product's name and the host; GitHub's page lets the operator change it. `--org` makes it in an
+    organization, else in the operator's own account.
+  - After it, the command prints the install link and says to choose "Only select repositories".
 
 ### 2. Claiming the workspace without the mail outbox
 
