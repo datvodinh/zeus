@@ -1,15 +1,22 @@
 # Remote desktop
 
-> Status, 2026-12-09: Designing. Nothing is built. The owner answered every question, D1 to D28, on 2026-12-09. The
-> prototype waits for the owner's review; the six spikes run before the plan.
+> Status, 2026-12-10: Planned. Nothing is built. The owner answered every question, D1 to D28, on 2026-12-09. The
+> spec, the prototype and the plan wait for the owner's approval (G.1 to G.3); the six spikes run after G.1 and G.2
+> and their results are written into the plan before G.3.
 > Scope: `proto/`, `shared/`, `project/`, `broker/` (with a new media process), `worker/daemon`, `worker/sandbox`
 > (LiveKit and a person's input removed), `apps/pwa`, `apps/apple`, `deploy/`, `e2e/`, and a new public GPL repository
 > for the Sunshine fork (D24); contract change yes (`desktops.proto`, one pull request across every platform);
 > migration none.
+> Plan: [plan.md](plan.md). State: [coding](coding-checklist.md), [tests](test-checklist.md),
+> [deployment](deployment-checklist.md).
 
 | Doc | What it holds |
 | --- | --- |
 | This README | The design and every decision |
+| [plan.md](plan.md) | Constraints, the spikes, five phases (spikes, agent desktops without LiveKit, then the remote desktop on Linux, macOS and Windows), the test design, the release plan |
+| [coding-checklist.md](coding-checklist.md) | Build state |
+| [test-checklist.md](test-checklist.md) | Test state |
+| [deployment-checklist.md](deployment-checklist.md) | Deploy state |
 | [prototype/index.html](prototype/index.html) | Every screen the project changes: the computer page, agent desktops and the remote desktop on iPhone, and the web app's worker page and remote desktop; dark and light |
 | `prototype/*.js`, `prototype/*.css` | Its screens, one file per area, and its styles. Colors are read from `apps/pwa/packages/tokens` and `apps/pwa/packages/ui/src/styles/theme.css` |
 
@@ -19,8 +26,6 @@ To see the prototype, serve the repository root and open the page:
 python3 -m http.server 8765 --bind 127.0.0.1
 # http://127.0.0.1:8765/docs/projects/remote-desktop/prototype/index.html
 ```
-
-`plan.md` and the three checklists are written after the spikes.
 
 ## Terms
 
@@ -48,7 +53,7 @@ What follows from it:
 - Today's "real screen" (`host:<machine>`) mixes the two: it is what a person drives, and the screen agents use
   behind Let Agents Use It, both through the sidecar's `HostBackend`. The person's half becomes the remote desktop;
   the agents' half stays an agent desktop (D3).
-- When this ships, `interaction-contract.md`, `agents.md` and `apps.md` use these terms.
+- When this ships, `interaction-contract.md`, `infrastructure/desktops.md` and `apps.md` use these terms.
 
 ## Why
 
@@ -224,7 +229,8 @@ The agent desktop is not redesigned here. What changes for it:
 - The remote desktop is its own object on a computer, not a `Desktop` in the Screen grid (D4).
 - The broker-to-media API is internal to the stack and not part of the contract; it is written into
   `docs/engineering/` with the code.
-- `docs/product/interaction-contract.md`, `agents.md`, `apps.md` and `run-a-broker.md` are rewritten with it.
+- `docs/product/interaction-contract.md`, `infrastructure/desktops.md`, `apps.md` and `infrastructure/run-a-broker.md`
+  are rewritten with it.
 
 ### Screens
 

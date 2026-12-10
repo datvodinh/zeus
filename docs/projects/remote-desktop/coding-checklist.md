@@ -1,0 +1,104 @@
+# Remote desktop: coding checklist
+
+Build tasks for [plan.md](plan.md), design in [README.md](README.md). Authoritative for build state. Tick each item
+with its date and a note on what was done, or why its shape changed.
+
+## Gates
+
+- [ ] G.1 Spec approved by the owner (D1 to D28 answered 2026-12-09).
+- [ ] G.2 Prototype `prototype/index.html` approved by the owner: the computer page's remote desktop entry, the
+      control view with held keys and mute, the can't-reach state, an agent desktop with no Control; iPhone and web,
+      dark and light.
+- [ ] G.3 Plan and checklists approved; S1 to S6 recorded and the spec changed where they said so; every question
+      answered.
+
+## P0: spikes
+
+- [ ] S.1 Spike S1 (Linux X11 capture in the fork, XTEST from the helper) recorded in the plan. The fork's public
+      GPL-3.0 repository created.
+- [ ] S.2 Spike S2 (macOS signed helper, grants across updates, VideoToolbox) recorded.
+- [ ] S.3 Spike S3 (Windows in the person's session, lock screen, UAC) recorded.
+- [ ] S.4 Spike S4 (quic-go with the workspace's certificates, loss) recorded.
+- [ ] S.5 Spike S5 (pion and TURN across the browsers and web views) recorded.
+- [ ] S.6 Spike S6 (WebRTC package in the Apple apps, its size) recorded.
+
+## P1: agent desktops without LiveKit and control
+
+Pull request: one for the contract (P1.1 to P1.6), one for the stack (P1.7), each on `main`.
+
+- [ ] P1.1 Wire: `ScreenWatch` fields 4 and 5 reserved; `ScreenLive` marked for P2; `DesktopOpen` and `DesktopClose`
+      reserved; the `forbidden` reason for agent desktops written in the proto comments; `mise run gen`; every
+      platform builds. Tests: T.1.
+- [ ] P1.2 Broker: `project/desktops` refuses control and input for `run:` and `sandbox:`; `live.go` and the
+      `BROKER_LIVEKIT_*` settings removed from `broker/cmd/broker/main.go` and `broker/internal/server`;
+      `features.go` stops announcing live video; `sandbox:<machine>` and `desktop.open` go. Tests: T.2 to T.5.
+- [ ] P1.3 Daemon: no `publish` and no person's input for agent desktops in `worker/daemon/desktops/screen.go`; the
+      standing sandbox's start and Machines entry go. Tests: T.6, T.7.
+- [ ] P1.4 Sidecar: `live.py`, `publish` and the `livekit` dependency removed. Tests: T.8.
+- [ ] P1.5 Web: `watchScreen` frames only; Take Over, Hand Back and "Waiting for you to hand back" removed from
+      `features/thread`; `livekit-client` removed. Tests: T.9.
+- [ ] P1.6 Apple: `LiveScreens.swift` frames only; `ControlScreen` and `DesktopScreen` lose control of agent desktops;
+      the LiveKit package removed from `Project.swift`. Tests: T.10.
+- [ ] P1.7 Stack: `deploy/compose/livekit.yaml`, the `livekit` profile, `LIVEKIT_*` in `.env.example` and
+      `configure.sh`, the `livekit-server` pin in `mise.toml` removed; `deploy/AGENTS.md` updated. Tests: T.11.
+- [ ] P1.8 Docs: `infrastructure/desktops.md`, `broker.md`, `run-a-broker.md`, `apps.md`, `interaction-contract.md`,
+      `overview.md`, `development.md`, `testing.md`, `apple-runner.md`; `gaps.md` Production stack row (no LiveKit).
+      Tests: T.12.
+
+## P2: the remote desktop on Linux X11
+
+Pull requests: the contract with every platform's stub (P2.1), then one per task group.
+
+- [ ] P2.1 Wire: the remote desktop object on a computer; `ScreenWatch` session id and media address; `ScreenLive`
+      as offer, TURN servers and credentials, session id; the answer; the input events; `you` on a mode 4 screen;
+      `mise run gen`; every platform builds with stubs. Tests: T.1 again at this commit.
+- [ ] P2.2 `shared/media`: frame, control and input records with a length in front. Tests: T.13.
+- [ ] P2.3 Sunshine fork: Linux X11 capture finished from S1; release for linux-amd64 and linux-arm64 with signed
+      checksums; the notice naming the source. Tests: T.37.
+- [ ] P2.4 Helper `worker/daemon/cmd/helper`, Linux: segment and wakes, supervises the fork, frame records out,
+      control and input in, XTEST, the 30-second still. Tests: T.14, T.15, T.37.
+- [ ] P2.5 Daemon's media link: start and stop the helper with the switch, QUIC to the media process on a watch, the
+      still as a `ScreenFrame`. Tests: T.16.
+- [ ] P2.6 Media process `broker/cmd/media`, `broker/pkg/media`: QUIC listener, sessions, fan-out, pion packetisers,
+      keyframe asks, TURN, input from the driver only, the internal API. Tests: T.17 to T.22.
+- [ ] P2.7 Stack: `deploy/compose/media.yaml`, three UDP ports on a domain from `configure`, none behind a tunnel,
+      `doctor`'s outside checks, the read-only certificates. Tests: T.23.
+- [ ] P2.8 Broker `project/remote`: sessions, offer and answer, TURN credentials, driver, the still in memory, the
+      can't-reach reasons; the one-driver lock with mode 4 in `project/desktops`; Let Agents Use This Screen on its
+      own. Tests: T.24 to T.29.
+- [ ] P2.9 Web: peer connection in `@app/client`; the remote desktop entry on the computer page and the control view
+      per the prototype; held keys, mute, the can't-reach state. Tests: T.30 to T.32.
+- [ ] P2.10 The person's path to `HostBackend` and the real screen tile removed; mode 4 stays. Tests: T.33.
+- [ ] P2.11 Apple: the WebRTC package; the remote desktop on iPhone, iPad and Mac; held keys, mute. Tests: T.34.
+- [ ] P2.12 Tauri shell: the remote desktop where S5 says the web view can. Tests: T.35.
+- [ ] P2.13 Release: `helper-linux-<arch>` and `sunshine-linux-<arch>` in GoReleaser's output and the signed
+      manifest; the update replaces all three or none. Tests: T.36.
+- [ ] P2.14 Docs: the P1 pages again, `updates.md`; `gaps.md` Real screens row (Linux X11 built; macOS and Windows by
+      phase). Tests: T.38.
+
+## P3: macOS
+
+- [ ] P3.1 Helper app bundle, signed and notarised with the Developer ID in `release.yml` (keys from the environment
+      only). Tests: T.39.
+- [ ] P3.2 The fork's macOS build in its repository.
+- [ ] P3.3 CGEvent input and the still on macOS. Tests: T.40.
+- [ ] P3.4 Release and update carry the bundle; first turn-on asks for both grants and says why. Tests: T.41 to
+      T.43.
+- [ ] P3.5 Docs and the macOS part of the `gaps.md` row.
+
+## P4: Windows
+
+- [ ] P4.1 Helper in the person's session (per S3). Tests: T.44.
+- [ ] P4.2 The fork's Windows build in its repository.
+- [ ] P4.3 `SendInput` and the still on Windows. Tests: T.45.
+- [ ] P4.4 Release and `install.ps1` carry the helper and the fork. Tests: T.46, T.47.
+- [ ] P4.5 Docs; the Windows row of `gaps.md`.
+
+## Finish
+
+- [ ] F.1 Current-state pages updated: `docs/product/infrastructure/desktops.md`, `broker.md`, `run-a-broker.md`,
+      `updates.md`, `docs/product/apps.md`, `interaction-contract.md`, `overview.md`, and the broker-to-media API in
+      `docs/engineering/`.
+- [ ] F.2 What is left open is named, and in `gaps.md` where it is a gap (Wayland, Intel Macs, lock screen and UAC,
+      several displays, tunnel-only computers).
+- [ ] F.3 Moved to `finished/`, row added.
