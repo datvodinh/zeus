@@ -1,0 +1,103 @@
+# Agent desktops
+
+Computer use: the Cua desktops agents work on and the computer's real screen.
+
+## Computer use
+
+A thread whose needs say `kind: computer` runs on a machine with role `computer`. There are two ways it is driven:
+
+1. **Claude Code driving the desktop** (the default, on Claude Code's own sign-in on that computer). Claude Code runs
+   on the host as usual and gets the `computer_*` tools on its agent MCP server; each call goes through the daemon to
+   the desktop.
+2. **The daemon's own computer-use agent** (`computer-use`, `adapters/computeruse`): a Messages API loop with the
+   same tools, for machines without Claude Code. It needs `ANTHROPIC_API_KEY` in the daemon's environment (never a
+   subscription) and defaults to `claude-opus-5-5`. Placement offers it only on a computer whose sign-in row for it
+   says `yes`, and not while today's spend is over the cap ([harnesses.md](harnesses.md#sign-ins-and-limits)).
+
+Either way, each computer action is checked by policy first (`cu_action`), the daemon waits while you are driving,
+acts, waits 300 ms, takes a screenshot (JPEG, max width 1280) and records a `cu_step` event for the filmstrip and a
+`step` with the agent's reason and that screenshot for the thread's steps list ([../agents/threads.md](../agents/threads.md#steps)).
+
+### Desktops and their lifecycle
+
+A computer runs desktops when the daemon has the sidecar (`-sidecar` / `DAEMON_SIDECAR`); it reports that as
+`Machine.screen.sandbox`. The daemon's desktop manager (`worker/daemon/desktops/`) keeps one sidecar per
+**desktop**, by id:
+
+| Desktop | Id | Boots | Stops |
+| --- | --- | --- | --- |
+| The computer's standing sandbox | `sandbox:<machine>` | `desktop.open` from Machines | `desktop.close`, or 30 minutes after its last use (input, watching or driving) |
+| An agent's own | `run:<run>` | A computer thread's start; any other agent's first `computer_*` call | When its run ends |
+| The computer's real screen | `host:<machine>` | `desktop.open` once you turned it on; a computer thread's start when it is lent to it | `desktop.close`, turning the real screen off, or 30 minutes after its last use; never with a run |
+
+The standing desktop is a named Cua sandbox (`standing-desktop`): stopping suspends it and opening resumes it, so its
+home and the sign-ins in it stay. Agents never use it; it is yours. Every desktop reports `booting`, `ready` and `off`
+to the broker (`desktop.report`, in order), which keeps `Desktop` rows (with who drives each: `none`, `agent`, `you`)
+and posts `desktop.changed` on `fleet`.
+
+```mermaid
+stateDiagram-v2
+  [*] --> Booting: a computer thread starts, an agent's first computer_* call, or desktop.open
+  Booting --> Ready: sidecar "start" returns the screen size
+  Ready --> Ready: computer_* actions, screenshots, live screen
+  Ready --> Driven: you take over
+  Driven --> Ready: you hand back
+  Ready --> TornDown: run ends
+  TornDown --> [*]
+```
+
+- **One desktop per run.** When a computer run starts (or another agent first calls a computer tool), the daemon starts the sandbox sidecar
+  (`-sidecar` / `DAEMON_SIDECAR`, e.g. `uv run --project worker/sandbox python -m sandbox cua`) in the background.
+  The sidecar boots an ephemeral Cua Linux desktop: `Sandbox.ephemeral(Image.linux(), kind="container")` on the
+  `runc` runtime, or gVisor with `SANDBOX_RUNTIME=runsc` where it is installed. The first pull takes about 2 minutes;
+  a tool call waits up to 10 minutes for it. Cua telemetry is turned off.
+- **How many.** Placement puts at most **4 runs mid-turn** on one machine (the default capacity). A desktop belongs to
+  its run, and an idle session keeps its desktop until it closes, so a machine can briefly hold more desktops than
+  that while sessions idle.
+- **Torn down** when the run ends for any reason: the thread is resolved, stopped, paused, moved to another machine,
+  fails, or sits idle 10 minutes after its last turn. The daemon closes the sidecar, which stops the live stream and
+  exits the Cua context (the container is removed).
+- **What survives.** Nothing inside the desktop. The harness works in the thread's folder on the host, and that
+  folder is what a checkpoint carries to the next machine (a git bundle for a worktree, a tar for a plain folder;
+  see [placement.md](placement.md#moves-and-checkpoints)). The next run gets a fresh desktop.
+- **Live screen and take over.** `screen.watch`, `screen.control` and `screen.input` take a `desktop` id (a `run`
+  still names its own). Watching starts a LiveKit VP8 screen-share track from the sidecar (10 fps, max width 1280,
+  room `screen-<run>` or `screen-sandbox-<machine>`) when the broker has LiveKit; otherwise, or if it fails, about 3
+  JPEG frames per second over the socket. `thumb: true` sends 320 px JPEG thumbnails once a second for lists instead.
+  Control makes you the driver: the agent's actions wait until you hand back. Input is `click`, `double`, `move`,
+  `drag` (`to_x`, `to_y`), `type`, `paste`, `key` (a name such as esc, tab, enter, arrows, pageup, with held `mods`
+  ctrl, option, cmd, shift) and `scroll`, with `button` left or right, through the broker socket. When the driving
+  app reports `background: true` or disconnects, the broker hands back after 120 s (`-hand-back`) unless you take
+  control again, with `desktop.changed` reason `timeout`. See [apps.md](../apps.md#live-screens).
+- The sidecar holds no keys. Its tests use a drawn stand-in desktop (`python -m sandbox fake`).
+
+### The real screen (Linux)
+
+A daemon started with `-host-screen` (`DAEMON_HOST_SCREEN`, e.g. `uv run --project worker/sandbox python -m
+sandbox host --display :1`) can show the computer's own screen; it reports `Machine.screen.host`. The sidecar's host
+backend (`HostBackend` in `worker/sandbox`) reads the X display with `XGetImage` and sends input with XTEST
+(`python-xlib`); characters missing from the keymap are typed through a spare keycode. It starts nothing and closes
+nothing: your session stays as it is, and paste types the text. It has no shell.
+
+Two switches in Machines > computer > Screen, both off by default and kept in the machine's facts:
+
+- **Show Real Screen** (`machine.decide update {host_screen}`): until it is on, `desktop.open`, watching and control
+  of `host:<machine>` are refused (`forbidden`, reason `host_off`). Turning it on needs your passkey or, in the
+  Apple apps, Face ID with the device key (step-up in the last 2 minutes, reason `passkey`); turning it off needs
+  nothing, hands the screen back, closes it and turns agents off too.
+- **Let Agents Use It** (`{agents_on_host}`, only while the screen is on, passkey to turn on): a computer thread placed
+  on this computer gets the real screen (`RunAssigned.desktop = host:<machine>`) when no other agent has it, else its
+  own sandbox. Its brief says it drives your own desktop and must leave your windows, files and sign-ins alone. The
+  run keeps the screen until it ends; turning agents off takes it back at once (the agent's next computer call is
+  refused) without closing the screen.
+
+Taking control of the real screen needs your passkey too. While a run has it, `run:<run>` names the real screen: the
+broker watches, drives and relays frames for `host:<machine>` and sends them to whoever watches by the run.
+
+Designed, not built ([agent sandboxes](../../projects/agent-sandboxes/README.md), 2026-12-10): only a thread whose
+needs say `kind: computer` gets the `computer_*` tools, and it runs in a Cua sandbox unless the coordinator states
+that the work needs your sign-ins or an app on the real screen, which places it on a computer that lends its screen
+to agents.
+
+Not built: macOS desktops (Lume VMs), Windows desktops (Cua Driver or Windows Sandbox), real screens on macOS and
+Windows, and Wayland. `Machine.apps` is reported and matched by placement but every sandbox today is the Linux image.

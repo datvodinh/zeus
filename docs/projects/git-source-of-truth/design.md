@@ -88,7 +88,7 @@ memory is a project's.
   merges the default branch into the integration branch each time the default branch moves, so the pull request
   into the default branch never conflicts.
 - **The default branch is yours.** Only you merge into it, from an app, as today. "Answers only from you"
-  ([security.md](../../product/security.md#principles)) and the short list that always asks are unchanged.
+  ([infrastructure/security.md](../../product/infrastructure/security.md#principles)) and the short list that always asks are unchanged.
 
 ### 5. Binaries go to S3
 
@@ -116,18 +116,18 @@ project folders in the bucket, and the reference file's format.
 
 | Where | Says today | Becomes |
 | --- | --- | --- |
-| [architecture.md](../../product/architecture.md#the-broker-is-a-control-plane) | Nothing of a project leaves your machines but a sealed backup | True for the conversation (chat, the event log). Durable agentic state is on your git host |
-| [architecture.md](../../product/architecture.md#the-broker-is-a-control-plane) | A project's records are a database on the coordinator's computer | The database keeps the live streams only; the standby's copy and the sealed backup cover those |
+| [infrastructure/README.md](../../product/infrastructure/README.md#the-broker-is-a-control-plane) | Nothing of a project leaves your machines but a sealed backup | True for the conversation (chat, the event log). Durable agentic state is on your git host |
+| [infrastructure/README.md](../../product/infrastructure/README.md#the-broker-is-a-control-plane) | A project's records are a database on the coordinator's computer | The database keeps the live streams only; the standby's copy and the sealed backup cover those |
 | Contract 13 | Memory is "entries, not free files", with workspace entries; one synced project folder with kept versions | Memory is files in `.zeus/`, a project's only; the folder is the repository and S3 |
 | Contract 20 | New Project takes repositories "if you want" | One repository, required |
 | Contract 21 | "Merging is yours. Only an app may merge" | Still true of the default branch; the coordinator merges into the integration branch |
-| Contract 3, rule 8 and [coordinator.md](../../product/coordinator.md#what-it-does-and-cannot-do) | The coordinator does no task work and cannot touch files or run commands | It is an agent with a git workspace and a shell of its own; not doing task work becomes a norm in its role. It merges, resolves conflicts and keeps the integration branch in step with the default branch |
+| Contract 3, rule 8 and [agents/coordinator.md](../../product/agents/coordinator.md#what-it-does-and-cannot-do) | The coordinator does no task work and cannot touch files or run commands | It is an agent with a git workspace and a shell of its own; not doing task work becomes a norm in its role. It merges, resolves conflicts and keeps the integration branch in step with the default branch |
 | Contract 1 | Credentials: one named secret each | Connectors; "connector" stops meaning the line that joins a thread's posts in the chat |
-| [security.md](../../product/security.md#secrets-the-vault-and-leases) | Values sealed in Postgres, the key in a file or in OpenBao | Values in OpenBao, which is no longer optional |
+| [infrastructure/secrets.md](../../product/infrastructure/secrets.md#secrets-the-vault-and-leases) | Values sealed in Postgres, the key in a file or in OpenBao | Values in OpenBao, which is no longer optional |
 
 ## Consequences
 - Where work runs, that the broker is a control plane and where sign-ins are kept stay as they are
-  ([architecture.md](../../product/architecture.md#the-broker-is-a-control-plane)).
+  ([infrastructure/README.md](../../product/infrastructure/README.md#the-broker-is-a-control-plane)).
 - A project with no repository or with several has to be changed before it can move: given a repository, or split.
 - Existing memory entries are written out as files once; workspace entries are copied into each project that saw
   them.

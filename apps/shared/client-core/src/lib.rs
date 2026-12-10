@@ -1,6 +1,6 @@
 //! Shared client core: folds stream events into state and builds the view model of each screen. Sans-IO: each app
 //! owns its socket, hands events to [`Core::ingest`] and resubscribes with [`Core::cursors`] after a reconnect
-//! (docs/product/architecture.md, One client core for every app).
+//! (docs/product/infrastructure/README.md, One client core for every app).
 
 #[cfg(feature = "uniffi")]
 uniffi::setup_scaffolding!();

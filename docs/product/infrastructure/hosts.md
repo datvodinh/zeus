@@ -1,0 +1,389 @@
+# Where projects and coordinators run
+
+A project's records and its coordinator live on one of your own computers; this page says which, how it moves and what the broker keeps.
+
+## A project on its computer
+
+Partly built ([the git-as-source-of-truth design](../../projects/git-source-of-truth/design.md)): the records database keeps only the live streams (chat, the event log). Memory, schedules,
+policy, the project's instructions and thread summaries become Markdown or YAML in the `.zeus/` folder of the
+project's one repository, pushed to your git host; the instructions and thread summaries are there now
+([Storage](storage.md#storage)). What follows is what is built.
+
+A new project keeps its records on its coordinator's computer: the one you chose, or, when you named
+none, the one its coordinator would take at its first turn (the first connected computer that has the host's
+harness, one paired for coordinators before the others). The project is created there, so the broker holds nothing
+of it even before its first message. Only when no computer can take it yet does the broker hold the new project. It
+takes the first computer that can host as soon as one connects, with no message from you, and is carried there
+([below](#a-project-the-broker-held)): the broker holds a project only for want of a computer.
+The computer runs the project side on its own database ([workers.md](workers.md#records)); the broker
+writes down only which computer holds the project (`project_homes`) and is the road for everything about it.
+`-records-on-host=false` turns this off: new projects are then created in the broker's database.
+
+```mermaid
+sequenceDiagram
+    participant A as App
+    participant B as Broker
+    participant H as Computer with the records
+    A->>B: project.create {coordinator_machine}
+    B->>H: relay_request {request} (the app's own request, with a token)
+    H->>H: create the project in its records
+    H->>B: relay.reply {response}
+    B->>B: project_homes: project is on H
+    B->>A: project
+    A->>B: chat.send {project}
+    B->>H: relay_request {request}
+    H->>H: store the message, queue the coordinator's turn
+    H->>B: host_frame emit {chat event}
+    B->>A: the event, with the seq H's log gave it
+    H->>B: host_frame machine.event {wake} for the coordinator's computer
+    B->>H: wake (on its daemon socket, like any computer)
+    H->>B: coord.events, coord.tool, wake.done (as any computer sends them)
+    B->>H: host_frame machine.request (the broker sees whose turn it is and passes it on)
+```
+
+| What | How it travels | Code |
+| --- | --- | --- |
+| An app's request about the project (it names the project, a thread, or a stream of either) | `relay_request` carrying the request itself, with a token naming who asked; the answer is that computer's response | `gateway/route.go` (`Routed`), `relay.Ask`, `worker/daemon/relay.go` |
+| The lists that span projects (projects, approvals, questions, usage, every project's schedules) | The broker's own list plus each such computer's. Usage is one row a subscription: running threads and spend added up, the later window, and within one window the fuller reading | `Routed.everywhere`, `gateway/usage.go` |
+| The Inbox and the list of projects (`inbox`, `projects`: one stream each for all your projects) | The project's computer stores the event in its own log and sends it (`emit`). The broker gives it the next seq of its stream of that name and keeps it in memory only, the latest event of each item; a replay is what the broker stored itself (a sign-in, a computer asking to join, a project it still holds) and what it keeps in memory, in seq order. After a broker restart the memory is empty: when a computer's project side is ready the broker reads that computer's own `inbox` and `projects` streams from where it stopped (from the start after a restart) and gives the events new seqs, so an app gets every card again as it stands. A live event that is not the next of its computer's stream is not taken; the gap is read the same way | `homes/shared.go` (`share`, `readShared`, `Kept`), `eventlog.Pass`, `gateway.RoutedStreams.Replay` |
+| A project whose computer is off | The broker keeps the project's row as that computer last sent it, without the words of its last message (`project_homes.project`; the full row only in memory), lists it marked `away`, and says so on `projects` when the computer leaves. A request for the project is `unavailable` (reason `away`). When the computer is back it sends every row again, and an app that began to follow one of the project's streams meanwhile reads it then | `homes.AwayProjects`, `homes.MachineGone`, `homes.catchUp`, `worker/daemon/host/mirror.go` |
+| HTTP about the project: an app's file upload, download, thumbnail, a thread's cover or step picture; a computer's checkpoint and its run's project files | The broker takes the request as always (the app's session, the computer's certificate), finds whose records it is about from the project, thread or run in the path, and passes it on: `http.open`, the body in `http.write` pieces of 512 KB, `http.head` for the status and headers, `http.read` for the answer's pieces. Each step is a call, so nothing is held whole on the way and the broker stores none of it | `broker/internal/server/passed.go`, `homes.Pass`, `worker/daemon/host/http.go`, `side.AppRoutes`, `side.MachineRoutes` |
+| The screen of a run of the project | Shown by the broker, as every screen: frames go from the computer that runs the thread to the apps that watch, and are stored nowhere. The broker asks the project's computer which computer and thread the run is on (`run.info`), and has it write who drives into the thread (`stream.append`). The still for the thread's cover goes to the project's computer | `homes/screens.go`, `side.Elsewhere`, `Routed.FromMachine` |
+| Git for the project: pull requests and a thread's changes | The project's computer asks the broker for what only the broker has, the GitHub App: tokens and each read or change of a repository cross as `control.call` (`github.*`). A thread's changes are asked of the computer that ran it (`diff_get`), and its answer goes back to the computer that asked | `seam/remote/github.go`, `homes.toMachine` |
+| An answer to an approval or a question | The broker finds whose records hold it and passes the request on | `homes.Owner` |
+| An "always allow" answered on such a card | The computer asks the broker to add the rule to the workspace's saved rules (`control.call` `control.save_rule`); the broker saves it and sends every such computer the new mirror | `seam/remote`, `controlHost.SaveRule` |
+| A stream of the project (`chat:`, `thread:`, `files:`, `schedules:`) | Reading it: `host_frame` `stream.head` and `stream.replay`, answered from that computer's log. Following it: the computer sends each event it stores (`emit`), and the broker hands it to the apps that follow the stream without storing it. An app that sees a gap reads it again | `gateway.RoutedStreams`, `homes/streams.go`, `worker/daemon/host/uplink.go` |
+| Which streams an app follows now | `host_frame` `stream.watched`, the whole list, when it changes and when the computer's project side starts. The computer keeps an open pull request current at the faster pace while a stream that names it is on someone's screen; the two paces themselves come with the mirror | `homes.TellWatched`, `eventlog.SetWatched`, `forge.SetPace` |
+| Events on the streams every project shares (`inbox`, `projects`) | The computer sends them the same way, and the broker adds them to its own stream of that name | `homes.emitted` |
+| What the project side sends one of your computers (a wake, a run) | `host_frame` `machine.event`; the broker pushes it on that computer's own socket and remembers whose run or turn it is. Frames keep the order they were sent in (the broker handles a computer's tunnel frames one after another), so a message for a run never passes the assignment that starts it | `homes.toMachine` |
+| What that computer answers (a turn's or a run's events, tool calls, approval asks, the end) | The broker finds whose records hold the run or the turn (what it remembered, else its own database, else it asks: `owns`) and passes the request on as `machine.request` | `Routed.FromMachine`, `homes.Owner` |
+| What the control side asks the project side (a run or a thread it must read, a thread that now waits for a sign-in, a run to stop because a secret it holds was revoked, paused threads to place again, how busy a computer is) | `host_frame` `side.call`, answered from that computer's records. Sign-ins, secrets and your computers read no thread or run table of their own for such a project: a run's sign-in report stays with the control side whoever holds the run, Machines adds up the runs every such computer counts, and a project's computer is found in `project_homes` when the broker has no row for the project | `broker/internal/server/across.go`, `homes.Side`, `worker/daemon/host/sidecall.go` |
+| What the project side asks the control side (a lease of a thread's secrets, a model list, a push to your phone) | `host_frame` `control.call`, answered by the control side's own services | `shared/seam/remote` |
+
+### A project the broker held
+
+The broker also lets go of the projects it holds itself. Every second it looks for one whose
+coordinator's computer is connected with its project side running (a computer that never held a project is asked
+how it is, which opens its records) and that has no work in flight: no run queued or going, no coordinator turn
+running, no schedule's run. It carries that project there, one project at a time (`broker/internal/server/moves.go`,
+`project/carry`, `worker/daemon/host/move.go`).
+
+```mermaid
+sequenceDiagram
+    participant B as Broker
+    participant H as Coordinator's computer
+    B->>B: one transaction: hold the project's rows still, check nothing is in flight
+    B->>H: host_frame move.begin {project, schema}
+    H->>H: open a transaction, drop what an earlier try left
+    B->>H: move.rows (table by table, about 256 KB of rows a frame)
+    B->>H: move.blob pieces of 512 KB, move.blob.end (each blob opened here, sealed again there)
+    B->>H: move.commit
+    H->>H: keep the rows
+    B->>B: project_homes: project is on H, delete its rows, end the transaction, delete its blobs
+    B->>H: move.done
+    H->>B: emit project.changed (the row, now from H), and each Inbox card of the project as it stands
+    B->>B: delete the project's events from its stored inbox and projects streams
+```
+
+- **What goes.** The project's row and every row that hangs off it: threads, runs, checkpoints, wakes, the
+  coordinator's state, schedules and their runs, conversations between threads, memory, files and their versions,
+  pull requests, approvals, questions, and the events and heads of its streams (`chat:`, `files:`, `schedules:`,
+  `thread:`). Rows cross as JSON of the row and are read back into the same columns, so both ends must be on the
+  same schema version; the broker does not start otherwise. An event keeps its seq, so an app's place in a stream
+  still holds. Blobs (file versions, checkpoints, covers, step pictures) are opened with the broker's key and sealed
+  with the computer's. The project's Inbox cards are not carried as events: its computer says each again from its approvals and
+  questions (`inbox.Again`), and the broker removes the ones it stored (`homes.Arrived`; a project that arrived before
+  this was built is handed over the same way when its computer next connects). Leases, your computers, settings and usage stay: they are the control side's.
+- **Nothing changes on the way.** The broker reads, sends and deletes inside one transaction that locks the
+  project's rows, so a write waits and then finds the project gone. A request about the project meanwhile waits for
+  it to arrive and is answered by its computer (a small project takes well under a second); after 20 seconds it is
+  `unavailable` with reason `moving` (HTTP 503). The list of projects shows a moving project once, as its computer
+  has it. A project is carried only while the broker's own project side is doing nothing (no request about a project it holds, no run moving off a computer, no pass over paused threads or schedules), so it never does half of something to rows that then leave. When the rows have left, the computer places again any thread that was waiting to be placed; the same after a project followed its coordinator from one computer to another.
+- **A move that fails changes nothing.** The computer keeps nothing before `move.commit`; when any step fails the
+  broker ends its transaction without deleting and sends `move.abort`, which also drops rows the computer kept when
+  only the answer was lost. The project stays with the broker and is tried again after 20 seconds. If the broker
+  stops between the computer's commit and its own, it still holds the project and the next `move.begin` drops the
+  computer's copy first.
+
+The records also follow the coordinator. When you choose another computer for a project's coordinator
+([workers.md](workers.md)) while its records are on the first, the same pass carries them across once both
+computers are connected and nothing is in flight (`broker/internal/server/moves_between.go`, `worker/daemon/host/moveout.go`). Your
+computers do not talk to each other, so the broker is the road: it has the first computer hold the rows still
+(`move.out.begin`), asks it for one piece after another (`move.out.next`, each a `move.rows`, `move.blob` or
+`move.blob.end` frame) and hands each to the second, has the second keep them (`move.commit`), and only then has the
+first let go (`move.out.end`), and writes the new computer in `project_homes`. The broker stores none of it. When the
+answer to `move.out.end` is lost, the second computer keeps what it has and the next pass finds out which of the two
+holds the project: the first is asked first, and the second's copy is dropped only when the first still has it.
+
+A computer's heartbeat lists its running runs. The broker gives each place only its own part of that list
+(`Routed.heartbeat`), because a place cancels a run it does not know and takes one it does not hear of for lost. When
+a computer stays away too long the broker tells every such computer (`machine.lost`), and each moves its own runs.
+
+Not carried yet, so a project kept on a computer does not have them ([gaps.md](../../engineering/gaps.md)): what a computer sends the
+broker over HTTP (the checkpoint a move carries, files, covers), usage in the list that spans projects, and screens.
+That is why the switch is off.
+
+### The standby's copy
+
+A project can have a standby computer ([../agents/coordinator.md](../agents/coordinator.md)). The broker keeps a copy of the project on
+it (`broker/internal/worker/standby`): every `-standby-every` (30 s) it asks the project's computer for the project's mark
+(`copy.mark`: a hash of its row and the heads of its streams, which every message, step, file and schedule moves)
+and, when the standby's copy has another mark, carries a new copy across. The road is the one a move takes, with two
+differences. The first computer opens a read-only snapshot (`copy.out.begin`) instead of holding the rows still, so
+the project keeps working and nothing leaves. The standby writes the pieces into one file under `project/copies/`
+in its state folder, sealed with a key of that folder (`copy.begin`, `copy.piece`, `copy.commit`), and not into its
+records: its project side never sees a copy, so no schedule runs twice and no thread is listed twice. The copy
+before stays in place until the new one is whole.
+
+```mermaid
+sequenceDiagram
+    participant H as Project's computer
+    participant B as Broker
+    participant S as Standby
+    B->>H: copy.mark
+    B->>S: copy.list
+    Note over B: marks differ
+    B->>H: copy.out.begin (snapshot, returns its mark)
+    B->>S: copy.begin {project, schema, mark, from}
+    loop each piece
+        B->>H: move.out.next
+        B->>S: copy.piece
+    end
+    B->>S: copy.commit
+    B->>H: move.out.abort (the snapshot is let go)
+```
+
+A copy is the whole project each time, so a project is not copied again sooner than ten times as long as its last
+copy took. A computer that is no longer a project's standby drops its copy on the next pass (`copy.drop`). The broker
+stores none of it.
+
+### The standby takes over
+
+The same pass watches for a project whose computer is away (`broker/internal/worker/standby/takeover.go`). Once it has been away for
+`-standby-after` (2 min) and the standby is connected with a copy in the schema its records are on:
+
+1. The broker writes down that the first computer must set the project aside (`project_asides`). If that computer
+   is back by then, nothing happens.
+2. The standby opens its copy into its records (`copy.take`): the rows and blobs as a move writes them, the row's
+   `coordinator_machine` set to the standby and `standby_for` to the first computer, running wakes queued again,
+   the runs on the lost computer moved. The heads of its streams jump ahead (by 2^20), so an event written on the
+   standby never has the number of one the first computer wrote after the copy. The copy is used up.
+3. The broker points `project_homes` at the standby and has it say the project's row and Inbox, as after a move.
+   Every app that follows one of the project's streams reads what it lacks from the standby (`homes.Moved`).
+
+When the first computer connects again, the broker asks it to set the project aside (`copy.aside`) before it sends
+the first mirror, so before anything is routed to its project side: the rows go out of its records into one sealed
+file, `copies/<project>.aside`, because they are older than what the standby has and two computers must not run one
+project. Then the broker asks the standby to give the project back (`copy.return`): the row names the first
+computer as the coordinator's again and the standby as the standby, and the ordinary move between computers carries
+the records once nothing is in flight.
+
+```mermaid
+sequenceDiagram
+    participant H as Project's computer
+    participant B as Broker
+    participant S as Standby
+    Note over H: away longer than -standby-after
+    B->>B: project_asides (H must set the project aside)
+    B->>S: copy.take {project, machine, for}
+    S->>S: copy into records, row: on S for H
+    B->>B: project_homes: S
+    Note over H: back
+    H->>B: hello
+    B->>H: copy.aside (rows into copies/<project>.aside)
+    B->>H: mirror
+    B->>S: copy.return
+    S->>H: the project, as in a move between computers (through the broker)
+```
+
+What the first computer did between the last copy and going away is not on the standby; it is in the file set
+aside, which nothing reads yet ([gaps.md](../../engineering/gaps.md)). After a broker restart the wait starts again, because the
+broker does not store since when a computer is away.
+
+### The sealed backup
+
+A standby is a second computer. The backup is for the day there is none, or both are gone: the broker keeps the
+newest snapshot of each project, sealed so that only your recovery phrase opens it
+([identity.md](identity.md#the-tunnel-to-a-computer-with-records)). The app makes the phrase and from it a key pair, and sends the
+broker only the public half (`backup.key_set`). From then on a pass (`broker/internal/worker/backup`, with the housekeeping tick)
+asks each connected computer for the mark of each project it holds, and when the backup the broker has is of
+another mark or sealed for another key, has a new one made:
+
+```mermaid
+sequenceDiagram
+    participant H as Project's computer
+    participant B as Broker
+    participant D as Broker's data folder
+    B->>H: copy.mark
+    H-->>B: the mark, other than the backup's
+    B->>H: backup.out.begin (project, public key)
+    Note over H: a snapshot as for a copy,<br/>sealed for the key as it is read
+    loop until the snapshot ends
+        B->>H: move.out.next
+        H-->>B: backup.piece (sealed bytes)
+        B->>D: append
+    end
+    B->>D: backups/<project>, in place of the one before
+```
+
+The computer reads the project in one read-only snapshot, as for a standby's copy, and writes the records of a
+copy (the head, the rows, the blobs) into one sealed stream (`shared/common/sealstream`): a fresh data key sealed for the
+public key, then chunks bound to their place, so a backup that was cut short or joined to another does not open.
+The broker writes the pieces to `<data>/backups/<project>` and notes the mark, size and time in `project_backups`.
+A project that keeps changing is backed up at most every `-backup-every` (10 min). Replacing the key makes every
+backup again; turning backups off (an empty key) deletes them all. `backup.list` says what the broker has and
+`GET /v1/backups/{project}` gives the sealed bytes to a signed-in app.
+
+A backup is restored when the project's computer is away or gone, onto another of your computers
+(`backup.restore`, `broker/internal/worker/backup/restore.go`). The data key never reaches the broker in the open: the app opens
+it with the key the phrase makes and seals it again for the box key of the computer that restores.
+
+```mermaid
+sequenceDiagram
+    participant A as App (has the phrase)
+    participant B as Broker
+    participant T as Computer that restores
+    A->>B: backup.list
+    B-->>A: the data key, sealed for the backup key
+    A->>B: backup.box (computer)
+    B-->>A: that computer's box key
+    Note over A: opens the data key with the phrase,<br/>seals it for the box key
+    A->>B: backup.restore (project, computer, sealed key)
+    B->>T: backup.in.begin (sealed key)
+    loop the sealed backup
+        B->>T: backup.piece
+    end
+    B->>T: copy.commit
+    Note over T: opened as it arrives,<br/>kept as a standby's copy
+    B->>T: copy.take
+    Note over T: the project runs here
+    B-->>A: done
+```
+
+The computer opens the stream as it arrives and keeps it as a standby keeps a copy; a backup that does not open
+whole, or whose head names another project, is not kept. From there the road is the one a takeover goes
+(`standby.TakeOver`): the first computer is written down to put its rows aside if it returns, the copy is opened
+into the records, the streams jump ahead, and the broker points the project at its new computer. The one
+difference is that the project is not taken for the first computer: `standby_for` stays empty and the project
+stays where it was restored. A restore is refused while the project's computer is connected, and it is in the
+audit log (`backup.restore`).
+
+While a restore runs the broker marks the project's row `restoring` with the computer it is restored on
+(`homes.SetRestoring`, in memory, laid over the row as `away` is): the project's own computer cannot say so. The
+mark ends with the call; a restore that failed leaves the row away. The take carries the time the broker took the
+backup (`CopyTake.made_ms`), and the computer that restored writes "Restored from the backup of 03:40" into the
+project's chat in your time zone (`worker/daemon/host/restoredline.go`). That time is the broker's word.
+
+## The coordinator machine
+
+Each project has one machine that runs its coordinator (`projects.coordinator_machine`, `Project.coordinator_machine`
+on the wire). A project keeps its machine until you move it.
+
+- **Choosing it.** New Project has a Coordinator row, filled in with the first machine that can host; `project.create`
+  takes `coordinator_machine`. A project made with none takes one as it is made: the first connected, approved
+  machine that has the host's harness, a machine paired in the `coordinator` role before the others, then the longest
+  paired. With no such machine yet it takes one the same way as soon as one connects or is approved. If the machine was removed, the project takes another the same way.
+- **Which machines can host.** An approved machine that has one of the host harnesses (Settings > Agents >
+  Coordinator), whatever its role, except a capability node. `Machine.can_host` says so, `Machine.host_blocker` says
+  why not (`capability`, `no_agent`), and `Machine.hosted_projects` lists the projects a machine hosts. The broker
+  refuses any other machine (`projects.CheckHost`, `fleet.CanHost`).
+- **Moving it.** The Coordinator page (Project settings > Coordinator; the cpu button on the web chat) shows the
+  machine and its state, then Move To with the other machines that can host. It sends `project.update` with the new
+  `coordinator_machine` (empty keeps the current one). The host's session lives on the machine that ran it, so the
+  project starts a new host session there with a fresh context pack. The apps do not offer a move while the
+  project's machine is off.
+- **State.** `Project.coordinator_state` is `ready`, `away` (its machine is offline), `no_host` (none yet) or
+  `standby` (it runs on its standby machine, and `Project.standby_for` is the machine it goes back to), sent on the
+  `projects` stream when it changes.
+
+While the machine is offline the project's wakes stay queued and run when it is back: your messages are stored and
+shown, and the coordinator answers once its machine reconnects. The chat's status line reads "linux-01 is offline"
+and your last message shows "Sends when linux-01 is back". A wake that was running when the machine dropped is queued
+again.
+
+```mermaid
+stateDiagram-v2
+    [*] --> no_host: project made when no machine can host
+    [*] --> ready: machine chosen in New Project, or picked for it
+    no_host --> ready: a machine that can host connects
+    ready --> away: machine goes offline
+    away --> ready: machine is back, queued wakes run
+    away --> standby: away longer than -standby-after and the standby has a copy
+    standby --> ready: the first machine is back and the project is carried to it
+    ready --> ready: moved to another machine (new host session)
+    away --> no_host: machine removed
+    ready --> no_host: machine removed
+```
+
+The machine opens a database for the project's records when it first hosts one
+([workers.md](workers.md#records)), and the project's records live there
+([architecture.md](#a-project-on-its-computer)). Choosing another machine carries the records to it.
+
+A project can have a standby machine (`Project.coordinator_standby`, set with `project.update`; `none` turns it
+off). It is another of your machines that can run a coordinator, never the coordinator's own, and a project with no
+machine yet has none. Moving the coordinator onto its standby leaves the project without one. The standby
+keeps a copy of the project, sealed and apart from its own records, which the broker brings up to date within about
+half a minute of a change while both machines are connected
+([architecture.md](#the-standbys-copy)). 
+
+Apart from the standby, the broker can keep a sealed backup of each project that only your recovery phrase opens
+([architecture.md](#the-sealed-backup)). It is made on the project's machine. When that machine is away or
+gone, the project is restored from it onto another of your machines (`backup.restore`) and stays there; the first
+machine puts its own rows aside if it returns. Meanwhile the project's state is `restoring` and the apps read
+"Restoring on mac-studio"; afterwards the chat has the line "Restored from the backup of 03:40".
+
+When the project's machine has been away for `-standby-after` (2 minutes), the standby opens its copy and runs the
+project: the row names the standby as `coordinator_machine`, the first machine as `standby_for`, and the state is
+`standby`. The chat has everything up to the last copy; what the first machine did after it is not there. A turn
+that was running is asked again on the standby, and runs on the lost machine move as they do when any machine is
+lost. When the first machine is back it puts its own, older rows of the project aside (kept sealed in
+`project/copies/<project>.aside`), the project is carried back to it once nothing is in flight, with what happened
+on the standby, and the standby is its standby again
+([architecture.md](#the-standby-takes-over)). Choosing a coordinator machine yourself while the
+project runs on its standby ends the stay: the project goes where you say.
+
+In the apps the Coordinator page has a Standby row under Move To: a menu with Off (the default) and your other
+machines that can host. While the project runs on its standby the page's state line reads "Until linux-01 is back"
+and the row is not shown, and the chat's status line reads "On mac-studio until linux-01 is back" (on iPhone in
+place of "All quiet").
+
+## Hosts and failover
+
+Settings > Agents > Coordinator holds an ordered host list (`Settings.coordinator_hosts`: harness and model).
+Default: Claude Code, `opus`. Built hosts: Claude Code, Codex, and the ACP harnesses (OpenCode, Gemini
+CLI, Grok Build).
+
+On `WakeDone`:
+
+- `ok`: the host session id is saved, so the next wake resumes it without a context pack.
+- `error`: retried on the same host up to twice, then treated like a limit.
+- `timed_out`: the wake fails without a retry (see the time limits above).
+- `limit`, `no_login`: the next host in the list takes over until the reported reset (or one hour). The chat shows a
+  quiet line ("Coordinator on Codex until 4:40 PM", event `coordinator.host_changed`), the new host starts fresh with
+  a context pack, and the wake is requeued. With `switch_back_after_reset`, the first wake after the reset goes back
+  to the primary.
+- When the list runs out, the wake fails and the chat says "The coordinator can't answer right now: every host is at
+  its limit" (or "no host has a login for its model").
+
+Sign-ins per wake: the host runs on what the coordinator's computer is signed in with, like a worker; the broker
+sends no sign-in and no key (`hostLogin` in `worker/daemon/coordinator/service.go`). Claude Code, Codex and Grok Build run
+on the computer's own sign-in, or on a key their CLI reads from the daemon's environment. Gemini CLI runs on
+`GEMINI_API_KEY` from the daemon's environment; without it the wake ends `no_login` ("No Gemini key on this computer:
+set GEMINI_API_KEY in the daemon's environment"). OpenCode on an OpenAI model runs on the ChatGPT sign-in it keeps in
+the host's own folder, or starts that device sign-in (the Inbox row "… for the coordinator") and takes
+`OPENAI_API_KEY` meanwhile; on another provider it runs on that provider's key from the daemon's environment, written
+to a `{file:}` in the host's own home and removed at turn end; its free `opencode/` models need nothing. A host with
+nothing to run on ends the wake `no_login` and is passed over; the chat says "Coordinator on \<agent\>: no login for
+\<model\>".
+
+Settings shows a host the broker thinks cannot run anywhere: `SettingsGet` sets `no_login` on it when no approved
+computer that can host says `yes` or `unknown` for its harness (a computer whose daemon sends no row counts as
+possible; OpenCode's free models are never flagged), and the apps show "No worker is signed in to \<agent\>".
+Saving the list refuses no host.
+
+## Running it
+
+Nothing to run: the daemon (`daemon run`) takes coordinator turns on its broker connection. The hosts keep their own
+folders under `<daemon state>/coordinator` (`homes/<harness>`, apart from your own CLI config), and `-harness-bin
+name=path` overrides a host executable as it does for agents. A turn ends with the connection it came on; the broker
+queues it again. A daemon that is running a turn does not swap itself for an update until the turn ends.

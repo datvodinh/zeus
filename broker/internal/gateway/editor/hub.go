@@ -1,10 +1,6 @@
-// Package editor shows an editor (VS Code's own server) that runs on one of your computers in the web app. The
-// broker starts none and holds no file: it asks the computer's daemon to start its editor, and passes the browser's
-// requests to it over connections the daemon opens back to the broker.
-//
-// An editor is a terminal on the computer, and its page runs code from that computer in the browser. So it is
-// served on an origin of its own (Config.URL), where the app's session cookie is never sent, and the app refuses
-// every request that origin makes (docs/product/security.md, "The editor").
+// Package editor shows the editor (VS Code's server) a computer's daemon runs, over connections the daemon opens
+// back to the broker. It runs that computer's code in the browser, so it has an origin of its own where the app's
+// cookie is never sent and whose requests the app refuses (docs/product/infrastructure/security.md, The editor).
 package editor
 
 import (

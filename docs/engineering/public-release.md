@@ -62,5 +62,5 @@ of that grant (`NOTICE`). The name, bundle identifier prefix and registry are se
   repository's address is known: a module path is hard to change after others import it.
 - The recorded harness streams in `proto/testdata` come from a real session and list the tools it had. Record them
   again from a clean profile before publishing.
-- Broker-held subscription sign-in ([agents.md](../product/agents.md)) is subject to each provider's terms for third-party
+- Broker-held subscription sign-in ([infrastructure/harnesses.md](../product/infrastructure/harnesses.md)) is subject to each provider's terms for third-party
   tools. Decide whether the public build keeps it on by default.

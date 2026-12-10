@@ -21,7 +21,7 @@ mise run check               # lint, type-check and build every Linux lane
 mise run lint                # lint and format checks for every language (lint:fix rewrites)
 mise run //broker:check      # one Go module: shared, project, broker or worker/daemon
 mise run affected            # the lanes your diff touches
-mise run configure           # the broker stack on this computer, at http://localhost:8080 (docs/product/run-a-broker.md)
+mise run configure           # the broker stack on this computer, at http://localhost:8080 (docs/product/infrastructure/run-a-broker.md)
 mise run //apps/apple:open   # macOS only: build the Rust core, generate and open the Xcode project
 ```
 

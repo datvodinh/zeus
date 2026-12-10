@@ -4,80 +4,15 @@ One coordinator per project talks with you in the project chat, starts and steer
 turns run on one of your own paired machines, the project's **coordinator machine**, inside that machine's daemon
 (`worker/daemon/coordinator`), on whichever harness you set as its host. The broker
 (`project/chat/`) queues the turns, answers the coordinator's tools and keeps its state (memory,
-which host is active), so no harness is locked in. There is no coordinator server ([the broker is a control plane](architecture.md#the-broker-is-a-control-plane)).
+which host is active), so no harness is locked in. There is no coordinator server ([the broker is a control plane](../infrastructure/README.md#the-broker-is-a-control-plane)).
 
-## The coordinator machine
+## The coordinator
 
-Each project has one machine that runs its coordinator (`projects.coordinator_machine`, `Project.coordinator_machine`
-on the wire). A project keeps its machine until you move it.
-
-- **Choosing it.** New Project has a Coordinator row, filled in with the first machine that can host; `project.create`
-  takes `coordinator_machine`. A project made with none takes one as it is made: the first connected, approved
-  machine that has the host's harness, a machine paired in the `coordinator` role before the others, then the longest
-  paired. With no such machine yet it takes one the same way as soon as one connects or is approved. If the machine was removed, the project takes another the same way.
-- **Which machines can host.** An approved machine that has one of the host harnesses (Settings > Agents >
-  Coordinator), whatever its role, except a capability node. `Machine.can_host` says so, `Machine.host_blocker` says
-  why not (`capability`, `no_agent`), and `Machine.hosted_projects` lists the projects a machine hosts. The broker
-  refuses any other machine (`projects.CheckHost`, `fleet.CanHost`).
-- **Moving it.** The Coordinator page (Project settings > Coordinator; the cpu button on the web chat) shows the
-  machine and its state, then Move To with the other machines that can host. It sends `project.update` with the new
-  `coordinator_machine` (empty keeps the current one). The host's session lives on the machine that ran it, so the
-  project starts a new host session there with a fresh context pack. The apps do not offer a move while the
-  project's machine is off.
-- **State.** `Project.coordinator_state` is `ready`, `away` (its machine is offline), `no_host` (none yet) or
-  `standby` (it runs on its standby machine, and `Project.standby_for` is the machine it goes back to), sent on the
-  `projects` stream when it changes.
-
-While the machine is offline the project's wakes stay queued and run when it is back: your messages are stored and
-shown, and the coordinator answers once its machine reconnects. The chat's status line reads "linux-01 is offline"
-and your last message shows "Sends when linux-01 is back". A wake that was running when the machine dropped is queued
-again.
-
-```mermaid
-stateDiagram-v2
-    [*] --> no_host: project made when no machine can host
-    [*] --> ready: machine chosen in New Project, or picked for it
-    no_host --> ready: a machine that can host connects
-    ready --> away: machine goes offline
-    away --> ready: machine is back, queued wakes run
-    away --> standby: away longer than -standby-after and the standby has a copy
-    standby --> ready: the first machine is back and the project is carried to it
-    ready --> ready: moved to another machine (new host session)
-    away --> no_host: machine removed
-    ready --> no_host: machine removed
-```
-
-The machine opens a database for the project's records when it first hosts one
-([machines.md](machines.md#records)), and the project's records live there
-([architecture.md](architecture.md#a-project-on-its-computer)). Choosing another machine carries the records to it.
-
-A project can have a standby machine (`Project.coordinator_standby`, set with `project.update`; `none` turns it
-off). It is another of your machines that can run a coordinator, never the coordinator's own, and a project with no
-machine yet has none. Moving the coordinator onto its standby leaves the project without one. The standby
-keeps a copy of the project, sealed and apart from its own records, which the broker brings up to date within about
-half a minute of a change while both machines are connected
-([architecture.md](architecture.md#the-standbys-copy)). 
-
-Apart from the standby, the broker can keep a sealed backup of each project that only your recovery phrase opens
-([architecture.md](architecture.md#the-sealed-backup)). It is made on the project's machine. When that machine is away or
-gone, the project is restored from it onto another of your machines (`backup.restore`) and stays there; the first
-machine puts its own rows aside if it returns. Meanwhile the project's state is `restoring` and the apps read
-"Restoring on mac-studio"; afterwards the chat has the line "Restored from the backup of 03:40".
-
-When the project's machine has been away for `-standby-after` (2 minutes), the standby opens its copy and runs the
-project: the row names the standby as `coordinator_machine`, the first machine as `standby_for`, and the state is
-`standby`. The chat has everything up to the last copy; what the first machine did after it is not there. A turn
-that was running is asked again on the standby, and runs on the lost machine move as they do when any machine is
-lost. When the first machine is back it puts its own, older rows of the project aside (kept sealed in
-`project/copies/<project>.aside`), the project is carried back to it once nothing is in flight, with what happened
-on the standby, and the standby is its standby again
-([architecture.md](architecture.md#the-standby-takes-over)). Choosing a coordinator machine yourself while the
-project runs on its standby ends the stay: the project goes where you say.
-
-In the apps the Coordinator page has a Standby row under Move To: a menu with Off (the default) and your other
-machines that can host. While the project runs on its standby the page's state line reads "Until linux-01 is back"
-and the row is not shown, and the chat's status line reads "On mac-studio until linux-01 is back" (on iPhone in
-place of "All quiet").
+Each project has one coordinator. It is where you talk by default: it answers short questions itself and turns work
+into threads, never doing the work itself ([coordinator.md](coordinator.md)). In the design it is an agent like the
+others, distinguished only by its permissions: starting and ending agents, being your default chat, curating project
+memory, merging into the integration branch, and managing schedules. Any of these except the chat can be granted to
+another agent, which is how a hierarchy forms.
 
 ## What it does and cannot do
 
@@ -90,7 +25,7 @@ page offers once the integration branch is ahead). The coordinator has no git or
 back: the tool answers `conflict`, the coordinator asks the thread that opened the pull request to merge the
 integration branch into its branch, resolve and push, and then merges again.
 
-Designed, not built ([persistent agents](../projects/persistent-agents/README.md#the-coordinators-workspace-2026-12-10),
+Designed, not built ([persistent agents](../../projects/persistent-agents/README.md#the-coordinators-workspace-2026-12-10),
 2026-12-10): the coordinator is an agent with a git workspace and a shell of its own, and handing task work to
 threads becomes a norm in its role. It resolves a small conflict itself and sends one that needs the change's author
 to the thread, and each time the default branch moves it merges it into the integration branch, so the pull request
@@ -212,40 +147,6 @@ edit and forward marks.
 The wake also sets `session_state` `coordinator:<wake>` to `running` when it is sent and to `idle` when it is done or
 its connection is lost, so the apps can show Thinking before any output arrives (contract v1.23).
 
-## Hosts and failover
-
-Settings > Agents > Coordinator holds an ordered host list (`Settings.coordinator_hosts`: harness and model).
-Default: Claude Code, `opus`. Built hosts: Claude Code, Codex, and the ACP harnesses (OpenCode, Gemini
-CLI, Grok Build).
-
-On `WakeDone`:
-
-- `ok`: the host session id is saved, so the next wake resumes it without a context pack.
-- `error`: retried on the same host up to twice, then treated like a limit.
-- `timed_out`: the wake fails without a retry (see the time limits above).
-- `limit`, `no_login`: the next host in the list takes over until the reported reset (or one hour). The chat shows a
-  quiet line ("Coordinator on Codex until 4:40 PM", event `coordinator.host_changed`), the new host starts fresh with
-  a context pack, and the wake is requeued. With `switch_back_after_reset`, the first wake after the reset goes back
-  to the primary.
-- When the list runs out, the wake fails and the chat says "The coordinator can't answer right now: every host is at
-  its limit" (or "no host has a login for its model").
-
-Sign-ins per wake: the host runs on what the coordinator's computer is signed in with, like a worker; the broker
-sends no sign-in and no key (`hostLogin` in `worker/daemon/coordinator/service.go`). Claude Code, Codex and Grok Build run
-on the computer's own sign-in, or on a key their CLI reads from the daemon's environment. Gemini CLI runs on
-`GEMINI_API_KEY` from the daemon's environment; without it the wake ends `no_login` ("No Gemini key on this computer:
-set GEMINI_API_KEY in the daemon's environment"). OpenCode on an OpenAI model runs on the ChatGPT sign-in it keeps in
-the host's own folder, or starts that device sign-in (the Inbox row "… for the coordinator") and takes
-`OPENAI_API_KEY` meanwhile; on another provider it runs on that provider's key from the daemon's environment, written
-to a `{file:}` in the host's own home and removed at turn end; its free `opencode/` models need nothing. A host with
-nothing to run on ends the wake `no_login` and is passed over; the chat says "Coordinator on \<agent\>: no login for
-\<model\>".
-
-Settings shows a host the broker thinks cannot run anywhere: `SettingsGet` sets `no_login` on it when no approved
-computer that can host says `yes` or `unknown` for its harness (a computer whose daemon sends no row counts as
-possible; OpenCode's free models are never flagged), and the apps show "No worker is signed in to \<agent\>".
-Saving the list refuses no host.
-
 ## Tools
 
 Defined in `worker/daemon/coordinator/tools.go`, executed by the broker in `coordTool`:
@@ -257,7 +158,7 @@ Defined in `worker/daemon/coordinator/tools.go`, executed by the broker in `coor
 | `message_thread` | Send a thread of this project a message (a thread of another project is refused as unknown); wakes an idle one, reopens a resolved one; `steer` interrupts the running turn. The chat keeps it as a relay line |
 | `list_threads`, `read_thread` | Threads with state and latest line; one thread's messages, tools and checklist (since a seq) |
 | `list_projects`, `message_project` | Your other projects by id and name; a message to the coordinator of one, wherever that project is kept. It shows in that project's chat under this project's name and wakes its coordinator as information, never as your word or an approval. At most 4,000 characters, 10 a minute, and 5 to one project until you speak in this chat again |
-| `request_decision` | A question from the coordinator (2 to 4 options and a recommendation) in the chat and the Inbox ([threads.md](threads.md#questions)); your answer comes back as `decision.answered` |
+| `request_decision` | A question from the coordinator (2 to 4 options and a recommendation) in the chat and the Inbox ([approvals.md](approvals.md#questions)); your answer comes back as `decision.answered` |
 | `merge_pull_request` | Merge a pull request of the project (`number`, optional `repo`) into its integration branch. Refused when it merges anywhere else, is not open, or a check failed; a conflict answers `conflict` for the thread that opened it to resolve |
 | `set_thread_model` | Change a thread's model to one its CLI lists, from the next turn |
 | `resolve_thread`, `reopen_thread`, `resume_thread` | Mark done (closes the process), reopen, or place a paused or failed thread again |
@@ -269,7 +170,7 @@ Defined in `worker/daemon/coordinator/tools.go`, executed by the broker in `coor
 | `files_list`, `files_read`, `files_write`, `files_delete`, `files_search` | The project's files ([agents.md](agents.md#worker-sessions)): list by prefix, read text (100 KB), write a short note (4 KB, `if_version`; a newer version keeps both), move to `.trash/`, grep (lines with every word) |
 | `usage`, `fleet` | Usage meters; machines with role, OS, apps and online state, and where set their description, labels and hardware |
 | `connections` | "Check the connections": each connection's name, description and variables, its hosts (`used_at`) or `agents_see_values`, and `only_on` computers when it is limited to some, never a value, with a line saying to name one in `start_thread`'s `needs.secrets` and that each variable holds a stand-in that works only at its hosts |
-| `schedule_create`, `schedule_update`, `schedule_list`, `schedule_runs`, `schedule_run_now`, `schedule_pause` | Schedules ([threads.md](threads.md#schedules)); active at once, shown in the chat with Pause |
+| `schedule_create`, `schedule_update`, `schedule_list`, `schedule_runs`, `schedule_run_now`, `schedule_pause` | Schedules ([schedules.md](schedules.md#schedules)); active at once, shown in the chat with Pause |
 
 ### Coordinators messaging each other
 
@@ -296,7 +197,7 @@ sequenceDiagram
 The broker only finds where the other project is and passes the message on: it keeps none of it. A computer can
 send only in the name of a project it holds, and the name shown is the one the broker has, not one the sender
 gives. Both projects are in one workspace by construction: a workspace's server knows no other's projects. A
-message to a project whose computer is away is refused, not kept for later ([gaps.md](../engineering/gaps.md)). The counts that
+message to a project whose computer is away is refused, not kept for later ([gaps.md](../../engineering/gaps.md)). The counts that
 stop two coordinators from answering each other for ever are kept in memory by the sending project's side, and
 start again when it restarts.
 
@@ -344,10 +245,3 @@ history. Each night at 03:00 in your time zone the broker, without a model, reje
 days and folds exact duplicates (same scope, kind and text: the newest stays, the others are superseded by it). Only
 what needs judgment wakes the coordinator, with `memory.upkeep`: a subject with more than 3 active entries, or a
 commitment still open a week after it was due. `memory_get` on an entry also lists the entries it replaced.
-
-## Running it
-
-Nothing to run: the daemon (`daemon run`) takes coordinator turns on its broker connection. The hosts keep their own
-folders under `<daemon state>/coordinator` (`homes/<harness>`, apart from your own CLI config), and `-harness-bin
-name=path` overrides a host executable as it does for agents. A turn ends with the connection it came on; the broker
-queues it again. A daemon that is running a turn does not swap itself for an update until the turn ends.

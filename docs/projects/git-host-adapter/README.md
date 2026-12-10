@@ -19,7 +19,7 @@ choose their git host and often run their own. A product that only speaks GitHub
 
 So the git host becomes an adapter: one host-neutral interface the rest of the code uses, with a GitHub
 implementation (what exists today, moved behind it) and a GitLab one. The rule is in
-[architecture.md](../../product/architecture.md#git-is-the-record-the-git-host-is-an-adapter) and the gap in
+[infrastructure/README.md](../../product/infrastructure/README.md#git-is-the-record-the-git-host-is-an-adapter) and the gap in
 [gaps.md](../../engineering/gaps.md#git-as-the-source-of-truth-2026-12-06).
 
 This project does not change what git is used for. That is

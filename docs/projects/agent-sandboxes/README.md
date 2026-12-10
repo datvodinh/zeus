@@ -25,11 +25,11 @@ and the coordinator's own workspace is a shell "in the run's sandbox"
 
 | # | Finding | Evidence | Effect |
 | --- | --- | --- | --- |
-| H1 | Terminal agents run as the daemon's OS user with the whole file system visible; on Linux with bubblewrap only their network is confined | [security.md](../../product/security.md#sandboxing), Sandboxing; [gaps.md](../../engineering/gaps.md), Agent sandboxes beyond Linux | Mode 1 does not exist for agents; every run on a computer can read every other run's files |
-| H2 | `needs.runtime: sandbox\|host` exists, for scheduled scripts only | [threads.md](../../product/threads.md), placement | No way to ask for a sandbox or the host for an agent |
-| H3 | Any agent on a computer with the sidecar gets the `computer_*` tools and boots a desktop at its first call | [agents.md](../../product/agents.md#computer-use), Desktops and their lifecycle; [gaps.md](../../engineering/gaps.md), Desktops by default | A terminal agent can switch itself into computer use |
-| H4 | A computer thread gets the real screen when Let Agents Use It is on and no agent has it, else its own sandbox | [agents.md](../../product/agents.md#the-real-screen-linux) | Which screen a thread gets depends on timing, not on what the work needs |
-| H5 | Cua sandboxes are Linux containers; the real screen is Linux X11 only | [agents.md](../../product/agents.md#the-real-screen-linux), Not built | A Mac or Windows worker offers mode 3 only |
+| H1 | Terminal agents run as the daemon's OS user with the whole file system visible; on Linux with bubblewrap only their network is confined | [infrastructure/sandbox.md](../../product/infrastructure/sandbox.md#sandboxing), Sandboxing; [gaps.md](../../engineering/gaps.md), Agent sandboxes beyond Linux | Mode 1 does not exist for agents; every run on a computer can read every other run's files |
+| H2 | `needs.runtime: sandbox\|host` exists, for scheduled scripts only | [agents/threads.md](../../product/agents/threads.md), placement | No way to ask for a sandbox or the host for an agent |
+| H3 | Any agent on a computer with the sidecar gets the `computer_*` tools and boots a desktop at its first call | [infrastructure/desktops.md](../../product/infrastructure/desktops.md#computer-use), Desktops and their lifecycle; [gaps.md](../../engineering/gaps.md), Desktops by default | A terminal agent can switch itself into computer use |
+| H4 | A computer thread gets the real screen when Let Agents Use It is on and no agent has it, else its own sandbox | [infrastructure/desktops.md](../../product/infrastructure/desktops.md#the-real-screen-linux) | Which screen a thread gets depends on timing, not on what the work needs |
+| H5 | Cua sandboxes are Linux containers; the real screen is Linux X11 only | [infrastructure/desktops.md](../../product/infrastructure/desktops.md#the-real-screen-linux), Not built | A Mac or Windows worker offers mode 3 only |
 | H6 | Remote-desktop decisions remove taking over a sandbox and the standing sandbox, and send work that needs a person's sign-ins to mode 4 (D21, D26) | [remote-desktop](../remote-desktop/README.md) | Mode 4 becomes the place for signed-in work, with no rule yet for when a thread needs it |
 
 ## What stays

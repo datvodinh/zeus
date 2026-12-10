@@ -37,7 +37,7 @@ cargo-deny = "0.22.0"
 [monorepo]
 config_roots = ["shared", "project", "broker", "worker/daemon", "apps/shared", "apps/pwa", "apps/pwa/app", "apps/pwa/desktop", "apps/landing", "apps/apple", "tools", "worker/sandbox", "proto", "design"]
 
-# The broker stack (compose.yaml, docs/product/run-a-broker.md). `mise run configure` is all a new computer needs.
+# The broker stack (compose.yaml, docs/product/infrastructure/run-a-broker.md). `mise run configure` is all a new computer needs.
 [tasks.configure]
 description = "Set up the broker stack and start it: .env, volumes/, OpenBao's seal key, then up and doctor (--host, --no-up, --yes)"
 run = "deploy/scripts/configure.sh"

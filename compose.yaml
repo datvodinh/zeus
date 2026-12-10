@@ -1,6 +1,6 @@
 # The broker's stack, on a laptop or a server: `mise run configure` writes .env, then starts it. .env decides what
 # runs (COMPOSE_PROFILES, and COMPOSE_FILE adds deploy/compose/https.yaml for a domain); all it keeps is in volumes/.
-# docs/product/run-a-broker.md has the whole story; deploy/ holds the parts.
+# docs/product/infrastructure/run-a-broker.md has the whole story; deploy/ holds the parts.
 name: app
 
 include:

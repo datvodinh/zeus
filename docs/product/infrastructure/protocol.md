@@ -1,0 +1,101 @@
+# Protocol, streams and delivery
+
+How the apps, the broker and the daemons talk: the protocol, streams and what delivery guarantees.
+
+## Wire protocol
+
+Hand-written schema: `proto/protocol/v1` (package `protocol.v1`). Generated into Go (`shared/gen`), Rust
+(`apps/shared/protocol`), TypeScript (`apps/pwa/packages/protocol`) and Swift (`apps/apple/Shared/Sources/Wire/gen`). The socket
+carries **protojson** text frames. The plain HTTP routes outside the sockets (sign-in, files, checkpoints, pairing,
+install) are specified in OpenAPI, `proto/openapi/app.yaml` and `daemon.yaml`, and every e2e test checks the broker
+and its clients against them ([openapi.md](../../engineering/openapi.md)).
+
+| File | Contents |
+| --- | --- |
+| `frames.proto` | `Frame { req | res | event }`, `Request` (id, method, idem, params oneof), `Response` (id, ok, error, result oneof), `Event` (pushed), `ErrorInfo` |
+| One file per feature | Request, result and push bodies: `projects`, `chat`, `threads`, `inbox`, `logins` (sign-ins, models, credentials, leases), `machines`, `desktops`, `runs`, `schedules`, `settings` (with agents), `coordinator`, `files`, `git` (each with the records only it uses, such as `Schedule` or `Login`). Subscribing and the plain results are in `frames.proto` |
+| `common.proto` | Records several features share: `Needs`, `Project`, `Thread`, `Run`, `Machine`, `Approval`, `Agent`, `Usage`, capability commands |
+| `events.proto` | `StreamEvent` and its body oneof: the one shape every surface folds |
+
+Two socket roles, each with its own endpoint and authentication:
+
+| Role | Endpoint | Auth | Sends | Receives |
+| --- | --- | --- | --- | --- |
+| App | `GET /v1/ws` on the HTTP listener | `app_session` cookie (full session, passkey done) | `subscribe`, `chat.send`, `thread.*`, `approval.resolve`, `credential.*`, `machine.*`, `schedule.*`, settings, screens, devices | `StreamEvent`, `ScreenFrame` |
+| Daemon | `GET /v1/daemon` on the daemon listener | mutual TLS with a broker-signed client cert, then a signed nonce | `daemon.hello`, heartbeat, `run.accept`, `run.events`, `run.finish`, `lease.get`, `approval.ask`, `agent.tool`, `git.credential.get`, login and usage reports, capability results, screen frames, `desktop.report`; for a coordinator turn it runs: `wake.done`, `coord.tool`, `coord.events` (live output for the chat), `lease.get` with no run (the host's login), the host's sign-in reports | `Wake`, `Challenge`, `RunAssigned`, `RunInput`, `RunCancel`, `RunSetModel`, `ScreenWatch`, `ScreenInput`, `DesktopOpen`, `DesktopClose`, `RunPushBranch`, `CapabilityRun`, `DaemonUpdate` |
+
+Every role's handler refuses the others' methods (`forbidden`). A daemon can only act on runs assigned to it
+(`ownRun`) and on the coordinator turns the broker handed it (`FromMachine` in `project/chat/hostmachine.go`), and
+only an app session can resolve an approval.
+
+Error codes: `bad_request`, `unauthorized`, `forbidden`, `not_found`, `conflict`, `unavailable`, `internal`.
+
+Compatibility rules: `buf lint` and `buf breaking` against `main` on every pull request, checked per package
+(`PACKAGE` in `proto/buf.yaml`), so a message may move between files of `protocol.v1`; a breaking change
+is a new `protocol.v2` beside v1; event bodies are a `oneof`, and clients render unknown kinds as `other`. Event
+`Other { harness, raw_json }` keeps any native event an adapter does not map, so nothing is dropped.
+
+## Streams
+
+The event log is one table (`events`), keyed by stream and `seq`. `seq` is assigned per stream by the broker under a
+per-stream lock (`stream_heads`). An append of any number of events is one statement (`eventlog.AppendMany`): it
+moves the head on by their count and inserts every row at its seq, all or none.
+
+| Stream | Carries |
+| --- | --- |
+| `chat:<project>` | Chat messages, thread cards (`thread.started`, `thread.state`), decisions, quiet lines, host changes, briefs, the pull requests it names (`pr.changed`) |
+| `thread:<id>` | Everything one thread does: user and agent messages, thoughts, tool calls, plan, turn ends, placement and moves, computer-use steps, screen info, peer messages, outputs, the pull requests it names |
+| `inbox` | `approval.requested` / `approval.resolved`, sign-in rows |
+| `fleet` | `computer.joined`, `computer.offline`, `computer.updated` |
+| `schedules:<project>` | `schedule.*` events |
+| `files:<project>` | `file.changed` for every create, edit, move, delete and restore in the project's files |
+
+An event's `id` is its **merge key**: a later event with the same id replaces the earlier one (streamed text appends
+with `append: true`, a tool call updates its status). UI state is each stream's events folded in `seq` order, merged
+by `id` (`apps/shared/client-core/src/fold.rs`). The broker sets `visibility`: `chat` (shown in the conversation) or
+`details` (placement, moves, sessions).
+
+A client subscribes with `{stream, since_seq}` per stream. The broker replays what came after `since_seq`, then
+streams live; the `subscribe` response comes after the replay so the client knows it caught up. After a
+reconnect the client resubscribes with the cursors the core keeps, so only missed events are sent.
+
+The replay is **folded** (`eventlog.Replay`, read 5,000 stored events at a time): it folds to exactly the state the
+stored events would, on top of whatever the client already holds, in far fewer events. Per id, within a window:
+
+- the first event is always sent as it is (it gives the item its place and its first time);
+- events that a later whole replace of the same id made dead are left out (a message sent again whole after its
+  deltas, a thread card's earlier states). A tool call update and a text append build on what came before, so they
+  never count as a whole replace; an id whose events carry different `turn` values is sent in full;
+- a run of text appends is sent as one append, and a run of tool call updates as one update, with the last one's seq.
+
+So a client can rely on this and no more: seqs in a stream only rise, they need not be consecutive in a replay, and
+the stream's head is always sent, so the cursor ends at the head. Live events are every event, one by one. The log
+itself has every seq from 1 to the head (`stream_heads`) until retention shrinks it.
+
+Retention (`-retention`, default 30 days): hourly, events older than the window are shrunk to what their stream
+folds to (`eventlog.Compact`). Of each id the first old event stays (the item keeps its place and time), the last
+old event is rewritten as the whole item (everything the id's old events fold to, by the apps' own merge rules), and
+the old events between the two are deleted (streamed deltas, terminal chunks, earlier states). A thread folds to
+the same messages, tool summaries and outputs before and after, for as long as it exists, and so does an app that
+comes back holding the stream up to any seq. The one item left as it is: a tool call that was another kind of item on the way.
+
+## Delivery guarantees
+
+- Daemon to broker: each run's events carry a `dseq` from 1. The daemon keeps them in an in-memory spool until
+  `RunEventsAck { upto_dseq }`, resends from the first unacknowledged event after a gap or reconnect, and the broker
+  skips anything at or below the run's `last_dseq`. The daemon resends a batch on its next socket while the broker
+  may still be handling the first copy, so `Hub.RunEvents` reads `last_dseq`, stores the events and advances
+  `last_dseq` as one step: one batch of a run at a time, and one transaction (`eventlog.AppendManyWith`), whose
+  `last_dseq < upto` update fails the whole batch if another writer got there first. A broker that dies mid-batch has
+  stored all of it with its `last_dseq`, or none of it. A daemon restart loses the spool, but it also ends the harness
+  process, so there is nothing after it to lose. An agent's own tool call (an output, a checklist) is a direct request,
+  so the daemon first waits up to two seconds for the spool to be acknowledged: what the tool posts lands after the
+  steps before it, not between them.
+- Broker to apps: every stored event, in seq order, with no gap. Live events go through a buffer of 1024 per
+  subscription; when it is full the event is dropped from the buffer, the subscription is marked behind
+  (`eventlog.Sub.Behind`) and the pump reads what is missing from the log, so the end of a burst never waits for a
+  later event to show the gap. Across reconnects delivery is at-least-once through replay by cursor; folding by `id`
+  makes duplicates harmless.
+- Both are model-checked in [`formal/Delivery.tla` and `formal/Subscribe.tla`](../../engineering/formal/README.md).
+- `Request.idem` exists on the wire for idempotent side effects but the broker does not yet read it
+  ([gaps.md](../../engineering/gaps.md)). Retried app requests can repeat a side effect.

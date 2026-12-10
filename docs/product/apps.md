@@ -1,7 +1,7 @@
 # Apps
 
 Every app shows the same state from the same code: the Rust **client core** folds stream events into state and builds
-each screen's view model. The platform shell owns the socket, navigation, sheets and toolbars ([one client core](architecture.md#one-client-core-for-every-app)). Screens
+each screen's view model. The platform shell owns the socket, navigation, sheets and toolbars ([one client core](infrastructure/README.md#one-client-core-for-every-app)). Screens
 follow `docs/product/interaction-contract.md` sections 5 and 6, the design tokens in `design/tokens.json` and the
 component contracts in `design/components.json`.
 
@@ -166,7 +166,7 @@ Questions are `QuestionVm` (an `Item::Question` in chat and thread feeds, open o
 approval that has a question (`ApprovalVm.question`) is not a feed item. The
 chat view carries the coordinator's live output like a thread carries an agent's: `working` and `working_since_ms`
 come from the wake's `session_state`, and its thoughts, tool calls and streamed reply are ordinary items
-([coordinator.md](coordinator.md#live-output-in-the-project-chat)). After
+([agents/coordinator.md](agents/coordinator.md#live-output-in-the-project-chat)). After
 a reconnect the shell resubscribes with `Core::cursors()`, so the broker replays only what was missed.
 
 It is exposed as:
@@ -244,7 +244,7 @@ latest message (`project.list {archived: true}` lists the archived ones), and th
   System (operating system, architecture, daemon version, last seen), Description (free text, saved with Save) and
   Labels (`key=value`, added with Return and removed with the ×). The page asks the broker again every 15 seconds
   for the load. Add Worker has a line for the description; it is set on the worker once you approve it
-  ([machines.md](machines.md#what-it-reports)).
+  ([infrastructure/workers.md](infrastructure/workers.md#what-it-reports)).
 - **Signed in** (`features/machines/MachineSignIns.tsx`): a worker's page lists each agent it has and whether it
   is signed in there (subscription with its account, API key, not signed in, or not known until it runs). Usage
   lists, for each agent, the workers it is signed in on. Nothing of a sign-in is shown, because the broker has none.
@@ -252,7 +252,7 @@ latest message (`project.list {archived: true}` lists the archived ones), and th
   a read-only line (`agent-signed-in`) from the workers' sign-in rows: "Signed in on linux-02, linux-03", "May be
   signed in on linux-02" (only `unknown` rows), or "Not signed in on any worker yet: sign in on the worker itself".
   An agent limited to some computers counts only those. Nothing in the app signs an agent in or out
-  ([agents.md](agents.md#sign-ins-and-limits)).
+  ([infrastructure/harnesses.md](infrastructure/harnesses.md#sign-ins-and-limits)).
 - **Onboarding's connect step** (`features/onboarding/ConnectScreen.tsx`) is "Agents sign in on your workers": "After
   you add a worker, sign each agent in on that computer: run its own sign-in there, for example `claude` or `codex
   login`. You can also set the agent's key in the environment the worker's daemon runs in." and "The worker's page
@@ -270,13 +270,13 @@ latest message (`project.list {archived: true}` lists the archived ones), and th
   (`conn-where`) and Edit Connection: a sheet with the same fields, where an empty value says "Kept (••••1111)" and
   keeps it, and rows can be removed or added. The Apple apps show the hosts or "Agents see the values" in "Where It
   Is Used"
-  ([security.md](security.md#secrets-the-vault-and-leases)).
+  ([infrastructure/secrets.md](infrastructure/secrets.md#secrets-the-vault-and-leases)).
 - **Inbox sign-ins.** A device sign-in on a worker is a Setup row with its code and page ("Sign in to ChatGPT on
   linux-02", or "… for the coordinator"); there is no field to paste a code into.
 - **VS Code on a worker** (`components/editor/EditorFrame.tsx`): when a worker offers an editor and is on, the
   Overview's Files tab shows a row above the list, Project Folder and `VS Code on <worker>`, and the
   worker's page has Open VS Code (`/machines/<id>/editor`). The editor is a frame from the broker's editor origin
-  ([security.md](security.md#the-editor)); opening it again gives the one you have. Wide screens only in Files.
+  ([infrastructure/security.md](infrastructure/security.md#the-editor)); opening it again gives the one you have. Wide screens only in Files.
 - **Files** (the Overview's Files tab): Files (`features/files`) lists the project's folder one level at a time
   (`files_list`); a folder opens in place and a file opens in a new tab (`/v1/files/<project>/raw`). Under it the
   project's Library: what its threads made, with All, Files and PRs and a search field.
@@ -303,14 +303,14 @@ latest message (`project.list {archived: true}` lists the archived ones), and th
   (Vite names those files by content hash) is sent with `Cache-Control: public, max-age=31536000, immutable`, so a
   second visit downloads none of it, and a name that is gone is a 404; `index.html` and every app path that falls
   back to it is `no-cache`, so a new build shows on the next load. The broker serves no files itself.
-- Questions ([threads.md](threads.md#questions)): `feed/QuestionPanel.tsx` draws one panel for the chat, the thread and the
+- Questions ([agents/approvals.md](agents/approvals.md#questions)): `feed/QuestionPanel.tsx` draws one panel for the chat, the thread and the
   Inbox (the core's `Item::Question` and `InboxView.questions`): the prompt, options with their detail and
   "Recommended", multiple choice with Done, "Answer in your own words", one item at a time with "2 of 3", then
   "Answered" with Undo for 5 s before `question.answer` is sent. Several questions fold into summary rows once answered. A confirmation (`from: policy`) also keeps its
   Inbox approval row; the core drops the approval's chat and thread pointers, since the panel stands for them.
 - Inline thread tags: the coordinator's `[title](thread:<id>)` links become tags with the thread's live state that
   open the thread; a post from a thread shows under the thread's name.
-- Git ([threads.md](threads.md#pull-requests-and-changes)): `components/git/` has the chips (`PullChip`, `ChangesChip`,
+- Git ([infrastructure/git.md](infrastructure/git.md#pull-requests-and-changes)): `components/git/` has the chips (`PullChip`, `ChangesChip`,
   `CommitChip`, `QuoteChip`), `features/git/` the page. A chip opens `ChangePage` in the pane beside the chat (checks,
   files, the stacked diff, Merge); Expand opens `DiffWindow` over the app with the files beside the diff and Unified or
   Split. Dragging down the line numbers selects lines, and Ask the Thread puts them on the thread's composer.
@@ -339,7 +339,7 @@ Structure, look and navigation are in `apps/apple/README.md`. How they talk to t
   per broker host, enrolled for the session right after sign-in, signing the broker's challenge. No browser sheet and
   no associated domain, so it works on a tailnet broker and on a phone that holds no passkey. A passkey is the
   fallback (a Mac build without a provisioning profile cannot keep the key). The simulator's key is a plain key in the
-  app's defaults with no prompt (the tests build unsigned, so there is no keychain). See [security.md](security.md#owner-sign-in).
+  app's defaults with no prompt (the tests build unsigned, so there is no keychain). See [infrastructure/identity.md](infrastructure/identity.md#owner-sign-in).
 - **Push:** the app registers its APNs token per signed-in session (`device.register`); sign-out removes it. A push
   carries the project name, an action word and the thread title. Approve and Deny on the notification appear for
   every approval but a capability node's call, which opens the app.
@@ -435,7 +435,7 @@ Structure, look and navigation are in `apps/apple/README.md`. How they talk to t
   popover with the Agent menu and the same rows (`ModelList.tsx`). It means three things by place: in the project chat
   it is the coordinator's first choice (the agents that can coordinate: Claude Code, Codex, OpenCode), and a pick puts
   that agent's entry first in the coordinator's order with the others behind it as the fallbacks; in a thread it is
-  the thread's own agent and model (`thread.set_model`, [agents.md](agents.md)), with the five agents; on the New
+  the thread's own agent and model (`thread.set_model`, [infrastructure/harnesses.md](infrastructure/harnesses.md)), with the five agents; on the New
   thread page it starts as "Automatic" and what you pick rides with the first message (`thread.spawn`). A script, a
   computer-use thread and a resolved thread have no capsule.
 - **The coordinator's computer (component 54, contract 20):** New Project has a Coordinator row
@@ -561,7 +561,7 @@ Designed, not built ([the git-as-source-of-truth design](../projects/git-source-
 and every binary in the project's S3 folder, with git history in place of the kept versions, `.trash/`
 and conflict copies. What follows is what is built.
 
-Each project's files (the folder every run gets, [agents.md](agents.md#worker-sessions)) are open to the apps too.
+Each project's files (the folder every run gets, [agents/agents.md](agents/agents.md#worker-sessions)) are open to the apps too.
 Code: `project/files` (`app.go`, `http.go`).
 
 | Request or route | What it does |

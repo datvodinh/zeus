@@ -70,19 +70,19 @@ have, so it is not used.
 
 - The system's own share of a turn is small: about 30 to 45 ms before a reply's first words and under 200 ms before a new
   thread's. What you wait for in practice is the model and the harness CLI starting (the coordinator starts its host
-  process again for every wake, see [coordinator.md](../product/coordinator.md)). Keeping that process warm between wakes is the
+  process again for every wake, see [agents/coordinator.md](../product/agents/coordinator.md)). Keeping that process warm between wakes is the
   one change left that a person would feel on every message; it is not built.
 - A single write (one event, one chat message) is one Postgres commit with a disk flush: 2 to 6 ms. Turning the flush
   off would make it sub-millisecond and lose the last moments of a stream in a crash; it stays on.
 - Opening a thread costs about 18 µs per stored event, and a stream stores every delta of every streamed message
-  until retention compacts it after 30 days ([architecture.md](../product/architecture.md#streams)).
+  until retention compacts it after 30 days ([infrastructure/protocol.md](../product/infrastructure/protocol.md#streams)).
 
 ## Changes
 
 ### Event log: one statement per append, folded replay (2026-11-30)
 
 `eventlog.AppendMany` writes a batch in one statement instead of two round trips per event, and a `subscribe`
-replay is folded ([architecture.md](../product/architecture.md#streams)). Same server, same day, medians of two runs:
+replay is folded ([infrastructure/protocol.md](../product/infrastructure/protocol.md#streams)). Same server, same day, medians of two runs:
 
 | Path | Before | After | |
 | --- | --- | --- | --- |

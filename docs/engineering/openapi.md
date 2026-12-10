@@ -2,7 +2,7 @@
 
 The broker answers two kinds of traffic. The two sockets (`/v1/ws` for apps, `/v1/daemon` for computers) carry
 protojson frames specified in `proto/protocol/v1`. Everything else is plain HTTP, specified in OpenAPI 3.0
-([why two schemas](../product/architecture.md#two-hand-written-wire-schemas)):
+([why two schemas](../product/infrastructure/README.md#two-hand-written-wire-schemas)):
 
 | File | Listener | Who calls it | What it covers |
 | --- | --- | --- | --- |
@@ -12,7 +12,7 @@ protojson frames specified in `proto/protocol/v1`. Everything else is plain HTTP
 The web app's static files at `/` are outside both. Errors are plain text everywhere (`http.Error`), so each
 operation's `default` response is `text/plain`.
 
-The editor's origin (`-editor-url`, `/e/<token>/...`) is in neither spec: what is served there is the editor server's own HTTP, passed on as it is, and the broker's part of it is the gate in front (`docs/product/security.md`, The editor). The connection a computer opens for an editor, `GET /v1/editor/conn`, is in `daemon.yaml`.
+The editor's origin (`-editor-url`, `/e/<token>/...`) is in neither spec: what is served there is the editor server's own HTTP, passed on as it is, and the broker's part of it is the gate in front (`docs/product/infrastructure/security.md`, The editor). The connection a computer opens for an editor, `GET /v1/editor/conn`, is in `daemon.yaml`.
 
 ## How it is checked
 

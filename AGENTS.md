@@ -20,7 +20,7 @@ every module has unit and integration tests, and the end-to-end suites are in `e
 | `compose.yaml`, `.env.example`, `volumes/` | The broker's stack, one for a laptop and a server: `mise run configure` writes `.env` and starts it; everything it keeps is under `volumes/` | Docker |
 | `deploy/` | The stack's parts: `compose/` (one file a service, `https.yaml` for a domain), `openbao/`, `scripts/` (configure, doctor, clear-data), `docker/` (the broker's image and the web app's), `web/` (its nginx config) | Docker |
 | `tools/` | `affected` (CI lanes), `lint` (lint and format, every language), `structure` (structure check), `docs` (docs check, diagrams), `rename` (product.json), `publish` (public snapshot), `gen-components` | |
-| `docs/` | Start at `docs/README.md`. `product/` and `engineering/` describe the system as it is now (overview, architecture, security, agents, coordinator, threads, machines, apps; development, structure, CI, gaps); `projects/` is work in flight; `audits/`, `research/` and `releases/` are point in time | |
+| `docs/` | Start at `docs/README.md`. `product/` and `engineering/` describe the system as it is now (`product/` in two layers, `agents/` and `infrastructure/`, beside the model, the apps and the design system; development, structure, CI, gaps); `projects/` is work in flight; `audits/`, `research/` and `releases/` are point in time | |
 
 ## Commands
 
@@ -67,7 +67,7 @@ mise run //apps/apple:open   # macOS only: build core, generate Xcode project
   `docs/engineering/gaps.md` when you open or close a gap. Those two folders are always current. Drafts, plans and
   measurements of work in flight stay in `docs/projects/<name>/` (`docs/projects/framework.md`).
 - A decision has no file of its own: what was decided and why goes in the page it governs (the system's in
-  `docs/product/architecture.md`, Why it is built this way; the repo's in `development.md` or `structure.md`). When it
+  `docs/product/infrastructure/README.md`, Why it is built this way; the repo's in `development.md` or `structure.md`). When it
   changes, rewrite that page; git keeps what it said before.
 - Never edit an existing file in `docs/audits/` or `docs/projects/finished/`: they are point in time and the pre-commit
   hook refuses it. A correction is a new dated audit; a finished project is reopened by moving it back out.

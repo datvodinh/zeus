@@ -1,8 +1,6 @@
-// Package reach is how a computer reaches the broker's daemon listener when only the broker's public address is
-// open (a tunnel or a proxy that ends TLS in front of it, docs/product/run-a-broker.md). The computer opens a WebSocket on
-// the public address and runs the same TLS 1.3 connection inside it that it would run on the daemon port: its
-// certificate is still checked by the broker and the broker's by the computer, and whatever carries the WebSocket
-// sees only that inner connection's ciphertext.
+// Package reach runs a computer's TLS 1.3 connection to the daemon listener inside a WebSocket on the broker's public
+// address, for a broker reachable only there (docs/product/infrastructure/run-a-broker.md). Both certificates are
+// still checked, and whatever carries the WebSocket sees only the inner connection's ciphertext.
 package reach
 
 import (

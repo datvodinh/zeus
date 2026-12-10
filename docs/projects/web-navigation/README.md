@@ -133,7 +133,7 @@ pages.
 The owner's rule (question 8): the broker stores no Claude or Codex credential of any kind. A sign-in exists only on
 the worker it was made on, and the broker only monitors its usage. Today a sign-in made from the app is kept on one
 computer and handed sealed to your others, and model API keys are credentials in the vault
-([agents.md](../../product/agents.md)). Question 10 settled both: sharing goes, so each worker is signed in on
+([infrastructure/harnesses.md](../../product/infrastructure/harnesses.md)). Question 10 settled both: sharing goes, so each worker is signed in on
 itself, and model API keys leave the vault, so the broker stores no model credential of any kind.
 
 ## What is built and what is new

@@ -18,7 +18,7 @@
 
 A project has one repository and keeps its state on its own computer, so work that spans repositories spans
 projects, and no project can read another's chat or memory. Today coordinators can send each other a notice and
-nothing more ([coordinator.md](../../product/coordinator.md#coordinators-messaging-each-other)). Once agents last and
+nothing more ([agents/coordinator.md](../../product/agents/coordinator.md#coordinators-messaging-each-other)). Once agents last and
 teams share a workspace, projects need to ask each other for work, follow each other's events, and stay apart where
 their members differ.
 

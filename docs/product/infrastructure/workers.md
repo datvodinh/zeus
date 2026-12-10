@@ -1,4 +1,7 @@
-# Machines and the daemon
+# Workers and the daemon
+
+A worker is one of your own computers, paired with the broker, that gives agents a place to run around the clock.
+The daemon on it keeps one connection to the broker and runs everything the worker does.
 
 ## Roles
 
@@ -10,7 +13,7 @@
 | `coordinator` | Only coordinator turns; placement gives it no agent runs | The coordinator's host harness CLI on `PATH` |
 
 A `code` or `computer` machine can run coordinators too: any approved machine but a capability node can be a
-project's coordinator machine ([coordinator.md](coordinator.md#the-coordinator-machine)). In the apps the
+project's coordinator machine ([hosts.md](hosts.md#the-coordinator-machine)). In the apps the
 `coordinator` role is the "Runs Threads" switch turned off, in Add a Machine and on the machine's page.
 
 The role and name come from the setup code you created. You can change which agents may run there and the role
@@ -29,38 +32,6 @@ coordinator it hosts is away until a standby takes over, and messages wait for i
 
 Nothing stops a laptop from pairing, and a computer does not yet say whether it is a server, a desktop or a laptop,
 so the app cannot prefer the one that stays on (interaction contract, section 20).
-
-## Pairing and installing
-
-1. In the app: Machines > Add (or onboarding). The broker returns a one-use code valid 10 minutes and the command for each
-   OS:
-
-   ```sh
-   curl -fsSL <public-url>/v1/install.sh | sh -s -- CODE-CODE#fingerprint          # macOS, Linux
-   $env:SETUP_CODE='CODE-CODE#fingerprint'; irm <public-url>/v1/install.ps1 | iex  # Windows
-   ```
-
-2. The script downloads `daemon-<os>-<arch>[.exe]` from the broker's downloads folder into `~/.local/bin` (Windows:
-   `%LOCALAPPDATA%\daemon`), runs `daemon pair <daemon-url> <code>`, then starts `daemon run` in the background
-   (`nohup`, log in `~/.local/state/daemon.log`; Windows: a hidden process). No admin rights are needed.
-3. The daemon pins the broker CA from the code's fingerprint, sends its public key and facts, proves the key, and
-   waits (up to 15 minutes) while an "approve this computer" card sits in your Inbox. Approve it there, in the
-   Add a Machine sheet or from Machines, with its agents. Details of the handshake: [security.md](security.md#machine-identity).
-4. A pairing that was cut off (the command stopped, the network dropped, the wait ran out) is finished by running
-   `daemon pair` again with a new code: the broker knows the computer by its key, keeps the name and role it
-   first joined with, asks for the key proof again, and does not ask you twice if you already
-   approved it. A computer you removed stays out until its key file is deleted.
-
-The install script does not register a service: the daemon does not restart after a reboot or logout until you start
-it again. LaunchAgent, `systemd --user` and logon-task installs from the contract are not built ([gaps.md](../engineering/gaps.md)).
-
-To pair by hand, or to give a machine checkouts and apps:
-
-```sh
-daemon pair https://broker.example.com:8443 'CODE-CODE#fingerprint'
-daemon run -repo org/web=/home/me/src/web -repo org/api=/home/me/src/api -app safari \
-           -sidecar 'uv run --project /path/to/worker/sandbox python -m sandbox cua'
-```
 
 ## The daemon
 
@@ -85,7 +56,7 @@ daemon run -repo org/web=/home/me/src/web -repo org/api=/home/me/src/api -app sa
 | `-harness-bin name=path` | Override a harness executable (repeatable) |
 | `-sidecar` (`DAEMON_SIDECAR`) | Command that starts the sandbox sidecar; without it the machine runs no desktops (no computer-use, no standing desktop, no `computer_*` tools for agents) |
 | `-editor` (`DAEMON_EDITOR`) | Command of an editor server you may open from the web app (`code serve-web --accept-server-license-terms`, `openvscode-server`, `code-server`); without it this computer opens no editor, whatever the broker asks. It is a terminal on this computer. See [The editor](#the-editor) |
-| `-host-screen` (`DAEMON_HOST_SCREEN`) | Command that starts the sidecar on this computer's real screen (Linux X11: `... python -m sandbox host --display :0`); without it the real screen is out of reach whatever the app's switches say. See [agents.md](agents.md#the-real-screen-linux) |
+| `-host-screen` (`DAEMON_HOST_SCREEN`) | Command that starts the sidecar on this computer's real screen (Linux X11: `... python -m sandbox host --display :0`); without it the real screen is out of reach whatever the app's switches say. See [desktops.md](desktops.md#the-real-screen-linux) |
 | `-idle` | Close a session's process this long after its last turn (default 10m) |
 | `-commands` | A capability node's commands file |
 | `-release-key` | Release public key to pin at install (built in with `-ldflags`) |
@@ -100,7 +71,7 @@ The daemon's environment is also where a computer's owner gives its agents a mod
 `CLAUDE_CODE_OAUTH_TOKEN` and `CLAUDE_CONFIG_DIR` (Claude Code), `OPENAI_API_KEY`, `GEMINI_API_KEY`, `XAI_API_KEY`,
 and for OpenCode's other providers `OPENROUTER_API_KEY`, `GOOGLE_GENERATIVE_AI_API_KEY`, `GROQ_API_KEY`,
 `DEEPSEEK_API_KEY`, `MISTRAL_API_KEY`, `OPENCODE_API_KEY`. The broker never has these
-([agents.md](agents.md#how-an-agent-signs-in-on-a-worker)). Scripts do not inherit them.
+([harnesses.md](harnesses.md#how-an-agent-signs-in-on-a-worker)). Scripts do not inherit them.
 
 State folder contents (all files 0600 in a 0700 folder): `machine.key` (Ed25519), `box.key` (X25519, the key sealed
 messages for this computer open with), the machine cert and the broker CA, the machine id and daemon URL, the pinned
@@ -119,7 +90,7 @@ sends a heartbeat every 15 seconds listing the runs it holds. The broker marks i
 heartbeats, and moves its runs elsewhere if it stays away for a minute. On reconnect the broker re-sends runs that were still queued or starting, and each
 heartbeat reconciles both ways: a run the daemon holds that the broker has ended or moved elsewhere is cancelled, and a run the
 broker shows as running that the daemon no longer holds (it restarted) is ended and its thread placed again
-([threads.md](threads.md#moves-and-checkpoints)). Reconnects back off from 1 s to
+([placement.md](placement.md#moves-and-checkpoints)). Reconnects back off from 1 s to
 30 s. Requests made while the socket is down wait for the next connection and retry.
 
 ### What it reports
@@ -180,13 +151,13 @@ The computer that runs a project's coordinator keeps a clone of the project's on
 `<state>/project/repos/<project>`. Beside each coordinator turn, not before it, the daemon asks the
 broker for the project's credential (`GitCredentialGet` with `project`), then clones or fetches; one at a time a
 project, and a failure is logged and tried again at the next turn. The broker routes the ask to the project's home,
-which answers only that computer, and fills the token on its way there ([security.md](security.md#secrets-the-vault-and-leases)). Nothing reads the
+which answers only that computer, and fills the token on its way there ([secrets.md](secrets.md#secrets-the-vault-and-leases)). Nothing reads the
 clone yet: the project's state in `.zeus/` is written through the GitHub App, not the clone
-([architecture.md](architecture.md#storage)).
+([storage.md](storage.md#storage)).
 
 ### Records
 
-Partly built ([the git-as-source-of-truth design](../projects/git-source-of-truth/design.md)): this database is to keep only the live streams (chat, the event log), a project's durable
+Partly built ([the git-as-source-of-truth design](../../projects/git-source-of-truth/design.md)): this database is to keep only the live streams (chat, the event log), a project's durable
 agentic state moving to `.zeus/` in its git repository. The instructions and thread summaries are there now, with the
 records keeping changes not yet pushed (`state_changes`); memory, schedules and policy are still rows here.
 
@@ -250,8 +221,8 @@ sequenceDiagram
 When the broker runs with `-records-on-host=false`, the database holds only that mirror: the broker holds every
 project's chat, threads and the rest and answers for them. Otherwise (the default), a new project whose coordinator computer you
 chose is created in this database, a project the broker held is carried into it
-([architecture.md](architecture.md#a-project-the-broker-held)), and the broker is the road for both
-([architecture.md](architecture.md#a-project-on-its-computer)). What the project side asks the control side (leases,
+([hosts.md](hosts.md#a-project-the-broker-held)), and the broker is the road for both
+([hosts.md](hosts.md#a-project-on-its-computer)). What the project side asks the control side (leases,
 sign-ins, model lists) goes through the same tunnel (`shared/seam/remote`).
 
 ## Capability nodes
@@ -283,25 +254,3 @@ so the secrets it uses never leave that machine.
   `secrets` from the node's own environment. Output is capped (rows and bytes) and those secret values are redacted.
 - Threads call it with `capability_call(node, command, args)`; it shows in `sessions_list` as `n_<machine>`. Approval
   rules and limits: [security.md](security.md#capability-nodes). The node's page in Machines lists its recent calls.
-
-## Self-update
-
-Build each daemon with the version and release key, sign the folder, and the broker offers it:
-
-```sh
-go run ./cmd/release keygen -out release.key        # once; keep it offline. Prints the public key
-VERSION=1.2.0 RELEASE_KEY=<public key> mise run //worker/daemon:dist   # GoReleaser: every OS, into dist/downloads
-go run ./cmd/release sign -key release.key -version 1.2.0 dist/downloads/   # writes release.json and release.json.sig
-```
-
-Merging the daemon's release PR does the build on GitHub (`release.yml`): the six `daemon-<os>-<arch>` binaries and
-`checksums.txt` go to the Cloudflare R2 bucket under `daemon/v1.2.0/` and `daemon/latest/`
-(`mise run //worker/daemon:publish`, with the `R2_ENDPOINT`, `R2_BUCKET`, `R2_ACCESS_KEY_ID` and
-`R2_SECRET_ACCESS_KEY` repository secrets), on the `daemon-v1.2.0` GitHub release and in a workflow artifact, built
-with the public key in the repository variable `DAEMON_RELEASE_KEY`. GitHub never holds the private key, so to offer that release, download
-its files into the broker's downloads folder and run `release sign` there.
-
-The broker notices a new `release.json` within 30 s and offers it to every connected daemon on another version. Each
-daemon checks the signature against the key it pinned at install, takes only newer versions, verifies the binary's
-SHA-256, waits until no work runs, swaps (keeping `daemon.old`), and rolls back if the new binary does not connect
-within a minute. Windows uses the same scheme; a real Windows worker is not yet verified.

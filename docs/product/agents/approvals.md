@@ -1,0 +1,72 @@
+# Approvals and questions
+
+What an agent may do on its own, what asks a person, and how a question reaches you and is answered.
+
+## Approvals and policy
+
+Agents work on their own (contract 16, 2026-11-27). Policy allows by default, the network is open except for a block
+list, and only a short list still confirms with you, as a question ([threads.md](#questions)).
+
+Code: `project/policy` (pure), `project/inbox/approvals.go`, `worker/daemon/hook`.
+
+How a request reaches the broker:
+
+- Claude Code: a `PreToolUse` hook on every tool (`daemon hook`, 30-minute timeout so a run can wait on the Inbox).
+  Claude Code runs with `--permission-mode bypassPermissions` because the hook is the gate. The session's own agent
+  tools (`mcp__agent__*`) are always allowed; they only talk to the broker.
+- Codex: app-server approval requests (`approvalPolicy: untrusted`), answered by the daemon.
+- OpenCode, Gemini CLI, Grok Build: ACP `session/request_permission` (each agent is configured to ask for every
+  command, edit and fetch).
+- Computer actions: the daemon asks before each `computer_*` action of its own agent; Claude Code's computer tools
+  go through the hook like any tool.
+- Network: the egress proxy asks once per host (policy answers at once unless the host is blocked).
+
+The broker fills in the trusted fields (machine, project, thread, harness), then
+`policy.Decide` checks **deny rules, then the short list, then allow rules (with saved always-allow rules), then ask
+rules, then allows**. Defaults (`policy.ForModes`):
+
+- Always blocked, even when approved, refused with a reason and no card: `rm -rf /`, `rm -rf ~*`, `git push --force`,
+  `mkfs`, `dd ... of=/dev/*`; and the hosts cloud metadata and link-local addresses use (`169.254.*`,
+  `fd00:ec2::254`, `metadata.google.internal`) plus Settings > Network's block list.
+- The short list confirms in every mode, even over an allow rule: capability writes, publishing (`npm publish`, `docker push`, `cargo publish`, `twine upload`, `gh release`,
+  `gh pr merge`) and `git push` to `main` or `master`. Pushing any other branch and opening a pull request are free.
+- The agents' mode (Settings > Approvals > Agents, `Settings.agent_mode`): `auto` (the default) adds nothing;
+  `ask_installs` also asks for installs and deploys (`*deploy*`, `kubectl apply`, `helm upgrade`, `terraform apply`,
+  `wrangler`, `fly` and the like); `ask_every` asks for every step except reads and connections.
+  A connection is never a card in any mode: a host is reached, or refused by Settings > Network. The retired `ask_risky` reads as `auto`.
+- Paying and messaging people as you cannot be detected reliably, so the worker brief tells agents to ask first.
+
+A step that asks waits on an approval, shown as a question from policy in the chat, the thread and the Inbox, and the
+call blocks until you answer or the item expires (30 minutes, then deny).
+Identical pending requests collapse into one card with a count. Resolving is possible only from an app session:
+
+- "Always" saves an allow rule scoped to the project, action and pattern (optionally a harness and an expiry). It
+  never overrides the short list, and is never saved for `secret`, `peer_message`, `push_branch`, `pair` or
+  capability writes.
+- Every decision is in the `audit` table with who made it.
+- Scheduled runs are unattended: a step that would ask is refused at once, with a line in the run's log and no card.
+- Without a card: a secret leases by name; messages between threads are delivered with their trust label (holding
+  them is a setting, `Settings.inbound`, off by default); schedules are active as soon as they are made, the coordinator's shown in the chat; a
+  thread whose work outgrows a checkpoint pushes its own work branch `thread/<id>`.
+
+## Questions
+
+What reaches you from a thread is a question (contract 16), never a request to approve a routine step. Code:
+`project/inbox/questions.go`.
+
+| Source | How | Shape |
+| --- | --- | --- |
+| Agent | `ask_user {questions[1-4], allow_text}`: each `{question, header, options[2-4]{label, detail}, recommended, multi}` | `from: agent` |
+| Coordinator | `request_decision {question, options, recommended}` (or `questions` in the same shape) | `from: coordinator` |
+| Policy | A step on the short list ([security.md](#approvals-and-policy)) waits on its approval and shows as a question with `action`, `detail` and the options Allow and Don't allow; the approval carries `question` so the apps draw only the question | `from: policy` |
+
+- **One item, three places.** `question.asked` with id `q:<id>` on `chat:<project>`, `thread:<id>` and `inbox`;
+  `question.answer {id, answers[{chosen[], text}], from: chat | inbox | thread}` from any of them; the first answer
+  wins and `question.answered` folds every copy (with `answered_from` and `answered_by`). `question.list` returns the
+  open ones.
+- **Asking doesn't stop the work.** `ask_user` waits up to 2 minutes (`-question-wait`) and returns the answers, or
+  `{pending: true}`; the agent goes on with what does not depend on it, and the later answer reaches the thread as your
+  message (trust `human`). A thread is `needs_you` only when its turn ended with a question open. Resolving a thread
+  closes its open questions (`state: closed`).
+- **Pushed** to the native apps as "Question · \<thread\>", category `question`, never with the question's text.
+- `message_coordinator {question: true}` still works for one release: a one-line question answered in your own words.

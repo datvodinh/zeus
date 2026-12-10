@@ -3,14 +3,14 @@
 ## What it is
 
 You pair your computers once: servers and desktops that stay on (Linux, macOS, Windows), not laptops
-([machines.md](machines.md#which-computers-to-pair)). Each runs a small **daemon** that keeps one outbound
+([infrastructure/workers.md](infrastructure/workers.md#which-computers-to-pair)). Each runs a small **daemon** that keeps one outbound
 connection to your **broker**. You talk to one **coordinator** per project in a chat. The coordinator turns what you
 ask into **threads**, and the broker's placement engine picks which computer and which agent (Claude Code, Codex,
 OpenCode, Gemini CLI, Grok Build, or the built-in computer-use agent) runs each one. You never pick a machine.
 
 Agents work on their own: policy allows by default, and only a short list of steps (capability writes, publishing,
 pushing to a default branch) still confirms with you. What needs you, a question or one of those confirmations, lands
-in one **Inbox** for the whole workspace and inline in the chat it came from ([security.md](security.md#approvals-and-policy)).
+in one **Inbox** for the whole workspace and inline in the chat it came from ([agents/approvals.md](agents/approvals.md#approvals-and-policy)).
 You can watch a computer-use run live and take over its screen. Threads can message each other, start
 more threads on other computers, and move to another computer between turns without losing work.
 
@@ -42,7 +42,7 @@ flowchart LR
 | Output | A file, pull request, screenshot or link a thread produced | Events; the Library |
 
 Thread states are one enum everywhere: `working`, `needs_you`, `review_ready`, `done`, `failed`, `paused`. Run states
-(Details only): `queued`, `starting`, `running`, `handing_off`, `finished`, `failed`. See [threads.md](threads.md).
+(Details only): `queued`, `starting`, `running`, `handing_off`, `finished`, `failed`. See [agents/threads.md](agents/threads.md).
 
 Machine and harness names never appear on cards, in chat or in the thread body; they show only in thread Details,
 Settings and the model picker you open from the input bar (contract section 7).
@@ -64,7 +64,7 @@ project's integration branch, and only you merge into the default branch. [gaps.
 ## Tenancy
 
 A broker serves **several workspaces**, each apart from the others by construction
-([architecture.md](architecture.md#workspaces), [why](architecture.md#the-broker-is-a-control-plane)): its own
+([infrastructure/broker.md](infrastructure/broker.md#workspaces), [why](infrastructure/README.md#the-broker-is-a-control-plane)): its own
 schema in the database, its own data folder, its own CA and vault key, and its own server inside the broker. A
 workspace has one owner today.
 
@@ -101,6 +101,6 @@ web build.
 
 ## Where to go next
 
-- How the parts talk: [architecture.md](architecture.md)
-- What protects what: [security.md](security.md)
-- Running your own broker: [run-a-broker.md](run-a-broker.md)
+- How the parts talk: [infrastructure/README.md](infrastructure/README.md)
+- What protects what: [infrastructure/security.md](infrastructure/security.md)
+- Running your own broker: [infrastructure/run-a-broker.md](infrastructure/run-a-broker.md)

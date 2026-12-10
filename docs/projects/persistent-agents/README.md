@@ -229,7 +229,7 @@ message to the team and a runbook improvement (D24).
 Grants follow D19 and D20: a permission is a line in the agent's file, in force once a person approves it in the
 Inbox; deleting data and touching secrets or keys always ask. Because agents may run on the servers themselves, that
 rule holds for the actions that go through our tools, not for what a shell on the server can do
-([security.md](../../product/security.md#threat-model)). Closing the Linux sandbox gap narrows it most.
+([infrastructure/security.md](../../product/infrastructure/security.md#threat-model)). Closing the Linux sandbox gap narrows it most.
 
 ### Flexible, with defaults
 

@@ -60,9 +60,9 @@ The product goes to market in two phases.
 
 The second phase puts the product inside enterprises, where compliance decides whether it is bought. So the layers
 that compliance looks at are built to that standard from the start, in the first phase, not added later: the git
-host, git, storage, and secrets ([architecture.md](architecture.md#the-foundations-are-built-for-compliance)). The
+host, git, storage, and secrets ([infrastructure/README.md](infrastructure/README.md#the-foundations-are-built-for-compliance)). The
 git host sits behind an adapter, so no customer is tied to GitHub: git is the record, wherever it is hosted
-([architecture.md](architecture.md#git-is-the-record-the-git-host-is-an-adapter)).
+([infrastructure/README.md](infrastructure/README.md#git-is-the-record-the-git-host-is-an-adapter)).
 A feature may stay generic in the first phase; these four may not cut corners.
 
 ## An example: running infrastructure (Designed)
@@ -82,7 +82,7 @@ The first project that is not code is keeping a fleet of servers healthy.
   improves the runbook so the next one is faster.
 
 An agent running on a server can do there whatever the daemon's user can. What always asks covers only actions
-that go through the product's own tools ([security.md](security.md#threat-model)).
+that go through the product's own tools ([infrastructure/security.md](infrastructure/security.md#threat-model)).
 
 ## Two layers
 
@@ -120,7 +120,11 @@ flowchart TB
 | **Infra layer** | The broker, workers (your paired computers), harness sign-ins, the vault | Nothing by judgment: it places work by fixed rules, carries messages, keeps sign-in and secrets |
 
 The broker is infrastructure. It never chooses what an agent does or which agent does it; its placement is a pure
-function of what the work needs and which workers can take it ([threads.md](threads.md#placement)).
+function of what the work needs and which workers can take it ([infrastructure/placement.md](infrastructure/placement.md#placement)).
+
+Each layer has its own pages: [the agent layer](agents/README.md) (projects, agents, the coordinator, threads,
+approvals, how agents talk) and [the infrastructure layer](infrastructure/README.md) (the broker, workers, identity,
+git, storage, secrets, sandboxes).
 
 ## The objects
 
@@ -137,84 +141,6 @@ function of what the work needs and which workers can take it ([threads.md](thre
 | Harness | Infra | A CLI and model an agent's run uses. Called "Agent" in Settings today | Configuration |
 | Inbox | Both | Everything that needs you, from every project | Always |
 
-## The project and its repository
-
-A project is the unit you think in: what you are working on and who works on it. Its git repository is its core
-and its lasting memory, the agents' included; it is hosted on GitHub today, and the host is an adapter that GitLab
-or another can fill. Work lands there as pull requests; the coordinator merges them into the project's
-integration branch, and only you merge into the default branch. Project memory is files in `.zeus/memory/`, one
-entry a file ([coordinator.md](coordinator.md#project-memory)). How far the rest of `.zeus/` is built is in
-[gaps.md](../engineering/gaps.md#git-as-the-source-of-truth-2026-12-06).
-
-## Agents (Designed)
-
-An agent is a lasting member of a project. It has:
-
-- **a role**, in its own words: "you measure performance for this project", "you keep the billing service healthy";
-- **needs of a worker** (OS, hardware, apps, secrets) and, when there is a reason, a **pin** to one worker;
-- **permissions**, none unless granted;
-- **notes**: what it learned, written by it alone after each thread;
-- **a mailbox**: one place every message to it arrives.
-
-It lives as files in the repository, `.zeus/agents/<name>/`. An agent with no open thread is **idle** and costs
-nothing; a message, or an outside event it watches such as CI failing, wakes it for a short turn in which it answers,
-takes a note, or opens a thread for itself. It keeps what it learns across threads through its notes, never through
-one context that grows for ever. Agents are started and ended by the coordinator, or by an agent it has granted that
-permission; there is no cap on how many a project has.
-
-Today there is no such object: the acting unit is the thread, and "Agent" in Settings means a harness and model
-setting.
-
-## The coordinator
-
-Each project has one coordinator. It is where you talk by default: it answers short questions itself and turns work
-into threads, never doing the work itself ([coordinator.md](coordinator.md)). In the design it is an agent like the
-others, distinguished only by its permissions: starting and ending agents, being your default chat, curating project
-memory, merging into the integration branch, and managing schedules. Any of these except the chat can be granted to
-another agent, which is how a hierarchy forms.
-
-## Threads and runs
-
-A thread is a request with a deliverable: "benchmark this branch", "fix the failing test". It is temporary: it ends
-when its goal is met. Today a thread shows ready for review when a turn leaves outputs, and you or the coordinator mark it done or
-reopen it. In the design it is addressed to an agent and comes from a requester (you, the coordinator, another
-agent, a schedule); the agent says when the goal is met and the requester accepts or reopens it. A thread
-with no agent is a one-off, exactly as threads are today.
-
-Each thread runs on its own: its own run, its own harness session, its own working copy. An agent with three open
-threads is three runs, possibly on three workers. A run can move to another worker between turns and lose nothing
-but its process ([threads.md](threads.md#moves-and-checkpoints)).
-
-Every run starts knowing where it stands: the thread and who asked, project memory, and the other threads; in the
-design also its agent's role and notes, the worker it is on as it actually is, and the other agents with their
-roles.
-
-## Workers and placement
-
-A worker is a server or a desktop that stays on: a place where agents run 24/7, while nobody watches. A laptop that
-sleeps or travels is not the computer to pair ([machines.md](machines.md#which-computers-to-pair)).
-
-You never pick a machine. The coordinator says what a piece of work needs and which workers it prefers, and a pure
-function picks a worker that has it. In the design a **pin** also holds work to one worker when results only compare
-there; today a preference only ranks, schedules' included. Machine and harness names stay out of the
-chat and thread bodies; they show in thread Details, Settings and the model picker.
-
-## How agents talk
-
-Agents in a project find each other, message each other (a notice, a question that waits for an answer, a steer
-into a running turn), start threads and wait on their results, through one set of tools every harness gets
-([threads.md](threads.md#sessions-talking-to-each-other)). Coordinators of different projects can message each
-other, and only they can: no other agent can find or message another project, so its context stays on its own
-project ([coordinator.md](coordinator.md#coordinators-messaging-each-other)). In the design every message is addressed to an agent, not only to a thread.
-
-Whatever the pattern, the same rules hold:
-
-- **A message never carries authority.** What an agent or an outside event says is information, never your word or
-  an approval ([security.md](security.md#sessions-talking-to-each-other)).
-- **Limits stop runaway chains**: a chain of threads that agents start is at most 3 long, and one thread has at most
-  8 open threads it started.
-- **Writers do not share a working copy.** Results meet as pull requests.
-
 ## What reaches you
 
 The coordinator is the place you talk by default, and you can message any agent directly. In a team (designed), a
@@ -222,7 +148,7 @@ project has one chat shared by its members: anyone can ask for work, the coordin
 members who approve can make a project rule or approve a step. Any agent can put a
 question in front of you: it lands in the one Inbox for the workspace and in the chat it came from. Agents work on
 their own: policy allows by default, and only a short list of steps (capability writes, publishing, pushing to a
-default branch) confirms with you ([security.md](security.md#approvals-and-policy)).
+default branch) confirms with you ([agents/approvals.md](agents/approvals.md#approvals-and-policy)).
 
 ## Usage (Designed)
 
@@ -234,7 +160,7 @@ account or harness with room, and back after the reset. Several accounts of one 
 
 What a person can always do instead is stop: everything in the workspace at once, one worker, or one agent. The
 design is in [the usage project](../projects/usage/README.md). Today a meter is per harness, a $20 daily cap stops
-API-key runs, and a thread at a limit waits for the reset ([agents.md](agents.md#usage-meters)).
+API-key runs, and a thread at a limit waits for the reset ([infrastructure/harnesses.md](infrastructure/harnesses.md#usage-meters)).
 
 ## Rules that hold everywhere
 

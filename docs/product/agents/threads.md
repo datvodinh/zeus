@@ -1,0 +1,131 @@
+# Threads
+
+A thread is a piece of work with a goal; a run is one stretch of it on one worker.
+
+## Threads and runs
+
+A thread is a request with a deliverable: "benchmark this branch", "fix the failing test". It is temporary: it ends
+when its goal is met. Today a thread shows ready for review when a turn leaves outputs, and you or the coordinator mark it done or
+reopen it. In the design it is addressed to an agent and comes from a requester (you, the coordinator, another
+agent, a schedule); the agent says when the goal is met and the requester accepts or reopens it. A thread
+with no agent is a one-off, exactly as threads are today.
+
+Each thread runs on its own: its own run, its own harness session, its own working copy. An agent with three open
+threads is three runs, possibly on three workers. A run can move to another worker between turns and lose nothing
+but its process ([../infrastructure/placement.md](../infrastructure/placement.md#moves-and-checkpoints)).
+
+Every run starts knowing where it stands: the thread and who asked, project memory, and the other threads; in the
+design also its agent's role and notes, the worker it is on as it actually is, and the other agents with their
+roles.
+
+## States
+
+```mermaid
+stateDiagram-v2
+  [*] --> working: start_thread (placed)
+  [*] --> paused: nothing fits (reason + fix)
+  working --> working: turn ends (idle, no live dot)
+  working --> review_ready: turn ends with outputs
+  working --> needs_you: turn ends with a question open, sign-in, confirmation wait
+  needs_you --> working: answered
+  working --> paused: you pause / a limit
+  paused --> working: resume / fits again / limit reset
+  working --> failed: turn error, run failed
+  review_ready --> done: resolve
+  working --> done: resolve
+  failed --> working: retry / reopen / a new message
+  done --> working: reopen / a new message
+```
+
+- `working` covers both "in a turn" and "idle between turns". `Thread.active` (`threads.in_turn`) is true only during
+  a turn, which is what the live dot and the three dots show. A turn ending raises the `thread.idle` wake.
+- `review_ready`: idle with outputs to look at.
+- `done` means **resolved** (by you, `ThreadAct resolve`, or the coordinator, `resolve_thread`), which closes the
+  process. Script threads are the exception: their single run is the whole thread, so they end `done` by themselves.
+- `paused` has a reason: `user` (you paused it; Resume carries the last summary) or `no_computer` (nothing fits; the
+  card says why and how to fix it, e.g. "Pair a Mac to run Safari tests").
+- `failed` can be retried (`ThreadAct retry`: placed again with "Continue where you stopped" and the last summary).
+- `ThreadAct stop` interrupts the running turn and keeps the session (turn end reason `interrupted`); refused between
+  turns.
+
+Run states (Details only): `queued`, `starting`, `running`, `handing_off`, `finished`, `failed`. A thread has at most
+one live run.
+
+The card's "2 of 5" is `Thread.plan_now` and `Thread.plan_total`, kept from the latest checklist (an agent's
+`post_progress`, or the harness's own plan): `plan_now` is the step in progress, else the number done. When they change
+the broker sends `thread.state` on the chat stream (`card:<thread>`), so the card moves without opening the thread.
+`Thread.plan_step` is the text of the step in progress (else the last one done): the thread's status line and the
+second line of its row in Threads (contract 19).
+
+## Messages: reactions, replies, forwards, edits, deletes
+
+Every message in the project chat or a thread (`chat.message`, `user.message`, `agent_message`) can be changed after
+it is sent (contract 19). Code: `project/chat/`.
+
+- **One id, the whole body.** A change re-sends the message on its stream with the same event id, the same kind and its
+  whole body, so every client's fold replaces it in place; the broker's own readers fold the same way
+  (`eventlog.Fold`) and leave deleted messages out (`eventlog.Deleted`). What changed is in `marks`: `reactions`,
+  `edited_ms`, `deleted`, `reply`, `forwarded_to`, `forwarded_from`.
+- **Reactions.** Five emoji: 👍 ❤️ ⚠️ 🎉 👀. `message.react {stream, message, emoji, on}` adds or takes back yours.
+  Agents react with the `react {message?, emoji}` tool (default: the latest message from you or the coordinator in
+  their thread); the coordinator with `react` on the chat (default: your latest message). Reactions on a message read
+  to agents as ` (reactions: 👍 by you)` after it; your reaction never starts a turn.
+- **Reply.** `chat.send` and `thread.send` take `reply_to`; the broker fills `marks.reply {message, author,
+  author_name, excerpt}` (the first line, at most 120 characters) and the agent reads `(Replying to …: "…")` before
+  your text. A reply in the chat to a thread's post also goes to that thread, word for word, marked as forwarded.
+- **Forward.** `message.forward {stream, message, thread | new}` copies the text unchanged into a thread (a post by an
+  agent arrives quoted as "Forwarded from …") or starts a thread with it as the goal. The original gets
+  `forwarded_to {thread, thread_title, message}`, the copy `forwarded_from` and `forwarded_from_title` ("project chat"
+  or the source thread's title). The coordinator forwards with `forward_message {message, thread}`.
+- **Edit.** `message.edit {stream, message, text}`, your own messages only. It sets `edited_ms`, updates a forwarded
+  copy, and sends the agents that had it a correction ("Correction: the person edited their message …"): the thread's
+  agent as your message, the coordinator as a `message.edited` wake.
+- **Delete.** `message.delete {stream, message}`, any message. The text and reactions are cleared and `deleted` set,
+  the forwarded copy too, and agents that had it are told to disregard it (`message.deleted` wake for the
+  coordinator). The apps keep Undo in its place for five seconds before sending the delete.
+- **Short posts.** `message_coordinator` refuses a post over 280 characters and tells the agent to put the details in
+  a file with `report_output` and post one line; a thread posts milestones only (started, needs you, blocked, done).
+- **Relays.** A message between the coordinator and a thread shows on both sides (contract 19, v1.48). A thread
+  has the coordinator's message as a `user.message` with `author: coordinator` ("From the coordinator") and its own
+  `message_coordinator` text as a `relay` event ("Sent to the coordinator"); the chat has the thread's post under
+  its connector and the coordinator's `message_thread` text as a `relay` event with the thread's id and title
+  ("Sent to Fix currency"). The apps draw each as one quiet line that opens in place (design system 62).
+
+## Steps
+
+A thread has one ordered list of what its agents did (contract section 15): a `step` event (id `step:<index>`) for
+every computer action and every finished tool call, numbered by the broker from 1 across all the thread's runs.
+
+| Field | Computer step | Tool step |
+| --- | --- | --- |
+| `label` | "Look at the screen", "Click (300, 230)", "Right-click …", "Type “…”", "Press ctrl+s", "Scroll down" | The tool's title ("Edit revenue.sql", "Run npm test") |
+| `why` | The agent's reason (the computer tools' `why`) | Empty |
+| `detail` | Typed text or keys, or the error | The harness's tool name |
+| `x`, `y` | Where it acted | 0 |
+| `screenshot_blob` | The screen after the action | Empty |
+| `status` | `done` or `failed` | `done` or `failed` |
+
+The daemon makes the steps (`worker/daemon/runner/tools.go`: `addStep`, `toolStep`) and sends a computer step with its screenshot
+inside; the broker numbers it, stores the screenshot in the project's blobs (`step-<thread>-<index>`) and clears it
+from the event. Steps are never compacted (each has its own id), so they and their screenshots last as long as the
+thread. `thread.steps {thread, after, limit}` pages them oldest first (default 200, at most 500);
+`GET /v1/threads/{id}/steps/{index}` serves a step's screenshot to a signed-in app. Each computer step also updates
+the run's `ScreenInfo` (`step_label`, `step_index`) for the live screen's caption.
+
+## Threads that start threads
+
+Every thread is an ordinary, top-level thread: its own card in chat and row in Threads. The apps never show which
+thread started another (`Thread` has no parent on the wire).
+
+| Started by | How | What carries over |
+| --- | --- | --- |
+| You, from a thread's menu (New Thread) | `thread.spawn {from_thread, goal, title?, needs?}`, answered with `ThreadDetail`. The title defaults to the goal's first sentence, needs to the project's | The source thread's title, goal and latest summary go into the new brief as context; nothing reports back. The coordinator gets `thread.spawned` |
+| You, from a project's Overview (New thread) | `thread.spawn {project, goal}` with no `from_thread`: the first message you type is the goal, answered with `ThreadDetail` | Placed and named like any thread; the coordinator gets `thread.spawned` ("the person started this thread from the Overview") |
+| An agent | `sessions_spawn` (`context: fork` adds the same context) | The broker keeps the starter internally: the result reaches it once when the new thread finishes, `sessions_wait` waits on it, and only it may steer |
+| The coordinator | `start_thread` | Nothing; it reads threads like any other |
+
+- **Limits for agents.** A chain of threads starting threads is at most 3 long, and one thread may have at most 8 open
+  threads it started (open = not done or failed). Past either, `sessions_spawn` is refused `forbidden` with
+  `ErrorInfo.reason` `depth` or `per_thread` and `counts` (`depth` or `open`, and `limit`), and the agent is told to do
+  that part itself.
+- Threads are independent: pausing, stopping or resolving one never touches the threads it started.

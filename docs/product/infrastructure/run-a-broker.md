@@ -1,11 +1,11 @@
 # Run a broker
 
 One broker serves the apps and the machines of its workspaces, each with one owner and apart from the others
-([overview.md](overview.md#tenancy)). A deployment is the `broker` binary, Postgres, the web app on a web server
+([overview.md](../overview.md#tenancy)). A deployment is the `broker` binary, Postgres, the web app on a web server
 of its own, daemon downloads, and optionally OpenBao for the keys that seal credentials, an S3 bucket for sealed blobs and LiveKit for
 live screens. [The stack](#the-stack) runs all of it with Docker (`mise run configure`); the sections before it say
 what each part is, and are all you need to run the binaries yourself. There is no coordinator to deploy: each project's coordinator
-runs in the daemon of one of your paired machines ([coordinator.md](coordinator.md#the-coordinator-machine)).
+runs in the daemon of one of your paired machines ([hosts.md](hosts.md#the-coordinator-machine)).
 
 ```mermaid
 flowchart LR
@@ -37,7 +37,7 @@ The broker serves no files: put the web build on a web server that answers every
 
 Build daemons for each OS and architecture you pair into one downloads folder, named `daemon-<os>-<arch>[.exe]`
 (`GOOS=darwin GOARCH=arm64 go build -o downloads/daemon-darwin-arm64 ./worker/daemon/cmd/daemon`, and so on). For
-self-update, build them with the version and release key and sign the folder ([machines.md](machines.md#self-update)).
+self-update, build them with the version and release key and sign the folder ([updates.md](updates.md#self-update)).
 
 ## Broker
 
@@ -51,17 +51,17 @@ self-update, build them with the version and release key and sign the folder ([m
 | `-public-url` | `BROKER_PUBLIC_URL` | `http://localhost:8080` | The app's origin; also the passkey relying party and OAuth redirect base |
 | `-daemon-url` | `BROKER_DAEMON_URL` | `https://localhost:8443` | How machines reach the daemon listener; its host goes in the server cert. `via+https://<public host>` has them come in through the public address ([Machines through the public address](#machines-through-the-public-address)) |
 | `-editor-url` | `BROKER_EDITOR_URL` | none | The origin editors (VS Code on your computers) are shown on: another host name than `-public-url`'s that reaches the same listener, e.g. `https://editor.example.com` beside `https://agents.example.com`. The broker refuses to start when the two host names are the same, and opens no editor without it ([security.md](security.md#the-editor)) |
-| `-web-url` | `BROKER_WEB_URL` | none | The web server that serves the web app, `http://host:port` and nothing after it. The broker passes it every `GET` outside `/v1` and stays the one address the apps open; the web server gets no cookie and sets none, and while it is away a page load gets a page that loads again by itself ([apps.md](apps.md#web-app)). Unset, nothing is served at `/` |
+| `-web-url` | `BROKER_WEB_URL` | none | The web server that serves the web app, `http://host:port` and nothing after it. The broker passes it every `GET` outside `/v1` and stays the one address the apps open; the web server gets no cookie and sets none, and while it is away a page load gets a page that loads again by itself ([apps.md](../apps.md#web-app)). Unset, nothing is served at `/` |
 | `-downloads` | `BROKER_DOWNLOAD_DIR` | none | Daemon binaries and the signed release for the install scripts |
 | `-heartbeat` | `BROKER_HEARTBEAT` | `15s` | Daemon heartbeat; two missed = offline |
 | `-move-after` | `BROKER_MOVE_AFTER` | `1m` | Move runs off a machine offline this long |
 | `-approval-ttl` | `BROKER_APPROVAL_TTL` | `30m` | How long an approval waits before it expires as a deny |
 | `-relay-timeout` | `BROKER_RELAY_TIMEOUT` | `15s` | How long a project's computer has to answer a call the broker relays to it |
-| `-records-on-host` | `BROKER_RECORDS_ON_HOST` | on | Keep a project's records on the computer chosen for its coordinator instead of in the broker's database, and carry the projects the broker holds to theirs ([architecture.md](architecture.md#a-project-on-its-computer)). `-records-on-host=false` or `BROKER_RECORDS_ON_HOST=0` keeps the projects the broker still holds where they are and creates new ones in the broker. There is no way back: a project that went to a computer stays there. A new project you named no computer for starts on the computer its coordinator would take; with no computer that can take it, or one that cannot open a database, the project stays with the broker until one connects, then goes there |
-| `-backup-every` | `BROKER_BACKUP_EVERY` | `10m` | Back up a project that changed at most this often, once a backup key is set ([architecture.md](architecture.md#the-sealed-backup)) |
-| `-standby-after` | `BROKER_STANDBY_AFTER` | `2m` | A project's standby computer takes it over once its own computer was away this long ([architecture.md](architecture.md#the-standby-takes-over)) |
-| `-standby-every` | `BROKER_STANDBY_EVERY` | `30s` | Copy a project that changed to its standby computer at most this often ([architecture.md](architecture.md#the-standbys-copy)) |
-| `-retention` | `BROKER_RETENTION` | `720h` | Keep superseded deltas and terminal chunks this long; after it a stream is shrunk to what it folds to ([architecture.md](architecture.md#streams)) |
+| `-records-on-host` | `BROKER_RECORDS_ON_HOST` | on | Keep a project's records on the computer chosen for its coordinator instead of in the broker's database, and carry the projects the broker holds to theirs ([hosts.md](hosts.md#a-project-on-its-computer)). `-records-on-host=false` or `BROKER_RECORDS_ON_HOST=0` keeps the projects the broker still holds where they are and creates new ones in the broker. There is no way back: a project that went to a computer stays there. A new project you named no computer for starts on the computer its coordinator would take; with no computer that can take it, or one that cannot open a database, the project stays with the broker until one connects, then goes there |
+| `-backup-every` | `BROKER_BACKUP_EVERY` | `10m` | Back up a project that changed at most this often, once a backup key is set ([hosts.md](hosts.md#the-sealed-backup)) |
+| `-standby-after` | `BROKER_STANDBY_AFTER` | `2m` | A project's standby computer takes it over once its own computer was away this long ([hosts.md](hosts.md#the-standby-takes-over)) |
+| `-standby-every` | `BROKER_STANDBY_EVERY` | `30s` | Copy a project that changed to its standby computer at most this often ([hosts.md](hosts.md#the-standbys-copy)) |
+| `-retention` | `BROKER_RETENTION` | `720h` | Keep superseded deltas and terminal chunks this long; after it a stream is shrunk to what it folds to ([protocol.md](protocol.md#streams)) |
 | `-schedule-jitter` | `BROKER_SCHEDULE_JITTER` | `1m` | Random delay for schedules due on the hour |
 | `-schedule-retry` | `BROKER_SCHEDULE_RETRY` | `30s` | Delay before retrying a failed scheduled run |
 | `-checkpoint-max` | `BROKER_CHECKPOINT_MAX_BYTES` | 200 MiB | Largest checkpoint a move carries |
@@ -94,16 +94,16 @@ Keep these in an env file outside the repo and point the `*_FILE` variables at k
 leaves unset or empty: this is how secrets kept in OpenBao reach it ([OpenBao](#openbao)).
 
 Run exactly **one broker process per database**: connected sockets, approval waiters and screen state live in memory
-([architecture.md](architecture.md#inside-the-broker)).
+([broker.md](broker.md#inside-the-broker)).
 
 ## OpenBao
 
-Designed, not built ([the git-as-source-of-truth design](../projects/git-source-of-truth/design.md)): OpenBao stores the secret values themselves and a broker cannot run without it. Today it
+Designed, not built ([the git-as-source-of-truth design](../../projects/git-source-of-truth/design.md)): OpenBao stores the secret values themselves and a broker cannot run without it. Today it
 is optional and holds only the key that seals them.
 
 [OpenBao](https://openbao.org) is an open source secrets manager (the fork of HashiCorp Vault under the Linux
 Foundation). The broker can use it for three things. Only the broker talks to it: machines never do, and who gets
-which secret is still decided by the broker's leases and grants ([security.md](security.md#secrets-the-vault-and-leases)).
+which secret is still decided by the broker's leases and grants ([secrets.md](secrets.md#secrets-the-vault-and-leases)).
 
 - **The keys that seal credentials.** With `-bao`, every stored credential is sealed by a key in OpenBao's Transit
   engine, one key a workspace (`broker-<workspace id>`, made on first use). The key never leaves OpenBao: the broker
@@ -146,18 +146,18 @@ What to know before turning it on:
   kept away from OpenBao's data: on other storage and in another backup. Where a cloud KMS is at hand, use its
   seal instead (replace the `seal` stanza in `deploy/openbao/server.hcl`).
 - **Not in OpenBao:** the blob key (`blob.key`) and the keys of sealed backups stay
-  where they were ([gaps.md](../engineering/gaps.md)).
+  where they were ([gaps.md](../../engineering/gaps.md)).
 
 ## S3
 
-Designed, not built ([the git-as-source-of-truth design](../projects/git-source-of-truth/design.md)): every project has one folder in the bucket for its binaries, which
-every worker mounts ([architecture.md](architecture.md#workers-share-files-through-git-and-s3)). Workers then need
+Designed, not built ([the git-as-source-of-truth design](../../projects/git-source-of-truth/design.md)): every project has one folder in the bucket for its binaries, which
+every worker mounts ([README.md](README.md#workers-share-files-through-git-and-s3)). Workers then need
 to reach the bucket from their own networks, so an outside bucket (R2, AWS S3) is preferred; with SeaweedFS only, the
 stack serves its S3 API on the broker's public address. Today the bucket is optional and holds sealed blobs.
 
 With `-s3` and `-s3-bucket` the broker keeps its sealed blobs (checkpoints, covers, the files of projects it holds
 itself) in a bucket on any server that speaks the S3 API: SeaweedFS in the stacks, or Cloudflare R2, AWS S3 and the
-like. The broker seals every blob before it leaves ([architecture.md](architecture.md#storage)), so the bucket
+like. The broker seals every blob before it leaves ([storage.md](storage.md#storage)), so the bucket
 holds ciphertext only and `blobs/blob.key`, which stays in the data folder, is what opens it.
 
 - Each workspace's blobs are under its own prefix (`<workspace id>/`), so one bucket serves a broker.
@@ -166,14 +166,14 @@ holds ciphertext only and `blobs/blob.key`, which stays in the data folder, is w
   `<data>/blobs/objects` is uploaded and then removed from disk.
 - There is no way back built in: without `-s3` the broker looks on disk again and finds none of them.
 - A project that lives on one of your computers keeps its blobs on that computer
-  ([architecture.md](architecture.md#a-project-on-its-computer)); the bucket is only for what the broker holds.
+  ([hosts.md](hosts.md#a-project-on-its-computer)); the bucket is only for what the broker holds.
   Sealed backups (`<data>/backups/`) stay on disk.
 
 ## Coordinator
 
 The broker runs no coordinator. Each project's coordinator runs in the daemon of one of your paired machines, so
-there is nothing to start here: pair a machine ([machines.md](machines.md)) that has the host harness CLIs
-(`claude` at least) on its `PATH`. See [coordinator.md](coordinator.md#the-coordinator-machine).
+there is nothing to start here: pair a machine ([workers.md](workers.md)) that has the host harness CLIs
+(`claude` at least) on its `PATH`. See [hosts.md](hosts.md#the-coordinator-machine).
 
 ## First owner
 
@@ -251,7 +251,7 @@ flowchart LR
 
 Do not put Cloudflare Access in front of the hostname: the native apps and the machines cannot answer its sign-in
 page, and the broker does its own. The public address is the passkey relying party, so changing it means signing
-in again and registering a new passkey ([security.md](security.md#owner-sign-in)); a host Apple can reach also lets
+in again and registering a new passkey ([identity.md](identity.md#owner-sign-in)); a host Apple can reach also lets
 the iPhone app run passkeys natively. Live screens need LiveKit reachable by the apps and machines on its own
 (a tunnel does not carry its media).
 
@@ -272,7 +272,7 @@ Apple apps list its host as the default passkey and associated-domains host (`br
 ## Data folder and backups
 
 `<data>` holds `ca.pem`/`ca.key`, `vault.key`, `blobs/blob.key` and the sealed checkpoints, `owner-setup-token`
-and the mail outbox ([architecture.md](architecture.md#storage)). Back up the database and the
+and the mail outbox ([storage.md](storage.md#storage)). Back up the database and the
 data folder **separately** and keep the keys out of the database backup: the database alone is useless without
 `vault.key`, and together they open every secret. With [OpenBao](#openbao) there is no `vault.key` and no `ca.key`: back up
 OpenBao's data and its seal key instead, each apart from the other and from the database. With [S3](#s3) the
@@ -306,7 +306,7 @@ same computer and exits 0 or 1 (the container's health check: its image has no s
 `compose.yaml` at the repo root runs a broker with everything it needs, on a laptop or a server: the broker, the
 web app's web server, Postgres, OpenBao with its Agent, SeaweedFS, and LiveKit in dev mode on a laptop; on a domain the
 broker serves HTTPS itself ([above](#tls-and-reaching-it-from-phones)). `.env` decides which, and everything the stack keeps is under `volumes/`
-([deploy/AGENTS.md](../../deploy/AGENTS.md) lists the parts). It builds the broker's image and the web app's from this checkout
+([deploy/AGENTS.md](../../../deploy/AGENTS.md) lists the parts). It builds the broker's image and the web app's from this checkout
 (`deploy/docker/broker.Dockerfile`, `deploy/docker/web.Dockerfile`); release images are still a TODO in `release.yml`.
 
 ```mermaid
@@ -322,7 +322,7 @@ flowchart LR
   broker -- "sealed blobs" --> s3[(SeaweedFS<br/>or your S3)]
 ```
 
-You need Docker with Compose 2.24 or newer, and mise ([development.md](../engineering/development.md)). For a domain
+You need Docker with Compose 2.24 or newer, and mise ([development.md](../../engineering/development.md)). For a domain
 you also need its name pointing at this computer and ports 80 and 443 reachable from the internet (the broker gets
 its certificate from Let's Encrypt over them).
 
@@ -401,4 +401,4 @@ The e2e tests never use this stack: they start Postgres, SeaweedFS and OpenBao f
 ports with placeholder secrets.
 
 Not in the stack: LiveKit on a server (run your own and give the broker `BROKER_LIVEKIT_*`), metrics, and more
-than one computer ([gaps.md](../engineering/gaps.md)).
+than one computer ([gaps.md](../../engineering/gaps.md)).

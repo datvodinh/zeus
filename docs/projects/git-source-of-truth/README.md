@@ -46,7 +46,7 @@ commit `8d6cbcc1`.
 
 ## What stays
 
-- Where work runs, that the broker is a control plane, and where harness sign-ins are kept ([architecture.md](../../product/architecture.md#the-broker-is-a-control-plane)).
+- Where work runs, that the broker is a control plane, and where harness sign-ins are kept ([infrastructure/README.md](../../product/infrastructure/README.md#the-broker-is-a-control-plane)).
 - The live streams: chat, the event log, the Inbox's open items, cursors, placement. They stay in the records
   database on the coordinator's computer, and the standby's copy and the sealed backup still cover them.
 - The default branch is yours: only an app merges into it. The short list that always asks is unchanged.

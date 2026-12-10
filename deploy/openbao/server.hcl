@@ -2,7 +2,7 @@
 #
 # The seal key opens everything OpenBao holds, so it must not sit with the data: the stacks mount it from its own
 # folder (deploy/prod: BAO_SEAL_DIR), which belongs on other storage and in another backup than /openbao/data.
-# Where a cloud KMS is at hand, replace this stanza with its seal (docs/product/run-a-broker.md, OpenBao).
+# Where a cloud KMS is at hand, replace this stanza with its seal (docs/product/infrastructure/run-a-broker.md, OpenBao).
 
 ui            = false
 disable_mlock = true

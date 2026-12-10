@@ -57,7 +57,7 @@ type Config struct {
 	// DaemonURL is how machines reach DaemonAddr, e.g. https://agents.example.com:8443.
 	DaemonURL string
 	// EditorURL is the origin editors are shown on, e.g. https://editor.example.com: another host name than
-	// PublicURL's that reaches HTTPAddr too. Empty: no editor opens (docs/product/security.md, The editor).
+	// PublicURL's that reaches HTTPAddr too. Empty: no editor opens (docs/product/infrastructure/security.md, The editor).
 	EditorURL string
 	// TLS has the broker serve HTTPS itself with certificates it gets over ACME; off, a proxy in front does.
 	TLS TLS

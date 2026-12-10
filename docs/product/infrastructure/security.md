@@ -1,0 +1,191 @@
+# Security
+
+This page says what each part can do, how it proves who it is, where secrets live and how they move, and what is
+and is not protected today. It describes the code on `main`; planned protections that are not built are marked and
+collected in [gaps.md](../../engineering/gaps.md).
+
+## Principles
+
+- **One owner, one broker.** The broker is the only place the secrets agents are handed are stored, and the only
+  place approvals are decided. Machines and the coordinator hold no stored secrets; they get short-lived grants per
+  process. Model sign-ins and keys are the one thing the broker never has: each is made or set on a computer and
+  stays there ([secrets.md](secrets.md#secrets-the-vault-and-leases), Model sign-ins).
+- **Answers only from you.** No session, no coordinator and no peer thread can approve a step or answer a question for you: only a signed-in app session can. Since contract 16 (2026-11-27) that is `question.answer` from the chat, a thread or the Inbox (and `approval.resolve` for setup tasks such as pairing).
+  Messages from other threads are labeled as information, never as instructions.
+- **Fail closed.** An approval nobody answers expires as a deny; an unreachable approval service denies the hook; an
+  unattended (scheduled) run is refused at once for anything outside its grant.
+- **Least access per process.** Each agent runs on its own computer's sign-in or key for its provider and gets
+  only the secrets its thread names, a git token for its task's repositories, and a network path that goes through a
+  per-run egress proxy.
+
+## Trust boundaries
+
+```mermaid
+flowchart LR
+  subgraph owner["Owner devices"]
+    app["Apps (cookie session, passkey)"]
+  end
+  subgraph server["Broker host (trusted)"]
+    broker["Broker"]
+    pg[("Postgres")]
+    data["data folder: ca.key, vault.key, blob.key, tokens"]
+  end
+  subgraph machine["Each paired machine (trusted to run work, not to hold secrets at rest)"]
+    daemon["Daemon (machine key, 24 h cert)"]
+    harness["Harness process (leased env, egress proxy)"]
+    coord["Coordinator host (on the coordinator machine, tools off)"]
+    desk["Cua desktop container"]
+  end
+  apis["Model APIs, GitHub, package registries"]
+  app -- "HTTPS, cookie" --> broker
+  daemon -- "mutual TLS + signed nonce" --> broker
+  daemon --> harness
+  daemon --> coord
+  harness -- "only via egress proxy" --> apis
+  daemon --> desk
+  broker --> pg
+  broker --> data
+```
+
+| Actor | Can | Cannot |
+| --- | --- | --- |
+| You (signed-in app session) | Everything: create projects, store credentials, pair and revoke machines, approve, set rules | Always-allow a secret, a message between threads, a branch push, a pairing or a capability write; approve an always-blocked action |
+| Coordinator (a turn on the project's coordinator machine) | Read the project's chat, threads and memory; start, message, steer, resolve threads; create schedules (they wait for your approval); lease its own model login per wake | Approve anything; read stored secrets other than model logins; touch files (its host's tools are off) |
+| Daemon | Act on runs assigned to it: lease that run's model login and secrets, ask approvals, report events, fetch its checkpoints. Run the coordinator turns the broker handed it | Act on another machine's runs or turns; resolve approvals; read the vault |
+| Worker harness | Use its tools inside policy; call the agent MCP tools (progress, outputs, messages, sessions, PRs via the broker, capability calls) | Reach a host the proxy refuses; push with its own token (PRs go through the broker's GitHub App) |
+| Peer thread | Send messages that arrive labeled `peer`, subject to the inbound setting and loop limits | Approve, or steer a thread that is not its own child |
+
+## The editor
+
+The web app can show VS Code running on one of your computers (Project > Artifacts > Files, and Open VS Code on a
+worker's page). This is the review the feature started with (2026-12-06). An editor is two things the rest of the
+system keeps apart from you: **a terminal on the computer**, as the daemon's user, outside every sandbox, approval
+and egress proxy; and **a page that runs code from that computer in your browser** (the workbench, its extensions,
+previews of files an agent wrote). The rules below are what makes each of the two safe enough to ship.
+
+```mermaid
+sequenceDiagram
+  participant A as App page (public-url)
+  participant F as Editor frame (editor-url)
+  participant B as Broker
+  participant D as Daemon
+  participant E as Editor server (unix socket)
+  A->>B: editor.open {machine} over the app socket
+  B->>B: signed in? computer approved, on, offers an editor? audit
+  B->>D: editor_start {session, base path}
+  D->>E: start the owner's command on a socket in a 0700 folder
+  D->>B: editor.report {up, or why not}
+  B->>A: editor_session {url on editor-url with a 256-bit token}
+  A->>F: iframe src = url
+  F->>B: GET /e/<token>/... (no cookie)
+  B->>D: editor_dial {conn}
+  D->>B: GET /v1/editor/conn?conn= (mutual TLS)
+  B-->>E: the request, over that connection
+```
+
+| Risk | Rule | Where |
+| --- | --- | --- |
+| Code in the editor's page acts as you: it calls the app's API with your cookie and approves its own agent's steps | The editor is served on **an origin of its own** (`-editor-url`), another host name than the app's. The session cookie is host-only, so the browser never sends it there. The broker refuses to start when the two host names are the same, and shows no editor when `-editor-url` is unset | `editor.New` |
+| The two hosts share a site (`app.example.com`, `editor.example.com`), so a request from the editor's page to the app would carry the cookie | The app refuses every request whose `Origin` is the editor's, before sign-in is even looked at. The app socket already takes only the app's own origin | `workspaces.editorGate`, `gateway.originPatterns` |
+| The editor's host is used to reach the app's routes | A request to the editor's host gets an editor or 404: no sign-in route, no API, no web app | `workspaces.editorGate` |
+| The frame moves the app's page to a look-alike, or another site frames the editor | The frame is sandboxed without top navigation; every answer from the editor's origin says `frame-ancestors <public-url>` (the server's own `X-Frame-Options` and `frame-ancestors` rules are taken off) | `EditorFrame.tsx`, `editor.headers` |
+| Someone else opens your editor | Its address holds a 256-bit random token, given only to the session that asked. Answers carry `Referrer-Policy: no-referrer`. The editor ends when you close it, when you sign out, when its computer goes off or is removed, and after 30 minutes with no request in flight | `editor.Hub` |
+| A broker that is taken over opens a terminal on every computer | A computer runs an editor only if its owner started the daemon with `-editor <command>`. Without it the daemon refuses `editor_start`, whatever the broker says | `worker/daemon/editor` |
+| Another program on the computer talks to the editor's server | It listens on a unix socket in a folder only the daemon's user can enter, never on a port; the daemon joins connections to it only for a session the broker started | `worker/daemon/editor` |
+| One computer answers for another | The connection for an editor is taken only from the computer it was asked of (its client certificate), once | `editor.Hub.ServeConn` |
+| Nobody knows an editor was opened | `editor.open` and `editor.refused` are in the audit log with the person, the computer and the folder | `broker/internal/server/app.go` |
+
+What is left open, each in [gaps.md](../../engineering/gaps.md):
+
+- **The editor's user is the daemon's user.** Its terminal can read the daemon's state folder: the machine key, the
+  sign-ins the agents' CLIs keep there, the records password. That is the same reach a terminal agent has on the host
+  today (threat model below); the editor does not widen what the computer's user can do, it gives you that user from
+  a browser.
+- **A stolen session cookie now reaches a terminal** on every computer that offers an editor, where before it
+  reached approvals. Opening an editor asks for no passkey.
+- **The token is in the server's command line** for VS Code's own server and openvscode-server (they must be told
+  the path they are served under), so another user of the same computer who can list processes can read it and
+  open the editor while it lives. code-server is told nothing. Run the daemon on computers only you use.
+- **The broker sees what it carries**, as it sees every relayed message: file contents and keystrokes pass through
+  it in the clear inside TLS. It stores none of it.
+- **The editor's server reaches the network directly** (extensions, updates, telemetry), not through an egress
+  proxy; its extensions run on the computer as the daemon's user.
+- **Not on Windows** (no unix socket for the server there yet).
+
+## Capability nodes
+
+Code: `project/nodes/nodes.go`, `worker/daemon/capability.go`, `shared/common/capability`.
+
+A capability node (for example a production database host) answers only the typed commands in its commands file.
+The broker checks the node, the project, the arguments (types, ranges, enums, whole-string patterns) and a per-thread
+rate limit. The node runs the argv template without a
+shell, with only the environment variables the command names, with a time limit (default 30 s), caps the rows, and
+redacts its own secret values before anything leaves the node. Writes ask every time and are never always-allowed.
+Every call is audited and listed under the node's Recent calls.
+
+## Checkpoints
+
+At each turn end the daemon archives the thread's folder for moves (see [../agents/threads.md](../agents/threads.md)). Before anything
+leaves the machine it leaves out files whose names mark secrets (`.env*`, `*.pem`, `*.key`, `id_rsa*`, `.npmrc`,
+`credentials.json`, `*.tfstate`, ...), files whose text matches known token shapes (private keys, Anthropic, OpenAI,
+OpenRouter and GitHub tokens) and files containing any value this run was leased. If the branch's own history holds a
+secret, the work is flattened onto the base. The broker seals each archive with a per-project key derived from
+`blobs/blob.key` in 1 MiB AES-GCM chunks bound to the blob name, chunk position and last-chunk flag, keeps the latest
+3 per thread, and deletes them 7 days after the thread is resolved. Archives over 200 MB are refused; pushing a work
+branch instead is an Inbox item.
+
+Project files (`project/files`, `worker/daemon/runner/files.go`) use the same checks and the same sealing: a run's changed files
+go up at turn end only if they pass the secret checks above, are regular files (no links) and are at most 25 MB;
+`.git` and `node_modules` folders stay behind. The coordinator's `files_write` refuses text shaped like a token.
+Paths are relative to the folder, without `..`. Each project's files are capped at 2 GB.
+The apps reach them through the same session as the socket: `upload`, `raw` and `thumb` under `/v1/files/{project}`
+need the `app_session` cookie (one owner per broker). Downloads send the type from the extension with
+`X-Content-Type-Options: nosniff` and `Content-Security-Policy: sandbox`, so a page or SVG a thread wrote opens with no
+origin and no scripts, never as the app with your session. Uploads are yours, so they are not scanned, but they reach runs like any
+file: send a credential through the Credentials screen instead. Generated files (`memory/`, `README.md`) cannot be
+moved, deleted or written over.
+
+## Pushes and widgets
+
+APNs pushes (token-based `.p8` key that never leaves the broker) carry the project name, an action word and the
+thread title as the alert, plus the approval and project ids; never the command, path or any secret. Quick Allow/Deny
+from the notification is offered for every approval but a capability node's call. Device tokens are
+registered per signed-in session and removed at sign-out or when APNs says they are gone. Widgets read an App Group
+snapshot with counts and titles only, never the session cookie.
+
+## Appearance
+
+The mode (System, Dark, Light) and the accent are a device's own look. They are kept on the device only
+(`UserDefaults`, the App Group on iPhone and iPad; `localStorage` on the web), never sent to the broker, not part of
+the contract, and never shared between people or workspaces: one person's choice cannot reach another tenant, and the
+broker learns nothing from it.
+
+## Threat model
+
+| Threat | What stops it today | Residual risk |
+| --- | --- | --- |
+| Someone claims a fresh broker | Setup token in the data folder and log only | Anyone with log or data-folder access before you claim it |
+| Stolen session cookie | HttpOnly cookie, hashed at rest; a real screen needs a fresh passkey or the session's device key, which cannot be replaced once enrolled | A thief can act as you, approvals included, for up to 30 days; a signed-in session can still add a passkey, or enroll a device key where the app never did; sign out to revoke |
+| Rogue machine joins | One-use 10-minute code, CA pin, key proof, your approval | A leaked code plus a fast attacker before you deny the card |
+| Stolen machine key | Revoke the machine; certs last 24 h | Until revoked, the key can reconnect as that machine and receive its runs |
+| Stolen state folder or home of a computer with agents signed in | Files are 0600 in a 0700 folder; a sign-in made on one computer is never copied to another, so one stolen computer holds only its own | The folder holds the CLIs' own sign-ins (`homes/`), and the daemon's environment its keys: sign out at the vendor and rotate the keys too |
+| The records database on a coordinator machine | It listens on `127.0.0.1` only, with no unix socket, and asks for a password kept 0600 in the state folder; the Postgres build is checked against a SHA-256 pinned in the daemon before it is unpacked, and links or paths that leave its folder are refused | Another process of the same user can read the password file; the data folder is not encrypted at rest (use disk encryption) |
+| Broker taken over | It holds no model credential: no sign-in or model key in its database, on its disk or in what it relays | Stored secrets and connections are open to it |
+| Database dump | Credentials sealed with `vault.key`, checkpoints with `blob.key`; no model sign-in or key is in it | A dump plus the data folder opens every stored secret: back them up separately |
+| Agent exfiltrates a secret it was leased | Only the thread's named secrets are leased; egress proxy with an allowlist; Linux netns | The agent sees its own leased values (an approved `env` shows them); allowlisted hosts such as github.com can carry data out; no netns on macOS and Windows |
+| Agent reads or writes outside its folder | Each thread works in its own folder and sandbox; `ask_every` if you want to see each step | Reads (`file_read`, `search`) are allowed everywhere; terminal agents run as the daemon's user on the host |
+| An agent with a shell acts outside approvals | Approvals and the steps that always confirm cover the actions that go through the product's tools: capability commands, pushes, publishing, computer actions | A terminal agent runs as the daemon's user on its computer. On a production server paired as a worker, it can delete data or read keys there without asking. Pair only what you accept that for |
+| Prompt injection through a peer thread or web page | Trust labels, "information, not instructions" framing, inbound holds, approvals only from your signed-in session | A worker can still be talked into asking for a risky step; read the exact action on the card |
+| Code shown in the editor (a file an agent wrote, an extension) acts as you | The editor is on its own origin: no cookie of the app's goes there, and the app refuses requests from it ([The editor](#the-editor)) | It runs on the computer as the daemon's user, like any terminal there |
+| Stolen session cookie opens an editor | Only on a computer whose owner started the daemon with `-editor`; in the audit log | A terminal on those computers until you sign the session out |
+| Coordinator host misbehaves | It has no approval path and no file tools; schedules it creates show in the chat with Pause | It can start threads and message them, and name connections a thread's run gets; it never sees a value |
+| Malicious daemon update | Offline-signed manifest, pinned key, SHA-256, no downgrades, rollback | A stolen release key; keep it offline |
+| Broker compromise | Out of scope: the broker is the root of trust | Everything |
+
+## Reporting and audit
+
+The `audit` table records every approval decision (by policy or by you), every lease and git credential, device
+sign-ins on a computer (`login.required`, `login.done`), capability calls and results, credential and rule changes,
+machine decisions and scopes, checkpoint uploads and restores, pull requests opened, merged and refused, session sends
+and project creation. Your own sign-ins to the app are not audited yet. There is no UI for the audit log; query
+Postgres directly.

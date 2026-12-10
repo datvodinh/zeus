@@ -87,7 +87,7 @@ sequenceDiagram
 | Client core | One Rust library every app shares | `apps/shared/` |
 | Apps | SwiftUI for Apple platforms, React for the web, Tauri for Windows and Linux | `apps/` |
 
-The full picture is in [docs/product/architecture.md](docs/product/architecture.md).
+The full picture is in [docs/product/infrastructure/README.md](docs/product/infrastructure/README.md).
 
 ## Screens
 
@@ -157,7 +157,7 @@ Mochi's artwork is not part of the open license: a fork brings its own mascot ([
 
 Subscriptions are the default and API keys the fallback. You sign in to each one once, from the app. One of your
 own computers keeps that sign-in and hands your other computers what a run needs, sealed for each one; the broker
-never holds it. Details and limits: [docs/product/agents.md](docs/product/agents.md).
+never holds it. Details and limits: [docs/product/infrastructure/harnesses.md](docs/product/infrastructure/harnesses.md).
 
 ## Run it
 
@@ -179,13 +179,13 @@ is no coordinator to start: it runs in the daemon of a machine that has an agent
 curl -fsSL <your-broker>/v1/install.sh | sh -s -- CODE-CODE#fingerprint
 ```
 
-[docs/product/run-a-broker.md](docs/product/run-a-broker.md) has every flag, TLS, reaching the broker from a phone, backups and
+[docs/product/infrastructure/run-a-broker.md](docs/product/infrastructure/run-a-broker.md) has every flag, TLS, reaching the broker from a phone, backups and
 upgrades. The iPhone and Mac apps are built from `apps/apple` with Xcode
 ([apps/apple/README.md](apps/apple/README.md)).
 
 > [!WARNING]
 > Agents work on their own by default. They run commands and reach the network on the machines you pair without
-> asking first. Read [docs/product/security.md](docs/product/security.md) for what is protected today before you pair a computer you
+> asking first. Read [docs/product/infrastructure/security.md](docs/product/infrastructure/security.md) for what is protected today before you pair a computer you
 > care about. Signing in to a model with a subscription instead of an API key is subject to that provider's terms:
 > check them for your use.
 
@@ -221,10 +221,10 @@ mise install && mise run gen && mise run check
 | Start here | |
 | --- | --- |
 | [Overview](docs/product/overview.md) | What the system is and the objects you see |
-| [Architecture](docs/product/architecture.md) | Components, the wire protocol, streams and storage |
-| [Security](docs/product/security.md) | Trust boundaries, the vault, policy, sandboxing, threat model |
-| [Agents](docs/product/agents.md) | The adapters, sign-ins, model lists, computer use |
-| [Run a broker](docs/product/run-a-broker.md) | Deployment and operations |
+| [Architecture](docs/product/infrastructure/README.md) | Components, the wire protocol, streams and storage |
+| [Security](docs/product/infrastructure/security.md) | Trust boundaries, the vault, policy, sandboxing, threat model |
+| [Agents](docs/product/infrastructure/harnesses.md) | The adapters, sign-ins, model lists, computer use |
+| [Run a broker](docs/product/infrastructure/run-a-broker.md) | Deployment and operations |
 | [Development](docs/engineering/development.md) | Working in the repo |
 | [All pages](docs/README.md) | The index |
 

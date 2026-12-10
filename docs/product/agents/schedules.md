@@ -1,0 +1,42 @@
+# Schedules and scripts
+
+Work that runs on a timer, as an agent's goal or a script.
+
+## Schedules
+
+`project/schedules` (the service; it reaches the rest of the broker through its `Host` interface),
+`project/cronexpr`. A schedule is a trigger, an action, where
+it runs, a grant and a policy:
+
+| Part | Fields |
+| --- | --- |
+| Trigger | `cron` (5 fields, in `tz`), `every` (`15m`, `6h`) or `at` (one RFC 3339 time) |
+| Action | `kind: agent` with a `goal` (opens a thread labeled "Scheduled · Every day 08:00"), or `kind: script` with a command run in the repo, a `timeout_s` (default 600) and a `runtime` |
+| Where | Any machine, or a `machine` it prefers: placed there first when it fits, elsewhere when it does not |
+| Grant | `secrets`, `egress` hosts, `commands` |
+| Policy | `overlap` (skip, queue, replace, allow), `catchup` (none, latest:1h, all:6h), `retries` on infrastructure failure (default 2), `notify` (always, on_failure, never, digest) |
+
+- A schedule is active as soon as it is made, whoever made it; one the coordinator makes also
+  shows in the project chat (`schedule.created` on `chat:<project>`), where you can pause it. An update keeps a paused
+  schedule paused. Only you can delete one.
+- The broker ticks every second and claims due rows with `FOR UPDATE SKIP LOCKED`; runs due on the hour get up to a
+  minute of random delay (`-schedule-jitter`).
+- Unattended runs never wait on you: a step that would confirm with you (the short list in
+  [approvals.md](approvals.md#approvals-and-policy)) is refused at once, with a line in the run's log and no card.
+- Run states: `queued`, `running`, `succeeded`, `failed`, `timed_out` (exit 124), `missed`, `skipped`. Script output
+  is the run's log in the schedule's history; agent runs link to their thread. Events go on `schedules:<project>`.
+- `schedule.list` with no project lists every project's schedules (the Schedules tab): the broker's own and those of
+  each computer that holds projects (`Routed.everywhere`). Each listed schedule
+  carries its last 14 runs newest first, without logs (`recent`, for the run history bars and the agenda), and its
+  fire times over the next two days, at most four (`upcoming_ms`); a paused schedule has none, and carries when it
+  was paused (`paused_ms`, kept across edits, cleared on resume).
+- A thread's plan comes from its latest `plan` event; client-core stamps each step with the time of the first plan
+  event that showed it done (`StepVm.done_ms`, cleared if it goes back), for when each step was done.
+
+## Scripts
+
+The `script` harness (`adapters/script`) runs one shell command for a schedule: its output is streamed as one
+terminal tool call, its exit code decides the turn, and the time limit (default 600 s) ends it with exit 124
+(`timed_out`). Scripts run in the bubblewrap sandbox where the machine has one, or on the host where you allowed
+`host_scripts` ([../infrastructure/sandbox.md](../infrastructure/sandbox.md#sandboxing)). Script threads are hidden; their output is the schedule's
+run history.

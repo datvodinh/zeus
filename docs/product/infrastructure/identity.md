@@ -1,0 +1,217 @@
+# Identity
+
+Who is who: the owner's sign-in, each machine's mTLS identity, the coordinator's identity and relay tokens.
+
+## Owner sign-in
+
+Code: `broker/pkg/auth`.
+
+- **Workspaces.** A person belongs to one workspace and a session's identity names it; the broker hands a
+  signed-in request only to that workspace's server ([broker.md](broker.md#workspaces)). A workspace
+  beside the first is made by the operator (`broker workspace add`), whose one-time link (stored hashed) claims it
+  the same way, once (`-workspaces=false` turns that off). The GitHub App is shared: a workspace beside the first
+  gets its tokens only for repositories its own GitHub connection can push to.
+- **Claiming the workspace.** With no user, the broker writes a random `owner-setup-token` to its data folder and
+  logs `<public-url>/#setup=<token>`. Only a request carrying it (constant-time compare) can create the owner, by any
+  first factor. Anyone who can read the log or the data folder can claim the workspace, so keep both private.
+- **First factor:** email code (six digits, 10 minutes, sent only to the owner's address; the endpoint answers the
+  same either way), GitHub OAuth, or Sign in with Apple (id_token checked against Apple's keys). Each is on only when
+  configured (`BROKER_SMTP_URL`, `BROKER_GITHUB_CLIENT_*`, `BROKER_APPLE_*`). Without SMTP, codes go to
+  `<data>/mail-outbox.jsonl` (0600).
+- **Second factor: passkey** (WebAuthn, relying party = the public URL's host). Once the owner has a passkey, a first
+  factor only opens a *partial* session (10 minutes) that the passkey step completes. The first passkey comes with
+  8 one-time recovery codes (stored hashed).
+- **Sessions:** a random 32-byte token in the `app_session` cookie (HttpOnly, SameSite=Lax, Secure on HTTPS), stored
+  as a SHA-256 hash, valid 30 days. `Require` admits only full (MFA-complete) sessions to `/v1/ws`.
+- **Step-up:** a passkey assertion with user verification in the last 2 minutes. Turning on a computer's real screen
+  or letting agents use it needs one, and so does taking control of a real screen (see [desktops.md](desktops.md#the-real-screen-linux)); turning them off never does. Until the
+  owner registers a passkey, step-up is treated as satisfied: register one early.
+- **Step-up with a device key (iPhone, iPad, Mac apps).** Apple checks an app's passkey association from the public
+  internet, so on a broker only a private network reaches (a tailnet name) the app's passkeys never run natively, and
+  a phone that signed in with a recovery code holds no passkey for the browser sheet either. So the app confirms
+  with a key of its own first: P-256, made in the Secure Enclave, never out of it, and every signature takes Face ID,
+  Touch ID or the device passcode. The session enrolls the public key once (`POST /v1/auth/device/enroll`, right
+  after sign-in); the column is written only while empty, so a copied cookie cannot swap in its own key later.
+  `device/begin` hands out a 32-byte challenge (two minutes, one per session, used up by any answer) and
+  `device/finish` checks an ECDSA signature over `app-stepup-v1\n<relying party host>\n<challenge>`, then marks that
+  session stepped up for two minutes, exactly like a passkey assertion. The app falls back to a passkey when the
+  device cannot hold such a key or the session holds another. Limit: a session that never enrolled takes the first
+  key offered, the same trust a signed-in session already has to add a passkey.
+- **Native apps:** the same endpoints. Provider sign-in runs in a browser sheet whose callback hands the app a
+  one-time redeem code on its URL scheme; where the app cannot use passkeys for the host, a one-time ticket carries
+  the session into a broker passkey page. Passkeys and links rely on `/.well-known/apple-app-site-association`, served
+  only for `BROKER_APPLE_APP_IDS`.
+- HTTP responses carry `X-Content-Type-Options: nosniff`, `Referrer-Policy: same-origin`, `X-Frame-Options: DENY`.
+  The HTTP listener speaks plain HTTP: put TLS in front of it (see [run-a-broker.md](run-a-broker.md)).
+
+## Machine identity
+
+Code: `broker/pkg/pairing`, `broker/pkg/fleet/pair.go`, `broker/internal/gateway/daemon.go`, `worker/daemon/{pair,state}.go`.
+
+```mermaid
+sequenceDiagram
+  participant You as App
+  participant B as Broker
+  participant D as Daemon
+  You->>B: setup_code.create {name, role}
+  B-->>You: setup code with the CA fingerprint, install command (10 min, one use)
+  D->>B: TLS to /v1/pair, accept only a chain holding the CA whose fingerprint came with the code
+  D->>B: PairJoin {code, Ed25519 public key, facts}
+  B-->>D: Challenge {nonce}
+  D->>B: PairProve {signature over nonce}
+  B->>You: Inbox "approve this computer" (15 min)
+  You->>B: approve
+  B-->>D: PairResult {machine id, client cert (24 h), CA}
+  Note over D,B: every later connect
+  D->>B: TLS 1.3 to /v1/daemon with the client cert
+  B-->>D: Challenge {nonce}
+  D->>B: DaemonHello {signature, version, facts}
+  B-->>D: HelloResult {machine, renewed cert}
+```
+
+- Each workspace has its own CA (`ca.pem`/`ca.key`, Ed25519, 10 years). With OpenBao (`-bao`,
+  [run-a-broker.md](run-a-broker.md#openbao)) its key is in OpenBao's Transit engine and never on the broker's disk:
+  the broker builds what the CA signs and OpenBao signs it, each signature a line in OpenBao's audit log. The daemon listener's server cert for that
+  workspace and every one of its machines' client certs are signed by it, so a certificate from one workspace is
+  nothing in another. A machine names its workspace's CA in the TLS server name and checks that the broker's
+  certificate is a server's from that CA ([broker.md](broker.md#workspaces)).
+- A setup code is 8 characters from an alphabet without look-alikes, stored hashed (SHA-256), one use, 10 minutes.
+  The `#fingerprint` part pins the CA (first 16 base32 characters of SHA-256 over its certificate), so a daemon
+  pairing over an untrusted network cannot be pointed at another server.
+- The machine key is Ed25519, created on first run and kept in `<state>/machine.key` (0600, directory 0700). The
+  client certificate carries the same key, so the socket is mutual TLS **and** each connect proves the key again by
+  signing a fresh nonce.
+- Behind a tunnel or proxy that ends TLS, a machine runs that same mutual TLS inside a WebSocket on the public
+  address (`via+` daemon URL, [run-a-broker.md](run-a-broker.md#machines-through-the-public-address)). The tunnel
+  carries ciphertext between the machine and the broker: it holds no key of either, so it cannot read the socket,
+  pose as a machine or pose as the broker to one. The pinned CA, not the public host's web certificate, is what a
+  machine trusts.
+- Certificates last 24 hours and renew on every hello. A machine whose cert lapsed less than 30 days ago can still
+  reconnect (it must still prove the key) and get a new one.
+- You approve a new machine either on its Inbox card or from Machines (`machine.decide approve`); neither asks for a
+  passkey.
+- Revoking a machine (`machine.decide revoke`) closes its socket, moves its runs off, and makes `fleet.Pairing.CertMachine` refuse
+  it on every later connect.
+- Each daemon also has a **box key**, X25519, `<state>/box.key` (0600), made on first start. At hello it sends the
+  public key and its machine key's Ed25519 signature over `box-key-v1\n` followed by the key; the broker checks the
+  signature and holds the key in memory with the machine certificate it just issued (`BoxKey {machine, cert, key,
+  sig}`). It is what a backup's data key is sealed for in a restore ([hosts.md](hosts.md#a-project-on-its-computer)). Whoever seals
+  for a `BoxKey` checks against the broker's CA that the certificate is in date, names that machine, and that its key
+  signed the box key.
+- Not built yet: the OS keystore backends (macOS Keychain, Windows DPAPI). The key file is used on every OS today.
+
+## Coordinator identity
+
+The coordinator has no identity of its own. A project's coordinator runs on one of your paired machines
+([hosts.md](hosts.md#the-coordinator-machine)), and its turns speak on that machine's daemon socket:
+mutual TLS with the machine's certificate, then the signed nonce. The broker takes a turn's tool calls, live output
+and end only from the machine it handed that turn to. It hands the host no model sign-in or key: the host runs on
+what that computer is signed in with ([hosts.md](hosts.md#hosts-and-failover)). There is no coordinator
+token and no `/v1/coordinator` socket: a
+broker that still has an old `<data>/coordinator-token` deletes it on start.
+
+Each wake's coordinator MCP endpoint is a localhost streamable-HTTP server with a token for that wake only.
+
+## Relay tokens
+
+An app reaches the computer that hosts a project through the broker's relay (`relay.call`). The broker is
+the road, not the authority: the computer acts on a relayed call only by the token that comes with it
+(`shared/common/relaytoken`).
+
+```mermaid
+sequenceDiagram
+  participant A as App
+  participant B as Broker (relay)
+  participant M as Daemon (the project's computer)
+  A->>B: relay.call {project, call}
+  B->>B: signed in? project's computer connected?
+  B->>M: relay_request {id, token, call bytes}
+  M->>M: check token: CA signature, this computer, these bytes, this project, in time, not used before
+  M->>B: relay.reply {id, result or error}
+  B->>A: relay_result (nothing stored)
+```
+
+- **What a token says:** `id`, `user` (who asked), `machine` (the only computer that may answer), `project`, `sum`
+  (SHA-256 of the call's protobuf bytes) and `exp_ms` (two minutes from signing). It is the claims as JSON and an
+  Ed25519 signature, each in base64url, joined by a dot.
+- **Who signs:** the broker CA key, over `relay-token-v1\n` followed by the claims, so a token can never be read as
+  a certificate or the other way round. Every paired computer pinned that CA at pairing (`ca.pem`), so it checks
+  the token with no call back to the broker.
+- **What the computer refuses** (`worker/daemon/relay.go`): a signature that does not verify, a token for another
+  computer, for other call bytes or another project, one past its time or lasting more than twice the two
+  minutes, one that names no user, and a token it has already answered. It answers `forbidden` with the reason.
+- **What the broker refuses:** a call from a socket that is not signed in, a project with no computer
+  (`unavailable`, reason `no_host`), a computer that is offline (`away`) or does not answer within `-relay-timeout`
+  (`timeout`), and an answer from any computer but the one it asked.
+- **What is not built yet:** the call's content is not sealed, so the broker can read what it relays; today that
+  is only `host_info`. Sealing end to end, and a signing key apart from the CA, come with the later steps
+  ([gaps.md](../../engineering/gaps.md)).
+
+### The tunnel to a computer with records
+
+`host_frame` rides the daemon socket in both directions: mutual TLS with the certificate the computer got at
+pairing, like every other daemon message. A frame carries no token of its own. The mirror the broker sends (your
+computers' rows with their public keys, the workspace's settings, who is connected) holds no secret: no stored
+credential, no sign-in, no key. The computer takes it only from the broker it is paired with, and writes only the
+mirrored rows (`machines`, and the settings keys `workspace`, `agents`, `policy.saved`, `models:*`).
+
+For a project on its computer (the default, `-records-on-host`) the tunnel carries more, and who is trusted for what is:
+
+- **The computer trusts the broker for who a request is from.** An app's request arrives with a relay token
+  (above) naming the user. A request from another of your computers arrives as `machine.request` with that
+  computer's id, which the broker took from its client certificate.
+  HTTP is the same: the broker checks the app's session or the computer's certificate before it passes a request on
+  (`http.open`), and the computer takes the broker's word for which computer asked. Of the request's headers only
+  the content type, the range and cache conditions and the checkpoint's description go on; cookies and tokens stay
+  at the broker. The broker sees the body
+  in passing, as it sees every relayed message, and keeps none of it.
+- **No secret value goes to the computer that holds a project.** What its project side asks the broker for a run
+  (a thread's secrets and connections, a GitHub token) is answered with a stand-in against a grant it signs, and the
+  broker puts the value in only on the way to the computer that runs the agent ([secrets.md](secrets.md)).
+- **A project the broker held crosses in the clear inside the tunnel.** Its rows and its blobs go to the
+  coordinator's computer over that computer's own connection (TLS with its client certificate). A blob is opened
+  with the broker's blob key and sealed again with the computer's; the broker deletes its rows and blobs once the
+  computer has kept them ([hosts.md](hosts.md#a-project-the-broker-held)).
+- **A standby's copy crosses the same way.** The project's computer gives a snapshot of its rows and blobs, the
+  broker passes each piece on and keeps none, and the standby seals the whole in one file with a key in its own
+  state folder ([hosts.md](hosts.md#the-standbys-copy)). The standby is your computer and can open
+  its copy; the seal keeps the copy unreadable to someone who gets the file without the key. The broker decides
+  when a standby takes a project over and when a computer sets its rows aside: a broker that is taken over could
+  make a standby run a project early or have a computer set one aside, but the rows set aside stay on that computer.
+- **The sealed backup is the one conversation data the broker keeps, and it cannot read it**
+  ([hosts.md](hosts.md#the-sealed-backup)). The app makes a recovery
+  phrase and from it an X25519 key pair; only the public half reaches the broker. The project's computer seals
+  each backup for that key before a byte leaves it (HPKE for a data key that is new for every backup, then
+  AES-256-GCM in chunks), under an info that names the project, so one project's backup does not open as
+  another's. The broker has the sealed bytes, their size, their time and the short name of the key; it has no
+  private key, in its database, its data folder or its memory. Whoever copies the broker's disk gets nothing they
+  can read, and so does whoever runs the broker. Lose the phrase and the backups cannot be opened by anyone.
+  Turning backups off deletes them. Setting the key is in the audit log (`backup.key`). What is left open: the
+  computer takes the key from the broker's word, so a broker that is taken over could name a key of its own and
+  read the backups made after that (the same broker could ask for a standby's copy); the phrase screens will
+  have the computer check the key against the app that made it ([gaps.md](../../engineering/gaps.md)).
+- **A restore hands the data key from the app to one computer.** The app opens the backup's data key with the
+  phrase and seals it for the box key of the computer that restores, under an info that names the project and
+  that computer, so the sealed key is of no use for another computer or another project. The broker carries it
+  and the sealed backup and opens neither. The computer keeps the backup only if every chunk opens and it is the
+  project asked for. The app gets the box key from the broker with the computer's certificate and signature
+  (`BoxKey`); an app that does not check them against the broker's CA would seal for whatever key a broker
+  that is taken over names ([gaps.md](../../engineering/gaps.md)).
+- **The recovery phrase never leaves the app and is stored nowhere.** It is twelve words made from sixteen bytes
+  of the device's secure random generator; the key pair is derived from them in the shared core
+  (`apps/shared/client-core/src/backup.rs`), the same code in the browser and on Apple devices. The app shows the
+  words once and keeps them in memory only while that sheet or the restore sheet is open: not in the keychain,
+  not in browser storage, not in a log. A copy to the clipboard stays on the device (and expires after two
+  minutes on iPhone; the web clears it when the sheet closes). The broker gets the public half and the sealed
+  restore key, never a word.
+- **The broker passes a computer's events to your other computers** (`machine.event`): the computer that holds a
+  project starts turns and runs on them, as the broker itself does for the projects it holds. Every computer is
+  yours; a computer you revoke is disconnected and cannot send frames.
+- **What the project side asks the control side** (`control.call`) is the seam: the named secrets for
+  a run it holds (the broker sends such leases to the computers that run the work today), model lists, a push to
+  your phones. The broker stores no conversation of such a
+  project. Its `inbox` and `projects` events pass through the broker's streams of those names and are kept in the
+  broker's memory only, and the row the broker stores for the list of projects has no words of its last message.
+- **What the control side asks the project side** (`side.call`) is the other way round: one thread or run row, a
+  thread's state or the sign-in it waits for, a run to stop, how many runs a computer has. The broker reads back only
+  what it asked for and keeps none of it; no message, tool call or file crosses in such a call.

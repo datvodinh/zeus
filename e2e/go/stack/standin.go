@@ -43,7 +43,7 @@ type StandIn struct {
 	Hellos  chan *pb.DaemonHello
 }
 
-// RelayClaims are a relay token's claims, written from the contract (docs/product/security.md, Relay tokens).
+// RelayClaims are a relay token's claims, written from the contract (docs/product/infrastructure/identity.md, Relay tokens).
 type RelayClaims struct {
 	ID      string `json:"id"`
 	User    string `json:"user"`

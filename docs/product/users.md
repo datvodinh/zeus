@@ -29,17 +29,17 @@ only when it matters. Each row below is one thing a user notices, and where it s
 
 | Value | What the user notices | Built |
 | --- | --- | --- |
-| **One chat, not a terminal per machine** | They say what they want to the project's coordinator. It answers short questions itself and turns real work into threads on whichever computers have what the work needs. They never pick a machine | Yes ([coordinator.md](coordinator.md)) |
-| **Work that runs without them** | Agents run commands, install, edit and reach the network without a card. Only a short list asks: capability writes, publishing, pushing to a default branch, paying, messaging people as them | Yes ([security.md](security.md#approvals-and-policy)) |
+| **One chat, not a terminal per machine** | They say what they want to the project's coordinator. It answers short questions itself and turns real work into threads on whichever computers have what the work needs. They never pick a machine | Yes ([agents/coordinator.md](agents/coordinator.md)) |
+| **Work that runs without them** | Agents run commands, install, edit and reach the network without a card. Only a short list asks: capability writes, publishing, pushing to a default branch, paying, messaging people as them | Yes ([agents/approvals.md](agents/approvals.md#approvals-and-policy)) |
 | **One place for what needs them** | Every question from every project lands in one Inbox and in the chat it came from; answering it in one place answers it everywhere | Yes, on the broker and the apps |
-| **Any harness they already pay for** | Claude Code, Codex, OpenCode, Gemini CLI, Grok Build and a computer-use agent, each signed in once on its worker | Yes ([agents.md](agents.md#sign-ins-and-limits)) |
+| **Any harness they already pay for** | Claude Code, Codex, OpenCode, Gemini CLI, Grok Build and a computer-use agent, each signed in once on its worker | Yes ([infrastructure/harnesses.md](infrastructure/harnesses.md#sign-ins-and-limits)) |
 | **Real computers, always on** | Agents run around the clock on the team's servers and desktops, and use their real apps, sign-ins and hardware. They can watch a computer-use run live without disturbing it, and take over its screen | Yes ([apps.md](apps.md#live-screens)) |
-| **Their machines, their data** | Conversations, history and sign-ins stay on their own computers. A standby computer takes a project over when its own is off; a recovery phrase only they hold opens the backups | Yes ([architecture.md](architecture.md)) |
-| **Work that lands as pull requests** | Results show in the chat as a pull request number with its checks. The coordinator merges into the integration branch; they alone merge into the default branch, from any app | Yes ([threads.md](threads.md#pull-requests-and-changes)) |
-| **Work at night and on a timer** | Schedules run an agent or a script by cron, every N or once, and open a thread with what they did | Yes ([threads.md](threads.md#schedules)) |
+| **Their machines, their data** | Conversations, history and sign-ins stay on their own computers. A standby computer takes a project over when its own is off; a recovery phrase only they hold opens the backups | Yes ([infrastructure/README.md](infrastructure/README.md)) |
+| **Work that lands as pull requests** | Results show in the chat as a pull request number with its checks. The coordinator merges into the integration branch; they alone merge into the default branch, from any app | Yes ([infrastructure/git.md](infrastructure/git.md#pull-requests-and-changes)) |
+| **Work at night and on a timer** | Schedules run an agent or a script by cron, every N or once, and open a thread with what they did | Yes ([agents/schedules.md](agents/schedules.md#schedules)) |
 | **Agents that remember and have a role** | An agent such as "keeps the billing service healthy" lasts, keeps notes from each job, knows the other agents and wakes when something it watches happens | Designed ([persistent-agents](../projects/persistent-agents/README.md)) |
 | **A project shared by a team** | One chat a project for everyone; anyone asks for work; members who approve make rules | Designed ([team-workspaces](../projects/team-workspaces/README.md)) |
-| **Usage they can see, never capped** | Each account's windows and time to reset, cost by project and agent, a warning at 80%, a backup account at a provider's limit; stop everything at once | Designed ([usage](../projects/usage/README.md)). Today a $20 daily cap stops API-key runs ([agents.md](agents.md#usage-meters)) |
+| **Usage they can see, never capped** | Each account's windows and time to reset, cost by project and agent, a warning at 80%, a backup account at a provider's limit; stop everything at once | Designed ([usage](../projects/usage/README.md)). Today a $20 daily cap stops API-key runs ([infrastructure/harnesses.md](infrastructure/harnesses.md#usage-meters)) |
 
 What they should not notice: which machine or harness ran a thread. Those names stay in thread Details, Settings and
 the model picker, never in the chat.
@@ -49,10 +49,10 @@ the model picker, never in the chat.
 ### Once: set up
 
 1. **Run a broker** and open the setup link it prints; the first person to open it owns the workspace
-   ([run-a-broker.md](run-a-broker.md)).
+   ([infrastructure/run-a-broker.md](infrastructure/run-a-broker.md)).
 2. **Pair computers that stay on**: servers and desktops (Linux, macOS, Windows). Each runs the daemon and keeps one
    connection to the broker. A worker is where agents run day and night, so a laptop that sleeps or travels is not
-   the computer to pair ([machines.md](machines.md#which-computers-to-pair)).
+   the computer to pair ([infrastructure/workers.md](infrastructure/workers.md#which-computers-to-pair)).
 3. **Sign in each harness on its worker**, with the subscription or key the team already has. No sign-in is typed
    into the app.
 4. **Make a project**: a name, the computer its coordinator runs on, and one GitHub repository, which becomes the

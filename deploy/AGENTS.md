@@ -1,7 +1,7 @@
 # deploy
 
 The parts of the broker's stack. The stack itself is `compose.yaml` at the repo root, set by `.env` and keeping
-everything under `volumes/`; `docs/product/run-a-broker.md` explains it.
+everything under `volumes/`; `docs/product/infrastructure/run-a-broker.md` explains it.
 
 | Path | What |
 | --- | --- |
@@ -22,5 +22,5 @@ mise run clear-data    # start over: volumes/ moves to volumes/_backups/
 - One broker a database, ever. The e2e tests never use this stack: they start `e2e/compose.yaml`.
 - Pin every image to an exact version. Read OpenBao's release notes before moving its pin: seals change between
   minor versions.
-- A change to the stack ships with its page in `docs/product/run-a-broker.md`, and is started once for real with
+- A change to the stack ships with its page in `docs/product/infrastructure/run-a-broker.md`, and is started once for real with
   `mise run configure` before it is pushed (`docker compose config` proves little).

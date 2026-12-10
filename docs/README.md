@@ -2,18 +2,21 @@
 
 Zeus (code name; see `product.json`) runs coding and computer-use agents on every computer you pair, and lets you
 drive all of them from one chat per project. The pages under `product/` and `engineering/` describe the system
-**as built** on `main`. Where the design (`docs/product/interaction-contract.md`, the architecture page) says more than
+**as built** on `main`. Where the design (`docs/product/interaction-contract.md`, the infrastructure layer) says more than
 the code does, the page says so and [`gaps.md`](engineering/gaps.md) lists it.
 
-New here? Read [the product model](product/model.md) and the [overview](product/overview.md), then [architecture](product/architecture.md) and
-[security](product/security.md). To try it, go to [run-a-broker.md](product/run-a-broker.md). To change it, read
+New here? Read [the product model](product/model.md) and the [overview](product/overview.md), then
+[the agent layer](product/agents/README.md) and [the infrastructure layer](product/infrastructure/README.md). To try
+it, go to [run-a-broker.md](product/infrastructure/run-a-broker.md). To change it, read
 [development.md](engineering/development.md) and the page for the part you are changing.
 
 ## Directory map
 
 ```
 docs/
-  product/        What the system is and how it works: objects, architecture, security, apps, running a broker
+  product/        What the system is and how it works: the model, the apps and the design system
+    agents/       The agent layer: projects, agents, the coordinator, threads, approvals, how agents talk
+    infrastructure/  The infrastructure layer: broker, workers, identity, git, storage, secrets, sandboxes
   engineering/    Working in the repo: tools, structure, CI, gaps, speed, checked models
   projects/       Work in flight: each project folder is its own scratch space
     stale/        Projects that stopped moving before they finished: revived or finished from here
@@ -43,7 +46,7 @@ because `finished/` is never read as the description of the system. And those pa
 drafts for a fact they should carry themselves.
 
 A decision has no file of its own. What was decided and why is written into the page it governs (the system's in
-[architecture.md](product/architecture.md#why-it-is-built-this-way), the repo's in
+[infrastructure/README.md](product/infrastructure/README.md#why-it-is-built-this-way), the repo's in
 [development.md](engineering/development.md) and [structure.md](engineering/structure.md)), and when it changes that
 page is rewritten in the same pull request. How it was reached stays in its project, and git keeps what it said
 before.
@@ -53,17 +56,15 @@ The pre-commit hook refuses a change to an existing audit or to a finished proje
 
 ## How the system works
 
+The product has two layers, and its pages follow them ([model.md](product/model.md#two-layers)).
+
 | Page | What it covers |
 | --- | --- |
-| [model.md](product/model.md) | The product's shape: what it is for, the agent layer and the infra layer, projects, agents, the coordinator, threads, workers, how agents talk, the rules that hold everywhere |
+| [model.md](product/model.md) | The product's shape: what it is for, who it is for, the agent layer and the infrastructure layer, the objects, what reaches you, the rules that hold everywhere |
 | [users.md](product/users.md) | Who uses it, the value they get, how they use it day to day, and what is not known yet about real users |
 | [overview.md](product/overview.md) | What the system is, the objects you see (project, thread, run, machine), tenancy, what is built |
-| [architecture.md](product/architecture.md) | Components, workspaces, how a message becomes work, the relay, a project on its computer (records, standby, backup), the wire protocol, streams, delivery and storage |
-| [security.md](product/security.md) | Trust boundaries, sign-in and step-up, machine identity, the vault and leases, approvals and policy, sandboxing, threat model |
-| [coordinator.md](product/coordinator.md) | The coordinator: the machine it runs on, wakes, context pack, hosts and failover, its tools, coordinators messaging each other, project memory |
-| [threads.md](product/threads.md) | Thread and run lifecycle, questions, message actions, pull requests and changes, steps, placement, moves and checkpoints, sessions talking to each other, schedules |
-| [machines.md](product/machines.md) | Machine roles, pairing, the daemon on each machine, capability nodes, self-update |
-| [agents.md](product/agents.md) | The harness adapters (Claude Code, Codex, OpenCode, Gemini CLI, Grok Build), sign-ins on each worker and limits, model lists, computer use and its desktops, scripts |
+| [agents/](product/agents/README.md) | The agent layer: projects, agents and their sessions, the coordinator, threads, approvals and questions, how agents talk, schedules |
+| [infrastructure/](product/infrastructure/README.md) | The infrastructure layer: components and why it is built this way, the broker, the protocol, workers and the daemon, onboarding, updates, where projects run, identity, harnesses, placement, git, storage, secrets, sandboxes, desktops, security, running a broker |
 | [apps.md](product/apps.md) | Clients: the landing page, the shared Rust core, web app, desktop shell, iPhone/iPad/Mac apps, project files, live screens, push and widgets |
 | [design/](product/design/README.md) | The design system every screen follows: principles, colors and type, layout, components, interaction and states, the checklist; the mascot |
 
@@ -71,9 +72,9 @@ The pre-commit hook refuses a change to an existing audit or to a finished proje
 
 | Page | What it covers |
 | --- | --- |
-| [run-a-broker.md](product/run-a-broker.md) | Deployment and operations: build, flags, environment, first owner and more workspaces, TLS, data folder, backups, upgrades |
-| [machines.md](product/machines.md#pairing-and-installing) | Pairing a computer and installing the daemon on it |
-| [security.md](product/security.md#threat-model) | What is and is not protected today. Read it before you pair a computer you care about |
+| [infrastructure/run-a-broker.md](product/infrastructure/run-a-broker.md) | Deployment and operations: build, flags, environment, first owner and more workspaces, TLS, data folder, backups, upgrades |
+| [infrastructure/onboarding.md](product/infrastructure/onboarding.md#pairing-and-installing) | Pairing a computer and installing the daemon on it |
+| [infrastructure/security.md](product/infrastructure/security.md#threat-model) | What is and is not protected today. Read it before you pair a computer you care about |
 
 ## Working in the repo
 
