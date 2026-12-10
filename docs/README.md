@@ -56,6 +56,7 @@ The pre-commit hook refuses a change to an existing audit or to a finished proje
 | Page | What it covers |
 | --- | --- |
 | [model.md](product/model.md) | The product's shape: what it is for, the agent layer and the infra layer, projects, agents, the coordinator, threads, workers, how agents talk, the rules that hold everywhere |
+| [users.md](product/users.md) | Who uses it, the value they get, how they use it day to day, and what is not known yet about real users |
 | [overview.md](product/overview.md) | What the system is, the objects you see (project, thread, run, machine), tenancy, what is built |
 | [architecture.md](product/architecture.md) | Components, workspaces, how a message becomes work, the relay, a project on its computer (records, standby, backup), the wire protocol, streams, delivery and storage |
 | [security.md](product/security.md) | Trust boundaries, sign-in and step-up, machine identity, the vault and leases, approvals and policy, sandboxing, threat model |

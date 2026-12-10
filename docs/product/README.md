@@ -6,6 +6,7 @@ updates it in the same pull request. What is designed but not built is in [gaps.
 | Page | What it covers |
 | --- | --- |
 | [model.md](model.md) | The product's shape: what it is for, the two layers, projects, agents, the coordinator, threads, workers, how agents talk. Some sections are designed, not built |
+| [users.md](users.md) | Who uses it, the value they get, how they use it day to day, and what is not known yet about real users |
 | [overview.md](overview.md) | What the system is, the objects you see (project, thread, run, machine), tenancy, what is built |
 | [architecture.md](architecture.md) | Components, workspaces, how a message becomes work, the relay, a project on its computer, the wire protocol, streams, delivery and storage |
 | [security.md](security.md) | Trust boundaries, sign-in and step-up, machine identity, the vault and leases, approvals and policy, sandboxing, threat model |

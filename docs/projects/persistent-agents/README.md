@@ -1,6 +1,6 @@
 # Persistent agents
 
-> Status, 2026-12-10: Designing. Findings, research and the design are written and all 24 questions answered; the
+> Status, 2026-12-10: Designing. Findings, research and the design are written and all 25 questions answered; the
 > prototype waits for the owner's review; the [code audit](audit_code_2026-12-10.md) orders the work; nothing built.
 > Scope: `proto/`, `project/` (a new agents package, sessions, threads, placement, memory brief), `worker/daemon`
 > (the brief, the debrief), outside events waking an agent, the apps (agents in a project, Settings > Harnesses),
@@ -249,6 +249,7 @@ hierarchy or peers asking peers gets it by grants and by agents opening threads 
 | D22 | Who decides a fact is worth waking an agent | The agent's runbook; fixed defaults in the daemon; a person in the app | The agent's runbook | | The agent subscribes with conditions in its files; the broker only matches | Owner, 2026-12-10 |
 | D23 | Are the servers an infra agent maintains workers | Capability nodes; full workers; reached over SSH | Capability nodes, with a time-limited mode for an agent on the server | 80%: a terminal agent is the daemon's user on its computer, so D20 holds only for our own tools there | Full workers, agents may run on them; accepted that D20 holds only for actions through our tools | Owner, 2026-12-10 |
 | D24 | What an incident leaves | | | | An incident file in the repository, a message to the team, and a pull request improving the runbook | Owner, 2026-12-10 |
+| D25 | Who may reach another project | Every agent; only the coordinator | | | Only the coordinator. No other agent can find or message another project: other projects would dilute its context, and the coordinator carries across what matters | Owner, 2026-12-10 |
 
 ## Out of scope
 

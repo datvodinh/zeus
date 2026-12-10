@@ -1,4 +1,4 @@
-# Zeus interaction contract v1.55
+# Zeus interaction contract v1.57
 
 Single source of truth for the architecture page and the UI (iPhone + Mac).
 Merged from the architecture draft and the UI draft (ui-draft.md), 2026-11-23.
@@ -97,7 +97,7 @@ Seq is per stream. Stream names: `chat:<project>`, `thread:<id>`, `schedules:<pr
 
 ## 6. Screens
 
-iPhone: tabs Projects, Inbox, Library, Search. Settings is a plain list (Machines, Agents, Credentials) behind the avatar; no Notifications tab. A project opens to its coordinator chat; Threads from the toolbar. Thread detail: conversation, checklist, collapsed tools/diffs, live computer, take over, composer, Details.
+iPhone: tabs Projects, Inbox, Schedules, Machines (v1.57). Settings is a plain list (Machines, Agents, Credentials) behind the avatar; no Notifications tab. A project opens to its coordinator chat; Threads from the toolbar. Thread detail: conversation, checklist, collapsed tools/diffs, live computer, take over, composer, Details.
 
 Mac: lean sidebar of projects, each with its own icon and color (v1.22); a project's Chat, Threads, Schedules and Library are toolbar tabs, not sidebar sub-items. Then one Inbox entry for the whole workspace, then Machines (with add/pair flow), Agents, Credentials. A project opens to its chat; opening a thread swaps the main view; the inspector shows running thread cards with live screens.
 
@@ -371,3 +371,4 @@ Pull requests, what they change and merging them live in the conversation. There
 - v1.54: Stand-ins for connections (connectors project, 2026-12-07; section 1): a connection names its hosts (`CredentialSet.hosts`, `CredentialInfo.hosts`) or is plain (`plain`); a run's `Lease.connectors` carries a connection with hosts, and the run gets a stand-in for each value that its egress proxy swaps for the value only in requests to those hosts. Add Connection asks "Where it is used" or "Agents see the values".
 - v1.55: Deleting from the Inbox (Dat, 2026-12-09; section 16): `QuestionAnswer.dismiss` closes a question without an answer, on every surface, and the asker goes on by itself; a setup step is deleted by denying it. Design system 64.
 - v1.56: One environment (Dat, 2026-12-09: "remove the dev, staging, and prod environment. I don't need that kind of split"): computers, projects, credentials, schedules, rules, threads' needs and memory carry no `env`; a name kept in several environments keeps its dev copy (else staging) and each other copy gets the environment as a suffix (`STRIPE_KEY_PROD`). `Settings.agent_mode` and `Settings.inbound` replace the per-environment `env_defaults` and `env_inbound`, `Settings.network.only_listed_hosts` replaces `listed_only`, and `approve_prod_with` is gone: approving, merging and answering a confirmation ask for no passkey (a real screen still does). The short list loses production deploys; a capability write still asks every time and is never always-allowed. `Project.session_visibility` is `tree` or `project` (the default); `env` reads as `project`. The `HoldButton` component is removed.
+- v1.57: The iPhone's tabs as built (2026-12-10; section 6): Projects, Inbox, Schedules, Machines, not Library and Search.

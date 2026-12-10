@@ -2,7 +2,8 @@
 
 ## What it is
 
-You pair your computers once (Linux servers, Macs, Windows PCs). Each runs a small **daemon** that keeps one outbound
+You pair your computers once: servers and desktops that stay on (Linux, macOS, Windows), not laptops
+([machines.md](machines.md#which-computers-to-pair)). Each runs a small **daemon** that keeps one outbound
 connection to your **broker**. You talk to one **coordinator** per project in a chat. The coordinator turns what you
 ask into **threads**, and the broker's placement engine picks which computer and which agent (Claude Code, Codex,
 OpenCode, Gemini CLI, Grok Build, or the built-in computer-use agent) runs each one. You never pick a machine.
@@ -94,7 +95,8 @@ Phases P0 to P4 of the monorepo plan are implemented on `main`, with the gaps li
   tests ([performance.md](../engineering/performance.md)) and TLA+ models of the run lifecycle and event delivery
   ([formal/](../engineering/formal/README.md)).
 
-The iPhone app is the current priority. The Tauri desktop shell for Windows and Linux is a thin wrapper around the
+The iPhone app is the current priority: it is where people follow the work and answer what needs them while it
+runs, and the Mac and web apps are where they plan and read with care ([users.md](users.md#two-modes-plan-at-the-desk-run-from-the-phone)). The Tauri desktop shell for Windows and Linux is a thin wrapper around the
 web build.
 
 ## Where to go next

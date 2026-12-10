@@ -269,6 +269,13 @@ Defined in `worker/daemon/coordinator/tools.go`, executed by the broker in `coor
 
 Code: `project/chat/across.go`, `controlHost.MessageProject` in `broker/internal/server/seam_host.go`.
 
+Why: a project has one repository and keeps its state on its own computer, so work that spans repositories spans
+projects, and a project cannot read another's chat or memory. A message between coordinators is the bridge. Only
+the coordinator crosses it: no other agent or thread can list or message another project (`list_projects` and
+`message_project` are coordinator tools; sessions are found only inside the project). Other agents keep their
+context on their own project, and the coordinator carries across only what matters, in a message complete on its
+own.
+
 ```mermaid
 sequenceDiagram
   participant A as Coordinator of Alpha (its computer)

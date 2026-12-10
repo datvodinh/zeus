@@ -20,6 +20,16 @@ never changes. A machine that stops running threads keeps the coordinators it ho
 machines; turned on again it takes threads at the next placement. Its tile on Machines shows the projects it hosts
 instead of a screen.
 
+## Which computers to pair
+
+Servers and desktops that stay on. A worker's job is to give agents a place that runs 24/7: background work,
+schedules, coding tasks, anything that goes on while nobody watches, and a project's coordinator. A laptop that
+sleeps, travels or shuts down is not encouraged: while it is off its threads wait or move to another computer, a
+coordinator it hosts is away until a standby takes over, and messages wait for it to come back.
+
+Nothing stops a laptop from pairing, and a computer does not yet say whether it is a server, a desktop or a laptop,
+so the app cannot prefer the one that stays on (interaction contract, section 20).
+
 ## Pairing and installing
 
 1. In the app: Machines > Add (or onboarding). The broker returns a one-use code valid 10 minutes and the command for each

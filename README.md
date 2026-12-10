@@ -6,8 +6,8 @@
 
 **Your agents, on every computer you own, in one chat.**
 
-Pair your computers once. Ask in a chat. A coordinator decides which machine and which agent does the work,<br>
-and you follow along from your phone, your Mac or the web.
+Pair your servers and desktops once. Plan at your desk, ask in a chat. A coordinator decides which machine and<br>
+which agent does the work, and you follow along and answer from your phone.
 
 [How it works](#how-it-works) · [Screens](#screens) · [Run it](#run-it) · [Docs](docs/README.md) · [What is not built yet](docs/engineering/gaps.md)
 

@@ -1,7 +1,7 @@
 # Usage and control
 
-> Status, 2026-12-10: Designing. Why, findings, research and the design written; 13 questions answered, 2 wait for
-> the owner (D14, D15); no prototype yet; nothing built.
+> Status, 2026-12-10: Designing. Why, findings, research and the design written; all 15 questions answered; no
+> prototype yet; nothing built.
 > Scope: `proto/` (meters per account, usage records), `project/` (records, placement at a limit, pools),
 > `worker/daemon` (readings, several sign-ins of one harness), `shared/db`, the apps (Settings > Usage, a context
 > meter, notifications); contract change: yes; migration: yes (usage records, meters per account).
@@ -89,8 +89,9 @@ notes, so each switch costs some live context (D2). When nothing has room, the t
 Several accounts of one provider form a pool. A worker can hold several sign-ins of one harness, each in its own
 folder, and placement picks one per turn: **fill first** (one account until it nears its limit: 85% of a window of
 24 hours or less, 95% of a longer one) or **spread** (by room left; move only when another account has 1.25 times
-more). Gemini is never pooled: Google may suspend accounts switched automatically. Pooling people's personal
-subscriptions may be outside a provider's terms (D14).
+more). Gemini is never pooled: Google may suspend accounts switched automatically. Pools are built with the rest of
+this project, not held for a terms check (D14); pooling people's personal subscriptions may still be outside a
+provider's terms, which the team using it weighs.
 
 ### Our own limits
 
@@ -124,8 +125,8 @@ From the same brainstorm, for lasting agents ([persistent-agents](../persistent-
 | D11 | A burst of facts | Each wakes; batched in a minute; batched plus a wake limit | Batched in a minute | | Batched in a minute | Owner, 2026-12-10 |
 | D12 | Switches a person always has | Pause a project; pause an agent; stop everything; pause a worker | | | Stop everything, pause a worker, pause one agent | Owner, 2026-12-10 |
 | D13 | Estimated cost | None; from a dated price table | From a dated price table, marked as an estimate | | From a dated price table, marked as an estimate | Owner, 2026-12-10 |
-| D14 | When pools are built | With the rest; after checking each provider's terms | After the terms check, with a switch per provider | 70%: consumer plans are sold to one person; terms not checked yet | | |
-| D15 | Who gets the 80% notification | Every member; the members who use that account; owners | The members who use that account | 60%: product shape; depends on team-workspaces | | |
+| D14 | When pools are built | With the rest; after checking each provider's terms | After the terms check, with a switch per provider | 70%: consumer plans are sold to one person; terms not checked yet | With the rest of usage, not after a terms check | Owner, 2026-12-10 |
+| D15 | Who gets the 80% notification | Every member; the members who use that account; owners | The members who use that account | 60%: product shape; depends on team-workspaces | The members who use that account | Owner, 2026-12-10 |
 
 ## Out of scope
 

@@ -5,9 +5,13 @@ each screen's view model. The platform shell owns the socket, navigation, sheets
 follow `docs/product/interaction-contract.md` sections 5 and 6, the design tokens in `design/tokens.json` and the
 component contracts in `design/components.json`.
 
+People use them in two modes ([users.md](users.md#two-modes-plan-at-the-desk-run-from-the-phone)): the Mac app and
+the web app on a desktop for focus (defining a project, reading designs and diffs, deciding), and the iPhone for
+execution (following progress, answering and approving in the Inbox).
+
 | App | Code | Status |
 | --- | --- | --- |
-| iPhone and iPad | `apps/apple` (SwiftUI, Tuist), target `App`, plus `Widgets` | Current priority; TestFlight on every merge to `main` |
+| iPhone and iPad | `apps/apple` (SwiftUI, Tuist), target `App`, plus `Widgets` | Current priority, for following work and answering the Inbox while it runs; TestFlight on every merge to `main` |
 | Mac | `apps/apple`, the same `App` sources for macOS 26, with its own window in `App/Sources/App/Mac` | Being built to `mac-spec.md` v1.0 ([The Mac window](#the-mac-window)); compiled on the Mac runner and seen only in background pictures (`docs/engineering/ci.md`, The Mac app's pictures) |
 | Web | `apps/pwa/app` (Vite + React), on a web server of its own behind the broker's `/` | Full flows; also the desktop frontend |
 | Windows and Linux desktop | `apps/pwa/desktop/src-tauri` (Tauri 2) | A thin shell around the web build; paused |

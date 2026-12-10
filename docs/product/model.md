@@ -2,7 +2,7 @@
 
 The shape every other page fits into: what the product is for, the objects it is made of, the two layers they live
 on, and the rules that hold everywhere. Read it first; the other pages under `product/` describe how each part
-works.
+works, and [users.md](users.md) describes the same product from the side of the people who use it.
 
 Most of this page is built. Where it describes what is designed and not built yet, the section heading says
 **Designed**, and [gaps.md](../engineering/gaps.md#persistent-agents-2026-12-10) lists what is left. The design and
@@ -38,6 +38,9 @@ terminals on each machine and carry context between them themselves, or they pay
 They are technical. The repository is part of the product, not hidden behind it: people read and change runbooks,
 agent roles and notes as files in git, and the app shows them. A project need not be about code, but the people who
 run it can use git.
+
+They work in two modes. At a desktop they define a project, plan it and read what agents produce with care; on the
+phone they follow the work as it runs and answer what needs them ([users.md](users.md#two-modes-plan-at-the-desk-run-from-the-phone)).
 
 A workspace has one member today; a team sharing it is designed in
 [the team-workspaces project](../projects/team-workspaces/README.md) and listed in
@@ -111,7 +114,7 @@ function of what the work needs and which workers can take it ([threads.md](thre
 | Coordinator | Agent | The project's agent that talks with you; in the design, the agent holding every permission | With the project |
 | Thread | Agent | One request with a deliverable; in the design addressed to an agent, from a requester | Until its goal is met |
 | Run | Both | A thread executing on one worker: one harness process. At most one live a thread | One process |
-| Worker | Infra | A paired computer running the daemon, with a role: `computer`, `code` or `capability` | Until you remove it |
+| Worker | Infra | A paired server or desktop that stays on, running the daemon, with a role: `computer`, `code` or `capability` | Until you remove it |
 | Harness | Infra | A CLI and model an agent's run uses. Called "Agent" in Settings today | Configuration |
 | Inbox | Both | Everything that needs you, from every project | Always |
 
@@ -168,6 +171,9 @@ roles.
 
 ## Workers and placement
 
+A worker is a server or a desktop that stays on: a place where agents run 24/7, while nobody watches. A laptop that
+sleeps or travels is not the computer to pair ([machines.md](machines.md#which-computers-to-pair)).
+
 You never pick a machine. The coordinator says what a piece of work needs and which workers it prefers, and a pure
 function picks a worker that has it. In the design a **pin** also holds work to one worker when results only compare
 there; today a preference only ranks, schedules' included. Machine and harness names stay out of the
@@ -178,7 +184,8 @@ chat and thread bodies; they show in thread Details, Settings and the model pick
 Agents in a project find each other, message each other (a notice, a question that waits for an answer, a steer
 into a running turn), start threads and wait on their results, through one set of tools every harness gets
 ([threads.md](threads.md#sessions-talking-to-each-other)). Coordinators of different projects can message each
-other. In the design every message is addressed to an agent, not only to a thread.
+other, and only they can: no other agent can find or message another project, so its context stays on its own
+project ([coordinator.md](coordinator.md#coordinators-messaging-each-other)). In the design every message is addressed to an agent, not only to a thread.
 
 Whatever the pattern, the same rules hold:
 
@@ -229,5 +236,5 @@ API-key runs, and a thread at a limit waits for the reset ([agents.md](agents.md
 | Coordinator | The project's agent that talks with you | A server: it runs on one of your workers |
 | Thread | A request with a deliverable | A conversation that never ends |
 | Run | One process for one thread on one worker | Shown outside Details |
-| Worker | A paired computer | Part of a project |
+| Worker | A paired server or desktop that stays on | Part of a project, a laptop |
 | Requester | Who asked for a thread, and accepts its result (designed) | |

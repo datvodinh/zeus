@@ -1,7 +1,7 @@
 # Team workspaces
 
-> Status, 2026-12-10: Designing. Why and the first decisions written; findings from the code, the design and a
-> prototype are next; nothing built.
+> Status, 2026-12-10: Designing. Why and all 9 questions answered; findings from the code, the design and a prototype
+> are next; nothing built.
 > Scope: likely `broker/` (sign-in, members), `project/` (chat, memory rules, approvals), `proto/`, the apps;
 > contract change: yes; migration: yes (members of a workspace).
 > Plan: not written yet (stage 3, after the spec is approved).
@@ -48,12 +48,13 @@ To be written. The decisions so far:
 | --- | --- | --- | --- | --- | --- | --- |
 | D1 | How people share a project | One shared chat; shared agents with a chat each; an owner and guests; roles a project | | | One shared chat with the coordinator | Owner, 2026-12-10 |
 | D2 | Whose word makes a rule or approves | Anyone's; requests from all and rules from some; the latest word wins | Requests from all, rules from some | | Requests from all; rules and approvals from members who approve | Owner, 2026-12-10 |
-| D3 | Roles | Owner and member; owner, approver, member; per project | Owner, approver, member, on the workspace | 60%: enough for D2; per-project roles can come later | | |
-| D4 | Who is in a project | Every member of the workspace; members chosen a project | Every member, at first | 55%: simplest for three to twenty people; agencies with clients may need per project | | |
-| D5 | How someone joins | An invite link by the owner; email domain; open sign-up | An invite link, one use, by an owner | 75%: matches the setup link of today | | |
-| D6 | Who sees and adds credentials and connections | Owners only; owners and approvers; everyone | Owners and approvers add; everyone's runs use them | 60%: product shape | | |
-| D7 | Whose Inbox | One for the workspace, everyone sees all; each sees what they may answer | Each sees what they may answer; questions go to whoever asked for the work first | 60%: product shape | | |
-| D8 | Who pairs a worker | Owners only; owners and approvers; anyone | Owners only | 70%: a worker can run agents on someone's machine | | |
+| D3 | Roles | Owner and member; owner, approver, member; per project | Owner, approver, member, on the workspace | 60%: enough for D2; per-project roles can come later | Owner, approver, member, on the workspace | Owner, 2026-12-10 |
+| D4 | Who is in a project | Every member of the workspace; members chosen a project | Every member, at first | 55%: simplest for three to twenty people; agencies with clients may need per project | Every member of the workspace, at first | Owner, 2026-12-10 |
+| D5 | How someone joins | An invite link by the owner; email domain; open sign-up | An invite link, one use, by an owner | 75%: matches the setup link of today | An invite link, one use, made by an owner | Owner, 2026-12-10 |
+| D6 | Who sees and adds credentials and connections | Owners only; owners and approvers; everyone | Owners and approvers add; everyone's runs use them | 60%: product shape | Owners and approvers add; everyone's runs use them; members see names only | Owner, 2026-12-10 |
+| D7 | Whose Inbox | One for the workspace, everyone sees all; each sees what they may answer | Each sees what they may answer; questions go to whoever asked for the work first | 60%: product shape | Each sees what they may answer; a question goes first to whoever asked for the work | Owner, 2026-12-10 |
+| D8 | Who pairs a worker | Owners only; owners and approvers; anyone | Owners only | 70%: a worker can run agents on someone's machine | Owners only | Owner, 2026-12-10 |
+| D9 | May projects with different members message each other | Yes, by default; only once linked; never | Only once linked | | Projects with the same members talk freely; with different members, only once a person who is a member of both approves a link ([across-projects](../across-projects/README.md)) | Owner, 2026-12-10 |
 
 ## Out of scope
 
