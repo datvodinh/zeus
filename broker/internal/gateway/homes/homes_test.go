@@ -84,6 +84,7 @@ func TestMachineEventGoesToTheNamedComputerAndRemembersWhoAsked(t *testing.T) {
 		{"run", "r1", &pb.Event{Kind: &pb.Event_RunAssigned{RunAssigned: &pb.RunAssigned{Run: &pb.Run{Id: "r1"}}}}},
 		{"wake", "w1", &pb.Event{Kind: &pb.Event_Wake{Wake: &pb.Wake{Id: "w1"}}}},
 		{"diff", "d1", &pb.Event{Kind: &pb.Event_DiffGet{DiffGet: &pb.DiffGet{Id: "d1"}}}},
+		{"capability", "cc1", &pb.Event{Kind: &pb.Event_CapabilityRun{CapabilityRun: &pb.CapabilityRun{Call: "cc1"}}}},
 	}
 	for _, e := range events {
 		_, err := home.tun.Call(t.Context(), &pb.HostFrame{Kind: tunnel.KindMachineEvent, Machine: "worker", Body: marshal(t, e.ev)})

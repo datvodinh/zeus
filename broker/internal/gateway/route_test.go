@@ -122,6 +122,7 @@ func TestMadeByNamesWhatAComputersRequestIsAbout(t *testing.T) {
 		{"coordinator tool", &pb.Request{Params: &pb.Request_CoordTool{CoordTool: &pb.CoordToolCall{Wake: "wk_2", Project: "p_1"}}}, "wake", "wk_2"},
 		{"coordinator events", &pb.Request{Params: &pb.Request_CoordEvents{CoordEvents: &pb.CoordEvents{Wake: "wk_3"}}}, "wake", "wk_3"},
 		{"diff report", &pb.Request{Params: &pb.Request_DiffReport{DiffReport: &pb.DiffReport{Id: "df_1"}}}, "diff", "df_1"},
+		{"a node's answer", &pb.Request{Params: &pb.Request_CapabilityResult{CapabilityResult: &pb.CapabilityResult{Call: "cc_1"}}}, "capability", "cc_1"},
 		{"a run's sign-in is the control side's", &pb.Request{Params: &pb.Request_LoginReport{LoginReport: &pb.LoginReport{Run: "r_1"}}}, "", ""},
 		{"a sign-in with no run", &pb.Request{Params: &pb.Request_LoginReport{LoginReport: &pb.LoginReport{}}}, "", ""},
 		{"a coordinator turn's sign-in", &pb.Request{Params: &pb.Request_LoginReport{LoginReport: &pb.LoginReport{Run: "wk_4"}}}, "wake", "wk_4"},

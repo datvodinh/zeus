@@ -114,6 +114,8 @@ func madeBy(req *pb.Request) (kind, id string) {
 		return "wake", p.CoordEvents.GetWake()
 	case *pb.Request_DiffReport:
 		return "diff", p.DiffReport.GetId()
+	case *pb.Request_CapabilityResult:
+		return "capability", p.CapabilityResult.GetCall()
 	case *pb.Request_LoginReport:
 		// A run's sign-in is the control side's to handle, whoever holds the run; a coordinator turn's goes with it.
 		if !strings.HasPrefix(p.LoginReport.GetRun(), "wk_") {
@@ -180,6 +182,8 @@ func (r *Routed) Request(ctx context.Context, who auth.Identity, viewer desktops
 		})
 	case *pb.Request_UsageList:
 		return r.everywhere(ctx, who, viewer, req, addUsage)
+	case *pb.Request_NodeCalls:
+		return r.everywhere(ctx, who, viewer, req, addNodeCalls)
 	case *pb.Request_ScheduleList:
 		// With no project it is the Schedules tab: every project's schedules, wherever each project's records are.
 		if p.ScheduleList.GetProject() == "" {

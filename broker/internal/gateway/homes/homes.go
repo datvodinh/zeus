@@ -195,6 +195,9 @@ func (s *Service) toMachine(ctx context.Context, h *home, f *pb.HostFrame) error
 	case *pb.Event_DiffGet:
 		// The computer's answer (DiffReport) names only the question.
 		s.remember("diff", k.DiffGet.GetId(), h.d.ID)
+	case *pb.Event_CapabilityRun:
+		// The node's answer (CapabilityResult) names only the call, which waits on the computer that made it.
+		s.remember("capability", k.CapabilityRun.GetCall(), h.d.ID)
 	}
 	return d.Conn.Push(ctx, ev)
 }

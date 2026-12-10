@@ -41,8 +41,9 @@ test("capability node: a read runs on its own, a write asks, the node card and d
   app,
   broker,
 }) => {
-  const p = await broker.project("Shop");
+  // The coordinator's computer first, so the project's records and its calls are kept there, as they are for you.
   await broker.coordinator(coordinator);
+  const p = await broker.project("Shop");
   await broker.machine("dev-box", worker);
   const node = await broker.machine("orders-db", '{"rules":[]}', [], false, [], [], commands);
 

@@ -188,6 +188,33 @@ func TestTheListOfProjectsIsTheBrokersOwnEachComputersAndTheAwayOnes(t *testing.
 	}
 }
 
+func TestANodesCallsAreTheLatestOfTheBrokersAndEachComputers(t *testing.T) {
+	t.Parallel()
+	w := newWorld(t)
+	w.local.request = func(auth.Identity, desktops.Viewer, *pb.Request) (*pb.Response, bool, error) {
+		return nodeCalls(30, 10), true, nil
+	}
+	w.fl.Hold(t, "m1", &pb.Project{Id: "far", Name: "Far"})
+	f := w.computer(t, func(*pb.Request) *pb.Response { return nodeCalls(20) })
+	req := &pb.Request{Params: &pb.Request_NodeCalls{NodeCalls: &pb.NodeCalls{Machine: "m_node"}}}
+
+	res, ok, err := w.ask(t, req)
+
+	if err != nil || !ok {
+		t.Fatalf("Request: %v, %v", ok, err)
+	}
+	var at []int64
+	for _, c := range res.GetNodeCalls().GetCalls() {
+		at = append(at, c.AtMs)
+	}
+	if len(at) != 3 || at[0] != 30 || at[1] != 20 || at[2] != 10 {
+		t.Fatalf("calls at %v, want the broker's and the computer's, newest first", at)
+	}
+	if got := f.requests(); len(got) != 1 || !proto.Equal(got[0], req) {
+		t.Fatalf("the computer was asked %v, want the request as it came", got)
+	}
+}
+
 func equal(a, b []string) bool {
 	if len(a) != len(b) {
 		return false

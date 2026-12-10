@@ -81,6 +81,10 @@ func TestAListThatSpansProjectsIsTheBrokersOwnWhenNoComputerHoldsOne(t *testing.
 			&pb.Response{Result: &pb.Response_Usages{Usages: &pb.Usages{Usages: []*pb.Usage{{Login: "claude", Running: 1}}}}},
 		},
 		{
+			"a node's calls", &pb.Request{Params: &pb.Request_NodeCalls{NodeCalls: &pb.NodeCalls{Machine: "m_1"}}},
+			&pb.Response{Result: &pb.Response_NodeCalls{NodeCalls: &pb.NodeCallList{Calls: []*pb.CapabilityCallInfo{{Id: "cc_1"}}}}},
+		},
+		{
 			"every project's schedules", &pb.Request{Params: &pb.Request_ScheduleList{ScheduleList: &pb.ScheduleList{}}},
 			&pb.Response{Result: &pb.Response_Schedules{Schedules: &pb.Schedules{Schedules: []*pb.Schedule{{Id: "sc_1"}}}}},
 		},
