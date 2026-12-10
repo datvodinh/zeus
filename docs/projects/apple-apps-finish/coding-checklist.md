@@ -6,10 +6,10 @@ with its date and a note on what was done, or why its shape changed.
 ## Gates
 
 - [x] G.1 Spec approved by the owner. 2026-12-10.
-- [ ] G.2 Prototype `prototype/index.html` approved by the owner, screen by screen: Find in chat, Answer with a number,
+- [x] G.2 Prototype `prototype/index.html` approved by the owner, screen by screen: Find in chat, Answer with a number,
       Drop files on the chat, A found message, Mac Settings, Add Connection and Edit Connection, Machine hardware. The
-      iPad layout, Open in New Window and the Escape order copy the approved Mac board and need no prototype.
-- [ ] G.3 Plan and checklists approved; every question answered (D1 to D4 are).
+      iPad layout, Open in New Window and the Escape order copy the approved Mac board and need no prototype. 2026-12-10.
+- [x] G.3 Plan and checklists approved; every question answered (D1 to D4 are). 2026-12-10.
 
 ## Spikes
 

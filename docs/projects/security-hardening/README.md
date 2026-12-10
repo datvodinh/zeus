@@ -1,8 +1,7 @@
 # Security hardening
 
-> Status, 2026-12-10: Planned. Spec approved by the owner (G.1); the plan waits for approval (G.3); D1 to D4
-> answered. Nothing built. No prototype: the one visible change is a line on the pairing card, described in
-> the design.
+> Status, 2026-12-10: Planned. Spec and plan approved by the owner (G.1 to G.3); every question answered;
+> ready to build; no prototype needed. Spikes S1 to S3 run first. Nothing built.
 > Scope: broker, project side, daemon, sandbox sidecar, install scripts, web app, Apple apps, Tauri shell; contract
 > change (`Machine.fingerprint`, `Approval.fingerprint`, `RunAssigned.task_token` reserved, computer tools' `intent`,
 > `cu_action:send|buy|delete`, step-up refusals); no database migration; a one-way move of key files into OpenBao when

@@ -41,7 +41,9 @@ Spec: [README.md](README.md). State: [coding](coding-checklist.md), [tests](test
 
 P1 first: it only removes, and it clears the wire before anything is added. P2, P3 and P5 are independent of each
 other and may land in any order after P1. P4 last: it is the one change that cannot be undone for a user, it needs
-both spikes, and it needs every computer on a daemon that knows `project.delete` (the release plan).
+both spikes, and it needs every computer on a daemon that knows `project.delete` (the release plan). Its web delete
+sheet also needs [security-hardening](../security-hardening/plan.md) P1.4, the web app's step-up (the `stepped`
+helper): the web never steps up today, so P4's web part lands after it or brings that helper itself.
 
 ## Test design
 

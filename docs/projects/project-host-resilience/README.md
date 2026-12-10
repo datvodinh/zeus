@@ -1,7 +1,7 @@
 # Project host resilience
 
-> Status, 2026-12-10: Planned. The spec is approved by the owner (G.1); the prototype and the plan wait for approval (G.2, G.3); D1 to D5 are
-> answered; nothing is built.
+> Status, 2026-12-10: Planned. Spec, prototypes and plan approved by the owner (G.1 to G.3); every question answered;
+> ready to build. Nothing built.
 > Scope: broker (gateway, homes, standby, backup, workspaces), daemon (host, records), project side, shared
 > (`db`, `tunnel`), web and Apple apps (one status line); contract change: `coord_hello` removed and its field
 > reserved, `coordinator_state: moving` sent; migrations: new tables in the broker and the records, then the

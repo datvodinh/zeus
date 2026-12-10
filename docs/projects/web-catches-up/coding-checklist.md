@@ -8,7 +8,7 @@ with its date and a note on what was done, or why its shape changed.
 - [x] G.1 Spec approved by the owner. 2026-12-10.
 - [x] G.2 Prototypes: none owed. Every screen copies a built Apple screen named in the README's Design; the
       desktop's Server page copies `App/SignIn.swift:177-222`. Confirmed by the owner with G.1, 2026-12-10.
-- [ ] G.3 Plan and checklists approved; every question answered (D1 to D4, the owner, 2026-12-10).
+- [x] G.3 Plan and checklists approved; every question answered (D1 to D4, the owner, 2026-12-10). 2026-12-10.
 
 ## P1: starting work
 

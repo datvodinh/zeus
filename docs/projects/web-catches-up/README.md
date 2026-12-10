@@ -1,8 +1,7 @@
 # The web catches up
 
-> Status, 2026-12-10: Planned. Findings re-checked at `35f28ca9`: H1 and most of H2 closed by `c214d1f5` (PR 216);
-> the H2 leftover corrected (the Apple apps keep the Mascot in Project Settings, not in the row menu). Every question
-> answered by the owner on 2026-12-10. Nothing built. Spec approved (G.1); no prototype is owed; the plan waits for the owner (G.3).
+> Status, 2026-12-10: Planned. H1 and most of H2 closed by `c214d1f5` (PR 216). Spec and plan approved by
+> the owner (G.1 to G.3); every question answered; ready to build; no prototype owed. Nothing built.
 > Scope: `apps/pwa/app`, `apps/pwa/packages/ui`, `apps/pwa/packages/client`, `apps/pwa/desktop/src-tauri`; no
 > contract change (the wire already carries everything); no migration.
 > Plan: [plan.md](plan.md). State: [coding](coding-checklist.md), [tests](test-checklist.md),

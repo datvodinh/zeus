@@ -6,10 +6,10 @@ with its date and a note on what was done, or why its shape changed.
 ## Gates
 
 - [x] G.1 Spec approved by the owner. 2026-12-10.
-- [ ] G.2 Prototype `prototype/coordinator-state.html` approved: the "Moving to mac-studio" status line in the chat and
+- [x] G.2 Prototype `prototype/coordinator-state.html` approved: the "Moving to mac-studio" status line in the chat and
       on the Coordinator page, New Project's refusal when no computer can host, and a project lost with its computer
-      (D5). Drawn 2026-12-10; P4.2, P6.3 and P8.1's app work wait for the approval.
-- [ ] G.3 Plan and checklists approved; every question answered (D1 to D5).
+      (D5). Drawn 2026-12-10; P4.2, P6.3 and P8.1's app work wait for the approval. 2026-12-10.
+- [x] G.3 Plan and checklists approved; every question answered (D1 to D5). 2026-12-10.
 
 ## P1: schema versions
 

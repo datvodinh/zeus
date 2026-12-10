@@ -7,7 +7,7 @@ with its date and a note on what was done, or why its shape changed.
 
 - [x] G.1 Spec approved by the owner. 2026-12-10.
 - [x] G.2 Prototypes: none, because the project changes no screen. 2026-12-10.
-- [ ] G.3 Plan and checklists approved; every question answered.
+- [x] G.3 Plan and checklists approved; every question answered. 2026-12-10.
 
 ## P3: Linux e2e
 

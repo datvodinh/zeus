@@ -6,9 +6,9 @@ with its date and a note on what was done, or why its shape changed.
 ## Gates
 
 - [x] G.1 Spec approved by the owner (D1 to D4 answered). 2026-12-10.
-- [ ] G.2 Prototypes: none planned; the pair card gains one line of an existing style (README, design section 2).
-      The owner confirms no prototype is needed, or asks for `prototype/pair-card.html`.
-- [ ] G.3 Plan and checklists approved; every question answered.
+- [x] G.2 Prototypes: none planned; the pair card gains one line of an existing style (README, design section 2).
+      The owner confirms no prototype is needed, or asks for `prototype/pair-card.html`. 2026-12-10.
+- [x] G.3 Plan and checklists approved; every question answered. 2026-12-10.
 
 ## P1: the whole pass
 

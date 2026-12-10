@@ -6,11 +6,11 @@ with its date and a note on what was done, or why its shape changed.
 ## Gates
 
 - [x] G.1 Spec approved by the owner (README: findings, design, questions D1 to D11 answered). 2026-12-10.
-- [ ] G.2a Prototype `prototype/index.html`, Settings > Network, approved by the owner.
-- [ ] G.2b Prototype `prototype/index.html`, a credential's page without "Ask each time", approved by the owner.
-- [ ] G.2c Prototype `prototype/index.html`, Archived projects, approved by the owner.
-- [ ] G.2d Prototype `prototype/index.html`, deleting a project with its step-up, approved by the owner.
-- [ ] G.3 Plan and checklists approved by the owner; every question answered.
+- [x] G.2a Prototype `prototype/index.html`, Settings > Network, approved by the owner. 2026-12-10.
+- [x] G.2b Prototype `prototype/index.html`, a credential's page without "Ask each time", approved by the owner. 2026-12-10.
+- [x] G.2c Prototype `prototype/index.html`, Archived projects, approved by the owner. 2026-12-10.
+- [x] G.2d Prototype `prototype/index.html`, deleting a project with its step-up, approved by the owner. 2026-12-10.
+- [x] G.3 Plan and checklists approved by the owner; every question answered. 2026-12-10.
 
 ## P1: removals and contract truths (v1.61)
 
