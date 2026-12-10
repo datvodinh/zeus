@@ -20,6 +20,8 @@ final class ChatGestureTests: ShotCase {
         drag(0.3, 0.85)
         see(el("composer"))
         see(el("scroll-to-bottom"), 10)
+        XCTAssertGreaterThan(el("scroll-to-bottom").frame.midX, app.frame.width * 0.75, "the button sits at the right edge")
+        XCTAssertEqual(el("scroll-to-bottom").frame.width, 44, accuracy: 1)
         tap("scroll-to-bottom")
         gone(el("scroll-to-bottom"), 10)
 
