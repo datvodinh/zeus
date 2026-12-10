@@ -69,7 +69,7 @@ func TestFirstRunReport(t *testing.T) {
 	for _, want := range []string{
 		"1 of 6", "✓ Stack up", "→ Claim the broker", b.URL + "/#setup=" + b.SetupToken(),
 		"· Add a passkey", "· Pair a computer", "· Add the GitHub App", "· Create a project",
-		"No daemon downloads", "Mail: not set", "mail-outbox.jsonl",
+		"No daemon downloads", "Mail: not set, so email sign-in is off",
 	} {
 		if !strings.Contains(out, want) {
 			t.Fatalf("fresh broker: %q missing from\n%s", want, out)

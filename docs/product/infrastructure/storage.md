@@ -57,7 +57,8 @@ setup token of the first workspace and the mail outbox are the broker's:
 | `vault.key` | 32-byte AES-256-GCM key that seals every credential in Postgres. Not there when the keys are in OpenBao (`-bao`) | Critical: with a database dump it opens every secret |
 | `blobs/blob.key`, `blobs/` | Key for per-project sealing, and the sealed blobs (checkpoints, covers, project files). With a bucket (`-s3`) the sealed blobs are there and only the key is here | Critical for checkpoint and project file contents |
 | `owner-setup-token` | Claims the workspace while no owner exists | Critical until the owner exists |
-| `mail-outbox.jsonl` | Sign-in codes when no SMTP is configured | High while codes are fresh |
+| `mail-outbox.jsonl` | Sign-in codes, only with `BROKER_MAIL_OUTBOX=1` and no SMTP | High while codes are fresh |
+| `owner-recovery` | The SHA-256 and expiry of the last `owner-link` token | Low: a hash, 10 minutes |
 
 Three of these can live outside the data folder ([run-a-broker.md](run-a-broker.md#openbao)):
 

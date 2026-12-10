@@ -82,7 +82,9 @@ self-update, build them with the version and release key and sign the folder ([u
 
 Optional features read the environment only:
 
-- Email codes: `BROKER_SMTP_URL`, `BROKER_MAIL_FROM`. Without SMTP, codes go to `<data>/mail-outbox.jsonl`.
+- Email codes: `BROKER_SMTP_URL`, `BROKER_MAIL_FROM`. Without SMTP there is no email sign-in, and people sign in with
+  passkeys (and GitHub or Apple when set). `-mail-outbox` (`BROKER_MAIL_OUTBOX=1`) turns email on with no mail
+  server: codes are written to `<data>/mail-outbox.jsonl` for whoever reads the data folder.
 - GitHub sign-in and the GitHub App: `BROKER_GITHUB_CLIENT_ID`, `BROKER_GITHUB_CLIENT_SECRET`, `BROKER_GITHUB_APP_ID`,
   `BROKER_GITHUB_APP_KEY_FILE` (and `BROKER_GITHUB_WEB_URL`, `BROKER_GITHUB_API_URL` for GitHub Enterprise or tests).
   The App needs Contents and Pull requests (read and write), Administration (write) to make a repository in an
@@ -187,8 +189,14 @@ there is nothing to start here: pair a machine ([workers.md](workers.md)) that h
 
 With no owner yet, the broker logs a setup link (`<public-url>/#setup=…`), and `broker -cmd setup-link` (`mise run
 setup-link` in the stack) prints it again from the data folder. Opening it claims the workspace. Anyone who
-can read the log or the data folder can claim it, so keep both private and never share the link. Register a passkey
-right after: until you have one, turning on a real screen needs no step-up.
+can read the log or the data folder can claim it, so keep both private and never share the link. The link's Welcome
+leads with Create a Passkey, which claims the broker with no email; claim another way and the app asks for a
+passkey next: until you have one, turning on a real screen needs no step-up.
+
+Lost the passkey? `broker -cmd owner-link` (`mise run owner-link`) prints `<public-url>/#recover=…` once the broker
+has an owner: open it within 10 minutes to add a new passkey for the owner and sign in. It works once, each run
+replaces the last, and only its hash is kept (`<data>/owner-recovery`). Like the setup link it needs the server, so
+only whoever runs the broker can make one.
 
 ## TLS and reaching it from phones
 
@@ -397,8 +405,10 @@ Settings in `.env`:
   one) before the first `configure`, which then leaves SeaweedFS out of `COMPOSE_PROFILES`. Later, stop the stack
   and copy the bucket over yourself: the broker moves blobs from disk to a bucket, not from one bucket to another.
 - **Mail.** `mise run configure --smtp [--mail-from <address>]` asks for the SMTP URL without showing it (or reads
-  `SMTP_URL`), puts `BROKER_SMTP_URL` and `BROKER_MAIL_FROM` into OpenBao and restarts the broker. Until mail is set,
-  sign-in codes are written to `volumes/broker/data/mail-outbox.jsonl`, and doctor says so.
+  `SMTP_URL`), puts `BROKER_SMTP_URL` and `BROKER_MAIL_FROM` into OpenBao and restarts the broker. Until mail is set
+  there is no email sign-in, and doctor says so; a lost passkey comes back with `mise run owner-link`.
+  `BROKER_MAIL_OUTBOX=1` in `.env` turns email on without mail, writing the codes to
+  `volumes/broker/data/mail-outbox.jsonl`.
 - **The GitHub App.** `mise run configure --github-app [--org <organization>] [--app-name <name>]` makes the
   broker's own App with GitHub's manifest flow. The broker prints a link that works once, for 10 minutes; open it in
   a browser signed in to GitHub and press Create on GitHub's page. GitHub sends the browser back to the broker

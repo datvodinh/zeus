@@ -307,7 +307,10 @@ latest message (`project.list {archived: true}` lists the archived ones), and th
 - **First run** (`features/onboarding`): a broker with no owner, opened from its setup link (`#setup=`, kept in
   `sessionStorage`), shows Welcome (`WelcomeScreen.tsx`): what the product is, Create a Passkey first, which claims
   the broker and then shows the 8 recovery codes once (`RecoveryCodes.tsx`), then Continue with Email and GitHub or
-  Apple when the broker offers them. A browser with no WebAuthn leads with email and says why. Opened without the
+  Apple when the broker offers them. A broker with no mail (`providers.email` false) shows no email on Welcome or Sign
+  In. A browser with no WebAuthn leads with email and says why, or, with no email, says to open the page in a browser
+  that offers to keep the passkey on a phone with a QR code. `#recover=` (the link `mise run owner-link` prints) opens
+  Add a New Passkey (`RecoverScreen.tsx`), which adds a passkey for the owner and signs in. Opened without the
   link, `NoOwnerScreen.tsx` says "This Broker Has No Owner Yet", shows `mise run setup-link` with Copy, and offers
   no sign-in. On a broker with an owner, Sign In offers Sign In with Passkey above the other ways. After sign-in, an
   owner with no passkey and no recovery codes meets Add a Passkey (`AddPasskeyStep.tsx`) before Connect: Add Passkey,
@@ -357,10 +360,11 @@ Structure, look and navigation are in `apps/apple/README.md`. How they talk to t
   (`/v1/auth/native/handback`).
 - **First run:** the same screens as the web (`App/Welcome.swift`, `Features/Onboarding/AddPasskeyScreen.swift`):
   Welcome with the setup link leads with Create a Passkey (a native registration with the token, then the recovery
-  codes), Continue with Email below; without the link, "This Broker Has No Owner Yet" and the command; Add a Passkey
+  codes), Continue with Email below (Other Ways to Sign In on a broker with no mail, nothing when there is no other
+  way); Sign In hides email on a broker with no mail; without the link, "This Broker Has No Owner Yet" and the command; Add a Passkey
   with Not on This Device before Connect; "Step N of 5" over each onboarding page (`OnboardingStep.swift`). The
   passkey claim runs natively only, so on a broker whose host has no verified association it fails and the owner
-  claims with email instead. The Mac has no onboarding yet.
+  claims with email instead. The owner link (`#recover=`) is web only. The Mac has no onboarding yet.
 - **Confirming (step-up):** Face ID with this device's key first (`Services/DeviceKey.swift`): a Secure Enclave key
   per broker host, enrolled for the session right after sign-in, signing the broker's challenge. No browser sheet and
   no associated domain, so it works on a tailnet broker and on a phone that holds no passkey. A passkey is the

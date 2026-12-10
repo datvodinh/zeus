@@ -18,11 +18,23 @@ Code: `broker/pkg/auth`.
   owner's first passkey with the token (`register/begin` with `setupToken`) and needs no email code; email, GitHub
   and Apple stay below it. Without the token, or once the workspace has an owner, the registration is refused
   ("the setup token is wrong", "this workspace already has an owner"). Opened without the link, a broker with no
-  owner says so and shows no sign-in field: there is nothing to sign in to until its owner claims it.
+  owner says so and shows no sign-in field: there is nothing to sign in to until its owner claims it. On a broker
+  with no mail the passkey, GitHub and Apple are the only ways to claim.
 - **First factor:** email code (six digits, 10 minutes, sent only to the owner's address; the endpoint answers the
   same either way), GitHub OAuth, or Sign in with Apple (id_token checked against Apple's keys). Each is on only when
-  configured (`BROKER_SMTP_URL`, `BROKER_GITHUB_CLIENT_*`, `BROKER_APPLE_*`). Without SMTP, codes go to
-  `<data>/mail-outbox.jsonl` (0600).
+  configured (`BROKER_SMTP_URL`, `BROKER_GITHUB_CLIENT_*`, `BROKER_APPLE_*`). Email is on only with mail: SMTP, or
+  `-mail-outbox` (`BROKER_MAIL_OUTBOX=1`), which writes the codes to `<data>/mail-outbox.jsonl` (0600) for whoever
+  reads the data folder. Without either, `/v1/auth/state` says `providers.email: false`, the email endpoints answer
+  404 before anything is read or written, and the apps show no email field: most brokers have no mail server, and a
+  code the owner has to fetch from a file on the server is no easier than a passkey.
+- **A lost passkey: the owner link.** On the server, `mise run owner-link` (`broker -cmd owner-link`) prints
+  `<public-url>/#recover=<token>`, once the first workspace has an owner (before that it points at `setup-link`). The
+  token is random, one use and 10 minutes; `<data>/owner-recovery` (0600) holds only its SHA-256 and expiry, and
+  each run replaces it. Opened in the web app, Add a New Passkey registers a passkey for the existing owner
+  (`register/begin` with `recoverToken`): the token is spent when the passkey is made, and the session is a full
+  one. A wrong, used, replaced or expired token is refused, and no second person is ever made. The trust is the setup
+  link's: whoever can run commands on the server controls the broker already. Recovery codes stay the way back
+  after a GitHub or Apple sign-in.
 - **Second factor: passkey** (WebAuthn, relying party = the public URL's host). Once the owner has a passkey, a first
   factor only opens a *partial* session (10 minutes) that the passkey step completes. The first passkey comes with
   8 one-time recovery codes (stored hashed). An owner who claimed another way meets Add a Passkey as the first step

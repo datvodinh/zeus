@@ -2,7 +2,7 @@ import { type AuthState, emailFinish, emailStart, oauthURL, passkeySignIn } from
 import { Icon } from "@app/ui";
 import { useState } from "react";
 import { Onb } from "./Onb.tsx";
-import { canPasskey } from "./WelcomeScreen.tsx";
+import { canPasskey, noPasskeyHere } from "./WelcomeScreen.tsx";
 
 export function SignInScreen({
   auth,
@@ -72,15 +72,17 @@ export function SignInScreen({
               Sign In
             </button>
           ) : (
-            <button
-              type="button"
-              className="mbtn lg"
-              disabled={busy || !email.includes("@")}
-              onClick={start}
-              data-testid="email-start"
-            >
-              Continue with Email
-            </button>
+            auth.providers.email && (
+              <button
+                type="button"
+                className="mbtn lg"
+                disabled={busy || !email.includes("@")}
+                onClick={start}
+                data-testid="email-start"
+              >
+                Continue with Email
+              </button>
+            )
           )}
         </>
       }
@@ -121,7 +123,7 @@ export function SignInScreen({
             Continue with GitHub
           </a>
         )}
-        {!sent ? (
+        {sent ? null : auth.providers.email ? (
           <input
             type="email"
             aria-label="Email address"
@@ -133,6 +135,9 @@ export function SignInScreen({
             data-testid="email"
           />
         ) : (
+          !canPasskey() && <p className="l2">{noPasskeyHere}</p>
+        )}
+        {sent && (
           <>
             <span className="l2" style={{ textAlign: "center" }}>
               {email}

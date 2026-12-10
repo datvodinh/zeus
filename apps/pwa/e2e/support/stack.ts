@@ -61,6 +61,8 @@ export class Broker {
       livekit?: boolean;
       livekitDown?: boolean;
       codeHost?: boolean;
+      /** A broker with no mail server: no email sign-in. */
+      noMail?: boolean;
       args?: string[];
     } = {},
   ) {
@@ -85,6 +87,11 @@ export class Broker {
       await new Promise((r) => setTimeout(r, 100));
     }
     throw new Error(`no code mailed to ${to}`);
+  }
+
+  /** Runs `broker -cmd owner-link` as the operator does, and returns the link it printed. */
+  async ownerLink(): Promise<string> {
+    return (await call<{ link: string }>(`/broker/${this.id}/owner-link`)).link;
   }
 
   /** Signs the owner up with a software passkey and puts the session cookie in the browser. */
@@ -298,6 +305,7 @@ type Fixtures = {
     livekit?: boolean;
     livekitDown?: boolean;
     codeHost?: boolean;
+    noMail?: boolean;
     args?: string[];
   }) => Promise<Broker>;
 };

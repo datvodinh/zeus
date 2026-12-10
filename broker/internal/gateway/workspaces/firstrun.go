@@ -63,7 +63,7 @@ func FirstRun(ctx context.Context, cfg server.Config) (string, error) {
 	r := firstRun{
 		started: row.StartedAt.Time, passkeys: row.Passkeys, pairedName: row.PairedName,
 		downloads: downloads(cfg.DownloadDir), downloadDir: cfg.DownloadDir, mail: mailHost(cfg.SMTPURL),
-		githubApp: cfg.GitHubAppID != "",
+		outbox: cfg.MailOutbox, githubApp: cfg.GitHubAppID != "",
 	}
 	if row.ClaimedAt.Valid {
 		r.claimed = row.ClaimedAt.Time
@@ -130,7 +130,7 @@ type firstRun struct {
 	pairedName, setupLink             string
 	downloads                         []string
 	downloadDir, mail                 string
-	githubApp                         bool
+	githubApp, outbox                 bool
 }
 
 type step struct {
@@ -150,11 +150,14 @@ func (r *firstRun) render() string {
 	default:
 		b.WriteString("  ! No daemon downloads: computers cannot install the daemon. Build them: mise run downloads\n")
 	}
-	if r.mail != "" {
+	switch {
+	case r.mail != "":
 		fmt.Fprintf(&b, "  ✓ Mail via %s\n", r.mail)
-	} else {
-		b.WriteString("  ! Mail: not set. Sign-in codes are written to mail-outbox.jsonl in the broker's data folder\n")
-		b.WriteString("      (volumes/broker/data in the stack). Set it: mise run configure --smtp <url>\n")
+	case r.outbox:
+		b.WriteString("  ! Mail: not set; sign-in codes go to mail-outbox.jsonl in the data folder (BROKER_MAIL_OUTBOX)\n")
+	default:
+		b.WriteString("  · Mail: not set, so email sign-in is off; people sign in with passkeys.\n")
+		b.WriteString("      Turn it on: mise run configure --smtp\n")
 	}
 	if r.githubApp {
 		b.WriteString("  ✓ GitHub App\n")

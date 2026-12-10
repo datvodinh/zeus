@@ -69,6 +69,9 @@ type Options struct {
 	// NoGitHubApp runs the broker with no GitHub App. Otherwise it gets the stand-in GitHub's App (Broker.GitHub)
 	// unless Env names an App of its own: a project needs a repository the App reaches.
 	NoGitHubApp bool
+	// NoMailOutbox runs the broker as a stack with no mail server does: no email sign-in. Otherwise sign-in codes go
+	// to the outbox file MailCode reads (BROKER_MAIL_OUTBOX=1).
+	NoMailOutbox bool
 }
 
 // StartBroker runs a broker.
@@ -100,14 +103,17 @@ func StartBroker(t testing.TB, o Options) *Broker {
 		b.extra = append(b.extra, "-editor-url", b.EditorURL)
 	}
 	b.extra = append(b.extra, o.Args...)
-	b.env = o.Env
+	b.env = slices.Clone(o.Env)
+	if !o.NoMailOutbox {
+		b.env = append([]string{"BROKER_MAIL_OUTBOX=1"}, b.env...)
+	}
 	// A test that brings its own GitHub (an App, or the sign-in server) keeps it: one GitHub a broker.
 	ownGitHub := slices.ContainsFunc(o.Env, func(e string) bool {
 		return strings.HasPrefix(e, "BROKER_GITHUB_APP_ID=") || strings.HasPrefix(e, "BROKER_GITHUB_API_URL=") || strings.HasPrefix(e, "BROKER_GITHUB_WEB_URL=")
 	})
 	if !o.NoGitHubApp && !ownGitHub {
 		b.GitHub = codehost.Start(t, RepoOwner, "web")
-		b.env = append(slices.Clone(o.Env), b.GitHub.Env()...)
+		b.env = append(b.env, b.GitHub.Env()...)
 	}
 	if !o.NoAPICheck {
 		b.env = append(b.apiCheckEnv(t), b.env...)

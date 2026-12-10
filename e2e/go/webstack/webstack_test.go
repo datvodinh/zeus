@@ -113,6 +113,7 @@ func (ws *webStack) routes() http.Handler {
 	ws.codeHostRoutes(mux)
 	ws.offRoute(mux)
 	ws.oldProjectRoute(mux)
+	ws.ownerLinkRoute(mux)
 	mux.HandleFunc("POST /stop", func(w http.ResponseWriter, _ *http.Request) {
 		ws.once.Do(func() { close(ws.done) })
 		reply(w, map[string]bool{"ok": true}, nil)
@@ -136,6 +137,7 @@ func (ws *webStack) routes() http.Handler {
 			CodeHost    bool     `json:"codeHost"`
 			LiveKit     bool     `json:"livekit"`
 			LiveKitDown bool     `json:"livekitDown"`
+			NoMail      bool     `json:"noMail"`
 			Args        []string `json:"args"`
 		}
 		_ = json.NewDecoder(r.Body).Decode(&in)
@@ -166,7 +168,9 @@ func (ws *webStack) routes() http.Handler {
 						"BROKER_LIVEKIT_API_SECRET=e2e-livekit-secret-0123456789abcdef0123456789")
 				}
 				args := append([]string{"-schedule-jitter", "0s", "-schedule-retry", "1s"}, in.Args...)
-				wb.b = stack.StartBroker(st, stack.Options{WebURL: ws.web, Env: env, Args: args, MoveAfter: 30 * time.Second, Editor: true})
+				wb.b = stack.StartBroker(st, stack.Options{
+					WebURL: ws.web, Env: env, Args: args, MoveAfter: 30 * time.Second, Editor: true, NoMailOutbox: in.NoMail,
+				})
 				ready <- nil
 				select {
 				case <-wb.stop:

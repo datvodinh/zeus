@@ -55,6 +55,8 @@ type ceremony struct {
 	name      string
 	expires   time.Time
 	stepUp    bool
+	// recover is the owner-link token a new passkey for the owner spends when it is made.
+	recover string
 }
 
 // Config for the relying party.
@@ -62,11 +64,14 @@ type Config struct {
 	RPID    string
 	Origins []string
 	// Claim is the workspace a setup link's token claims: one that nobody signs in to yet.
-	Claim  func(ctx context.Context, token string) (workspace string, ok bool)
-	Secure bool
+	Claim func(ctx context.Context, token string) (workspace string, ok bool)
+	// Recover is the owner an owner-link token (`broker -cmd owner-link`) lets add a passkey; use spends the token.
+	Recover func(ctx context.Context, token string, use bool) (userID string, ok bool)
+	Secure  bool
 	// PublicURL is the app origin, for OAuth redirects.
 	PublicURL string
-	// Mail sends sign-in codes. Nil writes them to MailOutbox (a 0600 file the operator reads).
+	// Mail sends sign-in codes. Nil writes them to MailOutbox (a 0600 file the operator reads); with neither,
+	// email sign-in is off.
 	Mail       func(to, subject, body string) error
 	MailOutbox string
 	GitHub     GitHubConfig
@@ -213,7 +218,7 @@ func (a *Auth) state(w http.ResponseWriter, r *http.Request) {
 	id, ok := a.Check(r)
 	out := map[string]any{
 		"setup": n == 0, "signedIn": ok, "name": id.Name,
-		"providers": map[string]bool{"email": true, "github": a.cfg.GitHub.ClientID != "", "apple": a.cfg.Apple.ClientID != ""},
+		"providers": map[string]bool{"email": a.emailOn(), "github": a.cfg.GitHub.ClientID != "", "apple": a.cfg.Apple.ClientID != ""},
 	}
 	if uid, _, pending := a.partial(r); pending {
 		out["needPasskey"] = true
@@ -235,8 +240,9 @@ func (a *Auth) state(w http.ResponseWriter, r *http.Request) {
 }
 
 type registerReq struct {
-	Name       string `json:"name"`
-	SetupToken string `json:"setupToken"`
+	Name         string `json:"name"`
+	SetupToken   string `json:"setupToken"`
+	RecoverToken string `json:"recoverToken"`
 }
 
 // registerBegin creates the owner (first run, with the setup token) or adds a passkey for the signed-in owner.
@@ -245,13 +251,18 @@ func (a *Auth) registerBegin(w http.ResponseWriter, r *http.Request) {
 	_ = json.NewDecoder(r.Body).Decode(&req)
 	ctx := r.Context()
 	var u *user
-	var workspace string
+	var workspace, recoverTok string
 	if id, ok := a.Check(r); ok {
 		var err error
 		if u, err = a.loadUser(ctx, id.UserID); err != nil {
 			httpErr(w, err)
 			return
 		}
+	} else if req.RecoverToken != "" {
+		if u = a.recoverBegin(w, r, req.RecoverToken); u == nil {
+			return
+		}
+		recoverTok = req.RecoverToken
 	} else {
 		var ok bool
 		if workspace, ok = a.claim(ctx, req.SetupToken); !ok {
@@ -273,7 +284,7 @@ func (a *Auth) registerBegin(w http.ResponseWriter, r *http.Request) {
 		httpErr(w, err)
 		return
 	}
-	cid := a.save(ceremony{data: *data, userID: u.id, name: u.name, workspace: workspace})
+	cid := a.save(ceremony{data: *data, userID: u.id, name: u.name, workspace: workspace, recover: recoverTok})
 	a.ceremonyCookie(w, cid)
 	writeJSON(w, opts)
 }
@@ -298,6 +309,10 @@ func (a *Auth) registerFinish(w http.ResponseWriter, r *http.Request) {
 	cred, err := a.wa.FinishRegistration(u, c.data, r)
 	if err != nil {
 		http.Error(w, "passkey not accepted: "+err.Error(), http.StatusBadRequest)
+		return
+	}
+	if !isNew && c.recover != "" && !a.recoverUse(ctx, c) {
+		http.Error(w, ownerLinkRefused, http.StatusForbidden)
 		return
 	}
 	var codes []string

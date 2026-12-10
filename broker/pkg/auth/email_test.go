@@ -213,7 +213,7 @@ func TestEmailStartFailsWhenTheCodeCannotBeStored(t *testing.T) {
 
 func TestEmailFinishRefusesWhenNoCodeIsWaiting(t *testing.T) {
 	t.Parallel()
-	_, h := newDownAuth(t, nil)
+	_, h := newDownAuth(t, func(c *Config) { c.MailOutbox = filepath.Join(t.TempDir(), "outbox") })
 	for name, body := range map[string]any{
 		"no body":   nil,
 		"malformed": `{"email":`,

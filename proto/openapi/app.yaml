@@ -239,7 +239,7 @@ paths:
     post:
       operationId: registerBegin
       tags: [auth]
-      summary: Start making a passkey, for the first owner (with the setup token) or the signed-in owner
+      summary: Start making a passkey, for the first owner (with the setup token), the signed-in owner, or the owner who lost theirs (with an owner-link token)
       requestBody:
         content:
           application/json:
@@ -250,6 +250,9 @@ paths:
                   type: string
                 setupToken:
                   type: string
+                recoverToken:
+                  type: string
+                  description: The one-use token of a link from `broker -cmd owner-link`; finishing the passkey spends it
       responses:
         "200":
           description: The options for navigator.credentials.create; a ceremony cookie is set
@@ -387,7 +390,7 @@ paths:
     post:
       operationId: emailStart
       tags: [auth]
-      summary: Mail a six-digit code to the owner's address, or to a new owner's with the setup token
+      summary: Mail a six-digit code to the owner's address, or to a new owner's with the setup token; 404 when the broker has no mail
       requestBody:
         required: true
         content:
@@ -411,7 +414,7 @@ paths:
     post:
       operationId: emailFinish
       tags: [auth]
-      summary: Sign in with the mailed code
+      summary: Sign in with the mailed code; 404 when the broker has no mail
       requestBody:
         required: true
         content:

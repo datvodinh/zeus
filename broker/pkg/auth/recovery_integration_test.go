@@ -3,6 +3,7 @@
 package auth
 
 import (
+	"context"
 	"net/http"
 	"testing"
 )
@@ -52,4 +53,36 @@ func TestAnOwnerWithAPasskeyIsRefusedMoreRecoveryCodes(t *testing.T) {
 	if n := l.count(t, "SELECT count(*) FROM recovery_codes"); n != 8 {
 		t.Fatalf("recovery codes stored = %d", n)
 	}
+}
+
+func TestAnOwnerLinkAddsAPasskeyToTheOwnerOnceWithAFullSession(t *testing.T) {
+	t.Parallel()
+	var spent bool
+	var owner string
+	l := newLive(t, func(c *Config) {
+		c.Recover = func(_ context.Context, token string, use bool) (string, bool) {
+			if token != "link-token" || spent {
+				return "", false
+			}
+			spent = spent || use
+			return owner, true
+		}
+	})
+	_, session0, _ := l.owner(t)
+	id0, _ := l.identity(t, session0)
+	owner = id0.UserID
+
+	reg := l.register(t, newPasskey(t), registerReq{RecoverToken: "link-token"})
+	wantStatus(t, reg, http.StatusOK)
+	session := setCookie(t, reg, CookieName)
+	if id, ok := l.identity(t, session); !ok || id.UserID != owner {
+		t.Fatalf("identity = %+v, %v", id, ok)
+	}
+	if n := l.count(t, "SELECT count(*) FROM users"); n != 1 {
+		t.Fatalf("users = %d", n)
+	}
+	if n := l.count(t, "SELECT count(*) FROM passkeys WHERE user_id = $1", owner); n != 2 {
+		t.Fatalf("passkeys = %d", n)
+	}
+	wantStatus(t, call(t, l.h, http.MethodPost, "/v1/auth/register/begin", registerReq{RecoverToken: "link-token"}), http.StatusForbidden)
 }

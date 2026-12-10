@@ -82,6 +82,13 @@ describe("signed out", () => {
     expect(openClient).not.toHaveBeenCalled();
   });
 
+  test("an owner link from the server opens Add a New Passkey, and the token is kept for the session", async () => {
+    start({ auth: { signedIn: false }, path: "/#recover=link-1" });
+    expect(await screen.findByTestId("recover")).toBeTruthy();
+    expect(location.hash).toBe("");
+    expect(sessionStorage.getItem("recover")).toBe("link-1");
+  });
+
   test("a server that is set up goes straight to sign-in, with no Back", async () => {
     start({ auth: { signedIn: false } });
     expect(await screen.findByTestId("signin")).toBeTruthy();

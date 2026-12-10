@@ -31,8 +31,23 @@ func validEmail(e string) bool {
 	return at > 0 && at < len(e)-3 && strings.Contains(e[at:], ".") && !strings.ContainsAny(e, " \t\r\n<>")
 }
 
+// emailOn says whether codes can reach anyone: through SMTP, or the outbox file the operator turned on.
+func (a *Auth) emailOn() bool { return a.cfg.Mail != nil || a.cfg.MailOutbox != "" }
+
+// emailOff refuses an email sign-in on a broker with no mail, before anything is read or written.
+func (a *Auth) emailOff(w http.ResponseWriter) bool {
+	if a.emailOn() {
+		return false
+	}
+	http.Error(w, "email sign-in is not set up on this broker: sign in with your passkey", http.StatusNotFound)
+	return true
+}
+
 // emailStart sends a six-digit code. It answers the same whether or not the address belongs to the owner.
 func (a *Auth) emailStart(w http.ResponseWriter, r *http.Request) {
+	if a.emailOff(w) {
+		return
+	}
 	var req emailReq
 	_ = json.NewDecoder(r.Body).Decode(&req)
 	email := strings.ToLower(strings.TrimSpace(req.Email))
@@ -91,6 +106,9 @@ func (a *Auth) mail(to, subject, body string) error {
 }
 
 func (a *Auth) emailFinish(w http.ResponseWriter, r *http.Request) {
+	if a.emailOff(w) {
+		return
+	}
 	var req emailReq
 	_ = json.NewDecoder(r.Body).Decode(&req)
 	ctx := r.Context()

@@ -79,6 +79,7 @@ func main() {
 	// Sign-in providers switch on when configured. Secrets come from the environment only.
 	cfg.SMTPURL = os.Getenv("BROKER_SMTP_URL")
 	cfg.MailFrom = env("BROKER_MAIL_FROM", "")
+	flag.BoolVar(&cfg.MailOutbox, "mail-outbox", os.Getenv("BROKER_MAIL_OUTBOX") == "1", "without SMTP, turn email sign-in on and write its codes to mail-outbox.jsonl in the data folder; without either, email sign-in is off")
 	cfg.GitHubClientID = os.Getenv("BROKER_GITHUB_CLIENT_ID")
 	cfg.GitHubClientSecret = os.Getenv("BROKER_GITHUB_CLIENT_SECRET")
 	cfg.GitHubWebURL = os.Getenv("BROKER_GITHUB_WEB_URL")
@@ -103,7 +104,7 @@ func main() {
 	cfg.APNsTeamID = os.Getenv("BROKER_APNS_TEAM_ID")
 	cfg.APNsURL = os.Getenv("BROKER_APNS_URL")
 	version := flag.Bool("version", false, "print the version")
-	command := flag.String("cmd", "", "run one operator command (setup-link, firstrun, github-app) and exit; a broker that does not know this flag exits too")
+	command := flag.String("cmd", "", "run one operator command (setup-link, owner-link, firstrun, github-app) and exit; a broker that does not know this flag exits too")
 	ghOrg := flag.String("github-org", "", "with -cmd github-app: the organization the App is made in (your own account when empty)")
 	ghName := flag.String("github-app-name", "", "with -cmd github-app: the App's name (GitHub's page lets you change it)")
 	flag.Parse()
@@ -138,11 +139,15 @@ func main() {
 	if *command != "" {
 		cmd = *command
 	}
-	if cmd == "setup-link" || cmd == "firstrun" {
-		// The operator's first run: the claim link again, and how far the first run got (doctor prints it).
+	if cmd == "setup-link" || cmd == "owner-link" || cmd == "firstrun" {
+		// The operator's first run: the claim link again, how far the first run got (doctor prints it), and a link
+		// that lets the owner add a new passkey.
 		run := workspaces.FirstRun
-		if cmd == "setup-link" {
+		switch cmd {
+		case "setup-link":
 			run = workspaces.SetupLink
+		case "owner-link":
+			run = workspaces.OwnerLink
 		}
 		out, err := run(ctx, cfg)
 		stop()
@@ -183,7 +188,7 @@ func main() {
 		if name == "" {
 			name = strings.Join(flag.Args(), " ")
 		}
-		fmt.Fprintf(os.Stderr, "broker: unknown command %q (health, workspace add, setup-link, firstrun, github-app)\n", name)
+		fmt.Fprintf(os.Stderr, "broker: unknown command %q (health, workspace add, setup-link, owner-link, firstrun, github-app)\n", name)
 		stop()
 		os.Exit(2)
 	}

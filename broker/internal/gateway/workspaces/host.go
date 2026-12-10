@@ -100,10 +100,11 @@ func New(ctx context.Context, cfg server.Config, logger *slog.Logger) (*Host, er
 	h.auth, err = auth.New(q, auth.Config{
 		RPID: pu.Hostname(), Origins: []string{strings.TrimRight(cfg.PublicURL, "/")},
 		Claim: h.claim, Secure: pu.Scheme == "https", PublicURL: cfg.PublicURL,
-		Mail: auth.SMTPMailer(cfg.SMTPURL, cfg.MailFrom), MailOutbox: filepath.Join(cfg.DataDir, "mail-outbox.jsonl"),
-		GitHub: auth.GitHubConfig{ClientID: cfg.GitHubClientID, ClientSecret: cfg.GitHubClientSecret, WebURL: cfg.GitHubWebURL, APIURL: cfg.GitHubAPIURL},
-		Apple:  auth.AppleConfig{ClientID: cfg.AppleClientID, TeamID: cfg.AppleTeamID, KeyID: cfg.AppleKeyID, KeyFile: cfg.AppleKeyFile, URL: cfg.AppleURL},
-		AppIDs: cfg.AppIDs,
+		Mail: auth.SMTPMailer(cfg.SMTPURL, cfg.MailFrom), MailOutbox: mailOutbox(cfg),
+		Recover: h.recoverOwner,
+		GitHub:  auth.GitHubConfig{ClientID: cfg.GitHubClientID, ClientSecret: cfg.GitHubClientSecret, WebURL: cfg.GitHubWebURL, APIURL: cfg.GitHubAPIURL},
+		Apple:   auth.AppleConfig{ClientID: cfg.AppleClientID, TeamID: cfg.AppleTeamID, KeyID: cfg.AppleKeyID, KeyFile: cfg.AppleKeyFile, URL: cfg.AppleURL},
+		AppIDs:  cfg.AppIDs,
 	})
 	if err != nil {
 		return nil, err

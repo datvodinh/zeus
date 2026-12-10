@@ -73,3 +73,26 @@ test("without the link: the broker has no owner yet, how to get the link, and no
   await expect(page.getByRole("button", { name: "Create a Passkey" })).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Continue with Email" })).toHaveCount(0);
 });
+
+test("a broker with no mail offers no email: Welcome leads with the passkey, Sign In has no email field", async ({
+  page,
+  newBroker,
+}) => {
+  const b = await newBroker({ noMail: true, github: true });
+  await virtualPasskey(page);
+  await page.goto(`${b.url}/#setup=${b.setupToken}`);
+  const welcome = page.getByTestId("welcome");
+  await expect(welcome.getByRole("button", { name: "Create a Passkey" })).toBeVisible();
+  await expect(welcome.getByTestId("github")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Continue with Email" })).toHaveCount(0);
+
+  await welcome.getByRole("button", { name: "Create a Passkey" }).click();
+  await page.getByTestId("codes-continue").click();
+  await expect(page.getByTestId("connect")).toBeVisible();
+  await page.context().clearCookies();
+  await page.goto(b.url);
+  await expect(page.getByTestId("passkey-signin")).toBeVisible();
+  await expect(page.getByTestId("github")).toBeVisible();
+  await expect(page.getByTestId("email")).toHaveCount(0);
+  await expect(page.getByTestId("email-start")).toHaveCount(0);
+});

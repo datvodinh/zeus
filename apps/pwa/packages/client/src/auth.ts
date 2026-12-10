@@ -138,8 +138,17 @@ function assertionJSON(c: PublicKeyCredential) {
 }
 
 /** Adds a passkey to the signed-in owner (or, with a setup token, creates the owner with one). */
-export async function addPasskey(setupToken?: string, name?: string): Promise<{ recoveryCodes?: string[] }> {
-  const opts = await post("/v1/auth/register/begin", { setupToken, name });
+export function addPasskey(setupToken?: string, name?: string): Promise<{ recoveryCodes?: string[] }> {
+  return register({ setupToken, name });
+}
+
+/** Adds a passkey to the owner with an owner-link token (`mise run owner-link`) and signs them in. */
+export function recoverPasskey(recoverToken: string): Promise<{ recoveryCodes?: string[] }> {
+  return register({ recoverToken });
+}
+
+async function register(body: Record<string, string | undefined>): Promise<{ recoveryCodes?: string[] }> {
+  const opts = await post("/v1/auth/register/begin", body);
   const cred = (await navigator.credentials.create(creationOptions(opts))) as PublicKeyCredential | null;
   if (!cred) throw new Error("No passkey was made");
   return post("/v1/auth/register/finish", attestationJSON(cred));

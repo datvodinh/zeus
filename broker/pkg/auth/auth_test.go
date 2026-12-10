@@ -251,13 +251,15 @@ func TestLogoutClearsTheCookieEvenWithoutASession(t *testing.T) {
 func TestStateWithoutASessionListsTheProvidersTheBrokerOffers(t *testing.T) {
 	t.Parallel()
 	cases := []struct {
-		name          string
-		edit          func(*Config)
-		github, apple bool
+		name                 string
+		edit                 func(*Config)
+		email, github, apple bool
 	}{
-		{"email only", nil, false, false},
-		{"github", func(c *Config) { c.GitHub.ClientID = "gh" }, true, false},
-		{"apple", func(c *Config) { c.Apple.ClientID = "ap" }, false, true},
+		{"no mail: passkeys only", nil, false, false, false},
+		{"smtp", func(c *Config) { c.Mail = func(_, _, _ string) error { return nil } }, true, false, false},
+		{"outbox", func(c *Config) { c.MailOutbox = "/tmp/outbox" }, true, false, false},
+		{"github", func(c *Config) { c.GitHub.ClientID = "gh" }, false, true, false},
+		{"apple", func(c *Config) { c.Apple.ClientID = "ap" }, false, false, true},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -267,7 +269,7 @@ func TestStateWithoutASessionListsTheProvidersTheBrokerOffers(t *testing.T) {
 			wantStatus(t, rec, http.StatusOK)
 			out := decodeBody(t, rec)
 			p, _ := out["providers"].(map[string]any)
-			if p["email"] != true || p["github"] != tc.github || p["apple"] != tc.apple {
+			if p["email"] != tc.email || p["github"] != tc.github || p["apple"] != tc.apple {
 				t.Fatalf("providers = %v", p)
 			}
 			if out["signedIn"] != false || out["name"] != "" {

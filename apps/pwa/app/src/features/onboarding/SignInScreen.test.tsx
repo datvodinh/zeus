@@ -45,6 +45,22 @@ describe("SignInScreen", () => {
     vi.unstubAllGlobals();
   });
 
+  test("a broker with no mail has no email field: the passkey and the providers only", () => {
+    vi.stubGlobal("PublicKeyCredential", () => {});
+    signIn({
+      auth: {
+        ...authOf({ github: true }),
+        setup: false,
+        providers: { email: false, github: true, apple: false },
+      },
+    });
+    expect(screen.getByTestId("passkey-signin")).toBeTruthy();
+    expect(screen.getByTestId("github")).toBeTruthy();
+    expect(screen.queryByTestId("email")).toBeNull();
+    expect(screen.queryByTestId("email-start")).toBeNull();
+    vi.unstubAllGlobals();
+  });
+
   test("a broker with no owner has no passkey sign-in: there is no passkey to use yet", () => {
     vi.stubGlobal("PublicKeyCredential", () => {});
     signIn();

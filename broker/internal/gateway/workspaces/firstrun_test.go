@@ -16,7 +16,8 @@ func TestFirstRunRenderNextStep(t *testing.T) {
 	for _, want := range []string{
 		"3 of 6", "✓ Claimed", "2 min after start", "✓ Passkey", "1 registered", "→ Pair a computer",
 		"· Add the GitHub App", "mise run configure --github-app", "· Create a project",
-		"No daemon downloads", "Mail: not set",
+		"No daemon downloads", "Mail: not set, so email sign-in is off; people sign in with passkeys",
+		"Turn it on: mise run configure --smtp",
 	} {
 		if !strings.Contains(out, want) {
 			t.Fatalf("%q missing from\n%s", want, out)
@@ -24,6 +25,13 @@ func TestFirstRunRenderNextStep(t *testing.T) {
 	}
 	if strings.Count(out, "→") != 1 {
 		t.Fatalf("one next step only:\n%s", out)
+	}
+}
+
+func TestFirstRunRenderMailOutbox(t *testing.T) {
+	out := (&firstRun{outbox: true}).render()
+	if !strings.Contains(out, "mail-outbox.jsonl") || strings.Contains(out, "email sign-in is off") {
+		t.Fatalf("outbox on:\n%s", out)
 	}
 }
 

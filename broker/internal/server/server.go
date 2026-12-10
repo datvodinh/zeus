@@ -100,8 +100,10 @@ type Config struct {
 	// ScheduleJitter delays runs due on the hour by up to this much; ScheduleRetryBackoff spaces retries.
 	ScheduleJitter       time.Duration
 	ScheduleRetryBackoff time.Duration
-	// Sign-in. Without SMTP, codes go to <data>/mail-outbox.jsonl (0600) for the operator.
+	// Sign-in. Email sign-in is on only with SMTP, or with MailOutbox: codes then go to <data>/mail-outbox.jsonl (0600)
+	// for whoever reads the data folder.
 	SMTPURL, MailFrom                                              string
+	MailOutbox                                                     bool
 	GitHubClientID, GitHubClientSecret, GitHubWebURL, GitHubAPIURL string
 	// GitHub App for git pushes and pull requests (installation tokens per task); its key stays on the broker.
 	GitHubAppID, GitHubAppKeyFile string

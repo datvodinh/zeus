@@ -62,6 +62,10 @@ run = "deploy/scripts/doctor.sh"
 description = "Print the link that claims the broker, while it has no owner (it never makes a new one)"
 run = "docker compose exec -T broker /broker -cmd setup-link"
 
+[tasks.owner-link]
+description = "Print a one-use link (10 minutes) that lets the broker's owner add a new passkey after losing theirs"
+run = "docker compose exec -T broker /broker -cmd owner-link"
+
 [tasks.clear-data]
 description = "Stop the broker stack and move volumes/ to volumes/_backups/, so the next start is a new broker (--yes)"
 run = "deploy/scripts/clear-data.sh"

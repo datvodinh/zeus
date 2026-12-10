@@ -7,6 +7,7 @@ import {
   newRecoveryCodes,
   oauthURL,
   passkeySignIn,
+  recoverPasskey,
   signOut,
   stepUp,
   useRecoveryCode,
@@ -242,6 +243,23 @@ describe("addPasskey", () => {
     serve({ "/v1/auth/register/begin": { json: begin } });
     credentials.create.mockRejectedValue(new Error("NotAllowedError"));
     await expect(addPasskey()).rejects.toThrow("NotAllowedError");
+  });
+});
+
+describe("recoverPasskey", () => {
+  test("begins the registration with the owner-link token and nothing else", async () => {
+    serve({
+      "/v1/auth/register/begin": { json: { publicKey: { challenge: "AA", user: { id: "AQ" } } } },
+      "/v1/auth/register/finish": { json: { recoveryCodes: [] } },
+    });
+    credentials.create.mockResolvedValue({
+      id: "c",
+      type: "public-key",
+      rawId: bytes(1),
+      response: { clientDataJSON: bytes(1), attestationObject: bytes(0) },
+    });
+    await expect(recoverPasskey("link-1")).resolves.toEqual({ recoveryCodes: [] });
+    expect(calls[0]?.body).toEqual({ recoverToken: "link-1" });
   });
 });
 

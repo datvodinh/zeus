@@ -58,3 +58,14 @@ One test run per item. Authoritative for test state. Commands are in [plan.md](p
       `e2e/go/stack` and `e2e/apple/Tests` at 16 files). `mise run e2e:openapi` not run (the whole Go and web suites,
       with other phases half done): the codehost tests under `E2E_OPENAPI_COVER` drive `githubAppNew` and
       `githubAppCallback` to success with no violation; `./codehost ./auth ./openapi ./forge` pass.
+- [x] T.28 P2.5, e2e:go: email off without mail, on with the outbox. `TestEmailSignInOffWithoutMail`,
+      `TestEmailSignInOnWithOutbox`. Result: 2026-12-10 pass; unit `TestEmailSignInIsOffWithoutMail` and the providers
+      table pass; `./auth` and `./openapi` pass.
+- [x] T.29 P2.5, e2e:web: Welcome and Sign In with no mail. `welcome.spec.ts`. Result: 2026-12-10 pass;
+      `tests/onboarding` 8 of 8, `signin` 4 of 4; Vitest app and onboarding 208 of 208, client `auth.test.ts` 32 of 32.
+- [x] T.30 P2.6, e2e:go: the owner link. `TestOwnerLink` (refused unclaimed; file 0600 with no plain token; wrong,
+      reused, replaced and expired refused; one user, two passkeys; the new passkey signs in). Result: 2026-12-10 pass;
+      integration `TestAnOwnerLinkAddsAPasskeyToTheOwnerOnceWithAFullSession` passes.
+- [x] T.31 P2.6, e2e:web: Add a New Passkey. `recover.spec.ts`. Result: 2026-12-10 pass.
+- [x] T.32 P2.5, P2.6, `mise run //broker:check`, `mise run lint`, `mise run structure`, `mise run docs`. Result:
+      2026-12-10 all pass (lint skips Swift: no SwiftLint without Xcode).

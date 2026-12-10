@@ -6,6 +6,7 @@ export { NoOwnerScreen } from "./NoOwnerScreen.tsx";
 export { OnbStep } from "./Onb.tsx";
 export { PairScreen } from "./PairScreen.tsx";
 export { PasskeyStep } from "./PasskeyStep.tsx";
+export { RecoverScreen } from "./RecoverScreen.tsx";
 export { RecoveryCodes } from "./RecoveryCodes.tsx";
 export { SignInScreen } from "./SignInScreen.tsx";
 export { WelcomeScreen } from "./WelcomeScreen.tsx";

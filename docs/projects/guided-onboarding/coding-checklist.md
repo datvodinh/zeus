@@ -61,6 +61,14 @@ Pull request:
       (the prototype drew Pair as 3). Web and iPhone; the Mac has no onboarding until P4.
 - [x] P2.4 Docs: `identity.md` (claiming), `interaction-contract.md` section 6, `apps.md`. Tests: T.11.
       2026-12-10: contract v1.61; `gaps.md` row for claiming without a passkey-capable device.
+- [x] P2.5 Email only with mail (D9): `providers.email` is true only with SMTP or `-mail-outbox`
+      (`BROKER_MAIL_OUTBOX=1`, compose and `.env.example`); email start and finish answer 404 without it; the web and
+      Apple Welcome and Sign In hide email, and a browser with no passkeys is pointed at the phone's QR code or another
+      browser. Tests: T.28, T.29. 2026-12-10: the e2e kit turns the outbox on; firstrun's mail line says email is off.
+- [x] P2.6 The owner link (D9): `broker -cmd owner-link` (`mise run owner-link`) prints `#recover=<token>` once there
+      is an owner; one use, 10 minutes, only its hash in `<data>/owner-recovery` (0600); `register/begin` takes
+      `recoverToken`; web Add a New Passkey (`RecoverScreen.tsx`). Tests: T.30, T.31. 2026-12-10: no Apple screen
+      (gaps.md); docs: `identity.md`, `run-a-broker.md`, `storage.md`, `apps.md`, contract v1.63.
 
 ## P3: pairing that shows its progress
 

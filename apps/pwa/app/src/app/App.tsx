@@ -17,6 +17,7 @@ import {
   OnbStep,
   PairScreen,
   PasskeyStep,
+  RecoverScreen,
   RecoveryCodes,
   SignInScreen,
   WelcomeScreen,
@@ -39,13 +40,17 @@ import { gitRoute } from "./gitRoute.ts";
 import { MacShell } from "./mac/MacShell.tsx";
 import { movedTo } from "./mac/routes.tsx";
 
-// One-time values from the URL fragment: #setup=<token> (claim link), #auth=<result> (OAuth return).
-function readHash(): { setup?: string; auth?: string } {
+// One-time values from the URL fragment: #setup=<token> (claim link), #recover=<token> (owner link),
+// #auth=<result> (OAuth return).
+type Hash = { setup?: string; auth?: string };
+function readHash(): Hash {
   const h = new URLSearchParams(location.hash.slice(1));
   const setup = h.get("setup") ?? undefined;
+  const recover = h.get("recover") ?? undefined;
   const auth = h.get("auth") ?? undefined;
   if (setup) sessionStorage.setItem("setup", setup);
-  if (setup || auth) history.replaceState(null, "", location.pathname + location.search);
+  if (recover) sessionStorage.setItem("recover", recover);
+  if (setup || recover || auth) history.replaceState(null, "", location.pathname + location.search);
   return { setup: setup ?? sessionStorage.getItem("setup") ?? undefined, auth };
 }
 
@@ -68,7 +73,7 @@ export function App() {
   // A setup or sign-in link opened in this tab: start over with it.
   useEffect(() => {
     const f = () => {
-      if (/^#(setup|auth)=/.test(location.hash)) location.reload();
+      if (/^#(setup|recover|auth)=/.test(location.hash)) location.reload();
     };
     window.addEventListener("hashchange", f);
     return () => window.removeEventListener("hashchange", f);
@@ -115,7 +120,7 @@ function Gate({
   client,
 }: {
   auth: AuthState | null;
-  hash: { setup?: string; auth?: string };
+  hash: Hash;
   error: string;
   refresh: () => Promise<void>;
   client: Client | null;
@@ -123,6 +128,14 @@ function Gate({
   const authCtx = useMemo(() => (auth ? { auth, refresh } : null), [auth, refresh]);
   if (!auth || !authCtx) return <div className="center-page dk" />;
   if (!auth.signedIn) {
+    const recover = sessionStorage.getItem("recover");
+    if (recover && !auth.setup) {
+      const done = () => {
+        sessionStorage.removeItem("recover");
+        void refresh();
+      };
+      return <RecoverScreen token={recover} onDone={done} />;
+    }
     if (auth.needPasskey) return <PasskeyStep onDone={refresh} />;
     return <SignedOut auth={auth} setup={hash.setup} error={error} onSignedIn={refresh} />;
   }

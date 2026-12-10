@@ -5,9 +5,10 @@ import SwiftUI
 private var product: String { Bundle.main.object(forInfoDictionaryKey: "CFBundleDisplayName") as? String ?? "" }
 
 /// A broker with no owner, opened with its setup link: what the product is, and Create a Passkey claims it with no
-/// email code. Email, GitHub and Apple stay on Sign In, behind Continue with Email.
+/// email code. Email (when the broker has mail), GitHub and Apple stay on Sign In, behind the second button.
 struct WelcomeScreen: View {
     @Environment(AppModel.self) private var model
+    let providers: AuthState.Providers
     let email: () -> Void
     let claimed: ([String]) -> Void
     @State private var err = ""
@@ -33,9 +34,11 @@ struct WelcomeScreen: View {
                     .buttonStyle(.pillPrimaryLarge)
                     .disabled(busy)
                     .accessibilityIdentifier("claim-passkey")
-                Button("Continue with Email", action: email)
-                    .buttonStyle(.pillLarge)
-                    .accessibilityIdentifier("welcome-continue")
+                if providers.email || providers.github || providers.apple {
+                    Button(providers.email ? "Continue with Email" : "Other Ways to Sign In", action: email)
+                        .buttonStyle(.pillLarge)
+                        .accessibilityIdentifier("welcome-continue")
+                }
             }
             .padding(.top, 28)
             if !err.isEmpty {

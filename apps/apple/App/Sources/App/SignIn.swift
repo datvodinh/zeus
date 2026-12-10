@@ -247,7 +247,7 @@ struct SignInScreen: View {
         } else if state.setup, model.setupToken == nil {
             NoOwnerScreen()
         } else if state.setup, welcome, err.isEmpty {
-            WelcomeScreen(email: { welcome = false }, claimed: claimed)
+            WelcomeScreen(providers: state.providers, email: { welcome = false }, claimed: claimed)
         } else if passkey {
             PasskeyStepScreen(back: { passkey = false })
         } else {
@@ -261,7 +261,7 @@ struct SignInScreen: View {
     }
 
     /// 0: the provider buttons; 1: the email address; 2: the code that was mailed.
-    private var current: Int { step == 0 && !providers ? 1 : step }
+    private var current: Int { step == 0 && !providers && state.providers.email ? 1 : step }
 
     private var backAction: (() -> Void)? {
         if current == 2 {
@@ -321,9 +321,11 @@ struct SignInScreen: View {
                         .buttonStyle(.pillLarge)
                         .accessibilityIdentifier("github")
                 }
-                Button("Continue with Email") { step = 1 }
-                    .buttonStyle(.pillLarge)
-                    .accessibilityIdentifier("email-option")
+                if state.providers.email {
+                    Button("Continue with Email") { step = 1 }
+                        .buttonStyle(.pillLarge)
+                        .accessibilityIdentifier("email-option")
+                }
                 passkeyOption
             case 1:
                 Button("Continue", action: start)

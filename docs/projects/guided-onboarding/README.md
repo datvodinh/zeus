@@ -209,16 +209,19 @@ The broker already lets a passkey registration carrying the setup token create t
 email, GitHub and Apple stay as other ways. Welcome
 says what the product is and that this broker is waiting for its owner, who claims it with the link `configure`
 printed; a visitor without the link learns that before typing anything (L1 to L3). The owner's first factor is then a passkey, and the passkey step of
-onboarding (A2) is already done. Where the device has no passkey support, the sign-in screen says that without mail
-set up the code is written on the server, and the command that prints it (B3) (D1).
+onboarding (A2) is already done (D1). Email sign-in is offered only on a broker with mail: without it the apps show
+no email field, and a browser with no passkey support is told to use one that keeps the passkey on a phone. An owner
+who loses their passkey runs `mise run owner-link` on the server and opens the one-use link it prints, which adds a
+new passkey (B3) (D9).
 
 ### 3. A first-run checklist in the app
 
 - Onboarding shows its steps and which are done (A4). After onboarding, until every item is done or the owner
   dismisses it, a **Getting started** list stays at the top of the sidebar (web) and the Inbox (Apple), with each
   item's one action (D4).
-- An owner who claimed with email, GitHub or Apple registers a passkey as a required onboarding step (A2, D2).
-  "Not on this device" shows the recovery codes and leaves a Getting started item until a passkey exists.
+- An owner who claimed with email (on a broker with mail), GitHub or Apple registers a passkey as a required
+  onboarding step (A2, D2). "Not on this device" shows the recovery codes and leaves a Getting started item until a
+  passkey exists; a lost passkey later comes back with the owner link (D9).
 - Skip on Pair leads to the list, not to a New Project that cannot be created. New Project, when a host or a
   repository is missing, says which and offers that step (A3).
 - macOS gets the same onboarding as iPhone and iPad (A5).
@@ -268,6 +271,7 @@ A pairing state on the setup code, pushed as a fleet event. Its shape is written
 | D6 | When a code expires while the sheet is open | A new code, shown as new; keep the code alive while the sheet is open; a button to make one | A new code, the old command marked as expired | 70%: keeps 10 minutes and one use as they are; changes if people copy the command and run it much later | A new code, shown as new; the old command is marked expired | The owner, 2026-12-10 (took the recommendation) |
 | D7 | Does the Add a Machine sheet offer a "with a coding agent" tab (a prompt carrying the command) | Yes; no | No | 60%: it puts a setup code into a third party's context; the code is one use and short-lived, but the gain is small for a one-line command | No coding-agent tab | The owner, 2026-12-10 (took the recommendation) |
 | D8 | Do we measure the first run (time from claim to first project, where people stop) | Counters on the broker, local only; nothing | Local counters, shown to the operator in doctor | 50%: useful to find where people stop; product telemetry leaving the broker is out, open source first | Local counters on the broker, shown to the operator in doctor; nothing leaves the broker | The owner, 2026-12-10 (took the recommendation) |
+| D9 | Email sign-in without a mail server | Keep it, with the outbox file on the server; off, with an owner link for a lost passkey | Off; `mise run owner-link` for a lost passkey | 70%: most operators have no mail server, and a code read from a file on the server is no easier than a passkey; the owner link has the setup link's trust, the server | Email only when mail is set; `mise run owner-link` recovers a lost passkey | The owner, 2026-12-10 |
 
 ## Out of scope
 

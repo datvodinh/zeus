@@ -53,3 +53,32 @@ func (a *Auth) recoveryNew(w http.ResponseWriter, r *http.Request) {
 	}
 	writeJSON(w, map[string]any{"ok": true, "recoveryCodes": a.issueRecoveryCodes(ctx, id.UserID)})
 }
+
+// ownerLinkRefused is the answer to an owner-link token that is wrong, used, replaced or past its ten minutes.
+const ownerLinkRefused = "this owner link was used or has expired: run mise run owner-link on the server again"
+
+// recoverBegin is the owner an owner-link token names, nil (with the refusal written) when it names none. The token is
+// spent only when the new passkey is made.
+func (a *Auth) recoverBegin(w http.ResponseWriter, r *http.Request, token string) *user {
+	if a.cfg.Recover == nil {
+		http.Error(w, ownerLinkRefused, http.StatusForbidden)
+		return nil
+	}
+	uid, ok := a.cfg.Recover(r.Context(), token, false)
+	if !ok {
+		http.Error(w, ownerLinkRefused, http.StatusForbidden)
+		return nil
+	}
+	u, err := a.loadUser(r.Context(), uid)
+	if err != nil {
+		httpErr(w, err)
+		return nil
+	}
+	return u
+}
+
+// recoverUse spends a ceremony's owner-link token, if it still names the ceremony's owner.
+func (a *Auth) recoverUse(ctx context.Context, c ceremony) bool {
+	uid, ok := a.cfg.Recover(ctx, c.recover, true)
+	return ok && uid == c.userID
+}

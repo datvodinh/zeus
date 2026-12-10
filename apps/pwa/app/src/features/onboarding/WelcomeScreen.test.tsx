@@ -64,6 +64,13 @@ describe("WelcomeScreen", () => {
     expect(onEmail).toHaveBeenCalledTimes(1);
   });
 
+  test("a broker with no mail offers no email, and a browser without passkeys is told where to go", () => {
+    vi.stubGlobal("PublicKeyCredential", undefined);
+    welcome({ ...authOf(), providers: { email: false, github: false, apple: false } });
+    expect(screen.queryByRole("button", { name: "Continue with Email" })).toBeNull();
+    expect(screen.getByTestId("welcome").textContent).toContain("QR code");
+  });
+
   test("a browser that cannot make a passkey leads with email and says why", () => {
     vi.stubGlobal("PublicKeyCredential", undefined);
     welcome();
