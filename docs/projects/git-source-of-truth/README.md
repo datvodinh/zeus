@@ -91,7 +91,7 @@ flowchart LR
    | `.zeus/schedules/<name>.yaml` | One schedule a file | YAML |
    | `.zeus/policy.yaml` | The project's policy and network rules | YAML |
    | `.zeus/threads/<id>.md` | A thread's summary, written when it resolves | Markdown with YAML front matter |
-   | `.zeus/files/...` | The project's files: uploads, outputs, topic folders | Anything small; a reference file for anything big |
+   | `.zeus/files/...` | The project's files: uploads, outputs, topic folders | Text; a reference file for every binary |
 
    Changed in phase 4: `memory_entries` stays as the index over the memory files (D11) and the memory tools stay. The
    coordinator has no file tools, so `memory_write` and `memory_supersede` are how it writes memory; the project side

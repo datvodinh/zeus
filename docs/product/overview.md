@@ -54,7 +54,7 @@ The project is the center, and each kind of state is meant to have one store ([t
 | Store | Holds | Today |
 | --- | --- | --- |
 | The project's git repository | The source of truth: its work, its files and, in `.zeus/`, its durable agentic state (memory, schedules, policy) as Markdown or YAML | Each new project has exactly one repository, and the coordinator's computer keeps a clone of it; a project made before that may have none or several. State is rows in the records database on the coordinator's computer |
-| The project's S3 folder | Assets: big images and artifacts | Sealed blobs, on the broker's disk unless a bucket is given |
+| The project's S3 folder | Assets: images, video and every other binary, mounted on every worker | Sealed blobs, on the broker's disk unless a bucket is given |
 | Postgres | System state, kept thin: workers, sign-in and permissions, plain CRUD, the live streams | Also the sealed credential values and all agentic state |
 | The vault (OpenBao) | Secrets, shown as connectors: a group of key-value pairs and the external system they are for | Connections are built: a description and several values, each sealed in Postgres on its own; other kinds are one value each. OpenBao is optional and holds the key |
 

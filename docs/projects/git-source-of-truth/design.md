@@ -31,7 +31,7 @@ memory is a project's.
 | Store | Holds | Never holds |
 | --- | --- | --- |
 | Git | The source of truth for a project: its work, its files and its durable agentic state | Large or binary data, secrets |
-| S3 | Assets: images, large artifacts, anything big | State |
+| S3 | Assets: images, video, every other binary | State, text |
 | Postgres | System state: worker (machine and run) state, sign-in and permissions, plain CRUD; the live streams | Durable agentic state |
 | The vault (OpenBao) | Secrets | Anything else |
 
@@ -44,8 +44,8 @@ memory is a project's.
   poorly, and a conversation stays on your machine.
 - **Files there are for people and agents alike:** Markdown or YAML, not JSON. A person can read, edit and review
   them in a pull request; an agent needs no special tool.
-- **Git holds text and lightweight images only.** Big images and big artifacts go to the project's S3 folder, and
-  git keeps a small reference file in their place. The size limit is set when this is built.
+- **Git holds text only.** Every binary, whatever its size, goes to the project's S3 folder, and git keeps a small
+  reference file in its place ([5. Binaries go to S3](#5-binaries-go-to-s3)).
 - **The project's files are the repository.** The synced project folder (uploads, outputs, topic folders) becomes
   files under `.zeus/` and S3 objects. Git history replaces its kept versions, `.trash/` and conflict copies.
 - **The repository is pushed to your git host**, `.zeus/` included. So durable agentic state leaves your machines
@@ -81,6 +81,28 @@ memory is a project's.
 - **The default branch is yours.** Only you merge into it, from an app, as today. "Answers only from you"
   ([security.md](../../product/security.md#principles)) and the short list that always asks are unchanged.
 
+### 5. Binaries go to S3
+
+Decided 2026-12-10. Workers may be on networks that cannot reach one another; each reaches the broker, and the
+broker carries control, not files. Git is how agents share work, but it handles binaries badly, so the bucket is the
+second place every worker reaches on its own.
+
+- **Every binary goes to S3, text to git.** Images, video and any other binary, whatever the size; there is no size
+  limit to set.
+- **Every worker mounts the bucket.** Each worker keeps one persistent, read-write rclone mount at a fixed path,
+  with keys of its own: the mount and its keys are the worker's, not a project's. A project's folder is a folder
+  in it, so an agent writes a binary to a plain path as to any disk.
+- **Git keeps a reference file.** Our own small file, not Git LFS, so it works on any git host: it names the
+  object's path and pins its hash, size and type. The bucket keeps the last write to a path; the reference in git
+  says which bytes the work meant, so an overwrite is seen, and agents merge references, never objects.
+- **Assets are stored as they are.** They are not sealed: the bucket is the owner's, and its access control and
+  encryption at rest protect them. The broker's sealed blobs, in the same bucket or not, stay sealed.
+- **An outside bucket is preferred.** R2, AWS S3 or any S3 server every worker can reach. When the stack's SeaweedFS
+  is the only one, the stack serves its S3 API on the broker's public address.
+
+Set when this is built: the mount's path, how a worker's keys are issued and revoked with its pairing, the layout of
+project folders in the bucket, and the reference file's format.
+
 ## What this changes
 
 | Where | Says today | Becomes |
@@ -104,3 +126,6 @@ memory is a project's.
   back.
 - What agents commit to `.zeus/` is read by anyone who can read the repository on your git host: a project whose
   memory must stay private needs a private repository.
+- Assets are plaintext in the bucket, and a worker's keys open every project's folder: an agent on a worker can read
+  the assets of every project in the workspace, and so can anyone who holds the bucket. A project whose assets must
+  stay apart needs a bucket of its own.

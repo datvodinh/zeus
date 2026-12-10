@@ -557,8 +557,8 @@ Structure, look and navigation are in `apps/apple/README.md`. How they talk to t
 
 ## Project files
 
-Designed, not built ([the git-as-source-of-truth design](../projects/git-source-of-truth/design.md)): the project's files become files under `.zeus/` in its repository, text and lightweight
-images in git and anything big in the project's S3 folder, with git history in place of the kept versions, `.trash/`
+Designed, not built ([the git-as-source-of-truth design](../projects/git-source-of-truth/design.md)): the project's files become files under `.zeus/` in its repository, text in git
+and every binary in the project's S3 folder, with git history in place of the kept versions, `.trash/`
 and conflict copies. What follows is what is built.
 
 Each project's files (the folder every run gets, [agents.md](agents.md#worker-sessions)) are open to the apps too.

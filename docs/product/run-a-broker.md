@@ -150,8 +150,10 @@ What to know before turning it on:
 
 ## S3
 
-Designed, not built ([the git-as-source-of-truth design](../projects/git-source-of-truth/design.md)): every project has one folder in the bucket for its assets (big images and artifacts that
-do not belong in git). Today the bucket is optional and holds sealed blobs.
+Designed, not built ([the git-as-source-of-truth design](../projects/git-source-of-truth/design.md)): every project has one folder in the bucket for its binaries, which
+every worker mounts ([architecture.md](architecture.md#workers-share-files-through-git-and-s3)). Workers then need
+to reach the bucket from their own networks, so an outside bucket (R2, AWS S3) is preferred; with SeaweedFS only, the
+stack serves its S3 API on the broker's public address. Today the bucket is optional and holds sealed blobs.
 
 With `-s3` and `-s3-bucket` the broker keeps its sealed blobs (checkpoints, covers, the files of projects it holds
 itself) in a bucket on any server that speaks the S3 API: SeaweedFS in the stacks, or Cloudflare R2, AWS S3 and the

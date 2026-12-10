@@ -91,6 +91,24 @@ Why: enterprises pick their git host, and many run their own; a product tied to 
 others, and git is the one part every host shares. Today the seam is GitHub-shaped (`seam.GitHub`) and GitHub is the
 only host ([gaps.md](../engineering/gaps.md#git-as-the-source-of-truth-2026-12-06)).
 
+### Workers share files through git and S3
+
+A project's agents run on several workers, which may sit on networks that cannot reach one another. A worker's
+daemon keeps one connection, to the broker ([machines.md](machines.md#connection)), and the broker carries control
+messages, not files ([The relay](#the-relay)). So agents share files through two stores every worker reaches on its
+own:
+
+- **Git for text.** Code, documents and every other text file travel as branches and pull requests, and git's own
+  tools (merge, conflict resolution, review) are how agents work on the same files.
+- **S3 for every binary.** Images, video and any other binary go to the project's folder in an S3 bucket, and git
+  keeps a small reference file in their place that names the object and pins its hash.
+
+Why: passing files through the broker would turn a control plane into a data plane, and every big file would cross
+it twice. Git already gives agents a shared history and conflict resolution with tools they know, but it handles
+binaries badly, so they go to a store built for them while their references stay reviewable in git. The S3 half is
+designed, not built: today the bucket is the broker's own store for sealed blobs and workers never use it
+([Storage](#storage), [the design](../projects/git-source-of-truth/design.md#5-binaries-go-to-s3)).
+
 ### The web app has a web server of its own
 
 The built web app is served by its own container (nginx), and the broker passes it every request outside `/v1`
