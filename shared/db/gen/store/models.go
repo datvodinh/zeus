@@ -137,15 +137,16 @@ type FileUpload struct {
 }
 
 type Lease struct {
-	ID        string
-	Kind      string
-	Name      string
-	RunID     string
-	MachineID pgtype.Text
-	Harness   string
-	IssuedAt  pgtype.Timestamptz
-	ExpiresAt pgtype.Timestamptz
-	RevokedAt pgtype.Timestamptz
+	ID          string
+	Kind        string
+	Name        string
+	RunID       string
+	MachineID   pgtype.Text
+	Harness     string
+	IssuedAt    pgtype.Timestamptz
+	ExpiresAt   pgtype.Timestamptz
+	RevokedAt   pgtype.Timestamptz
+	ThreadTitle string
 }
 
 type Machine struct {

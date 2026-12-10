@@ -158,17 +158,24 @@ func boolWord(b bool) string {
 
 // RecordLease notes a credential handed to a run, for Credentials › Leases now.
 func (s *Service) RecordLease(ctx context.Context, kind, name string, r store.Run, exp time.Time) {
+	s.recordLease(ctx, kind, name, r, "", exp)
+}
+
+// recordLease keeps the title of the run's thread with the lease: the broker holds no thread of a project on its
+// computer, so Leases now could not look it up.
+func (s *Service) recordLease(ctx context.Context, kind, name string, r store.Run, title string, exp time.Time) {
 	if name == "" {
 		return
 	}
 	_ = s.q.AddLease(ctx, store.AddLeaseParams{
 		ID: ids.New("ls"), Kind: kind, Name: name, RunID: r.ID, MachineID: r.MachineID, Harness: r.Harness, ExpiresAt: pgval.Tsz(exp),
+		ThreadTitle: title,
 	})
 }
 
 // LeaseSecrets adds the thread's named secrets to a run's lease, within each credential's scope (computers and
 // agents). Each one handed out is recorded as a lease that Revoke All Leases can end.
-func (s *Service) LeaseSecrets(ctx context.Context, d *computers.Machine, r store.Run, secrets []string, l *pb.Lease) {
+func (s *Service) LeaseSecrets(ctx context.Context, d *computers.Machine, r store.Run, title string, secrets []string, l *pb.Lease) {
 	if l.Env == nil {
 		l.Env = map[string]string{}
 	}
@@ -199,7 +206,7 @@ func (s *Service) LeaseSecrets(ctx context.Context, d *computers.Machine, r stor
 			// script has no agent to sign in and gets what it named.
 			if c.Kind == "connection" {
 				if s.leaseConnection(ctx, c, r, l) {
-					s.RecordLease(ctx, c.Kind, c.Name, r, time.Now().Add(time.Duration(c.LeaseS)*time.Second))
+					s.recordLease(ctx, c.Kind, c.Name, r, title, time.Now().Add(time.Duration(c.LeaseS)*time.Second))
 				}
 				break
 			}
@@ -211,7 +218,7 @@ func (s *Service) LeaseSecrets(ctx context.Context, d *computers.Machine, r stor
 				continue
 			}
 			l.Env[envName(c.Name)] = v
-			s.RecordLease(ctx, c.Kind, c.Name, r, time.Now().Add(time.Duration(c.LeaseS)*time.Second))
+			s.recordLease(ctx, c.Kind, c.Name, r, title, time.Now().Add(time.Duration(c.LeaseS)*time.Second))
 			break
 		}
 	}

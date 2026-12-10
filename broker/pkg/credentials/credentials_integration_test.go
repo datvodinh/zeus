@@ -225,7 +225,7 @@ func TestLeaseSecretsHandsOutOnlyWhatIsInScopeAndRecordsEachLease(t *testing.T) 
 	k.set(t, &pb.CredentialSet{Kind: "secret", Name: "anthropic/api-key", Value: "sk-ant"})
 
 	l := &pb.Lease{}
-	k.s.LeaseSecrets(t.Context(), d, run("r1", "m1", "codex"), []string{"stripe/api-key", "other-machine", "this-machine", "other-agent", "anthropic/api-key", "never-stored"}, l)
+	k.s.LeaseSecrets(t.Context(), d, run("r1", "m1", "codex"), "", []string{"stripe/api-key", "other-machine", "this-machine", "other-agent", "anthropic/api-key", "never-stored"}, l)
 
 	if len(l.Env) != 2 || l.Env["STRIPE_API_KEY"] != "new-value" || l.Env["THIS_MACHINE"] != "y" {
 		t.Fatalf("leased env = %v, want the newest value and the secret scoped to this computer", l.Env)
@@ -242,9 +242,22 @@ func TestLeaseSecretsHandsOutOnlyWhatIsInScopeAndRecordsEachLease(t *testing.T) 
 	}
 
 	script := &pb.Lease{}
-	k.s.LeaseSecrets(t.Context(), d, run("r2", "m1", "script"), []string{"anthropic/api-key"}, script)
+	k.s.LeaseSecrets(t.Context(), d, run("r2", "m1", "script"), "", []string{"anthropic/api-key"}, script)
 	if script.Env["ANTHROPIC_API_KEY"] != "sk-ant" {
 		t.Fatalf("a script's env = %v, want the secret it named", script.Env)
+	}
+}
+
+// A project on its computer keeps its runs and threads there: the lease names the thread by the title it came with.
+func TestALeaseOfARunTheBrokerDoesNotHoldNamesItsThread(t *testing.T) {
+	t.Parallel()
+	k := newKit(t)
+	d := k.machine(t)
+	k.set(t, &pb.CredentialSet{Kind: "secret", Name: "deploy", Value: "v"})
+	k.s.LeaseSecrets(t.Context(), d, run("r_elsewhere", "m1", "claude-code"), "start: deploy", []string{"deploy"}, &pb.Lease{})
+	c := k.one(t, "secret", "deploy")
+	if len(c.Leases) != 1 || c.Leases[0].ThreadTitle != "start: deploy" {
+		t.Fatalf("leases = %v, want one naming its thread", c.Leases)
 	}
 }
 
@@ -253,12 +266,12 @@ func TestLeaseSecretsGivesNothingForNoSecretsOrAnUnknownComputer(t *testing.T) {
 	k := newKit(t)
 	k.set(t, &pb.CredentialSet{Kind: "secret", Name: "deploy", Value: "v"})
 	l := &pb.Lease{}
-	k.s.LeaseSecrets(t.Context(), computers.NewMachine("ghost", "ghost", nil), run("r1", "ghost", "codex"), []string{"deploy"}, l)
+	k.s.LeaseSecrets(t.Context(), computers.NewMachine("ghost", "ghost", nil), run("r1", "ghost", "codex"), "", []string{"deploy"}, l)
 	if l.Env == nil || len(l.Env) != 0 {
 		t.Fatalf("env = %v, want an empty map", l.Env)
 	}
 	d := k.machine(t)
-	k.s.LeaseSecrets(t.Context(), d, run("r1", "m1", "codex"), nil, l)
+	k.s.LeaseSecrets(t.Context(), d, run("r1", "m1", "codex"), "", nil, l)
 	if len(l.Env) != 0 {
 		t.Fatalf("env = %v for a thread that names no secret", l.Env)
 	}
@@ -272,7 +285,7 @@ func TestAConnectionBoundToHostsReachesARunAsAConnectorAndAPlainOneAsEnv(t *test
 	k.set(t, &pb.CredentialSet{Kind: "connection", Name: "db", Description: "Database", Plain: true, Values: []*pb.CredentialValue{{Key: "DB_PASSWORD", Value: "pw"}}})
 
 	l := &pb.Lease{}
-	k.s.LeaseSecrets(t.Context(), d, run("r1", "m1", "codex"), []string{"stripe", "db"}, l)
+	k.s.LeaseSecrets(t.Context(), d, run("r1", "m1", "codex"), "", []string{"stripe", "db"}, l)
 
 	if len(l.Env) != 1 || l.Env["DB_PASSWORD"] != "pw" {
 		t.Fatalf("env = %v, want only the plain connection's value", l.Env)
@@ -294,7 +307,7 @@ func TestRevokeEndsLeasesCancelsTheirLiveRunsAndDeletesWhenAsked(t *testing.T) {
 	d := k.machine(t)
 	k.set(t, &pb.CredentialSet{Kind: "secret", Name: "deploy", Value: "v"})
 	for _, r := range []store.Run{run("r-live", "m1", "codex"), run("r-done", "m1", "codex"), run("r-unknown", "m1", "codex")} {
-		k.s.LeaseSecrets(t.Context(), d, r, []string{"deploy"}, &pb.Lease{})
+		k.s.LeaseSecrets(t.Context(), d, r, "", []string{"deploy"}, &pb.Lease{})
 	}
 	done := run("r-done", "m1", "codex")
 	done.State = "finished"

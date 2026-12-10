@@ -34,10 +34,11 @@ WHERE kind IN ('connection', 'env_var', 'ssh_key', 'login', 'secret') ORDER BY n
 DELETE FROM credentials WHERE kind = $1 AND name = $2;
 
 -- name: AddLease :exec
-INSERT INTO leases (id, kind, name, run_id, machine_id, harness, expires_at) VALUES ($1, $2, $3, $4, $5, $6, $7);
+INSERT INTO leases (id, kind, name, run_id, machine_id, harness, expires_at, thread_title) VALUES ($1, $2, $3, $4, $5, $6, $7, $8);
 
 -- name: ListLiveLeases :many
-SELECT l.*, coalesce(m.name, '') AS machine_name, coalesce(t.title, '') AS thread_title
+SELECT l.id, l.kind, l.name, l.run_id, l.machine_id, l.harness, l.issued_at, l.expires_at, l.revoked_at,
+  coalesce(m.name, '') AS machine_name, coalesce(t.title, l.thread_title)::text AS thread_title
 FROM leases l LEFT JOIN machines m ON m.id = l.machine_id LEFT JOIN runs r ON r.id = l.run_id LEFT JOIN threads t ON t.id = r.thread_id
 WHERE l.revoked_at IS NULL AND l.expires_at > now() AND (r.state IS NULL OR r.state IN ('queued', 'starting', 'running', 'handing_off'))
 ORDER BY l.issued_at;

@@ -29,8 +29,8 @@ type Logins interface {
 type Credentials interface {
 	RecordLease(ctx context.Context, kind, name string, r store.Run, exp time.Time)
 	// LeaseSecrets adds the thread's secrets to a run's lease: plain values to its env, connections bound to hosts to
-	// its connectors.
-	LeaseSecrets(ctx context.Context, d *computers.Machine, r store.Run, secrets []string, l *pb.Lease)
+	// its connectors. title is the thread's, for Leases now: the control side may not hold the thread.
+	LeaseSecrets(ctx context.Context, d *computers.Machine, r store.Run, title string, secrets []string, l *pb.Lease)
 	// Scopes are the secrets by name, with the computers and agents each is for: never a value. Placement reads them
 	// to know which computer can have what a thread needs.
 	Scopes(ctx context.Context) []store.ListRunCredentialsRow

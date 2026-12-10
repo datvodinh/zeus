@@ -148,6 +148,7 @@ interaction contract still says what is built: each row's step changes its contr
 | Apple unit tests | Unit tests in the Apple apps like every other module ([testing.md](testing.md)) | The Apple project has no unit test target; only the end-to-end UI tests (`e2e/apple`). [apple-apps-finish](../projects/apple-apps-finish/README.md) H8 adds one |
 | Windows worker | Verified | install.ps1 and the Windows download are tested; a real Windows worker is not |
 | Held messages survive a broker restart | A message sent while a run's computer is away reaches that run | Held in the broker's memory (`project/threads/held.go`): after a broker restart the message is still in the thread, but the agent sees it only with the next message |
+| Leases of a project on its computer end with their run | Credentials › Leases now lists a lease only while its run is live | The broker filters on its own `runs`, which hold no run of a project on its computer: such a lease stays listed (and counted in "Leased to") until it expires or is revoked, after its run has ended (`ListLiveLeases`, `shared/db/queries/credentials.sql`) |
 | Several brokers | Replicas (the scheduler claims with `SKIP LOCKED`) | Socket routing and approval waiters are in memory: one broker per database |
 
 ## Threads from threads, desktops and delegation (contract 14, designed 2026-11-27)

@@ -23,7 +23,7 @@ func (s *Hub) RunLease(ctx context.Context, d *computers.Machine, req *pb.LeaseG
 	}
 	l := &pb.Lease{Env: map[string]string{}}
 	if t, err := s.q.GetThread(ctx, r.ThreadID); err == nil {
-		s.Credentials.LeaseSecrets(ctx, d, r, NeedsFromJSON(t.Needs).Secrets, l)
+		s.Credentials.LeaseSecrets(ctx, d, r, t.Title, NeedsFromJSON(t.Needs).Secrets, l)
 	}
 	s.host.Audit(ctx, d.ID, "lease.get", map[string]string{"run": r.ID})
 	l.ExpiresMs = time.Now().Add(time.Hour).UnixMilli()

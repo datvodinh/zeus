@@ -126,7 +126,8 @@ Code: `broker/pkg/vault`, `broker/pkg/lease`, `broker/pkg/credentials`
     P-->>A: answer, any value in it put back as the stand-in
   ```
 - **Lease records.** Every lease is recorded (`leases` table, shown per credential in Settings) and audited; Revoke
-  All Leases ends a connection's like any other. The
+  All Leases ends a connection's like any other. A lease keeps the title of its run's thread, which the project side
+  sends with the question: the broker holds no thread of a project on its computer, and Leases now names it all the same. The
   expiry on a lease is a record and a UI hint: a value already in a process's environment stays there until the
   process ends. Revoking a credential ends every run holding it (the thread is placed again and leases fresh).
 - **Git.** The broker holds a GitHub App key (`BROKER_GITHUB_APP_KEY_FILE`). The daemon sets itself as git's only

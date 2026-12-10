@@ -27,7 +27,7 @@ func (v vaulted) Connections(context.Context) []*pb.CredentialInfo {
 	return nil
 }
 
-func (v vaulted) LeaseSecrets(_ context.Context, _ *computers.Machine, _ store.Run, _ []string, l *pb.Lease) {
+func (v vaulted) LeaseSecrets(_ context.Context, _ *computers.Machine, _ store.Run, _ string, _ []string, l *pb.Lease) {
 	maps.Copy(l.Env, v.plain)
 	if len(v.bound) > 0 {
 		l.Connectors = append(l.Connectors, &pb.LeasedConnector{Name: "api", Hosts: []string{"api.example.com"}, Values: maps.Clone(v.bound)})
@@ -65,7 +65,7 @@ func TestASecretCrossesOnlyToTheComputerItIsGrantedTo(t *testing.T) {
 			},
 		}
 		got := &pb.Lease{Env: map[string]string{}}
-		c.LeaseSecrets(context.Background(), runner, store.Run{ID: "r_1"}, []string{"any"}, got)
+		c.LeaseSecrets(context.Background(), runner, store.Run{ID: "r_1"}, "", []string{"any"}, got)
 		all := maps.Clone(want.plain)
 		maps.Copy(all, want.bound)
 		for _, v := range all {

@@ -22,6 +22,8 @@ import (
 type control struct {
 	mu    sync.Mutex
 	calls []string
+	// titles are the thread titles the leases asked for came with, in order.
+	titles []string
 	// err is what the next failing call returns.
 	err error
 }
@@ -54,8 +56,11 @@ func (c *control) RecordLease(_ context.Context, kind, name string, r store.Run,
 	c.note("record %s %s %s %d", kind, name, r.ID, exp.UnixMilli())
 }
 
-func (c *control) LeaseSecrets(_ context.Context, d *computers.Machine, r store.Run, secrets []string, l *pb.Lease) {
+func (c *control) LeaseSecrets(_ context.Context, d *computers.Machine, r store.Run, title string, secrets []string, l *pb.Lease) {
 	c.note("lease %s %s %v", d.ID, r.ID, secrets)
+	c.mu.Lock()
+	c.titles = append(c.titles, title)
+	c.mu.Unlock()
 	for _, s := range secrets {
 		l.Env[s] = "value-of-" + s
 	}

@@ -18,8 +18,9 @@ test("add a secret, a run leases it, the detail shows the lease, Revoke All Leas
   app,
   broker,
 }) => {
-  const p = await broker.project("Billing web");
+  // The coordinator's computer first, so the project's records start there, as they do for you.
   await broker.coordinator(coordinator);
+  const p = await broker.project("Billing web");
   await broker.machine("linux-02", worker);
   await app.goto(`${broker.url}/machines/credentials`);
   await addKey(app);

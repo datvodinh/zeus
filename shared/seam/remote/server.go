@@ -63,6 +63,13 @@ func (a *in) next(v any) {
 
 func (a *in) str() (s string) { a.next(&s); return s }
 
+// later reads an argument a newer computer sends and an older one does not: left as it is when it is missing.
+func (a *in) later(v any) {
+	if len(a.args) > 0 {
+		a.next(v)
+	}
+}
+
 // Answer answers one question from a computer whose project side runs.
 //
 //nolint:gocyclo,funlen // one case per method of the seam
@@ -115,7 +122,7 @@ func (s *Server) Answer(ctx context.Context, body []byte) ([]byte, error) {
 		if d := s.Online.Get(machine); a.err == nil && d != nil && machine == to {
 			// An older project computer: plain values only, never a connection bound to hosts.
 			l := &pb.Lease{Env: got}
-			s.Credentials.LeaseSecrets(ctx, d, r, secrets, l)
+			s.Credentials.LeaseSecrets(ctx, d, r, "", secrets, l)
 			for k, v := range got {
 				got[k] = s.stand(ctx, host, to, "secret "+k, v)
 			}
@@ -126,12 +133,14 @@ func (s *Server) Answer(ctx context.Context, body []byte) ([]byte, error) {
 		machine := a.str()
 		var r store.Run
 		var secrets []string
+		var title string
 		a.next(&r)
 		a.next(&secrets)
+		a.later(&title)
 		got := leaseParts{Env: map[string]string{}}
 		if d := s.Online.Get(machine); a.err == nil && d != nil && machine == to {
 			l := &pb.Lease{Env: map[string]string{}}
-			s.Credentials.LeaseSecrets(ctx, d, r, secrets, l)
+			s.Credentials.LeaseSecrets(ctx, d, r, title, secrets, l)
 			for k, v := range l.Env {
 				got.Env[k] = s.stand(ctx, host, to, "secret "+k, v)
 			}

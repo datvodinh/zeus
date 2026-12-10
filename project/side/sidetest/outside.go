@@ -105,7 +105,8 @@ func (outside) Named(context.Context, string, string) (string, error) { return "
 
 func (outside) RecordLease(context.Context, string, string, store.Run, time.Time) {}
 
-func (outside) LeaseSecrets(context.Context, *computers.Machine, store.Run, []string, *pb.Lease) {}
+func (outside) LeaseSecrets(context.Context, *computers.Machine, store.Run, string, []string, *pb.Lease) {
+}
 
 func (outside) Scopes(context.Context) []store.ListRunCredentialsRow { return nil }
 

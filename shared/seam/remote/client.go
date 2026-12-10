@@ -65,10 +65,10 @@ func (c *Client) RecordLease(ctx context.Context, kind, name string, r store.Run
 	_ = c.do(ctx, "credentials.record_lease", nil, kind, name, r, exp)
 }
 
-func (c *Client) LeaseSecrets(ctx context.Context, d *computers.Machine, r store.Run, secrets []string, l *pb.Lease) {
+func (c *Client) LeaseSecrets(ctx context.Context, d *computers.Machine, r store.Run, title string, secrets []string, l *pb.Lease) {
 	// What comes back are stand-ins: the broker puts the values in on the way to the run's computer.
 	var got leaseParts
-	if c.do(For(ctx, d.ID), "credentials.lease", &got, d.ID, r, secrets) != nil {
+	if c.do(For(ctx, d.ID), "credentials.lease", &got, d.ID, r, secrets, title) != nil {
 		return
 	}
 	if l.Env == nil {

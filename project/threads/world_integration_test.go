@@ -236,7 +236,7 @@ type credentials struct{}
 
 func (credentials) RecordLease(context.Context, string, string, store.Run, time.Time) {}
 
-func (credentials) LeaseSecrets(_ context.Context, _ *computers.Machine, _ store.Run, secrets []string, l *pb.Lease) {
+func (credentials) LeaseSecrets(_ context.Context, _ *computers.Machine, _ store.Run, _ string, secrets []string, l *pb.Lease) {
 	for _, s := range secrets {
 		l.Env[s] = "value-of-" + s
 	}

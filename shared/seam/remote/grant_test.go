@@ -125,7 +125,7 @@ func TestTheOtherSecretQuestionsAreRefusedWithoutAGrantToo(t *testing.T) {
 	_, err = s.client.ChecksToken(ctx, []string{"o/r"})
 	forbidden(t, err, "only against a grant")
 	l := &pb.Lease{}
-	s.client.LeaseSecrets(ctx, computers.NewMachine("m1", "mac", nil), store.Run{ID: "r_1"}, []string{"DB"}, l)
+	s.client.LeaseSecrets(ctx, computers.NewMachine("m1", "mac", nil), store.Run{ID: "r_1"}, "", []string{"DB"}, l)
 	if len(l.Env) != 0 || len(l.Connectors) != 0 || s.got() != "" {
 		t.Fatalf("a lease with no grant got %v and reached %q", l, s.got())
 	}
@@ -170,7 +170,7 @@ func TestALeaseCarriesStandInsForTheRunsComputerOnly(t *testing.T) {
 	t.Parallel()
 	s := newSide(t)
 	l := &pb.Lease{Env: map[string]string{"KEPT": "1"}, Connectors: []*pb.LeasedConnector{{Name: "before"}}}
-	s.client.LeaseSecrets(ctx, computers.NewMachine("m1", "mac", nil), store.Run{ID: "r_1"}, []string{"DB", "API"}, l)
+	s.client.LeaseSecrets(ctx, computers.NewMachine("m1", "mac", nil), store.Run{ID: "r_1"}, "", []string{"DB", "API"}, l)
 	if l.Env["KEPT"] != "1" || l.Env["DB"] != "stand(host1,m1,value-of-DB)" || l.Env["API"] != "stand(host1,m1,value-of-API)" || len(l.Env) != 3 {
 		t.Fatalf("env = %v", l.Env)
 	}
@@ -195,7 +195,7 @@ func TestALeaseForAComputerThatIsOfflineIsEmpty(t *testing.T) {
 	t.Parallel()
 	s := newSide(t)
 	l := &pb.Lease{}
-	s.client.LeaseSecrets(ctx, computers.NewMachine("m_offline", "x", nil), store.Run{ID: "r_1"}, []string{"DB"}, l)
+	s.client.LeaseSecrets(ctx, computers.NewMachine("m_offline", "x", nil), store.Run{ID: "r_1"}, "", []string{"DB"}, l)
 	if len(l.Env) != 0 || len(l.Connectors) != 0 || s.got() != "" || len(s.audit) != 0 {
 		t.Fatalf("lease = %v, reached %q", l, s.got())
 	}
@@ -206,8 +206,8 @@ func TestALeaseForAnotherComputerThanTheGrantNamesIsEmpty(t *testing.T) {
 	s := newSide(t)
 	s.server.Online.Add(computers.NewMachine("m2", "other", nil))
 	// The question names m2 and the grant, signed for it, names m1.
-	for _, method := range []string{"credentials.lease", "credentials.lease_secrets"} {
-		q := question{Method: method, Args: []json.RawMessage{json.RawMessage(`"m2"`), json.RawMessage(`{}`), json.RawMessage(`["DB"]`), json.RawMessage(`{}`)}}
+	for method, last := range map[string]string{"credentials.lease": `"a thread"`, "credentials.lease_secrets": `{}`} {
+		q := question{Method: method, Args: []json.RawMessage{json.RawMessage(`"m2"`), json.RawMessage(`{}`), json.RawMessage(`["DB"]`), json.RawMessage(last)}}
 		s.client.grantFor(For(ctx, "m1"), &q)
 		body, _ := json.Marshal(q)
 		res, err := s.server.Answer(From(ctx, "host1"), body)
