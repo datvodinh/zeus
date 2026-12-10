@@ -46,6 +46,25 @@ A workspace has one member today; a team sharing it is designed in
 [the team-workspaces project](../projects/team-workspaces/README.md) and listed in
 [gaps.md](../engineering/gaps.md#team-workspaces-2026-12-10).
 
+## Where it is going
+
+The product goes to market in two phases.
+
+1. **Open source, to find the use cases.** The product is published as an open source project, and the people who
+   use it show where the concept fits best: software teams first, then whatever else they run with it, such as
+   infrastructure. In this phase the product stays neutral about how people work: it builds no workflow for one kind
+   of user into the product, and features serve every use case or none.
+2. **Monetize the strongest use case.** Once one or more use cases prove strong, the strongest is picked and built
+   into a paid product: a hosted cloud service, or a solution delivered end to end into an enterprise's own
+   environment.
+
+The second phase puts the product inside enterprises, where compliance decides whether it is bought. So the layers
+that compliance looks at are built to that standard from the start, in the first phase, not added later: the git
+host, git, storage, and secrets ([architecture.md](architecture.md#the-foundations-are-built-for-compliance)). The
+git host sits behind an adapter, so no customer is tied to GitHub: git is the record, wherever it is hosted
+([architecture.md](architecture.md#git-is-the-record-the-git-host-is-an-adapter)).
+A feature may stay generic in the first phase; these four may not cut corners.
+
 ## An example: running infrastructure (Designed)
 
 The first project that is not code is keeping a fleet of servers healthy.
@@ -120,8 +139,9 @@ function of what the work needs and which workers can take it ([threads.md](thre
 
 ## The project and its repository
 
-A project is the unit you think in: what you are working on and who works on it. Its GitHub repository is its core
-and its lasting memory. Work lands there as pull requests; the coordinator merges them into the project's
+A project is the unit you think in: what you are working on and who works on it. Its git repository is its core
+and its lasting memory, the agents' included; it is hosted on GitHub today, and the host is an adapter that GitLab
+or another can fill. Work lands there as pull requests; the coordinator merges them into the project's
 integration branch, and only you merge into the default branch. Project memory is files in `.zeus/memory/`, one
 entry a file ([coordinator.md](coordinator.md#project-memory)). How far the rest of `.zeus/` is built is in
 [gaps.md](../engineering/gaps.md#git-as-the-source-of-truth-2026-12-06).
@@ -226,6 +246,8 @@ API-key runs, and a thread at a limit waits for the reset ([agents.md](agents.md
 6. Usage is shown, never capped by the product; a person can always stop everything.
 7. No collaboration pattern is built in; the defaults are the ones that work (one coordinator starting work, writers
    apart, limits on chains).
+8. The git host, git, storage and secrets layers are built to an enterprise's compliance standard from the start.
+9. Git is the single source of truth; the git host is an adapter, never a dependency.
 
 ## Words
 

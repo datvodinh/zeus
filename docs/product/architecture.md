@@ -59,6 +59,38 @@ and its history on the owner's computers lets the broker be small, shared and ho
 exposes no conversation and no subscription. The cost: a project is as available as its computer, unless it has a
 standby, and a lost disk with no standby and no backup loses the history.
 
+### The foundations are built for compliance
+
+Four layers are held to an enterprise's compliance standard from the first version, even while the product is an
+open source project looking for its use cases ([model.md](model.md#where-it-is-going)):
+
+| Layer | What it must hold |
+| --- | --- |
+| **Git host** | Least-privilege permissions, short-lived tokens scoped to a task's repositories, every pull request opened, merged or refused audited, self-hosted hosts (GitHub Enterprise, GitLab) supported |
+| **Git** | The repository is the record: every change to a project's lasting state is a commit with an author, and only a person merges into the default branch |
+| **Storage** | Records stay on the owner's computers or in a backup only the owner can open; what the broker keeps is minimal, and every store can be exported, backed up and deleted |
+| **Secrets** | Values live only in the vault, reach a process as short-lived leases it names, never enter logs or chat, and every lease is audited |
+
+Why: the second phase sells the strongest use case to enterprises, as a hosted service or a deployment in their own
+environment, and there compliance decides the sale. These four layers hold a customer's code, data and credentials,
+and are the hardest to change once teams depend on them: a shortcut taken in the first phase becomes a migration of
+every customer's data in the second. Features above them can stay generic and change freely.
+
+### Git is the record; the git host is an adapter
+
+A project's lasting state, its agents' memory included, is a git repository. Which service hosts it is a choice the
+product does not make for the team: GitHub today, GitLab or another host later. Two rules follow:
+
+- **On a worker, git.** Cloning, branches, commits and pushes go over git itself, with a short-lived token from
+  the credential helper, so they work against any host.
+- **On the control side, one adapter.** What needs the host's API (tokens, pull requests or merge requests,
+  checks, making a repository, reading or committing a file without a clone, links) sits behind one host-neutral
+  interface, with one implementation per host. Nothing outside the adapter names a host or reads a host's errors.
+
+Why: enterprises pick their git host, and many run their own; a product tied to one host cannot be sold to the
+others, and git is the one part every host shares. Today the seam is GitHub-shaped (`seam.GitHub`) and GitHub is the
+only host ([gaps.md](../engineering/gaps.md#git-as-the-source-of-truth-2026-12-06)).
+
 ### The web app has a web server of its own
 
 The built web app is served by its own container (nginx), and the broker passes it every request outside `/v1`
