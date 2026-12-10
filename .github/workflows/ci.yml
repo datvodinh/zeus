@@ -242,6 +242,13 @@ jobs:
             ~/go/pkg/mod
           key: e2e-go-${{ hashFiles('**/go.sum') }}
           restore-keys: go-
+      # The daemon's pinned Postgres, which a fleet test fetches from Maven Central: once a pin, not every run, so a
+      # refusal from Maven Central (a 403 on 0c0650ab) fails no run that already has it.
+      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        if: runner.environment == 'github-hosted'
+        with:
+          path: ~/.cache/app-daemon/postgres-*
+          key: daemon-postgres-${{ hashFiles('worker/daemon/records/binaries.go') }}
       - name: Let bubblewrap make sandboxes (scheduled scripts run in one)
         if: runner.environment == 'github-hosted'
         run: |
@@ -304,6 +311,13 @@ jobs:
             ~/go/pkg/mod
           key: e2e-go-${{ hashFiles('**/go.sum') }}
           restore-keys: go-
+      # The daemon's pinned Postgres, which a fleet test fetches from Maven Central: once a pin, not every run, so a
+      # refusal from Maven Central (a 403 on 0c0650ab) fails no run that already has it.
+      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        if: runner.environment == 'github-hosted'
+        with:
+          path: ~/.cache/app-daemon/postgres-*
+          key: daemon-postgres-${{ hashFiles('worker/daemon/records/binaries.go') }}
       - name: Let bubblewrap make sandboxes (scheduled scripts run in one)
         if: runner.environment == 'github-hosted'
         run: |
