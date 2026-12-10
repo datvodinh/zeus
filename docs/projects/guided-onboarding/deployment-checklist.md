@@ -10,7 +10,7 @@ it is verified, and only after a person confirms it.
       Verify: doctor prints the first-run list and the downloads line. Rollback: the previous scripts. Result:
 - [ ] R.3 Broker and web app with P2. After: T.7 to T.11. Confirmed by: Verify: a fresh local stack claimed with a
       passkey; the owner's sign-in unchanged. Rollback: previous images. Result:
-- [ ] R.4 Broker and web app with P3 (v1.66). After: T.12 to T.19. Confirmed by: Verify: pair a computer to the owner's
+- [ ] R.4 Broker and web app with P3 (v1.62). After: T.12 to T.19. Confirmed by: Verify: pair a computer to the owner's
       broker and watch each stage; existing computers reconnect. Rollback: previous images (fields are additive).
       Result:
 - [ ] R.5 Watch R.4 for 24 hours: computers online stay at the count before; no pairing failure the card did not show.

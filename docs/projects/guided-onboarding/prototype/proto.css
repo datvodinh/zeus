@@ -387,3 +387,55 @@ pre.term {
   opacity: 0.4;
   cursor: default;
 }
+
+nav h4 {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--l3);
+  padding: 14px 10px 4px;
+  margin: 0;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+.pnav {
+  display: flex;
+  gap: 8px;
+  margin: 18px 0 0;
+  color: var(--l3);
+  font-size: 12.5px;
+}
+.pnav button {
+  padding: 5px 12px;
+  border-radius: 8px;
+  border: 1px dashed var(--sep);
+  color: var(--l2);
+}
+.dialog {
+  background: var(--bg3);
+  border-radius: 12px;
+  padding: 16px;
+  max-width: 360px;
+  margin: 0 0 16px;
+  border: 1px solid var(--sep);
+}
+.dialog h3 {
+  font-size: 14px;
+  font-weight: 600;
+  margin-bottom: 6px;
+}
+.codes {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px 16px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: var(--bg3);
+  margin: 0 0 12px;
+}
+.chat {
+  min-height: 160px;
+  border-radius: 12px;
+  background: var(--bg2);
+  padding: 16px;
+  color: var(--l3);
+}

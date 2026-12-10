@@ -4,7 +4,7 @@
 > spikes S1 to S4 and P1 next; nothing built.
 > Scope: `deploy/` (configure, doctor, setup-link), `broker/` (passkey claim, pairing state, first-run report, GitHub
 > App manifest flow), the web and Apple apps (Welcome, the passkey step, the pairing card, Getting started); contract
-> change: yes (`SetupCode` pairing state, v1.66; two OpenAPI routes); migration: none, or one additive column.
+> change: yes (`SetupCode` pairing state, v1.62; two OpenAPI routes); migration: none, or one additive column.
 > Plan: [plan.md](plan.md). State: [coding](coding-checklist.md), [tests](test-checklist.md),
 > [deployment](deployment-checklist.md).
 
@@ -17,6 +17,7 @@
 | [deployment-checklist.md](deployment-checklist.md) | Deploy state |
 | [research.md](research.md) | Rybbit's first run, and what we take from it |
 | [prototype/first-run.html](prototype/first-run.html) | The app's first run: Welcome, the passkey claim, onboarding's progress, Getting started, pairing in each state and failure; approved by the owner, 2026-12-10 |
+| [prototype/flow.html](prototype/flow.html) | The whole first run as one walkthrough, with D9 (no email sign-in without a mail server, `owner-link` for a lost passkey) |
 | [prototype/configure.html](prototype/configure.html) | The end of `configure` and doctor's first-run list; approved by the owner, 2026-12-10 |
 | [prototype/proto.css](prototype/proto.css) | The prototypes' layout; colors come from the app's tokens only |
 

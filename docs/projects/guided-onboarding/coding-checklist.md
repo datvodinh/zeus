@@ -78,7 +78,7 @@ Pull request:
 - [ ] P3.6 Apple: the same card on iPhone, iPad and the Mac. Tests: T.19.
 - [ ] P3.7 Show the machine fingerprint and Approve with Passkey when security-hardening's sections 2 and 3 are in.
       Tests: covered there.
-- [ ] P3.8 Docs: `onboarding.md`, `identity.md` (machine identity), `interaction-contract.md` (Machines, v1.66),
+- [ ] P3.8 Docs: `onboarding.md`, `identity.md` (machine identity), `interaction-contract.md` (Machines, v1.62),
       `gaps.md`. Tests: T.19.
 
 ## P4: Getting started

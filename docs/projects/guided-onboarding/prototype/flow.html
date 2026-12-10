@@ -1,0 +1,328 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-accent="default">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Guided onboarding: the whole first run</title>
+    <!-- Colors come from the app's own tokens: open this file from the repo, or serve the repo root. -->
+    <link rel="stylesheet" href="../../../../apps/pwa/packages/tokens/tokens.gen.css" />
+    <link rel="stylesheet" href="../../../../apps/pwa/packages/ui/src/styles/theme.css" />
+    <link rel="stylesheet" href="proto.css" />
+  </head>
+  <body>
+    <div class="wrap">
+      <nav>
+        <h1>The whole first run, with D9: no email without a mail server</h1>
+        <h4>Main path</h4>
+        <button data-s="s1" class="on">1. The server<small>Operator · configure's end</small></button>
+        <button data-s="s2">2. Welcome<small>Setup link · Create a Passkey</small></button>
+        <button data-s="s3">3. The passkey<small>The browser's own dialog</small></button>
+        <button data-s="s4">4. Recovery codes<small>Shown once</small></button>
+        <button data-s="s5">5. Connect<small>Step 3 of 5 · the GitHub App</small></button>
+        <button data-s="s6">6. Pair a computer<small>Step 4 of 5 · the command</small></button>
+        <button data-s="s7">7. Approve it<small>Step 4 of 5 · stages, fingerprint</small></button>
+        <button data-s="s8">8. Ready<small>Step 4 of 5 · Finish setup</small></button>
+        <button data-s="s9">9. New Project<small>Step 5 of 5 · a name</small></button>
+        <button data-s="s10">10. The project<small>Getting started, done</small></button>
+        <h4>Side paths</h4>
+        <button data-s="x1">No setup link<small>A visitor, or the owner without it</small></button>
+        <button data-s="x2">No passkey in this browser<small>Use a phone, or another browser</small></button>
+        <button data-s="x3">Signing in later<small>One passkey tap</small></button>
+        <button data-s="x4">Lost every passkey<small>mise run owner-link</small></button>
+        <button data-s="x5">Add a New Passkey<small>The owner-link page</small></button>
+        <button data-s="x6">With a mail server<small>Email shown again</small></button>
+      </nav>
+      <main>
+        <section id="s1" class="on">
+          <h2>1. The server</h2>
+          <p class="why">
+            The operator runs one command. It builds the daemon downloads, starts the stack and ends on the first-run
+            list. With no mail server it says so, and that sign-in is by passkey; nothing to set up for it.
+          </p>
+          <pre class="term">
+$ mise run configure --mode domain --host zeus.acme.com
+✓ Docker 27.3, Compose 2.31, openssl
+✓ .env written (secrets generated, nothing overwritten)
+✓ Daemon downloads for v0.42.0: macOS, Linux, Windows
+✓ Stack started: broker, postgres, openbao, s3, web
+✓ HTTPS for zeus.acme.com (Let's Encrypt)
+
+Broker
+  ✓ Daemon downloads: darwin-amd64, darwin-arm64, linux-amd64, …
+  ! Mail: not set, so email sign-in is off; people sign in with passkeys.
+      Turn it on: mise run configure --smtp
+
+First run                                           1 of 6
+  ✓ Stack up
+  → Claim the broker: open this link and create a passkey
+      https://zeus.acme.com/#setup=Q2h8…
+  · Add a passkey
+  · Pair a computer
+  · Add the GitHub App      mise run configure --github-app
+  · Create a project
+</pre
+          >
+        </section>
+
+        <section id="s2">
+          <h2>2. Welcome</h2>
+          <p class="why">
+            Opened from the setup link. One button: the passkey claims the broker. No email field, because this broker
+            has no mail server. GitHub and Apple show only when the operator set them up.
+          </p>
+          <div class="sheet">
+            <div class="face"><span class="mochi" style="display: inline-block; width: 64px; height: 64px"></span></div>
+            <h3>Welcome to Zeus</h3>
+            <p>Agents that work on your own computers. This broker is new: you're about to become its owner.</p>
+            <button class="btn pri" style="width: 100%">Create a Passkey</button>
+            <p class="more">
+              The passkey stays on this device or in your password manager, and signs you in from now on. No password,
+              no code.
+            </p>
+          </div>
+        </section>
+
+        <section id="s3">
+          <h2>3. The passkey</h2>
+          <p class="why">
+            The browser's own dialog, not ours (drawn here to show the moment). Face ID, Touch ID, Windows Hello, a
+            password manager, or a phone through the QR code.
+          </p>
+          <div class="dialog">
+            <h3>Create a passkey for zeus.acme.com</h3>
+            <p class="l2" style="margin-bottom: 10px">Use Touch ID to save a passkey for "Owner".</p>
+            <div class="row end"><button class="btn">Other Options</button><button class="btn pri">Continue</button></div>
+          </div>
+          <p class="note">On success the workspace is claimed, and the setup link stops working.</p>
+        </section>
+
+        <section id="s4">
+          <h2>4. Recovery codes</h2>
+          <p class="why">
+            Shown once, right after the claim. They finish a sign-in when GitHub or Apple sign-in is set up. A lost
+            passkey with neither is recovered from the server (side path "Lost every passkey").
+          </p>
+          <div class="sheet">
+            <h3>Save Your Recovery Codes</h3>
+            <p>Each works once. Keep them in your password manager; you won't see them again.</p>
+            <div class="codes fp">
+              <span>7KQF-2MXD-9RTA</span><span>P3LW-8ZNE-4HUC</span><span>M2VB-6TRK-1QXE</span><span>D9YH-3NPA-7LSG</span>
+              <span>W5CJ-0FEM-2KVR</span><span>B8TN-4QWL-6ZDX</span><span>H1RS-9MCY-3JPE</span><span>E6UA-7GLB-5NTK</span>
+            </div>
+            <div class="row end"><button class="btn">Copy</button><button class="btn pri">I Saved Them</button></div>
+          </div>
+        </section>
+
+        <section id="s5">
+          <h2>5. Connect</h2>
+          <p class="why">
+            Step 2 (Add a passkey) is already done: the claim made one. Agents sign in to models on the workers, not
+            here. The GitHub row only shows the App's state; nothing is typed or stored (contract-leftovers H7).
+          </p>
+          <div class="sheet">
+            <div class="stepword">Step 3 of 5</div>
+            <div class="steps"><i class="done"></i><i class="done"></i><i class="now"></i><i></i><i></i></div>
+            <h3>Agents Sign In on Your Workers</h3>
+            <p>Claude Code, Codex and the others sign in on each computer you pair, with your own accounts.</p>
+            <div class="grp">
+              <div class="cell"><span class="tick">✓</span><span>GitHub App<span class="sub">zeus-acme · 12 repositories</span></span></div>
+            </div>
+            <p class="more">No GitHub App yet? Whoever runs the broker adds it with <code>mise run configure --github-app</code>.</p>
+            <div class="row end"><button class="btn pri">Continue</button></div>
+          </div>
+        </section>
+
+        <section id="s6">
+          <h2>6. Pair a computer</h2>
+          <p class="why">The command for each system, how long it works, and that it only connects to this broker.</p>
+          <div class="sheet">
+            <div class="stepword">Step 4 of 5</div>
+            <div class="steps"><i class="done"></i><i class="done"></i><i class="done"></i><i class="now"></i><i></i></div>
+            <h3>Pair a Computer</h3>
+            <p>Run this on a computer that stays on. Agents work there, with its own sign-ins.</p>
+            <div class="tabs"><span class="on">macOS · Linux</span><span>Windows</span></div>
+            <span class="cmd"
+              ><code>curl -fsSL https://zeus.acme.com/v1/install.sh | sh -s -- K7QX-9MPA#3f9a…c21e</code
+              ><button class="btn">Copy</button></span
+            >
+            <p class="more">This command works once, for 9 more minutes. It only connects to this broker.</p>
+            <div class="status"><span class="spin"></span>Waiting for your computer</div>
+            <div class="row end"><button class="btn">Skip</button></div>
+          </div>
+        </section>
+
+        <section id="s7">
+          <h2>7. Approve it</h2>
+          <p class="why">
+            The card moves by itself as the broker hears the computer. The fingerprint matches the one the terminal
+            prints; Approve asks for the passkey.
+          </p>
+          <div class="sheet">
+            <div class="stepword">Step 4 of 5</div>
+            <div class="steps"><i class="done"></i><i class="done"></i><i class="done"></i><i class="now"></i><i></i></div>
+            <h3>Approve mac-studio?</h3>
+            <div class="grp">
+              <div class="cell"><span class="tick">✓</span>Code accepted</div>
+              <div class="cell"><span class="tick">✓</span>Key proved</div>
+              <div class="cell"><span class="todo"></span>Your approval</div>
+            </div>
+            <div class="grp">
+              <div class="cell">System<span class="v">macOS 26 · arm64</span></div>
+              <div class="cell">Fingerprint<span class="v fp">K7QF 2MXD 9RTA</span></div>
+            </div>
+            <div class="row end"><button class="btn">Deny</button><button class="btn pri">Approve with Passkey</button></div>
+          </div>
+        </section>
+
+        <section id="s8">
+          <h2>8. Ready</h2>
+          <p class="why">The same card, turned in place: three ticks, what to finish on that computer, one button.</p>
+          <div class="sheet">
+            <div class="stepword">Step 4 of 5</div>
+            <div class="steps"><i class="done"></i><i class="done"></i><i class="done"></i><i class="now"></i><i></i></div>
+            <h3>mac-studio Is Ready</h3>
+            <div class="grp">
+              <div class="cell"><span class="tick">✓</span>Code accepted</div>
+              <div class="cell"><span class="tick">✓</span>Approved</div>
+              <div class="cell"><span class="tick">✓</span>Online · Claude Code and Codex found</div>
+            </div>
+            <div class="grp">
+              <h3>Finish Setup</h3>
+              <div class="cell"><span>It waits for a login after a reboot<span class="sub">Turn on automatic login, once, as an administrator.</span></span></div>
+            </div>
+            <div class="row end"><button class="btn pri">Continue</button></div>
+          </div>
+        </section>
+
+        <section id="s9">
+          <h2>9. New Project</h2>
+          <p class="why">One thing to type. The computer and the repository default to what is there; both can change.</p>
+          <div class="sheet">
+            <div class="stepword">Step 5 of 5</div>
+            <div class="steps"><i class="done"></i><i class="done"></i><i class="done"></i><i class="done"></i><i class="now"></i></div>
+            <h3>New Project</h3>
+            <input class="field" value="web" />
+            <div class="grp" style="margin-top: 12px">
+              <div class="cell">Runs on<span class="v">mac-studio</span></div>
+              <div class="cell">Repository<span class="v">acme/web</span></div>
+            </div>
+            <div class="row end"><button class="btn pri">Create</button></div>
+          </div>
+        </section>
+
+        <section id="s10">
+          <h2>10. The project</h2>
+          <p class="why">The project's chat. Getting started shows everything ticked once, then goes away.</p>
+          <div class="row" style="align-items: flex-start; gap: 16px">
+            <div class="side">
+              <div class="grp" style="background: var(--bg3)">
+                <h3>Getting Started · 5 of 5</h3>
+                <div class="cell"><span class="tick">✓</span>Claim the broker</div>
+                <div class="cell"><span class="tick">✓</span>Add a passkey</div>
+                <div class="cell"><span class="tick">✓</span>Pair a computer</div>
+                <div class="cell"><span class="tick">✓</span>Add the GitHub App</div>
+                <div class="cell"><span class="tick">✓</span>Create a project</div>
+              </div>
+              <div class="item on">web</div>
+              <div class="item">Workers</div>
+            </div>
+            <div class="chat" style="flex: 1">Ask the coordinator for something in web…</div>
+          </div>
+        </section>
+
+        <section id="x1">
+          <h2>No setup link</h2>
+          <p class="why">A broker with no owner, opened without the link. It says why it cannot go on; nothing to type.</p>
+          <div class="sheet">
+            <h3>This Broker Has No Owner Yet</h3>
+            <p>Whoever runs it claims it with the setup link the setup printed. On the server, this prints it again:</p>
+            <span class="cmd"><code>mise run setup-link</code><button class="btn">Copy</button></span>
+          </div>
+        </section>
+
+        <section id="x2">
+          <h2>No passkey in this browser</h2>
+          <p class="why">
+            With no mail server there is no email fallback, so the screen says how to get a passkey anyway. Most
+            browsers can use a phone through a QR code.
+          </p>
+          <div class="sheet">
+            <h3>This Browser Can't Make a Passkey</h3>
+            <p>Open this page in Safari, Chrome, Edge or Firefox, or use a phone: the passkey dialog offers a QR code.</p>
+            <div class="row end"><button class="btn">Copy Link</button><button class="btn pri">Try Again</button></div>
+          </div>
+        </section>
+
+        <section id="x3">
+          <h2>Signing in later</h2>
+          <p class="why">A broker with an owner and no mail: one button, the passkey.</p>
+          <div class="sheet">
+            <h3>Sign In</h3>
+            <button class="btn pri" style="width: 100%">Sign In with Passkey</button>
+            <p class="more">Lost your passkey? Whoever runs this broker can give you a link to add a new one.</p>
+          </div>
+        </section>
+
+        <section id="x4">
+          <h2>Lost every passkey</h2>
+          <p class="why">
+            The setup link's model again: whoever controls the server controls the broker. The link works once, for 10
+            minutes, and only adds a passkey to the existing owner.
+          </p>
+          <pre class="term">
+$ mise run owner-link
+Add a new passkey for Dana: https://zeus.acme.com/#recover=W8nT…
+It works once, for 10 minutes. Anyone with it can sign in as you: open it yourself, now.
+</pre
+          >
+        </section>
+
+        <section id="x5">
+          <h2>Add a New Passkey</h2>
+          <p class="why">The page the owner-link opens. After the passkey, the owner is signed in.</p>
+          <div class="sheet">
+            <h3>Add a New Passkey</h3>
+            <p>This link adds a passkey for Dana, the owner of this broker. Your other passkeys keep working; remove a lost one in Settings.</p>
+            <button class="btn pri" style="width: 100%">Create a Passkey</button>
+          </div>
+        </section>
+
+        <section id="x6">
+          <h2>With a mail server</h2>
+          <p class="why">
+            Once the operator runs <code>configure --smtp</code>, email shows again below the passkey; an owner who
+            signs in with email meets Add a Passkey as step 2.
+          </p>
+          <div class="sheet">
+            <h3>Welcome to Zeus</h3>
+            <p>Agents that work on your own computers. This broker is new: you're about to become its owner.</p>
+            <div style="display: grid; gap: 8px">
+              <button class="btn pri">Create a Passkey</button>
+              <button class="btn">Continue with Email</button>
+            </div>
+          </div>
+        </section>
+        <div class="pnav"><button id="prev">← Back</button><button id="next">Next →</button><span id="where"></span></div>
+      </main>
+    </div>
+    <script>
+      const buttons = [...document.querySelectorAll("nav button")];
+      const main = buttons.filter((b) => b.dataset.s.startsWith("s"));
+      const show = (b) => {
+        for (const x of document.querySelectorAll("nav button, section")) x.classList.remove("on");
+        b.classList.add("on");
+        document.getElementById(b.dataset.s).classList.add("on");
+        const i = main.indexOf(b);
+        document.getElementById("where").textContent = i >= 0 ? `${i + 1} of ${main.length}` : "side path";
+      };
+      for (const b of buttons) b.onclick = () => show(b);
+      const step = (d) => {
+        const i = main.findIndex((b) => b.classList.contains("on"));
+        show(main[Math.min(Math.max(i + d, 0), main.length - 1)] || main[0]);
+      };
+      document.getElementById("prev").onclick = () => step(-1);
+      document.getElementById("next").onclick = () => step(1);
+      show(main[0]);
+    </script>
+  </body>
+</html>

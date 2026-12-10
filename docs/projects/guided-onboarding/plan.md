@@ -56,9 +56,11 @@ after them. P5 waits for S1 and is the only phase with a new HTTP route.
   `online`, `failed`) and `PairingFailure failure` (`code_used`, `code_expired`, `signature`, `denied`,
   `approval_timeout`), plus the machine id once known; the fleet stream emits `setup_code.updated`. Additive: an old
   app ignores it.
-- `interaction-contract.md`: onboarding (section 6) gains the passkey step and Getting started; Machines' Add a Machine
-  gains the pairing stages; contract v1.66.
-- `proto/openapi/`: `GET /v1/github/app/new` and its callback (P5).
+- `interaction-contract.md`: v1.61 (P2) for the passkey step and Welcome, v1.62 (P3) for the pairing stages in Add a
+  Machine, then Getting started in P4. contract-leftovers had planned v1.61 to v1.65 for itself; it takes the next
+  numbers when it is built.
+- `proto/openapi/`: `POST /v1/auth/recovery/new` and `recoveryCodes` in the auth state (P2); `GET
+  /v1/github/app/new` and its callback (P5).
 - No migration for P3 if the state lives on the setup code row's existing columns plus one; the plan settles it in
   P3.1, and any migration is additive.
 
@@ -97,7 +99,7 @@ after them. P5 waits for S1 and is the only phase with a new HTTP route.
 | --- | --- | --- | --- | --- |
 | 1 | `configure`, doctor, `setup-link` (P1) | Not affected: scripts only, and one read-only broker command | On the owner's server: `mise run doctor` shows the first-run list; a fresh local stack fetches downloads | `git checkout` the previous scripts |
 | 2 | Broker and web app with P2 | Old apps keep email-first sign-in; the broker accepted a passkey claim already | A fresh local stack claimed with a passkey | Previous broker and web images |
-| 3 | Broker, web app with P3 (wire v1.66) | Old daemon: unchanged, the stages are the broker's. Old apps: ignore the new event and keep "Waiting for your computer" | Pair a computer on the owner's server and watch the stages | Previous images; the fields are additive |
+| 3 | Broker, web app with P3 (wire v1.62) | Old daemon: unchanged, the stages are the broker's. Old apps: ignore the new event and keep "Waiting for your computer" | Pair a computer on the owner's server and watch the stages | Previous images; the fields are additive |
 | 4 | Apple apps with P2 to P4 | An old broker: the app hides stages it does not get | TestFlight build on an iPhone and the Mac against the owner's broker | Previous TestFlight build |
 | 5 | Web app with P4 | — | Getting started on a new workspace | Previous web image |
 | 6 | Broker with P5 | — | `configure --github-app` on a local stack and on the owner's server | Previous broker; the App stays in OpenBao |
