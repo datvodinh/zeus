@@ -57,7 +57,7 @@ struct Composer: View {
             } else if editing != nil {
                 chip("Editing", id: "editing-chip") { cancelEdit() }
             } else if let m = replying {
-                chip(m.author.isEmpty ? "Reply" : "Reply to \(m.author)", id: "reply-chip") { MessageActions.shared.replying = nil }
+                chip(m.mine ? "Replying to yourself" : m.author.isEmpty ? "Reply" : "Reply to \(m.author)", id: "reply-chip") { MessageActions.shared.replying = nil }
             }
             if let project, nav.answering == nil { ComposerTray(project: project) }
             HStack(alignment: .bottom, spacing: 8) {

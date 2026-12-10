@@ -92,12 +92,15 @@ struct FeedScroll<Content: View, Top: View>: View {
                         withAnimation(.spring(duration: 0.4)) { proxy.scrollTo("bottom", anchor: .bottom) }
                     } label: {
                         Image(systemName: "arrow.down")
-                            .font(.scaled(size: Theme.mac ? 13 : 16, weight: .semibold))
+                            .font(.scaled(size: Theme.mac ? 13 : 17, weight: .semibold))
                             .foregroundStyle(Theme.text)
-                            .frame(width: Theme.mac ? 30 : 40, height: Theme.mac ? 30 : 40)
+                            .frame(width: Theme.mac ? 30 : 44, height: Theme.mac ? 30 : 44)
+                            .contentShape(Circle())
                             .glassEffect(Theme.glass.interactive(), in: .circle)
                     }
                     .buttonStyle(.plain)
+                    .frame(maxWidth: .infinity, alignment: .trailing)
+                    .padding(.trailing, 16)
                     .padding(.bottom, 12)
                     .transition(.opacity.combined(with: .scale(scale: 0.8)))
                     .accessibilityLabel("Scroll to Bottom")

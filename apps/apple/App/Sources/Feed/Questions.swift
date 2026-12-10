@@ -113,6 +113,7 @@ struct Connector: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .threadLinkMenu(thread)
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier(id)
     }

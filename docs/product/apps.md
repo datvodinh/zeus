@@ -512,9 +512,10 @@ Structure, look and navigation are in `apps/apple/README.md`. How they talk to t
   system's menu (`Feed/Actions/MessageMenu.swift`): the message lifts in place over the system's dim and a Liquid
   Glass menu opens with the five reactions in one row (a palette), then Reply, Copy, Forward, Edit (yours) and Delete.
   Your bubble lifts as itself; an agent's text lifts on a plate of the page's gray
-  10 past its words. Swiping a message right replies to it (`Feed/Actions/SwipeReply.swift`). Reactions show as chips (on your bubble's lower edge, or in a row under an agent's
+  10 past its words. Swiping a message right replies to it (`Feed/Actions/SwipeReply.swift`). Holding a thread link lifts a peek of the
+  thread with Open, Resolve or Reopen, and Stop (`Feed/Actions/ThreadLinkMenu.swift`). Reactions show as chips (on your bubble's lower edge, or in a row under an agent's
   text); Edited, Forwarded to/from and a quoted reply are lines around the message; a delete holds "Deleted · Undo"
-  in place for five seconds before `message.delete` goes out, then the message leaves the feed. Edit and Reply use the input bar's chip row ("Editing", "Reply" for the coordinator, "Reply to \<thread\>"; the quote
+  in place for five seconds before `message.delete` goes out, then the message leaves the feed. Edit and Reply use the input bar's chip row ("Editing", "Reply" for the coordinator, "Reply to \<thread\>", "Replying to yourself" for your own; the quote
   in your bubble is one line, the thread's name in semibold then the excerpt, or just the excerpt for the coordinator); Forward
   opens a sheet of the project's threads. A post is always shown whole: nothing folds it and there is no More. A
   thread's posts that follow each other share one connector, and a time mark separates groups ten minutes apart (it names the day when that is not today). The time mark is the text font
