@@ -24,6 +24,7 @@ final class ChatGestureTests: ShotCase {
         let middle = (el("composer-plus").frame.minX + el("send").frame.maxX) / 2
         XCTAssertEqual(el("scroll-to-bottom").frame.midX, middle, accuracy: 6, "the button sits in the middle")
         XCTAssertEqual(el("scroll-to-bottom").frame.width, 44, accuracy: 1)
+        shot("ScrollToBottom")
         tap("scroll-to-bottom")
         gone(el("scroll-to-bottom"), 10)
         XCTAssertTrue(note.isHittable, "one tap reaches the last message")
