@@ -21,6 +21,7 @@ struct OnboardingPage<Content: View, Foot: View>: View {
     var fixed = false
     @ViewBuilder let content: Content
     @ViewBuilder let foot: Foot
+    @Environment(\.onboardingStep) private var step
     #if os(iOS)
         @Environment(\.horizontalSizeClass) private var size
         private var column: CGFloat { size == .regular ? 480 : .infinity }
@@ -102,6 +103,7 @@ struct OnboardingPage<Content: View, Foot: View>: View {
 
     private var page: some View {
         VStack(alignment: .leading, spacing: Theme.S.section) {
+            if step > 0 { StepBars(step: step).padding(.top, Theme.mac ? 24 : 0) }
             if !title.isEmpty, !inline || Theme.mac {
                 Text(title)
                     .font(Theme.mac ? .scaled(size: 26, weight: .bold) : Theme.F.largeTitle)
@@ -223,37 +225,6 @@ struct BrokerScreen: View {
     }
 }
 
-struct WelcomeScreen: View {
-    let next: () -> Void
-
-    var body: some View {
-        VStack(spacing: 0) {
-            Spacer()
-            Mochi(state: .hello, size: CGFloat(280).grown, entrance: true)
-            Text("Welcome to \(Bundle.main.object(forInfoDictionaryKey: "CFBundleDisplayName") as? String ?? "")")
-                .font(.scaled(size: 30, weight: .semibold))
-                .foregroundStyle(Theme.text)
-                .multilineTextAlignment(.center)
-                .padding(.top, 18)
-            Button(action: next) {
-                Text("Get Started")
-                    .font(.scaled(size: 17, weight: .semibold))
-                    .foregroundStyle(Theme.onAccent)
-                    .padding(.horizontal, 24)
-                    .frame(height: 50)
-                    .background(Capsule().fill(Theme.accent))
-            }
-            .buttonStyle(.plain)
-            .padding(.top, 24)
-            .accessibilityIdentifier("welcome-continue")
-            Spacer()
-        }
-        .padding(.horizontal, 32)
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .region("welcome")
-    }
-}
-
 /// Sign In: Apple, GitHub, or an email code, with the passkey after as the second factor; or the passkey (or a
 /// recovery code) alone, for an owner who signed up with only a passkey.
 struct SignInScreen: View {
@@ -266,17 +237,27 @@ struct SignInScreen: View {
     @State private var err = ""
     @State private var busy = false
     @State private var passkey = false
+    @State private var codes: [String] = []
 
     private var providers: Bool { state.providers.apple || state.providers.github }
 
     var body: some View {
-        if state.setup, welcome, err.isEmpty, model.setupToken != nil {
-            WelcomeScreen { welcome = false }
+        if !codes.isEmpty {
+            RecoveryCodesScreen(codes: codes) { Task { await model.refresh() } }
+        } else if state.setup, model.setupToken == nil {
+            NoOwnerScreen()
+        } else if state.setup, welcome, err.isEmpty {
+            WelcomeScreen(email: { welcome = false }, claimed: claimed)
         } else if passkey {
             PasskeyStepScreen(back: { passkey = false })
         } else {
             form
         }
+    }
+
+    /// A passkey claim: show its recovery codes once, then the app.
+    private func claimed(_ got: [String]) {
+        if got.isEmpty { Task { await model.refresh() } } else { codes = got }
     }
 
     /// 0: the provider buttons; 1: the email address; 2: the code that was mailed.

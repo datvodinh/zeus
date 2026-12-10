@@ -304,6 +304,15 @@ latest message (`project.list {archived: true}` lists the archived ones), and th
 - The socket is `wss://<same origin>/v1/ws` with the session cookie, one connection, requests with ids, refcounted
   stream subscriptions, and reconnect with backoff from the core's cursors.
 - Passkeys use the browser's WebAuthn against the broker's `/v1/auth/*` endpoints.
+- **First run** (`features/onboarding`): a broker with no owner, opened from its setup link (`#setup=`, kept in
+  `sessionStorage`), shows Welcome (`WelcomeScreen.tsx`): what the product is, Create a Passkey first, which claims
+  the broker and then shows the 8 recovery codes once (`RecoveryCodes.tsx`), then Continue with Email and GitHub or
+  Apple when the broker offers them. A browser with no WebAuthn leads with email and says why. Opened without the
+  link, `NoOwnerScreen.tsx` says "This Broker Has No Owner Yet", shows `mise run setup-link` with Copy, and offers
+  no sign-in. On a broker with an owner, Sign In offers Sign In with Passkey above the other ways. After sign-in, an
+  owner with no passkey and no recovery codes meets Add a Passkey (`AddPasskeyStep.tsx`) before Connect: Add Passkey,
+  or Not on This Device (the recovery codes, once). Each onboarding page shows "Step N of 5" over five bars (`Onb.tsx`,
+  from the `OnbStep` context the shell sets: Add a Passkey 2, Connect 3, Pair 4, New Project 5).
 - The build is served by a web server of its own (nginx in the stack's `web` container, `deploy/web/nginx.conf`),
   and the broker passes it every `GET` outside `/v1` (`-web-url`, `broker/internal/gateway/web`), so the app, the
   socket and sign-in stay on one origin. The session cookie is not passed on and the web server can set none; the
@@ -346,6 +355,12 @@ Structure, look and navigation are in `apps/apple/README.md`. How they talk to t
   normally carries the app's session in with a one-time ticket; "Sign In with Passkey" from a signed-out app has no
   session, so it opens the page without one, and the page hands the new session back as a one-time redeem code
   (`/v1/auth/native/handback`).
+- **First run:** the same screens as the web (`App/Welcome.swift`, `Features/Onboarding/AddPasskeyScreen.swift`):
+  Welcome with the setup link leads with Create a Passkey (a native registration with the token, then the recovery
+  codes), Continue with Email below; without the link, "This Broker Has No Owner Yet" and the command; Add a Passkey
+  with Not on This Device before Connect; "Step N of 5" over each onboarding page (`OnboardingStep.swift`). The
+  passkey claim runs natively only, so on a broker whose host has no verified association it fails and the owner
+  claims with email instead. The Mac has no onboarding yet.
 - **Confirming (step-up):** Face ID with this device's key first (`Services/DeviceKey.swift`): a Secure Enclave key
   per broker host, enrolled for the session right after sign-in, signing the broker's challenge. No browser sheet and
   no associated domain, so it works on a tailnet broker and on a phone that holds no passkey. A passkey is the

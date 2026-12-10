@@ -4,7 +4,6 @@ import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import { PasskeyStep } from "./PasskeyStep.tsx";
 import { SignInScreen } from "./SignInScreen.tsx";
-import { WelcomeScreen } from "./WelcomeScreen.tsx";
 
 vi.mock("@app/client", async (orig) => ({
   ...(await orig<typeof import("@app/client")>()),
@@ -37,6 +36,22 @@ const start = () => screen.getByTestId<HTMLButtonElement>("email-start");
 const finish = () => screen.getByTestId<HTMLButtonElement>("email-finish");
 
 describe("SignInScreen", () => {
+  test("a broker with an owner offers Sign In with Passkey, which signs in with no email", async () => {
+    vi.stubGlobal("PublicKeyCredential", () => {});
+    const { onSignedIn } = signIn({ auth: { ...authOf(), setup: false } });
+    await userEvent.click(screen.getByTestId("passkey-signin"));
+    expect(passkeySignIn).toHaveBeenCalledTimes(1);
+    expect(onSignedIn).toHaveBeenCalledTimes(1);
+    vi.unstubAllGlobals();
+  });
+
+  test("a broker with no owner has no passkey sign-in: there is no passkey to use yet", () => {
+    vi.stubGlobal("PublicKeyCredential", () => {});
+    signIn();
+    expect(screen.queryByTestId("passkey-signin")).toBeNull();
+    vi.unstubAllGlobals();
+  });
+
   test("offers only the providers the server has, with the setup token in their links", () => {
     signIn({ auth: authOf({ github: true, apple: true }), setup: "tok" });
     expect(screen.getByTestId("apple").getAttribute("href")).toBe("/v1/auth/apple/start?setup=tok");
@@ -181,15 +196,5 @@ describe("PasskeyStep", () => {
     await userEvent.click(screen.getByRole("button", { name: "Use Recovery Code" }));
     await userEvent.click(screen.getByTestId("passkey-go"));
     expect(await screen.findByText("That code was used already")).toBeTruthy();
-  });
-});
-
-describe("WelcomeScreen", () => {
-  test("greets with the product's name and continues", async () => {
-    const onContinue = vi.fn();
-    render(<WelcomeScreen onContinue={onContinue} />);
-    expect(screen.getByTestId("welcome").textContent).toContain("Welcome to Product");
-    await userEvent.click(screen.getByRole("button", { name: "Continue" }));
-    expect(onContinue).toHaveBeenCalledTimes(1);
   });
 });

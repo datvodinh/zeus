@@ -39,11 +39,23 @@ Pull request:
 
 Pull request:
 
-- [ ] P2.1 Welcome with the setup link: what the product is, Create a Passkey first (D1); web and Apple. Tests: T.7, T.8.
-- [ ] P2.2 Welcome without the link: "This Broker Has No Owner Yet", no sign-in field. Tests: T.8.
-- [ ] P2.3 Add a Passkey as a required onboarding step for an owner who claimed another way; Not on This Device shows
+- [x] P2.1 Welcome with the setup link: what the product is, Create a Passkey first (D1); web and Apple. Tests: T.7, T.8.
+      2026-12-10: web `WelcomeScreen.tsx` (email, GitHub, Apple below; a browser without WebAuthn leads with email),
+      the recovery codes after the claim (`RecoveryCodes.tsx`), Sign In with Passkey on a claimed broker (a passkey-only
+      owner had no way in on the web); Apple `App/Welcome.swift`. The Apple claim is native only (gaps.md).
+- [x] P2.2 Welcome without the link: "This Broker Has No Owner Yet", no sign-in field. Tests: T.8.
+      2026-12-10: `NoOwnerScreen.tsx` and Apple `NoOwnerScreen`, with `mise run setup-link` and Copy; an OAuth refusal
+      is shown there.
+- [x] P2.3 Add a Passkey as a required onboarding step for an owner who claimed another way; Not on This Device shows
       recovery codes (D2). Tests: T.9, T.10.
-- [ ] P2.4 Docs: `identity.md` (claiming), `interaction-contract.md` section 6, `apps.md`. Tests: T.11.
+      2026-12-10: recovery codes came only with a first passkey, so the broker gained `POST /v1/auth/recovery/new`
+      (full session, no passkey, no unused codes; spec in `proto/openapi/app.yaml`) and `recoveryCodes` (unused) in
+      `/v1/auth/state`; a first passkey after them keeps them. The step shows when `passkeys` and `recoveryCodes` are 0,
+      so P4 reads "no passkey" from `passkeys == 0`. "Step N of 5" (`Onb.tsx` via the `OnbStep` context, Apple
+      `OnboardingStep.swift`): sign in 1, passkey 2, Connect 3, Pair 4, New Project 5, keeping the contract's order
+      (the prototype drew Pair as 3). Web and iPhone; the Mac has no onboarding until P4.
+- [x] P2.4 Docs: `identity.md` (claiming), `interaction-contract.md` section 6, `apps.md`. Tests: T.11.
+      2026-12-10: contract v1.61; `gaps.md` row for claiming without a passkey-capable device.
 
 ## P3: pairing that shows its progress
 

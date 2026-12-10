@@ -1,7 +1,8 @@
-import { type AuthState, emailFinish, emailStart, oauthURL } from "@app/client";
+import { type AuthState, emailFinish, emailStart, oauthURL, passkeySignIn } from "@app/client";
 import { Icon } from "@app/ui";
 import { useState } from "react";
 import { Onb } from "./Onb.tsx";
+import { canPasskey } from "./WelcomeScreen.tsx";
 
 export function SignInScreen({
   auth,
@@ -93,6 +94,22 @@ export function SignInScreen({
           else if (email.includes("@")) void start();
         }}
       >
+        {!sent && !auth.setup && canPasskey() && (
+          <button
+            type="button"
+            className="mbtn pri lg"
+            disabled={busy}
+            onClick={() =>
+              run(async () => {
+                await passkeySignIn();
+                onSignedIn();
+              })
+            }
+            data-testid="passkey-signin"
+          >
+            Sign In with Passkey
+          </button>
+        )}
         {!sent && auth.providers.apple && (
           <a className="mbtn pri lg" href={oauthURL("apple", { setup })} data-testid="apple">
             <Icon name="apple" size="xs" />

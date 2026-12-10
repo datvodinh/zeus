@@ -186,6 +186,7 @@ func (a *Auth) Routes(mux *http.ServeMux) {
 	mux.HandleFunc("POST /v1/auth/login/begin", a.loginBegin)
 	mux.HandleFunc("POST /v1/auth/login/finish", a.loginFinish)
 	mux.HandleFunc("POST /v1/auth/recover", a.recover)
+	mux.HandleFunc("POST /v1/auth/recovery/new", a.recoveryNew)
 	mux.HandleFunc("POST /v1/auth/logout", a.logout)
 	mux.HandleFunc("POST /v1/auth/email/start", a.emailStart)
 	mux.HandleFunc("POST /v1/auth/email/finish", a.emailFinish)
@@ -221,6 +222,7 @@ func (a *Auth) state(w http.ResponseWriter, r *http.Request) {
 	if ok {
 		pk, _ := a.q.CountPasskeys(ctx, id.UserID)
 		out["passkeys"] = pk
+		out["recoveryCodes"] = a.unusedRecoveryCodes(ctx, id.UserID)
 		key, _ := a.q.GetSessionDeviceKey(ctx, id.Session)
 		out["deviceKey"] = len(key) > 0
 		if u, err := a.q.GetUser(ctx, id.UserID); err == nil {
@@ -310,16 +312,12 @@ func (a *Auth) registerFinish(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	} else if pks, err := a.q.ListPasskeys(ctx, u.id); err == nil && len(pks) == 0 {
-		// The first passkey of an owner who signed up with GitHub, Apple or email: it comes with recovery codes too.
-		first = true
+		// The first passkey of an owner who signed up with GitHub, Apple or email comes with recovery codes, unless
+		// onboarding gave them already (Not on This Device).
+		first = a.unusedRecoveryCodes(ctx, u.id) == 0
 	}
 	if first {
-		for range 8 {
-			code := ids.Token(10)
-			code = code[:4] + "-" + code[4:8] + "-" + code[8:12]
-			codes = append(codes, code)
-			_ = a.q.AddRecoveryCode(ctx, store.AddRecoveryCodeParams{UserID: u.id, CodeHash: hashToken(code)})
-		}
+		codes = a.issueRecoveryCodes(ctx, u.id)
 	}
 	b, _ := json.Marshal(cred)
 	if err := a.q.AddPasskey(ctx, store.AddPasskeyParams{ID: cred.ID, UserID: u.id, Credential: b}); err != nil {

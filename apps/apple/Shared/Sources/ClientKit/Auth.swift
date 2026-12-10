@@ -17,6 +17,8 @@ public struct AuthState: Codable, Equatable, Sendable {
     public var name: String
     public var needPasskey: Bool?
     public var passkeys: Int?
+    /// How many of the owner's recovery codes are unused.
+    public var recoveryCodes: Int?
     /// This session enrolled the device's key (it confirms with Face ID, no passkey needed).
     public var deviceKey: Bool?
     public var email: String?
@@ -94,6 +96,12 @@ public struct AuthAPI: Sendable {
     public func signOut() async throws { try await post("/v1/auth/logout") }
 
     public func recover(_ code: String) async throws { try await post("/v1/auth/recover", ["code": code]) }
+
+    /// Recovery codes for an owner with no passkey (onboarding's Not on This Device); given once, shown once.
+    public func newRecoveryCodes() async throws -> [String] {
+        let r = try await post("/v1/auth/recovery/new")
+        return Self.field(r, "recoveryCodes") as? [String] ?? []
+    }
 
     /// A one-time ticket that opens this session in a browser sheet (passkey page, Connect GitHub).
     public func ticket() async throws -> String {

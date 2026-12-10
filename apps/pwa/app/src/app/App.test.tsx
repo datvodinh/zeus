@@ -63,10 +63,19 @@ afterEach(() => {
 });
 
 describe("signed out", () => {
-  test("a server that is being set up welcomes first, then offers sign-in with a way back", async () => {
-    start({ auth: { signedIn: false, setup: true } });
+  test("a broker with no owner, opened without its setup link, says so and offers no sign-in", async () => {
+    start({ auth: { signedIn: false, setup: true, providers: { email: true, github: true, apple: false } } });
+    expect(await screen.findByTestId("no-owner")).toBeTruthy();
+    expect(screen.getByTestId("setup-link-command").textContent).toBe("mise run setup-link");
+    expect(screen.queryByRole("textbox")).toBeNull();
+    expect(screen.queryByTestId("github")).toBeNull();
+    expect(screen.queryByTestId("signin")).toBeNull();
+  });
+
+  test("with the setup link it welcomes first, then email sign-in with a way back", async () => {
+    start({ auth: { signedIn: false, setup: true }, path: "/#setup=tok-1" });
     expect(await screen.findByTestId("welcome")).toBeTruthy();
-    await userEvent.click(screen.getByRole("button", { name: "Continue" }));
+    await userEvent.click(screen.getByRole("button", { name: "Continue with Email" }));
     expect(screen.getByTestId("signin")).toBeTruthy();
     await userEvent.click(screen.getByRole("button", { name: "Back" }));
     expect(screen.getByTestId("welcome")).toBeTruthy();
@@ -84,7 +93,7 @@ describe("signed out", () => {
       auth: { signedIn: false, setup: true, providers: { email: true, github: true, apple: false } },
       path: "/#setup=tok-1",
     });
-    await userEvent.click(await screen.findByRole("button", { name: "Continue" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Continue with Email" }));
     expect(screen.getByTestId("github").getAttribute("href")).toBe("/v1/auth/github/start?setup=tok-1");
     expect(location.hash).toBe("");
     expect(sessionStorage.getItem("setup")).toBe("tok-1");
@@ -262,6 +271,23 @@ describe("first run", () => {
     await waitFor(() => expect(location.pathname).toBe("/p/p7"));
     expect(client.sentOf("settingsSet")).toHaveLength(1);
     expect(client.sentOf("settingsSet")[0]).toMatchObject({ onboarded: true, timeZone: "Europe/Paris" });
+  });
+
+  test("an owner with no passkey and no recovery codes meets Add a Passkey first, step 2 of 5", async () => {
+    start({ onboarded: false, projects: [], auth: { passkeys: 0, recoveryCodes: 0 } });
+    expect(await screen.findByTestId("add-passkey-step")).toBeTruthy();
+    expect(screen.getByTestId("onb-step").textContent).toBe("Step 2 of 5");
+  });
+
+  test("an owner with recovery codes, or a passkey, starts at Connect, step 3 of 5", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(() => Promise.resolve({ json: () => Promise.resolve({ providers: { github: false } }) })),
+    );
+    start({ onboarded: false, projects: [], auth: { passkeys: 0, recoveryCodes: 8 } });
+    expect(await screen.findByTestId("connect")).toBeTruthy();
+    expect(screen.getByTestId("onb-step").textContent).toBe("Step 3 of 5");
+    expect(screen.queryByTestId("add-passkey-step")).toBeNull();
   });
 
   test("onboarded with no project is the app, not the first-run steps", async () => {

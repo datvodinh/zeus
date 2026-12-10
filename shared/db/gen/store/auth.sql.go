@@ -60,6 +60,17 @@ func (q *Queries) CountPasskeys(ctx context.Context, userID string) (int32, erro
 	return column_1, err
 }
 
+const countRecoveryCodes = `-- name: CountRecoveryCodes :one
+SELECT count(*)::int FROM recovery_codes WHERE user_id = $1 AND used_at IS NULL
+`
+
+func (q *Queries) CountRecoveryCodes(ctx context.Context, userID string) (int32, error) {
+	row := q.db.QueryRow(ctx, countRecoveryCodes, userID)
+	var column_1 int32
+	err := row.Scan(&column_1)
+	return column_1, err
+}
+
 const countUsers = `-- name: CountUsers :one
 SELECT count(*) FROM users
 `

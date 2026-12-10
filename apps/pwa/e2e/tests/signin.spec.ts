@@ -8,9 +8,8 @@ test("GitHub claims the account; after a passkey is added, GitHub sign-in asks f
   const b = await newBroker({ github: true });
   const pk = await virtualPasskey(page);
   await page.goto(`${b.url}/#setup=${b.setupToken}`);
-  await page.getByRole("button", { name: "Continue" }).click();
   await page.getByTestId("github").click();
-  await expect(page.getByTestId("connect")).toBeVisible();
+  await expect(page.getByTestId("add-passkey-step")).toBeVisible();
   await b.adopt(context);
   await b.project("Billing web");
 
@@ -52,9 +51,8 @@ test("GitHub claims the account; after a passkey is added, GitHub sign-in asks f
 test("Sign in with Apple claims the account and shows as connected", async ({ page, context, newBroker }) => {
   const b = await newBroker({ apple: true });
   await page.goto(`${b.url}/#setup=${b.setupToken}`);
-  await page.getByRole("button", { name: "Continue" }).click();
   await page.getByTestId("apple").click();
-  await expect(page.getByTestId("connect")).toBeVisible();
+  await expect(page.getByTestId("add-passkey-step")).toBeVisible();
   await b.adopt(context);
   await b.project("Billing web");
   await page.goto(`${b.url}/settings/accounts`);
@@ -65,7 +63,8 @@ test("Sign in with Apple claims the account and shows as connected", async ({ pa
 test("without the setup link nobody can claim the account with GitHub", async ({ page, newBroker }) => {
   const b = await newBroker({ github: true });
   await page.goto(b.url);
-  await page.getByRole("button", { name: "Continue" }).click();
-  await page.getByTestId("github").click();
+  await expect(page.getByTestId("no-owner")).toBeVisible();
+  await expect(page.getByTestId("github")).toHaveCount(0);
+  await page.goto(`${b.url}/v1/auth/github/start`);
   await expect(page.getByTestId("error")).toContainText("setup link");
 });

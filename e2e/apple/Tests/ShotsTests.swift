@@ -245,7 +245,11 @@ final class OnboardingShotsTests: ShotCase {
         type("code", code)
         shot("SignInCode")
         tap("email-finish")
-        if !el("connect").waitForExistence(timeout: 5), el("email-finish").exists { el("email-finish").tap() }
+        if !el("add-passkey-step").waitForExistence(timeout: 5), el("email-finish").exists { el("email-finish").tap() }
+        see(el("add-passkey-step"))
+        tap("not-on-device")
+        see(el("recovery-codes"))
+        tap("codes-continue")
         see(el("connect"))
         allowNotifications()
         shot("ConnectAI")

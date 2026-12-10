@@ -6,6 +6,8 @@ export interface AuthState {
   name: string;
   needPasskey?: boolean;
   passkeys?: number;
+  /** How many of the owner's recovery codes are unused. */
+  recoveryCodes?: number;
   email?: string;
   github?: string;
   apple?: boolean;
@@ -43,6 +45,11 @@ export function signOut(): Promise<unknown> {
 
 export function useRecoveryCode(code: string): Promise<unknown> {
   return post("/v1/auth/recover", { code });
+}
+
+/** Recovery codes for an owner with no passkey (onboarding's Not on This Device); once, shown once. */
+export function newRecoveryCodes(): Promise<{ recoveryCodes: string[] }> {
+  return post("/v1/auth/recovery/new");
 }
 
 /** Full-page redirect to GitHub or Apple. connect also grants repository access. */

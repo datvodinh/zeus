@@ -83,6 +83,9 @@ components:
           description: Signed in with a first factor; the passkey step is still owed
         passkeys:
           type: integer
+        recoveryCodes:
+          type: integer
+          description: How many of the owner's recovery codes are unused
         deviceKey:
           type: boolean
         email:
@@ -343,6 +346,29 @@ paths:
       responses:
         "200":
           $ref: "#/components/responses/Ok"
+        default:
+          $ref: "#/components/responses/Error"
+  /v1/auth/recovery/new:
+    post:
+      operationId: recoveryNew
+      tags: [auth]
+      summary: Give an owner with no passkey and no unused recovery codes eight recovery codes, shown once
+      responses:
+        "200":
+          description: The recovery codes
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [ok, recoveryCodes]
+                properties:
+                  ok:
+                    type: boolean
+                    enum: [true]
+                  recoveryCodes:
+                    type: array
+                    items:
+                      type: string
         default:
           $ref: "#/components/responses/Error"
   /v1/auth/logout:

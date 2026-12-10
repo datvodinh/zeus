@@ -1,7 +1,7 @@
 import { hostname } from "node:os";
-import { expect, test } from "../support/stack.ts";
+import { expect, test, virtualPasskey } from "../../support/stack.ts";
 
-test("first run: claim with the setup link, email code, where agents sign in, pair a computer, first project", async ({
+test("first run: claim with the setup link, email code, no passkey on this device, where agents sign in, pair a computer, first project", async ({
   page,
   newBroker,
 }) => {
@@ -11,7 +11,7 @@ test("first run: claim with the setup link, email code, where agents sign in, pa
   // Welcome, then Sign In with an email code.
   await expect(page.getByTestId("welcome")).toBeVisible();
   await expect(page.getByTestId("welcome").getByTestId("mochi")).toBeVisible();
-  await page.getByRole("button", { name: "Continue" }).click();
+  await page.getByRole("button", { name: "Continue with Email" }).click();
   await expect(page.getByTestId("signin")).toBeVisible();
   await expect(page.getByTestId("github")).toHaveCount(0);
   await page.getByTestId("email").fill("dana@example.com");
@@ -19,6 +19,18 @@ test("first run: claim with the setup link, email code, where agents sign in, pa
   const code = await b.mailCode("dana@example.com");
   await page.getByTestId("code").fill(code);
   await page.getByTestId("email-finish").click();
+
+  // Add a Passkey is owed; Not on This Device shows the recovery codes once, and a reload does not ask again.
+  const step = page.getByTestId("add-passkey-step");
+  await expect(step.getByRole("heading")).toHaveText("Add a Passkey");
+  await expect(page.getByTestId("onb-step")).toHaveText("Step 2 of 5");
+  await step.getByRole("button", { name: "Not on This Device" }).click();
+  await expect(page.getByTestId("recovery-codes").locator("li")).toHaveCount(8);
+  await page.getByTestId("codes-continue").click();
+  await expect(page.getByTestId("onb-step")).toHaveText("Step 3 of 5");
+  await page.reload();
+  await expect(page.getByTestId("connect")).toBeVisible();
+  await expect(page.getByTestId("add-passkey-step")).toHaveCount(0);
 
   // Connect: nothing to paste. The page says agents sign in on their workers, then on.
   const connect = page.getByTestId("connect");
@@ -36,6 +48,7 @@ test("first run: claim with the setup link, email code, where agents sign in, pa
   expect(cmd).toMatch(
     /^curl -fsSL http:\/\/localhost:\d+\/v1\/install\.sh \| sh -s -- [A-Z0-9-]+#[0-9a-z]+$/,
   );
+  await expect(page.getByTestId("onb-step")).toHaveText("Step 4 of 5");
   await page.getByRole("tab", { name: "Windows" }).click();
   await expect(page.getByTestId("command")).toContainText("irm ");
   await b.pair(cmd, "linux-02");
@@ -43,7 +56,6 @@ test("first run: claim with the setup link, email code, where agents sign in, pa
   const host = hostname();
   await expect(page.getByTestId("approve-machine")).toContainText(host);
   await expect(page.getByTestId("approve-machine")).not.toContainText("Script");
-  await page.getByRole("tab", { name: "Dev" }).click();
   await page.getByTestId("approve-agents").click();
   await expect(page.getByTestId("approve-agents-page")).toBeVisible();
   await expect(page.getByTestId("approve-add")).toBeInViewport();
@@ -68,21 +80,39 @@ test("first run: claim with the setup link, email code, where agents sign in, pa
   await expect(page.getByTestId("project-title")).toHaveText("Billing web");
 });
 
-test("a wrong code is refused and the setup link is required to claim", async ({ page, newBroker }) => {
+test("a wrong code is refused", async ({ page, newBroker }) => {
   const b = await newBroker();
-  await page.goto(b.url);
-  await expect(page.getByTestId("welcome")).toBeVisible();
-  await page.getByRole("button", { name: "Continue" }).click();
-  await page.getByTestId("email").fill("dana@example.com");
-  await page.getByTestId("email-start").click();
-  await expect(page.getByTestId("error")).toContainText("setup link");
-
   await page.goto(`${b.url}/#setup=${b.setupToken}`);
-  await page.getByRole("button", { name: "Continue" }).click();
+  await page.getByRole("button", { name: "Continue with Email" }).click();
   await page.getByTestId("email").fill("dana@example.com");
   await page.getByTestId("email-start").click();
   await b.mailCode("dana@example.com");
   await page.getByTestId("code").fill("000000");
   await page.getByTestId("email-finish").click();
   await expect(page.getByTestId("error")).toContainText("not right");
+});
+
+test("an owner who claimed with an email code adds a passkey as onboarding's first step", async ({
+  page,
+  newBroker,
+}) => {
+  const b = await newBroker();
+  const pk = await virtualPasskey(page);
+  await page.goto(`${b.url}/#setup=${b.setupToken}`);
+  await page.getByRole("button", { name: "Continue with Email" }).click();
+  await page.getByTestId("email").fill("dana@example.com");
+  await page.getByTestId("email-start").click();
+  await page.getByTestId("code").fill(await b.mailCode("dana@example.com"));
+  await page.getByTestId("email-finish").click();
+
+  const step = page.getByTestId("add-passkey-step");
+  await expect(step).toContainText("Approving a computer");
+  await step.getByRole("button", { name: "Add Passkey" }).click();
+  await expect(page.getByTestId("recovery-codes").locator("li")).toHaveCount(8);
+  expect(await pk.count()).toBe(1);
+  await page.getByTestId("codes-continue").click();
+  await expect(page.getByTestId("connect")).toBeVisible();
+  await expect(page.getByTestId("onb-step")).toHaveText("Step 3 of 5");
+  await page.reload();
+  await expect(page.getByTestId("connect")).toBeVisible();
 });

@@ -10,10 +10,14 @@ import { InboxScreen, useInboxCount } from "../features/inbox/index.ts";
 import { LibraryScreen } from "../features/library/index.ts";
 import { MachineEditorScreen, MachinesScreen } from "../features/machines/index.ts";
 import {
+  AddPasskeyStep,
   ConnectScreen,
   NewProjectSheet,
+  NoOwnerScreen,
+  OnbStep,
   PairScreen,
   PasskeyStep,
+  RecoveryCodes,
   SignInScreen,
   WelcomeScreen,
 } from "../features/onboarding/index.ts";
@@ -144,7 +148,12 @@ function SignedOut({
   onSignedIn: () => void;
 }) {
   const [step, setStep] = useState<"welcome" | "signin">(auth.setup && !error ? "welcome" : "signin");
-  if (step === "welcome") return <WelcomeScreen onContinue={() => setStep("signin")} />;
+  const [codes, setCodes] = useState<string[] | null>(null);
+  if (codes) return <RecoveryCodes codes={codes} onContinue={onSignedIn} />;
+  // No owner and no setup link: nothing to sign in to, so no sign-in field.
+  if (auth.setup && !setup) return <NoOwnerScreen error={error} />;
+  if (step === "welcome" && setup)
+    return <WelcomeScreen auth={auth} setup={setup} onEmail={() => setStep("signin")} onClaimed={setCodes} />;
   return (
     <SignInScreen
       auth={auth}
@@ -205,8 +214,25 @@ function Signed() {
   );
 }
 
+const onbSteps = { passkey: 2, connect: 3, pair: 4, project: 5 } as const;
+
 function Onboarding({ onDone }: { onDone: (project: string) => void }) {
-  const [step, setStep] = useState<"connect" | "pair" | "project">("connect");
+  const { auth, refresh } = useAuth();
+  // An owner with no passkey and no recovery codes owes the passkey step (a passkey claim has done it).
+  const [step, setStep] = useState<keyof typeof onbSteps>(
+    auth.passkeys === 0 && !auth.recoveryCodes ? "passkey" : "connect",
+  );
+  return <OnbStep value={onbSteps[step]}>{onboardingStep(step, setStep, refresh, onDone)}</OnbStep>;
+}
+
+function onboardingStep(
+  step: keyof typeof onbSteps,
+  setStep: (s: keyof typeof onbSteps) => void,
+  refresh: () => Promise<void>,
+  onDone: (project: string) => void,
+) {
+  if (step === "passkey")
+    return <AddPasskeyStep onDone={() => void refresh().then(() => setStep("connect"))} />;
   if (step === "connect") return <ConnectScreen onContinue={() => setStep("pair")} />;
   if (step === "pair")
     return <PairScreen onBack={() => setStep("connect")} onContinue={() => setStep("project")} />;

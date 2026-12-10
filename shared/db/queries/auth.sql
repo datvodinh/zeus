@@ -22,6 +22,9 @@ SELECT * FROM passkeys WHERE user_id = $1 ORDER BY created_at;
 -- name: AddRecoveryCode :exec
 INSERT INTO recovery_codes (user_id, code_hash) VALUES ($1, $2);
 
+-- name: CountRecoveryCodes :one
+SELECT count(*)::int FROM recovery_codes WHERE user_id = $1 AND used_at IS NULL;
+
 -- name: UseRecoveryCode :one
 UPDATE recovery_codes SET used_at = now() WHERE code_hash = $1 AND used_at IS NULL RETURNING user_id;
 

@@ -2,16 +2,31 @@ import ClientKit
 import DesignSystem
 import SwiftUI
 
-/// First run after sign-in: where agents sign in, Pair a Computer, then New Project.
+/// First run after sign-in: Add a Passkey when the owner has none, where agents sign in, Pair a Computer, then New
+/// Project. Sign in is step 1 of 5.
 struct OnboardingFlow: View {
     @Environment(AppModel.self) private var model
     @Environment(Nav.self) private var nav
-    @State private var step = 0
+    @State private var step: Int?
     @State private var draft = ProjectDraft()
     @FocusState private var typing: Bool
 
+    /// An owner with no passkey and no recovery codes owes the passkey step (a passkey claim has done it).
+    private var owesPasskey: Bool {
+        guard case .signedIn(let st) = model.phase else { return false }
+        return st.passkeys == 0 && (st.recoveryCodes ?? 0) == 0
+    }
+
     var body: some View {
-        switch step {
+        let now = step ?? (owesPasskey ? -1 : 0)
+        page(now).environment(\.onboardingStep, now + 3)
+            .onAppear { if step == nil { step = now } }
+    }
+
+    @ViewBuilder
+    private func page(_ now: Int) -> some View {
+        switch now {
+        case -1: AddPasskeyScreen { step = 0 }
         case 0: ConnectScreen { step = 1 }
         case 1: PairScreen(back: { step = 0 }, next: { step = 2 })
         default:

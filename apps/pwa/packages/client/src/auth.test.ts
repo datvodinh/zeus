@@ -4,6 +4,7 @@ import {
   authState,
   emailFinish,
   emailStart,
+  newRecoveryCodes,
   oauthURL,
   passkeySignIn,
   signOut,
@@ -105,6 +106,7 @@ describe("posts", () => {
     ],
     ["signOut", () => signOut(), "/v1/auth/logout", undefined],
     ["useRecoveryCode", () => useRecoveryCode("abcd-efgh"), "/v1/auth/recover", { code: "abcd-efgh" }],
+    ["newRecoveryCodes", () => newRecoveryCodes(), "/v1/auth/recovery/new", undefined],
   ] as const)("%s posts JSON with the cookie and resolves with the answer", async (_, run, path, body) => {
     serve({ [path]: { json: { ok: true } } });
     await expect(run()).resolves.toEqual({ ok: true });

@@ -14,13 +14,22 @@ Code: `broker/pkg/auth`.
 - **Claiming the workspace.** With no user, the broker writes a random `owner-setup-token` to its data folder and
   logs `<public-url>/#setup=<token>`. Only a request carrying it (constant-time compare) can create the owner, by any
   first factor. Anyone who can read the log or the data folder can claim the workspace, so keep both private.
+  The apps lead with a passkey: Welcome, opened from the link, offers Create a Passkey first, which registers the
+  owner's first passkey with the token (`register/begin` with `setupToken`) and needs no email code; email, GitHub
+  and Apple stay below it. Without the token, or once the workspace has an owner, the registration is refused
+  ("the setup token is wrong", "this workspace already has an owner"). Opened without the link, a broker with no
+  owner says so and shows no sign-in field: there is nothing to sign in to until its owner claims it.
 - **First factor:** email code (six digits, 10 minutes, sent only to the owner's address; the endpoint answers the
   same either way), GitHub OAuth, or Sign in with Apple (id_token checked against Apple's keys). Each is on only when
   configured (`BROKER_SMTP_URL`, `BROKER_GITHUB_CLIENT_*`, `BROKER_APPLE_*`). Without SMTP, codes go to
   `<data>/mail-outbox.jsonl` (0600).
 - **Second factor: passkey** (WebAuthn, relying party = the public URL's host). Once the owner has a passkey, a first
   factor only opens a *partial* session (10 minutes) that the passkey step completes. The first passkey comes with
-  8 one-time recovery codes (stored hashed).
+  8 one-time recovery codes (stored hashed). An owner who claimed another way meets Add a Passkey as the first step
+  of onboarding; on a device that cannot make one, Not on This Device gives the 8 recovery codes instead
+  (`POST /v1/auth/recovery/new`: a full session, no passkey and no unused codes, so once), and the passkey stays an
+  item to do. A first passkey added after that keeps those codes and makes no more. `/v1/auth/state` reports
+  `passkeys` and `recoveryCodes` (unused) for the signed-in owner.
 - **Sessions:** a random 32-byte token in the `app_session` cookie (HttpOnly, SameSite=Lax, Secure on HTTPS), stored
   as a SHA-256 hash, valid 30 days. `Require` admits only full (MFA-complete) sessions to `/v1/ws`.
 - **Step-up:** a passkey assertion with user verification in the last 2 minutes. Turning on a computer's real screen
