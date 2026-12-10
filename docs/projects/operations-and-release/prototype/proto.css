@@ -1,0 +1,281 @@
+/* The new screens of operations-and-release, as static pages. Colors are the app's theme variables only (theme.css). */
+* {
+  box-sizing: border-box;
+}
+html,
+body {
+  margin: 0;
+  min-height: 100%;
+}
+body {
+  background: var(--bg);
+  color: var(--l1);
+  font: 14px / 1.45 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+button,
+input {
+  font: inherit;
+  color: inherit;
+}
+button {
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+h1,
+h2,
+h3,
+p {
+  margin: 0;
+}
+code {
+  font-family: ui-monospace, "SF Mono", Menlo, monospace;
+  font-size: 12.5px;
+}
+.wrap {
+  display: flex;
+  min-height: 100vh;
+}
+nav {
+  width: 260px;
+  flex: none;
+  padding: 18px 12px;
+  border-right: 1px solid var(--sep);
+  background: var(--bg2);
+}
+nav h1 {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--l2);
+  padding: 0 10px 10px;
+}
+nav button {
+  display: block;
+  width: 100%;
+  text-align: left;
+  padding: 7px 10px;
+  border-radius: 8px;
+  color: var(--l2);
+}
+nav button.on {
+  background: var(--bg4);
+  color: var(--l1);
+}
+nav small {
+  display: block;
+  color: var(--l3);
+  font-size: 11.5px;
+}
+main {
+  flex: 1;
+  min-width: 0;
+  padding: 28px 36px 60px;
+}
+section {
+  display: none;
+  max-width: 720px;
+}
+section.on {
+  display: block;
+}
+section > h2 {
+  font-size: 20px;
+  font-weight: 600;
+}
+.wait {
+  display: inline-block;
+  margin: 6px 0 4px;
+  font-size: 11.5px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--on-accent);
+}
+section > .why {
+  color: var(--l2);
+  margin: 4px 0 20px;
+}
+.grp {
+  background: var(--bg2);
+  border-radius: 12px;
+  margin: 0 0 16px;
+  overflow: hidden;
+}
+.grp > h3 {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--l3);
+  padding: 12px 14px 4px;
+}
+.cell {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  border-top: 1px solid var(--sep);
+}
+.grp > .cell:first-child,
+.grp > h3 + .cell {
+  border-top: 0;
+}
+.cell .v {
+  margin-left: auto;
+  color: var(--l2);
+  text-align: right;
+}
+.cell .sub {
+  display: block;
+  color: var(--l3);
+  font-size: 12px;
+}
+.field {
+  width: 100%;
+  background: var(--bg3);
+  border: 0;
+  border-radius: 8px;
+  padding: 8px 10px;
+}
+.btn {
+  padding: 7px 14px;
+  border-radius: 8px;
+  background: var(--bg4);
+  white-space: nowrap;
+}
+.btn.pri {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+.btn.red {
+  background: var(--red);
+  color: var(--on-red);
+}
+.row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.end {
+  justify-content: flex-end;
+}
+.note {
+  color: var(--l3);
+  font-size: 12.5px;
+  margin: -8px 4px 16px;
+}
+.err {
+  color: var(--red);
+  font-size: 12.5px;
+}
+.del {
+  color: var(--red);
+}
+.toggle {
+  width: 42px;
+  height: 25px;
+  flex: none;
+  border-radius: 999px;
+  background: var(--knob-off);
+  position: relative;
+}
+.toggle::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 21px;
+  height: 21px;
+  border-radius: 50%;
+  background: var(--on-accent);
+}
+.toggle.on {
+  background: var(--toggle-on);
+}
+.toggle.on::after {
+  left: 19px;
+}
+.mochi {
+  width: 34px;
+  height: 34px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--fill2);
+}
+.count {
+  font-size: 12px;
+  color: var(--l3);
+}
+.menu {
+  width: 220px;
+  background: var(--bg3);
+  border-radius: 10px;
+  padding: 4px;
+  margin: 0 0 16px auto;
+}
+.menu div {
+  padding: 7px 10px;
+  border-radius: 6px;
+}
+.sheet {
+  background: var(--bg2);
+  border-radius: 14px;
+  padding: 20px;
+  max-width: 440px;
+  margin: 0 0 24px;
+}
+.sheet h3 {
+  font-size: 17px;
+  font-weight: 600;
+  margin-bottom: 10px;
+}
+.sheet p {
+  color: var(--l2);
+  margin-bottom: 10px;
+}
+.face {
+  text-align: center;
+  padding: 18px;
+  color: var(--l2);
+}
+
+.status {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--l2);
+  padding: 8px 0;
+}
+.spin {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+}
+.off {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  border: 1.5px solid currentColor;
+}
+.cmd {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin-top: 6px;
+}
+.cmd code {
+  flex: 1;
+  overflow-x: auto;
+  white-space: nowrap;
+}
+pre.term {
+  font-size: 12px;
+  padding: 12px;
+  border-radius: 10px;
+  background: var(--bg2);
+  color: var(--l1);
+  overflow-x: auto;
+}

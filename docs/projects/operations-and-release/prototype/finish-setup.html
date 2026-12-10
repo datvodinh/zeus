@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-accent="default">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Operations and release: Finish setup</title>
+    <!-- Colors come from the app's own tokens: open this file from the repo, or serve the repo root. -->
+    <link rel="stylesheet" href="../../../../apps/pwa/packages/tokens/tokens.gen.css" />
+    <link rel="stylesheet" href="../../../../apps/pwa/packages/ui/src/styles/theme.css" />
+    <link rel="stylesheet" href="proto.css" />
+  </head>
+  <body>
+    <div class="wrap">
+      <nav>
+        <h1>Finish setup, waiting for the owner's approval</h1>
+        <button data-s="mac" class="on">A Mac with two items<small>P4, findings H1 and H13</small></button>
+        <button data-s="linux">A Linux server<small>P4, findings H1 and H13</small></button>
+        <button data-s="done">Nothing left<small>The list is gone</small></button>
+        <button data-s="script">The install script's end<small>daemon setup</small></button>
+      </nav>
+      <main>
+        <section id="mac" class="on">
+          <h2>A Mac with two items</h2>
+          <span class="wait">Waiting for the owner's approval</span>
+          <p class="why">
+            The computer's page in Machines (web, Mac, iPad; Settings &gt; Machines on the iPhone). The list sits under
+            the computer's name and stays until it is empty. Copy puts the command on the clipboard; nothing runs from
+            the app.
+          </p>
+          <div class="grp">
+            <h3>mac-studio</h3>
+            <div class="cell">Status<span class="v">Online</span></div>
+            <div class="cell">System<span class="v">macOS 26 · arm64</span></div>
+          </div>
+          <div class="grp">
+            <h3>Finish Setup</h3>
+            <div class="cell">
+              <span>
+                It won't come back after a reboot
+                <span class="sub">Run this once on mac-studio to start it with your login:</span>
+                <span class="cmd"><code>curl -fsSL https://zeus.acme.com/v1/install.sh | sh -s -- --service</code><button class="btn">Copy</button></span>
+              </span>
+            </div>
+            <div class="cell">
+              <span>
+                It waits for a login after a reboot
+                <span class="sub">
+                  Turn on automatic login: System Settings &gt; Users &amp; Groups &gt; Automatically log in as. This needs
+                  an administrator, once.
+                </span>
+              </span>
+            </div>
+          </div>
+          <p class="note">Checked when the computer starts and every hour after.</p>
+        </section>
+
+        <section id="linux">
+          <h2>A Linux server</h2>
+          <span class="wait">Waiting for the owner's approval</span>
+          <p class="why">
+            The service is installed, but linger is off and the account has no coordinator CLI on its path. Linger was
+            refused without sudo, so the one command is shown.
+          </p>
+          <div class="grp">
+            <h3>linux-01</h3>
+            <div class="cell">Status<span class="v">Online</span></div>
+            <div class="cell">System<span class="v">Ubuntu 24.04 · amd64</span></div>
+          </div>
+          <div class="grp">
+            <h3>Finish Setup</h3>
+            <div class="cell">
+              <span>
+                It stops when you log out
+                <span class="sub">Run this once on linux-01; it needs sudo:</span>
+                <span class="cmd"><code>sudo loginctl enable-linger deploy</code><button class="btn">Copy</button></span>
+              </span>
+            </div>
+            <div class="cell">
+              <span>
+                It can't run a coordinator yet
+                <span class="sub">Install Claude Code, Codex or another harness CLI for the account deploy.</span>
+              </span>
+            </div>
+          </div>
+        </section>
+
+        <section id="done">
+          <h2>Nothing left</h2>
+          <span class="wait">Waiting for the owner's approval</span>
+          <p class="why">Once the computer reports an empty list, the group goes. No row says "all done".</p>
+          <div class="grp">
+            <h3>linux-01</h3>
+            <div class="cell">Status<span class="v">Online</span></div>
+            <div class="cell">System<span class="v">Ubuntu 24.04 · amd64</span></div>
+          </div>
+        </section>
+
+        <section id="script">
+          <h2>The install script's end</h2>
+          <span class="wait">Waiting for the owner's approval</span>
+          <p class="why">The same list, printed by the install script after pairing (and by daemon setup at any time):</p>
+          <pre class="term">
+Paired as linux-01. The daemon is running as a user service.
+
+Finish setup:
+  - It stops when you log out. Run once, with sudo:
+      sudo loginctl enable-linger deploy
+  - It can't run a coordinator yet. Install a harness CLI
+    (Claude Code, Codex) for the account deploy.
+</pre
+          >
+        </section>
+      </main>
+    </div>
+    <script>
+      for (const b of document.querySelectorAll("nav button"))
+        b.onclick = () => {
+          for (const x of document.querySelectorAll("nav button, section")) x.classList.remove("on");
+          b.classList.add("on");
+          document.getElementById(b.dataset.s).classList.add("on");
+        };
+    </script>
+  </body>
+</html>

@@ -16,6 +16,7 @@
 | [coding-checklist.md](coding-checklist.md) | Build state |
 | [test-checklist.md](test-checklist.md) | Test state |
 | [deployment-checklist.md](deployment-checklist.md) | Deploy state |
+| [prototype/coordinator-state.html](prototype/coordinator-state.html) | "Moving to", New Project refused, a project lost with its computer; waiting for the owner's approval |
 
 ## Why
 
@@ -59,7 +60,8 @@ H14 to H17 are new.
 - The control side's tables in the broker: machines, sessions, settings, leases, credentials, usage, audit,
   `project_homes`, `project_asides`, `project_backups`, and the broker's own streams (`inbox`, `projects`, `fleet`).
 - `-standby-after` (2 min), `-standby-every` (30 s), `-backup-every` (10 min) and their meaning.
-- No new screen. The apps change one status line (`moving`) and say a refused New Project in the words of D4.
+- No new screen. The apps change one status line (`moving`), say a refused New Project in the words of D4, and show a
+  project lost with its computer read only, with Archive (D5).
 
 ## Design
 
@@ -89,7 +91,7 @@ restart; spike S2 measures it).
 lays `moving` over a project's row, as it lays `away`, from `move.begin` (or `move.out.begin` between computers) until
 `move.done` or `move.abort`, and sends the row on `projects` at both ends. `coordinator_machine` already names the
 computer it goes to, so the apps read "Moving to mac-studio" in the chat's status line and the Coordinator page's
-state line, as they read "Restoring on mac-studio" (prototype owed, G.2). A move that takes under a second may never
+state line, as they read "Restoring on mac-studio" ([prototype](prototype/coordinator-state.html), G.2). A move that takes under a second may never
 be seen; that is fine.
 
 ### Schema versions for the standby and the backup (H4)
@@ -151,7 +153,7 @@ computer. Then, for each project in `project_homes` on it:
 2. With a backup: the project stays `away`; the Coordinator page already offers Restore To for a project whose
    computer is removed (contract 20).
 3. With neither: the project stays listed `away` until the person archives it (D5). The apps show what the broker
-   still knows of it, read only, and Archive; nothing restarts it. Starting again from the repository is a later
+   still knows of it, read only, and Archive; nothing restarts it ([prototype](prototype/coordinator-state.html)). Starting again from the repository is a later
    project, once `.zeus/` holds the durable state.
 
 The aside written down for a removed computer is cleared, since it never says hello again.
@@ -187,7 +189,7 @@ The last phase, and only when nothing reads the broker's project tables:
 - **Nowhere else to wait.** A project needs a computer from its first moment. `project.create` with no computer that
   can host, or naming a computer that cannot be woken, is refused: `unavailable`, reason `no_host` ("Pair a computer
   that can run a coordinator first") or `away`. The apps show the message as they show any refused create; the New
-  Project sheet's words are in the prototype (G.2). Confidence 75%: the first user is a small team with a server
+  Project sheet's words are in the [prototype](prototype/coordinator-state.html) (G.2). Confidence 75%: the first user is a small team with a server
   paired before work starts, and the broker already offers this reason; it changes if onboarding must make a project
   before any pairing.
 - **Held projects go first.** The release before the drop carries every project the broker still holds to a

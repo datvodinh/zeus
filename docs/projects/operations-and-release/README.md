@@ -1,7 +1,7 @@
 # Operations and release
 
 > Status, 2026-12-10: Planned. Spec and plan written; waiting for the owner's approval of both. D1 to D5 answered by
-> the owner. The Finish setup prototype is owed. Nothing built.
+> the owner. The Finish setup prototype is drawn and waits for the owner. Nothing built.
 > Scope: install scripts (`broker/pkg/fleet`), `worker/daemon` (supervised self-update, Finish setup), the broker
 > (backups in the blob store, metrics), `proto/` (`Machine.setup`), the web and Apple apps (a computer's Finish setup
 > list), `deploy/`, `compose.yaml`, `release.yml`; contract change yes (`Machine.setup`); migration none.
@@ -15,6 +15,7 @@
 | [coding-checklist.md](coding-checklist.md) | Build state |
 | [test-checklist.md](test-checklist.md) | Test state |
 | [deployment-checklist.md](deployment-checklist.md) | Deploy state |
+| [prototype/finish-setup.html](prototype/finish-setup.html) | A computer's Finish setup list and the install script's end, waiting for the owner's approval |
 
 ## Why
 
@@ -116,7 +117,7 @@ end (`daemon setup`).
 | `sidecar` | Decided by agent-sandboxes (D1) | Not built here |
 
 The web and Apple apps show the list on the computer's page, under its name, until it is empty. The screen is drawn
-first in `prototype/finish-setup.html` (owed; G.2). An Inbox row for it, which the contract names, is not in this
+first in [prototype/finish-setup.html](prototype/finish-setup.html) (G.2). An Inbox row for it, which the contract names, is not in this
 project.
 
 ### 3. Released images (H3, H5)

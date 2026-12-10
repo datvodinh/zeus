@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-accent="default">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Project host resilience: changed lines</title>
+    <!-- Colors come from the app's own tokens: open this file from the repo, or serve the repo root. -->
+    <link rel="stylesheet" href="../../../../apps/pwa/packages/tokens/tokens.gen.css" />
+    <link rel="stylesheet" href="../../../../apps/pwa/packages/ui/src/styles/theme.css" />
+    <link rel="stylesheet" href="proto.css" />
+  </head>
+  <body>
+    <div class="wrap">
+      <nav>
+        <h1>Changed lines, waiting for the owner's approval</h1>
+        <button data-s="moving" class="on">Moving to<small>P3, finding H3</small></button>
+        <button data-s="refused">New Project refused<small>P8, decision D4</small></button>
+        <button data-s="lost">A project lost with its computer<small>P6, decision D5</small></button>
+      </nav>
+      <main>
+        <section id="moving" class="on">
+          <h2>Moving to</h2>
+          <span class="wait">Waiting for the owner's approval</span>
+          <p class="why">
+            While a project moves between computers, the chat's status line says where it goes, as it says "Restoring on"
+            today. Threads keep their counts beside it. A move that takes under a second may never show.
+          </p>
+          <div class="grp">
+            <h3>Billing web</h3>
+            <div class="status"><span class="spin"></span>Moving to mac-studio</div>
+          </div>
+          <div class="grp">
+            <div class="status">
+              <span class="spin"></span>Moving to mac-studio <span>·</span> <b>1 needs you</b>
+            </div>
+          </div>
+          <p class="why">The Coordinator page's state line, under the computer it leaves:</p>
+          <div class="grp">
+            <div class="cell">
+              <span>
+                linux-01
+                <span class="sub"><span class="spin"></span> Moving to mac-studio</span>
+              </span>
+            </div>
+          </div>
+          <p class="why">
+            Move To stays as built and is off while the move runs. When it ends, the line reads "Online" under
+            mac-studio; when it is called off, it reads "Online" under linux-01 again.
+          </p>
+        </section>
+
+        <section id="refused">
+          <h2>New Project refused</h2>
+          <span class="wait">Waiting for the owner's approval</span>
+          <p class="why">
+            Once the broker holds no project, a project needs a computer from its first moment. With no computer that
+            can run a coordinator, the sheet shows Add a Machine (as built) and Create is off. If the broker still
+            refuses, the reason is on the line over Create, as other refused creates are:
+          </p>
+          <div class="sheet">
+            <h3>New Project</h3>
+            <div class="grp">
+              <div class="cell">Coordinator<span class="v">Add a Machine ›</span></div>
+            </div>
+            <p class="err">Pair a computer that can run a coordinator first</p>
+            <div class="row end"><button class="btn pri">Create</button></div>
+          </div>
+          <p class="why">The chosen computer went offline while the sheet was open:</p>
+          <div class="sheet">
+            <h3>New Project</h3>
+            <div class="grp">
+              <div class="cell">Coordinator<span class="v">linux-01 · Offline</span></div>
+            </div>
+            <p class="err">linux-01 is offline: choose another computer or wait for it</p>
+            <div class="row end"><button class="btn pri">Create</button></div>
+          </div>
+        </section>
+
+        <section id="lost">
+          <h2>A project lost with its computer</h2>
+          <span class="wait">Waiting for the owner's approval</span>
+          <p class="why">
+            Its computer was removed, with no standby copy and no backup. The project stays listed as away until the
+            person archives it. Its chat shows what the broker still knows, read only; the composer is replaced by the
+            reason and Archive.
+          </p>
+          <div class="grp">
+            <h3>Storefront</h3>
+            <div class="status"><span class="off"></span>Its computer was removed</div>
+          </div>
+          <div class="sheet">
+            <p>
+              linux-02 was removed and kept no copy of Storefront. What is here is all that is left; nothing can run in
+              it.
+            </p>
+            <div class="row end"><button class="btn">Archive Storefront</button></div>
+          </div>
+          <p class="why">The Coordinator page reads the same and offers no Move To or Restore To:</p>
+          <div class="grp">
+            <div class="cell">
+              <span>
+                linux-02
+                <span class="sub"><span class="off"></span> Removed</span>
+              </span>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+    <script>
+      for (const b of document.querySelectorAll("nav button"))
+        b.onclick = () => {
+          for (const x of document.querySelectorAll("nav button, section")) x.classList.remove("on");
+          b.classList.add("on");
+          document.getElementById(b.dataset.s).classList.add("on");
+        };
+    </script>
+  </body>
+</html>
