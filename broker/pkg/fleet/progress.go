@@ -72,12 +72,33 @@ func (s *Pairing) tried(ctx context.Context, hash []byte) {
 	s.move(ctx, sc.ID.String, pairState{State: stateFailed, Failure: failCodeUsed}, "")
 }
 
+// The steps of ending a pairing, in order.
+const (
+	endComputer = "end the computer's pairing"
+	failCode    = "fail the code"
+)
+
+// endingOrder ends the computer's pairing before the code tells the apps it failed, so an app that saw the pairing
+// end can never approve the computer.
+var endingOrder = [...]string{endComputer, failCode}
+
 // ended closes a pairing that stopped before you approved the computer: the code says why, the computer is never
 // offered for approval again (it pairs again with a new code) and its Inbox card is resolved.
 func (s *Pairing) ended(ctx context.Context, code string, m store.Machine, failure string) {
-	if code != "" {
-		s.move(ctx, code, pairState{State: stateFailed, Failure: failure}, m.ID)
+	for _, step := range endingOrder {
+		switch step {
+		case endComputer:
+			s.endComputer(ctx, m)
+		case failCode:
+			if code != "" {
+				s.move(ctx, code, pairState{State: stateFailed, Failure: failure}, m.ID)
+			}
+		}
 	}
+}
+
+// endComputer marks a computer still waiting for you as expired, resolves its Inbox card and tells the apps.
+func (s *Pairing) endComputer(ctx context.Context, m store.Machine) {
 	if m.ID == "" {
 		return
 	}

@@ -13,6 +13,8 @@ type pairModel struct {
 	machine string // "" until the computer first joins
 	// over: the last pairing ended without your answer and the computer has not joined again since.
 	over bool
+	// told: the apps were told the last pairing failed, and the computer has not joined again since.
+	told bool
 }
 
 func (p *pairModel) step(t *rapid.T, s string) {
@@ -28,7 +30,7 @@ func (p *pairModel) step(t *rapid.T, s string) {
 			p.machine = machinePending
 		}
 		p.machine = onRejoin(p.machine)
-		p.over = false
+		p.over, p.told = false, false
 		p.p(t, pairState{State: stateJoining})
 	case "prove":
 		if p.code.State != stateJoining {
@@ -48,7 +50,7 @@ func (p *pairModel) step(t *rapid.T, s string) {
 		if !approvable(p.machine) {
 			return
 		}
-		if p.over {
+		if p.over || p.told {
 			t.Fatalf("approved a computer whose pairing ended: %+v", p)
 		}
 		p.machine = machineApproved
@@ -69,8 +71,7 @@ func (p *pairModel) step(t *rapid.T, s string) {
 		if s == "time out" {
 			failure = failTimeout
 		}
-		p.p(t, pairState{State: stateFailed, Failure: failure})
-		p.end()
+		p.ending(t, failure)
 	case "online":
 		if p.machine == machineApproved {
 			p.p(t, pairState{State: stateOnline})
@@ -78,6 +79,24 @@ func (p *pairModel) step(t *rapid.T, s string) {
 	case "code runs out":
 		if p.code.State == stateWaiting {
 			p.p(t, pairState{State: stateFailed, Failure: failCodeExpired})
+		}
+	}
+}
+
+// ending is the socket of a pairing closing, step by step in the broker's order, with an app that may approve the
+// computer between any two steps.
+func (p *pairModel) ending(t *rapid.T, failure string) {
+	for _, s := range endingOrder {
+		switch s {
+		case endComputer:
+			p.end()
+		case failCode:
+			if p.p(t, pairState{State: stateFailed, Failure: failure}) {
+				p.told = true
+			}
+		}
+		if rapid.Bool().Draw(t, "an app approves now") {
+			p.step(t, "approve")
 		}
 	}
 }
@@ -91,15 +110,15 @@ func (p *pairModel) end() {
 	p.machine = afterPairingEnded(p.machine)
 }
 
-// p moves the code and checks that it moved only the ways a pairing can.
-func (p *pairModel) p(t *rapid.T, to pairState) {
+// p moves the code, checks that it moved only the ways a pairing can, and says whether it moved.
+func (p *pairModel) p(t *rapid.T, to pairState) bool {
 	was := p.code
 	next, ok := advance(was, to)
 	if !ok {
 		if next != was {
 			t.Fatalf("a refused step changed %+v to %+v", was, next)
 		}
-		return
+		return false
 	}
 	switch {
 	case was.State == stateFailed && (next.State != stateFailed || next.Failure != failCodeUsed):
@@ -110,6 +129,7 @@ func (p *pairModel) p(t *rapid.T, to pairState) {
 		t.Fatalf("a pairing went back: %+v to %+v", was, next)
 	}
 	p.code = next
+	return true
 }
 
 // Bug: a pairing that timed out or stopped left its computer pending, and approving it let it in (W3). Fix: the
@@ -123,5 +143,19 @@ func TestAnEndedPairingIsNeverApproved(t *testing.T) {
 		for _, s := range rapid.SliceOfN(rapid.SampledFrom(steps), 1, 40).Draw(t, "steps") {
 			p.step(t, s)
 		}
+	})
+}
+
+// Bug: a pairing that stopped told the apps its code failed while its computer was still pending, so an app that
+// saw it end could approve the computer (`TestEndedPairingIsNeverApprovedUntilItJoinsAgain` failed on CI). Fix: the
+// broker ends the computer's pairing before it fails the code (endingOrder).
+func TestAnAppToldAPairingEndedCannotApproveIt(t *testing.T) {
+	// Property: whenever an app approves while a pairing ends, a computer whose code it was told failed is refused.
+	rapid.Check(t, func(t *rapid.T) {
+		p := &pairModel{code: pairState{State: stateWaiting}}
+		p.step(t, "join")
+		p.step(t, rapid.SampledFrom([]string{"join", "prove"}).Draw(t, "first"))
+		p.ending(t, rapid.SampledFrom([]string{failStopped, failTimeout}).Draw(t, "why"))
+		p.step(t, "approve")
 	})
 }
