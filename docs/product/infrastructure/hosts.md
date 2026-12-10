@@ -125,7 +125,7 @@ That is why the switch is off.
 
 ### The standby's copy
 
-A project can have a standby computer ([../agents/coordinator.md](../agents/coordinator.md)). The broker keeps a copy of the project on
+A project can have a standby computer ([coordinator.md](../agents/coordinator.md)). The broker keeps a copy of the project on
 it (`broker/internal/worker/standby`): every `-standby-every` (30 s) it asks the project's computer for the project's mark
 (`copy.mark`: a hash of its row and the heads of its streams, which every message, step, file and schedule moves)
 and, when the standby's copy has another mark, carries a new copy across. The road is the one a move takes, with two
@@ -317,17 +317,17 @@ stateDiagram-v2
 
 The machine opens a database for the project's records when it first hosts one
 ([workers.md](workers.md#records)), and the project's records live there
-([architecture.md](#a-project-on-its-computer)). Choosing another machine carries the records to it.
+([A project on its computer](#a-project-on-its-computer)). Choosing another machine carries the records to it.
 
 A project can have a standby machine (`Project.coordinator_standby`, set with `project.update`; `none` turns it
 off). It is another of your machines that can run a coordinator, never the coordinator's own, and a project with no
 machine yet has none. Moving the coordinator onto its standby leaves the project without one. The standby
 keeps a copy of the project, sealed and apart from its own records, which the broker brings up to date within about
 half a minute of a change while both machines are connected
-([architecture.md](#the-standbys-copy)). 
+([The standby's copy](#the-standbys-copy)). 
 
 Apart from the standby, the broker can keep a sealed backup of each project that only your recovery phrase opens
-([architecture.md](#the-sealed-backup)). It is made on the project's machine. When that machine is away or
+([The sealed backup](#the-sealed-backup)). It is made on the project's machine. When that machine is away or
 gone, the project is restored from it onto another of your machines (`backup.restore`) and stays there; the first
 machine puts its own rows aside if it returns. Meanwhile the project's state is `restoring` and the apps read
 "Restoring on mac-studio"; afterwards the chat has the line "Restored from the backup of 03:40".
@@ -339,7 +339,7 @@ that was running is asked again on the standby, and runs on the lost machine mov
 lost. When the first machine is back it puts its own, older rows of the project aside (kept sealed in
 `project/copies/<project>.aside`), the project is carried back to it once nothing is in flight, with what happened
 on the standby, and the standby is its standby again
-([architecture.md](#the-standby-takes-over)). Choosing a coordinator machine yourself while the
+([The standby takes over](#the-standby-takes-over)). Choosing a coordinator machine yourself while the
 project runs on its standby ends the stay: the project goes where you say.
 
 In the apps the Coordinator page has a Standby row under Move To: a menu with Off (the default) and your other

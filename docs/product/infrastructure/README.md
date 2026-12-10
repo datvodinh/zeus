@@ -41,6 +41,43 @@ messages and keeps sign-in and secrets ([model.md](../model.md#two-layers)). Wha
 | S3 bucket (optional) | SeaweedFS in `compose.yaml`, or your own | Next to the broker or elsewhere | The broker's sealed blobs |
 | LiveKit (optional) | `compose.yaml` on a laptop, your own on a server | Next to the broker | WebRTC video for live screens |
 
+```mermaid
+flowchart LR
+  subgraph clients [Apps]
+    web[Web app and desktop shell]
+    apple[iPhone, iPad, Mac]
+  end
+  subgraph server [Your server]
+    broker[Broker]
+    pg[(Postgres)]
+    bao[("OpenBao, optional")]
+    s3[("S3 bucket, optional")]
+    lk["LiveKit, optional"]
+  end
+  subgraph worker [Every paired machine]
+    daemon[Daemon]
+    harness[Harness sessions]
+    coord[Coordinator turns]
+    sidecar["Sandbox sidecar: Cua desktop"]
+    proxy[Egress proxy]
+  end
+  gh[(Git host)]
+  web -->|"app socket /v1/ws"| broker
+  apple -->|"app socket /v1/ws"| broker
+  broker --> pg
+  broker -.->|keys| bao
+  broker -.->|sealed blobs| s3
+  daemon -->|"mTLS socket /v1/daemon"| broker
+  daemon --> harness
+  daemon --> coord
+  daemon --> sidecar
+  harness --> proxy
+  sidecar -.->|screen| lk
+  lk -.->|video| web
+  lk -.->|video| apple
+  broker -->|GitHub App| gh
+```
+
 The Go code is four modules, and the module graph is the main boundary: `shared` imports nothing in the repo,
 `project` imports `shared`, and `broker` and `worker/daemon` each import both and never each other. So the daemon
 links no broker code, and the project side (chat, threads, the Inbox, schedules, memory, files) links neither: what
@@ -72,7 +109,7 @@ when run with `-records-on-host=false` ([A project on its computer](hosts.md#a-p
 - **A standby computer is optional.** It keeps a sealed copy and takes the project over while its computer is away
   ([The standby's copy](hosts.md#the-standbys-copy)).
 - **Coordinators of one owner's projects message each other** through the relay, labeled as information and never
-  as an approval ([../agents/coordinator.md](../agents/coordinator.md#coordinators-messaging-each-other)).
+  as an approval ([coordinator.md](../agents/coordinator.md#coordinators-messaging-each-other)).
 - **One broker serves several workspaces**, each apart by construction: its own schema, data folder, vault key and
   CA ([Workspaces](broker.md#workspaces)).
 

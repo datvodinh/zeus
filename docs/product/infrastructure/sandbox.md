@@ -22,6 +22,19 @@ Code: `worker/daemon/egress`, `worker/daemon/runner/sandbox.go`.
 - **The hosts of a run's connections** are the only ones whose TLS the proxy ends, to put their values in
   (Secrets, Stand-ins).
 
+```mermaid
+flowchart LR
+  net((Internet))
+  a[Agent process] -->|"Linux with bubblewrap: the namespace's only way out"| p[The run's egress proxy]
+  a -->|"elsewhere: HTTPS_PROXY, advisory"| p
+  a -.->|"macOS, Windows: a process can go around it"| net
+  p -->|once per host| b{Blocked?}
+  b -- yes --> x[Refused]
+  b -- no --> t{A host of the run's connections?}
+  t -- no --> tun[A tunnel it cannot read] --> net
+  t -- yes --> sw[Ends TLS, puts the values in for the stand-ins] --> net
+```
+
 ## Sandboxing
 
 What runs where today:

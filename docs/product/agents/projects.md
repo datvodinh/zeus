@@ -10,3 +10,13 @@ or another can fill. Work lands there as pull requests; the coordinator merges t
 integration branch, and only you merge into the default branch. Project memory is files in `.zeus/memory/`, one
 entry a file ([coordinator.md](coordinator.md#project-memory)). How far the rest of `.zeus/` is built is in
 [gaps.md](../../engineering/gaps.md#git-as-the-source-of-truth-2026-12-06).
+
+```mermaid
+flowchart TB
+  p[Project] --- repo[(Its one git repository)]
+  p --- c[Coordinator]
+  p --- th[Threads]
+  repo --- def["Default branch: only you merge into it"]
+  repo --- int["zeus/integration: the coordinator merges threads' pull requests"]
+  repo --- z[".zeus/: instructions, memory entries, thread summaries"]
+```

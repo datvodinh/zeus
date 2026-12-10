@@ -12,7 +12,7 @@ with no agent is a one-off, exactly as threads are today.
 
 Each thread runs on its own: its own run, its own harness session, its own working copy. An agent with three open
 threads is three runs, possibly on three workers. A run can move to another worker between turns and lose nothing
-but its process ([../infrastructure/placement.md](../infrastructure/placement.md#moves-and-checkpoints)).
+but its process ([placement.md](../infrastructure/placement.md#moves-and-checkpoints)).
 
 Every run starts knowing where it stands: the thread and who asked, project memory, and the other threads; in the
 design also its agent's role and notes, the worker it is on as it actually is, and the other agents with their

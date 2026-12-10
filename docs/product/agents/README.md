@@ -4,6 +4,30 @@ What is done, by whom, and what each piece of work needs of a computer. A projec
 repository; the coordinator is the agent you talk to by default, and the work itself is threads. Where the work runs
 is [the infrastructure layer](../infrastructure/README.md)'s concern ([model.md](../model.md#two-layers)).
 
+```mermaid
+flowchart LR
+  you([You])
+  subgraph project [A project]
+    coord[Coordinator]
+    t1[Thread]
+    t2[Thread]
+    subgraph repo [Its repository]
+      tb[Thread branches]
+      int[zeus/integration]
+      def[Default branch]
+    end
+  end
+  you <-->|chat| coord
+  coord -->|start_thread, message_thread| t1
+  coord --> t2
+  t1 <-->|"sessions_*: notify, ask, steer"| t2
+  t1 -->|message_coordinator| coord
+  t1 -->|"ask_user: a question in chat, thread and Inbox"| you
+  t1 -->|open_pull_request| tb
+  tb -->|"pull request, merged by the coordinator"| int
+  int -->|"pull request, merged by you"| def
+```
+
 | Page | What it covers |
 | --- | --- |
 | [projects.md](projects.md) | The project and its one repository, the lasting memory of its agents |

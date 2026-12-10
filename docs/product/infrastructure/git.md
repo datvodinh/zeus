@@ -7,8 +7,18 @@ Pull requests, the integration branch and merges, as built on the git host.
 A thread working in the project's repository starts from its integration branch, `zeus/integration`:
 the run's daemon fetches it into the fresh worktree (`RunAssigned.base_branch`), and
 `open_pull_request` without a `base` targets it. The coordinator merges those pull requests there itself
-([../agents/coordinator.md](../agents/coordinator.md#what-it-does-and-cannot-do)); merging into the default branch stays yours, as below. Pull requests
+([coordinator.md](../agents/coordinator.md#what-it-does-and-cannot-do)); merging into the default branch stays yours, as below. Pull requests
 replacing `report_output` files is not built yet.
+
+```mermaid
+flowchart LR
+  def[Default branch] -->|made with the project| int[zeus/integration]
+  int -->|fetched into a fresh worktree| t1[A thread's branch]
+  int --> t2[Another thread's branch]
+  t1 -->|"open_pull_request, merged by the coordinator"| int
+  t2 -->|"open_pull_request, merged by the coordinator"| int
+  int -->|"integration.propose, merged by you (pr.merge)"| def
+```
 
 A pull request is a chip in the sentence that names it, a thread's unpushed work is a chip under its last message, and
 both open one page (contract 21). Code: `project/forge/`, requests in `project/side/git.go`.
@@ -38,3 +48,18 @@ both open one page (contract 21). Code: `project/forge/`, requests in `project/s
   works with the computer off: `source` is `live`, `saved` or `none`.
 - **Quotes.** `thread.send` takes the lines you held, `quote {path, start_line, end_line, side, text}`. The message
   keeps them and the agent reads them above your words.
+
+A merge into the default branch, `pr.merge`, is checked in this order:
+
+```mermaid
+flowchart TD
+  m[pr.merge with head_sha, from an app] --> o{Open?}
+  o -- no --> r1[not_open]
+  o -- yes --> c{Checks}
+  c -- "failed or running" --> r2[checks_failed or checks_running]
+  c -- "passed, none or unknown" --> h{The head you looked at?}
+  h -- no --> r3[head_moved]
+  h -- yes --> g{GitHub allows it?}
+  g -- no --> r4[blocked]
+  g -- yes --> done[Merged and audited]
+```

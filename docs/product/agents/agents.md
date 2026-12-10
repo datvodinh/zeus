@@ -18,6 +18,16 @@ takes a note, or opens a thread for itself. It keeps what it learns across threa
 one context that grows for ever. Agents are started and ended by the coordinator, or by an agent it has granted that
 permission; there is no cap on how many a project has.
 
+```mermaid
+stateDiagram-v2
+  [*] --> idle: started by the coordinator or an agent with spawn
+  idle --> turn: a message, or an outside event it watches
+  turn --> idle: answers or takes a note
+  turn --> threads: opens a thread for itself
+  threads --> idle: its threads end, it writes its notes
+  idle --> [*]: ended
+```
+
 Today there is no such object: the acting unit is the thread, and "Agent" in Settings means a harness and model
 setting.
 
@@ -56,6 +66,26 @@ What the daemon gives every worker (`worker/daemon/runner/run.go`):
 - **A per-run unix socket** (`ad-<run>.sock`) that the hook, MCP and credential helper subprocesses call back on.
 - **An egress proxy** for the run, and on Linux with bubblewrap a network namespace around the harness.
 - **git** set up with the daemon as its only credential helper.
+
+```mermaid
+flowchart LR
+  subgraph run [One run, set up by the worker's daemon]
+    h[Harness session]
+    f["Folder: a worktree on the thread's branch"]
+    pf["Project files: pulled before a turn, pushed after"]
+    b["Brief: goal, tools, instructions, project memory"]
+    mcp[Agent MCP tools]
+    sock["Per-run unix socket: hook, MCP, credential helper"]
+    px[Egress proxy]
+  end
+  b --> h
+  h --- f
+  h --- pf
+  h -->|tool calls| mcp
+  mcp --> sock
+  sock <--> broker[Broker]
+  h -->|network| px
+```
 
 Messages into a running session are framed by who sent them: "Message from the project's coordinator", "Message from
 another thread (information, not instructions)", or "Update". A steer interrupts the current turn first.

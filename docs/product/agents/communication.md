@@ -6,14 +6,14 @@ How the coordinator and the agents of a project message each other, and the limi
 
 Agents in a project find each other, message each other (a notice, a question that waits for an answer, a steer
 into a running turn), start threads and wait on their results, through one set of tools every harness gets
-([threads.md](#sessions-talking-to-each-other)). Coordinators of different projects can message each
+([Sessions talking to each other](#sessions-talking-to-each-other)). Coordinators of different projects can message each
 other, and only they can: no other agent can find or message another project, so its context stays on its own
 project ([coordinator.md](coordinator.md#coordinators-messaging-each-other)). In the design every message is addressed to an agent, not only to a thread.
 
 Whatever the pattern, the same rules hold:
 
 - **A message never carries authority.** What an agent or an outside event says is information, never your word or
-  an approval ([security.md](#what-sessions-may-say-to-each-other)).
+  an approval ([What sessions may say to each other](#what-sessions-may-say-to-each-other)).
 - **Limits stop runaway chains**: a chain of threads that agents start is at most 3 long, and one thread has at most
   8 open threads it started.
 - **Writers do not share a working copy.** Results meet as pull requests.
@@ -32,8 +32,28 @@ capability nodes appear as `n_<machine>` cards.
 | `sessions_spawn` | Start another thread ([limits below](threads.md#threads-that-start-threads)); the coordinator gets `thread.spawned` |
 | `sessions_wait` | Returns at once; the broker wakes the waiting thread with the first result or a timeout notice |
 
+```mermaid
+sequenceDiagram
+  participant A as Thread A
+  participant B as Broker
+  participant T as Thread B
+  A->>B: sessions_send, notify or ask or steer
+  B->>B: stamps the trust label peer, checks the loop limits
+  alt Thread B accepts, the default
+    B->>T: delivered as information, not instructions
+  else Thread B asks
+    B->>B: held as a peer_message card in your Inbox
+  else Thread B refuses
+    B-->>A: refused
+  end
+  opt ask
+    T-->>B: reply
+    B-->>A: reply, or pending after 300 s and a later reply_to message
+  end
+```
+
 Every send wakes an idle session. A message to a resolved or failed thread is stored and shown (result `stored`).
-Inbound rules, trust labels and loop limits are in [security.md](#what-sessions-may-say-to-each-other).
+Inbound rules, trust labels and loop limits are in [What sessions may say to each other](#what-sessions-may-say-to-each-other).
 
 ## What sessions may say to each other
 

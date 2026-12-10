@@ -16,6 +16,19 @@ it runs, a grant and a policy:
 | Grant | `secrets`, `egress` hosts, `commands` |
 | Policy | `overlap` (skip, queue, replace, allow), `catchup` (none, latest:1h, all:6h), `retries` on infrastructure failure (default 2), `notify` (always, on_failure, never, digest) |
 
+```mermaid
+flowchart TD
+  tick[The broker ticks every second] --> due["Claims due schedules (FOR UPDATE SKIP LOCKED)"]
+  due --> ov{A run of it still going?}
+  ov -- "overlap: skip" --> sk[skipped]
+  ov -- "queue, replace, allow, or none running" --> kind{Action}
+  kind -- agent --> th["A thread labeled Scheduled, with the goal"]
+  kind -- script --> sc["The script harness, in the sandbox or on the host"]
+  th --> r1[succeeded or failed]
+  sc --> r2["succeeded, failed, or timed_out (exit 124)"]
+  missed["missed: a fire time the catch-up policy drops"]
+```
+
 - A schedule is active as soon as it is made, whoever made it; one the coordinator makes also
   shows in the project chat (`schedule.created` on `chat:<project>`), where you can pause it. An update keeps a paused
   schedule paused. Only you can delete one.
@@ -38,5 +51,5 @@ it runs, a grant and a policy:
 The `script` harness (`adapters/script`) runs one shell command for a schedule: its output is streamed as one
 terminal tool call, its exit code decides the turn, and the time limit (default 600 s) ends it with exit 124
 (`timed_out`). Scripts run in the bubblewrap sandbox where the machine has one, or on the host where you allowed
-`host_scripts` ([../infrastructure/sandbox.md](../infrastructure/sandbox.md#sandboxing)). Script threads are hidden; their output is the schedule's
+`host_scripts` ([sandbox.md](../infrastructure/sandbox.md#sandboxing)). Script threads are hidden; their output is the schedule's
 run history.

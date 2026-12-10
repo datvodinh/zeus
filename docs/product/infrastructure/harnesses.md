@@ -3,7 +3,7 @@
 A **harness** is an agent CLI the daemon drives (Claude Code, Codex, OpenCode, Gemini CLI, Grok Build), or one of two
 loops built into the daemon (the computer-use agent and the script runner). An **agent** in Settings is a harness plus
 a model and where it may run; it runs on what each worker is signed in with (Sign-ins and limits, below). The
-coordinator also runs on these harnesses ([../agents/coordinator.md](../agents/coordinator.md)).
+coordinator also runs on these harnesses ([coordinator.md](../agents/coordinator.md)).
 
 Recorded protocol facts for each CLI are in [the harness CLI audit](../../audits/harness_cli_output_2026-11-23.md); the fakes in `e2e/go/fakes` replay
 them in tests.
@@ -87,7 +87,7 @@ environment, never from the broker:
 | `XAI_API_KEY` | Grok Build, OpenCode's xAI models |
 | `OPENROUTER_API_KEY`, `GOOGLE_GENERATIVE_AI_API_KEY`, `GROQ_API_KEY`, `DEEPSEEK_API_KEY`, `MISTRAL_API_KEY`, `OPENCODE_API_KEY` | OpenCode's other providers |
 
-What each run takes (`worker/daemon/runner/login.go`; the coordinator's host does the same, [../agents/coordinator.md](../agents/coordinator.md)):
+What each run takes (`worker/daemon/runner/login.go`; the coordinator's host does the same, [coordinator.md](../agents/coordinator.md)):
 
 - **Claude Code** runs in the computer's own config folder (`~/.claude`, or the daemon's `CLAUDE_CONFIG_DIR`) and
   inherits the daemon's environment, so a key or a token set there reaches it. It is metered `api_key` when

@@ -31,3 +31,20 @@ The broker notices a new `release.json` within 30 s and offers it to every conne
 daemon checks the signature against the key it pinned at install, takes only newer versions, verifies the binary's
 SHA-256, waits until no work runs, swaps (keeping `daemon.old`), and rolls back if the new binary does not connect
 within a minute. Windows uses the same scheme; a real Windows worker is not yet verified.
+
+```mermaid
+sequenceDiagram
+  participant R as Release signer (offline key)
+  participant B as Broker downloads folder
+  participant D as Daemon
+  R->>B: the binaries, release.json and release.json.sig
+  Note over B: notices a new release.json within 30 s
+  B->>D: DaemonUpdate with the signed manifest
+  D->>D: checks the signature against the pinned key, a newer version, each SHA-256
+  D->>D: waits until no work runs, swaps, keeps daemon.old
+  alt the new binary connects within a minute
+    D->>B: hello from the new version
+  else it does not
+    D->>D: rolls back to daemon.old and never tries that version again
+  end
+```

@@ -59,6 +59,20 @@ A client subscribes with `{stream, since_seq}` per stream. The broker replays wh
 streams live; the `subscribe` response comes after the replay so the client knows it caught up. After a
 reconnect the client resubscribes with the cursors the core keeps, so only missed events are sent.
 
+```mermaid
+sequenceDiagram
+  participant C as App (client core)
+  participant B as Broker
+  C->>B: subscribe with stream and since_seq
+  B-->>C: what came after since_seq, folded
+  B-->>C: the subscribe response, so it knows it caught up
+  loop live
+    B-->>C: every new event, in seq order
+  end
+  Note over C: folds each stream by id, in seq order
+  C->>B: after a reconnect, subscribe again with the cursor it kept
+```
+
 The replay is **folded** (`eventlog.Replay`, read 5,000 stored events at a time): it folds to exactly the state the
 stored events would, on top of whatever the client already holds, in far fewer events. Per id, within a window:
 
@@ -96,6 +110,18 @@ comes back holding the stream up to any seq. The one item left as it is: a tool 
   (`eventlog.Sub.Behind`) and the pump reads what is missing from the log, so the end of a burst never waits for a
   later event to show the gap. Across reconnects delivery is at-least-once through replay by cursor; folding by `id`
   makes duplicates harmless.
+```mermaid
+sequenceDiagram
+  participant D as Daemon (in-memory spool)
+  participant B as Broker
+  D->>B: run.events with dseq 1 to n
+  B->>B: stores them and advances last_dseq, one transaction
+  B-->>D: RunEventsAck upto_dseq n
+  Note over D,B: after a gap or a reconnect
+  D->>B: resends from the first unacknowledged dseq
+  B->>B: skips anything at or below last_dseq
+```
+
 - Both are model-checked in [`formal/Delivery.tla` and `formal/Subscribe.tla`](../../engineering/formal/README.md).
 - `Request.idem` exists on the wire for idempotent side effects but the broker does not yet read it
   ([gaps.md](../../engineering/gaps.md)). Retried app requests can repeat a side effect.

@@ -41,6 +41,15 @@ paused or resolved, a computer's sign-in rows change, or a limit resets. Reasons
 Gemini key" ("Set GEMINI_API_KEY in a worker's daemon environment"), "No agent login has room right now" ("It starts
 when a limit resets") and, for a missing secret, "Add \<names\> in Connections".
 
+```mermaid
+flowchart LR
+  needs["Needs from the coordinator: kind, os, apps, repo, secrets, prefer"] --> filter["Filter: online, role fits, allowed for the project, OS and apps, secrets, a harness with room, capacity"]
+  filter -->|none left| paused[The thread is paused with a reason and its fix]
+  filter --> rank["Rank: preference, has the repo, idle, least busy, code over computer, name"]
+  rank --> placed["run.placed: a machine and a harness"]
+  paused -->|"a machine joins, a run ends, a limit resets"| filter
+```
+
 Every placement is a `run.placed` event in thread Details ("Running on mac-mini · idle"). Machine and harness names
 stay out of the chat and the thread body.
 
@@ -58,6 +67,18 @@ When moves happen today:
 A run mid-turn is marked `failed` and the thread is placed again (avoiding that machine) with "You are continuing on
 another computer", the last summary and the checklist. A run between turns just closes; the next message starts on
 another computer.
+
+```mermaid
+sequenceDiagram
+  participant M1 as Old worker
+  participant B as Broker
+  participant M2 as New worker
+  M1--xB: misses two heartbeats (30 s)
+  Note over B: waits move-after (1 minute) without a break
+  B->>B: a run mid-turn is marked failed
+  B->>M2: RunAssigned with the latest checkpoint
+  M2->>M2: restores the bundle, continues from the summary and checklist
+```
 
 **One active run per thread.** A thread never has two runs that are queued, starting, running or handing off:
 `Hub.Place` does nothing while one exists, and the `runs_one_active` unique index refuses a second one. A run that is

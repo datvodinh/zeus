@@ -23,6 +23,23 @@ How a computer is paired with the broker and the daemon installed.
    first joined with, asks for the key proof again, and does not ask you twice if you already
    approved it. A computer you removed stays out until its key file is deleted.
 
+```mermaid
+sequenceDiagram
+  participant Y as You (app)
+  participant B as Broker
+  participant C as New computer
+  Y->>B: Machines, Add
+  B-->>Y: a one-use code for 10 minutes, and the install command
+  Y->>C: runs the command
+  C->>B: downloads the daemon
+  C->>B: daemon pair: pins the CA from the code's fingerprint, sends its key and facts
+  C->>B: proves the key
+  B->>Y: an approve this computer card in the Inbox
+  Y->>B: approves it, with its agents
+  B-->>C: approved
+  C->>B: daemon run: one mTLS socket, its certificate signed at every hello
+```
+
 The install script does not register a service: the daemon does not restart after a reboot or logout until you start
 it again. LaunchAgent, `systemd --user` and logon-task installs from the contract are not built ([gaps.md](../../engineering/gaps.md)).
 

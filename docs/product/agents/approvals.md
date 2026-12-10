@@ -5,7 +5,7 @@ What an agent may do on its own, what asks a person, and how a question reaches 
 ## Approvals and policy
 
 Agents work on their own (contract 16, 2026-11-27). Policy allows by default, the network is open except for a block
-list, and only a short list still confirms with you, as a question ([threads.md](#questions)).
+list, and only a short list still confirms with you, as a question ([Questions](#questions)).
 
 Code: `project/policy` (pure), `project/inbox/approvals.go`, `worker/daemon/hook`.
 
@@ -36,6 +36,25 @@ rules, then allows**. Defaults (`policy.ForModes`):
   A connection is never a card in any mode: a host is reached, or refused by Settings > Network. The retired `ask_risky` reads as `auto`.
 - Paying and messaging people as you cannot be detected reliably, so the worker brief tells agents to ask first.
 
+```mermaid
+flowchart TD
+  req["A step: tool call, command, edit, host"] --> fill[Broker fills in machine, project, thread, harness]
+  fill --> deny{Deny rule?}
+  deny -- yes --> blocked[Refused with a reason, no card]
+  deny -- no --> short{On the short list?}
+  ask{Scheduled run?}
+  short -- yes --> ask
+  short -- no --> allow{Allow rule or a saved Always?}
+  allow -- yes --> ok[Allowed]
+  allow -- no --> askr{Ask rule?}
+  askr -- yes --> ask
+  askr -- no --> ok
+  ask -- yes --> refused["Refused at once, a line in the run's log"]
+  ask -- no --> q[Question from policy in chat, thread and Inbox]
+  q -- "Allow or Always" --> ok
+  q -- "Don't allow, or 30 minutes pass" --> no[Denied]
+```
+
 A step that asks waits on an approval, shown as a question from policy in the chat, the thread and the Inbox, and the
 call blocks until you answer or the item expires (30 minutes, then deny).
 Identical pending requests collapse into one card with a count. Resolving is possible only from an app session:
@@ -58,7 +77,7 @@ What reaches you from a thread is a question (contract 16), never a request to a
 | --- | --- | --- |
 | Agent | `ask_user {questions[1-4], allow_text}`: each `{question, header, options[2-4]{label, detail}, recommended, multi}` | `from: agent` |
 | Coordinator | `request_decision {question, options, recommended}` (or `questions` in the same shape) | `from: coordinator` |
-| Policy | A step on the short list ([security.md](#approvals-and-policy)) waits on its approval and shows as a question with `action`, `detail` and the options Allow and Don't allow; the approval carries `question` so the apps draw only the question | `from: policy` |
+| Policy | A step on the short list ([Approvals and policy](#approvals-and-policy)) waits on its approval and shows as a question with `action`, `detail` and the options Allow and Don't allow; the approval carries `question` so the apps draw only the question | `from: policy` |
 
 - **One item, three places.** `question.asked` with id `q:<id>` on `chat:<project>`, `thread:<id>` and `inbox`;
   `question.answer {id, answers[{chosen[], text}], from: chat | inbox | thread}` from any of them; the first answer
@@ -68,5 +87,24 @@ What reaches you from a thread is a question (contract 16), never a request to a
   `{pending: true}`; the agent goes on with what does not depend on it, and the later answer reaches the thread as your
   message (trust `human`). A thread is `needs_you` only when its turn ended with a question open. Resolving a thread
   closes its open questions (`state: closed`).
+```mermaid
+sequenceDiagram
+  participant A as Agent
+  participant B as Broker
+  participant Y as You (chat, thread or Inbox)
+  A->>B: ask_user, 1 to 4 questions
+  B->>Y: question.asked on chat, thread and inbox
+  alt answered within 2 minutes
+    Y->>B: question.answer
+    B-->>A: the answers
+  else no answer yet
+    B-->>A: pending
+    Note over A: goes on with what does not depend on it
+    Y->>B: question.answer, later
+    B->>A: your answer, as a message with trust human
+  end
+  B->>Y: question.answered folds every copy
+```
+
 - **Pushed** to the native apps as "Question · \<thread\>", category `question`, never with the question's text.
 - `message_coordinator {question: true}` still works for one release: a one-line question answered in your own words.
