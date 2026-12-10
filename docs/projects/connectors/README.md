@@ -1,8 +1,9 @@
 # Connectors: secrets an agent uses but never sees
 
-> Status, 2026-12-07: In execution. P1 is built: a connection names its hosts or is plain, a run holds stand-ins and
-> its egress proxy swaps the values in for those hosts only. P2 to P4 are not started. D1 to D12 were decided on the
-> owner's go-ahead and can be overruled.
+> Status, 2026-12-10: In execution, redesigned. P1 is built: a connection names its hosts or is plain, a run holds
+> stand-ins and its egress proxy swaps the values in for those hosts only. On 2026-12-10 the owner replaced stand-ins
+> with an env file the daemon writes for the run and a person's approval once per thread (D13 to D20); P1 is removed
+> when P5 ships. P2 to P7 are not started.
 > Scope: `proto/`, the broker, the daemon, the web app, the Apple apps (show only); contract section 1; migrations in
 > the broker's Postgres, and a one-way move of secret values into OpenBao (P4).
 > Plan: [plan.md](plan.md). State: [coding](coding-checklist.md), [tests](test-checklist.md),
@@ -56,7 +57,39 @@ At commit `2011f41d`.
 
 ## Design
 
-### The run sees stand-ins; the proxy swaps them in
+### An env file, approved once per thread (2026-12-10)
+
+The owner's decisions D13 to D20 replace stand-ins and the swapping proxy. The sections after this one describe P1
+as built; P7 removes it.
+
+- **A connector is a group of key-values for one outside system**, such as an S3 bucket's key id, secret key,
+  bucket and endpoint. The agent writes the code that connects to it (rule 3); the platform never writes an adapter.
+- **A person approves, once per thread** (D16). The first time a thread needs a connector, a question goes to the
+  Inbox naming the thread, the connector and why the thread needs it. Approved, the thread keeps it until it
+  resolves, across its runs and moves; a new thread asks again. An unanswered question expires as a deny.
+- **A schedule is approved when it is made** (D17). Making or editing a schedule names its connectors, and that
+  approval counts for its runs; anything else a scheduled run asks for is refused at once.
+- **The daemon writes an env file for the run** (D13): the approved connectors' values, one `KEY=value` a line, in a
+  file the run's user may read and nobody may write (mode `0400` on Linux and macOS, an ACL granting that user read
+  only on Windows). The brief names the file's path and the variables in it, and says to source it for the commands
+  that need it (`set -a; . <path>; set +a`) and never to print it. A connector approved during the run is added to
+  the file. The agent's own process never holds a value; a command that sources the file does.
+- **Temporary by construction** (D18). The daemon deletes the file when the lease expires, when the thread resolves,
+  and when the connector or its lease is revoked, so the next command that sources it gets nothing. A process
+  already running keeps what it read.
+- **Output is redacted** (D14). The daemon scrubs every value in the run's file from command output and from the
+  transcript before the model reads it, as it does for checkpoints. Best effort: a value encoded or split passes.
+- **Real values, no swap** (D15). Every value in the file is real, so the egress proxy ends no TLS and every host is
+  a tunnel again; a connector is no longer plain or bound, since every connector is what plain was. SSH keys still
+  go through the run's own SSH agent (P2, D5): `ssh` and `git` need no file.
+- **The workspace's pool** (D19). Any project's threads may ask for any connector; the approval is the gate, and the
+  computers scope (D7) still limits where a value may go.
+
+What this does not stop: the file is only as private as the run's user. Terminal agents run as the daemon's user
+today ([gaps.md](../../engineering/gaps.md), Agent sandboxes beyond Linux), so on one computer another run of the
+same user could read it until runs get users or sandboxes of their own.
+
+### The run sees stand-ins; the proxy swaps them in (P1, removed by P7)
 
 ```mermaid
 sequenceDiagram
@@ -133,8 +166,9 @@ sealed values are moved once and their columns dropped. This is git-source-of-tr
 
 ## Questions
 
-Decided by Claude on the owner's go-ahead of 2026-12-07 ("go with (a)", then "make code changes here and push direct
-to main"). Each can be overruled; the build follows the answer.
+D1 to D12 were decided by Claude on the owner's go-ahead of 2026-12-07 ("go with (a)", then "make code changes here
+and push direct to main"). D13 to D19 are the owner's, 2026-12-10, and overrule D1 to D4, D10 and D12: there are no
+stand-ins left to place, swap or put back. The build follows the answer.
 
 | # | Question | Options | Recommendation | Confidence and basis | Answer | Answered by, date |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -150,6 +184,14 @@ to main"). Each can be overruled; the build follows the answer.
 | D10 | Scripts | Plain values; stand-ins like agents | Stand-ins | 70%: a script's output is read by agents too | Stand-ins | same |
 | D11 | The move to OpenBao | git-source-of-truth phase 8; here | Here (P4) | 80%: the same code, and that plan waits on this shape | Here | same |
 | D12 | Put values in responses back as stand-ins? | Yes; no | Yes | 85%: some APIs echo keys back | Yes | same |
+| D13 | How does a run get a connector's values? | Stand-ins in its environment, swapped by the proxy; an env file the daemon writes | An env file | The owner's: the daemon writes a read-only file and tells the agent its path, and the agent sources it for the commands that need it | An env file | The owner, 2026-12-10 |
+| D14 | The agent can read the file, so `cat` or `echo` puts a value in its context. What guards? | Redact output; the brief only | Redact output | 75%: the brief alone guards nothing an agent is talked into printing | Redact output | The owner, 2026-12-10 |
+| D15 | What goes in the file for a connector bound to hosts? | Stand-ins where possible; real values for all | Stand-ins where possible | 60%: stand-ins keep an API key out of reach; the owner chose one path for every value | Real values for all | The owner, 2026-12-10 |
+| D16 | Does using a connector need a person? | Never (contract v1.31); once per thread; every lease; once per project | Once per thread | 70%: least privilege per task with one card a thread, not one a run | Once per thread | The owner, 2026-12-10 |
+| D17 | A scheduled run, with nobody there to approve | Approved in the schedule; waits for approval | Approved in the schedule | 80%: fail closed for what the schedule did not name, and no run waits on an Inbox at night | Approved in the schedule | The owner, 2026-12-10 |
+| D18 | When does a value stop being available? | When the run ends; when the file is deleted | When the file is deleted | 80%: follows from D13, and makes lease expiry and revocation hold for every later command | When the file is deleted | Claude, following D13, 2026-12-10 |
+| D19 | Who may use a connector? | The workspace's pool; per project | Per project | 55%: a team's projects may not all need every key | The workspace's pool | The owner, 2026-12-10 |
+| D20 | Does a connector still name hosts? | No; yes, as information for the agent and the egress allowlist | | Open: with no swap, hosts guard nothing on their own | | |
 
 ## Out of scope
 

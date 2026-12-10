@@ -109,6 +109,24 @@ binaries badly, so they go to a store built for them while their references stay
 designed, not built: today the bucket is the broker's own store for sealed blobs and workers never use it
 ([Storage](#storage), [the design](../projects/git-source-of-truth/design.md#5-binaries-go-to-s3)).
 
+### Agents connect to outside systems themselves
+
+A secret is a connection: a group of key-values for one outside system (a database, a server, an API) with a
+description of what it is and what for. An S3 bucket, for one, is a key id, a secret key, a bucket and an endpoint.
+The platform writes no adapter to any system; the agent reads the description and writes the code that connects.
+Git hosting is the one exception, because git is how agents collaborate.
+
+The secret layer keeps three promises around that code: each agent gets only the connections its task needs, a
+value is available only while the grant lasts, and a value never enters an agent's context, only its name. What is
+built is in [security.md](security.md#secrets-the-vault-and-leases). Designed, not built
+([the connectors project](../projects/connectors/README.md#an-env-file-approved-once-per-thread-2026-12-10)): a
+person approves each connection once per thread, and the daemon writes the values to a read-only file the agent
+sources for its commands, deleted when the grant ends, with every value redacted from what the agent reads back.
+
+Why: an adapter for every system would never keep up with what teams use, and agents already write connection code
+well. What the platform must own is who gets which key, for how long, and that the key stays out of the model's
+context and the provider's logs.
+
 ### The web app has a web server of its own
 
 The built web app is served by its own container (nginx), and the broker passes it every request outside `/v1`

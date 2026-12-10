@@ -8,8 +8,8 @@ Spec: [README.md](README.md). State: [coding](coding-checklist.md), [tests](test
 - Work on `main`, pushed directly (the owner's instruction, 2026-12-07); no worktree.
 - Wire changes in `proto/` then `mise run gen`; every platform builds after it.
 - New code in new files; no file on `tools/structure/baseline.json` grows; 500 lines a file, 15 source files a folder.
-- Fail closed: anything the proxy cannot swap is sent as the stand-in, never as a guess.
-- The model provider's traffic is never decrypted: only hosts a leased connector names.
+- Fail closed: a connector no person approved for the thread, or no schedule named, is never written to a run's file.
+- The model provider's traffic is never decrypted. After P7 no traffic is.
 
 ## Spikes
 
@@ -27,11 +27,15 @@ Spec: [README.md](README.md). State: [coding](coding-checklist.md), [tests](test
 | P2 | SSH keys through the run's own SSH agent | T5 passes |
 | P3 | One kind: env var, secret, SSH key and login become connectors (migration); Add Connection without a type; agent scope, lease length and "ask each time" removed; contract section 1 | T6 passes; no kind but `connection` and `github_token` in `credentials` |
 | P4 | Values in OpenBao KV; the broker needs OpenBao; values moved and the sealed columns dropped (was git-source-of-truth phase 8) | T7 passes; no sealed value in Postgres |
+| P5 | The env file: the daemon writes the approved values to a file only the run's user may read and nobody may write, names it in the brief, deletes it on expiry, resolve and revoke; command output and the transcript are redacted of every value in it (D13, D14, D18) | T8, T9 pass |
+| P6 | Approval once per thread: a thread's first need of a connector is an Inbox question (wire, broker, apps); a schedule names its connectors and its runs are refused anything else (D16, D17) | T10, T11 pass |
+| P7 | Stand-ins removed: the proxy's TLS interception, the run's CA and trust variables, `hosts` and `plain` unless D20 keeps hosts | T12 passes; no run's environment holds a stand-in |
 
 ## Order
 
 P1 is the point of the project and ships first. P2 needs P1's lease shape. P3 needs P1 (plain). P4 is independent of
-P2 and P3 and last, because it is the one move with no way back.
+P2 and P3 and last, because it is the one move with no way back. P5 and P6 come before P7, so runs keep getting
+their values while stand-ins go; P6 needs P3's one kind, so every secret asks the same way.
 
 ## Test design
 
@@ -45,6 +49,11 @@ P2 and P3 and last, because it is the one move with no way back.
 | P2 | An SSH key in a connector: the run has `SSH_AUTH_SOCK`, `ssh-add -L` lists it, the key is in no variable | `TestSSHKeyThroughAnAgent` in `e2e/go/connections` | e2e:go | `cd e2e/go && go test ./connections -run TestSSHKeyThroughAnAgent` |
 | P3 | Old kinds are connectors after the migration; Add Connection has no type | `TestOneKind` in `e2e/go/connections` | e2e:go | `cd e2e/go && go test ./connections -run TestOneKind` |
 | P4 | A lease is served from OpenBao; no sealed value is left in Postgres; a broker without OpenBao refuses to start | `TestValuesInOpenBao` in `e2e/go/connections` | e2e:go | `cd e2e/go && go test ./connections -run TestValuesInOpenBao` |
+| P5 | The run's file holds the approved values, read-only to the run's user; a command that sources it has them; the file is gone after expiry, resolve and revoke | `TestTheRunSourcesItsFile` in `e2e/go/connections` | e2e:go | `cd e2e/go && go test ./connections -run TestTheRunSourcesItsFile` |
+| P5 | A value printed by a command never reaches the transcript or the model's input | `TestAPrintedValueIsRedacted` in `e2e/go/connections`, and a property test that no leased value survives redaction of any output | e2e:go | `cd e2e/go && go test ./connections -run TestAPrintedValueIsRedacted` |
+| P6 | A thread's first need of a connector asks in the Inbox; approved, its later runs and moves do not ask; denied or expired, the file never has it | `TestAConnectorIsApprovedOncePerThread` in `e2e/go/connections`, and the Inbox question in `e2e/web` | e2e:go, e2e:web | `cd e2e/go && go test ./connections -run TestAConnectorIsApprovedOncePerThread` |
+| P6 | A scheduled run gets the connectors its schedule names and is refused any other at once | `TestAScheduleNamesItsConnectors` in `e2e/go/connections` | e2e:go | `cd e2e/go && go test ./connections -run TestAScheduleNamesItsConnectors` |
+| P7 | No stand-in anywhere: the run's environment and file hold values, and the proxy tunnels every host | `TestTheAgentSeesAStandIn` replaced by `TestNoStandIns` in `e2e/go/connections` | e2e:go | `cd e2e/go && go test ./connections -run TestNoStandIns` |
 
 ## Release plan
 

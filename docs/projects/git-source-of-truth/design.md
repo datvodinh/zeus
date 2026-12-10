@@ -67,6 +67,11 @@ memory is a project's.
 - **Secrets are stored only in the broker's vault.** A worker holds a value for as long as it needs it and no
   longer (least privilege). **Harness subscription sign-ins are the one exception:** they stay on a coordinator
   computer and never in the broker.
+- **A person approves, once per thread** (2026-12-10). A thread's first need of a connector asks in the Inbox; a
+  schedule names its connectors when it is made. Any project may ask for any connector of the workspace.
+- **The agent sources a file, never sees a value** (2026-12-10). The daemon writes the approved values to a
+  read-only file of the run, tells the agent its path, deletes it when the grant ends, and redacts every value from
+  what the agent reads back. How this is built: [the connectors project](../connectors/README.md#an-env-file-approved-once-per-thread-2026-12-10).
 
 ### 4. Agents collaborate through git
 

@@ -16,3 +16,8 @@ One test run per item. Authoritative for test state.
 - [ ] T5 P2, e2e:go: `TestSSHKeyThroughAnAgent`. Result:
 - [ ] T6 P3, e2e:go: `TestOneKind`. Result:
 - [ ] T7 P4, e2e:go: `TestValuesInOpenBao`. Result:
+- [ ] T8 P5, e2e:go: `TestTheRunSourcesItsFile`. Result:
+- [ ] T9 P5, e2e:go: `TestAPrintedValueIsRedacted`. Result:
+- [ ] T10 P6, e2e:go and e2e:web: `TestAConnectorIsApprovedOncePerThread`. Result:
+- [ ] T11 P6, e2e:go: `TestAScheduleNamesItsConnectors`. Result:
+- [ ] T12 P7, e2e:go: `TestNoStandIns`. Result:

@@ -277,6 +277,11 @@ egress proxy puts the value in only on the way to the connection's hosts (Stand-
 sealed in Postgres, not kept in OpenBao's key-value store, so a broker does not need OpenBao yet; [gaps.md](../engineering/gaps.md#git-as-the-source-of-truth-2026-12-06) lists
 the differences.
 
+Designed, not built ([the connectors project](../projects/connectors/README.md#an-env-file-approved-once-per-thread-2026-12-10),
+2026-12-10): stand-ins and the swapping proxy go. A person approves each connection once per thread (a schedule
+names its own), the daemon writes the approved values to a read-only file of the run that the agent sources for its
+commands and deletes it when the grant ends, and every value is redacted from command output and the transcript.
+
 The vault holds what you gave the broker to hand out: connections, env vars, SSH keys, logins, the GitHub token. It
 holds no model credential of any kind: no subscription sign-in, no model API key, no Claude token (Model sign-ins,
 below).

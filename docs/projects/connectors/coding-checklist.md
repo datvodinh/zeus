@@ -43,6 +43,25 @@ with its date and a note on what was done, or why its shape changed.
 
 - [ ] P4.1 KV v2 store; the broker needs OpenBao; the move; the sealed columns dropped.
 
+## P5: the env file
+
+- [ ] P5.1 Daemon: the run's file, read-only to the run's user (`0400`, a Windows ACL), named in the brief; deleted on
+      expiry, resolve and revoke; a connector approved during the run added.
+- [ ] P5.2 Daemon: every value in the file redacted from command output and the transcript before the model reads it.
+
+## P6: approval once per thread
+
+- [ ] P6.1 Wire and broker: a thread's first need of a connector is an Inbox question; the answer is kept for the
+      thread; denied or expired, nothing is leased.
+- [ ] P6.2 Schedules name their connectors; a scheduled run is refused any other at once.
+- [ ] P6.3 Apps: the question in the Inbox and the chat; a schedule's connectors on its sheet; contract sections 1
+      and 16.
+
+## P7: stand-ins removed
+
+- [ ] P7.1 Daemon and broker: TLS interception, the run's CA, the trust variables and `Lease.connectors` stand-ins
+      removed; `hosts` and `plain` removed unless D20 keeps hosts.
+
 ## Finish
 
 - [ ] F.1 Current-state pages updated.
