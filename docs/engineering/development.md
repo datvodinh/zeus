@@ -216,9 +216,9 @@ rules and the "what to run before you push" table.
 | --- | --- | --- |
 | `release.yml` | Push to `main` | release-please PRs per component; merging one builds that component (image, installer and Apple release steps are TODOs) |
 | `testflight.yml` | Manual only | Signed build uploaded to TestFlight, on the self-hosted Mac; only the fallback for Xcode Cloud, which uploads every merge to `main`, and it refuses a commit Xcode Cloud has |
-| `ci.yml` | A pull request and a push to `main` (touched lanes); weekly and on dispatch (every lane) | Lint, type-check, build, unit and integration tests, the generated-code check and the end-to-end suites |
+| `ci.yml` | A pull request and a push to `main` (touched lanes); weekly and on dispatch (every lane) | Lint, type-check, build, unit and integration tests, the generated-code check, the desktop's Linux build and the end-to-end suites |
 | `apple.yml` | Manual only | The iPhone UI tests on one simulator on the self-hosted Mac; inputs `only`, `shots`, `pad`, `build_only`, `mac_pictures`, `lint` ([apple-runner.md](apple-runner.md#inputs-manual-runs)) |
-| `desktop.yml` | A change under `apps/pwa/desktop/`, weekly, on dispatch, on a desktop release | Tauri builds for Windows and Linux |
+| `desktop.yml` | A change under `apps/pwa/desktop/`, weekly, on dispatch, on a desktop release | Tauri builds for Windows and Linux (`ci.yml`'s `desktop` job builds Linux on every change to the desktop lane) |
 | `cache-cleanup.yml` | A pull request closes | Deletes that pull request's caches |
 
 - Never GitHub-hosted macOS runners: Apple jobs run only on `[self-hosted, macOS, ARM64]`.
@@ -230,7 +230,7 @@ Affected lanes (`tools/affected/affected.sh`):
 | --- | --- |
 | `proto/`, `design/`, `docs/product/interaction-contract.md`, `mise.toml`, `.github/` | all |
 | `shared/`, `project/`, `broker/`, `worker/daemon/`, `deploy/`, `compose.yaml` | go, e2e |
-| `apps/shared/` | rust, apple, desktop, ts, e2e (no `ci.yml` job reads desktop or apple: `desktop.yml` builds only for `apps/pwa/desktop/`, and the Apple tests are dispatched by hand) |
+| `apps/shared/` | rust, apple, desktop, ts, e2e (no `ci.yml` job reads apple: the Apple tests are dispatched by hand) |
 | `apps/pwa/` (outside `desktop/`), `tools/` | ts, desktop, e2e |
 | `apps/landing/` | ts |
 | `apps/pwa/desktop/` | desktop |

@@ -167,6 +167,32 @@ jobs:
       - run: cargo build -p wasm --target wasm32-unknown-unknown
         working-directory: apps/shared
 
+  # Linux only: the Windows build, the weekly run and the release build stay in desktop.yml.
+  desktop:
+    needs: changes
+    if: contains(needs.changes.outputs.lanes, 'desktop')
+    runs-on: ${{ needs.changes.outputs.self_hosted == 'true' && fromJSON(needs.changes.outputs.labels) || 'ubuntu-latest' }}
+    timeout-minutes: 45
+    env:
+      SCCACHE_GHA_ENABLED: ${{ needs.changes.outputs.self_hosted != 'true' && 'true' || 'false' }}
+      RUSTC_WRAPPER: sccache
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - uses: mozilla-actions/sccache-action@7d986dd989559c6ecdb630a3fd2557667be217ad # v0.0.9
+      - uses: jdx/mise-action@5228313ee0372e111a38da051671ca30fc5a96db # v3
+      - name: WebKitGTK and the other libraries the shell links
+        if: runner.environment == 'github-hosted'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf
+      - run: pnpm --dir apps/pwa install --frozen-lockfile
+      - run: cargo clippy -p desktop -- -D warnings
+        working-directory: apps/shared
+      - name: The wasm core the web app imports
+        run: pnpm --dir apps/pwa --filter @app/client wasm
+      # One package proves the shell builds; the AppImage, rpm and Windows installers stay in desktop.yml.
+      - run: pnpm --dir apps/pwa --filter desktop build --bundles deb
+
   ts:
     needs: changes
     if: contains(needs.changes.outputs.lanes, 'ts')
@@ -279,7 +305,7 @@ jobs:
   # The one required check. Skipped lanes count as passed; failed or cancelled ones do not.
   summary:
     if: always()
-    needs: [changes, proto, go, go-integration, rust, ts, python, e2e-go, e2e-web, e2e-full]
+    needs: [changes, proto, go, go-integration, rust, desktop, ts, python, e2e-go, e2e-web, e2e-full]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:

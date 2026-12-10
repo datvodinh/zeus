@@ -44,11 +44,17 @@ Pull request: not opened (committed on `main`, not pushed).
 
 ## P2: Desktop job
 
-Pull request: not opened.
+Pull request: not opened (committed on `main`, not pushed).
 
-- [ ] P2.1 `desktop` job in `ci.yml` on the `desktop` lane, apt step guarded for hosted runners, in `summary`'s needs.
-      Tests: T.6, T.7.
-- [ ] P2.2 ci.md: the job, and WebKitGTK among the server's packages. Tests: none, because docs.
+- [x] P2.1 `desktop` job in `ci.yml` on the `desktop` lane, apt step guarded for hosted runners, in `summary`'s needs.
+      Tests: T.6, T.7. 2026-12-10: steps as `desktop.yml`'s Linux half, with sccache as the `rust` job. Shape
+      changed: the shell did not build, so the job would have been red from its first run (as `desktop.yml` has
+      been): two clippy findings (`build.rs`, `main.rs`, a missing `;`) fixed; the icons `tauri::generate_context!`
+      needs added from the iPhone app's icon (`src-tauri/icons/`, named in `tauri.conf.json`); and a step that builds
+      the wasm core before the Tauri build, in this job and in `desktop.yml`. The job packages only a `.deb`
+      (`--bundles deb`); the README says why.
+- [x] P2.2 ci.md: the job, and WebKitGTK among the server's packages. Tests: none, because docs. 2026-12-10: also
+      development.md's workflow and affected-lanes tables.
 
 ## P4: Coordinator race
 

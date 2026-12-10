@@ -22,8 +22,13 @@ One test run per item. Authoritative for test state. A check item passes only af
       and exits 1 with the diff of `protocol_v1_inbox.pb.swift` after a committed edit to it; it passes in the main
       tree.
 - [ ] T.6 P2.1, ci.yml: a clippy warning in the shell with an `apps/shared/` change fails `desktop` and `summary`.
-      Result:
-- [ ] T.7 P2.1, ci.yml: a docs-only pull request skips `desktop`. Result:
+      Result: waits for the push and the CI run. So far, 2026-12-10: at `249aca35` the job's clippy step fails on the
+      shell's own two findings (on the Mac, and as in `desktop.yml` run 48202219578), which is the break; after the
+      fix the job's steps pass in a Linux container (`golang:1.27.4-trixie`, arm64, the apt packages of the job):
+      clippy, the wasm core, then `pnpm --dir apps/pwa --filter desktop build --bundles deb` writes
+      `Zeus_0.0.0_arm64.deb`. Clippy passes on the Mac. `actionlint` passes.
+- [ ] T.7 P2.1, ci.yml: a docs-only pull request skips `desktop`. Result: waits for the push and the CI run. So far:
+      `affected.test.mjs` already proves a `docs/` path sets no lane, and the job's `if` reads only `desktop`.
 - [x] T.8 P3.1, e2e:go: `TestTheAgentSeesAStandIn` passes on Linux with bubblewrap and on the Mac. Result:
       2026-12-10, failed at `b474af86` in the Linux container ("the other host heard """), passes after P3.1 there
       and on the Mac (`go test -count=1 ./connections`).

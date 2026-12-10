@@ -12,7 +12,7 @@ GitHub; the minutes are kept down by running only the touched lanes and by the s
 | Workflow | When | What it does |
 | --- | --- | --- |
 | `ci.yml` | A pull request and a push to `main`: the lanes the change touches. Weekly on `main` and on dispatch: every lane (`-f affected=true` on a dispatch for only the branch's lanes) | The table below |
-| `desktop.yml` | A pull request or a push to `main` that touches `apps/pwa/desktop/`, weekly, on dispatch, and from `release.yml` | Clippy and the Tauri build for Windows and Linux |
+| `desktop.yml` | A pull request or a push to `main` that touches `apps/pwa/desktop/`, weekly, on dispatch, and from `release.yml` | Clippy and the Tauri build for Windows and Linux. The Linux half also runs in `ci.yml` (`desktop`) on every change that can break it |
 | `release.yml` | Push to `main` | release-please opens the release PRs; merging one builds and publishes that component. The daemon's: GoReleaser builds every `daemon-<os>-<arch>` and `checksums.txt` into Cloudflare R2 (`daemon/v<version>/`, `daemon/latest/`), onto its GitHub release and into a workflow artifact, unsigned ([infrastructure/updates.md](../product/infrastructure/updates.md#self-update)) |
 | `cache-cleanup.yml` | A pull request closes | Deletes that pull request's caches, which nothing can read any more |
 
@@ -27,6 +27,7 @@ skipped ones.
 | `go` | go | Lint, build and the unit and property tests of the four Go modules (`mise run //<module>:check`, with the daemon's GoReleaser config check), then `govulncheck` |
 | `go-integration` | go | `mise run integration`: the Go tests that need Postgres |
 | `rust` | rust | Lint and the tests of the client core, `cargo deny`, and the wasm build |
+| `desktop` | desktop (the core, the web app, the shell, `tools/`) | Clippy on the Tauri shell, the wasm core, then the shell's Linux build packaged as a `.deb` (`pnpm --filter desktop build --bundles deb`), with WebKitGTK installed on GitHub's runner. The AppImage, rpm and Windows packages stay in `desktop.yml` |
 | `ts` | ts | Lint, type-check and the Vitest tests of the web app and its packages; the landing page; the repo's own checks and their tests; the web app's build |
 | `python` | python | ruff and pytest for the sidecar |
 | `e2e-go` | e2e, unless only the web side changed | `mise run e2e:go` |
@@ -97,8 +98,9 @@ it never runs code on the server.
 - A step that only GitHub's image needs (apt packages, the AppArmor switch for bubblewrap, Playwright's Chromium,
   the Actions cache for Go) is guarded by `runner.environment == 'github-hosted'`. The server keeps its own Go and
   cargo caches, bubblewrap and a Chromium for Playwright.
-- The server needs Docker with compose, `mise`, bubblewrap and unprivileged user namespaces allowed. Runs use fresh
-  ports and a database each, so two runs, or a run beside an agent's own tests, do not collide.
+- The server needs Docker with compose, `mise`, bubblewrap and unprivileged user namespaces allowed, and the
+  libraries the desktop shell links: `libwebkit2gtk-4.1-dev`, `libappindicator3-dev`, `librsvg2-dev`, `patchelf`.
+  Runs use fresh ports and a database each, so two runs, or a run beside an agent's own tests, do not collide.
 - No runner is registered and the secret is not set yet (2026-12-09): until both are, every Linux job uses hosted
   minutes ([gaps.md](gaps.md)).
 

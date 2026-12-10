@@ -4,7 +4,8 @@
 > through the proxy, and the daemon fetches a thread's base branch through the run's proxy (a bug S2 found); both
 > tests pass on Linux with bubblewrap and on the Mac. P1 (generated code) built: spike S1 run, `gen:verify` covers the
 > Swift tokens and core bindings and fails on files never committed, the `rust` lane runs it, and `apple.yml`'s lint
-> run compares the Swift wire types. Owed: the CI runs that prove them (T.4, T.5, T.10), then P2, P4 to P7.
+> run compares the Swift wire types. P2 (desktop job) built: a `desktop` job in `ci.yml`, and the shell builds again
+> (two clippy findings, the missing icons). Owed: the CI runs that prove them (T.4 to T.7, T.10), then P4 to P7.
 > Scope: CI workflows (`ci.yml`, `apple.yml`), mise tasks, tests in Go and Rust, two Go fixes in the daemon (the
 > coordinator, the base branch fetch), the `e2e/go` test stack; no contract change; no migration.
 > Plan: [plan.md](plan.md). State: [coding](coding-checklist.md), [tests](test-checklist.md),
@@ -95,6 +96,17 @@ runner choice as the other Linux jobs: the GitHub-hosted runner installs WebKitG
 [ci.md](../../engineering/ci.md), Where a Linux job runs). Steps: `pnpm --dir apps/pwa install --frozen-lockfile`,
 `cargo clippy -p desktop -- -D warnings`, then `pnpm --dir apps/pwa --filter desktop build`. The job joins `summary`'s
 `needs`. Windows stays in `desktop.yml`.
+
+Changed in the build: the shell did not build at `249aca35`, on any runner, and `desktop.yml`'s runs failed the
+same way. Clippy refused two missing semicolons (`build.rs`, `main.rs`); `tauri::generate_context!` failed with no
+`icons/icon.png`, since the icons were never made; and the Tauri build's web app imports the wasm core, which no step
+built. The job would have been red from its first run, so P2 fixes all three: the semicolons; the Windows and Linux
+icons, made from the iPhone app's icon with `pnpm tauri icon` and named in `tauri.conf.json` (`src-tauri/icons/`,
+where structure.md lets the desktop keep its icons); and a step that builds the wasm core
+(`pnpm --filter @app/client wasm`) before the Tauri build, in the new job and in `desktop.yml`. The new job packages
+only a `.deb` (`--bundles deb`): the AppImage runs `linuxdeploy`, itself an AppImage, which failed in the Linux
+container the build was tried in, and one package is enough to show the shell builds. The AppImage, rpm and Windows
+packages stay with `desktop.yml`.
 
 ### H3: in-process tests where there is behavior
 
