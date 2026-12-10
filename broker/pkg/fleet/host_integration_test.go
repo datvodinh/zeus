@@ -84,6 +84,10 @@ func (h *host) Runs(context.Context, string) (int, pgtype.Timestamptz) {
 
 func (h *host) EditorOn() bool { return h.editorOn }
 
+func (h *host) MachineView(_ context.Context, m store.Machine) *pb.Machine {
+	return &pb.Machine{Id: m.ID, Name: m.Name, Status: m.Status}
+}
+
 func (h *host) RequestPair(_ context.Context, m store.Machine) { h.asked <- m }
 
 // Facts keeps what the tests read back: the harnesses, the repositories and the description.

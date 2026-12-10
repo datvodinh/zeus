@@ -379,6 +379,9 @@ type SetupCode struct {
 	UsedAt      pgtype.Timestamptz
 	MachineID   pgtype.Text
 	Description string
+	ID          pgtype.Text
+	State       string
+	Failure     string
 }
 
 type StateChange struct {

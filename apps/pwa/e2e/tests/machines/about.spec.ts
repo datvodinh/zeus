@@ -27,6 +27,7 @@ test("a worker's page: its hardware and load, the description you gave when addi
   // What you typed stays while the worker joins.
   await expect(app.getByTestId("add-machine-description")).toHaveValue("Builds the Mac app");
   await app.getByTestId("approve-add").click();
+  await app.getByTestId("pair-done").click();
   await app.getByTestId("machine-card").filter({ hasText: host }).click();
 
   // What the daemon read from this computer, and how busy it says it is.

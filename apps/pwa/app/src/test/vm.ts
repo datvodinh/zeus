@@ -234,5 +234,5 @@ export function inboxView(over: Partial<InboxView> = {}): InboxView {
 }
 
 export function fleetView(over: Partial<FleetView> = {}): FleetView {
-  return { machines: [], desktops: [], usage: [], loaded: true, ...over };
+  return { machines: [], desktops: [], usage: [], setupCodes: [], loaded: true, ...over };
 }

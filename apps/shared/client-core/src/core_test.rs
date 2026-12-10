@@ -422,3 +422,75 @@ fn a_restore_refuses_what_is_not_a_snapshot_of_this_version_and_keeps_nothing() 
     }
     assert!(Core::new().restore(&good), "the snapshot itself restores");
 }
+
+fn computer(id: &str, status: &str) -> Body {
+    Body::Computer(pb::ComputerChanged {
+        machine: Some(pb::Machine {
+            id: id.to_owned(),
+            name: id.to_owned(),
+            status: status.to_owned(),
+            ..Default::default()
+        }),
+    })
+}
+
+fn setup_code(id: &str, state: &str, failure: &str, machine: &str) -> Body {
+    Body::SetupCode(pb::SetupCodeChanged {
+        code: Some(pb::SetupCode {
+            id: id.to_owned(),
+            state: state.to_owned(),
+            failure: failure.to_owned(),
+            machine: machine.to_owned(),
+            ..Default::default()
+        }),
+    })
+}
+
+#[test]
+fn a_setup_code_folds_to_its_latest_state() {
+    let mut core = Core::new();
+    let steps = [
+        ("sc1", "waiting", "", ""),
+        ("sc1", "joining", "", "m1"),
+        ("sc2", "failed", "code_expired", ""),
+        ("sc1", "awaiting_approval", "", "m1"),
+    ];
+    for (seq, (id, state, failure, machine)) in (1..).zip(steps) {
+        let key = format!("setup:{id}");
+        core.ingest(ev(
+            "fleet",
+            seq,
+            &key,
+            setup_code(id, state, failure, machine),
+        ));
+    }
+    let codes = core.fleet().setup_codes;
+    assert_eq!(codes.len(), 2);
+    let sc1 = codes.iter().find(|c| c.id == "sc1").expect("sc1");
+    assert_eq!(
+        (sc1.state.as_str(), sc1.machine.as_str()),
+        ("awaiting_approval", "m1")
+    );
+    let sc2 = codes.iter().find(|c| c.id == "sc2").expect("sc2");
+    assert_eq!(
+        (sc2.state.as_str(), sc2.failure.as_str()),
+        ("failed", "code_expired")
+    );
+}
+
+#[test]
+fn a_computer_whose_pairing_ended_is_not_in_the_fleet() {
+    let mut core = Core::new();
+    core.ingest(ev("fleet", 1, "machine:m1", computer("m1", "pending")));
+    core.ingest(ev("fleet", 2, "machine:m2", computer("m2", "approved")));
+    assert_eq!(core.fleet().machines.len(), 2);
+    core.ingest(ev("fleet", 3, "machine:m1", computer("m1", "expired")));
+    let ids: Vec<String> = core.fleet().machines.into_iter().map(|m| m.id).collect();
+    assert_eq!(ids, ["m2"]);
+    core.ingest(ev("fleet", 4, "machine:m1", computer("m1", "pending")));
+    assert_eq!(
+        core.fleet().machines.len(),
+        2,
+        "pairing again brings it back"
+    );
+}

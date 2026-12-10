@@ -356,9 +356,24 @@ export interface InboxView {
   loaded: boolean;
 }
 
+/** How far the pairing a setup code started has got (v1.62); never holds the code itself. */
+export interface SetupCodeVm {
+  id: string;
+  /** waiting | joining | awaiting_approval | approved | online | failed */
+  state: string;
+  /** code_used | code_expired | signature | denied | approval_timeout | stopped */
+  failure: string;
+  expiresMs: number;
+  machine: string;
+  machineName: string;
+  os: string;
+  arch: string;
+}
+
 export interface FleetView {
   machines: MachineVm[];
   desktops: DesktopVm[];
   usage: UsageVm[];
+  setupCodes: SetupCodeVm[];
   loaded: boolean;
 }

@@ -12,6 +12,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"example.com/app/broker/pkg/pairing"
+	"example.com/app/shared/common/ids"
 	txt "example.com/app/shared/common/text"
 	"example.com/app/shared/common/wire"
 	"example.com/app/shared/computers"
@@ -81,14 +82,16 @@ func (s *Machines) SetupCode(ctx context.Context, req *pb.SetupCodeCreate) (*pb.
 	}
 	code := pairing.NewCode()
 	exp := time.Now().Add(10 * time.Minute)
+	id := ids.New("sc")
 	if err := s.q.CreateSetupCode(ctx, store.CreateSetupCodeParams{
-		CodeHash: pairing.HashCode(code), Name: name, Role: role, ExpiresAt: pgval.Tsz(exp), Description: desc,
+		CodeHash: pairing.HashCode(code), Name: name, Role: role, ExpiresAt: pgval.Tsz(exp), Description: desc, ID: pgval.PText(id),
 	}); err != nil {
 		return nil, err
 	}
+	emitCode(ctx, s.host.Emit, &pb.SetupCode{Id: id, State: stateWaiting, ExpiresMs: exp.UnixMilli()})
 	full := code + "#" + s.ca.Fingerprint()
 	unix, win := s.installs.PairCommands(full)
-	return &pb.SetupCode{Code: full, Command: unix, WindowsCommand: win, ExpiresMs: exp.UnixMilli()}, nil
+	return &pb.SetupCode{Code: full, Command: unix, WindowsCommand: win, ExpiresMs: exp.UnixMilli(), Id: id, State: stateWaiting}, nil
 }
 
 func (s *Machines) List(ctx context.Context) ([]*pb.Machine, error) {
@@ -117,18 +120,23 @@ func (s *Machines) View(ctx context.Context, m store.Machine) *pb.Machine {
 }
 
 func (s *Machines) Decide(ctx context.Context, who string, id, decision string) error {
-	var status string
+	var (
+		status string
+		m      store.Machine
+		err    error
+	)
 	switch decision {
 	case "approve":
 		status = "approved"
+		m, err = s.approve(ctx, id)
 	case "revoke":
 		status = "revoked"
+		m, err = s.q.SetMachineStatus(ctx, store.SetMachineStatusParams{ID: id, Status: status})
 	default:
 		return wire.Errf("bad_request", "decision is approve or revoke")
 	}
-	m, err := s.q.SetMachineStatus(ctx, store.SetMachineStatusParams{ID: id, Status: status})
 	if err != nil {
-		return wire.Errf("not_found", "no such machine")
+		return err
 	}
 	s.host.Audit(ctx, who, "machine."+decision, map[string]string{"machine": id, "name": m.Name})
 	if status == "approved" {
@@ -145,6 +153,23 @@ func (s *Machines) Decide(ctx context.Context, who string, id, decision string) 
 	// An approved approval item for this pairing clears from the Inbox.
 	s.host.ClearPairing(ctx, id, status)
 	return nil
+}
+
+// approve lets a computer in that is waiting for you. One whose pairing ended is refused: nothing waits for the
+// answer, so it pairs again with a new code.
+func (s *Machines) approve(ctx context.Context, id string) (store.Machine, error) {
+	cur, err := s.q.GetMachine(ctx, id)
+	if err != nil {
+		return cur, wire.Errf("not_found", "no such machine")
+	}
+	if !approvable(cur.Status) {
+		return cur, wire.Errf("conflict", "this computer is not waiting for approval; run a new setup command on it")
+	}
+	m, err := s.q.ApproveMachine(ctx, id)
+	if err != nil {
+		return m, wire.Errf("conflict", "this computer is not waiting for approval; run a new setup command on it")
+	}
+	return m, nil
 }
 
 // Repos is every repository a paired machine reported, by name, with the machines that have it.

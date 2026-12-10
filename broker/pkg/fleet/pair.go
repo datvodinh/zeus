@@ -4,6 +4,7 @@ import (
 	"context"
 	"crypto/ed25519"
 	"crypto/x509"
+	"errors"
 	"net/http"
 	"strings"
 	"sync"
@@ -15,6 +16,7 @@ import (
 	"example.com/app/shared/common/ids"
 	"example.com/app/shared/common/wire"
 	"example.com/app/shared/db/gen/store"
+	"example.com/app/shared/db/pgval"
 	pb "example.com/app/shared/gen/protocolv1"
 )
 
@@ -24,6 +26,11 @@ type PairHost interface {
 	RequestPair(ctx context.Context, m store.Machine)
 	// computers.Facts are the facts stored for a joining computer, as JSON.
 	Facts(role, description string, f *pb.Machine) []byte
+	// Emit tells the apps how a pairing goes (setup_code.updated) and about a computer that stopped waiting.
+	Emit(ctx context.Context, stream string, ev *pb.StreamEvent) *pb.StreamEvent
+	MachineView(ctx context.Context, m store.Machine) *pb.Machine
+	// ClearPairing resolves the Inbox item of a pairing that ended.
+	ClearPairing(ctx context.Context, machine, status string)
 }
 
 // Pairing joins computers: a setup code, a proven key, your approval, then a certificate. It also knows the
@@ -34,10 +41,15 @@ type Pairing struct {
 	daemonURL string
 	host      PairHost
 	waiters   sync.Map // machine id -> chan bool
+	// holders: machine id -> the connection pairing it now, so a command stopped and run again at once is not
+	// ended by the first one's leaving.
+	holders sync.Map
+	// Wait is how long a joining computer waits for your approval.
+	Wait time.Duration
 }
 
 func NewPairing(q *store.Queries, ca *pairing.CA, daemonURL string, host PairHost) *Pairing {
-	return &Pairing{q: q, ca: ca, daemonURL: daemonURL, host: host}
+	return &Pairing{q: q, ca: ca, daemonURL: daemonURL, host: host, Wait: 15 * time.Minute}
 }
 
 // certGrace lets a machine with a recently expired certificate reconnect; it still proves its key.
@@ -50,13 +62,16 @@ func (s *Pairing) Serve(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	conn := wire.New(ws)
-	ctx, cancel := context.WithTimeout(context.WithoutCancel(r.Context()), 15*time.Minute)
+	ctx, cancel := context.WithTimeout(context.WithoutCancel(r.Context()), s.Wait)
 	defer cancel()
 	var (
 		mu      sync.Mutex
 		nonce   = pairing.NewNonce()
 		pending store.Machine
 		pub     ed25519.PublicKey
+		// The setup code's id, once one was redeemed: the app that made it follows the pairing on it.
+		code string
+		self = new(byte)
 	)
 	conn.OnRequest = func(ctx context.Context, req *pb.Request) (*pb.Response, error) {
 		switch p := req.Params.(type) {
@@ -67,14 +82,16 @@ func (s *Pairing) Serve(w http.ResponseWriter, r *http.Request) {
 			if err != nil || len(key) != ed25519.PublicKeySize {
 				return nil, wire.Errf("bad_request", "bad public key")
 			}
-			code := p.PairJoin.Code
-			if i := strings.Index(code, "#"); i >= 0 {
-				code = code[:i]
+			raw := p.PairJoin.Code
+			if i := strings.Index(raw, "#"); i >= 0 {
+				raw = raw[:i]
 			}
-			sc, err := s.q.RedeemSetupCode(ctx, pairing.HashCode(code))
+			sc, err := s.q.RedeemSetupCode(ctx, pairing.HashCode(raw))
 			if err != nil {
+				s.tried(ctx, pairing.HashCode(raw))
 				return nil, wire.Errf("unauthorized", "that setup code is wrong, used or expired")
 			}
+			code = pgval.Text(sc.ID)
 			pub = key
 			f := p.PairJoin.Facts
 			if f == nil {
@@ -94,23 +111,32 @@ func (s *Pairing) Serve(w http.ResponseWriter, r *http.Request) {
 				// computer you removed stays out.
 				old, gerr := s.q.GetMachineByKey(ctx, key)
 				if gerr != nil || old.Status == "revoked" {
+					s.move(ctx, code, pairState{State: stateFailed, Failure: failDenied}, old.ID)
 					return nil, wire.Errf("conflict", "this machine is already paired")
+				}
+				if onRejoin(old.Status) != old.Status {
+					if back, rerr := s.q.ReopenMachinePairing(ctx, old.ID); rerr == nil {
+						old = back
+					}
 				}
 				m = old
 			}
 			pending = m
+			s.holders.Store(m.ID, self)
+			s.move(ctx, code, pairState{State: stateJoining}, m.ID)
 			go func() {
 				_ = conn.Push(ctx, &pb.Event{Kind: &pb.Event_Challenge{Challenge: &pb.Challenge{Nonce: nonce}}})
 			}()
 			return nil, nil
 		case *pb.Request_PairProve:
 			mu.Lock()
-			m := pending
+			m, sc := pending, code
 			mu.Unlock()
 			if m.ID == "" {
 				return nil, wire.Errf("bad_request", "join first")
 			}
 			if err := pairing.Verify(pub, nonce, p.PairProve.Signature); err != nil {
+				s.move(ctx, sc, pairState{State: stateFailed, Failure: failSignature}, "")
 				return nil, wire.Errf("unauthorized", "the signature does not match the key")
 			}
 			ch := make(chan bool, 1)
@@ -119,15 +145,18 @@ func (s *Pairing) Serve(w http.ResponseWriter, r *http.Request) {
 			// You may have approved it already, after an earlier pairing stopped waiting: then there is nothing to ask.
 			if cur, err := s.q.GetMachine(ctx, m.ID); err != nil || cur.Status != "approved" {
 				s.host.RequestPair(ctx, m)
+				s.move(ctx, sc, pairState{State: stateAwaiting}, "")
 				select {
 				case ok := <-ch:
 					if !ok {
+						s.move(ctx, sc, pairState{State: stateFailed, Failure: failDenied}, "")
 						return nil, wire.Errf("forbidden", "pairing was denied")
 					}
 				case <-ctx.Done():
 					return nil, wire.Errf("unavailable", "no approval in time; ask for a new setup code")
 				}
 			}
+			s.move(ctx, sc, pairState{State: stateApproved}, "")
 			cert, err := s.ca.ClientCert(m.ID, pub)
 			if err != nil {
 				return nil, err
@@ -139,6 +168,19 @@ func (s *Pairing) Serve(w http.ResponseWriter, r *http.Request) {
 		return nil, wire.Errf("bad_request", "pairing only")
 	}
 	_ = conn.Serve(ctx)
+	// The socket closed: a pairing not yet approved or refused ended here, by the time running out or by the
+	// computer going away. Steps the pairing is past change nothing.
+	why := failStopped
+	if errors.Is(ctx.Err(), context.DeadlineExceeded) {
+		why = failTimeout
+	}
+	mu.Lock()
+	sc, m := code, pending
+	mu.Unlock()
+	if m.ID != "" && !s.holders.CompareAndDelete(m.ID, self) {
+		m = store.Machine{}
+	}
+	s.ended(context.WithoutCancel(ctx), sc, m, why)
 }
 
 func (s *Pairing) Approved(id string) {

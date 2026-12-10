@@ -363,6 +363,7 @@ func (s *Server) housekeeping(ctx context.Context) {
 		case <-t.C:
 		}
 		s.daemons.CheckHeartbeats(ctx)
+		s.pairing.ExpireCodes(ctx)
 		own := s.homes.Own()
 		s.Tick(ctx)
 		own()

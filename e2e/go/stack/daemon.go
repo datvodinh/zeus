@@ -164,7 +164,7 @@ func (b *Broker) ApprovePairing(app *App, name string) {
 	var id string
 	Eventually(b.t, 20*time.Second, "pairing request in the Inbox", func() bool {
 		for _, a := range app.Do(&pb.Request_ApprovalList{ApprovalList: &pb.ApprovalList{}}).GetApprovals().GetApprovals() {
-			if a.Action == "pair" && strings.Contains(a.Detail, name) {
+			if a.Action == "pair" && a.Status == "pending" && strings.Contains(a.Detail, name) {
 				id = a.Id
 				return true
 			}

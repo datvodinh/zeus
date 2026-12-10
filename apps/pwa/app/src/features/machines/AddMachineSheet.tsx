@@ -3,64 +3,110 @@ import { StepSheet } from "../../components/form/StepSheet.tsx";
 import { ApproveButtons } from "../../components/machines/ApproveButtons.tsx";
 import { ApproveGroups } from "../../components/machines/ApproveGroups.tsx";
 import { CopyCommand } from "../../components/machines/CopyCommand.tsx";
-import { PairCommand } from "../../components/machines/PairCommand.tsx";
+import { PairFailed, PairProgress, PairWaiting } from "../../components/machines/PairCard.tsx";
 import { PairStatus } from "../../components/machines/PairStatus.tsx";
+import { failureCopy } from "../../components/machines/pairStage.ts";
 import { useApprove } from "../../hooks/useApprove.ts";
-import { useClient, useView } from "../../hooks/useClient.ts";
-import { usePairCode } from "../../hooks/usePairCode.ts";
+import { useClient } from "../../hooks/useClient.ts";
+import { usePairing } from "../../hooks/usePairing.ts";
 
-/** Add a Machine: the command, then the computer that asks to join, in one sheet that keeps its size. */
+/** Add a Machine: the command, then each step of the computer's pairing as the broker reports it, in one sheet. */
 export function AddMachineSheet({ onClose }: { onClose: () => void }) {
-  const fleet = useView(["fleet"], (c) => c.core.fleet());
-  // The computers already here when the sheet opened; a new one is the one that asks to join.
-  // Taken once the list has loaded, so a sheet opened by address on a fresh page doesn't take a computer that was
-  // already there for the new one and close at once.
-  const [known, setKnown] = useState<Set<string> | undefined>(() =>
-    fleet.loaded ? new Set(fleet.machines.map((m) => m.id)) : undefined,
-  );
-  if (!known && fleet.loaded) setKnown(new Set(fleet.machines.map((m) => m.id)));
-  const fresh = known && fleet.machines.find((m) => !known.has(m.id) || m.status === "pending");
-  const waiting = fresh?.status === "pending" ? fresh : undefined;
-  const pair = usePairCode();
+  const { pair, stage, progress, machine } = usePairing();
   const c = useClient();
   // What the worker is for: kept while it joins, and set on it once it is approved, here or from the Inbox.
   const [about, setAbout] = useState("");
-  const finish = (id: string | undefined) => {
+  const describe = (id: string | undefined) => {
     const description = about.trim();
     if (id && description)
       void c.request("machineDecide", { machine: id, decision: "update", description }).catch(() => {});
-    onClose();
   };
-  const approve = useApprove(waiting, () => finish(waiting?.id));
-  const approved = fresh?.status === "approved" ? fresh.id : "";
+  const legacy = !pair.id;
+  const approve = useApprove(machine, () => {
+    if (legacy) {
+      describe(machine?.id);
+      onClose();
+    }
+  });
+  const approved = stage === "approved" || stage === "online" ? (progress?.machine ?? "") : "";
   useEffect(() => {
-    if (approved) finish(approved);
+    if (approved) describe(approved);
     // oxlint-disable-next-line react-hooks/exhaustive-deps -- once, when the worker is approved
   }, [approved]);
+  const asking = stage === "approve" && !!machine;
+  const done = (
+    <button
+      type="button"
+      className="mbtn pri lg"
+      style={{ width: "100%" }}
+      onClick={onClose}
+      data-testid="pair-done"
+    >
+      Done
+    </button>
+  );
+  const failed =
+    stage === "failed" && progress ? failureCopy(progress.failure, progress.machineName) : undefined;
   return (
     <StepSheet
-      title={waiting && approve.agents ? "Agents" : "Add a Machine"}
+      title={asking && approve.agents ? "Agents" : "Add a Machine"}
       onClose={onClose}
-      onBack={waiting && approve.agents ? () => approve.setAgents(false) : undefined}
+      onBack={asking && approve.agents ? () => approve.setAgents(false) : undefined}
       testId="add-machine-sheet"
       foot={
-        waiting ? (
+        asking ? (
           <>
             <PairStatus error={approve.err} />
             <ApproveButtons approve={approve} />
           </>
+        ) : failed ? (
+          <div className="pinrow">
+            {failed.done && (
+              <button type="button" className="mbtn lg" onClick={onClose} data-testid="pair-done">
+                Done
+              </button>
+            )}
+            <button
+              type="button"
+              className="mbtn pri lg"
+              style={{ flex: 1 }}
+              onClick={pair.renew}
+              data-testid="new-command"
+            >
+              New Command
+            </button>
+          </div>
+        ) : stage === "online" ? (
+          done
+        ) : stage === "approved" || stage === "joining" ? (
+          <>
+            <PairStatus />
+            {done}
+          </>
         ) : (
           <>
-            <PairStatus waiting error={pair.error} />
+            <PairStatus
+              waiting
+              error={pair.error}
+              text={stage === "nocontact" ? "Nothing has reached the broker yet" : undefined}
+            />
             <CopyCommand pair={pair} />
           </>
         )
       }
     >
-      <div key={waiting ? "approve" : "command"} className="stepin">
-        {waiting ? <ApproveGroups approve={approve} /> : <PairCommand pair={pair} />}
+      <div key={stage} className="stepin">
+        {asking ? (
+          <ApproveGroups approve={approve} />
+        ) : failed && progress ? (
+          <PairFailed p={progress} />
+        ) : progress && (stage === "joining" || stage === "approved" || stage === "online") ? (
+          <PairProgress p={progress} stage={stage} />
+        ) : (
+          <PairWaiting pair={pair} stage={stage} />
+        )}
       </div>
-      {!(waiting && approve.agents) && (
+      {(stage === "waiting" || stage === "nocontact" || (asking && !approve.agents)) && (
         <input
           className="field-in"
           style={{ flex: "none", marginTop: 12 }}

@@ -7,6 +7,7 @@ package protocol.v1;
 import "protocol/v1/common.proto";
 import "protocol/v1/files.proto";
 import "protocol/v1/git.proto";
+import "protocol/v1/machines.proto";
 import "protocol/v1/schedules.proto";
 
 option go_package = "example.com/app/shared/gen/protocolv1;protocolv1";
@@ -63,6 +64,7 @@ message StreamEvent {
     ModelsUpdated models_updated = 45;
     PullRequestChanged pull_request_changed = 48;
     Relay relay = 49;
+    SetupCodeChanged setup_code = 50;
     Other other = 99;
   }
 }
@@ -384,6 +386,11 @@ message BriefPosted {
 // ComputerChanged is computer.joined / computer.offline / computer.updated.
 message ComputerChanged {
   Machine machine = 1;
+}
+
+// SetupCodeChanged is setup_code.updated on the fleet stream: a pairing moved on or ended (v1.62).
+message SetupCodeChanged {
+  SetupCode code = 1;
 }
 
 // UsageUpdated is usage.updated / usage.limit.

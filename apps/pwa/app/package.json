@@ -26,6 +26,7 @@
     "vite": "catalog:",
     "@types/node": "catalog:",
     "vitest": "catalog:",
+    "fast-check": "catalog:",
     "jsdom": "catalog:",
     "@testing-library/dom": "catalog:",
     "@testing-library/react": "catalog:",

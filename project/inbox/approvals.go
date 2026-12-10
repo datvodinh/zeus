@@ -417,13 +417,13 @@ func (s *Service) RequestPair(ctx context.Context, m store.Machine) {
 	s.host.Emit(ctx, eventlog.FleetStream, &pb.StreamEvent{Id: "machine:" + m.ID, Kind: "computer.updated", Body: &pb.StreamEvent_Computer{Computer: &pb.ComputerChanged{Machine: s.host.MachineView(ctx, m)}}})
 }
 
-// clearPairingApproval resolves the pairing card when the machine was decided from Machines instead.
+// clearPairingApproval resolves the pairing card when the machine was decided from Machines, or stopped waiting.
 func (s *Service) ClearPairing(ctx context.Context, machine, status string) {
 	rows, err := s.q.PendingByPattern(ctx, "pair|"+machine)
 	if err != nil {
 		return
 	}
-	st := map[string]string{"approved": "allowed", "revoked": "denied"}[status]
+	st := map[string]string{"approved": "allowed", "revoked": "denied", "expired": "expired"}[status]
 	for _, r := range rows {
 		if _, err := s.q.DecideApproval(ctx, store.DecideApprovalParams{ID: r.ID, Status: st}); err != nil {
 			continue

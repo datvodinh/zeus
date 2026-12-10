@@ -18,6 +18,18 @@ type pairHost struct{ s *Server }
 
 func (h pairHost) RequestPair(ctx context.Context, m store.Machine) { h.s.Inbox.RequestPair(ctx, m) }
 
+func (h pairHost) Emit(ctx context.Context, stream string, ev *pb.StreamEvent) *pb.StreamEvent {
+	return h.s.emit(ctx, stream, ev)
+}
+
+func (h pairHost) MachineView(ctx context.Context, m store.Machine) *pb.Machine {
+	return h.s.machines.View(ctx, m)
+}
+
+func (h pairHost) ClearPairing(ctx context.Context, machine, status string) {
+	h.s.Inbox.ClearPairing(ctx, machine, status)
+}
+
 func (h pairHost) Facts(role, description string, f *pb.Machine) []byte {
 	b, _ := json.Marshal(machineFacts{
 		Apps: f.Apps, Harnesses: f.Harnesses, Repos: f.Repos, Sandbox: f.Sandbox, Desktops: f.GetScreen().GetSandbox(),

@@ -2,6 +2,7 @@ import { act, renderHook, waitFor } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
 import { FakeClient } from "../test/fakeClient.ts";
 import { wrapper } from "../test/render.tsx";
+import { fleetView } from "../test/vm.ts";
 import { usePairCode } from "./usePairCode.ts";
 
 afterEach(() => {
@@ -70,17 +71,71 @@ test("a refused code shows the error and no command", async () => {
   expect(result.current.code).toBe("");
 });
 
-test("a code that runs out is renewed at the next tick", async () => {
+test("a code that runs out is replaced, never silently: the old command is marked expired until you copy", async () => {
   vi.useFakeTimers();
+  vi.stubGlobal("navigator", { platform: "MacIntel", clipboard: { writeText: () => Promise.resolve() } });
   const c = client(20000);
   const { Wrap } = wrapper({ client: c });
   const { result } = renderHook(() => usePairCode(), { wrapper: Wrap });
   await act(() => vi.advanceTimersByTimeAsync(0));
   expect(result.current.code).toBe("CODE-1");
+  expect(result.current.expired).toBe(false);
   await act(() => vi.advanceTimersByTimeAsync(15000));
   expect(result.current.code).toBe("CODE-1");
-  await act(() => vi.advanceTimersByTimeAsync(15000));
+  await act(() => vi.advanceTimersByTimeAsync(10000));
   expect(result.current.code).toBe("CODE-2");
+  expect(result.current.expired).toBe(true);
+  act(() => result.current.copy());
+  expect(result.current.expired).toBe(false);
+});
+
+test("a page whose clock runs ahead of the broker's still gives a code its ten minutes", async () => {
+  vi.useFakeTimers();
+  vi.stubGlobal("navigator", { platform: "MacIntel", clipboard: { writeText: () => Promise.resolve() } });
+  const c = client(-60000);
+  const { Wrap } = wrapper({ client: c });
+  const { result } = renderHook(() => usePairCode(), { wrapper: Wrap });
+  await act(() => vi.advanceTimersByTimeAsync(0));
+  expect(result.current.code).toBe("CODE-1");
+  expect(result.current.minutesLeft).toBe(10);
+  await act(() => vi.advanceTimersByTimeAsync(9 * 60000));
+  expect(result.current.code).toBe("CODE-1");
+  expect(result.current.expired).toBe(false);
+});
+
+test("a code a computer already used is not replaced when it runs out", async () => {
+  vi.useFakeTimers();
+  const c = new FakeClient().on("setupCodeCreate", () => ({
+    case: "setupCode",
+    value: {
+      id: "sc1",
+      state: "waiting",
+      code: "CODE-1",
+      command: "c",
+      windowsCommand: "w",
+      expiresMs: BigInt(Date.now() + 20000),
+    },
+  }));
+  c.fleet = fleetView({
+    setupCodes: [
+      {
+        id: "sc1",
+        state: "awaiting_approval",
+        failure: "",
+        expiresMs: Date.now() + 20000,
+        machine: "m1",
+        machineName: "Mini",
+        os: "linux",
+        arch: "amd64",
+      },
+    ],
+  });
+  const { Wrap } = wrapper({ client: c });
+  const { result } = renderHook(() => usePairCode(), { wrapper: Wrap });
+  await act(() => vi.advanceTimersByTimeAsync(60000));
+  expect(result.current.code).toBe("CODE-1");
+  expect(result.current.progress?.state).toBe("awaiting_approval");
+  expect(c.sentOf("setupCodeCreate")).toHaveLength(1);
 });
 
 test("copy puts the command on the clipboard and says Copied for a second and a half", async () => {

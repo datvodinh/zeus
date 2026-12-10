@@ -4,22 +4,32 @@ import { MCell } from "../../components/form/MCell.tsx";
 import { ApproveButtons } from "../../components/machines/ApproveButtons.tsx";
 import { ApproveGroups } from "../../components/machines/ApproveGroups.tsx";
 import { CopyCommand } from "../../components/machines/CopyCommand.tsx";
-import { PairCommand } from "../../components/machines/PairCommand.tsx";
+import { PairFailed, PairProgress, PairWaiting } from "../../components/machines/PairCard.tsx";
 import { PairStatus } from "../../components/machines/PairStatus.tsx";
 import { useApprove } from "../../hooks/useApprove.ts";
-import { useView } from "../../hooks/useClient.ts";
-import { usePairCode } from "../../hooks/usePairCode.ts";
+import { usePairing } from "../../hooks/usePairing.ts";
 import { Onb } from "./Onb.tsx";
 
-/** Pair a computer: the command, then the computer that asks to join, with one row of buttons at every step. */
+/** Pair a computer: the command, then each step of its pairing, with one row of buttons at every step. */
 export function PairScreen({ onBack, onContinue }: { onBack: () => void; onContinue: () => void }) {
-  const fleet = useView(["fleet"], (c) => c.core.fleet());
+  const { pair, stage, progress, machine, fleet } = usePairing();
   const approved = fleet.machines.filter((m) => m.status === "approved");
-  const waiting = fleet.machines.find((m) => m.status === "pending");
-  const done = !waiting && approved.length > 0;
-  const pair = usePairCode();
+  const waiting = stage === "approve" ? machine : undefined;
+  const busy = stage === "joining" || stage === "failed" || !!waiting;
+  const done = !busy && (approved.length > 0 || stage === "approved" || stage === "online");
   const approve = useApprove(waiting);
   const agents = !!waiting && approve.agents;
+  const cont = (
+    <button
+      type="button"
+      className="mbtn pri lg"
+      style={{ width: "100%" }}
+      onClick={onContinue}
+      data-testid="continue"
+    >
+      Continue
+    </button>
+  );
   return (
     <Onb
       testId="pair"
@@ -34,18 +44,26 @@ export function PairScreen({ onBack, onContinue }: { onBack: () => void; onConti
               <ApproveButtons approve={approve} />
             </>
           ) : done ? (
+            cont
+          ) : stage === "failed" ? (
             <button
               type="button"
               className="mbtn pri lg"
               style={{ width: "100%" }}
-              onClick={onContinue}
-              data-testid="continue"
+              onClick={pair.renew}
+              data-testid="new-command"
             >
-              Continue
+              New Command
             </button>
+          ) : stage === "joining" ? (
+            <PairStatus />
           ) : (
             <>
-              <PairStatus waiting error={pair.error} />
+              <PairStatus
+                waiting
+                error={pair.error}
+                text={stage === "nocontact" ? "Nothing has reached the broker yet" : undefined}
+              />
               <CopyCommand pair={pair} />
             </>
           )}
@@ -59,9 +77,20 @@ export function PairScreen({ onBack, onContinue }: { onBack: () => void; onConti
           ))}
         </Grp>
       )}
+      {done && progress && (stage === "approved" || stage === "online") && (
+        <PairProgress p={progress} stage={stage} />
+      )}
       {!done && (
-        <div key={waiting ? "approve" : "command"} className="stepin">
-          {waiting ? <ApproveGroups approve={approve} /> : <PairCommand pair={pair} />}
+        <div key={stage} className="stepin">
+          {waiting ? (
+            <ApproveGroups approve={approve} />
+          ) : stage === "failed" && progress ? (
+            <PairFailed p={progress} />
+          ) : stage === "joining" && progress ? (
+            <PairProgress p={progress} stage={stage} />
+          ) : (
+            <PairWaiting pair={pair} stage={stage} />
+          )}
         </div>
       )}
     </Onb>

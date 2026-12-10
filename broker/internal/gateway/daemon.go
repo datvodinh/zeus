@@ -135,6 +135,7 @@ func (s *Daemons) hello(ctx context.Context, d *computers.Machine, pub ed25519.P
 	s.logger.Info("machine online", "machine", d.ID, "name", d.Name)
 	go func() {
 		bg := context.WithoutCancel(ctx)
+		s.pairing.Online(bg, d.ID)
 		s.installs.OfferUpdate(bg, d, h.Version)
 		s.Project.MachineOnline(bg, d)
 		s.Homes.Sync(bg)

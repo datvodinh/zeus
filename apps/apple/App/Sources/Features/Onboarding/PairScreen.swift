@@ -3,7 +3,8 @@ import CoreFFI
 import DesignSystem
 import SwiftUI
 
-/// Pair a Computer: the command, then the computer that asks to join, with one row of buttons pinned at every step.
+/// Pair a Computer: the command, then each step of its pairing as the broker reports it, with one row of buttons
+/// pinned at every step.
 struct PairScreen: View {
     @Environment(Client.self) private var client
     let back: () -> Void
@@ -11,12 +12,23 @@ struct PairScreen: View {
     @State private var pair = PairCode()
     @State private var draft: ApproveDraft?
     @State private var agents = false
+    @State private var now = Fmt.nowMs()
 
     var body: some View {
         let fleet = client.fleet()
         let approved = fleet.machines.filter { $0.status == "approved" }
-        let waiting = fleet.machines.first { $0.status == "pending" }
-        let done = waiting == nil && !approved.isEmpty
+        let p = pair.progress(fleet)
+        // A broker before v1.62 says nothing about the code: any computer that waits is the one to approve.
+        let legacy = pair.id.isEmpty
+        let pending = fleet.machines.first(where: { $0.status == "pending" })
+        let stage: PairStage =
+            legacy
+            ? (pending != nil ? .approve : .waiting)
+            : PairStage(p, quietMs: pair.madeMs == 0 ? 0 : now - pair.madeMs)
+        let joined = fleet.machines.first(where: { $0.id == p?.machine })
+        let waiting = stage != .approve ? nil : legacy ? pending : joined
+        let busy = stage == .joining || stage == .failed || waiting != nil
+        let done = !busy && (!approved.isEmpty || stage == .approved || stage == .online)
         OnboardingPage(
             title: agents ? "Agents" : "Pair a Computer", id: "pair", back: agents ? { agents = false } : back,
             skip: "Skip", onSkip: agents || done ? nil : next, plainSkip: true, inline: true, pinned: true
@@ -25,11 +37,19 @@ struct PairScreen: View {
             Group {
                 if let waiting, let draft {
                     ApprovePages(machine: waiting, draft: draft, agents: $agents).transition(.opacity)
+                } else if stage == .failed, let p {
+                    PairFailed(p: p).transition(.opacity)
+                } else if let p, stage == .joining || (done && (stage == .approved || stage == .online)) {
+                    PairSteps(p: p, stage: stage).transition(.opacity)
                 } else if !done {
-                    PairCommand(pair: pair).transition(.opacity)
+                    VStack(spacing: 12) {
+                        PairCommand(pair: pair)
+                        PairNotes(pair: pair, stage: stage, now: now)
+                    }
+                    .transition(.opacity)
                 }
             }
-            .animation(.easeInOut(duration: 0.2), value: draft == nil)
+            .animation(.easeInOut(duration: 0.2), value: stage)
         } foot: {
             if let waiting, let draft {
                 if !draft.error.isEmpty { PairStatus(error: draft.error) }
@@ -38,8 +58,14 @@ struct PairScreen: View {
                 Button("Continue", action: next)
                     .buttonStyle(.pillPrimaryLarge)
                     .accessibilityIdentifier("continue")
+            } else if stage == .failed {
+                Button("New Command") { pair.renew() }
+                    .buttonStyle(.pillPrimaryLarge)
+                    .accessibilityIdentifier("new-command")
+            } else if stage == .joining {
+                PairStatus()
             } else {
-                PairStatus(waiting: true, error: pair.error)
+                PairStatus(waiting: true, error: pair.error, text: stage == .noContact ? "Nothing has reached the broker yet" : nil)
                 CopyCommandButton(pair: pair)
             }
         }
@@ -49,5 +75,11 @@ struct PairScreen: View {
         }
         .task { await pair.keep(client) }
         .task(id: "fleet") { await client.watching([Streams.fleet]) }
+        .task {
+            while !Task.isCancelled {
+                try? await Task.sleep(for: .seconds(5))
+                now = Fmt.nowMs()
+            }
+        }
     }
 }

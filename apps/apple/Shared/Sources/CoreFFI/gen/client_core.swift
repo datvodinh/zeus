@@ -1246,6 +1246,9 @@ public func FfiConverterTypeFileRefVm_lower(_ value: FileRefVm) -> RustBuffer {
 
 
 public struct FleetView: Equatable, Hashable {
+    /**
+     * Every computer but one whose pairing ended before you approved it (`expired`): that one is never offered.
+     */
     public var machines: [MachineVm]
     /**
      * Every computer's desktops: its standing sandbox (off until you open it), its real screen where it can show
@@ -1253,18 +1256,23 @@ public struct FleetView: Equatable, Hashable {
      */
     public var desktops: [DesktopVm]
     public var usage: [UsageVm]
+    public var setupCodes: [SetupCodeVm]
     public var loaded: Bool
 
     // Default memberwise initializers are never public by default, so we
     // declare one manually.
-    public init(machines: [MachineVm], 
+    public init(
+        /**
+         * Every computer but one whose pairing ended before you approved it (`expired`): that one is never offered.
+         */machines: [MachineVm], 
         /**
          * Every computer's desktops: its standing sandbox (off until you open it), its real screen where it can show
          * it, and agents' open ones.
-         */desktops: [DesktopVm], usage: [UsageVm], loaded: Bool) {
+         */desktops: [DesktopVm], usage: [UsageVm], setupCodes: [SetupCodeVm], loaded: Bool) {
         self.machines = machines
         self.desktops = desktops
         self.usage = usage
+        self.setupCodes = setupCodes
         self.loaded = loaded
     }
 
@@ -1287,6 +1295,7 @@ public struct FfiConverterTypeFleetView: FfiConverterRustBuffer {
                 machines: FfiConverterSequenceTypeMachineVm.read(from: &buf), 
                 desktops: FfiConverterSequenceTypeDesktopVm.read(from: &buf), 
                 usage: FfiConverterSequenceTypeUsageVm.read(from: &buf), 
+                setupCodes: FfiConverterSequenceTypeSetupCodeVm.read(from: &buf), 
                 loaded: FfiConverterBool.read(from: &buf)
         )
     }
@@ -1295,6 +1304,7 @@ public struct FfiConverterTypeFleetView: FfiConverterRustBuffer {
         FfiConverterSequenceTypeMachineVm.write(value.machines, into: &buf)
         FfiConverterSequenceTypeDesktopVm.write(value.desktops, into: &buf)
         FfiConverterSequenceTypeUsageVm.write(value.usage, into: &buf)
+        FfiConverterSequenceTypeSetupCodeVm.write(value.setupCodes, into: &buf)
         FfiConverterBool.write(value.loaded, into: &buf)
     }
 }
@@ -2496,6 +2506,100 @@ public func FfiConverterTypeScreenVm_lower(_ value: ScreenVm) -> RustBuffer {
 }
 
 
+/**
+ * How far the pairing a setup code started has got (contract v1.62), by the code's id: the Add a Machine card
+ * follows the code it made. Never holds the code itself.
+ */
+public struct SetupCodeVm: Equatable, Hashable {
+    public var id: String
+    /**
+     * `waiting`, `joining`, `awaiting_approval`, `approved`, `online` or `failed`
+     */
+    public var state: String
+    /**
+     * `code_used`, `code_expired`, `signature`, `denied`, `approval_timeout` or `stopped`
+     */
+    public var failure: String
+    public var expiresMs: Int64
+    public var machine: String
+    public var machineName: String
+    public var os: String
+    public var arch: String
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(id: String, 
+        /**
+         * `waiting`, `joining`, `awaiting_approval`, `approved`, `online` or `failed`
+         */state: String, 
+        /**
+         * `code_used`, `code_expired`, `signature`, `denied`, `approval_timeout` or `stopped`
+         */failure: String, expiresMs: Int64, machine: String, machineName: String, os: String, arch: String) {
+        self.id = id
+        self.state = state
+        self.failure = failure
+        self.expiresMs = expiresMs
+        self.machine = machine
+        self.machineName = machineName
+        self.os = os
+        self.arch = arch
+    }
+
+    
+
+    
+}
+
+#if compiler(>=6)
+extension SetupCodeVm: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeSetupCodeVm: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> SetupCodeVm {
+        return
+            try SetupCodeVm(
+                id: FfiConverterString.read(from: &buf), 
+                state: FfiConverterString.read(from: &buf), 
+                failure: FfiConverterString.read(from: &buf), 
+                expiresMs: FfiConverterInt64.read(from: &buf), 
+                machine: FfiConverterString.read(from: &buf), 
+                machineName: FfiConverterString.read(from: &buf), 
+                os: FfiConverterString.read(from: &buf), 
+                arch: FfiConverterString.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: SetupCodeVm, into buf: inout [UInt8]) {
+        FfiConverterString.write(value.id, into: &buf)
+        FfiConverterString.write(value.state, into: &buf)
+        FfiConverterString.write(value.failure, into: &buf)
+        FfiConverterInt64.write(value.expiresMs, into: &buf)
+        FfiConverterString.write(value.machine, into: &buf)
+        FfiConverterString.write(value.machineName, into: &buf)
+        FfiConverterString.write(value.os, into: &buf)
+        FfiConverterString.write(value.arch, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeSetupCodeVm_lift(_ buf: RustBuffer) throws -> SetupCodeVm {
+    return try FfiConverterTypeSetupCodeVm.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeSetupCodeVm_lower(_ value: SetupCodeVm) -> RustBuffer {
+    return FfiConverterTypeSetupCodeVm.lower(value)
+}
+
+
 public struct StepVm: Equatable, Hashable {
     public var text: String
     /**
@@ -3647,6 +3751,31 @@ fileprivate struct FfiConverterSequenceTypeRunVm: FfiConverterRustBuffer {
         seq.reserveCapacity(Int(len))
         for _ in 0 ..< len {
             seq.append(try FfiConverterTypeRunVm.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterSequenceTypeSetupCodeVm: FfiConverterRustBuffer {
+    typealias SwiftType = [SetupCodeVm]
+
+    public static func write(_ value: [SetupCodeVm], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterTypeSetupCodeVm.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [SetupCodeVm] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [SetupCodeVm]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterTypeSetupCodeVm.read(from: &buf))
         }
         return seq
     }

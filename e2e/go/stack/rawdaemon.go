@@ -15,6 +15,7 @@ import (
 
 	"github.com/coder/websocket"
 
+	"example.com/app/shared/common"
 	pb "example.com/app/shared/gen/protocolv1"
 )
 
@@ -111,3 +112,72 @@ func (d *RawDaemon) Do(p any) *pb.Response {
 	}
 	return res
 }
+
+// RawPair is a pairing socket the test drives itself, for what `daemon pair` never sends: a signature that does not
+// match its key.
+type RawPair struct {
+	t      *Broker
+	conn   *conn
+	key    ed25519.PrivateKey
+	code   string
+	nonces chan string
+}
+
+// RawPair opens the broker's pairing socket as a new computer that holds this setup code. It does not check the
+// broker's certificate: what it tests is the broker's answer, not the pinning the real daemon does.
+func (b *Broker) RawPair(code string) *RawPair {
+	b.t.Helper()
+	_, key, err := ed25519.GenerateKey(nil)
+	if err != nil {
+		b.t.Fatal(err)
+	}
+	_, fp, _ := strings.Cut(code, "#")
+	tc := &tls.Config{MinVersion: tls.VersionTLS13, ServerName: common.ServerName(fp), InsecureSkipVerify: true}
+	ctx := context.Background()
+	ws, _, err := websocket.Dial(ctx, strings.Replace(b.DirectURL, "https://", "wss://", 1)+"/v1/pair", &websocket.DialOptions{HTTPClient: &http.Client{Transport: &http.Transport{TLSClientConfig: tc}}})
+	if err != nil {
+		b.t.Fatalf("raw pair dial: %v", err)
+	}
+	p := &RawPair{t: b, key: key, code: code, nonces: make(chan string, 1)}
+	p.conn = newConn(ws, func(ev *pb.Event) {
+		if c := ev.GetChallenge(); c != nil {
+			select {
+			case p.nonces <- c.Nonce:
+			default:
+			}
+		}
+	})
+	go p.conn.serve(ctx)
+	b.t.Cleanup(p.conn.close)
+	return p
+}
+
+func (p *RawPair) try(params any) error {
+	req := &pb.Request{}
+	setParams(req, params)
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	defer cancel()
+	_, err := p.conn.call(ctx, req)
+	return err
+}
+
+// Join redeems the setup code as a computer with this name.
+func (p *RawPair) Join(name string) error {
+	return p.try(&pb.Request_PairJoin{PairJoin: &pb.PairJoin{Code: p.code, PublicKey: base64.StdEncoding.EncodeToString(p.key.Public().(ed25519.PublicKey)), Facts: &pb.Machine{Name: name, Os: "linux", Arch: "amd64"}}})
+}
+
+// ProveWrong answers the challenge with a signature by another key.
+func (p *RawPair) ProveWrong() error {
+	p.t.t.Helper()
+	var nonce string
+	select {
+	case nonce = <-p.nonces:
+	case <-time.After(10 * time.Second):
+		p.t.t.Fatal("raw pair: no challenge")
+	}
+	_, other, _ := ed25519.GenerateKey(nil)
+	return p.try(&pb.Request_PairProve{PairProve: &pb.PairProve{Signature: base64.StdEncoding.EncodeToString(ed25519.Sign(other, []byte(nonce)))}})
+}
+
+// Close drops the socket, as a pair command that stopped.
+func (p *RawPair) Close() { p.conn.close() }

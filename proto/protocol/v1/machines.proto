@@ -116,6 +116,19 @@ message SetupCode {
   int64 expires_ms = 3;
   // The one-liner for Windows (PowerShell); command is for macOS and Linux.
   string windows_command = 4;
+  // How far the pairing this code started has got (v1.62). The id never changes; setup_code.updated carries it with
+  // code and both commands empty, so the code itself never goes on a stream.
+  string id = 5;
+  // waiting | joining | awaiting_approval | approved | online | failed. Empty from an older broker: the apps wait.
+  string state = 6;
+  // failed: code_used | code_expired | signature | denied | approval_timeout | stopped (the computer stopped waiting
+  // before you approved it).
+  string failure = 7;
+  // The computer that joined with it, once one did: its Machine id, name, os and arch.
+  string machine = 8;
+  string machine_name = 9;
+  string os = 10;
+  string arch = 11;
 }
 
 // Machines returns the fleet.

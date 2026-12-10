@@ -343,6 +343,26 @@ public nonisolated struct Protocol_V1_SetupCode: Sendable {
   /// The one-liner for Windows (PowerShell); command is for macOS and Linux.
   public var windowsCommand: String = String()
 
+  /// How far the pairing this code started has got (v1.62). The id never changes; setup_code.updated carries it with
+  /// code and both commands empty, so the code itself never goes on a stream.
+  public var id: String = String()
+
+  /// waiting | joining | awaiting_approval | approved | online | failed. Empty from an older broker: the apps wait.
+  public var state: String = String()
+
+  /// failed: code_used | code_expired | signature | denied | approval_timeout | stopped (the computer stopped waiting
+  /// before you approved it).
+  public var failure: String = String()
+
+  /// The computer that joined with it, once one did: its Machine id, name, os and arch.
+  public var machine: String = String()
+
+  public var machineName: String = String()
+
+  public var os: String = String()
+
+  public var arch: String = String()
+
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public init() {}
@@ -1340,7 +1360,7 @@ nonisolated extension Protocol_V1_MachineSignIns: SwiftProtobuf.Message, SwiftPr
 
 nonisolated extension Protocol_V1_SetupCode: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".SetupCode"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}code\0\u{1}command\0\u{3}expires_ms\0\u{3}windows_command\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}code\0\u{1}command\0\u{3}expires_ms\0\u{3}windows_command\0\u{1}id\0\u{1}state\0\u{1}failure\0\u{1}machine\0\u{3}machine_name\0\u{1}os\0\u{1}arch\0")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -1352,6 +1372,13 @@ nonisolated extension Protocol_V1_SetupCode: SwiftProtobuf.Message, SwiftProtobu
       case 2: try { try decoder.decodeSingularStringField(value: &self.command) }()
       case 3: try { try decoder.decodeSingularInt64Field(value: &self.expiresMs) }()
       case 4: try { try decoder.decodeSingularStringField(value: &self.windowsCommand) }()
+      case 5: try { try decoder.decodeSingularStringField(value: &self.id) }()
+      case 6: try { try decoder.decodeSingularStringField(value: &self.state) }()
+      case 7: try { try decoder.decodeSingularStringField(value: &self.failure) }()
+      case 8: try { try decoder.decodeSingularStringField(value: &self.machine) }()
+      case 9: try { try decoder.decodeSingularStringField(value: &self.machineName) }()
+      case 10: try { try decoder.decodeSingularStringField(value: &self.os) }()
+      case 11: try { try decoder.decodeSingularStringField(value: &self.arch) }()
       default: break
       }
     }
@@ -1370,6 +1397,27 @@ nonisolated extension Protocol_V1_SetupCode: SwiftProtobuf.Message, SwiftProtobu
     if !self.windowsCommand.isEmpty {
       try visitor.visitSingularStringField(value: self.windowsCommand, fieldNumber: 4)
     }
+    if !self.id.isEmpty {
+      try visitor.visitSingularStringField(value: self.id, fieldNumber: 5)
+    }
+    if !self.state.isEmpty {
+      try visitor.visitSingularStringField(value: self.state, fieldNumber: 6)
+    }
+    if !self.failure.isEmpty {
+      try visitor.visitSingularStringField(value: self.failure, fieldNumber: 7)
+    }
+    if !self.machine.isEmpty {
+      try visitor.visitSingularStringField(value: self.machine, fieldNumber: 8)
+    }
+    if !self.machineName.isEmpty {
+      try visitor.visitSingularStringField(value: self.machineName, fieldNumber: 9)
+    }
+    if !self.os.isEmpty {
+      try visitor.visitSingularStringField(value: self.os, fieldNumber: 10)
+    }
+    if !self.arch.isEmpty {
+      try visitor.visitSingularStringField(value: self.arch, fieldNumber: 11)
+    }
     try unknownFields.traverse(visitor: &visitor)
   }
 
@@ -1378,6 +1426,13 @@ nonisolated extension Protocol_V1_SetupCode: SwiftProtobuf.Message, SwiftProtobu
     if lhs.command != rhs.command {return false}
     if lhs.expiresMs != rhs.expiresMs {return false}
     if lhs.windowsCommand != rhs.windowsCommand {return false}
+    if lhs.id != rhs.id {return false}
+    if lhs.state != rhs.state {return false}
+    if lhs.failure != rhs.failure {return false}
+    if lhs.machine != rhs.machine {return false}
+    if lhs.machineName != rhs.machineName {return false}
+    if lhs.os != rhs.os {return false}
+    if lhs.arch != rhs.arch {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }

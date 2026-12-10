@@ -1070,6 +1070,471 @@ pub struct LeaseInfo {
     #[prost(int64, tag="6")]
     pub expires_ms: i64,
 }
+/// SetupCodeCreate starts pairing a machine.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct SetupCodeCreate {
+    #[prost(string, tag="1")]
+    pub name: ::prost::alloc::string::String,
+    /// computer | code | capability
+    #[prost(string, tag="2")]
+    pub role: ::prost::alloc::string::String,
+    /// What this computer is for; kept as the machine's description once it joins.
+    #[prost(string, tag="4")]
+    pub description: ::prost::alloc::string::String,
+}
+/// MachineList lists the fleet.
+#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct MachineList {
+}
+/// MachineDecide approves or revokes a machine.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct MachineDecide {
+    #[prost(string, tag="1")]
+    pub machine: ::prost::alloc::string::String,
+    /// approve | revoke | update
+    #[prost(string, tag="2")]
+    pub decision: ::prost::alloc::string::String,
+    /// Agents to install and allow on it (harness names); empty keeps what it has.
+    #[prost(string, repeated, tag="4")]
+    pub harnesses: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
+    /// update: allow or stop scheduled scripts on the host, outside a sandbox; unset keeps it.
+    #[prost(bool, optional, tag="5")]
+    pub host_scripts: ::core::option::Option<bool>,
+    /// update: show the computer's real screen in the apps (turning it on needs your passkey); off also turns agents_on_host
+    /// off and hands its screen back. Unset keeps it.
+    #[prost(bool, optional, tag="6")]
+    pub host_screen: ::core::option::Option<bool>,
+    /// update: let computer threads drive the real screen instead of a sandbox (needs host_screen; on needs your passkey).
+    #[prost(bool, optional, tag="7")]
+    pub agents_on_host: ::core::option::Option<bool>,
+    /// approve and update: computer | code | coordinator (runs coordinators only, takes no threads). Empty keeps its
+    /// role. A capability node's role does not change.
+    #[prost(string, tag="8")]
+    pub role: ::prost::alloc::string::String,
+    /// update: what you wrote about it (at most 500 characters). Unset keeps it.
+    #[prost(string, optional, tag="9")]
+    pub description: ::core::option::Option<::prost::alloc::string::String>,
+    /// update: its labels, replacing the ones it has. Unset keeps them.
+    #[prost(message, optional, tag="10")]
+    pub labels: ::core::option::Option<MachineLabels>,
+}
+/// MachineLabels is a computer's whole set of labels: "key=value", at most 20 of 64 characters each.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct MachineLabels {
+    #[prost(string, repeated, tag="1")]
+    pub labels: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
+}
+/// Challenge is sent by the broker on every connect; the daemon signs the nonce with its machine key.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct Challenge {
+    #[prost(string, tag="1")]
+    pub nonce: ::prost::alloc::string::String,
+}
+/// PairJoin redeems a setup code.
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct PairJoin {
+    #[prost(string, tag="1")]
+    pub code: ::prost::alloc::string::String,
+    /// Ed25519 public key, base64.
+    #[prost(string, tag="2")]
+    pub public_key: ::prost::alloc::string::String,
+    #[prost(message, optional, tag="3")]
+    pub facts: ::core::option::Option<Machine>,
+}
+/// PairProve answers the challenge during pairing.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct PairProve {
+    #[prost(string, tag="1")]
+    pub signature: ::prost::alloc::string::String,
+}
+/// PairResult is returned once you approve the machine.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct PairResult {
+    #[prost(string, tag="1")]
+    pub machine_id: ::prost::alloc::string::String,
+    #[prost(string, tag="2")]
+    pub cert_pem: ::prost::alloc::string::String,
+    #[prost(string, tag="3")]
+    pub ca_pem: ::prost::alloc::string::String,
+    #[prost(string, tag="4")]
+    pub daemon_url: ::prost::alloc::string::String,
+}
+/// DaemonHello opens an approved machine's session.
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct DaemonHello {
+    #[prost(string, tag="1")]
+    pub signature: ::prost::alloc::string::String,
+    #[prost(string, tag="2")]
+    pub version: ::prost::alloc::string::String,
+    #[prost(message, optional, tag="3")]
+    pub facts: ::core::option::Option<Machine>,
+    /// The key this computer takes sealed messages on, and the machine key's signature over "box-key-v1\n" and it.
+    #[prost(bytes="vec", tag="4")]
+    pub box_key: ::prost::alloc::vec::Vec<u8>,
+    #[prost(bytes="vec", tag="5")]
+    pub box_sig: ::prost::alloc::vec::Vec<u8>,
+}
+/// HelloResult carries the machine record and a renewed client certificate.
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct HelloResult {
+    #[prost(message, optional, tag="1")]
+    pub machine: ::core::option::Option<Machine>,
+    #[prost(string, tag="2")]
+    pub cert_pem: ::prost::alloc::string::String,
+    #[prost(int32, tag="3")]
+    pub heartbeat_s: i32,
+}
+/// Heartbeat every 15 s; two missed = offline.
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct Heartbeat {
+    #[prost(string, repeated, tag="1")]
+    pub runs: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
+    /// How busy the computer is now. The broker keeps the last one in memory only.
+    #[prost(message, optional, tag="2")]
+    pub load: ::core::option::Option<MachineLoad>,
+    /// The sign-ins the computer has now. Unset before its first look; the broker stores a list that differs.
+    #[prost(message, optional, tag="3")]
+    pub sign_ins: ::core::option::Option<MachineSignIns>,
+}
+/// MachineSignIns is a list of its own, so "none found" differs from "not sent".
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct MachineSignIns {
+    #[prost(message, repeated, tag="1")]
+    pub sign_ins: ::prost::alloc::vec::Vec<MachineSignIn>,
+}
+/// SetupCode is shown once on the pairing screen.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct SetupCode {
+    #[prost(string, tag="1")]
+    pub code: ::prost::alloc::string::String,
+    #[prost(string, tag="2")]
+    pub command: ::prost::alloc::string::String,
+    #[prost(int64, tag="3")]
+    pub expires_ms: i64,
+    /// The one-liner for Windows (PowerShell); command is for macOS and Linux.
+    #[prost(string, tag="4")]
+    pub windows_command: ::prost::alloc::string::String,
+    /// How far the pairing this code started has got (v1.62). The id never changes; setup_code.updated carries it with
+    /// code and both commands empty, so the code itself never goes on a stream.
+    #[prost(string, tag="5")]
+    pub id: ::prost::alloc::string::String,
+    /// waiting | joining | awaiting_approval | approved | online | failed. Empty from an older broker: the apps wait.
+    #[prost(string, tag="6")]
+    pub state: ::prost::alloc::string::String,
+    /// failed: code_used | code_expired | signature | denied | approval_timeout | stopped (the computer stopped waiting
+    /// before you approved it).
+    #[prost(string, tag="7")]
+    pub failure: ::prost::alloc::string::String,
+    /// The computer that joined with it, once one did: its Machine id, name, os and arch.
+    #[prost(string, tag="8")]
+    pub machine: ::prost::alloc::string::String,
+    #[prost(string, tag="9")]
+    pub machine_name: ::prost::alloc::string::String,
+    #[prost(string, tag="10")]
+    pub os: ::prost::alloc::string::String,
+    #[prost(string, tag="11")]
+    pub arch: ::prost::alloc::string::String,
+}
+/// Machines returns the fleet.
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct Machines {
+    #[prost(message, repeated, tag="1")]
+    pub machines: ::prost::alloc::vec::Vec<Machine>,
+}
+/// CapabilityRun asks a capability node to run one of its commands with checked arguments.
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct CapabilityRun {
+    #[prost(string, tag="1")]
+    pub call: ::prost::alloc::string::String,
+    #[prost(string, tag="2")]
+    pub command: ::prost::alloc::string::String,
+    #[prost(map="string, string", tag="3")]
+    pub args: ::std::collections::HashMap<::prost::alloc::string::String, ::prost::alloc::string::String>,
+}
+/// CapabilityResult is a node's answer: output lines (rows), capped, with its own secrets redacted.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct CapabilityResult {
+    #[prost(string, tag="1")]
+    pub call: ::prost::alloc::string::String,
+    #[prost(int32, tag="2")]
+    pub exit: i32,
+    #[prost(string, repeated, tag="3")]
+    pub rows: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
+    #[prost(bool, tag="4")]
+    pub truncated: bool,
+    #[prost(string, tag="5")]
+    pub error: ::prost::alloc::string::String,
+}
+/// NodeCalls lists the recent calls a capability node answered.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct NodeCalls {
+    #[prost(string, tag="1")]
+    pub machine: ::prost::alloc::string::String,
+}
+/// DeviceRegister lets this signed-in app take approval pushes (APNs). Signing out removes it.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct DeviceRegister {
+    #[prost(string, tag="1")]
+    pub token: ::prost::alloc::string::String,
+    /// ios | macos
+    #[prost(string, tag="2")]
+    pub platform: ::prost::alloc::string::String,
+    /// The app's bundle id (the APNs topic).
+    #[prost(string, tag="3")]
+    pub topic: ::prost::alloc::string::String,
+    /// Development builds push through the APNs sandbox.
+    #[prost(bool, tag="4")]
+    pub sandbox: bool,
+}
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct DeviceUnregister {
+    #[prost(string, tag="1")]
+    pub token: ::prost::alloc::string::String,
+}
+/// NodeCallList answers NodeCalls, newest first.
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct NodeCallList {
+    #[prost(message, repeated, tag="1")]
+    pub calls: ::prost::alloc::vec::Vec<CapabilityCallInfo>,
+}
+/// DaemonUpdate offers a release: the manifest (version, sha256 per binary) as signed, and its signature. The daemon
+/// checks it against the release key it pinned at install; the broker only relays it.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct DaemonUpdate {
+    #[prost(bytes="vec", tag="1")]
+    pub manifest: ::prost::alloc::vec::Vec<u8>,
+    #[prost(bytes="vec", tag="2")]
+    pub signature: ::prost::alloc::vec::Vec<u8>,
+}
+// The relay: an app's request to the computer that hosts a project, passed on by the broker.
+
+/// RelayCall asks the computer that runs a project's coordinator. The broker checks who asks, signs a token that
+/// computer can check, passes the call on and returns the answer. It stores neither.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct RelayCall {
+    #[prost(string, tag="1")]
+    pub project: ::prost::alloc::string::String,
+    /// The display name of who asks, for what the computer writes down (the token names the user id).
+    #[prost(string, tag="2")]
+    pub user_name: ::prost::alloc::string::String,
+    #[prost(oneof="relay_call::Call", tags="10, 11")]
+    pub call: ::core::option::Option<relay_call::Call>,
+}
+/// Nested message and enum types in `RelayCall`.
+pub mod relay_call {
+    #[derive(Clone, PartialEq, Eq, Hash, ::prost::Oneof)]
+    pub enum Call {
+        #[prost(message, tag="10")]
+        HostInfo(super::HostInfoGet),
+        /// A Request about this project's work, in protobuf binary, for the computer that holds its records to answer.
+        /// Only the broker sends it (it passes an app's own request on); an app that sends it is refused.
+        #[prost(bytes, tag="11")]
+        Request(::prost::alloc::vec::Vec<u8>),
+    }
+}
+/// HostInfoGet asks the coordinator's computer how it is.
+#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct HostInfoGet {
+}
+/// RelayResult is the computer's answer to a RelayCall.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct RelayResult {
+    #[prost(oneof="relay_result::Result", tags="10, 11")]
+    pub result: ::core::option::Option<relay_result::Result>,
+}
+/// Nested message and enum types in `RelayResult`.
+pub mod relay_result {
+    #[derive(Clone, PartialEq, Eq, Hash, ::prost::Oneof)]
+    pub enum Result {
+        #[prost(message, tag="10")]
+        HostInfo(super::HostInfo),
+        /// The Response to a relayed Request, in protobuf binary.
+        #[prost(bytes, tag="11")]
+        Response(::prost::alloc::vec::Vec<u8>),
+    }
+}
+/// HostInfo is what a coordinator's computer says about itself, in its own words (the broker does not fill it in).
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct HostInfo {
+    /// The Machine id of the computer that answered.
+    #[prost(string, tag="1")]
+    pub machine: ::prost::alloc::string::String,
+    /// Its daemon's version.
+    #[prost(string, tag="2")]
+    pub version: ::prost::alloc::string::String,
+    /// The harnesses it found installed.
+    #[prost(string, repeated, tag="3")]
+    pub harnesses: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
+    /// Coordinator turns running on it now, over all the projects it hosts.
+    #[prost(int32, tag="4")]
+    pub turns: i32,
+    /// It holds the coordinator's home for this project (the host's session and files live there).
+    #[prost(bool, tag="5")]
+    pub has_home: bool,
+    /// Its clock when it answered.
+    #[prost(int64, tag="6")]
+    pub at_ms: i64,
+    /// The database that holds the records of the projects it hosts.
+    #[prost(message, optional, tag="7")]
+    pub records: ::core::option::Option<Records>,
+}
+/// Records is the state of the database a coordinator's computer keeps its projects' records in.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct Records {
+    /// starting | ready | failed. Empty on a computer whose daemon has no such database yet.
+    #[prost(string, tag="1")]
+    pub state: ::prost::alloc::string::String,
+    /// What answers, e.g. "PostgreSQL 17.12".
+    #[prost(string, tag="2")]
+    pub engine: ::prost::alloc::string::String,
+    /// The daemon runs the database itself, in its state folder; false when it was given one to use.
+    #[prost(bool, tag="3")]
+    pub managed: bool,
+    /// Why it failed, in plain words.
+    #[prost(string, tag="4")]
+    pub error: ::prost::alloc::string::String,
+    /// When this computer first made the database: it stays the same for as long as the records are kept.
+    #[prost(int64, tag="5")]
+    pub since_ms: i64,
+    /// The version of the records' schema, once this computer's project side runs on them (the newest migration it
+    /// applied); 0 until then.
+    #[prost(int64, tag="6")]
+    pub schema: i64,
+}
+/// RelayRequest is a RelayCall on its way to the computer (an Event on the daemon socket).
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct RelayRequest {
+    /// Pairs the RelayReply with this request.
+    #[prost(string, tag="1")]
+    pub id: ::prost::alloc::string::String,
+    /// Who asks and for what, signed by the broker's CA key (shared/common/relaytoken). The computer checks
+    /// the signature, that the token names this computer and these exact call bytes, and that it has not run out.
+    #[prost(string, tag="2")]
+    pub token: ::prost::alloc::string::String,
+    /// The RelayCall, in protobuf binary, so the token can name its bytes.
+    #[prost(bytes="vec", tag="3")]
+    pub call: ::prost::alloc::vec::Vec<u8>,
+}
+/// HostFrame is one message between the broker and a computer that holds projects' records, in either direction on
+/// the daemon socket (an Event to the computer, a Request from it). The broker is the road for what the project side
+/// on that computer exchanges with the owner's other computers, with the control side and with the apps: it reads
+/// kind and the addressing fields and passes body on unread.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct HostFrame {
+    /// What body is and where it goes, e.g. "machine.request", "machine.event", "control.call", "reply", "emit".
+    #[prost(string, tag="1")]
+    pub kind: ::prost::alloc::string::String,
+    /// Pairs a reply with what it answers; empty for a message nothing answers.
+    #[prost(string, tag="2")]
+    pub id: ::prost::alloc::string::String,
+    /// The other computer this is from or for, when there is one.
+    #[prost(string, tag="3")]
+    pub machine: ::prost::alloc::string::String,
+    #[prost(string, tag="4")]
+    pub project: ::prost::alloc::string::String,
+    /// The stream an emitted event belongs to.
+    #[prost(string, tag="5")]
+    pub stream: ::prost::alloc::string::String,
+    /// The message itself, in protobuf binary (a Request, Response, Event or StreamEvent, by kind).
+    #[prost(bytes="vec", tag="6")]
+    pub body: ::prost::alloc::vec::Vec<u8>,
+    /// Set on a reply instead of body when the other end refuses or fails: an ErrorInfo code and message.
+    #[prost(string, tag="7")]
+    pub error_code: ::prost::alloc::string::String,
+    #[prost(string, tag="8")]
+    pub error_message: ::prost::alloc::string::String,
+}
+/// RelayReply is the computer's answer (a Request on the daemon socket). Only the computer that was asked may send it.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct RelayReply {
+    #[prost(string, tag="1")]
+    pub id: ::prost::alloc::string::String,
+    #[prost(message, optional, tag="2")]
+    pub result: ::core::option::Option<RelayResult>,
+    /// Set instead of result when the computer refuses or fails: an ErrorInfo code and message.
+    #[prost(string, tag="3")]
+    pub error_code: ::prost::alloc::string::String,
+    #[prost(string, tag="4")]
+    pub error_message: ::prost::alloc::string::String,
+}
+// The editor: VS Code's own server on one of your computers, shown in the web app through the broker.
+
+/// EditorOpen asks for an editor on a computer that offers one (Machine.editor). It opens the thread's folder there,
+/// or the project's, or the computer's work folder when neither is named or there. Answers an EditorSession.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct EditorOpen {
+    #[prost(string, tag="1")]
+    pub machine: ::prost::alloc::string::String,
+    #[prost(string, tag="2")]
+    pub project: ::prost::alloc::string::String,
+    #[prost(string, tag="3")]
+    pub thread: ::prost::alloc::string::String,
+}
+/// EditorSession is one editor that is running. The address is on the editor's own origin, never the app's, and
+/// whoever holds it has the editor: it is given to the person who opened it and to nobody else.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct EditorSession {
+    #[prost(string, tag="1")]
+    pub id: ::prost::alloc::string::String,
+    /// The page to show, with the folder to open.
+    #[prost(string, tag="2")]
+    pub url: ::prost::alloc::string::String,
+    #[prost(string, tag="3")]
+    pub machine: ::prost::alloc::string::String,
+    /// The folder it opened, as the computer names it.
+    #[prost(string, tag="4")]
+    pub folder: ::prost::alloc::string::String,
+    /// It ends after this long with nobody using it.
+    #[prost(int64, tag="5")]
+    pub idle_ms: i64,
+}
+/// EditorClose ends an editor you opened.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct EditorClose {
+    #[prost(string, tag="1")]
+    pub id: ::prost::alloc::string::String,
+}
+/// EditorStart tells a computer to start an editor (broker to daemon). It answers with an EditorReport.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct EditorStart {
+    #[prost(string, tag="1")]
+    pub session: ::prost::alloc::string::String,
+    /// The path the browser reaches it under, for a server that must be told.
+    #[prost(string, tag="2")]
+    pub base_path: ::prost::alloc::string::String,
+    #[prost(string, tag="3")]
+    pub project: ::prost::alloc::string::String,
+    #[prost(string, tag="4")]
+    pub thread: ::prost::alloc::string::String,
+}
+/// EditorReport says an editor is up, or why it is not (daemon to broker).
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct EditorReport {
+    #[prost(string, tag="1")]
+    pub session: ::prost::alloc::string::String,
+    #[prost(string, tag="2")]
+    pub error: ::prost::alloc::string::String,
+    /// The server wants paths without base_path.
+    #[prost(bool, tag="3")]
+    pub strip_base: bool,
+    #[prost(string, tag="4")]
+    pub folder: ::prost::alloc::string::String,
+}
+/// EditorDial asks the computer for one more connection to a running editor: it connects to the broker's
+/// /v1/editor/conn with conn and joins that to the editor (broker to daemon).
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct EditorDial {
+    #[prost(string, tag="1")]
+    pub session: ::prost::alloc::string::String,
+    #[prost(string, tag="2")]
+    pub conn: ::prost::alloc::string::String,
+}
+/// EditorStop ends an editor (broker to daemon).
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct EditorStop {
+    #[prost(string, tag="1")]
+    pub session: ::prost::alloc::string::String,
+}
 /// Schedule runs an agent thread or a script on a trigger.
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct Schedule {
@@ -1233,7 +1698,7 @@ pub struct StreamEvent {
     /// chat: shown in the conversation | details: only in Details (placement, moves, sessions). Set by the broker.
     #[prost(string, tag="7")]
     pub visibility: ::prost::alloc::string::String,
-    #[prost(oneof="stream_event::Body", tags="10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 48, 49, 99")]
+    #[prost(oneof="stream_event::Body", tags="10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 48, 49, 50, 99")]
     pub body: ::core::option::Option<stream_event::Body>,
 }
 /// Nested message and enum types in `StreamEvent`.
@@ -1314,6 +1779,8 @@ pub mod stream_event {
         PullRequestChanged(super::PullRequestChanged),
         #[prost(message, tag="49")]
         Relay(super::Relay),
+        #[prost(message, tag="50")]
+        SetupCode(super::SetupCodeChanged),
         #[prost(message, tag="99")]
         Other(super::Other),
     }
@@ -1768,6 +2235,12 @@ pub struct BriefPosted {
 pub struct ComputerChanged {
     #[prost(message, optional, tag="1")]
     pub machine: ::core::option::Option<Machine>,
+}
+/// SetupCodeChanged is setup_code.updated on the fleet stream: a pairing moved on or ended (v1.62).
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct SetupCodeChanged {
+    #[prost(message, optional, tag="1")]
+    pub code: ::core::option::Option<SetupCode>,
 }
 /// UsageUpdated is usage.updated / usage.limit.
 #[derive(Clone, PartialEq, ::prost::Message)]
@@ -2608,451 +3081,6 @@ pub struct CredentialKey {
 pub struct Credentials {
     #[prost(message, repeated, tag="1")]
     pub credentials: ::prost::alloc::vec::Vec<CredentialInfo>,
-}
-/// SetupCodeCreate starts pairing a machine.
-#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
-pub struct SetupCodeCreate {
-    #[prost(string, tag="1")]
-    pub name: ::prost::alloc::string::String,
-    /// computer | code | capability
-    #[prost(string, tag="2")]
-    pub role: ::prost::alloc::string::String,
-    /// What this computer is for; kept as the machine's description once it joins.
-    #[prost(string, tag="4")]
-    pub description: ::prost::alloc::string::String,
-}
-/// MachineList lists the fleet.
-#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
-pub struct MachineList {
-}
-/// MachineDecide approves or revokes a machine.
-#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
-pub struct MachineDecide {
-    #[prost(string, tag="1")]
-    pub machine: ::prost::alloc::string::String,
-    /// approve | revoke | update
-    #[prost(string, tag="2")]
-    pub decision: ::prost::alloc::string::String,
-    /// Agents to install and allow on it (harness names); empty keeps what it has.
-    #[prost(string, repeated, tag="4")]
-    pub harnesses: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
-    /// update: allow or stop scheduled scripts on the host, outside a sandbox; unset keeps it.
-    #[prost(bool, optional, tag="5")]
-    pub host_scripts: ::core::option::Option<bool>,
-    /// update: show the computer's real screen in the apps (turning it on needs your passkey); off also turns agents_on_host
-    /// off and hands its screen back. Unset keeps it.
-    #[prost(bool, optional, tag="6")]
-    pub host_screen: ::core::option::Option<bool>,
-    /// update: let computer threads drive the real screen instead of a sandbox (needs host_screen; on needs your passkey).
-    #[prost(bool, optional, tag="7")]
-    pub agents_on_host: ::core::option::Option<bool>,
-    /// approve and update: computer | code | coordinator (runs coordinators only, takes no threads). Empty keeps its
-    /// role. A capability node's role does not change.
-    #[prost(string, tag="8")]
-    pub role: ::prost::alloc::string::String,
-    /// update: what you wrote about it (at most 500 characters). Unset keeps it.
-    #[prost(string, optional, tag="9")]
-    pub description: ::core::option::Option<::prost::alloc::string::String>,
-    /// update: its labels, replacing the ones it has. Unset keeps them.
-    #[prost(message, optional, tag="10")]
-    pub labels: ::core::option::Option<MachineLabels>,
-}
-/// MachineLabels is a computer's whole set of labels: "key=value", at most 20 of 64 characters each.
-#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
-pub struct MachineLabels {
-    #[prost(string, repeated, tag="1")]
-    pub labels: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
-}
-/// Challenge is sent by the broker on every connect; the daemon signs the nonce with its machine key.
-#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
-pub struct Challenge {
-    #[prost(string, tag="1")]
-    pub nonce: ::prost::alloc::string::String,
-}
-/// PairJoin redeems a setup code.
-#[derive(Clone, PartialEq, ::prost::Message)]
-pub struct PairJoin {
-    #[prost(string, tag="1")]
-    pub code: ::prost::alloc::string::String,
-    /// Ed25519 public key, base64.
-    #[prost(string, tag="2")]
-    pub public_key: ::prost::alloc::string::String,
-    #[prost(message, optional, tag="3")]
-    pub facts: ::core::option::Option<Machine>,
-}
-/// PairProve answers the challenge during pairing.
-#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
-pub struct PairProve {
-    #[prost(string, tag="1")]
-    pub signature: ::prost::alloc::string::String,
-}
-/// PairResult is returned once you approve the machine.
-#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
-pub struct PairResult {
-    #[prost(string, tag="1")]
-    pub machine_id: ::prost::alloc::string::String,
-    #[prost(string, tag="2")]
-    pub cert_pem: ::prost::alloc::string::String,
-    #[prost(string, tag="3")]
-    pub ca_pem: ::prost::alloc::string::String,
-    #[prost(string, tag="4")]
-    pub daemon_url: ::prost::alloc::string::String,
-}
-/// DaemonHello opens an approved machine's session.
-#[derive(Clone, PartialEq, ::prost::Message)]
-pub struct DaemonHello {
-    #[prost(string, tag="1")]
-    pub signature: ::prost::alloc::string::String,
-    #[prost(string, tag="2")]
-    pub version: ::prost::alloc::string::String,
-    #[prost(message, optional, tag="3")]
-    pub facts: ::core::option::Option<Machine>,
-    /// The key this computer takes sealed messages on, and the machine key's signature over "box-key-v1\n" and it.
-    #[prost(bytes="vec", tag="4")]
-    pub box_key: ::prost::alloc::vec::Vec<u8>,
-    #[prost(bytes="vec", tag="5")]
-    pub box_sig: ::prost::alloc::vec::Vec<u8>,
-}
-/// HelloResult carries the machine record and a renewed client certificate.
-#[derive(Clone, PartialEq, ::prost::Message)]
-pub struct HelloResult {
-    #[prost(message, optional, tag="1")]
-    pub machine: ::core::option::Option<Machine>,
-    #[prost(string, tag="2")]
-    pub cert_pem: ::prost::alloc::string::String,
-    #[prost(int32, tag="3")]
-    pub heartbeat_s: i32,
-}
-/// Heartbeat every 15 s; two missed = offline.
-#[derive(Clone, PartialEq, ::prost::Message)]
-pub struct Heartbeat {
-    #[prost(string, repeated, tag="1")]
-    pub runs: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
-    /// How busy the computer is now. The broker keeps the last one in memory only.
-    #[prost(message, optional, tag="2")]
-    pub load: ::core::option::Option<MachineLoad>,
-    /// The sign-ins the computer has now. Unset before its first look; the broker stores a list that differs.
-    #[prost(message, optional, tag="3")]
-    pub sign_ins: ::core::option::Option<MachineSignIns>,
-}
-/// MachineSignIns is a list of its own, so "none found" differs from "not sent".
-#[derive(Clone, PartialEq, ::prost::Message)]
-pub struct MachineSignIns {
-    #[prost(message, repeated, tag="1")]
-    pub sign_ins: ::prost::alloc::vec::Vec<MachineSignIn>,
-}
-/// SetupCode is shown once on the pairing screen.
-#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
-pub struct SetupCode {
-    #[prost(string, tag="1")]
-    pub code: ::prost::alloc::string::String,
-    #[prost(string, tag="2")]
-    pub command: ::prost::alloc::string::String,
-    #[prost(int64, tag="3")]
-    pub expires_ms: i64,
-    /// The one-liner for Windows (PowerShell); command is for macOS and Linux.
-    #[prost(string, tag="4")]
-    pub windows_command: ::prost::alloc::string::String,
-}
-/// Machines returns the fleet.
-#[derive(Clone, PartialEq, ::prost::Message)]
-pub struct Machines {
-    #[prost(message, repeated, tag="1")]
-    pub machines: ::prost::alloc::vec::Vec<Machine>,
-}
-/// CapabilityRun asks a capability node to run one of its commands with checked arguments.
-#[derive(Clone, PartialEq, ::prost::Message)]
-pub struct CapabilityRun {
-    #[prost(string, tag="1")]
-    pub call: ::prost::alloc::string::String,
-    #[prost(string, tag="2")]
-    pub command: ::prost::alloc::string::String,
-    #[prost(map="string, string", tag="3")]
-    pub args: ::std::collections::HashMap<::prost::alloc::string::String, ::prost::alloc::string::String>,
-}
-/// CapabilityResult is a node's answer: output lines (rows), capped, with its own secrets redacted.
-#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
-pub struct CapabilityResult {
-    #[prost(string, tag="1")]
-    pub call: ::prost::alloc::string::String,
-    #[prost(int32, tag="2")]
-    pub exit: i32,
-    #[prost(string, repeated, tag="3")]
-    pub rows: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
-    #[prost(bool, tag="4")]
-    pub truncated: bool,
-    #[prost(string, tag="5")]
-    pub error: ::prost::alloc::string::String,
-}
-/// NodeCalls lists the recent calls a capability node answered.
-#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
-pub struct NodeCalls {
-    #[prost(string, tag="1")]
-    pub machine: ::prost::alloc::string::String,
-}
-/// DeviceRegister lets this signed-in app take approval pushes (APNs). Signing out removes it.
-#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
-pub struct DeviceRegister {
-    #[prost(string, tag="1")]
-    pub token: ::prost::alloc::string::String,
-    /// ios | macos
-    #[prost(string, tag="2")]
-    pub platform: ::prost::alloc::string::String,
-    /// The app's bundle id (the APNs topic).
-    #[prost(string, tag="3")]
-    pub topic: ::prost::alloc::string::String,
-    /// Development builds push through the APNs sandbox.
-    #[prost(bool, tag="4")]
-    pub sandbox: bool,
-}
-#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
-pub struct DeviceUnregister {
-    #[prost(string, tag="1")]
-    pub token: ::prost::alloc::string::String,
-}
-/// NodeCallList answers NodeCalls, newest first.
-#[derive(Clone, PartialEq, ::prost::Message)]
-pub struct NodeCallList {
-    #[prost(message, repeated, tag="1")]
-    pub calls: ::prost::alloc::vec::Vec<CapabilityCallInfo>,
-}
-/// DaemonUpdate offers a release: the manifest (version, sha256 per binary) as signed, and its signature. The daemon
-/// checks it against the release key it pinned at install; the broker only relays it.
-#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
-pub struct DaemonUpdate {
-    #[prost(bytes="vec", tag="1")]
-    pub manifest: ::prost::alloc::vec::Vec<u8>,
-    #[prost(bytes="vec", tag="2")]
-    pub signature: ::prost::alloc::vec::Vec<u8>,
-}
-// The relay: an app's request to the computer that hosts a project, passed on by the broker.
-
-/// RelayCall asks the computer that runs a project's coordinator. The broker checks who asks, signs a token that
-/// computer can check, passes the call on and returns the answer. It stores neither.
-#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
-pub struct RelayCall {
-    #[prost(string, tag="1")]
-    pub project: ::prost::alloc::string::String,
-    /// The display name of who asks, for what the computer writes down (the token names the user id).
-    #[prost(string, tag="2")]
-    pub user_name: ::prost::alloc::string::String,
-    #[prost(oneof="relay_call::Call", tags="10, 11")]
-    pub call: ::core::option::Option<relay_call::Call>,
-}
-/// Nested message and enum types in `RelayCall`.
-pub mod relay_call {
-    #[derive(Clone, PartialEq, Eq, Hash, ::prost::Oneof)]
-    pub enum Call {
-        #[prost(message, tag="10")]
-        HostInfo(super::HostInfoGet),
-        /// A Request about this project's work, in protobuf binary, for the computer that holds its records to answer.
-        /// Only the broker sends it (it passes an app's own request on); an app that sends it is refused.
-        #[prost(bytes, tag="11")]
-        Request(::prost::alloc::vec::Vec<u8>),
-    }
-}
-/// HostInfoGet asks the coordinator's computer how it is.
-#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
-pub struct HostInfoGet {
-}
-/// RelayResult is the computer's answer to a RelayCall.
-#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
-pub struct RelayResult {
-    #[prost(oneof="relay_result::Result", tags="10, 11")]
-    pub result: ::core::option::Option<relay_result::Result>,
-}
-/// Nested message and enum types in `RelayResult`.
-pub mod relay_result {
-    #[derive(Clone, PartialEq, Eq, Hash, ::prost::Oneof)]
-    pub enum Result {
-        #[prost(message, tag="10")]
-        HostInfo(super::HostInfo),
-        /// The Response to a relayed Request, in protobuf binary.
-        #[prost(bytes, tag="11")]
-        Response(::prost::alloc::vec::Vec<u8>),
-    }
-}
-/// HostInfo is what a coordinator's computer says about itself, in its own words (the broker does not fill it in).
-#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
-pub struct HostInfo {
-    /// The Machine id of the computer that answered.
-    #[prost(string, tag="1")]
-    pub machine: ::prost::alloc::string::String,
-    /// Its daemon's version.
-    #[prost(string, tag="2")]
-    pub version: ::prost::alloc::string::String,
-    /// The harnesses it found installed.
-    #[prost(string, repeated, tag="3")]
-    pub harnesses: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
-    /// Coordinator turns running on it now, over all the projects it hosts.
-    #[prost(int32, tag="4")]
-    pub turns: i32,
-    /// It holds the coordinator's home for this project (the host's session and files live there).
-    #[prost(bool, tag="5")]
-    pub has_home: bool,
-    /// Its clock when it answered.
-    #[prost(int64, tag="6")]
-    pub at_ms: i64,
-    /// The database that holds the records of the projects it hosts.
-    #[prost(message, optional, tag="7")]
-    pub records: ::core::option::Option<Records>,
-}
-/// Records is the state of the database a coordinator's computer keeps its projects' records in.
-#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
-pub struct Records {
-    /// starting | ready | failed. Empty on a computer whose daemon has no such database yet.
-    #[prost(string, tag="1")]
-    pub state: ::prost::alloc::string::String,
-    /// What answers, e.g. "PostgreSQL 17.12".
-    #[prost(string, tag="2")]
-    pub engine: ::prost::alloc::string::String,
-    /// The daemon runs the database itself, in its state folder; false when it was given one to use.
-    #[prost(bool, tag="3")]
-    pub managed: bool,
-    /// Why it failed, in plain words.
-    #[prost(string, tag="4")]
-    pub error: ::prost::alloc::string::String,
-    /// When this computer first made the database: it stays the same for as long as the records are kept.
-    #[prost(int64, tag="5")]
-    pub since_ms: i64,
-    /// The version of the records' schema, once this computer's project side runs on them (the newest migration it
-    /// applied); 0 until then.
-    #[prost(int64, tag="6")]
-    pub schema: i64,
-}
-/// RelayRequest is a RelayCall on its way to the computer (an Event on the daemon socket).
-#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
-pub struct RelayRequest {
-    /// Pairs the RelayReply with this request.
-    #[prost(string, tag="1")]
-    pub id: ::prost::alloc::string::String,
-    /// Who asks and for what, signed by the broker's CA key (shared/common/relaytoken). The computer checks
-    /// the signature, that the token names this computer and these exact call bytes, and that it has not run out.
-    #[prost(string, tag="2")]
-    pub token: ::prost::alloc::string::String,
-    /// The RelayCall, in protobuf binary, so the token can name its bytes.
-    #[prost(bytes="vec", tag="3")]
-    pub call: ::prost::alloc::vec::Vec<u8>,
-}
-/// HostFrame is one message between the broker and a computer that holds projects' records, in either direction on
-/// the daemon socket (an Event to the computer, a Request from it). The broker is the road for what the project side
-/// on that computer exchanges with the owner's other computers, with the control side and with the apps: it reads
-/// kind and the addressing fields and passes body on unread.
-#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
-pub struct HostFrame {
-    /// What body is and where it goes, e.g. "machine.request", "machine.event", "control.call", "reply", "emit".
-    #[prost(string, tag="1")]
-    pub kind: ::prost::alloc::string::String,
-    /// Pairs a reply with what it answers; empty for a message nothing answers.
-    #[prost(string, tag="2")]
-    pub id: ::prost::alloc::string::String,
-    /// The other computer this is from or for, when there is one.
-    #[prost(string, tag="3")]
-    pub machine: ::prost::alloc::string::String,
-    #[prost(string, tag="4")]
-    pub project: ::prost::alloc::string::String,
-    /// The stream an emitted event belongs to.
-    #[prost(string, tag="5")]
-    pub stream: ::prost::alloc::string::String,
-    /// The message itself, in protobuf binary (a Request, Response, Event or StreamEvent, by kind).
-    #[prost(bytes="vec", tag="6")]
-    pub body: ::prost::alloc::vec::Vec<u8>,
-    /// Set on a reply instead of body when the other end refuses or fails: an ErrorInfo code and message.
-    #[prost(string, tag="7")]
-    pub error_code: ::prost::alloc::string::String,
-    #[prost(string, tag="8")]
-    pub error_message: ::prost::alloc::string::String,
-}
-/// RelayReply is the computer's answer (a Request on the daemon socket). Only the computer that was asked may send it.
-#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
-pub struct RelayReply {
-    #[prost(string, tag="1")]
-    pub id: ::prost::alloc::string::String,
-    #[prost(message, optional, tag="2")]
-    pub result: ::core::option::Option<RelayResult>,
-    /// Set instead of result when the computer refuses or fails: an ErrorInfo code and message.
-    #[prost(string, tag="3")]
-    pub error_code: ::prost::alloc::string::String,
-    #[prost(string, tag="4")]
-    pub error_message: ::prost::alloc::string::String,
-}
-// The editor: VS Code's own server on one of your computers, shown in the web app through the broker.
-
-/// EditorOpen asks for an editor on a computer that offers one (Machine.editor). It opens the thread's folder there,
-/// or the project's, or the computer's work folder when neither is named or there. Answers an EditorSession.
-#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
-pub struct EditorOpen {
-    #[prost(string, tag="1")]
-    pub machine: ::prost::alloc::string::String,
-    #[prost(string, tag="2")]
-    pub project: ::prost::alloc::string::String,
-    #[prost(string, tag="3")]
-    pub thread: ::prost::alloc::string::String,
-}
-/// EditorSession is one editor that is running. The address is on the editor's own origin, never the app's, and
-/// whoever holds it has the editor: it is given to the person who opened it and to nobody else.
-#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
-pub struct EditorSession {
-    #[prost(string, tag="1")]
-    pub id: ::prost::alloc::string::String,
-    /// The page to show, with the folder to open.
-    #[prost(string, tag="2")]
-    pub url: ::prost::alloc::string::String,
-    #[prost(string, tag="3")]
-    pub machine: ::prost::alloc::string::String,
-    /// The folder it opened, as the computer names it.
-    #[prost(string, tag="4")]
-    pub folder: ::prost::alloc::string::String,
-    /// It ends after this long with nobody using it.
-    #[prost(int64, tag="5")]
-    pub idle_ms: i64,
-}
-/// EditorClose ends an editor you opened.
-#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
-pub struct EditorClose {
-    #[prost(string, tag="1")]
-    pub id: ::prost::alloc::string::String,
-}
-/// EditorStart tells a computer to start an editor (broker to daemon). It answers with an EditorReport.
-#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
-pub struct EditorStart {
-    #[prost(string, tag="1")]
-    pub session: ::prost::alloc::string::String,
-    /// The path the browser reaches it under, for a server that must be told.
-    #[prost(string, tag="2")]
-    pub base_path: ::prost::alloc::string::String,
-    #[prost(string, tag="3")]
-    pub project: ::prost::alloc::string::String,
-    #[prost(string, tag="4")]
-    pub thread: ::prost::alloc::string::String,
-}
-/// EditorReport says an editor is up, or why it is not (daemon to broker).
-#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
-pub struct EditorReport {
-    #[prost(string, tag="1")]
-    pub session: ::prost::alloc::string::String,
-    #[prost(string, tag="2")]
-    pub error: ::prost::alloc::string::String,
-    /// The server wants paths without base_path.
-    #[prost(bool, tag="3")]
-    pub strip_base: bool,
-    #[prost(string, tag="4")]
-    pub folder: ::prost::alloc::string::String,
-}
-/// EditorDial asks the computer for one more connection to a running editor: it connects to the broker's
-/// /v1/editor/conn with conn and joins that to the editor (broker to daemon).
-#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
-pub struct EditorDial {
-    #[prost(string, tag="1")]
-    pub session: ::prost::alloc::string::String,
-    #[prost(string, tag="2")]
-    pub conn: ::prost::alloc::string::String,
-}
-/// EditorStop ends an editor (broker to daemon).
-#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
-pub struct EditorStop {
-    #[prost(string, tag="1")]
-    pub session: ::prost::alloc::string::String,
 }
 /// ProjectCreate makes a project with its coordinator chat.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]

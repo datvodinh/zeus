@@ -98,6 +98,18 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
+.pairnote {
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--l2);
+}
+.pairnote.err {
+  color: var(--red);
+}
+.pairhead {
+  font-size: 17px;
+  font-weight: 600;
+}
 .pulse {
   width: 7px;
   height: 7px;

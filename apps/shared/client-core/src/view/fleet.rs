@@ -135,15 +135,50 @@ impl From<&pb::Machine> for MachineVm {
     }
 }
 
+/// How far the pairing a setup code started has got (contract v1.62), by the code's id: the Add a Machine card
+/// follows the code it made. Never holds the code itself.
+#[derive(Serialize, Clone, Debug, Default, PartialEq, Eq)]
+#[cfg_attr(feature = "uniffi", derive(uniffi::Record))]
+#[serde(rename_all = "camelCase")]
+pub struct SetupCodeVm {
+    pub id: String,
+    /// `waiting`, `joining`, `awaiting_approval`, `approved`, `online` or `failed`
+    pub state: String,
+    /// `code_used`, `code_expired`, `signature`, `denied`, `approval_timeout` or `stopped`
+    pub failure: String,
+    pub expires_ms: i64,
+    pub machine: String,
+    pub machine_name: String,
+    pub os: String,
+    pub arch: String,
+}
+
+impl From<&pb::SetupCode> for SetupCodeVm {
+    fn from(c: &pb::SetupCode) -> Self {
+        Self {
+            id: c.id.clone(),
+            state: c.state.clone(),
+            failure: c.failure.clone(),
+            expires_ms: c.expires_ms,
+            machine: c.machine.clone(),
+            machine_name: c.machine_name.clone(),
+            os: c.os.clone(),
+            arch: c.arch.clone(),
+        }
+    }
+}
+
 #[derive(Serialize, Clone, Debug, Default, PartialEq)]
 #[cfg_attr(feature = "uniffi", derive(uniffi::Record))]
 #[serde(rename_all = "camelCase")]
 pub struct FleetView {
+    /// Every computer but one whose pairing ended before you approved it (`expired`): that one is never offered.
     pub machines: Vec<MachineVm>,
     /// Every computer's desktops: its standing sandbox (off until you open it), its real screen where it can show
     /// it, and agents' open ones.
     pub desktops: Vec<DesktopVm>,
     pub usage: Vec<UsageVm>,
+    pub setup_codes: Vec<SetupCodeVm>,
     pub loaded: bool,
 }
 

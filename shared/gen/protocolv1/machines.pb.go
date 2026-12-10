@@ -763,8 +763,21 @@ type SetupCode struct {
 	ExpiresMs int64                  `protobuf:"varint,3,opt,name=expires_ms,json=expiresMs,proto3" json:"expires_ms,omitempty"`
 	// The one-liner for Windows (PowerShell); command is for macOS and Linux.
 	WindowsCommand string `protobuf:"bytes,4,opt,name=windows_command,json=windowsCommand,proto3" json:"windows_command,omitempty"`
-	unknownFields  protoimpl.UnknownFields
-	sizeCache      protoimpl.SizeCache
+	// How far the pairing this code started has got (v1.62). The id never changes; setup_code.updated carries it with
+	// code and both commands empty, so the code itself never goes on a stream.
+	Id string `protobuf:"bytes,5,opt,name=id,proto3" json:"id,omitempty"`
+	// waiting | joining | awaiting_approval | approved | online | failed. Empty from an older broker: the apps wait.
+	State string `protobuf:"bytes,6,opt,name=state,proto3" json:"state,omitempty"`
+	// failed: code_used | code_expired | signature | denied | approval_timeout | stopped (the computer stopped waiting
+	// before you approved it).
+	Failure string `protobuf:"bytes,7,opt,name=failure,proto3" json:"failure,omitempty"`
+	// The computer that joined with it, once one did: its Machine id, name, os and arch.
+	Machine       string `protobuf:"bytes,8,opt,name=machine,proto3" json:"machine,omitempty"`
+	MachineName   string `protobuf:"bytes,9,opt,name=machine_name,json=machineName,proto3" json:"machine_name,omitempty"`
+	Os            string `protobuf:"bytes,10,opt,name=os,proto3" json:"os,omitempty"`
+	Arch          string `protobuf:"bytes,11,opt,name=arch,proto3" json:"arch,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *SetupCode) Reset() {
@@ -821,6 +834,55 @@ func (x *SetupCode) GetExpiresMs() int64 {
 func (x *SetupCode) GetWindowsCommand() string {
 	if x != nil {
 		return x.WindowsCommand
+	}
+	return ""
+}
+
+func (x *SetupCode) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
+func (x *SetupCode) GetState() string {
+	if x != nil {
+		return x.State
+	}
+	return ""
+}
+
+func (x *SetupCode) GetFailure() string {
+	if x != nil {
+		return x.Failure
+	}
+	return ""
+}
+
+func (x *SetupCode) GetMachine() string {
+	if x != nil {
+		return x.Machine
+	}
+	return ""
+}
+
+func (x *SetupCode) GetMachineName() string {
+	if x != nil {
+		return x.MachineName
+	}
+	return ""
+}
+
+func (x *SetupCode) GetOs() string {
+	if x != nil {
+		return x.Os
+	}
+	return ""
+}
+
+func (x *SetupCode) GetArch() string {
+	if x != nil {
+		return x.Arch
 	}
 	return ""
 }
@@ -2417,13 +2479,21 @@ const file_protocol_v1_machines_proto_rawDesc = "" +
 	"\x04load\x18\x02 \x01(\v2\x18.protocol.v1.MachineLoadR\x04load\x126\n" +
 	"\bsign_ins\x18\x03 \x01(\v2\x1b.protocol.v1.MachineSignInsR\asignIns\"G\n" +
 	"\x0eMachineSignIns\x125\n" +
-	"\bsign_ins\x18\x01 \x03(\v2\x1a.protocol.v1.MachineSignInR\asignIns\"\x81\x01\n" +
+	"\bsign_ins\x18\x01 \x03(\v2\x1a.protocol.v1.MachineSignInR\asignIns\"\xa2\x02\n" +
 	"\tSetupCode\x12\x12\n" +
 	"\x04code\x18\x01 \x01(\tR\x04code\x12\x18\n" +
 	"\acommand\x18\x02 \x01(\tR\acommand\x12\x1d\n" +
 	"\n" +
 	"expires_ms\x18\x03 \x01(\x03R\texpiresMs\x12'\n" +
-	"\x0fwindows_command\x18\x04 \x01(\tR\x0ewindowsCommand\"<\n" +
+	"\x0fwindows_command\x18\x04 \x01(\tR\x0ewindowsCommand\x12\x0e\n" +
+	"\x02id\x18\x05 \x01(\tR\x02id\x12\x14\n" +
+	"\x05state\x18\x06 \x01(\tR\x05state\x12\x18\n" +
+	"\afailure\x18\a \x01(\tR\afailure\x12\x18\n" +
+	"\amachine\x18\b \x01(\tR\amachine\x12!\n" +
+	"\fmachine_name\x18\t \x01(\tR\vmachineName\x12\x0e\n" +
+	"\x02os\x18\n" +
+	" \x01(\tR\x02os\x12\x12\n" +
+	"\x04arch\x18\v \x01(\tR\x04arch\"<\n" +
 	"\bMachines\x120\n" +
 	"\bmachines\x18\x01 \x03(\v2\x14.protocol.v1.MachineR\bmachines\"\xb0\x01\n" +
 	"\rCapabilityRun\x12\x12\n" +

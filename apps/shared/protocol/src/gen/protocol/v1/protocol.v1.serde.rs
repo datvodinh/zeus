@@ -35508,6 +35508,27 @@ impl serde::Serialize for SetupCode {
         if !self.windows_command.is_empty() {
             len += 1;
         }
+        if !self.id.is_empty() {
+            len += 1;
+        }
+        if !self.state.is_empty() {
+            len += 1;
+        }
+        if !self.failure.is_empty() {
+            len += 1;
+        }
+        if !self.machine.is_empty() {
+            len += 1;
+        }
+        if !self.machine_name.is_empty() {
+            len += 1;
+        }
+        if !self.os.is_empty() {
+            len += 1;
+        }
+        if !self.arch.is_empty() {
+            len += 1;
+        }
         let mut struct_ser = serializer.serialize_struct("protocol.v1.SetupCode", len)?;
         if !self.code.is_empty() {
             struct_ser.serialize_field("code", &self.code)?;
@@ -35522,6 +35543,27 @@ impl serde::Serialize for SetupCode {
         }
         if !self.windows_command.is_empty() {
             struct_ser.serialize_field("windowsCommand", &self.windows_command)?;
+        }
+        if !self.id.is_empty() {
+            struct_ser.serialize_field("id", &self.id)?;
+        }
+        if !self.state.is_empty() {
+            struct_ser.serialize_field("state", &self.state)?;
+        }
+        if !self.failure.is_empty() {
+            struct_ser.serialize_field("failure", &self.failure)?;
+        }
+        if !self.machine.is_empty() {
+            struct_ser.serialize_field("machine", &self.machine)?;
+        }
+        if !self.machine_name.is_empty() {
+            struct_ser.serialize_field("machineName", &self.machine_name)?;
+        }
+        if !self.os.is_empty() {
+            struct_ser.serialize_field("os", &self.os)?;
+        }
+        if !self.arch.is_empty() {
+            struct_ser.serialize_field("arch", &self.arch)?;
         }
         struct_ser.end()
     }
@@ -35539,6 +35581,14 @@ impl<'de> serde::Deserialize<'de> for SetupCode {
             "expiresMs",
             "windows_command",
             "windowsCommand",
+            "id",
+            "state",
+            "failure",
+            "machine",
+            "machine_name",
+            "machineName",
+            "os",
+            "arch",
         ];
 
         #[allow(clippy::enum_variant_names)]
@@ -35547,6 +35597,13 @@ impl<'de> serde::Deserialize<'de> for SetupCode {
             Command,
             ExpiresMs,
             WindowsCommand,
+            Id,
+            State,
+            Failure,
+            Machine,
+            MachineName,
+            Os,
+            Arch,
         }
         impl<'de> serde::Deserialize<'de> for GeneratedField {
             fn deserialize<D>(deserializer: D) -> std::result::Result<GeneratedField, D::Error>
@@ -35572,6 +35629,13 @@ impl<'de> serde::Deserialize<'de> for SetupCode {
                             "command" => Ok(GeneratedField::Command),
                             "expiresMs" | "expires_ms" => Ok(GeneratedField::ExpiresMs),
                             "windowsCommand" | "windows_command" => Ok(GeneratedField::WindowsCommand),
+                            "id" => Ok(GeneratedField::Id),
+                            "state" => Ok(GeneratedField::State),
+                            "failure" => Ok(GeneratedField::Failure),
+                            "machine" => Ok(GeneratedField::Machine),
+                            "machineName" | "machine_name" => Ok(GeneratedField::MachineName),
+                            "os" => Ok(GeneratedField::Os),
+                            "arch" => Ok(GeneratedField::Arch),
                             _ => Err(serde::de::Error::unknown_field(value, FIELDS)),
                         }
                     }
@@ -35595,6 +35659,13 @@ impl<'de> serde::Deserialize<'de> for SetupCode {
                 let mut command__ = None;
                 let mut expires_ms__ = None;
                 let mut windows_command__ = None;
+                let mut id__ = None;
+                let mut state__ = None;
+                let mut failure__ = None;
+                let mut machine__ = None;
+                let mut machine_name__ = None;
+                let mut os__ = None;
+                let mut arch__ = None;
                 while let Some(k) = map_.next_key()? {
                     match k {
                         GeneratedField::Code => {
@@ -35623,6 +35694,48 @@ impl<'de> serde::Deserialize<'de> for SetupCode {
                             }
                             windows_command__ = Some(map_.next_value()?);
                         }
+                        GeneratedField::Id => {
+                            if id__.is_some() {
+                                return Err(serde::de::Error::duplicate_field("id"));
+                            }
+                            id__ = Some(map_.next_value()?);
+                        }
+                        GeneratedField::State => {
+                            if state__.is_some() {
+                                return Err(serde::de::Error::duplicate_field("state"));
+                            }
+                            state__ = Some(map_.next_value()?);
+                        }
+                        GeneratedField::Failure => {
+                            if failure__.is_some() {
+                                return Err(serde::de::Error::duplicate_field("failure"));
+                            }
+                            failure__ = Some(map_.next_value()?);
+                        }
+                        GeneratedField::Machine => {
+                            if machine__.is_some() {
+                                return Err(serde::de::Error::duplicate_field("machine"));
+                            }
+                            machine__ = Some(map_.next_value()?);
+                        }
+                        GeneratedField::MachineName => {
+                            if machine_name__.is_some() {
+                                return Err(serde::de::Error::duplicate_field("machineName"));
+                            }
+                            machine_name__ = Some(map_.next_value()?);
+                        }
+                        GeneratedField::Os => {
+                            if os__.is_some() {
+                                return Err(serde::de::Error::duplicate_field("os"));
+                            }
+                            os__ = Some(map_.next_value()?);
+                        }
+                        GeneratedField::Arch => {
+                            if arch__.is_some() {
+                                return Err(serde::de::Error::duplicate_field("arch"));
+                            }
+                            arch__ = Some(map_.next_value()?);
+                        }
                     }
                 }
                 Ok(SetupCode {
@@ -35630,10 +35743,108 @@ impl<'de> serde::Deserialize<'de> for SetupCode {
                     command: command__.unwrap_or_default(),
                     expires_ms: expires_ms__.unwrap_or_default(),
                     windows_command: windows_command__.unwrap_or_default(),
+                    id: id__.unwrap_or_default(),
+                    state: state__.unwrap_or_default(),
+                    failure: failure__.unwrap_or_default(),
+                    machine: machine__.unwrap_or_default(),
+                    machine_name: machine_name__.unwrap_or_default(),
+                    os: os__.unwrap_or_default(),
+                    arch: arch__.unwrap_or_default(),
                 })
             }
         }
         deserializer.deserialize_struct("protocol.v1.SetupCode", FIELDS, GeneratedVisitor)
+    }
+}
+impl serde::Serialize for SetupCodeChanged {
+    #[allow(deprecated)]
+    fn serialize<S>(&self, serializer: S) -> std::result::Result<S::Ok, S::Error>
+    where
+        S: serde::Serializer,
+    {
+        use serde::ser::SerializeStruct;
+        let mut len = 0;
+        if self.code.is_some() {
+            len += 1;
+        }
+        let mut struct_ser = serializer.serialize_struct("protocol.v1.SetupCodeChanged", len)?;
+        if let Some(v) = self.code.as_ref() {
+            struct_ser.serialize_field("code", v)?;
+        }
+        struct_ser.end()
+    }
+}
+impl<'de> serde::Deserialize<'de> for SetupCodeChanged {
+    #[allow(deprecated)]
+    fn deserialize<D>(deserializer: D) -> std::result::Result<Self, D::Error>
+    where
+        D: serde::Deserializer<'de>,
+    {
+        const FIELDS: &[&str] = &[
+            "code",
+        ];
+
+        #[allow(clippy::enum_variant_names)]
+        enum GeneratedField {
+            Code,
+        }
+        impl<'de> serde::Deserialize<'de> for GeneratedField {
+            fn deserialize<D>(deserializer: D) -> std::result::Result<GeneratedField, D::Error>
+            where
+                D: serde::Deserializer<'de>,
+            {
+                struct GeneratedVisitor;
+
+                impl<'de> serde::de::Visitor<'de> for GeneratedVisitor {
+                    type Value = GeneratedField;
+
+                    fn expecting(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+                        write!(formatter, "expected one of: {:?}", &FIELDS)
+                    }
+
+                    #[allow(unused_variables)]
+                    fn visit_str<E>(self, value: &str) -> std::result::Result<GeneratedField, E>
+                    where
+                        E: serde::de::Error,
+                    {
+                        match value {
+                            "code" => Ok(GeneratedField::Code),
+                            _ => Err(serde::de::Error::unknown_field(value, FIELDS)),
+                        }
+                    }
+                }
+                deserializer.deserialize_identifier(GeneratedVisitor)
+            }
+        }
+        struct GeneratedVisitor;
+        impl<'de> serde::de::Visitor<'de> for GeneratedVisitor {
+            type Value = SetupCodeChanged;
+
+            fn expecting(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+                formatter.write_str("struct protocol.v1.SetupCodeChanged")
+            }
+
+            fn visit_map<V>(self, mut map_: V) -> std::result::Result<SetupCodeChanged, V::Error>
+                where
+                    V: serde::de::MapAccess<'de>,
+            {
+                let mut code__ = None;
+                while let Some(k) = map_.next_key()? {
+                    match k {
+                        GeneratedField::Code => {
+                            if code__.is_some() {
+                                return Err(serde::de::Error::duplicate_field("code"));
+                            }
+                            code__ = map_.next_value()?;
+                        }
+                    }
+                }
+                Ok(SetupCodeChanged {
+                    code: code__,
+                })
+            }
+        }
+        deserializer.deserialize_struct("protocol.v1.SetupCodeChanged", FIELDS, GeneratedVisitor)
     }
 }
 impl serde::Serialize for SetupCodeCreate {
@@ -36413,6 +36624,9 @@ impl serde::Serialize for StreamEvent {
                 stream_event::Body::Relay(v) => {
                     struct_ser.serialize_field("relay", v)?;
                 }
+                stream_event::Body::SetupCode(v) => {
+                    struct_ser.serialize_field("setupCode", v)?;
+                }
                 stream_event::Body::Other(v) => {
                     struct_ser.serialize_field("other", v)?;
                 }
@@ -36501,6 +36715,8 @@ impl<'de> serde::Deserialize<'de> for StreamEvent {
             "pull_request_changed",
             "pullRequestChanged",
             "relay",
+            "setup_code",
+            "setupCode",
             "other",
         ];
 
@@ -36550,6 +36766,7 @@ impl<'de> serde::Deserialize<'de> for StreamEvent {
             ModelsUpdated,
             PullRequestChanged,
             Relay,
+            SetupCode,
             Other,
         }
         impl<'de> serde::Deserialize<'de> for GeneratedField {
@@ -36616,6 +36833,7 @@ impl<'de> serde::Deserialize<'de> for StreamEvent {
                             "modelsUpdated" | "models_updated" => Ok(GeneratedField::ModelsUpdated),
                             "pullRequestChanged" | "pull_request_changed" => Ok(GeneratedField::PullRequestChanged),
                             "relay" => Ok(GeneratedField::Relay),
+                            "setupCode" | "setup_code" => Ok(GeneratedField::SetupCode),
                             "other" => Ok(GeneratedField::Other),
                             _ => Err(serde::de::Error::unknown_field(value, FIELDS)),
                         }
@@ -36949,6 +37167,13 @@ impl<'de> serde::Deserialize<'de> for StreamEvent {
                                 return Err(serde::de::Error::duplicate_field("relay"));
                             }
                             body__ = map_.next_value::<::std::option::Option<_>>()?.map(stream_event::Body::Relay)
+;
+                        }
+                        GeneratedField::SetupCode => {
+                            if body__.is_some() {
+                                return Err(serde::de::Error::duplicate_field("setupCode"));
+                            }
+                            body__ = map_.next_value::<::std::option::Option<_>>()?.map(stream_event::Body::SetupCode)
 ;
                         }
                         GeneratedField::Other => {

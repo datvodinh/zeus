@@ -56,6 +56,8 @@ type edge struct {
 func newFeatures(s *Server, cfg Config, pool *pgxpool.Pool, q *store.Queries) features {
 	online := computers.NewOnline()
 	pair := fleet.NewPairing(q, s.ca, cfg.DaemonURL, pairHost{s})
+	// A joining computer waits for you as long as any approval does, and at most fifteen minutes.
+	pair.Wait = min(pair.Wait, cfg.ApprovalTTL)
 	var f features
 	// The GitHub App is the broker's: a workspace beside the first uses it only where its own connection can push.
 	gh := forgeGitHub{api: cfg.GitHubAPIURL, app: github.NewGate(s.gh, cfg.GitHubAPIURL, s.first, func(ctx context.Context) string {

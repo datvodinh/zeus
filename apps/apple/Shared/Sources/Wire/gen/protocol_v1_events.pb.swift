@@ -373,6 +373,14 @@ public nonisolated struct Protocol_V1_StreamEvent: @unchecked Sendable {
     set {_uniqueStorage()._body = .relay(newValue)}
   }
 
+  public var setupCode: Protocol_V1_SetupCodeChanged {
+    get {
+      if case .setupCode(let v)? = _storage._body {return v}
+      return Protocol_V1_SetupCodeChanged()
+    }
+    set {_uniqueStorage()._body = .setupCode(newValue)}
+  }
+
   public var other: Protocol_V1_Other {
     get {
       if case .other(let v)? = _storage._body {return v}
@@ -421,6 +429,7 @@ public nonisolated struct Protocol_V1_StreamEvent: @unchecked Sendable {
     case modelsUpdated(Protocol_V1_ModelsUpdated)
     case pullRequestChanged(Protocol_V1_PullRequestChanged)
     case relay(Protocol_V1_Relay)
+    case setupCode(Protocol_V1_SetupCodeChanged)
     case other(Protocol_V1_Other)
 
   }
@@ -1311,6 +1320,28 @@ public nonisolated struct Protocol_V1_ComputerChanged: Sendable {
   fileprivate var _machine: Protocol_V1_Machine? = nil
 }
 
+/// SetupCodeChanged is setup_code.updated on the fleet stream: a pairing moved on or ended (v1.62).
+public nonisolated struct Protocol_V1_SetupCodeChanged: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  public var code: Protocol_V1_SetupCode {
+    get {_code ?? Protocol_V1_SetupCode()}
+    set {_code = newValue}
+  }
+  /// Returns true if `code` has been explicitly set.
+  public var hasCode: Bool {self._code != nil}
+  /// Clears the value of `code`. Subsequent reads from it will return its default value.
+  public mutating func clearCode() {self._code = nil}
+
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  public init() {}
+
+  fileprivate var _code: Protocol_V1_SetupCode? = nil
+}
+
 /// UsageUpdated is usage.updated / usage.limit.
 public nonisolated struct Protocol_V1_UsageUpdated: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
@@ -1549,7 +1580,7 @@ fileprivate nonisolated let _protobuf_package = "protocol.v1"
 
 nonisolated extension Protocol_V1_StreamEvent: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".StreamEvent"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}stream\0\u{1}seq\0\u{1}id\0\u{3}ts_ms\0\u{1}turn\0\u{1}kind\0\u{1}visibility\0\u{4}\u{3}chat_message\0\u{3}thread_started\0\u{3}thread_state\0\u{3}run_placed\0\u{3}run_moved\0\u{1}plan\0\u{3}agent_message\0\u{1}thought\0\u{3}tool_call\0\u{3}turn_end\0\u{3}session_state\0\u{3}cu_step\0\u{1}screen\0\u{3}approval_requested\0\u{3}approval_resolved\0\u{1}question\0\u{3}thread_finished\0\u{3}output_added\0\u{4}\u{2}peer_message\0\u{3}brief_posted\0\u{1}computer\0\u{1}usage\0\u{3}login_required\0\u{3}host_changed\0\u{3}model_changed\0\u{3}quiet_line\0\u{1}decision\0\u{3}user_message\0\u{3}schedule_event\0\u{3}file_changed\0\u{3}desktop_changed\0\u{1}step\0\u{3}project_changed\0\u{3}project_removed\0\u{3}models_updated\0\u{4}\u{3}pull_request_changed\0\u{1}relay\0\u{2}2other\0\u{c}\u{1c}\u{1}\u{c}.\u{1}\u{c}/\u{1}")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}stream\0\u{1}seq\0\u{1}id\0\u{3}ts_ms\0\u{1}turn\0\u{1}kind\0\u{1}visibility\0\u{4}\u{3}chat_message\0\u{3}thread_started\0\u{3}thread_state\0\u{3}run_placed\0\u{3}run_moved\0\u{1}plan\0\u{3}agent_message\0\u{1}thought\0\u{3}tool_call\0\u{3}turn_end\0\u{3}session_state\0\u{3}cu_step\0\u{1}screen\0\u{3}approval_requested\0\u{3}approval_resolved\0\u{1}question\0\u{3}thread_finished\0\u{3}output_added\0\u{4}\u{2}peer_message\0\u{3}brief_posted\0\u{1}computer\0\u{1}usage\0\u{3}login_required\0\u{3}host_changed\0\u{3}model_changed\0\u{3}quiet_line\0\u{1}decision\0\u{3}user_message\0\u{3}schedule_event\0\u{3}file_changed\0\u{3}desktop_changed\0\u{1}step\0\u{3}project_changed\0\u{3}project_removed\0\u{3}models_updated\0\u{4}\u{3}pull_request_changed\0\u{1}relay\0\u{3}setup_code\0\u{2}1other\0\u{c}\u{1c}\u{1}\u{c}.\u{1}\u{c}/\u{1}")
 
   fileprivate class _StorageClass {
     var _stream: String = String()
@@ -2084,6 +2115,19 @@ nonisolated extension Protocol_V1_StreamEvent: SwiftProtobuf.Message, SwiftProto
             _storage._body = .relay(v)
           }
         }()
+        case 50: try {
+          var v: Protocol_V1_SetupCodeChanged?
+          var hadOneofValue = false
+          if let current = _storage._body {
+            hadOneofValue = true
+            if case .setupCode(let m) = current {v = m}
+          }
+          try decoder.decodeSingularMessageField(value: &v)
+          if let v = v {
+            if hadOneofValue {try decoder.handleConflictingOneOf()}
+            _storage._body = .setupCode(v)
+          }
+        }()
         case 99: try {
           var v: Protocol_V1_Other?
           var hadOneofValue = false
@@ -2278,6 +2322,10 @@ nonisolated extension Protocol_V1_StreamEvent: SwiftProtobuf.Message, SwiftProto
       case .relay?: try {
         guard case .relay(let v)? = _storage._body else { preconditionFailure() }
         try visitor.visitSingularMessageField(value: v, fieldNumber: 49)
+      }()
+      case .setupCode?: try {
+        guard case .setupCode(let v)? = _storage._body else { preconditionFailure() }
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 50)
       }()
       case .other?: try {
         guard case .other(let v)? = _storage._body else { preconditionFailure() }
@@ -4001,6 +4049,40 @@ nonisolated extension Protocol_V1_ComputerChanged: SwiftProtobuf.Message, SwiftP
 
   public static func ==(lhs: Protocol_V1_ComputerChanged, rhs: Protocol_V1_ComputerChanged) -> Bool {
     if lhs._machine != rhs._machine {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+nonisolated extension Protocol_V1_SetupCodeChanged: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".SetupCodeChanged"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}code\0")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularMessageField(value: &self._code) }()
+      default: break
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    // The use of inline closures is to circumvent an issue where the compiler
+    // allocates stack space for every if/case branch local when no optimizations
+    // are enabled. https://github.com/apple/swift-protobuf/issues/1034 and
+    // https://github.com/apple/swift-protobuf/issues/1182
+    try { if let v = self._code {
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 1)
+    } }()
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: Protocol_V1_SetupCodeChanged, rhs: Protocol_V1_SetupCodeChanged) -> Bool {
+    if lhs._code != rhs._code {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }

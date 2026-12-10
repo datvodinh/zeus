@@ -174,6 +174,7 @@ test("Runs Threads off adds a computer for coordinators only; its tile counts th
   await runs.click();
   await expect(runs).toHaveAttribute("aria-checked", "false");
   await app.getByTestId("approve-add").click();
+  await app.getByTestId("pair-done").click();
   const card = app.getByTestId("machine-card").filter({ hasText: name });
   await expect(card).toContainText("Coordinator");
   // The project that waited takes the computer once it is approved.

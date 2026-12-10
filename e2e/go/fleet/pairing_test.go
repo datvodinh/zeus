@@ -20,10 +20,9 @@ func waitPairCard(t *testing.T, app *stack.App) {
 	})
 }
 
-// A pairing that was cut off before the computer got its certificate can always be finished. The pair command stopped
-// (the terminal closed, or the fifteen minutes ran out) and you approved the computer afterwards: it is approved and
-// holds no certificate. Pairing it again with a new setup code proves the same key and hands the certificate over,
-// instead of "this machine is already paired" for good.
+// A pairing cut off before its certificate can always be finished: your approval landed as the pair command stopped,
+// so the computer is approved and holds no certificate. Pairing it again with a new code proves the same key and
+// hands the certificate over, instead of "this machine is already paired" for good.
 func TestPairingCutOffAfterJoiningCanBeFinished(t *testing.T) {
 	b := stack.StartBroker(t, stack.Options{})
 	_, app := b.Owner()
@@ -33,8 +32,8 @@ func TestPairingCutOffAfterJoiningCanBeFinished(t *testing.T) {
 	}
 	m := b.PairPending(stack.MachineOpts{Name: "late-box", Role: "code"}, code())
 	waitPairCard(t, app)
+	b.SQL(`UPDATE machines SET status = 'approved' WHERE name = 'late-box'`)
 	m.StopPair()
-	b.ApprovePairing(app, "late-box")
 
 	m.PairAgain(b, code())
 	if err := m.PairWait(20 * time.Second); err != nil {

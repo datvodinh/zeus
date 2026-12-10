@@ -6,8 +6,8 @@ use std::collections::HashMap;
 
 use crate::view::{
     ApprovalVm, ChatView, ContentVm, DesktopVm, FileRefVm, FleetView, InboxView, Item, LoginVm,
-    MachineVm, MarksVm, OutputVm, PullVm, QuestionVm, QuoteVm, RunVm, ScreenVm, StepVm, ThreadView,
-    ThreadVm, UsageVm,
+    MachineVm, MarksVm, OutputVm, PullVm, QuestionVm, QuoteVm, RunVm, ScreenVm, SetupCodeVm,
+    StepVm, ThreadView, ThreadVm, UsageVm,
 };
 use crate::{Core, FLEET, INBOX, chat_stream, thread_stream};
 
@@ -214,8 +214,13 @@ impl Core {
         for ev in s.events() {
             match &ev.body {
                 Some(Body::Computer(c)) => {
-                    if let Some(m) = &c.machine {
+                    if let Some(m) = c.machine.as_ref().filter(|m| m.status != "expired") {
                         out.machines.push(MachineVm::from(m));
+                    }
+                }
+                Some(Body::SetupCode(c)) => {
+                    if let Some(c) = &c.code {
+                        out.setup_codes.push(SetupCodeVm::from(c));
                     }
                 }
                 Some(Body::Usage(u)) => {

@@ -1,7 +1,7 @@
 import { StatusMark } from "@app/ui";
 
-/** The reserved line over the pinned buttons: waiting, or what went wrong. */
-export function PairStatus({ waiting, error }: { waiting?: boolean; error?: string }) {
+/** The reserved line over the pinned buttons: waiting (or the words given), or what went wrong. */
+export function PairStatus({ waiting, error, text }: { waiting?: boolean; error?: string; text?: string }) {
   return (
     <div className="pairstatus" role="status" data-testid={error ? "pair-error" : "pair-waiting"}>
       {error ? (
@@ -13,7 +13,7 @@ export function PairStatus({ waiting, error }: { waiting?: boolean; error?: stri
         waiting && (
           <>
             <span className="pulse" />
-            <span>Waiting for your computer</span>
+            <span>{text ?? "Waiting for your computer"}</span>
           </>
         )
       )}
