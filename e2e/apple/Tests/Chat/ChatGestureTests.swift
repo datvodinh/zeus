@@ -15,21 +15,26 @@ final class ChatGestureTests: ShotCase {
         try await launch()
         openChat("Billing web")
         see(text("Note 10"), 30)
+        let note = all("you-message").matching(NSPredicate(format: "label CONTAINS %@", "Note 10")).firstMatch
 
         drag(0.3, 0.85)
         drag(0.3, 0.85)
         see(el("composer"))
         see(el("scroll-to-bottom"), 10)
-        XCTAssertEqual(el("scroll-to-bottom").frame.maxX, el("send").frame.maxX, accuracy: 20, "the button sits at the right edge")
+        let middle = (el("composer-plus").frame.minX + el("send").frame.maxX) / 2
+        XCTAssertEqual(el("scroll-to-bottom").frame.midX, middle, accuracy: 6, "the button sits in the middle")
         XCTAssertEqual(el("scroll-to-bottom").frame.width, 44, accuracy: 1)
+        shot("ScrollToBottom")
         tap("scroll-to-bottom")
         gone(el("scroll-to-bottom"), 10)
-
-        let note = all("you-message").matching(NSPredicate(format: "label CONTAINS %@", "Note 10")).firstMatch
+        XCTAssertTrue(note.isHittable, "one tap reaches the last message")
         see(note)
         let start = note.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.5))
         start.press(forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: 140, dy: 0)))
         see(el("reply-chip"), 10)
+        see(all("reply-chip").matching(NSPredicate(format: "label CONTAINS %@", "Note 10")).firstMatch, 5)
+        XCTAssertFalse(text("Replying to yourself").exists, "the card shows the message, not words about it")
+        shot("ReplyCard")
 
         type("composer", "Half a thought")
         hideKeyboard()

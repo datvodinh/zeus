@@ -78,7 +78,7 @@ struct FeedScroll<Content: View, Top: View>: View {
                     .accessibilityIdentifier("jump-to-question")
                 } else if fresh {
                     Button {
-                        withAnimation(.spring(duration: 0.4)) { proxy.scrollTo("bottom", anchor: .bottom) }
+                        toBottom(proxy)
                         fresh = false
                     } label: {
                         ActivityCapsule(text: "New activity", spinning: false, icon: "arrow.down")
@@ -89,7 +89,7 @@ struct FeedScroll<Content: View, Top: View>: View {
                     .accessibilityIdentifier("new-activity")
                 } else if far {
                     Button {
-                        withAnimation(.spring(duration: 0.4)) { proxy.scrollTo("bottom", anchor: .bottom) }
+                        toBottom(proxy)
                     } label: {
                         Image(systemName: "arrow.down")
                             .font(.scaled(size: Theme.mac ? 13 : 17, weight: .semibold))
@@ -99,8 +99,6 @@ struct FeedScroll<Content: View, Top: View>: View {
                             .glassEffect(Theme.glassOverContent.interactive(), in: .circle)
                     }
                     .buttonStyle(.plain)
-                    .frame(maxWidth: .infinity, alignment: .trailing)
-                    .padding(.trailing, 16)
                     .padding(.bottom, 12)
                     .transition(.opacity.combined(with: .scale(scale: 0.8)))
                     .accessibilityLabel("Scroll to Bottom")
@@ -113,6 +111,16 @@ struct FeedScroll<Content: View, Top: View>: View {
 
 extension FeedScroll {
     static var fadeHeight: CGFloat { 24 }
+
+    /// One tap all the way down. The feed lays its rows out lazily, so the animated jump aims at an estimated end and
+    /// can stop short; once it lands, the rows near the end are real and a second, instant jump finishes on them.
+    func toBottom(_ proxy: ScrollViewProxy) {
+        withAnimation(.snappy(duration: 0.25)) {
+            proxy.scrollTo("bottom", anchor: .bottom)
+        } completion: {
+            proxy.scrollTo("bottom", anchor: .bottom)
+        }
+    }
 }
 
 /// Content fading out under a bottom bar. It starts 12 above the bar's area, under the last item at rest, and is solid by the bar's top edge.
