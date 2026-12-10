@@ -96,7 +96,7 @@ struct FeedScroll<Content: View, Top: View>: View {
                             .foregroundStyle(Theme.text)
                             .frame(width: Theme.mac ? 30 : 44, height: Theme.mac ? 30 : 44)
                             .contentShape(Circle())
-                            .glassEffect(Theme.glass.interactive(), in: .circle)
+                            .glassEffect(Theme.glassOverContent.interactive(), in: .circle)
                     }
                     .buttonStyle(.plain)
                     .frame(maxWidth: .infinity, alignment: .trailing)
