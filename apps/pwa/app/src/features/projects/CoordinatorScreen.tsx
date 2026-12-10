@@ -17,10 +17,7 @@ import { IntegrationGroup } from "./IntegrationGroup.tsx";
 
 const system = (m: MachineVm) => [systemName(m.os), m.arch].filter(Boolean).join(" · ");
 
-/**
- * A project's page, opened from its capsule on the chat's bar: the coordinator's computer and its state, the project's
- * environment, the computers it can move to, and its standby.
- */
+// A project's page, from its capsule on the chat's bar: the coordinator's computer, where it can move, its standby.
 export function CoordinatorScreen({ project }: { project: string }) {
   const c = useClient();
   const { projects, reload } = useProjects();

@@ -1010,7 +1010,7 @@ pub struct ChecklistStep {
     pub state: ::prost::alloc::string::String,
 }
 /// Agent is one configured worker harness: which model it uses, where it may run, and what it may do
-/// on dev without asking.
+/// without asking.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct Agent {
     #[prost(string, tag="1")]

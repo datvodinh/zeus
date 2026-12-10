@@ -1510,7 +1510,7 @@ export const ChecklistStepSchema: GenMessage<ChecklistStep> = /*@__PURE__*/
 
 /**
  * Agent is one configured worker harness: which model it uses, where it may run, and what it may do
- * on dev without asking.
+ * without asking.
  *
  * @generated from message protocol.v1.Agent
  */

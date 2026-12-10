@@ -97,3 +97,34 @@ func checkSchema(t *testing.T, at string, s map[string]any) {
 		t.Errorf("%s is an array without items", at)
 	}
 }
+
+// offersEnv says whether a schema, at any depth, has a property named env.
+func offersEnv(schema any) bool {
+	switch v := schema.(type) {
+	case map[string]any:
+		if props, ok := v["properties"].(map[string]any); ok {
+			if _, ok := props["env"]; ok {
+				return true
+			}
+		}
+		for _, child := range v {
+			if offersEnv(child) {
+				return true
+			}
+		}
+	case []any:
+		return slices.ContainsFunc(v, offersEnv)
+	}
+	return false
+}
+
+func TestNoAgentToolOffersAnEnvironment(t *testing.T) {
+	t.Parallel()
+	for _, computer := range []bool{false, true} {
+		for _, tool := range AgentTools(computer) {
+			if offersEnv(tool.Schema) {
+				t.Errorf("%s offers env, but there is one environment (contract v1.56)", tool.Name)
+			}
+		}
+	}
+}

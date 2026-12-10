@@ -94,3 +94,35 @@ func TestToolNamesAreTheToolsUnderTheCoordinatorServer(t *testing.T) {
 		}
 	}
 }
+
+// offersEnv says whether a schema, at any depth, has a property named env.
+func offersEnv(schema any) bool {
+	switch v := schema.(type) {
+	case map[string]any:
+		if props, ok := v["properties"].(map[string]any); ok {
+			if _, ok := props["env"]; ok {
+				return true
+			}
+		}
+		for _, child := range v {
+			if offersEnv(child) {
+				return true
+			}
+		}
+	case []any:
+		return slices.ContainsFunc(v, offersEnv)
+	}
+	return false
+}
+
+func TestNoToolSpeaksOfEnvironments(t *testing.T) {
+	t.Parallel()
+	for _, tool := range Tools() {
+		if offersEnv(tool.Schema) {
+			t.Errorf("%s offers env, but there is one environment (contract v1.56)", tool.Name)
+		}
+		if strings.Contains(strings.ToLower(tool.Description), "environment") {
+			t.Errorf("%s speaks of an environment: %q", tool.Name, tool.Description)
+		}
+	}
+}

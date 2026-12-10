@@ -68,14 +68,14 @@ func AgentTools(computer bool) []m.Tool {
 // sessionTools let a thread find the other threads in its project, message them, start sub-threads and wait on them.
 func sessionTools() []m.Tool {
 	needs := m.Obj(map[string]any{
-		"kind": m.Str("computer | code"), "os": m.Str("macos | linux | windows"), "env": m.Str("environment"),
+		"kind": m.Str("computer | code"), "os": m.Str("macos | linux | windows"),
 		"repo": m.Str("owner/name"), "apps": m.Arr(m.Str("app"), "apps the computer needs"),
 	})
 	return []m.Tool{
 		{
 			Name: "sessions_list", Description: "List the other threads (sessions) this thread may see, and the coordinator.",
 			Schema: m.Obj(map[string]any{
-				"env": m.Str("environment"), "kind": m.Str("computer | code | coordinator | capability"),
+				"kind":   m.Str("computer | code | coordinator | capability"),
 				"status": m.Str("working | blocked | idle | done | failed"), "text": m.Str("words in the title or goal"),
 				"limit": m.Num("at most this many, default 50"), "cursor": m.Str("next_cursor from the last call"),
 			}),

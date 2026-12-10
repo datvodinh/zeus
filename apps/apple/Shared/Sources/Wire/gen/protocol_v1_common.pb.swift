@@ -1096,7 +1096,7 @@ public nonisolated struct Protocol_V1_ChecklistStep: Sendable {
 }
 
 /// Agent is one configured worker harness: which model it uses, where it may run, and what it may do
-/// on dev without asking.
+/// without asking.
 public nonisolated struct Protocol_V1_Agent: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for

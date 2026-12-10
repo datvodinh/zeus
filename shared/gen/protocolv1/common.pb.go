@@ -2476,7 +2476,7 @@ func (x *ChecklistStep) GetState() string {
 }
 
 // Agent is one configured worker harness: which model it uses, where it may run, and what it may do
-// on dev without asking.
+// without asking.
 type Agent struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	Id    string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`

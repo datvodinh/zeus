@@ -273,3 +273,15 @@ func TestEventsTheBrokerDidNotTakeAreSentAgainFromTheFirstOneMissing(t *testing.
 		t.Fatal("the run ended with events the broker never acknowledged")
 	}
 }
+
+func TestTheBriefNamesOnlyStepsThatStillConfirm(t *testing.T) {
+	t.Parallel()
+	if strings.Contains(workerBrief, "production") {
+		t.Error("the brief says changing production confirms; production deploys left the short list in v1.56")
+	}
+	for _, step := range []string{"publishing a package", "pushing to a default branch", "capability"} {
+		if !strings.Contains(workerBrief, step) {
+			t.Errorf("the brief does not name %q among the steps that confirm", step)
+		}
+	}
+}

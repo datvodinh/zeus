@@ -411,7 +411,7 @@ message ChecklistStep {
 }
 
 // Agent is one configured worker harness: which model it uses, where it may run, and what it may do
-// on dev without asking.
+// without asking.
 message Agent {
   string id = 1;
   // claude-code | codex | opencode | computer-use | gemini-cli | grok

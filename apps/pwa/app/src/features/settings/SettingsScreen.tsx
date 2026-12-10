@@ -23,11 +23,7 @@ const pages: Record<string, string> = {
   advanced: "Advanced",
 };
 
-/**
- * Settings (the Mac's Settings window, 558 wide over the app; the iPhone's Account page): the list of SettingsList,
- * and each row's page pushed in its place with a back button. Usage (meters and limits), General, Accounts, Agents Ask
- * Before (how you approve, defaults by environment, standing rules), Backup and Advanced.
- */
+// Settings: the Mac's Settings window (558 wide) or the iPhone's Account page; each row's page is pushed in place.
 export function SettingsScreen({ tab, id }: { tab?: string; id?: string }) {
   const wide = useWideWindow();
   const settings = useLoad((c) => c.call("settingsGet", {}, "settings"), []);
