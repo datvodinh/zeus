@@ -89,6 +89,29 @@ describe("the glass menu", () => {
     expect(tap).not.toHaveBeenCalled();
   });
 
+  test("a tap on the menu right after a lift that made no click runs the item", () => {
+    vi.useFakeTimers();
+    const pin = vi.fn();
+    render(
+      <>
+        <Row onPin={pin} />
+        <ContextMenuHost />
+      </>,
+    );
+    const row = screen.getByText("Site");
+    fireEvent.pointerDown(row, { pointerType: "touch", clientX: 10, clientY: 10 });
+    act(() => {
+      vi.advanceTimersByTime(holdMs);
+    });
+    fireEvent.pointerUp(row);
+    act(() => {
+      vi.advanceTimersByTime(100);
+    });
+    fireEvent.click(screen.getByTestId("pin"));
+    expect(pin).toHaveBeenCalledOnce();
+    expect(screen.queryByTestId("context-menu")).toBeNull();
+  });
+
   test("a finger that moves is a scroll, not a hold", () => {
     vi.useFakeTimers();
     render(

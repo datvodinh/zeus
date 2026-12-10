@@ -4,8 +4,10 @@ import { type MenuContent, openMenu } from "./menu.ts";
 /** How long a finger rests on something before its menu opens, as the iPhone's hold. */
 export const holdMs = 450;
 
-/** The finger lifting after a hold is not a tap on what it held. */
+/** The finger lifting after a hold is not a tap on what it held. A lift may make no click at all, so a tap on the
+ * menu that opened (never under the finger) is always the person's own. */
 function swallow(ev: Event) {
+  if (ev.target instanceof Element && ev.target.closest("[role=menu]")) return;
   ev.preventDefault();
   ev.stopPropagation();
 }
@@ -25,9 +27,17 @@ export function useHold(content: () => MenuContent | null): HoldProps {
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const start = useRef<{ x: number; y: number } | null>(null);
   const touch = useRef(false);
+  const held = useRef(false);
   const cancel = () => {
     clearTimeout(timer.current);
     start.current = null;
+  };
+  const lift = () => {
+    cancel();
+    if (!held.current) return;
+    held.current = false;
+    window.addEventListener("click", swallow, { capture: true, once: true });
+    setTimeout(() => window.removeEventListener("click", swallow, { capture: true }), 600);
   };
   const open = (el: HTMLElement, x: number, y: number, finger: boolean) => {
     const c = content();
@@ -42,9 +52,8 @@ export function useHold(content: () => MenuContent | null): HoldProps {
     clearTimeout(timer.current);
     const at = start.current;
     start.current = null;
-    if (!at || !open(el, at.x, at.y, true)) return;
-    window.addEventListener("click", swallow, { capture: true, once: true });
-    setTimeout(() => window.removeEventListener("click", swallow, { capture: true }), 600);
+    // The finger may rest a long while after the menu opens: what its lift clicks is swallowed from the lift on.
+    held.current = !!at && open(el, at.x, at.y, true);
   };
   return {
     "data-hold": "",
@@ -73,7 +82,10 @@ export function useHold(content: () => MenuContent | null): HoldProps {
       const at = start.current;
       if (at && Math.hypot(e.clientX - at.x, e.clientY - at.y) > 10) cancel();
     },
-    onPointerUp: cancel,
-    onPointerCancel: cancel,
+    onPointerUp: lift,
+    onPointerCancel: () => {
+      cancel();
+      held.current = false;
+    },
   };
 }
