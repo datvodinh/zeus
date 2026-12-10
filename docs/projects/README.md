@@ -29,6 +29,20 @@ Status below is a pointer, dated from each project's own header. When they disag
 | [daemon-grpc](daemon-grpc/README.md) | The daemon ↔ broker socket over gRPC: one bidi stream carrying the same `Frame`, mutual TLS and the signed nonce kept, HTTP/2 flow control, deadlines and keepalive in place of what `wire` builds by hand; the app socket stays a WebSocket | Designing, 2026-12-10: findings and design written; 8 questions wait; nothing built |
 | [across-projects](across-projects/README.md) | Projects working together once the concept is mature: the coordinator as the only door, project cards, requests and subscriptions between projects, links where members differ | Designing, 2026-12-10: why, findings and design written; 4 questions answered, 3 wait; nothing built |
 
+Opened 2026-12-10 from an audit of the code against `product/` and `engineering/` at `4c9148ea`, for the gaps no
+project above owned; [gaps.md](../engineering/gaps.md) names the projects that close each of its sections.
+
+| Project | What it is | Status |
+| --- | --- | --- |
+| [security-hardening](security-hardening/README.md) | The trust chain from a new computer to a run's secrets: a checked first download, a fingerprint on the pairing card, step-up to approve a computer or open an editor, keys in the OS keystore and OpenBao, computer actions that ask, the relay's sealing | Designing, 2026-12-10: 11 findings, 3 questions; nothing built |
+| [operations-and-release](operations-and-release/README.md) | Workers that survive a reboot, the sidecar at install, signed and notarized releases, backups in the bucket, the stack's missing parts, a real Windows worker | Designing, 2026-12-10: 9 findings, 3 questions; nothing built |
+| [project-host-resilience](project-host-resilience/README.md) | The edges of records on a project's computer: work after the last copy, state that survives a broker restart, the `moving` state, the broker's project tables, several brokers | Designing, 2026-12-10: 13 findings, 3 questions; nothing built |
+| [contract-leftovers](contract-leftovers/README.md) | Contract features half built or never built, each built or taken out: `Thread.desktop`, the steps list in the apps, project delete, question notifications, limit switches, the Network screen, wire fields nothing reads | Designing, 2026-12-10: 13 findings, 5 questions; nothing built |
+| [web-catches-up](web-catches-up/README.md) | The web app copies the Mac: new threads from a thread or the Overview, screens, files, the phone tab bar, the desktop's broker (message actions and hold menus landed in PR 216) | Designing, 2026-12-10: 12 findings, 2 closed by PR 216, 3 questions |
+| [apple-apps-finish](apple-apps-finish/README.md) | The Mac and iPad rows: the iPad's layout, keyboard, live screen window, search, Settings, pictures in light, VoiceOver, unit tests, archived projects | Designing, 2026-12-10: 12 findings, 3 questions; nothing built |
+| [docs-match-code](docs-match-code/README.md) | Docs edits only: gaps.md rows that closed or changed, product and engineering pages that say other than the code, three agent tool descriptions | Designing, 2026-12-10: 13 gaps.md rows, 20 product and 10 engineering findings, 2 questions |
+| [checks-cover-everything](checks-cover-everything/README.md) | The checks keep their promises: every generated file in `gen:verify`, the desktop lane in CI, unit tests where missing, the two Linux e2e failures and the skipped race, TLC | Designing, 2026-12-10: 10 findings, 2 questions; nothing built |
+
 ## Stale
 
 [stale/](stale/README.md): projects with no real commit for 14 days or more that are neither shipped nor driven. Not

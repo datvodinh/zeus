@@ -4,30 +4,33 @@ Every known place where the design (the interaction contract, the architecture p
 more than, or something different from, the code on `main`. Last checked against the code on 2026-12-10. Remove an
 entry in the pull request that closes it, and add one in the pull request that opens it.
 
-Each table says what the design says, what is built, and (where it helps) the code to look at. Code paths start at the
+Each table says what the design says, what is built, and (where it helps) the code to look at. The index names the
+projects that close each section; [docs-match-code](../projects/docs-match-code/README.md) lists the rows that have
+closed or changed and are still here. Code paths start at the
 repo root. The iPhone app was built first, and the web app now copies the Mac app screen for screen
 ([apps.md](../product/apps.md#web-app)): most rows that end in `apps/pwa/app` are what it has yet to copy.
 
-| Section | What it lists |
-| --- | --- |
-| [Security](#security) | Checks and isolation the design promises that the code does not enforce yet |
-| [The coordinator on your machine](#the-coordinator-on-your-machine-2026-11-30) | What of [the broker as a control plane](../product/infrastructure/README.md#the-broker-is-a-control-plane) is built: the coordinator machine, standby, records and sign-ins on your own machine |
-| [Git as the source of truth](#git-as-the-source-of-truth-2026-12-06) | What of [the git-as-source-of-truth design](../projects/git-source-of-truth/design.md) is built: one repository and one S3 folder a project, durable state in `.zeus/`, connectors, the coordinator integrating pull requests |
-| [Persistent agents](#persistent-agents-2026-12-10) | What of [the product model](../product/model.md) is built: lasting agents, the coordinator as an agent, a thread's agent and requester, pins, mailboxes, outside events |
-| [Team workspaces](#team-workspaces-2026-12-10) | Members of a workspace, a shared chat, rules and approvals by role |
-| [Usage](#usage-2026-12-10) | Meters per account, usage records, no credit limit, warnings, a backup at a limit, pools, stop switches |
-| [Machines and operations](#machines-and-operations) | Installing, moving, storing, releasing |
-| [Threads from threads, desktops and delegation](#threads-from-threads-desktops-and-delegation-contract-14-designed-2026-11-27) | Threads started from threads, the Screen list, real screens |
-| [Live thread cards and steps](#live-thread-cards-and-steps-contract-15-designed-2026-11-27) | The checklist step and thumbnail on cards, the steps list |
-| [Agents on their own, questions only](#agents-on-their-own-questions-only-contract-16-2026-11-27-broker-built) | Network settings and question panels in the apps |
-| [Sign-ins on each worker, real model lists](#sign-ins-on-each-worker-real-model-lists-contract-17-2026-12-06) | Sign-ins made and kept on each worker, limits, meters, model lists, effort |
-| [Projects as a chat list](#projects-as-a-chat-list-contract-18-2026-11-27-broker-built) | Read marks, removed rows, notifications |
-| [Git in the chat](#git-in-the-chat-contract-21-2026-11-30) | Pull requests and changes in the chat |
-| [The web app's navigation](#the-web-apps-navigation-2026-12-06) | What of the web navigation project is still open: VS Code on a worker, what a worker says of itself, connections |
-| [The web app as the Mac's window](#the-web-app-as-the-macs-window-2026-12-07) | Where the web's copy of the Mac window differs |
-| [Memory and project files](#memory-and-project-files) | The Files panel on the web, thumbnails |
-| [Protocol and clients](#protocol-and-clients) | Wire fields nothing reads, the desktop's broker, appearance |
-| [The Mac app](#the-mac-app-mac-spec-v11-designed-2026-11-28) | What of the Mac design is built differently or not reviewed |
+| Section | What it lists | Closed by |
+| --- | --- | --- |
+| [Security](#security) | Checks and isolation the design promises that the code does not enforce yet | [security-hardening](../projects/security-hardening/README.md), [agent-sandboxes](../projects/agent-sandboxes/README.md), [connectors](../projects/connectors/README.md) |
+| [The coordinator on your machine](#the-coordinator-on-your-machine-2026-11-30) | What of [the broker as a control plane](../product/infrastructure/README.md#the-broker-is-a-control-plane) is built: the coordinator machine, standby, records and sign-ins on your own machine | [project-host-resilience](../projects/project-host-resilience/README.md), [security-hardening](../projects/security-hardening/README.md) |
+| [Git as the source of truth](#git-as-the-source-of-truth-2026-12-06) | What of [the git-as-source-of-truth design](../projects/git-source-of-truth/design.md) is built: one repository and one S3 folder a project, durable state in `.zeus/`, connectors, the coordinator integrating pull requests | [git-source-of-truth](../projects/git-source-of-truth/README.md), [git-host-adapter](../projects/git-host-adapter/README.md), [connectors](../projects/connectors/README.md) |
+| [Persistent agents](#persistent-agents-2026-12-10) | What of [the product model](../product/model.md) is built: lasting agents, the coordinator as an agent, a thread's agent and requester, pins, mailboxes, outside events | [persistent-agents](../projects/persistent-agents/README.md) |
+| [Team workspaces](#team-workspaces-2026-12-10) | Members of a workspace, a shared chat, rules and approvals by role | [team-workspaces](../projects/team-workspaces/README.md) |
+| [Usage](#usage-2026-12-10) | Meters per account, usage records, no credit limit, warnings, a backup at a limit, pools, stop switches | [usage](../projects/usage/README.md) |
+| [Machines and operations](#machines-and-operations) | Installing, moving, storing, releasing | [operations-and-release](../projects/operations-and-release/README.md), [project-host-resilience](../projects/project-host-resilience/README.md), [checks-cover-everything](../projects/checks-cover-everything/README.md), [agent-sandboxes](../projects/agent-sandboxes/README.md) |
+| [Threads from threads, desktops and delegation](#threads-from-threads-desktops-and-delegation-contract-14-designed-2026-11-27) | Threads started from threads, the Screen list, real screens | [web-catches-up](../projects/web-catches-up/README.md), [remote-desktop](../projects/remote-desktop/README.md), [agent-sandboxes](../projects/agent-sandboxes/README.md) |
+| [Live thread cards and steps](#live-thread-cards-and-steps-contract-15-designed-2026-11-27) | The checklist step and thumbnail on cards, the steps list | [contract-leftovers](../projects/contract-leftovers/README.md), [web-catches-up](../projects/web-catches-up/README.md) |
+| [Agents on their own, questions only](#agents-on-their-own-questions-only-contract-16-2026-11-27-broker-built) | Network settings and question panels in the apps | [contract-leftovers](../projects/contract-leftovers/README.md), [web-catches-up](../projects/web-catches-up/README.md) |
+| [Sign-ins on each worker, real model lists](#sign-ins-on-each-worker-real-model-lists-contract-17-2026-12-06) | Sign-ins made and kept on each worker, limits, meters, model lists, effort | [harness-adapters](../projects/harness-adapters/README.md), [usage](../projects/usage/README.md), [contract-leftovers](../projects/contract-leftovers/README.md), [apple-apps-finish](../projects/apple-apps-finish/README.md) |
+| [Projects as a chat list](#projects-as-a-chat-list-contract-18-2026-11-27-broker-built) | Read marks, removed rows, notifications | [contract-leftovers](../projects/contract-leftovers/README.md), [team-workspaces](../projects/team-workspaces/README.md), [web-catches-up](../projects/web-catches-up/README.md) |
+| [Git in the chat](#git-in-the-chat-contract-21-2026-11-30) | Pull requests and changes in the chat | [git-host-adapter](../projects/git-host-adapter/README.md), [web-catches-up](../projects/web-catches-up/README.md) |
+| [The web app's navigation](#the-web-apps-navigation-2026-12-06) | What of the web navigation project is still open: VS Code on a worker, what a worker says of itself, connections | [web-navigation](../projects/web-navigation/README.md) |
+| [The web app as the Mac's window](#the-web-app-as-the-macs-window-2026-12-07) | Where the web's copy of the Mac window differs | [web-catches-up](../projects/web-catches-up/README.md) |
+| [Memory and project files](#memory-and-project-files) | The Files panel on the web, thumbnails | [git-source-of-truth](../projects/git-source-of-truth/README.md), [web-catches-up](../projects/web-catches-up/README.md), [contract-leftovers](../projects/contract-leftovers/README.md) |
+| [Protocol and clients](#protocol-and-clients) | Wire fields nothing reads, the desktop's broker, appearance | [contract-leftovers](../projects/contract-leftovers/README.md), [apple-apps-finish](../projects/apple-apps-finish/README.md), [harness-adapters](../projects/harness-adapters/README.md), [web-catches-up](../projects/web-catches-up/README.md) |
+| [The Mac app](#the-mac-app-mac-spec-v11-designed-2026-11-28) | What of the Mac design is built differently or not reviewed | [apple-apps-finish](../projects/apple-apps-finish/README.md) |
+
 
 ## Security
 
