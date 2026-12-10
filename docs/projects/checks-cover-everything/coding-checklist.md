@@ -1,0 +1,82 @@
+# The checks cover everything: coding checklist
+
+Build tasks for [plan.md](plan.md), design in [README.md](README.md). Authoritative for build state. Tick each item
+with its date and a note on what was done, or why its shape changed.
+
+## Gates
+
+- [ ] G.1 Spec approved by the owner.
+- [ ] G.2 Prototypes: none, because the project changes no screen.
+- [ ] G.3 Plan and checklists approved; every question answered.
+
+## P3: Linux e2e
+
+Pull request: not opened.
+
+- [ ] P3.0 Spike S2 run and recorded in plan.md.
+- [ ] P3.1 `e2e/go/codehost` gives clones the `localhost` remote; `standIns` puts its "elsewhere" host on an address
+      that goes through the proxy; the test allows a new host in the Inbox if asked. Tests: T.8, T.9.
+- [ ] P3.2 gaps.md "End-to-end on Linux" row closed. Tests: T.10.
+
+## P1: Generated code
+
+Pull request: not opened.
+
+- [ ] P1.0 Spike S1 run (its first task: `mise run gen` on Linux, then `git status` on the Swift paths) and recorded.
+- [ ] P1.1 `gen:verify` paths gain `Tokens.gen.swift` and `CoreFFI/gen`, read from one variable. Tests: T.1, T.2.
+- [ ] P1.2 `gen:verify` fails on untracked files under those paths. Tests: T.3.
+- [ ] P1.3 `ci.yml` `proto` job runs on the `rust` lane too. Tests: T.4.
+- [ ] P1.4 `apple.yml` `lint` job runs `mise run //apps/apple:gen` and the same two checks on `Wire/gen`. Tests: T.5.
+- [ ] P1.5 development.md (Generated code) and ci.md (jobs table) updated. Tests: none, because docs.
+
+## P2: Desktop job
+
+Pull request: not opened.
+
+- [ ] P2.1 `desktop` job in `ci.yml` on the `desktop` lane, apt step guarded for hosted runners, in `summary`'s needs.
+      Tests: T.6, T.7.
+- [ ] P2.2 ci.md: the job, and WebKitGTK among the server's packages. Tests: none, because docs.
+
+## P4: Coordinator race
+
+Pull request: not opened.
+
+- [ ] P4.0 Spike S3 run and recorded.
+- [ ] P4.1 Property test and the unskipped test written first and seen failing. Tests: T.11, T.12.
+- [ ] P4.2 `liveOut` sequence numbers, the `ToolCall` claim, the 10 s bound with its warning; the fake host writes its
+      `ToolCall`; `DAEMON_KNOWN_RACES` removed. Tests: T.11 to T.13.
+- [ ] P4.3 gaps.md "Text before a coordinator tool call" row closed. Tests: none, because docs.
+
+## P5: Unit tests
+
+Pull request: not opened.
+
+- [ ] P5.1 `stategit` test; `rename.sh` rewrites the constants. Tests: T.14, T.15.
+- [ ] P5.2 `carry`: the order test, `Import` refusal, batching moved to a pure function with its property test.
+      Tests: T.16.
+- [ ] P5.3 `standby`: copy and takeover decisions as pure functions with table tests. Tests: T.17.
+- [ ] P5.4 `lease`: the two database-free tests moved to `lease_test.go`. Tests: T.18.
+- [ ] P5.5 `xtask`: module map and library name as pure functions with tests. Tests: T.19.
+- [ ] P5.6 testing.md names the types-only exception (`who`). Tests: none, because docs.
+
+## P6: Small pins
+
+Pull request: not opened.
+
+- [ ] P6.1 `apps/apple/mise.toml` `test` runs `tuist test App`, description says why. Tests: T.20.
+- [ ] P6.2 gitleaks pinned in `mise.toml`, version noted here; `snapshot.sh` names `mise install`. Tests: T.21.
+
+## P7: TLC
+
+Pull request: not opened.
+
+- [ ] P7.1 `tools/formal/check.sh` with pinned `tla2tools.jar` and checksum; `mise run formal`; Java pinned. Tests:
+      T.22, T.23.
+- [ ] P7.2 Weekly `formal` job in `ci.yml`, in `summary`'s needs; formal/README.md and ci.md. Tests: T.24.
+
+## Finish
+
+- [ ] F.1 Current-state pages updated: `docs/engineering/ci.md`, `development.md`, `testing.md`, `formal/README.md`,
+      `gaps.md`.
+- [ ] F.2 What is left open is named (H5 stays with apple-apps-finish), and in `gaps.md` where it is a gap.
+- [ ] F.3 Moved to `finished/`, row added.

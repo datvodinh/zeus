@@ -1,0 +1,39 @@
+# Operations and release: test checklist
+
+One test run per item. Authoritative for test state. Commands are in [plan.md](plan.md#test-design).
+
+- [ ] T.1 P1, unit: service text for each OS, and the refusal of a value that breaks the file. Service package tests,
+      `mise run //broker:test`. Result:
+- [ ] T.2 P1, e2e:go: the install script as printed with `INSTALL_SERVICE=none`; run twice leaves one daemon.
+      `TestInstallScriptPairsAComputer`, `TestInstallScriptTwiceLeavesOneDaemon`, `TestWindowsInstallScript` in
+      `e2e/go/fleet`. Result:
+- [ ] T.3 P1, e2e:go: `--service` needs a paired computer. `TestServiceOnlyNeedsAPairedComputer`. Result:
+- [ ] T.4 P1, unit: a healthy trial under a service exits 75; a failed one rolls back. `worker/daemon/update`,
+      `mise run //worker/daemon:test`. Result:
+- [ ] T.5 P1, e2e:go: a supervised daemon updates to one process on the new version. `TestSupervisedDaemonUpdates`.
+      Result:
+- [ ] T.6 P1, manual: on a Mac (logged in) and an Ubuntu server, pair with the printed command; reboot; the computer
+      is back online without a login on Linux and after the login on the Mac; `kill` the daemon and it is back within
+      10 s; one self-update later it is still one process. Result:
+- [ ] T.7 P2, unit: the daemon's list for each case; `Machine.setup` decodes in Go, Rust and TypeScript.
+      `mise run //worker/daemon:test`, `mise run //apps/shared:test`, `mise run //apps/pwa:test`. Result:
+- [ ] T.8 P2, integration and e2e:go: the broker carries the list and clears it. `TestMachineViewCarriesItsSetupList`,
+      `TestFinishSetupReachesTheApps`. Result:
+- [ ] T.9 P2, e2e:web and e2e:apple: the computer's page shows the list. `machines/finish-setup.spec.ts`; `apple.yml`
+      with `only=MachinesTests`. Result:
+- [ ] T.10 P3, release: a test tag publishes both images; `cosign verify` and the SBOM attestation pass. Result:
+- [ ] T.11 P3, the stack: `mise run configure` on a scratch server pulls and verifies the images; an unsigned tag is
+      refused; `build.yaml` in `COMPOSE_FILE` builds from the checkout. Result:
+- [ ] T.12 P4, release: darwin binaries signed and notarized (`codesign -dv`, `spctl`); a Mac self-updates to them and
+      keeps its Screen Recording grant; `go test ./fleet -run Update` in `e2e/go`. Result:
+- [ ] T.13 P5, manual: the DMG opens with no warning on a Mac that never had the app. Result:
+- [ ] T.14 P6, unit, integration and e2e:go: backups through the store; the limit; the move to the bucket.
+      `mise run //broker:test`, `mise run //broker:integration`, `TestBackupsMoveToTheBucket`. Result:
+- [ ] T.15 P7, unit and integration: metrics on their own listener, off by default, no id in a label; Prometheus in
+      the `metrics` profile scrapes it. Result:
+- [ ] T.16 P1, manual: a real Windows 11 worker. Pair with the printed command as a standard user; approve; run a
+      thread; reboot and log in, the computer is back; end the daemon in Task Manager, it is back; one self-update.
+      Record S3 and S4 here too. Result:
+- [ ] T.17 P8, manual: one night's stack backup is in the bucket, encrypted; restored on a scratch computer it gives a
+      broker that starts and lists the projects. Result:
+- [ ] T.18 `mise run check`, `mise run lint`, `mise run structure`, `mise run docs` at the last phase's commit. Result:

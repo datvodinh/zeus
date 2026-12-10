@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-accent="default">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Contract leftovers: new screens</title>
+    <!-- Colors come from the app's own tokens: open this file from the repo, or serve the repo root. -->
+    <link rel="stylesheet" href="../../../../apps/pwa/packages/tokens/tokens.gen.css" />
+    <link rel="stylesheet" href="../../../../apps/pwa/packages/ui/src/styles/theme.css" />
+    <link rel="stylesheet" href="proto.css" />
+  </head>
+  <body>
+    <div class="wrap">
+      <nav>
+        <h1>New screens, waiting for the owner's approval</h1>
+        <button data-s="network" class="on">Settings &gt; Network<small>P3, finding H6</small></button>
+        <button data-s="cred">A credential's page<small>P1, finding H6</small></button>
+        <button data-s="archived">Archived projects<small>P4, finding H3</small></button>
+        <button data-s="delete">Deleting a project<small>P4, finding H3</small></button>
+        <button data-s="pointers">Screens drawn elsewhere<small>Pointers, not redrawn</small></button>
+      </nav>
+      <main>
+        <section id="network" class="on">
+          <h2>Settings &gt; Network</h2>
+          <span class="wait">Waiting for the owner's approval</span>
+          <p class="why">
+            Under Approvals in Settings (Settings behind the avatar on the iPhone and iPad). Every change saves at once.
+          </p>
+          <div class="grp">
+            <h3>Blocked hosts</h3>
+            <div class="cell">ads.example.com<span class="v"><button class="del">Remove</button></span></div>
+            <div class="cell">*.tracker.io<span class="v"><button class="del">Remove</button></span></div>
+            <div class="cell">
+              <input class="field" placeholder="Add a Host: name, address or *.pattern" aria-label="Add a Host" />
+              <button class="btn">Add</button>
+            </div>
+          </div>
+          <p class="note">Cloud metadata and link-local addresses are always blocked.</p>
+          <p class="why">The same field after a refused entry:</p>
+          <div class="grp">
+            <div class="cell">
+              <input class="field" value="ftp://files.acme.com" aria-label="Add a Host" />
+              <button class="btn">Add</button>
+            </div>
+            <div class="cell"><span class="err">ftp://files.acme.com is not a host</span></div>
+          </div>
+          <div class="grp">
+            <div class="cell">
+              <span>
+                Only Listed Hosts
+                <span class="sub">
+                  Agents then reach only the model providers, code hosts and package registries, and the hosts a
+                  schedule names.
+                </span>
+              </span>
+              <span class="v"><span class="toggle" role="switch" aria-checked="false"></span></span>
+            </div>
+          </div>
+          <p class="note">Off by default: agents reach any host but the blocked ones.</p>
+        </section>
+
+        <section id="cred">
+          <h2>A credential's page</h2>
+          <span class="wait">Waiting for the owner's approval</span>
+          <p class="why">The "Ask each time" switch is gone: it no longer asked. The other rows stay as they are.</p>
+          <div class="grp">
+            <h3>STRIPE_KEY</h3>
+            <div class="cell">Value<span class="v">•••• abcd</span></div>
+            <div class="cell">Machines<span class="v">All</span></div>
+            <div class="cell">Agents<span class="v">All</span></div>
+            <div class="cell">Lease Length<span class="v">1 hour</span></div>
+          </div>
+          <div class="grp">
+            <div class="cell"><span class="del">Delete Credential</span></div>
+          </div>
+        </section>
+
+        <section id="archived">
+          <h2>Archived projects</h2>
+          <span class="wait">Waiting for the owner's approval</span>
+          <p class="why">
+            The last row of Projects (iPhone, iPad) and of the sidebar's projects (Mac, web), shown only when there are
+            archived projects:
+          </p>
+          <div class="grp">
+            <div class="cell"><span class="mochi"></span>Billing web<span class="v">10:42</span></div>
+            <div class="cell"><span class="mochi"></span>Storefront<span class="v">Yesterday</span></div>
+            <div class="cell"><span>Archived</span><span class="v count">2</span></div>
+          </div>
+          <p class="why">Archived opens the list, newest first, with the same rows as Projects:</p>
+          <div class="grp">
+            <h3>Archived</h3>
+            <div class="cell">
+              <span class="mochi"></span>
+              <span>Old landing<span class="sub">Coordinator: The redirect is live.</span></span>
+              <span class="v">28 Nov</span>
+            </div>
+            <div class="cell">
+              <span class="mochi"></span>
+              <span>Test project<span class="sub">You: try a hello world</span></span>
+              <span class="v">20 Nov</span>
+            </div>
+          </div>
+          <p class="why">
+            Hold a row (iPhone, iPad), or right-click it or open its menu (Mac, web). Swiping it on the iPhone offers
+            Unarchive.
+          </p>
+          <div class="menu">
+            <div>Unarchive</div>
+            <div class="del">Delete Project…</div>
+          </div>
+        </section>
+
+        <section id="delete">
+          <h2>Deleting a project</h2>
+          <span class="wait">Waiting for the owner's approval</span>
+          <p class="why">From the Archived list only. A sheet on the iPhone and iPad, a dialog on the Mac and web.</p>
+          <div class="sheet">
+            <h3>Delete Test project?</h3>
+            <p>
+              Its chat, threads, files, schedules and memory go, on linux-01 and its standby, and so does its backup.
+              This can't be undone.
+            </p>
+            <p>The repository acme/test-project on GitHub is not touched.</p>
+            <div class="row end"><button class="btn">Cancel</button><button class="btn red">Delete</button></div>
+          </div>
+          <p class="why">
+            When the broker asks for a step-up, the app confirms before it sends again: Face ID with the device key on
+            iPhone, iPad and Mac.
+          </p>
+          <div class="sheet face">Face ID<br />Confirm to delete Test project</div>
+          <p class="why">On the web, the passkey:</p>
+          <div class="sheet face">Use your passkey to confirm<br />zeus.acme.com</div>
+          <p class="why">A refusal, on the line over the buttons:</p>
+          <div class="sheet">
+            <h3>Delete Test project?</h3>
+            <p class="err">Update linux-01 to delete this project</p>
+            <div class="row end"><button class="btn">Cancel</button><button class="btn red">Delete</button></div>
+          </div>
+          <p class="why">Afterwards every app drops the row, its Inbox rows and any open page of it, with the toast:</p>
+          <div class="sheet">Test project was deleted</div>
+        </section>
+
+        <section id="pointers">
+          <h2>Screens drawn elsewhere</h2>
+          <p class="why">These change too, and follow designs that are already approved. They are not redrawn here.</p>
+          <div class="grp">
+            <div class="cell">
+              <span>
+                Steps list (H2)
+                <span class="sub">
+                  The iPhone's thread sheet, Look back with the Live capsule; the Mac and web follow it
+                  (apps/apple/App/Sources/Features/Thread/ThreadLive.swift).
+                </span>
+              </span>
+            </div>
+            <div class="cell">
+              <span>
+                Onboarding's GitHub row (H7)
+                <span class="sub">New Project's GitHub App words, design system component 54.</span>
+              </span>
+            </div>
+            <div class="cell">
+              <span>
+                The Coordinator page (H5)
+                <span class="sub">As built, without the two failover switches.</span>
+              </span>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+    <script>
+      for (const b of document.querySelectorAll("nav button"))
+        b.onclick = () => {
+          for (const x of document.querySelectorAll("nav button, section")) x.classList.remove("on");
+          b.classList.add("on");
+          document.getElementById(b.dataset.s).classList.add("on");
+        };
+    </script>
+  </body>
+</html>

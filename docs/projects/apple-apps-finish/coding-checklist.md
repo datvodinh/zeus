@@ -1,0 +1,101 @@
+# Finish the Apple apps: coding checklist
+
+Build tasks for [plan.md](plan.md), design in [README.md](README.md). Authoritative for build state. Tick each item
+with its date and a note on what was done, or why its shape changed.
+
+## Gates
+
+- [ ] G.1 Spec approved by the owner.
+- [ ] G.2 Prototype `prototype/index.html` approved by the owner, screen by screen: Find in chat, Answer with a number,
+      Drop files on the chat, A found message, Mac Settings, Add Connection and Edit Connection, Machine hardware. The
+      iPad layout, Open in New Window and the Escape order copy the approved Mac board and need no prototype.
+- [ ] G.3 Plan and checklists approved; every question answered (D1 to D4 are).
+
+## Spikes
+
+- [ ] S1 `swift test` in Shared without `CoreFFI.xcframework`. Result goes into plan.md, Spikes.
+- [ ] S2 `typeKey` with modifiers and `performAccessibilityAudit` on the iPad simulator in `apple.yml`.
+- [ ] S3 Xcode Cloud's workflow runs `MacUITests` and keeps their screenshots (read in App Store Connect).
+
+## P1: unit tests and the test task
+
+Pull request: none yet.
+
+- [ ] P1.1 `AppRules` target in `Shared/Package.swift`, Foundation only; `Fmt` moved in from `ClientKit`, re-exported
+      by `ClientKit/Exports.swift`. Tests: T.1.
+- [ ] P1.2 `Route`, `PhoneTab`, `OverviewTab`, the value part of `ChangeTarget` and a `Stacks` value moved into
+      `AppRules`; `Nav` delegates its stack rules and `barHidden` to it. Tests: T.2, T.3, T.5.
+- [ ] P1.3 `AppRulesTests` test target: `FmtTests`, `StacksTests`, `BarHiddenPropertyTests` (a seeded generator, no
+      new dependency). Tests: T.1 to T.3.
+- [ ] P1.4 `apps/apple/mise.toml`: `test` runs `swift test` in `Shared` (after `core` if S1 says so), never
+      `tuist test`. Tests: T.4.
+- [ ] P1.5 `apple.yml`: a `unit` input that runs the task; the iPad step takes `only` when given. Tests: T.4, T.10.
+- [ ] P1.6 Docs: property-tests.md, testing.md, ci.md, apple-runner.md, `apps/AGENTS.md`, `apps/apple/README.md`,
+      gaps.md (Apple unit tests). Tests: T.6.
+
+## P2: the iPad takes the Mac's layout
+
+- [ ] P2.1 `App/Sources/App/Desk/`: the window, pane, sidebar, Machines and palette shared by the Mac and the iPad;
+      Mac-only parts behind `#if os(macOS)`. Tests: T.7, T.11.
+- [ ] P2.2 `Nav.desk` true on the Mac and on an iPad in a regular width; `SignedIn` draws the desk on both.
+      Tests: T.7, T.9.
+- [ ] P2.3 Removed: `SplitRoot`, `Sidebar`, `ProjectRow`, `ProjectIcon`, `ProjectTabs.swift` and its four uses; the
+      Go menu's Command 1 to 4 are Chat, Threads, Files, Schedules. Tests: T.8.
+- [ ] P2.4 The iPad account row opens the Account sheet; search opens the palette. Tests: T.8.
+- [ ] P2.5 `e2e/apple/Tests/Desk/DeskTests.swift`; `WideTests` and `LiveScreenTests` rewritten. Tests: T.7 to T.10.
+- [ ] P2.6 Docs: `03_layout_and_elements.md`, apps.md. Tests: T.6 rerun.
+
+## P3: the Mac's gaps
+
+- [ ] P3.1 Open in New Window in `ThreadMore` while the screen is live (Mac). Tests: T.13.
+- [ ] P3.2 The live frame's state moves into `Nav`; Escape closes the frame before the pane. Tests: T.13, T.15.
+- [ ] P3.3 A message hit opens its chat at the message (`nav.reveal`), with the found-message fill. Tests: T.12, T.14.
+- [ ] P3.4 General and Advanced in the Mac's Settings window. Tests: T.12.
+- [ ] P3.5 Docs: apps.md (The Mac window), gaps.md (The Mac app). Tests: T.16.
+
+## P4: keyboard and drag
+
+- [ ] P4.1 Command F: the find bar in a chat and a thread. Tests: T.17.
+- [ ] P4.2 Number keys answer an open question outside a text field; the numbers shown with a keyboard. Tests: T.18.
+- [ ] P4.3 Up in an empty composer edits your last message. Tests: T.19.
+- [ ] P4.4 Files dropped on a chat or thread attach; attachments and file rows drag out. Tests: T.20.
+- [ ] P4.5 Docs: the keyboard as built (D2: Command N is New Project, Command Shift N a new message) in apps.md and
+      gaps.md; the owner is asked in the pull request to update the Mac spec outside the repo. Tests: T.21.
+
+## P5: sign-ins, workers, Connections and hardware
+
+- [ ] P5.1 `Client.workers` reads `machine.list` again on `computer.updated` while `fleet` is watched (at most once a
+      second). Tests: T.22.
+- [ ] P5.2 Tests for the machine's Signed in group and Open Sign In; `AgentSignInTests` run. Tests: T.23.
+- [ ] P5.3 Add Connection and Edit Connection on the iPhone, iPad and Mac, in new files under
+      `Features/Credentials/`. Tests: T.24, T.25.
+- [ ] P5.4 The Hardware group on a machine's page, in a new file under `Features/Machines/`. Tests: T.26.
+- [ ] P5.5 Docs: gaps.md (contract 17's Apple row, What a worker says of itself, Connections), apps.md. Tests: T.6
+      rerun.
+
+## P6: VoiceOver
+
+- [ ] P6.1 `accessibility_label_for_image` and `accessibility_trait_for_button` in `opt_in_rules`; the comment
+      updated. Tests: T.27.
+- [ ] P6.2 Every finding fixed by hand: labels in plain words, decorative images hidden, tappable views as buttons.
+      Tests: T.27, T.28.
+- [ ] P6.3 `e2e/apple/Tests/Access/AccessibilityTests.swift`. Tests: T.28.
+- [ ] P6.4 Docs: gaps.md (VoiceOver labels closed). Tests: T.6 rerun.
+
+## P7: the Mac's pictures
+
+- [ ] P7.1 `mac_pictures.py`: every board again in light, named `M<board>-light.png`. Tests: T.29.
+- [ ] P7.2 An Add a Machine board. Tests: T.29.
+- [ ] P7.3 `E2E_MENU_BAR_WINDOW=1` (DEBUG) opens the extra's content in a window of the app's own; a board captures it.
+      Tests: T.29.
+- [ ] P7.4 The menu bar icon and the Dock badge in `MacShotsTests` (S3), or M.1. Tests: T.30.
+- [ ] P7.5 Docs: ci.md (The Mac app's pictures), gaps.md (Appearance, Menu bar and Dock, Add a Machine). Tests: T.6
+      rerun.
+
+## Finish
+
+- [ ] F.1 Current-state pages updated: apps.md, `03_layout_and_elements.md`, ci.md, apple-runner.md, testing.md,
+      property-tests.md, `apps/apple/README.md`, `apps/AGENTS.md`.
+- [ ] F.2 What is left open is named, and in `gaps.md` where it is a gap (manual checks M.1 to M.3 if S3 is
+      disproved).
+- [ ] F.3 Moved to `finished/`, row added.

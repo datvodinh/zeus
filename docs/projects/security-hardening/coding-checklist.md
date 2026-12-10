@@ -1,0 +1,56 @@
+# Security hardening: coding checklist
+
+Build tasks for [plan.md](plan.md), design in [README.md](README.md). Authoritative for build state. Tick each item
+with its date and a note on what was done, or why its shape changed.
+
+## Gates
+
+- [ ] G.1 Spec approved by the owner, D4 answered.
+- [ ] G.2 Prototypes: none planned; the pair card gains one line of an existing style (README, design section 2).
+      The owner confirms no prototype is needed, or asks for `prototype/pair-card.html`.
+- [ ] G.3 Plan and checklists approved; every question answered.
+
+## P1: the whole pass
+
+Pull requests: one per task group below, each on `main`.
+
+- [ ] S.1 Spike S1 (Keychain survives a signed self-update) recorded in the plan. Before P1.9.
+- [ ] S.2 Spike S2 (labels from AT-SPI and OCR) recorded. Before P1.10.
+- [ ] S.3 Spike S3 (the app under the desktop CSP) recorded. Before P1.11.
+- [ ] P1.1 Wire: `Machine.fingerprint` (29), `Approval.fingerprint` (25), `RunAssigned` field 5 and `task_token`
+      reserved, the `Approval.action` comment; `mise run gen`; every platform builds. Tests: T.1.
+- [ ] P1.2 `common.MachineFingerprint`; the broker fills both fields; `daemon pair` prints it while it waits. Tests:
+      T.2, T.3.
+- [ ] P1.3 Broker: step-up before a pair card is decided, on `machine.decide approve` and on `editor.open`; refusal
+      `forbidden` / `passkey`; `editor.refused` audited. Tests: T.4, T.5.
+- [ ] P1.4 Web: `stepped` in `@app/client`; the pair card steps up and sends without the undo hold; Machines'
+      Approve and the editor frame use it. Tests: T.6, T.7.
+- [ ] P1.5 Web and Apple show the fingerprint on the pair card, a pending computer and About; Apple's pair card and
+      Approve go through `stepped`. Tests: T.8, T.9.
+- [ ] P1.6 Broker: `-release-key`, the manifest and hashes checked before anything is served or offered; the scripts
+      carry and check the sha256; the download route serves checked files only; D4's rule for an unsigned release;
+      OpenAPI updated. Tests: T.10 to T.13.
+- [ ] P1.7 `auth.OnSignIn`; the host writes `auth.sign_in`, `auth.first_factor`, `auth.refused`, `auth.step_up`,
+      `auth.sign_out`; `-trusted-proxy`. Tests: T.14.
+- [ ] P1.8 With `-bao`: `blob.key.sealed`, `owner-setup-token.sealed` (deleted once an owner exists, in both modes),
+      `ca.key` and `vault.key` deleted after their move; `doctor` warns on an OpenBao volume with no recent backup.
+      Tests: T.15, T.16.
+- [ ] P1.9 Keystore: macOS Keychain through `purego` and Developer ID signing of darwin daemons in the release (per
+      S1), Windows DPAPI, Linux file; the move after `MarkHealthy`; a locked keystore stops the daemon. Tests: T.17
+      to T.19.
+- [ ] P1.10 Sidecar `label_at` and `focused_label`; `intent` on `computer_click` and `computer_key`; the runner
+      classifies for every harness, the hook path included; ACP answers its own computer tools allow; the short-list
+      rule for `cu_action:send`, `buy`, `delete`. Tests: T.20 to T.23.
+- [ ] P1.11 `tauri.conf.json` CSP. Tests: T.24.
+- [ ] P1.12 Docs: `infrastructure/security.md`, `identity.md`, `secrets.md`, `storage.md`, `run-a-broker.md`,
+      `desktops.md`, `agents/approvals.md`, the interaction contract's change log; `gaps.md` rows closed (first
+      download, pairing fingerprint, step-up to approve, keys outside the broker, sign-in audit, desktop CSP, task
+      tokens, computer action classes; the keystore row narrowed to Linux) and opened (web CSP, a hosting daemon's
+      `blob.key`). Tests: T.25.
+
+## Finish
+
+- [ ] F.1 Current-state pages updated: the pages in P1.12.
+- [ ] F.2 What is left open is named, and in `gaps.md` where it is a gap: the relay (D2, team-workspaces), the web
+      CSP, Linux machine keys, non-English labels.
+- [ ] F.3 Moved to `finished/`, row added.

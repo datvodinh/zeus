@@ -1,0 +1,87 @@
+# Finish the Apple apps: test checklist
+
+One test run per item. Authoritative for test state. Commands are in [plan.md](plan.md), Test design. Nothing here
+runs `MacUITests` on the self-hosted Mac.
+
+## P1: unit tests and the test task
+
+- [ ] T.1 P1, swift test: `Fmt` as before. `FmtTests`, `mise run //apps/apple:test`. Result:
+- [ ] T.2 P1, swift test: the stacks' moves. `StacksTests`, same command. Result:
+- [ ] T.3 P1, swift test, property: the bar is hidden exactly while a screen-owning page is on the stack.
+      `BarHiddenPropertyTests`, same command; fails with `ownsScreen` read from the top page only. Result:
+- [ ] T.4 P1, apple.yml: the `unit` input runs the Shared tests and opens nothing.
+      `gh workflow run apple.yml --ref main -f unit=true`. Result:
+- [ ] T.5 P1, e2e/apple: the iPhone's bars settle as before. `TransitionTests`,
+      `gh workflow run apple.yml --ref main -f only=AppUITests/TransitionTests`. Result:
+- [ ] T.6 P1: `gh workflow run apple.yml --ref main -f lint=true`, `mise run docs`, `mise run structure`. Result:
+
+## P2: the iPad takes the Mac's layout
+
+- [ ] T.7 P2, e2e/apple iPad: the Mac's sidebar, chat and pane. `DeskTests.testSidebarChatAndPane`,
+      `gh workflow run apple.yml --ref main -f only=AppUITests/DeskTests -f pad=true`. Result:
+- [ ] T.8 P2, e2e/apple iPad: no project tabs; the places; Settings as the Account sheet.
+      `DeskTests.testNoProjectTabsAndThePlaces`, same command. Result:
+- [ ] T.9 P2, e2e/apple iPad: narrow hides the sidebar. `DeskTests.testNarrowHidesTheSidebar`, same command. Result:
+- [ ] T.10 P2, e2e/apple iPad: `WideTests` and `LiveScreenTests` rewritten for the new layout,
+      `gh workflow run apple.yml --ref main -f only="AppUITests/WideTests AppUITests/LiveScreenTests" -f pad=true`.
+      Result:
+- [ ] T.11 P2: the Mac app compiles. `gh workflow run apple.yml --ref main -f build_only=true`. Result:
+
+## P3: the Mac's gaps
+
+- [ ] T.12 P3, mac_pictures: `Msettings`, `Msettings-general`, `Mfound` reviewed against the prototype.
+      `gh workflow run apple.yml --ref main -f mac_pictures=true`. Result:
+- [ ] T.13 P3, Xcode Cloud: Open in New Window and the Escape order. `MacKeyboardTests.testLiveScreenMenuAndEscape`,
+      or M.3 if S3 is disproved. Result:
+- [ ] T.14 P3, e2e/apple iPad: search opens the message. `DeskTests.testSearchOpensTheMessage`, the T.7 command.
+      Result:
+- [ ] T.15 P3, e2e/apple iPad: Escape closes the frame, then the pane, then nothing. `DeskTests.testEscapeOrder`, the
+      T.7 command. Result:
+- [ ] T.16 P3: `-f build_only=true` and `-f lint=true`. Result:
+
+## P4: keyboard and drag
+
+- [ ] T.17 P4, e2e/apple iPad: Command F. `KeyboardTests.testFindInChat`,
+      `gh workflow run apple.yml --ref main -f only=AppUITests/KeyboardTests -f pad=true`. Result:
+- [ ] T.18 P4, e2e/apple iPad: number keys answer; in the composer they type. `KeyboardTests.testNumberKeysAnswer`,
+      same command. Result:
+- [ ] T.19 P4, e2e/apple iPad: Up edits the last message. `KeyboardTests.testUpEditsTheLastMessage`, same command.
+      Result:
+- [ ] T.20 P4, Xcode Cloud: files in and out. `MacKeyboardTests.testDragInAndOut`, or M.2. Result:
+- [ ] T.21 P4: `-f build_only=true` and `-f lint=true`. Result:
+
+## P5: sign-ins, workers, Connections and hardware
+
+- [ ] T.22 P5, e2e/apple: a sign-in shows while the page is open.
+      `AgentSignInTests.testASignInShowsWhileThePageIsOpen`,
+      `gh workflow run apple.yml --ref main -f only=AppUITests/AgentSignInTests`. Result:
+- [ ] T.23 P5, e2e/apple: the existing `AgentSignInTests` and the Signed in group and Open Sign In tests, same command.
+      Result:
+- [ ] T.24 P5, e2e/apple: Add and Edit Connection. `ConnectionTests`,
+      `gh workflow run apple.yml --ref main -f only=AppUITests/ConnectionTests`. Result:
+- [ ] T.25 P5, e2e/apple: refused connections save nothing. `ConnectionTests.testRefusals`, same command. Result:
+- [ ] T.26 P5, e2e/apple: a machine's Hardware online and offline. `MachineHardwareTests`,
+      `gh workflow run apple.yml --ref main -f only=AppUITests/MachineHardwareTests`. Result:
+
+## P6: VoiceOver
+
+- [ ] T.27 P6: SwiftLint with both accessibility rules on, no finding. `gh workflow run apple.yml --ref main -f lint=true`.
+      Result:
+- [ ] T.28 P6, e2e/apple iPhone and iPad: the accessibility audit. `AccessibilityTests`,
+      `gh workflow run apple.yml --ref main -f only=AppUITests/AccessibilityTests -f pad=true`. Result:
+
+## P7: the Mac's pictures
+
+- [ ] T.29 P7, mac_pictures: every board in dark and light, Add a Machine, the menu bar window, reviewed by the
+      owner. `gh workflow run apple.yml --ref main -f mac_pictures=true`. Result:
+- [ ] T.30 P7, Xcode Cloud: the menu bar icon with and without its dot, the Dock badge. `MacShotsTests`, or M.1. Result:
+
+## Manual checks
+
+Used only where S3 is disproved. A person does them on the owner's Mac with the installed app, never a run.
+
+- [ ] M.1 The menu bar icon gains its dot when a question opens and loses it when answered; the Dock badge shows the
+      needs-you count. Result:
+- [ ] M.2 Files dragged from Finder onto a chat attach; an attachment dragged to Finder arrives as the file. Result:
+- [ ] M.3 Open in New Window in a live thread's menu opens the screen's window; Escape closes the live frame, a second
+      Escape the pane. Result:

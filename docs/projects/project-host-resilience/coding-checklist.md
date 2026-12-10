@@ -1,0 +1,116 @@
+# Project host resilience: coding checklist
+
+Build tasks for [plan.md](plan.md), design in [README.md](README.md). Authoritative for build state. Tick each item
+with its date and a note on what was done, or why its shape changed.
+
+## Gates
+
+- [ ] G.1 Spec approved by the owner.
+- [ ] G.2 Prototype `prototype/coordinator-state.html` approved: the "Moving to mac-studio" status line in the chat and
+      on the Coordinator page, and New Project's refusal when no computer can host. Owed before P4.2 and P8.1's app
+      work.
+- [ ] G.3 Plan and checklists approved; every question answered (D5 is open).
+
+## P1: schema versions
+
+Pull request:
+
+- [ ] P1.1 Broker: the standby pass copies again when the copy's schema differs from the project's computer's and
+      both computers are on one version. Tests: T1.1.
+- [ ] P1.2 Daemon: `copy.take` opens an older copy forward in a scratch schema; a newer one is refused and leaves
+      nothing. Spike S1 first. Tests: T1.2, T1.3, T1.4.
+- [ ] P1.3 Broker: the takeover and the restore no longer skip an older copy; a newer one waits and is logged.
+      Tests: T1.5, T1.6.
+- [ ] P1.4 Docs: `hosts.md` (the standby takes over, the sealed backup), `gaps.md`.
+
+## P2: restart-safe broker state
+
+Pull request:
+
+- [ ] P2.1 Migration `broker_clock`; the away time from `machines.last_seen` and the clock; one minute after start
+      with no takeover. Spike S2 first. Tests: T2.1, T2.2, T2.3, T2.7 (`Hosts.tla`).
+- [ ] P2.2 Migration `shared_kept`, `shared_marks`; the shared log in a new package `homes/kept`, read at start.
+      Tests: T2.4, T2.5.
+- [ ] P2.3 `server.go`: the standby and backup passes run whatever `-records-on-host` says (D3). Tests: T2.6.
+- [ ] P2.4 Docs: `hosts.md`, `run-a-broker.md` (the flag and the passes), `docs/engineering/formal/README.md`
+      (`Hosts.tla`), `gaps.md`.
+
+## P3: held messages and peer messages in the records
+
+Pull request:
+
+- [ ] P3.1 Migration `held_inputs`; `project/threads` holds in it and sends from it. Tests: T3.1, T3.2, T3.3
+      (`Runs.tla` restart).
+- [ ] P3.2 Migration `project_outbox`; `message_project` holds for an away project; the pass and the `ready` event
+      send it; 7-day expiry. Tests: T3.4, T3.5, T3.7.
+- [ ] P3.3 `project/carry`: both tables carried. Tests: T3.6.
+- [ ] P3.4 Docs: `agents/coordinator.md` (peer messages), `agents/threads.md` (held messages), `gaps.md`.
+
+## P4: `moving` and `coord_hello`
+
+Pull request:
+
+- [ ] P4.1 Broker: `moving` laid over the row from move begin to done or abort, sent on `projects`. Tests: T4.1,
+      T4.2.
+- [ ] P4.2 Web, iPhone, Mac: "Moving to mac-studio" in the chat and on the Coordinator page (after G.2). Tests: T4.3,
+      T4.4.
+- [ ] P4.3 `proto/`: `CoordHello` deleted, `reserved 80; reserved "coord_hello";` in `Request`; `mise run gen`.
+      Tests: T4.5.
+- [ ] P4.4 Docs: interaction contract section 20 (state), `hosts.md`, `protocol.md`, `gaps.md`.
+
+## P5: the late records
+
+Pull request:
+
+- [ ] P5.1 Daemon: `project_takes` written by `copy.take`; the report and the changed files built at `copy.aside`.
+      Spike S4 first. Tests: T5.1, T5.2.
+- [ ] P5.2 Tunnel and broker: `late.begin`, `late.piece`, `late.commit`; the receiver makes the thread and the
+      `late.records` wake once; the aside file deleted after commit. Tests: T5.3, T5.4, T5.5.
+- [ ] P5.3 Broker: `late.*` only to daemons of this release or later. Tests: T5.6.
+- [ ] P5.4 Docs: `hosts.md`, `agents/coordinator.md` (the wake kind), `formal/README.md`, `gaps.md`.
+
+## P6: cleanup and removed computers
+
+Pull request:
+
+- [ ] P6.1 Standby and backup passes: orphan copies dropped, orphan backups deleted after 7 days. Tests: T6.1,
+      T6.2.
+- [ ] P6.2 Fleet: removing a computer hands each project to a standby with a copy at once, leaves one with a backup
+      away, clears its asides. Tests: T6.3, T6.4.
+- [ ] P6.3 D5's answer. Parked until D5 is answered. Tests: T6.5.
+- [ ] P6.4 Docs: `hosts.md`, `workers.md`, `gaps.md`.
+
+## P7: workspace removal
+
+Pull request:
+
+- [ ] P7.1 `broker workspace remove` with `-yes`. Tests: T7.1, T7.2, T7.3.
+- [ ] P7.2 Docs: `run-a-broker.md`, `gaps.md`.
+
+## P8: the broker holds no project
+
+Pull requests: one for each broker release.
+
+- [ ] P8.1 `project.create` refused with `no_host` or `away`; apps show it (after G.2). Tests: T8.1, T8.2.
+- [ ] P8.2 The broker refuses to start the drop while its project tables hold a row, and names the projects. Tests:
+      T8.3.
+- [ ] P8.3 Migrations split into the frozen set, `control/` and `records/`; the broker's drop step; the version a
+      copy compares is the records set's. Spike S3 first. Tests: T8.4, T8.5, T8.8.
+- [ ] P8.4 `-records-on-host`, `moves.go`, the moves pass and `Routed.Local` for projects removed; the 31 end-to-end
+      tests rewritten. Tests: T8.6, T8.7.
+- [ ] P8.5 Docs: `hosts.md`, `broker.md`, `run-a-broker.md`, `storage.md`, `structure.md` (migration sets),
+      `gaps.md` (the broker stores no conversation).
+
+## P9: workspaces open on demand
+
+Pull request:
+
+- [ ] P9.1 Open on first reach, close 10 minutes after the last leaves. Tests: T9.1, T9.2, T9.3.
+- [ ] P9.2 Docs: `run-a-broker.md`, `gaps.md`.
+
+## Finish
+
+- [ ] F.1 Current-state pages updated: `docs/product/infrastructure/hosts.md`, `broker.md`, `workers.md`,
+      `run-a-broker.md`, `docs/product/agents/coordinator.md`, `docs/engineering/formal/README.md`.
+- [ ] F.2 What is left open is named, and in `gaps.md` where it is a gap: several brokers (D2), incremental copies.
+- [ ] F.3 Moved to `finished/`, row added.

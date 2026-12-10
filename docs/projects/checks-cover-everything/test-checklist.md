@@ -1,0 +1,38 @@
+# The checks cover everything: test checklist
+
+One test run per item. Authoritative for test state. A check item passes only after it was seen failing on the break
+[plan.md](plan.md) names for it.
+
+- [ ] T.1 P1.1, gen:verify: hand edit of `Tokens.gen.swift` fails it, then a clean tree passes. `mise run gen:verify`.
+      Result:
+- [ ] T.2 P1.1, gen:verify: an unregenerated `ffi` export fails it on `CoreFFI/gen`. `mise run gen:verify`. Result:
+- [ ] T.3 P1.2, gen:verify: an uncommitted generated file fails it. `mise run gen:verify`. Result:
+- [ ] T.4 P1.3, ci.yml: a pull request touching only `apps/shared/` runs the `proto` job. Result:
+- [ ] T.5 P1.4, apple.yml: a stale `.pb.swift` fails `gh workflow run apple.yml --ref` (branch) `-f lint=true`.
+      Result:
+- [ ] T.6 P2.1, ci.yml: a clippy warning in the shell with an `apps/shared/` change fails `desktop` and `summary`.
+      Result:
+- [ ] T.7 P2.1, ci.yml: a docs-only pull request skips `desktop`. Result:
+- [ ] T.8 P3.1, e2e:go: `TestTheAgentSeesAStandIn` passes on Linux with bubblewrap and on the Mac. Result:
+- [ ] T.9 P3.1, e2e:go: `TestCoordinatorMergesIntoIntegration` passes on Linux with bubblewrap and on the Mac.
+      Result:
+- [ ] T.10 P3.2, e2e:go: the `e2e-go` job is green on a pull request that touches `go`. Result:
+- [ ] T.11 P4.1, unit: `TestAHostToolCallReachesTheBrokerAfterTheTextBeforeIt` passes with `-count=200`. Result:
+- [ ] T.12 P4.1, property: `TestEveryTextBeforeAToolCallReachesTheBrokerFirst` fails on the old `settle`, passes on
+      the fix. Result:
+- [ ] T.13 P4.1, unit: `TestAToolCallWithNoEventInTheStreamGoesOnAfterTheBound`; `mise run //worker/daemon:check`.
+      Result:
+- [ ] T.14 P5.1, unit: `stategit` test fails on a changed product name. `mise run //shared:check`. Result:
+- [ ] T.15 P5.1, unit: `rename.test.mjs` case for the constants. `mise run //tools:check`. Result:
+- [ ] T.16 P5.2, unit and property: `carry` tests; swapping two tables fails the order test.
+      `mise run //project:check`. Result:
+- [ ] T.17 P5.3, unit: `standby` decision tables. `mise run //broker:check`. Result:
+- [ ] T.18 P5.4, unit: `lease` tests run without Postgres. `mise run //broker:test`. Result:
+- [ ] T.19 P5.5, unit: `xtask` tests. `mise run //apps/shared:check`. Result:
+- [ ] T.20 P6.1, manual: the task names only `App`; nothing ran `MacUITests`. Result:
+- [ ] T.21 P6.2, manual: `mise which gitleaks` is the pinned version; a planted fake key makes the snapshot refuse.
+      Result:
+- [ ] T.22 P7.1, formal: `mise run formal` passes at the merge commit. Result:
+- [ ] T.23 P7.1, formal: `Fixed = FALSE` in `Runs.cfg`, `Fixed = TRUE` in `Delivery.before.cfg` and a typo in
+      `Subscribe.before.cfg` each fail it, naming the file. Result:
+- [ ] T.24 P7.2, ci.yml: dispatched run on `main` shows the `formal` job green. Result:

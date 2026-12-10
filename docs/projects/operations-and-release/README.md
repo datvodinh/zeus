@@ -1,56 +1,211 @@
 # Operations and release
 
-> Status, 2026-12-10: Designing. Findings written from an audit of the code at `4c9148ea`; design and questions next;
-> nothing built.
-> Scope: install scripts, daemon, deploy/, compose.yaml, release.yml, CI; no contract change; no migration.
+> Status, 2026-12-10: Planned. Spec and plan written; waiting for the owner's approval of both. D1 to D4 answered by
+> the owner; D5 (the stack's backup job) is new and open. The Finish setup prototype is owed. Nothing built.
+> Scope: install scripts (`broker/pkg/fleet`), `worker/daemon` (supervised self-update, Finish setup), the broker
+> (backups in the blob store, metrics), `proto/` (`Machine.setup`), the web and Apple apps (a computer's Finish setup
+> list), `deploy/`, `compose.yaml`, `release.yml`; contract change yes (`Machine.setup`); migration none.
+> Plan: [plan.md](plan.md). State: [coding](coding-checklist.md), [tests](test-checklist.md),
+> [deployment](deployment-checklist.md).
 
 | Doc | What it holds |
 | --- | --- |
 | This README | The design and every decision |
-| `plan.md` | Written at stage 3 |
+| [plan.md](plan.md) | Constraints, spikes, phases, the test design and the release plan |
+| [coding-checklist.md](coding-checklist.md) | Build state |
+| [test-checklist.md](test-checklist.md) | Test state |
+| [deployment-checklist.md](deployment-checklist.md) | Deploy state |
 
 ## Why
 
 A worker is meant to be a place that stays on ([workers](../../product/infrastructure/workers.md)), and the broker
-is meant to run on a server from one stack ([run a broker](../../product/infrastructure/run-a-broker.md)). Today a
-worker stops at the next reboot, nothing signed or notarized is released, and the stack leaves out live screens on a
-server, metrics and backups. These are the [Machines and operations](../../engineering/gaps.md#machines-and-operations)
-gaps that are about running the system, not about what it does.
+runs on a server from one stack ([run a broker](../../product/infrastructure/run-a-broker.md)). Today a worker stops
+at its next reboot, nothing signed or notarized is released, and the stack has no metrics and no backup job. These
+are the [Machines and operations](../../engineering/gaps.md#machines-and-operations) gaps that are about running the
+system, not about what it does.
 
 ## Findings
 
-| # | Finding | Evidence at `4c9148ea` | Effect |
+Evidence at `35f28ca9` unless a row says otherwise. H1 to H9 were first written at `4c9148ea` and re-checked here.
+
+| # | Finding | Evidence | Effect |
 | --- | --- | --- | --- |
-| H1 | The install scripts start `daemon run` with `nohup` or a hidden `Start-Process`; nothing restarts it after a reboot | `broker/pkg/fleet/install.go:55,72` | A worker drops out at its first reboot |
-| H2 | The sandbox sidecar is a flag passed by hand (`-sidecar`); the install scripts do not set it up | `broker/pkg/fleet/install.go` | No computer has desktops unless someone knows the flag |
-| H3 | The broker image and the Apple release are `echo TODO` steps; the daemon's binaries are unsigned and not notarized | `.github/workflows/release.yml:44,101` | No release a person can install without building it |
-| H4 | Sealed project backups are written to `<data>/backups`, never to the bucket | `broker/internal/server/server.go:266` | A broker on S3 still needs its disk kept |
-| H5 | The stack has LiveKit only on loopback, no metrics and no backup job; its images are built from the checkout | `compose.yaml`, `deploy/compose/` | A server broker has no live screens without a LiveKit of its own |
-| H6 | No self-hosted Linux runner is registered and `RUNNER_STATUS_TOKEN` is not set | [ci.md](../../engineering/ci.md#where-a-linux-job-runs) | Every Linux job uses hosted minutes |
-| H7 | `install.ps1` and the Windows download are tested; a real Windows worker is not | [gaps.md](../../engineering/gaps.md#machines-and-operations) | Windows support is a claim |
-| H8 | Moves happen only when a computer goes offline, is revoked or loses a credential; never to a better one that frees up | `project/threads/moves.go:16-80` | A thread stays on a slow computer |
-| H9 | `INSTALL_DIR` in `install.sh`, `BROKER_APPLE_URL`, `BROKER_APNS_URL` and `DAEMON_UPDATE_TRIAL` are read and named in no doc | `install.go:48`, `broker/cmd/broker/main.go:94,103`, `worker/daemon/update/update.go:66` | Operators cannot find them |
+| H1 | The install scripts start `daemon run` with `nohup` or a hidden `Start-Process`; nothing restarts it after a reboot, a logout or a crash | `broker/pkg/fleet/install.go:55,72` | A worker drops out at its first reboot |
+| H2 | The sandbox sidecar is a flag or variable passed by hand (`-sidecar`, `DAEMON_SIDECAR`); the install scripts never set it | `worker/daemon/cmd/daemon/main.go:82`, `broker/pkg/fleet/install.go:54-55` | No computer has desktops unless someone knows the flag |
+| H3 | The broker image and the Apple release are `echo TODO` steps; GoReleaser builds the daemon unsigned and not notarized | `.github/workflows/release.yml:44,101`, `worker/daemon/.goreleaser.yaml:3` | No release a person can install without building it |
+| H4 | Sealed project backups are written to `<data>/backups` with plain file calls, never through the blob store | `broker/internal/server/server.go:266`, `broker/internal/worker/backup/backup.go:241-274`, `restore.go:33,85` | A broker on S3 still needs its disk kept |
+| H5 | The stack's LiveKit is the `livekit` profile in dev mode on loopback; there is no metrics listener and no backup service; the broker and web images are built from the checkout | `deploy/compose/livekit.yaml:1-10`, `compose.yaml:18-23`, `deploy/compose/web.yaml:6-9` | A server broker cannot be watched or restored without work of its own |
+| H6 | No self-hosted Linux runner is registered and `RUNNER_STATUS_TOKEN` is not set; `ci.yml` falls back to hosted runners | `.github/workflows/ci.yml:79-90`, [ci.md](../../engineering/ci.md#where-a-linux-job-runs) | Every Linux job uses hosted minutes |
+| H7 | `install.ps1` and the Windows download are tested; a real Windows worker is not | `e2e/go/fleet/windows_install_test.go:21-24`, [gaps.md](../../engineering/gaps.md#machines-and-operations) | Windows support is a claim |
+| H8 | Runs move only when a computer has been away for `-move-after`, is revoked, or loses a credential; never to a better one that frees up. (Corrected: the old evidence, `project/threads/moves.go:16-80`, is `Restart`, not the trigger) | `broker/internal/gateway/daemon.go:157-163` | Dropped from the design (D3) |
+| H9 | `INSTALL_DIR` is in no doc. `DAEMON_UPDATE_TRIAL` is in no doc but is not a setting: the updater sets it on the trial process and the trial reads it. (Corrected: `BROKER_APPLE_URL` and `BROKER_APNS_URL` are documented) | `broker/pkg/fleet/install.go:48`, `worker/daemon/update/update.go:275,315`, `docs/product/infrastructure/run-a-broker.md:93-94` | Operators cannot find `INSTALL_DIR`; someone may set the trial variable by hand |
+| H10 | Self-update starts the new binary as a child in its own process group and the old process exits once it is healthy | `worker/daemon/update/update.go:263-301`, `worker/daemon/harness/procgroup/procgroup_unix.go:11-13`, `worker/daemon/cmd/daemon/main.go:134` | Under a service manager the healthy child is either killed with the old one (systemd stops the whole cgroup) or lives beside a second copy the manager starts (launchd, a guess). A service needs its own update path |
+| H11 | `install.sh` replaces the binary and starts another `daemon run` without stopping one that runs; `install.ps1` stops it by path first | `broker/pkg/fleet/install.go:51-55` and `:66` | Running the script again on Linux or macOS leaves two daemons |
+| H12 | The started daemon inherits the shell's `PATH`; a LaunchAgent or a `systemd --user` unit gets a short system `PATH` (a guess for both, checked in S2 and S5) | `broker/pkg/fleet/install.go:55`; the harness binaries are found with `exec.LookPath` in `worker/daemon/daemon.go:161` | Under a service a computer would lose its harness CLIs (`claude` in `~/.local/bin` or Homebrew) |
+| H13 | A computer reports what it has (harnesses, screens, sandbox) but no list of what is missing; the contract already promises a Finish setup list in Machines | `proto/protocol/v1/common.proto:161-191`, `worker/daemon/daemon.go:145-173`, `docs/product/interaction-contract.md:152` | Nothing can show what to finish |
+| H14 | The blob store already moves files from disk to a bucket at first start and names blobs with `^[A-Za-z0-9_.-]{1,128}$` | `project/blob/s3.go:96-114`, `project/blob/blob.go:27` | Backups can reuse it, with the same move |
+| H15 | The Go code serves no metrics: no Prometheus handler, no `expvar` | a search of `broker`, `project`, `shared`, `worker` for `prometheus`, `/metrics` and `expvar` finds none | The operator sees only the health check (`compose.yaml:70-75`) |
+| H16 | App Store Connect API keys are already repository secrets for the TestFlight fallback | `.github/workflows/testflight.yml:32-33,68-79` | Notarization can use the same key; only a Developer ID certificate is new |
 
 ## What stays
 
-One stack whose `.env` decides what it runs; GoReleaser into R2 for the daemon; Xcode Cloud for TestFlight; the
-self-update from a signed manifest.
+- One stack whose `.env` decides what it runs; nothing here is split by environment.
+- The install needs no root and no admin. The daemon runs as the person who ran the command.
+- GoReleaser builds the daemon into R2 and the GitHub release; the release key signs the manifest offline; the daemon
+  pins that key at install and checks every update against it.
+- Xcode Cloud uploads the iPhone app to TestFlight. `testflight.yml` stays the fallback.
+- The backup key and how a sealed project backup is made and restored (`broker/internal/worker/backup`).
+- Moves: only when a computer is away, revoked or loses a credential (D3).
+- LiveKit in the stack as it is (D2); the sidecar's install (D1).
 
 ## Design
 
-To write at stage 2: a LaunchAgent, a `systemd --user` unit with linger and a logon task from the install scripts, with
-a "Finish setup" list (H1, H2); the broker image with ko, cosign and an SBOM, and a notarized Mac build (H3); backups
-through the same blob store as files (H4).
+### 1. The daemon as a user service (H1, H10, H11, H12; D4)
+
+The install scripts write a user service and start it. Nothing needs root or admin.
+
+| OS | What the script writes | How it starts | Runs while nobody is logged in |
+| --- | --- | --- | --- |
+| macOS | `~/Library/LaunchAgents/<label>.plist`: `daemon run`, `KeepAlive` true, `RunAtLoad` true, log in `~/Library/Logs/daemon.log` | `launchctl bootout` the old one, then `launchctl bootstrap gui/$UID` | No: a LaunchAgent needs a login. Finish setup asks for automatic login (admin, once) |
+| Linux | `~/.config/systemd/user/daemon.service`: `Restart=always`, `RestartSec=5`, log in the journal | `systemctl --user daemon-reload`, `enable --now`; then `loginctl enable-linger "$USER"` | Yes, with linger. If `enable-linger` is refused, Finish setup gives the one `sudo` command |
+| Windows | A scheduled task for the current user: at logon, restart on failure, no time limit (the default stops a task after 3 days), one instance | `Register-ScheduledTask`, then `Start-ScheduledTask` | No: a logon task needs a logon. Finish setup asks for automatic logon (admin, once) |
+
+- **Names.** The files and the task use the neutral names the scripts already use (`daemon`); the launchd label is a
+  neutral reverse-DNS name that `tools/rename` rewrites with the rest.
+- **Environment.** The unit carries the `PATH` of the shell that ran the script, so the harness CLIs it found are
+  found again, and `DAEMON_SERVICE` (`launchd`, `systemd` or `task`). Variables the agent-sandboxes project decides
+  for the sidecar (D1) go in the same place when it ships.
+- **One daemon.** Before it starts the service, `install.sh` stops a `daemon run` of the same binary path, as
+  `install.ps1` already does, and stops the service if one was there.
+- **No service manager.** Where none is reachable (a container, Linux with no user systemd, `INSTALL_SERVICE=none`),
+  the script starts the daemon as today and Finish setup says it will not come back after a reboot.
+- **Already paired.** `sh -s -- --service` (and `$env:INSTALL_SERVICE_ONLY=1` on Windows) writes and starts the
+  service on a computer that is already paired, with no setup code. Finish setup shows that command to a computer
+  installed before this change.
+- **Self-update under a service.** With `DAEMON_SERVICE` set, the trial runs as today. When the new version is
+  healthy, the old process stops the trial and exits with code 75; the manager starts the binary at the same path,
+  which is now the new one. The manager owns the only daemon process at every moment; the price is one reconnect.
+  Without `DAEMON_SERVICE` the update works as today. The update still waits for no runs to be going.
+- **Removal.** Unpairing does not remove the service; `workers.md` names the files and commands to remove it by hand.
+
+```mermaid
+sequenceDiagram
+  participant M as Service manager
+  participant O as daemon (old)
+  participant N as daemon (trial)
+  O->>N: start trial (DAEMON_UPDATE_TRIAL)
+  N-->>O: healthy (update-healthy file)
+  O->>N: stop
+  O->>M: exit 75
+  M->>M: start the binary at the same path (the new version)
+```
+
+### 2. Finish setup (H13; D4)
+
+The daemon works out what is missing at start and again each hour, and sends it with its facts. The list is
+`Machine.setup`: each item a key, a sentence, and the command that fixes it when there is one. The broker keeps the
+last list in memory beside the load and passes it on; no migration. The install script prints the same list at the
+end (`daemon setup`).
+
+| Key | When | What it says |
+| --- | --- | --- |
+| `service` | `DAEMON_SERVICE` is unset | It will not come back after a reboot; the `--service` command |
+| `linger` | Linux, linger off | It stops when you log out; `sudo loginctl enable-linger <user>` |
+| `autologin` | macOS or Windows, automatic login off | It waits for a login after a reboot; how to turn on automatic login |
+| `harness` | No host harness CLI on the unit's `PATH` | Which CLI to install for a coordinator |
+| `sidecar` | Decided by agent-sandboxes (D1) | Not built here |
+
+The web and Apple apps show the list on the computer's page, under its name, until it is empty. The screen is drawn
+first in `prototype/finish-setup.html` (owed; G.2). An Inbox row for it, which the contract names, is not in this
+project.
+
+### 3. Released images (H3, H5)
+
+- The broker release (`server` component) builds the broker with ko on `gcr.io/distroless/static-debian12:nonroot`
+  (the base the Dockerfile uses) for `linux/amd64` and `linux/arm64`, pushes it to GHCR as `broker:<version>`, signs it
+  with cosign keyless (GitHub OIDC) and attaches an SPDX SBOM as a signed attestation. The web image is built from
+  `deploy/docker/web.Dockerfile`, pushed as `web:<version>`, signed the same way. One version for both, as
+  `deploy/compose/web.yaml:6` already assumes.
+- `compose.yaml` names the GHCR images at `BROKER_VERSION`. The `build:` sections move to
+  `deploy/compose/build.yaml`, which `.env` adds through `COMPOSE_FILE` to build from the checkout instead.
+  `mise run configure` writes the newest release into `BROKER_VERSION` and checks each image's signature with cosign
+  before it starts the stack; `doctor` checks it again.
+
+### 4. Signed daemon binaries (H3)
+
+- **macOS: signed with a Developer ID and notarized.** GoReleaser signs and notarizes the two darwin binaries from
+  Linux (its quill support) before `checksums.txt`, so the offline `release sign` covers the signed bytes. A bare
+  binary cannot be stapled; Gatekeeper fetches the ticket online. Why: a stable signing identity keeps the Screen
+  Recording and Accessibility grants across self-updates, which an ad hoc signature changes every build (a guess,
+  checked in S1). The certificate and the App Store Connect key come from repository secrets only.
+- **Windows: not signed in this project.** `Invoke-WebRequest` saves the file without the mark of the web, so
+  SmartScreen should not ask (a guess, S4); an Authenticode certificate costs money each year. If S4 shows Defender
+  or SmartScreen blocking the daemon, signing becomes a question for the owner.
+- **Linux:** unchanged. The signed manifest covers it.
+
+### 5. The Mac app as a notarized DMG (H3, H16)
+
+The `apple` job of `release.yml` on the self-hosted Mac: `tuist generate`, archive the Mac app signed with the
+Developer ID Application certificate (imported into a temporary keychain that the job deletes), notarize with
+`notarytool` and the App Store Connect key already in secrets, staple, wrap in a DMG, sign, notarize and staple the
+DMG, and upload it to the `apple` GitHub release. Nothing takes the Mac's screen. Xcode Cloud keeps TestFlight; the
+TODO's fastlane step goes.
+
+### 6. Sealed backups in the blob store (H4, H14)
+
+`backup.Service` takes the broker's `blob.Store` in place of a folder. A project's backup is put as `backup-<project>`
+under that project, so it lands on disk or in the bucket as every other blob does, sealed by `blob.key` over the
+backup key's own seal. Restore, the download route and turning backups off read and delete through the store. On the
+first start, each file in `<data>/backups/` is put into the store and then removed, as blobs move to a bucket today.
+
+### 7. Metrics (H15)
+
+The broker serves Prometheus metrics on a listener of its own, `-metrics` (`BROKER_METRICS_ADDR`), off unless set,
+never on the public address. The stack sets it inside its network and publishes it on `127.0.0.1:${METRICS_PORT}`;
+the `metrics` profile adds one Prometheus on loopback that scrapes it.
+
+- What: Go runtime and process; computers online; runs going; app sockets open; HTTP requests by route group and
+  status; daemon hellos refused; OpenBao and bucket calls by result and their time; scheduler lag; the age of the
+  newest sealed backup and backups that failed.
+- No label holds a workspace, project, computer or person, so nothing private leaves and the series stay few.
+- Choice and confidence: Prometheus text through `prometheus/client_golang`, 75%. Every common collector reads it
+  (Prometheus, Grafana Alloy, Datadog, an OpenTelemetry collector), and it needs no push target. It changes if the
+  owner wants OpenTelemetry push for traces too.
+
+### 8. The stack's backup job (H5; D5)
+
+A `backup` profile adds a service that, on a schedule, writes a Postgres dump and an OpenBao raft snapshot, encrypts
+both to an age public key from `.env` (the private key stays offline, like the release key), and puts them in the
+stack's bucket under `stack-backups/`. It keeps the data folder's keys (`blob.key`, `ca.pem`) out: a backup holding
+the key beside what it opens protects nothing, so `doctor` reminds the operator to keep one copy of those apart. What
+it keeps and for how long is D5.
+
+### 9. The owner's steps and docs (H6, H7, H9)
+
+- Register the self-hosted Linux runner and set `RUNNER_STATUS_TOKEN` (deployment checklist R.9).
+- Pair a real Windows computer, see it survive a reboot, run a thread, update (test checklist T.16).
+- Document `INSTALL_DIR`, `INSTALL_SERVICE` and `--service` in onboarding; `DAEMON_UPDATE_TRIAL` in updates.md as set
+  by the updater only; `BROKER_METRICS_ADDR` in run-a-broker.md.
+- Remove the "Moves to a better machine" row from `gaps.md` and "moving when a better one frees up is not built" from
+  `interaction-contract.md` (D3).
 
 ## Questions
 
 | # | Question | Options | Recommendation | Confidence and basis | Answer | Answered by, date |
 | --- | --- | --- | --- | --- | --- | --- |
-| D1 | Should the install set up the sidecar wherever Docker or Podman exists (H2) | Yes; ask in Finish setup | Decide with [agent-sandboxes](../agent-sandboxes/README.md) D4 | 60%: that project already designs desktops by default | | |
-| D2 | LiveKit on a server (H5): in the stack or the operator's own | In the stack with TURN; the operator's own | Wait for [remote-desktop](../remote-desktop/README.md), which replaces LiveKit for screens | 70%: that project removes the need | | |
-| D3 | Moves to a better computer (H8) | Build; drop from the design | Drop until placement has pins ([persistent-agents](../persistent-agents/README.md)) | 55%: a move costs a checkpoint and a restart | | |
+| D1 | Should the install set up the sidecar wherever Docker or Podman exists (H2) | Yes; ask in Finish setup | Decide with [agent-sandboxes](../agent-sandboxes/README.md) D4 | 60%: that project already designs desktops by default | Defer to agent-sandboxes; this project installs whatever it decides, nothing more now | The owner, 2026-12-10 |
+| D2 | LiveKit on a server (H5): in the stack or the operator's own | In the stack with TURN; the operator's own | Wait for [remote-desktop](../remote-desktop/README.md), which replaces LiveKit for screens | 70%: that project removes the need | Wait for remote-desktop; not built here | The owner, 2026-12-10 |
+| D3 | Moves to a better computer (H8) | Build; drop from the design | Drop until placement has pins ([persistent-agents](../persistent-agents/README.md)) | 55%: a move costs a checkpoint and a restart | Dropped; revisit with pins in persistent-agents. The design line and the gaps row go when this ships | The owner, 2026-12-10 |
+| D4 | How does the daemon survive reboots (H1) | User services; system services with admin; leave it | User services written by the install scripts: LaunchAgent, `systemd --user` with linger, a logon scheduled task; no root or admin; a Finish setup list of what is missing | 80%: the contract's install without admin (`interaction-contract.md:152`) | User services as recommended, plus Finish setup | The owner, 2026-12-10 |
+| D5 | What the stack's backup job keeps, where, and for how long (design 8) | Postgres and OpenBao, encrypted with age, to the bucket; the same on disk in `volumes/backups` only; no job, a documented command | To the bucket, encrypted with age, daily at 03:00 server time, the last 14 kept, all three settable in `.env` | 65%: the bucket is what survives losing the server; 14 days is a common default, not measured | | |
 
 ## Out of scope
 
-The CI checks themselves ([checks-cover-everything](../checks-cover-everything/README.md)), a project's records and
-standby ([project-host-resilience](../project-host-resilience/README.md)).
+- The CI checks themselves ([checks-cover-everything](../checks-cover-everything/README.md)); a project's records and
+  standby ([project-host-resilience](../project-host-resilience/README.md)).
+- The sidecar at install (D1, agent-sandboxes); live screens on a server (D2, remote-desktop); moves to a better
+  computer (D3).
+- Authenticode for Windows unless S4 shows it is needed; signed Linux packages.
+- Running while logged out on macOS or Windows without automatic login; an uninstall command; an Inbox row for
+  Finish setup.
+- Daemon metrics, dashboards and alerts; a second broker.

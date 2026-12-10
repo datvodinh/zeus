@@ -200,7 +200,7 @@ removed on 2026-12-06.
 | --- | --- | --- | --- |
 | Read mark per person | `project.read` moves your own mark; every device follows | One read mark per project, shared by the workspace's members (one person today), so `unread` on the `projects` stream is the same for everyone | `project/projects/rows.go` |
 | Removed rows | `project.removed {id}` when a project is deleted | Projects can't be deleted yet, so nothing sends it | `broker/` |
-| Rows in the apps | The iPhone's Projects tab is the chat list with the Mochi avatars (design system v1.8) | Built on the iPhone (rows, swipe and hold for Pin, Mute, Archive, read marks, Mascot picker) and the Mac sidebar (Pin, Mute, Archive). No place lists archived projects yet; the web's rows pin, mute and archive by right-click or hold, but have no Mascot picker | `apps/apple`, `apps/pwa/app` |
+| Rows in the apps | The iPhone's Projects tab is the chat list with the Mochi avatars (design system v1.8) | Built on the iPhone (rows, swipe and hold for Pin, Mute, Archive, read marks) and the Mac sidebar (Pin, Mute, Archive); the Apple apps pick the Mascot in Project Settings. No place lists archived projects yet; the web's rows pin, mute and archive by right-click or hold, and the web has no Mascot picker | `apps/apple`, `apps/pwa/app` |
 | Question notifications | "Billing web · Fix currency asks", the question as the body, the options as actions, then Open | The push names the project and thread, never the question, with no actions | `broker/internal/server/devices.go`, `apps/apple` |
 
 ## Git in the chat (contract 21, 2026-11-30)
@@ -232,7 +232,7 @@ The web app draws the Mac app's window at 700 px and wider ([apps.md](../product
 | Gap | The Mac | The web |
 | --- | --- | --- |
 | Window chrome | The system's title bar and traffic lights, Liquid Glass | No title bar of its own (the browser's); glass is a translucent fill with a blur |
-| Project rows | Right-click and hold menus: Pin, Mute, Archive, Mascot | Pin, Mute and Archive; no Mascot |
+| Project rows | Right-click and hold menus: Pin, Mute, Archive; the Mascot in Project Settings, as on Apple | Pin, Mute and Archive; no Mascot picker |
 | The Overview's plus | Pushes an empty thread page | Only Schedules has a plus |
 | Picture in picture | A tile when you leave a thread with its screen open | None: the screen closes with the thread |
 | Text size | The app's Text size setting scales the chat | The browser's zoom only |

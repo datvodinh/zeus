@@ -1,0 +1,85 @@
+# Operations and release: coding checklist
+
+Build tasks for [plan.md](plan.md), design in [README.md](README.md). Authoritative for build state. Tick each item
+with its date and a note on what was done, or why its shape changed.
+
+## Gates
+
+- [ ] G.1 Spec approved by the owner.
+- [ ] G.2 Prototype `prototype/finish-setup.html` (a computer's Finish setup list, web and Apple) drawn and approved
+      by the owner. Not drawn yet; P2's app work waits for it.
+- [ ] G.3 Plan and checklists approved; every question answered (D5 is open).
+
+## P1: the daemon as a user service
+
+- [ ] P1.1 Spikes S2, S3, S5 run and recorded in the plan; the design corrected where they disprove it.
+- [ ] P1.2 Service text in a new package beside `broker/pkg/fleet`: LaunchAgent plist, `systemd --user` unit, logon
+      task; values checked before they are written. Tests: T.1.
+- [ ] P1.3 `install.sh`: stop a running daemon of the same path; write and start the service; `loginctl
+      enable-linger`; `INSTALL_SERVICE=none`; `--service` for a paired computer; fall back to today's start. Tests: T.2, T.3.
+- [ ] P1.4 `install.ps1`: register and start the logon task (restart on failure, no time limit, one instance);
+      `INSTALL_SERVICE_ONLY`. Tests: T.2, T.16.
+- [ ] P1.5 Daemon: with `DAEMON_SERVICE` set, a healthy trial is stopped and the daemon exits 75. Tests: T.4, T.5.
+- [ ] P1.6 Docs: `workers.md`, `onboarding.md` (`INSTALL_DIR`, `INSTALL_SERVICE`, `--service`, removal),
+      `updates.md` (`DAEMON_UPDATE_TRIAL`, exit 75); `gaps.md` "Daemon as a service"; the D3 lines removed from
+      `gaps.md` and `interaction-contract.md`. Tests: none, docs; `mise run docs` passes.
+
+## P2: Finish setup
+
+- [ ] P2.1 `proto/`: `Machine.setup` (`SetupItem`: key, text, command); `mise run gen`. Tests: T.7.
+- [ ] P2.2 Daemon: the list at start and hourly; `daemon setup` prints it; the install scripts call it last. Tests: T.7.
+- [ ] P2.3 Broker: the last list per computer in memory, on `Machine`. Tests: T.7, T.8.
+- [ ] P2.4 Web: the list on the computer's page, as the prototype. Tests: T.9.
+- [ ] P2.5 Apple: the same on iPhone and Mac. Tests: T.9.
+- [ ] P2.6 Docs: `interaction-contract.md` line on Finish setup marked built; `apps.md`; `gaps.md`.
+
+## P3: released images
+
+- [ ] P3.1 Spike S6 recorded; release-please config so a web change releases the `server` component.
+- [ ] P3.2 `release.yml` `server` job: ko build and push, the web image, cosign keyless sign, SBOM attestation
+      (`id-token: write`, `packages: write`). Tests: T.10.
+- [ ] P3.3 `compose.yaml` and `deploy/compose/web.yaml` on GHCR images; `deploy/compose/build.yaml`; `.env.example`.
+      Tests: T.11.
+- [ ] P3.4 `configure.sh` and `doctor.sh` verify signatures; cosign pinned in mise. Tests: T.11.
+- [ ] P3.5 Docs: `run-a-broker.md` (the stack), `gaps.md` "Release images and installers", "Production stack".
+
+## P4: signed daemon binaries
+
+- [ ] P4.1 Spikes S1, S4 recorded.
+- [ ] P4.2 `.goreleaser.yaml`: darwin signing and notarization from secrets; `release.yml` passes them to that step
+      only. Tests: T.12.
+- [ ] P4.3 Docs: `updates.md`, `worker/AGENTS.md`.
+
+## P5: the Mac app DMG
+
+- [ ] P5.1 `release.yml` `apple` job: archive, Developer ID sign in a temporary keychain, notarize, staple, DMG,
+      upload; the TestFlight part of the TODO removed. Tests: T.13.
+- [ ] P5.2 Docs: `apps.md` (how to install the Mac app), `ci.md`, `gaps.md`.
+
+## P6: backups in the blob store
+
+- [ ] P6.1 `broker/internal/worker/backup` on `blob.Store`: put, restore, download, drop. Tests: T.14.
+- [ ] P6.2 The move of `<data>/backups/` into the store at first start. Tests: T.14.
+- [ ] P6.3 Docs: `run-a-broker.md` (S3 section, the volume comment in `compose.yaml`), `hosts.md`, `gaps.md` "Object
+      storage".
+
+## P7: metrics
+
+- [ ] P7.1 `-metrics` and `BROKER_METRICS_ADDR`; the series in the design; `prometheus/client_golang`. Tests: T.15.
+- [ ] P7.2 The stack: the listener inside the network, `METRICS_PORT`, the `metrics` profile with Prometheus. Tests: T.15.
+- [ ] P7.3 Docs: `run-a-broker.md` (flag table, the stack), `gaps.md`.
+
+## P8: the stack's backup job
+
+- [ ] P8.1 Waits for D5. The `backup` profile, its script and settings in `.env.example`; `doctor` reminds to keep the
+      keys apart. Tests: T.17.
+- [ ] P8.2 Docs: `run-a-broker.md` (backup and restore), `gaps.md` "Production stack".
+
+## Finish
+
+- [ ] F.1 Current-state pages updated: `docs/product/infrastructure/workers.md`, `onboarding.md`, `updates.md`,
+      `run-a-broker.md`, `hosts.md`, `docs/product/apps.md`, `docs/product/interaction-contract.md`,
+      `docs/engineering/ci.md`.
+- [ ] F.2 What is left open is named, and in `gaps.md` where it is a gap (running while logged out without automatic
+      login; Windows signing if S4 needs it).
+- [ ] F.3 Moved to `finished/`, row added.

@@ -1,59 +1,213 @@
 # Finish the Apple apps
 
-> Status, 2026-12-10: Designing. Findings written from an audit of the code at `4c9148ea`; design and questions next;
-> nothing built.
-> Scope: `apps/apple`, `e2e/apple`; no contract change expected; no migration.
+> Status, 2026-12-10: Planned. Findings checked again at `35f28ca9`; the owner answered D1 to D3 and named the
+> scope; the design and the plan are written; seven screens wait for the owner in `prototype/`; nothing built.
+> Gates: G.1 spec, G.2 prototype and G.3 plan are not yet approved.
+> Scope: `apps/apple`, `e2e/apple`, `.github/workflows/apple.yml`; no contract change; no migration.
+> Plan: [plan.md](plan.md). State: [coding](coding-checklist.md), [tests](test-checklist.md),
+> [deployment](deployment-checklist.md).
 
 | Doc | What it holds |
 | --- | --- |
 | This README | The design and every decision |
-| `plan.md` | Written at stage 3 |
+| [plan.md](plan.md) | Constraints, spikes, phases, the test design, the release plan |
+| [coding-checklist.md](coding-checklist.md) | Build state and the gates |
+| [test-checklist.md](test-checklist.md) | Test state |
+| [deployment-checklist.md](deployment-checklist.md) | Deploy state |
+| [prototype/index.html](prototype/index.html) | The screens with no approved board, waiting for the owner |
 
 ## Why
 
-The iPhone is the most finished app; the Mac and the iPad were built from it and still differ from their designs in
+The iPhone is the most finished app. The Mac and the iPad were built from it and still differ from their designs in
 ways [gaps.md](../../engineering/gaps.md#the-mac-app-mac-spec-v11-designed-2026-11-28) lists, and the iPad's layout is
-not described anywhere. Accessibility is unchecked and the Apple project has no unit tests. This project closes the
-Apple apps' own rows.
+its own. Accessibility is unchecked and the Apple project has no unit tests. This project closes the Apple apps' own
+rows.
 
 ## Findings
 
-| # | Finding | Evidence at `4c9148ea` | Effect |
-| --- | --- | --- | --- |
-| H1 | The iPad sidebar has no Schedules row, uses `ProjectRow` icons, and a project is a Chat, Threads, Schedules, Library segmented page, not the chat with an Overview pane | `apps/apple/App/Sources/App/Root.swift:279-286`, `ProjectTabs.swift:5-12` | The docs give the Mac and the iPad one sidebar (`03_layout_and_elements.md:8`) |
-| H2 | Keyboard: Command N is New Project, not a new thread; no Command F, no number keys to answer, no Up to edit, no file drag in or out | `apps/apple/App/Sources/App/App.swift:120-137` | The Mac spec's keyboard is half built |
-| H3 | The live screen has no Open in New Window; Escape closes the pane first | `Features/Thread/ThreadMore.swift`, `App/Mac/MacRoot.swift:87` | |
-| H4 | A message found by search opens its chat, not scrolled to it | `App/Mac/MacPaletteHits.swift:54` | |
-| H5 | Settings on the Mac has no General or Advanced | `Features/Settings/SettingsScreens.swift:186-202` | Settings the iPhone has are out of reach on the Mac |
-| H6 | The Mac's pictures are taken in dark only; the menu bar, Dock badge and Add a Machine are not seen in a picture | `e2e/apple/mac_pictures.py` | Light mode and three surfaces are unreviewed |
-| H7 | SwiftLint's two accessibility rules are off with 109 findings | `apps/apple/.swiftlint.yml:53-54` | VoiceOver labels unchecked |
-| H8 | No unit test target: only the UI test targets | `apps/apple/Project.swift:151,161` | A rule like `Nav.barHidden` cannot get a property test |
-| H9 | The sign-in screens were type-checked from a scratch build and never built with Xcode or run in `e2e/apple`; `Client.workers` does not update live | gaps.md, contract 17 | |
-| H10 | No place lists archived projects | `Features/Projects/ProjectsScreen.swift:136-175`, `App/Mac/MacSidebar.swift:159-168` | Archive is one way |
-| H11 | Connections can be read but not added or edited; a machine's page shows sign-ins but not processor, memory or disk | gaps.md, The web app's navigation | |
-| H12 | `mise run //apps/apple:test` runs `tuist test` over every scheme, MacUITests included, which must never run on the self-hosted Mac | `apps/apple/mise.toml`, `Project.swift:159` | A task that takes the owner's mouse and keyboard |
+Checked at `35f28ca9`. No commit after the audit (`4c9148ea`) touched `apps/apple` or `e2e/apple`
+(`git log 4c9148ea..HEAD -- apps/apple e2e/apple` is empty), so the line numbers hold; three findings are corrected
+below the table.
 
-Closed and to be removed from gaps.md: touch control on the iPhone (`Features/Desktops/ControlSurface.swift`,
-`KeyBar.swift`, `ControlScreen.swift:86-92`) and the Mac's right-click menu (`Feed/Actions/MessageMenu.swift`).
+| # | Finding | Evidence at `35f28ca9` | Effect |
+| --- | --- | --- | --- |
+| H1 | The iPad sidebar is New Project, Search, Inbox, Machines, Agents, Credentials, then the projects as icon rows under a Projects header; no Schedules row. A project is one page with a Chat, Threads, Schedules, Library segmented control, not the chat with the Overview pane | `apps/apple/App/Sources/App/Root.swift:226-304` (`SplitRoot`, `Sidebar`), `:347-366` (`ProjectRow`); `App/ProjectTabs.swift:5-58`, applied in `ChatScreen.swift:105`, `ThreadsScreen.swift:57`, `SchedulesScreen.swift:95`, `LibraryScreens.swift:325` | The iPad is a third layout to keep; `03_layout_and_elements.md` documents it as it is |
+| H2 | Keyboard: Command N is New Project and Command Shift N a new message; no Command F, no number keys to answer, no Up to edit, no file drag in or out | `App/App.swift:116-139`; no `onDrop`, `dropDestination` or `draggable` anywhere in `App/Sources` | The Mac spec's keyboard is half built |
+| H3 | The thread's ··· menu has no Open in New Window; Escape closes the pane even while the live frame is open | `Features/Thread/ThreadMore.swift:19-59`; `App/Mac/MacRoot.swift:87`; the frame is a `@State` of the thread page (`Features/Thread/ThreadScreen.swift:17,65`), out of the window's reach | |
+| H4 | A message found by search opens its project's chat at the end, not at the message | `App/Mac/MacPaletteHits.swift:54` (`opens: .project`), `App/Mac/MacPalette.swift:141` | |
+| H5 | The Mac's Settings window has no General or Advanced | `Features/Settings/SettingsScreens.swift:186-202` (`#if os(iOS)`) | Time zone, Model for New Threads and the Advanced rows are out of reach on the Mac |
+| H6 | The Mac's pictures are taken in dark only; the menu bar, the Dock badge and Add a Machine are in no picture | `e2e/apple/mac_pictures.py:458` runs four boards (first run, chat, schedules, git); the app is opened without `E2E_APPEARANCE`, so `App/App.swift:101` picks dark; the script may not open menus (`mac_pictures.py:6`, `ALLOWED` at `:34`) | Light mode and three surfaces are unreviewed |
+| H7 | SwiftLint's `accessibility_label_for_image` and `accessibility_trait_for_button` are left out of the opt-in rules, with 109 findings recorded | `apps/apple/.swiftlint.yml:53-54` (the count is the file's own; not recounted here, since this Mac has no Xcode for SwiftLint's SourceKit) | VoiceOver labels unchecked |
+| H8 | No unit test target anywhere: the Shared package has no test target, and the project has only the two UI test targets | `apps/apple/Shared/Package.swift:16-26`; `apps/apple/Project.swift:148-167` | A rule like `Nav.barHidden` (`App/Nav.swift:293`) cannot get a property test |
+| H9 | The sign-in screens were type-checked from a scratch build only: never built with Xcode, and `AgentSignInTests` never run in `e2e/apple`. `Client.workers` is read once when a page opens | gaps.md, The Apple apps (contract 17); `Shared/Sources/ClientKit/ClientAgents.swift:20-25`; `.task { loadWorkers() }` in `Features/SignIn/AgentRow.swift:45`, `SignedInOn.swift:36`, `Harnesses.swift:57`, `Features/Machines/MachineSignIns.swift:33` | A sign-in made on a worker shows only after the page is opened again. The broker already sends it: `computer.updated` on `fleet` (`broker/internal/gateway/signins.go:37`) |
+| H10 | Connections can be read but not added or edited: Add a Credential offers Environment Variable, SSH Key and Login only, and Edit saves the scope only. A machine's page shows its sign-ins but not processor, memory or disk | `Features/Credentials/CredentialScreens.swift:353-372` (types), `:258-270` (save); `ConnectionSections.swift:7-20`; the web's `Hardware` in `apps/pwa/app/src/features/machines/MachineAbout.tsx:82-110` | The Apple apps lag the web on two pages |
+| H11 | `mise run //apps/apple:test` runs `tuist test`, every scheme, and the `AppMac` scheme tests `MacUITests`, which must never run on the self-hosted Mac | `apps/apple/mise.toml:23-24`; `Project.swift:176-181` | A task that would take the owner's mouse and keyboard |
+| H12 | `apple.yml` runs only `WideTests` and `LiveScreenTests` on the iPad and ignores `only` there | `.github/workflows/apple.yml:225` (the iPad step sets its own `only`) | New iPad test classes cannot be dispatched |
+| H13 | `e2e/apple/Tests` holds 15 source files and `App/Sources/App/Mac` holds 15: both at the folder limit | `ls`; [structure.md](../../engineering/structure.md) | New tests and new desk views go in new folders |
+
+Corrected against the audit:
+
+- D3's basis said the Shared package "already has `ClientKitTests`". It has no test target at all (H8). The owner's
+  answer stands; this project adds the package's first test targets.
+- Touch control on the iPhone and the Mac's right-click menu, which the audit said to remove from gaps.md, are
+  already gone from it at `35f28ca9` (`docs-match-code`). Nothing is owed there.
+- The audit's H10 (no place lists archived projects) belongs to
+  [contract-leftovers](../contract-leftovers/README.md) H3 and is dropped here. Its H11 and H12 are H10 and H11 above;
+  H12 and H13 are new.
+- Whether `ProjectTabs` draws its segmented control on the Mac too (its condition is `Theme.mac || !nav.compact`,
+  `ProjectTabs.swift:33`) is a guess not checked in a picture; removing it settles it either way.
 
 ## What stays
 
-The iPhone app, the Mac window as built (split view, toolbar, inspector), Xcode Cloud for TestFlight, the rule that no
-run on the self-hosted Mac takes its screen.
+- The iPhone app and its four tabs. An iPad in a compact width (Slide Over, a narrow split) keeps the iPhone's layout,
+  as it does today (`Root.swift:57-65`).
+- The Mac window as built: split view, toolbar, the pane as the inspector, the palette, the live screen's windows,
+  the menu bar extra.
+- No wire change and no broker change: every behavior here reads what the broker already sends.
+- Xcode Cloud for TestFlight; the rule that no run on the self-hosted Mac takes its screen; `MacUITests` on Xcode Cloud
+  only.
 
 ## Design
 
-To write at stage 2.
+### The iPad takes the Mac's layout (H1, D1)
+
+Copies the approved Mac window board (`mac-spec.md` v1.1, The window and Sidebar). No prototype.
+
+- An iPad in a regular width draws the Mac's window: the sidebar, the main column and the pane. `MacRoot`,
+  `MacPane`, `MacSidebar`, `MacMachines`, `MacPalette` and `MacColumn` become one desk layout built for both, in a new
+  folder `App/Sources/App/Desk/` (H13). What only the Mac has stays behind `#if os(macOS)`: the Settings scene, the
+  screen and diff windows, `MacSidebarPin`, the menu bar and the Dock.
+- `Nav.desk` becomes a variable: true on the Mac and on an iPad in a regular width. `SignedIn` sets it with
+  `compact`.
+- The sidebar is the Mac's: New Project, the search capsule, Inbox (with its count), Schedules and Machines, then the
+  projects as the Mochi chat list (`ProjectRowView` at the sidebar's sizes, with the hold menu for Pin, Mute,
+  Archive), and the account row at the bottom. On the iPad the account row's Settings opens the Account sheet, as
+  the iPhone's avatar does.
+- A project opens to its chat, with the Overview (Threads, Files, Schedules) in the pane beside it, and a thread, a
+  folder or a pull request pushed in the pane over the Overview. Under 1100 points wide with the pane open, the
+  sidebar hides behind its button, as on the Mac. An 11-inch iPad in portrait is under that width, so it shows the
+  chat and the pane.
+- Search is the palette over the window. Rows take a tap; arrows, Return and Escape work from a hardware keyboard.
+- The live screen on the iPad keeps the iPhone's Full Screen cover and the floating picture in picture (`PipScreen`),
+  since it has no second window.
+- Removed: `SplitRoot`, `Sidebar`, `ProjectRow`, `ProjectIcon`, `ProjectTabs` and `ProjectPage`. The Go menu's
+  Command 1 to 4 become Chat, Threads, Files and Schedules: the chat and the Overview's three tabs, which is what
+  Threads and Library already opened on the Mac (`Nav.swift:144-151`).
+
+### Keyboard and drag (H2, D2)
+
+Command N stays New Project and Command Shift N a new message (D2). The rest copies the Mac spec's keyboard; the
+screens it adds have no board and are drawn in the prototype.
+
+- **Command F, find in chat.** In a chat or a thread it opens a find bar at the top of that column: a field, "3 of
+  12", previous and next, Done. Matches are found in the messages the chat has loaded, case ignored, newest last.
+  Return or Command G goes to the next match, Shift Return or Command Shift G to the previous one; the current match
+  is scrolled to the middle and its bubble shows the found-message fill (below). Escape or Done closes the bar and
+  leaves the chat where it is. On an iPad with a keyboard it is the same. Prototype: "Find in chat".
+- **Number keys answer.** While an open question shows in the chat, the thread or the Inbox item, and the keyboard
+  focus is not in a text field, keys 1 to 9 pick that option, as a tap does. On the Mac and on an iPad with a
+  keyboard each option shows its number at the trailing edge in the tertiary text color. Prototype: "Answer with a
+  number".
+- **Up edits.** In an empty composer, Up puts your last message of that chat or thread in the box as the Edit card,
+  as Edit in the message menu does (contract 19). Escape drops it.
+- **Files in.** Dropping files on a chat or a thread adds them to the composer as attachments, as the plus's Files
+  does (`Feed/Attach.swift`). While a drag is over it, the column shows a dashed outline and "Drop to attach".
+  Prototype: "Drop files on the chat".
+- **Files out.** An attachment in the feed and a file row in Files drag out to Finder or another app as the file
+  itself (a `Transferable` file representation that downloads it when dropped).
+
+### The live screen (H3)
+
+Copies the Mac board (mac-spec, The live screen). No prototype.
+
+- The thread's ··· menu gets Open in New Window while its screen is live, first in the top section. It opens the
+  screen's window (`MacScenes.screen`), as Full Screen on the frame does. Mac only.
+- Whether the live frame is open moves from the thread page's state into `Nav` (`nav.frame`, the thread's id). Escape
+  closes the frame first, the pane on the next press.
+
+### Search opens a message at the message (H4)
+
+- A message hit opens its project's chat and asks it to show that message (`nav.reveal`, the message id). The feed
+  scrolls it to the middle and its bubble shows the found-message fill, white at 13% as a selected sidebar row,
+  fading out over 1.5 seconds. The same fill marks the current match of Command F. Prototype: "A found message".
+
+### General and Advanced on the Mac (H5)
+
+- The Mac's Settings window gets the iPhone's last group: General and Advanced, each pushed inside the window as on
+  the iPhone. The Mac Settings board has no such rows, so it is drawn in the prototype ("Mac Settings").
+
+### The Mac's pictures (H6)
+
+- Light mode: `mac_pictures.py` runs every board twice, dark then light (`E2E_APPEARANCE=light`), and names the
+  second set `M<board>-light.png`.
+- Add a Machine: a new board opens Machines and presses the plus (a ref click, as New Project's) and captures the
+  sheet.
+- The menu bar extra: the script may not open menus or click the status item. A DEBUG launch setting
+  (`E2E_MENU_BAR_WINDOW=1`) also opens the extra's content (`MacMenuBar`) in a plain window of the app's own, which
+  the script captures as `Mmenubar.png`.
+- The menu bar icon and the Dock badge are drawn by the system outside the app's windows, so no picture here can
+  take them. They are taken by `MacShotsTests` on Xcode Cloud if its workflow runs the Mac tests (spike S3), and
+  otherwise checked by a person on the owner's Mac, recorded in the test checklist.
+
+### VoiceOver labels (H7)
+
+- The two rules join `opt_in_rules` in `.swiftlint.yml`, and every finding is fixed by hand: an image that carries
+  meaning gets a spoken label in plain words; a decorative one is hidden; a tappable view becomes a `Button`, or says
+  it is one. No finding is silenced except on its own line with the reason.
+- An end-to-end test runs XCUITest's accessibility audit on the main screens (iPhone and iPad).
+
+### Sign-ins and workers (H9)
+
+- The sign-in screens are built with Xcode (`build_only`) and `AgentSignInTests` runs on the iPhone; tests are added
+  for the machine page's Signed in group and Open Sign In on a thread waiting for a sign-in.
+- `Client.workers` follows the `fleet` stream: while it is watched, each `computer.updated` reads `machine.list` again
+  (at most once a second), so a sign-in made on a worker shows on an open page.
+
+### Connections and a machine's hardware (H10)
+
+Neither has an approved Apple board; both are drawn in the prototype.
+
+- **Add and Edit Connection** on the iPhone, the iPad and the Mac: the connection as the web and the
+  [connectors](../connectors/README.md) project define it today: a name, What it is for, values as rows of variable
+  and value, and Where it is used (hosts) or Agents see the values. Edit changes the description, the rows and the
+  hosts; a value left empty keeps the stored one. When connectors P3 makes the connection the only kind, Add a
+  Credential's type step goes and this sheet is the whole flow; whichever lands second follows the other.
+  Prototype: "Add Connection" and "Edit Connection".
+- **Hardware** on a machine's page, after its sign-ins: Processor (with the cores), Graphics, then Processor Load,
+  Memory and Disk as meters while the machine is online, as plain values when it is not; the group is absent for a
+  daemon too old to say. The same group as the web's (`MachineAbout.tsx:82-110`). Prototype: "Machine hardware".
+
+### Unit tests and the test task (H8, H11, H12, D3)
+
+- A new Shared target, `AppRules`, Foundation only (no `CoreFFI`): `Fmt` moves into it from `ClientKit` (ClientKit
+  re-exports it, so no call site changes), and the navigation rules move out of `Nav`: `Route`, `PhoneTab`,
+  `ChangeTarget`'s value, `OverviewTab`, and a `Stacks` value holding the four tab stacks with push, select, back,
+  `replaceTop`, `returnToChat` and `barHidden`. `Nav` keeps its observable state and delegates to `Stacks`.
+- A test target `AppRulesTests` beside it, run with `swift test` in `apps/apple/Shared`, with a property test for
+  `barHidden`: for any sequence of navigation steps on any tab, the bar is hidden exactly while a page that owns the
+  screen is in that tab's stack, it shows again on the step that pops the last such page (not later), and the answer
+  depends on the stack alone, never on how it was reached. The property-tests page moves the row from "Fixes with no
+  property test yet" to its tests.
+- `mise run //apps/apple:test` becomes the Shared package's `swift test`. Nothing in it starts an app or a UI test.
+- `apple.yml` gains a `unit` input that runs that task, and the iPad step honors `only`.
 
 ## Questions
 
 | # | Question | Options | Recommendation | Confidence and basis | Answer | Answered by, date |
 | --- | --- | --- | --- | --- | --- | --- |
-| D1 | The iPad (H1) | Make it the Mac's layout; document it as it is | Make it the Mac's layout | 60%: one wide layout is less to keep; the iPad's tabs work well on touch | | |
-| D2 | Command N (H2) | New thread, as designed; New Project, as built | New Project, and update the spec | 55%: a new thread needs a project chosen first | | |
-| D3 | Unit tests (H8) | A unit test target in the app; tests only in the `Shared` package | Tests in `Shared`, and move logic there | 65%: `Shared` already has `ClientKitTests` | | |
+| D1 | The iPad (H1) | Make it the Mac's layout; document it as it is | Make it the Mac's layout | 60%: one wide layout is less to keep; the iPad's tabs work well on touch | The Mac's layout: the sidebar with Schedules (New Project, Search, Inbox, Schedules, Machines, then projects as the Mochi chat list, account and Settings); a project opens to its chat with the Overview pane beside it. ProjectTabs goes away on iPad | The owner, 2026-12-10 |
+| D2 | Command N (H2) | New thread, as designed; New Project, as built | New Project, and update the spec | 55%: a new thread needs a project chosen first | As built: Command N is New Project, Command Shift N a new message; the Mac spec is updated | The owner, 2026-12-10 |
+| D3 | Unit tests (H8) | A unit test target in the app; tests only in the `Shared` package | Tests in `Shared`, and move logic there | 65%: the package already builds alone (the original basis named a `ClientKitTests` that does not exist) | In the Shared package: move testable logic (`Nav.barHidden`, formatting, navigation rules) there and test with `swift test`; a property test for `Nav.barHidden` | The owner, 2026-12-10 |
+| D4 | Scope | | | | Also in scope: the keyboard and drag, Open in New Window and Escape, search scrolled to a message, General and Advanced on the Mac, Mac pictures in light and of the menu bar, Dock and Add a Machine (a manual check where they cannot be taken), VoiceOver labels, the sign-in screens built and run, `Client.workers` live, Connections add and edit, a machine's hardware, `//apps/apple:test` that never runs `MacUITests` | The owner, 2026-12-10 |
+
+No question is open. The prototype's seven screens are product shape and wait for the owner's approval (gate G.2).
 
 ## Out of scope
 
-What the web lacks ([web-catches-up](../web-catches-up/README.md)), question notification actions
-([contract-leftovers](../contract-leftovers/README.md)), the Mac's live screen transport ([remote-desktop](../remote-desktop/README.md)).
+- What the web lacks ([web-catches-up](../web-catches-up/README.md)).
+- Question notification actions and the archived projects list
+  ([contract-leftovers](../contract-leftovers/README.md)).
+- The Mac's live screen transport ([remote-desktop](../remote-desktop/README.md)).
+- The connection's later shape (one kind, the env file, approval per thread): [connectors](../connectors/README.md).
+- The Mac layouts of the sheets (gaps.md, The Mac app, Sheets) and releasing the Mac app (gaps.md, Release images and
+  installers).

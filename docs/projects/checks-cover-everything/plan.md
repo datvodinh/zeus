@@ -1,0 +1,101 @@
+# The checks cover everything: plan
+
+Spec: [README.md](README.md). State: [coding](coding-checklist.md), [tests](test-checklist.md),
+[deployment](deployment-checklist.md).
+
+## Constraints
+
+- Work on `main`, one pull request per phase. CI changes take effect when they land on `main`.
+- No contract change, no migration, no product behavior change except H7 (the order of coordinator events), which is
+  a bug fix.
+- Every new check is shown to fail before it is trusted: each row of the test design says how it is broken on a
+  throwaway branch and what failure is expected.
+- The self-hosted Mac's screen is never taken: nothing here runs `MacUITests` or opens an app there.
+- Structure rules hold: new code goes in new files; no file on `tools/structure/baseline.json` grows.
+- The docs that describe the checks change with them: [ci.md](../../engineering/ci.md),
+  [development.md](../../engineering/development.md) (Generated code), [testing.md](../../engineering/testing.md) (rule
+  2's exceptions), [formal/README.md](../../engineering/formal/README.md), [gaps.md](../../engineering/gaps.md) (the
+  "End-to-end on Linux", "Text before a coordinator tool call" rows close).
+
+## Spikes
+
+| # | Hypothesis | Disproved if | Setup (machine, versions, commit) | Result | Changed in the design |
+| --- | --- | --- | --- | --- | --- |
+| S1 | The Swift tokens and the CoreFFI bindings generate on Linux with Node and cargo only, and the output equals what is committed | A macOS-only tool is needed, or `git status` shows a change in `Tokens.gen.swift` or `CoreFFI/gen` after `mise run gen` on Linux | GitHub-hosted `ubuntu-latest` and the self-hosted Linux server, mise pins of `mise.toml`, at `35f28ca9` or later | Read, not run (2026-12-10). Tokens: `//design:gen` runs `style-dictionary build` (Node, `style-dictionary` 5.8.0, `tools/package.json:8,18`), whose `swift` platform writes `Tokens.gen.swift` with pure-JS transforms (`design/style-dictionary.config.mjs:20-27`); no Swift tool. CoreFFI: `cargo xtask swift` builds `ffi` for the host (`libffi.so` on Linux) and runs `uniffi-bindgen generate --no-format --language swift --library`; its doc says it "runs on any host" (`apps/shared/xtask/src/main.rs:67-130`). Only `xtask apple` needs `xcodebuild` and refuses off macOS (`main.rs:16-23`); `lipo`, `swiftc` and `xcrun` are not used by `swift`. Supporting record: CI run 48516896202 at `76e1a507`, job `proto`, ran `cargo xtask swift` and wrote `Tokens.gen.swift` on Ubuntu with success, but `gen:verify` did not compare them, so equality with the committed files is not yet known | None yet. If the output differs, the first task is to commit the Linux output after checking it builds on the Mac (`apple.yml -f build_only=true`); if a Mac-only tool turns up, CoreFFI moves to the Mac comparison with the wire types |
+| S2 | Addressing the fake GitHub as `localhost` and the "elsewhere" host by a non-loopback address makes both tests pass with the namespace on, and still pass on a Mac without it | Either test still fails on Linux, or fails on the Mac, or needs a product change | Linux with bubblewrap (hosted runner via dispatch, or the server) and the owner's Mac, at the commit the spike branches from | Not run | |
+| S3 | Claude Code and Codex write the tool call to their output (stream JSON) before or around the MCP call, so the daemon sees a `ToolCall` event for every coordinator tool call | A real host's recorded stream has an MCP call with no matching tool-use item, or it comes more than 10 s later | The owner's Mac, the pinned harness versions, one wake that calls `list_threads` twice in one turn | Not run | |
+
+Spike code is not merged; each result is written in this table and, where it changes the design, in the README.
+
+## Phases
+
+| Phase | Work | Done when |
+| --- | --- | --- |
+| P1 Generated code | S1; `gen:verify` covers Swift tokens and CoreFFI and fails on untracked files; the `proto` job runs on the `rust` lane too; `apple.yml`'s lint job compares the Swift wire types; development.md and ci.md updated | T.1 to T.5 pass; `mise run //tools:check` and `actionlint` pass |
+| P2 Desktop job | A `desktop` job in `ci.yml` on the `desktop` lane, in `summary`'s needs; ci.md (jobs table, the server's packages) | T.6, T.7 pass |
+| P3 Linux e2e | S2; the test stack's fake hosts reachable through the proxy; gaps.md row closed | T.8 to T.10 pass; `e2e-go` green on a pull request that touches `go` |
+| P4 Coordinator race | S3; sequence numbers and the `ToolCall` claim in `liveOut`; the fake host writes its `ToolCall`; the skip removed; property test; gaps.md row closed | T.11 to T.13 pass; `mise run //worker/daemon:check` passes |
+| P5 Unit tests | H3 and H4 as the README's tables say; `rename.sh` rewrites `stategit`; testing.md names the types-only exception | T.14 to T.19 pass; `mise run //shared:check`, `//project:check`, `//broker:check`, `//apps/shared:check`, `//tools:check` pass |
+| P6 Small pins | `//apps/apple:test` runs `tuist test App`; gitleaks pinned; `snapshot.sh` message | T.20, T.21 pass |
+| P7 TLC | `tools/formal/check.sh`, `mise run formal`, Java pinned, weekly `formal` job; formal/README.md and ci.md | T.22 to T.24 pass |
+
+## Order
+
+```mermaid
+flowchart LR
+  P3["P3 Linux e2e"] --> P1["P1 Generated code"]
+  P3 --> P2["P2 Desktop job"]
+  P3 --> P4["P4 Coordinator race"]
+  P1 --> P5["P5 Unit tests"]
+  P5 --> P6["P6 Small pins"]
+  P6 --> P7["P7 TLC"]
+```
+
+P3 goes first: while `e2e-go` is red, `summary` fails on every Go change, so no later phase can show a green run. P1
+and P2 are independent CI changes. P4 needs a green `e2e-go` to show the coordinator still works end to end. P5 to P7
+are small and can merge in any order after.
+
+## Test design
+
+There are two kinds of rows. A check row says how the check is broken on a throwaway branch (never merged) and what
+failure must appear; the check is trusted only after that. A behavior row names the test, which is written first and
+fails on the current code.
+
+| Task | Behavior | Test | Suite | Command |
+| --- | --- | --- | --- | --- |
+| P1.1 | `gen:verify` fails when `Tokens.gen.swift` is edited by hand | Break: change one value in `Tokens.gen.swift`, commit | gen:verify | `mise run gen:verify` exits non-zero and names the file |
+| P1.1 | `gen:verify` fails when `CoreFFI/gen/ffi.swift` is stale | Break: add a `#[uniffi::export]` function to `ffi` without regenerating | gen:verify | `mise run gen:verify` names `CoreFFI/gen` |
+| P1.2 | `gen:verify` fails on an uncommitted new generated file | Break: add a `.proto` file, commit it without its output | gen:verify | `mise run gen:verify` lists the untracked files |
+| P1.3 | A core-only change runs the comparison in CI | Break: the `ffi` change above on a pull request touching only `apps/shared/` | ci.yml `proto` | The `proto` job runs and fails |
+| P1.4 | The Mac comparison fails on stale Swift wire types | Break: edit one `.pb.swift` on a branch | apple.yml `lint` | `gh workflow run apple.yml --ref <branch> -f lint=true` fails at the comparison step |
+| P2.1 | A core change builds the desktop on Linux | Break: a clippy warning in `apps/pwa/desktop/src-tauri/src/lib.rs`, pushed with a change to `apps/shared/` only | ci.yml `desktop` | The `desktop` job runs and fails; `summary` fails |
+| P2.1 | A docs-only change does not run it | A pull request touching only `docs/` | ci.yml | The `desktop` job is skipped |
+| P3.1 | A connection's value reaches only its host, with the namespace on | `TestTheAgentSeesAStandIn` in `e2e/go/connections` | e2e:go | `cd e2e/go && go test -count=1 -run TestTheAgentSeesAStandIn ./connections` on Linux with bubblewrap, and on the Mac |
+| P3.1 | A thread starts from the integration branch, with the namespace on | `TestCoordinatorMergesIntoIntegration` in `e2e/go/forge` | e2e:go | `cd e2e/go && go test -count=1 -run TestCoordinatorMergesIntoIntegration ./forge`, both machines |
+| P3.2 | The whole suite is green on Linux | Every `e2e/go` test | e2e:go | `mise run e2e:go` in CI (`e2e-go` job, hosted runner with bubblewrap) |
+| P4.1 | Text the host wrote before a tool call reaches the broker before the call | `TestAHostToolCallReachesTheBrokerAfterTheTextBeforeIt`, unskipped | unit | `cd worker/daemon && go test -count=200 -run TestAHostToolCall ./coordinator` passes 200 of 200 (fails about 3 in 5 today) |
+| P4.1 | Property: for any interleaving of text, `ToolCall` events, slow reads and early tool calls, the broker sees every text before a call ahead of it, and the 10 s bound is never taken | `TestEveryTextBeforeAToolCallReachesTheBrokerFirst` in `live_prop_test.go` | property | `cd worker/daemon && go test -run TestEveryTextBeforeAToolCall ./coordinator` |
+| P4.1 | A tool call whose `ToolCall` never comes still goes on after the bound, and is logged | `TestAToolCallWithNoEventInTheStreamGoesOnAfterTheBound` (fake clock) | unit | `mise run //worker/daemon:test` |
+| P5.1 | `stategit` follows `product.json` | `TestTheStateFolderAndBranchFollowTheProductName` in `shared/common/stategit` | unit | `mise run //shared:test`; break: change `name` in a copy of `product.json` the test reads through a variable |
+| P5.1 | `rename.sh` rewrites the two constants | A case in `tools/rename/rename.test.mjs` | unit | `mise run //tools:test` |
+| P5.2 | `carry`: tables come after what they point to; `Import` refuses a table that holds no project, without a database; batches keep every row once, in order, and stay under `Piece` unless one row | `TestTablesComeAfterWhatTheyPointTo`, `TestImportRefusesATableThatHoldsNoProject`, `TestPiecesKeepEveryRowInOrder` (rapid) in `project/carry` | unit, property | `mise run //project:test`; break: swap two entries of `tables` |
+| P5.3 | `standby`: when a project is copied and when a standby takes over | `TestACopyIsDueOnlyWhen`, `TestATakeoverIsDueOnlyWhen` (tables) in `broker/internal/worker/standby` | unit | `mise run //broker:test` |
+| P5.4 | `lease`: the key file is the owner's only; a refusing OpenBao fails `Open` naming the key | `TestOpenWithNoOpenBaoKeepsTheKeyInTheDataFolder`, `TestOpenFailsWhenOpenBaoRefusesTheBroker`, moved to `lease_test.go` | unit | `mise run //broker:test` |
+| P5.5 | `xtask`: the module map lists both headers; the library name per OS | `modulemap` and `host_lib` tests in `apps/shared/xtask` | unit | `mise run //apps/shared:test` |
+| P6.1 | `//apps/apple:test` names the `App` scheme only | Read the task; dry run `tuist test App --help` on the Mac | manual | Recorded in the test checklist; no run on the self-hosted Mac |
+| P6.2 | gitleaks comes from mise and the snapshot scan runs | `mise which gitleaks`; `mise run publish:snapshot` in a scratch folder | manual | Break: a fake AWS key in a scratch branch makes it refuse |
+| P7.1 | Every `.cfg` passes and every `.before.cfg` fails with a violation | `mise run formal` | formal | `mise run formal` |
+| P7.1 | A model that breaks is caught | Break: set `Fixed = FALSE` in `Runs.cfg` | formal | `mise run formal` fails naming `Runs.cfg` |
+| P7.1 | A `.before.cfg` that no longer fails, or fails to parse, is caught | Break: `Fixed = TRUE` in `Delivery.before.cfg`; then a typo in `Subscribe.before.cfg` | formal | `mise run formal` fails both times, saying which |
+| P7.2 | The weekly job runs | `formal` job in `ci.yml` | ci.yml | `gh workflow run ci.yml --ref main`, the `formal` job is green |
+
+## Release plan
+
+Nothing reaches users: the changes are CI, tests, tasks and one daemon fix. They land on `main` phase by phase.
+
+| Step | What changes | Old daemon or app against it | How it is verified | Rollback |
+| --- | --- | --- | --- | --- |
+| P3 | Test stack only | Not affected | The `e2e-go` job of the P3 pull request and the push to `main` are green | Revert the commit |
+| P1, P2, P7 | `ci.yml`, `apple.yml`, `mise.toml` | Not affected | A workflow change is verified by its own run on the pull request (`ci.yml` runs every lane when `.github/` changes, `affected.sh:15`), then by a dispatch on `main` after merge: `gh workflow run ci.yml --ref main` for the weekly jobs, `gh workflow run apple.yml --ref main -f lint=true` for the Mac comparison, each watched with `gh run watch` | Revert the commit; `summary` stops needing the job |
+| P4 | Daemon's coordinator: the order of live events and tool calls | The broker is unchanged; an old daemon keeps the old order. The fix reaches computers with the next daemon release, through the usual release-please pull request | T.11 to T.13; after the daemon release, one coordinator wake on the owner's computer shows text before the tool's post in the chat | Revert; release the previous daemon |
+| P5, P6 | Tests, `rename.sh`, apple task, gitleaks pin | Not affected | Their lane checks on the pull request | Revert |
