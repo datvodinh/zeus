@@ -292,6 +292,22 @@ describe("the Overview pane", () => {
     expect(location.pathname).toBe("/p/p1/files");
   });
 
+  test("the plus follows the tab: New thread on Threads opens the empty thread page beside the chat", async () => {
+    show("/p/p1/threads");
+    expect(screen.queryByTestId("new-schedule")).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: "New thread" }));
+    expect(location.pathname).toBe("/p/p1/threads/new");
+    await waitFor(() => expect(screen.getByTestId("new-thread-page")).toBeTruthy());
+    expect(within(screen.getByTestId("pane")).getByTestId("thread-capsule").textContent).toBe("New thread");
+    expect(within(screen.getByTestId("main")).getByTestId("chat-feed")).toBeTruthy();
+  });
+
+  test("Files has no plus until Add File", () => {
+    show("/p/p1/files");
+    expect(screen.queryByTestId("new-thread")).toBeNull();
+    expect(screen.queryByTestId("new-schedule")).toBeNull();
+  });
+
   test("the threads button closes the pane, and carries a dot while a thread needs you", async () => {
     const client = new FakeClient();
     client.chats.set("p1", chatView({ threads: [threadVm({ state: "needs_you" })] }));

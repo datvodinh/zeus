@@ -171,7 +171,18 @@ test("a thread between turns offers neither Pause nor Resume, and Take Over only
     within(screen.getByRole("menu"))
       .getAllByRole("menuitem")
       .map((m) => m.textContent),
-  ).toEqual(["Details", "Resolve"]);
+  ).toEqual(["New Thread", "Details", "Resolve"]);
+});
+
+test("New Thread opens the sheet from this thread; Cancel closes it", async () => {
+  const user = userEvent.setup();
+  const c = show(client());
+  await pick(user, "new-thread");
+  expect(screen.getByRole("dialog", { name: "New Thread" })).toBeTruthy();
+  await user.type(screen.getByLabelText("What should it do?"), "Follow up");
+  await user.click(screen.getByRole("button", { name: "Cancel" }));
+  expect(screen.queryByRole("dialog", { name: "New Thread" })).toBeNull();
+  expect(c.sentOf("threadSpawn")).toEqual([]);
 });
 
 test("a live screen adds Take Over, which opens the takeover page", async () => {

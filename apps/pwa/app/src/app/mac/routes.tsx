@@ -7,7 +7,7 @@ import { MachineEditorScreen } from "../../features/machines/index.ts";
 import { CoordinatorScreen } from "../../features/projects/index.ts";
 import { AgendaScreen, SchedulesScreen } from "../../features/schedules/index.ts";
 import { SettingsScreen } from "../../features/settings/index.ts";
-import { TakeoverScreen, ThreadScreen } from "../../features/thread/index.ts";
+import { NewThreadPage, TakeoverScreen, ThreadScreen } from "../../features/thread/index.ts";
 import { useView } from "../../hooks/useClient.ts";
 import { match } from "../../lib/router.ts";
 import { gitRoute } from "../gitRoute.ts";
@@ -69,6 +69,8 @@ export function useMacRoute(path: string, fallback?: string): MacPlace {
   }
   if ((m = match("/p/:project", path))) return chat(m.project as string);
   if ((m = match("/p/:project/threads", path))) return overview(m.project as string, "threads");
+  if ((m = match("/p/:project/threads/new", path)))
+    return chat(m.project as string, <NewThreadPage key={m.project} project={m.project as string} />);
   for (const sub of ["files", "artifacts", "artifacts/files", "artifacts/assets", "library"]) {
     if ((m = match(`/p/:project/${sub}`, path))) return overview(m.project as string, "files");
   }

@@ -82,6 +82,14 @@ export function ThreadsScreen({ project }: { project: string }) {
             <PhoneTabs project={project} on="Threads" />
           </>
         }
+        right={
+          <Gb
+            icon="plus"
+            label="New thread"
+            onClick={() => navigate(`/p/${project}/threads/new`)}
+            testId="new-thread"
+          />
+        }
       />
       <div className="ovlist" data-testid="threads-grid">
         {chat.loaded && ts.length === 0 && (

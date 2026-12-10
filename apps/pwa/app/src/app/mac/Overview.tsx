@@ -13,10 +13,8 @@ export type OverviewTab = "threads" | "files" | "schedules";
 
 const tabs = ["Threads", "Files", "Schedules"] as const;
 
-/**
- * The pane's root (mac-spec, The pane; design system v2.1): the project's Overview with the native segmented control
- * Threads / Files / Schedules on the toolbar line, the threads button at the window's edge, and the tab under it.
- */
+/** The pane's root (mac-spec, The pane): the project's Overview, Threads / Files / Schedules on the toolbar line
+ * with the plus that follows the tab and the threads button at the window's edge, and the tab under it. */
 export function Overview({ project, tab }: { project: string; tab: OverviewTab }) {
   const [adding, setAdding] = useState(0);
   const on = tabs.find((t) => t.toLowerCase() === tab) ?? "Threads";
@@ -33,13 +31,15 @@ export function Overview({ project, tab }: { project: string; tab: OverviewTab }
           />
         </span>
         <span className="tr">
-          {tab === "schedules" && (
+          {tab !== "files" && (
             <button
               type="button"
               className="gbtn glass"
-              aria-label="New Schedule"
-              onClick={() => setAdding((n) => n + 1)}
-              data-testid="new-schedule"
+              aria-label={tab === "threads" ? "New thread" : "New Schedule"}
+              onClick={() =>
+                tab === "threads" ? navigate(`/p/${project}/threads/new`) : setAdding((n) => n + 1)
+              }
+              data-testid={tab === "threads" ? "new-thread" : "new-schedule"}
             >
               <Icon name="plus" size="s" />
             </button>

@@ -159,6 +159,13 @@ test("a row opens its thread, the tabs switch to Schedules and Close returns to 
   expect(location.pathname).toBe("/p/p1");
 });
 
+test("on a phone the plus opens the empty New thread page", async () => {
+  const user = userEvent.setup();
+  show({});
+  await user.click(screen.getByRole("button", { name: "New thread" }));
+  expect(location.pathname).toBe("/p/p1/threads/new");
+});
+
 test("the list follows the chat stream", async () => {
   const c = show({});
   c.chats.set("p1", chatView({ threads: [threadVm({ title: "Just started" })] }));

@@ -282,6 +282,14 @@ describe("ModelCapsule", () => {
     expect(capsule().textContent).toBe("Model");
   });
 
+  test("with no agent chosen it reads Automatic, asks for no list, and opens on the first agent", async () => {
+    const { client } = showCapsule({ harness: "" });
+    expect(capsule().textContent).toBe("Automatic");
+    expect(client.sentOf("modelsList")).toEqual([]);
+    await userEvent.click(capsule());
+    expect(screen.getByTestId<HTMLSelectElement>("model-agent").value).toBe("claude-code");
+  });
+
   test("opens on the agent in use with its choice checked; picking saves agent and model together and closes", async () => {
     const { onPick } = showCapsule({ model: "sonnet" });
     await userEvent.click(capsule());

@@ -74,6 +74,7 @@ describe("useMacRoute", () => {
     ["/p/p1/schedules/s1", ["SchedulesScreen", { project: "p1", id: "s1" }]],
     ["/p/p1/schedules/s1/runs/r2", ["SchedulesScreen", { project: "p1", id: "s1", run: "r2" }]],
     ["/p/p1/coordinator", ["CoordinatorScreen", { project: "p1" }]],
+    ["/p/p1/threads/new", ["NewThreadPage", { project: "p1" }]],
   ])("%s opens in the pane beside the chat", (path, pane) => {
     expect(route(path).result.current).toMatchObject({ main: chatOf("p1"), pane, chat: true });
   });

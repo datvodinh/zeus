@@ -80,21 +80,29 @@ export function ThreadBar({ tv, back, menu }: { tv: ThreadView; back: string; me
   );
 }
 
-/**
- * The screen as a 72 strip under the status line (design system v2.1): a thumbnail, what it is and where, and its
- * last step; the expand button opens it big over the conversation.
- */
-export function ScreenStrip({ tv, face, onOpen }: { tv: ThreadView; face: ReactNode; onOpen: () => void }) {
-  const term = lastTerminal(tv);
-  if (!tv.screen && !term.caption) return null;
-  const machine = tv.runs.at(-1)?.machineName ?? "";
-  const kind = tv.screen ? "Screen" : "Terminal";
-  const caption = tv.screen?.caption || term.caption;
+/** The screen as a 72 strip under the status line (design system v2.1): a thumbnail, what and where, its last step,
+ * and the button that opens it big. Queued, before the thread exists, it waits for a computer and opens nothing. */
+export function ScreenStrip({
+  tv,
+  face,
+  onOpen,
+  queued,
+}: {
+  tv?: ThreadView;
+  face?: ReactNode;
+  onOpen: () => void;
+  queued?: boolean;
+}) {
+  const term = tv ? lastTerminal(tv) : { caption: "" };
+  if (!queued && !tv?.screen && !term.caption) return null;
+  const machine = tv?.runs.at(-1)?.machineName ?? "";
+  const kind = tv?.screen ? "Screen" : "Terminal";
+  const caption = tv?.screen?.caption || term.caption;
   return (
     <div className="sstrip" data-testid="screen-strip">
       <div className="sthumb">{face}</div>
       <div className="stext">
-        <b>{[kind, machine].filter(Boolean).join(" · ")}</b>
+        <b>{queued ? "Waiting for a computer" : [kind, machine].filter(Boolean).join(" · ")}</b>
         {caption && <small>{caption}</small>}
       </div>
       <button
@@ -102,6 +110,7 @@ export function ScreenStrip({ tv, face, onOpen }: { tv: ThreadView; face: ReactN
         className="gbtn glass"
         aria-label="Open the Screen"
         onClick={onOpen}
+        disabled={queued}
         data-testid="screen-open"
       >
         <Icon name="expand" size="s" />

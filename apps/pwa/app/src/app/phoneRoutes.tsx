@@ -1,0 +1,55 @@
+import { ChatScreen } from "../features/chat/index.ts";
+import { CredentialsScreen } from "../features/credentials/index.ts";
+import { FilesScreen } from "../features/files/index.ts";
+import { GettingStarted } from "../features/getting-started/index.ts";
+import { ChangePage, DiffPage } from "../features/git/index.ts";
+import { InboxScreen } from "../features/inbox/index.ts";
+import { LibraryScreen } from "../features/library/index.ts";
+import { MachineEditorScreen, MachinesScreen } from "../features/machines/index.ts";
+import { CoordinatorScreen, ProjectsScreen } from "../features/projects/index.ts";
+import { SchedulesScreen } from "../features/schedules/index.ts";
+import { SearchScreen } from "../features/search/index.ts";
+import { AgentsScreen, SettingsScreen } from "../features/settings/index.ts";
+import { NewThreadPage, TakeoverScreen, ThreadScreen } from "../features/thread/index.ts";
+import { ThreadsScreen } from "../features/threads/index.ts";
+import { match } from "../lib/router.ts";
+import { gitRoute } from "./gitRoute.ts";
+
+/** The phone's pages (the iPhone layout under 700 wide). */
+export function phoneRoute(path: string, onNewProject: () => void) {
+  let m: Record<string, string> | null;
+  const g = gitRoute(path);
+  if (g) return g.path ? <DiffPage place={g.place} path={g.path} /> : <ChangePage place={g.place} />;
+  if ((m = match("/p/:project", path))) return <ChatScreen key={m.project} project={m.project as string} />;
+  if ((m = match("/p/:project/coordinator", path)))
+    return <CoordinatorScreen project={m.project as string} />;
+  if ((m = match("/p/:project/threads", path))) return <ThreadsScreen project={m.project as string} />;
+  if ((m = match("/p/:project/threads/new", path)))
+    return <NewThreadPage key={m.project} project={m.project as string} />;
+  if ((m = match("/p/:project/schedules", path))) return <SchedulesScreen project={m.project as string} />;
+  if ((m = match("/p/:project/schedules/:id", path)))
+    return <SchedulesScreen project={m.project as string} id={m.id} />;
+  if ((m = match("/p/:project/schedules/:id/runs/:run", path)))
+    return <SchedulesScreen project={m.project as string} id={m.id} run={m.run} />;
+  if ((m = match("/p/:project/artifacts/assets", path))) return <LibraryScreen project={m.project} />;
+  if ((m = match("/p/:project/artifacts/files", path)))
+    return <FilesScreen key={m.project} project={m.project as string} />;
+  if ((m = match("/library", path))) return <LibraryScreen />;
+  if ((m = match("/t/:thread", path))) return <ThreadScreen key={m.thread} id={m.thread as string} />;
+  if ((m = match("/t/:thread/takeover", path))) return <TakeoverScreen id={m.thread as string} />;
+  if ((m = match("/inbox", path))) return <InboxScreen />;
+  if ((m = match("/inbox/:id", path))) return <InboxScreen id={m.id} />;
+  if ((m = match("/machines", path))) return <MachinesScreen />;
+  if ((m = match("/machines/new", path))) return <MachinesScreen key="new" adding />;
+  if ((m = match("/machines/agents", path))) return <AgentsScreen />;
+  if ((m = match("/machines/agents/:id", path))) return <AgentsScreen id={m.id} />;
+  if ((m = match("/machines/credentials", path))) return <CredentialsScreen />;
+  if ((m = match("/machines/credentials/:key", path))) return <CredentialsScreen sel={m.key} />;
+  if ((m = match("/machines/:id", path))) return <MachinesScreen id={m.id} />;
+  if ((m = match("/machines/:id/editor", path))) return <MachineEditorScreen id={m.id ?? ""} />;
+  if ((m = match("/settings", path))) return <SettingsScreen />;
+  if ((m = match("/settings/:tab", path))) return <SettingsScreen tab={m.tab} />;
+  if ((m = match("/settings/:tab/:id", path))) return <SettingsScreen tab={m.tab} id={m.id} />;
+  if ((m = match("/search", path))) return <SearchScreen />;
+  return <ProjectsScreen onNewProject={onNewProject} head={<GettingStarted onNewProject={onNewProject} />} />;
+}

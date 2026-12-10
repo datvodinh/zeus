@@ -1,7 +1,8 @@
 # The web catches up
 
-> Status, 2026-12-10: Planned. H1 and most of H2 closed by `c214d1f5` (PR 216). Spec and plan approved by
-> the owner (G.1 to G.3); every question answered; ready to build; no prototype owed. Nothing built.
+> Status, 2026-12-11: In execution. P1 (starting work) built: New Thread from a thread's menu, the Overview's plus
+> following its tab, and the empty New thread page on Mac and phone widths; P2 to P5 not started. H1 and most of H2
+> closed by `c214d1f5` (PR 216); H3 closed by P1.
 > Scope: `apps/pwa/app`, `apps/pwa/packages/ui`, `apps/pwa/packages/client`, `apps/pwa/desktop/src-tauri`; no
 > contract change (the wire already carries everything); no migration.
 > Plan: [plan.md](plan.md). State: [coding](coding-checklist.md), [tests](test-checklist.md),
@@ -200,6 +201,16 @@ flowchart LR
   load --> web["Web build from the broker: wasm core, wss socket, cookie, passkeys on one origin"]
   web -- "menu: Use Another Broker" --> server
 ```
+
+## Changed in the build
+
+- P1, 2026-12-11: New Thread sits before Details in the thread's menu, as `ThreadMore.swift` draws it (the design
+  said after). Runs on is the web's `Popup` (as New Schedule's Runs on), not `Segmented`. The Overview's plus has no
+  Files action until P3's Add File. The phone's Threads page carries the same plus, since the phone Overview comes in
+  P4. The model capsule reads "Automatic" before a pick, as the Apple capsule does, and opens on the first agent.
+  `@app/ui`'s `Composer` keeps the words when a send is refused, so the New thread page keeps what you wrote. To keep
+  `App.tsx` and `ThreadScreen.tsx` shrinking, the phone routes moved to `app/phoneRoutes.tsx` (P4.1 names that file)
+  and Details to `features/thread/Details.tsx`.
 
 ## Questions
 

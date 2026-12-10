@@ -5,11 +5,7 @@ import { type ReactNode, useEffect, useRef, useState } from "react";
 import { Mg } from "../../components/chrome/Mg.tsx";
 import { ScrollDown } from "../../components/chrome/ScrollDown.tsx";
 import { Tbar } from "../../components/chrome/Tbar.tsx";
-import { Grp } from "../../components/form/Grp.tsx";
-import { MCell } from "../../components/form/MCell.tsx";
 import { ModelCapsule } from "../../components/form/ModelCapsule.tsx";
-import { ModelPopup } from "../../components/form/ModelPopup.tsx";
-import { Popup } from "../../components/form/Popup.tsx";
 import { QuoteChip } from "../../components/git/index.ts";
 import { OpenSignIn } from "../../components/thread/OpenSignIn.tsx";
 import { lastTerminal, TerminalFace } from "../../components/thread/TerminalFace.tsx";
@@ -17,16 +13,16 @@ import { useMessageBox } from "../../feed/actions/MessageBox.tsx";
 import { Feed } from "../../feed/Feed.tsx";
 import { useDock } from "../../hooks/chat/useDock.ts";
 import { useScrollDown } from "../../hooks/chat/useScrollDown.ts";
-import { useClient, useLoad, useView } from "../../hooks/useClient.ts";
-import { modelName } from "../../hooks/useModels.ts";
+import { useClient, useView } from "../../hooks/useClient.ts";
 import { useScreen } from "../../hooks/useScreen.ts";
 import { useStickToBottom } from "../../hooks/useStickToBottom.ts";
 import { useWide } from "../../hooks/useWide.ts";
-import { clock } from "../../lib/format.ts";
-import { harnessName, listedHarnesses, pickHarnesses } from "../../lib/names.ts";
+import { pickHarnesses } from "../../lib/names.ts";
 import { holdQuote, useQuote } from "../../lib/quotes.ts";
 import { navigate } from "../../lib/router.ts";
 import { toast } from "../../lib/toast.ts";
+import { Details } from "./Details.tsx";
+import { NewThreadSheet } from "./NewThreadSheet.tsx";
 import { ScreenStrip, ThreadBar } from "./ThreadBar.tsx";
 
 function Screen({ tv, onClick }: { tv: ThreadView; onClick?: () => void }) {
@@ -49,75 +45,6 @@ function Screen({ tv, onClick }: { tv: ThreadView; onClick?: () => void }) {
   return <TerminalFace term={term} />;
 }
 
-function span(start: number, end: number) {
-  return `${clock(start)} – ${end ? clock(end) : "now"}`;
-}
-
-const inboundWord: Record<string, string> = { accept: "Accept", ask: "Ask", refuse: "Refuse" };
-
-function Details({ tv }: { tv: ThreadView }) {
-  const c = useClient();
-  const settings = useLoad((c) => c.call("settingsGet", {}, "settings"), []);
-  const t = tv.thread;
-  if (!t) return null;
-  const inherited = settings.data?.inbound || "accept";
-  const last = tv.runs.at(-1);
-  const current = t.model || last?.model || "";
-  const moved = tv.runs
-    .toReversed()
-    .map((r, i, rs) => [rs[i + 1]?.machineName, r.machineName])
-    .find(([a, b]) => a && b && a !== b);
-  return (
-    <Grp head="Details" testId="details">
-      <MCell label="Running on" value={last?.machineName ?? "—"} />
-      {moved && <MCell label={`Moved from ${moved[0]} to ${moved[1]}`} testId="moved" />}
-      <MCell label="Agent" value={harnessName[t.harness] ?? t.harness} />
-      <MCell
-        label="Model"
-        right={
-          listedHarnesses.has(t.harness) ? (
-            <ModelPopup
-              harness={t.harness}
-              value={current}
-              withDefault={false}
-              onChange={(m) =>
-                void c
-                  .request("threadSetModel", { thread: t.id, model: m })
-                  .catch((e: Error) => toast(e.message))
-              }
-              testId="model"
-            />
-          ) : (
-            <span className="v">{modelName(current)}</span>
-          )
-        }
-      />
-      <MCell
-        label="Messages from Threads"
-        right={
-          <Popup
-            label="Messages from Threads"
-            value={t.inbound}
-            onChange={(v) =>
-              void c
-                .request("threadSetInbound", { thread: t.id, inbound: v })
-                .catch((e: Error) => toast(e.message))
-            }
-            options={[
-              { value: "", label: `${inboundWord[inherited] ?? inherited} · Default` },
-              ...["accept", "ask", "refuse"].map((v) => ({ value: v, label: inboundWord[v] ?? v })),
-            ]}
-            testId="inbound"
-          />
-        }
-      />
-      {tv.runs.map((r) => (
-        <MCell key={r.id} label={r.machineName} value={span(r.startedMs, r.endedMs)} />
-      ))}
-    </Grp>
-  );
-}
-
 export function ThreadScreen({ id, pane }: { id: string; pane?: ReactNode }) {
   const c = useClient();
   const wide = useWide();
@@ -126,6 +53,7 @@ export function ThreadScreen({ id, pane }: { id: string; pane?: ReactNode }) {
   const project = t?.project ?? "";
   const [details, setDetails] = useState(false);
   const [big, setBig] = useState(false);
+  const [spawning, setSpawning] = useState(false);
   const feed = useStickToBottom(tv.items.length + (tv.items.at(-1)?.tsMs ?? 0));
   const scroll = useScrollDown(feed);
   const col = useRef<HTMLDivElement>(null);
@@ -165,6 +93,7 @@ export function ThreadScreen({ id, pane }: { id: string; pane?: ReactNode }) {
         tv={tv}
         back={back}
         menu={[
+          { label: "New Thread", onClick: () => setSpawning(true), testId: "new-thread" },
           {
             label: details ? "Conversation" : "Details",
             onClick: () => setDetails(!details),
@@ -264,6 +193,7 @@ export function ThreadScreen({ id, pane }: { id: string; pane?: ReactNode }) {
           </aside>
         )}
       </div>
+      {spawning && <NewThreadSheet from={id} onClose={() => setSpawning(false)} />}
     </>
   );
 }

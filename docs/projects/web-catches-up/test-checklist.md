@@ -4,10 +4,15 @@ One test run per item. Authoritative for test state. Commands are in [plan.md](p
 
 - [ ] S1 Spike: a Tauri window on a broker's address keeps the cookie and runs passkeys on Windows and Linux. Result:
 - [ ] S2 Spike: `zoom` on the root keeps clicks on target in Chrome, Safari and Firefox. Result:
-- [ ] T.1 P1.1, e2e:web: New Thread from a thread's menu. `tests/threads/new-thread.spec.ts`. Result:
-- [ ] T.2 P1.2, e2e:web: the Overview's plus and the empty New thread page, Mac and phone.
-      `tests/threads/new-thread.spec.ts`, `new-thread.phone.spec.ts`. Result:
-- [ ] T.3 P1, Vitest and check: refusals in `NewThreadSheet.test.tsx`; `mise run //apps/pwa:check`. Result:
+- [x] T.1 P1.1, e2e:web: New Thread from a thread's menu. `tests/threads/new-thread.spec.ts`. Result: 2026-12-11,
+      passed locally (`pnpm --dir apps/pwa --filter e2e-web e2e tests/threads/`, 3 passed); CI waits for the push and the
+      CI run.
+- [x] T.2 P1.2, e2e:web: the Overview's plus and the empty New thread page, Mac and phone.
+      `tests/threads/new-thread.spec.ts`, `new-thread.phone.spec.ts`. Result: 2026-12-11, passed locally at Mac and
+      phone width (same run as T.1); CI waits for the push and the CI run.
+- [x] T.3 P1, Vitest and check: refusals in `NewThreadSheet.test.tsx`; `mise run //apps/pwa:check`. Result:
+      2026-12-11, `mise run //apps/pwa:check` passed (app 1645 tests, ui 223); Start off with an empty goal, a refused
+      spawn keeps the sheet with the broker's words.
 - [ ] T.4 P2.1, Vitest: the step count on rows and cards. `ThreadsScreen.test.tsx`, `ThreadFace.test.tsx`. Result:
 - [ ] T.5 P2.2, P2.3, e2e:web: the Screen grid with thumbnails, one watch per desktop.
       `tests/machines/screens.spec.ts`. Result:

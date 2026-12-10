@@ -21,12 +21,13 @@ export function ModelCapsule({
   onPick: (harness: string, model: string) => Promise<unknown>;
 }) {
   const [open, setOpen] = useState(false);
-  const [agent, setAgent] = useState(harness);
+  const first = harness || (agents[0] ?? "");
+  const [agent, setAgent] = useState(first);
   const box = useRef<HTMLSpanElement>(null);
   const current = useModels(harness);
   useEffect(() => {
     if (!open) return;
-    setAgent(harness);
+    setAgent(first);
     const away = (e: MouseEvent) => {
       if (box.current && !box.current.contains(e.target as Node)) setOpen(false);
     };
@@ -37,11 +38,11 @@ export function ModelCapsule({
       window.removeEventListener("mousedown", away);
       window.removeEventListener("keydown", esc);
     };
-  }, [open, harness]);
+  }, [open, first]);
   const named = model
     ? current.models.find((m) => m.id === model)?.name
     : current.models.find((m) => m.isDefault)?.name;
-  const label = named ?? (model || harnessName[harness] || "Model");
+  const label = harness ? (named ?? (model || harnessName[harness] || "Model")) : "Automatic";
   return (
     <span className="mcapbox" ref={box}>
       <button

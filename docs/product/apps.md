@@ -233,10 +233,20 @@ latest message (`project.list {archived: true}` lists the archived ones), and th
   scroll-to-bottom button over the box (`ScrollDown.tsx`), keep a draft per box (`lib/drafts.ts`), and float Resolve
   and the button above the box however tall it grows (`useDock`). Pages move with view transitions (`lib/router.ts`,
   [design system 06](design/design_system/06_interaction_and_states.md#holding-swiping-and-scrolling)).
-- **A thread** (`features/thread/ThreadBar.tsx`): in the pane, the toolbar has the ··· menu (Details, Resolve or
-  Reopen, Pause or Resume, Take Over while its screen is live) and the threads button; under it Back and the thread's
-  glass capsule (its mark, title and step), then the status line. A live screen or terminal is a 72 px strip above the
-  conversation that opens it big. Details (model, runs) open from the menu in place of the conversation.
+- **A thread** (`features/thread/ThreadBar.tsx`): in the pane, the toolbar has the ··· menu (New Thread, Details,
+  Resolve or Reopen, Pause or Resume, Take Over while its screen is live) and the threads button; under it Back and the
+  thread's glass capsule (its mark, title and step), then the status line. A live screen or terminal is a 72 px strip
+  above the conversation that opens it big. Details (model, runs) open from the menu in place of the conversation.
+  New Thread opens the Apple apps' sheet over the window (`NewThreadSheet.tsx`): "What should it do?", Title filled
+  from the goal's first sentence until you edit it, and Runs on (Coordinator picks, or an approved computer); Start
+  sends `thread.spawn` with `from_thread` and opens the new thread, and a refusal stays on the sheet in the broker's
+  words.
+- **The Overview's plus** (`app/mac/Overview.tsx`) follows its tab: New thread on Threads, New Schedule on Schedules,
+  none on Files yet. At phone width the Threads page has the same plus. New thread opens the empty thread page at
+  `/p/<id>/threads/new` (`NewThreadPage.tsx`, copied from the Apple apps'): Back, the capsule "New thread", the strip
+  waiting for a computer, and the "Message thread" box focused with the model capsule ("Automatic" until you pick).
+  The first message sends `thread.spawn` with the project, and the thread's page replaces the empty one; Back with
+  nothing typed leaves nothing.
 - **Inbox** (`features/inbox/InboxScreen.tsx`, design system 65): one mail-style list of everything that waits for
   you, newest first (`items.ts`): open questions, steps that wait without a question, and sign-ins to finish; a step
   that asks is one row, its question's. A row is the project's Mochi avatar (a computer for what has no project), the

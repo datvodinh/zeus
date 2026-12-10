@@ -12,13 +12,20 @@ with its date and a note on what was done, or why its shape changed.
 
 ## P1: starting work
 
-Pull request: none yet.
+Pull request: none; committed on `main` (the owner's rule), waits for the push and the CI run.
 
-- [ ] P1.1 `features/thread/NewThreadSheet.tsx`: goal, title from the goal, Runs on; Start sends `thread.spawn`
-      and opens the thread. The thread's ··· menu gains New Thread. Tests: T.1, T.3.
-- [ ] P1.2 The Overview's plus follows its tab; `features/thread/NewThreadPage.tsx` at `/p/:project/threads/new` in
-      both routers. Tests: T.2.
-- [ ] P1.3 Docs: `apps.md` (Web app, A thread; the Overview), `gaps.md` (The Overview's plus). Tests: none, docs.
+- [x] P1.1 `features/thread/NewThreadSheet.tsx`: goal, title from the goal, Runs on; Start sends `thread.spawn`
+      and opens the thread. The thread's ··· menu gains New Thread. Tests: T.1, T.3. 2026-12-11: built; Runs on is
+      the web's `Popup` over approved computers; New Thread sits before Details as `ThreadMore.swift` draws it;
+      Details moved to `Details.tsx` so `ThreadScreen.tsx` shrinks (332 to 262 lines).
+- [x] P1.2 The Overview's plus follows its tab; `features/thread/NewThreadPage.tsx` at `/p/:project/threads/new` in
+      both routers. Tests: T.2. 2026-12-11: built; New thread on Threads, New Schedule on Schedules, no plus on Files
+      until P3's Add File; the phone's Threads page has the plus; the phone routes moved to `app/phoneRoutes.tsx`
+      so `App.tsx` shrinks (412 to 362 lines); the model capsule reads "Automatic" before a pick, and a refused send
+      keeps the words in the composer.
+- [x] P1.3 Docs: `apps.md` (Web app, A thread; the Overview), `gaps.md` (The Overview's plus). Tests: none, docs.
+      2026-12-11: `apps.md` Web app (A thread, The Overview's plus); `gaps.md` closes New Thread from a thread and
+      New thread from the Overview, and The Overview's plus now names only Add File.
 
 ## P2: screens
 

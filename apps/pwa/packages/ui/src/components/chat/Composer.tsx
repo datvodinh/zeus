@@ -13,6 +13,7 @@ export function Composer({
   onEscape,
 }: {
   placeholder?: string;
+  /** Rejecting keeps the words in the box. */
   onSend: (text: string) => Promise<void> | void;
   disabled?: boolean;
   /** What the message is about, over the text. */
@@ -53,6 +54,8 @@ export function Composer({
     try {
       await onSend(t);
       setDraft("");
+    } catch {
+      // A refused send was already told by the screen; the words stay to send again.
     } finally {
       setBusy(false);
     }

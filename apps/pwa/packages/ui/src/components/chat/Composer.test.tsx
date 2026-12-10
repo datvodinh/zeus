@@ -30,6 +30,15 @@ test("Enter sends the trimmed text and clears the field", async () => {
   await waitFor(() => expect(field().value).toBe(""));
 });
 
+test("a send that rejects keeps the words in the box", async () => {
+  const onSend = vi.fn(() => Promise.reject(new Error("refused")));
+  render(<Composer onSend={onSend} />);
+  await userEvent.type(field(), "ship it{Enter}");
+  await waitFor(() => expect(send().disabled).toBe(false));
+  expect(onSend).toHaveBeenCalledTimes(1);
+  expect(field().value).toBe("ship it");
+});
+
 test("Shift+Enter makes a new line and sends nothing", async () => {
   const onSend = vi.fn();
   render(<Composer onSend={onSend} />);

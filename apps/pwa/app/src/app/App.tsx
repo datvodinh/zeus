@@ -2,14 +2,7 @@ import { type AuthState, authState, Client } from "@app/client";
 import { Icon, Toast } from "@app/ui";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { ContextMenuHost } from "../components/menu/ContextMenu.tsx";
-import { ChatScreen } from "../features/chat/index.ts";
-import { CredentialsScreen } from "../features/credentials/index.ts";
-import { FilesScreen } from "../features/files/index.ts";
-import { GettingStarted } from "../features/getting-started/index.ts";
-import { ChangePage, DiffPage } from "../features/git/index.ts";
-import { InboxScreen, useInboxCount } from "../features/inbox/index.ts";
-import { LibraryScreen } from "../features/library/index.ts";
-import { MachineEditorScreen, MachinesScreen } from "../features/machines/index.ts";
+import { useInboxCount } from "../features/inbox/index.ts";
 import {
   AddPasskeyStep,
   ConnectScreen,
@@ -23,23 +16,17 @@ import {
   SignInScreen,
   WelcomeScreen,
 } from "../features/onboarding/index.ts";
-import { CoordinatorScreen, ProjectsScreen } from "../features/projects/index.ts";
-import { SchedulesScreen } from "../features/schedules/index.ts";
-import { SearchScreen } from "../features/search/index.ts";
-import { AgentsScreen, SettingsScreen } from "../features/settings/index.ts";
-import { TakeoverScreen, ThreadScreen } from "../features/thread/index.ts";
-import { ThreadsScreen } from "../features/threads/index.ts";
 import { ForwardHost } from "../feed/actions/ForwardSheet.tsx";
 import { AuthContext, useAuth } from "../hooks/useAuth.ts";
 import { ClientContext, useClient, useConnection, useLoad } from "../hooks/useClient.ts";
 import { useEdgeBack } from "../hooks/useEdgeBack.ts";
 import { ProjectsContext, useProjects } from "../hooks/useProjects.ts";
 import { useWideWindow as useWide } from "../hooks/useWide.ts";
-import { match, navigate, usePath } from "../lib/router.ts";
+import { navigate, usePath } from "../lib/router.ts";
 import { useToast } from "../lib/toast.ts";
-import { gitRoute } from "./gitRoute.ts";
 import { MacShell } from "./mac/MacShell.tsx";
 import { movedTo } from "./mac/routes.tsx";
+import { phoneRoute } from "./phoneRoutes.tsx";
 
 // One-time values from the URL fragment: #setup=<token> (claim link), #recover=<token> (owner link),
 // #auth=<result> (OAuth return).
@@ -315,7 +302,7 @@ function Shell() {
         <ContextMenuHost />
       </div>
     );
-  const r = route(moved ?? path, () => setNewProject(true));
+  const r = phoneRoute(moved ?? path, () => setNewProject(true));
   return (
     <div className="app dk">
       <main className="mmain" data-testid="main">
@@ -332,43 +319,6 @@ function Shell() {
       <ContextMenuHost />
     </div>
   );
-}
-
-/** The phone's pages (the iPhone layout under 700 wide). */
-function route(path: string, onNewProject: () => void) {
-  let m: Record<string, string> | null;
-  const g = gitRoute(path);
-  if (g) return g.path ? <DiffPage place={g.place} path={g.path} /> : <ChangePage place={g.place} />;
-  if ((m = match("/p/:project", path))) return <ChatScreen key={m.project} project={m.project as string} />;
-  if ((m = match("/p/:project/coordinator", path)))
-    return <CoordinatorScreen project={m.project as string} />;
-  if ((m = match("/p/:project/threads", path))) return <ThreadsScreen project={m.project as string} />;
-  if ((m = match("/p/:project/schedules", path))) return <SchedulesScreen project={m.project as string} />;
-  if ((m = match("/p/:project/schedules/:id", path)))
-    return <SchedulesScreen project={m.project as string} id={m.id} />;
-  if ((m = match("/p/:project/schedules/:id/runs/:run", path)))
-    return <SchedulesScreen project={m.project as string} id={m.id} run={m.run} />;
-  if ((m = match("/p/:project/artifacts/assets", path))) return <LibraryScreen project={m.project} />;
-  if ((m = match("/p/:project/artifacts/files", path)))
-    return <FilesScreen key={m.project} project={m.project as string} />;
-  if ((m = match("/library", path))) return <LibraryScreen />;
-  if ((m = match("/t/:thread", path))) return <ThreadScreen key={m.thread} id={m.thread as string} />;
-  if ((m = match("/t/:thread/takeover", path))) return <TakeoverScreen id={m.thread as string} />;
-  if ((m = match("/inbox", path))) return <InboxScreen />;
-  if ((m = match("/inbox/:id", path))) return <InboxScreen id={m.id} />;
-  if ((m = match("/machines", path))) return <MachinesScreen />;
-  if ((m = match("/machines/new", path))) return <MachinesScreen key="new" adding />;
-  if ((m = match("/machines/agents", path))) return <AgentsScreen />;
-  if ((m = match("/machines/agents/:id", path))) return <AgentsScreen id={m.id} />;
-  if ((m = match("/machines/credentials", path))) return <CredentialsScreen />;
-  if ((m = match("/machines/credentials/:key", path))) return <CredentialsScreen sel={m.key} />;
-  if ((m = match("/machines/:id", path))) return <MachinesScreen id={m.id} />;
-  if ((m = match("/machines/:id/editor", path))) return <MachineEditorScreen id={m.id ?? ""} />;
-  if ((m = match("/settings", path))) return <SettingsScreen />;
-  if ((m = match("/settings/:tab", path))) return <SettingsScreen tab={m.tab} />;
-  if ((m = match("/settings/:tab/:id", path))) return <SettingsScreen tab={m.tab} id={m.id} />;
-  if ((m = match("/search", path))) return <SearchScreen />;
-  return <ProjectsScreen onNewProject={onNewProject} head={<GettingStarted onNewProject={onNewProject} />} />;
 }
 
 /** The phone tab bar shows on the top-level screens only (as on the iPhone boards). */

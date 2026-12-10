@@ -154,8 +154,6 @@ interaction contract still says what is built: each row's step changes its contr
 
 | Gap | Design | Built | Where |
 | --- | --- | --- | --- |
-| New Thread from a thread | New Thread in a thread's menu: a goal sheet that sends `thread.spawn` and opens the new thread | Built on iPhone; the web app has no menu item or sheet yet (iPhone first, Dat 2026-11-25) | `apps/pwa/app` |
-| New thread from the Overview | The Overview's plus pushes an empty thread page; its first message sends `thread.spawn` with `project` | Built on iPhone; the web's Overview has no plus for it yet | `apps/pwa/app` |
 | Machines > Screen in the apps | The Screen list under each computer (live thumbnails, who drives), opening the standing desktop, the control view | Built on iPhone (computer page, Screen grid, watch, Control view); the web app still has only Take Over on a thread | `apps/pwa/app` |
 | Real screens (host) | Off until you turn it on (step-up); macOS ScreenCaptureKit + CGEvent, Linux X11 or the Wayland portal, Windows Desktop Duplication; agents only with a second switch | Built for Linux X11 (`-host-screen`, the two switches and control behind step-up: a passkey on the web, Face ID with the device key in the Apple apps; agents on it, iPhone Real screen group); not on macOS, Windows or Wayland, and the web app has no switches | `worker/daemon/`, `apps/pwa/app` |
 | Desktops by default | The sandbox sidecar is set up at install wherever Docker or Podman exists; Finish setup says what is missing otherwise. Only a thread whose needs say `kind: computer` gets `computer_*` ([agent sandboxes](../projects/agent-sandboxes/README.md), D4) | Any agent on a computer with the sidecar gets `computer_*`, booting its desktop at the first call; the sidecar is still a flag you pass by hand (`-sidecar`), the install scripts do not set it up | install scripts (`broker/pkg/fleet/install.go`), Finish setup |
@@ -235,7 +233,7 @@ The web app draws the Mac app's window at 700 px and wider ([apps.md](../product
 | --- | --- | --- |
 | Window chrome | The system's title bar and traffic lights, Liquid Glass | No title bar of its own (the browser's); glass is a translucent fill with a blur |
 | Project rows | Right-click and hold menus: Pin, Mute, Archive; the Mascot in Project Settings, as on Apple | Pin, Mute and Archive; no Mascot picker |
-| The Overview's plus | Pushes an empty thread page | Only Schedules has a plus |
+| The Overview's plus | New thread, Add file or New schedule, following the tab | New thread and New Schedule; no Add File on Files yet |
 | Picture in picture | A tile when you leave a thread with its screen open | None: the screen closes with the thread |
 | Text size | The app's Text size setting scales the chat | The browser's zoom only |
 
