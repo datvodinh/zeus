@@ -24,7 +24,7 @@ reason for the code is on record.
 mise run formal   # every model: each .cfg must pass, each .before.cfg must fail with a violation
 ```
 
-`tools/formal/check.sh` runs TLC over every `.tla` file here with Java from `mise.toml` and `tla2tools.jar` 1.7.4
+`tools/formal/check.sh` runs TLC over every `.tla` file here with the Java the `formal` task pins in `mise.toml` (installed on its first run, not by `mise install`) and `tla2tools.jar` 1.7.4
 from the [TLA+ releases](https://github.com/tlaplus/tlaplus/releases) (the latest fixed one: 1.8.0 is a rolling release whose jar is
 replaced in place, so no checksum holds), fetched once into `~/.cache/tla2tools/` and
 refused when its SHA-256 is not the one in the script (`TLA2TOOLS_JAR` names another jar to use as it is). A
@@ -39,7 +39,7 @@ One model by hand, to read a counterexample in full:
 
 ```sh
 cd docs/engineering/formal
-java -cp ~/.cache/tla2tools/1.7.4/tla2tools.jar tlc2.TLC -deadlock -config Runs.before.cfg Runs.tla
+mise exec java@temurin-25.0.5.1+2.0.LTS -- java -cp ~/.cache/tla2tools/1.7.4/tla2tools.jar tlc2.TLC -deadlock -config Runs.before.cfg Runs.tla
 ```
 
 ## When to change one

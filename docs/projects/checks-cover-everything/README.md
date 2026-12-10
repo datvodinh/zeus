@@ -226,8 +226,9 @@ Changed in the build: `tla2tools.jar` is pinned at 1.7.4, not the latest 1.8.0: 
 is replaced in place (its asset was rebuilt on 2026-12-06), so no checksum would hold. The jar is fetched once into
 `~/.cache/tla2tools/1.7.4/` and checked on every run; `TLA2TOOLS_JAR` names another jar to use as it is. Java is
 Temurin 25 (LTS). The script has its own tests (`tools/formal/check.test.mjs`, a stand-in `java` and `curl`), as
-every tool in `tools/` does. Since Java is in the root `mise.toml`, every CI job that runs `mise-action` installs it
-(cached after the first run). The first real run, 2026-12-11 on the Mac: every `.cfg` passes and every `.before.cfg`
+every tool in `tools/` does. Java was first in the root `mise.toml`'s tools, so every CI job that ran `mise-action`
+installed it, and its new cache key sent every job through a cold install, which fills `e2e-go`'s disk (as earlier
+cold installs had); Java is now pinned on the `formal` task alone (`tools =`), and `e2e-go` frees disk first ([ci.md](../../engineering/ci.md)). The first real run, 2026-12-11 on the Mac: every `.cfg` passes and every `.before.cfg`
 fails with the violation its comment names ([test checklist](test-checklist.md), T.22), in about half a minute.
 
 ## Questions

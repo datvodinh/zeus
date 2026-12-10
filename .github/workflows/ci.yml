@@ -226,6 +226,13 @@ jobs:
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      # A cold mise cache (any mise.toml change) installs every tool from scratch, and with the suite's Go builds
+      # that filled the hosted runner's disk. The runner's Android, .NET, Haskell and CodeQL are never used here.
+      - name: Free disk space
+        if: runner.environment == 'github-hosted'
+        run: |
+          sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache/CodeQL
+          df -h /
       - uses: jdx/mise-action@5228313ee0372e111a38da051671ca30fc5a96db # v3
       - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         if: runner.environment == 'github-hosted'
@@ -280,6 +287,13 @@ jobs:
       RUSTC_WRAPPER: sccache
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      # A cold mise cache (any mise.toml change) installs every tool from scratch, and with the suite's Go builds
+      # that filled the hosted runner's disk. The runner's Android, .NET, Haskell and CodeQL are never used here.
+      - name: Free disk space
+        if: runner.environment == 'github-hosted'
+        run: |
+          sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache/CodeQL
+          df -h /
       - uses: mozilla-actions/sccache-action@7d986dd989559c6ecdb630a3fd2557667be217ad # v0.0.9
       - uses: jdx/mise-action@5228313ee0372e111a38da051671ca30fc5a96db # v3
       - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4

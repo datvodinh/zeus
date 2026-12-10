@@ -30,10 +30,10 @@ skipped ones.
 | `desktop` | desktop (the core, the web app, the shell, `tools/`) | Clippy on the Tauri shell, the wasm core, then the shell's Linux build packaged as a `.deb` (`pnpm --filter desktop build --bundles deb`), with WebKitGTK installed on GitHub's runner. The AppImage, rpm and Windows packages stay in `desktop.yml` |
 | `ts` | ts | Lint, type-check and the Vitest tests of the web app and its packages; the landing page; the repo's own checks and their tests; the web app's build |
 | `python` | python | ruff and pytest for the sidecar |
-| `e2e-go` | e2e, unless only the web side changed | `mise run e2e:go` |
+| `e2e-go` | e2e, unless only the web side changed | `mise run e2e:go`. On GitHub's runner it first deletes the image's Android, .NET, Haskell and CodeQL: a cold mise cache (any change to `mise.toml`) installs every tool from scratch, and with the suite's Go builds that filled the disk |
 | `e2e-web` | e2e | `mise run e2e:web` |
-| `e2e-full` | The weekly run only, in place of the two above | `mise run e2e:openapi`: both suites under the OpenAPI check, then every operation of the spec must have been driven ([openapi.md](openapi.md)) |
-| `formal` | The weekly run and a dispatch, whatever the lanes | `mise run formal`: TLC over every checked model; each `.cfg` must pass and each `.before.cfg` must fail with a violation ([formal/README.md](formal/README.md#running-them)) |
+| `e2e-full` | The weekly run only, in place of the two above | `mise run e2e:openapi`: both suites under the OpenAPI check, then every operation of the spec must have been driven ([openapi.md](openapi.md)); it frees disk as `e2e-go` does |
+| `formal` | The weekly run and a dispatch, whatever the lanes | `mise run formal`, the one job that installs Java (pinned on the task, not in `[tools]`): TLC over every checked model; each `.cfg` must pass and each `.before.cfg` must fail with a violation ([formal/README.md](formal/README.md#running-them)) |
 
 A run on `main` is never cancelled by the next push: each push is compared with the push before it, so a cancelled
 run would leave its lanes unchecked. A new push to a pull request replaces that pull request's run.

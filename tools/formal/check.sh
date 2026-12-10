@@ -10,7 +10,7 @@ root="$(cd "$(dirname "$0")/../.." && pwd)"
 dir="$(cd "${1:-$root/docs/engineering/formal}" && pwd)"
 
 command -v java > /dev/null 2>&1 && java -version > /dev/null 2>&1 \
-  || { echo 'java is not installed: run `mise install`, which pins it' >&2; exit 1; }
+  || { echo 'java is not installed: run `mise run formal`, which installs the pinned one' >&2; exit 1; }
 
 sum() { if command -v sha256sum > /dev/null 2>&1; then sha256sum "$1"; else shasum -a 256 "$1"; fi | cut -d' ' -f1; }
 

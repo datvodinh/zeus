@@ -34,7 +34,6 @@ cargo-deny = "0.22.0"
 "cargo:protoc-gen-prost-serde" = "0.4.0"
 "cargo:wasm-bindgen-cli" = "0.2.130"
 gitleaks = "8.30.1"
-java = "temurin-25.0.5.1+2.0.LTS"
 
 [monorepo]
 config_roots = ["shared", "project", "broker", "worker/daemon", "apps/shared", "apps/pwa", "apps/pwa/app", "apps/pwa/desktop", "apps/landing", "apps/apple", "tools", "worker/sandbox", "proto", "design"]
@@ -197,6 +196,8 @@ run = [
 
 [tasks.formal]
 description = "TLC over every checked model: each .cfg passes, each .before.cfg fails with a violation (docs/engineering/formal/README.md)"
+# Java only here, not in [tools]: every CI job runs `mise install`, and only this task needs it.
+tools = { java = "temurin-25.0.5.1+2.0.LTS" }
 run = "tools/formal/check.sh"
 
 [tasks.affected]
