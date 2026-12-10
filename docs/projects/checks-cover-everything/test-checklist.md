@@ -76,9 +76,18 @@ One test run per item. Authoritative for test state. A check item passes only af
       in `lease_test.go` with no build tag and nil queries.
 - [x] T.19 P5.5, unit: `xtask` tests. `mise run //apps/shared:check`. Result: 2026-12-11, `modulemap` and `host_lib`
       tests pass (166 of 166 in the workspace); `cargo xtask swift` leaves `CoreFFI/gen` unchanged.
-- [ ] T.20 P6.1, manual: the task names only `App`; nothing ran `MacUITests`. Result:
-- [ ] T.21 P6.2, manual: `mise which gitleaks` is the pinned version; a planted fake key makes the snapshot refuse.
-      Result:
+- [ ] T.20 P6.1, manual: the task names only `App`; nothing ran `MacUITests`. Result: parked, 2026-12-11: this Mac
+      has only the Command Line Tools (no Xcode, no `simctl`), so `tuist test App` cannot run here; it stops at
+      `xcrun simctl list runtimes` before building anything. Unblocked by a Mac with Xcode and an iPhone simulator
+      that is not the self-hosted runner. So far: `mise tasks info //apps/apple:test` shows `tuist install`, then
+      `tuist test App`; `mise run //apps/apple:test -- --device X` ran `tuist test App --device X`; `tuist test App
+      --help` takes the scheme and `--device`. No Xcode, so nothing could have run `MacUITests`.
+- [x] T.21 P6.2, manual: `mise which gitleaks` is the pinned version; a planted fake key makes the snapshot refuse.
+      Result: 2026-12-11, `mise which gitleaks` is `installs/gitleaks/8.30.1`, `gitleaks version` 8.30.1. In a scratch
+      clone, `mise run publish:snapshot` ran the scan and reported 16 leaks; with a fake AWS key committed it reported
+      18, the two new ones in `planted.txt` (`aws-access-token`, `generic-api-key`), and refused. Run without mise on `PATH` it
+      refuses with the new message. The test changed first failed on the old message and passes (13 of 13). Found:
+      the snapshot refuses at `HEAD` already, on test fixtures (named in the README, H9).
 - [ ] T.22 P7.1, formal: `mise run formal` passes at the merge commit. Result:
 - [ ] T.23 P7.1, formal: `Fixed = FALSE` in `Runs.cfg`, `Fixed = TRUE` in `Delivery.before.cfg` and a typo in
       `Subscribe.before.cfg` each fail it, naming the file. Result:

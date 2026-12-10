@@ -9,8 +9,9 @@
 > claims its `ToolCall` in the host's output and waits until the broker has it, the race test runs again and a
 > property test drives the interleavings. P5 (unit tests) built: `stategit` is tested against `product.json` and
 > `rename.sh` rewrites it; `carry`, `standby` and `xtask` have their decisions in pure functions with unit tests
-> (`carry`'s batching with a property test); `lease`'s two database-free tests run without Postgres. Owed: the CI runs
-> that prove P1 to P3 (T.4 to T.7, T.10), then P6 and P7.
+> (`carry`'s batching with a property test); `lease`'s two database-free tests run without Postgres. P6 (small pins)
+> built: `//apps/apple:test` runs only `App`, gitleaks pinned; its run (T.20) parked, no Xcode on this Mac. Owed: the
+> CI runs that prove P1 to P3 (T.4 to T.7, T.10), then P7.
 > Scope: CI workflows (`ci.yml`, `apple.yml`), mise tasks, tests in Go and Rust, two Go fixes in the daemon (the
 > coordinator, the base branch fetch), the `e2e/go` test stack; no contract change; no migration.
 > Plan: [plan.md](plan.md). State: [coding](coding-checklist.md), [tests](test-checklist.md),
@@ -202,10 +203,20 @@ default. The iPad is the same scheme with an iPad destination, so the task passe
 (`mise run //apps/apple:test -- --device "iPad Pro 13-inch (M4)"`). `AppMac` is never named, and the task's
 description says why.
 
+Built as designed, but its run is not proven: the Mac it was built on has no Xcode, so T.20 is
+parked. [apple-apps-finish](../apple-apps-finish/README.md) H11 plans to make the task the Shared package's
+`swift test`; until then it is the iPhone UI tests.
+
 ### H9: gitleaks pinned
 
 `mise.toml` pins `gitleaks` at its current release (version recorded in the coding checklist when pinned).
 `snapshot.sh` keeps its refusal when it is missing, and its message names `mise install`.
+
+Found in the build: pinned at 8.30.1. The snapshot already refuses at `HEAD`, on test fixtures, not secrets: gitleaks
+reports 16 made-up tokens and keys in Go and Python tests (`stripe-access-token`, `generic-api-key`, `private-key`,
+`curl-auth-user`), and the script's own checks find `/home/ubuntu/` in `tools/lint/comments.test.mjs` and
+`BEGIN ... PRIVATE KEY` in five tests. Making the snapshot pass is left open (gaps.md, Machines and operations); this
+project only pins the scanner.
 
 ### H10: TLC weekly
 

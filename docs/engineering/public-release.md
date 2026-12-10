@@ -26,7 +26,7 @@ as one commit. It never pushes.
 | --- | --- |
 | Export | `git archive` of the commit: tracked files only, no history |
 | Owner-only values | The default broker host in `apps/apple/Project.swift` becomes empty (builds set `TUIST_BROKER_HOSTS`); the contract's notes on who decided what say "the owner" |
-| Refusal checks | Stops if the tree holds a tailnet host, a real home folder path, a personal mail address, a private session link, a private key, no `LICENSE`, or anything gitleaks reports (`tools/publish/gitleaks.toml`) |
+| Refusal checks | Stops if the tree holds a tailnet host, a real home folder path, a personal mail address, a private session link, a private key, no `LICENSE`, or anything gitleaks reports (`tools/publish/gitleaks.toml`; the version `mise.toml` pins). Without gitleaks it refuses and says to run `mise install` |
 | Commit | One commit, "Initial public release", authored and committed with the GitHub noreply address you pass in |
 
 ```sh

@@ -5,8 +5,8 @@ page is the workflow around them.
 
 ## Tools
 
-`mise` pins every tool but `gitleaks`, which the public snapshot needs (Go, Rust with the wasm and Apple targets, Node, pnpm, Python, uv, Buf, golangci-lint, sqlc,
-goose, LiveKit, cargo-deny, govulncheck, ...) in the root `mise.toml` and gives one task surface. Each
+`mise` pins every tool (Go, Rust with the wasm and Apple targets, Node, pnpm, Python, uv, Buf, golangci-lint, sqlc,
+goose, LiveKit, cargo-deny, govulncheck, gitleaks for the public snapshot's secret scan, ...) in the root `mise.toml` and gives one task surface. Each
 language keeps its own build tool. Folder tasks run as `mise run //<folder>:<task>`.
 
 Why: Go, Cargo, pnpm and Xcode already cache and build well, so the repo needs only pinned tools, one way to run

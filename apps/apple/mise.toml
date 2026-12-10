@@ -33,7 +33,8 @@ depends = ["core"]
 run = ["tuist install", "tuist generate"]
 
 [tasks.test]
-run = ["tuist install", "tuist test"]
+description = "The iPhone UI tests (scheme App; for the iPad add -- --device \"iPad Pro 13-inch (M4)\"). Never AppMac: its UI tests take the Mac's mouse and keyboard"
+run = ["tuist install", "tuist test App"]
 
 [tasks.lint]
 description = "swift format check and SwiftLint over the hand-written Swift (app, widgets, Shared, Apple tests)"

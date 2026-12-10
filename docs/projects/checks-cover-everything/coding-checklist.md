@@ -96,10 +96,15 @@ Pull request: not opened (committed on `main`, not pushed).
 
 ## P6: Small pins
 
-Pull request: not opened.
+Pull request: not opened (committed on `main`, not pushed).
 
-- [ ] P6.1 `apps/apple/mise.toml` `test` runs `tuist test App`, description says why. Tests: T.20.
-- [ ] P6.2 gitleaks pinned in `mise.toml`, version noted here; `snapshot.sh` names `mise install`. Tests: T.21.
+- [x] P6.1 `apps/apple/mise.toml` `test` runs `tuist test App`, description says why. Tests: T.20. 2026-12-11: the
+      description names the iPad's `--device` and why `AppMac` never runs; extra arguments reach `tuist test App`.
+      `apps/AGENTS.md` says the same. The run itself is parked (T.20).
+- [x] P6.2 gitleaks pinned in `mise.toml`, version noted here; `snapshot.sh` names `mise install`. Tests: T.21.
+      2026-12-11: `gitleaks = "8.30.1"` (aqua backend), the latest release. The refusal says to run `mise install`,
+      with its case in `snapshot.test.mjs` changed first. development.md and public-release.md say gitleaks is
+      pinned.
 
 ## P7: TLC
 

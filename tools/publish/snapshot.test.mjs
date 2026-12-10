@@ -151,7 +151,7 @@ test("a finding of the secret scanner refuses the snapshot, and so does a missin
   refuses({}, /scanned dir --no-banner --redact --config tools\/publish\/gitleaks\.toml \./, {
     gitleaks: "1",
   });
-  refuses({}, /gitleaks is not installed: the secret scan was skipped/, { gitleaks: "missing" });
+  refuses({}, /gitleaks is not installed: run `mise install`, which pins it/, { gitleaks: "missing" });
 });
 
 test("the folder and the public identity are required before anything is written", () => {

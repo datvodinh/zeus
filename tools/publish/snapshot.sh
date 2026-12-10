@@ -46,7 +46,7 @@ check "private key" 'BEGIN [A-Z ]*PRIVATE KEY'
 if command -v gitleaks > /dev/null 2>&1; then
   gitleaks dir --no-banner --redact --config tools/publish/gitleaks.toml . >&2 || fail=1
 else
-  echo "gitleaks is not installed: the secret scan was skipped" >&2; fail=1
+  echo 'gitleaks is not installed: run `mise install`, which pins it, and run again' >&2; fail=1
 fi
 [ "$fail" = 0 ] || { echo "Snapshot refused. Fix the lines above on main, or allow them in the check, and run again." >&2; exit 1; }
 
