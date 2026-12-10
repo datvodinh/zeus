@@ -23,7 +23,7 @@ skipped ones.
 
 | Job | Lane | Runs |
 | --- | --- | --- |
-| `proto` | proto | `buf lint`, `buf breaking` against a pull request's base, and the generated-code check (`mise run gen:verify`) |
+| `proto` | proto, rust | `buf lint`, `buf breaking` against a pull request's base, and the generated-code check (`mise run gen:verify`, [development.md](development.md#generated-code)). The rust lane runs it too, because a change to the core changes the Swift bindings |
 | `go` | go | Lint, build and the unit and property tests of the four Go modules (`mise run //<module>:check`, with the daemon's GoReleaser config check), then `govulncheck` |
 | `go-integration` | go | `mise run integration`: the Go tests that need Postgres |
 | `rust` | rust | Lint and the tests of the client core, `cargo deny`, and the wasm build |
@@ -41,7 +41,7 @@ Manual only (`workflow_dispatch`), because they need the Mac:
 | Workflow | What it does |
 | --- | --- |
 | `testflight.yml` | Signed iPhone build on the self-hosted Mac, uploaded to TestFlight. Only the fallback when Xcode Cloud is down or out of hours: it refuses a commit Xcode Cloud is building or has uploaded |
-| `apple.yml` | The e2e UI tests on the self-hosted Mac; pass `only` for the test classes a change touches. `-f build_only=true` only compiles the iPhone and Mac apps and their tests: no simulator run, and no app is opened (the Mac app's compile check). `-f mac_pictures=true` takes only the Mac app's pictures, with agent-desktop in the background (see below); they are in the `mac-pictures` artifact. `-f lint=true` only runs the `swift format` check and SwiftLint over the hand-written Swift (`mise run //apps/apple:lint`): nothing is built |
+| `apple.yml` | The e2e UI tests on the self-hosted Mac; pass `only` for the test classes a change touches. `-f build_only=true` only compiles the iPhone and Mac apps and their tests: no simulator run, and no app is opened (the Mac app's compile check). `-f mac_pictures=true` takes only the Mac app's pictures, with agent-desktop in the background (see below); they are in the `mac-pictures` artifact. `-f lint=true` only runs the `swift format` check and SwiftLint over the hand-written Swift (`mise run //apps/apple:lint`), then regenerates the Swift wire types and fails if they differ from what is committed (`mise run //apps/apple:gen:verify`): nothing is built |
 
 Xcode Cloud is the one other automatic build. It builds the iPhone app on Apple's machines and the team's free compute
 hours: on every push to `main` that touches the app or the core it archives the app and hands it to internal

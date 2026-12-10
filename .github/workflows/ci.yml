@@ -92,9 +92,10 @@ jobs:
           fi
           if [ "${n:-0}" -gt 0 ]; then echo "self_hosted=true"; else echo "self_hosted=false"; fi | tee -a "$GITHUB_OUTPUT"
 
+  # A change to the core alone also changes the Swift bindings, so the rust lane runs the generated-code check too.
   proto:
     needs: changes
-    if: contains(needs.changes.outputs.lanes, 'proto')
+    if: contains(needs.changes.outputs.lanes, 'proto') || contains(needs.changes.outputs.lanes, 'rust')
     runs-on: ${{ needs.changes.outputs.self_hosted == 'true' && fromJSON(needs.changes.outputs.labels) || 'ubuntu-latest' }}
     timeout-minutes: 30
     steps:

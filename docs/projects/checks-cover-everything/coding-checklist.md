@@ -26,14 +26,21 @@ Pull request: not opened (committed on `main`, not pushed).
 
 ## P1: Generated code
 
-Pull request: not opened.
+Pull request: not opened (committed on `main`, not pushed).
 
-- [ ] P1.0 Spike S1 run (its first task: `mise run gen` on Linux, then `git status` on the Swift paths) and recorded.
-- [ ] P1.1 `gen:verify` paths gain `Tokens.gen.swift` and `CoreFFI/gen`, read from one variable. Tests: T.1, T.2.
-- [ ] P1.2 `gen:verify` fails on untracked files under those paths. Tests: T.3.
-- [ ] P1.3 `ci.yml` `proto` job runs on the `rust` lane too. Tests: T.4.
-- [ ] P1.4 `apple.yml` `lint` job runs `mise run //apps/apple:gen` and the same two checks on `Wire/gen`. Tests: T.5.
-- [ ] P1.5 development.md (Generated code) and ci.md (jobs table) updated. Tests: none, because docs.
+- [x] P1.0 Spike S1 run (its first task: `mise run gen` on Linux, then `git status` on the Swift paths) and recorded.
+      2026-12-10: in a Linux container (Docker on the Mac) at `249aca35`: no Mac tool needed, no change and no new
+      file under any generated path. Recorded in plan.md; the design holds.
+- [x] P1.1 `gen:verify` paths gain `Tokens.gen.swift` and `CoreFFI/gen`, read from one variable. Tests: T.1, T.2.
+      2026-12-10: `[vars] generated` in the root `mise.toml`, read by both lines of `gen:verify`.
+- [x] P1.2 `gen:verify` fails on untracked files under those paths. Tests: T.3. 2026-12-10: `git status --porcelain
+      --untracked-files=all` on the same list, printing the files.
+- [x] P1.3 `ci.yml` `proto` job runs on the `rust` lane too. Tests: T.4. 2026-12-10: its `if` reads either lane.
+- [x] P1.4 `apple.yml` `lint` job runs `mise run //apps/apple:gen` and the same two checks on `Wire/gen`. Tests: T.5.
+      2026-12-10: shape changed: the two checks are a task, `mise run //apps/apple:gen:verify`, so they also run by
+      hand on a Mac; the `lint` job runs that task after SwiftLint.
+- [x] P1.5 development.md (Generated code) and ci.md (jobs table) updated. Tests: none, because docs. 2026-12-10:
+      also ci.md's `apple.yml` row (`-f lint=true`).
 
 ## P2: Desktop job
 

@@ -3,13 +3,24 @@
 One test run per item. Authoritative for test state. A check item passes only after it was seen failing on the break
 [plan.md](plan.md) names for it.
 
-- [ ] T.1 P1.1, gen:verify: hand edit of `Tokens.gen.swift` fails it, then a clean tree passes. `mise run gen:verify`.
-      Result:
-- [ ] T.2 P1.1, gen:verify: an unregenerated `ffi` export fails it on `CoreFFI/gen`. `mise run gen:verify`. Result:
-- [ ] T.3 P1.2, gen:verify: an uncommitted generated file fails it. `mise run gen:verify`. Result:
-- [ ] T.4 P1.3, ci.yml: a pull request touching only `apps/shared/` runs the `proto` job. Result:
+- [x] T.1 P1.1, gen:verify: hand edit of `Tokens.gen.swift` fails it, then a clean tree passes. `mise run gen:verify`.
+      Result: 2026-12-10, in a scratch clone on the Mac, the edit committed on a detached commit: the old task passes
+      it, the new one exits 1 with the diff of `Tokens.gen.swift`; a clean tree passes both, and the main tree passes.
+- [x] T.2 P1.1, gen:verify: an unregenerated `ffi` export fails it on `CoreFFI/gen`. `mise run gen:verify`. Result:
+      2026-12-10, same scratch clone: a committed `#[uniffi::export] fn spike_break` passes the old task; the new one
+      exits 1 with the diff of `CoreFFI/gen/ffi.swift`.
+- [x] T.3 P1.2, gen:verify: an uncommitted generated file fails it. `mise run gen:verify`. Result: 2026-12-10, same
+      scratch clone: a new `spike.proto` committed with the changed Rust output but without its new files passes the
+      old task; the new one exits 1 listing `?? shared/gen/protocolv1/spike.pb.go` and
+      `?? apps/pwa/packages/protocol/src/gen/protocol/v1/spike_pb.ts`.
+- [ ] T.4 P1.3, ci.yml: a pull request touching only `apps/shared/` runs the `proto` job. Result: waits for the push
+      and the CI run. So far: `affected.test.mjs` already proves `apps/shared/` sets the `rust` lane, the job's `if`
+      reads it, and `actionlint` passes.
 - [ ] T.5 P1.4, apple.yml: a stale `.pb.swift` fails `gh workflow run apple.yml --ref` (branch) `-f lint=true`.
-      Result:
+      Result: waits for the push and the CI run (a dispatch after the push, deployment R.2). So far, 2026-12-10 on
+      the Mac in the scratch clone: `mise run //apps/apple:gen:verify`, the task the job runs, passes on a clean tree
+      and exits 1 with the diff of `protocol_v1_inbox.pb.swift` after a committed edit to it; it passes in the main
+      tree.
 - [ ] T.6 P2.1, ci.yml: a clippy warning in the shell with an `apps/shared/` change fails `desktop` and `summary`.
       Result:
 - [ ] T.7 P2.1, ci.yml: a docs-only pull request skips `desktop`. Result:

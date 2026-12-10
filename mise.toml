@@ -116,9 +116,20 @@ run = "tools/lint/lint.sh --fix"
 description = "Use the repo's git hooks: pre-commit (frozen docs, format and fast lint of staged lanes), pre-push (structure, docs, full lint)"
 run = "git config core.hooksPath .githooks"
 
+[vars]
+# Every path `mise run gen` writes, on Linux as on a Mac. The Swift wire types are compared on the Mac (apple.yml).
+generated = "shared/gen apps/shared/protocol/src apps/pwa/packages/protocol/src apps/pwa/packages/tokens apps/pwa/packages/ui/src apps/apple/Shared/Sources/Components apps/apple/Shared/Sources/Tokens/Tokens.gen.swift apps/apple/Shared/Sources/CoreFFI/gen project/projects/icons.gen.go"
+
 [tasks."gen:verify"]
-description = "Fail if generated code is out of date (CI)"
-run = ["mise run gen", "git diff --exit-code -- shared/gen apps/shared/protocol/src apps/pwa/packages/protocol/src apps/pwa/packages/tokens apps/pwa/packages/ui/src apps/apple/Shared/Sources/Components project/projects/icons.gen.go"]
+description = "Fail if generated code is out of date or was never committed (CI)"
+run = [
+  "mise run gen",
+  "git diff --exit-code -- {{vars.generated}}",
+  '''
+  new="$(git status --porcelain --untracked-files=all -- {{vars.generated}})"
+  if [ -n "$new" ]; then printf 'Generated files not committed:\n%s\n' "$new"; exit 1; fi
+  ''',
+]
 
 [tasks.test]
 description = "Every unit and in-process integration test, every language: no Docker (docs/engineering/testing.md)"

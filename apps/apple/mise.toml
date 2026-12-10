@@ -10,6 +10,18 @@ description = "Swift wire types from proto/ into Shared/Sources/Wire/gen (protoc
 dir = "{{config_root}}/../../proto"
 run = "buf generate --template buf.gen.swift.yaml"
 
+[tasks."gen:verify"]
+description = "Fail if the Swift wire types are out of date or were never committed (apple.yml's lint run)"
+dir = "{{config_root}}/../.."
+run = [
+  "mise run //apps/apple:gen",
+  "git diff --exit-code -- apps/apple/Shared/Sources/Wire/gen",
+  '''
+  new="$(git status --porcelain --untracked-files=all -- apps/apple/Shared/Sources/Wire/gen)"
+  if [ -n "$new" ]; then printf 'Generated files not committed:\n%s\n' "$new"; exit 1; fi
+  ''',
+]
+
 [tasks.core]
 description = "Build CoreFFI.xcframework + Swift bindings from apps/shared/ffi"
 dir = "{{config_root}}/../shared"

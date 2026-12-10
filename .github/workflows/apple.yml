@@ -57,6 +57,8 @@ jobs:
         run: |
           mise install
           mise exec -- ./lint.sh
+      - name: The Swift wire types are up to date
+        run: mise run //apps/apple:gen:verify
   build:
     if: github.event.inputs.lint != 'true'
     runs-on: [self-hosted, macOS, ARM64]

@@ -2,7 +2,9 @@
 
 > Status, 2026-12-10: In execution. P3 (Linux e2e) built: spike S2 run; the `connections` test's other host goes
 > through the proxy, and the daemon fetches a thread's base branch through the run's proxy (a bug S2 found); both
-> tests pass on Linux with bubblewrap and on the Mac. Owed: the `e2e-go` job green in CI (T.10), then P1, P2, P4 to P7.
+> tests pass on Linux with bubblewrap and on the Mac. P1 (generated code) built: spike S1 run, `gen:verify` covers the
+> Swift tokens and core bindings and fails on files never committed, the `rust` lane runs it, and `apple.yml`'s lint
+> run compares the Swift wire types. Owed: the CI runs that prove them (T.4, T.5, T.10), then P2, P4 to P7.
 > Scope: CI workflows (`ci.yml`, `apple.yml`), mise tasks, tests in Go and Rust, two Go fixes in the daemon (the
 > coordinator, the base branch fetch), the `e2e/go` test stack; no contract change; no migration.
 > Plan: [plan.md](plan.md). State: [coding](coding-checklist.md), [tests](test-checklist.md),
@@ -81,6 +83,9 @@ flowchart LR
 - The Swift wire types are generated with `protoc-gen-swift`, built by SwiftPM, so they are compared on the Mac:
   `apple.yml`'s `lint` job runs `mise run //apps/apple:gen`, then the same two checks on
   `apps/apple/Shared/Sources/Wire/gen`. That job builds nothing and opens no app.
+- Changed in the build: the Mac's two checks are a task, `mise run //apps/apple:gen:verify`, which the `lint` job runs,
+  so they also run by hand on a Mac. Spike S1 ran `mise run gen` on Linux and found the output equal to what is
+  committed, so nothing else changed.
 
 ### H2: the desktop lane runs on every change that can break it
 
