@@ -58,13 +58,21 @@ Pull request: not opened (committed on `main`, not pushed).
 
 ## P4: Coordinator race
 
-Pull request: not opened.
+Pull request: not opened (committed on `main`, not pushed).
 
-- [ ] P4.0 Spike S3 run and recorded.
-- [ ] P4.1 Property test and the unskipped test written first and seen failing. Tests: T.11, T.12.
-- [ ] P4.2 `liveOut` sequence numbers, the `ToolCall` claim, the 10 s bound with its warning; the fake host writes its
-      `ToolCall`; `DAEMON_KNOWN_RACES` removed. Tests: T.11 to T.13.
-- [ ] P4.3 gaps.md "Text before a coordinator tool call" row closed. Tests: none, because docs.
+- [x] P4.0 Spike S3 run and recorded. 2026-12-10: on the Mac with Claude Code 2.1.337, six calls in three wakes, each
+      `ToolCall` read before its call reached the handler. Codex, OpenCode and Gemini CLI are not installed there, so
+      not run; plan.md says what their adapters write instead.
+- [x] P4.1 Property test and the unskipped test written first and seen failing. Tests: T.11, T.12. 2026-12-10: the
+      fake host writes its `tool_use` and `tool_result`, the skip is gone, and the test failed 12 of 200 on the old
+      `settle`; `TestEveryTextBeforeAToolCallReachesTheBrokerFirst` failed on the old `settle` (wrapped as `claim`).
+- [x] P4.2 `liveOut` sequence numbers, the `ToolCall` claim, the 10 s bound with its warning; the fake host writes its
+      `ToolCall`; `DAEMON_KNOWN_RACES` removed. Tests: T.11 to T.13. 2026-12-10: `settle` gave way to `claim`; the
+      sender is `run(send)`, so the tests drive it. Shape changed: the claim reads the tool from `native`, else the
+      title, and takes only a call's first start (README, H7, Changed in the build). The old two `settle` properties
+      gave way to the new one; property-tests.md's row says so.
+- [x] P4.3 gaps.md "Text before a coordinator tool call" row closed. Tests: none, because docs. 2026-12-10: row
+      removed.
 
 ## P5: Unit tests
 

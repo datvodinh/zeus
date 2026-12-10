@@ -43,11 +43,20 @@ One test run per item. Authoritative for test state. A check item passes only af
 - [ ] T.10 P3.2, e2e:go: the `e2e-go` job is green on a pull request that touches `go`. Result: waits for the push
       of the P3 commit to `main` and its `e2e-go` run on GitHub's runner. The whole suite was not run in the Linux
       container: it has no `docker`, LiveKit or sandbox sidecar, which other packages need.
-- [ ] T.11 P4.1, unit: `TestAHostToolCallReachesTheBrokerAfterTheTextBeforeIt` passes with `-count=200`. Result:
-- [ ] T.12 P4.1, property: `TestEveryTextBeforeAToolCallReachesTheBrokerFirst` fails on the old `settle`, passes on
-      the fix. Result:
-- [ ] T.13 P4.1, unit: `TestAToolCallWithNoEventInTheStreamGoesOnAfterTheBound`; `mise run //worker/daemon:check`.
-      Result:
+- [x] T.11 P4.1, unit: `TestAHostToolCallReachesTheBrokerAfterTheTextBeforeIt` passes with `-count=200`. Result:
+      2026-12-10 on the Mac, `cd worker/daemon && go test -count=200 -run TestAHostToolCall ./coordinator`: unskipped,
+      with the fake host's `tool_use`, it failed 12 of 200 on the old `settle` ("the broker saw ["tool" "before the
+      tool" ...]"); on the fix 200 of 200 pass, twice, and 50 of 50 with `-race`. It also fails if the bound's
+      warning is logged.
+- [x] T.12 P4.1, property: `TestEveryTextBeforeAToolCallReachesTheBrokerFirst` fails on the old `settle`, passes on
+      the fix. Result: 2026-12-10, failed on the first run against the old `settle` ("the call of t:2 reached the
+      broker before x1"); on the fix it passes with the default 100 cases and with `-rapid.checks=1000`, and the
+      package passes 3 times with `-race`.
+- [x] T.13 P4.1, unit: `TestAToolCallWithNoEventInTheStreamGoesOnAfterTheBound`; `mise run //worker/daemon:check`.
+      Result: 2026-12-10, the call waits with only another tool's start and a `completed` event in the stream, goes
+      on when the fake clock fires, asks for 10 s and logs a warning naming the tool. `mise run
+      //worker/daemon:check` passes (one run before hit `records.TestFreePortIsOneThatCanBeListenedOn`, "address
+      already in use", a port race outside this change; it passed on the run after).
 - [ ] T.14 P5.1, unit: `stategit` test fails on a changed product name. `mise run //shared:check`. Result:
 - [ ] T.15 P5.1, unit: `rename.test.mjs` case for the constants. `mise run //tools:check`. Result:
 - [ ] T.16 P5.2, unit and property: `carry` tests; swapping two tables fails the order test.

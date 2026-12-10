@@ -95,6 +95,10 @@ sequenceDiagram
   B->>B: session_state idle
 ```
 
+- The two paths stay in order. A coordinator tool call reaches the daemon on its own connection, sometimes before the
+  text the host wrote ahead of it has been read, so the daemon holds the call until the broker has the call's own
+  `tool_call` from the host's output, and with it everything before it. A host that never writes one holds each call
+  10 seconds, and the daemon logs a warning.
 - The prompt is the envelope, preceded by a **context pack** when the host has no session to resume: project name and
   instructions, the memory brief ([Project memory](#project-memory)), every thread with its state and latest line, items waiting in the Inbox, and the last
   50 chat messages (streamed replies folded into one message each).

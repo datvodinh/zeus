@@ -4,7 +4,9 @@ import (
 	"context"
 	"fmt"
 	"slices"
+	"strings"
 	"testing"
+	"time"
 
 	pb "example.com/app/shared/gen/protocolv1"
 )
@@ -49,8 +51,6 @@ func TestOnlyThoughtsTextAndToolCallsAreLiveOutput(t *testing.T) {
 	l.add(liveEvent(3, "state"))
 	l.add(&pb.StreamEvent{Id: "end", Body: &pb.StreamEvent_TurnEnd{TurnEnd: &pb.TurnEnd{}}})
 	l.add(&pb.StreamEvent{Id: "other", Body: &pb.StreamEvent_Other{Other: &pb.Other{}}})
-	// Nothing is queued, so settle has nothing to wait for and returns at once.
-	l.settle(context.Background())
 	l.add(liveEvent(1, "text"))
 	l.close()
 	var ids []string
@@ -64,29 +64,107 @@ func TestOnlyThoughtsTextAndToolCallsAreLiveOutput(t *testing.T) {
 	}
 }
 
-func TestSettleReturnsWhenItsContextEndsThoughTheBrokerIsBehind(t *testing.T) {
+func TestAClaimReturnsWhenItsContextEndsThoughTheBrokerIsBehind(t *testing.T) {
 	t.Parallel()
 	// No sender drains this one: the broker never catches up.
-	l := &liveOut{ch: make(chan *pb.StreamEvent, 4), done: make(chan struct{})}
-	l.add(liveEvent(1, "a"))
+	l := newLiveOut(4, quiet())
+	l.add(toolEvent("t:1", "usage", "in_progress", 0))
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
-	l.settle(ctx)
+	if l.claim(ctx, "usage") {
+		t.Fatal("the claim went on as if the broker had the event")
+	}
 }
 
-func TestOutputPastTheQueueIsDroppedWithoutHoldingSettle(t *testing.T) {
+func TestAToolCallPastTheQueueWaitsOnlyForWhatWasQueued(t *testing.T) {
 	t.Parallel()
-	l := &liveOut{ch: make(chan *pb.StreamEvent, 2), done: make(chan struct{})}
-	for i := range 5 {
+	l := newLiveOut(2, quiet())
+	for i := range 4 {
 		l.add(liveEvent(1, fmt.Sprintf("e%d", i)))
 	}
-	// A sender that takes the two that fit: the three dropped ones must not be waited for.
-	l.sent(len(l.ch))
-	l.settle(context.Background())
-	l.mu.Lock()
-	queued := l.queued
-	l.mu.Unlock()
-	if queued != 0 {
-		t.Fatalf("%d events still counted as queued", queued)
+	l.add(toolEvent("t:1", "fleet", "in_progress", 0))
+	var got []string
+	go l.run(func(batch []*pb.StreamEvent) {
+		for _, ev := range batch {
+			got = append(got, ev.Id)
+		}
+	})
+	if !l.claim(context.Background(), "fleet") {
+		t.Fatal("the claim waited out the bound")
+	}
+	l.close()
+	if !slices.Equal(got, []string{"e0", "e1"}) {
+		t.Fatalf("the broker received %v", got)
+	}
+}
+
+func TestAToolCallWithNoEventInTheStreamGoesOnAfterTheBound(t *testing.T) {
+	t.Parallel()
+	log, book := recording()
+	l := newLiveOut(8, log)
+	fire := make(chan time.Time)
+	var asked time.Duration
+	l.after = func(d time.Duration) <-chan time.Time {
+		asked = d
+		return fire
+	}
+	go l.run(func([]*pb.StreamEvent) {})
+	// A ToolCall for another tool, and one already taken, do not let it go on.
+	l.add(toolEvent("t:1", "usage", "in_progress", 0))
+	l.add(toolEvent("t:2", "list_threads", "completed", 0))
+	went := make(chan bool)
+	go func() { went <- l.claim(context.Background(), "list_threads") }()
+	select {
+	case <-went:
+		t.Fatal("the call went on with no ToolCall of its own in the stream")
+	case <-time.After(100 * time.Millisecond):
+	}
+	fire <- time.Time{}
+	if <-went {
+		t.Fatal("a call past the bound said it had its event")
+	}
+	if asked != 10*time.Second {
+		t.Fatalf("the bound is %s", asked)
+	}
+	if out := book.String(); !strings.Contains(out, "level=WARN") || !strings.Contains(out, "tool=list_threads") {
+		t.Fatalf("the log has %q", out)
+	}
+	l.close()
+}
+
+func TestAClaimTakesTheOldestToolCallOfItsToolOnce(t *testing.T) {
+	t.Parallel()
+	l := newLiveOut(8, quiet())
+	l.add(toolEvent("t:1", "list_threads", "in_progress", 0))
+	l.add(toolEvent("t:1", "list_threads", "in_progress", 0))
+	l.add(liveEvent(1, "between"))
+	l.add(toolEvent("t:2", "list_threads", "in_progress", 2))
+	l.add(toolEvent("t:3", "usage", "in_progress", 1))
+	go l.run(func([]*pb.StreamEvent) {})
+	for range 2 {
+		if !l.claim(context.Background(), "list_threads") {
+			t.Fatal("a claim waited out the bound")
+		}
+	}
+	l.close()
+	want := []toolMark{{seq: 1, tool: "list_threads", claimed: true}, {seq: 4, tool: "list_threads", claimed: true}, {seq: 5, tool: "usage"}}
+	if !slices.Equal(l.calls, want) {
+		t.Fatalf("the calls are %+v, want %+v", l.calls, want)
+	}
+}
+
+func TestEveryHostsNameForACoordinatorToolIsThatTool(t *testing.T) {
+	t.Parallel()
+	for _, tool := range Tools() {
+		for _, name := range []string{tool.Name, "mcp__coordinator__" + tool.Name, "coordinator_" + tool.Name, "coordinator." + tool.Name, tool.Name + " (coordinator MCP Server)"} {
+			if got := coordTool(name); got != tool.Name {
+				t.Errorf("%q stands for %q, want %q", name, got, tool.Name)
+			}
+		}
+	}
+	for _, name := range []string{"", "other", "Look at the threads", "list_threadsx", "xlist_threads", "list_threads_now", "mcp__github__create_issue"} {
+		if got := coordTool(name); got != "" {
+			t.Errorf("%q stands for %q", name, got)
+		}
 	}
 }

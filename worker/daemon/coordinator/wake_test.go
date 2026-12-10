@@ -102,10 +102,9 @@ func TestAWakeWithNoHostNamedRunsClaudeCode(t *testing.T) {
 }
 
 func TestAHostToolCallReachesTheBrokerAfterTheTextBeforeIt(t *testing.T) {
-	if os.Getenv("DAEMON_KNOWN_RACES") == "" {
-		t.Skip("fails often (3 runs in 5 alone, 1 in 100 in the package): settle waits only for text already read, not text still in the host's pipe (docs/engineering/gaps.md); DAEMON_KNOWN_RACES=1 runs it")
-	}
 	s, _ := wakeService(t, "tool")
+	log, book := recording()
+	s.log = log
 	t.Setenv(fakeSockEnv, filepath.Join(os.TempDir(), "co-wake-tool.sock"))
 	conn, b := connect(t, func(r *pb.Request) (*pb.Response, error) {
 		if r.GetCoordTool() != nil {
@@ -137,6 +136,9 @@ func TestAHostToolCallReachesTheBrokerAfterTheTextBeforeIt(t *testing.T) {
 	want := []string{"before the tool", "tool", `tool said: {"threads":[]}`}
 	if !slices.Equal(order, want) {
 		t.Fatalf("the broker saw %q, want %q", order, want)
+	}
+	if out := book.String(); strings.Contains(out, "went on before") {
+		t.Fatalf("the call waited out the bound: %s", out)
 	}
 }
 

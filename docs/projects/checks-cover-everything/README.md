@@ -5,7 +5,9 @@
 > tests pass on Linux with bubblewrap and on the Mac. P1 (generated code) built: spike S1 run, `gen:verify` covers the
 > Swift tokens and core bindings and fails on files never committed, the `rust` lane runs it, and `apple.yml`'s lint
 > run compares the Swift wire types. P2 (desktop job) built: a `desktop` job in `ci.yml`, and the shell builds again
-> (two clippy findings, the missing icons). Owed: the CI runs that prove them (T.4 to T.7, T.10), then P4 to P7.
+> (two clippy findings, the missing icons). P4 (coordinator race) built: spike S3 run on Claude Code, a tool call
+> claims its `ToolCall` in the host's output and waits until the broker has it, the race test runs again and a
+> property test drives the interleavings. Owed: the CI runs that prove P1 to P3 (T.4 to T.7, T.10), then P5 to P7.
 > Scope: CI workflows (`ci.yml`, `apple.yml`), mise tasks, tests in Go and Rust, two Go fixes in the daemon (the
 > coordinator, the base branch fetch), the `e2e/go` test stack; no contract change; no migration.
 > Plan: [plan.md](plan.md). State: [coding](coding-checklist.md), [tests](test-checklist.md),
@@ -177,6 +179,14 @@ sequenceDiagram
 - The skip and `DAEMON_KNOWN_RACES` go. The property test in `live_prop_test.go` drives random interleavings of text,
   `ToolCall` events, slow reads and tool calls that arrive early, and checks that the broker saw every text written
   before a call ahead of that call.
+- Changed in the build: what a claim matches. Hosts name a call differently: Claude Code and Codex put
+  `mcp__coordinator__<tool>` in `native`, ACP hosts put their kind there and the tool in the title
+  (`coordinator_<tool>`). So `add` reads the coordinator tool from `native`, else from the title, as a whole name
+  (`list_threads_x` is not `list_threads`). Only a call's start is claimable, not its `completed` or `failed` event,
+  and an event id's first start only, since ACP hosts repeat it in updates. The 10 s bound covers the wait for the
+  event and the broker's answer together, and the call then goes on without waiting for anything. A `ToolCall` past
+  the full queue (1024 events) is not sent, and its claim waits only for what was queued before it. Spike S3 ran
+  Claude Code only (plan.md); Codex and the ACP hosts are not proven.
 
 ### H8: `//apps/apple:test` tests the iPhone and iPad only
 

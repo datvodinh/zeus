@@ -92,10 +92,18 @@ func fakeHost(mode string) {
 		result(false, "done")
 	case "tool":
 		text("m1", "before the tool")
-		res, err := toolsock.Call(os.Getenv(fakeSockEnv), toolsock.Request{Op: "tool", Tool: "list_threads", Args: json.RawMessage(`{"state":"working"}`)}, 20*time.Second)
+		// Like Claude Code, the tool_use goes to the output before the MCP call (spike S3 in checks-cover-everything).
+		args := json.RawMessage(`{"state":"working"}`)
+		say(map[string]any{"type": "assistant", "message": map[string]any{"id": "m1", "content": []any{
+			map[string]any{"type": "tool_use", "id": "toolu_1", "name": "mcp__coordinator__list_threads", "input": args},
+		}}})
+		res, err := toolsock.Call(os.Getenv(fakeSockEnv), toolsock.Request{Op: "tool", Tool: "list_threads", Args: args}, 20*time.Second)
 		if err != nil {
 			res.Error = err.Error()
 		}
+		say(map[string]any{"type": "user", "message": map[string]any{"content": []any{
+			map[string]any{"type": "tool_result", "tool_use_id": "toolu_1", "content": res.Text + res.Error},
+		}}})
 		text("m2", "tool said: "+res.Text+res.Error)
 		result(false, "done")
 	case "error":
@@ -184,6 +192,29 @@ func connect(t *testing.T, answer func(*pb.Request) (*pb.Response, error)) (*wir
 }
 
 func quiet() *slog.Logger { return slog.New(slog.NewTextHandler(io.Discard, nil)) }
+
+// logBook keeps what a logger was told.
+type logBook struct {
+	mu  sync.Mutex
+	buf strings.Builder
+}
+
+func (b *logBook) Write(p []byte) (int, error) {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	return b.buf.Write(p)
+}
+
+func (b *logBook) String() string {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	return b.buf.String()
+}
+
+func recording() (*slog.Logger, *logBook) {
+	b := &logBook{}
+	return slog.New(slog.NewTextHandler(b, nil)), b
+}
 
 // noKeys empties the environment of every provider key.
 func noKeys(t *testing.T) {

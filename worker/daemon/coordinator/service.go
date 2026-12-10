@@ -148,7 +148,7 @@ func (s *Service) RunWake(ctx context.Context, conn *wire.Conn, w *pb.Wake) {
 	defer live.close()
 	sock := filepath.Join(os.TempDir(), "co-"+w.Id+".sock")
 	srv, err := toolsock.Listen(ctx, sock, func(tctx context.Context, r toolsock.Request) toolsock.Response {
-		live.settle(tctx)
+		live.claim(tctx, r.Tool)
 		res, err := conn.Call(tctx, &pb.Request{Params: &pb.Request_CoordTool{CoordTool: &pb.CoordToolCall{Wake: w.Id, Project: w.Project, Tool: r.Tool, ArgsJson: string(r.Args)}}})
 		if err != nil {
 			return toolsock.Response{Error: err.Error()}
@@ -162,7 +162,7 @@ func (s *Service) RunWake(ctx context.Context, conn *wire.Conn, w *pb.Wake) {
 	defer srv.Close()
 	// Streamable HTTP on localhost with a token for this wake only; the stdio shim stays for other hosts.
 	hs, err := mcpstdio.ListenHTTP("coordinator", Tools(), func(tctx context.Context, tool string, args json.RawMessage) toolsock.Response {
-		live.settle(tctx)
+		live.claim(tctx, tool)
 		res, err := conn.Call(tctx, &pb.Request{Params: &pb.Request_CoordTool{CoordTool: &pb.CoordToolCall{Wake: w.Id, Project: w.Project, Tool: tool, ArgsJson: string(args)}}})
 		if err != nil {
 			return toolsock.Response{Error: err.Error()}
