@@ -54,7 +54,7 @@ What the daemon gives every worker (`worker/daemon/runner/run.go`):
   `ask_user` and reaches the chat and the Inbox. Codex, OpenCode, Gemini CLI and Grok Build expose no question tool
   over their protocols; they use `ask_user` like any MCP tool.
 - **Its own memory off.** Claude Code runs get `CLAUDE_CODE_DISABLE_AUTO_MEMORY=1`, so nothing lands in the machine's
-  `~/.claude`; Gemini CLI has `save_memory` excluded; Codex memories are off by default. Project memory lives only on the broker.
+  `~/.claude`; Gemini CLI has `save_memory` excluded; Codex memories are off by default. Project memory lives only in the project's repository, with its index in the records ([coordinator.md](coordinator.md#project-memory)).
 - **The agent MCP tools** (`daemon mcp`, `worker/daemon/mcp/tools.go`): `post_progress` (checklist),
   `message_coordinator` (milestones of at most 280 characters, which also show in the chat under the thread's name),
   `react` (one of five emoji on a message, [threads.md](threads.md#messages-reactions-replies-forwards-edits-deletes)), `ask_user`

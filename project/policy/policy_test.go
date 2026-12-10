@@ -259,6 +259,30 @@ func TestPublishes(t *testing.T) {
 	}
 }
 
+func TestAPushToTheRepositorysOwnDefaultBranchAsks(t *testing.T) {
+	t.Parallel()
+	rules := ForMode("", Network{})
+	cases := []struct {
+		name     string
+		detail   string
+		defaults []string
+		want     Effect
+	}{
+		{"trunk is the default", "git push origin trunk", []string{"trunk"}, Ask},
+		{"a refspec onto the default", "git push origin HEAD:refs/heads/develop", []string{"develop"}, Ask},
+		{"main still asks beside another default", "git push origin main", []string{"trunk"}, Ask},
+		{"trunk is free when it is not the default", "git push origin trunk", nil, Allow},
+		{"a feature branch is free", "git push origin feature", []string{"trunk"}, Allow},
+		{"a branch that only starts with the default's name is free", "git push origin trunk-fix", []string{"trunk"}, Allow},
+	}
+	for _, c := range cases {
+		req := Request{Action: "shell", Detail: c.detail, DefaultBranches: c.defaults}
+		if got := Decide(rules, req).Effect; got != c.want {
+			t.Errorf("%s: %q = %v, want %v", c.name, c.detail, got, c.want)
+		}
+	}
+}
+
 func TestPattern(t *testing.T) {
 	t.Parallel()
 	cases := []struct {

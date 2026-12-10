@@ -6,7 +6,7 @@ A project's records and its coordinator live on one of your own computers; this 
 
 Partly built ([the git-as-source-of-truth design](../../projects/git-source-of-truth/design.md)): the records database keeps only the live streams (chat, the event log). Memory, schedules,
 policy, the project's instructions and thread summaries become Markdown or YAML in the `.zeus/` folder of the
-project's one repository, pushed to your git host; the instructions and thread summaries are there now
+project's one repository, pushed to your git host; the instructions, thread summaries and memory entries are there now
 ([Storage](storage.md#storage)). What follows is what is built.
 
 A new project keeps its records on its coordinator's computer: the one you chose, or, when you named
@@ -119,9 +119,10 @@ A computer's heartbeat lists its running runs. The broker gives each place only 
 (`Routed.heartbeat`), because a place cancels a run it does not know and takes one it does not hear of for lost. When
 a computer stays away too long the broker tells every such computer (`machine.lost`), and each moves its own runs.
 
-Not carried yet, so a project kept on a computer does not have them ([gaps.md](../../engineering/gaps.md)): what a computer sends the
-broker over HTTP (the checkpoint a move carries, files, covers), usage in the list that spans projects, and screens.
-That is why the switch is off.
+Not built for a project kept on a computer ([gaps.md](../../engineering/gaps.md#the-coordinator-on-your-machine-2026-11-30)):
+one say across places on which agent has a computer's real screen, one count of a subscription's running threads
+across the places that hold projects (each counts its own against the limit), and its usage on the apps' `fleet`
+stream ([harnesses.md](harnesses.md#usage-meters)).
 
 ### The standby's copy
 
@@ -350,7 +351,7 @@ place of "All quiet").
 ## Hosts and failover
 
 Settings > Agents > Coordinator holds an ordered host list (`Settings.coordinator_hosts`: harness and model).
-Default: Claude Code, `opus`. Built hosts: Claude Code, Codex, and the ACP harnesses (OpenCode, Gemini
+Default: Claude Code with no model set, so the CLI picks. Built hosts: Claude Code, Codex, and the ACP harnesses (OpenCode, Gemini
 CLI, Grok Build).
 
 On `WakeDone`:

@@ -203,7 +203,9 @@ chosen agent (the New thread page).
 
 ## Model lists
 
-No model is named in this repo: every picker shows what the harness's own CLI lists for the sign-in its runs use.
+No model of a CLI is named in this repo: every picker shows what the harness's own CLI lists for the sign-in its
+runs use. The one exception is the daemon's own computer-use agent, which has no CLI to ask and defaults to
+`claude-opus-5-5` ([desktops.md](desktops.md#computer-use)).
 
 | Harness | How the list is read | What it gives |
 | --- | --- | --- |

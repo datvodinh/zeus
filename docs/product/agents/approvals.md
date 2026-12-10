@@ -29,7 +29,10 @@ rules, then allows**. Defaults (`policy.ForModes`):
   `mkfs`, `dd ... of=/dev/*`; and the hosts cloud metadata and link-local addresses use (`169.254.*`,
   `fd00:ec2::254`, `metadata.google.internal`) plus Settings > Network's block list.
 - The short list confirms in every mode, even over an allow rule: capability writes, publishing (`npm publish`, `docker push`, `cargo publish`, `twine upload`, `gh release`,
-  `gh pr merge`) and `git push` to `main` or `master`. Pushing any other branch and opening a pull request are free.
+  `gh pr merge`) and `git push` to the default branch of the project's repository, or to `main` or `master`, which
+  always count. The broker asks the git host for the default branch only for a command that pushes, and keeps it
+  ten minutes (`forge.DefaultBranch`); while the host cannot say, `main` and `master` still ask. Pushing any other
+  branch and opening a pull request are free.
 - The agents' mode (Settings > Approvals > Agents, `Settings.agent_mode`): `auto` (the default) adds nothing;
   `ask_installs` also asks for installs and deploys (`*deploy*`, `kubectl apply`, `helm upgrade`, `terraform apply`,
   `wrangler`, `fly` and the like); `ask_every` asks for every step except reads and connections.
@@ -86,7 +89,8 @@ What reaches you from a thread is a question (contract 16), never a request to a
 - **Asking doesn't stop the work.** `ask_user` waits up to 2 minutes (`-question-wait`) and returns the answers, or
   `{pending: true}`; the agent goes on with what does not depend on it, and the later answer reaches the thread as your
   message (trust `human`). A thread is `needs_you` only when its turn ended with a question open. Resolving a thread
-  closes its open questions (`state: closed`).
+  closes its open questions (`state: closed`). A question from an agent or the coordinator never expires; a
+  confirmation from policy is an approval underneath and is denied after 30 minutes.
 ```mermaid
 sequenceDiagram
   participant A as Agent

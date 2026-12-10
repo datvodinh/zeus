@@ -74,6 +74,14 @@ func (h inboxHost) ScheduleEgress(ctx context.Context, thread string) []string {
 	return schedules.Of(row).Egress
 }
 
+func (h inboxHost) DefaultBranch(ctx context.Context, project string) string {
+	pr, err := h.s.q.GetProject(ctx, project)
+	if err != nil {
+		return ""
+	}
+	return h.s.Forge.DefaultBranch(ctx, pr.Repository)
+}
+
 func (h inboxHost) DecideMachine(ctx context.Context, who who.Identity, id, decision string) error {
 	return h.s.control.DecideMachine(ctx, who, id, decision)
 }

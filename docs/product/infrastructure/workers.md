@@ -31,7 +31,9 @@ sleeps, travels or shuts down is not encouraged: while it is off its threads wai
 coordinator it hosts is away until a standby takes over, and messages wait for it to come back.
 
 Nothing stops a laptop from pairing, and a computer does not yet say whether it is a server, a desktop or a laptop,
-so the app cannot prefer the one that stays on (interaction contract, section 20).
+so the app cannot prefer the one that stays on (interaction contract, section 20). The install script registers no
+service yet, so after a reboot or a logout the daemon stays down until you start it again
+([onboarding.md](onboarding.md#pairing-and-installing)).
 
 ## The daemon
 
@@ -158,8 +160,9 @@ clone yet: the project's state in `.zeus/` is written through the GitHub App, no
 ### Records
 
 Partly built ([the git-as-source-of-truth design](../../projects/git-source-of-truth/design.md)): this database is to keep only the live streams (chat, the event log), a project's durable
-agentic state moving to `.zeus/` in its git repository. The instructions and thread summaries are there now, with the
-records keeping changes not yet pushed (`state_changes`); memory, schedules and policy are still rows here.
+agentic state moving to `.zeus/` in its git repository. The instructions, thread summaries and memory entries are
+there now (memory with its index here), with the records keeping changes not yet pushed (`state_changes`); schedules
+and policy are still rows here.
 
 The computer that hosts a project keeps a database for that project's records
 (`worker/daemon/records`). A computer that hosts nothing has none.

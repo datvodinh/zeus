@@ -235,3 +235,24 @@ func TestPublishForAThreadPointsFromThreadAndChatAndWakesTheCoordinator(t *testi
 		t.Errorf("wake = %+v", w)
 	}
 }
+
+func TestDefaultBranchesAreAskedOnlyForAPush(t *testing.T) {
+	t.Parallel()
+	h := newHost()
+	h.defaultBranch = "trunk"
+	s := newService(h)
+	ctx := context.Background()
+	if got := s.defaultBranches(ctx, "p1", "npm test"); got != nil {
+		t.Errorf("a command that pushes nothing = %v, want none", got)
+	}
+	if len(h.called("default_branch")) != 0 {
+		t.Error("asked for the default branch for a command that pushes nothing")
+	}
+	if got := s.defaultBranches(ctx, "p1", "git push origin trunk"); !slices.Equal(got, []string{"trunk"}) {
+		t.Errorf("a push = %v, want [trunk]", got)
+	}
+	h.defaultBranch = ""
+	if got := s.defaultBranches(ctx, "p1", "git push origin trunk"); got != nil {
+		t.Errorf("with no default branch known = %v, want none", got)
+	}
+}

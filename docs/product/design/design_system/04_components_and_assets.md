@@ -92,10 +92,10 @@ and on a project row.
   event in an old chat's history is skipped. The wire keeps the event and the two settings fields so old history
   and old apps still read.
 
-Also in a chat: inline thread cards with a live thumbnail, question chips that answer inline, a read-only pointer
-to an approval that links to the Inbox, quiet lines (a move, a host switch, a model change), and a failure line with
-a Log chip. In a thread: the checklist pin, tool calls that are collapsed and open to a diff or a terminal, the live
-screen (in the inspector on the Mac, at the top on iPhone) and sub-thread cards.
+Also in a chat: inline thread cards with a live thumbnail, question panels that answer inline (a confirmation
+included), quiet lines (a move, a host switch, a model change), and a failure line with a Log chip. In a thread: the
+checklist pin, tool calls that are collapsed and open to a diff or a terminal, and the live screen (in the inspector
+on the Mac, at the top on iPhone). There are no sub-thread cards: every thread is top-level.
 
 ## Inbox parts
 

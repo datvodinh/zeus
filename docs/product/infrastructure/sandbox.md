@@ -43,7 +43,7 @@ What runs where today:
 | --- | --- |
 | Terminal agents (Claude Code, Codex, OpenCode, Gemini CLI, Grok Build) | Run as the daemon's OS user with the whole file system visible. Linux with bubblewrap: own network namespace (egress only). Their own sandboxes are not used (Codex runs `danger-full-access`); the policy and the Inbox are the gate |
 | Scheduled scripts with runtime `sandbox` (or empty, where available) | bubblewrap: no network but the egress bridge, read-only root, home and daemon state hidden, only the run folder writable, new PID and IPC namespaces |
-| Scheduled scripts with runtime `host` | Directly on the host, only on machines where you turned on `host_scripts`; switching a schedule to `host` is a widened grant that needs approval |
+| Scheduled scripts with runtime `host` | Directly on the host, only on machines where you turned on `host_scripts`. Switching a schedule to `host` asks for no approval today ([gaps.md](../../engineering/gaps.md#machines-and-operations)) |
 | Computer-use desktops | A Cua Linux desktop container per run (`ghcr.io/trycua/linux`, runtime `runc` by default, `SANDBOX_RUNTIME=runsc` for gVisor where installed). The agent's files stay on the host; the desktop is thrown away with the run |
 
 Not built: Lume macOS VMs, Windows Sandbox, the rootless Podman or QEMU fallbacks, and running agents as a separate

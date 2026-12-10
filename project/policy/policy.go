@@ -74,6 +74,8 @@ type Request struct {
 	Harness         string
 	// Now in unix ms, for rule expiry (0 skips the check).
 	NowMs int64
+	// DefaultBranches are the project's repository's default branch, beside main and master, which always count.
+	DefaultBranches []string
 }
 
 // Result of a decision.
@@ -166,8 +168,8 @@ func Decide(rules []Rule, req Request) Result {
 }
 
 // Publishes says whether a command publishes: a package registry, a release, merging a pull request, or a git push
-// to a repository's default branch (main or master). Pushing any other branch, and opening a pull request, does not.
-func Publishes(cmd string) bool {
+// to main, master or one of defaults. Pushing any other branch, and opening a pull request, does not.
+func Publishes(cmd string, defaults ...string) bool {
 	for _, seg := range strings.FieldsFunc(cmd, func(r rune) bool { return r == ';' || r == '&' || r == '|' || r == '\n' }) {
 		f := strings.Fields(seg)
 		for len(f) > 0 && strings.Contains(f[0], "=") {
@@ -187,7 +189,7 @@ func Publishes(cmd string) bool {
 				return true
 			}
 		case "git push":
-			if pushesDefault(f[2:]) {
+			if pushesDefault(f[2:], defaults) {
 				return true
 			}
 		}
@@ -195,7 +197,7 @@ func Publishes(cmd string) bool {
 	return false
 }
 
-func pushesDefault(args []string) bool {
+func pushesDefault(args, defaults []string) bool {
 	var pos []string
 	for _, a := range args {
 		if !strings.HasPrefix(a, "-") {
@@ -211,7 +213,7 @@ func pushesDefault(args []string) bool {
 			dst = after
 		}
 		dst = strings.TrimPrefix(strings.TrimPrefix(dst, "+"), "refs/heads/")
-		if dst == "main" || dst == "master" {
+		if dst == "main" || dst == "master" || slices.Contains(defaults, dst) {
 			return true
 		}
 	}
@@ -243,7 +245,7 @@ func matches(r *Rule, q Request) bool {
 	if r.Unlisted && slices.ContainsFunc(q.EgressAllowlist, func(p string) bool { m, _ := path.Match(p, q.Host); return m }) {
 		return false
 	}
-	if r.Publishes && !Publishes(q.Detail) {
+	if r.Publishes && !Publishes(q.Detail, q.DefaultBranches...) {
 		return false
 	}
 	if r.WriteOnly && !q.Write {

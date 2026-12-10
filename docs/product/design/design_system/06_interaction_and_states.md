@@ -38,7 +38,8 @@ The nav buttons stay where they are in every state.
 - An approval is a plain Approve; it asks for no passkey.
 - Approving shows an Undo toast. A refused approve or deny brings the row back and shows the failure with Retry
   for 4 s.
-- Approvals are answered only in the Inbox. A chat shows a read-only pointer to one.
+- A setup step (a computer asking to join) is approved only in the Inbox. A confirmation is a question: its panel
+  answers it in the chat, in the thread or in the Inbox ([apps.md](../../apps.md#web-app)).
 
 ## Deleting
 

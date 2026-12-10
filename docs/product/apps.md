@@ -12,7 +12,7 @@ execution (following progress, answering and approving in the Inbox).
 | App | Code | Status |
 | --- | --- | --- |
 | iPhone and iPad | `apps/apple` (SwiftUI, Tuist), target `App`, plus `Widgets` | Current priority, for following work and answering the Inbox while it runs; TestFlight on every merge to `main` |
-| Mac | `apps/apple`, the same `App` sources for macOS 26, with its own window in `App/Sources/App/Mac` | Being built to `mac-spec.md` v1.0 ([The Mac window](#the-mac-window)); compiled on the Mac runner and seen only in background pictures (`docs/engineering/ci.md`, The Mac app's pictures) |
+| Mac | `apps/apple`, the same `App` sources for macOS 26, with its own window in `App/Sources/App/Mac` | Being built to `mac-spec.md` v1.1 ([The Mac window](#the-mac-window)); compiled on the Mac runner and seen only in background pictures (`docs/engineering/ci.md`, The Mac app's pictures) |
 | Web | `apps/pwa/app` (Vite + React), on a web server of its own behind the broker's `/` | Full flows; also the desktop frontend |
 | Windows and Linux desktop | `apps/pwa/desktop/src-tauri` (Tauri 2) | A thin shell around the web build; paused |
 | Landing page | `apps/landing` (Vite + React) | A static site, one app with two routes that show the product: the main page at `/` and the page for business readers at `/team` ([The landing page](#the-landing-page)); not served by the broker; deployed to Cloudflare by hand ([Deploying the landing page](#deploying-the-landing-page)) |
@@ -288,7 +288,7 @@ latest message (`project.list {archived: true}` lists the archived ones), and th
   keys reorder, a row opens its sheet, Add Host) with the two failover switches, then a row per agent and Add Agent.
   A coordinator host has Agent and Model only; a host the broker flags `noLogin` reads "No worker is signed in to
   \<agent\>". An agent's row opens its page at `/machines/agents/<id>`: model, where it is signed in, the computers it
-  runs on, threads at once, its meters and the three "Without asking, on Dev" switches. It is the Agents tab of Machines,
+  runs on, threads at once, its meters and the three "Without asking" switches (allow rules that matter when Settings > Approvals asks for more than the short list). It is the Agents tab of Machines,
   as on the Mac; there is no `/agents` address.
 - The socket is `wss://<same origin>/v1/ws` with the session cookie, one connection, requests with ids, refcounted
   stream subscriptions, and reconnect with backoff from the core's cursors.

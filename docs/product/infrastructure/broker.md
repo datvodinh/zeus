@@ -91,6 +91,10 @@ flowchart TB
 
 ## How a message becomes work
 
+"Broker" below is the place that holds the project's records. For a project kept on its coordinator's computer (the
+default), that is the project side in that computer's daemon, and the broker passes each frame on
+([hosts.md](hosts.md#a-project-on-its-computer)); for a project the broker still holds, it is the broker itself.
+
 ```mermaid
 sequenceDiagram
   autonumber
@@ -135,8 +139,9 @@ sequenceDiagram
    folder), settles what the agent runs on (that computer's own sign-in, or a key in the daemon's environment,
    [harnesses.md](harnesses.md#sign-ins-and-limits)), leases the secrets the thread named, starts the egress proxy and the
    harness.
-5. Every tool call the harness wants passes through the daemon to the broker's **policy**; anything policy does not
-   allow waits in the **Inbox** for you.
+5. Every tool call the harness wants passes through the daemon to **policy**, which allows by default; a step on
+   the short list waits for you as a question in the chat, the thread and the **Inbox**
+   ([approvals.md](../agents/approvals.md#approvals-and-policy)).
 6. The harness stream is mapped to protocol events, spooled with a per-run `dseq`, and sent in batches. The broker
    dedupes by `dseq`, assigns a per-stream `seq`, stores and fans out.
 7. At each turn end the daemon checkpoints the folder, the thread goes idle, and the coordinator gets a wake to
@@ -150,9 +155,8 @@ for that computer and those bytes ([identity.md](identity.md#relay-tokens)), pus
 computer's daemon socket and waits for its `relay.reply`. The first call is `host_info`: the computer says, in its
 own words, which machine it is, its daemon version, the harnesses it found, how many coordinator turns run and
 whether it holds a coordinator home, and how the database for its records is (`HostInfo.records`,
-[workers.md](workers.md#records)). That computer runs the project side on its records database already, with nothing
-in it: chat, threads and the rest are still answered by the broker. Two wire types are ready for the step that
-routes them: `RelayCall.request` (an app's own request, passed on for the computer to answer) and `HostFrame` (what
-the project side on that computer exchanges with your other computers, the control side and the apps; the broker
-reads where it goes and passes the body on unread). The first frames are `hello` and `mirror`
-([workers.md](workers.md#records)); nothing sends `RelayCall.request` yet.
+[workers.md](workers.md#records)). With `-records-on-host` (the default) the same road carries everything about a
+project kept on its computer ([hosts.md](hosts.md#a-project-on-its-computer)): `RelayCall.request` is an app's own
+request, passed on for the computer to answer, and `HostFrame` is what the project side on that computer exchanges
+with your other computers, the control side and the apps; the broker reads where it goes and passes the body on
+unread. The first frames are `hello` and `mirror` ([workers.md](workers.md#records)).

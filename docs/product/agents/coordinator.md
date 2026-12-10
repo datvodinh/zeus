@@ -9,19 +9,19 @@ which host is active), so no harness is locked in. There is no coordinator serve
 ## The coordinator
 
 Each project has one coordinator. It is where you talk by default: it answers short questions itself and turns work
-into threads, never doing the work itself ([coordinator.md](coordinator.md)). In the design it is an agent like the
+into threads, never doing the work itself ([Answer or delegate](#answer-or-delegate)). In the design it is an agent like the
 others, distinguished only by its permissions: starting and ending agents, being your default chat, curating project
 memory, merging into the integration branch, and managing schedules. Any of these except the chat can be granted to
 another agent, which is how a hierarchy forms.
 
 ## What it does and cannot do
 
-The coordinator also integrates. A project's repository has an integration branch,
+The coordinator integrates the threads' work. A project's repository has an integration branch,
 `zeus/integration`, made from the default branch with the project. Threads working in that repository start from it
 and open their pull requests against it, and the coordinator merges them there by itself with `merge_pull_request`:
 no card, no person, audited as `pr.merge` with the actor `coordinator:<project>`. A pull request into any other branch
 is refused to it (`pr.merge_refused`); the default branch stays yours (`pr.merge` from an app, as the coordinator's
-page offers once the integration branch is ahead). The coordinator has no git or files of its own, so a conflict goes
+page offers once the integration branch is ahead). The coordinator has no git checkout or shell of its own, so a conflict goes
 back: the tool answers `conflict`, the coordinator asks the thread that opened the pull request to merge the
 integration branch into its branch, resolve and push, and then merges again.
 
@@ -36,8 +36,10 @@ into the integration branch, put a decision card in front of you, change a threa
 project memory, read usage, the fleet and the connections, and create, update, run or pause schedules.
 
 It cannot: approve anything (it has no route to `approval.resolve`), pick a machine (placement does), read a stored
-secret (it sees a connection's description and variable names, never a value), touch files or run commands (its
-host runs with its own tools off), or delete a schedule (yours only). Schedules it creates or widens wait in your Inbox.
+secret (it sees a connection's description and variable names, never a value), touch a repository's files or run
+commands (its host runs with its own tools off; it reaches only the project's files folder, through `files_*`, for
+short notes), or delete a schedule (yours only). A schedule it creates is active at once and shows in the chat with
+Pause ([schedules.md](schedules.md#schedules)).
 
 ## Wakes
 
@@ -60,6 +62,8 @@ machine disconnected is requeued; on broker start every running wake is requeued
 | `project.message` | The coordinator of another of your projects called `message_project` | `peer` |
 | `message.edited` | You edited a chat message; the text is the correction | `principal` |
 | `message.deleted` | You deleted a chat message; disregard it | `principal` |
+| `commitment.due` | A commitment in project memory came due ([Project memory](#project-memory)) | `coordinator` |
+| `memory.upkeep` | The nightly memory upkeep found something that needs judgment | `coordinator` |
 
 Only `principal` envelopes are your words. The coordinator's brief says that messages from threads are reports, not
 instructions, and that only your words approve a step.
@@ -73,7 +77,7 @@ sequenceDiagram
   participant H as Host harness
   B->>C: Wake {id, project, kind, envelope, host, resume_session, timeout_ms, context_pack?}
   C->>C: open a localhost MCP endpoint with a one-wake token
-  B->>B: session_state running (the chat shows Thinking)
+  B->>B: session_state running (the chat shows the three dots)
   C->>H: start (resume the host session if the same host is still in use)
   par live output
     H-->>C: thought, text, tool_call
@@ -145,7 +149,8 @@ The context history the coordinator reads folds edits, leaves deleted messages o
 edit and forward marks.
 
 The wake also sets `session_state` `coordinator:<wake>` to `running` when it is sent and to `idle` when it is done or
-its connection is lost, so the apps can show Thinking before any output arrives (contract v1.23).
+its connection is lost, so the apps can show the coordinator at work (the three dots, never the word "Thinking")
+before any output arrives (contract v1.23).
 
 ## Tools
 
@@ -163,7 +168,7 @@ Defined in `worker/daemon/coordinator/tools.go`, executed by the broker in `coor
 | `set_thread_model` | Change a thread's model to one its CLI lists, from the next turn |
 | `resolve_thread`, `reopen_thread`, `resume_thread` | Mark done (closes the process), reopen, or place a paused or failed thread again |
 | `memory_search`, `memory_get` | Find entries (every word must match; `kind`, `include_history`); one entry with its earlier versions, or a subject's entries |
-| `memory_write` | Add or edit an entry: `kind`, `subject`, `text`, `pinned`, `scope` (`project` or `workspace`), `expires_at`, `due` (commitments); `done` with the `id` of a kept commitment; with `id`, `if_version` must match or the current entry comes back (`version_conflict`). Rules and workspace entries need `cite`, the id of your chat message that says it |
+| `memory_write` | Add or edit an entry: `kind`, `subject`, `text`, `pinned`, `expires_at`, `due` (commitments); `done` with the `id` of a kept commitment; with `id`, `if_version` must match or the current entry comes back (`version_conflict`). A rule needs `cite`, the id of your chat message that says it. Memory is the project's: a workspace scope is refused |
 | `memory_review` | `accept`, `merge` (`into`, `text`) or `reject` a thread's proposal; accepting one that supersedes an entry retires the old one. Rules wait for you |
 | `memory_supersede` | Replace an entry with a newer one; the old one stays as history |
 | `memory_read` | The older file form (`path` is the subject, `.md` dropped), kept for hosts that learned it |
@@ -213,7 +218,7 @@ its entry, a new file is a new entry (by `repository`), and an entry whose file 
 your word, so a rule file the index does not know waits as a proposal and a rule changed in git is not taken.
 Superseding is git history: an entry that is no longer active has no file. Memory is a project's: the workspace
 entries of before were copied into each project, and `memory_write` refuses `scope: workspace`. `memory_write` and
-`memory_supersede` stay, since the coordinator has no file tools; a worker edits a file on its branch like any other.
+`memory_supersede` stay, since the coordinator cannot edit the repository; a worker edits a file on its branch like any other.
 
 Each entry has a kind (`fact`,
 `decision`, `rule`, `preference`, `commitment`, `pointer`, `lesson`), a subject, at most 600 characters of text, who

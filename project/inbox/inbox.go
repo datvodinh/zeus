@@ -41,6 +41,8 @@ type Host interface {
 	PeerDecided(ctx context.Context, ap *pb.Approval, allowed bool, scope string)
 	// ScheduleEgress is the network hosts a scheduled run's grant names, for the thread of that run.
 	ScheduleEgress(ctx context.Context, thread string) []string
+	// DefaultBranch is the default branch of the project's repository, empty when there is none or it is not known.
+	DefaultBranch(ctx context.Context, project string) string
 	// ScheduleDecided follows up a decided schedule grant.
 	ScheduleDecided(ctx context.Context, pattern, status, by string)
 	DecideMachine(ctx context.Context, who who.Identity, id, decision string) error

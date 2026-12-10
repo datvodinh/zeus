@@ -43,7 +43,9 @@ stateDiagram-v2
 - `done` means **resolved** (by you, `ThreadAct resolve`, or the coordinator, `resolve_thread`), which closes the
   process. Script threads are the exception: their single run is the whole thread, so they end `done` by themselves.
 - `paused` has a reason: `user` (you paused it; Resume carries the last summary) or `no_computer` (nothing fits; the
-  card says why and how to fix it, e.g. "Pair a Mac to run Safari tests").
+  card says why and how to fix it, e.g. "Pair a Mac to run Safari tests"). A thread that waits for a usage limit to
+  reset, or for an agent sign-in with room, is paused as `no_computer` too, with that reason on the card
+  ([harnesses.md](../infrastructure/harnesses.md#usage-meters)).
 - `failed` can be retried (`ThreadAct retry`: placed again with "Continue where you stopped" and the last summary).
 - `ThreadAct stop` interrupts the running turn and keeps the session (turn end reason `interrupted`); refused between
   turns.
@@ -55,7 +57,9 @@ The card's "2 of 5" is `Thread.plan_now` and `Thread.plan_total`, kept from the 
 `post_progress`, or the harness's own plan): `plan_now` is the step in progress, else the number done. When they change
 the broker sends `thread.state` on the chat stream (`card:<thread>`), so the card moves without opening the thread.
 `Thread.plan_step` is the text of the step in progress (else the last one done): the thread's status line and the
-second line of its row in Threads (contract 19).
+second line of its row in Threads (contract 19). A thread's plan comes from its latest `plan` event; client-core
+stamps each step with the time of the first plan event that showed it done (`StepVm.done_ms`, cleared if it goes
+back), for when each step was done.
 
 ## Messages: reactions, replies, forwards, edits, deletes
 

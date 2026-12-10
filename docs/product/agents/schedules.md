@@ -14,7 +14,7 @@ it runs, a grant and a policy:
 | Action | `kind: agent` with a `goal` (opens a thread labeled "Scheduled · Every day 08:00"), or `kind: script` with a command run in the repo, a `timeout_s` (default 600) and a `runtime` |
 | Where | Any machine, or a `machine` it prefers: placed there first when it fits, elsewhere when it does not |
 | Grant | `secrets`, `egress` hosts, `commands` |
-| Policy | `overlap` (skip, queue, replace, allow), `catchup` (none, latest:1h, all:6h), `retries` on infrastructure failure (default 2), `notify` (always, on_failure, never, digest) |
+| Policy | `overlap` (skip, queue, replace, allow), `catchup` (none, latest:1h, all:6h), `retries` on infrastructure failure (default 2), `notify` (always, on_failure, never; `digest`, from when there was a daily brief, reads as never) |
 
 ```mermaid
 flowchart TD
@@ -43,13 +43,12 @@ flowchart TD
   carries its last 14 runs newest first, without logs (`recent`, for the run history bars and the agenda), and its
   fire times over the next two days, at most four (`upcoming_ms`); a paused schedule has none, and carries when it
   was paused (`paused_ms`, kept across edits, cleared on resume).
-- A thread's plan comes from its latest `plan` event; client-core stamps each step with the time of the first plan
-  event that showed it done (`StepVm.done_ms`, cleared if it goes back), for when each step was done.
 
 ## Scripts
 
 The `script` harness (`adapters/script`) runs one shell command for a schedule: its output is streamed as one
 terminal tool call, its exit code decides the turn, and the time limit (default 600 s) ends it with exit 124
 (`timed_out`). Scripts run in the bubblewrap sandbox where the machine has one, or on the host where you allowed
-`host_scripts` ([sandbox.md](../infrastructure/sandbox.md#sandboxing)). Script threads are hidden; their output is the schedule's
+`host_scripts` ([sandbox.md](../infrastructure/sandbox.md#sandboxing)). Switching a schedule to the `host` runtime
+asks for no approval today ([gaps.md](../../engineering/gaps.md#machines-and-operations)). Script threads are hidden; their output is the schedule's
 run history.

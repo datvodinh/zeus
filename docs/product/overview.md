@@ -31,10 +31,10 @@ flowchart LR
 | --- | --- | --- |
 | Workspace | Everything one owner has: projects, machines, credentials, one Inbox | Its own schema, data folder, CA and vault key inside a broker |
 | Project | A goal with instructions, memory, one GitHub repository, and allowed machines. `project.create` makes one and needs the repository: one the broker's GitHub App reaches and may push to, or a new private one the App makes (`make_repository`); no two projects have the same one. `project.update` rewrites its settings (name, instructions, machines, environment, thread visibility, icon, color) with the same checks, and gives a project made before this rule its repository once | `projects` table; chat stream `chat:<project>` |
-| Coordinator chat | You and the coordinator. The only place work starts | `chat:<project>` |
-| Thread | One unit of work with a title, goal, state, checklist, messages and outputs. Started by the coordinator | `threads` table; stream `thread:<id>` |
+| Coordinator chat | You and the coordinator. Where work starts by default | `chat:<project>` |
+| Thread | One unit of work with a title, goal, state, checklist, messages and outputs. Started by the coordinator, by you (a thread's menu, a project's Overview), by another thread or by a schedule ([agents/threads.md](agents/threads.md#threads-that-start-threads)) | `threads` table; stream `thread:<id>` |
 | Run | One agent process for a thread on one machine. A thread has at most one live run | `runs` table; shown only in thread Details |
-| Machine | A paired computer with a role: `computer` (can drive a desktop), `code` (terminal agents only) or `capability` (answers typed commands) | `machines` table; stream `fleet` |
+| Machine | A paired computer with a role: `computer` (can drive a desktop), `code` (terminal agents only), `capability` (answers typed commands) or `coordinator` (coordinator turns only) | `machines` table; stream `fleet` |
 | Agent | A harness and model config (which machines, how many in parallel). It runs on what each worker is signed in with | `settings`; Settings > Agents |
 | Credential | A sealed secret for an outside system: a connection (a description and several values, each reaching a run as its own variable), env var, SSH key, login, GitHub token. Optionally scoped per machine and agent. Never a model key or sign-in: those stay on the worker | `credentials` and `credential_values` tables, sealed by the vault |
 | Approval | A normalized permission request from any run, decided by policy or by you in the Inbox | `approvals` table; stream `inbox` |
@@ -49,13 +49,13 @@ Settings and the model picker you open from the input bar (contract section 7).
 
 ## Where state lives
 
-The project is the center, and each kind of state is meant to have one store ([the git-as-source-of-truth design](../projects/git-source-of-truth/design.md), designed, not built):
+The project is the center, and each kind of state is meant to have one store ([the git-as-source-of-truth design](../projects/git-source-of-truth/design.md), designed, built in part):
 
 | Store | Holds | Today |
 | --- | --- | --- |
-| The project's git repository | The source of truth: its work, its files and, in `.zeus/`, its durable agentic state (memory, schedules, policy) as Markdown or YAML | Each new project has exactly one repository, and the coordinator's computer keeps a clone of it; a project made before that may have none or several. State is rows in the records database on the coordinator's computer |
+| The project's git repository | The source of truth: its work, its files and, in `.zeus/`, its durable agentic state (memory, schedules, policy) as Markdown or YAML | Each new project has exactly one repository, and the coordinator's computer keeps a clone of it; a project made before that may have none or several. The instructions, thread summaries and memory entries are files in `.zeus/`; schedules and policy are rows in the records database on the coordinator's computer |
 | The project's S3 folder | Assets: images, video and every other binary, mounted on every worker | Sealed blobs, on the broker's disk unless a bucket is given |
-| Postgres | System state, kept thin: workers, sign-in and permissions, plain CRUD, the live streams | Also the sealed credential values and all agentic state |
+| Postgres | System state, kept thin: workers, sign-in and permissions, plain CRUD, the live streams | Also the sealed credential values, and in the records database the agentic state that is not in git yet |
 | The vault (OpenBao) | Secrets, shown as connectors: a group of key-value pairs and the external system they are for | Connections are built: a description and several values, each sealed in Postgres on its own; other kinds are one value each. OpenBao is optional and holds the key |
 
 Agents send each other notices and hand over results as pull requests; the coordinator merges them into the
@@ -90,8 +90,8 @@ Phases P0 to P4 of the monorepo plan are implemented on `main`, with the gaps li
   the script runner.
 - The shared Rust client core, the web app (React, also the desktop frontend) and the native iPhone, iPad and Mac
   apps (SwiftUI) with Widgets and a Live Activity.
-- End-to-end tests (`e2e/go`, `apps/pwa/e2e`, `e2e/apple`) against fake harnesses that replay recorded protocols, with
-  no unit tests. Beside them: a property test for every fixed bug ([property-tests.md](../engineering/property-tests.md)), speed
+- Unit and integration tests beside the code ([testing.md](../engineering/testing.md)), and end-to-end tests
+  (`e2e/go`, `apps/pwa/e2e`, `e2e/apple`) against fake harnesses that replay recorded protocols. Beside them: a property test for every fixed bug ([property-tests.md](../engineering/property-tests.md)), speed
   tests ([performance.md](../engineering/performance.md)) and TLA+ models of the run lifecycle and event delivery
   ([formal/](../engineering/formal/README.md)).
 

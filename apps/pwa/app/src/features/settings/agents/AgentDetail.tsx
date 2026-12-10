@@ -71,7 +71,7 @@ export function AgentDetail({ a, onChanged }: { a: Agent; onChanged: () => void 
           ))}
         </Grp>
       )}
-      <Grp head="Without asking, on Dev">
+      <Grp head="Without asking">
         <MCell
           label="Run tests and linters"
           right={

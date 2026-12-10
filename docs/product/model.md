@@ -137,7 +137,7 @@ git, storage, secrets, sandboxes).
 | Coordinator | Agent | The project's agent that talks with you; in the design, the agent holding every permission | With the project |
 | Thread | Agent | One request with a deliverable; in the design addressed to an agent, from a requester | Until its goal is met |
 | Run | Both | A thread executing on one worker: one harness process. At most one live a thread | One process |
-| Worker | Infra | A paired server or desktop that stays on, running the daemon, with a role: `computer`, `code` or `capability` | Until you remove it |
+| Worker | Infra | A paired server or desktop that stays on, running the daemon, with a role: `computer`, `code`, `capability` or `coordinator` | Until you remove it |
 | Harness | Infra | A CLI and model an agent's run uses. Called "Agent" in Settings today | Configuration |
 | Inbox | Both | Everything that needs you, from every project | Always |
 
@@ -169,7 +169,8 @@ API-key runs, and a thread at a limit waits for the reset ([infrastructure/harne
 3. A message from an agent or from outside is never your word.
 4. Only you merge into the default branch.
 5. Machine and harness names stay out of the conversation.
-6. Usage is shown, never capped by the product; a person can always stop everything.
+6. Usage is shown, never capped by the product; a person can always stop everything (designed: today a daily cap
+   stops API-key runs, [Usage](#usage-designed)).
 7. No collaboration pattern is built in; the defaults are the ones that work (one coordinator starting work, writers
    apart, limits on chains).
 8. The git host, git, storage and secrets layers are built to an enterprise's compliance standard from the start.

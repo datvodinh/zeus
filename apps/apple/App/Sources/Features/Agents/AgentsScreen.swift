@@ -326,7 +326,7 @@ struct HostSheet: View {
     }
 }
 
-/// One agent: model, where it is signed in, machines, threads at once, usage, and what it does on Dev without asking.
+/// One agent: model, where it is signed in, machines, threads at once, usage, and what it does without asking.
 struct AgentDetail: View {
     @Environment(AppModel.self) private var model
     @Environment(Client.self) private var client
@@ -359,7 +359,7 @@ struct AgentDetail: View {
                 }
                 .accessibilityIdentifier("usage")
             }
-            Sec("Without Asking, on Dev") {
+            Sec("Without Asking") {
                 Toggle("Run Tests and Linters", isOn: Binding(get: { a.autoTests }, set: { v in save { $0.autoTests = v } }))
                 Toggle("Edit Files and Open PRs", isOn: Binding(get: { a.autoEdits }, set: { v in save { $0.autoEdits = v } }))
                 Toggle("Install Packages", isOn: Binding(get: { a.autoPackages }, set: { v in save { $0.autoPackages = v } }))

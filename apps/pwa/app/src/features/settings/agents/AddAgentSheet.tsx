@@ -98,7 +98,7 @@ export function AddAgentSheet({ onClose, onSaved }: { onClose: () => void; onSav
                   />
                 ))}
               </Grp>
-              <Grp head="Without asking, on Dev">
+              <Grp head="Without asking">
                 <MCell
                   label="Run tests and linters"
                   right={

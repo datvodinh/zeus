@@ -106,14 +106,17 @@ These rules are model-checked in [`formal/Runs.tla`](../../engineering/formal/RE
    Secret files are left out ([security.md](security.md#checkpoints)); if the branch's own history holds a secret,
    the work is flattened onto the base.
 2. It uploads the archive (`PUT /v1/checkpoints/{run}` on the daemon listener). The broker seals it per project and
-   keeps the latest 3 per thread. Over 200 MB (`-checkpoint-max`) it refuses (413) and puts a `push_branch` card in
-   the Inbox; allowing it pushes `thread/<id>` to origin and the checkpoint points there.
+   keeps the latest 3 per thread. Over 200 MB (`-checkpoint-max`) it refuses (413), and a git worktree is pushed to
+   origin as the work branch `thread/<id>` with a quiet line in the thread and no card (audited as
+   `checkpoint.push_branch`), so a move fetches it; a plain folder that large is not carried, and a move starts from
+   the summary.
 3. A run that starts on a different machine gets the checkpoint in `RunAssigned` and restores it first (fetch the
    bundle, step back one commit so the changes are uncommitted again). If restoring fails, it starts from
    `origin/HEAD` with the checklist and summary in the prompt and a quiet line in the thread.
 4. Checkpoints are deleted 7 days after the thread is resolved (`-checkpoint-keep`).
 
-Nothing is pushed to origin except through an approved `push_branch` or the agent's own (approved) `git push`.
+Beside that work branch, a thread's work reaches origin only through the agent's own `git push` (free for any
+branch but the default branch, `main` or `master`, which confirm with you) and the pull request it opens.
 
-Thread history and state live in the broker, never on a machine, so a move loses nothing but the process and, for
-computer threads, the desktop.
+Thread history and state live in the project's records ([hosts.md](hosts.md#a-project-on-its-computer)), never on
+the worker that runs the thread, so a move loses nothing but the process and, for computer threads, the desktop.

@@ -54,7 +54,7 @@ struct AddAgentSheet: View {
                                     }))
                         }
                     }
-                    Sec("Without Asking, on Dev") {
+                    Sec("Without Asking") {
                         Toggle("Run Tests and Linters", isOn: $autoTests)
                         Toggle("Edit Files, Open PRs", isOn: $autoEdits)
                         Toggle("Install Packages", isOn: $autoPackages)

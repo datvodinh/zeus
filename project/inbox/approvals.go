@@ -75,6 +75,7 @@ func (s *Service) Ask(ctx context.Context, d *computers.Machine, ask *pb.Approva
 		// The daemon keeps the run's copy of the project's files at <work>/projects/<project>/<thread>.
 		req.Files = work + "/projects/" + t.ProjectID + "/" + t.ID
 	}
+	req.DefaultBranches = s.defaultBranches(ctx, t.ProjectID, ap.Detail)
 	if ap.Action == "network" {
 		ap.Detail = hostOnly(ap.Detail)
 		req.Detail, req.Host = ap.Detail, ap.Detail
@@ -344,7 +345,7 @@ func (s *Service) Resolve(ctx context.Context, who who.Identity, res *pb.Approva
 				rule.ExpiresMs = rs.ExpiresMs
 			}
 			// The short list (capability writes, publishing, pushing to a default branch) is never always-allowed.
-			firm := policy.Decide(policy.Defaults(), policy.Request{Action: ap.Action, Detail: ap.Detail, Write: ap.Write})
+			firm := policy.Decide(policy.Defaults(), policy.Request{Action: ap.Action, Detail: ap.Detail, Write: ap.Write, DefaultBranches: s.defaultBranches(ctx, ap.Project, ap.Detail)})
 			if firm.Rule == nil || !firm.Rule.Firm {
 				s.saveRule(ctx, rule)
 			}
@@ -432,4 +433,16 @@ func (s *Service) ClearPairing(ctx context.Context, machine, status string) {
 		ap.Status = st
 		s.finishApproval(ctx, ap, st, "")
 	}
+}
+
+// defaultBranches are the project's repository's default branch, for policy to ask before a push to it. Only a
+// command that pushes asks the code host.
+func (s *Service) defaultBranches(ctx context.Context, project, detail string) []string {
+	if !strings.Contains(detail, "git push") {
+		return nil
+	}
+	if b := s.host.DefaultBranch(ctx, project); b != "" {
+		return []string{b}
+	}
+	return nil
 }

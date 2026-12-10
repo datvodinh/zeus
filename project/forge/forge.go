@@ -53,12 +53,14 @@ type Service struct {
 	pace *pace
 	// waiting are the machines asked for a thread's changes, by request id.
 	waiting map[string]waiter
+	// defaults are repositories' default branches, by name (DefaultBranch).
+	defaults map[string]keptBranch
 }
 
 func New(q *store.Queries, gh seam.GitHub, leaser seam.Leases, log *eventlog.Log, online *computers.Online, blobs *blob.Store, logger *slog.Logger, host Host) *Service {
 	return &Service{
 		q: q, gh: gh, lease: leaser, log: log, online: online, blobs: blobs, logger: logger, host: host,
-		denied: map[string]time.Time{}, waiting: map[string]waiter{},
+		denied: map[string]time.Time{}, waiting: map[string]waiter{}, defaults: map[string]keptBranch{},
 	}
 }
 

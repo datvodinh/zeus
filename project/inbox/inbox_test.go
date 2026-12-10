@@ -39,6 +39,8 @@ type fakeHost struct {
 	// setState stands in for the thread hub: nil records only.
 	setState func(id, state string)
 	pushed   chan string
+	// defaultBranch is what DefaultBranch answers.
+	defaultBranch string
 }
 
 func newHost() *fakeHost {
@@ -145,6 +147,11 @@ func (h *fakeHost) PeerDecided(_ context.Context, ap *pb.Approval, allowed bool,
 }
 
 func (h *fakeHost) ScheduleEgress(context.Context, string) []string { return h.egress }
+
+func (h *fakeHost) DefaultBranch(_ context.Context, project string) string {
+	h.record("default_branch", project, "", "")
+	return h.defaultBranch
+}
 
 func (h *fakeHost) ScheduleDecided(_ context.Context, pattern, status, by string) {
 	h.record("schedule_decided", pattern, status, by)

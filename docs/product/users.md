@@ -127,7 +127,7 @@ flowchart LR
 
 | Use | What the user asks for | What comes back |
 | --- | --- | --- |
-| Shipping a feature across repositories | One feature that touches the web app, the API and a library | One thread for each part, pull requests into the integration branch, one pull request for the user to merge |
+| Shipping a feature across a codebase | One feature that touches the web app, the API and a library in the project's repository | One thread for each part, pull requests into the integration branch, one pull request for the user to merge |
 | Keeping client sites healthy | Checks across forty sites, on a schedule | Threads only where something broke, with a fix as a pull request |
 | Train, evaluate and write up | A model trained on a GPU computer, evaluated, and a report written | Results and the report as files, while the user travels |
 | Testing in a real browser or app | "Check the refund flow in Safari" | A computer-use thread on a Mac, watched live, with screenshots |

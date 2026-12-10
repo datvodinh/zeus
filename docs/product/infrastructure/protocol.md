@@ -22,7 +22,7 @@ Two socket roles, each with its own endpoint and authentication:
 | Role | Endpoint | Auth | Sends | Receives |
 | --- | --- | --- | --- | --- |
 | App | `GET /v1/ws` on the HTTP listener | `app_session` cookie (full session, passkey done) | `subscribe`, `chat.send`, `thread.*`, `approval.resolve`, `credential.*`, `machine.*`, `schedule.*`, settings, screens, devices | `StreamEvent`, `ScreenFrame` |
-| Daemon | `GET /v1/daemon` on the daemon listener | mutual TLS with a broker-signed client cert, then a signed nonce | `daemon.hello`, heartbeat, `run.accept`, `run.events`, `run.finish`, `lease.get`, `approval.ask`, `agent.tool`, `git.credential.get`, login and usage reports, capability results, screen frames, `desktop.report`; for a coordinator turn it runs: `wake.done`, `coord.tool`, `coord.events` (live output for the chat), `lease.get` with no run (the host's login), the host's sign-in reports | `Wake`, `Challenge`, `RunAssigned`, `RunInput`, `RunCancel`, `RunSetModel`, `ScreenWatch`, `ScreenInput`, `DesktopOpen`, `DesktopClose`, `RunPushBranch`, `CapabilityRun`, `DaemonUpdate` |
+| Daemon | `GET /v1/daemon` on the daemon listener | mutual TLS with a broker-signed client cert, then a signed nonce | `daemon.hello`, heartbeat, `run.accept`, `run.events`, `run.finish`, `lease.get`, `approval.ask`, `agent.tool`, `git.credential.get`, login and usage reports, capability results, screen frames, `desktop.report`; for a coordinator turn it runs: `wake.done`, `coord.tool`, `coord.events` (live output for the chat), the host's sign-in reports | `Wake`, `Challenge`, `RunAssigned`, `RunInput`, `RunCancel`, `RunSetModel`, `ScreenWatch`, `ScreenInput`, `DesktopOpen`, `DesktopClose`, `RunPushBranch`, `CapabilityRun`, `DaemonUpdate` |
 
 Every role's handler refuses the others' methods (`forbidden`). A daemon can only act on runs assigned to it
 (`ownRun`) and on the coordinator turns the broker handed it (`FromMachine` in `project/chat/hostmachine.go`), and
@@ -43,10 +43,11 @@ moves the head on by their count and inserts every row at its seq, all or none.
 
 | Stream | Carries |
 | --- | --- |
-| `chat:<project>` | Chat messages, thread cards (`thread.started`, `thread.state`), decisions, quiet lines, host changes, briefs, the pull requests it names (`pr.changed`) |
-| `thread:<id>` | Everything one thread does: user and agent messages, thoughts, tool calls, plan, turn ends, placement and moves, computer-use steps, screen info, peer messages, outputs, the pull requests it names |
-| `inbox` | `approval.requested` / `approval.resolved`, sign-in rows |
-| `fleet` | `computer.joined`, `computer.offline`, `computer.updated` |
+| `chat:<project>` | Chat messages, thread cards (`thread.started`, `thread.state`), questions (`question.asked`, `question.answered`), relays, quiet lines, host changes, the coordinator's live output, the pull requests it names (`pr.changed`) |
+| `thread:<id>` | Everything one thread does: user and agent messages, thoughts, tool calls, plan, steps, turn ends, placement and moves, screen info, peer messages, relays, questions, outputs, the pull requests it names |
+| `inbox` | `question.asked` / `question.answered`, `approval.requested` / `approval.resolved`, sign-in rows (`login.required`) |
+| `fleet` | `computer.joined`, `computer.offline`, `computer.updated`, `desktop.changed`, `models.updated`, usage meters |
+| `projects` | `project.changed` with the whole row of a project, `project.removed` ([apps.md](../apps.md#project-rows)) |
 | `schedules:<project>` | `schedule.*` events |
 | `files:<project>` | `file.changed` for every create, edit, move, delete and restore in the project's files |
 

@@ -6,14 +6,15 @@ collected in [gaps.md](../../engineering/gaps.md).
 
 ## Principles
 
-- **One owner, one broker.** The broker is the only place the secrets agents are handed are stored, and the only
-  place approvals are decided. Machines and the coordinator hold no stored secrets; they get short-lived grants per
+- **One owner a workspace, one secrets store.** The broker is the only place the secrets agents are handed are
+  stored, each workspace's apart from the others ([broker.md](broker.md#workspaces)), and an approval is decided
+  only from your signed-in app session. Machines and the coordinator hold no stored secrets; they get short-lived grants per
   process. Model sign-ins and keys are the one thing the broker never has: each is made or set on a computer and
   stays there ([secrets.md](secrets.md#secrets-the-vault-and-leases), Model sign-ins).
 - **Answers only from you.** No session, no coordinator and no peer thread can approve a step or answer a question for you: only a signed-in app session can. Since contract 16 (2026-11-27) that is `question.answer` from the chat, a thread or the Inbox (and `approval.resolve` for setup tasks such as pairing).
   Messages from other threads are labeled as information, never as instructions.
 - **Fail closed.** An approval nobody answers expires as a deny; an unreachable approval service denies the hook; an
-  unattended (scheduled) run is refused at once for anything outside its grant.
+  unattended (scheduled) run is refused at once for any step that would ask.
 - **Least access per process.** Each agent runs on its own computer's sign-in or key for its provider and gets
   only the secrets its thread names, a git token for its task's repositories, and a network path that goes through a
   per-run egress proxy.
@@ -50,8 +51,8 @@ flowchart LR
 | Actor | Can | Cannot |
 | --- | --- | --- |
 | You (signed-in app session) | Everything: create projects, store credentials, pair and revoke machines, approve, set rules | Always-allow a secret, a message between threads, a branch push, a pairing or a capability write; approve an always-blocked action |
-| Coordinator (a turn on the project's coordinator machine) | Read the project's chat, threads and memory; start, message, steer, resolve threads; create schedules (they wait for your approval); lease its own model login per wake | Approve anything; read stored secrets other than model logins; touch files (its host's tools are off) |
-| Daemon | Act on runs assigned to it: lease that run's model login and secrets, ask approvals, report events, fetch its checkpoints. Run the coordinator turns the broker handed it | Act on another machine's runs or turns; resolve approvals; read the vault |
+| Coordinator (a turn on the project's coordinator machine) | Read the project's chat, threads and memory; start, message, steer, resolve threads; merge its threads' pull requests into the integration branch; create schedules (active at once, shown in the chat with Pause) | Approve anything; read a stored secret (it sees names and descriptions); touch a repository's files or run commands (its host's tools are off) |
+| Daemon | Act on runs assigned to it: lease that run's secrets, ask approvals, report events, fetch its checkpoints. Run the coordinator turns the broker handed it | Act on another machine's runs or turns; resolve approvals; read the vault |
 | Worker harness | Use its tools inside policy; call the agent MCP tools (progress, outputs, messages, sessions, PRs via the broker, capability calls) | Reach a host the proxy refuses; push with its own token (PRs go through the broker's GitHub App) |
 | Peer thread | Send messages that arrive labeled `peer`, subject to the inbound setting and loop limits | Approve, or steer a thread that is not its own child |
 
@@ -131,15 +132,15 @@ leaves the machine it leaves out files whose names mark secrets (`.env*`, `*.pem
 OpenRouter and GitHub tokens) and files containing any value this run was leased. If the branch's own history holds a
 secret, the work is flattened onto the base. The broker seals each archive with a per-project key derived from
 `blobs/blob.key` in 1 MiB AES-GCM chunks bound to the blob name, chunk position and last-chunk flag, keeps the latest
-3 per thread, and deletes them 7 days after the thread is resolved. Archives over 200 MB are refused; pushing a work
-branch instead is an Inbox item.
+3 per thread, and deletes them 7 days after the thread is resolved. Archives over 200 MB are refused; a git
+worktree that large is pushed as its work branch instead, with no card ([placement.md](placement.md#moves-and-checkpoints)).
 
 Project files (`project/files`, `worker/daemon/runner/files.go`) use the same checks and the same sealing: a run's changed files
 go up at turn end only if they pass the secret checks above, are regular files (no links) and are at most 25 MB;
 `.git` and `node_modules` folders stay behind. The coordinator's `files_write` refuses text shaped like a token.
 Paths are relative to the folder, without `..`. Each project's files are capped at 2 GB.
 The apps reach them through the same session as the socket: `upload`, `raw` and `thumb` under `/v1/files/{project}`
-need the `app_session` cookie (one owner per broker). Downloads send the type from the extension with
+need the `app_session` cookie (one owner a workspace). Downloads send the type from the extension with
 `X-Content-Type-Options: nosniff` and `Content-Security-Policy: sandbox`, so a page or SVG a thread wrote opens with no
 origin and no scripts, never as the app with your session. Uploads are yours, so they are not scanned, but they reach runs like any
 file: send a credential through the Credentials screen instead. Generated files (`memory/`, `README.md`) cannot be
@@ -172,7 +173,7 @@ broker learns nothing from it.
 | The records database on a coordinator machine | It listens on `127.0.0.1` only, with no unix socket, and asks for a password kept 0600 in the state folder; the Postgres build is checked against a SHA-256 pinned in the daemon before it is unpacked, and links or paths that leave its folder are refused | Another process of the same user can read the password file; the data folder is not encrypted at rest (use disk encryption) |
 | Broker taken over | It holds no model credential: no sign-in or model key in its database, on its disk or in what it relays | Stored secrets and connections are open to it |
 | Database dump | Credentials sealed with `vault.key`, checkpoints with `blob.key`; no model sign-in or key is in it | A dump plus the data folder opens every stored secret: back them up separately |
-| Agent exfiltrates a secret it was leased | Only the thread's named secrets are leased; egress proxy with an allowlist; Linux netns | The agent sees its own leased values (an approved `env` shows them); allowlisted hosts such as github.com can carry data out; no netns on macOS and Windows |
+| Agent exfiltrates a secret it was leased | Only the thread's named secrets are leased; a connection with hosts reaches the agent as a stand-in; the egress proxy's block list, and an allowlist only with "only listed hosts" on; Linux netns | The agent sees the values of its plain connections and secrets (`env` shows them); the network is open by default, so any host that is not blocked can carry data out; no netns on macOS and Windows |
 | Agent reads or writes outside its folder | Each thread works in its own folder and sandbox; `ask_every` if you want to see each step | Reads (`file_read`, `search`) are allowed everywhere; terminal agents run as the daemon's user on the host |
 | An agent with a shell acts outside approvals | Approvals and the steps that always confirm cover the actions that go through the product's tools: capability commands, pushes, publishing, computer actions | A terminal agent runs as the daemon's user on its computer. On a production server paired as a worker, it can delete data or read keys there without asking. Pair only what you accept that for |
 | Prompt injection through a peer thread or web page | Trust labels, "information, not instructions" framing, inbound holds, approvals only from your signed-in session | A worker can still be talked into asking for a risky step; read the exact action on the card |
