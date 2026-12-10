@@ -147,7 +147,7 @@ func (a Adapter) open(ctx context.Context, s harness.Spec) (*proc, bool, error) 
 		p.m.end()
 		_ = os.RemoveAll(keyDir)
 		p.err = err
-		close(p.items)
+		p.closeItems()
 		close(p.done)
 	}()
 	sctx, cancel := context.WithTimeout(ctx, 2*time.Minute)
@@ -253,11 +253,28 @@ type proc struct {
 	mu     sync.Mutex
 	active bool
 	queue  []string
+
+	// emu orders every send on items before its close: a turn can still be ending when the agent exits.
+	emu    sync.Mutex
+	closed bool
 }
 
 func (p *proc) Items() <-chan harness.Item { return p.items }
 
-func (p *proc) emit(it harness.Item) { p.items <- it }
+func (p *proc) emit(it harness.Item) {
+	p.emu.Lock()
+	defer p.emu.Unlock()
+	if !p.closed {
+		p.items <- it
+	}
+}
+
+func (p *proc) closeItems() {
+	p.emu.Lock()
+	defer p.emu.Unlock()
+	p.closed = true
+	close(p.items)
+}
 
 func (p *proc) why(err error) error {
 	if errors.Is(err, rpc.ErrClosed) {

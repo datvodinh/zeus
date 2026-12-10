@@ -85,7 +85,8 @@ func (c *Conn) Call(ctx context.Context, method string, params any, out any) err
 	p, _ := json.Marshal(params)
 	if err := c.write(map[string]any{"id": id, "method": method, "params": json.RawMessage(p)}); err != nil {
 		c.drop(id)
-		return err
+		// A request that cannot be written reaches nobody: the other side is gone even if its output has not ended yet.
+		return fmt.Errorf("%w: %w", ErrClosed, err)
 	}
 	select {
 	case r := <-ch:

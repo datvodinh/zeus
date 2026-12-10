@@ -222,11 +222,11 @@ type failWriter struct{}
 
 func (failWriter) Write([]byte) (int, error) { return 0, errors.New("pipe is gone") }
 
-func TestCallAndNotifyReturnTheWriteError(t *testing.T) {
+func TestACallThatCannotBeWrittenFailsWithErrClosedAndNotifyWithTheWriteError(t *testing.T) {
 	t.Parallel()
 	c := New(failWriter{}, true)
-	if err := c.Call(ctx10(t), "m", nil, nil); err == nil || err.Error() != "pipe is gone" {
-		t.Errorf("Call error = %v", err)
+	if err := c.Call(ctx10(t), "m", nil, nil); !errors.Is(err, ErrClosed) || !strings.HasSuffix(err.Error(), "pipe is gone") {
+		t.Errorf("Call error = %v, want ErrClosed with the write error", err)
 	}
 	if err := c.Notify("m", nil); err == nil || err.Error() != "pipe is gone" {
 		t.Errorf("Notify error = %v", err)

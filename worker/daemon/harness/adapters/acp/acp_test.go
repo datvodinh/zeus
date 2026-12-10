@@ -148,3 +148,21 @@ func TestAdapterTakesItsNameAndBinaryFromTheAgent(t *testing.T) {
 		t.Errorf("name %q, binary %q", a.Name(), a.Binary())
 	}
 }
+
+func TestATurnThatEndsAfterTheAgentExitedSendsNothingAndDoesNotPanic(t *testing.T) {
+	t.Parallel()
+	p := &proc{items: make(chan harness.Item, 4)}
+	p.m = newMapper(p.emit, "fake")
+	p.m.begin()
+	p.m.end()
+	p.closeItems()
+	p.m.finish("completed")
+	p.emit(harness.Item{Session: "late"})
+	n := 0
+	for range p.Items() {
+		n++
+	}
+	if n != 1 {
+		t.Errorf("%d items, want only the running state from before the exit", n)
+	}
+}
