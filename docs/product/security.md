@@ -496,6 +496,11 @@ What runs where today:
 Not built: Lume macOS VMs, Windows Sandbox, the rootless Podman or QEMU fallbacks, and running agents as a separate
 task user. See [gaps.md](../engineering/gaps.md).
 
+Designed, not built ([agent sandboxes](../projects/agent-sandboxes/README.md), 2026-12-10): every agent runs in a
+sandbox by default, a container per thread for commands with its worktree, harness, secrets file and the egress
+proxy as its only way out. The host is an exception the coordinator asks for with a reason, only on a computer where
+you turned host runs on with your passkey.
+
 ## Sessions talking to each other
 
 Code: `project/sessions/`. The broker stamps the trust label (`human`, `coordinator`, `peer`,

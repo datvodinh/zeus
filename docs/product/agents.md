@@ -362,6 +362,11 @@ Two switches in Machines > computer > Screen, both off by default and kept in th
 Taking control of the real screen needs your passkey too. While a run has it, `run:<run>` names the real screen: the
 broker watches, drives and relays frames for `host:<machine>` and sends them to whoever watches by the run.
 
+Designed, not built ([agent sandboxes](../projects/agent-sandboxes/README.md), 2026-12-10): only a thread whose
+needs say `kind: computer` gets the `computer_*` tools, and it runs in a Cua sandbox unless the coordinator states
+that the work needs your sign-ins or an app on the real screen, which places it on a computer that lends its screen
+to agents.
+
 Not built: macOS desktops (Lume VMs), Windows desktops (Cua Driver or Windows Sandbox), real screens on macOS and
 Windows, and Wayland. `Machine.apps` is reported and matched by placement but every sandbox today is the Linux image.
 
