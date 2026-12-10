@@ -40,6 +40,12 @@ test("first run: claim with the setup link, email code, no passkey on this devic
   await expect(connect.getByTestId("connect-how")).toContainText("under Signed in");
   await expect(page.getByTestId("add-claude")).toHaveCount(0);
   await expect(page.getByTestId("add-key")).toHaveCount(0);
+  // GitHub's token sheet opens over the card, not clipped inside its row.
+  await connect.getByTestId("connect-github").click();
+  await page.getByTestId("token").click();
+  await expect(page.getByRole("dialog", { name: "GitHub" })).toBeInViewport({ ratio: 1 });
+  await page.keyboard.press("Escape");
+  await expect(page.getByTestId("token")).toHaveCount(0);
   await page.getByTestId("continue").click();
 
   // Pair: one command with its code; the machine checks in and waits for approval.

@@ -16,6 +16,7 @@
 @import "./styles/markdown.css";
 @import "./styles/model-capsule.css";
 @import "./styles/onboarding/getting-started.css";
+@import "./styles/onboarding/sheets.css";
 @import "./mac/mac.css";
 @import "./mac/mac-pages.css";
 @import "./mac/mac-chat.css";

@@ -1,0 +1,9 @@
+/* A sheet opened from a row inside the onboarding card covers the window, as on the Mac, so the row's group cannot clip it. */
+.onb .mdim {
+  position: fixed;
+  z-index: 55;
+}
+.onb .msheet {
+  position: fixed;
+  z-index: 56;
+}
