@@ -14,6 +14,7 @@ import (
 
 	"example.com/app/project/blob"
 	"example.com/app/project/carry"
+	"example.com/app/project/late"
 	"example.com/app/shared/common/tunnel"
 	"example.com/app/shared/common/wire"
 	pb "example.com/app/shared/gen/protocolv1"
@@ -61,6 +62,10 @@ func (s *Service) take(ctx context.Context, t tunnel.CopyTake) error {
 		// The broker takes it over once this computer's daemon has updated itself.
 		return wire.Errf("failed_precondition", "the records here are on schema %d and the copy is on %d, which is newer", schema, begin.Schema)
 	}
+	taking := late.NewTaking()
+	if err := readRows(store, t.Project, t.Project, taking.Add); err != nil {
+		return fmt.Errorf("read the copy: %w", err)
+	}
 	tx, err := pool.Begin(ctx)
 	if err != nil {
 		return err
@@ -85,6 +90,9 @@ func (s *Service) take(ctx context.Context, t tunnel.CopyTake) error {
 	if _, err := tx.Exec(ctx, `UPDATE stream_heads t SET seq = t.seq + $2 WHERE `+carry.ItsStreams, t.Project, seqGap); err != nil {
 		return err
 	}
+	if err := recordTake(ctx, tx, t, taking.Took(time.Now().Truncate(time.Millisecond))); err != nil {
+		return err
+	}
 	if err := tx.Commit(ctx); err != nil {
 		return err
 	}
@@ -105,6 +113,20 @@ func (s *Service) take(ctx context.Context, t tunnel.CopyTake) error {
 	}
 	s.log.Info("a kept copy of a project runs here now", "project", t.Project, "for", t.For, "lost", t.Lost)
 	return nil
+}
+
+// recordTake writes down where the copy ended, for the late records of the computer it was taken from. Records on
+// a schema before project_takes (a daemon built with its migrations stopped short) keep nothing.
+func recordTake(ctx context.Context, tx pgx.Tx, t tunnel.CopyTake, took late.Took) error {
+	from := t.For
+	if t.Lost != "" {
+		from = t.Lost
+	}
+	var has bool
+	if err := tx.QueryRow(ctx, `SELECT to_regclass('project_takes') IS NOT NULL`).Scan(&has); err != nil || !has || from == "" {
+		return err
+	}
+	return late.Record(ctx, tx, t.Project, from, took)
 }
 
 // seqGap is how far a taken project's streams jump ahead of the copy's numbers.

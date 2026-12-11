@@ -149,6 +149,9 @@ func (s *Service) serve(ctx context.Context, f *pb.HostFrame) ([]byte, error) {
 		return s.keep(f)
 	case tunnel.KindCopyTake, tunnel.KindCopyAside, tunnel.KindCopyReturn:
 		return s.takeover(ctx, f)
+	case tunnel.KindLateList, tunnel.KindLateHeads, tunnel.KindLateOutBegin, tunnel.KindLateOutNext, tunnel.KindLateOutEnd,
+		tunnel.KindLateOutAbort, tunnel.KindLateBegin, tunnel.KindLatePiece, tunnel.KindLateCommit:
+		return s.late(ctx, f)
 	case tunnel.KindProjectDelete:
 		return nil, s.deleteProject(ctx, string(f.Body))
 	default:

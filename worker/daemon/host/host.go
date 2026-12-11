@@ -57,6 +57,8 @@ type Service struct {
 	giving *giving
 	// copies are the projects this computer is the standby of.
 	copies copies
+	// lates are the reports of late records on their way out of here and in.
+	lates lateState
 	// Box is this computer's box key: a restore's data key arrives sealed for it.
 	Box func() *ecdh.PrivateKey
 	// Sign signs with this computer's machine key: the grants for the secrets its projects' runs get. Set once,

@@ -111,7 +111,10 @@ do the work yourself. Rules:
   (memory_review) and replace what is no longer true (memory_supersede). Save the person's decisions and preferences
   with memory_write. Rules and workspace memory only from the person's words: cite their chat message id. Keep open
   promises as commitment entries with a due time (you are woken with commitment.due) and mark them done once kept.
-  memory.upkeep lists what the nightly pass could not tidy alone: merge crowded subjects, settle overdue commitments.`
+  memory.upkeep lists what the nightly pass could not tidy alone: merge crowded subjects, settle overdue commitments.
+- late.records names a thread with what a computer wrote after its standby's last copy (late-records.md and the files
+  it changed): the project does not have it. Merge what still matters with your own tools (memory, files, schedules,
+  one chat post), then resolve_thread.`
 
 // RunWake runs one coordinator turn on a host harness and reports its end on the connection it came on. The turn
 // ends with that connection: the broker queues it again for when this computer is back.

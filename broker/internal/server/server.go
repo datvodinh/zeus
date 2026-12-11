@@ -23,6 +23,7 @@ import (
 	"example.com/app/broker/internal/gateway/homes/clock"
 	"example.com/app/broker/internal/metrics"
 	"example.com/app/broker/internal/worker/backup"
+	"example.com/app/broker/internal/worker/late"
 	"example.com/app/broker/internal/worker/standby"
 	"example.com/app/broker/pkg/auth"
 	"example.com/app/broker/pkg/fleet"
@@ -160,6 +161,8 @@ type Server struct {
 	clock   *clock.Clock
 	// backups keeps a sealed backup of each project.
 	backups *backup.Service
+	// late carries what a computer wrote after the copy its standby took over to the computer that holds it now.
+	late *late.Service
 	// workspace is the workspace this server is, and owner the person it belongs to ("" until it is claimed).
 	workspace string
 	first     bool
@@ -298,6 +301,12 @@ func Open(ctx context.Context, workspace string, cfg Config, h Shared) (*Server,
 			return s.standby.TakeOver(ctx, p, false, madeMs)
 		},
 	}, logger)
+	s.late = late.New(s.homes, func(machine string) string {
+		if d := s.online.Get(machine); d != nil {
+			return d.Name
+		}
+		return machine
+	}, logger)
 	// Older brokers kept backups as files beside the blob store; a file that does not move stays for the next start.
 	if n, err := s.backups.MoveFrom(filepath.Join(cfg.DataDir, "backups")); err != nil {
 		logger.Warn("backups not moved into the blob store", "moved", n, "err", err)
@@ -430,6 +439,7 @@ func (s *Server) housekeeping(ctx context.Context) {
 		// Projects already on a computer keep their copies and backups whatever the flag says.
 		go s.standby.Pass(ctx)
 		go s.backups.Pass(ctx)
+		go s.late.Pass(ctx)
 		if time.Since(lastRelease) > 30*time.Second {
 			lastRelease = time.Now()
 			s.installs.ReleaseTick(ctx)
