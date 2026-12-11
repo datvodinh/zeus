@@ -71,6 +71,7 @@ func (s *Service) Pass(ctx context.Context) {
 	}
 	s.dropDeleted(ctx, kept)
 	s.takeovers(ctx, held, kept)
+	schemas := s.homes.Schemas()
 	for _, p := range held {
 		// A computer drops the copy of a project it is not the standby of any more.
 		for m, list := range kept {
@@ -94,7 +95,7 @@ func (s *Service) Pass(ctx context.Context) {
 			continue
 		}
 		mark, err := s.homes.Ask(ctx, p.Machine, &pb.HostFrame{Kind: tunnel.KindCopyMark, Body: []byte(p.Project)})
-		if err != nil || !copyStale(string(mark), list[p.Project]) {
+		if err != nil || !copyStale(string(mark), list[p.Project], schemas[p.Machine], schemas[p.Standby]) {
 			continue
 		}
 		start := time.Now()

@@ -41,17 +41,29 @@ func nextCopy(p homes.Held, st copyState, now time.Time) copyStep {
 	return copyCheck
 }
 
-// copyStale says whether the standby's copy is behind the mark the project's computer gave.
-func copyStale(mark string, kept tunnel.CopyBegin) bool { return mark != kept.Mark }
-
-// takeoverDue says whether p's standby takes it over at now: its computer has been away since awaySince for at
-// least after, the project is not held back until later, and the standby keeps a copy made on its own schema.
-func takeoverDue(p homes.Held, awaySince time.Time, after time.Duration, later, now time.Time,
-	kept map[string]map[string]tunnel.CopyBegin, schemas map[string]int64,
-) bool {
-	if p.Standby == "" || p.Standby == p.Machine || now.Sub(awaySince) < after || now.Before(later) {
+// copyStale says whether the standby's copy is behind the project: the mark its computer gave moved, or both
+// computers are on a schema the copy is not. A standby on an older schema than the project's computer gets no copy:
+// it keeps one it can open until it updates.
+func copyStale(mark string, kept tunnel.CopyBegin, from, standby int64) bool {
+	if from > standby {
 		return false
 	}
+	return mark != kept.Mark || (kept.Schema != from && from == standby)
+}
+
+// takeoverDue says whether p's standby takes it over at now: its computer has been away since awaySince for at
+// least after, the project is not held back until later, and the standby keeps a copy made on its own schema or an
+// older one, which it opens forward. waits says only that the copy is newer than the standby's records.
+func takeoverDue(p homes.Held, awaySince time.Time, after time.Duration, later, now time.Time,
+	kept map[string]map[string]tunnel.CopyBegin, schemas map[string]int64,
+) (due, waits bool) {
+	if p.Standby == "" || p.Standby == p.Machine || now.Sub(awaySince) < after || now.Before(later) {
+		return false, false
+	}
 	c, has := kept[p.Standby][p.Project]
-	return has && c.Schema == schemas[p.Standby]
+	schema, known := schemas[p.Standby]
+	if !has || !known {
+		return false, false
+	}
+	return c.Schema <= schema, c.Schema > schema
 }

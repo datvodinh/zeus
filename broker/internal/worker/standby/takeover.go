@@ -39,7 +39,12 @@ func (s *Service) takeovers(ctx context.Context, held []homes.Held, kept map[str
 			s.away[p.Machine] = time.Now()
 			continue
 		}
-		if !takeoverDue(p, since, s.after, s.later[p.Project], time.Now(), kept, schemas) {
+		due, waits := takeoverDue(p, since, s.after, s.later[p.Project], time.Now(), kept, schemas)
+		if waits {
+			s.logger.Info("standby's copy is on a newer schema than its records: the takeover waits for it to update",
+				"project", p.Project, "standby", p.Standby, "copy", kept[p.Standby][p.Project].Schema, "records", schemas[p.Standby])
+		}
+		if !due {
 			continue
 		}
 		if err := s.TakeOver(ctx, p, true, 0); err != nil {

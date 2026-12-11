@@ -110,7 +110,8 @@ func TestPassCopiesAChangedProjectToItsStandbyPieceByPiece(t *testing.T) {
 		tunnel.KindMoveOutNext:  pieces(t, rows, blob, end),
 	}.answer)
 	from.Open(t, 7)
-	to := fl.Run(t, "m2", script{tunnel.KindCopyList: copies(t, map[string]tunnel.CopyBegin{"p1": {Project: "p1", Mark: "mark-1"}})}.answer)
+	to := fl.Connect(t, "m2", script{tunnel.KindCopyList: copies(t, map[string]tunnel.CopyBegin{"p1": {Project: "p1", Schema: 7, Mark: "mark-1"}})}.answer)
+	to.Open(t, 7)
 	fl.Hold(t, "m1", held("p1", "m1", "m2"))
 
 	s.Pass(t.Context())
@@ -148,7 +149,7 @@ func TestPassCopiesNothingWhenTheStandbyHasTheSameMark(t *testing.T) {
 	t.Parallel()
 	s, fl, _ := newStandby(t)
 	from := fl.Run(t, "m1", script{tunnel.KindCopyList: says(`{}`), tunnel.KindCopyMark: says("mark-1")}.answer)
-	to := fl.Run(t, "m2", script{tunnel.KindCopyList: copies(t, map[string]tunnel.CopyBegin{"p1": {Project: "p1", Mark: "mark-1"}})}.answer)
+	to := fl.Run(t, "m2", script{tunnel.KindCopyList: copies(t, map[string]tunnel.CopyBegin{"p1": {Project: "p1", Schema: 1, Mark: "mark-1"}})}.answer)
 	fl.Hold(t, "m1", held("p1", "m1", "m2"))
 
 	s.Pass(t.Context())

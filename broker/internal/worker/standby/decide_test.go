@@ -53,20 +53,27 @@ func TestACopyIsDueOnlyWhen(t *testing.T) {
 	}
 }
 
-func TestACopyIsMadeOnlyWhenTheMarkMoved(t *testing.T) {
+func TestACopyIsMadeOnlyWhenTheMarkMovedOrTheSchemaChanged(t *testing.T) {
 	t.Parallel()
 	cases := []struct {
-		mark string
-		kept tunnel.CopyBegin
-		want bool
+		name          string
+		mark          string
+		kept          tunnel.CopyBegin
+		from, standby int64
+		want          bool
 	}{
-		{"m2", tunnel.CopyBegin{Mark: "m1"}, true},
-		{"m1", tunnel.CopyBegin{Mark: "m1"}, false},
-		{"m1", tunnel.CopyBegin{}, true},
+		{"the mark moved", "m2", tunnel.CopyBegin{Mark: "m1", Schema: 7}, 7, 7, true},
+		{"nothing changed", "m1", tunnel.CopyBegin{Mark: "m1", Schema: 7}, 7, 7, false},
+		{"no copy yet", "m1", tunnel.CopyBegin{}, 7, 7, true},
+		{"both computers updated past the copy", "m1", tunnel.CopyBegin{Mark: "m1", Schema: 7}, 8, 8, true},
+		{"only the standby updated", "m1", tunnel.CopyBegin{Mark: "m1", Schema: 7}, 7, 8, false},
+		{"the mark moved and only the standby updated", "m2", tunnel.CopyBegin{Mark: "m1", Schema: 7}, 7, 8, true},
+		{"only the project's computer updated", "m1", tunnel.CopyBegin{Mark: "m1", Schema: 7}, 8, 7, false},
+		{"the mark moved and only the project's computer updated", "m2", tunnel.CopyBegin{Mark: "m1", Schema: 7}, 8, 7, false},
 	}
 	for _, c := range cases {
-		if got := copyStale(c.mark, c.kept); got != c.want {
-			t.Errorf("copyStale(%q, %q) = %v, want %v", c.mark, c.kept.Mark, got, c.want)
+		if got := copyStale(c.mark, c.kept, c.from, c.standby); got != c.want {
+			t.Errorf("%s: copyStale = %v, want %v", c.name, got, c.want)
 		}
 	}
 }
@@ -95,12 +102,17 @@ func TestATakeoverIsDueOnlyWhen(t *testing.T) {
 		{"held back until now", p, long, now, kept, schemas, true},
 		{"the standby keeps no copy", p, long, time.Time{}, map[string]map[string]tunnel.CopyBegin{"spare": {}}, schemas, false},
 		{"the standby's records are not open", p, long, time.Time{}, map[string]map[string]tunnel.CopyBegin{}, schemas, false},
-		{"the copy is of another schema", p, long, time.Time{}, kept, map[string]int64{"spare": 8}, false},
+		{"the copy is on an older schema", p, long, time.Time{}, kept, map[string]int64{"spare": 8}, true},
+		{"the copy is on a newer schema", p, long, time.Time{}, kept, map[string]int64{"spare": 6}, false},
 		{"the standby's schema is not known", p, long, time.Time{}, kept, map[string]int64{}, false},
 	}
 	for _, c := range cases {
-		if got := takeoverDue(c.p, c.since, after, c.later, now, c.kept, c.schemas); got != c.want {
+		got, waits := takeoverDue(c.p, c.since, after, c.later, now, c.kept, c.schemas)
+		if got != c.want {
 			t.Errorf("%s: takeoverDue = %v, want %v", c.name, got, c.want)
+		}
+		if wantWaits := c.name == "the copy is on a newer schema"; waits != wantWaits {
+			t.Errorf("%s: waits for the standby to update = %v, want %v", c.name, waits, wantWaits)
 		}
 	}
 }
