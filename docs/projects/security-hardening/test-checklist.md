@@ -45,12 +45,13 @@ One test run per item. Authoritative for test state. Designs and commands are in
 - [x] T.16 P1.8, unit and property: `TestBlobKeyNeedsOpenBao`, `TestASealedKeyIsNeverReplaced` in `project/blob`.
       Result: 2026-12-11: pass, with `TestTheStoreKeyMovesIntoOpenBao`, `TestAMoveThatStoppedHalfWayEnds`; the
       property fails when a sealed key that does not open is replaced by a new one.
-- [ ] T.17 P1.9, unit on Windows by hand: `keystore_windows_test.go`. Result: parked, 2026-12-11: written
+- [x] T.17 P1.9, unit on Windows by hand: `keystore_windows_test.go`. Result: parked, 2026-12-11: written
       (`TestTheKeysMoveIntoDPAPI`) and compiled for Windows (`GOOS=windows go vet ./utils/keystore`, the lint clean);
       no Windows machine here. Runs by hand on Windows. 2026-12-12, run on Windows 11 24H2 at 9b44478c by the cloudpc
       session; UAC off: the DPAPI read-back and no-plaintext checks passed; `Settle` named only machine.key because
       the test wrote box.key straight into DPAPI, a test bug fixed in 8221a4b7 (box.key now starts as a file too).
-      Rerun on Windows after 8221a4b7.
+      Rerun on Windows after 8221a4b7. 2026-12-12, rerun at daad5243 on the same machine: `go test ./utils/keystore/...`
+      passes, `TestTheKeysMoveIntoDPAPI` included, and `go vet ./...` is clean.
 - [ ] T.18 P1.9, unit on macOS by hand: `keystore_darwin_test.go`, and a signed self-update with no prompt. Result:
       parked, 2026-12-11: rests on the half of S1 not run (no Developer ID here); macOS keeps the file, so there is
       no darwin backend to test yet.
