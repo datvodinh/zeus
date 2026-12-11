@@ -22,18 +22,21 @@ const workerSteps = `{"rules":[
    {"mcp":"computer_screenshot","args":{}},
    {"mcp":"computer_click","args":{"x":300,"y":230,"intent":"fill","why":"focus the name field"}},
    {"mcp":"computer_type","args":{"text":"hello","why":"enter the name"}},
-   {"text":"Filled it."}]}
+   {"text":"Filled it."}]},
+ {"match":["once more"],"steps":[
+   {"mcp":"computer_click","args":{"x":40,"y":50,"intent":"navigate","why":"open the menu"}},
+   {"text":"Opened it."}]}
 ]}`
 
-// A thread's card counts its checklist ("2 of 3"), and its steps list holds every tool call and computer action in
-// order, numbered across the thread, with the agent's reason and, for computer steps, the screen after the action
-// (served only to a signed-in app). The live screen's caption follows the latest computer step.
+// A card counts its checklist ("2 of 3"); the steps list holds every tool call and computer action in order, numbered
+// across the thread's runs, with the reason and, for computer steps, the screen after the action (for a signed-in
+// app only). The live screen's caption follows the latest computer step.
 func TestStepsAndPlanCounts(t *testing.T) {
 	b := stack.StartBroker(t, stack.Options{})
 	br, app := b.Owner()
 	pr := kit.NewProject(t, app, "Desk")
 	b.StartCoordinator(kit.CoordStart)
-	b.Pair(app, stack.MachineOpts{Name: "desk", Role: "computer", Scenario: workerSteps})
+	b.Pair(app, stack.MachineOpts{Name: "desk", Role: "computer", Scenario: workerSteps, Idle: 2 * time.Second})
 
 	th := kit.StartThread(t, app, pr.Id, "start: screen")
 	app.Wait("chat:"+pr.Id, 60*time.Second, "the card says 2 of 3", func(ev *pb.StreamEvent) bool {
@@ -120,5 +123,38 @@ func TestStepsAndPlanCounts(t *testing.T) {
 	}
 	if caption == nil || caption.StepLabel != "Type “hello”" || caption.StepIndex != typed.Index || caption.Driving != "agent" {
 		t.Fatalf("caption %+v", caption)
+	}
+
+	// A second run: the first one idles out, then a message starts another on the same thread.
+	stack.Eventually(t, 20*time.Second, "first run ended", func() bool {
+		rs := kit.RunsOf(t, app, th.Id)
+		return len(rs) == 1 && rs[0].State == "finished"
+	})
+	app.Do(&pb.Request_ThreadSend{ThreadSend: &pb.ThreadSend{Thread: th.Id, Text: "once more"}})
+	kit.WaitFinished(t, app, th.Id, 2)
+	if rs := kit.RunsOf(t, app, th.Id); len(rs) != 2 {
+		t.Fatalf("runs %v", rs)
+	}
+	all := app.Do(&pb.Request_ThreadSteps{ThreadSteps: &pb.ThreadSteps{Thread: th.Id}}).GetSteps().Steps
+	for i, s := range all {
+		if s.Index != int32(i+1) {
+			t.Fatalf("steps across runs are not numbered in order: %d is %+v", i, s)
+		}
+	}
+	last := all[len(all)-1]
+	for _, s := range all[len(steps):] {
+		if s.Kind == "computer" {
+			last = s
+		}
+	}
+	if len(all) <= len(steps) || last.Label != "Click (40, 50)" || last.Why != "open the menu" || last.ScreenshotBlob == "" {
+		t.Fatalf("the second run's steps %+v", all[len(steps):])
+	}
+	next := app.Do(&pb.Request_ThreadSteps{ThreadSteps: &pb.ThreadSteps{Thread: th.Id, After: int32(len(steps))}}).GetSteps().Steps
+	if len(next) != len(all)-len(steps) || next[0].Index != int32(len(steps)+1) {
+		t.Fatalf("the page after the first run %+v", next)
+	}
+	if r, err := br.HTTP.Get(fmt.Sprintf("%s/v1/threads/%s/steps/%d", b.URL, th.Id, last.Index)); err != nil || r.StatusCode != http.StatusOK {
+		t.Fatalf("the second run's picture: %v %v", r.StatusCode, err)
 	}
 }
