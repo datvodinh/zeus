@@ -25,7 +25,12 @@ import (
 
 // TestMain turns the bubblewrap probe off, so a run starts the same way on a computer with it and one without.
 func TestMain(m *testing.M) {
+	if journal := os.Getenv(fakeSidecarVar); journal != "" {
+		fakeSidecar(journal, os.Getenv(fakeLabelVar))
+		os.Exit(0)
+	}
 	_ = os.Setenv("DAEMON_NO_SANDBOX", "1")
+	settleAfter = 0
 	os.Exit(m.Run())
 }
 
@@ -91,6 +96,12 @@ func (b *broker) await(t *testing.T, what string, pick func(*pb.Request) bool) *
 // newRunner is a runner connected to b, with its state and work under a temp folder.
 func newRunner(t *testing.T, b *broker, cfg Config) *Runner {
 	t.Helper()
+	return newRunnerWith(t, b, cfg, nil)
+}
+
+// newRunnerWith is newRunner whose runs boot their desktops with sidecarCmd.
+func newRunnerWith(t *testing.T, b *broker, cfg Config, sidecarCmd []string) *Runner {
+	t.Helper()
 	b.seen = make(chan struct{}, 1)
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Path != "/socket" {
@@ -133,7 +144,7 @@ func newRunner(t *testing.T, b *broker, cfg Config) *Runner {
 		cfg.IdleAfter = time.Hour
 	}
 	log := slog.New(slog.DiscardHandler)
-	return New(cfg, log, logins.New(cfg.Dir, cfg.HarnessBins, log, l), desktops.New(nil, nil, log, l), l)
+	return New(cfg, log, logins.New(cfg.Dir, cfg.HarnessBins, log, l), desktops.New(sidecarCmd, nil, log, l), l)
 }
 
 // assigned is an assignment of a run of harness on a thread.

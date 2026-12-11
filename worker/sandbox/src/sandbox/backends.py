@@ -4,9 +4,15 @@ from __future__ import annotations
 
 import io
 import os
+import shlex
 from typing import ClassVar, Protocol
 
 from PIL import Image, ImageDraw
+
+from sandbox.labels import ATSPI, desktop_python, run_atspi
+
+# The Cua desktop's session bus, where AT-SPI is found, for a shell that does not say.
+CUA_BUS = "unix:path=/run/cua-desktop/bus"
 
 
 class Backend(Protocol):
@@ -20,6 +26,8 @@ class Backend(Protocol):
     async def drag(self, x: int, y: int, to_x: int, to_y: int, button: str) -> None: ...
     async def paste(self, text: str) -> None: ...
     async def shell(self, cmd: str) -> dict: ...
+    async def ax_at(self, x: int, y: int) -> str: ...
+    async def ax_focused(self) -> str: ...
     async def stop(self) -> None: ...
 
 
@@ -100,6 +108,17 @@ class CuaBackend:
     async def shell(self, cmd: str) -> dict:
         r = await self.sb.shell.run(cmd)
         return {"stdout": r.stdout, "stderr": r.stderr, "code": r.returncode}
+
+    async def _atspi(self, args: list[str]) -> str:
+        bus = "DBUS_SESSION_BUS_ADDRESS=${DBUS_SESSION_BUS_ADDRESS:-" + CUA_BUS + "}"
+        r = await self.sb.shell.run(f"{bus} python3 -c {shlex.quote(ATSPI)} {shlex.join(args)}")
+        return r.stdout.strip() if r.returncode == 0 else ""
+
+    async def ax_at(self, x: int, y: int) -> str:
+        return await self._atspi(["at", str(x), str(y)])
+
+    async def ax_focused(self) -> str:
+        return await self._atspi(["focus"])
 
     async def stop(self) -> None:
         if self._cm is not None:
@@ -277,6 +296,14 @@ class HostBackend:
     async def shell(self, cmd: str) -> dict:
         return {"stdout": "", "stderr": "the real screen has no shell; use your own", "code": 127}
 
+    async def ax_at(self, x: int, y: int) -> str:
+        env = {**os.environ, "DISPLAY": self.display_name}
+        return await run_atspi(desktop_python(), ["at", str(x), str(y)], env)
+
+    async def ax_focused(self) -> str:
+        env = {**os.environ, "DISPLAY": self.display_name}
+        return await run_atspi(desktop_python(), ["focus"], env)
+
     async def stop(self) -> None:
         if self.d is not None:
             self.d.close()
@@ -284,14 +311,25 @@ class HostBackend:
 
 
 class FakeBackend:
-    """A drawn 1280x800 screen that shows what was clicked and typed. Used by end-to-end tests."""
+    """A drawn 1280x800 screen with two named buttons, showing what was clicked and typed. For e2e tests."""
 
     W, H = 1280, 800
+    BUTTONS: ClassVar[dict[str, tuple[int, int, int, int]]] = {
+        "Send": (960, 700, 1120, 750),
+        "Delete draft": (760, 700, 920, 750),
+    }
 
     def __init__(self) -> None:
         self.typed = ""
         self.clicks: list[tuple[int, int]] = []
         self.keys: list[str] = []
+        self.focus = ""
+
+    def _button(self, x: int, y: int) -> str:
+        for name, (left, top, right, bottom) in self.BUTTONS.items():
+            if left <= x <= right and top <= y <= bottom:
+                return name
+        return ""
 
     async def start(self) -> dict:
         return {"width": self.W, "height": self.H}
@@ -303,6 +341,9 @@ class FakeBackend:
         d.text((16, 12), "Test desktop", fill=(236, 239, 244))
         d.rectangle([200, 200, 1080, 260], outline=(76, 86, 106), width=2, fill=(255, 255, 255))
         d.text((212, 222), self.typed[-120:], fill=(20, 20, 20))
+        for name, (left, top, right, bottom) in self.BUTTONS.items():
+            d.rectangle([left, top, right, bottom], fill=(26, 115, 232))
+            d.text((left + 16, top + 18), name, fill=(255, 255, 255))
         for x, y in self.clicks[-20:]:
             d.ellipse([x - 6, y - 6, x + 6, y + 6], outline=(191, 97, 106), width=3)
         d.text((16, self.H - 24), "keys: " + " ".join(self.keys[-10:]), fill=(76, 86, 106))
@@ -312,6 +353,7 @@ class FakeBackend:
 
     async def click(self, x: int, y: int, button: str) -> None:
         self.clicks.append((x, y))
+        self.focus = self._button(x, y)
 
     async def type(self, text: str) -> None:
         self.typed += text
@@ -333,6 +375,12 @@ class FakeBackend:
 
     async def shell(self, cmd: str) -> dict:
         return {"stdout": "", "stderr": "no shell in the test desktop", "code": 127}
+
+    async def ax_at(self, x: int, y: int) -> str:
+        return self._button(x, y)
+
+    async def ax_focused(self) -> str:
+        return self.focus
 
     async def stop(self) -> None:
         return None

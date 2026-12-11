@@ -197,7 +197,7 @@ export const screenWorker = JSON.stringify({
       match: ["start: screen"],
       steps: [
         { mcp: "computer_screenshot", args: {} },
-        { mcp: "computer_click", args: { x: 300, y: 230, why: "focus the field" } },
+        { mcp: "computer_click", args: { x: 300, y: 230, intent: "fill", why: "focus the field" } },
         { mcp: "computer_type", args: { text: "hello from the agent" } },
         { sleep_ms: 90000 },
         { text: "Typed it." },

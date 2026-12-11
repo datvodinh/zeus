@@ -218,6 +218,13 @@ func (f *fake) prompt(m fakeMsg) {
 		f.write(map[string]any{"jsonrpc": "2.0", "id": "perm-1", "method": "session/request_permission", "params": map[string]any{
 			"sessionId": "s1", "toolCall": map[string]any{"toolCallId": "p1"}, "options": opts,
 		}})
+	case "permission-computer":
+		f.waiting = m.ID
+		f.update(map[string]any{"sessionUpdate": "tool_call", "toolCallId": "p2", "title": "agent_computer_click", "kind": "other", "rawInput": map[string]any{"x": 1, "y": 2, "intent": "send"}})
+		f.write(map[string]any{"jsonrpc": "2.0", "id": "perm-2", "method": "session/request_permission", "params": map[string]any{
+			"sessionId": "s1", "toolCall": map[string]any{"toolCallId": "p2"},
+			"options": []any{map[string]any{"optionId": "no", "kind": "reject_once"}, map[string]any{"optionId": "yes", "kind": "allow_once"}},
+		}})
 	case "fsread":
 		f.waiting = m.ID
 		f.write(map[string]any{"jsonrpc": "2.0", "id": 77, "method": "fs/read_text_file", "params": map[string]any{"path": "/etc/passwd"}})

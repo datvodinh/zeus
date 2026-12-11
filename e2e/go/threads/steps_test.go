@@ -20,7 +20,7 @@ const workerSteps = `{"rules":[
    {"mcp":"post_progress","args":{"checklist":[{"text":"Open the app","state":"done"},{"text":"Fill the form","state":"now"},{"text":"Save","state":"todo"}]}},
    {"tool":"Bash","input":{"command":"echo ready","description":"Check the folder"}},
    {"mcp":"computer_screenshot","args":{}},
-   {"mcp":"computer_click","args":{"x":300,"y":230,"why":"focus the name field"}},
+   {"mcp":"computer_click","args":{"x":300,"y":230,"intent":"fill","why":"focus the name field"}},
    {"mcp":"computer_type","args":{"text":"hello","why":"enter the name"}},
    {"text":"Filled it."}]}
 ]}`

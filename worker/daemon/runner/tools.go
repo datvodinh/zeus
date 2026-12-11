@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"os/exec"
+	"slices"
 	"strings"
 	"time"
 
@@ -124,20 +125,46 @@ func (r *run) computerTool(ctx context.Context, action string, raw json.RawMessa
 	return res
 }
 
-// computerAct asks the policy first, as Claude Code's hook does for its computer tools, then acts and looks.
+// computerAct asks policy before every computer action, for every harness: Claude Code's hook leaves the agent
+// tools to this, Codex raises no approval for an MCP call, and ACP agents' own requests for these tools are allowed.
 func (r *run) computerAct(ctx context.Context, action string, raw json.RawMessage) (toolsock.Response, int, int) {
-	if r.a.Run.Harness == "computer-use" {
-		var in map[string]any
-		_ = json.Unmarshal(raw, &in)
-		ap := hook.Approval(r.a.Run.Harness, hook.Input{Tool: "mcp__agent__computer_" + action, ToolInput: in, Cwd: r.cwd})
-		if ok, why := r.ask(ctx, ap); !ok {
-			if why == "" {
-				why = "not allowed"
-			}
-			return toolsock.Response{Error: "Denied: " + why}, 0, 0
+	if !slices.Contains([]string{"screenshot", "click", "type", "key", "scroll"}, action) {
+		return toolsock.Response{Error: "unknown computer action " + action}, 0, 0
+	}
+	in := map[string]any{}
+	_ = json.Unmarshal(raw, &in)
+	if intent, _ := in["intent"].(string); needsIntent(r.a.Run.Harness, action) && !slices.Contains(intents, intent) {
+		return toolsock.Response{Error: "State the intent of this " + action + ": look, navigate, fill, send, buy or delete. Nothing was done."}, 0, 0
+	}
+	if err := r.waitWhileDriving(); err != nil {
+		return toolsock.Response{Error: err.Error()}, 0, 0
+	}
+	sc, err := r.sandbox(ctx)
+	if err != nil {
+		return toolsock.Response{Error: err.Error()}, 0, 0
+	}
+	ap := computerAsk(r.a.Run.Harness, action, in, r.cwd, labelUnder(ctx, sc, action, in))
+	if ok, why := r.ask(ctx, ap); !ok {
+		if why == "" {
+			why = "not allowed"
 		}
+		return toolsock.Response{Error: "Denied: " + why}, 0, 0
 	}
 	return r.computerDo(ctx, action, raw)
+}
+
+// settleAfter is how long the screen gets to change after an action before the agent looks.
+var settleAfter = 300 * time.Millisecond
+
+// waitWhileDriving: while you drive, the agent waits.
+func (r *run) waitWhileDriving() error {
+	for i := 0; r.isDriving(); i++ {
+		if i > 3600 {
+			return errors.New("the person is still driving the screen")
+		}
+		time.Sleep(500 * time.Millisecond)
+	}
+	return nil
 }
 
 func (r *run) computerDo(ctx context.Context, action string, raw json.RawMessage) (toolsock.Response, int, int) {
@@ -147,12 +174,8 @@ func (r *run) computerDo(ctx context.Context, action string, raw json.RawMessage
 		Button, Why string
 	}
 	_ = json.Unmarshal(raw, &a)
-	// While you drive, the agent waits.
-	for i := 0; r.isDriving(); i++ {
-		if i > 3600 {
-			return toolsock.Response{Error: "the person is still driving the screen"}, 0, 0
-		}
-		time.Sleep(500 * time.Millisecond)
+	if err := r.waitWhileDriving(); err != nil {
+		return toolsock.Response{Error: err.Error()}, 0, 0
 	}
 	sc, err := r.sandbox(ctx)
 	if err != nil {
@@ -184,7 +207,7 @@ func (r *run) computerDo(ctx context.Context, action string, raw json.RawMessage
 		r.addStep(step)
 		return toolsock.Response{Error: err.Error()}, 0, 0
 	}
-	time.Sleep(300 * time.Millisecond)
+	time.Sleep(settleAfter)
 	jpg, w, h, err := sc.Screenshot(ctx, 70, 1280)
 	if err != nil {
 		step.Status, step.Detail = "failed", err.Error()

@@ -54,12 +54,18 @@ One test run per item. Authoritative for test state. Designs and commands are in
       with `TestMarkHealthyReportsWhetherThisVersionTook` and the move, lock, read-back and disagreement cases in
       `move_test.go`; the property fails with a key made on an unreadable file, and with one made on a locked
       keystore.
-- [ ] T.20 P1.10, unit: `tests/test_labels.py` in `worker/sandbox`. Result:
-- [ ] T.21 P1.10, unit and property: `TestComputerActionClass`, `TestARiskyWordIsNeverPlainCuAction` in
-      `worker/daemon/runner`. Result:
-- [ ] T.22 P1.10, unit and property: `TestComputerClassesAreOnTheShortList`, `TestNoAllowRuleSkipsAComputerClass` in
-      `project/policy`. Result:
-- [ ] T.23 P1.10, e2e:go: `TestComputerSendAsks` in `e2e/go/desktops`. Result:
+- [x] T.20 P1.10, unit: `tests/test_labels.py` in `worker/sandbox`. Result: 2026-12-11: pass (`mise run
+      //worker/sandbox:check`, 180 tests): the name first, OCR on the cut-out button, empty within the wait, the Cua,
+      real-screen and drawn backends, the sidecar answering both methods.
+- [x] T.21 P1.10, unit and property: `TestComputerActionClass`, `TestARiskyWordIsNeverPlainCuAction` in
+      `worker/daemon/runner`. Result: 2026-12-11: pass, with `TestEveryHarnessAsksBeforeAComputerAction`, the
+      missing-intent refusal and property `TestNoComputerActionSkipsPolicy` (H13) over a fake sidecar; the ACP case
+      `TestAPermissionForAComputerToolIsAllowedWithoutAsking`. Both properties fail with their bug put back.
+- [x] T.22 P1.10, unit and property: `TestComputerClassesAreOnTheShortList`, `TestNoAllowRuleSkipsAComputerClass` in
+      `project/policy`. Result: 2026-12-11: pass; the property fails with the rule taken out.
+- [x] T.23 P1.10, e2e:go: `TestComputerSendAsks` in `e2e/go/desktops`. Result: 2026-12-11: pass (`mise exec -- go
+      test -count=1 ./desktops -run TestComputerSendAsks`, 19 s): Claude Code, Codex and OpenCode each ask before
+      clicking Send and a denial leaves the screen untouched; a scheduled run is refused with the reason in its line.
 - [ ] T.24 P1.11, unit: `desktop.test.ts` in `apps/pwa/desktop`; S3 recorded. Result:
 - [ ] T.25 Lane checks at the last commit: `mise run check`, `mise run //broker:check`, `//project:check`,
       `//shared:check`, `//worker/daemon:check`, `//worker/sandbox:test`, `//apps/pwa:check`, `mise run integration`,

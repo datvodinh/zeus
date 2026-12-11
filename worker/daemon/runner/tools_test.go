@@ -226,8 +226,8 @@ func TestComputerToolsFailWithoutADesktop(t *testing.T) {
 	t.Parallel()
 	b := &broker{}
 	r := newRun(newRunner(t, b, Config{}), assigned("r1", "claude-code"))
-	for _, tool := range []string{"computer_screenshot", "computer_click", "computer_nonsense"} {
-		if res := r.handleSock(t.Context(), toolsock.Request{Op: "tool", Tool: tool, Args: json.RawMessage(`{"x":1}`)}); res.Error != "this computer has no desktops" {
+	for _, tool := range []string{"computer_screenshot", "computer_click"} {
+		if res := r.handleSock(t.Context(), toolsock.Request{Op: "tool", Tool: tool, Args: json.RawMessage(`{"x":1,"intent":"look"}`)}); res.Error != "this computer has no desktops" {
 			t.Errorf("%s answered %+v", tool, res)
 		}
 	}
@@ -248,16 +248,19 @@ func TestTheBuiltInAgentsComputerActionsAskFirst(t *testing.T) {
 		}
 		return &pb.Response{Ok: true, Result: &pb.Response_ApprovalDecision{ApprovalDecision: &pb.ApprovalDecision{Decision: "deny", Reason: reason}}}, nil
 	}}
-	r := newRun(newRunner(t, b, Config{}), assigned("r1", "computer-use"))
+	r, acted := deskRun(t, b, "computer-use", "")
 	if _, err := r.callTool(t.Context(), "computer_type", json.RawMessage(`{"text":"secret"}`)); err == nil || err.Error() != "Denied: never type that" {
 		t.Errorf("a denied action = %v", err)
 	}
 	if _, err := r.callTool(t.Context(), "computer_click", json.RawMessage(`{"x":1,"y":2}`)); err == nil || err.Error() != "Denied: not allowed" {
 		t.Errorf("an action denied without a reason = %v", err)
 	}
-	ap := b.all()[0].GetApprovalAsk().GetApproval()
+	ap := asked(b)[0]
 	if ap.GetAction() != "cu_action" || ap.GetHarness() != "computer-use" {
 		t.Errorf("the broker was asked %v", ap)
+	}
+	if len(acted()) != 0 {
+		t.Errorf("denied actions reached the screen: %v", acted())
 	}
 }
 

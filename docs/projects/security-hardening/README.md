@@ -3,7 +3,8 @@
 > Status, 2026-12-11: In execution. P1.1 to P1.9 built: fingerprints on the wire and the pair card, step-up to
 > approve a computer and to open an editor on the broker, the web and the Apple apps, the checked daemon download,
 > the sign-in audit, the broker's keys in OpenBao, and the machine key in DPAPI on Windows (macOS keeps the file:
-> S1 half run). P1.10 to P1.12 and spikes S2 and S3 to do. Spec and plan approved by the owner (G.1 to G.3); no
+> S1 half run), and computer actions that send, buy or delete ask for every harness (S2 ran). P1.11, P1.12 and
+> spike S3 to do. Spec and plan approved by the owner (G.1 to G.3); no
 > prototype needed.
 > Scope: broker, project side, daemon, sandbox sidecar, install scripts, web app, Apple apps, Tauri shell; contract
 > change (`Machine.fingerprint`, `Approval.fingerprint`, `RunAssigned.task_token` reserved, computer tools' `intent`,
@@ -328,6 +329,17 @@ No database migration: the fingerprint is computed, the audit rows use the `audi
   `machine.key` could not be read (a permission error included), not only when there was none; now only a missing
   key is made, a new key file is never written over one, and a key file and keystore that disagree are both refused.
   `MarkHealthy` reports whether this version took, and the daemon deletes the moved files only then.
+- **The computer tools ask when they act, for every harness (P1.10).** Claude Code's hook now allows the agent tools,
+  computer ones included, and `computerAct` in the runner asks policy before each action for every harness, so the
+  label is read right before the action and a call is asked once, not twice. The order: intent check (a click or key
+  without one is a tool error), wait while the person drives, the label, the question, the action.
+- **OCR runs in the sidecar with the computer's own Tesseract (P1.10, S2).** The Cua image is not ours to extend, so
+  `label_at` cuts the button out of a screenshot and runs `tesseract` where the computer has it; without it the label
+  comes from AT-SPI alone. `focused_label` reads AT-SPI only: a key press has no point to read around. A Chromium
+  started without `--force-renderer-accessibility` gives no names (S2), so OCR reads it.
+- **A classed action's card (P1.10).** Its detail is the action and what it hit (`click Send`, `press enter on
+  Reply`), its question "Send on the desktop: click Send (intent fill)", its facts `intent`, `label` and the agent's
+  `why`; a push on the phone reads "Send on a screen". The commit keys also count `ctrl+return` and `cmd+return`.
 
 ## Questions
 

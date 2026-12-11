@@ -413,9 +413,15 @@ func (p *proc) request(id json.RawMessage, method string, params json.RawMessage
 		p.c.Respond(id, pick("reject_once", "reject_always"))
 		return
 	}
+	tc := p.m.merged(r.Tool)
+	if tool, ok := agentTool(tc.Title); ok && strings.HasPrefix(tool, "computer_") {
+		// The computer tools ask policy themselves when they act, with the label under the action read then.
+		p.c.Respond(id, pick("allow_once", "allow_always"))
+		return
+	}
 	allow := true
 	if p.ask != nil {
-		allow, _ = p.ask(context.Background(), approvalOf(p.m.merged(r.Tool)))
+		allow, _ = p.ask(context.Background(), approvalOf(tc))
 	}
 	if allow {
 		p.c.Respond(id, pick("allow_once", "allow_always"))

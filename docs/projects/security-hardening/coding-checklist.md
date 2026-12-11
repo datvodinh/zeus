@@ -18,7 +18,9 @@ Pull requests: one per task group below, each on `main`.
       `purego` reads and writes the Keychain from a `CGO_ENABLED=0` binary with no prompt; the Developer ID and
       self-update half needs a Developer ID, which only the environment of a signing machine holds. Open; P1.9 took
       the fallback (macOS keeps the file).
-- [ ] S.2 Spike S2 (labels from AT-SPI and OCR) recorded. Before P1.10.
+- [x] S.2 Spike S2 (labels from AT-SPI and OCR) recorded. Before P1.10. 2026-12-11: run in the Cua image on Docker;
+      AT-SPI names 20 of 20 in Firefox, Chromium only with `--force-renderer-accessibility`; Tesseract reads 40 of 40
+      once the button is cut out (plan, Spikes).
 - [ ] S.3 Spike S3 (the app under the desktop CSP) recorded. Before P1.11.
 - [x] P1.1 Wire: `Machine.fingerprint` (29), `Approval.fingerprint` (25), `RunAssigned` field 5 and `task_token`
       reserved, the `Approval.action` comment; `mise run gen`; every platform builds. Tests: T.1. 2026-12-11,
@@ -58,9 +60,12 @@ Pull requests: one per task group below, each on `main`.
       `box.key.dpapi`), the 0600 files on Linux and, per S1's fallback, on macOS (no Keychain backend, no darwin
       signing yet). The daemon settles the files once `MarkHealthy` says its version took; a key that cannot be read
       is an error, never a new key (README, Changed in the build).
-- [ ] P1.10 Sidecar `label_at` and `focused_label`; `intent` on `computer_click` and `computer_key`; the runner
+- [x] P1.10 Sidecar `label_at` and `focused_label`; `intent` on `computer_click` and `computer_key`; the runner
       classifies for every harness, the hook path included; ACP answers its own computer tools allow; the short-list
-      rule for `cu_action:send`, `buy`, `delete`. Tests: T.20 to T.23.
+      rule for `cu_action:send`, `buy`, `delete`. Tests: T.20 to T.23. 2026-12-11: `sandbox/labels.py` (AT-SPI through the
+      desktop's python3, OCR with the computer's `tesseract`), `runner/computerclass.go`; `computerAct` asks for every
+      harness and the hook leaves the computer tools to it; `policy.ComputerClasses` on the short list (README,
+      Changed in the build).
 - [ ] P1.11 `tauri.conf.json` CSP. Tests: T.24.
 - [ ] P1.12 Docs: `infrastructure/security.md`, `identity.md`, `secrets.md`, `storage.md`, `run-a-broker.md`,
       `desktops.md`, `agents/approvals.md`, the interaction contract's change log; `gaps.md` rows closed (first

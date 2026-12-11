@@ -17,12 +17,10 @@ type Input struct {
 	Cwd       string         `json:"cwd"`
 }
 
-// Ours reports tools that are the session's own agent tools (always allowed: they only talk to the broker).
+// Ours reports tools that are the session's own agent tools, which the hook allows: they only talk to the broker,
+// and the computer tools ask policy themselves when they act, with the label under the action read then.
 func Ours(tool string) bool {
-	if t, ok := strings.CutPrefix(tool, "mcp__agent__"); ok {
-		return !strings.HasPrefix(t, "computer_")
-	}
-	return tool == "TodoWrite" || tool == "Task" || tool == "Agent"
+	return strings.HasPrefix(tool, "mcp__agent__") || tool == "TodoWrite" || tool == "Task" || tool == "Agent"
 }
 
 func s(in map[string]any, k string) string {

@@ -42,7 +42,8 @@ var actionWord = map[string]string{ //nolint:gosec // G101: words for the screen
 	"shell": "Run a command", "file_write": "Write a file", "file_read": "Read a file", "network": "Reach the network",
 	"cu_action": "Act on the screen", "capability": "Use a capability", "push": "Push", "push_branch": "Push a branch",
 	"spend": "Spend", "schedule": "New schedule", "login": "Sign in", "pair": "Add a machine", "secret": "Use a credential",
-	"peer_message": "Message",
+	"peer_message": "Message", "cu_action:send": "Send on a screen", "cu_action:buy": "Buy on a screen",
+	"cu_action:delete": "Delete on a screen",
 }
 
 // quickAction says a push may carry Allow and Deny: never credentials, schedules, machines or nodes.

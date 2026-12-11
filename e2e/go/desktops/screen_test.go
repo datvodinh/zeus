@@ -18,9 +18,9 @@ import (
 const workerScreen = `{"rules":[
  {"match":["start: screen"],"steps":[
    {"mcp":"computer_screenshot","args":{}},
-   {"mcp":"computer_click","args":{"x":300,"y":230,"why":"focus the field"}},
+   {"mcp":"computer_click","args":{"x":300,"y":230,"intent":"fill","why":"focus the field"}},
    {"mcp":"computer_type","args":{"text":"hello from the agent"}},
-   {"mcp":"computer_key","args":{"keys":"ctrl+s"}},
+   {"mcp":"computer_key","args":{"keys":"ctrl+s","intent":"fill"}},
    {"sleep_ms":4000},
    {"mcp":"computer_type","args":{"text":" and after you"}},
    {"text":"Typed it."}]}

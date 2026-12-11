@@ -7,12 +7,17 @@ import base64
 import io
 import json
 import sys
+from typing import TYPE_CHECKING
 
 from PIL import Image
 
 from sandbox import __version__
 from sandbox.backends import Backend, CuaBackend, FakeBackend, HostBackend
+from sandbox.labels import focused_label, label_at
 from sandbox.live import Live
+
+if TYPE_CHECKING:
+    from collections.abc import Awaitable, Callable
 
 
 def to_jpeg(data: bytes, quality: int, max_w: int) -> tuple[bytes, int, int]:
@@ -26,6 +31,14 @@ def to_jpeg(data: bytes, quality: int, max_w: int) -> tuple[bytes, int, int]:
     buf = io.BytesIO()
     im.save(buf, "JPEG", quality=quality)
     return buf.getvalue(), w, h
+
+
+# Calls that only read the screen and answer with what they read.
+READS: dict[str, Callable[[Backend, dict], Awaitable[dict]]] = {
+    "shell": lambda b, p: b.shell(p["cmd"]),
+    "label_at": lambda b, p: label_at(b, int(p["x"]), int(p["y"])),
+    "focused_label": lambda b, _: focused_label(b),
+}
 
 
 async def handle(b: Backend, live: Live, method: str, p: dict) -> dict:
@@ -48,8 +61,8 @@ async def handle(b: Backend, live: Live, method: str, p: dict) -> dict:
         await b.drag(int(p["x"]), int(p["y"]), int(p["to_x"]), int(p["to_y"]), p.get("button", "left"))
     elif method == "paste":
         await b.paste(p["text"])
-    elif method == "shell":
-        return await b.shell(p["cmd"])
+    elif method in READS:
+        return await READS[method](b, p)
     elif method == "publish":
         return await live.publish(p["url"], p["token"], int(p.get("fps", 10)), int(p.get("max_width", 1280)))
     elif method == "unpublish":

@@ -72,6 +72,11 @@ func (f *fake) callMCP(tool string, args map[string]any) {
 		f.update(map[string]any{"sessionUpdate": "tool_call_update", "toolCallId": id, "status": "failed"})
 		return
 	}
+	// A real ACP agent may ask before an MCP tool; this one asks before the computer tools.
+	if strings.HasPrefix(tool, "computer_") && !f.permit(map[string]any{"toolCallId": id, "title": "agent_" + tool, "kind": "other", "rawInput": args}) {
+		f.update(map[string]any{"sessionUpdate": "tool_call_update", "toolCallId": id, "status": "failed"})
+		return
+	}
 	res, err := f.mcp.CallTool(f.ctx, &mcp.CallToolParams{Name: tool, Arguments: args})
 	if err != nil {
 		f.record("mcp", map[string]any{"tool": tool, "error": err.Error()})

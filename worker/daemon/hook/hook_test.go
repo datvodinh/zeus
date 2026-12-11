@@ -6,14 +6,15 @@ import (
 	"testing"
 )
 
-func TestOursAreTheAgentToolsExceptTheComputerOnes(t *testing.T) {
+// The computer tools are ours too: they ask policy when they act (runner.computerAct), for every harness alike.
+func TestOursAreTheAgentTools(t *testing.T) {
 	t.Parallel()
 	cases := map[string]bool{
 		"mcp__agent__post_progress":       true,
 		"mcp__agent__ask_user":            true,
 		"mcp__agent__":                    true,
-		"mcp__agent__computer_click":      false,
-		"mcp__agent__computer_screenshot": false,
+		"mcp__agent__computer_click":      true,
+		"mcp__agent__computer_screenshot": true,
 		"mcp__other__post_progress":       false,
 		"TodoWrite":                       true,
 		"Task":                            true,

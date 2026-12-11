@@ -111,11 +111,15 @@ const Installs = "npm install*|npm i *|npm ci*|pnpm install*|pnpm add *|yarn add
 // Deploys are the commands that change what runs; "Ask for installs and deploys" asks for them.
 const Deploys = "*deploy*|kubectl apply*|kubectl rollout*|kubectl delete*|helm install*|helm upgrade*|helm uninstall*|terraform apply*|terraform destroy*|vercel *|wrangler *|fly *|flyctl *|mise run *deploy*"
 
+// ComputerClasses are the computer actions that send, buy or delete: on the short list in every mode.
+var ComputerClasses = []string{"cu_action:send", "cu_action:buy", "cu_action:delete"}
+
 // MetadataHosts are cloud metadata and link-local addresses, which no run reaches.
 var MetadataHosts = []string{"169.254.*", "fd00:ec2::254", "metadata.google.internal", "metadata.goog"}
 
 // ForMode builds the rules for Settings: always-blocked commands and hosts, the short list that still confirms
-// (capability writes, publishing, pushing to a default branch), and the mode.
+// (capability writes, publishing, pushing to a default branch, a computer action that sends, buys or deletes), and
+// the mode.
 func ForMode(mode string, net Network) []Rule {
 	rules := []Rule{
 		{Effect: Deny, Action: []string{"shell", "push"}, Cmd: "rm -rf /|rm -rf /*|rm -rf ~*|git push --force*|git push -f*|mkfs*|dd if=*of=/dev/*", AlwaysBlocked: true, Note: "destructive"},
@@ -127,6 +131,7 @@ func ForMode(mode string, net Network) []Rule {
 	rules = append(rules,
 		Rule{Effect: Ask, Firm: true, Action: []string{"capability"}, WriteOnly: true, Note: "capability writes"},
 		Rule{Effect: Ask, Firm: true, Action: []string{"shell", "push"}, Publishes: true, Note: "publishing"},
+		Rule{Effect: Ask, Firm: true, Action: ComputerClasses, Note: "sends, buys or deletes on a screen"},
 		Rule{Effect: Allow, Action: []string{"file_read", "search"}},
 		// A connection is never a card: a host is reached or refused (the block list, "only listed hosts"), in
 		// every mode, "ask every step" included.

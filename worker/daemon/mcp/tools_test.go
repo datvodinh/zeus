@@ -137,3 +137,30 @@ func TestOpenPullRequestNamesTheIntegrationBranchAsItsBase(t *testing.T) {
 		}
 	}
 }
+
+// A click and a key press say what they do; typing, scrolling and looking commit nothing and take no intent.
+func TestClickAndKeyRequireAnIntent(t *testing.T) {
+	t.Parallel()
+	for _, tool := range AgentTools(true) {
+		if !strings.HasPrefix(tool.Name, "computer_") {
+			continue
+		}
+		b, _ := json.Marshal(tool.Schema)
+		var s struct {
+			Properties map[string]struct {
+				Enum []string `json:"enum"`
+			} `json:"properties"`
+			Required []string `json:"required"`
+		}
+		if err := json.Unmarshal(b, &s); err != nil {
+			t.Fatal(err)
+		}
+		want := tool.Name == "computer_click" || tool.Name == "computer_key"
+		if got := slices.Contains(s.Required, "intent"); got != want {
+			t.Errorf("%s requires intent = %v, want %v", tool.Name, got, want)
+		}
+		if want && !slices.Equal(s.Properties["intent"].Enum, []string{"look", "navigate", "fill", "send", "buy", "delete"}) {
+			t.Errorf("%s intent enum = %v", tool.Name, s.Properties["intent"].Enum)
+		}
+	}
+}

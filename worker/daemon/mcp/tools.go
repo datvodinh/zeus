@@ -54,15 +54,24 @@ func AgentTools(computer bool) []m.Tool {
 		ts = append(ts,
 			m.Tool{Name: "computer_screenshot", Description: "Look at the computer's screen. Returns a JPEG.", Schema: m.Obj(map[string]any{})},
 			m.Tool{
-				Name: "computer_click", Description: "Click at a screen position.",
-				Schema: m.Obj(map[string]any{"x": m.Num("x in pixels"), "y": m.Num("y in pixels"), "button": m.Str("left | right | double"), "why": m.Str("what this click does")}, "x", "y"),
+				Name: "computer_click", Description: "Click at a screen position. State what the click does as intent; send, buy and delete wait for the person's confirmation.",
+				Schema: m.Obj(map[string]any{"x": m.Num("x in pixels"), "y": m.Num("y in pixels"), "button": m.Str("left | right | double"), "intent": intentSchema, "why": m.Str("what this click does")}, "x", "y", "intent"),
 			},
 			m.Tool{Name: "computer_type", Description: "Type text at the focus.", Schema: m.Obj(map[string]any{"text": m.Str("text to type"), "why": m.Str("what this does")}, "text")},
-			m.Tool{Name: "computer_key", Description: "Press keys, e.g. enter or ctrl+s.", Schema: m.Obj(map[string]any{"keys": m.Str("keys joined with +"), "why": m.Str("what this does")}, "keys")},
+			m.Tool{
+				Name: "computer_key", Description: "Press keys, e.g. enter or ctrl+s. State what the keys do as intent; send, buy and delete wait for the person's confirmation.",
+				Schema: m.Obj(map[string]any{"keys": m.Str("keys joined with +"), "intent": intentSchema, "why": m.Str("what this does")}, "keys", "intent"),
+			},
 			m.Tool{Name: "computer_scroll", Description: "Scroll at a position.", Schema: m.Obj(map[string]any{"x": m.Num("x"), "y": m.Num("y"), "dy": m.Num("lines, positive scrolls down")}, "dy")},
 		)
 	}
 	return ts
+}
+
+// intentSchema is what a click or a key press does; the daemon also reads the label under it, and the stricter wins.
+var intentSchema = map[string]any{
+	"type": "string", "enum": []string{"look", "navigate", "fill", "send", "buy", "delete"},
+	"description": "look: only reads the screen; navigate: opens or moves to something; fill: enters or picks a value nothing commits yet; send: posts, mails or submits something others see; buy: pays or commits money; delete: removes something that cannot be brought back",
 }
 
 // sessionTools let a thread find the other threads in its project, message them, start sub-threads and wait on them.

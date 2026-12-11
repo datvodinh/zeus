@@ -352,7 +352,7 @@ func (s *Service) Resolve(ctx context.Context, who who.Identity, res *pb.Approva
 				}
 				rule.ExpiresMs = rs.ExpiresMs
 			}
-			// The short list (capability writes, publishing, pushing to a default branch) is never always-allowed.
+			// The short list (capability writes, publishing, a send, buy or delete on a screen) is never always-allowed.
 			firm := policy.Decide(policy.Defaults(), policy.Request{Action: ap.Action, Detail: ap.Detail, Write: ap.Write, DefaultBranches: s.defaultBranches(ctx, ap.Project, ap.Detail)})
 			if firm.Rule == nil || !firm.Rule.Firm {
 				s.saveRule(ctx, rule)

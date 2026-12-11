@@ -105,3 +105,16 @@ func TestInQuietReadsTheHoursInTheOwnersTimeZone(t *testing.T) {
 		}
 	}
 }
+
+// A computer action that sends, buys or deletes says so on the phone's lock screen, not "Approval".
+func TestAComputerClassHasItsOwnPushWord(t *testing.T) {
+	t.Parallel()
+	for action, want := range map[string]string{
+		"cu_action": "Act on the screen", "cu_action:send": "Send on a screen", "cu_action:buy": "Buy on a screen",
+		"cu_action:delete": "Delete on a screen",
+	} {
+		if got := actionWord[action]; got != want {
+			t.Errorf("%s reads %q, want %q", action, got, want)
+		}
+	}
+}

@@ -59,6 +59,21 @@ func TestAPermissionRequestIsAnsweredByTheAskRule(t *testing.T) {
 	}
 }
 
+// The agent's own computer tools ask policy when they act (runner.computerAct), so their permission requests are
+// allowed here without a second question.
+func TestAPermissionForAComputerToolIsAllowedWithoutAsking(t *testing.T) {
+	t.Parallel()
+	a, s, _ := newFake(t, "fake")
+	q := &asked{allow: false}
+	s.Prompt, s.Ask = "permission-computer", q.ask
+	if got := said(t, turns(t, start(t, a, s), 1)); got != `{"outcome":{"optionId":"yes","outcome":"selected"}}` {
+		t.Errorf("the agent got %s", got)
+	}
+	if n := len(q.all()); n != 0 {
+		t.Errorf("the rule was asked %d times", n)
+	}
+}
+
 func TestAPermissionRequestWithNobodyToAskIsAllowed(t *testing.T) {
 	t.Parallel()
 	a, s, _ := newFake(t, "fake")
