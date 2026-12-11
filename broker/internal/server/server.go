@@ -322,10 +322,10 @@ func Open(ctx context.Context, workspace string, cfg Config, h Shared) (*Server,
 	return s, nil
 }
 
-// Migrate brings the schema a database URL names to the newest version.
+// Migrate brings the schema a database URL names to the newest control schema: the broker never runs a project's
+// own set.
 func Migrate(dsn string) error {
-	_, err := db.Up(dsn)
-	return err
+	return db.UpBroker(dsn, nil)
 }
 
 // Run starts the workspace's own work: its timers, and what it does for the computers that connect.
