@@ -181,26 +181,3 @@ func TestSendQueuesAMessageBehindARunningTurn(t *testing.T) {
 		t.Fatalf("after two more: inTurn=%v queued=%d, want 2 queued", ts.inTurn, ts.queued)
 	}
 }
-
-func TestSendHeldGivesHeldMessagesOnceInOrder(t *testing.T) {
-	t.Parallel()
-	link := &fakeLink{}
-	h := newTestHub(&fakeHost{}, nil)
-	d := computers.NewMachine("m_1", "mini", link)
-	h.hold("r_1", input{text: "one", trust: "human"})
-	h.hold("r_1", input{text: "two", trust: "peer"})
-	h.hold("r_2", input{text: "for another run"})
-	h.sendHeld(context.Background(), d, "r_1")
-	h.sendHeld(context.Background(), d, "r_1")
-	var got []string
-	for _, ev := range link.events() {
-		in := ev.GetRunInput()
-		got = append(got, in.Run+":"+in.Text+":"+in.Trust)
-	}
-	if want := "r_1:one:human,r_1:two:peer"; strings.Join(got, ",") != want {
-		t.Fatalf("pushed %v, want %s", got, want)
-	}
-	if left := h.takeHeld("r_2"); len(left) != 1 || left[0].text != "for another run" {
-		t.Fatalf("the other run's held messages = %v", left)
-	}
-}

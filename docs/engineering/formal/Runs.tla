@@ -6,10 +6,12 @@
      - a message for a thread whose run is on a computer that is away is held for that run, never placed again
      - Place refuses to create a run while the thread has an active one (and a unique index backs it)
      - a run only ever leaves a terminal state by nothing: every write to a run's state is guarded
-     - a heartbeat that does not list a run the broker has as running ends that run and places the thread again *)
+     - a heartbeat that does not list a run the broker has as running ends that run and places the thread again
+   Kept = FALSE is the held message in the project side's memory, as it was before project-host-resilience P3: a
+   restart of the project side (Restart) forgets it. Kept = TRUE keeps it in the records (held_inputs). *)
 EXTENDS Naturals, FiniteSets, Sequences
 
-CONSTANTS Machines, MaxRuns, Fixed
+CONSTANTS Machines, MaxRuns, Fixed, Kept
 
 VARIABLES runs,     \* sequence of [m |-> machine, st |-> state]
           tstate,   \* thread state: "working" | "paused" | "done"
@@ -19,9 +21,10 @@ VARIABLES runs,     \* sequence of [m |-> machine, st |-> state]
           procs,    \* machine -> run ids with a live process in its daemon
           hbDone,   \* machine -> a heartbeat was reconciled since it last connected
           moving,   \* run ids MoveRunsOff has read as active and not yet moved
-          held      \* a message is held for the active run (Fixed only)
+          held,     \* a message is held for the active run (Fixed only)
+          owed      \* a message was held and has not gone in: what held should say, whatever restarts
 
-vars == <<runs, tstate, byYou, inTurn, online, procs, hbDone, moving, held>>
+vars == <<runs, tstate, byYou, inTurn, online, procs, hbDone, moving, held, owed>>
 
 Terminal == {"finished", "failed"}
 ActiveSt == {"queued", "starting", "running", "handing_off"}
@@ -36,7 +39,7 @@ Guarded(rs, r, st) == IF Fixed /\ rs[r].st \in Terminal THEN rs ELSE SetSt(rs, r
 
 Init == /\ runs = <<>> /\ tstate = "working" /\ byYou = FALSE /\ inTurn = FALSE
         /\ online = [m \in Machines |-> TRUE] /\ procs = [m \in Machines |-> {}]
-        /\ hbDone = [m \in Machines |-> FALSE] /\ moving = {} /\ held = FALSE
+        /\ hbDone = [m \in Machines |-> FALSE] /\ moving = {} /\ held = FALSE /\ owed = FALSE
 
 (* Place (place.go): pick an online computer outside `avoid`, create the run and assign it; or pause the thread.
    rs, ps are the runs and processes after whatever the caller already did. *)
@@ -166,9 +169,20 @@ Resume ==
      ELSE Place(runs, procs, {})
   /\ UNCHANGED <<online, hbDone, moving, held>>
 
-Next == \/ Deliver \/ ReplacePaused \/ MoveDo \/ Pause \/ Resolve \/ Resume
-        \/ \E m \in Machines : \/ Accept(m) \/ Disconnect(m) \/ Reconnect(m) \/ Heartbeat(m)
-                               \/ MoveRead(m) \/ DaemonCrash(m) \/ TurnEnd(m) \/ RunExit(m)
+(* The project side restarts (the broker, or the daemon of the computer that holds the project): what it kept in
+   memory is gone. The runs, the thread and the sockets are records or the computers' own; MoveRunsOff reads again. *)
+Restart ==
+  /\ held' = IF Kept THEN held ELSE FALSE
+  /\ moving' = {}
+  /\ UNCHANGED <<runs, tstate, byYou, inTurn, online, procs, hbDone, owed>>
+
+Steps == \/ Deliver \/ ReplacePaused \/ MoveDo \/ Pause \/ Resolve \/ Resume
+         \/ \E m \in Machines : \/ Accept(m) \/ Disconnect(m) \/ Reconnect(m) \/ Heartbeat(m)
+                                \/ MoveRead(m) \/ DaemonCrash(m) \/ TurnEnd(m) \/ RunExit(m)
+
+\* Every step but a restart sends, takes or drops a held message on purpose, so what is owed follows it.
+Next == \/ (Steps /\ owed' = held')
+        \/ Restart
 
 Spec == Init /\ [][Next]_vars
 
@@ -188,6 +202,9 @@ NoLostRun == \A m \in Machines : (online[m] /\ hbDone[m]) =>
 
 \* I6. A held message always has an active run it waits for (it is never forgotten).
 HeldHasRun == held => Active # {}
+
+\* I7. A restart of the project side forgets no held message.
+HeldSurvivesRestart == owed => held
 
 \* I5. A finished or failed run never changes state again.
 TerminalStays == [][\A r \in Ids : runs[r].st \in Terminal => runs'[r].st = runs[r].st]_vars

@@ -125,7 +125,7 @@ func (s *Hub) CloseRun(ctx context.Context, t store.Thread, why string) {
 	if d := s.online.Get(pgval.Text(r.MachineID)); d != nil {
 		_ = d.Conn.Push(ctx, &pb.Event{Kind: &pb.Event_RunCancel{RunCancel: &pb.RunCancel{Run: r.ID, Reason: why}}})
 	}
-	s.takeHeld(r.ID)
+	s.takeHeld(ctx, r.ID)
 	_ = s.q.SetRunSummary(ctx, store.SetRunSummaryParams{ID: r.ID, Summary: s.LastAgentText(ctx, t.ID, r.ID)})
 	if r2, err := s.SetRunState(ctx, r.ID, "finished"); err == nil {
 		s.host.Emit(ctx, eventlog.ThreadStream(t.ID), &pb.StreamEvent{Id: "run:" + r2.ID, Body: &pb.StreamEvent_RunPlaced{RunPlaced: &pb.RunPlaced{Run: RunPB(r2, s.MachineName(ctx, pgval.Text(r2.MachineID)))}}})
@@ -138,7 +138,7 @@ func (s *Hub) StopRun(ctx context.Context, machine, run, why string) {
 	if d := s.online.Get(machine); d != nil {
 		_ = d.Conn.Push(ctx, &pb.Event{Kind: &pb.Event_RunCancel{RunCancel: &pb.RunCancel{Run: run, Reason: why}}})
 	}
-	s.takeHeld(run)
+	s.takeHeld(ctx, run)
 }
 
 func (s *Hub) LastSummary(ctx context.Context, thread string) string {
@@ -220,7 +220,9 @@ func (s *Hub) toRun(ctx context.Context, t store.Thread, run store.Run, in input
 	}
 	// The run's computer is away, or the run has not reached it: the message waits for this run (held.go). A
 	// second run beside it would be two agents on one thread.
-	s.hold(run.ID, in)
+	if err := s.hold(ctx, run.ID, in); err != nil {
+		s.logger.Error("hold a message", "run", run.ID, "err", err)
+	}
 	// The run may have reached its computer between the read above and the hold: the one who saw it arrive found
 	// nothing held then, so the message is sent from here. Whichever of the two takes it, it goes once.
 	if now, err := s.q.GetRun(ctx, run.ID); err == nil && now.State == "running" {

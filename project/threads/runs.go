@@ -407,7 +407,7 @@ func (s *Hub) RunFinished(ctx context.Context, d *computers.Machine, f *pb.RunFi
 		}
 	}
 	// Messages that were waiting for this run start the next one.
-	if held := s.takeHeld(r.ID); len(held) > 0 && t.State != "paused" && t.State != "done" {
+	if held := s.takeHeld(ctx, r.ID); len(held) > 0 && t.State != "paused" && t.State != "done" {
 		for _, in := range held {
 			s.Deliver(context.WithoutCancel(ctx), t.ID, in.text, in.trust, in.steer)
 		}

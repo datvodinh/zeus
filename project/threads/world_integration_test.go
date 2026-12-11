@@ -56,12 +56,17 @@ func newWorldWith(t *testing.T, cfg side.Config) *world {
 		t: t, ctx: context.Background(), pool: pool, q: store.New(pool), log: eventlog.New(pool), blobs: blobs,
 		online: computers.NewOnline(), models: &models{}, ctl: &control{},
 	}
+	w.build(cfg)
+	return w
+}
+
+// build makes the project side over the world's records and computers; built again, it is a restarted one.
+func (w *world) build(cfg side.Config) {
 	w.side = side.New(cfg.WithDefaults(), side.Deps{
-		Pool: pool, Q: w.q, Log: w.log, Blobs: blobs, Online: w.online, Logger: slog.New(slog.NewTextHandler(io.Discard, nil)),
+		Pool: w.pool, Q: w.q, Log: w.log, Blobs: w.blobs, Online: w.online, Logger: slog.New(slog.NewTextHandler(io.Discard, nil)),
 		Leases: leases{}, Logins: logins{}, Credentials: credentials{}, Models: w.models, StepUp: stepUp{}, GitHub: gitHub{},
 		Control: w.ctl,
 	})
-	return w
 }
 
 func (w *world) project() store.Project {

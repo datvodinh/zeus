@@ -1,11 +1,14 @@
 package threads
 
 import (
+	"cmp"
 	"context"
 	"fmt"
+	"slices"
 	"strings"
 
 	"example.com/app/shared/computers"
+	"example.com/app/shared/db/gen/store"
 	pb "example.com/app/shared/gen/protocolv1"
 )
 
@@ -82,27 +85,37 @@ func (s *Hub) send(ctx context.Context, d *computers.Machine, run string, in inp
 	_ = d.Conn.Push(ctx, &pb.Event{Kind: &pb.Event_RunInput{RunInput: &pb.RunInput{Run: run, Text: in.text, Trust: in.trust, Steer: in.steer}}})
 }
 
-// hold keeps a message for a run that cannot take it now: its computer is away, or the run has not reached it. The
-// message goes in when the run is seen alive (accepted, or listed in a heartbeat), moves with the run to another
-// computer, or starts the next run when this one ends. Held messages live in memory: after a broker restart the
-// message is still in the thread, and the next message brings the agent to it.
-func (s *Hub) hold(run string, in input) {
-	s.mu.Lock()
-	s.held[run] = append(s.held[run], in)
-	s.mu.Unlock()
+// hold keeps a message, in the records, for a run that cannot take it now (its computer is away, or the run has not
+// reached it): a restart keeps it and a move carries it. It goes in when the run is seen alive (accepted, or listed in
+// a heartbeat), moves with the run to another computer, or starts the next run when this one ends.
+func (s *Hub) hold(ctx context.Context, run string, in input) error {
+	for range 5 {
+		n, err := s.q.HoldInput(ctx, store.HoldInputParams{RunID: run, Text: in.text, Trust: in.trust, Steer: in.steer})
+		if err != nil || n == 1 {
+			return err
+		}
+	}
+	return fmt.Errorf("hold a message for run %s: its place in line was taken five times", run)
 }
 
-func (s *Hub) takeHeld(run string) []input {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	ins := s.held[run]
-	delete(s.held, run)
+// takeHeld takes the messages held for a run, in the order they came; each is taken once, whoever asks.
+func (s *Hub) takeHeld(ctx context.Context, run string) []input {
+	rows, err := s.q.TakeHeldInputs(ctx, run)
+	if err != nil {
+		s.logger.Error("take held messages", "run", run, "err", err)
+		return nil
+	}
+	slices.SortFunc(rows, func(a, b store.HeldInput) int { return cmp.Compare(a.N, b.N) })
+	ins := make([]input, len(rows))
+	for i, r := range rows {
+		ins[i] = input{text: r.Text, trust: r.Trust, steer: r.Steer}
+	}
 	return ins
 }
 
 // sendHeld gives a run that is alive on d the messages held for it, in order.
 func (s *Hub) sendHeld(ctx context.Context, d *computers.Machine, run string) {
-	for _, in := range s.takeHeld(run) {
+	for _, in := range s.takeHeld(ctx, run) {
 		s.send(ctx, d, run, in)
 	}
 }

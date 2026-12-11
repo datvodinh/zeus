@@ -89,7 +89,7 @@ func (s *Hub) MoveRun(ctx context.Context, r store.Run, reason string) {
 	}
 	summary := s.LastAgentText(ctx, t.ID, r.ID)
 	_ = s.q.SetRunSummary(ctx, store.SetRunSummaryParams{ID: r.ID, Summary: summary})
-	held := s.takeHeld(r.ID)
+	held := s.takeHeld(ctx, r.ID)
 	if !t.InTurn && len(held) == 0 {
 		// Between turns there is nothing to carry on with now: the run closes, and the next message starts the thread
 		// on another computer from its last checkpoint.
