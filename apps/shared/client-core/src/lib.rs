@@ -9,6 +9,7 @@ pub mod backup;
 mod core;
 mod error;
 pub mod fold;
+mod projects;
 mod screens;
 mod steps;
 mod streams;

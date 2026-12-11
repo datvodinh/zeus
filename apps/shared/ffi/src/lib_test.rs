@@ -209,3 +209,15 @@ fn a_steps_page_folds_into_the_steps_view_and_a_bad_page_says_why() {
         .expect_err("not a page");
     assert_eq!(message(&err).0, "bad event");
 }
+
+#[test]
+fn a_removed_project_is_named() {
+    let core = folded();
+    let line = r#"{"stream":"projects","seq":"1","id":"p:p1","projectRemoved":{"id":"p1"}}"#;
+    assert_eq!(
+        core.ingest(line.to_owned()).expect("it folds"),
+        Some("projects".to_owned())
+    );
+    assert_eq!(core.removed_projects(), vec!["p1".to_owned()]);
+    assert_eq!(core.chat("p1".to_owned()).items.len(), 0);
+}

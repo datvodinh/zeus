@@ -111,3 +111,12 @@ fn the_steps_view_is_json_in_camel_case() {
     assert_eq!(v["rows"][0]["hasPicture"], false);
     assert_eq!(v["rows"][0]["status"], "failed");
 }
+
+#[test]
+fn a_removed_project_is_named_and_its_chat_goes() {
+    let mut core = folded();
+    let line = r#"{"stream":"projects","seq":"1","id":"p:p1","projectRemoved":{"id":"p1"}}"#;
+    assert!(matches!(core.ingest(line), Ok(Some(s)) if s == "projects"));
+    assert_eq!(parsed(&core.removed_projects()), serde_json::json!(["p1"]));
+    assert_eq!(parsed(&core.chat("p1"))["items"], serde_json::json!([]));
+}

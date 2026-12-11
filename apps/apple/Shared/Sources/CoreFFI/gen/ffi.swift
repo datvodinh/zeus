@@ -631,6 +631,11 @@ public protocol CoreProtocol: AnyObject, Sendable {
     func pulls(project: String)  -> [PullVm]
     
     /**
+     * The projects deleted so far (`project.removed`), oldest first.
+     */
+    func removedProjects()  -> [String]
+    
+    /**
      * Loads a snapshot from the disk cache into this (empty) core. False when it can't be read.
      */
     func restore(json: String)  -> Bool
@@ -801,6 +806,18 @@ open func pulls(project: String) -> [PullVm]  {
     uniffi_ffi_fn_method_core_pulls(
             self.uniffiCloneHandle(),
         FfiConverterString.lower(project),uniffiCallStatus
+    )
+})
+}
+    
+    /**
+     * The projects deleted so far (`project.removed`), oldest first.
+     */
+open func removedProjects() -> [String]  {
+    return try!  FfiConverterSequenceString.lift(try! rustCall() {
+        uniffiCallStatus in
+    uniffi_ffi_fn_method_core_removed_projects(
+            self.uniffiCloneHandle(),uniffiCallStatus
     )
 })
 }
@@ -1334,6 +1351,9 @@ private let initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_ffi_checksum_method_core_pulls() != 23258) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_ffi_checksum_method_core_removed_projects() != 23213) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_ffi_checksum_method_core_restore() != 35532) {

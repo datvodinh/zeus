@@ -19,6 +19,8 @@ pub struct Core {
     pub(crate) loaded: std::collections::HashSet<String>,
     /// Each thread's steps as `thread.steps` paged them, by thread.
     pub(crate) steps: HashMap<String, crate::steps::Pages>,
+    /// Projects deleted (`project.removed`), oldest first.
+    pub(crate) removed: Vec<String>,
 }
 
 impl Core {
@@ -35,14 +37,18 @@ impl Core {
     /// Folds one stream event. Returns the stream it changed, or None for a duplicate.
     pub fn ingest(&mut self, ev: StreamEvent) -> Option<String> {
         let stream = ev.stream.clone();
+        if self.of_removed(&stream) {
+            return None;
+        }
         self.note(&ev);
+        self.note_removed(&ev);
         let applied = self.streams.entry(stream.clone()).or_default().apply(ev);
         applied.then_some(stream)
     }
 
     /// Keeps the newest record of the thread or pull request an event carries.
     fn note(&mut self, ev: &StreamEvent) {
-        if let Some(t) = thread_of(ev) {
+        if let Some(t) = thread_of(ev).filter(|t| !self.is_removed(&t.project)) {
             let newer = self
                 .threads
                 .get(&t.id)
@@ -55,6 +61,9 @@ impl Core {
             && let Some(p) = &c.pull_request
         {
             let p = PullVm::from(p);
+            if self.is_removed(&p.project) {
+                return;
+            }
             let key = (p.project.clone(), p.key());
             let newer = self
                 .pulls
@@ -122,6 +131,7 @@ impl Core {
                 let mut ev = ev;
                 ev.stream.clone_from(&s.name);
                 self.note(&ev);
+                self.note_removed(&ev);
                 let st = self.streams.entry(s.name.clone()).or_default();
                 let key = if ev.id.is_empty() {
                     format!("seq:{}", ev.seq)
@@ -137,6 +147,9 @@ impl Core {
             let st = self.streams.entry(s.name.clone()).or_default();
             st.seq = st.seq.max(s.seq);
             self.loaded.insert(s.name);
+        }
+        for p in self.removed.clone() {
+            self.forget_project(&p);
         }
         true
     }

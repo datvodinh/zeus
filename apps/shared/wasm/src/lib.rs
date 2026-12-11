@@ -83,6 +83,11 @@ impl Core {
     pub fn fleet(&self) -> String {
         json(&self.0.fleet())
     }
+    /// The projects deleted so far, as a JSON list of ids.
+    #[wasm_bindgen(js_name = removedProjects)]
+    pub fn removed_projects(&self) -> String {
+        json(&self.0.removed_projects())
+    }
 }
 
 fn json<T: serde::Serialize>(v: &T) -> String {

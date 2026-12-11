@@ -127,6 +127,11 @@ impl Core {
     pub fn fleet(&self) -> FleetView {
         self.core().fleet()
     }
+
+    /// The projects deleted so far (`project.removed`), oldest first.
+    pub fn removed_projects(&self) -> Vec<String> {
+        self.core().removed_projects()
+    }
 }
 
 impl Core {

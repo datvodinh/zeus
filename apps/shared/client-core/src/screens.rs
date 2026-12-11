@@ -199,7 +199,7 @@ impl Core {
         out.questions.sort_by_key(|q| q.created_ms);
         out.pending.sort_by_key(|a| std::cmp::Reverse(a.created_ms));
         out.decided.reverse();
-        out
+        self.without_removed(out)
     }
 
     /// Machines and usage meters.
