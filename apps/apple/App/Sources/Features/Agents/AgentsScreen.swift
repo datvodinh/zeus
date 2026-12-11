@@ -44,13 +44,6 @@ struct AgentsScreen: View {
                                     VStack(alignment: .leading, spacing: 1) {
                                         Text(hosts.isEmpty ? "Not set up" : hosts.map { Fmt.harness($0.harness) }.joined(separator: ", then "))
                                             .font(Theme.F.body).foregroundStyle(Theme.text).lineLimit(1)
-                                        if let s = model.settings, !hosts.isEmpty, s.switchOnLimit || s.switchBackAfterReset {
-                                            Text(
-                                                [s.switchOnLimit ? "Switches on limit" : "", s.switchBackAfterReset ? "back after reset" : ""]
-                                                    .filter { !$0.isEmpty }.joined(separator: ", ")
-                                            )
-                                            .font(Theme.F.sub).foregroundStyle(Theme.text2).lineLimit(1)
-                                        }
                                     }
                                     .padding(.vertical, 10)
                                     Spacer(minLength: 8)
@@ -258,10 +251,6 @@ struct CoordinatorSections: View {
                         sheet = nil
                         save(s) { $0.coordinatorHosts = hosts.enumerated().filter { $0.offset != i }.map(\.element) }
                     })
-            }
-            Sec {
-                Toggle("Switch on Limit or Error", isOn: Binding(get: { s.switchOnLimit }, set: { v in save(s) { $0.switchOnLimit = v } }))
-                Toggle("Switch Back After Reset", isOn: Binding(get: { s.switchBackAfterReset }, set: { v in save(s) { $0.switchBackAfterReset = v } }))
             }
             if meters { SubscriptionMeters() }
         }

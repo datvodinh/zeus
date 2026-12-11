@@ -35,6 +35,8 @@ public final class Client {
     @ObservationIgnored public var loadDelay: Duration?
     /// Design review (`-state failing`): chat sends and approvals are refused, to show Not sent and Couldn't approve.
     @ObservationIgnored public var failActions = false
+    /// Tests (`-state unanswered`): a chat send reaches the broker but its answer is lost, as on a socket that dropped.
+    @ObservationIgnored public var dropAnswers = false
     public let base: URL
     @ObservationIgnored private let cache: DiskCache?
     @ObservationIgnored private var saveTask: Task<Void, Never>?
@@ -128,7 +130,6 @@ public final class Client {
             c.sinceSeq = cur[s] ?? 0
             return c
         }
-        sub.detail = "full"
         guard (try? await send(.subscribe(sub))) != nil else { return }
         for s in streams {
             core.markLoaded(stream: s)
@@ -353,7 +354,7 @@ public final class Client {
 
     /// Sends one request and returns the broker's response (or throws its error).
     @discardableResult
-    public func send(_ params: Params, idem: String = "") async throws -> Response {
+    public func send(_ params: Params) async throws -> Response {
         if failActions {
             switch params {
             case .chatSend, .approvalResolve, .questionAnswer, .projectCreate: throw BrokerError("The broker didn't answer", code: "unavailable")
@@ -363,12 +364,15 @@ public final class Client {
         seq += 1
         var req = Request()
         req.id = "q\(seq)"
-        req.idem = idem
         req.params = params
         var frame = Protocol_V1_Frame()
         frame.req = req
         let text = try frame.jsonString()
         let id = req.id
+        if dropAnswers, case .chatSend = params, let ws = socket, connection == .open {
+            ws.send(.string(text)) { _ in }
+            throw BrokerError("The broker didn't answer", code: "unavailable")
+        }
         return try await withCheckedThrowingContinuation { c in
             pending[id] = c
             if let ws = socket, connection == .open {
@@ -405,7 +409,6 @@ public final class Client {
             c.sinceSeq = cur[s] ?? 0
             return c
         }
-        sub.detail = "full"
         Task {
             guard (try? await send(.subscribe(sub))) != nil, !holdLoading else { return }
             if let loadDelay { try? await Task.sleep(for: loadDelay) }

@@ -607,6 +607,12 @@ public nonisolated struct Protocol_V1_Machine: @unchecked Sendable {
     set {_uniqueStorage()._signIns = newValue}
   }
 
+  /// Twelve characters in three groups ("K7QF 2MXD 9RTA") from its public key; the daemon prints the same while it pairs.
+  public var fingerprint: String {
+    get {_storage._fingerprint}
+    set {_uniqueStorage()._fingerprint = newValue}
+  }
+
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public init() {}
@@ -949,7 +955,8 @@ public nonisolated struct Protocol_V1_Approval: @unchecked Sendable {
     set {_uniqueStorage()._harness = newValue}
   }
 
-  /// shell | file_write | network | cu_action | capability | push | spend | schedule | login | peer_message
+  /// shell | file_write | network | cu_action | cu_action:send | cu_action:buy | cu_action:delete | capability | push |
+  /// spend | schedule | login | peer_message | pair
   public var action: String {
     get {_storage._action}
     set {_uniqueStorage()._action = newValue}
@@ -1036,6 +1043,12 @@ public nonisolated struct Protocol_V1_Approval: @unchecked Sendable {
   public var question: String {
     get {_storage._question}
     set {_uniqueStorage()._question = newValue}
+  }
+
+  /// pair: the computer's fingerprint (Machine.fingerprint), to compare with what the daemon printed.
+  public var fingerprint: String {
+    get {_storage._fingerprint}
+    set {_uniqueStorage()._fingerprint = newValue}
   }
 
   public var unknownFields = SwiftProtobuf.UnknownStorage()
@@ -1839,7 +1852,7 @@ nonisolated extension Protocol_V1_Run: SwiftProtobuf.Message, SwiftProtobuf._Mes
 
 nonisolated extension Protocol_V1_Machine: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".Machine"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}id\0\u{1}name\0\u{1}role\0\u{2}\u{2}os\0\u{1}arch\0\u{1}apps\0\u{1}harnesses\0\u{1}status\0\u{1}online\0\u{1}activity\0\u{3}last_seen_ms\0\u{1}repos\0\u{1}version\0\u{1}sandbox\0\u{3}host_scripts\0\u{1}commands\0\u{3}last_active_ms\0\u{1}screen\0\u{3}can_host\0\u{3}host_blocker\0\u{3}hosted_projects\0\u{1}hardware\0\u{1}load\0\u{1}description\0\u{1}labels\0\u{1}editor\0\u{3}sign_ins\0\u{b}env\0\u{c}\u{4}\u{1}")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}id\0\u{1}name\0\u{1}role\0\u{2}\u{2}os\0\u{1}arch\0\u{1}apps\0\u{1}harnesses\0\u{1}status\0\u{1}online\0\u{1}activity\0\u{3}last_seen_ms\0\u{1}repos\0\u{1}version\0\u{1}sandbox\0\u{3}host_scripts\0\u{1}commands\0\u{3}last_active_ms\0\u{1}screen\0\u{3}can_host\0\u{3}host_blocker\0\u{3}hosted_projects\0\u{1}hardware\0\u{1}load\0\u{1}description\0\u{1}labels\0\u{1}editor\0\u{3}sign_ins\0\u{1}fingerprint\0\u{b}env\0\u{c}\u{4}\u{1}")
 
   fileprivate class _StorageClass {
     var _id: String = String()
@@ -1869,6 +1882,7 @@ nonisolated extension Protocol_V1_Machine: SwiftProtobuf.Message, SwiftProtobuf.
     var _labels: [String] = []
     var _editor: Bool = false
     var _signIns: [Protocol_V1_MachineSignIn] = []
+    var _fingerprint: String = String()
 
       // This property is used as the initial default value for new instances of the type.
       // The type itself is protecting the reference to its storage via CoW semantics.
@@ -1906,6 +1920,7 @@ nonisolated extension Protocol_V1_Machine: SwiftProtobuf.Message, SwiftProtobuf.
       _labels = source._labels
       _editor = source._editor
       _signIns = source._signIns
+      _fingerprint = source._fingerprint
     }
   }
 
@@ -1951,6 +1966,7 @@ nonisolated extension Protocol_V1_Machine: SwiftProtobuf.Message, SwiftProtobuf.
         case 26: try { try decoder.decodeRepeatedStringField(value: &_storage._labels) }()
         case 27: try { try decoder.decodeSingularBoolField(value: &_storage._editor) }()
         case 28: try { try decoder.decodeRepeatedMessageField(value: &_storage._signIns) }()
+        case 29: try { try decoder.decodeSingularStringField(value: &_storage._fingerprint) }()
         default: break
         }
       }
@@ -2044,6 +2060,9 @@ nonisolated extension Protocol_V1_Machine: SwiftProtobuf.Message, SwiftProtobuf.
       if !_storage._signIns.isEmpty {
         try visitor.visitRepeatedMessageField(value: _storage._signIns, fieldNumber: 28)
       }
+      if !_storage._fingerprint.isEmpty {
+        try visitor.visitSingularStringField(value: _storage._fingerprint, fieldNumber: 29)
+      }
     }
     try unknownFields.traverse(visitor: &visitor)
   }
@@ -2080,6 +2099,7 @@ nonisolated extension Protocol_V1_Machine: SwiftProtobuf.Message, SwiftProtobuf.
         if _storage._labels != rhs_storage._labels {return false}
         if _storage._editor != rhs_storage._editor {return false}
         if _storage._signIns != rhs_storage._signIns {return false}
+        if _storage._fingerprint != rhs_storage._fingerprint {return false}
         return true
       }
       if !storagesAreEqual {return false}
@@ -2721,7 +2741,7 @@ nonisolated extension Protocol_V1_Content: SwiftProtobuf.Message, SwiftProtobuf.
 
 nonisolated extension Protocol_V1_Approval: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".Approval"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}id\0\u{1}project\0\u{3}project_name\0\u{1}thread\0\u{3}thread_title\0\u{1}machine\0\u{2}\u{2}harness\0\u{1}action\0\u{1}detail\0\u{1}cwd\0\u{1}risk\0\u{1}why\0\u{3}created_ms\0\u{3}expires_ms\0\u{1}status\0\u{3}decided_by\0\u{1}count\0\u{1}facts\0\u{3}from_thread\0\u{3}from_title\0\u{3}node_name\0\u{1}write\0\u{1}question\0\u{b}env\0\u{c}\u{7}\u{1}")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}id\0\u{1}project\0\u{3}project_name\0\u{1}thread\0\u{3}thread_title\0\u{1}machine\0\u{2}\u{2}harness\0\u{1}action\0\u{1}detail\0\u{1}cwd\0\u{1}risk\0\u{1}why\0\u{3}created_ms\0\u{3}expires_ms\0\u{1}status\0\u{3}decided_by\0\u{1}count\0\u{1}facts\0\u{3}from_thread\0\u{3}from_title\0\u{3}node_name\0\u{1}write\0\u{1}question\0\u{1}fingerprint\0\u{b}env\0\u{c}\u{7}\u{1}")
 
   fileprivate class _StorageClass {
     var _id: String = String()
@@ -2747,6 +2767,7 @@ nonisolated extension Protocol_V1_Approval: SwiftProtobuf.Message, SwiftProtobuf
     var _nodeName: String = String()
     var _write: Bool = false
     var _question: String = String()
+    var _fingerprint: String = String()
 
       // This property is used as the initial default value for new instances of the type.
       // The type itself is protecting the reference to its storage via CoW semantics.
@@ -2780,6 +2801,7 @@ nonisolated extension Protocol_V1_Approval: SwiftProtobuf.Message, SwiftProtobuf
       _nodeName = source._nodeName
       _write = source._write
       _question = source._question
+      _fingerprint = source._fingerprint
     }
   }
 
@@ -2821,6 +2843,7 @@ nonisolated extension Protocol_V1_Approval: SwiftProtobuf.Message, SwiftProtobuf
         case 22: try { try decoder.decodeSingularStringField(value: &_storage._nodeName) }()
         case 23: try { try decoder.decodeSingularBoolField(value: &_storage._write) }()
         case 24: try { try decoder.decodeSingularStringField(value: &_storage._question) }()
+        case 25: try { try decoder.decodeSingularStringField(value: &_storage._fingerprint) }()
         default: break
         }
       }
@@ -2898,6 +2921,9 @@ nonisolated extension Protocol_V1_Approval: SwiftProtobuf.Message, SwiftProtobuf
       if !_storage._question.isEmpty {
         try visitor.visitSingularStringField(value: _storage._question, fieldNumber: 24)
       }
+      if !_storage._fingerprint.isEmpty {
+        try visitor.visitSingularStringField(value: _storage._fingerprint, fieldNumber: 25)
+      }
     }
     try unknownFields.traverse(visitor: &visitor)
   }
@@ -2930,6 +2956,7 @@ nonisolated extension Protocol_V1_Approval: SwiftProtobuf.Message, SwiftProtobuf
         if _storage._nodeName != rhs_storage._nodeName {return false}
         if _storage._write != rhs_storage._write {return false}
         if _storage._question != rhs_storage._question {return false}
+        if _storage._fingerprint != rhs_storage._fingerprint {return false}
         return true
       }
       if !storagesAreEqual {return false}

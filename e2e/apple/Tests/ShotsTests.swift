@@ -182,7 +182,7 @@ final class ShotsTests: ShotCase {
         try await broker.agent("claude-code", machines: ["linux-02"])
         try await broker.agent("codex", machines: ["build-01"])
         try await broker.credential("STRIPE_KEY")
-        try await broker.credential("DEPLOY_TOKEN", ask: true)
+        try await broker.credential("DEPLOY_TOKEN")
         try await broker.credential("PROD_DB_URL")
         try await launch()
         tab("Schedules")

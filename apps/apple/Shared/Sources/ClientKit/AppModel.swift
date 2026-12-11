@@ -180,6 +180,7 @@ public final class AppModel {
         c.holdLoading = debugState == "cold"
         if debugState == "slow" { c.loadDelay = Self.slow }
         c.failActions = debugState == "failing"
+        c.dropAnswers = debugState == "unanswered"
         client = c
         c.start()
         offChange = c.onChange { [weak self] s in
@@ -371,10 +372,10 @@ public final class AppModel {
 
     /// Sends a request, showing its error as a toast. Returns the response, or nil on failure.
     @discardableResult
-    public func run(_ params: Params, idem: String = "") async -> Response? {
+    public func run(_ params: Params) async -> Response? {
         guard let client else { return nil }
         do {
-            return try await client.send(params, idem: idem)
+            return try await client.send(params)
         } catch {
             show(error.localizedDescription)
             return nil

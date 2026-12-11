@@ -404,8 +404,7 @@ def schedules():
         for s in (ok, bad):
             broker.do({"scheduleAct": {"id": s, "action": "run_now"}})
         broker.do({"agentSet": {"agent": {"harness": "claude-code", "machines": ["linux-02"]}}})
-        broker.do({"credentialSet": {"kind": "env_var", "name": "STRIPE_KEY", "env": "dev", "value": "e2e-not-a-secret-0001",
-                                     "askEachTime": False}})
+        broker.do({"credentialSet": {"kind": "env_var", "name": "STRIPE_KEY", "env": "dev", "value": "e2e-not-a-secret-0001"}})
         app = App(broker)
         try:
             def sched():

@@ -1,10 +1,9 @@
 import Foundation
 import Observation
 
-/// Chat messages on their way out. A message sent while the socket is down waits ("Sends when online") and goes out
-/// in order once it is back. The broker gets three tries (same idempotency key); after that the bubble stays as
-/// "Not sent · Tap to retry". A message with files waits as Sending until every upload is done; a failed upload makes
-/// it Not sent, and retrying tries the upload again.
+/// Chat messages on their way out: one waits while the socket is down and goes in order once it is back. Three tries,
+/// none once the chat shows the message (a try that timed out may have reached the broker), then "Not sent · Tap to
+/// retry". Files upload first; a failed upload makes it Not sent, and retrying uploads again.
 @MainActor
 @Observable
 public final class Outbox {
@@ -71,6 +70,13 @@ public final class Outbox {
                 let before = echoes(of: next)
                 var ok = false
                 for attempt in 0..<3 {
+                    if attempt > 0 {
+                        try? await Task.sleep(for: .seconds(Double(1 << (attempt - 1))))
+                        if echoes(of: next) > before {
+                            ok = true
+                            break
+                        }
+                    }
                     do {
                         try await client.send(
                             .chatSend(
@@ -79,13 +85,14 @@ public final class Outbox {
                                     $0.text = next.text
                                     $0.replyTo = next.replyTo
                                     $0.attachments = client.attachments.refs(next.files)
-                                }), idem: next.id)
+                                }))
                         ok = true
                         break
                     } catch {
-                        if attempt < 2 { try? await Task.sleep(for: .seconds(Double(1 << attempt))) }
+                        continue
                     }
                 }
+                if !ok, echoes(of: next) > before { ok = true }
                 if ok {
                     for _ in 0..<250 where echoes(of: next) <= before {
                         try? await Task.sleep(for: .milliseconds(20))

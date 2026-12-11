@@ -111,8 +111,7 @@ struct MachinesScreen: View {
     /// iPhone: Agents and Credentials as rows that push their pages, then a Machines label over the tiles.
     private func phone(_ list: [MachineVm], work: [String: [ThreadVm]]) -> some View {
         let harnesses = agents.map { Fmt.harness($0.harness) }.reduce(into: [String]()) { if !$0.contains($1) { $0.append($1) } }
-        let asks = creds.filter(\.askEachTime).count
-        let keys = creds.isEmpty ? "" : "\(creds.count) \(creds.count == 1 ? "key" : "keys")" + (asks > 0 ? " \u{00B7} \(asks) ask every use" : "")
+        let keys = creds.isEmpty ? "" : "\(creds.count) \(creds.count == 1 ? "key" : "keys")"
         return ScrollView {
             VStack(alignment: .leading, spacing: 0) {
                 Group2 {

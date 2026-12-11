@@ -96,13 +96,10 @@ struct CredentialsScreen: View {
         let label = HStack(spacing: 10) {
             VStack(alignment: .leading, spacing: 2) {
                 Text(c.name).font(Theme.mono(17)).lineLimit(1)
-                Text("\(kindName[c.kind] ?? c.kind) · \(c.askEachTime ? "Asks every use" : live.isEmpty ? "Not in use" : left.isEmpty ? "Leased to \(live.count)" : left)")
+                Text("\(kindName[c.kind] ?? c.kind) · \(live.isEmpty ? "Not in use" : left.isEmpty ? "Leased to \(live.count)" : left)")
                     .font(Theme.F.status).foregroundStyle(Theme.text2).lineLimit(1)
             }
             Spacer(minLength: 4)
-            if c.askEachTime {
-                Image(systemName: "lock.fill").font(.scaled(size: 13)).foregroundStyle(Theme.text2).accessibilityLabel("Locked")
-            }
             if nav.compact {
                 Image(systemName: "chevron.right").font(.scaled(size: 14, weight: .semibold)).foregroundStyle(Theme.text3)
             }
@@ -221,13 +218,6 @@ struct CredentialDetail: View {
                     } label: {
                         LabeledContent("Lease Length", value: lengthLabel(c.leaseS))
                     }
-                    Toggle(
-                        "Ask Each Time",
-                        isOn: Binding(
-                            get: { c.askEachTime },
-                            set: { v in
-                                Task { await save(machines: c.machines, agents: c.agents, leaseS: c.leaseS, ask: v) }
-                            }))
                 }
                 .foregroundStyle(Theme.text)
             }
@@ -235,9 +225,9 @@ struct CredentialDetail: View {
         }
         .region("credential-detail")
         .sheet(isPresented: $edit) {
-            ScopeSheet(title: c.name, scope: Scope(machines: c.machines, agents: c.agents, leaseS: c.leaseS, ask: c.askEachTime)) { s in
+            ScopeSheet(title: c.name, scope: Scope(machines: c.machines, agents: c.agents, leaseS: c.leaseS)) { s in
                 edit = false
-                Task { await save(machines: s.machines, agents: s.agents, leaseS: s.leaseS, ask: s.ask) }
+                Task { await save(machines: s.machines, agents: s.agents, leaseS: s.leaseS) }
             }
         }
     }
@@ -255,7 +245,7 @@ struct CredentialDetail: View {
         }
     }
 
-    private func save(machines: [String], agents: [String], leaseS: Int32, ask: Bool) async {
+    private func save(machines: [String], agents: [String], leaseS: Int32) async {
         let req = Protocol_V1_CredentialSet.with {
             $0.kind = c.kind
             $0.name = c.name
@@ -263,7 +253,6 @@ struct CredentialDetail: View {
             $0.machines = machines
             $0.agents = agents
             $0.leaseS = leaseS
-            $0.askEachTime = ask
             // A connection is saved with its description; sending no values keeps them all.
             $0.description_p = c.description_p
         }
@@ -275,10 +264,9 @@ struct Scope: Equatable {
     var machines: [String] = []
     var agents: [String] = []
     var leaseS: Int32 = 3600
-    var ask = false
 }
 
-/// Computers and agents that can lease a credential (empty = all), lease length, ask each time.
+/// Computers and agents that can lease a credential (empty = all), and the lease length.
 struct ScopeFields: View {
     @Environment(Client.self) private var client
     @Binding var scope: Scope
@@ -312,7 +300,6 @@ struct ScopeFields: View {
             Picker("Lease Length", selection: Binding(get: { scope.leaseS == 0 ? 3600 : scope.leaseS }, set: { scope.leaseS = $0 })) {
                 ForEach(leaseLengths, id: \.0) { Text($0.1).tag($0.0) }
             }
-            Toggle("Ask Each Time", isOn: $scope.ask)
         }
         .task {
             var seen: [String] = []
@@ -468,7 +455,6 @@ struct AddCredentialSheet: View {
             $0.machines = scope.machines
             $0.agents = scope.agents
             $0.leaseS = scope.leaseS
-            $0.askEachTime = scope.ask
         }
         guard let client = model.client else { return }
         do {

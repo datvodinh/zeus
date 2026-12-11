@@ -9,7 +9,7 @@
 //   https://github.com/apple/swift-protobuf/
 
 /// Wire frames on the WebSocket (protojson). One socket per machine, app or coordinator.
-/// Three frame types: req / res / event. Requests carry idempotency keys for side effects.
+/// Three frame types: req / res / event.
 
 import SwiftProtobuf
 
@@ -82,11 +82,6 @@ public nonisolated struct Protocol_V1_Request: @unchecked Sendable {
   public var method: String {
     get {_storage._method}
     set {_uniqueStorage()._method = newValue}
-  }
-
-  public var idem: String {
-    get {_storage._idem}
-    set {_uniqueStorage()._idem = newValue}
   }
 
   public var params: OneOf_Params? {
@@ -1770,9 +1765,6 @@ public nonisolated struct Protocol_V1_Subscribe: Sendable {
 
   public var streams: [Protocol_V1_StreamCursor] = []
 
-  /// full | summary
-  public var detail: String = String()
-
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public init() {}
@@ -1918,12 +1910,11 @@ nonisolated extension Protocol_V1_Frame: SwiftProtobuf.Message, SwiftProtobuf._M
 
 nonisolated extension Protocol_V1_Request: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".Request"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}id\0\u{1}method\0\u{1}idem\0\u{2}\u{7}subscribe\0\u{1}unsubscribe\0\u{3}project_create\0\u{3}project_list\0\u{3}chat_send\0\u{3}thread_send\0\u{3}thread_set_model\0\u{3}thread_list\0\u{3}thread_get\0\u{3}decision_answer\0\u{3}setup_code_create\0\u{3}machine_list\0\u{3}machine_decide\0\u{3}approval_list\0\u{3}approval_resolve\0\u{3}credential_set\0\u{3}credential_list\0\u{3}usage_list\0\u{3}screen_watch\0\u{3}screen_control\0\u{3}screen_input\0\u{3}settings_get\0\u{3}settings_set\0\u{3}repo_list\0\u{3}rule_list\0\u{3}rule_delete\0\u{3}credential_revoke\0\u{3}agent_list\0\u{3}agent_set\0\u{3}agent_delete\0\u{3}output_list\0\u{3}schedule_list\0\u{3}schedule_set\0\u{3}schedule_act\0\u{3}schedule_runs\0\u{3}thread_act\0\u{3}thread_set_inbound\0\u{3}node_calls\0\u{3}device_register\0\u{3}device_unregister\0\u{3}pair_join\0\u{3}pair_prove\0\u{3}daemon_hello\0\u{1}heartbeat\0\u{3}run_accept\0\u{3}run_events\0\u{3}run_finish\0\u{3}screen_frame\0\u{3}lease_get\0\u{3}approval_ask\0\u{3}usage_report\0\u{3}agent_tool\0\u{3}git_credential_get\0\u{3}login_report\0\u{3}capability_result\0\u{3}desktop_report\0\u{3}models_report\0\u{4}\u{2}diff_report\0\u{3}editor_report\0\u{4}\u{b}coord_hello\0\u{3}wake_done\0\u{3}coord_tool\0\u{3}coord_events\0\u{3}project_update\0\u{4}\u{10}files_list\0\u{3}files_search\0\u{3}file_versions\0\u{3}file_move\0\u{3}file_delete\0\u{3}file_restore\0\u{3}conflict_resolve\0\u{3}thread_spawn\0\u{3}desktop_list\0\u{3}desktop_open\0\u{3}desktop_close\0\u{3}thread_steps\0\u{3}question_answer\0\u{3}question_list\0\u{3}project_read\0\u{3}project_flags\0\u{3}models_list\0\u{4}\u{e}message_react\0\u{3}message_edit\0\u{3}message_delete\0\u{3}message_forward\0\u{4}\u{7}pr_get\0\u{3}pr_files\0\u{3}pr_checks\0\u{3}pr_merge\0\u{3}thread_diff\0\u{4}\u{6}relay_call\0\u{3}relay_reply\0\u{4}\u{2}host_frame\0\u{3}backup_key_set\0\u{3}backup_list\0\u{3}backup_box\0\u{3}backup_restore\0\u{3}editor_open\0\u{3}editor_close\0\u{4}\u{b}repository_list\0\u{3}integration_get\0\u{3}integration_propose\0\u{c}C\u{1}\u{1}\u{c}Y\u{1}\u{1}\u{c}u\u{1}\u{1}\u{c}v\u{1}\u{1}\u{c}w\u{1}\u{1}\u{c}x\u{1}\u{1}\u{c}y\u{1}\u{1}\u{c}X\u{2}\u{1}")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}id\0\u{1}method\0\u{2}\u{8}subscribe\0\u{1}unsubscribe\0\u{3}project_create\0\u{3}project_list\0\u{3}chat_send\0\u{3}thread_send\0\u{3}thread_set_model\0\u{3}thread_list\0\u{3}thread_get\0\u{3}decision_answer\0\u{3}setup_code_create\0\u{3}machine_list\0\u{3}machine_decide\0\u{3}approval_list\0\u{3}approval_resolve\0\u{3}credential_set\0\u{3}credential_list\0\u{3}usage_list\0\u{3}screen_watch\0\u{3}screen_control\0\u{3}screen_input\0\u{3}settings_get\0\u{3}settings_set\0\u{3}repo_list\0\u{3}rule_list\0\u{3}rule_delete\0\u{3}credential_revoke\0\u{3}agent_list\0\u{3}agent_set\0\u{3}agent_delete\0\u{3}output_list\0\u{3}schedule_list\0\u{3}schedule_set\0\u{3}schedule_act\0\u{3}schedule_runs\0\u{3}thread_act\0\u{3}thread_set_inbound\0\u{3}node_calls\0\u{3}device_register\0\u{3}device_unregister\0\u{3}pair_join\0\u{3}pair_prove\0\u{3}daemon_hello\0\u{1}heartbeat\0\u{3}run_accept\0\u{3}run_events\0\u{3}run_finish\0\u{3}screen_frame\0\u{3}lease_get\0\u{3}approval_ask\0\u{3}usage_report\0\u{3}agent_tool\0\u{3}git_credential_get\0\u{3}login_report\0\u{3}capability_result\0\u{3}desktop_report\0\u{3}models_report\0\u{4}\u{2}diff_report\0\u{3}editor_report\0\u{4}\u{b}coord_hello\0\u{3}wake_done\0\u{3}coord_tool\0\u{3}coord_events\0\u{3}project_update\0\u{4}\u{10}files_list\0\u{3}files_search\0\u{3}file_versions\0\u{3}file_move\0\u{3}file_delete\0\u{3}file_restore\0\u{3}conflict_resolve\0\u{3}thread_spawn\0\u{3}desktop_list\0\u{3}desktop_open\0\u{3}desktop_close\0\u{3}thread_steps\0\u{3}question_answer\0\u{3}question_list\0\u{3}project_read\0\u{3}project_flags\0\u{3}models_list\0\u{4}\u{e}message_react\0\u{3}message_edit\0\u{3}message_delete\0\u{3}message_forward\0\u{4}\u{7}pr_get\0\u{3}pr_files\0\u{3}pr_checks\0\u{3}pr_merge\0\u{3}thread_diff\0\u{4}\u{6}relay_call\0\u{3}relay_reply\0\u{4}\u{2}host_frame\0\u{3}backup_key_set\0\u{3}backup_list\0\u{3}backup_box\0\u{3}backup_restore\0\u{3}editor_open\0\u{3}editor_close\0\u{4}\u{b}repository_list\0\u{3}integration_get\0\u{3}integration_propose\0\u{b}idem\0\u{c}C\u{1}\u{1}\u{c}Y\u{1}\u{1}\u{c}u\u{1}\u{1}\u{c}v\u{1}\u{1}\u{c}w\u{1}\u{1}\u{c}x\u{1}\u{1}\u{c}y\u{1}\u{1}\u{c}X\u{2}\u{1}\u{c}\u{3}\u{1}")
 
   fileprivate class _StorageClass {
     var _id: String = String()
     var _method: String = String()
-    var _idem: String = String()
     var _params: Protocol_V1_Request.OneOf_Params?
 
       // This property is used as the initial default value for new instances of the type.
@@ -1937,7 +1928,6 @@ nonisolated extension Protocol_V1_Request: SwiftProtobuf.Message, SwiftProtobuf.
     init(copying source: _StorageClass) {
       _id = source._id
       _method = source._method
-      _idem = source._idem
       _params = source._params
     }
   }
@@ -1959,7 +1949,6 @@ nonisolated extension Protocol_V1_Request: SwiftProtobuf.Message, SwiftProtobuf.
         switch fieldNumber {
         case 1: try { try decoder.decodeSingularStringField(value: &_storage._id) }()
         case 2: try { try decoder.decodeSingularStringField(value: &_storage._method) }()
-        case 3: try { try decoder.decodeSingularStringField(value: &_storage._idem) }()
         case 10: try {
           var v: Protocol_V1_Subscribe?
           var hadOneofValue = false
@@ -3304,9 +3293,6 @@ nonisolated extension Protocol_V1_Request: SwiftProtobuf.Message, SwiftProtobuf.
       if !_storage._method.isEmpty {
         try visitor.visitSingularStringField(value: _storage._method, fieldNumber: 2)
       }
-      if !_storage._idem.isEmpty {
-        try visitor.visitSingularStringField(value: _storage._idem, fieldNumber: 3)
-      }
       switch _storage._params {
       case .subscribe?: try {
         guard case .subscribe(let v)? = _storage._params else { preconditionFailure() }
@@ -3729,7 +3715,6 @@ nonisolated extension Protocol_V1_Request: SwiftProtobuf.Message, SwiftProtobuf.
         let rhs_storage = _args.1
         if _storage._id != rhs_storage._id {return false}
         if _storage._method != rhs_storage._method {return false}
-        if _storage._idem != rhs_storage._idem {return false}
         if _storage._params != rhs_storage._params {return false}
         return true
       }
@@ -5135,7 +5120,7 @@ nonisolated extension Protocol_V1_StreamCursor: SwiftProtobuf.Message, SwiftProt
 
 nonisolated extension Protocol_V1_Subscribe: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".Subscribe"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}streams\0\u{1}detail\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}streams\0\u{b}detail\0\u{c}\u{2}\u{1}")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -5144,7 +5129,6 @@ nonisolated extension Protocol_V1_Subscribe: SwiftProtobuf.Message, SwiftProtobu
       // enabled. https://github.com/apple/swift-protobuf/issues/1034
       switch fieldNumber {
       case 1: try { try decoder.decodeRepeatedMessageField(value: &self.streams) }()
-      case 2: try { try decoder.decodeSingularStringField(value: &self.detail) }()
       default: break
       }
     }
@@ -5154,15 +5138,11 @@ nonisolated extension Protocol_V1_Subscribe: SwiftProtobuf.Message, SwiftProtobu
     if !self.streams.isEmpty {
       try visitor.visitRepeatedMessageField(value: self.streams, fieldNumber: 1)
     }
-    if !self.detail.isEmpty {
-      try visitor.visitSingularStringField(value: self.detail, fieldNumber: 2)
-    }
     try unknownFields.traverse(visitor: &visitor)
   }
 
   public static func ==(lhs: Protocol_V1_Subscribe, rhs: Protocol_V1_Subscribe) -> Bool {
     if lhs.streams != rhs.streams {return false}
-    if lhs.detail != rhs.detail {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }

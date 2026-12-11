@@ -58,11 +58,6 @@ public nonisolated struct Protocol_V1_RunAssigned: @unchecked Sendable {
     set {_uniqueStorage()._resumeSession = newValue}
   }
 
-  public var taskToken: String {
-    get {_storage._taskToken}
-    set {_uniqueStorage()._taskToken = newValue}
-  }
-
   public var projectInstructions: String {
     get {_storage._projectInstructions}
     set {_uniqueStorage()._projectInstructions = newValue}
@@ -306,14 +301,13 @@ fileprivate nonisolated let _protobuf_package = "protocol.v1"
 
 nonisolated extension Protocol_V1_RunAssigned: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".RunAssigned"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}run\0\u{1}thread\0\u{1}prompt\0\u{3}resume_session\0\u{3}task_token\0\u{3}project_instructions\0\u{3}timeout_s\0\u{1}sandbox\0\u{1}checkpoint\0\u{1}desktop\0\u{3}base_branch\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}run\0\u{1}thread\0\u{1}prompt\0\u{3}resume_session\0\u{4}\u{2}project_instructions\0\u{3}timeout_s\0\u{1}sandbox\0\u{1}checkpoint\0\u{1}desktop\0\u{3}base_branch\0\u{b}task_token\0\u{c}\u{5}\u{1}")
 
   fileprivate class _StorageClass {
     var _run: Protocol_V1_Run? = nil
     var _thread: Protocol_V1_Thread? = nil
     var _prompt: String = String()
     var _resumeSession: String = String()
-    var _taskToken: String = String()
     var _projectInstructions: String = String()
     var _timeoutS: Int32 = 0
     var _sandbox: Bool = false
@@ -334,7 +328,6 @@ nonisolated extension Protocol_V1_RunAssigned: SwiftProtobuf.Message, SwiftProto
       _thread = source._thread
       _prompt = source._prompt
       _resumeSession = source._resumeSession
-      _taskToken = source._taskToken
       _projectInstructions = source._projectInstructions
       _timeoutS = source._timeoutS
       _sandbox = source._sandbox
@@ -363,7 +356,6 @@ nonisolated extension Protocol_V1_RunAssigned: SwiftProtobuf.Message, SwiftProto
         case 2: try { try decoder.decodeSingularMessageField(value: &_storage._thread) }()
         case 3: try { try decoder.decodeSingularStringField(value: &_storage._prompt) }()
         case 4: try { try decoder.decodeSingularStringField(value: &_storage._resumeSession) }()
-        case 5: try { try decoder.decodeSingularStringField(value: &_storage._taskToken) }()
         case 6: try { try decoder.decodeSingularStringField(value: &_storage._projectInstructions) }()
         case 7: try { try decoder.decodeSingularInt32Field(value: &_storage._timeoutS) }()
         case 8: try { try decoder.decodeSingularBoolField(value: &_storage._sandbox) }()
@@ -393,9 +385,6 @@ nonisolated extension Protocol_V1_RunAssigned: SwiftProtobuf.Message, SwiftProto
       }
       if !_storage._resumeSession.isEmpty {
         try visitor.visitSingularStringField(value: _storage._resumeSession, fieldNumber: 4)
-      }
-      if !_storage._taskToken.isEmpty {
-        try visitor.visitSingularStringField(value: _storage._taskToken, fieldNumber: 5)
       }
       if !_storage._projectInstructions.isEmpty {
         try visitor.visitSingularStringField(value: _storage._projectInstructions, fieldNumber: 6)
@@ -428,7 +417,6 @@ nonisolated extension Protocol_V1_RunAssigned: SwiftProtobuf.Message, SwiftProto
         if _storage._thread != rhs_storage._thread {return false}
         if _storage._prompt != rhs_storage._prompt {return false}
         if _storage._resumeSession != rhs_storage._resumeSession {return false}
-        if _storage._taskToken != rhs_storage._taskToken {return false}
         if _storage._projectInstructions != rhs_storage._projectInstructions {return false}
         if _storage._timeoutS != rhs_storage._timeoutS {return false}
         if _storage._sandbox != rhs_storage._sandbox {return false}

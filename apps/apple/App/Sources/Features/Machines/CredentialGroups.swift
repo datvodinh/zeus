@@ -33,7 +33,7 @@ struct CredentialGroups: View {
     private func row(_ c: Credential) -> some View {
         let live = c.liveLeases()
         let left = live.map(\.expiresMs).max().map { Fmt.minutesLeft($0) } ?? ""
-        let use = c.askEachTime ? "Asks every use" : live.isEmpty ? "Not in use" : left.isEmpty ? "Leased to \(live.count)" : left
+        let use = live.isEmpty ? "Not in use" : left.isEmpty ? "Leased to \(live.count)" : left
         return Button {
             nav.open(.credential(c.key))
         } label: {
@@ -48,9 +48,6 @@ struct CredentialGroups: View {
                 }
                 .padding(.vertical, 10)
                 Spacer(minLength: 8)
-                if c.askEachTime {
-                    Image(systemName: "lock.fill").font(.scaled(size: 13)).foregroundStyle(Theme.text2).accessibilityLabel("Locked")
-                }
                 Image(systemName: "chevron.right").font(.scaled(size: 14, weight: .semibold)).foregroundStyle(Theme.text3)
             }
             .padding(.horizontal, Theme.S.cell)

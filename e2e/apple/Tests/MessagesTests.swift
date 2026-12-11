@@ -80,6 +80,22 @@ final class MessagesTests: ShotCase {
         see(el("thread-feed"), 20)
     }
 
+    /// The Outbox: a message whose answer was lost is not sent again once the chat shows it (contract v1.67).
+    func testAMessageWhoseAnswerIsLostIsSentOnce() async throws {
+        try XCTSkipIf(wide)
+        try await seed()
+        try await launch(state: "unanswered")
+        openChat("Billing web")
+        send("Only once, please")
+        see(message("Only once, please"), 30)
+        // Past both retries (one second, then two).
+        Thread.sleep(forTimeInterval: 5)
+        let mine = app.descendants(matching: .any).matching(identifier: "you-message")
+            .containing(NSPredicate(format: "label CONTAINS %@", "Only once, please"))
+        XCTAssertEqual(mine.count, 1)
+        XCTAssertFalse(app.staticTexts["Not sent"].exists)
+    }
+
     private func message(_ words: String) -> XCUIElement {
         app.descendants(matching: .any).matching(NSPredicate(format: "identifier == 'you-message' OR identifier == 'coordinator-message'"))
             .containing(NSPredicate(format: "label CONTAINS %@", words)).firstMatch

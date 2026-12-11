@@ -209,8 +209,8 @@ final class Broker: @unchecked Sendable {
     }
 
     /// Stores a test credential (a made-up value).
-    func credential(_ name: String, kind: String = "env_var", ask: Bool = false) async throws {
-        try await self.do(["credentialSet": ["kind": kind, "name": name, "value": "e2e-not-a-secret-0001", "askEachTime": ask]])
+    func credential(_ name: String, kind: String = "env_var") async throws {
+        try await self.do(["credentialSet": ["kind": kind, "name": name, "value": "e2e-not-a-secret-0001"]])
     }
 
     /// Adds an agent for a harness on the named machines.

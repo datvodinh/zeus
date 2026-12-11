@@ -113,11 +113,6 @@ public nonisolated struct Protocol_V1_Settings: Sendable {
 
   public var defaultWorkerModel: String = String()
 
-  /// Coordinator failover.
-  public var switchOnLimit: Bool = false
-
-  public var switchBackAfterReset: Bool = false
-
   /// Daily brief time "08:00" (empty = off) and topics (threads | approvals | usage | schedules).
   public var briefTime: String = String()
 
@@ -429,7 +424,7 @@ nonisolated extension Protocol_V1_SettingsGet: SwiftProtobuf.Message, SwiftProto
 
 nonisolated extension Protocol_V1_Settings: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".Settings"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}coordinator_hosts\0\u{3}max_parallel_per_subscription\0\u{3}daily_spend_cap_usd\0\u{3}time_zone\0\u{3}default_worker_model\0\u{3}switch_on_limit\0\u{3}switch_back_after_reset\0\u{3}brief_time\0\u{3}brief_topics\0\u{4}\u{2}approvals_on_phone\0\u{3}quiet_hours\0\u{2}\u{2}onboarded\0\u{2}\u{2}network\0\u{3}agent_mode\0\u{1}inbound\0\u{b}approve_prod_with\0\u{b}env_defaults\0\u{b}env_inbound\0\u{c}\u{a}\u{1}\u{c}\u{d}\u{1}\u{c}\u{f}\u{1}")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}coordinator_hosts\0\u{3}max_parallel_per_subscription\0\u{3}daily_spend_cap_usd\0\u{3}time_zone\0\u{3}default_worker_model\0\u{4}\u{3}brief_time\0\u{3}brief_topics\0\u{4}\u{2}approvals_on_phone\0\u{3}quiet_hours\0\u{2}\u{2}onboarded\0\u{2}\u{2}network\0\u{3}agent_mode\0\u{1}inbound\0\u{b}switch_on_limit\0\u{b}switch_back_after_reset\0\u{b}approve_prod_with\0\u{b}env_defaults\0\u{b}env_inbound\0\u{c}\u{6}\u{1}\u{c}\u{7}\u{1}\u{c}\u{a}\u{1}\u{c}\u{d}\u{1}\u{c}\u{f}\u{1}")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -442,8 +437,6 @@ nonisolated extension Protocol_V1_Settings: SwiftProtobuf.Message, SwiftProtobuf
       case 3: try { try decoder.decodeSingularDoubleField(value: &self.dailySpendCapUsd) }()
       case 4: try { try decoder.decodeSingularStringField(value: &self.timeZone) }()
       case 5: try { try decoder.decodeSingularStringField(value: &self.defaultWorkerModel) }()
-      case 6: try { try decoder.decodeSingularBoolField(value: &self.switchOnLimit) }()
-      case 7: try { try decoder.decodeSingularBoolField(value: &self.switchBackAfterReset) }()
       case 8: try { try decoder.decodeSingularStringField(value: &self.briefTime) }()
       case 9: try { try decoder.decodeRepeatedStringField(value: &self.briefTopics) }()
       case 11: try { try decoder.decodeSingularBoolField(value: &self.approvalsOnPhone) }()
@@ -476,12 +469,6 @@ nonisolated extension Protocol_V1_Settings: SwiftProtobuf.Message, SwiftProtobuf
     }
     if !self.defaultWorkerModel.isEmpty {
       try visitor.visitSingularStringField(value: self.defaultWorkerModel, fieldNumber: 5)
-    }
-    if self.switchOnLimit != false {
-      try visitor.visitSingularBoolField(value: self.switchOnLimit, fieldNumber: 6)
-    }
-    if self.switchBackAfterReset != false {
-      try visitor.visitSingularBoolField(value: self.switchBackAfterReset, fieldNumber: 7)
     }
     if !self.briefTime.isEmpty {
       try visitor.visitSingularStringField(value: self.briefTime, fieldNumber: 8)
@@ -516,8 +503,6 @@ nonisolated extension Protocol_V1_Settings: SwiftProtobuf.Message, SwiftProtobuf
     if lhs.dailySpendCapUsd != rhs.dailySpendCapUsd {return false}
     if lhs.timeZone != rhs.timeZone {return false}
     if lhs.defaultWorkerModel != rhs.defaultWorkerModel {return false}
-    if lhs.switchOnLimit != rhs.switchOnLimit {return false}
-    if lhs.switchBackAfterReset != rhs.switchBackAfterReset {return false}
     if lhs.briefTime != rhs.briefTime {return false}
     if lhs.briefTopics != rhs.briefTopics {return false}
     if lhs.approvalsOnPhone != rhs.approvalsOnPhone {return false}
