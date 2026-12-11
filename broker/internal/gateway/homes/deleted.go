@@ -87,13 +87,7 @@ func (s *Service) Forget(ctx context.Context, project string) {
 	delete(s.owners, "project:"+project)
 	s.mu.Unlock()
 	s.sharing.Lock()
-	for _, kept := range s.shared.kept {
-		for id, ev := range kept {
-			if aboutProject(ev) == project && ev.GetProjectRemoved() == nil {
-				delete(kept, id)
-			}
-		}
-	}
+	s.shared.DropWhere(ctx, func(ev *pb.StreamEvent) bool { return aboutProject(ev) == project && ev.GetProjectRemoved() == nil })
 	s.sharing.Unlock()
 }
 

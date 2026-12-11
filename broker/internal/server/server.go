@@ -284,6 +284,9 @@ func Open(ctx context.Context, workspace string, cfg Config, h Shared) (*Server,
 		workspace: workspace, first: workspace == h.First, owner: func(ctx context.Context) string { return h.Owner(ctx, workspace) },
 	}
 	s.features = newFeatures(s, cfg, pool, q)
+	if err := s.homes.LoadShared(ctx); err != nil {
+		return nil, fmt.Errorf("kept shared events: %w", err)
+	}
 	s.moves = newMoves(s)
 	if s.clock, err = clock.Start(ctx, pool); err != nil {
 		return nil, fmt.Errorf("broker clock: %w", err)
@@ -415,9 +418,10 @@ func (s *Server) housekeeping(ctx context.Context) {
 		if s.cfg.RecordsOnHost {
 			// A project the broker still holds goes to its coordinator's computer once it can.
 			go s.moves.Pass(ctx)
-			go s.standby.Pass(ctx)
-			go s.backups.Pass(ctx)
 		}
+		// Projects already on a computer keep their copies and backups whatever the flag says.
+		go s.standby.Pass(ctx)
+		go s.backups.Pass(ctx)
 		if time.Since(lastRelease) > 30*time.Second {
 			lastRelease = time.Now()
 			s.installs.ReleaseTick(ctx)

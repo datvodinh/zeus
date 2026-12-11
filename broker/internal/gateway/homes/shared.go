@@ -1,9 +1,7 @@
 package homes
 
 import (
-	"cmp"
 	"context"
-	"slices"
 
 	"github.com/jackc/pgx/v5"
 	"google.golang.org/protobuf/proto"
@@ -12,47 +10,31 @@ import (
 	pb "example.com/app/shared/gen/protocolv1"
 )
 
-// sharedLog keeps, in memory only, the latest event of each item on the shared streams (the Inbox, the list of
-// projects) for projects that live on a computer. Their log stays on that computer; the broker only orders the
-// events, and after a start reads them again from each computer.
-type sharedLog struct {
-	// kept is the latest event of each item by stream and event id, with the seq the broker gave it.
-	kept map[string]map[string]*pb.StreamEvent
-	// have is the newest seq of a computer's own stream the broker took, by machine and stream.
-	have map[[2]string]uint64
-}
-
-// share gives an event of a project on a computer its place on a shared stream and keeps it in memory. origin is
-// its seq in that computer's own log (0 for what the broker says about such a project itself); an event the broker
-// already took is skipped. A live event must be the next one of its computer's stream: when one before it is
-// missing it is not taken, and share reports the gap for readShared to fill. read is set for what readShared read,
-// which is folded and so skips seqs.
+// share places a computer's event on a shared stream and keeps it (homes/kept); origin is its seq in that computer's
+// log, 0 for the broker's own word. A live event that skips one is not taken: share reports the gap for readShared,
+// whose reads (read) are folded and may skip.
 func (s *Service) share(ctx context.Context, machine, stream string, ev *pb.StreamEvent, origin uint64, read bool) (gap bool) {
 	if s.deletedEvent(ctx, ev) {
 		return false
 	}
 	s.sharing.Lock()
 	defer s.sharing.Unlock()
-	key := [2]string{machine, stream}
 	if origin != 0 {
-		if origin <= s.shared.have[key] {
+		have := s.shared.Mark(machine, stream)
+		if origin <= have {
 			return false
 		}
-		if !read && origin != s.shared.have[key]+1 {
+		if !read && origin != have+1 {
 			return true
 		}
-		s.shared.have[key] = origin
 	}
 	ev = proto.Clone(ev).(*pb.StreamEvent)
 	if _, err := s.log.Pass(ctx, stream, ev); err != nil {
 		s.logger.Error("pass a computer's event", "stream", stream, "err", err)
-		return gap
+		return false
 	}
-	if s.shared.kept[stream] == nil {
-		s.shared.kept[stream] = map[string]*pb.StreamEvent{}
-	}
-	s.shared.kept[stream][ev.Id] = ev
-	return gap
+	s.shared.Keep(ctx, stream, machine, ev, origin)
+	return false
 }
 
 // Kept are the events of projects on their computers on a shared stream after seq `after` up to `upto`, in order:
@@ -60,14 +42,23 @@ func (s *Service) share(ctx context.Context, machine, stream string, ev *pb.Stre
 func (s *Service) Kept(stream string, after, upto uint64) []*pb.StreamEvent {
 	s.sharing.Lock()
 	defer s.sharing.Unlock()
-	var out []*pb.StreamEvent
-	for _, ev := range s.shared.kept[stream] {
-		if ev.Seq > after && ev.Seq <= upto {
-			out = append(out, ev)
-		}
+	return s.shared.Between(stream, after, upto)
+}
+
+// LoadShared reads what the broker kept of the shared streams before it stopped, and tells the apps that every
+// project on a computer is away until its computer connects and says otherwise. It runs once, at start.
+func (s *Service) LoadShared(ctx context.Context) error {
+	s.sharing.Lock()
+	err := s.shared.Load(ctx)
+	s.sharing.Unlock()
+	if err != nil {
+		return err
 	}
-	slices.SortFunc(out, func(a, b *pb.StreamEvent) int { return cmp.Compare(a.Seq, b.Seq) })
-	return out
+	for _, pr := range s.AwayProjects(ctx) {
+		ev := &pb.StreamEvent{Id: "p:" + pr.Id, Kind: "project.changed", Body: &pb.StreamEvent_ProjectChanged{ProjectChanged: &pb.ProjectChanged{Project: pr}}}
+		s.share(ctx, pr.CoordinatorMachine, s.projects, ev, 0, false)
+	}
+	return nil
 }
 
 // Shared says whether every project writes to the stream.
@@ -127,13 +118,12 @@ func (s *Service) readShared(ctx context.Context, machine string) {
 		if err != nil {
 			return
 		}
-		key := [2]string{machine, stream}
 		s.sharing.Lock()
-		if head < s.shared.have[key] {
+		if head < s.shared.Mark(machine, stream) {
 			// Its records are not the ones the broker read before.
-			s.shared.have[key] = 0
+			s.shared.SetMark(ctx, machine, stream, 0)
 		}
-		have := s.shared.have[key]
+		have := s.shared.Mark(machine, stream)
 		s.sharing.Unlock()
 		if head == have {
 			continue
@@ -150,7 +140,7 @@ func (s *Service) readShared(ctx context.Context, machine string) {
 			s.share(ctx, machine, stream, ev, origin, true)
 		}
 		s.sharing.Lock()
-		s.shared.have[key] = max(s.shared.have[key], head)
+		s.shared.SetMark(ctx, machine, stream, max(s.shared.Mark(machine, stream), head))
 		s.sharing.Unlock()
 	}
 }

@@ -84,7 +84,7 @@ func (s *Service) Unsubscribe(stream string, sub *eventlog.Sub) {
 
 // emitted takes an event a computer stored in its log. The apps that follow its stream get it as it is, with that
 // log's seq. An event on a stream every project shares (the Inbox, the list of projects) gets its place among the
-// others on the broker's stream of that name, and is kept in memory only (shared.go).
+// others on the broker's stream of that name, and its item's latest is kept (homes/kept).
 func (s *Service) emitted(ctx context.Context, h *home, f *pb.HostFrame) {
 	ev := &pb.StreamEvent{}
 	if proto.Unmarshal(f.Body, ev) != nil {

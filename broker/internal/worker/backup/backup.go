@@ -227,8 +227,13 @@ func (s *Service) Pass(ctx context.Context) {
 		if had == string(mark) && hadKey == KeyID(key) {
 			continue
 		}
+		done, free := s.homes.Give(p.Machine)
+		if !free {
+			continue
+		}
 		start := time.Now()
 		n, err := s.make(ctx, p.Project, p.Machine, key)
+		done()
 		if err != nil {
 			s.later[p.Project] = time.Now().Add(retryAfter)
 			metrics.BackupFailed()

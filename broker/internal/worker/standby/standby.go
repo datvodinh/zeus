@@ -99,8 +99,14 @@ func (s *Service) Pass(ctx context.Context) {
 		if err != nil || !copyStale(string(mark), list[p.Project], schemas[p.Machine], schemas[p.Standby]) {
 			continue
 		}
+		done, free := s.homes.Give(p.Machine)
+		if !free {
+			continue
+		}
 		start := time.Now()
-		if err := s.copy(ctx, p.Project, p.Machine, p.Standby); err != nil {
+		err = s.copy(ctx, p.Project, p.Machine, p.Standby)
+		done()
+		if err != nil {
 			s.later[p.Project] = time.Now().Add(retryAfter)
 			s.logger.Warn("project not copied to its standby", "project", p.Project, "standby", p.Standby, "err", err)
 			continue

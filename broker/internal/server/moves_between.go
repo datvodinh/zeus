@@ -60,6 +60,11 @@ func (m *moves) between(ctx context.Context, project, from, to string) error {
 		defer cancel()
 		_, _ = s.homes.Ask(actx, machine, &pb.HostFrame{Kind: kind, Body: []byte(project)})
 	}
+	done, free := s.homes.Give(from)
+	if !free {
+		return errInFlight
+	}
+	defer done()
 	s.homes.SetMoving(project, true)
 	defer s.homes.SetMoving(project, false)
 	// The computer that holds the project is asked first: what the other one has is dropped only once this one

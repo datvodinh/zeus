@@ -90,9 +90,9 @@ func TestAnAlwaysAllowRuleOfAProjectOnItsComputer(t *testing.T) {
 	})
 }
 
-// The broker keeps the Inbox and project-list events of a project on its computer in memory only. After a restart it
-// reads them again from that computer, so an app that opens then still has the card, and your answer still settles
-// it.
+// The broker keeps the latest Inbox and project-list event of each item of a project on its computer apart from its
+// own events, and reads what it missed from that computer after a restart, so an app that opens then still has the
+// card, and your answer still settles it.
 func TestTheInboxOfAProjectOnItsComputerIsNotStoredInTheBroker(t *testing.T) {
 	b := stack.StartBroker(t, stack.Options{})
 	owner, app := b.Owner()

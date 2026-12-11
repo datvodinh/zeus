@@ -13,6 +13,7 @@ import (
 	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/types/known/structpb"
 
+	"example.com/app/broker/internal/gateway/homes/kept"
 	"example.com/app/shared/common/tunnel"
 	"example.com/app/shared/common/wire"
 	"example.com/app/shared/computers"
@@ -32,7 +33,7 @@ type Service struct {
 	// a computer's own shared streams run at a time.
 	log           *eventlog.Log
 	sharedStreams map[string]bool
-	shared        sharedLog
+	shared        *kept.Log
 	sharing       sync.Mutex
 	reading       sync.Mutex
 	// projects is the stream the list of projects is followed on.
@@ -60,6 +61,8 @@ type Service struct {
 	restoring map[string]string
 	// gone says which projects were deleted, as far as it was asked (Deleted).
 	gone map[string]bool
+	// giving are the computers a snapshot is being read from (Give).
+	giving map[string]bool
 	// MachinesChanged tells the apps that what Machines shows of these computers changed (empty ids are skipped);
 	// set once, at start.
 	MachinesChanged func(ctx context.Context, machines ...string)
@@ -94,10 +97,11 @@ type home struct {
 func New(pool *pgxpool.Pool, online *computers.Online, log *eventlog.Log, inbox, projects string, control *remote.Server, logger *slog.Logger) *Service {
 	s := &Service{
 		pool: pool, online: online, log: log, sharedStreams: map[string]bool{}, control: control, logger: logger,
-		shared: sharedLog{kept: map[string]map[string]*pb.StreamEvent{}, have: map[[2]string]uint64{}},
-		homes:  map[string]*home{}, readied: make(chan struct{}), owners: map[string]string{}, rows: map[string]*pb.Project{}, subs: map[string]map[*eventlog.Sub]struct{}{}, moving: map[string]bool{}, shown: map[string]bool{}, gone: map[string]bool{},
+		shared: kept.New(kept.Postgres{Pool: pool}),
+		homes:  map[string]*home{}, readied: make(chan struct{}), owners: map[string]string{}, rows: map[string]*pb.Project{}, subs: map[string]map[*eventlog.Sub]struct{}{}, moving: map[string]bool{}, shown: map[string]bool{}, gone: map[string]bool{}, giving: map[string]bool{},
 	}
 	s.sharedStreams[inbox], s.sharedStreams[projects], s.projects = true, true, projects
+	s.shared.Failed = func(err error) { logger.Error("keep a shared stream's event", "err", err) }
 	return s
 }
 
