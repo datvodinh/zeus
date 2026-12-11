@@ -42,6 +42,8 @@ type Service struct {
 
 	mu    sync.Mutex
 	homes map[string]*home
+	// readied is closed and made again whenever a home takes its first mirror or goes.
+	readied chan struct{}
 	// owners remembers whose records hold a thing ("kind:id" to machine id, "" for the broker's own).
 	owners map[string]string
 	// rows are the projects' rows as their computers last sent them, whole; what is stored of a row leaves out the
@@ -88,7 +90,7 @@ func New(pool *pgxpool.Pool, online *computers.Online, log *eventlog.Log, inbox,
 	s := &Service{
 		pool: pool, online: online, log: log, sharedStreams: map[string]bool{}, control: control, logger: logger,
 		shared: sharedLog{kept: map[string]map[string]*pb.StreamEvent{}, have: map[[2]string]uint64{}},
-		homes:  map[string]*home{}, owners: map[string]string{}, rows: map[string]*pb.Project{}, subs: map[string]map[*eventlog.Sub]struct{}{}, moving: map[string]bool{},
+		homes:  map[string]*home{}, readied: make(chan struct{}), owners: map[string]string{}, rows: map[string]*pb.Project{}, subs: map[string]map[*eventlog.Sub]struct{}{}, moving: map[string]bool{},
 	}
 	s.sharedStreams[inbox], s.sharedStreams[projects], s.projects = true, true, projects
 	return s
@@ -128,6 +130,7 @@ func (s *Service) MachineGone(ctx context.Context, d *computers.Machine) {
 	}
 	h.tun.Close()
 	delete(s.homes, d.ID)
+	s.homesChanged()
 	s.mu.Unlock()
 	for _, pr := range s.AwayProjects(ctx) {
 		if pr.CoordinatorMachine != d.ID {

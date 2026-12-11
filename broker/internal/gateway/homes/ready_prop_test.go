@@ -1,0 +1,58 @@
+package homes
+
+import (
+	"errors"
+	"fmt"
+	"testing"
+	"time"
+
+	"google.golang.org/protobuf/proto"
+	"pgregory.net/rapid"
+
+	"example.com/app/shared/common/tunnel"
+	"example.com/app/shared/common/wire"
+	pb "example.com/app/shared/gen/protocolv1"
+)
+
+// Bug: after a broker restart a turn's requests, its end too, came before the first mirror and were refused as away.
+// Property: a request between a computer's hello and its first mirror is answered by that computer once it takes the
+// mirror, and is away only when the computer goes instead.
+func TestARequestWaitsForTheFirstMirror(t *testing.T) {
+	t.Parallel()
+	s := newService(t, noDatabase(t))
+	n := 0
+	rapid.Check(t, func(rt *rapid.T) {
+		n++
+		f := connect(t, s, fmt.Sprintf("home-%d", n))
+		f.answers(func(fr *pb.HostFrame) ([]byte, error) {
+			req := &pb.Request{}
+			if fr.Kind != tunnel.KindMachineRequest || proto.Unmarshal(fr.Body, req) != nil {
+				return nil, wire.Errf("bad_request", "not a request")
+			}
+			return proto.Marshal(&pb.Response{Id: req.Id})
+		})
+		if _, err := f.call(tunnel.KindHello, hello(t, 47)); err != nil {
+			rt.Fatalf("hello: %v", err)
+		}
+		delay := time.Duration(rapid.IntRange(0, 20).Draw(rt, "delay ms")) * time.Millisecond
+		goes := rapid.Bool().Draw(rt, "goes instead")
+		go func() {
+			time.Sleep(delay)
+			if goes {
+				s.MachineGone(t.Context(), f.d)
+				return
+			}
+			s.tookMirror(s.of(f.d), [32]byte{1})
+		}()
+		res, err := s.FromMachine(t.Context(), f.d.ID, "worker", &pb.Request{Id: "wake.done"})
+		if goes {
+			if we := (*wire.Error)(nil); !errors.As(err, &we) || we.Reason != "away" {
+				rt.Fatalf("a request to a computer that went: %v, %v", res, err)
+			}
+			return
+		}
+		if err != nil || res.GetId() != "wake.done" {
+			rt.Fatalf("a request before the first mirror: %v, %v", res, err)
+		}
+	})
+}

@@ -126,10 +126,7 @@ func (s *Service) Sync(ctx context.Context) {
 			s.logger.Warn("mirror not taken", "machine", h.d.ID, "err", err)
 			continue
 		}
-		s.mu.Lock()
-		first := !h.ready
-		h.sent, h.ready = sum, true
-		s.mu.Unlock()
+		first := s.tookMirror(h, sum)
 		if first {
 			// It also learns which streams the apps follow now, and an app that began to follow one of its streams
 			// while it was away reads it now.

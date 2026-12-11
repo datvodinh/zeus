@@ -48,12 +48,11 @@ func (s *Service) AskFor(ctx context.Context, machine string, f *pb.HostFrame, w
 }
 
 // FromMachine passes a request one of your computers made to the computer whose records hold what it is about, and
-// returns that computer's response. It waits as long as the asking computer does.
+// returns that computer's response. It waits as long as the asking computer does, and for a computer that is
+// taking its first mirror.
 func (s *Service) FromMachine(ctx context.Context, owner, machine string, req *pb.Request) (*pb.Response, error) {
-	s.mu.Lock()
-	h := s.homes[owner]
-	s.mu.Unlock()
-	if h == nil || !h.ready {
+	h := s.readyHome(ctx, owner)
+	if h == nil {
 		return nil, &wire.Error{Code: "unavailable", Message: "the project's computer is offline", Reason: "away"}
 	}
 	body, err := proto.Marshal(req)
