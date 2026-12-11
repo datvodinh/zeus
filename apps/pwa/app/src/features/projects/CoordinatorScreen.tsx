@@ -73,6 +73,8 @@ export function CoordinatorScreen({ project }: { project: string }) {
   // While it is restored from its backup, the computer that will run it: the page can be left and found so again.
   const restoring =
     p?.coordinatorState === "restoring" ? fleet.machines.find((m) => m.id === p.restoringOn) : undefined;
+  // While it is carried to the computer chosen for it, Move To is off.
+  const carried = p?.coordinatorState === "moving" ? now : undefined;
   // A project moves from a computer that is on (its history is there) to one that is on.
   const stuck = !!now && !now.online;
   // Its computer is away or gone and there is a backup: the other computers restore it instead of taking a move.
@@ -103,14 +105,16 @@ export function CoordinatorScreen({ project }: { project: string }) {
                 <span className="col" style={{ minWidth: 0, gap: 2 }}>
                   <b>{now.name}</b>
                   <small className="row l2" style={{ gap: 6 }} data-testid="coordinator-state">
-                    <StatusMark kind={restoring ? "spinner" : now.online ? "idle" : "off"} />
+                    <StatusMark kind={restoring || carried ? "spinner" : now.online ? "idle" : "off"} />
                     {restoring
                       ? `Restoring on ${restoring.name}`
-                      : !now.online
-                        ? "Offline"
-                        : home
-                          ? `Until ${home.name} is back`
-                          : "Online"}
+                      : carried
+                        ? `Moving to ${carried.name}`
+                        : !now.online
+                          ? "Offline"
+                          : home
+                            ? `Until ${home.name} is back`
+                            : "Online"}
                   </small>
                 </span>
               </div>
@@ -125,7 +129,7 @@ export function CoordinatorScreen({ project }: { project: string }) {
           {others.length > 0 && (
             <Grp head={restores ? "Restore To" : "Move To"} testId="coordinator-move">
               {others.map((m) => {
-                const going = moving || restoring?.id || "";
+                const going = moving || restoring?.id || carried?.id || "";
                 const off = (stuck && !restores) || !m.online || (!!going && going !== m.id);
                 return (
                   <button

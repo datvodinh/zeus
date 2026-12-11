@@ -3,21 +3,20 @@ import { Icon } from "@app/ui";
 import { Mark } from "../../components/thread/Mark.tsx";
 import { useConnection } from "../../hooks/useClient.ts";
 
-/**
- * The line under the chat's bar (design system 40, ChatStatusLine): "All quiet" with a check, or how many threads
- * work (a white dot) and how many need you (the accent square); while the coordinator's computer is off or being
- * restored, that instead. 16 (x 0.9 on the Mac), centered.
- */
+// The line under the chat's bar (design system 40, ChatStatusLine): "All quiet", or how many threads work and need
+// you; while the coordinator's computer is off, being restored, or the project moves, that instead.
 export function StatusLine({
   chat,
   away = "",
   standby = "",
   restoring = "",
+  moving = "",
 }: {
   chat: ChatView;
   away?: string;
   standby?: string;
   restoring?: string;
+  moving?: string;
 }) {
   const conn = useConnection();
   const down = conn === "offline";
@@ -38,6 +37,12 @@ export function StatusLine({
           <Mark kind="running" />
           <span data-testid="coordinator-restoring">Restoring on {restoring}</span>
           {needs > 0 && dot}
+        </>
+      ) : moving ? (
+        <>
+          <Mark kind="running" />
+          <span data-testid="coordinator-moving">Moving to {moving}</span>
+          {(needs > 0 || working > 0) && dot}
         </>
       ) : away ? (
         <>

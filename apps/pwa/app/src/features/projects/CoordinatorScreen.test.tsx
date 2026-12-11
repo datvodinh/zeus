@@ -81,6 +81,7 @@ describe("where the coordinator runs", () => {
       { p: { coordinatorState: "restoring", restoringOn: "m2" } },
       "Restoring on Mini",
     ],
+    ["a project moving to its computer", { p: { coordinatorState: "moving" } }, "Moving to Studio"],
     ["a project with no computer", { p: { coordinatorMachine: "" } }, "No computer yet"],
     ["a computer that is gone from the fleet", { p: { coordinatorMachine: "gone" } }, "No computer yet"],
   ] as [string, World, string][])("%s reads %s", (_, world, want) => {
@@ -107,6 +108,11 @@ describe("moving", () => {
     ]);
     expect(rows()[0]?.textContent).toContain("Linux · amd64");
     expect(rows()[1]?.textContent).toContain("Offline");
+  });
+
+  test("Move To is off while a move runs", () => {
+    show({ p: { coordinatorState: "moving" } });
+    expect(rows().map((r) => r.disabled)).toEqual([true, true]);
   });
 
   test("a move sends the whole project with the new computer and reloads the list", async () => {

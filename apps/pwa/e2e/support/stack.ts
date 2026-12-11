@@ -284,6 +284,11 @@ export class Broker {
     await call(`/broker/${this.id}/machine/${machine}/power/${to}`);
   }
 
+  /** Holds up a paired machine's records, so a project moving to it stays on its way until let go. */
+  async hold(machine: string, to: "on" | "off") {
+    await call(`/broker/${this.id}/machine/${machine}/hold/${to}`);
+  }
+
   async scenario(machine: string, scenario: string) {
     await call(`/broker/${this.id}/machine/${machine}/scenario`, { scenario });
   }

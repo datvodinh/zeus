@@ -164,6 +164,13 @@ test("a restore names the computer it restores on, in the status and under the w
   expect(screen.getByTestId("chat-waits").textContent).toBe("Sends after the restore");
 });
 
+test("a move names the computer it goes to in the status", () => {
+  const c = client();
+  c.fleet = fleetView({ machines: [machineVm({ id: "m1", name: "mac-studio" })] });
+  renderScreen(<ChatScreen project="p1" />, { client: c, projects: [site({ coordinatorState: "moving" })] });
+  expect(screen.getByTestId("coordinator-moving").textContent).toBe("Moving to mac-studio");
+});
+
 test("a coordinator on its standby says where it runs until its home is back", () => {
   const c = client();
   c.fleet = fleetView({

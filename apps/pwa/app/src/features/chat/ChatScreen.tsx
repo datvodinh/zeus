@@ -54,6 +54,8 @@ export function ChatScreen({ project, pane }: { project: string; pane?: ReactNod
   // It is being restored from its backup on another computer: the chat says where, and messages wait for that.
   const restoring =
     p?.coordinatorState === "restoring" ? fleet.machines.find((m) => m.id === p.restoringOn) : undefined;
+  // It is being carried to the computer chosen for it: the chat says where it goes.
+  const moving = p?.coordinatorState === "moving" ? host : undefined;
   const last = chat.items.at(-1);
   const waits = away && !!host && last?.type === "message" && last.author === "human";
   // The coordinator's agent and model are the first entry of its order; a pick puts its entry first (design system 59).
@@ -147,6 +149,7 @@ export function ChatScreen({ project, pane }: { project: string; pane?: ReactNod
         away={away && host ? host.name : ""}
         standby={host && home ? `On ${host.name} until ${home.name} is back` : ""}
         restoring={restoring?.name ?? ""}
+        moving={moving?.name ?? ""}
       />
       <div className="mcols">
         <div

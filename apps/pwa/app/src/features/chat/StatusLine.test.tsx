@@ -76,3 +76,17 @@ test("the standby line gives way to working threads", () => {
   renderScreen(<StatusLine chat={chat} standby="On Laptop until Studio is back" />);
   expect(line()).toBe("1 working");
 });
+
+test("a move names the computer it goes to and keeps the counts beside it", () => {
+  const chat = chatView({
+    threads: [threadVm({ id: "a", state: "working" }), threadVm({ id: "c", state: "needs_you" })],
+  });
+  renderScreen(<StatusLine chat={chat} moving="mac-studio" />);
+  expect(screen.getByTestId("coordinator-moving").textContent).toBe("Moving to mac-studio");
+  expect(line()).toBe("Moving to mac-studio·1 working·1 needs you");
+});
+
+test("a quiet move says only where it goes", () => {
+  renderScreen(<StatusLine chat={chatView()} moving="mac-studio" />);
+  expect(line()).toBe("Moving to mac-studio");
+});

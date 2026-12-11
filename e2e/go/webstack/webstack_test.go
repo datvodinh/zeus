@@ -72,6 +72,8 @@ type webStack struct {
 	done    chan struct{}
 	once    sync.Once
 	wg      sync.WaitGroup
+	// holds are the locks on computers' records the web tests hold, by broker id and machine name (hold_test.go).
+	holds sync.Map
 }
 
 type webBroker struct {
@@ -471,5 +473,6 @@ func (ws *webStack) routes() http.Handler {
 		reply(w, map[string]bool{"ok": true}, nil)
 	})
 	ws.powerRoutes(mux)
+	ws.holdRoutes(mux)
 	return mux
 }

@@ -157,6 +157,39 @@ test("the coordinator's computer: move the project, and the chat waits while tha
   await expect(app.getByTestId("chat-waits")).toHaveCount(0);
 });
 
+test("a project on its way to another computer reads Moving to in the chat and on the Coordinator page, and Move To is off", async ({
+  app,
+  broker,
+}) => {
+  const first = await broker.machine("linux-01", host);
+  const studio = await broker.machine("mac-studio", host);
+  // A project of its own opens mac-studio's records, which are then held up: the move waits on them.
+  await broker.project("Other", { coordinatorMachine: studio });
+  const p = await broker.project("Billing web", { coordinatorMachine: first });
+  await broker.hold("mac-studio", "on");
+  await app.goto(`${broker.url}/p/${p}`);
+  await app.getByTestId("project-name-capsule").click();
+  await app.getByTestId("project-coordinator").click();
+  const moveTo = app.getByTestId("coordinator-move");
+  await moveTo.getByRole("button", { name: /mac-studio/ }).click();
+  await expect(app.getByTestId("coordinator-state")).toHaveText("Moving to mac-studio");
+  await expect(moveTo.getByRole("button", { name: /linux-01/ })).toBeDisabled();
+  await app.goto(`${broker.url}/p/${p}`);
+  await expect(app.getByTestId("coordinator-moving")).toHaveText("Moving to mac-studio");
+
+  // Let go: the project lands and the line gives way.
+  await broker.hold("mac-studio", "off");
+  await expect(app.getByTestId("coordinator-moving")).toHaveCount(0, { timeout: 40_000 });
+  await expect(app.getByTestId("chat-status")).toHaveText("All quiet");
+  await expect
+    .poll(async () => {
+      const list = await broker.do<Projects>({ projectList: {} });
+      const row = list.projects.projects.find((x) => x.id === p);
+      return `${row?.coordinatorMachine} ${row?.coordinatorState}`;
+    })
+    .toBe(`${studio} ready`);
+});
+
 test("Runs Threads off adds a computer for coordinators only; its tile counts the projects it hosts", async ({
   app,
   broker,
