@@ -180,6 +180,9 @@ type Project struct {
 	IntegrationBranch string `protobuf:"bytes,31,opt,name=integration_branch,json=integrationBranch,proto3" json:"integration_branch,omitempty"`
 	// Changes to the project's .zeus/ folder not yet committed to the git host: they wait while it cannot be reached.
 	StateUnpushed int32 `protobuf:"varint,32,opt,name=state_unpushed,json=stateUnpushed,proto3" json:"state_unpushed,omitempty"`
+	// The name of the removed computer the project was lost with: it kept no standby copy and no backup of it
+	// (contract 20, v1.75). The project stays listed away, read only, until you archive it. Empty otherwise.
+	LostWith      string `protobuf:"bytes,33,opt,name=lost_with,json=lostWith,proto3" json:"lost_with,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -401,6 +404,13 @@ func (x *Project) GetStateUnpushed() int32 {
 		return x.StateUnpushed
 	}
 	return 0
+}
+
+func (x *Project) GetLostWith() string {
+	if x != nil {
+		return x.LostWith
+	}
+	return ""
 }
 
 // LastMessage is a project row's preview. The apps write the prefix ("You: ", "Fix currency: ").
@@ -2878,7 +2888,7 @@ const file_protocol_v1_common_proto_rawDesc = "" +
 	"\x04repo\x18\x05 \x01(\tR\x04repo\x12\x18\n" +
 	"\asecrets\x18\x06 \x03(\tR\asecrets\x12\x16\n" +
 	"\x06prefer\x18\a \x03(\tR\x06prefer\x12\x18\n" +
-	"\aruntime\x18\b \x01(\tR\aruntimeJ\x04\b\x04\x10\x05R\x03env\"\x94\a\n" +
+	"\aruntime\x18\b \x01(\tR\aruntimeJ\x04\b\x04\x10\x05R\x03env\"\xb1\a\n" +
 	"\aProject\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12\"\n" +
@@ -2911,7 +2921,8 @@ const file_protocol_v1_common_proto_rawDesc = "" +
 	"repository\x18\x1e \x01(\tR\n" +
 	"repository\x12-\n" +
 	"\x12integration_branch\x18\x1f \x01(\tR\x11integrationBranch\x12%\n" +
-	"\x0estate_unpushed\x18  \x01(\x05R\rstateUnpushedJ\x04\b\b\x10\tR\x03env\"\x85\x01\n" +
+	"\x0estate_unpushed\x18  \x01(\x05R\rstateUnpushed\x12\x1b\n" +
+	"\tlost_with\x18! \x01(\tR\blostWithJ\x04\b\b\x10\tR\x03env\"\x85\x01\n" +
 	"\vLastMessage\x12\x12\n" +
 	"\x04text\x18\x01 \x01(\tR\x04text\x12\x12\n" +
 	"\x04from\x18\x02 \x01(\tR\x04from\x12\x16\n" +

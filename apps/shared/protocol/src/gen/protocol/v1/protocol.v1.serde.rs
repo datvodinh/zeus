@@ -22523,6 +22523,9 @@ impl serde::Serialize for Project {
         if self.state_unpushed != 0 {
             len += 1;
         }
+        if !self.lost_with.is_empty() {
+            len += 1;
+        }
         let mut struct_ser = serializer.serialize_struct("protocol.v1.Project", len)?;
         if !self.id.is_empty() {
             struct_ser.serialize_field("id", &self.id)?;
@@ -22607,6 +22610,9 @@ impl serde::Serialize for Project {
         if self.state_unpushed != 0 {
             struct_ser.serialize_field("stateUnpushed", &self.state_unpushed)?;
         }
+        if !self.lost_with.is_empty() {
+            struct_ser.serialize_field("lostWith", &self.lost_with)?;
+        }
         struct_ser.end()
     }
 }
@@ -22658,6 +22664,8 @@ impl<'de> serde::Deserialize<'de> for Project {
             "integrationBranch",
             "state_unpushed",
             "stateUnpushed",
+            "lost_with",
+            "lostWith",
         ];
 
         #[allow(clippy::enum_variant_names)]
@@ -22689,6 +22697,7 @@ impl<'de> serde::Deserialize<'de> for Project {
             Repository,
             IntegrationBranch,
             StateUnpushed,
+            LostWith,
         }
         impl<'de> serde::Deserialize<'de> for GeneratedField {
             fn deserialize<D>(deserializer: D) -> std::result::Result<GeneratedField, D::Error>
@@ -22737,6 +22746,7 @@ impl<'de> serde::Deserialize<'de> for Project {
                             "repository" => Ok(GeneratedField::Repository),
                             "integrationBranch" | "integration_branch" => Ok(GeneratedField::IntegrationBranch),
                             "stateUnpushed" | "state_unpushed" => Ok(GeneratedField::StateUnpushed),
+                            "lostWith" | "lost_with" => Ok(GeneratedField::LostWith),
                             _ => Err(serde::de::Error::unknown_field(value, FIELDS)),
                         }
                     }
@@ -22783,6 +22793,7 @@ impl<'de> serde::Deserialize<'de> for Project {
                 let mut repository__ = None;
                 let mut integration_branch__ = None;
                 let mut state_unpushed__ = None;
+                let mut lost_with__ = None;
                 while let Some(k) = map_.next_key()? {
                     match k {
                         GeneratedField::Id => {
@@ -22961,6 +22972,12 @@ impl<'de> serde::Deserialize<'de> for Project {
                                 Some(map_.next_value::<::pbjson::private::NumberDeserialize<_>>()?.0)
                             ;
                         }
+                        GeneratedField::LostWith => {
+                            if lost_with__.is_some() {
+                                return Err(serde::de::Error::duplicate_field("lostWith"));
+                            }
+                            lost_with__ = Some(map_.next_value()?);
+                        }
                     }
                 }
                 Ok(Project {
@@ -22991,6 +23008,7 @@ impl<'de> serde::Deserialize<'de> for Project {
                     repository: repository__.unwrap_or_default(),
                     integration_branch: integration_branch__.unwrap_or_default(),
                     state_unpushed: state_unpushed__.unwrap_or_default(),
+                    lost_with: lost_with__.unwrap_or_default(),
                 })
             }
         }

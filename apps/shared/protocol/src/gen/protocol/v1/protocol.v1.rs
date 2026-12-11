@@ -526,6 +526,10 @@ pub struct Project {
     /// Changes to the project's .zeus/ folder not yet committed to the git host: they wait while it cannot be reached.
     #[prost(int32, tag="32")]
     pub state_unpushed: i32,
+    /// The name of the removed computer the project was lost with: it kept no standby copy and no backup of it
+    /// (contract 20, v1.75). The project stays listed away, read only, until you archive it. Empty otherwise.
+    #[prost(string, tag="33")]
+    pub lost_with: ::prost::alloc::string::String,
 }
 /// LastMessage is a project row's preview. The apps write the prefix ("You: ", "Fix currency: ").
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]

@@ -87,6 +87,9 @@ message Project {
   string integration_branch = 31;
   // Changes to the project's .zeus/ folder not yet committed to the git host: they wait while it cannot be reached.
   int32 state_unpushed = 32;
+  // The name of the removed computer the project was lost with: it kept no standby copy and no backup of it
+  // (contract 20, v1.75). The project stays listed away, read only, until you archive it. Empty otherwise.
+  string lost_with = 33;
 }
 
 // LastMessage is a project row's preview. The apps write the prefix ("You: ", "Fix currency: ").
