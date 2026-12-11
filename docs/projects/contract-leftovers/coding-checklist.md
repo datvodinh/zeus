@@ -12,22 +12,33 @@ with its date and a note on what was done, or why its shape changed.
 - [x] G.2d Prototype `prototype/index.html`, deleting a project with its step-up, approved by the owner. 2026-12-10.
 - [x] G.3 Plan and checklists approved by the owner; every question answered. 2026-12-10.
 
-## P1: removals and contract truths (v1.61)
+## P1: removals and contract truths (v1.67)
 
-Pull request: not opened.
+Pull request: none; committed on `main` (the owner's rule), not pushed.
 
-- [ ] P1.1 Proto: `Request.idem`, `Subscribe.detail`, `Settings.switch_on_limit`, `switch_back_after_reset`,
+- [x] P1.1 Proto: `Request.idem`, `Subscribe.detail`, `Settings.switch_on_limit`, `switch_back_after_reset`,
       `CredentialSet.ask_each_time`, `CredentialInfo.ask_each_time` removed and reserved by number and name;
-      `frames.proto`'s opening comment; `mise run gen`. Tests: T.1.
-- [ ] P1.2 Migration dropping `credentials.ask_each_time`; the four credential queries; `credentials.go`. Tests: T.3.
-- [ ] P1.3 Project side: the switch defaults leave `settings.go`. Tests: T.2, T.4.
-- [ ] P1.4 Web: `client.ts` without `idem` and `detail`; `CoordinatorDetail.tsx` without the switches;
-      `CredentialDetail.tsx` without "Ask each time". Tests: T.5.
-- [ ] P1.5 Apple: `Client.swift`, `AppModel.swift` without `idem` and `detail`; the Outbox checks its echo before a
-      retry; `AgentsScreen.swift` and `CredentialScreens.swift` without the switches. Tests: T.6.
-- [ ] P1.6 Docs: contract v1.61 (sections 10, 12, 14, 15 and 5 as in the README), `protocol.md`, `apps.md`, gaps.md
+      `frames.proto`'s opening comment; `mise run gen`. Tests: T.1. 2026-12-11: done; `mise run //apps/apple:gen` as
+      well, which also brought security-hardening's Swift fields (README, Changed in the build). The Rust round-trip
+      test and the e2e stack's `Subscribe` stop setting the fields. `mise run gen:verify` and
+      `//apps/apple:gen:verify` pass; `//proto:breaking` reports the six removals, as a reserved removal does.
+- [x] P1.2 Migration dropping `credentials.ask_each_time`; the four credential queries; `credentials.go`. Tests: T.3.
+      2026-12-11: `00048_drop_ask_each_time.sql`; sqlc regenerated; `shared/seam/remote`'s fakes lose the field.
+- [x] P1.3 Project side: the switch defaults leave `settings.go`. Tests: T.2, T.4. 2026-12-11: done; failover was
+      already unconditional (`wakes.go`, `coordinator.go`), so nothing else changed.
+- [x] P1.4 Web: `client.ts` without `idem` and `detail`; `CoordinatorDetail.tsx` without the switches;
+      `CredentialDetail.tsx` without "Ask each time". Tests: T.5. 2026-12-11: also `ScopeFields.tsx` (Add a Credential
+      and the scope sheet), `ScopeSheet.tsx`, `ConnectionAbout.tsx`, `GitHubConnect.tsx` and the phone's Machines
+      row ("N ask every use").
+- [x] P1.5 Apple: `Client.swift`, `AppModel.swift` without `idem` and `detail`; the Outbox checks its echo before a
+      retry; `AgentsScreen.swift` and `CredentialScreens.swift` without the switches. Tests: T.6. 2026-12-11: written
+      and type-checked with `swiftc` for macOS (Wire, ClientKit, App without LiveKit); also `CredentialGroups.swift`,
+      `MachinesScreen.swift`, `e2e/apple` `Stack.swift`, `ShotsTests.swift` and `mac_pictures.py`, and `-state
+      unanswered` for T.6. Not built with Xcode, not SwiftLinted: no Xcode on this machine.
+- [x] P1.6 Docs: contract v1.61 (sections 10, 12, 14, 15 and 5 as in the README), `protocol.md`, `apps.md`, gaps.md
       rows for idempotency, `Subscribe.detail`, ETAs and the machine frame removed. Tests: none, because docs;
-      `mise run docs` passes.
+      `mise run docs` passes. 2026-12-11: as v1.67 (the next free number); also `hosts.md` and `secrets.md`, and the
+      live thumbnail row in gaps.md names remote-desktop. `mise run docs`: 164 pages, 0 problems.
 
 ## P2: the steps list (v1.62)
 

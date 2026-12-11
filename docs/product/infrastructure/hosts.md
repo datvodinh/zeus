@@ -362,8 +362,8 @@ On `WakeDone`:
 - `timed_out`: the wake fails without a retry (see the time limits above).
 - `limit`, `no_login`: the next host in the list takes over until the reported reset (or one hour). The chat shows a
   quiet line ("Coordinator on Codex until 4:40 PM", event `coordinator.host_changed`), the new host starts fresh with
-  a context pack, and the wake is requeued. With `switch_back_after_reset`, the first wake after the reset goes back
-  to the primary.
+  a context pack, and the wake is requeued. The first wake after the reset goes back to the primary; there is no
+  setting for either.
 - When the list runs out, the wake fails and the chat says "The coordinator can't answer right now: every host is at
   its limit" (or "no host has a login for its model").
 

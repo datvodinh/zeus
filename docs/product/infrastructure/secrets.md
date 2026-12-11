@@ -35,8 +35,8 @@ Code: `broker/pkg/vault`, `broker/pkg/lease`, `broker/pkg/credentials`
   The app API is write-only: `credential.list` returns names, scope, a connection's description and variables, and
   the last characters as a hint, never a value.
 - **Kinds:** `connection`, `env_var` / `secret`, `ssh_key`, `login`, `github_token`. Each has a name unique for its
-  kind, optional machine and agent scopes, a lease length and an "ask each time" flag, which no longer
-  asks (contract 16; the apps still show it, [gaps.md](../../engineering/gaps.md)). `credential.set` refuses the kinds
+  kind, optional machine and agent scopes and a lease length. There is no "ask each time": it decided nothing and
+  left the wire, the table (migration `00048_drop_ask_each_time.sql`) and the apps in contract v1.67. `credential.set` refuses the kinds
   `api_key` and `claude_token` with `bad_request`: "A model key or sign-in is set on the worker, not stored here".
   Migration `00042_no_model_credentials.sql` deleted every stored credential and lease of kinds `api_key`,
   `claude_token` and `agent_login`.

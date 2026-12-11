@@ -12,7 +12,7 @@ and its clients against them ([openapi.md](../../engineering/openapi.md)).
 
 | File | Contents |
 | --- | --- |
-| `frames.proto` | `Frame { req | res | event }`, `Request` (id, method, idem, params oneof), `Response` (id, ok, error, result oneof), `Event` (pushed), `ErrorInfo` |
+| `frames.proto` | `Frame { req | res | event }`, `Request` (id, method, params oneof), `Response` (id, ok, error, result oneof), `Event` (pushed), `ErrorInfo` |
 | One file per feature | Request, result and push bodies: `projects`, `chat`, `threads`, `inbox`, `logins` (sign-ins, models, credentials, leases), `machines`, `desktops`, `runs`, `schedules`, `settings` (with agents), `coordinator`, `files`, `git` (each with the records only it uses, such as `Schedule` or `Login`). Subscribing and the plain results are in `frames.proto` |
 | `common.proto` | Records several features share: `Needs`, `Project`, `Thread`, `Run`, `Machine`, `Approval`, `Agent`, `Usage`, capability commands |
 | `events.proto` | `StreamEvent` and its body oneof: the one shape every surface folds |
@@ -185,5 +185,5 @@ sequenceDiagram
 ```
 
 - Both are model-checked in [`formal/Delivery.tla` and `formal/Subscribe.tla`](../../engineering/formal/README.md).
-- `Request.idem` exists on the wire for idempotent side effects but the broker does not yet read it
-  ([gaps.md](../../engineering/gaps.md)). Retried app requests can repeat a side effect.
+- Requests carry no idempotency key (`Request.idem` was removed in contract v1.67: nothing read it). A retried app
+  request can repeat a side effect, so the iPhone's Outbox looks for its message in the chat before it sends again.

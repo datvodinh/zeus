@@ -27,7 +27,7 @@ repo root. The iPhone app was built first, and the web app now copies the Mac ap
 | [The web app's navigation](#the-web-apps-navigation-2026-12-06) | What of the web navigation project is still open: VS Code on a worker, what a worker says of itself, connections | [web-navigation](../projects/web-navigation/README.md) |
 | [The web app as the Mac's window](#the-web-app-as-the-macs-window-2026-12-07) | Where the web's copy of the Mac window differs | [web-catches-up](../projects/web-catches-up/README.md) |
 | [Memory and project files](#memory-and-project-files) | The memory folder, document thumbnails, search across every project | [git-source-of-truth](../projects/git-source-of-truth/README.md), [web-catches-up](../projects/web-catches-up/README.md), [contract-leftovers](../projects/contract-leftovers/README.md) |
-| [Protocol and clients](#protocol-and-clients) | Wire fields nothing reads, the desktop's broker, appearance | [contract-leftovers](../projects/contract-leftovers/README.md), [apple-apps-finish](../projects/apple-apps-finish/README.md), [harness-adapters](../projects/harness-adapters/README.md), [web-catches-up](../projects/web-catches-up/README.md) |
+| [Protocol and clients](#protocol-and-clients) | The desktop's broker, appearance, sign-in rows | [apple-apps-finish](../projects/apple-apps-finish/README.md), [harness-adapters](../projects/harness-adapters/README.md), [web-catches-up](../projects/web-catches-up/README.md) |
 | [The Mac app](#the-mac-app-mac-spec-v11-designed-2026-11-28) | What of the Mac design is built differently or not reviewed | [apple-apps-finish](../projects/apple-apps-finish/README.md) |
 
 
@@ -159,7 +159,7 @@ interaction contract still says what is built: each row's step changes its contr
 
 | Gap | Design | Built | Where |
 | --- | --- | --- | --- |
-| Live thread cards | Cards show the checklist step ("2 of 5") from `Thread.plan_now` and `plan_total`, and a live thumbnail from `Thread.desktop` | Broker built: `plan_now` and `plan_total` on `Thread`, sent with `thread.state` on the chat stream when they change. The iPhone and Mac apps draw the step count (thread posts and tags in the chat, the thread's header capsule); the web app draws it on thread rows, cards and peeks. `Thread.desktop` is not on the wire, so no card shows a live thumbnail | `apps/apple` `Feed/FeedRow.swift`, `apps/pwa/app` |
+| Live thread cards | Cards show the checklist step ("2 of 5") from `Thread.plan_now` and `plan_total`, and a live thumbnail from `Thread.desktop` | Broker built: `plan_now` and `plan_total` on `Thread`, sent with `thread.state` on the chat stream when they change. The iPhone and Mac apps draw the step count (thread posts and tags in the chat, the thread's header capsule); the web app draws it on thread rows, cards and peeks. `Thread.desktop` is not on the wire, so no card shows a live thumbnail; it waits for [remote-desktop](../projects/remote-desktop/README.md) | `apps/apple` `Feed/FeedRow.swift`, `apps/pwa/app` |
 | Steps list | `step` events merged from `cu_step` and `tool_call`, with label, why and a screenshot per computer step; `thread.steps`; `ScreenInfo.step_label` | Daemon and broker built ([agents/threads.md](../product/agents/threads.md#steps)): steps with label, why and screenshot, `thread.steps`, `GET /v1/threads/{id}/steps/{index}`, the caption on `ScreenInfo`. The iPhone thread sheet draws one step row per tool call from the feed; it does not read `thread.steps` yet, so tapping a step opens what the call showed rather than the screen as it was (Look back, with the Live capsule) | apps |
 
 ## Agents on their own, questions only (contract 16, 2026-11-27; broker built)
@@ -244,15 +244,11 @@ The web app draws the Mac app's window at 700 px and wider ([apps.md](../product
 | Gap | Design | Built |
 | --- | --- | --- |
 | Appearance beyond the iPhone and web checks | Dark and light on every surface, checked in pictures; the accent everywhere at once (design system 57, mac-spec v1.2) | iPhone and web are tested in both modes ([colors](../product/design/design_system/02_colors_and_typography.md#color-system)). The Mac app compiles with the same colors but has no pictures in light yet (`mac_pictures.py` takes dark only). Widgets read the accent when their timeline next reloads, not at the moment it is changed |
-| Idempotency keys | Requests with side effects carry `idem` | The broker never reads `Request.idem` |
-| `Subscribe.detail` | `full` or `summary` | Not read; every subscription gets full detail |
 | The desktop's broker | The Windows and Linux desktop app connects to the broker you choose, signs in and runs passkeys there | Built (2026-12-11): the Server page, `broker.json` and Use Another Broker ([apps.md](../product/apps.md#the-desktop-app)), tested with cargo on macOS only. Signing in, the session cookie and passkeys in WebView2 and WebKitGTK 4.1 are not checked on Windows or Linux yet, and no installer with it is released |
 | Daemon spool | The package doc says events are buffered on disk | In memory (the type's comment is right: a daemon restart ends the harness anyway) |
 | SuperGrok login for OpenCode | Subscription login | A Grok subscription signs in through the Grok Build harness (`worker/daemon/logins/device.go`); OpenCode's Grok models still use the xAI key |
 | Coordinator host sign-in rows | Device sign-in for coordinator hosts | Only OpenCode's ChatGPT sign-in for the coordinator |
 | Apple apps: VoiceOver labels | Every image that carries meaning has a spoken label, decorative ones are hidden, and every tappable view says it is a button | Not checked: SwiftLint's `accessibility_label_for_image` and `accessibility_trait_for_button` are off, with 109 findings waiting for labels chosen by hand (`apps/apple/.swiftlint.yml`) |
-| iPhone design system: ETAs | Running covers and the plan show when work lands ("2 running · 10:11"), with ETAs per step | The broker has no estimate; covers show the running count and the time column shows only when each step was done |
-| iPhone design system: machine frame | Machine tiles show the last frame | Machines carry no last frame; idle tiles show the name's mark and "Idle · 2h" |
 
 ## The Mac app (mac-spec v1.1, designed 2026-11-28)
 

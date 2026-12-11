@@ -1,10 +1,12 @@
 # Contract leftovers
 
-> Status, 2026-12-10: Planned. Spec, prototypes and plan approved by the owner (G.1 to G.3); every question answered;
-> ready to build; spikes S1 and S2 before P4. Nothing built.
+> Status, 2026-12-11: In execution. P1 built (not released), as contract v1.67: `Request.idem`, `Subscribe.detail`,
+> the failover switches and "Ask each time" are gone from the wire, the apps and the `credentials` table; the Apple
+> Outbox checks its echo before a retry; `Thread.desktop` is marked as waiting for remote-desktop. P2 to P5 not
+> started; spikes S1 and S2 before P4.
 > Scope: proto, broker, project side, daemon, client core, web and Apple apps; five contract changes, one pull request
-> each (v1.61 to v1.65 if they land in order); migrations: one drops `credentials.ask_each_time`, one adds
-> `deleted_projects`.
+> each, each taking the next free contract number (P1 took v1.67); migrations: `00048` drops
+> `credentials.ask_each_time`, one adds `deleted_projects`.
 > Plan: [plan.md](plan.md). State: [coding](coding-checklist.md), [tests](test-checklist.md),
 > [deployment](deployment-checklist.md).
 
@@ -287,6 +289,22 @@ Removed. Neither the design system nor the contract draws them any longer, so th
 ### H12: PDF and video thumbnails
 
 Not built in this project. They stay designed and stay a gap.
+
+## Changed in the build
+
+- P1, 2026-12-11: The contract entry is v1.67, not v1.61: guided-onboarding took v1.61 to v1.64 and
+  security-hardening v1.65 and v1.66 first; the later phases take the next free number too. The migration is
+  `00048_drop_ask_each_time.sql`, not `00046`. `mise run //apps/apple:gen` had not run since security-hardening, so
+  the committed Swift wire types also gain its `Machine.fingerprint`, `Approval.fingerprint` and the reserved
+  `RunAssigned.task_token`. Removing `ask_each_time` also took what read it besides the switch: "Asks every use" and
+  the lock on Apple's credential rows, and "N ask every use" under Credentials on the phone's Machines (web and
+  iPhone). The Outbox also counts a message as sent when every try failed but the chat shows it, so the bubble does
+  not say Not sent; `-state unanswered` (a chat send reaches the broker and its answer is lost) lets `MessagesTests`
+  drive that. Onboarding's `GitHubConnect.tsx` stops sending `askEachTime` now; P5 still removes its token sheet.
+  `docs/product/infrastructure/secrets.md` changes too (it said the apps still show the switch), and gaps.md's
+  "Protocol and clients" row no longer names this project. `TestSettingsDefaults` is the renamed
+  `TestSettingsOfANewWorkspaceAreTheDefaults`; the credential test is `TestCredentialsHaveNoAskEachTime` in
+  `credentials_integration_test.go`.
 
 ## Questions
 

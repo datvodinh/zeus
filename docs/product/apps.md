@@ -367,7 +367,7 @@ latest message (`project.list {archived: true}` lists the archived ones), and th
   the two limits (threads at once, API key spend a day), then "Signed in on": each agent with the workers whose row
   says `yes` ("No worker says it is signed in" when none does).
 - **Agents** (Machines > Agents, `features/settings/agents/`): the coordinator's hosts in order (drag or the arrow
-  keys reorder, a row opens its sheet, Add Host) with the two failover switches, then a row per agent and Add Agent.
+  keys reorder, a row opens its sheet, Add Host), then a row per agent and Add Agent. Failover has no switches: it follows the host order and comes back after the reset.
   A coordinator host has Agent and Model only; a host the broker flags `noLogin` reads "No worker is signed in to
   \<agent\>". An agent's row opens its page at `/machines/agents/<id>`: model, where it is signed in, the computers it
   runs on, threads at once, its meters and the three "Without asking" switches (allow rules that matter when Settings > Approvals asks for more than the short list). It is the Agents tab of Machines,

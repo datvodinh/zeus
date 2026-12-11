@@ -4,18 +4,26 @@ One test run per item. Authoritative for test state. Rows and commands are in [p
 
 ## P1
 
-- [ ] T.1 P1.1, unit: old fields from an old app are taken and dropped. `TestOldFieldsAreDropped` in
-      `shared/common/wire`, `mise run //shared:test`. Result:
-- [ ] T.2 P1.3, unit: settings without the switches; an old saved row reads. `TestSettingsDefaults` in `project/side`,
-      `mise run //project:test`. Result:
-- [ ] T.3 P1.2, integration: credentials without `ask_each_time`, the migration. `credentials_integration_test.go`,
-      `mise run //broker:integration`. Result:
-- [ ] T.4 P1.3, e2e:go: failover and return need no setting. `TestHostFailoverNeedsNoSwitch` in `e2e/go/chat`,
-      `cd e2e/go && go test -count=1 ./chat -run TestHostFailoverNeedsNoSwitch`. Result:
-- [ ] T.5 P1.4, unit and e2e:web: no switches, no "Ask each time". `mise run //apps/pwa:test`,
-      `pnpm --filter e2e-web e2e credentials.spec.ts`. Result:
+- [x] T.1 P1.1, unit: old fields from an old app are taken and dropped. `TestOldFieldsAreDropped` in
+      `shared/common/wire`, `mise run //shared:test`. Result: 2026-12-11, pass (`mise run //shared:check`, exit 0);
+      it failed before `mise run gen` on the kept `idem`.
+- [x] T.2 P1.3, unit: settings without the switches; an old saved row reads. `TestSettingsDefaults` in `project/side`,
+      `mise run //project:test`. Result: 2026-12-11, pass (`mise run //project:check`, exit 0).
+- [x] T.3 P1.2, integration: credentials without `ask_each_time`, the migration. `credentials_integration_test.go`,
+      `mise run //broker:integration`. Result: 2026-12-11, pass (`TestCredentialsHaveNoAskEachTime`; `mise run
+      integration`, every Go module, exit 0).
+- [x] T.4 P1.3, e2e:go: failover and return need no setting. `TestHostFailoverNeedsNoSwitch` in `e2e/go/chat`,
+      `cd e2e/go && go test -count=1 ./chat -run TestHostFailoverNeedsNoSwitch`. Result: 2026-12-11, pass (14.7 s),
+      with `TestCoordinatorHostFailover` and `TestCoordinatorFailsOverToCodex` in `./threads` and `./connections`.
+      `./chat`'s `TestPairingDenyAndRevoke` fails on the install script, at `5e30bc34` too: not this phase.
+- [x] T.5 P1.4, unit and e2e:web: no switches, no "Ask each time". `mise run //apps/pwa:test`,
+      `pnpm --filter e2e-web e2e credentials.spec.ts`. Result: 2026-12-11, pass: `mise run //apps/pwa:check` (1860 app,
+      112 client, 237 ui tests); `CI=1` e2e:web `credentials.spec.ts agents.spec.ts`, 9 passed, after building the
+      wasm core and the client.
 - [ ] T.6 P1.5, e2e:apple: the Outbox does not send twice. `gh workflow run apple.yml -f only=AppUITests/MessagesTests`.
-      Result:
+      Result: parked, no Xcode on this machine. `testAMessageWhoseAnswerIsLostIsSentOnce` is written (`-state
+      unanswered`); ClientKit and the App's sources type-check with `swiftc` for macOS and `swift format lint` passes.
+      Waits for a dispatch of `apple.yml` by hand.
 
 ## P2
 
