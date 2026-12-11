@@ -330,6 +330,26 @@ one with `broker -data … -db … -public-url … workspace add "Name"` (it pri
 (`BROKER_WORKSPACES=0`) keeps a broker to its first workspace. Such a workspace uses the broker's GitHub App only
 for repositories its owner's own GitHub connection can push to.
 
+`broker … workspace list` prints each workspace's id, name, state and when it was made. `broker … workspace remove
+<id> -yes` removes one beside the first, for good, while the broker runs (`docker compose exec broker broker
+workspace remove <id> -yes` in [the stack](#the-stack)). Back up the database and the data folder first: nothing
+brings a removed workspace back but that backup. In order, and logged to the command's output, it:
+
+1. deletes the workspace's people and its setup link, so nobody signs in to it again (their sessions end at once);
+2. waits, up to `-wait` (a minute), until the running broker closed the workspace: the broker looks every two seconds,
+   closes its app and computer sockets ("the workspace was removed") and lets go of a lock removal takes. Its
+   computers are cut off from then on: they name a CA the broker no longer has. The records of projects on them stay
+   on them;
+3. drops its schema (`ws_…`), deletes its blobs and backups in the bucket with [S3](#s3), then its data folder
+   (blobs, backups, CA, keys), and its row last.
+
+It refuses the first workspace, an unknown id, and a call without `-yes`. A removal that stops part way prints
+what it did, and the same command finishes it; until then the broker logs `a workspace removal did not finish` at
+start and does not open it, and `workspace list` shows it as `removal not finished`. With [OpenBao](#openbao) its
+keys `broker-<id>` and `ca-<id>` stay, because the broker's token may not delete a key: the command prints them as
+left. They seal nothing any more; delete them with a token that may (`bao write transit/keys/<key>/config
+deletion_allowed=true`, then `bao delete transit/keys/<key>`).
+
 The sealed backup of each project, when an owner turned backups on, is a blob in the blob store (`backup-<project>`):
 in `<data>/blobs/objects/` on disk, or in the bucket with [S3](#s3). It is sealed twice: by the owner's recovery
 phrase, which only that owner has, and by the blob key like every blob. Keep it with the blobs, because it is what a

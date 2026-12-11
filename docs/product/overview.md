@@ -73,7 +73,8 @@ workspace has one owner today.
   (`<public-url>/#setup=<token>`) becomes its owner.
 - The operator makes another with `broker workspace add [name]`, which prints a one-time setup link; whoever opens
   it becomes that workspace's owner. `-workspaces=false` (`BROKER_WORKSPACES=0`) keeps a broker to its first
-  workspace. There is no open sign-up.
+  workspace. There is no open sign-up. `broker workspace remove <id> -yes` removes one beside the first, with
+  everything in it.
 - After a workspace is claimed, sign-in only accepts its existing user (an email code is sent only to a known
   address). One person belongs to one workspace.
 

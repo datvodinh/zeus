@@ -115,9 +115,12 @@ One test run per item. Authoritative for test state. The behaviors and commands 
 
 ## P7
 
-- [ ] T7.1 e2e:go: a workspace is removed. `TestAWorkspaceIsRemoved`. Result:
-- [ ] T7.2 unit: remove refuses. `TestRemoveRefuses`. Result:
-- [ ] T7.3 integration: removing one workspace leaves the others. `TestRemovingOneWorkspaceLeavesTheOthers`. Result:
+- [x] T7.1 e2e:go: a workspace is removed. `TestAWorkspaceIsRemoved`. Result: 2026-12-11 pass (`go test ./auth`,
+      15 s, in `mise env`); the computer is told "the workspace was removed" and its next dial fails on the CA.
+- [x] T7.2 unit: remove refuses. `TestRemoveRefuses`. Result: 2026-12-11 pass (`mise run //broker:test`).
+- [x] T7.3 integration: removing one workspace leaves the others. `TestRemovingOneWorkspaceLeavesTheOthers`. Result:
+      2026-12-11 pass (`mise run //broker:integration`), with `TestARemovalThatStopsSaysWhatIsLeftAndFinishesWhenRunAgain`
+      and the property test (100 cases).
 
 ## P8
 

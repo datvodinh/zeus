@@ -107,8 +107,12 @@ Pull request:
 
 Pull request:
 
-- [ ] P7.1 `broker workspace remove` with `-yes`. Tests: T7.1, T7.2, T7.3.
-- [ ] P7.2 Docs: `run-a-broker.md`, `gaps.md`.
+- [x] P7.1 `broker workspace remove` with `-yes`. Tests: T7.1, T7.2, T7.3. 2026-12-11: `workspaces.Remove`
+      (`remove.go`): people first, then waits on an advisory lock the running broker lets go once its 2 s sweep
+      closed the workspace (`closing.go`, `Server.Shut`, `App.CloseAll`), then schema, bucket prefix
+      (`blob.DropS3`), folder, row. No migration; OpenBao keys stay and are printed; `workspace list` is new
+      (README, Changed in the build). Property test `TestRemovingAWorkspaceLeavesEveryOtherWhole` (Postgres).
+- [x] P7.2 Docs: `run-a-broker.md`, `gaps.md`. 2026-12-11: also `broker.md`, `storage.md`, `overview.md`.
 
 ## P8: the broker holds no project
 

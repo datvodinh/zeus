@@ -217,6 +217,19 @@ The aside written down for a removed computer is cleared, since it never says he
   workspace. It closes the workspace's server, revokes its computers (their records stay on them, the owner's),
   drops its Postgres schema and deletes its data folder (blobs, backups, CA, vault key), and writes it to the
   broker's log. Confidence 70%: nothing in the product asks for a screen; an operator removes a workspace.
+
+  Changed in the build (2026-12-11, P7):
+
+  - No migration marks a removal: a workspace beside the first with no people and no setup link is being removed,
+    since nothing else makes one. A migration would change every daemon's records schema (H14) for a broker table.
+  - The command runs beside the running broker, so it cannot close the server itself. It deletes the people first,
+    the broker looks every two seconds and closes what is being removed, and a Postgres advisory lock the broker
+    holds on each open workspace tells the command when (`-wait`, a minute). Only then is anything dropped.
+  - The broker's token may not delete an OpenBao key (deploy/openbao/bootstrap.sh), so `broker-<id>` and `ca-<id>`
+    stay; the command prints them as left. With S3 the workspace's prefix in the bucket is deleted too.
+  - `broker workspace list` is new: `add` prints only the link, and removal needs the id.
+  - The running broker logs `workspace removed`; the command prints each step it did. A removal that stopped part
+    way is finished by the same command, and the broker logs it at start until then.
 - Open on demand, after the broker holds no project (P8): a workspace opens when an app or a computer first reaches
   it, stays open while either is connected, and closes 10 minutes after the last leaves. Before P8 it cannot, because
   the broker's own project side runs schedules and timers for the projects it holds.
