@@ -2,16 +2,6 @@ import ClientKit
 import CoreFFI
 import SwiftUI
 
-/// A pull request, or a thread's work before it is one. `stream` is the chat or thread it was opened from, which says
-/// when it changes.
-enum ChangeTarget: Hashable, Codable {
-    case pull(project: String, repo: String, number: Int32, stream: String)
-    case work(thread: String)
-
-    var isPull: Bool { if case .pull = self { true } else { false } }
-    var title: String { isPull ? "Pull Request" : "Changes" }
-}
-
 /// What a change's pages show, kept while they are open so the diff opens with what the page before it read.
 @MainActor
 @Observable

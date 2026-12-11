@@ -4,64 +4,6 @@ import DesignSystem
 import Observation
 import SwiftUI
 
-/// A place in the app. Sidebar sections on the Mac and iPad; pushed screens everywhere.
-enum Route: Hashable, Codable {
-    case chat(String)
-    case threads(String)
-    case schedules(String)
-    case allSchedules
-    case schedule(String, String)
-    case scheduleRun(String, String, String)
-    case library(String?)
-    case thread(String)
-    case change(ChangeTarget)
-    case changedFile(ChangeTarget, String)
-    case overview(String)
-    case files(String, String)
-    case newThread(String)
-    case inbox
-    case inboxItem(String)
-    case approval(String)
-    case machines
-    case machine(String)
-    case machineDetails(String)
-    case machineThreads(String)
-    case desktops(String)
-    case desktop(String)
-    case control(String)
-    case agents
-    case agent(String)
-    case harness(String)
-    case credentials
-    case credential(String)
-    case settings
-    case search
-}
-
-extension Route {
-    /// iPhone: chat, Overview, thread and control pages own the whole screen, as on the boards; the tab bar hides
-    /// while one is anywhere in the tab's stack, so a page pushed over one keeps it hidden.
-    var ownsScreen: Bool {
-        switch self {
-        case .chat, .thread, .change, .changedFile, .overview, .newThread, .control, .approval, .inboxItem: true
-        default: false
-        }
-    }
-
-    /// The control page, where you drive a remote screen.
-    var drivesScreen: Bool {
-        switch self {
-        case .control: true
-        default: false
-        }
-    }
-}
-
-/// iPhone: four tabs, one per kind of thing.
-enum PhoneTab: Hashable {
-    case projects, inbox, schedules, machines
-}
-
 extension EnvironmentValues {
     /// iPhone: the tab whose stack a screen is in.
     @Entry var phoneTab: PhoneTab?
@@ -124,6 +66,19 @@ final class Nav {
     /// Mac: counts presses of the toolbar's plus while the pane shows the Overview, which acts on its open tab.
     var overviewPlus = 0
 
+    /// The tab and its stacks as one value, so the rules in `Stacks` move them. Writes only what changed, and views
+    /// read the stored stacks, so a view watching one stack is not redrawn when another moves.
+    private var stacks: Stacks {
+        get { Stacks(tab: tab, projects: projectsPath, inbox: inboxPath, schedules: schedulesPath, machines: machinesPath) }
+        set {
+            if tab != newValue.tab { tab = newValue.tab }
+            if projectsPath != newValue.projects { projectsPath = newValue.projects }
+            if inboxPath != newValue.inbox { inboxPath = newValue.inbox }
+            if schedulesPath != newValue.schedules { schedulesPath = newValue.schedules }
+            if machinesPath != newValue.machines { machinesPath = newValue.machines }
+        }
+    }
+
     private static let onMac: Bool = {
         #if os(macOS)
             true
@@ -135,47 +90,32 @@ final class Nav {
     func select(_ r: Route) {
         if compact {
             switch r {
-            case .inbox:
-                tab = .inbox
-                inboxPath = []
-            case .inboxItem:
-                tab = .inbox
-                inboxPath = [r]
+            case .inbox: stacks.select(.inbox)
+            case .inboxItem: stacks.select(.inbox, [r])
             case .approval(let id): approval = id
             case .library(let p):
                 if let p {
                     openOverview(p, .files)
                 } else {
-                    tab = .projects
-                    projectsPath = []
+                    stacks.select(.projects)
                 }
             case .threads(let p): openOverview(p, .threads)
             case .search where desk: searching = true
             case .search:
-                tab = .projects
-                projectsPath = []
+                stacks.select(.projects)
                 searching = true
             case .chat(let p) where desk:
                 tab = .projects
                 if lastProject != p { projectsPath = [] }
                 lastProject = p
             case .settings: account = true
-            case .machines:
-                tab = .machines
-                machinesPath = []
-            case .agents, .credentials, .machine, .agent, .harness, .credential:
-                tab = .machines
-                machinesPath = [r]
-            case .schedules:
-                tab = .schedules
-                schedulesPath = []
-            case .allSchedules, .schedule, .scheduleRun:
-                tab = .schedules
-                schedulesPath = [r]
+            case .machines: stacks.select(.machines)
+            case .agents, .credentials, .machine, .agent, .harness, .credential: stacks.select(.machines, [r])
+            case .schedules: stacks.select(.schedules)
+            case .allSchedules, .schedule, .scheduleRun: stacks.select(.schedules, [r])
             case .thread(let id): openThread(id)
             default:
-                tab = .projects
-                projectsPath = [r]
+                stacks.select(.projects, [r])
                 pane = desk
             }
             return
@@ -220,12 +160,7 @@ final class Nav {
         if account { account = false }
         if r != .thread(zoomThread ?? "") { zoomThread = nil }
         if desk, tab == .projects { pane = true }
-        switch tab {
-        case .projects: projectsPath.append(r)
-        case .inbox: inboxPath.append(r)
-        case .schedules: schedulesPath.append(r)
-        case .machines: machinesPath.append(r)
-        }
+        stacks.push(r)
     }
 
     /// iPhone: a thread is a pushed page on the tab you are on (design system 51). The page already on top stays.
@@ -249,18 +184,14 @@ final class Nav {
 
     /// iPhone: back to the project's chat when it is under the current page, else the chat pushed fresh.
     func returnToChat(_ project: String) {
-        if compact, let i = current.lastIndex(of: .chat(project)) {
-            current = Array(current.prefix(i + 1))
-        } else {
-            open(.chat(project))
-        }
+        if compact, stacks.returnTo(.chat(project)) { return }
+        open(.chat(project))
     }
 
     /// Back to a thread's page when it is under the current page, else the page pushed fresh.
     func returnToThread(_ id: String) {
-        if compact, let i = current.lastIndex(of: .thread(id)) {
-            current = Array(current.prefix(i + 1))
-        } else if !compact, let i = path.lastIndex(of: .thread(id)) {
+        if compact, stacks.returnTo(.thread(id)) { return }
+        if !compact, let i = path.lastIndex(of: .thread(id)) {
             path = Array(path.prefix(i + 1))
         } else {
             open(.thread(id))
@@ -269,11 +200,10 @@ final class Nav {
 
     /// iPhone: swaps the page on top of the current tab for another (a New thread page for its thread).
     func replaceTop(with r: Route) {
-        guard compact, !current.isEmpty else {
+        guard compact, stacks.replaceTop(with: r) else {
             open(r)
             return
         }
-        current[current.count - 1] = r
     }
 
     /// iPhone: whether this page is the one on top of the current tab.
@@ -291,27 +221,10 @@ final class Nav {
 
     /// iPhone: whether a tab's bar is hidden, read by every screen in its stack from this one state, so the bar comes
     /// back as the pop starts rather than after the page has gone.
-    func barHidden(_ t: PhoneTab) -> Bool { stack(t).contains(where: \.ownsScreen) }
+    func barHidden(_ t: PhoneTab) -> Bool { Stacks.barHidden(stack(t)) }
 
     /// iPhone: the current tab's stack.
-    var current: [Route] {
-        get {
-            switch tab {
-            case .projects: projectsPath
-            case .inbox: inboxPath
-            case .schedules: schedulesPath
-            case .machines: machinesPath
-            }
-        }
-        set {
-            switch tab {
-            case .projects: projectsPath = newValue
-            case .inbox: inboxPath = newValue
-            case .schedules: schedulesPath = newValue
-            case .machines: machinesPath = newValue
-            }
-        }
-    }
+    var current: [Route] { stack(tab) }
 
     /// Mac: the pane on a project's Overview, beside that project's chat.
     func showPane(_ project: String) {
@@ -362,12 +275,7 @@ final class Nav {
 
     func back() {
         if compact {
-            switch tab {
-            case .projects: _ = projectsPath.popLast()
-            case .inbox: _ = inboxPath.popLast()
-            case .schedules: _ = schedulesPath.popLast()
-            case .machines: _ = machinesPath.popLast()
-            }
+            stacks.back()
         } else {
             _ = path.popLast()
         }

@@ -5,12 +5,6 @@ import DesignSystem
 import SwiftUI
 import UniformTypeIdentifiers
 
-enum OverviewTab: String, CaseIterable {
-    case threads = "Threads"
-    case files = "Files"
-    case schedules = "Schedules"
-}
-
 /// iPhone: a project's Overview (design system 43), a full page pushed from the chat's threads button. The system
 /// segmented control stays pinned under the nav row: Threads, Files and Schedules, each keeping its scroll position.
 /// The plus follows the tab: New thread, Add file, New schedule.

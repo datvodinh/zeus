@@ -5,6 +5,7 @@ included:
   - App/Sources
   - Widgets/Sources
   - Shared/Sources
+  - Shared/Tests
   - ../../e2e/apple/Tests
 excluded:
   - Shared/Sources/CoreFFI/gen

@@ -5,7 +5,7 @@
 set -eu
 cd "$(dirname "$0")"
 files() {
-  git ls-files -- 'App/Sources/*.swift' 'Widgets/Sources/*.swift' 'Shared/Sources/*.swift' '../../e2e/apple/Tests/*.swift' |
+  git ls-files -- 'App/Sources/*.swift' 'Widgets/Sources/*.swift' 'Shared/Sources/*.swift' 'Shared/Tests/*.swift' '../../e2e/apple/Tests/*.swift' |
     grep -v -e '/gen/' -e '\.gen\.swift$'
 }
 if [ "${1:-}" = format ]; then
