@@ -42,9 +42,7 @@ fn subscribe() -> pb::Frame {
                     stream: "chat:p1".to_owned(),
                     since_seq: 42,
                 }],
-                ..Default::default()
             })),
-            ..Default::default()
         })),
     }
 }

@@ -1,5 +1,5 @@
 // Wire frames on the WebSocket (protojson). One socket per machine, app or coordinator.
-// Three frame types: req / res / event. Requests carry idempotency keys for side effects.
+// Three frame types: req / res / event.
 syntax = "proto3";
 
 package protocol.v1;
@@ -34,10 +34,12 @@ message Frame {
 message Request {
   // Sign-ins the broker ran or handed on (removed 2026-12-06: a sign-in is made on its worker and stays there).
   reserved 67, 89, 117, 118, 119, 120, 121, 152;
+  // 3: an idempotency key nothing read (removed in v1.67).
+  reserved 3;
+  reserved "idem";
   string id = 1;
   // Method name, e.g. chat.send. Mirrors the params case.
   string method = 2;
-  string idem = 3;
   oneof params {
     // app
     Subscribe subscribe = 10;
@@ -263,8 +265,9 @@ message StreamCursor {
 // Subscribe replays each stream to its head, then streams live.
 message Subscribe {
   repeated StreamCursor streams = 1;
-  // full | summary
-  string detail = 2;
+  // 2: full or summary, which nothing read (removed in v1.67).
+  reserved 2;
+  reserved "detail";
 }
 
 // Unsubscribe stops streams.

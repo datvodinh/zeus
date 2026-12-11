@@ -78,7 +78,6 @@ type Credential struct {
 	Machines    []string
 	Agents      []string
 	LeaseS      int32
-	AskEachTime bool
 	Hint        string
 	Description string
 	Hosts       []string

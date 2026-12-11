@@ -55,7 +55,7 @@ func (q *Queries) DeleteCredential(ctx context.Context, arg DeleteCredentialPara
 }
 
 const getCredentialScope = `-- name: GetCredentialScope :one
-SELECT kind, name, provider, machines, agents, lease_s, ask_each_time FROM credentials WHERE kind = $1 AND name = $2
+SELECT kind, name, provider, machines, agents, lease_s FROM credentials WHERE kind = $1 AND name = $2
 `
 
 type GetCredentialScopeParams struct {
@@ -64,13 +64,12 @@ type GetCredentialScopeParams struct {
 }
 
 type GetCredentialScopeRow struct {
-	Kind        string
-	Name        string
-	Provider    string
-	Machines    []string
-	Agents      []string
-	LeaseS      int32
-	AskEachTime bool
+	Kind     string
+	Name     string
+	Provider string
+	Machines []string
+	Agents   []string
+	LeaseS   int32
 }
 
 func (q *Queries) GetCredentialScope(ctx context.Context, arg GetCredentialScopeParams) (GetCredentialScopeRow, error) {
@@ -83,13 +82,12 @@ func (q *Queries) GetCredentialScope(ctx context.Context, arg GetCredentialScope
 		&i.Machines,
 		&i.Agents,
 		&i.LeaseS,
-		&i.AskEachTime,
 	)
 	return i, err
 }
 
 const getCredentialSealed = `-- name: GetCredentialSealed :one
-SELECT kind, name, provider, value_sealed, expires_at, updated_at, machines, agents, lease_s, ask_each_time, hint, description, hosts, plain, sealed_as FROM credentials WHERE kind = $1 AND name = $2
+SELECT kind, name, provider, value_sealed, expires_at, updated_at, machines, agents, lease_s, hint, description, hosts, plain, sealed_as FROM credentials WHERE kind = $1 AND name = $2
 `
 
 type GetCredentialSealedParams struct {
@@ -110,7 +108,6 @@ func (q *Queries) GetCredentialSealed(ctx context.Context, arg GetCredentialSeal
 		&i.Machines,
 		&i.Agents,
 		&i.LeaseS,
-		&i.AskEachTime,
 		&i.Hint,
 		&i.Description,
 		&i.Hosts,
@@ -192,7 +189,7 @@ func (q *Queries) ListAllCredentialValuesSealed(ctx context.Context) ([]ListAllC
 }
 
 const listCredentialInfo = `-- name: ListCredentialInfo :many
-SELECT kind, name, provider, expires_at, updated_at, machines, agents, lease_s, ask_each_time, hint, description, hosts, plain
+SELECT kind, name, provider, expires_at, updated_at, machines, agents, lease_s, hint, description, hosts, plain
 FROM credentials ORDER BY kind, name
 `
 
@@ -205,7 +202,6 @@ type ListCredentialInfoRow struct {
 	Machines    []string
 	Agents      []string
 	LeaseS      int32
-	AskEachTime bool
 	Hint        string
 	Description string
 	Hosts       []string
@@ -230,7 +226,6 @@ func (q *Queries) ListCredentialInfo(ctx context.Context) ([]ListCredentialInfoR
 			&i.Machines,
 			&i.Agents,
 			&i.LeaseS,
-			&i.AskEachTime,
 			&i.Hint,
 			&i.Description,
 			&i.Hosts,
@@ -454,20 +449,19 @@ func (q *Queries) ListLiveLeases(ctx context.Context) ([]ListLiveLeasesRow, erro
 }
 
 const listRunCredentials = `-- name: ListRunCredentials :many
-SELECT kind, name, provider, machines, agents, lease_s, ask_each_time, hosts, plain FROM credentials
+SELECT kind, name, provider, machines, agents, lease_s, hosts, plain FROM credentials
 WHERE kind IN ('connection', 'env_var', 'ssh_key', 'login', 'secret') ORDER BY name
 `
 
 type ListRunCredentialsRow struct {
-	Kind        string
-	Name        string
-	Provider    string
-	Machines    []string
-	Agents      []string
-	LeaseS      int32
-	AskEachTime bool
-	Hosts       []string
-	Plain       bool
+	Kind     string
+	Name     string
+	Provider string
+	Machines []string
+	Agents   []string
+	LeaseS   int32
+	Hosts    []string
+	Plain    bool
 }
 
 func (q *Queries) ListRunCredentials(ctx context.Context) ([]ListRunCredentialsRow, error) {
@@ -486,7 +480,6 @@ func (q *Queries) ListRunCredentials(ctx context.Context) ([]ListRunCredentialsR
 			&i.Machines,
 			&i.Agents,
 			&i.LeaseS,
-			&i.AskEachTime,
 			&i.Hosts,
 			&i.Plain,
 		); err != nil {
@@ -624,18 +617,17 @@ func (q *Queries) SetCredentialHosts(ctx context.Context, arg SetCredentialHosts
 }
 
 const setCredentialScope = `-- name: SetCredentialScope :exec
-UPDATE credentials SET machines = $3, agents = $4, lease_s = $5, ask_each_time = $6, hint = CASE WHEN $7::text = '' THEN hint ELSE $7::text END
+UPDATE credentials SET machines = $3, agents = $4, lease_s = $5, hint = CASE WHEN $6::text = '' THEN hint ELSE $6::text END
 WHERE kind = $1 AND name = $2
 `
 
 type SetCredentialScopeParams struct {
-	Kind        string
-	Name        string
-	Machines    []string
-	Agents      []string
-	LeaseS      int32
-	AskEachTime bool
-	Hint        string
+	Kind     string
+	Name     string
+	Machines []string
+	Agents   []string
+	LeaseS   int32
+	Hint     string
 }
 
 func (q *Queries) SetCredentialScope(ctx context.Context, arg SetCredentialScopeParams) error {
@@ -645,7 +637,6 @@ func (q *Queries) SetCredentialScope(ctx context.Context, arg SetCredentialScope
 		arg.Machines,
 		arg.Agents,
 		arg.LeaseS,
-		arg.AskEachTime,
 		arg.Hint,
 	)
 	return err

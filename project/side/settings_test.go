@@ -7,9 +7,11 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"google.golang.org/protobuf/encoding/protojson"
 )
 
-func TestSettingsOfANewWorkspaceAreTheDefaults(t *testing.T) {
+func TestSettingsDefaults(t *testing.T) {
 	t.Parallel()
 	s, _ := unitSide(fakeDB{})
 	st := s.Settings(context.Background())
@@ -19,11 +21,20 @@ func TestSettingsOfANewWorkspaceAreTheDefaults(t *testing.T) {
 	if st.MaxParallelPerSubscription != 3 || st.DailySpendCapUsd != 20 || st.TimeZone != "UTC" || st.QuietHours != "22:00-07:00" {
 		t.Errorf("limits: %v", st)
 	}
-	if !st.SwitchOnLimit || !st.SwitchBackAfterReset || !st.ApprovalsOnPhone {
+	if !st.ApprovalsOnPhone {
 		t.Errorf("switches: %v", st)
 	}
 	if st.AgentMode != "auto" {
 		t.Errorf("mode: %q, want auto", st.AgentMode)
+	}
+	if b, _ := protojson.Marshal(st); strings.Contains(string(b), "switch") {
+		t.Errorf("the defaults still carry a failover switch: %s", b)
+	}
+	// A row saved before v1.67 still holds the switches; it reads, and they are gone.
+	old, _ := unitSide(fakeDB{setting: []byte(`{"timeZone":"Europe/Paris","switchOnLimit":false,"switchBackAfterReset":true}`)})
+	got := old.Settings(context.Background())
+	if got.TimeZone != "Europe/Paris" || got.AgentMode != "auto" || len(got.ProtoReflect().GetUnknown()) != 0 {
+		t.Errorf("an old row reads as %v", got)
 	}
 }
 

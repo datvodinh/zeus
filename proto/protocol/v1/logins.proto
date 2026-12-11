@@ -75,7 +75,9 @@ message CredentialSet {
   repeated string machines = 7;
   repeated string agents = 8;
   int32 lease_s = 9;
-  bool ask_each_time = 10;
+  // 10: "ask each time", which decided nothing (removed in v1.67).
+  reserved 10;
+  reserved "ask_each_time";
   // A connection: what outside system it connects to and what for, in your words. Agents read it to work out how to
   // connect; it is never a secret.
   string description = 11;
@@ -200,7 +202,9 @@ message CredentialInfo {
   repeated string machines = 7;
   repeated string agents = 8;
   int32 lease_s = 9;
-  bool ask_each_time = 10;
+  // 10: "ask each time", which decided nothing (removed in v1.67).
+  reserved 10;
+  reserved "ask_each_time";
   repeated LeaseInfo leases = 11;
   // Last characters of the value, for recognition (never the value).
   string hint = 12;

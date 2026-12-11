@@ -90,7 +90,7 @@ func (s *Service) Set(ctx context.Context, who auth.Identity, c *pb.CredentialSe
 		lease = 3600
 	}
 	if err := s.q.SetCredentialScope(ctx, store.SetCredentialScopeParams{
-		Kind: c.Kind, Name: name, Machines: text.NonNil(c.Machines), Agents: text.NonNil(c.Agents), LeaseS: lease, AskEachTime: c.AskEachTime, Hint: hint,
+		Kind: c.Kind, Name: name, Machines: text.NonNil(c.Machines), Agents: text.NonNil(c.Agents), LeaseS: lease, Hint: hint,
 	}); err != nil {
 		return err
 	}
@@ -111,7 +111,7 @@ func (s *Service) List(ctx context.Context) (*pb.Credentials, error) {
 	for _, r := range rows {
 		ci := &pb.CredentialInfo{
 			Kind: r.Kind, Name: r.Name, Provider: r.Provider, ExpiresMs: pgval.Ms(r.ExpiresAt), UpdatedMs: pgval.Ms(r.UpdatedAt),
-			Machines: r.Machines, Agents: r.Agents, LeaseS: r.LeaseS, AskEachTime: r.AskEachTime, Hint: r.Hint, Description: r.Description,
+			Machines: r.Machines, Agents: r.Agents, LeaseS: r.LeaseS, Hint: r.Hint, Description: r.Description,
 			Hosts: r.Hosts, Plain: r.Plain,
 		}
 		for _, k := range keys {

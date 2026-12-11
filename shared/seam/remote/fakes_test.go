@@ -68,7 +68,7 @@ func (c *control) LeaseSecrets(_ context.Context, d *computers.Machine, r store.
 }
 
 func (c *control) Scopes(context.Context) []store.ListRunCredentialsRow {
-	return []store.ListRunCredentialsRow{{Kind: "secret", Name: "db", Machines: []string{"m1"}, LeaseS: 60, AskEachTime: true}}
+	return []store.ListRunCredentialsRow{{Kind: "secret", Name: "db", Machines: []string{"m1"}, LeaseS: 60}}
 }
 
 func (c *control) Connections(context.Context) []*pb.CredentialInfo {

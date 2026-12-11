@@ -13,7 +13,6 @@ func (s *Side) Settings(ctx context.Context) *pb.Settings {
 	st := &pb.Settings{
 		CoordinatorHosts:           []*pb.CoordinatorHost{{Harness: "claude-code"}},
 		MaxParallelPerSubscription: 3, DailySpendCapUsd: 20, TimeZone: "UTC",
-		SwitchOnLimit: true, SwitchBackAfterReset: true,
 		ApprovalsOnPhone: true, QuietHours: "22:00-07:00", AgentMode: "auto",
 	}
 	if b, err := s.q.GetSetting(ctx, "workspace"); err == nil {

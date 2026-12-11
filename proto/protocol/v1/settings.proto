@@ -36,9 +36,10 @@ message Settings {
   double daily_spend_cap_usd = 3;
   string time_zone = 4;
   string default_worker_model = 5;
-  // Coordinator failover.
-  bool switch_on_limit = 6;
-  bool switch_back_after_reset = 7;
+  // 6 and 7: failover switches that decided nothing (removed in v1.67): the next host always takes over on a limit,
+  // and the first comes back after its reset.
+  reserved 6, 7;
+  reserved "switch_on_limit", "switch_back_after_reset";
   // Daily brief time "08:00" (empty = off) and topics (threads | approvals | usage | schedules).
   string brief_time = 8;
   repeated string brief_topics = 9;

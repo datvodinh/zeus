@@ -2393,11 +2393,6 @@ pub struct Settings {
     pub time_zone: ::prost::alloc::string::String,
     #[prost(string, tag="5")]
     pub default_worker_model: ::prost::alloc::string::String,
-    /// Coordinator failover.
-    #[prost(bool, tag="6")]
-    pub switch_on_limit: bool,
-    #[prost(bool, tag="7")]
-    pub switch_back_after_reset: bool,
     /// Daily brief time "08:00" (empty = off) and topics (threads | approvals | usage | schedules).
     #[prost(string, tag="8")]
     pub brief_time: ::prost::alloc::string::String,
@@ -2895,8 +2890,6 @@ pub struct CredentialSet {
     pub agents: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
     #[prost(int32, tag="9")]
     pub lease_s: i32,
-    #[prost(bool, tag="10")]
-    pub ask_each_time: bool,
     /// A connection: what outside system it connects to and what for, in your words. Agents read it to work out how to
     /// connect; it is never a secret.
     #[prost(string, tag="11")]
@@ -3057,8 +3050,6 @@ pub struct CredentialInfo {
     pub agents: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
     #[prost(int32, tag="9")]
     pub lease_s: i32,
-    #[prost(bool, tag="10")]
-    pub ask_each_time: bool,
     #[prost(message, repeated, tag="11")]
     pub leases: ::prost::alloc::vec::Vec<LeaseInfo>,
     /// Last characters of the value, for recognition (never the value).
@@ -3676,8 +3667,6 @@ pub struct Request {
     /// Method name, e.g. chat.send. Mirrors the params case.
     #[prost(string, tag="2")]
     pub method: ::prost::alloc::string::String,
-    #[prost(string, tag="3")]
-    pub idem: ::prost::alloc::string::String,
     #[prost(oneof="request::Params", tags="10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 170, 171, 172, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 84, 100, 101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111, 112, 113, 114, 115, 116, 130, 131, 132, 133, 140, 141, 142, 143, 144, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 68, 69, 80, 81, 82, 83, 150, 151, 153, 154, 155, 156, 157, 158, 159")]
     pub params: ::core::option::Option<request::Params>,
 }
@@ -4098,9 +4087,6 @@ pub struct StreamCursor {
 pub struct Subscribe {
     #[prost(message, repeated, tag="1")]
     pub streams: ::prost::alloc::vec::Vec<StreamCursor>,
-    /// full | summary
-    #[prost(string, tag="2")]
-    pub detail: ::prost::alloc::string::String,
 }
 /// Unsubscribe stops streams.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]

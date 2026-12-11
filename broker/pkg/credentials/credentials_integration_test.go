@@ -12,6 +12,7 @@ import (
 
 	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/jackc/pgx/v5/pgxpool"
+	"google.golang.org/protobuf/encoding/protojson"
 
 	"example.com/app/broker/pkg/auth"
 	"example.com/app/broker/pkg/lease"
@@ -109,13 +110,13 @@ func TestSetStoresASecretWithItsScopeAndNeverListsItsValue(t *testing.T) {
 	t.Parallel()
 	k := newKit(t)
 	exp := time.Now().Add(time.Hour).UnixMilli()
-	k.set(t, &pb.CredentialSet{Kind: "secret", Name: " stripe/api-key ", Value: " sk_live_0123456789abcd ", Provider: "stripe", Machines: []string{"mac"}, Agents: []string{"codex"}, ExpiresMs: exp, AskEachTime: true})
+	k.set(t, &pb.CredentialSet{Kind: "secret", Name: " stripe/api-key ", Value: " sk_live_0123456789abcd ", Provider: "stripe", Machines: []string{"mac"}, Agents: []string{"codex"}, ExpiresMs: exp})
 
 	c := k.one(t, "secret", "stripe/api-key")
 	if c == nil {
 		t.Fatal("the secret is not listed under its trimmed name")
 	}
-	if c.Hint != "abcd" || c.Provider != "stripe" || c.LeaseS != 3600 || !c.AskEachTime || c.ExpiresMs != exp {
+	if c.Hint != "abcd" || c.Provider != "stripe" || c.LeaseS != 3600 || c.ExpiresMs != exp {
 		t.Fatalf("listed = %v", c)
 	}
 	if !slices.Equal(c.Machines, []string{"mac"}) || !slices.Equal(c.Agents, []string{"codex"}) {
@@ -353,5 +354,24 @@ func TestScopesAreEverySecretARunCanHaveWithoutTheGitHubToken(t *testing.T) {
 	}
 	if !slices.Equal(names, []string{"a", "b"}) {
 		t.Fatalf("scopes = %v, want a and b", names)
+	}
+}
+
+// "Ask each time" decided nothing and is gone (v1.67): the column is dropped and a credential lists without it.
+func TestCredentialsHaveNoAskEachTime(t *testing.T) {
+	t.Parallel()
+	k := newKit(t)
+	var n int
+	if err := k.pool.QueryRow(t.Context(), `SELECT count(*) FROM information_schema.columns
+		WHERE table_name = 'credentials' AND column_name = 'ask_each_time'`).Scan(&n); err != nil || n != 0 {
+		t.Fatalf("ask_each_time columns = %d, %v", n, err)
+	}
+	k.set(t, &pb.CredentialSet{Kind: "secret", Name: "db", Value: "pg-0123456789ab", Machines: []string{"mac"}, LeaseS: 600})
+	c := k.one(t, "secret", "db")
+	if c == nil || c.LeaseS != 600 || !slices.Equal(c.Machines, []string{"mac"}) {
+		t.Fatalf("listed = %v", c)
+	}
+	if b, _ := protojson.Marshal(c); strings.Contains(string(b), "ask") {
+		t.Fatalf("the list still names it: %s", b)
 	}
 }

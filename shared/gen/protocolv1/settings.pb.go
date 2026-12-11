@@ -240,9 +240,6 @@ type Settings struct {
 	DailySpendCapUsd           float64                `protobuf:"fixed64,3,opt,name=daily_spend_cap_usd,json=dailySpendCapUsd,proto3" json:"daily_spend_cap_usd,omitempty"`
 	TimeZone                   string                 `protobuf:"bytes,4,opt,name=time_zone,json=timeZone,proto3" json:"time_zone,omitempty"`
 	DefaultWorkerModel         string                 `protobuf:"bytes,5,opt,name=default_worker_model,json=defaultWorkerModel,proto3" json:"default_worker_model,omitempty"`
-	// Coordinator failover.
-	SwitchOnLimit        bool `protobuf:"varint,6,opt,name=switch_on_limit,json=switchOnLimit,proto3" json:"switch_on_limit,omitempty"`
-	SwitchBackAfterReset bool `protobuf:"varint,7,opt,name=switch_back_after_reset,json=switchBackAfterReset,proto3" json:"switch_back_after_reset,omitempty"`
 	// Daily brief time "08:00" (empty = off) and topics (threads | approvals | usage | schedules).
 	BriefTime        string   `protobuf:"bytes,8,opt,name=brief_time,json=briefTime,proto3" json:"brief_time,omitempty"`
 	BriefTopics      []string `protobuf:"bytes,9,rep,name=brief_topics,json=briefTopics,proto3" json:"brief_topics,omitempty"`
@@ -324,20 +321,6 @@ func (x *Settings) GetDefaultWorkerModel() string {
 		return x.DefaultWorkerModel
 	}
 	return ""
-}
-
-func (x *Settings) GetSwitchOnLimit() bool {
-	if x != nil {
-		return x.SwitchOnLimit
-	}
-	return false
-}
-
-func (x *Settings) GetSwitchBackAfterReset() bool {
-	if x != nil {
-		return x.SwitchBackAfterReset
-	}
-	return false
 }
 
 func (x *Settings) GetBriefTime() string {
@@ -861,15 +844,13 @@ const file_protocol_v1_settings_proto_rawDesc = "" +
 	"\x02id\x18\x01 \x01(\tR\x02id\"4\n" +
 	"\x06Agents\x12*\n" +
 	"\x06agents\x18\x01 \x03(\v2\x12.protocol.v1.AgentR\x06agents\"\r\n" +
-	"\vSettingsGet\"\xd5\x05\n" +
+	"\vSettingsGet\"\xac\x05\n" +
 	"\bSettings\x12I\n" +
 	"\x11coordinator_hosts\x18\x01 \x03(\v2\x1c.protocol.v1.CoordinatorHostR\x10coordinatorHosts\x12A\n" +
 	"\x1dmax_parallel_per_subscription\x18\x02 \x01(\x05R\x1amaxParallelPerSubscription\x12-\n" +
 	"\x13daily_spend_cap_usd\x18\x03 \x01(\x01R\x10dailySpendCapUsd\x12\x1b\n" +
 	"\ttime_zone\x18\x04 \x01(\tR\btimeZone\x120\n" +
-	"\x14default_worker_model\x18\x05 \x01(\tR\x12defaultWorkerModel\x12&\n" +
-	"\x0fswitch_on_limit\x18\x06 \x01(\bR\rswitchOnLimit\x125\n" +
-	"\x17switch_back_after_reset\x18\a \x01(\bR\x14switchBackAfterReset\x12\x1d\n" +
+	"\x14default_worker_model\x18\x05 \x01(\tR\x12defaultWorkerModel\x12\x1d\n" +
 	"\n" +
 	"brief_time\x18\b \x01(\tR\tbriefTime\x12!\n" +
 	"\fbrief_topics\x18\t \x03(\tR\vbriefTopics\x12,\n" +
@@ -880,8 +861,8 @@ const file_protocol_v1_settings_proto_rawDesc = "" +
 	"\anetwork\x18\x10 \x01(\v2\x1c.protocol.v1.NetworkSettingsR\anetwork\x12\x1d\n" +
 	"\n" +
 	"agent_mode\x18\x11 \x01(\tR\tagentMode\x12\x18\n" +
-	"\ainbound\x18\x12 \x01(\tR\ainboundJ\x04\b\n" +
-	"\x10\vJ\x04\b\r\x10\x0eJ\x04\b\x0f\x10\x10R\x11approve_prod_withR\fenv_defaultsR\venv_inbound\"-\n" +
+	"\ainbound\x18\x12 \x01(\tR\ainboundJ\x04\b\x06\x10\aJ\x04\b\a\x10\bJ\x04\b\n" +
+	"\x10\vJ\x04\b\r\x10\x0eJ\x04\b\x0f\x10\x10R\x0fswitch_on_limitR\x17switch_back_after_resetR\x11approve_prod_withR\fenv_defaultsR\venv_inbound\"-\n" +
 	"\fBackupKeySet\x12\x1d\n" +
 	"\n" +
 	"public_key\x18\x01 \x01(\tR\tpublicKey\"\f\n" +

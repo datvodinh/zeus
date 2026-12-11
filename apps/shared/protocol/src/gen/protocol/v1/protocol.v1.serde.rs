@@ -6818,9 +6818,6 @@ impl serde::Serialize for CredentialInfo {
         if self.lease_s != 0 {
             len += 1;
         }
-        if self.ask_each_time {
-            len += 1;
-        }
         if !self.leases.is_empty() {
             len += 1;
         }
@@ -6868,9 +6865,6 @@ impl serde::Serialize for CredentialInfo {
         if self.lease_s != 0 {
             struct_ser.serialize_field("leaseS", &self.lease_s)?;
         }
-        if self.ask_each_time {
-            struct_ser.serialize_field("askEachTime", &self.ask_each_time)?;
-        }
         if !self.leases.is_empty() {
             struct_ser.serialize_field("leases", &self.leases)?;
         }
@@ -6910,8 +6904,6 @@ impl<'de> serde::Deserialize<'de> for CredentialInfo {
             "agents",
             "lease_s",
             "leaseS",
-            "ask_each_time",
-            "askEachTime",
             "leases",
             "hint",
             "description",
@@ -6930,7 +6922,6 @@ impl<'de> serde::Deserialize<'de> for CredentialInfo {
             Machines,
             Agents,
             LeaseS,
-            AskEachTime,
             Leases,
             Hint,
             Description,
@@ -6966,7 +6957,6 @@ impl<'de> serde::Deserialize<'de> for CredentialInfo {
                             "machines" => Ok(GeneratedField::Machines),
                             "agents" => Ok(GeneratedField::Agents),
                             "leaseS" | "lease_s" => Ok(GeneratedField::LeaseS),
-                            "askEachTime" | "ask_each_time" => Ok(GeneratedField::AskEachTime),
                             "leases" => Ok(GeneratedField::Leases),
                             "hint" => Ok(GeneratedField::Hint),
                             "description" => Ok(GeneratedField::Description),
@@ -7000,7 +6990,6 @@ impl<'de> serde::Deserialize<'de> for CredentialInfo {
                 let mut machines__ = None;
                 let mut agents__ = None;
                 let mut lease_s__ = None;
-                let mut ask_each_time__ = None;
                 let mut leases__ = None;
                 let mut hint__ = None;
                 let mut description__ = None;
@@ -7063,12 +7052,6 @@ impl<'de> serde::Deserialize<'de> for CredentialInfo {
                                 Some(map_.next_value::<::pbjson::private::NumberDeserialize<_>>()?.0)
                             ;
                         }
-                        GeneratedField::AskEachTime => {
-                            if ask_each_time__.is_some() {
-                                return Err(serde::de::Error::duplicate_field("askEachTime"));
-                            }
-                            ask_each_time__ = Some(map_.next_value()?);
-                        }
                         GeneratedField::Leases => {
                             if leases__.is_some() {
                                 return Err(serde::de::Error::duplicate_field("leases"));
@@ -7116,7 +7099,6 @@ impl<'de> serde::Deserialize<'de> for CredentialInfo {
                     machines: machines__.unwrap_or_default(),
                     agents: agents__.unwrap_or_default(),
                     lease_s: lease_s__.unwrap_or_default(),
-                    ask_each_time: ask_each_time__.unwrap_or_default(),
                     leases: leases__.unwrap_or_default(),
                     hint: hint__.unwrap_or_default(),
                     description: description__.unwrap_or_default(),
@@ -7465,9 +7447,6 @@ impl serde::Serialize for CredentialSet {
         if self.lease_s != 0 {
             len += 1;
         }
-        if self.ask_each_time {
-            len += 1;
-        }
         if !self.description.is_empty() {
             len += 1;
         }
@@ -7507,9 +7486,6 @@ impl serde::Serialize for CredentialSet {
         if self.lease_s != 0 {
             struct_ser.serialize_field("leaseS", &self.lease_s)?;
         }
-        if self.ask_each_time {
-            struct_ser.serialize_field("askEachTime", &self.ask_each_time)?;
-        }
         if !self.description.is_empty() {
             struct_ser.serialize_field("description", &self.description)?;
         }
@@ -7542,8 +7518,6 @@ impl<'de> serde::Deserialize<'de> for CredentialSet {
             "agents",
             "lease_s",
             "leaseS",
-            "ask_each_time",
-            "askEachTime",
             "description",
             "values",
             "hosts",
@@ -7560,7 +7534,6 @@ impl<'de> serde::Deserialize<'de> for CredentialSet {
             Machines,
             Agents,
             LeaseS,
-            AskEachTime,
             Description,
             Values,
             Hosts,
@@ -7594,7 +7567,6 @@ impl<'de> serde::Deserialize<'de> for CredentialSet {
                             "machines" => Ok(GeneratedField::Machines),
                             "agents" => Ok(GeneratedField::Agents),
                             "leaseS" | "lease_s" => Ok(GeneratedField::LeaseS),
-                            "askEachTime" | "ask_each_time" => Ok(GeneratedField::AskEachTime),
                             "description" => Ok(GeneratedField::Description),
                             "values" => Ok(GeneratedField::Values),
                             "hosts" => Ok(GeneratedField::Hosts),
@@ -7626,7 +7598,6 @@ impl<'de> serde::Deserialize<'de> for CredentialSet {
                 let mut machines__ = None;
                 let mut agents__ = None;
                 let mut lease_s__ = None;
-                let mut ask_each_time__ = None;
                 let mut description__ = None;
                 let mut values__ = None;
                 let mut hosts__ = None;
@@ -7685,12 +7656,6 @@ impl<'de> serde::Deserialize<'de> for CredentialSet {
                                 Some(map_.next_value::<::pbjson::private::NumberDeserialize<_>>()?.0)
                             ;
                         }
-                        GeneratedField::AskEachTime => {
-                            if ask_each_time__.is_some() {
-                                return Err(serde::de::Error::duplicate_field("askEachTime"));
-                            }
-                            ask_each_time__ = Some(map_.next_value()?);
-                        }
                         GeneratedField::Description => {
                             if description__.is_some() {
                                 return Err(serde::de::Error::duplicate_field("description"));
@@ -7726,7 +7691,6 @@ impl<'de> serde::Deserialize<'de> for CredentialSet {
                     machines: machines__.unwrap_or_default(),
                     agents: agents__.unwrap_or_default(),
                     lease_s: lease_s__.unwrap_or_default(),
-                    ask_each_time: ask_each_time__.unwrap_or_default(),
                     description: description__.unwrap_or_default(),
                     values: values__.unwrap_or_default(),
                     hosts: hosts__.unwrap_or_default(),
@@ -27755,9 +27719,6 @@ impl serde::Serialize for Request {
         if !self.method.is_empty() {
             len += 1;
         }
-        if !self.idem.is_empty() {
-            len += 1;
-        }
         if self.params.is_some() {
             len += 1;
         }
@@ -27767,9 +27728,6 @@ impl serde::Serialize for Request {
         }
         if !self.method.is_empty() {
             struct_ser.serialize_field("method", &self.method)?;
-        }
-        if !self.idem.is_empty() {
-            struct_ser.serialize_field("idem", &self.idem)?;
         }
         if let Some(v) = self.params.as_ref() {
             match v {
@@ -28093,7 +28051,6 @@ impl<'de> serde::Deserialize<'de> for Request {
         const FIELDS: &[&str] = &[
             "id",
             "method",
-            "idem",
             "subscribe",
             "unsubscribe",
             "project_create",
@@ -28301,7 +28258,6 @@ impl<'de> serde::Deserialize<'de> for Request {
         enum GeneratedField {
             Id,
             Method,
-            Idem,
             Subscribe,
             Unsubscribe,
             ProjectCreate,
@@ -28427,7 +28383,6 @@ impl<'de> serde::Deserialize<'de> for Request {
                         match value {
                             "id" => Ok(GeneratedField::Id),
                             "method" => Ok(GeneratedField::Method),
-                            "idem" => Ok(GeneratedField::Idem),
                             "subscribe" => Ok(GeneratedField::Subscribe),
                             "unsubscribe" => Ok(GeneratedField::Unsubscribe),
                             "projectCreate" | "project_create" => Ok(GeneratedField::ProjectCreate),
@@ -28551,7 +28506,6 @@ impl<'de> serde::Deserialize<'de> for Request {
             {
                 let mut id__ = None;
                 let mut method__ = None;
-                let mut idem__ = None;
                 let mut params__ = None;
                 while let Some(k) = map_.next_key()? {
                     match k {
@@ -28566,12 +28520,6 @@ impl<'de> serde::Deserialize<'de> for Request {
                                 return Err(serde::de::Error::duplicate_field("method"));
                             }
                             method__ = Some(map_.next_value()?);
-                        }
-                        GeneratedField::Idem => {
-                            if idem__.is_some() {
-                                return Err(serde::de::Error::duplicate_field("idem"));
-                            }
-                            idem__ = Some(map_.next_value()?);
                         }
                         GeneratedField::Subscribe => {
                             if params__.is_some() {
@@ -29292,7 +29240,6 @@ impl<'de> serde::Deserialize<'de> for Request {
                 Ok(Request {
                     id: id__.unwrap_or_default(),
                     method: method__.unwrap_or_default(),
-                    idem: idem__.unwrap_or_default(),
                     params: params__,
                 })
             }
@@ -35111,12 +35058,6 @@ impl serde::Serialize for Settings {
         if !self.default_worker_model.is_empty() {
             len += 1;
         }
-        if self.switch_on_limit {
-            len += 1;
-        }
-        if self.switch_back_after_reset {
-            len += 1;
-        }
         if !self.brief_time.is_empty() {
             len += 1;
         }
@@ -35156,12 +35097,6 @@ impl serde::Serialize for Settings {
         }
         if !self.default_worker_model.is_empty() {
             struct_ser.serialize_field("defaultWorkerModel", &self.default_worker_model)?;
-        }
-        if self.switch_on_limit {
-            struct_ser.serialize_field("switchOnLimit", &self.switch_on_limit)?;
-        }
-        if self.switch_back_after_reset {
-            struct_ser.serialize_field("switchBackAfterReset", &self.switch_back_after_reset)?;
         }
         if !self.brief_time.is_empty() {
             struct_ser.serialize_field("briefTime", &self.brief_time)?;
@@ -35207,10 +35142,6 @@ impl<'de> serde::Deserialize<'de> for Settings {
             "timeZone",
             "default_worker_model",
             "defaultWorkerModel",
-            "switch_on_limit",
-            "switchOnLimit",
-            "switch_back_after_reset",
-            "switchBackAfterReset",
             "brief_time",
             "briefTime",
             "brief_topics",
@@ -35233,8 +35164,6 @@ impl<'de> serde::Deserialize<'de> for Settings {
             DailySpendCapUsd,
             TimeZone,
             DefaultWorkerModel,
-            SwitchOnLimit,
-            SwitchBackAfterReset,
             BriefTime,
             BriefTopics,
             ApprovalsOnPhone,
@@ -35269,8 +35198,6 @@ impl<'de> serde::Deserialize<'de> for Settings {
                             "dailySpendCapUsd" | "daily_spend_cap_usd" => Ok(GeneratedField::DailySpendCapUsd),
                             "timeZone" | "time_zone" => Ok(GeneratedField::TimeZone),
                             "defaultWorkerModel" | "default_worker_model" => Ok(GeneratedField::DefaultWorkerModel),
-                            "switchOnLimit" | "switch_on_limit" => Ok(GeneratedField::SwitchOnLimit),
-                            "switchBackAfterReset" | "switch_back_after_reset" => Ok(GeneratedField::SwitchBackAfterReset),
                             "briefTime" | "brief_time" => Ok(GeneratedField::BriefTime),
                             "briefTopics" | "brief_topics" => Ok(GeneratedField::BriefTopics),
                             "approvalsOnPhone" | "approvals_on_phone" => Ok(GeneratedField::ApprovalsOnPhone),
@@ -35303,8 +35230,6 @@ impl<'de> serde::Deserialize<'de> for Settings {
                 let mut daily_spend_cap_usd__ = None;
                 let mut time_zone__ = None;
                 let mut default_worker_model__ = None;
-                let mut switch_on_limit__ = None;
-                let mut switch_back_after_reset__ = None;
                 let mut brief_time__ = None;
                 let mut brief_topics__ = None;
                 let mut approvals_on_phone__ = None;
@@ -35348,18 +35273,6 @@ impl<'de> serde::Deserialize<'de> for Settings {
                                 return Err(serde::de::Error::duplicate_field("defaultWorkerModel"));
                             }
                             default_worker_model__ = Some(map_.next_value()?);
-                        }
-                        GeneratedField::SwitchOnLimit => {
-                            if switch_on_limit__.is_some() {
-                                return Err(serde::de::Error::duplicate_field("switchOnLimit"));
-                            }
-                            switch_on_limit__ = Some(map_.next_value()?);
-                        }
-                        GeneratedField::SwitchBackAfterReset => {
-                            if switch_back_after_reset__.is_some() {
-                                return Err(serde::de::Error::duplicate_field("switchBackAfterReset"));
-                            }
-                            switch_back_after_reset__ = Some(map_.next_value()?);
                         }
                         GeneratedField::BriefTime => {
                             if brief_time__.is_some() {
@@ -35417,8 +35330,6 @@ impl<'de> serde::Deserialize<'de> for Settings {
                     daily_spend_cap_usd: daily_spend_cap_usd__.unwrap_or_default(),
                     time_zone: time_zone__.unwrap_or_default(),
                     default_worker_model: default_worker_model__.unwrap_or_default(),
-                    switch_on_limit: switch_on_limit__.unwrap_or_default(),
-                    switch_back_after_reset: switch_back_after_reset__.unwrap_or_default(),
                     brief_time: brief_time__.unwrap_or_default(),
                     brief_topics: brief_topics__.unwrap_or_default(),
                     approvals_on_phone: approvals_on_phone__.unwrap_or_default(),
@@ -37318,15 +37229,9 @@ impl serde::Serialize for Subscribe {
         if !self.streams.is_empty() {
             len += 1;
         }
-        if !self.detail.is_empty() {
-            len += 1;
-        }
         let mut struct_ser = serializer.serialize_struct("protocol.v1.Subscribe", len)?;
         if !self.streams.is_empty() {
             struct_ser.serialize_field("streams", &self.streams)?;
-        }
-        if !self.detail.is_empty() {
-            struct_ser.serialize_field("detail", &self.detail)?;
         }
         struct_ser.end()
     }
@@ -37339,13 +37244,11 @@ impl<'de> serde::Deserialize<'de> for Subscribe {
     {
         const FIELDS: &[&str] = &[
             "streams",
-            "detail",
         ];
 
         #[allow(clippy::enum_variant_names)]
         enum GeneratedField {
             Streams,
-            Detail,
         }
         impl<'de> serde::Deserialize<'de> for GeneratedField {
             fn deserialize<D>(deserializer: D) -> std::result::Result<GeneratedField, D::Error>
@@ -37368,7 +37271,6 @@ impl<'de> serde::Deserialize<'de> for Subscribe {
                     {
                         match value {
                             "streams" => Ok(GeneratedField::Streams),
-                            "detail" => Ok(GeneratedField::Detail),
                             _ => Err(serde::de::Error::unknown_field(value, FIELDS)),
                         }
                     }
@@ -37389,7 +37291,6 @@ impl<'de> serde::Deserialize<'de> for Subscribe {
                     V: serde::de::MapAccess<'de>,
             {
                 let mut streams__ = None;
-                let mut detail__ = None;
                 while let Some(k) = map_.next_key()? {
                     match k {
                         GeneratedField::Streams => {
@@ -37398,17 +37299,10 @@ impl<'de> serde::Deserialize<'de> for Subscribe {
                             }
                             streams__ = Some(map_.next_value()?);
                         }
-                        GeneratedField::Detail => {
-                            if detail__.is_some() {
-                                return Err(serde::de::Error::duplicate_field("detail"));
-                            }
-                            detail__ = Some(map_.next_value()?);
-                        }
                     }
                 }
                 Ok(Subscribe {
                     streams: streams__.unwrap_or_default(),
-                    detail: detail__.unwrap_or_default(),
                 })
             }
         }

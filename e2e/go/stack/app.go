@@ -92,14 +92,14 @@ func (a *App) Subscribe(streams ...string) {
 	for _, s := range streams {
 		cs = append(cs, &pb.StreamCursor{Stream: s})
 	}
-	a.Do(&pb.Request_Subscribe{Subscribe: &pb.Subscribe{Streams: cs, Detail: "full"}})
+	a.Do(&pb.Request_Subscribe{Subscribe: &pb.Subscribe{Streams: cs}})
 }
 
 // SubscribeFrom follows one stream from after a seq, the way an app that already holds the stream up to there
 // resubscribes.
 func (a *App) SubscribeFrom(stream string, since uint64) {
 	a.t.Helper()
-	a.Do(&pb.Request_Subscribe{Subscribe: &pb.Subscribe{Streams: []*pb.StreamCursor{{Stream: stream, SinceSeq: since}}, Detail: "full"}})
+	a.Do(&pb.Request_Subscribe{Subscribe: &pb.Subscribe{Streams: []*pb.StreamCursor{{Stream: stream, SinceSeq: since}}}})
 }
 
 // Events returns what arrived on a stream so far.
