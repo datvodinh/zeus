@@ -286,14 +286,18 @@ public final class AppModel {
         }
     }
 
-    public func saveSettings(_ s: AppSettings) async {
-        guard let client else { return }
+    /// Saves the whole Settings message. A refusal is a toast, or with `refusal` the caller's to show in place.
+    @discardableResult
+    public func saveSettings(_ s: AppSettings, refusal: Bool = false) async -> String? {
+        guard let client else { return nil }
         do {
             try await client.send(.settingsSet(s))
             settings = s
             cache?.writeMessage("settings.pb", s)
+            return nil
         } catch {
-            show(error.localizedDescription)
+            if !refusal { show(error.localizedDescription) }
+            return error.localizedDescription
         }
     }
 

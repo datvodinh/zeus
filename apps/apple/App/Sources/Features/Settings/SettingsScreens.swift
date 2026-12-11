@@ -145,7 +145,11 @@ struct PhoneSettings: View {
                         }
                         .buttonStyle(.plain)
                         .accessibilityIdentifier("ask-before")
+                        Sep()
+                        networkRow
                     }
+                #else
+                    Group2 { networkRow }
                 #endif
                 Group2(head: Self.updates) {
                     NavigationLink {
@@ -223,6 +227,16 @@ struct PhoneSettings: View {
         }
         .inlineTitle()
         .region("settings-phone")
+    }
+
+    private var networkRow: some View {
+        NavigationLink {
+            Form { NetworkSettings() }.boardForm().navigationTitle("Network")
+        } label: {
+            Cell("Network", chevron: true) { EmptyView() }
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier("go-network")
     }
 }
 
