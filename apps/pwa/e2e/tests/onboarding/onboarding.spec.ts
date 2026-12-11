@@ -40,13 +40,14 @@ test("first run: claim with the setup link, email code, no passkey on this devic
   await expect(connect.getByTestId("connect-how")).toContainText("under Signed in");
   await expect(page.getByTestId("add-claude")).toHaveCount(0);
   await expect(page.getByTestId("add-key")).toHaveCount(0);
-  // GitHub's token sheet opens over the card, not clipped inside its row.
-  await connect.getByTestId("connect-github").click();
-  await page.getByTestId("token").click();
-  await expect(page.getByRole("dialog", { name: "GitHub" })).toBeInViewport({ ratio: 1 });
-  await page.keyboard.press("Escape");
-  await expect(page.getByTestId("token")).toHaveCount(0);
+  // GitHub is the broker's App: its state, nothing to connect and nothing stored.
+  await expect(connect.getByTestId("github-row")).toContainText("GitHub App");
+  await expect(connect.getByTestId("connected")).toContainText(/Connected · \d+ repositor/);
+  await expect(connect.getByTestId("connect-github")).toHaveCount(0);
   await page.getByTestId("continue").click();
+  await b.adopt(page.context());
+  const creds = await b.do<{ credentials: { credentials?: { kind: string }[] } }>({ credentialList: {} });
+  expect((creds.credentials.credentials ?? []).map((c) => c.kind)).not.toContain("github_token");
 
   // Pair: one command with its code; the machine checks in and waits for approval.
   await expect(page.getByTestId("command")).toContainText("install.sh");
@@ -130,6 +131,10 @@ test("Skip on Pair finishes onboarding into Getting started; New Project names t
   const b = await newBroker({ noGitHubApp: true });
   await b.signIn(page.context());
   await page.goto(b.url);
+  // Without an App, onboarding's GitHub row says so and gives the command; there is still nothing to connect.
+  await expect(page.getByTestId("github-row")).toContainText("This broker has no GitHub App.");
+  await expect(page.getByTestId("github-app-command")).toContainText("mise run configure --github-app");
+  await expect(page.getByTestId("connect-github")).toHaveCount(0);
   await page.getByTestId("continue").click();
   await expect(page.getByTestId("onb-step")).toHaveText("Step 4 of 5");
   await page.getByTestId("skip").click();

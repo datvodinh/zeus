@@ -1,23 +1,14 @@
 import { Icon } from "@app/ui";
+import { CommandBox, GITHUB_APP_COMMAND } from "../../components/form/CommandBox.tsx";
 import { Grp } from "../../components/form/Grp.tsx";
 import { MCell } from "../../components/form/MCell.tsx";
 import { useLoad } from "../../hooks/useClient.ts";
-import { GitHubConnect } from "./GitHubConnect.tsx";
 import { Onb } from "./Onb.tsx";
 
-const ok = (
-  <span className="v row" style={{ gap: 6 }} data-testid="connected">
-    Connected <Icon name="check" size="s" />
-  </span>
-);
-
-/**
- * Where agents sign in: on your workers, never here. The app keeps no sign-in and no key for a model, so this step
- * only says what to do after a worker is added, and offers GitHub.
- */
+/** Where agents sign in: on your workers, never here. This step only says what to do after a worker is added, and
+ * whether the broker has its GitHub App; it stores nothing. */
 export function ConnectScreen({ onContinue }: { onContinue: () => void }) {
-  const creds = useLoad((c) => c.call("credentialList", {}, "credentials"), []);
-  const github = creds.data?.credentials.some((c) => c.kind === "github_token") ?? false;
+  const reach = useLoad((c) => c.call("repositoryList", {}, "repositories"), []);
   return (
     <Onb
       testId="connect"
@@ -43,9 +34,43 @@ export function ConnectScreen({ onContinue }: { onContinue: () => void }) {
         </p>
         <p>The worker’s page then shows the agent under Signed in. A sign-in stays on its worker.</p>
       </div>
-      <Grp>
-        <MCell label="GitHub" right={github ? ok : <GitHubConnect />} testId="github-row" />
-      </Grp>
+      {reach.data && <GitHubApp app={reach.data.app} repositories={reach.data.repositories.length} />}
     </Onb>
+  );
+}
+
+/** The broker's GitHub App, which whoever runs the broker adds; the owner has nothing to connect. */
+function GitHubApp({ app, repositories: n }: { app: boolean; repositories: number }) {
+  if (app)
+    return (
+      <Grp>
+        <MCell
+          label="GitHub App"
+          right={
+            <span className="v row" style={{ gap: 6 }} data-testid="connected">
+              Connected · {n} {n === 1 ? "repository" : "repositories"} <Icon name="check" size="s" />
+            </span>
+          }
+          testId="github-row"
+        />
+      </Grp>
+    );
+  return (
+    <>
+      <Grp>
+        <MCell
+          testId="github-row"
+          label={
+            <span className="col" style={{ gap: 1 }}>
+              <span className="err">This broker has no GitHub App.</span>
+              <span className="t-fn l2" style={{ whiteSpace: "normal" }}>
+                Whoever runs the broker adds the App on its server:
+              </span>
+            </span>
+          }
+        />
+      </Grp>
+      <CommandBox command={GITHUB_APP_COMMAND} testId="github-app-command" />
+    </>
   );
 }
