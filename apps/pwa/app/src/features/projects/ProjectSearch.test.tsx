@@ -90,3 +90,40 @@ test("a result opens its project or its thread; Clear empties the field and show
   expect((field() as HTMLInputElement).value).toBe("");
   expect(screen.getByTestId("cards")).toBeTruthy();
 });
+
+test("messages from the chats and files from every project follow, as the palette finds them", async () => {
+  const c = new FakeClient().on("filesSearch", () => ({
+    case: "fileSearch",
+    value: {
+      names: [{ project: "p1", path: "refunds.csv", name: "refunds.csv", kind: "file", size: 10n }],
+      lines: [],
+    },
+  }));
+  c.chats.set(
+    "p1",
+    chatView({
+      items: [
+        {
+          type: "message",
+          id: "m1",
+          tsMs: 1,
+          author: "coordinator",
+          authorName: "",
+          text: "Refunds are out",
+        },
+      ] as never,
+    }),
+  );
+  renderScreen(
+    <ProjectSearch>
+      <p>cards</p>
+    </ProjectSearch>,
+    { client: c, projects: [project({ id: "p1", name: "Site" })] },
+  );
+  await userEvent.type(field(), "refunds");
+  expect((await screen.findByTestId("search-file")).textContent).toContain("refunds.csv");
+  expect(screen.getByTestId("search-message").textContent).toContain("Refunds are out");
+  expect(screen.queryByTestId("search-empty")).toBeNull();
+  await userEvent.click(screen.getByTestId("search-message"));
+  expect(location.pathname).toBe("/p/p1");
+});

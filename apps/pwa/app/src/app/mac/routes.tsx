@@ -3,7 +3,6 @@ import { ChatScreen } from "../../features/chat/index.ts";
 import { ControlPage, DesktopPage } from "../../features/desktops/index.ts";
 import { ChangePage, DiffWindow } from "../../features/git/index.ts";
 import { InboxScreen } from "../../features/inbox/index.ts";
-import { LibraryScreen } from "../../features/library/index.ts";
 import { MachineEditorScreen } from "../../features/machines/index.ts";
 import { CoordinatorScreen } from "../../features/projects/index.ts";
 import { AgendaScreen, SchedulesScreen } from "../../features/schedules/index.ts";
@@ -107,7 +106,9 @@ export function useMacRoute(path: string, fallback?: string): MacPlace {
     return { main: <MachineEditorScreen id={m.id ?? ""} />, project: fallback };
   if (path === "/machines" || path.startsWith("/machines/"))
     return { main: <MachinesPage path={path} />, project: fallback };
-  if (match("/library", path)) return { main: <LibraryScreen />, project: fallback };
+  // The every-project Library left the address with the phone's tab bar: it is the last project's Files, as
+  // Nav.select(.library(nil)) opens it.
+  if (match("/library", path)) return fallback ? overview(fallback, "files") : {};
   const behind = fallback ? chat(fallback) : {};
   if (path === "/settings") return { ...behind, over: <SettingsScreen /> };
   if ((m = match("/settings/:tab", path))) return { ...behind, over: <SettingsScreen tab={m.tab} /> };

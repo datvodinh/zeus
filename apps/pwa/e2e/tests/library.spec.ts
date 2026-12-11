@@ -32,7 +32,7 @@ test("Library: a thread's PR shows under All and PRs, search narrows it, a tap o
   await tile.click();
   expect((await popup).url()).toBe("https://example.com/pr/486");
 
-  // The Library for every project (from the palette) shows it too.
+  // The old every-project address opens the last project's Files, where the Library is.
   await app.goto(`${broker.url}/library`);
-  await expect(app.getByTestId("library-tile")).toHaveCount(1);
+  await expect(app.getByTestId("pane").getByTestId("library-tile")).toHaveCount(1);
 });

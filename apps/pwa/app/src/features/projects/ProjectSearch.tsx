@@ -3,11 +3,14 @@ import { Icon } from "@app/ui";
 import { type ReactNode, useState } from "react";
 import { Grp } from "../../components/form/Grp.tsx";
 import { MCell } from "../../components/form/MCell.tsx";
+import { useSearchHits } from "../../components/search/useSearchHits.ts";
 import { stateLine } from "../../components/thread/stateLine.ts";
 import { useAllThreads, useProjects } from "../../hooks/useProjects.ts";
+import { openFile } from "../../lib/fileOpen.ts";
 import { navigate } from "../../lib/router.ts";
 
-/** The field, then what matches (projects by name, threads by title or goal) in place of `children` while a query is
+/** The field, then what matches (projects by name, threads by title or goal, messages and files as the palette finds
+ * them) in place of `children` while a query is
  * typed. `focus` puts the cursor in it, as `/search` does. */
 export function ProjectSearch({ focus = false, children }: { focus?: boolean; children: ReactNode }) {
   const { projects } = useProjects();
@@ -20,6 +23,7 @@ export function ProjectSearch({ focus = false, children }: { focus?: boolean; ch
         .filter((t) => t.title.toLowerCase().includes(k) || t.goal.toLowerCase().includes(k))
         .slice(0, 20)
     : [];
+  const more = useSearchHits(q).filter(([head]) => head === "Messages" || head === "Files");
   return (
     <>
       <label className="row psearch" data-testid="project-search">
@@ -38,7 +42,7 @@ export function ProjectSearch({ focus = false, children }: { focus?: boolean; ch
         )}
       </label>
       {!k && children}
-      {k && ps.length === 0 && ts.length === 0 && (
+      {k && ps.length === 0 && ts.length === 0 && more.length === 0 && (
         <div className="empty-scene" data-testid="search-empty">
           <b>No results for “{q.trim()}”</b>
         </div>
@@ -63,6 +67,19 @@ export function ProjectSearch({ focus = false, children }: { focus?: boolean; ch
           ))}
         </Grp>
       )}
+      {more.map(([head, hits]) => (
+        <Grp key={head} head={head}>
+          {hits.map((h) => (
+            <MCell
+              key={h.id}
+              label={h.title}
+              value={h.sub}
+              onClick={() => (h.file ? openFile(h.file) : navigate(h.to ?? "/"))}
+              testId={`search-${h.kind}`}
+            />
+          ))}
+        </Grp>
+      ))}
     </>
   );
 }

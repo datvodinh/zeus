@@ -127,7 +127,6 @@ describe("useMacRoute", () => {
     ["/machines/m1/editor", ["MachineEditorScreen", { id: "m1" }]],
     ["/machines", ["MachinesPage", { path: "/machines" }]],
     ["/machines/agents/a1", ["MachinesPage", { path: "/machines/agents/a1" }]],
-    ["/library", ["LibraryScreen", {}]],
   ])("%s takes the main column and keeps the last project", (path, main) => {
     expect(route(path, "p9").result.current).toEqual({ ...none, main, project: "p9" });
   });
@@ -144,6 +143,17 @@ describe("useMacRoute", () => {
       project: "p9",
       chat: true,
     });
+  });
+
+  test("/library is the last project's Overview on Files, or nothing without a project", () => {
+    expect(route("/library", "p9").result.current).toEqual({
+      ...none,
+      main: chatOf("p9"),
+      pane: ["Overview", { project: "p9", tab: "files" }],
+      project: "p9",
+      chat: true,
+    });
+    expect(route("/library").result.current).toEqual(none);
   });
 
   test("Settings with no project at all opens over nothing", () => {

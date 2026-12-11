@@ -1,63 +1,55 @@
 import { Icon } from "@app/ui";
 import { useEffect, useState } from "react";
+import type { Hit } from "../../components/search/hits.ts";
+import { useSearchHits } from "../../components/search/useSearchHits.ts";
 import { stateLine } from "../../components/thread/stateLine.ts";
 import { useAllThreads, useProjects } from "../../hooks/useProjects.ts";
+import { openFile } from "../../lib/fileOpen.ts";
 import { navigate } from "../../lib/router.ts";
 
-interface Hit {
-  id: string;
-  title: string;
-  sub: string;
-  to: string;
-  testId: string;
-}
-
-/**
- * Search as the Mac's Command K palette: a glass panel over the window, the field on top, then Threads and Projects.
- * Up and Down move, Return opens, Escape or a click outside closes.
- */
+/** The Command K palette: with nothing typed, the newest threads and every project; typed, MacPaletteHits' groups.
+ * Up and Down move, Return opens, Escape or a click outside closes. */
 export function Palette({ onClose }: { onClose: () => void }) {
   const { projects } = useProjects();
   const threads = useAllThreads();
   const [q, setQ] = useState("");
   const [at, setAt] = useState(0);
   const k = q.trim().toLowerCase();
+  const found = useSearchHits(q);
   const name = (id: string) => projects.find((p) => p.id === id)?.name ?? "";
-  const groups: [string, Hit[]][] = [
-    [
-      "Threads",
-      (k
-        ? threads.filter((t) => t.title.toLowerCase().includes(k))
-        : threads.toSorted((a, b) => b.updatedMs - a.updatedMs)
-      )
-        .slice(0, 8)
-        .map((t) => ({
-          id: t.id,
-          title: t.title,
-          sub: [name(t.project), stateLine(t)].filter(Boolean).join(" · "),
-          to: `/t/${t.id}`,
-          testId: "search-thread",
-        })),
-    ],
-    [
-      "Projects",
-      projects
-        .filter((p) => !k || p.name.toLowerCase().includes(k))
-        .slice(0, 6)
-        .map((p) => ({
-          id: p.id,
-          title: p.name,
-          sub: p.repository,
-          to: `/p/${p.id}`,
-          testId: "search-project",
-        })),
-    ],
-  ];
+  const groups: [string, Hit[]][] = k
+    ? found
+    : [
+        [
+          "Threads",
+          threads
+            .toSorted((a, b) => b.updatedMs - a.updatedMs)
+            .slice(0, 8)
+            .map((t) => ({
+              id: `t:${t.id}`,
+              kind: "thread",
+              title: t.title,
+              sub: [name(t.project), stateLine(t)].filter(Boolean).join(" · "),
+              to: `/t/${t.id}`,
+            })),
+        ],
+        [
+          "Projects",
+          projects.slice(0, 6).map((p) => ({
+            id: `p:${p.id}`,
+            kind: "project",
+            title: p.name,
+            sub: p.repository,
+            to: `/p/${p.id}`,
+          })),
+        ],
+      ];
   const flat = groups.flatMap(([, hits]) => hits);
   const go = (h?: Hit) => {
     if (!h) return;
     onClose();
-    navigate(h.to);
+    if (h.file) openFile(h.file);
+    else if (h.to) navigate(h.to);
   };
   useEffect(() => setAt(0), [k]);
   useEffect(() => {
@@ -67,7 +59,7 @@ export function Palette({ onClose }: { onClose: () => void }) {
     window.addEventListener("keydown", key);
     return () => window.removeEventListener("keydown", key);
   }, [onClose]);
-  let i = -1;
+  const starts = groups.map((_, g) => groups.slice(0, g).reduce((n, [, hits]) => n + hits.length, 0));
   return (
     <div className="palette-wrap" onMouseDown={onClose} data-testid="palette">
       <div className="palette glass-panel" onMouseDown={(e) => e.stopPropagation()} data-testid="search">
@@ -91,13 +83,12 @@ export function Palette({ onClose }: { onClose: () => void }) {
           />
         </label>
         <div className="phits">
-          {groups.map(([head, hits]) =>
+          {groups.map(([head, hits], g) =>
             hits.length === 0 ? null : (
               <div key={head}>
                 <div className="phead">{head}</div>
-                {hits.map((h) => {
-                  i += 1;
-                  const n = i;
+                {hits.map((h, j) => {
+                  const n = (starts[g] ?? 0) + j;
                   return (
                     <button
                       type="button"
@@ -105,7 +96,7 @@ export function Palette({ onClose }: { onClose: () => void }) {
                       className={n === at ? "phit on" : "phit"}
                       onMouseEnter={() => setAt(n)}
                       onClick={() => go(h)}
-                      data-testid={h.testId}
+                      data-testid={`search-${h.kind}`}
                     >
                       <b>{h.title}</b>
                       {h.sub && <small>{h.sub}</small>}
