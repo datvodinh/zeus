@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Apply product.json across the repo: Go module path, bundle ID prefix, display name, and the state folder and
-# integration branch named after the product.
+# Apply product.json across the repo: Go module path, bundle ID prefix (also the daemon's LaunchAgent label), display
+# name, and the state folder and integration branch named after the product.
 # Code names (broker, coordinator, daemon, client-core, @app/*) stay neutral; only these values move.
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
@@ -21,4 +21,5 @@ jq --arg n "$name" --arg id "${prefix}.desktop" '.productName=$n | .identifier=$
   apps/pwa/desktop/src-tauri/tauri.conf.json > "$tmp" && mv "$tmp" apps/pwa/desktop/src-tauri/tauri.conf.json
 sed -i "s#^const Folder = \"[^\"]*\"#const Folder = \".${state}\"#; s#^const IntegrationBranch = \"[^\"]*\"#const IntegrationBranch = \"${state}/integration\"#" \
   shared/common/stategit/stategit.go
+sed -i "s#^const Label = \"[^\"]*\"#const Label = \"${prefix}.daemon\"#" broker/pkg/userservice/sh.go
 echo "bundle prefix: $prefix, display name: $name, state: .$state on $state/integration"

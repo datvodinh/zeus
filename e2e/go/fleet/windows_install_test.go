@@ -58,6 +58,10 @@ func TestWindowsInstallScript(t *testing.T) {
 		`pair "` + b.DaemonURL + `" $env:SETUP_CODE`,
 		"Stop-Process",
 		"Get-FileHash",
+		"Register-ScheduledTask",
+		"-ExecutionTimeLimit ([TimeSpan]::Zero)",
+		"$env:INSTALL_SERVICE_ONLY",
+		"& $new paired",
 		"$LASTEXITCODE",
 		"daemon.log",
 	} {
@@ -80,7 +84,7 @@ func TestWindowsInstallScript(t *testing.T) {
 		}
 		local := t.TempDir()
 		cmd := exec.Command(shell, "-NoProfile", "-Command", sc.WindowsCommand)
-		cmd.Env = append(os.Environ(), "LOCALAPPDATA="+local)
+		cmd.Env = append(os.Environ(), "LOCALAPPDATA="+local, "INSTALL_SERVICE=none")
 		out := &strings.Builder{}
 		cmd.Stdout, cmd.Stderr = out, out
 		if err := cmd.Start(); err != nil {
@@ -100,7 +104,7 @@ func TestWindowsInstallScript(t *testing.T) {
 		case <-time.After(90 * time.Second):
 			t.Fatalf("install did not finish\n%s", out)
 		}
-		if !strings.Contains(out.String(), "Daemon running") {
+		if !strings.Contains(out.String(), "The daemon is running.") {
 			t.Fatalf("install output %s", out)
 		}
 		app.Wait("fleet", 30*time.Second, "win-laptop online", func(ev *pb.StreamEvent) bool {

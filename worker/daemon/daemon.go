@@ -68,6 +68,8 @@ type Config struct {
 	RecordsURL string
 	// RecordsBin holds Postgres binaries to run in place of the pinned download.
 	RecordsBin string
+	// Service is the service manager that runs this daemon (launchd, systemd, task), or empty when none does.
+	Service string
 }
 
 // Daemon is one machine's connection to the broker. It is a facade: it composes the parts below, hands each the
@@ -136,6 +138,7 @@ func New(st *State, cfg Config, log *slog.Logger) (*Daemon, error) {
 	d.host.Sign = func(msg []byte) []byte { return ed25519.Sign(st.key, msg) }
 	d.records = records.New(records.Config{Dir: filepath.Join(st.Dir, "records"), URL: cfg.RecordsURL, BinDir: cfg.RecordsBin, Opened: d.host.Open}, log)
 	d.updater = update.New(st.Dir, cfg.Self, cfg.HealthAfter, log, d.Link, func() int { return d.runner.Count() + d.coord.Count() })
+	d.updater.UnderService = cfg.Service != ""
 	return d, nil
 }
 
@@ -180,7 +183,8 @@ func osName() string {
 	return runtime.GOOS
 }
 
-// Run keeps the broker connection up until ctx ends, or returns ErrUpdated once a new version took over.
+// Run keeps the broker connection up until ctx ends, or returns ErrUpdated once a new version took over (ErrRestart
+// under a service manager, which starts the new version).
 func (d *Daemon) Run(ctx context.Context) error {
 	d.SetLife(ctx)
 	// A computer that hosted a project before opens its records at once; a new host opens them with its first turn.
@@ -204,8 +208,8 @@ func (d *Daemon) Run(ctx context.Context) error {
 		}
 		if next != nil {
 			terr := d.updater.Trial(ctx, *next)
-			if errors.Is(terr, ErrUpdated) {
-				return ErrUpdated
+			if errors.Is(terr, ErrUpdated) || errors.Is(terr, ErrRestart) {
+				return terr
 			}
 			if terr != nil {
 				d.log.Error("update", "err", terr)
@@ -382,3 +386,6 @@ func (d *Daemon) heartbeat(ctx context.Context, conn *wire.Conn, every time.Dura
 
 // ErrUpdated is what Run returns once a new version took over.
 var ErrUpdated = update.ErrUpdated
+
+// ErrRestart is what Run returns under a service manager once the new version proved healthy.
+var ErrRestart = update.ErrRestart

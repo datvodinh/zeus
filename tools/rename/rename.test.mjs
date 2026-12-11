@@ -21,6 +21,8 @@ const PROJECT_SWIFT = [
 const STATEGIT = (name) =>
   `package stategit\n\nconst Folder = ".${name}"\n\nconst IntegrationBranch = "${name}/integration"\n`;
 
+const LABEL = (label) => `package userservice\n\nconst Label = "${label}"\n`;
+
 function fixture(product) {
   const r = repo({
     "product.json": JSON.stringify({
@@ -37,6 +39,7 @@ function fixture(product) {
     "apps/pwa/node_modules/x/a.go": 'import "example.com/app/shared/db"\n',
     "apps/apple/Project.swift": PROJECT_SWIFT,
     "shared/common/stategit/stategit.go": STATEGIT("old"),
+    "broker/pkg/userservice/sh.go": LABEL("io.app.daemon"),
     "apps/pwa/desktop/src-tauri/tauri.conf.json": JSON.stringify({
       productName: "Old Name",
       identifier: "io.example.old.desktop",
@@ -67,6 +70,7 @@ test("a new display name and bundle prefix reach the Apple project and the deskt
     version: "1.0.0",
     app: { windows: [{ title: "Acme", width: 900 }] },
   });
+  assert.equal(f.read("broker/pkg/userservice/sh.go"), LABEL("io.acme.app.daemon"));
 });
 
 test("a new product name renames the state folder and the integration branch, in lower case", {

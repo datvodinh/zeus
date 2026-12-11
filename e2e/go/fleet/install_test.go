@@ -19,7 +19,8 @@ import (
 )
 
 // The pairing command works as printed: the install script downloads the signed daemon from the broker, checks it,
-// pairs it with the setup code once you allow it in the Inbox, and starts it. Downloads serve only the release.
+// pairs it with the setup code once you allow it in the Inbox, and starts it (here without a service, as where no
+// service manager is reachable). Downloads serve only the release.
 func TestInstallScriptPairsAComputer(t *testing.T) {
 	if runtime.GOOS != "linux" && runtime.GOOS != "darwin" {
 		t.Skip("the shell installer runs on Linux and macOS")
@@ -69,7 +70,7 @@ func TestInstallScriptPairsAComputer(t *testing.T) {
 	home := t.TempDir()
 	cmd := exec.Command("sh", "-c", sc.Command)
 	cmd.Env = append(os.Environ(), "HOME="+home, "XDG_CONFIG_HOME="+filepath.Join(home, ".config"), "INSTALL_DIR="+filepath.Join(home, "bin"),
-		"PATH=/usr/local/bin:/usr/bin:/bin")
+		"INSTALL_SERVICE=none", "PATH=/usr/local/bin:/usr/bin:/bin")
 	out := &strings.Builder{}
 	cmd.Stdout, cmd.Stderr = out, out
 	if err := cmd.Start(); err != nil {
@@ -89,7 +90,7 @@ func TestInstallScriptPairsAComputer(t *testing.T) {
 	case <-time.After(60 * time.Second):
 		t.Fatalf("install did not finish\n%s", out)
 	}
-	if !strings.Contains(out.String(), "Daemon running") {
+	if !strings.Contains(out.String(), "The daemon is running.") {
 		t.Fatalf("install output %s", out)
 	}
 	app.Wait("fleet", 30*time.Second, "new-laptop online", func(ev *pb.StreamEvent) bool {
@@ -99,11 +100,17 @@ func TestInstallScriptPairsAComputer(t *testing.T) {
 	if _, err := os.Stat(filepath.Join(home, "bin", "daemon")); err != nil {
 		t.Fatal("daemon not installed in INSTALL_DIR")
 	}
+	// INSTALL_SERVICE=none: the daemon runs as before, and no service file was written.
+	for _, f := range []string{"Library/LaunchAgents", ".config/systemd"} {
+		if _, err := os.Stat(filepath.Join(home, f)); err == nil {
+			t.Fatalf("%s written with INSTALL_SERVICE=none", f)
+		}
+	}
 	// The setup code was used up.
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
 	cmd2 := exec.CommandContext(ctx, "sh", "-c", sc.Command)
-	cmd2.Env = append(os.Environ(), "HOME="+t.TempDir())
+	cmd2.Env = append(os.Environ(), "HOME="+t.TempDir(), "INSTALL_SERVICE=none")
 	if o, err := cmd2.CombinedOutput(); err == nil || ctx.Err() != nil {
 		t.Fatalf("a used setup code paired again: %s", o)
 	}

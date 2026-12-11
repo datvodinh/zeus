@@ -51,6 +51,15 @@ func Open(dir string) (*State, error) {
 	return s, nil
 }
 
+// IsPaired reports whether the state folder holds a finished pairing, without making a key where there is none.
+func IsPaired(dir string) bool {
+	s := &State{Dir: dir}
+	if b, err := os.ReadFile(filepath.Join(dir, "machine.json")); err == nil {
+		_ = json.Unmarshal(b, s)
+	}
+	return s.Paired()
+}
+
 // Paired reports whether pairing finished.
 func (s *State) Paired() bool {
 	_, err := os.Stat(filepath.Join(s.Dir, "cert.pem"))

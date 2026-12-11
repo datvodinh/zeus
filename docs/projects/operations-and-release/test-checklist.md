@@ -2,19 +2,26 @@
 
 One test run per item. Authoritative for test state. Commands are in [plan.md](plan.md#test-design).
 
-- [ ] T.1 P1, unit: service text for each OS, and the refusal of a value that breaks the file. Service package tests,
-      `mise run //broker:test`. Result:
-- [ ] T.2 P1, e2e:go: the install script as printed with `INSTALL_SERVICE=none`; run twice leaves one daemon.
+- [x] T.1 P1, unit: service text for each OS, and the refusal of a value that breaks the file. Service package tests,
+      `mise run //broker:test`. Result: 2026-12-11, pass on macOS (`go test ./pkg/userservice ./pkg/fleet` in
+      `broker`; the plist passes `plutil -lint`). The PowerShell parse test skips here; the served script was parsed
+      with PowerShell 7 in Docker.
+- [x] T.2 P1, e2e:go: the install script as printed with `INSTALL_SERVICE=none`; run twice leaves one daemon.
       `TestInstallScriptPairsAComputer`, `TestInstallScriptTwiceLeavesOneDaemon`, `TestWindowsInstallScript` in
-      `e2e/go/fleet`. Result:
-- [ ] T.3 P1, e2e:go: `--service` needs a paired computer. `TestServiceOnlyNeedsAPairedComputer`. Result:
-- [ ] T.4 P1, unit: a healthy trial under a service exits 75; a failed one rolls back. `worker/daemon/update`,
-      `mise run //worker/daemon:test`. Result:
-- [ ] T.5 P1, e2e:go: a supervised daemon updates to one process on the new version. `TestSupervisedDaemonUpdates`.
-      Result:
+      `e2e/go/fleet`. Result: 2026-12-11, pass on macOS (`mise exec -- go test -count=1 -p 1 ./fleet -run ...` in
+      `e2e/go`); the Windows run subtest skips (no PowerShell on Windows here).
+- [x] T.3 P1, e2e:go: `--service` needs a paired computer. `TestServiceOnlyNeedsAPairedComputer`. Result:
+      2026-12-11, pass on macOS.
+- [x] T.4 P1, unit: a healthy trial under a service exits 75; a failed one rolls back. `worker/daemon/update`,
+      `mise run //worker/daemon:test`. Result: 2026-12-11, pass (`mise run //worker/daemon:check`).
+- [x] T.5 P1, e2e:go: a supervised daemon updates to one process on the new version. `TestSupervisedDaemonUpdates`.
+      Result: 2026-12-11, pass on macOS (a shell loop stands in for the manager).
 - [ ] T.6 P1, manual: on a Mac (logged in) and an Ubuntu server, pair with the printed command; reboot; the computer
       is back online without a login on Linux and after the login on the Mac; `kill` the daemon and it is back within
-      10 s; one self-update later it is still one process. Result:
+      10 s; one self-update later it is still one process. Result: open. 2026-12-11, part of it with stand-ins: on
+      this Mac a throwaway LaunchAgent came back 6 s after a kill and after exit 75 (S5); in an Ubuntu 24.04 container
+      with systemd the unit came back after a kill, after exit 75 and after a container restart with no login (S2).
+      A real pairing on a Mac and an Ubuntu server, rebooted, waits for the owner.
 - [ ] T.7 P2, unit: the daemon's list for each case; `Machine.setup` decodes in Go, Rust and TypeScript.
       `mise run //worker/daemon:test`, `mise run //apps/shared:test`, `mise run //apps/pwa:test`. Result:
 - [ ] T.8 P2, integration and e2e:go: the broker carries the list and clears it. `TestMachineViewCarriesItsSetupList`,

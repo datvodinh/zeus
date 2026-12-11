@@ -13,9 +13,9 @@ How a computer is paired with the broker and the daemon installed.
    ```
 
 2. The script downloads `daemon-<os>-<arch>[.exe]` from the broker's downloads folder (the stack's `configure`
-   builds them; doctor says when the folder is empty) into `~/.local/bin` (Windows:
-   `%LOCALAPPDATA%\daemon`), runs `daemon pair <daemon-url> <code>`, then starts `daemon run` in the background
-   (`nohup`, log in `~/.local/state/daemon.log`; Windows: a hidden process). No admin rights are needed.
+   builds them; doctor says when the folder is empty) into `~/.local/bin` (`INSTALL_DIR` picks another folder;
+   Windows: `%LOCALAPPDATA%\daemon`), runs `daemon pair <daemon-url> <code>`, then starts the daemon as a user
+   service ([The daemon as a user service](#the-daemon-as-a-user-service)). No admin rights are needed.
 3. The daemon pins the broker CA from the code's fingerprint, sends its public key and facts, proves the key, and
    waits (up to 15 minutes) while an "approve this computer" card sits in your Inbox. Approve it there, in the
    Add a Machine sheet or from Machines, with its agents. Details of the handshake: [identity.md](identity.md#machine-identity).
@@ -49,13 +49,50 @@ sequenceDiagram
   C->>B: daemon run: one mTLS socket, its certificate signed at every hello
 ```
 
-The install script does not register a service: the daemon does not restart after a reboot or logout until you start
-it again. LaunchAgent, `systemd --user` and logon-task installs from the contract are not built ([gaps.md](../../engineering/gaps.md)).
-
 To pair by hand, or to give a machine checkouts and apps:
 
 ```sh
 daemon pair https://broker.example.com:8443 'CODE-CODE#fingerprint'
 daemon run -repo org/web=/home/me/src/web -repo org/api=/home/me/src/api -app safari \
            -sidecar 'uv run --project /path/to/worker/sandbox python -m sandbox cua'
+```
+
+### The daemon as a user service
+
+The install script runs the daemon as a service of the person who ran it, never as root or an administrator. It
+stops a daemon it started before (the service, then any `daemon run` of the same binary), so running the command
+again leaves one daemon.
+
+| OS | What it writes | How it starts | After a reboot |
+| --- | --- | --- | --- |
+| macOS | `~/Library/LaunchAgents/<label>.plist` (`KeepAlive`, `RunAtLoad`; log in `~/Library/Logs/daemon.log`) | `launchctl bootstrap gui/<uid>` | Back once you log in; automatic login brings it back unattended |
+| Linux | `~/.config/systemd/user/daemon.service` (`Restart=always`, `RestartSec=5`; log in the journal: `journalctl --user -u daemon`) | `systemctl --user enable` and `restart`, then `loginctl enable-linger` | Back with no login while linger is on; where `enable-linger` needs sudo, Finish setup shows the command |
+| Windows | A scheduled task `daemon` for you: at logon, no time limit, one instance; its action is a small loop, `daemon-service.ps1`, that starts `daemon run` again whenever it exits | `Register-ScheduledTask`, `Start-ScheduledTask` | Back once you log in |
+
+The service carries the `PATH` of the shell that ran the script, so the agent CLIs it found are found again, and
+`DAEMON_SERVICE` (`launchd`, `systemd` or `task`), which tells the daemon a manager restarts it
+([updates.md](updates.md)). The label is a reverse-DNS name from `product.json`'s bundle prefix. A path, `PATH` or
+home folder holding a character a service file cannot hold (a newline, `"`, `\`, `<`, `>`, `&`, `%`, `$`; `'` on
+Windows) is refused, and the daemon runs without a service.
+
+Where no service manager can be reached (a container, Linux with no user systemd) or `INSTALL_SERVICE=none` is set,
+the script starts `daemon run` in the background as before (`nohup`, log in `~/.local/state/daemon.log`; Windows: a
+hidden process); it will not come back after a reboot.
+
+A computer installed before the service, or with `INSTALL_SERVICE=none`, gets one without a new code:
+
+```sh
+curl -fsSL <public-url>/v1/install.sh | sh -s -- --service                  # macOS, Linux
+$env:INSTALL_SERVICE_ONLY=1; irm <public-url>/v1/install.ps1 | iex          # Windows
+```
+
+It downloads and checks the daemon as the pairing command does, asks it whether this computer is paired
+(`daemon paired`; one that is not is refused and nothing is installed), and writes and starts the service.
+
+Removing the computer does not remove the service. To remove it by hand:
+
+```sh
+launchctl bootout gui/$(id -u)/<label>; rm ~/Library/LaunchAgents/<label>.plist      # macOS
+systemctl --user disable --now daemon; rm ~/.config/systemd/user/daemon.service    # Linux
+Unregister-ScheduledTask -TaskName daemon -Confirm:$false                           # Windows
 ```

@@ -31,9 +31,10 @@ sleeps, travels or shuts down is not encouraged: while it is off its threads wai
 coordinator it hosts is away until a standby takes over, and messages wait for it to come back.
 
 Nothing stops a laptop from pairing, and a computer does not yet say whether it is a server, a desktop or a laptop,
-so the app cannot prefer the one that stays on (interaction contract, section 20). The install script registers no
-service yet, so after a reboot or a logout the daemon stays down until you start it again
-([onboarding.md](onboarding.md#pairing-and-installing)).
+so the app cannot prefer the one that stays on (interaction contract, section 20). The install script runs the
+daemon as a user service (a LaunchAgent, a `systemd --user` unit with linger, a logon task), so it comes back after
+a crash and a reboot: on Linux with no login, on macOS and Windows once someone logs in
+([onboarding.md](onboarding.md#the-daemon-as-a-user-service)).
 
 ## The daemon
 
@@ -42,6 +43,7 @@ service yet, so after a reboot or a logout the daemon stays down until you start
 | Command | What |
 | --- | --- |
 | `daemon pair <daemon-url> <code#fingerprint>` | Pair this machine |
+| `daemon paired` | Exit 0 when this computer is paired; the install script asks it before `--service` |
 | `daemon reach <daemon-url>` | Change the URL a paired machine reaches the broker at (restart it after). Key, certificate and identity stay |
 | `daemon run` | Connect and take work |
 | `daemon version` | Print the version |

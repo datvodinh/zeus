@@ -4,16 +4,18 @@ import (
 	"fmt"
 	"sort"
 	"strings"
+
+	"example.com/app/broker/pkg/userservice"
 )
 
-// The pairing screen shows one command per OS. It downloads the daemon from this broker, checks its sha256 against
-// the release the broker checked, pairs it with the setup code, then starts it. Nothing is made executable, moved
-// or run before the check passes; the tools are the ones each OS ships (sha256sum or shasum, Get-FileHash).
+// The pairing screen shows one command per OS. It downloads the daemon, checks its sha256 against the release the
+// broker checked, pairs it, then starts it as a user service. Nothing is made executable, moved or run before the
+// check passes; the tools are the ones each OS ships (sha256sum or shasum, Get-FileHash).
 
 const installSh = `#!/bin/sh
-# curl -fsSL {{PUBLIC}}/v1/install.sh | sh -s -- <setup-code>
+# curl -fsSL {{PUBLIC}}/v1/install.sh | sh -s -- <setup-code>, or -- --service on a computer that is paired
 set -eu
-code="${1:?setup code}"
+code="${1:?setup code, or --service on a computer that is paired}"
 os=$(uname -s | tr '[:upper:]' '[:lower:]')
 arch=$(uname -m)
 case "$arch" in x86_64|amd64) arch=amd64 ;; arm64|aarch64) arch=arm64 ;; esac
@@ -31,15 +33,36 @@ if [ "${got%% *}" != "$sum" ]; then
   exit 1
 fi
 {{NOTE}}chmod +x "$dir/daemon.tmp"
+if [ "$code" = --service ] && ! "$dir/daemon.tmp" paired; then
+  rm -f "$dir/daemon.tmp"
+  exit 1
+fi
+{{SERVICE}}kind=$(svc_kind)
 mv "$dir/daemon.tmp" "$dir/daemon"
-"$dir/daemon" pair "{{DAEMON}}" "$code"
-nohup "$dir/daemon" run >"$HOME/.local/state/daemon.log" 2>&1 &
-echo "Daemon running"
+if [ "$code" != --service ]; then "$dir/daemon" pair "{{DAEMON}}" "$code"; fi
+svc_stop "$dir/daemon"
+svc=
+if [ "$kind" != none ]; then
+  if svc_install "$kind" "$dir/daemon"; then
+    svc=$kind
+    if [ "$kind" = systemd ]; then svc_linger; fi
+  else
+    echo "The service did not start; the daemon runs without one" >&2
+  fi
+fi
+if [ -n "$svc" ]; then
+  echo "The daemon is running as a user service."
+else
+  nohup "$dir/daemon" run >"$HOME/.local/state/daemon.log" 2>&1 &
+  echo "The daemon is running."
+fi
 `
 
 const installPs1 = `# $env:SETUP_CODE='<setup-code>'; irm {{PUBLIC}}/v1/install.ps1 | iex
+# On a computer that is paired: $env:INSTALL_SERVICE_ONLY=1; irm {{PUBLIC}}/v1/install.ps1 | iex
 $ErrorActionPreference = 'Stop'
-if (-not $env:SETUP_CODE) { throw 'Set $env:SETUP_CODE to the setup code first' }
+$only = [bool]$env:INSTALL_SERVICE_ONLY
+if (-not $only -and -not $env:SETUP_CODE) { throw 'Set $env:SETUP_CODE to the setup code first' }
 $arch = if ($env:PROCESSOR_ARCHITECTURE -eq 'ARM64') { 'arm64' } else { 'amd64' }
 $sums = @{ {{SUMS}} }
 $sum = $sums[$arch]
@@ -47,18 +70,34 @@ if (-not $sum) { throw "This broker has no daemon for windows/$arch; nothing was
 $dir = Join-Path $env:LOCALAPPDATA 'daemon'
 New-Item -ItemType Directory -Force -Path $dir | Out-Null
 $exe = Join-Path $dir 'daemon.exe'
+$new = Join-Path $dir 'daemon.new.exe'
 Write-Output "Downloading the daemon for windows/$arch"
-Invoke-WebRequest -UseBasicParsing "{{PUBLIC}}/v1/download/daemon-windows-$arch.exe" -OutFile "$exe.tmp"
-if ((Get-FileHash -Algorithm SHA256 -LiteralPath "$exe.tmp").Hash.ToLowerInvariant() -ne $sum) {
-  Remove-Item -Force -LiteralPath "$exe.tmp"
+Invoke-WebRequest -UseBasicParsing "{{PUBLIC}}/v1/download/daemon-windows-$arch.exe" -OutFile $new
+if ((Get-FileHash -Algorithm SHA256 -LiteralPath $new).Hash.ToLowerInvariant() -ne $sum) {
+  Remove-Item -Force -LiteralPath $new
   throw '{{MISMATCH}}'
 }
-{{NOTE}}Get-Process -Name daemon -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq $exe } | Stop-Process -Force
-Move-Item -Force "$exe.tmp" $exe
-& $exe pair "{{DAEMON}}" $env:SETUP_CODE
-if ($LASTEXITCODE -ne 0) { throw 'Pairing did not finish' }
-Start-Process -WindowStyle Hidden -FilePath $exe -ArgumentList 'run' -RedirectStandardError (Join-Path $dir 'daemon.log') -RedirectStandardOutput (Join-Path $dir 'daemon.out.log')
-Write-Output 'Daemon running'
+{{NOTE}}if ($only) {
+  & $new paired
+  if ($LASTEXITCODE -ne 0) { Remove-Item -Force -LiteralPath $new; throw 'Nothing was installed' }
+}
+{{SERVICE}}Stop-DaemonTask
+Get-Process -Name daemon -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq $exe } | Stop-Process -Force
+Move-Item -Force $new $exe
+if (-not $only) {
+  & $exe pair "{{DAEMON}}" $env:SETUP_CODE
+  if ($LASTEXITCODE -ne 0) { throw 'Pairing did not finish' }
+}
+$svc = ''
+if ($env:INSTALL_SERVICE -ne 'none') {
+  try { Install-DaemonTask $exe $dir; $svc = 'task' } catch { Write-Warning "The service did not start ($_); the daemon runs without one" }
+}
+if ($svc) {
+  Write-Output 'The daemon is running as a user service.'
+} else {
+  Start-Process -WindowStyle Hidden -FilePath $exe -ArgumentList 'run' -RedirectStandardError (Join-Path $dir 'daemon.log') -RedirectStandardOutput (Join-Path $dir 'daemon.out.log')
+  Write-Output 'The daemon is running.'
+}
 `
 
 // The scripts a broker with nothing to serve hands out: they say why and install nothing. They are answered with
@@ -97,9 +136,9 @@ func (s *Installs) scriptFor(c checked, windows bool) string {
 			fmt.Fprintf(&sums, "  %s) sum=%s ;;\n", osArch, c.files[n])
 		}
 	}
-	t, mismatch, note := installSh, mismatchSigned, ""
+	t, mismatch, note, service := installSh, mismatchSigned, "", userservice.Sh()
 	if windows {
-		t = installPs1
+		t, service = installPs1, userservice.PowerShell()
 	}
 	if !c.signed {
 		mismatch = mismatchUnsigned
@@ -110,6 +149,6 @@ func (s *Installs) scriptFor(c checked, windows bool) string {
 	}
 	return strings.NewReplacer(
 		"{{PUBLIC}}", strings.TrimRight(s.cfg.PublicURL, "/"), "{{DAEMON}}", strings.TrimRight(s.cfg.DaemonURL, "/"),
-		"{{SUMS}}", strings.TrimSuffix(sums.String(), " "), "{{MISMATCH}}", mismatch, "{{NOTE}}", note,
+		"{{SUMS}}", strings.TrimSuffix(sums.String(), " "), "{{MISMATCH}}", mismatch, "{{NOTE}}", note, "{{SERVICE}}", service,
 	).Replace(t)
 }

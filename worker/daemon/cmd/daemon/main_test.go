@@ -153,3 +153,29 @@ func TestGitCredentialPrintsNothingWhenThereIsNoCredential(t *testing.T) {
 		})
 	}
 }
+
+// `daemon paired` answers the install script's --service: a sentence and exit 1 on a computer that has not paired,
+// and no key made there; exit 0 once machine.json and the certificate are in place.
+func TestPairedAnswersWithoutMakingAKey(t *testing.T) {
+	t.Parallel()
+	dir := t.TempDir()
+	_, stderr, code := daemonCmd(t, "", "paired", "-state", dir)
+	if code != 1 || strings.TrimSpace(stderr) != notPaired {
+		t.Fatalf("unpaired: exit %d, %q", code, stderr)
+	}
+	if entries, _ := os.ReadDir(dir); len(entries) != 0 {
+		t.Fatalf("asking made files: %v", entries)
+	}
+	if err := os.WriteFile(filepath.Join(dir, "machine.json"), []byte(`{"machine_id":"m_1","daemon_url":"wss://x"}`), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if _, _, code := daemonCmd(t, "", "paired", "-state", dir); code != 1 {
+		t.Fatalf("without a certificate: exit %d", code)
+	}
+	if err := os.WriteFile(filepath.Join(dir, "cert.pem"), []byte("cert"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if _, stderr, code := daemonCmd(t, "", "paired", "-state", dir); code != 0 {
+		t.Fatalf("paired: exit %d %s", code, stderr)
+	}
+}

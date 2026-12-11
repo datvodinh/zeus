@@ -76,7 +76,7 @@ func runScript(t *testing.T, script, code string) (out, home string, err error) 
 	home = t.TempDir()
 	cmd := exec.Command("sh", "-s", "--", code)
 	cmd.Stdin = strings.NewReader(script)
-	cmd.Env = append(os.Environ(), "HOME="+home, "INSTALL_DIR="+filepath.Join(home, "bin"), "PATH=/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin")
+	cmd.Env = append(os.Environ(), "HOME="+home, "INSTALL_DIR="+filepath.Join(home, "bin"), "INSTALL_SERVICE=none", "PATH=/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin")
 	b, err := cmd.CombinedOutput()
 	return string(b), home, err
 }
@@ -194,7 +194,7 @@ func TestUnsignedReleaseFollowsTheOperator(t *testing.T) {
 	}
 	home := t.TempDir()
 	cmd := exec.Command("sh", "-c", sc.Command)
-	cmd.Env = append(os.Environ(), "HOME="+home, "INSTALL_DIR="+filepath.Join(home, "bin"), "PATH=/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin")
+	cmd.Env = append(os.Environ(), "HOME="+home, "INSTALL_DIR="+filepath.Join(home, "bin"), "INSTALL_SERVICE=none", "PATH=/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin")
 	out := &strings.Builder{}
 	cmd.Stdout, cmd.Stderr = out, out
 	if err := cmd.Start(); err != nil {
@@ -212,7 +212,7 @@ func TestUnsignedReleaseFollowsTheOperator(t *testing.T) {
 	case <-time.After(60 * time.Second):
 		t.Fatalf("install did not finish\n%s", out)
 	}
-	if !strings.Contains(out.String(), "Not signed: checked against this broker only") || !strings.Contains(out.String(), "Daemon running") {
+	if !strings.Contains(out.String(), "Not signed: checked against this broker only") || !strings.Contains(out.String(), "The daemon is running.") {
 		t.Fatalf("install output %s", out)
 	}
 }
@@ -250,7 +250,7 @@ func TestWindowsInstallChecksTheDownload(t *testing.T) {
 	if !strings.Contains(string(out), "The download does not match the signed release; nothing was installed") {
 		t.Fatalf("a swapped download: %v\n%s", err, out)
 	}
-	for _, f := range []string{"daemon.exe", "daemon.exe.tmp"} {
+	for _, f := range []string{"daemon.exe", "daemon.new.exe"} {
 		if _, err := os.Stat(filepath.Join(local, "daemon", f)); err == nil {
 			t.Fatalf("%s left after a swapped download", f)
 		}

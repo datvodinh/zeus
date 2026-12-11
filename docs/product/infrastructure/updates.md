@@ -51,3 +51,29 @@ sequenceDiagram
     D->>D: rolls back to daemon.old and never tries that version again
   end
 ```
+
+### Under a service manager
+
+The swap starts the new binary as a trial, a child in a process group of its own, with `DAEMON_UPDATE_TRIAL` set to
+its version; the trial writes `update-healthy` once it connects. That variable is the updater's, never a setting:
+set by hand, the daemon takes itself for a trial. Without a service manager the old process exits and the trial
+goes on as the daemon.
+
+Under a service manager (`DAEMON_SERVICE` set, which the install scripts write into the service) that would leave a
+daemon the manager does not know of: systemd stops the whole unit when its main process exits, and launchd starts a
+second copy. So once the trial is healthy, the old process asks it to stop (killing what is left after 10 s) and
+exits with code 75; the manager starts the binary at the same path, which is now the new version. The manager owns
+the only daemon at every moment, for the price of one reconnect. A trial that fails rolls back the same way with a
+manager or without.
+
+```mermaid
+sequenceDiagram
+  participant M as Service manager
+  participant O as daemon (old)
+  participant N as daemon (trial)
+  O->>N: start trial (DAEMON_UPDATE_TRIAL)
+  N-->>O: healthy (update-healthy file)
+  O->>N: stop
+  O->>M: exit 75
+  M->>M: start the binary at the same path (the new version)
+```

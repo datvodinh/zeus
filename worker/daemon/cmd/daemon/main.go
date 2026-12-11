@@ -60,9 +60,16 @@ func usage() {
   daemon pair <daemon-url> <setup-code#fingerprint>   pair this machine (approve it in the Inbox)
   daemon run                                          connect and take work
   daemon reach <daemon-url>                           change the URL this machine reaches the broker at (then restart it)
+  daemon paired                                       exit 0 when this computer is paired (the install script asks)
   daemon version`)
 	os.Exit(2)
 }
+
+// exitRestart (EX_TEMPFAIL) tells a service manager to start the binary again: it is the new version now.
+const exitRestart = 75
+
+// notPaired is what `daemon paired` says on a computer that has not paired.
+const notPaired = "This computer is not paired yet: pair it with the command from Machines, then run this again"
 
 func main() {
 	if len(os.Args) < 2 {
@@ -96,6 +103,7 @@ func main() {
 		c := daemon.Config{
 			WorkDir: *work, Repos: pairs(repos), Apps: apps, HarnessBins: pairs(bins), SidecarCmd: strings.Fields(*sidecarCmd), HostScreenCmd: strings.Fields(*hostScreen), IdleAfter: *idle, EditorCmd: strings.Fields(*editorCmd), EgressRoots: *egressRoots,
 			HealthAfter: *health, SignInLook: *signInLook, RecordsURL: *recordsURL, RecordsBin: *recordsBin,
+			Service: os.Getenv("DAEMON_SERVICE"),
 		}
 		if *commands != "" {
 			cmds, err := daemon.LoadCommands(*commands)
@@ -116,6 +124,12 @@ func main() {
 		check(err)
 		check(st.PinReleaseKey(*releaseKey))
 		check(daemon.Pair(ctx, st, fs.Arg(0), fs.Arg(1), daemon.Facts(cfg()), func(s string) { fmt.Println(s) }))
+	case "paired":
+		_ = fs.Parse(args)
+		if !daemon.IsPaired(*state) {
+			fmt.Fprintln(os.Stderr, notPaired)
+			os.Exit(1)
+		}
 	case "reach":
 		_ = fs.Parse(args)
 		if fs.NArg() != 1 {
@@ -131,7 +145,11 @@ func main() {
 		check(st.PinReleaseKey(*releaseKey))
 		d, err := daemon.New(st, cfg(), log)
 		check(err)
-		if err := d.Run(ctx); err != nil && !errors.Is(err, daemon.ErrUpdated) {
+		err = d.Run(ctx)
+		if errors.Is(err, daemon.ErrRestart) {
+			os.Exit(exitRestart)
+		}
+		if !errors.Is(err, daemon.ErrUpdated) {
 			check(err)
 		}
 	case "hook":

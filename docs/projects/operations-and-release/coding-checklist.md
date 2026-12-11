@@ -12,17 +12,27 @@ with its date and a note on what was done, or why its shape changed.
 
 ## P1: the daemon as a user service
 
-- [ ] P1.1 Spikes S2, S3, S5 run and recorded in the plan; the design corrected where they disprove it.
-- [ ] P1.2 Service text in a new package beside `broker/pkg/fleet`: LaunchAgent plist, `systemd --user` unit, logon
-      task; values checked before they are written. Tests: T.1.
-- [ ] P1.3 `install.sh`: stop a running daemon of the same path; write and start the service; `loginctl
+- [x] P1.1 Spikes S2, S3, S5 run and recorded in the plan; the design corrected where they disprove it. 2026-12-11:
+      S2 on Ubuntu 24.04 in Docker, S5 on this Mac from a local terminal with a throwaway label; S3 not run (no
+      Windows computer), so the task's action is the restart loop the plan named as its fallback. The other distros
+      of S2 and S5 over SSH stay open in the plan.
+- [x] P1.2 Service text in a new package beside `broker/pkg/fleet`: LaunchAgent plist, `systemd --user` unit, logon
+      task; values checked before they are written. Tests: T.1. 2026-12-11: `broker/pkg/userservice`, sh and
+      PowerShell functions the scripts call; the values are only known on the computer, so the script checks them
+      there; `tools/rename` sets the label from the bundle prefix.
+- [x] P1.3 `install.sh`: stop a running daemon of the same path; write and start the service; `loginctl
       enable-linger`; `INSTALL_SERVICE=none`; `--service` for a paired computer; fall back to today's start. Tests: T.2, T.3.
-- [ ] P1.4 `install.ps1`: register and start the logon task (restart on failure, no time limit, one instance);
-      `INSTALL_SERVICE_ONLY`. Tests: T.2, T.16.
-- [ ] P1.5 Daemon: with `DAEMON_SERVICE` set, a healthy trial is stopped and the daemon exits 75. Tests: T.4, T.5.
-- [ ] P1.6 Docs: `workers.md`, `onboarding.md` (`INSTALL_DIR`, `INSTALL_SERVICE`, `--service`, removal),
+      2026-12-11: `--service` asks the checked download `daemon paired` (new) before it moves it in; a service is
+      stopped only where its file is there.
+- [x] P1.4 `install.ps1`: register and start the logon task (restart on failure, no time limit, one instance);
+      `INSTALL_SERVICE_ONLY`. Tests: T.2, T.16. 2026-12-11: the action is a loop script, `daemon-service.ps1`; the
+      download is `daemon.new.exe` so it can be asked `paired`. Static tests and a PowerShell 7 parse only; T.16 waits
+      for a Windows computer.
+- [x] P1.5 Daemon: with `DAEMON_SERVICE` set, a healthy trial is stopped and the daemon exits 75. Tests: T.4, T.5.
+      2026-12-11: `update.ErrRestart`; the trial gets an interrupt, then a kill after 10 s.
+- [x] P1.6 Docs: `workers.md`, `onboarding.md` (`INSTALL_DIR`, `INSTALL_SERVICE`, `--service`, removal),
       `updates.md` (`DAEMON_UPDATE_TRIAL`, exit 75); `gaps.md` "Daemon as a service"; the D3 lines removed from
-      `gaps.md` and `interaction-contract.md`. Tests: none, docs; `mise run docs` passes.
+      `gaps.md` and `interaction-contract.md`. Tests: none, docs; `mise run docs` passes. 2026-12-11.
 
 ## P2: Finish setup
 

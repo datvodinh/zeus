@@ -38,6 +38,8 @@ type Updater struct {
 	link        *link.Link
 	// busy is how many runs are going: an update waits for none.
 	busy func() int
+	// UnderService: a service manager runs this daemon and starts the binary again when it exits.
+	UnderService bool
 
 	// mu guards updating; ready carries a checked release binary to the daemon's run loop.
 	mu       sync.Mutex
@@ -62,6 +64,10 @@ func (d *Updater) Reset() {
 
 // ErrUpdated ends Run after a new version took over this machine.
 var ErrUpdated = errors.New("updated")
+
+// ErrRestart ends Run under a service manager once the new version proved healthy: the trial is stopped, and the
+// manager starts the binary at the same path, which is now the new one. The manager owns the only daemon process.
+var ErrRestart = errors.New("updated: the service manager starts the new version")
 
 const trialEnv = "DAEMON_UPDATE_TRIAL"
 
@@ -298,7 +304,11 @@ func (d *Updater) Trial(ctx context.Context, u Release) error {
 		case <-tick.C:
 			if b, err := os.ReadFile(healthy); err == nil && strings.TrimSpace(string(b)) == u.version {
 				d.log.Info("updated", "from", common.Version, "to", u.version, "previous", old)
-				return ErrUpdated
+				if !d.UnderService {
+					return ErrUpdated
+				}
+				_ = stopTrial(cmd, exited) // stopped as asked: how it exited says nothing more
+				return ErrRestart
 			}
 		case err := <-exited:
 			return rollback(fmt.Sprintf("the new version exited: %v", err))
@@ -308,6 +318,21 @@ func (d *Updater) Trial(ctx context.Context, u Release) error {
 			return rollback("stopped")
 		}
 	}
+}
+
+// stopTrial asks the trial to stop as a service manager would, then ends what is left of its group: what it started
+// and did not stop, or the whole group when it has not stopped within 10 s (Windows has no interrupt to send).
+func stopTrial(cmd *exec.Cmd, exited <-chan error) error {
+	if cmd.Process.Signal(os.Interrupt) == nil {
+		select {
+		case err := <-exited:
+			_ = procgroup.Kill(cmd)
+			return err
+		case <-time.After(10 * time.Second):
+		}
+	}
+	_ = procgroup.Kill(cmd)
+	return <-exited
 }
 
 // MarkHealthy tells the daemon that started this one as a trial that it connected, and reports whether this

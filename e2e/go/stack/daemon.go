@@ -183,6 +183,17 @@ func (m *Machine) Run() {
 	m.Proc = Start(m.t, "daemon-"+m.Name, m.bin, m.env, append([]string{"run"}, m.args...)...)
 }
 
+// supervise starts a command again when it exits 75, as launchd, systemd and the logon task's loop do; any other
+// exit ends it. Stopping it stops the command.
+const supervise = `trap 'kill "$p" 2>/dev/null; wait "$p"; exit 0' TERM INT
+while :; do "$0" "$@" & p=$!; wait "$p"; c=$?; echo "supervisor: exit $c"; [ "$c" -eq 75 ] || exit "$c"; done`
+
+// RunSupervised starts the daemon under a stand-in service manager, with DAEMON_SERVICE set as the install scripts
+// set it. Stop the daemon Pair started first.
+func (m *Machine) RunSupervised() {
+	m.Proc = Start(m.t, "supervised-"+m.Name, "/bin/sh", append(m.env, "DAEMON_SERVICE=test"), append([]string{"-c", supervise, m.bin, "run"}, m.args...)...)
+}
+
 // Reach points the machine at another daemon URL (stop its daemon first, run it after).
 func (m *Machine) Reach(daemonURL string) {
 	m.t.Helper()

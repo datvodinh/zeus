@@ -11,8 +11,8 @@ import (
 	"testing"
 )
 
-// fakeDaemon records how it was called instead of pairing.
-const fakeDaemon = "#!/bin/sh\necho \"$@\" >>\"$HOME/calls\"\n"
+// fakeDaemon records how it was called instead of pairing; "paired" fails when UNPAIRED is set.
+const fakeDaemon = "#!/bin/sh\necho \"$@\" >>\"$HOME/calls\"\n[ \"$1\" != paired ] || [ -z \"${UNPAIRED:-}\" ]\n"
 
 // shellPath is a PATH folder holding only the tools install.sh may use, with one sha256 tool: sha256sum (Linux) or
 // shasum (macOS). It is "" when this computer has not got that tool.
@@ -47,7 +47,7 @@ func TestTheShellScriptRunsOnlyAMatchingDownload(t *testing.T) {
 			signed, swapped  bool
 			wantOut, wantErr string
 		}{
-			{"signed", true, false, "Daemon running", ""},
+			{"signed", true, false, "The daemon is running.", ""},
 			{"unsigned, allowed", false, false, unsignedNote, ""},
 			{"swapped on the way", true, true, "", mismatchSigned},
 			{"unsigned, swapped on the way", false, true, "", mismatchUnsigned},
@@ -117,5 +117,44 @@ func TestScriptsOfABrokerWithNothingToServeFail(t *testing.T) {
 	out, err := exec.Command("sh", "-c", refuseSh).CombinedOutput()
 	if err == nil || !strings.Contains(string(out), NoSignedRelease+"; nothing was installed") {
 		t.Fatalf("the refusal ran: %v %s", err, out)
+	}
+}
+
+// --service on a computer that is paired installs the checked download and starts it, with no setup code and no
+// pairing; on one that is not, the download is removed and nothing runs.
+func TestServiceOnlyAsksTheDownloadWhetherItIsPaired(t *testing.T) {
+	if runtime.GOOS != "linux" && runtime.GOOS != "darwin" {
+		t.Skip("install.sh is for Linux and macOS")
+	}
+	name := "daemon-" + runtime.GOOS + "-" + runtime.GOARCH
+	dir := t.TempDir()
+	signFolder(t, dir, releaseKey, "1.0.0", map[string]string{name: fakeDaemon})
+	s := installs(InstallConfig{DaemonURL: "wss://daemon.example.com", DownloadDir: dir, ReleaseKey: releasePub})
+	mux := http.NewServeMux()
+	mux.HandleFunc("GET /v1/install.sh", s.Script)
+	mux.HandleFunc("GET /v1/download/{file}", s.Download)
+	srv := httptest.NewServer(mux)
+	defer srv.Close()
+	s.cfg.PublicURL = srv.URL
+	for _, unpaired := range []bool{false, true} {
+		home := t.TempDir()
+		cmd := exec.Command("sh", "-c", "curl -fsSL "+srv.URL+"/v1/install.sh | sh -s -- --service")
+		cmd.Env = []string{"HOME=" + home, "PATH=/usr/bin:/bin", "INSTALL_DIR=" + filepath.Join(home, "bin"), "INSTALL_SERVICE=none"}
+		if unpaired {
+			cmd.Env = append(cmd.Env, "UNPAIRED=1")
+		}
+		out, err := cmd.CombinedOutput()
+		calls, _ := os.ReadFile(filepath.Join(home, "calls"))
+		_, installed := os.Stat(filepath.Join(home, "bin", "daemon"))
+		_, tmp := os.Stat(filepath.Join(home, "bin", "daemon.tmp"))
+		if unpaired {
+			if err == nil || string(calls) != "paired\n" || installed == nil || tmp == nil {
+				t.Fatalf("unpaired: %v calls %q installed %v tmp %v\n%s", err, calls, installed == nil, tmp == nil, out)
+			}
+			continue
+		}
+		if err != nil || !strings.HasPrefix(string(calls), "paired\n") || strings.Contains(string(calls), "pair wss") || installed != nil {
+			t.Fatalf("paired: %v calls %q\n%s", err, calls, out)
+		}
 	}
 }

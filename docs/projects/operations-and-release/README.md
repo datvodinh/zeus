@@ -1,7 +1,7 @@
 # Operations and release
 
-> Status, 2026-12-10: Planned. Spec, prototypes and plan approved by the owner (G.1 to G.3); every question answered;
-> ready to build. Nothing built.
+> Status, 2026-12-11: In execution. P1 (the daemon as a user service) built; the rest planned. See
+> [Changed in the build](#changed-in-the-build).
 > Scope: install scripts (`broker/pkg/fleet`), `worker/daemon` (supervised self-update, Finish setup), the broker
 > (backups in the blob store, metrics), `proto/` (`Machine.setup`), the web and Apple apps (a computer's Finish setup
 > list), `deploy/`, `compose.yaml`, `release.yml`; contract change yes (`Machine.setup`); migration none.
@@ -215,6 +215,16 @@ daily at 03:00 server time and keeps the last 14 of each; the hour, the count an
 | D3 | Moves to a better computer (H8) | Build; drop from the design | Drop until placement has pins ([persistent-agents](../persistent-agents/README.md)) | 55%: a move costs a checkpoint and a restart | Dropped; revisit with pins in persistent-agents. The design line and the gaps row go when this ships | The owner, 2026-12-10 |
 | D4 | How does the daemon survive reboots (H1) | User services; system services with admin; leave it | User services written by the install scripts: LaunchAgent, `systemd --user` with linger, a logon scheduled task; no root or admin; a Finish setup list of what is missing | 80%: the contract's install without admin (`interaction-contract.md:152`) | User services as recommended, plus Finish setup | The owner, 2026-12-10 |
 | D5 | What the stack's backup job keeps, where, and for how long (design 8) | Postgres and OpenBao, encrypted with age, to the bucket; the same on disk in `volumes/backups` only; no job, a documented command | To the bucket, encrypted with age, daily at 03:00 server time, the last 14 kept, all three settable in `.env` | 65%: the bucket is what survives losing the server; 14 days is a common default, not measured | As recommended: to the bucket, encrypted with age, daily at 03:00 server time, the last 14 kept, all three settable in `.env` | The owner, 2026-12-10 |
+
+## Changed in the build
+
+| Phase | What changed | Why |
+| --- | --- | --- |
+| P1 | The Windows task's action is a loop script, `daemon-service.ps1`, that starts `daemon run` again 5 s after any exit; the task keeps restart on failure, no time limit and one instance | S3 could not be run here. Task Scheduler restarts a task whose action fails to start, not one whose program exits, so exit 75 needs the loop the plan named as S3's fallback |
+| P1 | `daemon paired` is a new subcommand; `--service` and `INSTALL_SERVICE_ONLY` ask the checked download before it is moved in, and `install.ps1` downloads to `daemon.new.exe` | A computer that never paired is refused before anything changes, by the daemon itself rather than the script reading its files; Windows runs only a file named `.exe` |
+| P1 | The scripts stop a service only where its file is there, and the service also carries `XDG_CONFIG_HOME` and `DAEMON_STATE_DIR` when the shell had them | A run in another home (a test's) never reaches the person's launchd or systemd; the daemon's state folder follows those two |
+| P1 | The trial is asked to stop with an interrupt and killed after 10 s | It closes its socket and records like any stopped daemon |
+| P1 | The label is `io.app.daemon` in code; `tools/rename` sets it to the bundle prefix plus `.daemon` | The product's name lives only in `product.json` |
 
 ## Out of scope
 

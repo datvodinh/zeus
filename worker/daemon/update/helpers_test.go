@@ -14,6 +14,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"strconv"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -34,6 +35,7 @@ func TestMain(m *testing.M) {
 	switch os.Getenv(roleVar) {
 	case "healthy":
 		dir := os.Getenv(dirVar)
+		_ = os.WriteFile(filepath.Join(dir, "pid"), []byte(strconv.Itoa(os.Getpid())), 0o600)
 		_ = os.WriteFile(filepath.Join(dir, "update-healthy"), []byte(os.Getenv(trialEnv)+"\n"), 0o600)
 		waitForStop(dir)
 		os.Exit(0)
