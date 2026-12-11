@@ -8,6 +8,7 @@ import (
 	"strings"
 	"testing"
 
+	"example.com/app/shared/common"
 	"example.com/app/shared/common/wire"
 	pb "example.com/app/shared/gen/protocolv1"
 )
@@ -63,6 +64,10 @@ func TestPairRedeemsTheCodeProvesItsKeyAndKeepsWhatTheBrokerIssued(t *testing.T)
 	join := b.all()[0].GetPairJoin()
 	if join.GetCode() != code || join.GetFacts().GetName() != "studio" || join.GetPublicKey() != st.publicKey() {
 		t.Fatalf("the broker was joined with %v", join)
+	}
+	key, _ := base64.StdEncoding.DecodeString(join.GetPublicKey())
+	if fp := common.MachineFingerprint(key); fp == "" || !strings.Contains(said[0], "Fingerprint "+fp+": check the card shows the same.") {
+		t.Fatalf("while it waits it said %q, want the fingerprint %q of the key it joined with", said[0], fp)
 	}
 	again, err := Open(dir)
 	if err != nil || !again.Paired() || again.MachineID != "mac_new" {

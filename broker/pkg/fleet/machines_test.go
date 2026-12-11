@@ -6,6 +6,7 @@ import (
 	"testing"
 	"time"
 
+	"example.com/app/shared/common"
 	"example.com/app/shared/db/gen/store"
 	"example.com/app/shared/db/pgval"
 	pb "example.com/app/shared/gen/protocolv1"
@@ -60,7 +61,7 @@ func TestMachinePBShowsTheRowAndItsFacts(t *testing.T) {
 	last := time.UnixMilli(1_700_000_500_000)
 	m := store.Machine{
 		ID: "m_1", Name: "box", Role: "computer", Os: "linux", Arch: "arm64", Status: "approved", Version: "1.2.3",
-		LastSeen: pgval.Tsz(seen), Allowed: []string{"codex"},
+		LastSeen: pgval.Tsz(seen), Allowed: []string{"codex"}, PublicKey: []byte("a 32-byte ed25519 public key...."),
 		Facts: []byte(`{"apps":["chrome"],"harnesses":["claude-code","codex","script"],"repos":["acme/api"],"sandbox":true,
 			"desktops":true,"hostScripts":true,"hostScreen":true,"hostOn":true,"agentsOnHost":true,"editor":true,
 			"description":"the build box","labels":["team=infra"],"hardware":{"cpu":"M4","cores":10}}`),
@@ -88,6 +89,9 @@ func TestMachinePBShowsTheRowAndItsFacts(t *testing.T) {
 	}
 	if got.Hardware.GetCpu() != "M4" || got.Hardware.GetCores() != 10 {
 		t.Fatalf("hardware is %v", got.Hardware)
+	}
+	if want := common.MachineFingerprint(m.PublicKey); want == "" || got.Fingerprint != want {
+		t.Fatalf("fingerprint %q, want %q", got.Fingerprint, want)
 	}
 }
 

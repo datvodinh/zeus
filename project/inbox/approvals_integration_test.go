@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"example.com/app/project/policy"
+	"example.com/app/shared/common"
 	"example.com/app/shared/common/who"
 	"example.com/app/shared/common/wire"
 	"example.com/app/shared/db/gen/store"
@@ -363,6 +364,9 @@ func TestRequestPairThenClearPairing(t *testing.T) {
 	ap := k.pending(t)[0]
 	if ap.Action != "pair" || ap.Machine != "m1" || ap.Detail != "laptop (linux, worker)" || ap.ExpiresMs-ap.CreatedMs != (15*time.Minute).Milliseconds() {
 		t.Errorf("pairing card = %v", ap)
+	}
+	if want := common.MachineFingerprint(m.PublicKey); want == "" || ap.Fingerprint != want {
+		t.Errorf("pairing card fingerprint %q, want %q", ap.Fingerprint, want)
 	}
 	if row := k.approval(t, ap.Id); row.Pattern != "pair|m1" || row.ThreadID.Valid {
 		t.Errorf("row = %+v", row)

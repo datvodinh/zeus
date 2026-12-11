@@ -14,6 +14,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"example.com/app/project/policy"
+	"example.com/app/shared/common"
 	"example.com/app/shared/common/ids"
 	"example.com/app/shared/common/wire"
 	"example.com/app/shared/computers"
@@ -410,6 +411,7 @@ func (s *Service) RequestPair(ctx context.Context, m store.Machine) {
 		Id: ids.New("ap"), Machine: m.ID, Action: "pair", Detail: m.Name + " (" + m.Os + ", " + m.Role + ")",
 		Risk: "medium", Why: "A new computer asked to join with a setup code", Status: "pending", Count: 1,
 		CreatedMs: time.Now().UnixMilli(), ExpiresMs: time.Now().Add(15 * time.Minute).UnixMilli(),
+		Fingerprint: common.MachineFingerprint(m.PublicKey),
 	}
 	b, _ := jsonOut.Marshal(ap)
 	if _, err := s.q.CreateApproval(ctx, store.CreateApprovalParams{ID: ap.Id, Pattern: "pair|" + m.ID, Body: b, ExpiresAt: pgval.Tsz(time.UnixMilli(ap.ExpiresMs))}); err != nil {

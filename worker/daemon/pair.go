@@ -4,6 +4,7 @@ import (
 	"context"
 	"crypto/tls"
 	"crypto/x509"
+	"encoding/base64"
 	"errors"
 	"fmt"
 	"net/http"
@@ -63,7 +64,8 @@ func Pair(ctx context.Context, st *State, daemonURL, code string, facts *pb.Mach
 	case <-time.After(30 * time.Second):
 		return errors.New("the broker did not send a challenge")
 	}
-	out("Waiting for you to approve this computer in the Inbox…")
+	key, _ := base64.StdEncoding.DecodeString(st.publicKey())
+	out("Waiting for you to approve this computer in the Inbox. Fingerprint " + common.MachineFingerprint(key) + ": check the card shows the same.")
 	res, err := conn.Call(ctx, &pb.Request{Params: &pb.Request_PairProve{PairProve: &pb.PairProve{Signature: st.sign(n)}}})
 	if err != nil {
 		return err

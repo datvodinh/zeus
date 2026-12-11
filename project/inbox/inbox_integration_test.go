@@ -42,7 +42,7 @@ func newStack(t *testing.T, cfg Config) *stack {
 	}
 	_, err := q.CreateProject(ctx, store.CreateProjectParams{ID: "p1", Name: "Shop"})
 	must(err)
-	_, err = q.CreateMachine(ctx, store.CreateMachineParams{ID: "m1", Name: "laptop", Role: "worker", Os: "linux", Arch: "arm64", Facts: []byte("{}"), PublicKey: []byte("key")})
+	_, err = q.CreateMachine(ctx, store.CreateMachineParams{ID: "m1", Name: "laptop", Role: "worker", Os: "linux", Arch: "arm64", Facts: []byte("{}"), PublicKey: []byte("a 32-byte ed25519 public key....")})
 	must(err)
 	th, err := q.CreateThread(ctx, store.CreateThreadParams{ID: "thr_1", ProjectID: "p1", Title: "Ship it", State: "working", Needs: []byte("{}")})
 	must(err)

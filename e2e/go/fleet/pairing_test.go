@@ -1,6 +1,8 @@
 package fleet
 
 import (
+	"regexp"
+	"strings"
 	"testing"
 	"time"
 
@@ -90,5 +92,35 @@ func TestRemovedComputerCannotPairAgain(t *testing.T) {
 	m.PairAgain(b, app.Do(&pb.Request_SetupCodeCreate{SetupCodeCreate: &pb.SetupCodeCreate{Name: "gone-box", Role: "code"}}).GetSetupCode().Code)
 	if err := m.PairWait(20 * time.Second); err == nil {
 		t.Fatalf("a removed computer paired again:\n%s", m.PairOutput())
+	}
+}
+
+// The fingerprint `daemon pair` prints while it waits is the one on the pair card and on the computer in Machines.
+func TestPairingCardShowsTheFingerprint(t *testing.T) {
+	b := stack.StartBroker(t, stack.Options{})
+	_, app := b.Owner()
+	app.Subscribe("fleet", "inbox")
+	code := app.Do(&pb.Request_SetupCodeCreate{SetupCodeCreate: &pb.SetupCodeCreate{Name: "print-box", Role: "code"}}).GetSetupCode().Code
+	m := b.PairPending(stack.MachineOpts{Name: "print-box", Role: "code"}, code)
+	var card *pb.Approval
+	stack.Eventually(t, 20*time.Second, "pairing card", func() bool {
+		for _, a := range app.Do(&pb.Request_ApprovalList{ApprovalList: &pb.ApprovalList{}}).GetApprovals().GetApprovals() {
+			if a.Action == "pair" {
+				card = a
+				return true
+			}
+		}
+		return false
+	})
+	if !regexp.MustCompile(`^[0-9A-Z]{4} [0-9A-Z]{4} [0-9A-Z]{4}$`).MatchString(card.Fingerprint) {
+		t.Fatalf("the pair card's fingerprint is %q", card.Fingerprint)
+	}
+	stack.Eventually(t, 10*time.Second, "the fingerprint printed", func() bool {
+		return strings.Contains(m.PairOutput(), "Fingerprint "+card.Fingerprint+": check the card shows the same.")
+	})
+	for _, mc := range app.Do(&pb.Request_MachineList{MachineList: &pb.MachineList{}}).GetMachines().GetMachines() {
+		if mc.Name == "print-box" && mc.Fingerprint != card.Fingerprint {
+			t.Fatalf("Machines shows %q, the card %q", mc.Fingerprint, card.Fingerprint)
+		}
 	}
 }

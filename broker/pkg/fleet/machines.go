@@ -12,6 +12,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"example.com/app/broker/pkg/pairing"
+	"example.com/app/shared/common"
 	"example.com/app/shared/common/ids"
 	txt "example.com/app/shared/common/text"
 	"example.com/app/shared/common/wire"
@@ -240,5 +241,6 @@ func machinePB(m store.Machine, online bool, running int, lastRun pgtype.Timesta
 		Sandbox: f.Sandbox, HostScripts: f.HostScripts, Commands: f.Commands, LastActiveMs: pgval.Ms(lastRun),
 		Screen:   &pb.MachineScreen{Sandbox: f.Desktops, Host: f.HostScreen, HostOn: f.HostShown(), AgentsOnHost: f.AgentsOnScreen()},
 		Hardware: f.Hardware, Description: f.Description, Labels: f.Labels, Editor: f.Editor, SignIns: f.SignIns,
+		Fingerprint: common.MachineFingerprint(m.PublicKey),
 	}
 }
