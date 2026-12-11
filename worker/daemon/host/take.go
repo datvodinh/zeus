@@ -4,7 +4,6 @@ import (
 	"context"
 	"encoding/binary"
 	"encoding/json"
-	"errors"
 	"fmt"
 	"io"
 	"strings"
@@ -43,7 +42,7 @@ func (s *Service) take(ctx context.Context, t tunnel.CopyTake) error {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	s.mu.Lock()
-	pool, blobs, schema := s.pool, s.blobs, s.schema
+	pool, blobs, schema, url := s.pool, s.blobs, s.schema, s.url
 	s.mu.Unlock()
 	sd, err := s.running()
 	if err != nil || pool == nil {
@@ -58,8 +57,9 @@ func (s *Service) take(ctx context.Context, t tunnel.CopyTake) error {
 	if !has {
 		return wire.Errf("not_found", "no copy of that project is here")
 	}
-	if begin.Schema != schema {
-		return wire.Errf("failed_precondition", "the records here are on schema %d and the copy is on %d", schema, begin.Schema)
+	if begin.Schema > schema {
+		// The broker takes it over once this computer's daemon has updated itself.
+		return wire.Errf("failed_precondition", "the records here are on schema %d and the copy is on %d, which is newer", schema, begin.Schema)
 	}
 	tx, err := pool.Begin(ctx)
 	if err != nil {
@@ -69,14 +69,8 @@ func (s *Service) take(ctx context.Context, t tunnel.CopyTake) error {
 	if err := carry.Delete(ctx, tx, t.Project); err != nil {
 		return err
 	}
-	r := &restore{ctx: ctx, tx: tx, blobs: blobs, project: t.Project}
-	err = store.Get(t.Project, t.Project, r)
-	r.drop()
-	if err != nil {
-		return fmt.Errorf("open the copy: %w", err)
-	}
-	if len(r.buf) != 0 {
-		return errors.New("the copy ends in the middle of a record")
+	if err := openCopy(ctx, url, tx, store, blobs, t.Project, begin.Schema, schema); err != nil {
+		return err
 	}
 	if _, err := tx.Exec(ctx, `UPDATE projects SET coordinator_machine = $2, standby_for = $3, coordinator_standby = '' WHERE id = $1`, t.Project, t.Machine, t.For); err != nil {
 		return err

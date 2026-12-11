@@ -43,6 +43,7 @@ type Service struct {
 	side   *side.Side
 	events *eventlog.Log
 	pool   *pgxpool.Pool
+	url    string
 	schema int64
 	stop   context.CancelFunc
 	// passing are the HTTP requests the broker passed on that are not answered yet.
@@ -111,7 +112,7 @@ func (s *Service) Open(ctx context.Context, url string) (schema int64, err error
 	sd.Start(run)
 	go tick(run, sd)
 	go s.forward(run)
-	s.side, s.pool, s.events, s.schema, s.stop, s.blobs = sd, pool, elog, schema, stop, blobs
+	s.side, s.pool, s.url, s.events, s.schema, s.stop, s.blobs = sd, pool, url, elog, schema, stop, blobs
 	s.log.Info("project side running", "schema", schema)
 	go s.Hello(run)
 	return schema, nil
