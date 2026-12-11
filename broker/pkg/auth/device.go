@@ -126,15 +126,13 @@ func (a *Auth) deviceFinish(w http.ResponseWriter, r *http.Request) {
 	}
 	key, err := ecdsa.ParseUncompressedPublicKey(elliptic.P256(), raw)
 	sig, sigErr := base64.RawURLEncoding.DecodeString(req.Signature)
-	if err != nil || sigErr != nil {
-		http.Error(w, "device key not accepted", http.StatusUnauthorized)
-		return
-	}
 	digest := sha256.Sum256(DeviceMessage(a.cfg.RPID, base64.RawURLEncoding.EncodeToString(c.nonce)))
-	if !ecdsa.VerifyASN1(key, digest[:], sig) {
+	if err != nil || sigErr != nil || !ecdsa.VerifyASN1(key, digest[:], sig) {
+		a.heard(r, id.UserID, ActRefused, "device", "device key not accepted")
 		http.Error(w, "device key not accepted", http.StatusUnauthorized)
 		return
 	}
 	_ = a.q.SetSessionStepUp(r.Context(), id.Session)
+	a.heard(r, id.UserID, ActStepUp, "device", "")
 	writeJSON(w, map[string]any{"ok": true})
 }

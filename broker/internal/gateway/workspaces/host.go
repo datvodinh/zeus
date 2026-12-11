@@ -104,7 +104,7 @@ func New(ctx context.Context, cfg server.Config, logger *slog.Logger) (*Host, er
 		Recover: h.recoverOwner,
 		GitHub:  auth.GitHubConfig{ClientID: cfg.GitHubClientID, ClientSecret: cfg.GitHubClientSecret, WebURL: cfg.GitHubWebURL, APIURL: cfg.GitHubAPIURL},
 		Apple:   auth.AppleConfig{ClientID: cfg.AppleClientID, TeamID: cfg.AppleTeamID, KeyID: cfg.AppleKeyID, KeyFile: cfg.AppleKeyFile, URL: cfg.AppleURL},
-		AppIDs:  cfg.AppIDs,
+		AppIDs:  cfg.AppIDs, TrustedProxies: cfg.TrustedProxies,
 	})
 	if err != nil {
 		return nil, err
@@ -113,6 +113,7 @@ func New(ctx context.Context, cfg server.Config, logger *slog.Logger) (*Host, er
 		return nil, err
 	}
 	h.auth.OnSignOut = h.editors.UserGone
+	h.auth.OnSignIn = h.signedIn
 	if h.apns, err = push.New(cfg.APNsKeyFile, cfg.APNsKeyID, cfg.APNsTeamID, cfg.APNsURL); err != nil {
 		return nil, err
 	}

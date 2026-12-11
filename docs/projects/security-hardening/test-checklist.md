@@ -33,8 +33,11 @@ One test run per item. Authoritative for test state. Designs and commands are in
       checks the sums `install.ps1` carries everywhere and runs the swapped download only where PowerShell is, and
       this Mac has none. Runs on a Windows runner or by hand.
 - [x] T.13 P1.6, e2e:go: `TestUnsignedReleaseFollowsTheOperator` (D4). Result: 2026-12-11: pass.
-- [ ] T.14 P1.7, e2e:go and integration: `TestSignInsAreAudited` in `e2e/go/auth`; `OnSignIn` cases in
-      `broker/pkg/auth`. Result:
+- [x] T.14 P1.7, e2e:go and integration: `TestSignInsAreAudited` in `e2e/go/auth`; `OnSignIn` cases in
+      `broker/pkg/auth`. Result: 2026-12-11: pass: `TestOnSignInHearsEverySignIn`,
+      `TestOnSignInHasTheAddressAndTheBrowser` (integration), `TestSignInDetailHoldsWhatTheStepHas`,
+      `TestClientAddress`, `TestProxiesReadsAddressesAndCIDRs`. The e2e test drives GitHub, passkey, email and
+      recovery; Apple and the device key are covered by the unit and integration cases only.
 - [ ] T.15 P1.8, e2e:go: `TestBrokerKeysStayInOpenBao` in `e2e/go/fleet`. Result:
 - [ ] T.16 P1.8, unit and property: `TestBlobKeyNeedsOpenBao`, `TestASealedKeyIsNeverReplaced` in `project/blob`.
       Result:

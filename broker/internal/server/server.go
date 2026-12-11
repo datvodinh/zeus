@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"log/slog"
 	"net/http"
+	"net/netip"
 	"net/url"
 	"os"
 	"path/filepath"
@@ -69,6 +70,8 @@ type Config struct {
 	DownloadDir string
 	// ReleaseKey is the key daemon releases are signed with: the broker serves and offers only a release it checks.
 	ReleaseKey ed25519.PublicKey
+	// TrustedProxies are the proxies whose X-Forwarded-For names a person's address in the sign-in audit.
+	TrustedProxies []netip.Prefix
 	// UnsignedDownloads serves a downloads folder with no signed release, checked against this broker only.
 	UnsignedDownloads bool
 	// Migrate runs goose migrations on start.

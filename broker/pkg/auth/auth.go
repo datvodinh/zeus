@@ -4,19 +4,17 @@ package auth
 
 import (
 	"context"
-	"crypto/rand"
 	"crypto/sha256"
-	"encoding/base64"
 	"encoding/json"
 	"errors"
 	"net/http"
+	"net/netip"
 	"strings"
 	"sync"
 	"time"
 
 	"github.com/go-webauthn/webauthn/webauthn"
 	"github.com/jackc/pgx/v5"
-	"github.com/jackc/pgx/v5/pgtype"
 
 	"example.com/app/shared/common/ids"
 	"example.com/app/shared/common/who"
@@ -43,6 +41,8 @@ type Auth struct {
 	claimed map[string]string
 	// OnSignOut hears that a person signed out of a session (the broker ends the editors they opened).
 	OnSignOut func(userID string)
+	// OnSignIn hears every step of a known person signing in or out, for the workspace's audit.
+	OnSignIn func(ctx context.Context, e SignIn)
 	// OnGitHubToken stores the repository token from Connect GitHub (the broker puts it in the vault).
 	OnGitHubToken func(ctx context.Context, userID, token string) error
 }
@@ -76,6 +76,8 @@ type Config struct {
 	MailOutbox string
 	GitHub     GitHubConfig
 	Apple      AppleConfig
+	// TrustedProxies are the addresses whose X-Forwarded-For names the person's address in the audit.
+	TrustedProxies []netip.Prefix
 	// AppIDs are the native apps ("TEAMID.bundle.id") this broker serves: the associated-domains file lists them,
 	// and their bundle ids (lowercased) are the only URL schemes a sign-in hands back to.
 	AppIDs []string
@@ -339,7 +341,7 @@ func (a *Auth) registerFinish(w http.ResponseWriter, r *http.Request) {
 		httpErr(w, err)
 		return
 	}
-	if err := a.startSession(w, r, u.id); err != nil {
+	if err := a.startSession(w, r, u.id, "passkey"); err != nil {
 		httpErr(w, err)
 		return
 	}
@@ -370,6 +372,9 @@ func (a *Auth) loginFinish(w http.ResponseWriter, r *http.Request) {
 		return u, err
 	}, c.data, r)
 	if err != nil || found == nil {
+		if found != nil {
+			a.heard(r, found.id, ActRefused, "passkey", "passkey not recognized")
+		}
 		http.Error(w, "passkey not recognized", http.StatusUnauthorized)
 		return
 	}
@@ -377,10 +382,11 @@ func (a *Auth) loginFinish(w http.ResponseWriter, r *http.Request) {
 	_ = a.q.UpdatePasskey(ctx, store.UpdatePasskeyParams{ID: cred.ID, Credential: b})
 	if uid, h, pending := a.partial(r); pending && uid == found.id {
 		_ = a.q.SetSessionMFA(ctx, h)
+		a.heard(r, found.id, ActSignIn, "passkey", "")
 		writeJSON(w, map[string]any{"ok": true, "name": found.name})
 		return
 	}
-	if err := a.startSession(w, r, found.id); err != nil {
+	if err := a.startSession(w, r, found.id, "passkey"); err != nil {
 		httpErr(w, err)
 		return
 	}
@@ -397,7 +403,7 @@ func (a *Auth) recover(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "that recovery code is not valid", http.StatusUnauthorized)
 		return
 	}
-	if err := a.startSession(w, r, uid); err != nil {
+	if err := a.startSession(w, r, uid, "recovery"); err != nil {
 		httpErr(w, err)
 		return
 	}
@@ -406,35 +412,16 @@ func (a *Auth) recover(w http.ResponseWriter, r *http.Request) {
 
 func (a *Auth) logout(w http.ResponseWriter, r *http.Request) {
 	if c, err := r.Cookie(CookieName); err == nil {
-		if s, err := a.q.GetWebSession(r.Context(), hashToken(c.Value)); err == nil && a.OnSignOut != nil {
-			a.OnSignOut(s.UserID)
+		if s, err := a.q.GetWebSession(r.Context(), hashToken(c.Value)); err == nil {
+			if a.OnSignOut != nil {
+				a.OnSignOut(s.UserID)
+			}
+			a.heard(r, s.UserID, ActSignOut, "", "")
 		}
 		_ = a.q.DeleteWebSession(r.Context(), hashToken(c.Value))
 	}
 	http.SetCookie(w, &http.Cookie{Name: CookieName, Value: "", Path: "/", MaxAge: -1, HttpOnly: true, Secure: a.secure, SameSite: http.SameSiteLaxMode})
 	writeJSON(w, map[string]any{"ok": true})
-}
-
-func (a *Auth) startSession(w http.ResponseWriter, r *http.Request, uid string) error {
-	return a.startSessionMFA(w, r, uid, true)
-}
-
-// startSessionMFA starts a session; with mfaOK false it only lets the passkey step finish it.
-func (a *Auth) startSessionMFA(w http.ResponseWriter, r *http.Request, uid string, mfaOK bool) error {
-	b := make([]byte, 32)
-	_, _ = rand.Read(b)
-	tok := base64.RawURLEncoding.EncodeToString(b)
-	exp := time.Now().Add(30 * 24 * time.Hour)
-	if !mfaOK {
-		exp = time.Now().Add(10 * time.Minute)
-	}
-	if err := a.q.CreateWebSessionMFA(r.Context(), store.CreateWebSessionMFAParams{
-		TokenHash: hashToken(tok), UserID: uid, ExpiresAt: pgtype.Timestamptz{Time: exp, Valid: true}, MfaOk: mfaOK,
-	}); err != nil {
-		return err
-	}
-	http.SetCookie(w, &http.Cookie{Name: CookieName, Value: tok, Path: "/", Expires: exp, HttpOnly: true, Secure: a.secure, SameSite: http.SameSiteLaxMode})
-	return nil
 }
 
 func (a *Auth) save(c ceremony) string {

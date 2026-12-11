@@ -53,6 +53,7 @@ func main() {
 	flag.StringVar(&cfg.DownloadDir, "downloads", env("BROKER_DOWNLOAD_DIR", ""), "daemon binaries for the install scripts")
 	releaseKey := flag.String("release-key", env("BROKER_RELEASE_KEY", common.ReleaseKey), "base64 ed25519 public key daemon releases are signed with: only a release it checks is served and offered")
 	flag.BoolVar(&cfg.UnsignedDownloads, "unsigned-downloads", os.Getenv("BROKER_UNSIGNED_DOWNLOADS") == "1", "serve daemon downloads that have no signed release; the install scripts check them against this broker only")
+	trusted := flag.String("trusted-proxy", env("BROKER_TRUSTED_PROXY", ""), "comma-separated addresses or CIDRs of proxies in front of the broker, whose X-Forwarded-For names the address a sign-in came from")
 	flag.BoolVar(&cfg.Migrate, "migrate", env("BROKER_MIGRATE", "1") == "1", "run migrations on start")
 	flag.DurationVar(&cfg.HeartbeatEvery, "heartbeat", dur("BROKER_HEARTBEAT", 15*time.Second), "daemon heartbeat interval")
 	flag.DurationVar(&cfg.MoveAfter, "move-after", dur("BROKER_MOVE_AFTER", time.Minute), "move runs off a machine offline this long")
@@ -139,6 +140,11 @@ func main() {
 			os.Exit(1)
 		}
 		cfg.ReleaseKey = k
+	}
+	var err error
+	if cfg.TrustedProxies, err = proxies(*trusted); err != nil {
+		fmt.Fprintln(os.Stderr, "broker: -trusted-proxy (BROKER_TRUSTED_PROXY):", err)
+		os.Exit(1)
 	}
 	if cfg.VaultKeys.Addr != "" && cfg.VaultKeys.TokenFile == "" {
 		fmt.Fprintln(os.Stderr, "broker: -bao needs -bao-token-file (BROKER_BAO_TOKEN_FILE)")

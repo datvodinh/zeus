@@ -69,6 +69,7 @@ on the way, not from the folder: anyone who can write it can change what is inst
 | `-web-url` | `BROKER_WEB_URL` | none | The web server that serves the web app, `http://host:port` and nothing after it. The broker passes it every `GET` outside `/v1` and stays the one address the apps open; the web server gets no cookie and sets none, and while it is away a page load gets a page that loads again by itself ([apps.md](../apps.md#web-app)). Unset, nothing is served at `/` |
 | `-downloads` | `BROKER_DOWNLOAD_DIR` | none | Daemon binaries and the signed release for the install scripts ([Daemon downloads](#daemon-downloads)) |
 | `-release-key` | `BROKER_RELEASE_KEY` | the key built in | The base64 Ed25519 public key daemon releases are signed with; only a release it checks is served and offered |
+| `-trusted-proxy` | `BROKER_TRUSTED_PROXY` | none | Addresses or CIDRs, comma-separated, of proxies in front of the broker: only from them is `X-Forwarded-For` believed for the address a sign-in is audited with. The stack has none: the broker ends its own TLS, and Docker's published ports show its gateway as every client, so trusting that would let anyone write the address |
 | `-unsigned-downloads` | `BROKER_UNSIGNED_DOWNLOADS` | off (`1` sets it) | Serve downloads with no signed release; installs check them against this broker only and they are never offered as an update |
 | `-heartbeat` | `BROKER_HEARTBEAT` | `15s` | Daemon heartbeat; two missed = offline |
 | `-move-after` | `BROKER_MOVE_AFTER` | `1m` | Move runs off a machine offline this long |

@@ -307,6 +307,9 @@ No database migration: the fingerprint is computed, the audit rows use the `audi
 - **The self-update e2e test changed (P1.6).** A release signed by another key is now offered only by a broker
   started with that key (the daemon still refuses it), and a tampered binary is refused by the broker before any
   offer; the daemon's own check of a tampered binary stays in `update`'s unit tests.
+- **`-trusted-proxy` defaults to none (P1.7),** not the compose network: the stack's broker ends its own TLS with no
+  proxy in front, and Docker's published ports show its gateway as the address of every client, so trusting that
+  network would let any client write the audited address. An operator with a proxy names it.
 
 ## Questions
 

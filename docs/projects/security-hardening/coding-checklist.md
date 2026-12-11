@@ -40,8 +40,10 @@ Pull requests: one per task group below, each on `main`.
       the pairing screen refuses only where a downloads folder is set, and configure sets
       `BROKER_UNSIGNED_DOWNLOADS=1` for the builds it makes unsigned (README, Changed in the build). Windows run of
       the check parked (T.12).
-- [ ] P1.7 `auth.OnSignIn`; the host writes `auth.sign_in`, `auth.first_factor`, `auth.refused`, `auth.step_up`,
-      `auth.sign_out`; `-trusted-proxy`. Tests: T.14.
+- [x] P1.7 `auth.OnSignIn`; the host writes `auth.sign_in`, `auth.first_factor`, `auth.refused`, `auth.step_up`,
+      `auth.sign_out`; `-trusted-proxy`. Tests: T.14. 2026-12-11: `auth/session.go` holds the sessions and the
+      events (out of `auth.go`, near its size limit); `-trusted-proxy` defaults to none (README, Changed in the
+      build).
 - [ ] P1.8 With `-bao`: `blob.key.sealed`, `owner-setup-token.sealed` (deleted once an owner exists, in both modes),
       `ca.key` and `vault.key` deleted after their move; `doctor` warns on an OpenBao volume with no recent backup.
       Tests: T.15, T.16.

@@ -44,6 +44,13 @@ Code: `broker/pkg/auth`.
   `passkeys` and `recoveryCodes` (unused) for the signed-in owner.
 - **Sessions:** a random 32-byte token in the `app_session` cookie (HttpOnly, SameSite=Lax, Secure on HTTPS), stored
   as a SHA-256 hash, valid 30 days. `Require` admits only full (MFA-complete) sessions to `/v1/ws`.
+- **Sign-in audit:** each step of a known person signing in is a row in their workspace's `audit` table, with the
+  person as actor: `auth.sign_in` (a session starts with both factors; `method` passkey, email, github, apple or
+  recovery, `ip`, `user_agent`), `auth.first_factor` (an email, GitHub or Apple sign-in that still owes the
+  passkey), `auth.refused` (a wrong passkey, email code or device key for a known person, with `reason`),
+  `auth.step_up` (`method` passkey or device, `ip`) and `auth.sign_out` (`ip`). A try for nobody known writes
+  nothing, since it has no workspace. The address is the connection's own; the first `X-Forwarded-For` hop is
+  believed only from a proxy named in `-trusted-proxy`.
 - **Step-up:** a passkey assertion with user verification in the last 2 minutes. Turning on a computer's real screen
   or letting agents use it needs one, and so does taking control of a real screen (see [desktops.md](desktops.md#the-real-screen-linux)); turning them off never does.
   Approving a new computer needs one (it is then trusted with runs and their secrets), and so does opening an editor

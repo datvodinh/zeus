@@ -115,11 +115,13 @@ func (a *Auth) emailFinish(w http.ResponseWriter, r *http.Request) {
 	email := strings.ToLower(strings.TrimSpace(req.Email))
 	row, err := a.q.GetEmailCode(ctx, email)
 	if err != nil || time.Now().After(row.ExpiresAt.Time) || row.Attempts >= 5 {
+		a.emailRefused(r, email, "that code expired")
 		http.Error(w, "that code expired; send a new one", http.StatusUnauthorized)
 		return
 	}
 	if subtle.ConstantTimeCompare(row.CodeHash, hashToken(email+":"+strings.TrimSpace(req.Code))) != 1 {
 		_ = a.q.BumpEmailCode(ctx, email)
+		a.emailRefused(r, email, "that code is not right")
 		http.Error(w, "that code is not right", http.StatusUnauthorized)
 		return
 	}
@@ -141,7 +143,7 @@ func (a *Auth) emailFinish(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "that code is not right", http.StatusUnauthorized)
 		return
 	}
-	need, err := a.finishSignIn(w, r, uid)
+	need, err := a.finishSignIn(w, r, uid, "email")
 	if err != nil {
 		httpErr(w, err)
 		return

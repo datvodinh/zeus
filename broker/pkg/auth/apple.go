@@ -112,7 +112,7 @@ func (a *Auth) appleCallback(w http.ResponseWriter, r *http.Request) {
 		a.back(w, r, "error:this Apple ID isn't linked to the workspace owner")
 		return
 	}
-	need, err := a.finishSignIn(w, r, uid)
+	need, err := a.finishSignIn(w, r, uid, "apple")
 	if err != nil {
 		a.back(w, r, "error:"+err.Error())
 		return

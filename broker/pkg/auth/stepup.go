@@ -51,11 +51,13 @@ func (a *Auth) stepUpFinish(w http.ResponseWriter, r *http.Request) {
 	}
 	cred, err := a.wa.FinishLogin(u, c.data, r)
 	if err != nil {
+		a.heard(r, id.UserID, ActRefused, "passkey", "step-up passkey not accepted")
 		http.Error(w, "passkey not accepted", http.StatusUnauthorized)
 		return
 	}
 	b, _ := json.Marshal(cred)
 	_ = a.q.UpdatePasskey(r.Context(), store.UpdatePasskeyParams{ID: cred.ID, Credential: b})
 	_ = a.q.SetSessionStepUp(r.Context(), id.Session)
+	a.heard(r, id.UserID, ActStepUp, "passkey", "")
 	writeJSON(w, map[string]any{"ok": true})
 }

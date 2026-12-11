@@ -84,7 +84,7 @@ func (l *live) session(t *testing.T, uid string, mfaOK bool) *http.Cookie {
 	t.Helper()
 	rec := httptest.NewRecorder()
 	req := httptest.NewRequestWithContext(t.Context(), http.MethodPost, "/", http.NoBody)
-	if err := l.a.startSessionMFA(rec, req, uid, mfaOK); err != nil {
+	if err := l.a.startSessionMFA(rec, req, uid, "test", mfaOK); err != nil {
 		t.Fatalf("start session: %v", err)
 	}
 	return setCookie(t, rec, CookieName)

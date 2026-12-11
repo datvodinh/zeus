@@ -155,3 +155,10 @@ func (br *Browser) TryStepUp() error {
 
 // Created says the authenticator holds a credential: a passkey was registered with it.
 func (p *Passkey) Created() bool { return p != nil && p.user != nil }
+
+// Forged is another key that claims this credential and its person, as a copied credential id would.
+func (p *Passkey) Forged() *Passkey {
+	f := NewPasskey(p.rpID, p.origin)
+	f.id, f.user = p.id, p.user
+	return f
+}

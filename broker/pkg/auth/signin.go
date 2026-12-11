@@ -29,12 +29,12 @@ type oauthState struct {
 
 // finishSignIn starts a session for a user who passed a first factor. With a passkey on the account the session
 // waits for it; the very first owner needs the setup token.
-func (a *Auth) finishSignIn(w http.ResponseWriter, r *http.Request, uid string) (needPasskey bool, err error) {
+func (a *Auth) finishSignIn(w http.ResponseWriter, r *http.Request, uid, method string) (needPasskey bool, err error) {
 	n, err := a.q.CountPasskeys(r.Context(), uid)
 	if err != nil {
 		return false, err
 	}
-	return n > 0, a.startSessionMFA(w, r, uid, n == 0)
+	return n > 0, a.startSessionMFA(w, r, uid, method, n == 0)
 }
 
 // claim is the workspace a setup token claims, when it is one nobody signs in to yet.
