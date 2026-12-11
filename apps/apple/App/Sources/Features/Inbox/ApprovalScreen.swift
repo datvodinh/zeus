@@ -126,6 +126,14 @@ struct ApprovalScreen: View {
                     .padding(.top, 16)
                     .accessibilityIdentifier("command")
             }
+            if a.action == "pair", !a.fingerprint.isEmpty {
+                codeBlock([Text(verbatim: "Fingerprint \(a.fingerprint)").foregroundStyle(Theme.text)])
+                    .padding(.top, 16)
+                    .accessibilityIdentifier("fingerprint")
+                Text("Approve only if the computer you set up prints the same")
+                    .font(.scaled(size: 15)).foregroundStyle(Theme.text2).padding(.top, 6)
+                    .accessibilityIdentifier("fingerprint-hint")
+            }
             let facts = a.factLines
             if !facts.isEmpty {
                 let w = max(8, (facts.map(\.key.count).max() ?? 0) + 2)
@@ -223,8 +231,29 @@ struct ApprovalScreen: View {
 
     private func approve(_ a: ApprovalVm) {
         error = ""
-        Decide.approve(a, model: model)
-        done(a.id)
+        guard a.action == "pair" else {
+            Decide.approve(a, model: model)
+            done(a.id)
+            return
+        }
+        // A new computer is approved with the passkey, and confirming is the confirmation: no undo hold.
+        Task {
+            guard let client = model.client else { return }
+            let req = Params.approvalResolve(
+                .with {
+                    $0.id = a.id
+                    $0.decision = "allow"
+                    $0.scope = "once"
+                })
+            do {
+                try await ApproveDraft.stepped(req, client: client, model: model)
+                model.haptic(.success)
+                model.show("Approved")
+                done(a.id)
+            } catch {
+                self.error = error.localizedDescription
+            }
+        }
     }
 
     private func deny(_ a: ApprovalVm) async {

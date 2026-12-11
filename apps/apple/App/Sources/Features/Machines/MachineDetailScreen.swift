@@ -195,6 +195,10 @@ struct MachineDetailScreen: View {
                         }), id: "machine-runs-threads")
                 Sep()
                 Cell("Agents", value: m.harnesses.filter { $0 != "script" }.map(Fmt.harness).joined(separator: ", "))
+                if !m.fingerprint.isEmpty {
+                    Sep()
+                    Cell("Fingerprint", value: m.fingerprint, mono: true).accessibilityIdentifier("machine-fingerprint")
+                }
             }
             MachineSignIns(machine: m.id)
             if !m.hostedProjects.isEmpty {

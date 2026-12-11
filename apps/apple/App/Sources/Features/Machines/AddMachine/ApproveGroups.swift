@@ -16,6 +16,14 @@ struct ApproveGroups: View {
                     Text(machine.name).font(.scaled(size: 19, weight: .semibold)).foregroundStyle(Theme.text)
                     Text([Fmt.system(machine.os), machine.arch].filter { !$0.isEmpty }.joined(separator: " · "))
                         .font(.scaled(size: 16)).foregroundStyle(Theme.text2)
+                    if !machine.fingerprint.isEmpty {
+                        Text("Fingerprint \(machine.fingerprint)").font(Theme.mono(14)).foregroundStyle(Theme.text)
+                            .padding(.top, 4)
+                            .accessibilityIdentifier("machine-fingerprint")
+                        Text("Approve only if the computer you set up prints the same")
+                            .font(.scaled(size: 14)).foregroundStyle(Theme.text2)
+                            .accessibilityIdentifier("machine-fingerprint-hint")
+                    }
                 }
                 .lineLimit(1)
                 .padding(.horizontal, Theme.S.cell)

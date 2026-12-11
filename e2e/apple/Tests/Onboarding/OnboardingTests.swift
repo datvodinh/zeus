@@ -43,6 +43,8 @@ final class OnboardingTests: AppCase {
         XCTAssertTrue(el("approve-add").isHittable, "the buttons stay through the push to Agents")
         tap("back")
         see(el("approve-machine"))
+        // The owner's passkey is on the stack's side: confirm there, as Face ID would.
+        try await broker.stepUp()
         tap("approve-add")
         try await eventually("the machine is approved; on screen: \(screen())") { try await broker.machines().contains { $0["status"] as? String == "approved" } }
         see(el("continue"))

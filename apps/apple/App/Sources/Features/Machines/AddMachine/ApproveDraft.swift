@@ -36,17 +36,22 @@ final class ApproveDraft {
         guard !busy, let client = model.client else { return }
         busy = true
         error = ""
+        let req = Params.machineDecide(
+            .with {
+                $0.machine = machine.id
+                $0.decision = approve ? "approve" : "revoke"
+                $0.harnesses = approve ? Self.offered(machine).filter { on.contains($0) } : []
+                if approve, !runsThreads { $0.role = "coordinator" }
+            })
         Task {
             defer { busy = false }
             do {
-                try await client.send(
-                    .machineDecide(
-                        .with {
-                            $0.machine = machine.id
-                            $0.decision = approve ? "approve" : "revoke"
-                            $0.harnesses = approve ? Self.offered(machine).filter { on.contains($0) } : []
-                            if approve, !runsThreads { $0.role = "coordinator" }
-                        }))
+                // Approving trusts the computer with runs and secrets, so the broker asks for the passkey first.
+                if approve {
+                    try await Self.stepped(req, client: client, model: model)
+                } else {
+                    try await client.send(req)
+                }
                 guard approve else { return }
                 approved = true
                 model.haptic(.success)
@@ -55,6 +60,18 @@ final class ApproveDraft {
             } catch {
                 self.error = error.localizedDescription
             }
+        }
+    }
+
+    /// Sends; when the broker wants your passkey first, confirms with it (Face ID with the device key, else a
+    /// passkey) and sends once more. A cancelled confirmation throws, so the caller shows it.
+    @discardableResult
+    static func stepped(_ req: Params, client: Client, model: AppModel) async throws -> Response {
+        do {
+            return try await client.send(req)
+        } catch let error where BrokerError.needsPasskey(error) {
+            try await Passkeys.stepUp(model: model)
+            return try await client.send(req)
         }
     }
 }

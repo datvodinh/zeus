@@ -271,6 +271,8 @@ final class OnboardingShotsTests: ShotCase {
         shot("PairAgents")
         tap("back")
         see(el("approve-machine"))
+        // The owner's passkey is on the stack's side: confirm there, as Face ID would.
+        try await broker.stepUp()
         tap("approve-add")
         see(el("continue"))
         shot("PairDone")

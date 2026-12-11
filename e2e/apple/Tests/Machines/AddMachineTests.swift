@@ -18,6 +18,8 @@ final class AddMachineTests: ShotCase {
         try await openSheet()
         try await broker.pair(el("command").label, name: "linux-04")
         see(el("approve-machine"), 90)
+        // The owner's passkey is on the stack's side: confirm there, as Face ID would.
+        try await broker.stepUp()
         tap("approve-add")
         see(el("pair-online"), 90)
         see(el("pair-ready"))

@@ -300,6 +300,8 @@ final class MachinesTests: AppCase {
         XCTAssertTrue(el("approve-add").isHittable, "the buttons stay through the push to Agents")
         tap("agents-back")
         see(el("approve-machine"))
+        // The owner's passkey is on the stack's side: confirm there, as Face ID would.
+        try await broker.stepUp()
         tap("approve-add")
         try await eventually("approved") { try await broker.machines().contains { $0["status"] as? String == "approved" } }
         see(el("machine-card"), 30)
