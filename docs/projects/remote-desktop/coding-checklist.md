@@ -12,7 +12,8 @@ with its date and a note on what was done, or why its shape changed.
 - [ ] G.3 Plan and checklists approved; S1 to S6 recorded and the spec changed where they said so; every question
       answered. The owner approved the plan on 2026-12-11, before the spikes ran, and started P1 at once, because P1
       rests on no spike. P2 to P4 wait for S1 to S6 to be recorded; a result that disproves a hypothesis goes back to
-      the owner before the phase it changes starts.
+      the owner before the phase it changes starts. S4's change (the patched quic-go in the first version) was put to
+      the owner, who said to go on on 2026-12-11; it is in the spec.
 
 ## P0: spikes
 

@@ -205,14 +205,15 @@ The agent desktop is not redesigned here. What changes for it:
 | Sunshine and its segment contract, started by a parent that holds the grants (H11, H12, H18) | The same, forked into its own GPL repository, Linux capture added |
 | Frame records on a QUIC stream, RTP only at the viewer's edge (H13) | The same, written anew (D8) |
 | The machine dials out (H14) | The same; it already does |
-| Keyframe on viewer loss, one keyframe a second at most | The same |
+| Keyframe on viewer loss, one keyframe a second at most | The same; a keyframe is due within RTT + its size ÷ the link's bandwidth + one frame (S4) |
+| A patched quic-go whose congestion control does not read loss as congestion | The same, in the first version: stock quic-go fell behind without bound at 1% loss (S4) |
 | pion on the edge, a static RTP track fed by a packetiser, an embedded TURN server (H16) | The same, in the media process |
 | Down and up input events, injected beside the display, an unreliable channel for motion (H17) | The same shapes, as protobuf messages, injected by the helper |
 | Desktop audio as Opus on its own lane | The same, a stream on the one QUIC connection |
 | A chain of relays, routing, lane dial-backs, session grants | None: one hop, and the machine certificate is the authority |
 | A SYSTEM service reaching into the console session | The helper in the person's own session |
 | A WebSocket and a peer connection a lane, viewer tokens | One peer connection, signalled on the app socket |
-| Vault PKI, a patched quic-go, pacer, FEC, reference-frame invalidation, microphone, gamepads | Not in the first version (Out of scope) |
+| Vault PKI, pacer, FEC, reference-frame invalidation, microphone, gamepads | Not in the first version (Out of scope) |
 
 ### What changes in the contract
 
