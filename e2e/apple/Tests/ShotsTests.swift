@@ -253,11 +253,7 @@ final class OnboardingShotsTests: ShotCase {
         see(el("connect"))
         allowNotifications()
         shot("ConnectAI")
-        tap("connect-github")
-        type("github-token", "ghp_test0000000000000000000000000000")
-        all("sheet-primary").allElementsBoundByIndex.last { $0.isHittable }?.tap()
-        try await eventually("GitHub is connected") { self.all("connected").count >= 1 }
-        gone(text("GitHub connected"), 10)
+        see(el("connected"))
         shot("Connect")
         tap("continue")
         see(el("command"))

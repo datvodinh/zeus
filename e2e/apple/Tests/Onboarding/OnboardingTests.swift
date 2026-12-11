@@ -26,11 +26,17 @@ final class OnboardingTests: AppCase {
         // Agents sign in on the workers, never here: the step only says how, and Continue is there at once.
         see(el("connect"))
         XCTAssertTrue(el("connect-how").label.contains("sign each agent in on that computer"), el("connect-how").label)
+        // GitHub is the broker's App: its state, nothing to connect, and nothing stored.
         see(el("github-row"))
+        see(el("connected"))
+        XCTAssertTrue(el("connected").label.contains("Connected \u{00B7}"), el("connected").label)
+        XCTAssertFalse(el("connect-github").exists)
         XCTAssertFalse(el("connect-claude-code").exists)
         XCTAssertTrue(el("continue").isEnabled)
         try await broker.signIn("dana@example.com")
         tap("continue")
+        let kinds = try await broker.credentials().compactMap { $0["kind"] as? String }
+        XCTAssertFalse(kinds.contains("github_token"), "\(kinds)")
 
         // Pair: one command with its code; the machine checks in and waits for approval.
         let cmd = el("command")

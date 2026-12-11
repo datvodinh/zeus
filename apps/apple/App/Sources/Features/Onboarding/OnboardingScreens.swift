@@ -64,11 +64,9 @@ struct OnboardingFlow: View {
 }
 
 /// Where agents sign in: on your workers, never here. The app keeps no sign-in and no key for a model, so this step
-/// only says what to do after a worker is added, and offers GitHub.
+/// only says what to do after a worker is added, and whether the broker has its GitHub App.
 struct ConnectScreen: View {
-    @Environment(Client.self) private var client
     let next: () -> Void
-    @State private var creds: [Credential] = []
 
     var body: some View {
         OnboardingPage(title: "Agents sign in on your workers", id: "connect") {
@@ -89,66 +87,12 @@ struct ConnectScreen: View {
                 .padding(.horizontal, 4)
                 .accessibilityElement(children: .combine)
                 .accessibilityIdentifier("connect-how")
-                GitHubRow(connected: creds.contains { $0.kind == "github_token" }) { creds = await loadCredentials(client) }
+                GitHubRow()
             }
         } foot: {
             Button("Continue", action: next)
                 .buttonStyle(.pillPrimaryLarge)
                 .accessibilityIdentifier("continue")
-        }
-        .task { creds = await loadCredentials(client) }
-    }
-}
-
-/// Paste a GitHub token when the broker has no GitHub app.
-struct TokenSheet: View {
-    @Environment(AppModel.self) private var model
-    @Environment(\.dismiss) private var dismiss
-    let saved: () -> Void
-    @State private var value = ""
-    @State private var err = ""
-    @State private var busy = false
-
-    var body: some View {
-        NavigationStack {
-            Form {
-                SecureField("", text: $value, prompt: Text("Token").foregroundStyle(Theme.text3))
-                    .font(Theme.F.monoBody)
-                    .accessibilityLabel("Token")
-                    .accessibilityIdentifier("github-token")
-                if !err.isEmpty { Text(err).foregroundStyle(Theme.danger) }
-            }
-            .boardForm()
-            .navigationTitle("GitHub")
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Save") { Task { await save() } }
-                        .disabled(busy || value.trimmingCharacters(in: .whitespaces).isEmpty)
-                        .accessibilityIdentifier("sheet-primary")
-                }
-            }
-        }
-        .presentationDetents([.medium])
-        .sheetStyle()
-        .sheetSize(440, 220)
-    }
-
-    private func save() async {
-        busy = true
-        defer { busy = false }
-        guard let client = model.client else { return }
-        do {
-            try await client.send(
-                .credentialSet(
-                    .with {
-                        $0.kind = "github_token"
-                        $0.value = value.trimmingCharacters(in: .whitespaces)
-                    }))
-            model.show("GitHub connected")
-            saved()
-        } catch {
-            err = error.localizedDescription
         }
     }
 }
