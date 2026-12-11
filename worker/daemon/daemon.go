@@ -33,6 +33,7 @@ import (
 	"example.com/app/worker/daemon/runner"
 	"example.com/app/worker/daemon/update"
 	"example.com/app/worker/daemon/utils/hardware"
+	"example.com/app/worker/daemon/utils/keystore"
 )
 
 // Config is how this machine runs work.
@@ -347,7 +348,13 @@ func (d *Daemon) hello(ctx context.Context, conn *wire.Conn, nonce string) {
 	d.editors.StopAll()
 	d.Connected(conn)
 	d.log.Info("connected", "machine", d.st.MachineID, "version", common.Version)
-	d.updater.MarkHealthy()
+	if d.updater.MarkHealthy() {
+		if gone, err := keystore.Settle(d.st.Dir); err != nil {
+			d.log.Warn("key files kept", "err", err)
+		} else if len(gone) > 0 {
+			d.log.Info("keys moved to the keystore", "deleted", gone)
+		}
+	}
 	go d.logins.OfferCodex()
 	go d.host.Hello(ctx)
 	go d.heartbeat(ctx, conn, every)

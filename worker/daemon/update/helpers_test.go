@@ -42,6 +42,8 @@ func TestMain(m *testing.M) {
 		os.Exit(0)
 	case "exit":
 		os.Exit(3)
+	case "keys-healthy", "keys-hang":
+		os.Exit(standInWithKeys(os.Getenv(roleVar) == "keys-healthy"))
 	}
 	os.Exit(m.Run())
 }

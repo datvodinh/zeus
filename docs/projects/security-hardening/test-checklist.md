@@ -43,10 +43,17 @@ One test run per item. Authoritative for test state. Designs and commands are in
 - [x] T.16 P1.8, unit and property: `TestBlobKeyNeedsOpenBao`, `TestASealedKeyIsNeverReplaced` in `project/blob`.
       Result: 2026-12-11: pass, with `TestTheStoreKeyMovesIntoOpenBao`, `TestAMoveThatStoppedHalfWayEnds`; the
       property fails when a sealed key that does not open is replaced by a new one.
-- [ ] T.17 P1.9, unit on Windows by hand: `keystore_windows_test.go`. Result:
+- [ ] T.17 P1.9, unit on Windows by hand: `keystore_windows_test.go`. Result: parked, 2026-12-11: written
+      (`TestTheKeysMoveIntoDPAPI`) and compiled for Windows (`GOOS=windows go vet ./utils/keystore`, the lint clean);
+      no Windows machine here. Runs by hand on Windows.
 - [ ] T.18 P1.9, unit on macOS by hand: `keystore_darwin_test.go`, and a signed self-update with no prompt. Result:
-- [ ] T.19 P1.9, unit and property: `TestKeyFileStaysUntilTheTrialPasses` in `worker/daemon/update`,
-      `TestTheMachineKeyIsNeverRemade` in `keystore`. Result:
+      parked, 2026-12-11: rests on the half of S1 not run (no Developer ID here); macOS keeps the file, so there is
+      no darwin backend to test yet.
+- [x] T.19 P1.9, unit and property: `TestKeyFileStaysUntilTheTrialPasses` in `worker/daemon/update`,
+      `TestTheMachineKeyIsNeverRemade` in `keystore`. Result: 2026-12-11: pass (`go test ./update ./utils/keystore`),
+      with `TestMarkHealthyReportsWhetherThisVersionTook` and the move, lock, read-back and disagreement cases in
+      `move_test.go`; the property fails with a key made on an unreadable file, and with one made on a locked
+      keystore.
 - [ ] T.20 P1.10, unit: `tests/test_labels.py` in `worker/sandbox`. Result:
 - [ ] T.21 P1.10, unit and property: `TestComputerActionClass`, `TestARiskyWordIsNeverPlainCuAction` in
       `worker/daemon/runner`. Result:

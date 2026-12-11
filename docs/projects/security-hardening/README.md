@@ -1,8 +1,10 @@
 # Security hardening
 
-> Status, 2026-12-11: In execution. P1.1 to P1.8 built: fingerprints on the wire and the pair card, step-up to
+> Status, 2026-12-11: In execution. P1.1 to P1.9 built: fingerprints on the wire and the pair card, step-up to
 > approve a computer and to open an editor on the broker, the web and the Apple apps, the checked daemon download,
-> the sign-in audit, and the broker's keys in OpenBao. P1.9 to P1.12 and spikes S1 to S3 to do. Spec and plan approved by the owner (G.1 to G.3); no prototype needed.
+> the sign-in audit, the broker's keys in OpenBao, and the machine key in DPAPI on Windows (macOS keeps the file:
+> S1 half run). P1.10 to P1.12 and spikes S2 and S3 to do. Spec and plan approved by the owner (G.1 to G.3); no
+> prototype needed.
 > Scope: broker, project side, daemon, sandbox sidecar, install scripts, web app, Apple apps, Tauri shell; contract
 > change (`Machine.fingerprint`, `Approval.fingerprint`, `RunAssigned.task_token` reserved, computer tools' `intent`,
 > `cu_action:send|buy|delete`, step-up refusals); no database migration; a one-way move of key files into OpenBao when
@@ -318,6 +320,14 @@ No database migration: the fingerprint is computed, the audit rows use the `audi
   `stack.Broker.SetupToken` in `e2e/go` keeps the token it first read, since the claim deletes the file.
 - **doctor's backup check reads `volumes/openbao/backups` (P1.8),** a folder the stack mounts into OpenBao at
   `/openbao/backups` for `bao operator raft snapshot save`; it warns when no file there is under 7 days old.
+- **macOS keeps the key files (P1.9).** S1 ran only its `purego` half here (README of the plan, Spikes): with no
+  Developer ID on this machine the signed self-update was not tried, so the build takes S1's fallback. Windows keeps
+  the keys in DPAPI (`machine.key.dpapi`, `box.key.dpapi`) and Linux and macOS in the 0600 files; darwin daemons are
+  not Developer ID-signed yet.
+- **A key that cannot be read stops the daemon (P1.9).** The file backend made a new machine key whenever
+  `machine.key` could not be read (a permission error included), not only when there was none; now only a missing
+  key is made, a new key file is never written over one, and a key file and keystore that disagree are both refused.
+  `MarkHealthy` reports whether this version took, and the daemon deletes the moved files only then.
 
 ## Questions
 

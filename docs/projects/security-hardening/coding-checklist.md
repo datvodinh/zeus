@@ -14,7 +14,10 @@ with its date and a note on what was done, or why its shape changed.
 
 Pull requests: one per task group below, each on `main`.
 
-- [ ] S.1 Spike S1 (Keychain survives a signed self-update) recorded in the plan. Before P1.9.
+- [ ] S.1 Spike S1 (Keychain survives a signed self-update) recorded in the plan. Before P1.9. Half run, 2026-12-11:
+      `purego` reads and writes the Keychain from a `CGO_ENABLED=0` binary with no prompt; the Developer ID and
+      self-update half needs a Developer ID, which only the environment of a signing machine holds. Open; P1.9 took
+      the fallback (macOS keeps the file).
 - [ ] S.2 Spike S2 (labels from AT-SPI and OCR) recorded. Before P1.10.
 - [ ] S.3 Spike S3 (the app under the desktop CSP) recorded. Before P1.11.
 - [x] P1.1 Wire: `Machine.fingerprint` (29), `Approval.fingerprint` (25), `RunAssigned` field 5 and `task_token`
@@ -49,9 +52,12 @@ Pull requests: one per task group below, each on `main`.
       Tests: T.15, T.16. 2026-12-11: `lease.Sealer` carries the Transit key to `project/blob` and the setup token;
       the token goes at the owner's first sign-in; doctor reads `volumes/openbao/backups` (README, Changed in the
       build).
-- [ ] P1.9 Keystore: macOS Keychain through `purego` and Developer ID signing of darwin daemons in the release (per
+- [x] P1.9 Keystore: macOS Keychain through `purego` and Developer ID signing of darwin daemons in the release (per
       S1), Windows DPAPI, Linux file; the move after `MarkHealthy`; a locked keystore stops the daemon. Tests: T.17
-      to T.19.
+      to T.19. 2026-12-11: `keystore.Store` with a backend per OS: DPAPI on Windows (`machine.key.dpapi`,
+      `box.key.dpapi`), the 0600 files on Linux and, per S1's fallback, on macOS (no Keychain backend, no darwin
+      signing yet). The daemon settles the files once `MarkHealthy` says its version took; a key that cannot be read
+      is an error, never a new key (README, Changed in the build).
 - [ ] P1.10 Sidecar `label_at` and `focused_label`; `intent` on `computer_click` and `computer_key`; the runner
       classifies for every harness, the hook path included; ACP answers its own computer tools allow; the short-list
       rule for `cu_action:send`, `buy`, `delete`. Tests: T.20 to T.23.

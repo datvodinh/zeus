@@ -310,9 +310,15 @@ func (d *Updater) Trial(ctx context.Context, u Release) error {
 	}
 }
 
-// MarkHealthy tells the daemon that started this one as a trial that it connected.
-func (d *Updater) MarkHealthy() {
-	if v := os.Getenv(trialEnv); v != "" && v == common.Version {
-		_ = os.WriteFile(filepath.Join(d.dir, "update-healthy"), []byte(v+"\n"), 0o600)
+// MarkHealthy tells the daemon that started this one as a trial that it connected, and reports whether this
+// version has taken: what it moved at start (the key files) may go only then, since a rollback runs the old binary.
+func (d *Updater) MarkHealthy() bool {
+	v := os.Getenv(trialEnv)
+	if v == "" {
+		return true
 	}
+	if v != common.Version {
+		return false
+	}
+	return os.WriteFile(filepath.Join(d.dir, "update-healthy"), []byte(v+"\n"), 0o600) == nil
 }
