@@ -31,7 +31,7 @@ the second runner.
 2. Generates the Xcode project with Tuist and builds the iPhone/iPad app and the Mac app for testing.
 3. Starts Postgres on a free port and the `e2e/go` web stack.
 4. Runs the UI tests on one iPhone simulator (each test has its own broker; the Mac's 18 GB of memory doesn't fit parallel clones), then, when
-   asked with `pad`, `WideTests` and `LiveScreenTests` on the iPad simulator. The simulator outlives runs, so the step first boots it
+   asked with `pad`, `DeskTests`, `WideTests` and `LiveScreenTests` on the iPad simulator. The simulator outlives runs, so the step first boots it
    without a window (`simctl bootstatus -b`), then removes the last run's app and its data. A run warns when the app
    could not be removed or its data is still there: the first test would then start on the last run's chat.
 5. Uploads result bundles and logs as the `xcresults` artifact for five days.
@@ -42,7 +42,7 @@ the second runner.
 
 | Input | Effect |
 | --- | --- |
-| `only` | `-only-testing` filter for the iPhone run and, with `pad`, the iPad run, e.g. `AppUITests/InboxTests`. Without it the iPad runs `WideTests` and `LiveScreenTests` |
+| `only` | `-only-testing` filter for the iPhone run and, with `pad`, the iPad run, e.g. `AppUITests/InboxTests`. Without it the iPad runs `DeskTests`, `WideTests` and `LiveScreenTests` |
 | `shots` | Captures the design-review screenshots instead of running the tests (`shots` artifact); serial, one simulator |
 | `pad` | Also runs the iPad tests, or the iPad screenshots with `shots`. Without it only the iPhone suite runs |
 | `build_only` | Only compiles the iPhone and Mac apps and their tests. No simulator run, no tests, nothing opens |

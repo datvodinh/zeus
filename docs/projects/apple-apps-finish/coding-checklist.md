@@ -44,15 +44,24 @@ Pull request: none; committed on `main` (the owner's rule).
 
 ## P2: the iPad takes the Mac's layout
 
-- [ ] P2.1 `App/Sources/App/Desk/`: the window, pane, sidebar, Machines and palette shared by the Mac and the iPad;
-      Mac-only parts behind `#if os(macOS)`. Tests: T.7, T.11.
-- [ ] P2.2 `Nav.desk` true on the Mac and on an iPad in a regular width; `SignedIn` draws the desk on both.
-      Tests: T.7, T.9.
-- [ ] P2.3 Removed: `SplitRoot`, `Sidebar`, `ProjectRow`, `ProjectIcon`, `ProjectTabs.swift` and its four uses; the
-      Go menu's Command 1 to 4 are Chat, Threads, Files, Schedules. Tests: T.8.
-- [ ] P2.4 The iPad account row opens the Account sheet; search opens the palette. Tests: T.8.
-- [ ] P2.5 `e2e/apple/Tests/Desk/DeskTests.swift`; `WideTests` and `LiveScreenTests` rewritten. Tests: T.7 to T.10.
-- [ ] P2.6 Docs: `03_layout_and_elements.md`, apps.md. Tests: T.6 rerun.
+- [x] P2.1 `App/Sources/App/Desk/`: the window, pane, sidebar, Machines and palette shared by the Mac and the iPad;
+      Mac-only parts behind `#if os(macOS)`. Tests: T.7, T.11. 2026-12-11: nine files moved from `App/Mac` as
+      `Desk*`; the Mac-only modifiers in `MacWindow` and `SidebarPin`; the rules in `AppRules` (`AppLayout`, `Desk`,
+      `DeskPane`, `GoPage`) with `DeskTests` and `DeskPaneTests` (two property tests). The App type-checks for macOS
+      and for Mac Catalyst (the `#if os(iOS)` code), 0 errors; the Xcode build waits for T.11.
+- [x] P2.2 `Nav.desk` true on the Mac and on an iPad in a regular width; `SignedIn` draws the desk on both.
+      Tests: T.7, T.9. 2026-12-11: `SignedIn` draws by `AppLayout` and calls `nav.lay`, which carries the Projects
+      stack across a width change; `compact` is a constant (README, Changed in the build (P2)).
+- [x] P2.3 Removed: `SplitRoot`, `Sidebar`, `ProjectRow`, `ProjectIcon`, `ProjectTabs.swift` and its four uses; the
+      Go menu's Command 1 to 4 are Chat, Threads, Files, Schedules. Tests: T.8. 2026-12-11: and `SidebarRow`,
+      `AccountFooter`, `Nav.section` and `Nav.path`; the four uses set the plain title they set before; `nav.go`.
+- [x] P2.4 The iPad account row opens the Account sheet; search opens the palette. Tests: T.8. 2026-12-11: the row
+      sets `nav.account` on both (the Mac opens its Settings window); the palette's Escape also by `onKeyPress`.
+- [x] P2.5 `e2e/apple/Tests/Desk/DeskTests.swift`; `WideTests` and `LiveScreenTests` rewritten. Tests: T.7 to T.10.
+      2026-12-11: written; `DeskTests` is in the iPad's default classes. Not compiled here (no XCTest in the Command
+      Line Tools); the runs are parked (T.7 to T.10).
+- [x] P2.6 Docs: `03_layout_and_elements.md`, apps.md. Tests: T.6 rerun. 2026-12-11: and `apps/apple/README.md`,
+      apple-runner.md; `mise run docs` passes; `structure` and `lint` fail only on other projects' files in the tree.
 
 ## P3: the Mac's gaps
 

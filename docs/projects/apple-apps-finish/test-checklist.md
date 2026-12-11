@@ -25,14 +25,20 @@ runs `MacUITests` on the self-hosted Mac.
 ## P2: the iPad takes the Mac's layout
 
 - [ ] T.7 P2, e2e/apple iPad: the Mac's sidebar, chat and pane. `DeskTests.testSidebarChatAndPane`,
-      `gh workflow run apple.yml --ref main -f only=AppUITests/DeskTests -f pad=true`. Result:
+      `gh workflow run apple.yml --ref main -f only=AppUITests/DeskTests -f pad=true`. Result: parked 2026-12-11: no
+      Xcode on this machine; dispatch `apple.yml -f only=AppUITests/DeskTests -f pad=true`. The rules under it pass in
+      `swift test` (`DeskTests`, `DeskPaneTests`).
 - [ ] T.8 P2, e2e/apple iPad: no project tabs; the places; Settings as the Account sheet.
-      `DeskTests.testNoProjectTabsAndThePlaces`, same command. Result:
+      `DeskTests.testNoProjectTabsAndThePlaces`, same command. Result: parked 2026-12-11: no Xcode on this machine;
+      dispatch `apple.yml -f only=AppUITests/DeskTests -f pad=true`.
 - [ ] T.9 P2, e2e/apple iPad: narrow hides the sidebar. `DeskTests.testNarrowHidesTheSidebar`, same command. Result:
+      parked 2026-12-11: no Xcode on this machine; dispatch `apple.yml -f only=AppUITests/DeskTests -f pad=true`.
 - [ ] T.10 P2, e2e/apple iPad: `WideTests` and `LiveScreenTests` rewritten for the new layout,
       `gh workflow run apple.yml --ref main -f only="AppUITests/WideTests AppUITests/LiveScreenTests" -f pad=true`.
-      Result:
-- [ ] T.11 P2: the Mac app compiles. `gh workflow run apple.yml --ref main -f build_only=true`. Result:
+      Result: parked 2026-12-11: no Xcode on this machine; dispatch that command.
+- [ ] T.11 P2: the Mac app compiles. `gh workflow run apple.yml --ref main -f build_only=true`. Result: parked
+      2026-12-11: no Xcode on this machine; dispatch `apple.yml -f build_only=true`. A scratch `swiftc` type-check
+      passes for macOS and for Mac Catalyst (0 errors).
 
 ## P3: the Mac's gaps
 

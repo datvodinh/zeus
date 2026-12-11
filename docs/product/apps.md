@@ -86,17 +86,18 @@ section of both pages at phone and desktop widths (`docs/engineering/ci.md`). A 
 
 ## The Mac window
 
-One window (`App/Mac/MacRoot.swift`, design in `zeus/design-system/mac/mac-spec.md` v1.1): a `NavigationSplitView` with the
-sidebar and the main column, and the pane as its trailing inspector, all as the system draws them (the spec's
-"System window chrome": no hand-built panels). It is the iPhone app laid side by side, not a
-second set of screens:
+One window, the desk (`App/Desk/DeskRoot.swift`, design in `zeus/design-system/mac/mac-spec.md` v1.1): a
+`NavigationSplitView` with the sidebar and the main column, and the pane as its trailing inspector, all as the system
+draws them (the spec's "System window chrome": no hand-built panels). It is the iPhone app laid side by side, not a
+second set of screens. An iPad in a regular width draws the same desk; what only the Mac has stays in `App/Mac` (the
+iPad's differences are at the end of this section):
 
-- `Nav` runs in the iPhone's mode on the Mac (`compact`, with `desk` true). `nav.tab` picks the main column: the open
+- `Nav` moves the iPhone's stacks on the desk too, with `desk` true. `nav.tab` picks the main column: the open
   project's chat, Inbox, Schedules or Machines. What the iPhone pushes over the chat (the Overview, a thread, a
   folder) goes on `nav.projectsPath`, which the Mac shows in the pane beside the chat, with the project's Overview at
   its root. `nav.pane` says whether the pane is open; the chat's threads button opens and closes it, a thread tag in
   the chat opens it on that thread, and Escape closes it.
-- The pane (`MacPane`) lays its pages out itself: the Overview, and over it the page on top of `nav.projectsPath`,
+- The pane (`DeskPaneColumn`) lays its pages out itself: the Overview, and over it the page on top of `nav.projectsPath`,
   with a thread's own back button calling `nav.back()`. It has no navigation stack of its own, because a stack
   inside the inspector pushes over the whole main column on macOS 27 and the chat disappears.
 - The chat's toolbar is one block (`Features/Chat/ChatBar.swift`) so that its order holds: the project capsule in the
@@ -113,18 +114,18 @@ second set of screens:
   clear of the glyph.
 - A thread's last item rests clear of the fade above the input bar (`BottomFade`, shared with the iPhone): the fade
   starts under it and is solid by the bar's top edge, so content dims only while it scrolls under.
-- Machines (`MacMachines`) is Machines, Agents and Credentials as a segmented control centered in the toolbar: the
+- Machines (`DeskMachines`) is Machines, Agents and Credentials as a segmented control centered in the toolbar: the
   tiles four across in a column up to 1062 wide, Agents and Credentials as the same grouped list in the reading
   column (`Features/Machines/CredentialGroups.swift` gives Credentials the Agents page's groups on the Mac). Agents
   has no plus, so a hidden one holds its place in the toolbar and the tabs do not move between the three pages.
 - Two things the system does not do on macOS 27 are done by hand. `MacSidebarPin` sets the sidebar's 306 on the
   split view's own item, since `navigationSplitViewColumnWidth` does not reach it and a first launch opens 144
-  wide. The toolbar's background is hidden and root pages draw their own soft edge under it (`macPage`), since the
-  system's scroll edge is a lighter band as wide as the reading column.
-- The sidebar (`MacSidebar`): New Project by the traffic lights, the search field, Inbox (with the needs-you count),
+  wide. The toolbar's background is hidden and root pages draw their own soft edge under it (`deskPage`), since the
+  system's scroll edge is a lighter band as wide as the reading column. The iPad's split view needs neither.
+- The sidebar (`DeskSidebar`): New Project at its top, the search field, Inbox (with the needs-you count),
   Schedules and Machines, then the projects as a chat list (the iPhone's `ProjectRowView` at the sidebar's sizes;
   right-click pins, mutes or archives), and the account with Settings and Sign Out pinned to the bottom.
-- Search is the Command K palette (`MacPalette`, shown while `nav.searching`): one glass panel over the dimmed
+- Search is the Command K palette (`DeskPalette`, shown while `nav.searching`): one glass panel over the dimmed
   window listing projects, threads, messages and files by kind, up to eight rows with their labels before it
   scrolls (it never ends on a label). It has one highlight, on the first row until the arrows or a moving pointer
   take it; Return opens it, Escape closes. A thread opens in the pane beside its own project's chat (`nav.showThread`).
@@ -144,15 +145,22 @@ second set of screens:
 - Settings is the system Settings window, 558 wide, holding the iPhone Account sheet's groups (`PhoneSettings`) with
   the Mac's rows: Agents Ask Before, Network and
   Show in menu bar. It leaves out General and Advanced.
-- With no projects, the main column is the first run board (`MacFirstRun`): Mochi, "Welcome to" the app and New
+- With no projects, the main column is the first run board (`DeskFirstRun`): Mochi, "Welcome to" the app and New
   Project. The sidebar keeps its three places.
-- Pages keep to the reading column, `min(720, width - 86)` (`MacColumn`). The input bar is the iPhone's (plus, field,
-  mic, send) at 50 tall, and the composer itself keeps its bottom edge 20 above the window's in both columns. Under 1100 wide with the pane open, the sidebar hides and its button shows by the
-  traffic lights.
+- Pages keep to the reading column, `min(720, width - 86)` (`DeskColumn`). The input bar is the iPhone's (plus, field,
+  mic, send) at 50 tall, and the composer itself keeps its bottom edge 20 above the window's in both columns. Under 1100
+  wide with the pane open, the sidebar hides and its button shows at the toolbar's leading edge (`Desk.sidebarHidden`).
 - Sizes are the iPhone's at 0.9: `TextScale` multiplies text, `.grown` metrics and `.kit` sizes by 0.9 on macOS, and
   the Text size setting steps from there. Sizes that only the Mac has are written in Mac points (`Font.mac`,
-  `MacMetrics`).
+  `DeskMetrics`).
 - The window reopens the last project and remembers whether its pane was open. The account is the `Settings` scene.
+- The Go menu's Command 1 to 4 are Chat, Threads, Files and Schedules (`GoPage`): the open project's chat, then its
+  Overview in the pane on that tab.
+- The iPad (an iPad in a compact width, Slide Over or a narrow split, is the iPhone; `AppLayout`): the account row's
+  Settings opens the Account sheet, as the iPhone's avatar does. The live screen keeps the iPhone's Full Screen cover,
+  and picture in picture floats over the app (`PipScreen`) and closes the thread in the pane, since there is no
+  second window. Changing width carries the Projects stack across, keeping the page on top (`DeskPane`). A project's
+  pages have no segmented control. The palette's rows take a tap; arrows, Return and Escape work from a keyboard.
 
 Not built yet on the Mac: the Mac layouts of Machines and the sheets, and the keyboard
 and drag extras ([gaps.md](../engineering/gaps.md)).
@@ -499,7 +507,7 @@ repository secrets). A build for one Mac from a checkout is `apps/apple/mac-inst
   with Not on This Device before Connect; "Step N of 5" over each onboarding page (`OnboardingStep.swift`). The
   passkey claim runs natively only, so on a broker whose host has no verified association it fails and the owner
   claims with email instead. The owner link (`#recover=`) is web only. The Mac runs the same onboarding on a new
-  workspace (`Root.swift`, before `MacRoot`); its pages whose buttons are pinned get Back and Skip as pills over them
+  workspace (`Root.swift`, before `DeskRoot`); its pages whose buttons are pinned get Back and Skip as pills over them
   (`MacStepNav`). Skip on Pair or New Project finishes onboarding into the app, as on the web. Getting started
   (`Features/GettingStarted/GettingStarted.swift`) heads the Inbox on the iPhone, the iPad and the Mac with the web's
   five items and actions (Add a passkey opens the account, Settings on the Mac; Pair a computer opens Add a Machine);

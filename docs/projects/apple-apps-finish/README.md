@@ -1,8 +1,8 @@
 # Finish the Apple apps
 
-> Status, 2026-12-11: In execution. P1 built: the `AppRules` target and its tests run with `swift test`
-> (`mise run //apps/apple:test`); its runs on the Mac runner (`-f unit=true`, `TransitionTests`, `-f lint=true`) wait
-> for a dispatch. P2 to P7 not started.
+> Status, 2026-12-11: In execution. Built: P1 (the `AppRules` target, `swift test`), P2 (the iPad draws the Mac's
+> desk) and P5 (live workers, Connections, Hardware). Their runs on the Mac runner (`-f unit=true`, the iPad's
+> `DeskTests`, `-f build_only=true`, `-f lint=true` and the UI tests) wait for a dispatch. P3, P4, P6 and P7 not started.
 > Scope: `apps/apple`, `e2e/apple`, `.github/workflows/apple.yml`; no contract change; no migration.
 > Plan: [plan.md](plan.md). State: [coding](coding-checklist.md), [tests](test-checklist.md),
 > [deployment](deployment-checklist.md).
@@ -93,6 +93,37 @@ Copies the approved Mac window board (`mac-spec.md` v1.1, The window and Sidebar
 - Removed: `SplitRoot`, `Sidebar`, `ProjectRow`, `ProjectIcon`, `ProjectTabs` and `ProjectPage`. The Go menu's
   Command 1 to 4 become Chat, Threads, Files and Schedules: the chat and the Overview's three tabs, which is what
   Threads and Library already opened on the Mac (`Nav.swift:144-151`).
+
+Changed in the build (P2, 2026-12-11):
+
+- The rules are in `AppRules` (`Desk.swift`), tested with `swift test`: `AppLayout.of` picks the layout (the Mac
+  always the desk, an iPhone always the phone, an iPad the desk only in a regular width), `Desk` says which project's
+  chat fills the main column, when the pane shows and when the sidebar hides (pane open, under 1100), and `GoPage` is
+  the Go menu (Command 1 to 4, Chat and the Overview's three tabs; `nav.go`). `SignedIn` draws by `AppLayout` and
+  tells `Nav` with `lay`.
+- Not in the design: an iPad that changes width (Slide Over, a split) carries its Projects stack across. `DeskPane`
+  reads an iPhone stack as the desk's chat and pane and writes it back, keeping the page on top; two property tests
+  (phone to desk to phone keeps the top page and the bar, desk to phone to desk is the same desk).
+- `Nav.compact` is a constant `true`: both layouts move the stacks, and `section` and `path` (the old iPad split's)
+  are gone. The screens' branches for a false `compact` (the old wide inspector, the Machines list beside a detail)
+  are unreached now and are left for when those screens next change; some were in files P5 changed at the same time.
+- The Mac files moved to `App/Desk` renamed `Desk*` (`DeskRoot`, `DeskPaneColumn`, `DeskSidebar`, `DeskMachines`,
+  `DeskPalette`, `DeskColumn`, `deskPage`); `MacSidebarPin` and the Mac's scenes stay in `App/Mac`. The window's
+  Mac-only modifiers (no title, no toolbar band, Escape, Settings and picture in picture windows) are one `MacWindow`
+  modifier, and the account row sets `nav.account`, which the Mac turns into its Settings window and the iPad into
+  the Account sheet.
+- `ChatBar` picks its desk items by `nav.desk`, not `#if os(macOS)`, so the iPad gets the pane's plus and the
+  thread's ··· in the chat's toolbar. On the iPad's desk picture in picture closes the thread in the pane
+  (`nav.back()`), so the floating screen shows over the app. The Overview takes the asked tab each time
+  `nav.overviewAsks` moves, so Command 3 and 4 switch an Overview already open in the pane (on the Mac too).
+- The palette's Escape also works from a keyboard on the iPad (`onKeyPress`); Escape closing the pane stays with P3.
+- `DeskTests` joins `WideTests` and `LiveScreenTests` as the iPad's default classes in `apple.yml`. `WideTests` opens
+  the thread in the pane in landscape; `LiveScreenTests` runs the iPhone's path on the iPad (strip, Full Screen,
+  picture in picture) and keeps the Mac's early return.
+- Checked without Xcode: the App type-checks for macOS and for Mac Catalyst (`-target arm64-apple-ios26.0-macabi`
+  with the macOS SDK's iOSSupport), which compiles the `#if os(iOS)` code: 0 errors in both. The Catalyst check
+  leaves out ActivityKit (`GlanceWriter`, unavailable in Catalyst). The UI tests are not compiled here (no XCTest in
+  the Command Line Tools).
 
 ### Keyboard and drag (H2, D2)
 
