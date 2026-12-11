@@ -63,6 +63,7 @@ on the way, not from the folder: anyone who can write it can change what is inst
 | `-migrate` | `BROKER_MIGRATE` | `1` | Run migrations on start |
 | `-http` | `BROKER_HTTP_ADDR` | `127.0.0.1:8080` | App, auth and coordinator listener (plain HTTP) |
 | `-daemon` | `BROKER_DAEMON_ADDR` | `127.0.0.1:8443` | Pairing and daemon listener (TLS from the broker CA) |
+| `-metrics` | `BROKER_METRICS_ADDR` | off | Prometheus metrics at `/metrics` on a listener of their own, never the app's or the daemon's (the broker refuses the same port) ([Logs, health and metrics](#logs-health-and-metrics)) |
 | `-public-url` | `BROKER_PUBLIC_URL` | `http://localhost:8080` | The app's origin; also the passkey relying party and OAuth redirect base |
 | `-daemon-url` | `BROKER_DAEMON_URL` | `https://localhost:8443` | How machines reach the daemon listener; its host goes in the server cert. `via+https://<public host>` has them come in through the public address ([Machines through the public address](#machines-through-the-public-address)) |
 | `-editor-url` | `BROKER_EDITOR_URL` | none | The origin editors (VS Code on your computers) are shown on: another host name than `-public-url`'s that reaches the same listener, e.g. `https://editor.example.com` beside `https://agents.example.com`. The broker refuses to start when the two host names are the same, and opens no editor without it ([security.md](security.md#the-editor)) |
@@ -348,10 +349,28 @@ Migrations (goose, embedded in the binary) run on start. Stop the broker, replac
 retrying while it is down and reconnect by themselves; in-flight approvals that were waiting are lost and the asking
 tool call is denied, so the agent asks again.
 
-## Logs and health
+## Logs, health and metrics
 
 All three binaries log to stderr (text slog). `GET /v1/health` answers `ok`, and `broker health` asks it from the
-same computer and exits 0 or 1 (the container's health check: its image has no shell). There are no metrics yet.
+same computer and exits 0 or 1 (the container's health check: its image has no shell).
+
+With `-metrics host:port` (`BROKER_METRICS_ADDR`) the broker serves Prometheus text at `/metrics` on that listener
+alone; it is off unless set, and the app and daemon listeners have no `/metrics`. Any collector that reads Prometheus
+text scrapes it (Prometheus, Grafana Alloy, Datadog, an OpenTelemetry collector). No label holds a workspace,
+project, computer or person: every label has a short fixed set of values (`broker/internal/metrics`).
+
+| Series | What |
+| --- | --- |
+| `go_*`, `process_*` | The Go runtime and the process |
+| `broker_computers_online` | Computers connected, every workspace's |
+| `broker_runs_going` | Runs of projects the broker holds itself that are queued or going; a project on its computer counts its runs there |
+| `broker_app_sockets_open` | App sockets open |
+| `broker_http_requests_total{listener, group, code}` | Requests answered by `app` or `daemon`, by the first path segment under `/v1` (`other` for one with no route, `web` outside `/v1`) and status class |
+| `broker_daemon_hellos_refused_total{reason}` | Daemon connections refused: `certificate`, `signature`, `error` |
+| `broker_calls_total{target, result}`, `broker_call_duration_seconds{target}` | Calls to `openbao` and the `bucket`, by result (`ok`, `client_error`, `server_error`, `error`), and their time |
+| `broker_schedule_lag_seconds` | How late a schedule of a project the broker holds fired after its time |
+| `broker_backup_newest_age_seconds` | Age of the newest sealed project backup; absent when there is none |
+| `broker_backups_failed_total` | Sealed project backups that could not be made |
 
 ## The stack
 
@@ -430,6 +449,7 @@ after changing the name), the stack's user, the Postgres password and the S3 key
 | `openbao-agent` | Signs in as the broker; writes its token and `broker.env` to a memory-only volume | nothing |
 | `seaweedfs` | S3 for sealed blobs (profile `seaweedfs`). Left out when `.env` names your own | `seaweedfs` |
 | `livekit` | LiveKit in dev mode on loopback (profile `livekit`, a laptop) | nothing |
+| `prometheus` | Prometheus (profile `metrics`, add it to `COMPOSE_PROFILES`): scrapes the broker's metrics every 15 s inside the stack's network and keeps 15 days (`deploy/prometheus/prometheus.yml`). Its page is on loopback (`PROMETHEUS_PORT`, 9090) | `prometheus` |
 
 On a server, after the first start, do these three things:
 
@@ -487,5 +507,9 @@ computer.
 The e2e tests never use this stack: they start Postgres, SeaweedFS and OpenBao from `e2e/compose.yaml`, on loopback
 ports with placeholder secrets.
 
-Not in the stack: LiveKit on a server (run your own and give the broker `BROKER_LIVEKIT_*`), metrics, and more
-than one computer ([gaps.md](../../engineering/gaps.md)).
+The broker's metrics listener is on inside the stack (`BROKER_METRICS_ADDR=0.0.0.0:9100`) and published on loopback
+(`METRICS_PORT`, 9100), so a collector of your own on the same computer can scrape it without the `metrics`
+profile. Dashboards and alerts are yours to add.
+
+Not in the stack: LiveKit on a server (run your own and give the broker `BROKER_LIVEKIT_*`), and more than one
+computer ([gaps.md](../../engineering/gaps.md)).

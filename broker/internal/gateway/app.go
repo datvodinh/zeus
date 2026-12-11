@@ -14,6 +14,7 @@ import (
 	"example.com/app/broker/internal/gateway/editor"
 	"example.com/app/broker/internal/gateway/homes"
 	"example.com/app/broker/internal/gateway/relay"
+	"example.com/app/broker/internal/metrics"
 	"example.com/app/broker/pkg/auth"
 	"example.com/app/broker/pkg/credentials"
 	"example.com/app/broker/pkg/logins"
@@ -118,6 +119,8 @@ func (s *App) Serve(w http.ResponseWriter, r *http.Request) {
 	}
 	a := &session{id: ids.New("v"), s: s, conn: wire.New(ws), who: who, subs: map[string]*eventlog.Sub{}, stop: map[string]context.CancelFunc{}}
 	a.conn.OnRequest = a.handle
+	metrics.AppSocketOpen()
+	defer metrics.AppSocketClosed()
 	ctx := context.WithoutCancel(r.Context())
 	ctx, cancel := context.WithCancel(ctx)
 	defer cancel()

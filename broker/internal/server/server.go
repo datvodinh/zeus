@@ -20,6 +20,7 @@ import (
 
 	"example.com/app/broker/internal/gateway/editor"
 	"example.com/app/broker/internal/gateway/homes"
+	"example.com/app/broker/internal/metrics"
 	"example.com/app/broker/internal/worker/backup"
 	"example.com/app/broker/internal/worker/standby"
 	"example.com/app/broker/pkg/auth"
@@ -54,6 +55,8 @@ type Config struct {
 	HTTPAddr string
 	// DaemonAddr serves pairing and the mutual-TLS daemon socket.
 	DaemonAddr string
+	// MetricsAddr serves Prometheus metrics on a listener of its own; empty is off. Never the public address.
+	MetricsAddr string
 	// PublicURL is the app origin, e.g. https://agents.example.com (also the passkey relying party).
 	PublicURL string
 	// DaemonURL is how machines reach DaemonAddr, e.g. https://agents.example.com:8443.
@@ -315,6 +318,16 @@ func (s *Server) Run(ctx context.Context) {
 	go s.housekeeping(ctx)
 }
 
+// RunsGoing is how many runs of the projects this workspace holds itself are queued or going.
+func (s *Server) RunsGoing(ctx context.Context) int {
+	var n int
+	_ = s.pool.QueryRow(ctx, `SELECT count(*) FROM runs WHERE state IN ('queued', 'starting', 'running', 'handing_off')`).Scan(&n)
+	return n
+}
+
+// NewestBackup is when this workspace's newest sealed backup was made.
+func (s *Server) NewestBackup(ctx context.Context) (time.Time, bool) { return s.backups.Newest(ctx) }
+
 // Close lets go of the workspace's database.
 func (s *Server) Close() { s.pool.Close() }
 
@@ -431,5 +444,6 @@ func openBlobs(ctx context.Context, workspace string, cfg *Config) (*blob.Store,
 	}
 	c := cfg.Blobs
 	c.Prefix = workspace + "/"
+	c.Transport = metrics.Calls("bucket", nil)
 	return blob.OpenS3(ctx, dir, c, ks)
 }

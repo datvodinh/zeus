@@ -22,6 +22,8 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	"example.com/app/broker/internal/metrics"
 )
 
 // Transit is a workspace's CA key in OpenBao's Transit engine. The key never leaves OpenBao: the broker builds a
@@ -38,7 +40,7 @@ type Transit struct {
 	Key string
 }
 
-var transitClient = &http.Client{Timeout: 10 * time.Second}
+var transitClient = &http.Client{Timeout: 10 * time.Second, Transport: metrics.Calls("openbao", nil)}
 
 // signer returns the signer for the CA whose certificate is cert (nil for a CA not made yet). A key OpenBao does
 // not have yet is made there, or, for a CA from before, taken in from keyPath. It signs once, so a wrong

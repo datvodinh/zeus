@@ -9,6 +9,7 @@ include:
   - { path: deploy/compose/seaweedfs.yaml, project_directory: . }
   - { path: deploy/compose/livekit.yaml, project_directory: . }
   - { path: deploy/compose/web.yaml, project_directory: . }
+  - { path: deploy/compose/metrics.yaml, project_directory: . }
 
 services:
   broker:
@@ -31,6 +32,8 @@ services:
       DATABASE_URL: postgres://app:${POSTGRES_PASSWORD:?run mise run configure first}@postgres:5432/app?sslmode=disable
       BROKER_HTTP_ADDR: 0.0.0.0:8080
       BROKER_DAEMON_ADDR: 0.0.0.0:8443
+      # Prometheus metrics on a listener of their own, never the public one: the metrics profile scrapes it.
+      BROKER_METRICS_ADDR: 0.0.0.0:9100
       BROKER_PUBLIC_URL: ${BROKER_PUBLIC_URL:-https://${BROKER_HOST:?set BROKER_HOST in .env}}
       # Machines come in through the public address, their own TLS inside a WebSocket, unless .env opens the
       # daemon port (DAEMON_BIND) and names it here.
@@ -65,6 +68,8 @@ services:
       # The daemon listener ends its own TLS (machines show client certificates only the broker can check), so
       # it is published as it is, never behind a TLS proxy. On loopback until DAEMON_BIND opens it.
       - "${DAEMON_BIND:-127.0.0.1}:${DAEMON_PORT:-8443}:8443"
+      # The metrics, on loopback: for a collector of the operator's own on this computer.
+      - "127.0.0.1:${METRICS_PORT:-9100}:9100"
     volumes:
       # ca.pem, blob.key, the sealed blobs (backups among them) unless S3 holds them, the owner's setup token.
       # Back up apart from Postgres.

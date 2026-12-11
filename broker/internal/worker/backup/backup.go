@@ -23,6 +23,7 @@ import (
 	"google.golang.org/protobuf/proto"
 
 	"example.com/app/broker/internal/gateway/homes"
+	"example.com/app/broker/internal/metrics"
 	"example.com/app/shared/common/tunnel"
 	"example.com/app/shared/common/wire"
 	pb "example.com/app/shared/gen/protocolv1"
@@ -146,6 +147,15 @@ func (s *Service) Forget(ctx context.Context, project string) error {
 	return s.blobs.Delete(Name(project))
 }
 
+// Newest is when the newest backup was made, false when there is none.
+func (s *Service) Newest(ctx context.Context) (time.Time, bool) {
+	var at *time.Time
+	if err := s.pool.QueryRow(ctx, `SELECT max(made_at) FROM project_backups`).Scan(&at); err != nil || at == nil {
+		return time.Time{}, false
+	}
+	return *at, true
+}
+
 // List is the key backups are sealed for and the newest backup of each project.
 func (s *Service) List(ctx context.Context) (*pb.Backups, error) {
 	out := &pb.Backups{}
@@ -221,6 +231,7 @@ func (s *Service) Pass(ctx context.Context) {
 		n, err := s.make(ctx, p.Project, p.Machine, key)
 		if err != nil {
 			s.later[p.Project] = time.Now().Add(retryAfter)
+			metrics.BackupFailed()
 			s.logger.Warn("project not backed up", "project", p.Project, "err", err)
 			continue
 		}

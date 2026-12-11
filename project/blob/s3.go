@@ -29,6 +29,8 @@ type S3 struct {
 	SecretKey string
 	// Prefix goes before every blob's name, so several stores share a bucket: one a workspace.
 	Prefix string
+	// Transport carries the calls; nil is the client's own. The broker counts them with it.
+	Transport http.RoundTripper
 }
 
 // Use reports whether a bucket is named at all.
@@ -61,6 +63,7 @@ func OpenS3(ctx context.Context, dir string, c S3, ks KeySealer) (*Store, error)
 	}
 	cl, err := minio.New(u.Host, &minio.Options{
 		Creds: credentials.NewStaticV4(c.AccessKey, c.SecretKey, ""), Secure: u.Scheme == "https", Region: region,
+		Transport: c.Transport,
 	})
 	if err != nil {
 		return nil, err

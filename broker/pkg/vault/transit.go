@@ -13,6 +13,8 @@ import (
 	"os"
 	"strings"
 	"time"
+
+	"example.com/app/broker/internal/metrics"
 )
 
 // Transit is a key in OpenBao's Transit engine. The key never leaves OpenBao: the broker sends a value to be
@@ -35,7 +37,7 @@ const transitPrefix = "vault:v"
 // isTransit says whether a stored value was sealed by Transit and not under the key file.
 func isTransit(sealed []byte) bool { return bytes.HasPrefix(sealed, []byte(transitPrefix)) }
 
-var transitClient = &http.Client{Timeout: 10 * time.Second}
+var transitClient = &http.Client{Timeout: 10 * time.Second, Transport: metrics.Calls("openbao", nil)}
 
 // Seal seals one value bound to name, for a key file of the broker's that is kept sealed (lease.Sealer).
 func (t *Transit) Seal(ctx context.Context, name string, plain []byte) ([]byte, error) {

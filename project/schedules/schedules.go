@@ -50,6 +50,8 @@ type StartArgs struct {
 type Config struct {
 	Jitter       time.Duration
 	RetryBackoff time.Duration
+	// Late, when set, is told how long after its time each due schedule fired (the broker's metrics).
+	Late func(time.Duration)
 }
 
 // Schedules are stored as protojson, read tolerantly.

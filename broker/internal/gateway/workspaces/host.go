@@ -23,6 +23,7 @@ import (
 	"example.com/app/broker/internal/gateway/apicheck"
 	"example.com/app/broker/internal/gateway/editor"
 	"example.com/app/broker/internal/gateway/web"
+	"example.com/app/broker/internal/metrics"
 	"example.com/app/broker/pkg/auth"
 	"example.com/app/broker/pkg/certmanager"
 	"example.com/app/broker/pkg/github"
@@ -224,7 +225,7 @@ func (h *Host) named(serverName string) *server.Server {
 // Run serves both listeners until ctx ends.
 func (h *Host) Run(ctx context.Context) error {
 	go h.sweepEditors(ctx)
-	app := h.editorGate(apicheck.Wrap("app", h.appMux()))
+	app := metrics.HTTP("app", h.editorGate(apicheck.Wrap("app", h.appMux())))
 	appSrv := &http.Server{Addr: h.cfg.HTTPAddr, Handler: app, ReadHeaderTimeout: 10 * time.Second}
 	httpsSrv, acmeSrv, err := h.httpsServers(app)
 	if err != nil {
@@ -232,13 +233,13 @@ func (h *Host) Run(ctx context.Context) error {
 	}
 	dmn := &http.Server{
 		Addr: h.cfg.DaemonAddr,
-		Handler: apicheck.Wrap("daemon", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		Handler: metrics.HTTP("daemon", apicheck.Wrap("daemon", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			name := ""
 			if r.TLS != nil {
 				name = r.TLS.ServerName
 			}
 			h.named(name).Daemon().ServeHTTP(w, r)
-		})),
+		}))),
 		ReadHeaderTimeout: 10 * time.Second,
 		TLSConfig: &tls.Config{
 			MinVersion: tls.VersionTLS13,
@@ -257,7 +258,12 @@ func (h *Host) Run(ctx context.Context) error {
 		s.Run(ctx)
 	}
 	h.mu.Unlock()
-	errc := make(chan error, 5)
+	errc := make(chan error, 6)
+	mtr := h.metricsServer()
+	if mtr != nil {
+		go func() { errc <- serve(mtr, mtr.ListenAndServe) }()
+		h.logger.Info("serving metrics", "addr", h.cfg.MetricsAddr)
+	}
 	go func() { errc <- serve(appSrv, func() error { return appSrv.ListenAndServe() }) }()
 	go func() { errc <- serve(dmn, func() error { return dmn.ListenAndServeTLS("", "") }) }()
 	if httpsSrv != nil {
@@ -282,6 +288,9 @@ func (h *Host) Run(ctx context.Context) error {
 	defer cancel()
 	_ = appSrv.Shutdown(sctx)
 	_ = dmn.Shutdown(sctx)
+	if mtr != nil {
+		_ = mtr.Shutdown(sctx)
+	}
 	if httpsSrv != nil {
 		_ = httpsSrv.Shutdown(sctx)
 		_ = acmeSrv.Shutdown(sctx)

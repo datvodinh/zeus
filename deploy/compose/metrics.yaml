@@ -1,0 +1,23 @@
+# The metrics profile: one Prometheus that scrapes the broker's metrics listener inside the stack's network and
+# keeps 15 days in volumes/prometheus. Its page is on loopback only (PROMETHEUS_PORT); reach it over SSH.
+services:
+  prometheus:
+    container_name: prometheus
+    image: prom/prometheus:v3.17.0
+    profiles: [metrics]
+    restart: unless-stopped
+    user: "${STACK_UID:?run mise run configure first}:${STACK_GID:?run mise run configure first}"
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+      - --storage.tsdb.retention.time=15d
+    configs:
+      - { source: prometheus, target: /etc/prometheus/prometheus.yml }
+    volumes:
+      - ./volumes/prometheus:/prometheus
+    ports: ["127.0.0.1:${PROMETHEUS_PORT:-9090}:9090"]
+    networks: [shared]
+
+configs:
+  prometheus:
+    file: deploy/prometheus/prometheus.yml

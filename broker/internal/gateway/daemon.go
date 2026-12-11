@@ -12,6 +12,7 @@ import (
 
 	"github.com/coder/websocket"
 
+	"example.com/app/broker/internal/metrics"
 	"example.com/app/broker/pkg/fleet"
 	"example.com/app/broker/pkg/pairing"
 	"example.com/app/shared/common/sealbox"
@@ -60,6 +61,7 @@ func NewDaemons(cfg DaemonConfig, q *store.Queries, ca *pairing.CA, online *comp
 func (s *Daemons) Serve(w http.ResponseWriter, r *http.Request) {
 	m, pub, code, why := s.pairing.CertMachine(r)
 	if code != 0 {
+		metrics.HelloRefused("certificate")
 		http.Error(w, why, code)
 		return
 	}
@@ -79,10 +81,14 @@ func (s *Daemons) Serve(w http.ResponseWriter, r *http.Request) {
 	conn.OnRequest = func(ctx context.Context, req *pb.Request) (*pb.Response, error) {
 		if h, ok := req.Params.(*pb.Request_DaemonHello); ok {
 			if err := pairing.Verify(pub, nonce, h.DaemonHello.Signature); err != nil {
+				metrics.HelloRefused("signature")
 				conn.Close("bad signature")
 				return nil, wire.Errf("unauthorized", "bad signature")
 			}
 			res, err := s.hello(ctx, d, pub, h.DaemonHello)
+			if err != nil {
+				metrics.HelloRefused("error")
+			}
 			once.Do(func() { close(helloed) })
 			return res, err
 		}
@@ -128,6 +134,8 @@ func (s *Daemons) hello(ctx context.Context, d *computers.Machine, pub ed25519.P
 	}
 	if prev := s.online.Add(d); prev != nil {
 		prev.Conn.Close("replaced")
+	} else {
+		metrics.ComputerOnline()
 	}
 	m, _ = s.q.GetMachine(ctx, d.ID)
 	view := s.host.MachineView(ctx, m)
@@ -147,6 +155,7 @@ func (s *Daemons) gone(ctx context.Context, d *computers.Machine) {
 	if !s.online.Remove(d) {
 		return
 	}
+	metrics.ComputerOffline()
 	if m, err := s.q.GetMachine(ctx, d.ID); err == nil {
 		s.host.Emit(ctx, eventlog.FleetStream, &pb.StreamEvent{Id: "machine:" + d.ID, Kind: "computer.offline", Body: &pb.StreamEvent_Computer{Computer: &pb.ComputerChanged{Machine: s.host.MachineView(ctx, m)}}})
 	}

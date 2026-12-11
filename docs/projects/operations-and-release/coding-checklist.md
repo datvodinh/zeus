@@ -80,9 +80,14 @@ with its date and a note on what was done, or why its shape changed.
 
 ## P7: metrics
 
-- [ ] P7.1 `-metrics` and `BROKER_METRICS_ADDR`; the series in the design; `prometheus/client_golang`. Tests: T.15.
-- [ ] P7.2 The stack: the listener inside the network, `METRICS_PORT`, the `metrics` profile with Prometheus. Tests: T.15.
-- [ ] P7.3 Docs: `run-a-broker.md` (flag table, the stack), `gaps.md`.
+- [x] P7.1 `-metrics` and `BROKER_METRICS_ADDR`; the series in the design; `prometheus/client_golang`. Tests: T.15.
+      2026-12-11: `broker/internal/metrics` (client_golang v1.24.1); runs going and schedule lag cover the projects
+      the broker holds; a `-metrics` port shared with another listener is refused.
+- [x] P7.2 The stack: the listener inside the network, `METRICS_PORT`, the `metrics` profile with Prometheus. Tests: T.15.
+      2026-12-11: `deploy/compose/metrics.yaml`, `deploy/prometheus/prometheus.yml`, `.env.example`, `configure.sh`
+      (the ports it checks, `volumes/prometheus`).
+- [x] P7.3 Docs: `run-a-broker.md` (flag table, the stack), `gaps.md`. 2026-12-11: also the series table under Logs,
+      health and metrics, and `deploy/AGENTS.md`.
 
 ## P8: the stack's backup job
 

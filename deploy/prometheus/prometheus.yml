@@ -1,0 +1,10 @@
+# The metrics profile's Prometheus (deploy/compose/metrics.yaml): it scrapes the broker's -metrics listener,
+# which the stack opens inside its own network (BROKER_METRICS_ADDR in compose.yaml).
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+
+scrape_configs:
+  - job_name: broker
+    static_configs:
+      - targets: ["broker:9100"]

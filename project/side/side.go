@@ -98,12 +98,14 @@ type Control interface {
 
 // Deps is everything the project side is built on.
 type Deps struct {
-	Pool   *pgxpool.Pool
-	Q      *store.Queries
-	Log    *eventlog.Log
-	Blobs  *blob.Store
-	Online *computers.Online
-	Logger *slog.Logger
+	// ScheduleLate is told how late each due schedule fired; nil tells nobody.
+	ScheduleLate func(time.Duration)
+	Pool         *pgxpool.Pool
+	Q            *store.Queries
+	Log          *eventlog.Log
+	Blobs        *blob.Store
+	Online       *computers.Online
+	Logger       *slog.Logger
 
 	Leases      seam.Leases
 	Logins      seam.Logins
@@ -168,7 +170,7 @@ func New(cfg Config, d Deps) *Side {
 	q, pool, online := d.Q, d.Pool, d.Online
 	// The state writer reaches GitHub through Forge, which it asks for only when it writes.
 	s.State = state.New(q, d.Logger, stateHost{s})
-	s.Schedules = schedules.New(schedules.Config{Jitter: cfg.ScheduleJitter, RetryBackoff: cfg.ScheduleRetryBackoff}, pool, q, d.Log, scheduleHost{s}, s.State, d.Logger)
+	s.Schedules = schedules.New(schedules.Config{Jitter: cfg.ScheduleJitter, RetryBackoff: cfg.ScheduleRetryBackoff, Late: d.ScheduleLate}, pool, q, d.Log, scheduleHost{s}, s.State, d.Logger)
 	s.Memory = memory.New(q, d.Log, memoryHost{s}, s.State, d.Logger)
 	s.Files = files.New(q, d.Blobs, filesHost{s})
 	s.Desktops = desktops.New(desktops.Config{HandBack: cfg.HandBack, LiveKitURL: cfg.LiveKitURL, LiveKitKey: cfg.LiveKitKey, LiveKitSecret: cfg.LiveKitSecret},

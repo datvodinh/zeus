@@ -43,8 +43,16 @@ One test run per item. Authoritative for test state. Commands are in [plan.md](p
       pass (`TestAppServesAProjectsBackupAnd404WhenThereIsNone` now starts from an older broker's file). e2e:
       `cd e2e/go && mise exec -- go test -run 'TestBackupsMoveToTheBucket|TestTheBrokerKeepsASealedBackup|TestAProjectIsRestoredFromItsBackup|TestBlobsInABucket' ./chat ./files`
       pass; `TestBackupsMoveToTheBucket` is in `e2e/go/chat` (its helpers live there), not `onhost`.
-- [ ] T.15 P7, unit and integration: metrics on their own listener, off by default, no id in a label; Prometheus in
-      the `metrics` profile scrapes it. Result:
+- [x] T.15 P7, unit and integration: metrics on their own listener, off by default, no id in a label; Prometheus in
+      the `metrics` profile scrapes it. Result: 2026-12-11 pass. Unit: `TestMetricsServeOnTheirOwnListener`,
+      `TestNoMetricLabelHoldsAnID`, `TestHTTPCountsByListenerGroupAndStatusClass`, `TestCallsCountResultsAndTime`
+      (`internal/metrics`), `TestMetricsAreOffByDefault` (`workspaces`), `TestMetricsNeedAListenerOfTheirOwn`
+      (`cmd/broker`), `mise run //broker:check`. Integration:
+      `TestMetricsServeOnTheirOwnListenerAndNotOnThePublicOne` (the real listeners; the app's `/metrics` is 404) and
+      `TestTickTellsHowLateADueScheduleFired` (`project/schedules`). The profile: `docker compose config` with
+      `COMPOSE_PROFILES=metrics` renders it; `prom/prometheus:v3.17.0` run with `deploy/prometheus/prometheus.yml`
+      against a broker built from this commit (`-metrics 127.0.0.1:9100`, `broker` mapped to the host) gave
+      `up{job="broker"} = 1` and the broker's series. The whole stack was not started with `mise run configure`.
 - [ ] T.16 P1, manual: a real Windows 11 worker. Pair with the printed command as a standard user; approve; run a
       thread; reboot and log in, the computer is back; end the daemon in Task Manager, it is back; one self-update.
       Record S3 and S4 here too. Result:

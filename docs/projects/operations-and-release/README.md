@@ -188,6 +188,21 @@ the `metrics` profile adds one Prometheus on loopback that scrapes it.
   (Prometheus, Grafana Alloy, Datadog, an OpenTelemetry collector), and it needs no push target. It changes if the
   owner wants OpenTelemetry push for traces too.
 
+Changed in the build (2026-12-11):
+
+- The series are in `broker/internal/metrics` with names under `broker_` (listed in
+  [run-a-broker.md](../../product/infrastructure/run-a-broker.md#logs-health-and-metrics)). Labels are fixed sets:
+  the route group is the first segment under `/v1` from a list of the broker's own (`other` otherwise, `web` outside
+  `/v1`), and the status is its class (`2xx`), so a made-up path never becomes a series.
+- OpenBao and bucket calls are counted by wrapping their HTTP transport: the Transit clients' and a new
+  `blob.S3.Transport`.
+- `broker_runs_going` and `broker_schedule_lag_seconds` cover the projects the broker holds itself. A project on its
+  computer runs and schedules there, and daemon metrics are out of scope.
+- The broker refuses a `-metrics` address on the port of another of its listeners.
+- In the stack the listener is `0.0.0.0:9100` inside the network, published on `127.0.0.1:${METRICS_PORT:-9100}`;
+  Prometheus (`prom/prometheus:v3.17.0`) keeps 15 days in `volumes/prometheus`, its page on
+  `127.0.0.1:${PROMETHEUS_PORT:-9090}`.
+
 ### 8. The stack's backup job (H5; D5)
 
 A `backup` profile adds a service that, on a schedule, writes a Postgres dump and an OpenBao raft snapshot, encrypts

@@ -103,3 +103,15 @@ func TestServeTreatsAClosedServerAsACleanEnd(t *testing.T) {
 		t.Fatalf("err = %v, want the listener's own", err)
 	}
 }
+
+func TestMetricsAreOffByDefault(t *testing.T) {
+	t.Parallel()
+	if srv := (&Host{}).metricsServer(); srv != nil {
+		t.Fatalf("a metrics listener on %q with no -metrics", srv.Addr)
+	}
+	h := &Host{}
+	h.cfg.MetricsAddr = "127.0.0.1:9090"
+	if srv := h.metricsServer(); srv == nil || srv.Addr != "127.0.0.1:9090" {
+		t.Fatal("no metrics listener with -metrics")
+	}
+}

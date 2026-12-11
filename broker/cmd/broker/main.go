@@ -40,6 +40,7 @@ func main() {
 	flag.StringVar(&cfg.DatabaseURL, "db", env("DATABASE_URL", "postgres://app:app-dev@127.0.0.1:54329/app?sslmode=disable"), "Postgres URL")
 	flag.StringVar(&cfg.HTTPAddr, "http", env("BROKER_HTTP_ADDR", "127.0.0.1:8080"), "app, auth and coordinator listener")
 	flag.StringVar(&cfg.DaemonAddr, "daemon", env("BROKER_DAEMON_ADDR", "127.0.0.1:8443"), "pairing and daemon TLS listener")
+	flag.StringVar(&cfg.MetricsAddr, "metrics", env("BROKER_METRICS_ADDR", ""), "Prometheus metrics listener (host:port, off unless set): keep it off the public address")
 	flag.StringVar(&cfg.PublicURL, "public-url", env("BROKER_PUBLIC_URL", "http://localhost:8080"), "app origin (passkey relying party)")
 	flag.StringVar(&cfg.DaemonURL, "daemon-url", env("BROKER_DAEMON_URL", "https://localhost:8443"), "URL machines use to reach the daemon listener")
 	flag.StringVar(&cfg.EditorURL, "editor-url", env("BROKER_EDITOR_URL", ""), "origin editors (VS Code on your computers) are shown on: another host name than public-url that reaches the same listener (off unless set)")
@@ -128,6 +129,10 @@ func main() {
 	}
 	if (cfg.Blobs.Endpoint == "") != (cfg.Blobs.Bucket == "") {
 		fmt.Fprintln(os.Stderr, "broker: -s3 and -s3-bucket go together (BROKER_S3_ENDPOINT, BROKER_S3_BUCKET)")
+		os.Exit(1)
+	}
+	if err := metricsApart(&cfg); err != nil {
+		fmt.Fprintln(os.Stderr, "broker:", err)
 		os.Exit(1)
 	}
 	if cfg.TLS.On && !strings.HasPrefix(cfg.PublicURL, "https://") {

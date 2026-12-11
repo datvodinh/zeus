@@ -11,6 +11,7 @@ import (
 	"example.com/app/broker/internal/gateway/deletes"
 	"example.com/app/broker/internal/gateway/homes"
 	"example.com/app/broker/internal/gateway/relay"
+	"example.com/app/broker/internal/metrics"
 	"example.com/app/broker/pkg/auth"
 	"example.com/app/broker/pkg/credentials"
 	"example.com/app/broker/pkg/fleet"
@@ -84,7 +85,7 @@ func newFeatures(s *Server, cfg Config, pool *pgxpool.Pool, q *store.Queries) fe
 		CheckpointMaxBytes: cfg.CheckpointMaxBytes, CheckpointKeep: cfg.CheckpointKeep,
 		PullPoll: cfg.PullPoll, PullIdle: cfg.PullIdle,
 	}, side.Deps{
-		Pool: pool, Q: q, Log: s.log, Blobs: s.blobs, Online: online, Logger: s.logger,
+		Pool: pool, Q: q, Log: s.log, Blobs: s.blobs, Online: online, Logger: s.logger, ScheduleLate: metrics.ScheduleLate,
 		Leases: s.lease, Logins: f.logins, Credentials: f.credentials, Models: f.models, StepUp: s.auth,
 		GitHub: gh, Control: controlHost{s}, Elsewhere: elsewhere{s},
 	})

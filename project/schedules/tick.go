@@ -62,6 +62,9 @@ func (s *Service) Tick(ctx context.Context) {
 				}
 			}
 		default:
+			if s.cfg.Late != nil {
+				s.cfg.Late(late)
+			}
 			fires = append(fires, fire{sc, forAt})
 			if mode == "all" {
 				next = trig.Next(forAt)

@@ -83,15 +83,19 @@ host="$(get BROKER_HOST)"
 
 http_port="$(get BROKER_HTTP_PORT)" && http_port="${http_port:-8080}"
 daemon_port="$(get DAEMON_PORT)" && daemon_port="${daemon_port:-8443}"
+metrics_port="$(get METRICS_PORT)" && metrics_port="${metrics_port:-9100}"
 https_port="$(get HTTPS_PORT)" && https_port="${https_port:-443}"
 if [ "$host" = localhost ]; then
   profiles=livekit
-  ports="BROKER_HTTP_PORT=$http_port DAEMON_PORT=$daemon_port livekit=7880"
+  ports="BROKER_HTTP_PORT=$http_port DAEMON_PORT=$daemon_port METRICS_PORT=$metrics_port livekit=7880"
 else
   profiles=""
-  ports="BROKER_HTTP_PORT=$http_port DAEMON_PORT=$daemon_port HTTP_PORT=$(get HTTP_PORT | grep . || echo 80) HTTPS_PORT=$https_port"
+  ports="BROKER_HTTP_PORT=$http_port DAEMON_PORT=$daemon_port METRICS_PORT=$metrics_port HTTP_PORT=$(get HTTP_PORT | grep . || echo 80) HTTPS_PORT=$https_port"
 fi
 [ -n "$(get S3_ENDPOINT)" ] || profiles="${profiles:+$profiles,}seaweedfs"
+case ",$(get COMPOSE_PROFILES)," in
+  *,metrics,*) ports="$ports PROMETHEUS_PORT=$(get PROMETHEUS_PORT | grep . || echo 9090)" ;;
+esac
 
 # A port another program holds stops the stack half way, so find it now. Ports this stack publishes are fine.
 if [ $up = 1 ]; then
@@ -128,7 +132,7 @@ fill S3_SECRET_KEY "$(rand 24)"
 
 mkdir -p volumes/broker/data volumes/broker/downloads volumes/broker/secrets volumes/postgres volumes/seaweedfs \
   volumes/openbao/data volumes/openbao/audit volumes/openbao/init volumes/openbao/approle volumes/openbao/seal \
-  volumes/openbao/backups
+  volumes/openbao/backups volumes/prometheus
 chmod 700 volumes/broker/data volumes/broker/secrets volumes/openbao/data volumes/openbao/audit \
   volumes/openbao/init volumes/openbao/approle volumes/openbao/seal volumes/openbao/backups
 if [ ! -s volumes/openbao/seal/unseal.key ]; then
