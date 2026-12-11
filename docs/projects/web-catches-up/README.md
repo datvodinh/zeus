@@ -1,13 +1,14 @@
 # The web catches up
 
-> Status, 2026-12-11: In execution. P1 (starting work) built: New Thread from a thread's menu, the Overview's plus
-> following its tab, and the empty New thread page on Mac and phone widths. P2 (screens) built: the step count on
-> rows, a machine's Screen grid, a desktop's page, Control at both widths and the real-screen switches with step-up;
-> its CI run waits for the push. P3 (files) built: the Files tab's lists, the viewer and its sheets, Recently
-> Deleted, search, Add File and the composer's uploads; its CI run waits for the push. P4 (the phone tab bar) built:
-> the iPhone's four tabs, search on Projects, the Overview pushed from the chat with the Library in Files, the agenda
-> at `/schedules`, Agents and Credentials on Machines; its CI run waits for the push. P5 not started. H1 and most of
-> H2 closed by `c214d1f5` (PR 216); H3 closed by P1; H4 and H5 closed by P2; H6 closed by P3; H9 closed by P4.
+> Status, 2026-12-11: Built (not released). P1 (starting work): New Thread from a thread's menu, the Overview's plus
+> following its tab, and the empty New thread page. P2 (screens): the step count on rows, a machine's Screen grid, a
+> desktop's page, Control and the real-screen switches with step-up. P3 (files): the Files tab's lists, the viewer and
+> its sheets, Recently Deleted, search, Add File and the composer's uploads. P4 (the phone tab bar): the iPhone's four
+> tabs, search on Projects, the phone Overview, the agenda, Agents and Credentials on Machines. P5 (the rest): picture
+> in picture, Text size, messages and files in the palette, Project Settings with the Mascot, no Always Allow, the
+> desktop's Server page. Open: the CI runs (they wait for the push), spike S1 and T.26 (the desktop on Windows and
+> Linux, parked for want of those machines) and F.3. H1 and most of H2 closed by `c214d1f5` (PR 216); H3 by P1; H4 and
+> H5 by P2; H6 by P3; H9 by P4; H7, H8, H10 and the rest of H2 by P5.
 > Scope: `apps/pwa/app`, `apps/pwa/packages/ui`, `apps/pwa/packages/client`, `apps/pwa/desktop/src-tauri`; no
 > contract change (the wire already carries everything); no migration.
 > Plan: [plan.md](plan.md). State: [coding](coding-checklist.md), [tests](test-checklist.md),
@@ -246,6 +247,20 @@ flowchart LR
   every-project Library in the main column until P5 moves it with the palette; on a phone it opens Projects. The
   phone's `/p/<id>/files`, `/artifacts`, `/artifacts/files`, `/artifacts/assets` and `/library` open the Overview's
   Files tab, as on the wide window. The routing rows of T.18 are in `phoneRoutes.test.tsx`, not `routes.test.tsx`.
+- P5, 2026-12-11: the tile's CSS is `app/styles/interaction/pip.css`, it is drawn by `app/Hosts.tsx`, it hides on its
+  thread's Control page as well as its page, and its e2e is `tests/threads/pip.spec.ts`. Text size is `zoom` on the
+  root as designed, but spike S2 found a menu placed at the pointer lands at the pointer times the zoom, so the glass
+  menu, the dock and the tile's drag divide by `rootZoom()`. The palette's hits are `components/search/hits.ts` and
+  `useSearchHits.ts`, not `app/mac/paletteHits.ts`, since Projects' phone search lists the same messages and files; an
+  empty palette still lists the newest threads and projects. A message hit opens its project's chat, not scrolled to
+  the message (`gaps.md`, Search). On a wide window `/library` opens the last project's Overview on Files. Project
+  Settings opens through `lib/projectSettings.ts`, drawn by `app/Hosts.tsx`; its thread row is Threads See, as
+  `ProjectSettings.swift` has it, not "Messages from threads"; Save sits in the sheet's foot; the phone chat bar's
+  Coordinator button became a gear that opens it, and the Coordinator page is a row in it. The desktop checks a
+  broker with `ureq` (`GET /v1/health`), drops `client-core` and `core_version`, serves the Server page from
+  `desktop/src-tauri/server` (`frontendDist`), asks `start` when it loads, and puts Use Another Broker in a Broker
+  menu after the default ones; CI runs `cargo test -p desktop` in place of the wasm build. Spike S1 and T.26 are
+  parked: no Windows or Ubuntu machine in the build.
 
 ## Questions
 

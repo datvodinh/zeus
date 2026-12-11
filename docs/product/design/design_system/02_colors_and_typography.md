@@ -97,8 +97,7 @@ gray). They mark which project, never a state.
 ### Appearance
 
 - **Appearance** is a group under Text size in the Account sheet (`Features/Settings/AppearanceRows.swift`), in the
-  Mac's Settings window, and in the web's Settings (General, and the phone Settings page;
-  `features/settings/Appearance.tsx`): System, Dark or Light in a segmented control (System by default), then five
+  Mac's Settings window, and in the web's Settings, under Text size (`features/settings/Appearance.tsx`): System, Dark or Light in a segmented control (System by default), then five
   swatches. A choice applies at once with a 0.2 s cross-fade and moves nothing.
 - **Kept on the device, like Text size.** The Apple apps keep `appearance` and `accent` in `UserDefaults` (the App
   Group on iPhone and iPad, so the widgets and the Live Activity read the accent; they follow the system's mode). The
@@ -163,3 +162,10 @@ Account > Text size has five steps mapped to Dynamic Type (`.large`, `.xLarge` b
 system setting does not move it. Row heights, cover heights and columns grow with it. From `.xxxLarge` up, covers are
 one column and Deny and Approve stack. Code: `DesignSystem/TextScale.swift`; write a size with `Font.scaled(size:)`
 or `Theme.mono`, never a fixed font.
+
+The web has the same row above Appearance (`features/settings/TextSize.tsx`): a small A, five steps, a large A, with
+the second step by default. A step is the iPhone's size over its default (0.89, 1, 1.1, 1.21, 1.47), set as `zoom` on
+`<html>` (`lib/textSize.ts`), so every size, row and gap grows together; it is kept in `localStorage` and
+`index.html` applies it before the first paint, like Appearance. Clicks keep their targets in Chrome, Safari and
+Firefox at every step; what is placed at the pointer (the glass menu) divides by the zoom (spike S2 of the
+web-catches-up project).

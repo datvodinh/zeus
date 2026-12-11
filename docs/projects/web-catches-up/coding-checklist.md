@@ -87,22 +87,41 @@ Pull request: none; committed on `main` (the owner's rule), waits for the push a
 
 ## P5: the rest
 
-Pull request: none yet.
+Pull request: none; committed on `main` (the owner's rule), waits for the push and the CI run.
 
-- [ ] P5.1 `components/pip/PipTile.tsx`, `lib/pip.ts`. Tests: T.20.
-- [ ] P5.2 Spike S2; `lib/textSize.ts`, `features/settings/TextSize.tsx`, `index.html` applies it. Tests: T.21.
-- [ ] P5.3 `app/mac/paletteHits.ts`: messages and files. Tests: T.22.
-- [ ] P5.4 `features/projects/ProjectSettings.tsx`, `MascotPicker.tsx`; the capsule opens it; the Coordinator page
-      keeps the avatar. Tests: T.23.
-- [ ] P5.5 Always Allow, Allow This Host, `RuleSheet.tsx` and `rulePattern` removed. Tests: T.24.
-- [ ] P5.6 Spike S1; the desktop's Server page, `use_broker`, `broker.json`, the menu's Use Another Broker;
-      `frontendDist` is the Server page. Tests: T.25, T.26.
-- [ ] P5.7 Docs: `apps.md` (Web app; the desktop row and Client core), `02_colors_and_typography.md` (Text size),
-      `gaps.md` (The web app as the Mac's window, Project rows corrected). Tests: none, docs.
+- [x] P5.1 `components/pip/PipTile.tsx`, `lib/pip.ts`. Tests: T.20. 2026-12-11: drawn by `app/Hosts.tsx`; the thread's
+      page floats it on leaving when its screen was open big and the thread works (`floatsOnLeave`); hidden on the
+      thread's page and its Control page; CSS in `app/styles/interaction/pip.css`.
+- [x] P5.2 Spike S2; `lib/textSize.ts`, `features/settings/TextSize.tsx`, `index.html` applies it. Tests: T.21.
+      2026-12-11: S2 kept `zoom` but found a menu at the pointer lands at the pointer times the zoom, so the glass menu,
+      `useDock` and the tile's drag divide by `rootZoom()` (plan.md, S2).
+- [x] P5.3 `app/mac/paletteHits.ts`: messages and files. Tests: T.22. 2026-12-11: the hits are
+      `components/search/hits.ts` and `useSearchHits.ts`, since Projects' phone search lists the same; `/library` on a
+      wide window opens the last project's Overview on Files (README, Changed in the build).
+- [x] P5.4 `features/projects/ProjectSettings.tsx`, `MascotPicker.tsx`; the capsule opens it; the Coordinator page
+      keeps the avatar. Tests: T.23. 2026-12-11: opened through `lib/projectSettings.ts` and drawn by `app/Hosts.tsx`;
+      the phone chat bar's Coordinator button became a gear that opens it; Threads See as on Apple.
+- [x] P5.5 Always Allow, Allow This Host, `RuleSheet.tsx` and `rulePattern` removed. Tests: T.24. 2026-12-11: a
+      step's page offers Ask Why only where the Apple apps do; Settings > Agents Ask Before still lists and deletes.
+- [x] P5.6 Spike S1; the desktop's Server page, `use_broker`, `broker.json`, the menu's Use Another Broker;
+      `frontendDist` is the Server page. Tests: T.25, T.26. 2026-12-11: built and tested with cargo on macOS
+      (`src/broker.rs`, `server/index.html`, commands `start` and `use_broker`, a Broker menu). S1 and T.26 are parked:
+      they need a Windows and an Ubuntu machine, which the build did not have (plan.md, S1; `gaps.md`, The desktop's
+      broker). `ci.yml` and `desktop.yml` run `cargo test -p desktop` and no longer build the wasm core for it.
+- [x] P5.7 Docs: `apps.md` (Web app; the desktop row and Client core), `02_colors_and_typography.md` (Text size),
+      `gaps.md` (The web app as the Mac's window, Project rows corrected). Tests: none, docs. 2026-12-11: `apps.md` Web
+      app (palette, Project Settings, Picture in picture, Text size, the Inbox's step page, `/library`), a new section
+      The desktop app, the table and Client core; the design system's Text size and Appearance; `gaps.md` Rows in the
+      apps, the web's window table (Project rows and Text size closed, Picture in picture now inside the tab only) and
+      The desktop's broker.
 
 ## Finish
 
-- [ ] F.1 Current-state pages updated: `docs/product/apps.md`, `docs/product/design/design_system/`,
-      `docs/engineering/gaps.md`.
-- [ ] F.2 What is left open is named, and in `gaps.md` where it is a gap.
+- [x] F.1 Current-state pages updated: `docs/product/apps.md`, `docs/product/design/design_system/`,
+      `docs/engineering/gaps.md`. 2026-12-11: with P5.7; `apps/pwa/AGENTS.md` names the shell's Server page.
+- [x] F.2 What is left open is named, and in `gaps.md` where it is a gap. 2026-12-11: open are S1 and T.26 (the
+      desktop on Windows and Linux: the owner, with a Windows and an Ubuntu machine and a broker behind a domain;
+      `gaps.md`, The desktop's broker), the CI runs of P1 to P5 (they wait for the push), the desktop release (the
+      deployment checklist), the tile outside the tab (`gaps.md`, Picture in picture) and a message hit that opens its
+      chat not scrolled to it (`gaps.md`, Search). Settings' General, Usage and Advanced stay with the usage project (D3).
 - [ ] F.3 Moved to `finished/`, row added.

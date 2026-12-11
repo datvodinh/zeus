@@ -13,8 +13,8 @@ execution (following progress, answering and approving in the Inbox).
 | --- | --- | --- |
 | iPhone and iPad | `apps/apple` (SwiftUI, Tuist), target `App`, plus `Widgets` | Current priority, for following work and answering the Inbox while it runs; TestFlight on every merge to `main` |
 | Mac | `apps/apple`, the same `App` sources for macOS 26, with its own window in `App/Sources/App/Mac` | Being built to `mac-spec.md` v1.1 ([The Mac window](#the-mac-window)); compiled on the Mac runner and seen only in background pictures (`docs/engineering/ci.md`, The Mac app's pictures) |
-| Web | `apps/pwa/app` (Vite + React), on a web server of its own behind the broker's `/` | Full flows; also the desktop frontend |
-| Windows and Linux desktop | `apps/pwa/desktop/src-tauri` (Tauri 2) | A thin shell around the web build; paused |
+| Web | `apps/pwa/app` (Vite + React), on a web server of its own behind the broker's `/` | Full flows; the desktop app runs it from the broker it chose |
+| Windows and Linux desktop | `apps/pwa/desktop/src-tauri` (Tauri 2) | A shell with one page of its own, Server: it opens the broker you choose and runs the web build that broker serves ([The desktop app](#the-desktop-app)); built, no installer released with it yet |
 | Landing page | `apps/landing` (Vite + React) | A static site, one app with two routes that show the product: the main page at `/` and the page for business readers at `/team` ([The landing page](#the-landing-page)); not served by the broker; deployed to Cloudflare by hand ([Deploying the landing page](#deploying-the-landing-page)) |
 
 ## The landing page
@@ -173,7 +173,7 @@ It is exposed as:
 
 - **UniFFI** for Swift (`apps/shared/ffi`, built into `apps/apple/Shared/CoreFFI.xcframework` by `cargo xtask apple`);
 - **wasm-bindgen** for the browser (`apps/shared/wasm`, loaded by `@app/client`);
-- Tauri commands (`apps/pwa/desktop/src-tauri`): only `core_version` today; the desktop uses the wasm build like the web.
+- the desktop app (`apps/pwa/desktop/src-tauri`) links none of it: its window runs the broker's web build, wasm and all.
 
 Golden streams in `proto/testdata` exercise the fold.
 
@@ -204,26 +204,47 @@ latest message (`project.list {archived: true}` lists the archived ones), and th
 - **The wide window is the Mac app's window** (`app/mac/`, owner's choice 2026-12-07: "exact Mac copy"). At 700 px
   and wider the web draws the Mac's three columns: the sidebar (306, `MacSidebar.tsx`), the main column and the pane
   (450, `MacShell.tsx`). The sidebar has New Project (the plus at its top), the search capsule (⌘K opens the palette,
-  `Palette.tsx`, which searches threads and projects), the round-icon rows Inbox (with its count), Schedules
+  `Palette.tsx`: with nothing typed the newest threads and every project; typed, the Mac's four groups from
+  `components/search/hits.ts`: Projects (4), Threads (6, by title or goal), Messages (6, from the chats the app holds;
+  one opens its project's chat) and Files (6, `files.search` over every project once typing pauses; one opens the
+  viewer)), the round-icon rows Inbox (with its count), Schedules
   and Machines, the projects as the Mac's chat list (a Mochi avatar, the name and time, two lines of the latest
   message, the question or unread count, a working dot) and the account row, whose menu has Settings… and Sign Out.
-  The main column is the project's chat under a toolbar with the centered glass capsule (avatar and name; it opens the
-  Coordinator page in the pane) and the threads button; under it the status line ("All quiet", "2 working · 1 needs
+  The main column is the project's chat under a toolbar with the centered glass capsule (avatar and name; it opens
+  Project Settings, see below) and the threads button; under it the status line ("All quiet", "2 working · 1 needs
   you", the coordinator's computer off or restoring). The pane is the project's Overview (Threads, Files, Schedules
   under the native segmented control, `Overview.tsx`) or a page pushed onto it: a thread, a pull request, a schedule,
   the Coordinator page. Under 1100 px with the pane open the sidebar tucks away behind a show-sidebar button.
-  Inbox, Schedules (the agenda), Machines (Machines, Agents and Credentials tabs, `MachinesPage.tsx`) and the Library
-  (at `/library`, which no sidebar row or palette entry opens) open in the main column. Settings opens over the app (558 × 640) as one list: you and Backup, Appearance, Questions, Notifications, then General, Usage and Advanced, which the Mac's Settings window does not have, and Sign Out (`features/settings/SettingsList.tsx`). A sheet (New Schedule, Add a Machine, Add a Credential) covers the whole window, wherever the page that opens it sits. Old
+  Inbox, Schedules (the agenda) and Machines (Machines, Agents and Credentials tabs, `MachinesPage.tsx`) open in the
+  main column; `/library` opens the last project's Overview on Files, where its Library is. Settings opens over the app (558 × 640) as one list: you and Backup, Text size, Appearance, Questions, Notifications, then General, Usage and Advanced, which the Mac's Settings window does not have, and Sign Out (`features/settings/SettingsList.tsx`). A sheet (New Schedule, Add a Machine, Add a Credential) covers the whole window, wherever the page that opens it sits. Old
   addresses (`/workers`, `/connections`, `/credentials`, `/settings/agents`, `/p/<id>/artifacts`, `/p/<id>/library`)
   open the page they named (`movedTo`, `useMacRoute` in `app/mac/routes.tsx`). Under 700 px the web copies the iPhone (`app/PhoneTabs.tsx`,
   `app/phoneRoutes.tsx`): the floating glass tab bar has Projects, Inbox (with its count), Schedules (the agenda, at
   `/schedules`) and Machines, with no Search button. Search is the Projects page's field, always under its title
-  (`features/projects/ProjectSearch.tsx`: projects by name, threads by title or goal); `/search` opens it focused. The
+  (`features/projects/ProjectSearch.tsx`: projects by name, threads by title or goal, then the palette's Messages and
+  Files); `/search` opens it focused. The
   chat's threads button pushes the project's Overview, the same `app/Overview.tsx` as the pane, with Back, "Overview",
   the plus that follows the tab (New thread, Add File, New Schedule) and the segmented control; its Files tab holds the
   Library, and `/library` opens the Projects list. Machines opens with Agents and Credentials as rows that push their
   pages, then a Machines label over the tiles; Settings has no Machines, Agents or Credentials rows. A page inside the
   pane or the Overview draws its iPhone layout (`usePlace`, `useWide`).
+- **Project Settings** (`features/projects/ProjectSettings.tsx`, copied from `ProjectSettingsScreens.swift`): the
+  chat's capsule on a wide window, or the gear on a phone's chat bar, opens it as a sheet: Name, Instructions, Threads
+  See (own thread tree or the whole project), Repositories, a Coordinator row that opens the Coordinator page, and the
+  Mascot (`MascotPicker.tsx`: the twelve busts in four columns, then the three fills). Save sends `project.update` with
+  `avatar` as `<look>-<tone>`, and the row, the capsule and the Inbox show the new Mochi. The row menus stay Pin,
+  Mute and Archive.
+- **Picture in picture** (`components/pip/PipTile.tsx`, `lib/pip.ts`, copied from `PipScreen`): leaving a working
+  thread while its screen is open big floats that screen in a tile over the app, inside the tab: the picture, what it
+  does now and the plan count. It is 306 wide on a wide window and 176 on a phone; a drag settles it in the nearest
+  corner, a click opens the thread again, and Close shows on hover (always on a phone). The thread's own page and its
+  Control page hide it.
+- **Text size** (`features/settings/TextSize.tsx`, `lib/textSize.ts`): Settings has the iPhone's row above
+  Appearance, a small A, five steps and a large A. A step is the iPhone's Dynamic Type size over its default (0.89, 1,
+  1.1, 1.21, 1.47) set as `zoom` on `<html>`, so the whole app follows at once; it is kept in this browser's
+  localStorage and `index.html` applies it before the first paint. Pointer and box positions come on the screen's
+  scale while a fixed element's left and top are zoomed, so the glass menu, the composer's dock and the tile's drag
+  divide by the zoom (`rootZoom`).
 - **The chat** (`features/chat/`, `feed/`): your message is the accent bubble; the coordinator's words have no header;
   a thread's post hangs under a curved connector with the thread's title and time (`feed/Connector.tsx`), one per run
   of posts; a thread the coordinator starts is one connector line, which reads "asks" while its question is open;
@@ -260,7 +281,9 @@ latest message (`project.list {archived: true}` lists the archived ones), and th
   project and the age, the ask in up to two lines, and where it comes from (`InboxRow` in `@app/ui`). Nothing waiting
   is Mochi's empty scene. A row opens its page at `/inbox/<id>`: a question's page (`QuestionPage.tsx`: the head,
   the question as the title, its options as rows), a step's (`ApprovalDetail.tsx`: the head, the ask, the command and
-  facts, Thread and Machine, Deny and Approve pinned to the bottom on a phone, Ask Why), a message between threads
+  facts, Thread and Machine, Deny and Approve pinned to the bottom on a phone, and Ask Why for a schedule, a pairing, a
+  credential, a branch push or a write through a capability; there is no Always Allow or Allow This Host, as on the
+  Apple apps, and rules saved before stay listed and deletable in Settings > Agents Ask Before), a message between threads
   (`MessageDetail.tsx`) or a sign-in (`SignInPage.tsx`: the code and Open). A question or a step is deleted (design
   system 64) by dragging its row left on a touch screen, with the trash that shows over its age under a pointer
   (`SwipeDelete` in `@app/ui`), or with the trash in its page's bar; the row leaves at once, the toast says "Deleted"
@@ -392,6 +415,23 @@ latest message (`project.list {archived: true}` lists the archived ones), and th
   `CommitChip`, `QuoteChip`), `features/git/` the page. A chip opens `ChangePage` in the pane beside the chat (checks,
   files, the stacked diff, Merge); Expand opens `DiffWindow` over the app with the files beside the diff and Unified or
   Split. Dragging down the line numbers selects lines, and Ask the Thread puts them on the thread's composer.
+
+## The desktop app
+
+The Windows and Linux app (`apps/pwa/desktop/src-tauri`, Tauri 2) copies the Apple apps' Server page and Account's Use
+Another Broker:
+
+- The shell bundles one page of its own, Server (`server/index.html`, its `frontendDist`): a field (`https://`), the
+  error line and Continue. Continue calls the command `use_broker`, which takes the address's origin (`https://` when
+  none is typed), asks `GET /v1/health` there and, when it answers, keeps it in `broker.json` in the app's config
+  folder and loads it in the window (`src/broker.rs`).
+- The window then runs the web build that broker serves, on the broker's own origin, so the wasm core, the socket, the
+  session cookie, passkeys and file routes work as in a browser, and the app always matches its broker. The broker's
+  pages get no command: only the local page calls `start` and `use_broker`.
+- On start the Server page asks `start`: a stored broker that answers opens at once; none, or one that does not
+  answer, leaves Server with the address filled in and the reason. The window's Broker menu has Use Another Broker,
+  which forgets `broker.json` and shows Server.
+- The web build is no longer bundled. The desktop's CSP belongs to security-hardening.
 
 ## Apple apps
 
