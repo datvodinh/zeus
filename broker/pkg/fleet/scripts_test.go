@@ -9,6 +9,7 @@ import (
 	"runtime"
 	"strings"
 	"testing"
+	"time"
 )
 
 // fakeDaemon records how it was called instead of pairing; "paired" fails when UNPAIRED is set.
@@ -97,6 +98,13 @@ func TestTheShellScriptRunsOnlyAMatchingDownload(t *testing.T) {
 				if err != nil || !strings.Contains(stdout.String(), c.wantOut) || !strings.HasPrefix(string(calls), "pair wss://daemon.example.com CODE-1#fp\n") {
 					t.Fatalf("err %v, calls %q\n%s%s", err, calls, stdout.String(), stderr.String())
 				}
+				if !strings.Contains(string(calls), "setup -install-url "+srv.URL+"\n") {
+					t.Fatalf("the script did not end with daemon setup: %q", calls)
+				}
+				// The daemon started in the background writes to the home too: let it before the home goes.
+				for end := time.Now().Add(5 * time.Second); time.Now().Before(end) && !strings.Contains(string(calls), "run\n"); time.Sleep(20 * time.Millisecond) {
+					calls, _ = os.ReadFile(filepath.Join(home, "calls"))
+				}
 			})
 		}
 	}
@@ -155,6 +163,9 @@ func TestServiceOnlyAsksTheDownloadWhetherItIsPaired(t *testing.T) {
 		}
 		if err != nil || !strings.HasPrefix(string(calls), "paired\n") || strings.Contains(string(calls), "pair wss") || installed != nil {
 			t.Fatalf("paired: %v calls %q\n%s", err, calls, out)
+		}
+		for end := time.Now().Add(5 * time.Second); time.Now().Before(end) && !strings.Contains(string(calls), "run\n"); time.Sleep(20 * time.Millisecond) {
+			calls, _ = os.ReadFile(filepath.Join(home, "calls"))
 		}
 	}
 }

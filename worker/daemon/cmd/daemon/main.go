@@ -27,6 +27,7 @@ import (
 	"example.com/app/worker/daemon/egress"
 	"example.com/app/worker/daemon/hook"
 	"example.com/app/worker/daemon/mcp"
+	"example.com/app/worker/daemon/setup"
 )
 
 type multi []string
@@ -61,6 +62,7 @@ func usage() {
   daemon run                                          connect and take work
   daemon reach <daemon-url>                           change the URL this machine reaches the broker at (then restart it)
   daemon paired                                       exit 0 when this computer is paired (the install script asks)
+  daemon setup [-install-url <url>]                   print what is left to finish on this computer
   daemon version`)
 	os.Exit(2)
 }
@@ -130,6 +132,10 @@ func main() {
 			fmt.Fprintln(os.Stderr, notPaired)
 			os.Exit(1)
 		}
+	case "setup":
+		installURL := fs.String("install-url", "", "the broker's public address, for the command that installs the service")
+		_ = fs.Parse(args)
+		setup.Print(os.Stdout, setup.List(setup.Probe(daemon.HarnessCLIs(cfg()), *installURL)))
 	case "reach":
 		_ = fs.Parse(args)
 		if fs.NArg() != 1 {

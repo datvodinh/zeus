@@ -11,6 +11,8 @@ import (
 	"strings"
 	"time"
 
+	"google.golang.org/protobuf/proto"
+
 	"example.com/app/shared/computers"
 	"example.com/app/shared/db/gen/store"
 	pb "example.com/app/shared/gen/protocolv1"
@@ -85,6 +87,29 @@ func (s *Installs) PairCommands(code string) (unix, windows string) {
 	pub := strings.TrimRight(s.cfg.PublicURL, "/")
 	return "curl -fsSL " + pub + "/v1/install.sh | sh -s -- " + code,
 		"$env:SETUP_CODE='" + code + "'; irm " + pub + "/v1/install.ps1 | iex"
+}
+
+// ServiceCommand runs the install script again for the service alone, on a computer that is paired.
+func (s *Installs) ServiceCommand(osName string) string {
+	pub := strings.TrimRight(s.cfg.PublicURL, "/")
+	if osName == "windows" {
+		return "$env:INSTALL_SERVICE_ONLY=1; irm " + pub + "/v1/install.ps1 | iex"
+	}
+	return "curl -fsSL " + pub + "/v1/install.sh | sh -s -- --service"
+}
+
+// Setup is a computer's Finish setup list as the apps get it: the daemon does not know this broker's public address,
+// so the broker writes the service command in.
+func (s *Installs) Setup(items []*pb.SetupItem, osName string) []*pb.SetupItem {
+	out := make([]*pb.SetupItem, 0, len(items))
+	for _, it := range items {
+		if it.Key == "service" && it.Command == "" && s.cfg.PublicURL != "" {
+			it = proto.CloneOf(it)
+			it.Command = s.ServiceCommand(osName)
+		}
+		out = append(out, it)
+	}
+	return out
 }
 
 // OfferUpdate tells a daemon about the signed release when it runs another version; the daemon decides.

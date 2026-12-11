@@ -105,7 +105,14 @@ func TestADaemonSaysHelloKeepsItsNewCertificateAndAnswersTheBroker(t *testing.T)
 	if hello.GetVersion() != common.Version || hello.GetFacts().GetOs() == "" {
 		t.Fatalf("hello = %v", hello)
 	}
-	b.await(t, "the first heartbeat", 1, isHeartbeat)
+	// Started by hand, not by a service manager: the hello's Finish setup list starts with the service, and a
+	// heartbeat repeats the list only when it changed.
+	if items := hello.GetFacts().GetSetup(); len(items) == 0 || items[0].GetKey() != "service" {
+		t.Fatalf("hello setup = %v", items)
+	}
+	if hb := b.await(t, "the first heartbeat", 1, isHeartbeat).GetHeartbeat(); hb.GetSetup() != nil {
+		t.Fatalf("a heartbeat repeated an unchanged list: %v", hb.GetSetup())
+	}
 	if got, _ := os.ReadFile(filepath.Join(st.Dir, "cert.pem")); string(got) != renewed {
 		t.Fatal("the certificate the broker sent with its hello was not kept")
 	}

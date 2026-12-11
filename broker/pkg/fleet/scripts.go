@@ -56,6 +56,7 @@ else
   nohup "$dir/daemon" run >"$HOME/.local/state/daemon.log" 2>&1 &
   echo "The daemon is running."
 fi
+DAEMON_SERVICE="$svc" "$dir/daemon" setup -install-url "{{PUBLIC}}" || true
 `
 
 const installPs1 = `# $env:SETUP_CODE='<setup-code>'; irm {{PUBLIC}}/v1/install.ps1 | iex
@@ -98,6 +99,9 @@ if ($svc) {
   Start-Process -WindowStyle Hidden -FilePath $exe -ArgumentList 'run' -RedirectStandardError (Join-Path $dir 'daemon.log') -RedirectStandardOutput (Join-Path $dir 'daemon.out.log')
   Write-Output 'The daemon is running.'
 }
+$env:DAEMON_SERVICE = $svc
+& $exe setup -install-url '{{PUBLIC}}'
+Remove-Item Env:DAEMON_SERVICE -ErrorAction SilentlyContinue
 `
 
 // The scripts a broker with nothing to serve hands out: they say why and install nothing. They are answered with

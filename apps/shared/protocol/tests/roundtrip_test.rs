@@ -229,3 +229,29 @@ fn a_megabyte_of_text_survives_both_encodings() {
         ev
     );
 }
+
+#[test]
+fn a_machine_carries_its_finish_setup_list_and_an_old_one_has_none() {
+    let m = pb::Machine {
+        id: "m_1".to_owned(),
+        setup: vec![pb::SetupItem {
+            key: "linger".to_owned(),
+            title: "It stops when you log out".to_owned(),
+            text: "Run this once on this computer; it needs sudo:".to_owned(),
+            command: "sudo loginctl enable-linger deploy".to_owned(),
+        }],
+        ..Default::default()
+    };
+    let back = pb::Machine::decode(m.encode_to_vec().as_slice()).expect("binary");
+    assert_eq!(back, m);
+    let json: pb::Machine = serde_json::from_str(
+        r#"{"id":"m_1","setup":[{"key":"service","title":"It won't come back after a reboot","command":"curl -fsSL https://b.example.com/v1/install.sh | sh -s -- --service"}]}"#,
+    )
+    .expect("protojson");
+    assert_eq!(json.setup.len(), 1);
+    assert_eq!(json.setup[0].key, "service");
+    assert_eq!(json.setup[0].text, "");
+    let old: pb::Machine =
+        serde_json::from_str(r#"{"id":"m_1","name":"box"}"#).expect("an old machine");
+    assert_eq!(old.setup, vec![]);
+}

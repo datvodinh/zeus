@@ -118,6 +118,9 @@ func (s *Machines) View(ctx context.Context, m store.Machine) *pb.Machine {
 	v.HostedProjects = s.host.HostedProjects(ctx, m.ID)
 	if d := s.online.Get(m.ID); d != nil {
 		v.Load = d.Load()
+		if items := d.Setup(); len(items) > 0 {
+			v.Setup = s.installs.Setup(items, m.Os)
+		}
 	}
 	v.Editor = v.Editor && s.host.EditorOn()
 	return v

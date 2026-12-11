@@ -150,3 +150,22 @@ func TestMachineRemembersWhenItSpokeAndItsLastLoad(t *testing.T) {
 		t.Fatal("a heartbeat without a load wiped the last one")
 	}
 }
+
+// A computer's Finish setup list is kept with its session and reported as changed only when it differs.
+func TestSetSetupSaysWhenTheListChanged(t *testing.T) {
+	t.Parallel()
+	m := NewMachine("m_1", "box", nil)
+	if m.Setup() != nil || m.SetSetup(nil) {
+		t.Fatal("a new session has a list, or an empty one changed it")
+	}
+	svc := []*pb.SetupItem{{Key: "service", Title: "It won't come back after a reboot"}}
+	if !m.SetSetup(svc) || len(m.Setup()) != 1 {
+		t.Fatal("the first item was not taken as a change")
+	}
+	if m.SetSetup([]*pb.SetupItem{{Key: "service", Title: "It won't come back after a reboot"}}) {
+		t.Fatal("the same list again was taken as a change")
+	}
+	if !m.SetSetup([]*pb.SetupItem{{Key: "service", Title: "It won't come back after a reboot", Command: "x"}}) || !m.SetSetup(nil) || m.Setup() != nil {
+		t.Fatal("a changed or emptied list was not taken as a change")
+	}
+}

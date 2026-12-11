@@ -188,6 +188,31 @@ describe("call", () => {
     expect(r.value).toMatchObject({ url: "wss://lk", token: "tok", room: "r" });
   });
 
+  test("a computer's Finish setup list decodes, and a broker from before it sends none", async () => {
+    const { c, ws } = await opened();
+    const r = outcome(c.call("machineList", {}, "machines"));
+    await settle();
+    const command = "sudo loginctl enable-linger deploy";
+    ws.reply("q1", {
+      machines: {
+        machines: [
+          {
+            id: "m1",
+            name: "linux-01",
+            setup: [{ key: "linger", title: "It stops when you log out", command }],
+          },
+          { id: "m2", name: "old-box" },
+        ],
+      },
+    });
+    await settle();
+    const [m1, m2] = r.value?.machines ?? [];
+    expect(m1?.setup).toEqual([
+      expect.objectContaining({ key: "linger", title: "It stops when you log out", text: "", command }),
+    ]);
+    expect(m2?.setup).toEqual([]);
+  });
+
   test("a result of another case is an internal error that names both", async () => {
     const { c, ws } = await opened();
     const r = outcome(c.call("projectList", {}, "projects"));

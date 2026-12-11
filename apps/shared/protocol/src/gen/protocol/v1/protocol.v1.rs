@@ -708,6 +708,23 @@ pub struct Machine {
     /// Twelve characters in three groups ("K7QF 2MXD 9RTA") from its public key; the daemon prints the same while it pairs.
     #[prost(string, tag="29")]
     pub fingerprint: ::prost::alloc::string::String,
+    /// What is left to finish on it, as its daemon found at start and each hour (v1.72): kept in memory while it is
+    /// online, so empty while it is offline, once all is done, or from a daemon too old to say.
+    #[prost(message, repeated, tag="30")]
+    pub setup: ::prost::alloc::vec::Vec<SetupItem>,
+}
+/// SetupItem is one thing to finish on a computer, in its daemon's words. key: service | linger | autologin | harness.
+/// command is what fixes it, to copy and run there; empty when it is a setting to change by hand.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct SetupItem {
+    #[prost(string, tag="1")]
+    pub key: ::prost::alloc::string::String,
+    #[prost(string, tag="2")]
+    pub title: ::prost::alloc::string::String,
+    #[prost(string, tag="3")]
+    pub text: ::prost::alloc::string::String,
+    #[prost(string, tag="4")]
+    pub command: ::prost::alloc::string::String,
 }
 /// MachineSignIn is whether one agent's CLI is signed in on a computer. The broker stores this and nothing of the
 /// sign-in itself: no token, no key.
@@ -1202,6 +1219,15 @@ pub struct Heartbeat {
     /// The sign-ins the computer has now. Unset before its first look; the broker stores a list that differs.
     #[prost(message, optional, tag="3")]
     pub sign_ins: ::core::option::Option<MachineSignIns>,
+    /// Its Finish setup list when it changed since the daemon last said (v1.72); unset when it did not.
+    #[prost(message, optional, tag="4")]
+    pub setup: ::core::option::Option<MachineSetup>,
+}
+/// MachineSetup is a list of its own, so "nothing left" differs from "not sent".
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct MachineSetup {
+    #[prost(message, repeated, tag="1")]
+    pub items: ::prost::alloc::vec::Vec<SetupItem>,
 }
 /// MachineSignIns is a list of its own, so "none found" differs from "not sent".
 #[derive(Clone, PartialEq, ::prost::Message)]

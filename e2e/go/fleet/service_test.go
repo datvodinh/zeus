@@ -24,7 +24,7 @@ func scriptBroker(t *testing.T) (*stack.Broker, *stack.App) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(filepath.Join(dl, "daemon-"+runtime.GOOS+"-"+runtime.GOARCH), bin, 0o755); err != nil { //nolint:gosec // G306: the daemon download must be executable
+	if err := os.WriteFile(filepath.Join(dl, "daemon-"+runtime.GOOS+"-"+runtime.GOARCH), bin, 0o755); err != nil {
 		t.Fatal(err)
 	}
 	b := stack.StartBroker(t, stack.Options{Args: []string{"-downloads", dl, "-release-key", signDownloads(t, dl)}})

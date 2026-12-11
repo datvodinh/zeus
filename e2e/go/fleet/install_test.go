@@ -90,7 +90,8 @@ func TestInstallScriptPairsAComputer(t *testing.T) {
 	case <-time.After(60 * time.Second):
 		t.Fatalf("install did not finish\n%s", out)
 	}
-	if !strings.Contains(out.String(), "The daemon is running.") {
+	if !strings.Contains(out.String(), "The daemon is running.") || !strings.Contains(out.String(), "Finish setup:\n  - It won't come back after a reboot.") ||
+		!strings.Contains(out.String(), "curl -fsSL "+b.URL+"/v1/install.sh | sh -s -- --service") {
 		t.Fatalf("install output %s", out)
 	}
 	app.Wait("fleet", 30*time.Second, "new-laptop online", func(ev *pb.StreamEvent) bool {

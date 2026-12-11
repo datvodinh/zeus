@@ -76,6 +76,7 @@ func TestInstallScriptsNameThisBroker(t *testing.T) {
 			`if [ "${got%% *}" != "$sum" ]; then`,
 			mismatchSigned,
 			`"$dir/daemon" pair "wss://daemon.example.com:8443" "$code"`,
+			`DAEMON_SERVICE="$svc" "$dir/daemon" setup -install-url "https://app.example.com" || true`,
 		}},
 		{"ps1", s.PowerShell, "text/plain; charset=utf-8", []string{
 			"$sums = @{ 'amd64' = '" + sum([]byte("MZ")) + "'; }",
@@ -83,6 +84,7 @@ func TestInstallScriptsNameThisBroker(t *testing.T) {
 			"Get-FileHash -Algorithm SHA256",
 			mismatchSigned,
 			`& $exe pair "wss://daemon.example.com:8443" $env:SETUP_CODE`,
+			`& $exe setup -install-url 'https://app.example.com'`,
 		}},
 	}
 	for _, c := range cases {

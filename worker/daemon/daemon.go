@@ -99,6 +99,8 @@ type Daemon struct {
 	records *records.Service
 	// host is the project side this computer runs on those records.
 	host *host.Service
+	// setup is the Finish setup list it sends with its facts and heartbeats.
+	setup finishSetup
 }
 
 // New prepares a paired daemon.
@@ -142,8 +144,12 @@ func New(st *State, cfg Config, log *slog.Logger) (*Daemon, error) {
 	return d, nil
 }
 
-// Facts describes this machine to the broker.
-func (d *Daemon) Facts() *pb.Machine { return Facts(d.cfg) }
+// Facts describes this machine to the broker, with what is left to finish on it.
+func (d *Daemon) Facts() *pb.Machine {
+	m := Facts(d.cfg)
+	m.Setup = d.setup.now()
+	return m
+}
 
 // Facts is shared by pairing and hello.
 func Facts(cfg Config) *pb.Machine {
@@ -198,6 +204,8 @@ func (d *Daemon) Run(ctx context.Context) error {
 	// How busy the computer is, read apart from the heartbeats that carry it.
 	go hardware.Watch(ctx, 10*time.Second)
 	go d.logins.WatchFound(ctx, d.Facts().Harnesses, d.cfg.SignInLook)
+	d.setup.look(d.cfg)
+	go d.setup.watch(ctx, d.cfg, time.Hour)
 	backoff := time.Second
 	for ctx.Err() == nil {
 		start := time.Now()
@@ -369,10 +377,17 @@ func (d *Daemon) hello(ctx context.Context, conn *wire.Conn, nonce string) {
 func (d *Daemon) heartbeat(ctx context.Context, conn *wire.Conn, every time.Duration) {
 	t := time.NewTicker(every)
 	defer t.Stop()
+	sent := setupKey(d.setup.now())
 	for {
-		if _, err := conn.Call(ctx, &pb.Request{Params: &pb.Request_Heartbeat{Heartbeat: &pb.Heartbeat{Runs: d.runner.IDs(), Load: hardware.Load(), SignIns: d.logins.Found()}}}); err != nil {
+		hb := &pb.Heartbeat{Runs: d.runner.IDs(), Load: hardware.Load(), SignIns: d.logins.Found()}
+		items := d.setup.now()
+		if setupKey(items) != sent {
+			hb.Setup = &pb.MachineSetup{Items: items}
+		}
+		if _, err := conn.Call(ctx, &pb.Request{Params: &pb.Request_Heartbeat{Heartbeat: hb}}); err != nil {
 			return
 		}
+		sent = setupKey(items)
 		select {
 		case <-ctx.Done():
 			return

@@ -179,3 +179,18 @@ func TestPairedAnswersWithoutMakingAKey(t *testing.T) {
 		t.Fatalf("paired: exit %d %s", code, stderr)
 	}
 }
+
+// `daemon setup` is how the install script ends: outside a service it names the command that installs one, with
+// the address the script passed; under one it does not.
+func TestSetupPrintsTheServiceCommandOutsideAService(t *testing.T) {
+	t.Setenv("DAEMON_SERVICE", "")
+	out, stderr, code := daemonCmd(t, "", "setup", "-install-url", "https://b.example.com")
+	if code != 0 || !strings.Contains(out, "Finish setup:\n  - It won't come back after a reboot.") ||
+		!strings.Contains(out, "curl -fsSL https://b.example.com/v1/install.sh | sh -s -- --service") {
+		t.Fatalf("exit %d\n%s%s", code, out, stderr)
+	}
+	t.Setenv("DAEMON_SERVICE", "launchd")
+	if out, _, _ := daemonCmd(t, "", "setup", "-install-url", "https://b.example.com"); strings.Contains(out, "--service") {
+		t.Fatalf("under a service:\n%s", out)
+	}
+}

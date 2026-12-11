@@ -7,6 +7,8 @@ import (
 	"sync"
 	"time"
 
+	"google.golang.org/protobuf/proto"
+
 	pb "example.com/app/shared/gen/protocolv1"
 )
 
@@ -30,6 +32,7 @@ type Machine struct {
 	mu       sync.Mutex
 	lastSeen time.Time
 	load     *pb.MachineLoad
+	setup    []*pb.SetupItem
 }
 
 func NewMachine(id, name string, conn Link) *Machine {
@@ -66,6 +69,25 @@ func (m *Machine) Load() *pb.MachineLoad {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	return m.load
+}
+
+// SetSetup keeps the computer's Finish setup list and reports whether it differs from the one kept before.
+func (m *Machine) SetSetup(items []*pb.SetupItem) bool {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	same := len(items) == len(m.setup)
+	for i := 0; same && i < len(items); i++ {
+		same = proto.Equal(items[i], m.setup[i])
+	}
+	m.setup = items
+	return !same
+}
+
+// Setup is the computer's Finish setup list as it last said; nil when nothing is left or it never said.
+func (m *Machine) Setup() []*pb.SetupItem {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	return m.setup
 }
 
 // Online is the set of connected computers, by machine id. Safe for concurrent use.

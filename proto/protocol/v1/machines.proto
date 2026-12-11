@@ -102,6 +102,13 @@ message Heartbeat {
   MachineLoad load = 2;
   // The sign-ins the computer has now. Unset before its first look; the broker stores a list that differs.
   MachineSignIns sign_ins = 3;
+  // Its Finish setup list when it changed since the daemon last said (v1.72); unset when it did not.
+  MachineSetup setup = 4;
+}
+
+// MachineSetup is a list of its own, so "nothing left" differs from "not sent".
+message MachineSetup {
+  repeated SetupItem items = 1;
 }
 
 // MachineSignIns is a list of its own, so "none found" differs from "not sent".

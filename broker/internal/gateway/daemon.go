@@ -132,6 +132,7 @@ func (s *Daemons) hello(ctx context.Context, d *computers.Machine, pub ed25519.P
 	if blk, _ := pem.Decode(cert); blk != nil && sealbox.CheckSig(pub, h.BoxKey, h.BoxSig) == nil {
 		d.Box = &pb.BoxKey{Machine: d.ID, Cert: blk.Bytes, Key: h.BoxKey, Sig: h.BoxSig}
 	}
+	d.SetSetup(checkedSetup(f.Setup))
 	if prev := s.online.Add(d); prev != nil {
 		prev.Conn.Close("replaced")
 	} else {
@@ -192,6 +193,7 @@ func (s *Daemons) handle(ctx context.Context, d *computers.Machine, req *pb.Requ
 		_ = s.q.SeenMachine(ctx, d.ID)
 		d.SetLoad(hb.Heartbeat.GetLoad())
 		s.signIns(ctx, d, hb.Heartbeat.GetSignIns())
+		s.setup(ctx, d, hb.Heartbeat.GetSetup())
 	}
 	if res, ok, err := s.Project.FromMachine(ctx, d, req); ok {
 		return res, err

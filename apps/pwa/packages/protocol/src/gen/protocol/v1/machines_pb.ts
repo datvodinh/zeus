@@ -6,7 +6,7 @@
 
 import type { GenFile, GenMessage } from "@bufbuild/protobuf/codegenv2";
 import { fileDesc, messageDesc } from "@bufbuild/protobuf/codegenv2";
-import type { CapabilityCallInfo, Machine, MachineLoad, MachineSignIn } from "./common_pb";
+import type { CapabilityCallInfo, Machine, MachineLoad, MachineSignIn, SetupItem } from "./common_pb";
 import { file_protocol_v1_common } from "./common_pb";
 import type { Message } from "@bufbuild/protobuf";
 
@@ -14,7 +14,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file protocol/v1/machines.proto.
  */
 export const file_protocol_v1_machines: GenFile = /*@__PURE__*/
-  fileDesc("Chpwcm90b2NvbC92MS9tYWNoaW5lcy5wcm90bxILcHJvdG9jb2wudjEiTQoPU2V0dXBDb2RlQ3JlYXRlEgwKBG5hbWUYASABKAkSDAoEcm9sZRgCIAEoCRITCgtkZXNjcmlwdGlvbhgEIAEoCUoECAMQBFIDZW52Ig0KC01hY2hpbmVMaXN0IroCCg1NYWNoaW5lRGVjaWRlEg8KB21hY2hpbmUYASABKAkSEAoIZGVjaXNpb24YAiABKAkSEQoJaGFybmVzc2VzGAQgAygJEhkKDGhvc3Rfc2NyaXB0cxgFIAEoCEgAiAEBEhgKC2hvc3Rfc2NyZWVuGAYgASgISAGIAQESGwoOYWdlbnRzX29uX2hvc3QYByABKAhIAogBARIMCgRyb2xlGAggASgJEhgKC2Rlc2NyaXB0aW9uGAkgASgJSAOIAQESKgoGbGFiZWxzGAogASgLMhoucHJvdG9jb2wudjEuTWFjaGluZUxhYmVsc0IPCg1faG9zdF9zY3JpcHRzQg4KDF9ob3N0X3NjcmVlbkIRCg9fYWdlbnRzX29uX2hvc3RCDgoMX2Rlc2NyaXB0aW9uSgQIAxAEUgNlbnYiHwoNTWFjaGluZUxhYmVscxIOCgZsYWJlbHMYASADKAkiGgoJQ2hhbGxlbmdlEg0KBW5vbmNlGAEgASgJIlEKCFBhaXJKb2luEgwKBGNvZGUYASABKAkSEgoKcHVibGljX2tleRgCIAEoCRIjCgVmYWN0cxgDIAEoCzIULnByb3RvY29sLnYxLk1hY2hpbmUiHgoJUGFpclByb3ZlEhEKCXNpZ25hdHVyZRgBIAEoCSJWCgpQYWlyUmVzdWx0EhIKCm1hY2hpbmVfaWQYASABKAkSEAoIY2VydF9wZW0YAiABKAkSDgoGY2FfcGVtGAMgASgJEhIKCmRhZW1vbl91cmwYBCABKAkieAoLRGFlbW9uSGVsbG8SEQoJc2lnbmF0dXJlGAEgASgJEg8KB3ZlcnNpb24YAiABKAkSIwoFZmFjdHMYAyABKAsyFC5wcm90b2NvbC52MS5NYWNoaW5lEg8KB2JveF9rZXkYBCABKAwSDwoHYm94X3NpZxgFIAEoDCJbCgtIZWxsb1Jlc3VsdBIlCgdtYWNoaW5lGAEgASgLMhQucHJvdG9jb2wudjEuTWFjaGluZRIQCghjZXJ0X3BlbRgCIAEoCRITCgtoZWFydGJlYXRfcxgDIAEoBSJwCglIZWFydGJlYXQSDAoEcnVucxgBIAMoCRImCgRsb2FkGAIgASgLMhgucHJvdG9jb2wudjEuTWFjaGluZUxvYWQSLQoIc2lnbl9pbnMYAyABKAsyGy5wcm90b2NvbC52MS5NYWNoaW5lU2lnbklucyI+Cg5NYWNoaW5lU2lnbklucxIsCghzaWduX2lucxgBIAMoCzIaLnByb3RvY29sLnYxLk1hY2hpbmVTaWduSW4ixAEKCVNldHVwQ29kZRIMCgRjb2RlGAEgASgJEg8KB2NvbW1hbmQYAiABKAkSEgoKZXhwaXJlc19tcxgDIAEoAxIXCg93aW5kb3dzX2NvbW1hbmQYBCABKAkSCgoCaWQYBSABKAkSDQoFc3RhdGUYBiABKAkSDwoHZmFpbHVyZRgHIAEoCRIPCgdtYWNoaW5lGAggASgJEhQKDG1hY2hpbmVfbmFtZRgJIAEoCRIKCgJvcxgKIAEoCRIMCgRhcmNoGAsgASgJIjIKCE1hY2hpbmVzEiYKCG1hY2hpbmVzGAEgAygLMhQucHJvdG9jb2wudjEuTWFjaGluZSKPAQoNQ2FwYWJpbGl0eVJ1bhIMCgRjYWxsGAEgASgJEg8KB2NvbW1hbmQYAiABKAkSMgoEYXJncxgDIAMoCzIkLnByb3RvY29sLnYxLkNhcGFiaWxpdHlSdW4uQXJnc0VudHJ5GisKCUFyZ3NFbnRyeRILCgNrZXkYASABKAkSDQoFdmFsdWUYAiABKAk6AjgBIl4KEENhcGFiaWxpdHlSZXN1bHQSDAoEY2FsbBgBIAEoCRIMCgRleGl0GAIgASgFEgwKBHJvd3MYAyADKAkSEQoJdHJ1bmNhdGVkGAQgASgIEg0KBWVycm9yGAUgASgJIhwKCU5vZGVDYWxscxIPCgdtYWNoaW5lGAEgASgJIlEKDkRldmljZVJlZ2lzdGVyEg0KBXRva2VuGAEgASgJEhAKCHBsYXRmb3JtGAIgASgJEg0KBXRvcGljGAMgASgJEg8KB3NhbmRib3gYBCABKAgiIQoQRGV2aWNlVW5yZWdpc3RlchINCgV0b2tlbhgBIAEoCSI+CgxOb2RlQ2FsbExpc3QSLgoFY2FsbHMYASADKAsyHy5wcm90b2NvbC52MS5DYXBhYmlsaXR5Q2FsbEluZm8iMwoMRGFlbW9uVXBkYXRlEhAKCG1hbmlmZXN0GAEgASgMEhEKCXNpZ25hdHVyZRgCIAEoDCJ5CglSZWxheUNhbGwSDwoHcHJvamVjdBgBIAEoCRItCglob3N0X2luZm8YCiABKAsyGC5wcm90b2NvbC52MS5Ib3N0SW5mb0dldEgAEhEKB3JlcXVlc3QYCyABKAxIABIRCgl1c2VyX25hbWUYAiABKAlCBgoEY2FsbCINCgtIb3N0SW5mb0dldCJXCgtSZWxheVJlc3VsdBIqCglob3N0X2luZm8YCiABKAsyFS5wcm90b2NvbC52MS5Ib3N0SW5mb0gAEhIKCHJlc3BvbnNlGAsgASgMSABCCAoGcmVzdWx0IpYBCghIb3N0SW5mbxIPCgdtYWNoaW5lGAEgASgJEg8KB3ZlcnNpb24YAiABKAkSEQoJaGFybmVzc2VzGAMgAygJEg0KBXR1cm5zGAQgASgFEhAKCGhhc19ob21lGAUgASgIEg0KBWF0X21zGAYgASgDEiUKB3JlY29yZHMYByABKAsyFC5wcm90b2NvbC52MS5SZWNvcmRzImoKB1JlY29yZHMSDQoFc3RhdGUYASABKAkSDgoGZW5naW5lGAIgASgJEg8KB21hbmFnZWQYAyABKAgSDQoFZXJyb3IYBCABKAkSEAoIc2luY2VfbXMYBSABKAMSDgoGc2NoZW1hGAYgASgDIjcKDFJlbGF5UmVxdWVzdBIKCgJpZBgBIAEoCRINCgV0b2tlbhgCIAEoCRIMCgRjYWxsGAMgASgMIpABCglIb3N0RnJhbWUSDAoEa2luZBgBIAEoCRIKCgJpZBgCIAEoCRIPCgdtYWNoaW5lGAMgASgJEg8KB3Byb2plY3QYBCABKAkSDgoGc3RyZWFtGAUgASgJEgwKBGJvZHkYBiABKAwSEgoKZXJyb3JfY29kZRgHIAEoCRIVCg1lcnJvcl9tZXNzYWdlGAggASgJIm0KClJlbGF5UmVwbHkSCgoCaWQYASABKAkSKAoGcmVzdWx0GAIgASgLMhgucHJvdG9jb2wudjEuUmVsYXlSZXN1bHQSEgoKZXJyb3JfY29kZRgDIAEoCRIVCg1lcnJvcl9tZXNzYWdlGAQgASgJIj4KCkVkaXRvck9wZW4SDwoHbWFjaGluZRgBIAEoCRIPCgdwcm9qZWN0GAIgASgJEg4KBnRocmVhZBgDIAEoCSJaCg1FZGl0b3JTZXNzaW9uEgoKAmlkGAEgASgJEgsKA3VybBgCIAEoCRIPCgdtYWNoaW5lGAMgASgJEg4KBmZvbGRlchgEIAEoCRIPCgdpZGxlX21zGAUgASgDIhkKC0VkaXRvckNsb3NlEgoKAmlkGAEgASgJIlIKC0VkaXRvclN0YXJ0Eg8KB3Nlc3Npb24YASABKAkSEQoJYmFzZV9wYXRoGAIgASgJEg8KB3Byb2plY3QYAyABKAkSDgoGdGhyZWFkGAQgASgJIlIKDEVkaXRvclJlcG9ydBIPCgdzZXNzaW9uGAEgASgJEg0KBWVycm9yGAIgASgJEhIKCnN0cmlwX2Jhc2UYAyABKAgSDgoGZm9sZGVyGAQgASgJIisKCkVkaXRvckRpYWwSDwoHc2Vzc2lvbhgBIAEoCRIMCgRjb25uGAIgASgJIh0KCkVkaXRvclN0b3ASDwoHc2Vzc2lvbhgBIAEoCUIyWjBleGFtcGxlLmNvbS9hcHAvc2hhcmVkL2dlbi9wcm90b2NvbHYxO3Byb3RvY29sdjFiBnByb3RvMw", [file_protocol_v1_common]);
+  fileDesc("Chpwcm90b2NvbC92MS9tYWNoaW5lcy5wcm90bxILcHJvdG9jb2wudjEiTQoPU2V0dXBDb2RlQ3JlYXRlEgwKBG5hbWUYASABKAkSDAoEcm9sZRgCIAEoCRITCgtkZXNjcmlwdGlvbhgEIAEoCUoECAMQBFIDZW52Ig0KC01hY2hpbmVMaXN0IroCCg1NYWNoaW5lRGVjaWRlEg8KB21hY2hpbmUYASABKAkSEAoIZGVjaXNpb24YAiABKAkSEQoJaGFybmVzc2VzGAQgAygJEhkKDGhvc3Rfc2NyaXB0cxgFIAEoCEgAiAEBEhgKC2hvc3Rfc2NyZWVuGAYgASgISAGIAQESGwoOYWdlbnRzX29uX2hvc3QYByABKAhIAogBARIMCgRyb2xlGAggASgJEhgKC2Rlc2NyaXB0aW9uGAkgASgJSAOIAQESKgoGbGFiZWxzGAogASgLMhoucHJvdG9jb2wudjEuTWFjaGluZUxhYmVsc0IPCg1faG9zdF9zY3JpcHRzQg4KDF9ob3N0X3NjcmVlbkIRCg9fYWdlbnRzX29uX2hvc3RCDgoMX2Rlc2NyaXB0aW9uSgQIAxAEUgNlbnYiHwoNTWFjaGluZUxhYmVscxIOCgZsYWJlbHMYASADKAkiGgoJQ2hhbGxlbmdlEg0KBW5vbmNlGAEgASgJIlEKCFBhaXJKb2luEgwKBGNvZGUYASABKAkSEgoKcHVibGljX2tleRgCIAEoCRIjCgVmYWN0cxgDIAEoCzIULnByb3RvY29sLnYxLk1hY2hpbmUiHgoJUGFpclByb3ZlEhEKCXNpZ25hdHVyZRgBIAEoCSJWCgpQYWlyUmVzdWx0EhIKCm1hY2hpbmVfaWQYASABKAkSEAoIY2VydF9wZW0YAiABKAkSDgoGY2FfcGVtGAMgASgJEhIKCmRhZW1vbl91cmwYBCABKAkieAoLRGFlbW9uSGVsbG8SEQoJc2lnbmF0dXJlGAEgASgJEg8KB3ZlcnNpb24YAiABKAkSIwoFZmFjdHMYAyABKAsyFC5wcm90b2NvbC52MS5NYWNoaW5lEg8KB2JveF9rZXkYBCABKAwSDwoHYm94X3NpZxgFIAEoDCJbCgtIZWxsb1Jlc3VsdBIlCgdtYWNoaW5lGAEgASgLMhQucHJvdG9jb2wudjEuTWFjaGluZRIQCghjZXJ0X3BlbRgCIAEoCRITCgtoZWFydGJlYXRfcxgDIAEoBSKaAQoJSGVhcnRiZWF0EgwKBHJ1bnMYASADKAkSJgoEbG9hZBgCIAEoCzIYLnByb3RvY29sLnYxLk1hY2hpbmVMb2FkEi0KCHNpZ25faW5zGAMgASgLMhsucHJvdG9jb2wudjEuTWFjaGluZVNpZ25JbnMSKAoFc2V0dXAYBCABKAsyGS5wcm90b2NvbC52MS5NYWNoaW5lU2V0dXAiNQoMTWFjaGluZVNldHVwEiUKBWl0ZW1zGAEgAygLMhYucHJvdG9jb2wudjEuU2V0dXBJdGVtIj4KDk1hY2hpbmVTaWduSW5zEiwKCHNpZ25faW5zGAEgAygLMhoucHJvdG9jb2wudjEuTWFjaGluZVNpZ25JbiLEAQoJU2V0dXBDb2RlEgwKBGNvZGUYASABKAkSDwoHY29tbWFuZBgCIAEoCRISCgpleHBpcmVzX21zGAMgASgDEhcKD3dpbmRvd3NfY29tbWFuZBgEIAEoCRIKCgJpZBgFIAEoCRINCgVzdGF0ZRgGIAEoCRIPCgdmYWlsdXJlGAcgASgJEg8KB21hY2hpbmUYCCABKAkSFAoMbWFjaGluZV9uYW1lGAkgASgJEgoKAm9zGAogASgJEgwKBGFyY2gYCyABKAkiMgoITWFjaGluZXMSJgoIbWFjaGluZXMYASADKAsyFC5wcm90b2NvbC52MS5NYWNoaW5lIo8BCg1DYXBhYmlsaXR5UnVuEgwKBGNhbGwYASABKAkSDwoHY29tbWFuZBgCIAEoCRIyCgRhcmdzGAMgAygLMiQucHJvdG9jb2wudjEuQ2FwYWJpbGl0eVJ1bi5BcmdzRW50cnkaKwoJQXJnc0VudHJ5EgsKA2tleRgBIAEoCRINCgV2YWx1ZRgCIAEoCToCOAEiXgoQQ2FwYWJpbGl0eVJlc3VsdBIMCgRjYWxsGAEgASgJEgwKBGV4aXQYAiABKAUSDAoEcm93cxgDIAMoCRIRCgl0cnVuY2F0ZWQYBCABKAgSDQoFZXJyb3IYBSABKAkiHAoJTm9kZUNhbGxzEg8KB21hY2hpbmUYASABKAkiUQoORGV2aWNlUmVnaXN0ZXISDQoFdG9rZW4YASABKAkSEAoIcGxhdGZvcm0YAiABKAkSDQoFdG9waWMYAyABKAkSDwoHc2FuZGJveBgEIAEoCCIhChBEZXZpY2VVbnJlZ2lzdGVyEg0KBXRva2VuGAEgASgJIj4KDE5vZGVDYWxsTGlzdBIuCgVjYWxscxgBIAMoCzIfLnByb3RvY29sLnYxLkNhcGFiaWxpdHlDYWxsSW5mbyIzCgxEYWVtb25VcGRhdGUSEAoIbWFuaWZlc3QYASABKAwSEQoJc2lnbmF0dXJlGAIgASgMInkKCVJlbGF5Q2FsbBIPCgdwcm9qZWN0GAEgASgJEi0KCWhvc3RfaW5mbxgKIAEoCzIYLnByb3RvY29sLnYxLkhvc3RJbmZvR2V0SAASEQoHcmVxdWVzdBgLIAEoDEgAEhEKCXVzZXJfbmFtZRgCIAEoCUIGCgRjYWxsIg0KC0hvc3RJbmZvR2V0IlcKC1JlbGF5UmVzdWx0EioKCWhvc3RfaW5mbxgKIAEoCzIVLnByb3RvY29sLnYxLkhvc3RJbmZvSAASEgoIcmVzcG9uc2UYCyABKAxIAEIICgZyZXN1bHQilgEKCEhvc3RJbmZvEg8KB21hY2hpbmUYASABKAkSDwoHdmVyc2lvbhgCIAEoCRIRCgloYXJuZXNzZXMYAyADKAkSDQoFdHVybnMYBCABKAUSEAoIaGFzX2hvbWUYBSABKAgSDQoFYXRfbXMYBiABKAMSJQoHcmVjb3JkcxgHIAEoCzIULnByb3RvY29sLnYxLlJlY29yZHMiagoHUmVjb3JkcxINCgVzdGF0ZRgBIAEoCRIOCgZlbmdpbmUYAiABKAkSDwoHbWFuYWdlZBgDIAEoCBINCgVlcnJvchgEIAEoCRIQCghzaW5jZV9tcxgFIAEoAxIOCgZzY2hlbWEYBiABKAMiNwoMUmVsYXlSZXF1ZXN0EgoKAmlkGAEgASgJEg0KBXRva2VuGAIgASgJEgwKBGNhbGwYAyABKAwikAEKCUhvc3RGcmFtZRIMCgRraW5kGAEgASgJEgoKAmlkGAIgASgJEg8KB21hY2hpbmUYAyABKAkSDwoHcHJvamVjdBgEIAEoCRIOCgZzdHJlYW0YBSABKAkSDAoEYm9keRgGIAEoDBISCgplcnJvcl9jb2RlGAcgASgJEhUKDWVycm9yX21lc3NhZ2UYCCABKAkibQoKUmVsYXlSZXBseRIKCgJpZBgBIAEoCRIoCgZyZXN1bHQYAiABKAsyGC5wcm90b2NvbC52MS5SZWxheVJlc3VsdBISCgplcnJvcl9jb2RlGAMgASgJEhUKDWVycm9yX21lc3NhZ2UYBCABKAkiPgoKRWRpdG9yT3BlbhIPCgdtYWNoaW5lGAEgASgJEg8KB3Byb2plY3QYAiABKAkSDgoGdGhyZWFkGAMgASgJIloKDUVkaXRvclNlc3Npb24SCgoCaWQYASABKAkSCwoDdXJsGAIgASgJEg8KB21hY2hpbmUYAyABKAkSDgoGZm9sZGVyGAQgASgJEg8KB2lkbGVfbXMYBSABKAMiGQoLRWRpdG9yQ2xvc2USCgoCaWQYASABKAkiUgoLRWRpdG9yU3RhcnQSDwoHc2Vzc2lvbhgBIAEoCRIRCgliYXNlX3BhdGgYAiABKAkSDwoHcHJvamVjdBgDIAEoCRIOCgZ0aHJlYWQYBCABKAkiUgoMRWRpdG9yUmVwb3J0Eg8KB3Nlc3Npb24YASABKAkSDQoFZXJyb3IYAiABKAkSEgoKc3RyaXBfYmFzZRgDIAEoCBIOCgZmb2xkZXIYBCABKAkiKwoKRWRpdG9yRGlhbBIPCgdzZXNzaW9uGAEgASgJEgwKBGNvbm4YAiABKAkiHQoKRWRpdG9yU3RvcBIPCgdzZXNzaW9uGAEgASgJQjJaMGV4YW1wbGUuY29tL2FwcC9zaGFyZWQvZ2VuL3Byb3RvY29sdjE7cHJvdG9jb2x2MWIGcHJvdG8z", [file_protocol_v1_common]);
 
 /**
  * SetupCodeCreate starts pairing a machine.
@@ -357,6 +357,13 @@ export type Heartbeat = Message<"protocol.v1.Heartbeat"> & {
    * @generated from field: protocol.v1.MachineSignIns sign_ins = 3;
    */
   signIns?: MachineSignIns | undefined;
+
+  /**
+   * Its Finish setup list when it changed since the daemon last said (v1.72); unset when it did not.
+   *
+   * @generated from field: protocol.v1.MachineSetup setup = 4;
+   */
+  setup?: MachineSetup | undefined;
 };
 
 /**
@@ -365,6 +372,25 @@ export type Heartbeat = Message<"protocol.v1.Heartbeat"> & {
  */
 export const HeartbeatSchema: GenMessage<Heartbeat> = /*@__PURE__*/
   messageDesc(file_protocol_v1_machines, 10);
+
+/**
+ * MachineSetup is a list of its own, so "nothing left" differs from "not sent".
+ *
+ * @generated from message protocol.v1.MachineSetup
+ */
+export type MachineSetup = Message<"protocol.v1.MachineSetup"> & {
+  /**
+   * @generated from field: repeated protocol.v1.SetupItem items = 1;
+   */
+  items: SetupItem[];
+};
+
+/**
+ * Describes the message protocol.v1.MachineSetup.
+ * Use `create(MachineSetupSchema)` to create a new message.
+ */
+export const MachineSetupSchema: GenMessage<MachineSetup> = /*@__PURE__*/
+  messageDesc(file_protocol_v1_machines, 11);
 
 /**
  * MachineSignIns is a list of its own, so "none found" differs from "not sent".
@@ -383,7 +409,7 @@ export type MachineSignIns = Message<"protocol.v1.MachineSignIns"> & {
  * Use `create(MachineSignInsSchema)` to create a new message.
  */
 export const MachineSignInsSchema: GenMessage<MachineSignIns> = /*@__PURE__*/
-  messageDesc(file_protocol_v1_machines, 11);
+  messageDesc(file_protocol_v1_machines, 12);
 
 /**
  * SetupCode is shown once on the pairing screen.
@@ -464,7 +490,7 @@ export type SetupCode = Message<"protocol.v1.SetupCode"> & {
  * Use `create(SetupCodeSchema)` to create a new message.
  */
 export const SetupCodeSchema: GenMessage<SetupCode> = /*@__PURE__*/
-  messageDesc(file_protocol_v1_machines, 12);
+  messageDesc(file_protocol_v1_machines, 13);
 
 /**
  * Machines returns the fleet.
@@ -483,7 +509,7 @@ export type Machines = Message<"protocol.v1.Machines"> & {
  * Use `create(MachinesSchema)` to create a new message.
  */
 export const MachinesSchema: GenMessage<Machines> = /*@__PURE__*/
-  messageDesc(file_protocol_v1_machines, 13);
+  messageDesc(file_protocol_v1_machines, 14);
 
 /**
  * CapabilityRun asks a capability node to run one of its commands with checked arguments.
@@ -512,7 +538,7 @@ export type CapabilityRun = Message<"protocol.v1.CapabilityRun"> & {
  * Use `create(CapabilityRunSchema)` to create a new message.
  */
 export const CapabilityRunSchema: GenMessage<CapabilityRun> = /*@__PURE__*/
-  messageDesc(file_protocol_v1_machines, 14);
+  messageDesc(file_protocol_v1_machines, 15);
 
 /**
  * CapabilityResult is a node's answer: output lines (rows), capped, with its own secrets redacted.
@@ -551,7 +577,7 @@ export type CapabilityResult = Message<"protocol.v1.CapabilityResult"> & {
  * Use `create(CapabilityResultSchema)` to create a new message.
  */
 export const CapabilityResultSchema: GenMessage<CapabilityResult> = /*@__PURE__*/
-  messageDesc(file_protocol_v1_machines, 15);
+  messageDesc(file_protocol_v1_machines, 16);
 
 /**
  * NodeCalls lists the recent calls a capability node answered.
@@ -570,7 +596,7 @@ export type NodeCalls = Message<"protocol.v1.NodeCalls"> & {
  * Use `create(NodeCallsSchema)` to create a new message.
  */
 export const NodeCallsSchema: GenMessage<NodeCalls> = /*@__PURE__*/
-  messageDesc(file_protocol_v1_machines, 16);
+  messageDesc(file_protocol_v1_machines, 17);
 
 /**
  * DeviceRegister lets this signed-in app take approval pushes (APNs). Signing out removes it.
@@ -610,7 +636,7 @@ export type DeviceRegister = Message<"protocol.v1.DeviceRegister"> & {
  * Use `create(DeviceRegisterSchema)` to create a new message.
  */
 export const DeviceRegisterSchema: GenMessage<DeviceRegister> = /*@__PURE__*/
-  messageDesc(file_protocol_v1_machines, 17);
+  messageDesc(file_protocol_v1_machines, 18);
 
 /**
  * @generated from message protocol.v1.DeviceUnregister
@@ -627,7 +653,7 @@ export type DeviceUnregister = Message<"protocol.v1.DeviceUnregister"> & {
  * Use `create(DeviceUnregisterSchema)` to create a new message.
  */
 export const DeviceUnregisterSchema: GenMessage<DeviceUnregister> = /*@__PURE__*/
-  messageDesc(file_protocol_v1_machines, 18);
+  messageDesc(file_protocol_v1_machines, 19);
 
 /**
  * NodeCallList answers NodeCalls, newest first.
@@ -646,7 +672,7 @@ export type NodeCallList = Message<"protocol.v1.NodeCallList"> & {
  * Use `create(NodeCallListSchema)` to create a new message.
  */
 export const NodeCallListSchema: GenMessage<NodeCallList> = /*@__PURE__*/
-  messageDesc(file_protocol_v1_machines, 19);
+  messageDesc(file_protocol_v1_machines, 20);
 
 /**
  * DaemonUpdate offers a release: the manifest (version, sha256 per binary) as signed, and its signature. The daemon
@@ -671,7 +697,7 @@ export type DaemonUpdate = Message<"protocol.v1.DaemonUpdate"> & {
  * Use `create(DaemonUpdateSchema)` to create a new message.
  */
 export const DaemonUpdateSchema: GenMessage<DaemonUpdate> = /*@__PURE__*/
-  messageDesc(file_protocol_v1_machines, 20);
+  messageDesc(file_protocol_v1_machines, 21);
 
 /**
  * RelayCall asks the computer that runs a project's coordinator. The broker checks who asks, signs a token that
@@ -718,7 +744,7 @@ export type RelayCall = Message<"protocol.v1.RelayCall"> & {
  * Use `create(RelayCallSchema)` to create a new message.
  */
 export const RelayCallSchema: GenMessage<RelayCall> = /*@__PURE__*/
-  messageDesc(file_protocol_v1_machines, 21);
+  messageDesc(file_protocol_v1_machines, 22);
 
 /**
  * HostInfoGet asks the coordinator's computer how it is.
@@ -733,7 +759,7 @@ export type HostInfoGet = Message<"protocol.v1.HostInfoGet"> & {
  * Use `create(HostInfoGetSchema)` to create a new message.
  */
 export const HostInfoGetSchema: GenMessage<HostInfoGet> = /*@__PURE__*/
-  messageDesc(file_protocol_v1_machines, 22);
+  messageDesc(file_protocol_v1_machines, 23);
 
 /**
  * RelayResult is the computer's answer to a RelayCall.
@@ -766,7 +792,7 @@ export type RelayResult = Message<"protocol.v1.RelayResult"> & {
  * Use `create(RelayResultSchema)` to create a new message.
  */
 export const RelayResultSchema: GenMessage<RelayResult> = /*@__PURE__*/
-  messageDesc(file_protocol_v1_machines, 23);
+  messageDesc(file_protocol_v1_machines, 24);
 
 /**
  * HostInfo is what a coordinator's computer says about itself, in its own words (the broker does not fill it in).
@@ -829,7 +855,7 @@ export type HostInfo = Message<"protocol.v1.HostInfo"> & {
  * Use `create(HostInfoSchema)` to create a new message.
  */
 export const HostInfoSchema: GenMessage<HostInfo> = /*@__PURE__*/
-  messageDesc(file_protocol_v1_machines, 24);
+  messageDesc(file_protocol_v1_machines, 25);
 
 /**
  * Records is the state of the database a coordinator's computer keeps its projects' records in.
@@ -886,7 +912,7 @@ export type Records = Message<"protocol.v1.Records"> & {
  * Use `create(RecordsSchema)` to create a new message.
  */
 export const RecordsSchema: GenMessage<Records> = /*@__PURE__*/
-  messageDesc(file_protocol_v1_machines, 25);
+  messageDesc(file_protocol_v1_machines, 26);
 
 /**
  * RelayRequest is a RelayCall on its way to the computer (an Event on the daemon socket).
@@ -922,7 +948,7 @@ export type RelayRequest = Message<"protocol.v1.RelayRequest"> & {
  * Use `create(RelayRequestSchema)` to create a new message.
  */
 export const RelayRequestSchema: GenMessage<RelayRequest> = /*@__PURE__*/
-  messageDesc(file_protocol_v1_machines, 26);
+  messageDesc(file_protocol_v1_machines, 27);
 
 /**
  * HostFrame is one message between the broker and a computer that holds projects' records, in either direction on
@@ -991,7 +1017,7 @@ export type HostFrame = Message<"protocol.v1.HostFrame"> & {
  * Use `create(HostFrameSchema)` to create a new message.
  */
 export const HostFrameSchema: GenMessage<HostFrame> = /*@__PURE__*/
-  messageDesc(file_protocol_v1_machines, 27);
+  messageDesc(file_protocol_v1_machines, 28);
 
 /**
  * RelayReply is the computer's answer (a Request on the daemon socket). Only the computer that was asked may send it.
@@ -1027,7 +1053,7 @@ export type RelayReply = Message<"protocol.v1.RelayReply"> & {
  * Use `create(RelayReplySchema)` to create a new message.
  */
 export const RelayReplySchema: GenMessage<RelayReply> = /*@__PURE__*/
-  messageDesc(file_protocol_v1_machines, 28);
+  messageDesc(file_protocol_v1_machines, 29);
 
 /**
  * EditorOpen asks for an editor on a computer that offers one (Machine.editor). It opens the thread's folder there,
@@ -1057,7 +1083,7 @@ export type EditorOpen = Message<"protocol.v1.EditorOpen"> & {
  * Use `create(EditorOpenSchema)` to create a new message.
  */
 export const EditorOpenSchema: GenMessage<EditorOpen> = /*@__PURE__*/
-  messageDesc(file_protocol_v1_machines, 29);
+  messageDesc(file_protocol_v1_machines, 30);
 
 /**
  * EditorSession is one editor that is running. The address is on the editor's own origin, never the app's, and
@@ -1103,7 +1129,7 @@ export type EditorSession = Message<"protocol.v1.EditorSession"> & {
  * Use `create(EditorSessionSchema)` to create a new message.
  */
 export const EditorSessionSchema: GenMessage<EditorSession> = /*@__PURE__*/
-  messageDesc(file_protocol_v1_machines, 30);
+  messageDesc(file_protocol_v1_machines, 31);
 
 /**
  * EditorClose ends an editor you opened.
@@ -1122,7 +1148,7 @@ export type EditorClose = Message<"protocol.v1.EditorClose"> & {
  * Use `create(EditorCloseSchema)` to create a new message.
  */
 export const EditorCloseSchema: GenMessage<EditorClose> = /*@__PURE__*/
-  messageDesc(file_protocol_v1_machines, 31);
+  messageDesc(file_protocol_v1_machines, 32);
 
 /**
  * EditorStart tells a computer to start an editor (broker to daemon). It answers with an EditorReport.
@@ -1158,7 +1184,7 @@ export type EditorStart = Message<"protocol.v1.EditorStart"> & {
  * Use `create(EditorStartSchema)` to create a new message.
  */
 export const EditorStartSchema: GenMessage<EditorStart> = /*@__PURE__*/
-  messageDesc(file_protocol_v1_machines, 32);
+  messageDesc(file_protocol_v1_machines, 33);
 
 /**
  * EditorReport says an editor is up, or why it is not (daemon to broker).
@@ -1194,7 +1220,7 @@ export type EditorReport = Message<"protocol.v1.EditorReport"> & {
  * Use `create(EditorReportSchema)` to create a new message.
  */
 export const EditorReportSchema: GenMessage<EditorReport> = /*@__PURE__*/
-  messageDesc(file_protocol_v1_machines, 33);
+  messageDesc(file_protocol_v1_machines, 34);
 
 /**
  * EditorDial asks the computer for one more connection to a running editor: it connects to the broker's
@@ -1219,7 +1245,7 @@ export type EditorDial = Message<"protocol.v1.EditorDial"> & {
  * Use `create(EditorDialSchema)` to create a new message.
  */
 export const EditorDialSchema: GenMessage<EditorDial> = /*@__PURE__*/
-  messageDesc(file_protocol_v1_machines, 34);
+  messageDesc(file_protocol_v1_machines, 35);
 
 /**
  * EditorStop ends an editor (broker to daemon).
@@ -1238,5 +1264,5 @@ export type EditorStop = Message<"protocol.v1.EditorStop"> & {
  * Use `create(EditorStopSchema)` to create a new message.
  */
 export const EditorStopSchema: GenMessage<EditorStop> = /*@__PURE__*/
-  messageDesc(file_protocol_v1_machines, 35);
+  messageDesc(file_protocol_v1_machines, 36);
 
