@@ -380,7 +380,7 @@ struct ScheduleRow: View {
                     StatusWords(mark, Theme.timed(words, 14))
                 }
                 Spacer(minLength: 8)
-                Image(systemName: "chevron.right").font(.scaled(size: 14, weight: .semibold)).foregroundStyle(Theme.text3)
+                Image(systemName: "chevron.right").font(.scaled(size: 14, weight: .semibold)).foregroundStyle(Theme.text3).accessibilityHidden(true)
             }
             .padding(.horizontal, 16)
             .padding(.vertical, 10)

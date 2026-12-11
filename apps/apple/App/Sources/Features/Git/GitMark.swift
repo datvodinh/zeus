@@ -18,10 +18,10 @@ struct GitMark: View {
 
     static func glyph(_ state: String) -> Image {
         switch state {
-        case "merged": Image("git.merged")
-        case "closed": Image("git.closed")
-        case "draft": Image("git.draft")
-        default: Image("git.open")
+        case "merged": Image("git.merged", label: Text(word(state)))
+        case "closed": Image("git.closed", label: Text(word(state)))
+        case "draft": Image("git.draft", label: Text(word(state)))
+        default: Image("git.open", label: Text(word("open")))
         }
     }
 

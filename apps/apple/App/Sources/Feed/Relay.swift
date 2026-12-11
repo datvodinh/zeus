@@ -58,6 +58,7 @@ struct RelayRow: View {
                 .foregroundStyle(Theme.text2)
                 .frame(width: Relay.mark, height: Relay.mark)
                 .background(Circle().fill(Theme.bg3))
+                .accessibilityHidden(true)
             Text("\(sent ? "Sent to" : "From") \(Text(who).fontWeight(.semibold).foregroundStyle(Theme.text2))")
                 .lineLimit(1)
                 .layoutPriority(1)
@@ -70,6 +71,7 @@ struct RelayRow: View {
             Image(systemName: "chevron.right")
                 .font(.scaled(size: Theme.mac ? 11 : 13, weight: .semibold))
                 .rotationEffect(.degrees(open ? 90 : 0))
+                .accessibilityHidden(true)
         }
         .font(.scaled(size: Relay.size))
         .foregroundStyle(Theme.text3)
@@ -86,7 +88,7 @@ struct RelayRow: View {
                 } label: {
                     HStack(spacing: 4) {
                         Text("Open thread")
-                        Image(systemName: "chevron.right").font(.scaled(size: Theme.mac ? 10 : 12, weight: .semibold))
+                        Image(systemName: "chevron.right").font(.scaled(size: Theme.mac ? 10 : 12, weight: .semibold)).accessibilityHidden(true)
                     }
                     .font(.scaled(size: Relay.size, weight: .semibold))
                     .foregroundStyle(Theme.text2)

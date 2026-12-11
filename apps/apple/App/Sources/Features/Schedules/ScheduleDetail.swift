@@ -171,7 +171,7 @@ struct ScheduleDetail: View {
                 Text(r.when).font(Theme.F.body).foregroundStyle(Theme.text).lineLimit(1)
                 Spacer(minLength: 8)
                 StatusWords(failed ? .failed : r.state == "running" ? .running : r.state == "succeeded" ? .done : .none, r.result)
-                Image(systemName: "chevron.right").font(.scaled(size: 14, weight: .semibold)).foregroundStyle(Theme.text3)
+                Image(systemName: "chevron.right").font(.scaled(size: 14, weight: .semibold)).foregroundStyle(Theme.text3).accessibilityHidden(true)
             }
             .padding(.horizontal, 16)
             .padding(.vertical, 10)

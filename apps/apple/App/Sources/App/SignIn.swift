@@ -402,6 +402,7 @@ struct PasskeyStepScreen: View {
                     .font(.scaled(size: 30, weight: .regular))
                     .frame(width: 84, height: 84)
                     .background(RoundedRectangle(cornerRadius: 24, style: .continuous).fill(Theme.bg3))
+                    .accessibilityHidden(true)
                 Text(recover ? "Recovery Code" : "Confirm It’s You").font(Theme.F.title1)
                 if let e = model.authState?.email, !e.isEmpty {
                     Text(e).font(Theme.F.sub).foregroundStyle(Theme.text2)

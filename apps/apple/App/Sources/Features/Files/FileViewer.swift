@@ -102,7 +102,7 @@ struct FileViewer: View {
                 return who + [FileWords.trail(e.path), v > 1 ? "v\(v)" : "", FileWords.when(e.modifiedMs), FileWords.size(e.size)]
             } ?? []
         return HStack(spacing: 4) {
-            if conflict { Image(systemName: "square.on.square").font(.scaled(size: 11, weight: .semibold)) }
+            if conflict { Image(systemName: "square.on.square").font(.scaled(size: 11, weight: .semibold)).accessibilityHidden(true) }
             FileWords.line(words, size: 14).lineLimit(1)
         }
         .font(Theme.F.status)
@@ -218,7 +218,7 @@ struct FileViewer: View {
             case .pdf:
                 PDFDoc(data: data)
             case .image:
-                ZoomImage(data: data)
+                ZoomImage(data: data, name: name)
             case .none:
                 VStack(spacing: 18) {
                     FileIcon(project: target.project, path: path, symbol: "doc.text", side: 88)

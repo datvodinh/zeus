@@ -30,6 +30,7 @@ struct DesktopScreen: View {
                             .frame(maxWidth: .infinity)
                             .contentShape(Rectangle())
                             .onTapGesture { if d.state == "ready", !locked { full = true } }
+                            .accessibilityAddTraits(.isButton)
                             .region("desktop-picture")
                         if !d.thread.isEmpty { DesktopSteps(thread: d.thread) }
                     }

@@ -149,6 +149,7 @@ struct QuestionPanel: View {
                         .font(.scaled(size: 18, weight: .semibold))
                         .foregroundStyle(Theme.text)
                         .frame(width: 22, height: 22)
+                        .accessibilityHidden(true)
                 } else if rec {
                     Text("Recommended")
                         .font(.scaled(size: 14, weight: .medium))
@@ -187,6 +188,7 @@ struct QuestionPanel: View {
                         .lineLimit(1)
                     Image(systemName: "checkmark").font(.scaled(size: 16, weight: .semibold)).foregroundStyle(Theme.text)
                         .frame(width: 20)
+                        .accessibilityHidden(true)
                 }
                 .padding(.horizontal, 16)
                 .frame(minHeight: 56)
@@ -217,7 +219,7 @@ struct QuestionPanel: View {
                 .padding(.trailing, 6)
             } else if settled {
                 HStack(spacing: 10) {
-                    Image(systemName: "checkmark").font(.scaled(size: 16, weight: .semibold))
+                    Image(systemName: "checkmark").font(.scaled(size: 16, weight: .semibold)).accessibilityHidden(true)
                     Text(answered && !q.answeredFrom.isEmpty && q.answeredFrom != from ? "Answered in the \(Self.place(q.answeredFrom))" : "Answered")
                         .font(.scaled(size: 17))
                         .accessibilityIdentifier("question-answered")
@@ -273,7 +275,7 @@ struct QuestionPanel: View {
                     }
                 } label: {
                     HStack(spacing: 10) {
-                        Image(systemName: "pencil").font(.scaled(size: 18))
+                        Image(systemName: "pencil").font(.scaled(size: 18)).accessibilityHidden(true)
                         Text(nav.answering?.id == q.id ? "Answering below" : "Answer in your own words").font(.scaled(size: 19))
                         Spacer(minLength: 0)
                     }

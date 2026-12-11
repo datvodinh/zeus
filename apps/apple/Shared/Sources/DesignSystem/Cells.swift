@@ -118,6 +118,7 @@ public struct Cell<Right: View>: View {
                 Image(systemName: "chevron.right")
                     .font(.scaled(size: Theme.mac ? 11 : 14, weight: .semibold))
                     .foregroundStyle(Theme.text3)
+                    .accessibilityHidden(true)
             }
         }
         .padding(.horizontal, Theme.S.cell)

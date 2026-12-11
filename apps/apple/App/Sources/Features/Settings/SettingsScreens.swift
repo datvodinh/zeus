@@ -116,7 +116,7 @@ struct PhoneSettings: View {
                             Text((st?.github ?? "").isEmpty ? "" : "GitHub \(st?.github ?? "")").font(Theme.F.status).foregroundStyle(Theme.text2).lineLimit(1)
                         }
                         Spacer()
-                        Image(systemName: "chevron.right").font(.scaled(size: 14, weight: .semibold)).foregroundStyle(Theme.text3)
+                        Image(systemName: "chevron.right").font(.scaled(size: 14, weight: .semibold)).foregroundStyle(Theme.text3).accessibilityHidden(true)
                     }
                     .padding(.horizontal, 16)
                     .padding(.vertical, 12)

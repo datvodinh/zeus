@@ -38,7 +38,7 @@ struct SentFiles: View {
                     open(f)
                 } label: {
                     HStack(spacing: 10) {
-                        Image(systemName: FileWords.icon(name: f.path)).font(.scaled(size: 15, weight: .medium)).foregroundStyle(Theme.text2)
+                        Image(systemName: FileWords.icon(name: f.path)).font(.scaled(size: 15, weight: .medium)).foregroundStyle(Theme.text2).accessibilityHidden(true)
                         VStack(alignment: .leading, spacing: 1) {
                             Text((f.path as NSString).lastPathComponent).font(Theme.F.callout).foregroundStyle(Theme.text).lineLimit(1)
                             Text(FileWords.size(f.size)).font(Theme.mono(13)).foregroundStyle(Theme.text2)
@@ -82,12 +82,13 @@ struct ComposerTray: View {
     private func tile(_ it: Attachments.Item) -> some View {
         let shape = RoundedRectangle(cornerRadius: 12, style: .continuous)
         return ZStack(alignment: .topTrailing) {
+            // swiftlint:disable:next accessibility_trait_for_button - only a failed upload retries, and state(it) makes that one a button
             Group {
                 if it.isImage {
                     ZStack {
                         shape.fill(Theme.fill3)
                         if let p = it.preview, let img = image(p) {
-                            img.resizable().scaledToFill()
+                            img.resizable().scaledToFill().accessibilityLabel(it.name)
                         } else if !it.path.isEmpty {
                             FileIcon(project: project, path: it.path, symbol: "photo", image: true, side: 62)
                         }
@@ -96,7 +97,7 @@ struct ComposerTray: View {
                     .clipShape(shape)
                 } else {
                     HStack(spacing: 8) {
-                        Image(systemName: FileWords.icon(name: it.name)).font(.scaled(size: 15, weight: .medium)).foregroundStyle(Theme.text2)
+                        Image(systemName: FileWords.icon(name: it.name)).font(.scaled(size: 15, weight: .medium)).foregroundStyle(Theme.text2).accessibilityHidden(true)
                         VStack(alignment: .leading, spacing: 1) {
                             Text(it.name).font(Theme.F.footnote).foregroundStyle(Theme.text).lineLimit(1)
                             if it.size > 0 { Text(FileWords.size(it.size)).font(Theme.mono(12)).foregroundStyle(Theme.text2) }
@@ -138,6 +139,8 @@ struct ComposerTray: View {
                 Circle().trim(from: 0, to: max(0.05, p)).stroke(Theme.text, style: StrokeStyle(lineWidth: 3, lineCap: .round))
                     .rotationEffect(.degrees(-90)).frame(width: 26, height: 26)
             }
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("Uploading")
         case .failed:
             ZStack {
                 RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Theme.bg.opacity(0.45))
@@ -146,6 +149,7 @@ struct ComposerTray: View {
                     .background(Circle().fill(Theme.danger))
             }
             .accessibilityLabel("Upload failed, tap to retry")
+            .accessibilityAddTraits(.isButton)
         case .ready:
             EmptyView()
         }
@@ -161,8 +165,10 @@ struct ComposerTray: View {
 
     private func image(_ d: Data) -> Image? {
         #if os(iOS)
+            // swiftlint:disable:next accessibility_label_for_image - labelled with the file's name where it is drawn
             UIImage(data: d).map { Image(uiImage: $0) }
         #else
+            // swiftlint:disable:next accessibility_label_for_image - labelled with the file's name where it is drawn
             NSImage(data: d).map { Image(nsImage: $0) }
         #endif
     }
@@ -284,7 +290,7 @@ struct ComposerTray: View {
         private func row(_ title: String, _ symbol: String, id: String, _ action: @escaping () -> Void) -> some View {
             Button(action: action) {
                 HStack(spacing: 14) {
-                    Image(systemName: symbol).font(.scaled(size: 16)).foregroundStyle(Theme.text2).frame(width: 24)
+                    Image(systemName: symbol).font(.scaled(size: 16)).foregroundStyle(Theme.text2).frame(width: 24).accessibilityHidden(true)
                     Text(title).font(Theme.F.body).foregroundStyle(Theme.text)
                     Spacer()
                 }
@@ -387,7 +393,7 @@ struct ComposerTray: View {
         var body: some View {
             ZStack {
                 Theme.fill3
-                if let image { Image(uiImage: image).resizable().scaledToFill() }
+                if let image { Image(uiImage: image).resizable().scaledToFill().accessibilityLabel("Photo") }
             }
             .task(id: asset.localIdentifier) {
                 let opts = PHImageRequestOptions()

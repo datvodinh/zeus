@@ -26,6 +26,8 @@ public struct BoardSwitch: View {
         .frame(width: w, height: h)
         .contentShape(Capsule())
         .onTapGesture { withAnimation(.snappy(duration: 0.2)) { isOn.toggle() } }
+        .accessibilityAddTraits([.isButton, .isToggle])
+        .accessibilityValue(isOn ? "On" : "Off")
     }
 }
 

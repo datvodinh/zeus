@@ -12,7 +12,7 @@ struct CopyCommandButton: View {
             pair.copy(model)
         } label: {
             HStack(spacing: 6) {
-                if pair.copied { Image(systemName: "checkmark") }
+                if pair.copied { Image(systemName: "checkmark").accessibilityHidden(true) }
                 Text(pair.copied ? "Copied" : "Copy Command")
             }
             .contentTransition(.opacity)

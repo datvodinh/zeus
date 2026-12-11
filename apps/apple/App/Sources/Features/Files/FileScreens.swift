@@ -84,7 +84,7 @@ struct FilesScreen: View {
             VStack(alignment: .leading, spacing: 22) {
                 if offline {
                     HStack(spacing: 6) {
-                        Image(systemName: "circle").font(.scaled(size: 9, weight: .bold))
+                        Image(systemName: "circle").font(.scaled(size: 9, weight: .bold)).accessibilityHidden(true)
                         FileWords.line(["Offline", "as of", FileWords.when(asOf)], size: 14)
                     }
                     .font(Theme.F.status)
@@ -138,7 +138,7 @@ struct FilesScreen: View {
     @ViewBuilder
     private var memoryGroups: some View {
         HStack(spacing: 5) {
-            Image(systemName: "lock").font(.scaled(size: 11, weight: .semibold))
+            Image(systemName: "lock").font(.scaled(size: 11, weight: .semibold)).accessibilityHidden(true)
             Text("Read only")
         }
         .font(Theme.F.status)

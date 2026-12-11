@@ -164,6 +164,7 @@ struct PendingBubble: View {
         let files = client.attachments.items(item.files)
         let uploading = files.contains { if case .uploading = $0.state { true } else { false } }
         let waiting = item.state == .queued && !uploading
+        // swiftlint:disable:next accessibility_trait_for_button - a button only while failed: the trait is added below then
         VStack(alignment: .trailing, spacing: 4) {
             if !files.isEmpty {
                 SentFiles(project: item.project, files: files.map { FileRefVm(path: $0.path.isEmpty ? $0.name : $0.path, size: $0.size, mime: $0.mime) })
@@ -229,7 +230,7 @@ struct ChatStatusLine: View {
                 MarkGlyph(mark: .offline)
                 Text("Its computer was removed").foregroundStyle(Theme.text2).accessibilityIdentifier("coordinator-lost")
             } else if down {
-                Image(systemName: "wifi.slash").font(.scaled(size: 16)).foregroundStyle(Theme.text2)
+                Image(systemName: "wifi.slash").font(.scaled(size: 16)).foregroundStyle(Theme.text2).accessibilityHidden(true)
                 Text("Offline").foregroundStyle(Theme.text2)
                 if needs > 0 { Text("\u{00B7}").foregroundStyle(Theme.text3) }
             } else if !restoring.isEmpty {
@@ -247,7 +248,7 @@ struct ChatStatusLine: View {
             } else if working == 0, needs == 0, !standby.isEmpty {
                 Text(standby).foregroundStyle(Theme.text2).lineLimit(1).accessibilityIdentifier("coordinator-standby-line")
             } else if working == 0, needs == 0 {
-                Image(systemName: "checkmark").font(.scaled(size: 14, weight: .semibold)).foregroundStyle(Theme.text2)
+                Image(systemName: "checkmark").font(.scaled(size: 14, weight: .semibold)).foregroundStyle(Theme.text2).accessibilityHidden(true)
                 Text("All quiet").foregroundStyle(Theme.text2)
             }
             if working > 0, !down, !lost, away.isEmpty {

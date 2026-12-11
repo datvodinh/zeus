@@ -144,7 +144,7 @@ struct FileCard: View {
                     .fill(Theme.bg2)
                     .aspectRatio(16 / 10, contentMode: .fit)
                     .overlay {
-                        Image(systemName: FileWords.icon(file)).font(.scaled(size: 28)).foregroundStyle(Theme.text2)
+                        Image(systemName: FileWords.icon(file)).font(.scaled(size: 28)).foregroundStyle(Theme.text2).accessibilityHidden(true)
                     }
                 Text(file.name).font(.scaled(size: 17)).foregroundStyle(Theme.text).lineLimit(1).padding(.top, 8)
                 HStack(spacing: 0) {
@@ -191,7 +191,7 @@ struct OverviewFiles: View {
                             HStack {
                                 Text("All files").font(.scaled(size: 19)).foregroundStyle(Theme.text)
                                 Spacer()
-                                Image(systemName: "chevron.right").font(.scaled(size: 14, weight: .semibold)).foregroundStyle(Theme.text3)
+                                Image(systemName: "chevron.right").font(.scaled(size: 14, weight: .semibold)).foregroundStyle(Theme.text3).accessibilityHidden(true)
                             }
                             .padding(.horizontal, 16)
                             .frame(height: 56)
@@ -251,6 +251,7 @@ struct OverviewSchedules: View {
             HStack(alignment: .top, spacing: 12) {
                 Image(systemName: paused ? "pause" : "clock").font(.scaled(size: 18)).foregroundStyle(Theme.text2)
                     .frame(width: 22, height: 24)
+                    .accessibilityLabel(Spoken.schedule(s.state))
                 VStack(alignment: .leading, spacing: 2) {
                     HStack(alignment: .firstTextBaseline, spacing: 10) {
                         Text(s.name).font(.scaled(size: 19, weight: .semibold)).foregroundStyle(paused ? Theme.text2 : Theme.text)

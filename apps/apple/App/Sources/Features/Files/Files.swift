@@ -161,7 +161,7 @@ struct FileIcon: View {
     }
 
     private var glyph: some View {
-        Image(systemName: symbol).font(.scaled(size: 16, weight: .medium)).foregroundStyle(Theme.text2)
+        Image(systemName: symbol).font(.scaled(size: 16, weight: .medium)).foregroundStyle(Theme.text2).accessibilityHidden(true)
     }
 }
 
@@ -188,8 +188,8 @@ struct FileRow: View {
                     Text(title ?? entry.name).font(Theme.F.body).foregroundStyle(Theme.text).lineLimit(1).truncationMode(.middle)
                     if let sub {
                         HStack(spacing: 4) {
-                            if lock { Image(systemName: "lock").font(.scaled(size: 11, weight: .semibold)) }
-                            if copy { Image(systemName: "square.on.square").font(.scaled(size: 11, weight: .semibold)) }
+                            if lock { Image(systemName: "lock").font(.scaled(size: 11, weight: .semibold)).accessibilityLabel("Read only") }
+                            if copy { Image(systemName: "square.on.square").font(.scaled(size: 11, weight: .semibold)).accessibilityLabel("Conflict copy") }
                             sub.lineLimit(1)
                         }
                         .font(Theme.F.status)
@@ -201,6 +201,8 @@ struct FileRow: View {
                 Image(systemName: dim ? "icloud" : "chevron.right")
                     .font(.scaled(size: 14, weight: .semibold))
                     .foregroundStyle(Theme.text3)
+                    .accessibilityLabel(dim ? "Not downloaded" : "")
+                    .accessibilityHidden(!dim)
             }
             .padding(.horizontal, Theme.S.cell)
             .frame(height: CGFloat(68).grown)

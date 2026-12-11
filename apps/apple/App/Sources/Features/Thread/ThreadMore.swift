@@ -74,6 +74,7 @@ struct ThreadMore: View {
                 Image(systemName: "ellipsis").font(.scaled(size: 17, weight: .semibold)).foregroundStyle(Theme.text)
                     .frame(width: CGFloat(44).kit, height: CGFloat(44).kit)
                     .contentShape(Circle())
+                    .accessibilityLabel("More")
             #endif
         }
         // On the Mac it is a toolbar button the system draws, like the buttons beside it.

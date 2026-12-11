@@ -30,12 +30,14 @@ struct ModelPicker: View {
         VStack(spacing: 0) {
             HStack {
                 RoundGlass(action: { dismiss() }) { Image(systemName: "xmark") }
+                    .accessibilityLabel("Close")
                     .accessibilityIdentifier("models-close")
                 Spacer()
                 Text("Model").font(.scaled(size: 17, weight: .semibold)).foregroundStyle(Theme.text)
                 Spacer()
                 if failed || list?.error.isEmpty == false {
                     RoundGlass(action: { Task { await load(refresh: true) } }) { Image(systemName: "arrow.clockwise") }
+                        .accessibilityLabel("Try Again")
                         .accessibilityIdentifier("models-retry")
                 } else {
                     Color.clear.frame(width: 44, height: 44)

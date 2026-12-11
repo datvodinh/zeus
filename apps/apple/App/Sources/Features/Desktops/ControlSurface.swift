@@ -77,6 +77,7 @@ struct ControlSurface: View {
                         .shadow(radius: 2)
                         .position(x: ox + at.x * fit + 6, y: oy + at.y * fit + 9)
                         .allowsHitTesting(false)
+                        .accessibilityHidden(true)
                         .accessibilityIdentifier("control-cursor")
                 }
             }

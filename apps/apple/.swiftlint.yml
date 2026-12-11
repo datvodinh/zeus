@@ -47,15 +47,12 @@ large_tuple:
   warning: 4
   error: 5
 
-# Opt-in rules: correctness, performance (first_where, reduce_into, contains_over_*, sorted_first_last) and
-# idiom. Left off: layout rules (swift format owns layout), pattern_matching_keywords (swift format's
-# UseLetInEveryBoundCaseVariable asks for the opposite), unused_parameter and async_without_await (they flag
-# the delegate and protocol methods whose shape Apple sets), empty_count (XCUIElementQuery has no isEmpty),
-# incompatible_concurrency_annotation (the Shared package has no client but this app), the two accessibility
-# rules (109 findings that each need a spoken label chosen by hand: its own pass, docs/engineering/gaps.md),
-# legacy_objc_type (NSString and NSURL are what the system APIs take) and discouraged_optional_boolean /
-# discouraged_optional_collection (nil means "not set" in the wire types).
+# Opt-in rules: correctness, performance (first_where, reduce_into, contains_over_*, sorted_first_last), VoiceOver
+# (accessibility_*: an image that means something says it, a decorative one is hidden, a tap says it is a button)
+# and idiom. The rules left off, and why: docs/engineering/development.md (Lint and format).
 opt_in_rules:
+  - accessibility_label_for_image
+  - accessibility_trait_for_button
   - array_init
   - closure_spacing
   - comma_inheritance

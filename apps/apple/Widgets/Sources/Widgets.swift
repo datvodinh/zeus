@@ -82,7 +82,7 @@ struct InboxView: View {
                 AccessoryWidgetBackground()
                 VStack(spacing: 0) {
                     Text("\(g.inboxCount)").font(.title2.weight(.bold))
-                    Image(systemName: "tray").font(.caption2)
+                    Image(systemName: "tray").font(.caption2).accessibilityLabel("Inbox")
                 }
             }
         case .accessoryRectangular:
@@ -137,7 +137,7 @@ struct ThreadsView: View {
                             ZStack {
                                 RoundedRectangle(cornerRadius: 8).fill(Look.raised)
                                 if let f = t.frame, let u = GlanceStore.frameURL(f), let img = loadImage(u) {
-                                    img.resizable().scaledToFill()
+                                    img.resizable().scaledToFill().accessibilityHidden(true)
                                 }
                             }
                             .aspectRatio(16 / 10, contentMode: .fit)
@@ -155,6 +155,7 @@ struct ThreadsView: View {
 
     private func loadImage(_ u: URL) -> Image? {
         guard let d = try? Data(contentsOf: u), let ui = UIImage(data: d) else { return nil }
+        // swiftlint:disable:next accessibility_label_for_image - hidden where it is drawn: the thread's title is beside it
         return Image(uiImage: ui)
     }
 }

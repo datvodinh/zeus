@@ -40,6 +40,7 @@ struct ScreenView: View {
                     .resizable().scaledToFit()
                     .saturation(frozen ? 0 : 1)
                     .brightness(frozen ? -0.3 : 0)
+                    .accessibilityLabel("Screen")
                     .accessibilityIdentifier("live-frame")
             }
         }
@@ -220,6 +221,7 @@ struct ThreadFace: View {
             .font(.scaled(size: 22, weight: .medium))
             .foregroundStyle(Theme.text2)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .accessibilityHidden(true)
     }
 }
 

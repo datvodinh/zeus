@@ -148,13 +148,14 @@ struct NamedText: View {
         let style = TagStyle(n: n, kind: kind)
         var link = AttributedString("\u{202F}\(Prose.short(title))\u{2007}")
         link.link = URL(string: "thread:\(id)")
+        let word = Spoken.threadChip(state)
         let glyph: Text =
             switch kind {
-            case .working, .git: Text(Image(systemName: "circle.fill")).font(.system(size: 8)).foregroundStyle(Theme.text)
-            case .needs: Text(Image(systemName: "square.fill")).font(.system(size: 9)).foregroundStyle(Theme.onAccent)
-            case .done: Text(Image(systemName: "checkmark")).font(.system(size: 12, weight: .heavy)).foregroundStyle(Theme.text)
-            case .failed: Text(Image(systemName: "xmark.circle.fill")).font(.system(size: 12)).foregroundStyle(Theme.danger)
-            case .starting: Text(Image(systemName: "circle")).font(.system(size: 9, weight: .semibold)).foregroundStyle(Theme.text)
+            case .working, .git: Text(Image(systemName: "circle.fill")).font(.system(size: 8)).foregroundStyle(Theme.text).accessibilityLabel(word)
+            case .needs: Text(Image(systemName: "square.fill")).font(.system(size: 9)).foregroundStyle(Theme.onAccent).accessibilityLabel(word)
+            case .done: Text(Image(systemName: "checkmark")).font(.system(size: 12, weight: .heavy)).foregroundStyle(Theme.text).accessibilityLabel(word)
+            case .failed: Text(Image(systemName: "xmark.circle.fill")).font(.system(size: 12)).foregroundStyle(Theme.danger).accessibilityLabel(word)
+            case .starting: Text(Image(systemName: "circle")).font(.system(size: 9, weight: .semibold)).foregroundStyle(Theme.text).accessibilityLabel(word)
             }
         let lead = Text(verbatim: "\u{2007}").font(.scaled(size: 12)).customAttribute(style)
         let body = Text(link).font(.scaled(size: Theme.mac ? 15 : 17, weight: .semibold)).customAttribute(style)

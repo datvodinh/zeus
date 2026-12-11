@@ -85,7 +85,7 @@ struct CredentialsScreen: View {
                     .font(Theme.F.status).foregroundStyle(Theme.text2).lineLimit(1)
             }
             Spacer(minLength: 4)
-            Image(systemName: "chevron.right").font(.scaled(size: 14, weight: .semibold)).foregroundStyle(Theme.text3)
+            Image(systemName: "chevron.right").font(.scaled(size: 14, weight: .semibold)).foregroundStyle(Theme.text3).accessibilityHidden(true)
         }
         .padding(.vertical, Theme.mac ? 4 : 6)
         .accessibilityIdentifier("credential-row")

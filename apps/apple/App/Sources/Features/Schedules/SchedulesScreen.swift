@@ -116,6 +116,8 @@ struct SchedulesScreen: View {
             .padding(.vertical, Theme.mac ? 4 : 6)
             .contentShape(Rectangle())
             .onTapGesture { nav.open(.schedule(project, s.id)) }
+            .accessibilityElement(children: .combine)
+            .accessibilityAddTraits(.isButton)
             Spacer()
             if s.state != "pending_approval" {
                 Toggle(

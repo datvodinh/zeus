@@ -189,6 +189,7 @@ struct ApprovalScreen: View {
         if a.status != "pending" || held || Held.shared.settled[a.id] != nil {
             HStack(spacing: 8) {
                 Image(systemName: a.status == "denied" || Held.shared.settled[a.id]?.word == "Denied" ? "xmark" : "checkmark")
+                    .accessibilityHidden(true)
                 Text(
                     held
                         ? "Approved"

@@ -92,7 +92,7 @@ struct ActivityCapsule: View {
     var body: some View {
         HStack(spacing: 7) {
             if spinning { Dots(motion, size: Theme.mac ? 4 : 5, ink: Theme.text) }
-            if !icon.isEmpty { Image(systemName: icon).font(.scaled(size: Theme.mac ? 11 : 12, weight: .semibold)) }
+            if !icon.isEmpty { Image(systemName: icon).font(.scaled(size: Theme.mac ? 11 : 12, weight: .semibold)).accessibilityHidden(true) }
             Text(text).font(.scaled(size: Theme.mac ? 12 : 14)).foregroundStyle(Theme.text).lineLimit(1)
             if !count.isEmpty { Text(count).font(.scaled(size: Theme.mac ? 12 : 14)).foregroundStyle(Theme.text2) }
         }

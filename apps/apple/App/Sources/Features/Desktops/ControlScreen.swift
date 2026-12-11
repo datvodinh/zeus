@@ -225,7 +225,7 @@ struct ControlScreen: View {
         let mods = held.union(locked)
         var more = d.thread.isEmpty ? "" : "\(DesktopWords.agent(d)) waits"
         if !mods.isEmpty { more = "\(KeyBar.order.filter { mods.contains($0) }.map(KeyBar.glyph).joined()) held" }
-        let arrow = Image(systemName: "cursorarrow").font(.scaled(size: 13, weight: .medium))
+        let arrow = Image(systemName: "cursorarrow").font(.scaled(size: 13, weight: .medium)).accessibilityHidden(true)
         return ViewThatFits(in: .horizontal) {
             HStack(spacing: 6) {
                 arrow

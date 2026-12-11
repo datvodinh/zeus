@@ -37,7 +37,7 @@ struct FileVersionsSheet: View {
                                             .font(Theme.F.status).foregroundStyle(Theme.text2)
                                     }
                                     Spacer()
-                                    Image(systemName: "chevron.right").font(.scaled(size: 14, weight: .semibold)).foregroundStyle(Theme.text3)
+                                    Image(systemName: "chevron.right").font(.scaled(size: 14, weight: .semibold)).foregroundStyle(Theme.text3).accessibilityHidden(true)
                                 }
                                 .padding(.horizontal, Theme.S.cell)
                                 .frame(height: CGFloat(68).grown)
@@ -100,7 +100,7 @@ struct FileMoveSheet: View {
                                 FileIcon(project: project, path: d, symbol: "folder")
                                 Text(d.isEmpty ? "Root" : d).font(Theme.F.body).foregroundStyle(Theme.text).lineLimit(1)
                                 Spacer()
-                                if d == here { Image(systemName: "checkmark").foregroundStyle(Theme.text2) }
+                                if d == here { Image(systemName: "checkmark").foregroundStyle(Theme.text2).accessibilityHidden(true) }
                             }
                             .padding(.horizontal, Theme.S.cell)
                             .frame(height: CGFloat(68).grown)

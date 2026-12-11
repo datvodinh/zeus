@@ -31,6 +31,8 @@ struct StepRow: View {
                             Image(systemName: failed ? "xmark" : Act.symbol(tool))
                                 .font(.scaled(size: 16))
                                 .foregroundStyle(failed ? Theme.danger : Theme.text2)
+                                .accessibilityLabel(failed ? "Failed" : "")
+                                .accessibilityHidden(!failed)
                         }
                     }
                     .frame(width: 22)

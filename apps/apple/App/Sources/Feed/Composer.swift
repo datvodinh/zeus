@@ -207,7 +207,7 @@ struct Composer: View {
             Button {
                 attaching = true
             } label: {
-                circle("plus", fill: Theme.overlay(0.1), ink: Theme.text)
+                circle("plus", "Add", fill: Theme.overlay(0.1), ink: Theme.text)
             }
             .buttonStyle(.plain)
             .disabled(project == nil)
@@ -225,7 +225,7 @@ struct Composer: View {
                     }
                     .accessibilityIdentifier("composer-new-schedule")
                 } label: {
-                    circle("plus", fill: Theme.overlay(0.1), ink: Theme.text)
+                    circle("plus", "Add", fill: Theme.overlay(0.1), ink: Theme.text)
                 }
                 .menuStyle(.button).buttonStyle(.plain).menuIndicator(.hidden)
                 .accessibilityLabel("Add")
@@ -250,7 +250,7 @@ struct Composer: View {
                     .frame(width: 40, height: 40)
                     .background(Circle().fill(Theme.overlay(0.18)))
             } else {
-                circle("mic", fill: .clear, ink: Theme.text)
+                circle("mic", "Dictate", fill: .clear, ink: Theme.text)
             }
         }
         .buttonStyle(.plain)
@@ -280,7 +280,7 @@ struct Composer: View {
         } else {
             Button(action: submit) {
                 circle(
-                    editing != nil ? "checkmark" : "arrow.up", fill: ready || dictation.on ? Theme.accent : Theme.overlay(0.1),
+                    editing != nil ? "checkmark" : "arrow.up", editing != nil ? "Save" : "Send", fill: ready || dictation.on ? Theme.accent : Theme.overlay(0.1),
                     ink: ready || dictation.on ? Theme.onAccent : Theme.text3, weight: .bold)
             }
             .buttonStyle(.plain)
@@ -291,7 +291,7 @@ struct Composer: View {
         }
     }
 
-    private func circle(_ symbol: String, fill: Color, ink: Color, weight: Font.Weight = .regular) -> some View {
+    private func circle(_ symbol: String, _ label: String, fill: Color, ink: Color, weight: Font.Weight = .regular) -> some View {
         Image(systemName: symbol)
             .font(.scaled(size: symbol == "arrow.up" || symbol == "checkmark" ? 16 : 19, weight: weight))
             .foregroundStyle(ink)
@@ -299,6 +299,7 @@ struct Composer: View {
             .background(Circle().fill(fill))
             .contentShape(Circle())
             .animation(.easeOut(duration: 0.15), value: fill)
+            .accessibilityLabel(label)
     }
 
     private func submit() {

@@ -52,10 +52,11 @@ struct AddCredentialSheet: View {
                             HStack {
                                 Label(t.1, systemImage: t.2)
                                 Spacer()
-                                if k == t.0 { Image(systemName: "checkmark") }
+                                if k == t.0 { Image(systemName: "checkmark").accessibilityHidden(true) }
                             }
                         }
                         .foregroundStyle(Theme.text)
+                        .accessibilityAddTraits(k == t.0 ? .isSelected : [])
                         .accessibilityIdentifier("type-\(t.0)")
                     }
                 }

@@ -15,7 +15,7 @@ struct FirstMessages: View {
                     HStack(spacing: 12) {
                         Text(line).font(.scaled(size: 19)).foregroundStyle(Theme.text).lineLimit(2).multilineTextAlignment(.leading)
                         Spacer(minLength: 8)
-                        Image(systemName: "arrow.up").font(.scaled(size: 18)).foregroundStyle(Theme.text3)
+                        Image(systemName: "arrow.up").font(.scaled(size: 18)).foregroundStyle(Theme.text3).accessibilityHidden(true)
                     }
                     .padding(.horizontal, 16)
                     .frame(minHeight: CGFloat(56).grown)

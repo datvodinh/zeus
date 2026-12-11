@@ -184,7 +184,7 @@ struct FileChips: View {
             openFile?(FileOpen(project: project, path: f.path))
         } label: {
             HStack(spacing: 8) {
-                Image(systemName: "doc.text").font(.scaled(size: 16)).foregroundStyle(Theme.text2)
+                Image(systemName: "doc.text").font(.scaled(size: 16)).foregroundStyle(Theme.text2).accessibilityHidden(true)
                 Text((f.path as NSString).lastPathComponent)
                     .font(.scaled(size: 17, weight: .medium))
                     .foregroundStyle(Theme.text)

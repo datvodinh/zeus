@@ -25,10 +25,13 @@ struct DeskPalette: View {
             Theme.shadow.opacity(0.3)
                 .contentShape(Rectangle())
                 .onTapGesture(perform: close)
+                .accessibilityLabel("Close")
+                .accessibilityAddTraits(.isButton)
                 .accessibilityIdentifier("palette-dim")
             VStack(spacing: 0) {
                 HStack(spacing: 11) {
                     Image(systemName: "magnifyingglass").font(.mac(size: 19, weight: .medium)).foregroundStyle(Theme.text2)
+                        .accessibilityHidden(true)
                     TextField("Search", text: $nav.query)
                         .textFieldStyle(.plain)
                         .font(.mac(size: 21))

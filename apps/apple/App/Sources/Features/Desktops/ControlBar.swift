@@ -53,5 +53,7 @@ struct ControlBarLabel: View {
         .frame(height: 44)
         .background { if on { Capsule().fill(Theme.overlay(0.17)) } }
         .contentShape(Capsule())
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(title)
     }
 }

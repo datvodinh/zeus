@@ -234,7 +234,7 @@ struct OverviewThreadRow: View {
             openFile?(FileOpen(project: thread.project, path: f.path, entry: f))
         } label: {
             HStack(spacing: 8) {
-                Image(systemName: FileWords.icon(f)).font(.scaled(size: 16)).foregroundStyle(Theme.text2)
+                Image(systemName: FileWords.icon(f)).font(.scaled(size: 16)).foregroundStyle(Theme.text2).accessibilityHidden(true)
                 Text(f.name).font(.scaled(size: 17, weight: .medium)).foregroundStyle(Theme.text).lineLimit(1)
             }
             .padding(.leading, 10)

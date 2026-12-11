@@ -92,7 +92,7 @@ struct ThreadScreen: View {
             }
             .overlay {
                 if planOpen {
-                    Color.clear.contentShape(Rectangle()).onTapGesture { closePlan() }
+                    Color.clear.contentShape(Rectangle()).onTapGesture { closePlan() }.accessibilityHidden(true)
                 }
             }
             .safeAreaBar(edge: .bottom) {

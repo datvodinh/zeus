@@ -32,9 +32,11 @@ struct LiveFrame: View {
                     ScreenView(run: sc.run, on: sc.live, driving: sc.driving == "you", radius: 0)
                         .frame(maxWidth: .infinity)
                         .onTapGesture { full = true }
+                        .accessibilityAddTraits(.isButton)
                 } else if !term.caption.isEmpty {
                     TerminalFace(caption: "", lines: term.lines, radius: 0)
                         .onTapGesture { full = true }
+                        .accessibilityAddTraits(.isButton)
                 } else {
                     PictureShimmer().aspectRatio(16 / 10, contentMode: .fit)
                 }

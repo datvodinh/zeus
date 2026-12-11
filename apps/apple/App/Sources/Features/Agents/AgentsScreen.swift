@@ -44,7 +44,7 @@ struct AgentsScreen: View {
                                 }
                                 .padding(.vertical, 10)
                                 Spacer(minLength: 8)
-                                Image(systemName: "chevron.right").font(.scaled(size: 14, weight: .semibold)).foregroundStyle(Theme.text3)
+                                Image(systemName: "chevron.right").font(.scaled(size: 14, weight: .semibold)).foregroundStyle(Theme.text3).accessibilityHidden(true)
                             }
                             .padding(.horizontal, Theme.S.cell)
                             .frame(maxWidth: .infinity, minHeight: Theme.S.cellHeight, alignment: .leading)
@@ -139,7 +139,7 @@ struct CoordinatorSections: View {
                             }
                             Spacer()
                             if hosts.count > 1 {
-                                Image(systemName: "line.3.horizontal").font(.scaled(size: 15)).foregroundStyle(Theme.text3)
+                                Image(systemName: "line.3.horizontal").font(.scaled(size: 15)).foregroundStyle(Theme.text3).accessibilityHidden(true)
                             }
                         }
                         .contentShape(Rectangle())
@@ -158,7 +158,7 @@ struct CoordinatorSections: View {
                     HStack {
                         Text("Add Host").font(Theme.F.body).foregroundStyle(Theme.text)
                         Spacer()
-                        Image(systemName: "chevron.right").font(.scaled(size: 14, weight: .semibold)).foregroundStyle(Theme.text3)
+                        Image(systemName: "chevron.right").font(.scaled(size: 14, weight: .semibold)).foregroundStyle(Theme.text3).accessibilityHidden(true)
                     }
                     .contentShape(Rectangle())
                 }

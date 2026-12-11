@@ -75,6 +75,7 @@ struct DesktopPicture: View {
                 if let image {
                     Image(platform: image)
                         .resizable().scaledToFit()
+                        .accessibilityLabel("Screen")
                         .accessibilityIdentifier(thumb ? "desktop-thumb" : "live-frame")
                 } else if desktop.state == "booting" || live {
                     Dots(size: 5)
@@ -82,6 +83,7 @@ struct DesktopPicture: View {
                     Image(systemName: locked ? "lock.fill" : "power")
                         .font(.scaled(size: 22, weight: .medium))
                         .foregroundStyle(Theme.text3)
+                        .accessibilityLabel(Spoken.desktop(locked: locked))
                 }
             }
             .aspectRatio(size.width / max(size.height, 1), contentMode: .fit)

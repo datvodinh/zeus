@@ -21,7 +21,7 @@ struct ChecksWell: View {
                     CheckMark(state: state)
                     Text(Self.sum(state, checks)).font(.scaled(size: 17)).foregroundStyle(Theme.text2).lineLimit(1)
                     if !shown {
-                        Image(systemName: "chevron.right").font(.scaled(size: 14, weight: .semibold)).foregroundStyle(Theme.text3)
+                        Image(systemName: "chevron.right").font(.scaled(size: 14, weight: .semibold)).foregroundStyle(Theme.text3).accessibilityHidden(true)
                     }
                 }
                 .padding(.horizontal, 16)
@@ -96,14 +96,17 @@ struct CheckMark: View {
     var tint = Theme.text2
 
     var body: some View {
-        switch state {
-        case "failed":
-            Circle().fill(Theme.gitClosed).frame(width: 14, height: 14)
-                .overlay(Image(systemName: "xmark").font(.scaled(size: 7, weight: .heavy)).foregroundStyle(Theme.onDanger))
-        case "passed":
-            Image(systemName: "checkmark").font(.scaled(size: 12, weight: .semibold)).foregroundStyle(tint).frame(width: 14, height: 14)
-        default:
-            Circle().strokeBorder(tint, lineWidth: 1.6).frame(width: 10, height: 10).frame(width: 14, height: 14)
+        Group {
+            switch state {
+            case "failed":
+                Circle().fill(Theme.gitClosed).frame(width: 14, height: 14)
+                    .overlay(Image(systemName: "xmark").font(.scaled(size: 7, weight: .heavy)).foregroundStyle(Theme.onDanger))
+            case "passed":
+                Image(systemName: "checkmark").font(.scaled(size: 12, weight: .semibold)).foregroundStyle(tint).frame(width: 14, height: 14)
+            default:
+                Circle().strokeBorder(tint, lineWidth: 1.6).frame(width: 10, height: 10).frame(width: 14, height: 14)
+            }
         }
+        .accessibilityHidden(true)
     }
 }

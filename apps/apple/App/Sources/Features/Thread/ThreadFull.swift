@@ -38,6 +38,7 @@ struct FullTerminal: View {
             TerminalFace(caption: "", lines: lines, radius: 0)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
             RoundGlass(action: { dismiss() }) { Image(systemName: "xmark") }
+                .accessibilityLabel("Close")
                 .accessibilityIdentifier("full-screen-close")
                 .padding(16)
         }

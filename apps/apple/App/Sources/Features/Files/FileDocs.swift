@@ -213,6 +213,7 @@ struct PDFDoc: View {
 /// An image that fits the screen; pinch to zoom, double-tap to fill.
 struct ZoomImage: View {
     let data: Data
+    var name = ""
     @State private var scale: CGFloat = 1
     @State private var base: CGFloat = 1
     @State private var offset: CGSize = .zero
@@ -258,13 +259,16 @@ struct ZoomImage: View {
                     }
             }
         }
+        .accessibilityLabel(name)
         .accessibilityIdentifier("file-image")
     }
 
     private var image: Image? {
         #if os(iOS)
+            // swiftlint:disable:next accessibility_label_for_image - labelled with the file's name where it is drawn
             UIImage(data: data).map { Image(uiImage: $0) }
         #else
+            // swiftlint:disable:next accessibility_label_for_image - labelled with the file's name where it is drawn
             NSImage(data: data).map { Image(nsImage: $0) }
         #endif
     }

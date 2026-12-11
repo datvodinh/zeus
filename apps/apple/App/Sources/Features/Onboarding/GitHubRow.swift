@@ -15,7 +15,7 @@ struct GitHubRow: View {
                     let n = reach.repositories.count
                     Cell("GitHub App", sub: "Repos and pull requests") {
                         HStack(spacing: 6) {
-                            Image(systemName: "checkmark").font(.scaled(size: 13, weight: .semibold))
+                            Image(systemName: "checkmark").font(.scaled(size: 13, weight: .semibold)).accessibilityHidden(true)
                             Text("Connected \u{00B7} \(n) \(n == 1 ? "repository" : "repositories")")
                         }
                         .font(.scaled(size: 16))

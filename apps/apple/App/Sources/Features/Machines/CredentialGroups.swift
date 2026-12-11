@@ -48,7 +48,7 @@ struct CredentialGroups: View {
                 }
                 .padding(.vertical, 10)
                 Spacer(minLength: 8)
-                Image(systemName: "chevron.right").font(.scaled(size: 14, weight: .semibold)).foregroundStyle(Theme.text3)
+                Image(systemName: "chevron.right").font(.scaled(size: 14, weight: .semibold)).foregroundStyle(Theme.text3).accessibilityHidden(true)
             }
             .padding(.horizontal, Theme.S.cell)
             .frame(maxWidth: .infinity, minHeight: Theme.S.cellHeight, alignment: .leading)

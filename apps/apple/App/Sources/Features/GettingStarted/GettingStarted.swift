@@ -117,7 +117,7 @@ struct GettingStarted: View {
         let line = HStack(spacing: 10) {
             ZStack {
                 if it.done {
-                    Image(systemName: "checkmark").font(.scaled(size: 12, weight: .bold)).foregroundStyle(Theme.text)
+                    Image(systemName: "checkmark").font(.scaled(size: 12, weight: .bold)).foregroundStyle(Theme.text).accessibilityHidden(true)
                 } else {
                     Circle().strokeBorder(Theme.text3, lineWidth: 1.5)
                 }
@@ -128,6 +128,7 @@ struct GettingStarted: View {
             if !it.done {
                 Image(systemName: "chevron.right").font(.scaled(size: Theme.mac ? 11 : 14, weight: .semibold))
                     .foregroundStyle(Theme.text3)
+                    .accessibilityHidden(true)
             }
         }
         .padding(.horizontal, Theme.S.cell)

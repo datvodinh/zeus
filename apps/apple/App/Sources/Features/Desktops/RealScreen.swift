@@ -55,6 +55,7 @@ struct RealScreenSheet: View {
                 .font(.scaled(size: 40, weight: .regular))
                 .foregroundStyle(Theme.text2)
                 .padding(.top, 28)
+                .accessibilityHidden(true)
             Text(ask == .screen ? "Turn on the real screen of \(machine.name)?" : "Let agents use the real screen of \(machine.name)?")
                 .font(Theme.F.title3)
                 .foregroundStyle(Theme.text)

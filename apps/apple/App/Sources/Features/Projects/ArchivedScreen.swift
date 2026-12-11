@@ -79,7 +79,7 @@ struct ArchivedRow: View {
                     Text("Archived").font(Theme.F.body).foregroundStyle(Theme.text)
                     Spacer(minLength: 4)
                     Text("\(model.archived.count)").font(Theme.F.body).monospacedDigit().foregroundStyle(Theme.text2)
-                    Image(systemName: "chevron.right").font(.scaled(size: 13, weight: .semibold)).foregroundStyle(Theme.text3)
+                    Image(systemName: "chevron.right").font(.scaled(size: 13, weight: .semibold)).foregroundStyle(Theme.text3).accessibilityHidden(true)
                 }
                 .padding(.horizontal, Theme.S.edge)
                 .frame(minHeight: 50)

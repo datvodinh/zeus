@@ -25,6 +25,7 @@ struct ForwardSheet: View {
                     HStack {
                         Spacer()
                         RoundGlass(action: { dismiss() }) { Image(systemName: "xmark") }
+                            .accessibilityLabel("Close")
                             .accessibilityIdentifier("forward-close")
                     }
                 }
@@ -36,7 +37,7 @@ struct ForwardSheet: View {
                         HStack {
                             Text("New thread").font(.scaled(size: 19))
                             Spacer()
-                            Image(systemName: "plus").font(.scaled(size: 18)).foregroundStyle(Theme.text2)
+                            Image(systemName: "plus").font(.scaled(size: 18)).foregroundStyle(Theme.text2).accessibilityHidden(true)
                         }
                         .padding(.horizontal, 16)
                         .frame(height: 56)

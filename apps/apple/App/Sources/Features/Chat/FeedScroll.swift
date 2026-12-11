@@ -31,7 +31,7 @@ struct FeedScroll<Content: View, Top: View>: View {
                 .padding(.top, fade ? Self.fadeHeight : 8)
                 .frame(maxWidth: Theme.mac ? 720 : .infinity)
                 .frame(maxWidth: .infinity)
-                .background { Color.clear.contentShape(Rectangle()).onTapGesture(perform: Keyboard.hide) }
+                .background { Color.clear.contentShape(Rectangle()).onTapGesture(perform: Keyboard.hide).accessibilityHidden(true) }
             }
             .screen()
             .modifier(TopFade(on: fade, height: Self.fadeHeight))
@@ -67,7 +67,7 @@ struct FeedScroll<Content: View, Top: View>: View {
                         HStack(spacing: 8) {
                             RoundedRectangle(cornerRadius: 2.5, style: .continuous).fill(Theme.onAccent).frame(width: 9, height: 9)
                             Text(jump.title).font(.scaled(size: 16, weight: .semibold)).lineLimit(1)
-                            Image(systemName: "arrow.down").font(.scaled(size: 14, weight: .semibold))
+                            Image(systemName: "arrow.down").font(.scaled(size: 14, weight: .semibold)).accessibilityHidden(true)
                         }
                         .foregroundStyle(Theme.onAccent)
                         .padding(.horizontal, 16)

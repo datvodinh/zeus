@@ -152,9 +152,10 @@ in TypeScript; `protogetter`, `prealloc`, `noctx` and gosec's taint and integer-
 of changes or false alarms for no measured gain; `prealloc` also turns `null` into `[]` in JSON); clippy's
 documentation and `must_use` rules (the core is an internal crate); in Swift, SwiftLint's layout rules and
 `pattern_matching_keywords` (swift format owns layout and asks for `let` inside each case), `unused_parameter` and
-`async_without_await` (they flag delegate methods whose shape Apple sets), the two accessibility rules (109 findings
-that need labels chosen by hand, a gap in `docs/engineering/gaps.md`), `empty_count`, `legacy_objc_type` and the
-optional boolean and collection rules (nil means "not set" in the wire types).
+`async_without_await` (they flag delegate methods whose shape Apple sets), `empty_count` (`XCUIElementQuery` has no
+`isEmpty`), `incompatible_concurrency_annotation` (the Shared package has no client but the app), `legacy_objc_type`
+(`NSString` and `NSURL` are what the system APIs take) and the optional boolean and collection rules (nil means "not
+set" in the wire types).
 
 ## Go design
 

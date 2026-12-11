@@ -192,7 +192,7 @@ struct FilePreview: View {
                         QuickLookView(url: file)
                     #else
                         if let img = NSImage(contentsOf: file) {
-                            Image(nsImage: img).resizable().scaledToFit()
+                            Image(nsImage: img).resizable().scaledToFit().accessibilityLabel(url.lastPathComponent)
                         } else {
                             ScrollView { Text((try? String(contentsOf: file, encoding: .utf8)) ?? "").font(Theme.F.monoBody).textSelection(.enabled).padding() }
                         }

@@ -19,7 +19,7 @@ public struct Chip: View {
     public var body: some View {
         Button(action: action) {
             HStack(spacing: 7) {
-                if !icon.isEmpty { Image(systemName: icon).font(.scaled(size: Theme.mac ? 12 : 14)) }
+                if !icon.isEmpty { Image(systemName: icon).font(.scaled(size: Theme.mac ? 12 : 14)).accessibilityHidden(true) }
                 Text(title).lineLimit(1)
             }
             .font(.scaled(size: Theme.mac ? 13 : 15, weight: .medium))

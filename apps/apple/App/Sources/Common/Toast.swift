@@ -17,9 +17,10 @@ struct ToastView: View {
                             .foregroundStyle(Theme.onDanger)
                             .frame(width: 18, height: 18)
                             .background(Circle().fill(Theme.danger))
+                            .accessibilityLabel("Failed")
                             .accessibilityIdentifier("action-failed")
                     } else if t.action == "Undo" {
-                        Image(systemName: "checkmark").font(.scaled(size: 15, weight: .semibold))
+                        Image(systemName: "checkmark").font(.scaled(size: 15, weight: .semibold)).accessibilityHidden(true)
                     }
                     Text(t.text).font(.scaled(size: 16, weight: .semibold))
                     if let a = t.action {

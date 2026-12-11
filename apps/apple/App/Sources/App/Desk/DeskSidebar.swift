@@ -67,6 +67,7 @@ struct DeskSidebar: View {
         } label: {
             HStack(spacing: 9) {
                 Image(systemName: "magnifyingglass").font(.mac(size: 15, weight: .medium)).foregroundStyle(Theme.text2)
+                    .accessibilityHidden(true)
                 Text("Search").font(.mac(size: 16)).foregroundStyle(Theme.text2)
                 Spacer(minLength: 0)
                 Text("\u{2318}K").font(.mac(size: 14)).foregroundStyle(Theme.text3)
@@ -100,6 +101,7 @@ struct DeskSideRow: View {
                     .frame(width: 38, height: 38)
                     .background(Circle().fill(Theme.overlay(selected ? 0.14 : 0.08)))
                     .frame(width: 47)
+                    .accessibilityHidden(true)
                 Text(label).font(.mac(size: 16, weight: .medium)).foregroundStyle(Theme.text).lineLimit(1)
                 Spacer(minLength: 4)
                 if count > 0 {
@@ -197,6 +199,7 @@ struct DeskAccountRow: View {
                 Text(name).font(.mac(size: 16, weight: .medium)).foregroundStyle(Theme.text).lineLimit(1)
                 Spacer(minLength: 4)
                 Image(systemName: "chevron.up.chevron.down").font(.mac(size: 12, weight: .medium)).foregroundStyle(Theme.text3)
+                    .accessibilityHidden(true)
             }
             .padding(.leading, 9)
             .padding(.trailing, 12)

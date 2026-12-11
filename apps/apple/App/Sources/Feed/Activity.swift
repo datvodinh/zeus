@@ -191,6 +191,7 @@ struct ThoughtRow: View {
                     Image(systemName: open ? "chevron.down" : "chevron.right")
                         .font(.scaled(size: Theme.mac ? 9 : 13, weight: .semibold))
                         .foregroundStyle(Theme.text3)
+                        .accessibilityHidden(true)
                 }
                 .font(.scaled(size: Theme.mac ? 13 : 16))
                 .frame(minHeight: Theme.mac ? nil : 22)

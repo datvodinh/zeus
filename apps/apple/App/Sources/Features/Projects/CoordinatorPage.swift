@@ -140,6 +140,7 @@ struct CoordinatorPage: View {
                 HStack(spacing: 6) {
                     Text(others.first { $0.id == chosen }?.name ?? "Off")
                     Image(systemName: "chevron.up.chevron.down").font(.scaled(size: Theme.mac ? 11 : 14, weight: .semibold))
+                        .accessibilityHidden(true)
                 }
                 .foregroundStyle(Theme.text2)
             }

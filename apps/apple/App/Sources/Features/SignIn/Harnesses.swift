@@ -43,7 +43,7 @@ struct HarnessRows: View {
                         }
                         .padding(.vertical, 10)
                         Spacer(minLength: 8)
-                        Image(systemName: "chevron.right").font(.scaled(size: 14, weight: .semibold)).foregroundStyle(Theme.text3)
+                        Image(systemName: "chevron.right").font(.scaled(size: 14, weight: .semibold)).foregroundStyle(Theme.text3).accessibilityHidden(true)
                     }
                     .padding(.horizontal, Theme.S.cell)
                     .frame(maxWidth: .infinity, minHeight: Theme.S.cellHeight, alignment: .leading)
@@ -62,7 +62,7 @@ struct HarnessRows: View {
 struct SignedInMark: View {
     var body: some View {
         HStack(spacing: 6) {
-            Image(systemName: "checkmark").font(.scaled(size: 13, weight: .semibold))
+            Image(systemName: "checkmark").font(.scaled(size: 13, weight: .semibold)).accessibilityHidden(true)
             Text("Signed in")
         }
         .font(.scaled(size: 16))

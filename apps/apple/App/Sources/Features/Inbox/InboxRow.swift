@@ -77,6 +77,7 @@ struct ItemAvatar: View {
                 .foregroundStyle(Theme.text2)
                 .frame(width: size, height: size)
                 .background(Circle().fill(Theme.bg3))
+                .accessibilityHidden(true)
         }
     }
 }
