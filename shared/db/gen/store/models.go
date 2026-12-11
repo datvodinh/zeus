@@ -146,6 +146,15 @@ type FileUpload struct {
 	CreatedAt pgtype.Timestamptz
 }
 
+type HeldInput struct {
+	RunID     string
+	N         int32
+	Text      string
+	Trust     string
+	Steer     bool
+	CreatedAt pgtype.Timestamptz
+}
+
 type Lease struct {
 	ID          string
 	Kind        string
@@ -303,6 +312,14 @@ type ProjectHome struct {
 	ProjectID string
 	MachineID string
 	Project   []byte
+	CreatedAt pgtype.Timestamptz
+}
+
+type ProjectOutbox struct {
+	ProjectID string
+	N         int32
+	ToProject string
+	Text      string
 	CreatedAt pgtype.Timestamptz
 }
 

@@ -44,6 +44,7 @@ var tables = []table{
 	{"schedule_runs", `t.schedule_id IN (SELECT id FROM schedules WHERE project_id = $1)`, ""},
 	{"conversations", byProject, ""},
 	{"peer_messages", byProject, ""},
+	{"project_outbox", byProject, "t.n"},
 	{"memory_entries", byProject, ""},
 	{"memory_versions", `t.entry_id IN (SELECT id FROM memory_entries WHERE project_id = $1)`, ""},
 	{"project_files", byProject, ""},
@@ -54,6 +55,7 @@ var tables = []table{
 	{"approvals", byProject, ""},
 	{"questions", byProject, ""},
 	{"runs", byThread, ""},
+	{"held_inputs", `t.run_id IN (SELECT id FROM runs WHERE thread_id IN (SELECT id FROM threads WHERE project_id = $1))`, "t.run_id, t.n"},
 	{"checkpoints", byThread, ""},
 	{"capability_calls", byThread, ""},
 	{"events", ItsStreams, "t.stream, t.seq"},
@@ -83,7 +85,11 @@ func Lock(ctx context.Context, tx pgx.Tx, project string) error {
 	if _, err := tx.Exec(ctx, `SET LOCAL lock_timeout = '5s'`); err != nil {
 		return err
 	}
-	for _, t := range tables {
+	have, err := present(ctx, tx)
+	if err != nil {
+		return err
+	}
+	for _, t := range have {
 		if t.name == "events" {
 			// An event is never changed, and a new one moves its stream's head, which is held.
 			continue
@@ -105,7 +111,11 @@ func Lock(ctx context.Context, tx pgx.Tx, project string) error {
 
 // Export reads every row of the project and gives them to send table by table, each batch a JSON array of rows.
 func Export(ctx context.Context, tx pgx.Tx, project string, send func(table string, rows []byte) error) error {
-	for _, t := range tables {
+	have, err := present(ctx, tx)
+	if err != nil {
+		return err
+	}
+	for _, t := range have {
 		q := `SELECT to_jsonb(t)::text FROM ` + t.name + ` t WHERE ` + t.where
 		if t.order != "" {
 			q += ` ORDER BY ` + t.order
@@ -129,6 +139,30 @@ func Export(ctx context.Context, tx pgx.Tx, project string, send func(table stri
 		}
 	}
 	return nil
+}
+
+// present are the tables of the list the schema tx sees has. A schema a later migration has not reached lacks the
+// tables it adds, and a copy made there has none of their rows: the end that opens it forward makes them empty.
+func present(ctx context.Context, tx pgx.Tx) ([]table, error) {
+	names := make([]string, len(tables))
+	for i, t := range tables {
+		names[i] = t.name
+	}
+	rows, err := tx.Query(ctx, `SELECT n FROM unnest($1::text[]) n WHERE to_regclass(n) IS NOT NULL`, names)
+	if err != nil {
+		return nil, err
+	}
+	there, err := pgx.CollectRows(rows, pgx.RowTo[string])
+	if err != nil {
+		return nil, err
+	}
+	var out []table
+	for _, t := range tables {
+		if slices.Contains(there, t.name) {
+			out = append(out, t)
+		}
+	}
+	return out, nil
 }
 
 // pieces splits rows, in order, into batches of at most limit bytes of row text; a row larger than limit goes alone.
@@ -168,7 +202,11 @@ func Import(ctx context.Context, tx pgx.Tx, name string, rows []byte) error {
 
 // Delete removes every row of the project.
 func Delete(ctx context.Context, tx pgx.Tx, project string) error {
-	for _, t := range slices.Backward(tables) {
+	have, err := present(ctx, tx)
+	if err != nil {
+		return err
+	}
+	for _, t := range slices.Backward(have) {
 		// The table name and the condition are from the list above.
 		if _, err := tx.Exec(ctx, `DELETE FROM `+t.name+` t WHERE `+t.where, project); err != nil {
 			return fmt.Errorf("delete %s: %w", t.name, err)

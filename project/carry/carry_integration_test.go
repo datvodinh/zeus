@@ -403,3 +403,74 @@ func TestEveryTableThatNamesAProjectIsCarried(t *testing.T) {
 		}
 	}
 }
+
+// T3.6: the messages held for a run and the messages waiting for another project go with the project, in their
+// order, and only its own. A schema before they were added has neither table, and carries what it has.
+func TestCarryTakesHeldAndOutbox(t *testing.T) {
+	from, to := dbtest.Pool(t), dbtest.Pool(t)
+	seed(t, from)
+	exec(t, from, `INSERT INTO held_inputs (run_id, n, text, trust) VALUES ('r1', 2, 'second', 'human'), ('r1', 1, 'first', 'peer'), ('r2', 1, 'elsewhere', 'human')`)
+	exec(t, from, `INSERT INTO project_outbox (project_id, n, to_project, text) VALUES ('p1', 1, 'p2', 'one'), ('p1', 2, 'p9', 'two'), ('p2', 1, 'p1', 'elsewhere')`)
+	exec(t, to, `INSERT INTO machines (id, name, role, public_key, status) VALUES ('m1', 'mac', 'code', 'k', 'approved')`)
+	batches := export(t, from, "p1")
+	var order []string
+	for _, b := range batches {
+		order = append(order, b.table)
+		if strings.Contains(string(b.rows), "elsewhere") {
+			t.Fatalf("the %s batch holds another project's rows", b.table)
+		}
+	}
+	if !slices.Equal(order, []string{"projects", "threads", "project_outbox", "project_files", "runs", "held_inputs", "events", "stream_heads"}) {
+		t.Fatalf("tables exported, in order: %v", order)
+	}
+	err := inTx(t, to, func(tx pgx.Tx) error {
+		for _, b := range batches {
+			if err := Import(context.Background(), tx, b.table, b.rows); err != nil {
+				return err
+			}
+		}
+		return nil
+	})
+	if err != nil {
+		t.Fatalf("Import: %v", err)
+	}
+	for sql, want := range map[string]string{
+		`SELECT string_agg(n || ':' || text || ':' || trust, ',' ORDER BY n) FROM held_inputs WHERE run_id = 'r1'`: "1:first:peer,2:second:human",
+		`SELECT string_agg(n || ':' || to_project || ':' || text, ',' ORDER BY n) FROM project_outbox`:             "1:p2:one,2:p9:two",
+	} {
+		var got string
+		if err := to.QueryRow(context.Background(), sql).Scan(&got); err != nil || got != want {
+			t.Errorf("at the other end, %s = %q (%v), want %q", sql, got, err, want)
+		}
+	}
+	if err := inTx(t, from, func(tx pgx.Tx) error { return Delete(context.Background(), tx, "p1") }); err != nil {
+		t.Fatalf("Delete: %v", err)
+	}
+	if n := count(t, from, `SELECT (SELECT count(*) FROM held_inputs) + (SELECT count(*) FROM project_outbox WHERE project_id = $1)`, "p2"); n != 2 {
+		t.Errorf("after the delete %d held and outbox rows are left, want p2's 2", n)
+	}
+	var theirs []string
+	for _, b := range export(t, from, "p2") {
+		if b.table == "held_inputs" || b.table == "project_outbox" {
+			theirs = append(theirs, b.table)
+		}
+	}
+	if !slices.Equal(theirs, []string{"project_outbox", "held_inputs"}) {
+		t.Errorf("p2 exports its own held and outbox rows in %v", theirs)
+	}
+
+	old := dbtest.Pool(t)
+	seed(t, old)
+	exec(t, old, `DROP TABLE held_inputs; DROP TABLE project_outbox`)
+	if got := export(t, old, "p1"); len(got) != 6 {
+		t.Errorf("a schema without the two tables exported %d batches, want the 6 of the tables it has", len(got))
+	}
+	if err := inTx(t, old, func(tx pgx.Tx) error {
+		if err := Lock(context.Background(), tx, "p1"); err != nil {
+			return err
+		}
+		return Delete(context.Background(), tx, "p1")
+	}); err != nil {
+		t.Errorf("Lock and Delete on a schema without the two tables: %v", err)
+	}
+}
