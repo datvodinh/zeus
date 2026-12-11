@@ -6,7 +6,7 @@
 > its sheets, Recently Deleted, search, Add File and the composer's uploads. P4 (the phone tab bar): the iPhone's four
 > tabs, search on Projects, the phone Overview, the agenda, Agents and Credentials on Machines. P5 (the rest): picture
 > in picture, Text size, messages and files in the palette, Project Settings with the Mascot, no Always Allow, the
-> desktop's Server page. Open: the CI runs (they wait for the push), spike S1 and T.26 (the desktop on Windows and
+> desktop's Server page. Open: the CI runs (pushed; GitHub starts no job until the account's billing is fixed), spike S1 and T.26 (the desktop on Windows and
 > Linux, parked for want of those machines) and F.3. H1 and most of H2 closed by `c214d1f5` (PR 216); H3 by P1; H4 and
 > H5 by P2; H6 by P3; H9 by P4; H7, H8, H10 and the rest of H2 by P5.
 > Scope: `apps/pwa/app`, `apps/pwa/packages/ui`, `apps/pwa/packages/client`, `apps/pwa/desktop/src-tauri`; no

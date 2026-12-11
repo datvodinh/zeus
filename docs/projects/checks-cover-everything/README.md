@@ -1,11 +1,13 @@
 # The checks cover everything
 
-> Status, 2026-12-11: Built (not released). Every phase is built and committed on `main`, not pushed: P3 (Linux
+> Status, 2026-12-11: Built (not released). Every phase is built and pushed to `main`: P3 (Linux
 > e2e, with the daemon's base branch fetch fixed), P1 (every generated file in `gen:verify`), P2 (the `desktop` job),
 > P4 (the coordinator race), P5 (unit tests), P6 (`//apps/apple:test` runs only `App`; gitleaks pinned) and P7
 > (`mise run formal` and a weekly `formal` job; all three models pass and their `.before.cfg` fail as recorded).
-> Owed: the CI runs that prove P1 to P3 and P7 (T.4 to T.7, T.10, T.24) and the deployment checklist, after the push;
-> T.20 is parked (no Xcode on this Mac). Then F.3.
+> Along the way CI was made green again on `eb6a8167` (Java only for TLC, free disk, the Postgres cache, and the
+> product bugs the e2e runs caught). Owed: the CI runs that prove P1 to P3 and P7 (T.4 to T.7, T.10, T.24) and the
+> deployment checklist; since 2026-12-11 GitHub starts no job on this repository until the account's billing is
+> fixed. T.20 is parked (no Xcode on this Mac). Then F.3.
 > Scope: CI workflows (`ci.yml`, `apple.yml`), mise tasks and pins, tests in Go, Rust and Node, `tools/formal`, two
 > Go fixes in the daemon (the coordinator, the base branch fetch), the `e2e/go` test stack; no contract change; no
 > migration.
