@@ -2,6 +2,7 @@ import type { Item } from "@app/client";
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { expect, test } from "vitest";
+import { closeProjectSettings, projectSettingsOpen } from "../../lib/projectSettings.ts";
 import { useToast } from "../../lib/toast.ts";
 import { FakeClient } from "../../test/fakeClient.ts";
 import { project, renderScreen } from "../../test/render.tsx";
@@ -177,7 +178,7 @@ test("a project without its repository shows the banner over the chat", () => {
   expect(screen.getByTestId("choose-repository")).toBeTruthy();
 });
 
-test("the phone bar opens and closes the threads, opens the coordinator page and goes back to Projects", async () => {
+test("the phone bar opens and closes the threads, opens the project's Settings and goes back to Projects", async () => {
   const user = userEvent.setup();
   history.replaceState(null, "", "/p/p1");
   renderScreen(<ChatScreen project="p1" />, { client: client(), projects: [site()] });
@@ -185,8 +186,9 @@ test("the phone bar opens and closes the threads, opens the coordinator page and
   expect(location.pathname).toBe("/p/p1/threads");
   await user.click(screen.getByRole("button", { name: "Threads" }));
   expect(location.pathname).toBe("/p/p1");
-  await user.click(screen.getByTestId("open-coordinator"));
-  expect(location.pathname).toBe("/p/p1/coordinator");
+  await user.click(screen.getByTestId("open-project-settings"));
+  expect(projectSettingsOpen()).toBe("p1");
+  closeProjectSettings();
   await user.click(screen.getByRole("button", { name: "Projects" }));
   expect(location.pathname).toBe("/");
 });
@@ -206,7 +208,7 @@ test("the threads button carries a dot while a question is open", () => {
   expect(screen.getByTestId("status-needs").textContent).toBe("1 needs you");
 });
 
-test("wide: the project capsule opens the coordinator and the threads button hides while the pane is open", async () => {
+test("wide: the project capsule opens the project's Settings and the threads button hides while the pane is open", async () => {
   const user = userEvent.setup();
   history.replaceState(null, "", "/p/p1/threads");
   renderScreen(<ChatScreen project="p1" pane={<aside data-testid="pane" />} />, {
@@ -217,9 +219,10 @@ test("wide: the project capsule opens the coordinator and the threads button hid
   expect(screen.getByTestId("project-title").textContent).toBe("Site");
   expect(screen.queryByTestId("open-threads")).toBeNull();
   expect(screen.getByTestId("pane")).toBeTruthy();
-  expect(screen.queryByTestId("open-coordinator")).toBeNull();
+  expect(screen.queryByTestId("open-project-settings")).toBeNull();
   await user.click(screen.getByTestId("project-name-capsule"));
-  expect(location.pathname).toBe("/p/p1/coordinator");
+  expect(projectSettingsOpen()).toBe("p1");
+  closeProjectSettings();
 });
 
 test("wide with the pane closed keeps the threads button on the chat's bar", () => {

@@ -22,7 +22,8 @@ import { useProjects } from "../../hooks/useProjects.ts";
 import { useStickToBottom } from "../../hooks/useStickToBottom.ts";
 import { useWide } from "../../hooks/useWide.ts";
 import { hostHarnesses } from "../../lib/names.ts";
-import { navigate, usePath } from "../../lib/router.ts";
+import { openProjectSettings } from "../../lib/projectSettings.ts";
+import { usePath } from "../../lib/router.ts";
 import { toast } from "../../lib/toast.ts";
 import { ChooseRepository } from "./ChooseRepository.tsx";
 import { NewChat } from "./NewChat.tsx";
@@ -115,7 +116,7 @@ export function ChatScreen({ project, pane }: { project: string; pane?: ReactNod
             <button
               type="button"
               className="pcap glass"
-              onClick={() => navigate(`/p/${project}/coordinator`)}
+              onClick={() => openProjectSettings(project)}
               data-testid="project-name-capsule"
             >
               {p && <MochiAvatar id={p.id} avatar={p.avatar} size={27} />}
@@ -131,10 +132,10 @@ export function ChatScreen({ project, pane }: { project: string; pane?: ReactNod
           right={
             <>
               <Gb
-                icon="cpu"
-                label="Coordinator"
-                onClick={() => navigate(`/p/${project}/coordinator`)}
-                testId="open-coordinator"
+                icon="gear"
+                label="Project Settings"
+                onClick={() => openProjectSettings(project)}
+                testId="open-project-settings"
               />
               <ThreadsButton project={project} />
             </>

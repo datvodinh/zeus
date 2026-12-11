@@ -43,7 +43,7 @@ export function CoordinatorScreen({ project }: { project: string }) {
           sessionVisibility: p.sessionVisibility,
           icon: p.icon,
           color: p.color,
-          avatar: "",
+          avatar: p.avatar,
           ...change,
         })
       : Promise.resolve();
