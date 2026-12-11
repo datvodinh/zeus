@@ -70,6 +70,10 @@ One test run per item. Authoritative for test state. Designs and commands are in
       `csp_test.rs` (`cargo test -p desktop`, clippy clean): no `unsafe-eval`, `object-src 'none'`, scripts only
       from the shell, and a Server page with no inline handler or style attribute a hashed policy would block. S3
       recorded, half run.
-- [ ] T.25 Lane checks at the last commit: `mise run check`, `mise run //broker:check`, `//project:check`,
+- [x] T.25 Lane checks at the last commit: `mise run check`, `mise run //broker:check`, `//project:check`,
       `//shared:check`, `//worker/daemon:check`, `//worker/sandbox:test`, `//apps/pwa:check`, `mise run integration`,
-      `mise run docs`, `mise run structure`. Result:
+      `mise run docs`, `mise run structure`. Result: 2026-12-11: pass, each lane by name (`//broker`, `//project`,
+      `//shared`, `//worker/daemon`, `//worker/sandbox`, `//apps/pwa:check`; `cargo test -p desktop` and clippy),
+      `mise run integration`, `lint`, `docs`, `structure`. The e2e:go `desktops`, `threads`, `logins` and `inbox`
+      packages pass but for `TestLiveScreenOverLiveKit` (no `livekit-server` here) and `TestCodexSignInAndThread` and
+      `TestARetiredModelRunsOnTheDefault`, which fail the same way at 2c92d7c5, before P1.10.

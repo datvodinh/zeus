@@ -435,7 +435,9 @@ Another Broker:
 - On start the Server page asks `start`: a stored broker that answers opens at once; none, or one that does not
   answer, leaves Server with the address filled in and the reason. The window's Broker menu has Use Another Broker,
   which forgets `broker.json` and shows Server.
-- The web build is no longer bundled. The desktop's CSP belongs to security-hardening.
+- The web build is no longer bundled. The Server page runs under the shell's content security policy
+  (`tauri.conf.json`: scripts only from the shell, no `eval`, no plugins or frames of its own); the broker's pages
+  run under the headers their server sends.
 
 ## Apple apps
 

@@ -38,9 +38,14 @@ rules, then allows**. Defaults (`policy.ForModes`):
   `wrangler`, `fly` and the like); `ask_every` asks for every step except reads and connections.
   A connection is never a card in any mode: a host is reached, or refused by Settings > Network. The retired `ask_risky` reads as `auto`.
 - Paying and messaging people as you cannot be detected reliably, so the worker brief tells agents to ask first.
-- Designed, not built: a computer action that sends, buys or deletes (`cu_action:send`, `cu_action:buy`,
-  `cu_action:delete`) joins the short list. Today the daemon reports every computer action as plain `cu_action`,
-  which is allowed ([gaps.md](../../engineering/gaps.md#security)).
+- A computer action that sends, buys or deletes is on the short list (`cu_action:send`, `cu_action:buy`,
+  `cu_action:delete`). Every `computer_click` and `computer_key` states its intent (look, navigate, fill, send, buy
+  or delete; a call without one is refused before anything happens), and right before acting the daemon reads the
+  label under the click, or of the focused element for a key that commits (enter, space, ctrl+enter), from the
+  screen's accessibility names, else by OCR. The stricter of the intent and the label's words wins (buy over delete
+  over send). The card reads "Send on the desktop: click Send (intent fill)" with the intent, the label and the
+  agent's reason. Any other computer action is plain `cu_action`, allowed. Labels are matched in English only
+  ([gaps.md](../../engineering/gaps.md#security)).
 
 ```mermaid
 flowchart TD

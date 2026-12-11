@@ -78,7 +78,8 @@ and for OpenCode's other providers `OPENROUTER_API_KEY`, `GOOGLE_GENERATIVE_AI_A
 ([harnesses.md](harnesses.md#how-an-agent-signs-in-on-a-worker)). Scripts do not inherit them.
 
 State folder contents (all files 0600 in a 0700 folder): `machine.key` (Ed25519), `box.key` (X25519, the key sealed
-messages for this computer open with), the machine cert and the broker CA, the machine id and daemon URL, the pinned
+messages for this computer open with; on Windows both are `.dpapi` files only that user can open
+([identity.md](identity.md#machine-identity))), the machine cert and the broker CA, the machine id and daemon URL, the pinned
 release key, `homes/<harness>` (each harness's own config and the sign-ins made on this computer; `homes/codex-key`
 for Codex on `OPENAI_API_KEY`; Claude Code has none and uses the computer's own config folder),
 `work/<thread id>` (thread folders and worktrees), `records/` and `project/` on a computer that hosts a project

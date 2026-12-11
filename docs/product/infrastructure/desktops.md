@@ -14,7 +14,10 @@ A thread whose needs say `kind: computer` runs on a machine with role `computer`
    subscription) and defaults to `claude-opus-5-5`. Placement offers it only on a computer whose sign-in row for it
    says `yes`, and not while today's spend is over the cap ([harnesses.md](harnesses.md#sign-ins-and-limits)).
 
-Either way, each computer action is checked by policy first (`cu_action`), the daemon waits while you are driving,
+Either way, each computer action is checked by policy first, for every harness: a click or key states its intent, the
+daemon waits while you are driving, reads the label under it from the desktop (the sidecar's `label_at` and
+`focused_label`: AT-SPI names, else OCR with the computer's `tesseract`), and asks as `cu_action:send`, `buy` or
+`delete` when the intent or the label says so, else as `cu_action` ([approvals.md](../agents/approvals.md#approvals-and-policy)). Then it
 acts, waits 300 ms, takes a screenshot (JPEG, max width 1280) and records a `cu_step` event for the filmstrip and a
 `step` with the agent's reason and that screenshot for the thread's steps list ([threads.md](../agents/threads.md#steps)).
 

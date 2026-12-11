@@ -71,15 +71,33 @@ Pull requests: one per task group below, each on `main`.
 - [x] P1.11 `tauri.conf.json` CSP. Tests: T.24. 2026-12-11: section 9's policy; the test is Rust
       (`src-tauri/src/csp_test.rs`), not `desktop.test.ts`, since the shell has no TypeScript test set-up (README,
       Changed in the build).
-- [ ] P1.12 Docs: `infrastructure/security.md`, `identity.md`, `secrets.md`, `storage.md`, `run-a-broker.md`,
+- [x] P1.12 Docs: `infrastructure/security.md`, `identity.md`, `secrets.md`, `storage.md`, `run-a-broker.md`,
       `desktops.md`, `agents/approvals.md`, the interaction contract's change log; `gaps.md` rows closed (first
       download, pairing fingerprint, step-up to approve, keys outside the broker, sign-in audit, desktop CSP, task
       tokens, computer action classes; the keystore row narrowed to Linux) and opened (web CSP, a hosting daemon's
-      `blob.key`). Tests: T.25.
+      `blob.key`). Tests: T.25.. 2026-12-11: `identity.md`,
+      `workers.md`, `security.md`, `desktops.md`, `agents/approvals.md`, `apps.md` and the contract's v1.66 line for
+      P1.9 to P1.11 (the earlier tasks updated their own pages, `secrets.md`, `storage.md` and `run-a-broker.md`
+      with P1.8). In `gaps.md` the keystore row is narrowed to macOS and Linux, the computer action row to the
+      labels, the desktop CSP row is replaced by the web app's, and a hosting daemon's `blob.key` is a row; the
+      first download, fingerprint, step-up, sign-in audit and task token rows went with their tasks. Keys outside
+      the broker stays, narrowed by P1.8 to the unseal key file.
 
 ## Finish
 
-- [ ] F.1 Current-state pages updated: the pages in P1.12.
-- [ ] F.2 What is left open is named, and in `gaps.md` where it is a gap: the relay (D2, team-workspaces), the web
-      CSP, Linux machine keys, non-English labels.
+- [x] F.1 Current-state pages updated: the pages in P1.12. 2026-12-11, with P1.12.
+- [x] F.2 What is left open is named, and in `gaps.md` where it is a gap: the relay (D2, team-workspaces), the web
+      CSP, Linux machine keys, non-English labels. 2026-12-11, each with what unblocks it:
+      - The relay's sealing (H9): decided with [team-workspaces](../team-workspaces/README.md) (D2); `gaps.md`,
+        "Everything through the relay, sealed".
+      - The web app's CSP in `deploy/web/nginx.conf` (H14): a later change; `gaps.md`, "Web app CSP". The desktop
+        shell's policy in WebView2 and WebKitGTK waits for a Windows 11 and an Ubuntu 24.04 desktop (S.3).
+      - Machine keys on macOS: the Keychain backend waits for a Developer ID in a signing machine's environment and
+        the rest of S1 (S.1); on Linux, a TPM or `systemd-creds` backend, not planned. `gaps.md`, "Machine key in
+        the OS keystore on macOS and Linux".
+      - A hosting daemon's `blob.key` stays a file; `gaps.md`, "A hosting computer's blob key".
+      - Computer action labels in other languages, icons without text, Chromium without accessibility, computers
+        without Tesseract, and the computer-use agent's missing intent; `gaps.md`, "Computer action labels".
+      - The unseal key of OpenBao beside its data, from P1.8; `gaps.md`, "Keys outside the broker".
+      - Tests T.17 and T.18 run on a Windows runner, which this build had not.
 - [ ] F.3 Moved to `finished/`, row added.

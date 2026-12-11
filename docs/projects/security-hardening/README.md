@@ -1,11 +1,11 @@
 # Security hardening
 
-> Status, 2026-12-11: In execution. P1.1 to P1.9 built: fingerprints on the wire and the pair card, step-up to
-> approve a computer and to open an editor on the broker, the web and the Apple apps, the checked daemon download,
-> the sign-in audit, the broker's keys in OpenBao, and the machine key in DPAPI on Windows (macOS keeps the file:
-> S1 half run), and computer actions that send, buy or delete ask for every harness (S2 ran). P1.11, P1.12 and
-> spike S3 to do. Spec and plan approved by the owner (G.1 to G.3); no
-> prototype needed.
+> Status, 2026-12-11: Built (not released). P1.1 to P1.12 built: fingerprints on the wire and the pair card,
+> step-up to approve a computer and to open an editor on the broker, the web and the Apple apps, the checked daemon
+> download, the sign-in audit, the broker's keys in OpenBao, the machine key in DPAPI on Windows (macOS keeps the
+> file: S1 half run), computer actions that send, buy or delete ask for every harness (S2 ran), and a CSP for the
+> desktop shell's own page (S3 half run). Left open: coding checklist, F.2. Spec and plan approved by the owner
+> (G.1 to G.3); no prototype needed.
 > Scope: broker, project side, daemon, sandbox sidecar, install scripts, web app, Apple apps, Tauri shell; contract
 > change (`Machine.fingerprint`, `Approval.fingerprint`, `RunAssigned.task_token` reserved, computer tools' `intent`,
 > `cu_action:send|buy|delete`, step-up refusals); no database migration; a one-way move of key files into OpenBao when

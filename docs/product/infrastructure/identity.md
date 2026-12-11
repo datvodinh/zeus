@@ -110,7 +110,8 @@ sequenceDiagram
 - A setup code is 8 characters from an alphabet without look-alikes, stored hashed (SHA-256), one use, 10 minutes.
   The `#fingerprint` part pins the CA (first 16 base32 characters of SHA-256 over its certificate), so a daemon
   pairing over an untrusted network cannot be pointed at another server.
-- The machine key is Ed25519, created on first run and kept in `<state>/machine.key` (0600, directory 0700). The
+- The machine key is Ed25519, created on first run. On Windows it is kept in DPAPI (`machine.key.dpapi`, opened only
+  by the same user); on macOS and Linux in `<state>/machine.key` (0600, directory 0700). The
   client certificate carries the same key, so the socket is mutual TLS **and** each connect proves the key again by
   signing a fresh nonce.
 - Behind a tunnel or proxy that ends TLS, a machine runs that same mutual TLS inside a WebSocket on the public
@@ -141,7 +142,13 @@ sequenceDiagram
   sig}`). It is what a backup's data key is sealed for in a restore ([hosts.md](hosts.md#a-project-on-its-computer)). Whoever seals
   for a `BoxKey` checks against the broker's CA that the certificate is in date, names that machine, and that its key
   signed the box key.
-- Not built yet: the OS keystore backends (macOS Keychain, Windows DPAPI). The key file is used on every OS today.
+- The keys are made once. A daemon that finds a key file it cannot read, or a keystore that is locked, stops with
+  the reason; it never makes a new key over one, since a new key is a new computer to the broker. On Windows an
+  updated daemon moves the key files into DPAPI and reads them back; it deletes the files only once its version is
+  marked healthy, so a rollback still finds them. A file and a keystore entry that differ are both refused
+  (`worker/daemon/utils/keystore`).
+- Not built yet: the macOS Keychain (it needs Developer ID-signed daemons that keep their item across a
+  self-update), and nothing better than the file on Linux ([gaps.md](../../engineering/gaps.md#security)).
 
 ## Coordinator identity
 
