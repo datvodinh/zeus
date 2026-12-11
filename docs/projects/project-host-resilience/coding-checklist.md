@@ -103,12 +103,23 @@ Pull request:
 
 Pull request:
 
-- [ ] P6.1 Standby and backup passes: orphan copies dropped, orphan backups deleted after 7 days. Tests: T6.1,
-      T6.2.
-- [ ] P6.2 Fleet: removing a computer hands each project to a standby with a copy at once, leaves one with a backup
-      away, clears its asides. Tests: T6.3, T6.4.
-- [ ] P6.3 A project with no copy and no backup stays listed away, read only, until archived (D5). Tests: T6.5.
-- [ ] P6.4 Docs: `hosts.md`, `workers.md`, `gaps.md`.
+- [x] P6.1 Standby and backup passes: orphan copies dropped, orphan backups deleted after 7 days. Tests: T6.1,
+      T6.2. 2026-12-11: `standby.dropGone` over `homes.Known` (no `project_homes` row and not in the broker's
+      records), `backup/gone.go` with since when in the `backup.gone` setting, not a column (README, Changed in the
+      build). Property tests `TestARemovedComputersProjectIsNeverLeftWithNothing` and
+      `TestCleanupNeverDeletesTheBackupOfAProjectThatIsThere`.
+- [x] P6.2 Fleet: removing a computer hands each project to a standby with a copy at once, leaves one with a backup
+      away, clears its asides. Tests: T6.3, T6.4. 2026-12-11: `MachinesHost.ComputerRemoved` runs the standby pass at once
+      (`standby/removed.go`); a project its standby already runs stays there (`side.call` `standby.stays`, daemon);
+      asides and deletes of removed computers cleared every pass (`homes.ForgetRemoved`); `Hosts.tla` `AtOnce`.
+- [x] P6.3 A project with no copy and no backup stays listed away, read only, until archived (D5). Tests: T6.5.
+      2026-12-11: `Project.lost_with` (contract v1.75) written by the broker into the row it keeps; Archive answered
+      by the broker (`gateway/lost.go`); web (`features/chat/Lost.tsx`, the status line, the Coordinator page) and
+      Apple (`LostSheet.swift`, `ChatStatusLine`, `CoordinatorPage`) in the prototype's words. Apple code checked
+      with swift format and a swiftc type-check; its UI test `LostProjectTests` is written and not run (no Xcode on
+      this machine).
+- [x] P6.4 Docs: `hosts.md`, `workers.md`, `gaps.md`. 2026-12-11: `hosts.md`, A removed computer's projects; also
+      the interaction contract (section 20, v1.75), `apps.md`, `property-tests.md` and `formal/README.md`.
 
 ## P7: workspace removal
 

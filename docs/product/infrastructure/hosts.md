@@ -165,8 +165,9 @@ sequenceDiagram
 ```
 
 A copy is the whole project each time, so a project is not copied again sooner than ten times as long as its last
-copy took. A computer that is no longer a project's standby drops its copy on the next pass (`copy.drop`). The broker
-stores none of it.
+copy took. A computer that is no longer a project's standby drops its copy on the next pass (`copy.drop`), and so
+does one whose project is gone: deleted, or in no place (in no `project_homes` row and not in the broker's own
+records; when those cannot be read, only deleted ones go). The broker stores none of it.
 
 ### The standby takes over
 
@@ -318,7 +319,11 @@ The broker puts the pieces into its blob store as `backup-<project>` (on disk, o
 replaces the one before only once the last piece has come and keeps at most `-backup-max` (4 GiB); it notes the
 mark, size and time in `project_backups`.
 A project that keeps changing is backed up at most every `-backup-every` (10 min). Replacing the key makes every
-backup again; turning backups off (an empty key) deletes them all. `backup.list` says what the broker has and
+backup again; turning backups off (an empty key) deletes them all. The same pass deletes the backup of a project
+that is gone: a deleted one's at once, and one in no place once it has been so for 7 days, which covers a project
+caught between two places by a restore or a move and is the only safety, since a deleted backup is never recovered.
+Since when each was in no place is kept in the broker's settings (`backup.gone`), so a restart does not start the
+wait again. `backup.list` says what the broker has and
 `GET /v1/backups/{project}` gives the sealed bytes to a signed-in app.
 
 A backup is restored when the project's computer is away or gone, onto another of your computers
@@ -360,6 +365,40 @@ While a restore runs the broker marks the project's row `restoring` with the com
 mark ends with the call; a restore that failed leaves the row away. The take carries the time the broker took the
 backup (`CopyTake.made_ms`), and the computer that restored writes "Restored from the backup of 03:40" into the
 project's chat in your time zone (`worker/daemon/host/restoredline.go`). That time is the broker's word.
+
+### A removed computer's projects
+
+Removing a computer (`machine.decide` `revoke`) closes its socket at once, since it may be lost or stolen, moves its
+runs, and then has the standby pass hand on each project whose records it held at once, not at its next tick
+(`broker/internal/worker/standby/removed.go`). A removed computer never connects again, so nothing waits for it:
+
+```mermaid
+flowchart TD
+    removed["Its computer was removed"] --> copy{"A standby keeps a copy<br/>it can open?"}
+    copy -- yes --> take["The standby takes it over at once<br/>and keeps it (standby_for empty)"]
+    copy -- "the standby is away" --> backed1{"A backup?"}
+    backed1 -- yes --> restore
+    backed1 -- no --> wait["Listed away until the standby is back"]
+    copy -- no --> backed2{"A backup?"}
+    backed2 -- yes --> restore["Listed away: the Coordinator page<br/>offers Restore To"]
+    backed2 -- no --> lost["Lost with it: listed away, read only,<br/>until you archive it"]
+```
+
+1. **A standby with a copy** runs the project at once, without `-standby-after`, and keeps it: the take names no
+   computer to go back to (`CopyTake.lost`, no `made_ms`), as a restore does. A copy on a newer schema than the
+   standby's records waits for it to update, as a takeover does, and a standby that was away takes it over once it
+   is back with its copy. A project its standby already ran for the removed
+   computer stays there too: the standby is told to stop waiting for it (`side.call` `standby.stays`).
+2. **A backup** leaves the project away; the Coordinator page offers Restore To, as for any computer that is gone.
+3. **Neither** (D5 of [project-host-resilience](../../projects/project-host-resilience/README.md)): the broker writes
+   the removed computer's name into the row it keeps (`Project.lost_with`) and tells the apps. The project stays
+   listed away with what the broker still knows of it, and nothing restarts it; its chat is read only, with the
+   reason and Archive in place of the composer, and the Coordinator page names the computer as Removed with no Move
+   To or Restore To. Archive (`project.flags`) is answered by the broker on that row (`gateway/lost.go`); an
+   archived one can be deleted as any other. Starting again from the repository is a later project.
+
+The asides and deletes written down for a removed computer are cleared (`homes.ForgetRemoved`), on removal and on
+every pass after it, since it would read them only at its next hello. Its own records and copies stay on it.
 
 ### Deleting a project
 

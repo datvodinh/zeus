@@ -128,11 +128,33 @@ One test run per item. Authoritative for test state. The behaviors and commands 
 
 ## P6
 
-- [ ] T6.1 integration: a copy of a gone project is dropped. `TestACopyOfAGoneProjectIsDropped`. Result:
-- [ ] T6.2 integration: a backup of a gone project is deleted. `TestABackupOfAGoneProjectIsDeleted`. Result:
-- [ ] T6.3 e2e:go: removing a computer hands its project to the standby. `TestRemovingAComputerHandsItsProjectToTheStandby`. Result:
-- [ ] T6.4 e2e:go: a removed computer's project is restored. `TestARemovedComputersProjectIsRestored`. Result:
-- [ ] T6.5 e2e:go: a project lost with its computer (D5). `TestAProjectLostWithItsComputer`. Result:
+- [x] T6.1 integration: a copy of a gone project is dropped. `TestACopyOfAGoneProjectIsDropped`. Result: 2026-12-11,
+      passes (`mise run //broker:integration`), in `standby/orphan_integration_test.go`: only the copy of the project
+      in no place goes; those of a held, a broker-held and a lost project stay. With `removed_integration_test.go`
+      (taken over at once, left for a restore, lost, a project on its standby stays) and the property test
+      `TestARemovedComputersProjectIsNeverLeftWithNothing`.
+- [x] T6.2 integration: a backup of a gone project is deleted. `TestABackupOfAGoneProjectIsDeleted`. Result:
+      2026-12-11, passes, in `backup/orphan_integration_test.go`: gone 8 days goes with its row and blob, gone 6 days,
+      held, broker-held and seen gone for the first time stay; since when is read again by a new service. Property
+      test `TestCleanupNeverDeletesTheBackupOfAProjectThatIsThere`.
+- [x] T6.3 e2e:go: removing a computer hands its project to the standby. `TestRemovingAComputerHandsItsProjectToTheStandby`. Result:
+      2026-12-11, passes (15 s, `go test ./chat` in `mise env`): with `-standby-after=10m` the standby runs the
+      project within seconds and keeps it; no aside is left. With `TestRemovingTheComputerAStandbyRunsForKeepsItThere`
+      (7 s): a project already on its standby stops waiting for the removed computer.
+- [x] T6.4 e2e:go: a removed computer's project is restored. `TestARemovedComputersProjectIsRestored`. Result:
+      2026-12-11, passes (8 s): away and not lost after the removal, restored onto linux-1, no aside left.
+- [x] T6.5 e2e:go: a project lost with its computer (D5). `TestAProjectLostWithItsComputer`. Result: 2026-12-11,
+      passes (5 s): `lost_with` names the computer, a message is refused, nothing restarts it, Archive moves it to the
+      archived list. The web's `machines/lost.spec.ts` (e2e:web, `CI=1`, after the wasm core and the client build)
+      passes with `coordinator.spec.ts`. Apple: `LostProjectTests` in `e2e/apple` is written and not run (no Xcode on
+      this machine).
+- [ ] T6.6 e2e:apple: a lost project on iPhone. `LostProjectTests`. Result: parked, no Xcode on this machine.
+- [x] T6.7 `mise run //broker:check`, `mise run integration`. Result: 2026-12-11, pass, with `//shared:check`,
+      `//worker/daemon:check` (`host.TestAProjectStaysOnItsStandbyWhenItsComputerIsRemoved`, Postgres),
+      `//apps/shared:check`, `//apps/pwa:check`, `gen:verify`, `//apps/apple:gen:verify`, TLC on
+      `Hosts.tla` (both configs; `AtOnce = FALSE` fails `RemovedAtOnce`), `lint`, `docs` and `structure`. The whole of
+      `e2e/go/chat` and `e2e/go/projects` passes (5 min). `docs:diagrams` names two blocks in `identity.md`, not this
+      change's.
 
 ## P7
 

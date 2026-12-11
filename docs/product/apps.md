@@ -619,7 +619,11 @@ repository secrets). A build for one Mac from a checkout is `apps/apple/mac-inst
   While the project is restored from its backup (`coordinator_state` `restoring`, `restoring_on`) both read
   "Restoring on mac-studio" and the message shows "Sends after the restore". While it is carried to the computer
   chosen for it (`coordinator_state` `moving`) both read "Moving to mac-studio", the chat with its counts beside it,
-  and Move To is off.
+  and Move To is off. A project lost with its removed computer (`lost_with`) is read only: the chat's status line
+  reads "Its computer was removed" and the composer gives way to "linux-02 was removed and kept no copy of
+  Storefront. What is here is all that is left; nothing can run in it." with Archive Storefront
+  (`features/chat/Lost.tsx`, `Features/Chat/LostSheet.swift`); the Coordinator page names linux-02 as Removed, with
+  no Move To or Restore To.
   Add a Machine and the computer's page have a "Runs Threads" switch; off dims Agents and approves
   the computer in the `coordinator` role. Such a computer's tile shows the busts of the projects it hosts (at most
   four, then three and "+N"; the web shows the count) and "3 projects" under its name.

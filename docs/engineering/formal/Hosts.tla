@@ -16,12 +16,16 @@
    keeps those rows in A's aside file; the broker carries a report of them to the computer that holds the project,
    which makes it a thread, and only then has A delete the file. The answer to the commit may be lost, and the
    broker sends the report again. Once = TRUE is the code: the receiver drops a report of a take it has (the take's
-   reported_thread). An old daemon (aNew = FALSE) gets no report frame until it updates. *)
+   reported_thread). An old daemon (aNew = FALSE) gets no report frame until it updates.
+
+   A removed (P6): A is removed and never connects again. AtOnce = TRUE is the code (standby/removed.go): the
+   standby takes the project over at once, without the wait, and the asides written down for A are cleared
+   (homes.ForgetRemoved). AtOnce = FALSE is the code before P6, which waited for After as for any computer away. *)
 EXTENDS Naturals
 
 CONSTANTS After,        \* -standby-after, in ticks
           Settle,       \* how long after a start nothing is taken over
-          MaxTime, MaxRestarts, Fixed, Once
+          MaxTime, MaxRestarts, Fixed, Once, AtOnce
 
 VARIABLES now, up, started, before, aliveAt, lastSeen,
           aOn, aConn, owner, aside, aRows, routedTo,
@@ -33,24 +37,29 @@ VARIABLES now, up, started, before, aliveAt, lastSeen,
           aNew,           \* A's daemon knows the late.* frames
           made,           \* threads made of the current take's late records
           reported,       \* the holder's take says its report arrived
-          lost            \* ghost: the aside file went with late work in no thread
+          lost,           \* ghost: the aside file went with late work in no thread
+          removed,        \* A was removed
+          removedUp       \* ghost: ticks a broker ran while A was removed and still held the project
 
 late == <<lateWork, asideFile, aNew, made, reported, lost>>
+rm == <<removed, removedUp>>
 vars == <<now, up, started, before, aliveAt, lastSeen, aOn, aConn, owner, aside, aRows, routedTo, timing, timer,
-          awayUp, restarts, late>>
+          awayUp, restarts, late, rm>>
 
 (* away.go awayFor: time away counts only while a broker ran. *)
 Away == IF lastSeen >= started THEN now - lastSeen
         ELSE (IF before > lastSeen THEN before - lastSeen ELSE 0) + (now - started)
 
 Due == /\ up /\ owner = "A" /\ ~aConn
-       /\ IF Fixed THEN (lastSeen >= started \/ now - started >= Settle) /\ Away >= After
-                   ELSE timing /\ now - timer >= After
+       /\ \/ AtOnce /\ removed
+          \/ IF Fixed THEN (lastSeen >= started \/ now - started >= Settle) /\ Away >= After
+                      ELSE timing /\ now - timer >= After
 
 Init == /\ now = 0 /\ up = TRUE /\ started = 0 /\ before = 0 /\ aliveAt = 0 /\ lastSeen = 0
         /\ aOn = TRUE /\ aConn = TRUE /\ owner = "A" /\ aside = FALSE /\ aRows = "live" /\ routedTo = "none"
         /\ timing = FALSE /\ timer = 0 /\ awayUp = 0 /\ restarts = 0
         /\ lateWork = FALSE /\ asideFile = "none" /\ aNew \in BOOLEAN /\ made = 0 /\ reported = FALSE /\ lost = FALSE
+        /\ removed = FALSE /\ removedUp = 0
 
 Tick == /\ now < MaxTime /\ ~Due
         /\ now' = now + 1
@@ -59,31 +68,32 @@ Tick == /\ now < MaxTime /\ ~Due
         /\ awayUp' = IF aConn THEN 0 ELSE IF up /\ owner = "A" THEN awayUp + 1 ELSE awayUp
         /\ timing' = (up /\ ~aConn)
         /\ timer' = IF up /\ ~aConn /\ ~timing THEN now + 1 ELSE timer
-        /\ UNCHANGED <<up, started, before, aOn, aConn, owner, aside, aRows, routedTo, restarts, late>>
+        /\ removedUp' = IF up /\ removed /\ owner = "A" THEN removedUp + 1 ELSE removedUp
+        /\ UNCHANGED <<up, started, before, aOn, aConn, owner, aside, aRows, routedTo, restarts, late, removed>>
 
 (* A's computer goes off, or comes back on (it connects in Connect). *)
 AOff == /\ aOn /\ aOn' = FALSE /\ aConn' = FALSE
         /\ routedTo' = IF routedTo = "A" THEN "none" ELSE routedTo
-        /\ UNCHANGED <<now, up, started, before, aliveAt, lastSeen, owner, aside, aRows, timing, timer, awayUp, restarts, late>>
-AOn == /\ ~aOn /\ aOn' = TRUE /\ UNCHANGED <<now, up, started, before, aliveAt, lastSeen, aConn, owner, aside, aRows, routedTo, timing, timer, awayUp, restarts, late>>
+        /\ UNCHANGED <<now, up, started, before, aliveAt, lastSeen, owner, aside, aRows, timing, timer, awayUp, restarts, late, rm>>
+AOn == /\ ~aOn /\ aOn' = TRUE /\ UNCHANGED <<now, up, started, before, aliveAt, lastSeen, aConn, owner, aside, aRows, routedTo, timing, timer, awayUp, restarts, late, rm>>
 
-Connect == /\ up /\ aOn /\ ~aConn
+Connect == /\ up /\ aOn /\ ~aConn /\ ~removed
            /\ aConn' = TRUE /\ lastSeen' = now /\ awayUp' = 0 /\ timing' = FALSE
-           /\ UNCHANGED <<now, up, started, before, aliveAt, aOn, owner, aside, aRows, routedTo, timer, restarts, late>>
+           /\ UNCHANGED <<now, up, started, before, aliveAt, aOn, owner, aside, aRows, routedTo, timer, restarts, late, rm>>
 
 (* mirror.go Sync: a computer told to set a project aside does so before its first mirror. *)
 SetAside == /\ aConn /\ aside /\ aRows' = "none" /\ aside' = FALSE /\ asideFile' = "kept"
             /\ UNCHANGED <<now, up, started, before, aliveAt, lastSeen, aOn, aConn, owner, routedTo, timing, timer, awayUp, restarts>>
-            /\ UNCHANGED <<lateWork, aNew, made, reported, lost>>
+            /\ UNCHANGED <<lateWork, aNew, made, reported, lost, removed, removedUp>>
 
 (* The broker stops (or dies): every socket ends and its memory goes. *)
 Stop == /\ up /\ restarts < MaxRestarts
         /\ up' = FALSE /\ aConn' = FALSE /\ timing' = FALSE /\ routedTo' = "none" /\ restarts' = restarts + 1
-        /\ UNCHANGED <<now, started, before, aliveAt, lastSeen, aOn, owner, aside, aRows, timer, awayUp, late>>
+        /\ UNCHANGED <<now, started, before, aliveAt, lastSeen, aOn, owner, aside, aRows, timer, awayUp, late, rm>>
 
 (* clock.Start reads the last tick before it and writes its own. *)
 Start == /\ ~up /\ up' = TRUE /\ started' = now /\ before' = aliveAt /\ aliveAt' = now
-         /\ UNCHANGED <<now, lastSeen, aOn, aConn, owner, aside, aRows, routedTo, timing, timer, awayUp, restarts, late>>
+         /\ UNCHANGED <<now, lastSeen, aOn, aConn, owner, aside, aRows, routedTo, timing, timer, awayUp, restarts, late, rm>>
 
 (* takeover.go TakeOver: the aside is written down first, then the standby runs the project. *)
 TakeOver == /\ Due
@@ -91,18 +101,18 @@ TakeOver == /\ Due
             /\ routedTo' = "none"
             /\ lateWork' \in BOOLEAN /\ made' = 0 /\ reported' = FALSE
             /\ UNCHANGED <<now, up, started, before, aliveAt, lastSeen, aOn, aConn, timing, timer, awayUp, restarts>>
-            /\ UNCHANGED <<asideFile, aNew, lost>>
+            /\ UNCHANGED <<asideFile, aNew, lost, removed, removedUp>>
 
 (* copy.return: the standby gives the project back once A set its old rows aside. *)
 GiveBack == /\ up /\ owner = "S" /\ aConn /\ ~aside
             /\ owner' = "A" /\ aRows' = "live" /\ routedTo' = "none"
-            /\ UNCHANGED <<now, up, started, before, aliveAt, lastSeen, aOn, aConn, aside, timing, timer, awayUp, restarts, late>>
+            /\ UNCHANGED <<now, up, started, before, aliveAt, lastSeen, aOn, aConn, aside, timing, timer, awayUp, restarts, late, rm>>
 
 (* A request about the project goes to the computer that holds it; to A only once it took its mirror. *)
 Route == /\ up /\ routedTo # owner
          /\ owner = "A" => aConn /\ ~aside
          /\ routedTo' = owner
-         /\ UNCHANGED <<now, up, started, before, aliveAt, lastSeen, aOn, aConn, owner, aside, aRows, timing, timer, awayUp, restarts, late>>
+         /\ UNCHANGED <<now, up, started, before, aliveAt, lastSeen, aOn, aConn, owner, aside, aRows, timing, timer, awayUp, restarts, late, rm>>
 
 (* worker/late Pass: the broker asks A for the report of its aside file and carries it to the holder, which makes
    it a thread unless its take says it has one (Once); A deletes the file only when the commit was answered. With
@@ -114,14 +124,24 @@ Report == /\ up /\ aConn /\ aNew /\ asideFile = "kept"
                /\ asideFile' = IF answered \/ ~lateWork THEN "none" ELSE "kept"
                /\ lost' = (lost \/ (asideFile' = "none" /\ lateWork /\ made' = 0))
           /\ UNCHANGED <<now, up, started, before, aliveAt, lastSeen, aOn, aConn, owner, aside, aRows, routedTo, timing, timer, awayUp, restarts>>
-          /\ UNCHANGED <<lateWork, aNew>>
+          /\ UNCHANGED <<lateWork, aNew, removed, removedUp>>
 
 (* A's daemon updates itself to one that knows the late.* frames. *)
 Update == /\ ~aNew /\ aNew' = TRUE
           /\ UNCHANGED <<now, up, started, before, aliveAt, lastSeen, aOn, aConn, owner, aside, aRows, routedTo, timing, timer, awayUp, restarts>>
-          /\ UNCHANGED <<lateWork, asideFile, made, reported, lost>>
+          /\ UNCHANGED <<lateWork, asideFile, made, reported, lost, removed, removedUp>>
+
+(* Machines.Decide revoke: A's socket is closed at once and it never connects again. *)
+Remove == /\ up /\ ~removed /\ removed' = TRUE /\ aConn' = FALSE
+          /\ routedTo' = IF routedTo = "A" THEN "none" ELSE routedTo
+          /\ UNCHANGED <<now, up, started, before, aliveAt, lastSeen, aOn, owner, aside, aRows, timing, timer, awayUp, restarts, late, removedUp>>
+
+(* homes.ForgetRemoved: the aside written down for a removed computer is cleared; it would read it only at a hello. *)
+Forget == /\ up /\ removed /\ aside /\ aside' = FALSE
+          /\ UNCHANGED <<now, up, started, before, aliveAt, lastSeen, aOn, aConn, owner, aRows, routedTo, timing, timer, awayUp, restarts, late, rm>>
 
 Next == Tick \/ AOff \/ AOn \/ Connect \/ SetAside \/ Stop \/ Start \/ TakeOver \/ GiveBack \/ Route \/ Report \/ Update
+        \/ Remove \/ Forget
 
 Spec == Init /\ [][Next]_vars
 
@@ -142,4 +162,8 @@ BoundedWait == (owner = "A" /\ ~aConn) => awayUp <= After + 1 + restarts * Settl
 \* never goes while late work in it became no thread (LateKept).
 LateOnce == made <= 1
 LateKept == ~lost
+
+\* A removed computer's project is taken over before any time passes, and A is never routed anything again.
+RemovedAtOnce == removedUp = 0
+RemovedNeverRouted == removed => routedTo # "A"
 =============================================================================

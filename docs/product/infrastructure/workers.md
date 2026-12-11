@@ -198,6 +198,9 @@ flowchart LR
   password (`scram-sha-256`).
 - **Life.** It stops with the daemon. A daemon that died leaves it running; the next one stops that server and
   starts its own. Postgres does not run as root, so a daemon that runs as root needs `-records-url`.
+- **When the computer is removed.** Its records stay on it, and the broker hands on each project they held: to a
+  standby with a copy, to a restore from the backup, or listed as lost with it until you archive it
+  ([hosts.md](hosts.md#a-removed-computers-projects)).
 - **What it says.** `HostInfo.records` through the relay: `state` (`starting`, `ready`, `failed`), `engine`
   ("PostgreSQL 17.12"), `managed`, `error`, `since_ms` (when this computer first made the database) and `schema`
   (the newest migration applied). A failure is tried again after a minute.

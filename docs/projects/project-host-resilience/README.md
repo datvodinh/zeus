@@ -2,10 +2,11 @@
 
 > Status, 2026-12-11: In execution. Spec, prototypes and plan approved by the owner (G.1 to G.3); P1 (schema
 > versions), P2 (restart-safe broker state), P3 (held and peer messages in the records), P4 (`moving`,
-> `coord_hello`), P5 (the late records) and P7 (workspace removal) built; the checklists hold each phase's state.
+> `coord_hello`), P5 (the late records), P6 (cleanup and removed computers) and P7 (workspace removal) built; the
+> checklists hold each phase's state.
 > Scope: broker (gateway, homes, standby, backup, workspaces), daemon (host, records), project side, shared
-> (`db`, `tunnel`), web and Apple apps (one status line); contract change: `coord_hello` removed and its field
-> reserved, `coordinator_state: moving` sent; migrations: new tables in the broker and the records, then the
+> (`db`, `tunnel`), web and Apple apps (one status line, a project lost with its computer); contract changes:
+> `coord_hello` removed and its field reserved, `coordinator_state: moving` sent (v1.73), `Project.lost_with` (v1.75); migrations: new tables in the broker and the records, then the
 > migrations split in two and the broker's project tables dropped (last phase).
 > Plan: [plan.md](plan.md). State: [coding](coding-checklist.md), [tests](test-checklist.md),
 > [deployment](deployment-checklist.md).
@@ -225,6 +226,16 @@ Changed in the build (2026-12-11, P5):
   [git-source-of-truth](../git-source-of-truth/README.md) phase 9 leaves only the live streams in the records, which
   shrinks every copy. Confidence 70%; revisited if a copy of a real project passes one minute.
 
+Changed in the build (2026-12-11, P6):
+
+- A copy is dropped when its project is in no `project_homes` row and not in the broker's own records either
+  (`homes.Known`); when those cannot be read only a deleted project's copy goes (`standby.dropCopy`).
+- Since when a backup's project was in no place is kept in the broker's settings (`backup.gone`, by project), not
+  in a column: a migration would change every computer's records schema for a broker table, as P7 found. A deleted
+  project's backup goes at once (`delete` already removes it; this covers one that failed).
+- T6.1 and T6.2 are in new files (`standby/orphan_integration_test.go`, `backup/orphan_integration_test.go`), since
+  both named files are near 500 lines.
+
 ### A removed computer's projects (H7)
 
 Removing a computer stays immediate: its socket is closed at once, because a removal may be for a lost or stolen
@@ -239,6 +250,32 @@ computer. Then, for each project in `project_homes` on it:
    project, once `.zeus/` holds the durable state.
 
 The aside written down for a removed computer is cleared, since it never says hello again.
+
+Changed in the build (2026-12-11, P6):
+
+- **The wire.** The apps need the removed computer's name, which no longer appears in the fleet, so the row says it:
+  `Project.lost_with` (33), contract v1.75. The broker writes it into the row it keeps (`homes.Lost`, stored in
+  `project_homes.project`), since that computer never sends one again; `coordinator_state` stays `away`.
+- **Archive.** `project.flags` on such a project is answered by the broker on that row (`gateway/lost.go`,
+  `homes.FlagLost`) and audited; the project's computer cannot answer. An archived one is deleted as any other.
+- **Where.** `Machines.Decide` calls a new `MachinesHost.ComputerRemoved`, which runs the standby pass at once in the
+  background (`standby.ComputerRemoved`); the pass also hands on a removed computer's projects every time
+  (`standby/removed.go`, `removedNext`), so a standby that was away takes over when it is back. A project is listed
+  lost only when its standby is here and keeps no copy (or there is none) and there is no backup; with its standby
+  away it waits, as away.
+- **A project already on its standby** for the removed computer stays there: the broker asks the standby to stop
+  waiting (`side.call` `standby.stays`, a new op in the daemon, `host.standbyStays`). An older daemon refuses it,
+  and the project reads "until linux-01 is back" until that daemon updates.
+- **The take** is the restore's (`CopyTake.lost`, no `made_ms`); the daemon's reason for moving the lost computer's
+  runs says the computer was removed when `made_ms` is 0.
+- **Cleared.** The asides and the deletes (`project_drops`) written down for any removed computer are deleted on
+  removal and on every pass (`homes.ForgetRemoved`), since a takeover or a restore writes an aside for it after.
+- `Hosts.tla` has `Remove`, `Forget`, the invariants `RemovedAtOnce` and `RemovedNeverRouted`, and a third switch,
+  `AtOnce`.
+- Tests beyond the plan: `TestRemovingTheComputerAStandbyRunsForKeepsItThere` (e2e), the web's
+  `machines/lost.spec.ts`, and `LostProjectTests` in `e2e/apple` (written, not run: no Xcode on this machine).
+- Not done: a project whose standby is the removed computer keeps it as its standby (the gap's row "clearing a
+  standby whose computer is removed" stays).
 
 ### Workspace removal (H10)
 
