@@ -158,7 +158,7 @@ func (b *Broker) PairPending(o MachineOpts, code string) *Machine {
 	return m
 }
 
-// ApprovePairing allows the pending "pair" Inbox item for a machine name.
+// ApprovePairing allows the pending "pair" Inbox item for a machine name, stepping up first as the apps do.
 func (b *Broker) ApprovePairing(app *App, name string) {
 	b.t.Helper()
 	var id string
@@ -171,6 +171,7 @@ func (b *Broker) ApprovePairing(app *App, name string) {
 		}
 		return false
 	})
+	app.StepUp()
 	app.Do(&pb.Request_ApprovalResolve{ApprovalResolve: &pb.ApprovalResolve{Id: id, Decision: "allow", Scope: "once"}})
 }
 

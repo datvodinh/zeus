@@ -16,6 +16,7 @@ import (
 // App is one signed-in client socket (what the web, Mac and iPhone apps hold).
 type App struct {
 	t      testing.TB
+	br     *Browser
 	conn   *conn
 	mu     sync.Mutex
 	events map[string][]*pb.StreamEvent
@@ -43,7 +44,7 @@ func (br *Browser) TryOpen() (*App, error) {
 		cancel()
 		return nil, err
 	}
-	a := &App{t: br.t, events: map[string][]*pb.StreamEvent{}, cancel: cancel}
+	a := &App{t: br.t, br: br, events: map[string][]*pb.StreamEvent{}, cancel: cancel}
 	a.conn = newConn(ws, func(ev *pb.Event) {
 		a.mu.Lock()
 		defer a.mu.Unlock()
@@ -179,3 +180,7 @@ func (a *App) Raw(req *pb.Request) (*pb.Response, error) {
 	defer cancel()
 	return a.conn.call(ctx, req)
 }
+
+// StepUp confirms with the passkey of the browser this socket was opened from, as the apps do before approving a
+// computer or opening an editor.
+func (a *App) StepUp() { a.br.StepUp() }

@@ -176,6 +176,11 @@ export class Broker {
     await call(`/broker/${this.id}/old-project`, { project, repos });
   }
 
+  /** Confirms with the owner's passkey on the session /do uses (two minutes), as approving a computer needs. */
+  async stepUp() {
+    await call(`/broker/${this.id}/stepup`);
+  }
+
   /** Starts `daemon pair` with a setup code (or the whole command the app showed). */
   async pair(
     code: string,
@@ -216,6 +221,7 @@ export class Broker {
       id = ms.machines.machines?.find((m) => m.name === name)?.id ?? "";
       if (!id) await new Promise((r) => setTimeout(r, 100));
     }
+    await this.stepUp();
     await this.do({ machineDecide: { machine: id, decision: "approve", harnesses } });
     for (let i = 0; i < 200; i++) {
       const ms = await this.do<{ machines: { machines?: { name: string; online?: boolean }[] } }>({
@@ -258,6 +264,7 @@ export class Broker {
     for (let i = 0; i < 300; i++) {
       const m = await find();
       if (m && !approved) {
+        await this.stepUp();
         await this.do({ machineDecide: { machine: m.id, decision: "approve", harnesses } });
         approved = true;
       }

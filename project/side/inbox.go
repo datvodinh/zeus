@@ -86,6 +86,10 @@ func (h inboxHost) DecideMachine(ctx context.Context, who who.Identity, id, deci
 	return h.s.control.DecideMachine(ctx, who, id, decision)
 }
 
+func (h inboxHost) SteppedUp(ctx context.Context, id who.Identity) bool {
+	return h.s.stepUp.SteppedUp(ctx, id)
+}
+
 func (h inboxHost) MachineView(ctx context.Context, m store.Machine) *pb.Machine {
 	return h.s.control.MachineView(ctx, m)
 }

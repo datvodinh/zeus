@@ -10,6 +10,7 @@ import (
 	"encoding/binary"
 	"encoding/json"
 	"errors"
+	"fmt"
 
 	"github.com/fxamacker/cbor/v2"
 )
@@ -122,4 +123,32 @@ func (p *Passkey) Get(options []byte) ([]byte, error) {
 		"response":                map[string]any{"clientDataJSON": b64.EncodeToString(cd), "authenticatorData": b64.EncodeToString(ad), "signature": b64.EncodeToString(sig), "userHandle": b64.EncodeToString(p.user)},
 		"authenticatorAttachment": "platform", "clientExtensionResults": map[string]any{},
 	})
+}
+
+// StepUp confirms with the browser's passkey on its session, good for two minutes.
+func (br *Browser) StepUp() {
+	br.t.Helper()
+	if err := br.TryStepUp(); err != nil {
+		br.t.Fatal(err)
+	}
+}
+
+// TryStepUp is StepUp that returns its error. A browser whose passkey was never created has nothing to confirm
+// with, and a person with no passkey needs no step-up, so it does nothing.
+func (br *Browser) TryStepUp() error {
+	if br.Passkey == nil || br.Passkey.user == nil {
+		return nil
+	}
+	st, body := br.Post("/v1/auth/stepup/begin", nil)
+	if st != 200 {
+		return fmt.Errorf("step-up begin %d %s", st, body)
+	}
+	cred, err := br.Passkey.Get(body)
+	if err != nil {
+		return err
+	}
+	if st, body := br.Post("/v1/auth/stepup/finish", json.RawMessage(cred)); st != 200 {
+		return fmt.Errorf("step-up finish %d %s", st, body)
+	}
+	return nil
 }

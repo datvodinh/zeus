@@ -289,28 +289,18 @@ func (ws *webStack) routes() http.Handler {
 		}
 		reply(w, wb.br.State(), nil)
 	})
-	// Confirm with the owner's passkey on the session the app uses (good for two minutes), as Face ID would.
+	// Confirm with the owner's passkey on the session the app uses (good for two minutes), as Face ID would. A
+	// session whose browser holds no passkey has nothing to confirm with, and needs nothing when its person has none.
 	mux.HandleFunc("POST /broker/{id}/stepup", func(w http.ResponseWriter, r *http.Request) {
 		wb, err := ws.get(r.PathValue("id"))
-		if err == nil && (wb.br == nil || wb.br.Passkey == nil) {
+		if err == nil && wb.br == nil {
 			err = errors.New("make the owner first")
 		}
+		if err == nil {
+			err = wb.br.TryStepUp()
+		}
 		if err != nil {
 			reply(w, nil, err)
-			return
-		}
-		st, body := wb.br.Post("/v1/auth/stepup/begin", nil)
-		if st != 200 {
-			reply(w, nil, fmt.Errorf("step-up begin %d %s", st, body))
-			return
-		}
-		cred, err := wb.br.Passkey.Get(body)
-		if err != nil {
-			reply(w, nil, err)
-			return
-		}
-		if st, body := wb.br.Post("/v1/auth/stepup/finish", json.RawMessage(cred)); st != 200 {
-			reply(w, nil, fmt.Errorf("step-up finish %d %s", st, body))
 			return
 		}
 		reply(w, map[string]bool{"ok": true}, nil)

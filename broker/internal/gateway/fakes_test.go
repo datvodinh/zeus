@@ -73,7 +73,11 @@ type fakeHost struct {
 	calls
 	settings *pb.Settings
 	signedIn map[string]bool
+	// notStepped is a session that has not confirmed with its passkey lately.
+	notStepped bool
 }
+
+func (h *fakeHost) SteppedUp(context.Context, auth.Identity) bool { return !h.notStepped }
 
 func (h *fakeHost) CreateSetupCode(_ context.Context, req *pb.SetupCodeCreate) (*pb.SetupCode, error) {
 	return &pb.SetupCode{Code: "code-for-" + req.Name}, h.did("CreateSetupCode", "%s", req.Name)

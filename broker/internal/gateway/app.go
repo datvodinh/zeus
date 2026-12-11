@@ -66,6 +66,8 @@ type Host interface {
 	SetHostScreen(ctx context.Context, who auth.Identity, id string, screen, agents *bool) error
 	ScopeMachine(ctx context.Context, who auth.Identity, id string, harnesses []string, hostScripts *bool) error
 	DecideMachine(ctx context.Context, who auth.Identity, id, decision string) error
+	// SteppedUp says the session confirmed with its passkey a moment ago (or its owner has none yet).
+	SteppedUp(ctx context.Context, who auth.Identity) bool
 	SetMachineRole(ctx context.Context, who auth.Identity, id, role string) error
 	// EditorOpen opens an editor on one of your computers.
 	EditorOpen(ctx context.Context, who auth.Identity, req *pb.EditorOpen) (*pb.EditorSession, error)

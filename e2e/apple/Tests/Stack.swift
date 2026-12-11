@@ -160,6 +160,7 @@ final class Broker: @unchecked Sendable {
             id = try await machines().first { $0["name"] as? String == name }?["id"] as? String ?? ""
             if id.isEmpty { try await Task.sleep(for: .milliseconds(100)) }
         }
+        try await stepUp()
         try await self.do(["machineDecide": ["machine": id, "decision": "approve", "harnesses": harnesses]])
         for _ in 0..<200 {
             if try await machines().first(where: { $0["name"] as? String == name })?["online"] as? Bool == true {

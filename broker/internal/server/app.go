@@ -97,6 +97,10 @@ func (h gatewayHost) DecideMachine(ctx context.Context, who auth.Identity, id, d
 	return h.mirrored(ctx, h.s.machines.Decide(ctx, who.UserID, id, decision))
 }
 
+func (h gatewayHost) SteppedUp(ctx context.Context, who auth.Identity) bool {
+	return h.s.auth.SteppedUp(ctx, who)
+}
+
 func (h gatewayHost) SetMachineRole(ctx context.Context, who auth.Identity, id, role string) error {
 	return h.mirrored(ctx, h.s.machines.SetRole(ctx, who.UserID, id, role))
 }
@@ -147,19 +151,24 @@ func (h gatewayHost) RestoreBackup(ctx context.Context, who auth.Identity, r *pb
 }
 
 // EditorOpen opens an editor on one of this workspace's computers for the person who asks, and writes it in the
-// audit log: an editor is a terminal on that computer.
+// audit log: an editor is a terminal on that computer, so it needs a session that confirmed with its passkey.
 func (h gatewayHost) EditorOpen(ctx context.Context, who auth.Identity, req *pb.EditorOpen) (*pb.EditorSession, error) {
 	s := h.s
 	m, err := s.q.GetMachine(ctx, req.Machine)
 	if err != nil || m.Status != "approved" {
 		return nil, wire.Errf("not_found", "no such machine")
 	}
+	detail := map[string]string{"machine": m.ID, "name": m.Name, "project": req.Project, "thread": req.Thread}
+	if !s.auth.SteppedUp(ctx, who) {
+		detail["reason"] = "passkey"
+		s.audit(ctx, who.UserID, "editor.refused", detail)
+		return nil, &wire.Error{Code: "forbidden", Message: "Confirm with your passkey to open an editor on " + m.Name, Reason: "passkey"}
+	}
 	t := editor.Target{ID: m.ID, Offers: factsOf(m).Editor}
 	if d := s.online.Get(m.ID); d != nil {
 		t.Link = d.Conn
 	}
 	out, err := s.editors.Open(ctx, who.UserID, t, req)
-	detail := map[string]string{"machine": m.ID, "name": m.Name, "project": req.Project, "thread": req.Thread}
 	if err != nil {
 		detail["refused"] = err.Error()
 		s.audit(ctx, who.UserID, "editor.refused", detail)

@@ -316,6 +316,10 @@ func (s *Service) Resolve(ctx context.Context, who who.Identity, res *pb.Approva
 			return wire.Errf("forbidden", "this action is always blocked, even when approved")
 		}
 	}
+	// Checked before the card is decided, so a refused approval stays pending and the apps can step up and send again.
+	if ap.Action == "pair" && status == "allowed" && !s.host.SteppedUp(ctx, who) {
+		return &wire.Error{Code: "forbidden", Message: "Confirm with your passkey to approve a new computer", Reason: "passkey"}
+	}
 	row, err = s.q.DecideApproval(ctx, store.DecideApprovalParams{ID: res.Id, Status: status, DecidedBy: pgval.PText(who.UserID)})
 	if err != nil {
 		return wire.Errf("conflict", "already decided")
@@ -361,7 +365,9 @@ func (s *Service) Resolve(ctx context.Context, who who.Identity, res *pb.Approva
 	}
 	// Pairing approvals approve the machine itself.
 	if ap.Action == "pair" {
-		_ = s.host.DecideMachine(ctx, who, ap.Machine, map[string]string{"allowed": "approve", "denied": "revoke"}[status])
+		if err := s.host.DecideMachine(ctx, who, ap.Machine, map[string]string{"allowed": "approve", "denied": "revoke"}[status]); err != nil {
+			s.logger.Warn("pair card decided, computer not", "machine", ap.Machine, "err", err)
+		}
 	}
 	return nil
 }

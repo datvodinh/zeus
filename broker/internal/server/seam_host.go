@@ -69,7 +69,12 @@ func (h controlHost) Machines(ctx context.Context) ([]*pb.Machine, error) {
 	return h.s.machines.List(ctx)
 }
 
+// DecideMachine is how a pair card decides its computer: the project side checks the step-up before it decides the
+// card, and this checks again, since a computer that holds projects reaches this too.
 func (h controlHost) DecideMachine(ctx context.Context, who who.Identity, id, decision string) error {
+	if decision == "approve" && !h.s.auth.SteppedUp(ctx, who) {
+		return &wire.Error{Code: "forbidden", Message: "Confirm with your passkey to approve a new computer", Reason: "passkey"}
+	}
 	return h.s.machines.Decide(ctx, who.UserID, id, decision)
 }
 

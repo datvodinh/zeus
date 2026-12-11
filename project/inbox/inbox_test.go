@@ -44,6 +44,8 @@ type fakeHost struct {
 	// onAudit runs on each audit line; dead lists the calls made with a context already canceled.
 	onAudit func()
 	dead    []string
+	// notStepped is a session that has not confirmed with its passkey lately.
+	notStepped bool
 }
 
 func newHost() *fakeHost {
@@ -182,6 +184,12 @@ func (h *fakeHost) DecideMachine(ctx context.Context, _ who.Identity, id, decisi
 	h.live(ctx, "decide_machine")
 	h.record("decide_machine", id, decision, "")
 	return nil
+}
+
+func (h *fakeHost) SteppedUp(context.Context, who.Identity) bool {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	return !h.notStepped
 }
 
 func (h *fakeHost) MachineView(_ context.Context, m store.Machine) *pb.Machine {

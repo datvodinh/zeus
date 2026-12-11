@@ -46,6 +46,8 @@ type Host interface {
 	// ScheduleDecided follows up a decided schedule grant.
 	ScheduleDecided(ctx context.Context, pattern, status, by string)
 	DecideMachine(ctx context.Context, who who.Identity, id, decision string) error
+	// SteppedUp says the person confirmed with their passkey a moment ago; approving a computer needs it.
+	SteppedUp(ctx context.Context, id who.Identity) bool
 	MachineView(ctx context.Context, m store.Machine) *pb.Machine
 	// OwnRun is a run, when it is on that computer.
 	OwnRun(ctx context.Context, d *computers.Machine, run string) (store.Run, error)
