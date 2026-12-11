@@ -17,7 +17,6 @@ export interface Scope {
   machines: string[];
   agents: string[];
   leaseS: number;
-  askEachTime: boolean;
 }
 
 const tog = (list: string[], v: string, on: boolean) => (on ? [...list, v] : list.filter((x) => x !== v));
@@ -81,16 +80,6 @@ export function ScopeFields({ scope, set }: { scope: Scope; set: (s: Scope) => v
               value={String(scope.leaseS || 3600)}
               options={leaseLengths}
               onChange={(v) => set({ ...scope, leaseS: Number(v) })}
-            />
-          }
-        />
-        <MCell
-          label="Ask each time"
-          right={
-            <Toggle
-              on={scope.askEachTime}
-              label="Ask each time"
-              onChange={(v) => set({ ...scope, askEachTime: v })}
             />
           }
         />

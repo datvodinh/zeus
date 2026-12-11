@@ -144,7 +144,6 @@ describe("watching streams", () => {
     const sub = ws.of("subscribe")[0];
     expect(sub?.subscribe).toEqual({
       streams: [{ stream: "chat:p1", sinceSeq: "41" }, { stream: "inbox" }],
-      detail: "full",
     });
     expect(core.loaded).toEqual([]);
     ws.reply(sub?.id ?? "");
@@ -166,8 +165,8 @@ describe("watching streams", () => {
     c.watch(["chat:p1"]);
     c.watch(["chat:p1", "thread:t1"]);
     expect(ws.of("subscribe").map((r) => r.subscribe)).toEqual([
-      { streams: [{ stream: "chat:p1" }], detail: "full" },
-      { streams: [{ stream: "thread:t1" }], detail: "full" },
+      { streams: [{ stream: "chat:p1" }] },
+      { streams: [{ stream: "thread:t1" }] },
     ]);
   });
 
@@ -189,9 +188,7 @@ describe("watching streams", () => {
     await pass(300);
     const next = FakeSocket.last();
     next.open();
-    expect(next.of("subscribe").map((r) => r.subscribe)).toEqual([
-      { streams: [{ stream: "chat:p1" }], detail: "full" },
-    ]);
+    expect(next.of("subscribe").map((r) => r.subscribe)).toEqual([{ streams: [{ stream: "chat:p1" }] }]);
   });
 
   test("the last release unsubscribes after 30 seconds, not before", async () => {

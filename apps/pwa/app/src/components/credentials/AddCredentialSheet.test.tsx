@@ -56,7 +56,6 @@ test("a connection: its description, values and hosts go as fields of their own,
       machines: [],
       agents: [],
       leaseS: 3600,
-      askEachTime: false,
       description: "Payments, test mode",
       values: [{ key: "STRIPE_KEY", value: "sk_test" }],
       hosts: ["api.stripe.com", "files.stripe.com"],
@@ -145,15 +144,15 @@ test("the last step limits who can lease it", async () => {
   await next();
   await userEvent.click(screen.getByRole("switch", { name: "Mini" }));
   await userEvent.selectOptions(screen.getByLabelText("Lease length"), "900");
-  await userEvent.click(screen.getByRole("switch", { name: "Ask each time" }));
+  expect(screen.queryByRole("switch", { name: "Ask each time" })).toBeNull();
   await next();
   await waitFor(() => expect(client.sentOf("credentialSet")).toHaveLength(1));
   expect(client.sentOf("credentialSet")[0]).toMatchObject({
     machines: ["Studio"],
     agents: [],
     leaseS: 900,
-    askEachTime: true,
   });
+  expect(client.sentOf("credentialSet")[0]).not.toHaveProperty("askEachTime");
 });
 
 test("Back keeps what was typed; Cancel on the first step closes without saving", async () => {

@@ -28,7 +28,7 @@ export function AddCredentialSheet({
   const [value, setValue] = useState("");
   const [user, setUser] = useState("");
   const [show, setShow] = useState(false);
-  const [scope, setScope] = useState<Scope>({ machines: [], agents: [], leaseS: 3600, askEachTime: false });
+  const [scope, setScope] = useState<Scope>({ machines: [], agents: [], leaseS: 3600 });
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
   const save = async () => {

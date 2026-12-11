@@ -120,15 +120,13 @@ test("on the phone Agents and Credentials are rows over a Machines label, as on 
     }))
     .on("credentialList", () => ({
       case: "credentials",
-      value: { credentials: [{ name: "GH" }, { name: "AWS", askEachTime: true }] },
+      value: { credentials: [{ name: "GH" }, { name: "AWS" }] },
     }));
   renderScreen(<MachinesScreen />, { client: c });
   await waitFor(() =>
     expect(screen.getByTestId("open-agents").textContent).toBe("AgentsClaude Code · Codex"),
   );
-  await waitFor(() =>
-    expect(screen.getByTestId("open-credentials").textContent).toBe("Credentials2 keys · 1 ask every use"),
-  );
+  await waitFor(() => expect(screen.getByTestId("open-credentials").textContent).toBe("Credentials2 keys"));
   expect(screen.getByTestId("machines-label").textContent).toBe("Machines");
   await user.click(screen.getByTestId("open-agents"));
   expect(location.pathname).toBe("/machines/agents");

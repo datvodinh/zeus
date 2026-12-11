@@ -7,16 +7,13 @@ import { harnessName } from "../../lib/names.ts";
 import { navigate } from "../../lib/router.ts";
 
 /** The phone's Machines tab opens with Agents and Credentials as rows that push their pages, as the iPhone's
- * (`Features/Machines/MachinesScreen.swift`, `phone`): the agents' harnesses, and the keys with how many ask. */
+ * (`Features/Machines/MachinesScreen.swift`, `phone`): the agents' harnesses, and how many keys. */
 export function PhoneRows() {
   const agents = useLoad((c) => c.call("agentList", {}, "agents"), []);
   const creds = useLoad((c) => c.call("credentialList", {}, "credentials"), []);
   const harnesses = [...new Set((agents.data?.agents ?? []).map((a) => harnessName[a.harness] ?? a.harness))];
   const keys = creds.data?.credentials ?? [];
-  const asks = keys.filter((k) => k.askEachTime).length;
-  const keyLine = keys.length
-    ? `${keys.length} ${keys.length === 1 ? "key" : "keys"}${asks ? ` · ${asks} ask every use` : ""}`
-    : "";
+  const keyLine = keys.length ? `${keys.length} ${keys.length === 1 ? "key" : "keys"}` : "";
   return (
     <Grp>
       <MCell

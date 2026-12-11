@@ -3,7 +3,6 @@ type Listener = (e: { data?: string; code?: number }) => void;
 
 export interface SentRequest {
   id: string;
-  idem?: string;
   [kind: string]: unknown;
 }
 

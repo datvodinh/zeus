@@ -199,12 +199,13 @@ describe("the coordinator's hosts", () => {
     expect(screen.queryByRole("dialog")).toBeNull();
   });
 
-  test("the failover switches save, and a refusal is said in a toast", async () => {
-    const client = show();
-    await userEvent.click(await screen.findByRole("switch", { name: "Switch on limit or error" }));
-    await waitFor(() => expect(client.sentOf("settingsSet")[0]?.switchOnLimit).toBe(true));
+  test("the Coordinator has no failover switches, and a refused change is said in a toast", async () => {
+    const client = show({}, { hosts });
+    const rows = await screen.findAllByTestId("host");
+    expect(within(screen.getByTestId("coordinator-detail")).queryByRole("switch")).toBeNull();
+    expect(screen.queryByText(/Switch on limit|Switch back after reset/)).toBeNull();
     client.fail("settingsSet", "denied", "Not now");
-    await userEvent.click(screen.getByRole("switch", { name: "Switch back after reset" }));
+    fireEvent.keyDown(rows[1] as HTMLElement, { key: "ArrowUp" });
     await waitFor(() => expect(screen.getByTestId("toast").textContent).toBe("Not now"));
   });
 });

@@ -44,14 +44,14 @@ describe("opening", () => {
 });
 
 describe("requests", () => {
-  test("go on the wire as protojson with ids that count up, the idempotency key only when given", async () => {
+  test("go on the wire as protojson with ids that count up and no idempotency key", async () => {
     const { c, ws } = await opened();
     void c.request("unsubscribe", { streams: ["chat:p1"] });
-    void c.request("chatSend", { project: "p1", text: "hi" }, "idem-1");
+    void c.request("chatSend", { project: "p1", text: "hi" });
     await settle();
     expect(ws.requests()).toEqual([
       { id: "q1", unsubscribe: { streams: ["chat:p1"] } },
-      { id: "q2", idem: "idem-1", chatSend: { project: "p1", text: "hi" } },
+      { id: "q2", chatSend: { project: "p1", text: "hi" } },
     ]);
   });
 

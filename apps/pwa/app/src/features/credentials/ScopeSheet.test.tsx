@@ -35,7 +35,6 @@ test("with no limits every approved computer and every agent is on; unapproved c
     "Mini",
     "Claude Code",
     "Codex",
-    "Ask each time",
   ]);
   expect([checked("Studio"), checked("Mini"), checked("Claude Code"), checked("Codex")]).toEqual([
     "true",
@@ -43,7 +42,6 @@ test("with no limits every approved computer and every agent is on; unapproved c
     "true",
     "true",
   ]);
-  expect(checked("Ask each time")).toBe("false");
 });
 
 test("switching one off from All limits the credential to the others", async () => {
@@ -57,7 +55,6 @@ test("switching one off from All limits the credential to the others", async () 
     "false",
   ]);
   await user.selectOptions(screen.getByLabelText("Lease length"), "4 hours");
-  await user.click(screen.getByRole("switch", { name: "Ask each time" }));
   await user.click(screen.getByTestId("sheet-primary"));
   await waitFor(() => expect(onSaved).toHaveBeenCalledTimes(1));
   expect(client.sentOf("credentialSet")).toEqual([
@@ -70,7 +67,6 @@ test("switching one off from All limits the credential to the others", async () 
       machines: ["Studio"],
       agents: ["claude-code"],
       leaseS: 14400,
-      askEachTime: true,
       description: "",
       values: [],
       hosts: [],

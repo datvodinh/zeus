@@ -85,12 +85,8 @@ test("coordinator hosts: add one, reorder with the keyboard, remove, and it stay
   await app.getByRole("button", { name: "Remove Host" }).click();
   await expect(app.getByTestId("host")).toHaveCount(1);
   await expect(app.getByTestId("host").first()).toContainText("Claude Code");
-  await app.getByRole("switch", { name: "Switch on limit or error" }).click();
-  await app.reload();
-  await expect(app.getByRole("switch", { name: "Switch on limit or error" })).toHaveAttribute(
-    "aria-checked",
-    "false",
-  );
+  // Failover follows the host order on its own: there is nothing to switch.
+  await expect(app.getByTestId("coordinator-detail").getByRole("switch")).toHaveCount(0);
 });
 
 // The stand-in Codex on a test worker is signed in and its Grok Build is not; a key in the worker's own environment

@@ -30,6 +30,8 @@ test("add a secret, a run leases it, the detail shows the lease, Revoke All Leas
   await expect(d).toContainText("stripe/deploy-key");
   await expect(d).toContainText("Environment variable · ••••1234");
   await expect(d).not.toContainText("sk-or-test");
+  await expect(d).toContainText("Lease length");
+  await expect(d).not.toContainText("Ask each time");
   await expect(app.getByTestId("leases")).toContainText("Not in use");
 
   // A thread that needs the key gets it in its environment on the machine.

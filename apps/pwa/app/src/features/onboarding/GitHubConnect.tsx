@@ -78,7 +78,6 @@ function TokenSheet({ onClose, onSaved }: { onClose: () => void; onSaved: () => 
               machines: [],
               agents: [],
               leaseS: 0,
-              askEachTime: false,
             });
             toast("GitHub connected");
             onSaved();

@@ -19,7 +19,6 @@ export function ScopeSheet({
     machines: c.machines,
     agents: c.agents,
     leaseS: c.leaseS,
-    askEachTime: c.askEachTime,
   });
   return (
     <Sheet title={c.name} onClose={onClose}>

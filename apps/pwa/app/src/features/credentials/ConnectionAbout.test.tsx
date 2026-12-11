@@ -21,7 +21,6 @@ const stripe = (over: Parameters<typeof credential>[0] = {}) =>
     machines: ["Studio"],
     agents: ["codex"],
     leaseS: 900,
-    askEachTime: true,
     description: "Stripe, test mode",
     hosts: ["api.stripe.com", "files.stripe.com"],
     keys: [
@@ -94,7 +93,6 @@ test("saving sends the trimmed description, kept values empty, new ones filled, 
       machines: ["Studio"],
       agents: ["codex"],
       leaseS: 900,
-      askEachTime: true,
       description: "Stripe, test mode only",
       values: [
         { key: "STRIPE_API_KEY", value: "" },

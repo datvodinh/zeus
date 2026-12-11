@@ -74,7 +74,6 @@ test("without GitHub sign-in a token is pasted: trimmed, saved as the GitHub cre
       machines: [],
       agents: [],
       leaseS: 0,
-      askEachTime: false,
     },
   ]);
   expect(screen.getByTestId("toast").textContent).toBe("GitHub connected");

@@ -198,9 +198,9 @@ export class Client {
   }
 
   /** Sends one request and resolves with its result value. */
-  async request<C extends ParamsCase>(kind: C, value: ParamsOf<C>, idem?: string): Promise<Response> {
+  async request<C extends ParamsCase>(kind: C, value: ParamsOf<C>): Promise<Response> {
     const id = `q${++this.seq}`;
-    const req = create(RequestSchema, { id, idem: idem ?? "", params: { case: kind, value } as never });
+    const req = create(RequestSchema, { id, params: { case: kind, value } as never });
     return this.send(req);
   }
 
@@ -220,7 +220,7 @@ export class Client {
     if (streams.length === 0) return;
     const cur = new Map(this.core.cursors().map((c) => [c.stream, c.sinceSeq]));
     const cursors = streams.map((s) => ({ stream: s, sinceSeq: BigInt(cur.get(s) ?? "0") }));
-    void this.request("subscribe", { streams: cursors, detail: "full" })
+    void this.request("subscribe", { streams: cursors })
       .then(() => {
         for (const s of streams) {
           this.core.markLoaded(s);

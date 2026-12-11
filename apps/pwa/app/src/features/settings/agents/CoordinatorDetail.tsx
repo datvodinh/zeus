@@ -1,5 +1,5 @@
 import type { Agent, CoordinatorHost, Settings } from "@app/protocol";
-import { Sheet, Toggle } from "@app/ui";
+import { Sheet } from "@app/ui";
 import { useState } from "react";
 import { Grp } from "../../../components/form/Grp.tsx";
 import { MCell } from "../../../components/form/MCell.tsx";
@@ -80,28 +80,6 @@ export function CoordinatorDetail({
           label={<span style={{ color: "var(--l1)" }}>Add Host…</span>}
           onClick={() => setSheet("new")}
           testId="add-host"
-        />
-      </Grp>
-      <Grp>
-        <MCell
-          label="Switch on limit or error"
-          right={
-            <Toggle
-              on={settings.switchOnLimit}
-              label="Switch on limit or error"
-              onChange={(v) => void save({ switchOnLimit: v })}
-            />
-          }
-        />
-        <MCell
-          label="Switch back after reset"
-          right={
-            <Toggle
-              on={settings.switchBackAfterReset}
-              label="Switch back after reset"
-              onChange={(v) => void save({ switchBackAfterReset: v })}
-            />
-          }
         />
       </Grp>
       {sheet !== null && (

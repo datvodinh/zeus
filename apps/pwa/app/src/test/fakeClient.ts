@@ -23,7 +23,6 @@ export interface Sent {
   kind: string;
   // oxlint-disable-next-line typescript/no-explicit-any -- tests assert on the fields they sent
   value: any;
-  idem: string;
 }
 
 export class FakeClient {
@@ -75,8 +74,8 @@ export class FakeClient {
     return this.sent.filter((s) => s.kind === kind).map((s) => s.value);
   }
 
-  async request(kind: string, value: unknown, idem = ""): Promise<Response> {
-    this.sent.push({ kind, value, idem });
+  async request(kind: string, value: unknown): Promise<Response> {
+    this.sent.push({ kind, value });
     const result = (await this.handlers.get(kind)?.(value)) ?? { case: "done", value: {} };
     return create(ResponseSchema, { id: `q${++this.seq}`, ok: true, result });
   }

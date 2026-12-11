@@ -101,41 +101,11 @@ test("limits are listed: computers by name, agents by their product name, an odd
   expect(value("Lease length")).toBe("25 min");
 });
 
-test("Ask each time saves the flag and nothing else: no value, the same scope, hosts and visibility", async () => {
-  const c = credential({
-    kind: "connection",
-    name: "stripe",
-    provider: "stripe",
-    machines: ["Studio"],
-    agents: ["codex"],
-    leaseS: 900,
-    description: "Payments",
-    hosts: ["api.stripe.com"],
-    plain: false,
-    keys: [{ key: "STRIPE_API_KEY", hint: "9f2c" }],
-  });
-  const { client, onChanged, user } = show(c);
-  const sw = screen.getByRole("switch", { name: "Ask each time" });
-  expect(sw.getAttribute("aria-checked")).toBe("false");
-  await user.click(sw);
-  await waitFor(() => expect(onChanged).toHaveBeenCalledTimes(1));
-  expect(client.sentOf("credentialSet")).toEqual([
-    {
-      kind: "connection",
-      name: "stripe",
-      provider: "stripe",
-      value: "",
-      expiresMs: 0n,
-      machines: ["Studio"],
-      agents: ["codex"],
-      leaseS: 900,
-      askEachTime: true,
-      description: "Payments",
-      values: [],
-      hosts: ["api.stripe.com"],
-      plain: false,
-    },
-  ]);
+test("the page has no Ask each time: its computers, agents and lease length stay", () => {
+  show(credential({ kind: "connection", name: "stripe", hosts: ["api.stripe.com"] }));
+  expect(screen.queryByRole("switch", { name: /ask each time/i })).toBeNull();
+  expect(screen.queryByText(/ask each time/i)).toBeNull();
+  expect([value("Computers"), value("Agents"), value("Lease length")]).toEqual(["All", "All", "1 hour"]);
 });
 
 test("only a connection shows what it is for and its values", () => {

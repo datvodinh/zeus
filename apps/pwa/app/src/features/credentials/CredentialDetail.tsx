@@ -1,5 +1,4 @@
 import type { CredentialInfo } from "@app/protocol";
-import { Toggle } from "@app/ui";
 import { useState } from "react";
 import { lengthLabel } from "../../components/credentials/lease.ts";
 import { Grp } from "../../components/form/Grp.tsx";
@@ -28,25 +27,6 @@ export function CredentialDetail({
   const revoke = async () => {
     await cl.request("credentialRevoke", { kind: c.kind, name: c.name, delete: false });
     toast("Leases revoked");
-    onChanged();
-  };
-  const saveScope = async (patch: Partial<{ askEachTime: boolean }>) => {
-    await cl.request("credentialSet", {
-      kind: c.kind,
-      name: c.name,
-      provider: c.provider,
-      value: "",
-      expiresMs: 0n,
-      machines: c.machines,
-      agents: c.agents,
-      leaseS: c.leaseS,
-      askEachTime: patch.askEachTime ?? c.askEachTime,
-      description: c.description,
-      values: [],
-      // Its hosts, and whether agents see its values, stay as they are.
-      hosts: c.hosts,
-      plain: c.plain,
-    });
     onChanged();
   };
   return (
@@ -101,16 +81,6 @@ export function CredentialDetail({
           onClick={() => setEdit(true)}
         />
         <MCell label="Lease length" value={lengthLabel(c.leaseS)} onClick={() => setEdit(true)} />
-        <MCell
-          label="Ask each time"
-          right={
-            <Toggle
-              on={c.askEachTime}
-              label="Ask each time"
-              onChange={(v) => void saveScope({ askEachTime: v })}
-            />
-          }
-        />
       </Grp>
       {edit && (
         <ScopeSheet
