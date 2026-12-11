@@ -89,7 +89,7 @@ final class MessagesTests: ShotCase {
         send("Only once, please")
         see(message("Only once, please"), 30)
         // Past both retries (one second, then two).
-        Thread.sleep(forTimeInterval: 5)
+        try await Task.sleep(for: .seconds(5))
         let mine = app.descendants(matching: .any).matching(identifier: "you-message")
             .containing(NSPredicate(format: "label CONTAINS %@", "Only once, please"))
         XCTAssertEqual(mine.count, 1)

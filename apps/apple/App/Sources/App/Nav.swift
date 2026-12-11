@@ -340,7 +340,7 @@ final class Nav {
 
     /// A project was deleted: every page of it closes to Projects. `gone` says a thread's page is of it (the core let
     /// go of the thread).
-    func forget(_ project: String, gone: (String) -> Bool) {
+    func forget(_ project: String, gone: @escaping (String) -> Bool) {
         let of: (Route) -> Bool = { r in
             switch r {
             case .chat(let p), .threads(let p), .schedules(let p), .overview(let p), .newThread(let p), .files(let p, _),

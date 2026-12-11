@@ -33,7 +33,8 @@ final class ArchivedProjectsTests: AppCase {
         tap("delete-confirm")
         try await eventually("the project is gone from the broker") { try await self.archivedIDs().contains(gone) == false }
         see(text("Test project was deleted"))
-        XCTAssertFalse(try await broker.projectList().contains { $0["id"] as? String == gone })
+        let left = try await broker.projectList()
+        XCTAssertFalse(left.contains { $0["id"] as? String == gone })
     }
 
     private func archivedIDs() async throws -> [String] {
