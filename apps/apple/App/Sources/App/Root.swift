@@ -199,10 +199,17 @@ struct PhoneRoot: View {
 /// Settings window.
 struct RootSheets: ViewModifier {
     @Environment(Nav.self) private var nav
+    @Environment(AppModel.self) private var model
+    @Environment(Client.self) private var client
 
     func body(content: Content) -> some View {
         @Bindable var nav = nav
         content
+            .sheet(isPresented: $nav.archived) { NavigationStack { ArchivedScreen() } }
+            .onChange(of: model.deleted?.id) { _, id in
+                guard let id else { return }
+                nav.forget(id) { client.core.thread(id: $0).thread == nil }
+            }
             #if os(iOS)
                 .sheet(isPresented: $nav.account) { AccountSheet() }
             #endif
@@ -293,6 +300,9 @@ struct Sidebar: View {
             Section {
                 ForEach(model.projects, id: \.id) { p in
                     ProjectRow(project: p, selected: openProject == p.id) { nav.select(.chat(p.id)) }
+                }
+                if !model.archived.isEmpty {
+                    action("Archived", "archivebox", badge: model.archived.count, id: "side-archived") { nav.archived = true }
                 }
             } header: {
                 Text("Projects")

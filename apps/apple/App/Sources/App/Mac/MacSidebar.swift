@@ -32,6 +32,10 @@
                         ForEach(model.projects, id: \.id) { p in
                             MacProjectRow(project: p, selected: project == p.id)
                         }
+                        if !model.archived.isEmpty {
+                            MacSideRow(icon: "archivebox", label: "Archived", selected: nav.archived, count: model.archived.count) { nav.archived = true }
+                                .accessibilityIdentifier("side-archived")
+                        }
                     }
                 }
                 .scrollIndicators(.never)

@@ -26,9 +26,14 @@ public final class AppModel {
 
     public private(set) var phase: Phase = .loading
     public private(set) var client: Client?
-    public private(set) var projects: [Project] = []
+    public internal(set) var projects: [Project] = []
     /// The project list arrived at least once (from the broker or the disk cache).
     public private(set) var projectsLoaded = false
+    /// The archived projects (project.list with archived), for the Archived list.
+    public internal(set) var archived: [Project] = []
+    /// The last project deleted while the app runs: what shows of it closes (`Archived.swift`).
+    public internal(set) var deleted: Project?
+    @ObservationIgnored var removedSeen: Set<String> = []
     /// Why the project list could not load, when nothing was cached.
     public private(set) var projectsError: String?
     public private(set) var settings: AppSettings?
@@ -185,6 +190,7 @@ public final class AppModel {
         c.start()
         offChange = c.onChange { [weak self] s in
             guard s.hasPrefix("chat:") || s == Streams.inbox || s == Streams.projects else { return }
+            if s == Streams.projects { self?.noteRemoved() }
             self?.scheduleReload()
         }
         rowsTask = Task { await c.watching([Streams.projects]) }
@@ -206,6 +212,7 @@ public final class AppModel {
         client?.close()
         client = nil
         projects = []
+        archived = []
         projectsLoaded = false
         settings = nil
     }
@@ -234,6 +241,7 @@ public final class AppModel {
             projectsLoaded = true
             projectsError = nil
             cache?.writeMessage("projects.pb", p)
+            await loadArchived()
         } catch {
             if !projectsLoaded { projectsError = Self.cause(error) }
         }

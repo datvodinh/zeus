@@ -120,6 +120,8 @@ final class Nav {
     var compact = Nav.onMac
     var pane = false
     var lastProject: String?
+    /// The Archived list, as a sheet over the app.
+    var archived = false
     /// Mac: counts presses of the toolbar's plus while the pane shows the Overview, which acts on its open tab.
     var overviewPlus = 0
 
@@ -335,6 +337,28 @@ final class Nav {
     func closePane() {
         pane = false
         projectsPath = []
+    }
+
+    /// A project was deleted: every page of it closes to Projects. `gone` says a thread's page is of it (the core let
+    /// go of the thread).
+    func forget(_ project: String, gone: (String) -> Bool) {
+        let of: (Route) -> Bool = { r in
+            switch r {
+            case .chat(let p), .threads(let p), .schedules(let p), .overview(let p), .newThread(let p), .files(let p, _),
+                .schedule(let p, _), .scheduleRun(let p, _, _), .library(.some(let p)):
+                p == project
+            case .thread(let id), .takeover(let id): gone(id)
+            default: false
+            }
+        }
+        if lastProject == project { lastProject = nil }
+        if let s = section, of(s) {
+            section = nil
+            path = []
+        }
+        path.removeAll(where: of)
+        if projectsPath.contains(where: of) { projectsPath = [] }
+        if projectSettings == project { projectSettings = nil }
     }
 
     func back() {

@@ -36,6 +36,10 @@ struct ProjectsScreen: View {
                     ForEach(rows, id: \.id) { p in
                         row(p)
                     }
+                    ArchivedRow()
+                        .listRowInsets(EdgeInsets())
+                        .listRowSeparator(.hidden)
+                        .listRowBackground(Color.clear)
                 }
                 .listStyle(.plain)
                 .scrollContentBackground(.hidden)
