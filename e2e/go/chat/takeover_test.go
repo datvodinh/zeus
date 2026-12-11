@@ -1,8 +1,6 @@
 package chat
 
 import (
-	"os"
-	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
@@ -72,8 +70,9 @@ func TestTheStandbyTakesOverAndGivesBack(t *testing.T) {
 		return slices.Contains(machineNamed(t, app, stack.CoordinatorName).HostedProjects, pr.Id) &&
 			b.Strings(`SELECT machine_id FROM public.project_homes WHERE project_id = $1`, pr.Id)[0] == cm.Id
 	})
-	if _, err := os.Stat(filepath.Join(co.State, "project", "copies", "objects", pr.Id+".aside")); err != nil {
-		t.Fatalf("the rows the first computer had are set aside: %v", err)
+	// Set aside, and with nothing written after the copy, reported as nothing (TestNoLateWorkNoThread).
+	if left := b.Strings(`SELECT machine_id FROM public.project_asides WHERE project_id = $1`, pr.Id); len(left) != 0 {
+		t.Fatalf("the first computer has not set its rows aside: %v", left)
 	}
 	back := owner.Open()
 	back.Subscribe(chat)

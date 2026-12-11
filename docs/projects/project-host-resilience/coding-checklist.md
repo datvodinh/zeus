@@ -85,12 +85,19 @@ Pull request:
 
 Pull request:
 
-- [ ] P5.1 Daemon: `project_takes` written by `copy.take`; the report and the changed files built at `copy.aside`.
-      Spike S4 first. Tests: T5.1, T5.2.
-- [ ] P5.2 Tunnel and broker: `late.begin`, `late.piece`, `late.commit`; the receiver makes the thread and the
-      `late.records` wake once; the aside file deleted after commit. Tests: T5.3, T5.4, T5.5.
-- [ ] P5.3 Broker: `late.*` only to daemons of this release or later. Tests: T5.6.
-- [ ] P5.4 Docs: `hosts.md`, `agents/coordinator.md` (the wake kind), `formal/README.md`, `gaps.md`.
+- [x] P5.1 Daemon: `project_takes` written by `copy.take`; the report and the changed files built at `copy.aside`.
+      Spike S4 first. Tests: T5.1, T5.2. 2026-12-11: migration 00052, `project/late` (`Took`, `Late`, `Build`),
+      `worker/daemon/host/late.go`; the report is built when the broker asks, from the aside file, not at
+      `copy.aside` (README, Changed in the build). S4 held (plan.md).
+- [x] P5.2 Tunnel and broker: `late.begin`, `late.piece`, `late.commit`; the receiver makes the thread and the
+      `late.records` wake once; the aside file deleted after commit. Tests: T5.3, T5.4, T5.5. 2026-12-11: also
+      `late.list`, `late.heads` and `late.out.*` (`shared/common/tunnel/late.go`); the pass is
+      `broker/internal/worker/late`; once is the take's `reported_thread`; `Hosts.tla` has `Report`, `Update`,
+      `LateOnce`, `LateKept` and the `Once` switch. The coordinator's brief names the wake.
+- [x] P5.3 Broker: `late.*` only to daemons of this release or later. Tests: T5.6. 2026-12-11: gated on the records
+      schema (52, `tunnel.LateSchema`), not `machines.version`.
+- [x] P5.4 Docs: `hosts.md`, `agents/coordinator.md` (the wake kind), `formal/README.md`, `gaps.md`. 2026-12-11:
+      `hosts.md`, The late records; also `property-tests.md`.
 
 ## P6: cleanup and removed computers
 

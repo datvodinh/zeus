@@ -10,21 +10,34 @@
    Fixed = FALSE is the code before project-host-resilience P2: the time A was away is a map in the broker's memory,
    started at the pass that first sees A away, and a restart starts it again. Fixed = TRUE reads it from last_seen
    and the last tick before the restart, and in the first Settle ticks after a start takes over nothing whose
-   computer was last heard before it. *)
+   computer was last heard before it.
+
+   The late records (P5): A may have written after the copy the standby took (lateWork). Setting the project aside
+   keeps those rows in A's aside file; the broker carries a report of them to the computer that holds the project,
+   which makes it a thread, and only then has A delete the file. The answer to the commit may be lost, and the
+   broker sends the report again. Once = TRUE is the code: the receiver drops a report of a take it has (the take's
+   reported_thread). An old daemon (aNew = FALSE) gets no report frame until it updates. *)
 EXTENDS Naturals
 
 CONSTANTS After,        \* -standby-after, in ticks
           Settle,       \* how long after a start nothing is taken over
-          MaxTime, MaxRestarts, Fixed
+          MaxTime, MaxRestarts, Fixed, Once
 
 VARIABLES now, up, started, before, aliveAt, lastSeen,
           aOn, aConn, owner, aside, aRows, routedTo,
           timing, timer,  \* the memory timer (Fixed = FALSE): whether it runs, and since when
           awayUp,         \* ghost: ticks a broker ran since A was last heard
-          restarts
+          restarts,
+          lateWork,       \* A wrote after the copy the standby took
+          asideFile,      \* A's aside file: "none" or "kept"
+          aNew,           \* A's daemon knows the late.* frames
+          made,           \* threads made of the current take's late records
+          reported,       \* the holder's take says its report arrived
+          lost            \* ghost: the aside file went with late work in no thread
 
+late == <<lateWork, asideFile, aNew, made, reported, lost>>
 vars == <<now, up, started, before, aliveAt, lastSeen, aOn, aConn, owner, aside, aRows, routedTo, timing, timer,
-          awayUp, restarts>>
+          awayUp, restarts, late>>
 
 (* away.go awayFor: time away counts only while a broker ran. *)
 Away == IF lastSeen >= started THEN now - lastSeen
@@ -37,6 +50,7 @@ Due == /\ up /\ owner = "A" /\ ~aConn
 Init == /\ now = 0 /\ up = TRUE /\ started = 0 /\ before = 0 /\ aliveAt = 0 /\ lastSeen = 0
         /\ aOn = TRUE /\ aConn = TRUE /\ owner = "A" /\ aside = FALSE /\ aRows = "live" /\ routedTo = "none"
         /\ timing = FALSE /\ timer = 0 /\ awayUp = 0 /\ restarts = 0
+        /\ lateWork = FALSE /\ asideFile = "none" /\ aNew \in BOOLEAN /\ made = 0 /\ reported = FALSE /\ lost = FALSE
 
 Tick == /\ now < MaxTime /\ ~Due
         /\ now' = now + 1
@@ -45,49 +59,69 @@ Tick == /\ now < MaxTime /\ ~Due
         /\ awayUp' = IF aConn THEN 0 ELSE IF up /\ owner = "A" THEN awayUp + 1 ELSE awayUp
         /\ timing' = (up /\ ~aConn)
         /\ timer' = IF up /\ ~aConn /\ ~timing THEN now + 1 ELSE timer
-        /\ UNCHANGED <<up, started, before, aOn, aConn, owner, aside, aRows, routedTo, restarts>>
+        /\ UNCHANGED <<up, started, before, aOn, aConn, owner, aside, aRows, routedTo, restarts, late>>
 
 (* A's computer goes off, or comes back on (it connects in Connect). *)
 AOff == /\ aOn /\ aOn' = FALSE /\ aConn' = FALSE
         /\ routedTo' = IF routedTo = "A" THEN "none" ELSE routedTo
-        /\ UNCHANGED <<now, up, started, before, aliveAt, lastSeen, owner, aside, aRows, timing, timer, awayUp, restarts>>
-AOn == /\ ~aOn /\ aOn' = TRUE /\ UNCHANGED <<now, up, started, before, aliveAt, lastSeen, aConn, owner, aside, aRows, routedTo, timing, timer, awayUp, restarts>>
+        /\ UNCHANGED <<now, up, started, before, aliveAt, lastSeen, owner, aside, aRows, timing, timer, awayUp, restarts, late>>
+AOn == /\ ~aOn /\ aOn' = TRUE /\ UNCHANGED <<now, up, started, before, aliveAt, lastSeen, aConn, owner, aside, aRows, routedTo, timing, timer, awayUp, restarts, late>>
 
 Connect == /\ up /\ aOn /\ ~aConn
            /\ aConn' = TRUE /\ lastSeen' = now /\ awayUp' = 0 /\ timing' = FALSE
-           /\ UNCHANGED <<now, up, started, before, aliveAt, aOn, owner, aside, aRows, routedTo, timer, restarts>>
+           /\ UNCHANGED <<now, up, started, before, aliveAt, aOn, owner, aside, aRows, routedTo, timer, restarts, late>>
 
 (* mirror.go Sync: a computer told to set a project aside does so before its first mirror. *)
-SetAside == /\ aConn /\ aside /\ aRows' = "none" /\ aside' = FALSE
+SetAside == /\ aConn /\ aside /\ aRows' = "none" /\ aside' = FALSE /\ asideFile' = "kept"
             /\ UNCHANGED <<now, up, started, before, aliveAt, lastSeen, aOn, aConn, owner, routedTo, timing, timer, awayUp, restarts>>
+            /\ UNCHANGED <<lateWork, aNew, made, reported, lost>>
 
 (* The broker stops (or dies): every socket ends and its memory goes. *)
 Stop == /\ up /\ restarts < MaxRestarts
         /\ up' = FALSE /\ aConn' = FALSE /\ timing' = FALSE /\ routedTo' = "none" /\ restarts' = restarts + 1
-        /\ UNCHANGED <<now, started, before, aliveAt, lastSeen, aOn, owner, aside, aRows, timer, awayUp>>
+        /\ UNCHANGED <<now, started, before, aliveAt, lastSeen, aOn, owner, aside, aRows, timer, awayUp, late>>
 
 (* clock.Start reads the last tick before it and writes its own. *)
 Start == /\ ~up /\ up' = TRUE /\ started' = now /\ before' = aliveAt /\ aliveAt' = now
-         /\ UNCHANGED <<now, lastSeen, aOn, aConn, owner, aside, aRows, routedTo, timing, timer, awayUp, restarts>>
+         /\ UNCHANGED <<now, lastSeen, aOn, aConn, owner, aside, aRows, routedTo, timing, timer, awayUp, restarts, late>>
 
 (* takeover.go TakeOver: the aside is written down first, then the standby runs the project. *)
 TakeOver == /\ Due
             /\ owner' = "S" /\ aside' = TRUE /\ aRows' = IF aRows = "live" THEN "stale" ELSE aRows
             /\ routedTo' = "none"
+            /\ lateWork' \in BOOLEAN /\ made' = 0 /\ reported' = FALSE
             /\ UNCHANGED <<now, up, started, before, aliveAt, lastSeen, aOn, aConn, timing, timer, awayUp, restarts>>
+            /\ UNCHANGED <<asideFile, aNew, lost>>
 
 (* copy.return: the standby gives the project back once A set its old rows aside. *)
 GiveBack == /\ up /\ owner = "S" /\ aConn /\ ~aside
             /\ owner' = "A" /\ aRows' = "live" /\ routedTo' = "none"
-            /\ UNCHANGED <<now, up, started, before, aliveAt, lastSeen, aOn, aConn, aside, timing, timer, awayUp, restarts>>
+            /\ UNCHANGED <<now, up, started, before, aliveAt, lastSeen, aOn, aConn, aside, timing, timer, awayUp, restarts, late>>
 
 (* A request about the project goes to the computer that holds it; to A only once it took its mirror. *)
 Route == /\ up /\ routedTo # owner
          /\ owner = "A" => aConn /\ ~aside
          /\ routedTo' = owner
-         /\ UNCHANGED <<now, up, started, before, aliveAt, lastSeen, aOn, aConn, owner, aside, aRows, timing, timer, awayUp, restarts>>
+         /\ UNCHANGED <<now, up, started, before, aliveAt, lastSeen, aOn, aConn, owner, aside, aRows, timing, timer, awayUp, restarts, late>>
 
-Next == Tick \/ AOff \/ AOn \/ Connect \/ SetAside \/ Stop \/ Start \/ TakeOver \/ GiveBack \/ Route
+(* worker/late Pass: the broker asks A for the report of its aside file and carries it to the holder, which makes
+   it a thread unless its take says it has one (Once); A deletes the file only when the commit was answered. With
+   nothing late, the file goes and nothing is sent. *)
+Report == /\ up /\ aConn /\ aNew /\ asideFile = "kept"
+          /\ \E answered \in BOOLEAN :
+               /\ made' = IF lateWork /\ ~(Once /\ reported) THEN made + 1 ELSE made
+               /\ reported' = (reported \/ lateWork)
+               /\ asideFile' = IF answered \/ ~lateWork THEN "none" ELSE "kept"
+               /\ lost' = (lost \/ (asideFile' = "none" /\ lateWork /\ made' = 0))
+          /\ UNCHANGED <<now, up, started, before, aliveAt, lastSeen, aOn, aConn, owner, aside, aRows, routedTo, timing, timer, awayUp, restarts>>
+          /\ UNCHANGED <<lateWork, aNew>>
+
+(* A's daemon updates itself to one that knows the late.* frames. *)
+Update == /\ ~aNew /\ aNew' = TRUE
+          /\ UNCHANGED <<now, up, started, before, aliveAt, lastSeen, aOn, aConn, owner, aside, aRows, routedTo, timing, timer, awayUp, restarts>>
+          /\ UNCHANGED <<lateWork, asideFile, made, reported, lost>>
+
+Next == Tick \/ AOff \/ AOn \/ Connect \/ SetAside \/ Stop \/ Start \/ TakeOver \/ GiveBack \/ Route \/ Report \/ Update
 
 Spec == Init /\ [][Next]_vars
 
@@ -103,4 +137,9 @@ AsideFirst == routedTo = "A" => aRows = "live"
 \* A restart does not start the wait again: A is taken over within After ticks of a broker running and one pass,
 \* plus Settle for each restart.
 BoundedWait == (owner = "A" /\ ~aConn) => awayUp <= After + 1 + restarts * Settle
+
+\* The late records of a take become at most one thread, whatever answers are lost (LateOnce), and the aside file
+\* never goes while late work in it became no thread (LateKept).
+LateOnce == made <= 1
+LateKept == ~lost
 =============================================================================

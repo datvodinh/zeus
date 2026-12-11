@@ -7,8 +7,6 @@ import (
 	"crypto/rand"
 	"encoding/base64"
 	"encoding/binary"
-	"os"
-	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
@@ -155,8 +153,7 @@ func TestAProjectIsRestoredFromItsBackup(t *testing.T) {
 	// The first computer is back: its rows are older than the project, so they are set aside and it stays.
 	co.Run()
 	stack.Eventually(t, 60*time.Second, "the first computer set its rows aside", func() bool {
-		_, err := os.Stat(filepath.Join(co.State, "project", "copies", "objects", pr.Id+".aside"))
-		return err == nil
+		return len(b.Strings(`SELECT machine_id FROM public.project_asides WHERE project_id = $1`, pr.Id)) == 0
 	})
 	if got := b.Strings(`SELECT machine_id FROM public.project_homes WHERE project_id = $1`, pr.Id)[0]; got != lm.Id {
 		t.Fatalf("the project's records are on %q", got)

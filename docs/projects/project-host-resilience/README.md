@@ -1,8 +1,8 @@
 # Project host resilience
 
 > Status, 2026-12-11: In execution. Spec, prototypes and plan approved by the owner (G.1 to G.3); P1 (schema
-> versions), P2 (restart-safe broker state), P3 (held and peer messages in the records) and P4 (`moving`,
-> `coord_hello`) built; the checklists hold each phase's state.
+> versions), P2 (restart-safe broker state), P3 (held and peer messages in the records), P4 (`moving`,
+> `coord_hello`), P5 (the late records) and P7 (workspace removal) built; the checklists hold each phase's state.
 > Scope: broker (gateway, homes, standby, backup, workspaces), daemon (host, records), project side, shared
 > (`db`, `tunnel`), web and Apple apps (one status line); contract change: `coord_hello` removed and its field
 > reserved, `coordinator_state: moving` sent; migrations: new tables in the broker and the records, then the
@@ -184,6 +184,35 @@ row and event newer than the copy.
   no thread is made and the aside file is deleted.
 - **Blobs.** A file version written late has its bytes in the first computer's blob store (the aside deletes rows,
   not blobs). Spike S4 checks this before P5 is built.
+
+Changed in the build (2026-12-11, P5):
+
+- **What late means.** `project_takes.heads` holds each stream's head in the copy and a hash of every other row the
+  copy held, table by table, over the columns the row had (a column a later migration added is left out). A row of
+  the aside file is late when the copy did not hold it as it is; an event when it is past its stream's head. A row
+  gone since the copy is not reported. Migration 00052; the table is carried with the project, and the take also
+  keeps the thread its report became (`reported_thread`): that is how a report sent again is dropped, not a lookup
+  by project and `taken_at` among the threads.
+- **The first computer's frames.** Beside `late.begin`, `late.piece` and `late.commit` on the receiver, the broker
+  asks the computer that holds the project where its copy ended (`late.heads`) and pulls the report from the first
+  computer as it pulls a copy (`late.list`, `late.out.begin`, `late.out.next`, `late.out.end`, `late.out.abort`). The
+  report is built when the broker asks, from the aside file, not at `copy.aside`: so an aside file an older daemon
+  wrote is reported once it updates, with no step of its own.
+- **The gate** is the records schema (52, `tunnel.LateSchema`), as `project.delete`'s is, not `machines.version`.
+- **The pass** is `broker/internal/worker/late`, every 5 seconds, not part of the standby pass; T5.6 is in its
+  `late_integration_test.go`. It holds the receiving computer's snapshot (`homes.Give`) while it carries a report,
+  so no move takes the project out halfway.
+- **The thread** is made with no run, in state `review_ready`, its outputs the report and the files, under
+  `late/<computer> <date time>/` in the project's files. The wake comes after the transaction that makes the thread:
+  a daemon that stops between them leaves the thread without a wake.
+- **The blobs** (spike S4) held: setting aside deletes rows, not blobs (`TestTheLateReportArrivesOnce`). They stay in
+  the first computer's blob store after the report, as before; a late file whose blob is missing is left out with a
+  warning in its log.
+- The window starts at the copy's last event, the time the copy was made being kept nowhere.
+- No wire change: the thread, its outputs and the chat line are events the apps already show. No contract version.
+- T5.2 runs as a unit test of the daemon (`late_test.go`), T5.4 with Postgres (`late_integration_test.go`).
+  `TestTheStandbyTakesOverAndGivesBack` and `TestAProjectIsRestoredFromItsBackup` check the broker's aside row instead
+  of the aside file, which now goes once reported.
 
 ### Cleanup of copies and backups (H9)
 

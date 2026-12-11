@@ -98,12 +98,33 @@ One test run per item. Authoritative for test state. The behaviors and commands 
 
 ## P5
 
-- [ ] T5.1 e2e:go: late work becomes a thread. `TestLateWorkBecomesAThread`. Result:
-- [ ] T5.2 unit: the report holds only late records. `TestTheReportHoldsOnlyLateRecords`. Result:
-- [ ] T5.3 e2e:go: no late work, no thread. `TestNoLateWorkNoThread`. Result:
-- [ ] T5.4 unit and TLA+: the late report arrives once. `TestTheLateReportArrivesOnce`, `Hosts.tla` `LateOnce`. Result:
-- [ ] T5.5 e2e:go: late work after a restore. `TestLateWorkAfterARestore`. Result:
-- [ ] T5.6 integration: no late frames to an old daemon. `TestNoLateFramesToAnOldDaemon`. Result:
+- [x] T5.1 e2e:go: late work becomes a thread. `TestLateWorkBecomesAThread`. Result: 2026-12-11, pass (25 to 28 s):
+      with the standby off, the coordinator computer answers a message with a memory entry, a file and a thread; it
+      goes away, the standby takes over, and back it reports: one thread "Work from coordinator after the takeover",
+      `review_ready`, `late-records.md` with the exchange, the memory entry and the thread and not what the copy had,
+      the file's bytes, the chat line, a `late.records` wake, the aside file gone, still one thread after another
+      pass. `go test ./chat -run TestLateWorkBecomesAThread` in `mise env`.
+- [x] T5.2 unit: the report holds only late records. `TestTheReportHoldsOnlyLateRecords`. Result: 2026-12-11, pass
+      (`mise run //worker/daemon:test`), with `TestNothingLateIsNoReport`; the property
+      `late.TestTheReportListsExactlyTheLateRecords` (`project/late`) fails when an event at the copy's head counts as
+      late or a bigint is read as a float.
+- [x] T5.3 e2e:go: no late work, no thread. `TestNoLateWorkNoThread`. Result: 2026-12-11, pass (13 to 19 s): the
+      broker logs the report empty, the aside file and row are gone, no thread, no wake.
+- [x] T5.4 unit and TLA+: the late report arrives once. `TestTheLateReportArrivesOnce`, `Hosts.tla` `LateOnce`.
+      Result: 2026-12-11, pass, with Postgres (`mise run //worker/daemon:integration`, `late_integration_test.go`):
+      the report sent again is answered `have`, one thread, one wake; fails with the take's `reported_thread` not
+      read. `mise run formal`: `Hosts.cfg` passes (750,970 distinct states) with `LateOnce` and `LateKept`; with
+      `Once = FALSE` `LateOnce` fails in eleven states (checked by hand). Broker side: `TestAPassCarriesTheReport`
+      (a lost commit answer keeps the aside file, the next pass sends it again).
+- [x] T5.5 e2e:go: late work after a restore. `TestLateWorkAfterARestore`. Result: 2026-12-11, pass (14 s): the
+      work after the backup reaches linux-1, which runs the restored project, as one thread; the project stays there.
+- [x] T5.6 integration: no late frames to an old daemon. `TestNoLateFramesToAnOldDaemon`. Result: 2026-12-11, pass
+      (`mise run //broker:integration`), in `broker/internal/worker/late/late_integration_test.go`, with
+      `TestNothingLateDeletesTheAside`: neither the one that set a project aside nor the one that holds it is sent a
+      `late.*` frame on schema 51, and the aside is reported once it updates. Fails without the gate.
+- [x] T5.7 `mise run //worker/daemon:check`, `//project:check`, `//broker:check`, `mise run integration`. Result:
+      2026-12-11, pass, with `//shared:check`, `mise run formal`, `lint` (go, comments), `docs` and `structure`. The
+      takeover, restore, backup, standby, schema and restart tests of `e2e/go/chat` pass.
 
 ## P6
 

@@ -206,10 +206,47 @@ sequenceDiagram
     B->>H: mirror
     B->>S: copy.return
     S->>H: the project, as in a move between computers (through the broker)
+    B->>S: late.heads (where the copy ended)
+    B->>H: late.out.begin, late.out.next (the report)
+    B->>S: late.begin, late.piece, late.commit (a thread, a late.records wake)
+    B->>H: late.out.end (the aside file goes)
 ```
 
-What the first computer did between the last copy and going away is not on the standby; it is in the file set
-aside, which nothing reads yet ([gaps.md](../../engineering/gaps.md)).
+### The late records
+
+What the first computer wrote between the last copy and going away is not on the standby; it is in the file set
+aside. When it is back, it reports it, and the project's coordinator reviews it in a thread (`project/late`,
+`broker/internal/worker/late`, `worker/daemon/host/late.go`):
+
+1. **Where the copy ended.** `copy.take` notes it in the standby's records, in the same transaction that opens the
+   copy (`project_takes`: the project, the computer it was taken from, when, and `heads`): each stream's head in the
+   copy, and a hash of every other row it held, table by table, over the columns the row had. A restore notes the
+   backup's the same way. The row is carried with the project.
+2. **The report.** Every 5 seconds the broker asks each running computer which projects it keeps set aside
+   (`late.list`), asks the computer that holds each project where its copy from that computer ended (`late.heads`),
+   and has the first computer compare its aside file with it (`late.out.begin`). Late is an event past its stream's
+   head and any other row the copy did not hold as it is, new or changed, on every table a project is carried in
+   (held messages and the outbox among them); a column a later migration added is left out of the comparison.
+3. **One summary file and the changed files.** The first computer writes `late-records.md`: the window (from the
+   copy's last event to the last record it wrote), the chat messages in it, each thread's events, the memory entries,
+   schedules, held and outbound messages written or changed, the project files changed (path, size), and a count of
+   every other table's late rows. The files' current bytes go beside it under `files/`; their blobs are still in the
+   first computer's blob store, since setting aside deletes rows and not blobs.
+4. **Carried and kept once.** The broker carries the pieces (`late.out.next`) to the computer that holds the project
+   (`late.begin`, `late.piece`, `late.commit`), holding that computer's snapshot meanwhile (`homes.Give`) so no move
+   takes the project out halfway. The receiver writes the files into the project's files, under
+   `late/<computer> <date time>/`, makes a thread "Work from linux-01 after the takeover" whose brief names them, in
+   state `review_ready` with the files as its outputs, notes the thread on the take (`reported_thread`, in the same
+   transaction), puts "linux-01 had work from after the takeover: Work from linux-01 after the takeover" in the chat,
+   and wakes the coordinator with `late.records`. The coordinator merges what matters and resolves the thread.
+5. **Then the file goes.** Only after the commit is answered does the first computer delete its aside file
+   (`late.out.end`). A lost answer sends the report again on a later pass, and the receiver drops a report of a take
+   it has (`late.begin` answers `have`). With nothing late there is no thread, and the file goes at once.
+
+The late frames go only to a computer whose records are on schema 52 (`project_takes`) or later, as the first
+computer and as the one that holds the project (`tunnel.LateSchema`); an older daemon's aside file waits until it
+updates, and is reported then. Nothing of the report is stored in the broker. The model, with lost answers and an old
+daemon, is in `Hosts.tla`.
 
 The time away is read from Postgres, not kept in memory, so a broker restart does not start the wait again
 (`standby/away.go`, `homes/clock`). The broker writes when it last heard each computer on every heartbeat
