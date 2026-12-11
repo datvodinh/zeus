@@ -4,12 +4,14 @@
     import SwiftUI
 
     /// The Mac's other scenes: Mochi in the menu bar, the Settings window, a thread's screen at full size, the same
-    /// screen as a small tile that floats over every app, and a change's diff.
+    /// screen as a small tile that floats over every app, and a change's diff; in Debug builds also the menu bar's
+    /// content in a plain window, for the pictures.
     struct MacScenes: Scene {
         static let main = "main"
         static let screen = "screen"
         static let pip = "pip"
         static let diff = "diff"
+        static let menuBarWindow = "menubar-window"
         let model: AppModel
         let nav: Nav
         @AppStorage("menuBar") private var menuBar = true
@@ -67,6 +69,16 @@
             }
             .restorationBehavior(.disabled)
             .commandsRemoved()
+            #if DEBUG
+                // The picture run cannot click the status item: the same content in a window of the app's own.
+                Window("Menu Bar", id: Self.menuBarWindow) {
+                    MacSceneHost(model: model, nav: nav) { MacMenuBar() }
+                }
+                .windowResizability(.contentSize)
+                .defaultLaunchBehavior(.suppressed)
+                .restorationBehavior(.disabled)
+                .commandsRemoved()
+            #endif
         }
     }
 

@@ -100,7 +100,7 @@ enum TestHooks {
             UserDefaults.standard.set(Int(env["E2E_TEXT_SIZE"] ?? "") ?? TextScale.defaultStep, forKey: TextScale.key)
             // The look a test asks for, or dark with the default accent: the pictures the design review compares.
             // "keep" leaves what the last launch chose, for the test that the choice survives a restart.
-            if env["E2E_APPEARANCE"] != "keep" { AppearanceStore.mode = AppearanceMode(rawValue: env["E2E_APPEARANCE"] ?? "") ?? .dark }
+            if let look = TestLaunch.look(env) { AppearanceStore.mode = AppearanceMode(rawValue: look.rawValue) ?? .dark }
             if env["E2E_ACCENT"] != "keep" { AppearanceStore.accent = AccentChoice(rawValue: env["E2E_ACCENT"] ?? "") ?? .standard }
             UserDefaults.standard.set(s, forKey: "broker")
             for kv in (env["E2E_COOKIE"] ?? "").components(separatedBy: "; ") {

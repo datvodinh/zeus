@@ -5,7 +5,8 @@
     import SwiftUI
 
     /// The live screen in its own window (mac-spec, The live screen): the thread's name as the title, the screen, and a
-    /// bottom row with the current step, the x/y count and the picture in picture button. It only watches.
+    /// bottom row with the current step, the x/y count and the picture in picture button. It only watches. Dark in both
+    /// modes, as Full Screen is (design system, Always dark).
     struct MacScreenWindow: View {
         @Environment(Client.self) private var client
         @Environment(\.openWindow) private var openWindow
@@ -40,6 +41,7 @@
             }
             .frame(minWidth: 480, minHeight: 360)
             .background(Theme.bg.ignoresSafeArea())
+            .alwaysDark()
             .navigationTitle(tv.thread?.title ?? "")
             .region("screen-window")
             .task(id: id) { await client.watching([Streams.thread(id), Streams.fleet]) }
@@ -95,7 +97,7 @@
 
         private func control(_ symbol: String, _ label: String, _ id: String, _ action: @escaping () -> Void) -> some View {
             Button(action: action) {
-                Image(systemName: symbol).font(.mac(size: 12, weight: .semibold)).foregroundStyle(Theme.text)
+                Image(systemName: symbol).font(.mac(size: 12, weight: .semibold)).foregroundStyle(Theme.onPicture)
                     .frame(width: 30, height: 30)
                     .contentShape(Circle())
             }

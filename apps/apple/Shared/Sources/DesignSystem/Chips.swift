@@ -144,5 +144,7 @@ public struct ScreenTag: View {
         .frame(height: dot ? 22 : 26)
         .background(Capsule().fill(Theme.pictureScrim))
         .background(.ultraThinMaterial, in: Capsule())
+        // On a picture in both modes: a light material under the scrim would gray the white words.
+        .alwaysDark()
     }
 }

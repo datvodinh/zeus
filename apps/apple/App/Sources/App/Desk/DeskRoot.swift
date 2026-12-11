@@ -193,9 +193,14 @@ private struct MacWindow: ViewModifier {
                 }
                 .onExitCommand { nav.escape(paneShown: pane) }
                 .task {
-                    // The picture run may not open menus or send keys, so it asks for the Settings window at launch.
+                    // The picture run may not open menus or send keys, so it asks for these windows at launch.
                     #if DEBUG
-                        if ProcessInfo.processInfo.environment["E2E_SETTINGS"] == "1" { openSettings() }
+                        for window in TestLaunch.windows(ProcessInfo.processInfo.environment) {
+                            switch window {
+                            case .settings: openSettings()
+                            case .menuBar: openWindow(id: MacScenes.menuBarWindow)
+                            }
+                        }
                     #endif
                 }
         #else

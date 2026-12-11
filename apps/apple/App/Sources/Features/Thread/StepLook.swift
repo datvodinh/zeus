@@ -104,7 +104,7 @@ struct StepLookCard: View {
                     .frame(height: 36)
                 }
                 .buttonStyle(.plain)
-                .glassEffect(.regular.interactive(), in: .capsule)
+                .glassEffect(Theme.glass.interactive(), in: .capsule)
                 .accessibilityLabel("Back to Live")
                 .accessibilityIdentifier("step-live")
             }
