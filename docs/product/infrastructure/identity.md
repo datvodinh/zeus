@@ -45,8 +45,10 @@ Code: `broker/pkg/auth`.
 - **Sessions:** a random 32-byte token in the `app_session` cookie (HttpOnly, SameSite=Lax, Secure on HTTPS), stored
   as a SHA-256 hash, valid 30 days. `Require` admits only full (MFA-complete) sessions to `/v1/ws`.
 - **Step-up:** a passkey assertion with user verification in the last 2 minutes. Turning on a computer's real screen
-  or letting agents use it needs one, and so does taking control of a real screen (see [desktops.md](desktops.md#the-real-screen-linux)); turning them off never does. Until the
-  owner registers a passkey, step-up is treated as satisfied: register one early.
+  or letting agents use it needs one, and so does taking control of a real screen (see [desktops.md](desktops.md#the-real-screen-linux)); turning them off never does.
+  Approving a new computer needs one (it is then trusted with runs and their secrets), and so does opening an editor
+  on a computer (a terminal there); denying or removing a computer never does. Until the owner registers a passkey,
+  step-up is treated as satisfied: register one early.
 - **Step-up with a device key (iPhone, iPad, Mac apps).** Apple checks an app's passkey association from the public
   internet, so on a broker only a private network reaches (a tailnet name) the app's passkeys never run natively, and
   a phone that signed in with a recovery code holds no passkey for the browser sheet either. So the app confirms
@@ -109,8 +111,14 @@ sequenceDiagram
   machine trusts.
 - Certificates last 24 hours and renew on every hello. A machine whose cert lapsed less than 30 days ago can still
   reconnect (it must still prove the key) and get a new one.
-- You approve a new machine either on its Inbox card or from Machines (`machine.decide approve`); neither asks for a
-  passkey. Only a machine that is waiting for you (`pending`) or already in can be approved: one whose pairing socket
+- While it waits, `daemon pair` prints the machine's fingerprint ("Fingerprint K7QF 2MXD 9RTA": the first 60 bits
+  of the SHA-256 of its public key in Crockford base32, `common.MachineFingerprint`), and the pair card and the
+  computer in Machines show the same one (`Approval.fingerprint`, `Machine.fingerprint`, computed from
+  `machines.public_key`), with "Approve only if the computer you set up prints the same". A leaked setup code used
+  first gives a card whose fingerprint differs from the one your computer printed.
+- You approve a new machine either on its Inbox card or from Machines (`machine.decide approve`); both need step-up
+  and answer `forbidden` with reason `passkey` without it, before anything is decided, so the card stays pending
+  and the apps confirm and send once more. Only a machine that is waiting for you (`pending`) or already in can be approved: one whose pairing socket
   closed before your answer (the wait ran out or its command stopped) is `expired`, its card resolved, and approving
   it is refused until it proves its key again with a new code (`broker/pkg/fleet/pairstate.go`).
 - The setup code carries the pairing's progress for the app that made it (`setup_codes.state`, `failure`,

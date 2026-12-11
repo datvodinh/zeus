@@ -44,7 +44,7 @@ From an app, about a project and its work:
 | `thread.diff` | A thread's work against its base, from the computer that has it or its last saved turn |
 | `message.react`, `message.edit`, `message.delete`, `message.forward` | Your reaction; correct or hide your own message (agents that had it are told); pass a message on to a thread, or start one with it |
 | `question.list`, `question.answer`, `decision.answer` | Open questions across projects; answer one (the first answer wins everywhere); answer a decision card |
-| `approval.list`, `approval.resolve` | The Inbox's pending items; answer one (an app only) |
+| `approval.list`, `approval.resolve` | The Inbox's pending items; answer one (an app only; allowing a pair card needs step-up) |
 | `rule.list`, `rule.delete` | Saved "Always" rules; remove one |
 | `output.list` | A project's outputs, for the Library |
 | `schedule.list`, `schedule.set`, `schedule.act`, `schedule.runs` | Schedules of a project or of every project; create or change one (active at once); run now, pause, resume or delete; its history |
@@ -56,11 +56,11 @@ From an app, about your computers, secrets and settings:
 
 | Method | What it does |
 | --- | --- |
-| `setup.code_create`, `machine.list`, `machine.decide` | Start pairing a computer; list them; approve or remove one ([identity](identity.md#machine-identity)) |
+| `setup.code_create`, `machine.list`, `machine.decide` | Start pairing a computer; list them (each with its fingerprint); approve (step-up, else `forbidden` with reason `passkey`) or remove one ([identity](identity.md#machine-identity)) |
 | `repo.list` | The repositories your computers have checked out |
 | `desktop.list`, `desktop.open`, `desktop.close` | A computer's desktops; boot its standing desktop (it stops 30 minutes after its last use); stop one |
 | `screen.watch`, `screen.control`, `screen.input` | Watch a screen; take it over or hand it back; your mouse and keys while you drive ([desktops](desktops.md)) |
-| `editor.open`, `editor.close` | VS Code on a computer that offers it, on the thread's, the project's or the computer's folder; end it |
+| `editor.open`, `editor.close` | VS Code on a computer that offers it, on the thread's, the project's or the computer's folder (step-up); end it |
 | `node.calls` | The recent calls a capability node answered |
 | `credential.set`, `credential.list`, `credential.revoke` | Store a secret for an outside system (write only); names only; end every live lease of one, and remove it when asked ([secrets](secrets.md)) |
 | `agent.list`, `agent.set`, `agent.delete` | The harness and model settings named Agent on the wire |

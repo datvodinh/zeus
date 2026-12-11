@@ -2,20 +2,27 @@
 
 One test run per item. Authoritative for test state. Designs and commands are in [plan.md](plan.md#test-design).
 
-- [ ] T.1 P1.1, lint and gen: field 5 reserved, fields generated. `mise run //proto:breaking`, `mise run gen:verify`.
-      Result:
-- [ ] T.2 P1.2, unit and property: `TestMachineFingerprint`, `TestFingerprintChangesWithTheKey` in `shared/common`.
-      Result:
-- [ ] T.3 P1.2, e2e:go: `TestPairingCardShowsTheFingerprint` in `e2e/go/fleet`. Result:
-- [ ] T.4 P1.3, e2e:go, unit, property: `TestApprovingAComputerNeedsStepUp` in `e2e/go/fleet`;
-      `TestResolvePairNeedsStepUp`, `TestNoComputerIsApprovedWithoutStepUp` in `project/inbox`. Result:
-- [ ] T.5 P1.3, e2e:go: `TestOpeningTheEditorNeedsStepUp` in `e2e/go/editor`. Result:
-- [ ] T.6 P1.4, unit and e2e:web: `stepped.test.ts`, `ApprovalDetail.test.tsx`, `inbox.spec.ts` (pair card with a
-      virtual authenticator). Result:
-- [ ] T.7 P1.4, unit and e2e:web: `EditorFrame.test.tsx`, `editor.spec.ts`. Result:
-- [ ] T.8 P1.5, e2e:web: the fingerprint line in `inbox.spec.ts` and `pair.spec.ts`. Result:
+- [x] T.1 P1.1, lint and gen: field 5 reserved, fields generated. `mise run //proto:breaking`, `mise run gen:verify`.
+      Result: 2026-12-11, 4ff9c152: `gen:verify` and `buf lint` pass; `buf breaking` (`PACKAGE`) names only the
+      reserved `RunAssigned` field 5, the deletion D3 decided (README, Changed in the build).
+- [x] T.2 P1.2, unit and property: `TestMachineFingerprint`, `TestFingerprintChangesWithTheKey` in `shared/common`.
+      Result: 2026-12-11, 09aecc0b: pass (`mise run //shared:check`), with `machinePB` and `RequestPair` cases.
+- [x] T.3 P1.2, e2e:go: `TestPairingCardShowsTheFingerprint` in `e2e/go/fleet`. Result: 2026-12-11, 09aecc0b: pass.
+- [x] T.4 P1.3, e2e:go, unit, property: `TestApprovingAComputerNeedsStepUp` in `e2e/go/fleet`;
+      `TestResolvePairNeedsStepUp`, `TestNoComputerIsApprovedWithoutStepUp` in `project/inbox`. Result: 2026-12-11,
+      04312b3c: pass; the two `project/inbox` tests need Postgres (`integration` tag), plus
+      `TestApprovingAComputerAsksForStepUpFirst` in `broker/internal/gateway`. `e2e/go` fleet, editor, inbox and auth
+      pass; `desktops/realscreen_test.go` (changed to clear the step-up) needs Linux X11 and runs in CI only.
+- [x] T.5 P1.3, e2e:go: `TestOpeningTheEditorNeedsStepUp` in `e2e/go/editor`. Result: 2026-12-11, 04312b3c: pass.
+- [x] T.6 P1.4, unit and e2e:web: `stepped.test.ts`, `ApprovalDetail.test.tsx`, `inbox.spec.ts` (pair card with a
+      virtual authenticator). Result: 2026-12-11: pass, with `WaitingMachine.test.tsx` for Machines' Approve. A
+      cancelled passkey is covered by the unit tests only: the virtual authenticator always says yes.
+- [x] T.7 P1.4, unit and e2e:web: `EditorFrame.test.tsx`, `editor.spec.ts`. Result: 2026-12-11: pass.
+- [x] T.8 P1.5, e2e:web: the fingerprint line in `inbox.spec.ts` and `pair.spec.ts`. Result: 2026-12-11: pass
+      (`pairing.spec.ts`, the file's name), with `MachineAbout.test.tsx` for About. `CI=1` Playwright over
+      `inbox.spec.ts`, `machines/`, `onboarding/` and `phone.spec.ts`: 46 passed.
 - [ ] T.9 P1.5, e2e:apple: `PairCardTests`, `gh workflow run apple.yml --ref main -f only=AppUITests/PairCardTests`.
-      Result:
+      Result: parked, 2026-12-11: no Xcode on this machine; dispatched by hand per `docs/engineering/ci.md`.
 - [ ] T.10 P1.6, unit and property: `TestReleaseIsCheckedBeforeItIsServed`, `TestOnlyCheckedFilesAreServed` in
       `broker/pkg/fleet`. Result:
 - [ ] T.11 P1.6, e2e:go: `TestInstallScriptChecksTheDownload` in `e2e/go/fleet`. Result:

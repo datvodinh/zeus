@@ -103,7 +103,8 @@ What is left open, each in [gaps.md](../../engineering/gaps.md):
   today (threat model below); the editor does not widen what the computer's user can do, it gives you that user from
   a browser.
 - **A stolen session cookie now reaches a terminal** on every computer that offers an editor, where before it
-  reached approvals. Opening an editor asks for no passkey.
+  reached approvals, unless it can also confirm: opening an editor needs step-up (a passkey or the session's device
+  key in the last 2 minutes), and a refusal is written as `editor.refused` with reason `passkey`.
 - **The token is in the server's command line** for VS Code's own server and openvscode-server (they must be told
   the path they are served under), so another user of the same computer who can list processes can read it and
   open the editor while it lives. code-server is told nothing. Run the daemon on computers only you use.
@@ -166,7 +167,7 @@ broker learns nothing from it.
 | Threat | What stops it today | Residual risk |
 | --- | --- | --- |
 | Someone claims a fresh broker | Setup token in the data folder and log only | Anyone with log or data-folder access before you claim it |
-| Stolen session cookie | HttpOnly cookie, hashed at rest; a real screen needs a fresh passkey or the session's device key, which cannot be replaced once enrolled | A thief can act as you, approvals included, for up to 30 days; a signed-in session can still add a passkey, or enroll a device key where the app never did; sign out to revoke |
+| Stolen session cookie | HttpOnly cookie, hashed at rest; a real screen, approving a new computer and opening an editor need a fresh passkey or the session's device key, which cannot be replaced once enrolled; an owner with no passkey yet passes step-up | A thief can act as you, approvals included, for up to 30 days; a signed-in session can still add a passkey, or enroll a device key where the app never did; sign out to revoke |
 | Rogue machine joins | One-use 10-minute code, CA pin, key proof, your approval | A leaked code plus a fast attacker before you deny the card |
 | Stolen machine key | Revoke the machine; certs last 24 h | Until revoked, the key can reconnect as that machine and receive its runs |
 | Stolen state folder or home of a computer with agents signed in | Files are 0600 in a 0700 folder; a sign-in made on one computer is never copied to another, so one stolen computer holds only its own | The folder holds the CLIs' own sign-ins (`homes/`), and the daemon's environment its keys: sign out at the vendor and rotate the keys too |

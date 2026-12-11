@@ -140,7 +140,7 @@ Getting started (v1.64): Skip on Pair, or on New Project, ends onboarding with n
 - Coordinator tools: `schedule_create`, `schedule_list`, `schedule_runs`, `schedule_run_now`, `schedule_pause`, `schedule_update`; `schedule_delete` is the user's only.
 
 ## 12. P1 as built (implementation thread, 2026-11-23)
-- Sign-in: GitHub, Apple or email first; passkey second factor. An owner with no email, GitHub or Apple signs in with the passkey alone, or a recovery code ("Sign In with Passkey"). Passkey step-up for a real screen, valid 2 minutes per session. An owner's first passkey issues 8 recovery codes.
+- Sign-in: GitHub, Apple or email first; passkey second factor. An owner with no email, GitHub or Apple signs in with the passkey alone, or a recovery code ("Sign In with Passkey"). Passkey step-up for a real screen, approving a new computer and opening an editor, valid 2 minutes per session. An owner's first passkey issues 8 recovery codes.
 - Install: `curl -fsSL …/install.sh | sh -s -- <code>` or `irm …/install.ps1 | iex`, served with the daemon downloads.
 - The agents' mode in Settings: `auto` (the default since v1.31; `ask_risky` reads as `auto`), `ask_installs`, `ask_every` (section 16).
 - Credentials lease by name without a card since v1.31 (section 16); "ask each time" no longer raises `secret` approvals.

@@ -17,16 +17,23 @@ Pull requests: one per task group below, each on `main`.
 - [ ] S.1 Spike S1 (Keychain survives a signed self-update) recorded in the plan. Before P1.9.
 - [ ] S.2 Spike S2 (labels from AT-SPI and OCR) recorded. Before P1.10.
 - [ ] S.3 Spike S3 (the app under the desktop CSP) recorded. Before P1.11.
-- [ ] P1.1 Wire: `Machine.fingerprint` (29), `Approval.fingerprint` (25), `RunAssigned` field 5 and `task_token`
-      reserved, the `Approval.action` comment; `mise run gen`; every platform builds. Tests: T.1.
-- [ ] P1.2 `common.MachineFingerprint`; the broker fills both fields; `daemon pair` prints it while it waits. Tests:
-      T.2, T.3.
-- [ ] P1.3 Broker: step-up before a pair card is decided, on `machine.decide approve` and on `editor.open`; refusal
-      `forbidden` / `passkey`; `editor.refused` audited. Tests: T.4, T.5.
-- [ ] P1.4 Web: `stepped` in `@app/client`; the pair card steps up and sends without the undo hold; Machines'
-      Approve and the editor frame use it. Tests: T.6, T.7.
-- [ ] P1.5 Web and Apple show the fingerprint on the pair card, a pending computer and About; Apple's pair card and
-      Approve go through `stepped`. Tests: T.8, T.9.
+- [x] P1.1 Wire: `Machine.fingerprint` (29), `Approval.fingerprint` (25), `RunAssigned` field 5 and `task_token`
+      reserved, the `Approval.action` comment; `mise run gen`; every platform builds. Tests: T.1. 2026-12-11,
+      4ff9c152: the core's `MachineVm` and `ApprovalVm` carry the fingerprint to the web and Swift; contract v1.65.
+      The Swift app is not built here (no Xcode); its bindings are generated.
+- [x] P1.2 `common.MachineFingerprint`; the broker fills both fields; `daemon pair` prints it while it waits. Tests:
+      T.2, T.3. 2026-12-11, 09aecc0b.
+- [x] P1.3 Broker: step-up before a pair card is decided, on `machine.decide approve` and on `editor.open`; refusal
+      `forbidden` / `passkey`; `editor.refused` audited. Tests: T.4, T.5. 2026-12-11, 04312b3c: also checked in the
+      control side's `DecideMachine` (README, Changed in the build); the e2e helpers step up.
+- [x] P1.4 Web: `stepped` in `@app/client`; the pair card steps up and sends without the undo hold; Machines'
+      Approve and the editor frame use it. Tests: T.6, T.7. 2026-12-11: `stepped` reused from web-catches-up and
+      extended to word a dismissed prompt with the broker's refusal; `useApprove` (Machines, Add a Machine, first
+      run) and `EditorFrame` go through it.
+- [x] P1.5 Web and Apple show the fingerprint on the pair card, a pending computer and About; Apple's pair card and
+      Approve go through `stepped`. Tests: T.8, T.9. 2026-12-11: web built and tested; Apple written
+      (`ApprovalScreen`, `ApproveGroups`, `ApproveDraft.stepped`, Details' Fingerprint) but not compiled: no Xcode on
+      this machine, and `swift build` of `Shared` needs `CoreFFI.xcframework`; T.9 parked.
 - [ ] P1.6 Broker: `-release-key`, the manifest and hashes checked before anything is served or offered; the scripts
       carry and check the sha256; the download route serves checked files only; D4's rule for an unsigned release;
       OpenAPI updated. Tests: T.10 to T.13.

@@ -284,7 +284,10 @@ latest message (`project.list {archived: true}` lists the archived ones), and th
   facts, Thread and Machine, Deny and Approve pinned to the bottom on a phone, and Ask Why for a schedule, a pairing, a
   credential, a branch push or a write through a capability; there is no Always Allow or Allow This Host, as on the
   Apple apps, and rules saved before stay listed and deletable in Settings > Agents Ask Before), a message between threads
-  (`MessageDetail.tsx`) or a sign-in (`SignInPage.tsx`: the code and Open). A question or a step is deleted (design
+  (`MessageDetail.tsx`) or a sign-in (`SignInPage.tsx`: the code and Open). A pairing's page shows the computer's
+  fingerprint in the command's mono block ("Fingerprint K7QF 2MXD 9RTA", "Approve only if the computer you set up
+  prints the same"), and its Approve sends at once through `stepped` (the broker asks for the passkey), with no
+  undo hold: a cancelled passkey leaves the card with the broker's words. A question or a step is deleted (design
   system 64) by dragging its row left on a touch screen, with the trash that shows over its age under a pointer
   (`SwipeDelete` in `@app/ui`), or with the trash in its page's bar; the row leaves at once, the toast says "Deleted"
   with Undo for every delete still waiting, and `deletes.ts` sends `question.answer` with `dismiss`, or denies the
@@ -292,7 +295,7 @@ latest message (`project.list {archived: true}` lists the archived ones), and th
   step and its confirmation once), and leave an item out as soon as it is deleted.
 - **A worker's page** (`features/machines/MachineAbout.tsx`) adds what the worker says of itself and what you say of
   it: Hardware (processor and cores, graphics, and meters for processor load, memory and disk while it is online),
-  System (operating system, architecture, daemon version, last seen), Description (free text, saved with Save) and
+  System (operating system, architecture, daemon version, the fingerprint it paired with, last seen), Description (free text, saved with Save) and
   Labels (`key=value`, added with Return and removed with the ×). The page asks the broker again every 15 seconds
   for the load. Add Worker has a line for the description; it is set on the worker once you approve it
   ([infrastructure/workers.md](infrastructure/workers.md#what-it-reports)).
@@ -327,7 +330,8 @@ latest message (`project.list {archived: true}` lists the archived ones), and th
 - **VS Code on a worker** (`components/editor/EditorFrame.tsx`): when a worker offers an editor and is on, the
   Overview's Files tab shows a row above the list, Project Folder and `VS Code on <worker>`, and the
   worker's page has Open VS Code (`/machines/<id>/editor`). The editor is a frame from the broker's editor origin
-  ([infrastructure/security.md](infrastructure/security.md#the-editor)); opening it again gives the one you have. Wide screens only in Files.
+  ([infrastructure/security.md](infrastructure/security.md#the-editor)); opening it asks for your passkey when the
+  broker wants one (`stepped`), and opening it again gives the one you have. Wide screens only in Files.
 - **The step count** (`components/thread/PlanLine.tsx`): a working thread with a plan leads its row, its card and its
   link's peek with the count in mono and the step ("2/5 · Run the tests"; the peek says "Working · step 2 of 5").
 - **Screens** (`features/desktops/`, the iPhone's pages at every width): a computer's page shows Screen under its
@@ -610,11 +614,14 @@ Structure, look and navigation are in `apps/apple/README.md`. How they talk to t
 - **Add a Machine (component 52):** pairing a computer, from Machines › + and in first run. The sheet has the sign-in
   sheet's shape, 548 tall at both steps (taller by one button where the two buttons stack; 468 wide on the Mac): Mac, Linux or Windows and the command, with Copy
   Command and "Waiting for your computer" at the bottom, then the computer that asks to join. That step is one screen:
-  the computer and one Agents row with a count ("All", "5 of 6", "None") that
+  the computer (with its fingerprint and "Approve only if the computer you set up prints the same" when the broker
+  sends one) and one Agents row with a count ("All", "5 of 6", "None") that
   opens a page of switches (all on but Codex). Reject and Approve and Add belong to the sheet, the first-run page or
   the waiting machine's page, never to what scrolls, and stay on the Agents page; errors take the status line above
   them. First run has Skip as plain words in the nav row, and one row of buttons: Copy Command, then Reject and
-  Approve and Add, then Continue under the approved computers alone. The web and desktop client has the same steps in `StepSheet`.
+  Approve and Add, then Continue under the approved computers alone. Approve and Add, and the Inbox's pairing card,
+  confirm with Face ID or the passkey when the broker asks (`ApproveDraft.stepped`; the web's `stepped`); the
+  Inbox's card sends at once, with no undo hold, and an approved computer's Details list its fingerprint. The web and desktop client has the same steps in `StepSheet`.
 - **The thread (iPhone, design system v2.1):** a thread is a pushed full page (component 51), zooming out of its
   Overview row, from a chat tag or the Inbox a plain push; opening it puts the chat's keyboard away. Its nav row is
   the back circle, the capsule (state glyph, title and the plan count "2/5" from `plan_now`/`plan_total`) and the ···

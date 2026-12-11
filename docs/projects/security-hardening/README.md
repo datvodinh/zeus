@@ -1,7 +1,8 @@
 # Security hardening
 
-> Status, 2026-12-10: Planned. Spec and plan approved by the owner (G.1 to G.3); every question answered;
-> ready to build; no prototype needed. Spikes S1 to S3 run first. Nothing built.
+> Status, 2026-12-11: In execution. P1.1 to P1.5 built: fingerprints on the wire and the pair card, step-up to
+> approve a computer and to open an editor on the broker, the web and the Apple apps. P1.6 to P1.12 and spikes S1
+> to S3 to do. Spec and plan approved by the owner (G.1 to G.3); no prototype needed.
 > Scope: broker, project side, daemon, sandbox sidecar, install scripts, web app, Apple apps, Tauri shell; contract
 > change (`Machine.fingerprint`, `Approval.fingerprint`, `RunAssigned.task_token` reserved, computer tools' `intent`,
 > `cu_action:send|buy|delete`, step-up refusals); no database migration; a one-way move of key files into OpenBao when
@@ -270,6 +271,29 @@ No database migration: the fingerprint is computed, the audit rows use the `audi
 | Same, in a scheduled run | Refused at once, a line in the run's log | The run's log |
 | Computer tool call without `intent` | Tool error asking for it; nothing is done | The agent |
 | Label unreadable | The class comes from the intent alone | Nobody: the approval's facts show no label |
+
+### Changed in the build
+
+- **`buf breaking` reports the reserved field (P1.1).** `proto/buf.yaml` checks `PACKAGE`, whose `FIELD_NO_DELETE`
+  rule reports a removed field even when its number and name are reserved, so `mise run //proto:breaking` names
+  `RunAssigned` field 5. That is the deletion D3 decided and nothing else; CI runs `buf breaking` only on pull
+  requests, and this landed on `main`. No rule was switched off.
+- **`stepped` words a dismissed prompt (P1.4).** web-catches-up's `stepped(call)` and `needsPasskey(e)` are reused;
+  `stepped` now rejects with the broker's refusal ("Confirm with your passkey to approve a new computer") when the
+  browser's passkey prompt is dismissed or times out (`NotAllowedError`, `AbortError`), instead of the browser's
+  words. Any other step-up failure still passes through, so the real screen's sheet is unchanged.
+- **The broker checks step-up in three places (P1.3).** The app socket's `machine.decide` refuses an approve before
+  it sets the computer's role or agents; the project side's `approval.resolve` refuses before the card is decided;
+  and the control side's `DecideMachine`, which a pair card reaches through the seam (from a computer that holds
+  projects too), checks again. A decided card whose computer is then not decided is logged, no longer dropped.
+- **Test helpers step up (P1.3, P1.4).** Every end-to-end helper that approves a computer now steps up first, as the
+  apps do: `stack.ApprovePairing` and `App.StepUp` in `e2e/go`, the web stack's `stepup` (with the stack's passkey,
+  else marked in the database; `{"off": true}` ends it, so a helper leaves no step-up behind) used by
+  `apps/pwa/e2e/support/stack.ts` and `e2e/apple/Tests/Stack.swift`. Web specs that approve in the page with the
+  stack's passkey call `broker.stepUp()` first; three Go tests that test a passkey refusal after pairing clear the
+  session's step-up first.
+- **Apple's pair card and Approve and Add share `ApproveDraft.stepped`**, which throws so each screen shows the
+  refusal where its error line is (the real screen's `RealScreen.stepped` toasts instead).
 
 ## Questions
 
