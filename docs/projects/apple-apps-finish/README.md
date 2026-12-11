@@ -177,6 +177,27 @@ Neither has an approved Apple board; both are drawn in the prototype.
   Memory and Disk as meters while the machine is online, as plain values when it is not; the group is absent for a
   daemon too old to say. The same group as the web's (`MachineAbout.tsx:82-110`). Prototype: "Machine hardware".
 
+Changed in the build (P5, 2026-12-11):
+
+- `Client.watchingWorkers()` takes the place of each page's one `loadWorkers`: it reads `machine.list`, keeps `fleet`
+  subscribed, and reads again on every `computer.*` event, not only `computer.updated`, since a machine that goes
+  offline changes its Hardware group. `AppRules.Pace` spaces the reads: at most one a second, and a change that
+  arrives after a read started gets a read of its own once the second is up, so none is lost (a property test). The
+  Hardware group also asks every 15 seconds, as the web's does: the broker sends no event for a load reading.
+- Connection is the first type in Add a Credential and the one picked at first, as on the web; Continue opens Add
+  Connection, which saves with Add. A connection gets no Who Can Use It step (the prototype has none): it starts
+  usable by every computer and agent for an hour's lease, changed on its page. Edit Connection keeps the scope.
+- Edit Connection also has the "Agents see the values" switch, which the prototype's Edit leaves out: without it a
+  plain connection could never get hosts. The hosts are typed in one field, split on spaces and commas, as on the web.
+- Sizes drop a trailing ".0" ("1 TB", "8 GB"), as the prototype writes them; the web writes "1.0 TB".
+- Found and fixed: a connection's Who Can Use It sheet sent no hosts, so the broker refused any scope change of a
+  connection bound to hosts. It now sends the hosts and the switch as stored; `ConnectionTests` changes a lease
+  length after the edit. The request is built in the App target, out of `swift test`'s reach, so this fix has an
+  end-to-end test and no property test.
+- The form rules (`ConnectionForm`: variable names, hosts, when Add is on, what is sent) and the Hardware rows and
+  sizes are in `AppRules`, tested with `swift test`. iOS-only lines (`textInputAutocapitalization`, `keyboardType`)
+  are not type-checked on a machine without Xcode.
+
 ### Unit tests and the test task (H8, H11, H12, D3)
 
 - A new Shared target, `AppRules`, Foundation only (no `CoreFFI`): `Fmt` moves into it from `ClientKit` (ClientKit

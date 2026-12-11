@@ -581,13 +581,23 @@ repository secrets). A build for one Mac from a checkout is `apps/apple/mac-inst
   Sign In, Sign Out or API key in the app: a sign-in is made on the worker itself. Add Agent and an agent's page show
   the same line (`agent-signed-in`). A coordinator host shows "No worker is signed in to \<agent\>" when the broker
   flags it `noLogin`. A machine's details page has a "Signed in" group (`Features/Machines/MachineSignIns.swift`):
-  each agent with "Subscription · account · plan", "API key", "Not signed in" or "Not known until it runs". The
+  each agent with "Subscription · account · plan", "API key", "Not signed in" or "Not known until it runs". After
+  it, a Hardware group (`Features/Machines/MachineHardware.swift`, the web's): Processor with its cores, Graphics,
+  then Processor Load, Memory and Disk as meters while the machine is online ("61% of 64 GB", "600 GB free of
+  1 TB") and as plain values when it is not; none for a daemon too old to say. The load is asked again every 15
+  seconds. The
   first-run connect step is "Agents sign in on your workers" with the web's words, the GitHub row
   (`Features/Onboarding/GitHubRow.swift`: the App's state from `repository.list`, as on the web; nothing stored) and Continue. A device sign-in on a worker is a Setup row in the Inbox with
   its code ("Sign in to ChatGPT", "… for the coordinator"), and a thread that waits on one shows "Open Sign In",
-  which opens that Inbox item. The workers behind these lines are loaded when the page opens and do not update live
-  (`Client.workers`, [gaps.md](../engineering/gaps.md)). A connection's page shows "What It Is For" and its variables
-  with their hints; adding or editing a connection is not built on Apple, and Credentials has no API key type.
+  which opens that Inbox item. The workers behind these lines follow the `fleet` stream while a page shows them
+  (`Client.watchingWorkers`): each `computer.*` event reads `machine.list` again, at most once a second
+  (`AppRules/Pace.swift`), so a sign-in made on a worker shows on the open page. A connection's page shows "What It Is
+  For" and its variables with their hints. Add a Credential offers Connection first: Add Connection
+  (`Features/Credentials/ConnectionSheets.swift`) takes a name, What It Is For, values as rows of variable and value
+  (Add a Value) and Where It Is Used, the hosts or the "Agents see the values" switch. Edit Connection on its page
+  changes the description, the rows and the hosts; a value field says "Keep ••••4242" and, left empty, keeps the
+  stored value. Add and Save stay off until the broker would take the form (`AppRules/ConnectionForm.swift`, the
+  web's `connectionReady`), and a refusal shows the broker's words. Credentials has no API key type.
   Every
   model menu (a harness, an agent, a coordinator host, a thread's Details, the default for new threads) opens the
   model picker, filled from `models.list`: Default first, the CLI's names and descriptions, its Default tag, OpenCode

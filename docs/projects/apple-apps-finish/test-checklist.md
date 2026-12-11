@@ -61,14 +61,20 @@ runs `MacUITests` on the self-hosted Mac.
 
 - [ ] T.22 P5, e2e/apple: a sign-in shows while the page is open.
       `AgentSignInTests.testASignInShowsWhileThePageIsOpen`,
-      `gh workflow run apple.yml --ref main -f only=AppUITests/AgentSignInTests`. Result:
+      `gh workflow run apple.yml --ref main -f only=AppUITests/AgentSignInTests`. Result: parked 2026-12-11: written;
+      no Xcode on this machine, so it waits for that dispatch.
 - [ ] T.23 P5, e2e/apple: the existing `AgentSignInTests` and the Signed in group and Open Sign In tests, same command.
-      Result:
+      Result: parked 2026-12-11: `testAMachinesSignedInGroup` and `testOpenSignInOnAWaitingThread` written; no Xcode on
+      this machine; dispatch the T.22 command.
 - [ ] T.24 P5, e2e/apple: Add and Edit Connection. `ConnectionTests`,
-      `gh workflow run apple.yml --ref main -f only=AppUITests/ConnectionTests`. Result:
+      `gh workflow run apple.yml --ref main -f only=AppUITests/ConnectionTests`. Result: parked 2026-12-11:
+      `testAddThenEditAConnection` written (with a scope change that keeps the hosts); no Xcode on this machine. The
+      form's rules pass in `ConnectionFormTests` (`mise run //apps/apple:test`).
 - [ ] T.25 P5, e2e/apple: refused connections save nothing. `ConnectionTests.testRefusals`, same command. Result:
+      parked 2026-12-11: written; no Xcode on this machine; dispatch the T.24 command.
 - [ ] T.26 P5, e2e/apple: a machine's Hardware online and offline. `MachineHardwareTests`,
-      `gh workflow run apple.yml --ref main -f only=AppUITests/MachineHardwareTests`. Result:
+      `gh workflow run apple.yml --ref main -f only=AppUITests/MachineHardwareTests`. Result: parked 2026-12-11:
+      `testHardwareOnlineThenOffline` written; no Xcode on this machine. The rows pass in `HardwareTests`.
 
 ## P6: VoiceOver
 

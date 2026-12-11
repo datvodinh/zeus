@@ -73,14 +73,23 @@ Pull request: none; committed on `main` (the owner's rule).
 
 ## P5: sign-ins, workers, Connections and hardware
 
-- [ ] P5.1 `Client.workers` reads `machine.list` again on `computer.updated` while `fleet` is watched (at most once a
-      second). Tests: T.22.
-- [ ] P5.2 Tests for the machine's Signed in group and Open Sign In; `AgentSignInTests` run. Tests: T.23.
-- [ ] P5.3 Add Connection and Edit Connection on the iPhone, iPad and Mac, in new files under
-      `Features/Credentials/`. Tests: T.24, T.25.
-- [ ] P5.4 The Hardware group on a machine's page, in a new file under `Features/Machines/`. Tests: T.26.
-- [ ] P5.5 Docs: gaps.md (contract 17's Apple row, What a worker says of itself, Connections), apps.md. Tests: T.6
-      rerun.
+- [x] P5.1 `Client.workers` reads `machine.list` again on `computer.updated` while `fleet` is watched (at most once a
+      second). Tests: T.22. 2026-12-11: `Client.watchingWorkers()` on every page that shows workers, on any
+      `computer.*` event, spaced by `AppRules.Pace` (`PaceTests`, a property test); README, Changed in the build (P5).
+- [ ] P5.2 Tests for the machine's Signed in group and Open Sign In; `AgentSignInTests` run. Tests: T.23. 2026-12-11:
+      written (`testAMachinesSignedInGroup`, `testOpenSignInOnAWaitingThread`, `testASignInShowsWhileThePageIsOpen`);
+      the run is parked: no Xcode on this machine, it waits for a dispatch (T.22, T.23).
+- [x] P5.3 Add Connection and Edit Connection on the iPhone, iPad and Mac, in new files under
+      `Features/Credentials/`. Tests: T.24, T.25. 2026-12-11: `ConnectionFields.swift`, `ConnectionSheets.swift`;
+      `AddCredentialSheet` moved to its own file with Connection first; the form rules in `AppRules.ConnectionForm`
+      (`ConnectionFormTests`). Also fixed: the scope sheet of a connection now sends its hosts. Type-checked for macOS
+      (0 errors); the UI tests wait for a dispatch.
+- [x] P5.4 The Hardware group on a machine's page, in a new file under `Features/Machines/`. Tests: T.26.
+      2026-12-11: `MachineHardware.swift` after the Signed in group; the rows and sizes in `AppRules.Hardware`
+      (`HardwareTests`). Type-checked for macOS; the UI test waits for a dispatch.
+- [x] P5.5 Docs: gaps.md (contract 17's Apple row, What a worker says of itself, Connections), apps.md. Tests: T.6
+      rerun. 2026-12-11: and property-tests.md (the `Pace` row, the scope fix); `mise run docs`, `structure` and
+      `lint` pass.
 
 ## P6: VoiceOver
 
