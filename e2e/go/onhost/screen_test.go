@@ -23,14 +23,13 @@ const workerScreen = `{"rules":[
 ]}`
 
 // The screen of a thread in a project on its computer: the broker shows it as it shows any screen (the frames come
-// from the computer that runs the thread), while who drives is the thread's news and is kept with the thread. The
-// thread's cover is kept there too.
+// from the computer that runs the thread) and only watched; the thread's news and its cover are kept with the thread.
 func TestTheScreenOfAThreadOfAProjectOnItsComputer(t *testing.T) {
 	b := stack.StartBroker(t, stack.Options{Args: []string{"-records-on-host"}})
 	br, app := b.Owner()
 	app.Subscribe("fleet", "inbox")
 	b.StartCoordinator(kit.CoordStart)
-	m := b.Pair(app, stack.MachineOpts{Name: "desk", Role: "computer", Scenario: workerScreen})
+	b.Pair(app, stack.MachineOpts{Name: "desk", Role: "computer", Scenario: workerScreen})
 	pr := onHost(t, app, "Desk")
 
 	th := kit.StartThread(t, app, pr.Id, "start: screen")
@@ -42,20 +41,13 @@ func TestTheScreenOfAThreadOfAProjectOnItsComputer(t *testing.T) {
 	if f := app.Frames()[0]; f.Run != run.Id || f.Width != 1280 {
 		t.Fatalf("frame of %q, %d wide", f.Run, f.Width)
 	}
+	// An agent's desktop is only watched: neither taking it nor typing on it is let through.
 	if _, err := app.Try(&pb.Request_ScreenInput{ScreenInput: &pb.ScreenInput{Run: run.Id, Action: "type", Text: "x"}}); err == nil {
-		t.Fatal("input accepted without taking over")
+		t.Fatal("input accepted on an agent's desktop")
 	}
-	app.Do(&pb.Request_ScreenControl{ScreenControl: &pb.ScreenControl{Run: run.Id, TakeOver: true}})
-	app.Wait(ts, 5*time.Second, "you drive", func(ev *pb.StreamEvent) bool {
-		s := ev.GetScreen()
-		return s != nil && s.Driving == "you"
-	})
-	app.Do(&pb.Request_ScreenInput{ScreenInput: &pb.ScreenInput{Run: run.Id, Action: "type", Text: " you typed"}})
-	time.Sleep(5 * time.Second) // the agent's next action waits while you drive
-	if n := len(kit.Calls(m.Calls(), "mcp")); n > 2+1 {
-		t.Fatalf("the agent acted while you drove: %d calls", n)
+	if _, err := app.Try(&pb.Request_ScreenControl{ScreenControl: &pb.ScreenControl{Run: run.Id, TakeOver: true}}); err == nil {
+		t.Fatal("an agent's desktop was taken over")
 	}
-	app.Do(&pb.Request_ScreenControl{ScreenControl: &pb.ScreenControl{Run: run.Id, TakeOver: false}})
 	kit.WaitFinished(t, app, th.Id, 1)
 	app.Do(&pb.Request_ScreenWatch{ScreenWatch: &pb.ScreenWatch{Run: run.Id, On: false}})
 

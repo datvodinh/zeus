@@ -7,7 +7,7 @@ import { toast } from "../../../lib/toast.ts";
 /** Whether a page belongs to a deleted project: its chat and Overview, or a thread the core no longer has. */
 export function showsRemoved(path: string, project: string, threadKnown: (id: string) => boolean): boolean {
   if (path === `/p/${project}` || path.startsWith(`/p/${project}/`)) return true;
-  const t = match("/t/:thread", path)?.thread ?? match("/t/:thread/takeover", path)?.thread;
+  const t = match("/t/:thread", path)?.thread;
   return !!t && !threadKnown(t);
 }
 

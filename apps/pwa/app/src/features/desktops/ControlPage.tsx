@@ -14,53 +14,18 @@ import { Trackpad } from "./Trackpad.tsx";
 import { useControl } from "./useControl.ts";
 import { agentOf, findDesktop } from "./words.ts";
 
-/** A run's screen before the fleet lists its desktop: enough to show and drive it. */
-const runDesktop = (id: string, run: string, thread: string): DesktopVm => ({
-  id,
-  machine: "",
-  kind: "sandbox",
-  standing: false,
-  state: "ready",
-  driver: "you",
-  thread,
-  threadTitle: "",
-  title: "",
-  driverHarness: "",
-  run,
-  width: 0,
-  height: 0,
-});
-
-/** You drive a desktop, named by its id or by the thread whose screen it is: wide, straight on the picture; on a phone
- * (the Apple apps' ControlScreen) with taps, a trackpad and the bar. Leaving hands back. */
-export function ControlPage({
-  machine = "",
-  desktop,
-  thread = "",
-}: {
-  machine?: string;
-  desktop?: string;
-  thread?: string;
-}) {
+/** You drive a computer's real screen: wide, straight on the picture; on a phone (the Apple apps' ControlScreen) with
+ * taps, a trackpad and the bar. Leaving hands back. An agent's own desktop is only watched, so it is never taken. */
+export function ControlPage({ machine = "", desktop }: { machine?: string; desktop: string }) {
   const c = useClient();
   const wide = useWide();
   const fleet = useView(["fleet"], (c) => c.core.fleet());
-  const tv = useView(thread ? [`thread:${thread}`] : [], (c) => (thread ? c.core.thread(thread) : null));
-  const run = tv?.screen?.run ?? "";
-  const key = desktop ?? (run ? `run:${run}` : "");
-  const found = key ? findDesktop(fleet.desktops, key) : undefined;
-  const d = found ?? (run ? runDesktop(key, run, thread) : undefined);
+  const found = findDesktop(fleet.desktops, desktop);
+  const d = found?.kind === "host" ? found : undefined;
   const m = fleet.machines.find((x) => x.id === found?.machine);
-  const computer = m?.name ?? tv?.thread?.title ?? "";
-  const leave = thread
-    ? `/t/${thread}`
-    : `/machines/${encodeURIComponent(machine)}/desktops/${encodeURIComponent(desktop ?? "")}`;
-  const s = useControl({
-    desktop: key,
-    host: found?.kind === "host",
-    driver: found?.driver ?? tv?.screen?.driving,
-    leave,
-  });
+  const computer = m?.name ?? "";
+  const leave = `/machines/${encodeURIComponent(machine)}/desktops/${encodeURIComponent(desktop)}`;
+  const s = useControl({ desktop: d ? desktop : "", host: true, driver: d?.driver, leave });
   const [held, setHeld] = useState(new Set<string>());
   const [locked, setLocked] = useState(new Set<string>());
   const input = (e: Input) => {
@@ -68,13 +33,13 @@ export function ControlPage({
     if (r.spends && held.size) setHeld(new Set());
     s.send(r.e);
   };
-  const t = found?.thread || thread;
+  const t = d?.thread ?? "";
   const pause = () =>
     void c
       .request("threadAct", { thread: t, action: "pause" })
       .catch(() => {})
       .then(s.handBack);
-  const gone = found ? !m?.online || found.state === "off" : !run;
+  const gone = !m?.online || d?.state === "off";
   if (!d || gone)
     return (
       <>
@@ -119,7 +84,7 @@ export function ControlPage({
       </>
     );
   const mods = new Set([...held, ...locked]);
-  const more = mods.size ? `${modGlyphs(mods)} held` : t && found ? `${agentOf(found)} waits` : "";
+  const more = mods.size ? `${modGlyphs(mods)} held` : t ? `${agentOf(d)} waits` : "";
   return (
     <>
       <Tbar

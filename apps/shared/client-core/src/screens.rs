@@ -241,30 +241,30 @@ impl Core {
             }
         }
         out.machines.sort_by(|a, b| a.name.cmp(&b.name));
-        for m in &out.machines {
-            for (kind, has, title) in [
-                ("sandbox", m.desktops, "Sandbox"),
-                ("host", m.host, "Real screen"),
-            ] {
-                let id = format!("{kind}:{}", m.id);
-                if has && !out.desktops.iter().any(|d| d.id == id) {
-                    out.desktops.push(DesktopVm {
-                        id,
-                        machine: m.id.clone(),
-                        kind: kind.into(),
-                        standing: true,
-                        state: "off".into(),
-                        driver: "none".into(),
-                        title: title.into(),
-                        ..Default::default()
-                    });
-                }
+        for m in out.machines.iter().filter(|m| m.host) {
+            let id = format!("host:{}", m.id);
+            if !out.desktops.iter().any(|d| d.id == id) {
+                out.desktops.push(DesktopVm {
+                    id,
+                    machine: m.id.clone(),
+                    kind: "host".into(),
+                    standing: true,
+                    state: "off".into(),
+                    driver: "none".into(),
+                    title: "Real screen".into(),
+                    ..Default::default()
+                });
             }
         }
+        // An agent's desktop lasts as long as its run; only the real screen stands, and only where it can be shown.
         out.desktops.retain(|d| {
             out.machines.iter().any(|m| {
                 m.id == d.machine
-                    && (!d.standing || if d.kind == "host" { m.host } else { m.desktops })
+                    && if d.standing {
+                        d.kind == "host" && m.host
+                    } else {
+                        true
+                    }
             })
         });
         out

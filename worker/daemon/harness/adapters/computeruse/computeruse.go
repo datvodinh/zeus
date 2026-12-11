@@ -1,6 +1,6 @@
 // Package computeruse is the daemon's own computer-use agent: a Messages API loop with the computer toolset, for
 // computer threads on machines without Claude Code, on an Anthropic API key. Screens and input go through the same
-// daemon calls Claude Code's computer tools use, so approvals, take-over and the live screen work the same way.
+// daemon calls Claude Code's computer tools use, so approvals, the live screen and taking over the real screen work the same way.
 package computeruse
 
 import (

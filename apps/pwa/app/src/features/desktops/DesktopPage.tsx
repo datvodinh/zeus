@@ -36,7 +36,8 @@ function Steps({ thread }: { thread: string }) {
 }
 
 /** Watching one desktop (the Apple apps' DesktopScreen): who drives it, the picture at its own shape, what the agent
- * on it is doing, and Open Thread and Control (or Open, or Turn On) pinned at the bottom. */
+ * on it is doing, and Open Thread pinned at the bottom; Control, Open or Turn On only on the real screen, since an
+ * agent's own desktop is only watched. */
 export function DesktopPage({ machine, id }: { machine: string; id: string }) {
   const c = useClient();
   const fleet = useView(["fleet"], (c) => c.core.fleet());
@@ -74,7 +75,7 @@ export function DesktopPage({ machine, id }: { machine: string; id: string }) {
                 Open Thread
               </button>
             )}
-            {shut ? (
+            {d.kind !== "host" ? null : shut ? (
               <button
                 type="button"
                 className={kind}

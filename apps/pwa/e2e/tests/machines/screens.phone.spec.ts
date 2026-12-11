@@ -7,9 +7,12 @@ test("Control on a phone: the trackpad moves and clicks, the key bar holds ⌃ f
   broker,
 }) => {
   await broker.project("Desk");
-  const id = await broker.machine("desk");
-  const desk = `sandbox:${id}`;
-  await broker.do({ desktopOpen: { machine: id, kind: "sandbox" } });
+  const id = await broker.screenMachine("desk");
+  const desk = `host:${id}`;
+  // The real screen is the only one a person drives: turned on behind a step-up, which also covers taking control.
+  await broker.stepUp();
+  await broker.do({ machineDecide: { machine: id, decision: "update", harnesses: [], hostScreen: true } });
+  await broker.do({ desktopOpen: { machine: id, kind: "host" } });
   const reqs: Req[] = [];
   app.on("websocket", (ws) =>
     ws.on("framesent", (f) => {

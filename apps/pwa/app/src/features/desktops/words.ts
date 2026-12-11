@@ -28,13 +28,12 @@ export function locked(d: DesktopVm, ms: MachineVm[]): boolean {
   return d.kind === "host" && !ms.find((m) => m.id === d.machine)?.hostOn;
 }
 
+const host = (d: DesktopVm) => (d.kind === "host" ? 0 : 1);
 const rank = (d: DesktopVm) => (d.state === "ready" ? ({ agent: 0, you: 1 }[d.driver as string] ?? 2) : 3);
 
-/** Agents driving first, then yours, then the rest; standing desktops after agents' own; then by title. */
+/** The real screen first, then agents driving, then yours, then the rest; then by title. */
 export function sortDesktops(ds: DesktopVm[]): DesktopVm[] {
-  return ds.toSorted(
-    (a, b) => rank(a) - rank(b) || Number(a.standing) - Number(b.standing) || a.title.localeCompare(b.title),
-  );
+  return ds.toSorted((a, b) => host(a) - host(b) || rank(a) - rank(b) || a.title.localeCompare(b.title));
 }
 
 /** The address of a desktop's page. */

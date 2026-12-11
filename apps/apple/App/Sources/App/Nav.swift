@@ -346,7 +346,7 @@ final class Nav {
             case .chat(let p), .threads(let p), .schedules(let p), .overview(let p), .newThread(let p), .files(let p, _),
                 .schedule(let p, _), .scheduleRun(let p, _, _), .library(.some(let p)):
                 p == project
-            case .thread(let id), .takeover(let id): gone(id)
+            case .thread(let id): gone(id)
             default: false
             }
         }

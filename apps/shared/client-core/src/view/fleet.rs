@@ -26,7 +26,7 @@ pub struct MachineVm {
     pub sandbox: bool,
     pub host_scripts: bool,
     pub commands: Vec<CommandVm>,
-    /// It runs sandbox desktops: a standing one you can open, and one per agent.
+    /// It runs sandbox desktops, one per agent, which a person only watches.
     pub desktops: bool,
     /// It can show its real screen; `host_on` once you turned that on with your passkey, and `agents_on_host` once you
     /// let computer threads drive it.
@@ -42,14 +42,14 @@ pub struct MachineVm {
     pub fingerprint: String,
 }
 
-/// A desktop on a computer: its standing sandbox, or an agent's while its run lasts.
+/// A desktop on a computer: its real screen, or an agent's while its run lasts.
 #[derive(Serialize, Clone, Debug, Default, PartialEq, Eq)]
 #[cfg_attr(feature = "uniffi", derive(uniffi::Record))]
 #[serde(rename_all = "camelCase")]
 pub struct DesktopVm {
     pub id: String,
     pub machine: String,
-    /// sandbox | host
+    /// sandbox (an agent's) | host (the real screen)
     pub kind: String,
     pub standing: bool,
     /// off | booting | ready
@@ -177,8 +177,8 @@ impl From<&pb::SetupCode> for SetupCodeVm {
 pub struct FleetView {
     /// Every computer but one whose pairing ended before you approved it (`expired`): that one is never offered.
     pub machines: Vec<MachineVm>,
-    /// Every computer's desktops: its standing sandbox (off until you open it), its real screen where it can show
-    /// it, and agents' open ones.
+    /// Every computer's desktops: its real screen where it can show it (off until you open it), and agents' open
+    /// ones.
     pub desktops: Vec<DesktopVm>,
     pub usage: Vec<UsageVm>,
     pub setup_codes: Vec<SetupCodeVm>,

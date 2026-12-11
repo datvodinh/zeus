@@ -8,8 +8,8 @@ import { useDesktop, watchKey } from "./useDesktop.ts";
 const frame = (url: string) => ({ run: "", url, width: 320, height: 200, frame: 1 });
 
 test.each([
-  ["a sandbox's tile", { id: "sandbox:m1" }, true, true, "sandbox:m1"],
-  ["a sandbox's page", { id: "sandbox:m1" }, false, true, "sandbox:m1"],
+  ["the real screen's tile", { id: "host:m1", kind: "host" as const }, true, true, "host:m1"],
+  ["the real screen's page", { id: "host:m1", kind: "host" as const }, false, true, "host:m1"],
   ["an agent's tile, by its desktop", { id: "run:r1", run: "r1" }, true, true, "run:r1"],
   [
     "the real screen lent to a run, full, by the run",
@@ -18,8 +18,8 @@ test.each([
     true,
     "run:r1",
   ],
-  ["an off desktop", { id: "sandbox:m1", state: "off" as const }, true, true, ""],
-  ["a booting desktop", { id: "sandbox:m1", state: "booting" as const }, true, true, ""],
+  ["an off desktop", { id: "host:m1", state: "off" as const }, true, true, ""],
+  ["a booting desktop", { id: "host:m1", state: "booting" as const }, true, true, ""],
   ["a locked real screen", { id: "host:m1", kind: "host" as const }, true, false, ""],
 ])("%s is watched as %j", (_, over, thumb, on, want) => {
   expect(watchKey(desktopVm(over), thumb, on)).toBe(want);
@@ -28,11 +28,11 @@ test.each([
 test("a tile watches the thumbnail while mounted, shows each frame, and keeps the last for the next mount", () => {
   const client = new FakeClient();
   const { Wrap } = wrapper({ client });
-  const d = desktopVm({ id: "sandbox:m9" });
+  const d = desktopVm({ id: "host:m9" });
   const first = renderHook(() => useDesktop(d, true), { wrapper: Wrap });
-  expect(client.desktops()).toEqual(["sandbox:m9 thumb"]);
+  expect(client.desktops()).toEqual(["host:m9 thumb"]);
   expect(first.result.current).toBeNull();
-  act(() => client.pushDesktop("sandbox:m9", frame("data:a")));
+  act(() => client.pushDesktop("host:m9", frame("data:a")));
   expect(first.result.current?.url).toBe("data:a");
   first.unmount();
   expect(client.desktops()).toEqual([]);

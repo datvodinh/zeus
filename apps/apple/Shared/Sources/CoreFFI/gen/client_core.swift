@@ -1076,13 +1076,13 @@ public func FfiConverterTypeContentVm_lower(_ value: ContentVm) -> RustBuffer {
 
 
 /**
- * A desktop on a computer: its standing sandbox, or an agent's while its run lasts.
+ * A desktop on a computer: its real screen, or an agent's while its run lasts.
  */
 public struct DesktopVm: Equatable, Hashable {
     public var id: String
     public var machine: String
     /**
-     * sandbox | host
+     * sandbox (an agent's) | host (the real screen)
      */
     public var kind: String
     public var standing: Bool
@@ -1106,7 +1106,7 @@ public struct DesktopVm: Equatable, Hashable {
     // declare one manually.
     public init(id: String, machine: String, 
         /**
-         * sandbox | host
+         * sandbox (an agent's) | host (the real screen)
          */kind: String, standing: Bool, 
         /**
          * off | booting | ready
@@ -1261,8 +1261,8 @@ public struct FleetView: Equatable, Hashable {
      */
     public var machines: [MachineVm]
     /**
-     * Every computer's desktops: its standing sandbox (off until you open it), its real screen where it can show
-     * it, and agents' open ones.
+     * Every computer's desktops: its real screen where it can show it (off until you open it), and agents' open
+     * ones.
      */
     public var desktops: [DesktopVm]
     public var usage: [UsageVm]
@@ -1276,8 +1276,8 @@ public struct FleetView: Equatable, Hashable {
          * Every computer but one whose pairing ended before you approved it (`expired`): that one is never offered.
          */machines: [MachineVm], 
         /**
-         * Every computer's desktops: its standing sandbox (off until you open it), its real screen where it can show
-         * it, and agents' open ones.
+         * Every computer's desktops: its real screen where it can show it (off until you open it), and agents' open
+         * ones.
          */desktops: [DesktopVm], usage: [UsageVm], setupCodes: [SetupCodeVm], loaded: Bool) {
         self.machines = machines
         self.desktops = desktops
@@ -1531,7 +1531,7 @@ public struct MachineVm: Equatable, Hashable {
     public var hostScripts: Bool
     public var commands: [CommandVm]
     /**
-     * It runs sandbox desktops: a standing one you can open, and one per agent.
+     * It runs sandbox desktops, one per agent, which a person only watches.
      */
     public var desktops: Bool
     /**
@@ -1562,7 +1562,7 @@ public struct MachineVm: Equatable, Hashable {
          * When its last run started or ended; 0 if it never ran one.
          */lastActiveMs: Int64, repos: [String], version: String, sandbox: Bool, hostScripts: Bool, commands: [CommandVm], 
         /**
-         * It runs sandbox desktops: a standing one you can open, and one per agent.
+         * It runs sandbox desktops, one per agent, which a person only watches.
          */desktops: Bool, 
         /**
          * It can show its real screen; `host_on` once you turned that on with your passkey, and `agents_on_host` once you

@@ -45,7 +45,7 @@ export function phoneRoute(path: string, onNewProject: () => void) {
   if ((m = match("/machines/:id/desktops/:desktop", path)))
     return <DesktopPage key={m.desktop} machine={m.id ?? ""} id={m.desktop ?? ""} />;
   if ((m = match("/machines/:id/desktops/:desktop/control", path)))
-    return <ControlPage key={m.desktop} machine={m.id} desktop={m.desktop} />;
+    return <ControlPage key={m.desktop} machine={m.id} desktop={m.desktop ?? ""} />;
   if ((m = match("/machines/:id/editor", path))) return <MachineEditorScreen id={m.id ?? ""} />;
   if ((m = match("/settings", path))) return <SettingsScreen />;
   if ((m = match("/settings/:tab", path))) return <SettingsScreen tab={m.tab} />;

@@ -166,7 +166,7 @@ fn the_whole_session_folds_to_the_screens_a_user_expects() {
     assert_eq!(got.fleet.machines.len(), 1);
     assert!(got.fleet.machines[0].online);
     let desktops: Vec<&str> = got.fleet.desktops.iter().map(|d| d.id.as_str()).collect();
-    assert_eq!(desktops, ["agent:r1", "sandbox:m1"]);
+    assert_eq!(desktops, ["agent:r1"]);
     assert_eq!(got.fleet.usage.len(), 1);
 
     assert_eq!(

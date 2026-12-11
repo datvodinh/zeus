@@ -122,7 +122,7 @@ func (r *run) start(ctx context.Context) error {
 			"It is their session: leave their windows, files and sign-ins as they are. The person may take over the screen; wait when told so."
 		r.desk.Boot()
 	} else if r.computer && r.desk != nil {
-		sys += "\n\nYou drive a computer through the computer_* tools. Take a screenshot first, then act. The person may take over the screen; wait when told so."
+		sys += "\n\nYou drive a computer through the computer_* tools. Take a screenshot first, then act. The person can watch the screen but never drives it."
 		r.desk.Boot()
 	} else if r.desk != nil {
 		sys += "\n\nYou also have a desktop of your own (a Linux sandbox with a browser) through the computer_* tools; it starts at your first call, so use it only when the work needs a screen."

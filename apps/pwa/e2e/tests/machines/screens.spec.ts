@@ -20,23 +20,26 @@ function sent(page: Page): Req[] {
 const watches = (reqs: Req[], desktop: string) =>
   reqs.map((r) => r.screenWatch).filter((w) => w?.desktop === desktop);
 
-test("a computer's Screen grid: the sandbox's tile, its page, Open, Control and Hand Back, one watch per desktop", async ({
+test("a computer's Screen grid: the real screen's tile, its page, Open, Control and Hand Back, one watch per desktop", async ({
   app,
   broker,
 }) => {
   await broker.project("Desk");
-  const id = await broker.machine("desk");
+  const id = await broker.screenMachine("desk");
+  const desk = `host:${id}`;
+  // The real screen is the only one a person drives: turned on behind a step-up, which also covers taking control.
+  await broker.stepUp();
+  await broker.do({ machineDecide: { machine: id, decision: "update", harnesses: [], hostScreen: true } });
   const reqs = sent(app);
   await app.goto(`${broker.url}/machines/${id}`);
 
   const grid = app.getByTestId("desktops");
-  await expect(grid.getByText("Screen")).toBeVisible();
-  const tile = grid.getByTestId("desktop-sandbox");
-  await expect(tile).toContainText("Sandbox");
+  await expect(grid.getByText("Screen", { exact: true })).toBeVisible();
+  const tile = grid.getByTestId("desktop-host");
+  await expect(tile).toContainText("Real screen");
   await expect(tile.getByTestId("desktop-status")).toHaveText("Off");
   await tile.click();
 
-  const desk = `sandbox:${id}`;
   await expect(app).toHaveURL(new RegExp(`/machines/${id}/desktops/${encodeURIComponent(desk)}$`));
   await expect(app.getByTestId("desktop-driver")).toHaveText("Off · desk");
   await app.getByTestId("desktop-open").click();
@@ -73,7 +76,7 @@ test("a computer's Screen grid: the sandbox's tile, its page, Open, Control and 
   await expect.poll(() => watches(reqs, desk).filter((w) => w?.on && w.thumb).length).toBe(1);
 });
 
-test("an agent's desktop: who drives it and its steps; Control asks first, then the thread waits until you hand back", async ({
+test("an agent's desktop: who drives it and its steps, only watched: no Control, and Open Thread", async ({
   app,
   broker,
 }) => {
@@ -94,14 +97,8 @@ test("an agent's desktop: who drives it and its steps; Control asks first, then 
   await expect(app.getByTestId("desktop-driver")).toContainText("driving · mac-studio");
   await expect(app.getByTestId("desktop-steps")).toBeVisible();
   await expect(app.getByTestId("open-thread")).toBeVisible();
-  await app.getByTestId("desktop-control").click();
-  await expect(app.getByRole("dialog")).toContainText("Take control from");
-  await expect(app.getByRole("dialog")).toContainText("start: screen check waits until you hand back");
-  await app.getByTestId("take-control").click();
-  await expect(app).toHaveURL(/\/control$/);
-  await expect(app.getByTestId("live-screen")).toHaveClass(/drive/);
-  await app.getByTestId("hand-back").click();
-  await expect(app).toHaveURL(/\/desktops\/[^/]+$/);
+  await expect(app.getByTestId("desktop-control")).toHaveCount(0);
+  await expect(app.getByTestId("desktop-open")).toHaveCount(0);
   await app.getByTestId("open-thread").click();
   await expect(app).toHaveURL(new RegExp(`/t/${thread}$`));
 });

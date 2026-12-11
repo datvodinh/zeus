@@ -96,12 +96,12 @@ describe("desktops", () => {
     const { c, ws } = await opened();
     const a: ScreenFrame[] = [];
     const b: ScreenFrame[] = [];
-    c.watchDesktop("sandbox:m1", { thumb: true }, (f) => a.push(f));
-    c.watchDesktop("sandbox:m1", { thumb: true }, (f) => b.push(f));
+    c.watchDesktop("host:m2", { thumb: true }, (f) => a.push(f));
+    c.watchDesktop("host:m2", { thumb: true }, (f) => b.push(f));
     expect(ws.of("screenWatch").map((r) => r.screenWatch)).toEqual([
-      { desktop: "sandbox:m1", on: true, thumb: true },
+      { desktop: "host:m2", on: true, thumb: true },
     ]);
-    ws.event(thumb("sandbox:m1"));
+    ws.event(thumb("host:m2"));
     ws.event(thumb("host:m1"));
     const want = {
       run: "",
@@ -109,7 +109,7 @@ describe("desktops", () => {
       width: 320,
       height: 200,
       frame: 2,
-      desktop: "sandbox:m1",
+      desktop: "host:m2",
       thumb: true,
     };
     expect(a).toEqual([want]);
@@ -120,14 +120,14 @@ describe("desktops", () => {
     const { c, ws } = await opened();
     const tile: ScreenFrame[] = [];
     const page: ScreenFrame[] = [];
-    c.watchDesktop("sandbox:m1", { thumb: true }, (f) => tile.push(f));
-    c.watchDesktop("sandbox:m1", {}, (f) => page.push(f));
+    c.watchDesktop("host:m2", { thumb: true }, (f) => tile.push(f));
+    c.watchDesktop("host:m2", {}, (f) => page.push(f));
     expect(ws.of("screenWatch").map((r) => r.screenWatch)).toEqual([
-      { desktop: "sandbox:m1", on: true, thumb: true },
-      { desktop: "sandbox:m1", on: true, frames: true },
+      { desktop: "host:m2", on: true, thumb: true },
+      { desktop: "host:m2", on: true, frames: true },
     ]);
-    ws.event(thumb("sandbox:m1"));
-    ws.event(full("sandbox:m1"));
+    ws.event(thumb("host:m2"));
+    ws.event(full("host:m2"));
     expect(page.map((f) => f.url)).toEqual(["data:image/jpeg;base64,FF"]);
     expect(tile.map((f) => f.url)).toEqual(["data:image/jpeg;base64,TT", "data:image/jpeg;base64,FF"]);
   });
@@ -166,7 +166,7 @@ describe("desktops", () => {
       vi.fn(() => Promise.resolve({ json: () => Promise.resolve({ signedIn: true }) })),
     );
     const { c, ws } = await opened();
-    c.watchDesktop("sandbox:m1", { thumb: true }, () => {});
+    c.watchDesktop("host:m2", { thumb: true }, () => {});
     c.watchDesktop("host:m1", {}, () => {});
     ws.drop(1006);
     await pass(300);
@@ -174,7 +174,7 @@ describe("desktops", () => {
     const next = FakeSocket.last();
     next.open();
     expect(next.of("screenWatch").map((r) => r.screenWatch)).toEqual([
-      { desktop: "sandbox:m1", on: true, thumb: true },
+      { desktop: "host:m2", on: true, thumb: true },
       { desktop: "host:m1", on: true, frames: true },
     ]);
   });

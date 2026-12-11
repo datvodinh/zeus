@@ -5,8 +5,8 @@ import { useClient } from "../../hooks/useClient.ts";
 // The last picture of each desktop, so a tile or page that mounts again shows it before the next frame.
 const lastFrames = new Map<string, ScreenFrame>();
 
-/** What a view watches of a desktop: its own id for a thumbnail, its run for an agent's full view (video when the
- * broker has LiveKit), nothing while it is off, booting or locked. */
+/** What a view watches of a desktop: its own id for a thumbnail, its run for an agent's full view, nothing while it
+ * is off, booting or locked. */
 export function watchKey(d: DesktopVm | undefined, thumb: boolean, on: boolean): string {
   if (!d || !on || d.state !== "ready") return "";
   return !thumb && d.run ? `run:${d.run}` : d.id;

@@ -95,7 +95,7 @@ fn a_machine_reported_again_under_its_id_is_listed_once_with_its_latest_record()
 }
 
 #[test]
-fn a_machine_gets_a_standing_desktop_for_each_screen_it_can_show() {
+fn only_a_machine_that_can_show_its_real_screen_gets_a_standing_desktop() {
     let view = core_of([
         ev(FLEET, 1, "m1", 0, machine("m1", "Ada", true, true)),
         ev(FLEET, 2, "m2", 0, machine("m2", "Bob", true, false)),
@@ -103,41 +103,36 @@ fn a_machine_gets_a_standing_desktop_for_each_screen_it_can_show() {
         ev(FLEET, 4, "m4", 0, machine("m4", "Di", false, false)),
     ])
     .fleet();
-    assert_eq!(
-        desktop_ids(&view),
-        ["sandbox:m1", "host:m1", "sandbox:m2", "host:m3"]
-    );
+    assert_eq!(desktop_ids(&view), ["host:m1", "host:m3"]);
     assert_eq!(
         view.desktops[0],
         DesktopVm {
-            id: "sandbox:m1".to_owned(),
+            id: "host:m1".to_owned(),
             machine: "m1".to_owned(),
-            kind: "sandbox".to_owned(),
+            kind: "host".to_owned(),
             standing: true,
             state: "off".to_owned(),
             driver: "none".to_owned(),
-            title: "Sandbox".to_owned(),
+            title: "Real screen".to_owned(),
             ..Default::default()
         }
     );
-    assert_eq!(view.desktops[1].kind, "host");
-    assert_eq!(view.desktops[1].title, "Real screen");
 }
 
 #[test]
-fn a_reported_standing_desktop_takes_the_place_of_the_one_made_up() {
+fn a_reported_real_screen_takes_the_place_of_the_one_made_up() {
     let view = core_of([
-        ev(FLEET, 1, "m1", 0, machine("m1", "Ada", true, false)),
+        ev(FLEET, 1, "m1", 0, machine("m1", "Ada", true, true)),
         ev(
             FLEET,
             2,
-            "sandbox:m1",
+            "host:m1",
             0,
-            desktop("sandbox:m1", "m1", "sandbox", true, "ready"),
+            desktop("host:m1", "m1", "host", true, "ready"),
         ),
     ])
     .fleet();
-    assert_eq!(desktop_ids(&view), ["sandbox:m1"]);
+    assert_eq!(desktop_ids(&view), ["host:m1"]);
     assert_eq!(view.desktops[0].state, "ready");
 }
 
@@ -177,7 +172,7 @@ fn a_standing_desktop_that_is_off_is_still_listed() {
         ),
     ])
     .fleet();
-    assert_eq!(desktop_ids(&view), ["host:m1", "sandbox:m1"]);
+    assert_eq!(desktop_ids(&view), ["host:m1"]);
 }
 
 #[test]
@@ -194,9 +189,9 @@ fn a_desktop_is_dropped_when_its_machine_is_unknown_or_cannot_show_that_screen()
             false,
         ),
         (
-            "a standing sandbox where there are sandboxes",
+            "a standing sandbox, which is gone",
             desktop("d", "m-sandbox", "sandbox", true, "ready"),
-            true,
+            false,
         ),
         (
             "a standing sandbox where there are none",

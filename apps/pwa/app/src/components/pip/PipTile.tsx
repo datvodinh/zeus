@@ -74,7 +74,7 @@ export function PipTile({ thread, corner }: { thread: string; corner: string }) 
       data-testid="pip"
       data-corner={corner}
     >
-      <LiveScreen src={frame?.url} video={frame?.video} live={!!sc?.live && !!frame} caption="" />
+      <LiveScreen src={frame?.url} live={!!sc?.live && !!frame} caption="" />
       <div className="pip-line">
         {tv.thread?.active && <span className="pip-dot" />}
         <span className="pip-doing">{sc?.caption || tv.thread?.title || ""}</span>

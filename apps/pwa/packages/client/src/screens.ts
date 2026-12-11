@@ -120,7 +120,8 @@ export class Screens {
       ...(run ? { run } : { desktop: key }),
       on: mode > 0,
       thumb: mode === 1,
-      frames: mode === 2,
+      // The broker sends a full view as frames anyway; a desktop that is not a run's says so explicitly.
+      frames: mode === 2 && !run,
     }).catch(() => {});
   }
 }

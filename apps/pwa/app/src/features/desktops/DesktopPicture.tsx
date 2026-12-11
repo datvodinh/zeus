@@ -3,8 +3,8 @@ import { Dots, Icon, LiveScreen } from "@app/ui";
 import type { ComponentProps, CSSProperties } from "react";
 import { useDesktop } from "./useDesktop.ts";
 
-/** A desktop's full picture at its own shape: an agent's live screen by its run, a standing desktop's frames, or a
- * mark while it is off, booting or locked. With onInput you drive it. */
+/** A desktop's full picture at its own shape: an agent's live screen by its run, the real screen's frames, or a mark
+ * while it is off, booting or locked. With onInput you drive the real screen. */
 export function DesktopPicture({
   d,
   locked,
@@ -27,7 +27,6 @@ export function DesktopPicture({
   return (
     <LiveScreen
       src={fr?.url || null}
-      video={fr?.video}
       live={!!fr && d.state === "ready"}
       driving={!!onInput}
       placeholder={rest}

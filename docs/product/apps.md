@@ -357,15 +357,16 @@ page of it to Projects and says "Storefront was deleted"; an old removal the str
   link's peek with the count in mono and the step ("2/5 · Run the tests"; the peek says "Working · step 2 of 5").
 - **Screens** (`features/desktops/`, the iPhone's pages at every width): a computer's page shows Screen under its
   picture (`DesktopGrid.tsx`): a tile per desktop (`DesktopTile` in `@app/ui`) with a live thumbnail and who drives it
-  ("Claude Code driving", "You’re in control", "Nobody · ready", Off, Booting), agents' desktops first; then Real
+  ("Claude Code driving", "You’re in control", "Nobody · ready", Off, Booting), the real screen first; then Real
   screen (`RealScreenGroup.tsx`), Show Real Screen and Let Agents Use It, where the computer can show its own screen.
   Turning either on asks "Turn on the real screen of desk?" (or "Let agents use the real screen of desk?") with
   Continue with Passkey, which steps up with your passkey when the broker asks for it (`stepped` in `@app/client`);
   turning one off needs nothing. A tile opens the desktop's page (`/machines/<id>/desktops/<desktop>`,
   `DesktopPage.tsx`): who drives it and the computer, the picture at its own shape, the agent's latest steps, and Open
-  Thread and Control (Open for a desktop that is off, Turn On for a real screen that is off) pinned at the bottom.
-  Control on an agent's desktop asks "Take control from Claude Code?" first. Control (`ControlPage.tsx`, at
-  `…/control`, and a thread's Take Over at `/t/<id>/takeover`) is described in [Live screens](#live-screens).
+  Thread pinned at the bottom; on the real screen also Control (Open while it is off, Turn On while it is locked). An
+  agent's own desktop has no Control: it is only watched. Control on the real screen while an agent drives it asks
+  "Take control from Claude Code?" first. Control (`ControlPage.tsx`, at `…/control`, the real screen only) is
+  described in [Live screens](#live-screens).
 - **Files** (the Overview's Files tab, `features/files`, copying the iPhone's Files): Recent (the four newest), the
   folders (Outputs and Uploads first, yours A to Z, Memory last and read only), the root's files and Recently Deleted,
   each live from `files:<project>`. A folder opens in place with Up and its path; it lists folders, then files newest
@@ -817,9 +818,9 @@ hour after." sits under the group, and the group goes once the list is empty. Th
    back".
 6. The app keeps one watch per desktop on the broker: full frames when any view wants them (thumbnail tiles are fed
    from those too), otherwise thumbnails (`Client.desktopFrames`, `Client.screenFrames`).
-7. **Control view (web, `apps/pwa/app/src/features/desktops/ControlPage.tsx`):** opening it takes the desktop
-   (`ScreenControl { desktop, take_over }`, after your passkey for the real screen) and leaving hands it back. Wide,
-   the toolbar has the computer's name, Pause for an agent's desktop and Hand Back, and the picture takes the pointer
+7. **Control view (web, `apps/pwa/app/src/features/desktops/ControlPage.tsx`):** opening it takes the real screen
+   (`ScreenControl { desktop, take_over }`, after your passkey) and leaving hands it back; an agent's own desktop is
+   never taken there. Wide, the toolbar has the computer's name, Pause when a thread had it lent and Hand Back, and the picture takes the pointer
    and keys (right-click is a right click). At phone width it is the iPhone's: "You’re in control" (with the held
    keys, or which agent waits), the picture with the cursor drawn on it, a trackpad under it, and the glass bar with
    Full Screen (the picture over the whole page with the bar on its side), Keyboard and More (Paste, Right Click).
@@ -827,8 +828,8 @@ hour after." sits under the group, and the group goes once the list is empty. Th
    through a hidden field that keeps the phone's keyboard up. A hidden tab sends `ScreenControl { background: true }`;
    back in front it takes the desktop again, or says "Handed back after 2 min away" if the broker already did. A
    lost computer shows "Lost \<computer\>" with Try Again. The client (`packages/client/src/screens.ts`) keeps one
-   watch per desktop with the strongest mode any view wants, steps down a second after the last full view leaves,
-   and uses LiveKit for a run's full view where the broker offers it.
+   watch per desktop with the strongest mode any view wants and steps down a second after the last full view
+   leaves; every view is JPEG frames.
 
 ## Covers
 

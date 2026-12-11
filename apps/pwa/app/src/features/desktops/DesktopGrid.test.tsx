@@ -9,7 +9,6 @@ import { driverOf, findDesktop, sortDesktops } from "./words.ts";
 
 afterEach(() => history.replaceState(null, "", "/"));
 
-const sandbox = desktopVm({ id: "sandbox:m1", standing: true, state: "off", title: "Sandbox" });
 const host = desktopVm({ id: "host:m1", kind: "host", standing: true, state: "ready", title: "Real screen" });
 const agent = desktopVm({
   id: "run:r1",
@@ -21,7 +20,7 @@ const agent = desktopVm({
   driverHarness: "claude-code",
 });
 
-function show(m = machineVm({ id: "m1", desktops: true, host: true }), desktops = [sandbox, host, agent]) {
+function show(m = machineVm({ id: "m1", desktops: true, host: true }), desktops = [host, agent]) {
   const client = new FakeClient();
   client.fleet = fleetView({
     machines: [m, machineVm({ id: "m2" })],
@@ -33,21 +32,16 @@ function show(m = machineVm({ id: "m1", desktops: true, host: true }), desktops 
 
 const tiles = () => within(screen.getByTestId("desktops")).getAllByRole("button");
 
-test("a tile per desktop of this computer, agents driving first, each with its driver", () => {
+test("a tile per desktop of this computer, the real screen first, each with its driver", () => {
   show();
-  expect(tiles().map((t) => t.getAttribute("data-testid"))).toEqual([
-    "desktop-t1",
-    "desktop-host",
-    "desktop-sandbox",
-  ]);
+  expect(tiles().map((t) => t.getAttribute("data-testid"))).toEqual(["desktop-host", "desktop-t1"]);
   expect(tiles().map((t) => within(t).getByTestId("desktop-status").textContent)).toEqual([
-    "Claude Code driving",
     "Nobody · ready",
-    "Off",
+    "Claude Code driving",
   ]);
 });
 
-test("thumbnails feed the tiles: one watch per ready desktop, none for the off one or the locked real screen", () => {
+test("thumbnails feed the tiles: one watch per ready desktop, none for the locked real screen", () => {
   const client = show();
   expect(client.desktops()).toEqual(["run:r1 thumb"]);
   act(() =>
@@ -70,12 +64,12 @@ test("with the real screen turned on, its tile is watched too", () => {
 
 test("a tile opens its desktop's page", async () => {
   show();
-  await userEvent.click(screen.getByTestId("desktop-sandbox"));
-  expect(location.pathname).toBe("/machines/m1/desktops/sandbox%3Am1");
+  await userEvent.click(screen.getByTestId("desktop-t1"));
+  expect(location.pathname).toBe("/machines/m1/desktops/run%3Ar1");
 });
 
 test("the Real screen group shows only where the computer can show its screen", () => {
-  show(machineVm({ id: "m1", desktops: true }), [sandbox]);
+  show(machineVm({ id: "m1", desktops: true }), [agent]);
   expect(screen.queryByTestId("real-screen")).toBeNull();
   expect(tiles()).toHaveLength(1);
 });
@@ -97,13 +91,12 @@ test.each([
 
 test("a run's key finds the real screen lent to that run", () => {
   const lent = desktopVm({ id: "host:m1", kind: "host", run: "r9" });
-  expect(findDesktop([sandbox, lent], "run:r9")).toBe(lent);
-  expect(findDesktop([sandbox, lent], "sandbox:m1")).toBe(sandbox);
-  expect(findDesktop([sandbox], "run:r9")).toBeUndefined();
+  expect(findDesktop([agent, lent], "run:r9")).toBe(lent);
+  expect(findDesktop([agent, lent], "run:r1")).toBe(agent);
+  expect(findDesktop([agent], "run:r9")).toBeUndefined();
 });
 
-test("standing desktops come after agents' own among the idle", () => {
-  const own = desktopVm({ id: "run:r2", run: "r2", title: "B" });
-  const order = sortDesktops([desktopVm({ id: "s", standing: true, title: "A" }), own]).map((d) => d.id);
-  expect(order).toEqual(["run:r2", "s"]);
+test("the real screen comes first, even before an agent driving its own", () => {
+  const off = desktopVm({ id: "host:m1", kind: "host", standing: true, state: "off", title: "Z" });
+  expect(sortDesktops([agent, off]).map((d) => d.id)).toEqual(["host:m1", "run:r1"]);
 });

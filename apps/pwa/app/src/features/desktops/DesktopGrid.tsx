@@ -16,9 +16,8 @@ function Tile({ d, shut }: { d: DesktopVm; shut: boolean }) {
       active={driven(d)}
       locked={shut}
       src={fr?.url || null}
-      video={fr?.video}
       onClick={() => navigate(desktopPath(d))}
-      testId={d.kind === "host" ? "desktop-host" : d.standing ? "desktop-sandbox" : `desktop-${d.thread}`}
+      testId={d.kind === "host" ? "desktop-host" : `desktop-${d.thread}`}
     />
   );
 }

@@ -97,7 +97,10 @@ export function useMacRoute(path: string, fallback?: string): MacPlace {
       project: fallback,
     };
   if ((m = match("/machines/:id/desktops/:desktop/control", path)))
-    return { main: <ControlPage key={m.desktop} machine={m.id} desktop={m.desktop} />, project: fallback };
+    return {
+      main: <ControlPage key={m.desktop} machine={m.id} desktop={m.desktop ?? ""} />,
+      project: fallback,
+    };
   if ((m = match("/machines/:id/editor", path)))
     return { main: <MachineEditorScreen id={m.id ?? ""} />, project: fallback };
   if (path === "/machines" || path.startsWith("/machines/"))

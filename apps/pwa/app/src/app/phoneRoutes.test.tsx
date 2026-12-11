@@ -67,16 +67,16 @@ test("/machines opens with the Agents and Credentials rows", () => {
 test("/machines/:id/desktops/:desktop is the desktop's page, and /control under it the Control view", () => {
   const client = new FakeClient();
   renderScreen(
-    phoneRoute("/machines/m1/desktops/sandbox%3Am1", () => {}),
+    phoneRoute("/machines/m1/desktops/host%3Am1", () => {}),
     { client },
   );
   expect(screen.getByRole("button", { name: "Machines" })).toBeTruthy();
 });
 
-test("/t/:thread/takeover is the Control view of the thread's screen", () => {
+test("an agent's desktop's /control takes nothing: an agent's screen is only watched", () => {
   const client = new FakeClient();
   renderScreen(
-    phoneRoute("/t/t1/takeover", () => {}),
+    phoneRoute("/machines/m1/desktops/run%3Ar1/control", () => {}),
     { client },
   );
   expect(screen.getByRole("button", { name: "Back" })).toBeTruthy();
