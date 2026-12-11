@@ -30,6 +30,11 @@ type Audit struct {
 	Detail []byte
 }
 
+type BrokerClock struct {
+	One     bool
+	AliveAt pgtype.Timestamptz
+}
+
 type CapabilityCall struct {
 	ID        string
 	MachineID string
@@ -93,6 +98,12 @@ type CredentialValue struct {
 	Hint        string
 	UpdatedAt   pgtype.Timestamptz
 	SealedAs    string
+}
+
+type DeletedProject struct {
+	ID        string
+	Name      string
+	DeletedAt pgtype.Timestamptz
 }
 
 type Device struct {
@@ -257,6 +268,12 @@ type ProjectBackup struct {
 	MadeAt    pgtype.Timestamptz
 }
 
+type ProjectDrop struct {
+	ProjectID string
+	MachineID string
+	What      string
+}
+
 type ProjectFile struct {
 	ProjectID  string
 	Path       string
@@ -382,6 +399,20 @@ type SetupCode struct {
 	ID          pgtype.Text
 	State       string
 	Failure     string
+}
+
+type SharedKept struct {
+	Stream    string
+	Item      string
+	MachineID string
+	Seq       int64
+	Event     []byte
+}
+
+type SharedMark struct {
+	MachineID string
+	Stream    string
+	Seq       int64
 }
 
 type StateChange struct {

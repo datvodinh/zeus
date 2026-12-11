@@ -51,13 +51,13 @@ func copyStale(mark string, kept tunnel.CopyBegin, from, standby int64) bool {
 	return mark != kept.Mark || (kept.Schema != from && from == standby)
 }
 
-// takeoverDue says whether p's standby takes it over at now: its computer has been away since awaySince for at
-// least after, the project is not held back until later, and the standby keeps a copy made on its own schema or an
-// older one, which it opens forward. waits says only that the copy is newer than the standby's records.
-func takeoverDue(p homes.Held, awaySince time.Time, after time.Duration, later, now time.Time,
+// takeoverDue says whether p's standby takes it over at now: its computer has been away for at least after, the
+// project is not held back until later, and the standby keeps a copy made on its own schema or an older one, which
+// it opens forward. waits says only that the copy is newer than the standby's records.
+func takeoverDue(p homes.Held, away, after time.Duration, later, now time.Time,
 	kept map[string]map[string]tunnel.CopyBegin, schemas map[string]int64,
 ) (due, waits bool) {
-	if p.Standby == "" || p.Standby == p.Machine || now.Sub(awaySince) < after || now.Before(later) {
+	if p.Standby == "" || p.Standby == p.Machine || away < after || now.Before(later) {
 		return false, false
 	}
 	c, has := kept[p.Standby][p.Project]

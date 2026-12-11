@@ -7,16 +7,15 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
-	"log/slog"
 	"sync"
 	"sync/atomic"
 	"testing"
+	"time"
 
 	"google.golang.org/protobuf/proto"
 
 	"example.com/app/broker/internal/gateway/homes/homestest"
 	"example.com/app/shared/common/tunnel"
-	"example.com/app/shared/db/dbtest"
 	pb "example.com/app/shared/gen/protocolv1"
 )
 
@@ -76,13 +75,11 @@ func (o *opened) asked() []string {
 	return append([]string(nil), o.ids...)
 }
 
-// newStandby is a service that passes back to back and takes a project over on the pass after its computer was
-// first seen away.
+// newStandby is a service that passes back to back and takes a project over on the first pass that finds its
+// computer away, on a broker that started an hour ago.
 func newStandby(t *testing.T) (*Service, *homestest.Fleet, *opened) {
 	t.Helper()
-	fl := homestest.New(dbtest.Pool(t))
-	o := &opened{}
-	return New(fl.Homes, 0, 0, fl.Online.Is, o.open, slog.New(slog.DiscardHandler)), fl, o
+	return newStandbyAfter(t, 0)
 }
 
 func held(id, coordinator, standby string) *pb.Project {
@@ -309,17 +306,19 @@ func asides(t *testing.T, fl *homestest.Fleet) int {
 
 func TestAStandbyTakesAProjectOverOnceItsComputerStayedAway(t *testing.T) {
 	t.Parallel()
-	s, fl, _ := newStandby(t)
+	s, fl, _ := newStandbyAfter(t, time.Minute)
 	to := fl.Run(t, "m2", script{
 		tunnel.KindCopyList: copies(t, map[string]tunnel.CopyBegin{"p1": {Project: "p1", Schema: 1, Mark: "mark"}}),
 		tunnel.KindSideCall: says(`{}`),
 	}.answer)
 	fl.Hold(t, "m1", held("p1", "m1", "m2"))
+	heard(t, fl, "m1", 30*time.Second)
 
 	s.Pass(t.Context())
 	if n := len(to.Frames(tunnel.KindCopyTake)); n != 0 {
-		t.Fatal("the project was taken on the pass that first saw its computer away")
+		t.Fatal("the project was taken before its computer was away a minute")
 	}
+	heard(t, fl, "m1", 2*time.Minute)
 	s.Pass(t.Context())
 
 	takes := to.Frames(tunnel.KindCopyTake)
@@ -365,12 +364,14 @@ func TestAProjectIsNotTakenOverWithACopyOfAnotherSchemaOrNoCopy(t *testing.T) {
 
 func TestAComputerSeenAgainStartsItsTimeAwayAnew(t *testing.T) {
 	t.Parallel()
-	s, fl, _ := newStandby(t)
+	s, fl, _ := newStandbyAfter(t, time.Minute)
 	to := fl.Run(t, "m2", script{tunnel.KindCopyList: copies(t, map[string]tunnel.CopyBegin{"p1": {Project: "p1", Schema: 1}})}.answer)
 	fl.Hold(t, "m1", held("p1", "m1", "m2"))
+	heard(t, fl, "m1", 50*time.Second)
 
 	s.Pass(t.Context())
 	back := fl.Connect(t, "m1", nil)
+	heard(t, fl, "m1", 0)
 	s.Pass(t.Context())
 	back.Leave()
 	s.Pass(t.Context())

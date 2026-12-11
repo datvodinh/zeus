@@ -84,18 +84,18 @@ func TestATakeoverIsDueOnlyWhen(t *testing.T) {
 	p := homes.Held{Project: "p1", Machine: "home", Standby: "spare"}
 	kept := map[string]map[string]tunnel.CopyBegin{"spare": {"p1": {Project: "p1", Schema: 7}}}
 	schemas := map[string]int64{"spare": 7}
-	long := now.Add(-after)
+	long := after
 	cases := []struct {
 		name    string
 		p       homes.Held
-		since   time.Time
+		away    time.Duration
 		later   time.Time
 		kept    map[string]map[string]tunnel.CopyBegin
 		schemas map[string]int64
 		want    bool
 	}{
 		{"away long enough with a copy on its schema", p, long, time.Time{}, kept, schemas, true},
-		{"away a moment less", p, long.Add(time.Second), time.Time{}, kept, schemas, false},
+		{"away a moment less", p, long - time.Second, time.Time{}, kept, schemas, false},
 		{"no standby", homes.Held{Project: "p1", Machine: "home"}, long, time.Time{}, kept, schemas, false},
 		{"the standby is its own computer", homes.Held{Project: "p1", Machine: "spare", Standby: "spare"}, long, time.Time{}, kept, schemas, false},
 		{"held back", p, long, now.Add(time.Second), kept, schemas, false},
@@ -107,7 +107,7 @@ func TestATakeoverIsDueOnlyWhen(t *testing.T) {
 		{"the standby's schema is not known", p, long, time.Time{}, kept, map[string]int64{}, false},
 	}
 	for _, c := range cases {
-		got, waits := takeoverDue(c.p, c.since, after, c.later, now, c.kept, c.schemas)
+		got, waits := takeoverDue(c.p, c.away, after, c.later, now, c.kept, c.schemas)
 		if got != c.want {
 			t.Errorf("%s: takeoverDue = %v, want %v", c.name, got, c.want)
 		}

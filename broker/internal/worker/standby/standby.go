@@ -12,6 +12,7 @@ import (
 	"google.golang.org/protobuf/proto"
 
 	"example.com/app/broker/internal/gateway/homes"
+	"example.com/app/broker/internal/gateway/homes/clock"
 	"example.com/app/shared/common/tunnel"
 	pb "example.com/app/shared/gen/protocolv1"
 )
@@ -21,10 +22,10 @@ type Service struct {
 	homes *homes.Service
 	// every is how often a project that keeps changing is copied again.
 	every time.Duration
-	// after is how long a project's computer stays away before its standby takes the project over; away is since
-	// when each computer that holds projects has been seen away.
+	// after is how long a project's computer stays away before its standby takes the project over, counted from
+	// when the broker last heard it, across broker restarts (clock).
 	after time.Duration
-	away  map[string]time.Time
+	clock *clock.Clock
 	// online says whether a computer is connected; open has a connected computer open its records.
 	online func(machine string) bool
 	open   func(ctx context.Context, machine string)
@@ -38,8 +39,8 @@ type Service struct {
 	Gone func(ctx context.Context, project string) bool
 }
 
-func New(h *homes.Service, every, after time.Duration, online func(string) bool, open func(context.Context, string), logger *slog.Logger) *Service {
-	return &Service{homes: h, every: every, after: after, away: map[string]time.Time{}, online: online, open: open, logger: logger, going: make(chan struct{}, 1), later: map[string]time.Time{}}
+func New(h *homes.Service, c *clock.Clock, every, after time.Duration, online func(string) bool, open func(context.Context, string), logger *slog.Logger) *Service {
+	return &Service{homes: h, clock: c, every: every, after: after, online: online, open: open, logger: logger, going: make(chan struct{}, 1), later: map[string]time.Time{}}
 }
 
 // retryAfter is how long a project that could not be copied, or a computer asked to open its records, is left alone.

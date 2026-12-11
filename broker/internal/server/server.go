@@ -20,6 +20,7 @@ import (
 
 	"example.com/app/broker/internal/gateway/editor"
 	"example.com/app/broker/internal/gateway/homes"
+	"example.com/app/broker/internal/gateway/homes/clock"
 	"example.com/app/broker/internal/metrics"
 	"example.com/app/broker/internal/worker/backup"
 	"example.com/app/broker/internal/worker/standby"
@@ -156,8 +157,9 @@ type Server struct {
 	// editors are the editors open through this broker, shared by its workspaces.
 	editors *editor.Hub
 	moves   *moves
-	// standby keeps each project's copy on its standby computer current.
+	// standby keeps each project's copy on its standby computer current; clock is the broker's start and its ticks.
 	standby *standby.Service
+	clock   *clock.Clock
 	// backups keeps a sealed backup of each project.
 	backups *backup.Service
 	// workspace is the workspace this server is, and owner the person it belongs to ("" until it is claimed).
@@ -283,7 +285,10 @@ func Open(ctx context.Context, workspace string, cfg Config, h Shared) (*Server,
 	}
 	s.features = newFeatures(s, cfg, pool, q)
 	s.moves = newMoves(s)
-	s.standby = standby.New(s.homes, cfg.StandbyEvery, cfg.StandbyAfter, s.online.Is, s.moves.open, logger)
+	if s.clock, err = clock.Start(ctx, pool); err != nil {
+		return nil, fmt.Errorf("broker clock: %w", err)
+	}
+	s.standby = standby.New(s.homes, s.clock, cfg.StandbyEvery, cfg.StandbyAfter, s.online.Is, s.moves.open, logger)
 	s.standby.Gone = s.homes.Deleted
 	s.backups = backup.New(pool, s.homes, blobs, cfg.BackupEvery, cfg.BackupMaxBytes, backup.Hooks{
 		Online: s.online.Is,
@@ -406,6 +411,7 @@ func (s *Server) housekeeping(ctx context.Context) {
 		s.Tick(ctx)
 		own()
 		s.homes.Sync(ctx)
+		s.clock.Tick(ctx)
 		if s.cfg.RecordsOnHost {
 			// A project the broker still holds goes to its coordinator's computer once it can.
 			go s.moves.Pass(ctx)

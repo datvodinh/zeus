@@ -12,9 +12,11 @@ import (
 )
 
 // takeovers has a standby run each project whose computer stayed away longer than the standby waits, and has each
-// project that runs on its standby go back once the computer it was taken for is here again.
+// project that runs on its standby go back once the computer it was taken for is here again. In the first minute
+// after the broker starts nothing is taken: the computers that were waiting for it reconnect then.
 func (s *Service) takeovers(ctx context.Context, held []homes.Held, kept map[string]map[string]tunnel.CopyBegin) {
 	schemas := s.homes.Schemas()
+	var seen map[string]time.Time
 	for _, p := range held {
 		if p.StandbyFor != "" {
 			// It runs on its standby. The computer it was taken for is asked only once it put its old rows aside,
@@ -30,16 +32,18 @@ func (s *Service) takeovers(ctx context.Context, held []homes.Held, kept map[str
 			}
 			continue
 		}
-		if s.online(p.Machine) {
-			delete(s.away, p.Machine)
+		if s.online(p.Machine) || time.Since(s.clock.Started) < settle {
 			continue
 		}
-		since, was := s.away[p.Machine]
-		if !was {
-			s.away[p.Machine] = time.Now()
-			continue
+		if seen == nil {
+			var err error
+			if seen, err = s.clock.LastSeen(ctx); err != nil {
+				s.logger.Warn("when computers were last heard is not known: no takeover this pass", "err", err)
+				return
+			}
 		}
-		due, waits := takeoverDue(p, since, s.after, s.later[p.Project], time.Now(), kept, schemas)
+		away := awayFor(seen[p.Machine], s.clock.Before, s.clock.Started, time.Now())
+		due, waits := takeoverDue(p, away, s.after, s.later[p.Project], time.Now(), kept, schemas)
 		if waits {
 			s.logger.Info("standby's copy is on a newer schema than its records: the takeover waits for it to update",
 				"project", p.Project, "standby", p.Standby, "copy", kept[p.Standby][p.Project].Schema, "records", schemas[p.Standby])
@@ -52,7 +56,7 @@ func (s *Service) takeovers(ctx context.Context, held []homes.Held, kept map[str
 			s.logger.Warn("standby did not take the project over", "project", p.Project, "standby", p.Standby, "err", err)
 			continue
 		}
-		s.logger.Info("standby took the project over", "project", p.Project, "standby", p.Standby, "for", p.Machine, "away", time.Since(since).String())
+		s.logger.Info("standby took the project over", "project", p.Project, "standby", p.Standby, "for", p.Machine, "away", away.String())
 	}
 }
 
