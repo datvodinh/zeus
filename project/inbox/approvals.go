@@ -319,6 +319,9 @@ func (s *Service) Resolve(ctx context.Context, who who.Identity, res *pb.Approva
 	if err != nil {
 		return wire.Errf("conflict", "already decided")
 	}
+	// The decision is stored: what follows it must happen even when the person's socket closes now, or a message
+	// they let through is never delivered while the card says it was.
+	ctx = context.WithoutCancel(ctx)
 	ap.Status = status
 	ap.DecidedBy = who.Name
 	s.host.Audit(ctx, who.UserID, "approval."+res.Decision, map[string]string{"id": res.Id, "scope": res.Scope, "detail": ap.Detail})

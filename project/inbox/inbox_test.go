@@ -41,6 +41,9 @@ type fakeHost struct {
 	pushed   chan string
 	// defaultBranch is what DefaultBranch answers.
 	defaultBranch string
+	// onAudit runs on each audit line; dead lists the calls made with a context already canceled.
+	onAudit func()
+	dead    []string
 }
 
 func newHost() *fakeHost {
@@ -77,7 +80,17 @@ func (h *fakeHost) on(stream string) []*pb.StreamEvent {
 	return out
 }
 
-func (h *fakeHost) Emit(_ context.Context, stream string, ev *pb.StreamEvent) *pb.StreamEvent {
+// live notes a call made with a canceled context, which a real host would drop.
+func (h *fakeHost) live(ctx context.Context, name string) {
+	if ctx.Err() != nil {
+		h.mu.Lock()
+		h.dead = append(h.dead, name)
+		h.mu.Unlock()
+	}
+}
+
+func (h *fakeHost) Emit(ctx context.Context, stream string, ev *pb.StreamEvent) *pb.StreamEvent {
+	h.live(ctx, "emit "+stream)
 	h.mu.Lock()
 	defer h.mu.Unlock()
 	h.events = append(h.events, emitted{stream, ev})
@@ -87,6 +100,9 @@ func (h *fakeHost) Emit(_ context.Context, stream string, ev *pb.StreamEvent) *p
 func (h *fakeHost) Audit(_ context.Context, actor, action string, detail any) {
 	b, _ := json.Marshal(detail)
 	h.record("audit", actor, action, string(b))
+	if h.onAudit != nil {
+		h.onAudit()
+	}
 }
 
 func (h *fakeHost) Settings(context.Context) *pb.Settings {
@@ -101,7 +117,8 @@ func (h *fakeHost) Wake(_ context.Context, project, kind, env string) {
 	h.record("wake", project, kind, env)
 }
 
-func (h *fakeHost) SetThreadState(_ context.Context, id, state, _, _ string) store.Thread {
+func (h *fakeHost) SetThreadState(ctx context.Context, id, state, _, _ string) store.Thread {
+	h.live(ctx, "state")
 	h.record("state", id, state, "")
 	if h.setState != nil {
 		h.setState(id, state)
@@ -109,7 +126,8 @@ func (h *fakeHost) SetThreadState(_ context.Context, id, state, _, _ string) sto
 	return store.Thread{ID: id, State: state}
 }
 
-func (h *fakeHost) Deliver(_ context.Context, thread, msg, trust string, _ bool) {
+func (h *fakeHost) Deliver(ctx context.Context, thread, msg, trust string, _ bool) {
+	h.live(ctx, "deliver")
 	h.record("deliver", thread, msg, trust)
 }
 
@@ -138,11 +156,13 @@ func (h *fakeHost) savedRules(t *testing.T) []policy.Rule {
 func (h *fakeHost) PushApproval(ap *pb.Approval) { h.pushed <- "approval:" + ap.Id }
 func (h *fakeHost) PushQuestion(q *pb.Question)  { h.pushed <- "question:" + q.Id }
 
-func (h *fakeHost) PushDecided(_ context.Context, ap *pb.Approval, allowed bool) {
+func (h *fakeHost) PushDecided(ctx context.Context, ap *pb.Approval, allowed bool) {
+	h.live(ctx, "push_decided")
 	h.record("push_decided", ap.Id, yes(allowed), "")
 }
 
-func (h *fakeHost) PeerDecided(_ context.Context, ap *pb.Approval, allowed bool, scope string) {
+func (h *fakeHost) PeerDecided(ctx context.Context, ap *pb.Approval, allowed bool, scope string) {
+	h.live(ctx, "peer_decided")
 	h.record("peer_decided", ap.Id, yes(allowed), scope)
 }
 
@@ -153,11 +173,13 @@ func (h *fakeHost) DefaultBranch(_ context.Context, project string) string {
 	return h.defaultBranch
 }
 
-func (h *fakeHost) ScheduleDecided(_ context.Context, pattern, status, by string) {
+func (h *fakeHost) ScheduleDecided(ctx context.Context, pattern, status, by string) {
+	h.live(ctx, "schedule_decided")
 	h.record("schedule_decided", pattern, status, by)
 }
 
-func (h *fakeHost) DecideMachine(_ context.Context, _ who.Identity, id, decision string) error {
+func (h *fakeHost) DecideMachine(ctx context.Context, _ who.Identity, id, decision string) error {
+	h.live(ctx, "decide_machine")
 	h.record("decide_machine", id, decision, "")
 	return nil
 }
