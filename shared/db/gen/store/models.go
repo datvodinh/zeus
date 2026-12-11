@@ -323,6 +323,14 @@ type ProjectOutbox struct {
 	CreatedAt pgtype.Timestamptz
 }
 
+type ProjectTake struct {
+	ProjectID      string
+	FromMachine    string
+	TakenAt        pgtype.Timestamptz
+	Heads          []byte
+	ReportedThread string
+}
+
 type PullRequest struct {
 	ProjectID string
 	Repo      string

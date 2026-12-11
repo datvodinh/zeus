@@ -56,10 +56,20 @@ var tables = []table{
 	{"questions", byProject, ""},
 	{"runs", byThread, ""},
 	{"held_inputs", `t.run_id IN (SELECT id FROM runs WHERE thread_id IN (SELECT id FROM threads WHERE project_id = $1))`, "t.run_id, t.n"},
+	{"project_takes", byProject, "t.taken_at, t.from_machine"},
 	{"checkpoints", byThread, ""},
 	{"capability_calls", byThread, ""},
 	{"events", ItsStreams, "t.stream, t.seq"},
 	{"stream_heads", ItsStreams, ""},
+}
+
+// Names are the tables that hold a project, in the order they are carried.
+func Names() []string {
+	out := make([]string, len(tables))
+	for i, t := range tables {
+		out[i] = t.name
+	}
+	return out
 }
 
 // ErrBusy says the project has work in flight: a run that is queued or going, a coordinator turn, or a schedule's

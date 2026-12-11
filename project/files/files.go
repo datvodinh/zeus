@@ -4,6 +4,7 @@ package files
 
 import (
 	"context"
+	"io"
 	"net/http"
 	"time"
 
@@ -34,3 +35,13 @@ func New(q *store.Queries, blobs *blob.Store, host Host) *Service {
 }
 
 func bad(format string, args ...any) error { return wire.Errf("bad_request", format, args...) }
+
+// Put writes a new version of p as the thread's, whatever version is there, and is its ref. The same bytes again
+// make no new version.
+func (s *Service) Put(ctx context.Context, project, p string, body io.Reader, thread string) (*pb.FileRef, error) {
+	f, _, err := s.putFile(ctx, project, p, -1, body, "thread", thread, "thread")
+	if err != nil {
+		return nil, err
+	}
+	return &pb.FileRef{Path: f.Path, Size: f.Size, Mime: Mime(f.Path)}, nil
+}

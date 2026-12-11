@@ -22,6 +22,7 @@ import (
 	"example.com/app/project/files"
 	"example.com/app/project/forge"
 	"example.com/app/project/inbox"
+	"example.com/app/project/late"
 	"example.com/app/project/memory"
 	"example.com/app/project/nodes"
 	"example.com/app/project/projects"
@@ -146,6 +147,7 @@ type Side struct {
 	Sessions    *sessions.Service
 	Messages    *chat.Messages
 	Coordinator *chat.Coordinator
+	Late        *late.Service
 
 	cfg     Config
 	pool    *pgxpool.Pool
@@ -193,6 +195,7 @@ func New(cfg Config, d Deps) *Side {
 		Hub: s.Hub, Messages: s.Messages, Sessions: s.Sessions,
 		Memory: s.Memory, Inbox: s.Inbox, Files: s.Files, Schedules: s.Schedules, State: s.State, Logins: d.Logins,
 	}, chatHost{hubHost{threadsHost{s}}})
+	s.Late = late.New(pool, q, lateHost{hubHost{threadsHost{s}}}, d.Logger)
 	return s
 }
 

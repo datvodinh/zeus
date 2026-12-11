@@ -2,10 +2,12 @@ package side
 
 import (
 	"context"
+	"io"
 
 	"example.com/app/project/threads"
 	"example.com/app/shared/computers"
 	"example.com/app/shared/db/gen/store"
+	"example.com/app/shared/eventlog"
 	pb "example.com/app/shared/gen/protocolv1"
 	"example.com/app/shared/seam"
 )
@@ -104,6 +106,23 @@ func (h chatHost) MessageProject(ctx context.Context, m seam.ProjectMessage) err
 func (h chatHost) HostChanged(ctx context.Context, project string, machines ...string) {
 	h.s.Projects.Changed(ctx, project, true)
 	h.s.control.MachinesChanged(ctx, machines...)
+}
+
+// lateHost is what the late records need: the files, the apps and the coordinator.
+type lateHost struct{ hubHost }
+
+func (h lateHost) PutFile(ctx context.Context, project, path string, body io.Reader, thread string) (*pb.FileRef, error) {
+	return h.s.Files.Put(ctx, project, path, body, thread)
+}
+
+func (h lateHost) Started(ctx context.Context, t store.Thread, outputs []*pb.Output, line string) {
+	tp := threads.PB(t)
+	h.s.Emit(ctx, eventlog.ThreadStream(t.ID), &pb.StreamEvent{Id: "thread", Body: &pb.StreamEvent_ThreadStarted{ThreadStarted: &pb.ThreadStarted{Thread: tp}}})
+	h.s.Emit(ctx, eventlog.ChatStream(t.ProjectID), &pb.StreamEvent{Id: "card:" + t.ID, Body: &pb.StreamEvent_ThreadStarted{ThreadStarted: &pb.ThreadStarted{Thread: tp}}})
+	for _, o := range outputs {
+		h.s.Emit(ctx, eventlog.ThreadStream(t.ID), &pb.StreamEvent{Id: "out:" + o.Id, Body: &pb.StreamEvent_OutputAdded{OutputAdded: &pb.OutputAdded{Output: o}}})
+	}
+	h.s.Emit(ctx, eventlog.ChatStream(t.ProjectID), &pb.StreamEvent{Body: &pb.StreamEvent_QuietLine{QuietLine: &pb.QuietLine{Text: line}}})
 }
 
 // wake queues one coordinator turn for a project.
