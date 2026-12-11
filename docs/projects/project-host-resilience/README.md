@@ -203,6 +203,24 @@ computer is back. The outbox is sent in order, per project it goes to, at each p
 and when the `projects` stream says the other project is `ready`. A message older than 7 days is dropped with a chat
 line in the sender's project. The rate limit counts a message when it is written, not when it goes. Confidence 75%.
 
+Changed in the build (2026-12-11, P3, with H5's `held_inputs`):
+
+- Migration 00051 (P2's is 00050). `held_inputs` keeps each message's place in line per run (`n`);
+  `project_outbox` is `(project_id, n, to_project, text, created_at)`: the sender and its place in line, not an `id`.
+  A message is taken with one `DELETE ... RETURNING`, so two takers never both get it.
+- The outbox goes at the pass only, every 30 s: the `ready` event is not used, because the project side on a computer
+  does not follow other projects' rows. A held message goes within 30 s of its computer's return.
+- The sender holds a message only when it did not leave: the broker answers `seam.ErrAway` (code `seam_away` across
+  the seam) when the other project's computer is away, and the sender's own link down is `away` too. A timeout may
+  have delivered it, so it is an error as before. A message the broker refuses when it goes (`not_found`, the project
+  deleted) is dropped with a chat line, as one past 7 days is.
+- `project/carry` skips a table the schema lacks: a copy made on a schema before 00051 has neither table, and the
+  P1 end-to-end tests run a daemon one migration short. The mark is unchanged: every held message and outbox write
+  comes with an event on the thread or the chat, which moves it.
+- T3.2, T3.5, T3.6 and T3.7 need Postgres, so they run behind the `integration` tag (`outbox_integration_test.go`,
+  not `outbox_test.go`); the PR 127 property `TestHeldMessagesComeOutOnceInOrder` moved there too, with restarts.
+- `Runs.tla` has a second switch, `Kept`; `Runs.before.cfg` stays the code at bc73ffa (Engineering, formal README).
+
 ### `coord.hello` removed (H13)
 
 `CoordHello` and `Request.coord_hello` are deleted from `proto/`, and `Request` gets `reserved 80;` and

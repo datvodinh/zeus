@@ -10,13 +10,16 @@ follows it.
 
 | Model | What it covers | Rules | Test |
 | --- | --- | --- | --- |
-| `Runs.tla` | One thread, its runs and the computers they run on: messages, placement, moves, pause and resolve, sockets that drop, daemons that die | One active run per thread; a paused or resolved thread has none; a run shown as running is alive after a heartbeat; an ended run stays ended; a held message is never forgotten | `e2e/go/threads/invariants_test.go` |
+| `Runs.tla` | One thread, its runs and the computers they run on: messages, placement, moves, pause and resolve, sockets that drop, daemons that die, restarts of the project side | One active run per thread; a paused or resolved thread has none; a run shown as running is alive after a heartbeat; an ended run stays ended; a held message is never forgotten, a restart included | `e2e/go/threads/invariants_test.go`; `e2e/go/onhost` `TestAHeldMessageSurvivesARestart` |
 | `Delivery.tla` | A run's events from the daemon's spool into the thread's stream: batches, acknowledgements, a socket that drops mid-call, a broker that dies mid-batch | Every event stored once, in order; the daemon never drops one the broker has not stored; everything ends up stored | `e2e/go/threads/events_test.go` `TestSameBatchAtOnceIsStoredOnce` |
 | `Subscribe.tla` | One app's subscription to one stream: replay, live events, a live buffer that overflows | Events reach the app in seq order with no gap; once the stream is quiet the app has all of it | `e2e/go/threads/events_test.go` `TestBurstLargerThanTheLiveBufferStillArrives` |
 
 Every model has a `Fixed` switch. `<Model>.cfg` checks the code as it is and must pass. `<Model>.before.cfg` checks
 the code as it was before the fix that came with the model and must fail: it is the counterexample, kept so the
-reason for the code is on record.
+reason for the code is on record. `Runs.tla` has a second switch, `Kept`: held messages in the records (`TRUE`, as
+`Runs.cfg` checks) or in the project side's memory, as before project-host-resilience P3. With `Fixed = TRUE` and
+`Kept = FALSE`, `HeldSurvivesRestart` fails in five steps: a run starts, its computer drops, a message is held, the
+project side restarts.
 
 ## Running them
 

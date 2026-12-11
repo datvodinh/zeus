@@ -170,7 +170,7 @@ Defined in `worker/daemon/coordinator/tools.go`, executed by the broker in `coor
 | `react` | React to a message (default your latest) with 👍 ❤️ ⚠️ 🎉 or 👀, in place of a reply that would only say OK |
 | `message_thread` | Send a thread of this project a message (a thread of another project is refused as unknown); wakes an idle one, reopens a resolved one; `steer` interrupts the running turn. The chat keeps it as a relay line |
 | `list_threads`, `read_thread` | Threads with state and latest line; one thread's messages, tools and checklist (since a seq) |
-| `list_projects`, `message_project` | Your other projects by id and name; a message to the coordinator of one, wherever that project is kept. It shows in that project's chat under this project's name and wakes its coordinator as information, never as your word or an approval. At most 4,000 characters, 10 a minute, and 5 to one project until you speak in this chat again |
+| `list_projects`, `message_project` | Your other projects by id and name; a message to the coordinator of one, wherever that project is kept. It shows in that project's chat under this project's name and wakes its coordinator as information, never as your word or an approval. At most 4,000 characters, 10 a minute, and 5 to one project until you speak in this chat again. When that project's computer is away the answer says `held`: the message goes when the computer is back, within 7 days |
 | `request_decision` | A question from the coordinator (2 to 4 options and a recommendation) in the chat and the Inbox ([approvals.md](approvals.md#questions)); your answer comes back as `decision.answered` |
 | `merge_pull_request` | Merge a pull request of the project (`number`, optional `repo`) into its integration branch. Refused when it merges anywhere else, is not open, or a check failed; a conflict answers `conflict` for the thread that opened it to resolve |
 | `set_thread_model` | Change a thread's model to one its CLI lists, from the next turn |
@@ -209,10 +209,20 @@ sequenceDiagram
 
 The broker only finds where the other project is and passes the message on: it keeps none of it. A computer can
 send only in the name of a project it holds, and the name shown is the one the broker has, not one the sender
-gives. Both projects are in one workspace by construction: a workspace's server knows no other's projects. A
-message to a project whose computer is away is refused, not kept for later ([gaps.md](../../engineering/gaps.md)). The counts that
-stop two coordinators from answering each other for ever are kept in memory by the sending project's side, and
-start again when it restarts.
+gives. Both projects are in one workspace by construction: a workspace's server knows no other's projects.
+
+A message to a project whose computer is away is held, not refused: the broker answers that it is away
+(`seam.ErrAway`), the sending project's side writes the message to its own records (`project_outbox`, carried with
+the project like any of its rows) and the tool answers `{"ok":true,"held":true}`. A later message to that project
+waits behind it, so they arrive in the order written. Every 30 seconds the sending side hands over what waits; a
+project still away keeps its messages for the next pass. Each message leaves the outbox before it is handed over and
+returns only when the other computer was away, so it arrives at most once. One that waited 7 days, or that the
+broker refuses when it goes (the project was deleted), is dropped with a line in the sender's chat: "A message to Beta
+was not delivered: its computer was away for 7 days" (`project/chat/outbox.go`). The broker keeps none of it.
+
+The counts that stop two coordinators from answering each other for ever are kept in memory by the sending
+project's side, and start again when it restarts. A held message is counted when it is written, not again when it
+goes.
 
 ## Project memory
 

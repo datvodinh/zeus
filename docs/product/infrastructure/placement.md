@@ -87,8 +87,9 @@ sequenceDiagram
 **A message while the run's computer is away** (its socket dropped, and `-move-after` has not passed) is held for that
 run (`threads/held.go`), not placed as a second run. It goes in when the computer is back and a heartbeat lists the
 run, moves with the run when the computer stays away (the new run's prompt ends with it), or starts the next run when
-this one ends. Pause and resolve drop it; it stays in the thread. Held messages are in the broker's memory, so a
-broker restart forgets them ([gaps.md](../../engineering/gaps.md)).
+this one ends. Pause and resolve drop it; it stays in the thread. Held messages are kept in the records of whoever runs
+the project's side (`held_inputs`, in line per run), so a restart of the broker or of the project's computer keeps
+them, and a move or copy of the project carries them; each is taken once, whoever takes it.
 
 **A run lost in a daemon restart.** A daemon that dies takes its harness processes with it. When it is back before
 `-move-after`, its runs do not move, and it no longer has them. Each heartbeat therefore also checks the other way

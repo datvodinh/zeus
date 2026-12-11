@@ -33,14 +33,29 @@ One test run per item. Authoritative for test state. The behaviors and commands 
 
 ## P3
 
-- [ ] T3.1 e2e:go: a held message survives a restart. `TestAHeldMessageSurvivesARestart`. Result:
-- [ ] T3.2 integration: held inputs go once, in order. `TestHeldInputsGoOnceInOrder`. Result:
-- [ ] T3.3 TLA+: `Runs.cfg` with the restart action. Result:
-- [ ] T3.4 e2e:go: a peer message waits for an away project. `TestAPeerMessageWaitsForAnAwayProject`. Result:
-- [ ] T3.5 unit: the outbox expires and counts. `TestTheOutboxExpiresAndCounts`. Result:
-- [ ] T3.6 integration: carry takes held inputs and the outbox. `TestCarryTakesHeldAndOutbox`. Result:
-- [ ] T3.7 property: the outbox delivers once, in order. `TestTheOutboxDeliversOnceInOrder`. Result:
-- [ ] T3.8 `mise run //project:check`, `//worker/daemon:check`. Result:
+- [x] T3.1 e2e:go: a held message survives a restart. `TestAHeldMessageSurvivesARestart`. Result: 2026-12-11, pass
+      (3 runs, 10 to 20 s): the message waits in the holding computer's `held_inputs`, its daemon restarts, and the
+      run's computer back finds its run lost and starts it again with the message, once. `go test ./onhost -run
+      TestAHeldMessageSurvivesARestart` in `mise env`.
+- [x] T3.2 integration: held inputs go once, in order. `TestHeldInputsGoOnceInOrder`. Result: 2026-12-11, pass
+      (`mise run //project:integration`): seen alive, moved and next run, each after a restart of the project side.
+- [x] T3.3 TLA+: `Runs.cfg` with the restart action. Result: 2026-12-11, `mise run formal` ok: `Runs.cfg` passes
+      (49,878 distinct states) with `Restart` and `HeldSurvivesRestart`; `Runs.before.cfg` still fails; with
+      `Kept = FALSE` the rule fails in five steps (checked by hand, README of formal).
+- [x] T3.4 e2e:go: a peer message waits for an away project. `TestAPeerMessageWaitsForAnAwayProject`. Result:
+      2026-12-11, pass (4 runs, 5 to 41 s, the outbox pass is every 30 s): the tool says `held=true`, the message is
+      in Alpha's `project_outbox` and in no broker event, and reaches Beta once when its computer is back.
+- [x] T3.5 unit: the outbox expires and counts. `TestTheOutboxExpiresAndCounts`. Result: 2026-12-11, pass; needs
+      Postgres, so in `outbox_integration_test.go` behind `integration` (README, Changed in the build).
+- [x] T3.6 integration: carry takes held inputs and the outbox. `TestCarryTakesHeldAndOutbox`. Result: 2026-12-11,
+      pass, with a schema that has neither table.
+- [x] T3.7 property: the outbox delivers once, in order. `TestTheOutboxDeliversOnceInOrder`. Result: 2026-12-11,
+      pass (100 cases, Postgres); fails when a message to a project with messages waiting is sent straight.
+- [x] T3.8 `mise run //project:check`, `//worker/daemon:check`. Result: 2026-12-11, pass, with `//shared:check`,
+      `//broker:check`, `mise run integration`, `lint`, `docs`, `structure`, in a worktree of HEAD and P3 only. Also
+      passed: `e2e/go/threads` (all), and in `onhost` and `chat` the move, takeover, schema, restore,
+      peer-message and soon-after-start tests. Two daemon unit tests (`script`, `update`) failed once each under
+      load and passed alone.
 
 ## P4
 

@@ -67,4 +67,5 @@ Steering a running turn is allowed only for the coordinator, the thread that sta
 Coordinators of your projects message each other the same way (`message_project`, `project/chat/across.go`):
 labeled `peer`, read as information and never as an approval, 5 messages to one project until you speak again and
 10 a minute. The broker passes a message on only from the computer that holds the sending project, to a project of
-the same workspace ([coordinator.md](coordinator.md#coordinators-messaging-each-other)).
+the same workspace. A message to a project whose computer is away waits in the sender's records until it is back
+([coordinator.md](coordinator.md#coordinators-messaging-each-other)).

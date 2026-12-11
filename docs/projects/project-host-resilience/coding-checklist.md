@@ -43,12 +43,20 @@ Pull request:
 
 Pull request:
 
-- [ ] P3.1 Migration `held_inputs`; `project/threads` holds in it and sends from it. Tests: T3.1, T3.2, T3.3
-      (`Runs.tla` restart).
-- [ ] P3.2 Migration `project_outbox`; `message_project` holds for an away project; the pass and the `ready` event
-      send it; 7-day expiry. Tests: T3.4, T3.5, T3.7.
-- [ ] P3.3 `project/carry`: both tables carried. Tests: T3.6.
-- [ ] P3.4 Docs: `agents/coordinator.md` (peer messages), `agents/threads.md` (held messages), `gaps.md`.
+- [x] P3.1 Migration `held_inputs`; `project/threads` holds in it and sends from it. Tests: T3.1, T3.2, T3.3
+      (`Runs.tla` restart). 2026-12-11: migration 00051 (P2's is 00050), `threads/held.go` over `HoldInput` and
+      `TakeHeldInputs` (`shared/db/queries/held.sql`); `Runs.tla` gained `Restart` and the `Kept` switch.
+- [x] P3.2 Migration `project_outbox`; `message_project` holds for an away project; the pass and the `ready` event
+      send it; 7-day expiry. Tests: T3.4, T3.5, T3.7. 2026-12-11: `project/chat/outbox.go`, sent by
+      `side.Tick` every 30 s; the `ready` event is not used (README, Changed in the build). The broker answers
+      `seam.ErrAway` for an away project (`server/seam_host.go`, the only broker change) and the daemon's tool
+      description says a message can be held.
+- [x] P3.3 `project/carry`: both tables carried. Tests: T3.6. 2026-12-11: also skips a table the schema lacks, for a
+      copy made before 00051.
+- [x] P3.4 Docs: `agents/coordinator.md` (peer messages), `agents/threads.md` (held messages), `gaps.md`.
+      2026-12-11: held messages are described in `infrastructure/placement.md`, not `threads.md`; also
+      `communication.md`, `property-tests.md` and `formal/README.md`. `gaps.md`: the held-messages row is gone and
+      the peer-messages row says they wait.
 
 ## P4: `moving` and `coord_hello`
 
