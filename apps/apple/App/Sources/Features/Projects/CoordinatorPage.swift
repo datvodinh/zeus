@@ -25,7 +25,9 @@ struct CoordinatorPage: View {
         let home = machines.first { $0.id == p?.standbyFor }
         // While it is restored from its backup, the computer that will run it: the page can be left and found so again.
         let restoring = p?.coordinatorState == "restoring" ? machines.first { $0.id == p?.restoringOn } : nil
-        let going = moving.isEmpty ? restoring?.id ?? "" : moving
+        // While it is carried to the computer chosen for it, Move To is off.
+        let carried = p?.coordinatorState == "moving" ? now : nil
+        let going = moving.isEmpty ? restoring?.id ?? carried?.id ?? "" : moving
         let others = machines.filter { $0.status == "approved" && $0.canHost && $0.id != now?.id }
         let stuck = now.map { !$0.online } ?? false
         let backup = backups?.backups.first { $0.project == project }
@@ -40,8 +42,8 @@ struct CoordinatorPage: View {
                         .foregroundStyle(now == nil ? Theme.text2 : Theme.text)
                     if let now {
                         StatusWords(
-                            restoring != nil ? .running : now.online ? .none : .offline,
-                            restoring.map { "Restoring on \($0.name)" } ?? (!now.online ? "Offline" : home.map { "Until \($0.name) is back" } ?? "Online")
+                            restoring != nil || carried != nil ? .running : now.online ? .none : .offline,
+                            Self.state(now, restoring: restoring, carried: carried, home: home)
                         )
                         .accessibilityIdentifier("coordinator-state")
                     }
@@ -87,6 +89,14 @@ struct CoordinatorPage: View {
                 )
             }
         }
+    }
+
+    /// The state line under the computer the coordinator runs on (contract 20).
+    static func state(_ now: MachineVm, restoring: MachineVm?, carried: MachineVm?, home: MachineVm?) -> String {
+        if let restoring { return "Restoring on \(restoring.name)" }
+        if let carried { return "Moving to \(carried.name)" }
+        if !now.online { return "Offline" }
+        return home.map { "Until \($0.name) is back" } ?? "Online"
     }
 
     private func row(_ m: MachineVm, off: Bool, restores: Bool, going: Bool) -> some View {

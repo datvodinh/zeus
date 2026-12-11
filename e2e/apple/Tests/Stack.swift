@@ -85,13 +85,14 @@ final class Broker: @unchecked Sendable {
     @discardableResult
     func `do`(_ req: JSON) async throws -> JSON { try await Stack.call("/broker/\(id)/do", req) }
 
-    /// A new project, in a new private repository the broker's GitHub App makes (one repository a project).
-    func project(_ name: String) async throws -> String {
+    /// A new project, in a new private repository the broker's GitHub App makes (one repository a project), with
+    /// its coordinator on a computer when one is named.
+    func project(_ name: String, on machine: String = "") async throws -> String {
         let slug = name.lowercased().split { !$0.isLetter && !$0.isNumber }.joined(separator: "-")
         let repository = "acme/\(slug.isEmpty ? "project" : slug)-\(UInt32.random(in: 0..<0xFFFFFF))"
-        let r = try await self.do([
-            "projectCreate": ["name": name, "repository": repository, "makeRepository": true]
-        ])
+        var create: JSON = ["name": name, "repository": repository, "makeRepository": true]
+        if !machine.isEmpty { create["coordinatorMachine"] = machine }
+        let r = try await self.do(["projectCreate": create])
         return ((r["project"] as? JSON)?["project"] as? JSON)?["id"] as? String ?? ""
     }
 
@@ -124,6 +125,11 @@ final class Broker: @unchecked Sendable {
                 "code": code, "name": name, "scenario": scenario, "apps": [], "env": extraEnv, "commands": "",
                 "repos": repos, "hostScreen": hostScreen
             ])
+    }
+
+    /// Holds up a paired machine's records ("on"), so a project moving to it stays on its way until let go ("off").
+    func hold(_ machine: String, _ to: String) async throws {
+        try await Stack.call("/broker/\(id)/machine/\(machine)/hold/\(to)")
     }
 
     /// Writes an empty file in a machine's fake-harness folder: how a test approves a fake CLI's sign-in.

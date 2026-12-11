@@ -30,6 +30,8 @@ struct ChatScreen: View {
         let onStandby = if let host, let home { "On \(host.name) until \(home.name) is back" } else { "" }
         // It is being restored from its backup on another computer: the chat says where, and messages wait for that.
         let restoring = p?.coordinatorState == "restoring" ? client.fleet().machines.first { $0.id == p?.restoringOn }?.name ?? "" : ""
+        // It is being carried to the computer chosen for it: the chat says where it goes.
+        let movingTo = p?.coordinatorState == "moving" ? host?.name ?? "" : ""
         VStack(spacing: 0) {
             Loading(ready: chat.loaded || !outbox.isEmpty, failed: client.loadFailure("this chat", loaded: chat.loaded, model: model)) {
                 let empty = chat.items.isEmpty && outbox.isEmpty
@@ -74,7 +76,7 @@ struct ChatScreen: View {
                 if nav.compact {
                     ChatStatusLine(
                         working: working.count, needs: max(open.count, chat.threads.filter { $0.state == "needs_you" }.count),
-                        away: away ? host?.name ?? "" : "", standby: onStandby, restoring: restoring
+                        away: away ? host?.name ?? "" : "", standby: onStandby, restoring: restoring, moving: movingTo
                     )
                     .background {
                         VStack(spacing: 0) {
@@ -229,6 +231,8 @@ struct ChatStatusLine: View {
     var standby = ""
     /// The computer the project is being restored on, by name, while it is.
     var restoring = ""
+    /// The computer the project is being carried to, by name, while it is.
+    var moving = ""
     @State private var now = Date()
 
     var body: some View {
@@ -243,6 +247,10 @@ struct ChatStatusLine: View {
                 MarkGlyph(mark: .running)
                 Text("Restoring on \(restoring)").foregroundStyle(Theme.text2).lineLimit(1).accessibilityIdentifier("coordinator-restoring")
                 if needs > 0 { Text("\u{00B7}").foregroundStyle(Theme.text3) }
+            } else if !moving.isEmpty {
+                MarkGlyph(mark: .running)
+                Text("Moving to \(moving)").foregroundStyle(Theme.text2).lineLimit(1).accessibilityIdentifier("coordinator-moving")
+                if needs > 0 || working > 0 { Text("\u{00B7}").foregroundStyle(Theme.text3) }
             } else if !away.isEmpty {
                 MarkGlyph(mark: .offline)
                 Text("\(away) is offline").foregroundStyle(Theme.text2).accessibilityIdentifier("coordinator-away")
