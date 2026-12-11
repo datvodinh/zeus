@@ -1,8 +1,8 @@
 import XCTest
 
-/// The desk: an iPad in a regular width draws the Mac's window. The sidebar (New Project, search, Inbox, Schedules,
-/// Machines, the projects as chat rows, the account), a project's chat in the main column, and the Overview, a thread
-/// or a folder in the pane beside it. No project tabs.
+/// The desk: an iPad in a regular width draws the Mac's window. The sidebar, a project's chat in the main column, and
+/// the Overview, a thread or a folder in the pane beside it; no project tabs. Search opens a message at the message,
+/// and Escape closes the live frame, then the pane.
 final class DeskTests: AppCase {
     func testSidebarChatAndPane() async throws {
         try XCTSkipUnless(wide)
@@ -93,6 +93,68 @@ final class DeskTests: AppCase {
         tap("open-threads")
         gone(el("pane"))
         XCTAssertTrue(el("side-inbox").isHittable, "closing the pane brings the sidebar back")
+    }
+
+    func testSearchOpensTheMessage() async throws {
+        try XCTSkipUnless(wide)
+        turn(landscape: true)
+        let p = try await broker.project("Billing web")
+        try await broker.coordinator(Scenarios.coordinator)
+        let wanted = "Fix the currency rounding first."
+        try await broker.chat(p, wanted)
+        for i in 1...24 { try await broker.chat(p, "Note \(i) on the release checklist.") }
+        try await launch()
+        openChat("Billing web")
+        see(text("Note 24 on the release checklist."))
+        XCTAssertFalse(text(wanted).exists && text(wanted).isHittable, "the chat opens at its end")
+
+        tap("side-search")
+        let field = el("palette-field")
+        see(field)
+        typeChecked(field, "currency")
+        tap("palette-message")
+        gone(el("palette"))
+        see(el("composer"))
+        let shown = XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == true AND hittable == true"), object: text(wanted))
+        XCTAssertEqual(XCTWaiter.wait(for: [shown], timeout: 10), .completed, "the chat scrolls to the found message")
+        XCTAssertFalse(text("Note 24 on the release checklist.").isHittable, "and leaves its end")
+    }
+
+    /// Refused: with nothing open Escape does nothing. Open, it closes the live frame, then the pane.
+    func testEscapeOrder() async throws {
+        try XCTSkipUnless(wide)
+        try XCTSkipIf(onMac, "the Mac's Escape is MacKeyboardTests', on Xcode Cloud")
+        turn(landscape: true)
+        _ = try await broker.project("Billing web")
+        try await broker.coordinator(Scenarios.coordinator)
+        try await broker.machine("mac-studio", scenario: Scenarios.screenWorker)
+        try await launch()
+        openChat("Billing web")
+        escape()
+        see(el("composer"))
+        XCTAssertFalse(el("pane").exists)
+        XCTAssertTrue(el("side-inbox").isHittable)
+
+        send("start: screen check")
+        openThread(el("thread-chip"))
+        see(el("live-screen"), 150)
+        tap("open-screen")
+        see(el("frame-close"))
+        escape()
+        gone(el("frame-close"))
+        see(el("thread-feed"))
+        see(el("pane"))
+
+        escape()
+        gone(el("pane"))
+        see(el("composer"))
+        escape()
+        see(el("composer"))
+        XCTAssertFalse(el("pane").exists)
+    }
+
+    private func escape() {
+        app.typeKey(XCUIKeyboardKey.escape.rawValue, modifierFlags: [])
     }
 
     private var onMac: Bool {

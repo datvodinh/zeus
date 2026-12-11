@@ -25,6 +25,7 @@ import time
 import urllib.request
 
 import mac_pictures_git
+import mac_pictures_settings
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 STACK = os.environ.get("E2E_WEB_STACK", "")
@@ -177,8 +178,8 @@ class Broker:
 class App:
     """The built app, running in the background against one broker."""
 
-    def __init__(self, broker):
-        env = {"E2E_BROKER_URL": broker.url, "E2E_UNDO_SECONDS": "12", "E2E_COOKIE": broker.cookie}
+    def __init__(self, broker, extra=None):
+        env = {"E2E_BROKER_URL": broker.url, "E2E_UNDO_SECONDS": "12", "E2E_COOKIE": broker.cookie, **(extra or {})}
         cmd = ["open", "-g", "-n", "-a", str(APP)]
         for k, v in env.items():
             cmd += ["--env", f"{k}={v}"]
@@ -242,10 +243,10 @@ class App:
         how = how or {"id": what}
         return until(what, seconds, lambda: self.matches(**how))
 
-    def click(self, what, seconds=20, **how):
+    def click(self, what, seconds=20, window=None, **how):
         """Presses the first match that takes an action (its accessibility press: no pointer, no focus)."""
         how = how or {"id": what}
-        refs = lambda: [m["ref_id"] for m in self.matches(**how) if m.get("ref_id")]
+        refs = lambda: [m["ref_id"] for m in self.matches(window, **how) if m.get("ref_id")]
         try:
             ref = until(f"{what} to press", seconds, refs)[0]
         except Skip:
@@ -383,6 +384,10 @@ def chat():
                 board("palette-message", lambda: app.see("palette-message", 8))
                 app.shot("search")
                 app.tree("search")
+                # A message opens its chat scrolled to it, its fill fading over 1.5 s: taken at once.
+                app.click("palette-message", 8)
+                app.see("composer")
+                app.shot("found", settle=0.4)
 
             board("inbox", inbox)
             board("search", search)
@@ -435,6 +440,10 @@ def git():
     mac_pictures_git.git(sys.modules[__name__])
 
 
+def settings():
+    mac_pictures_settings.settings(sys.modules[__name__])
+
+
 def main():
     global AD
     AD = tool()
@@ -454,7 +463,7 @@ def main():
             sys.exit("E2E_WEB_STACK and MAC_APP are required")
         # A leftover instance of this same test build, never another app.
         subprocess.run(["pkill", "-f", f"{APP}/Contents/MacOS/"], check=False)
-        for name, flow in (("first run", first_run), ("chat", chat), ("schedules", schedules), ("git", git)):
+        for name, flow in (("first run", first_run), ("chat", chat), ("schedules", schedules), ("git", git), ("settings", settings)):
             board(name, flow)
         return 0 if any(OUT.glob("M*.png")) else 1
     finally:
