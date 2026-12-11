@@ -54,7 +54,7 @@ struct ThreadsScreen: View {
             GridSkeleton(dot: true)
         }
         .screen()
-        .projectTabs(project, .threads, title: "Threads")
+        .navigationTitle("Threads")
         .connectionCapsule()
         .searchable(text: $query)
         .toolbar {

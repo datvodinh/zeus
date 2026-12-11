@@ -320,11 +320,7 @@ extension View {
         }
     }
 
-    @ViewBuilder fileprivate func libraryTitle(_ project: String?, _ name: String?) -> some View {
-        if let project {
-            projectTabs(project, .library, title: name ?? "Library")
-        } else {
-            navigationTitle("Library")
-        }
+    fileprivate func libraryTitle(_ project: String?, _ name: String?) -> some View {
+        navigationTitle(project == nil ? "Library" : name ?? "Library")
     }
 }

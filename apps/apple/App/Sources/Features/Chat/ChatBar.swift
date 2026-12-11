@@ -2,17 +2,17 @@ import ClientKit
 import DesignSystem
 import SwiftUI
 
-/// The project chat's bar (design system 40): the project capsule in the center and the threads button on the right,
-/// with the 9 white dot while a question is open. On the Mac the threads button is the window's last item, and left
-/// of it, apart, sits the pane's one action while it applies: plus while the pane shows the Overview, ··· while it
-/// shows a thread (mac-spec v1.1, System window chrome). It is all one toolbar so that the order holds.
+/// The project chat's bar (design system 40): the capsule in the center, the threads button with its dot on the right.
+/// On the desk the pane's one action sits left of it, apart: plus over the Overview, ··· over a thread (mac-spec v1.1).
+/// It is all one toolbar so that the order holds.
 struct ChatBar: ToolbarContent {
     let nav: Nav
     let project: String
     let vm: Project?
     /// A question is open in this project.
     let dot: Bool
-    /// The Mac's pane: whether it is open, and the page on top of it.
+    /// The desk, and its pane: whether it is open and the page on top of it.
+    let desk: Bool
     let pane: Bool
     let top: Route?
 
@@ -33,7 +33,7 @@ struct ChatBar: ToolbarContent {
             .accessibilityIdentifier("project-name-capsule")
         }
         .sharedBackgroundVisibility(.hidden)
-        #if os(macOS)
+        if desk {
             // The system draws these (mac-spec v1.1.1): one look for every toolbar button, dimmed together in an inactive window.
             if pane {
                 ToolbarItem(placement: .primaryAction) {
@@ -70,7 +70,7 @@ struct ChatBar: ToolbarContent {
                 .accessibilityLabel(dot ? "Threads, one asks" : "Threads")
                 .accessibilityIdentifier("open-threads")
             }
-        #else
+        } else {
             ToolbarItem(placement: .primaryAction) {
                 Button {
                     nav.threads(project)
@@ -96,21 +96,19 @@ struct ChatBar: ToolbarContent {
                 .accessibilityIdentifier("open-threads")
             }
             .sharedBackgroundVisibility(.hidden)
-        #endif
+        }
     }
 }
 
-#if os(macOS)
-    /// The threads button while the pane is open: the system's prominent button, white 20%.
-    private struct PaneOpen: ViewModifier {
-        let on: Bool
+/// The threads button while the pane is open: the system's prominent button, white 20%.
+private struct PaneOpen: ViewModifier {
+    let on: Bool
 
-        func body(content: Content) -> some View {
-            if on {
-                content.buttonStyle(.borderedProminent).tint(Theme.overlay(0.2))
-            } else {
-                content
-            }
+    func body(content: Content) -> some View {
+        if on {
+            content.buttonStyle(.borderedProminent).tint(Theme.overlay(0.2))
+        } else {
+            content
         }
     }
-#endif
+}

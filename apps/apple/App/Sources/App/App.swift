@@ -128,9 +128,9 @@ struct AppCommands: Commands {
                 .keyboardShortcut("k")
         }
         CommandMenu("Go") {
-            ForEach(Array(ProjectPage.allCases.enumerated()), id: \.offset) { i, page in
-                Button(page.rawValue) { if let p = nav.lastProject { nav.select(page.route(p)) } }
-                    .keyboardShortcut(KeyEquivalent(Character("\(i + 1)")))
+            ForEach(GoPage.allCases, id: \.self) { page in
+                Button(page.rawValue) { nav.go(page) }
+                    .keyboardShortcut(KeyEquivalent(page.key))
             }
             Divider()
             Button("Inbox") { nav.select(.inbox) }

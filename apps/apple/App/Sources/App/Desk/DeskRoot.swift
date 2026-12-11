@@ -1,0 +1,212 @@
+import ClientKit
+import DesignSystem
+import SwiftUI
+
+/// The desk, the Mac's window and the iPad's in a regular width (mac-spec v1.0, The window): the iPhone's stacks side
+/// by side. The main column is `nav.tab` (a chat, Inbox, Schedules or Machines); what the iPhone pushes over the chat
+/// opens in the pane beside it (`nav.projectsPath`). See apps.md, The Mac window.
+struct DeskRoot: View {
+    @Environment(AppModel.self) private var model
+    @Environment(Client.self) private var client
+    @Environment(Nav.self) private var nav
+    /// The window remembers whether its pane was open, and launch reopens the last project.
+    @SceneStorage("pane") private var paneOpen = false
+    @AppStorage("lastProject") private var lastProject = ""
+    @State private var columns = NavigationSplitViewVisibility.all
+    @State private var width: CGFloat = 1440
+
+    var body: some View {
+        let chat = Desk.chat(tab: nav.tab, last: nav.lastProject, projects: model.projects.map(\.id))
+        let pane = Desk.paneShown(chat: chat, open: nav.pane)
+        NavigationSplitView(columnVisibility: $columns) {
+            DeskSidebar(project: chat)
+                .modifier(SidebarPin(on: columns != .detailOnly))
+                .navigationSplitViewColumnWidth(DeskMetrics.sidebar)
+                .toolbar(removing: .sidebarToggle)
+        } detail: {
+            NavigationStack(path: path) {
+                page(chat)
+                    .navigationDestination(for: Route.self) { RouteView(route: $0) }
+                    .toolbar {
+                        if columns == .detailOnly {
+                            ToolbarItem(placement: .navigation) {
+                                Button {
+                                    columns = .all
+                                } label: {
+                                    Image(systemName: "sidebar.left")
+                                }
+                                .accessibilityLabel("Show Sidebar")
+                                .accessibilityIdentifier("show-sidebar")
+                            }
+                        }
+                    }
+            }
+            .id(nav.tab)
+            .inspector(isPresented: Binding(get: { pane }, set: { if !$0 { nav.closePane() } })) {
+                if let chat { DeskPaneColumn(project: chat).inspectorColumnWidth(DeskMetrics.pane) }
+            }
+        }
+        .navigationSplitViewStyle(.balanced)
+        .modifier(MacWindow(pane: pane))
+        .background(Theme.bg.ignoresSafeArea())
+        .overlay { if nav.searching { DeskPalette().transition(.opacity) } }
+        .animation(.easeOut(duration: 0.15), value: nav.searching)
+        .fileHost()
+        .onGeometryChange(for: CGFloat.self) {
+            $0.size.width
+        } action: {
+            width = $0
+        }
+        .onChange(of: Desk.sidebarHidden(paneOpen: pane, width: Double(width)), initial: true) { _, hide in
+            withAnimation(.snappy(duration: 0.3)) { columns = hide ? .detailOnly : .all }
+        }
+        .onAppear {
+            // Only on launch: an iPad that comes back from its compact width carries its own pane (`Nav.lay`).
+            guard nav.lastProject == nil else { return }
+            if !lastProject.isEmpty { nav.lastProject = lastProject }
+            if paneOpen { nav.pane = true }
+        }
+        .onChange(of: nav.lastProject) { _, p in lastProject = p ?? "" }
+        .onChange(of: nav.pane) { _, on in paneOpen = on }
+        .modifier(RootSheets())
+        .region("mac-window")
+        .task(id: "inbox") { await client.watching([Streams.inbox]) }
+    }
+
+    /// The stack the main column pushes on. The project chat pushes nothing: its pages open in the pane.
+    private var path: Binding<[Route]> {
+        switch nav.tab {
+        case .projects: .constant([])
+        case .inbox: Binding(get: { nav.inboxPath }, set: { nav.inboxPath = $0 })
+        case .schedules: Binding(get: { nav.schedulesPath }, set: { nav.schedulesPath = $0 })
+        case .machines: Binding(get: { nav.machinesPath }, set: { nav.machinesPath = $0 })
+        }
+    }
+
+    @ViewBuilder
+    private func page(_ chat: String?) -> some View {
+        switch nav.tab {
+        case .projects:
+            if let chat {
+                ChatScreen(project: chat).modifier(DeskColumn()).id(chat)
+            } else if model.projectsLoaded {
+                DeskFirstRun()
+            } else {
+                Theme.bg.ignoresSafeArea()
+            }
+        case .inbox: InboxScreen().deskPage("Inbox")
+        case .schedules: SchedulesHome().deskPage("Schedules")
+        case .machines: DeskMachines()
+        }
+    }
+}
+
+/// The pane beside the chat (mac-spec, The pane): the Overview, and over it the top of `nav.projectsPath`. The pages
+/// are laid out here, not in a navigation stack of the pane's own: a stack inside the inspector pushes over the whole
+/// main column on macOS 27, chat and all.
+struct DeskPaneColumn: View {
+    @Environment(Nav.self) private var nav
+    let project: String
+
+    var body: some View {
+        let top = nav.projectsPath.last
+        ZStack {
+            OverviewScreen(project: project)
+                .fileHost()
+                .opacity(top == nil ? 1 : 0)
+                .allowsHitTesting(top == nil)
+                .accessibilityHidden(top != nil)
+            if let top {
+                DeskPanePage(route: top)
+                    .id(top)
+                    .transition(.move(edge: .trailing).combined(with: .opacity))
+            }
+        }
+        .animation(.snappy(duration: 0.28), value: nav.projectsPath)
+        .clipped()
+        .id(project)
+        .background(Theme.bg.ignoresSafeArea())
+        // One step lighter than the window (mac-spec v1.1: #1C1C1F on #161618), surfaces and all.
+        .overlay { Theme.overlay(0.025).ignoresSafeArea().allowsHitTesting(false).accessibilityHidden(true) }
+        .region("pane")
+    }
+}
+
+/// A page over the pane's Overview. A thread, New thread and a change draw their own back button; any other page
+/// gets a back row above it.
+private struct DeskPanePage: View {
+    @Environment(Nav.self) private var nav
+    let route: Route
+
+    var body: some View {
+        VStack(spacing: 0) {
+            if !ownsBack {
+                HStack {
+                    BackCircle { nav.back() }
+                    Spacer()
+                }
+                .padding(.horizontal, Theme.S.edge)
+                .padding(.bottom, 6)
+            }
+            RouteView(route: route)
+        }
+        // A page's first row (back and capsule) is centered 78 from the window's top, like the Overview's tabs.
+        .padding(.top, 6)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(Theme.bg.ignoresSafeArea())
+    }
+
+    private var ownsBack: Bool {
+        switch route {
+        case .thread, .change, .newThread: true
+        default: false
+        }
+    }
+}
+
+/// The Mac's window around the desk: no title and no toolbar band (one gray from top to bottom), Escape closes the
+/// pane, the account opens the Settings window and picture in picture a window of its own. The iPad keeps the system's
+/// bars and opens the account and picture in picture over the app (`RootSheets`).
+private struct MacWindow: ViewModifier {
+    let pane: Bool
+    #if os(macOS)
+        @Environment(Nav.self) private var nav
+        @Environment(\.openSettings) private var openSettings
+        @Environment(\.openWindow) private var openWindow
+    #endif
+
+    func body(content: Content) -> some View {
+        #if os(macOS)
+            content
+                .toolbar(removing: .title)
+                .toolbarBackgroundVisibility(.hidden, for: .windowToolbar)
+                .containerBackground(Theme.bg, for: .window)
+                .onChange(of: nav.account) { _, on in
+                    guard on else { return }
+                    nav.account = false
+                    openSettings()
+                }
+                .onChange(of: nav.pip) { _, id in
+                    guard let id else { return }
+                    nav.pip = nil
+                    openWindow(id: MacScenes.pip, value: id)
+                }
+                .onExitCommand { if pane, !nav.searching { nav.closePane() } }
+        #else
+            content
+        #endif
+    }
+}
+
+/// Mac: holds the sidebar at its width (`MacSidebarPin`). The iPad's split view keeps the width it is given.
+private struct SidebarPin: ViewModifier {
+    let on: Bool
+
+    func body(content: Content) -> some View {
+        #if os(macOS)
+            content.background(MacSidebarPin(width: DeskMetrics.sidebar, on: on))
+        #else
+            content
+        #endif
+    }
+}

@@ -61,6 +61,10 @@ struct OverviewScreen: View {
         }
         .region("overview")
         .onChange(of: nav.overviewPlus) { _, _ in plus() }
+        .onChange(of: nav.overviewAsks) { _, _ in
+            tab = nav.overviewTab
+            nav.overviewTab = .threads
+        }
         .onAppear {
             guard !opened else { return }
             opened = true

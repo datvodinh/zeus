@@ -110,13 +110,13 @@ struct ChatScreen: View {
         .onChange(of: chat.working) { was, now in if was, !now { model.haptic(.turnDone) } }
         .onChange(of: chat.items.count) { _, _ in model.markRead(project) }
         .background(Theme.bg.ignoresSafeArea())
-        .projectTabs(project, .chat, title: name)
+        .navigationTitle(name)
         .inlineTitle()
         .toolbar {
             if nav.compact {
                 ChatBar(
                     nav: nav, project: project, vm: p, dot: !open.isEmpty || chat.threads.contains { $0.state == "needs_you" },
-                    pane: nav.pane, top: nav.projectsPath.last)
+                    desk: nav.desk, pane: nav.pane, top: nav.projectsPath.last)
             }
         }
         .inspector(isPresented: Binding(get: { !nav.compact && nav.inspector }, set: { nav.inspector = $0 })) {

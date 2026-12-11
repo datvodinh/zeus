@@ -80,7 +80,10 @@ struct ThreadScreen: View {
                         pip: {
                             nav.pip = id
                             frameOpen = false
-                            if !nav.desk { dismiss() }
+                            #if os(iOS)
+                                // The iPad's desk has no second window: the thread leaves the pane, its screen floats.
+                                if nav.desk { nav.back() } else { dismiss() }
+                            #endif
                         }
                     )
                     .padding(.horizontal, Theme.S.edge)
