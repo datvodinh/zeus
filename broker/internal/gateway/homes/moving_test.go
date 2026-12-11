@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"example.com/app/shared/eventlog"
+	pb "example.com/app/shared/gen/protocolv1"
 )
 
 func TestMovingIsTrueOnlyForAProjectMarkedMoving(t *testing.T) {
@@ -127,5 +128,52 @@ func TestMovedForgetsWhoHeldWhatAndHasAppsReadAgain(t *testing.T) {
 	s.Moved("p1", "newest")
 	if got := s.Owner(t.Context(), "project", "p1"); got != "newest" {
 		t.Fatalf("owner = %q", got)
+	}
+}
+
+func TestMovingIsLaidOverTheRow(t *testing.T) {
+	t.Parallel()
+	pool := noDatabase(t)
+	s := newService(t, pool)
+	row := &pb.Project{Id: "p1", Name: "Billing web", CoordinatorMachine: "mac-studio", CoordinatorState: "ready"}
+	other := &pb.Project{Id: "p2", CoordinatorState: "away"}
+	if got := s.Lay(row); got.CoordinatorState != "ready" {
+		t.Fatalf("before the move the row says %q", got.CoordinatorState)
+	}
+
+	s.MoveBegun(t.Context(), "p1", row)
+	laid := s.Lay(row)
+	if laid.CoordinatorState != "moving" || laid.CoordinatorMachine != "mac-studio" || laid.Name != "Billing web" {
+		t.Fatalf("during the move the row is %v, want moving to mac-studio", laid)
+	}
+	if row.CoordinatorState != "ready" {
+		t.Fatal("laying moving changed the row it was given")
+	}
+	if got := s.Lay(other); got.CoordinatorState != "away" {
+		t.Fatalf("another project says %q", got.CoordinatorState)
+	}
+	ev := &pb.StreamEvent{Id: "p:p1", Body: &pb.StreamEvent_ProjectChanged{ProjectChanged: &pb.ProjectChanged{Project: row}}}
+	if got := s.layEvent(ev).GetProjectChanged().GetProject().GetCoordinatorState(); got != "moving" {
+		t.Fatalf("a row its computer sends during the move says %q", got)
+	}
+	if ev.GetProjectChanged().GetProject().GetCoordinatorState() != "ready" {
+		t.Fatal("laying moving changed the computer's event")
+	}
+
+	s.MoveEnded(t.Context(), "p1", false, nil)
+	if got := s.Lay(row); got.CoordinatorState != "ready" {
+		t.Fatalf("after a move called off the row says %q", got.CoordinatorState)
+	}
+	s.MoveBegun(t.Context(), "p1", row)
+	s.MoveEnded(t.Context(), "p1", true, nil)
+	if got := s.Lay(row); got.CoordinatorState != "ready" {
+		t.Fatalf("after a move that landed the row says %q", got.CoordinatorState)
+	}
+
+	// The broker stops in the middle of a move: the move ends with it, and nothing says moving after the start.
+	s.MoveBegun(t.Context(), "p1", row)
+	again := newService(t, pool)
+	if got := again.Lay(row); got.CoordinatorState != "ready" {
+		t.Fatalf("after a restart the row says %q", got.CoordinatorState)
 	}
 }

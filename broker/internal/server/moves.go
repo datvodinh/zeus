@@ -131,12 +131,14 @@ func (m *moves) carry(ctx context.Context, project, machine string) (err error) 
 	if err := ask(tunnel.KindMoveBegin, "", begin, 0); err != nil {
 		return err
 	}
+	s.homes.MoveBegun(ctx, project, m.row(ctx, project))
 	defer func() {
 		if err != nil {
 			// The computer drops what it took, also when it kept it and the answer was lost.
 			actx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 15*time.Second)
 			defer cancel()
 			_, _ = s.homes.Ask(actx, machine, &pb.HostFrame{Kind: tunnel.KindMoveAbort, Body: []byte(project)})
+			s.homes.MoveEnded(actx, project, false, m.row(actx, project))
 		}
 	}()
 	if err := carry.Export(ctx, tx, project, func(table string, rows []byte) error {
@@ -173,6 +175,7 @@ func (m *moves) carry(ctx context.Context, project, machine string) (err error) 
 	if err := tx.Commit(ctx); err != nil {
 		return err
 	}
+	s.homes.MoveEnded(ctx, project, true, nil)
 	s.homes.Moved(project, machine)
 	for _, name := range names {
 		_ = s.blobs.Delete(name)
@@ -185,4 +188,13 @@ func (m *moves) carry(ctx context.Context, project, machine string) (err error) 
 	// A thread that was about to be placed here when its rows left is placed there.
 	_, _ = s.homes.Side(ctx, machine, tunnel.SideCall{Op: tunnel.SideReplacePaused})
 	return nil
+}
+
+// row is the row of a project the broker's own records hold, as the apps see it, or nil.
+func (m *moves) row(ctx context.Context, project string) *pb.Project {
+	p, err := m.s.q.GetProject(ctx, project)
+	if err != nil {
+		return nil
+	}
+	return m.s.Projects.Row(ctx, p)
 }

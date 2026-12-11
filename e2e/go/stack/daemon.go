@@ -259,6 +259,19 @@ func (m *Machine) PairAgain(b *Broker, code string) {
 	m.pairProc = Start(m.t, "pair-again-"+m.Name, m.bin, m.env, append([]string{"pair"}, append(m.args, b.DaemonURL, code)...)...)
 }
 
+// RecordsSchema is the Postgres schema of the machine's records in the broker's test database, or "" when it keeps
+// none there.
+func (m *Machine) RecordsSchema() string {
+	for _, e := range m.env {
+		if _, rest, ok := strings.Cut(e, "DAEMON_RECORDS_URL="); ok {
+			if _, schema, ok := strings.Cut(rest, "search_path="); ok {
+				return schema
+			}
+		}
+	}
+	return ""
+}
+
 // recordsURL is a database for one test daemon's records: a schema of its own in the broker's test database. A
 // database per daemon would be dropped per daemon, and on a slow disk the drops queue up while the brokers they
 // wait behind keep their connections.

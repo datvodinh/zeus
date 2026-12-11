@@ -93,6 +93,7 @@ func (s *Service) emitted(ctx context.Context, h *home, f *pb.HostFrame) {
 	if pr := ev.GetProjectChanged().GetProject(); pr != nil {
 		s.SaveProject(ctx, pr)
 	}
+	ev = s.layEvent(ev)
 	if s.sharedStreams[f.Stream] {
 		if s.share(ctx, h.d.ID, f.Stream, ev, ev.Seq, false) {
 			// One before it never arrived: read what is missing, this one with it.

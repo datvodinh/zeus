@@ -77,6 +77,9 @@ func (m *moves) between(ctx context.Context, project, from, to string) error {
 		}
 		return err
 	}
+	// From here the row says moving, until the project lands or the move is called off.
+	s.homes.MoveBegun(ctx, project, nil)
+	defer s.homes.MoveEnded(context.WithoutCancel(ctx), project, false, nil)
 	begin, _ := json.Marshal(tunnel.MoveBegin{Project: project, Schema: schemas[to]})
 	if _, err := ask(to, tunnel.KindMoveBegin, "", begin, 0); err != nil {
 		tell(from, tunnel.KindMoveOutAbort)
@@ -123,6 +126,7 @@ func (m *moves) landed(ctx context.Context, project, machine string) error {
 	if err := m.s.homes.SetProjectHome(ctx, project, machine); err != nil {
 		return err
 	}
+	m.s.homes.MoveEnded(ctx, project, true, nil)
 	m.s.homes.Moved(project, machine)
 	_, _ = m.s.homes.Ask(ctx, machine, &pb.HostFrame{Kind: tunnel.KindMoveDone, Body: []byte(project)})
 	// A thread that was about to be placed on the computer the rows left is placed here.

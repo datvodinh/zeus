@@ -293,8 +293,9 @@ func (r *Routed) projects(ctx context.Context, who auth.Identity, viewer desktop
 		return res, ok, err
 	}
 	have := map[string]bool{}
-	for _, p := range res.GetProjects().GetProjects() {
+	for i, p := range res.GetProjects().GetProjects() {
 		have[p.Id] = true
+		res.GetProjects().Projects[i] = r.Homes.Lay(p)
 	}
 	for _, p := range r.Homes.AwayProjects(ctx) {
 		if p.Archived == archived && !have[p.Id] {

@@ -53,6 +53,9 @@ type Service struct {
 	subs map[string]map[*eventlog.Sub]struct{}
 	// moving are the projects on their way from the broker to a computer: requests about them wait their turn.
 	moving map[string]bool
+	// shown are the projects whose row says moving: from the moment a computer takes the project until the move
+	// lands or is called off. Never stored, so a broker restart ends it with the move.
+	shown map[string]bool
 	// restoring are the projects being restored from their backup, each with the computer that will run it.
 	restoring map[string]string
 	// gone says which projects were deleted, as far as it was asked (Deleted).
@@ -92,7 +95,7 @@ func New(pool *pgxpool.Pool, online *computers.Online, log *eventlog.Log, inbox,
 	s := &Service{
 		pool: pool, online: online, log: log, sharedStreams: map[string]bool{}, control: control, logger: logger,
 		shared: sharedLog{kept: map[string]map[string]*pb.StreamEvent{}, have: map[[2]string]uint64{}},
-		homes:  map[string]*home{}, readied: make(chan struct{}), owners: map[string]string{}, rows: map[string]*pb.Project{}, subs: map[string]map[*eventlog.Sub]struct{}{}, moving: map[string]bool{}, gone: map[string]bool{},
+		homes:  map[string]*home{}, readied: make(chan struct{}), owners: map[string]string{}, rows: map[string]*pb.Project{}, subs: map[string]map[*eventlog.Sub]struct{}{}, moving: map[string]bool{}, shown: map[string]bool{}, gone: map[string]bool{},
 	}
 	s.sharedStreams[inbox], s.sharedStreams[projects], s.projects = true, true, projects
 	return s

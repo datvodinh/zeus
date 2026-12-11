@@ -133,3 +133,90 @@ func (s *Service) HeldProjects(ctx context.Context) []Held {
 	}
 	return out
 }
+
+// MoveBegun lays moving over a project's row, from the moment a computer takes it (move.begin, or move.out.begin
+// from the computer that holds it) until MoveEnded, and tells the apps. coordinator_machine already names the
+// computer it goes to. row is the row as it is now; nil is the one its computer last sent.
+func (s *Service) MoveBegun(ctx context.Context, project string, row *pb.Project) {
+	s.mu.Lock()
+	s.shown[project] = true
+	if row == nil && s.rows[project] != nil {
+		row = proto.Clone(s.rows[project]).(*pb.Project)
+	}
+	s.mu.Unlock()
+	if row == nil {
+		row = s.storedRow(ctx, project)
+	}
+	if row != nil {
+		s.tellRow(ctx, s.Lay(row))
+	}
+}
+
+// MoveEnded takes moving off a project's row. A project that landed is told by the computer it went to, which
+// sends its row once it hears move.done; for a move called off the apps get the row as it was, row or, when nil,
+// the one its computer last sent.
+func (s *Service) MoveEnded(ctx context.Context, project string, landed bool, row *pb.Project) {
+	s.mu.Lock()
+	was := s.shown[project]
+	delete(s.shown, project)
+	if row == nil && s.rows[project] != nil {
+		row = proto.Clone(s.rows[project]).(*pb.Project)
+	}
+	s.mu.Unlock()
+	if !was || landed {
+		return
+	}
+	if row == nil {
+		row = s.storedRow(ctx, project)
+	}
+	if row != nil {
+		s.tellRow(ctx, row)
+	}
+}
+
+// Lay is a project's row as the apps see it: moving while it is on its way to a computer, else as given.
+func (s *Service) Lay(pr *pb.Project) *pb.Project {
+	s.mu.Lock()
+	moving := s.shown[pr.GetId()]
+	s.mu.Unlock()
+	if !moving {
+		return pr
+	}
+	out := proto.Clone(pr).(*pb.Project)
+	out.CoordinatorState = "moving"
+	return out
+}
+
+// layEvent is a computer's event as the apps see it: a row of a project on its way says moving.
+func (s *Service) layEvent(ev *pb.StreamEvent) *pb.StreamEvent {
+	pr := ev.GetProjectChanged().GetProject()
+	if pr == nil {
+		return ev
+	}
+	laid := s.Lay(pr)
+	if laid == pr {
+		return ev
+	}
+	out := proto.Clone(ev).(*pb.StreamEvent)
+	out.GetProjectChanged().Project = laid
+	return out
+}
+
+// tellRow puts a project's row on the projects stream, among what its computer says.
+func (s *Service) tellRow(ctx context.Context, row *pb.Project) {
+	ev := &pb.StreamEvent{Id: "p:" + row.Id, Kind: "project.changed", Body: &pb.StreamEvent_ProjectChanged{ProjectChanged: &pb.ProjectChanged{Project: row}}}
+	s.share(ctx, "", s.projects, ev, 0, false)
+}
+
+// storedRow is the row the broker stored of a project on a computer, or nil.
+func (s *Service) storedRow(ctx context.Context, project string) *pb.Project {
+	var body []byte
+	if s.pool.QueryRow(ctx, `SELECT project FROM project_homes WHERE project_id = $1 AND project IS NOT NULL`, project).Scan(&body) != nil {
+		return nil
+	}
+	pr := &pb.Project{}
+	if proto.Unmarshal(body, pr) != nil {
+		return nil
+	}
+	return pr
+}
