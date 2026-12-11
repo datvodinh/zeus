@@ -25,6 +25,13 @@ type fakeHost struct {
 	moved    []string
 	mu       sync.Mutex
 	emitted  []*pb.StreamEvent
+	stopped  []string
+}
+
+func (h *fakeHost) StopRun(_ context.Context, machine, run string) {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	h.stopped = append(h.stopped, machine+":"+run)
 }
 
 func (h *fakeHost) Emit(_ context.Context, stream string, ev *pb.StreamEvent) *pb.StreamEvent {

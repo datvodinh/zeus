@@ -379,3 +379,30 @@ func TestAComputerThatIsGoneIsNoLongerOnlineForAProject(t *testing.T) {
 		t.Fatalf("coordinator state = %q with its computer gone", got)
 	}
 }
+
+func TestProjectDeleteTakesOnlyAnArchivedProjectAndSaysItWasRemoved(t *testing.T) {
+	w := sidetest.New(t)
+	w.Project(t, "p1", "One")
+	del := &pb.Request{Params: &pb.Request_ProjectDelete{ProjectDelete: &pb.ProjectDelete{Id: "p1"}}}
+	_, err := ask(t, w, del)
+	var we *wire.Error
+	if !errors.As(err, &we) || we.Code != "conflict" || we.Reason != "not_archived" {
+		t.Fatalf("delete of a project that is not archived = %v, want conflict not_archived", err)
+	}
+	yes := true
+	if _, err := ask(t, w, &pb.Request{Params: &pb.Request_ProjectFlags{ProjectFlags: &pb.ProjectFlags{Id: "p1", Archived: &yes}}}); err != nil {
+		t.Fatal(err)
+	}
+	if res, err := ask(t, w, del); err != nil || res.GetDone() == nil {
+		t.Fatalf("project.delete = %v, %v", res, err)
+	}
+	if n := count(t, w, `SELECT count(*) FROM projects WHERE id = 'p1'`); n != 0 {
+		t.Fatalf("%d project rows left", n)
+	}
+	rows := w.Events(t, "projects")
+	if last := rows[len(rows)-1]; last.Kind != "project.removed" || last.GetProjectRemoved().GetId() != "p1" {
+		t.Fatalf("the projects stream ends with %v, want project.removed of p1", last)
+	}
+	_, err = ask(t, w, del)
+	wantCode(t, err, "not_found")
+}

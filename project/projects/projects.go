@@ -30,6 +30,8 @@ type Host interface {
 	Repository(ctx context.Context, repo string, makeIt bool) error
 	// WriteInstructions keeps the project's instructions in its repository's .zeus/instructions.md.
 	WriteInstructions(ctx context.Context, project, text string) error
+	// StopRun tells a run's computer to end it: its project is being deleted.
+	StopRun(ctx context.Context, machine, run string)
 }
 
 type Service struct {

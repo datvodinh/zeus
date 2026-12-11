@@ -132,6 +132,15 @@ func (s *Hub) CloseRun(ctx context.Context, t store.Thread, why string) {
 	}
 }
 
+// StopRun tells a run's computer to end it and drops what was held for it: its project is being deleted, so
+// nothing of the run is written after.
+func (s *Hub) StopRun(ctx context.Context, machine, run, why string) {
+	if d := s.online.Get(machine); d != nil {
+		_ = d.Conn.Push(ctx, &pb.Event{Kind: &pb.Event_RunCancel{RunCancel: &pb.RunCancel{Run: run, Reason: why}}})
+	}
+	s.takeHeld(run)
+}
+
 func (s *Hub) LastSummary(ctx context.Context, thread string) string {
 	if lr, err := s.q.LastRunForThread(ctx, thread); err == nil {
 		return lr.Summary

@@ -9,6 +9,8 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
+	"example.com/app/project/projects"
+	"example.com/app/shared/common/who"
 	"example.com/app/shared/common/wire"
 	"example.com/app/shared/computers"
 	pb "example.com/app/shared/gen/protocolv1"
@@ -45,6 +47,23 @@ func (h projectsHost) CheckHost(ctx context.Context, machine string) error {
 		return wire.Errf("bad_request", "%s has none of the coordinator's agents installed", m.Name)
 	}
 	return nil
+}
+
+// StopRun ends a run of a project that is being deleted.
+func (h projectsHost) StopRun(ctx context.Context, machine, run string) {
+	h.s.Hub.StopRun(ctx, machine, run, "deleted")
+}
+
+// DeleteProject deletes an archived project these records hold: its runs end, its rows and blobs go and
+// project.removed goes out. The repository stays. The broker checked the step-up before it asked.
+func (s *Side) DeleteProject(ctx context.Context, who who.Identity, id string) error {
+	return s.Projects.Delete(ctx, who, id, projects.Records{Pool: s.pool, Blobs: s.blobs})
+}
+
+// RemoveProject is DeleteProject for a project the broker deleted while this computer was away: it is not asked
+// again whether the project is archived.
+func (s *Side) RemoveProject(ctx context.Context, id string) error {
+	return s.Projects.Remove(ctx, who.Identity{}, id, projects.Records{Pool: s.pool, Blobs: s.blobs})
 }
 
 func (h projectsHost) HostMoved(ctx context.Context, project, from, to string) {

@@ -52,6 +52,11 @@ func (s *Side) request(ctx context.Context, who who.Identity, viewer desktops.Vi
 			return nil, err
 		}
 		return &pb.Response{Result: &pb.Response_Projects{Projects: out}}, nil
+	case *pb.Request_ProjectDelete:
+		if err := s.DeleteProject(ctx, who, p.ProjectDelete.GetId()); err != nil {
+			return nil, err
+		}
+		return &pb.Response{Result: &pb.Response_Done{Done: &pb.Ok{}}}, nil
 	case *pb.Request_ProjectFlags:
 		pr, err := s.Projects.SetFlags(ctx, who, p.ProjectFlags)
 		if err != nil {

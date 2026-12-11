@@ -319,6 +319,8 @@ func (d *Daemon) onEvent(ctx context.Context, conn *wire.Conn, ev *pb.Event) {
 		d.editors.Dial(ctx, k.EditorDial)
 	case *pb.Event_EditorStop:
 		go d.editors.Stop(k.EditorStop.Session)
+	case *pb.Event_ProjectForget:
+		go d.forget(k.ProjectForget.GetProject())
 	case *pb.Event_ScreenInput:
 		if k2 := d.desks.Find(desktops.Key(k.ScreenInput.Desktop, k.ScreenInput.Run)); k2 != nil {
 			go k2.Input(k.ScreenInput)

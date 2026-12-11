@@ -154,6 +154,7 @@ type Side struct {
 	logger  *slog.Logger
 	control Control
 	stepUp  seam.StepUp
+	blobs   *blob.Store
 	// elsewhere is nil where no other place holds records.
 	elsewhere Elsewhere
 	// lastMemoryTick throttles the memory pass, lastFilesUpkeep the hourly files pass, lastCompact the event
@@ -163,7 +164,7 @@ type Side struct {
 
 // New builds the project side.
 func New(cfg Config, d Deps) *Side {
-	s := &Side{cfg: cfg, pool: d.Pool, q: d.Q, log: d.Log, online: d.Online, logger: d.Logger, control: d.Control, stepUp: d.StepUp, elsewhere: d.Elsewhere}
+	s := &Side{cfg: cfg, pool: d.Pool, q: d.Q, log: d.Log, online: d.Online, logger: d.Logger, control: d.Control, stepUp: d.StepUp, blobs: d.Blobs, elsewhere: d.Elsewhere}
 	q, pool, online := d.Q, d.Pool, d.Online
 	// The state writer reaches GitHub through Forge, which it asks for only when it writes.
 	s.State = state.New(q, d.Logger, stateHost{s})

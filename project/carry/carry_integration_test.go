@@ -376,3 +376,29 @@ func TestBlobsNamesWhatTheProjectKeepsInTheStore(t *testing.T) {
 		t.Fatalf("Blobs = %v, want %v", got, want)
 	}
 }
+
+// Spike S1 (contract-leftovers): deleting a project clears it in one transaction only when every table that names
+// a project, a thread or a stream is carried, cascades from a carried row, or belongs to the control side.
+func TestEveryTableThatNamesAProjectIsCarried(t *testing.T) {
+	pool := dbtest.Pool(t)
+	rows, err := pool.Query(context.Background(), `SELECT DISTINCT c.table_name FROM information_schema.columns c
+		WHERE c.table_schema = 'public' AND c.column_name IN ('project_id', 'thread_id', 'stream', 'run_id')
+		AND NOT EXISTS (SELECT 1 FROM information_schema.referential_constraints rc
+			JOIN information_schema.key_column_usage k ON k.constraint_name = rc.constraint_name
+			WHERE k.table_name = c.table_name AND k.column_name = c.column_name AND rc.delete_rule = 'CASCADE')
+		ORDER BY 1`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	named, err := pgx.CollectRows(rows, pgx.RowTo[string])
+	if err != nil {
+		t.Fatal(err)
+	}
+	// The broker's own tables of where projects are, and a lease, which ends with its run.
+	control := []string{"leases", "project_homes", "project_asides", "project_backups", "project_drops"}
+	for _, name := range named {
+		if !slices.ContainsFunc(tables, func(c table) bool { return c.name == name }) && !slices.Contains(control, name) {
+			t.Errorf("%s names a project, a thread or a stream and is neither carried nor the control side's", name)
+		}
+	}
+}
