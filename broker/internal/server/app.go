@@ -4,11 +4,13 @@ import (
 	"context"
 	"encoding/base64"
 	"net/http"
+	"strings"
 
 	"example.com/app/broker/internal/gateway/editor"
 
 	"example.com/app/broker/internal/worker/backup"
 	"example.com/app/broker/pkg/auth"
+	"example.com/app/project/policy"
 	"example.com/app/shared/common/wire"
 	"example.com/app/shared/computers"
 	"example.com/app/shared/db/gen/store"
@@ -48,6 +50,13 @@ func (s *Server) saveSettings(ctx context.Context, st *pb.Settings) error {
 	}
 	if st.MaxParallelPerSubscription <= 0 {
 		st.MaxParallelPerSubscription = 3
+	}
+	for i, entry := range st.GetNetwork().GetBlocked() {
+		host, ok := policy.BlockedHost(entry)
+		if !ok {
+			return &wire.Error{Code: "bad_request", Message: strings.TrimSpace(entry) + " is not a host", Reason: "host"}
+		}
+		st.Network.Blocked[i] = host
 	}
 	b, err := jsonOut.Marshal(st)
 	if err != nil {
