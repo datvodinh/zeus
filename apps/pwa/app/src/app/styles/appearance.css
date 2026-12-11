@@ -79,3 +79,11 @@
     fill 0.2s,
     stroke 0.2s !important;
 }
+/* Settings > Text size: a small A, the five-step slider, a large A, in one 44 row. */
+.textsize {
+  gap: 14px;
+}
+.textsize input[type="range"] {
+  flex: 1;
+  accent-color: var(--l1);
+}

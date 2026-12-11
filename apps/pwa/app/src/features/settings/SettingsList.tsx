@@ -10,10 +10,11 @@ import { navigate } from "../../lib/router.ts";
 import { toast } from "../../lib/toast.ts";
 import { Appearance } from "./Appearance.tsx";
 import { quiet, quietLabel } from "./options.ts";
+import { TextSize } from "./TextSize.tsx";
 
 const chev = <Icon name="chevR" size="s" />;
 
-/** Settings as one list (the iPhone's Account page, the Mac's Settings window): you and Backup, Appearance,
+/** Settings as one list (the iPhone's Account page, the Mac's Settings window): you and Backup, Text size, Appearance,
  * Questions, Notifications, General, Usage, Advanced, Sign Out. Machines, Agents and Credentials live on Machines. */
 export function SettingsList() {
   const c = useClient();
@@ -58,6 +59,7 @@ export function SettingsList() {
           testId="backup"
         />
       </div>
+      <TextSize />
       <Appearance />
       {s && (
         <>

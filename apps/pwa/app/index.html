@@ -16,6 +16,9 @@
           const light = m === "light" || (m !== "dark" && matchMedia("(prefers-color-scheme: light)").matches);
           d.dataset.theme = light ? "light" : "dark";
           d.dataset.accent = ["mint", "sage", "rose", "sand"].includes(a) ? a : "default";
+          const t = localStorage.getItem("textSize");
+          const z = t === null ? 1 : [0.89, 1, 1.1, 1.21, 1.47][Number(t)];
+          if (z && z !== 1) d.style.zoom = String(z);
         } catch {
           d.dataset.theme = "dark";
         }

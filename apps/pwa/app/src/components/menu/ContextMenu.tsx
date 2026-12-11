@@ -1,5 +1,6 @@
 import { Icon } from "@app/ui";
 import { type CSSProperties, type KeyboardEvent, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { rootZoom } from "../../lib/textSize.ts";
 import { closeMenu, type MenuSpec, useMenu } from "./menu.ts";
 
 export const reactions = ["👍", "❤️", "⚠️", "🎉", "👀"] as const;
@@ -34,6 +35,21 @@ export function place(
   return { left, top: clamp(vh - h - edge, edge, vh) };
 }
 
+/** The pointer and the anchor on the page's own scale: under Text size they come on the screen's (spike S2). */
+export function unzoom(m: MenuSpec, z: number): MenuSpec {
+  if (z === 1) return m;
+  const a = m.anchor;
+  const anchor = {
+    left: a.left / z,
+    top: a.top / z,
+    right: a.right / z,
+    bottom: a.bottom / z,
+    width: a.width / z,
+    height: a.height / z,
+  };
+  return { ...m, x: m.x / z, y: m.y / z, anchor: anchor as DOMRect };
+}
+
 /** The glass menu (design system 45): at the pointer with no dim for a right-click, as on the Mac; for a hold the
  * page dims, never blurs, except what was held, and the menu opens beside it. */
 export function ContextMenuHost() {
@@ -46,7 +62,10 @@ export function ContextMenuHost() {
       setAt(null);
       return;
     }
-    setAt(place(m, el.offsetWidth, el.offsetHeight, window.innerWidth, window.innerHeight));
+    const z = rootZoom();
+    setAt(
+      place(unzoom(m, z), el.offsetWidth, el.offsetHeight, window.innerWidth / z, window.innerHeight / z),
+    );
   }, [m]);
   useEffect(() => {
     if (!m) return;
@@ -85,7 +104,7 @@ export function ContextMenuHost() {
     const next = i < 0 ? (e.key === "ArrowDown" ? 0 : -1) : i + (e.key === "ArrowDown" ? 1 : -1);
     all[(next + all.length) % all.length]?.focus();
   };
-  const a = m.anchor;
+  const a = unzoom(m, rootZoom()).anchor;
   const hole: CSSProperties = { left: a.left, top: a.top, width: a.width, height: a.height };
   return (
     <div className={m.touch ? "cmenu-layer touch" : "cmenu-layer"}>
