@@ -56,13 +56,14 @@ export function DiffWindow({ place, path }: { place: Place; path?: string }) {
         )}
       </aside>
       <div className="gwinmain">
-        <div className="tbar">
-          {pull && <GitMark state={pull.state} />}
-          <b className="gwint" data-testid="title">
-            {pull?.title ?? change.thread?.title}
-          </b>
-          {pull && <span className="mono l2">#{pull.number}</span>}
-          <span className="sp" />
+        <div className="tbar gwinbar">
+          <span className="tl">
+            {pull && <GitMark state={pull.state} />}
+            <b className="gwint" data-testid="title">
+              {pull?.title ?? change.thread?.title}
+            </b>
+            {pull && <span className="mono l2 gwinno">#{pull.number}</span>}
+          </span>
           <span className="gseg">
             <Seg options={views} value={view} onChange={setView} testIds={(v) => `view-${v.toLowerCase()}`} />
           </span>

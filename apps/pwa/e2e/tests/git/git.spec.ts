@@ -1,4 +1,6 @@
 // Git in the chat on a wide screen: chips, the pull request beside the chat, its diff, asking about lines, merging.
+
+import type { Locator } from "@playwright/test";
 import { gitProject, refund } from "../../support/git.ts";
 import { check, expect, startThread, test } from "../../support/stack.ts";
 
@@ -135,6 +137,11 @@ test("chips say the state with their mark alone, in the sentence", async ({ app,
   await expect(win.getByTestId("side-file")).toHaveCount(3);
   await expect(win.getByTestId("side-checks")).toHaveText("2 checks passed");
   await expect(win.locator(".gpair")).toHaveCount(0);
+  // The toolbar's title, tabs and Merge sit apart and inside it at every Mac width.
+  for (const width of [700, 900, 1360]) {
+    await app.setViewportSize({ width, height: 860 });
+    await expect.poll(() => toolbarClashes(win), { message: `at ${width}` }).toEqual([]);
+  }
   await win.getByTestId("view-split").click();
   await expect(win.locator(".gpair")).toHaveCount(13);
   if (process.env.GIT_SHOTS) await app.screenshot({ path: `${process.env.GIT_SHOTS}/w-split.png` });
@@ -176,3 +183,21 @@ test("a thread's work before it is a pull request, live and after its computer w
   await expect(pane.getByTestId("change-branch")).toContainText("as of");
   await expect(pane.getByTestId("file")).toHaveCount(2);
 });
+
+/** The pairs of the diff window's toolbar parts that overlap, or that stick out of the toolbar. */
+async function toolbarClashes(win: Locator): Promise<string[]> {
+  return win.locator(".tbar").evaluate((bar) => {
+    const box = (q: string) => bar.querySelector(q)?.getBoundingClientRect();
+    const outer = bar.getBoundingClientRect();
+    const parts = { title: box(".tl"), tabs: box(".seg"), merge: box('[data-testid="merge"]') };
+    const named = Object.entries(parts).filter((e): e is [string, DOMRect] => e[1] !== undefined);
+    const out: string[] = [];
+    for (const [a, ra] of named) {
+      if (ra.left < outer.left || ra.right > outer.right) out.push(`${a} outside`);
+      for (const [b, rb] of named)
+        if (a < b && ra.left < rb.right && rb.left < ra.right && ra.top < rb.bottom && rb.top < ra.bottom)
+          out.push(`${a} over ${b}`);
+    }
+    return named.length === 3 ? out : ["a part is missing"];
+  });
+}

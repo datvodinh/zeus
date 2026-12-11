@@ -292,8 +292,9 @@
   inset: 0;
   display: flex;
 }
+/* Under 900 the Mac's sidebar is 260 wide: the list gives way so the toolbar keeps the 330 it needs. */
 .gside {
-  width: 270px;
+  width: clamp(150px, calc(100vw - 590px), 270px);
   flex: none;
   border-right: 0.5px solid rgb(var(--ov) / calc(8% * var(--ovk)));
   background: var(--inspector);
@@ -361,7 +362,22 @@
   overflow: auto;
   padding: 6px 14px 24px;
 }
+/* Each control has its own column, so a long title or a wide Merge never lies over the tabs. */
+.mac .tbar.gwinbar {
+  grid-template-columns: minmax(0, 1fr) auto auto;
+}
+.mac .tbar.gwinbar .tl {
+  overflow: hidden;
+}
+.mac .tbar.gwinbar .seg {
+  min-width: 0;
+}
+.gwinbar .gmark,
+.gwinno {
+  flex: none;
+}
 .gwint {
+  min-width: 0;
   font-size: 16px;
   font-weight: 600;
   overflow: hidden;
