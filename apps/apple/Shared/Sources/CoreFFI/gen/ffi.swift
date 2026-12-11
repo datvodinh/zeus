@@ -481,6 +481,22 @@ fileprivate struct FfiConverterUInt32: FfiConverterPrimitive {
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
+fileprivate struct FfiConverterInt32: FfiConverterPrimitive {
+    typealias FfiType = Int32
+    typealias SwiftType = Int32
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> Int32 {
+        return try lift(readInt(&buf))
+    }
+
+    public static func write(_ value: Int32, into buf: inout [UInt8]) {
+        writeInt(&buf, lower(value))
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
 fileprivate struct FfiConverterUInt64: FfiConverterPrimitive {
     typealias FfiType = UInt64
     typealias SwiftType = UInt64
@@ -590,6 +606,11 @@ fileprivate struct FfiConverterData: FfiConverterRustBuffer {
  */
 public protocol CoreProtocol: AnyObject, Sendable {
     
+    /**
+     * Folds one `thread.steps` page (the `Steps` result as protojson).
+     */
+    func addSteps(thread: String, json: String) throws 
+    
     func chat(project: String)  -> ChatView
     
     func cursors()  -> [Cursor]
@@ -618,6 +639,11 @@ public protocol CoreProtocol: AnyObject, Sendable {
      * The folded state as JSON for the disk cache; each stream keeps its newest `per_stream` events.
      */
     func snapshot(perStream: UInt32)  -> String
+    
+    /**
+     * A thread's steps list: what `thread.steps` paged, with the live steps of its stream.
+     */
+    func steps(thread: String)  -> StepsView
     
     func thread(id: String)  -> ThreadView
     
@@ -687,6 +713,19 @@ public convenience init() {
 
     
 
+    
+    /**
+     * Folds one `thread.steps` page (the `Steps` result as protojson).
+     */
+open func addSteps(thread: String, json: String)throws   {try rustCallWithError(FfiConverterTypeCoreError_lift) {
+        uniffiCallStatus in
+    uniffi_ffi_fn_method_core_add_steps(
+            self.uniffiCloneHandle(),
+        FfiConverterString.lower(thread),
+        FfiConverterString.lower(json),uniffiCallStatus
+    )
+}
+}
     
 open func chat(project: String) -> ChatView  {
     return try!  FfiConverterTypeChatView_lift(try! rustCall() {
@@ -788,6 +827,19 @@ open func snapshot(perStream: UInt32) -> String  {
     uniffi_ffi_fn_method_core_snapshot(
             self.uniffiCloneHandle(),
         FfiConverterUInt32.lower(perStream),uniffiCallStatus
+    )
+})
+}
+    
+    /**
+     * A thread's steps list: what `thread.steps` paged, with the live steps of its stream.
+     */
+open func steps(thread: String) -> StepsView  {
+    return try!  FfiConverterTypeStepsView_lift(try! rustCall() {
+        uniffiCallStatus in
+    uniffi_ffi_fn_method_core_steps(
+            self.uniffiCloneHandle(),
+        FfiConverterString.lower(thread),uniffiCallStatus
     )
 })
 }
@@ -1207,6 +1259,16 @@ public func phraseSuggest(prefix: String) -> [String]  {
     )
 })
 }
+/**
+ * How many steps one `thread.steps` asks for.
+ */
+public func stepsPage() -> Int32  {
+    return try!  FfiConverterInt32.lift(try! rustCall() {
+        uniffiCallStatus in
+    uniffi_ffi_fn_func_steps_page(uniffiCallStatus
+    )
+})
+}
 
 private enum InitializationResult {
     case ok
@@ -1244,6 +1306,12 @@ private let initializationResult: InitializationResult = {
     if (uniffi_ffi_checksum_func_phrase_suggest() != 4013) {
         return InitializationResult.apiChecksumMismatch
     }
+    if (uniffi_ffi_checksum_func_steps_page() != 26731) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_ffi_checksum_method_core_add_steps() != 18404) {
+        return InitializationResult.apiChecksumMismatch
+    }
     if (uniffi_ffi_checksum_method_core_chat() != 23006) {
         return InitializationResult.apiChecksumMismatch
     }
@@ -1272,6 +1340,9 @@ private let initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_ffi_checksum_method_core_snapshot() != 44549) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_ffi_checksum_method_core_steps() != 45033) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_ffi_checksum_method_core_thread() != 64769) {

@@ -60,6 +60,17 @@ impl Core {
     pub fn thread(&self, id: &str) -> String {
         json(&self.0.thread(id))
     }
+    /// A thread's steps list: what `thread.steps` paged, with the live steps of its stream.
+    pub fn steps(&self, thread: &str) -> String {
+        json(&self.0.steps(thread))
+    }
+    /// Folds one `thread.steps` page (the `Steps` result as protojson).
+    #[wasm_bindgen(js_name = addSteps)]
+    pub fn add_steps(&mut self, thread: &str, page: &str) -> Result<(), JsError> {
+        self.0
+            .add_steps_json(thread, page)
+            .map_err(|e| JsError::new(&e.to_string()))
+    }
     pub fn threads(&self, project: &str) -> String {
         json(&self.0.threads(project))
     }

@@ -10,6 +10,7 @@ mod core;
 mod error;
 pub mod fold;
 mod screens;
+mod steps;
 mod streams;
 pub mod view;
 

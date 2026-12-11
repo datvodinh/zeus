@@ -93,3 +93,21 @@ fn the_phrase_helpers_answer_as_the_core_does() {
     assert!(!backup_opens(words, "p1", &[0; 64]));
     assert_eq!(core_version(), client_core::version());
 }
+
+#[test]
+fn the_steps_view_is_json_in_camel_case() {
+    let mut core = Core::new();
+    assert!(
+        core.add_steps(
+            "t1",
+            r#"{"steps":[{"index":2,"atMs":"9","kind":"tool","label":"Run ls","status":"failed"}]}"#
+        )
+        .is_ok()
+    );
+    let v = parsed(&core.steps("t1"));
+    assert_eq!(v["after"], 2);
+    assert_eq!(v["more"], false);
+    assert_eq!(v["rows"][0]["atMs"], 9);
+    assert_eq!(v["rows"][0]["hasPicture"], false);
+    assert_eq!(v["rows"][0]["status"], "failed");
+}

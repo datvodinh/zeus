@@ -17,6 +17,8 @@ pub struct Core {
     pub(crate) pulls: HashMap<(String, String), PullVm>,
     /// Streams whose replay reached the head at least once.
     pub(crate) loaded: std::collections::HashSet<String>,
+    /// Each thread's steps as `thread.steps` paged them, by thread.
+    pub(crate) steps: HashMap<String, crate::steps::Pages>,
 }
 
 impl Core {
@@ -143,6 +145,9 @@ impl Core {
     pub fn drop_stream(&mut self, stream: &str) {
         self.streams.remove(stream);
         self.loaded.remove(stream);
+        if let Some(thread) = stream.strip_prefix("thread:") {
+            self.steps.remove(thread);
+        }
     }
 }
 

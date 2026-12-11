@@ -5,10 +5,12 @@ mod chat;
 mod fleet;
 mod git;
 mod inbox;
+mod steps;
 mod thread;
 
 pub use chat::*;
 pub use fleet::*;
 pub use git::*;
 pub use inbox::*;
+pub use steps::*;
 pub use thread::*;

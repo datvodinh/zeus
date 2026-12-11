@@ -5,9 +5,15 @@
 
 use std::sync::Mutex;
 
-use client_core::view::{ChatView, FleetView, InboxView, PullVm, ThreadView, ThreadVm};
+use client_core::view::{ChatView, FleetView, InboxView, PullVm, StepsView, ThreadView, ThreadVm};
 
 uniffi::setup_scaffolding!();
+
+/// How many steps one `thread.steps` asks for.
+#[uniffi::export]
+pub const fn steps_page() -> i32 {
+    client_core::view::STEPS_PAGE
+}
 
 /// Version of the shared core.
 #[uniffi::export]
@@ -90,6 +96,20 @@ impl Core {
 
     pub fn thread(&self, id: String) -> ThreadView {
         self.core().thread(&id)
+    }
+
+    /// A thread's steps list: what `thread.steps` paged, with the live steps of its stream.
+    pub fn steps(&self, thread: String) -> StepsView {
+        self.core().steps(&thread)
+    }
+
+    /// Folds one `thread.steps` page (the `Steps` result as protojson).
+    pub fn add_steps(&self, thread: String, json: String) -> Result<(), CoreError> {
+        self.core()
+            .add_steps_json(&thread, &json)
+            .map_err(|e| CoreError::BadEvent {
+                message: e.to_string(),
+            })
     }
 
     pub fn threads(&self, project: String) -> Vec<ThreadVm> {

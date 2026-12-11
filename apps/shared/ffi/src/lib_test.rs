@@ -2,7 +2,7 @@ use std::sync::Arc;
 
 use super::{
     Core, CoreError, backup_opens, backup_public_key, backup_restore_key, core_version, phrase_new,
-    phrase_ok, phrase_suggest,
+    phrase_ok, phrase_suggest, steps_page,
 };
 
 const LINE: &str =
@@ -187,4 +187,25 @@ fn the_phrase_helpers_answer_as_the_core_does() {
         vec![0; 64]
     ));
     assert_eq!(core_version(), client_core::version());
+}
+
+#[test]
+fn a_steps_page_folds_into_the_steps_view_and_a_bad_page_says_why() {
+    let core = Core::new();
+    assert!(core.steps("t1".to_owned()).more);
+    assert_eq!(steps_page(), 200);
+    core.add_steps(
+        "t1".to_owned(),
+        r#"{"steps":[{"index":1,"kind":"computer","label":"Click (1, 2)","status":"done","screenshotBlob":"b"}]}"#
+            .to_owned(),
+    )
+    .expect("a Steps page");
+    let v = core.steps("t1".to_owned());
+    assert_eq!(v.rows.len(), 1);
+    assert!(v.rows[0].has_picture);
+    assert!(!v.more);
+    let err = core
+        .add_steps("t1".to_owned(), "{".to_owned())
+        .expect_err("not a page");
+    assert_eq!(message(&err).0, "bad event");
 }

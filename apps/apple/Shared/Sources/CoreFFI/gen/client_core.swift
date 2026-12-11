@@ -2620,6 +2620,117 @@ public func FfiConverterTypeSetupCodeVm_lower(_ value: SetupCodeVm) -> RustBuffe
 }
 
 
+/**
+ * One row of a thread's steps list (contract 15): everything its agents did, numbered across runs.
+ */
+public struct StepRowVm: Equatable, Hashable {
+    /**
+     * 1-based across the thread's runs; `GET /v1/threads/{thread}/steps/{index}` serves its picture.
+     */
+    public var index: Int32
+    /**
+     * computer | tool
+     */
+    public var kind: String
+    public var label: String
+    public var why: String
+    /**
+     * done | failed
+     */
+    public var status: String
+    public var atMs: Int64
+    /**
+     * A computer step that kept the screen after its action.
+     */
+    public var hasPicture: Bool
+    /**
+     * The feed's tool call the step came with, when the thread's stream holds both; empty for a paged step.
+     */
+    public var call: String
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(
+        /**
+         * 1-based across the thread's runs; `GET /v1/threads/{thread}/steps/{index}` serves its picture.
+         */index: Int32, 
+        /**
+         * computer | tool
+         */kind: String, label: String, why: String, 
+        /**
+         * done | failed
+         */status: String, atMs: Int64, 
+        /**
+         * A computer step that kept the screen after its action.
+         */hasPicture: Bool, 
+        /**
+         * The feed's tool call the step came with, when the thread's stream holds both; empty for a paged step.
+         */call: String) {
+        self.index = index
+        self.kind = kind
+        self.label = label
+        self.why = why
+        self.status = status
+        self.atMs = atMs
+        self.hasPicture = hasPicture
+        self.call = call
+    }
+
+    
+
+    
+}
+
+#if compiler(>=6)
+extension StepRowVm: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeStepRowVm: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> StepRowVm {
+        return
+            try StepRowVm(
+                index: FfiConverterInt32.read(from: &buf), 
+                kind: FfiConverterString.read(from: &buf), 
+                label: FfiConverterString.read(from: &buf), 
+                why: FfiConverterString.read(from: &buf), 
+                status: FfiConverterString.read(from: &buf), 
+                atMs: FfiConverterInt64.read(from: &buf), 
+                hasPicture: FfiConverterBool.read(from: &buf), 
+                call: FfiConverterString.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: StepRowVm, into buf: inout [UInt8]) {
+        FfiConverterInt32.write(value.index, into: &buf)
+        FfiConverterString.write(value.kind, into: &buf)
+        FfiConverterString.write(value.label, into: &buf)
+        FfiConverterString.write(value.why, into: &buf)
+        FfiConverterString.write(value.status, into: &buf)
+        FfiConverterInt64.write(value.atMs, into: &buf)
+        FfiConverterBool.write(value.hasPicture, into: &buf)
+        FfiConverterString.write(value.call, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeStepRowVm_lift(_ buf: RustBuffer) throws -> StepRowVm {
+    return try FfiConverterTypeStepRowVm.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeStepRowVm_lower(_ value: StepRowVm) -> RustBuffer {
+    return FfiConverterTypeStepRowVm.lower(value)
+}
+
+
 public struct StepVm: Equatable, Hashable {
     public var text: String
     /**
@@ -2687,6 +2798,93 @@ public func FfiConverterTypeStepVm_lift(_ buf: RustBuffer) throws -> StepVm {
 #endif
 public func FfiConverterTypeStepVm_lower(_ value: StepVm) -> RustBuffer {
     return FfiConverterTypeStepVm.lower(value)
+}
+
+
+/**
+ * A thread's steps, oldest first, each index once.
+ */
+public struct StepsView: Equatable, Hashable {
+    public var thread: String
+    public var rows: [StepRowVm]
+    /**
+     * What the next `thread.steps` asks for: the steps after this index, [`STEPS_PAGE`] at a time.
+     */
+    public var after: Int32
+    /**
+     * No page arrived yet, or the last one was full: there may be older steps to page.
+     */
+    public var more: Bool
+    /**
+     * A page arrived.
+     */
+    public var loaded: Bool
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(thread: String, rows: [StepRowVm], 
+        /**
+         * What the next `thread.steps` asks for: the steps after this index, [`STEPS_PAGE`] at a time.
+         */after: Int32, 
+        /**
+         * No page arrived yet, or the last one was full: there may be older steps to page.
+         */more: Bool, 
+        /**
+         * A page arrived.
+         */loaded: Bool) {
+        self.thread = thread
+        self.rows = rows
+        self.after = after
+        self.more = more
+        self.loaded = loaded
+    }
+
+    
+
+    
+}
+
+#if compiler(>=6)
+extension StepsView: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeStepsView: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> StepsView {
+        return
+            try StepsView(
+                thread: FfiConverterString.read(from: &buf), 
+                rows: FfiConverterSequenceTypeStepRowVm.read(from: &buf), 
+                after: FfiConverterInt32.read(from: &buf), 
+                more: FfiConverterBool.read(from: &buf), 
+                loaded: FfiConverterBool.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: StepsView, into buf: inout [UInt8]) {
+        FfiConverterString.write(value.thread, into: &buf)
+        FfiConverterSequenceTypeStepRowVm.write(value.rows, into: &buf)
+        FfiConverterInt32.write(value.after, into: &buf)
+        FfiConverterBool.write(value.more, into: &buf)
+        FfiConverterBool.write(value.loaded, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeStepsView_lift(_ buf: RustBuffer) throws -> StepsView {
+    return try FfiConverterTypeStepsView.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeStepsView_lower(_ value: StepsView) -> RustBuffer {
+    return FfiConverterTypeStepsView.lower(value)
 }
 
 
@@ -3796,6 +3994,31 @@ fileprivate struct FfiConverterSequenceTypeSetupCodeVm: FfiConverterRustBuffer {
         seq.reserveCapacity(Int(len))
         for _ in 0 ..< len {
             seq.append(try FfiConverterTypeSetupCodeVm.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterSequenceTypeStepRowVm: FfiConverterRustBuffer {
+    typealias SwiftType = [StepRowVm]
+
+    public static func write(_ value: [StepRowVm], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterTypeStepRowVm.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [StepRowVm] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [StepRowVm]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterTypeStepRowVm.read(from: &buf))
         }
         return seq
     }
