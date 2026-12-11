@@ -13,6 +13,7 @@ import { navigate } from "../../lib/router.ts";
 import { toast } from "../../lib/toast.ts";
 import { FaceOf } from "./FaceOf.tsx";
 import { MachineAbout } from "./MachineAbout.tsx";
+import { MachineSetup } from "./MachineSetup.tsx";
 import { WaitingMachine } from "./WaitingMachine.tsx";
 
 export function MachineDetail({
@@ -70,6 +71,7 @@ export function MachineDetail({
   return (
     <div className="mdet-grid" data-testid="machine-detail">
       <div className="col" style={{ gap: 14 }}>
+        <MachineSetup id={m.id} />
         {working.length > 0 ? (
           <FaceOf threads={working} none={<LiveScreen live={false} placeholder="No screen" />} />
         ) : (

@@ -97,6 +97,7 @@ struct MachineDetailScreen: View {
         VStack(alignment: .leading, spacing: Theme.S.section) {
             StatusWords(m.online ? .running : .offline, [m.online ? "Online" : "Offline", Fmt.system(m.os)].filter { !$0.isEmpty }.joined(separator: " \u{00B7} "))
                 .frame(maxWidth: .infinity)
+            MachineSetup(machine: m.id)
             if let top {
                 Button {
                     nav.open(.desktop(top.id))
@@ -167,6 +168,7 @@ struct MachineDetailScreen: View {
             .buttonStyle(.plain)
             .disabled(!screens)
             Text(m.name).font(Theme.F.title2).frame(maxWidth: .infinity)
+            MachineSetup(machine: m.id)
             if screens {
                 Group2 {
                     Cell(

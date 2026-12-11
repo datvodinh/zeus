@@ -200,3 +200,26 @@
     animation: none;
   }
 }
+/* A computer's Finish setup list: what happens, what to do, then the command with Copy. */
+.setupcell {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 4px;
+  padding: 10px 12px;
+}
+.setupcell .sub {
+  color: var(--l2);
+  font-size: 12.5px;
+}
+.setupcell .cmdbox {
+  margin-top: 4px;
+  padding: 8px 12px;
+  border-radius: 12px;
+  font-size: 12.5px;
+  line-height: 20px;
+}
+.setupnote {
+  color: var(--l3);
+  font-size: 12px;
+  padding: 6px 12px 0;
+}
