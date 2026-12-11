@@ -5,7 +5,7 @@ import SwiftUI
 
 /// Search on the desk (mac-spec, Search): one glass panel over the dimmed window, 684 wide and 135 from the top, up to
 /// eight rows so it never ends on a label. One highlight, on the first row until the arrows or a moving pointer take
-/// it (a resting pointer does not). A tap or Return opens it, Escape closes.
+/// it (a resting pointer does not). A tap or Return opens it, Escape closes. A message opens its chat at the message.
 struct DeskPalette: View {
     @Environment(AppModel.self) private var model
     @Environment(Client.self) private var client
@@ -144,6 +144,7 @@ struct DeskPalette: View {
         switch hit.opens {
         case .project(let p): nav.select(.chat(p))
         case .thread(let p, let id): nav.showThread(p, id)
+        case .message(let p, let id): nav.reveal(p, message: id)
         case .file(let f): openFile?(f)
         }
     }

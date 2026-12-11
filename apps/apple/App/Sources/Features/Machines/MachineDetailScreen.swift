@@ -25,7 +25,7 @@ struct MachineDetailScreen: View {
                             Group {
                                 if m.role == "capability" {
                                     node(m)
-                                } else if details || !nav.compact {
+                                } else if details {
                                     computer(m, working: workByMachine(model, client)[m.id] ?? [])
                                 } else {
                                     overview(

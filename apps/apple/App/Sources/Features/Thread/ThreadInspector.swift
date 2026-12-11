@@ -13,8 +13,7 @@ struct ThreadInspector: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
-                if nav.compact { sheetHeader }
-                if !nav.compact { ThreadScreenFace(tv: tv) }
+                sheetHeader
                 controls
                 DetailsGroup(tv: tv)
             }
@@ -22,10 +21,7 @@ struct ThreadInspector: View {
             .padding(.vertical, 14)
         }
         .scrollContentBackground(.hidden)
-        .background {
-            if !nav.compact { Theme.macInspector.ignoresSafeArea() }
-        }
-        .environment(\.groupFill, nav.compact ? Theme.bg3 : nil)
+        .environment(\.groupFill, Theme.bg3)
         #if os(iOS)
             .presentationBackground(Theme.bg2)
         #endif
@@ -87,7 +83,6 @@ struct ThreadInspector: View {
 
 struct DetailsGroup: View {
     @Environment(AppModel.self) private var model
-    @Environment(Nav.self) private var nav
     let tv: ThreadView
 
     private static let inboundWord = ["accept": "Accept", "ask": "Ask", "refuse": "Refuse"]
@@ -97,7 +92,7 @@ struct DetailsGroup: View {
             let inherited = (model.settings?.inbound).flatMap { $0.isEmpty ? nil : $0 } ?? "accept"
             let last = tv.runs.last
             let current = t.model.isEmpty ? (last?.model ?? "") : t.model
-            Group2(head: nav.compact ? nil : "Details") {
+            Group2 {
                 Cell("Running on", value: last?.machineName ?? "—")
                 if let moved = moved() {
                     Sep()

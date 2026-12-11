@@ -22,9 +22,6 @@ struct ApprovalScreen: View {
     /// Code blocks and groups: one step up from the page, or from the sheet's own fill.
     private var fill: Color { inSheet ? Theme.bg3 : Theme.bg2 }
 
-    /// iPad and Mac: the buttons sit under the detail in one row; iPhone pins them to the bottom.
-    private var wide: Bool { Theme.mac || !nav.compact }
-
     var body: some View {
         let inbox = client.inbox()
         let settled = Held.shared.settled[id]?.approval
@@ -33,10 +30,9 @@ struct ApprovalScreen: View {
                 ScrollView {
                     VStack(alignment: .leading, spacing: 0) {
                         if a.action == "peer_message" { message(a) } else { detail(a) }
-                        if wide { bar(a).offlineDimmed().padding(.top, 20) }
                     }
-                    .frame(maxWidth: wide ? 520 : .infinity, alignment: .leading)
-                    .padding(.horizontal, wide ? 0 : 20)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal, 20)
                     .frame(maxWidth: .infinity)
                     .onGeometryChange(for: CGFloat.self) {
                         $0.size.height
@@ -48,20 +44,18 @@ struct ApprovalScreen: View {
                 .scrollContentBackground(.hidden)
                 .scrollBounceBehavior(.basedOnSize)
                 .safeAreaBar(edge: .bottom, spacing: 0) {
-                    if !wide {
-                        VStack(spacing: 14) {
-                            bar(a).offlineDimmed()
-                            quiet(a)
-                        }
-                        .padding(.horizontal, 20)
-                        .padding(.bottom, 12)
-                        .padding(.top, inSheet ? 22 : 8)
-                        .onGeometryChange(for: CGFloat.self) {
-                            $0.size.height
-                        } action: {
-                            barHeight = $0
-                            fit()
-                        }
+                    VStack(spacing: 14) {
+                        bar(a).offlineDimmed()
+                        quiet(a)
+                    }
+                    .padding(.horizontal, 20)
+                    .padding(.bottom, 12)
+                    .padding(.top, inSheet ? 22 : 8)
+                    .onGeometryChange(for: CGFloat.self) {
+                        $0.size.height
+                    } action: {
+                        barHeight = $0
+                        fit()
                     }
                 }
             } else if let l = inbox.logins.first(where: { $0.id == id }) {
@@ -72,7 +66,6 @@ struct ApprovalScreen: View {
         }
         .background((inSheet ? Color.clear : Theme.bg).ignoresSafeArea())
         .inlineTitle()
-        .connectionCapsule(!inSheet && !nav.compact)
         .region("approval-detail")
         .task(id: "inbox") { await client.watching([Streams.inbox, Streams.fleet]) }
     }
@@ -82,7 +75,7 @@ struct ApprovalScreen: View {
     }
 
     private func done(_ aid: String) {
-        if let onDone { onDone(aid) } else if nav.compact { nav.back() }
+        if let onDone { onDone(aid) } else { nav.back() }
     }
 
     private func codeBlock(_ lines: [Text]) -> some View {
@@ -117,7 +110,7 @@ struct ApprovalScreen: View {
         VStack(alignment: .leading, spacing: 0) {
             if inSheet { ConnectionCapsule().frame(maxWidth: .infinity).padding(.top, 14) }
             ItemHead(project: a.project, projectName: kind, from: from, createdMs: a.createdMs, title: title, amount: a.amount != nil)
-                .padding(.top, wide ? 40 : 12)
+                .padding(.top, 12)
             if !what.isEmpty {
                 Text(what).font(.scaled(size: 17)).foregroundStyle(Theme.text2).padding(.top, 6)
             }
@@ -165,7 +158,6 @@ struct ApprovalScreen: View {
                 Text(error).foregroundStyle(Theme.danger).font(Theme.F.footnote).padding(.top, 12)
                     .accessibilityIdentifier("approve-error")
             }
-            if wide { quiet(a).padding(.top, 18) }
         }
     }
 
@@ -216,15 +208,15 @@ struct ApprovalScreen: View {
                 Theme.pair {
                     Button("Deny") { Task { await deny(a) } }
                         .buttonStyle(PillButtonStyle(kind: .destructive, large: true))
-                        .frame(maxWidth: wide ? 140 : .infinity)
+                        .frame(maxWidth: .infinity)
                         .accessibilityIdentifier("deny")
                     Button("Approve") { approve(a) }
                         .buttonStyle(.pillPrimaryLarge)
-                        .frame(maxWidth: wide ? 240 : .infinity)
+                        .frame(maxWidth: .infinity)
                         .keyboardShortcut(.return, modifiers: .command)
                         .accessibilityIdentifier("approve")
                 }
-                .frame(maxWidth: .infinity, alignment: wide ? .trailing : .center)
+                .frame(maxWidth: .infinity)
             }
         }
     }
@@ -295,7 +287,7 @@ struct ApprovalScreen: View {
                 project: a.project, projectName: a.projectName.isEmpty ? "Message" : a.projectName,
                 from: "from \(a.fromTitle)", createdMs: a.createdMs, title: a.actionText
             )
-            .padding(.top, wide ? 40 : 12)
+            .padding(.top, 12)
             Text(a.detail)
                 .font(Theme.F.body)
                 .frame(maxWidth: .infinity, alignment: .leading)

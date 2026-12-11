@@ -187,23 +187,23 @@ struct PhoneSettings: View {
                         ToggleCell(label: "Show in menu bar", isOn: $menuBar, id: "show-menu-bar")
                     #endif
                 }
-                #if os(iOS)
-                    Group2 {
-                        NavigationLink {
-                            Form { GeneralSettings() }.boardForm().navigationTitle("General")
-                        } label: {
-                            Cell("General", chevron: true) { EmptyView() }
-                        }
-                        .buttonStyle(.plain)
-                        Sep()
-                        NavigationLink {
-                            Form { AdvancedSettings() }.boardForm().navigationTitle("Advanced")
-                        } label: {
-                            Cell("Advanced", chevron: true) { EmptyView() }
-                        }
-                        .buttonStyle(.plain)
+                Group2 {
+                    NavigationLink {
+                        Form { GeneralSettings() }.boardForm().navigationTitle("General")
+                    } label: {
+                        Cell("General", chevron: true) { EmptyView() }
                     }
-                #endif
+                    .buttonStyle(.plain)
+                    .accessibilityIdentifier("settings-general")
+                    Sep()
+                    NavigationLink {
+                        Form { AdvancedSettings() }.boardForm().navigationTitle("Advanced")
+                    } label: {
+                        Cell("Advanced", chevron: true) { EmptyView() }
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityIdentifier("settings-advanced")
+                }
             }
             Group2 {
                 Button {

@@ -34,59 +34,28 @@ func workByMachine(_ model: AppModel, _ client: Client) -> [String: [ThreadVm]] 
     return out
 }
 
-/// The Machines tab and screen. iPhone: one grouped list, Agents and Credentials as pushed pages, then the machine
-/// tiles. Wide: the tiles, or a list beside the selected machine.
+/// The Machines tab and screen: one grouped list, Agents and Credentials as pushed pages, then the machine tiles.
 struct MachinesScreen: View {
     @Environment(AppModel.self) private var model
     @Environment(Client.self) private var client
     @Environment(Nav.self) private var nav
-    @State private var query = ""
     @State private var add = false
-    @State private var selected: String?
     @State private var agents: [Agent] = []
     @State private var creds: [Credential] = []
 
     var body: some View {
         let fleet = client.fleet()
         let work = workByMachine(model, client)
-        let all = fleet.machines.filter { $0.status != "revoked" }
-        let list = all.filter { query.isEmpty || $0.name.localizedCaseInsensitiveContains(query) }
-        Group {
-            if !nav.compact, let sel = selected, list.contains(where: { $0.id == sel }) {
-                HStack(spacing: 0) {
-                    ScrollView {
-                        LazyVStack(spacing: 2) {
-                            ForEach(list) { m in row(m, work: work[m.id] ?? [], on: m.id == sel) }
-                        }
-                        .padding(10)
-                    }
-                    .frame(width: Theme.mac ? 240 : 300)
-                    Rectangle().fill(Theme.macLine).frame(width: 0.5)
-                    MachineDetailScreen(id: sel)
-                        .frame(maxWidth: .infinity)
-                }
-                .background(Theme.bg.ignoresSafeArea())
-            } else {
-                Loading(ready: fleet.loaded, failed: client.loadFailure("Machines", loaded: fleet.loaded, model: model)) {
-                    if nav.compact {
-                        phone(list, work: work)
-                    } else if all.isEmpty {
-                        StateView(scene: .machines, title: "Pair your first machine", button: "Add Machine", buttonID: "add-machine") { add = true }
-                    } else if list.isEmpty {
-                        StateView(scene: .search, title: "No results for \u{201C}\(query)\u{201D}")
-                    } else {
-                        grid(list, work: work)
-                    }
-                } skeleton: {
-                    GridSkeleton(dot: true)
-                }
-                .screen()
-            }
+        let list = fleet.machines.filter { $0.status != "revoked" }
+        Loading(ready: fleet.loaded, failed: client.loadFailure("Machines", loaded: fleet.loaded, model: model)) {
+            phone(list, work: work)
+        } skeleton: {
+            GridSkeleton(dot: true)
         }
+        .screen()
         .navigationTitle("Machines")
         .inlineTitle()
         .connectionCapsule()
-        .searchable(!nav.compact, text: $query)
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
                 Button {
@@ -99,7 +68,7 @@ struct MachinesScreen: View {
         }
         .sheet(isPresented: $add) { AddMachineSheet() }
         .task(id: "fleet") { await client.watching([Streams.fleet] + model.projects.map { Streams.chat($0.id) }) }
-        .task(id: nav.compact) { if nav.compact { await loadPages() } }
+        .task { await loadPages() }
     }
 
     private func loadPages() async {
@@ -108,7 +77,7 @@ struct MachinesScreen: View {
         creds = await loadCredentials(client)
     }
 
-    /// iPhone: Agents and Credentials as rows that push their pages, then a Machines label over the tiles.
+    /// Agents and Credentials as rows that push their pages, then a Machines label over the tiles.
     private func phone(_ list: [MachineVm], work: [String: [ThreadVm]]) -> some View {
         let harnesses = agents.map { Fmt.harness($0.harness) }.reduce(into: [String]()) { if !$0.contains($1) { $0.append($1) } }
         let keys = creds.isEmpty ? "" : "\(creds.count) \(creds.count == 1 ? "key" : "keys")"
@@ -123,11 +92,7 @@ struct MachinesScreen: View {
                 }
                 .padding(.top, 4)
                 if list.isEmpty {
-                    StateView(
-                        scene: query.isEmpty ? .machines : .search,
-                        title: query.isEmpty ? "Pair your first machine" : "No results for \u{201C}\(query)\u{201D}",
-                        button: query.isEmpty ? "Add Machine" : nil, buttonID: "add-machine"
-                    ) { add = true }
+                    StateView(scene: .machines, title: "Pair your first machine", button: "Add Machine", buttonID: "add-machine") { add = true }
                     .frame(height: 420)
                 } else {
                     Header(text: "Machines")
@@ -146,12 +111,12 @@ struct MachinesScreen: View {
 
     private func tiles(_ list: [MachineVm], work: [String: [ThreadVm]]) -> some View {
         LazyVGrid(
-            columns: [GridItem(.adaptive(minimum: nav.compact ? 150 : 220), spacing: Theme.mac ? 18 : 12)],
+            columns: [GridItem(.adaptive(minimum: 150), spacing: Theme.mac ? 18 : 12)],
             alignment: .leading, spacing: Theme.mac ? 18 : 20
         ) {
             ForEach(list) { m in
                 Button {
-                    if nav.compact { nav.open(.machine(m.id)) } else { selected = m.id }
+                    nav.open(.machine(m.id))
                 } label: {
                     MachineCard(machine: m, working: work[m.id] ?? [])
                 }
@@ -160,35 +125,6 @@ struct MachinesScreen: View {
             }
         }
         .region("machines-grid")
-    }
-
-    private func grid(_ list: [MachineVm], work: [String: [ThreadVm]]) -> some View {
-        ScrollView {
-            tiles(list, work: work)
-                .padding(.horizontal, Theme.mac ? 24 : Theme.S.edge)
-                .padding(.vertical, 8)
-        }
-        .refreshable { await client.refresh([Streams.fleet]) }
-    }
-
-    /// A machine in the list beside the detail: name, then what it works on.
-    private func row(_ m: MachineVm, work: [ThreadVm], on: Bool) -> some View {
-        Button {
-            selected = m.id
-        } label: {
-            VStack(alignment: .leading, spacing: 2) {
-                Text(m.name).font(.scaled(size: Theme.mac ? 13 : 15, weight: .semibold)).foregroundStyle(Theme.text)
-                Text(work.first?.title ?? m.stateWord)
-                    .font(.scaled(size: Theme.mac ? 12 : 13)).foregroundStyle(Theme.text2).lineLimit(1)
-            }
-            .padding(.horizontal, 10)
-            .padding(.vertical, 8)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(on ? Theme.macRowOn : Color.clear))
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityIdentifier("machine-row")
     }
 }
 

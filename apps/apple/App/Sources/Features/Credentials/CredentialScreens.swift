@@ -2,7 +2,7 @@ import ClientKit
 import DesignSystem
 import SwiftUI
 
-/// Credentials, accounts first; a list beside the detail on wide screens.
+/// Credentials, accounts first; a row pushes its detail.
 struct CredentialsScreen: View {
     @Environment(AppModel.self) private var model
     @Environment(Client.self) private var client
@@ -10,16 +10,12 @@ struct CredentialsScreen: View {
     @State private var creds: [Credential] = []
     @State private var loaded = false
     @State private var failed: String?
-    @State private var query = ""
     @State private var add = false
-    @State private var selection: String?
 
     var body: some View {
-        let list = creds.filter { query.isEmpty || $0.name.localizedCaseInsensitiveContains(query) }
         let groups: [(String, [Credential])] = [
-            ("Accounts", list.filter { $0.kind == "github_token" }), ("Credentials", list.filter { $0.kind != "github_token" })
+            ("Accounts", creds.filter { $0.kind == "github_token" }), ("Credentials", creds.filter { $0.kind != "github_token" })
         ].filter { !$0.1.isEmpty }
-        let wide = !nav.compact
         let failure = failed.map { cause in
             Connectivity.shared.pathOK
                 ? LoadFailure(title: "Couldn\u{2019}t load Credentials", cause: cause) { await reload() }
@@ -31,7 +27,7 @@ struct CredentialsScreen: View {
             } else if nav.desk {
                 CredentialGroups(groups: groups) { await reload() }
             } else {
-                content(groups: groups, list: list, wide: wide)
+                content(groups: groups)
             }
         } skeleton: {
             CellsSkeleton(groups: [3, 2])
@@ -40,7 +36,6 @@ struct CredentialsScreen: View {
         .navigationTitle("Credentials")
         .inlineTitle()
         .connectionCapsule()
-        .searchable(wide, text: $query)
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
                 Button {
@@ -56,36 +51,26 @@ struct CredentialsScreen: View {
                 add = false
                 Task {
                     await reload()
-                    if wide { selection = k } else { nav.open(.credential(k)) }
+                    nav.open(.credential(k))
                 }
             }
         }
         .task { await reload() }
     }
 
-    private func content(groups: [(String, [Credential])], list: [Credential], wide: Bool) -> some View {
-        HStack(spacing: 0) {
-            List(selection: wide ? $selection : .constant(nil)) {
-                ForEach(groups, id: \.0) { g in
-                    Sec(g.0) {
-                        ForEach(g.1, id: \.key) { c in
-                            row(c).tag(c.key)
-                        }
+    private func content(groups: [(String, [Credential])]) -> some View {
+        List {
+            ForEach(groups, id: \.0) { g in
+                Sec(g.0) {
+                    ForEach(g.1, id: \.key) { c in
+                        row(c).tag(c.key)
                     }
                 }
             }
-            .boardForm()
-            .accessibilityIdentifier("credential-list")
-            .frame(maxWidth: wide ? 330 : .infinity)
-            if wide {
-                if let cur = list.first(where: { $0.key == selection }) ?? list.first {
-                    CredentialDetail(c: cur) { await reload() }
-                        .frame(maxWidth: .infinity)
-                } else {
-                    Spacer()
-                }
-            }
         }
+        .boardForm()
+        .accessibilityIdentifier("credential-list")
+        .frame(maxWidth: .infinity)
         .refreshable { await reload() }
     }
 
@@ -100,23 +85,17 @@ struct CredentialsScreen: View {
                     .font(Theme.F.status).foregroundStyle(Theme.text2).lineLimit(1)
             }
             Spacer(minLength: 4)
-            if nav.compact {
-                Image(systemName: "chevron.right").font(.scaled(size: 14, weight: .semibold)).foregroundStyle(Theme.text3)
-            }
+            Image(systemName: "chevron.right").font(.scaled(size: 14, weight: .semibold)).foregroundStyle(Theme.text3)
         }
         .padding(.vertical, Theme.mac ? 4 : 6)
         .accessibilityIdentifier("credential-row")
-        if nav.compact {
-            Button {
-                nav.open(.credential(c.key))
-            } label: {
-                label.frame(maxWidth: .infinity, alignment: .leading).contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .foregroundStyle(Theme.text)
-        } else {
-            label
+        Button {
+            nav.open(.credential(c.key))
+        } label: {
+            label.frame(maxWidth: .infinity, alignment: .leading).contentShape(Rectangle())
         }
+        .buttonStyle(.plain)
+        .foregroundStyle(Theme.text)
     }
 
     private func reload() async {

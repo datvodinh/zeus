@@ -317,23 +317,3 @@ struct FailureBlock: View {
         .accessibilityIdentifier("failure")
     }
 }
-
-/// The end of a completed turn: "✓ Done in 6m 12s".
-struct DoneLine: View {
-    let ms: Int64
-
-    var body: some View {
-        HStack(spacing: 5) {
-            Image(systemName: "checkmark").font(.scaled(size: 10, weight: .semibold))
-            Text("Done in \(Act.span(ms))")
-        }
-        .font(.scaled(size: Theme.mac ? 12 : 13))
-        .foregroundStyle(Theme.text3)
-        .frame(maxWidth: .infinity)
-        #if os(iOS)
-            .sensoryFeedback(.impact(weight: .light), trigger: ms)
-        #endif
-        .accessibilityElement(children: .combine)
-        .accessibilityIdentifier("done-line")
-    }
-}

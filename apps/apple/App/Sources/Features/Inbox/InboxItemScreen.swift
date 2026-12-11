@@ -57,10 +57,7 @@ struct InboxItemScreen: View {
 
 /// A question's page: the head, the question as the title, then its options as rows and your own words.
 struct QuestionItemPage: View {
-    @Environment(Nav.self) private var nav
     let q: QuestionVm
-
-    private var wide: Bool { Theme.mac || !nav.compact }
 
     var body: some View {
         ScrollView {
@@ -71,9 +68,9 @@ struct QuestionItemPage: View {
                     title: q.items.first?.prompt ?? "")
                 QuestionPanel(q: q, from: "inbox", page: true)
             }
-            .frame(maxWidth: wide ? 520 : .infinity, alignment: .leading)
-            .padding(.horizontal, wide ? 0 : 20)
-            .padding(.top, wide ? 40 : 12)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, 20)
+            .padding(.top, 12)
             .padding(.bottom, 40)
             .frame(maxWidth: .infinity)
         }

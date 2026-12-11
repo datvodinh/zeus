@@ -7,12 +7,13 @@ import SwiftUI
 /// takes you back; new activity while you're away turns it into the New activity capsule.
 struct FeedScroll<Content: View, Top: View>: View {
     let last: String
-    /// A thread starts at the top when it is short (live screen, Plan, transcript) and fades out under the pinned
-    /// live screen; chat sits at the bottom.
-    var top = false
+    /// A thread fades out under its pinned live screen.
     var fade = false
     /// A question off screen: the white capsule above the composer scrolls to it.
     var jump: (id: String, title: String)?
+    /// A row search found: the feed scrolls it to the middle, then calls `revealed`.
+    var reveal: String?
+    var revealed: (String) -> Void = { _ in }
     @ViewBuilder var content: Content
     @ViewBuilder var header: (ScrollViewProxy) -> Top
     @State private var nearBottom = true
@@ -36,7 +37,7 @@ struct FeedScroll<Content: View, Top: View>: View {
             .modifier(TopFade(on: fade, height: Self.fadeHeight))
             .defaultScrollAnchor(.bottom, for: .initialOffset)
             .defaultScrollAnchor(.bottom, for: .sizeChanges)
-            .defaultScrollAnchor(top ? .top : .bottom, for: .alignment)
+            .defaultScrollAnchor(.bottom, for: .alignment)
             .scrollDismissesKeyboard(.interactively)
             .onScrollGeometryChange(for: Bool.self) { g in
                 g.visibleRect.maxY >= g.contentSize.height - 80
@@ -56,6 +57,7 @@ struct FeedScroll<Content: View, Top: View>: View {
                     withAnimation(.easeOut(duration: 0.2)) { fresh = true }
                 }
             }
+            .modifier(RevealScroll(proxy: proxy, id: reveal, done: revealed))
             .overlay(alignment: .top) { header(proxy).padding(.top, 8) }
             .overlay(alignment: .bottom) {
                 if let jump {
@@ -169,9 +171,14 @@ private struct TopFade: ViewModifier {
 }
 
 extension FeedScroll where Top == EmptyView {
-    init(last: String, jump: (id: String, title: String)? = nil, @ViewBuilder content: () -> Content) {
+    init(
+        last: String, jump: (id: String, title: String)? = nil, reveal: String? = nil, revealed: @escaping (String) -> Void = { _ in },
+        @ViewBuilder content: () -> Content
+    ) {
         self.last = last
         self.jump = jump
+        self.reveal = reveal
+        self.revealed = revealed
         self.content = content()
         header = { _ in EmptyView() }
     }

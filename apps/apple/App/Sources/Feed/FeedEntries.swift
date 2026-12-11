@@ -18,10 +18,8 @@ struct FeedEntry: Identifiable {
 /// What an entry needs to know to leave out a row that draws nothing.
 struct FeedSight {
     var inThread = false
-    var compact = false
     var failedThread = false
     var openThought = ""
-    var turnMs: [String: Int64] = [:]
     var tagged: Set<String> = []
     var pulls: [PullVm] = []
 }
@@ -62,10 +60,9 @@ extension FeedEntry {
                 return !(s.inThread && s.pulls.opened(o) != nil)
             case .finished(_, _, _, let failed, _):
                 return !(s.inThread && failed && s.failedThread)
-            case .turnEnd(let id, _, let reason):
+            case .turnEnd(_, _, let reason):
                 switch reason {
-                case "", "completed", "end_turn": return s.inThread && !s.compact && (s.turnMs[id] ?? 0) > 0
-                case "error": return false
+                case "", "completed", "end_turn", "error": return false
                 default: return true
                 }
             default:

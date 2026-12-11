@@ -49,8 +49,8 @@ struct FeedView: View {
                 }
             })
         let sight = FeedSight(
-            inThread: inThread, compact: nav.compact, failedThread: live?.thread?.state == "failed",
-            openThought: marks.openThought, turnMs: marks.turnMs, tagged: tagged, pulls: pulls)
+            inThread: inThread, failedThread: live?.thread?.state == "failed", openThought: marks.openThought, tagged: tagged,
+            pulls: pulls)
         let entries = FeedEntry.list(rows, layout: layout, sight: sight)
         let lastAgent = inThread ? rows.last { if case .item(.agent) = $0 { true } else { false } }?.id : nil
         let found = FindInChat.shared.found(in: stream)
@@ -67,6 +67,7 @@ struct FeedView: View {
                     .modifier(FoundFill(on: e.id == found))
                     if e.id == lastAgent { gitRow }
                 }
+                .modifier(FoundMark(id: e.id))
                 .id(e.anchor)
             }
             if lastAgent == nil { gitRow }
@@ -97,10 +98,10 @@ struct FeedView: View {
         if t.state == "failed" {
             FailureBlock(
                 ts: marks.failedAt ?? t.updatedMs, title: t.reason.isEmpty ? (marks.failure ?? "The run failed") : t.reason,
-                step: live.plan.first(where: PlanCard.isNow)?.text ?? "", header: !nav.compact, retry: live.retry, log: live.log)
+                step: live.plan.first(where: PlanCard.isNow)?.text ?? "", header: false, retry: live.retry, log: live.log)
         } else if t.state == "needs_you" {
-            // The iPhone's thread page says it in its capsule and status line.
-            if !nav.compact { WaitingBubble() }
+            // The thread page says it in its capsule and status line.
+            EmptyView()
         } else if t.inTurn, !marks.streaming, !rows.contains(where: Marks.isRunningTools) {
             ActivityLine(since: marks.lastTs ?? t.updatedMs, sendingTo: marks.sendingTo, waitingOn: live.machine)
                 .id("activity")

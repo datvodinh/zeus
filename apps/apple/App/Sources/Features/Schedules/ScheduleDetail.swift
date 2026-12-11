@@ -43,7 +43,7 @@ struct ScheduleDetail: View {
         let history = runs.isEmpty ? s.recent : runs
         Page(spacing: 22) {
             VStack(alignment: .leading, spacing: 4) {
-                if Theme.mac || !nav.compact {
+                if Theme.mac {
                     Text(s.name).font(Theme.F.title2)
                 }
                 StatusWords(mark, Theme.timed(words, 14))

@@ -55,7 +55,7 @@ func loadRuns(_ client: Client, _ id: String) async -> [ScheduleRun] {
     return runs.sorted { $0.forMs > $1.forMs }
 }
 
-/// A project's schedules: on/off, next run and last result; a list beside the detail on wide screens.
+/// A project's schedules: on/off, next run and last result. A row pushes its detail.
 struct SchedulesScreen: View {
     @Environment(AppModel.self) private var model
     @Environment(Client.self) private var client
@@ -64,33 +64,21 @@ struct SchedulesScreen: View {
     @State private var list: [Schedule] = []
     @State private var query = ""
     @State private var add = false
-    @State private var selection: String?
 
     var body: some View {
         let rev = client.rev(Streams.schedules(project))
         let items = list.filter { query.isEmpty || $0.name.localizedCaseInsensitiveContains(query) }
-        let wide = !nav.compact
-        HStack(spacing: 0) {
-            List(selection: wide ? $selection : .constant(nil)) {
-                Sec {
-                    ForEach(items, id: \.id) { s in
-                        row(s).tag(s.id)
-                    }
-                }
-            }
-            .boardForm()
-            .accessibilityIdentifier("schedule-list")
-            .frame(maxWidth: wide ? 340 : .infinity)
-            if wide {
-                if let s = items.first(where: { $0.id == selection }) ?? items.first {
-                    ScheduleDetail(s: s, project: project) { await reload() }
-                        .frame(maxWidth: .infinity)
-                } else {
-                    EmptyState(title: "No schedules").frame(maxWidth: .infinity)
+        List {
+            Sec {
+                ForEach(items, id: \.id) { s in
+                    row(s).tag(s.id)
                 }
             }
         }
-        .overlay { if items.isEmpty, !wide { EmptyState(title: "No schedules") } }
+        .boardForm()
+        .accessibilityIdentifier("schedule-list")
+        .frame(maxWidth: .infinity)
+        .overlay { if items.isEmpty { EmptyState(title: "No schedules") } }
         .background(Theme.bg.ignoresSafeArea())
         .navigationTitle("Schedules")
         .inlineTitle()
@@ -110,7 +98,7 @@ struct SchedulesScreen: View {
                 add = false
                 Task {
                     await reload()
-                    if wide { selection = s.id } else { nav.open(.schedule(project, s.id)) }
+                    nav.open(.schedule(project, s.id))
                 }
             }
         }
@@ -127,7 +115,7 @@ struct SchedulesScreen: View {
             }
             .padding(.vertical, Theme.mac ? 4 : 6)
             .contentShape(Rectangle())
-            .onTapGesture { if nav.compact { nav.open(.schedule(project, s.id)) } else { selection = s.id } }
+            .onTapGesture { nav.open(.schedule(project, s.id)) }
             Spacer()
             if s.state != "pending_approval" {
                 Toggle(

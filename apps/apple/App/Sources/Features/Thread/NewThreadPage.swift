@@ -68,41 +68,19 @@ struct NewThreadPage: View {
 }
 
 struct ThreadSkeleton: View {
-    @Environment(Nav.self) private var nav
-
     var body: some View {
         SkeletonScreen {
-            VStack(alignment: .leading, spacing: nav.compact ? 10 : 18) {
-                if nav.compact {
-                    SkeletonBlock(radius: 22).frame(maxWidth: .infinity).frame(height: 72)
-                    VStack(alignment: .leading, spacing: 0) {
-                        ForEach([190, 150, 210, 170], id: \.self) { w in
-                            HStack(spacing: 8) {
-                                SkeletonBar(width: 40).frame(width: 52, alignment: .leading)
-                                SkeletonBlock(radius: 9).frame(width: 18, height: 18).frame(width: 22)
-                                SkeletonBar(width: CGFloat(w))
-                            }
-                            .padding(.horizontal, 10)
-                            .frame(height: 44)
+            VStack(alignment: .leading, spacing: 10) {
+                SkeletonBlock(radius: 22).frame(maxWidth: .infinity).frame(height: 72)
+                VStack(alignment: .leading, spacing: 0) {
+                    ForEach([190, 150, 210, 170], id: \.self) { w in
+                        HStack(spacing: 8) {
+                            SkeletonBar(width: 40).frame(width: 52, alignment: .leading)
+                            SkeletonBlock(radius: 9).frame(width: 18, height: 18).frame(width: 22)
+                            SkeletonBar(width: CGFloat(w))
                         }
-                    }
-                } else {
-                    GhostWindow().frame(maxWidth: .infinity).aspectRatio(16 / 10, contentMode: .fit)
-                    VStack(alignment: .leading, spacing: 12) {
-                        ForEach([170, 210, 140], id: \.self) { w in
-                            HStack(spacing: 10) {
-                                SkeletonBlock(radius: 9).frame(width: 18, height: 18)
-                                SkeletonBar(width: CGFloat(w))
-                            }
-                        }
-                    }
-                    .padding(16)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .background(RoundedRectangle(cornerRadius: Theme.R.card, style: .continuous).fill(Theme.bg2))
-                    VStack(alignment: .leading, spacing: 8) {
-                        SkeletonBar(width: 280)
-                        SkeletonBar(width: 250)
-                        SkeletonBar(width: 120)
+                        .padding(.horizontal, 10)
+                        .frame(height: 44)
                     }
                 }
                 Spacer(minLength: 0)

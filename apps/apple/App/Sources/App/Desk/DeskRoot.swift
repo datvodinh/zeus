@@ -164,13 +164,13 @@ private struct DeskPanePage: View {
     }
 }
 
-/// The Mac's window around the desk: no title and no toolbar band (one gray from top to bottom), Escape closes the
-/// pane, the account opens the Settings window and picture in picture a window of its own. The iPad keeps the system's
-/// bars and opens the account and picture in picture over the app (`RootSheets`).
+/// The Mac's window around the desk: no title and no toolbar band (one gray from top to bottom), the account opens the
+/// Settings window and picture in picture a window of its own. The iPad keeps the system's bars and opens the account
+/// and picture in picture over the app (`RootSheets`). On both, Escape closes the palette, the live frame, then the pane.
 private struct MacWindow: ViewModifier {
     let pane: Bool
+    @Environment(Nav.self) private var nav
     #if os(macOS)
-        @Environment(Nav.self) private var nav
         @Environment(\.openSettings) private var openSettings
         @Environment(\.openWindow) private var openWindow
     #endif
@@ -191,9 +191,24 @@ private struct MacWindow: ViewModifier {
                     nav.pip = nil
                     openWindow(id: MacScenes.pip, value: id)
                 }
-                .onExitCommand { if pane, !nav.searching { nav.closePane() } }
+                .onExitCommand { nav.escape(paneShown: pane) }
+                .task {
+                    // The picture run may not open menus or send keys, so it asks for the Settings window at launch.
+                    #if DEBUG
+                        if ProcessInfo.processInfo.environment["E2E_SETTINGS"] == "1" { openSettings() }
+                    #endif
+                }
         #else
-            content
+            // The iPad has no exit command: Escape is a key command, off while it would close nothing so that the
+            // key still reaches whatever has the focus.
+            content.background {
+                Button("Close") { nav.escape(paneShown: pane) }
+                    .keyboardShortcut(.escape, modifiers: [])
+                    .disabled(nav.escapes(paneShown: pane) == .nothing)
+                    .frame(width: 0, height: 0)
+                    .opacity(0)
+                    .accessibilityHidden(true)
+            }
         #endif
     }
 }

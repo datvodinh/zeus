@@ -11,14 +11,13 @@ struct ChatScreen: View {
     @Environment(Nav.self) private var nav
     let project: String
     @State private var seen: Set<String> = []
+    @State private var marked: FoundRow?
 
     var body: some View {
-        @Bindable var nav = nav
         let chat = client.chat(project)
         let p = model.project(project)
         let name = p?.name ?? ""
         let working = chat.threads.filter { $0.state == "working" }
-        let needs = chat.threads.filter { ["needs_you", "paused", "failed"].contains($0.state) }
         let open = chat.items.compactMap { if case .question(_, _, let q) = $0, q.state == "open" { q } else { nil } }
         let jump = open.first { !seen.contains($0.id) }
         let outbox = client.outbox.pending(project)
@@ -34,6 +33,7 @@ struct ChatScreen: View {
         let movingTo = p?.coordinatorState == "moving" ? host?.name ?? "" : ""
         // Lost with its removed computer (D5): read only, with the reason and Archive in place of the composer.
         let lost = !(p?.lostWith ?? "").isEmpty
+        let found = nav.found?.step(chat: project, loaded: chat.loaded, ids: chat.items.map(\.itemId))
         VStack(spacing: 0) {
             Loading(ready: chat.loaded || !outbox.isEmpty, failed: client.loadFailure("this chat", loaded: chat.loaded, model: model)) {
                 let empty = chat.items.isEmpty && outbox.isEmpty
@@ -48,7 +48,12 @@ struct ChatScreen: View {
                     } else if !empty {
                         FeedScroll(
                             last: "\(chat.items.count):\(chat.items.last?.hashValue ?? 0):\(chat.working):\(outbox.map { "\($0.id)\($0.state)" })",
-                            jump: jump.map { q in (id: "q:\(q.id)", title: q.from == "coordinator" || q.threadTitle.isEmpty ? "A question" : "\(q.threadTitle) asks") }
+                            jump: jump.map { q in (id: "q:\(q.id)", title: q.from == "coordinator" || q.threadTitle.isEmpty ? "A question" : "\(q.threadTitle) asks") },
+                            reveal: { if case .show(let id)? = found { id } else { nil } }(),
+                            revealed: {
+                                marked = FoundRow(id: $0)
+                                nav.found = nil
+                            }
                         ) {
                             FeedView(
                                 items: chat.items, stream: Streams.chat(project), project: project, working: chat.working, workingSince: chat.workingSinceMs, pulls: chat.pulls)
@@ -63,6 +68,7 @@ struct ChatScreen: View {
                         } header: { proxy in
                             FindBar(stream: Streams.chat(project), items: chat.items, proxy: proxy)
                         }
+                        .environment(\.foundRow, marked)
                         .environment(
                             \.questionSeen,
                             { id, on in
@@ -77,28 +83,26 @@ struct ChatScreen: View {
                 ChatSkeleton()
             }
             .safeAreaBar(edge: .top, spacing: 0) {
-                if nav.compact {
-                    ChatStatusLine(
-                        working: working.count, needs: max(open.count, chat.threads.filter { $0.state == "needs_you" }.count),
-                        away: away ? host?.name ?? "" : "", standby: onStandby, restoring: restoring, moving: movingTo, lost: lost
-                    )
-                    .background {
-                        VStack(spacing: 0) {
-                            Theme.bg
-                            LinearGradient(colors: [Theme.bg, Theme.bg.opacity(0)], startPoint: .top, endPoint: .bottom)
-                                .frame(height: 16)
-                        }
-                        .padding(.bottom, -16)
-                        .ignoresSafeArea(edges: .top)
-                        .allowsHitTesting(false)
+                ChatStatusLine(
+                    working: working.count, needs: max(open.count, chat.threads.filter { $0.state == "needs_you" }.count),
+                    away: away ? host?.name ?? "" : "", standby: onStandby, restoring: restoring, moving: movingTo, lost: lost
+                )
+                .background {
+                    VStack(spacing: 0) {
+                        Theme.bg
+                        LinearGradient(colors: [Theme.bg, Theme.bg.opacity(0)], startPoint: .top, endPoint: .bottom)
+                            .frame(height: 16)
                     }
+                    .padding(.bottom, -16)
+                    .ignoresSafeArea(edges: .top)
+                    .allowsHitTesting(false)
                 }
             }
             .safeAreaBar(edge: .bottom) {
                 if lost, let p {
                     LostSheet(project: p)
                 } else {
-                    Composer(project: nav.compact ? project : nil, stream: Streams.chat(project), modelPick: hostPick) { text, reply in
+                    Composer(project: project, stream: Streams.chat(project), modelPick: hostPick) { text, reply in
                         client.outbox.send(project: project, text: text, replyTo: reply)
                         model.haptic(.send)
                         return true
@@ -108,40 +112,17 @@ struct ChatScreen: View {
         }
         .holdHost(project: project)
         .fileDrop(project: project, on: !lost)
-        .connectionCapsule(!nav.compact)
         .fileHost()
         .onChange(of: chat.working) { was, now in if was, !now { model.haptic(.turnDone) } }
+        .onChange(of: found == .drop, initial: true) { _, drop in if drop { nav.found = nil } }
         .onChange(of: chat.items.count) { _, _ in model.markRead(project) }
         .background(Theme.bg.ignoresSafeArea())
         .navigationTitle(name)
         .inlineTitle()
         .toolbar {
-            if nav.compact {
-                ChatBar(
-                    nav: nav, project: project, vm: p, dot: !open.isEmpty || chat.threads.contains { $0.state == "needs_you" },
-                    desk: nav.desk, pane: nav.pane, top: nav.projectsPath.last)
-            }
-        }
-        .inspector(isPresented: Binding(get: { !nav.compact && nav.inspector }, set: { nav.inspector = $0 })) {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 10) {
-                    if !working.isEmpty {
-                        Text("Working").font(Theme.F.header).foregroundStyle(Theme.text2).padding(.leading, 2)
-                        grid(working)
-                    }
-                    if !needs.isEmpty {
-                        Text("Needs you").font(Theme.F.header).foregroundStyle(Theme.text2).padding(.leading, 2).padding(.top, 10)
-                        grid(needs)
-                    }
-                }
-                .padding(.horizontal, 16)
-                .padding(.vertical, 14)
-            }
-            .scrollContentBackground(.hidden)
-            .background(Theme.macInspector.ignoresSafeArea())
-            .navBackground(Theme.macInspector)
-            .inspectorColumnWidth(min: 280, ideal: 320, max: 420)
-            .region("chat-inspector")
+            ChatBar(
+                nav: nav, project: project, vm: p, dot: !open.isEmpty || chat.threads.contains { $0.state == "needs_you" },
+                desk: nav.desk, pane: nav.pane, top: nav.projectsPath.last)
         }
         .task(id: project) {
             nav.lastProject = project
@@ -167,12 +148,6 @@ struct ChatScreen: View {
             var next = s
             next.coordinatorHosts = [host] + s.coordinatorHosts.filter { $0.harness != harness }
             Task { await model.saveSettings(next) }
-        }
-    }
-
-    private func grid(_ ts: [ThreadVm]) -> some View {
-        LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible())], spacing: 10) {
-            ForEach(ts) { ThreadCard(thread: $0) }
         }
     }
 }

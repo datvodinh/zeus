@@ -3,17 +3,6 @@ import CoreFFI
 import DesignSystem
 import SwiftUI
 
-/// Mac and iPad: Details as the inspector column. iPhone shows them as a sheet over the thread page.
-struct WideInspector<Inspector: View>: ViewModifier {
-    let on: Bool
-    let shown: Binding<Bool>
-    @ViewBuilder let inspector: () -> Inspector
-
-    func body(content: Content) -> some View {
-        if on { content.inspector(isPresented: shown, content: inspector) } else { content }
-    }
-}
-
 extension View {
     /// A full-screen cover on iPhone; on the Mac the thread's screen opens in its own window.
     @ViewBuilder

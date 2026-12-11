@@ -25,11 +25,7 @@ struct FeedRowView: View {
             if inThread {
                 let thread = String(stream.dropFirst("thread:".count))
                 let steps = steps(of: tools, thread: thread)
-                if nav.compact || !steps.isEmpty {
-                    StepRows(tools: tools, thread: thread, steps: steps)
-                } else {
-                    ToolGroup(tools: tools)
-                }
+                StepRows(tools: tools, thread: thread, steps: steps)
             }
         case .item(let it):
             item(it)
@@ -175,10 +171,9 @@ struct FeedRowView: View {
             OutputChips(outputs: [o], project: project, inThread: inThread)
         case .relay(let id, _, let thread, let title, let text):
             RelayRow(id: id, sent: true, thread: thread, title: title, text: text, project: project)
-        case .turnEnd(let id, let ts, let reason):
+        case .turnEnd(_, let ts, let reason):
             switch reason {
-            case "", "completed", "end_turn":
-                if inThread, !nav.compact, let ms = marks.turnMs[id], ms > 0 { DoneLine(ms: ms) }
+            case "", "completed", "end_turn": EmptyView()
             case "interrupted": QuietLine(text: "Stopped · \(Fmt.clock(ts))")
             case "error": EmptyView()
             case "limited": QuietLine(text: "Usage limit reached · \(Fmt.clock(ts))")

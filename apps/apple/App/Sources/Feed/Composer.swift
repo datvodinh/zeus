@@ -45,7 +45,7 @@ struct Composer: View {
         let ph = modelPick == nil ? placeholder : "Message"
         // The Mac's and the iPad's bars have room for the capsule beside your words. The iPhone's bar is one row at
         // rest and two while you write: the words on top, then +, the capsule, the mic and Send.
-        let roomy = !nav.compact || nav.desk
+        let roomy = nav.desk
         let tall = !roomy && (focused || typed || dictation.on)
         let capsule = nav.answering == nil && editing == nil ? modelPick : nil
         VStack(alignment: .leading, spacing: 6) {

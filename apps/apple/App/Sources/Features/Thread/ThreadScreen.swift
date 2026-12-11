@@ -12,9 +12,7 @@ struct ThreadScreen: View {
     @Environment(Nav.self) private var nav
     @Environment(\.dismiss) private var dismiss
     let id: String
-    @State private var newThread = false
     @State private var planOpen = false
-    @State private var frameOpen = false
     @State private var look: StepRowVm?
     @Namespace private var glass
 
@@ -27,7 +25,7 @@ struct ThreadScreen: View {
             thread: t, plan: tv.plan, machine: machine,
             retry: { Task { await act("retry", undo: false) } }, log: { nav.inspector = true })
         VStack(spacing: 0) {
-            if nav.compact, let t {
+            if let t {
                 VStack(spacing: 6) {
                     header(t, tv: tv)
                     ThreadStatus(thread: t, tv: tv, machine: machine)
@@ -35,7 +33,7 @@ struct ThreadScreen: View {
                 }
                 .padding(.horizontal, Theme.S.edge)
                 .zIndex(1)
-            } else if nav.compact {
+            } else {
                 HStack {
                     BackCircle { nav.desk ? nav.back() : dismiss() }
                     Spacer()
@@ -47,7 +45,7 @@ struct ThreadScreen: View {
                         StepLookCard(thread: id, step: look) { self.look = nil }
                             .padding(.horizontal, Theme.S.edge)
                             .padding(.top, 8)
-                    } else if nav.compact, tv.loaded, t != nil {
+                    } else if tv.loaded, t != nil {
                         ScreenStrip(tv: tv) { openFrame() }
                             .padding(.horizontal, Theme.S.edge)
                             .padding(.top, 8)
@@ -55,7 +53,7 @@ struct ThreadScreen: View {
                     Loading(ready: tv.loaded, failed: client.loadFailure("this thread", loaded: tv.loaded, model: model)) {
                         FeedScroll(
                             last: "\(tv.items.count):\(tv.items.last?.hashValue ?? 0):\(t?.state ?? ""):\(t?.active ?? false)",
-                            top: !nav.compact, fade: nav.compact
+                            fade: true
                         ) {
                             FeedView(items: tv.items, stream: Streams.thread(id), project: project, inThread: true, live: live, pulls: tv.pulls)
                                 .environment(\.lookBack, { look = $0 })
@@ -63,13 +61,13 @@ struct ThreadScreen: View {
                         } header: { proxy in
                             FindBar(stream: Streams.thread(id), items: tv.items, proxy: proxy)
                         }
-                        .modifier(BottomFade(on: nav.compact))
+                        .modifier(BottomFade(on: true))
                         .region("thread-feed")
                     } skeleton: {
                         ThreadSkeleton()
                     }
                 }
-                if frameOpen, nav.compact {
+                if frameOpen {
                     Color.clear
                         .contentShape(Rectangle())
                         .onTapGesture { closeFrame() }
@@ -79,7 +77,7 @@ struct ThreadScreen: View {
                         tv: tv, close: closeFrame,
                         pip: {
                             nav.pip = id
-                            frameOpen = false
+                            nav.frame = nil
                             #if os(iOS)
                                 // The iPad's desk has no second window: the thread leaves the pane, its screen floats.
                                 if nav.desk { nav.back() } else { dismiss() }
@@ -99,13 +97,13 @@ struct ThreadScreen: View {
             }
             .safeAreaBar(edge: .bottom) {
                 VStack(spacing: 0) {
-                    if nav.compact { ConnectionCapsule().padding(.bottom, nav.desk ? 0 : 8) }
+                    ConnectionCapsule().padding(.bottom, nav.desk ? 0 : 8)
                     if let t, t.state == "needs_you", !t.signIn.isEmpty {
                         OpenSignIn(thread: t).padding(.top, 6)
                     }
                     Composer(
-                        placeholder: nav.compact ? "Message thread" : "Message",
-                        project: nav.compact && !project.isEmpty ? project : nil, stream: Streams.thread(id),
+                        placeholder: "Message thread",
+                        project: project.isEmpty ? nil : project, stream: Streams.thread(id),
                         active: t?.inTurn ?? false,
                         stop: {
                             model.haptic(.stop)
@@ -136,60 +134,18 @@ struct ThreadScreen: View {
         .navigationTitle(t?.title ?? "")
         .inlineTitle()
         #if os(iOS)
-            .toolbar(nav.compact ? .hidden : .automatic, for: .navigationBar)
+            .toolbar(.hidden, for: .navigationBar)
         #endif
-        .connectionCapsule(!nav.compact)
-        .toolbar {
-            ToolbarItemGroup(placement: .primaryAction) {
-                if !nav.compact {
-                    Button {
-                        nav.inspector.toggle()
-                    } label: {
-                        Image(systemName: "info.circle")
-                    }
-                    .accessibilityLabel("Details")
-                    .accessibilityIdentifier("toggle-details")
-                }
-                if let t, !nav.compact {
-                    Menu {
-                        Button("New Thread", systemImage: "plus") { newThread = true }
-                            .accessibilityIdentifier("new-thread")
-                        if t.state == "done" {
-                            Button("Reopen") { Task { await act("reopen") } }.accessibilityIdentifier("reopen")
-                        } else {
-                            Button("Resolve") { Task { await act("resolve") } }.accessibilityIdentifier("resolve")
-                        }
-                        #if os(iOS)
-                            Button(Follows.shared.ids.contains(id) ? "Stop Following" : "Follow on Lock Screen") {
-                                Follows.shared.toggle(id)
-                            }
-                            .accessibilityIdentifier("follow")
-                        #endif
-                    } label: {
-                        Image(systemName: "ellipsis")
-                    }
-                    .accessibilityLabel("More")
-                    .accessibilityIdentifier("thread-more")
-                }
-            }
-        }
-        .modifier(
-            WideInspector(on: !nav.compact, shown: Binding(get: { nav.inspector }, set: { nav.inspector = $0 })) {
-                ThreadInspector(tv: tv, id: id)
-                    .navBackground(Theme.macInspector)
-                    .inspectorColumnWidth(min: 300, ideal: 320, max: 420)
-            }
-        )
-        .sheet(isPresented: $newThread) { NewThreadSheet(from: id) }
-        .sheet(isPresented: Binding(get: { nav.compact && nav.inspector && nav.top(.thread(id)) }, set: { if !$0 { nav.inspector = false } })) {
+        .sheet(isPresented: Binding(get: { nav.inspector && nav.top(.thread(id)) }, set: { if !$0 { nav.inspector = false } })) {
             ThreadInspector(tv: client.thread(id), id: id)
                 .navBackground(Theme.bg2)
                 .presentationDetents([.medium, .large])
         }
         .onDisappear {
-            guard nav.compact, !nav.desk, frameOpen, !nav.current.contains(.thread(id)) else { return }
-            frameOpen = false
-            if client.thread(id).thread?.state == "working" { nav.pip = id }
+            // Left with its frame open: the frame closes, and on the iPhone a working screen floats on.
+            guard nav.frame == id, !nav.current.contains(.thread(id)) else { return }
+            nav.frame = nil
+            if !nav.desk, client.thread(id).thread?.state == "working" { nav.pip = id }
         }
         .task(id: id) { await StepPaging.shared.page(client, id, first: true) }
         .onChange(of: tv.plan.isEmpty) { _, empty in if empty { planOpen = false } }
@@ -296,13 +252,15 @@ struct ThreadScreen: View {
         withAnimation(.spring(duration: 0.3)) { planOpen = false }
     }
 
+    private var frameOpen: Bool { nav.frame == id }
+
     private func openFrame() {
-        withAnimation(.spring(duration: 0.3)) { frameOpen = true }
+        withAnimation(.spring(duration: 0.3)) { nav.frame = id }
     }
 
     private func closeFrame() {
         guard frameOpen else { return }
-        withAnimation(.easeOut(duration: 0.25)) { frameOpen = false }
+        withAnimation(.easeOut(duration: 0.25)) { nav.frame = nil }
     }
 
     private func act(_ action: String, undo: Bool = true) async {

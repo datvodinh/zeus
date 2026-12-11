@@ -7,6 +7,8 @@ enum DeskPaletteHits {
     enum Opens {
         case project(String)
         case thread(project: String, id: String)
+        /// A message opens its project's chat at the message.
+        case message(project: String, id: String)
         case file(FileOpen)
     }
 
@@ -50,7 +52,9 @@ enum DeskPaletteHits {
         }
         .sorted { $0.3 > $1.3 }
         .prefix(6)
-        .map { Hit(id: "m:\($0.0)", kind: "message", title: $0.2, sub: line([name($0.1), Fmt.day($0.3)]), opens: .project($0.1)) }
+        .map {
+            Hit(id: "m:\($0.0)", kind: "message", title: $0.2, sub: line([name($0.1), Fmt.day($0.3)]), opens: .message(project: $0.1, id: $0.0))
+        }
         let named = files.names.prefix(6).map { e in
             Hit(
                 id: "f:\(e.project):\(e.path)", kind: "file", title: e.name,

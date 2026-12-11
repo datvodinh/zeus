@@ -19,113 +19,53 @@ let harnessList = ["claude-code", "codex", "opencode", "computer-use", "gemini-c
     h.noLogin ? "No worker is signed in to \(Fmt.harness(h.harness))" : Fmt.model(h.model)
 }
 
-/// The coordinator's hosts and every agent. iPhone: one page; wide: a list beside the detail.
+/// The coordinator's hosts and every agent, one page; a row pushes its detail.
 struct AgentsScreen: View {
     @Environment(AppModel.self) private var model
     @Environment(Client.self) private var client
     @Environment(Nav.self) private var nav
     @State private var agents: [Agent] = []
     @State private var loaded = false
-    @State private var add = false
-    @State private var selection: String? = "coordinator"
 
     var body: some View {
         Loading(ready: loaded, failed: client.loadFailure("agents", loaded: loaded, model: model)) {
-            if nav.compact {
-                ScrollView {
-                    VStack(alignment: .leading, spacing: Theme.S.section) {
-                        HarnessRows()
-                        Group2(head: "Coordinator") {
-                            let hosts = model.settings?.coordinatorHosts ?? []
-                            Button {
-                                nav.open(.agent("coordinator"))
-                            } label: {
-                                HStack(spacing: 14) {
-                                    VStack(alignment: .leading, spacing: 1) {
-                                        Text(hosts.isEmpty ? "Not set up" : hosts.map { Fmt.harness($0.harness) }.joined(separator: ", then "))
-                                            .font(Theme.F.body).foregroundStyle(Theme.text).lineLimit(1)
-                                    }
-                                    .padding(.vertical, 10)
-                                    Spacer(minLength: 8)
-                                    Image(systemName: "chevron.right").font(.scaled(size: 14, weight: .semibold)).foregroundStyle(Theme.text3)
+            ScrollView {
+                VStack(alignment: .leading, spacing: Theme.S.section) {
+                    HarnessRows()
+                    Group2(head: "Coordinator") {
+                        let hosts = model.settings?.coordinatorHosts ?? []
+                        Button {
+                            nav.open(.agent("coordinator"))
+                        } label: {
+                            HStack(spacing: 14) {
+                                VStack(alignment: .leading, spacing: 1) {
+                                    Text(hosts.isEmpty ? "Not set up" : hosts.map { Fmt.harness($0.harness) }.joined(separator: ", then "))
+                                        .font(Theme.F.body).foregroundStyle(Theme.text).lineLimit(1)
                                 }
-                                .padding(.horizontal, Theme.S.cell)
-                                .frame(maxWidth: .infinity, minHeight: Theme.S.cellHeight, alignment: .leading)
-                                .contentShape(Rectangle())
+                                .padding(.vertical, 10)
+                                Spacer(minLength: 8)
+                                Image(systemName: "chevron.right").font(.scaled(size: 14, weight: .semibold)).foregroundStyle(Theme.text3)
                             }
-                            .buttonStyle(.plain)
-                            .accessibilityIdentifier("coordinator-row")
+                            .padding(.horizontal, Theme.S.cell)
+                            .frame(maxWidth: .infinity, minHeight: Theme.S.cellHeight, alignment: .leading)
+                            .contentShape(Rectangle())
                         }
+                        .buttonStyle(.plain)
+                        .accessibilityIdentifier("coordinator-row")
                     }
-                    .padding(.top, 4)
-                    .padding(.horizontal, Theme.S.edge)
-                    .padding(.bottom, 120)
                 }
-                .screen()
-                .refreshable { agents = await loadAgents(client) }
-            } else {
-                HStack(spacing: 0) {
-                    List(selection: $selection) {
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text("Coordinator").font(Theme.F.headline)
-                            if let h = model.settings?.coordinatorHosts.first {
-                                Text("\(Fmt.harness(h.harness)) · \(Fmt.model(h.model))").font(Theme.F.footnote).foregroundStyle(Theme.text2)
-                            }
-                        }
-                        .tag("coordinator")
-                        Sec("Agents") {
-                            ForEach(agents, id: \.id) { a in
-                                VStack(alignment: .leading, spacing: 2) {
-                                    Text(Fmt.harness(a.harness)).font(Theme.F.headline)
-                                    Text(Fmt.model(a.model)).font(Theme.F.footnote).foregroundStyle(Theme.text2)
-                                }
-                                .tag(a.id)
-                                .accessibilityIdentifier("agent-row")
-                            }
-                        }
-                    }
-                    .scrollContentBackground(.hidden)
-                    .background(Theme.bg)
-                    .region("agent-list")
-                    .frame(width: 280)
-                    Group {
-                        if let a = agents.first(where: { $0.id == selection }) {
-                            AgentDetail(a: a) { agents = await loadAgents(client) }
-                        } else {
-                            Form { CoordinatorSections(agents: agents) }.boardForm()
-                        }
-                    }
-                    .frame(maxWidth: .infinity)
-                }
+                .padding(.top, 4)
+                .padding(.horizontal, Theme.S.edge)
+                .padding(.bottom, 120)
             }
+            .screen()
+            .refreshable { agents = await loadAgents(client) }
         } skeleton: {
             CellsSkeleton(groups: [2, 3])
         }
         .navigationTitle("Agents")
         .inlineTitle()
         .connectionCapsule()
-        .toolbar {
-            if !nav.compact {
-                ToolbarItem(placement: .primaryAction) {
-                    Button {
-                        add = true
-                    } label: {
-                        Label("Add Agent", systemImage: "plus")
-                    }
-                    .accessibilityIdentifier("add-agent")
-                }
-            }
-        }
-        .sheet(isPresented: $add) {
-            AddAgentSheet { a in
-                add = false
-                model.show("\(Fmt.harness(a.harness)) added")
-                Task {
-                    agents = await loadAgents(client)
-                    if nav.compact { nav.open(.agent(a.id)) } else { selection = a.id }
-                }
-            }
-        }
         .task {
             agents = await loadAgents(client)
             loaded = true
@@ -135,14 +75,13 @@ struct AgentsScreen: View {
 
 struct AgentDetailScreen: View {
     @Environment(Client.self) private var client
-    @Environment(Nav.self) private var nav
     let id: String
     @State private var agents: [Agent]?
 
     var body: some View {
         Group {
             if id == "coordinator" {
-                Form { CoordinatorSections(agents: agents ?? [], meters: !nav.compact) }.boardForm().navigationTitle("Coordinator")
+                Form { CoordinatorSections(agents: agents ?? [], meters: false) }.boardForm().navigationTitle("Coordinator")
             } else if let a = agents?.first(where: { $0.id == id }) {
                 AgentDetail(a: a) { agents = await loadAgents(client) }.navigationTitle(Fmt.harness(a.harness))
             } else if agents != nil {

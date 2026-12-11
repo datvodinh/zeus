@@ -43,6 +43,10 @@ final class Nav {
     var newThreadFrom: String?
     /// The thread whose screen floats over the app in picture in picture.
     var pip: String?
+    /// The thread whose live frame is open over its feed. Here, not in the thread page, so Escape reaches it.
+    var frame: String?
+    /// A message search found, which its chat scrolls to and marks.
+    var found: FoundMessage?
     /// iPhone: the thread an Overview row opened, so its page zooms out of that row.
     var zoomThread: String?
     var newSchedule = false
@@ -57,9 +61,6 @@ final class Nav {
     /// `projectsPath` the pane beside the chat with the Overview at its root, `pane` whether it is open. `lay` moves
     /// between the two layouts.
     private(set) var desk = Nav.onMac
-    /// Both layouts move the stacks, so this is always true; screens still branch on it, and their wide branches are
-    /// left unreached until those screens are next changed.
-    let compact = true
     var pane = false
     var lastProject: String?
     /// The Archived list, as a sheet over the app.
@@ -108,6 +109,7 @@ final class Nav {
             tab = .projects
             if lastProject != p { projectsPath = [] }
             lastProject = p
+            if let found, !found.kept(opening: p) { self.found = nil }
         case .settings: account = true
         case .machines: stacks.select(.machines)
         case .agents, .credentials, .machine, .agent, .harness, .credential: stacks.select(.machines, [r])
@@ -226,6 +228,29 @@ final class Nav {
     func closePane() {
         pane = false
         projectsPath = []
+        frame = nil
+    }
+
+    /// What the desk's Escape closes next: the palette, then the live frame, then the pane.
+    func escapes(paneShown: Bool) -> EscapeStep {
+        EscapeStep.next(searching: searching, frame: frame, pane: paneShown, pages: projectsPath)
+    }
+
+    func escape(paneShown: Bool) {
+        switch escapes(paneShown: paneShown) {
+        case .palette:
+            searching = false
+            query = ""
+        case .frame: frame = nil
+        case .pane: closePane()
+        case .nothing: break
+        }
+    }
+
+    /// A message from search: its project's chat, which scrolls to it.
+    func reveal(_ project: String, message: String) {
+        select(.chat(project))
+        found = FoundMessage(project: project, message: message)
     }
 
     /// A project was deleted: every page of it closes to Projects. `gone` says a thread's page is of it (the core let
