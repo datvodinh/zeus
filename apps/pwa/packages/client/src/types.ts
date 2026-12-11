@@ -343,6 +343,36 @@ export interface ThreadView {
   loaded: boolean;
 }
 
+/** One row of a thread's steps list (contract 15), numbered across the thread's runs. */
+export interface StepRowVm {
+  index: number;
+  /** computer | tool */
+  kind: string;
+  label: string;
+  why: string;
+  /** done | failed */
+  status: string;
+  atMs: number;
+  /** A computer step that kept the screen after its action (`/v1/threads/{id}/steps/{index}`). */
+  hasPicture: boolean;
+  /** The tool call it came with, when the thread's stream holds both. */
+  call: string;
+}
+
+/** A thread's steps, oldest first, each index once. */
+export interface StepsView {
+  thread: string;
+  rows: StepRowVm[];
+  /** What the next `thread.steps` asks for. */
+  after: number;
+  /** There may be more to page. */
+  more: boolean;
+  loaded: boolean;
+}
+
+/** How many steps one `thread.steps` asks for (client-core's `STEPS_PAGE`). */
+export const STEPS_PAGE = 200;
+
 export interface LoginVm {
   id: string;
   harness: string;

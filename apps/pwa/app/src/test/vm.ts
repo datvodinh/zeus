@@ -9,6 +9,8 @@ import type {
   MachineVm,
   PullVm,
   QuestionVm,
+  StepRowVm,
+  StepsView,
   ThreadView,
   ThreadVm,
   UsageVm,
@@ -232,6 +234,24 @@ export function threadView(over: Partial<ThreadView> = {}): ThreadView {
     loaded: true,
     ...over,
   };
+}
+
+export function stepRow(over: Partial<StepRowVm> = {}): StepRowVm {
+  return {
+    index: 1,
+    kind: "computer",
+    label: "Click (300, 230)",
+    why: "",
+    status: "done",
+    atMs: 0,
+    hasPicture: true,
+    call: "",
+    ...over,
+  };
+}
+
+export function stepsView(over: Partial<StepsView> = {}): StepsView {
+  return { thread: "t1", rows: [], after: 0, more: false, loaded: true, ...over };
 }
 
 export function inboxView(over: Partial<InboxView> = {}): InboxView {

@@ -8,11 +8,13 @@ import {
   type PullVm,
   RequestError,
   type ScreenFrame,
+  STEPS_PAGE,
+  type StepsView,
   type ThreadView,
 } from "@app/client";
 import { type Response, ResponseSchema } from "@app/protocol";
 import { create, type MessageInitShape } from "@bufbuild/protobuf";
-import { chatView, fleetView, inboxView, threadView } from "./vm.ts";
+import { chatView, fleetView, inboxView, stepsView, threadView } from "./vm.ts";
 
 /** What a faked request answers with: one case of the Response's result. */
 export type Reply = NonNullable<MessageInitShape<typeof ResponseSchema>["result"]>;
@@ -34,6 +36,7 @@ export class FakeClient {
   chats = new Map<string, ChatView>();
   threads = new Map<string, ThreadView>();
   pulls = new Map<string, PullVm[]>();
+  steps = new Map<string, StepsView>();
   inbox: InboxView = inboxView();
   fleet: FleetView = fleetView();
   closed = false;
@@ -49,6 +52,7 @@ export class FakeClient {
   readonly core = {
     chat: (project: string): ChatView => this.chats.get(project) ?? chatView({ project }),
     thread: (id: string): ThreadView => this.threads.get(id) ?? threadView(),
+    steps: (id: string): StepsView => this.steps.get(id) ?? stepsView({ thread: id }),
     threads: (project: string) => this.core.chat(project).threads,
     pulls: (project: string): PullVm[] => this.pulls.get(project) ?? this.core.chat(project).pulls,
     inbox: (): InboxView => this.inbox,
@@ -85,6 +89,12 @@ export class FakeClient {
     if (r.result.case !== result)
       throw new RequestError("internal", `Expected ${result}, got ${r.result.case}`);
     return r.result.value;
+  }
+
+  /** Sends `thread.steps` for the next page; a test's handler sets what the steps view becomes. */
+  async pageSteps(thread: string): Promise<void> {
+    await this.request("threadSteps", { thread, after: this.core.steps(thread).after, limit: STEPS_PAGE });
+    this.emit(`thread:${thread}`);
   }
 
   watch(streams: string[]): () => void {

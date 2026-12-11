@@ -217,6 +217,39 @@ describe("call", () => {
   });
 });
 
+describe("pageSteps", () => {
+  test("asks for the steps after where the core stands, folds the page and says the thread changed", async () => {
+    const { c, ws } = await opened();
+    core.after = 200;
+    const changed: string[] = [];
+    c.onChange((s) => changed.push(s));
+    const r = outcome(c.pageSteps("t1"));
+    await settle();
+    expect(ws.requests()).toEqual([{ id: "q1", threadSteps: { thread: "t1", after: 200, limit: 200 } }]);
+    ws.reply("q1", {
+      steps: { steps: [{ index: 201, kind: "computer", label: "Click (1, 2)", screenshotBlob: "b" }] },
+    });
+    await settle();
+    expect(r.settled).toBe(true);
+    expect(core.pages).toHaveLength(1);
+    expect(core.pages[0]?.thread).toBe("t1");
+    expect(JSON.parse(core.pages[0]?.page ?? "")).toEqual({
+      steps: [{ index: 201, kind: "computer", label: "Click (1, 2)", screenshotBlob: "b" }],
+    });
+    expect(changed).toEqual(["thread:t1"]);
+  });
+
+  test("a refusal folds nothing", async () => {
+    const { c, ws } = await opened();
+    const r = outcome(c.pageSteps("gone"));
+    await settle();
+    ws.refuse("q1", { code: "not_found", message: "no such thread" });
+    await settle();
+    expect(r.error).toMatchObject({ code: "not_found" });
+    expect(core.pages).toEqual([]);
+  });
+});
+
 describe("frames that are not what the client expects", () => {
   test.each([
     ["text that is not JSON", "not json"],

@@ -6,9 +6,20 @@ interface State {
   ingested: string[];
   loaded: string[];
   loads: number;
+  /** Each `thread.steps` page folded, by thread, and where the next one starts. */
+  pages: { thread: string; page: string }[];
+  after: number;
 }
 
-export const core: State = { ingest: () => null, cursors: [], ingested: [], loaded: [], loads: 0 };
+export const core: State = {
+  ingest: () => null,
+  cursors: [],
+  ingested: [],
+  loaded: [],
+  loads: 0,
+  pages: [],
+  after: 0,
+};
 
 export function resetCore(): void {
   core.ingest = (json) => (JSON.parse(json) as { stream?: string }).stream ?? null;
@@ -16,6 +27,8 @@ export function resetCore(): void {
   core.ingested = [];
   core.loaded = [];
   core.loads = 0;
+  core.pages = [];
+  core.after = 0;
 }
 
 export class Core {
@@ -28,6 +41,12 @@ export class Core {
   }
   cursors(): { stream: string; sinceSeq: string }[] {
     return core.cursors;
+  }
+  steps(thread: string): { thread: string; after: number } {
+    return { thread, after: core.after };
+  }
+  addSteps(thread: string, page: string): void {
+    core.pages.push({ thread, page });
   }
 }
 

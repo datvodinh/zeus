@@ -1,6 +1,6 @@
 // The browser build of client-core (apps/shared/wasm, written to ../wasm by `cargo xtask wasm`).
 import init, { Core as WasmCore } from "../wasm/core.js";
-import type { ChatView, FleetView, InboxView, PullVm, ThreadView, ThreadVm } from "./types.ts";
+import type { ChatView, FleetView, InboxView, PullVm, StepsView, ThreadView, ThreadVm } from "./types.ts";
 
 let ready: Promise<unknown> | null = null;
 
@@ -32,6 +32,14 @@ export class Core {
   }
   thread(id: string): ThreadView {
     return JSON.parse(this.c.thread(id));
+  }
+  /** A thread's steps: what `thread.steps` paged, with the live steps of its stream. */
+  steps(thread: string): StepsView {
+    return JSON.parse(this.c.steps(thread));
+  }
+  /** Folds one `thread.steps` page (the `Steps` result as protojson text). */
+  addSteps(thread: string, page: string): void {
+    this.c.addSteps(thread, page);
   }
   threads(project: string): ThreadVm[] {
     return JSON.parse(this.c.threads(project));

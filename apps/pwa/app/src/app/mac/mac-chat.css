@@ -291,3 +291,63 @@
   max-height: 60%;
   overflow: hidden;
 }
+.steps {
+  flex: none;
+  max-height: 168px;
+  overflow-y: auto;
+  margin: 0 16px 8px;
+  display: flex;
+  flex-direction: column;
+}
+.srow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 32px;
+  padding: 0 8px;
+  border-radius: 8px;
+  text-align: left;
+  font-size: 14px;
+  color: var(--l2);
+}
+.srow .mono {
+  width: 56px;
+  flex: none;
+  font-size: 13px;
+  color: var(--l3);
+}
+.srow b {
+  flex: 1;
+  min-width: 0;
+  font-weight: 400;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.srow[aria-pressed="true"] {
+  background: var(--bg3);
+  color: var(--l1);
+}
+.spic {
+  flex: none;
+  margin: 8px 16px 12px;
+  border-radius: 12px;
+  overflow: hidden;
+  background: var(--bg2);
+}
+.spic img {
+  display: block;
+  width: 100%;
+  max-height: 50vh;
+  object-fit: contain;
+  background: var(--bg3);
+}
+.spic-text {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+}
+.srow.failed .i {
+  color: var(--red);
+}

@@ -67,6 +67,7 @@ export function ToolGroup({ tools }: { tools: Tool[] }) {
         onClick={() => setOpen(!open)}
         style={{ width: "100%", textAlign: "left", fontSize: 13 }}
         aria-expanded={open}
+        data-calls={tools.map((t) => t.id).join(" ")}
         data-testid="tool"
       >
         <span

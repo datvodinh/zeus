@@ -1,10 +1,11 @@
 // The socket owner: one WebSocket to /v1/ws, requests with ids, refcounted stream subscriptions, reconnect with
 // backoff and replay from the core's cursors. Every stream event goes through client-core; screens read views.
 
-import { type Request, RequestSchema, type Response, ResponseSchema } from "@app/protocol";
-import { create, fromJson, type MessageInitShape, toJson } from "@bufbuild/protobuf";
+import { type Request, RequestSchema, type Response, ResponseSchema, StepsSchema } from "@app/protocol";
+import { create, fromJson, type MessageInitShape, toJson, toJsonString } from "@bufbuild/protobuf";
 import { Core, loadCore } from "./core.ts";
 import { type ScreenFrame, Screens } from "./screens.ts";
+import { STEPS_PAGE } from "./types.ts";
 
 type Params = MessageInitShape<typeof RequestSchema>["params"];
 type ParamsCase = NonNullable<Exclude<Params, undefined>>["case"];
@@ -214,6 +215,14 @@ export class Client {
     if (r.result.case !== result)
       throw new RequestError("internal", `Expected ${result}, got ${r.result.case}`);
     return r.result.value as ResultOf<R>;
+  }
+
+  /** Pages the next `thread.steps` of a thread into the core; the thread's stream then counts as changed. */
+  async pageSteps(thread: string): Promise<void> {
+    const { after } = this.core.steps(thread);
+    const page = await this.call("threadSteps", { thread, after, limit: STEPS_PAGE }, "steps");
+    this.core.addSteps(thread, toJsonString(StepsSchema, page));
+    this.emit(`thread:${thread}`);
   }
 
   private resubscribe(streams: string[]) {

@@ -1,5 +1,5 @@
 // A thread: its bar and status line, the screen strip, checklist, conversation with collapsed tool calls, and Details.
-import type { ThreadView } from "@app/client";
+import type { StepRowVm, ThreadView } from "@app/client";
 import { ChecklistPin, Composer, LiveScreen } from "@app/ui";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { ScrollDown } from "../../components/chrome/ScrollDown.tsx";
@@ -22,6 +22,8 @@ import { navigate } from "../../lib/router.ts";
 import { toast } from "../../lib/toast.ts";
 import { Details } from "./Details.tsx";
 import { NewThreadSheet } from "./NewThreadSheet.tsx";
+import { StepPicture } from "./steps/StepPicture.tsx";
+import { StepsList } from "./steps/StepsList.tsx";
 import { ScreenStrip, ThreadBar } from "./ThreadBar.tsx";
 
 function Screen({ tv, onClick }: { tv: ThreadView; onClick?: () => void }) {
@@ -53,6 +55,8 @@ export function ThreadScreen({ id, pane }: { id: string; pane?: ReactNode }) {
   const [details, setDetails] = useState(false);
   const [big, setBig] = useState(false);
   const [spawning, setSpawning] = useState(false);
+  const [looked, setLook] = useState<{ thread: string; step: StepRowVm } | null>(null);
+  const look = looked?.thread === id ? looked.step : null;
   const leaving = useRef(false);
   useEffect(() => {
     leaving.current = floatsOnLeave(big, !!tv.screen, t?.state);
@@ -123,13 +127,16 @@ export function ThreadScreen({ id, pane }: { id: string; pane?: ReactNode }) {
       />
       <div className="mcols">
         <div className={`mdet mchat ${details && !wide ? "hide-mob" : ""}`} ref={col}>
-          {big ? (
+          {look ? (
+            <StepPicture thread={id} step={look} onLive={() => setLook(null)} />
+          ) : big ? (
             <div className="sbig" data-testid="screen-big">
               <Screen tv={tv} onClick={() => tv.screen?.live && navigate(`/t/${id}/takeover`)} />
             </div>
           ) : (
             <ScreenStrip tv={tv} face={<Screen tv={tv} />} onOpen={() => setBig(true)} />
           )}
+          <StepsList thread={id} picked={look?.index} onPick={(step) => setLook({ thread: id, step })} />
           <div className="feed" ref={feed} data-testid="thread-feed">
             {tv.plan.length > 0 && (
               <div style={{ paddingTop: 8 }}>
