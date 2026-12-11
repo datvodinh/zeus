@@ -2,10 +2,11 @@
 
 > Status, 2026-12-12: In execution. Built: P1 (the `AppRules` target, `swift test`), P2 (the iPad draws the Mac's
 > desk), P3 (Open in New Window, Escape's order, search opening a message at it, General and Advanced on the Mac), P4
-> (Command F, number keys, Up to edit, files in and out) and P5 (live workers, Connections, Hardware). Their runs on
-> the Mac runner (`-f unit=true`, the iPad's `DeskTests` and `KeyboardTests`, `-f build_only=true`, `-f lint=true`,
-> `-f mac_pictures=true` and the UI tests) and on Xcode Cloud (`MacKeyboardTests`, `MacDragTests`) wait for a
-> dispatch. P6 and P7 not started.
+> (Command F, number keys, Up to edit, files in and out), P5 (live workers, Connections, Hardware) and P6 (VoiceOver:
+> both SwiftLint rules on, 105 of the 109 findings fixed; the 4 left are in the New Project sheet, which another
+> project is changing). Their runs on the Mac runner (`-f unit=true`, the iPad's `DeskTests` and `KeyboardTests`,
+> `-f build_only=true`, `-f mac_pictures=true`, `AccessibilityTests` and the UI tests) and on Xcode Cloud
+> (`MacKeyboardTests`, `MacDragTests`) wait for a dispatch. P7 not started.
 > Scope: `apps/apple`, `e2e/apple`, `.github/workflows/apple.yml`; no contract change; no migration.
 > Plan: [plan.md](plan.md). State: [coding](coding-checklist.md), [tests](test-checklist.md),
 > [deployment](deployment-checklist.md).
@@ -241,6 +242,33 @@ Changed in the build (P3, 2026-12-12):
   meaning gets a spoken label in plain words; a decorative one is hidden; a tappable view becomes a `Button`, or says
   it is one. No finding is silenced except on its own line with the reason.
 - An end-to-end test runs XCUITest's accessibility audit on the main screens (iPhone and iPad).
+
+Changed in the build (P6, 2026-12-12):
+
+- SwiftLint runs on a Mac with only the Command Line Tools: they ship SourceKit, and `lint.sh` points SwiftLint at it
+  with `TOOLCHAIN_DIR`. So the rules were run, not searched for by hand: the same 109 findings the file recorded
+  (97 images, 12 tap gestures). The first full run also found 16 findings of other rules and one `swift format`
+  indent in code from P1 to P5 and earlier (`Self` in static references, `isEmpty` in `FmtTests`, one
+  `scaledToFit`), fixed with it.
+- 105 are fixed: 65 glyphs hidden, 33 spoken labels, 8 traits, a few `accessibilityElement` groupings; nothing drawn
+  moved. A glyph beside its word is hidden, so the word is said once (chevrons, a check beside "Signed in", a file's
+  icon beside its name); a glyph that stands alone says its word: a thread chip's state, a schedule's Paused or
+  Scheduled, a desktop's Locked or Off (`AppRules.Spoken`, `SpokenTests`), a file's Read only, Conflict copy and Not
+  downloaded, a failed step's Failed. Close, Try Again and More on the round buttons; a screen picture is "Screen";
+  a picture of a file says the file's name. A selection check is hidden and its row gets `isSelected`. The toggle
+  (`BoardSwitch`) says it is a toggle button with On or Off.
+- Seven are silenced on their own line with the reason: five images made in a helper that returns `Image` (labelled
+  or hidden where they are drawn) and two views that are buttons only while failed (the bubble adds `.isButton`
+  then, and the tray's failed overlay is a button).
+- Not fixed: the 4 findings in the New Project sheet (`CoordinatorRow` 49, `RepoRow` 23, `NameWell` 12, `MochiRow`
+  27), left to project-host-resilience, which is changing the sheet now. Each is one line: hide the chevron, hide the
+  selection check (the row already says `isSelected`), hide each Mochi bust (the row is one adjustable element), and
+  silence the name well's tap on its own line (it only focuses its field). Until then `mise run //apps/apple:lint`
+  fails on them.
+- `AccessibilityTests` (`e2e/apple/Tests/Access`) runs the audit for missing descriptions and wrong traits, the
+  plan's "no unlabeled element"; contrast, hit regions and text size are other audits, left for later. It ignores
+  the 1-point region markers DEBUG builds add for the tests (`region` in `Theme.swift`). It is iOS only and unrun:
+  this Mac has no XCTest.
 
 ### Sign-ins and workers (H9)
 

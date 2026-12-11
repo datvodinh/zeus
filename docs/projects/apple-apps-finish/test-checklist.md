@@ -99,9 +99,14 @@ runs `MacUITests` on the self-hosted Mac.
 ## P6: VoiceOver
 
 - [ ] T.27 P6: SwiftLint with both accessibility rules on, no finding. `gh workflow run apple.yml --ref main -f lint=true`.
-      Result:
+      Result: 2026-12-12, run here with `mise run //apps/apple:lint` (SwiftLint 0.65.1 on the Command Line Tools'
+      SourceKit): 4 findings, all in the New Project sheet (`CoordinatorRow` 49, `RepoRow` 23, `NameWell` 12,
+      `MochiRow` 27), left to project-host-resilience; every other file passes, and `swift format lint --strict`
+      passes. Rerun with the same command, or the dispatch, once those 4 are fixed.
 - [ ] T.28 P6, e2e/apple iPhone and iPad: the accessibility audit. `AccessibilityTests`,
-      `gh workflow run apple.yml --ref main -f only=AppUITests/AccessibilityTests -f pad=true`. Result:
+      `gh workflow run apple.yml --ref main -f only=AppUITests/AccessibilityTests -f pad=true`. Result: parked
+      2026-12-12: `testTheMainScreens` written; no Xcode or XCTest on this Mac, and this session may not dispatch.
+      `SpokenTests` pass in `swift test` (81 tests in 14 suites).
 
 ## P7: the Mac's pictures
 

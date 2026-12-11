@@ -242,7 +242,7 @@ The web app draws the Mac app's window at 700 px and wider ([apps.md](../product
 | Daemon spool | The package doc says events are buffered on disk | In memory (the type's comment is right: a daemon restart ends the harness anyway) |
 | SuperGrok login for OpenCode | Subscription login | A Grok subscription signs in through the Grok Build harness (`worker/daemon/logins/device.go`); OpenCode's Grok models still use the xAI key |
 | Coordinator host sign-in rows | Device sign-in for coordinator hosts | Only OpenCode's ChatGPT sign-in for the coordinator |
-| Apple apps: VoiceOver labels | Every image that carries meaning has a spoken label, decorative ones are hidden, and every tappable view says it is a button | Not checked: SwiftLint's `accessibility_label_for_image` and `accessibility_trait_for_button` are off, with 109 findings waiting for labels chosen by hand (`apps/apple/.swiftlint.yml`) |
+| Apple apps: VoiceOver labels | Every image that carries meaning has a spoken label, decorative ones are hidden, and every tappable view says it is a button | Built 2026-12-12 except: SwiftLint's `accessibility_label_for_image` and `accessibility_trait_for_button` are on and 105 of their 109 findings fixed; the 4 left are in the New Project sheet (`CoordinatorRow`, `RepoRow`, `NameWell`, `MochiRow`), so `mise run //apps/apple:lint` fails until they are. XCUITest's audit (`AccessibilityTests`, iPhone and iPad) has never run (`apple.yml`) |
 
 ## The Mac app (mac-spec v1.1, designed 2026-11-28)
 

@@ -122,12 +122,20 @@ Pull request: none; committed on `main` (the owner's rule).
 
 ## P6: VoiceOver
 
-- [ ] P6.1 `accessibility_label_for_image` and `accessibility_trait_for_button` in `opt_in_rules`; the comment
-      updated. Tests: T.27.
+- [x] P6.1 `accessibility_label_for_image` and `accessibility_trait_for_button` in `opt_in_rules`; the comment
+      updated. Tests: T.27. 2026-12-12: both on; `lint.sh` sets `TOOLCHAIN_DIR` on the Command Line Tools, so
+      SwiftLint runs on this Mac (README, Changed in the build (P6)).
 - [ ] P6.2 Every finding fixed by hand: labels in plain words, decorative images hidden, tappable views as buttons.
-      Tests: T.27, T.28.
-- [ ] P6.3 `e2e/apple/Tests/Access/AccessibilityTests.swift`. Tests: T.28.
-- [ ] P6.4 Docs: gaps.md (VoiceOver labels closed). Tests: T.6 rerun.
+      Tests: T.27, T.28. 2026-12-12: 105 of 109 fixed (65 hidden, 33 labels, 8 traits, 7 silenced on their own line
+      with the reason); the words that come from data in `AppRules.Spoken` (`SpokenTests`). Left: the 4 in the New
+      Project sheet (`CoordinatorRow`, `RepoRow`, `NameWell`, `MochiRow`), whose files project-host-resilience is
+      changing now; the one-line fix of each is in the README. Type-checked for macOS and Mac Catalyst (0 errors).
+- [x] P6.3 `e2e/apple/Tests/Access/AccessibilityTests.swift`. Tests: T.28. 2026-12-12: written (iOS only, the
+      description and trait audits on Projects, a chat, a thread, Inbox, Machines and Settings); unrun and not
+      type-checked: no XCTest on this Mac. It waits for T.28's dispatch.
+- [ ] P6.4 Docs: gaps.md (VoiceOver labels closed). Tests: T.6 rerun. 2026-12-12: the gaps.md row is rewritten, not
+      closed: it closes with the New Project sheet's 4 findings and T.28's first run. apps/apple/README.md (lint on
+      the Command Line Tools), the design system's Accessibility; `mise run docs`, `structure` and `lint` pass.
 
 ## P7: the Mac's pictures
 

@@ -108,6 +108,10 @@ What you typed stays in each chat's and thread's box while you move around the a
   ([Text size](02_colors_and_typography.md#text-size)). Rows, covers and columns grow with it, and at the largest
   steps covers become one column and Deny and Approve stack.
 - **State is never color alone.** A status is a glyph plus a word.
+- **VoiceOver says each thing once.** A glyph beside its word is hidden from VoiceOver; a glyph that stands alone
+  (a thread chip's state, a round Close or More button) says its word. A view with a tap says it is a button, and
+  a chosen row says it is selected. In the Apple apps SwiftLint checks the glyphs and the taps
+  (`accessibility_label_for_image`, `accessibility_trait_for_button`).
 - **Identifiers** go on the control itself, never on a container.
 
 ## Words in the interface
