@@ -29,7 +29,7 @@ Spec: [README.md](README.md). State: [coding](coding-checklist.md), [tests](test
 
 | # | Hypothesis | Disproved if | Setup (machine, versions, commit) | Result | Changed in the design |
 | --- | --- | --- | --- | --- | --- |
-| S1 | goose can bring a second Postgres schema of one database to a chosen version (`UpTo`) and then to the newest, inside the records the daemon runs | goose needs its own database, or the migrations name the `public` schema | | | |
+| S1 | goose can bring a second Postgres schema of one database to a chosen version (`UpTo`) and then to the newest, inside the records the daemon runs | goose needs its own database, or the migrations name the `public` schema | macOS arm64, Postgres 18 (e2e/compose.yaml), goose v3.30.1, 2026-12-11 | Holds: with `search_path` on the second schema goose keeps its version table there (it looks for it in `current_schema()`), no migration names `public`, and the first schema is untouched (`shared/db` `TestUpInBringsASecondSchemaToAVersionAndOn`). A schema that does not exist must be refused first, or goose finds another schema's version table | `db.UpIn` checks the schema exists |
 | S2 | Every daemon reconnects within one minute of a broker restart | A daemon's backoff after a broker that was down 5 minutes is over one minute | | | |
 | S3 | goose runs two migration folders with two version tables on one database, and the broker's set can drop tables the other set made | The provider shares one version table, or a down step of one set touches the other | | | |
 | S4 | After `copy.aside`, the blobs of every late file version are still in the first computer's blob store | A late file version's blob is missing after the aside | | | |

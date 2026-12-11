@@ -4,13 +4,21 @@ One test run per item. Authoritative for test state. The behaviors and commands 
 
 ## P1
 
-- [ ] T1.1 integration: a copy is made again when the schema changes. `TestACopyIsMadeAgainWhenTheSchemaChanges`. Result:
-- [ ] T1.2 unit: an older copy is opened forward. `TestAnOlderCopyIsOpenedForward`. Result:
-- [ ] T1.3 unit: a newer copy is refused and leaves nothing. `TestANewerCopyIsRefusedAndLeavesNothing`. Result:
-- [ ] T1.4 property: opening forward equals copying new. `TestOpeningForwardEqualsCopyingNew`. Result:
-- [ ] T1.5 e2e:go: the standby takes over across a schema change. `TestTheStandbyTakesOverAcrossASchemaChange`. Result:
-- [ ] T1.6 e2e:go: an older backup is restored. `TestAnOlderBackupIsRestored`. Result:
-- [ ] T1.7 `mise run //broker:check`, `//worker/daemon:check`, `//shared:check`. Result:
+- [x] T1.1 integration: a copy is made again when the schema changes. `TestACopyIsMadeAgainWhenTheSchemaChanges`. Result:
+      2026-12-11, passes (`mise run //broker:integration`), in `standby/schema_integration_test.go`, with
+      `TestATakeoverWaitsForAStandbyWithANewerCopy` and `TestAnOlderCopyIsTakenOver`.
+- [x] T1.2 integration (Postgres): an older copy is opened forward. `TestAnOlderCopyIsOpenedForward`. Result:
+      2026-12-11, passes (`mise run //worker/daemon:integration`), in `host/take_integration_test.go`.
+- [x] T1.3 integration (Postgres): a newer copy is refused and leaves nothing. `TestANewerCopyIsRefusedAndLeavesNothing`.
+      Result: 2026-12-11, passes, same file.
+- [x] T1.4 property: opening forward equals copying new. `TestOpeningForwardEqualsCopyingNew`. Result: 2026-12-11,
+      passes (15 cases, every schema from 25); fails when the copy is not migrated forward or an older one refused.
+- [x] T1.5 e2e:go: the standby takes over across a schema change. `TestTheStandbyTakesOverAcrossASchemaChange`. Result:
+      2026-12-11, passes; fails with the takeover's old equal-schema rule.
+- [x] T1.6 e2e:go: an older backup is restored. `TestAnOlderBackupIsRestored`. Result: 2026-12-11, passes; fails
+      with the take's old equal-schema rule.
+- [x] T1.7 `mise run //broker:check`, `//worker/daemon:check`, `//shared:check`. Result: 2026-12-11, pass, with
+      `//project:check` and `mise run integration`.
 
 ## P2
 

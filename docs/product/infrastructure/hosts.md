@@ -138,7 +138,7 @@ stream ([harnesses.md](harnesses.md#usage-meters)).
 A project can have a standby computer ([coordinator.md](../agents/coordinator.md)). The broker keeps a copy of the project on
 it (`broker/internal/worker/standby`): every `-standby-every` (30 s) it asks the project's computer for the project's mark
 (`copy.mark`: a hash of its row and the heads of its streams, which every message, step, file and schedule moves)
-and, when the standby's copy has another mark, carries a new copy across. The road is the one a move takes, with two
+and, when the standby's copy has another mark or another schema (below), carries a new copy across. The road is the one a move takes, with two
 differences. The first computer opens a read-only snapshot (`copy.out.begin`) instead of holding the rows still, so
 the project keeps working and nothing leaves. The standby writes the pieces into one file under `project/copies/`
 in its state folder, sealed with a key of that folder (`copy.begin`, `copy.piece`, `copy.commit`), and not into its
@@ -170,7 +170,8 @@ stores none of it.
 ### The standby takes over
 
 The same pass watches for a project whose computer is away (`broker/internal/worker/standby/takeover.go`). Once it has been away for
-`-standby-after` (2 min) and the standby is connected with a copy in the schema its records are on:
+`-standby-after` (2 min) and the standby is connected with a copy on the schema its records are on or an older one
+(see [Copies on another schema](#copies-on-another-schema)):
 
 1. The broker writes down that the first computer must set the project aside (`project_asides`). If that computer
    is back by then, nothing happens.
@@ -209,6 +210,31 @@ sequenceDiagram
 What the first computer did between the last copy and going away is not on the standby; it is in the file set
 aside, which nothing reads yet ([gaps.md](../../engineering/gaps.md)). After a broker restart the wait starts again, because the
 broker does not store since when a computer is away.
+
+### Copies on another schema
+
+Every migration changes the schema version of a computer's records, and daemons update one after another, so a copy
+can be on another schema than the records that open it. `copy.begin` carries the schema of the computer the copy was
+made on, and the standby keeps it beside the copy (`copy.list`).
+
+- **The copy is made again when both computers updated.** The pass copies a project again when the standby's copy is
+  on another schema than the project's computer and both computers are on that schema, so a copy is current within
+  one pass of both daemons updating (`standby.copyStale`). A standby whose records are older than the project's
+  computer's gets no new copy: it keeps the one it can open until its daemon updates.
+- **An older copy is opened forward.** `copy.take` accepts a copy made on an older schema
+  (`worker/daemon/host/forward.go`). The standby makes a scratch schema in its records database (`copy_forward_`,
+  then a hash of its own schema's name), runs the migrations up to the copy's version there (`db.UpIn`), lends it
+  its computers (the runs point at them) and writes the copy into it; then it runs the remaining migrations there,
+  so every migration that changes rows changes the copy's, and copies the project's rows into its records in the
+  transaction of the take. The scratch schema is dropped after, and one left by a daemon that stopped midway is
+  dropped by the next take. The blobs go into the blob store as in any take.
+- **A newer copy waits.** A copy on a newer schema than the standby's records is refused and nothing is written. The
+  pass does not take the project over and logs why once a pass; the standby's daemon updates itself from the signed
+  release, and the next pass takes the project over.
+
+A restore ends in the same take, so a backup made on an older schema is restored onto a computer that has updated
+since, and one made on a newer schema is refused until that computer updates. A move between computers still needs
+both on one schema.
 
 ### The sealed backup
 

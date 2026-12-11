@@ -15,13 +15,17 @@ with its date and a note on what was done, or why its shape changed.
 
 Pull request:
 
-- [ ] P1.1 Broker: the standby pass copies again when the copy's schema differs from the project's computer's and
-      both computers are on one version. Tests: T1.1.
-- [ ] P1.2 Daemon: `copy.take` opens an older copy forward in a scratch schema; a newer one is refused and leaves
-      nothing. Spike S1 first. Tests: T1.2, T1.3, T1.4.
-- [ ] P1.3 Broker: the takeover and the restore no longer skip an older copy; a newer one waits and is logged.
-      Tests: T1.5, T1.6.
-- [ ] P1.4 Docs: `hosts.md` (the standby takes over, the sealed backup), `gaps.md`.
+- [x] P1.1 Broker: the standby pass copies again when the copy's schema differs from the project's computer's and
+      both computers are on one version. Tests: T1.1. 2026-12-11: `standby.copyStale` takes both schemas; a standby
+      older than the project's computer gets no new copy (README, Changed in the build).
+- [x] P1.2 Daemon: `copy.take` opens an older copy forward in a scratch schema; a newer one is refused and leaves
+      nothing. Spike S1 first. Tests: T1.2, T1.3, T1.4. 2026-12-11: `worker/daemon/host/forward.go`, `db.UpIn` in
+      `shared/db/up.go`; S1 passed (`TestUpInBringsASecondSchemaToAVersionAndOn`).
+- [x] P1.3 Broker: the takeover and the restore no longer skip an older copy; a newer one waits and is logged.
+      Tests: T1.5, T1.6. 2026-12-11: `standby.takeoverDue` returns whether it waits; the restore needed no broker
+      change, since it ends in the daemon's take.
+- [x] P1.4 Docs: `hosts.md` (the standby takes over, the sealed backup), `gaps.md`. 2026-12-11: `hosts.md`, Copies
+      on another schema; `gaps.md`, the standby and backup rows; `property-tests.md`, the H4 row.
 
 ## P2: restart-safe broker state
 

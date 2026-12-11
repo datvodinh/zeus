@@ -1,7 +1,7 @@
 # Project host resilience
 
-> Status, 2026-12-10: Planned. Spec, prototypes and plan approved by the owner (G.1 to G.3); every question answered;
-> ready to build. Nothing built.
+> Status, 2026-12-11: In execution. Spec, prototypes and plan approved by the owner (G.1 to G.3); P1 (schema
+> versions) and P4 (`moving`, `coord_hello`) built; the checklists hold each phase's state.
 > Scope: broker (gateway, homes, standby, backup, workspaces), daemon (host, records), project side, shared
 > (`db`, `tunnel`), web and Apple apps (one status line); contract change: `coord_hello` removed and its field
 > reserved, `coordinator_state: moving` sent; migrations: new tables in the broker and the records, then the
@@ -118,6 +118,22 @@ Changed in the build (2026-12-11):
 3. **A newer copy waits.** A copy in a newer schema than the standby's records is refused as now, and the takeover
    waits: the standby's daemon updates itself from the signed release, and the next pass takes over. The broker logs
    the reason once a pass.
+
+Changed in the build (2026-12-11, P1):
+
+- A standby whose records are older than the project's computer gets no new copy, as the plan's constraints say: it
+  keeps one it can open, so a takeover never waits on its own update, and item 1 copies again once it updates. A
+  newer copy reaches a standby only from a backup, or from a copy made before its records went back.
+- The scratch schema is lent the records' computers (`machines`) before the copy is written into it, because a run
+  points at its computer. Its name carries a hash of the records' own schema: in the end-to-end tests several
+  daemons' records share one database, and each drops only its own leftovers.
+- T1.2, T1.3 and T1.4 need Postgres, so they run with `mise run //worker/daemon:integration` behind the
+  `integration` tag (`take_integration_test.go`, `take_prop_test.go`), not with the unit tests. T1.1 is in a new
+  file, `standby/schema_integration_test.go`, because `standby_integration_test.go` is near 500 lines; two more
+  cases sit beside it (a newer copy waits, an older copy is taken over).
+- T1.5 and T1.6 run the project's first computer on a daemon built with its migrations stopped one short of the
+  newest (`-X example.com/app/shared/db.upTo`, a link-time variable only that test sets): the stack has no older
+  daemon release to run.
 
 ### What the first computer did after the last copy (H1, D1)
 
