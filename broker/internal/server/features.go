@@ -8,8 +8,10 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"example.com/app/broker/internal/gateway"
+	"example.com/app/broker/internal/gateway/deletes"
 	"example.com/app/broker/internal/gateway/homes"
 	"example.com/app/broker/internal/gateway/relay"
+	"example.com/app/broker/pkg/auth"
 	"example.com/app/broker/pkg/credentials"
 	"example.com/app/broker/pkg/fleet"
 	"example.com/app/broker/pkg/github"
@@ -21,6 +23,7 @@ import (
 	"example.com/app/shared/computers"
 	"example.com/app/shared/db/gen/store"
 	"example.com/app/shared/eventlog"
+	pb "example.com/app/shared/gen/protocolv1"
 	"example.com/app/shared/seam/remote"
 )
 
@@ -106,6 +109,16 @@ func newFeatures(s *Server, cfg Config, pool *pgxpool.Pool, q *store.Queries) fe
 	f.relay.Home = func(ctx context.Context, project string) string { return f.homes.Owner(ctx, "project", project) }
 	// A request about a project whose records are on one of your computers goes there; the rest stay here.
 	routed := &gateway.Routed{Local: f.Side, Homes: f.homes, Relay: f.relay, NewOnHost: cfg.RecordsOnHost, PickHost: s.pickHost}
+	routed.Delete = deletes.New(pool, f.homes, online, deletes.Hooks{
+		Local: func(ctx context.Context, who auth.Identity, req *pb.Request) error {
+			done := f.homes.Own()
+			defer done()
+			_, _, err := f.Side.Request(ctx, who, nil, req)
+			return err
+		},
+		Backup: func(ctx context.Context, project string) error { return s.backups.Forget(ctx, project) },
+		Audit:  s.audit,
+	}, s.logger).Delete
 	parts := gateway.Parts{Credentials: f.credentials, Logins: f.logins, Models: f.models, Relay: f.relay, Homes: f.homes, Project: routed, Editor: s.editors}
 	f.gateway = gateway.New(q, gateway.RoutedStreams{Local: s.log, Homes: f.homes}, cfg.PublicURL, parts, gatewayHost{controlHost{s}})
 	f.daemons = gateway.NewDaemons(gateway.DaemonConfig{HeartbeatEvery: cfg.HeartbeatEvery, OfflineAfter: cfg.OfflineAfter, MoveAfter: cfg.MoveAfter},

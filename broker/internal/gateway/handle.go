@@ -73,6 +73,11 @@ func (a *session) handle(ctx context.Context, req *pb.Request) (*pb.Response, er
 			return nil, err
 		}
 		return nil, nil
+	case *pb.Request_ProjectDelete:
+		// Deleting a project cannot be undone, so a stolen session cookie must not do it.
+		if !s.host.SteppedUp(ctx, a.who) {
+			return nil, &wire.Error{Code: "forbidden", Message: "Confirm with your passkey to delete this project", Reason: "passkey"}
+		}
 	case *pb.Request_EditorOpen:
 		out, err := s.host.EditorOpen(ctx, a.who, p.EditorOpen)
 		if err != nil {

@@ -127,7 +127,7 @@ func (s *Service) SetProjectHome(ctx context.Context, project, machine string) e
 
 // SaveProject keeps a project's row as its computer last sent it.
 func (s *Service) SaveProject(ctx context.Context, pr *pb.Project) {
-	if pr.GetId() == "" {
+	if pr.GetId() == "" || s.Deleted(ctx, pr.Id) {
 		return
 	}
 	// What is stored says where the project is and what it is called, and nothing of what was said in it: the full

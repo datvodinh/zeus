@@ -34,6 +34,8 @@ type Service struct {
 	going chan struct{}
 	next  time.Time
 	later map[string]time.Time
+	// Gone says a project was deleted: a copy of it is dropped wherever it is kept. Set once, before the first pass.
+	Gone func(ctx context.Context, project string) bool
 }
 
 func New(h *homes.Service, every, after time.Duration, online func(string) bool, open func(context.Context, string), logger *slog.Logger) *Service {
@@ -67,6 +69,7 @@ func (s *Service) Pass(ctx context.Context) {
 		}
 		kept[m] = list
 	}
+	s.dropDeleted(ctx, kept)
 	s.takeovers(ctx, held, kept)
 	for _, p := range held {
 		// A computer drops the copy of a project it is not the standby of any more.
@@ -104,6 +107,25 @@ func (s *Service) Pass(ctx context.Context) {
 		took := time.Since(start)
 		s.later[p.Project] = time.Now().Add(10 * took)
 		s.logger.Info("project copied to its standby", "project", p.Project, "standby", p.Standby, "took", took.String())
+	}
+}
+
+// dropDeleted has each computer drop the copies it keeps of deleted projects: a daemon that knows
+// ProjectForget did already, and an older one learns it here.
+func (s *Service) dropDeleted(ctx context.Context, kept map[string]map[string]tunnel.CopyBegin) {
+	if s.Gone == nil {
+		return
+	}
+	for m, list := range kept {
+		for p := range list {
+			if !s.Gone(ctx, p) {
+				continue
+			}
+			if _, err := s.homes.Ask(ctx, m, &pb.HostFrame{Kind: tunnel.KindCopyDrop, Body: []byte(p)}); err == nil {
+				delete(list, p)
+				s.logger.Info("a deleted project's standby copy removed", "project", p, "machine", m)
+			}
+		}
 	}
 }
 

@@ -36,6 +36,8 @@ type Routed struct {
 	// PickHost is the computer a new project's coordinator runs on when you named none: the first connected one
 	// that can, one paired for coordinators before the others. "" when there is none yet. Set once, at start.
 	PickHost func(ctx context.Context) string
+	// Delete deletes a project wherever its records are (project.delete); the socket checked the step-up.
+	Delete func(ctx context.Context, who auth.Identity, id string) error
 }
 
 // asked is what an app request is about: the kind of thing and its id; kind is "" when it names nothing.
@@ -45,6 +47,8 @@ func asked(req *pb.Request) (kind, id string) {
 		return "project", p.ProjectUpdate.GetId()
 	case *pb.Request_ProjectFlags:
 		return "project", p.ProjectFlags.GetId()
+	case *pb.Request_ProjectDelete:
+		return "project", p.ProjectDelete.GetId()
 	case *pb.Request_ApprovalResolve:
 		return "approval", p.ApprovalResolve.GetId()
 	case *pb.Request_QuestionAnswer:
@@ -207,6 +211,12 @@ func (r *Routed) Request(ctx context.Context, who auth.Identity, viewer desktops
 	}
 	if !r.Homes.Settled(ctx, kind, id) {
 		return nil, true, &wire.Error{Code: "unavailable", Message: "the project is moving to its computer", Reason: "moving"}
+	}
+	if del := req.GetProjectDelete(); del != nil && r.Delete != nil {
+		if err := r.Delete(ctx, who, del.GetId()); err != nil {
+			return nil, true, err
+		}
+		return &pb.Response{Result: &pb.Response_Done{Done: &pb.Ok{}}}, true, nil
 	}
 	owner := r.Homes.Owner(ctx, kind, id)
 	if owner == "" {
@@ -373,6 +383,10 @@ func (r *Routed) FromMachine(ctx context.Context, d *computers.Machine, req *pb.
 
 func (r *Routed) MachineOnline(ctx context.Context, d *computers.Machine) {
 	r.Local.MachineOnline(ctx, d)
+	// A computer that was away while projects were deleted removes what it keeps of them.
+	if r.Homes != nil {
+		r.Homes.TellForgets(ctx, d)
+	}
 }
 
 func (r *Routed) MachineGone(ctx context.Context, machine string) { r.Local.MachineGone(ctx, machine) }

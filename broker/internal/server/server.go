@@ -276,6 +276,7 @@ func Open(ctx context.Context, workspace string, cfg Config, h Shared) (*Server,
 	s.features = newFeatures(s, cfg, pool, q)
 	s.moves = newMoves(s)
 	s.standby = standby.New(s.homes, cfg.StandbyEvery, cfg.StandbyAfter, s.online.Is, s.moves.open, logger)
+	s.standby.Gone = s.homes.Deleted
 	s.backups = backup.New(pool, s.homes, filepath.Join(cfg.DataDir, "backups"), cfg.BackupEvery, backup.Hooks{
 		Online: s.online.Is,
 		Open:   s.moves.open,

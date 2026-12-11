@@ -55,6 +55,8 @@ type Service struct {
 	moving map[string]bool
 	// restoring are the projects being restored from their backup, each with the computer that will run it.
 	restoring map[string]string
+	// gone says which projects were deleted, as far as it was asked (Deleted).
+	gone map[string]bool
 	// MachinesChanged tells the apps that what Machines shows of these computers changed (empty ids are skipped);
 	// set once, at start.
 	MachinesChanged func(ctx context.Context, machines ...string)
@@ -90,7 +92,7 @@ func New(pool *pgxpool.Pool, online *computers.Online, log *eventlog.Log, inbox,
 	s := &Service{
 		pool: pool, online: online, log: log, sharedStreams: map[string]bool{}, control: control, logger: logger,
 		shared: sharedLog{kept: map[string]map[string]*pb.StreamEvent{}, have: map[[2]string]uint64{}},
-		homes:  map[string]*home{}, readied: make(chan struct{}), owners: map[string]string{}, rows: map[string]*pb.Project{}, subs: map[string]map[*eventlog.Sub]struct{}{}, moving: map[string]bool{},
+		homes:  map[string]*home{}, readied: make(chan struct{}), owners: map[string]string{}, rows: map[string]*pb.Project{}, subs: map[string]map[*eventlog.Sub]struct{}{}, moving: map[string]bool{}, gone: map[string]bool{},
 	}
 	s.sharedStreams[inbox], s.sharedStreams[projects], s.projects = true, true, projects
 	return s

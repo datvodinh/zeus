@@ -16,6 +16,7 @@ func TestAskedNamesWhatAnAppRequestIsAbout(t *testing.T) {
 		{"no params", &pb.Request{Method: "x"}, "", ""},
 		{"project update", &pb.Request{Params: &pb.Request_ProjectUpdate{ProjectUpdate: &pb.ProjectUpdate{Id: "p_1"}}}, "project", "p_1"},
 		{"project flags", &pb.Request{Params: &pb.Request_ProjectFlags{ProjectFlags: &pb.ProjectFlags{Id: "p_2"}}}, "project", "p_2"},
+		{"project delete", &pb.Request{Params: &pb.Request_ProjectDelete{ProjectDelete: &pb.ProjectDelete{Id: "p_3"}}}, "project", "p_3"},
 		{"approval resolve", &pb.Request{Params: &pb.Request_ApprovalResolve{ApprovalResolve: &pb.ApprovalResolve{Id: "ap_1"}}}, "approval", "ap_1"},
 		{"question answer", &pb.Request{Params: &pb.Request_QuestionAnswer{QuestionAnswer: &pb.QuestionAnswer{Id: "q_1"}}}, "question", "q_1"},
 		{"schedule act", &pb.Request{Params: &pb.Request_ScheduleAct{ScheduleAct: &pb.ScheduleAct{Id: "sc_1"}}}, "schedule", "sc_1"},

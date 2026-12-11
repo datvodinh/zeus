@@ -28,6 +28,9 @@ type sharedLog struct {
 // missing it is not taken, and share reports the gap for readShared to fill. read is set for what readShared read,
 // which is folded and so skips seqs.
 func (s *Service) share(ctx context.Context, machine, stream string, ev *pb.StreamEvent, origin uint64, read bool) (gap bool) {
+	if s.deletedEvent(ctx, ev) {
+		return false
+	}
 	s.sharing.Lock()
 	defer s.sharing.Unlock()
 	key := [2]string{machine, stream}

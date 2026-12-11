@@ -116,8 +116,9 @@ func (s *Service) Sync(ctx context.Context) {
 		if same {
 			continue
 		}
-		// A computer whose standby took a project over sets its own rows of it aside first: once it took the mirror
-		// its project side is routed work.
+		// A computer whose standby took a project over sets its own rows of it aside first, and one that held a
+		// project deleted while it was away deletes it: once it took the mirror its project side is routed work.
+		s.drops(ctx, h)
 		if err := s.Asides(ctx, h.d.ID); err != nil {
 			s.logger.Warn("a project its standby took is not set aside yet", "machine", h.d.ID, "err", err)
 			continue

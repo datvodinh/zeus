@@ -5,6 +5,8 @@ import (
 	"slices"
 	"testing"
 
+	"example.com/app/broker/pkg/auth"
+	"example.com/app/project/desktops"
 	pb "example.com/app/shared/gen/protocolv1"
 )
 
@@ -41,5 +43,31 @@ func TestApprovingAComputerAsksForStepUpFirst(t *testing.T) {
 	}
 	if got := r.host.all(); !slices.Equal(got, []string{"DecideMachine u_ada m_1 approve"}) {
 		t.Fatalf("host calls = %q", got)
+	}
+}
+
+// Deleting a project cannot be undone: without a step-up in the last two minutes it is refused before the project
+// side hears of it.
+func TestDeletingAProjectAsksForStepUpFirst(t *testing.T) {
+	t.Parallel()
+	del := &pb.Request{Method: "project.delete", Params: &pb.Request_ProjectDelete{ProjectDelete: &pb.ProjectDelete{Id: "p1"}}}
+	r := newRig(t)
+	r.host.notStepped = true
+	_, err := r.as(ada).handle(context.Background(), del)
+	if we := wantCode(t, err, "forbidden"); we.Reason != "passkey" || we.Message != "Confirm with your passkey to delete this project" {
+		t.Fatalf("refused with %+v", we)
+	}
+	if got := r.project.all(); len(got) != 0 {
+		t.Fatalf("the project side heard %q", got)
+	}
+	r = newRig(t)
+	r.project.request = func(_ auth.Identity, _ desktops.Viewer, _ *pb.Request) (*pb.Response, bool, error) {
+		return &pb.Response{Result: &pb.Response_Done{Done: &pb.Ok{}}}, true, nil
+	}
+	if _, err := r.as(ada).handle(context.Background(), del); err != nil {
+		t.Fatalf("deleting after step-up: %v", err)
+	}
+	if got := r.project.all(); !slices.Equal(got, []string{"Request project.delete"}) {
+		t.Fatalf("the project side heard %q", got)
 	}
 }

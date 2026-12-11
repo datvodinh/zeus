@@ -116,6 +116,28 @@ func (s *Service) drop(ctx context.Context) error {
 	return nil
 }
 
+// Forget deletes the backup of a project that was deleted. It waits for a pass that is running, so the backup is
+// not made again after.
+func (s *Service) Forget(ctx context.Context, project string) error {
+	if !projectID.MatchString(project) {
+		return nil
+	}
+	select {
+	case s.going <- struct{}{}:
+	case <-ctx.Done():
+		return ctx.Err()
+	}
+	defer func() { <-s.going }()
+	delete(s.later, project)
+	if _, err := s.pool.Exec(ctx, `DELETE FROM project_backups WHERE project_id = $1`, project); err != nil {
+		return err
+	}
+	if err := os.Remove(s.path(project)); err != nil && !errors.Is(err, os.ErrNotExist) {
+		return err
+	}
+	return nil
+}
+
 // List is the key backups are sealed for and the newest backup of each project.
 func (s *Service) List(ctx context.Context) (*pb.Backups, error) {
 	out := &pb.Backups{}
