@@ -18,7 +18,7 @@ struct DroppedFile: Transferable {
             try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
             let to = dir.appending(path: received.file.lastPathComponent)
             try FileManager.default.copyItem(at: received.file, to: to)
-            return DroppedFile(url: to)
+            return Self(url: to)
         }
     }
 }

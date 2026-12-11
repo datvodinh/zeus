@@ -36,7 +36,7 @@ final class AnswerKeys {
         #if os(macOS)
             watch.append(
                 NSEvent.addLocalMonitorForEvents(matching: .keyDown) { e in
-                    let used = MainActor.assumeIsolated { AnswerKeys.shared.handle(e) }
+                    let used = MainActor.assumeIsolated { Self.shared.handle(e) }
                     return used ? nil : e
                 } as Any)
         #else
@@ -44,7 +44,7 @@ final class AnswerKeys {
             for name in [Notification.Name.GCKeyboardDidConnect, .GCKeyboardDidDisconnect] {
                 watch.append(
                     NotificationCenter.default.addObserver(forName: name, object: nil, queue: .main) { _ in
-                        MainActor.assumeIsolated { AnswerKeys.shared.keyboard = GCKeyboard.coalesced != nil }
+                        MainActor.assumeIsolated { Self.shared.keyboard = GCKeyboard.coalesced != nil }
                     })
             }
         #endif
@@ -142,7 +142,7 @@ private struct AnswerKeysHere: ViewModifier {
     extension UIResponder {
         fileprivate static weak var firstFound: UIResponder?
 
-        @objc fileprivate func reportFirst() { UIResponder.firstFound = self }
+        @objc fileprivate func reportFirst() { Self.firstFound = self }
     }
 #endif
 

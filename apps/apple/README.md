@@ -212,7 +212,8 @@ Every screen follows the native states spec (`Common/States.swift`, `Common/Scen
   (`MacUITests`) run on Xcode Cloud only, never on the self-hosted Mac: they would take its mouse and keyboard
   (`docs/engineering/ci.md`, The Mac app's pictures).
 - `mise run //apps/apple:lint` checks the hand-written Swift on a Mac: `swift format` (`.swift-format`) for layout,
-  then SwiftLint (`.swiftlint.yml`). From anywhere, `gh workflow run apple.yml --ref <branch> -f lint=true` runs it on
+  then SwiftLint (`.swiftlint.yml`). Xcode is not needed: with only the Command Line Tools, `lint.sh` points SwiftLint
+  at their SourceKit (`TOOLCHAIN_DIR`). From anywhere, `gh workflow run apple.yml --ref <branch> -f lint=true` runs it on
   the Mac runner and builds nothing. `mise run //apps/apple:format` rewrites the code so the check passes.
 - A test opens a thread from the chat with `openThread(chip)` (`e2e/apple/Tests/Chat/ThreadChip.swift`), not
   `chip.tap()`. XCTest taps the point it read a moment earlier, and it calls a chip behind the chat's status line

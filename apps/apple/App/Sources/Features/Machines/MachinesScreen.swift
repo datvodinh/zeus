@@ -93,7 +93,7 @@ struct MachinesScreen: View {
                 .padding(.top, 4)
                 if list.isEmpty {
                     StateView(scene: .machines, title: "Pair your first machine", button: "Add Machine", buttonID: "add-machine") { add = true }
-                    .frame(height: 420)
+                        .frame(height: 420)
                 } else {
                     Header(text: "Machines")
                         .padding(.top, Theme.S.section)

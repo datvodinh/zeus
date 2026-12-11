@@ -13,13 +13,13 @@ struct StartItem: Identifiable, Equatable {
     var id: String { key.rawValue }
 
     /// The five items, in onboarding's order, from what the app already knows. Signing in means the broker was claimed.
-    static func all(passkeys: Int, computers: Int, app: Bool, projects: Int) -> [StartItem] {
+    static func all(passkeys: Int, computers: Int, app: Bool, projects: Int) -> [Self] {
         [
-            StartItem(key: .claim, label: "Claim the broker", done: true),
-            StartItem(key: .passkey, label: "Add a passkey", done: passkeys > 0),
-            StartItem(key: .computer, label: "Pair a computer", done: computers > 0),
-            StartItem(key: .github, label: "Add the GitHub App", done: app),
-            StartItem(key: .project, label: "Create a project", done: projects > 0, waits: computers == 0 || !app)
+            Self(key: .claim, label: "Claim the broker", done: true),
+            Self(key: .passkey, label: "Add a passkey", done: passkeys > 0),
+            Self(key: .computer, label: "Pair a computer", done: computers > 0),
+            Self(key: .github, label: "Add the GitHub App", done: app),
+            Self(key: .project, label: "Create a project", done: projects > 0, waits: computers == 0 || !app)
         ]
     }
 }

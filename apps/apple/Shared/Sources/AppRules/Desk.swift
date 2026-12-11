@@ -7,7 +7,7 @@ public enum AppLayout: Sendable, Equatable {
     /// The Mac is always the desk. An iPad is the desk in a regular width and the phone in a compact one (Slide Over, a
     /// narrow split). An iPhone is always the phone: lying on its side it reports a regular width, and switching there
     /// would rebuild the app under the screen being watched.
-    public static func of(mac: Bool, phone: Bool, compactWidth: Bool) -> AppLayout {
+    public static func of(mac: Bool, phone: Bool, compactWidth: Bool) -> Self {
         if mac { return .desk }
         return phone || compactWidth ? .phone : .desk
     }

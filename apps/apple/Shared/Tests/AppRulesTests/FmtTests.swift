@@ -31,7 +31,7 @@ struct FmtTests {
         #expect(Fmt.initials("ada") == "AD")
         #expect(Fmt.initials("  grace  hopper  ") == "GH")
         #expect(Fmt.initials("x") == "X")
-        #expect(Fmt.initials("") == "")
+        #expect(Fmt.initials("").isEmpty)
     }
 
     @Test func daysInAWord() {
@@ -39,12 +39,12 @@ struct FmtTests {
         #expect(Fmt.day(now, now: now) == "Today")
         #expect(Fmt.day(now - day, now: now) == "Yesterday")
         #expect(!["Today", "Yesterday", ""].contains(Fmt.day(now - 3 * day, now: now)))
-        #expect(Fmt.day(0, now: now) == "")
+        #expect(Fmt.day(0, now: now).isEmpty)
     }
 
     @Test func pointsInTime() {
         let day = 24 * 60 * minute
-        #expect(Fmt.clock(0) == "")
+        #expect(Fmt.clock(0).isEmpty)
         #expect(Fmt.since(now, now: now) == Fmt.clock(now))
         #expect(Fmt.since(now - 3 * day, now: now) == Fmt.day(now - 3 * day, now: now))
         #expect(Fmt.mark(now, now: Fmt.date(now)) == Fmt.clock(now))

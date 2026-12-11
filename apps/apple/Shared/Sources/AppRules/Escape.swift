@@ -8,7 +8,7 @@ public enum EscapeStep: Equatable, Sendable {
 
     /// `frame` is the thread whose live frame is open, `pane` whether the pane shows, `pages` what is over its
     /// Overview. A frame counts only while its thread is the page on top: anywhere else it is not on screen.
-    public static func next(searching: Bool, frame: String?, pane: Bool, pages: [Route]) -> EscapeStep {
+    public static func next(searching: Bool, frame: String?, pane: Bool, pages: [Route]) -> Self {
         if searching { return .palette }
         guard pane else { return .nothing }
         if let frame, pages.last == .thread(frame) { return .frame }

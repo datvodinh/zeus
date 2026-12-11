@@ -4,6 +4,8 @@
 # Generated code (gen/ folders, *.gen.swift) is left alone. macOS: swift format comes with Xcode.
 set -eu
 cd "$(dirname "$0")"
+# SwiftLint looks for SourceKit in Xcode's toolchain; the Command Line Tools ship it too, at their own root.
+case "$(xcode-select -p)" in */CommandLineTools) export TOOLCHAIN_DIR="${TOOLCHAIN_DIR:-$(xcode-select -p)}" ;; esac
 files() {
   git ls-files -- 'App/Sources/*.swift' 'Widgets/Sources/*.swift' 'Shared/Sources/*.swift' 'Shared/Tests/*.swift' '../../e2e/apple/Tests/*.swift' |
     grep -v -e '/gen/' -e '\.gen\.swift$'

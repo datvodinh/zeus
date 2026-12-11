@@ -71,7 +71,7 @@ struct StepLookCard: View {
             if let img = pics.images[key] {
                 Image(platform: img)
                     .resizable()
-                    .aspectRatio(contentMode: .fit)
+                    .scaledToFit()
                     .frame(maxWidth: .infinity)
                     .background(Theme.bg3)
                     .accessibilityLabel(step.label)
