@@ -43,10 +43,12 @@ type Service struct {
 	host Host
 	log  *slog.Logger
 	kick chan struct{}
+	// pace changes how often Loop retries; on a computer the broker sets it with the pull request's pace.
+	pace chan time.Duration
 }
 
 func New(q *store.Queries, log *slog.Logger, host Host) *Service {
-	return &Service{q: q, host: host, log: log, kick: make(chan struct{}, 1)}
+	return &Service{q: q, host: host, log: log, kick: make(chan struct{}, 1), pace: make(chan time.Duration, 1)}
 }
 
 // File is a path under .zeus/: name is relative to it, as "instructions.md" or "threads/th_1.md".
@@ -167,6 +169,21 @@ func (s *Service) Unpushed(ctx context.Context, project string) int32 {
 	return int32(n)
 }
 
+// SetRetry has Loop retry this often from now on; the latest one wins.
+func (s *Service) SetRetry(d time.Duration) {
+	if d <= 0 {
+		return
+	}
+	select {
+	case <-s.pace:
+	default:
+	}
+	select {
+	case s.pace <- d:
+	default:
+	}
+}
+
 // Loop commits what waits, when kicked and every retry while anything waits.
 func (s *Service) Loop(ctx context.Context, retry time.Duration) {
 	if retry <= 0 {
@@ -180,6 +197,9 @@ func (s *Service) Loop(ctx context.Context, retry time.Duration) {
 			return
 		case <-s.kick:
 		case <-t.C:
+		case d := <-s.pace:
+			t.Reset(d)
+			continue
 		}
 		ids, err := s.q.StateChangeProjects(ctx)
 		if err != nil {

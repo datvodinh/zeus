@@ -70,6 +70,9 @@ func (a *App) Close() {
 func (a *App) Try(p any) (*pb.Response, error) {
 	req := &pb.Request{}
 	setParams(req, p)
+	if c := req.GetProjectCreate(); c != nil && c.CoordinatorMachine == "" && a.br != nil && a.br.b != nil {
+		a.br.b.hostFor(a)
+	}
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
 	return a.conn.call(ctx, req)

@@ -397,3 +397,32 @@ func TestErrfFormatsItsMessage(t *testing.T) {
 		t.Fatalf("Errf = %+v", e)
 	}
 }
+
+// An app re-subscribing to a stream stops the pump that was pushing it: that writer giving up must not end the
+// socket the rest of the app still uses.
+func TestAWriterThatGivesUpLeavesTheSocketOpen(t *testing.T) {
+	t.Parallel()
+	got := make(chan string, 64)
+	a, _ := conns(t, func(_, b *Conn) {
+		b.OnEvent = func(_ context.Context, ev *pb.Event) { got <- ev.GetStreamEvent().GetId() }
+	})
+	ev := func(id string) *pb.Event {
+		return &pb.Event{Kind: &pb.Event_StreamEvent{StreamEvent: &pb.StreamEvent{Id: id, Kind: "note"}}}
+	}
+	stopped, stop := context.WithCancel(context.Background())
+	stop()
+	_ = a.Push(stopped, ev("dropped"))
+	if err := a.Push(ctx5(t), ev("after")); err != nil {
+		t.Fatalf("push after a writer gave up: %v", err)
+	}
+	for {
+		select {
+		case id := <-got:
+			if id == "after" {
+				return
+			}
+		case <-time.After(5 * time.Second):
+			t.Fatal("the event pushed after it never arrived")
+		}
+	}
+}

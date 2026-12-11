@@ -34,3 +34,12 @@ func (s *Server) pickHost(ctx context.Context) string {
 	}
 	return best
 }
+
+// machineName is a computer's name, or "" when it is not one of yours.
+func (s *Server) machineName(ctx context.Context, machine string) string {
+	m, err := s.q.GetMachine(ctx, machine)
+	if err != nil {
+		return ""
+	}
+	return m.Name
+}

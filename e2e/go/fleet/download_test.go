@@ -14,7 +14,6 @@ import (
 	"testing"
 	"time"
 
-	"example.com/app/e2e/kit"
 	"example.com/app/e2e/stack"
 	pb "example.com/app/shared/gen/protocolv1"
 )
@@ -164,7 +163,6 @@ func TestUnsignedReleaseFollowsTheOperator(t *testing.T) {
 	}
 	b := stack.StartBroker(t, stack.Options{Args: []string{"-downloads", dl}})
 	br, app := b.Owner()
-	kit.NewProject(t, app, "Ops")
 
 	// 1. Refused everywhere.
 	if _, err := app.Try(&pb.Request_SetupCodeCreate{SetupCodeCreate: &pb.SetupCodeCreate{Name: "box"}}); err == nil || !strings.Contains(err.Error(), noSignedRelease) {

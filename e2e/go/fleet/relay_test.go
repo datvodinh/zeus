@@ -44,17 +44,20 @@ func refused(t *testing.T, err error, want ...string) {
 // An app reaches the computer that hosts a project through the broker's relay: the computer answers in
 // its own words, a project with no computer and a computer that is off say so, and nothing is stored on the way.
 func TestRelayReachesTheProjectsComputer(t *testing.T) {
+	// Only a broker that keeps new projects itself has a project with no computer.
+	held := stack.StartBroker(t, stack.Options{Args: []string{"-records-on-host=false"}})
+	_, happ := held.Owner()
+	none := kit.NewProject(t, happ, "No computer yet")
+	_, err := happ.Try(hostInfo(none.Id))
+	refused(t, err, "unavailable", "no computer yet")
+	_, err = happ.Try(hostInfo("p_missing"))
+	refused(t, err, "not_found")
+	_, err = happ.Try(&pb.Request_RelayCall{RelayCall: &pb.RelayCall{Project: none.Id}})
+	refused(t, err, "bad_request")
+
 	b := stack.StartBroker(t, stack.Options{})
 	_, app := b.Owner()
 	app.Subscribe("fleet")
-	none := kit.NewProject(t, app, "No computer yet")
-	_, err := app.Try(hostInfo(none.Id))
-	refused(t, err, "unavailable", "no computer yet")
-	_, err = app.Try(hostInfo("p_missing"))
-	refused(t, err, "not_found")
-	_, err = app.Try(&pb.Request_RelayCall{RelayCall: &pb.RelayCall{Project: none.Id}})
-	refused(t, err, "bad_request")
-
 	linux := b.Pair(app, stack.MachineOpts{Name: "linux-1", Role: "code"})
 	id := machineNamed(t, app, "linux-1")
 	pr := app.Do(&pb.Request_ProjectCreate{ProjectCreate: &pb.ProjectCreate{Repository: stack.NewRepository("project"), MakeRepository: true, Name: "Billing", CoordinatorMachine: id}}).GetProject().GetProject()

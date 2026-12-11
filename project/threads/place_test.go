@@ -5,6 +5,7 @@ import (
 	"reflect"
 	"testing"
 
+	"example.com/app/shared/db/gen/store"
 	pb "example.com/app/shared/gen/protocolv1"
 )
 
@@ -81,5 +82,24 @@ func TestSignedInSplitsWhatCanStartFromWhatOnlyLacksAKey(t *testing.T) {
 				t.Fatalf("signedIn = ok %v, noKey %v; want ok %v, noKey %v", ok, noKey, c.ok, c.noKey)
 			}
 		})
+	}
+}
+
+func TestARunOffItsSavedModelSaysSoInDetails(t *testing.T) {
+	t.Parallel()
+	for _, c := range []struct {
+		name, saved, runs string
+	}{
+		{"no saved model", "", ""},
+		{"its own model", "opus", "opus"},
+	} {
+		if line := retiredLine(store.Thread{ID: "t1", Model: c.saved}, c.runs); line != nil {
+			t.Errorf("%s: %v", c.name, line)
+		}
+	}
+	line := retiredLine(store.Thread{ID: "t1", Model: "opus"}, "")
+	if line == nil || line.Id != "retired:t1:opus" || line.Visibility != "details" ||
+		line.GetQuietLine().GetText() != "opus is no longer listed; running on the default" {
+		t.Fatalf("retired line %v", line)
 	}
 }

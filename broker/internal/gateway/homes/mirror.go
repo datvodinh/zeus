@@ -138,3 +138,10 @@ func (s *Service) Sync(ctx context.Context) {
 		}
 	}
 }
+
+// ComputerRemoved has the computers that hold projects move their runs off a computer you removed. They take the
+// mirror that says it is removed first: what they then say of it must not read it from a row that still has it in.
+func (s *Service) ComputerRemoved(ctx context.Context, machine, why string) {
+	s.Sync(ctx)
+	s.Tell(ctx, &pb.HostFrame{Kind: tunnel.KindMachineLost, Machine: machine, Body: []byte(why)})
+}

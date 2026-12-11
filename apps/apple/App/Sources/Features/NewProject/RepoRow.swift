@@ -24,6 +24,7 @@ struct RepoRow: View {
                     .font(.scaled(size: 20, weight: .medium))
                     .foregroundStyle(Theme.text)
                     .opacity(on ? 1 : 0)
+                    .accessibilityHidden(true)
                     .frame(width: 24)
             }
             .padding(.horizontal, Theme.S.cell)

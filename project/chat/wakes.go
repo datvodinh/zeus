@@ -19,6 +19,9 @@ func (s *Coordinator) handleCoord(ctx context.Context, machine string, req *pb.R
 		return nil, nil
 	case *pb.Request_LoginReport:
 		s.Logins.CoordinatorReport(ctx, p.LoginReport)
+		if p.LoginReport.Done && p.LoginReport.Ok {
+			s.backOnPrimary(ctx)
+		}
 		return nil, nil
 	case *pb.Request_CoordTool:
 		res, err := s.coordTool(ctx, p.CoordTool)

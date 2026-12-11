@@ -7,8 +7,6 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/jackc/pgx/v5"
-
 	"example.com/app/project/carry"
 	"example.com/app/shared/common/tunnel"
 	pb "example.com/app/shared/gen/protocolv1"
@@ -21,10 +19,12 @@ type moves struct {
 	// going is taken while a pass runs; later holds back a project or a computer that was just tried.
 	going chan struct{}
 	later map[string]time.Time
+	// why is the last reason logged for each project the broker still holds.
+	why map[string]string
 }
 
 func newMoves(s *Server) *moves {
-	return &moves{s: s, going: make(chan struct{}, 1), later: map[string]time.Time{}}
+	return &moves{s: s, going: make(chan struct{}, 1), later: map[string]time.Time{}, why: map[string]string{}}
 }
 
 // retryAfter is how long a project that could not be carried, or a computer that was asked to open its records,
@@ -41,17 +41,25 @@ func (m *moves) Pass(ctx context.Context) {
 	}
 	defer func() { <-m.going }()
 	s := m.s
-	rows, err := s.pool.Query(ctx, `SELECT id, coordinator_machine FROM projects WHERE coordinator_machine <> '' ORDER BY created_at`)
-	if err != nil {
-		return
-	}
-	type held struct{ ID, Machine string }
-	all, err := pgx.CollectRows(rows, pgx.RowToStructByPos[held])
+	all, err := heldProjects(ctx, s.pool)
 	if err != nil {
 		return
 	}
 	for _, p := range all {
-		if !s.online.Is(p.Machine) || time.Now().Before(m.later[p.ID]) {
+		if p.Status != "approved" {
+			// No computer yet, or its computer was removed: it takes the one its coordinator would take, and goes
+			// there at a later pass. The broker keeps no project for want of one.
+			if s.Coordinator.TakeHost(ctx, p.ID) {
+				continue
+			}
+			m.held(p, "no computer can run its coordinator")
+			continue
+		}
+		if !s.online.Is(p.Machine) {
+			m.held(p, "its computer is offline")
+			continue
+		}
+		if time.Now().Before(m.later[p.ID]) {
 			continue
 		}
 		if !s.homes.Running(p.Machine) {
@@ -60,9 +68,11 @@ func (m *moves) Pass(ctx context.Context) {
 				m.later[p.Machine] = time.Now().Add(retryAfter)
 				m.open(ctx, p.Machine)
 			}
+			m.held(p, "its computer's records are not open")
 			continue
 		}
 		if busy, err := carry.Busy(ctx, s.pool, p.ID); err != nil || busy {
+			m.held(p, "it has work in flight")
 			continue
 		}
 		start := time.Now()
@@ -80,8 +90,18 @@ func (m *moves) done(project, machine string, start time.Time, err error) {
 	case errors.Is(err, carry.ErrBusy):
 	default:
 		m.later[project] = time.Now().Add(retryAfter)
+		m.why[project] = err.Error()
 		m.s.logger.Warn("project not carried to its computer", "project", project, "machine", machine, "err", err)
 	}
+}
+
+// held logs once why a project the broker holds stays here, each time the reason changes.
+func (m *moves) held(p Held, why string) {
+	if m.why[p.ID] == why {
+		return
+	}
+	m.why[p.ID] = why
+	m.s.logger.Info("project held by the broker", "project", p.ID, "name", p.Name, "machine", p.Machine, "why", why)
 }
 
 // open asks a computer how it is, which has it open its records.

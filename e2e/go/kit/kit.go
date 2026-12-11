@@ -131,8 +131,9 @@ func SeqsHold(t *testing.T, b *stack.Broker, stream string, evs []*pb.StreamEven
 		}
 		last = ev.Seq
 	}
+	sc := b.StreamSchema(stream)
 	got := b.Strings(`SELECT count(*)::text || ' ' || coalesce(max(seq), 0)::text || ' ' ||
-		coalesce((SELECT seq FROM stream_heads WHERE stream = $1), 0)::text FROM events WHERE stream = $1`, stream)
+		coalesce((SELECT seq FROM `+sc+`.stream_heads WHERE stream = $1), 0)::text FROM `+sc+`.events WHERE stream = $1`, stream)
 	var rows, top, head uint64
 	if _, err := fmt.Sscan(got[0], &rows, &top, &head); err != nil {
 		t.Fatal(err)

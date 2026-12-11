@@ -100,6 +100,23 @@ func reply(w http.ResponseWriter, v any, err error) {
 	_ = json.NewEncoder(w).Encode(v)
 }
 
+// canHost says whether a connected computer of the broker can take a new project already.
+func (ws *webStack) canHost(wb *webBroker) bool {
+	if wb.app == nil {
+		return false
+	}
+	res, err := wb.app.Try(&pb.Request_MachineList{MachineList: &pb.MachineList{}})
+	if err != nil {
+		return false
+	}
+	for _, m := range res.GetMachines().GetMachines() {
+		if m.CanHost && m.Online {
+			return true
+		}
+	}
+	return false
+}
+
 func (ws *webStack) get(id string) (*webBroker, error) {
 	ws.mu.Lock()
 	defer ws.mu.Unlock()
@@ -262,6 +279,8 @@ func (ws *webStack) routes() http.Handler {
 		_ = json.NewDecoder(r.Body).Decode(&in)
 		wb.br = wb.b.NewBrowser()
 		wb.br.SetCookie(in.Cookie)
+		// The owner's passkey is in the test's browser: what the stack approves for it steps up as /stepup does.
+		wb.b.StepUpBy = func() { wb.b.SQL(`UPDATE web_sessions SET stepup_at = now()`) }
 		app, err := wb.br.TryOpen()
 		if err != nil {
 			reply(w, nil, err)
@@ -448,9 +467,12 @@ func (ws *webStack) routes() http.Handler {
 		}
 		var in struct {
 			Scenario string `json:"scenario"`
+			// Keep leaves a coordinator that runs as it is: a project needs a computer, not a new scenario.
+			Keep bool `json:"keep"`
 		}
 		_ = json.NewDecoder(r.Body).Decode(&in)
 		switch {
+		case wb.coord != nil && in.Keep, in.Keep && ws.canHost(wb):
 		case wb.coord != nil:
 			_ = os.WriteFile(wb.coord.Scenario, []byte(in.Scenario), 0o600)
 		case wb.br == nil:
@@ -460,6 +482,10 @@ func (ws *webStack) routes() http.Handler {
 			// The coordinator runs on a paired computer: the owner pairs it.
 			wb.b.ActAs(wb.br)
 			wb.coord = wb.b.StartCoordinator(in.Scenario)
+			if wb.b.StepUpBy != nil {
+				// No step-up is left behind for the test's own prompts.
+				wb.b.SQL(`UPDATE web_sessions SET stepup_at = NULL`)
+			}
 		}
 		reply(w, map[string]bool{"ok": true}, nil)
 	})

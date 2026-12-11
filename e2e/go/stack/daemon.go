@@ -220,12 +220,71 @@ func (m *Machine) Calls() string {
 // (it takes no agent runs) with the fake host.
 type Coordinator = Machine
 
-// StartCoordinator pairs that computer as the owner and starts its daemon. Call Owner first.
+// StartCoordinator pairs that computer as the owner and starts its daemon. Call Owner first. Once it runs (a first
+// project paired it), it takes the scenario, and restarts with extraEnv when there is any.
 func (b *Broker) StartCoordinator(scenario string, extraEnv ...string) *Coordinator {
+	b.t.Helper()
+	b.hostMu.Lock()
+	defer b.hostMu.Unlock()
+	return b.startCoordinator(scenario, extraEnv...)
+}
+
+func (b *Broker) startCoordinator(scenario string, extraEnv ...string) *Coordinator {
 	b.t.Helper()
 	app := b.ownerApp()
 	defer app.Close()
-	return b.Pair(app, MachineOpts{Name: CoordinatorName, Role: "coordinator", Scenario: scenario, ExtraEnv: extraEnv})
+	if m := b.coord; m != nil {
+		if scenario == "" {
+			scenario = `{"rules":[]}`
+		}
+		m.SetScenario(scenario)
+		if len(extraEnv) > 0 {
+			m.SetEnv(extraEnv...)
+			m.Proc.Stop()
+			online := func(want bool) func() bool {
+				return func() bool {
+					for _, mc := range app.Do(&pb.Request_MachineList{MachineList: &pb.MachineList{}}).GetMachines().GetMachines() {
+						if mc.Name == m.Name {
+							return mc.Online == want
+						}
+					}
+					return false
+				}
+			}
+			Eventually(b.t, 20*time.Second, m.Name+" offline", online(false))
+			m.Run()
+			Eventually(b.t, 20*time.Second, m.Name+" online again", online(true))
+		}
+		return m
+	}
+	b.coord = b.Pair(app, MachineOpts{Name: CoordinatorName, Role: "coordinator", Scenario: scenario, ExtraEnv: extraEnv})
+	return b.coord
+}
+
+// hostFor pairs the coordinator's computer before a project is made with no computer named and none connected that
+// can take it: the broker holds no project. It does nothing with Options.NoAutoHost or before Owner.
+func (b *Broker) hostFor(a *App) {
+	b.t.Helper()
+	if b.noAutoHost || b.owner == nil {
+		return
+	}
+	b.hostMu.Lock()
+	defer b.hostMu.Unlock()
+	if b.coord != nil {
+		return
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	defer cancel()
+	res, err := a.conn.call(ctx, &pb.Request{Params: &pb.Request_MachineList{MachineList: &pb.MachineList{}}})
+	if err != nil {
+		return
+	}
+	for _, m := range res.GetMachines().GetMachines() {
+		if m.CanHost && m.Online {
+			return
+		}
+	}
+	b.startCoordinator(`{"rules":[]}`)
 }
 
 // CoordinatorName is the name of the computer StartCoordinator pairs.

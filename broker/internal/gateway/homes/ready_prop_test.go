@@ -56,3 +56,40 @@ func TestARequestWaitsForTheFirstMirror(t *testing.T) {
 		}
 	})
 }
+
+// Bug: right after a broker restart an approval on a computer that had not taken its first mirror was not found.
+// Property: a thing asked about between a computer's hello and its first mirror is found on that computer once it
+// takes the mirror, and is nobody's only when the computer goes instead.
+func TestAnOwnerIsFoundOnAComputerTakingItsFirstMirror(t *testing.T) {
+	t.Parallel()
+	s := newService(t, noDatabase(t))
+	n := 0
+	rapid.Check(t, func(rt *rapid.T) {
+		n++
+		f := connect(t, s, fmt.Sprintf("home-%d", n))
+		id := fmt.Sprintf("ap_%d", n)
+		f.answers(func(fr *pb.HostFrame) ([]byte, error) {
+			if fr.Kind == tunnel.KindOwns && string(fr.Body) == "approval:"+id {
+				return []byte("yes"), nil
+			}
+			return []byte("no"), nil
+		})
+		if _, err := f.call(tunnel.KindHello, hello(t, 47)); err != nil {
+			rt.Fatalf("hello: %v", err)
+		}
+		delay := time.Duration(rapid.IntRange(0, 20).Draw(rt, "delay ms")) * time.Millisecond
+		goes := rapid.Bool().Draw(rt, "goes instead")
+		go func() {
+			time.Sleep(delay)
+			if goes {
+				s.MachineGone(t.Context(), f.d)
+				return
+			}
+			s.tookMirror(s.of(f.d), [32]byte{1})
+		}()
+		got := s.Owner(t.Context(), "approval", id)
+		if want := map[bool]string{true: "", false: f.d.ID}[goes]; got != want {
+			rt.Fatalf("owner of %s = %q, want %q (computer goes: %v)", id, got, want, goes)
+		}
+	})
+}

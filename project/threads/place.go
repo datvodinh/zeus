@@ -86,6 +86,9 @@ func (s *Hub) place(ctx context.Context, t store.Thread, avoid []string, resumeP
 		s.host.Emit(ctx, eventlog.ThreadStream(t.ID), &pb.StreamEvent{Id: "thread", Body: &pb.StreamEvent_ThreadState{ThreadState: &pb.ThreadState{Thread: PB(t)}}})
 	}
 	model := s.Models.ForRun(ctx, t, harness)
+	if line := retiredLine(t, model); line != nil {
+		s.host.Emit(ctx, eventlog.ThreadStream(t.ID), line)
+	}
 	run, err := s.q.CreateRun(ctx, store.CreateRunParams{ID: ids.New("r"), ThreadID: t.ID, MachineID: pgval.PText(d.Machine), State: "queued", Harness: harness, Model: model})
 	if err != nil {
 		var pe *pgconn.PgError
@@ -262,4 +265,16 @@ func (s *Hub) harnessesWithRoom(ctx context.Context) []string {
 		out = append(out, h)
 	}
 	return out
+}
+
+// retiredLine is the line in the thread's Details when its run starts on the CLI's default because the model it
+// was saved on is no longer listed; nil when it runs on its own model. The thread's records say it, wherever they are.
+func retiredLine(t store.Thread, model string) *pb.StreamEvent {
+	if t.Model == "" || model == t.Model {
+		return nil
+	}
+	return &pb.StreamEvent{
+		Id: "retired:" + t.ID + ":" + t.Model, Visibility: "details",
+		Body: &pb.StreamEvent_QuietLine{QuietLine: &pb.QuietLine{Text: t.Model + " is no longer listed; running on the default"}},
+	}
 }

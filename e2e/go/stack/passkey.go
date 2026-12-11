@@ -128,6 +128,10 @@ func (p *Passkey) Get(options []byte) ([]byte, error) {
 // StepUp confirms with the browser's passkey on its session, good for two minutes.
 func (br *Browser) StepUp() {
 	br.t.Helper()
+	if br.b != nil && br.b.StepUpBy != nil {
+		br.b.StepUpBy()
+		return
+	}
 	if err := br.TryStepUp(); err != nil {
 		br.t.Fatal(err)
 	}

@@ -136,8 +136,10 @@ export class Broker {
     return (await call<{ repository: string }>(`/broker/${this.id}/repository`, { name })).repository;
   }
 
-  /** A new project, in a new private repository the broker's GitHub App makes (one repository a project). */
+  /** A new project in a new private repository; with no computer to take it, the coordinator's is paired first. */
   async project(name: string, extra: Record<string, unknown> = {}): Promise<string> {
+    if (!extra.coordinatorMachine)
+      await call(`/broker/${this.id}/coordinator`, { scenario: '{"rules":[]}', keep: true });
     const slug =
       name
         .toLowerCase()

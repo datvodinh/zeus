@@ -278,6 +278,22 @@ describe("NewProjectSheet", () => {
     expect(create().disabled).toBe(false);
   });
 
+  test.each([
+    ["no_host", "Pair a computer that can run a coordinator first"],
+    ["away", "linux-01 is offline: choose another computer or wait for it"],
+  ])(
+    "the broker refusing a project with no computer (%s) says its words over Create",
+    async (reason, words) => {
+      const { onCreated } = show({
+        client: new FakeClient().fail("projectCreate", "unavailable", words, reason),
+      });
+      await userEvent.click((await repos())[0] as HTMLElement);
+      await userEvent.click(create());
+      await waitFor(() => expect(screen.getByTestId("create-failed").textContent).toBe(words));
+      expect(onCreated).not.toHaveBeenCalled();
+    },
+  );
+
   test("Enter in the name creates only when the form is ready", async () => {
     const { client } = show();
     await userEvent.type(nameField(), "Mine{Enter}");

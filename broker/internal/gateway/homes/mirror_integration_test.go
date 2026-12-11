@@ -249,3 +249,33 @@ func TestAComputerSetsAsideWhatItsStandbyTookBeforeItTakesTheMirror(t *testing.T
 		t.Fatalf("order = %v, want every aside before the one mirror", order)
 	}
 }
+
+func TestARemovedComputerReachesTheMirrorBeforeItsRunsMoveOff(t *testing.T) {
+	t.Parallel()
+	pool := dbtest.Pool(t)
+	s := newService(t, pool)
+	addMachine(t, pool, "m2")
+	f := greet(t, s, "m1", nil)
+	if _, err := store.New(pool).SetMachineStatus(t.Context(), store.SetMachineStatusParams{ID: "m2", Status: "revoked"}); err != nil {
+		t.Fatalf("revoke: %v", err)
+	}
+	s.ComputerRemoved(t.Context(), "m2", "the computer was removed")
+	eventually(t, "the computer was told m2 is lost", func() bool { return len(f.frames(tunnel.KindMachineLost)) == 1 })
+	f.mu.Lock()
+	var order []string
+	for _, fr := range f.got {
+		if fr.Kind == tunnel.KindMirror || fr.Kind == tunnel.KindMachineLost {
+			order = append(order, fr.Kind)
+		}
+	}
+	f.mu.Unlock()
+	if !slices.Equal(order, []string{tunnel.KindMirror, tunnel.KindMirror, tunnel.KindMachineLost}) {
+		t.Fatalf("order = %v, want the mirror that says m2 is removed before the runs move off it", order)
+	}
+	got := mirrors(t, f)
+	for _, r := range got[len(got)-1]["machines"].([]any) {
+		if row := r.(map[string]any); row["id"] == "m2" && row["status"] != "revoked" {
+			t.Fatalf("m2 in the mirror = %v", row)
+		}
+	}
+}

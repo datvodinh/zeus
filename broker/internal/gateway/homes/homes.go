@@ -101,6 +101,9 @@ func New(pool *pgxpool.Pool, online *computers.Online, log *eventlog.Log, inbox,
 		homes:  map[string]*home{}, readied: make(chan struct{}), owners: map[string]string{}, rows: map[string]*pb.Project{}, subs: map[string]map[*eventlog.Sub]struct{}{}, moving: map[string]bool{}, shown: map[string]bool{}, gone: map[string]bool{}, giving: map[string]bool{},
 	}
 	s.sharedStreams[inbox], s.sharedStreams[projects], s.projects = true, true, projects
+	// The project side writes to fleet too (a sign-in's usage, a computer's approved setup): it is the broker's
+	// stream, so a computer's event gets its seq there, as an Inbox event does.
+	s.sharedStreams[eventlog.FleetStream] = true
 	s.shared.Failed = func(err error) { logger.Error("keep a shared stream's event", "err", err) }
 	return s
 }

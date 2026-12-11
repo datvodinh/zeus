@@ -31,6 +31,9 @@ func TestTheGitHubAppAcrossWorkspaces(t *testing.T) {
 		t.Fatalf("claim the second workspace: %d", st)
 	}
 	app := riley.Open()
+	// The second workspace's projects need a computer of its own for their coordinator.
+	app.Subscribe("fleet")
+	b.Pair(app, stack.MachineOpts{Name: stack.CoordinatorName, Role: "coordinator", Scenario: kit.CoordRepo})
 	create := &pb.Request_ProjectCreate{ProjectCreate: &pb.ProjectCreate{Repository: "acme/web", Name: "Web"}}
 	asks := func() int {
 		gh.Mu.Lock()
@@ -46,8 +49,7 @@ func TestTheGitHubAppAcrossWorkspaces(t *testing.T) {
 	}
 	app.Do(&pb.Request_CredentialSet{CredentialSet: &pb.CredentialSet{Kind: "github_token", Value: "gho_pushes"}})
 	pr := app.Do(create).GetProject().GetProject()
-	app.Subscribe("chat:"+pr.Id, "fleet", "inbox")
-	b.Pair(app, stack.MachineOpts{Name: stack.CoordinatorName, Role: "coordinator", Scenario: kit.CoordRepo})
+	app.Subscribe("chat:"+pr.Id, "inbox")
 	b.Pair(app, stack.MachineOpts{Name: "box", Role: "code", Scenario: worker, Repos: map[string]string{"acme/web": gh.Checkout("acme/web")}})
 
 	th := kit.StartThread(t, app, pr.Id, "start: with a connection that pushes")

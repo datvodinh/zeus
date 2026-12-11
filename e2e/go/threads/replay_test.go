@@ -74,5 +74,5 @@ func cursors(n int) []int {
 // storedEvents reads a stream's whole log from the database.
 func storedEvents(t *testing.T, b *stack.Broker, stream string) []*pb.StreamEvent {
 	t.Helper()
-	return kit.Decode(t, b.Strings(`SELECT body::text FROM events WHERE stream = $1 ORDER BY seq`, stream))
+	return kit.Decode(t, b.Strings(`SELECT body::text FROM `+b.StreamSchema(stream)+`.events WHERE stream = $1 ORDER BY seq`, stream))
 }

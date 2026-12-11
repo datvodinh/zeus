@@ -92,7 +92,7 @@ func TestBrokerRestartLosesNothing(t *testing.T) {
 	evs := app2.Events("thread:" + th.Id)
 	kit.SeqsHold(t, b, "thread:"+th.Id, evs)
 	// Each of the two tool calls is stored going in progress once: nothing lost, nothing twice.
-	started := b.Strings(`SELECT count(*)::text FROM events WHERE stream = $1 AND body->'toolCall'->>'status' = 'in_progress' GROUP BY id`, "thread:"+th.Id)
+	started := b.Strings(`SELECT count(*)::text FROM `+b.StreamSchema("thread:"+th.Id)+`.events WHERE stream = $1 AND body->'toolCall'->>'status' = 'in_progress' GROUP BY id`, "thread:"+th.Id)
 	if len(started) != 2 || started[0] != "1" || started[1] != "1" {
 		t.Fatalf("tool calls stored in progress, per call: %v", started)
 	}

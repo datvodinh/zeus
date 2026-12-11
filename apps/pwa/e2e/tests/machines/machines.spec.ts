@@ -36,9 +36,13 @@ test("Reject a machine that checks in, and it never shows", async ({ app, broker
   await expect(app.getByTestId("approve-machine")).toBeVisible();
   await app.getByTestId("reject").click();
   await app.keyboard.press("Escape");
-  await expect(app.getByTestId("machine-card")).toHaveCount(0);
-  const ms = await broker.do<{ machines: { machines?: { status: string }[] } }>({ machineList: {} });
-  expect((ms.machines.machines ?? []).every((m) => m.status === "revoked")).toBe(true);
+  // The coordinator's computer the first project is on stays; the stranger never shows.
+  await expect(app.getByTestId("machine-card").filter({ hasText: "stranger" })).toHaveCount(0);
+  const ms = await broker.do<{ machines: { machines?: { name: string; status: string }[] } }>({
+    machineList: {},
+  });
+  const stranger = (ms.machines.machines ?? []).filter((m) => m.name === "stranger");
+  expect(stranger.every((m) => m.status === "revoked")).toBe(true);
 });
 
 test("machine detail: what it works on, its scripts, remove it", async ({ app, broker }) => {

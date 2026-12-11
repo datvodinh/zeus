@@ -17,6 +17,7 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -49,6 +50,13 @@ type Broker struct {
 	api *apiReport
 	// GitHub is the stand-in GitHub whose App the broker has, nil when the test brought its own or none.
 	GitHub *codehost.Host
+	// coord is the computer StartCoordinator paired, nil before; hostMu keeps two first projects from pairing two.
+	coord  *Coordinator
+	hostMu sync.Mutex
+	// noAutoHost is Options.NoAutoHost.
+	noAutoHost bool
+	// StepUpBy, when set, stands in for a browser's passkey step-up: for an owner whose passkey is in a real browser.
+	StepUpBy func()
 }
 
 // Options tune timing for tests.
@@ -75,6 +83,10 @@ type Options struct {
 	// NoMailOutbox runs the broker as a stack with no mail server does: no email sign-in. Otherwise sign-in codes go
 	// to the outbox file MailCode reads (BROKER_MAIL_OUTBOX=1).
 	NoMailOutbox bool
+	// NoAutoHost leaves a project made with no computer to take it refused. Otherwise the owner's coordinator
+	// computer is paired first (StartCoordinator), since the broker holds no project; -records-on-host=false in
+	// Args (or RestartWith) implies it.
+	NoAutoHost bool
 }
 
 // StartBroker runs a broker.
@@ -88,7 +100,7 @@ func StartBroker(t testing.TB, o Options) *Broker {
 	if o.ApprovalTTL == 0 {
 		o.ApprovalTTL = 2 * time.Minute
 	}
-	b := &Broker{t: t, DataDir: t.TempDir(), DB: FreshDB(t), httpPort: FreePort(t), dmnPort: FreePort(t)}
+	b := &Broker{t: t, DataDir: t.TempDir(), DB: FreshDB(t), httpPort: FreePort(t), dmnPort: FreePort(t), noAutoHost: o.NoAutoHost || slices.Contains(o.Args, "-records-on-host=false")}
 	b.URL = fmt.Sprintf("http://localhost:%d", b.httpPort)
 	b.DirectURL = fmt.Sprintf("https://localhost:%d", b.dmnPort)
 	b.DaemonURL = b.DirectURL
@@ -151,6 +163,10 @@ func (b *Broker) Restart() {
 // RestartWith is Restart with more flags from here on.
 func (b *Broker) RestartWith(args ...string) {
 	b.extra = append(b.extra, args...)
+	// A broker that holds new projects itself needs no computer for them.
+	if slices.Contains(args, "-records-on-host=false") {
+		b.noAutoHost = true
+	}
 	b.Restart()
 }
 
@@ -178,6 +194,18 @@ func (b *Broker) SQL(query string, args ...any) {
 	if _, err := c.Exec(ctx, query, args...); err != nil {
 		b.t.Fatalf("sql: %v", err)
 	}
+}
+
+// StreamSchema is the schema whose events hold a stream: a project's computer keeps its records in a schema of its
+// own in the test database, the broker its streams in public.
+func (b *Broker) StreamSchema(stream string) string {
+	for _, sc := range b.Strings(`SELECT table_schema::text FROM information_schema.tables
+		WHERE table_name = 'stream_heads' AND table_schema LIKE 'records\_%' ORDER BY table_schema`) {
+		if b.Strings(`SELECT count(*)::text FROM `+sc+`.stream_heads WHERE stream = $1`, stream)[0] != "0" {
+			return sc
+		}
+	}
+	return "public"
 }
 
 // Strings runs a query that returns one text column and gives its rows.

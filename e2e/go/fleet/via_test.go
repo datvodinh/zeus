@@ -41,7 +41,7 @@ func TestComputersReachTheBrokerThroughItsPublicAddress(t *testing.T) {
 	br, app := b.Owner()
 	pr := app.Do(&pb.Request_ProjectCreate{ProjectCreate: &pb.ProjectCreate{Repository: "acme/web", Name: "Web"}}).GetProject().GetProject()
 	app.Subscribe("chat:"+pr.Id, "fleet", "inbox")
-	b.StartCoordinator(kit.CoordRepo)
+	coord := b.StartCoordinator(kit.CoordRepo)
 	if !strings.HasPrefix(b.DaemonURL, "via+http://") {
 		t.Fatalf("daemon URL %q", b.DaemonURL)
 	}
@@ -54,7 +54,8 @@ func TestComputersReachTheBrokerThroughItsPublicAddress(t *testing.T) {
 	th := kit.StartThread(t, app, pr.Id, "start: big")
 	kit.WaitIdle(t, app, pr.Id, th.Id)
 	stack.Eventually(t, 20*time.Second, "the checkpoint arrives through the public address", func() bool {
-		ents, _ := os.ReadDir(filepath.Join(b.DataDir, "blobs", "objects"))
+		// The broker passes it on to the project's computer, which keeps it.
+		ents, _ := os.ReadDir(filepath.Join(coord.State, "project", "blobs", "objects"))
 		for _, e := range ents {
 			if i, err := e.Info(); err == nil && !strings.HasPrefix(e.Name(), ".") && i.Size() > 300000 {
 				return true

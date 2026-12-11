@@ -86,8 +86,8 @@ test("Machines lists Agents and Credentials rows over the machines; Settings has
   app,
   broker,
 }) => {
-  await broker.project("Billing web");
   await broker.machine("linux-02", worker);
+  await broker.project("Billing web");
   await app.goto(broker.url);
   await app.getByTestId("tab-bar").getByRole("button", { name: "Machines" }).click();
   await expect(app.getByTestId("title")).toHaveText("Machines");

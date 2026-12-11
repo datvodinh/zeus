@@ -26,6 +26,7 @@
                         ForEach(0..<Self.count, id: \.self) { i in
                             MochiBust(look: Self.looks[i % Self.looks.count].key, tone: tone, size: 96)
                                 .frame(width: Self.slot, height: 96)
+                                .accessibilityHidden(true)
                                 .visualEffect { bust, p in
                                     let place = Place((p.frame(in: .global).midX - middle) / Self.slot)
                                     return bust.scaleEffect(place.size / 96).opacity(place.opacity).offset(x: place.shift)

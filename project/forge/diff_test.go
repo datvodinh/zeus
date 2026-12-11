@@ -8,6 +8,7 @@ import (
 	"errors"
 	"strings"
 	"testing"
+	"time"
 
 	"example.com/app/shared/computers"
 	"example.com/app/shared/db/gen/store"
@@ -237,5 +238,15 @@ func TestDiffReportOnlyTheAskedMachineMayAnswer(t *testing.T) {
 	}
 	if len(w.ch) != 0 {
 		t.Errorf("a second answer was kept")
+	}
+}
+
+func TestAMachineThatSaysNothingLeavesTheRelayTimeForTheSavedTurn(t *testing.T) {
+	t.Parallel()
+	// A thread's diff on a project's computer is an app call relayed by the broker: waiting out the machine must
+	// still leave time to read the checkpoint and answer.
+	const relayWait = 15 * time.Second // the broker's -relay-timeout
+	if diffWait+5*time.Second > relayWait {
+		t.Fatalf("diffWait %s leaves under 5 s of the relay's %s", diffWait, relayWait)
 	}
 }

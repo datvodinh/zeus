@@ -199,14 +199,10 @@ func (s *Service) Fits(ctx context.Context, h, provider, id string) bool {
 }
 
 // ForRun is the model a run starts on: the thread's, unless its harness's CLI no longer lists it; then the CLI's
-// default, said once in the thread's Details.
+// default (""). The project side says so in the thread, in the records that hold it.
 func (s *Service) ForRun(ctx context.Context, t store.Thread, h string) string {
 	if t.Model == "" || s.Fits(ctx, h, "", t.Model) {
 		return t.Model
 	}
-	s.host.Emit(ctx, eventlog.ThreadStream(t.ID), &pb.StreamEvent{
-		Id: "retired:" + t.ID + ":" + t.Model, Visibility: "details",
-		Body: &pb.StreamEvent_QuietLine{QuietLine: &pb.QuietLine{Text: t.Model + " is no longer listed; running on the default"}},
-	})
 	return ""
 }

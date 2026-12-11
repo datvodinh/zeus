@@ -228,3 +228,9 @@ func (s *Coordinator) MachineGone(ctx context.Context, machine string) {
 	}
 	s.hostedChanged(ctx, machine)
 }
+
+// TakeHost gives a project with no computer, or whose computer was removed, the one its coordinator would take.
+// False when no computer can take it now.
+func (s *Coordinator) TakeHost(ctx context.Context, project string) bool {
+	return s.hostMachine(ctx, project) != nil
+}

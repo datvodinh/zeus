@@ -1,3 +1,4 @@
+import { RequestError } from "@app/client";
 import { Icon } from "@app/ui";
 import { useEffect, useState } from "react";
 import { Grp } from "../../components/form/Grp.tsx";
@@ -197,8 +198,9 @@ export function NewProjectSheet({
   );
 }
 
-/** Why Create failed, in words: the broker's error codes for a repository, else the generic line. */
+/** Why Create failed, in words: the broker's own when no computer can take it, else by error code. */
 function createFailed(e: unknown, repository: string): string {
+  if (e instanceof RequestError && (e.reason === "no_host" || e.reason === "away")) return e.message;
   const msg = String((e as { message?: string }).message ?? e);
   if (msg.includes("repository_taken")) return `${repository} belongs to another project`;
   if (msg.includes("repository_exists")) return `${repository} exists already: choose it from the list`;

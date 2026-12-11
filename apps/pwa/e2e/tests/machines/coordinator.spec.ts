@@ -35,7 +35,11 @@ test("New Project: no computer asks for one, one is taken, and with two you choo
   app,
   broker,
 }) => {
+  // A project needs a computer, so the first one's is removed again to leave none.
   await broker.project("Billing web");
+  const ms = await broker.do<Machines>({ machineList: {} });
+  const first = ms.machines.machines?.find((m) => m.name === "coordinator")?.id ?? "";
+  await broker.do({ machineDecide: { machine: first, decision: "revoke" } });
   await app.goto(broker.url);
   await app.getByTestId("new-project").click();
   await app.getByTestId("project-name").fill("Website");
@@ -194,8 +198,8 @@ test("Runs Threads off adds a computer for coordinators only; its tile counts th
   app,
   broker,
 }) => {
-  // Made before any computer: it waits for one that can run a coordinator.
-  const waiting = await broker.project("Billing web");
+  // The first project is on the stack's own coordinator computer: this computer starts with none.
+  await broker.project("Billing web");
   await app.goto(`${broker.url}/workers`);
   await app.getByTestId("add-machine").click();
   // The command is ready once it carries the setup code.
@@ -214,8 +218,7 @@ test("Runs Threads off adds a computer for coordinators only; its tile counts th
   await app.getByTestId("pair-done").click();
   const card = app.getByTestId("machine-card").filter({ hasText: name });
   await expect(card).toContainText("Coordinator");
-  // The project that waited takes the computer once it is approved.
-  await expect(card.getByTestId("coordinator-face")).toHaveText("1 project");
+  await expect(card.getByTestId("coordinator-face")).toHaveText("0 projects");
   // Approving sets the role first and the approval last, and the card shows the role as soon as it is set: wait for
   // the approval itself before a project is given this computer.
   let m: { id: string; role: string; status?: string } | undefined;
@@ -230,7 +233,7 @@ test("Runs Threads off adds a computer for coordinators only; its tile counts th
 
   // A new project takes it too, and its tile says so.
   const p = await broker.project("Website", { coordinatorMachine: m?.id });
-  await expect(card.getByTestId("coordinator-face")).toHaveText("2 projects");
+  await expect(card.getByTestId("coordinator-face")).toHaveText("1 project");
   await card.click();
   await expect(app.getByTestId("machine-hosts")).toContainText("Website");
   // Turn Runs Threads on again: it takes threads, and still hosts the project.
@@ -241,7 +244,7 @@ test("Runs Threads off adds a computer for coordinators only; its tile counts th
   const after = await broker.do<Machines>({ machineList: {} });
   const now = after.machines.machines?.find((x) => x.name === name);
   expect(now?.role).not.toBe("coordinator");
-  expect((now?.hostedProjects ?? []).toSorted()).toEqual([waiting, p].toSorted());
+  expect(now?.hostedProjects ?? []).toEqual([p]);
 });
 
 test("a standby: you choose it on the Coordinator page, it takes the project over and gives it back", async ({

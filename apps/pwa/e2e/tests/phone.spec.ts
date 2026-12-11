@@ -38,8 +38,8 @@ test("phone: the Machines tab leads to Machines, Agents and Credentials; Setting
   app,
   broker,
 }) => {
-  await broker.project("Billing web");
   await broker.machine("linux-02", worker);
+  await broker.project("Billing web");
   await app.goto(`${broker.url}/machines`);
   await expect(app.getByTestId("title")).toHaveText("Machines");
   await expect(app.getByTestId("machine-card")).toContainText("linux-02");

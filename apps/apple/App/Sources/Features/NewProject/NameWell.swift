@@ -9,6 +9,7 @@ struct NameWell: View {
     @Environment(\.groupFill) private var fill
 
     var body: some View {
+        // swiftlint:disable:next accessibility_trait_for_button - the tap only focuses the field, it is no button
         TextField("", text: $name, prompt: Text("Project name").foregroundStyle(Theme.text3))
             .textFieldStyle(.plain)
             .font(.scaled(size: Theme.mac ? 20 : 22, weight: Theme.mac ? .regular : .semibold))

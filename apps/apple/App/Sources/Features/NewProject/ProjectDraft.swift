@@ -116,8 +116,10 @@ final class ProjectDraft {
         }
     }
 
-    /// Why Create failed, in words: the broker's refusals about a repository, else the general line.
+    /// Why Create failed, in words: the broker's own when no computer can take the project, its refusals about a
+    /// repository, else the general line.
     private static func why(_ error: Error, _ repository: String) -> String {
+        if let e = error as? BrokerError, e.reason == "no_host" || e.reason == "away" { return e.message }
         switch (error as? BrokerError)?.code {
         case "repository_taken": "\(repository) belongs to another project"
         case "repository_exists": "\(repository) exists already: choose it from the list"

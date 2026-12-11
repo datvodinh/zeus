@@ -48,6 +48,11 @@ func (h projectsHost) CheckHost(ctx context.Context, machine string) error {
 	return nil
 }
 
+// CheckHost refuses a computer that cannot run a coordinator, as a new project's would be.
+func (s *Side) CheckHost(ctx context.Context, machine string) error {
+	return projectsHost{s}.CheckHost(ctx, machine)
+}
+
 // StopRun ends a run of a project that is being deleted.
 func (h projectsHost) StopRun(ctx context.Context, machine, run string) {
 	h.s.Hub.StopRun(ctx, machine, run, "deleted")

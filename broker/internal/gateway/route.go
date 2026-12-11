@@ -8,7 +8,6 @@ import (
 	"strings"
 	"time"
 
-	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/reflect/protoreflect"
 
 	"example.com/app/broker/internal/gateway/homes"
@@ -30,9 +29,15 @@ type Routed struct {
 	Local Project
 	Homes *homes.Service
 	Relay *relay.Service
-	// NewOnHost has a new project's records kept on the computer chosen for its coordinator, when that computer's
-	// project side runs.
+	// NewOnHost has a new project's records kept on the computer chosen for its coordinator, and a project with no
+	// computer to take it refused.
 	NewOnHost bool
+	// WakeWait is how long a new project waits for its computer's project side (20 s when zero).
+	WakeWait time.Duration
+	// CheckHost refuses a named computer that cannot run a coordinator; nil checks nothing.
+	CheckHost func(ctx context.Context, machine string) error
+	// MachineName names a computer in a refusal; nil leaves its id.
+	MachineName func(ctx context.Context, machine string) string
 	// PickHost is the computer a new project's coordinator runs on when you named none: the first connected one
 	// that can, one paired for coordinators before the others. "" when there is none yet. Set once, at start.
 	PickHost func(ctx context.Context) string
@@ -160,21 +165,8 @@ func (r *Routed) Request(ctx context.Context, who auth.Identity, viewer desktops
 		if err := r.repositoryFree(ctx, who, viewer, p.ProjectCreate.GetRepository(), ""); err != nil {
 			return nil, true, err
 		}
-		if !r.NewOnHost {
-			break
-		}
-		if machine := p.ProjectCreate.GetCoordinatorMachine(); machine != "" {
-			if r.wake(ctx, who, machine) {
-				return r.create(ctx, who, machine, req)
-			}
-			break
-		}
-		// You named no computer: the project starts on the one its coordinator would take at its first turn, so the
-		// broker never holds it. With no such computer yet, the broker holds it until there is one.
-		if machine := r.PickHost(ctx); machine != "" && r.wake(ctx, who, machine) {
-			on := proto.Clone(req).(*pb.Request)
-			on.GetProjectCreate().CoordinatorMachine = machine
-			return r.create(ctx, who, machine, on)
+		if r.NewOnHost {
+			return r.newProject(ctx, who, req)
 		}
 	case *pb.Request_ProjectList:
 		return r.projects(ctx, who, viewer, req, p.ProjectList.GetArchived())
@@ -190,6 +182,14 @@ func (r *Routed) Request(ctx context.Context, who auth.Identity, viewer desktops
 		return r.everywhere(ctx, who, viewer, req, addUsage)
 	case *pb.Request_NodeCalls:
 		return r.everywhere(ctx, who, viewer, req, addNodeCalls)
+	case *pb.Request_FilesSearch:
+		// With no project it searches every project's files, wherever each project's records are.
+		if p.FilesSearch.GetProject() == "" {
+			return r.everywhere(ctx, who, viewer, req, func(all, theirs *pb.Response) {
+				all.GetFileSearch().Names = append(all.GetFileSearch().Names, theirs.GetFileSearch().GetNames()...)
+				all.GetFileSearch().Lines = append(all.GetFileSearch().Lines, theirs.GetFileSearch().GetLines()...)
+			})
+		}
 	case *pb.Request_ScheduleList:
 		// With no project it is the Schedules tab: every project's schedules, wherever each project's records are.
 		if p.ScheduleList.GetProject() == "" {
@@ -202,9 +202,9 @@ func (r *Routed) Request(ctx context.Context, who auth.Identity, viewer desktops
 	if kind == "" {
 		res, ok, err := r.Local.Request(ctx, who, viewer, req)
 		switch req.Params.(type) {
-		case *pb.Request_AgentSet, *pb.Request_AgentDelete:
-			// The computers that hold projects place with your agents: they take the change now, not at the next
-			// second's pass, so a thread started right after it runs where the agent may.
+		case *pb.Request_AgentSet, *pb.Request_AgentDelete, *pb.Request_RuleDelete:
+			// The computers that hold projects place with your agents and ask with your rules: they take the change
+			// now, not at the next second's pass, so what comes right after it sees it.
 			if ok && err == nil {
 				r.Homes.Sync(ctx)
 			}
@@ -239,48 +239,6 @@ func (r *Routed) Request(ctx context.Context, who auth.Identity, viewer desktops
 	}
 	res, err := r.Relay.Ask(ctx, who.UserID, who.Name, owner, project, req)
 	return res, true, err
-}
-
-// wake waits a moment for a computer's project side to run, asking the computer how it is first: that opens its
-// records when it never held a project. False when it does not run in time; the project is then kept here.
-func (r *Routed) wake(ctx context.Context, who auth.Identity, machine string) bool {
-	if r.Homes.Running(machine) {
-		return true
-	}
-	deadline := time.Now().Add(20 * time.Second)
-	// A computer that was just approved connects a moment after: asking it before it is here would ask nobody.
-	waiting, cancel := context.WithDeadline(ctx, deadline)
-	here := r.Relay.Await(waiting, machine)
-	cancel()
-	if !here {
-		return false
-	}
-	_, _ = r.Relay.To(ctx, who.UserID, machine, "", &pb.RelayCall{Call: &pb.RelayCall_HostInfo{HostInfo: &pb.HostInfoGet{}}})
-	for time.Now().Before(deadline) {
-		if r.Homes.Running(machine) {
-			return true
-		}
-		select {
-		case <-ctx.Done():
-			return false
-		case <-time.After(100 * time.Millisecond):
-		}
-	}
-	return false
-}
-
-// create makes a project on the computer that will hold its records, and writes down that it is there.
-func (r *Routed) create(ctx context.Context, who auth.Identity, machine string, req *pb.Request) (*pb.Response, bool, error) {
-	res, err := r.Relay.Ask(ctx, who.UserID, who.Name, machine, "", req)
-	if err != nil {
-		return nil, true, err
-	}
-	pr := res.GetProject().GetProject()
-	if err := r.Homes.SetProjectHome(ctx, pr.GetId(), machine); err != nil {
-		return nil, true, err
-	}
-	r.Homes.SaveProject(ctx, pr)
-	return res, true, nil
 }
 
 // projects is the list of projects: the broker's own, those each computer holds, and for a computer that is away

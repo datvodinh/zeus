@@ -186,8 +186,10 @@ func TestCapabilityNode(t *testing.T) {
 	if last.Call != "failed_orders(hours: 150)" || last.Rows != 100 || last.Thread != th.Id {
 		t.Fatalf("oldest listed %+v", last)
 	}
-	audits := b.Strings(`SELECT detail::text FROM audit WHERE action = 'capability.call' ORDER BY id`)
-	results := b.Strings(`SELECT detail::text FROM audit WHERE action = 'capability.result' ORDER BY id`)
+	// The project's computer audits its own calls, in its records.
+	audit := b.StreamSchema("chat:"+pr.Id) + ".audit"
+	audits := b.Strings(`SELECT detail::text FROM ` + audit + ` WHERE action = 'capability.call' ORDER BY id`)
+	results := b.Strings(`SELECT detail::text FROM ` + audit + ` WHERE action = 'capability.result' ORDER BY id`)
 	if len(audits) != 21 || len(results) != 21 {
 		t.Fatalf("audit %d calls %d results", len(audits), len(results))
 	}

@@ -95,9 +95,9 @@ test("Add an Agent says where the agent is signed in, and so does the agent's pa
   app,
   broker,
 }) => {
-  await broker.project("Billing web");
   await broker.machine("linux-02", worker, [], false, ["GEMINI_API_KEY=x"]);
   await broker.machine("linux-03", worker);
+  await broker.project("Billing web");
   await app.goto(`${broker.url}/settings/agents`);
   const line = app.getByTestId("add-agent-sheet").getByTestId("agent-signed-in");
   await app.getByTestId("add-agent").click();

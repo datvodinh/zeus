@@ -52,8 +52,10 @@ func (h machinesHost) Audit(ctx context.Context, actor, action string, detail an
 
 func (h machinesHost) MoveRunsOff(ctx context.Context, machine, why string) {
 	done := h.s.homes.Own()
-	defer done()
 	h.s.Hub.MoveRunsOff(ctx, machine, why)
+	done()
+	// The computers that hold projects move their own runs off it, as for a computer that stayed away.
+	h.s.homes.ComputerRemoved(ctx, machine, why)
 }
 
 // ComputerRemoved has the standby pass hand on the removed computer's projects at once, not at its next tick.

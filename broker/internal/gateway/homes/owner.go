@@ -264,12 +264,15 @@ func (s *Service) Owner(ctx context.Context, kind, id string) string {
 	key := kind + ":" + id
 	s.mu.Lock()
 	machine, known := s.owners[key]
-	var ask []string
+	var ask, taking []string
 	for m, h := range s.homes {
 		if h.ready {
 			ask = append(ask, m)
+		} else if h.greeted {
+			taking = append(taking, m)
 		}
 	}
+	ask = append(ask, taking...)
 	s.mu.Unlock()
 	if known {
 		return machine
@@ -290,8 +293,13 @@ func (s *Service) Owner(ctx context.Context, kind, id string) string {
 		s.remember(kind, id, "")
 		return ""
 	}
+	// A computer that has not taken its first mirror (right after a broker restart) is waited for, as readyHome does.
 	for _, m := range ask {
-		if res, err := s.Ask(ctx, m, &pb.HostFrame{Kind: tunnel.KindOwns, Body: []byte(key)}); err == nil && string(res) == "yes" {
+		h := s.readyHome(ctx, m)
+		if h == nil {
+			continue
+		}
+		if res, err := h.tun.Call(ctx, &pb.HostFrame{Kind: tunnel.KindOwns, Body: []byte(key)}); err == nil && string(res) == "yes" {
 			s.remember(kind, id, m)
 			return m
 		}

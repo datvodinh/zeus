@@ -86,7 +86,12 @@ func (c *Conn) Write(ctx context.Context, f *pb.Frame) error {
 	}
 	c.wmu.Lock()
 	defer c.wmu.Unlock()
-	wctx, cancel := context.WithTimeout(ctx, 30*time.Second)
+	if err := ctx.Err(); err != nil {
+		return err
+	}
+	// The socket library closes the socket when a write's context ends, so a caller that stops waiting (an app's
+	// stream pump replaced by a new subscribe) would cut the whole socket: only a peer stuck for 30 seconds does.
+	wctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 30*time.Second)
 	defer cancel()
 	return c.ws.Write(wctx, websocket.MessageText, b)
 }

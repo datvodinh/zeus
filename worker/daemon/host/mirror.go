@@ -51,6 +51,7 @@ func (s *Service) mirror(ctx context.Context, body []byte) error {
 	if p := snap.Fields["paces"].GetStructValue().GetFields(); p != nil {
 		ms := func(key string) time.Duration { return time.Duration(p[key].GetNumberValue()) * time.Millisecond }
 		sd.Forge.SetPace(ms("pull_poll_ms"), ms("pull_idle_ms"))
+		sd.State.SetRetry(ms("pull_poll_ms"))
 	}
 	if s.announce.CompareAndSwap(true, false) {
 		if rows, err := pool.Query(ctx, `SELECT id FROM projects`); err == nil {

@@ -23,15 +23,16 @@ import (
 // app holds a stream up to, compaction changes nothing a screen shows: the stored log folds to what it folded to
 // before, what the app held plus the replay folds to the same, and the cursor still ends at the head. (An item's
 // append flag is not something a screen shows: compaction stores a streamed text whole.)
-// Retention runs only when the broker starts, so every case costs a restart: a case holds many streams and the
-// test runs 20 cases, not rapid's 100, unless -rapid.checks says otherwise on the command line.
 func TestRetentionFoldsLikeBefore(t *testing.T) {
+	// Retention runs when the computer's project side starts, so each case restarts it: 20 cases, not rapid's 100.
 	if f := flag.Lookup("rapid.checks"); f != nil && f.Value.String() == f.DefValue {
 		_ = f.Value.Set("20")
 		defer func() { _ = f.Value.Set(f.DefValue) }()
 	}
 	b := stack.StartBroker(t, stack.Options{})
 	br, app := b.Owner()
+	coord := b.StartCoordinator("")
+	sc := coord.RecordsSchema()
 	n := 0
 	rapid.Check(t, func(rt *rapid.T) {
 		type stream struct {
@@ -58,27 +59,35 @@ func TestRetentionFoldsLikeBefore(t *testing.T) {
 					rt.Fatal(err)
 				}
 				b.SQL(`WITH head AS (
-					  INSERT INTO stream_heads (stream, seq) VALUES ($1, 1)
-					  ON CONFLICT (stream) DO UPDATE SET seq = stream_heads.seq + 1 RETURNING seq)
-					INSERT INTO events (stream, seq, id, kind, ts, body)
+					  INSERT INTO `+sc+`.stream_heads (stream, seq) VALUES ($1, 1)
+					  ON CONFLICT (stream) DO UPDATE SET seq = `+sc+`.stream_heads.seq + 1 RETURNING seq)
+					INSERT INTO `+sc+`.events (stream, seq, id, kind, ts, body)
 					SELECT $1, head.seq, $2, $3, $4, jsonb_set($5::jsonb, '{seq}', to_jsonb(head.seq::text)) FROM head`,
 					name, ev.Id, ev.Kind, time.UnixMilli(ev.TsMs), string(body))
 			}
 			streams = append(streams, stream{name, storedEvents(t, b, name)})
 		}
 
-		// Retention runs when the broker starts, and says so only when it removed something: three old states of one
-		// item in a stream of their own make sure it does (the middle one goes).
+		// Retention runs when the project side starts, and says so only when it removed something: three old states
+		// of one item in a stream of their own make sure it does (the middle one goes).
 		month := time.Now().Add(-31 * 24 * time.Hour)
 		for seq, state := range []string{"starting", "running", "idle"} {
-			b.SQL(`INSERT INTO events (stream, seq, id, kind, ts, body) VALUES ($1, $2::bigint, 'z', 'session_state', $3,
+			b.SQL(`INSERT INTO `+sc+`.events (stream, seq, id, kind, ts, body) VALUES ($1, $2::bigint, 'z', 'session_state', $3,
 				jsonb_build_object('id', 'z', 'seq', ($2::bigint)::text, 'stream', $1::text, 'kind', 'session_state', 'sessionState', jsonb_build_object('state', $4::text)))`,
 				fmt.Sprintf("marker:%d", n), seq+1, month, state)
 		}
-		b.Stop()
-		b.Start()
-		stack.Eventually(t, 20*time.Second, "compaction ran", func() bool { return strings.Contains(b.Proc.Output(), "compacted events") })
-		app = br.Open()
+		coord.Proc.Stop()
+		coord.Run()
+		stack.Eventually(t, 20*time.Second, "compaction ran", func() bool { return strings.Contains(coord.Proc.Output(), "compacted events") })
+		stack.Eventually(t, 20*time.Second, "the computer serves its projects again", func() bool {
+			fresh := br.Open()
+			defer fresh.Close()
+			if _, err := fresh.Try(&pb.Request_Subscribe{Subscribe: &pb.Subscribe{Streams: []*pb.StreamCursor{{Stream: streams[0].name}}}}); err != nil {
+				return false
+			}
+			got := fresh.Events(streams[0].name)
+			return len(got) > 0 && got[len(got)-1].Seq == kit.Fold(streams[0].all).Seq && canHost(app)
+		})
 
 		for _, s := range streams {
 			want := kit.Fold(s.all)
@@ -112,6 +121,16 @@ func TestRetentionFoldsLikeBefore(t *testing.T) {
 			}
 		}
 	})
+}
+
+// canHost says a connected computer can take a new project.
+func canHost(app *stack.App) bool {
+	for _, m := range app.Do(&pb.Request_MachineList{MachineList: &pb.MachineList{}}).GetMachines().GetMachines() {
+		if m.CanHost && m.Online {
+			return true
+		}
+	}
+	return false
 }
 
 // screen is a folded stream's fingerprint without the append flags of its text items.

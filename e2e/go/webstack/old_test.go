@@ -5,8 +5,8 @@ import (
 	"net/http"
 )
 
-// oldProjectRoute makes a project the broker holds look like one made before a project had one repository:
-// no repository, and these repositories in its list.
+// oldProjectRoute makes a project look like one made before a project had one repository: no repository, and these
+// repositories in its list. Its records are on the coordinator's computer, in that computer's schema.
 func (ws *webStack) oldProjectRoute(mux *http.ServeMux) {
 	mux.HandleFunc("POST /broker/{id}/old-project", func(w http.ResponseWriter, r *http.Request) {
 		wb, err := ws.get(r.PathValue("id"))
@@ -24,7 +24,11 @@ func (ws *webStack) oldProjectRoute(mux *http.ServeMux) {
 		if in.Repos == nil {
 			in.Repos = []string{}
 		}
-		wb.b.SQL(`UPDATE projects SET repository = '', repos = $2 WHERE id = $1`, in.Project, in.Repos)
+		schema := "public"
+		if wb.coord != nil && wb.coord.RecordsSchema() != "" {
+			schema = wb.coord.RecordsSchema()
+		}
+		wb.b.SQL(`UPDATE `+schema+`.projects SET repository = '', repos = $2 WHERE id = $1`, in.Project, in.Repos)
 		reply(w, map[string]bool{"ok": true}, nil)
 	})
 }

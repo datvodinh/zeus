@@ -47,6 +47,7 @@ struct CoordinatorRow: View {
                     HStack(spacing: 6) {
                         Text(name)
                         Image(systemName: "chevron.up.chevron.down").font(.scaled(size: Theme.mac ? 11 : 14, weight: .semibold))
+                            .accessibilityHidden(true)
                     }
                     .foregroundStyle(Theme.text2)
                 }

@@ -43,6 +43,9 @@ type pullStack struct {
 	checkout string
 }
 
+// records is the schema of the project's records: its computer keeps them, audit and pull requests too.
+func (s *pullStack) records() string { return s.b.StreamSchema("chat:" + s.pr.Id) }
+
 func startPulls(t *testing.T, worker string) *pullStack {
 	t.Helper()
 	gh := codehost.Start(t, "acme", "web", "billing")
@@ -182,7 +185,7 @@ func TestPullRequestInTheChat(t *testing.T) {
 	if len(merges) != 1 || merges[0]["sha"] != "sha2" || merges[0]["merge_method"] != "merge" {
 		t.Fatalf("merges %v", merges)
 	}
-	if n := s.b.Strings(`SELECT action FROM audit WHERE action = 'pr.merge'`); len(n) != 1 {
+	if n := s.b.Strings(`SELECT action FROM ` + s.records() + `.audit WHERE action = 'pr.merge'`); len(n) != 1 {
 		t.Fatalf("audit %v", n)
 	}
 	// A merged pull request is not asked about again.
@@ -223,7 +226,7 @@ func TestPullRequestsNamedByAddress(t *testing.T) {
 	waitPull(t, s.app, stream, 5, "a watched one follows", inState("draft"))
 	time.Sleep(1500 * time.Millisecond)
 	state := func() string {
-		return s.b.Strings(`SELECT state FROM pull_requests WHERE number = 7`)[0]
+		return s.b.Strings(`SELECT state FROM ` + s.records() + `.pull_requests WHERE number = 7`)[0]
 	}
 	if st := state(); st != "open" {
 		t.Fatalf("an unwatched pull request was asked about: %s", st)

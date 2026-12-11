@@ -25,7 +25,8 @@ func TestRetentionKeepsFinalRecords(t *testing.T) {
 	b := stack.StartBroker(t, stack.Options{})
 	br, app := b.Owner()
 	pr := kit.NewProject(t, app, "Logs")
-	b.StartCoordinator(kit.CoordStart)
+	coord := b.StartCoordinator(kit.CoordStart)
+	sc := coord.RecordsSchema()
 	b.Pair(app, stack.MachineOpts{Name: "box", Role: "code", Scenario: workerRetention})
 
 	old := kit.StartThread(t, app, pr.Id, "start: old")
@@ -50,7 +51,7 @@ func TestRetentionKeepsFinalRecords(t *testing.T) {
 		t.Fatal("the thread streamed no superseded events; the test proves nothing")
 	}
 	stored := func(stream string) string {
-		return b.Strings(`SELECT count(*)::text FROM events WHERE stream = $1`, stream)[0]
+		return b.Strings(`SELECT count(*)::text FROM `+sc+`.events WHERE stream = $1`, stream)[0]
 	}
 	freshBefore := stored("thread:" + fresh.Id)
 	var lastSeq uint64
@@ -61,11 +62,12 @@ func TestRetentionKeepsFinalRecords(t *testing.T) {
 	oldLog := storedEvents(t, b, "thread:"+old.Id)
 	want := kit.Fold(oldLog).Print()
 
-	// A month passes for the old thread while the broker is down.
-	b.Stop()
-	b.SQL(`UPDATE events SET ts = now() - interval '31 days' WHERE stream = $1`, "thread:"+old.Id)
-	b.Start()
-	stack.Eventually(t, 20*time.Second, "compaction ran", func() bool { return strings.Contains(b.Proc.Output(), "compacted events") })
+	// A month passes for the old thread while the computer that holds the project is down; its project side
+	// compacts when it starts.
+	coord.Proc.Stop()
+	b.SQL(`UPDATE `+sc+`.events SET ts = now() - interval '31 days' WHERE stream = $1`, "thread:"+old.Id)
+	coord.Run()
+	stack.Eventually(t, 20*time.Second, "compaction ran", func() bool { return strings.Contains(coord.Proc.Output(), "compacted events") })
 	app2 := br.Open()
 	app2.Subscribe("thread:" + old.Id)
 	stack.Eventually(t, 10*time.Second, "old thread replayed", func() bool {
@@ -115,7 +117,7 @@ func TestRetentionKeepsFinalRecords(t *testing.T) {
 	}
 	// The fresh thread is inside the window: every stored event is still there (the daemon may have added one
 	// since the restart, so count up to where the thread was).
-	if n := b.Strings(`SELECT count(*)::text FROM events WHERE stream = $1 AND seq <= $2::bigint`, "thread:"+fresh.Id, freshBefore)[0]; n != freshBefore {
+	if n := b.Strings(`SELECT count(*)::text FROM `+sc+`.events WHERE stream = $1 AND seq <= $2::bigint`, "thread:"+fresh.Id, freshBefore)[0]; n != freshBefore {
 		t.Fatalf("fresh thread changed: %s events stored, was %s", n, freshBefore)
 	}
 }

@@ -32,8 +32,9 @@ func desktopEvent(app *stack.App, what string, f func(*pb.DesktopChanged) bool) 
 func TestNoStandingSandbox(t *testing.T) {
 	b := stack.StartBroker(t, stack.Options{})
 	_, app := b.Owner()
-	kit.NewProject(t, app, "Desk")
+	app.Subscribe("fleet")
 	b.Pair(app, stack.MachineOpts{Name: "desk", Role: "computer"})
+	kit.NewProject(t, app, "Desk")
 
 	ms := app.Do(&pb.Request_MachineList{MachineList: &pb.MachineList{}}).GetMachines().Machines
 	if len(ms) != 1 || !ms[0].GetScreen().GetSandbox() {

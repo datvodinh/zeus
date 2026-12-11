@@ -49,8 +49,9 @@ both open one page (contract 21). Code: `project/forge/`, requests in `project/s
   decide. Merges and refusals are audited.
 - **A thread's changes.** When a turn is saved, the daemon counts the work against the commit the thread started from
   (`Thread.changes`) and puts the files, with secrets redacted, in the checkpoint as `changes.json`. `thread.diff` asks
-  the thread's computer (`DiffGet`, answered with `DiffReport` within 20 s) and falls back to that file, so the page
-  works with the computer off: `source` is `live`, `saved` or `none`.
+  the thread's computer (`DiffGet`, answered with `DiffReport` within 10 s, inside the 15 s the broker's relay gives
+  a project's computer) and falls back to that file, so the page works with the computer off or silent: `source` is
+  `live`, `saved` or `none`.
 - **Quotes.** `thread.send` takes the lines you held, `quote {path, start_line, end_line, side, text}`. The message
   keeps them and the agent reads them above your words.
 

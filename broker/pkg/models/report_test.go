@@ -193,12 +193,8 @@ func TestFitsAndForRun(t *testing.T) {
 	if got := f.svc.ForRun(ctx, store.Thread{ID: "t1", Model: "gpt-old"}, "codex"); got != "" {
 		t.Errorf("a model no longer listed starts as %q, want the default", got)
 	}
-	if len(f.host.emits) != 1 {
-		t.Fatalf("%d events for a retired model, want 1", len(f.host.emits))
-	}
-	e := f.host.emits[0]
-	if e.stream != "thread:t1" || e.ev.Id != "retired:t1:gpt-old" || e.ev.Visibility != "details" ||
-		e.ev.GetQuietLine().GetText() != "gpt-old is no longer listed; running on the default" {
-		t.Fatalf("emitted %v on %q, want the retired line in t1's details", e.ev, e.stream)
+	// The thread's records, on whichever side holds them, say it: the control side's log has no thread.
+	if len(f.host.emits) != 0 {
+		t.Fatalf("the control side wrote in a thread it does not hold: %v", f.host.emits)
 	}
 }

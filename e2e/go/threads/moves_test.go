@@ -56,7 +56,9 @@ func lastToolOutput(app *stack.App, thread string) string {
 // they go some time after it is resolved.
 func TestMoveCarriesTheWork(t *testing.T) {
 	_, co := kit.Origin(t, "a", "b")
-	b := stack.StartBroker(t, stack.Options{MoveAfter: 2 * time.Second, Env: []string{"BROKER_CHECKPOINT_KEEP=3s"}})
+	// The broker holds the project: how long checkpoints are kept is its flag, which a computer that holds a project
+	// does not take (docs/engineering/gaps.md).
+	b := stack.StartBroker(t, stack.Options{MoveAfter: 2 * time.Second, Args: []string{"-records-on-host=false"}, Env: []string{"BROKER_CHECKPOINT_KEEP=3s"}})
 	_, app := b.Owner()
 	pr := app.Do(&pb.Request_ProjectCreate{ProjectCreate: &pb.ProjectCreate{Repository: "acme/web", Name: "Web"}}).GetProject().GetProject()
 	app.Subscribe("chat:"+pr.Id, "fleet", "inbox")
@@ -139,7 +141,9 @@ func TestMoveCarriesTheWork(t *testing.T) {
 // fetches it from origin. When a restore fails, the run starts from origin's base branch with the checklist and summary and says so.
 func TestMoveTooBigPushesAndFailedRestoreStartsFresh(t *testing.T) {
 	bare, co := kit.Origin(t, "a", "b", "c")
-	b := stack.StartBroker(t, stack.Options{MoveAfter: 2 * time.Second, Env: []string{"BROKER_CHECKPOINT_MAX_BYTES=65536"}})
+	// The broker holds the project: the size a move carries is its flag, which a computer that holds a project does
+	// not take.
+	b := stack.StartBroker(t, stack.Options{MoveAfter: 2 * time.Second, Args: []string{"-records-on-host=false"}, Env: []string{"BROKER_CHECKPOINT_MAX_BYTES=65536"}})
 	_, app := b.Owner()
 	pr := app.Do(&pb.Request_ProjectCreate{ProjectCreate: &pb.ProjectCreate{Repository: "acme/web", Name: "Web"}}).GetProject().GetProject()
 	app.Subscribe("chat:"+pr.Id, "fleet", "inbox")

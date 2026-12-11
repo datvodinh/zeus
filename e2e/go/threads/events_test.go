@@ -25,13 +25,20 @@ func TestSameBatchAtOnceIsStoredOnce(t *testing.T) {
 	app.Wait("thread:"+th.Id, 20*time.Second, "first words", func(ev *pb.StreamEvent) bool { return ev.GetAgentMessage() != nil })
 	run := kit.RunsOf(t, app, th.Id)[0]
 	m.Proc.Kill()
+	// The project's computer learns who is connected from the broker's mirror: once it saw the daemon go, the next
+	// one that names it is the raw daemon's, and until then it answers that the daemon is away.
+	app.Wait("fleet", 20*time.Second, "solo is off", func(ev *pb.StreamEvent) bool {
+		return ev.Kind == "computer.offline" && ev.GetComputer().GetMachine().GetName() == "solo"
+	})
 	raw := m.Raw(b)
 
-	// An empty batch is answered with the last dseq the broker stored.
-	res, err := raw.Try(&pb.Request_RunEvents{RunEvents: &pb.RunEvents{Run: run.Id}})
-	if err != nil {
-		t.Fatal(err)
-	}
+	// An empty batch is answered with the last dseq stored.
+	var res *pb.Response
+	stack.Eventually(t, 10*time.Second, "the project's computer sees the daemon back", func() bool {
+		var err error
+		res, err = raw.Try(&pb.Request_RunEvents{RunEvents: &pb.RunEvents{Run: run.Id}})
+		return err == nil
+	})
 	next := res.GetRunEventsAck().GetUptoDseq() + 1
 	const batches, copies, size = 5, 8, 3
 	for n := range batches {

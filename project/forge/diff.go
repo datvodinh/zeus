@@ -22,8 +22,9 @@ type waiter struct {
 	ch      chan *pb.DiffReport
 }
 
-// diffWait is how long a machine has to read a thread's changes.
-const diffWait = 20 * time.Second
+// diffWait is how long a machine has to read a thread's changes. It stays inside the 15 s the broker's relay gives a
+// project's computer, so a project there still falls back to the saved turn when the machine says nothing.
+const diffWait = 10 * time.Second
 
 // ThreadDiff is a thread's work against its base: live from the machine that has it, else from its last saved turn.
 func (s *Service) ThreadDiff(ctx context.Context, thread string) (*pb.ChangedFiles, error) {

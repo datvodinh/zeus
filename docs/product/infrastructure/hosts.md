@@ -12,13 +12,17 @@ project's one repository, pushed to your git host; the instructions, thread summ
 A new project keeps its records on its coordinator's computer: the one you chose, or, when you named
 none, the one its coordinator would take at its first turn (the first connected computer that has the host's
 harness, one paired for coordinators before the others). The project is created there, so the broker holds nothing
-of it even before its first message. Only when no computer can take it yet does the broker hold the new project. It
-takes the first computer that can host as soon as one connects, with no message from you, and is carried there
-([below](#a-project-the-broker-held)): the broker holds a project only for want of a computer.
+of it even before its first message. A project needs a computer from its first moment: with no computer that can run
+a coordinator, `project.create` is refused `unavailable` with reason `no_host` ("Pair a computer that can run a
+coordinator first"), and when the computer named (or picked) does not wake within 20 seconds, with reason `away`
+("linux-01 is offline: choose another computer or wait for it"); nothing is written. New Project shows the words over
+Create.
 The computer runs the project side on its own database ([workers.md](workers.md#records)); the broker
 writes down only which computer holds the project (`project_homes`) and is the road for everything about it.
-`-records-on-host=false` turns this off: new projects are then created in the broker's database. The projects that
-already moved keep their standby copies, takeovers and sealed backups: only the carrying of held projects stops.
+`-records-on-host=false` keeps the projects the broker already holds there and has new ones created in the broker's
+database, as before. The projects that already moved keep their standby copies, takeovers and sealed backups: only the
+carrying of held projects stops. The flag goes with the release that drops the broker's project tables
+([A project the broker held](#a-project-the-broker-held)).
 
 ```mermaid
 sequenceDiagram
@@ -56,7 +60,7 @@ sequenceDiagram
 | An "always allow" answered on such a card | The computer asks the broker to add the rule to the workspace's saved rules (`control.call` `control.save_rule`); the broker saves it and sends every such computer the new mirror | `seam/remote`, `controlHost.SaveRule` |
 | A stream of the project (`chat:`, `thread:`, `files:`, `schedules:`) | Reading it: `host_frame` `stream.head` and `stream.replay`, answered from that computer's log. Following it: the computer sends each event it stores (`emit`), and the broker hands it to the apps that follow the stream without storing it. An app that sees a gap reads it again | `gateway.RoutedStreams`, `homes/streams.go`, `worker/daemon/host/uplink.go` |
 | Which streams an app follows now | `host_frame` `stream.watched`, the whole list, when it changes and when the computer's project side starts. The computer keeps an open pull request current at the faster pace while a stream that names it is on someone's screen; the two paces themselves come with the mirror | `homes.TellWatched`, `eventlog.SetWatched`, `forge.SetPace` |
-| Events on the streams every project shares (`inbox`, `projects`) | The computer sends them the same way, and the broker adds them to its own stream of that name | `homes.emitted` |
+| Events on the streams every project shares (`inbox`, `projects`, and `fleet`, where the project side reports a sign-in's usage) | The computer sends them the same way, and the broker adds them to its own stream of that name | `homes.emitted` |
 | What the project side sends one of your computers (a wake, a run, a capability node's call) | `host_frame` `machine.event`; the broker pushes it on that computer's own socket and remembers whose run, turn or call it is. Frames keep the order they were sent in (the broker handles a computer's tunnel frames one after another), so a message for a run never passes the assignment that starts it | `homes.toMachine` |
 | What that computer answers (a turn's or a run's events, tool calls, approval asks, the end, a node's result) | The broker finds whose records hold the run, the turn or the call (what it remembered, else its own database, else it asks: `owns`) and passes the request on as `machine.request`. When that computer said hello and has not taken its first mirror yet, as just after a broker restart, the request waits for it (up to 30 seconds) rather than fail as `away` | `Routed.FromMachine`, `homes.Owner`, `homes.readyHome` |
 | What the control side asks the project side (a run or a thread it must read, a thread that now waits for a sign-in, a run to stop because a secret it holds was revoked, paused threads to place again, how busy a computer is) | `host_frame` `side.call`, answered from that computer's records. Sign-ins, secrets and your computers read no thread or run table of their own for such a project: a run's sign-in report stays with the control side whoever holds the run, Machines adds up the runs every such computer counts, and a project's computer is found in `project_homes` when the broker has no row for the project | `broker/internal/server/across.go`, `homes.Side`, `worker/daemon/host/sidecall.go` |
@@ -64,11 +68,16 @@ sequenceDiagram
 
 ### A project the broker held
 
-The broker also lets go of the projects it holds itself. Every second it looks for one whose
-coordinator's computer is connected with its project side running (a computer that never held a project is asked
-how it is, which opens its records) and that has no work in flight: no run queued or going, no coordinator turn
-running, no schedule's run. It carries that project there, one project at a time (`broker/internal/server/moves.go`,
-`project/carry`, `worker/daemon/host/move.go`).
+Projects made before a project needed a computer, or under `-records-on-host=false`, may still be in the broker's
+own records. The broker carries every one of them to a computer before a later release drops its project tables.
+Every second it looks for one whose coordinator's computer is connected with its project side running (a computer
+that never held a project is asked how it is, which opens its records) and that has no work in flight: no run queued
+or going, no coordinator turn running, no schedule's run. It carries that project there, one project at a time
+(`broker/internal/server/moves.go`, `project/carry`, `worker/daemon/host/move.go`). A held project with no computer
+yet, or whose computer was removed, first takes the one its coordinator would take, archived ones too. Each time the
+reason a project stays changes, the broker logs `project held by the broker` with the project, its name, its
+computer and why (no computer can run its coordinator, its computer is offline, its records are not open, work in
+flight); a carry that fails logs `project not carried to its computer` with the error.
 
 ```mermaid
 sequenceDiagram
@@ -464,7 +473,8 @@ on the wire). A project keeps its machine until you move it.
   `coordinator_machine` (empty keeps the current one). The host's session lives on the machine that ran it, so the
   project starts a new host session there with a fresh context pack. The apps do not offer a move while the
   project's machine is off.
-- **State.** `Project.coordinator_state` is `ready`, `away` (its machine is offline), `no_host` (none yet) or
+- **State.** `Project.coordinator_state` is `ready`, `away` (its machine is offline), `no_host` (none yet: a project
+  the broker held from before, or one whose machine was removed) or
   `standby` (it runs on its standby machine, and `Project.standby_for` is the machine it goes back to), sent on the
   `projects` stream when it changes.
 
@@ -475,7 +485,6 @@ again.
 
 ```mermaid
 stateDiagram-v2
-    [*] --> no_host: project made when no machine can host
     [*] --> ready: machine chosen in New Project, or picked for it
     no_host --> ready: a machine that can host connects
     ready --> away: machine goes offline

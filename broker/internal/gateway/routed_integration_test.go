@@ -5,8 +5,10 @@ package gateway
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"sync"
 	"testing"
+	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 	"google.golang.org/protobuf/proto"
@@ -15,6 +17,7 @@ import (
 	"example.com/app/broker/internal/gateway/relay"
 	"example.com/app/broker/pkg/auth"
 	"example.com/app/project/desktops"
+	"example.com/app/shared/common/wire"
 	"example.com/app/shared/computers"
 	"example.com/app/shared/db/dbtest"
 	"example.com/app/shared/db/gen/store"
@@ -326,7 +329,7 @@ func TestANewProjectIsMadeOnTheComputerNamedForItsCoordinatorAndWrittenDownThere
 	}
 }
 
-func TestANewProjectStaysWithTheBrokerWhenRecordsOnHostIsOffOrNoComputerCanTakeIt(t *testing.T) {
+func TestANewProjectStaysWithTheBrokerOnlyWhenRecordsOnHostIsOff(t *testing.T) {
 	t.Parallel()
 	w := newWorld(t)
 	made := 0
@@ -341,9 +344,41 @@ func TestANewProjectStaysWithTheBrokerWhenRecordsOnHostIsOffOrNoComputerCanTakeI
 	if _, _, err := w.ask(t, create); err != nil || made != 1 {
 		t.Fatalf("with records on host off: made %d here, %v", made, err)
 	}
-	w.r.NewOnHost = true
-	if _, _, err := w.ask(t, &pb.Request{Params: &pb.Request_ProjectCreate{ProjectCreate: &pb.ProjectCreate{Name: "New"}}}); err != nil || made != 2 {
-		t.Fatalf("with no computer to pick: made %d here, %v", made, err)
+}
+
+// T8.1 in the broker: with no computer that can take a new project, or one named that does not wake, the project is
+// refused in the words the apps show, and nothing is made anywhere.
+func TestANewProjectNeedsAComputer(t *testing.T) {
+	t.Parallel()
+	w := newWorld(t)
+	made := 0
+	w.local.request = func(_ auth.Identity, _ desktops.Viewer, req *pb.Request) (*pb.Response, bool, error) {
+		if req.GetProjectCreate() != nil {
+			made++
+		}
+		return projectsOf(), true, nil
+	}
+	w.r.NewOnHost, w.r.WakeWait = true, 300*time.Millisecond
+	w.r.MachineName = func(_ context.Context, id string) string { return map[string]string{"m2": "linux-01"}[id] }
+	for _, c := range []struct {
+		named, reason, message string
+	}{
+		{"", "no_host", "Pair a computer that can run a coordinator first"},
+		{"m2", "away", "linux-01 is offline: choose another computer or wait for it"},
+		{"m3", "away", "m3 is offline: choose another computer or wait for it"},
+	} {
+		_, ok, err := w.ask(t, &pb.Request{Params: &pb.Request_ProjectCreate{ProjectCreate: &pb.ProjectCreate{Name: "New", CoordinatorMachine: c.named}}})
+		var we *wire.Error
+		if !ok || !errors.As(err, &we) || we.Code != "unavailable" || we.Reason != c.reason || we.Message != c.message {
+			t.Fatalf("named %q: %v, want unavailable %s %q", c.named, err, c.reason, c.message)
+		}
+	}
+	if made != 0 || w.fl.Homes.Owner(t.Context(), "project", "New") != "" {
+		t.Fatalf("a refused project was made: %d here", made)
+	}
+	var homes int
+	if err := w.pool.QueryRow(t.Context(), `SELECT count(*) FROM project_homes`).Scan(&homes); err != nil || homes != 0 {
+		t.Fatalf("project homes after refusals: %d, %v", homes, err)
 	}
 }
 

@@ -71,6 +71,8 @@ func storedEvent(t *rapid.T, kinds map[string]int) *pb.StreamEvent {
 func TestReplayFoldsLikeTheLog(t *testing.T) {
 	b := stack.StartBroker(t, stack.Options{})
 	br, app := b.Owner()
+	// The projects live on the coordinator's computer: their log is in its records.
+	sc := b.StartCoordinator("").RecordsSchema()
 	n := 0
 	rapid.Check(t, func(rt *rapid.T) {
 		n++
@@ -85,9 +87,9 @@ func TestReplayFoldsLikeTheLog(t *testing.T) {
 				rt.Fatal(err)
 			}
 			b.SQL(`WITH head AS (
-				  INSERT INTO stream_heads (stream, seq) VALUES ($1, 1)
-				  ON CONFLICT (stream) DO UPDATE SET seq = stream_heads.seq + 1 RETURNING seq)
-				INSERT INTO events (stream, seq, id, kind, ts, body)
+				  INSERT INTO `+sc+`.stream_heads (stream, seq) VALUES ($1, 1)
+				  ON CONFLICT (stream) DO UPDATE SET seq = `+sc+`.stream_heads.seq + 1 RETURNING seq)
+				INSERT INTO `+sc+`.events (stream, seq, id, kind, ts, body)
 				SELECT $1, head.seq, $2, $3, $4, jsonb_set($5::jsonb, '{seq}', to_jsonb(head.seq::text)) FROM head`,
 				stream, ev.Id, ev.Kind, time.UnixMilli(ev.TsMs), string(body))
 		}

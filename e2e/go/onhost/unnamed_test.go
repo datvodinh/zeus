@@ -41,36 +41,3 @@ func TestANewProjectWithNoComputerNamedStartsOnOne(t *testing.T) {
 		t.Fatalf("the project's rows in the broker after a turn: %s", ours[0])
 	}
 }
-
-// A project made while none of your computers could take it is held by the broker. When a computer that can run
-// its coordinator connects, the project takes it and its records go there, with no message from you: the broker
-// holds a project only for want of a computer.
-func TestAProjectMadeBeforeAnyComputerGoesToTheFirstOne(t *testing.T) {
-	b := stack.StartBroker(t, stack.Options{})
-	_, app := b.Owner()
-	app.Subscribe("projects")
-	pr := app.Do(&pb.Request_ProjectCreate{ProjectCreate: &pb.ProjectCreate{Repository: stack.NewRepository("project"), MakeRepository: true, Name: "Early"}}).GetProject().GetProject()
-	if pr.CoordinatorMachine != "" || pr.CoordinatorState != "no_host" {
-		t.Fatalf("a project with no computer to take: %q %q", pr.CoordinatorMachine, pr.CoordinatorState)
-	}
-	if ours := b.Strings(`SELECT count(*)::text FROM public.projects`); ours[0] != "1" {
-		t.Fatalf("projects in the broker before a computer: %s", ours[0])
-	}
-
-	b.StartCoordinator(coordStreaming)
-	host := machine(t, app, stack.CoordinatorName)
-	app.Wait("projects", 30*time.Second, "the project takes the computer", func(ev *pb.StreamEvent) bool {
-		p := ev.GetProjectChanged().GetProject()
-		return p != nil && p.Id == pr.Id && p.CoordinatorMachine == host.Id && p.CoordinatorState == "ready"
-	})
-	stack.Eventually(t, 60*time.Second, "the broker holds no project", func() bool {
-		return b.Strings(`SELECT count(*)::text FROM public.projects`)[0] == "0" && slices.Contains(machine(t, app, stack.CoordinatorName).HostedProjects, pr.Id)
-	})
-
-	chat := "chat:" + pr.Id
-	app.Subscribe(chat)
-	app.Do(&pb.Request_ChatSend{ChatSend: &pb.ChatSend{Project: pr.Id, Text: "Plan the launch"}})
-	app.Wait(chat, 60*time.Second, "coordinator idle", func(ev *pb.StreamEvent) bool {
-		return strings.HasPrefix(ev.Id, "coordinator:") && ev.GetSessionState().GetState() == "idle"
-	})
-}

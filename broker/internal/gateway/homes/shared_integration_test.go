@@ -9,6 +9,7 @@ import (
 	"strings"
 	"sync"
 	"testing"
+	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
@@ -145,6 +146,40 @@ func TestAnInboxEventOfAProjectOnAComputerGetsItsPlaceAndIsNotStored(t *testing.
 	}
 	if head, err := s.log.Head(t.Context(), inboxStream); err != nil || head != 4 {
 		t.Fatalf("head = %d, %v; want every passed event to move it", head, err)
+	}
+}
+
+// A sign-in's usage that a project's computer reports reaches the apps on the broker's fleet stream, after the
+// broker's own fleet events, and an app that opens later still reads it.
+func TestAFleetEventOfAProjectOnAComputerGetsItsPlaceOnTheBrokersFleet(t *testing.T) {
+	t.Parallel()
+	pool := dbtest.Pool(t)
+	s := newService(t, pool)
+	app := eventlog.NewSub(16)
+	s.log.Subscribe(eventlog.FleetStream, app)
+	for _, id := range []string{"machine:m1", "machine:m2"} {
+		if _, err := s.log.Append(t.Context(), eventlog.FleetStream, &pb.StreamEvent{Id: id, Kind: "computer.joined"}); err != nil {
+			t.Fatalf("append the broker's own event: %v", err)
+		}
+		<-app.C
+	}
+	rec := &records{t: t}
+	f := greet(t, s, "m1", rec.answer)
+	usage := &pb.StreamEvent{Id: "usage:claude-code:subscription", Seq: 1, Kind: "usage.updated"}
+	rec.put(eventlog.FleetStream, usage)
+	if err := f.tun.Send(t.Context(), &pb.HostFrame{Kind: tunnel.KindEmit, Stream: eventlog.FleetStream, Body: marshal(t, usage)}); err != nil {
+		t.Fatalf("emit: %v", err)
+	}
+	select {
+	case got := <-app.C:
+		if got.Id != usage.Id || got.Seq != 3 || got.Stream != eventlog.FleetStream {
+			t.Fatalf("the app got %v, want the usage at the broker's next fleet seq 3", got)
+		}
+	case <-time.After(5 * time.Second):
+		t.Fatal("the usage never reached the app that follows fleet")
+	}
+	if got := keptIDs(s, eventlog.FleetStream, 2); got != usage.Id {
+		t.Fatalf("kept on fleet = %q, want the usage for an app that opens later", got)
 	}
 }
 

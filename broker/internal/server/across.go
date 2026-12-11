@@ -78,6 +78,8 @@ func (s *Server) setThreadSignIn(ctx context.Context, id, signIn string) {
 
 // replacePaused places paused threads again, here and on every computer that holds projects.
 func (s *Server) replacePaused(ctx context.Context) {
+	// What changed (a computer's host scripts, a sign-in) reaches their mirror first, or they place as before.
+	s.homes.Sync(ctx)
 	for _, home := range s.homes.RunningHomes() {
 		_, _ = s.homes.Side(ctx, home, tunnel.SideCall{Op: tunnel.SideReplacePaused})
 	}

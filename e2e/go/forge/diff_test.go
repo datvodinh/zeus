@@ -113,7 +113,7 @@ func TestThreadChanges(t *testing.T) {
 	}
 
 	// 5. Off and nothing saved.
-	s.b.SQL(`DELETE FROM checkpoints`)
+	s.b.SQL(`DELETE FROM ` + s.b.StreamSchema("thread:"+th.Id) + `.checkpoints`)
 	if d = threadDiff(s.app, th.Id); d.Source != "none" || len(d.Files) != 0 || d.MachineName != "box" {
 		t.Fatalf("none %+v", d)
 	}
