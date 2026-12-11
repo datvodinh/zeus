@@ -195,6 +195,42 @@ func (s *Service) AwayProjects(ctx context.Context) []*pb.Project {
 	return out
 }
 
+// Known is every project there is: on a computer or in the broker's own records. What is kept of a project not
+// in it (a copy, a backup) has nothing left to belong to.
+func (s *Service) Known(ctx context.Context) (map[string]bool, error) {
+	rows, err := s.pool.Query(ctx, `SELECT project_id FROM project_homes UNION SELECT id FROM projects`)
+	if err != nil {
+		return nil, err
+	}
+	ids, err := pgx.CollectRows(rows, pgx.RowTo[string])
+	if err != nil {
+		return nil, err
+	}
+	out := make(map[string]bool, len(ids))
+	for _, id := range ids {
+		out[id] = true
+	}
+	return out, nil
+}
+
+// RemovedComputers are the computers you removed, by id, with their names: none of them is ever here again.
+func (s *Service) RemovedComputers(ctx context.Context) (map[string]string, error) {
+	rows, err := s.pool.Query(ctx, `SELECT id, name FROM machines WHERE status = 'revoked'`)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := map[string]string{}
+	for rows.Next() {
+		var id, name string
+		if err := rows.Scan(&id, &name); err != nil {
+			return nil, err
+		}
+		out[id] = name
+	}
+	return out, rows.Err()
+}
+
 // ProjectHomes is the computer each project's records are on, for the projects that are not in the broker.
 func (s *Service) ProjectHomes(ctx context.Context) (map[string]string, error) {
 	rows, err := s.pool.Query(ctx, `SELECT project_id, machine_id FROM project_homes`)

@@ -38,6 +38,8 @@ type Routed struct {
 	PickHost func(ctx context.Context) string
 	// Delete deletes a project wherever its records are (project.delete); the socket checked the step-up.
 	Delete func(ctx context.Context, who auth.Identity, id string) error
+	// Audit writes what was done to the audit log, for what the broker answers itself. Set once, at start.
+	Audit func(ctx context.Context, actor, action string, detail any)
 }
 
 // asked is what an app request is about: the kind of thing and its id; kind is "" when it names nothing.
@@ -211,6 +213,9 @@ func (r *Routed) Request(ctx context.Context, who auth.Identity, viewer desktops
 	}
 	if !r.Homes.Settled(ctx, kind, id) {
 		return nil, true, &wire.Error{Code: "unavailable", Message: "the project is moving to its computer", Reason: "moving"}
+	}
+	if res := r.flagLost(ctx, who, req); res != nil {
+		return res, true, nil
 	}
 	if del := req.GetProjectDelete(); del != nil && r.Delete != nil {
 		if err := r.Delete(ctx, who, del.GetId()); err != nil {

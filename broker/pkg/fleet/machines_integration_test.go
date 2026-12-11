@@ -170,8 +170,8 @@ func TestDecideApprove(t *testing.T) {
 			t.Errorf("missing %q in %v", want, r.host.said())
 		}
 	}
-	if r.host.has("move runs off m_1: the computer was removed") {
-		t.Fatal("an approved computer's runs were moved off")
+	if r.host.has("move runs off m_1: the computer was removed") || r.host.has("hand on the projects of m_1") {
+		t.Fatal("an approved computer's runs or projects were handed on")
 	}
 }
 
@@ -190,7 +190,7 @@ func TestDecideRevokeClosesTheComputerAndMovesItsRuns(t *testing.T) {
 	if l.closed != "revoked" {
 		t.Fatalf("its connection was closed with %q", l.closed)
 	}
-	for _, want := range []string{"move runs off m_1: the computer was removed", "clear pairing m_1 revoked", `audit u_me machine.revoke {"machine":"m_1","name":"name-m_1"}`} {
+	for _, want := range []string{"move runs off m_1: the computer was removed", "hand on the projects of m_1", "clear pairing m_1 revoked", `audit u_me machine.revoke {"machine":"m_1","name":"name-m_1"}`} {
 		if !r.host.has(want) {
 			t.Errorf("missing %q in %v", want, r.host.said())
 		}

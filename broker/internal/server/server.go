@@ -301,6 +301,7 @@ func Open(ctx context.Context, workspace string, cfg Config, h Shared) (*Server,
 			return s.standby.TakeOver(ctx, p, false, madeMs)
 		},
 	}, logger)
+	s.standby.Backed = s.backups.Has
 	s.late = late.New(s.homes, func(machine string) string {
 		if d := s.online.Get(machine); d != nil {
 			return d.Name

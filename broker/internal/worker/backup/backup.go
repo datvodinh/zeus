@@ -49,12 +49,14 @@ type Service struct {
 	// heads are the sealed data keys of the backups kept, by project, so a list reads nothing from the store.
 	mu    sync.Mutex
 	heads map[string][]byte
+	// goneFor is how long a backup outlives its project in no place (goneFor, 7 days).
+	goneFor time.Duration
 }
 
 func New(pool *pgxpool.Pool, h *homes.Service, blobs Store, every time.Duration, maxBytes int64, hooks Hooks, logger *slog.Logger) *Service {
 	return &Service{
 		hooks: hooks, pool: pool, homes: h, blobs: blobs, max: maxBytes, every: every, logger: logger,
-		going: make(chan struct{}, 1), later: map[string]time.Time{}, heads: map[string][]byte{},
+		going: make(chan struct{}, 1), later: map[string]time.Time{}, heads: map[string][]byte{}, goneFor: goneFor,
 	}
 }
 
@@ -139,12 +141,24 @@ func (s *Service) Forget(ctx context.Context, project string) error {
 		return ctx.Err()
 	}
 	defer func() { <-s.going }()
+	return s.forget(ctx, project)
+}
+
+// forget deletes a project's backup and its row; the caller holds going.
+func (s *Service) forget(ctx context.Context, project string) error {
 	delete(s.later, project)
 	if _, err := s.pool.Exec(ctx, `DELETE FROM project_backups WHERE project_id = $1`, project); err != nil {
 		return err
 	}
 	s.forgetHead(project)
 	return s.blobs.Delete(Name(project))
+}
+
+// Has says whether a backup of a project is kept.
+func (s *Service) Has(ctx context.Context, project string) bool {
+	var has bool
+	_ = s.pool.QueryRow(ctx, `SELECT true FROM project_backups WHERE project_id = $1`, project).Scan(&has)
+	return has
 }
 
 // Newest is when the newest backup was made, false when there is none.
@@ -199,7 +213,8 @@ func (s *Service) List(ctx context.Context) (*pb.Backups, error) {
 const retryAfter = time.Minute
 
 // Pass backs up each project that changed since its last backup, or whose backup is sealed for another key, when
-// its computer is connected. A pass that finds another still running does nothing.
+// its computer is connected, and deletes the backups of projects that are gone. A pass that finds another still
+// running does nothing.
 func (s *Service) Pass(ctx context.Context) {
 	select {
 	case s.going <- struct{}{}:
@@ -211,6 +226,7 @@ func (s *Service) Pass(ctx context.Context) {
 	if key == nil {
 		return
 	}
+	s.dropGone(ctx, time.Now())
 	for _, p := range s.homes.HeldProjects(ctx) {
 		if !s.homes.Running(p.Machine) || !projectID.MatchString(p.Project) || time.Now().Before(s.later[p.Project]) {
 			continue

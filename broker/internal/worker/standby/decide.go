@@ -67,3 +67,9 @@ func takeoverDue(p homes.Held, away, after time.Duration, later, now time.Time,
 	}
 	return c.Schema <= schema, c.Schema > schema
 }
+
+// dropCopy says whether a copy of a project is dropped: it was deleted, or the places every project is kept were
+// read and it is in none. A project in any place keeps its copy, whatever else this pass found.
+func dropCopy(deleted, read, known bool) bool {
+	return deleted || (read && !known)
+}

@@ -56,6 +56,11 @@ func (h machinesHost) MoveRunsOff(ctx context.Context, machine, why string) {
 	h.s.Hub.MoveRunsOff(ctx, machine, why)
 }
 
+// ComputerRemoved has the standby pass hand on the removed computer's projects at once, not at its next tick.
+func (h machinesHost) ComputerRemoved(ctx context.Context, _ string) {
+	go h.s.standby.ComputerRemoved(context.WithoutCancel(ctx))
+}
+
 func (h machinesHost) ReplacePaused(ctx context.Context) { h.s.replacePaused(ctx) }
 
 func (h machinesHost) HostHarnesses(ctx context.Context) []string {

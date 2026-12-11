@@ -47,3 +47,13 @@ func (s *Service) Asides(ctx context.Context, machine string) error {
 	}
 	return nil
 }
+
+// ForgetRemoved lets go of what was written down for the computers you removed to do when they are next here: the
+// asides and the deleted projects' records and folders. None of them ever says hello again.
+func (s *Service) ForgetRemoved(ctx context.Context) error {
+	if _, err := s.pool.Exec(ctx, `DELETE FROM project_asides WHERE machine_id IN (SELECT id FROM machines WHERE status = 'revoked')`); err != nil {
+		return err
+	}
+	_, err := s.pool.Exec(ctx, `DELETE FROM project_drops WHERE machine_id IN (SELECT id FROM machines WHERE status = 'revoked')`)
+	return err
+}

@@ -15,6 +15,7 @@ import (
 	"example.com/app/project/blob"
 	"example.com/app/project/carry"
 	"example.com/app/project/late"
+	"example.com/app/project/side"
 	"example.com/app/shared/common/tunnel"
 	"example.com/app/shared/common/wire"
 	pb "example.com/app/shared/gen/protocolv1"
@@ -101,7 +102,10 @@ func (s *Service) take(ctx context.Context, t tunnel.CopyTake) error {
 	_ = store.Delete(t.Project)
 	bg := context.WithoutCancel(ctx)
 	lost, why := t.For, "its computer stayed away and the standby took the project"
-	if t.Lost != "" {
+	switch {
+	case t.Lost != "" && t.MadeMs == 0:
+		lost, why = t.Lost, "its computer was removed and the standby took the project"
+	case t.Lost != "":
 		lost, why = t.Lost, "its computer is gone and the project was restored from its backup"
 	}
 	if lost != "" && !s.online.Is(lost) {
@@ -284,5 +288,28 @@ func (s *Service) giveBack(ctx context.Context, t tunnel.CopyTake) error {
 	}
 	sd.Coordinator.HostMoved(context.WithoutCancel(ctx), t.Project)
 	sd.Projects.Changed(context.WithoutCancel(ctx), t.Project, true)
+	return nil
+}
+
+// standbyStays keeps here each project this computer took over for a computer that was removed: it never comes
+// back, so the project no longer waits to go back to it (standby_for), as after a restore.
+func (s *Service) standbyStays(ctx context.Context, sd *side.Side, removed string) error {
+	s.mu.Lock()
+	pool := s.pool
+	s.mu.Unlock()
+	if pool == nil || removed == "" {
+		return errNotRunning
+	}
+	rows, err := pool.Query(ctx, `UPDATE projects SET standby_for = '' WHERE standby_for = $1 RETURNING id`, removed)
+	if err != nil {
+		return err
+	}
+	ids, err := pgx.CollectRows(rows, pgx.RowTo[string])
+	if err != nil {
+		return err
+	}
+	for _, id := range ids {
+		sd.Projects.Changed(context.WithoutCancel(ctx), id, true)
+	}
 	return nil
 }

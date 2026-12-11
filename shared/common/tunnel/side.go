@@ -24,6 +24,9 @@ const (
 	// SideProjectMessage hands the coordinator of Project a message from the coordinator of another of your
 	// projects (From, FromName, Text).
 	SideProjectMessage = "project.message"
+	// SideStandbyStays keeps here each project this computer runs as the standby of Machine, which was removed:
+	// such a project stops waiting to go back.
+	SideStandbyStays = "standby.stays"
 )
 
 // SideCall is one question or change.

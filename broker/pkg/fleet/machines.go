@@ -41,6 +41,8 @@ type MachinesHost interface {
 	Audit(ctx context.Context, actor, action string, detail any)
 	// MoveRunsOff moves a computer's runs elsewhere; ReplacePaused places threads that were waiting for a computer.
 	MoveRunsOff(ctx context.Context, machine, why string)
+	// ComputerRemoved hands on the projects whose records a removed computer held, in the background.
+	ComputerRemoved(ctx context.Context, machine string)
 	ReplacePaused(ctx context.Context)
 	// ClearPairing clears the Inbox item for a pairing that was decided.
 	ClearPairing(ctx context.Context, machine, status string)
@@ -155,6 +157,7 @@ func (s *Machines) Decide(ctx context.Context, who string, id, decision string) 
 		s.pairing.Denied(id)
 		// A removed machine does not come back: its runs move now.
 		s.host.MoveRunsOff(ctx, id, "the computer was removed")
+		s.host.ComputerRemoved(ctx, id)
 	}
 	s.host.Emit(ctx, eventlog.FleetStream, &pb.StreamEvent{Id: "machine:" + id, Kind: "computer.updated", Body: &pb.StreamEvent_Computer{Computer: &pb.ComputerChanged{Machine: s.View(ctx, m)}}})
 	// An approved approval item for this pairing clears from the Inbox.

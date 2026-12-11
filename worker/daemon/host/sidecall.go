@@ -68,6 +68,10 @@ func (s *Service) sideCall(ctx context.Context, body []byte) ([]byte, error) {
 		if err := sd.Coordinator.FromProject(ctx, seam.ProjectMessage{From: c.From, FromName: c.FromName, To: c.Project, Text: c.Text}); err != nil {
 			return nil, err
 		}
+	case tunnel.SideStandbyStays:
+		if err := s.standbyStays(ctx, sd, c.Machine); err != nil {
+			return nil, err
+		}
 	default:
 		return nil, wire.Errf("bad_request", "this computer does not know %q", c.Op)
 	}

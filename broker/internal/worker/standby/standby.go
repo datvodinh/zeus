@@ -35,8 +35,10 @@ type Service struct {
 	going chan struct{}
 	next  time.Time
 	later map[string]time.Time
-	// Gone says a project was deleted: a copy of it is dropped wherever it is kept. Set once, before the first pass.
-	Gone func(ctx context.Context, project string) bool
+	// Gone says a project was deleted: a copy of it is dropped wherever it is kept. Backed says a backup of it is
+	// kept, which a project of a removed computer can be restored from. Both are set once, before the first pass.
+	Gone   func(ctx context.Context, project string) bool
+	Backed func(ctx context.Context, project string) bool
 }
 
 func New(h *homes.Service, c *clock.Clock, every, after time.Duration, online func(string) bool, open func(context.Context, string), logger *slog.Logger) *Service {
@@ -47,8 +49,8 @@ func New(h *homes.Service, c *clock.Clock, every, after time.Duration, online fu
 const retryAfter = 20 * time.Second
 
 // Pass brings every standby's copy up to its project, where both computers are connected, and removes the copies a
-// computer keeps of projects it is no longer the standby of. A pass that comes too soon after the last, or finds
-// one still running, does nothing.
+// computer keeps of projects it is no longer the standby of, or that are gone. A pass that comes too soon after the
+// last, or finds one still running, does nothing.
 func (s *Service) Pass(ctx context.Context) {
 	select {
 	case s.going <- struct{}{}:
@@ -59,6 +61,11 @@ func (s *Service) Pass(ctx context.Context) {
 	if time.Now().Before(s.next) {
 		return
 	}
+	s.pass(ctx)
+}
+
+// pass is one pass; the caller holds going.
+func (s *Service) pass(ctx context.Context) {
 	s.next = time.Now().Add(min(s.every, max(s.after/4, time.Second)))
 	held := s.homes.HeldProjects(ctx)
 	kept := map[string]map[string]tunnel.CopyBegin{}
@@ -70,8 +77,8 @@ func (s *Service) Pass(ctx context.Context) {
 		}
 		kept[m] = list
 	}
-	s.dropDeleted(ctx, kept)
-	s.takeovers(ctx, held, kept)
+	s.dropGone(ctx, kept)
+	s.takeovers(ctx, held, kept, s.removedProjects(ctx, held, kept))
 	schemas := s.homes.Schemas()
 	for _, p := range held {
 		// A computer drops the copy of a project it is not the standby of any more.
@@ -118,20 +125,20 @@ func (s *Service) Pass(ctx context.Context) {
 	}
 }
 
-// dropDeleted has each computer drop the copies it keeps of deleted projects: a daemon that knows
-// ProjectForget did already, and an older one learns it here.
-func (s *Service) dropDeleted(ctx context.Context, kept map[string]map[string]tunnel.CopyBegin) {
-	if s.Gone == nil {
-		return
-	}
+// dropGone has each computer drop the copies it keeps of projects that are gone: deleted (a daemon that knows
+// ProjectForget did already, and an older one learns it here), or in no place at all. When the places cannot be
+// read, only the deleted ones go.
+func (s *Service) dropGone(ctx context.Context, kept map[string]map[string]tunnel.CopyBegin) {
+	known, err := s.homes.Known(ctx)
 	for m, list := range kept {
 		for p := range list {
-			if !s.Gone(ctx, p) {
+			deleted := s.Gone != nil && s.Gone(ctx, p)
+			if !dropCopy(deleted, err == nil, known[p]) {
 				continue
 			}
 			if _, err := s.homes.Ask(ctx, m, &pb.HostFrame{Kind: tunnel.KindCopyDrop, Body: []byte(p)}); err == nil {
 				delete(list, p)
-				s.logger.Info("a deleted project's standby copy removed", "project", p, "machine", m)
+				s.logger.Info("a standby copy of a project that is gone removed", "project", p, "machine", m, "deleted", deleted)
 			}
 		}
 	}

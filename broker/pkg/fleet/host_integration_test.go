@@ -68,6 +68,10 @@ func (h *host) MoveRunsOff(_ context.Context, machine, why string) {
 	h.note("move runs off %s: %s", machine, why)
 }
 
+func (h *host) ComputerRemoved(_ context.Context, machine string) {
+	h.note("hand on the projects of %s", machine)
+}
+
 func (h *host) ReplacePaused(context.Context) { h.replaced <- struct{}{} }
 
 func (h *host) ClearPairing(_ context.Context, machine, status string) {
