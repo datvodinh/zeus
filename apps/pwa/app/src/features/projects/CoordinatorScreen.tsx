@@ -80,6 +80,8 @@ export function CoordinatorScreen({ project }: { project: string }) {
   // Its computer is away or gone and there is a backup: the other computers restore it instead of taking a move.
   const gone = !!p?.coordinatorMachine && !now?.online;
   const restores = gone && !!backup?.atMs && !p.standbyFor;
+  // Lost with its removed computer (D5): nothing of it is kept anywhere to move or restore.
+  const lost = p?.lostWith ?? "";
   // The data key is opened with the phrase here and sealed for the computer that restores; the broker sees neither.
   const restore = async (words: string) => {
     if (!backup || !restoreTo) return;
@@ -100,7 +102,17 @@ export function CoordinatorScreen({ project }: { project: string }) {
       <div className="mdet">
         <div className="col" style={{ gap: 22, maxWidth: 576, margin: "0 auto", padding: 16 }}>
           <div className="mgrp" data-testid="coordinator-now">
-            {now ? (
+            {lost ? (
+              <div className="mcell" style={{ minHeight: 66 }}>
+                <span className="col" style={{ minWidth: 0, gap: 2 }}>
+                  <b>{lost}</b>
+                  <small className="row l2" style={{ gap: 6 }} data-testid="coordinator-state">
+                    <StatusMark kind="off" />
+                    Removed
+                  </small>
+                </span>
+              </div>
+            ) : now ? (
               <div className="mcell" style={{ minHeight: 66 }}>
                 <span className="col" style={{ minWidth: 0, gap: 2 }}>
                   <b>{now.name}</b>
@@ -126,7 +138,7 @@ export function CoordinatorScreen({ project }: { project: string }) {
               </div>
             )}
           </div>
-          {others.length > 0 && (
+          {others.length > 0 && !lost && (
             <Grp head={restores ? "Restore To" : "Move To"} testId="coordinator-move">
               {others.map((m) => {
                 const going = moving || restoring?.id || carried?.id || "";

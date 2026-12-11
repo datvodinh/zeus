@@ -26,6 +26,7 @@ import { openProjectSettings } from "../../lib/projectSettings.ts";
 import { usePath } from "../../lib/router.ts";
 import { toast } from "../../lib/toast.ts";
 import { ChooseRepository } from "./ChooseRepository.tsx";
+import { Lost } from "./Lost.tsx";
 import { NewChat } from "./NewChat.tsx";
 import { StatusLine } from "./StatusLine.tsx";
 
@@ -146,6 +147,7 @@ export function ChatScreen({ project, pane }: { project: string; pane?: ReactNod
       )}
       <StatusLine
         chat={chat}
+        lost={!!p?.lostWith}
         away={away && host ? host.name : ""}
         standby={host && home ? `On ${host.name} until ${home.name} is back` : ""}
         restoring={restoring?.name ?? ""}
@@ -192,27 +194,31 @@ export function ChatScreen({ project, pane }: { project: string; pane?: ReactNod
             )}
           </div>
           <ScrollDown shown={scroll.away} onClick={scroll.down} />
-          <Composer
-            onSend={box.onSend}
-            text={box.text}
-            onText={box.onText}
-            above={box.above}
-            focusKey={box.focusKey}
-            onEscape={box.onEscape}
-            plus={<AttachPlus project={project} />}
-            tray={files.tray.length > 0 && <Tray project={project} items={files.tray} />}
-            ready={files.tray.length > 0}
-            accessory={
-              first && (
-                <ModelCapsule
-                  harness={first.harness}
-                  model={first.model}
-                  agents={hostHarnesses}
-                  onPick={pick}
-                />
-              )
-            }
-          />
+          {p?.lostWith ? (
+            <Lost project={p} onArchived={reload} />
+          ) : (
+            <Composer
+              onSend={box.onSend}
+              text={box.text}
+              onText={box.onText}
+              above={box.above}
+              focusKey={box.focusKey}
+              onEscape={box.onEscape}
+              plus={<AttachPlus project={project} />}
+              tray={files.tray.length > 0 && <Tray project={project} items={files.tray} />}
+              ready={files.tray.length > 0}
+              accessory={
+                first && (
+                  <ModelCapsule
+                    harness={first.harness}
+                    model={first.model}
+                    agents={hostHarnesses}
+                    onPick={pick}
+                  />
+                )
+              }
+            />
+          )}
         </div>
         {pane}
       </div>

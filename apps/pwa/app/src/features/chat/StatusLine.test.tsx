@@ -90,3 +90,9 @@ test("a quiet move says only where it goes", () => {
   renderScreen(<StatusLine chat={chatView()} moving="mac-studio" />);
   expect(line()).toBe("Moving to mac-studio");
 });
+
+test("a project lost with its removed computer says only that", () => {
+  const chat = chatView({ threads: [threadVm({ id: "c", state: "needs_you" })] });
+  renderScreen(<StatusLine chat={chat} lost away="linux-02" />);
+  expect(line()).toBe("Its computer was removed");
+});

@@ -4,15 +4,18 @@ import { Mark } from "../../components/thread/Mark.tsx";
 import { useConnection } from "../../hooks/useClient.ts";
 
 // The line under the chat's bar (design system 40, ChatStatusLine): "All quiet", or how many threads work and need
-// you; while the coordinator's computer is off, being restored, or the project moves, that instead.
+// you; while the coordinator's computer is off, being restored, or the project moves, that instead. A project lost
+// with its removed computer says only that.
 export function StatusLine({
   chat,
+  lost = false,
   away = "",
   standby = "",
   restoring = "",
   moving = "",
 }: {
   chat: ChatView;
+  lost?: boolean;
   away?: string;
   standby?: string;
   restoring?: string;
@@ -24,6 +27,14 @@ export function StatusLine({
   const open = chat.items.filter((i) => i.type === "question" && i.question.state === "open").length;
   const needs = Math.max(open, chat.threads.filter((t) => t.state === "needs_you").length);
   const dot = <span className="sdot-sep">·</span>;
+  if (lost) {
+    return (
+      <div className="chat-status" data-testid="chat-status">
+        <Mark kind="offline" />
+        <span data-testid="coordinator-lost">Its computer was removed</span>
+      </div>
+    );
+  }
   return (
     <div className="chat-status" data-testid="chat-status">
       {down ? (

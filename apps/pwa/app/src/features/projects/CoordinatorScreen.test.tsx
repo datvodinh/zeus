@@ -90,6 +90,19 @@ describe("where the coordinator runs", () => {
   });
 });
 
+describe("a project lost with its computer", () => {
+  test("names the removed computer, and offers no Move To, Restore To or Standby", () => {
+    show({
+      p: { coordinatorMachine: "gone", coordinatorState: "away", lostWith: "linux-02" },
+      backups: { publicKey: "k", backups: [] },
+    });
+    expect(screen.getByTestId("coordinator-now").textContent).toContain("linux-02");
+    expect(state()).toBe("Removed");
+    expect(screen.queryByTestId("coordinator-move")).toBeNull();
+    expect(screen.queryByTestId("coordinator-standby-row")).toBeNull();
+  });
+});
+
 describe("moving", () => {
   test("offers every other approved computer that can host; offline ones are named so and off", () => {
     show({

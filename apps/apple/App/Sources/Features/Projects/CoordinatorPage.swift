@@ -34,13 +34,17 @@ struct CoordinatorPage: View {
         // Its computer is away or gone and there is a backup: the other computers restore it instead of taking a move.
         let gone = !(p?.coordinatorMachine ?? "").isEmpty && !(now?.online ?? false)
         let restores = gone && (backup?.atMs ?? 0) > 0 && home == nil
+        // Lost with its removed computer (D5): nothing of it is kept anywhere to move or restore.
+        let lost = p?.lostWith ?? ""
         Page(spacing: 22) {
             Group2 {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(now?.name ?? "No computer yet")
+                    Text(lost.isEmpty ? now?.name ?? "No computer yet" : lost)
                         .font(.scaled(size: 19, weight: .semibold))
-                        .foregroundStyle(now == nil ? Theme.text2 : Theme.text)
-                    if let now {
+                        .foregroundStyle(now == nil && lost.isEmpty ? Theme.text2 : Theme.text)
+                    if !lost.isEmpty {
+                        StatusWords(.offline, "Removed").accessibilityIdentifier("coordinator-state")
+                    } else if let now {
                         StatusWords(
                             restoring != nil || carried != nil ? .running : now.online ? .none : .offline,
                             Self.state(now, restoring: restoring, carried: carried, home: home)
@@ -55,7 +59,7 @@ struct CoordinatorPage: View {
                 .accessibilityElement(children: .contain)
                 .accessibilityIdentifier("coordinator-now")
             }
-            if !others.isEmpty {
+            if !others.isEmpty, lost.isEmpty {
                 Group2(head: restores ? "Restore To" : "Move To") {
                     ForEach(Array(others.enumerated()), id: \.element.id) { i, m in
                         if i > 0 { Sep() }

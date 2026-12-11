@@ -32,6 +32,8 @@ struct ChatScreen: View {
         let restoring = p?.coordinatorState == "restoring" ? client.fleet().machines.first { $0.id == p?.restoringOn }?.name ?? "" : ""
         // It is being carried to the computer chosen for it: the chat says where it goes.
         let movingTo = p?.coordinatorState == "moving" ? host?.name ?? "" : ""
+        // Lost with its removed computer (D5): read only, with the reason and Archive in place of the composer.
+        let lost = !(p?.lostWith ?? "").isEmpty
         VStack(spacing: 0) {
             Loading(ready: chat.loaded || !outbox.isEmpty, failed: client.loadFailure("this chat", loaded: chat.loaded, model: model)) {
                 let empty = chat.items.isEmpty && outbox.isEmpty
@@ -76,7 +78,7 @@ struct ChatScreen: View {
                 if nav.compact {
                     ChatStatusLine(
                         working: working.count, needs: max(open.count, chat.threads.filter { $0.state == "needs_you" }.count),
-                        away: away ? host?.name ?? "" : "", standby: onStandby, restoring: restoring, moving: movingTo
+                        away: away ? host?.name ?? "" : "", standby: onStandby, restoring: restoring, moving: movingTo, lost: lost
                     )
                     .background {
                         VStack(spacing: 0) {
@@ -91,10 +93,14 @@ struct ChatScreen: View {
                 }
             }
             .safeAreaBar(edge: .bottom) {
-                Composer(project: nav.compact ? project : nil, stream: Streams.chat(project), modelPick: hostPick) { text, reply in
-                    client.outbox.send(project: project, text: text, replyTo: reply)
-                    model.haptic(.send)
-                    return true
+                if lost, let p {
+                    LostSheet(project: p)
+                } else {
+                    Composer(project: nav.compact ? project : nil, stream: Streams.chat(project), modelPick: hostPick) { text, reply in
+                        client.outbox.send(project: project, text: text, replyTo: reply)
+                        model.haptic(.send)
+                        return true
+                    }
                 }
             }
         }
@@ -233,13 +239,18 @@ struct ChatStatusLine: View {
     var restoring = ""
     /// The computer the project is being carried to, by name, while it is.
     var moving = ""
+    /// The project was lost with its removed computer: the line says only that.
+    var lost = false
     @State private var now = Date()
 
     var body: some View {
         let k = ConnectionCapsule.kind(client: client, model: model, now: now)
         let down = k == .offline || k == .unreachable
         HStack(spacing: 6) {
-            if down {
+            if lost {
+                MarkGlyph(mark: .offline)
+                Text("Its computer was removed").foregroundStyle(Theme.text2).accessibilityIdentifier("coordinator-lost")
+            } else if down {
                 Image(systemName: "wifi.slash").font(.scaled(size: 16)).foregroundStyle(Theme.text2)
                 Text("Offline").foregroundStyle(Theme.text2)
                 if needs > 0 { Text("\u{00B7}").foregroundStyle(Theme.text3) }
@@ -261,12 +272,12 @@ struct ChatStatusLine: View {
                 Image(systemName: "checkmark").font(.scaled(size: 14, weight: .semibold)).foregroundStyle(Theme.text2)
                 Text("All quiet").foregroundStyle(Theme.text2)
             }
-            if working > 0, !down, away.isEmpty {
+            if working > 0, !down, !lost, away.isEmpty {
                 Circle().fill(Theme.text).frame(width: 7, height: 7)
                 Text("\(working) working").contentTransition(.numericText()).foregroundStyle(Theme.text2)
             }
-            if working > 0, needs > 0, !down, away.isEmpty { Text("\u{00B7}").foregroundStyle(Theme.text3) }
-            if needs > 0 {
+            if working > 0, needs > 0, !down, !lost, away.isEmpty { Text("\u{00B7}").foregroundStyle(Theme.text3) }
+            if needs > 0, !lost {
                 RoundedRectangle(cornerRadius: 2.5, style: .continuous).fill(Theme.accent).frame(width: 9, height: 9)
                 Text("\(needs) needs you").contentTransition(.numericText()).foregroundStyle(Theme.text)
             }

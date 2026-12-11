@@ -1,7 +1,7 @@
 import type { Item } from "@app/client";
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { expect, test } from "vitest";
+import { expect, test, vi } from "vitest";
 import { closeProjectSettings, projectSettingsOpen } from "../../lib/projectSettings.ts";
 import { useToast } from "../../lib/toast.ts";
 import { FakeClient } from "../../test/fakeClient.ts";
@@ -178,6 +178,32 @@ test("a coordinator on its standby says where it runs until its home is back", (
   });
   renderScreen(<ChatScreen project="p1" />, { client: c, projects: [site({ standbyFor: "m2" })] });
   expect(screen.getByTestId("coordinator-standby-line").textContent).toBe("On Laptop until Studio is back");
+});
+
+test("a project lost with its removed computer is read only: the reason and Archive replace the composer", async () => {
+  const c = client();
+  const reloadProjects = vi.fn();
+  renderScreen(<ChatScreen project="p1" />, {
+    client: c,
+    reloadProjects,
+    projects: [
+      site({
+        name: "Storefront",
+        coordinatorMachine: "gone",
+        coordinatorState: "away",
+        lostWith: "linux-02",
+      }),
+    ],
+  });
+  expect(screen.getByTestId("coordinator-lost").textContent).toBe("Its computer was removed");
+  expect(screen.getByTestId("chat-lost").textContent).toContain(
+    "linux-02 was removed and kept no copy of Storefront. What is here is all that is left; nothing can run in it.",
+  );
+  expect(screen.queryByRole("textbox")).toBeNull();
+  await userEvent.click(screen.getByTestId("chat-lost-archive"));
+  expect(screen.getByTestId("chat-lost-archive").textContent).toBe("Archive Storefront");
+  await waitFor(() => expect(c.sentOf("projectFlags")).toEqual([{ id: "p1", archived: true }]));
+  await waitFor(() => expect(reloadProjects).toHaveBeenCalled());
 });
 
 test("a project without its repository shows the banner over the chat", () => {
