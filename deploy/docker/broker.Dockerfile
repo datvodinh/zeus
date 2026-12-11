@@ -1,5 +1,6 @@
 # syntax=docker/dockerfile:1
-# The broker's image. Build from the repo root:
+# The broker's image from this checkout (deploy/compose/build.yaml); a release builds it with ko (broker.ko.yaml).
+# Build from the repo root:
 #   docker build -f deploy/docker/broker.Dockerfile .
 # The binary alone: the web app has an image of its own (web.Dockerfile) that the broker passes requests to.
 # Migrations are embedded in the binary and run when it starts.
@@ -23,7 +24,8 @@ RUN --mount=type=cache,target=/go/pkg/mod --mount=type=cache,target=/root/.cache
       -ldflags "-s -w -X example.com/app/shared/common.Version=${VERSION} -X example.com/app/shared/common.ReleaseKey=${RELEASE_KEY}" \
       -o /out/broker ./cmd/broker
 
-# No shell and no package manager: `broker health` is the health check.
+# No shell and no package manager: `broker health` is the health check. On PATH, as in the released image that ko
+# builds (broker.ko.yaml), so the stack calls it the same way in both.
 FROM gcr.io/distroless/static-debian12:nonroot
-COPY --from=build /out/broker /broker
-ENTRYPOINT ["/broker"]
+COPY --from=build /out/broker /usr/local/bin/broker
+ENTRYPOINT ["/usr/local/bin/broker"]

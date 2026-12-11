@@ -16,13 +16,9 @@ services:
     # One broker a database, ever: what is connected and who waits for an approval is in its memory. The fixed
     # name refuses a second copy.
     container_name: broker
-    image: app-broker:${BROKER_VERSION:-dev}
-    build:
-      context: .
-      dockerfile: deploy/docker/broker.Dockerfile
-      args:
-        VERSION: ${BROKER_VERSION:-dev}
-        RELEASE_KEY: ${RELEASE_KEY:-}
+    # The released image, signed by release.yml (configure and doctor check it); deploy/compose/build.yaml in
+    # COMPOSE_FILE builds it from this checkout instead.
+    image: ${IMAGE_REPO:?run mise run configure first}/broker:${BROKER_VERSION:?run mise run configure first}
     restart: unless-stopped
     # Past the broker's own 5 s shutdown, so a stop never kills a request half way.
     stop_grace_period: 15s
@@ -81,7 +77,7 @@ services:
       - ./volumes/broker/secrets:/secrets:ro
       - broker-run:/run/broker:ro
     healthcheck:
-      test: ["CMD", "/broker", "health"]
+      test: ["CMD", "broker", "health"]
       interval: 10s
       timeout: 5s
       retries: 6

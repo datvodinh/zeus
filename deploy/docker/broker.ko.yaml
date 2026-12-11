@@ -1,0 +1,13 @@
+# The broker's released image, built with ko (tools/release/images.sh): the same Go binary as broker.Dockerfile, on
+# the same base. ko puts it at /ko-app/broker with /ko-app on PATH, so the stack calls it as `broker`.
+defaultBaseImage: gcr.io/distroless/static-debian12:nonroot
+defaultPlatforms: [linux/amd64, linux/arm64]
+builds:
+  - id: broker
+    main: ./cmd/broker
+    env: [CGO_ENABLED=0]
+    flags: [-trimpath]
+    ldflags:
+      - -s -w
+      - -X example.com/app/shared/common.Version={{ .Env.VERSION }}
+      - -X example.com/app/shared/common.ReleaseKey={{ .Env.RELEASE_KEY }}

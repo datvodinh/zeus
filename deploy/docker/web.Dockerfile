@@ -4,7 +4,9 @@
 # The broker passes it every request outside /v1 (BROKER_WEB_URL), so a new web build never restarts the broker.
 
 # The web app's core: apps/shared/wasm for the browser, with its bindings (what `cargo xtask wasm` does on a desk).
-FROM rust:1.100-bookworm AS wasm
+# This stage and the next build files that are the same on every platform, so they run on the builder's own and a
+# release for two platforms builds them once, with no emulation.
+FROM --platform=$BUILDPLATFORM rust:1.100-bookworm AS wasm
 RUN rustup target add wasm32-unknown-unknown
 RUN --mount=type=cache,target=/usr/local/cargo/registry \
     cargo install wasm-bindgen-cli --version 0.2.130 --locked
@@ -17,7 +19,7 @@ RUN --mount=type=cache,target=/usr/local/cargo/registry \
     cd apps/shared && cargo xtask wasm
 
 # The web app: apps/pwa/app/dist.
-FROM node:24-bookworm-slim AS build
+FROM --platform=$BUILDPLATFORM node:24-bookworm-slim AS build
 RUN npm install -g pnpm@12.23.0
 WORKDIR /src
 COPY product.json ./

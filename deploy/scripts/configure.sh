@@ -42,6 +42,19 @@ fill() {
   fi
 }
 rand() { openssl rand -hex "$1"; }
+# ensure KEY: adds an empty KEY line to a .env written before the key existed, so fill can set it.
+ensure() { grep -q "^$1=" .env || echo "$1=" >>.env; }
+
+# The registry the releases are pushed to: ghcr.io/<owner>/<repo> of this checkout's GitHub origin.
+image_repo() {
+  path="$(git config --get remote.origin.url 2>/dev/null | sed -n 's#^.*github\.com[:/]\([^/]*/[^/]*\)$#\1#p')"
+  [ -z "$path" ] || echo "ghcr.io/${path%.git}" | tr '[:upper:]' '[:lower:]'
+}
+# The newest server release tagged on the origin (server-v1.2.0), without asking for a password.
+newest_release() {
+  GIT_TERMINAL_PROMPT=0 git ls-remote --tags --refs origin 'server-v*' 2>/dev/null |
+    sed -n 's#.*refs/tags/server-v\([0-9]*\.[0-9]*\.[0-9]*\)$#\1#p' | sort -t. -k1,1n -k2,2n -k3,3n | tail -n 1
+}
 
 if [ ! -f .env ]; then
   (umask 077 && cp .env.example .env)
@@ -124,6 +137,28 @@ else
 fi
 fill COMPOSE_PROFILES "$profiles"
 
+# The images: the newest release, whose signatures are checked before the stack starts; with no release to be
+# found, or no registry, they are built from this checkout (deploy/compose/build.yaml).
+ensure IMAGE_REPO
+ensure BROKER_VERSION
+repo="$(image_repo)"
+fill IMAGE_REPO "${repo:-local}"
+if [ -z "$(get BROKER_VERSION)" ]; then
+  version=""
+  [ "$(get IMAGE_REPO)" = local ] || version="$(newest_release)"
+  if [ -n "$version" ]; then fill BROKER_VERSION "$version"; else fill BROKER_VERSION dev; fi
+fi
+if [ "$(get BROKER_VERSION)" = dev ]; then
+  case ":$(get COMPOSE_FILE):" in
+    *:deploy/compose/build.yaml:*) ;;
+    *)
+      tmp="$(mktemp)"
+      sed "s|^COMPOSE_FILE=\(.*\)\$|COMPOSE_FILE=\1:deploy/compose/build.yaml|" .env >"$tmp" && cat "$tmp" >.env && rm -f "$tmp"
+      say "no release to run (BROKER_VERSION=dev): the stack builds its images from this checkout (deploy/compose/build.yaml in COMPOSE_FILE)"
+      ;;
+  esac
+fi
+
 fill STACK_UID "$(id -u)"
 fill STACK_GID "$(id -g)"
 fill POSTGRES_PASSWORD "$(rand 24)"
@@ -144,6 +179,8 @@ if [ $up = 0 ]; then
   say "ready: mise run up starts the stack"
   exit 0
 fi
+
+deploy/scripts/verify-images.sh || die "the images above are not the signed release: nothing was started. Check IMAGE_REPO and BROKER_VERSION in .env"
 
 # A computer cannot install the daemon until its builds are in the downloads folder, so make them now.
 if ! ls volumes/broker/downloads/daemon-* >/dev/null 2>&1; then
@@ -186,7 +223,7 @@ if [ $github_app = 1 ]; then
   set -- -cmd github-app -github-app-name "$app_name"
   [ -z "$org" ] || set -- "$@" -github-org "$org"
   # The broker prints the link and what happens on stderr, the App's id on stdout; its key goes to its data folder.
-  out="$(docker compose exec -T broker /broker "$@")" || die "the GitHub App was not set up"
+  out="$(docker compose exec -T broker broker "$@")" || die "the GitHub App was not set up"
   id="$(printf '%s\n' "$out" | sed -n 's/^id=//p')"
   [ -n "$id" ] && [ -f volumes/broker/data/github-app.pem ] || die "the broker gave no App id or key"
   mv volumes/broker/data/github-app.pem "$key"

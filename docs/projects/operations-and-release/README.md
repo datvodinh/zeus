@@ -1,7 +1,7 @@
 # Operations and release
 
-> Status, 2026-12-11: In execution. P1 (the daemon as a user service) and P2 (Finish setup, contract v1.72) built;
-> P3 to P8 as their checklists say. See [Changed in the build](#changed-in-the-build).
+> Status, 2026-12-11: In execution. P1 (the daemon as a user service), P2 (Finish setup, contract v1.72) and P3
+> (released images) built; P4 to P8 as their checklists say. See [Changed in the build](#changed-in-the-build).
 > Scope: install scripts (`broker/pkg/fleet`), `worker/daemon` (supervised self-update, Finish setup), the broker
 > (backups in the blob store, metrics), `proto/` (`Machine.setup`), the web and Apple apps (a computer's Finish setup
 > list), `deploy/`, `compose.yaml`, `release.yml`; contract change yes (`Machine.setup`); migration none.
@@ -245,6 +245,12 @@ daily at 03:00 server time and keeps the last 14 of each; the hour, the count an
 | P2 | The hello carries the list and `Heartbeat.setup` (`MachineSetup`, a list of its own) carries it only when it changed; the contract is v1.72 | No new request, and "nothing left" differs from "not sent" |
 | P2 | `linger` is read from `/var/lib/systemd/linger/<user>` on a computer booted with systemd; `harness` counts any agent CLI the account has | `loginctl show-user` fails for a user with no session; the daemon does not know which harnesses the broker lets host a coordinator |
 | P2 | On the iPhone the list is on the computer's page and its Details, not under Settings > Machines; the Apple apps ask again when the computer comes back online | Machines is a tab since v1.57; the Apple pages read `machine.list`, which no event updates |
+| P3 | The web app is a release-please component of its own (`web`, at `apps/pwa`, without its `e2e` and `desktop`), linked to `server` with `linked-versions`: a change to either releases both at one version | S6: no release-please option adds a path to a package |
+| P3 | The images are built by `tools/release/images.sh` (`mise run images`); `release.yml` runs it with `PUSH=1`. The web image's build stages run on the builder's own platform | One script for the release and a local build; the web build is the same on both platforms, so it runs once with no emulation |
+| P3 | The broker is on `PATH` as `broker` in both images (ko puts it at `/ko-app/broker`; the Dockerfile at `/usr/local/bin/broker`), and the stack, its scripts and tasks call it so | ko chooses the path; one name works in both. A running image built before this answers `broker health` only once `mise run up` rebuilds it |
+| P3 | `.env` names the images with `IMAGE_REPO` (from the checkout's GitHub origin) and `BROKER_VERSION` (the newest `server-v*` tag, read with `git ls-remote`). No origin on GitHub or no release: `dev` with `build.yaml`, and `IMAGE_REPO=local` | No GitHub API call, so a private repository works with the server's own git credentials |
+| P3 | The signature is checked by `deploy/scripts/verify-images.sh`, for the identity `release.yml@refs/heads/main` of that repository, before `configure` and `mise run up` start the stack, and in `doctor`. `IMAGE_SIGNER` or `IMAGE_KEY` for images signed elsewhere. The check is by tag; compose then pulls the tag | `up` is the upgrade path, so it checks too. Pinning digests in `.env` was left out to keep one value a release; a tag changed between the check and the pull needs write access to the registry |
+| P3 | cosign is pinned on the stack's tasks (`configure`, `up`, `doctor`, `images`), not in `[tools]` | Every CI job installs `[tools]`; only the stack needs cosign |
 
 ## Out of scope
 

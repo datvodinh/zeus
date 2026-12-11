@@ -347,7 +347,8 @@ store`), and the next start tries again; the folder goes once it is empty.
 
 Migrations (goose, embedded in the binary) run on start. Stop the broker, replace the binary, start it. Daemons keep
 retrying while it is down and reconnect by themselves; in-flight approvals that were waiting are lost and the asking
-tool call is denied, so the agent asks again.
+tool call is denied, so the agent asks again. In the stack an upgrade is a new `BROKER_VERSION` and `mise run up`
+([Released images](#released-images)).
 
 ## Logs, health and metrics
 
@@ -377,8 +378,9 @@ project, computer or person: every label has a short fixed set of values (`broke
 `compose.yaml` at the repo root runs a broker with everything it needs, on a laptop or a server: the broker, the
 web app's web server, Postgres, OpenBao with its Agent, SeaweedFS, and LiveKit in dev mode on a laptop; on a domain the
 broker serves HTTPS itself ([above](#tls-and-reaching-it-from-phones)). `.env` decides which, and everything the stack keeps is under `volumes/`
-([deploy/AGENTS.md](../../../deploy/AGENTS.md) lists the parts). It builds the broker's image and the web app's from this checkout
-(`deploy/docker/broker.Dockerfile`, `deploy/docker/web.Dockerfile`); release images are still a TODO in `release.yml`.
+([deploy/AGENTS.md](../../../deploy/AGENTS.md) lists the parts). It runs the released images of the broker and the web
+app, each checked against its signature before it starts ([Released images](#released-images)), or builds them from
+this checkout when there is no release.
 
 ```mermaid
 flowchart LR
@@ -427,10 +429,10 @@ is missing, so it never changes a secret it already wrote. After that:
 
 | Task | What |
 | --- | --- |
-| `mise run up` | Build and start the stack, and wait until it is healthy (also the upgrade: pull the checkout, then this). Only a service whose image changed starts again, so a change to the web app alone leaves the broker running |
+| `mise run up` | Check the images' signatures, start the stack and wait until it is healthy (also the upgrade: a new `BROKER_VERSION`, or with `build.yaml` a pulled checkout, then this). Only a service whose image changed starts again, so a change to the web app alone leaves the broker running |
 | `mise run down` | Stop it; `volumes/` stays |
 | `mise run logs [service]` | Follow the logs |
-| `mise run doctor` | Check it without changing anything: tools, `.env`, the seal key, every service's health, the broker's, then the first-run list (`broker -cmd firstrun`) |
+| `mise run doctor` | Check it without changing anything: tools, `.env`, the seal key, each image's signature, every service's health, the broker's, then the first-run list (`broker -cmd firstrun`) |
 | `mise run setup-link` | The link that claims the broker, while it has no owner |
 | `mise run configure --github-app` | The broker's GitHub App, made on GitHub's page from a one-use link (below) |
 | `mise run clear-data` | Start over: stop it and move `volumes/` to `volumes/_backups/<time>/` (nothing is deleted) |
@@ -492,6 +494,39 @@ Settings in `.env`:
   [above](#machines-through-the-public-address)), so no second port is open. To open the daemon port instead, set
   `DAEMON_BIND=0.0.0.0` and `BROKER_DAEMON_URL=https://<host>:8443`. No TLS proxy may sit in front of that port.
 - Read OpenBao's release notes before changing its image version.
+
+### Released images
+
+A server release (`release.yml`, the `server` job) builds the stack's images for `linux/amd64` and `linux/arm64` and
+pushes them to the GitHub Container Registry of the repository: `ghcr.io/<owner>/<repo>/broker:<version>`, built with
+ko on `gcr.io/distroless/static-debian12:nonroot` (`deploy/docker/broker.ko.yaml`), and `.../web:<version>` from
+`deploy/docker/web.Dockerfile`. The web app is released with the server at one version: a change to either releases
+both. Each image's digest is signed with cosign keyless, as `release.yml` on `main` of that repository, and carries
+its SPDX SBOM (syft) as a signed attestation. `mise run images` builds the same images into this computer's Docker
+(`tools/release/images.sh`).
+
+In the stack, `.env` names them: `IMAGE_REPO` (`ghcr.io/<owner>/<repo>`) and `BROKER_VERSION`. `configure` fills
+both from the checkout's GitHub origin and its newest `server-v*` tag, and `deploy/scripts/verify-images.sh` checks
+each image with cosign before anything starts: `configure` and `mise run up` refuse to start an image whose signature
+is not that repository's `release.yml` from `main`, and `doctor` reports each one. To check one by hand:
+
+```sh
+cosign verify ghcr.io/<owner>/<repo>/broker:<version> \
+  --certificate-identity-regexp '^https://github\.com/<owner>/<repo>/\.github/workflows/release\.yml@refs/heads/main$' \
+  --certificate-oidc-issuer https://token.actions.githubusercontent.com
+cosign verify-attestation --type spdxjson ghcr.io/<owner>/<repo>/broker:<version> # the same two flags
+```
+
+- **No release yet, or no GitHub origin:** `configure` sets `BROKER_VERSION=dev` and adds
+  `deploy/compose/build.yaml` to `COMPOSE_FILE`, which builds both images from this checkout under local names
+  (`app-broker`, `app-web`); there is no signature to check. Add the file yourself to run your own changes. A `.env`
+  from before released images has `BROKER_VERSION=dev`, so `configure` adds the file once and changes nothing else.
+- **A private repository** keeps its packages private: `docker login ghcr.io` on the server with a token that can
+  read packages, or make the two packages public on GitHub.
+- **Images you sign yourself** (another registry, a fork): set `IMAGE_SIGNER` to the signing identity (a regular
+  expression; the issuer stays GitHub Actions') or `IMAGE_KEY` to a cosign public key file.
+- **Upgrade:** set `BROKER_VERSION` to the new release in `.env`, then `mise run up`. **Roll back:** the version
+  before, then `mise run up`, or `build.yaml` back in `COMPOSE_FILE`.
 
 The audit log (`volumes/openbao/audit/audit.log`) grows with every call and OpenBao answers nothing it cannot
 write there: watch the disk, and rotate the file by moving it away and sending OpenBao a SIGHUP

@@ -18,7 +18,10 @@ jobs:
       pull-requests: write
     outputs:
       releases: ${{ toJSON(steps.rp.outputs) }}
+      # The web app (apps/pwa, component web) is linked to the server: a change to either releases both at one
+      # version, so the server job builds both images.
       server: ${{ steps.rp.outputs['broker--release_created'] }}
+      server_version: ${{ steps.rp.outputs['broker--version'] }}
       daemon: ${{ steps.rp.outputs['worker/daemon--release_created'] }}
       daemon_version: ${{ steps.rp.outputs['worker/daemon--version'] }}
       daemon_tag: ${{ steps.rp.outputs['worker/daemon--tag_name'] }}
@@ -32,16 +35,31 @@ jobs:
           config-file: .github/release-please/config.json
           manifest-file: .github/release-please/manifest.json
 
+  # The stack's images (tools/release/images.sh): the broker with ko and the web app, for linux/amd64 and
+  # linux/arm64, pushed to GHCR; each digest is signed with cosign keyless, as this workflow on main, and gets its
+  # SPDX SBOM as a signed attestation. Stacks check that identity before they start (deploy/scripts/verify-images.sh).
   server:
     needs: release-please
     if: needs.release-please.outputs.server == 'true'
     runs-on: ubuntu-latest
+    timeout-minutes: 60
     permissions:
       contents: read
+      packages: write
+      id-token: write
+    env:
+      VERSION: ${{ needs.release-please.outputs.server_version }}
+      RELEASE_KEY: ${{ vars.DAEMON_RELEASE_KEY }}
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with: { persist-credentials: false }
       - uses: jdx/mise-action@5228313ee0372e111a38da051671ca30fc5a96db # v3
-      - run: echo "TODO P1 - ko build broker, migrate -> GHCR + cosign + SBOM"
+      - name: Sign in to GHCR
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: echo "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+      - name: Build, push, sign and attest the images
+        run: IMAGE_REPO="ghcr.io/${GITHUB_REPOSITORY,,}" PUSH=1 mise run images | tee -a "$GITHUB_STEP_SUMMARY"
 
   # GoReleaser builds every daemon-<os>-<arch> with checksums.txt; they go to Cloudflare R2, on release-please's
   # GitHub release and in a workflow artifact. Signing for self-update stays offline: download, `release sign`, serve.

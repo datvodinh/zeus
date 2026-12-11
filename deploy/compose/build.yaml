@@ -1,0 +1,17 @@
+# Builds the stack's images from this checkout instead of pulling the released ones: add this file to COMPOSE_FILE
+# (configure does when there is no release, BROKER_VERSION=dev). Local names, so a build never passes for a release.
+services:
+  broker:
+    image: app-broker:${BROKER_VERSION:-dev}
+    build:
+      context: .
+      dockerfile: deploy/docker/broker.Dockerfile
+      args:
+        VERSION: ${BROKER_VERSION:-dev}
+        RELEASE_KEY: ${RELEASE_KEY:-}
+
+  web:
+    image: app-web:${BROKER_VERSION:-dev}
+    build:
+      context: .
+      dockerfile: deploy/docker/web.Dockerfile

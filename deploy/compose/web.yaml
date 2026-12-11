@@ -3,10 +3,7 @@
 services:
   web:
     container_name: web
-    image: app-web:${BROKER_VERSION:-dev}
-    build:
-      context: .
-      dockerfile: deploy/docker/web.Dockerfile
+    image: ${IMAGE_REPO:?run mise run configure first}/web:${BROKER_VERSION:?run mise run configure first}
     restart: unless-stopped
     healthcheck:
       test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/index.html"]

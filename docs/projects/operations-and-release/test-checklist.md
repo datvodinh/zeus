@@ -35,8 +35,21 @@ One test run per item. Authoritative for test state. Commands are in [plan.md](p
       with `only=MachinesTests`. Result: e2e:web 2026-12-11, pass (`CI=1`, Mac width), with `MachineSetup.test.tsx`.
       e2e:apple parked: no Xcode on this machine, so no case was written; the Apple view is type-checked only.
 - [ ] T.10 P3, release: a test tag publishes both images; `cosign verify` and the SBOM attestation pass. Result:
+      parked: no release may be pushed from here and GitHub runs no job (billing). What ran, 2026-12-11:
+      `images.test.mjs` (`mise run //tools:test`: local build, push signs and attests each digest and never a tag,
+      refusals); `VERSION=0.0.0-t IMAGE_REPO=local.test/app mise run images` built both into Docker (broker 42.5 MB
+      with ko, `broker -version` answers, `/ko-app` on `PATH`; web 98.6 MB, `/index.html` 200); syft 1.57.2 made SPDX
+      2.3 SBOMs of both (53 and 71 packages); cosign 3.1.6 verified ko's own release image with the same keyless
+      flags the stack uses, and refused it for another repository's identity. Waits for the owner: the first server
+      release on GitHub, then `cosign verify` and `cosign verify-attestation --type spdxjson` on both.
 - [ ] T.11 P3, the stack: `mise run configure` on a scratch server pulls and verifies the images; an unsigned tag is
-      refused; `build.yaml` in `COMPOSE_FILE` builds from the checkout. Result:
+      refused; `build.yaml` in `COMPOSE_FILE` builds from the checkout. Result: in part, 2026-12-11.
+      `verify-images.test.mjs`, `configure.test.mjs`, `doctor.test.mjs` (stand-ins for Docker and cosign): the
+      newest release is picked and checked before anything starts, an unsigned image starts nothing, no release
+      builds from the checkout, an older `.env` keeps its secrets. `docker compose config` renders both ways, and
+      `docker compose -p scratchbuild -f compose.yaml -f deploy/compose/build.yaml build broker web` built both. Not
+      run: `mise run configure` on a scratch server (it rewrites `.env` and restarts the stack on this Mac, the
+      owner's) and an unsigned tag pulled from GHCR (none is published).
 - [ ] T.12 P4, release: darwin binaries signed and notarized (`codesign -dv`, `spctl`); a Mac self-updates to them and
       keeps its Screen Recording grant; `go test ./fleet -run Update` in `e2e/go`. Result:
 - [ ] T.13 P5, manual: the DMG opens with no warning on a Mac that never had the app. Result:

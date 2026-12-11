@@ -41,11 +41,19 @@ config_roots = ["shared", "project", "broker", "worker/daemon", "apps/shared", "
 # The broker stack (compose.yaml, docs/product/infrastructure/run-a-broker.md). `mise run configure` is all a new computer needs.
 [tasks.configure]
 description = "Set up the broker stack and start it: .env, volumes/, OpenBao's seal key, the daemon downloads, then up and doctor (--host, --no-up, --yes, --smtp, --github-app)"
+# cosign checks each released image's signature (deploy/scripts/verify-images.sh); only the stack's tasks need it.
+tools = { cosign = "3.1.6" }
 run = "deploy/scripts/configure.sh"
 
 [tasks.up]
-description = "Build and start the broker stack and wait until it is healthy"
-run = "docker compose up -d --build --wait"
+description = "Check the images' signatures, then start the broker stack (building what build.yaml names) and wait until it is healthy"
+tools = { cosign = "3.1.6" }
+run = ["deploy/scripts/verify-images.sh", "docker compose up -d --build --wait"]
+
+[tasks.images]
+description = "Build the stack's images at $VERSION as $IMAGE_REPO/<name> into this computer's Docker; PUSH=1 pushes, signs and attests them (release.yml)"
+tools = { ko = "0.19.1", syft = "1.57.2", cosign = "3.1.6" }
+run = "tools/release/images.sh"
 
 [tasks.down]
 description = "Stop the broker stack; volumes/ stays"
@@ -57,15 +65,16 @@ run = "docker compose logs -f --tail=200"
 
 [tasks.doctor]
 description = "Check the broker stack without changing it: tools, .env, volumes/, every service's health"
+tools = { cosign = "3.1.6" }
 run = "deploy/scripts/doctor.sh"
 
 [tasks.setup-link]
 description = "Print the link that claims the broker, while it has no owner (it never makes a new one)"
-run = "docker compose exec -T broker /broker -cmd setup-link"
+run = "docker compose exec -T broker broker -cmd setup-link"
 
 [tasks.owner-link]
 description = "Print a one-use link (10 minutes) that lets the broker's owner add a new passkey after losing theirs"
-run = "docker compose exec -T broker /broker -cmd owner-link"
+run = "docker compose exec -T broker broker -cmd owner-link"
 
 [tasks.clear-data]
 description = "Stop the broker stack and move volumes/ to volumes/_backups/, so the next start is a new broker (--yes)"

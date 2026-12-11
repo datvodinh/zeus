@@ -4,9 +4,11 @@
   "include-component-in-tag": true,
   "packages": {
     "broker": { "release-type": "go", "component": "server" },
+    "apps/pwa": { "release-type": "simple", "component": "web", "exclude-paths": ["apps/pwa/e2e", "apps/pwa/desktop"] },
     "worker/daemon": { "release-type": "go", "component": "daemon" },
     "worker/sandbox": { "release-type": "python", "component": "sidecar" },
     "apps/apple": { "release-type": "simple", "component": "apple" },
     "apps/pwa/desktop": { "release-type": "node", "component": "desktop" }
-  }
+  },
+  "plugins": [{ "type": "linked-versions", "groupName": "server", "components": ["server", "web"] }]
 }

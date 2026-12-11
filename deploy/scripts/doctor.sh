@@ -37,6 +37,9 @@ else
   warn "$snaps has no snapshot from the last 7 days: the broker's keys are only in OpenBao's data. Make one with docker compose exec -e BAO_TOKEN=<root token from init.json> openbao bao operator raft snapshot save /openbao/backups/\$(date +%F).snap and copy it off this computer"
 fi
 
+echo "doctor: images"
+deploy/scripts/verify-images.sh || failed=1
+
 echo "doctor: services"
 running="$(docker compose ps --format '{{.Service}} {{.State}} {{.Health}}' 2>/dev/null)"
 for svc in $(docker compose config --services 2>/dev/null); do
@@ -48,7 +51,7 @@ for svc in $(docker compose config --services 2>/dev/null); do
     *) bad "$svc is ${line#"$svc" }: mise run logs $svc" ;;
   esac
 done
-if docker compose exec -T broker /broker health >/dev/null 2>&1; then
+if docker compose exec -T broker broker health >/dev/null 2>&1; then
   ok "the broker answers /v1/health"
 else
   bad "the broker does not answer: mise run logs broker"
@@ -67,7 +70,7 @@ case "$public" in
 esac
 
 # What a first run still needs (downloads, mail, the GitHub App, the owner's steps): the broker knows, so ask it.
-if report="$(docker compose exec -T broker /broker -cmd firstrun 2>&1)"; then
+if report="$(docker compose exec -T broker broker -cmd firstrun 2>&1)"; then
   echo
   echo "$report" | sed 's/^/  /'
   echo

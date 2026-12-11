@@ -55,13 +55,20 @@ with its date and a note on what was done, or why its shape changed.
 
 ## P3: released images
 
-- [ ] P3.1 Spike S6 recorded; release-please config so a web change releases the `server` component.
-- [ ] P3.2 `release.yml` `server` job: ko build and push, the web image, cosign keyless sign, SBOM attestation
-      (`id-token: write`, `packages: write`). Tests: T.10.
-- [ ] P3.3 `compose.yaml` and `deploy/compose/web.yaml` on GHCR images; `deploy/compose/build.yaml`; `.env.example`.
-      Tests: T.11.
-- [ ] P3.4 `configure.sh` and `doctor.sh` verify signatures; cosign pinned in mise. Tests: T.11.
-- [ ] P3.5 Docs: `run-a-broker.md` (the stack), `gaps.md` "Release images and installers", "Production stack".
+- [x] P3.1 Spike S6 recorded; release-please config so a web change releases the `server` component. 2026-12-11:
+      a `web` component at `apps/pwa` linked to `server` (`linked-versions`), checked against release-please's own
+      code, not on GitHub.
+- [x] P3.2 `release.yml` `server` job: ko build and push, the web image, cosign keyless sign, SBOM attestation
+      (`id-token: write`, `packages: write`). Tests: T.10. 2026-12-11: the job runs `mise run images`
+      (`tools/release/images.sh`, `deploy/docker/broker.ko.yaml`); actionlint passes. Not run on GitHub (T.10).
+- [x] P3.3 `compose.yaml` and `deploy/compose/web.yaml` on GHCR images; `deploy/compose/build.yaml`; `.env.example`.
+      Tests: T.11. 2026-12-11: `IMAGE_REPO` and `BROKER_VERSION` name them; the broker is called as `broker` on
+      `PATH` in both images.
+- [x] P3.4 `configure.sh` and `doctor.sh` verify signatures; cosign pinned in mise. Tests: T.11. 2026-12-11:
+      `deploy/scripts/verify-images.sh`, also before `mise run up`; cosign is pinned on the stack's tasks, not in
+      `[tools]`; configure picks the newest `server-v*` tag or builds from the checkout.
+- [x] P3.5 Docs: `run-a-broker.md` (the stack), `gaps.md` "Release images and installers", "Production stack".
+      2026-12-11: also Released images in `run-a-broker.md`, `ci.md`, `deploy/AGENTS.md`, `tools/AGENTS.md`.
 
 ## P4: signed daemon binaries
 
