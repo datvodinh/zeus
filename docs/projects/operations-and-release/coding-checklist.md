@@ -81,9 +81,12 @@ with its date and a note on what was done, or why its shape changed.
 
 ## P5: the Mac app DMG
 
-- [ ] P5.1 `release.yml` `apple` job: archive, Developer ID sign in a temporary keychain, notarize, staple, DMG,
-      upload; the TestFlight part of the TODO removed. Tests: T.13.
-- [ ] P5.2 Docs: `apps.md` (how to install the Mac app), `ci.md`, `gaps.md`.
+- [x] P5.1 `release.yml` `apple` job: archive, Developer ID sign in a temporary keychain, notarize, staple, DMG,
+      upload; the TestFlight part of the TODO removed. Tests: T.13. 2026-12-11: the steps are
+      `apps/apple/mac-release.sh` (`build`, `notarize`, `dmg`, `all`), tested in `tools/release/mac-release.test.mjs`;
+      the job makes and deletes the keychain; actionlint passes. Not run (T.13).
+- [x] P5.2 Docs: `apps.md` (how to install the Mac app), `ci.md`, `gaps.md`. 2026-12-11: also
+      `apps/apple/README.md`.
 
 ## P6: backups in the blob store
 

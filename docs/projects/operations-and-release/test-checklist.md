@@ -58,7 +58,13 @@ One test run per item. Authoritative for test state. Commands are in [plan.md](p
       self-signed certificate the step runs and fails the release (S1). Parked until R.1 (the Developer ID
       certificate in repository secrets) and a daemon release on GitHub: `codesign -dv` showing the team, `spctl -a
       -t exec` on a downloaded binary, and one self-update on a Mac with Screen Recording granted.
-- [ ] T.13 P5, manual: the DMG opens with no warning on a Mac that never had the app. Result:
+- [ ] T.13 P5, manual: the DMG opens with no warning on a Mac that never had the app. Result: in part,
+      2026-12-11. `mac-release.test.mjs` (`mise run //tools:test`): on this Mac `hdiutil` made the DMG from a stand-in
+      app, and attached read-only it held `<name>.app` beside an `Applications` link; signing with the release's
+      keychain, notarizing (zipped app, `--wait`, staple only on Accepted) and the refusals ran with stand-ins.
+      Parked: no Xcode on this Mac (the archive), no Developer ID certificate or notarization here, and Apple jobs
+      are dispatched only through a release. Waits for R.1, an `apple` release on GitHub, then
+      `spctl -a -t open --context context:primary-signature -v` and a first open on a Mac that never had the app.
 - [x] T.14 P6, unit, integration and e2e:go: backups through the store; the limit; the move to the bucket.
       `mise run //broker:test`, `mise run //broker:integration`, `TestBackupsMoveToTheBucket`. Result: 2026-12-11
       pass. Unit: `backup` package on an in-memory store with refusals, the property `TestAMoveNeverLosesABackup`

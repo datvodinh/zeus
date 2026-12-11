@@ -27,6 +27,8 @@ jobs:
       daemon_tag: ${{ steps.rp.outputs['worker/daemon--tag_name'] }}
       sidecar: ${{ steps.rp.outputs['worker/sandbox--release_created'] }}
       apple: ${{ steps.rp.outputs['apps/apple--release_created'] }}
+      apple_version: ${{ steps.rp.outputs['apps/apple--version'] }}
+      apple_tag: ${{ steps.rp.outputs['apps/apple--tag_name'] }}
       desktop: ${{ steps.rp.outputs['apps/pwa/desktop--release_created'] }}
     steps:
       - id: rp
@@ -113,18 +115,60 @@ jobs:
       - uses: jdx/mise-action@5228313ee0372e111a38da051671ca30fc5a96db # v3
       - run: cd worker/sandbox && uv build
 
+  # The Mac app as a Developer ID signed, notarized DMG on the apple GitHub release (apps/apple/mac-release.sh).
+  # Xcode Cloud keeps TestFlight. The certificate lives only in a keychain this job makes and deletes; nothing here
+  # opens the app or takes the Mac's screen.
   apple:
     needs: release-please
     if: needs.release-please.outputs.apple == 'true'
     runs-on: [self-hosted, macOS, ARM64]
+    timeout-minutes: 90
     permissions:
-      contents: read
+      contents: write
+    env:
+      LANG: en_US.UTF-8
+      LC_ALL: en_US.UTF-8
+      VERSION: ${{ needs.release-please.outputs.apple_version }}
+      TAG: ${{ needs.release-please.outputs.apple_tag }}
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with: { persist-credentials: false }
       - uses: jdx/mise-action@5228313ee0372e111a38da051671ca30fc5a96db # v3
       # Keys come from repo secrets only, passed to the step that signs and to no other. Never commit certificates
       # or .p8 files.
-      - run: echo "TODO Apple phase - tuist generate, then fastlane beta (TestFlight) and a notarized DMG"
+      - name: Build, sign, notarize and staple the app and its DMG
+        env:
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          TUIST_APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8_BASE64: ${{ secrets.ASC_KEY_P8_BASE64 }}
+          P12_BASE64: ${{ secrets.APPLE_DEVELOPER_ID_P12_BASE64 }}
+          P12_PASSWORD: ${{ secrets.APPLE_DEVELOPER_ID_P12_PASSWORD }}
+        run: |
+          d="$RUNNER_TEMP/signing" && mkdir -p "$d" && chmod 700 "$d"
+          echo "$ASC_KEY_P8_BASE64" | base64 --decode > "$d/AuthKey.p8"
+          echo "$P12_BASE64" | base64 --decode > "$d/developer-id.p12"
+          export KEYCHAIN="$d/release.keychain-db" ASC_KEY_PATH="$d/AuthKey.p8"
+          pw="$(openssl rand -hex 24)"
+          security create-keychain -p "$pw" "$KEYCHAIN"
+          security set-keychain-settings -lut 3600 "$KEYCHAIN"
+          security unlock-keychain -p "$pw" "$KEYCHAIN"
+          security import "$d/developer-id.p12" -k "$KEYCHAIN" -P "$P12_PASSWORD" -T /usr/bin/codesign
+          security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$pw" "$KEYCHAIN" >/dev/null
+          # codesign and xcodebuild find the identity only in a keychain on the search list.
+          security list-keychains -d user -s "$KEYCHAIN" $(security list-keychains -d user | tr -d '"')
+          echo "DMG=$(apps/apple/mac-release.sh all)" >> "$GITHUB_ENV"
+      - name: Upload the DMG to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "$TAG" "$DMG" --clobber --repo "$GITHUB_REPOSITORY"
+      - name: Remove the keychain and the signing files
+        if: always()
+        run: |
+          d="$RUNNER_TEMP/signing"
+          security delete-keychain "$d/release.keychain-db" 2>/dev/null || true
+          rm -rf "$d"
 
   desktop:
     needs: release-please

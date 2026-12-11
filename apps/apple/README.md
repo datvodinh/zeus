@@ -188,6 +188,9 @@ Every screen follows the native states spec (`Common/States.swift`, `Common/Scen
 ## Build and test
 
 - `mise run //apps/apple:open` builds the Rust core (`cargo xtask apple`), generates the project and opens it.
+- `apps/apple/mac-release.sh` makes the released Mac app (`release.yml`, `apple` job): a Developer ID signed,
+  notarized and stapled app in a DMG signed and notarized the same way (`build`, `notarize <file>`, `dmg <App.app>
+  <out.dmg>`, `all`); the certificate and the App Store Connect key come from the job's secrets only.
 - `apps/apple/mac-install.sh` puts the Mac app in Applications without opening it: it builds the Release app from the
   checkout for Apple silicon (the Rust core has no x86_64 Mac slice), signed to run on that Mac only (no team, no
   notarization), and copies it to `/Applications/<name>.app`.

@@ -12,7 +12,7 @@ The repo's own checks and generators, in Node and shell, one pnpm project (`pack
 | `formal/`         | TLC over the checked models of `docs/engineering/formal` (`mise run formal`), jar pinned       |
 | `rename/`         | Apply `product.json` across the repo                                                           |
 | `publish/`        | Build the public snapshot; `gitleaks.toml` for its secret scan                                 |
-| `release/`        | The stack's images (`images.sh`, `mise run images`): build, and in `release.yml` push and sign |
+| `release/`        | The stack's images (`images.sh`, `mise run images`); tests of `apps/apple/mac-release.sh`      |
 | `stack/`          | Tests of the broker stack's scripts (`deploy/scripts`, `deploy/backup`), with stand-ins        |
 | `gen-components/` | Component contracts from `design/components.json`                                              |
 | `gen-icons/`      | Project icon maps from `design/icons.json`                                                     |
