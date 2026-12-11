@@ -2348,7 +2348,8 @@ pub struct ProjectChanged {
     #[prost(message, optional, tag="1")]
     pub project: ::core::option::Option<Project>,
 }
-/// ProjectRemoved (stream `projects`): the project was deleted.
+/// ProjectRemoved (stream `projects`): the project was deleted (project.delete). The project's computer sends it, or
+/// the broker when that computer is away.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct ProjectRemoved {
     #[prost(string, tag="1")]
@@ -3255,6 +3256,21 @@ pub struct ProjectFlags {
     #[prost(bool, optional, tag="4")]
     pub archived: ::core::option::Option<bool>,
 }
+/// ProjectDelete deletes an archived project and everything it keeps, except its repository. Needs a passkey step-up
+/// in the last two minutes (the device key on Apple). Answers Ok; project.removed follows on `projects`.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct ProjectDelete {
+    #[prost(string, tag="1")]
+    pub id: ::prost::alloc::string::String,
+}
+/// ProjectForget has a computer remove what it keeps of a deleted project outside its records: each thread's folder,
+/// the project's clone and the copy it keeps as the standby. Sent to every computer, at its next connection when it
+/// is away.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct ProjectForget {
+    #[prost(string, tag="1")]
+    pub project: ::prost::alloc::string::String,
+}
 /// ProjectResult returns one project.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct ProjectResult {
@@ -3667,7 +3683,7 @@ pub struct Request {
     /// Method name, e.g. chat.send. Mirrors the params case.
     #[prost(string, tag="2")]
     pub method: ::prost::alloc::string::String,
-    #[prost(oneof="request::Params", tags="10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 170, 171, 172, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 84, 100, 101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111, 112, 113, 114, 115, 116, 130, 131, 132, 133, 140, 141, 142, 143, 144, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 68, 69, 80, 81, 82, 83, 150, 151, 153, 154, 155, 156, 157, 158, 159")]
+    #[prost(oneof="request::Params", tags="10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 170, 171, 172, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 84, 100, 101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111, 112, 113, 114, 115, 116, 130, 131, 132, 133, 140, 141, 142, 143, 144, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 68, 69, 80, 81, 82, 83, 150, 151, 153, 154, 155, 156, 157, 158, 159, 160")]
     pub params: ::core::option::Option<request::Params>,
 }
 /// Nested message and enum types in `Request`.
@@ -3885,6 +3901,8 @@ pub mod request {
         EditorOpen(super::EditorOpen),
         #[prost(message, tag="159")]
         EditorClose(super::EditorClose),
+        #[prost(message, tag="160")]
+        ProjectDelete(super::ProjectDelete),
     }
 }
 /// Response answers the Request with the same id.
@@ -4004,7 +4022,7 @@ pub mod response {
 /// Event is pushed without a request.
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct Event {
-    #[prost(oneof="event::Kind", tags="1, 2, 3, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 21, 20, 26, 30, 31, 34, 35, 36, 37")]
+    #[prost(oneof="event::Kind", tags="1, 2, 3, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 21, 20, 26, 30, 31, 34, 35, 36, 37, 38")]
     pub kind: ::core::option::Option<event::Kind>,
 }
 /// Nested message and enum types in `Event`.
@@ -4055,6 +4073,8 @@ pub mod event {
         EditorDial(super::EditorDial),
         #[prost(message, tag="37")]
         EditorStop(super::EditorStop),
+        #[prost(message, tag="38")]
+        ProjectForget(super::ProjectForget),
     }
 }
 /// ErrorInfo describes a failed request.

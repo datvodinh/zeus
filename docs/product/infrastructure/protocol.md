@@ -22,7 +22,7 @@ Two socket roles, each with its own endpoint and authentication:
 | Role | Endpoint | Auth | Sends | Receives |
 | --- | --- | --- | --- | --- |
 | App | `GET /v1/ws` on the HTTP listener | `app_session` cookie (full session, passkey done) | `subscribe`, `chat.send`, `thread.*`, `approval.resolve`, `credential.*`, `machine.*`, `schedule.*`, settings, screens, devices | `StreamEvent`, `ScreenFrame` |
-| Daemon | `GET /v1/daemon` on the daemon listener | mutual TLS with a broker-signed client cert, then a signed nonce | `daemon.hello`, heartbeat, `run.accept`, `run.events`, `run.finish`, `lease.get`, `approval.ask`, `agent.tool`, `git.credential_get`, login and usage reports, capability results, screen frames, `desktop.report`; for a coordinator turn it runs: `wake.done`, `coord.tool`, `coord.events` (live output for the chat), the host's sign-in reports | `Wake`, `Challenge`, `RunAssigned`, `RunInput`, `RunCancel`, `RunSetModel`, `ScreenWatch`, `ScreenInput`, `DesktopOpen`, `DesktopClose`, `RunPushBranch`, `CapabilityRun`, `DaemonUpdate` |
+| Daemon | `GET /v1/daemon` on the daemon listener | mutual TLS with a broker-signed client cert, then a signed nonce | `daemon.hello`, heartbeat, `run.accept`, `run.events`, `run.finish`, `lease.get`, `approval.ask`, `agent.tool`, `git.credential_get`, login and usage reports, capability results, screen frames, `desktop.report`; for a coordinator turn it runs: `wake.done`, `coord.tool`, `coord.events` (live output for the chat), the host's sign-in reports | `Wake`, `Challenge`, `RunAssigned`, `RunInput`, `RunCancel`, `RunSetModel`, `ScreenWatch`, `ScreenInput`, `DesktopOpen`, `DesktopClose`, `RunPushBranch`, `CapabilityRun`, `DaemonUpdate`, `ProjectForget` (remove what it keeps of a deleted project outside the records) |
 
 ### Requests
 
@@ -37,6 +37,7 @@ From an app, about a project and its work:
 | `subscribe`, `unsubscribe` | Replay each stream to its head, then follow it live; stop ([Streams](#streams)) |
 | `project.create`, `project.update`, `project.list` | Make a project with its coordinator chat; change its settings (the whole set each time); list them, pinned first, then by latest message, archived only when asked |
 | `project.read`, `project.flags` | Move your read mark forward; pin, mute or archive a project |
+| `project.delete` | Delete an archived project and everything it keeps but its repository, after a passkey step-up (the device key on Apple); refused `not_archived`, `restoring` or `update_computer` (its computer's daemon is too old) and then nothing is deleted. `project.removed` follows on `projects` |
 | `chat.send` | Your message in a project chat; the coordinator wakes on it |
 | `thread.list`, `thread.get`, `thread.steps` | A project's threads; one thread with its runs (Details); a thread's steps, oldest first, 200 a page (at most 500) |
 | `thread.send`, `thread.spawn` | Talk to a thread directly; start a thread from a thread's menu or the Overview, with the first thread's goal and summary as context |

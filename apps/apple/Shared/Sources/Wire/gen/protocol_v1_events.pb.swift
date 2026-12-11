@@ -1561,7 +1561,8 @@ public nonisolated struct Protocol_V1_ProjectChanged: Sendable {
   fileprivate var _project: Protocol_V1_Project? = nil
 }
 
-/// ProjectRemoved (stream `projects`): the project was deleted.
+/// ProjectRemoved (stream `projects`): the project was deleted (project.delete). The project's computer sends it, or
+/// the broker when that computer is away.
 public nonisolated struct Protocol_V1_ProjectRemoved: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for

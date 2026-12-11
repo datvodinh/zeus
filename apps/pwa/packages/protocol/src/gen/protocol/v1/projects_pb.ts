@@ -16,7 +16,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file protocol/v1/projects.proto.
  */
 export const file_protocol_v1_projects: GenFile = /*@__PURE__*/
-  fileDesc("Chpwcm90b2NvbC92MS9wcm9qZWN0cy5wcm90bxILcHJvdG9jb2wudjEi8gEKDVByb2plY3RDcmVhdGUSDAoEbmFtZRgBIAEoCRIUCgxpbnN0cnVjdGlvbnMYAiABKAkSDQoFcmVwb3MYAyADKAkSEAoIbWFjaGluZXMYBCADKAkSGgoSc2Vzc2lvbl92aXNpYmlsaXR5GAYgASgJEgwKBGljb24YByABKAkSDQoFY29sb3IYCCABKAkSDgoGYXZhdGFyGAkgASgJEhsKE2Nvb3JkaW5hdG9yX21hY2hpbmUYCiABKAkSEgoKcmVwb3NpdG9yeRgLIAEoCRIXCg9tYWtlX3JlcG9zaXRvcnkYDCABKAhKBAgFEAZSA2VudiKCAgoNUHJvamVjdFVwZGF0ZRIKCgJpZBgBIAEoCRIMCgRuYW1lGAIgASgJEhQKDGluc3RydWN0aW9ucxgDIAEoCRINCgVyZXBvcxgEIAMoCRIQCghtYWNoaW5lcxgFIAMoCRIaChJzZXNzaW9uX3Zpc2liaWxpdHkYByABKAkSDAoEaWNvbhgIIAEoCRINCgVjb2xvchgJIAEoCRIOCgZhdmF0YXIYCiABKAkSGwoTY29vcmRpbmF0b3JfbWFjaGluZRgLIAEoCRIbChNjb29yZGluYXRvcl9zdGFuZGJ5GAwgASgJEhIKCnJlcG9zaXRvcnkYDSABKAlKBAgGEAdSA2VudiIQCg5SZXBvc2l0b3J5TGlzdCJaCgxSZXBvc2l0b3JpZXMSCwoDYXBwGAEgASgIEi0KDHJlcG9zaXRvcmllcxgCIAMoCzIXLnByb3RvY29sLnYxLlJlcG9zaXRvcnkSDgoGb3duZXJzGAMgAygJIiEKDkludGVncmF0aW9uR2V0Eg8KB3Byb2plY3QYASABKAkiJQoSSW50ZWdyYXRpb25Qcm9wb3NlEg8KB3Byb2plY3QYASABKAkijwEKC0ludGVncmF0aW9uEg8KB3Byb2plY3QYASABKAkSEgoKcmVwb3NpdG9yeRgCIAEoCRIOCgZicmFuY2gYAyABKAkSDAoEYmFzZRgEIAEoCRINCgVhaGVhZBgFIAEoBRIuCgxwdWxsX3JlcXVlc3QYBiABKAsyGC5wcm90b2NvbC52MS5QdWxsUmVxdWVzdCI9CgpSZXBvc2l0b3J5EgwKBG5hbWUYASABKAkSDwoHcHJpdmF0ZRgCIAEoCBIQCgh0YWtlbl9ieRgDIAEoCSIKCghSZXBvTGlzdCI8CgVSZXBvcxINCgVyZXBvcxgBIAMoCRIkCgVpdGVtcxgCIAMoCzIVLnByb3RvY29sLnYxLlJlcG9JdGVtIioKCFJlcG9JdGVtEgwKBHJlcG8YASABKAkSEAoIbWFjaGluZXMYAiADKAkiHwoLUHJvamVjdExpc3QSEAoIYXJjaGl2ZWQYASABKAgiKwoLUHJvamVjdFJlYWQSDwoHcHJvamVjdBgBIAEoCRILCgNzZXEYAiABKAQifAoMUHJvamVjdEZsYWdzEgoKAmlkGAEgASgJEhMKBnBpbm5lZBgCIAEoCEgAiAEBEhIKBW11dGVkGAMgASgISAGIAQESFQoIYXJjaGl2ZWQYBCABKAhIAogBAUIJCgdfcGlubmVkQggKBl9tdXRlZEILCglfYXJjaGl2ZWQiNgoNUHJvamVjdFJlc3VsdBIlCgdwcm9qZWN0GAEgASgLMhQucHJvdG9jb2wudjEuUHJvamVjdCIyCghQcm9qZWN0cxImCghwcm9qZWN0cxgBIAMoCzIULnByb3RvY29sLnYxLlByb2plY3RCMlowZXhhbXBsZS5jb20vYXBwL3NoYXJlZC9nZW4vcHJvdG9jb2x2MTtwcm90b2NvbHYxYgZwcm90bzM", [file_protocol_v1_common, file_protocol_v1_git]);
+  fileDesc("Chpwcm90b2NvbC92MS9wcm9qZWN0cy5wcm90bxILcHJvdG9jb2wudjEi8gEKDVByb2plY3RDcmVhdGUSDAoEbmFtZRgBIAEoCRIUCgxpbnN0cnVjdGlvbnMYAiABKAkSDQoFcmVwb3MYAyADKAkSEAoIbWFjaGluZXMYBCADKAkSGgoSc2Vzc2lvbl92aXNpYmlsaXR5GAYgASgJEgwKBGljb24YByABKAkSDQoFY29sb3IYCCABKAkSDgoGYXZhdGFyGAkgASgJEhsKE2Nvb3JkaW5hdG9yX21hY2hpbmUYCiABKAkSEgoKcmVwb3NpdG9yeRgLIAEoCRIXCg9tYWtlX3JlcG9zaXRvcnkYDCABKAhKBAgFEAZSA2VudiKCAgoNUHJvamVjdFVwZGF0ZRIKCgJpZBgBIAEoCRIMCgRuYW1lGAIgASgJEhQKDGluc3RydWN0aW9ucxgDIAEoCRINCgVyZXBvcxgEIAMoCRIQCghtYWNoaW5lcxgFIAMoCRIaChJzZXNzaW9uX3Zpc2liaWxpdHkYByABKAkSDAoEaWNvbhgIIAEoCRINCgVjb2xvchgJIAEoCRIOCgZhdmF0YXIYCiABKAkSGwoTY29vcmRpbmF0b3JfbWFjaGluZRgLIAEoCRIbChNjb29yZGluYXRvcl9zdGFuZGJ5GAwgASgJEhIKCnJlcG9zaXRvcnkYDSABKAlKBAgGEAdSA2VudiIQCg5SZXBvc2l0b3J5TGlzdCJaCgxSZXBvc2l0b3JpZXMSCwoDYXBwGAEgASgIEi0KDHJlcG9zaXRvcmllcxgCIAMoCzIXLnByb3RvY29sLnYxLlJlcG9zaXRvcnkSDgoGb3duZXJzGAMgAygJIiEKDkludGVncmF0aW9uR2V0Eg8KB3Byb2plY3QYASABKAkiJQoSSW50ZWdyYXRpb25Qcm9wb3NlEg8KB3Byb2plY3QYASABKAkijwEKC0ludGVncmF0aW9uEg8KB3Byb2plY3QYASABKAkSEgoKcmVwb3NpdG9yeRgCIAEoCRIOCgZicmFuY2gYAyABKAkSDAoEYmFzZRgEIAEoCRINCgVhaGVhZBgFIAEoBRIuCgxwdWxsX3JlcXVlc3QYBiABKAsyGC5wcm90b2NvbC52MS5QdWxsUmVxdWVzdCI9CgpSZXBvc2l0b3J5EgwKBG5hbWUYASABKAkSDwoHcHJpdmF0ZRgCIAEoCBIQCgh0YWtlbl9ieRgDIAEoCSIKCghSZXBvTGlzdCI8CgVSZXBvcxINCgVyZXBvcxgBIAMoCRIkCgVpdGVtcxgCIAMoCzIVLnByb3RvY29sLnYxLlJlcG9JdGVtIioKCFJlcG9JdGVtEgwKBHJlcG8YASABKAkSEAoIbWFjaGluZXMYAiADKAkiHwoLUHJvamVjdExpc3QSEAoIYXJjaGl2ZWQYASABKAgiKwoLUHJvamVjdFJlYWQSDwoHcHJvamVjdBgBIAEoCRILCgNzZXEYAiABKAQifAoMUHJvamVjdEZsYWdzEgoKAmlkGAEgASgJEhMKBnBpbm5lZBgCIAEoCEgAiAEBEhIKBW11dGVkGAMgASgISAGIAQESFQoIYXJjaGl2ZWQYBCABKAhIAogBAUIJCgdfcGlubmVkQggKBl9tdXRlZEILCglfYXJjaGl2ZWQiGwoNUHJvamVjdERlbGV0ZRIKCgJpZBgBIAEoCSIgCg1Qcm9qZWN0Rm9yZ2V0Eg8KB3Byb2plY3QYASABKAkiNgoNUHJvamVjdFJlc3VsdBIlCgdwcm9qZWN0GAEgASgLMhQucHJvdG9jb2wudjEuUHJvamVjdCIyCghQcm9qZWN0cxImCghwcm9qZWN0cxgBIAMoCzIULnByb3RvY29sLnYxLlByb2plY3RCMlowZXhhbXBsZS5jb20vYXBwL3NoYXJlZC9nZW4vcHJvdG9jb2x2MTtwcm90b2NvbHYxYgZwcm90bzM", [file_protocol_v1_common, file_protocol_v1_git]);
 
 /**
  * ProjectCreate makes a project with its coordinator chat.
@@ -495,6 +495,47 @@ export const ProjectFlagsSchema: GenMessage<ProjectFlags> = /*@__PURE__*/
   messageDesc(file_protocol_v1_projects, 13);
 
 /**
+ * ProjectDelete deletes an archived project and everything it keeps, except its repository. Needs a passkey step-up
+ * in the last two minutes (the device key on Apple). Answers Ok; project.removed follows on `projects`.
+ *
+ * @generated from message protocol.v1.ProjectDelete
+ */
+export type ProjectDelete = Message<"protocol.v1.ProjectDelete"> & {
+  /**
+   * @generated from field: string id = 1;
+   */
+  id: string;
+};
+
+/**
+ * Describes the message protocol.v1.ProjectDelete.
+ * Use `create(ProjectDeleteSchema)` to create a new message.
+ */
+export const ProjectDeleteSchema: GenMessage<ProjectDelete> = /*@__PURE__*/
+  messageDesc(file_protocol_v1_projects, 14);
+
+/**
+ * ProjectForget has a computer remove what it keeps of a deleted project outside its records: each thread's folder,
+ * the project's clone and the copy it keeps as the standby. Sent to every computer, at its next connection when it
+ * is away.
+ *
+ * @generated from message protocol.v1.ProjectForget
+ */
+export type ProjectForget = Message<"protocol.v1.ProjectForget"> & {
+  /**
+   * @generated from field: string project = 1;
+   */
+  project: string;
+};
+
+/**
+ * Describes the message protocol.v1.ProjectForget.
+ * Use `create(ProjectForgetSchema)` to create a new message.
+ */
+export const ProjectForgetSchema: GenMessage<ProjectForget> = /*@__PURE__*/
+  messageDesc(file_protocol_v1_projects, 15);
+
+/**
  * ProjectResult returns one project.
  *
  * @generated from message protocol.v1.ProjectResult
@@ -511,7 +552,7 @@ export type ProjectResult = Message<"protocol.v1.ProjectResult"> & {
  * Use `create(ProjectResultSchema)` to create a new message.
  */
 export const ProjectResultSchema: GenMessage<ProjectResult> = /*@__PURE__*/
-  messageDesc(file_protocol_v1_projects, 14);
+  messageDesc(file_protocol_v1_projects, 16);
 
 /**
  * Projects returns many.
@@ -530,5 +571,5 @@ export type Projects = Message<"protocol.v1.Projects"> & {
  * Use `create(ProjectsSchema)` to create a new message.
  */
 export const ProjectsSchema: GenMessage<Projects> = /*@__PURE__*/
-  messageDesc(file_protocol_v1_projects, 15);
+  messageDesc(file_protocol_v1_projects, 17);
 

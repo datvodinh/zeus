@@ -948,6 +948,99 @@ func (x *ProjectFlags) GetArchived() bool {
 	return false
 }
 
+// ProjectDelete deletes an archived project and everything it keeps, except its repository. Needs a passkey step-up
+// in the last two minutes (the device key on Apple). Answers Ok; project.removed follows on `projects`.
+type ProjectDelete struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Id            string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ProjectDelete) Reset() {
+	*x = ProjectDelete{}
+	mi := &file_protocol_v1_projects_proto_msgTypes[14]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ProjectDelete) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ProjectDelete) ProtoMessage() {}
+
+func (x *ProjectDelete) ProtoReflect() protoreflect.Message {
+	mi := &file_protocol_v1_projects_proto_msgTypes[14]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ProjectDelete.ProtoReflect.Descriptor instead.
+func (*ProjectDelete) Descriptor() ([]byte, []int) {
+	return file_protocol_v1_projects_proto_rawDescGZIP(), []int{14}
+}
+
+func (x *ProjectDelete) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
+// ProjectForget has a computer remove what it keeps of a deleted project outside its records: each thread's folder,
+// the project's clone and the copy it keeps as the standby. Sent to every computer, at its next connection when it
+// is away.
+type ProjectForget struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Project       string                 `protobuf:"bytes,1,opt,name=project,proto3" json:"project,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ProjectForget) Reset() {
+	*x = ProjectForget{}
+	mi := &file_protocol_v1_projects_proto_msgTypes[15]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ProjectForget) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ProjectForget) ProtoMessage() {}
+
+func (x *ProjectForget) ProtoReflect() protoreflect.Message {
+	mi := &file_protocol_v1_projects_proto_msgTypes[15]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ProjectForget.ProtoReflect.Descriptor instead.
+func (*ProjectForget) Descriptor() ([]byte, []int) {
+	return file_protocol_v1_projects_proto_rawDescGZIP(), []int{15}
+}
+
+func (x *ProjectForget) GetProject() string {
+	if x != nil {
+		return x.Project
+	}
+	return ""
+}
+
 // ProjectResult returns one project.
 type ProjectResult struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
@@ -958,7 +1051,7 @@ type ProjectResult struct {
 
 func (x *ProjectResult) Reset() {
 	*x = ProjectResult{}
-	mi := &file_protocol_v1_projects_proto_msgTypes[14]
+	mi := &file_protocol_v1_projects_proto_msgTypes[16]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -970,7 +1063,7 @@ func (x *ProjectResult) String() string {
 func (*ProjectResult) ProtoMessage() {}
 
 func (x *ProjectResult) ProtoReflect() protoreflect.Message {
-	mi := &file_protocol_v1_projects_proto_msgTypes[14]
+	mi := &file_protocol_v1_projects_proto_msgTypes[16]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -983,7 +1076,7 @@ func (x *ProjectResult) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ProjectResult.ProtoReflect.Descriptor instead.
 func (*ProjectResult) Descriptor() ([]byte, []int) {
-	return file_protocol_v1_projects_proto_rawDescGZIP(), []int{14}
+	return file_protocol_v1_projects_proto_rawDescGZIP(), []int{16}
 }
 
 func (x *ProjectResult) GetProject() *Project {
@@ -1003,7 +1096,7 @@ type Projects struct {
 
 func (x *Projects) Reset() {
 	*x = Projects{}
-	mi := &file_protocol_v1_projects_proto_msgTypes[15]
+	mi := &file_protocol_v1_projects_proto_msgTypes[17]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1015,7 +1108,7 @@ func (x *Projects) String() string {
 func (*Projects) ProtoMessage() {}
 
 func (x *Projects) ProtoReflect() protoreflect.Message {
-	mi := &file_protocol_v1_projects_proto_msgTypes[15]
+	mi := &file_protocol_v1_projects_proto_msgTypes[17]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1028,7 +1121,7 @@ func (x *Projects) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Projects.ProtoReflect.Descriptor instead.
 func (*Projects) Descriptor() ([]byte, []int) {
-	return file_protocol_v1_projects_proto_rawDescGZIP(), []int{15}
+	return file_protocol_v1_projects_proto_rawDescGZIP(), []int{17}
 }
 
 func (x *Projects) GetProjects() []*Project {
@@ -1117,7 +1210,11 @@ const file_protocol_v1_projects_proto_rawDesc = "" +
 	"\barchived\x18\x04 \x01(\bH\x02R\barchived\x88\x01\x01B\t\n" +
 	"\a_pinnedB\b\n" +
 	"\x06_mutedB\v\n" +
-	"\t_archived\"?\n" +
+	"\t_archived\"\x1f\n" +
+	"\rProjectDelete\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\tR\x02id\")\n" +
+	"\rProjectForget\x12\x18\n" +
+	"\aproject\x18\x01 \x01(\tR\aproject\"?\n" +
 	"\rProjectResult\x12.\n" +
 	"\aproject\x18\x01 \x01(\v2\x14.protocol.v1.ProjectR\aproject\"<\n" +
 	"\bProjects\x120\n" +
@@ -1135,7 +1232,7 @@ func file_protocol_v1_projects_proto_rawDescGZIP() []byte {
 	return file_protocol_v1_projects_proto_rawDescData
 }
 
-var file_protocol_v1_projects_proto_msgTypes = make([]protoimpl.MessageInfo, 16)
+var file_protocol_v1_projects_proto_msgTypes = make([]protoimpl.MessageInfo, 18)
 var file_protocol_v1_projects_proto_goTypes = []any{
 	(*ProjectCreate)(nil),      // 0: protocol.v1.ProjectCreate
 	(*ProjectUpdate)(nil),      // 1: protocol.v1.ProjectUpdate
@@ -1151,17 +1248,19 @@ var file_protocol_v1_projects_proto_goTypes = []any{
 	(*ProjectList)(nil),        // 11: protocol.v1.ProjectList
 	(*ProjectRead)(nil),        // 12: protocol.v1.ProjectRead
 	(*ProjectFlags)(nil),       // 13: protocol.v1.ProjectFlags
-	(*ProjectResult)(nil),      // 14: protocol.v1.ProjectResult
-	(*Projects)(nil),           // 15: protocol.v1.Projects
-	(*PullRequest)(nil),        // 16: protocol.v1.PullRequest
-	(*Project)(nil),            // 17: protocol.v1.Project
+	(*ProjectDelete)(nil),      // 14: protocol.v1.ProjectDelete
+	(*ProjectForget)(nil),      // 15: protocol.v1.ProjectForget
+	(*ProjectResult)(nil),      // 16: protocol.v1.ProjectResult
+	(*Projects)(nil),           // 17: protocol.v1.Projects
+	(*PullRequest)(nil),        // 18: protocol.v1.PullRequest
+	(*Project)(nil),            // 19: protocol.v1.Project
 }
 var file_protocol_v1_projects_proto_depIdxs = []int32{
 	7,  // 0: protocol.v1.Repositories.repositories:type_name -> protocol.v1.Repository
-	16, // 1: protocol.v1.Integration.pull_request:type_name -> protocol.v1.PullRequest
+	18, // 1: protocol.v1.Integration.pull_request:type_name -> protocol.v1.PullRequest
 	10, // 2: protocol.v1.Repos.items:type_name -> protocol.v1.RepoItem
-	17, // 3: protocol.v1.ProjectResult.project:type_name -> protocol.v1.Project
-	17, // 4: protocol.v1.Projects.projects:type_name -> protocol.v1.Project
+	19, // 3: protocol.v1.ProjectResult.project:type_name -> protocol.v1.Project
+	19, // 4: protocol.v1.Projects.projects:type_name -> protocol.v1.Project
 	5,  // [5:5] is the sub-list for method output_type
 	5,  // [5:5] is the sub-list for method input_type
 	5,  // [5:5] is the sub-list for extension type_name
@@ -1183,7 +1282,7 @@ func file_protocol_v1_projects_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_protocol_v1_projects_proto_rawDesc), len(file_protocol_v1_projects_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   16,
+			NumMessages:   18,
 			NumExtensions: 0,
 			NumServices:   0,
 		},

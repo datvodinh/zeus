@@ -138,6 +138,19 @@ message ProjectFlags {
   optional bool archived = 4;
 }
 
+// ProjectDelete deletes an archived project and everything it keeps, except its repository. Needs a passkey step-up
+// in the last two minutes (the device key on Apple). Answers Ok; project.removed follows on `projects`.
+message ProjectDelete {
+  string id = 1;
+}
+
+// ProjectForget has a computer remove what it keeps of a deleted project outside its records: each thread's folder,
+// the project's clone and the copy it keeps as the standby. Sent to every computer, at its next connection when it
+// is away.
+message ProjectForget {
+  string project = 1;
+}
+
 // ProjectResult returns one project.
 message ProjectResult {
   Project project = 1;

@@ -1846,7 +1846,8 @@ export const ProjectChangedSchema: GenMessage<ProjectChanged> = /*@__PURE__*/
   messageDesc(file_protocol_v1_events, 44);
 
 /**
- * ProjectRemoved (stream `projects`): the project was deleted.
+ * ProjectRemoved (stream `projects`): the project was deleted (project.delete). The project's computer sends it, or
+ * the broker when that computer is away.
  *
  * @generated from message protocol.v1.ProjectRemoved
  */

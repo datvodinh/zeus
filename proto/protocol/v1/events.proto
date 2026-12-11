@@ -466,7 +466,8 @@ message ProjectChanged {
   Project project = 1;
 }
 
-// ProjectRemoved (stream `projects`): the project was deleted.
+// ProjectRemoved (stream `projects`): the project was deleted (project.delete). The project's computer sends it, or
+// the broker when that computer is away.
 message ProjectRemoved {
   string id = 1;
 }

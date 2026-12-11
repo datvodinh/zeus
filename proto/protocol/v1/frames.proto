@@ -151,6 +151,7 @@ message Request {
     // the editor (VS Code) on one of your computers
     EditorOpen editor_open = 158;
     EditorClose editor_close = 159;
+    ProjectDelete project_delete = 160;
   }
 }
 
@@ -240,6 +241,7 @@ message Event {
     EditorStart editor_start = 35;
     EditorDial editor_dial = 36;
     EditorStop editor_stop = 37;
+    ProjectForget project_forget = 38;
   }
 }
 

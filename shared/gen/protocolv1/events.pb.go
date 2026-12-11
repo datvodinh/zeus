@@ -3732,7 +3732,8 @@ func (x *ProjectChanged) GetProject() *Project {
 	return nil
 }
 
-// ProjectRemoved (stream `projects`): the project was deleted.
+// ProjectRemoved (stream `projects`): the project was deleted (project.delete). The project's computer sends it, or
+// the broker when that computer is away.
 type ProjectRemoved struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Id            string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
