@@ -6,6 +6,8 @@ the accessibility tree with `agent-desktop` ref actions, and its window is captu
 brings the app forward, moves the pointer or sends a key: no `--headed`, no `--activate`, no `press`, no menus.
 XCUITest is never used on this Mac (docs/engineering/ci.md, The Mac app's pictures).
 
+Every board is taken in dark, then in light (`M<board>-light.png`).
+
 Environment: E2E_WEB_STACK (the stack's control address), MAC_APP (the built App.app), MAC_PICTURES_OUT (a folder
 for the PNGs and notes). Only pictures of this app's own windows are written, no recordings of the screen.
 `--check` only reads whether agent-desktop may read and capture (it never prompts) and opens nothing.
@@ -25,6 +27,8 @@ import time
 import urllib.request
 
 import mac_pictures_git
+import mac_pictures_machine
+import mac_pictures_menubar
 import mac_pictures_settings
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
@@ -35,10 +39,18 @@ OUT = pathlib.Path(os.environ.get("MAC_PICTURES_OUT", "mac-pictures"))
 ALLOWED = {"version", "permissions", "list-windows", "find", "snapshot", "click", "set-value", "screenshot"}
 notes = []
 START = time.time()
+# Every board runs in dark, then again in light; a light picture is named M<board>-light.png.
+LOOKS = ("dark", "light")
+LOOK = LOOKS[0]
 
 
 class Skip(Exception):
     """A board that could not be reached; the run goes on to the next one."""
+
+
+def picture(board, i=0):
+    """The picture's file name in the look being taken: dark keeps the plain name, as before light was taken."""
+    return f"M{board}{'' if LOOK == 'dark' else '-' + LOOK}{f'-{i + 1}' if i else ''}.png"
 
 
 def note(line):
@@ -179,7 +191,8 @@ class App:
     """The built app, running in the background against one broker."""
 
     def __init__(self, broker, extra=None):
-        env = {"E2E_BROKER_URL": broker.url, "E2E_UNDO_SECONDS": "12", "E2E_COOKIE": broker.cookie, **(extra or {})}
+        env = {"E2E_BROKER_URL": broker.url, "E2E_UNDO_SECONDS": "12", "E2E_COOKIE": broker.cookie, "E2E_APPEARANCE": LOOK,
+               **(extra or {})}
         cmd = ["open", "-g", "-n", "-a", str(APP)]
         for k, v in env.items():
             cmd += ["--env", f"{k}={v}"]
@@ -257,13 +270,13 @@ class App:
     def tree(self, name):
         """What the window offers, kept beside the pictures when a step finds nothing."""
         env = ad("snapshot", *self.scope(self.window), "-i", "--compact", "--include-bounds", "--timeout-ms", "20000", check=False)
-        (OUT / f"{name}-tree.json").write_text(json.dumps(env, indent=1))
+        (OUT / f"{name}-{LOOK}-tree.json").write_text(json.dumps(env, indent=1))
 
     def shot(self, board, settle=1.5):
         """The main window, then any other window of the app (a sheet). A small window that closes meanwhile is let go."""
         time.sleep(settle)
         for i, w in enumerate(self.windows()):
-            path = OUT / (f"M{board}.png" if i == 0 else f"M{board}-{i + 1}.png")
+            path = OUT / picture(board, i)
             env = ad("screenshot", *self.scope(w), str(path), check=i == 0)
             if env.get("ok"):
                 note(f"picture: {path.name} {w.get('bounds')}")
@@ -444,8 +457,16 @@ def settings():
     mac_pictures_settings.settings(sys.modules[__name__])
 
 
+def add_machine():
+    mac_pictures_machine.add_machine(sys.modules[__name__])
+
+
+def menu_bar():
+    mac_pictures_menubar.menu_bar(sys.modules[__name__])
+
+
 def main():
-    global AD
+    global AD, LOOK
     AD = tool()
     if not permitted():
         print("Accessibility or Screen Recording is not granted to this process: nothing was opened.")
@@ -463,8 +484,11 @@ def main():
             sys.exit("E2E_WEB_STACK and MAC_APP are required")
         # A leftover instance of this same test build, never another app.
         subprocess.run(["pkill", "-f", f"{APP}/Contents/MacOS/"], check=False)
-        for name, flow in (("first run", first_run), ("chat", chat), ("schedules", schedules), ("git", git), ("settings", settings)):
-            board(name, flow)
+        flows = (("first run", first_run), ("chat", chat), ("schedules", schedules), ("git", git), ("settings", settings),
+                 ("add a machine", add_machine), ("menu bar", menu_bar))
+        for LOOK in LOOKS:
+            for name, flow in flows:
+                board(f"{name} ({LOOK})", flow)
         return 0 if any(OUT.glob("M*.png")) else 1
     finally:
         (OUT / "notes.txt").write_text("\n".join(notes) + "\n")

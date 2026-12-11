@@ -17,7 +17,7 @@ def settings(mp):
 
             def shot(board, settle=1.5):
                 time.sleep(settle)
-                path = mp.OUT / f"M{board}.png"
+                path = mp.OUT / mp.picture(board)
                 if mp.ad("screenshot", *app.scope(window), str(path), check=False).get("ok"):
                     mp.note(f"picture: {path.name} {window.get('bounds')}")
 
