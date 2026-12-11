@@ -18,6 +18,7 @@ import (
 
 	"example.com/app/broker/internal/server"
 
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"example.com/app/broker/internal/gateway/apicheck"
@@ -60,8 +61,14 @@ type Host struct {
 	// servers are the open workspaces by id, and pins the same by the fingerprint of their CA.
 	servers map[string]*server.Server
 	pins    map[string]*server.Server
+	// stops end the work of each open workspace, for its removal.
+	stops map[string]context.CancelFunc
 	// running is set once the broker serves: a workspace opened after that starts its work at once.
 	running context.Context //nolint:containedctx // the broker's own lifetime, for workspaces opened later
+	// locks holds the lock of each open workspace, which its removal waits for (closing.go).
+	locks *pgx.Conn
+	// sweepEvery is how often the broker looks for workspaces being removed.
+	sweepEvery time.Duration
 }
 
 // New opens the database, runs migrations, and opens every workspace that has an owner.
@@ -80,7 +87,10 @@ func New(ctx context.Context, cfg server.Config, logger *slog.Logger) (*Host, er
 	if err != nil {
 		return nil, err
 	}
-	h := &Host{cfg: cfg, pool: pool, q: q, web: app, logger: logger, servers: map[string]*server.Server{}, pins: map[string]*server.Server{}}
+	h := &Host{
+		cfg: cfg, pool: pool, q: q, web: app, logger: logger, servers: map[string]*server.Server{}, pins: map[string]*server.Server{},
+		stops: map[string]context.CancelFunc{}, sweepEvery: 2 * time.Second,
+	}
 	if _, via := reach.Split(cfg.DaemonURL); via {
 		h.via = reach.NewListener()
 	}
@@ -143,6 +153,9 @@ func New(ctx context.Context, cfg server.Config, logger *slog.Logger) (*Host, er
 	for _, ws := range all {
 		// A workspace nobody claimed yet has nothing to serve: it is opened when its owner first signs in.
 		if ws.ID != h.home && h.owner(ctx, ws.ID) == "" {
+			if ws.SetupHash == nil {
+				logger.Warn("a workspace removal did not finish: run `broker workspace remove <id> -yes` again", "workspace", ws.ID, "name", ws.Name)
+			}
 			continue
 		}
 		if _, err := h.server(ctx, ws.ID); err != nil {
@@ -195,20 +208,39 @@ func (h *Host) server(ctx context.Context, workspace string) (*server.Server, er
 	if err != nil {
 		return nil, errors.New("no such workspace")
 	}
-	cfg, err := workspaceConfig(ctx, h, ws)
+	if gone, err := h.removing(ctx, []string{ws.ID}); err != nil || len(gone) > 0 {
+		return nil, errors.New("no such workspace")
+	}
+	// A lock held elsewhere is a removal that began since, or another broker on this database.
+	held, err := h.hold(ctx, ws.ID)
 	if err != nil {
 		return nil, err
 	}
-	s, err := server.Open(context.WithoutCancel(ctx), ws.ID, cfg, server.Shared{Auth: h.auth, GitHub: h.gh, APNs: h.apns, Logger: h.logger, Editor: h.editors, Owner: h.owner, First: h.home})
+	if gone, err := h.removing(ctx, []string{ws.ID}); !held && (err != nil || len(gone) > 0) {
+		return nil, errors.New("no such workspace")
+	}
+	s, err := h.openServer(ctx, ws)
 	if err != nil {
+		if held {
+			h.unhold(ctx, ws.ID)
+		}
 		return nil, err
 	}
 	h.servers[ws.ID], h.pins[s.Pin()] = s, s
 	if h.running != nil {
-		s.Run(h.running)
+		h.start(ws.ID, s)
 	}
 	h.logger.Info("workspace open", "workspace", ws.ID, "schema", ws.SchemaName)
 	return s, nil
+}
+
+// openServer opens a workspace's Server in its own schema and data folder.
+func (h *Host) openServer(ctx context.Context, ws store.Workspace) (*server.Server, error) {
+	cfg, err := workspaceConfig(ctx, h, ws)
+	if err != nil {
+		return nil, err
+	}
+	return server.Open(context.WithoutCancel(ctx), ws.ID, cfg, server.Shared{Auth: h.auth, GitHub: h.gh, APNs: h.apns, Logger: h.logger, Editor: h.editors, Owner: h.owner, First: h.home})
 }
 
 // named is the workspace a computer asks for with its TLS server name (the fingerprint of the workspace's CA).
@@ -252,12 +284,7 @@ func (h *Host) Run(ctx context.Context) error {
 			ClientAuth: tls.RequestClientCert,
 		},
 	}
-	h.mu.Lock()
-	h.running = ctx
-	for _, s := range h.servers {
-		s.Run(ctx)
-	}
-	h.mu.Unlock()
+	h.serve(ctx)
 	errc := make(chan error, 6)
 	mtr := h.metricsServer()
 	if mtr != nil {
@@ -299,6 +326,7 @@ func (h *Host) Run(ctx context.Context) error {
 	for _, s := range h.servers {
 		s.Close()
 	}
+	h.dropLocks()
 	h.mu.Unlock()
 	h.pool.Close()
 	return nil

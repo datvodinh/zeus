@@ -7,6 +7,7 @@ import (
 	"path/filepath"
 	"regexp"
 	"strings"
+	"time"
 
 	"example.com/app/broker/internal/server"
 
@@ -103,4 +104,39 @@ func Add(ctx context.Context, cfg server.Config, name string) (link string, err 
 		return "", err
 	}
 	return setupLink(cfg.PublicURL, token), nil
+}
+
+// List is the broker's workspaces for its operator, one a line: id, name, whether someone signs in to it, when it
+// was made. `broker workspace list`, so `workspace remove` has an id to take.
+//
+//nolint:gocritic // hugeParam: a command, called once
+func List(ctx context.Context, cfg server.Config) (string, error) {
+	pool, q, err := openWorkspaces(ctx, cfg)
+	if err != nil {
+		return "", err
+	}
+	defer pool.Close()
+	first, err := firstWorkspace(ctx, q)
+	if err != nil {
+		return "", err
+	}
+	all, err := q.ListWorkspaces(ctx)
+	if err != nil {
+		return "", err
+	}
+	var b strings.Builder
+	for _, ws := range all {
+		state := "claimed"
+		switch _, err := q.WorkspaceOwner(ctx, ws.ID); {
+		case ws.ID == first:
+			state = "the first"
+		case err == nil:
+		case ws.SetupHash != nil:
+			state = "not claimed yet"
+		default:
+			state = "removal not finished"
+		}
+		fmt.Fprintf(&b, "%s\t%q\t%s\t%s\n", ws.ID, ws.Name, state, ws.CreatedAt.Time.UTC().Format(time.RFC3339))
+	}
+	return b.String(), nil
 }

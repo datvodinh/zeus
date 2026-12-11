@@ -337,6 +337,16 @@ func (s *Server) NewestBackup(ctx context.Context) (time.Time, bool) { return s.
 // Close lets go of the workspace's database.
 func (s *Server) Close() { s.pool.Close() }
 
+// Shut ends what the workspace serves, for good: every app socket and computer socket is closed with reason, then
+// its database. The caller has stopped its work (the context given to Run) and hands it no request after this.
+func (s *Server) Shut(reason string) {
+	s.gateway.CloseAll(reason)
+	for _, d := range s.online.All() {
+		d.Conn.Close(reason)
+	}
+	s.Close()
+}
+
 // App serves the signed-in requests of this workspace's people, and Daemon its computers.
 func (s *Server) App() http.Handler    { return s.app }
 func (s *Server) Daemon() http.Handler { return s.dmn }

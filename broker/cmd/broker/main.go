@@ -203,13 +203,22 @@ func main() {
 		fmt.Println(link)
 		return
 	}
+	if flag.Arg(0) == "workspace" && (flag.Arg(1) == "remove" || flag.Arg(1) == "list") {
+		err := workspaceCommand(ctx, cfg, flag.Args()[1:], logger)
+		stop()
+		if err != nil {
+			fmt.Fprintln(os.Stderr, "broker:", err)
+			os.Exit(1)
+		}
+		return
+	}
 	if cmd != "" || flag.NArg() > 0 {
 		// A command this broker does not know must not start a second broker beside the running one.
 		name := *command
 		if name == "" {
 			name = strings.Join(flag.Args(), " ")
 		}
-		fmt.Fprintf(os.Stderr, "broker: unknown command %q (health, workspace add, setup-link, owner-link, firstrun, github-app)\n", name)
+		fmt.Fprintf(os.Stderr, "broker: unknown command %q (health, workspace add, workspace list, workspace remove, setup-link, owner-link, firstrun, github-app)\n", name)
 		stop()
 		os.Exit(2)
 	}

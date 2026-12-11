@@ -383,6 +383,17 @@ func (b *Broker) AddWorkspace(name string) string {
 	return token
 }
 
+// Workspace runs one of the operator's `broker workspace` commands on this broker's data and database, and gives
+// what it printed (stdout, then stderr) and how it ended.
+func (b *Broker) Workspace(args ...string) (string, error) {
+	b.t.Helper()
+	cmd := exec.Command(Bin(b.t, "broker"), append([]string{"-data", b.DataDir, "-db", b.DB, "-public-url", b.URL, "workspace"}, args...)...)
+	var out, errOut strings.Builder
+	cmd.Stdout, cmd.Stderr = &out, &errOut
+	err := cmd.Run()
+	return out.String() + errOut.String(), err
+}
+
 // RepoOwner is the organization the stand-in GitHub's App is installed on, in every test.
 const RepoOwner = "acme"
 

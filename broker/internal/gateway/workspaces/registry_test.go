@@ -1,9 +1,12 @@
 package workspaces
 
 import (
+	"errors"
+	"log/slog"
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"example.com/app/broker/internal/server"
 	"example.com/app/shared/db/gen/store"
@@ -59,5 +62,44 @@ func TestWorkspaceConfigRefusesASchemaNameItCannotPutInAStatement(t *testing.T) 
 		if cfg.DatabaseURL != h.cfg.DatabaseURL {
 			t.Errorf("schema %q changed the database URL to %q", name, cfg.DatabaseURL)
 		}
+	}
+}
+
+func TestRemoveRefuses(t *testing.T) {
+	t.Parallel()
+	// Without -yes nothing is asked of the database: this one does not exist.
+	cfg := server.Config{DataDir: t.TempDir(), DatabaseURL: "postgres://nobody@127.0.0.1:1/none?connect_timeout=1"}
+	if _, err := Remove(t.Context(), cfg, "w_b", false, time.Second, slog.New(slog.DiscardHandler)); !errors.Is(err, errNeedYes) {
+		t.Fatalf("Remove without -yes = %v, want the -yes refusal", err)
+	}
+
+	first := store.Workspace{ID: "w_a", SchemaName: homeSchema, Dir: ""}
+	ok := store.Workspace{ID: "w_b", SchemaName: "ws_b", Dir: filepath.Join("workspaces", "w_b")}
+	all := []store.Workspace{
+		first, ok,
+		{ID: "w_c", SchemaName: "ws_b", Dir: filepath.Join("workspaces", "w_c")},
+		{ID: "w_d", SchemaName: "ws_d", Dir: filepath.Join("workspaces", "w_b")},
+		{ID: "w_e", SchemaName: "ws_e", Dir: ""},
+		{ID: "w_f", SchemaName: homeSchema, Dir: filepath.Join("workspaces", "w_f")},
+		{ID: "w_g", SchemaName: "ws_g", Dir: filepath.Join("workspaces", "..", "w_g")},
+		{ID: "W_H", SchemaName: "ws_H", Dir: filepath.Join("workspaces", "W_H")},
+	}
+	for id, want := range map[string]string{
+		"":     "name the workspace",
+		"w_zz": "no workspace",
+		"w_a":  "first",
+		"w_c":  "not its own",
+		"w_d":  "not its own",
+		"w_e":  "not its own",
+		"w_f":  "first",
+		"w_g":  "not its own",
+		"W_H":  "not its own",
+	} {
+		if _, err := removable(id, all, first.ID); err == nil || !strings.Contains(err.Error(), want) {
+			t.Errorf("removable(%q) = %v, want a refusal that says %q", id, err, want)
+		}
+	}
+	if ws, err := removable("w_b", all, first.ID); err != nil || ws.ID != "w_b" {
+		t.Fatalf("removable(w_b) = %v, %v; want the workspace", ws.ID, err)
 	}
 }

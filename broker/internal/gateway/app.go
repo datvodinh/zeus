@@ -36,6 +36,9 @@ type App struct {
 	publicURL string
 	host      Host
 	Parts
+
+	mu   sync.Mutex
+	open map[*session]struct{}
 }
 
 // Parts are the control side's features the app's requests go to, and the project side.
@@ -90,7 +93,7 @@ type Host interface {
 }
 
 func New(q *store.Queries, log Streams, publicURL string, parts Parts, host Host) *App {
-	return &App{q: q, log: log, publicURL: publicURL, host: host, Parts: parts}
+	return &App{q: q, log: log, publicURL: publicURL, host: host, Parts: parts, open: map[*session]struct{}{}}
 }
 
 func bad(format string, args ...any) error { return wire.Errf("bad_request", format, args...) }
@@ -119,6 +122,14 @@ func (s *App) Serve(w http.ResponseWriter, r *http.Request) {
 	}
 	a := &session{id: ids.New("v"), s: s, conn: wire.New(ws), who: who, subs: map[string]*eventlog.Sub{}, stop: map[string]context.CancelFunc{}}
 	a.conn.OnRequest = a.handle
+	s.mu.Lock()
+	s.open[a] = struct{}{}
+	s.mu.Unlock()
+	defer func() {
+		s.mu.Lock()
+		delete(s.open, a)
+		s.mu.Unlock()
+	}()
 	metrics.AppSocketOpen()
 	defer metrics.AppSocketClosed()
 	ctx := context.WithoutCancel(r.Context())
@@ -126,6 +137,15 @@ func (s *App) Serve(w http.ResponseWriter, r *http.Request) {
 	defer cancel()
 	_ = a.conn.Serve(ctx)
 	a.closeAll()
+}
+
+// CloseAll ends every open app socket, as when the workspace they are in is removed.
+func (s *App) CloseAll(reason string) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	for a := range s.open {
+		a.conn.Close(reason)
+	}
 }
 
 func originPatterns(public string) []string {

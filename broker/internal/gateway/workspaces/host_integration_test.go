@@ -14,6 +14,7 @@ import (
 	"strings"
 	"sync"
 	"testing"
+	"time"
 
 	"example.com/app/broker/internal/gateway/apicheck"
 	"example.com/app/broker/internal/server"
@@ -27,6 +28,7 @@ func config(t *testing.T) server.Config {
 	return server.Config{
 		DataDir: t.TempDir(), DatabaseURL: dbtest.New(t), Migrate: true,
 		PublicURL: "http://localhost:8080", DaemonURL: "https://localhost:8443",
+		PullPoll: time.Minute, PullIdle: 10 * time.Minute,
 	}
 }
 
@@ -44,6 +46,7 @@ func started(t *testing.T, cfg server.Config) *Host {
 			s.Close()
 		}
 		h.pool.Close()
+		h.dropLocks()
 	})
 	return h
 }
@@ -329,5 +332,95 @@ func TestNewFailsWhenTheDatabaseCannotBeMigrated(t *testing.T) {
 	}
 	if _, err := Add(t.Context(), cfg, "x"); err == nil {
 		t.Fatal("Add succeeded with no database")
+	}
+}
+
+// claimedWorkspace makes a workspace with `Add`, signs its owner in and gives its id, schema and the owner's cookie.
+//
+//nolint:gocritic // hugeParam: a test's own copy of the configuration
+func claimedWorkspace(t *testing.T, h *Host, cfg server.Config, owner string) (id, schema string, cookie *http.Cookie) {
+	t.Helper()
+	if _, err := Add(t.Context(), cfg, owner+"'s"); err != nil {
+		t.Fatalf("Add: %v", err)
+	}
+	if err := h.pool.QueryRow(t.Context(), `SELECT id, schema_name FROM workspaces ORDER BY created_at DESC, id DESC LIMIT 1`).Scan(&id, &schema); err != nil {
+		t.Fatal(err)
+	}
+	return id, schema, session(t, h, owner, id, "token-"+owner, true)
+}
+
+func TestRemovingOneWorkspaceLeavesTheOthers(t *testing.T) {
+	t.Parallel()
+	cfg := config(t)
+	cfg.Workspaces = true
+	h := started(t, cfg)
+	h.sweepEvery = 50 * time.Millisecond
+	home := session(t, h, "dana", h.home, "token-dana", true)
+	gone, goneSchema, riley := claimedWorkspace(t, h, cfg, "riley")
+	kept, keptSchema, sam := claimedWorkspace(t, h, cfg, "sam")
+	app := h.appMux()
+	servers := map[string]*server.Server{}
+	for _, id := range []string{h.home, gone, kept} {
+		s, err := h.server(t.Context(), id)
+		if err != nil {
+			t.Fatalf("server(%s): %v", id, err)
+		}
+		servers[id] = s
+		if _, err := h.pool.Exec(t.Context(), `INSERT INTO `+map[string]string{h.home: "public", gone: goneSchema, kept: keptSchema}[id]+`.projects (id, name) VALUES ('p1', $1)`, id); err != nil {
+			t.Fatal(err)
+		}
+	}
+	h.serve(t.Context())
+
+	removal, err := Remove(t.Context(), cfg, gone, true, 30*time.Second, slog.New(slog.DiscardHandler))
+	if err != nil {
+		t.Fatalf("Remove: %v (%v)", err, removal)
+	}
+	if len(removal.Left) != 0 {
+		t.Fatalf("a removal with keys in the data folder left %v", removal.Left)
+	}
+
+	// The removed workspace: no server, schema, folder, row, person or sign-in; its computers name a CA nobody has.
+	h.mu.Lock()
+	_, open := h.servers[gone]
+	h.mu.Unlock()
+	if open || h.named(common.ServerName(servers[gone].Pin())) != servers[h.home] {
+		t.Fatal("the removed workspace is still served")
+	}
+	var left int
+	if err := h.pool.QueryRow(t.Context(), `SELECT (SELECT count(*) FROM information_schema.schemata WHERE schema_name = $1)
+		+ (SELECT count(*) FROM workspaces WHERE id = $2) + (SELECT count(*) FROM users WHERE workspace_id = $2)`, goneSchema, gone).Scan(&left); err != nil || left != 0 {
+		t.Fatalf("%d rows or schemas of the removed workspace are left (%v)", left, err)
+	}
+	if _, err := os.Stat(filepath.Join(cfg.DataDir, "workspaces", gone)); !os.IsNotExist(err) {
+		t.Fatalf("the removed workspace's folder: %v", err)
+	}
+	if w := get(app, http.MethodGet, "/v1/backups/p1", riley); w.Code != http.StatusUnauthorized {
+		t.Fatalf("the removed workspace's owner: %d, want 401", w.Code)
+	}
+	if _, err := h.server(t.Context(), gone); err == nil {
+		t.Fatal("the removed workspace opened again")
+	}
+
+	// The others: the same open server, their rows, folders and sign-ins.
+	for id, schema := range map[string]string{h.home: "public", kept: keptSchema} {
+		h.mu.Lock()
+		s := h.servers[id]
+		h.mu.Unlock()
+		if s != servers[id] || h.named(common.ServerName(s.Pin())) != s {
+			t.Fatalf("workspace %s was closed or opened again", id)
+		}
+		var name string
+		if err := h.pool.QueryRow(t.Context(), `SELECT name FROM `+schema+`.projects WHERE id = 'p1'`).Scan(&name); err != nil || name != id {
+			t.Fatalf("workspace %s's project: %q, %v", id, name, err)
+		}
+	}
+	if _, err := os.Stat(filepath.Join(cfg.DataDir, "workspaces", kept, "ca.pem")); err != nil {
+		t.Fatalf("the kept workspace's folder: %v", err)
+	}
+	for who, c := range map[string]*http.Cookie{"dana": home, "sam": sam} {
+		if w := get(app, http.MethodGet, "/v1/backups/nothing", c); w.Code == http.StatusUnauthorized || w.Code == http.StatusServiceUnavailable {
+			t.Fatalf("%s after the removal: %d", who, w.Code)
+		}
 	}
 }
