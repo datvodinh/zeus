@@ -8,7 +8,10 @@ Code: `worker/daemon/cmd/release`, `worker/daemon/update/`. Releases are signed 
 (`release keygen`, keep it off the server). The daemon pins the release public key at install and never replaces it.
 It accepts only a manifest signed by that key, only newer versions, checks each binary's SHA-256, swaps when no work
 runs, keeps the previous binary as `daemon.old`, and rolls back if the new one has not connected within a minute;
-a version that failed is never tried again on that machine. The broker only relays the signed manifest.
+a version that failed is never tried again on that machine. The broker never signs: it checks the manifest against its
+own copy of the release key and each binary against the manifest, and serves and relays only a release that checks
+([run-a-broker.md](run-a-broker.md#daemon-downloads)). The install scripts check the first download against the same
+SHA-256s.
 
 ## Self-update
 

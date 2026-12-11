@@ -81,6 +81,9 @@ func (s *Machines) SetupCode(ctx context.Context, req *pb.SetupCodeCreate) (*pb.
 	if err != nil {
 		return nil, err
 	}
+	if why := s.installs.Refusal(); why != "" {
+		return nil, wire.Errf("failed_precondition", "%s", why)
+	}
 	code := pairing.NewCode()
 	exp := time.Now().Add(10 * time.Minute)
 	id := ids.New("sc")

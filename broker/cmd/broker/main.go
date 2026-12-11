@@ -3,6 +3,8 @@ package main
 
 import (
 	"context"
+	"crypto/ed25519"
+	"encoding/base64"
 	"flag"
 	"fmt"
 	"log/slog"
@@ -49,6 +51,8 @@ func main() {
 	flag.StringVar(&cfg.TLS.CAFile, "acme-ca", env("BROKER_ACME_CA_FILE", ""), "PEM bundle to trust for a private ACME server")
 	flag.StringVar(&cfg.WebURL, "web-url", env("BROKER_WEB_URL", ""), "web server that serves the web app (http://host:port): everything outside /v1 is passed to it")
 	flag.StringVar(&cfg.DownloadDir, "downloads", env("BROKER_DOWNLOAD_DIR", ""), "daemon binaries for the install scripts")
+	releaseKey := flag.String("release-key", env("BROKER_RELEASE_KEY", common.ReleaseKey), "base64 ed25519 public key daemon releases are signed with: only a release it checks is served and offered")
+	flag.BoolVar(&cfg.UnsignedDownloads, "unsigned-downloads", os.Getenv("BROKER_UNSIGNED_DOWNLOADS") == "1", "serve daemon downloads that have no signed release; the install scripts check them against this broker only")
 	flag.BoolVar(&cfg.Migrate, "migrate", env("BROKER_MIGRATE", "1") == "1", "run migrations on start")
 	flag.DurationVar(&cfg.HeartbeatEvery, "heartbeat", dur("BROKER_HEARTBEAT", 15*time.Second), "daemon heartbeat interval")
 	flag.DurationVar(&cfg.MoveAfter, "move-after", dur("BROKER_MOVE_AFTER", time.Minute), "move runs off a machine offline this long")
@@ -127,6 +131,14 @@ func main() {
 	if cfg.TLS.On && !strings.HasPrefix(cfg.PublicURL, "https://") {
 		fmt.Fprintln(os.Stderr, "broker: -tls needs an https:// -public-url (BROKER_PUBLIC_URL): its host name is what the certificate is for")
 		os.Exit(1)
+	}
+	if *releaseKey != "" {
+		k, err := base64.StdEncoding.DecodeString(strings.TrimSpace(*releaseKey))
+		if err != nil || len(k) != ed25519.PublicKeySize {
+			fmt.Fprintln(os.Stderr, "broker: -release-key (BROKER_RELEASE_KEY) is not a base64 ed25519 public key")
+			os.Exit(1)
+		}
+		cfg.ReleaseKey = k
 	}
 	if cfg.VaultKeys.Addr != "" && cfg.VaultKeys.TokenFile == "" {
 		fmt.Fprintln(os.Stderr, "broker: -bao needs -bao-token-file (BROKER_BAO_TOKEN_FILE)")

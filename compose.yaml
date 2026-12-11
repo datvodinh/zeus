@@ -21,6 +21,7 @@ services:
       dockerfile: deploy/docker/broker.Dockerfile
       args:
         VERSION: ${BROKER_VERSION:-dev}
+        RELEASE_KEY: ${RELEASE_KEY:-}
     restart: unless-stopped
     # Past the broker's own 5 s shutdown, so a stop never kills a request half way.
     stop_grace_period: 15s
@@ -35,6 +36,10 @@ services:
       # daemon port (DAEMON_BIND) and names it here.
       BROKER_DAEMON_URL: ${BROKER_DAEMON_URL:-via+https://${BROKER_HOST}}
       BROKER_DOWNLOAD_DIR: /downloads
+      # The key daemon releases are signed with, when the image was built without one; and 1 to serve downloads
+      # with no signed release, which installs check against this broker only (run-a-broker.md, Daemon downloads).
+      BROKER_RELEASE_KEY: ${RELEASE_KEY:-}
+      BROKER_UNSIGNED_DOWNLOADS: ${BROKER_UNSIGNED_DOWNLOADS:-}
       # The web app's own container (deploy/compose/web.yaml). Not in depends_on: the broker starts and stays up
       # without it, and shows a page that loads again while it restarts.
       BROKER_WEB_URL: http://web:8080

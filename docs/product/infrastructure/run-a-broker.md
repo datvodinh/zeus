@@ -36,8 +36,23 @@ The broker serves no files: put the web build on a web server that answers every
 (`deploy/web/nginx.conf` is the one the stack uses) and give the broker its address with `-web-url`.
 
 Build daemons for each OS and architecture you pair into one downloads folder, named `daemon-<os>-<arch>[.exe]`
-(`GOOS=darwin GOARCH=arm64 go build -o downloads/daemon-darwin-arm64 ./worker/daemon/cmd/daemon`, and so on). For
-self-update, build them with the version and release key and sign the folder ([updates.md](updates.md#self-update)).
+(`GOOS=darwin GOARCH=arm64 go build -o downloads/daemon-darwin-arm64 ./worker/daemon/cmd/daemon`, and so on), with the
+version and release key, and sign the folder ([updates.md](updates.md#self-update)).
+
+### Daemon downloads
+
+The broker checks the downloads folder before it serves anything from it: `release.json` against the release key
+(`-release-key`, built into a released broker), then each binary it names against its SHA-256. It checks again
+whenever a file there changes. It serves and offers to daemons only a release that checks; any mismatch serves
+nothing, and the broker's log says which file. The install scripts carry the checked SHA-256 for each system and
+compare the download before they make it executable or run it (`sha256sum` or `shasum -a 256`, `Get-FileHash`);
+a download that differs is removed with "The download does not match the signed release; nothing was installed".
+
+A folder with no signed release (a broker started with no release key counts as one) is refused: the pairing
+screen and both scripts say "This broker has no signed daemon release". With `-unsigned-downloads` the broker
+serves the binaries anyway, the scripts check them against the SHA-256 the broker computed and print "Not signed:
+checked against this broker only", and no update is ever offered. That protects a download from a cache or proxy
+on the way, not from the folder: anyone who can write it can change what is installed.
 
 ## Broker
 
@@ -52,7 +67,9 @@ self-update, build them with the version and release key and sign the folder ([u
 | `-daemon-url` | `BROKER_DAEMON_URL` | `https://localhost:8443` | How machines reach the daemon listener; its host goes in the server cert. `via+https://<public host>` has them come in through the public address ([Machines through the public address](#machines-through-the-public-address)) |
 | `-editor-url` | `BROKER_EDITOR_URL` | none | The origin editors (VS Code on your computers) are shown on: another host name than `-public-url`'s that reaches the same listener, e.g. `https://editor.example.com` beside `https://agents.example.com`. The broker refuses to start when the two host names are the same, and opens no editor without it ([security.md](security.md#the-editor)) |
 | `-web-url` | `BROKER_WEB_URL` | none | The web server that serves the web app, `http://host:port` and nothing after it. The broker passes it every `GET` outside `/v1` and stays the one address the apps open; the web server gets no cookie and sets none, and while it is away a page load gets a page that loads again by itself ([apps.md](../apps.md#web-app)). Unset, nothing is served at `/` |
-| `-downloads` | `BROKER_DOWNLOAD_DIR` | none | Daemon binaries and the signed release for the install scripts |
+| `-downloads` | `BROKER_DOWNLOAD_DIR` | none | Daemon binaries and the signed release for the install scripts ([Daemon downloads](#daemon-downloads)) |
+| `-release-key` | `BROKER_RELEASE_KEY` | the key built in | The base64 Ed25519 public key daemon releases are signed with; only a release it checks is served and offered |
+| `-unsigned-downloads` | `BROKER_UNSIGNED_DOWNLOADS` | off (`1` sets it) | Serve downloads with no signed release; installs check them against this broker only and they are never offered as an update |
 | `-heartbeat` | `BROKER_HEARTBEAT` | `15s` | Daemon heartbeat; two missed = offline |
 | `-move-after` | `BROKER_MOVE_AFTER` | `1m` | Move runs off a machine offline this long |
 | `-approval-ttl` | `BROKER_APPROVAL_TTL` | `30m` | How long an approval waits before it expires as a deny |
@@ -350,9 +367,11 @@ mise run configure            # asks how people reach it, writes .env and volume
 
 `configure` builds the daemon for each system a computer may run (`mise run downloads` at the stack's version, or
 `0.0.0-dev` for a `dev` stack) when the downloads folder has none, so the first install command works. Those builds
-carry no release key, and a daemon pins the key it was installed with, so a computer paired from them never updates
-itself; doctor marks them unsigned. Before the first pairing on a server, make a release key offline, build with it
-and sign the folder ([updates.md](updates.md#self-update)); a small server builds one target at a time
+carry the release key only when `.env` sets `RELEASE_KEY`, and are not signed, so configure sets
+`BROKER_UNSIGNED_DOWNLOADS=1` and says so: installs check them against this broker only, and since a daemon pins the
+key it was installed with, a computer paired from them never updates itself; doctor marks them unsigned, and marks
+downloads pairing refuses. Before the first pairing on a server, make a release key offline, build with it, sign
+the folder ([updates.md](updates.md#self-update)) and clear `BROKER_UNSIGNED_DOWNLOADS`; a small server builds one target at a time
 (`goreleaser release --parallelism 1`), since building them all at once runs out of memory. It ends on
 doctor's first-run list: the broker's own settings a first run needs (the daemon downloads, mail, the GitHub App),
 then what is done and what is next (claim the broker with its setup link, a passkey, a computer, the GitHub App, a

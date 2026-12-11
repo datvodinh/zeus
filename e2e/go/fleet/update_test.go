@@ -34,7 +34,7 @@ func TestDaemonSelfUpdate(t *testing.T) {
 	keys := t.TempDir()
 	key, other := filepath.Join(keys, "release.key"), filepath.Join(keys, "other.key")
 	pub := runOut(t, rel, "keygen", "-out", key)
-	runOut(t, rel, "keygen", "-out", other)
+	otherPub := runOut(t, rel, "keygen", "-out", other)
 	if b, _ := os.ReadFile(key); strings.Contains(string(b), pub) {
 		t.Fatal("the key file holds the public key, not the private one")
 	}
@@ -49,7 +49,7 @@ func TestDaemonSelfUpdate(t *testing.T) {
 		t.Fatalf("sign: %s", out)
 	}
 
-	b := stack.StartBroker(t, stack.Options{Args: []string{"-downloads", dl}})
+	b := stack.StartBroker(t, stack.Options{Args: []string{"-downloads", dl, "-release-key", pub}})
 	br, app := b.Owner()
 	app.Subscribe("fleet")
 	m := b.Pair(app, stack.MachineOpts{Name: "box", Role: "code", Daemon: self, Args: []string{"-release-key", pub, "-update-health", "5s"}})
@@ -84,8 +84,9 @@ func TestDaemonSelfUpdate(t *testing.T) {
 		t.Fatalf("log:\n%s", log())
 	}
 
-	// offer replaces the downloads folder with one release and restarts the broker so the daemon is offered it.
-	offer := func(version, signWith string, tamper bool, broken bool) *stack.App {
+	// offer replaces the downloads folder with one release and restarts the broker, with brokerFlags from then on,
+	// so the daemon is offered it.
+	offer := func(version, signWith string, tamper, broken bool, brokerFlags ...string) *stack.App {
 		t.Helper()
 		_ = os.Remove(filepath.Join(dl, name))
 		if broken {
@@ -104,7 +105,7 @@ func TestDaemonSelfUpdate(t *testing.T) {
 			_, _ = f.WriteString("tampered")
 			_ = f.Close()
 		}
-		b.Restart()
+		b.RestartWith(brokerFlags...)
 		a := br.Open()
 		stack.Eventually(t, 60*time.Second, "box back online", func() bool { mc := machine(a); return mc != nil && mc.Online })
 		return a
@@ -114,13 +115,17 @@ func TestDaemonSelfUpdate(t *testing.T) {
 		stack.Eventually(t, 30*time.Second, what, func() bool { return strings.Contains(log(), want) })
 	}
 
-	// 2. A downgrade, another key and a binary that does not match the signature are refused.
+	// 2. A downgrade, another key and a binary that does not match the signature are refused. The broker checks the
+	// release too: one signed by another key is offered only by a broker that trusts that key, and the daemon still
+	// refuses it; a binary that does not match is never served or offered.
 	offer("1.0.0", key, false, false)
 	expectLog("downgrade refused", `msg="update refused: refusing to downgrade" from=1.1.0 to=1.0.0`)
-	offer("1.2.0", other, false, false)
+	offer("1.2.0", other, false, false, "-release-key", otherPub)
 	expectLog("wrong key refused", `msg="update refused: not signed by the release key"`)
-	a := offer("1.2.0", key, true, false)
-	expectLog("tampered binary refused", "the download does not match the signed release")
+	a := offer("1.2.0", key, true, false, "-release-key", pub)
+	stack.Eventually(t, 30*time.Second, "the broker refuses the tampered binary", func() bool {
+		return strings.Contains(b.Proc.Output(), "does not match the signed release")
+	})
 	if mc := machine(a); mc.Version != "1.1.0" {
 		t.Fatalf("version after refusals %q", mc.Version)
 	}

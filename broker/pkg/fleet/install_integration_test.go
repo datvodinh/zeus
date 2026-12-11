@@ -3,6 +3,7 @@
 package fleet
 
 import (
+	"bytes"
 	"os"
 	"path/filepath"
 	"testing"
@@ -15,7 +16,7 @@ func TestReleaseTickOffersANewlyPlacedReleaseToDaemonsOnAnotherVersion(t *testin
 	t.Parallel()
 	r := newRig(t)
 	dir := r.installs.cfg.DownloadDir
-	release(t, dir, `{"version":"1.4.0"}`, "SIG-1")
+	signFolder(t, dir, releaseKey, "1.4.0", map[string]string{"daemon-linux-amd64": "ELF-1"})
 	r.installs.ReleaseTick(ctx)
 
 	links := map[string]*link{}
@@ -37,14 +38,15 @@ func TestReleaseTickOffersANewlyPlacedReleaseToDaemonsOnAnotherVersion(t *testin
 		}
 	}
 
-	release(t, dir, `{"version":"1.5.0"}`, "SIG-2")
+	manifest := signFolder(t, dir, releaseKey, "1.5.0", map[string]string{"daemon-linux-amd64": "ELF-2"})
+	sig, _ := os.ReadFile(filepath.Join(dir, "release.json.sig"))
 	later := time.Now().Add(time.Hour)
 	if err := os.Chtimes(filepath.Join(dir, "release.json"), later, later); err != nil {
 		t.Fatal(err)
 	}
 	r.installs.ReleaseTick(ctx)
 	got := links["m_old"].pushed()
-	if len(got) != 1 || string(got[0].GetDaemonUpdate().GetManifest()) != `{"version":"1.5.0"}` || string(got[0].GetDaemonUpdate().GetSignature()) != "SIG-2" {
+	if len(got) != 1 || !bytes.Equal(got[0].GetDaemonUpdate().GetManifest(), manifest) || !bytes.Equal(got[0].GetDaemonUpdate().GetSignature(), sig) {
 		t.Fatalf("the daemon on 1.4.0 got %v", got)
 	}
 	if n := len(links["m_new"].pushed()); n != 0 {

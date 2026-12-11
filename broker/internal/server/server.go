@@ -2,6 +2,7 @@ package server
 
 import (
 	"context"
+	"crypto/ed25519"
 	"crypto/tls"
 	"encoding/pem"
 	"errors"
@@ -66,6 +67,10 @@ type Config struct {
 	WebURL string
 	// DownloadDir holds daemon binaries (daemon-<os>-<arch>[.exe]) that the install scripts fetch.
 	DownloadDir string
+	// ReleaseKey is the key daemon releases are signed with: the broker serves and offers only a release it checks.
+	ReleaseKey ed25519.PublicKey
+	// UnsignedDownloads serves a downloads folder with no signed release, checked against this broker only.
+	UnsignedDownloads bool
 	// Migrate runs goose migrations on start.
 	Migrate bool
 	// Blobs names the S3 bucket sealed blobs go to; the zero value keeps them in the data folder.

@@ -240,6 +240,7 @@ paths:
       operationId: download
       tags: [sockets]
       summary: A daemon binary or its signed release manifest, for self-update
+      description: Only a file the release the broker checked names, as `download` in app.yaml; anything else is 404.
       parameters:
         - name: file
           in: path

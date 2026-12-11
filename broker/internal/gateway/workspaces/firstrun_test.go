@@ -7,6 +7,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"example.com/app/broker/pkg/fleet"
 )
 
 func TestFirstRunRenderNextStep(t *testing.T) {
@@ -39,7 +41,7 @@ func TestFirstRunRenderDone(t *testing.T) {
 	start := time.Date(2026, 12, 10, 9, 0, 0, 0, time.UTC)
 	r := firstRun{
 		started: start, claimed: start.Add(time.Minute), paired: start.Add(7 * time.Minute), project: start.Add(20 * time.Minute),
-		passkeys: 2, pairedName: "mac-studio", downloads: []string{"linux-amd64"}, signed: true, mail: "smtp.acme.com", githubApp: true,
+		passkeys: 2, pairedName: "mac-studio", downloads: []string{"linux-amd64"}, release: fleet.DownloadsCheck{Signed: true, Served: true}, mail: "smtp.acme.com", githubApp: true,
 	}
 	out := r.render()
 	if !strings.Contains(out, "✓ First run done: first project 19 min after the claim") || strings.Contains(out, "of 6") {
@@ -50,27 +52,23 @@ func TestFirstRunRenderDone(t *testing.T) {
 	}
 }
 
+// Doctor says what the pairing screen will do with the downloads: a signed release, unsigned builds served because
+// the operator allowed them, or builds pairing refuses (D4 of security-hardening).
 func TestFirstRunRenderUnsignedDownloads(t *testing.T) {
-	out := (&firstRun{downloads: []string{"linux-amd64"}}).render()
-	if !strings.Contains(out, "! Daemon downloads: linux-amd64, unsigned") || !strings.Contains(out, "never update themselves") {
-		t.Fatalf("unsigned downloads:\n%s", out)
+	out := (&firstRun{downloads: []string{"linux-amd64"}, release: fleet.DownloadsCheck{Served: true}}).render()
+	if !strings.Contains(out, "! Daemon downloads: linux-amd64, unsigned") || !strings.Contains(out, "never update themselves") ||
+		!strings.Contains(out, "checked against this broker only") {
+		t.Fatalf("unsigned downloads served:\n%s", out)
 	}
-	out = (&firstRun{downloads: []string{"linux-amd64"}, signed: true}).render()
+	out = (&firstRun{downloads: []string{"linux-amd64"}, release: fleet.DownloadsCheck{Why: "release.json is not signed by the release key"}}).render()
+	for _, want := range []string{"! Daemon downloads: linux-amd64, not served: release.json is not signed by the release key", "pairing refuses", "-unsigned-downloads"} {
+		if !strings.Contains(out, want) {
+			t.Fatalf("downloads pairing refuses lack %q:\n%s", want, out)
+		}
+	}
+	out = (&firstRun{downloads: []string{"linux-amd64"}, release: fleet.DownloadsCheck{Signed: true, Served: true}}).render()
 	if !strings.Contains(out, "✓ Daemon downloads: linux-amd64") || strings.Contains(out, "unsigned") {
 		t.Fatalf("signed downloads:\n%s", out)
-	}
-}
-
-func TestSignedNeedsTheManifestSignature(t *testing.T) {
-	dir := t.TempDir()
-	if signed(dir) || signed("") {
-		t.Fatal("no signature, not signed")
-	}
-	if err := os.WriteFile(filepath.Join(dir, "release.json.sig"), []byte("sig"), 0o600); err != nil {
-		t.Fatal(err)
-	}
-	if !signed(dir) {
-		t.Fatal("release.json.sig makes the folder signed")
 	}
 }
 

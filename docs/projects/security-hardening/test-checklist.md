@@ -23,11 +23,16 @@ One test run per item. Authoritative for test state. Designs and commands are in
       `inbox.spec.ts`, `machines/`, `onboarding/` and `phone.spec.ts`: 46 passed.
 - [ ] T.9 P1.5, e2e:apple: `PairCardTests`, `gh workflow run apple.yml --ref main -f only=AppUITests/PairCardTests`.
       Result: parked, 2026-12-11: no Xcode on this machine; dispatched by hand per `docs/engineering/ci.md`.
-- [ ] T.10 P1.6, unit and property: `TestReleaseIsCheckedBeforeItIsServed`, `TestOnlyCheckedFilesAreServed` in
-      `broker/pkg/fleet`. Result:
-- [ ] T.11 P1.6, e2e:go: `TestInstallScriptChecksTheDownload` in `e2e/go/fleet`. Result:
-- [ ] T.12 P1.6, e2e:go on Windows: `TestWindowsInstallChecksTheDownload`. Result:
-- [ ] T.13 P1.6, e2e:go: `TestUnsignedReleaseFollowsTheOperator` (D4). Result:
+- [x] T.10 P1.6, unit and property: `TestReleaseIsCheckedBeforeItIsServed`, `TestOnlyCheckedFilesAreServed` in
+      `broker/pkg/fleet`. Result: 2026-12-11: pass (`mise run //broker:check`), with `TestTheShellScriptRunsOnlyAMatchingDownload`
+      (install.sh run with `sha256sum` and with `shasum` on macOS), `TestSetupCodeFollowsTheDownloads` (integration)
+      and the first-run list's cases; the property fails with the check taken out of `Download`.
+- [x] T.11 P1.6, e2e:go: `TestInstallScriptChecksTheDownload` in `e2e/go/fleet`. Result: 2026-12-11: pass on macOS,
+      with `TestInstallScriptPairsAComputer` and `TestDaemonSelfUpdate` changed to sign their downloads.
+- [ ] T.12 P1.6, e2e:go on Windows: `TestWindowsInstallChecksTheDownload`. Result: parked, 2026-12-11: written; it
+      checks the sums `install.ps1` carries everywhere and runs the swapped download only where PowerShell is, and
+      this Mac has none. Runs on a Windows runner or by hand.
+- [x] T.13 P1.6, e2e:go: `TestUnsignedReleaseFollowsTheOperator` (D4). Result: 2026-12-11: pass.
 - [ ] T.14 P1.7, e2e:go and integration: `TestSignInsAreAudited` in `e2e/go/auth`; `OnSignIn` cases in
       `broker/pkg/auth`. Result:
 - [ ] T.15 P1.8, e2e:go: `TestBrokerKeysStayInOpenBao` in `e2e/go/fleet`. Result:

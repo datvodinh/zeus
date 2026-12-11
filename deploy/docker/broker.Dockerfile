@@ -5,8 +5,10 @@
 # Migrations are embedded in the binary and run when it starts.
 
 FROM golang:1.27 AS build
-# The version the broker reports.
+# The version the broker reports, and the public key daemon releases are signed with (the daemon's RELEASE_KEY):
+# the broker serves and offers only a release it checks against it.
 ARG VERSION=dev
+ARG RELEASE_KEY=
 WORKDIR /src/broker
 # The broker module replaces shared/ and project/ with their folders, so all three come in.
 COPY shared/go.mod shared/go.sum /src/shared/
@@ -18,7 +20,7 @@ COPY project /src/project
 COPY broker .
 RUN --mount=type=cache,target=/go/pkg/mod --mount=type=cache,target=/root/.cache/go-build \
     CGO_ENABLED=0 go build -trimpath \
-      -ldflags "-s -w -X example.com/app/shared/common.Version=${VERSION}" \
+      -ldflags "-s -w -X example.com/app/shared/common.Version=${VERSION} -X example.com/app/shared/common.ReleaseKey=${RELEASE_KEY}" \
       -o /out/broker ./cmd/broker
 
 # No shell and no package manager: `broker health` is the health check.

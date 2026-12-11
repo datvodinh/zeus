@@ -154,7 +154,9 @@ func newRig(t *testing.T) *rig {
 	pool := dbtest.Pool(t)
 	r := &rig{pool: pool, q: store.New(pool), ca: newCA(t), online: computers.NewOnline(), host: newHost()}
 	r.pairing = NewPairing(r.q, r.ca, "wss://daemon.example.com", r.host)
-	r.installs = NewInstalls(InstallConfig{PublicURL: "https://app.example.com", DaemonURL: "wss://daemon.example.com", DownloadDir: t.TempDir()}, r.q, r.online, quiet())
+	downloads := t.TempDir()
+	signFolder(t, downloads, releaseKey, "1.0.0", map[string]string{"daemon-linux-amd64": "ELF"})
+	r.installs = NewInstalls(InstallConfig{PublicURL: "https://app.example.com", DaemonURL: "wss://daemon.example.com", DownloadDir: downloads, ReleaseKey: releasePub}, r.q, r.online, quiet())
 	r.machines = NewMachines(r.q, pool, r.ca, r.online, r.pairing, r.installs, r.host)
 	return r
 }

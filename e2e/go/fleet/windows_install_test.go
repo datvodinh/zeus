@@ -30,7 +30,8 @@ func TestWindowsInstallScript(t *testing.T) {
 	if out, err := build.CombinedOutput(); err != nil {
 		t.Fatalf("build the Windows daemon: %v\n%s", err, out)
 	}
-	b := stack.StartBroker(t, stack.Options{Args: []string{"-downloads", dl}})
+	pub := signDownloads(t, dl)
+	b := stack.StartBroker(t, stack.Options{Args: []string{"-downloads", dl, "-release-key", pub}})
 	_, app := b.Owner()
 	app.Subscribe("fleet")
 	kit.NewProject(t, app, "Ops")
@@ -56,6 +57,7 @@ func TestWindowsInstallScript(t *testing.T) {
 		b.URL + "/v1/download/daemon-windows-$arch.exe",
 		`pair "` + b.DaemonURL + `" $env:SETUP_CODE`,
 		"Stop-Process",
+		"Get-FileHash",
 		"$LASTEXITCODE",
 		"daemon.log",
 	} {

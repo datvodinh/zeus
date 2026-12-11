@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"example.com/app/broker/internal/server"
+	"example.com/app/broker/pkg/fleet"
 
 	"example.com/app/shared/db/gen/store"
 )
@@ -62,7 +63,7 @@ func FirstRun(ctx context.Context, cfg server.Config) (string, error) {
 	}
 	r := firstRun{
 		started: row.StartedAt.Time, passkeys: row.Passkeys, pairedName: row.PairedName,
-		downloads: downloads(cfg.DownloadDir), signed: signed(cfg.DownloadDir), downloadDir: cfg.DownloadDir, mail: mailHost(cfg.SMTPURL),
+		downloads: downloads(cfg.DownloadDir), release: fleet.CheckDownloads(cfg.DownloadDir, cfg.ReleaseKey, cfg.UnsignedDownloads), downloadDir: cfg.DownloadDir, mail: mailHost(cfg.SMTPURL),
 		outbox: cfg.MailOutbox, githubApp: cfg.GitHubAppID != "",
 	}
 	if row.ClaimedAt.Valid {
@@ -113,16 +114,6 @@ func downloads(dir string) []string {
 	return out
 }
 
-// signed is whether the downloads carry a release manifest signature: a daemon installed without one pins no
-// release key, so it can never take an update.
-func signed(dir string) bool {
-	if dir == "" {
-		return false
-	}
-	_, err := os.Stat(filepath.Join(dir, "release.json.sig"))
-	return err == nil
-}
-
 // mailHost is the SMTP server's host name, "" when mail is not set.
 func mailHost(smtpURL string) string {
 	if smtpURL == "" {
@@ -140,7 +131,8 @@ type firstRun struct {
 	pairedName, setupLink             string
 	downloads                         []string
 	downloadDir, mail                 string
-	githubApp, outbox, signed         bool
+	githubApp, outbox                 bool
+	release                           fleet.DownloadsCheck
 }
 
 type step struct {
@@ -153,11 +145,14 @@ func (r *firstRun) render() string {
 	var b strings.Builder
 	b.WriteString("Broker\n")
 	switch {
-	case len(r.downloads) > 0 && r.signed:
+	case len(r.downloads) > 0 && r.release.Signed:
 		fmt.Fprintf(&b, "  ✓ Daemon downloads: %s\n", strings.Join(r.downloads, ", "))
-	case len(r.downloads) > 0:
-		fmt.Fprintf(&b, "  ! Daemon downloads: %s, unsigned: computers paired now never update themselves.\n", strings.Join(r.downloads, ", "))
+	case len(r.downloads) > 0 && r.release.Served:
+		fmt.Fprintf(&b, "  ! Daemon downloads: %s, unsigned: installs are checked against this broker only, and computers paired now never update themselves.\n", strings.Join(r.downloads, ", "))
 		b.WriteString("      Build them with RELEASE_KEY and sign them: docs/product/infrastructure/updates.md\n")
+	case len(r.downloads) > 0:
+		fmt.Fprintf(&b, "  ! Daemon downloads: %s, not served: %s, so pairing refuses.\n", strings.Join(r.downloads, ", "), r.release.Why)
+		b.WriteString("      Sign them (docs/product/infrastructure/updates.md), or allow unsigned ones: -unsigned-downloads (BROKER_UNSIGNED_DOWNLOADS=1)\n")
 	case r.downloadDir == "":
 		b.WriteString("  ! No downloads folder (-downloads): computers cannot install the daemon\n")
 	default:

@@ -294,6 +294,19 @@ No database migration: the fingerprint is computed, the audit rows use the `audi
   session's step-up first.
 - **Apple's pair card and Approve and Add share `ApproveDraft.stepped`**, which throws so each screen shows the
   refusal where its error line is (the real screen's `RealScreen.stepped` toasts instead).
+- **The pairing screen refuses only where a downloads folder is set (P1.6).** A broker started with no `-downloads`
+  still makes setup codes, for a daemon installed by hand (`daemon pair`); its scripts refuse. A broker with no
+  release key counts a signed folder as unsigned. `release.json` and its signature are served only for a signed
+  release, as the broker checked them.
+- **configure allows the builds it makes unsigned (P1.6).** `mise run configure` builds the downloads unsigned
+  unless `RELEASE_SIGNING_KEY` is set; it then sets `BROKER_UNSIGNED_DOWNLOADS=1` in `.env` and says so, so a first
+  install on a new stack works as before, checked against the broker only; doctor's first-run list marks it, and
+  marks downloads pairing refuses. `.env` gains `RELEASE_KEY`, built into the downloads and passed to the broker.
+- **`install.ps1` stops the running daemon after the check (P1.6),** not before the download, so a refused
+  download leaves the old daemon running.
+- **The self-update e2e test changed (P1.6).** A release signed by another key is now offered only by a broker
+  started with that key (the daemon still refuses it), and a tampered binary is refused by the broker before any
+  offer; the daemon's own check of a tampered binary stays in `update`'s unit tests.
 
 ## Questions
 

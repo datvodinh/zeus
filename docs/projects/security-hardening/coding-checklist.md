@@ -34,9 +34,12 @@ Pull requests: one per task group below, each on `main`.
       Approve go through `stepped`. Tests: T.8, T.9. 2026-12-11: web built and tested; Apple written
       (`ApprovalScreen`, `ApproveGroups`, `ApproveDraft.stepped`, Details' Fingerprint) but not compiled: no Xcode on
       this machine, and `swift build` of `Shared` needs `CoreFFI.xcframework`; T.9 parked.
-- [ ] P1.6 Broker: `-release-key`, the manifest and hashes checked before anything is served or offered; the scripts
+- [x] P1.6 Broker: `-release-key`, the manifest and hashes checked before anything is served or offered; the scripts
       carry and check the sha256; the download route serves checked files only; D4's rule for an unsigned release;
-      OpenAPI updated. Tests: T.10 to T.13.
+      OpenAPI updated. Tests: T.10 to T.13. 2026-12-11: `fleet/release.go` checks, `scripts.go` writes the scripts;
+      the pairing screen refuses only where a downloads folder is set, and configure sets
+      `BROKER_UNSIGNED_DOWNLOADS=1` for the builds it makes unsigned (README, Changed in the build). Windows run of
+      the check parked (T.12).
 - [ ] P1.7 `auth.OnSignIn`; the host writes `auth.sign_in`, `auth.first_factor`, `auth.refused`, `auth.step_up`,
       `auth.sign_out`; `-trusted-proxy`. Tests: T.14.
 - [ ] P1.8 With `-bao`: `blob.key.sealed`, `owner-setup-token.sealed` (deleted once an owner exists, in both modes),

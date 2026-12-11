@@ -66,7 +66,9 @@ func newFeatures(s *Server, cfg Config, pool *pgxpool.Pool, q *store.Queries) fe
 	})}
 	// The control side first. Its hosts reach the project side through s, once it is built below.
 	f.online = online
-	f.installs = fleet.NewInstalls(fleet.InstallConfig{PublicURL: cfg.PublicURL, DaemonURL: cfg.DaemonURL, DownloadDir: cfg.DownloadDir}, q, online, s.logger)
+	f.installs = fleet.NewInstalls(fleet.InstallConfig{
+		PublicURL: cfg.PublicURL, DaemonURL: cfg.DaemonURL, DownloadDir: cfg.DownloadDir, ReleaseKey: cfg.ReleaseKey, Unsigned: cfg.UnsignedDownloads,
+	}, q, online, s.logger)
 	f.pairing = pair
 	f.logins = logins.New(loginsHost{s})
 	f.credentials = credentials.New(q, s.lease, credentialsHost{s})

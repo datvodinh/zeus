@@ -994,6 +994,7 @@ paths:
       operationId: installScript
       tags: [install]
       summary: The install script for Linux and macOS
+      description: Carries the sha256 of each daemon binary of the release the broker checked, and installs nothing whose download differs. With nothing to serve (no signed release, and the broker not started with `-unsigned-downloads`) it is a script that says "This broker has no signed daemon release" and fails, still with 200, since `curl -f | sh` would run an empty script.
       responses:
         "200":
           description: The script
@@ -1006,6 +1007,7 @@ paths:
       operationId: installPowerShell
       tags: [install]
       summary: The install script for Windows
+      description: The same checks as `installScript`, with `Get-FileHash`.
       responses:
         "200":
           description: The script
@@ -1020,6 +1022,7 @@ paths:
       operationId: download
       tags: [install]
       summary: A daemon binary or its signed release manifest
+      description: Only a file the checked release names (and, for a signed release, `release.json` and `release.json.sig`); anything else is 404. The broker checks `release.json` against its release key and every binary against it before it serves any; a release that fails serves nothing.
       parameters:
         - name: file
           in: path

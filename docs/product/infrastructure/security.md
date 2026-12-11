@@ -181,7 +181,8 @@ broker learns nothing from it.
 | Code shown in the editor (a file an agent wrote, an extension) acts as you | The editor is on its own origin: no cookie of the app's goes there, and the app refuses requests from it ([The editor](#the-editor)) | It runs on the computer as the daemon's user, like any terminal there |
 | Stolen session cookie opens an editor | Only on a computer whose owner started the daemon with `-editor`; in the audit log | A terminal on those computers until you sign the session out |
 | Coordinator host misbehaves | It has no approval path and no file tools; schedules it creates show in the chat with Pause | It can start threads and message them, and name connections a thread's run gets; it never sees a value |
-| Malicious daemon update | Offline-signed manifest, pinned key, SHA-256, no downgrades, rollback | A stolen release key; keep it offline |
+| Swapped first daemon download | The broker checks the release against the release key and every binary against it before serving any; the install scripts compare the download with the checked SHA-256 before they run it ([Daemon downloads](run-a-broker.md#daemon-downloads)) | The script comes from the broker, which signs the computer's certificate anyway; with `-unsigned-downloads`, anyone who can write the downloads folder chooses what is installed |
+| Malicious daemon update | Offline-signed manifest, pinned key, SHA-256, no downgrades, rollback; the broker offers only a release it checked | A stolen release key; keep it offline |
 | Broker compromise | Out of scope: the broker is the root of trust | Everything |
 
 ## Reporting and audit

@@ -18,8 +18,8 @@ import (
 	pb "example.com/app/shared/gen/protocolv1"
 )
 
-// The pairing command works as printed: the install script downloads the daemon from the broker, pairs it with
-// the setup code once you allow it in the Inbox, and starts it. Downloads serve only daemon binaries.
+// The pairing command works as printed: the install script downloads the signed daemon from the broker, checks it,
+// pairs it with the setup code once you allow it in the Inbox, and starts it. Downloads serve only the release.
 func TestInstallScriptPairsAComputer(t *testing.T) {
 	if runtime.GOOS != "linux" && runtime.GOOS != "darwin" {
 		t.Skip("the shell installer runs on Linux and macOS")
@@ -33,7 +33,8 @@ func TestInstallScriptPairsAComputer(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(dl, name), bin, 0o755); err != nil {
 		t.Fatal(err)
 	}
-	b := stack.StartBroker(t, stack.Options{Args: []string{"-downloads", dl}})
+	pub := signDownloads(t, dl)
+	b := stack.StartBroker(t, stack.Options{Args: []string{"-downloads", dl, "-release-key", pub}})
 	_, app := b.Owner()
 	kit.NewProject(t, app, "Ops")
 
@@ -50,6 +51,9 @@ func TestInstallScriptPairsAComputer(t *testing.T) {
 	}
 	if st, body := get("/v1/download/" + name); st != 200 || len(body) != len(bin) {
 		t.Fatalf("daemon download %d, %d bytes", st, len(body))
+	}
+	if st, body := get("/v1/download/release.json"); st != 200 || !strings.Contains(string(body), name) {
+		t.Fatalf("release.json %d %s", st, body)
 	}
 	for _, p := range []string{"/v1/download/notes.txt", "/v1/download/..%2Fnotes.txt", "/v1/download/daemon-plan9-amd64", "/v1/download/daemon-Linux-amd64", "/v1/download/daemon-linux-amd64.sh"} {
 		if st, _ := get(p); st != 404 {

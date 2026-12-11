@@ -144,8 +144,13 @@ fi
 if ! ls volumes/broker/downloads/daemon-* >/dev/null 2>&1; then
   version="$(get BROKER_VERSION)" && [ -n "$version" ] && [ "$version" != dev ] || version=0.0.0-dev
   say "building the daemon for each computer's system (v$version; a few minutes the first time)"
-  VERSION="$version" mise run downloads >/dev/null 2>&1 ||
+  RELEASE_KEY="${RELEASE_KEY:-$(get RELEASE_KEY)}" VERSION="$version" mise run downloads >/dev/null 2>&1 ||
     say "could not build the daemon downloads; computers cannot pair until: VERSION=$version mise run downloads"
+  if [ ! -e volumes/broker/downloads/release.json.sig ]; then
+    grep -q '^BROKER_UNSIGNED_DOWNLOADS=' .env || echo 'BROKER_UNSIGNED_DOWNLOADS=' >>.env
+    fill BROKER_UNSIGNED_DOWNLOADS 1
+    say "the daemon downloads are not signed: installs check them against this broker only (sign them: docs/product/infrastructure/updates.md)"
+  fi
 fi
 
 say "building and starting the stack (the first build takes a few minutes)"

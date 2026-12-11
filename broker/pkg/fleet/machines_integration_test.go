@@ -46,6 +46,34 @@ func TestSetupCodeIsStoredHashedAndComesWithItsCommands(t *testing.T) {
 	}
 }
 
+// The pairing screen hands out an install command only when the scripts can install something: a signed release,
+// or unsigned builds the operator allowed (D4). A broker with no downloads folder still makes codes for a daemon
+// installed by hand.
+func TestSetupCodeFollowsTheDownloads(t *testing.T) {
+	t.Parallel()
+	r := newRig(t)
+	unsignedDir := t.TempDir()
+	writeBins(t, unsignedDir, map[string]string{"daemon-linux-amd64": "ELF"})
+	for _, c := range []struct {
+		name string
+		cfg  InstallConfig
+		ok   bool
+	}{
+		{"unsigned builds", InstallConfig{DownloadDir: unsignedDir, ReleaseKey: releasePub}, false},
+		{"unsigned builds the operator allowed", InstallConfig{DownloadDir: unsignedDir, ReleaseKey: releasePub, Unsigned: true}, true},
+		{"no downloads folder", InstallConfig{ReleaseKey: releasePub}, true},
+	} {
+		m := NewMachines(r.q, r.pool, r.ca, r.online, r.pairing, NewInstalls(c.cfg, r.q, r.online, quiet()), r.host)
+		sc, err := m.SetupCode(ctx, &pb.SetupCodeCreate{Name: c.name})
+		switch {
+		case c.ok && err != nil:
+			t.Errorf("%s: %v", c.name, err)
+		case !c.ok && (!refused(err, "failed_precondition") || sc != nil || !strings.Contains(err.Error(), NoSignedRelease)):
+			t.Errorf("%s: %v, %v", c.name, sc, err)
+		}
+	}
+}
+
 func TestSetupCodeDefaultsAndRefusals(t *testing.T) {
 	t.Parallel()
 	r := newRig(t)
