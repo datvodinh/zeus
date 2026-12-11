@@ -10,12 +10,6 @@ import "protocol/v1/settings.proto";
 
 option go_package = "example.com/app/shared/gen/protocolv1;protocolv1";
 
-// CoordHello opens the coordinator service's session.
-message CoordHello {
-  string token = 1;
-  string version = 2;
-}
-
 // Wake is one coordinator turn: an event turned into an envelope, serialized per project.
 message Wake {
   string id = 1;

@@ -2524,14 +2524,6 @@ pub struct CoordinatorHost {
     #[prost(bool, tag="4")]
     pub no_login: bool,
 }
-/// CoordHello opens the coordinator service's session.
-#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
-pub struct CoordHello {
-    #[prost(string, tag="1")]
-    pub token: ::prost::alloc::string::String,
-    #[prost(string, tag="2")]
-    pub version: ::prost::alloc::string::String,
-}
 /// Wake is one coordinator turn: an event turned into an envelope, serialized per project.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct Wake {
@@ -3709,7 +3701,7 @@ pub struct Request {
     /// Method name, e.g. chat.send. Mirrors the params case.
     #[prost(string, tag="2")]
     pub method: ::prost::alloc::string::String,
-    #[prost(oneof="request::Params", tags="10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 170, 171, 172, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 84, 100, 101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111, 112, 113, 114, 115, 116, 130, 131, 132, 133, 140, 141, 142, 143, 144, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 68, 69, 80, 81, 82, 83, 150, 151, 153, 154, 155, 156, 157, 158, 159, 160")]
+    #[prost(oneof="request::Params", tags="10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 170, 171, 172, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 84, 100, 101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111, 112, 113, 114, 115, 116, 130, 131, 132, 133, 140, 141, 142, 143, 144, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 68, 69, 81, 82, 83, 150, 151, 153, 154, 155, 156, 157, 158, 159, 160")]
     pub params: ::core::option::Option<request::Params>,
 }
 /// Nested message and enum types in `Request`.
@@ -3897,8 +3889,6 @@ pub mod request {
         #[prost(message, tag="69")]
         EditorReport(super::EditorReport),
         /// coordinator
-        #[prost(message, tag="80")]
-        CoordHello(super::CoordHello),
         #[prost(message, tag="81")]
         WakeDone(super::WakeDone),
         #[prost(message, tag="82")]

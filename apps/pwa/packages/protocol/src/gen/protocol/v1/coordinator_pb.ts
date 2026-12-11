@@ -18,31 +18,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file protocol/v1/coordinator.proto.
  */
 export const file_protocol_v1_coordinator: GenFile = /*@__PURE__*/
-  fileDesc("Ch1wcm90b2NvbC92MS9jb29yZGluYXRvci5wcm90bxILcHJvdG9jb2wudjEiLAoKQ29vcmRIZWxsbxINCgV0b2tlbhgBIAEoCRIPCgd2ZXJzaW9uGAIgASgJIrEBCgRXYWtlEgoKAmlkGAEgASgJEg8KB3Byb2plY3QYAiABKAkSDAoEa2luZBgDIAEoCRIQCghlbnZlbG9wZRgEIAEoCRIUCgxjb250ZXh0X3BhY2sYBSABKAkSFgoOcmVzdW1lX3Nlc3Npb24YBiABKAkSKgoEaG9zdBgHIAEoCzIcLnByb3RvY29sLnYxLkNvb3JkaW5hdG9ySG9zdBISCgp0aW1lb3V0X21zGAggASgDInEKCFdha2VEb25lEgwKBHdha2UYASABKAkSFAoMaG9zdF9zZXNzaW9uGAIgASgJEg8KB291dGNvbWUYAyABKAkSDQoFZXJyb3IYBCABKAkSIQoFdXNhZ2UYBSABKAsyEi5wcm90b2NvbC52MS5Vc2FnZSJPCg1Db29yZFRvb2xDYWxsEgwKBHdha2UYASABKAkSDwoHcHJvamVjdBgCIAEoCRIMCgR0b29sGAMgASgJEhEKCWFyZ3NfanNvbhgEIAEoCSJFCgtDb29yZEV2ZW50cxIMCgR3YWtlGAEgASgJEigKBmV2ZW50cxgCIAMoCzIYLnByb3RvY29sLnYxLlN0cmVhbUV2ZW50IiYKD0Nvb3JkVG9vbFJlc3VsdBITCgtyZXN1bHRfanNvbhgBIAEoCUIyWjBleGFtcGxlLmNvbS9hcHAvc2hhcmVkL2dlbi9wcm90b2NvbHYxO3Byb3RvY29sdjFiBnByb3RvMw", [file_protocol_v1_common, file_protocol_v1_events, file_protocol_v1_settings]);
-
-/**
- * CoordHello opens the coordinator service's session.
- *
- * @generated from message protocol.v1.CoordHello
- */
-export type CoordHello = Message<"protocol.v1.CoordHello"> & {
-  /**
-   * @generated from field: string token = 1;
-   */
-  token: string;
-
-  /**
-   * @generated from field: string version = 2;
-   */
-  version: string;
-};
-
-/**
- * Describes the message protocol.v1.CoordHello.
- * Use `create(CoordHelloSchema)` to create a new message.
- */
-export const CoordHelloSchema: GenMessage<CoordHello> = /*@__PURE__*/
-  messageDesc(file_protocol_v1_coordinator, 0);
+  fileDesc("Ch1wcm90b2NvbC92MS9jb29yZGluYXRvci5wcm90bxILcHJvdG9jb2wudjEisQEKBFdha2USCgoCaWQYASABKAkSDwoHcHJvamVjdBgCIAEoCRIMCgRraW5kGAMgASgJEhAKCGVudmVsb3BlGAQgASgJEhQKDGNvbnRleHRfcGFjaxgFIAEoCRIWCg5yZXN1bWVfc2Vzc2lvbhgGIAEoCRIqCgRob3N0GAcgASgLMhwucHJvdG9jb2wudjEuQ29vcmRpbmF0b3JIb3N0EhIKCnRpbWVvdXRfbXMYCCABKAMicQoIV2FrZURvbmUSDAoEd2FrZRgBIAEoCRIUCgxob3N0X3Nlc3Npb24YAiABKAkSDwoHb3V0Y29tZRgDIAEoCRINCgVlcnJvchgEIAEoCRIhCgV1c2FnZRgFIAEoCzISLnByb3RvY29sLnYxLlVzYWdlIk8KDUNvb3JkVG9vbENhbGwSDAoEd2FrZRgBIAEoCRIPCgdwcm9qZWN0GAIgASgJEgwKBHRvb2wYAyABKAkSEQoJYXJnc19qc29uGAQgASgJIkUKC0Nvb3JkRXZlbnRzEgwKBHdha2UYASABKAkSKAoGZXZlbnRzGAIgAygLMhgucHJvdG9jb2wudjEuU3RyZWFtRXZlbnQiJgoPQ29vcmRUb29sUmVzdWx0EhMKC3Jlc3VsdF9qc29uGAEgASgJQjJaMGV4YW1wbGUuY29tL2FwcC9zaGFyZWQvZ2VuL3Byb3RvY29sdjE7cHJvdG9jb2x2MWIGcHJvdG8z", [file_protocol_v1_common, file_protocol_v1_events, file_protocol_v1_settings]);
 
 /**
  * Wake is one coordinator turn: an event turned into an envelope, serialized per project.
@@ -106,7 +82,7 @@ export type Wake = Message<"protocol.v1.Wake"> & {
  * Use `create(WakeSchema)` to create a new message.
  */
 export const WakeSchema: GenMessage<Wake> = /*@__PURE__*/
-  messageDesc(file_protocol_v1_coordinator, 1);
+  messageDesc(file_protocol_v1_coordinator, 0);
 
 /**
  * WakeDone ends a wake.
@@ -147,7 +123,7 @@ export type WakeDone = Message<"protocol.v1.WakeDone"> & {
  * Use `create(WakeDoneSchema)` to create a new message.
  */
 export const WakeDoneSchema: GenMessage<WakeDone> = /*@__PURE__*/
-  messageDesc(file_protocol_v1_coordinator, 2);
+  messageDesc(file_protocol_v1_coordinator, 1);
 
 /**
  * CoordToolCall is one coordinator MCP tool call, executed by the broker.
@@ -181,7 +157,7 @@ export type CoordToolCall = Message<"protocol.v1.CoordToolCall"> & {
  * Use `create(CoordToolCallSchema)` to create a new message.
  */
 export const CoordToolCallSchema: GenMessage<CoordToolCall> = /*@__PURE__*/
-  messageDesc(file_protocol_v1_coordinator, 3);
+  messageDesc(file_protocol_v1_coordinator, 2);
 
 /**
  * CoordEvents carries the host's live output during a wake (thinking, text, tool calls, in order) for the project chat.
@@ -205,7 +181,7 @@ export type CoordEvents = Message<"protocol.v1.CoordEvents"> & {
  * Use `create(CoordEventsSchema)` to create a new message.
  */
 export const CoordEventsSchema: GenMessage<CoordEvents> = /*@__PURE__*/
-  messageDesc(file_protocol_v1_coordinator, 4);
+  messageDesc(file_protocol_v1_coordinator, 3);
 
 /**
  * CoordToolResult answers CoordToolCall.
@@ -224,5 +200,5 @@ export type CoordToolResult = Message<"protocol.v1.CoordToolResult"> & {
  * Use `create(CoordToolResultSchema)` to create a new message.
  */
 export const CoordToolResultSchema: GenMessage<CoordToolResult> = /*@__PURE__*/
-  messageDesc(file_protocol_v1_coordinator, 5);
+  messageDesc(file_protocol_v1_coordinator, 4);
 

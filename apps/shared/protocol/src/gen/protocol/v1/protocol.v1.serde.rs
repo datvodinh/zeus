@@ -6317,114 +6317,6 @@ impl<'de> serde::Deserialize<'de> for CoordEvents {
         deserializer.deserialize_struct("protocol.v1.CoordEvents", FIELDS, GeneratedVisitor)
     }
 }
-impl serde::Serialize for CoordHello {
-    #[allow(deprecated)]
-    fn serialize<S>(&self, serializer: S) -> std::result::Result<S::Ok, S::Error>
-    where
-        S: serde::Serializer,
-    {
-        use serde::ser::SerializeStruct;
-        let mut len = 0;
-        if !self.token.is_empty() {
-            len += 1;
-        }
-        if !self.version.is_empty() {
-            len += 1;
-        }
-        let mut struct_ser = serializer.serialize_struct("protocol.v1.CoordHello", len)?;
-        if !self.token.is_empty() {
-            struct_ser.serialize_field("token", &self.token)?;
-        }
-        if !self.version.is_empty() {
-            struct_ser.serialize_field("version", &self.version)?;
-        }
-        struct_ser.end()
-    }
-}
-impl<'de> serde::Deserialize<'de> for CoordHello {
-    #[allow(deprecated)]
-    fn deserialize<D>(deserializer: D) -> std::result::Result<Self, D::Error>
-    where
-        D: serde::Deserializer<'de>,
-    {
-        const FIELDS: &[&str] = &[
-            "token",
-            "version",
-        ];
-
-        #[allow(clippy::enum_variant_names)]
-        enum GeneratedField {
-            Token,
-            Version,
-        }
-        impl<'de> serde::Deserialize<'de> for GeneratedField {
-            fn deserialize<D>(deserializer: D) -> std::result::Result<GeneratedField, D::Error>
-            where
-                D: serde::Deserializer<'de>,
-            {
-                struct GeneratedVisitor;
-
-                impl<'de> serde::de::Visitor<'de> for GeneratedVisitor {
-                    type Value = GeneratedField;
-
-                    fn expecting(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-                        write!(formatter, "expected one of: {:?}", &FIELDS)
-                    }
-
-                    #[allow(unused_variables)]
-                    fn visit_str<E>(self, value: &str) -> std::result::Result<GeneratedField, E>
-                    where
-                        E: serde::de::Error,
-                    {
-                        match value {
-                            "token" => Ok(GeneratedField::Token),
-                            "version" => Ok(GeneratedField::Version),
-                            _ => Err(serde::de::Error::unknown_field(value, FIELDS)),
-                        }
-                    }
-                }
-                deserializer.deserialize_identifier(GeneratedVisitor)
-            }
-        }
-        struct GeneratedVisitor;
-        impl<'de> serde::de::Visitor<'de> for GeneratedVisitor {
-            type Value = CoordHello;
-
-            fn expecting(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-                formatter.write_str("struct protocol.v1.CoordHello")
-            }
-
-            fn visit_map<V>(self, mut map_: V) -> std::result::Result<CoordHello, V::Error>
-                where
-                    V: serde::de::MapAccess<'de>,
-            {
-                let mut token__ = None;
-                let mut version__ = None;
-                while let Some(k) = map_.next_key()? {
-                    match k {
-                        GeneratedField::Token => {
-                            if token__.is_some() {
-                                return Err(serde::de::Error::duplicate_field("token"));
-                            }
-                            token__ = Some(map_.next_value()?);
-                        }
-                        GeneratedField::Version => {
-                            if version__.is_some() {
-                                return Err(serde::de::Error::duplicate_field("version"));
-                            }
-                            version__ = Some(map_.next_value()?);
-                        }
-                    }
-                }
-                Ok(CoordHello {
-                    token: token__.unwrap_or_default(),
-                    version: version__.unwrap_or_default(),
-                })
-            }
-        }
-        deserializer.deserialize_struct("protocol.v1.CoordHello", FIELDS, GeneratedVisitor)
-    }
-}
 impl serde::Serialize for CoordToolCall {
     #[allow(deprecated)]
     fn serialize<S>(&self, serializer: S) -> std::result::Result<S::Ok, S::Error>
@@ -28319,9 +28211,6 @@ impl serde::Serialize for Request {
                 request::Params::EditorReport(v) => {
                     struct_ser.serialize_field("editorReport", v)?;
                 }
-                request::Params::CoordHello(v) => {
-                    struct_ser.serialize_field("coordHello", v)?;
-                }
                 request::Params::WakeDone(v) => {
                     struct_ser.serialize_field("wakeDone", v)?;
                 }
@@ -28550,8 +28439,6 @@ impl<'de> serde::Deserialize<'de> for Request {
             "diffReport",
             "editor_report",
             "editorReport",
-            "coord_hello",
-            "coordHello",
             "wake_done",
             "wakeDone",
             "coord_tool",
@@ -28673,7 +28560,6 @@ impl<'de> serde::Deserialize<'de> for Request {
             ModelsReport,
             DiffReport,
             EditorReport,
-            CoordHello,
             WakeDone,
             CoordTool,
             CoordEvents,
@@ -28799,7 +28685,6 @@ impl<'de> serde::Deserialize<'de> for Request {
                             "modelsReport" | "models_report" => Ok(GeneratedField::ModelsReport),
                             "diffReport" | "diff_report" => Ok(GeneratedField::DiffReport),
                             "editorReport" | "editor_report" => Ok(GeneratedField::EditorReport),
-                            "coordHello" | "coord_hello" => Ok(GeneratedField::CoordHello),
                             "wakeDone" | "wake_done" => Ok(GeneratedField::WakeDone),
                             "coordTool" | "coord_tool" => Ok(GeneratedField::CoordTool),
                             "coordEvents" | "coord_events" => Ok(GeneratedField::CoordEvents),
@@ -29470,13 +29355,6 @@ impl<'de> serde::Deserialize<'de> for Request {
                                 return Err(serde::de::Error::duplicate_field("editorReport"));
                             }
                             params__ = map_.next_value::<::std::option::Option<_>>()?.map(request::Params::EditorReport)
-;
-                        }
-                        GeneratedField::CoordHello => {
-                            if params__.is_some() {
-                                return Err(serde::de::Error::duplicate_field("coordHello"));
-                            }
-                            params__ = map_.next_value::<::std::option::Option<_>>()?.map(request::Params::CoordHello)
 ;
                         }
                         GeneratedField::WakeDone => {

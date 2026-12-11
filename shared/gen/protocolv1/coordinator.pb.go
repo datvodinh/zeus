@@ -23,59 +23,6 @@ const (
 	_ = protoimpl.EnforceVersion(protoimpl.MaxVersion - 20)
 )
 
-// CoordHello opens the coordinator service's session.
-type CoordHello struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Token         string                 `protobuf:"bytes,1,opt,name=token,proto3" json:"token,omitempty"`
-	Version       string                 `protobuf:"bytes,2,opt,name=version,proto3" json:"version,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *CoordHello) Reset() {
-	*x = CoordHello{}
-	mi := &file_protocol_v1_coordinator_proto_msgTypes[0]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *CoordHello) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*CoordHello) ProtoMessage() {}
-
-func (x *CoordHello) ProtoReflect() protoreflect.Message {
-	mi := &file_protocol_v1_coordinator_proto_msgTypes[0]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use CoordHello.ProtoReflect.Descriptor instead.
-func (*CoordHello) Descriptor() ([]byte, []int) {
-	return file_protocol_v1_coordinator_proto_rawDescGZIP(), []int{0}
-}
-
-func (x *CoordHello) GetToken() string {
-	if x != nil {
-		return x.Token
-	}
-	return ""
-}
-
-func (x *CoordHello) GetVersion() string {
-	if x != nil {
-		return x.Version
-	}
-	return ""
-}
-
 // Wake is one coordinator turn: an event turned into an envelope, serialized per project.
 type Wake struct {
 	state   protoimpl.MessageState `protogen:"open.v1"`
@@ -98,7 +45,7 @@ type Wake struct {
 
 func (x *Wake) Reset() {
 	*x = Wake{}
-	mi := &file_protocol_v1_coordinator_proto_msgTypes[1]
+	mi := &file_protocol_v1_coordinator_proto_msgTypes[0]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -110,7 +57,7 @@ func (x *Wake) String() string {
 func (*Wake) ProtoMessage() {}
 
 func (x *Wake) ProtoReflect() protoreflect.Message {
-	mi := &file_protocol_v1_coordinator_proto_msgTypes[1]
+	mi := &file_protocol_v1_coordinator_proto_msgTypes[0]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -123,7 +70,7 @@ func (x *Wake) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Wake.ProtoReflect.Descriptor instead.
 func (*Wake) Descriptor() ([]byte, []int) {
-	return file_protocol_v1_coordinator_proto_rawDescGZIP(), []int{1}
+	return file_protocol_v1_coordinator_proto_rawDescGZIP(), []int{0}
 }
 
 func (x *Wake) GetId() string {
@@ -197,7 +144,7 @@ type WakeDone struct {
 
 func (x *WakeDone) Reset() {
 	*x = WakeDone{}
-	mi := &file_protocol_v1_coordinator_proto_msgTypes[2]
+	mi := &file_protocol_v1_coordinator_proto_msgTypes[1]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -209,7 +156,7 @@ func (x *WakeDone) String() string {
 func (*WakeDone) ProtoMessage() {}
 
 func (x *WakeDone) ProtoReflect() protoreflect.Message {
-	mi := &file_protocol_v1_coordinator_proto_msgTypes[2]
+	mi := &file_protocol_v1_coordinator_proto_msgTypes[1]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -222,7 +169,7 @@ func (x *WakeDone) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use WakeDone.ProtoReflect.Descriptor instead.
 func (*WakeDone) Descriptor() ([]byte, []int) {
-	return file_protocol_v1_coordinator_proto_rawDescGZIP(), []int{2}
+	return file_protocol_v1_coordinator_proto_rawDescGZIP(), []int{1}
 }
 
 func (x *WakeDone) GetWake() string {
@@ -273,7 +220,7 @@ type CoordToolCall struct {
 
 func (x *CoordToolCall) Reset() {
 	*x = CoordToolCall{}
-	mi := &file_protocol_v1_coordinator_proto_msgTypes[3]
+	mi := &file_protocol_v1_coordinator_proto_msgTypes[2]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -285,7 +232,7 @@ func (x *CoordToolCall) String() string {
 func (*CoordToolCall) ProtoMessage() {}
 
 func (x *CoordToolCall) ProtoReflect() protoreflect.Message {
-	mi := &file_protocol_v1_coordinator_proto_msgTypes[3]
+	mi := &file_protocol_v1_coordinator_proto_msgTypes[2]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -298,7 +245,7 @@ func (x *CoordToolCall) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CoordToolCall.ProtoReflect.Descriptor instead.
 func (*CoordToolCall) Descriptor() ([]byte, []int) {
-	return file_protocol_v1_coordinator_proto_rawDescGZIP(), []int{3}
+	return file_protocol_v1_coordinator_proto_rawDescGZIP(), []int{2}
 }
 
 func (x *CoordToolCall) GetWake() string {
@@ -340,7 +287,7 @@ type CoordEvents struct {
 
 func (x *CoordEvents) Reset() {
 	*x = CoordEvents{}
-	mi := &file_protocol_v1_coordinator_proto_msgTypes[4]
+	mi := &file_protocol_v1_coordinator_proto_msgTypes[3]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -352,7 +299,7 @@ func (x *CoordEvents) String() string {
 func (*CoordEvents) ProtoMessage() {}
 
 func (x *CoordEvents) ProtoReflect() protoreflect.Message {
-	mi := &file_protocol_v1_coordinator_proto_msgTypes[4]
+	mi := &file_protocol_v1_coordinator_proto_msgTypes[3]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -365,7 +312,7 @@ func (x *CoordEvents) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CoordEvents.ProtoReflect.Descriptor instead.
 func (*CoordEvents) Descriptor() ([]byte, []int) {
-	return file_protocol_v1_coordinator_proto_rawDescGZIP(), []int{4}
+	return file_protocol_v1_coordinator_proto_rawDescGZIP(), []int{3}
 }
 
 func (x *CoordEvents) GetWake() string {
@@ -392,7 +339,7 @@ type CoordToolResult struct {
 
 func (x *CoordToolResult) Reset() {
 	*x = CoordToolResult{}
-	mi := &file_protocol_v1_coordinator_proto_msgTypes[5]
+	mi := &file_protocol_v1_coordinator_proto_msgTypes[4]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -404,7 +351,7 @@ func (x *CoordToolResult) String() string {
 func (*CoordToolResult) ProtoMessage() {}
 
 func (x *CoordToolResult) ProtoReflect() protoreflect.Message {
-	mi := &file_protocol_v1_coordinator_proto_msgTypes[5]
+	mi := &file_protocol_v1_coordinator_proto_msgTypes[4]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -417,7 +364,7 @@ func (x *CoordToolResult) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CoordToolResult.ProtoReflect.Descriptor instead.
 func (*CoordToolResult) Descriptor() ([]byte, []int) {
-	return file_protocol_v1_coordinator_proto_rawDescGZIP(), []int{5}
+	return file_protocol_v1_coordinator_proto_rawDescGZIP(), []int{4}
 }
 
 func (x *CoordToolResult) GetResultJson() string {
@@ -431,11 +378,7 @@ var File_protocol_v1_coordinator_proto protoreflect.FileDescriptor
 
 const file_protocol_v1_coordinator_proto_rawDesc = "" +
 	"\n" +
-	"\x1dprotocol/v1/coordinator.proto\x12\vprotocol.v1\x1a\x18protocol/v1/common.proto\x1a\x18protocol/v1/events.proto\x1a\x1aprotocol/v1/settings.proto\"<\n" +
-	"\n" +
-	"CoordHello\x12\x14\n" +
-	"\x05token\x18\x01 \x01(\tR\x05token\x12\x18\n" +
-	"\aversion\x18\x02 \x01(\tR\aversion\"\xfb\x01\n" +
+	"\x1dprotocol/v1/coordinator.proto\x12\vprotocol.v1\x1a\x18protocol/v1/common.proto\x1a\x18protocol/v1/events.proto\x1a\x1aprotocol/v1/settings.proto\"\xfb\x01\n" +
 	"\x04Wake\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x18\n" +
 	"\aproject\x18\x02 \x01(\tR\aproject\x12\x12\n" +
@@ -476,22 +419,21 @@ func file_protocol_v1_coordinator_proto_rawDescGZIP() []byte {
 	return file_protocol_v1_coordinator_proto_rawDescData
 }
 
-var file_protocol_v1_coordinator_proto_msgTypes = make([]protoimpl.MessageInfo, 6)
+var file_protocol_v1_coordinator_proto_msgTypes = make([]protoimpl.MessageInfo, 5)
 var file_protocol_v1_coordinator_proto_goTypes = []any{
-	(*CoordHello)(nil),      // 0: protocol.v1.CoordHello
-	(*Wake)(nil),            // 1: protocol.v1.Wake
-	(*WakeDone)(nil),        // 2: protocol.v1.WakeDone
-	(*CoordToolCall)(nil),   // 3: protocol.v1.CoordToolCall
-	(*CoordEvents)(nil),     // 4: protocol.v1.CoordEvents
-	(*CoordToolResult)(nil), // 5: protocol.v1.CoordToolResult
-	(*CoordinatorHost)(nil), // 6: protocol.v1.CoordinatorHost
-	(*Usage)(nil),           // 7: protocol.v1.Usage
-	(*StreamEvent)(nil),     // 8: protocol.v1.StreamEvent
+	(*Wake)(nil),            // 0: protocol.v1.Wake
+	(*WakeDone)(nil),        // 1: protocol.v1.WakeDone
+	(*CoordToolCall)(nil),   // 2: protocol.v1.CoordToolCall
+	(*CoordEvents)(nil),     // 3: protocol.v1.CoordEvents
+	(*CoordToolResult)(nil), // 4: protocol.v1.CoordToolResult
+	(*CoordinatorHost)(nil), // 5: protocol.v1.CoordinatorHost
+	(*Usage)(nil),           // 6: protocol.v1.Usage
+	(*StreamEvent)(nil),     // 7: protocol.v1.StreamEvent
 }
 var file_protocol_v1_coordinator_proto_depIdxs = []int32{
-	6, // 0: protocol.v1.Wake.host:type_name -> protocol.v1.CoordinatorHost
-	7, // 1: protocol.v1.WakeDone.usage:type_name -> protocol.v1.Usage
-	8, // 2: protocol.v1.CoordEvents.events:type_name -> protocol.v1.StreamEvent
+	5, // 0: protocol.v1.Wake.host:type_name -> protocol.v1.CoordinatorHost
+	6, // 1: protocol.v1.WakeDone.usage:type_name -> protocol.v1.Usage
+	7, // 2: protocol.v1.CoordEvents.events:type_name -> protocol.v1.StreamEvent
 	3, // [3:3] is the sub-list for method output_type
 	3, // [3:3] is the sub-list for method input_type
 	3, // [3:3] is the sub-list for extension type_name
@@ -513,7 +455,7 @@ func file_protocol_v1_coordinator_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_protocol_v1_coordinator_proto_rawDesc), len(file_protocol_v1_coordinator_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   6,
+			NumMessages:   5,
 			NumExtensions: 0,
 			NumServices:   0,
 		},
