@@ -107,11 +107,7 @@ func (s *Coordinator) wakeDone(ctx context.Context, d *pb.WakeDone) {
 		next := int(cs.HostIndex) + 1
 		if next >= len(st.CoordinatorHosts) {
 			_ = s.q.FinishWake(ctx, store.FinishWakeParams{ID: w.ID, State: "failed"})
-			text := "The coordinator can't answer right now: every host is at its limit"
-			if d.Outcome == "no_login" {
-				text = "The coordinator can't answer right now: no host has a login for its model"
-			}
-			s.host.Emit(ctx, eventlog.ChatStream(w.ProjectID), &pb.StreamEvent{Body: &pb.StreamEvent_QuietLine{QuietLine: &pb.QuietLine{Text: text}}})
+			s.host.Emit(ctx, eventlog.ChatStream(w.ProjectID), &pb.StreamEvent{Body: &pb.StreamEvent_QuietLine{QuietLine: &pb.QuietLine{Text: noHostLeft(d.Outcome)}}})
 			break
 		}
 		until := time.Now().Add(time.Hour)
@@ -130,4 +126,12 @@ func (s *Coordinator) wakeDone(ctx context.Context, d *pb.WakeDone) {
 		_ = s.q.FinishWake(ctx, store.FinishWakeParams{ID: w.ID, State: "failed"})
 	}
 	s.kickWakes()
+}
+
+// noHostLeft is the chat's line when the last host in the order could not take a wake either.
+func noHostLeft(outcome string) string {
+	if outcome == "no_login" {
+		return "The coordinator can't answer right now: no worker is signed in for its model"
+	}
+	return "The coordinator can't answer right now: every host is at its limit"
 }

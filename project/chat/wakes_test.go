@@ -90,3 +90,15 @@ func TestCoordEventsFromAnotherComputerAreDropped(t *testing.T) {
 		t.Fatal("output from a computer that does not run the wake cut the wake's reply")
 	}
 }
+
+func TestNoHostLeftSpeaksOfSignIns(t *testing.T) {
+	t.Parallel()
+	if got := noHostLeft("no_login"); got != "The coordinator can't answer right now: no worker is signed in for its model" {
+		t.Fatalf("no_login: %q", got)
+	}
+	for _, outcome := range []string{"limit", "error"} {
+		if got := noHostLeft(outcome); got != "The coordinator can't answer right now: every host is at its limit" {
+			t.Fatalf("%s: %q", outcome, got)
+		}
+	}
+}
