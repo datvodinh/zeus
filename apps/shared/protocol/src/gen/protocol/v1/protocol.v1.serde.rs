@@ -1070,6 +1070,9 @@ impl serde::Serialize for Approval {
         if !self.question.is_empty() {
             len += 1;
         }
+        if !self.fingerprint.is_empty() {
+            len += 1;
+        }
         let mut struct_ser = serializer.serialize_struct("protocol.v1.Approval", len)?;
         if !self.id.is_empty() {
             struct_ser.serialize_field("id", &self.id)?;
@@ -1144,6 +1147,9 @@ impl serde::Serialize for Approval {
         if !self.question.is_empty() {
             struct_ser.serialize_field("question", &self.question)?;
         }
+        if !self.fingerprint.is_empty() {
+            struct_ser.serialize_field("fingerprint", &self.fingerprint)?;
+        }
         struct_ser.end()
     }
 }
@@ -1185,6 +1191,7 @@ impl<'de> serde::Deserialize<'de> for Approval {
             "nodeName",
             "write",
             "question",
+            "fingerprint",
         ];
 
         #[allow(clippy::enum_variant_names)]
@@ -1212,6 +1219,7 @@ impl<'de> serde::Deserialize<'de> for Approval {
             NodeName,
             Write,
             Question,
+            Fingerprint,
         }
         impl<'de> serde::Deserialize<'de> for GeneratedField {
             fn deserialize<D>(deserializer: D) -> std::result::Result<GeneratedField, D::Error>
@@ -1256,6 +1264,7 @@ impl<'de> serde::Deserialize<'de> for Approval {
                             "nodeName" | "node_name" => Ok(GeneratedField::NodeName),
                             "write" => Ok(GeneratedField::Write),
                             "question" => Ok(GeneratedField::Question),
+                            "fingerprint" => Ok(GeneratedField::Fingerprint),
                             _ => Err(serde::de::Error::unknown_field(value, FIELDS)),
                         }
                     }
@@ -1298,6 +1307,7 @@ impl<'de> serde::Deserialize<'de> for Approval {
                 let mut node_name__ = None;
                 let mut write__ = None;
                 let mut question__ = None;
+                let mut fingerprint__ = None;
                 while let Some(k) = map_.next_key()? {
                     match k {
                         GeneratedField::Id => {
@@ -1444,6 +1454,12 @@ impl<'de> serde::Deserialize<'de> for Approval {
                             }
                             question__ = Some(map_.next_value()?);
                         }
+                        GeneratedField::Fingerprint => {
+                            if fingerprint__.is_some() {
+                                return Err(serde::de::Error::duplicate_field("fingerprint"));
+                            }
+                            fingerprint__ = Some(map_.next_value()?);
+                        }
                     }
                 }
                 Ok(Approval {
@@ -1470,6 +1486,7 @@ impl<'de> serde::Deserialize<'de> for Approval {
                     node_name: node_name__.unwrap_or_default(),
                     write: write__.unwrap_or_default(),
                     question: question__.unwrap_or_default(),
+                    fingerprint: fingerprint__.unwrap_or_default(),
                 })
             }
         }
@@ -16618,6 +16635,9 @@ impl serde::Serialize for Machine {
         if !self.sign_ins.is_empty() {
             len += 1;
         }
+        if !self.fingerprint.is_empty() {
+            len += 1;
+        }
         let mut struct_ser = serializer.serialize_struct("protocol.v1.Machine", len)?;
         if !self.id.is_empty() {
             struct_ser.serialize_field("id", &self.id)?;
@@ -16704,6 +16724,9 @@ impl serde::Serialize for Machine {
         if !self.sign_ins.is_empty() {
             struct_ser.serialize_field("signIns", &self.sign_ins)?;
         }
+        if !self.fingerprint.is_empty() {
+            struct_ser.serialize_field("fingerprint", &self.fingerprint)?;
+        }
         struct_ser.end()
     }
 }
@@ -16748,6 +16771,7 @@ impl<'de> serde::Deserialize<'de> for Machine {
             "editor",
             "sign_ins",
             "signIns",
+            "fingerprint",
         ];
 
         #[allow(clippy::enum_variant_names)]
@@ -16779,6 +16803,7 @@ impl<'de> serde::Deserialize<'de> for Machine {
             Labels,
             Editor,
             SignIns,
+            Fingerprint,
         }
         impl<'de> serde::Deserialize<'de> for GeneratedField {
             fn deserialize<D>(deserializer: D) -> std::result::Result<GeneratedField, D::Error>
@@ -16827,6 +16852,7 @@ impl<'de> serde::Deserialize<'de> for Machine {
                             "labels" => Ok(GeneratedField::Labels),
                             "editor" => Ok(GeneratedField::Editor),
                             "signIns" | "sign_ins" => Ok(GeneratedField::SignIns),
+                            "fingerprint" => Ok(GeneratedField::Fingerprint),
                             _ => Err(serde::de::Error::unknown_field(value, FIELDS)),
                         }
                     }
@@ -16873,6 +16899,7 @@ impl<'de> serde::Deserialize<'de> for Machine {
                 let mut labels__ = None;
                 let mut editor__ = None;
                 let mut sign_ins__ = None;
+                let mut fingerprint__ = None;
                 while let Some(k) = map_.next_key()? {
                     match k {
                         GeneratedField::Id => {
@@ -17041,6 +17068,12 @@ impl<'de> serde::Deserialize<'de> for Machine {
                             }
                             sign_ins__ = Some(map_.next_value()?);
                         }
+                        GeneratedField::Fingerprint => {
+                            if fingerprint__.is_some() {
+                                return Err(serde::de::Error::duplicate_field("fingerprint"));
+                            }
+                            fingerprint__ = Some(map_.next_value()?);
+                        }
                     }
                 }
                 Ok(Machine {
@@ -17071,6 +17104,7 @@ impl<'de> serde::Deserialize<'de> for Machine {
                     labels: labels__.unwrap_or_default(),
                     editor: editor__.unwrap_or_default(),
                     sign_ins: sign_ins__.unwrap_or_default(),
+                    fingerprint: fingerprint__.unwrap_or_default(),
                 })
             }
         }
@@ -30903,9 +30937,6 @@ impl serde::Serialize for RunAssigned {
         if !self.resume_session.is_empty() {
             len += 1;
         }
-        if !self.task_token.is_empty() {
-            len += 1;
-        }
         if !self.project_instructions.is_empty() {
             len += 1;
         }
@@ -30936,9 +30967,6 @@ impl serde::Serialize for RunAssigned {
         }
         if !self.resume_session.is_empty() {
             struct_ser.serialize_field("resumeSession", &self.resume_session)?;
-        }
-        if !self.task_token.is_empty() {
-            struct_ser.serialize_field("taskToken", &self.task_token)?;
         }
         if !self.project_instructions.is_empty() {
             struct_ser.serialize_field("projectInstructions", &self.project_instructions)?;
@@ -30973,8 +31001,6 @@ impl<'de> serde::Deserialize<'de> for RunAssigned {
             "prompt",
             "resume_session",
             "resumeSession",
-            "task_token",
-            "taskToken",
             "project_instructions",
             "projectInstructions",
             "timeout_s",
@@ -30992,7 +31018,6 @@ impl<'de> serde::Deserialize<'de> for RunAssigned {
             Thread,
             Prompt,
             ResumeSession,
-            TaskToken,
             ProjectInstructions,
             TimeoutS,
             Sandbox,
@@ -31024,7 +31049,6 @@ impl<'de> serde::Deserialize<'de> for RunAssigned {
                             "thread" => Ok(GeneratedField::Thread),
                             "prompt" => Ok(GeneratedField::Prompt),
                             "resumeSession" | "resume_session" => Ok(GeneratedField::ResumeSession),
-                            "taskToken" | "task_token" => Ok(GeneratedField::TaskToken),
                             "projectInstructions" | "project_instructions" => Ok(GeneratedField::ProjectInstructions),
                             "timeoutS" | "timeout_s" => Ok(GeneratedField::TimeoutS),
                             "sandbox" => Ok(GeneratedField::Sandbox),
@@ -31054,7 +31078,6 @@ impl<'de> serde::Deserialize<'de> for RunAssigned {
                 let mut thread__ = None;
                 let mut prompt__ = None;
                 let mut resume_session__ = None;
-                let mut task_token__ = None;
                 let mut project_instructions__ = None;
                 let mut timeout_s__ = None;
                 let mut sandbox__ = None;
@@ -31086,12 +31109,6 @@ impl<'de> serde::Deserialize<'de> for RunAssigned {
                                 return Err(serde::de::Error::duplicate_field("resumeSession"));
                             }
                             resume_session__ = Some(map_.next_value()?);
-                        }
-                        GeneratedField::TaskToken => {
-                            if task_token__.is_some() {
-                                return Err(serde::de::Error::duplicate_field("taskToken"));
-                            }
-                            task_token__ = Some(map_.next_value()?);
                         }
                         GeneratedField::ProjectInstructions => {
                             if project_instructions__.is_some() {
@@ -31138,7 +31155,6 @@ impl<'de> serde::Deserialize<'de> for RunAssigned {
                     thread: thread__,
                     prompt: prompt__.unwrap_or_default(),
                     resume_session: resume_session__.unwrap_or_default(),
-                    task_token: task_token__.unwrap_or_default(),
                     project_instructions: project_instructions__.unwrap_or_default(),
                     timeout_s: timeout_s__.unwrap_or_default(),
                     sandbox: sandbox__.unwrap_or_default(),

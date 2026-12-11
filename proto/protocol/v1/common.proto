@@ -205,6 +205,8 @@ message Machine {
   bool editor = 27;
   // Which agents are signed in on it, as its daemon found. The sign-ins themselves never leave the computer.
   repeated MachineSignIn sign_ins = 28;
+  // Twelve characters in three groups ("K7QF 2MXD 9RTA") from its public key; the daemon prints the same while it pairs.
+  string fingerprint = 29;
 }
 
 // MachineSignIn is whether one agent's CLI is signed in on a computer. The broker stores this and nothing of the
@@ -364,7 +366,8 @@ message Approval {
   reserved 7;
   reserved "env";
   string harness = 8;
-  // shell | file_write | network | cu_action | capability | push | spend | schedule | login | peer_message
+  // shell | file_write | network | cu_action | cu_action:send | cu_action:buy | cu_action:delete | capability | push |
+  // spend | schedule | login | peer_message | pair
   string action = 9;
   // What exactly: command, path, recipient, amount.
   string detail = 10;
@@ -389,6 +392,8 @@ message Approval {
   bool write = 23;
   // A confirmation from the short list is also a question (v1.31): the apps show the question, not this card.
   string question = 24;
+  // pair: the computer's fingerprint (Machine.fingerprint), to compare with what the daemon printed.
+  string fingerprint = 25;
 }
 
 // Output is a file, PR, screenshot or link a thread produced.

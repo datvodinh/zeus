@@ -89,6 +89,7 @@ export function approvalVm(over: Partial<ApprovalVm> = {}): ApprovalVm {
     nodeName: "",
     write: false,
     question: "",
+    fingerprint: "",
     ...over,
   };
 }
@@ -151,6 +152,7 @@ export function machineVm(over: Partial<MachineVm> = {}): MachineVm {
     canHost: true,
     hostBlocker: "",
     hostedProjects: [],
+    fingerprint: "",
     ...over,
   };
 }

@@ -92,6 +92,8 @@ export interface ApprovalVm {
   write: boolean;
   /** The question that asks you about this step. */
   question: string;
+  /** pair: the computer's fingerprint, to compare with what its daemon printed. */
+  fingerprint: string;
 }
 
 export interface QuestionOptionVm {
@@ -173,6 +175,8 @@ export interface MachineVm {
   hostBlocker: "" | "capability" | "no_agent";
   /** The projects whose coordinator runs here. */
   hostedProjects: string[];
+  /** From its public key, as its daemon printed it while it paired ("K7QF 2MXD 9RTA"). */
+  fingerprint: string;
 }
 
 export interface DesktopVm {

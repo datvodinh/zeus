@@ -32,7 +32,6 @@ type RunAssigned struct {
 	Prompt string `protobuf:"bytes,3,opt,name=prompt,proto3" json:"prompt,omitempty"`
 	// Harness session to resume after a move or model change.
 	ResumeSession       string `protobuf:"bytes,4,opt,name=resume_session,json=resumeSession,proto3" json:"resume_session,omitempty"`
-	TaskToken           string `protobuf:"bytes,5,opt,name=task_token,json=taskToken,proto3" json:"task_token,omitempty"`
 	ProjectInstructions string `protobuf:"bytes,6,opt,name=project_instructions,json=projectInstructions,proto3" json:"project_instructions,omitempty"`
 	// Script runs: the time limit in seconds.
 	TimeoutS int32 `protobuf:"varint,7,opt,name=timeout_s,json=timeoutS,proto3" json:"timeout_s,omitempty"`
@@ -104,13 +103,6 @@ func (x *RunAssigned) GetPrompt() string {
 func (x *RunAssigned) GetResumeSession() string {
 	if x != nil {
 		return x.ResumeSession
-	}
-	return ""
-}
-
-func (x *RunAssigned) GetTaskToken() string {
-	if x != nil {
-		return x.TaskToken
 	}
 	return ""
 }
@@ -822,14 +814,12 @@ var File_protocol_v1_runs_proto protoreflect.FileDescriptor
 
 const file_protocol_v1_runs_proto_rawDesc = "" +
 	"\n" +
-	"\x16protocol/v1/runs.proto\x12\vprotocol.v1\x1a\x18protocol/v1/common.proto\x1a\x18protocol/v1/events.proto\"\x9a\x03\n" +
+	"\x16protocol/v1/runs.proto\x12\vprotocol.v1\x1a\x18protocol/v1/common.proto\x1a\x18protocol/v1/events.proto\"\x8d\x03\n" +
 	"\vRunAssigned\x12\"\n" +
 	"\x03run\x18\x01 \x01(\v2\x10.protocol.v1.RunR\x03run\x12+\n" +
 	"\x06thread\x18\x02 \x01(\v2\x13.protocol.v1.ThreadR\x06thread\x12\x16\n" +
 	"\x06prompt\x18\x03 \x01(\tR\x06prompt\x12%\n" +
-	"\x0eresume_session\x18\x04 \x01(\tR\rresumeSession\x12\x1d\n" +
-	"\n" +
-	"task_token\x18\x05 \x01(\tR\ttaskToken\x121\n" +
+	"\x0eresume_session\x18\x04 \x01(\tR\rresumeSession\x121\n" +
 	"\x14project_instructions\x18\x06 \x01(\tR\x13projectInstructions\x12\x1b\n" +
 	"\ttimeout_s\x18\a \x01(\x05R\btimeoutS\x12\x18\n" +
 	"\asandbox\x18\b \x01(\bR\asandbox\x127\n" +
@@ -839,7 +829,8 @@ const file_protocol_v1_runs_proto_rawDesc = "" +
 	"\adesktop\x18\n" +
 	" \x01(\tR\adesktop\x12\x1f\n" +
 	"\vbase_branch\x18\v \x01(\tR\n" +
-	"baseBranch\"p\n" +
+	"baseBranchJ\x04\b\x05\x10\x06R\n" +
+	"task_token\"p\n" +
 	"\n" +
 	"Checkpoint\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x1b\n" +

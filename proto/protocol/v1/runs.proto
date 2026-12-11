@@ -17,7 +17,8 @@ message RunAssigned {
   string prompt = 3;
   // Harness session to resume after a move or model change.
   string resume_session = 4;
-  string task_token = 5;
+  reserved 5;
+  reserved "task_token";
   string project_instructions = 6;
   // Script runs: the time limit in seconds.
   int32 timeout_s = 7;

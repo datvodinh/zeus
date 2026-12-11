@@ -30,6 +30,8 @@ pub struct ApprovalVm {
     pub write: bool,
     /// The question that asks you about this step; the apps show that instead of the approval.
     pub question: String,
+    /// pair: the computer's fingerprint, to compare with what its daemon printed.
+    pub fingerprint: String,
 }
 
 impl From<&pb::Approval> for ApprovalVm {
@@ -58,6 +60,7 @@ impl From<&pb::Approval> for ApprovalVm {
             node_name: a.node_name.clone(),
             write: a.write,
             question: a.question.clone(),
+            fingerprint: a.fingerprint.clone(),
         }
     }
 }

@@ -662,13 +662,20 @@ public struct ApprovalVm: Equatable, Hashable {
      * The question that asks you about this step; the apps show that instead of the approval.
      */
     public var question: String
+    /**
+     * pair: the computer's fingerprint, to compare with what its daemon printed.
+     */
+    public var fingerprint: String
 
     // Default memberwise initializers are never public by default, so we
     // declare one manually.
     public init(id: String, project: String, projectName: String, thread: String, threadTitle: String, machine: String, harness: String, action: String, detail: String, cwd: String, risk: String, why: String, createdMs: Int64, expiresMs: Int64, status: String, decidedBy: String, count: Int32, facts: [String], fromThread: String, fromTitle: String, nodeName: String, write: Bool, 
         /**
          * The question that asks you about this step; the apps show that instead of the approval.
-         */question: String) {
+         */question: String, 
+        /**
+         * pair: the computer's fingerprint, to compare with what its daemon printed.
+         */fingerprint: String) {
         self.id = id
         self.project = project
         self.projectName = projectName
@@ -692,6 +699,7 @@ public struct ApprovalVm: Equatable, Hashable {
         self.nodeName = nodeName
         self.write = write
         self.question = question
+        self.fingerprint = fingerprint
     }
 
     
@@ -732,7 +740,8 @@ public struct FfiConverterTypeApprovalVm: FfiConverterRustBuffer {
                 fromTitle: FfiConverterString.read(from: &buf), 
                 nodeName: FfiConverterString.read(from: &buf), 
                 write: FfiConverterBool.read(from: &buf), 
-                question: FfiConverterString.read(from: &buf)
+                question: FfiConverterString.read(from: &buf), 
+                fingerprint: FfiConverterString.read(from: &buf)
         )
     }
 
@@ -760,6 +769,7 @@ public struct FfiConverterTypeApprovalVm: FfiConverterRustBuffer {
         FfiConverterString.write(value.nodeName, into: &buf)
         FfiConverterBool.write(value.write, into: &buf)
         FfiConverterString.write(value.question, into: &buf)
+        FfiConverterString.write(value.fingerprint, into: &buf)
     }
 }
 
@@ -1540,6 +1550,10 @@ public struct MachineVm: Equatable, Hashable {
      * The projects whose coordinator runs here.
      */
     public var hostedProjects: [String]
+    /**
+     * From its public key, as its daemon printed it while it paired (`K7QF 2MXD 9RTA`).
+     */
+    public var fingerprint: String
 
     // Default memberwise initializers are never public by default, so we
     // declare one manually.
@@ -1559,7 +1573,10 @@ public struct MachineVm: Equatable, Hashable {
          */canHost: Bool, hostBlocker: String, 
         /**
          * The projects whose coordinator runs here.
-         */hostedProjects: [String]) {
+         */hostedProjects: [String], 
+        /**
+         * From its public key, as its daemon printed it while it paired (`K7QF 2MXD 9RTA`).
+         */fingerprint: String) {
         self.id = id
         self.name = name
         self.role = role
@@ -1584,6 +1601,7 @@ public struct MachineVm: Equatable, Hashable {
         self.canHost = canHost
         self.hostBlocker = hostBlocker
         self.hostedProjects = hostedProjects
+        self.fingerprint = fingerprint
     }
 
     
@@ -1625,7 +1643,8 @@ public struct FfiConverterTypeMachineVm: FfiConverterRustBuffer {
                 agentsOnHost: FfiConverterBool.read(from: &buf), 
                 canHost: FfiConverterBool.read(from: &buf), 
                 hostBlocker: FfiConverterString.read(from: &buf), 
-                hostedProjects: FfiConverterSequenceString.read(from: &buf)
+                hostedProjects: FfiConverterSequenceString.read(from: &buf), 
+                fingerprint: FfiConverterString.read(from: &buf)
         )
     }
 
@@ -1654,6 +1673,7 @@ public struct FfiConverterTypeMachineVm: FfiConverterRustBuffer {
         FfiConverterBool.write(value.canHost, into: &buf)
         FfiConverterString.write(value.hostBlocker, into: &buf)
         FfiConverterSequenceString.write(value.hostedProjects, into: &buf)
+        FfiConverterString.write(value.fingerprint, into: &buf)
     }
 }
 

@@ -705,6 +705,9 @@ pub struct Machine {
     /// Which agents are signed in on it, as its daemon found. The sign-ins themselves never leave the computer.
     #[prost(message, repeated, tag="28")]
     pub sign_ins: ::prost::alloc::vec::Vec<MachineSignIn>,
+    /// Twelve characters in three groups ("K7QF 2MXD 9RTA") from its public key; the daemon prints the same while it pairs.
+    #[prost(string, tag="29")]
+    pub fingerprint: ::prost::alloc::string::String,
 }
 /// MachineSignIn is whether one agent's CLI is signed in on a computer. The broker stores this and nothing of the
 /// sign-in itself: no token, no key.
@@ -940,7 +943,8 @@ pub struct Approval {
     pub machine: ::prost::alloc::string::String,
     #[prost(string, tag="8")]
     pub harness: ::prost::alloc::string::String,
-    /// shell | file_write | network | cu_action | capability | push | spend | schedule | login | peer_message
+    /// shell | file_write | network | cu_action | cu_action:send | cu_action:buy | cu_action:delete | capability | push |
+    /// spend | schedule | login | peer_message | pair
     #[prost(string, tag="9")]
     pub action: ::prost::alloc::string::String,
     /// What exactly: command, path, recipient, amount.
@@ -981,6 +985,9 @@ pub struct Approval {
     /// A confirmation from the short list is also a question (v1.31): the apps show the question, not this card.
     #[prost(string, tag="24")]
     pub question: ::prost::alloc::string::String,
+    /// pair: the computer's fingerprint (Machine.fingerprint), to compare with what the daemon printed.
+    #[prost(string, tag="25")]
+    pub fingerprint: ::prost::alloc::string::String,
 }
 /// Output is a file, PR, screenshot or link a thread produced.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -3282,8 +3289,6 @@ pub struct RunAssigned {
     /// Harness session to resume after a move or model change.
     #[prost(string, tag="4")]
     pub resume_session: ::prost::alloc::string::String,
-    #[prost(string, tag="5")]
-    pub task_token: ::prost::alloc::string::String,
     #[prost(string, tag="6")]
     pub project_instructions: ::prost::alloc::string::String,
     /// Script runs: the time limit in seconds.

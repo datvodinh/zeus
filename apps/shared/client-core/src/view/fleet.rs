@@ -38,6 +38,8 @@ pub struct MachineVm {
     pub host_blocker: String,
     /// The projects whose coordinator runs here.
     pub hosted_projects: Vec<String>,
+    /// From its public key, as its daemon printed it while it paired (`K7QF 2MXD 9RTA`).
+    pub fingerprint: String,
 }
 
 /// A desktop on a computer: its standing sandbox, or an agent's while its run lasts.
@@ -131,6 +133,7 @@ impl From<&pb::Machine> for MachineVm {
             can_host: m.can_host,
             host_blocker: m.host_blocker.clone(),
             hosted_projects: m.hosted_projects.clone(),
+            fingerprint: m.fingerprint.clone(),
         }
     }
 }

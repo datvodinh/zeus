@@ -30,6 +30,7 @@ fn an_approval_view_carries_the_record() {
         node_name: "db".to_owned(),
         write: true,
         question: "q1".to_owned(),
+        fingerprint: "K7QF 2MXD 9RTA".to_owned(),
     };
     let want = ApprovalVm {
         id: "a1".to_owned(),
@@ -55,6 +56,7 @@ fn an_approval_view_carries_the_record() {
         node_name: "db".to_owned(),
         write: true,
         question: "q1".to_owned(),
+        fingerprint: "K7QF 2MXD 9RTA".to_owned(),
     };
     assert_eq!(ApprovalVm::from(&a), want);
 }

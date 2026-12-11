@@ -874,7 +874,9 @@ type Machine struct {
 	// It can run an editor (VS Code) for you: its daemon was started with one. See EditorOpen.
 	Editor bool `protobuf:"varint,27,opt,name=editor,proto3" json:"editor,omitempty"`
 	// Which agents are signed in on it, as its daemon found. The sign-ins themselves never leave the computer.
-	SignIns       []*MachineSignIn `protobuf:"bytes,28,rep,name=sign_ins,json=signIns,proto3" json:"sign_ins,omitempty"`
+	SignIns []*MachineSignIn `protobuf:"bytes,28,rep,name=sign_ins,json=signIns,proto3" json:"sign_ins,omitempty"`
+	// Twelve characters in three groups ("K7QF 2MXD 9RTA") from its public key; the daemon prints the same while it pairs.
+	Fingerprint   string `protobuf:"bytes,29,opt,name=fingerprint,proto3" json:"fingerprint,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1096,6 +1098,13 @@ func (x *Machine) GetSignIns() []*MachineSignIn {
 		return x.SignIns
 	}
 	return nil
+}
+
+func (x *Machine) GetFingerprint() string {
+	if x != nil {
+		return x.Fingerprint
+	}
+	return ""
 }
 
 // MachineSignIn is whether one agent's CLI is signed in on a computer. The broker stores this and nothing of the
@@ -2114,7 +2123,8 @@ type Approval struct {
 	ThreadTitle string                 `protobuf:"bytes,5,opt,name=thread_title,json=threadTitle,proto3" json:"thread_title,omitempty"`
 	Machine     string                 `protobuf:"bytes,6,opt,name=machine,proto3" json:"machine,omitempty"`
 	Harness     string                 `protobuf:"bytes,8,opt,name=harness,proto3" json:"harness,omitempty"`
-	// shell | file_write | network | cu_action | capability | push | spend | schedule | login | peer_message
+	// shell | file_write | network | cu_action | cu_action:send | cu_action:buy | cu_action:delete | capability | push |
+	// spend | schedule | login | peer_message | pair
 	Action string `protobuf:"bytes,9,opt,name=action,proto3" json:"action,omitempty"`
 	// What exactly: command, path, recipient, amount.
 	Detail string `protobuf:"bytes,10,opt,name=detail,proto3" json:"detail,omitempty"`
@@ -2138,7 +2148,9 @@ type Approval struct {
 	NodeName string `protobuf:"bytes,22,opt,name=node_name,json=nodeName,proto3" json:"node_name,omitempty"`
 	Write    bool   `protobuf:"varint,23,opt,name=write,proto3" json:"write,omitempty"`
 	// A confirmation from the short list is also a question (v1.31): the apps show the question, not this card.
-	Question      string `protobuf:"bytes,24,opt,name=question,proto3" json:"question,omitempty"`
+	Question string `protobuf:"bytes,24,opt,name=question,proto3" json:"question,omitempty"`
+	// pair: the computer's fingerprint (Machine.fingerprint), to compare with what the daemon printed.
+	Fingerprint   string `protobuf:"bytes,25,opt,name=fingerprint,proto3" json:"fingerprint,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -2330,6 +2342,13 @@ func (x *Approval) GetWrite() bool {
 func (x *Approval) GetQuestion() string {
 	if x != nil {
 		return x.Question
+	}
+	return ""
+}
+
+func (x *Approval) GetFingerprint() string {
+	if x != nil {
+		return x.Fingerprint
 	}
 	return ""
 }
@@ -2857,7 +2876,7 @@ const file_protocol_v1_common_proto_rawDesc = "" +
 	"\x05model\x18\a \x01(\tR\x05model\x12\x1d\n" +
 	"\n" +
 	"started_ms\x18\b \x01(\x03R\tstartedMs\x12\x19\n" +
-	"\bended_ms\x18\t \x01(\x03R\aendedMs\"\xeb\x06\n" +
+	"\bended_ms\x18\t \x01(\x03R\aendedMs\"\x8d\a\n" +
 	"\aMachine\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12\x12\n" +
@@ -2887,7 +2906,8 @@ const file_protocol_v1_common_proto_rawDesc = "" +
 	"\vdescription\x18\x19 \x01(\tR\vdescription\x12\x16\n" +
 	"\x06labels\x18\x1a \x03(\tR\x06labels\x12\x16\n" +
 	"\x06editor\x18\x1b \x01(\bR\x06editor\x125\n" +
-	"\bsign_ins\x18\x1c \x03(\v2\x1a.protocol.v1.MachineSignInR\asignInsJ\x04\b\x04\x10\x05R\x03env\"\x81\x01\n" +
+	"\bsign_ins\x18\x1c \x03(\v2\x1a.protocol.v1.MachineSignInR\asignIns\x12 \n" +
+	"\vfingerprint\x18\x1d \x01(\tR\vfingerprintJ\x04\b\x04\x10\x05R\x03env\"\x81\x01\n" +
 	"\rMachineSignIn\x12\x18\n" +
 	"\aharness\x18\x01 \x01(\tR\aharness\x12\x14\n" +
 	"\x05state\x18\x02 \x01(\tR\x05state\x12\x12\n" +
@@ -2973,7 +2993,7 @@ const file_protocol_v1_common_proto_rawDesc = "" +
 	"\x06stream\x18\x03 \x01(\tR\x06stream\x12\x12\n" +
 	"\x04path\x18\x04 \x01(\tR\x04path\x12\x12\n" +
 	"\x04blob\x18\x05 \x01(\tR\x04blob\x12\x12\n" +
-	"\x04diff\x18\x06 \x01(\tR\x04diff\"\xe9\x04\n" +
+	"\x04diff\x18\x06 \x01(\tR\x04diff\"\x8b\x05\n" +
 	"\bApproval\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x18\n" +
 	"\aproject\x18\x02 \x01(\tR\aproject\x12!\n" +
@@ -3003,7 +3023,8 @@ const file_protocol_v1_common_proto_rawDesc = "" +
 	"from_title\x18\x15 \x01(\tR\tfromTitle\x12\x1b\n" +
 	"\tnode_name\x18\x16 \x01(\tR\bnodeName\x12\x14\n" +
 	"\x05write\x18\x17 \x01(\bR\x05write\x12\x1a\n" +
-	"\bquestion\x18\x18 \x01(\tR\bquestionJ\x04\b\a\x10\bR\x03env\"\x90\x01\n" +
+	"\bquestion\x18\x18 \x01(\tR\bquestion\x12 \n" +
+	"\vfingerprint\x18\x19 \x01(\tR\vfingerprintJ\x04\b\a\x10\bR\x03env\"\x90\x01\n" +
 	"\x06Output\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
 	"\x04kind\x18\x02 \x01(\tR\x04kind\x12\x12\n" +

@@ -92,6 +92,7 @@ fn a_machine_view_carries_the_record() {
         can_host: false,
         host_blocker: "no_agent".to_owned(),
         hosted_projects: vec!["p1".to_owned()],
+        fingerprint: "K7QF 2MXD 9RTA".to_owned(),
         ..Default::default()
     };
     let want = MachineVm {
@@ -123,6 +124,7 @@ fn a_machine_view_carries_the_record() {
         can_host: false,
         host_blocker: "no_agent".to_owned(),
         hosted_projects: vec!["p1".to_owned()],
+        fingerprint: "K7QF 2MXD 9RTA".to_owned(),
     };
     assert_eq!(MachineVm::from(&m), want);
 }
