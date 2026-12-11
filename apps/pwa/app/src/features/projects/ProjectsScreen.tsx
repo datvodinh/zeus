@@ -10,6 +10,7 @@ import { ThreadFace } from "../../components/thread/ThreadFace.tsx";
 import { useClient, useView } from "../../hooks/useClient.ts";
 import { useProjects } from "../../hooks/useProjects.ts";
 import { navigate } from "../../lib/router.ts";
+import { ArchivedEntry } from "./archived/ArchivedEntry.tsx";
 import { ProjectSearch } from "./ProjectSearch.tsx";
 
 const day = 86_400_000;
@@ -63,6 +64,7 @@ export function ProjectsScreen({
               </Held>
             );
           })}
+          <ArchivedEntry />
         </ProjectSearch>
       </div>
     </>

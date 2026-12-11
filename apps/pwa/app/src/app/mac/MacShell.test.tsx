@@ -1,5 +1,5 @@
 import { signOut } from "@app/client";
-import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import { AuthContext } from "../../hooks/useAuth.ts";
@@ -37,7 +37,7 @@ function AtPath({ onNewProject }: { onNewProject: () => void }) {
 }
 
 type P = Parameters<typeof project>[0];
-function show(path: string, opts: { projects?: P[]; client?: FakeClient } = {}) {
+function show(path: string, opts: { projects?: P[]; archived?: P[]; client?: FakeClient } = {}) {
   history.replaceState(null, "", path);
   const client = opts.client ?? new FakeClient();
   const onNewProject = vi.fn();
@@ -54,6 +54,7 @@ function show(path: string, opts: { projects?: P[]; client?: FakeClient } = {}) 
           { id: "p2", name: "Billing" },
         ]
       ).map((p) => project(p)),
+      archived: (opts.archived ?? []).map((p) => project(p)),
     },
   );
   return { client, onNewProject };
@@ -164,6 +165,19 @@ describe("search", () => {
 });
 
 describe("the sidebar", () => {
+  test("the project list ends with Archived and its count, which opens the Archived list", async () => {
+    show("/p/p1");
+    expect(screen.queryByTestId("side-archived")).toBeNull();
+    cleanup();
+    show("/p/p1", { archived: [{ id: "p9", name: "Old landing" }] });
+    const row = within(screen.getByTestId("side-projects")).getByTestId("side-archived");
+    expect(row.textContent).toContain("Archived");
+    expect(row.textContent).toContain("1");
+    await userEvent.click(row);
+    expect(location.pathname).toBe("/archived");
+    expect(await screen.findByTestId("archived-row")).toBeTruthy();
+  });
+
   test("the rows go to their pages and mark the one that is open", async () => {
     show("/machines/agents");
     expect(screen.getByTestId("side-machines").getAttribute("aria-current")).toBe("page");

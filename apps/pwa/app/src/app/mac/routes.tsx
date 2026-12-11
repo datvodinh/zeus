@@ -4,7 +4,7 @@ import { ControlPage, DesktopPage } from "../../features/desktops/index.ts";
 import { ChangePage, DiffWindow } from "../../features/git/index.ts";
 import { InboxScreen } from "../../features/inbox/index.ts";
 import { MachineEditorScreen } from "../../features/machines/index.ts";
-import { CoordinatorScreen } from "../../features/projects/index.ts";
+import { ArchivedScreen, CoordinatorScreen } from "../../features/projects/index.ts";
 import { AgendaScreen, SchedulesScreen } from "../../features/schedules/index.ts";
 import { SettingsScreen } from "../../features/settings/index.ts";
 import { NewThreadPage, ThreadScreen } from "../../features/thread/index.ts";
@@ -95,6 +95,7 @@ export function useMacRoute(path: string, fallback?: string): MacPlace {
   if (match("/inbox", path)) return { main: <InboxScreen />, project: fallback };
   if ((m = match("/inbox/:id", path))) return { main: <InboxScreen id={m.id} />, project: fallback };
   if (path === "/schedules") return { main: <AgendaScreen />, project: fallback };
+  if (path === "/archived") return { main: <ArchivedScreen />, project: fallback };
   if ((m = match("/machines/:id/desktops/:desktop", path)))
     return {
       main: <DesktopPage key={m.desktop} machine={m.id ?? ""} id={m.desktop ?? ""} />,

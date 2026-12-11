@@ -45,6 +45,9 @@ export class Client {
   private listeners = new Set<(stream: string) => void>();
   private connListeners = new Set<(c: Connection) => void>();
   private modelListeners = new Set<(harness: string) => void>();
+  private removedListeners = new Set<(project: string) => void>();
+  /** Streams whose replay reached the head: what comes on them after is news. */
+  private live = new Set<string>();
   private screens = new Screens((w) => this.request("screenWatch", w));
   private retry = 0;
   private closed = false;
@@ -166,6 +169,12 @@ export class Client {
       }
       const changed = this.core.ingest(JSON.stringify(ev.streamEvent));
       if (changed) this.emit(changed);
+      // A deleted project: the core let go of it, and the app closes what it showed of it.
+      const gone = (ev.streamEvent as { projectRemoved?: { id?: string } }).projectRemoved?.id;
+      if (changed && gone && this.live.has(changed)) {
+        this.emit("inbox");
+        for (const fn of this.removedListeners) fn(gone);
+      }
     } else if (ev.screenFrame) this.screens.frame(ev.screenFrame);
   }
 
@@ -177,6 +186,12 @@ export class Client {
   onModels(f: (harness: string) => void): () => void {
     this.modelListeners.add(f);
     return () => this.modelListeners.delete(f);
+  }
+
+  /** Called with the project's id when a project was deleted (project.removed), once per project. */
+  onRemoved(f: (project: string) => void): () => void {
+    this.removedListeners.add(f);
+    return () => this.removedListeners.delete(f);
   }
 
   /** Called with the stream name whenever a stream's view may have changed. */
@@ -233,6 +248,7 @@ export class Client {
       .then(() => {
         for (const s of streams) {
           this.core.markLoaded(s);
+          this.live.add(s);
           this.emit(s);
         }
       })

@@ -36,13 +36,15 @@ interface World {
 function start(w: World = {}) {
   const client = new FakeClient()
     .on("settingsGet", () => ({ case: "settings", value: settings({ onboarded: w.onboarded ?? true }) }))
-    .on("projectList", () => ({
+    .on("projectList", (v: { archived?: boolean }) => ({
       case: "projects",
       value: {
-        projects: w.projects ?? [
-          { id: "p1", name: "Site" },
-          { id: "p2", name: "Billing" },
-        ],
+        projects: v.archived
+          ? []
+          : (w.projects ?? [
+              { id: "p1", name: "Site" },
+              { id: "p2", name: "Billing" },
+            ]),
       },
     }));
   vi.mocked(authState).mockResolvedValue(authOf({ signedIn: true, ...w.auth }));
@@ -146,7 +148,7 @@ describe("signed in on a phone", () => {
       "Billing",
     ]);
     expect(screen.getByRole("button", { name: "Projects" }).className).toContain("on");
-    expect(client.sentOf("projectList")).toEqual([{}]);
+    expect(client.sentOf("projectList")).toEqual([{}, { archived: true }]);
   });
 
   test.each([
@@ -242,12 +244,13 @@ describe("signed in on a phone", () => {
       client.emit("fleet");
       client.emit("thread:t1");
     });
+    // Each reload asks for the projects and for the archived ones.
     await act(() => vi.advanceTimersByTimeAsync(599));
-    expect(client.sentOf("projectList")).toHaveLength(1);
-    await act(() => vi.advanceTimersByTimeAsync(1));
     expect(client.sentOf("projectList")).toHaveLength(2);
+    await act(() => vi.advanceTimersByTimeAsync(1));
+    expect(client.sentOf("projectList")).toHaveLength(4);
     await act(() => vi.advanceTimersByTimeAsync(30000));
-    expect(client.sentOf("projectList")).toHaveLength(3);
+    expect(client.sentOf("projectList")).toHaveLength(6);
   });
 
   test("a toast is shown over the app with its action", async () => {

@@ -5,10 +5,12 @@ import { useView } from "./useClient.ts";
 
 export interface ProjectsCtx {
   projects: Project[];
+  /** The archived projects, newest first (project.list with archived). */
+  archived?: Project[];
   reload: () => void;
 }
 
-export const ProjectsContext = createContext<ProjectsCtx>({ projects: [], reload: () => {} });
+export const ProjectsContext = createContext<ProjectsCtx>({ projects: [], archived: [], reload: () => {} });
 
 export const useProjects = () => useContext(ProjectsContext);
 

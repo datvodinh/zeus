@@ -209,7 +209,7 @@ export function MacSidebar({
   onNewProject: () => void;
   onSearch: () => void;
 }) {
-  const { projects } = useProjects();
+  const { projects, archived = [] } = useProjects();
   const count = useInboxCount();
   return (
     <nav className="mside" aria-label="Sidebar" data-testid="sidebar">
@@ -259,6 +259,16 @@ export function MacSidebar({
         {projects.map((p) => (
           <ProjectRow key={p.id} p={p} on={p.id === project} />
         ))}
+        {archived.length > 0 && (
+          <SideRow
+            icon="archive"
+            label="Archived"
+            on={path === "/archived"}
+            count={archived.length}
+            to="/archived"
+            testId="side-archived"
+          />
+        )}
       </div>
       <Account />
     </nav>

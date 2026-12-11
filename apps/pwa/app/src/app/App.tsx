@@ -14,6 +14,7 @@ import {
   SignInScreen,
   WelcomeScreen,
 } from "../features/onboarding/index.ts";
+import { useDeletedProjects } from "../features/projects/index.ts";
 import { AuthContext, useAuth } from "../hooks/useAuth.ts";
 import { ClientContext, useClient, useConnection, useLoad } from "../hooks/useClient.ts";
 import { useEdgeBack } from "../hooks/useEdgeBack.ts";
@@ -171,9 +172,15 @@ function Signed() {
   const c = useClient();
   const settings = useLoad((c) => c.call("settingsGet", {}, "settings"), []);
   const projects = useLoad((c) => c.call("projectList", {}, "projects"), []);
+  const archived = useLoad((c) => c.call("projectList", { archived: true }, "projects"), []);
   // Chat activity changes project counts, a computer going on or offline changes a coordinator's state, and a page
   // that watches the projects stream hears of the rest; refresh the list then (cheap) and every half minute.
-  const reloadProjects = projects.reload;
+  const reloadActive = projects.reload;
+  const reloadArchived = archived.reload;
+  const reloadProjects = useCallback(() => {
+    reloadActive();
+    reloadArchived();
+  }, [reloadActive, reloadArchived]);
   useEffect(() => {
     let t: ReturnType<typeof setTimeout> | undefined;
     const off = c.onChange((s) => {
@@ -182,7 +189,10 @@ function Signed() {
       t = setTimeout(reloadProjects, 600);
     });
     const iv = setInterval(reloadProjects, 30000);
+    // A deleted project is told on the projects stream (project.removed), which every page of it must hear.
+    const unwatch = c.watch(["projects"]);
     return () => {
+      unwatch();
       off();
       clearInterval(iv);
       clearTimeout(t);
@@ -190,7 +200,11 @@ function Signed() {
   }, [c, reloadProjects]);
 
   const list = projects.data?.projects;
-  const ctx = useMemo(() => ({ projects: list ?? [], reload: reloadProjects }), [list, reloadProjects]);
+  const archivedList = archived.data?.projects;
+  const ctx = useMemo(
+    () => ({ projects: list ?? [], archived: archivedList ?? [], reload: reloadProjects }),
+    [list, archivedList, reloadProjects],
+  );
   if (!settings.data || !list) return <div className="center-page dk" />;
   if (!settings.data.onboarded && list.length === 0) {
     return (
@@ -262,6 +276,7 @@ function Shell() {
   const conn = useConnection();
   const [newProject, setNewProject] = useState(false);
   const { refresh } = useAuth();
+  useDeletedProjects();
   useEdgeBack(!wide && !tabPaths.has(path));
   useEffect(() => {
     if (conn === "signed_out") void refresh();

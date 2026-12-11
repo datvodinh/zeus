@@ -118,6 +118,30 @@ describe("stream events", () => {
     expect(core.ingested).toEqual([]);
   });
 
+  test("project.removed is folded, refreshes the list and the Inbox, and names the project once it is news", async () => {
+    const { c, ws } = await opened();
+    const heard: string[] = [];
+    const gone: string[] = [];
+    c.onChange((s) => heard.push(s));
+    const off = c.onRemoved((p) => gone.push(p));
+    c.watch(["projects"]);
+    const old = { stream: "projects", kind: "project.removed", id: "p:p0", projectRemoved: { id: "p0" } };
+    ws.event({ streamEvent: old });
+    expect(gone).toEqual([]);
+    ws.reply(ws.of("subscribe")[0]?.id ?? "");
+    await settle();
+    heard.length = 0;
+    const removed = { stream: "projects", kind: "project.removed", id: "p:p1", projectRemoved: { id: "p1" } };
+    ws.event({ streamEvent: removed });
+    expect(core.ingested).toHaveLength(2);
+    expect(heard).toEqual(["projects", "inbox"]);
+    expect(gone).toEqual(["p1"]);
+    core.ingest = () => null;
+    ws.event({ streamEvent: removed });
+    expect(gone).toEqual(["p1"]);
+    off();
+  });
+
   test("models.updated tells model listeners the harness, and is still folded", async () => {
     const { c, ws } = await opened();
     const heard: string[] = [];

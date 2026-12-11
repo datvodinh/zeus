@@ -53,4 +53,8 @@ export class Core {
   fleet(): FleetView {
     return JSON.parse(this.c.fleet());
   }
+  /** The projects deleted so far (project.removed), oldest first. */
+  removedProjects(): string[] {
+    return JSON.parse(this.c.removedProjects());
+  }
 }

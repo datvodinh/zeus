@@ -48,6 +48,9 @@ export class Core {
   addSteps(thread: string, page: string): void {
     core.pages.push({ thread, page });
   }
+  removedProjects(): string[] {
+    return [];
+  }
 }
 
 export function loadCore(): Promise<unknown> {

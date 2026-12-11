@@ -16,6 +16,7 @@ export function project(over: MessageInitShape<typeof ProjectSchema> = {}): Proj
 export interface Shell {
   client?: FakeClient;
   projects?: Project[];
+  archived?: Project[];
   reloadProjects?: () => void;
   place?: Place;
   /** Lay out for the wide window (1200) instead of the phone (390). */
@@ -23,7 +24,11 @@ export interface Shell {
 }
 
 function projectsOf(shell: Shell): ProjectsCtx {
-  return { projects: shell.projects ?? [project()], reload: shell.reloadProjects ?? (() => {}) };
+  return {
+    projects: shell.projects ?? [project()],
+    archived: shell.archived ?? [],
+    reload: shell.reloadProjects ?? (() => {}),
+  };
 }
 
 export function wrapper(shell: Shell = {}): {

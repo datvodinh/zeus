@@ -45,6 +45,7 @@ export class FakeClient {
   private listeners = new Set<(stream: string) => void>();
   private connListeners = new Set<(c: Connection) => void>();
   private modelListeners = new Set<(harness: string) => void>();
+  private removedListeners = new Set<(project: string) => void>();
   private frameListeners = new Map<string, Set<(f: ScreenFrame) => void>>();
   private deskListeners = new Map<string, Set<{ thumb: boolean; f: (f: ScreenFrame) => void }>>();
   private seq = 0;
@@ -116,6 +117,16 @@ export class FakeClient {
   /** Tells the screens a stream's view changed, as a folded event would. */
   emit(stream: string): void {
     for (const f of this.listeners) f(stream);
+  }
+
+  onRemoved(f: (project: string) => void): () => void {
+    this.removedListeners.add(f);
+    return () => this.removedListeners.delete(f);
+  }
+
+  /** A project was deleted, as project.removed tells every app. */
+  emitRemoved(project: string): void {
+    for (const f of this.removedListeners) f(project);
   }
 
   onConnection(f: (c: Connection) => void): () => void {

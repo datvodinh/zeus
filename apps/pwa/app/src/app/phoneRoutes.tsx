@@ -5,7 +5,7 @@ import { GettingStarted } from "../features/getting-started/index.ts";
 import { ChangePage, DiffPage } from "../features/git/index.ts";
 import { InboxScreen } from "../features/inbox/index.ts";
 import { MachineEditorScreen, MachinesScreen } from "../features/machines/index.ts";
-import { CoordinatorScreen, ProjectsScreen } from "../features/projects/index.ts";
+import { ArchivedScreen, CoordinatorScreen, ProjectsScreen } from "../features/projects/index.ts";
 import { AgendaScreen, SchedulesScreen } from "../features/schedules/index.ts";
 import { AgentsScreen, SettingsScreen } from "../features/settings/index.ts";
 import { NewThreadPage, ThreadScreen } from "../features/thread/index.ts";
@@ -34,6 +34,7 @@ export function phoneRoute(path: string, onNewProject: () => void) {
   if ((m = match("/inbox", path))) return <InboxScreen />;
   if ((m = match("/inbox/:id", path))) return <InboxScreen id={m.id} />;
   if (path === "/schedules") return <AgendaScreen />;
+  if (path === "/archived") return <ArchivedScreen />;
   if ((m = match("/machines", path))) return <MachinesScreen />;
   if ((m = match("/machines/new", path))) return <MachinesScreen key="new" adding />;
   if ((m = match("/machines/agents", path))) return <AgentsScreen />;
