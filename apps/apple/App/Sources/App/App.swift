@@ -127,6 +127,15 @@ struct AppCommands: Commands {
             Button("Search") { nav.select(.search) }
                 .keyboardShortcut("k")
         }
+        // Before the system's Find, so Command F finds in the chat even while a text field has the focus.
+        CommandGroup(before: .textEditing) {
+            Button("Find in Chat") { nav.findInChat() }
+                .keyboardShortcut("f")
+            Button("Find Next") { FindInChat.shared.finder.next() }
+                .keyboardShortcut("g")
+            Button("Find Previous") { FindInChat.shared.finder.previous() }
+                .keyboardShortcut("g", modifiers: [.command, .shift])
+        }
         CommandMenu("Go") {
             ForEach(GoPage.allCases, id: \.self) { page in
                 Button(page.rawValue) { nav.go(page) }

@@ -60,6 +60,8 @@ struct ChatScreen: View {
                                     .frame(maxWidth: .infinity, alignment: .trailing)
                                     .accessibilityIdentifier("chat-waits")
                             }
+                        } header: { proxy in
+                            FindBar(stream: Streams.chat(project), items: chat.items, proxy: proxy)
                         }
                         .environment(
                             \.questionSeen,
@@ -105,6 +107,7 @@ struct ChatScreen: View {
             }
         }
         .holdHost(project: project)
+        .fileDrop(project: project, on: !lost)
         .connectionCapsule(!nav.compact)
         .fileHost()
         .onChange(of: chat.working) { was, now in if was, !now { model.haptic(.turnDone) } }

@@ -212,6 +212,7 @@ struct FileRow: View {
         .animation(.easeOut(duration: 0.4), value: highlight)
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier(id ?? (entry.isDir ? "file-folder" : copy ? "file-conflict" : "file-row"))
+        .fileDrag(project: project, path: entry.path, on: !entry.isDir && !dim)
     }
 }
 

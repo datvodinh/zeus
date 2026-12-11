@@ -29,6 +29,7 @@ struct SentFiles: View {
                         }
                         .buttonStyle(.plain)
                         .accessibilityIdentifier("sent-image")
+                        .fileDrag(project: project, path: f.path)
                     }
                 }
             }
@@ -49,6 +50,7 @@ struct SentFiles: View {
                 }
                 .buttonStyle(.plain)
                 .accessibilityIdentifier("sent-file")
+                .fileDrag(project: project, path: f.path)
             }
         }
         .frame(maxWidth: .infinity, alignment: .trailing)

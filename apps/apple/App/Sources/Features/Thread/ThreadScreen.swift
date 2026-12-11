@@ -60,8 +60,8 @@ struct ThreadScreen: View {
                             FeedView(items: tv.items, stream: Streams.thread(id), project: project, inThread: true, live: live, pulls: tv.pulls)
                                 .environment(\.lookBack, { look = $0 })
                                 .environment(\.lookingAt, look?.index)
-                        } header: { _ in
-                            EmptyView()
+                        } header: { proxy in
+                            FindBar(stream: Streams.thread(id), items: tv.items, proxy: proxy)
                         }
                         .modifier(BottomFade(on: nav.compact))
                         .region("thread-feed")

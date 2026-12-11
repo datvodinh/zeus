@@ -66,12 +66,18 @@ struct QuestionPanel: View {
             ownWords(a.text)
         }
         .onScrollVisibilityChange(threshold: 0.3) { on in seen?(q.id, on) }
+        .answerKeys(OpenAsk(id: q.id, createdMs: q.createdMs, options: options), on: keyed) { k in
+            if q.items.indices.contains(current) { choose(k, item: q.items[current], index: current) }
+        }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("question")
         .accessibilityValue(answered ? "answered" : held != nil ? "held" : failedAnswers != nil ? "failed" : closed ? "closed" : "open")
     }
 
     private var current: Int { min(step, max(q.items.count - 1, 0)) }
+    private var options: Int { q.items.indices.contains(current) ? q.items[current].options.count : 0 }
+    /// The menu bar's panel takes no number keys: they belong to the window.
+    private var keyed: Bool { !settled && !closed && (page || from != "inbox") }
 
     private func item(_ it: QuestionItemVm, _ i: Int) -> some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -148,6 +154,9 @@ struct QuestionPanel: View {
                         .font(.scaled(size: 14, weight: .medium))
                         .foregroundStyle(Theme.onAccent.opacity(0.85))
                         .padding(.top, 3)
+                }
+                if keyed, AnswerKeys.shared.target?.id == q.id, let n = AnswerKey.label(k, keyboard: AnswerKeys.shared.keyboard) {
+                    OptionKey(label: n, onAccent: rec)
                 }
             }
             .padding(.horizontal, 16)

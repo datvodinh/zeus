@@ -197,6 +197,7 @@ struct FileChips: View {
         }
         .buttonStyle(.plain)
         .accessibilityIdentifier("file-chip")
+        .fileDrag(project: project, path: f.path)
     }
 }
 

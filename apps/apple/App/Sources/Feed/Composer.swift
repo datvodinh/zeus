@@ -70,6 +70,8 @@ struct Composer: View {
                 .lineSpacing(4)
                 .lineLimit(1...6)
                 .focused($focused)
+                .onKeyPress(.upArrow) { upEdit() }
+                .onKeyPress(.escape) { dropEdit() }
                 .disabled(dictation.on)
                 .padding(.vertical, 8)
                 .padding(.horizontal, tall ? 8 : 0)
@@ -115,6 +117,7 @@ struct Composer: View {
         .padding(.bottom, nav.desk ? 20 : 8)
         .frame(maxWidth: .infinity)
         .onChange(of: nav.focusComposer) { _, _ in focused = true }
+        .onChange(of: focused) { _, now in if now, let c = FindInChat.column(stream) { FindInChat.shared.typedIn = c } }
         .modifier(Arrived(here: $here))
         .onChange(of: here && !quoted.isEmpty && Quotes.shared.asked == quoted, initial: true) { _, now in
             guard now else { return }
@@ -181,6 +184,21 @@ struct Composer: View {
     private func cancelEdit() {
         MessageActions.shared.editing = nil
         text = ""
+    }
+
+    /// Up in an empty composer: your last message here, as Edit in its menu does.
+    private func upEdit() -> KeyPress.Result {
+        guard ComposerKey.upEdits(text: text, editing: editing != nil, answering: nav.answering != nil),
+            let m = MessageRef.lastMine(client, stream: stream)
+        else { return .ignored }
+        MessageActions.shared.edit(m)
+        return .handled
+    }
+
+    private func dropEdit() -> KeyPress.Result {
+        guard editing != nil else { return .ignored }
+        cancelEdit()
+        return .handled
     }
 
     @ViewBuilder
