@@ -276,6 +276,52 @@ mark ends with the call; a restore that failed leaves the row away. The take car
 backup (`CopyTake.made_ms`), and the computer that restored writes "Restored from the backup of 03:40" into the
 project's chat in your time zone (`worker/daemon/host/restoredline.go`). That time is the broker's word.
 
+### Deleting a project
+
+`project.delete {id}` deletes an archived project for good, everywhere but its repository
+(`broker/internal/gateway/deletes`). The socket refuses it without a passkey step-up in the last two minutes
+(`forbidden`, reason `passkey`). Then, before anything is written, the broker refuses an unknown or deleted
+project (`not_found`), one that is not archived (`conflict` `not_archived`, from its own records or the row its
+computer last sent), one a restore is running for (`restoring`), and one whose computer is connected on records
+older than the schema that came with deletes (`tunnel.DeleteSchema`, migration 00049): `update_computer`,
+"Update linux-01 to delete this project".
+
+```mermaid
+sequenceDiagram
+    participant A as App
+    participant B as Broker
+    participant H as Project's computer
+    participant C as Every computer
+    A->>B: project.delete (stepped up)
+    B->>B: deleted_projects, and project_drops for each computer
+    B->>H: project.delete (host frame)
+    Note over H: stop its runs, delete its rows,<br/>shared events, blobs and copies
+    H-->>B: emit project.removed on projects
+    B->>C: ProjectForget (folders, clone, standby copy)
+    B->>B: backup, project_homes, asides, audit project.deleted
+    B-->>A: Ok
+```
+
+The tombstone (`deleted_projects`) is kept for good, with what each computer still has to remove
+(`project_drops`: `records` for the project's computer, `files` for every computer). The project side
+(`project/projects/delete.go`) tells each run of the project that is not over to end, then deletes in one
+transaction every row `project/carry` moves (with `state_changes`, which cascades), the project's events on the
+`inbox` and `projects` streams, and then its blobs: files and their versions, checkpoints, covers and step
+pictures. Each computer, on `ProjectForget` (`worker/daemon/forget.go`), removes the folders its runs left
+(`work/<thread>` and `work/projects/<project>`, a worktree leaving its repository's list too; a run still there
+keeps its folder), the coordinator's clone (`project/repos/<project>`) and its copies (`copies/<project>` and the
+rows it set aside, `<project>.aside`). The broker deletes the sealed backup and its row, `project_homes`, the asides
+written down for the project and what it keeps of it in memory (its row, its Inbox items), and audits
+`project.deleted` with the project's name.
+
+A computer that is away does not hold the delete up. The broker answers Ok, says `project.removed` for it, and
+takes nothing of the project from it again (`homes.Deleted`). When it says hello, before its first mirror, the
+broker sends it the delete (`homes.drops`); its other files go with `ProjectForget` when it connects. A daemon
+from before deletes cannot take the host frame: its records keep the project until it is updated, and nothing of
+them is listed meanwhile. The standby pass drops the copy of a deleted project on any daemon with `copy.drop`. A
+coordinator turn that is running ends by itself; what it then sends finds no project. The repository, its
+`zeus/integration` and `thread/` branches, `.zeus/` and its pull requests are the git host's and stay.
+
 ## The coordinator machine
 
 Each project has one machine that runs its coordinator (`projects.coordinator_machine`, `Project.coordinator_machine`

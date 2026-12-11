@@ -193,6 +193,19 @@ latest message (`project.list {archived: true}` lists the archived ones), and th
 - `unread` (posts that are not yours after the read mark; `project.read {project, seq}` only moves it forward),
   `open_questions`, `active_threads`, and `pinned`, `muted`, `archived` (`project.flags`, each optional).
 
+**Archived and deleting a project.** Projects on the iPhone, the iPad sidebar and the Mac and web sidebars end with
+"Archived" and the count, shown only when there are archived projects; every app reads `project.list {archived:
+true}` with the list and again whenever the `projects` stream moves. Archived opens the list, newest first, with
+the rows of Projects (a sheet on the Apple apps, `/archived` on the web, `features/projects/archived/`). Swipe or
+hold a row (right-click on the Mac and web) for Unarchive and Delete Project (red). Delete opens a sheet (a dialog on
+the web) that says what goes and what stays, then Cancel and Delete; Delete sends `project.delete` and asks for the
+passkey (Face ID with the device key on Apple) only when the broker answers `passkey`, then sends again; a refusal
+shows its line over the buttons ("Update linux-01 to delete this project"). The core folds `project.removed`
+(`client-core/src/projects.rs`): the project's chat, threads and Inbox rows leave every view and a late event of
+it is not taken; `removed_projects` names the projects that went. An app that listed one drops its rows, closes any
+page of it to Projects and says "Storefront was deleted"; an old removal the stream replays changes nothing
+(`hosts.md`, Deleting a project).
+
 ## Web app
 
 - `apps/pwa/packages/protocol` (generated types), `apps/pwa/packages/tokens` (CSS variables from `design/tokens.json`),

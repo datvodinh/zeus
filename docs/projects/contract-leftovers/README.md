@@ -8,10 +8,12 @@
 > built (not released), as v1.69: Settings > Network in every app, and the broker refuses a blocked entry that is
 > not a host; its Apple UI test waits for a dispatch of `apple.yml`. P5 built (not released), as v1.70: onboarding
 > shows the broker's GitHub App and stores no token; the quiet lines speak of sign-ins; its Apple UI test waits for a
-> dispatch. P4 not started; spikes S1 and S2 before it.
+> dispatch. P4 built (not released), as v1.71: `project.delete` behind a passkey step-up and the Archived list in
+> every app; S1 held, S2 was disproved and its fallback built (`ProjectForget`); its Apple UI test waits for a
+> dispatch of `apple.yml`. Built (not released): every coding item but F.3 is done.
 > Scope: proto, broker, project side, daemon, client core, web and Apple apps; five contract changes, one pull request
 > each, each taking the next free contract number (P1 took v1.67); migrations: `00048` drops
-> `credentials.ask_each_time`, one adds `deleted_projects`.
+> `credentials.ask_each_time`, `00049` adds `deleted_projects` and `project_drops`.
 > Plan: [plan.md](plan.md). State: [coding](coding-checklist.md), [tests](test-checklist.md),
 > [deployment](deployment-checklist.md).
 
@@ -22,7 +24,7 @@
 | [coding-checklist.md](coding-checklist.md) | Build state and the stage gates |
 | [test-checklist.md](test-checklist.md) | Test state |
 | [deployment-checklist.md](deployment-checklist.md) | Deploy state |
-| [prototype/index.html](prototype/index.html) | The new screens, waiting for the owner's approval: Settings > Network, the credential page without "Ask each time", the Archived list, deleting a project |
+| [prototype/index.html](prototype/index.html) | The new screens, approved by the owner: Settings > Network, the credential page without "Ask each time", the Archived list, deleting a project |
 | [prototype/proto.css](prototype/proto.css) | The prototype's layout; colors come from the app's tokens only |
 
 ## Why
@@ -334,6 +336,34 @@ Not built in this project. They stay designed and stay a gap.
   With the App the row also keeps its check mark. `wakes.go`'s line lives in `noHostLeft`, and `hosts.md` changed
   with it. The Apple test checks the App's row only: the Apple stack has no switch for a broker without an App, so
   the no-App row is checked on the web and in `ConnectScreen.test.tsx`.
+
+- P4, 2026-12-11: The contract entry is v1.71, not v1.64. The migration is `00049_deleted_projects.sql` and holds
+  two tables: the tombstone `deleted_projects (id, name, deleted_at)`, and `project_drops (project_id, machine_id,
+  what)`, what each computer that was away still has to remove (`records` for the project's computer, `files` for
+  every computer). The broker does not relay the app's `project.delete` to the project's computer: it checks the
+  refusals itself (archived from the row that computer last sent, `restoring` from `homes`), writes the tombstone,
+  and sends that computer the host frame `project.delete` (`tunnel.KindProjectDelete`), at once or at its next hello
+  before its first mirror; a project the broker holds goes through its own project side, which refuses as the design
+  says. `update_computer` is read from the records schema the computer says hello with: migration `00049` came with
+  the daemon that knows deletes (`tunnel.DeleteSchema`). A computer that is away is never refused; if it is on an
+  old daemon when it is back, its records keep the project until it is updated, and nothing of it is listed (a row
+  in gaps.md). S2 was disproved, so every computer gets `ProjectForget {project}` (Event 38, a wire addition the
+  design did not have): the folders `work/<thread>` and `work/projects/<project>`, the coordinator's clone, the
+  standby copy and the set-aside rows go; the standby pass also drops a deleted project's copy with `copy.drop` on
+  any daemon, which replaces the design's direct `copy.drop` to the standby. S1 found that the project's events on
+  the shared `inbox` and `projects` streams were not in `carry`'s list: the delete removes them in its transaction.
+  The broker writes the one `project.deleted` audit row (with the name and the computer). A coordinator turn that
+  is running is not stopped (the wire has no way to cancel a turn): it ends by itself and what it sends finds no
+  project. On the Apple apps Archived opens as a sheet from Projects (iPhone), the iPad sidebar and the Mac sidebar,
+  not as a pushed page. The web shell now follows the `projects` stream, so `project.removed` reaches every page; the
+  web client names a removed project only after the stream's replay reached its head, and the Apple app only for a
+  project it listed, so an old removal never toasts. The core exposes `removed_projects` and leaves the removed
+  project's chat, threads, pull requests and Inbox rows out of every view. The tests are
+  `TestEveryRefusalComesBeforeAnythingIsWritten` and the property test `TestARefusedDeleteChangesNothing`
+  (`broker/internal/gateway/deletes`, integration), `TestDeletingAProjectAsksForStepUpFirst` (`gateway`, unit),
+  `TestDeleteRefusesWhatIsNotAnArchivedProjectAndDeletesNothing` and `TestDeleteLeavesOtherProjectsWhole`
+  (`project/projects`), not a `delete_test.go` in `broker/internal/server`; `archived.spec.ts` is under
+  `apps/pwa/e2e/tests/projects/`.
 
 ## Questions
 

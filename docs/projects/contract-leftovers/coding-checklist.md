@@ -76,24 +76,44 @@ Pull request: none; committed on `main` (the owner's rule), not pushed.
 - [x] P3.4 Docs: contract section 16, `apps.md`, gaps.md's network row narrowed. Tests: T.12. 2026-12-11: as v1.69;
       gaps.md's row is now the "Agents ask before" list only.
 
-## P4: deleting a project and the Archived list (v1.64)
+## P4: deleting a project and the Archived list (v1.71)
 
-Pull request: not opened.
+Pull request: none; committed on `main` (the owner's rule), not pushed.
 
-- [ ] P4.0 Spikes S1 and S2 run and recorded in the plan. Tests: none, because spikes.
-- [ ] P4.1 Proto: `ProjectDelete`, `Request.project_delete = 160`, `ProjectRemoved`'s comment; `mise run gen`.
-      Tests: T.15.
-- [ ] P4.2 Broker: migration `deleted_projects`; step-up check; tombstone; the relay to the project's computer;
+- [x] P4.0 Spikes S1 and S2 run and recorded in the plan. Tests: none, because spikes. 2026-12-11: S1 held, with the
+      project's events on the shared streams added to the delete (`TestEveryTableThatNamesAProjectIsCarried` keeps
+      it true); S2 disproved (a thread's folders stay), so the plan's fallback is built: `ProjectForget` to every
+      computer.
+- [x] P4.1 Proto: `ProjectDelete`, `Request.project_delete = 160`, `ProjectRemoved`'s comment; `mise run gen`.
+      Tests: T.15. 2026-12-11: also `ProjectForget` (Event 38, S2's fallback); `//apps/apple:gen` too;
+      `protocol.md` names `project.delete` and `ProjectForget`.
+- [x] P4.2 Broker: migration `deleted_projects`; step-up check; tombstone; the relay to the project's computer;
       `copy.drop` to the standby; the backup deleted; `project_homes` row; audit `project.deleted`; a returning
-      computer told to delete. Tests: T.15, T.17, T.18.
-- [ ] P4.3 Project side and daemon: stop runs, clear rows and blobs, emit `project.removed`; `copy.drop` drops the
-      sealed copy. Tests: T.16, T.17.
-- [ ] P4.4 Core: fold `project.removed`. Tests: T.19.
-- [ ] P4.5 Web: the Archived row and list in `features/projects/archived/`, Unarchive, the delete dialog with the
-      passkey step-up. Tests: T.20.
-- [ ] P4.6 Apple: the Archived row and list, Unarchive, the delete sheet with Face ID (the device key). Tests: T.21.
-- [ ] P4.7 Docs: contract sections 12 and 18, `protocol.md` row, `hosts.md` on what delete removes, `apps.md`,
-      gaps.md's "Removed rows" closed and "Rows in the apps" narrowed. Tests: T.22.
+      computer told to delete. Tests: T.15, T.17, T.18. 2026-12-11: `00049_deleted_projects.sql` (with
+      `project_drops`), `broker/internal/gateway/deletes`, `homes/deleted.go` (tombstones, what a computer still has
+      to drop, at its hello before the first mirror and when it connects), the step-up in `handle.go`,
+      `backup.Forget`, the standby pass's `dropDeleted`. The project's computer gets the host frame
+      `project.delete`, not a relay; `update_computer` reads the records schema (README, Changed in the build).
+- [x] P4.3 Project side and daemon: stop runs, clear rows and blobs, emit `project.removed`; `copy.drop` drops the
+      sealed copy. Tests: T.16, T.17. 2026-12-11: `project/projects/delete.go` (`Delete`, `Remove`), the side's
+      `project.delete`, `threads.Hub.StopRun`; the daemon's `host/forget.go` (records and copies) and `forget.go`
+      with `runner.Forget` and `coordinator.ForgetClone` for `ProjectForget`.
+- [x] P4.4 Core: fold `project.removed`. Tests: T.19. 2026-12-11: `client-core/src/projects.rs`
+      (`removed_projects`, `is_removed`), the Inbox view leaves a removed project's rows out; `wasm`
+      `removedProjects`, `ffi` `removedProjects`, CoreFFI regenerated.
+- [x] P4.5 Web: the Archived row and list in `features/projects/archived/`, Unarchive, the delete dialog with the
+      passkey step-up. Tests: T.20. 2026-12-11: `ArchivedScreen`, `ArchivedEntry`, `DeleteSheet` (with `stepped`),
+      `useDeletedProjects` (toast, open pages close); the Archived row in `MacSidebar.tsx`; the client's
+      `onRemoved`; the shell follows the `projects` stream.
+- [x] P4.6 Apple: the Archived row and list, Unarchive, the delete sheet with Face ID (the device key). Tests: T.21.
+      2026-12-11: `ArchivedScreen.swift` (with `ArchivedRow`), `DeleteProjectSheet.swift` (with
+      `ApproveDraft.stepped`), `ClientKit/Archived.swift`, `Nav.forget`, the rows in Projects, the iPad and Mac
+      sidebars; Archived is a sheet. Type-checked with `swiftc` for macOS (`p2-swift.sh`, 0 errors) and `swift format
+      lint --strict` passes. Not built with Xcode, not SwiftLinted: no Xcode on this machine.
+- [x] P4.7 Docs: contract sections 12 and 18, `protocol.md` row, `hosts.md` on what delete removes, `apps.md`,
+      gaps.md's "Removed rows" closed and "Rows in the apps" narrowed. Tests: T.22. 2026-12-11: as v1.71;
+      `hosts.md`, Deleting a project; `threads.md` and `workers.md` on the folders a deleted project leaves;
+      gaps.md's "Removed rows" became "Deleting on an old daemon" (what stays open).
 
 ## P5: words (v1.70)
 
@@ -110,8 +130,15 @@ Pull request: none; committed on `main` (the owner's rule), not pushed.
 
 ## Finish
 
-- [ ] F.1 Current-state pages updated: `docs/product/interaction-contract.md`, `docs/product/apps.md`,
+- [x] F.1 Current-state pages updated: `docs/product/interaction-contract.md`, `docs/product/apps.md`,
       `docs/product/agents/threads.md`, `docs/product/infrastructure/protocol.md`, `docs/product/infrastructure/hosts.md`.
-- [ ] F.2 What is left open is named, and in `gaps.md`: live thumbnails (remote-desktop), question notifications,
-      PDF and video thumbnails, read marks per person (team-workspaces).
+      2026-12-11: each phase's pages in its commit; P4's in v1.71, with `workers.md` too. `mise run docs`: 164 pages,
+      0 problems.
+- [x] F.2 What is left open is named, and in `gaps.md`: live thumbnails (remote-desktop), question notifications,
+      PDF and video thumbnails, read marks per person (team-workspaces). 2026-12-11: rows "Live thread cards"
+      (remote-desktop), "Question notifications", "Thumbnails for documents" and "Read mark per person"
+      (team-workspaces); new, "Deleting on an old daemon" (an away computer on an old daemon keeps the records until
+      updated, an old worker keeps the folders, a running coordinator turn ends by itself). Open and owned by no
+      one here: the Apple UI tests T.6, T.10, T.14, T.21 and T.24, each waiting for a dispatch of `apple.yml` by hand
+      (no Xcode on this machine).
 - [ ] F.3 Moved to `finished/`, row added.

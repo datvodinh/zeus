@@ -14,6 +14,10 @@ Each thread runs on its own: its own run, its own harness session, its own worki
 threads is three runs, possibly on three workers. A run can move to another worker between turns and lose nothing
 but its process ([placement.md](../infrastructure/placement.md#moves-and-checkpoints)).
 
+A thread's working copy and its copy of the project's files stay on the worker between runs, so its next run goes
+on where the last one stopped. They go when the project is deleted: each worker removes the folders of the
+project's threads ([hosts.md](../infrastructure/hosts.md#deleting-a-project)).
+
 Every run starts knowing where it stands: the thread and who asked, project memory, and the other threads; in the
 design also its agent's role and notes, the worker it is on as it actually is, and the other agents with their
 roles.

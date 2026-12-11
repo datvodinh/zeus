@@ -65,21 +65,50 @@ One test run per item. Authoritative for test state. Rows and commands are in [p
 
 ## P4
 
-- [ ] T.15 P4.1, P4.2, unit: every refusal of `project.delete` deletes nothing. `delete_test.go`,
-      `mise run //broker:test`, `mise run //project:test`. Result:
-- [ ] T.16 P4.3, integration and property: one project's rows and blobs go, no other's.
-      `TestDeleteLeavesOtherProjectsWhole`, `mise run //project:integration`. Result:
-- [ ] T.17 P4.2, P4.3, e2e:go: delete on a connected computer. `TestDeleteProject` in `e2e/go/projects`,
-      `cd e2e/go && go test -count=1 ./projects -run TestDeleteProject`. Result:
-- [ ] T.18 P4.2, e2e:go: delete while the computer is away. `TestDeleteProjectWhileAway`,
-      `cd e2e/go && go test -count=1 ./projects -run TestDeleteProjectWhileAway`. Result:
-- [ ] T.19 P4.4, unit: the core folds `project.removed`. `projects_test.rs`, `mise run //apps/shared:test`. Result:
-- [ ] T.20 P4.5, e2e:web: Archived, Unarchive, delete with the passkey. `archived.spec.ts`,
-      `pnpm --filter e2e-web e2e archived.spec.ts`. Result:
+- [x] T.15 P4.1, P4.2, unit: every refusal of `project.delete` deletes nothing. `delete_test.go`,
+      `mise run //broker:test`, `mise run //project:test`. Result: 2026-12-11, pass. `TestDeletingAProjectAsksForStepUpFirst`
+      (`broker/internal/gateway`, unit: `forbidden` `passkey` before the project side hears of it); with Postgres,
+      `TestEveryRefusalComesBeforeAnythingIsWritten` (`not_found`, `not_archived`, `restoring`, `update_computer`
+      "Update old to delete this project"), `TestARefusalOfTheBrokersOwnRecordsTakesTheTombstoneBack` and the
+      property test `TestARefusedDeleteChangesNothing` in `broker/internal/gateway/deletes` (it failed with the
+      tombstone written before the checks), and `TestDeleteRefusesWhatIsNotAnArchivedProjectAndDeletesNothing` in
+      `project/projects`.
+- [x] T.16 P4.3, integration and property: one project's rows and blobs go, no other's.
+      `TestDeleteLeavesOtherProjectsWhole`, `mise run //project:integration`. Result: 2026-12-11, pass, with
+      `TestDeleteRemovesEveryRowAndBlobOfTheProjectAndNoOther` (a row in every table that holds a project, shared
+      events, five kinds of blob), `TestProjectDeleteTakesOnlyAnArchivedProjectAndSaysItWasRemoved` (`project/side`)
+      and `TestEveryTableThatNamesAProjectIsCarried` (S1). The property test failed with the archived check taken
+      out. The daemon's side: `TestADeletedProjectsCopyAndAsideGoAndAnotherStays`,
+      `TestForgetRemovesADeletedProjectsThreadFoldersAndNoOther`, `TestForgetCloneRemovesOnlyThatProjectsClone`.
+- [x] T.17 P4.2, P4.3, e2e:go: delete on a connected computer. `TestDeleteProject` in `e2e/go/projects`,
+      `cd e2e/go && go test -count=1 ./projects -run TestDeleteProject`. Result: 2026-12-11, pass (12.0 s, inside
+      `mise env`): the step-up, not archived and unknown refusals delete nothing; then the run stops, the records on
+      the coordinator's computer, the worker's `work/<thread>` and `work/projects/<project>`, the standby copy and
+      the backup (list and `GET /v1/backups/{project}` 404) go, `project.removed` reaches the app, the tombstone and
+      one audit row stay, and the repository is free in `repository.list`. `./projects` and `./onhost` whole, and the
+      standby, takeover and restore tests in `./chat`, pass with it.
+- [x] T.18 P4.2, e2e:go: delete while the computer is away. `TestDeleteProjectWhileAway`,
+      `cd e2e/go && go test -count=1 ./projects -run TestDeleteProjectWhileAway`. Result: 2026-12-11, pass (10.8 s):
+      Ok at once with `project.removed`, the records stay while it is away, and go when it is back; the project is
+      never listed again.
+- [x] T.19 P4.4, unit: the core folds `project.removed`. `projects_test.rs`, `mise run //apps/shared:test`. Result:
+      2026-12-11, pass: `mise run //apps/shared:check` (185 tests), with `client-core/src/projects_test.rs` (3) and
+      the `ffi` and `wasm` surface tests.
+- [x] T.20 P4.5, e2e:web: Archived, Unarchive, delete with the passkey. `archived.spec.ts`,
+      `pnpm --filter e2e-web e2e archived.spec.ts`. Result: 2026-12-11, pass: `CI=1` e2e:web
+      `projects/archived.spec.ts` after building the wasm core and the client (a second window of the project closes
+      with the toast). The whole e2e:web suite: 115 passed, `screen.spec.ts`'s LiveKit case fails to start its broker
+      (no `livekit-server` here), not this phase. `ArchivedScreen.test.tsx` (6), `useDeleted.test.tsx` (2), the
+      sidebar's Archived row in `MacShell.test.tsx` and the client's `project.removed` test in
+      `mise run //apps/pwa:check` (1885 app, 115 client, 237 ui tests).
 - [ ] T.21 P4.6, e2e:apple: the same with Face ID. `gh workflow run apple.yml -f only=AppUITests/ArchivedProjectsTests`.
-      Result:
-- [ ] T.22 P4, lanes: `mise run //broker:check`, `mise run //project:check`, `mise run //worker/daemon:check`,
-      `mise run //apps/shared:check`, `mise run //apps/pwa:check`. Result:
+      Result: parked, no Xcode on this machine. `ArchivedProjectsTests` is written (`e2e/apple/Tests/Projects`); the
+      App type-checks with `swiftc` for macOS and `swift format lint --strict` passes. Waits for a dispatch of
+      `apple.yml` by hand.
+- [x] T.22 P4, lanes: `mise run //broker:check`, `mise run //project:check`, `mise run //worker/daemon:check`,
+      `mise run //apps/shared:check`, `mise run //apps/pwa:check`. Result: 2026-12-11, pass (each exit 0), with
+      `//shared:check`, `mise run integration` (every Go module, exit 0), `gen:verify`, `//apps/apple:gen:verify`,
+      `//proto:breaking`, `lint`, `docs` (164 pages, 0 problems) and `structure`.
 
 ## P5
 

@@ -82,7 +82,7 @@ messages for this computer open with; on Windows both are `.dpapi` files only th
 ([identity.md](identity.md#machine-identity))), the machine cert and the broker CA, the machine id and daemon URL, the pinned
 release key, `homes/<harness>` (each harness's own config and the sign-ins made on this computer; `homes/codex-key`
 for Codex on `OPENAI_API_KEY`; Claude Code has none and uses the computer's own config folder),
-`work/<thread id>` (thread folders and worktrees), `records/` and `project/` on a computer that hosts a project
+`work/<thread id>` (thread folders and worktrees, kept between runs; `work/projects/<project>/<thread id>` is a run's copy of the project's files; a deleted project's go with `ProjectForget`, [hosts.md](hosts.md#deleting-a-project)), `records/` and `project/` on a computer that hosts a project
 ([Records](#records)), and markers such as `codex-login-offered`.
 
 ### Connection
