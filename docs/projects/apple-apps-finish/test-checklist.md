@@ -43,14 +43,22 @@ runs `MacUITests` on the self-hosted Mac.
 ## P3: the Mac's gaps
 
 - [ ] T.12 P3, mac_pictures: `Msettings`, `Msettings-general`, `Mfound` reviewed against the prototype.
-      `gh workflow run apple.yml --ref main -f mac_pictures=true`. Result:
+      `gh workflow run apple.yml --ref main -f mac_pictures=true`. Result: parked 2026-12-12: the boards are written
+      (`mac_pictures_settings.py`, and `Mfound` in the search board); this session may not dispatch and the Mac
+      app is not built here (no Xcode). Dispatch `apple.yml -f mac_pictures=true`, or `e2e/apple/mac-pictures.sh`.
 - [ ] T.13 P3, Xcode Cloud: Open in New Window and the Escape order. `MacKeyboardTests.testLiveScreenMenuAndEscape`,
-      or M.3 if S3 is disproved. Result:
+      or M.3 if S3 is disproved. Result: parked 2026-12-12: written in `e2e/apple/Tests/Desk`; waits for S3 and the
+      Xcode Cloud workflow, else M.3 by hand. `EscapeTests` pass (`mise run //apps/apple:test`).
 - [ ] T.14 P3, e2e/apple iPad: search opens the message. `DeskTests.testSearchOpensTheMessage`, the T.7 command.
-      Result:
+      Result: parked 2026-12-12: written; no Xcode on this machine; dispatch
+      `apple.yml -f only=AppUITests/DeskTests -f pad=true`. `FoundMessageTests` pass.
 - [ ] T.15 P3, e2e/apple iPad: Escape closes the frame, then the pane, then nothing. `DeskTests.testEscapeOrder`, the
-      T.7 command. Result:
-- [ ] T.16 P3: `-f build_only=true` and `-f lint=true`. Result:
+      T.7 command. Result: parked 2026-12-12: written; it also depends on S2 (`typeKey` on the iPad simulator);
+      dispatch the T.14 command. `EscapeTests` pass.
+- [ ] T.16 P3: `-f build_only=true` and `-f lint=true`. Result: parked 2026-12-12: needs Xcode; dispatch
+      `apple.yml -f build_only=true` and `apple.yml -f lint=true`. Here: the scratch type-check for macOS and Mac
+      Catalyst finds no error in P3's code; `swift format lint --strict`, `mise run //apps/apple:test` (76 tests, P4's
+      among them), `docs`, `structure` and `lint` pass on P3's files.
 
 ## P4: keyboard and drag
 

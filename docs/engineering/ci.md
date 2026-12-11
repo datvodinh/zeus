@@ -69,7 +69,8 @@ moves the pointer, sends keys or records the screen.
   runs `e2e/apple/mac_pictures.py`: every step is an [agent-desktop](https://github.com/vercel-labs/agent-desktop)
   accessibility action on a ref (`find`, `click`, `set-value`), and each picture is `agent-desktop screenshot` of the
   app's own window. The script refuses `--headed`, `--activate`, `press` and anything else that would take focus or
-  input, opens no menus, and quits the app when it is done.
+  input, opens no menus, and quits the app when it is done. For the Settings window it starts the app with
+  `E2E_SETTINGS=1`, which a Debug build reads to open that window at launch.
 - agent-desktop needs Accessibility and Screen Recording for the process that starts it. The run reads both with
   `agent-desktop permissions` (which never prompts) before it builds, and stops without opening anything when one is
   missing. Never ask for them from a run (`permissions --request` and `--guide` put a dialog on the owner's screen).

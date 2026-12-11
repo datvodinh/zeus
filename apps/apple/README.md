@@ -128,15 +128,14 @@ item moves, new items append at the bottom without shifting anything, and red ma
   ("Run the checkout tests"); a message on its way reads "To Fix currency" with the dots drifting; after 30 s without
   output the dots breathe beside "\<machine\> · 40s". A feed that stops on an open question ends on the one bubble
   that takes the accent, "Waiting for you". Agent text streams with a breathing dot.
-- Consecutive tool calls fold into a `ToolGroup` ("Ran 1 command, edited 1 file"), open while a call runs and closing
-  600 ms after the last one ends. Each `ToolRow` has a glyph, a verb from the call's category, the object and the
-  result; a running command shows its last lines in a fixed `OutputPeek`. While the thread waits on you, a call in
-  flight is held: a quiet dot and "Waiting", with no elapsed time and no peek.
+- A thread's tool calls are its step rows (`StepRows` in `Features/Thread/ThreadSteps.swift`, `StepRow`): the time
+  in mono, the call's glyph and what it did, the running one in text color with the pulse dot; a tap opens what the
+  call showed. While the thread waits on you, a call in flight is held, not running.
 - The plan lives in the thread's header: the capsule's count and the plan panel (`PlanPanel` in
   `Features/Thread/PlanPanel.swift`); the status line under it is the current step. `PlanCard` stays only for the daily
   brief.
   Approvals in a thread are the same white block as in chat (`NeedsYouBlock` around `NeedsYouCard`), a failed turn a
-  `FailureBlock` with the red ×, Open Log and Run Again (`ThreadAct retry`), a finished turn "Done in 6m 12s" (Resolve is in the thread's More menu). While a turn runs, an empty composer offers Stop
+  `FailureBlock` with the red ×, Open Log and Run Again (`ThreadAct retry`); Resolve is in the thread's More menu. While a turn runs, an empty composer offers Stop
   (`ThreadAct stop`).
 - Nothing spins: progress is the three dots (`Dots`, also in busy buttons, tool rows, the sidebar and the avatar's
   working mark), and shimmer is drawn by hand (`.shimmer()`), not `ProgressView`; both hold still under Reduce

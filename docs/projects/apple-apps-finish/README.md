@@ -1,8 +1,11 @@
 # Finish the Apple apps
 
-> Status, 2026-12-11: In execution. Built: P1 (the `AppRules` target, `swift test`), P2 (the iPad draws the Mac's
-> desk) and P5 (live workers, Connections, Hardware). Their runs on the Mac runner (`-f unit=true`, the iPad's
-> `DeskTests`, `-f build_only=true`, `-f lint=true` and the UI tests) wait for a dispatch. P3, P4, P6 and P7 not started.
+> Status, 2026-12-12: In execution. Built: P1 (the `AppRules` target, `swift test`), P2 (the iPad draws the Mac's
+> desk), P3 (Open in New Window, Escape's order, search opening a message at it, General and Advanced on the Mac), P4
+> (Command F, number keys, Up to edit, files in and out) and P5 (live workers, Connections, Hardware). Their runs on
+> the Mac runner (`-f unit=true`, the iPad's `DeskTests` and `KeyboardTests`, `-f build_only=true`, `-f lint=true`,
+> `-f mac_pictures=true` and the UI tests) and on Xcode Cloud (`MacKeyboardTests`, `MacDragTests`) wait for a
+> dispatch. P6 and P7 not started.
 > Scope: `apps/apple`, `e2e/apple`, `.github/workflows/apple.yml`; no contract change; no migration.
 > Plan: [plan.md](plan.md). State: [coding](coding-checklist.md), [tests](test-checklist.md),
 > [deployment](deployment-checklist.md).
@@ -194,6 +197,30 @@ Copies the Mac board (mac-spec, The live screen). No prototype.
 
 - The Mac's Settings window gets the iPhone's last group: General and Advanced, each pushed inside the window as on
   the iPhone. The Mac Settings board has no such rows, so it is drawn in the prototype ("Mac Settings").
+
+Changed in the build (P3, 2026-12-12):
+
+- The rules are in `AppRules`, tested with `swift test`: `EscapeStep` (the palette, then the live frame, then the
+  pane, then nothing; a frame counts only while its thread is the page on top of a shown pane) and `FoundMessage` (a
+  chat waits until it is the message's own and loaded, then shows the message, or drops it when it is gone).
+- Escape also closes the palette first, through the same rule. On the iPad it is a hidden key command
+  (`keyboardShortcut(.escape)`), off while it would close nothing so the key still reaches the focus; whether UIKit
+  gives it to a focused text field first (P4's Escape drops an Edit in the composer) is unchecked without Xcode.
+- `nav.frame` is cleared when the pane closes and when a thread page leaves with its frame open. `nav.reveal` sets
+  `nav.found` (project and message); opening another project's chat drops it. Only the desk's palette lists messages:
+  the iPhone's search has none, as before.
+- The fill is behind the whole row, held 0.4 s while the scroll lands, then fading over 1.5 s (`FoundMark`); P4's
+  `FoundFill` draws the same fill for Command F's current match, held.
+- Open in New Window shows while the thread's screen is live (`screen.live`), with Pause in the menu's top section,
+  which now also shows for it alone.
+- The picture run may not open menus or press Command comma, so a DEBUG launch setting, `E2E_SETTINGS=1`, opens the
+  Settings window at launch; `mac_pictures_settings.py` takes `Msettings` and `Msettings-general`, and the search
+  board presses a message hit and takes `Mfound`.
+- The cleanup P2 left: `Nav.compact` is gone with every branch for its false value. Removed: the chat's and the
+  thread's wide inspectors (`WideInspector`) and the thread's wide toolbar; the list beside a detail in Agents,
+  Schedules, Credentials and Machines; the wide Inbox item and approval layouts; ThreadsScreen's filter; the wide
+  thread skeleton; `AddAgentSheet`, which only the wide Agents page opened; and the feed's rows only the wide layout
+  drew (`ToolGroup`, `ToolRow`, `OutputPeek`, `DoneLine`). What shows is unchanged.
 
 ### The Mac's pictures (H6)
 

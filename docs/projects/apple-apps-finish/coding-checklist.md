@@ -67,11 +67,20 @@ Pull request: none; committed on `main` (the owner's rule).
 
 ## P3: the Mac's gaps
 
-- [ ] P3.1 Open in New Window in `ThreadMore` while the screen is live (Mac). Tests: T.13.
-- [ ] P3.2 The live frame's state moves into `Nav`; Escape closes the frame before the pane. Tests: T.13, T.15.
-- [ ] P3.3 A message hit opens its chat at the message (`nav.reveal`), with the found-message fill. Tests: T.12, T.14.
-- [ ] P3.4 General and Advanced in the Mac's Settings window. Tests: T.12.
-- [ ] P3.5 Docs: apps.md (The Mac window), gaps.md (The Mac app). Tests: T.16.
+- [x] P3.1 Open in New Window in `ThreadMore` while the screen is live (Mac). Tests: T.13. 2026-12-12: first in the
+      menu's top section while `screen.live`, opening `MacScenes.screen`; `MacKeyboardTests` written (Xcode Cloud).
+- [x] P3.2 The live frame's state moves into `Nav`; Escape closes the frame before the pane. Tests: T.13, T.15.
+      2026-12-12: `nav.frame`; `EscapeStep` in `AppRules` (palette, frame, pane, nothing; `EscapeTests`); the Mac's
+      exit command and the iPad's hidden key command both call `nav.escape`.
+- [x] P3.3 A message hit opens its chat at the message (`nav.reveal`), with the found-message fill. Tests: T.12, T.14.
+      2026-12-12: `FoundMessage` in `AppRules` (`FoundMessageTests`); `RevealScroll` and `FoundMark` in
+      `Features/Chat/Found.swift`; the fill held 0.4 s, then fading over 1.5 s.
+- [x] P3.4 General and Advanced in the Mac's Settings window. Tests: T.12. 2026-12-12: the iPhone's group, pushed
+      inside the window; `E2E_SETTINGS=1` (DEBUG) opens the window for the pictures.
+- [x] P3.5 Docs: apps.md (The Mac window), gaps.md (The Mac app). Tests: T.16. 2026-12-12: and ci.md (the pictures'
+      Settings flag) and `apps/apple/README.md`. Also the cleanup P2 owed: `Nav.compact` and every branch for its
+      false value removed (README, Changed in the build (P3)). Type-checked for macOS and Mac Catalyst, 0 errors of
+      P3's; `swift format lint --strict` passes.
 
 ## P4: keyboard and drag
 
