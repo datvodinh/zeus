@@ -1,7 +1,7 @@
 // A thread: its bar and status line, the screen strip, checklist, conversation with collapsed tool calls, and Details.
 import type { ThreadView } from "@app/client";
 import { ChecklistPin, Composer, LiveScreen } from "@app/ui";
-import { type ReactNode, useRef, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import { ScrollDown } from "../../components/chrome/ScrollDown.tsx";
 import { ModelCapsule } from "../../components/form/ModelCapsule.tsx";
 import { QuoteChip } from "../../components/git/index.ts";
@@ -16,6 +16,7 @@ import { useScreen } from "../../hooks/useScreen.ts";
 import { useStickToBottom } from "../../hooks/useStickToBottom.ts";
 import { useWide } from "../../hooks/useWide.ts";
 import { pickHarnesses } from "../../lib/names.ts";
+import { closePip, floatPip, floatsOnLeave } from "../../lib/pip.ts";
 import { holdQuote, useQuote } from "../../lib/quotes.ts";
 import { navigate } from "../../lib/router.ts";
 import { toast } from "../../lib/toast.ts";
@@ -52,6 +53,16 @@ export function ThreadScreen({ id, pane }: { id: string; pane?: ReactNode }) {
   const [details, setDetails] = useState(false);
   const [big, setBig] = useState(false);
   const [spawning, setSpawning] = useState(false);
+  const leaving = useRef(false);
+  useEffect(() => {
+    leaving.current = floatsOnLeave(big, !!tv.screen, t?.state);
+  });
+  useEffect(() => {
+    closePip(id);
+    return () => {
+      if (leaving.current) floatPip(id);
+    };
+  }, [id]);
   const feed = useStickToBottom(tv.items.length + (tv.items.at(-1)?.tsMs ?? 0));
   const scroll = useScrollDown(feed);
   const col = useRef<HTMLDivElement>(null);
