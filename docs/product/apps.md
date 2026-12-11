@@ -616,7 +616,9 @@ repository secrets). A build for one Mac from a checkout is `apps/apple/mac-inst
   chat's toolbar): the computer with Online or Offline under it, then Move To. While the coordinator's computer is
   off the chat's status line reads "linux-01 is offline" and your last message shows "Sends when linux-01 is back".
   While the project is restored from its backup (`coordinator_state` `restoring`, `restoring_on`) both read
-  "Restoring on mac-studio" and the message shows "Sends after the restore".
+  "Restoring on mac-studio" and the message shows "Sends after the restore". While it is carried to the computer
+  chosen for it (`coordinator_state` `moving`) both read "Moving to mac-studio", the chat with its counts beside it,
+  and Move To is off.
   Add a Machine and the computer's page have a "Runs Threads" switch; off dims Agents and approves
   the computer in the `coordinator` role. Such a computer's tile shows the busts of the projects it hosts (at most
   four, then three and "+N"; the web shows the count) and "3 projects" under its name.

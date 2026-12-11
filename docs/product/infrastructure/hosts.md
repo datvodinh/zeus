@@ -116,6 +116,14 @@ first let go (`move.out.end`), and writes the new computer in `project_homes`. T
 answer to `move.out.end` is lost, the second computer keeps what it has and the next pass finds out which of the two
 holds the project: the first is asked first, and the second's copy is dropped only when the first still has it.
 
+While either kind of move runs, the broker lays `moving` over the project's row, as it lays `away` and `restoring`
+(`homes.MoveBegun`, `MoveEnded`): from the moment a computer takes the project (`move.begin`, or `move.out.begin`
+between computers) until it lands or the move is called off. It sends the row on `projects` at both ends and lists it
+so; a row the computer sends meanwhile says `moving` too, and is stored as the computer sent it. A move called off
+tells the row as it was; one that landed is told by the computer it went to, which sends its row at `move.done`.
+`coordinator_machine` already names that computer, so the apps read "Moving to mac-studio". The mark lives only in
+the broker's memory: a broker restart ends the move with it, and nothing says `moving` after the start.
+
 A computer's heartbeat lists its running runs. The broker gives each place only its own part of that list
 (`Routed.heartbeat`), because a place cancels a run it does not know and takes one it does not hear of for lost. When
 a computer stays away too long the broker tells every such computer (`machine.lost`), and each moves its own runs.

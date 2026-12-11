@@ -50,13 +50,18 @@ Pull request:
 
 Pull request:
 
-- [ ] P4.1 Broker: `moving` laid over the row from move begin to done or abort, sent on `projects`. Tests: T4.1,
-      T4.2.
-- [ ] P4.2 Web, iPhone, Mac: "Moving to mac-studio" in the chat and on the Coordinator page (after G.2). Tests: T4.3,
-      T4.4.
-- [ ] P4.3 `proto/`: `CoordHello` deleted, `reserved 80; reserved "coord_hello";` in `Request`; `mise run gen`.
-      Tests: T4.5.
-- [ ] P4.4 Docs: interaction contract section 20 (state), `hosts.md`, `protocol.md`, `gaps.md`.
+- [x] P4.1 Broker: `moving` laid over the row from move begin to done or abort, sent on `projects`. Tests: T4.1,
+      T4.2. 2026-12-11: `homes.MoveBegun`, `MoveEnded`, `Lay` (memory only), laid over the list and over what the
+      computer sends meanwhile; from `move.begin` for a carry from the broker, from `move.out.begin`'s answer between
+      computers (README, Changed in the build).
+- [x] P4.2 Web, iPhone, Mac: "Moving to mac-studio" in the chat and on the Coordinator page (after G.2). Tests: T4.3,
+      T4.4. 2026-12-11: the chat's status line keeps its counts beside it; Move To is off; the page shows the line
+      under the computer it goes to (README, Changed in the build). Apple code checked with swift format and a
+      swiftc type-check; its UI test is written and not run (T4.4).
+- [x] P4.3 `proto/`: `CoordHello` deleted, `reserved 80; reserved "coord_hello";` in `Request`; `mise run gen`.
+      Tests: T4.5. 2026-12-11: Go, Rust, TypeScript and Swift regenerated; no generated code names `CoordHello`.
+- [x] P4.4 Docs: interaction contract section 20 (state), `hosts.md`, `protocol.md`, `gaps.md`. 2026-12-11: contract
+      v1.73; also `apps.md`.
 
 ## P5: the late records
 

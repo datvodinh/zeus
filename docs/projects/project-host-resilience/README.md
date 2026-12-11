@@ -94,6 +94,17 @@ computer it goes to, so the apps read "Moving to mac-studio" in the chat's statu
 state line, as they read "Restoring on mac-studio" ([prototype](prototype/coordinator-state.html), G.2). A move that takes under a second may never
 be seen; that is fine.
 
+Changed in the build (2026-12-11):
+
+- Between computers the mark is laid once `move.out.begin` is answered, not before it: a pass that finds work in
+  flight there is refused at once, and laying the mark for it would make the row flicker every pass.
+- The Coordinator page shows "Moving to mac-studio" under the computer it goes to (`coordinator_machine`), not under
+  the one it leaves as the prototype drew it: the row does not name the computer it leaves, and no field was added.
+- The tests hold the receiving computer's records with a Postgres lock on a table the move writes (in `e2e/go` and
+  through a new web stack route, `hold`), so a move lasts as long as the test needs, and one held past the 15 s
+  answer wait is called off.
+- The contract change is v1.73, with `coord_hello`'s removal.
+
 ### Schema versions for the standby and the backup (H4)
 
 1. **Copy again when the schema changes.** The standby pass compares the copy's schema with the schema of the

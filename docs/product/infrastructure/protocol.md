@@ -82,7 +82,6 @@ From a daemon:
 | `usage.report`, `login.report`, `models.report` | A run's usage; a device sign-in on this computer, or its end; the CLI's model list |
 | `screen.frame`, `desktop.report`, `editor.report`, `diff.report`, `capability.result` | A JPEG frame (not stored); where a desktop stands; whether an editor is up; a thread's work against its base; a capability node's answer, capped and redacted |
 | `wake.done`, `coord.tool`, `coord.events` | A coordinator turn on this computer: its end, its tool calls, its live output for the chat |
-| `coord.hello` | Unused: nothing sends it ([gaps.md](../../engineering/gaps.md#the-coordinator-on-your-machine-2026-11-30)) |
 | `relay.call`, `relay.reply` | An app's request passed to the computer that holds its project (the broker sends it; an app that does is refused); that computer's answer |
 | `host.frame` | Everything else between the broker and a computer that holds projects' records, in either direction ([hosts](hosts.md#a-project-on-its-computer)) |
 

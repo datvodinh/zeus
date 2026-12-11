@@ -36,12 +36,23 @@ One test run per item. Authoritative for test state. The behaviors and commands 
 
 ## P4
 
-- [ ] T4.1 e2e:go: a moving project says so. `TestAMovingProjectSaysSo`. Result:
-- [ ] T4.2 unit: moving is laid over the row. `TestMovingIsLaidOverTheRow`. Result:
-- [ ] T4.3 e2e:web: "Moving to" on the web. `coordinator.spec.ts`. Result:
-- [ ] T4.4 e2e:apple: "Moving to" on iPhone and Mac. `CoordinatorStateTests`. Result:
-- [ ] T4.5 `mise run gen` with no diff; `buf breaking`. Result:
-- [ ] T4.6 `mise run check`. Result:
+- [x] T4.1 e2e:go: a moving project says so. `TestAMovingProjectSaysSo`. Result: 2026-12-11, pass (51 s): the row
+      says `moving` to mac-studio on `projects` and in the list while mac-studio's records are held, `ready` from
+      linux-01 again when the move is called off at the 15 s wait, then lands and says `ready` from mac-studio.
+      `go test ./onhost -run TestAMovingProjectSaysSo` in `mise env`.
+- [x] T4.2 unit: moving is laid over the row. `TestMovingIsLaidOverTheRow`. Result: 2026-12-11, pass
+      (`mise run //broker:test`); with it `TestAMoveIsToldOnTheProjectsStream` (integration, `-tags integration`).
+- [x] T4.3 e2e:web: "Moving to" on the web. `coordinator.spec.ts`. Result: 2026-12-11, pass: the Coordinator page and
+      the chat read "Moving to mac-studio", Move To is off, and the line gives way once it lands; the spec's 6 tests
+      pass (`CI=1`, after building the wasm core and the client).
+- [ ] T4.4 e2e:apple: "Moving to" on iPhone and Mac. `CoordinatorStateTests`. Result: parked, 2026-12-11: written,
+      not run, no Xcode on this machine; runs with `apple.yml` dispatched by hand. The app code passes swift format
+      lint --strict and a swiftc type-check.
+- [x] T4.5 `mise run gen` with no diff; `buf breaking`. Result: 2026-12-11: `mise run gen:verify` and
+      `//apps/apple:gen:verify` pass; `mise run //proto:breaking` names only the expected removal (`CoordHello`
+      deleted, field 80 `coord_hello` deleted, now reserved).
+- [ ] T4.6 `mise run check`. Result: 2026-12-11: structure, docs, every lane check and actionlint pass; `lint`
+      fails only on two findings in `e2e/go/chat/schemas_test.go`, the P1 work in progress, not P4's.
 
 ## P5
 
