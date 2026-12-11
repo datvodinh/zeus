@@ -365,7 +365,7 @@ On `WakeDone`:
   a context pack, and the wake is requeued. The first wake after the reset goes back to the primary; there is no
   setting for either.
 - When the list runs out, the wake fails and the chat says "The coordinator can't answer right now: every host is at
-  its limit" (or "no host has a login for its model").
+  its limit" (or "no worker is signed in for its model").
 
 Sign-ins per wake: the host runs on what the coordinator's computer is signed in with, like a worker; the broker
 sends no sign-in and no key (`hostLogin` in `worker/daemon/coordinator/service.go`). Claude Code, Codex and Grok Build run
@@ -375,8 +375,8 @@ set GEMINI_API_KEY in the daemon's environment"). OpenCode on an OpenAI model ru
 the host's own folder, or starts that device sign-in (the Inbox row "… for the coordinator") and takes
 `OPENAI_API_KEY` meanwhile; on another provider it runs on that provider's key from the daemon's environment, written
 to a `{file:}` in the host's own home and removed at turn end; its free `opencode/` models need nothing. A host with
-nothing to run on ends the wake `no_login` and is passed over; the chat says "Coordinator on \<agent\>: no login for
-\<model\>".
+nothing to run on ends the wake `no_login` and is passed over; the chat says "Coordinator on \<agent\>: no worker is
+signed in for \<model\>".
 
 Settings shows a host the broker thinks cannot run anywhere: `SettingsGet` sets `no_login` on it when no approved
 computer that can host says `yes` or `unknown` for its harness (a computer whose daemon sends no row counts as

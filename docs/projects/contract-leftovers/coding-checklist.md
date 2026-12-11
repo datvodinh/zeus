@@ -95,14 +95,18 @@ Pull request: not opened.
 - [ ] P4.7 Docs: contract sections 12 and 18, `protocol.md` row, `hosts.md` on what delete removes, `apps.md`,
       gaps.md's "Removed rows" closed and "Rows in the apps" narrowed. Tests: T.22.
 
-## P5: words (v1.65)
+## P5: words (v1.70)
 
-Pull request: not opened.
+Pull request: none; committed on `main` (the owner's rule), not pushed.
 
-- [ ] P5.1 Web and Apple onboarding: the GitHub App's state from `repository.list`; no token sheet, no connect link.
-      Tests: T.23, T.24.
-- [ ] P5.2 `screens.rs` and `wakes.go`: "no worker is signed in for". Tests: T.25.
-- [ ] P5.3 Docs: contract sections 6 and 10, `apps.md`, gaps.md's onboarding and quiet line rows closed. Tests: T.26.
+- [x] P5.1 Web and Apple onboarding: the GitHub App's state from `repository.list`; no token sheet, no connect link.
+      Tests: T.23, T.24. 2026-12-11: web `ConnectScreen.tsx` (`GitHubConnect.tsx` deleted), Apple `GitHubRow.swift`
+      (`TokenSheet` gone from `OnboardingScreens.swift`); without an App both show New Project's words and the
+      command `mise run configure --github-app`, as guided-onboarding built them. `ShotsTests` stops pasting a token.
+- [x] P5.2 `screens.rs` and `wakes.go`: "no worker is signed in for". Tests: T.25. 2026-12-11: `wakes.go`'s line moved
+      into `noHostLeft` so a unit test pins it.
+- [x] P5.3 Docs: contract sections 6 and 10, `apps.md`, gaps.md's onboarding and quiet line rows closed. Tests: T.26.
+      2026-12-11: as v1.70; `hosts.md` too.
 
 ## Finish
 

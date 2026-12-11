@@ -83,9 +83,19 @@ One test run per item. Authoritative for test state. Rows and commands are in [p
 
 ## P5
 
-- [ ] T.23 P5.1, e2e:web: onboarding shows the App and stores no token. `onboarding.spec.ts`,
-      `pnpm --filter e2e-web e2e onboarding.spec.ts`. Result:
+- [x] T.23 P5.1, e2e:web: onboarding shows the App and stores no token. `onboarding.spec.ts`,
+      `pnpm --filter e2e-web e2e onboarding.spec.ts`. Result: 2026-12-11, pass: `CI=1` e2e:web `onboarding/` (12
+      passed) after building the wasm core and the client: with the App, "Connected · N repositories" and no
+      `github_token` after Continue; without one, "This broker has no GitHub App." and the command.
+      `ConnectScreen.test.tsx` (6) in `mise run //apps/pwa:check`.
 - [ ] T.24 P5.1, e2e:apple: onboarding. `gh workflow run apple.yml -f only=AppUITests/OnboardingTests`. Result:
-- [ ] T.25 P5.2, unit and e2e:web: sign-in wording. `screens_test.rs`, `wakes_test.go`, `agents.spec.ts`,
-      `mise run //apps/shared:test`, `pnpm --filter e2e-web e2e agents.spec.ts`. Result:
-- [ ] T.26 P5, lanes: `mise run check`. Result:
+      parked, no Xcode on this machine. `OnboardingTests` checks the App's row and that no `github_token` is stored;
+      the App type-checks with `swiftc` for macOS and `swift format lint --strict` passes. Waits for a dispatch of
+      `apple.yml` by hand.
+- [x] T.25 P5.2, unit and e2e:web: sign-in wording. `screens_test.rs`, `wakes_test.go`, `agents.spec.ts`,
+      `mise run //apps/shared:test`, `pnpm --filter e2e-web e2e agents.spec.ts`. Result: 2026-12-11, pass:
+      `mise run //apps/shared:check`, `TestNoHostLeftSpeaksOfSignIns` in `mise run //project:check`, and `CI=1`
+      e2e:web `agents.spec.ts onboarding/ settings/` (20 passed) after rebuilding the wasm core.
+- [x] T.26 P5, lanes: `mise run check`. Result: 2026-12-11, pass (exit 0) with P3 and P5 in the tree: shared,
+      project, broker, worker/daemon (with `release:check`), worker/sandbox, apps/shared, apps/pwa, apps/landing, tools,
+      lint, docs, structure. Nothing generated changed (no core export), so `gen:verify` was not needed.

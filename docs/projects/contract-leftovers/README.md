@@ -6,7 +6,9 @@
 > released), as v1.68: the core's steps view, the web's steps list under the live screen and the Apple apps' step
 > rows, each showing a computer step's picture with Live; its Apple UI test waits for a dispatch of `apple.yml`. P3
 > built (not released), as v1.69: Settings > Network in every app, and the broker refuses a blocked entry that is
-> not a host; its Apple UI test waits for a dispatch of `apple.yml`. P4 and P5 not started; spikes S1 and S2 before P4.
+> not a host; its Apple UI test waits for a dispatch of `apple.yml`. P5 built (not released), as v1.70: onboarding
+> shows the broker's GitHub App and stores no token; the quiet lines speak of sign-ins; its Apple UI test waits for a
+> dispatch. P4 not started; spikes S1 and S2 before it.
 > Scope: proto, broker, project side, daemon, client core, web and Apple apps; five contract changes, one pull request
 > each, each taking the next free contract number (P1 took v1.67); migrations: `00048` drops
 > `credentials.ask_each_time`, one adds `deleted_projects`.
@@ -325,6 +327,13 @@ Not built in this project. They stay designed and stay a gap.
   so the list shows what blocks. On the iPhone and iPad the Network row is a group of its own in the Account sheet:
   that sheet has no Agents Ask Before row to sit under (only the Mac's Settings window has one). The Apple page
   needed `AppModel.saveSettings` to hand a refusal back instead of only showing it as a toast.
+
+- P5, 2026-12-11: The contract entry is v1.70, not v1.65. Without an App, onboarding's GitHub row uses the words and
+  command guided-onboarding built for New Project ("This broker has no GitHub App.", "Whoever runs the broker adds
+  the App on its server:" and `mise run configure --github-app` with Copy), not "adds it with `mise run configure`".
+  With the App the row also keeps its check mark. `wakes.go`'s line lives in `noHostLeft`, and `hosts.md` changed
+  with it. The Apple test checks the App's row only: the Apple stack has no switch for a broker without an App, so
+  the no-App row is checked on the web and in `ConnectScreen.test.tsx`.
 
 ## Questions
 

@@ -315,8 +315,11 @@ latest message (`project.list {archived: true}` lists the archived ones), and th
 - **Onboarding's connect step** (`features/onboarding/ConnectScreen.tsx`) is "Agents sign in on your workers": "After
   you add a worker, sign each agent in on that computer: run its own sign-in there, for example `claude` or `codex
   login`. You can also set the agent's key in the environment the worker's daemon runs in." and "The worker's page
-  then shows the agent under Signed in. A sign-in stays on its worker.", then the GitHub row (Connect stores a
-  `github_token`) and one Continue.
+  then shows the agent under Signed in. A sign-in stays on its worker.", then the GitHub row and one Continue.
+  The row reads `repository.list` and stores nothing: with the broker's App, "GitHub App" and "Connected · 12
+  repositories"; without it, "This broker has no GitHub App." and the command whoever runs the broker runs
+  (`mise run configure --github-app`, with Copy), as New Project says it. There is no Connect, no token and no GitHub
+  sign-in here.
 - **Credentials** (Machines > Credentials, `features/credentials/`, `components/credentials/`): Add a Credential offers Connection as the first
   type, then Environment Variable, SSH Key and Login; there is no API key type. A connection's second step has Name,
   "What it is for" (`conn-description`) and rows of variable and value (`conn-key`, `conn-secret`, Add a Value) with
@@ -562,7 +565,7 @@ Structure, look and navigation are in `apps/apple/README.md`. How they talk to t
   flags it `noLogin`. A machine's details page has a "Signed in" group (`Features/Machines/MachineSignIns.swift`):
   each agent with "Subscription · account · plan", "API key", "Not signed in" or "Not known until it runs". The
   first-run connect step is "Agents sign in on your workers" with the web's words, the GitHub row
-  (`Features/Onboarding/GitHubRow.swift`) and Continue. A device sign-in on a worker is a Setup row in the Inbox with
+  (`Features/Onboarding/GitHubRow.swift`: the App's state from `repository.list`, as on the web; nothing stored) and Continue. A device sign-in on a worker is a Setup row in the Inbox with
   its code ("Sign in to ChatGPT", "… for the coordinator"), and a thread that waits on one shows "Open Sign In",
   which opens that Inbox item. The workers behind these lines are loaded when the page opens and do not update live
   (`Client.workers`, [gaps.md](../engineering/gaps.md)). A connection's page shows "What It Is For" and its variables
