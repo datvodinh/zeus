@@ -36,26 +36,33 @@ func heard(t *testing.T, fl *homestest.Fleet, machine string, ago time.Duration)
 	}
 }
 
-// In the first minute after a broker starts no project is taken over, however long its computer was away before;
-// a computer that reconnects in that minute keeps its project, and one that does not is taken once it is over.
+// In the first minute after a broker starts no project of a computer last heard before the start is taken over; a
+// computer that reconnects in that minute keeps its project, and one that does not is taken once it is over. A
+// computer heard since the start that leaves is not waited for.
 func TestNoTakeoverWhileComputersReconnect(t *testing.T) {
 	t.Parallel()
-	s, fl, _ := newStandbyAfter(t, time.Minute)
-	s.clock.Started, s.clock.Before = time.Now(), time.Now().Add(-time.Second)
+	s, fl, _ := newStandbyAfter(t, 20*time.Second)
+	s.clock.Started, s.clock.Before = time.Now().Add(-30*time.Second), time.Now().Add(-31*time.Second)
 	to := fl.Run(t, "m2", script{
 		tunnel.KindCopyList: copies(t, map[string]tunnel.CopyBegin{
 			"p1": {Project: "p1", Schema: 1, Mark: "mark"}, "p3": {Project: "p3", Schema: 1, Mark: "mark"},
+			"p4": {Project: "p4", Schema: 1, Mark: "mark"},
 		}),
 		tunnel.KindSideCall: says(`{}`),
 	}.answer)
 	fl.Hold(t, "m1", held("p1", "m1", "m2"))
 	fl.Hold(t, "m3", held("p3", "m3", "m2"))
+	fl.Hold(t, "m4", held("p4", "m4", "m2"))
 	heard(t, fl, "m1", 10*time.Minute)
 	heard(t, fl, "m3", 10*time.Minute)
+	heard(t, fl, "m4", 25*time.Second)
 
 	s.Pass(t.Context())
-	if n := len(to.Frames(tunnel.KindCopyTake)); n != 0 {
-		t.Fatalf("%d take-overs in the first minute after the broker started", n)
+	if n := len(to.Frames(tunnel.KindCopyTake)); n != 1 || home(t, fl, "p1") != "m1" || home(t, fl, "p3") != "m3" {
+		t.Fatalf("%d take-overs in the first minute: a computer heard before the start was not waited for", n)
+	}
+	if home(t, fl, "p4") != "m2" {
+		t.Fatal("a computer heard since the start, away longer than -standby-after, was waited for")
 	}
 	fl.Connect(t, "m1", nil)
 	heard(t, fl, "m1", 0)

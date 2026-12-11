@@ -12,8 +12,8 @@ import (
 )
 
 // takeovers has a standby run each project whose computer stayed away longer than the standby waits, and has each
-// project that runs on its standby go back once the computer it was taken for is here again. In the first minute
-// after the broker starts nothing is taken: the computers that were waiting for it reconnect then.
+// project that runs on its standby go back once the computer it was taken for is here again. A computer last heard
+// before the broker started has the first minute after the start to reconnect (settling).
 func (s *Service) takeovers(ctx context.Context, held []homes.Held, kept map[string]map[string]tunnel.CopyBegin) {
 	schemas := s.homes.Schemas()
 	var seen map[string]time.Time
@@ -32,7 +32,7 @@ func (s *Service) takeovers(ctx context.Context, held []homes.Held, kept map[str
 			}
 			continue
 		}
-		if s.online(p.Machine) || time.Since(s.clock.Started) < settle {
+		if s.online(p.Machine) {
 			continue
 		}
 		if seen == nil {
@@ -41,6 +41,9 @@ func (s *Service) takeovers(ctx context.Context, held []homes.Held, kept map[str
 				s.logger.Warn("when computers were last heard is not known: no takeover this pass", "err", err)
 				return
 			}
+		}
+		if settling(seen[p.Machine], s.clock.Started, time.Now()) {
+			continue
 		}
 		away := awayFor(seen[p.Machine], s.clock.Before, s.clock.Started, time.Now())
 		due, waits := takeoverDue(p, away, s.after, s.later[p.Project], time.Now(), kept, schemas)

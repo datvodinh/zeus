@@ -9,7 +9,8 @@
 
    Fixed = FALSE is the code before project-host-resilience P2: the time A was away is a map in the broker's memory,
    started at the pass that first sees A away, and a restart starts it again. Fixed = TRUE reads it from last_seen
-   and the last tick before the restart, and takes nothing over in the first Settle ticks after a start. *)
+   and the last tick before the restart, and in the first Settle ticks after a start takes over nothing whose
+   computer was last heard before it. *)
 EXTENDS Naturals
 
 CONSTANTS After,        \* -standby-after, in ticks
@@ -30,7 +31,7 @@ Away == IF lastSeen >= started THEN now - lastSeen
         ELSE (IF before > lastSeen THEN before - lastSeen ELSE 0) + (now - started)
 
 Due == /\ up /\ owner = "A" /\ ~aConn
-       /\ IF Fixed THEN now - started >= Settle /\ Away >= After
+       /\ IF Fixed THEN (lastSeen >= started \/ now - started >= Settle) /\ Away >= After
                    ELSE timing /\ now - timer >= After
 
 Init == /\ now = 0 /\ up = TRUE /\ started = 0 /\ before = 0 /\ aliveAt = 0 /\ lastSeen = 0

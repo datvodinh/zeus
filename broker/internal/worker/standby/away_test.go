@@ -31,3 +31,24 @@ func TestAwayTime(t *testing.T) {
 		}
 	}
 }
+
+func TestOnlyAComputerHeardBeforeTheStartSettles(t *testing.T) {
+	t.Parallel()
+	start := time.Date(2026, 12, 11, 10, 0, 0, 0, time.UTC)
+	cases := []struct {
+		name      string
+		seen, now time.Time
+		want      bool
+	}{
+		{"heard before the start, in the first minute", start.Add(-time.Hour), start.Add(59 * time.Second), true},
+		{"heard before the start, after the first minute", start.Add(-time.Hour), start.Add(time.Minute), false},
+		{"never heard, in the first minute", time.Time{}, start.Add(time.Second), true},
+		{"heard since the start, in the first minute", start.Add(time.Second), start.Add(30 * time.Second), false},
+		{"heard at the start", start, start.Add(time.Second), false},
+	}
+	for _, c := range cases {
+		if got := settling(c.seen, start, c.now); got != c.want {
+			t.Errorf("%s: settling = %v, want %v", c.name, got, c.want)
+		}
+	}
+}
