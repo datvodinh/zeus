@@ -136,7 +136,7 @@ func (s *Pairing) Serve(w http.ResponseWriter, r *http.Request) {
 				return nil, wire.Errf("bad_request", "join first")
 			}
 			if err := pairing.Verify(pub, nonce, p.PairProve.Signature); err != nil {
-				s.move(ctx, sc, pairState{State: stateFailed, Failure: failSignature}, "")
+				s.fail(context.WithoutCancel(ctx), sc, m, self, failSignature)
 				return nil, wire.Errf("unauthorized", "the signature does not match the key")
 			}
 			ch := make(chan bool, 1)

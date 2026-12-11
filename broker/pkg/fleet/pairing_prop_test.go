@@ -43,14 +43,14 @@ func (p *pairModel) step(t *rapid.T, s string) {
 		p.p(t, pairState{State: stateAwaiting})
 	case "bad signature":
 		if p.code.State == stateJoining {
-			p.p(t, pairState{State: stateFailed, Failure: failSignature})
+			p.fail(t, failSignature)
 			p.end()
 		}
 	case "approve":
 		if !approvable(p.machine) {
 			return
 		}
-		if p.over || p.told {
+		if p.machine == machinePending && (p.over || p.told) {
 			t.Fatalf("approved a computer whose pairing ended: %+v", p)
 		}
 		p.machine = machineApproved
@@ -71,7 +71,7 @@ func (p *pairModel) step(t *rapid.T, s string) {
 		if s == "time out" {
 			failure = failTimeout
 		}
-		p.ending(t, failure)
+		p.fail(t, failure)
 	case "online":
 		if p.machine == machineApproved {
 			p.p(t, pairState{State: stateOnline})
@@ -80,6 +80,21 @@ func (p *pairModel) step(t *rapid.T, s string) {
 		if p.code.State == stateWaiting {
 			p.p(t, pairState{State: stateFailed, Failure: failCodeExpired})
 		}
+	}
+}
+
+// fail is a pairing failing while its computer waits, as the broker's fail does it: through ending, or by the
+// code alone, with an app that may approve the computer once it is told.
+func (p *pairModel) fail(t *rapid.T, failure string) {
+	if endsTheComputer(failure) {
+		p.ending(t, failure)
+		return
+	}
+	if p.p(t, pairState{State: stateFailed, Failure: failure}) {
+		p.told = true
+	}
+	if rapid.Bool().Draw(t, "an app approves now") {
+		p.step(t, "approve")
 	}
 }
 
@@ -146,16 +161,16 @@ func TestAnEndedPairingIsNeverApproved(t *testing.T) {
 	})
 }
 
-// Bug: a pairing that stopped told the apps its code failed while its computer was still pending, so an app that
-// saw it end could approve the computer (`TestEndedPairingIsNeverApprovedUntilItJoinsAgain` failed on CI). Fix: the
-// broker ends the computer's pairing before it fails the code (endingOrder).
+// Bug: a pairing that stopped, or whose key proof failed, told the apps its code failed while its computer was still
+// pending, so an app that saw it end could approve the computer (`TestEndedPairingIsNeverApprovedUntilItJoinsAgain`
+// failed on CI). Fix: the broker ends the computer's pairing before it fails the code (endingOrder, endsTheComputer).
 func TestAnAppToldAPairingEndedCannotApproveIt(t *testing.T) {
 	// Property: whenever an app approves while a pairing ends, a computer whose code it was told failed is refused.
 	rapid.Check(t, func(t *rapid.T) {
 		p := &pairModel{code: pairState{State: stateWaiting}}
 		p.step(t, "join")
 		p.step(t, rapid.SampledFrom([]string{"join", "prove"}).Draw(t, "first"))
-		p.ending(t, rapid.SampledFrom([]string{failStopped, failTimeout}).Draw(t, "why"))
+		p.step(t, rapid.SampledFrom([]string{"stop", "time out", "bad signature"}).Draw(t, "why"))
 		p.step(t, "approve")
 	})
 }

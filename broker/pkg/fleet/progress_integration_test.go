@@ -96,7 +96,16 @@ func TestPairingFailuresEndOnTheSetupCode(t *testing.T) {
 		if _, err := j.prove("AAAA"); !refused(err, "unauthorized") {
 			t.Fatalf("got %v", err)
 		}
-		r.codeIs(t, id, stateFailed, failSignature)
+		v := r.codeIs(t, id, stateFailed, failSignature)
+		if m := r.get(t, v.Machine); m.Status != machineExpired {
+			t.Fatalf("the computer is %s while its socket is still open", m.Status)
+		}
+		if !r.host.has("clear pairing " + v.Machine + " expired") {
+			t.Fatalf("the Inbox card was not resolved: %v", r.host.said())
+		}
+		if err := r.machines.Decide(ctx, "u_me", v.Machine, "approve"); !refused(err, "conflict") {
+			t.Fatalf("approving a computer that could not prove its key: %v", err)
+		}
 	})
 	t.Run("a denial", func(t *testing.T) {
 		code, id := r.newCode(t)

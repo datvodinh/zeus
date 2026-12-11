@@ -63,6 +63,12 @@ func approvable(status string) bool {
 	return status == machinePending || status == machineApproved
 }
 
+// endsTheComputer says whether a failure ends the computer's pairing with its code: a time-out, a stopped command
+// or a key it could not prove leave nothing to approve. A denial already removed the computer.
+func endsTheComputer(failure string) bool {
+	return failure == failStopped || failure == failTimeout || failure == failSignature
+}
+
 // afterPairingEnded is the computer's status once its pairing ends without your approval.
 func afterPairingEnded(status string) string {
 	if status == machinePending {

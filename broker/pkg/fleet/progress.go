@@ -82,6 +82,19 @@ const (
 // end can never approve the computer.
 var endingOrder = [...]string{endComputer, failCode}
 
+// fail ends a pairing with a failure while its socket is still open. One that ends the computer's pairing goes
+// through ended, unless a newer pairing of the computer holds it (self is this socket's hold).
+func (s *Pairing) fail(ctx context.Context, code string, m store.Machine, self any, failure string) {
+	if !endsTheComputer(failure) {
+		s.move(ctx, code, pairState{State: stateFailed, Failure: failure}, "")
+		return
+	}
+	if h, ok := s.holders.Load(m.ID); !ok || h != self {
+		m = store.Machine{}
+	}
+	s.ended(ctx, code, m, failure)
+}
+
 // ended closes a pairing that stopped before you approved the computer: the code says why, the computer is never
 // offered for approval again (it pairs again with a new code) and its Inbox card is resolved.
 func (s *Pairing) ended(ctx context.Context, code string, m store.Machine, failure string) {
