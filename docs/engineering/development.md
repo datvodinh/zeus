@@ -215,7 +215,7 @@ rules and the "what to run before you push" table.
 
 | Workflow | When it runs | Does |
 | --- | --- | --- |
-| `release.yml` | Push to `main` | release-please PRs per component; merging one builds that component (image, installer and Apple release steps are TODOs) |
+| `release.yml` | Push to `main` | release-please PRs per component; merging one builds that component: the server's signed images on GHCR (with the web app and the backup job), the daemon's binaries (darwin ones Developer ID signed and notarized), the Mac app's notarized DMG ([ci.md](ci.md#what-runs-on-github)) |
 | `testflight.yml` | Manual only | Signed build uploaded to TestFlight, on the self-hosted Mac; only the fallback for Xcode Cloud, which uploads every merge to `main`, and it refuses a commit Xcode Cloud has |
 | `ci.yml` | A pull request and a push to `main` (touched lanes); weekly and on dispatch (every lane) | Lint, type-check, build, unit and integration tests, the generated-code check, the desktop's Linux build and the end-to-end suites; weekly and on dispatch also TLC over the checked models |
 | `apple.yml` | Manual only | The iPhone UI tests on one simulator on the self-hosted Mac; inputs `only`, `shots`, `pad`, `build_only`, `mac_pictures`, `lint` ([apple-runner.md](apple-runner.md#inputs-manual-runs)) |

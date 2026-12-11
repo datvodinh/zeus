@@ -122,9 +122,13 @@ with its date and a note on what was done, or why its shape changed.
 
 ## Finish
 
-- [ ] F.1 Current-state pages updated: `docs/product/infrastructure/workers.md`, `onboarding.md`, `updates.md`,
+- [x] F.1 Current-state pages updated: `docs/product/infrastructure/workers.md`, `onboarding.md`, `updates.md`,
       `run-a-broker.md`, `hosts.md`, `docs/product/apps.md`, `docs/product/interaction-contract.md`,
-      `docs/engineering/ci.md`.
-- [ ] F.2 What is left open is named, and in `gaps.md` where it is a gap (running while logged out without automatic
-      login; Windows signing if S4 needs it).
+      `docs/engineering/ci.md`. 2026-12-11: P3 to P8 wrote `run-a-broker.md`, `updates.md`, `apps.md`, `ci.md` with
+      their phases; `development.md`'s release row; `workers.md`, `onboarding.md`, `hosts.md` and the contract
+      (P1, P2, P6) had nothing these phases change.
+- [x] F.2 What is left open is named, and in `gaps.md` where it is a gap (running while logged out without automatic
+      login; Windows signing if S4 needs it). 2026-12-11: README, Left open; `gaps.md` rows Running while logged
+      out, Release images and installers (the unrun releases, `shared/` and `project/`), Production stack, CI on the
+      server, Windows worker (S4 and signing).
 - [ ] F.3 Moved to `finished/`, row added.

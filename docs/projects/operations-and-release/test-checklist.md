@@ -101,3 +101,7 @@ One test run per item. Authoritative for test state. Commands are in [plan.md](p
       backups section. Not run: a night on the owner's server (the 03:00 wait), the AppRole rewrite step of the
       restore, and projects listed through the app (they were counted in the database).
 - [ ] T.18 `mise run check`, `mise run lint`, `mise run structure`, `mise run docs` at the last phase's commit. Result:
+      2026-12-11, at the Finish commit: `mise run lint` (the Swift lane skipped: no SwiftLint here), `mise run
+      structure`, `mise run docs`, `mise run //tools:check`, `mise run //worker/daemon:release:check` and actionlint
+      pass. The whole `mise run check` was not run: P3 to P8 changed no Go, Rust or app code (P1, P2, P6, P7 ran
+      their lanes' checks).

@@ -1,8 +1,8 @@
 # Operations and release
 
-> Status, 2026-12-11: In execution. P1 (the daemon as a user service), P2 (Finish setup, contract v1.72), P3
-> (released images), P4 (signed macOS daemon), P5 (the Mac app DMG) and P8 (the stack's backup job) built;
-> the signed and published runs wait for the owner (deployment R.1). See [Changed in the build](#changed-in-the-build).
+> Status, 2026-12-11: Built (not released). P1 to P8 built; the signed and published runs, the stack's move to
+> released images and its backup job on the server, and the Windows worker wait for the owner
+> ([Left open](#left-open)). See [Changed in the build](#changed-in-the-build).
 > Scope: install scripts (`broker/pkg/fleet`), `worker/daemon` (supervised self-update, Finish setup), the broker
 > (backups in the blob store, metrics), `proto/` (`Machine.setup`), the web and Apple apps (a computer's Finish setup
 > list), `deploy/`, `compose.yaml`, `release.yml`; contract change yes (`Machine.setup`); migration none.
@@ -259,6 +259,19 @@ daily at 03:00 server time and keeps the last 14 of each; the hour, the count an
 | P8 | A new file is read back from the bucket and compared before anything is removed, and each kind is pruned on its own: a failed snapshot still writes and prunes the dump. Retention is by name, which carries the UTC time | "Never delete a backup before the new one is written and verified" |
 | P8 | The run's result is in `volumes/backup/last` (and `last-ok`); `doctor` checks the age key, the AppRole, a good run within two days, reminds to keep the keys apart, and no longer asks for a local OpenBao snapshot while the profile runs. `mise run backup` runs one now | The operator sees a missed night without reading logs |
 | P8 | The hour follows the server's `/etc/localtime`, mounted read-only | "03:00 server time" |
+
+## Left open
+
+What the build could not finish here, 2026-12-11. Each waits for the owner; the gaps are in
+[gaps.md](../../engineering/gaps.md#machines-and-operations).
+
+| What | Why it is open | The owner's step |
+| --- | --- | --- |
+| Signed and published runs: the first server, daemon and apple releases (T.10, T.12, T.13) | No certificate or registry token on the build machine, and GitHub runs no job (account billing) | Add `APPLE_DEVELOPER_ID_P12_BASE64` and `APPLE_DEVELOPER_ID_P12_PASSWORD` (R.1; `APPLE_TEAM_ID` and the `ASC_*` key are there); merge a release PR of each component; then the checks in T.10, T.12, T.13. A private repository: make the GHCR packages public or `docker login ghcr.io` on the server |
+| The stack on released images and its backup job on the server (T.11, T.17, R.3, R.13) | `mise run configure` rewrites `.env` and restarts the owner's stack; not run from here | `mise run configure` once after pulling (it adds `deploy/compose/build.yaml` while `BROKER_VERSION=dev`, and the backup AppRole needs `init.json` back for one `openbao-init` run); an age key pair made offline, its public line as `BACKUP_AGE_RECIPIENT`, `backup` in `COMPOSE_PROFILES`; one night's backup restored on a scratch computer |
+| Spike S1's grant across an update; S4 on Windows; S2 on Debian, Fedora and Arch; S5 over SSH | No Developer ID, no Windows computer, no such machines here | With the first signed daemon release, one self-update on a Mac with Screen Recording granted; T.16 on a Windows 11 worker |
+| The self-hosted Linux runner (R.9) | The owner's server | Register it and set `RUNNER_STATUS_TOKEN` |
+| A change under `shared/` or `project/` releases nothing | release-please counts each component's own folder only | A question for a later project: link the server and daemon to them as `web` is linked |
 
 ## Out of scope
 
