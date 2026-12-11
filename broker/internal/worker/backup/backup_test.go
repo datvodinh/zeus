@@ -6,8 +6,6 @@ import (
 	"maps"
 	"net/http"
 	"net/http/httptest"
-	"os"
-	"path/filepath"
 	"strings"
 	"testing"
 	"time"
@@ -15,10 +13,19 @@ import (
 	"example.com/app/shared/common/wire"
 )
 
-// offline is a service with no database and no computers: for what is decided before either is asked.
+// offline is a service with no database and no computers, on a store in memory: for what is decided before either
+// is asked.
 func offline(t *testing.T) *Service {
 	t.Helper()
-	return New(nil, nil, t.TempDir(), time.Minute, Hooks{}, slog.New(slog.DiscardHandler))
+	return New(nil, nil, newMem(), time.Minute, 0, Hooks{}, slog.New(slog.DiscardHandler))
+}
+
+// put keeps body as the project's backup, as a pass would.
+func put(t *testing.T, s *Service, project, body string) {
+	t.Helper()
+	if _, err := s.blobs.Put(project, Name(project), strings.NewReader(body), 0); err != nil {
+		t.Fatal(err)
+	}
 }
 
 func wantCode(t *testing.T, err error, code string) {
@@ -87,73 +94,4 @@ func download(s *Service, project string, header http.Header) *httptest.Response
 	w := httptest.NewRecorder()
 	mux.ServeHTTP(w, r)
 	return w
-}
-
-func TestDownloadSendsTheSealedBytesAsAnAttachment(t *testing.T) {
-	t.Parallel()
-	s := offline(t)
-	if err := os.WriteFile(filepath.Join(s.dir, "p1"), []byte("sealed bytes"), 0o600); err != nil {
-		t.Fatal(err)
-	}
-	w := download(s, "p1", nil)
-	if w.Code != http.StatusOK || w.Body.String() != "sealed bytes" {
-		t.Fatalf("status %d body %q", w.Code, w.Body.String())
-	}
-	if ct := w.Header().Get("Content-Type"); ct != "application/octet-stream" {
-		t.Fatalf("Content-Type = %q", ct)
-	}
-	if cd := w.Header().Get("Content-Disposition"); cd != `attachment; filename="p1.backup"` {
-		t.Fatalf("Content-Disposition = %q", cd)
-	}
-}
-
-func TestDownloadAnswersARangeWithPartOfTheBackup(t *testing.T) {
-	t.Parallel()
-	s := offline(t)
-	if err := os.WriteFile(filepath.Join(s.dir, "p1"), []byte("sealed bytes"), 0o600); err != nil {
-		t.Fatal(err)
-	}
-	w := download(s, "p1", http.Header{"Range": {"bytes=7-11"}})
-	if w.Code != http.StatusPartialContent || w.Body.String() != "bytes" {
-		t.Fatalf("status %d body %q, want 206 with the range", w.Code, w.Body.String())
-	}
-}
-
-func TestDownloadAnswers404ForNoBackupAndForANameThatIsNotAProjectID(t *testing.T) {
-	t.Parallel()
-	s := offline(t)
-	if err := os.WriteFile(filepath.Join(s.dir, ".make-1"), []byte("half written"), 0o600); err != nil {
-		t.Fatal(err)
-	}
-	if err := os.WriteFile(filepath.Join(filepath.Dir(s.dir), "outside"), []byte("secret"), 0o600); err != nil {
-		t.Fatal(err)
-	}
-	for name, project := range map[string]string{
-		"no such backup":      "p2",
-		"a file being made":   ".make-1",
-		"a path out of there": "..%2Foutside",
-		"an oversized name":   strings.Repeat("p", 65),
-	} {
-		t.Run(name, func(t *testing.T) {
-			t.Parallel()
-			w := download(s, project, nil)
-			if w.Code != http.StatusNotFound || strings.TrimSpace(w.Body.String()) != "no such backup" {
-				t.Fatalf("status %d body %q, want 404 no such backup", w.Code, w.Body.String())
-			}
-		})
-	}
-}
-
-func TestSealedKeyIsNilForAFileThatIsNotASealedStream(t *testing.T) {
-	t.Parallel()
-	s := offline(t)
-	if err := os.WriteFile(filepath.Join(s.dir, "p1"), []byte("not sealed"), 0o600); err != nil {
-		t.Fatal(err)
-	}
-	if got := s.sealedKey("p1"); got != nil {
-		t.Fatalf("sealedKey of a plain file = %x", got)
-	}
-	if got := s.sealedKey("p2"); got != nil {
-		t.Fatalf("sealedKey of no file = %x", got)
-	}
 }

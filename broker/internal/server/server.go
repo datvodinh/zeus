@@ -95,6 +95,8 @@ type Config struct {
 	StandbyAfter time.Duration
 	// BackupEvery is how often a project that keeps changing is backed up again (10 min when zero).
 	BackupEvery time.Duration
+	// BackupMaxBytes is the largest sealed backup kept (4 GiB when zero); a bigger one leaves the one before.
+	BackupMaxBytes int64
 	// RelayTimeout is how long a project's computer has to answer a relayed call (15 s when zero).
 	RelayTimeout time.Duration
 	// RecordsOnHost keeps a project's records on the computer chosen for its coordinator, once that computer's
@@ -178,6 +180,9 @@ func (cfg *Config) Defaults() {
 	}
 	if cfg.BackupEvery == 0 {
 		cfg.BackupEvery = 10 * time.Minute
+	}
+	if cfg.BackupMaxBytes == 0 {
+		cfg.BackupMaxBytes = 4 << 30
 	}
 	if cfg.StandbyAfter == 0 {
 		cfg.StandbyAfter = 2 * time.Minute
@@ -277,13 +282,19 @@ func Open(ctx context.Context, workspace string, cfg Config, h Shared) (*Server,
 	s.moves = newMoves(s)
 	s.standby = standby.New(s.homes, cfg.StandbyEvery, cfg.StandbyAfter, s.online.Is, s.moves.open, logger)
 	s.standby.Gone = s.homes.Deleted
-	s.backups = backup.New(pool, s.homes, filepath.Join(cfg.DataDir, "backups"), cfg.BackupEvery, backup.Hooks{
+	s.backups = backup.New(pool, s.homes, blobs, cfg.BackupEvery, cfg.BackupMaxBytes, backup.Hooks{
 		Online: s.online.Is,
 		Open:   s.moves.open,
 		Take: func(ctx context.Context, p homes.Held, madeMs int64) error {
 			return s.standby.TakeOver(ctx, p, false, madeMs)
 		},
 	}, logger)
+	// Older brokers kept backups as files beside the blob store; a file that does not move stays for the next start.
+	if n, err := s.backups.MoveFrom(filepath.Join(cfg.DataDir, "backups")); err != nil {
+		logger.Warn("backups not moved into the blob store", "moved", n, "err", err)
+	} else if n > 0 {
+		logger.Info("moved backups into the blob store", "moved", n)
+	}
 	s.Projects.AssignAvatars(ctx)
 	if s.leaf, err = s.daemonCert(); err != nil {
 		return nil, err

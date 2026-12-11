@@ -9,7 +9,6 @@ import (
 	"time"
 
 	"example.com/app/broker/internal/gateway/homes"
-	"example.com/app/shared/common/sealstream"
 	"example.com/app/shared/common/tunnel"
 	"example.com/app/shared/common/wire"
 	pb "example.com/app/shared/gen/protocolv1"
@@ -26,20 +25,6 @@ type Hooks struct {
 	Open func(ctx context.Context, machine string)
 	// Take has the computer open the backup it was given, made at madeMs, and run the project.
 	Take func(ctx context.Context, p homes.Held, madeMs int64) error
-}
-
-// sealedKey is the data key of a project's backup as it is sealed for the backup key, nil when there is none.
-func (s *Service) sealedKey(project string) []byte {
-	f, err := os.Open(s.path(project))
-	if err != nil {
-		return nil
-	}
-	defer func() { _ = f.Close() }()
-	h, err := sealstream.ReadHead(f)
-	if err != nil {
-		return nil
-	}
-	return h.Sealed
 }
 
 // Restore has one of your computers run a project from its backup, when the computer that held it is away or gone.
@@ -82,9 +67,12 @@ func (s *Service) Restore(ctx context.Context, project, machine string, key []by
 	if err := s.opened(ctx, machine); err != nil {
 		return err
 	}
-	f, err := os.Open(s.path(project))
-	if err != nil {
+	f, err := s.reader(project)
+	if errors.Is(err, os.ErrNotExist) {
 		return wire.Errf("not_found", "there is no backup of that project")
+	}
+	if err != nil {
+		return err
 	}
 	defer func() { _ = f.Close() }()
 	ask := func(kind string, body []byte) error {

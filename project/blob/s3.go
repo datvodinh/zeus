@@ -166,6 +166,16 @@ func (b *bucket) has(name string) bool {
 	return err == nil
 }
 
+func (b *bucket) size(name string) (int64, error) {
+	ctx, cancel := context.WithTimeout(context.Background(), s3Quick)
+	defer cancel()
+	st, err := b.c.StatObject(ctx, b.name, b.prefix+name, minio.StatObjectOptions{})
+	if err != nil {
+		return 0, notExist(err)
+	}
+	return st.Size, nil
+}
+
 func (b *bucket) names(prefix string) ([]string, error) {
 	ctx, cancel := context.WithTimeout(context.Background(), s3Transfer)
 	defer cancel()

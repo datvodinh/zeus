@@ -215,7 +215,7 @@ another mark or sealed for another key, has a new one made:
 sequenceDiagram
     participant H as Project's computer
     participant B as Broker
-    participant D as Broker's data folder
+    participant D as Broker's blob store
     B->>H: copy.mark
     H-->>B: the mark, other than the backup's
     B->>H: backup.out.begin (project, public key)
@@ -225,13 +225,15 @@ sequenceDiagram
         H-->>B: backup.piece (sealed bytes)
         B->>D: append
     end
-    B->>D: backups/<project>, in place of the one before
+    B->>D: blob backup-<project>, in place of the one before
 ```
 
 The computer reads the project in one read-only snapshot, as for a standby's copy, and writes the records of a
 copy (the head, the rows, the blobs) into one sealed stream (`shared/common/sealstream`): a fresh data key sealed for the
 public key, then chunks bound to their place, so a backup that was cut short or joined to another does not open.
-The broker writes the pieces to `<data>/backups/<project>` and notes the mark, size and time in `project_backups`.
+The broker puts the pieces into its blob store as `backup-<project>` (on disk, or in the bucket with `-s3`), which
+replaces the one before only once the last piece has come and keeps at most `-backup-max` (4 GiB); it notes the
+mark, size and time in `project_backups`.
 A project that keeps changing is backed up at most every `-backup-every` (10 min). Replacing the key makes every
 backup again; turning backups off (an empty key) deletes them all. `backup.list` says what the broker has and
 `GET /v1/backups/{project}` gives the sealed bytes to a signed-in app.

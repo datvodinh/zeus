@@ -79,6 +79,7 @@ on the way, not from the folder: anyone who can write it can change what is inst
 | `-relay-timeout` | `BROKER_RELAY_TIMEOUT` | `15s` | How long a project's computer has to answer a call the broker relays to it |
 | `-records-on-host` | `BROKER_RECORDS_ON_HOST` | on | Keep a project's records on the computer chosen for its coordinator instead of in the broker's database, and carry the projects the broker holds to theirs ([hosts.md](hosts.md#a-project-on-its-computer)). `-records-on-host=false` or `BROKER_RECORDS_ON_HOST=0` keeps the projects the broker still holds where they are and creates new ones in the broker. There is no way back: a project that went to a computer stays there. A new project you named no computer for starts on the computer its coordinator would take; with no computer that can take it, or one that cannot open a database, the project stays with the broker until one connects, then goes there With it off, the standby copies, takeovers and sealed backups of the projects that already moved stop too (`broker/internal/server/server.go`) |
 | `-backup-every` | `BROKER_BACKUP_EVERY` | `10m` | Back up a project that changed at most this often, once a backup key is set ([hosts.md](hosts.md#the-sealed-backup)) |
+| `-backup-max` | `BROKER_BACKUP_MAX_BYTES` | 4 GiB | The largest sealed project backup kept; a bigger one is refused and the one before stays ([Data folder and backups](#data-folder-and-backups)) |
 | `-standby-after` | `BROKER_STANDBY_AFTER` | `2m` | A project's standby computer takes it over once its own computer was away this long ([hosts.md](hosts.md#the-standby-takes-over)) |
 | `-standby-every` | `BROKER_STANDBY_EVERY` | `30s` | Copy a project that changed to its standby computer at most this often ([hosts.md](hosts.md#the-standbys-copy)) |
 | `-retention` | `BROKER_RETENTION` | `720h` | Keep superseded deltas and terminal chunks this long; after it a stream is shrunk to what it folds to ([protocol.md](protocol.md#streams)) |
@@ -193,7 +194,7 @@ to reach the bucket from their own networks, so an outside bucket (R2, AWS S3) i
 stack serves its S3 API on the broker's public address. Today the bucket is optional and holds sealed blobs.
 
 With `-s3` and `-s3-bucket` the broker keeps its sealed blobs (checkpoints, covers, the files of projects it holds
-itself) in a bucket on any server that speaks the S3 API: SeaweedFS in the stacks, or Cloudflare R2, AWS S3 and the
+itself, the sealed project backups) in a bucket on any server that speaks the S3 API: SeaweedFS in the stacks, or Cloudflare R2, AWS S3 and the
 like. The broker seals every blob before it leaves ([storage.md](storage.md#storage)), so the bucket
 holds ciphertext only and `blobs/blob.key` (`blob.key.sealed` with OpenBao), which stays in the data folder, is
 what opens it.
@@ -205,7 +206,8 @@ what opens it.
 - There is no way back built in: without `-s3` the broker looks on disk again and finds none of them.
 - A project that lives on one of your computers keeps its blobs on that computer
   ([hosts.md](hosts.md#a-project-on-its-computer)); the bucket is only for what the broker holds.
-  Sealed backups (`<data>/backups/`) stay on disk.
+- Sealed project backups are blobs too (`backup-<project>`), so they go to the bucket with the rest
+  ([Data folder and backups](#data-folder-and-backups)).
 
 ## Coordinator
 
@@ -331,10 +333,14 @@ one with `broker -data … -db … -public-url … workspace add "Name"` (it pri
 (`BROKER_WORKSPACES=0`) keeps a broker to its first workspace. Such a workspace uses the broker's GitHub App only
 for repositories its owner's own GitHub connection can push to.
 
-`<data>/backups/` holds the sealed backup of each project, one file a project, when an owner turned backups on.
-They open only with that owner's recovery phrase, so copying them with the data folder gives nobody a
-conversation; keep them in your backup of the data folder, because they are what a project is restored from when
-its computers are gone.
+The sealed backup of each project, when an owner turned backups on, is a blob in the blob store (`backup-<project>`):
+in `<data>/blobs/objects/` on disk, or in the bucket with [S3](#s3). It is sealed twice: by the owner's recovery
+phrase, which only that owner has, and by the blob key like every blob. Keep it with the blobs, because it is what a
+project is restored from when its computers are gone. `-backup-max` (`BROKER_BACKUP_MAX_BYTES`, 4 GiB) is the largest
+kept; a bigger one is refused and the backup before stays. Brokers before this kept backups as files in
+`<data>/backups/`: the first start moves each one into the blob store, reads it back, and removes the file only when
+the store gives the same bytes. A file whose move fails stays, the log says why (`backups not moved into the blob
+store`), and the next start tries again; the folder goes once it is empty.
 
 ## Upgrades
 

@@ -17,9 +17,11 @@ func openDisk(dir string) (*disk, error) {
 
 func (d *disk) tempDir() string { return d.dir }
 
-func (d *disk) commit(tmp, name string) error { return os.Rename(tmp, filepath.Join(d.dir, name)) }
+func (d *disk) path(name string) string { return filepath.Join(d.dir, name) }
 
-func (d *disk) open(name string) (io.ReadCloser, error) { return os.Open(filepath.Join(d.dir, name)) }
+func (d *disk) commit(tmp, name string) error { return os.Rename(tmp, d.path(name)) }
+
+func (d *disk) open(name string) (io.ReadCloser, error) { return os.Open(d.path(name)) }
 
 func (d *disk) remove(name string) error {
 	if err := os.Remove(filepath.Join(d.dir, name)); err != nil && !errors.Is(err, os.ErrNotExist) {

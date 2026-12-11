@@ -1,6 +1,6 @@
-// Package backup keeps a sealed backup of each project in the broker. A backup is made on the computer
-// that holds the project and sealed there for the key your recovery phrase makes; the broker asks for it, stores the
-// sealed bytes and can open none of them. Only the public half of that key is ever here.
+// Package backup keeps a sealed backup of each project in the broker. A backup is made on the computer that holds
+// the project and sealed there for the key your recovery phrase makes; the broker keeps the sealed bytes in its blob
+// store and can open none of them. Only the public half of that key is ever here.
 package backup
 
 import (
@@ -12,12 +12,10 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
-	"net/http"
-	"os"
-	"path/filepath"
 	"regexp"
 	"slices"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -37,7 +35,9 @@ const keySetting = "backup.key"
 type Service struct {
 	pool  *pgxpool.Pool
 	homes *homes.Service
-	dir   string
+	blobs Store
+	// max is the largest backup kept, 0 for no limit: a bigger one is refused and the one before stays.
+	max int64
 	// every is how often a project that keeps changing is backed up again.
 	every  time.Duration
 	logger *slog.Logger
@@ -45,15 +45,19 @@ type Service struct {
 	going chan struct{}
 	later map[string]time.Time
 	hooks Hooks
+	// heads are the sealed data keys of the backups kept, by project, so a list reads nothing from the store.
+	mu    sync.Mutex
+	heads map[string][]byte
 }
 
-func New(pool *pgxpool.Pool, h *homes.Service, dir string, every time.Duration, hooks Hooks, logger *slog.Logger) *Service {
-	return &Service{hooks: hooks, pool: pool, homes: h, dir: dir, every: every, logger: logger, going: make(chan struct{}, 1), later: map[string]time.Time{}}
+func New(pool *pgxpool.Pool, h *homes.Service, blobs Store, every time.Duration, maxBytes int64, hooks Hooks, logger *slog.Logger) *Service {
+	return &Service{
+		hooks: hooks, pool: pool, homes: h, blobs: blobs, max: maxBytes, every: every, logger: logger,
+		going: make(chan struct{}, 1), later: map[string]time.Time{}, heads: map[string][]byte{},
+	}
 }
 
 var projectID = regexp.MustCompile(`^[A-Za-z0-9_]{1,64}$`)
-
-func (s *Service) path(project string) string { return filepath.Join(s.dir, project) }
 
 // KeyID is the short name of a key: the start of its hash.
 func KeyID(key []byte) string {
@@ -110,10 +114,16 @@ func (s *Service) drop(ctx context.Context) error {
 		return err
 	}
 	clear(s.later)
-	if err := os.RemoveAll(s.dir); err != nil {
+	s.forgetHead("")
+	names, err := s.blobs.Names("backup-")
+	if err != nil {
 		return err
 	}
-	return nil
+	var failed []error
+	for _, n := range names {
+		failed = append(failed, s.blobs.Delete(n))
+	}
+	return errors.Join(failed...)
 }
 
 // Forget deletes the backup of a project that was deleted. It waits for a pass that is running, so the backup is
@@ -132,10 +142,8 @@ func (s *Service) Forget(ctx context.Context, project string) error {
 	if _, err := s.pool.Exec(ctx, `DELETE FROM project_backups WHERE project_id = $1`, project); err != nil {
 		return err
 	}
-	if err := os.Remove(s.path(project)); err != nil && !errors.Is(err, os.ErrNotExist) {
-		return err
-	}
-	return nil
+	s.forgetHead(project)
+	return s.blobs.Delete(Name(project))
 }
 
 // List is the key backups are sealed for and the newest backup of each project.
@@ -175,30 +183,6 @@ func (s *Service) List(ctx context.Context) (*pb.Backups, error) {
 	}
 	slices.SortFunc(out.Backups, func(a, b *pb.Backup) int { return strings.Compare(a.Project, b.Project) })
 	return out, nil
-}
-
-// Download sends a project's sealed backup as the broker keeps it: GET /v1/backups/{project}. The caller is signed
-// in; what it gets opens only with the recovery phrase.
-func (s *Service) Download(w http.ResponseWriter, r *http.Request) {
-	project := r.PathValue("project")
-	if !projectID.MatchString(project) {
-		http.Error(w, "no such backup", http.StatusNotFound)
-		return
-	}
-	f, err := os.Open(s.path(project))
-	if err != nil {
-		http.Error(w, "no such backup", http.StatusNotFound)
-		return
-	}
-	defer func() { _ = f.Close() }()
-	st, err := f.Stat()
-	if err != nil {
-		http.Error(w, "no such backup", http.StatusNotFound)
-		return
-	}
-	w.Header().Set("Content-Type", "application/octet-stream")
-	w.Header().Set("Content-Disposition", `attachment; filename="`+project+`.backup"`)
-	http.ServeContent(w, r, "", st.ModTime(), f)
 }
 
 // retryAfter is how long a project that could not be backed up is left alone.
@@ -260,40 +244,21 @@ func (s *Service) make(ctx context.Context, project, machine string, key []byte)
 		defer cancel()
 		_, _ = s.homes.Ask(actx, machine, &pb.HostFrame{Kind: tunnel.KindMoveOutAbort, Body: []byte(project)})
 	}()
-	if err := os.MkdirAll(s.dir, 0o700); err != nil {
-		return 0, err
-	}
-	tmp, err := os.CreateTemp(s.dir, ".make-*")
-	if err != nil {
-		return 0, err
-	}
-	defer func() { _ = os.Remove(tmp.Name()) }()
-	defer func() { _ = tmp.Close() }()
-	for {
+	n, err = s.keep(project, func() ([]byte, bool, error) {
 		body, err := ask(tunnel.KindMoveOutNext, []byte(project))
-		if err != nil {
-			return 0, err
-		}
-		if len(body) == 0 {
-			break
+		if err != nil || len(body) == 0 {
+			return nil, err == nil, err
 		}
 		f := &pb.HostFrame{}
 		if err := proto.Unmarshal(body, f); err != nil {
-			return 0, err
+			return nil, false, err
 		}
 		if f.Kind != tunnel.KindBackupPiece {
-			return 0, fmt.Errorf("a piece of kind %q in a backup", f.Kind)
+			return nil, false, fmt.Errorf("a piece of kind %q in a backup", f.Kind)
 		}
-		k, err := tmp.Write(f.Body)
-		if err != nil {
-			return 0, err
-		}
-		n += int64(k)
-	}
-	if err := tmp.Sync(); err != nil {
-		return 0, err
-	}
-	if err := os.Rename(tmp.Name(), s.path(project)); err != nil {
+		return f.Body, false, nil
+	})
+	if err != nil {
 		return 0, err
 	}
 	_, err = s.pool.Exec(ctx, `INSERT INTO project_backups (project_id, machine_id, mark, key_id, bytes) VALUES ($1, $2, $3, $4, $5)

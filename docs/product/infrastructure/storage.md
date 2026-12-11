@@ -55,7 +55,7 @@ setup token of the first workspace and the mail outbox are the broker's:
 | --- | --- | --- |
 | `ca.pem`, `ca.key` | Machine CA (Ed25519, 10 years). Signs the daemon listener cert (valid 1 year), every machine cert and relay tokens. `ca.key` is not there when the keys are in OpenBao (`-bao`): one from before is deleted once OpenBao has it | `ca.key` is critical: it mints machine identities |
 | `vault.key` | 32-byte AES-256-GCM key that seals every credential in Postgres. Not there when the keys are in OpenBao (`-bao`): one from before is deleted once every credential is sealed again | Critical: with a database dump it opens every secret |
-| `blobs/blob.key`, `blobs/` | Key for per-project sealing, and the sealed blobs (checkpoints, covers, project files). With a bucket (`-s3`) the sealed blobs are there and only the key is here. With `-bao` the key is `blob.key.sealed`, sealed by OpenBao | Critical for checkpoint and project file contents |
+| `blobs/blob.key`, `blobs/` | Key for per-project sealing, and the sealed blobs (checkpoints, covers, project files, the sealed project backups as `backup-<project>`). With a bucket (`-s3`) the sealed blobs are there and only the key is here. With `-bao` the key is `blob.key.sealed`, sealed by OpenBao | Critical for checkpoint and project file contents |
 | `owner-setup-token` | Claims the workspace while no owner exists, and is deleted once one does. With `-bao` it is `owner-setup-token.sealed` | Critical until the owner exists |
 | `mail-outbox.jsonl` | Sign-in codes, only with `BROKER_MAIL_OUTBOX=1` and no SMTP | High while codes are fresh |
 | `owner-recovery` | The SHA-256 and expiry of the last `owner-link` token | Low: a hash, 10 minutes |

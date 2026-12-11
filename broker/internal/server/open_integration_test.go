@@ -10,6 +10,7 @@ import (
 	"crypto/x509"
 	"encoding/json"
 	"encoding/pem"
+	"errors"
 	"io"
 	"log/slog"
 	"net/http"
@@ -22,6 +23,7 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"example.com/app/broker/internal/worker/backup"
 	"example.com/app/broker/pkg/auth"
 	"example.com/app/broker/pkg/push"
 	"example.com/app/shared/computers"
@@ -216,24 +218,31 @@ func TestTheGitHubTokenIsKeptInTheWorkspacesVault(t *testing.T) {
 
 func TestAppServesAProjectsBackupAnd404WhenThereIsNone(t *testing.T) {
 	t.Parallel()
-	s, _ := open(t, opts{})
-	get := func() *httptest.ResponseRecorder {
+	// An older broker kept the backup as a file: the start moves it into the blob store, which serves it from then on.
+	dir := t.TempDir()
+	if err := os.MkdirAll(filepath.Join(dir, "backups"), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(dir, "backups", "p1"), []byte("sealed"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	s, _ := open(t, opts{dir: dir})
+	get := func(project string) *httptest.ResponseRecorder {
 		w := httptest.NewRecorder()
-		s.App().ServeHTTP(w, httptest.NewRequest(http.MethodGet, "/v1/backups/p1", http.NoBody))
+		s.App().ServeHTTP(w, httptest.NewRequest(http.MethodGet, "/v1/backups/"+project, http.NoBody))
 		return w
 	}
-	if w := get(); w.Code != http.StatusNotFound {
+	if w := get("p2"); w.Code != http.StatusNotFound {
 		t.Fatalf("status %d with no backup, want 404", w.Code)
 	}
-	dir := filepath.Join(s.cfg.DataDir, "backups")
-	if err := os.MkdirAll(dir, 0o700); err != nil {
-		t.Fatal(err)
-	}
-	if err := os.WriteFile(filepath.Join(dir, "p1"), []byte("sealed"), 0o600); err != nil {
-		t.Fatal(err)
-	}
-	if w := get(); w.Code != http.StatusOK || w.Body.String() != "sealed" || w.Header().Get("Content-Type") != "application/octet-stream" {
+	if w := get("p1"); w.Code != http.StatusOK || w.Body.String() != "sealed" || w.Header().Get("Content-Type") != "application/octet-stream" {
 		t.Fatalf("status %d body %q type %q", w.Code, w.Body.String(), w.Header().Get("Content-Type"))
+	}
+	if _, err := os.Stat(filepath.Join(dir, "backups")); !errors.Is(err, os.ErrNotExist) {
+		t.Fatalf("the old backups folder is still there: %v", err)
+	}
+	if !s.blobs.Has(backup.Name("p1")) {
+		t.Fatal("the backup is not in the blob store")
 	}
 }
 

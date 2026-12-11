@@ -58,10 +58,15 @@ with its date and a note on what was done, or why its shape changed.
 
 ## P6: backups in the blob store
 
-- [ ] P6.1 `broker/internal/worker/backup` on `blob.Store`: put, restore, download, drop. Tests: T.14.
-- [ ] P6.2 The move of `<data>/backups/` into the store at first start. Tests: T.14.
-- [ ] P6.3 Docs: `run-a-broker.md` (S3 section, the volume comment in `compose.yaml`), `hosts.md`, `gaps.md` "Object
-      storage".
+- [x] P6.1 `broker/internal/worker/backup` on `blob.Store`: put, restore, download, drop. Tests: T.14. 2026-12-11:
+      through a `backup.Store` interface `*blob.Store` meets (depguard keeps `project` out of the control side);
+      `blob.Store.Size` added so the download keeps ranges; `-backup-max` (4 GiB) refuses a bigger backup and keeps
+      the one before.
+- [x] P6.2 The move of `<data>/backups/` into the store at first start. Tests: T.14. 2026-12-11: `MoveFrom` reads
+      each copy back and removes the file only when the bytes match; a failed move keeps the file for the next start,
+      a different backup already in the store keeps the file and is logged. Property test `TestAMoveNeverLosesABackup`.
+- [x] P6.3 Docs: `run-a-broker.md` (S3 section, the volume comment in `compose.yaml`), `hosts.md`, `gaps.md` "Object
+      storage". 2026-12-11: also `storage.md` (the blobs row) and the flag table (`-backup-max`).
 
 ## P7: metrics
 

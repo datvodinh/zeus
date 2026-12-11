@@ -45,6 +45,8 @@ type objects interface {
 	// remove deletes a blob; a missing one is fine.
 	remove(name string) error
 	has(name string) bool
+	// size is the sealed object's size; a missing one is an error that is os.ErrNotExist.
+	size(name string) (int64, error)
 	names(prefix string) ([]string, error)
 }
 

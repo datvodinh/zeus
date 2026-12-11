@@ -5,14 +5,9 @@ package backup
 import (
 	"bytes"
 	"context"
-	"crypto/ecdh"
-	"crypto/rand"
-	"encoding/base64"
 	"encoding/json"
 	"errors"
 	"log/slog"
-	"os"
-	"path/filepath"
 	"sync"
 	"testing"
 	"time"
@@ -92,22 +87,12 @@ type world struct {
 func newWorld(t *testing.T) *world {
 	t.Helper()
 	w := &world{fl: homestest.New(dbtest.Pool(t)), taken: &taken{}, open: make(chan string, 8)}
-	w.s = New(w.fl.Pool, w.fl.Homes, filepath.Join(t.TempDir(), "backups"), time.Hour, Hooks{
+	w.s = New(w.fl.Pool, w.fl.Homes, newMem(), time.Hour, 0, Hooks{
 		Online: w.fl.Online.Is,
 		Open:   func(_ context.Context, machine string) { w.open <- machine },
 		Take:   w.taken.take,
 	}, slog.New(slog.DiscardHandler))
 	return w
-}
-
-func boxKey(t *testing.T) (raw []byte, b64 string) {
-	t.Helper()
-	k, err := ecdh.X25519().GenerateKey(rand.Reader)
-	if err != nil {
-		t.Fatal(err)
-	}
-	raw = k.PublicKey().Bytes()
-	return raw, base64.StdEncoding.EncodeToString(raw)
 }
 
 func (w *world) on(t *testing.T) []byte {
@@ -186,9 +171,8 @@ func TestPassKeepsTheSealedPiecesAndRecordsTheBackup(t *testing.T) {
 
 	w.s.Pass(t.Context())
 
-	got, err := os.ReadFile(filepath.Join(w.s.dir, "p1"))
-	if err != nil || !bytes.Equal(got, all) {
-		t.Fatalf("kept %d bytes (%v), want the %d the computer sent", len(got), err, len(all))
+	if got := stored(t, w.s, "p1"); !bytes.Equal(got, all) {
+		t.Fatalf("kept %d bytes, want the %d the computer sent", len(got), len(all))
 	}
 	r, ok := w.row(t)
 	if want := (row{Machine: "m1", Mark: "mark-1", KeyID: KeyID(key), Bytes: int64(len(all))}); !ok || r != want {
@@ -200,10 +184,6 @@ func TestPassKeepsTheSealedPiecesAndRecordsTheBackup(t *testing.T) {
 	}
 	if n := len(m.Frames(tunnel.KindMoveOutAbort)); n != 1 {
 		t.Fatalf("the snapshot was let go %d times, want once", n)
-	}
-	left, _ := filepath.Glob(filepath.Join(w.s.dir, ".make-*"))
-	if len(left) != 0 {
-		t.Fatalf("temporary files left: %v", left)
 	}
 	list, err := w.s.List(t.Context())
 	if err != nil || len(list.Backups) != 1 {
@@ -300,12 +280,8 @@ func TestABackupWithAPieceOfAnotherKindKeepsTheBackupBefore(t *testing.T) {
 	out.mu.Unlock()
 	w.s.Pass(t.Context())
 
-	if got, _ := os.ReadFile(filepath.Join(w.s.dir, "p1")); string(got) != "good" {
+	if got := stored(t, w.s, "p1"); string(got) != "good" {
 		t.Fatalf("the backup is now %q, want the one before", got)
-	}
-	left, _ := filepath.Glob(filepath.Join(w.s.dir, ".make-*"))
-	if len(left) != 0 {
-		t.Fatalf("temporary files left: %v", left)
 	}
 	w.s.Pass(t.Context())
 	if n := len(m.Frames(tunnel.KindBackupOutBegin)); n != 2 {
@@ -332,8 +308,8 @@ func TestTurningBackupsOffDeletesEveryBackup(t *testing.T) {
 	if _, ok := w.row(t); ok {
 		t.Fatal("the backup's row is still there")
 	}
-	if _, err := os.Stat(filepath.Join(w.s.dir, "p1")); !errors.Is(err, os.ErrNotExist) {
-		t.Fatalf("the sealed backup is still on disk (%v)", err)
+	if names, err := w.s.blobs.Names(""); err != nil || len(names) != 0 {
+		t.Fatalf("the store still holds %v (%v)", names, err)
 	}
 	list, err := w.s.List(t.Context())
 	if err != nil || list.PublicKey != "" || len(list.Backups) != 0 {
@@ -343,12 +319,7 @@ func TestTurningBackupsOffDeletesEveryBackup(t *testing.T) {
 
 func (w *world) backedUp(t *testing.T, body string) {
 	t.Helper()
-	if err := os.MkdirAll(w.s.dir, 0o700); err != nil {
-		t.Fatal(err)
-	}
-	if err := os.WriteFile(filepath.Join(w.s.dir, "p1"), []byte(body), 0o600); err != nil {
-		t.Fatal(err)
-	}
+	put(t, w.s, "p1", body)
 	if _, err := w.fl.Pool.Exec(t.Context(), `INSERT INTO project_backups (project_id, machine_id, mark, key_id, bytes, made_at) VALUES ('p1', 'm1', 'mark', 'kid', $1, '2026-01-02T03:04:05Z')`, len(body)); err != nil {
 		t.Fatal(err)
 	}
@@ -395,7 +366,9 @@ func TestRestoreRefusals(t *testing.T) {
 		w.fl.Hold(t, "m1", project("p1", "m1"))
 		m := w.fl.Run(t, "m2", nil)
 		w.backedUp(t, "x")
-		_ = os.Remove(filepath.Join(w.s.dir, "p1"))
+		if err := w.s.blobs.Delete(Name("p1")); err != nil {
+			t.Fatal(err)
+		}
 		wantCode(t, w.s.Restore(t.Context(), "p1", "m2", key), "not_found")
 		if n := len(m.Frames(tunnel.KindBackupInBegin)); n != 0 {
 			t.Fatal("a restore was begun with no backup to send")

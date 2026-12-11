@@ -159,6 +159,21 @@ under that project, so it lands on disk or in the bucket as every other blob doe
 backup key's own seal. Restore, the download route and turning backups off read and delete through the store. On the
 first start, each file in `<data>/backups/` is put into the store and then removed, as blobs move to a bucket today.
 
+Changed in the build (2026-12-11):
+
+- `backup` may not import `project` (depguard `control-no-project`), so it takes a `backup.Store` interface that
+  `*blob.Store` meets; the server passes the workspace's store. `blob.Store` gained `Size`, the plain size worked
+  out from the sealed one, so the download still answers ranges (206) and sends a length.
+- The move reads each copy back from the store and removes the file only when the bytes are the same. When the store
+  already holds a backup of that project it is compared, not overwritten: the same bytes end a move that stopped
+  before it removed the file; other bytes are a newer backup, so the file stays and the log names it. A failed move
+  keeps the file and the next start tries again; `.make-*` files an older broker left half-written are removed.
+- A size limit: `-backup-max` (`BROKER_BACKUP_MAX_BYTES`, 4 GiB). A bigger backup is refused and the one before stays.
+- The sealed data key the apps list is kept in memory from each backup's start, so a list reads nothing from the
+  bucket.
+- `TestBackupsMoveToTheBucket` is in `e2e/go/chat`, beside the backup and restore tests whose helpers it uses, not in
+  `e2e/go/onhost`.
+
 ### 7. Metrics (H15)
 
 The broker serves Prometheus metrics on a listener of its own, `-metrics` (`BROKER_METRICS_ADDR`), off unless set,

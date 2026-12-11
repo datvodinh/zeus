@@ -27,8 +27,15 @@ One test run per item. Authoritative for test state. Commands are in [plan.md](p
 - [ ] T.12 P4, release: darwin binaries signed and notarized (`codesign -dv`, `spctl`); a Mac self-updates to them and
       keeps its Screen Recording grant; `go test ./fleet -run Update` in `e2e/go`. Result:
 - [ ] T.13 P5, manual: the DMG opens with no warning on a Mac that never had the app. Result:
-- [ ] T.14 P6, unit, integration and e2e:go: backups through the store; the limit; the move to the bucket.
-      `mise run //broker:test`, `mise run //broker:integration`, `TestBackupsMoveToTheBucket`. Result:
+- [x] T.14 P6, unit, integration and e2e:go: backups through the store; the limit; the move to the bucket.
+      `mise run //broker:test`, `mise run //broker:integration`, `TestBackupsMoveToTheBucket`. Result: 2026-12-11
+      pass. Unit: `backup` package on an in-memory store with refusals, the property `TestAMoveNeverLosesABackup`
+      (checked to fail when the move skips its read-back), `TestABackupOverTheLimitKeepsTheOldOne`, and
+      `TestBackupsLiveInTheBlobStoreOnDiskAndInABucket` in `internal/server` on a disk store and a fake bucket
+      (`project/blob/blobtest`). Integration: `mise run //broker:integration` and `mise run //project:integration`
+      pass (`TestAppServesAProjectsBackupAnd404WhenThereIsNone` now starts from an older broker's file). e2e:
+      `cd e2e/go && mise exec -- go test -run 'TestBackupsMoveToTheBucket|TestTheBrokerKeepsASealedBackup|TestAProjectIsRestoredFromItsBackup|TestBlobsInABucket' ./chat ./files`
+      pass; `TestBackupsMoveToTheBucket` is in `e2e/go/chat` (its helpers live there), not `onhost`.
 - [ ] T.15 P7, unit and integration: metrics on their own listener, off by default, no id in a label; Prometheus in
       the `metrics` profile scrapes it. Result:
 - [ ] T.16 P1, manual: a real Windows 11 worker. Pair with the printed command as a standard user; approve; run a

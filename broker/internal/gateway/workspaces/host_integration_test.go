@@ -295,8 +295,7 @@ func session(t *testing.T, h *Host, user, workspace, token string, mfa bool) *ht
 func TestASignedInRequestGoesToTheWorkspaceOfThePersonWhoAsks(t *testing.T) {
 	t.Parallel()
 	cfg := config(t)
-	h := started(t, cfg)
-	app := h.appMux()
+	// Kept as a file by an older broker: the start moves it into the workspace's blob store.
 	dir := filepath.Join(cfg.DataDir, "backups")
 	if err := os.MkdirAll(dir, 0o700); err != nil {
 		t.Fatal(err)
@@ -304,6 +303,8 @@ func TestASignedInRequestGoesToTheWorkspaceOfThePersonWhoAsks(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(dir, "p1"), []byte("sealed"), 0o600); err != nil {
 		t.Fatal(err)
 	}
+	h := started(t, cfg)
+	app := h.appMux()
 
 	mine := session(t, h, "u1", h.home, "token-1", true)
 	if w := get(app, http.MethodGet, "/v1/backups/p1", mine); w.Code != http.StatusOK || w.Body.String() != "sealed" {

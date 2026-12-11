@@ -64,6 +64,7 @@ func main() {
 	flag.DurationVar(&cfg.StandbyEvery, "standby-every", dur("BROKER_STANDBY_EVERY", 30*time.Second), "copy a project that changed to its standby computer at most this often")
 	flag.DurationVar(&cfg.StandbyAfter, "standby-after", dur("BROKER_STANDBY_AFTER", 2*time.Minute), "a project's standby computer takes it over once its own computer was away this long")
 	flag.DurationVar(&cfg.BackupEvery, "backup-every", dur("BROKER_BACKUP_EVERY", 10*time.Minute), "back up a project that changed at most this often, once a backup key is set")
+	flag.Int64Var(&cfg.BackupMaxBytes, "backup-max", num("BROKER_BACKUP_MAX_BYTES", 4<<30), "largest sealed project backup kept; a bigger one leaves the one before")
 	flag.DurationVar(&cfg.RelayTimeout, "relay-timeout", dur("BROKER_RELAY_TIMEOUT", 15*time.Second), "how long a project's computer has to answer a relayed call")
 	flag.DurationVar(&cfg.ApprovalTTL, "approval-ttl", dur("BROKER_APPROVAL_TTL", 30*time.Minute), "how long an approval waits")
 	flag.DurationVar(&cfg.QuestionWait, "question-wait", dur("BROKER_QUESTION_WAIT", 2*time.Minute), "how long ask_user waits for a quick answer")
