@@ -22,10 +22,24 @@ struct FeedRowView: View {
     var body: some View {
         switch row {
         case .tools(_, let tools):
-            if inThread, nav.compact { StepRows(tools: tools) } else if inThread { ToolGroup(tools: tools) }
+            if inThread {
+                let thread = String(stream.dropFirst("thread:".count))
+                let steps = steps(of: tools, thread: thread)
+                if nav.compact || !steps.isEmpty {
+                    StepRows(tools: tools, thread: thread, steps: steps)
+                } else {
+                    ToolGroup(tools: tools)
+                }
+            }
         case .item(let it):
             item(it)
         }
+    }
+
+    /// The steps the group's calls made, from the core's steps list.
+    private func steps(of tools: [ToolCall], thread: String) -> [StepRowVm] {
+        let ids = Set(tools.map(\.id))
+        return client.steps(thread).rows.filter { ids.contains($0.call) }
     }
 
     @ViewBuilder

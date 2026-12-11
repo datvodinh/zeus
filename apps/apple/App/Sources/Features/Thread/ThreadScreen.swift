@@ -15,6 +15,7 @@ struct ThreadScreen: View {
     @State private var newThread = false
     @State private var planOpen = false
     @State private var frameOpen = false
+    @State private var look: StepRowVm?
     @Namespace private var glass
 
     var body: some View {
@@ -42,7 +43,11 @@ struct ThreadScreen: View {
             }
             ZStack(alignment: .top) {
                 VStack(spacing: 0) {
-                    if nav.compact, tv.loaded, t != nil {
+                    if let look, tv.loaded {
+                        StepLookCard(thread: id, step: look) { self.look = nil }
+                            .padding(.horizontal, Theme.S.edge)
+                            .padding(.top, 8)
+                    } else if nav.compact, tv.loaded, t != nil {
                         ScreenStrip(tv: tv) { openFrame() }
                             .padding(.horizontal, Theme.S.edge)
                             .padding(.top, 8)
@@ -53,6 +58,8 @@ struct ThreadScreen: View {
                             top: !nav.compact, fade: nav.compact
                         ) {
                             FeedView(items: tv.items, stream: Streams.thread(id), project: project, inThread: true, live: live, pulls: tv.pulls)
+                                .environment(\.lookBack, { look = $0 })
+                                .environment(\.lookingAt, look?.index)
                         } header: { _ in
                             EmptyView()
                         }
@@ -189,6 +196,7 @@ struct ThreadScreen: View {
             frameOpen = false
             if client.thread(id).thread?.state == "working" { nav.pip = id }
         }
+        .task(id: id) { await StepPaging.shared.page(client, id, first: true) }
         .onChange(of: tv.plan.isEmpty) { _, empty in if empty { planOpen = false } }
         .onChange(of: t?.state) { was, now in
             guard was != nil, tv.loaded else { return }

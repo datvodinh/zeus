@@ -303,7 +303,7 @@ public final class Client {
 
     // MARK: change tracking
 
-    private func markDirty(_ stream: String) {
+    func markDirty(_ stream: String) {
         views.clear()
         dirty.insert(stream)
         guard !flushScheduled else { return }

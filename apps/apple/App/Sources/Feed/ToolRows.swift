@@ -54,17 +54,6 @@ struct ToolGroup: View {
     }
 }
 
-/// iPhone: a thread's tool calls as step rows (design system 24), one per call.
-struct StepRows: View {
-    let tools: [ToolCall]
-
-    var body: some View {
-        VStack(spacing: 0) {
-            ForEach(tools) { StepRow(tool: $0) }
-        }
-    }
-}
-
 /// One step: the time in mono, the call's glyph, what it did; the running one in text color with the pulse dot. A tap
 /// opens what the call showed under it.
 struct StepRow: View {

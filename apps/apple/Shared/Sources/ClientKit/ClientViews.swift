@@ -62,11 +62,13 @@ final class ViewCache {
     var threads: [String: ThreadView] = [:]
     var lists: [String: [ThreadVm]] = [:]
     var pulls: [String: [PullVm]] = [:]
+    var steps: [String: StepsView] = [:]
 
     func clear() {
         chats.removeAll(keepingCapacity: true)
         threads.removeAll(keepingCapacity: true)
         lists.removeAll(keepingCapacity: true)
         pulls.removeAll(keepingCapacity: true)
+        steps.removeAll(keepingCapacity: true)
     }
 }
