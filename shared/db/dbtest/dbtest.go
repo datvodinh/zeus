@@ -34,6 +34,16 @@ func adminURL() string {
 // its DSN. It fails the test when Postgres cannot be reached.
 func New(t testing.TB) string {
 	t.Helper()
+	dsn := Empty(t)
+	if _, err := db.Up(dsn); err != nil {
+		t.Fatalf("dbtest: migrate: %v", err)
+	}
+	return dsn
+}
+
+// Empty is New with no migration applied.
+func Empty(t testing.TB) string {
+	t.Helper()
 	admin := adminURL()
 	u, err := url.Parse(admin)
 	if err != nil {
@@ -56,11 +66,7 @@ func New(t testing.TB) string {
 	t.Cleanup(func() { drop(admin, name) })
 
 	u.Path = "/" + name
-	dsn := u.String()
-	if _, err := db.Up(dsn); err != nil {
-		t.Fatalf("dbtest: migrate: %v", err)
-	}
-	return dsn
+	return u.String()
 }
 
 func drop(admin, name string) {

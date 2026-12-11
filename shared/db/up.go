@@ -3,6 +3,7 @@ package db
 import (
 	"context"
 	"database/sql"
+	"errors"
 	"fmt"
 	"io/fs"
 	"strconv"
@@ -12,28 +13,57 @@ import (
 	"github.com/pressly/goose/v3"
 )
 
-// Up brings the database at dsn to the newest schema and returns its version. The broker runs it on its own
-// database, and a computer that holds projects' records on its.
+// source is where the sets are read from: Migrations, or a test's own.
+var source fs.FS = Migrations
+
+// set is one folder of migrations and the table that keeps its version.
+type set struct{ dir, table string }
+
+var (
+	frozen  = set{"migrations", "goose_db_version"}
+	control = set{"control", "goose_control_version"}
+	records = set{"records", "goose_records_version"}
+)
+
+// Up brings a computer's records database at dsn to the newest schema, every set, and returns the records' version:
+// the version a copy or a move of a project compares.
 func Up(dsn string) (version int64, err error) {
-	cfg, err := pgx.ParseConfig(dsn)
+	conn, err := openDB(dsn, "")
 	if err != nil {
 		return 0, err
 	}
-	conn := stdlib.OpenDB(*cfg)
 	defer func() { _ = conn.Close() }()
-	return up(conn, 0)
+	return upRecords(conn, 0)
 }
 
-// UpIn brings the schema named schema of the database at dsn to version, or to the newest when version is 0, and
-// returns the version it is on. It keeps its own version table in that schema and touches no other: a computer
-// opens a project's copy made on an older schema forward this way.
+// UpBroker brings the broker's database at dsn to the newest control schema: the frozen set, then check, then the
+// control set. A check that fails stops it there, with the database as the release before left it.
+func UpBroker(dsn string, check func(ctx context.Context, db *sql.DB) error) error {
+	conn, err := openDB(dsn, "")
+	if err != nil {
+		return err
+	}
+	defer func() { _ = conn.Close() }()
+	if _, err := up(conn, frozen, 0); err != nil {
+		return err
+	}
+	if check != nil {
+		if err := check(context.Background(), conn); err != nil {
+			return err
+		}
+	}
+	_, err = up(conn, control, 0)
+	return err
+}
+
+// UpIn brings the schema named schema of the database at dsn to the records' version, or to the newest when version
+// is 0, and returns the records' version it is on. It keeps its version tables in that schema and touches no other:
+// a computer opens a project's copy made on an older schema forward this way.
 func UpIn(dsn, schema string, version int64) (int64, error) {
-	cfg, err := pgx.ParseConfig(dsn)
+	conn, err := openDB(dsn, schema)
 	if err != nil {
 		return 0, err
 	}
-	cfg.RuntimeParams["search_path"] = schema
-	conn := stdlib.OpenDB(*cfg)
 	defer func() { _ = conn.Close() }()
 	// With no such schema goose would find the version table of another one on the search path.
 	var has bool
@@ -43,34 +73,70 @@ func UpIn(dsn, schema string, version int64) (int64, error) {
 	if !has {
 		return 0, fmt.Errorf("no schema %q in this database", schema)
 	}
-	return up(conn, version)
+	return upRecords(conn, version)
 }
 
-// upTo, when set at link time (-X example.com/app/shared/db.upTo=48), is the newest version Up goes to. Only an
-// end-to-end test sets it, to run a daemon as it was before the migrations after that version.
+func openDB(dsn, schema string) (*sql.DB, error) {
+	cfg, err := pgx.ParseConfig(dsn)
+	if err != nil {
+		return nil, err
+	}
+	if schema != "" {
+		cfg.RuntimeParams["search_path"] = schema
+	}
+	return stdlib.OpenDB(*cfg), nil
+}
+
+// upTo, when set at link time (-X example.com/app/shared/db.upTo=48), is the newest records' version Up goes to.
+// Only an end-to-end test sets it, to run a daemon as it was before the migrations after that version.
 var upTo string
 
-func up(conn *sql.DB, version int64) (int64, error) {
-	sub, err := fs.Sub(Migrations, "migrations")
-	if err != nil {
-		return 0, err
-	}
+// upRecords runs the frozen set, the control set and the records set, the frozen and records sets only up to version
+// when it is not 0, and returns the records' version.
+func upRecords(conn *sql.DB, version int64) (int64, error) {
 	if version == 0 && upTo != "" {
-		if version, err = strconv.ParseInt(upTo, 10, 64); err != nil {
+		v, err := strconv.ParseInt(upTo, 10, 64)
+		if err != nil {
 			return 0, err
 		}
+		version = v
 	}
-	p, err := goose.NewProvider(goose.DialectPostgres, conn, sub)
+	v, err := up(conn, frozen, min(version, Frozen))
+	if err != nil || (version != 0 && version <= Frozen) {
+		return v, err
+	}
+	if _, err := up(conn, control, 0); err != nil {
+		return 0, err
+	}
+	r, err := up(conn, records, version)
 	if err != nil {
 		return 0, err
 	}
+	return max(v, r), nil
+}
+
+// up runs one set to version, or to its newest when version is 0, and returns the set's version. A set with no
+// migration yet is at 0.
+func up(conn *sql.DB, s set, version int64) (int64, error) {
+	sub, err := fs.Sub(source, s.dir)
+	if err != nil {
+		return 0, err
+	}
+	p, err := goose.NewProvider(goose.DialectPostgres, conn, sub, goose.WithTableName(s.table))
+	if errors.Is(err, goose.ErrNoMigrations) {
+		return 0, nil
+	}
+	if err != nil {
+		return 0, err
+	}
+	ctx := context.Background()
 	if version == 0 {
-		_, err = p.Up(context.Background())
+		_, err = p.Up(ctx)
 	} else {
-		_, err = p.UpTo(context.Background(), version)
+		_, err = p.UpTo(ctx, version)
 	}
 	if err != nil {
 		return 0, err
 	}
-	return p.GetDBVersion(context.Background())
+	return p.GetDBVersion(ctx)
 }
