@@ -5,6 +5,9 @@
 set -u
 root="$(git rev-parse --show-toplevel)"
 cd "$root" || exit 1
+# A hook sets GIT_DIR; in a worktree the tools then take the folder they run in for the repository's top, and
+# golangci-lint's path exclusions stop matching.
+unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE
 
 mode=all fix=0 base=origin/main lanes=""
 while [ $# -gt 0 ]; do
