@@ -767,6 +767,17 @@ coordinator's as file cards. The web app copies all of it ([Web app](#web-app), 
 File and Project Files on its plus and drop on the chat; search with no project returns nothing from a project held
 on its coordinator's computer ([gaps.md](../engineering/gaps.md#memory-and-project-files)).
 
+## Finish setup
+
+A computer's page in Machines (web, Mac and iPad; Machines > the computer on the iPhone, and its Details) shows
+Finish Setup under the computer's name while its daemon reports something left to finish (`Machine.setup`, v1.72):
+each item's title ("It won't come back after a reboot"), what to do, and the command with Copy where there is one.
+Copy only puts the command on the clipboard; nothing runs from the app. "Checked when the computer starts and every
+hour after." sits under the group, and the group goes once the list is empty. The web draws it in
+`features/machines/MachineSetup.tsx` and asks for the list again when the fleet changes; the Apple apps in
+`Features/Machines/MachineSetup.swift`, asking again when the computer comes back. What the items are:
+[onboarding.md](infrastructure/onboarding.md#finish-setup).
+
 ## Live screens
 
 1. The app sends `ScreenWatch { run, on: true }`.

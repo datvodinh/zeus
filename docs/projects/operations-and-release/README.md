@@ -1,7 +1,7 @@
 # Operations and release
 
-> Status, 2026-12-11: In execution. P1 (the daemon as a user service) built; the rest planned. See
-> [Changed in the build](#changed-in-the-build).
+> Status, 2026-12-11: In execution. P1 (the daemon as a user service) and P2 (Finish setup, contract v1.72) built;
+> P3 to P8 as their checklists say. See [Changed in the build](#changed-in-the-build).
 > Scope: install scripts (`broker/pkg/fleet`), `worker/daemon` (supervised self-update, Finish setup), the broker
 > (backups in the blob store, metrics), `proto/` (`Machine.setup`), the web and Apple apps (a computer's Finish setup
 > list), `deploy/`, `compose.yaml`, `release.yml`; contract change yes (`Machine.setup`); migration none.
@@ -240,6 +240,11 @@ daily at 03:00 server time and keeps the last 14 of each; the hour, the count an
 | P1 | The scripts stop a service only where its file is there, and the service also carries `XDG_CONFIG_HOME` and `DAEMON_STATE_DIR` when the shell had them | A run in another home (a test's) never reaches the person's launchd or systemd; the daemon's state folder follows those two |
 | P1 | The trial is asked to stop with an interrupt and killed after 10 s | It closes its socket and records like any stopped daemon |
 | P1 | The label is `io.app.daemon` in code; `tools/rename` sets it to the bundle prefix plus `.daemon` | The product's name lives only in `product.json` |
+| P2 | `SetupItem` is `key`, `title`, `text`, `command`, and one pair of sentences serves the apps and the script: "Run this once on this computer; it needs sudo:" where the prototype's script said "Run once, with sudo:", and "this computer" where its page named the computer | The daemon owns the words, so a later key needs no app change; the daemon does not know the name you gave the computer |
+| P2 | The broker writes its own address into the `service` command; the script passes it to `daemon setup -install-url` | The daemon knows only the daemon address, not the public one |
+| P2 | The hello carries the list and `Heartbeat.setup` (`MachineSetup`, a list of its own) carries it only when it changed; the contract is v1.72 | No new request, and "nothing left" differs from "not sent" |
+| P2 | `linger` is read from `/var/lib/systemd/linger/<user>` on a computer booted with systemd; `harness` counts any agent CLI the account has | `loginctl show-user` fails for a user with no session; the daemon does not know which harnesses the broker lets host a coordinator |
+| P2 | On the iPhone the list is on the computer's page and its Details, not under Settings > Machines; the Apple apps ask again when the computer comes back online | Machines is a tab since v1.57; the Apple pages read `machine.list`, which no event updates |
 
 ## Out of scope
 

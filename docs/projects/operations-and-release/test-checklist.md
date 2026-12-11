@@ -22,12 +22,18 @@ One test run per item. Authoritative for test state. Commands are in [plan.md](p
       this Mac a throwaway LaunchAgent came back 6 s after a kill and after exit 75 (S5); in an Ubuntu 24.04 container
       with systemd the unit came back after a kill, after exit 75 and after a container restart with no login (S2).
       A real pairing on a Mac and an Ubuntu server, rebooted, waits for the owner.
-- [ ] T.7 P2, unit: the daemon's list for each case; `Machine.setup` decodes in Go, Rust and TypeScript.
-      `mise run //worker/daemon:test`, `mise run //apps/shared:test`, `mise run //apps/pwa:test`. Result:
-- [ ] T.8 P2, integration and e2e:go: the broker carries the list and clears it. `TestMachineViewCarriesItsSetupList`,
-      `TestFinishSetupReachesTheApps`. Result:
+- [x] T.7 P2, unit: the daemon's list for each case; `Machine.setup` decodes in Go, Rust and TypeScript.
+      `mise run //worker/daemon:test`, `mise run //apps/shared:test`, `mise run //apps/pwa:test`. Result: 2026-12-11,
+      pass: `TestSetupListsWhatIsMissing` and the rest of `worker/daemon/setup`, `daemon setup` in `cmd/daemon`, the
+      hello's list in `session_test.go`; Rust `a_machine_carries_its_finish_setup_list_and_an_old_one_has_none`;
+      TypeScript in `@app/client` (`client.requests.test.ts`).
+- [x] T.8 P2, integration and e2e:go: the broker carries the list and clears it. `TestMachineViewCarriesItsSetupList`,
+      `TestFinishSetupReachesTheApps`. Result: 2026-12-11, pass. `TestMachineViewCarriesItsSetupList` is a unit test
+      in `broker/pkg/fleet` (the view is built there), with `TestASetupListIsBoundedAndKeyed` in the gateway; the
+      e2e test on macOS. A heartbeat that changes the list is covered by unit tests only: in e2e it changes hourly.
 - [ ] T.9 P2, e2e:web and e2e:apple: the computer's page shows the list. `machines/finish-setup.spec.ts`; `apple.yml`
-      with `only=MachinesTests`. Result:
+      with `only=MachinesTests`. Result: e2e:web 2026-12-11, pass (`CI=1`, Mac width), with `MachineSetup.test.tsx`.
+      e2e:apple parked: no Xcode on this machine, so no case was written; the Apple view is type-checked only.
 - [ ] T.10 P3, release: a test tag publishes both images; `cosign verify` and the SBOM attestation pass. Result:
 - [ ] T.11 P3, the stack: `mise run configure` on a scratch server pulls and verifies the images; an unsigned tag is
       refused; `build.yaml` in `COMPOSE_FILE` builds from the checkout. Result:

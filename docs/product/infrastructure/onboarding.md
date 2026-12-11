@@ -49,6 +49,23 @@ sequenceDiagram
   C->>B: daemon run: one mTLS socket, its certificate signed at every hello
 ```
 
+### Finish setup
+
+What keeps a computer from staying on, in its daemon's words: the daemon works it out at start and every hour after
+(`worker/daemon/setup`), sends it in its hello and in a heartbeat when it changed, and the broker keeps the last list
+in memory beside the computer's load and passes it on as `Machine.setup` (no list while the computer is offline).
+The install script prints it last (`daemon setup`), and the apps show it on the computer's page
+([apps.md](../apps.md#finish-setup)).
+
+| Key | When | What it says |
+| --- | --- | --- |
+| `service` | `DAEMON_SERVICE` is unset: no service manager runs the daemon | It won't come back after a reboot; the `--service` command (the broker writes in its own address) |
+| `linger` | Linux booted with systemd, and `/var/lib/systemd/linger/<user>` is missing | It stops when you log out; `sudo loginctl enable-linger <user>` |
+| `autologin` | macOS with no `autoLoginUser` in `/Library/Preferences/com.apple.loginwindow`, or Windows with `AutoAdminLogon` not `1` | It waits for a login after a reboot; where to turn on automatic login (an administrator, once) |
+| `harness` | No agent CLI on the daemon's `PATH` and none given with `-harness-bin` | It can't run a coordinator yet; install Claude Code, Codex or another harness CLI for the account |
+
+A setting the daemon cannot read (linger without systemd, a command that cannot run) leaves its item out.
+
 To pair by hand, or to give a machine checkouts and apps:
 
 ```sh

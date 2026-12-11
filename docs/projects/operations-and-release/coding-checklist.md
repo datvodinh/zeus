@@ -36,12 +36,22 @@ with its date and a note on what was done, or why its shape changed.
 
 ## P2: Finish setup
 
-- [ ] P2.1 `proto/`: `Machine.setup` (`SetupItem`: key, text, command); `mise run gen`. Tests: T.7.
-- [ ] P2.2 Daemon: the list at start and hourly; `daemon setup` prints it; the install scripts call it last. Tests: T.7.
-- [ ] P2.3 Broker: the last list per computer in memory, on `Machine`. Tests: T.7, T.8.
-- [ ] P2.4 Web: the list on the computer's page, as the prototype. Tests: T.9.
-- [ ] P2.5 Apple: the same on iPhone and Mac. Tests: T.9.
-- [ ] P2.6 Docs: `interaction-contract.md` line on Finish setup marked built; `apps.md`; `gaps.md`.
+- [x] P2.1 `proto/`: `Machine.setup` (`SetupItem`: key, text, command); `mise run gen`. Tests: T.7. 2026-12-11:
+      `SetupItem` also has `title`; `Heartbeat.setup` (`MachineSetup`) carries a changed list; `mise run gen` and
+      `mise run //apps/apple:gen`; contract v1.72.
+- [x] P2.2 Daemon: the list at start and hourly; `daemon setup` prints it; the install scripts call it last. Tests: T.7.
+      2026-12-11: `worker/daemon/setup`; in the hello, and in a heartbeat only when it changed; `daemon setup
+      -install-url`.
+- [x] P2.3 Broker: the last list per computer in memory, on `Machine`. Tests: T.7, T.8. 2026-12-11: on the
+      computer's session (`computers.Machine`), bounded; `computer.updated` when a heartbeat changes it; the broker
+      writes its own address into the `service` command.
+- [x] P2.4 Web: the list on the computer's page, as the prototype. Tests: T.9. 2026-12-11:
+      `features/machines/MachineSetup.tsx`, first in the page's left column.
+- [x] P2.5 Apple: the same on iPhone and Mac. Tests: T.9. 2026-12-11: `Features/Machines/MachineSetup.swift`, under
+      the name on the computer's page and its Details. Written without Xcode: `swift format lint --strict` and a
+      `swiftc` type-check of the app pass; the UI test is parked (T.9).
+- [x] P2.6 Docs: `interaction-contract.md` line on Finish setup marked built; `apps.md`; `gaps.md`. 2026-12-11:
+      also `onboarding.md` (Finish setup) and `workers.md`; the gaps row is now "Running while logged out".
 
 ## P3: released images
 
