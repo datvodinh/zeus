@@ -225,7 +225,7 @@ jobs:
           set -o pipefail
           only=""; for o in $IN_ONLY; do only="$only -only-testing:$o"; done
           if [ -z "$only" ]; then
-            only="-only-testing:AppUITests/WideTests -only-testing:AppUITests/LiveScreenTests"
+            only="-only-testing:AppUITests/DeskTests -only-testing:AppUITests/WideTests -only-testing:AppUITests/LiveScreenTests"
             [ "$IN_SHOTS" = "true" ] && only="$SHOTS_ONLY"
           fi
           TEST_RUNNER_E2E_WEB_STACK="$STACK" TEST_RUNNER_E2E_WIDE=1 TEST_RUNNER_E2E_SHOTS="$SHOTS_ON" xcodebuild test-without-building \

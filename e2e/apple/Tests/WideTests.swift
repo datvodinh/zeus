@@ -1,9 +1,12 @@
 import XCTest
 
-/// iPad and Mac: the three-column split view with the sidebar, the inspector, and the one-column Inbox.
+/// iPad and Mac: the desk's sidebar, a thread in the pane beside the chat, and the one-column Inbox.
 final class WideTests: AppCase {
-    func testSidebarChatThreadInspectorAndInboxApprove() async throws {
+    func testSidebarChatThreadPaneAndInboxApprove() async throws {
         try XCTSkipUnless(wide)
+        #if os(iOS)
+            XCUIDevice.shared.orientation = .landscapeLeft
+        #endif
         _ = try await broker.project("Billing web")
         try await broker.coordinator(Scenarios.coordinator)
         try await broker.machine("linux-02")
@@ -15,9 +18,9 @@ final class WideTests: AppCase {
         // A thread that asks shows its connector line in place of the chip.
         let chip = threadLink()
         see(chip)
-        chip.tap()
-        see(el("thread-feed"))
-        see(el("thread-inspector"))
+        openThread(chip)
+        see(el("pane"))
+        see(el("thread-more"))
 
         openInbox()
         let row = el("inbox-question")
@@ -40,7 +43,7 @@ final class WideTests: AppCase {
             see(el("agent-mode"))
             see(el("workspace-inbound"))
         #else
-            // The iPad has the iPhone's Account page: what agents ask before is set on the Mac only.
+            // The iPad's account row opens the iPhone's Account sheet: what agents ask before is set on the Mac only.
             openSettings()
             see(el("settings-phone"))
         #endif

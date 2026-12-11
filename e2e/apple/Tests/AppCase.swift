@@ -264,12 +264,12 @@ class AppCase: XCTestCase {
         b.tap()
     }
 
-    /// Settings: the account menu at the foot of the sidebar (Mac and iPad), the Account sheet from the Projects
-    /// avatar (iPhone).
+    /// Settings: the account menu at the foot of the sidebar (Mac and iPad, "Settings…"), the Account sheet from the
+    /// Projects avatar (iPhone).
     func openSettings() {
         if wide {
             tap("account-menu")
-            let item = app.buttons["Settings"].firstMatch
+            let item = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Settings'")).firstMatch
             see(item)
             item.tap()
             return

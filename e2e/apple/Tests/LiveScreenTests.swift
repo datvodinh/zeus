@@ -4,6 +4,9 @@ import XCTest
 /// the desktop page offers Open Thread but no Control.
 final class LiveScreenTests: AppCase {
     func testTheLiveScreenIsFramesAndOnlyWatched() async throws {
+        #if os(iOS)
+            if wide { XCUIDevice.shared.orientation = .landscapeLeft }
+        #endif
         _ = try await broker.project("Billing web")
         try await broker.coordinator(Scenarios.coordinator)
         try await broker.machine("mac-studio", scenario: Scenarios.screenWorker)
@@ -14,10 +17,12 @@ final class LiveScreenTests: AppCase {
         see(el("live-screen"), 150)
         see(el("live-frame"), 60)
         XCTAssertFalse(el("take-over").exists)
-        if wide {
+        if onMac {
+            // The Mac opens the screen and picture in picture in windows of their own.
             see(text("LIVE"))
             return
         }
+        // The iPad's desk shows the thread in the pane with the iPhone's strip, Full Screen and picture in picture.
         tap("open-screen")
         see(el("frame-pip"))
         tap("thread-more")
@@ -36,5 +41,13 @@ final class LiveScreenTests: AppCase {
         tap("pip")
         see(el("thread-feed"))
         gone(el("pip"))
+    }
+
+    private var onMac: Bool {
+        #if os(macOS)
+            true
+        #else
+            false
+        #endif
     }
 }
