@@ -156,6 +156,8 @@ func TestPairingDenyAndRevoke(t *testing.T) {
 	if !strings.Contains(sc.WindowsCommand, "irm "+b.URL+"/v1/install.ps1 | iex") || !strings.Contains(sc.WindowsCommand, sc.Code) {
 		t.Fatalf("windows command %q", sc.WindowsCommand)
 	}
+	// This broker has no downloads folder, so its scripts refuse and install nothing; the fleet package runs the
+	// scripts of a signed release.
 	for _, f := range []string{"/v1/install.sh", "/v1/install.ps1"} {
 		res, err := http.Get(b.URL + f)
 		if err != nil {
@@ -163,7 +165,7 @@ func TestPairingDenyAndRevoke(t *testing.T) {
 		}
 		body, _ := io.ReadAll(res.Body)
 		_ = res.Body.Close()
-		if res.StatusCode != http.StatusOK || !strings.Contains(string(body), b.DaemonURL) || !strings.Contains(string(body), "/v1/download/daemon-") {
+		if res.StatusCode != http.StatusOK || !strings.Contains(string(body), "no signed daemon release; nothing was installed") || strings.Contains(string(body), "/v1/download/") {
 			t.Fatalf("%s: %d %s", f, res.StatusCode, body)
 		}
 	}
