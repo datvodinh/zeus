@@ -1,5 +1,5 @@
 import { coordinator, worker } from "../support/scenarios.ts";
-import { expect, startThread, test } from "../support/stack.ts";
+import { expect, startThread, test, virtualPasskey } from "../support/stack.ts";
 
 test("a push to main confirms: Allow and Don't allow in the thread, the Inbox row with Undo, and the thread goes on", async ({
   app,
@@ -187,4 +187,44 @@ test("a step's page has Deny and Approve alone; a rule saved before still lists 
   await rule.click();
   await app.getByTestId("delete-rule").click();
   await expect(app.getByTestId("rules")).toHaveCount(0);
+});
+
+test("a pair card shows the computer's fingerprint and approves with the passkey at the tap, with no undo hold", async ({
+  page,
+  context,
+  newBroker,
+}) => {
+  const b = await newBroker();
+  await virtualPasskey(page);
+  await page.goto(`${b.url}/#setup=${b.setupToken}`);
+  await page.getByTestId("welcome").getByRole("button", { name: "Create a Passkey" }).click();
+  await page.getByTestId("codes-continue").click();
+  await b.adopt(context);
+  await b.project("Billing web");
+  const sc = await b.do<{ setupCode: { code: string } }>({
+    setupCodeCreate: { name: "card-box", role: "computer" },
+  });
+  await b.pair(sc.setupCode.code, "card-box");
+
+  await page.goto(`${b.url}/inbox`);
+  await page.getByTestId("inbox-row").first().click();
+  const d = page.getByTestId("approval-detail");
+  await expect(d.getByTestId("fingerprint")).toHaveText(/^Fingerprint [0-9A-Z]{4} [0-9A-Z]{4} [0-9A-Z]{4}$/);
+  await expect(d.getByTestId("fingerprint-hint")).toHaveText(
+    "Approve only if the computer you set up prints the same",
+  );
+  const stepped = page.waitForResponse((r) => r.url().endsWith("/v1/auth/stepup/finish") && r.ok());
+  await d.getByTestId("approve").click();
+  await stepped;
+  await expect(page.getByTestId("toast")).toHaveText("Approved");
+  await expect(page.getByTestId("toast").getByRole("button", { name: "Undo" })).toHaveCount(0);
+  await expect(page.getByTestId("inbox-row")).toHaveCount(0);
+  await expect
+    .poll(async () => {
+      const r = await b.do<{ machines: { machines?: { name: string; status: string }[] } }>({
+        machineList: {},
+      });
+      return r.machines.machines?.find((m) => m.name === "card-box")?.status;
+    })
+    .toBe("approved");
 });

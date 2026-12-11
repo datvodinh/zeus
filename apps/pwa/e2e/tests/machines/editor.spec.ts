@@ -1,17 +1,28 @@
-import { expect, test } from "../../support/stack.ts";
+import { expect, test, virtualPasskey } from "../../support/stack.ts";
 
 // The worker's daemon runs a stand-in for VS Code's server (e2e/go/fakes/editor): a page that names itself, shows
 // the folder it opened and what came back on a socket it opened to itself.
-test("Files shows VS Code on a worker, from the editor's own origin; the worker's page opens it too", async ({
-  app,
-  broker,
+test("Files shows VS Code on a worker after the passkey, from the editor's own origin; the worker's page opens it too", async ({
+  page,
+  context,
+  newBroker,
 }) => {
+  const app = page;
+  const broker = await newBroker();
+  await virtualPasskey(app);
+  await app.goto(`${broker.url}/#setup=${broker.setupToken}`);
+  await app.getByTestId("welcome").getByRole("button", { name: "Create a Passkey" }).click();
+  await app.getByTestId("codes-continue").click();
+  await broker.adopt(context);
   const p = await broker.project("Billing web");
   const id = await broker.editorMachine("dev-box");
   await app.goto(`${broker.url}/p/${p}/artifacts/files`);
   // The project's folder is what Files shows first; the worker that offers an editor is one tap away.
   await expect(app.getByTestId("files-list")).toBeVisible();
+  // An editor is a terminal on the worker: the broker opens one only after the passkey.
+  const stepped = app.waitForResponse((r) => r.url().endsWith("/v1/auth/stepup/finish") && r.ok());
   await app.getByTestId("files-editor").filter({ hasText: "VS Code on dev-box" }).click();
+  await stepped;
   const frame = app.getByTestId("editor-frame");
   await expect(frame).toBeVisible();
   await expect(app.getByTestId("files-list")).toBeHidden();

@@ -45,6 +45,21 @@ describe("stepped", () => {
     expect(call).toHaveBeenCalledTimes(1);
   });
 
+  test.each([["NotAllowedError"], ["AbortError"]])(
+    "a passkey prompt dismissed (%s) rejects with the broker's words, not the browser's",
+    async (name) => {
+      vi.mocked(stepUp).mockRejectedValueOnce(
+        new DOMException("The operation either timed out or was not allowed.", name),
+      );
+      const call = vi.fn().mockRejectedValue(passkey());
+      await expect(stepped(call)).rejects.toMatchObject({
+        message: "confirm with your passkey",
+        reason: "passkey",
+      });
+      expect(call).toHaveBeenCalledTimes(1);
+    },
+  );
+
   test("a second refusal after the step-up is the caller's to show; it steps up only once", async () => {
     const call = vi.fn().mockRejectedValue(passkey());
     await expect(stepped(call)).rejects.toMatchObject({ reason: "passkey" });

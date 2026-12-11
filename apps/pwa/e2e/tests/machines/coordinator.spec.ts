@@ -175,6 +175,8 @@ test("Runs Threads off adds a computer for coordinators only; its tile counts th
   await expect(runs).toHaveAttribute("aria-checked", "true");
   await runs.click();
   await expect(runs).toHaveAttribute("aria-checked", "false");
+  // The owner's passkey is on the stack's side, not in this browser: confirm there, as a passkey a moment ago.
+  await broker.stepUp();
   await app.getByTestId("approve-add").click();
   await app.getByTestId("pair-done").click();
   const card = app.getByTestId("machine-card").filter({ hasText: name });

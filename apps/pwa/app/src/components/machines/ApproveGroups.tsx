@@ -19,6 +19,16 @@ export function ApproveGroups({ approve }: { approve: Approve }) {
         <div className="askcell">
           <b>{m.name}</b>
           <span>{[systemName(m.os), m.arch].filter(Boolean).join(" · ")}</span>
+          {m.fingerprint && (
+            <>
+              <span className="mono" data-testid="machine-fingerprint">
+                Fingerprint {m.fingerprint}
+              </span>
+              <span data-testid="machine-fingerprint-hint">
+                Approve only if the computer you set up prints the same
+              </span>
+            </>
+          )}
         </div>
         <MCell
           label="Runs Threads"

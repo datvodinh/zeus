@@ -184,6 +184,7 @@ func TestEndedPairingIsNeverApprovable(t *testing.T) {
 		return true
 	})
 	id := machineID(app, "gone-quiet")
+	app.StepUp()
 	if _, err := app.Try(&pb.Request_MachineDecide{MachineDecide: &pb.MachineDecide{Machine: id, Decision: "approve"}}); err == nil {
 		t.Fatal("approved a computer that stopped waiting")
 	}
@@ -226,6 +227,7 @@ func TestPairingStillNeedsApproval(t *testing.T) {
 		}
 		return card != ""
 	})
+	app.StepUp()
 	app.Do(&pb.Request_ApprovalResolve{ApprovalResolve: &pb.ApprovalResolve{Id: card, Decision: "allow", Scope: "always"}})
 	if err := m.PairWait(30 * time.Second); err != nil {
 		t.Fatalf("pair: %v\n%s", err, m.PairOutput())

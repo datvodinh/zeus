@@ -85,6 +85,8 @@ func TestRealScreen(t *testing.T) {
 		HostScreen: "uv run --quiet --project " + filepath.Join(stack.Root, "worker", "sandbox") + " python -m sandbox host --display " + display,
 	})
 
+	// Approving the computer stepped this session up; turning its screen on must ask afresh.
+	b.SQL(`UPDATE web_sessions SET stepup_at = NULL`)
 	machine, sc := machineScreen(t, app)
 	if !sc.Sandbox || !sc.Host || sc.HostOn || sc.AgentsOnHost {
 		t.Fatalf("screen %+v", sc)

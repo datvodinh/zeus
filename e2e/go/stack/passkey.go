@@ -136,7 +136,7 @@ func (br *Browser) StepUp() {
 // TryStepUp is StepUp that returns its error. A browser whose passkey was never created has nothing to confirm
 // with, and a person with no passkey needs no step-up, so it does nothing.
 func (br *Browser) TryStepUp() error {
-	if br.Passkey == nil || br.Passkey.user == nil {
+	if !br.Passkey.Created() {
 		return nil
 	}
 	st, body := br.Post("/v1/auth/stepup/begin", nil)
@@ -152,3 +152,6 @@ func (br *Browser) TryStepUp() error {
 	}
 	return nil
 }
+
+// Created says the authenticator holds a credential: a passkey was registered with it.
+func (p *Passkey) Created() bool { return p != nil && p.user != nil }

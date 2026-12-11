@@ -176,9 +176,16 @@ export class Broker {
     await call(`/broker/${this.id}/old-project`, { project, repos });
   }
 
-  /** Confirms with the owner's passkey on the session /do uses (two minutes), as approving a computer needs. */
-  async stepUp() {
-    await call(`/broker/${this.id}/stepup`);
+  /** Confirms on the session /do uses (two minutes), as approving a computer needs; off ends it again. */
+  async stepUp(off = false) {
+    await call(`/broker/${this.id}/stepup`, off ? { off } : undefined);
+  }
+
+  /** Approves a computer as the owner, stepping up for it and leaving no step-up behind for the test's own prompts. */
+  private async approve(machine: string, harnesses: string[]) {
+    await this.stepUp();
+    await this.do({ machineDecide: { machine, decision: "approve", harnesses } });
+    await this.stepUp(true);
   }
 
   /** Starts `daemon pair` with a setup code (or the whole command the app showed). */
@@ -221,8 +228,7 @@ export class Broker {
       id = ms.machines.machines?.find((m) => m.name === name)?.id ?? "";
       if (!id) await new Promise((r) => setTimeout(r, 100));
     }
-    await this.stepUp();
-    await this.do({ machineDecide: { machine: id, decision: "approve", harnesses } });
+    await this.approve(id, harnesses);
     for (let i = 0; i < 200; i++) {
       const ms = await this.do<{ machines: { machines?: { name: string; online?: boolean }[] } }>({
         machineList: {},
@@ -264,8 +270,7 @@ export class Broker {
     for (let i = 0; i < 300; i++) {
       const m = await find();
       if (m && !approved) {
-        await this.stepUp();
-        await this.do({ machineDecide: { machine: m.id, decision: "approve", harnesses } });
+        await this.approve(m.id, harnesses);
         approved = true;
       }
       if (m?.online) return m.id;

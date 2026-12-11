@@ -16,6 +16,14 @@ test("the card shows each stage: the computer asks, you approve, it is ready, Do
   await broker.pair(cmd, "stage-box");
   const host = hostname();
   await expect(app.getByTestId("approve-machine")).toContainText(host);
+  await expect(app.getByTestId("machine-fingerprint")).toHaveText(
+    /^Fingerprint [0-9A-Z]{4} [0-9A-Z]{4} [0-9A-Z]{4}$/,
+  );
+  await expect(app.getByTestId("machine-fingerprint-hint")).toHaveText(
+    "Approve only if the computer you set up prints the same",
+  );
+  // The owner's passkey is on the stack's side, not in this browser: confirm there, as a passkey a moment ago.
+  await broker.stepUp();
   await app.getByTestId("approve-add").click();
   await expect(app.getByTestId("pair-online")).toContainText(`${host} Is Ready`);
   await expect(app.getByTestId("pair-online")).toContainText("Online");

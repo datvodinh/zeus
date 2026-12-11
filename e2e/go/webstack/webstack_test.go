@@ -289,15 +289,29 @@ func (ws *webStack) routes() http.Handler {
 		}
 		reply(w, wb.br.State(), nil)
 	})
-	// Confirm with the owner's passkey on the session the app uses (good for two minutes), as Face ID would. A
-	// session whose browser holds no passkey has nothing to confirm with, and needs nothing when its person has none.
+	// Confirm on the session the app uses (good for two minutes), as Face ID would: with the owner's passkey when
+	// this side holds it, else marked in the broker's database (an owner whose passkey is in the browser's
+	// authenticator). {"off": true} ends every session's step-up, so a helper that approved leaves none behind.
 	mux.HandleFunc("POST /broker/{id}/stepup", func(w http.ResponseWriter, r *http.Request) {
 		wb, err := ws.get(r.PathValue("id"))
 		if err == nil && wb.br == nil {
 			err = errors.New("make the owner first")
 		}
-		if err == nil {
+		if err != nil {
+			reply(w, nil, err)
+			return
+		}
+		var in struct {
+			Off bool `json:"off"`
+		}
+		_ = json.NewDecoder(r.Body).Decode(&in)
+		switch {
+		case in.Off:
+			wb.b.SQL(`UPDATE web_sessions SET stepup_at = NULL`)
+		case wb.br.Passkey.Created():
 			err = wb.br.TryStepUp()
+		default:
+			wb.b.SQL(`UPDATE web_sessions SET stepup_at = now()`)
 		}
 		if err != nil {
 			reply(w, nil, err)

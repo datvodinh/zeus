@@ -1,4 +1,4 @@
-import type { ApprovalVm } from "@app/client";
+import { type ApprovalVm, stepped } from "@app/client";
 import { useEffect, useState } from "react";
 import { Grp } from "../../components/form/Grp.tsx";
 import { MCell } from "../../components/form/MCell.tsx";
@@ -61,10 +61,21 @@ export function Detail({
       setErr((e as Error).message);
     }
   };
-  const approve = () => {
+  const approve = async () => {
     setErr("");
-    approveWithUndo([a.id], send);
-    onDone();
+    if (a.action !== "pair") {
+      approveWithUndo([a.id], send);
+      onDone();
+      return;
+    }
+    // A new computer is approved with the passkey, and the passkey prompt is the confirmation: no undo hold.
+    try {
+      await stepped(() => c.request("approvalResolve", { id: a.id, decision: "allow", scope: "once" }));
+      toast("Approved");
+      onDone();
+    } catch (e) {
+      setErr((e as Error).message);
+    }
   };
   const askWhy = async () => {
     const text = `Why do you need this: ${actionText(a)}?`;
@@ -104,6 +115,16 @@ export function Detail({
         <div className="icode mono" data-testid="command">
           {command}
         </div>
+      )}
+      {a.action === "pair" && a.fingerprint && (
+        <>
+          <div className="icode mono" data-testid="fingerprint">
+            Fingerprint {a.fingerprint}
+          </div>
+          <p className="iwhat" data-testid="fingerprint-hint">
+            Approve only if the computer you set up prints the same
+          </p>
+        </>
       )}
       {facts.length > 0 && (
         <div className="icode mono" data-testid="facts">
@@ -146,7 +167,7 @@ export function Detail({
             <button type="button" className="mbtn dest" onClick={deny} data-testid="deny">
               Deny
             </button>
-            <button type="button" className="mbtn pri" onClick={approve} data-testid="approve">
+            <button type="button" className="mbtn pri" onClick={() => void approve()} data-testid="approve">
               Approve
             </button>
           </div>

@@ -1,3 +1,4 @@
+import { stepped } from "@app/client";
 import { useLayoutEffect, useState } from "react";
 import { toast } from "../lib/toast.ts";
 import { useClient } from "./useClient.ts";
@@ -8,6 +9,8 @@ export interface WaitingMachine {
   os: string;
   arch: string;
   harnesses: string[];
+  /** From its key, as it printed it while it paired; absent where only the pairing's progress names it. */
+  fingerprint?: string;
 }
 
 function offeredBy(m: WaitingMachine): string[] {
@@ -37,12 +40,15 @@ export function useApprove(machine: WaitingMachine | undefined, onApproved?: (na
     if (!machine) return;
     setErr("");
     try {
-      await c.request("machineDecide", {
-        machine: machine.id,
-        decision,
-        harnesses: decision === "approve" ? offered.filter((h) => on.includes(h)) : [],
-        role: decision === "approve" && !threads ? "coordinator" : "",
-      });
+      const send = () =>
+        c.request("machineDecide", {
+          machine: machine.id,
+          decision,
+          harnesses: decision === "approve" ? offered.filter((h) => on.includes(h)) : [],
+          role: decision === "approve" && !threads ? "coordinator" : "",
+        });
+      // Approving trusts the computer with runs and secrets, so the broker asks for the passkey; removing never does.
+      await (decision === "approve" ? stepped(send) : send());
       if (decision === "approve") {
         toast(`${machine.name} is ready`);
         onApproved?.(machine.name);

@@ -1,7 +1,7 @@
-import { stepUp } from "@app/client";
+import { RequestError, stepUp } from "@app/client";
 import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterEach, expect, test, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { useToast } from "../../lib/toast.ts";
 import { FakeClient } from "../../test/fakeClient.ts";
 import { renderScreen } from "../../test/render.tsx";
@@ -172,4 +172,91 @@ test.each([
   expect(screen.getByTestId("decided").textContent).toBe(word);
   expect(screen.queryByTestId("approve")).toBeNull();
   expect(screen.queryByTestId("deny")).toBeNull();
+});
+
+const pair = () =>
+  approvalVm({
+    action: "pair",
+    machine: "m9",
+    thread: "",
+    project: "",
+    detail: "Studio (linux, computer)",
+    fingerprint: "K7QF 2MXD 9RTA",
+  });
+
+const passkeyFirst = (client: FakeClient) => {
+  let n = 0;
+  client.on("approvalResolve", () => {
+    if (n++ === 0)
+      throw new RequestError("forbidden", "Confirm with your passkey to approve a new computer", "passkey");
+    return undefined;
+  });
+};
+
+const stepUps = () => vi.mocked(fetch).mock.calls.filter((c) => c[0] === "/v1/auth/stepup/begin").length;
+
+describe("a pair card", () => {
+  const begin = vi.fn();
+  const get = vi.fn();
+  beforeEach(() => {
+    begin.mockReset().mockResolvedValue({ none: true });
+    get.mockReset();
+    vi.stubGlobal(
+      "fetch",
+      vi.fn((path: string) =>
+        Promise.resolve({
+          ok: true,
+          json: () => (path === "/v1/auth/stepup/begin" ? begin() : Promise.resolve({})),
+          text: () => Promise.resolve(""),
+        }),
+      ),
+    );
+    Object.defineProperty(navigator, "credentials", { value: { get }, configurable: true });
+  });
+
+  test("shows the computer's fingerprint to compare with what it printed", () => {
+    show(pair());
+    expect(screen.getByTestId("fingerprint").textContent).toBe("Fingerprint K7QF 2MXD 9RTA");
+    expect(screen.getByTestId("fingerprint-hint").textContent).toBe(
+      "Approve only if the computer you set up prints the same",
+    );
+  });
+
+  test("a card from a broker that sends no fingerprint shows no line", () => {
+    show(approvalVm({ action: "pair", fingerprint: "" }));
+    expect(screen.queryByTestId("fingerprint")).toBeNull();
+  });
+
+  test("Approve steps up when the broker asks and sends at once, with no undo hold", async () => {
+    const client = new FakeClient();
+    passkeyFirst(client);
+    const { onDone, send } = show(pair(), { client });
+    await userEvent.click(screen.getByTestId("approve"));
+    await waitFor(() => expect(onDone).toHaveBeenCalledOnce());
+    expect(client.sentOf("approvalResolve")).toEqual([
+      { id: "a1", decision: "allow", scope: "once" },
+      { id: "a1", decision: "allow", scope: "once" },
+    ]);
+    expect(stepUps()).toBe(1);
+    expect(held.size).toBe(0);
+    expect(send).not.toHaveBeenCalled();
+    expect(screen.getByTestId("toast").textContent).toBe("Approved");
+  });
+
+  test("a cancelled passkey leaves the card pending with the broker's words", async () => {
+    const client = new FakeClient();
+    passkeyFirst(client);
+    begin.mockResolvedValue({ publicKey: { challenge: "AQID" } });
+    get.mockRejectedValue(
+      new DOMException("The operation either timed out or was not allowed.", "NotAllowedError"),
+    );
+    const { onDone } = show(pair(), { client });
+    await userEvent.click(screen.getByTestId("approve"));
+    expect((await screen.findByTestId("approve-error")).textContent).toBe(
+      "Confirm with your passkey to approve a new computer",
+    );
+    expect(onDone).not.toHaveBeenCalled();
+    expect(client.sentOf("approvalResolve")).toHaveLength(1);
+    expect(screen.getByTestId("approve")).toBeTruthy();
+  });
 });

@@ -17,6 +17,8 @@ test("Add a Machine: command, the machine checks in, approve it, it shows Ready"
   await expect(app.getByTestId("approve-add")).toBeInViewport();
   await app.getByTestId("sheet-back").click();
   await expect(app.getByTestId("approve-machine")).toBeVisible();
+  // The owner's passkey is on the stack's side, not in this browser: confirm there, as a passkey a moment ago.
+  await broker.stepUp();
   await app.getByTestId("approve-add").click();
   await expect(app.getByTestId("approve-machine")).toHaveCount(0);
   await app.getByTestId("pair-done").click();

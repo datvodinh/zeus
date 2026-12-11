@@ -26,6 +26,8 @@ test("a worker's page: its hardware and load, the description you gave when addi
   await expect(app.getByTestId("approve-machine")).toContainText(host);
   // What you typed stays while the worker joins.
   await expect(app.getByTestId("add-machine-description")).toHaveValue("Builds the Mac app");
+  // The owner's passkey is on the stack's side, not in this browser: confirm there, as a passkey a moment ago.
+  await broker.stepUp();
   await app.getByTestId("approve-add").click();
   await app.getByTestId("pair-done").click();
   await app.getByTestId("machine-card").filter({ hasText: host }).click();

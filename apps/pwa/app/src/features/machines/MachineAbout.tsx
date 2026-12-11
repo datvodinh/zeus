@@ -59,6 +59,7 @@ export function MachineAbout({ id }: { id: string }) {
       <Grp head="System" testId="machine-system">
         <MCell label="Operating System" value={[m.os, m.arch].filter(Boolean).join(" · ")} />
         <MCell label="Daemon" value={m.version || "Unknown"} mono />
+        {m.fingerprint && <MCell label="Fingerprint" value={m.fingerprint} mono />}
         <MCell
           label="Last Seen"
           value={m.online ? "Now" : m.lastSeenMs ? age(Number(m.lastSeenMs)) : "Never"}

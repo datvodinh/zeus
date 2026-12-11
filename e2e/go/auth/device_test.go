@@ -60,6 +60,8 @@ func TestDeviceKeyStepUp(t *testing.T) {
 	app.Subscribe("fleet")
 	b.Pair(app, stack.MachineOpts{Name: "desk", Role: "computer", HostScreen: "true"})
 	machine := app.Do(&pb.Request_MachineList{MachineList: &pb.MachineList{}}).GetMachines().Machines[0].Id
+	// Approving the computer stepped this session up; what follows is about confirming afresh.
+	b.SQL(`UPDATE web_sessions SET stepup_at = NULL`)
 
 	phone := b.NewBrowser()
 	if st, body := phone.Post("/v1/auth/recover", map[string]string{"code": codes[0]}); st != 200 {

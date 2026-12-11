@@ -52,6 +52,17 @@ test("System shows the platform, the daemon's version and that an online compute
   expect(cells("machine-system")).toEqual(["Operating Systemlinux · amd64", "Daemon1.4.2", "Last SeenNow"]);
 });
 
+test("System shows the fingerprint the computer printed while it paired, after the daemon", async () => {
+  show({ os: "linux", arch: "amd64", version: "1.4.2", fingerprint: "K7QF 2MXD 9RTA" });
+  await screen.findByTestId("machine-system");
+  expect(cells("machine-system")).toEqual([
+    "Operating Systemlinux · amd64",
+    "Daemon1.4.2",
+    "FingerprintK7QF 2MXD 9RTA",
+    "Last SeenNow",
+  ]);
+});
+
 test("an offline computer shows how long ago it was seen, or Never, and an unknown daemon", async () => {
   vi.useFakeTimers({ toFake: ["Date"] });
   vi.setSystemTime(10 * 3_600_000);

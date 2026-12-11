@@ -1,3 +1,4 @@
+import { stepped } from "@app/client";
 import { useLoad } from "../../hooks/useClient.ts";
 
 /**
@@ -15,7 +16,11 @@ export function EditorFrame({
   thread?: string;
 }) {
   const session = useLoad(
-    (c) => c.call("editorOpen", { machine, project: project ?? "", thread: thread ?? "" }, "editorSession"),
+    // An editor is a terminal on the worker, so the broker opens one only after your passkey.
+    (c) =>
+      stepped(() =>
+        c.call("editorOpen", { machine, project: project ?? "", thread: thread ?? "" }, "editorSession"),
+      ),
     [machine, project, thread],
   );
   if (session.error)

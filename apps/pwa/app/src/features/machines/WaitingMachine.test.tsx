@@ -1,3 +1,4 @@
+import { RequestError } from "@app/client";
 import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, expect, test, vi } from "vitest";
@@ -85,4 +86,51 @@ test("a refusal is shown above the buttons, and cleared by the next try", async 
   client.on("machineDecide", () => undefined);
   await user.click(screen.getByTestId("approve-add"));
   await waitFor(() => expect(screen.queryByTestId("pair-error")).toBeNull());
+});
+
+test("shows the fingerprint to compare with what the computer printed, when the broker sends one", () => {
+  show({ fingerprint: "K7QF 2MXD 9RTA" });
+  expect(screen.getByTestId("machine-fingerprint").textContent).toBe("Fingerprint K7QF 2MXD 9RTA");
+  expect(screen.getByTestId("machine-fingerprint-hint").textContent).toBe(
+    "Approve only if the computer you set up prints the same",
+  );
+});
+
+test("a computer with no fingerprint shows no line", () => {
+  show({ fingerprint: "" });
+  expect(screen.queryByTestId("machine-fingerprint")).toBeNull();
+});
+
+test("Approve steps up with the passkey when the broker asks, and sends once more", async () => {
+  vi.stubGlobal(
+    "fetch",
+    vi.fn((path: string) =>
+      Promise.resolve({
+        ok: true,
+        json: () => Promise.resolve(path === "/v1/auth/stepup/begin" ? { none: true } : {}),
+        text: () => Promise.resolve(""),
+      }),
+    ),
+  );
+  const client = new FakeClient();
+  let n = 0;
+  client.on("machineDecide", () => {
+    if (n++ === 0)
+      throw new RequestError("forbidden", "Confirm with your passkey to approve a new computer", "passkey");
+    return undefined;
+  });
+  const { user } = show({}, client);
+  await user.click(screen.getByTestId("approve-add"));
+  await waitFor(() => expect(toast).toHaveBeenCalledWith("Mini is ready"));
+  expect(client.sentOf("machineDecide")).toHaveLength(2);
+  expect(vi.mocked(fetch).mock.calls.map((c) => c[0])).toContain("/v1/auth/stepup/begin");
+  expect(screen.queryByTestId("pair-error")).toBeNull();
+});
+
+test("Reject never asks for the passkey", async () => {
+  const client = new FakeClient().fail("machineDecide", "forbidden", "Confirm with your passkey", "passkey");
+  const { user } = show({}, client);
+  await user.click(screen.getByTestId("reject"));
+  expect((await screen.findByTestId("pair-error")).textContent).toBe("Confirm with your passkey");
+  expect(client.sentOf("machineDecide")).toHaveLength(1);
 });
