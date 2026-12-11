@@ -11,6 +11,7 @@ import { Advanced } from "./Advanced.tsx";
 import { Approvals } from "./Approvals.tsx";
 import { Backup } from "./Backup.tsx";
 import { General } from "./General.tsx";
+import { NetworkPage } from "./network/NetworkPage.tsx";
 import { SettingsList } from "./SettingsList.tsx";
 import { Usage } from "./Usage.tsx";
 
@@ -19,6 +20,7 @@ const pages: Record<string, string> = {
   general: "General",
   accounts: "Accounts",
   approvals: "Agents Ask Before",
+  network: "Network",
   backup: "Backup",
   advanced: "Advanced",
 };
@@ -48,6 +50,7 @@ export function SettingsScreen({ tab, id }: { tab?: string; id?: string }) {
         {cur === "general" && <General s={settings.data} save={save} />}
         {cur === "accounts" && <Accounts />}
         {cur === "approvals" && <Approvals s={settings.data} save={save} />}
+        {cur === "network" && <NetworkPage s={settings.data} reload={settings.reload} />}
         {cur === "backup" && <Backup />}
         {cur === "advanced" && <Advanced s={settings.data} save={save} />}
       </div>

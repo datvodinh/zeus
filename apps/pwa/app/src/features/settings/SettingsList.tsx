@@ -70,6 +70,12 @@ export function SettingsList() {
               value={chev}
               testId="ask-before"
             />
+            <MCell
+              label="Network"
+              onClick={() => navigate("/settings/network")}
+              value={chev}
+              testId="go-network"
+            />
           </Grp>
           <Grp head="Notifications">
             <MCell

@@ -55,6 +55,7 @@ describe("the list on a phone", () => {
     ["profile", "/settings/accounts"],
     ["backup", "/settings/backup"],
     ["ask-before", "/settings/approvals"],
+    ["go-network", "/settings/network"],
     ["go-general", "/settings/general"],
     ["go-usage", "/settings/usage"],
     ["go-advanced", "/settings/advanced"],
@@ -150,6 +151,7 @@ describe("pages", () => {
     ["general", "General"],
     ["accounts", "Accounts"],
     ["approvals", "Agents Ask Before"],
+    ["network", "Network"],
     ["backup", "Backup"],
     ["advanced", "Advanced"],
   ])("the %s tab is the %s page", async (tab, title) => {
