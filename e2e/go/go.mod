@@ -1,6 +1,6 @@
 module example.com/app/e2e
 
-go 1.27.4
+go 1.27.5
 
 require (
 	example.com/app/shared v0.0.0
