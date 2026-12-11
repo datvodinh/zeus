@@ -90,8 +90,13 @@ func TestWindowsInstallScript(t *testing.T) {
 		if err := cmd.Start(); err != nil {
 			t.Fatal(err)
 		}
+		// Only the daemon this test installed: another daemon.exe on the computer may be someone's own.
+		installed := filepath.Join(local, "daemon", "daemon.exe")
 		t.Cleanup(func() {
-			_ = exec.Command("taskkill", "/F", "/IM", "daemon.exe").Run()
+			stop := "Get-Process -Name daemon -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq $env:TEST_DAEMON } | Stop-Process -Force"
+			kill := exec.Command(shell, "-NoProfile", "-Command", stop)
+			kill.Env = append(os.Environ(), "TEST_DAEMON="+installed)
+			_ = kill.Run()
 		})
 		done := make(chan error, 1)
 		go func() { done <- cmd.Wait() }()

@@ -3,6 +3,7 @@ package fleet
 import (
 	"os"
 	"path/filepath"
+	"runtime"
 	"strconv"
 	"strings"
 	"syscall"
@@ -79,7 +80,15 @@ func postmaster(state string) int {
 	}
 	line, _, _ := strings.Cut(string(b), "\n")
 	pid, _ := strconv.Atoi(strings.TrimSpace(line))
-	if pid == 0 || syscall.Kill(pid, 0) != nil {
+	if pid <= 0 {
+		return 0
+	}
+	p, err := os.FindProcess(pid)
+	if err != nil {
+		return 0
+	}
+	// Windows has no signal 0, but there FindProcess opens the process and fails when it is gone.
+	if runtime.GOOS != "windows" && p.Signal(syscall.Signal(0)) != nil {
 		return 0
 	}
 	return pid
@@ -98,7 +107,9 @@ func TestADaemonRunsItsOwnPostgresForItsRecords(t *testing.T) {
 	host := b.Pair(app, stack.MachineOpts{Name: "host", Role: "code", OwnRecords: true})
 	t.Cleanup(func() {
 		if pid := postmaster(host.State); pid != 0 {
-			_ = syscall.Kill(pid, syscall.SIGQUIT)
+			if p, err := os.FindProcess(pid); err == nil && p.Signal(syscall.SIGQUIT) != nil {
+				_ = p.Kill()
+			}
 		}
 	})
 	id := machineNamed(t, app, "host")
