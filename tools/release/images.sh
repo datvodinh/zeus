@@ -10,7 +10,7 @@ die() { echo "images: $*" >&2 && exit 1; }
 
 [ -n "${VERSION:-}" ] || die "set VERSION, e.g. 1.2.0"
 [ -n "${IMAGE_REPO:-}" ] || die "set IMAGE_REPO, e.g. ghcr.io/owner/repo"
-names="${IMAGE_NAMES:-broker web}"
+names="${IMAGE_NAMES:-broker web backup}"
 push="${PUSH:-}"
 for name in $names; do
   case "$name" in

@@ -76,5 +76,16 @@ One test run per item. Authoritative for test state. Commands are in [plan.md](p
       thread; reboot and log in, the computer is back; end the daemon in Task Manager, it is back; one self-update.
       Record S3 and S4 here too. Result:
 - [ ] T.17 P8, manual: one night's stack backup is in the bucket, encrypted; restored on a scratch computer it gives a
-      broker that starts and lists the projects. Result:
+      broker that starts and lists the projects. Result: in part, 2026-12-11, on this Mac in a throwaway compose
+      project (`t17scratch`, its own volumes in the scratch folder): Postgres 18, OpenBao 2.6.6 with the repo's
+      `server.hcl` and `bootstrap.sh` (which wrote the backup AppRole), SeaweedFS 4.56 and the backup image built
+      from `deploy/docker/backup.Dockerfile`. `backup.sh once` four times with `BACKUP_KEEP=3` left three of each
+      kind in `stack-backups/`, every file starting `age-encryption.org/v1` and holding no plaintext; decrypted with
+      the offline key the dump is `PGDMP` and the snapshot gzip. Restored: `pg_restore` into a new Postgres gave the
+      same 44 tables of a broker's migrated schema, and the released broker image (`local.test/app/broker`) started
+      on it healthy; the snapshot restored into a new OpenBao on the same seal key gave back the old root token,
+      `transit/`, `secret/broker` and the `backup` AppRole. `backup.test.mjs` (`mise run //tools:test`): retention,
+      nothing removed when a file reads back different or a kind fails, refusals, the hour; `doctor.test.mjs` the
+      backups section. Not run: a night on the owner's server (the 03:00 wait), the AppRole rewrite step of the
+      restore, and projects listed through the app (they were counted in the database).
 - [ ] T.18 `mise run check`, `mise run lint`, `mise run structure`, `mise run docs` at the last phase's commit. Result:

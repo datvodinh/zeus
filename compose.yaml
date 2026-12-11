@@ -10,6 +10,7 @@ include:
   - { path: deploy/compose/livekit.yaml, project_directory: . }
   - { path: deploy/compose/web.yaml, project_directory: . }
   - { path: deploy/compose/metrics.yaml, project_directory: . }
+  - { path: deploy/compose/backup.yaml, project_directory: . }
 
 services:
   broker:

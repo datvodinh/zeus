@@ -43,6 +43,7 @@ services:
       # init.json: the recovery key and root token. Move it off this computer once the stack runs.
       - ./volumes/openbao/init:/openbao/init
       - ./volumes/openbao/approle:/openbao/approle
+      - ./volumes/openbao/approle-backup:/openbao/approle-backup
     depends_on:
       openbao: { condition: service_healthy }
     networks: [shared]

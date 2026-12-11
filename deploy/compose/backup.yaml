@@ -1,0 +1,36 @@
+# The backup profile: every day at BACKUP_HOUR (server time) a Postgres dump and an OpenBao raft snapshot, encrypted
+# with age to BACKUP_AGE_RECIPIENT, go to the stack's bucket under stack-backups/; the newest BACKUP_KEEP of each stay.
+# The data folder's keys are never in it (run-a-broker.md, The stack's backups). `mise run backup` runs one now.
+services:
+  backup:
+    container_name: backup
+    image: ${IMAGE_REPO:?run mise run configure first}/backup:${BROKER_VERSION:?run mise run configure first}
+    profiles: [backup]
+    restart: unless-stopped
+    user: "${STACK_UID:?run mise run configure first}:${STACK_GID:?run mise run configure first}"
+    command: daily
+    environment:
+      BACKUP_HOUR: ${BACKUP_HOUR:-3}
+      BACKUP_KEEP: ${BACKUP_KEEP:-14}
+      BACKUP_AGE_RECIPIENT: ${BACKUP_AGE_RECIPIENT:-}
+      PGHOST: postgres
+      PGUSER: app
+      PGDATABASE: app
+      PGPASSWORD: ${POSTGRES_PASSWORD:?run mise run configure first}
+      BAO_ADDR: http://openbao:8200
+      S3_ENDPOINT: ${S3_ENDPOINT:-http://seaweedfs:8333}
+      S3_BUCKET: ${S3_BUCKET:-broker}
+      S3_REGION: ${S3_REGION:-}
+      S3_ACCESS_KEY: ${S3_ACCESS_KEY:?run mise run configure first}
+      S3_SECRET_KEY: ${S3_SECRET_KEY:?run mise run configure first}
+    volumes:
+      # The server's own clock and zone, so 03:00 is the server's 03:00.
+      - /etc/localtime:/etc/localtime:ro
+      # The AppRole that may only take a raft snapshot (deploy/openbao/bootstrap.sh).
+      - ./volumes/openbao/approle-backup:/approle:ro
+      # The last run's result, for doctor.
+      - ./volumes/backup:/status
+    depends_on:
+      postgres: { condition: service_healthy }
+      openbao: { condition: service_healthy }
+    networks: [shared]

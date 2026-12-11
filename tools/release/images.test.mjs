@@ -52,7 +52,7 @@ function images(env, options) {
   return { code: r.status, stdout: r.stdout, out: r.stdout + r.stderr, calls: s.calls() };
 }
 
-test("without PUSH both images are built for this computer and loaded, and nothing is pushed or signed", () => {
+test("without PUSH every image is built for this computer and loaded, and nothing is pushed or signed", () => {
   const out = images({ VERSION: "1.2.0", RELEASE_KEY: "pub" });
   assert.equal(out.code, 0, out.out);
   const ko = out.calls.find((c) => c.startsWith("ko build"));
@@ -74,13 +74,16 @@ test("without PUSH both images are built for this computer and loaded, and nothi
     0,
     out.calls.join("\n"),
   );
-  assert.equal(out.stdout, "broker ghcr.io/owner/repo/broker:1.2.0\nweb ghcr.io/owner/repo/web:1.2.0\n");
+  assert.equal(
+    out.stdout,
+    "broker ghcr.io/owner/repo/broker:1.2.0\nweb ghcr.io/owner/repo/web:1.2.0\nbackup ghcr.io/owner/repo/backup:1.2.0\n",
+  );
 });
 
 test("PUSH signs and attests each pushed digest, never a tag", () => {
   const out = images({ VERSION: "1.2.0", PUSH: "1" });
   assert.equal(out.code, 0, out.out);
-  for (const name of ["broker", "web"]) {
+  for (const name of ["broker", "web", "backup"]) {
     const ref = `ghcr.io/owner/repo/${name}@${DIGEST}`;
     assert.ok(out.calls.includes(`cosign sign --yes ${ref}`), out.calls.join("\n"));
     assert.ok(

@@ -434,6 +434,7 @@ is missing, so it never changes a secret it already wrote. After that:
 | `mise run logs [service]` | Follow the logs |
 | `mise run doctor` | Check it without changing anything: tools, `.env`, the seal key, each image's signature, every service's health, the broker's, then the first-run list (`broker -cmd firstrun`) |
 | `mise run setup-link` | The link that claims the broker, while it has no owner |
+| `mise run backup` | One stack backup now (profile `backup`) |
 | `mise run configure --github-app` | The broker's GitHub App, made on GitHub's page from a one-use link (below) |
 | `mise run clear-data` | Start over: stop it and move `volumes/` to `volumes/_backups/<time>/` (nothing is deleted) |
 
@@ -451,6 +452,7 @@ after changing the name), the stack's user, the Postgres password and the S3 key
 | `openbao-agent` | Signs in as the broker; writes its token and `broker.env` to a memory-only volume | nothing |
 | `seaweedfs` | S3 for sealed blobs (profile `seaweedfs`). Left out when `.env` names your own | `seaweedfs` |
 | `livekit` | LiveKit in dev mode on loopback (profile `livekit`, a laptop) | nothing |
+| `backup` | The backup job (profile `backup`, [The stack's backups](#the-stacks-backups)): each day an encrypted Postgres dump and OpenBao snapshot to the bucket | `backup` (the last run's result) |
 | `prometheus` | Prometheus (profile `metrics`, add it to `COMPOSE_PROFILES`): scrapes the broker's metrics every 15 s inside the stack's network and keeps 15 days (`deploy/prometheus/prometheus.yml`). Its page is on loopback (`PROMETHEUS_PORT`, 9090) | `prometheus` |
 
 On a server, after the first start, do these three things:
@@ -528,11 +530,52 @@ cosign verify-attestation --type spdxjson ghcr.io/<owner>/<repo>/broker:<version
 - **Upgrade:** set `BROKER_VERSION` to the new release in `.env`, then `mise run up`. **Roll back:** the version
   before, then `mise run up`, or `build.yaml` back in `COMPOSE_FILE`.
 
+### The stack's backups
+
+Add `backup` to `COMPOSE_PROFILES` for the backup job (`deploy/compose/backup.yaml`, `deploy/backup/backup.sh`, its
+image released with the others). Each day at `BACKUP_HOUR` (3, server time: it reads the server's `/etc/localtime`) it
+writes a Postgres dump (`pg_dump -Fc`) and an OpenBao raft snapshot, encrypts each with
+[age](https://age-encryption.org) to `BACKUP_AGE_RECIPIENT`, and puts them in the stack's bucket (SeaweedFS or your
+own S3) as `stack-backups/postgres-<time>.age` and `stack-backups/openbao-<time>.age`.
+
+- **The key.** Make the pair offline with `age-keygen -o backup.key`, keep `backup.key` off the server like the
+  release key, and put only its public `age1…` line in `.env`. Without it the job does not start.
+- **What it keeps.** The newest `BACKUP_KEEP` (14) of each kind. It reads each new file back from the bucket and
+  compares the bytes before it removes anything, and removes only older files of a kind whose new one checked: a
+  failed night removes nothing.
+- **What it leaves out.** The keys that open what it holds: OpenBao's seal key (`volumes/openbao/seal/unseal.key`)
+  and the data folder (`volumes/broker/data`: `blob.key` or `blob.key.sealed`, `ca.pem`). A backup holding the key
+  beside what it opens protects nothing, so keep one copy of those apart from the bucket; `doctor` reminds you.
+- **OpenBao.** The job signs in with an AppRole of its own (`volumes/openbao/approle-backup`) whose only right is
+  reading the raft snapshot; `openbao-init` makes it, which needs the root token. On a stack whose
+  `init.json` you already took away, put it back, `docker compose up -d openbao-init`, then move it away again.
+- **Watching it.** `mise run backup` runs one now; `mise run logs backup` shows each run; the last result is in
+  `volumes/backup/last`, and `doctor` warns when no run succeeded in two days.
+
+To restore on a new computer: `mise run configure --no-up` there, then copy the old server's seal key over the new
+one in `volumes/openbao/seal/unseal.key` and its data folder into `volumes/broker/data`, and:
+
+```sh
+age -d -i backup.key postgres-<time>.age > app.dump      # on the computer that holds backup.key
+age -d -i backup.key openbao-<time>.age > openbao.snap
+docker compose up -d --wait postgres openbao
+docker compose run --rm openbao-init                    # initializes the new, empty OpenBao
+docker compose exec -T postgres pg_restore -U app -d app --no-owner < app.dump
+docker compose cp openbao.snap openbao:/tmp/openbao.snap
+docker compose exec -e BAO_TOKEN=<root token in the new init.json> openbao \
+  bao operator raft snapshot restore -force /tmp/openbao.snap
+```
+
+OpenBao then holds the old server's data, with its root token and AppRoles. Put the old server's `init.json` in
+`volumes/openbao/init/`, empty `volumes/openbao/approle/` and `volumes/openbao/approle-backup/` (they name the new
+server's roles), run `docker compose run --rm openbao-init` to write them again, move `init.json` away, then
+`mise run up`.
+
 The audit log (`volumes/openbao/audit/audit.log`) grows with every call and OpenBao answers nothing it cannot
 write there: watch the disk, and rotate the file by moving it away and sending OpenBao a SIGHUP
 (`docker compose kill -s HUP openbao`).
 
-Back up, each apart from the others: Postgres (`pg_dump` through `docker compose exec postgres`),
+Without the `backup` profile, back up by hand, each apart from the others: Postgres (`pg_dump` through `docker compose exec postgres`),
 `volumes/broker/data`, `volumes/openbao/data` (stop OpenBao or use `bao operator raft snapshot save`), the seal
 key, and the bucket. OpenBao's data holds the only copy of the broker's keys, so `doctor` warns when
 `volumes/openbao/backups` (mounted at `/openbao/backups`) has no file from the last 7 days: `docker compose exec -e

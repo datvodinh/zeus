@@ -167,9 +167,10 @@ fill S3_SECRET_KEY "$(rand 24)"
 
 mkdir -p volumes/broker/data volumes/broker/downloads volumes/broker/secrets volumes/postgres volumes/seaweedfs \
   volumes/openbao/data volumes/openbao/audit volumes/openbao/init volumes/openbao/approle volumes/openbao/seal \
-  volumes/openbao/backups volumes/prometheus
+  volumes/openbao/backups volumes/prometheus volumes/openbao/approle-backup volumes/backup
 chmod 700 volumes/broker/data volumes/broker/secrets volumes/openbao/data volumes/openbao/audit \
-  volumes/openbao/init volumes/openbao/approle volumes/openbao/seal volumes/openbao/backups
+  volumes/openbao/init volumes/openbao/approle volumes/openbao/seal volumes/openbao/backups \
+  volumes/openbao/approle-backup
 if [ ! -s volumes/openbao/seal/unseal.key ]; then
   (umask 077 && openssl rand -out volumes/openbao/seal/unseal.key 32)
   say "wrote OpenBao's seal key to volumes/openbao/seal/unseal.key: keep a copy off this computer"

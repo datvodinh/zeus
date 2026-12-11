@@ -11,6 +11,7 @@ set -eu
 
 INIT_FILE="${BAO_INIT_FILE:-/openbao/init/init.json}"
 APPROLE_DIR="${BAO_APPROLE_DIR:-/openbao/approle}"
+BACKUP_APPROLE_DIR="${BAO_BACKUP_APPROLE_DIR:-/openbao/approle-backup}"
 
 log() { echo "[openbao-init] $*"; }
 
@@ -109,6 +110,25 @@ if [ ! -s "$APPROLE_DIR/role-id" ] || [ ! -s "$APPROLE_DIR/secret-id" ]; then
   bao read -field=role_id auth/approle/role/broker/role-id >"$APPROLE_DIR/role-id"
   bao write -f -field=secret_id auth/approle/role/broker/secret-id >"$APPROLE_DIR/secret-id"
   log "wrote the broker's AppRole to $APPROLE_DIR"
+fi
+
+# The stack's backup job takes a raft snapshot and can do nothing else. Only where its folder is mounted (the stack)
+# and ours: Docker makes a missing one as root, and a broker must not stop for want of a backup.
+if [ -d "$BACKUP_APPROLE_DIR" ] && [ ! -w "$BACKUP_APPROLE_DIR" ]; then
+  log "cannot write $BACKUP_APPROLE_DIR: no AppRole for the backup job (run mise run configure)"
+elif [ -d "$BACKUP_APPROLE_DIR" ]; then
+  bao policy write backup - >/dev/null <<'POLICY'
+path "sys/storage/raft/snapshot" {
+  capabilities = ["read"]
+}
+POLICY
+  bao write auth/approle/role/backup token_policies=backup token_ttl=15m token_max_ttl=1h >/dev/null
+  if [ ! -s "$BACKUP_APPROLE_DIR/role-id" ] || [ ! -s "$BACKUP_APPROLE_DIR/secret-id" ]; then
+    umask 077
+    bao read -field=role_id auth/approle/role/backup/role-id >"$BACKUP_APPROLE_DIR/role-id"
+    bao write -f -field=secret_id auth/approle/role/backup/secret-id >"$BACKUP_APPROLE_DIR/secret-id"
+    log "wrote the backup job's AppRole to $BACKUP_APPROLE_DIR"
+  fi
 fi
 
 if [ -n "${BAO_DEV_TOKEN:-}" ]; then

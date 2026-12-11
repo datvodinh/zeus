@@ -8,6 +8,7 @@ failed=0
 ok() { echo "  ok    $*"; }
 bad() { echo "  FAIL  $*" && failed=1; }
 warn() { echo "  WARN  $*"; }
+note() { echo "  note  $*"; }
 get() { sed -n "s/^$1=//p" .env 2>/dev/null | head -n 1; }
 
 echo "doctor: tools"
@@ -31,10 +32,34 @@ key=volumes/openbao/seal/unseal.key
 if [ "$(wc -c <"$key" 2>/dev/null | tr -d ' ')" = 32 ]; then ok "$key"; else bad "$key is missing: run mise run configure"; fi
 # With -bao the broker's keys live only in OpenBao's data, so a lost volume loses every credential and blob.
 snaps=volumes/openbao/backups
-if [ -n "$(find "$snaps" -type f -mtime -7 2>/dev/null | head -n 1)" ]; then
+backups=0
+case ",$(get COMPOSE_PROFILES)," in *,backup,*) backups=1 ;; esac
+if [ $backups = 1 ]; then
+  : # the backup job puts a snapshot in the bucket each day; its section below says how the last one went
+elif [ -n "$(find "$snaps" -type f -mtime -7 2>/dev/null | head -n 1)" ]; then
   ok "$snaps has a snapshot from this week"
 else
   warn "$snaps has no snapshot from the last 7 days: the broker's keys are only in OpenBao's data. Make one with docker compose exec -e BAO_TOKEN=<root token from init.json> openbao bao operator raft snapshot save /openbao/backups/\$(date +%F).snap and copy it off this computer"
+fi
+
+if [ $backups = 1 ]; then
+  echo "doctor: backups"
+  case "$(get BACKUP_AGE_RECIPIENT)" in
+    age1*) ok "BACKUP_AGE_RECIPIENT is an age public key (its private key belongs off this computer)" ;;
+    *) bad "BACKUP_AGE_RECIPIENT is not an age public key: make a key pair offline with age-keygen and set the age1... line in .env" ;;
+  esac
+  if [ -s volumes/openbao/approle-backup/role-id ]; then
+    ok "the backup job has its OpenBao AppRole"
+  else
+    warn "the backup job has no OpenBao AppRole, so no snapshot: put init.json back in volumes/openbao/init, run docker compose up -d openbao-init, then move it away again"
+  fi
+  last="$(cat volumes/backup/last 2>/dev/null || echo none)"
+  if [ -n "$(find volumes/backup/last-ok -mtime -2 2>/dev/null)" ]; then
+    ok "a stack backup in the last 2 days (last run: $last)"
+  else
+    warn "no stack backup in the last 2 days (last run: $last): mise run logs backup, or mise run backup for one now"
+  fi
+  note "the backups hold no key: keep volumes/openbao/seal/unseal.key and volumes/broker/data (blob.key, ca.pem) apart from them"
 fi
 
 echo "doctor: images"

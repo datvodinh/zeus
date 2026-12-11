@@ -108,9 +108,12 @@ with its date and a note on what was done, or why its shape changed.
 
 ## P8: the stack's backup job
 
-- [ ] P8.1 The `backup` profile (daily at 03:00, the last 14 kept, D5), its script and settings in `.env.example`; `doctor` reminds to keep the
-      keys apart. Tests: T.17.
-- [ ] P8.2 Docs: `run-a-broker.md` (backup and restore), `gaps.md` "Production stack".
+- [x] P8.1 The `backup` profile (daily at 03:00, the last 14 kept, D5), its script and settings in `.env.example`; `doctor` reminds to keep the
+      keys apart. Tests: T.17. 2026-12-11: `deploy/compose/backup.yaml`, `deploy/backup/backup.sh`, a third released
+      image (`deploy/docker/backup.Dockerfile`, on `postgres:18` with age and curl), an AppRole that may only read
+      the raft snapshot (`bootstrap.sh`), `mise run backup`; each new file is read back before any older one goes.
+- [x] P8.2 Docs: `run-a-broker.md` (backup and restore), `gaps.md` "Production stack". 2026-12-11: The stack's
+      backups, with the restore steps; `deploy/AGENTS.md`.
 
 ## Finish
 

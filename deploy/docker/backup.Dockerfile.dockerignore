@@ -1,0 +1,3 @@
+# The build context is the repo root: send only what the stages copy.
+*
+!deploy/backup

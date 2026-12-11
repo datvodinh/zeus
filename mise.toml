@@ -50,6 +50,10 @@ description = "Check the images' signatures, then start the broker stack (buildi
 tools = { cosign = "3.1.6" }
 run = ["deploy/scripts/verify-images.sh", "docker compose up -d --build --wait"]
 
+[tasks.backup]
+description = "Run the stack's backup job once now (the backup profile): an encrypted Postgres dump and OpenBao snapshot to the bucket"
+run = "docker compose run --rm backup once"
+
 [tasks.images]
 description = "Build the stack's images at $VERSION as $IMAGE_REPO/<name> into this computer's Docker; PUSH=1 pushes, signs and attests them (release.yml)"
 tools = { ko = "0.19.1", syft = "1.57.2", cosign = "3.1.6" }
