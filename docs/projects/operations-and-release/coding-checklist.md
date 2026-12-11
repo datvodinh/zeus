@@ -72,10 +72,12 @@ with its date and a note on what was done, or why its shape changed.
 
 ## P4: signed daemon binaries
 
-- [ ] P4.1 Spikes S1, S4 recorded.
-- [ ] P4.2 `.goreleaser.yaml`: darwin signing and notarization from secrets; `release.yml` passes them to that step
-      only. Tests: T.12.
-- [ ] P4.3 Docs: `updates.md`, `worker/AGENTS.md`.
+- [x] P4.1 Spikes S1, S4 recorded. 2026-12-11: S1 in part (no Developer ID here), S4 not run (no Windows computer).
+- [x] P4.2 `.goreleaser.yaml`: darwin signing and notarization from secrets; `release.yml` passes them to that step
+      only. Tests: T.12. 2026-12-11: `notarize.macos`, on only when `MACOS_SIGN_P12` is set; secrets
+      `APPLE_DEVELOPER_ID_P12_BASE64`, `APPLE_DEVELOPER_ID_P12_PASSWORD` (new) and the three `ASC_*` (reused).
+      `goreleaser check` and a snapshot pass; the signed run waits for R.1 (T.12).
+- [x] P4.3 Docs: `updates.md`, `worker/AGENTS.md`. 2026-12-11: Signed macOS binaries in `updates.md`.
 
 ## P5: the Mac app DMG
 

@@ -21,6 +21,22 @@ builds:
     goos: [linux, darwin, windows]
     goarch: [amd64, arm64]
 
+# Developer ID signing and notarization of the darwin binaries, from Linux (quill), before checksums.txt so the
+# offline `release sign` covers the signed bytes. Only where release.yml passes the secrets; elsewhere it is skipped.
+notarize:
+  macos:
+    - enabled: '{{ isEnvSet "MACOS_SIGN_P12" }}'
+      ids: [daemon]
+      sign:
+        certificate: '{{ envOrDefault "MACOS_SIGN_P12" "" }}'
+        password: '{{ envOrDefault "MACOS_SIGN_PASSWORD" "" }}'
+      notarize:
+        issuer_id: '{{ envOrDefault "MACOS_NOTARY_ISSUER_ID" "" }}'
+        key_id: '{{ envOrDefault "MACOS_NOTARY_KEY_ID" "" }}'
+        key: '{{ envOrDefault "MACOS_NOTARY_KEY" "" }}'
+        wait: true
+        timeout: 20m
+
 archives:
   - id: daemon
     formats: [binary]

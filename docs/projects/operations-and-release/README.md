@@ -1,7 +1,8 @@
 # Operations and release
 
 > Status, 2026-12-11: In execution. P1 (the daemon as a user service), P2 (Finish setup, contract v1.72), P3
-> (released images) and P8 (the stack's backup job) built; P4 and P5 as their checklists say. See [Changed in the build](#changed-in-the-build).
+> (released images), P4 (signed macOS daemon, not yet run with a certificate) and P8 (the stack's backup job)
+> built; P5 as its checklist says. See [Changed in the build](#changed-in-the-build).
 > Scope: install scripts (`broker/pkg/fleet`), `worker/daemon` (supervised self-update, Finish setup), the broker
 > (backups in the blob store, metrics), `proto/` (`Machine.setup`), the web and Apple apps (a computer's Finish setup
 > list), `deploy/`, `compose.yaml`, `release.yml`; contract change yes (`Machine.setup`); migration none.
@@ -251,6 +252,7 @@ daily at 03:00 server time and keeps the last 14 of each; the hour, the count an
 | P3 | `.env` names the images with `IMAGE_REPO` (from the checkout's GitHub origin) and `BROKER_VERSION` (the newest `server-v*` tag, read with `git ls-remote`). No origin on GitHub or no release: `dev` with `build.yaml`, and `IMAGE_REPO=local` | No GitHub API call, so a private repository works with the server's own git credentials |
 | P3 | The signature is checked by `deploy/scripts/verify-images.sh`, for the identity `release.yml@refs/heads/main` of that repository, before `configure` and `mise run up` start the stack, and in `doctor`. `IMAGE_SIGNER` or `IMAGE_KEY` for images signed elsewhere. The check is by tag; compose then pulls the tag | `up` is the upgrade path, so it checks too. Pinning digests in `.env` was left out to keep one value a release; a tag changed between the check and the pull needs write access to the registry |
 | P3 | cosign is pinned on the stack's tasks (`configure`, `up`, `doctor`, `images`), not in `[tools]` | Every CI job installs `[tools]`; only the stack needs cosign |
+| P4 | Signing is on only when `MACOS_SIGN_P12` is set, so a desk build and a release without the secrets still build (ad hoc, as before). The secrets are `APPLE_DEVELOPER_ID_P12_BASE64` and `APPLE_DEVELOPER_ID_P12_PASSWORD`, beside the `ASC_*` key already there | No secret on a desk; the release should not stop before the owner adds the certificate (R.1) |
 | P8 | The job is a third released image (`backup`, from `postgres:18` with age and curl) running `deploy/backup/backup.sh`; it talks to the bucket with `curl --aws-sigv4`, keys in a config file, not an S3 CLI | The `pg_dump` must match the server's major version; curl is already in the image |
 | P8 | OpenBao's snapshot comes through an AppRole of its own, `backup`, whose policy only reads `sys/storage/raft/snapshot`; `bootstrap.sh` writes it to `volumes/openbao/approle-backup` where that folder is the stack's user's, and a stack whose `init.json` is gone gets it only after the owner puts the file back once | The root token is taken off the server after setup; a folder Docker made as root must not stop `openbao-init` and with it the broker |
 | P8 | A new file is read back from the bucket and compared before anything is removed, and each kind is pruned on its own: a failed snapshot still writes and prunes the dump. Retention is by name, which carries the UTC time | "Never delete a backup before the new one is written and verified" |

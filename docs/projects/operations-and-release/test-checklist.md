@@ -51,7 +51,13 @@ One test run per item. Authoritative for test state. Commands are in [plan.md](p
       run: `mise run configure` on a scratch server (it rewrites `.env` and restarts the stack on this Mac, the
       owner's) and an unsigned tag pulled from GHCR (none is published).
 - [ ] T.12 P4, release: darwin binaries signed and notarized (`codesign -dv`, `spctl`); a Mac self-updates to them and
-      keeps its Screen Recording grant; `go test ./fleet -run Update` in `e2e/go`. Result:
+      keeps its Screen Recording grant; `go test ./fleet -run Update` in `e2e/go`. Result: in part, 2026-12-11.
+      `cd e2e/go && mise exec -- go test -count=1 -p 1 ./fleet -run Update` passes (`TestDaemonSelfUpdate`,
+      `TestSupervisedDaemonUpdates`; the plan's `TestUpdateTakesTheSignedRelease` is the first of these).
+      `mise run //worker/daemon:release:check` and a GoReleaser snapshot pass with the signing step skipped; with a
+      self-signed certificate the step runs and fails the release (S1). Parked until R.1 (the Developer ID
+      certificate in repository secrets) and a daemon release on GitHub: `codesign -dv` showing the team, `spctl -a
+      -t exec` on a downloaded binary, and one self-update on a Mac with Screen Recording granted.
 - [ ] T.13 P5, manual: the DMG opens with no warning on a Mac that never had the app. Result:
 - [x] T.14 P6, unit, integration and e2e:go: backups through the store; the limit; the move to the bucket.
       `mise run //broker:test`, `mise run //broker:integration`, `TestBackupsMoveToTheBucket`. Result: 2026-12-11

@@ -30,6 +30,23 @@ Merging the daemon's release PR does the build on GitHub (`release.yml`): the si
 with the public key in the repository variable `DAEMON_RELEASE_KEY`. GitHub never holds the private key, so to offer that release, download
 its files into the broker's downloads folder and run `release sign` there.
 
+### Signed macOS binaries
+
+On GitHub the two darwin binaries are signed with the team's Developer ID Application certificate and notarized
+before `checksums.txt` is written, so `release sign` covers the signed bytes (`notarize` in
+`worker/daemon/.goreleaser.yaml`, quill, from Linux). The certificate (a base64 `.p12` and its password,
+`APPLE_DEVELOPER_ID_P12_BASE64`, `APPLE_DEVELOPER_ID_P12_PASSWORD`) and the App Store Connect key the TestFlight
+fallback already uses (`ASC_KEY_P8_BASE64`, `ASC_KEY_ID`, `ASC_ISSUER_ID`) are repository secrets passed to that one
+step. Without them, as on a desk, the step is skipped and the binaries carry only the Go linker's ad hoc signature;
+with a certificate that does not chain to Apple the release fails rather than ship unsigned. A bare binary cannot be
+stapled, so Gatekeeper checks the notarization online the first time.
+
+Why: macOS keys a Screen Recording or Accessibility grant to the program's signature. An ad hoc signature changes
+with every build, so each self-update would ask for the grant again; one Developer ID should keep it (not yet seen: no signed
+release has run). Windows binaries are
+not signed (`Invoke-WebRequest` leaves no mark of the web, so SmartScreen should not ask; not yet seen on a real
+Windows computer), and Linux needs none beyond the signed release.
+
 The broker notices a new `release.json` within 30 s and offers it to every connected daemon on another version. Each
 daemon checks the signature against the key it pinned at install, takes only newer versions, verifies the binary's
 SHA-256, waits until no work runs, swaps (keeping `daemon.old`), and rolls back if the new binary does not connect

@@ -78,7 +78,15 @@ jobs:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with: { fetch-depth: 0, persist-credentials: false }
       - uses: jdx/mise-action@5228313ee0372e111a38da051671ca30fc5a96db # v3
+      # The darwin binaries are signed with the Developer ID and notarized here (.goreleaser.yaml, notarize), so the
+      # certificate and the App Store Connect key reach this step and no other. Without them GoReleaser skips it.
       - run: mise run //worker/daemon:dist
+        env:
+          MACOS_SIGN_P12: ${{ secrets.APPLE_DEVELOPER_ID_P12_BASE64 }}
+          MACOS_SIGN_PASSWORD: ${{ secrets.APPLE_DEVELOPER_ID_P12_PASSWORD }}
+          MACOS_NOTARY_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          MACOS_NOTARY_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          MACOS_NOTARY_KEY: ${{ secrets.ASC_KEY_P8_BASE64 }}
       - run: mise run //worker/daemon:publish
         env:
           R2_ENDPOINT: ${{ secrets.R2_ENDPOINT }}
