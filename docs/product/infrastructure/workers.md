@@ -215,6 +215,9 @@ flowchart LR
   it a copy: at hello, when a computer connects or leaves, at once when you change a computer, the settings or an agent
   (added, changed or removed) in an app, so a thread started right after runs where the agent may, and within a second of any other change
   (`broker/internal/gateway/homes`). The copy also says which computers are connected.
+  The broker's fleet decides which computers the records have (`host.mirrorFleet`): a row that holds one of its keys
+  under another id, left by an earlier pairing or another broker, gives the key up, and a row the
+  fleet does not have goes, or stays as a removed computer while a run still names it.
   A change to them goes to the broker, never into the copy: the settings, agents and rules you save in an app are
   the broker's own requests, and an "always allow" you answer on a card of such a project is sent to the broker by
   that computer (`control.save_rule`), which sends the new copy at once.

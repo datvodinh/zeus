@@ -3,7 +3,6 @@ package host
 import (
 	"context"
 	"encoding/base64"
-	"encoding/json"
 	"errors"
 	"time"
 
@@ -31,23 +30,10 @@ func (s *Service) mirror(ctx context.Context, body []byte) error {
 	}
 	s.mirroring.Lock()
 	defer s.mirroring.Unlock()
-	var ids, keys []string
+	var keys []string
 	err := pgx.BeginFunc(ctx, pool, func(tx pgx.Tx) error {
-		// Every column but the key follows the broker's row, whatever columns the schema has.
-		var set string
-		if err := tx.QueryRow(ctx, `SELECT string_agg(format('%I = EXCLUDED.%I', column_name, column_name), ', ')
-			FROM information_schema.columns WHERE table_schema = current_schema() AND table_name = 'machines' AND column_name <> 'id'`).Scan(&set); err != nil {
+		if err := mirrorFleet(ctx, tx, snap.Fields["machines"].GetListValue().GetValues()); err != nil {
 			return err
-		}
-		for _, m := range snap.Fields["machines"].GetListValue().GetValues() {
-			row, err := json.Marshal(m.GetStructValue().AsMap())
-			if err != nil {
-				return err
-			}
-			ids = append(ids, m.GetStructValue().Fields["id"].GetStringValue())
-			if _, err := tx.Exec(ctx, `INSERT INTO machines SELECT * FROM jsonb_populate_record(null::machines, $1::jsonb) ON CONFLICT (id) DO UPDATE SET `+set, string(row)); err != nil {
-				return err
-			}
 		}
 		for key, v := range snap.Fields["settings"].GetStructValue().GetFields() {
 			keys = append(keys, key)
@@ -61,8 +47,6 @@ func (s *Service) mirror(ctx context.Context, body []byte) error {
 	if err != nil {
 		return err
 	}
-	// A computer you removed goes, unless the records still name it (its runs keep their row).
-	_, _ = pool.Exec(ctx, `DELETE FROM machines WHERE id <> ALL($1)`, ids)
 	s.connected(ctx, snap.Fields["online"].GetListValue().GetValues())
 	if p := snap.Fields["paces"].GetStructValue().GetFields(); p != nil {
 		ms := func(key string) time.Duration { return time.Duration(p[key].GetNumberValue()) * time.Millisecond }
