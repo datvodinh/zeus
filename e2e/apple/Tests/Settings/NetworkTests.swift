@@ -16,7 +16,8 @@ final class NetworkTests: AppCase {
         tap("add-host-save")
         see(el("add-host-error"))
         XCTAssertEqual(el("add-host-error").label, "ftp://files.acme.com is not a host")
-        XCTAssertEqual(try await network()["blocked"] as? [String], ["*.tracker.io"])
+        let blocked = try await network()["blocked"] as? [String]
+        XCTAssertEqual(blocked, ["*.tracker.io"])
 
         let remove = app.buttons["Remove *.tracker.io"].firstMatch
         see(remove)
