@@ -16,7 +16,9 @@ with its date and a note on what was done, or why its shape changed.
 - [x] S1 `swift test` in Shared without `CoreFFI.xcframework`. Result goes into plan.md, Spikes. 2026-12-11: disproved
       as written (SwiftPM refuses the package); the package leaves the core's targets out while the xcframework is
       missing, and Swift Testing runs from the Command Line Tools with three flags. plan.md, Spikes.
-- [ ] S2 `typeKey` with modifiers and `performAccessibilityAudit` on the iPad simulator in `apple.yml`.
+- [ ] S2 `typeKey` with modifiers and `performAccessibilityAudit` on the iPad simulator in `apple.yml`. Parked
+      2026-12-12: needs Xcode and the simulator (only the Command Line Tools here) and a dispatch; the first
+      `KeyboardTests` run answers it, and its fallback is built in (plan.md, Spikes).
 - [ ] S3 Xcode Cloud's workflow runs `MacUITests` and keeps their screenshots (read in App Store Connect).
 
 ## P1: unit tests and the test task
@@ -73,12 +75,21 @@ Pull request: none; committed on `main` (the owner's rule).
 
 ## P4: keyboard and drag
 
-- [ ] P4.1 Command F: the find bar in a chat and a thread. Tests: T.17.
-- [ ] P4.2 Number keys answer an open question outside a text field; the numbers shown with a keyboard. Tests: T.18.
-- [ ] P4.3 Up in an empty composer edits your last message. Tests: T.19.
-- [ ] P4.4 Files dropped on a chat or thread attach; attachments and file rows drag out. Tests: T.20.
-- [ ] P4.5 Docs: the keyboard as built (D2: Command N is New Project, Command Shift N a new message) in apps.md and
+- [x] P4.1 Command F: the find bar in a chat and a thread. Tests: T.17. 2026-12-12: `Feed/Keyboard/FindBar.swift` in
+      the feeds' header slot, the current match with the found-message fill; `Finder` and `FindPlace` in `AppRules`
+      (`FindTests`, a property test). Command F, G and Shift G in the Edit menu.
+- [x] P4.2 Number keys answer an open question outside a text field; the numbers shown with a keyboard. Tests: T.18.
+      2026-12-12: `Feed/Keyboard/AnswerKeys.swift`: the newest open question on screen; an event monitor on the Mac,
+      key commands on the iPad, numbers while a keyboard is connected; `AnswerKey` in `AppRules` (`KeysTests`).
+- [x] P4.3 Up in an empty composer edits your last message. Tests: T.19. 2026-12-12: in `Composer`, with Escape
+      dropping the edit; `ComposerKey` in `AppRules` (`KeysTests`).
+- [x] P4.4 Files dropped on a chat or thread attach; attachments and file rows drag out. Tests: T.20. 2026-12-12:
+      `FileDrop.swift` and `FileDrag.swift` in `Feed/Keyboard`; `FileDrop` in `AppRules` (`DropTests`). A chat only: a
+      thread's message carries no files (README, Changed in the build (P4)). Drag out on the desk only.
+- [x] P4.5 Docs: the keyboard as built (D2: Command N is New Project, Command Shift N a new message) in apps.md and
       gaps.md; the owner is asked in the pull request to update the Mac spec outside the repo. Tests: T.21.
+      2026-12-12: apps.md (The Mac window), gaps.md (Keyboard and drag, what is left unrun). No pull request (work on
+      `main`): the Mac spec's update is asked of the owner in the phase's report, for the design thread.
 
 ## P5: sign-ins, workers, Connections and hardware
 

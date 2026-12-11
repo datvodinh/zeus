@@ -147,6 +147,34 @@ screens it adds have no board and are drawn in the prototype.
 - **Files out.** An attachment in the feed and a file row in Files drag out to Finder or another app as the file
   itself (a `Transferable` file representation that downloads it when dropped).
 
+Changed in the build (P4, 2026-12-12):
+
+- The rules are in `AppRules`, tested with `swift test`: `Finder` (the matches, case ignored, oldest first; it starts
+  on the newest, next goes down and previous up, each wrapping; "3 of 12", and "No matches" for words found nowhere,
+  which the prototype does not draw), `FindPlace` (which column Command F opens in), `AnswerKey` (which question and
+  option a key picks, which numbers show), `ComposerKey` (when Up edits, and which message) and `FileDrop` (what a
+  drop attaches, and its one toast). `FindTests` has a property test: for any feed and steps, the current match is a
+  hit, the count names its place, and n steps there and back return to it.
+- On the desk, with a thread in the pane beside the chat, Command F opens in the column you last typed in, else the
+  chat. A new message under an open bar keeps the current match; a match that goes moves to the newest. Matches are
+  read from the words as shown (Markdown dropped), so a link's address never matches.
+- The current match is filled behind its whole row, as the prototype's "A found message"; the prototype's marks on
+  the matched words inside the text are not drawn. The fill is held while the match is current; the found message
+  from search (P3) fades. They are two modifiers (`FoundFill`, P3's `FoundMark`) drawing the same fill.
+- The number keys answer the newest open question on screen (when a chat shows several), and only that panel shows
+  its numbers. The Mac reads the keys with an event monitor (a menu key without a modifier would take the digit from a
+  text field); the iPad with hidden key commands on that panel, which UIKit gives a focused text field after its own
+  typing. The menu bar's panel takes no keys. Numbers show on an iPad only while a hardware keyboard is connected.
+- A thread takes no file drop: `thread.send` has no attachments, so a file could not go with a thread's message (no
+  wire change in this project). The drop is on the chat, as on the web. Dropped folders are refused with a toast.
+- Files out: a sent attachment, a file chip and a row in Files drag out on the desk (the Mac and the iPad); the
+  iPhone keeps its long press for the menus.
+- Command F, G and Shift G are in the Edit menu before the system's Find, so Command F finds in the chat even with the
+  focus in the composer.
+- Spike S2 was not run here (plan.md): the keyboard tests are in `e2e/apple/Tests/Keyboard`, which `AppUITests` and
+  `MacUITests` both compile, so if the iPad simulator cannot send modified keys they run on the Mac on Xcode Cloud
+  unchanged. The drag test is `MacDragTests`, not the plan's `MacKeyboardTests`, which P3 uses for its Escape test.
+
 ### The live screen (H3)
 
 Copies the Mac board (mac-spec, The live screen). No prototype.

@@ -55,13 +55,19 @@ runs `MacUITests` on the self-hosted Mac.
 ## P4: keyboard and drag
 
 - [ ] T.17 P4, e2e/apple iPad: Command F. `KeyboardTests.testFindInChat`,
-      `gh workflow run apple.yml --ref main -f only=AppUITests/KeyboardTests -f pad=true`. Result:
+      `gh workflow run apple.yml --ref main -f only=AppUITests/KeyboardTests -f pad=true`. Result: parked 2026-12-12:
+      written in `e2e/apple/Tests/Keyboard`; no Xcode on this machine, so it waits for that dispatch (which also
+      answers S2). The rules pass in `FindTests` (`mise run //apps/apple:test`).
 - [ ] T.18 P4, e2e/apple iPad: number keys answer; in the composer they type. `KeyboardTests.testNumberKeysAnswer`,
-      same command. Result:
+      same command. Result: parked 2026-12-12: written; waits for the T.17 dispatch. `KeysTests` pass.
 - [ ] T.19 P4, e2e/apple iPad: Up edits the last message. `KeyboardTests.testUpEditsTheLastMessage`, same command.
-      Result:
-- [ ] T.20 P4, Xcode Cloud: files in and out. `MacKeyboardTests.testDragInAndOut`, or M.2. Result:
-- [ ] T.21 P4: `-f build_only=true` and `-f lint=true`. Result:
+      Result: parked 2026-12-12: written; waits for the T.17 dispatch. `KeysTests` pass.
+- [ ] T.20 P4, Xcode Cloud: files in and out. `MacKeyboardTests.testDragInAndOut`, or M.2. Result: parked
+      2026-12-12: written as `MacDragTests.testDragInAndOut` (it drives Finder; `MacKeyboardTests` is P3's); waits for
+      S3's Xcode Cloud workflow, else M.2. `DropTests` pass.
+- [ ] T.21 P4: `-f build_only=true` and `-f lint=true`. Result: parked 2026-12-12: no dispatch from this session;
+      dispatch `apple.yml -f build_only=true` and `-f lint=true`. Here: the App type-checks for macOS and for Mac
+      Catalyst (0 errors), `swift format lint --strict` passes; SwiftLint needs Xcode's SourceKit.
 
 ## P5: sign-ins, workers, Connections and hardware
 

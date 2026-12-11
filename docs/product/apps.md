@@ -162,8 +162,23 @@ iPad's differences are at the end of this section):
   second window. Changing width carries the Projects stack across, keeping the page on top (`DeskPane`). A project's
   pages have no segmented control. The palette's rows take a tap; arrows, Return and Escape work from a keyboard.
 
-Not built yet on the Mac: the Mac layouts of Machines and the sheets, and the keyboard
-and drag extras ([gaps.md](../engineering/gaps.md)).
+- The keyboard (`AppCommands`; the iPad's too with a hardware keyboard): Command N New Project, Command Shift N a
+  new message, Command K search, Command 1 to 4 the project's pages, Command Option I the threads. In the composer
+  Return sends on the Mac, Shift Return adds a line and Command Return sends; Up in an empty composer puts your last
+  message of that chat or thread in it to edit, as Edit in its menu does, and Escape drops the edit.
+- Command F opens the find bar at the top of the chat, or of the thread in the pane when you last typed there
+  (`FindBar`, `FindPlace`): the loaded messages that hold the words, case ignored, starting on the newest, with
+  "3 of 12". Return or Command G goes to the next match, Shift Return or Command Shift G to the previous one; the
+  match is scrolled to the middle with the found-message fill behind its row. Escape or Done closes the bar.
+- Keys 1 to 9 answer the newest open question on screen, as a tap on that option does, while the focus is not in a
+  text field; its options show their numbers at the trailing edge (`AnswerKeys`). In the composer the key types the
+  digit.
+- Files dropped on a chat join its composer's tray, as the plus's Files does, with a dashed outline and "Drop to
+  attach" while the drag is over it (`fileDrop`); over 25 MB or a folder is left out with a toast. A thread takes no
+  drop: its messages carry no files. A sent attachment, a file chip and a row in Files drag out to Finder or another
+  app as the file, downloaded when it is dropped (`fileDrag`).
+
+Not built yet on the Mac: the Mac layouts of Machines and the sheets ([gaps.md](../engineering/gaps.md)).
 
 ## Client core
 
