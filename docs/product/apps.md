@@ -264,7 +264,12 @@ latest message (`project.list {archived: true}` lists the archived ones), and th
 - **A thread** (`features/thread/ThreadBar.tsx`): in the pane, the toolbar has the ··· menu (New Thread, Details,
   Resolve or Reopen, Pause or Resume, Take Over while its screen is live) and the threads button; under it Back and the
   thread's glass capsule (its mark, title and step), then the status line. A live screen or terminal is a 72 px strip
-  above the conversation that opens it big. Details (model, runs) open from the menu in place of the conversation.
+  above the conversation that opens it big. Under it, the steps list (`features/thread/steps/`, contract 15): every
+  computer action and tool call from the core's steps view (`thread.steps` paged when the thread opens and as the list
+  scrolls to its end), with the time, a glyph and the label, a failed step marked. A computer step shows the screen as
+  it was in the screen's place (`StepPicture`: the picture, label, why, time and Back to Live); a picture that is gone
+  leaves the words; a tool step opens its call in the conversation. Details (model, runs) open from the menu in place
+  of the conversation.
   New Thread opens the Apple apps' sheet over the window (`NewThreadSheet.tsx`): "What should it do?", Title filled
   from the goal's first sentence until you edit it, and Runs on (Coordinator picks, or an approved computer); Start
   sends `thread.spawn` with `from_thread` and opens the new thread, and a refusal stays on the sheet in the broker's
@@ -643,8 +648,12 @@ Structure, look and navigation are in `apps/apple/README.md`. How they talk to t
   scroll closes it. Full screen (`FullPicture`, component 27) lays the app on its side on iPhone whatever the
   rotation lock says (`Rotation`), and the picture zooms with a pinch up to 5x, pans while zoomed and zooms in and
   back on a double tap (`ZoomPan`); closing it stands the app up again. Leaving the page with the frame open while the thread works turns it into picture in picture.
-  The conversation is anchored at the bottom like the chat, with one step row per tool call (design system 24: time,
-  glyph, words, the running one with the pulse dot; tap for what the call showed), fading in under the strip and out
+  The conversation is anchored at the bottom like the chat, with step rows (design system 24: time, glyph, words) that
+  come from the core's steps list (`Client.steps`, `thread.steps` paged when the thread opens and as its last steps
+  show; contract 15): one row per step, with the call it came with, a failed step's × in red, and a call still running
+  as its own row with the pulse dot. A tool step opens what its call showed; a computer step shows the screen as it was
+  in the strip's place (`StepLookCard`: the picture, the step's label, why and time, and the Live capsule back), and a
+  picture that is gone leaves its words. The iPad and the Mac's pane draw the same rows. They fade in under the strip and out
   under a "Message thread" composer (the bar's height plus 56). A message sent mid-step reads "Sends after this step"
   where its mark line goes until the agent takes it. The coordinator's notes in a thread fold into "2 messages from
   the coordinator ›"; a finished thought folds the same way into "Thought for 1s ›". The iPhone conversation has no

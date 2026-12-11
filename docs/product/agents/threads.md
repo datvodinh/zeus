@@ -116,6 +116,13 @@ thread. `thread.steps {thread, after, limit}` pages them oldest first (default 2
 `GET /v1/threads/{id}/steps/{index}` serves a step's screenshot to a signed-in app. Each computer step also updates
 the run's `ScreenInfo` (`step_label`, `step_index`) for the live screen's caption.
 
+Every app draws the list from the shared core's steps view (`Core::steps`, `apps/shared/client-core/src/steps.rs`):
+it pages `thread.steps` 200 at a time from the last index it holds and folds the live `step` events of the thread's
+stream in by index, so a replay and a page never double a row. A row is the index, kind, label, why, status, time,
+whether it has a picture, and the tool call it came with. Tapping a computer step shows its picture in the screen's
+place with Live (Back to Live on the web) to return; a picture that is gone (404) leaves the step's words
+([apps](../apps.md)).
+
 ## Threads that start threads
 
 Every thread is an ordinary, top-level thread: its own card in chat and row in Threads. The apps never show which

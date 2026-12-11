@@ -2,8 +2,10 @@
 
 > Status, 2026-12-11: In execution. P1 built (not released), as contract v1.67: `Request.idem`, `Subscribe.detail`,
 > the failover switches and "Ask each time" are gone from the wire, the apps and the `credentials` table; the Apple
-> Outbox checks its echo before a retry; `Thread.desktop` is marked as waiting for remote-desktop. P2 to P5 not
-> started; spikes S1 and S2 before P4.
+> Outbox checks its echo before a retry; `Thread.desktop` is marked as waiting for remote-desktop. P2 built (not
+> released), as v1.68: the core's steps view, the web's steps list under the live screen and the Apple apps' step
+> rows, each showing a computer step's picture with Live; its Apple UI test waits for a dispatch of `apple.yml`. P3
+> to P5 not started; spikes S1 and S2 before P4.
 > Scope: proto, broker, project side, daemon, client core, web and Apple apps; five contract changes, one pull request
 > each, each taking the next free contract number (P1 took v1.67); migrations: `00048` drops
 > `credentials.ask_each_time`, one adds `deleted_projects`.
@@ -305,6 +307,16 @@ Not built in this project. They stay designed and stay a gap.
   "Protocol and clients" row no longer names this project. `TestSettingsDefaults` is the renamed
   `TestSettingsOfANewWorkspaceAreTheDefaults`; the credential test is `TestCredentialsHaveNoAskEachTime` in
   `credentials_integration_test.go`.
+
+- P2, 2026-12-11: The contract entry is v1.68, not v1.62. The core's view is `Core::steps` (`StepsView` with rows
+  `StepRowVm`), paged with `add_steps` from `StepsView.after`, `STEPS_PAGE` (200) at a time; a row also carries
+  `call`, the tool call it came with in the thread's stream, which is how the Apple apps put each step in its tool
+  group. A row whose calls made no step yet (an older thread, a call still running) keeps the call's own row. On the
+  web a tool step opens its call in the conversation (the feed's group carries `data-calls`). The Apple apps' look
+  back is `StepLookCard` in the strip's place, on the iPad (not compact) above the feed; the iPad draws step rows
+  wherever a group has steps, so it no longer folds those groups into `ToolGroup`. The property test is hand-rolled
+  over a seeded generator (`tests/steps_prop_test.rs`), not proptest: no Rust property-test library was in the
+  workspace, and none was brought for one test.
 
 ## Questions
 

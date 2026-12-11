@@ -40,14 +40,24 @@ Pull request: none; committed on `main` (the owner's rule), not pushed.
       `mise run docs` passes. 2026-12-11: as v1.67 (the next free number); also `hosts.md` and `secrets.md`, and the
       live thumbnail row in gaps.md names remote-desktop. `mise run docs`: 164 pages, 0 problems.
 
-## P2: the steps list (v1.62)
+## P2: the steps list (v1.68)
 
-Pull request: not opened.
+Pull request: none; committed on `main` (the owner's rule), not pushed.
 
-- [ ] P2.1 Core: the `steps` view, paging and the live fold; `wasm` and `ffi` exports. Tests: T.7.
-- [ ] P2.2 iPhone, iPad and Mac: the thread sheet and pane read the view; the step picture with Live. Tests: T.10.
-- [ ] P2.3 Web: the list under the live screen; the step picture with Back to Live. Tests: T.9.
-- [ ] P2.4 Docs: contract section 15, `apps.md`, `threads.md`, gaps.md's "Steps list" row closed. Tests: T.8.
+- [x] P2.1 Core: the `steps` view, paging and the live fold; `wasm` and `ffi` exports. Tests: T.7. 2026-12-11:
+      `client-core/src/steps.rs` (`Core::steps`, `add_steps`, `add_steps_json`), `view/steps.rs` (`StepsView`,
+      `StepRowVm`, `STEPS_PAGE`); `wasm` `steps`, `addSteps`; `ffi` `steps`, `addSteps`, `stepsPage`; CoreFFI
+      regenerated with `mise run gen`.
+- [x] P2.2 iPhone, iPad and Mac: the thread sheet and pane read the view; the step picture with Live. Tests: T.10.
+      2026-12-11: `ClientKit/ClientSteps.swift`, `Features/Thread/ThreadSteps.swift` (step rows from the view) and
+      `StepLook.swift` (`StepLookCard`, the pictures, paging), wired in `ThreadScreen.swift` and `FeedRow.swift`.
+      Type-checked with `swiftc` for macOS (Shared modules, then the whole App with a LiveKit stand-in and `@Entry`
+      written out), `swift format lint --strict` passes. Not built with Xcode, not SwiftLinted: no Xcode on this
+      machine.
+- [x] P2.3 Web: the list under the live screen; the step picture with Back to Live. Tests: T.9. 2026-12-11:
+      `features/thread/steps/` (`StepsList`, `StepPicture`, `useSteps`), `Client.pageSteps` in `@app/client`.
+- [x] P2.4 Docs: contract section 15, `apps.md`, `threads.md`, gaps.md's "Steps list" row closed. Tests: T.8.
+      2026-12-11: as v1.68; gaps.md's index row now names only the live thumbnail (remote-desktop).
 
 ## P3: Settings > Network (v1.63)
 

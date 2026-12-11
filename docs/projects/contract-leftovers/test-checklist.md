@@ -27,13 +27,23 @@ One test run per item. Authoritative for test state. Rows and commands are in [p
 
 ## P2
 
-- [ ] T.7 P2.1, unit: the core's steps view. `steps_test.rs`, `mise run //apps/shared:test`. Result:
-- [ ] T.8 P2.4, e2e:go: steps in order with pictures. `TestStepsAndPlanCounts` in `e2e/go/threads`,
-      `cd e2e/go && go test -count=1 ./threads -run TestStepsAndPlanCounts`. Result:
-- [ ] T.9 P2.3, e2e:web: the list and the step picture. `steps.spec.ts`, `pnpm --filter e2e-web e2e steps.spec.ts`.
-      Result:
+- [x] T.7 P2.1, unit: the core's steps view. `steps_test.rs`, `mise run //apps/shared:test`. Result: 2026-12-11,
+      pass: `mise run //apps/shared:check` (180 tests), with `src/steps_test.rs` (11), the property test
+      `tests/steps_prop_test.rs` (200 generated histories of pages, live steps and replays) and the `ffi` and `wasm`
+      surface tests.
+- [x] T.8 P2.4, e2e:go: steps in order with pictures. `TestStepsAndPlanCounts` in `e2e/go/threads`,
+      `cd e2e/go && go test -count=1 ./threads -run TestStepsAndPlanCounts`. Result: 2026-12-11, pass (13.2 s),
+      extended to a second run: the numbering carries on, the page after the first run starts where it ended, and the
+      second run's computer step keeps its picture. It needs `uv` on the path (the drawn test screen), as under mise.
+- [x] T.9 P2.3, e2e:web: the list and the step picture. `steps.spec.ts`, `pnpm --filter e2e-web e2e steps.spec.ts`.
+      Result: 2026-12-11, pass: `CI=1` e2e:web `threads/steps.spec.ts screen.spec.ts thread.spec.ts`, 9 passed, after
+      building the wasm core and the client; `screen.spec.ts`'s LiveKit case fails to start its broker here (no
+      `livekit-server` on this machine), not this phase. `mise run //apps/pwa:check` passes (1867 app, 114 client,
+      237 ui tests), with `StepsList.test.tsx` (7) and the client's `pageSteps` tests.
 - [ ] T.10 P2.2, e2e:apple: the thread sheet's steps. `gh workflow run apple.yml -f only=AppUITests/StepsTests`.
-      Result:
+      Result: parked, no Xcode on this machine. `StepsTests` is written (`e2e/apple/Tests/Threads`); the Shared
+      modules and the App type-check with `swiftc` for macOS and `swift format lint --strict` passes. Waits for a
+      dispatch of `apple.yml` by hand.
 
 ## P3
 
