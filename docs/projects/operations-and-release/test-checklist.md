@@ -86,7 +86,9 @@ One test run per item. Authoritative for test state. Commands are in [plan.md](p
       `up{job="broker"} = 1` and the broker's series. The whole stack was not started with `mise run configure`.
 - [ ] T.16 P1, manual: a real Windows 11 worker. Pair with the printed command as a standard user; approve; run a
       thread; reboot and log in, the computer is back; end the daemon in Task Manager, it is back; one self-update.
-      Record S3 and S4 here too. Result:
+      Record S3 and S4 here too. Result: still owed (no real worker paired and rebooted). S3, 2026-12-12, run on
+      Windows 11 24H2 at 9b44478c by the cloudpc session; UAC off: passed but for the standard-user half, which UAC
+      off could not show (plan.md, S3). S4 not run.
 - [ ] T.17 P8, manual: one night's stack backup is in the bucket, encrypted; restored on a scratch computer it gives a
       broker that starts and lists the projects. Result: in part, 2026-12-11, on this Mac in a throwaway compose
       project (`t17scratch`, its own volumes in the scratch folder): Postgres 18, OpenBao 2.6.6 with the repo's

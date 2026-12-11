@@ -3,7 +3,10 @@
 One test run per item. Authoritative for test state. Commands are in [plan.md](plan.md#test-design).
 
 - [ ] S1 Spike: a Tauri window on a broker's address keeps the cookie and runs passkeys on Windows and Linux. Result:
-      parked 2026-12-11: no Windows or Ubuntu machine in the build (plan.md, S1).
+      parked 2026-12-11: no Windows or Ubuntu machine in the build (plan.md, S1). 2026-12-12, Windows part passed (run
+      on Windows 11 24H2 at 9b44478c by the cloudpc session; UAC off): in WebView2 the Server page loads under the
+      shell's CSP with no violation and navigates to `https://zeus.thinkmay.net`; the broker's origin cannot invoke
+      `start` or `use_broker`. Linux still owed.
 - [x] S2 Spike: `zoom` on the root keeps clicks on target in Chrome, Safari and Firefox. Result: 2026-12-11, clicks and
       LiveScreen's mapping on target in Chromium 159, WebKit 27.2 and Firefox 159 at every step; a menu placed at the
       pointer lands at the pointer times the zoom, so placement divides by it (plan.md, S2).
@@ -78,7 +81,8 @@ One test run per item. Authoritative for test state. Commands are in [plan.md](p
       desktop --all-targets -- -D warnings` clean; `mise run //apps/pwa/desktop:build` and `pnpm --filter desktop build
       --no-bundle` built on macOS. The Linux build in CI waits for the push and the CI run.
 - [ ] T.26 P5.6, by hand: the desktop signs in and opens a project on Windows and on Linux. Result: parked
-      2026-12-11 with S1: no Windows or Ubuntu machine in the build.
+      2026-12-11 with S1: no Windows or Ubuntu machine in the build. 2026-12-12: the Windows part passed with S1;
+      Linux still owed.
 - [ ] T.27 P5: `mise run //apps/pwa:check`, `mise run lint`, `mise run structure`, `mise run docs`, `desktop.yml`
       green. Result: 2026-12-11, locally `mise run //apps/pwa:check` passed (client 110 tests, ui 237, app 1849),
       `mise run lint`, `structure` and `docs` passed; the e2e:web specs of P5 and their neighbours passed with `CI=1`

@@ -51,7 +51,7 @@ Re-checked at `35f28ca9` (first written at `4c9148ea`). H12 and H13 are new; H1,
 | H11 | The Tauri desktop sets `csp: null` | `apps/pwa/desktop/src-tauri/tauri.conf.json:13` | Any injected script runs with the shell's rights |
 | H12 | The web app never steps up: `stepUp` in `@app/client` has no caller in the app; Apple has a `stepped` helper that answers a `passkey` refusal and retries | `apps/pwa/packages/client/src/auth.ts:150`; `apps/apple/App/Sources/Features/Desktops/RealScreen.swift:116-128` | Once approving a computer or opening the editor needs step-up, an owner with a passkey cannot do either from the web |
 | H13 | Computer actions of Codex, OpenCode, Gemini CLI and Grok Build never reach policy as `cu_action`: the daemon asks before a computer action only for the `computer-use` harness, ACP reports the tool as `capability`, and Codex answers only command and file approvals | `worker/daemon/runner/tools.go:128-139`; `worker/daemon/harness/adapters/acp/acp.go:444-445`; `worker/daemon/harness/adapters/codex/codex.go:386-397`. A guess, not run: whether Codex's app-server raises an approval for an MCP call at all | Classifying actions in the hook alone would cover Claude Code only |
-| H14 | The web app's own nginx sets no CSP either | `deploy/web/nginx.conf:19`, `:25` (only `Cache-Control`) | Recorded for [Out of scope](#out-of-scope) |
+| H14 | The web app's own nginx sets no CSP either | `deploy/web/nginx.conf:19`, `:25` (only `Cache-Control`); seen 2026-12-12 from Windows 11: `https://zeus.thinkmay.net/` sends `X-Frame-Options: DENY` and `X-Content-Type-Options: nosniff`, no `Content-Security-Policy` | Recorded for [Out of scope](#out-of-scope) |
 
 ## What stays
 

@@ -31,7 +31,9 @@ One test run per item. Authoritative for test state. Designs and commands are in
       with `TestInstallScriptPairsAComputer` and `TestDaemonSelfUpdate` changed to sign their downloads.
 - [ ] T.12 P1.6, e2e:go on Windows: `TestWindowsInstallChecksTheDownload`. Result: parked, 2026-12-11: written; it
       checks the sums `install.ps1` carries everywhere and runs the swapped download only where PowerShell is, and
-      this Mac has none. Runs on a Windows runner or by hand.
+      this Mac has none. Runs on a Windows runner or by hand. 2026-12-12, not run on Windows (run on Windows 11 24H2
+      at 9b44478c by the cloudpc session; UAC off): no Docker there, and `e2e/go/fleet` did not compile on Windows
+      (`syscall.Kill`). Unblocked by 8221a4b7; still needs Docker.
 - [x] T.13 P1.6, e2e:go: `TestUnsignedReleaseFollowsTheOperator` (D4). Result: 2026-12-11: pass.
 - [x] T.14 P1.7, e2e:go and integration: `TestSignInsAreAudited` in `e2e/go/auth`; `OnSignIn` cases in
       `broker/pkg/auth`. Result: 2026-12-11: pass: `TestOnSignInHearsEverySignIn`,
@@ -45,7 +47,10 @@ One test run per item. Authoritative for test state. Designs and commands are in
       property fails when a sealed key that does not open is replaced by a new one.
 - [ ] T.17 P1.9, unit on Windows by hand: `keystore_windows_test.go`. Result: parked, 2026-12-11: written
       (`TestTheKeysMoveIntoDPAPI`) and compiled for Windows (`GOOS=windows go vet ./utils/keystore`, the lint clean);
-      no Windows machine here. Runs by hand on Windows.
+      no Windows machine here. Runs by hand on Windows. 2026-12-12, run on Windows 11 24H2 at 9b44478c by the cloudpc
+      session; UAC off: the DPAPI read-back and no-plaintext checks passed; `Settle` named only machine.key because
+      the test wrote box.key straight into DPAPI, a test bug fixed in 8221a4b7 (box.key now starts as a file too).
+      Rerun on Windows after 8221a4b7.
 - [ ] T.18 P1.9, unit on macOS by hand: `keystore_darwin_test.go`, and a signed self-update with no prompt. Result:
       parked, 2026-12-11: rests on the half of S1 not run (no Developer ID here); macOS keeps the file, so there is
       no darwin backend to test yet.
