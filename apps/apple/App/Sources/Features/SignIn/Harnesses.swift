@@ -54,7 +54,7 @@ struct HarnessRows: View {
             }
         }
         .region("harness-list")
-        .task { _ = try? await client.loadWorkers() }
+        .task { await client.watchingWorkers() }
     }
 }
 

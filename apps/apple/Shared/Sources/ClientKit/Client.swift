@@ -1,3 +1,4 @@
+import AppRules
 import CoreFFI
 import Foundation
 import Observation
@@ -67,6 +68,8 @@ public final class Client {
 
     /// Every machine with the sign-ins its daemon found, as `machine.list` last said (`loadWorkers`).
     public internal(set) var workers: [Protocol_V1_Machine] = []
+    @ObservationIgnored var workerWatchers = 0
+    @ObservationIgnored var workersPace = Pace(gap: 1)
     /// Bumped when a harness's model list changed (`models.updated`), so an open picker asks again.
     public private(set) var modelRevs: [String: Int] = [:]
 
@@ -276,6 +279,7 @@ public final class Client {
             switch ev.kind {
             case .streamEvent(let se):
                 if case .modelsUpdated(let m) = se.body { modelRevs[m.harness, default: 0] += 1 }
+                if se.kind.hasPrefix("computer.") { workerChanged() }
                 guard let json = try? se.jsonString() else { return }
                 let core = core
                 let changed = await Task.detached { try? core.ingest(json: json) }.value

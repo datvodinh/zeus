@@ -1,3 +1,4 @@
+import AppRules
 import Foundation
 import Wire
 
@@ -22,5 +23,24 @@ extension Client {
         guard case .machines(let ms)? = r.result else { return workers }
         workers = ms.machines
         return ms.machines
+    }
+
+    /// Keeps `workers` current until the calling task is cancelled (use from `.task`): reads `machine.list` now, then
+    /// again when a worker changes on `fleet` (a sign-in made on it, say), at most once a second.
+    public func watchingWorkers() async {
+        workerWatchers += 1
+        _ = try? await loadWorkers()
+        await watching([Streams.fleet])
+        workerWatchers -= 1
+    }
+
+    func workerChanged() {
+        guard workerWatchers > 0, let wait = workersPace.change(at: ProcessInfo.processInfo.systemUptime) else { return }
+        Task { [weak self] in
+            if wait > 0 { try? await Task.sleep(for: .seconds(wait)) }
+            guard let self else { return }
+            workersPace.read(at: ProcessInfo.processInfo.systemUptime)
+            _ = try? await loadWorkers()
+        }
     }
 }

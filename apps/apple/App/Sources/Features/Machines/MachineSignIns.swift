@@ -30,6 +30,6 @@ struct MachineSignIns: View {
                 .region("machine-signins")
             }
         }
-        .task(id: machine) { _ = try? await client.loadWorkers() }
+        .task(id: machine) { await client.watchingWorkers() }
     }
 }

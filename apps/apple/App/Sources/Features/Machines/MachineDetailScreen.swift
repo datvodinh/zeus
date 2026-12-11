@@ -203,6 +203,7 @@ struct MachineDetailScreen: View {
                 }
             }
             MachineSignIns(machine: m.id)
+            MachineHardware(machine: m.id)
             if !m.hostedProjects.isEmpty {
                 Group2(head: "Coordinator For") {
                     ForEach(Array(m.hostedProjects.compactMap { model.project($0) }.enumerated()), id: \.element.id) { i, p in

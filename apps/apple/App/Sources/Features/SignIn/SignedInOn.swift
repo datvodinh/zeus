@@ -33,6 +33,6 @@ struct SignedInOn: View {
             .foregroundStyle(Theme.text)
             .frame(maxWidth: .infinity, alignment: .leading)
             .accessibilityIdentifier("agent-signed-in")
-            .task { _ = try? await client.loadWorkers() }
+            .task { await client.watchingWorkers() }
     }
 }

@@ -42,6 +42,6 @@ struct AgentRow: View {
             .accessibilityIdentifier("agent-row")
             .accessibilityValue(agent)
         }
-        .task { _ = try? await client.loadWorkers() }
+        .task { await client.watchingWorkers() }
     }
 }
