@@ -59,14 +59,22 @@ Pull request: none; committed on `main` (the owner's rule), not pushed.
 - [x] P2.4 Docs: contract section 15, `apps.md`, `threads.md`, gaps.md's "Steps list" row closed. Tests: T.8.
       2026-12-11: as v1.68; gaps.md's index row now names only the live thumbnail (remote-desktop).
 
-## P3: Settings > Network (v1.63)
+## P3: Settings > Network (v1.69)
 
-Pull request: not opened.
+Pull request: none; committed on `main` (the owner's rule), not pushed.
 
-- [ ] P3.1 Broker: `SaveSettings` refuses a blocked entry that is not a host. Tests: T.11.
-- [ ] P3.2 Web: `features/settings/network/`. Tests: T.13.
-- [ ] P3.3 Apple: the Network page on iPhone, iPad and Mac. Tests: T.14.
-- [ ] P3.4 Docs: contract section 16, `apps.md`, gaps.md's network row narrowed. Tests: T.12.
+- [x] P3.1 Broker: `SaveSettings` refuses a blocked entry that is not a host. Tests: T.11. 2026-12-11:
+      `policy.BlockedHost` (`project/policy/hosts.go`) reads an entry as the policy matches it; `saveSettings` refuses
+      anything else with `bad_request` reason `host` and keeps the rest lowercased and without a port. Property test
+      `TestABlockedEntryIsTakenOnlyAsAHost`.
+- [x] P3.2 Web: `features/settings/network/`. Tests: T.13. 2026-12-11: `NetworkPage.tsx`, the Network row under
+      Agents Ask Before in `SettingsList.tsx` and the `network` page in `SettingsScreen.tsx`.
+- [x] P3.3 Apple: the Network page on iPhone, iPad and Mac. Tests: T.14. 2026-12-11: `NetworkSettings.swift`, a row
+      in `PhoneSettings` (under Agents Ask Before on the Mac; a group of its own on the iPhone and iPad, which have no
+      Agents Ask Before row); `AppModel.saveSettings` can hand a refusal back. Type-checked with `swiftc` for macOS,
+      `swift format lint --strict` passes. Not built with Xcode, not SwiftLinted: no Xcode on this machine.
+- [x] P3.4 Docs: contract section 16, `apps.md`, gaps.md's network row narrowed. Tests: T.12. 2026-12-11: as v1.69;
+      gaps.md's row is now the "Agents ask before" list only.
 
 ## P4: deleting a project and the Archived list (v1.64)
 

@@ -5,7 +5,8 @@
 > Outbox checks its echo before a retry; `Thread.desktop` is marked as waiting for remote-desktop. P2 built (not
 > released), as v1.68: the core's steps view, the web's steps list under the live screen and the Apple apps' step
 > rows, each showing a computer step's picture with Live; its Apple UI test waits for a dispatch of `apple.yml`. P3
-> to P5 not started; spikes S1 and S2 before P4.
+> built (not released), as v1.69: Settings > Network in every app, and the broker refuses a blocked entry that is
+> not a host; its Apple UI test waits for a dispatch of `apple.yml`. P4 and P5 not started; spikes S1 and S2 before P4.
 > Scope: proto, broker, project side, daemon, client core, web and Apple apps; five contract changes, one pull request
 > each, each taking the next free contract number (P1 took v1.67); migrations: `00048` drops
 > `credentials.ask_each_time`, one adds `deleted_projects`.
@@ -317,6 +318,13 @@ Not built in this project. They stay designed and stay a gap.
   wherever a group has steps, so it no longer folds those groups into `ToolGroup`. The property test is hand-rolled
   over a seeded generator (`tests/steps_prop_test.rs`), not proptest: no Rust property-test library was in the
   workspace, and none was brought for one test.
+
+- P3, 2026-12-11: The contract entry is v1.69, not v1.63. The refusal is `bad_request` reason `host`, not `invalid`:
+  the wire has no `invalid` code (`ErrorInfo.code`), and every other refusal of a bad value is `bad_request`. The
+  broker also keeps each taken entry as the policy matches it, lowercased and without a port (`policy.BlockedHost`),
+  so the list shows what blocks. On the iPhone and iPad the Network row is a group of its own in the Account sheet:
+  that sheet has no Agents Ask Before row to sit under (only the Mac's Settings window has one). The Apple page
+  needed `AppModel.saveSettings` to hand a refusal back instead of only showing it as a toast.
 
 ## Questions
 

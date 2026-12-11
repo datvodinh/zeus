@@ -47,12 +47,21 @@ One test run per item. Authoritative for test state. Rows and commands are in [p
 
 ## P3
 
-- [ ] T.11 P3.1, unit: a blocked entry that is not a host is refused. `TestSaveSettingsRefusesANonHost`,
-      `mise run //broker:test`. Result:
-- [ ] T.12 P3.4, e2e:go: the screen's settings reach the egress policy. `TestNetworkFromSettings` in `e2e/go/fleet`,
-      `cd e2e/go && go test -count=1 ./fleet -run TestNetworkFromSettings`. Result:
-- [ ] T.13 P3.2, e2e:web: the Network page. `network.spec.ts`, `pnpm --filter e2e-web e2e network.spec.ts`. Result:
+- [x] T.11 P3.1, unit: a blocked entry that is not a host is refused. `TestSaveSettingsRefusesANonHost`,
+      `mise run //broker:test`. Result: 2026-12-11, pass; it failed first (the save went on to the store). With
+      `TestBlockedHostTakesANameAnAddressOrAPattern`, `TestBlockedHostRefusesWhatIsNotAHost` and the property test
+      `TestABlockedEntryIsTakenOnlyAsAHost` in `project/policy`, and `TestSaveSettingsKeepsBlockedHostsAsThePolicyReadsThem`
+      (integration, Postgres of `e2e/compose.yaml`).
+- [x] T.12 P3.4, e2e:go: the screen's settings reach the egress policy. `TestNetworkFromSettings` in `e2e/go/fleet`,
+      `cd e2e/go && go test -count=1 ./fleet -run TestNetworkFromSettings`. Result: 2026-12-11, pass (8.0 s), with
+      `TestEgressThroughTheProxy`: a `*.` pattern blocks a host under it, a URL is refused and nothing is saved, Only
+      Listed Hosts refuses an unlisted host.
+- [x] T.13 P3.2, e2e:web: the Network page. `network.spec.ts`, `pnpm --filter e2e-web e2e network.spec.ts`. Result:
+      2026-12-11, pass: `CI=1` e2e:web `settings/network.spec.ts`, after building the wasm core and the client;
+      `settings.spec.ts` passes too. `NetworkPage.test.tsx` (7) and `SettingsScreen.test.tsx` in `mise run //apps/pwa:check`.
 - [ ] T.14 P3.3, e2e:apple: the Network page. `gh workflow run apple.yml -f only=AppUITests/NetworkTests`. Result:
+      parked, no Xcode on this machine. `NetworkTests` is written (`e2e/apple/Tests/Settings`); the App type-checks
+      with `swiftc` for macOS and `swift format lint --strict` passes. Waits for a dispatch of `apple.yml` by hand.
 
 ## P4
 

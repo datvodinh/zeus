@@ -142,7 +142,7 @@ second set of screens:
   stacked diff as the iPhone's page, with Merge pinned at the end. Expand opens `MacDiffWindow`, a window of its own per
   change (`MacScenes`, id `diff`, 1196 by 640): files on the left, Unified or Split, and Merge.
 - Settings is the system Settings window, 558 wide, holding the iPhone Account sheet's groups (`PhoneSettings`) with
-  the Mac's rows: Agents Ask Before and
+  the Mac's rows: Agents Ask Before, Network and
   Show in menu bar. It leaves out General and Advanced.
 - With no projects, the main column is the first run board (`MacFirstRun`): Mochi, "Welcome to" the app and New
   Project. The sidebar keeps its three places.
@@ -216,7 +216,7 @@ latest message (`project.list {archived: true}` lists the archived ones), and th
   under the native segmented control, `Overview.tsx`) or a page pushed onto it: a thread, a pull request, a schedule,
   the Coordinator page. Under 1100 px with the pane open the sidebar tucks away behind a show-sidebar button.
   Inbox, Schedules (the agenda) and Machines (Machines, Agents and Credentials tabs, `MachinesPage.tsx`) open in the
-  main column; `/library` opens the last project's Overview on Files, where its Library is. Settings opens over the app (558 × 640) as one list: you and Backup, Text size, Appearance, Questions, Notifications, then General, Usage and Advanced, which the Mac's Settings window does not have, and Sign Out (`features/settings/SettingsList.tsx`). A sheet (New Schedule, Add a Machine, Add a Credential) covers the whole window, wherever the page that opens it sits. Old
+  main column; `/library` opens the last project's Overview on Files, where its Library is. Settings opens over the app (558 × 640) as one list: you and Backup, Text size, Appearance, Questions (Agents Ask Before and Network), Notifications, then General, Usage and Advanced, which the Mac's Settings window does not have, and Sign Out (`features/settings/SettingsList.tsx`). A sheet (New Schedule, Add a Machine, Add a Credential) covers the whole window, wherever the page that opens it sits. Old
   addresses (`/workers`, `/connections`, `/credentials`, `/settings/agents`, `/p/<id>/artifacts`, `/p/<id>/library`)
   open the page they named (`movedTo`, `useMacRoute` in `app/mac/routes.tsx`). Under 700 px the web copies the iPhone (`app/PhoneTabs.tsx`,
   `app/phoneRoutes.tsx`): the floating glass tab bar has Projects, Inbox (with its count), Schedules (the agenda, at
@@ -367,6 +367,13 @@ latest message (`project.list {archived: true}` lists the archived ones), and th
   retries or removes (a file over 25 MB is refused with "Files are up to 25 MB"). Send with an upload still going
   shows the message as Sending until it is done, then sends `chat.send` with `attachments`; Send with a failed one is
   refused and keeps the words. Your files show above your bubble, the coordinator's as file cards.
+- **Network** (Settings > Network, `features/settings/network/NetworkPage.tsx`, `Features/Settings/NetworkSettings.swift`;
+  on the iPhone and iPad a row of its own in the Account sheet, on the Mac and the web under Agents Ask Before): the
+  blocked hosts, each with Remove, and an "Add a Host" field that takes a host name, an address or a `*.` pattern;
+  "Cloud metadata and link-local addresses are always blocked."; then the Only Listed Hosts switch, off by default.
+  Every change saves at once with `settings.set`; the broker keeps an entry lowercased and without a port, and
+  refuses one that is not a host (`bad_request`, reason `host`, "ftp://x is not a host"), which the field keeps with
+  the line under it.
 - **Usage** (Settings > Usage, `features/settings/Usage.tsx`): one meter per subscription or key from the `fleet`
   stream's usage (a subscription's window and reset, a key's spend today against the cap, how many run on it), then
   the two limits (threads at once, API key spend a day), then "Signed in on": each agent with the workers whose row
