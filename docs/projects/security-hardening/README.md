@@ -340,6 +340,10 @@ No database migration: the fingerprint is computed, the audit rows use the `audi
 - **A classed action's card (P1.10).** Its detail is the action and what it hit (`click Send`, `press enter on
   Reply`), its question "Send on the desktop: click Send (intent fill)", its facts `intent`, `label` and the agent's
   `why`; a push on the phone reads "Send on a screen". The commit keys also count `ctrl+return` and `cmd+return`.
+- **The desktop CSP covers the Server page (P1.11, S3).** Tauri applies `csp` only to the pages it serves, and the
+  shell opens the broker's own origin, so the policy guards the Server page, the one page that can call the shell's
+  commands; the web app runs under its server's CSP (H14, a gap). The test is Rust (`csp_test.rs`) beside the shell's
+  other tests, not `desktop.test.ts`.
 
 ## Questions
 

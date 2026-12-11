@@ -66,7 +66,10 @@ One test run per item. Authoritative for test state. Designs and commands are in
 - [x] T.23 P1.10, e2e:go: `TestComputerSendAsks` in `e2e/go/desktops`. Result: 2026-12-11: pass (`mise exec -- go
       test -count=1 ./desktops -run TestComputerSendAsks`, 19 s): Claude Code, Codex and OpenCode each ask before
       clicking Send and a denial leaves the screen untouched; a scheduled run is refused with the reason in its line.
-- [ ] T.24 P1.11, unit: `desktop.test.ts` in `apps/pwa/desktop`; S3 recorded. Result:
+- [x] T.24 P1.11, unit: `desktop.test.ts` in `apps/pwa/desktop`; S3 recorded. Result: 2026-12-11: pass as
+      `csp_test.rs` (`cargo test -p desktop`, clippy clean): no `unsafe-eval`, `object-src 'none'`, scripts only
+      from the shell, and a Server page with no inline handler or style attribute a hashed policy would block. S3
+      recorded, half run.
 - [ ] T.25 Lane checks at the last commit: `mise run check`, `mise run //broker:check`, `//project:check`,
       `//shared:check`, `//worker/daemon:check`, `//worker/sandbox:test`, `//apps/pwa:check`, `mise run integration`,
       `mise run docs`, `mise run structure`. Result:

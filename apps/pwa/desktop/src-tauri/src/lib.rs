@@ -2,6 +2,9 @@
 //! broker serves, on its own origin; only the local Server page, which chooses it, can call these commands.
 
 mod broker;
+#[cfg(test)]
+#[path = "csp_test.rs"]
+mod csp_test;
 
 use std::path::PathBuf;
 use std::sync::Mutex;

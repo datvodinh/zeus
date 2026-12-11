@@ -21,7 +21,9 @@ Pull requests: one per task group below, each on `main`.
 - [x] S.2 Spike S2 (labels from AT-SPI and OCR) recorded. Before P1.10. 2026-12-11: run in the Cua image on Docker;
       AT-SPI names 20 of 20 in Firefox, Chromium only with `--force-renderer-accessibility`; Tesseract reads 40 of 40
       once the button is cut out (plan, Spikes).
-- [ ] S.3 Spike S3 (the app under the desktop CSP) recorded. Before P1.11.
+- [ ] S.3 Spike S3 (the app under the desktop CSP) recorded. Before P1.11. Half run, 2026-12-11: the Server page
+      under the policy in Chromium and WebKit on macOS, clean; the CSP covers only the shell's own pages (plan,
+      Spikes). Open: WebView2 on Windows 11 and WebKitGTK on Ubuntu 24.04, which this machine has not.
 - [x] P1.1 Wire: `Machine.fingerprint` (29), `Approval.fingerprint` (25), `RunAssigned` field 5 and `task_token`
       reserved, the `Approval.action` comment; `mise run gen`; every platform builds. Tests: T.1. 2026-12-11,
       4ff9c152: the core's `MachineVm` and `ApprovalVm` carry the fingerprint to the web and Swift; contract v1.65.
@@ -66,7 +68,9 @@ Pull requests: one per task group below, each on `main`.
       desktop's python3, OCR with the computer's `tesseract`), `runner/computerclass.go`; `computerAct` asks for every
       harness and the hook leaves the computer tools to it; `policy.ComputerClasses` on the short list (README,
       Changed in the build).
-- [ ] P1.11 `tauri.conf.json` CSP. Tests: T.24.
+- [x] P1.11 `tauri.conf.json` CSP. Tests: T.24. 2026-12-11: section 9's policy; the test is Rust
+      (`src-tauri/src/csp_test.rs`), not `desktop.test.ts`, since the shell has no TypeScript test set-up (README,
+      Changed in the build).
 - [ ] P1.12 Docs: `infrastructure/security.md`, `identity.md`, `secrets.md`, `storage.md`, `run-a-broker.md`,
       `desktops.md`, `agents/approvals.md`, the interaction contract's change log; `gaps.md` rows closed (first
       download, pairing fingerprint, step-up to approve, keys outside the broker, sign-in audit, desktop CSP, task
