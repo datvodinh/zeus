@@ -14,6 +14,10 @@ func (h *Host) signedIn(ctx context.Context, e auth.SignIn) {
 		h.logger.Warn("sign-in not audited", "action", e.Action, "user", e.UserID, "err", err)
 		return
 	}
+	if u.WorkspaceID == h.home && h.tokenGone.CompareAndSwap(false, true) {
+		// The first sign-in of its owner claimed the workspace: the setup token has done its work.
+		dropSetupToken(h.cfg.DataDir)
+	}
 	s, err := h.server(ctx, u.WorkspaceID)
 	if err != nil {
 		h.logger.Warn("sign-in not audited", "action", e.Action, "user", e.UserID, "err", err)

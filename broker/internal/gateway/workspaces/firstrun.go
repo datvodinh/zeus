@@ -6,7 +6,6 @@ import (
 	"fmt"
 	"net/url"
 	"os"
-	"path/filepath"
 	"sort"
 	"strings"
 	"time"
@@ -23,10 +22,6 @@ import (
 //nolint:gocritic // hugeParam: a command, called once
 func SetupLink(ctx context.Context, cfg server.Config) (string, error) {
 	cfg.Migrate = false
-	raw, err := os.ReadFile(filepath.Join(cfg.DataDir, "owner-setup-token"))
-	if err != nil {
-		return "", errors.New("no setup token in the data folder yet: start the broker once, then run this again")
-	}
 	pool, q, err := openWorkspaces(ctx, cfg)
 	if err != nil {
 		return "", err
@@ -39,7 +34,11 @@ func SetupLink(ctx context.Context, cfg server.Config) (string, error) {
 	if id, err := q.WorkspaceOwner(ctx, home); err == nil && id != "" {
 		return "", fmt.Errorf("this broker already has an owner: sign in at %s", cfg.PublicURL)
 	}
-	return setupLink(cfg.PublicURL, strings.TrimSpace(string(raw))), nil
+	tok, err := readSetupToken(ctx, cfg.DataDir, tokenSealerFor(&cfg, home))
+	if err != nil {
+		return "", fmt.Errorf("no setup token in the data folder yet: start the broker once, then run this again (%w)", err)
+	}
+	return setupLink(cfg.PublicURL, tok), nil
 }
 
 // FirstRun is the first-run list for the operator (`broker firstrun`, printed by doctor): the broker's own settings a
@@ -68,8 +67,8 @@ func FirstRun(ctx context.Context, cfg server.Config) (string, error) {
 	}
 	if row.ClaimedAt.Valid {
 		r.claimed = row.ClaimedAt.Time
-	} else if raw, err := os.ReadFile(filepath.Join(cfg.DataDir, "owner-setup-token")); err == nil {
-		r.setupLink = setupLink(cfg.PublicURL, strings.TrimSpace(string(raw)))
+	} else if tok, err := readSetupToken(ctx, cfg.DataDir, tokenSealerFor(&cfg, home)); err == nil {
+		r.setupLink = setupLink(cfg.PublicURL, tok)
 	}
 	if row.PairedAt.Valid {
 		r.paired = row.PairedAt.Time

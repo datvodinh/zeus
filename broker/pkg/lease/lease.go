@@ -29,6 +29,32 @@ type Keys struct {
 	Mount string
 }
 
+// Sealer seals one of the broker's own key files (the blob store's key, the setup token) with the workspace's key
+// in OpenBao, bound to the file's name. Nil when the keys are not in OpenBao.
+func (k Keys) Sealer(workspace, name string) *Sealer {
+	if k.Addr == "" {
+		return nil
+	}
+	return &Sealer{t: &vault.Transit{Addr: k.Addr, TokenFile: k.TokenFile, Mount: k.Mount, Key: "broker-" + workspace}, name: name}
+}
+
+// Sealer seals a small value, such as a key file, with a workspace's OpenBao key; the caller keeps what it returns.
+type Sealer struct {
+	t    *vault.Transit
+	name string
+}
+
+func (s *Sealer) Seal(ctx context.Context, plain []byte) ([]byte, error) {
+	return s.t.Seal(ctx, s.name, plain)
+}
+
+func (s *Sealer) Open(ctx context.Context, sealed []byte) ([]byte, error) {
+	return s.t.Open(ctx, s.name, sealed)
+}
+
+// RemovedKeyFile says this start moved the last value off vault.key and deleted it.
+func (l *Leaser) RemovedKeyFile() bool { return l.v.RemovedKeyFile() }
+
 // Open opens the vault of the workspace whose data folder is dir and wraps it.
 func Open(ctx context.Context, dir, workspace string, k Keys, q *store.Queries) (*Leaser, error) {
 	o := vault.Options{Dir: dir}

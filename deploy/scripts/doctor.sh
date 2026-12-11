@@ -29,6 +29,13 @@ else
 fi
 key=volumes/openbao/seal/unseal.key
 if [ "$(wc -c <"$key" 2>/dev/null | tr -d ' ')" = 32 ]; then ok "$key"; else bad "$key is missing: run mise run configure"; fi
+# With -bao the broker's keys live only in OpenBao's data, so a lost volume loses every credential and blob.
+snaps=volumes/openbao/backups
+if [ -n "$(find "$snaps" -type f -mtime -7 2>/dev/null | head -n 1)" ]; then
+  ok "$snaps has a snapshot from this week"
+else
+  warn "$snaps has no snapshot from the last 7 days: the broker's keys are only in OpenBao's data. Make one with docker compose exec -e BAO_TOKEN=<root token from init.json> openbao bao operator raft snapshot save /openbao/backups/\$(date +%F).snap and copy it off this computer"
+fi
 
 echo "doctor: services"
 running="$(docker compose ps --format '{{.Service}} {{.State}} {{.Health}}' 2>/dev/null)"

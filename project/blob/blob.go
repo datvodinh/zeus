@@ -1,6 +1,7 @@
 package blob
 
 import (
+	"context"
 	"crypto/aes"
 	"crypto/cipher"
 	"crypto/hmac"
@@ -11,7 +12,6 @@ import (
 	"fmt"
 	"io"
 	"os"
-	"path/filepath"
 	"regexp"
 	"strings"
 )
@@ -27,9 +27,8 @@ const (
 var nameOK = regexp.MustCompile(`^[A-Za-z0-9_.-]{1,128}$`)
 
 // Store keeps blobs, each sealed with its project's key (derived from the store key) in 1 MiB chunks bound to the
-// blob's name, its position and whether it is the last. The sealed objects are files in the store's folder, or
-// objects in an S3 bucket (OpenS3); the store key (blob.key) is in the folder either way, so a bucket alone opens
-// nothing.
+// blob's name, its position and whether it is the last. The objects are files in the folder or in a bucket (OpenS3);
+// the store key is in the folder either way (blob.key, or blob.key.sealed), so a bucket alone opens nothing.
 type Store struct {
 	objs objects
 	key  []byte
@@ -55,32 +54,11 @@ func Open(dir string) (*Store, error) {
 	if err != nil {
 		return nil, err
 	}
-	key, err := loadKey(dir)
+	key, err := loadKey(context.Background(), dir, nil)
 	if err != nil {
 		return nil, err
 	}
 	return &Store{objs: objs, key: key}, nil
-}
-
-// loadKey loads (or creates) the store key in dir.
-func loadKey(dir string) ([]byte, error) {
-	path := filepath.Join(dir, "blob.key")
-	key, err := os.ReadFile(path)
-	if errors.Is(err, os.ErrNotExist) {
-		key = make([]byte, 32)
-		if _, err := rand.Read(key); err != nil {
-			return nil, err
-		}
-		if err := os.WriteFile(path, key, 0o600); err != nil {
-			return nil, err
-		}
-	} else if err != nil {
-		return nil, err
-	}
-	if len(key) != 32 {
-		return nil, errors.New("blob.key must be 32 bytes")
-	}
-	return key, nil
 }
 
 func (s *Store) aead(project string) (cipher.AEAD, error) {

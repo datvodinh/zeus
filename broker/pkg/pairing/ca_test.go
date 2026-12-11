@@ -55,8 +55,8 @@ func TestOpenCAMakesATenYearCAWithAPrivateKeyFile(t *testing.T) {
 	if years < 9.9 || years > 10.1 {
 		t.Fatalf("the CA runs out in %.2f years, want 10", years)
 	}
-	if ca.KeyFileLeft {
-		t.Fatal("KeyFileLeft is set for a CA whose key is the file")
+	if ca.KeyFileRemoved {
+		t.Fatal("KeyFileRemoved is set for a CA whose key is the file")
 	}
 	onDisk, err := os.ReadFile(filepath.Join(dir, "ca.pem"))
 	if err != nil {

@@ -44,9 +44,11 @@ Pull requests: one per task group below, each on `main`.
       `auth.sign_out`; `-trusted-proxy`. Tests: T.14. 2026-12-11: `auth/session.go` holds the sessions and the
       events (out of `auth.go`, near its size limit); `-trusted-proxy` defaults to none (README, Changed in the
       build).
-- [ ] P1.8 With `-bao`: `blob.key.sealed`, `owner-setup-token.sealed` (deleted once an owner exists, in both modes),
+- [x] P1.8 With `-bao`: `blob.key.sealed`, `owner-setup-token.sealed` (deleted once an owner exists, in both modes),
       `ca.key` and `vault.key` deleted after their move; `doctor` warns on an OpenBao volume with no recent backup.
-      Tests: T.15, T.16.
+      Tests: T.15, T.16. 2026-12-11: `lease.Sealer` carries the Transit key to `project/blob` and the setup token;
+      the token goes at the owner's first sign-in; doctor reads `volumes/openbao/backups` (README, Changed in the
+      build).
 - [ ] P1.9 Keystore: macOS Keychain through `purego` and Developer ID signing of darwin daemons in the release (per
       S1), Windows DPAPI, Linux file; the move after `MarkHealthy`; a locked keystore stops the daemon. Tests: T.17
       to T.19.

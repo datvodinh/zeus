@@ -35,8 +35,8 @@ func TestOpenCAWithOpenBaoMakesTheKeyThereAndLeavesNoKeyFile(t *testing.T) {
 	if _, err := os.Stat(filepath.Join(dir, "ca.key")); !os.IsNotExist(err) {
 		t.Fatalf("ca.key is in the data folder although the key is in OpenBao (stat: %v)", err)
 	}
-	if ca.KeyFileLeft {
-		t.Fatal("KeyFileLeft is set with no ca.key in the folder")
+	if ca.KeyFileRemoved {
+		t.Fatal("KeyFileRemoved is set with no ca.key in the folder")
 	}
 	if !ca.Cert.PublicKey.(ed25519.PublicKey).Equal(bao.versions[0].Public()) {
 		t.Fatal("the CA certificate does not carry OpenBao's key")
@@ -104,22 +104,21 @@ func TestOpenCATakesAFileKeyIntoOpenBaoOnce(t *testing.T) {
 	if !bytes.Equal(bao.versions[0], filePriv) {
 		t.Fatal("the key OpenBao opened is not the key in ca.key")
 	}
-	if !after.KeyFileLeft {
-		t.Fatal("KeyFileLeft is not set although ca.key is still in the folder")
+	if !after.KeyFileRemoved {
+		t.Fatal("KeyFileRemoved is not set although ca.key was in the folder")
 	}
-	if _, err := OpenCA(context.Background(), dir, bao.transit()); err != nil {
-		t.Fatalf("reopen: %v", err)
+	if _, err := os.Stat(filepath.Join(dir, "ca.key")); !os.IsNotExist(err) {
+		t.Fatalf("ca.key is still in the folder once OpenBao signs with its key: %v", err)
 	}
-	if _, imported, _ := bao.counts(); imported != 1 {
-		t.Fatalf("the key was taken in %d times, want once", imported)
-	}
-	remove(t, dir, "ca.key")
 	again, err := OpenCA(context.Background(), dir, bao.transit())
 	if err != nil {
 		t.Fatalf("reopen without ca.key: %v", err)
 	}
-	if again.KeyFileLeft {
-		t.Fatal("KeyFileLeft is set after ca.key was removed")
+	if _, imported, _ := bao.counts(); imported != 1 {
+		t.Fatalf("the key was taken in %d times, want once", imported)
+	}
+	if again.KeyFileRemoved || again.Fingerprint() != before.Fingerprint() {
+		t.Fatal("the next start removed a file again, or opened another CA")
 	}
 }
 

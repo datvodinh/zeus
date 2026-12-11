@@ -37,6 +37,16 @@ func isTransit(sealed []byte) bool { return bytes.HasPrefix(sealed, []byte(trans
 
 var transitClient = &http.Client{Timeout: 10 * time.Second}
 
+// Seal seals one value bound to name, for a key file of the broker's that is kept sealed (lease.Sealer).
+func (t *Transit) Seal(ctx context.Context, name string, plain []byte) ([]byte, error) {
+	return t.seal(ctx, name, plain)
+}
+
+// Open opens a value Seal sealed under the same name.
+func (t *Transit) Open(ctx context.Context, name string, sealed []byte) ([]byte, error) {
+	return t.open(ctx, name, sealed)
+}
+
 func (t *Transit) seal(ctx context.Context, name string, plain []byte) ([]byte, error) {
 	out, err := t.call(ctx, "encrypt", map[string]string{"plaintext": b64(plain), "associated_data": b64([]byte(name))})
 	if err != nil {

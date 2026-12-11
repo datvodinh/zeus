@@ -14,6 +14,8 @@ Code: `broker/pkg/auth`.
 - **Claiming the workspace.** With no user, the broker writes a random `owner-setup-token` to its data folder and
   logs `<public-url>/#setup=<token>`. Only a request carrying it (constant-time compare) can create the owner, by any
   first factor. Anyone who can read the log or the data folder can claim the workspace, so keep both private.
+  The token is deleted at the owner's first sign-in (and at any start that finds an owner); with `-bao` it is
+  kept sealed by OpenBao as `owner-setup-token.sealed` ([run-a-broker.md](run-a-broker.md#openbao)).
   The apps lead with a passkey: Welcome, opened from the link, offers Create a Passkey first, which registers the
   owner's first passkey with the token (`register/begin` with `setupToken`) and needs no email code; email, GitHub
   and Apple stay below it. Without the token, or once the workspace has an owner, the registration is refused

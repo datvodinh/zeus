@@ -6,6 +6,7 @@ import (
 	"crypto/rand"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -42,6 +43,8 @@ type Broker struct {
 	env       []string
 	// owner is the browser Owner signed up with.
 	owner *Browser
+	// setupToken is the first workspace's, as SetupToken first read it.
+	setupToken string
 	// api is the report of the OpenAPI check (apicheck.go), nil with Options.NoAPICheck.
 	api *apiReport
 	// GitHub is the stand-in GitHub whose App the broker has, nil when the test brought its own or none.
@@ -203,11 +206,23 @@ func (b *Broker) Strings(query string, args ...any) []string {
 
 // SetupToken is the owner setup token the broker wrote on first start.
 func (b *Broker) SetupToken() string {
-	v, err := os.ReadFile(filepath.Join(b.DataDir, "owner-setup-token"))
-	if err != nil {
-		b.t.Fatal(err)
+	if b.setupToken != "" {
+		return b.setupToken
 	}
-	return strings.TrimSpace(string(v))
+	v, err := os.ReadFile(filepath.Join(b.DataDir, "owner-setup-token"))
+	if errors.Is(err, os.ErrNotExist) {
+		// Sealed in OpenBao (-bao): the operator's command opens it.
+		cmd := exec.Command(Bin(b.t, "broker"), append(append([]string{"-data", b.DataDir, "-db", b.DB, "-public-url", b.URL}, b.extra...), "-cmd", "setup-link")...)
+		cmd.Env = append(os.Environ(), b.env...)
+		v, err = cmd.Output()
+		_, v, _ = bytes.Cut(v, []byte("#setup="))
+	}
+	if err != nil || len(bytes.TrimSpace(v)) == 0 {
+		b.t.Fatalf("setup token: %v %s", err, v)
+	}
+	// The broker deletes the token once the workspace has an owner; tests that try it again after that keep it.
+	b.setupToken = strings.TrimSpace(string(v))
+	return b.setupToken
 }
 
 // MailCode is the latest six-digit sign-in code mailed to an address (from the broker's outbox file).

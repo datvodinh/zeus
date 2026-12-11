@@ -1,8 +1,8 @@
 # Security hardening
 
-> Status, 2026-12-11: In execution. P1.1 to P1.5 built: fingerprints on the wire and the pair card, step-up to
-> approve a computer and to open an editor on the broker, the web and the Apple apps. P1.6 to P1.12 and spikes S1
-> to S3 to do. Spec and plan approved by the owner (G.1 to G.3); no prototype needed.
+> Status, 2026-12-11: In execution. P1.1 to P1.8 built: fingerprints on the wire and the pair card, step-up to
+> approve a computer and to open an editor on the broker, the web and the Apple apps, the checked daemon download,
+> the sign-in audit, and the broker's keys in OpenBao. P1.9 to P1.12 and spikes S1 to S3 to do. Spec and plan approved by the owner (G.1 to G.3); no prototype needed.
 > Scope: broker, project side, daemon, sandbox sidecar, install scripts, web app, Apple apps, Tauri shell; contract
 > change (`Machine.fingerprint`, `Approval.fingerprint`, `RunAssigned.task_token` reserved, computer tools' `intent`,
 > `cu_action:send|buy|delete`, step-up refusals); no database migration; a one-way move of key files into OpenBao when
@@ -310,6 +310,14 @@ No database migration: the fingerprint is computed, the audit rows use the `audi
 - **`-trusted-proxy` defaults to none (P1.7),** not the compose network: the stack's broker ends its own TLS with no
   proxy in front, and Docker's published ports show its gateway as the address of every client, so trusting that
   network would let any client write the audited address. An operator with a proxy names it.
+- **The setup token goes at the owner's first sign-in (P1.8),** and at any start that finds an owner. Once it is
+  gone the broker no longer writes the workspace's setup step, which needs the token. `broker -cmd setup-link`
+  opens a sealed token with the same `-bao` settings.
+- **The key files are deleted, not left with a warning (P1.8).** `ca.key` once OpenBao signs with it, `vault.key`
+  once every value moved (a move that fails keeps it); the logs say `deleted ca.key` and `deleted vault.key`.
+  `stack.Broker.SetupToken` in `e2e/go` keeps the token it first read, since the claim deletes the file.
+- **doctor's backup check reads `volumes/openbao/backups` (P1.8),** a folder the stack mounts into OpenBao at
+  `/openbao/backups` for `bao operator raft snapshot save`; it warns when no file there is under 7 days old.
 
 ## Questions
 

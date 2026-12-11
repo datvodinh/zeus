@@ -18,6 +18,8 @@ services:
       - ./volumes/openbao/data:/openbao/data
       - ./volumes/openbao/audit:/openbao/audit
       - ./volumes/openbao/seal:/openbao/seal:ro
+      # Raft snapshots (bao operator raft snapshot save): doctor warns when none is a week old.
+      - ./volumes/openbao/backups:/openbao/backups
     healthcheck:
       # Exit 2 is sealed or not initialized yet: the server is up, and openbao-init takes it from there.
       test: ["CMD-SHELL", "bao status >/dev/null 2>&1 || [ $? -eq 2 ]"]

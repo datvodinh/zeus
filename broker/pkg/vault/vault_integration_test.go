@@ -188,9 +188,17 @@ func TestOpeningWithOpenBaoMovesEveryFileKeyValueOnceAndTheyStillOpen(t *testing
 		t.Fatalf("Values after the move = %v, %v", got, err)
 	}
 
+	// Every value moved, so the key file is no copy of anything any more: it goes.
+	if _, err := os.Stat(filepath.Join(dir, "vault.key")); !errors.Is(err, os.ErrNotExist) || !v.RemovedKeyFile() {
+		t.Fatalf("vault.key after the move: %v, removed %v", err, v.RemovedKeyFile())
+	}
 	before := len(bao.seen())
-	if _, err := Open(t.Context(), Options{Dir: dir, Transit: bao.transit()}, q); err != nil {
+	again, err := Open(t.Context(), Options{Dir: dir, Transit: bao.transit()}, q)
+	if err != nil {
 		t.Fatalf("Open again: %v", err)
+	}
+	if again.RemovedKeyFile() {
+		t.Fatal("the second start says it removed a key file that was gone")
 	}
 	// The check that the key answers seals one probe; the two stored values are sealed already.
 	if n := countOf(bao.seen()[before:], "encrypt"); n > 1 {
@@ -238,6 +246,33 @@ func TestOpeningWithOpenBaoStopsWhenFileKeyValuesAreLeftAndTheKeyFileIsGone(t *t
 	}
 	if !bytes.Equal(stored(t, pool, "credentials", `name = 'db'`), before) {
 		t.Fatal("the value nobody can open was overwritten")
+	}
+}
+
+// A move that fails (OpenBao refuses one value) leaves vault.key where it is: it is still the only copy.
+func TestAFailedMoveKeepsTheKeyFile(t *testing.T) {
+	t.Parallel()
+	pool := dbtest.Pool(t)
+	q := store.New(pool)
+	dir := t.TempDir()
+	file, err := Open(t.Context(), Options{Dir: dir}, q)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := file.Put(t.Context(), "secret", "db", "", []byte("password"), pgtype.Timestamptz{}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := q.ListCredentialsSealed(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := pool.Exec(t.Context(), `UPDATE credentials SET value_sealed = 'not sealed by anyone' WHERE name = 'db'`); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := Open(t.Context(), Options{Dir: dir, Transit: newFakeBao(t).transit()}, q); err == nil {
+		t.Fatal("a value that does not open moved")
+	}
+	if _, err := os.Stat(filepath.Join(dir, "vault.key")); err != nil {
+		t.Fatalf("vault.key after a failed move: %v", err)
 	}
 }
 

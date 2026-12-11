@@ -48,9 +48,9 @@ type bucket struct {
 	tmp    string
 }
 
-// OpenS3 keeps blobs in the bucket and the store key in dir, as Open does. Blobs an earlier start left in dir
+// OpenS3 keeps blobs in the bucket and the store key in dir, as OpenSealed does (ks may be nil). Blobs an earlier start left in dir
 // (the broker kept them on disk before it was given a bucket) are moved to the bucket first.
-func OpenS3(ctx context.Context, dir string, c S3) (*Store, error) {
+func OpenS3(ctx context.Context, dir string, c S3, ks KeySealer) (*Store, error) {
 	u, err := url.Parse(c.Endpoint)
 	if err != nil || u.Host == "" || (u.Scheme != "http" && u.Scheme != "https") {
 		return nil, fmt.Errorf("s3 endpoint %q is not an http or https URL", c.Endpoint)
@@ -71,7 +71,7 @@ func OpenS3(ctx context.Context, dir string, c S3) (*Store, error) {
 	if err := os.MkdirAll(b.tmp, 0o700); err != nil {
 		return nil, err
 	}
-	key, err := loadKey(dir)
+	key, err := loadKey(ctx, dir, ks)
 	if err != nil {
 		return nil, err
 	}

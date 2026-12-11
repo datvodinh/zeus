@@ -53,14 +53,14 @@ setup token of the first workspace and the mail outbox are the broker's:
 
 | File | What | Sensitivity |
 | --- | --- | --- |
-| `ca.pem`, `ca.key` | Machine CA (Ed25519, 10 years). Signs the daemon listener cert (valid 1 year), every machine cert and relay tokens. `ca.key` is not there when the keys are in OpenBao (`-bao`) | `ca.key` is critical: it mints machine identities |
-| `vault.key` | 32-byte AES-256-GCM key that seals every credential in Postgres. Not there when the keys are in OpenBao (`-bao`) | Critical: with a database dump it opens every secret |
-| `blobs/blob.key`, `blobs/` | Key for per-project sealing, and the sealed blobs (checkpoints, covers, project files). With a bucket (`-s3`) the sealed blobs are there and only the key is here | Critical for checkpoint and project file contents |
-| `owner-setup-token` | Claims the workspace while no owner exists | Critical until the owner exists |
+| `ca.pem`, `ca.key` | Machine CA (Ed25519, 10 years). Signs the daemon listener cert (valid 1 year), every machine cert and relay tokens. `ca.key` is not there when the keys are in OpenBao (`-bao`): one from before is deleted once OpenBao has it | `ca.key` is critical: it mints machine identities |
+| `vault.key` | 32-byte AES-256-GCM key that seals every credential in Postgres. Not there when the keys are in OpenBao (`-bao`): one from before is deleted once every credential is sealed again | Critical: with a database dump it opens every secret |
+| `blobs/blob.key`, `blobs/` | Key for per-project sealing, and the sealed blobs (checkpoints, covers, project files). With a bucket (`-s3`) the sealed blobs are there and only the key is here. With `-bao` the key is `blob.key.sealed`, sealed by OpenBao | Critical for checkpoint and project file contents |
+| `owner-setup-token` | Claims the workspace while no owner exists, and is deleted once one does. With `-bao` it is `owner-setup-token.sealed` | Critical until the owner exists |
 | `mail-outbox.jsonl` | Sign-in codes, only with `BROKER_MAIL_OUTBOX=1` and no SMTP | High while codes are fresh |
 | `owner-recovery` | The SHA-256 and expiry of the last `owner-link` token | Low: a hash, 10 minutes |
 
-Three of these can live outside the data folder ([run-a-broker.md](run-a-broker.md#openbao)):
+Five of these can be kept by OpenBao or a bucket instead ([run-a-broker.md](run-a-broker.md#openbao)):
 
 - **The vault's key in OpenBao** (`broker/pkg/vault`, `Transit`). The key that seals a workspace's credentials is a
   Transit key (`broker-<workspace id>`) that never leaves OpenBao. The broker posts a value with the row's
@@ -78,3 +78,7 @@ Three of these can live outside the data folder ([run-a-broker.md](run-a-broker.
   then uploads it under `<workspace id>/<name>` and removes the file; a read streams the object back through the
   same opening. The bucket sees ciphertext only. The first start with a bucket uploads what is in `blobs/objects`.
   A daemon's own blob store (a project on its computer) is always on that computer's disk.
+- **The blob key and the setup token sealed by OpenBao** (`project/blob`, `OpenSealed`;
+  `broker/internal/gateway/workspaces`). Each is sealed with the workspace's Transit key, the file's name as
+  associated data, and kept as `<name>.sealed`; the plain file from before is sealed, opened again to check, then
+  deleted. A sealed blob key is never replaced by a new one, and it opens only with `-bao`.

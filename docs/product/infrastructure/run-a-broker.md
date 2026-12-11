@@ -150,13 +150,22 @@ which secret is still decided by the broker's leases and grants ([secrets.md](se
 What to know before turning it on:
 
 - **A broker that used `vault.key` moves by itself.** On the first start with `-bao` it opens every credential (each
-  value of a connection too) with `vault.key`, seals it with the OpenBao key and stores it again. After that start `vault.key` seals nothing and
-  can be deleted. Starting with `-bao` and credentials still under a `vault.key` that is gone stops the broker.
+  value of a connection too) with `vault.key`, seals it with the OpenBao key and stores it again, then deletes
+  `vault.key` (it logs `deleted vault.key`). A move that fails part way keeps the file, and the next start tries
+  again. Starting with `-bao` and credentials still under a `vault.key` that is gone stops the broker.
 - **A broker that used `ca.key` moves by itself too.** On the first start with `-bao` it sends the key to OpenBao,
-  sealed for OpenBao's own wrapping key, and from then on does not read the file. The CA is the same, so every
-  paired computer stays paired. The broker does not delete `ca.key`: at every start it says the file is left over,
-  until you move it off the computer (as the one copy outside OpenBao) or delete it. Starting with `-bao`, a
-  `ca.pem` and neither the key in OpenBao nor `ca.key` stops the broker.
+  sealed for OpenBao's own wrapping key, checks that OpenBao signs with it, and deletes `ca.key` (it logs
+  `deleted ca.key`). The CA is the same, so every paired computer stays paired. Starting with `-bao`, a `ca.pem`
+  and neither the key in OpenBao nor `ca.key` stops the broker.
+- **The blob key and the setup token are sealed by OpenBao.** With `-bao` the store key is kept as
+  `blobs/blob.key.sealed`, sealed with the workspace's Transit key, and is in the broker's memory only. A
+  `blob.key` from before is sealed, opened again to check, and deleted. A broker with `blob.key.sealed` does not
+  start without `-bao`, and it never makes a new key over a sealed one, since a new key opens none of the old
+  blobs. The first workspace's setup token is `owner-setup-token.sealed` the same way (`broker -cmd setup-link`
+  with the same `-bao` settings prints the link). With or without OpenBao the token is deleted once the workspace
+  has an owner.
+- **OpenBao's data is then the only copy of every key.** Back it up: `doctor` warns when `volumes/openbao/backups`
+  has no snapshot from the last 7 days ([the stack](#the-stack)).
 - **There is no way back built in.** A credential sealed by OpenBao opens only with OpenBao, and a CA key made in
   OpenBao cannot be taken out. Without `-bao` the broker can read neither.
 - **OpenBao must be up for a secret to be leased and for anything to be signed.** The broker checks it at start
@@ -173,8 +182,8 @@ What to know before turning it on:
   seal: a 32-byte key file that unseals OpenBao at every start with nobody present. It protects you only if it is
   kept away from OpenBao's data: on other storage and in another backup. Where a cloud KMS is at hand, use its
   seal instead (replace the `seal` stanza in `deploy/openbao/server.hcl`).
-- **Not in OpenBao:** the blob key (`blob.key`) and the keys of sealed backups stay
-  where they were ([gaps.md](../../engineering/gaps.md)).
+- **Not in OpenBao:** the keys of sealed backups, which open with the owner's recovery phrase
+  ([gaps.md](../../engineering/gaps.md)).
 
 ## S3
 
@@ -186,7 +195,8 @@ stack serves its S3 API on the broker's public address. Today the bucket is opti
 With `-s3` and `-s3-bucket` the broker keeps its sealed blobs (checkpoints, covers, the files of projects it holds
 itself) in a bucket on any server that speaks the S3 API: SeaweedFS in the stacks, or Cloudflare R2, AWS S3 and the
 like. The broker seals every blob before it leaves ([storage.md](storage.md#storage)), so the bucket
-holds ciphertext only and `blobs/blob.key`, which stays in the data folder, is what opens it.
+holds ciphertext only and `blobs/blob.key` (`blob.key.sealed` with OpenBao), which stays in the data folder, is
+what opens it.
 
 - Each workspace's blobs are under its own prefix (`<workspace id>/`), so one bucket serves a broker.
 - The broker makes the bucket when it is missing and its keys may.
@@ -307,11 +317,12 @@ Apple apps list its host as the default passkey and associated-domains host (`br
 ## Data folder and backups
 
 `<data>` holds `ca.pem`/`ca.key`, `vault.key`, `blobs/blob.key` and the sealed checkpoints, `owner-setup-token`
-and the mail outbox ([storage.md](storage.md#storage)). Back up the database and the
+until the workspace has an owner, and the mail outbox ([storage.md](storage.md#storage)). Back up the database and the
 data folder **separately** and keep the keys out of the database backup: the database alone is useless without
-`vault.key`, and together they open every secret. With [OpenBao](#openbao) there is no `vault.key` and no `ca.key`: back up
-OpenBao's data and its seal key instead, each apart from the other and from the database. With [S3](#s3) the
-sealed blobs are in the bucket and `blob.key` is still here. Losing the CA key (`ca.key`, or OpenBao's data when it is there) means re-pairing every machine; losing `vault.key`
+`vault.key`, and together they open every secret. With [OpenBao](#openbao) there is no `vault.key` and no `ca.key`,
+and `blob.key` and the setup token are sealed (`.sealed`): back up OpenBao's data and its seal key instead, each
+apart from the other and from the database. With [S3](#s3) the sealed blobs are in the bucket and the blob key is
+still here. Losing the CA key (`ca.key`, or OpenBao's data when it is there) means re-pairing every machine; losing `vault.key`
 means re-entering every credential; losing `blob.key` loses checkpoints.
 
 A workspace beside the first keeps the same files under `<data>/workspaces/<id>/` and its rows in a schema of its
@@ -462,7 +473,10 @@ write there: watch the disk, and rotate the file by moving it away and sending O
 
 Back up, each apart from the others: Postgres (`pg_dump` through `docker compose exec postgres`),
 `volumes/broker/data`, `volumes/openbao/data` (stop OpenBao or use `bao operator raft snapshot save`), the seal
-key, and the bucket.
+key, and the bucket. OpenBao's data holds the only copy of the broker's keys, so `doctor` warns when
+`volumes/openbao/backups` (mounted at `/openbao/backups`) has no file from the last 7 days: `docker compose exec -e
+BAO_TOKEN=<root token> openbao bao operator raft snapshot save /openbao/backups/<date>.snap`, then copy it off the
+computer.
 
 The e2e tests never use this stack: they start Postgres, SeaweedFS and OpenBao from `e2e/compose.yaml`, on loopback
 ports with placeholder secrets.

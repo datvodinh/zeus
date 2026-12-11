@@ -141,7 +141,7 @@ func (f *fakeS3) keys(bucket string) []string {
 
 func openS3(t *testing.T, url, dir, prefix string) *Store {
 	t.Helper()
-	s, err := OpenS3(context.Background(), dir, S3{Endpoint: url, Bucket: "blobs", AccessKey: "k", SecretKey: "s", Prefix: prefix})
+	s, err := OpenS3(context.Background(), dir, S3{Endpoint: url, Bucket: "blobs", AccessKey: "k", SecretKey: "s", Prefix: prefix}, nil)
 	if err != nil {
 		t.Fatalf("OpenS3: %v", err)
 	}
@@ -161,7 +161,7 @@ func TestS3UseNeedsABucket(t *testing.T) {
 func TestOpenS3RefusesABadEndpoint(t *testing.T) {
 	t.Parallel()
 	for _, endpoint := range []string{"", "seaweedfs:8333", "ftp://host", "http://", "://x", "http://bad host"} {
-		_, err := OpenS3(context.Background(), t.TempDir(), S3{Endpoint: endpoint, Bucket: "b"})
+		_, err := OpenS3(context.Background(), t.TempDir(), S3{Endpoint: endpoint, Bucket: "b"}, nil)
 		if err == nil || !strings.Contains(err.Error(), "not an http or https URL") {
 			t.Errorf("OpenS3(%q) error = %v, want the endpoint refusal", endpoint, err)
 		}
@@ -240,7 +240,7 @@ func TestOpenS3FailsWhenTheServerRefuses(t *testing.T) {
 	t.Parallel()
 	fake, url := newFakeS3(t)
 	fake.refuse = http.StatusForbidden
-	_, err := OpenS3(context.Background(), t.TempDir(), S3{Endpoint: url, Bucket: "blobs", AccessKey: "k", SecretKey: "s"})
+	_, err := OpenS3(context.Background(), t.TempDir(), S3{Endpoint: url, Bucket: "blobs", AccessKey: "k", SecretKey: "s"}, nil)
 	if err == nil || !strings.Contains(err.Error(), `s3 bucket "blobs"`) {
 		t.Fatalf("OpenS3 error = %v, want one naming the bucket", err)
 	}

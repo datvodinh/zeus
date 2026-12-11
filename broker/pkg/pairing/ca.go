@@ -28,8 +28,8 @@ import (
 type CA struct {
 	Cert    *x509.Certificate
 	CertPEM []byte
-	// KeyFileLeft says ca.key is still in the data folder although the key is in OpenBao and the file is not read.
-	KeyFileLeft bool
+	// KeyFileRemoved says this start deleted ca.key: OpenBao signs with the same key, so the file was a copy.
+	KeyFileRemoved bool
 	// key signs with the CA key: the key itself when it is a file, or a call to OpenBao when it is kept there.
 	key crypto.Signer
 }
@@ -87,8 +87,12 @@ func OpenCA(ctx context.Context, dir string, bao *Transit) (*CA, error) {
 		}
 	}
 	if bao != nil {
-		_, err := os.Stat(keyPath)
-		ca.KeyFileLeft = err == nil
+		// The signer signed a probe with the key the certificate names, so OpenBao holds it and the file can go.
+		if err := os.Remove(keyPath); err == nil {
+			ca.KeyFileRemoved = true
+		} else if !errors.Is(err, os.ErrNotExist) {
+			return nil, err
+		}
 	}
 	return ca, nil
 }

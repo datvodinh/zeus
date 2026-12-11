@@ -14,7 +14,7 @@ import (
 )
 
 // A broker that kept the vault's key in a file is given OpenBao: the secrets it stored move under a key that never
-// leaves OpenBao, the key file is not needed again, a secret stored from then on never touches it, and a run still
+// leaves OpenBao, the key file is deleted, a secret stored from then on never touches it, and a run still
 // gets its secret. Nothing of a secret reaches a log.
 func TestCredentialsSealedByOpenBao(t *testing.T) {
 	bao := kit.OpenBao(t)
@@ -37,12 +37,11 @@ func TestCredentialsSealedByOpenBao(t *testing.T) {
 	if got := byOpenBao(); got != "deploy/token=true" {
 		t.Fatalf("the stored key did not move to OpenBao: %q", got)
 	}
-	// The file key sealed nothing that is left, so the broker starts without it.
-	b.Stop()
-	if err := os.Remove(keyFile); err != nil {
-		t.Fatal(err)
+	// The file key sealed nothing that is left, so the broker deleted it.
+	if _, err := os.Stat(keyFile); !os.IsNotExist(err) {
+		t.Fatalf("the key file is still there once OpenBao sealed everything: %v", err)
 	}
-	b.Start()
+	b.Restart()
 	app = br.Open()
 	const xai = "sk-e2e-openbao-later-0123456789abcdef"
 	app.Do(&pb.Request_CredentialSet{CredentialSet: &pb.CredentialSet{Kind: "secret", Name: "stripe/key", Value: xai}})

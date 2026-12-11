@@ -5,6 +5,8 @@ package vault
 import (
 	"context"
 	"fmt"
+	"os"
+	"path/filepath"
 
 	"github.com/jackc/pgx/v5/pgtype"
 
@@ -18,7 +20,12 @@ type Vault struct {
 	// old opens values sealed under the key file before the key moved to OpenBao; nil when there is none.
 	old *fileKey
 	q   *store.Queries
+	// keyFileGone: vault.key sealed nothing left at this start, so it was deleted.
+	keyFileGone bool
 }
+
+// RemovedKeyFile says this start moved every value to OpenBao and deleted vault.key, its last copy on disk.
+func (v *Vault) RemovedKeyFile() bool { return v.keyFileGone }
 
 // sealer seals one value bound to the name of its row, so a sealed value cannot be moved to another row.
 type sealer interface {
@@ -60,6 +67,12 @@ func Open(ctx context.Context, o Options, q *store.Queries) (*Vault, error) {
 	}
 	if err := v.move(ctx); err != nil {
 		return nil, err
+	}
+	if old != nil {
+		if err := os.Remove(filepath.Join(o.Dir, "vault.key")); err != nil {
+			return nil, err
+		}
+		v.old, v.keyFileGone = nil, true
 	}
 	return v, nil
 }

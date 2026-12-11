@@ -11,9 +11,9 @@ import (
 	"net/http"
 	"net/url"
 	"os"
-	"path/filepath"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"example.com/app/broker/internal/server"
@@ -29,7 +29,6 @@ import (
 	"example.com/app/broker/pkg/githubapp"
 	"example.com/app/broker/pkg/push"
 	"example.com/app/shared/common"
-	"example.com/app/shared/common/ids"
 	"example.com/app/shared/common/reach"
 	"example.com/app/shared/db/gen/store"
 )
@@ -53,6 +52,8 @@ type Host struct {
 	via *reach.Listener
 	// web serves the web app at / from its web server. Nil serves nothing there.
 	web http.Handler
+	// tokenGone is set once the first workspace's owner signed in and its setup token was deleted.
+	tokenGone atomic.Bool
 
 	mu sync.Mutex
 	// servers are the open workspaces by id, and pins the same by the fingerprint of their CA.
@@ -86,12 +87,14 @@ func New(ctx context.Context, cfg server.Config, logger *slog.Logger) (*Host, er
 		return nil, err
 	}
 	// The first workspace's setup link is the one in the data folder, as before there were several.
-	setupToken, err := readOrCreate(filepath.Join(cfg.DataDir, "owner-setup-token"), ids.Token(12))
+	setupToken, err := openSetupToken(ctx, cfg.DataDir, tokenSealerFor(&cfg, h.home), h.owner(ctx, h.home) != "")
 	if err != nil {
 		return nil, err
 	}
-	if err := q.SetWorkspaceSetup(ctx, store.SetWorkspaceSetupParams{ID: h.home, SetupHash: setupHash(setupToken)}); err != nil {
-		return nil, err
+	if setupToken != "" {
+		if err := q.SetWorkspaceSetup(ctx, store.SetWorkspaceSetupParams{ID: h.home, SetupHash: setupHash(setupToken)}); err != nil {
+			return nil, err
+		}
 	}
 	pu, err := url.Parse(cfg.PublicURL)
 	if err != nil {
@@ -150,16 +153,6 @@ func New(ctx context.Context, cfg server.Config, logger *slog.Logger) (*Host, er
 		logger.Info("no owner yet: open the setup link to claim this workspace", "url", setupLink(cfg.PublicURL, setupToken))
 	}
 	return h, nil
-}
-
-func readOrCreate(path, fresh string) (string, error) {
-	if b, err := os.ReadFile(path); err == nil {
-		return strings.TrimSpace(string(b)), nil
-	}
-	if err := os.WriteFile(path, []byte(fresh+"\n"), 0o600); err != nil {
-		return "", err
-	}
-	return fresh, nil
 }
 
 func setupHash(token string) []byte {

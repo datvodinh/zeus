@@ -253,12 +253,15 @@ func Open(ctx context.Context, workspace string, cfg Config, h Shared) (*Server,
 	if err != nil {
 		return nil, fmt.Errorf("machine CA: %w", err)
 	}
-	if ca.KeyFileLeft {
-		logger.Warn("the machine CA's key is in OpenBao and ca.key is not read any more: move the file off this computer, or delete it")
+	if ca.KeyFileRemoved {
+		logger.Info("deleted ca.key: the machine CA's key is in OpenBao, and OpenBao's data is its only copy now")
 	}
 	leaser, err := lease.Open(ctx, cfg.DataDir, workspace, cfg.VaultKeys, q)
 	if err != nil {
 		return nil, err
+	}
+	if leaser.RemovedKeyFile() {
+		logger.Info("deleted vault.key: every credential is sealed by OpenBao now")
 	}
 	// Older brokers kept a bearer token here for a coordinator service; nothing reads it now.
 	_ = os.Remove(filepath.Join(cfg.DataDir, "coordinator-token"))
@@ -407,10 +410,14 @@ func (s *Server) settings(ctx context.Context) *pb.Settings { return s.Settings(
 // own prefix. The store key is in the data folder either way.
 func openBlobs(ctx context.Context, workspace string, cfg *Config) (*blob.Store, error) {
 	dir := filepath.Join(cfg.DataDir, "blobs")
+	var ks blob.KeySealer
+	if s := cfg.VaultKeys.Sealer(workspace, "blob.key"); s != nil {
+		ks = s
+	}
 	if !cfg.Blobs.Use() {
-		return blob.Open(dir)
+		return blob.OpenSealed(ctx, dir, ks)
 	}
 	c := cfg.Blobs
 	c.Prefix = workspace + "/"
-	return blob.OpenS3(ctx, dir, c)
+	return blob.OpenS3(ctx, dir, c, ks)
 }

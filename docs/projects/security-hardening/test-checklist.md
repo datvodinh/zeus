@@ -38,9 +38,11 @@ One test run per item. Authoritative for test state. Designs and commands are in
       `TestOnSignInHasTheAddressAndTheBrowser` (integration), `TestSignInDetailHoldsWhatTheStepHas`,
       `TestClientAddress`, `TestProxiesReadsAddressesAndCIDRs`. The e2e test drives GitHub, passkey, email and
       recovery; Apple and the device key are covered by the unit and integration cases only.
-- [ ] T.15 P1.8, e2e:go: `TestBrokerKeysStayInOpenBao` in `e2e/go/fleet`. Result:
-- [ ] T.16 P1.8, unit and property: `TestBlobKeyNeedsOpenBao`, `TestASealedKeyIsNeverReplaced` in `project/blob`.
-      Result:
+- [x] T.15 P1.8, e2e:go: `TestBrokerKeysStayInOpenBao` in `e2e/go/fleet`. Result: 2026-12-11: pass, with
+      `TestMachineCAKeyMovesToOpenBao` and `TestCredentialsSealedByOpenBao` changed to expect the deleted key files.
+- [x] T.16 P1.8, unit and property: `TestBlobKeyNeedsOpenBao`, `TestASealedKeyIsNeverReplaced` in `project/blob`.
+      Result: 2026-12-11: pass, with `TestTheStoreKeyMovesIntoOpenBao`, `TestAMoveThatStoppedHalfWayEnds`; the
+      property fails when a sealed key that does not open is replaced by a new one.
 - [ ] T.17 P1.9, unit on Windows by hand: `keystore_windows_test.go`. Result:
 - [ ] T.18 P1.9, unit on macOS by hand: `keystore_darwin_test.go`, and a signed self-update with no prompt. Result:
 - [ ] T.19 P1.9, unit and property: `TestKeyFileStaysUntilTheTrialPasses` in `worker/daemon/update`,

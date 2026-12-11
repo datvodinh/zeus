@@ -14,7 +14,7 @@ import (
 )
 
 // A broker that kept its machine CA's key in a file is given OpenBao: the key moves into OpenBao and the file is
-// not read again, the CA is the same, so a computer paired before stays paired, and what the CA signs from then
+// deleted, the CA is the same, so a computer paired before stays paired, and what the CA signs from then
 // on (a computer's certificate, a relay token) is signed by OpenBao.
 func TestMachineCAKeyMovesToOpenBao(t *testing.T) {
 	bao := kit.OpenBao(t)
@@ -42,14 +42,13 @@ func TestMachineCAKeyMovesToOpenBao(t *testing.T) {
 	}
 
 	b.RestartWith(bao...)
-	if !strings.Contains(b.Proc.Output(), "ca.key is not read any more") {
-		t.Fatal("the broker does not say the key file is left over")
+	if !strings.Contains(b.Proc.Output(), "deleted ca.key") {
+		t.Fatal("the broker does not say it deleted the key file")
 	}
-	// The file is gone for good: every signature from here on is OpenBao's.
+	if _, err := os.Stat(keyFile); !os.IsNotExist(err) {
+		t.Fatalf("the key file is still there once OpenBao has the key: %v", err)
+	}
 	b.Stop()
-	if err := os.Remove(keyFile); err != nil {
-		t.Fatal(err)
-	}
 	b.Start()
 	app = br.Open()
 	app.Subscribe("fleet")
@@ -88,8 +87,8 @@ func TestMachineCAKeyIsMadeInOpenBao(t *testing.T) {
 	if got := app.Do(hostInfo(pr.Id)).GetRelayResult().GetHostInfo().GetMachine(); got != id {
 		t.Fatalf("the computer should answer for itself: %q", got)
 	}
-	if strings.Contains(b.Proc.Output(), "ca.key is not read any more") {
-		t.Fatal("the broker warns about a key file that never was")
+	if strings.Contains(b.Proc.Output(), "deleted ca.key") {
+		t.Fatal("the broker deletes a key file that never was")
 	}
 }
 
