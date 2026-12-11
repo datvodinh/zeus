@@ -3,10 +3,7 @@
   "productName": "Zeus",
   "identifier": "com.datvodinh.zeus.desktop",
   "build": {
-    "frontendDist": "../../app/dist",
-    "devUrl": "http://localhost:5173",
-    "beforeDevCommand": "pnpm --filter client dev",
-    "beforeBuildCommand": "pnpm --filter client build"
+    "frontendDist": "server"
   },
   "app": {
     "windows": [{ "title": "Zeus", "width": 1280, "height": 800 }],

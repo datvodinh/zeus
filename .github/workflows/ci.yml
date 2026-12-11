@@ -186,10 +186,11 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf
       - run: pnpm --dir apps/pwa install --frozen-lockfile
-      - run: cargo clippy -p desktop -- -D warnings
+      - run: cargo clippy -p desktop --all-targets -- -D warnings
         working-directory: apps/shared
-      - name: The wasm core the web app imports
-        run: pnpm --dir apps/pwa --filter @app/client wasm
+      # The shell bundles only its Server page; the window runs the web build the chosen broker serves.
+      - run: cargo test -p desktop
+        working-directory: apps/shared
       # One package proves the shell builds; the AppImage, rpm and Windows installers stay in desktop.yml.
       - run: pnpm --dir apps/pwa --filter desktop build --bundles deb
 

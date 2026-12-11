@@ -1,6 +1,6 @@
 [package]
 name = "desktop"
-description = "Tauri 2 shell for Windows and Linux. Commands wrap client-core; no business logic here."
+description = "Tauri 2 shell for Windows and Linux: the Server page chooses the broker, whose web build the window runs."
 workspace = "../../../shared"
 edition.workspace = true
 version.workspace = true
@@ -15,8 +15,14 @@ crate-type = ["staticlib", "cdylib", "rlib"]
 tauri-build.workspace = true
 
 [dependencies]
-client-core.workspace = true
+serde.workspace = true
+serde_json.workspace = true
 tauri.workspace = true
+ureq = "3"
+url = "2"
+
+[dev-dependencies]
+tempfile = "3"
 
 [lints]
 workspace = true

@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Server</title>
+    <!-- The Apple apps' Server page (SignIn.swift, BrokerScreen); the colors are design/tokens.json's native ones. -->
+    <style>
+      :root {
+        color-scheme: dark light;
+        --bg: #161618;
+        --bg2: #232326;
+        --l1: #f5f5f7;
+        --l2: rgba(235, 235, 245, 0.62);
+        --red: #ff453a;
+        --pill: #f5f5f7;
+        --on-pill: #0a0a0b;
+      }
+      @media (prefers-color-scheme: light) {
+        :root {
+          --bg: #ffffff;
+          --bg2: #f5f5f7;
+          --l1: #111113;
+          --l2: rgba(60, 60, 67, 0.9);
+          --red: #d70015;
+          --pill: #111113;
+          --on-pill: #ffffff;
+        }
+      }
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        background: var(--bg);
+        color: var(--l1);
+        font: 17px/1.3 -apple-system, "Segoe UI", system-ui, sans-serif;
+      }
+      form {
+        box-sizing: border-box;
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+        max-width: 420px;
+        height: 100%;
+        margin: 0 auto;
+        padding: 72px 20px 32px;
+      }
+      h1 {
+        margin: 0 0 8px;
+        font-size: 28px;
+        text-align: center;
+      }
+      input {
+        box-sizing: border-box;
+        width: 100%;
+        min-height: 52px;
+        padding: 0 16px;
+        border: 0;
+        border-radius: 12px;
+        background: var(--bg2);
+        color: var(--l1);
+        font: inherit;
+      }
+      #error {
+        margin: 0 16px;
+        color: var(--red);
+        font-size: 13px;
+      }
+      #error:empty {
+        display: none;
+      }
+      button {
+        margin-top: auto;
+        min-height: 50px;
+        border: 0;
+        border-radius: 25px;
+        background: var(--pill);
+        color: var(--on-pill);
+        font: 600 17px/1 inherit;
+        cursor: pointer;
+      }
+      button:disabled {
+        opacity: 0.4;
+        cursor: default;
+      }
+    </style>
+  </head>
+  <body>
+    <form id="server">
+      <h1>Server</h1>
+      <input
+        id="url"
+        aria-label="https://"
+        placeholder="https://"
+        autocomplete="url"
+        autocapitalize="off"
+        spellcheck="false"
+        data-testid="broker-url"
+      />
+      <p id="error" role="alert" data-testid="error"></p>
+      <button id="go" type="submit" disabled data-testid="broker-continue">Continue</button>
+    </form>
+    <script>
+      // The page is the shell's own and has no bundler: the IPC bridge Tauri puts on every page it serves, so the
+      // broker's pages never get a global for it.
+      const invoke = (cmd, args) => window.__TAURI_INTERNALS__.invoke(cmd, args);
+      const field = document.getElementById("url");
+      const go = document.getElementById("go");
+      const error = document.getElementById("error");
+      const ready = () => {
+        go.disabled = field.value.trim() === "";
+      };
+      field.addEventListener("input", ready);
+      document.getElementById("server").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        go.disabled = true;
+        error.textContent = "";
+        try {
+          await invoke("use_broker", { url: field.value });
+        } catch (err) {
+          error.textContent = String(err);
+          ready();
+        }
+      });
+      invoke("start")
+        .then((s) => {
+          if (s.url && !field.value) field.value = s.url;
+          error.textContent = s.error;
+          ready();
+          field.focus();
+        })
+        .catch((err) => {
+          error.textContent = String(err);
+        });
+    </script>
+  </body>
+</html>

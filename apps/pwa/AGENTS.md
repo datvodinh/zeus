@@ -1,8 +1,8 @@
 # pwa
 
 Every web client in one pnpm workspace (`pnpm-workspace.yaml` here; shared versions come from its `catalog:`):
-`app/` (Vite + React, the web app and PWA, also the desktop frontend), `packages/` (libraries, private, scope `@app`),
-`desktop/src-tauri/` (Tauri 2 shell, needs WebKitGTK on Linux) and `e2e/` (Playwright on real brokers, `mise run e2e:web`).
+`app/` (Vite + React, the web app and PWA), `packages/` (libraries, private, scope `@app`),
+`desktop/src-tauri/` (Tauri 2 shell, needs WebKitGTK on Linux: its own Server page in `server/`, then the chosen broker's web build; `cargo test -p desktop` in `apps/shared`) and `e2e/` (Playwright on real brokers, `mise run e2e:web`).
 `mise run //apps/pwa:check` (Oxlint with type-aware rules and the import rules in `docs/engineering/structure.md`, Biome for format and CSS, tsc).
 In `app/`, a feature never imports another feature: what two share goes in `components/`, `hooks/` or `lib/`, and
 `src/app/` uses a feature only through its `index.ts` (Oxlint enforces it). `@app/ui` is presentational and never imports `@app/client`.

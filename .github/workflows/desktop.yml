@@ -39,7 +39,7 @@ jobs:
       - run: pnpm --dir apps/pwa install --frozen-lockfile
       - run: cargo clippy -p desktop -- -D warnings
         working-directory: apps/shared
-      - name: The wasm core the web app imports
-        run: pnpm --dir apps/pwa --filter @app/client wasm
+      - run: cargo test -p desktop
+        working-directory: apps/shared
       # Unsigned until signing is set up (Windows: Trusted Signing; see the release workflow).
       - run: pnpm --dir apps/pwa --filter desktop build
