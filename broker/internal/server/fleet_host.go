@@ -68,12 +68,12 @@ func (h machinesHost) HostHarnesses(ctx context.Context) []string {
 }
 
 // HostedProjects are the projects whose coordinator runs on a computer: those in the broker's records, and those on
-// a computer, as each last said.
+// a computer, as each last said or, before it said, the one its records reached.
 func (h machinesHost) HostedProjects(ctx context.Context, machine string) []string {
 	ps, _ := h.s.q.ProjectsHostedOn(ctx, machine)
-	for _, p := range h.s.homes.HeldProjects(ctx) {
-		if p.Coordinator == machine && !slices.Contains(ps, p.Project) {
-			ps = append(ps, p.Project)
+	for _, p := range h.s.homes.HostedOn(ctx, machine) {
+		if !slices.Contains(ps, p) {
+			ps = append(ps, p)
 		}
 	}
 	return ps

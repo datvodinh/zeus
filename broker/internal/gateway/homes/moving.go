@@ -4,6 +4,7 @@ import (
 	"context"
 	"time"
 
+	"github.com/jackc/pgx/v5"
 	"google.golang.org/protobuf/proto"
 
 	"example.com/app/shared/common/tunnel"
@@ -132,6 +133,23 @@ func (s *Service) HeldProjects(ctx context.Context) []Held {
 		out = append(out, h)
 	}
 	return out
+}
+
+// HostedOn are the projects on a computer whose coordinator runs on machine: as each computer last said, and one
+// whose records reached machine before its row did (carried or made there for its coordinator, which runs there).
+func (s *Service) HostedOn(ctx context.Context, machine string) []string {
+	var out []string
+	for _, h := range s.HeldProjects(ctx) {
+		if h.Coordinator == machine {
+			out = append(out, h.Project)
+		}
+	}
+	rows, err := s.pool.Query(ctx, `SELECT project_id FROM project_homes WHERE machine_id = $1 AND project IS NULL`, machine)
+	if err != nil {
+		return out
+	}
+	arriving, _ := pgx.CollectRows(rows, pgx.RowTo[string])
+	return append(out, arriving...)
 }
 
 // MoveBegun lays moving over a project's row, from the moment a computer takes it (move.begin, or move.out.begin
