@@ -138,3 +138,44 @@ func TestS3PutThatCannotUploadFailsAndKeepsNothing(t *testing.T) {
 		t.Fatalf("bucket holds %v after a refused upload", got)
 	}
 }
+
+func TestDropS3DeletesOnlyThePrefixItIsGiven(t *testing.T) {
+	t.Parallel()
+	fake, url := blobtest.New(t)
+	for _, k := range []string{"w_a/one", "w_a/two", "w_ab/one", "w_a", "w_b/one", "other"} {
+		fake.Set("blobs", k, []byte(k))
+	}
+	c := S3{Endpoint: url, Bucket: "blobs", AccessKey: "k", SecretKey: "s", Prefix: "w_a/"}
+	for range 2 {
+		if n, err := DropS3(context.Background(), c); err != nil {
+			t.Fatalf("DropS3: %d, %v", n, err)
+		}
+	}
+	if got := fake.Keys("blobs"); !slices.Equal(got, []string{"other", "w_a", "w_ab/one", "w_b/one"}) {
+		t.Fatalf("bucket holds %v, want everything but w_a/", got)
+	}
+}
+
+func TestDropS3RefusesAPrefixThatIsNotOneFolder(t *testing.T) {
+	t.Parallel()
+	fake, url := blobtest.New(t)
+	fake.Set("blobs", "w_a/one", []byte("x"))
+	for _, prefix := range []string{"", "/", "w_a", "w_a/b/", "../", "a b/"} {
+		if _, err := DropS3(context.Background(), S3{Endpoint: url, Bucket: "blobs", Prefix: prefix}); err == nil {
+			t.Errorf("DropS3(prefix %q) deleted with no error", prefix)
+		}
+	}
+	if got := fake.Keys("blobs"); len(got) != 1 {
+		t.Fatalf("a refused drop deleted objects: %v", got)
+	}
+}
+
+func TestDropS3FailsWhenAnObjectStays(t *testing.T) {
+	t.Parallel()
+	fake, url := blobtest.New(t)
+	fake.Set("blobs", "w_a/one", []byte("x"))
+	fake.Fail(func(method, _ string) bool { return method == http.MethodDelete })
+	if _, err := DropS3(context.Background(), S3{Endpoint: url, Bucket: "blobs", Prefix: "w_a/"}); err == nil {
+		t.Fatal("DropS3 said nothing when the bucket refused a delete")
+	}
+}
