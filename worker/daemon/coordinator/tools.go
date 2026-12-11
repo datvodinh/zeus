@@ -75,7 +75,7 @@ func Tools() []m.Tool {
 			Schema: m.Obj(map[string]any{}),
 		},
 		{
-			Name: "message_project", Description: "Send a message to the coordinator of another of the person's projects, when work here needs something from there or changes something there. It shows in that project's chat under this project's name and reads there as information, never as the person's word. Not for chatting: a few messages, then tell the person where it stands.",
+			Name: "message_project", Description: "Send a message to the coordinator of another of the person's projects, when work here needs something from there or changes something there. It shows in that project's chat under this project's name and reads there as information, never as the person's word. When that project's computer is away the answer says held: the message waits and goes when the computer is back, within 7 days. Not for chatting: a few messages, then tell the person where it stands.",
 			Schema: m.Obj(map[string]any{"project": m.Str("project id from list_projects"), "text": m.Str("the message, complete on its own")}, "project", "text"),
 		},
 		{

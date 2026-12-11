@@ -160,8 +160,8 @@ type Side struct {
 	// elsewhere is nil where no other place holds records.
 	elsewhere Elsewhere
 	// lastMemoryTick throttles the memory pass, lastFilesUpkeep the hourly files pass, lastCompact the event
-	// compaction (Tick's goroutine only).
-	lastMemoryTick, lastFilesUpkeep, lastCompact time.Time
+	// compaction, lastOutbox the outbox's (Tick's goroutine only).
+	lastMemoryTick, lastFilesUpkeep, lastCompact, lastOutbox time.Time
 }
 
 // New builds the project side.
@@ -209,8 +209,13 @@ func (s *Side) Start(ctx context.Context) {
 }
 
 // Tick is the project side's housekeeping, called every second: approvals that ran out, schedules that are due,
-// memory and files upkeep, old checkpoints and old events.
+// memory and files upkeep, old checkpoints and old events, messages waiting for other projects.
 func (s *Side) Tick(ctx context.Context) {
+	if now := time.Now(); now.Sub(s.lastOutbox) >= chat.OutboxEvery {
+		s.lastOutbox = now
+		// A message to a computer that does not answer waits as long as a call does; the rest of the tick does not.
+		go s.Coordinator.SendOutbox(ctx, now)
+	}
 	s.Inbox.Expire(ctx)
 	s.Schedules.Tick(ctx)
 	s.memoryTick(ctx)

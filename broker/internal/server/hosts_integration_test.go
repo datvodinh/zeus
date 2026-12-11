@@ -121,8 +121,11 @@ func TestMessageProjectRefusesAComputerThatDoesNotHoldTheSenderOrAnUnknownProjec
 	wantCode(t, err, "forbidden")
 	err = h.MessageProject(remote.From(t.Context(), "m1"), seam.ProjectMessage{From: "p-far", To: "p-nowhere", Text: "hi"})
 	wantCode(t, err, "not_found")
+	// The project's computer has no project side running: the message did not go, and the sender may keep it.
 	err = h.MessageProject(remote.From(t.Context(), "m1"), seam.ProjectMessage{From: "p-far", To: "p-far", Text: "hi"})
-	wantCode(t, err, "unavailable")
+	if !errors.Is(err, seam.ErrAway) {
+		t.Fatalf("a message to a project whose computer is away: %v, want seam.ErrAway", err)
+	}
 }
 
 func TestPairFactsKeepWhatTheDaemonSaidAndYourDescription(t *testing.T) {

@@ -115,6 +115,7 @@ func TestErrorsCrossAsTheSameSentinel(t *testing.T) {
 		{"no rows", pgx.ErrNoRows, func(err error) bool { return errors.Is(err, pgx.ErrNoRows) }},
 		{"wrapped no rows", errors.Join(errors.New("reading"), pgx.ErrNoRows), func(err error) bool { return errors.Is(err, pgx.ErrNoRows) }},
 		{"the branch moved", seam.ErrMoved, func(err error) bool { return errors.Is(err, seam.ErrMoved) }},
+		{"the other project's computer is away", seam.ErrAway, func(err error) bool { return errors.Is(err, seam.ErrAway) }},
 		{"a GitHub refusal", &seam.GitHubError{Status: 422, Message: "Validation Failed"}, func(err error) bool {
 			ge, ok := errors.AsType[*seam.GitHubError](err)
 			return ok && ge.Status == 422 && ge.Message == "Validation Failed"

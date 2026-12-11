@@ -50,6 +50,8 @@ type fakeHost struct {
 	projects    []seam.ProjectName
 	projectsErr error
 	sendErr     error
+	// away are the projects whose computer is away: a message to one is refused with seam.ErrAway.
+	away        map[string]bool
 	settings    *pb.Settings
 	usages      []*pb.Usage
 	machines    []*pb.Machine
@@ -102,6 +104,9 @@ func (h *fakeHost) MessageProject(_ context.Context, m seam.ProjectMessage) erro
 	}
 	h.mu.Lock()
 	defer h.mu.Unlock()
+	if h.away[m.To] {
+		return seam.ErrAway
+	}
 	h.sent = append(h.sent, m)
 	return nil
 }

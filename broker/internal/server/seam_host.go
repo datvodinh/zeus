@@ -4,6 +4,7 @@ import (
 	"cmp"
 	"context"
 	"encoding/json"
+	"errors"
 	"net/http"
 	"slices"
 	"time"
@@ -146,6 +147,10 @@ func (h controlHost) MessageProject(ctx context.Context, m seam.ProjectMessage) 
 	}
 	if home := h.s.homes.Owner(ctx, "project", m.To); home != "" {
 		_, err := h.s.homes.Side(ctx, home, tunnel.SideCall{Op: tunnel.SideProjectMessage, Project: m.To, From: m.From, FromName: m.FromName, Text: m.Text})
+		// Away is the one refusal that says the message did not reach that computer: the sender keeps it for later.
+		if we, ok := errors.AsType[*wire.Error](err); ok && we.Code == "unavailable" && we.Reason == "away" {
+			return seam.ErrAway
+		}
 		return err
 	}
 	return h.s.Coordinator.FromProject(ctx, m)

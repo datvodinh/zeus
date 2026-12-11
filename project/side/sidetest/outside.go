@@ -23,6 +23,8 @@ type Control struct {
 	reports []*pb.LoginReport
 	Others  []seam.ProjectName
 	Fleet   []*pb.Machine
+	// away are the projects whose computer is away (SetAway): a message to one is not handed over.
+	away map[string]bool
 }
 
 // CertMachine knows no certificate.
@@ -60,10 +62,13 @@ func (*Control) PushQuestion(*pb.Question) {}
 // Projects are the projects in Others.
 func (c *Control) Projects(context.Context) ([]seam.ProjectName, error) { return c.Others, nil }
 
-// MessageProject records the message.
+// MessageProject records the message, or refuses it with seam.ErrAway for a project whose computer is away.
 func (c *Control) MessageProject(_ context.Context, m seam.ProjectMessage) error {
 	c.mu.Lock()
 	defer c.mu.Unlock()
+	if c.away[m.To] {
+		return seam.ErrAway
+	}
 	c.sent = append(c.sent, m)
 	return nil
 }
@@ -80,6 +85,16 @@ func (c *Control) Changed() []string {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	return append([]string(nil), c.changed...)
+}
+
+// SetAway says whether a project's computer is away.
+func (c *Control) SetAway(project string, away bool) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if c.away == nil {
+		c.away = map[string]bool{}
+	}
+	c.away[project] = away
 }
 
 // Sent are the messages handed over for other projects.

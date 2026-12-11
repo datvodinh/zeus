@@ -82,7 +82,8 @@ func (s *Coordinator) listProjects(ctx context.Context, project string) (string,
 	return string(b), err
 }
 
-// messageProject is the message_project tool: a message to another project's coordinator.
+// messageProject is the message_project tool: a message to another project's coordinator. One to a project whose
+// computer is away waits in the outbox (outbox.go), counted against the limits when it is written.
 func (s *Coordinator) messageProject(ctx context.Context, wake, project, to, text string) (string, error) {
 	text = strings.TrimSpace(text)
 	switch {
@@ -100,8 +101,12 @@ func (s *Coordinator) messageProject(ctx context.Context, wake, project, to, tex
 	if err := s.across.allow(project, to, byPerson); err != nil {
 		return "", err
 	}
-	if err := s.host.MessageProject(ctx, seam.ProjectMessage{From: project, To: to, Text: text}); err != nil {
+	held, err := s.toProject(ctx, seam.ProjectMessage{From: project, To: to, Text: text})
+	switch {
+	case err != nil:
 		return "", err
+	case held:
+		return `{"ok":true,"held":true}`, nil
 	}
 	return `{"ok":true}`, nil
 }

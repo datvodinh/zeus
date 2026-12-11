@@ -1,5 +1,7 @@
 package seam
 
+import "errors"
+
 // A project's coordinator can message the coordinators of your other projects, wherever their records are. The
 // control side knows where each project is and carries the message; these are the types both sides share.
 
@@ -17,3 +19,7 @@ type ProjectMessage struct {
 	To       string `json:"to"`
 	Text     string `json:"text"`
 }
+
+// ErrAway is a message not handed over because the computer that holds the other project is away: it was not
+// delivered, so the sender may keep it and send it again later.
+var ErrAway = errors.New("the other project's computer is away")

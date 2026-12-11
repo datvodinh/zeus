@@ -48,6 +48,7 @@ type question struct {
 const (
 	codeNoRows = "seam_no_rows"
 	codeMoved  = "seam_moved"
+	codeAway   = "seam_away"
 	// codeGitHub is followed by the status GitHub refused with.
 	codeGitHub = "seam_github_"
 )
@@ -103,6 +104,8 @@ func crossed(err error) error {
 		return &wire.Error{Code: codeNoRows, Message: err.Error()}
 	case errors.Is(err, seam.ErrMoved):
 		return &wire.Error{Code: codeMoved, Message: err.Error()}
+	case errors.Is(err, seam.ErrAway):
+		return &wire.Error{Code: codeAway, Message: err.Error()}
 	}
 	if ge, ok := errors.AsType[*seam.GitHubError](err); ok {
 		return &wire.Error{Code: codeGitHub + strconv.Itoa(ge.Status), Message: ge.Message}
@@ -118,6 +121,8 @@ func uncrossed(err error) error {
 			return pgx.ErrNoRows
 		case codeMoved:
 			return seam.ErrMoved
+		case codeAway:
+			return seam.ErrAway
 		}
 		if status, ok := strings.CutPrefix(we.Code, codeGitHub); ok {
 			n, _ := strconv.Atoi(status)

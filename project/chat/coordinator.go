@@ -48,6 +48,8 @@ type Coordinator struct {
 	wakes sync.Map
 	// across counts the messages each project's coordinator sent other projects (across.go).
 	across across
+	// outboxMu lets one writer or pass at a time at the outbox, so a message that did not go returns to its place.
+	outboxMu sync.Mutex
 }
 
 // Parts are the broker's parts the coordinator's tools work with.
