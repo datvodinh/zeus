@@ -10,7 +10,6 @@ import { navigate } from "../../lib/router.ts";
 import { toast } from "../../lib/toast.ts";
 import { approveWithUndo, type Resolve } from "./held.ts";
 import { ItemHead } from "./ItemHead.tsx";
-import { RuleSheet } from "./RuleSheet.tsx";
 import { actionText, amountOf, consequence, factLines, monoActions } from "./words.ts";
 
 export function Detail({
@@ -27,7 +26,6 @@ export function Detail({
   const c = useClient();
   const fleet = useView(["fleet"], (c) => c.core.fleet());
   const now = useNow(30000);
-  const [rule, setRule] = useState(false);
   const [err, setErr] = useState("");
   useEffect(() => setErr(""), [a.id]);
   const decided = a.status !== "pending" || held;
@@ -84,21 +82,13 @@ export function Detail({
   };
   const facts = factLines(a.facts);
   const machineName = fleet.machines.find((m) => m.id === a.machine)?.name ?? a.machine;
-  const quiet =
+  const offerWhy =
     a.question ||
     a.action === "schedule" ||
     a.action === "pair" ||
     a.action === "secret" ||
     a.action === "push_branch" ||
-    (node && a.write) ? (
-      <button type="button" className="iquiet" onClick={askWhy} data-testid="ask-why">
-        Ask Why
-      </button>
-    ) : (
-      <button type="button" className="iquiet" onClick={() => setRule(true)} data-testid="always-allow">
-        {a.action === "network" ? "Allow This Host" : "Always Allow"}
-      </button>
-    );
+    (node && a.write);
   return (
     <div className="iitem">
       <ItemHead
@@ -160,7 +150,11 @@ export function Detail({
               Approve
             </button>
           </div>
-          {quiet}
+          {offerWhy && (
+            <button type="button" className="iquiet" onClick={askWhy} data-testid="ask-why">
+              Ask Why
+            </button>
+          )}
         </div>
       ) : (
         decided && (
@@ -174,17 +168,6 @@ export function Detail({
                   : "Expired"}
           </p>
         )
-      )}
-      {rule && (
-        <RuleSheet
-          a={a}
-          onClose={() => setRule(false)}
-          onSaved={() => {
-            setRule(false);
-            toast("Approved");
-            onDone();
-          }}
-        />
       )}
     </div>
   );

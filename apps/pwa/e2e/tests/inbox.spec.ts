@@ -154,3 +154,37 @@ test("deleting a confirmation from the Inbox: Undo brings it back, then it close
   await app.getByTestId("thread-chip").first().click();
   await expect(app.getByTestId("pane").getByTestId("question-closed")).toHaveText("Deleted in the Inbox");
 });
+
+test("a step's page has Deny and Approve alone; a rule saved before still lists and deletes in Settings", async ({
+  app,
+  broker,
+}) => {
+  const p = await broker.project("Billing web");
+  await broker.coordinator(coordinator);
+  await broker.machine("linux-02", worker);
+  const st = await broker.do<{ settings: Record<string, unknown> }>({ settingsGet: {} });
+  await broker.do({ settingsSet: { ...st.settings, agentMode: "ask_every" } });
+  await startThread(app, broker, p, "start: fix the button");
+  await expect(app.getByTestId("pane").getByTestId("question")).toContainText("echo '2 failed, 38 passed'");
+  await app.goto(`${broker.url}/inbox`);
+  await app.getByTestId("inbox-row").first().click();
+  const d = app.getByTestId("approval-detail");
+  await expect(d.getByTestId("approve")).toBeVisible();
+  await expect(d.getByTestId("deny")).toBeVisible();
+  await expect(d.getByText(/Always Allow|Allow This Host/)).toHaveCount(0);
+
+  // A rule an older app saved: listed with its pattern, and Delete Rule takes it away.
+  const ap = await broker.do<{ approvals: { approvals?: { id: string; status: string }[] } }>({
+    approvalList: {},
+  });
+  const id = (ap.approvals.approvals ?? []).find((a) => a.status === "pending")?.id ?? "";
+  await broker.do({
+    approvalResolve: { id, decision: "allow", scope: "always", rule: { pattern: "echo*" } },
+  });
+  await app.goto(`${broker.url}/settings/approvals`);
+  const rule = app.getByTestId("rule");
+  await expect(rule).toContainText("echo*");
+  await rule.click();
+  await app.getByTestId("delete-rule").click();
+  await expect(app.getByTestId("rules")).toHaveCount(0);
+});

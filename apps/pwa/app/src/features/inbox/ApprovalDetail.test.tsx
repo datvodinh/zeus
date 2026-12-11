@@ -106,14 +106,16 @@ test("a refused denial is shown and the page stays", async () => {
   expect(onDone).not.toHaveBeenCalled();
 });
 
-test.each([
-  ["shell", "Always Allow"],
-  ["network", "Allow This Host"],
-])("a %s step offers %s", (action, label) => {
-  show(approvalVm({ action }));
-  expect(screen.getByTestId("always-allow").textContent).toBe(label);
-  expect(screen.queryByTestId("ask-why")).toBeNull();
-});
+test.each([["shell"], ["network"], ["file_write"]])(
+  "a %s step offers Deny and Approve alone: no Always Allow, no Allow This Host",
+  (action) => {
+    show(approvalVm({ action }));
+    expect(screen.getByTestId("approve")).toBeTruthy();
+    expect(screen.queryByTestId("always-allow")).toBeNull();
+    expect(screen.queryByText(/Always Allow|Allow This Host/)).toBeNull();
+    expect(screen.queryByTestId("ask-why")).toBeNull();
+  },
+);
 
 test.each([
   [{ question: "q1" }],
@@ -122,15 +124,9 @@ test.each([
   [{ action: "secret" }],
   [{ action: "push_branch" }],
   [{ action: "capability", nodeName: "db", write: true }],
-])("%j offers Ask Why instead of a rule", (over) => {
+])("%j offers Ask Why", (over) => {
   show(approvalVm(over));
   expect(screen.getByTestId("ask-why")).toBeTruthy();
-  expect(screen.queryByTestId("always-allow")).toBeNull();
-});
-
-test("a read through a capability can still get a rule", () => {
-  show(approvalVm({ action: "capability", nodeName: "db", write: false }));
-  expect(screen.getByTestId("always-allow")).toBeTruthy();
 });
 
 test("Ask Why asks the thread and opens it", async () => {
@@ -155,18 +151,6 @@ test("a refused Ask Why is shown and the page stays", async () => {
   await userEvent.click(screen.getByTestId("ask-why"));
   expect((await screen.findByTestId("approve-error")).textContent).toBe("The thread is gone");
   expect(location.pathname).toBe("/");
-});
-
-test("Always Allow opens the rule sheet; saving approves with the rule and leaves", async () => {
-  const user = userEvent.setup();
-  const { client, onDone } = show(approvalVm({ detail: "npm test" }));
-  await user.click(screen.getByTestId("always-allow"));
-  expect(screen.getByTestId<HTMLInputElement>("rule-pattern").value).toBe("npm test*");
-  await user.click(screen.getByRole("button", { name: "Save and Approve" }));
-  await waitFor(() => expect(onDone).toHaveBeenCalledOnce());
-  expect(client.sentOf("approvalResolve")[0]).toMatchObject({ id: "a1", decision: "allow", scope: "always" });
-  expect(screen.getByTestId("toast").textContent).toBe("Approved");
-  expect(screen.queryByRole("dialog")).toBeNull();
 });
 
 test("a write through a capability is approved with Approve, with no passkey", async () => {

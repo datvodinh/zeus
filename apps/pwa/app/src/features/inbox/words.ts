@@ -48,18 +48,6 @@ export function threadWord(a: ApprovalVm) {
   return a.action === "schedule" ? "New schedule" : a.threadTitle;
 }
 
-/** A rule pattern for a command: the words before its flags and paths, then *. */
-export function rulePattern(cmd: string): string {
-  const words = cmd.trim().split(/\s+/);
-  const keep: string[] = [];
-  for (const w of words) {
-    if (w.startsWith("-") || w.includes("/") || w.includes("=") || /^\d/.test(w)) break;
-    keep.push(w);
-    if (keep.length === 3) break;
-  }
-  return `${(keep.length ? keep : words.slice(0, 1)).join(" ")}*`;
-}
-
 export function loginName(h: string) {
   return (
     {

@@ -1,15 +1,6 @@
 import { expect, test } from "vitest";
 import { approvalVm } from "../../test/vm.ts";
-import {
-  actionText,
-  amountOf,
-  consequence,
-  factLines,
-  loginName,
-  monoActions,
-  rulePattern,
-  threadWord,
-} from "./words.ts";
+import { actionText, amountOf, consequence, factLines, loginName, monoActions, threadWord } from "./words.ts";
 
 test.each([
   [{ action: "pair", detail: "Studio", machine: "m1" }, "Add Studio"],
@@ -64,21 +55,6 @@ test.each([
   [{ action: "shell", threadTitle: "Fix login" }, "Fix login"],
 ])("threadWord of %j is %j", (over, want) => {
   expect(threadWord(approvalVm(over))).toBe(want);
-});
-
-test.each([
-  ["git push origin main", "git push origin*"],
-  ["npm run build -- --watch", "npm run build*"],
-  ["rm -rf build", "rm*"],
-  ["cat /etc/hosts", "cat*"],
-  ["FOO=1 make", "FOO=1*"],
-  ["./run.sh now", "./run.sh*"],
-  ["sleep 30", "sleep*"],
-  ["  ls  ", "ls*"],
-  ["a b c d e", "a b c*"],
-  ["", "*"],
-])("the rule pattern for %j is %j", (cmd, want) => {
-  expect(rulePattern(cmd)).toBe(want);
 });
 
 test.each([
