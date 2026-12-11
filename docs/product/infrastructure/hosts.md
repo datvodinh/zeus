@@ -17,7 +17,8 @@ takes the first computer that can host as soon as one connects, with no message 
 ([below](#a-project-the-broker-held)): the broker holds a project only for want of a computer.
 The computer runs the project side on its own database ([workers.md](workers.md#records)); the broker
 writes down only which computer holds the project (`project_homes`) and is the road for everything about it.
-`-records-on-host=false` turns this off: new projects are then created in the broker's database.
+`-records-on-host=false` turns this off: new projects are then created in the broker's database. The projects that
+already moved keep their standby copies, takeovers and sealed backups: only the carrying of held projects stops.
 
 ```mermaid
 sequenceDiagram
@@ -45,7 +46,7 @@ sequenceDiagram
 | --- | --- | --- |
 | An app's request about the project (it names the project, a thread, or a stream of either) | `relay_request` carrying the request itself, with a token naming who asked; the answer is that computer's response | `gateway/route.go` (`Routed`), `relay.Ask`, `worker/daemon/relay.go` |
 | The lists that span projects (projects, approvals, questions, usage, every project's schedules) | The broker's own list plus each such computer's. Usage is one row a subscription: running threads and spend added up, the later window, and within one window the fuller reading | `Routed.everywhere`, `gateway/usage.go` |
-| The Inbox and the list of projects (`inbox`, `projects`: one stream each for all your projects) | The project's computer stores the event in its own log and sends it (`emit`). The broker gives it the next seq of its stream of that name and keeps it in memory only, the latest event of each item; a replay is what the broker stored itself (a sign-in, a computer asking to join, a project it still holds) and what it keeps in memory, in seq order. After a broker restart the memory is empty: when a computer's project side is ready the broker reads that computer's own `inbox` and `projects` streams from where it stopped (from the start after a restart) and gives the events new seqs, so an app gets every card again as it stands. A live event that is not the next of its computer's stream is not taken; the gap is read the same way | `homes/shared.go` (`share`, `readShared`, `Kept`), `eventlog.Pass`, `gateway.RoutedStreams.Replay` |
+| The Inbox and the list of projects (`inbox`, `projects`: one stream each for all your projects) | The project's computer stores the event in its own log and sends it (`emit`). The broker gives it the next seq of its stream of that name and keeps the latest event of each item with that seq (`shared_kept`), apart from its own events, and how far it read each computer's own stream (`shared_marks`); a replay is what the broker stored itself (a sign-in, a computer asking to join, a project it still holds) and what it kept, in seq order. Both survive a broker restart, so an app that opens while a project's computer is off still has its cards; at start the broker says every such project is away. When a computer's project side is ready the broker reads that computer's own `inbox` and `projects` streams from where it stopped. A live event that is not the next of its computer's stream is not taken; the gap is read the same way | `homes/shared.go` (`share`, `readShared`, `Kept`, `LoadShared`), `homes/kept`, `eventlog.Pass`, `gateway.RoutedStreams.Replay` |
 | A project whose computer is off | The broker keeps the project's row as that computer last sent it, without the words of its last message (`project_homes.project`; the full row only in memory), lists it marked `away`, and says so on `projects` when the computer leaves. A request for the project is `unavailable` (reason `away`). When the computer is back it sends every row again, and an app that began to follow one of the project's streams meanwhile reads it then | `homes.AwayProjects`, `homes.MachineGone`, `homes.catchUp`, `worker/daemon/host/mirror.go` |
 | HTTP about the project: an app's file upload, download, thumbnail, a thread's cover or step picture; a computer's checkpoint and its run's project files | The broker takes the request as always (the app's session, the computer's certificate), finds whose records it is about from the project, thread or run in the path, and passes it on: `http.open`, the body in `http.write` pieces of 512 KB, `http.head` for the status and headers, `http.read` for the answer's pieces. Each step is a call, so nothing is held whole on the way and the broker stores none of it | `broker/internal/server/passed.go`, `homes.Pass`, `worker/daemon/host/http.go`, `side.AppRoutes`, `side.MachineRoutes` |
 | The screen of a run of the project | Shown by the broker, as every screen: frames go from the computer that runs the thread to the apps that watch, and are stored nowhere. The broker asks the project's computer which computer and thread the run is on (`run.info`), and has it write who drives into the thread (`stream.append`). The still for the thread's cover goes to the project's computer | `homes/screens.go`, `side.Elsewhere`, `Routed.FromMachine` |
@@ -208,8 +209,19 @@ sequenceDiagram
 ```
 
 What the first computer did between the last copy and going away is not on the standby; it is in the file set
-aside, which nothing reads yet ([gaps.md](../../engineering/gaps.md)). After a broker restart the wait starts again, because the
-broker does not store since when a computer is away.
+aside, which nothing reads yet ([gaps.md](../../engineering/gaps.md)).
+
+The time away is read from Postgres, not kept in memory, so a broker restart does not start the wait again
+(`standby/away.go`, `homes/clock`). The broker writes when it last heard each computer on every heartbeat
+(`machines.last_seen`) and that it is alive every 10 seconds (`broker_clock`). A computer last heard while this broker
+runs has been away since then; one last heard before it started has been away for the time between that and the
+last tick of the broker before, plus the time since this one started: the time the broker was down is not counted,
+because its computers may only have been waiting for it. In the first minute after a start no project of a
+computer last heard before the start is taken over, so the computers that were waiting reconnect first. The model of this, with restarts, is `Hosts.tla`
+([formal](../../engineering/formal/README.md)).
+
+One snapshot at a time is read from a computer (`homes.Give`): its daemon keeps one, and the start of a second drops
+the first. A standby copy, a backup or a move between computers that finds one being read waits for the next pass.
 
 ### Copies on another schema
 

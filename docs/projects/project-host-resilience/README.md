@@ -1,7 +1,8 @@
 # Project host resilience
 
 > Status, 2026-12-11: In execution. Spec, prototypes and plan approved by the owner (G.1 to G.3); P1 (schema
-> versions) and P4 (`moving`, `coord_hello`) built; the checklists hold each phase's state.
+> versions), P2 (restart-safe broker state), P3 (held and peer messages in the records) and P4 (`moving`,
+> `coord_hello`) built; the checklists hold each phase's state.
 > Scope: broker (gateway, homes, standby, backup, workspaces), daemon (host, records), project side, shared
 > (`db`, `tunnel`), web and Apple apps (one status line); contract change: `coord_hello` removed and its field
 > reserved, `coordinator_state: moving` sent; migrations: new tables in the broker and the records, then the
@@ -84,6 +85,31 @@ The away time after a restart (H2): a computer counts as away for `(alive_at - l
 reaches `-standby-after` and the broker has been up at least one minute, so computers that were only waiting for the
 broker can reconnect first. Confidence 75%: the daemon reconnects with backoff (not measured how long after a broker
 restart; spike S2 measures it).
+
+Changed in the build (2026-12-11, P2):
+
+- The away time counts from when the broker last heard the computer (`machines.last_seen`, every heartbeat), also
+  without a restart; before, it counted from the pass that first saw it offline. A takeover therefore comes up to
+  two heartbeats (30 s) sooner than it did. A computer never heard counts from the broker's start. The arithmetic is
+  `standby/away.go`; `homes/clock` only reads and writes Postgres.
+- `broker_clock` is written at start and every 10 seconds, not at shutdown: after a crash the last ten seconds before
+  it are not counted.
+- T2.1 sees the takeover once the first minute after the restart is up (60 s), not 30 s after it: the minute the
+  design names comes first. The test stands in for the 90 s with SQL while the broker is down, so it takes about
+  70 seconds.
+- The first minute after a start holds back only a project whose computer was last heard before the start: a
+  computer heard since then that leaves is away for real, and the end-to-end takeover tests, which run in a
+  broker's first minute, waited for it otherwise.
+- At start the broker says on `projects` that every project on a computer is away, because the kept row may say
+  ready; the computer says ready again when its project side announces its rows after the first mirror.
+- The three tables are one migration (`00050_broker_restart_state.sql`). `shared_kept` and `shared_marks` are
+  listed with the control side's tables in `project/carry`'s check of every table that names a stream.
+- T2.6 found a bug: a standby copy and a backup of one project read from its computer together, its daemon keeps
+  one snapshot at a time, and the copy failed on the backup's pieces while the backup was kept with no bytes. One
+  snapshot of a computer is now read at a time (`homes.Give`), for copies, backups and moves between computers;
+  property test `homes.TestOneSnapshotOfAComputerIsReadAtATime`.
+- `Hosts.tla` is new (no model of the hosts existed). Its `BoundedWait` allows one pass beyond `-standby-after`
+  besides the first minute after each start: the pass that sees a computer away is one tick late in both versions.
 
 ### `moving` on the wire (H3)
 

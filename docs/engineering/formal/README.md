@@ -13,6 +13,7 @@ follows it.
 | `Runs.tla` | One thread, its runs and the computers they run on: messages, placement, moves, pause and resolve, sockets that drop, daemons that die, restarts of the project side | One active run per thread; a paused or resolved thread has none; a run shown as running is alive after a heartbeat; an ended run stays ended; a held message is never forgotten, a restart included | `e2e/go/threads/invariants_test.go`; `e2e/go/onhost` `TestAHeldMessageSurvivesARestart` |
 | `Delivery.tla` | A run's events from the daemon's spool into the thread's stream: batches, acknowledgements, a socket that drops mid-call, a broker that dies mid-batch | Every event stored once, in order; the daemon never drops one the broker has not stored; everything ends up stored | `e2e/go/threads/events_test.go` `TestSameBatchAtOnceIsStoredOnce` |
 | `Subscribe.tla` | One app's subscription to one stream: replay, live events, a live buffer that overflows | Events reach the app in seq order with no gap; once the stream is quiet the app has all of it | `e2e/go/threads/events_test.go` `TestBurstLargerThanTheLiveBufferStillArrives` |
+| `Hosts.tla` | One project on the computer that holds its records, its standby with a copy, and the broker between them: the computer going and coming back, the takeover, the aside, the return, broker restarts | Only the computer that holds the project is routed anything; the first computer sets the project aside before anything is routed to it; a restart does not start the standby's wait again (taken over within `-standby-after` of a broker running, one pass and the first minute after each start) | `e2e/go/chat` `TestAStandbyTakesOverAfterABrokerRestart`, `TestTheStandbyTakesOverAndGivesBack` |
 
 Every model has a `Fixed` switch. `<Model>.cfg` checks the code as it is and must pass. `<Model>.before.cfg` checks
 the code as it was before the fix that came with the model and must fail: it is the counterexample, kept so the
@@ -33,7 +34,7 @@ replaced in place, so no checksum holds), fetched once into `~/.cache/tla2tools/
 refused when its SHA-256 is not the one in the script (`TLA2TOOLS_JAR` names another jar to use as it is). A
 `.before.cfg` passes only when TLC ends in an invariant or property violation (exit 12 or 13): a config that no
 longer parses, or names a rule the model lacks, fails the check, and so does a model without both files. On a
-failure it prints the end of TLC's output. The three models take about half a minute together.
+failure it prints the end of TLC's output. The four models take about half a minute together.
 
 The `formal` job of `ci.yml` runs it every week and on a dispatch ([ci.md](../ci.md)), not on pull requests: no lane
 tracks the code a model describes, so whoever changes that code runs `mise run formal` (When to change one).

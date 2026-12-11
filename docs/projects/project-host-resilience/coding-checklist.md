@@ -31,13 +31,19 @@ Pull request:
 
 Pull request:
 
-- [ ] P2.1 Migration `broker_clock`; the away time from `machines.last_seen` and the clock; one minute after start
-      with no takeover. Spike S2 first. Tests: T2.1, T2.2, T2.3, T2.7 (`Hosts.tla`).
-- [ ] P2.2 Migration `shared_kept`, `shared_marks`; the shared log in a new package `homes/kept`, read at start.
-      Tests: T2.4, T2.5.
-- [ ] P2.3 `server.go`: the standby and backup passes run whatever `-records-on-host` says (D3). Tests: T2.6.
-- [ ] P2.4 Docs: `hosts.md`, `run-a-broker.md` (the flag and the passes), `docs/engineering/formal/README.md`
-      (`Hosts.tla`), `gaps.md`.
+- [x] P2.1 Migration `broker_clock`; the away time from `machines.last_seen` and the clock; one minute after start
+      with no takeover. Spike S2 first. Tests: T2.1, T2.2, T2.3, T2.7 (`Hosts.tla`). 2026-12-11: migration 00050,
+      `homes/clock` (start, tick every 10 s, last seen), `standby/away.go` (`awayFor`, `settle`); the away time
+      counts from the last heartbeat, also without a restart (README, Changed in the build). `Hosts.tla` is new.
+      S2 held (plan.md, Spikes). A computer heard since the start is not held back the first minute (README).
+- [x] P2.2 Migration `shared_kept`, `shared_marks`; the shared log in a new package `homes/kept`, read at start.
+      Tests: T2.4, T2.5. 2026-12-11: `kept.Log` over a `Store` (`kept.Postgres`), loaded by `homes.LoadShared`
+      when a workspace opens, which also says every project on a computer is away.
+- [x] P2.3 `server.go`: the standby and backup passes run whatever `-records-on-host` says (D3). Tests: T2.6.
+      2026-12-11: and one snapshot of a computer is read at a time (`homes.Give`), a bug T2.6 found (README,
+      Changed in the build).
+- [x] P2.4 Docs: `hosts.md`, `run-a-broker.md` (the flag and the passes), `docs/engineering/formal/README.md`
+      (`Hosts.tla`), `gaps.md`. 2026-12-11: also `property-tests.md` (three rows).
 
 ## P3: held messages and peer messages in the records
 

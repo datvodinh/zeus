@@ -37,14 +37,14 @@ func TestAStartReadsTheTickBeforeIt(t *testing.T) {
 	}
 
 	if _, err := pool.Exec(t.Context(), `INSERT INTO machines (id, name, role, public_key, last_seen) VALUES
-		('heard', 'heard', 'code', 'a', now() - interval '1 minute'), ('never', 'never', 'code', 'b', NULL)`); err != nil {
+		('heard', 'heard', 'code', 'a', now() - interval '1 hour'), ('never', 'never', 'code', 'b', NULL)`); err != nil {
 		t.Fatal(err)
 	}
 	seen, err := second.LastSeen(t.Context())
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, has := seen["never"]; has || len(seen) != 1 || time.Since(seen["heard"]) < time.Minute {
+	if _, has := seen["never"]; has || len(seen) != 1 || time.Since(seen["heard"]) < 50*time.Minute {
 		t.Fatalf("last seen %v", seen)
 	}
 }

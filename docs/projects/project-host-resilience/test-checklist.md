@@ -22,14 +22,33 @@ One test run per item. Authoritative for test state. The behaviors and commands 
 
 ## P2
 
-- [ ] T2.1 e2e:go: a standby takes over after a broker restart. `TestAStandbyTakesOverAfterABrokerRestart`. Result:
-- [ ] T2.2 integration: no takeover while computers reconnect. `TestNoTakeoverWhileComputersReconnect`. Result:
-- [ ] T2.3 unit: away time. `TestAwayTime`. Result:
-- [ ] T2.4 e2e:go: the Inbox of an away project survives a restart. `TestTheInboxOfAnAwayProjectSurvivesARestart`. Result:
-- [ ] T2.5 property: kept holds the latest of each item. `TestKeptHoldsTheLatestOfEachItem`. Result:
-- [ ] T2.6 e2e:go: the passes run with records in the broker. `TestPassesRunWithRecordsInTheBroker`. Result:
-- [ ] T2.7 TLA+: `Hosts.cfg` passes, `Hosts.before.cfg` fails. Result:
-- [ ] T2.8 `mise run //broker:check`, `mise run integration`. Result:
+- [x] T2.1 e2e:go: a standby takes over after a broker restart. `TestAStandbyTakesOverAfterABrokerRestart`. Result:
+      2026-12-11, pass (3 runs, 64 to 73 s): with `-standby-after=2m`, a computer last heard 90 s before the broker
+      stopped is taken over 60 to 61 s after the restart, once the first minute is up, not 30 s after (README,
+      Changed in the build). The broker restarts within the test; SQL stands in for the 90 s while it is down.
+      `go test ./chat -run TestAStandbyTakesOverAfterABrokerRestart` in `mise env`.
+- [x] T2.2 integration: no takeover while computers reconnect. `TestNoTakeoverWhileComputersReconnect`. Result:
+      2026-12-11, pass (`mise run //broker:integration`, `standby/restart_integration_test.go`, with
+      `TestTheTimeAwayBeforeARestartCounts`); fails with the minute taken out.
+- [x] T2.3 unit: away time. `TestAwayTime`. Result: 2026-12-11, pass (`mise run //broker:test`), with
+      `TestOnlyAComputerHeardBeforeTheStartSettles` and the property `TestARestartNeverStartsTheWaitAgain`, which
+      fails when the time before the restart is dropped.
+- [x] T2.4 e2e:go: the Inbox of an away project survives a restart. `TestTheInboxOfAnAwayProjectSurvivesARestart`. Result:
+      2026-12-11, pass (2 s): the card and the row, away, after a restart with the computer off; ready and the card
+      once when it is back. Fails (no card in 30 s) when the kept events are not loaded. The whole `onhost` package
+      passes (233 s).
+- [x] T2.5 property: kept holds the latest of each item. `TestKeptHoldsTheLatestOfEachItem`. Result: 2026-12-11,
+      pass; fails at once when Keep does not write through to the store. `TestTheNextBrokerReadsWhatWasKept` checks
+      the Postgres store (integration).
+- [x] T2.6 e2e:go: the passes run with records in the broker. `TestPassesRunWithRecordsInTheBroker`. Result:
+      2026-12-11, pass (10 to 19 s); fails with the passes behind the flag. It found the snapshot bug (README,
+      Changed in the build): `homes.TestOneSnapshotOfAComputerIsReadAtATime`.
+- [x] T2.7 TLA+: `Hosts.cfg` passes, `Hosts.before.cfg` fails. Result: 2026-12-11, `mise run formal`: `Hosts.cfg`
+      passes (128,374 states), `Hosts.before.cfg` violates `BoundedWait` in ten states (A goes off, the broker
+      restarts before the wait is up, the wait starts again); the other three models as before.
+- [x] T2.8 `mise run //broker:check`, `mise run integration`. Result: 2026-12-11, pass, with `//shared:check`,
+      `//broker:integration`, `mise run lint`, `docs` and `structure`. The standby, backup, restore and schema tests
+      of `e2e/go/chat` pass.
 
 ## P3
 
