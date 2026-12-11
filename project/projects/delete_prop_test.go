@@ -36,7 +36,7 @@ func TestDeleteLeavesOtherProjectsWhole(t *testing.T) {
 			for _, id := range ids {
 				before[id] = w.held(store, id)
 			}
-			err := w.s.Delete(context.Background(), you, target, recs)
+			err := w.s.Delete(context.Background(), target, recs)
 			taken := archived[target] && !gone[target]
 			if taken != (err == nil) {
 				rt.Fatalf("delete %s: %v, archived %v, deleted before %v", target, err, archived[target], gone[target])

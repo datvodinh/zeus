@@ -53,7 +53,7 @@ func (s *Side) request(ctx context.Context, who who.Identity, viewer desktops.Vi
 		}
 		return &pb.Response{Result: &pb.Response_Projects{Projects: out}}, nil
 	case *pb.Request_ProjectDelete:
-		if err := s.DeleteProject(ctx, who, p.ProjectDelete.GetId()); err != nil {
+		if err := s.DeleteProject(ctx, p.ProjectDelete.GetId()); err != nil {
 			return nil, err
 		}
 		return &pb.Response{Result: &pb.Response_Done{Done: &pb.Ok{}}}, nil

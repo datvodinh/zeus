@@ -10,7 +10,6 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"example.com/app/project/projects"
-	"example.com/app/shared/common/who"
 	"example.com/app/shared/common/wire"
 	"example.com/app/shared/computers"
 	pb "example.com/app/shared/gen/protocolv1"
@@ -56,14 +55,14 @@ func (h projectsHost) StopRun(ctx context.Context, machine, run string) {
 
 // DeleteProject deletes an archived project these records hold: its runs end, its rows and blobs go and
 // project.removed goes out. The repository stays. The broker checked the step-up before it asked.
-func (s *Side) DeleteProject(ctx context.Context, who who.Identity, id string) error {
-	return s.Projects.Delete(ctx, who, id, projects.Records{Pool: s.pool, Blobs: s.blobs})
+func (s *Side) DeleteProject(ctx context.Context, id string) error {
+	return s.Projects.Delete(ctx, id, projects.Records{Pool: s.pool, Blobs: s.blobs})
 }
 
 // RemoveProject is DeleteProject for a project the broker deleted while this computer was away: it is not asked
 // again whether the project is archived.
 func (s *Side) RemoveProject(ctx context.Context, id string) error {
-	return s.Projects.Remove(ctx, who.Identity{}, id, projects.Records{Pool: s.pool, Blobs: s.blobs})
+	return s.Projects.Remove(ctx, id, projects.Records{Pool: s.pool, Blobs: s.blobs})
 }
 
 func (h projectsHost) HostMoved(ctx context.Context, project, from, to string) {

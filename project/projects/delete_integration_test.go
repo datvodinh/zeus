@@ -131,8 +131,8 @@ func TestDeleteRefusesWhatIsNotAnArchivedProjectAndDeletesNothing(t *testing.T) 
 	w.seedWhole(store, "p1", false)
 	before := w.held(store, "p1")
 	recs := Records{Pool: w.pool, Blobs: store}
-	wantReason(t, w.s.Delete(context.Background(), you, "p1", recs), "conflict", "not_archived")
-	wantCode(t, w.s.Delete(context.Background(), you, "nope", recs), "not_found")
+	wantReason(t, w.s.Delete(context.Background(), "p1", recs), "conflict", "not_archived")
+	wantCode(t, w.s.Delete(context.Background(), "nope", recs), "not_found")
 	if after := w.held(store, "p1"); !slices.Equal(before, after) {
 		t.Fatalf("a refused delete changed the project:\nbefore %v\nafter  %v", before, after)
 	}
@@ -150,7 +150,7 @@ func TestDeleteRemovesEveryRowAndBlobOfTheProjectAndNoOther(t *testing.T) {
 	if len(w.held(store, "p1")) < 25 {
 		t.Fatalf("the seed holds too little to test: %v", w.held(store, "p1"))
 	}
-	if err := w.s.Delete(context.Background(), you, "p1", Records{Pool: w.pool, Blobs: store}); err != nil {
+	if err := w.s.Delete(context.Background(), "p1", Records{Pool: w.pool, Blobs: store}); err != nil {
 		t.Fatal(err)
 	}
 	if left := w.held(store, "p1"); len(left) != 0 {
@@ -165,8 +165,5 @@ func TestDeleteRemovesEveryRowAndBlobOfTheProjectAndNoOther(t *testing.T) {
 	last := w.h.emitted[len(w.h.emitted)-1]
 	if last.Stream != Stream || last.Id != "p:p1" || last.GetProjectRemoved().GetId() != "p1" {
 		t.Fatalf("the last event is %v, want project.removed of p1 on %s", last, Stream)
-	}
-	if !slices.Contains(w.h.audits, "project.deleted") {
-		t.Fatalf("audits %v, want project.deleted", w.h.audits)
 	}
 }

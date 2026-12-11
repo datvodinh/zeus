@@ -10,7 +10,6 @@ import (
 
 	"example.com/app/project/blob"
 	"example.com/app/project/carry"
-	"example.com/app/shared/common/who"
 	"example.com/app/shared/common/wire"
 	"example.com/app/shared/eventlog"
 	pb "example.com/app/shared/gen/protocolv1"
@@ -42,17 +41,17 @@ func (s *Service) Deletable(ctx context.Context, id string) error {
 
 // Delete removes an archived project from these records: every running run is told to end first, then its rows,
 // its events on the shared streams and its blobs go, and project.removed goes out on the projects stream. Its
-// repository is never touched. Nothing is deleted when it is refused.
-func (s *Service) Delete(ctx context.Context, who who.Identity, id string, r Records) error {
+// repository is never touched. Nothing is deleted when it is refused. The broker writes the audit row.
+func (s *Service) Delete(ctx context.Context, id string, r Records) error {
 	if err := s.Deletable(ctx, id); err != nil {
 		return err
 	}
-	return s.Remove(ctx, who, id, r)
+	return s.Remove(ctx, id, r)
 }
 
 // Remove is Delete without asking whether the project is archived: the broker already deleted it while these
 // records were away, and they only catch up. A project these records do not hold is not_found.
-func (s *Service) Remove(ctx context.Context, who who.Identity, id string, r Records) error {
+func (s *Service) Remove(ctx context.Context, id string, r Records) error {
 	if err := s.stopRuns(ctx, r.Pool, id); err != nil {
 		return err
 	}
@@ -61,8 +60,8 @@ func (s *Service) Remove(ctx context.Context, who who.Identity, id string, r Rec
 		return err
 	}
 	defer func() { _ = tx.Rollback(context.WithoutCancel(ctx)) }()
-	var name string
-	if err := tx.QueryRow(ctx, `SELECT name FROM projects WHERE id = $1 FOR UPDATE`, id).Scan(&name); err != nil {
+	var held bool
+	if err := tx.QueryRow(ctx, `SELECT true FROM projects WHERE id = $1 FOR UPDATE`, id).Scan(&held); err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return wire.Errf("not_found", "no such project")
 		}
@@ -90,9 +89,6 @@ func (s *Service) Remove(ctx context.Context, who who.Identity, id string, r Rec
 		Id: "p:" + id, Kind: "project.removed",
 		Body: &pb.StreamEvent_ProjectRemoved{ProjectRemoved: &pb.ProjectRemoved{Id: id}},
 	})
-	if who.UserID != "" {
-		s.host.Audit(ctx, who.UserID, "project.deleted", map[string]string{"id": id, "name": name})
-	}
 	return nil
 }
 
