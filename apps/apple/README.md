@@ -200,9 +200,14 @@ Every screen follows the native states spec (`Common/States.swift`, `Common/Scen
 - The Mac app's pictures build under their own bundle ID (`TUIST_MAC_BUNDLE_SUFFIX=.e2e`, read in `Project.swift`), so
   the test build has its own sandbox container and a picture run never touches the installed app's saved server or
   session. Leave the suffix unset for every other build.
-- Tests are the end-to-end UI tests in `e2e/apple/Tests`. They run real brokers through the `e2e/go` web stack, on the
+- Unit tests live in the Shared package, beside the code they test: `Shared/Tests/AppRulesTests` tests `AppRules`, the
+  target that holds the rules with no UI and no core (`Fmt`, `Route`, `Stacks` and `barHidden`, which `Nav` delegates
+  to). `mise run //apps/apple:test` runs them with `swift test`, also with only the Command Line Tools: without
+  `CoreFFI.xcframework` the package leaves out `CoreFFI` and `ClientKit`, and the task points `swift test` at the
+  Command Line Tools' Swift Testing. A rule that can be tested without a view moves into `AppRules`.
+- End-to-end tests are the UI tests in `e2e/apple/Tests`. They run real brokers through the `e2e/go` web stack, on the
   self-hosted Mac runner (see `docs/engineering/apple-runner.md`). The iPhone suite is the default and runs on one simulator (the
-  runner Mac has 18 GB of memory, so no parallel clones); `-f pad=true` adds `WideTests` and `LiveScreenTests` on iPad (`E2E_WIDE=1`). The Mac app's UI tests
+  runner Mac has 18 GB of memory, so no parallel clones); `-f pad=true` adds `WideTests` and `LiveScreenTests` on iPad (`E2E_WIDE=1`), or the classes `only` names. The Mac app's UI tests
   (`MacUITests`) run on Xcode Cloud only, never on the self-hosted Mac: they would take its mouse and keyboard
   (`docs/engineering/ci.md`, The Mac app's pictures).
 - `mise run //apps/apple:lint` checks the hand-written Swift on a Mac: `swift format` (`.swift-format`) for layout,

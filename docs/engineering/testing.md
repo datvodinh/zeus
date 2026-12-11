@@ -66,7 +66,7 @@ shell have none either: each is one call into UniFFI or the core, checked by `ge
 | `apps/pwa/` | `<name>.test.ts(x)` beside the code, on Vitest | A feature screen rendered against a faked `@app/client` | `mise run //apps/pwa:test` |
 | `worker/sandbox/` | `tests/test_*.py`, on pytest | The sidecar's loop over real pipes with the Cua SDK and Xlib faked | `mise run //worker/sandbox:test` |
 | `tools/` | `<name>.test.mjs` beside each check, on Node's test runner, against a throwaway repository | | `mise run //tools:test` |
-| `apps/apple/` | None yet ([gaps.md](gaps.md)) | | `apple.yml` runs the end-to-end UI tests |
+| `apps/apple/` | Swift Testing in `Shared/Tests/<Target>Tests`, for the Shared package's targets with no UI (`AppRules`); a property test draws its steps from a seeded generator | None: the app and the core meet in the end-to-end UI tests | `mise run //apps/apple:test` (`swift test`); `apple.yml` runs the end-to-end UI tests |
 | `apps/landing/` | None: a static site with no logic | | `pnpm --filter landing build` |
 
 `mise run test` runs every unit and in-process integration test and needs no Docker. `mise run integration` runs the

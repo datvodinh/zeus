@@ -5,15 +5,22 @@ runs `MacUITests` on the self-hosted Mac.
 
 ## P1: unit tests and the test task
 
-- [ ] T.1 P1, swift test: `Fmt` as before. `FmtTests`, `mise run //apps/apple:test`. Result:
-- [ ] T.2 P1, swift test: the stacks' moves. `StacksTests`, same command. Result:
+- [x] T.1 P1, swift test: `Fmt` as before. `FmtTests`, `mise run //apps/apple:test`. Result: 2026-12-11, passed (7
+      tests) on the owner's Mac with the Command Line Tools only.
+- [x] T.2 P1, swift test: the stacks' moves. `StacksTests`, same command. Result: 2026-12-11, passed (6 tests).
 - [ ] T.3 P1, swift test, property: the bar is hidden exactly while a screen-owning page is on the stack.
       `BarHiddenPropertyTests`, same command; fails with `ownsScreen` read from the top page only. Result:
+      2026-12-11, passed (1,000 seeded runs of 40 steps, 0.34 s); with `barHidden` read from the top page only it
+      failed ("hidden exactly while owned").
 - [ ] T.4 P1, apple.yml: the `unit` input runs the Shared tests and opens nothing.
-      `gh workflow run apple.yml --ref main -f unit=true`. Result:
+      `gh workflow run apple.yml --ref main -f unit=true`. Result: parked 2026-12-11: this session may not dispatch
+      workflows; actionlint passes and the task runs locally.
 - [ ] T.5 P1, e2e/apple: the iPhone's bars settle as before. `TransitionTests`,
-      `gh workflow run apple.yml --ref main -f only=AppUITests/TransitionTests`. Result:
+      `gh workflow run apple.yml --ref main -f only=AppUITests/TransitionTests`. Result: parked 2026-12-11: needs the
+      iOS build and a simulator (Xcode, the Mac runner), and a dispatch.
 - [ ] T.6 P1: `gh workflow run apple.yml --ref main -f lint=true`, `mise run docs`, `mise run structure`. Result:
+      2026-12-11, `mise run docs`, `mise run structure`, `mise run lint` and `swift format lint --strict` over the
+      hand-written Swift pass. SwiftLint is parked: it needs Xcode's SourceKit, so it waits for `-f lint=true`.
 
 ## P2: the iPad takes the Mac's layout
 

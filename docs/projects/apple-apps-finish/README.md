@@ -1,7 +1,8 @@
 # Finish the Apple apps
 
-> Status, 2026-12-10: Planned. Spec, prototypes and plan approved by the owner (G.1 to G.3); every question answered;
-> ready to build. Nothing built.
+> Status, 2026-12-11: In execution. P1 built: the `AppRules` target and its tests run with `swift test`
+> (`mise run //apps/apple:test`); its runs on the Mac runner (`-f unit=true`, `TransitionTests`, `-f lint=true`) wait
+> for a dispatch. P2 to P7 not started.
 > Scope: `apps/apple`, `e2e/apple`, `.github/workflows/apple.yml`; no contract change; no migration.
 > Plan: [plan.md](plan.md). State: [coding](coding-checklist.md), [tests](test-checklist.md),
 > [deployment](deployment-checklist.md).
@@ -189,6 +190,23 @@ Neither has an approved Apple board; both are drawn in the prototype.
   property test yet" to its tests.
 - `mise run //apps/apple:test` becomes the Shared package's `swift test`. Nothing in it starts an app or a UI test.
 - `apple.yml` gains a `unit` input that runs that task, and the iPad step honors `only`.
+
+Changed in the build (P1, 2026-12-11):
+
+- Spike S1 was disproved: SwiftPM refuses the package while `CoreFFI.xcframework` is missing, and building it needs
+  Xcode. So `Package.swift` keeps `CoreFFIBinary`, `CoreFFI`, `ClientKit` and the `Shared` product only when the
+  xcframework is there; every build of the app makes it first (`core`, `ci_post_clone.sh`, the workflows), and
+  `swift test` needs nothing but the Command Line Tools.
+- The tests use Swift Testing: the Command Line Tools have no XCTest. Their Swift Testing is outside the default search
+  paths, so the test task adds `-F` and two `-rpath`s when `xcode-select -p` is the Command Line Tools.
+- `Stacks` holds the tab and the four stacks; its moves are `select(tab, path)`, `push`, `back`, `returnTo` (which
+  `returnToChat` and `returnToThread` both use), `replaceTop` and `barHidden`. `Nav` keeps its four stored stacks, which
+  the views bind to, and writes through `Stacks` only what changed; `current`, `top` and `barHidden` read the one
+  stack they need, so a view watching one stack is not redrawn when another moves. `select`'s sheets, search and the
+  desk stay in `Nav`.
+- `ChangeTarget` moved whole; `PhoneTab` is `CaseIterable`. `lint.sh` and `.swiftlint.yml` cover `Shared/Tests`.
+- With `only` set, the iPad step runs those classes in place of `WideTests` and `LiveScreenTests` (and in place of the
+  screenshot classes with `shots`), as the iPhone step does.
 
 ## Questions
 

@@ -18,7 +18,7 @@ mise run //apps/landing:deploy    # build and put it on Cloudflare (wrangler log
 mise run //apps/apple:gen         # Swift wire types from proto/ into Shared/Sources/Wire/gen
 mise run //apps/apple:core        # CoreFFI.xcframework and Swift bindings from apps/shared/ffi
 mise run //apps/apple:open        # build the core, generate the Xcode project and open it
-mise run //apps/apple:test        # tuist test App: iPhone UI tests (-- --device "iPad Pro 13-inch (M4)"); never AppMac
+mise run //apps/apple:test        # unit tests: swift test in Shared (AppRulesTests); starts no app and no UI test
 mise run //apps/apple:lint        # swift format check and SwiftLint over the hand-written Swift
 mise run //apps/apple:format      # rewrite the hand-written Swift with swift format and SwiftLint's fixes
 ```

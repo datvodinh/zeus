@@ -9,6 +9,8 @@ keeps the rule from breaking another way. They run with the unit tests ([testing
 - Go: [rapid](https://pkg.go.dev/pgregory.net/rapid), in a `*_prop_test.go` file beside the code it checks. Run
   `mise run //<module>:test` in the module that holds them (`shared`, `project`, `broker`, `worker/daemon`), or
   `go test ./<package>` inside it for one. `mise run //<module>:check` runs them too.
+- Swift: Swift Testing in the Shared package, steps drawn from a seeded generator so a failure names the seed that
+  replays it (`*PropertyTests.swift`, no dependency). Run `mise run //apps/apple:test`.
 - The test's comment names the bug and its fix, then the property in one sentence. Keep that shape.
 - A test must fail when its bug is put back. Check that by hand before the test goes in, and say so in the pull
   request.
@@ -70,6 +72,7 @@ keeps the rule from breaking another way. They run with the unit tests ([testing
 | What a computer wrote after the copy its standby took over was set aside in a sealed file and never read (project-host-resilience H1) | project-host-resilience P5 | Whatever rows every table a project is carried in holds at the copy (held messages and the outbox among them), and whatever is added, changed or removed after it, also on a later schema with a column more, the late records are exactly the rows added or changed and the events past the copy's heads | `late.TestTheReportListsExactlyTheLateRecords` (`project/late`) |
 | Removing a computer looked at none of the projects whose records it held: one with no standby and no backup was listed away for ever, and a standby copy of a project that was gone was kept for ever (project-host-resilience H7, H9) | project-host-resilience P6 | For any project of a removed computer, any standby, copies, schemas and backup, it is taken over only by a standby that keeps a copy it opens, offered for restore only with a backup, and listed as lost only when no copy or backup of it is kept and its standby is not away; a copy is dropped only of a project that was deleted or is in no place | `standby.TestARemovedComputersProjectIsNeverLeftWithNothing` |
 | A backup was deleted only when backups were turned off, so the backup of a project that went was kept for ever (project-host-resilience H9) | project-host-resilience P6 | Whatever the order of passes, returns and failed reads, the backup of a project is never deleted while it is in some place, nor before it has been in none for the whole wait, and a deleted project's goes | `backup.TestCleanupNeverDeletesTheBackupOfAProjectThatIsThere` |
+| iPhone tab bar came back a second late after a pop | PR 83, `2e45476`; apple-apps-finish P1 | On any tab, after any sequence of pushes, pops, selects, swaps and returns, the bar is hidden exactly while a page that owns the screen is in that tab's stack, shows on the step that pops the last one, and depends on the stack alone | `BarHiddenPropertyTests` (`apps/apple/Shared/Tests/AppRulesTests`) |
 
 ## Fixes with no property test yet
 
@@ -81,7 +84,6 @@ keeps the rule from breaking another way. They run with the unit tests ([testing
 | The same batch of run events was stored many times when two copies were handled at once | PR 128 | The rule is one transaction and a guarded update against Postgres | `e2e/go/threads` `TestSameBatchAtOnceIsStoredOnce`; `docs/engineering/formal/Delivery.tla` |
 | A pairing that was cut off answered "already paired" for every new code | PR 130 | The rule is a lookup of the stored key and its status | `e2e/go/fleet` `TestPairingCutOffAfterJoiningCanBeFinished`, `TestPairingCutOffBeforeApprovalCanBeFinished`, `TestRemovedComputerCannotPairAgain` |
 | A thread waiting for a subscription slot did not start when you paused the thread holding it: only the daemon's late word that the run ended retried waiting threads, and it comes for a run already ended | `fix/pause-frees-slot` | The rule is which broker steps call `ReplacePaused`; it needs a broker, a daemon and two threads | `e2e/go/threads` `TestPausingAThreadStartsTheOneWaitingForItsSlot`; `apps/pwa/e2e` settings spec |
-| iPhone tab bar came back a second late after a pop | PR 83, `2e45476` | Swift; the rule (`Nav.barHidden`: hidden exactly while a page that owns the screen is in the tab's stack) is a good property, but the Apple project has no unit test target | `e2e/apple` chrome probe test |
 | iPhone chat drew a thread's connector twice; the Reconnecting capsule showed over a load error; Mac search ended on a label | `40aec34`, PR 40, `e3488ac` | Rules about what a SwiftUI view draws | `e2e/apple` screenshot tests |
 | Every merge was uploaded to TestFlight twice with clashing build numbers | `4b88609` | Workflow and build-number arithmetic in `testflight.yml` | The workflow's own guard |
 | Widget display name, placeholder screen, TestFlight locale, release workflow | PR 10, 11, 14, 18 | Configuration, no input to generate | |

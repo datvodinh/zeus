@@ -33,8 +33,20 @@ depends = ["core"]
 run = ["tuist install", "tuist generate"]
 
 [tasks.test]
-description = "The iPhone UI tests (scheme App; for the iPad add -- --device \"iPad Pro 13-inch (M4)\"). Never AppMac: its UI tests take the Mac's mouse and keyboard"
-run = ["tuist install", "tuist test App"]
+description = "The unit tests: swift test in the Shared package. Starts no app and no UI test (those are e2e/apple, dispatched in apple.yml)"
+dir = "{{config_root}}/Shared"
+run = '''
+dev="$(xcode-select -p)"
+case "$dev" in
+  # The Command Line Tools ship Swift Testing outside the default search paths; Xcode needs no flags.
+  */CommandLineTools)
+    lib="$dev/Library/Developer"
+    set -- -Xswiftc -F -Xswiftc "$lib/Frameworks" -Xlinker -rpath -Xlinker "$lib/Frameworks" -Xlinker -rpath -Xlinker "$lib/usr/lib"
+    ;;
+  *) set -- ;;
+esac
+swift test "$@"
+'''
 
 [tasks.lint]
 description = "swift format check and SwiftLint over the hand-written Swift (app, widgets, Shared, Apple tests)"

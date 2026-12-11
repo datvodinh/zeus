@@ -35,6 +35,10 @@ on:
         description: "Only check the Swift code (swift format and SwiftLint): nothing is built and no app is opened"
         type: boolean
         default: false
+      unit:
+        description: "Only the unit tests (swift test in the Shared package): no simulator, no UI test, and no app is opened"
+        type: boolean
+        default: false
   workflow_call:
 
 permissions:
@@ -59,8 +63,17 @@ jobs:
           mise exec -- ./lint.sh
       - name: The Swift wire types are up to date
         run: mise run //apps/apple:gen:verify
+  unit:
+    if: github.event.inputs.unit == 'true'
+    runs-on: [self-hosted, macOS, ARM64]
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - uses: jdx/mise-action@5228313ee0372e111a38da051671ca30fc5a96db # v3
+      - name: The Shared package's unit tests
+        run: mise run //apps/apple:test
   build:
-    if: github.event.inputs.lint != 'true'
+    if: github.event.inputs.lint != 'true' && github.event.inputs.unit != 'true'
     runs-on: [self-hosted, macOS, ARM64]
     timeout-minutes: 90
     env:
@@ -210,8 +223,11 @@ jobs:
         working-directory: apps/apple
         run: |
           set -o pipefail
-          only="-only-testing:AppUITests/WideTests -only-testing:AppUITests/LiveScreenTests"
-          [ "$IN_SHOTS" = "true" ] && only="$SHOTS_ONLY"
+          only=""; for o in $IN_ONLY; do only="$only -only-testing:$o"; done
+          if [ -z "$only" ]; then
+            only="-only-testing:AppUITests/WideTests -only-testing:AppUITests/LiveScreenTests"
+            [ "$IN_SHOTS" = "true" ] && only="$SHOTS_ONLY"
+          fi
           TEST_RUNNER_E2E_WEB_STACK="$STACK" TEST_RUNNER_E2E_WIDE=1 TEST_RUNNER_E2E_SHOTS="$SHOTS_ON" xcodebuild test-without-building \
             -workspace App.xcworkspace -scheme App -destination "id=$PAD" -derivedDataPath "$RUNNER_TEMP/dd-ios" \
             -resultBundlePath "$RUNNER_TEMP/pad.xcresult" $only CODE_SIGNING_ALLOWED=NO $LIMITS 2>&1 \

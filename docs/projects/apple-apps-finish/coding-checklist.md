@@ -13,25 +13,34 @@ with its date and a note on what was done, or why its shape changed.
 
 ## Spikes
 
-- [ ] S1 `swift test` in Shared without `CoreFFI.xcframework`. Result goes into plan.md, Spikes.
+- [x] S1 `swift test` in Shared without `CoreFFI.xcframework`. Result goes into plan.md, Spikes. 2026-12-11: disproved
+      as written (SwiftPM refuses the package); the package leaves the core's targets out while the xcframework is
+      missing, and Swift Testing runs from the Command Line Tools with three flags. plan.md, Spikes.
 - [ ] S2 `typeKey` with modifiers and `performAccessibilityAudit` on the iPad simulator in `apple.yml`.
 - [ ] S3 Xcode Cloud's workflow runs `MacUITests` and keeps their screenshots (read in App Store Connect).
 
 ## P1: unit tests and the test task
 
-Pull request: none yet.
+Pull request: none; committed on `main` (the owner's rule).
 
-- [ ] P1.1 `AppRules` target in `Shared/Package.swift`, Foundation only; `Fmt` moved in from `ClientKit`, re-exported
-      by `ClientKit/Exports.swift`. Tests: T.1.
-- [ ] P1.2 `Route`, `PhoneTab`, `OverviewTab`, the value part of `ChangeTarget` and a `Stacks` value moved into
-      `AppRules`; `Nav` delegates its stack rules and `barHidden` to it. Tests: T.2, T.3, T.5.
-- [ ] P1.3 `AppRulesTests` test target: `FmtTests`, `StacksTests`, `BarHiddenPropertyTests` (a seeded generator, no
-      new dependency). Tests: T.1 to T.3.
-- [ ] P1.4 `apps/apple/mise.toml`: `test` runs `swift test` in `Shared` (after `core` if S1 says so), never
-      `tuist test`. Tests: T.4.
-- [ ] P1.5 `apple.yml`: a `unit` input that runs the task; the iPad step takes `only` when given. Tests: T.4, T.10.
-- [ ] P1.6 Docs: property-tests.md, testing.md, ci.md, apple-runner.md, `apps/AGENTS.md`, `apps/apple/README.md`,
-      gaps.md (Apple unit tests). Tests: T.6.
+- [x] P1.1 `AppRules` target in `Shared/Package.swift`, Foundation only; `Fmt` moved in from `ClientKit`, re-exported
+      by `ClientKit/Exports.swift`. Tests: T.1. 2026-12-11: `Format.swift` moved as `AppRules/Fmt.swift` unchanged;
+      `AppRules` is also in the `Shared` product.
+- [x] P1.2 `Route`, `PhoneTab`, `OverviewTab`, the value part of `ChangeTarget` and a `Stacks` value moved into
+      `AppRules`; `Nav` delegates its stack rules and `barHidden` to it. Tests: T.2, T.3, T.5. 2026-12-11:
+      `ChangeTarget` moved whole (it had no other part). `Nav` keeps its stored stacks, which the views bind to, and
+      moves them through `Stacks` (README, Changed in the build). The App type-checks for macOS with the Command Line
+      Tools (scratch `swiftc` build, 0 errors); the iOS build waits for Xcode (T.5, T.6).
+- [x] P1.3 `AppRulesTests` test target: `FmtTests`, `StacksTests`, `BarHiddenPropertyTests` (a seeded generator, no
+      new dependency). Tests: T.1 to T.3. 2026-12-11: Swift Testing (the Command Line Tools have no XCTest).
+- [x] P1.4 `apps/apple/mise.toml`: `test` runs `swift test` in `Shared` (after `core` if S1 says so), never
+      `tuist test`. Tests: T.4. 2026-12-11: no `core` step (S1); the Command Line Tools' Swift Testing flags are
+      added when `xcode-select -p` points at them.
+- [x] P1.5 `apple.yml`: a `unit` input that runs the task; the iPad step takes `only` when given. Tests: T.4, T.10.
+      2026-12-11: `unit` is its own job, as `lint` is, and the build job skips. actionlint passes; the run on the
+      Mac runner waits for a dispatch (T.4).
+- [x] P1.6 Docs: property-tests.md, testing.md, ci.md, apple-runner.md, `apps/AGENTS.md`, `apps/apple/README.md`,
+      gaps.md (Apple unit tests). Tests: T.6. 2026-12-11: and `lint.sh` and `.swiftlint.yml` cover `Shared/Tests`.
 
 ## P2: the iPad takes the Mac's layout
 

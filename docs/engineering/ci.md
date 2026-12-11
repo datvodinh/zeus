@@ -43,7 +43,7 @@ Manual only (`workflow_dispatch`), because they need the Mac:
 | Workflow | What it does |
 | --- | --- |
 | `testflight.yml` | Signed iPhone build on the self-hosted Mac, uploaded to TestFlight. Only the fallback when Xcode Cloud is down or out of hours: it refuses a commit Xcode Cloud is building or has uploaded |
-| `apple.yml` | The e2e UI tests on the self-hosted Mac; pass `only` for the test classes a change touches. `-f build_only=true` only compiles the iPhone and Mac apps and their tests: no simulator run, and no app is opened (the Mac app's compile check). `-f mac_pictures=true` takes only the Mac app's pictures, with agent-desktop in the background (see below); they are in the `mac-pictures` artifact. `-f lint=true` only runs the `swift format` check and SwiftLint over the hand-written Swift (`mise run //apps/apple:lint`), then regenerates the Swift wire types and fails if they differ from what is committed (`mise run //apps/apple:gen:verify`): nothing is built |
+| `apple.yml` | The e2e UI tests on the self-hosted Mac; pass `only` for the test classes a change touches. `-f build_only=true` only compiles the iPhone and Mac apps and their tests: no simulator run, and no app is opened (the Mac app's compile check). `-f mac_pictures=true` takes only the Mac app's pictures, with agent-desktop in the background (see below); they are in the `mac-pictures` artifact. `-f lint=true` only runs the `swift format` check and SwiftLint over the hand-written Swift (`mise run //apps/apple:lint`), then regenerates the Swift wire types and fails if they differ from what is committed (`mise run //apps/apple:gen:verify`): nothing is built. `-f unit=true` only runs the unit tests (`mise run //apps/apple:test`, `swift test` in the Shared package): no simulator and no app. With `-f pad=true`, `only` filters the iPad run too |
 
 Xcode Cloud is the one other automatic build. It builds the iPhone app on Apple's machines and the team's free compute
 hours: on every push to `main` that touches the app or the core it archives the app and hands it to internal
@@ -127,7 +127,7 @@ the feature you changed and leave the rest to GitHub.
 | `apps/pwa/packages/`, `apps/pwa/app/` | `mise run //apps/pwa:check`; the specs for those screens: `pnpm --filter e2e-web e2e -- --grep "<title>"`, after `pnpm --filter @app/client wasm` and `pnpm --filter client build` when core or app code changed |
 | `worker/sandbox/`, `tools/` | `mise run //worker/sandbox:check`, `mise run //tools:check` |
 | `apps/landing/` | `pnpm --filter landing build`, then look at both pages (`/`, `/team`) at phone and desktop widths (`pnpm --filter landing preview`). It has no tests: it is a static site with no flows |
-| `apps/apple/`, `apps/shared/client-core`, `apps/shared/ffi` | `gh workflow run apple.yml --ref <branch> -f only=AppUITests/<Class>` for the classes that drive the change: GitHub does not run the Apple tests on its own |
+| `apps/apple/`, `apps/shared/client-core`, `apps/shared/ffi` | `mise run //apps/apple:test` (the unit tests; also `-f unit=true` on the Mac runner), then `gh workflow run apple.yml --ref <branch> -f only=AppUITests/<Class>` for the classes that drive the change: GitHub does not run the Apple tests on its own |
 | `proto/`, the interaction contract, the event log, auth, migrations that touch many tables | Nothing more by hand on Linux: GitHub runs every lane. The iPhone suite on the Mac |
 
 - The Mac has 18 GB of memory: the iPhone suite runs on one simulator. Add `-f pad=true` only when the change
