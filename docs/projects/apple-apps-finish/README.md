@@ -1,12 +1,11 @@
 # Finish the Apple apps
 
-> Status, 2026-12-12: In execution. Built: P1 (the `AppRules` target, `swift test`), P2 (the iPad draws the Mac's
-> desk), P3 (Open in New Window, Escape's order, search opening a message at it, General and Advanced on the Mac), P4
-> (Command F, number keys, Up to edit, files in and out), P5 (live workers, Connections, Hardware) and P6 (VoiceOver:
-> both SwiftLint rules on, 105 of the 109 findings fixed; the 4 left are in the New Project sheet, which another
-> project is changing). Their runs on the Mac runner (`-f unit=true`, the iPad's `DeskTests` and `KeyboardTests`,
-> `-f build_only=true`, `-f mac_pictures=true`, `AccessibilityTests` and the UI tests) and on Xcode Cloud
-> (`MacKeyboardTests`, `MacDragTests`) wait for a dispatch. P7 not started.
+> Status, 2026-12-12: Built (not released). P1 to P7 and Finish F.1 and F.2 are done: the `AppRules` target and
+> `swift test`, the iPad on the Mac's desk, the Mac's gaps, keyboard and drag, live workers, Connections and Hardware,
+> VoiceOver (105 of 109 findings; the 4 in the New Project sheet are another project's), and the Mac's pictures in
+> light with Add a Machine and the menu bar window. Nothing of it has run with Xcode: every Mac runner dispatch and
+> every UI test is parked with its command, and spike S3 found no Xcode Cloud run of the Mac tests, so M.1 to M.3 are
+> manual checks ([Left open](#left-open)). F.3 (moving to `finished/`) waits for those runs.
 > Scope: `apps/apple`, `e2e/apple`, `.github/workflows/apple.yml`; no contract change; no migration.
 > Plan: [plan.md](plan.md). State: [coding](coding-checklist.md), [tests](test-checklist.md),
 > [deployment](deployment-checklist.md).
@@ -236,6 +235,28 @@ Changed in the build (P3, 2026-12-12):
   take them. They are taken by `MacShotsTests` on Xcode Cloud if its workflow runs the Mac tests (spike S3), and
   otherwise checked by a person on the owner's Mac, recorded in the test checklist.
 
+Changed in the build (P7, 2026-12-12):
+
+- What a test launch asks for is a rule in `AppRules`, tested with `swift test`: `TestLaunch.look` (the look
+  `E2E_APPEARANCE` names, "keep" leaves the last choice, anything else dark) and `TestLaunch.windows` (the windows
+  opened at launch: `E2E_SETTINGS` and `E2E_MENU_BAR_WINDOW`, each with "1", Settings first). `TestHooks` and the
+  Mac window read it.
+- The light pass names each picture `M<board>-light.png` (and a sheet `M<board>-light-2.png`); dark keeps the plain
+  names, so the earlier reviews still compare. The accessibility trees carry the look in their names. A run takes
+  about twice as long.
+- The menu bar window is a Debug-only `Window` scene holding `MacMenuBar`, suppressed at launch and opened by the flag.
+  It has the system's window ground, not the menu bar panel's material, so its edge differs from the real panel.
+  Two pictures: `Mmenubar-quiet` (Nothing needs you) and `Mmenubar` after a question and a thread start.
+- Add a Machine is its own board (`Maddmachine`, the sheet as `Maddmachine-2`), taken once the sheet's command shows.
+- Light-mode fixes, found by reading the tokens against the views (the pictures will show whether more are owed):
+  the screen window (`MacScreenWindow`) stays dark in both modes, as Full Screen does (design system, Always dark),
+  while its title bar follows the app; the picture in picture tile's close and full size glyphs, which sit on the
+  picture, use the on-picture ink instead of `Theme.text`, which turns near-black in light; a screen tag
+  (`ScreenTag`) keeps its dark material under its scrim; Back to Live in a step's look uses `Theme.glass`, so it has
+  an edge in light. Dark is unchanged by all four.
+- Spike S3 was read from GitHub, not App Store Connect (plan.md, Spikes): Xcode Cloud reports only `App | TestFlight`,
+  so the fallback holds. M.1 to M.3 are manual checks until the owner adds a Test action for `AppMac`.
+
 ### VoiceOver labels (H7)
 
 - The two rules join `opt_in_rules` in `.swiftlint.yml`, and every finding is fixed by hand: an image that carries
@@ -342,6 +363,28 @@ Changed in the build (P1, 2026-12-11):
 - `ChangeTarget` moved whole; `PhoneTab` is `CaseIterable`. `lint.sh` and `.swiftlint.yml` cover `Shared/Tests`.
 - With `only` set, the iPad step runs those classes in place of `WideTests` and `LiveScreenTests` (and in place of the
   screenshot classes with `shots`), as the iPhone step does.
+
+## Left open
+
+What this project built and could not run here, and what it found outside its scope (2026-12-12). Each is in
+[gaps.md](../../engineering/gaps.md) where it is a gap (Protocol and clients, The Apple apps' unrun tests; The Mac
+app).
+
+- Every run that needs Xcode, a simulator or a dispatch: T.4 to T.12, T.14 to T.19 and T.21 to T.29 on the Mac
+  runner (`gh workflow run apple.yml --ref main -f ...`, each command in the test checklist), with T.12 and T.29 also
+  by `e2e/apple/mac-pictures.sh` on a Mac with Xcode. Spike S2 is answered by the first `KeyboardTests` run.
+- On Xcode Cloud, or by hand while S3 stands: `MacKeyboardTests` (M.3), `MacDragTests` (M.2), `MacShotsTests`'s menu
+  bar icon and Dock badge (M.1).
+- P6.2: the New Project sheet's 4 SwiftLint findings (`CoordinatorRow`, `RepoRow`, `NameWell`, `MochiRow`), left to
+  project-host-resilience; `mise run //apps/apple:lint` fails until they are fixed, and gaps.md's VoiceOver row closes
+  with them and T.28.
+- Found in P4: a thread's composer shows the project chat's tray and offers Send with files alone, but `thread.send`
+  carries no files, so a file attached there is not sent with the thread's message; it stays in the tray for the
+  chat. Fixed by hiding the tray in a thread, or by files on `thread.send` (a contract change).
+- Asked in P3: whether the iPad's Escape key command reaches a focused text field first (P4's Escape drops an Edit in
+  the composer). Unchecked without Xcode; `DeskTests.testEscapeOrder` and `KeyboardTests` answer it.
+- D2: the Mac spec outside the repo still says Command N is a new thread; the design thread updates it (asked of the
+  owner).
 
 ## Questions
 

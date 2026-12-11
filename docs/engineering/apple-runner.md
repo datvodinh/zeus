@@ -46,7 +46,7 @@ the second runner.
 | `shots` | Captures the design-review screenshots instead of running the tests (`shots` artifact); serial, one simulator |
 | `pad` | Also runs the iPad tests, or the iPad screenshots with `shots`. Without it only the iPhone suite runs |
 | `build_only` | Only compiles the iPhone and Mac apps and their tests. No simulator run, no tests, nothing opens |
-| `mac_pictures` | Only the Mac app's pictures, taken with agent-desktop while the app stays in the background (`mac-pictures` artifact). The Mac app's UI tests never run here: they would take the mouse and keyboard |
+| `mac_pictures` | Only the Mac app's pictures, every board in dark and in light, taken with agent-desktop while the app stays in the background (`mac-pictures` artifact). The Mac app's UI tests never run here: they would take the mouse and keyboard |
 | `lint` | Only the `swift format` check and SwiftLint over the hand-written Swift (`mise run //apps/apple:lint`). Nothing is built and no app opens |
 | `unit` | Only the unit tests: `swift test` in the Shared package (`mise run //apps/apple:test`). No simulator, no UI test, and no app opens |
 

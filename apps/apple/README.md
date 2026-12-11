@@ -239,9 +239,12 @@ SchedulesAll, Schedule, SchedulePaused, NewSchedule, Machines, Agents, Credentia
 loading, empty, offline and failure states; `AddMachineShotsTests` pairing a computer, at the default and the largest
 Text size.
 
-The Mac app's pictures (`M…`) come from `-f mac_pictures=true` instead: `e2e/apple/mac_pictures.py` starts the built
-app in the background and drives it with agent-desktop accessibility actions only, then captures the app's own window
-(`mac-pictures` artifact). `MacShotsTests` takes the same boards on Xcode Cloud.
+The Mac app's pictures (`M…`) come from `-f mac_pictures=true` instead, or `e2e/apple/mac-pictures.sh <folder>` from a
+shell agent-desktop may use: `e2e/apple/mac_pictures.py` starts the built app in the background and drives it with
+agent-desktop accessibility actions only, then captures the app's own windows (`mac-pictures` artifact). Every board
+is taken in dark, then in light (`M<board>-light.png`); Add a Machine and the menu bar's panel (opened in a plain
+window with `E2E_MENU_BAR_WINDOW=1`) are boards of their own. `MacShotsTests` is written for Xcode Cloud, whose
+workflow has no Test action for `AppMac` yet, so the menu bar icon and the Dock badge are checked by hand.
 
 ## Signing and TestFlight
 

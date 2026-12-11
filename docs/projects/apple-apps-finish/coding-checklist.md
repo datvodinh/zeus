@@ -19,7 +19,10 @@ with its date and a note on what was done, or why its shape changed.
 - [ ] S2 `typeKey` with modifiers and `performAccessibilityAudit` on the iPad simulator in `apple.yml`. Parked
       2026-12-12: needs Xcode and the simulator (only the Command Line Tools here) and a dispatch; the first
       `KeyboardTests` run answers it, and its fallback is built in (plan.md, Spikes).
-- [ ] S3 Xcode Cloud's workflow runs `MacUITests` and keeps their screenshots (read in App Store Connect).
+- [x] S3 Xcode Cloud's workflow runs `MacUITests` and keeps their screenshots (read in App Store Connect). 2026-12-12:
+      run from what Xcode Cloud reports to GitHub (only `App | TestFlight` on any commit), not in App Store Connect,
+      which needs the owner's sign-in; treated as disproved and the fallback followed (M.1 to M.3 by hand, in
+      gaps.md). The owner confirms it in App Store Connect (plan.md, Spikes).
 
 ## P1: unit tests and the test task
 
@@ -139,18 +142,31 @@ Pull request: none; committed on `main` (the owner's rule).
 
 ## P7: the Mac's pictures
 
-- [ ] P7.1 `mac_pictures.py`: every board again in light, named `M<board>-light.png`. Tests: T.29.
-- [ ] P7.2 An Add a Machine board. Tests: T.29.
-- [ ] P7.3 `E2E_MENU_BAR_WINDOW=1` (DEBUG) opens the extra's content in a window of the app's own; a board captures it.
-      Tests: T.29.
-- [ ] P7.4 The menu bar icon and the Dock badge in `MacShotsTests` (S3), or M.1. Tests: T.30.
-- [ ] P7.5 Docs: ci.md (The Mac app's pictures), gaps.md (Appearance, Menu bar and Dock, Add a Machine). Tests: T.6
-      rerun.
+- [x] P7.1 `mac_pictures.py`: every board again in light, named `M<board>-light.png`. Tests: T.29. 2026-12-12: every
+      flow runs in dark, then in light; the app gets `E2E_APPEARANCE` from the run, read by `AppRules.TestLaunch`
+      (`TestLaunchTests`). Light-mode fixes from reading the tokens against the views: the screen window stays dark
+      (as Full Screen), the picture in picture controls and a screen tag keep their on-picture colors, Back to Live is
+      `Theme.glass` (README, Changed in the build (P7)). The run is parked (T.29).
+- [x] P7.2 An Add a Machine board. Tests: T.29. 2026-12-12: `mac_pictures_machine.py`: Machines, the plus by ref,
+      the sheet once its command shows (`Maddmachine`, the sheet as `Maddmachine-2`).
+- [x] P7.3 `E2E_MENU_BAR_WINDOW=1` (DEBUG) opens the extra's content in a window of the app's own; a board captures it.
+      Tests: T.29. 2026-12-12: a Debug-only `Window` scene (`MacScenes.menuBarWindow`) opened at launch with Settings'
+      flag through `TestLaunch.windows`; `mac_pictures_menubar.py` takes `Mmenubar-quiet`, then `Mmenubar` with a
+      question and a working thread. Type-checked for macOS with `-D DEBUG` (0 errors).
+- [x] P7.4 The menu bar icon and the Dock badge in `MacShotsTests` (S3), or M.1. Tests: T.30. 2026-12-12: M.1, since
+      S3 found no Xcode Cloud run of the Mac tests; nothing to build (the manual check is in the test checklist).
+- [x] P7.5 Docs: ci.md (The Mac app's pictures), gaps.md (Appearance, Menu bar and Dock, Add a Machine). Tests: T.6
+      rerun. 2026-12-12: and the design system's Always dark, apps.md (the screen window), `apps/apple/README.md`;
+      `mise run docs`, `structure` and `lint` pass on these files.
 
 ## Finish
 
-- [ ] F.1 Current-state pages updated: apps.md, `03_layout_and_elements.md`, ci.md, apple-runner.md, testing.md,
-      property-tests.md, `apps/apple/README.md`, `apps/AGENTS.md`.
-- [ ] F.2 What is left open is named, and in `gaps.md` where it is a gap (manual checks M.1 to M.3 if S3 is
-      disproved).
+- [x] F.1 Current-state pages updated: apps.md, `03_layout_and_elements.md`, ci.md, apple-runner.md, testing.md,
+      property-tests.md, `apps/apple/README.md`, `apps/AGENTS.md`. 2026-12-12: each read against the code at P7;
+      changed: apps.md, ci.md, apple-runner.md (`mac_pictures` in both looks), `apps/apple/README.md` (the pictures,
+      `MacShotsTests` waiting for a Test action), the design system's colors; the others were already current.
+- [x] F.2 What is left open is named, and in `gaps.md` where it is a gap (manual checks M.1 to M.3 if S3 is
+      disproved). 2026-12-12: gaps.md, The Apple apps' unrun tests (every parked dispatch and M.1 to M.3), the thread
+      composer and the project's tray, Escape on the iPad with a focused field, and the Mac spec's Command N (in
+      Keyboard and drag); the README's Left open lists them with S2 and P6.2.
 - [ ] F.3 Moved to `finished/`, row added.

@@ -63,22 +63,28 @@ moves the pointer, sends keys or records the screen.
 
 - Never run the Mac app's XCUITests (`MacUITests`, which includes `MacShotsTests`) on the self-hosted Mac. XCUITest
   on macOS holds the real mouse and keyboard for the whole run and saves a recording of the whole screen in its
-  result bundle. They run on Xcode Cloud only. `apple.yml` has no input that starts them.
+  result bundle. They are for Xcode Cloud only. `apple.yml` has no input that starts them. Xcode Cloud's workflow
+  has no Test action for `AppMac` today (it reports only `App | TestFlight`), so they wait for one, and what they
+  check is checked by hand on the owner's Mac meanwhile ([gaps.md](gaps.md), The Apple apps' unrun tests).
 - Pictures of the Mac app come from `gh workflow run apple.yml --ref <branch> -f mac_pictures=true`. It builds the
   Mac app, starts it with `open -g` (in the background, never activated) against brokers from the `e2e/go` stack, and
   runs `e2e/apple/mac_pictures.py`: every step is an [agent-desktop](https://github.com/vercel-labs/agent-desktop)
   accessibility action on a ref (`find`, `click`, `set-value`), and each picture is `agent-desktop screenshot` of the
   app's own window. The script refuses `--headed`, `--activate`, `press` and anything else that would take focus or
-  input, opens no menus, and quits the app when it is done. For the Settings window it starts the app with
-  `E2E_SETTINGS=1`, which a Debug build reads to open that window at launch.
+  input, opens no menus, and quits the app when it is done. Every board is taken twice, in dark and then in light
+  (the app started with `E2E_APPEARANCE=dark` or `light`). For the Settings window it starts the app with
+  `E2E_SETTINGS=1`, and for the menu bar's panel with `E2E_MENU_BAR_WINDOW=1`, which a Debug build reads to open that
+  window at launch (the panel's content in a plain window of the app's own: the run never clicks the status item).
+  The menu bar icon and the Dock badge are drawn by the system outside the app's windows, so no picture takes them.
 - agent-desktop needs Accessibility and Screen Recording for the process that starts it. The run reads both with
   `agent-desktop permissions` (which never prompts) before it builds, and stops without opening anything when one is
   missing. Never ask for them from a run (`permissions --request` and `--guide` put a dialog on the owner's screen).
   The Actions runner does not have them (2026-11-29), so today the pictures are taken from a shell on the Mac that
   does: `e2e/apple/mac-pictures.sh <folder>` builds the Mac app, starts Postgres and the stack, runs the same script
   and stops what it started.
-- The `mac-pictures` artifact holds only the named PNGs of the app's window (`M<board>.png`), the accessibility
-  trees of that window, and the run's notes. Never upload a recording or a capture of the whole screen from this Mac.
+- The `mac-pictures` artifact holds only the named PNGs of the app's windows (`M<board>.png` in dark,
+  `M<board>-light.png` in light, a sheet or second window with `-2`), the accessibility trees of those windows, and
+  the run's notes. Never upload a recording or a capture of the whole screen from this Mac.
 - The pictures' build has its own bundle ID (`<prefix>.e2e`, from `TUIST_MAC_BUNDLE_SUFFIX` in `mac-pictures.sh` and
   the `mac_pictures` mode), so it runs in its own sandbox container: a run never reads or writes the server, session
   or cache of the app in Applications, and that app can stay open during a run. Runs before 2026-11-30 used the

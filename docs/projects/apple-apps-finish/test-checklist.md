@@ -111,12 +111,22 @@ runs `MacUITests` on the self-hosted Mac.
 ## P7: the Mac's pictures
 
 - [ ] T.29 P7, mac_pictures: every board in dark and light, Add a Machine, the menu bar window, reviewed by the
-      owner. `gh workflow run apple.yml --ref main -f mac_pictures=true`. Result:
+      owner. `gh workflow run apple.yml --ref main -f mac_pictures=true`. Result: parked 2026-12-12: the boards are
+      written (every flow in dark, then light; `Maddmachine`, `Mmenubar-quiet`, `Mmenubar`), but the pictures need
+      the built Mac app (Xcode; only the Command Line Tools here) and this session may not dispatch. Take them with
+      `e2e/apple/mac-pictures.sh <folder>` on a Mac with Xcode whose shell agent-desktop may use, or
+      `gh workflow run apple.yml --ref main -f mac_pictures=true` once the runner has Accessibility and Screen
+      Recording (ci.md). Here: `TestLaunchTests` pass (`mise run //apps/apple:test`, 86 tests in 15 suites), the App
+      type-checks for macOS and Mac Catalyst with and without `-D DEBUG` (0 errors), the scripts parse.
 - [ ] T.30 P7, Xcode Cloud: the menu bar icon with and without its dot, the Dock badge. `MacShotsTests`, or M.1. Result:
+      parked 2026-12-12: S3 found no Xcode Cloud run of the Mac tests, so it is M.1, by a person on the owner's Mac
+      with the app installed (`apps/apple/mac-install.sh`), or `MacShotsTests` once the owner adds a Test action for
+      `AppMac` to the Xcode Cloud workflow.
 
 ## Manual checks
 
-Used only where S3 is disproved. A person does them on the owner's Mac with the installed app, never a run.
+Used only where S3 is disproved, which it is for now (plan.md, Spikes, 2026-12-12). A person does them on the owner's
+Mac with the installed app (`apps/apple/mac-install.sh`), never a run. Open until done; named in gaps.md.
 
 - [ ] M.1 The menu bar icon gains its dot when a question opens and loses it when answered; the Dock badge shows the
       needs-you count. Result:

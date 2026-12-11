@@ -104,7 +104,9 @@ gray). They mark which project, never a state.
   web keeps them in `localStorage`, and a script in `index.html` puts them on `<html>` before the first paint.
   Nothing is sent to the broker, nothing is in the contract, and nothing is shared between people, workspaces or
   devices.
-- **Always dark:** Full Screen and Control on its side (`.alwaysDark()`), because a desktop picture is content.
+- **Always dark:** Full Screen and Control on its side, and the Mac's screen window (`.alwaysDark()`), because a
+  desktop picture is content. What sits on a picture keeps its colors in light too: a screen tag (`ScreenTag`) and the
+  picture in picture tile's glyphs use the on-picture ink (`Theme.onPicture`), never `Theme.text`.
 
 ### Checks
 
@@ -113,7 +115,8 @@ gray). They mark which project, never a state.
   1 on it) and refuses a hex value, `rgb(...)`, `.white`, `.black` or `Color(red:)` outside `Theme.swift`,
   `Palette.swift`, `theme.css` and generated files. SwiftLint's `theme_colors_only` says the same on the Mac.
   `e2e/apple/Tests/Appearance` and `apps/pwa/e2e/tests/appearance.spec.ts` check that a change moves no frame and is kept,
-  and take the review pictures in dark and light.
+  and take the review pictures in dark and light; the Mac's picture run (`e2e/apple/mac_pictures.py`) takes every board
+  in both.
 
 ## Typography
 

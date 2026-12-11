@@ -133,7 +133,8 @@ iPad's differences are at the end of this section):
   `AppRules`), and its row shows the found-message fill, white at 13% as a selected sidebar row, fading out over 1.5 s
   (`Features/Chat/Found.swift`). Find in chat's current match has the same fill, held.
 - The live screen leaves the window (`MacScenes`, `MacScreenWindow`): Full Screen on the live frame opens the thread's
-  screen in a window of its own (title, screen, current step, x/y, the picture in picture button). Picture in picture
+  screen in a window of its own (title, screen, current step, x/y, the picture in picture button), dark in both modes
+  as Full Screen is (its title bar follows the app). Picture in picture
   is a 306 tile in a plain window at floating level, so it stays over every app; a drag settles it in the nearest
   corner of the display (`MacCornerSettle`), a double click opens the full window, and the pointer over it fades in
   close and full size. Both only watch. While the screen is live, Open in New Window, first in the thread's ··· menu,
@@ -145,7 +146,8 @@ iPad's differences are at the end of this section):
   then the working threads with their x/y and step, and Open. The icon is Mochi's template glyph (`MenuBar` in the
   asset catalog, drawn in `zeus/design-system/mac/menubar`), swapped for the one with a dot while something needs
   you, and the Dock icon's badge carries the same count. Settings > Show in menu bar hides
-  it.
+  it. A Debug build started with `E2E_MENU_BAR_WINDOW=1` also opens the panel's content in a plain window, for the
+  pictures (`TestLaunch` in `AppRules`).
 - A pull request or a thread's changes (`MacChangePane`) is a page of the pane: the same head, checks, file rows and
   stacked diff as the iPhone's page, with Merge pinned at the end. Expand opens `MacDiffWindow`, a window of its own per
   change (`MacScenes`, id `diff`, 1196 by 640): files on the left, Unified or Split, and Merge.
