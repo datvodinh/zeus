@@ -167,15 +167,34 @@ One test run per item. Authoritative for test state. The behaviors and commands 
 
 ## P8
 
-- [ ] T8.1 e2e:go: a project needs a computer. `TestAProjectNeedsAComputer`. Result:
-- [ ] T8.2 e2e:web: New Project shows the refusal. `projects/new.spec.ts`. Result:
-- [ ] T8.3 e2e:go: the drop waits for held projects. `TestTheDropWaitsForHeldProjects`. Result:
-- [ ] T8.4 integration: the broker has no project tables. `TestTheBrokerHasNoProjectTables`. Result:
-- [ ] T8.5 integration: two sets come up. `TestTwoSetsComeUp`. Result:
-- [ ] T8.6 e2e:go: every project is on a computer. `TestEveryProjectIsOnAComputer`. Result:
-- [ ] T8.7 `mise run e2e:go` with the flag gone. Result:
-- [ ] T8.8 unit: the records version decides. `TestTheRecordsVersionDecides`. Result:
-- [ ] T8.9 `mise run check`, `mise run e2e`. Result:
+- [x] T8.1 e2e:go: a project needs a computer. `TestAProjectNeedsAComputer`. Result: 2026-12-11, passes (`go test
+      ./projects -run TestAProjectNeedsAComputer` in `mise env`, 47 s with the 20 s wake); also in the broker,
+      `gateway.TestANewProjectNeedsAComputer` (`mise run //broker:integration`).
+- [x] T8.2 e2e:web: New Project shows the refusal. `projects/new.spec.ts`. Result: 2026-12-11, passes: the chosen
+      computer turned off while the sheet is open reads "linux-01 is offline: choose another computer or wait for
+      it"; no_host's words are the vitest cases in `NewProjectSheet.test.tsx` (the sheet never sends a create with no
+      computer).
+- [ ] T8.3 e2e:go: the drop waits for held projects. `TestTheDropWaitsForHeldProjects`. Result: parked with the drop
+      (D6). Its first half, every held project carried, is `onhost.TestEveryHeldProjectIsCarried`: 2026-12-11,
+      passes; a refusing start check leaving the database as the release before left it is
+      `db.TestARefusingCheckLeavesTheControlSetUnrun`, passes.
+- [ ] T8.4 integration: the broker has no project tables. `TestTheBrokerHasNoProjectTables`. Result: parked (D6).
+- [x] T8.5 integration: two sets come up. `TestTwoSetsComeUp`. Result: 2026-12-11, passes (`mise run
+      //shared:integration`, `shared/db/sets_integration_test.go`), with spike S3.
+- [ ] T8.6 e2e:go: every project is on a computer. `TestEveryProjectIsOnAComputer`. Result: parked with the flag (D7).
+- [ ] T8.7 `mise run e2e:go` with the flag gone. Result: parked (D7); the suite runs with every project on a computer
+      but three tests that need broker flags (README, Changed in the build).
+- [x] T8.8 unit: the records version decides. `TestTheRecordsVersionDecides`. Result: 2026-12-11, passes, in
+      `shared/db/sets_integration_test.go` (Postgres), not `host/move_test.go`: the daemon's schema is `db.Up`'s
+      answer, which a control migration leaves as it was.
+- [ ] T8.9 `mise run check`, `mise run e2e`. Result: 2026-12-12, with the drop and the flag parked: `mise run e2e:web`
+      118 passed; `mise run e2e:go` every package passed but connections (a test fixed and passed since, fe8234df)
+      and inbox (`TestInlineThreadTags` once: the OpenAPI check read a passed checkpoint answer with no body; the
+      package passed on its rerun). Runs while this Mac slept failed in clusters at the first approval ("Confirm with
+      your passkey"): the step-up's two minutes are measured against the database's clock in Docker's VM, which lags
+      after a sleep; the same tests pass under `caffeinate`. At the commit before P8, `e2e:go` failed only
+      `fleet.TestDaemonSelfUpdate` and `e2e:web` only `settings.spec.ts:27`, both passing in the P8 runs. Stays
+      unticked until T8.3, T8.4, T8.6 and T8.7 run.
 
 ## P9
 

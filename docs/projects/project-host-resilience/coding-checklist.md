@@ -136,15 +136,24 @@ Pull request:
 
 Pull requests: one for each broker release.
 
-- [ ] P8.1 `project.create` refused with `no_host` or `away`; apps show it (after G.2). Tests: T8.1, T8.2.
+- [x] P8.1 `project.create` refused with `no_host` or `away`; apps show it (after G.2). Tests: T8.1, T8.2.
+      2026-12-11: `gateway/create.go` (with records on host; `bad_request` first for a computer that cannot host);
+      the broker's words, shown by web and Apple; contract v1.76. Every held project carried: the moves pass gives one
+      with no computer, or a removed one, the computer its coordinator would take and logs why each stays
+      (`TestEveryHeldProjectIsCarried`). The e2e stacks pair a coordinator computer for a first project; the tests
+      that read the broker's tables read the computer's; product gaps this found are fixed (README, Changed in the
+      build). The New Project files also carry the four SwiftLint accessibility fixes apple-apps-finish P6 asked for.
 - [ ] P8.2 The broker refuses to start the drop while its project tables hold a row, and names the projects. Tests:
-      T8.3.
+      T8.3. Parked on D6 and D7: `db.UpBroker` takes the check, but with the flag still on and nothing dropped a check
+      that refuses held projects would refuse a broker run with `-records-on-host=false`.
 - [ ] P8.3 Migrations split into the frozen set, `control/` and `records/`; the broker's drop step; the version a
-      copy compares is the records set's. Spike S3 first. Tests: T8.4, T8.5, T8.8.
+      copy compares is the records set's. Spike S3 first. Tests: T8.4, T8.5, T8.8. 2026-12-11: the split is built
+      (`shared/db/up.go`, `db.Frozen` 52, S3 held, T8.5 and T8.8 pass); the drop step and T8.4 are parked on D6.
 - [ ] P8.4 `-records-on-host`, `moves.go`, the moves pass and `Routed.Local` for projects removed; the 31 end-to-end
-      tests rewritten. Tests: T8.6, T8.7.
+      tests rewritten. Tests: T8.6, T8.7. Parked on D6 and D7: three tests need broker flags a computer does not take.
 - [ ] P8.5 Docs: `hosts.md`, `broker.md`, `run-a-broker.md`, `storage.md`, `structure.md` (migration sets),
-      `gaps.md` (the broker stores no conversation).
+      `gaps.md` (the broker stores no conversation). 2026-12-11: `hosts.md`, `run-a-broker.md`, `storage.md`,
+      `structure.md`, `gaps.md`, `git.md` and the interaction contract for what is built; `broker.md` waits for P8.4.
 
 ## P9: workspaces open on demand
 

@@ -2,11 +2,12 @@
 
 > Status, 2026-12-11: In execution. Spec, prototypes and plan approved by the owner (G.1 to G.3); P1 (schema
 > versions), P2 (restart-safe broker state), P3 (held and peer messages in the records), P4 (`moving`,
-> `coord_hello`), P5 (the late records), P6 (cleanup and removed computers) and P7 (workspace removal) built; the
-> checklists hold each phase's state.
+> `coord_hello`), P5 (the late records), P6 (cleanup and removed computers) and P7 (workspace removal) built; P8's
+> first release (a project needs a computer, every held project carried) and the migrations split built, the drop
+> and the flag's removal parked on D6 and D7; the checklists hold each phase's state.
 > Scope: broker (gateway, homes, standby, backup, workspaces), daemon (host, records), project side, shared
 > (`db`, `tunnel`), web and Apple apps (one status line, a project lost with its computer); contract changes:
-> `coord_hello` removed and its field reserved, `coordinator_state: moving` sent (v1.73), `Project.lost_with` (v1.75); migrations: new tables in the broker and the records, then the
+> `coord_hello` removed and its field reserved, `coordinator_state: moving` sent (v1.73), `Project.lost_with` (v1.75), `project.create` refused without a computer (v1.76); migrations: new tables in the broker and the records, then the
 > migrations split in two and the broker's project tables dropped (last phase).
 > Plan: [plan.md](plan.md). State: [coding](coding-checklist.md), [tests](test-checklist.md),
 > [deployment](deployment-checklist.md).
@@ -356,6 +357,51 @@ The last phase, and only when nothing reads the broker's project tables:
   (`Routed.Local` for project requests, `moves.go`, the moves pass). Until then D3 holds: the standby and backup
   passes run whatever the flag says; only the moves pass follows it.
 
+Changed in the build (2026-12-11, P8, first release):
+
+- **Refused only with records on host.** `project.create` is refused (`no_host`, `away`) under `-records-on-host`, the
+  default. With the flag off this release still creates in the broker, as D3 says until the flag goes: an operator
+  who runs it off turns it on for this release, or the next one refuses to start (deployment checklist, R.9).
+- **The words come from the broker.** The refusal's message is the prototype's line, with the computer's name for
+  `away`; the web and Apple apps show the message for both reasons, so no app holds the words. Contract v1.76, no
+  wire type changed. "Wait for it" is 20 seconds, the wake the broker already gave a named computer.
+- **Every held project is carried.** The moves pass already carried a project whose computer is connected; it now
+  also gives one with no computer, or whose computer was removed, the one its coordinator would take
+  (`Coordinator.TakeHost`), archived ones included, and logs why each project stays each time the reason changes
+  (`project held by the broker`). T8.3's first half is `TestEveryHeldProjectIsCarried` (e2e, onhost).
+- **The end-to-end stack pairs a computer for a first project.** With no computer named and none connected that can
+  host, `stack.App` pairs the owner's coordinator computer before `project.create` (`Options.NoAutoHost` turns it off),
+  and `StartCoordinator` after that takes the scenario; the web stack's `project()` does the same. Tests that
+  described a project held for want of a computer were removed (`TestAProjectMadeBeforeAnyComputerGoesToTheFirstOne`).
+- **A project's state on its computer retries at the broker's pace.** `TestStateWaitsForTheHost`, now on a computer,
+  found the daemon's state writer retried every minute whatever `-pull-poll` said; the mirror now sets it
+  (`state.SetRetry`).
+- **Moving every end-to-end test onto a computer found more of the same kind**, each fixed with a test beside it: a
+  named computer that cannot host is refused `bad_request` before any wake (`Routed.CheckHost`); a file search with no
+  project asks every computer (`everywhere`); a deleted rule and a changed computer reach the computers' mirror before
+  they place again (`Homes.Sync`); removing a computer moves the runs the computers hold off it, after they took the
+  mirror that says it is removed (`homes.ComputerRemoved`); `fleet` events from a computer get the broker's seq, as
+  `inbox` and `projects` do; a re-subscribe no longer closes the app's socket mid-write (`wire.Conn.Write`); the
+  retired-model line and "back on the first host" are written by the project side that holds the thread; a diff waits
+  10 s, inside the relay's 15 s; `homes.Owner` waits for a computer that said hello but has no mirror yet.
+- **Broker flags a computer does not take.** `-question-wait`, `-retention`, `-checkpoint-max` and `-checkpoint-keep`
+  apply only to projects the broker holds; a computer's project side runs the defaults (gaps.md). Three end-to-end tests
+  that need them (`TestQuestionsInChatThreadAndInbox`, the two in `threads/moves_test.go`) run a broker with
+  `-records-on-host=false`. This is D7, and one reason the flag stays.
+
+Changed in the build (2026-12-11, P8, second release):
+
+- **Only the migrations split.** The shared set is frozen at 52 (`db.Frozen`); `control/` and `records/` are new, empty
+  sets with their own version tables (`goose_control_version`, `goose_records_version`; spike S3 held). A computer's
+  records run all three and report the records' version, which a copy and a move compare; the broker runs the frozen
+  and control sets (`db.UpBroker`, which takes a start check that can stop it before the control set). An empty set is
+  at version 0, so this release changes no schema and no version anyone compares.
+- **The drop, the start check, the flag and the broker's own project side are parked** (D6, D7). The broker's own rows
+  are in tables the plan calls project tables: a pairing card is an `approvals` row, Machines counts `runs` for usage,
+  `leases` joins `runs` and `threads`, and `state_changes` is not in `project/carry`'s list. Dropping them needs those
+  moved first; until the flag can go, a broker run with it off still holds projects, so a start check that refuses
+  held projects would refuse it too.
+
 ## Questions
 
 | # | Question | Options | Recommendation | Confidence and basis | Answer | Answered by, date |
@@ -365,6 +411,8 @@ The last phase, and only when nothing reads the broker's project tables:
 | D3 | `-records-on-host=false` (H8) | Keep the passes running; document that they stop | Keep them running | 70%: the projects that moved still need them | Keep the standby and backup passes running for projects already on a computer | The owner, 2026-12-10 |
 | D4 | The broker's project tables (H7, H14, H15) | Drop them now; drop them last; keep them | Drop them last | 70%: a project must wait somewhere until then | Drop them in the last phase, only after nothing reads them, and remove `-records-on-host=false` in the same phase; until then D3 holds. A project no computer can take is refused at creation and held ones are carried first (Design) | The owner, 2026-12-10 |
 | D5 | A project whose computer is removed with no standby copy and no backup (H7) | (a) It stays listed away until the person archives it; (b) apps offer "Start again from the repository" on another computer, from `.zeus/`; (c) removal is refused while such a project exists | (a) in this project, (b) as a later project once `.zeus/` holds the durable state | 60%: (c) blocks removing a stolen computer; (b) is a new screen and depends on git-source-of-truth phase 9 | (a): listed away until the person archives it; (b) later | The owner, 2026-12-10 |
+| D6 | The broker's own rows in tables the plan drops (found in P8): pairing cards in `approvals`, usage counted from `runs`, `leases` joined to `runs` and `threads`, `state_changes` outside `project/carry` | (a) Move the broker's own rows to control tables (`machine_approvals`, a usage count kept by the broker) and drop the rest; (b) keep `approvals`, `runs` and `threads` in the broker, empty of projects, and drop the others; (c) drop nothing and keep only the start check | (a) | 60%: (b) leaves tables the broker must never write to a project's row; (a) is a migration in `control/` and a change in pairing and usage | | |
+| D7 | Broker flags that apply only to projects the broker holds (`-question-wait`, `-retention`, `-checkpoint-max`, `-checkpoint-keep`) | (a) Send them to the computers in the mirror, as the pull pace is; (b) make them per computer settings; (c) drop them | (a) | 70%: the mirror already carries the pull pace, and the end-to-end tests need them short | | |
 
 ## Out of scope
 
