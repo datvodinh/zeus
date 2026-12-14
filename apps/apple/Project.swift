@@ -7,9 +7,9 @@ import Foundation
 let bundlePrefix = Environment.bundleIdPrefix.getString(default: "com.datvodinh.zeus")
 let displayName = Environment.displayName.getString(default: "Zeus")
 let teamId = Environment.appleTeamId.getString(default: "")
-// Broker hosts the iPhone and iPad app runs passkeys and links on natively (associated domains). Others use the
-// broker's passkey page in a browser sheet.
-let brokerHosts = Environment.brokerHosts.getString(default: "datvodinh.tail2685b3.ts.net")
+// Broker hosts the iPhone and iPad app runs passkeys and links on natively (associated domains), from
+// TUIST_BROKER_HOSTS; none by default. Others use the broker's passkey page in a browser sheet.
+let brokerHosts = Environment.brokerHosts.getString(default: "")
     .split(separator: ",").map { String($0).trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
 // The Mac app's pictures build under their own bundle ID (`TUIST_MAC_BUNDLE_SUFFIX=.e2e`, e2e/apple/mac-pictures.sh),
 // so a test run never reads or writes what the installed app saved. Empty everywhere else.

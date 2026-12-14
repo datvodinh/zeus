@@ -157,7 +157,7 @@ test("non-English text in a doc is refused, and a plain accent is not", () => {
   assert.match(out.stdout, /docs\/a\.md:3 {2}DOC001 {2}non-English text \(ế\): docs are English/);
 });
 
-// Built at run time: a real-looking home path written here would stop the public snapshot (tools/publish/snapshot.sh).
+// Built at run time: a real-looking home path written here would stop the publish check (tools/publish/check.sh).
 const home = (top, user) => ["", top, user].join("/");
 
 test("a path on one person's machine in a doc is refused, placeholders are not", () => {
