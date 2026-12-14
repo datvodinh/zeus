@@ -14,6 +14,14 @@ when the item before it is verified, and only after a person confirms it.
       - The served bundle has "Open in Editor" and "Outputs".
       Not checked, since it needs a signed-in person with a passkey: the tabs on screen, Files as a list, and the
       thread's editor on the current daemons (Mac 1.0.0, Windows 1.0.3).
+      2026-12-14 23:58Z: the owner's check failed. The project's computer (the Mac, on 1.0.0) cannot answer
+      `editor.trees`, so the page said "Looking for the agents' trees…" forever, and a thread's editor could not open.
+      Fixed by fa8b675c:
+      - the broker answers `old_daemon`;
+      - a thread's editor opens its folder as before;
+      - Files offers the project's folder.
+      The broker and web now run fa8b675c. Rollback tags: `*-before-fa8b675c`. doctor reports all good, and both
+      computers are back online.
 - [ ] R.2 Daemons with P1 and P2 built into the downloads (`mise run downloads`) and updated on each computer that
       offers an editor. After: R.1. Confirmed by: Verify: from the Files tab the editor shows the project's trees named
       by title, with no trust banner, no Copilot and no welcome page; a push of a thread's branch is in the audit log
