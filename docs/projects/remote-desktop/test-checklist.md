@@ -23,7 +23,7 @@ One test run per item. Authoritative for test state. Designs and commands are in
 
 ## P2
 
-- [ ] T.13 P2.2, unit and property: `TestFrameRecordRoundTrip`, `TestFrameRecordsSurviveAnySplit` in `shared/media`.
+- [x] T.13 P2.2, unit and property (2026-12-14, with `TestShortReadIsAnError` and `TestRefusedRecords`): `TestFrameRecordRoundTrip`, `TestFrameRecordsSurviveAnySplit` in `shared/media`.
       Result:
 - [ ] T.14 P2.4, unit: `TestHelperRestartsTheEncoder`. Result:
 - [ ] T.15 P2.4, unit and property: `TestInputOrderIsKept`, `TestEveryDownHasItsUp`. Result:

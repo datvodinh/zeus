@@ -71,7 +71,9 @@ Pull requests: the contract with every platform's stub (P2.1), then one per task
 - [ ] P2.1 Wire: the remote desktop object on a computer; `ScreenWatch` session id and media address; `ScreenLive`
       as offer, TURN servers and credentials, session id; the answer; the input events; `you` on a mode 4 screen;
       `mise run gen`; every platform builds with stubs. Tests: T.1 again at this commit.
-- [ ] P2.2 `shared/media`: frame, control and input records with a length in front. Tests: T.13.
+- [x] P2.2 `shared/media`: frame, control and input records with a length in front. Tests: T.13. 2026-12-14: frame
+      (video and audio, the fork's 17-byte header) and control (keyframe, bitrate) records; the input record waits for
+      P2.1, which fixes the input events' shape.
 - [ ] P2.3 (Left with Linux, 2026-12-14.) Sunshine fork: Linux X11 capture finished from S1; release for linux-amd64 and linux-arm64 with signed
       checksums; the notice naming the source. Tests: T.37.
 - [ ] P2.4 Helper `worker/daemon/cmd/helper`, Linux: segment and wakes, supervises the fork, frame records out,
