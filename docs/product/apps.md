@@ -407,7 +407,7 @@ page of it to Projects and says "Storefront was deleted"; an old removal the str
   Computers (one tap moves the editor there), and Show Finished; the Thread panel shows the focused tree's
   conversation, which the shell hands in. The trees opened stay as they were until you switch computer or show the
   finished ones, so a new thread never restarts the editor. On a phone the page is the editor alone, with its top bar
-  and no panels. A daemon too old to open trees opens its folder, and a line says to update it. A worker's page
+  and no panels. A daemon too old to open trees opens its folder, and a line says to update it. When the project's own computer runs a daemon from before `editor.trees`, the broker answers it with `unavailable` (reason `old_daemon`) and the page shows that line in place of the trees: from a thread it still opens that thread's folder on its latest run's computer, and from Files it offers Open the Project Folder. A worker's page
   still has Open VS Code on its work folder (`/machines/<id>/editor`). The editor is a frame from the broker's editor
   origin ([infrastructure/security.md](infrastructure/security.md#the-editor)); opening it asks for your passkey when
   the broker wants one (`stepped`), and opening it again gives the one you have.

@@ -1,6 +1,6 @@
 import type { EditorTree } from "@app/protocol";
 import { describe, expect, it } from "vitest";
-import { groupTrees, liveTrees, openTrees, pickMachine, type Tree } from "./trees.ts";
+import { groupTrees, liveTrees, oldDaemonMachine, openTrees, pickMachine, type Tree } from "./trees.ts";
 
 const tree = (thread: string, machine: string, state = "working"): EditorTree =>
   ({
@@ -59,5 +59,18 @@ describe("the editor's trees", () => {
     expect(g.elsewhere.map((t) => t.thread)).toEqual(["c", "d"]);
     expect(g.finished).toBe(2);
     expect(groupTrees(trees, "m1", true).here.map((t) => t.thread)).toEqual(["a", "b"]);
+  });
+});
+
+describe("the editor's computer when the trees cannot be listed", () => {
+  it("is the thread's latest run's computer, while it offers an editor", () => {
+    expect(oldDaemonMachine(["m1", "m2"], "t1", "m2", "")).toBe("m2");
+    expect(oldDaemonMachine(["m1"], "t1", "m2", "")).toBe("");
+    expect(oldDaemonMachine(["m1"], "t1", "", "m1")).toBe("");
+  });
+  it("is the one asked for, else the first that offers an editor, for the project", () => {
+    expect(oldDaemonMachine(["m1", "m2"], undefined, "", "m2")).toBe("m2");
+    expect(oldDaemonMachine(["m1", "m2"], undefined, "", "m9")).toBe("m1");
+    expect(oldDaemonMachine([], undefined, "", "")).toBe("");
   });
 });

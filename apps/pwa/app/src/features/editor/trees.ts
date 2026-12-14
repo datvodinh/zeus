@@ -72,3 +72,16 @@ export function groupTrees(trees: Tree[], machine: string, showFinished: boolean
     finished: trees.filter((t) => t.finished).length,
   };
 }
+
+/** The computer the editor opens on when the project's computer cannot list the trees: for a thread, the one its
+ * latest run was on; else the one asked for, or the first that offers an editor. */
+export function oldDaemonMachine(
+  editors: string[],
+  thread: string | undefined,
+  run: string,
+  asked: string,
+): string {
+  if (thread) return editors.includes(run) ? run : "";
+  if (asked && editors.includes(asked)) return asked;
+  return editors[0] ?? "";
+}

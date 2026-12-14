@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { expect, test, vi } from "vitest";
 import { FakeClient } from "../../test/fakeClient.ts";
 import { renderScreen } from "../../test/render.tsx";
-import { chatView, threadVm } from "../../test/vm.ts";
+import { chatView, threadView, threadVm } from "../../test/vm.ts";
 import { EditorPage } from "./EditorPage.tsx";
 
 const tree = (thread: string, title: string, machine: string, machineName: string, state = "working") => ({
@@ -121,4 +121,27 @@ test("on a phone the editor stands alone, with no panel", async () => {
   expect(screen.queryByTestId("trees-panel")).toBeNull();
   expect(screen.queryByTestId("conv")).toBeNull();
   expect(screen.queryByTestId("toggle-trees")).toBeNull();
+});
+
+const oldHost =
+  "The computer that holds this project runs an older daemon, so it cannot list the agents' trees. Update its daemon to see them.";
+
+test("when the project's computer cannot list the trees, it says so and offers the project's folder", async () => {
+  const c = client().fail("editorTreesGet", "unavailable", oldHost, "old_daemon");
+  page(c);
+  expect((await screen.findByTestId("editor-old-host")).textContent).toBe(oldHost);
+  expect(screen.queryByText("Looking for the agents' trees…")).toBeNull();
+  expect(c.sentOf("editorOpen")).toEqual([]);
+  await userEvent.click(screen.getByTestId("editor-folder"));
+  await screen.findByTestId("editor-frame");
+  expect(c.sentOf("editorOpen")).toEqual([{ machine: "m1", project: "p1", thread: "", threads: [] }]);
+});
+
+test("when the project's computer cannot list the trees, a thread's editor opens on its latest run's computer", async () => {
+  const c = client().fail("editorTreesGet", "unavailable", oldHost, "old_daemon");
+  c.threads.set("t4", threadView({ runs: [{ machine: "m2" } as never] }));
+  page(c, "t4");
+  await screen.findByTestId("editor-frame");
+  expect(c.sentOf("editorOpen")).toEqual([{ machine: "m2", project: "p1", thread: "", threads: ["t4"] }]);
+  expect(screen.getByTestId("editor-old-host").textContent).toBe(oldHost);
 });

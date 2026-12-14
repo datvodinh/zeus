@@ -8,7 +8,7 @@ import { useProjects } from "../../hooks/useProjects.ts";
 import { useWideWindow } from "../../hooks/useWide.ts";
 import { harnessName } from "../../lib/names.ts";
 import { TreesPanel } from "./TreesPanel.tsx";
-import { liveTrees, openTrees, pickMachine } from "./trees.ts";
+import { liveTrees, oldDaemonMachine, openTrees, pickMachine } from "./trees.ts";
 
 /** VS Code full width on the agents' trees: a thread's own, or every unfinished one of the project on one computer.
  * The shell hands in the Thread panel, since a feature never shows another's screen. A phone shows the editor alone. */
@@ -28,6 +28,9 @@ export function EditorPage({
   const ids = live.map((t) => t.id).join(",");
   const raw = useLoad((c) => c.call("editorTreesGet", { project }, "editorTrees"), [project, ids]);
   const list = useLoad((c) => c.call("machineList", {}, "machines"), []);
+  const lastRun = useView(thread ? [`thread:${thread}`] : [], (c) =>
+    thread ? (c.core.thread(thread).runs.at(-1)?.machine ?? "") : "",
+  );
   const editors = (list.data?.machines ?? []).filter((m) => m.editor && m.online && m.status === "approved");
   const trees = liveTrees(raw.data?.trees ?? [], live);
   const [asked, setAsked] = useState("");
@@ -36,12 +39,13 @@ export function EditorPage({
   const [focus, setFocus] = useState(thread ?? "");
   const [session, setSession] = useState<EditorSession>();
   const onSession = useCallback((s: EditorSession | undefined) => setSession(s), []);
-  const machine = pickMachine(
-    trees,
-    editors.map((m) => m.id),
-    thread,
-    asked,
-  );
+  // The project's computer could not list the trees (an older daemon): one thread's folder, or the project's.
+  const old = raw.error !== "";
+  const [legacy, setLegacy] = useState(false);
+  const editorIds = editors.map((m) => m.id);
+  const machine = old
+    ? oldDaemonMachine(editorIds, thread, lastRun, asked)
+    : pickMachine(trees, editorIds, thread, asked);
   const machineName = editors.find((m) => m.id === machine)?.name ?? "";
   // The trees opened stay as they were when the editor opened: a new thread does not restart it.
   const [opened, setOpened] = useState<{ on: string; threads: string[] }>();
@@ -49,6 +53,7 @@ export function EditorPage({
   const on = `${machine}|${showFinished}`;
   if (raw.data && machine && want.length > 0 && opened?.on !== on) setOpened({ on, threads: want });
   const shown = opened?.on === on ? opened.threads : [];
+  const frame = old ? (thread ? [thread] : legacy ? [] : undefined) : shown.length > 0 ? shown : undefined;
   const focused = trees.find((t) => t.thread === (focus || shown[0]));
   const holders = editors.filter((m) => trees.some((t) => t.machine === m.id));
   const agent = harnessName[focused?.harness ?? ""] ?? "The agent";
@@ -118,6 +123,11 @@ export function EditorPage({
             : `${agent} is idle in “${focused.title}”: what you change is in its tree when its next turn starts.`}
         </div>
       )}
+      {old && (
+        <div className="edstate" data-testid="editor-old-host">
+          {raw.error}
+        </div>
+      )}
       {session && !session.workspace && shown.length > 0 && (
         <div className="edstate" data-testid="editor-old-daemon">
           {machineName} runs an older daemon: it opened its folder, not the agents' trees. Update it to see
@@ -126,21 +136,32 @@ export function EditorPage({
       )}
       <div className="edbody">
         <div className="edmain">
-          {machine && shown.length > 0 ? (
+          {machine && frame ? (
             <EditorFrame
-              key={`${machine}:${shown.join(",")}`}
+              key={`${machine}:${frame.join(",")}`}
               machine={machine}
               project={project}
-              threads={shown}
+              threads={frame}
               onSession={onSession}
             />
           ) : (
             <div className="edframe-note l2" data-testid="editor-none">
-              {!raw.data || !list.data
-                ? "Looking for the agents' trees…"
-                : thread
-                  ? "This thread's work is on a computer that offers no editor, or is off."
-                  : "No computer that offers an editor holds a tree of this project yet."}
+              {old && !thread && machine ? (
+                <button
+                  type="button"
+                  className="mbtn"
+                  onClick={() => setLegacy(true)}
+                  data-testid="editor-folder"
+                >
+                  Open the Project Folder on {machineName}
+                </button>
+              ) : (!raw.data && !old) || !list.data ? (
+                "Looking for the agents' trees…"
+              ) : thread ? (
+                "This thread's work is on a computer that offers no editor, or is off."
+              ) : (
+                "No computer that offers an editor holds a tree of this project yet."
+              )}
             </div>
           )}
         </div>

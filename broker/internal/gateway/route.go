@@ -164,6 +164,14 @@ func madeBy(req *pb.Request) (kind, id string) {
 }
 
 func (r *Routed) Request(ctx context.Context, who auth.Identity, viewer desktops.Viewer, req *pb.Request) (*pb.Response, bool, error) {
+	res, ok, err := r.request(ctx, who, viewer, req)
+	if _, trees := req.Params.(*pb.Request_EditorTreesGet); trees && fromOldDaemon(err) {
+		return nil, true, errOldDaemon
+	}
+	return res, ok, err
+}
+
+func (r *Routed) request(ctx context.Context, who auth.Identity, viewer desktops.Viewer, req *pb.Request) (*pb.Response, bool, error) {
 	switch p := req.Params.(type) {
 	case *pb.Request_RepositoryList:
 		return r.repositories(ctx, who, viewer, req)
