@@ -1,3 +1,4 @@
+import type { Item } from "@app/client";
 import { act, screen } from "@testing-library/react";
 import { expect, test } from "vitest";
 import { FakeClient } from "../../test/fakeClient.ts";
@@ -41,4 +42,33 @@ test("a screen that is not live is not watched", () => {
   renderScreen(<FaceOf threads={[threadVm({ id: "t1" })]} none={none} />, { client: c });
   expect(screen.getByTestId("live-screen").textContent).toBe("Screen of r-idle");
   expect(c.screens()).toEqual([]);
+});
+
+const ran = (output: string): Item => ({
+  type: "tool",
+  id: "x1",
+  tsMs: 0,
+  status: "completed",
+  category: "",
+  title: "Bash",
+  native: "Bash",
+  input: '{"command":"dotnet build"}',
+  output,
+  exitCode: 0,
+  content: [],
+});
+
+test("a code thread with three terminal lines shows them, as its cover does (apps.md, Covers)", () => {
+  const c = new FakeClient();
+  c.threads.set("t1", threadView({ items: [ran("Restoring\nBuilding\nBuild succeeded")] }));
+  renderScreen(<FaceOf threads={[threadVm({ id: "t1" })]} none={none} />, { client: c });
+  expect(screen.queryByTestId("none")).toBeNull();
+  expect(screen.getByTestId("terminal-face").textContent).toContain("Build succeeded");
+});
+
+test("fewer than three terminal lines are not a cover yet", () => {
+  const c = new FakeClient();
+  c.threads.set("t1", threadView({ items: [ran("ok")] }));
+  renderScreen(<FaceOf threads={[threadVm({ id: "t1" })]} none={none} />, { client: c });
+  expect(screen.getByTestId("none")).toBeTruthy();
 });

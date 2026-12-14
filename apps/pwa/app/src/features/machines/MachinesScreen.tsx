@@ -1,5 +1,5 @@
 import type { MachineVm, ThreadVm } from "@app/client";
-import { MachineCard, Pill } from "@app/ui";
+import { CoverArt, MachineCard, Pill } from "@app/ui";
 import { type ReactNode, useState } from "react";
 import { Back } from "../../components/chrome/Back.tsx";
 import { Gb } from "../../components/chrome/Gb.tsx";
@@ -174,11 +174,7 @@ function MachineCardLive({ m, working }: { m: MachineVm; working: ThreadVm[] }) 
       state={activityOf(m, working.length)}
       subtitle={stateWord(m, working.length)}
       art={m.id}
-      screen={
-        working.length > 0 ? (
-          <FaceOf threads={working} none={<span className="t-fn l3">No screen</span>} />
-        ) : undefined
-      }
+      screen={working.length > 0 ? <FaceOf threads={working} none={<CoverArt seed={m.id} />} /> : undefined}
       onClick={() => navigate(`/machines/${m.id}`)}
     />
   );

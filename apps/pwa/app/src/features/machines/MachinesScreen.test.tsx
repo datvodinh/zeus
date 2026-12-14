@@ -59,7 +59,7 @@ test("a node shows its command count and a coordinator its projects", () => {
   ]);
 });
 
-test("a computer with a working thread shows that thread's screen, or No screen for a code thread", () => {
+test("a computer with a working thread shows that thread's screen, or the art for a code thread with no terminal yet", () => {
   const c = client([machineVm({ id: "m1", name: "Studio" }), machineVm({ id: "m2", name: "Mini" })]);
   c.chats.set("p1", chatView({ threads: [threadVm({ id: "t1" }), threadVm({ id: "t2" })] }));
   const run = { id: "r", machineName: "", state: "", harness: "", model: "", startedMs: 0, endedMs: 0 };
@@ -74,7 +74,8 @@ test("a computer with a working thread shows that thread's screen, or No screen 
   renderScreen(<MachinesScreen />, { client: c });
   const [studio, mini] = screen.getAllByTestId("machine-card");
   expect(within(studio as HTMLElement).getByTestId("live-screen").textContent).toBe("Editing");
-  expect(mini?.textContent).toBe("No screenMiniWorking");
+  expect(mini?.textContent).toBe("MiniWorking");
+  expect(within(mini as HTMLElement).getByTestId("cover-art")).toBeTruthy();
   expect(c.screens()).toEqual(["r"]);
 });
 
