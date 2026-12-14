@@ -22,6 +22,7 @@ function approve(over: Partial<Approve> = {}): Approve {
     setThreads: vi.fn(),
     err: "",
     decide: vi.fn(),
+    passkey: false,
     ...over,
   };
 }
@@ -110,6 +111,16 @@ describe("ApproveButtons", () => {
     expect(a.decide).toHaveBeenLastCalledWith("revoke");
     await userEvent.click(screen.getByTestId("approve-add"));
     expect(a.decide).toHaveBeenLastCalledWith("approve");
+  });
+
+  test("an owner with a passkey is told Approve asks for it", () => {
+    render(<ApproveButtons approve={approve({ passkey: true })} />);
+    expect(screen.getByTestId("approve-add").textContent).toBe("Approve with Passkey");
+  });
+
+  test("an owner with no passkey passes step-up, so the button says nothing of one", () => {
+    render(<ApproveButtons approve={approve()} />);
+    expect(screen.getByTestId("approve-add").textContent).toBe("Approve and Add");
   });
 });
 

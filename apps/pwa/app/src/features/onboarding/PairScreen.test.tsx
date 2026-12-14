@@ -1,6 +1,7 @@
-import { screen, waitFor, within } from "@testing-library/react";
+import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { expect, test, vi } from "vitest";
+import { AuthContext } from "../../hooks/useAuth.ts";
 import { FakeClient } from "../../test/fakeClient.ts";
 import { renderScreen } from "../../test/render.tsx";
 import { fleetView, machineVm } from "../../test/vm.ts";
@@ -15,12 +16,29 @@ const code = {
 
 const codes = () => new FakeClient().on("setupCodeCreate", () => ({ case: "setupCode", value: code }));
 
-function show(machines: ReturnType<typeof machineVm>[] = [], client = codes()) {
+const owner = (passkeys: number) => ({
+  auth: {
+    setup: false,
+    signedIn: true,
+    name: "Dana",
+    passkeys,
+    providers: { email: false, github: false, apple: false },
+  },
+  refresh: async () => {},
+});
+
+function show(machines: ReturnType<typeof machineVm>[] = [], client = codes(), passkeys = 0) {
   client.fleet = fleetView({ machines });
   const onBack = vi.fn();
   const onContinue = vi.fn();
   const onSkip = vi.fn();
-  renderScreen(<PairScreen onBack={onBack} onContinue={onContinue} onSkip={onSkip} />, { client });
+  const auth = owner(passkeys);
+  renderScreen(
+    <AuthContext.Provider value={auth}>
+      <PairScreen onBack={onBack} onContinue={onContinue} onSkip={onSkip} />
+    </AuthContext.Provider>,
+    { client },
+  );
   return { client, onBack, onContinue, onSkip };
 }
 const waiting = machineVm({
@@ -137,4 +155,39 @@ test("once a computer is approved and none waits: it is listed, Skip is gone and
   expect(screen.getByTestId("pair").textContent).toContain("Mini");
   expect(screen.queryByTestId("skip")).toBeNull();
   expect(screen.queryByTestId("pair-command")).toBeNull();
+});
+
+test("an owner with a passkey approves with it", () => {
+  show([waiting], codes(), 1);
+  expect(screen.getByTestId("approve-add").textContent).toBe("Approve with Passkey");
+});
+
+test("the ready card shows the fingerprint the computer printed while it paired", async () => {
+  const client = new FakeClient().on("setupCodeCreate", () => ({
+    case: "setupCode",
+    value: { ...code, id: "sc1", state: "waiting" },
+  }));
+  show([], client);
+  await waitFor(() => expect(screen.getByTestId("command").textContent).toContain("wolf-7"));
+  act(() => {
+    client.fleet = fleetView({
+      machines: [{ ...waiting, status: "approved", fingerprint: "K7QF 2MXD 9RTA" }],
+      setupCodes: [
+        {
+          id: "sc1",
+          state: "online",
+          failure: "",
+          expiresMs: Date.now() + 600_000,
+          machine: "m2",
+          machineName: "Mini",
+          os: "linux",
+          arch: "amd64",
+        },
+      ],
+    });
+    client.emit("fleet");
+  });
+  const card = await screen.findByTestId("pair-online");
+  expect(card.textContent).toContain("Mini Is Ready");
+  expect(card.textContent).toContain("FingerprintK7QF 2MXD 9RTA");
 });

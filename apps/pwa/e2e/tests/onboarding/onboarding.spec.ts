@@ -63,6 +63,11 @@ test("first run: claim with the setup link, email code, no passkey on this devic
   const host = hostname();
   await expect(page.getByTestId("approve-machine")).toContainText(host);
   await expect(page.getByTestId("approve-machine")).not.toContainText("Script");
+  await expect(page.getByTestId("machine-fingerprint")).toHaveText(
+    /^Fingerprint [0-9A-Z]{4} [0-9A-Z]{4} [0-9A-Z]{4}$/,
+  );
+  // No passkey on this device, so step-up passes and the button asks for none.
+  await expect(page.getByTestId("approve-add")).toHaveText("Approve and Add");
   await page.getByTestId("approve-agents").click();
   await expect(page.getByTestId("approve-agents-page")).toBeVisible();
   await expect(page.getByTestId("approve-add")).toBeInViewport();
@@ -70,6 +75,9 @@ test("first run: claim with the setup link, email code, no passkey on this devic
   await expect(page.getByTestId("approve-machine")).toBeVisible();
   await page.getByTestId("approve-add").click();
   await expect(page.getByTestId("pair")).toContainText(host);
+  await expect(page.getByTestId("pair-online")).toContainText(
+    /Fingerprint[0-9A-Z]{4} [0-9A-Z]{4} [0-9A-Z]{4}/,
+  );
   await expect(page.getByTestId("toast")).toContainText(`${host} is ready`);
   await expect(page.getByTestId("command")).toHaveCount(0);
   await page.getByTestId("continue").click();

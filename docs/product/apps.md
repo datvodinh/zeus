@@ -707,7 +707,9 @@ repository secrets). A build for one Mac from a checkout is `apps/apple/mac-inst
   the waiting machine's page, never to what scrolls, and stay on the Agents page; errors take the status line above
   them. First run has Skip as plain words in the nav row, and one row of buttons: Copy Command, then Reject and
   Approve and Add, then Continue under the approved computers alone. Approve and Add, and the Inbox's pairing card,
-  confirm with Face ID or the passkey when the broker asks (`ApproveDraft.stepped`; the web's `stepped`); the
+  confirm with Face ID or the passkey when the broker asks (`ApproveDraft.stepped`; the web's `stepped`); for an owner
+  with a passkey the button reads Approve with Passkey (one with none passes step-up, so it keeps Approve and Add).
+  Once approved, the card's System group keeps the fingerprint under the system until the computer Is Ready. The
   Inbox's card sends at once, with no undo hold, and an approved computer's Details list its fingerprint. The web and desktop client has the same steps in `StepSheet`.
 - **The thread (iPhone, design system v2.1):** a thread is a pushed full page (component 51), zooming out of its
   Overview row, from a chat tag or the Inbox a plain push; opening it puts the chat's keyboard away. Its nav row is

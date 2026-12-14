@@ -100,7 +100,14 @@ Pull request:
       built: this Mac has only the command line tools; swift format and `swiftc -parse` pass. Ticked when T.19 runs.
 - [ ] P3.7 Show the machine fingerprint and Approve with Passkey when security-hardening's sections 2 and 3 are in.
       Tests: covered there. 2026-12-10: the place is left (`PairProgress` takes a `fingerprint`, web and Apple); not
-      built, waiting on security-hardening.
+      built, waiting on security-hardening. 2026-12-14: web built and tested (T.33): the approve step already had the
+      fingerprint and the step-up (security-hardening P1.4, P1.5); now `usePairing` gives `PairProgress` the joined
+      computer's fingerprint from the fleet, so it stays on the card through Approved and Is Ready, and Approve reads
+      Approve with Passkey for an owner with a passkey (`useApprove().passkey` from the auth state's `passkeys`; with
+      none, step-up passes and it keeps Approve and Add), on Add a Machine, the Pair step and a waiting computer's
+      page. Apple written (`PairSteps` given `fingerprint` in `PairScreen.swift` and `AddMachineSheet.swift`,
+      `pair-fingerprint`; `ApproveButtons.swift` from `authState.passkeys`), not built: this Mac has only the command
+      line tools; swift format and `swiftc -parse` pass. Ticked when T.34 runs.
 - [x] P3.8 Docs: `onboarding.md`, `identity.md` (machine identity), `interaction-contract.md` (Machines, v1.62),
       `gaps.md`. Tests: T.19. 2026-12-10: `mise run docs` 164 pages, 0 problems.
 

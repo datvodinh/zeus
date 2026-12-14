@@ -22,7 +22,9 @@ export function usePairing() {
       harnesses: [],
     };
   }
-  return { pair, stage, progress: p, machine, fleet };
+  // The broker names the key once the computer is in the fleet; the progress card shows it from then on.
+  const fingerprint = (p && fleet.machines.find((m) => m.id === p.machine)?.fingerprint) || "";
+  return { pair, stage, progress: p, machine, fleet, fingerprint };
 }
 
 export type Pairing = ReturnType<typeof usePairing>;

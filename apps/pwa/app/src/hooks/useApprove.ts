@@ -1,6 +1,7 @@
 import { stepped } from "@app/client";
 import { useLayoutEffect, useState } from "react";
 import { toast } from "../lib/toast.ts";
+import { useAuth } from "./useAuth.ts";
 import { useClient } from "./useClient.ts";
 
 export interface WaitingMachine {
@@ -22,6 +23,8 @@ function offeredBy(m: WaitingMachine): string[] {
 /** What you choose for a computer that asks to join: its agents, and whether Agents is open. */
 export function useApprove(machine: WaitingMachine | undefined, onApproved?: (name: string) => void) {
   const c = useClient();
+  // An owner with no passkey passes step-up, so only an owner with one is asked for it.
+  const passkey = (useAuth().auth.passkeys ?? 0) > 0;
   const [on, setOn] = useState<string[]>([]);
   const [agents, setAgents] = useState(false);
   // Off: the computer runs coordinators only, so its agents don't apply.
@@ -68,6 +71,7 @@ export function useApprove(machine: WaitingMachine | undefined, onApproved?: (na
     setThreads,
     err,
     decide,
+    passkey,
   };
 }
 

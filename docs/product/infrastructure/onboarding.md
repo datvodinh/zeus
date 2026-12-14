@@ -30,7 +30,9 @@ joining with its name and system, waiting for your approval, approved, online; o
 used, code expired, signature, denied, no approval in time, the command stopped), with New Command. The broker sees
 nothing before `daemon pair` reaches it, so after a minute with no word the card lists what to check: the
 terminal's error, `curl -I` of the broker's address, and the daemon's log. A code that runs out unused is replaced
-with a notice that the command copied before has expired; a used one is never replaced.
+with a notice that the command copied before has expired; a used one is never replaced. The card shows the
+fingerprint the computer printed while it waits, from the approval until it is ready, and for an owner with a
+passkey its button is Approve with Passkey ([security.md](security.md)).
 
 ```mermaid
 sequenceDiagram
