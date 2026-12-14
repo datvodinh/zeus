@@ -91,7 +91,7 @@ func (s *Service) emitted(ctx context.Context, h *home, f *pb.HostFrame) {
 		return
 	}
 	if pr := ev.GetProjectChanged().GetProject(); pr != nil {
-		s.SaveProject(ctx, pr)
+		s.heard(ctx, h.d.ID, pr)
 	}
 	ev = s.layEvent(ev)
 	if s.sharedStreams[f.Stream] {

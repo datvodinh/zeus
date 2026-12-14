@@ -280,7 +280,9 @@ func (s *Service) Owner(ctx context.Context, kind, id string) string {
 	if kind == "project" {
 		// Which computer holds a project is written down; a project that is not there is nobody's.
 		_ = s.pool.QueryRow(ctx, `SELECT machine_id FROM project_homes WHERE project_id = $1`, id).Scan(&machine)
-		s.remember(kind, id, machine)
+		if machine != "" {
+			s.remember(kind, id, machine)
+		}
 		return machine
 	}
 	if _, ok := tunnel.Tables[kind]; !ok {
