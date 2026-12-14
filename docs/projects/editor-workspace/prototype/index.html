@@ -1,0 +1,362 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Editor workspace: prototype</title>
+<style>body{margin:0;background:#0a0a0b;color:#f4f4f5;font-family:Inter,system-ui,sans-serif}section{padding:32px}h2{margin:0 0 6px;font-size:20px}p{margin:0 0 16px;color:#a1a1aa;max-width:900px;line-height:1.5}a{color:#b9dc9c}</style>
+</head>
+<body>
+<section>
+<h2>Before: today's Files tab</h2>
+<p>The editor in the 600 px side panel, above the outputs, with VS Code's defaults. The numbers are the findings.</p>
+<div style="position: relative; width: 1440px; height: 900px; display: flex; background: #111113; color: #f4f4f5; font-family: Inter, system-ui, sans-serif; font-size: 14px; overflow: hidden">
+  <div style="width: 260px; flex-shrink: 0; padding: 16px; box-sizing: border-box; display: flex; flex-direction: column; gap: 6px; border-right: 1px solid #26262a">
+    <div style="height: 36px; border-radius: 10px; background: #1b1b1e; color: #a1a1aa; display: flex; align-items: center; padding: 0 12px">Search</div>
+    <div style="padding: 10px 12px">Inbox</div>
+    <div style="padding: 10px 12px">Schedules</div>
+    <div style="padding: 10px 12px">Machines</div>
+    <div style="padding: 10px 12px; border-radius: 12px; background: #1f1f23"><b>thinkmay</b><div style="color: #a1a1aa; font-size: 12px; margin-top: 4px">None: the bucket zeus-ota was empty…</div></div>
+    <div style="padding: 10px 12px">Archived</div>
+  </div>
+  <div style="flex: 1; min-width: 0; padding: 24px 40px; box-sizing: border-box; display: flex; flex-direction: column; gap: 16px">
+    <div style="align-self: center; padding: 6px 16px; border-radius: 999px; background: #1b1b1e; font-weight: 600">thinkmay</div>
+    <div style="align-self: flex-end; background: #b9dc9c; color: #0a0a0b; padding: 10px 16px; border-radius: 20px">bucket name is zeus-ota</div>
+    <div style="line-height: 1.6; color: #d4d4d8">R2 connection works for bucket zeus-ota: list, read, write and delete all verified with SigV4; test object removed, bucket empty as before.</div>
+    <div style="align-self: flex-end; background: #b9dc9c; color: #0a0a0b; padding: 10px 16px; border-radius: 20px">how many files are there in that bucket</div>
+    <div style="line-height: 1.6; color: #d4d4d8">None: the bucket zeus-ota was empty when the thread tested it a few minutes ago.</div>
+    <div style="flex: 1"></div>
+    <div style="height: 52px; border-radius: 26px; background: #1b1b1e; display: flex; align-items: center; padding: 0 20px; color: #71717a">Message</div>
+  </div>
+  <div style="width: 600px; flex-shrink: 0; border-left: 1px solid #26262a; display: flex; flex-direction: column; background: #151517">
+    <div style="display: flex; gap: 6px; padding: 12px; align-items: center">
+      <span style="padding: 8px 14px; border-radius: 999px">Threads</span>
+      <span style="padding: 8px 14px; border-radius: 999px; background: #2a2a2f">Files</span>
+      <span style="padding: 8px 14px; border-radius: 999px">Schedules</span>
+      <span style="margin-left: 8px; background: #f59e0b; color: #0a0a0b; font-weight: 700; border-radius: 999px; width: 22px; height: 22px; display: inline-flex; align-items: center; justify-content: center; font-size: 12px">1</span>
+    </div>
+    <div style="display: flex; gap: 6px; padding: 0 12px 8px; align-items: center; font-size: 12px">
+      <span style="padding: 5px 10px; border-radius: 999px; color: #a1a1aa">Project Folder</span>
+      <span style="padding: 5px 10px; border-radius: 999px; background: #2a2a2f">VS Code on MacBook-Pro.local</span>
+      <span style="background: #f59e0b; color: #0a0a0b; font-weight: 700; border-radius: 999px; width: 22px; height: 22px; display: inline-flex; align-items: center; justify-content: center">5</span>
+    </div>
+    <div style="height: 520px; display: flex; flex-direction: column; background: #1f1f1f; font-size: 12px; position: relative">
+      <div style="background: #1e2a3a; color: #cfe3ff; padding: 6px 10px; display: flex; gap: 8px; align-items: center">Restricted Mode is intended for safe co… <span style="background: #f59e0b; color: #0a0a0b; font-weight: 700; border-radius: 999px; width: 20px; height: 20px; display: inline-flex; align-items: center; justify-content: center">3</span></div>
+      <div style="flex: 1; display: flex; min-height: 0">
+        <div style="width: 40px; background: #181818; border-right: 1px solid #2b2b2b"></div>
+        <div style="width: 210px; background: #181818; padding: 8px; box-sizing: border-box; display: flex; flex-direction: column; gap: 6px; color: #cccccc">
+          <div style="font-weight: 600">Explorer</div>
+          <div>⌄ p_06h79r0b1mzq4rdw</div>
+          <div style="padding-left: 12px">› th_06h7b1d7n6nr9…</div>
+          <div style="padding-left: 12px">› th_06h79r6ac8m2…</div>
+          <div style="padding-left: 12px">{} th_06h7b1d7n6nr9…</div>
+          <div style="padding-left: 12px">{} th_06h79r6ac8m2…</div>
+          <span style="align-self: flex-start; background: #f59e0b; color: #0a0a0b; font-weight: 700; border-radius: 999px; width: 20px; height: 20px; display: inline-flex; align-items: center; justify-content: center">4</span>
+        </div>
+        <div style="width: 78px; background: #1f1f1f; border-right: 1px solid #2b2b2b; padding: 8px 6px; box-sizing: border-box; color: #cccccc; line-height: 2">S<br>F<br>Y<br>h<br>n<br><span style="background: #f59e0b; color: #0a0a0b; font-weight: 700; border-radius: 999px; width: 20px; height: 20px; display: inline-flex; align-items: center; justify-content: center">2</span></div>
+        <div style="flex: 1; background: #181818; padding: 12px; box-sizing: border-box; color: #cccccc; display: flex; flex-direction: column; gap: 8px">
+          <div style="font-weight: 600">Build with Agent</div>
+          <div style="color: #9d9d9d">Sign in to use GitHub Copilot models, or add a model with your own API key.</div>
+          <div style="align-self: flex-start; background: #0078d4; color: #ffffff; padding: 5px 12px; border-radius: 3px">Sign In</div>
+          <div style="flex: 1"></div>
+          <div style="color: #9d9d9d">Chat with Copilot</div>
+        </div>
+      </div>
+      <div style="height: 22px; background: #0078d4; color: #ffffff; display: flex; align-items: center; padding: 0 8px; font-size: 11px">Restricted Mode · 0 errors</div>
+    </div>
+    <div style="display: flex; gap: 6px; padding: 12px; align-items: center">
+      <span style="padding: 6px 14px; border-radius: 999px; background: #2a2a2f">All</span>
+      <span style="padding: 6px 14px; border-radius: 999px">Files</span>
+      <span style="padding: 6px 14px; border-radius: 999px">PRs</span>
+      <span style="background: #f59e0b; color: #0a0a0b; font-weight: 700; border-radius: 999px; width: 22px; height: 22px; display: inline-flex; align-items: center; justify-content: center; font-size: 12px">1</span>
+    </div>
+    <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; padding: 0 12px">
+      <div style="background: #1f1f23; border-radius: 12px; padding: 12px"><div style="height: 50px; border-radius: 8px; background: #2a2a2f; color: #71717a; display: flex; align-items: center; justify-content: center; font-weight: 700">PR</div><div style="margin-top: 8px; font-weight: 600; font-size: 13px">PR #462: zeus/integration → main</div></div>
+      <div style="background: #1f1f23; border-radius: 12px; padding: 12px; position: relative"><div style="height: 50px; border-radius: 8px; background: #2a2a2f; color: #71717a; display: flex; align-items: center; justify-content: center; font-weight: 700">PR</div><div style="margin-top: 8px; font-weight: 600; font-size: 13px">#462 zeus: project memory and thread summaries <span style="background: #f59e0b; color: #0a0a0b; font-weight: 700; border-radius: 999px; width: 20px; height: 20px; display: inline-flex; align-items: center; justify-content: center; font-size: 11px">6</span></div></div>
+    </div>
+  </div>
+  <div style="position: absolute; left: 280px; bottom: 96px; width: 520px; background: #1b1b1e; border: 1px solid #f59e0b; border-radius: 12px; padding: 14px 16px; font-size: 12.5px; line-height: 1.55; color: #e4e4e7">
+    <b style="color: #f59e0b">What breaks</b><br>
+    1 · Two screens under one tab: editor on top, outputs gallery below; "Files" three times.<br>
+    2 · VS Code in 600 px: the code column is ~80 px, text shows as single letters.<br>
+    3 · VS Code's own banners: Restricted Mode, twice.<br>
+    4 · Explorer shows raw ids, and each thread twice (folder + .json).<br>
+    5 · A place ("Project Folder") and a tool ("VS Code on …") as one switch.<br>
+    6 · The same PR twice, with empty "PR" thumbnails.
+  </div>
+</div>
+</section>
+<section>
+<h2>Opened from the project's Files tab</h2>
+<p>Every active agent tree on this computer, named by thread, with its branch and state; trees on other computers greyed out (D4); the Trees panel open.</p>
+<div style="width: 1440px; height: 900px; display: flex; background: #111113; color: #f4f4f5; font-family: Inter, system-ui, sans-serif; font-size: 14px; overflow: hidden">
+  <div style="width: 60px; flex-shrink: 0; border-right: 1px solid #26262a; display: flex; flex-direction: column; align-items: center; gap: 14px; padding-top: 16px">
+    <div style="width: 36px; height: 36px; border-radius: 10px; background: #1b1b1e"></div>
+    <div style="width: 36px; height: 36px; border-radius: 10px; background: #1b1b1e"></div>
+    <div style="width: 36px; height: 36px; border-radius: 10px; background: #2a2a2f; border: 1px solid #b9dc9c"></div>
+    <div style="width: 36px; height: 36px; border-radius: 10px; background: #1b1b1e"></div>
+  </div>
+  <div style="flex: 1; min-width: 0; display: flex; flex-direction: column">
+    <div style="height: 52px; flex-shrink: 0; display: flex; align-items: center; gap: 12px; padding: 0 16px; border-bottom: 1px solid #26262a">
+      <span style="color: #a1a1aa">thinkmay</span><span style="color: #52525b">/</span><b>Editor</b>
+      <span style="margin-left: 8px; padding: 5px 12px; border-radius: 999px; background: #1b1b1e; font-size: 13px">MacBook-Pro.local ▾</span>
+      <span style="padding: 5px 12px; border-radius: 999px; background: #1b1b1e; font-size: 13px">All agent trees + Shared files ▾</span>
+      <span style="flex: 1"></span>
+      <button type="button" style="background: transparent; color: #d4d4d8; border: 1px solid #3f3f46; border-radius: 999px; padding: 7px 14px; font: inherit">Open in new tab ↗</button>
+      <button type="button" style="background: #b9dc9c; color: #0a0a0b; border: 0; border-radius: 999px; padding: 8px 14px; font: inherit; font-weight: 600">Trees ◧</button>
+      <button type="button" style="background: #1b1b1e; color: #f4f4f5; border: 0; border-radius: 999px; padding: 8px 14px; font: inherit">Thread ◧</button>
+    </div>
+    <div style="flex: 1; display: flex; min-height: 0; background: #1f1f1f; font-size: 12.5px; color: #cccccc">
+      <div style="width: 44px; background: #181818; border-right: 1px solid #2b2b2b"></div>
+      <div style="width: 300px; background: #181818; padding: 10px; box-sizing: border-box; display: flex; flex-direction: column; gap: 5px">
+        <div style="font-size: 11px; letter-spacing: 0.06em; color: #9d9d9d">EXPLORER · THINKMAY</div>
+        <div style="display: flex; gap: 6px"><span style="color: #b9dc9c">⎇</span><span style="flex: 1">Test Cloudflare R2 bucket…</span><span style="color: #e2c08d">2</span></div>
+        <div style="padding-left: 18px; color: #9d9d9d; font-size: 11.5px">thread/th_06h7b1d7 · ↑1 on main</div>
+        <div style="padding-left: 18px; display: flex"><span style="flex: 1">deploy/r2_check.py</span><span style="color: #e2c08d">M</span></div>
+        <div style="padding-left: 18px; display: flex"><span style="flex: 1">docs/r2.md</span><span style="color: #73c991">U</span></div>
+        <div style="display: flex; gap: 6px; margin-top: 4px"><span style="color: #b9dc9c">⎇</span><span style="flex: 1">Project memory summaries</span><span style="color: #9d9d9d">clean</span></div>
+        <div style="padding-left: 18px; color: #9d9d9d; font-size: 11.5px">thread/th_06h79r6a · PR #462 open</div>
+        <div style="display: flex; gap: 6px; margin-top: 4px"><span style="color: #b9dc9c">⎇</span><span style="flex: 1">Integration branch</span><span style="color: #e2c08d">5</span></div>
+        <div style="padding-left: 18px; color: #9d9d9d; font-size: 11.5px">zeus/integration · agent running</div>
+        <div style="height: 1px; background: #2b2b2b; margin: 6px 0"></div>
+        <div style="display: flex; gap: 6px"><span style="color: #9be3cc">▤</span><span style="flex: 1">Shared files</span><span style="color: #9d9d9d">bucket</span></div>
+        <div style="padding-left: 18px">memory/ <span style="color: #9d9d9d">read-only</span></div>
+        <div style="padding-left: 18px">README.md <span style="color: #9d9d9d">read-only</span></div>
+        <div style="padding-left: 18px">specs/</div>
+        <div style="flex: 1"></div>
+        <div style="font-size: 11px; letter-spacing: 0.06em; color: #9d9d9d">SOURCE CONTROL · 3 REPOSITORIES</div>
+        <div style="display: flex"><span style="flex: 1">Test Cloudflare R2…</span><span>2 changes</span></div>
+        <div style="display: flex"><span style="flex: 1">Project memory…</span><span>↑0</span></div>
+        <div style="display: flex"><span style="flex: 1">Integration branch</span><span>5 changes</span></div>
+      </div>
+      <div style="flex: 1; min-width: 0; display: flex; flex-direction: column">
+        <div style="height: 34px; background: #181818; display: flex; align-items: flex-end; padding-left: 8px; font-size: 12.5px"><span style="background: #1f1f1f; padding: 8px 14px">r2_check.py (Working Tree) — Test Cloudflare R2…</span></div>
+        <div style="flex: 1; padding: 12px 0; font-family: ui-monospace, Menlo, monospace; line-height: 1.8; overflow: hidden">
+          <div style="padding: 0 20px; color: #6a9955"># R2 check: zeus-ota</div>
+          <div style="padding: 0 20px">import boto3</div>
+          <div style="padding: 0 20px; background: #4b1818; color: #f1b0b0">- s3 = boto3.client("s3")</div>
+          <div style="padding: 0 20px; background: #1d3b23; color: #b6e3bd">+ s3 = boto3.client("s3", endpoint_url=R2_URL)</div>
+          <div style="padding: 0 20px; background: #1d3b23; color: #b6e3bd">+ for op in ("list", "put", "get", "delete"):</div>
+          <div style="padding: 0 20px; background: #1d3b23; color: #b6e3bd">+     run(op, bucket="zeus-ota")</div>
+        </div>
+      </div>
+    </div>
+    <div style="height: 22px; background: #2a2a2f; color: #a1a1aa; display: flex; align-items: center; padding: 0 10px; font-size: 11px">⎇ thread/th_06h7b1d7 · 2 changes · agent idle</div>
+  </div>
+  <div style="width: 320px; flex-shrink: 0; border-left: 1px solid #26262a; background: #151517; display: flex; flex-direction: column">
+    <div style="padding: 14px 16px; border-bottom: 1px solid #26262a; display: flex; flex-direction: column; gap: 2px; margin-bottom: 8px"><b>Agent trees</b><span style="font-size: 12px; color: #a1a1aa">Pick one to focus it; the rest stay in the workspace</span></div>
+    <div style="padding: 4px 14px; display: flex; flex-direction: column; gap: 8px">
+      <div style="font-size: 12px; color: #a1a1aa; letter-spacing: 0.04em">ON MACBOOK-PRO.LOCAL</div>
+      <div style="background: #1f1f23; border-radius: 12px; padding: 12px; display: flex; flex-direction: column; gap: 4px; border: 1px solid #b9dc9c"><b>Test Cloudflare R2 bucket connection</b><span style="font-size: 12px; color: #a1a1aa">thread/th_06h7b1d7 · 2 changed · idle</span></div>
+      <div style="background: #1f1f23; border-radius: 12px; padding: 12px; display: flex; flex-direction: column; gap: 4px"><b>Project memory summaries</b><span style="font-size: 12px; color: #a1a1aa">clean · PR #462 open</span></div>
+      <div style="background: #1f1f23; border-radius: 12px; padding: 12px; display: flex; flex-direction: column; gap: 4px"><b>Integration branch</b><span style="font-size: 12px; color: #a1a1aa">5 changed · <span style="color: #b9dc9c">agent running</span></span></div>
+      <div style="font-size: 12px; color: #a1a1aa; letter-spacing: 0.04em; margin-top: 6px">ON OTHER COMPUTERS</div>
+      <div style="border: 1px dashed #3f3f46; border-radius: 12px; padding: 12px; display: flex; flex-direction: column; gap: 4px; color: #a1a1aa"><span>Windows CPU fix</span><span style="font-size: 12px">On DESKTOP-7BA4PEE · offline</span></div>
+      <div style="font-size: 12px; color: #a1a1aa; letter-spacing: 0.04em; margin-top: 6px">SHARED</div>
+      <div style="background: #1f1f23; border-radius: 12px; padding: 12px; display: flex; flex-direction: column; gap: 4px"><b>Shared files</b><span style="font-size: 12px; color: #a1a1aa">The project's bucket · memory and README read-only</span></div>
+    </div>
+  </div>
+</div>
+</section>
+<section>
+<h2>Opened from a thread</h2>
+<p>That thread's tree, Source Control first with commit and push to its own branch (D3, D8), read-only while the agent runs (D2), the Thread panel open.</p>
+<div style="width: 1440px; height: 900px; display: flex; background: #111113; color: #f4f4f5; font-family: Inter, system-ui, sans-serif; font-size: 14px; overflow: hidden">
+  <div style="width: 60px; flex-shrink: 0; border-right: 1px solid #26262a; display: flex; flex-direction: column; align-items: center; gap: 14px; padding-top: 16px">
+    <div style="width: 36px; height: 36px; border-radius: 10px; background: #1b1b1e"></div>
+    <div style="width: 36px; height: 36px; border-radius: 10px; background: #1b1b1e"></div>
+    <div style="width: 36px; height: 36px; border-radius: 10px; background: #2a2a2f; border: 1px solid #b9dc9c"></div>
+    <div style="width: 36px; height: 36px; border-radius: 10px; background: #1b1b1e"></div>
+  </div>
+  <div style="flex: 1; min-width: 0; display: flex; flex-direction: column">
+    <div style="height: 52px; flex-shrink: 0; display: flex; align-items: center; gap: 10px; padding: 0 16px; border-bottom: 1px solid #26262a">
+      <span style="color: #a1a1aa">thinkmay</span><span style="color: #52525b">/</span><span style="color: #a1a1aa">Test Cloudflare R2…</span><span style="color: #52525b">/</span><b>Code</b>
+      <span style="margin-left: 8px; padding: 5px 12px; border-radius: 999px; background: #1b1b1e; font-size: 13px">⎇ thread/th_06h7b1d7 · on MacBook-Pro.local</span>
+      <span style="flex: 1"></span>
+      <button type="button" style="background: transparent; color: #d4d4d8; border: 1px solid #3f3f46; border-radius: 999px; padding: 7px 14px; font: inherit">Open in new tab ↗</button>
+      <button type="button" style="background: #1b1b1e; color: #f4f4f5; border: 0; border-radius: 999px; padding: 8px 14px; font: inherit">Trees ◧</button>
+      <button type="button" style="background: #b9dc9c; color: #0a0a0b; border: 0; border-radius: 999px; padding: 8px 14px; font: inherit; font-weight: 600">Thread ◧</button>
+    </div>
+    <div style="height: 36px; flex-shrink: 0; display: flex; align-items: center; gap: 10px; padding: 0 16px; background: #1a2414; color: #d6ecc4; font-size: 13px">
+      <span style="width: 8px; height: 8px; border-radius: 999px; background: #b9dc9c"></span>The agent is idle: what you change here is in its tree when its next turn starts.
+    </div>
+    <div style="flex: 1; display: flex; min-height: 0; background: #1f1f1f; font-size: 12.5px; color: #cccccc">
+      <div style="width: 44px; background: #181818; border-right: 1px solid #2b2b2b"></div>
+      <div style="width: 270px; background: #181818; padding: 10px; box-sizing: border-box; display: flex; flex-direction: column; gap: 5px">
+        <div style="font-size: 11px; letter-spacing: 0.06em; color: #9d9d9d">SOURCE CONTROL</div>
+        <div style="color: #9d9d9d; font-size: 11.5px">thread/th_06h7b1d7 · 1 commit ahead of main</div>
+        <div style="background: #2a2a2f; border-radius: 4px; padding: 6px 8px; color: #9d9d9d">Message · Commit &amp; Push to thread/th_06h7b1d7</div>
+        <div style="margin-top: 4px; color: #9d9d9d; font-size: 11px">CHANGES · 2</div>
+        <div style="display: flex; background: #37373d; border-radius: 3px; padding: 2px 4px"><span style="flex: 1">deploy/r2_check.py</span><span style="color: #e2c08d">M</span></div>
+        <div style="display: flex; padding: 2px 4px"><span style="flex: 1">docs/r2.md</span><span style="color: #73c991">U</span></div>
+        <div style="margin-top: 4px; color: #9d9d9d; font-size: 11px">COMMITS BY THE AGENT</div>
+        <div style="padding: 2px 4px">a1c9e04 r2: check list, put, get, delete</div>
+        <div style="height: 1px; background: #2b2b2b; margin: 8px 0"></div>
+        <div style="font-size: 11px; letter-spacing: 0.06em; color: #9d9d9d">EXPLORER</div>
+        <div style="display: flex; gap: 6px"><span style="color: #b9dc9c">⎇</span><span>This thread's tree</span></div>
+        <div style="padding-left: 18px">deploy/ · docs/ · broker/ · …</div>
+        <div style="display: flex; gap: 6px"><span style="color: #9be3cc">▤</span><span>Shared files</span></div>
+        <div style="padding-left: 18px">memory/ · README.md · specs/</div>
+      </div>
+      <div style="flex: 1; min-width: 0; display: flex; flex-direction: column">
+        <div style="height: 34px; background: #181818; display: flex; align-items: flex-end; padding-left: 8px; font-size: 12.5px"><span style="background: #1f1f1f; padding: 8px 14px">r2_check.py (main ↔ thread)</span></div>
+        <div style="flex: 1; padding: 12px 0; font-family: ui-monospace, Menlo, monospace; line-height: 1.8; overflow: hidden">
+          <div style="padding: 0 20px; color: #6a9955"># R2 check: zeus-ota</div>
+          <div style="padding: 0 20px">import boto3</div>
+          <div style="padding: 0 20px; background: #4b1818; color: #f1b0b0">- s3 = boto3.client("s3")</div>
+          <div style="padding: 0 20px; background: #1d3b23; color: #b6e3bd">+ s3 = boto3.client("s3", endpoint_url=R2_URL)</div>
+          <div style="padding: 0 20px; background: #1d3b23; color: #b6e3bd">+ for op in ("list", "put", "get", "delete"):</div>
+          <div style="padding: 0 20px; background: #1d3b23; color: #b6e3bd">+     run(op, bucket="zeus-ota")</div>
+        </div>
+        <div style="height: 130px; border-top: 1px solid #2b2b2b; background: #181818; padding: 10px 16px; font-family: ui-monospace, Menlo, monospace; font-size: 12px; color: #9d9d9d; line-height: 1.7">TERMINAL · in this tree<br><span style="color: #cccccc">$ git log --oneline main..</span><br>a1c9e04 r2: check list, put, get, delete</div>
+      </div>
+    </div>
+  </div>
+  <div style="width: 360px; flex-shrink: 0; border-left: 1px solid #26262a; background: #151517; display: flex; flex-direction: column">
+    <div style="padding: 14px 16px; border-bottom: 1px solid #26262a; display: flex; flex-direction: column; gap: 2px"><b>Test Cloudflare R2 bucket connection</b><span style="font-size: 12px; color: #a1a1aa">Thread · idle</span></div>
+    <div style="flex: 1; padding: 16px; display: flex; flex-direction: column; gap: 12px; font-size: 13.5px; line-height: 1.55">
+      <div style="align-self: flex-end; background: #b9dc9c; color: #0a0a0b; padding: 8px 14px; border-radius: 18px">bucket name is zeus-ota</div>
+      <div style="color: #d4d4d8">Verified list, read, write and delete on zeus-ota, and committed the check.</div>
+      <div style="align-self: flex-start; background: #1f1f23; border-radius: 10px; padding: 8px 12px; font-size: 12.5px; color: #d4d4d8">a1c9e04 · 2 files · open diff</div>
+    </div>
+    <div style="margin: 12px; height: 48px; border-radius: 24px; background: #1b1b1e; display: flex; align-items: center; padding: 0 18px; color: #71717a">Ask about this change…</div>
+  </div>
+</div>
+</section>
+<section>
+<h2>The editor's clean-up</h2>
+<p>The workspace file and the settings the daemon writes (D5, D6).</p>
+<div style="width: 1440px; height: 900px; box-sizing: border-box; padding: 40px; display: flex; flex-direction: column; gap: 24px; background: #111113; color: #f4f4f5; font-family: Inter, system-ui, sans-serif; font-size: 14px; overflow: hidden">
+  <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 40px; height: 500px">
+    <div style="display: flex; flex-direction: column; gap: 10px; min-height: 0">
+      <b style="color: #a1a1aa">Before: VS Code's defaults</b>
+      <div style="flex: 1; display: flex; flex-direction: column; background: #1f1f1f; border-radius: 12px; overflow: hidden; font-size: 12.5px; color: #cccccc">
+        <div style="background: #1e2a3a; color: #cfe3ff; padding: 7px 12px">Restricted Mode is intended for safe code browsing. Trust this folder to enable all features. Manage · Learn More</div>
+        <div style="flex: 1; display: flex; min-height: 0">
+          <div style="width: 40px; background: #181818"></div>
+          <div style="width: 220px; background: #181818; padding: 10px; box-sizing: border-box; display: flex; flex-direction: column; gap: 6px">
+            <div style="font-weight: 600">Explorer</div>
+            <div>⌄ p_06h79r0b1mzq4rdw</div>
+            <div style="padding-left: 12px">› th_06h7b1d7n6nr9…</div>
+            <div style="padding-left: 12px">› th_06h79r6ac8m2…</div>
+            <div style="padding-left: 12px">{} th_06h7b1d7n6nr9….json</div>
+            <div style="padding-left: 12px">{} th_06h79r6ac8m2….json</div>
+            <div style="flex: 1"></div>
+            <div>› Outline</div><div>› Timeline</div>
+          </div>
+          <div style="flex: 1; background: #1f1f1f"></div>
+          <div style="width: 190px; background: #181818; padding: 12px; box-sizing: border-box; display: flex; flex-direction: column; gap: 8px">
+            <b>Build with Agent</b>
+            <span style="color: #9d9d9d">Sign in to use GitHub Copilot…</span>
+            <span style="align-self: flex-start; background: #0078d4; color: #ffffff; padding: 4px 12px; border-radius: 3px">Sign In</span>
+          </div>
+        </div>
+        <div style="height: 22px; background: #0078d4; color: #ffffff; display: flex; align-items: center; padding: 0 10px; font-size: 11px">Restricted Mode · Copilot · Layout: U.S.</div>
+      </div>
+    </div>
+    <div style="display: flex; flex-direction: column; gap: 10px; min-height: 0">
+      <b style="color: #b9dc9c">After: set up by the daemon</b>
+      <div style="flex: 1; display: flex; flex-direction: column; background: #1f1f1f; border-radius: 12px; overflow: hidden; font-size: 12.5px; color: #cccccc">
+        <div style="flex: 1; display: flex; min-height: 0">
+          <div style="width: 40px; background: #181818"></div>
+          <div style="width: 240px; background: #181818; padding: 10px; box-sizing: border-box; display: flex; flex-direction: column; gap: 6px">
+            <div style="font-size: 11px; letter-spacing: 0.06em; color: #9d9d9d">THINKMAY</div>
+            <div>⌄ Test Cloudflare R2 bucket connection</div>
+            <div style="padding-left: 14px; background: #37373d; border-radius: 3px">r2_check.py</div>
+            <div style="padding-left: 14px">report.md</div>
+            <div>› Project memory summaries</div>
+          </div>
+          <div style="flex: 1; padding: 14px 18px; font-family: ui-monospace, Menlo, monospace; line-height: 1.75; white-space: pre; overflow: hidden"><span style="color: #6a9955"># R2 check: zeus-ota</span>
+<span style="color: #569cd6">import</span> boto3
+s3 = boto3.client(<span style="color: #ce9178">"s3"</span>)</div>
+        </div>
+        <div style="height: 22px; background: #2a2a2f; color: #a1a1aa; display: flex; align-items: center; padding: 0 10px; font-size: 11px">main · Ln 3, Col 1</div>
+      </div>
+    </div>
+  </div>
+  <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px">
+    <div style="background: #1b1b1e; border-radius: 12px; padding: 16px; display: flex; flex-direction: column; gap: 8px">
+      <b>Names, not ids</b>
+      <span style="color: #a1a1aa; line-height: 1.5; font-size: 13px">The daemon opens a workspace file with one folder per agent's git tree, named by its thread's title. The synced copies stay out.</span>
+      <pre style="margin: 0; font-size: 11.5px; color: #d4d4d8; background: #111113; padding: 10px; border-radius: 8px; white-space: pre-wrap">"folders": [{ "path": "../th_06h7b1d7…",
+  "name": "Test Cloudflare R2…" }]</pre>
+    </div>
+    <div style="background: #1b1b1e; border-radius: 12px; padding: 16px; display: flex; flex-direction: column; gap: 8px">
+      <b>No Copilot, quiet layout</b>
+      <span style="color: #a1a1aa; line-height: 1.5; font-size: 13px">The agents live in the app, so the editor's own AI and its side panel stay off; no welcome page.</span>
+      <pre style="margin: 0; font-size: 11.5px; color: #d4d4d8; background: #111113; padding: 10px; border-radius: 8px; white-space: pre-wrap">"chat.disableAIFeatures": true,
+"workbench.startupEditor": "none"</pre>
+    </div>
+    <div style="background: #1b1b1e; border-radius: 12px; padding: 16px; display: flex; flex-direction: column; gap: 8px">
+      <b>Restricted Mode: your call</b>
+      <span style="color: #a1a1aa; line-height: 1.5; font-size: 13px">Keep the protection (a cloned repo can't run tasks or extensions by itself) and hide only the banner. Turning trust off is the alternative.</span>
+      <pre style="margin: 0; font-size: 11.5px; color: #d4d4d8; background: #111113; padding: 10px; border-radius: 8px; white-space: pre-wrap">"security.workspace.trust.banner": "never"</pre>
+    </div>
+  </div>
+</div>
+</section>
+<section>
+<h2>The Files list and the Outputs tab</h2>
+<p>Files is a list again, with Open in editor; Outputs shows each pull request once (D12). Web only (D13). The launcher card here opens the editor page, not a new tab.</p>
+<div style="width: 1440px; height: 900px; display: flex; background: #111113; color: #f4f4f5; font-family: Inter, system-ui, sans-serif; font-size: 14px; overflow: hidden">
+  <div style="width: 220px; flex-shrink: 0; padding: 16px; box-sizing: border-box; display: flex; flex-direction: column; gap: 6px; border-right: 1px solid #26262a">
+    <div style="height: 36px; border-radius: 10px; background: #1b1b1e; color: #a1a1aa; display: flex; align-items: center; padding: 0 12px">Search</div>
+    <div style="padding: 10px 12px">Inbox</div>
+    <div style="padding: 10px 12px">Schedules</div>
+    <div style="padding: 10px 12px">Machines</div>
+    <div style="padding: 10px 12px; border-radius: 12px; background: #1f1f23"><b>thinkmay</b></div>
+  </div>
+  <div style="flex: 1; min-width: 0; padding: 24px 32px; box-sizing: border-box; display: flex; flex-direction: column; gap: 14px">
+    <div style="align-self: center; padding: 6px 16px; border-radius: 999px; background: #1b1b1e; font-weight: 600">thinkmay</div>
+    <div style="align-self: flex-end; background: #b9dc9c; color: #0a0a0b; padding: 10px 16px; border-radius: 20px">how many files are there in that bucket</div>
+    <div style="line-height: 1.6; color: #d4d4d8">None: the bucket zeus-ota was empty when the thread tested it a few minutes ago.</div>
+    <div style="flex: 1"></div>
+    <div style="height: 52px; border-radius: 26px; background: #1b1b1e; display: flex; align-items: center; padding: 0 20px; color: #71717a">Message</div>
+  </div>
+  <div style="width: 380px; flex-shrink: 0; border-left: 1px solid #26262a; background: #151517; display: flex; flex-direction: column">
+    <div style="display: flex; gap: 4px; padding: 12px; font-size: 13px">
+      <span style="padding: 8px 12px; border-radius: 999px">Threads</span>
+      <span style="padding: 8px 12px; border-radius: 999px; background: #2a2a2f">Files</span>
+      <span style="padding: 8px 12px; border-radius: 999px">Outputs</span>
+      <span style="padding: 8px 12px; border-radius: 999px">Schedules</span>
+    </div>
+    <div style="padding: 4px 16px; display: flex; flex-direction: column; gap: 12px">
+      <div style="display: flex; align-items: center; gap: 8px"><b style="flex: 1">thinkmay</b><button type="button" aria-label="Search files" style="background: #1b1b1e; color: #f4f4f5; border: 0; border-radius: 999px; width: 34px; height: 34px; font: inherit">⌕</button></div>
+      <div style="background: #1f1f23; border-radius: 14px; padding: 14px; display: flex; flex-direction: column; gap: 10px">
+        <div style="display: flex; align-items: center; gap: 10px"><div style="width: 34px; height: 34px; border-radius: 8px; background: #0078d4; color: #ffffff; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 12px">VS</div><div style="display: flex; flex-direction: column"><b>Open in VS Code</b><span style="font-size: 12px; color: #a1a1aa">Opens a new tab, full width</span></div></div>
+        <a href="#" style="display: flex; justify-content: space-between; background: #2a2a2f; color: #f4f4f5; text-decoration: none; border-radius: 10px; padding: 10px 12px"><span>MacBook-Pro.local</span><span style="color: #b9dc9c">Open ↗</span></a>
+        <a href="#" style="display: flex; justify-content: space-between; background: #2a2a2f; color: #a1a1aa; text-decoration: none; border-radius: 10px; padding: 10px 12px"><span>DESKTOP-7BA4PEE</span><span>Offline</span></a>
+      </div>
+      <div style="font-size: 12px; color: #a1a1aa; letter-spacing: 0.04em">PROJECT FOLDER</div>
+      <div style="display: flex; flex-direction: column; gap: 2px">
+        <div style="padding: 10px; border-radius: 10px; background: #1b1b1e">Test Cloudflare R2 bucket connection</div>
+        <div style="padding: 10px; border-radius: 10px">Project memory summaries</div>
+        <div style="padding: 10px; border-radius: 10px">Integration branch</div>
+        <div style="padding: 10px; border-radius: 10px; color: #a1a1aa">Recently Deleted</div>
+      </div>
+    </div>
+  </div>
+  <div style="width: 340px; flex-shrink: 0; border-left: 1px dashed #3f3f46; background: #151517; display: flex; flex-direction: column">
+    <div style="padding: 14px 16px 6px; font-size: 12px; color: #a1a1aa">The Outputs tab, same rail</div>
+    <div style="display: flex; gap: 4px; padding: 0 12px 12px; font-size: 13px">
+      <span style="padding: 6px 12px; border-radius: 999px; background: #2a2a2f">All</span>
+      <span style="padding: 6px 12px; border-radius: 999px">Files</span>
+      <span style="padding: 6px 12px; border-radius: 999px">PRs</span>
+    </div>
+    <div style="padding: 0 12px; display: flex; flex-direction: column; gap: 10px">
+      <div style="background: #1f1f23; border-radius: 14px; padding: 14px; display: flex; flex-direction: column; gap: 8px">
+        <div style="display: flex; gap: 8px; align-items: center"><span style="background: #9be3cc; color: #0a0a0b; border-radius: 999px; padding: 2px 10px; font-size: 12px; font-weight: 600">Open</span><span style="color: #a1a1aa; font-size: 12px">PR #462</span></div>
+        <b style="line-height: 1.4">Project memory and thread summaries</b>
+        <span style="font-family: ui-monospace, Menlo, monospace; font-size: 12px; color: #a1a1aa">zeus/integration → main · +412 −38</span>
+        <span style="font-size: 12px; color: #a1a1aa">From 2 threads</span>
+      </div>
+      <div style="background: #1f1f23; border-radius: 14px; padding: 14px; display: flex; flex-direction: column; gap: 8px">
+        <div style="display: flex; gap: 8px; align-items: center"><span style="background: #3f3f46; color: #f4f4f5; border-radius: 999px; padding: 2px 10px; font-size: 12px; font-weight: 600">File</span><span style="color: #a1a1aa; font-size: 12px">report.md</span></div>
+        <b style="line-height: 1.4">R2 check: zeus-ota</b>
+        <span style="font-size: 12px; color: #a1a1aa">From Test Cloudflare R2 bucket connection</span>
+      </div>
+    </div>
+  </div>
+</div>
+</section>
+</body>
+</html>
