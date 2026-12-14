@@ -64,9 +64,16 @@ with its date and a note on what was done, or why its shape changed.
 
 ## P5: the env file
 
-- [ ] P5.1 Daemon: the run's file, read-only to the run's user (`0400`, a Windows ACL), named in the brief; deleted on
-      expiry, resolve and revoke; a connector approved during the run added.
-- [ ] P5.2 Daemon: every value in the file redacted from command output and the transcript before the model reads it.
+- [x] P5.1 2026-12-14 Daemon: the run's file, read-only to the run's user (`0400`, a Windows ACL), named in the brief; deleted on
+      expiry, resolve and revoke; a connector approved during the run added. Built: `<tmp>/av-<run>.env` written
+      whole (`runenv.WriteFile`), `CONNECTORS_FILE`, the brief's line, deleted when the lease runs out and when the
+      run ends; revoking a connection cancels the runs that leased it (`CancelRevoked`), which deletes their file.
+      Adding a connector approved during the run comes with P6.1. Windows: `0400` marks it read-only only; the ACL
+      is left (gaps.md).
+- [x] P5.2 2026-12-14 Daemon: every value in the file redacted from command output and the transcript before the model reads it.
+      Command output: Claude Code's Bash commands, rewritten by the PreToolUse hook (`updatedInput`) to pipe through
+      `daemon redact`; the transcript: every event the daemon keeps (`redactEvent`). Property test
+      `runenv.TestNoValueSurvivesTheStream`.
 
 ## P6: approval once per thread
 

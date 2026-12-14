@@ -84,6 +84,14 @@ func Output(allow bool, reason string) []byte {
 	return b
 }
 
+// Rewritten allows the tool call with its input changed, as Claude Code's PreToolUse hook may.
+func Rewritten(reason string, input map[string]any) []byte {
+	b, _ := json.Marshal(map[string]any{"hookSpecificOutput": map[string]any{
+		"hookEventName": "PreToolUse", "permissionDecision": "allow", "permissionDecisionReason": reason, "updatedInput": input,
+	}})
+	return b
+}
+
 // Pushes spots commands that publish work outside the machine.
 func Pushes(cmd string) bool {
 	for _, p := range []string{"git push", "gh pr merge", "gh release create", "npm publish", "cargo publish"} {

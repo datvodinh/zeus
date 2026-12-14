@@ -5,14 +5,14 @@ The vault, connections and leases: how agents use outside systems without holdin
 ## Secrets: the vault and leases
 
 The connector shape of [the git-as-source-of-truth design](../../projects/git-source-of-truth/design.md) is built as the
-**connection** (below). An agent never holds a connection's value: its run gets a stand-in for each, and the run's
-egress proxy puts the value in only on the way to the connection's hosts (Stand-ins, below). Its values are in
-OpenBao's key-value store, so a broker needs OpenBao.
+**connection** (below). An agent's own process never holds a connection's value: a plain connection's values are in
+a file of the run that its commands source, and redacted from what they print (The run's file, below); a connection
+with hosts reaches the run as stand-ins that its egress proxy swaps for the values on the way to those hosts
+(Stand-ins, below). Its values are in OpenBao's key-value store, so a broker needs OpenBao.
 
 Designed, not built ([the connectors project](../../projects/connectors/README.md#an-env-file-approved-once-per-thread-2026-12-10),
-2026-12-10): stand-ins and the swapping proxy go. A person approves each connection once per thread (a schedule
-names its own), the daemon writes the approved values to a read-only file of the run that the agent sources for its
-commands and deletes it when the grant ends, and every value is redacted from command output and the transcript.
+2026-12-10): stand-ins and the swapping proxy go, so every value goes through the run's file, and a person approves
+each connection once per thread (a schedule names its own).
 
 The vault holds what you gave the broker to hand out: connections and the GitHub token. It
 holds no model credential of any kind: no subscription sign-in, no model API key, no Claude token (Model sign-ins,
@@ -121,8 +121,7 @@ Code: `broker/pkg/vault`, `broker/pkg/lease`, `broker/pkg/credentials`
   client that reads none of them (a Go program on macOS) fails its TLS check and sends nothing. A WebSocket's opening
   request is swapped and its frames are not; the proxy speaks HTTP/1.1 to the run for these hosts, so gRPC to one
   does not work ([gaps.md](../../engineering/gaps.md)). What this does not stop: an agent that can make the host echo a
-  value in a form the proxy does not match (encoded, split) can read it, and a plain connection's values are in the
-  run's environment as before.
+  value in a form the proxy does not match (encoded, split) can read it.
 
   ```mermaid
   sequenceDiagram
@@ -135,6 +134,20 @@ Code: `broker/pkg/vault`, `broker/pkg/lease`, `broker/pkg/credentials`
     S-->>P: answer
     P-->>A: answer, any value in it put back as the stand-in
   ```
+- **The run's file.** A plain connection's values reach an agent's run in a file, not its environment: the daemon
+  writes them as `KEY='value'` lines to `<tmp>/av-<run>.env` (mode `0400`: the run's user may read it, nobody may
+  write it), sets `CONNECTORS_FILE` to its path, and the brief names the file and its variables and says to source
+  it in the command that needs them (`set -a; . "$CONNECTORS_FILE"; set +a`) and never to print it. The daemon
+  deletes it when the lease runs out and when the run ends (revoking a connection cancels the runs that leased it);
+  a command that sources it then gets nothing, and one
+  already running keeps what it read. A script schedule keeps its values in its environment: the script is the
+  command (`worker/daemon/runner/envfile.go`, `worker/daemon/runenv`).
+- **Redaction.** While a run has a file, the daemon's PreToolUse hook rewrites each Bash command Claude Code runs so
+  its output, stderr too, passes through `daemon redact --file <file>` before the model reads it, keeping the
+  command's exit status: each value of 4 characters or more shows as `[redacted NAME]`. The daemon redacts every
+  event it keeps for the transcript the same way, on every harness. Best effort: a value encoded or split passes. A
+  wrapped command runs in a subshell, so a `cd` in it does not carry to the next command, and its stderr comes
+  merged into its output. Other harnesses get no command rewrite, only the transcript's redaction.
 - **SSH keys.** A value that is an SSH private key (OpenSSH or PEM, without a passphrase), from a plain connection or
   one with hosts, reaches the run through an SSH agent of its own, never as a variable or a stand-in: the daemon
   serves it on `<tmp>/ak-<run>.sock` (mode `0600`, gone when the run ends), sets `SSH_AUTH_SOCK`, and the brief names

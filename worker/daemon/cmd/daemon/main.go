@@ -27,6 +27,7 @@ import (
 	"example.com/app/worker/daemon/egress"
 	"example.com/app/worker/daemon/hook"
 	"example.com/app/worker/daemon/mcp"
+	"example.com/app/worker/daemon/runenv"
 	"example.com/app/worker/daemon/setup"
 )
 
@@ -96,6 +97,7 @@ func main() {
 	sock := fs.String("sock", "", "session socket (hook, mcp)")
 	computer := fs.Bool("computer", false, "offer computer tools (mcp)")
 	commands := fs.String("commands", "", "a capability node's commands file (JSON)")
+	envFile := fs.String("file", "", "a run's file of connector values (redact)")
 	releaseKey := fs.String("release-key", common.ReleaseKey, "the release public key to pin at install (base64 ed25519)")
 	health := fs.Duration("update-health", time.Minute, "how long a new version has to connect before it is rolled back")
 	signInLook := fs.Duration("signin-look", time.Minute, "how often to look at which agents are signed in on this computer")
@@ -167,6 +169,15 @@ func main() {
 			return
 		}
 		_, _ = os.Stdout.Write(res.Hook)
+	case "redact":
+		_ = fs.Parse(args)
+		vals, err := runenv.ReadFile(*envFile)
+		if err != nil {
+			_, _ = io.Copy(io.Discard, os.Stdin)
+			fmt.Println("[output withheld: the run's file of values could not be read]")
+			return
+		}
+		check(runenv.NewRedactor(vals).Stream(os.Stdout, os.Stdin))
 	case "git-credential":
 		_ = fs.Parse(args)
 		if fs.Arg(0) != "get" {

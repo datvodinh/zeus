@@ -117,7 +117,7 @@ func TestOneKind(t *testing.T) {
 		return fmt.Sprintf(`{"tool":"Bash","input":{"command":%q,"description":"look"}}`, c)
 	}
 	scenario := `{"rules":[{"match":["start: ship"],"steps":[` +
-		cmd(`[ "$DEPLOY_TOKEN" = "`+token+`" ] && echo token-$((1+1))-matches`) + "," + cmd(`ssh-add -L`) + `,{"text":"Shipped."}]}]}`
+		cmd(`set -a; . "$CONNECTORS_FILE"; set +a; [ "$DEPLOY_TOKEN" = "`+token+`" ] && echo token-$((1+1))-matches`) + "," + cmd(`ssh-add -L`) + `,{"text":"Shipped."}]}]}`
 	b.Pair(app, stack.MachineOpts{Name: "worker", Role: "code", Scenario: scenario})
 	th := kit.StartThread(t, app, pr.Id, "start: ship")
 	kit.WaitIdle(t, app, pr.Id, th.Id)

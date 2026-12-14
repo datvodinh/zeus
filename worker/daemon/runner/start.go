@@ -40,6 +40,13 @@ func (r *run) start(ctx context.Context) error {
 		r.known = append(r.known, []byte(v))
 	}
 	keys := takeKeys(env, res.GetLease())
+	fileBrief := ""
+	// A script is the command itself, so it keeps its values in its environment.
+	if r.a.Run.Harness != "script" && len(env) > 0 {
+		if fileBrief, err = r.putFile(env, res.GetLease().GetExpiresMs()); err != nil {
+			return err
+		}
+	}
 	conns := r.standIns(res.GetLease(), env)
 	r.login = "subscription"
 	// Every connection the run makes goes through its egress proxy; hosts off the allowlist wait in the Inbox.
@@ -121,6 +128,9 @@ func (r *run) start(ctx context.Context) error {
 	}
 	if keyBrief != "" {
 		sys += "\n\n" + keyBrief
+	}
+	if fileBrief != "" {
+		sys += "\n\n" + fileBrief
 	}
 	if r.files != nil {
 		sys += "\n\nProject files: " + r.files.dir + " (also $PROJECT_FILES). One folder the whole project shares: README.md maps it, " +

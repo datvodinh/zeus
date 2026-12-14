@@ -48,7 +48,7 @@ func TestSSHKeyThroughAnAgent(t *testing.T) {
 		return fmt.Sprintf(`{"tool":"Bash","input":{"command":%q,"description":"look"}}`, c)
 	}
 	scenario := `{"rules":[{"match":["start: deploy"],"steps":[` + strings.Join([]string{
-		cmd(`printenv DEPLOY_KEY || echo "no DEPLOY_KEY"; echo "host=$DEPLOY_HOST"`),
+		cmd(`set -a; . "$CONNECTORS_FILE"; set +a; printenv DEPLOY_KEY || echo "no DEPLOY_KEY"; [ "$DEPLOY_HOST" = shop.example ] && echo host-matches`),
 		cmd(`ssh-add -L`),
 		cmd(`env | grep -c "PRIVATE KEY" || true`),
 	}, ",") + `,{"text":"Looked."}]}]}`
@@ -61,7 +61,7 @@ func TestSSHKeyThroughAnAgent(t *testing.T) {
 		shown.WriteString(ev.String())
 	}
 	s := shown.String()
-	for _, want := range []string{"no DEPLOY_KEY", "host=shop.example", public, "DEPLOY_KEY"} {
+	for _, want := range []string{"no DEPLOY_KEY", "host-matches", public, "DEPLOY_KEY"} {
 		if !strings.Contains(s, want) {
 			t.Fatalf("the thread does not show %q: %.3000s", want, s)
 		}

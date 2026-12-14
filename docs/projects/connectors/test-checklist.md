@@ -28,8 +28,17 @@ One test run per item. Authoritative for test state.
       `vault.TestMove*`, `db.TestTheSealedColumnsGoOnlyOnceEveryValueIsMoved`, the broker's and the credentials'.
       The full e2e:go run then failed 4 tests: 2 on files now in OpenBao (fixed), 2 on a raw daemon connecting
       before the project's computer saw the old one go (fixed in those tests and in `logins`, `threads`).
-- [ ] T8 P5, e2e:go: `TestTheRunSourcesItsFile`. Result:
-- [ ] T9 P5, e2e:go: `TestAPrintedValueIsRedacted`. Result:
+- [x] T8 P5, e2e:go: `TestTheRunSourcesItsFile`. Result: 2026-12-14, passes: `printenv` has no value, the file is
+      mode 400 and named by `CONNECTORS_FILE`, a command that sources it gets the token, the file is gone once the
+      thread resolves. Unit: `runner.TestLeasedValuesGoToTheRunsFileAndOutOfItsEnvironment`,
+      `TestAFileThatRunsOutIsDeleted`, `runenv.TestARunsFileReadsBackAndOnlyItsUserMayReadIt`.
+- [x] T9 P5, e2e:go: `TestAPrintedValueIsRedacted`. Result: 2026-12-14, passes: a value echoed to stdout or
+      stderr and the file printed whole show `[redacted DEPLOY_TOKEN]`; the token is nowhere in the thread or the
+      broker's log. Property: `runenv.TestNoValueSurvivesTheStream`; unit:
+      `runner.TestACommandOfARunWithAFileIsWrappedToRedactItsOutput`,
+      `runenv.TestAWrappedCommandKeepsItsStatusAndLosesItsValues`. The full e2e:go run after P5: every package passes but
+      `projects`, whose `TestProjectsAreAChatList` failed once on a chat race this does not touch and passed twice
+      on its own.
 - [ ] T10 P6, e2e:go and e2e:web: `TestAConnectorIsApprovedOncePerThread`. Result:
 - [ ] T11 P6, e2e:go: `TestAScheduleNamesItsConnectors`. Result:
 - [ ] T12 P7, e2e:go: `TestNoStandIns`. Result:

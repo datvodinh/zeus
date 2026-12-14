@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"maps"
 	"os/exec"
 	"slices"
 	"strings"
@@ -14,6 +15,7 @@ import (
 	pb "example.com/app/shared/gen/protocolv1"
 	"example.com/app/worker/daemon/harness"
 	"example.com/app/worker/daemon/hook"
+	"example.com/app/worker/daemon/runenv"
 	"example.com/app/worker/daemon/sidecar"
 )
 
@@ -30,6 +32,12 @@ func (r *run) handleSock(ctx context.Context, req toolsock.Request) toolsock.Res
 		}
 		ap := hook.Approval(r.a.Run.Harness, in)
 		allow, reason := r.ask(ctx, ap)
+		if cmd := ap.Detail; allow && in.Tool == "Bash" && r.envFile != "" && cmd != "" {
+			// Its output passes through the redactor before the model reads it.
+			input := maps.Clone(in.ToolInput)
+			input["command"] = runenv.Wrap(cmd, r.d.cfg.Self, r.envFile)
+			return toolsock.Response{Hook: hook.Rewritten(reason, input)}
+		}
 		return toolsock.Response{Hook: hook.Output(allow, reason)}
 	case "git_credential":
 		var g pb.GitCredentialGet

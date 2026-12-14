@@ -3,7 +3,7 @@
 > Status, 2026-12-10: In execution, redesigned. P1 is built: a connection names its hosts or is plain, a run holds
 > stand-ins and its egress proxy swaps the values in for those hosts only. On 2026-12-10 the owner replaced stand-ins
 > with an env file the daemon writes for the run and a person's approval once per thread (D13 to D20); P1 is removed
-> when P5 ships. P2 to P4 are built (2026-12-14); P5 to P7 follow.
+> when P5 ships. P2 to P5 are built (2026-12-14); P6 and P7 follow.
 > Scope: `proto/`, the broker, the daemon, the web app, the Apple apps (show only); contract section 1; migrations in
 > the broker's Postgres, and a one-way move of secret values into OpenBao (P4).
 > Plan: [plan.md](plan.md). State: [coding](coding-checklist.md), [tests](test-checklist.md),
@@ -211,6 +211,15 @@ stand-ins left to place, swap or put back. The build follows the answer.
   the sealed columns, so no release reads both. A test-only link flag (`main.keysInFiles`) builds a broker that
   starts without OpenBao, to make the data folder a release before left. Removing a workspace leaves its values in
   OpenBao and prints them, since the broker's token may not list them. Spike S3 ran: 0.94 ms a read.
+
+- P5 (2026-12-14): until P7 the file holds a plain connection's values only; one with hosts still reaches the run
+  as stand-ins. A script schedule keeps its values in its environment, since the script is the command. The path
+  is also `$CONNECTORS_FILE`, so a scenario or a script need not read the brief. Command output is redacted by
+  rewriting Claude Code's Bash commands in the PreToolUse hook to pipe through `daemon redact`; the redactor reads
+  the run's file, so it needs no socket. A wrapped command runs in a subshell (a `cd` in it does not carry over)
+  with stderr merged; values under 4 characters are not redacted. Other harnesses get the transcript's redaction
+  only. Revoking a connection already cancels the runs that leased it, which deletes their file; adding a connector
+  approved during the run comes with P6.
 
 ## Out of scope
 
