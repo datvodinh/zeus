@@ -31,7 +31,7 @@ skipped ones.
 | `ts` | ts | Lint, type-check and the Vitest tests of the web app and its packages; the landing page; the repo's own checks and their tests; the web app's build |
 | `python` | python | ruff and pytest for the sidecar |
 | `e2e-go` | e2e, unless only the web side changed | `mise run e2e:go`. On GitHub's runner it first deletes the image's Android, .NET, Haskell and CodeQL: a cold mise cache (any change to `mise.toml`) installs every tool from scratch, and with the suite's Go builds that filled the disk. It caches the daemon's pinned Postgres (`~/.cache/app-daemon`, keyed on `worker/daemon/records/binaries.go`), so the fleet test that runs it fetches it from Maven Central once a pin, not every run |
-| `e2e-web` | e2e | `mise run e2e:web` |
+| `e2e-web` | e2e | `mise run e2e:web`. A failed run keeps `e2e-web-results`: each failed test's page and `stack-logs.txt` (the broker's log, each computer's, and the harness calls there) |
 | `e2e-full` | The weekly run only, in place of the two above | `mise run e2e:openapi`: both suites under the OpenAPI check, then every operation of the spec must have been driven ([openapi.md](openapi.md)); it frees disk as `e2e-go` does |
 | `formal` | The weekly run and a dispatch, whatever the lanes | `mise run formal`, the one job that installs Java (pinned on the task, not in `[tools]`): TLC over every checked model; each `.cfg` must pass and each `.before.cfg` must fail with a violation ([formal/README.md](formal/README.md#running-them)) |
 
