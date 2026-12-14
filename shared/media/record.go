@@ -1,5 +1,6 @@
 // Package media is the record the remote desktop's media travels in between the helper, the daemon and the media
-// process: a 4-byte length, a kind, then a frame (the Sunshine fork's 17-byte header and its payload) or a control.
+// process: a 4-byte length, a kind, then a frame (the Sunshine fork's 17-byte header and its payload), a control, or
+// a person's input.
 package media
 
 import (
@@ -62,6 +63,7 @@ type Record struct {
 	Kind    Kind
 	Frame   Frame
 	Control Control
+	Input   Input
 }
 
 // Equal compares two records by what is on the wire.
@@ -69,12 +71,17 @@ func Equal(a, b Record) bool {
 	if a.Kind != b.Kind {
 		return false
 	}
-	if a.Kind == KindControl {
+	switch a.Kind {
+	case KindControl:
 		return a.Control == b.Control
+	case KindInput:
+		return a.Input == b.Input
+	case KindVideo, KindAudio:
+		fa, fb := a.Frame, b.Frame
+		return fa.Index == fb.Index && fa.Duration == fb.Duration && fa.Flags == fb.Flags &&
+			bytes.Equal(fa.Payload, fb.Payload)
 	}
-	fa, fb := a.Frame, b.Frame
-	return fa.Index == fb.Index && fa.Duration == fb.Duration && fa.Flags == fb.Flags &&
-		bytes.Equal(fa.Payload, fb.Payload)
+	return false
 }
 
 // Write writes one record in a single call, so records from one writer never interleave on w.
@@ -93,6 +100,11 @@ func Write(w io.Writer, r Record) error {
 	case KindControl:
 		b = append(make([]byte, 4, 4+1+controlLen), byte(KindControl), byte(r.Control.Op))
 		b = binary.LittleEndian.AppendUint32(b, r.Control.Value)
+	case KindInput:
+		var err error
+		if b, err = appendInput(append(make([]byte, 4, 4+1+8), byte(KindInput)), r.Input); err != nil {
+			return err
+		}
 	default:
 		return fmt.Errorf("media: no record of kind %d", r.Kind)
 	}
@@ -155,6 +167,9 @@ func parse(b []byte) (Record, error) {
 			return Record{}, fmt.Errorf("%w: control op %d", ErrFormat, c.Op)
 		}
 		return Record{Kind: KindControl, Control: c}, nil
+	case KindInput:
+		in, err := parseInput(b[1:])
+		return Record{Kind: KindInput, Input: in}, err
 	default:
 		return Record{}, fmt.Errorf("%w: kind %d", ErrFormat, k)
 	}

@@ -11,8 +11,8 @@ import (
 	"example.com/app/worker/daemon/capture"
 )
 
-// runReport captures for d, asks for a keyframe every 3 seconds, and prints the frame rate, bitrate, gaps and how
-// long each keyframe took to come.
+// runReport captures for d, asks for a keyframe and moves the pointer every 3 seconds in turn, and prints the frame
+// rate, bitrate, gaps, how long each keyframe took to come, and how long after each move the next frame came.
 func runReport(ctx context.Context, o capture.Options, d time.Duration) error {
 	ctx, cancel := context.WithTimeout(ctx, d)
 	defer cancel()
@@ -28,7 +28,10 @@ func runReport(ctx context.Context, o capture.Options, d time.Duration) error {
 	}()
 	start := time.Now()
 	var first, last, asked time.Time
-	var gaps, waits []time.Duration
+	var gaps, waits, moves []time.Duration
+	var moved time.Time
+	turn := 0
+	send := func(r media.Record) { go func() { _ = media.Write(inW, r) }() }
 	frames, keyframes, audio, bytes := 0, 0, 0, 0
 	ask := time.NewTicker(3 * time.Second)
 	defer ask.Stop()
@@ -36,11 +39,15 @@ func runReport(ctx context.Context, o capture.Options, d time.Duration) error {
 	for {
 		select {
 		case <-ask.C:
-			if asked.IsZero() {
+			turn++
+			switch {
+			case turn%2 == 0 && moved.IsZero():
+				moved = time.Now()
+				x := uint16(16384 + turn*3000%32768)
+				send(media.Record{Kind: media.KindInput, Input: media.Input{Op: media.InputMove, X: x, Y: x}})
+			case turn%2 == 1 && asked.IsZero():
 				asked = time.Now()
-				go func() {
-					_ = media.Write(inW, media.Record{Kind: media.KindControl, Control: media.Control{Op: media.OpKeyframe}})
-				}()
+				send(media.Record{Kind: media.KindControl, Control: media.Control{Op: media.OpKeyframe}})
 			}
 		default:
 		}
@@ -60,6 +67,10 @@ func runReport(ctx context.Context, o capture.Options, d time.Duration) error {
 		}
 		last = now
 		frames++
+		if !moved.IsZero() {
+			moves = append(moves, now.Sub(moved))
+			moved = time.Time{}
+		}
 		bytes += len(r.Frame.Payload)
 		if r.Frame.Keyframe() {
 			keyframes++
@@ -79,5 +90,6 @@ func runReport(ctx context.Context, o capture.Options, d time.Duration) error {
 		frames, float64(frames-1)/span, float64(bytes*8)/span/1e6, keyframes, audio)
 	fmt.Printf("frame gap p50 %v p99 %v max %v\n", gaps[len(gaps)/2], gaps[len(gaps)*99/100], gaps[len(gaps)-1])
 	fmt.Printf("keyframe ask to keyframe %v\n", waits)
+	fmt.Printf("pointer move to next frame %v\n", moves)
 	return nil
 }

@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"example.com/app/shared/media"
+	"example.com/app/worker/daemon/capture/input"
 )
 
 // ErrUnsupported is returned on a platform the remote desktop does not cover.
@@ -32,6 +33,7 @@ type Options struct {
 }
 
 const (
+	inputQueue = 256
 	wakeBound  = 50 * time.Millisecond
 	steadyRun  = time.Minute
 	defaultMin = time.Second
@@ -58,7 +60,9 @@ func Run(ctx context.Context, o Options, out io.Writer, in io.Reader) error {
 	ctx, cancel := context.WithCancel(ctx)
 	defer cancel()
 	controls := make(chan media.Control, ringSlots)
-	go readControls(in, controls, cancel)
+	inputs := make(chan media.Input, inputQueue)
+	go readControls(in, controls, inputs, cancel)
+	go applyInput(o, inputs)
 	seg := NewSegment(h.memory())
 	backoff := o.MinBackoff
 	for ctx.Err() == nil {
@@ -100,17 +104,38 @@ type writeError struct{ err error }
 
 func (e writeError) Error() string { return e.err.Error() }
 
-func readControls(in io.Reader, out chan<- media.Control, done func()) {
+func readControls(in io.Reader, out chan<- media.Control, inputs chan<- media.Input, done func()) {
 	defer done()
+	defer close(inputs)
 	rd := media.NewReader(in)
 	for {
 		r, err := rd.Next()
 		if err != nil {
 			return
 		}
-		if r.Kind == media.KindControl {
+		switch r.Kind {
+		case media.KindControl:
 			out <- r.Control
+		case media.KindInput:
+			inputs <- r.Input
+		case media.KindVideo, media.KindAudio:
 		}
+	}
+}
+
+// applyInput puts input onto the display until the daemon closes the stream, then lets go of whatever is held. If
+// input cannot be opened it is dropped; a missing Accessibility grant is only logged, since macOS drops the events.
+func applyInput(o Options, inputs <-chan media.Input) {
+	j, err := input.New(o.Display, o.Log)
+	if err != nil {
+		o.Log.Warn("capture: no input on this display", "err", err)
+		for range inputs {
+		}
+		return
+	}
+	defer j.ReleaseAll()
+	for in := range inputs {
+		j.Apply(in)
 	}
 }
 

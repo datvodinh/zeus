@@ -79,7 +79,9 @@ Pull requests: the contract with every platform's stub (P2.1), then one per task
 - [ ] P2.4 Helper `worker/daemon/cmd/helper` (2026-12-14: the core is built in `worker/daemon/capture` for macOS
       and Windows, no cgo on either: segment, wakes, the fork supervised and started again with a back-off, rings to
       frame records, control records to the fork, `-report` to check a fork by hand; run on the Windows 11 cloud PC against the production fork, elevated and at
-      Medium, H.264 and HEVC at 60 fps, a killed fork back in about 3 s; input and the still not yet),
+      Medium, H.264 and HEVC at 60 fps, a killed fork back in about 3 s. Input in `capture/input`: the input record
+      in `shared/media` (move, buttons, keys as HID usages, wheel, text, release all), CGEvent and `SendInput`
+      through `purego` and `x/sys/windows`, what is held let go when the stream ends; the still not yet),
       Linux (left with Linux): segment and wakes, supervises the fork, frame records out,
       control and input in, XTEST, the 30-second still. Tests: T.14, T.15, T.37.
 - [ ] P2.5 Daemon's media link: start and stop the helper with the switch, QUIC to the media process on a watch, the

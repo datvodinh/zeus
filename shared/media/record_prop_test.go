@@ -29,7 +29,9 @@ func (c *chunked) Read(p []byte) (int, error) {
 }
 
 func drawRecord(t *rapid.T) Record {
-	switch rapid.IntRange(0, 2).Draw(t, "kind") {
+	switch rapid.IntRange(0, 3).Draw(t, "kind") {
+	case 3:
+		return Record{Kind: KindInput, Input: drawInput(t)}
 	case 0, 1:
 		k := KindVideo
 		if rapid.Bool().Draw(t, "audio") {
@@ -84,4 +86,23 @@ func TestFrameRecordsSurviveAnySplit(t *testing.T) {
 			t.Fatalf("after the last record: %v", err)
 		}
 	})
+}
+
+func drawInput(t *rapid.T) Input {
+	switch op := rapid.SampledFrom([]InputOp{
+		InputMove, InputButtonDown, InputButtonUp, InputKeyDown, InputKeyUp, InputWheel, InputText, InputReleaseAll,
+	}).Draw(t, "op"); op {
+	case InputMove:
+		return Input{Op: op, X: rapid.Uint16().Draw(t, "x"), Y: rapid.Uint16().Draw(t, "y")}
+	case InputButtonDown, InputButtonUp:
+		return Input{Op: op, Button: rapid.ByteRange(ButtonLeft, ButtonForward).Draw(t, "button")}
+	case InputKeyDown, InputKeyUp:
+		return Input{Op: op, Key: rapid.Uint16().Draw(t, "key")}
+	case InputWheel:
+		return Input{Op: op, DX: rapid.Int16().Draw(t, "dx"), DY: rapid.Int16().Draw(t, "dy")}
+	case InputText:
+		return Input{Op: op, Text: rapid.StringN(1, 40, MaxText).Draw(t, "text")}
+	default:
+		return Input{Op: op}
+	}
 }
