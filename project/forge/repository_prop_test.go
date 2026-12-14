@@ -5,9 +5,10 @@ import (
 	"errors"
 	"testing"
 
+	"pgregory.net/rapid"
+
 	"example.com/app/shared/common/wire"
 	"example.com/app/shared/seam"
-	"pgregory.net/rapid"
 )
 
 // Bug: New Project refused every repository on zeus.thinkmay.net with "the GitHub App cannot push": the check read
