@@ -39,8 +39,19 @@ with its date and a note on what was done, or why its shape changed.
 
 ## P3: one kind
 
-- [ ] P3.1 Migration moving `env_var`, `secret`, `ssh_key`, `login` into connections (plain).
-- [ ] P3.2 Broker and apps: one kind; agent scope, lease length and "ask each time" removed.
+- [x] P3.1 2026-12-14 Migration moving `env_var`, `secret`, `ssh_key`, `login` into connections (plain). In the
+      control set (`shared/db/control/00002_one_kind.sql`; `shared/sqlc.yaml` now reads `control/` too): one value
+      under the variable the name spelled, a taken name suffixed with the kind (`stripe_SECRET`), leases follow, and
+      `sealed_as` holds what each value was sealed under; the vault (`move.go`, `moved`) reseals it once for that
+      connection and variable only. `agents` and `lease_s` dropped in the same migration. `db.UpBrokerTo` brings a
+      broker's database to a control version, for the test of a release before.
+- [x] P3.2 2026-12-14 Broker and apps: one kind; agent scope, lease length and "ask each time" removed ("ask each
+      time" was already gone, contract v1.67). `credential.set` refuses the old kinds ("Add it as a connection"); a
+      lease is recorded for an hour. Wire v1.77: `CredentialSet`/`CredentialInfo` 8 and 9 reserved. Web: Add a
+      Connection is two steps (the connection, then its computers), no Agents or Lease rows. Apple: the same in
+      `AddCredentialSheet.swift`, `CredentialScreens.swift`, `CredentialWords.swift`, `ConnectionSheets.swift`
+      (checked with `swift format lint` and `swiftc -parse`; the build and `e2e/apple` `ConnectionTests` and
+      `testAddAConnection` wait for an `apple.yml` dispatch).
 
 ## P4: values in OpenBao
 

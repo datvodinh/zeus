@@ -4,17 +4,18 @@ import { expect, openDetails, startThread, test } from "../support/stack.ts";
 async function addKey(app: import("@playwright/test").Page) {
   await app.getByTestId("add-credential").click();
   const sheet = app.getByTestId("add-credential-sheet");
-  // A model's key is never kept here: it stays on its worker.
-  await expect(app.getByTestId("type-api_key")).toHaveCount(0);
-  await app.getByTestId("type-env_var").click();
-  await app.getByTestId("sheet-primary").click();
+  // The sheet offers no type: everything stored is a connection.
+  await expect(app.getByTestId("type-env_var")).toHaveCount(0);
   await app.getByTestId("cred-name").fill("stripe/deploy-key");
-  await app.getByTestId("cred-value").fill("sk-or-test-1234");
+  await app.getByTestId("conn-description").fill("Deploys the billing web app.");
+  await app.getByTestId("conn-key").fill("STRIPE_DEPLOY_KEY");
+  await app.getByTestId("conn-secret").fill("sk-or-test-1234");
+  await app.getByTestId("conn-plain").check();
   await app.getByTestId("sheet-primary").click();
   return sheet;
 }
 
-test("add a secret, a run leases it, the detail shows the lease, Revoke All Leases", async ({
+test("add a connection, a run leases it, the detail shows the lease, Revoke All Leases", async ({
   app,
   broker,
 }) => {
@@ -25,13 +26,14 @@ test("add a secret, a run leases it, the detail shows the lease, Revoke All Leas
   await app.goto(`${broker.url}/machines/credentials`);
   await addKey(app);
   await app.getByTestId("sheet-primary").click();
-  await expect(app.getByTestId("toast")).toContainText("Credential saved");
+  await expect(app.getByTestId("toast")).toContainText("Connection saved");
   const d = app.getByTestId("credential-detail");
   await expect(d).toContainText("stripe/deploy-key");
-  await expect(d).toContainText("Environment variable · ••••1234");
+  await expect(app.getByTestId("conn-key-row")).toHaveText(["STRIPE_DEPLOY_KEY••••1234"]);
   await expect(d).not.toContainText("sk-or-test");
-  await expect(d).toContainText("Lease length");
-  await expect(d).not.toContainText("Ask each time");
+  await expect(app.getByTestId("scope-machines")).toContainText("All");
+  await expect(app.getByTestId("conn-where")).toContainText("Agents see the values");
+  for (const gone of ["Lease length", "Ask each time"]) await expect(d).not.toContainText(gone);
   await expect(app.getByTestId("leases")).toContainText("Not in use");
 
   // A thread that needs the key gets it in its environment on the machine.
@@ -92,8 +94,6 @@ test("a connection: what it is for and several values, each a variable; edit kee
   await app.goto(`${broker.url}/machines/credentials`);
   await app.getByTestId("add-credential").click();
   const sheet = app.getByTestId("add-credential-sheet");
-  // A connection is what the sheet offers first.
-  await app.getByTestId("sheet-primary").click();
   await app.getByTestId("cred-name").fill("stripe");
   await expect(app.getByTestId("sheet-primary")).toBeDisabled();
   await app.getByTestId("conn-description").fill("Stripe, the payment provider: refunds in test mode.");

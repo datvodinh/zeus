@@ -12,7 +12,6 @@ function Toasts() {
 }
 
 function show(client = new FakeClient()) {
-  client.on("agentList", () => ({ case: "agents", value: { agents: [{ harness: "codex" }] } }));
   client.fleet = fleetView({
     machines: [machineVm({ name: "Studio" }), machineVm({ id: "m2", name: "Mini" })],
   });
@@ -32,8 +31,8 @@ const next = () => userEvent.click(primary());
 
 test("a connection: its description, values and hosts go as fields of their own, never as one value", async () => {
   const { client, onSaved } = show();
-  expect(screen.getByTestId("type-connection").getAttribute("aria-checked")).toBe("true");
-  await next();
+  expect(screen.queryByTestId("type-connection")).toBeNull();
+  expect(screen.queryByTestId("cred-value")).toBeNull();
   expect(primary().disabled).toBe(true);
   await userEvent.type(screen.getByTestId("cred-name"), " stripe ");
   await userEvent.type(screen.getByTestId("conn-description"), " Payments, test mode ");
@@ -54,8 +53,6 @@ test("a connection: its description, values and hosts go as fields of their own,
       value: "",
       expiresMs: 0n,
       machines: [],
-      agents: [],
-      leaseS: 3600,
       description: "Payments, test mode",
       values: [{ key: "STRIPE_KEY", value: "sk_test" }],
       hosts: ["api.stripe.com", "files.stripe.com"],
@@ -65,122 +62,58 @@ test("a connection: its description, values and hosts go as fields of their own,
   expect(screen.getByTestId("toast").textContent).toBe("Connection saved");
 });
 
-test("a connection whose values agents may see sends no hosts", async () => {
-  const { client } = show();
-  await next();
-  await userEvent.type(screen.getByTestId("cred-name"), "db");
+async function fill(name = "db") {
+  await userEvent.type(screen.getByTestId("cred-name"), name);
   await userEvent.type(screen.getByTestId("conn-description"), "The database");
   await userEvent.type(screen.getByTestId("conn-key"), "DB_PASSWORD");
   await userEvent.type(screen.getByTestId("conn-secret"), "pw");
-  await userEvent.type(screen.getByTestId("conn-hosts"), "db.internal");
   await userEvent.click(screen.getByTestId("conn-plain"));
+}
+
+test("a connection whose values agents may see sends no hosts", async () => {
+  const { client } = show();
+  await userEvent.type(screen.getByTestId("conn-hosts"), "db.internal");
+  await fill();
   await next();
   await next();
   await waitFor(() => expect(client.sentOf("credentialSet")).toHaveLength(1));
-  expect(client.sentOf("credentialSet")[0]).toMatchObject({ plain: true, hosts: [] });
+  expect(client.sentOf("credentialSet")[0]).toMatchObject({ kind: "connection", plain: true, hosts: [] });
 });
 
-test("an environment variable: the value is hidden until shown, and sent as it is", async () => {
-  const { client, onSaved } = show();
-  await userEvent.click(screen.getByTestId("type-env_var"));
-  await next();
-  expect(screen.getByTestId("cred-name").getAttribute("placeholder")).toBe("GITHUB_TOKEN");
-  await userEvent.type(screen.getByTestId("cred-name"), "NPM_TOKEN");
-  expect(primary().disabled).toBe(true);
-  const value = screen.getByTestId<HTMLInputElement>("cred-value");
-  await userEvent.type(value, "abc 123");
-  expect(value.type).toBe("password");
-  await userEvent.click(screen.getByRole("button", { name: "Show" }));
-  expect(value.type).toBe("text");
-  await userEvent.click(screen.getByRole("button", { name: "Hide" }));
-  expect(value.type).toBe("password");
-  await next();
-  expect(primary().textContent).toBe("Save Credential");
-  await next();
-  await waitFor(() => expect(onSaved).toHaveBeenCalledWith("env_var:NPM_TOKEN"));
-  expect(client.sentOf("credentialSet")[0]).toMatchObject({
-    kind: "env_var",
-    name: "NPM_TOKEN",
-    value: "abc 123",
-    description: "",
-    values: [],
-    hosts: [],
-    plain: false,
-  });
-  expect(screen.getByTestId("toast").textContent).toBe("Credential saved");
-});
-
-test("a login sends the username and password as two lines", async () => {
+test("the last step limits the computers that may use it, and asks nothing else", async () => {
   const { client } = show();
-  await userEvent.click(screen.getByTestId("type-login"));
-  await next();
-  await userEvent.type(screen.getByTestId("cred-name"), "portal");
-  await userEvent.type(screen.getByLabelText("Username"), "sam");
-  await userEvent.type(screen.getByTestId("cred-value"), "hunter2");
-  await next();
-  await next();
-  await waitFor(() => expect(client.sentOf("credentialSet")[0]?.value).toBe("sam\nhunter2"));
-});
-
-test("an SSH key is pasted into a text area", async () => {
-  const { client } = show();
-  await userEvent.click(screen.getByTestId("type-ssh_key"));
-  await next();
-  await userEvent.type(screen.getByTestId("cred-name"), "deploy");
-  const key = screen.getByTestId("cred-value");
-  expect(key.tagName).toBe("TEXTAREA");
-  await userEvent.type(key, "-----BEGIN-----{Enter}abc");
-  await next();
-  await next();
-  await waitFor(() => expect(client.sentOf("credentialSet")[0]?.value).toBe("-----BEGIN-----\nabc"));
-});
-
-test("the last step limits who can lease it", async () => {
-  const { client } = show();
-  await userEvent.click(screen.getByTestId("type-env_var"));
-  await next();
-  await userEvent.type(screen.getByTestId("cred-name"), "X");
-  await userEvent.type(screen.getByTestId("cred-value"), "v");
+  await fill();
   await next();
   await userEvent.click(screen.getByRole("switch", { name: "Mini" }));
-  await userEvent.selectOptions(screen.getByLabelText("Lease length"), "900");
-  expect(screen.queryByRole("switch", { name: "Ask each time" })).toBeNull();
+  expect(screen.getAllByRole("switch").map((s) => s.getAttribute("aria-label"))).toEqual(["Studio", "Mini"]);
+  expect(screen.queryByLabelText("Lease length")).toBeNull();
+  expect(screen.queryByText("Agents")).toBeNull();
   await next();
   await waitFor(() => expect(client.sentOf("credentialSet")).toHaveLength(1));
-  expect(client.sentOf("credentialSet")[0]).toMatchObject({
-    machines: ["Studio"],
-    agents: [],
-    leaseS: 900,
-  });
-  expect(client.sentOf("credentialSet")[0]).not.toHaveProperty("askEachTime");
+  const sent = client.sentOf("credentialSet")[0];
+  expect(sent).toMatchObject({ machines: ["Studio"] });
+  expect(sent).not.toHaveProperty("agents");
+  expect(sent).not.toHaveProperty("leaseS");
 });
 
 test("Back keeps what was typed; Cancel on the first step closes without saving", async () => {
   const { client, onClose } = show();
-  await userEvent.click(screen.getByTestId("type-env_var"));
+  await fill("X");
   await next();
-  await userEvent.type(screen.getByTestId("cred-name"), "X");
   await userEvent.click(screen.getByRole("button", { name: "Back" }));
-  expect(screen.getByTestId("type-env_var").getAttribute("aria-checked")).toBe("true");
-  await next();
   expect(screen.getByTestId<HTMLInputElement>("cred-name").value).toBe("X");
-  await userEvent.click(screen.getByRole("button", { name: "Back" }));
+  expect(screen.getByTestId<HTMLInputElement>("conn-key").value).toBe("DB_PASSWORD");
   await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
   expect(onClose).toHaveBeenCalledTimes(1);
   expect(client.sentOf("credentialSet")).toEqual([]);
 });
 
 test("a refused save is said in the sheet, which stays open for another try", async () => {
-  const { onSaved } = show(
-    new FakeClient().fail("credentialSet", "already_exists", "NPM_TOKEN exists in Dev"),
-  );
-  await userEvent.click(screen.getByTestId("type-env_var"));
-  await next();
-  await userEvent.type(screen.getByTestId("cred-name"), "NPM_TOKEN");
-  await userEvent.type(screen.getByTestId("cred-value"), "v");
+  const { onSaved } = show(new FakeClient().fail("credentialSet", "already_exists", "db exists in Dev"));
+  await fill();
   await next();
   await next();
-  expect(await screen.findByText("NPM_TOKEN exists in Dev")).toBeTruthy();
+  expect(await screen.findByText("db exists in Dev")).toBeTruthy();
   expect(onSaved).not.toHaveBeenCalled();
   expect(primary().disabled).toBe(false);
 });

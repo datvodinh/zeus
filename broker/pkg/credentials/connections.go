@@ -132,7 +132,7 @@ func (s *Service) Connections(ctx context.Context) []*pb.CredentialInfo {
 	var out []*pb.CredentialInfo
 	for _, c := range all.Credentials {
 		if c.Kind == "connection" {
-			out = append(out, &pb.CredentialInfo{Kind: c.Kind, Name: c.Name, Description: c.Description, Keys: c.Keys, Machines: c.Machines, Agents: c.Agents, Hosts: c.Hosts, Plain: c.Plain})
+			out = append(out, &pb.CredentialInfo{Kind: c.Kind, Name: c.Name, Description: c.Description, Keys: c.Keys, Machines: c.Machines, Hosts: c.Hosts, Plain: c.Plain})
 		}
 	}
 	return out

@@ -369,13 +369,14 @@ page of it to Projects and says "Storefront was deleted"; an old removal the str
   repositories"; without it, "This broker has no GitHub App." and the command whoever runs the broker runs
   (`mise run configure --github-app`, with Copy), as New Project says it. There is no Connect, no token and no GitHub
   sign-in here.
-- **Credentials** (Machines > Credentials, `features/credentials/`, `components/credentials/`): Add a Credential offers Connection as the first
-  type, then Environment Variable, SSH Key and Login; there is no API key type. A connection's second step has Name,
+- **Credentials** (Machines > Credentials, `features/credentials/`, `components/credentials/`): Add a Connection offers no type (one kind,
+  contract v1.77): its first step has Name,
   "What it is for" (`conn-description`) and rows of variable and value (`conn-key`, `conn-secret`, Add a Value) with
   "A variable is capitals, digits and _, like STRIPE_API_KEY.", then "Where it is used" (`conn-hosts`, hosts split
   on spaces and commas: "Agents get a stand-in for each value. It becomes the value only on the way to these hosts.")
   and the box "Agents see the values (for a database password or a key that signs requests)" (`conn-plain`), which
-  hides the hosts; Save Connection waits for hosts or the box, then the toast "Connection saved".
+  hides the hosts; Continue waits for hosts or the box. The second step is the computers it may be used on (no
+  agents and no lease length), and Save Connection ends with the toast "Connection saved".
   Its row in the list says "Connection · 2 values · Not in use". Its page (`ConnectionAbout.tsx`) shows "What it is
   for", "Values" (each variable with ••••hint), "Where it is used" with the hosts or "Agents see the values"
   (`conn-where`) and Edit Connection: a sheet with the same fields, where an empty value says "Kept (••••1111)" and

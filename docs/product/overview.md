@@ -37,7 +37,7 @@ flowchart LR
 | Run | One agent process for a thread on one machine. A thread has at most one live run | `runs` table; shown only in thread Details |
 | Machine | A paired computer with a role: `computer` (can drive a desktop), `code` (terminal agents only), `capability` (answers typed commands) or `coordinator` (coordinator turns only) | `machines` table; stream `fleet` |
 | Agent | A harness and model config (which machines, how many in parallel). It runs on what each worker is signed in with | `settings`; Settings > Agents |
-| Credential | A sealed secret for an outside system: a connection (a description and several values, each reaching a run as its own variable), env var, SSH key, login, GitHub token. Optionally scoped per machine and agent. Never a model key or sign-in: those stay on the worker | `credentials` and `credential_values` tables, sealed by the vault |
+| Credential | A sealed secret for an outside system: a connection (a description and several values, each reaching a run as its own variable), or the GitHub token. Optionally scoped to some computers. Never a model key or sign-in: those stay on the worker | `credentials` and `credential_values` tables, sealed by the vault |
 | Approval | A normalized permission request from any run, decided by policy or by you in the Inbox | `approvals` table; stream `inbox` |
 | Schedule | A trigger (cron, every, once) plus an agent goal or a script, with a grant | `schedules`, `schedule_runs`; stream `schedules:<project>` |
 | Output | A file, pull request, screenshot or link a thread produced | Events; the Library |

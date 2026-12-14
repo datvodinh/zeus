@@ -150,11 +150,11 @@ func TestAConnectionHoldsSeveralValuesWithADescription(t *testing.T) {
 		t.Fatalf("after the change the lease holds %d variables", len(env))
 	}
 	// A change of scope only sends no values and keeps them all.
-	if err := set(&pb.CredentialSet{Kind: "connection", Name: "stripe", Plain: true, Description: about, LeaseS: 600}); err != nil {
+	if err := set(&pb.CredentialSet{Kind: "connection", Name: "stripe", Plain: true, Description: about, Machines: []string{"worker"}}); err != nil {
 		t.Fatal(err)
 	}
-	if ci := listed(); len(ci.Keys) != 2 || ci.LeaseS != 600 {
-		t.Fatalf("after a scope change: %d keys, lease %d", len(ci.Keys), ci.LeaseS)
+	if ci := listed(); len(ci.Keys) != 2 || len(ci.Machines) != 1 {
+		t.Fatalf("after a scope change: %d keys, computers %v", len(ci.Keys), ci.Machines)
 	}
 
 	// Removing it removes its values.

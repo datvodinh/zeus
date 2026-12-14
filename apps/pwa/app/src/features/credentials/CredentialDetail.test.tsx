@@ -18,10 +18,7 @@ const NOW = 1_000_000_000;
 const min = (n: number) => BigInt(NOW + n * 60_000);
 
 function show(c: ReturnType<typeof credential>) {
-  const client = new FakeClient().on("agentList", () => ({
-    case: "agents",
-    value: { agents: [{ harness: "claude-code" }, { harness: "codex" }] },
-  }));
+  const client = new FakeClient();
   client.fleet = fleetView({
     machines: [machineVm({ name: "Studio" }), machineVm({ id: "m2", name: "Mini" })],
   });
@@ -36,8 +33,8 @@ const value = (label: string) =>
     ?.textContent;
 
 test.each([
-  [{ kind: "env_var", hint: "9f2c" }, "Environment variable · ••••9f2c"],
-  [{ kind: "github_token" }, "GitHub"],
+  [{ kind: "connection" }, "Connection"],
+  [{ kind: "github_token", hint: "9f2c" }, "GitHub · ••••9f2c"],
   [{ kind: "oauth" }, "oauth"],
 ])("the head of %j reads %s", (over, want) => {
   show(credential(over));
@@ -83,46 +80,41 @@ test("Revoke All Leases revokes without deleting, says so and reloads", async ()
   );
   await user.click(screen.getByTestId("revoke-all"));
   await waitFor(() => expect(onChanged).toHaveBeenCalledTimes(1));
-  expect(client.sentOf("credentialRevoke")).toEqual([{ kind: "env_var", name: "NPM_TOKEN", delete: false }]);
+  expect(client.sentOf("credentialRevoke")).toEqual([
+    { kind: "connection", name: "NPM_TOKEN", delete: false },
+  ]);
   expect(toast).toHaveBeenCalledWith("Leases revoked");
 });
 
-test("who can use it reads All for no limits, else the computers and agent names, and the lease length", () => {
+test("who can use it reads All for no limits, else the computers by name", () => {
   show(credential());
   expect(value("Computers")).toBe("All");
-  expect(value("Agents")).toBe("All");
-  expect(value("Lease length")).toBe("1 hour");
 });
 
-test("limits are listed: computers by name, agents by their product name, an odd length in minutes", () => {
-  show(credential({ machines: ["Studio", "Mini"], agents: ["codex", "mystery"], leaseS: 1500 }));
+test("limits are listed: computers by name", () => {
+  show(credential({ machines: ["Studio", "Mini"] }));
   expect(value("Computers")).toBe("Studio, Mini");
-  expect(value("Agents")).toBe("Codex, mystery");
-  expect(value("Lease length")).toBe("25 min");
 });
 
-test("the page has no Ask each time: its computers, agents and lease length stay", () => {
-  show(credential({ kind: "connection", name: "stripe", hosts: ["api.stripe.com"] }));
-  expect(screen.queryByRole("switch", { name: /ask each time/i })).toBeNull();
+test("the page has no Ask each time, no agents and no lease length: its computers stay", () => {
+  show(credential({ hosts: ["api.stripe.com"] }));
   expect(screen.queryByText(/ask each time/i)).toBeNull();
-  expect([value("Computers"), value("Agents"), value("Lease length")]).toEqual(["All", "All", "1 hour"]);
+  expect(screen.queryByText("Agents", { selector: ".mcell > span:first-child" })).toBeNull();
+  expect(screen.queryByText("Lease length")).toBeNull();
+  expect(value("Computers")).toBe("All");
 });
 
 test("only a connection shows what it is for and its values", () => {
-  show(credential());
+  show(credential({ kind: "github_token" }));
   expect(screen.queryByTestId("conn-about")).toBeNull();
 });
 
-test.each(["Computers", "Agents", "Lease length"])(
-  "%s opens the scope sheet; saving closes it and reloads",
-  async (row) => {
-    const { client, onChanged, user } = show(credential({ machines: ["Studio"] }));
-    await user.click(screen.getByText(row, { selector: ".mcell > span:first-child" }));
-    const sheet = screen.getByRole("dialog", { name: "NPM_TOKEN" });
-    expect(sheet).toBeTruthy();
-    await user.click(screen.getByTestId("sheet-primary"));
-    await waitFor(() => expect(onChanged).toHaveBeenCalledTimes(1));
-    expect(screen.queryByRole("dialog")).toBeNull();
-    expect(client.sentOf("credentialSet")).toHaveLength(1);
-  },
-);
+test("Computers opens the scope sheet; saving closes it and reloads", async () => {
+  const { client, onChanged, user } = show(credential({ machines: ["Studio"] }));
+  await user.click(screen.getByTestId("scope-machines"));
+  expect(screen.getByRole("dialog", { name: "NPM_TOKEN" })).toBeTruthy();
+  await user.click(screen.getByTestId("sheet-primary"));
+  await waitFor(() => expect(onChanged).toHaveBeenCalledTimes(1));
+  expect(screen.queryByRole("dialog")).toBeNull();
+  expect(client.sentOf("credentialSet")).toHaveLength(1);
+});

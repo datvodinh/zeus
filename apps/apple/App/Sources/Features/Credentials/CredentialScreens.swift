@@ -187,16 +187,6 @@ struct CredentialDetail: View {
                         LabeledContent("Computers", value: c.machines.isEmpty ? "All" : c.machines.joined(separator: ", "))
                     }
                     .accessibilityIdentifier("scope-machines")
-                    Button {
-                        edit = true
-                    } label: {
-                        LabeledContent("Agents", value: c.agents.isEmpty ? "All" : c.agents.map(Fmt.harness).joined(separator: ", "))
-                    }
-                    Button {
-                        edit = true
-                    } label: {
-                        LabeledContent("Lease Length", value: lengthLabel(c.leaseS))
-                    }
                 }
                 .foregroundStyle(Theme.text)
             }
@@ -204,9 +194,9 @@ struct CredentialDetail: View {
         }
         .region("credential-detail")
         .sheet(isPresented: $edit) {
-            ScopeSheet(title: c.name, scope: Scope(machines: c.machines, agents: c.agents, leaseS: c.leaseS)) { s in
+            ScopeSheet(title: c.name, scope: Scope(machines: c.machines)) { s in
                 edit = false
-                Task { await save(machines: s.machines, agents: s.agents, leaseS: s.leaseS) }
+                Task { await save(machines: s.machines) }
             }
         }
     }
@@ -224,14 +214,12 @@ struct CredentialDetail: View {
         }
     }
 
-    private func save(machines: [String], agents: [String], leaseS: Int32) async {
+    private func save(machines: [String]) async {
         let req = Protocol_V1_CredentialSet.with {
             $0.kind = c.kind
             $0.name = c.name
             $0.provider = c.provider
             $0.machines = machines
-            $0.agents = agents
-            $0.leaseS = leaseS
             // A connection is saved with its description, hosts and plain, or the broker refuses it; no values keeps
             // them all.
             $0.description_p = c.description_p
@@ -244,15 +232,12 @@ struct CredentialDetail: View {
 
 struct Scope: Equatable {
     var machines: [String] = []
-    var agents: [String] = []
-    var leaseS: Int32 = 3600
 }
 
-/// Computers and agents that can lease a credential (empty = all), and the lease length.
+/// The computers that may use a credential (empty = all).
 struct ScopeFields: View {
     @Environment(Client.self) private var client
     @Binding var scope: Scope
-    @State private var harnesses: [String] = []
 
     var body: some View {
         let machines = client.fleet().machines.filter { $0.status == "approved" }.map(\.name)
@@ -266,27 +251,6 @@ struct ScopeFields: View {
                             scope.machines = toggle(scope.machines.isEmpty ? machines : scope.machines, m, on)
                         }))
             }
-        }
-        Sec("Agents") {
-            ForEach(harnesses, id: \.self) { h in
-                Toggle(
-                    Fmt.harness(h),
-                    isOn: Binding(
-                        get: { scope.agents.isEmpty || scope.agents.contains(h) },
-                        set: { on in
-                            scope.agents = toggle(scope.agents.isEmpty ? harnesses : scope.agents, h, on)
-                        }))
-            }
-        }
-        Sec("Lease") {
-            Picker("Lease Length", selection: Binding(get: { scope.leaseS == 0 ? 3600 : scope.leaseS }, set: { scope.leaseS = $0 })) {
-                ForEach(leaseLengths, id: \.0) { Text($0.1).tag($0.0) }
-            }
-        }
-        .task {
-            var seen: [String] = []
-            for a in await loadAgents(client) where !seen.contains(a.harness) { seen.append(a.harness) }
-            harnesses = seen
         }
         .task(id: "fleet") { await client.watching([Streams.fleet]) }
     }

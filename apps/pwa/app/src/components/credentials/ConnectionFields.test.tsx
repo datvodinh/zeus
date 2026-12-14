@@ -3,7 +3,6 @@ import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 import { describe, expect, test } from "vitest";
 import { ConnectionFields, connectionReady, hostsOf, keyOk, type ValueRow } from "./ConnectionFields.tsx";
-import { leaseLengths, lengthLabel } from "./lease.ts";
 
 describe("keyOk", () => {
   test.each(["A", "_", "STRIPE_API_KEY", "_X9", `A${"B".repeat(63)}`])("%s is a variable name", (k) => {
@@ -48,24 +47,6 @@ describe("connectionReady", () => {
     ["one bad row among good ones", "Stripe", [row, { key: "bad", value: "v" }], "h", false, false],
   ] as [string, string, ValueRow[], string, boolean, boolean][])("%s", (_, d, rows, hosts, plain, want) => {
     expect(connectionReady(d, rows, hosts, plain)).toBe(want);
-  });
-});
-
-describe("lengthLabel", () => {
-  test.each([
-    [900, "15 min"],
-    [3600, "1 hour"],
-    [14400, "4 hours"],
-    [86400, "1 day"],
-    [0, "1 hour"],
-    [600, "10 min"],
-    [7200, "120 min"],
-  ])("%i seconds reads %s", (s, want) => {
-    expect(lengthLabel(s)).toBe(want);
-  });
-
-  test("every offered length has its own label", () => {
-    expect(new Set(leaseLengths.map((l) => lengthLabel(Number(l.value)))).size).toBe(leaseLengths.length);
   });
 });
 

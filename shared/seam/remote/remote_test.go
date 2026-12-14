@@ -81,7 +81,7 @@ func TestEveryPlainAnswerComesBackAsTheControlSideGaveIt(t *testing.T) {
 		t.Fatalf("App = %q, %q, %v", web, host, ok)
 	}
 	scopes := c.Scopes(ctx)
-	if len(scopes) != 1 || scopes[0].Name != "db" || scopes[0].Machines[0] != "m1" || scopes[0].LeaseS != 60 {
+	if len(scopes) != 1 || scopes[0].Name != "db" || scopes[0].Machines[0] != "m1" {
 		t.Fatalf("Scopes = %+v", scopes)
 	}
 	conns := c.Connections(ctx)

@@ -2,53 +2,8 @@ import ClientKit
 import DesignSystem
 import SwiftUI
 
-/// Add Connection, after Connection is picked in Add a Credential: a name, what it is for, the values and where they
-/// are used. A refusal shows the broker's words and saves nothing.
-struct AddConnection: View {
-    @Environment(AppModel.self) private var model
-    let back: () -> Void
-    let saved: (String) -> Void
-    @State private var form = ConnectionForm()
-    @State private var busy = false
-    @State private var err = ""
-
-    var body: some View {
-        Form {
-            ConnectionFields(form: $form)
-            ConnectionError(err: err)
-        }
-        .boardForm()
-        .region("add-connection")
-        .navigationTitle("Add Connection")
-        .toolbar {
-            ToolbarItem(placement: .cancellationAction) { Button("Back", action: back) }
-            ToolbarItem(placement: .confirmationAction) {
-                Button("Add") { Task { await add() } }
-                    .disabled(busy || !form.ready)
-                    .accessibilityIdentifier("sheet-primary")
-            }
-        }
-    }
-
-    private func add() async {
-        busy = true
-        err = ""
-        defer { busy = false }
-        let s = form.sent
-        let req = connectionSet(s)
-        guard let client = model.client else { return }
-        do {
-            try await client.send(.credentialSet(req))
-            model.show("Connection saved")
-            saved("connection:\(s.name)")
-        } catch {
-            err = error.localizedDescription
-        }
-    }
-}
-
 /// Edit Connection: what it is for, the values and where they are used. A value left empty keeps the one stored; a
-/// row removed removes its value. Who can use it and the lease stay as they are.
+/// row removed removes its value. The computers that may use it stay as they are.
 struct EditConnectionSheet: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
@@ -92,8 +47,6 @@ struct EditConnectionSheet: View {
         var req = connectionSet(s)
         req.provider = c.provider
         req.machines = c.machines
-        req.agents = c.agents
-        req.leaseS = c.leaseS
         guard let client = model.client else { return }
         do {
             try await client.send(.credentialSet(req))
@@ -106,7 +59,7 @@ struct EditConnectionSheet: View {
 }
 
 /// The broker's words when it refused the connection.
-private struct ConnectionError: View {
+struct ConnectionError: View {
     let err: String
 
     var body: some View {
@@ -116,7 +69,7 @@ private struct ConnectionError: View {
     }
 }
 
-private func connectionSet(_ s: ConnectionForm.Sent) -> Protocol_V1_CredentialSet {
+func connectionSet(_ s: ConnectionForm.Sent) -> Protocol_V1_CredentialSet {
     .with {
         $0.kind = "connection"
         $0.name = s.name

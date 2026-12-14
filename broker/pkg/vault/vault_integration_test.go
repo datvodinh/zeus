@@ -364,3 +364,29 @@ func TestFormerNamesAreOnlyTheRowsOwn(t *testing.T) {
 		t.Errorf("formerValue of another key = %q", got)
 	}
 }
+
+// One kind (migration control/00002): a value moved from an old kind into a connection opens under what it was sealed
+// as, for that connection and the variable its old name spells only.
+func TestAMovedValueOpensOnlyInTheConnectionItWasMovedTo(t *testing.T) {
+	t.Parallel()
+	for _, c := range []struct{ name, key, as, want string }{
+		{"deploy/token", "DEPLOY_TOKEN", "env_var/deploy/token", "env_var/deploy/token"},
+		{"stripe_SECRET", "STRIPE", "secret/stripe", "secret/stripe"},
+		{"box", "BOX", "ssh_key/box", "ssh_key/box"},
+		{"shop", "SHOP", "login/shop", "login/shop"},
+		{"other", "STRIPE", "secret/stripe", ""},
+		{"stripe", "OTHER", "secret/stripe", ""},
+		{"stripe", "STRIPE", "connection/stripe", ""},
+		{"stripe", "STRIPE", "github_token/stripe", ""},
+	} {
+		if got := formerValue("connection", c.name, c.key, c.as); got != c.want {
+			t.Errorf("formerValue(%s, %s, %s) = %q, want %q", c.name, c.key, c.as, got, c.want)
+		}
+		if got := former("connection", c.name, c.as); (got != "") != (c.want != "" || (c.key == "OTHER" && c.name == "stripe")) {
+			t.Errorf("former(%s, %s) = %q", c.name, c.as, got)
+		}
+	}
+	if got := formerValue("secret", "deploy/token", "DEPLOY_TOKEN", "env_var/deploy/token"); got != "" {
+		t.Errorf("a row that is not a connection took a moved name: %q", got)
+	}
+}

@@ -74,6 +74,8 @@ type Options struct {
 	Args []string
 	// DB is the database the broker runs on; a fresh one when empty.
 	DB string
+	// DataDir is the broker's data folder, as a release before left it; a new one when empty.
+	DataDir string
 	// Editor gives the broker an origin for editors: the same listener under another host name (Broker.EditorURL).
 	Editor bool
 	// NoAPICheck runs the broker without checking its HTTP against proto/openapi (the speed tests, whose numbers
@@ -104,7 +106,10 @@ func StartBroker(t testing.TB, o Options) *Broker {
 	if o.DB == "" {
 		o.DB = FreshDB(t)
 	}
-	b := &Broker{t: t, DataDir: t.TempDir(), DB: o.DB, httpPort: FreePort(t), dmnPort: FreePort(t), noAutoHost: o.NoAutoHost}
+	if o.DataDir == "" {
+		o.DataDir = t.TempDir()
+	}
+	b := &Broker{t: t, DataDir: o.DataDir, DB: o.DB, httpPort: FreePort(t), dmnPort: FreePort(t), noAutoHost: o.NoAutoHost}
 	b.URL = fmt.Sprintf("http://localhost:%d", b.httpPort)
 	b.DirectURL = fmt.Sprintf("https://localhost:%d", b.dmnPort)
 	b.DaemonURL = b.DirectURL

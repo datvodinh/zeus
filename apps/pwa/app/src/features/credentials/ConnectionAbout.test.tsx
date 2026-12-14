@@ -19,8 +19,6 @@ const stripe = (over: Parameters<typeof credential>[0] = {}) =>
     name: "stripe",
     provider: "stripe",
     machines: ["Studio"],
-    agents: ["codex"],
-    leaseS: 900,
     description: "Stripe, test mode",
     hosts: ["api.stripe.com", "files.stripe.com"],
     keys: [
@@ -91,8 +89,6 @@ test("saving sends the trimmed description, kept values empty, new ones filled, 
       value: "",
       expiresMs: 0n,
       machines: ["Studio"],
-      agents: ["codex"],
-      leaseS: 900,
       description: "Stripe, test mode only",
       values: [
         { key: "STRIPE_API_KEY", value: "" },

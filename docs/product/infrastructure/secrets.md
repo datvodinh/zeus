@@ -15,7 +15,7 @@ Designed, not built ([the connectors project](../../projects/connectors/README.m
 names its own), the daemon writes the approved values to a read-only file of the run that the agent sources for its
 commands and deletes it when the grant ends, and every value is redacted from command output and the transcript.
 
-The vault holds what you gave the broker to hand out: connections, env vars, SSH keys, logins, the GitHub token. It
+The vault holds what you gave the broker to hand out: connections and the GitHub token. It
 holds no model credential of any kind: no subscription sign-in, no model API key, no Claude token (Model sign-ins,
 below).
 
@@ -34,8 +34,15 @@ Code: `broker/pkg/vault`, `broker/pkg/lease`, `broker/pkg/credentials`
   is still the leases and grants below, and machines never talk to OpenBao. Only `lease` imports `vault` (depguard).
   The app API is write-only: `credential.list` returns names, scope, a connection's description and variables, and
   the last characters as a hint, never a value.
-- **Kinds:** `connection`, `env_var` / `secret`, `ssh_key`, `login`, `github_token`. Each has a name unique for its
-  kind, optional machine and agent scopes and a lease length. There is no "ask each time": it decided nothing and
+- **Kinds:** `connection` and `github_token` (one kind, contract v1.77). Each has a name unique for its kind and an
+  optional list of computers it may be used on. `credential.set` refuses `env_var`, `secret`, `ssh_key` and `login`
+  with `bad_request` ("Add it as a connection: …"). Migration `control/00002_one_kind.sql` moved every one kept
+  before into a plain connection with one value under the variable its name spelled (`deploy/token` became
+  `DEPLOY_TOKEN`), described "Moved from \<kind\> \<name\>: say what it is for and where it is used"; a name a
+  connection already had got the kind as a suffix (`stripe_SECRET`). Each moved value keeps what it was sealed under
+  in `sealed_as`, and the vault reseals it once, on start, for that connection and that variable only. The agent
+  scope and the lease length went with it (they were never enforced in a way that held): a lease is recorded for
+  an hour, as the run's lease is good for. There is no "ask each time": it decided nothing and
   left the wire, the table (migration `00048_drop_ask_each_time.sql`) and the apps in contract v1.67. `credential.set` refuses the kinds
   `api_key` and `claude_token` with `bad_request`: "A model key or sign-in is set on the worker, not stored here".
   Migration `00042_no_model_credentials.sql` deleted every stored credential and lease of kinds `api_key`,
@@ -62,11 +69,9 @@ Code: `broker/pkg/vault`, `broker/pkg/lease`, `broker/pkg/credentials`
   `OPENROUTER_API_KEY`), or a connection value under one, is never given to an agent run; a script run still gets
   it. The daemon drops any model key variable from a lease before an agent sees it, and scripts do not inherit the
   daemon's model keys.
-- **Task secrets.** A thread's `needs.secrets` names credentials and connections (the coordinator's `start_thread`;
-  its `connections` tool lists them without values). The broker leases each one whose machine and agent
-  scopes allow this run: a secret as the environment variable
-  its name spells (`stripe/api-key` becomes `STRIPE_API_KEY`), a plain connection as every one of its values, each
-  under its own variable, and a connection with hosts as `Lease.connectors` (its name, hosts and values), which the
+- **Task secrets.** A thread's `needs.secrets` names connections (the coordinator's `start_thread`;
+  its `connections` tool lists them without values). The broker leases each one whose computers allow this run: a
+  plain connection as every one of its values, each under its own variable, and a connection with hosts as `Lease.connectors` (its name, hosts and values), which the
   daemon gives the run as stand-ins; each is recorded as one lease. No card: a thread may lease any secret by name. For a project held on its computer a connection's values go through the
   broker's stand-ins like any other secret (below).
 - **A project on its computer: grants.** The computer that holds a project decides which run gets which secret, and

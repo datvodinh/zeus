@@ -15,11 +15,7 @@ export function ScopeSheet({
   onSaved: () => void;
 }) {
   const cl = useClient();
-  const [scope, setScope] = useState<Scope>({
-    machines: c.machines,
-    agents: c.agents,
-    leaseS: c.leaseS,
-  });
+  const [scope, setScope] = useState<Scope>({ machines: c.machines });
   return (
     <Sheet title={c.name} onClose={onClose}>
       <ScopeFields scope={scope} set={setScope} />

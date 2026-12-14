@@ -6704,12 +6704,6 @@ impl serde::Serialize for CredentialInfo {
         if !self.machines.is_empty() {
             len += 1;
         }
-        if !self.agents.is_empty() {
-            len += 1;
-        }
-        if self.lease_s != 0 {
-            len += 1;
-        }
         if !self.leases.is_empty() {
             len += 1;
         }
@@ -6751,12 +6745,6 @@ impl serde::Serialize for CredentialInfo {
         if !self.machines.is_empty() {
             struct_ser.serialize_field("machines", &self.machines)?;
         }
-        if !self.agents.is_empty() {
-            struct_ser.serialize_field("agents", &self.agents)?;
-        }
-        if self.lease_s != 0 {
-            struct_ser.serialize_field("leaseS", &self.lease_s)?;
-        }
         if !self.leases.is_empty() {
             struct_ser.serialize_field("leases", &self.leases)?;
         }
@@ -6793,9 +6781,6 @@ impl<'de> serde::Deserialize<'de> for CredentialInfo {
             "updated_ms",
             "updatedMs",
             "machines",
-            "agents",
-            "lease_s",
-            "leaseS",
             "leases",
             "hint",
             "description",
@@ -6812,8 +6797,6 @@ impl<'de> serde::Deserialize<'de> for CredentialInfo {
             ExpiresMs,
             UpdatedMs,
             Machines,
-            Agents,
-            LeaseS,
             Leases,
             Hint,
             Description,
@@ -6847,8 +6830,6 @@ impl<'de> serde::Deserialize<'de> for CredentialInfo {
                             "expiresMs" | "expires_ms" => Ok(GeneratedField::ExpiresMs),
                             "updatedMs" | "updated_ms" => Ok(GeneratedField::UpdatedMs),
                             "machines" => Ok(GeneratedField::Machines),
-                            "agents" => Ok(GeneratedField::Agents),
-                            "leaseS" | "lease_s" => Ok(GeneratedField::LeaseS),
                             "leases" => Ok(GeneratedField::Leases),
                             "hint" => Ok(GeneratedField::Hint),
                             "description" => Ok(GeneratedField::Description),
@@ -6880,8 +6861,6 @@ impl<'de> serde::Deserialize<'de> for CredentialInfo {
                 let mut expires_ms__ = None;
                 let mut updated_ms__ = None;
                 let mut machines__ = None;
-                let mut agents__ = None;
-                let mut lease_s__ = None;
                 let mut leases__ = None;
                 let mut hint__ = None;
                 let mut description__ = None;
@@ -6930,20 +6909,6 @@ impl<'de> serde::Deserialize<'de> for CredentialInfo {
                             }
                             machines__ = Some(map_.next_value()?);
                         }
-                        GeneratedField::Agents => {
-                            if agents__.is_some() {
-                                return Err(serde::de::Error::duplicate_field("agents"));
-                            }
-                            agents__ = Some(map_.next_value()?);
-                        }
-                        GeneratedField::LeaseS => {
-                            if lease_s__.is_some() {
-                                return Err(serde::de::Error::duplicate_field("leaseS"));
-                            }
-                            lease_s__ = 
-                                Some(map_.next_value::<::pbjson::private::NumberDeserialize<_>>()?.0)
-                            ;
-                        }
                         GeneratedField::Leases => {
                             if leases__.is_some() {
                                 return Err(serde::de::Error::duplicate_field("leases"));
@@ -6989,8 +6954,6 @@ impl<'de> serde::Deserialize<'de> for CredentialInfo {
                     expires_ms: expires_ms__.unwrap_or_default(),
                     updated_ms: updated_ms__.unwrap_or_default(),
                     machines: machines__.unwrap_or_default(),
-                    agents: agents__.unwrap_or_default(),
-                    lease_s: lease_s__.unwrap_or_default(),
                     leases: leases__.unwrap_or_default(),
                     hint: hint__.unwrap_or_default(),
                     description: description__.unwrap_or_default(),
@@ -7333,12 +7296,6 @@ impl serde::Serialize for CredentialSet {
         if !self.machines.is_empty() {
             len += 1;
         }
-        if !self.agents.is_empty() {
-            len += 1;
-        }
-        if self.lease_s != 0 {
-            len += 1;
-        }
         if !self.description.is_empty() {
             len += 1;
         }
@@ -7372,12 +7329,6 @@ impl serde::Serialize for CredentialSet {
         if !self.machines.is_empty() {
             struct_ser.serialize_field("machines", &self.machines)?;
         }
-        if !self.agents.is_empty() {
-            struct_ser.serialize_field("agents", &self.agents)?;
-        }
-        if self.lease_s != 0 {
-            struct_ser.serialize_field("leaseS", &self.lease_s)?;
-        }
         if !self.description.is_empty() {
             struct_ser.serialize_field("description", &self.description)?;
         }
@@ -7407,9 +7358,6 @@ impl<'de> serde::Deserialize<'de> for CredentialSet {
             "expires_ms",
             "expiresMs",
             "machines",
-            "agents",
-            "lease_s",
-            "leaseS",
             "description",
             "values",
             "hosts",
@@ -7424,8 +7372,6 @@ impl<'de> serde::Deserialize<'de> for CredentialSet {
             Value,
             ExpiresMs,
             Machines,
-            Agents,
-            LeaseS,
             Description,
             Values,
             Hosts,
@@ -7457,8 +7403,6 @@ impl<'de> serde::Deserialize<'de> for CredentialSet {
                             "value" => Ok(GeneratedField::Value),
                             "expiresMs" | "expires_ms" => Ok(GeneratedField::ExpiresMs),
                             "machines" => Ok(GeneratedField::Machines),
-                            "agents" => Ok(GeneratedField::Agents),
-                            "leaseS" | "lease_s" => Ok(GeneratedField::LeaseS),
                             "description" => Ok(GeneratedField::Description),
                             "values" => Ok(GeneratedField::Values),
                             "hosts" => Ok(GeneratedField::Hosts),
@@ -7488,8 +7432,6 @@ impl<'de> serde::Deserialize<'de> for CredentialSet {
                 let mut value__ = None;
                 let mut expires_ms__ = None;
                 let mut machines__ = None;
-                let mut agents__ = None;
-                let mut lease_s__ = None;
                 let mut description__ = None;
                 let mut values__ = None;
                 let mut hosts__ = None;
@@ -7534,20 +7476,6 @@ impl<'de> serde::Deserialize<'de> for CredentialSet {
                             }
                             machines__ = Some(map_.next_value()?);
                         }
-                        GeneratedField::Agents => {
-                            if agents__.is_some() {
-                                return Err(serde::de::Error::duplicate_field("agents"));
-                            }
-                            agents__ = Some(map_.next_value()?);
-                        }
-                        GeneratedField::LeaseS => {
-                            if lease_s__.is_some() {
-                                return Err(serde::de::Error::duplicate_field("leaseS"));
-                            }
-                            lease_s__ = 
-                                Some(map_.next_value::<::pbjson::private::NumberDeserialize<_>>()?.0)
-                            ;
-                        }
                         GeneratedField::Description => {
                             if description__.is_some() {
                                 return Err(serde::de::Error::duplicate_field("description"));
@@ -7581,8 +7509,6 @@ impl<'de> serde::Deserialize<'de> for CredentialSet {
                     value: value__.unwrap_or_default(),
                     expires_ms: expires_ms__.unwrap_or_default(),
                     machines: machines__.unwrap_or_default(),
-                    agents: agents__.unwrap_or_default(),
-                    lease_s: lease_s__.unwrap_or_default(),
                     description: description__.unwrap_or_default(),
                     values: values__.unwrap_or_default(),
                     hosts: hosts__.unwrap_or_default(),

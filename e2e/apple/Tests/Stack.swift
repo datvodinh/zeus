@@ -214,9 +214,14 @@ final class Broker: @unchecked Sendable {
         ((try await self.do(["credentialList": [:]])["credentials"] as? JSON)?["credentials"] as? [JSON]) ?? []
     }
 
-    /// Stores a test credential (a made-up value).
-    func credential(_ name: String, kind: String = "env_var") async throws {
-        try await self.do(["credentialSet": ["kind": kind, "name": name, "value": "e2e-not-a-secret-0001"]])
+    /// Stores a test connection: one made-up value under the variable its name spells, plain.
+    func credential(_ name: String) async throws {
+        try await self.do([
+            "credentialSet": [
+                "kind": "connection", "name": name, "description": "A test connection", "plain": true,
+                "values": [["key": name, "value": "e2e-not-a-secret-0001"]]
+            ]
+        ])
     }
 
     /// Adds an agent for a harness on the named machines.

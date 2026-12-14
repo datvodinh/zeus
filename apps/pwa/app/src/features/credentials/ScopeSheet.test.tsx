@@ -8,10 +8,7 @@ import { fleetView, machineVm } from "../../test/vm.ts";
 import { ScopeSheet } from "./ScopeSheet.tsx";
 
 function open(c: ReturnType<typeof credential>) {
-  const client = new FakeClient().on("agentList", () => ({
-    case: "agents",
-    value: { agents: [{ harness: "claude-code" }, { harness: "codex" }, { harness: "codex" }] },
-  }));
+  const client = new FakeClient();
   client.fleet = fleetView({
     machines: [
       machineVm({ id: "m1", name: "Studio" }),
@@ -27,46 +24,27 @@ function open(c: ReturnType<typeof credential>) {
 
 const checked = (name: string) => screen.getByRole("switch", { name }).getAttribute("aria-checked");
 
-test("with no limits every approved computer and every agent is on; unapproved computers are not offered", async () => {
+test("with no limits every approved computer is on; unapproved computers, agents and lease lengths are not offered", () => {
   open(credential());
-  await screen.findByRole("switch", { name: "Codex" });
-  expect(screen.getAllByRole("switch").map((s) => s.getAttribute("aria-label"))).toEqual([
-    "Studio",
-    "Mini",
-    "Claude Code",
-    "Codex",
-  ]);
-  expect([checked("Studio"), checked("Mini"), checked("Claude Code"), checked("Codex")]).toEqual([
-    "true",
-    "true",
-    "true",
-    "true",
-  ]);
+  expect(screen.getAllByRole("switch").map((s) => s.getAttribute("aria-label"))).toEqual(["Studio", "Mini"]);
+  expect([checked("Studio"), checked("Mini")]).toEqual(["true", "true"]);
+  expect(screen.queryByLabelText("Lease length")).toBeNull();
 });
 
 test("switching one off from All limits the credential to the others", async () => {
   const { client, onSaved, user } = open(credential({ name: "AWS", provider: "aws" }));
-  await user.click(await screen.findByRole("switch", { name: "Codex" }));
   await user.click(screen.getByRole("switch", { name: "Mini" }));
-  expect([checked("Studio"), checked("Mini"), checked("Claude Code"), checked("Codex")]).toEqual([
-    "true",
-    "false",
-    "true",
-    "false",
-  ]);
-  await user.selectOptions(screen.getByLabelText("Lease length"), "4 hours");
+  expect([checked("Studio"), checked("Mini")]).toEqual(["true", "false"]);
   await user.click(screen.getByTestId("sheet-primary"));
   await waitFor(() => expect(onSaved).toHaveBeenCalledTimes(1));
   expect(client.sentOf("credentialSet")).toEqual([
     {
-      kind: "env_var",
+      kind: "connection",
       name: "AWS",
       provider: "aws",
       value: "",
       expiresMs: 0n,
       machines: ["Studio"],
-      agents: ["claude-code"],
-      leaseS: 14400,
       description: "",
       values: [],
       hosts: [],
@@ -76,23 +54,12 @@ test("switching one off from All limits the credential to the others", async () 
 });
 
 test("an existing limit shows only its members on, and switching another on adds it", async () => {
-  const { client, user } = open(credential({ machines: ["Mini"], agents: ["codex"], leaseS: 900 }));
-  await screen.findByRole("switch", { name: "Codex" });
-  expect([checked("Studio"), checked("Mini"), checked("Claude Code"), checked("Codex")]).toEqual([
-    "false",
-    "true",
-    "false",
-    "true",
-  ]);
-  expect(screen.getByLabelText<HTMLSelectElement>("Lease length").value).toBe("900");
+  const { client, user } = open(credential({ machines: ["Mini"] }));
+  expect([checked("Studio"), checked("Mini")]).toEqual(["false", "true"]);
   await user.click(screen.getByRole("switch", { name: "Studio" }));
   await user.click(screen.getByTestId("sheet-primary"));
   await waitFor(() => expect(client.sentOf("credentialSet")).toHaveLength(1));
-  expect(client.sentOf("credentialSet")[0]).toMatchObject({
-    machines: ["Mini", "Studio"],
-    agents: ["codex"],
-    leaseS: 900,
-  });
+  expect(client.sentOf("credentialSet")[0]).toMatchObject({ machines: ["Mini", "Studio"] });
 });
 
 test("a connection keeps its description, hosts and visibility, and sends no values", async () => {
@@ -114,11 +81,6 @@ test("a connection keeps its description, hosts and visibility, and sends no val
     plain: true,
     value: "",
   });
-});
-
-test("a lease length of zero is shown as one hour", () => {
-  open(credential({ leaseS: 0 }));
-  expect(screen.getByLabelText<HTMLSelectElement>("Lease length").value).toBe("3600");
 });
 
 test("Cancel closes without saving", async () => {

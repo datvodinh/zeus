@@ -20,9 +20,9 @@ var source fs.FS = Migrations
 type set struct{ dir, table string }
 
 var (
-	frozen  = set{"migrations", "goose_db_version"}
-	control = set{"control", "goose_control_version"}
-	records = set{"records", "goose_records_version"}
+	frozen     = set{"migrations", "goose_db_version"}
+	controlSet = set{"control", "goose_control_version"}
+	records    = set{"records", "goose_records_version"}
 	// broker is the broker's own set, which no computer runs: it dropped the project tables.
 	broker = set{"broker", "goose_broker_version"}
 )
@@ -54,10 +54,25 @@ func UpBroker(dsn string, check func(ctx context.Context, db *sql.DB) error) err
 			return err
 		}
 	}
-	if _, err := up(conn, control, 0); err != nil {
+	if _, err := up(conn, controlSet, 0); err != nil {
 		return err
 	}
 	_, err = up(conn, broker, 0)
+	return err
+}
+
+// UpBrokerTo brings the broker's database at dsn to the control set's version control, as a release before a
+// control migration left it: a test then writes what that release kept and lets the broker migrate the rest.
+func UpBrokerTo(dsn string, control int64) error {
+	conn, err := openDB(dsn, "")
+	if err != nil {
+		return err
+	}
+	defer func() { _ = conn.Close() }()
+	if _, err := up(conn, frozen, 0); err != nil {
+		return err
+	}
+	_, err = up(conn, controlSet, control)
 	return err
 }
 
@@ -110,7 +125,7 @@ func upRecords(conn *sql.DB, version int64) (int64, error) {
 	if err != nil || (version != 0 && version <= Frozen) {
 		return v, err
 	}
-	if _, err := up(conn, control, 0); err != nil {
+	if _, err := up(conn, controlSet, 0); err != nil {
 		return 0, err
 	}
 	r, err := up(conn, records, version)

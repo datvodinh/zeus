@@ -55,7 +55,7 @@ func (q *Queries) DeleteCredential(ctx context.Context, arg DeleteCredentialPara
 }
 
 const getCredentialScope = `-- name: GetCredentialScope :one
-SELECT kind, name, provider, machines, agents, lease_s FROM credentials WHERE kind = $1 AND name = $2
+SELECT kind, name, provider, machines FROM credentials WHERE kind = $1 AND name = $2
 `
 
 type GetCredentialScopeParams struct {
@@ -68,8 +68,6 @@ type GetCredentialScopeRow struct {
 	Name     string
 	Provider string
 	Machines []string
-	Agents   []string
-	LeaseS   int32
 }
 
 func (q *Queries) GetCredentialScope(ctx context.Context, arg GetCredentialScopeParams) (GetCredentialScopeRow, error) {
@@ -80,14 +78,12 @@ func (q *Queries) GetCredentialScope(ctx context.Context, arg GetCredentialScope
 		&i.Name,
 		&i.Provider,
 		&i.Machines,
-		&i.Agents,
-		&i.LeaseS,
 	)
 	return i, err
 }
 
 const getCredentialSealed = `-- name: GetCredentialSealed :one
-SELECT kind, name, provider, value_sealed, expires_at, updated_at, machines, agents, lease_s, hint, description, hosts, plain, sealed_as FROM credentials WHERE kind = $1 AND name = $2
+SELECT kind, name, provider, value_sealed, expires_at, updated_at, machines, hint, description, hosts, plain, sealed_as FROM credentials WHERE kind = $1 AND name = $2
 `
 
 type GetCredentialSealedParams struct {
@@ -106,8 +102,6 @@ func (q *Queries) GetCredentialSealed(ctx context.Context, arg GetCredentialSeal
 		&i.ExpiresAt,
 		&i.UpdatedAt,
 		&i.Machines,
-		&i.Agents,
-		&i.LeaseS,
 		&i.Hint,
 		&i.Description,
 		&i.Hosts,
@@ -189,7 +183,7 @@ func (q *Queries) ListAllCredentialValuesSealed(ctx context.Context) ([]ListAllC
 }
 
 const listCredentialInfo = `-- name: ListCredentialInfo :many
-SELECT kind, name, provider, expires_at, updated_at, machines, agents, lease_s, hint, description, hosts, plain
+SELECT kind, name, provider, expires_at, updated_at, machines, hint, description, hosts, plain
 FROM credentials ORDER BY kind, name
 `
 
@@ -200,8 +194,6 @@ type ListCredentialInfoRow struct {
 	ExpiresAt   pgtype.Timestamptz
 	UpdatedAt   pgtype.Timestamptz
 	Machines    []string
-	Agents      []string
-	LeaseS      int32
 	Hint        string
 	Description string
 	Hosts       []string
@@ -224,8 +216,6 @@ func (q *Queries) ListCredentialInfo(ctx context.Context) ([]ListCredentialInfoR
 			&i.ExpiresAt,
 			&i.UpdatedAt,
 			&i.Machines,
-			&i.Agents,
-			&i.LeaseS,
 			&i.Hint,
 			&i.Description,
 			&i.Hosts,
@@ -449,8 +439,7 @@ func (q *Queries) ListLiveLeases(ctx context.Context) ([]ListLiveLeasesRow, erro
 }
 
 const listRunCredentials = `-- name: ListRunCredentials :many
-SELECT kind, name, provider, machines, agents, lease_s, hosts, plain FROM credentials
-WHERE kind IN ('connection', 'env_var', 'ssh_key', 'login', 'secret') ORDER BY name
+SELECT kind, name, provider, machines, hosts, plain FROM credentials WHERE kind = 'connection' ORDER BY name
 `
 
 type ListRunCredentialsRow struct {
@@ -458,8 +447,6 @@ type ListRunCredentialsRow struct {
 	Name     string
 	Provider string
 	Machines []string
-	Agents   []string
-	LeaseS   int32
 	Hosts    []string
 	Plain    bool
 }
@@ -478,8 +465,6 @@ func (q *Queries) ListRunCredentials(ctx context.Context) ([]ListRunCredentialsR
 			&i.Name,
 			&i.Provider,
 			&i.Machines,
-			&i.Agents,
-			&i.LeaseS,
 			&i.Hosts,
 			&i.Plain,
 		); err != nil {
@@ -617,7 +602,7 @@ func (q *Queries) SetCredentialHosts(ctx context.Context, arg SetCredentialHosts
 }
 
 const setCredentialScope = `-- name: SetCredentialScope :exec
-UPDATE credentials SET machines = $3, agents = $4, lease_s = $5, hint = CASE WHEN $6::text = '' THEN hint ELSE $6::text END
+UPDATE credentials SET machines = $3, hint = CASE WHEN $4::text = '' THEN hint ELSE $4::text END
 WHERE kind = $1 AND name = $2
 `
 
@@ -625,8 +610,6 @@ type SetCredentialScopeParams struct {
 	Kind     string
 	Name     string
 	Machines []string
-	Agents   []string
-	LeaseS   int32
 	Hint     string
 }
 
@@ -635,8 +618,6 @@ func (q *Queries) SetCredentialScope(ctx context.Context, arg SetCredentialScope
 		arg.Kind,
 		arg.Name,
 		arg.Machines,
-		arg.Agents,
-		arg.LeaseS,
 		arg.Hint,
 	)
 	return err

@@ -65,14 +65,18 @@ func TestASecretGoesOnlyToTheComputerThatRuns(t *testing.T) {
 	coord := b.StartCoordinator(grantsCoord)
 	b.Pair(app, stack.MachineOpts{Name: "runner", Role: "code", HostScripts: true})
 	on, runner := machineNamed(t, app, stack.CoordinatorName), machineNamed(t, app, "runner")
-	app.Do(&pb.Request_CredentialSet{CredentialSet: &pb.CredentialSet{Kind: "secret", Name: "openrouter/api-key", Value: grantSecret}})
+	app.Do(&pb.Request_CredentialSet{CredentialSet: &pb.CredentialSet{
+		Kind: "connection", Name: "deploy/token", Plain: true, Description: "The deploy service",
+		Values: []*pb.CredentialValue{{Key: "DEPLOY_TOKEN", Value: grantSecret}},
+	}})
+	app.Do(&pb.Request_CredentialSet{CredentialSet: &pb.CredentialSet{Kind: "github_token", Value: grantSecret + "-github"}})
 	pr := app.Do(&pb.Request_ProjectCreate{ProjectCreate: &pb.ProjectCreate{Repository: stack.NewRepository("project"), MakeRepository: true, Name: "Ops", CoordinatorMachine: on.Id}}).GetProject().GetProject()
 	app.Subscribe("schedules:" + pr.Id)
 
 	// 1. The script runs on the runner with the secret in its environment.
 	sc := kit.SetSchedule(t, app, &pb.Schedule{
 		Project: pr.Id, Name: "Backup", Every: "6h", Kind: "script", Notify: "always", Machine: "runner",
-		Run: `test "$OPENROUTER_API_KEY" = "` + grantSecret + `" && echo has-key; echo done`, Secrets: []string{"openrouter/api-key"},
+		Run: `test "$DEPLOY_TOKEN" = "` + grantSecret + `" && echo has-key; echo done`, Secrets: []string{"deploy/token"},
 	})
 	if _, err := kit.ActSchedule(app, sc.Id, "run_now"); err != nil {
 		t.Fatal(err)
@@ -112,23 +116,23 @@ func TestASecretGoesOnlyToTheComputerThatRuns(t *testing.T) {
 	rogueID := machineNamed(t, app, "rogue").Id
 	rogue.Proc.Stop()
 	raw := rogue.Raw(b)
-	if f := raw.Control(ask(raw, "leases.named", "", false, "secret", "openrouter/api-key")); f.ErrorCode != "forbidden" {
+	if f := raw.Control(ask(raw, "leases.named", "", false, "github_token", "github")); f.ErrorCode != "forbidden" {
 		t.Fatalf("a secret with no grant: %q %q %s", f.ErrorCode, f.ErrorMessage, f.Body)
 	}
 	// A grant signed for another secret does not fit this one.
-	wrong := ask(raw, "leases.named", rogueID, true, "secret", "other")
-	wrong = bytes.Replace(wrong, []byte(`"other"`), []byte(`"openrouter/api-key"`), 1)
+	wrong := ask(raw, "leases.named", rogueID, true, "github_token", "other")
+	wrong = bytes.Replace(wrong, []byte(`"other"`), []byte(`"github"`), 1)
 	if f := raw.Control(wrong); f.ErrorCode != "forbidden" {
 		t.Fatalf("a grant for another secret: %q %q %s", f.ErrorCode, f.ErrorMessage, f.Body)
 	}
 	// With its own grant it gets a stand-in, never the value.
-	f := raw.Control(ask(raw, "leases.named", rogueID, true, "secret", "openrouter/api-key"))
+	f := raw.Control(ask(raw, "leases.named", rogueID, true, "github_token", "github"))
 	var got string
 	if f.ErrorCode != "" || json.Unmarshal(f.Body, &got) != nil || !strings.HasPrefix(got, "stand-in:") || bytes.Contains(f.Body, []byte(grantSecret)) {
 		t.Fatalf("a granted secret: %q %s", f.ErrorCode, f.Body)
 	}
 	// A run's secrets go only to the computer the grant names: signed for itself, it gets none meant for the runner.
-	f = raw.Control(ask(raw, "credentials.lease_secrets", rogueID, true, runner.Id, map[string]any{"ID": "run_x", "Harness": "script"}, []string{"openrouter/api-key"}, map[string]string{}))
+	f = raw.Control(ask(raw, "credentials.lease_secrets", rogueID, true, runner.Id, map[string]any{"ID": "run_x", "Harness": "script"}, []string{"deploy/token"}, map[string]string{}))
 	if f.ErrorCode != "" || strings.TrimSpace(string(f.Body)) != "{}" {
 		t.Fatalf("secrets for a computer the grant does not name: %q %s", f.ErrorCode, f.Body)
 	}

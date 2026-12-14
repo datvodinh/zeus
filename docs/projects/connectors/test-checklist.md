@@ -16,7 +16,11 @@ One test run per item. Authoritative for test state.
 - [x] T5 P2, e2e:go: `TestSSHKeyThroughAnAgent`. Result: 2026-12-14, passes: `ssh-add -L` in the run lists the key
       under its variable, `printenv` has no `DEPLOY_KEY`, no line of the key reaches the thread. Unit:
       `runenv.TestTheRunsAgentListsItsKeysAndSignsWithThem`, `runner.TestAPrivateKeyLeavesTheEnvironmentForTheAgent`.
-- [ ] T6 P3, e2e:go: `TestOneKind`. Result:
+- [x] T6 P3, e2e:go: `TestOneKind`. Result: 2026-12-14, passes: a database and data folder as the release before
+      left them (env var, secret, SSH key, login sealed under `vault.key`) come up as four plain connections, the
+      run gets the token and the SSH key through its agent, an env var is refused. Also: integration
+      `db.TestOldKindsBecomeConnections`, `vault.TestAMovedValueOpensOnlyInTheConnectionItWasMovedTo`; e2e:web
+      `credentials.spec.ts` 3 passed (Mac width); web unit 1895 passed. Apple: waiting for an `apple.yml` dispatch.
 - [ ] T7 P4, e2e:go: `TestValuesInOpenBao`. Result:
 - [ ] T8 P5, e2e:go: `TestTheRunSourcesItsFile`. Result:
 - [ ] T9 P5, e2e:go: `TestAPrintedValueIsRedacted`. Result:

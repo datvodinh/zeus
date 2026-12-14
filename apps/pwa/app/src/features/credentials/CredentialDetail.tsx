@@ -1,6 +1,5 @@
 import type { CredentialInfo } from "@app/protocol";
 import { useState } from "react";
-import { lengthLabel } from "../../components/credentials/lease.ts";
 import { Grp } from "../../components/form/Grp.tsx";
 import { MCell } from "../../components/form/MCell.tsx";
 import { Meter } from "../../components/form/Meter.tsx";
@@ -75,12 +74,6 @@ export function CredentialDetail({
           onClick={() => setEdit(true)}
           testId="scope-machines"
         />
-        <MCell
-          label="Agents"
-          value={c.agents.length ? c.agents.map((a) => harnessName[a] ?? a).join(", ") : "All"}
-          onClick={() => setEdit(true)}
-        />
-        <MCell label="Lease length" value={lengthLabel(c.leaseS)} onClick={() => setEdit(true)} />
       </Grp>
       {edit && (
         <ScopeSheet

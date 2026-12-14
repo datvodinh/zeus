@@ -148,7 +148,7 @@ public nonisolated struct Protocol_V1_CredentialSet: Sendable {
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
 
-  /// connection | env_var | ssh_key | login | github_token | secret
+  /// connection | github_token. env_var, secret, ssh_key and login are connections since v1.77.
   public var kind: String = String()
 
   public var name: String = String()
@@ -160,12 +160,8 @@ public nonisolated struct Protocol_V1_CredentialSet: Sendable {
 
   public var expiresMs: Int64 = 0
 
-  /// Who can use it: machine names and harnesses; empty = any.
+  /// Where it may be used: machine names; empty = any.
   public var machines: [String] = []
-
-  public var agents: [String] = []
-
-  public var leaseS: Int32 = 0
 
   /// A connection: what outside system it connects to and what for, in your words. Agents read it to work out how to
   /// connect; it is never a secret.
@@ -399,10 +395,6 @@ public nonisolated struct Protocol_V1_CredentialInfo: Sendable {
   public var updatedMs: Int64 = 0
 
   public var machines: [String] = []
-
-  public var agents: [String] = []
-
-  public var leaseS: Int32 = 0
 
   public var leases: [Protocol_V1_LeaseInfo] = []
 
@@ -687,7 +679,7 @@ nonisolated extension Protocol_V1_ModelsReport: SwiftProtobuf.Message, SwiftProt
 
 nonisolated extension Protocol_V1_CredentialSet: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".CredentialSet"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}kind\0\u{1}name\0\u{2}\u{2}provider\0\u{1}value\0\u{3}expires_ms\0\u{1}machines\0\u{1}agents\0\u{3}lease_s\0\u{2}\u{2}description\0\u{1}values\0\u{1}hosts\0\u{1}plain\0\u{b}env\0\u{b}ask_each_time\0\u{c}\u{3}\u{1}\u{c}\u{a}\u{1}")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}kind\0\u{1}name\0\u{2}\u{2}provider\0\u{1}value\0\u{3}expires_ms\0\u{1}machines\0\u{2}\u{4}description\0\u{1}values\0\u{1}hosts\0\u{1}plain\0\u{b}env\0\u{b}agents\0\u{b}lease_s\0\u{b}ask_each_time\0\u{c}\u{3}\u{1}\u{c}\u{8}\u{1}\u{c}\u{9}\u{1}\u{c}\u{a}\u{1}")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -701,8 +693,6 @@ nonisolated extension Protocol_V1_CredentialSet: SwiftProtobuf.Message, SwiftPro
       case 5: try { try decoder.decodeSingularStringField(value: &self.value) }()
       case 6: try { try decoder.decodeSingularInt64Field(value: &self.expiresMs) }()
       case 7: try { try decoder.decodeRepeatedStringField(value: &self.machines) }()
-      case 8: try { try decoder.decodeRepeatedStringField(value: &self.agents) }()
-      case 9: try { try decoder.decodeSingularInt32Field(value: &self.leaseS) }()
       case 11: try { try decoder.decodeSingularStringField(value: &self.description_p) }()
       case 12: try { try decoder.decodeRepeatedMessageField(value: &self.values) }()
       case 13: try { try decoder.decodeRepeatedStringField(value: &self.hosts) }()
@@ -731,12 +721,6 @@ nonisolated extension Protocol_V1_CredentialSet: SwiftProtobuf.Message, SwiftPro
     if !self.machines.isEmpty {
       try visitor.visitRepeatedStringField(value: self.machines, fieldNumber: 7)
     }
-    if !self.agents.isEmpty {
-      try visitor.visitRepeatedStringField(value: self.agents, fieldNumber: 8)
-    }
-    if self.leaseS != 0 {
-      try visitor.visitSingularInt32Field(value: self.leaseS, fieldNumber: 9)
-    }
     if !self.description_p.isEmpty {
       try visitor.visitSingularStringField(value: self.description_p, fieldNumber: 11)
     }
@@ -759,8 +743,6 @@ nonisolated extension Protocol_V1_CredentialSet: SwiftProtobuf.Message, SwiftPro
     if lhs.value != rhs.value {return false}
     if lhs.expiresMs != rhs.expiresMs {return false}
     if lhs.machines != rhs.machines {return false}
-    if lhs.agents != rhs.agents {return false}
-    if lhs.leaseS != rhs.leaseS {return false}
     if lhs.description_p != rhs.description_p {return false}
     if lhs.values != rhs.values {return false}
     if lhs.hosts != rhs.hosts {return false}
@@ -1181,7 +1163,7 @@ nonisolated extension Protocol_V1_GitCredential: SwiftProtobuf.Message, SwiftPro
 
 nonisolated extension Protocol_V1_CredentialInfo: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".CredentialInfo"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}kind\0\u{1}name\0\u{2}\u{2}provider\0\u{3}expires_ms\0\u{3}updated_ms\0\u{1}machines\0\u{1}agents\0\u{3}lease_s\0\u{2}\u{2}leases\0\u{1}hint\0\u{1}description\0\u{1}keys\0\u{1}hosts\0\u{1}plain\0\u{b}env\0\u{b}ask_each_time\0\u{c}\u{3}\u{1}\u{c}\u{a}\u{1}")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}kind\0\u{1}name\0\u{2}\u{2}provider\0\u{3}expires_ms\0\u{3}updated_ms\0\u{1}machines\0\u{2}\u{4}leases\0\u{1}hint\0\u{1}description\0\u{1}keys\0\u{1}hosts\0\u{1}plain\0\u{b}env\0\u{b}agents\0\u{b}lease_s\0\u{b}ask_each_time\0\u{c}\u{3}\u{1}\u{c}\u{8}\u{1}\u{c}\u{9}\u{1}\u{c}\u{a}\u{1}")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -1195,8 +1177,6 @@ nonisolated extension Protocol_V1_CredentialInfo: SwiftProtobuf.Message, SwiftPr
       case 5: try { try decoder.decodeSingularInt64Field(value: &self.expiresMs) }()
       case 6: try { try decoder.decodeSingularInt64Field(value: &self.updatedMs) }()
       case 7: try { try decoder.decodeRepeatedStringField(value: &self.machines) }()
-      case 8: try { try decoder.decodeRepeatedStringField(value: &self.agents) }()
-      case 9: try { try decoder.decodeSingularInt32Field(value: &self.leaseS) }()
       case 11: try { try decoder.decodeRepeatedMessageField(value: &self.leases) }()
       case 12: try { try decoder.decodeSingularStringField(value: &self.hint) }()
       case 13: try { try decoder.decodeSingularStringField(value: &self.description_p) }()
@@ -1227,12 +1207,6 @@ nonisolated extension Protocol_V1_CredentialInfo: SwiftProtobuf.Message, SwiftPr
     if !self.machines.isEmpty {
       try visitor.visitRepeatedStringField(value: self.machines, fieldNumber: 7)
     }
-    if !self.agents.isEmpty {
-      try visitor.visitRepeatedStringField(value: self.agents, fieldNumber: 8)
-    }
-    if self.leaseS != 0 {
-      try visitor.visitSingularInt32Field(value: self.leaseS, fieldNumber: 9)
-    }
     if !self.leases.isEmpty {
       try visitor.visitRepeatedMessageField(value: self.leases, fieldNumber: 11)
     }
@@ -1261,8 +1235,6 @@ nonisolated extension Protocol_V1_CredentialInfo: SwiftProtobuf.Message, SwiftPr
     if lhs.expiresMs != rhs.expiresMs {return false}
     if lhs.updatedMs != rhs.updatedMs {return false}
     if lhs.machines != rhs.machines {return false}
-    if lhs.agents != rhs.agents {return false}
-    if lhs.leaseS != rhs.leaseS {return false}
     if lhs.leases != rhs.leases {return false}
     if lhs.hint != rhs.hint {return false}
     if lhs.description_p != rhs.description_p {return false}

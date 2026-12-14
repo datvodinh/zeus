@@ -62,7 +62,7 @@ message ModelsReport {
 // CredentialSet stores a secret for an outside system. Values are write-only. Never a model sign-in or key: those
 // stay on the worker.
 message CredentialSet {
-  // connection | env_var | ssh_key | login | github_token | secret
+  // connection | github_token. env_var, secret, ssh_key and login are connections since v1.77.
   string kind = 1;
   string name = 2;
   reserved 3;
@@ -71,10 +71,11 @@ message CredentialSet {
   // Empty keeps the stored value (scope changes only).
   string value = 5;
   int64 expires_ms = 6;
-  // Who can use it: machine names and harnesses; empty = any.
+  // Where it may be used: machine names; empty = any.
   repeated string machines = 7;
-  repeated string agents = 8;
-  int32 lease_s = 9;
+  // 8 and 9: the agents that could use it and the lease length (removed in v1.77: never enforced in a way that held).
+  reserved 8, 9;
+  reserved "agents", "lease_s";
   // 10: "ask each time", which decided nothing (removed in v1.67).
   reserved 10;
   reserved "ask_each_time";
@@ -200,8 +201,9 @@ message CredentialInfo {
   int64 expires_ms = 5;
   int64 updated_ms = 6;
   repeated string machines = 7;
-  repeated string agents = 8;
-  int32 lease_s = 9;
+  // 8 and 9: agents and lease length (removed in v1.77).
+  reserved 8, 9;
+  reserved "agents", "lease_s";
   // 10: "ask each time", which decided nothing (removed in v1.67).
   reserved 10;
   reserved "ask_each_time";

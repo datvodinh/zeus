@@ -144,17 +144,6 @@ func TestHintOfShowsTheEndOfALongValueOnly(t *testing.T) {
 	}
 }
 
-func TestEnvNameSpellsANameAsAVariable(t *testing.T) {
-	t.Parallel()
-	for name, want := range map[string]string{
-		"stripe/api-key": "STRIPE_API_KEY", "DEPLOY_TOKEN": "DEPLOY_TOKEN", "db.password 2": "DB_PASSWORD_2", "": "", "clé": "CL_",
-	} {
-		if got := envName(name); got != want {
-			t.Errorf("envName(%q) = %q, want %q", name, got, want)
-		}
-	}
-}
-
 func TestSetRefusesBeforeItStoresAnything(t *testing.T) {
 	t.Parallel()
 	s := New(nil, nil, nil)
@@ -166,7 +155,10 @@ func TestSetRefusesBeforeItStoresAnything(t *testing.T) {
 		"a Claude subscription":     {&pb.CredentialSet{Kind: "claude_token", Name: "claude", Value: "tok"}, "set on the worker"},
 		"an unknown kind":           {&pb.CredentialSet{Kind: "password", Name: "x", Value: "v"}, "unknown credential kind"},
 		"no kind":                   {&pb.CredentialSet{Name: "x", Value: "v"}, "unknown credential kind"},
-		"no name":                   {&pb.CredentialSet{Kind: "secret", Name: "  ", Value: "v"}, "a credential needs a name"},
+		"an env var":                {&pb.CredentialSet{Kind: "env_var", Name: "x", Value: "v"}, "Add it as a connection"},
+		"a secret":                  {&pb.CredentialSet{Kind: "secret", Name: "x", Value: "v"}, "Add it as a connection"},
+		"an SSH key":                {&pb.CredentialSet{Kind: "ssh_key", Name: "x", Value: "v"}, "Add it as a connection"},
+		"a login":                   {&pb.CredentialSet{Kind: "login", Name: "x", Value: "v"}, "Add it as a connection"},
 		"a connection with no name": {&pb.CredentialSet{Kind: "connection", Description: "d"}, "a credential needs a name"},
 	} {
 		t.Run(name, func(t *testing.T) {

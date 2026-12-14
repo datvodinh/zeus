@@ -13,7 +13,7 @@ import (
 const coordRule = `{"rules":[
  {"match":["chat.message","start: deploy"],"steps":[
    {"mcp":"start_thread","args":{"title":"{{env.text}}","goal":"{{env.text}}",
-     "needs":{"kind":"code","secrets":["deploy/token","openrouter/api-key","anthropic/api-key"]}}}]},
+     "needs":{"kind":"code","secrets":["deploy/token"]}}}]},
  {"match":["New event"],"steps":[{"sleep_ms":1}]}
 ]}`
 
@@ -44,11 +44,17 @@ func TestTheControlSideHoldsNoModelCredential(t *testing.T) {
 		t.Fatalf("credentials listed: %v", got)
 	}
 
-	// Secrets of other kinds are stored as before. Two of them spell a model key variable.
+	// A connection is stored; one that holds a model key variable is refused like the kinds above.
 	const token, router, anthropic = "tok-e2e-deploy-0123456789", "sk-or-v1-e2e-rule-0123456789", "sk-ant-e2e-rule-named-0123456789"
-	app.Do(&pb.Request_CredentialSet{CredentialSet: &pb.CredentialSet{Kind: "secret", Name: "deploy/token", Value: token}})
-	app.Do(&pb.Request_CredentialSet{CredentialSet: &pb.CredentialSet{Kind: "secret", Name: "openrouter/api-key", Value: router}})
-	app.Do(&pb.Request_CredentialSet{CredentialSet: &pb.CredentialSet{Kind: "env_var", Name: "anthropic/api-key", Value: anthropic}})
+	connection := func(name, key, value string) *pb.CredentialSet {
+		return &pb.CredentialSet{Kind: "connection", Name: name, Plain: true, Description: "The deploy service", Values: []*pb.CredentialValue{{Key: key, Value: value}}}
+	}
+	app.Do(&pb.Request_CredentialSet{CredentialSet: connection("deploy/token", "DEPLOY_TOKEN", token)})
+	for key, value := range map[string]string{"OPENROUTER_API_KEY": router, "ANTHROPIC_API_KEY": anthropic} {
+		if _, err := app.Try(&pb.Request_CredentialSet{CredentialSet: connection("model", key, value)}); err == nil || !strings.Contains(err.Error(), "is a model key") {
+			t.Fatalf("storing %s: %v", key, err)
+		}
+	}
 
 	m := b.Pair(app, stack.MachineOpts{
 		Name: "worker", Role: "code",

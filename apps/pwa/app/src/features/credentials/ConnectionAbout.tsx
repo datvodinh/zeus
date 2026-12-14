@@ -85,8 +85,6 @@ function EditConnection({
         value: "",
         expiresMs: 0n,
         machines: c.machines,
-        agents: c.agents,
-        leaseS: c.leaseS,
         description: description.trim(),
         // A row you added has no hint: it needs its value. A kept row with an empty value keeps the stored one.
         values: rows.map((r) => ({ key: r.key.trim(), value: r.value.trim() })),

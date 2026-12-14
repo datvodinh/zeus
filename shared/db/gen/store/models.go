@@ -81,8 +81,6 @@ type Credential struct {
 	ExpiresAt   pgtype.Timestamptz
 	UpdatedAt   pgtype.Timestamptz
 	Machines    []string
-	Agents      []string
-	LeaseS      int32
 	Hint        string
 	Description string
 	Hosts       []string
@@ -181,6 +179,22 @@ type Machine struct {
 	Version   string
 	CreatedAt pgtype.Timestamptz
 	Allowed   []string
+}
+
+type MachineApproval struct {
+	ID        string
+	MachineID string
+	Body      []byte
+	Status    string
+	DecidedBy pgtype.Text
+	CreatedAt pgtype.Timestamptz
+	ExpiresAt pgtype.Timestamptz
+	DecidedAt pgtype.Timestamptz
+}
+
+type MachineRun struct {
+	MachineID string
+	LastRunAt pgtype.Timestamptz
 }
 
 type MemoryEntry struct {

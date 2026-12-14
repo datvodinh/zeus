@@ -16,19 +16,18 @@ UPDATE credentials SET value_sealed = $3, sealed_as = '' WHERE kind = $1 AND nam
 SELECT kind, name, provider, expires_at, updated_at FROM credentials ORDER BY kind, name;
 
 -- name: ListCredentialInfo :many
-SELECT kind, name, provider, expires_at, updated_at, machines, agents, lease_s, hint, description, hosts, plain
+SELECT kind, name, provider, expires_at, updated_at, machines, hint, description, hosts, plain
 FROM credentials ORDER BY kind, name;
 
 -- name: SetCredentialScope :exec
-UPDATE credentials SET machines = $3, agents = $4, lease_s = $5, hint = CASE WHEN sqlc.arg(hint)::text = '' THEN hint ELSE sqlc.arg(hint)::text END
+UPDATE credentials SET machines = $3, hint = CASE WHEN sqlc.arg(hint)::text = '' THEN hint ELSE sqlc.arg(hint)::text END
 WHERE kind = $1 AND name = $2;
 
 -- name: GetCredentialScope :one
-SELECT kind, name, provider, machines, agents, lease_s FROM credentials WHERE kind = $1 AND name = $2;
+SELECT kind, name, provider, machines FROM credentials WHERE kind = $1 AND name = $2;
 
 -- name: ListRunCredentials :many
-SELECT kind, name, provider, machines, agents, lease_s, hosts, plain FROM credentials
-WHERE kind IN ('connection', 'env_var', 'ssh_key', 'login', 'secret') ORDER BY name;
+SELECT kind, name, provider, machines, hosts, plain FROM credentials WHERE kind = 'connection' ORDER BY name;
 
 -- name: DeleteCredential :exec
 DELETE FROM credentials WHERE kind = $1 AND name = $2;

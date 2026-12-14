@@ -2890,7 +2890,7 @@ pub struct ModelsReport {
 /// stay on the worker.
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct CredentialSet {
-    /// connection | env_var | ssh_key | login | github_token | secret
+    /// connection | github_token. env_var, secret, ssh_key and login are connections since v1.77.
     #[prost(string, tag="1")]
     pub kind: ::prost::alloc::string::String,
     #[prost(string, tag="2")]
@@ -2902,13 +2902,9 @@ pub struct CredentialSet {
     pub value: ::prost::alloc::string::String,
     #[prost(int64, tag="6")]
     pub expires_ms: i64,
-    /// Who can use it: machine names and harnesses; empty = any.
+    /// Where it may be used: machine names; empty = any.
     #[prost(string, repeated, tag="7")]
     pub machines: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
-    #[prost(string, repeated, tag="8")]
-    pub agents: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
-    #[prost(int32, tag="9")]
-    pub lease_s: i32,
     /// A connection: what outside system it connects to and what for, in your words. Agents read it to work out how to
     /// connect; it is never a secret.
     #[prost(string, tag="11")]
@@ -3065,10 +3061,6 @@ pub struct CredentialInfo {
     pub updated_ms: i64,
     #[prost(string, repeated, tag="7")]
     pub machines: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
-    #[prost(string, repeated, tag="8")]
-    pub agents: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
-    #[prost(int32, tag="9")]
-    pub lease_s: i32,
     #[prost(message, repeated, tag="11")]
     pub leases: ::prost::alloc::vec::Vec<LeaseInfo>,
     /// Last characters of the value, for recognition (never the value).
