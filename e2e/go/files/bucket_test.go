@@ -60,7 +60,11 @@ func TestBlobsInABucket(t *testing.T) {
 	restarted := time.Now()
 	app = br.Open()
 	app.Subscribe("chat:" + pr.Id)
-	say(after)
+	stack.Eventually(t, 20*time.Second, "the project's computer is back", func() bool {
+		_, err := app.Try(&pb.Request_ChatSend{ChatSend: &pb.ChatSend{Project: pr.Id, Text: after}})
+		return err == nil
+	})
+	kit.ChatSays(t, app, pr.Id, "Noted.")
 	second := kit.Backup(t, app, br, pr.Id, restarted)
 	if onDisk() != 0 {
 		t.Fatal("a new blob did not go to the bucket alone")

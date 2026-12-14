@@ -42,6 +42,7 @@ func TestCoordinatorRunsOnYourComputer(t *testing.T) {
 		t.Fatalf("the broker still serves a coordinator socket: %d", code)
 	}
 	co := b.StartCoordinator(strings.Replace(sayHello, "%s", "the coordinator computer", 1))
+	app.Subscribe("fleet")
 	linux := b.Pair(app, stack.MachineOpts{Name: "linux-1", Role: "code", Scenario: strings.Replace(sayHello, "%s", "linux-1", 1)})
 	pr := kit.NewProject(t, app, "First")
 	app.Do(&pb.Request_ChatSend{ChatSend: &pb.ChatSend{Project: pr.Id, Text: "hi"}})
