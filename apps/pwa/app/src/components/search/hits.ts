@@ -4,6 +4,7 @@ import type { FileOpen } from "../../lib/fileOpen.ts";
 import { dayTime } from "../../lib/format.ts";
 import { base, isDir, line, size, trail } from "../files/words.ts";
 import { stateLine } from "../thread/stateLine.ts";
+import { preview } from "./preview.ts";
 
 export interface Hit {
   id: string;
@@ -58,7 +59,7 @@ export function searchHits(q: string, s: Sources): [string, Hit[]][] {
     .map((m) => ({
       id: `m:${m.id}`,
       kind: "message",
-      title: m.text.replaceAll("\n", " "),
+      title: preview(m.text),
       sub: line([name(m.project), dayTime(m.ts, s.now)]),
       to: `/p/${m.project}`,
     }));

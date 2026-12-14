@@ -102,11 +102,7 @@ export function MachinesScreen({
             ? `Node · ${stateWord(sel)}`
             : sel.role === "coordinator"
               ? `Coordinator · ${stateWord(sel)}`
-              : activityOf(sel) === "work"
-                ? "Working"
-                : activityOf(sel) === "idle"
-                  ? "Idle"
-                  : "Asleep"
+              : stateWord(sel, work.get(sel.id)?.length)
         }
         left={<Back to="/machines" label="Machines" />}
       />
@@ -124,12 +120,12 @@ export function MachinesScreen({
   );
 }
 
-function stateWord(m: MachineVm): string {
+function stateWord(m: MachineVm, working = 0): string {
   if (m.status === "pending") return "Waiting for approval";
-  const a = activityOf(m);
+  const a = activityOf(m, working);
   if (m.role === "capability") return a === "off" ? "Asleep" : "Idle";
   if (m.role === "coordinator") return a === "off" ? "Asleep" : hostedWord(m);
-  return a === "work" ? "Working" : a === "idle" ? "Ready" : "Asleep";
+  return a === "work" ? "Working" : a === "idle" ? "Idle" : "Asleep";
 }
 
 function hostedWord(m: MachineVm): string {
@@ -175,8 +171,9 @@ function MachineCardLive({ m, working }: { m: MachineVm; working: ThreadVm[] }) 
   return (
     <MachineCard
       name={m.name}
-      state={activityOf(m)}
-      subtitle={stateWord(m)}
+      state={activityOf(m, working.length)}
+      subtitle={stateWord(m, working.length)}
+      art={m.id}
       screen={
         working.length > 0 ? (
           <FaceOf threads={working} none={<span className="t-fn l3">No screen</span>} />

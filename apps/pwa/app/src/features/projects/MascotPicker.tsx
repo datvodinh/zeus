@@ -1,7 +1,9 @@
 import { projectAvatarLooks } from "@app/ui";
 import { MochiBust } from "../../components/mochi/Avatar.tsx";
 
+// A box of its own: on an inline span the shadow follows the line boxes and draws as "( )".
 const ring = (on: boolean) => ({
+  display: "inline-flex",
   borderRadius: "50%",
   padding: 4,
   boxShadow: on ? "0 0 0 2.5px var(--l1)" : "none",

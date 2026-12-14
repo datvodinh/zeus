@@ -75,3 +75,11 @@ test("a message opens its project's chat; a file line opens the viewer at its li
     file: { project: "p1", path: "notes/refunds.md", line: 12 },
   });
 });
+
+test("a message hit reads as plain text, not Markdown", () => {
+  const chats = [chatView({ project: "p0", items: [msg("m1", "re-run [Shop build](thread:th_1)", 1)] })];
+  const groups = searchHits("shop build", { projects: [], threads: [], chats, files: null });
+  expect(groups.map(([head, hits]) => [head, hits.map((h) => h.title)])).toEqual([
+    ["Messages", ["re-run Shop build"]],
+  ]);
+});

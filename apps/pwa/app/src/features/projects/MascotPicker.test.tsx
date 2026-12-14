@@ -24,3 +24,11 @@ test("a bust picks its look and a circle its fill", async () => {
   expect(onLook).toHaveBeenCalledWith("party-hat");
   expect(onTone).toHaveBeenCalledWith("3");
 });
+
+test("each ring is a box of its own, so a fill's ring is a circle and not two brackets", () => {
+  renderScreen(<MascotPicker look="classic" tone="2" onLook={() => {}} onTone={() => {}} />);
+  const fill = screen.getByTestId("mascot-fill-2").firstElementChild as HTMLElement;
+  expect(fill.style.display).toBe("inline-flex");
+  const bust = screen.getByTestId("mascot-classic").firstElementChild as HTMLElement;
+  expect(bust.style.display).toBe("inline-flex");
+});

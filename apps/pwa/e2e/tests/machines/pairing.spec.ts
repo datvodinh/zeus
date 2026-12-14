@@ -29,7 +29,7 @@ test("the card shows each stage: the computer asks, you approve, it is ready, Do
   await expect(app.getByTestId("pair-online")).toContainText("Online");
   await app.getByTestId("pair-done").click();
   await expect(app.getByTestId("add-machine-sheet")).toHaveCount(0);
-  await expect(app.getByTestId("machine-card").filter({ hasText: host })).toContainText("Ready");
+  await expect(app.getByTestId("machine-card").filter({ hasText: host })).toContainText("Idle");
 });
 
 test("a denied computer: the card says so, and New Command gives a new code", async ({ app, broker }) => {

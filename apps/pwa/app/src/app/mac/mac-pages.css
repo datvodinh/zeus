@@ -321,6 +321,10 @@
 .phit b {
   font-size: 16px;
   font-weight: 500;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
 }
 .phit small {
   font-size: 13px;

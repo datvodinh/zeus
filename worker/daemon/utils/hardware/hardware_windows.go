@@ -2,6 +2,7 @@ package hardware
 
 import (
 	"os"
+	"sync"
 	"syscall"
 	"unsafe"
 )
@@ -51,8 +52,31 @@ func disk(path string) (total, free int64) {
 	return int64(all), int64(avail)
 }
 
-// cpuLoad is not read on Windows yet.
-func cpuLoad() float64 { return -1 }
+var (
+	cpuMu   sync.Mutex
+	cpuPrev cpuTimes
+	cpuOK   bool
+)
+
+// cpuLoad is the share of time the processors were busy since the last reading (GetSystemTimes); the first reading
+// cannot tell.
+func cpuLoad() float64 {
+	var idle, kernel, user syscall.Filetime
+	r, _, _ := kernel32.NewProc("GetSystemTimes").Call(
+		uintptr(unsafe.Pointer(&idle)), uintptr(unsafe.Pointer(&kernel)), uintptr(unsafe.Pointer(&user)), //nolint:gosec // the call's own arguments
+	)
+	if r == 0 {
+		return -1
+	}
+	now := cpuTimes{idle: ticks(idle), kernel: ticks(kernel), user: ticks(user)}
+	cpuMu.Lock()
+	defer cpuMu.Unlock()
+	v := busyShare(cpuPrev, now, cpuOK)
+	cpuPrev, cpuOK = now, true
+	return v
+}
+
+func ticks(f syscall.Filetime) uint64 { return uint64(f.HighDateTime)<<32 | uint64(f.LowDateTime) }
 
 func memoryLoad() float64 {
 	st, ok := memory()

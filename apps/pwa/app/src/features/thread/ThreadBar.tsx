@@ -72,7 +72,8 @@ export function ThreadBar({ tv, back, menu }: { tv: ThreadView; back: string; me
             <Mark kind={markOf(t)} />
           )}
           <span>
-            {words[t.state] ?? ""} · <span className="mono">{clock(t.updatedMs)}</span>
+            {t.state === "working" && !t.active ? "Idle" : (words[t.state] ?? "")} ·{" "}
+            <span className="mono">{clock(t.updatedMs)}</span>
           </span>
         </div>
       )}

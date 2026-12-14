@@ -71,7 +71,7 @@ test("shows the thread's title, status, plan and conversation, and watches its s
   });
   show(c);
   expect(screen.getByTestId("title").textContent).toBe("Fix the login page");
-  expect(screen.getByTestId("thread-status").textContent).toContain("Working");
+  expect(screen.getByTestId("thread-status").textContent).toContain("Idle");
   expect(screen.getByTestId("checklist").textContent).toBe("Read the codeFix it");
   expect(screen.getByTestId("agent-text").textContent).toBe("I fixed the redirect.");
   await waitFor(() => expect(c.watched.has("thread:t1")).toBe(true));

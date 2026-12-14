@@ -56,7 +56,6 @@ test("a project's only thread shows no count", () => {
 });
 
 test.each([
-  ["working", "Working"],
   ["needs_you", "Needs you"],
   ["review_ready", "Review ready"],
   ["done", "Done"],
@@ -64,6 +63,15 @@ test.each([
   ["paused", "Paused"],
 ] as const)("a %s thread's status line says %s and when it last moved", (state, word) => {
   const t = threadVm({ state, updatedMs: 1_700_000_000_000 });
+  renderScreen(<ThreadBar tv={threadView({ thread: t })} back="/" menu={menu} />);
+  expect(screen.getByTestId("thread-status").textContent).toBe(`${word} · ${clock(1_700_000_000_000)}`);
+});
+
+test.each([
+  [true, "Working"],
+  [false, "Idle"],
+] as const)("a working thread in a turn (%s) says %s, as the Apple apps' inspector", (active, word) => {
+  const t = threadVm({ state: "working", active, updatedMs: 1_700_000_000_000 });
   renderScreen(<ThreadBar tv={threadView({ thread: t })} back="/" menu={menu} />);
   expect(screen.getByTestId("thread-status").textContent).toBe(`${word} · ${clock(1_700_000_000_000)}`);
 });
