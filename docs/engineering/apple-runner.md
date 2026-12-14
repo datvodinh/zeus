@@ -6,7 +6,9 @@ is public. Only standard runners are used: `xcode-27-xlarge` and the other large
 runs at most five macOS jobs at once, so a run waits when five are already going ([ci.md](ci.md)).
 
 `apple.yml` runs on every pull request that touches the Apple apps, the core, the wire types, `e2e/apple` or the web
-stack the UI tests start (`e2e/go/webstack`): three jobs, `lint`, `unit` and `build` (with the iPhone UI tests). A fork's
+stack the UI tests start (`e2e/go/webstack`): `lint`, `unit` and `build` (with the iPhone UI tests). A pull request runs
+`build` in four parts at once, each with every fourth test class by name, since one runner takes over an hour for the
+whole suite; a dispatch runs one `build`. A fork's
 pull request runs it once its run is approved, with no secrets: none of its jobs use one. A dispatch runs a single
 part (below). `testflight.yml` builds and uploads only when dispatched (Xcode Cloud uploads merges to `main`).
 
@@ -18,11 +20,11 @@ part (below). `testflight.yml` builds and uploads only when dispatched (Xcode Cl
 4. Runs the UI tests on one iPhone simulator (each test has its own broker), then, when asked with `pad`,
    `DeskTests`, `WideTests` and `LiveScreenTests` on a 13-inch iPad simulator. The step first boots the simulator
    without a window (`simctl bootstatus -b`) and removes any earlier install of the app.
-5. Uploads result bundles and logs as the `xcresults` artifact for five days.
+5. Uploads result bundles and logs as the `xcresults-<part>` artifact for five days (`xcresults-0` for a dispatch).
 
 ## Inputs (manual runs)
 
-`gh workflow run apple.yml --ref <branch>` with no input runs all three jobs, as a pull request does. Each input below
+`gh workflow run apple.yml --ref <branch>` with no input runs the three jobs, with the whole suite in one `build`. Each input below
 narrows it. `apple.yml` can also be called from another workflow (`workflow_call`); nothing calls it yet.
 
 | Input | Effect |

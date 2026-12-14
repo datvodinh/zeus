@@ -53,9 +53,13 @@ func TestWebStack(t *testing.T) {
 	if err := os.WriteFile(out, []byte("http://"+ln.Addr().String()), 0o600); err != nil {
 		t.Fatal(err)
 	}
+	life := 55 * time.Minute
+	if d, ok := t.Deadline(); ok {
+		life = time.Until(d) - time.Minute
+	}
 	select {
 	case <-ws.done:
-	case <-time.After(55 * time.Minute):
+	case <-time.After(life):
 		ws.once.Do(func() { close(ws.done) })
 	}
 	_ = srv.Close()
