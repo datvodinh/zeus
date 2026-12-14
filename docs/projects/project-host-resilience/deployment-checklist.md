@@ -57,6 +57,6 @@ it is verified, and only after a person confirms it. The release plan is in [pla
 - [ ] R.12 Watch R.10 and R.11 for 48 hours: machines reconnecting (all paired, always-on computers back within one
       minute of a broker restart), takeovers (none unexpected), `unavailable` answers with reason `no_host` (only
       for creates). Stop if: a project answers `not_found`, or a takeover happens for a connected computer. Result:
-- [ ] R.13 Broker with P9. After: T9.1 to T9.3, R.12. Confirmed by:
+- [ ] R.13 Broker with P9 (9d0fd3af). After: T9.1 to T9.3, R.12. Confirmed by:
       Verify: an idle workspace closes after 10 minutes and opens on the next sign-in or computer. Rollback: previous
       version. Result:

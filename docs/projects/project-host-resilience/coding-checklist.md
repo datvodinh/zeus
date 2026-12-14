@@ -172,7 +172,12 @@ Pull request:
 
 ## Finish
 
-- [ ] F.1 Current-state pages updated: `docs/product/infrastructure/hosts.md`, `broker.md`, `workers.md`,
-      `run-a-broker.md`, `docs/product/agents/coordinator.md`, `docs/engineering/formal/README.md`.
-- [ ] F.2 What is left open is named, and in `gaps.md` where it is a gap: several brokers (D2), incremental copies.
+- [x] F.1 Current-state pages updated: `docs/product/infrastructure/hosts.md`, `broker.md`, `workers.md`,
+      `run-a-broker.md`, `docs/product/agents/coordinator.md`, `docs/engineering/formal/README.md`. 2026-12-14:
+      the first four with P8.5 and P9; the coordinator's turns, tools and upkeep are the project side's, and
+      `Delivery.tla`'s store is the project side.
+- [x] F.2 What is left open is named, and in `gaps.md` where it is a gap: several brokers (D2), incremental copies.
+      2026-12-14: several brokers names D2; the standby's copy and the sealed backup already say each is the whole
+      project; the broker's own leftovers (the push badge, the schedule lag metric, `state_changes`) are in the row
+      "The broker stores no conversation".
 - [ ] F.3 Moved to `finished/`, row added.

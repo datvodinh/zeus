@@ -2,9 +2,10 @@
 
 One coordinator per project talks with you in the project chat, starts and steers threads, and reports back. Its
 turns run on one of your own paired machines, the project's **coordinator machine**, inside that machine's daemon
-(`worker/daemon/coordinator`), on whichever harness you set as its host. The broker
-(`project/chat/`) queues the turns, answers the coordinator's tools and keeps its state (memory,
-which host is active), so no harness is locked in. There is no coordinator server ([the broker is a control plane](../infrastructure/README.md#the-broker-is-a-control-plane)).
+(`worker/daemon/coordinator`), on whichever harness you set as its host. The project side
+(`project/chat/`, run by the daemon of the computer that holds the project's records, [hosts](../infrastructure/hosts.md))
+queues the turns, answers the coordinator's tools and keeps its state (memory, which host is active), so no harness
+is locked in. The broker only passes the turns and the tool calls between the two. There is no coordinator server ([the broker is a control plane](../infrastructure/README.md#the-broker-is-a-control-plane)).
 
 ## The coordinator
 
@@ -44,9 +45,9 @@ Pause ([schedules.md](schedules.md#schedules)).
 ## Wakes
 
 Every event that needs the coordinator becomes a **wake**: a row in `wakes` with the project, a kind and a JSON
-envelope `{kind, id, from, trust, name, text}`. The broker (`Loop` in `project/chat/hostmachine.go`) hands queued wakes to the project's coordinator
+envelope `{kind, id, from, trust, name, text}`. The project side (`Loop` in `project/chat/hostmachine.go`) hands queued wakes to the project's coordinator
 machine, **one running wake per project**, so a project's turns never overlap. A wake that was in flight when that
-machine disconnected is requeued; on broker start every running wake is requeued. The daemon starts the host's CLI
+machine disconnected is requeued; when the project side starts, every running wake is requeued. The daemon starts the host's CLI
 again for every wake (`RunWake` in `worker/daemon/coordinator/service.go`), so each reply waits for it to start;
 nothing keeps it warm between wakes.
 
@@ -75,7 +76,7 @@ instructions, and that only your words approve a step.
 
 ```mermaid
 sequenceDiagram
-  participant B as Broker
+  participant B as Project side
   participant C as Daemon (coordinator machine)
   participant H as Host harness
   B->>C: Wake {id, project, kind, envelope, host, resume_session, timeout_ms, context_pack?}
@@ -97,7 +98,7 @@ sequenceDiagram
 ```
 
 - The two paths stay in order. A coordinator tool call reaches the daemon on its own connection, sometimes before the
-  text the host wrote ahead of it has been read, so the daemon holds the call until the broker has the call's own
+  text the host wrote ahead of it has been read, so the daemon holds the call until the project side has the call's own
   `tool_call` from the host's output, and with it everything before it. A host that never writes one holds each call
   10 seconds, and the daemon logs a warning.
 - The prompt is the envelope, preceded by a **context pack** when the host has no session to resume: project name and
@@ -113,14 +114,14 @@ sequenceDiagram
 - The host's own tools are off (`AllowedTools` is only the coordinator tools). Codex as a host has commands declined
   and web search off. ACP hosts (OpenCode, Gemini CLI, Grok Build) have every permission request rejected, and
   OpenCode and Gemini CLI also have their file, shell and fetch tools turned off in config.
-- A wake has a time limit the broker sends with it (`Wake.timeout_ms`): 3 minutes for `chat.message`, 5 minutes for
+- A wake has a time limit the project side sends with it (`Wake.timeout_ms`): 3 minutes for `chat.message`, 5 minutes for
   every other kind. When it runs out, the daemon stops the host and reports `timed_out`; the wake is not retried, and
   for your message the chat says "The coordinator ran out of time on this one. Ask again, or ask it to start a thread".
-  The broker also refuses tool calls 30 seconds past the limit.
+  The project side also refuses tool calls 30 seconds past the limit.
 
 ### Answer or delegate
 
-The broker holds every host to the brief (`budget` in `project/chat/`), whichever harness it is:
+The project side holds every host to the brief (`budget` in `project/chat/`), whichever harness it is:
 
 - **Read budget.** A `chat.message` wake gets 5 read calls: `list_threads`, `read_thread`, `memory_read`,
   `memory_search`, `memory_get`, `files_list`, `files_read`, `files_search`, `usage`, `fleet`, `connections`, `schedule_list`,
@@ -128,15 +129,15 @@ The broker holds every host to the brief (`budget` in `project/chat/`), whicheve
   count: starting, messaging or steering threads, decisions, resolving, memory curation, schedules, `post_message`.
   Other wakes count their reads but have no budget.
 - **Notes only.** `files_write` takes up to 4 KB; longer text is refused with "start a thread to write a document".
-- **Turn stats.** When a wake ends `ok`, the broker appends a `turn_end` to the project chat (id `turn:<wake>`,
+- **Turn stats.** When a wake ends `ok`, the project side appends a `turn_end` to the project chat (id `turn:<wake>`,
   `turn` the wake id) with `duration_ms` and `reads`, for Details. The apps draw nothing for it in the chat.
 
 ### Live output in the project chat
 
-While a wake runs, the daemon forwards the host's thinking, text and tool calls to the broker as they
+While a wake runs, the daemon forwards the host's thinking, text and tool calls to the project side as they
 come (`live.go`, request `coord.events`, up to 200 events per call). A tool call travels on its own request, so the
 service first waits (at most 2 seconds) until the events queued so far are sent: text written before `post_message`
-lands in the chat before the message it posts. The broker accepts them only from the machine
+lands in the chat before the message it posts. The project side accepts them only from the machine
 that holds the wake, and appends them to the project chat stream (`coordEvents` in `project/chat/`):
 
 | Host output | In the chat |
@@ -144,7 +145,7 @@ that holds the wake, and appends them to the project chat stream (`coordEvents` 
 | Thinking | `thought`, id `co:<wake>:<event id>` |
 | Tool call | `tool_call` with the same id scheme; the line comes from `harness.CoordToolTitle` (for example "Start a thread: Fix Safari export"). `post_message` calls are left out, because they show as the message they post |
 | Text | The coordinator's `chat.message`, streamed by `append` to one id. Once `post_message` has posted the reply (no `thread_refs` argument), text after that call is the host narrating what it did and is left out, so each message gets one reply |
-| Thread tags | The coordinator names a thread in its prose as `[title](thread:<id>)`. When the wake ends the broker puts each streamed message back whole: links to the project's own threads get the thread's current title and are listed in `thread_refs`, unknown links become plain text (`post_message` text is checked at once). The apps draw each link as a live tag |
+| Thread tags | The coordinator names a thread in its prose as `[title](thread:<id>)`. When the wake ends the project side puts each streamed message back whole: links to the project's own threads get the thread's current title and are listed in `thread_refs`, unknown links become plain text (`post_message` text is checked at once). The apps draw each link as a live tag |
 | Thread posts | A worker's `message_coordinator` text (at most 280 characters) is a `chat.message` with `author: thread`, `thread` and `thread_title`, for the connector above it |
 | Relays | The coordinator's `message_thread` text is also a `relay` event in the chat, with the thread's id and title: the chat shows it as "Sent to Fix currency", one line that opens to the message. The thread has it as a `user.message` with `author: coordinator` ("From the coordinator") |
 
@@ -161,7 +162,7 @@ before any output arrives (contract v1.23).
 
 ## Tools
 
-Defined in `worker/daemon/coordinator/tools.go`, executed by the broker in `coordTool`:
+Defined in `worker/daemon/coordinator/tools.go`, executed by the project side in `coordTool`:
 
 | Tool | Does |
 | --- | --- |
@@ -263,9 +264,9 @@ commitments**, **Knowledge** (pinned first, then newest) and proposals waiting f
 `memory_search` away. Workers see the project's entries.
 
 **Commitments and upkeep** (`memory/upkeep.go`). A commitment can carry `due` (RFC 3339, or `2026-11-27 09:00` or a
-date in your time zone). When it comes due the broker wakes the coordinator once with `commitment.due`; the
+date in your time zone). When it comes due the project side wakes the coordinator once with `commitment.due`; the
 coordinator keeps it, moves it (a new `due`) or marks it `done`, which takes it out of the brief and keeps it in
-history. Each night at 03:00 in your time zone the broker, without a model, rejects proposals nobody reviewed in 7
+history. Each night at 03:00 in your time zone the project side, without a model, rejects proposals nobody reviewed in 7
 days and folds exact duplicates (same scope, kind and text: the newest stays, the others are superseded by it). Only
 what needs judgment wakes the coordinator, with `memory.upkeep`: a subject with more than 3 active entries, or a
 commitment still open a week after it was due. `memory_get` on an entry also lists the entries it replaced.
