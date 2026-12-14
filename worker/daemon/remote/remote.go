@@ -1,0 +1,168 @@
+// Package remote is the daemon's side of the remote desktop: it runs the capture helper while the remote desktop is
+// on, hands its stills to the broker, and while someone watches links the helper to the media process over QUIC.
+package remote
+
+import (
+	"context"
+	"crypto/tls"
+	"errors"
+	"log/slog"
+	"sync"
+	"time"
+
+	"example.com/app/shared/media"
+)
+
+// Config says where the helper and the fork are and how to reach the media process.
+type Config struct {
+	Helper, Sunshine string
+	// Display is the fork's name for the display; empty is the main one. Codec is h264 or hevc.
+	Display, Codec string
+	StillEvery     time.Duration
+	MinBackoff     time.Duration
+	// TLS is the machine certificate's configuration, the same the daemon dials its broker with.
+	TLS     func() (*tls.Config, error)
+	OnStill func(media.Still)
+	Log     *slog.Logger
+}
+
+// Session is what the broker says when someone opens the remote desktop: its id and the media process's address.
+type Session struct {
+	ID, Addr string
+}
+
+// ErrOff is a watch asked for while the remote desktop is off.
+var ErrOff = errors.New("remote: the remote desktop is off")
+
+// Remote is one computer's remote desktop.
+type Remote struct {
+	cfg    Config
+	mu     sync.Mutex
+	cancel context.CancelFunc
+	helper *helper
+	link   *link
+	sess   Session
+}
+
+// New makes the remote desktop, off.
+func New(cfg Config) *Remote {
+	if cfg.Codec == "" {
+		cfg.Codec = "h264"
+	}
+	if cfg.MinBackoff <= 0 {
+		cfg.MinBackoff = time.Second
+	}
+	if cfg.Log == nil {
+		cfg.Log = slog.New(slog.DiscardHandler)
+	}
+	if cfg.OnStill == nil {
+		cfg.OnStill = func(media.Still) {}
+	}
+	return &Remote{cfg: cfg}
+}
+
+// On starts the helper; stills begin at once. It does nothing when already on.
+func (r *Remote) On() {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	if r.cancel != nil {
+		return
+	}
+	ctx, cancel := context.WithCancel(context.Background())
+	r.cancel = cancel
+	r.helper = &helper{cfg: r.cfg, onRecord: r.record, started: r.helperStarted}
+	go r.helper.run(ctx)
+}
+
+// Off closes any watch and stops the helper.
+func (r *Remote) Off() {
+	r.Unwatch()
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	if r.cancel != nil {
+		r.cancel()
+		r.cancel, r.helper = nil, nil
+	}
+}
+
+// Watch links the helper to the media process for s and starts the video. Watching the session already linked
+// does nothing; another session replaces it.
+func (r *Remote) Watch(ctx context.Context, s Session) error {
+	r.mu.Lock()
+	h := r.helper
+	if h == nil {
+		r.mu.Unlock()
+		return ErrOff
+	}
+	if r.link != nil && r.sess == s {
+		r.mu.Unlock()
+		return nil
+	}
+	r.mu.Unlock()
+	r.Unwatch()
+	tc, err := r.cfg.TLS()
+	if err != nil {
+		return err
+	}
+	l, err := dial(ctx, s, tc, h.send)
+	if err != nil {
+		return err
+	}
+	r.mu.Lock()
+	r.link, r.sess = l, s
+	r.mu.Unlock()
+	h.control(media.OpVideoStart)
+	go r.watchEnds(l)
+	return nil
+}
+
+func (r *Remote) watchEnds(l *link) {
+	<-l.done
+	r.mu.Lock()
+	mine := r.link == l
+	if mine {
+		r.link, r.sess = nil, Session{}
+	}
+	h := r.helper
+	r.mu.Unlock()
+	if mine && h != nil {
+		r.cfg.Log.Info("remote: the media link ended", "err", l.err)
+		h.control(media.OpVideoStop)
+	}
+}
+
+// Unwatch closes the link and stops the video; stills go on while the remote desktop is on.
+func (r *Remote) Unwatch() {
+	r.mu.Lock()
+	l, h := r.link, r.helper
+	r.link, r.sess = nil, Session{}
+	r.mu.Unlock()
+	if l != nil {
+		l.close()
+		if h != nil {
+			h.control(media.OpVideoStop)
+		}
+	}
+}
+
+func (r *Remote) helperStarted() {
+	r.mu.Lock()
+	watching, h := r.link != nil, r.helper
+	r.mu.Unlock()
+	if watching && h != nil {
+		h.control(media.OpVideoStart)
+	}
+}
+
+func (r *Remote) record(rec media.Record) {
+	if rec.Kind == media.KindStill {
+		r.cfg.OnStill(rec.Still)
+		return
+	}
+	r.mu.Lock()
+	l := r.link
+	r.mu.Unlock()
+	if l != nil {
+		l.frame(rec)
+	}
+}

@@ -28,6 +28,8 @@ One test run per item. Authoritative for test state. Designs and commands are in
 - [ ] T.14 P2.4, unit: `TestHelperRestartsTheEncoder`. Result:
 - [ ] T.15 P2.4, unit and property: `TestInputOrderIsKept`, `TestEveryDownHasItsUp`. Result:
 - [ ] T.16 P2.5, e2e:go and unit: `TestMediaLinkUsesTheMachineCertificate`, `TestMediaRefusesAStrangerComputer`.
+      2026-12-14: the unit half in `worker/daemon/remote` against a fake media process, with
+      `TestWatchRefusesAMediaProcessOfAnotherWorkspace`; the e2e half and the stranger refusal wait for P2.6.
       Result:
 - [ ] T.17 P2.6, e2e:go: `TestRemoteDesktopVideo`, `TestSecondViewerSharesTheStream`. Result:
 - [ ] T.18 P2.6, property: `TestKeyframeAsksAreLimited`. Result:
