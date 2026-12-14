@@ -11,7 +11,7 @@ import (
 	"example.com/app/worker/daemon/capture"
 )
 
-// runReport captures for d, asks for a keyframe and moves the pointer every 3 seconds in turn, and prints the frame
+// runReport starts the video and captures for d, asks for a keyframe and moves the pointer every 3 seconds in turn, and prints the frame
 // rate, bitrate, gaps, how long each keyframe took to come, and how long after each move the next frame came.
 func runReport(ctx context.Context, o capture.Options, d time.Duration) error {
 	ctx, cancel := context.WithTimeout(ctx, d)
@@ -32,6 +32,8 @@ func runReport(ctx context.Context, o capture.Options, d time.Duration) error {
 	var moved time.Time
 	turn := 0
 	send := func(r media.Record) { go func() { _ = media.Write(inW, r) }() }
+	send(media.Record{Kind: media.KindControl, Control: media.Control{Op: media.OpVideoStart}})
+	var stills []string
 	frames, keyframes, audio, bytes := 0, 0, 0, 0
 	ask := time.NewTicker(3 * time.Second)
 	defer ask.Stop()
@@ -56,9 +58,14 @@ func runReport(ctx context.Context, o capture.Options, d time.Duration) error {
 			break
 		}
 		now := time.Now()
-		if r.Kind == media.KindAudio {
+		switch r.Kind {
+		case media.KindAudio:
 			audio++
 			continue
+		case media.KindStill:
+			stills = append(stills, fmt.Sprintf("%dx%d %d KB", r.Still.Width, r.Still.Height, len(r.Still.JPEG)>>10))
+			continue
+		case media.KindVideo, media.KindControl, media.KindInput:
 		}
 		if first.IsZero() {
 			first = now
@@ -91,5 +98,6 @@ func runReport(ctx context.Context, o capture.Options, d time.Duration) error {
 	fmt.Printf("frame gap p50 %v p99 %v max %v\n", gaps[len(gaps)/2], gaps[len(gaps)*99/100], gaps[len(gaps)-1])
 	fmt.Printf("keyframe ask to keyframe %v\n", waits)
 	fmt.Printf("pointer move to next frame %v\n", moves)
+	fmt.Printf("stills %v\n", stills)
 	return nil
 }

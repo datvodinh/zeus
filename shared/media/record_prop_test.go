@@ -29,7 +29,13 @@ func (c *chunked) Read(p []byte) (int, error) {
 }
 
 func drawRecord(t *rapid.T) Record {
-	switch rapid.IntRange(0, 3).Draw(t, "kind") {
+	switch rapid.IntRange(0, 4).Draw(t, "kind") {
+	case 4:
+		return Record{Kind: KindStill, Still: Still{
+			Width:  rapid.Uint32Range(1, 8000).Draw(t, "width"),
+			Height: rapid.Uint32Range(1, 8000).Draw(t, "height"),
+			JPEG:   rapid.SliceOfN(rapid.Byte(), 1, 300).Draw(t, "jpeg"),
+		}}
 	case 3:
 		return Record{Kind: KindInput, Input: drawInput(t)}
 	case 0, 1:
@@ -45,7 +51,7 @@ func drawRecord(t *rapid.T) Record {
 		}}
 	default:
 		return Record{Kind: KindControl, Control: Control{
-			Op:    rapid.SampledFrom([]Op{OpKeyframe, OpBitrateKbps}).Draw(t, "op"),
+			Op:    rapid.SampledFrom([]Op{OpKeyframe, OpBitrateKbps, OpVideoStart, OpVideoStop}).Draw(t, "op"),
 			Value: rapid.Uint32().Draw(t, "value"),
 		}}
 	}

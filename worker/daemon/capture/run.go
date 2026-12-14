@@ -7,12 +7,12 @@ import (
 	"io"
 	"log/slog"
 	"os/exec"
-	"path/filepath"
 	"sync"
 	"time"
 
 	"example.com/app/shared/media"
 	"example.com/app/worker/daemon/capture/input"
+	"example.com/app/worker/daemon/capture/still"
 )
 
 // ErrUnsupported is returned on a platform the remote desktop does not cover.
@@ -29,15 +29,19 @@ type Options struct {
 	// MinBackoff and MaxBackoff bound the wait before the fork is started again; a locked Windows desktop makes it
 	// exit every few seconds until the person signs back in.
 	MinBackoff, MaxBackoff time.Duration
-	Log                    *slog.Logger
+	// StillEvery is how often a still is taken, the first at start; Still takes it (still.Take unless a test says).
+	StillEvery time.Duration
+	Still      func(display string) (media.Still, error)
+	Log        *slog.Logger
 }
 
 const (
-	inputQueue = 256
-	wakeBound  = 50 * time.Millisecond
-	steadyRun  = time.Minute
-	defaultMin = time.Second
-	defaultMax = 30 * time.Second
+	inputQueue   = 256
+	wakeBound    = 50 * time.Millisecond
+	steadyRun    = time.Minute
+	defaultMin   = time.Second
+	defaultMax   = 30 * time.Second
+	defaultStill = 30 * time.Second
 )
 
 // host is a platform's segment and wakes, created once and handed to every start of the fork.
@@ -49,7 +53,8 @@ type host interface {
 	close()
 }
 
-// Run captures until ctx ends or in closes: frame records go to out, control records come from in.
+// Run serves the remote desktop until ctx ends or in closes: stills from the start, and video from OpVideoStart to
+// OpVideoStop. Records go to out; control and input records come from in.
 func Run(ctx context.Context, o Options, out io.Writer, in io.Reader) error {
 	o = o.withDefaults()
 	h, err := newHost()
@@ -59,32 +64,22 @@ func Run(ctx context.Context, o Options, out io.Writer, in io.Reader) error {
 	defer h.close()
 	ctx, cancel := context.WithCancel(ctx)
 	defer cancel()
+	w := &lockedWriter{w: out}
 	controls := make(chan media.Control, ringSlots)
 	inputs := make(chan media.Input, inputQueue)
 	go readControls(in, controls, inputs, cancel)
 	go applyInput(o, inputs)
+	go takeStills(ctx, o, w, cancel)
 	seg := NewSegment(h.memory())
-	backoff := o.MinBackoff
 	for ctx.Err() == nil {
-		started := time.Now()
-		err := runOnce(ctx, o, h, seg, out, controls)
-		if ctx.Err() != nil {
-			return nil
+		if !waitForVideo(ctx, controls) {
+			return w.failed()
 		}
-		if we, ok := errors.AsType[writeError](err); ok {
-			return we.err
+		if err := video(ctx, o, h, seg, w, controls); err != nil {
+			return err
 		}
-		if time.Since(started) > steadyRun {
-			backoff = o.MinBackoff
-		}
-		o.Log.Warn("capture: the fork stopped; starting it again", "err", err, "after", backoff)
-		select {
-		case <-ctx.Done():
-		case <-time.After(backoff):
-		}
-		backoff = min(backoff*2, o.MaxBackoff)
 	}
-	return nil
+	return w.failed()
 }
 
 func (o Options) withDefaults() Options {
@@ -94,15 +89,127 @@ func (o Options) withDefaults() Options {
 	if o.MaxBackoff < o.MinBackoff {
 		o.MaxBackoff = max(defaultMax, o.MinBackoff)
 	}
+	if o.StillEvery <= 0 {
+		o.StillEvery = defaultStill
+	}
+	if o.Still == nil {
+		o.Still = still.Take
+	}
 	if o.Log == nil {
 		o.Log = slog.New(slog.DiscardHandler)
 	}
 	return o
 }
 
-type writeError struct{ err error }
+// waitForVideo drops controls until OpVideoStart; there is no fork to give them to.
+func waitForVideo(ctx context.Context, controls <-chan media.Control) bool {
+	for {
+		select {
+		case <-ctx.Done():
+			return false
+		case c := <-controls:
+			if c.Op == media.OpVideoStart {
+				return true
+			}
+		}
+	}
+}
 
-func (e writeError) Error() string { return e.err.Error() }
+// video runs the fork, starting it again with a back-off when it exits, until OpVideoStop or ctx ends, or out
+// fails, the one error it returns.
+func video(ctx context.Context, o Options, h host, seg *Segment, w *lockedWriter, controls <-chan media.Control) error {
+	backoff := o.MinBackoff
+	for ctx.Err() == nil {
+		started := time.Now()
+		end, err := runOnce(ctx, o, h, seg, w, controls)
+		switch end {
+		case endWrite:
+			return err
+		case endStopped:
+			return nil
+		case endExited:
+		}
+		if time.Since(started) > steadyRun {
+			backoff = o.MinBackoff
+		}
+		o.Log.Warn("capture: the fork stopped; starting it again", "err", err, "after", backoff)
+		if stopped := sleepOrStop(ctx, backoff, controls); stopped {
+			return nil
+		}
+		backoff = min(backoff*2, o.MaxBackoff)
+	}
+	return nil
+}
+
+func sleepOrStop(ctx context.Context, d time.Duration, controls <-chan media.Control) bool {
+	t := time.NewTimer(d)
+	defer t.Stop()
+	for {
+		select {
+		case <-ctx.Done():
+			return true
+		case <-t.C:
+			return false
+		case c := <-controls:
+			if c.Op == media.OpVideoStop {
+				return true
+			}
+		}
+	}
+}
+
+// takeStills takes a still at start and every o.StillEvery. A still that fails (a locked desktop, no grant) is
+// skipped; a change in why is logged.
+func takeStills(ctx context.Context, o Options, w *lockedWriter, failed func()) {
+	t := time.NewTicker(o.StillEvery)
+	defer t.Stop()
+	last := ""
+	for {
+		s, err := o.Still(o.Display)
+		switch {
+		case err != nil && err.Error() != last:
+			last = err.Error()
+			o.Log.Warn("capture: no still", "err", err)
+		case err == nil:
+			last = ""
+			if w.write(media.Record{Kind: media.KindStill, Still: s}) != nil {
+				failed()
+				return
+			}
+		}
+		select {
+		case <-ctx.Done():
+			return
+		case <-t.C:
+		}
+	}
+}
+
+var errWrite = errors.New("capture: the daemon stopped reading")
+
+// lockedWriter keeps records from the video and still loops whole; after a failed write it refuses every other.
+type lockedWriter struct {
+	mu  sync.Mutex
+	w   io.Writer
+	err error
+}
+
+func (l *lockedWriter) write(r media.Record) error {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	if l.err == nil {
+		if err := media.Write(l.w, r); err != nil {
+			l.err = fmt.Errorf("%w: %w", errWrite, err)
+		}
+	}
+	return l.err
+}
+
+func (l *lockedWriter) failed() error {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	return l.err
+}
 
 func readControls(in io.Reader, out chan<- media.Control, inputs chan<- media.Input, done func()) {
 	defer done()
@@ -118,7 +225,7 @@ func readControls(in io.Reader, out chan<- media.Control, inputs chan<- media.In
 			out <- r.Control
 		case media.KindInput:
 			inputs <- r.Input
-		case media.KindVideo, media.KindAudio:
+		case media.KindVideo, media.KindAudio, media.KindStill:
 		}
 	}
 }
@@ -137,71 +244,4 @@ func applyInput(o Options, inputs <-chan media.Input) {
 	for in := range inputs {
 		j.Apply(in)
 	}
-}
-
-// runOnce starts the fork on a freshly reset segment and pumps its rings until it exits.
-func runOnce(ctx context.Context, o Options, h host, seg *Segment, out io.Writer, controls <-chan media.Control) error {
-	seg.Reset(o.Codec)
-	cmd := h.command(o.Sunshine, o.args(), o.Display != "")
-	cmd.Dir = filepath.Dir(o.Sunshine)
-	logw := &lineLog{log: o.Log}
-	cmd.Stdout, cmd.Stderr = logw, logw
-	if err := cmd.Start(); err != nil {
-		return fmt.Errorf("start %s: %w", o.Sunshine, err)
-	}
-	exited := make(chan error, 1)
-	go func() { exited <- cmd.Wait() }()
-	var once sync.Once
-	stop := func() { once.Do(func() { _ = cmd.Process.Kill() }) }
-	defer stop()
-	reap := func() {
-		if err := <-exited; err != nil {
-			o.Log.Debug("capture: the fork was stopped", "err", err)
-		}
-	}
-	video, audio, ctl := seg.Video(0), seg.Audio(), seg.Control(0)
-	var werr error
-	emit := func(k media.Kind) func(media.Frame) {
-		return func(f media.Frame) {
-			if werr == nil {
-				werr = media.Write(out, media.Record{Kind: k, Frame: f})
-			}
-		}
-	}
-	vf, af := emit(media.KindVideo), emit(media.KindAudio)
-	for {
-		select {
-		case <-ctx.Done():
-			stop()
-			reap()
-			return ctx.Err()
-		case err := <-exited:
-			video.Drain(vf)
-			audio.Drain(af)
-			return fmt.Errorf("the fork exited: %w", err)
-		case c := <-controls:
-			ctl.Send(c)
-			h.ringControl()
-		default:
-			h.waitOutput(wakeBound)
-		}
-		video.Drain(vf)
-		audio.Drain(af)
-		if werr != nil {
-			stop()
-			reap()
-			return writeError{werr}
-		}
-	}
-}
-
-func (o Options) args() []string {
-	var a []string
-	if o.Display != "" {
-		a = append(a, "--capture-display", o.Display)
-	}
-	if o.ForceHW {
-		a = append(a, "--force-hw")
-	}
-	return a
 }

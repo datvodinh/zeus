@@ -82,7 +82,10 @@ Pull requests: the contract with every platform's stub (P2.1), then one per task
       Medium, H.264 and HEVC at 60 fps, a killed fork back in about 3 s. Input in `capture/input`: the input record
       in `shared/media` (move, buttons, keys as HID usages, wheel, text, release all), CGEvent and `SendInput`
       through `purego` and `x/sys/windows`, what is held let go when the stream ends; the live pointer and Left Shift
-      test passed on the Mac and on the Windows cloud PC elevated and at Medium; the still not yet),
+      test passed on the Mac and on the Windows cloud PC elevated and at Medium. The still in `capture/still`:
+      `CGDisplayCreateImage` (gone from the macOS 15 SDK's headers, still found by `dlsym` on macOS 26; ScreenCaptureKit's
+      screenshot call if it goes) and GDI `BitBlt`, scaled to 1280 wide, JPEG at 70, at start and every 30 s while
+      the helper runs; video only between `OpVideoStart` and `OpVideoStop`),
       Linux (left with Linux): segment and wakes, supervises the fork, frame records out,
       control and input in, XTEST, the 30-second still. Tests: T.14, T.15, T.37.
 - [ ] P2.5 (When the helper is started under another token on Windows, pass `cmd.Env` itself: Go gives a process

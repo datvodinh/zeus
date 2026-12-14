@@ -11,6 +11,7 @@ import (
 	"log/slog"
 	"os"
 	"os/signal"
+	"time"
 
 	"example.com/app/worker/daemon/capture"
 )
@@ -22,6 +23,7 @@ func main() {
 	codec := flag.String("codec", "h264", "h264 or hevc")
 	flag.BoolVar(&o.ForceHW, "force-hw", true, "use only a hardware encoder")
 	report := flag.Duration("report", 0, "run alone this long and print what the fork delivers")
+	flag.DurationVar(&o.StillEvery, "still-every", 30*time.Second, "how often to take a still while running")
 	flag.Parse()
 	o.Log = slog.New(slog.NewTextHandler(os.Stderr, nil))
 	switch *codec {

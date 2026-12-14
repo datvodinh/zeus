@@ -26,6 +26,9 @@ type Op byte
 const (
 	OpKeyframe    Op = 1
 	OpBitrateKbps Op = 2
+	// OpVideoStart and OpVideoStop start and stop the video; stills go on while the remote desktop is on.
+	OpVideoStart Op = 3
+	OpVideoStop  Op = 4
 )
 
 const (
@@ -36,6 +39,7 @@ const (
 	frameHead  = 17
 	controlLen = 5
 	maxBody    = 1 + frameHead + MaxPayload
+	stillHead  = 8
 )
 
 // ErrFormat is a record no writer of this package makes.
@@ -64,6 +68,7 @@ type Record struct {
 	Frame   Frame
 	Control Control
 	Input   Input
+	Still   Still
 }
 
 // Equal compares two records by what is on the wire.
@@ -76,6 +81,8 @@ func Equal(a, b Record) bool {
 		return a.Control == b.Control
 	case KindInput:
 		return a.Input == b.Input
+	case KindStill:
+		return a.Still.Width == b.Still.Width && a.Still.Height == b.Still.Height && bytes.Equal(a.Still.JPEG, b.Still.JPEG)
 	case KindVideo, KindAudio:
 		fa, fb := a.Frame, b.Frame
 		return fa.Index == fb.Index && fa.Duration == fb.Duration && fa.Flags == fb.Flags &&
@@ -100,6 +107,11 @@ func Write(w io.Writer, r Record) error {
 	case KindControl:
 		b = append(make([]byte, 4, 4+1+controlLen), byte(KindControl), byte(r.Control.Op))
 		b = binary.LittleEndian.AppendUint32(b, r.Control.Value)
+	case KindStill:
+		var err error
+		if b, err = appendStill(append(make([]byte, 4, 4+1+stillHead+len(r.Still.JPEG)), byte(KindStill)), r.Still); err != nil {
+			return err
+		}
 	case KindInput:
 		var err error
 		if b, err = appendInput(append(make([]byte, 4, 4+1+8), byte(KindInput)), r.Input); err != nil {
@@ -163,10 +175,13 @@ func parse(b []byte) (Record, error) {
 			return Record{}, fmt.Errorf("%w: control of %d bytes", ErrFormat, len(b))
 		}
 		c := Control{Op: Op(b[1]), Value: binary.LittleEndian.Uint32(b[2:])}
-		if c.Op != OpKeyframe && c.Op != OpBitrateKbps {
+		if c.Op < OpKeyframe || c.Op > OpVideoStop {
 			return Record{}, fmt.Errorf("%w: control op %d", ErrFormat, c.Op)
 		}
 		return Record{Kind: KindControl, Control: c}, nil
+	case KindStill:
+		st, err := parseStill(b[1:])
+		return Record{Kind: KindStill, Still: st}, err
 	case KindInput:
 		in, err := parseInput(b[1:])
 		return Record{Kind: KindInput, Input: in}, err
