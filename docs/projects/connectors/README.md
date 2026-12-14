@@ -192,7 +192,7 @@ stand-ins left to place, swap or put back. The build follows the answer.
 | D17 | A scheduled run, with nobody there to approve | Approved in the schedule; waits for approval | Approved in the schedule | 80%: fail closed for what the schedule did not name, and no run waits on an Inbox at night | Approved in the schedule | The owner, 2026-12-10 |
 | D18 | When does a value stop being available? | When the run ends; when the file is deleted | When the file is deleted | 80%: follows from D13, and makes lease expiry and revocation hold for every later command | When the file is deleted | Claude, following D13, 2026-12-10 |
 | D19 | Who may use a connector? | The workspace's pool; per project | Per project | 55%: a team's projects may not all need every key | The workspace's pool | The owner, 2026-12-10 |
-| D20 | Does a connector still name hosts? | No; yes, as information for the agent and the egress allowlist | | Open: with no swap, hosts guard nothing on their own | | |
+| D20 | Does a connector still name hosts? | No; yes, as information for the agent and the egress allowlist | Yes | With no swap, hosts guard nothing on their own; as the brief's information and the run's egress allowlist they still say where a value may go | Yes: the brief names each connector's hosts and the run's egress allowlist admits them | The owner, 2026-12-14 |
 
 ## Out of scope
 
