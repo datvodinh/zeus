@@ -190,19 +190,23 @@ One test run per item. Authoritative for test state. The behaviors and commands 
       (`e2e/go/onhost/everyproject_test.go`): the broker refuses `-records-on-host` as an unknown flag, a request
       reaches the project's computer, an unknown project is `not_found`, the broker holds none and writes no chat or
       thread event.
-- [ ] T8.7 `mise run e2e:go` with the flag gone. Result: parked (D7); the suite runs with every project on a computer
-      but three tests that need broker flags (README, Changed in the build).
+- [x] T8.7 `mise run e2e:go` with the flag gone. Result: 2026-12-14, passes. The full run (in a worktree of
+      00732907) passed 21 of 24 packages; three tests had waited on the broker answering for a project whose computer
+      was still connecting (`TestCoordinatorRunsOnYourComputer`, `TestBlobsInABucket`, `TestScheduleRetriesAndCatchup`),
+      fixed in f319b3df and 48e6d18f, and `chat`, `files` and `schedules` then passed (240 s, 62 s, 40 s).
 - [x] T8.8 unit: the records version decides. `TestTheRecordsVersionDecides`. Result: 2026-12-11, passes, in
       `shared/db/sets_integration_test.go` (Postgres), not `host/move_test.go`: the daemon's schema is `db.Up`'s
       answer, which a control migration leaves as it was.
-- [ ] T8.9 `mise run check`, `mise run e2e`. Result: 2026-12-12, with the drop and the flag parked: `mise run e2e:web`
+- [x] T8.9 `mise run check`, `mise run e2e`. Result: 2026-12-12, with the drop and the flag parked: `mise run e2e:web`
       118 passed; `mise run e2e:go` every package passed but connections (a test fixed and passed since, fe8234df)
       and inbox (`TestInlineThreadTags` once: the OpenAPI check read a passed checkpoint answer with no body; the
       package passed on its rerun). Runs while this Mac slept failed in clusters at the first approval ("Confirm with
       your passkey"): the step-up's two minutes are measured against the database's clock in Docker's VM, which lags
       after a sleep; the same tests pass under `caffeinate`. At the commit before P8, `e2e:go` failed only
       `fleet.TestDaemonSelfUpdate` and `e2e:web` only `settings.spec.ts:27`, both passing in the P8 runs. Stays
-      unticked until T8.3, T8.4, T8.6 and T8.7 run.
+      unticked until T8.3, T8.4, T8.6 and T8.7 run. 2026-12-14,
+      after P8 and P9: `mise run check` passes; `mise run e2e:web` 119 passed, 5 skipped; `e2e:go` as T8.7. Runs while
+      this Mac slept failed again at "Confirm with your passkey" and passed under `caffeinate`.
 
 ## P9
 
