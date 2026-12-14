@@ -174,10 +174,13 @@ One test run per item. Authoritative for test state. The behaviors and commands 
       computer turned off while the sheet is open reads "linux-01 is offline: choose another computer or wait for
       it"; no_host's words are the vitest cases in `NewProjectSheet.test.tsx` (the sheet never sends a create with no
       computer).
-- [ ] T8.3 e2e:go: the drop waits for held projects. `TestTheDropWaitsForHeldProjects`. Result: parked with the drop
-      (D6). Its first half, every held project carried, is `onhost.TestEveryHeldProjectIsCarried`: 2026-12-11,
-      passes; a refusing start check leaving the database as the release before left it is
-      `db.TestARefusingCheckLeavesTheControlSetUnrun`, passes.
+- [x] T8.3 e2e:go: the drop waits for held projects. `TestTheDropWaitsForHeldProjects`. Result: 2026-12-14, passes
+      (9 s, `go test ./onhost -run TestTheDropWaitsForHeldProjects` in `mise env`): on a database the release before
+      left with a project in it, the broker exits naming "pr_held (Held by the broker)", the database stays at the
+      frozen set with no control set, and once the row is gone the broker starts. The previous broker is not run: the
+      database it would start on is checked instead. With `db.TestTheDropWaitsForHeldProjectsCheck` (Postgres).
+      Its first half, every held project carried, was `onhost.TestEveryHeldProjectIsCarried` (2026-12-11, passed),
+      removed with the flag in P8.4.
 - [ ] T8.4 integration: the broker has no project tables. `TestTheBrokerHasNoProjectTables`. Result: parked (D6).
 - [x] T8.5 integration: two sets come up. `TestTwoSetsComeUp`. Result: 2026-12-11, passes (`mise run
       //shared:integration`, `shared/db/sets_integration_test.go`), with spike S3.

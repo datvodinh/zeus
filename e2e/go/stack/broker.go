@@ -72,6 +72,8 @@ type Options struct {
 	Env []string
 	// Args are extra broker flags.
 	Args []string
+	// DB is the database the broker runs on; a fresh one when empty.
+	DB string
 	// Editor gives the broker an origin for editors: the same listener under another host name (Broker.EditorURL).
 	Editor bool
 	// NoAPICheck runs the broker without checking its HTTP against proto/openapi (the speed tests, whose numbers
@@ -100,7 +102,10 @@ func StartBroker(t testing.TB, o Options) *Broker {
 	if o.ApprovalTTL == 0 {
 		o.ApprovalTTL = 2 * time.Minute
 	}
-	b := &Broker{t: t, DataDir: t.TempDir(), DB: FreshDB(t), httpPort: FreePort(t), dmnPort: FreePort(t), noAutoHost: o.NoAutoHost || slices.Contains(o.Args, "-records-on-host=false")}
+	if o.DB == "" {
+		o.DB = FreshDB(t)
+	}
+	b := &Broker{t: t, DataDir: t.TempDir(), DB: o.DB, httpPort: FreePort(t), dmnPort: FreePort(t), noAutoHost: o.NoAutoHost || slices.Contains(o.Args, "-records-on-host=false")}
 	b.URL = fmt.Sprintf("http://localhost:%d", b.httpPort)
 	b.DirectURL = fmt.Sprintf("https://localhost:%d", b.dmnPort)
 	b.DaemonURL = b.DirectURL

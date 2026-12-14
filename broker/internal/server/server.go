@@ -323,9 +323,9 @@ func Open(ctx context.Context, workspace string, cfg Config, h Shared) (*Server,
 }
 
 // Migrate brings the schema a database URL names to the newest control schema: the broker never runs a project's
-// own set.
+// own set. It refuses, naming them, while the broker's own records still hold projects (db.RefuseHeld).
 func Migrate(dsn string) error {
-	return db.UpBroker(dsn, nil)
+	return db.UpBroker(dsn, db.RefuseHeld)
 }
 
 // Run starts the workspace's own work: its timers, and what it does for the computers that connect.

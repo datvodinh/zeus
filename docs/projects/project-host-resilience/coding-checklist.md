@@ -143,9 +143,10 @@ Pull requests: one for each broker release.
       (`TestEveryHeldProjectIsCarried`). The e2e stacks pair a coordinator computer for a first project; the tests
       that read the broker's tables read the computer's; product gaps this found are fixed (README, Changed in the
       build). The New Project files also carry the four SwiftLint accessibility fixes apple-apps-finish P6 asked for.
-- [ ] P8.2 The broker refuses to start the drop while its project tables hold a row, and names the projects. Tests:
-      T8.3. Parked on D6 and D7: `db.UpBroker` takes the check, but with the flag still on and nothing dropped a check
-      that refuses held projects would refuse a broker run with `-records-on-host=false`.
+- [x] P8.2 The broker refuses to start the drop while its project tables hold a row, and names the projects. Tests:
+      T8.3. 2026-12-14 (after D6 and D7 were answered): `db.RefuseHeld` (`shared/db/held.go`) is the check
+      `server.Migrate` gives `db.UpBroker`, between the frozen and the control set; a refusal names each project as
+      "id (name)" and leaves the database as the release before left it.
 - [ ] P8.3 Migrations split into the frozen set, `control/` and `records/`; the broker's drop step; the version a
       copy compares is the records set's. Spike S3 first. Tests: T8.4, T8.5, T8.8. 2026-12-11: the split is built
       (`shared/db/up.go`, `db.Frozen` 52, S3 held, T8.5 and T8.8 pass); the drop step and T8.4 are parked on D6.

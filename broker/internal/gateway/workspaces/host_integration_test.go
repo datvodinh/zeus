@@ -366,7 +366,7 @@ func TestRemovingOneWorkspaceLeavesTheOthers(t *testing.T) {
 			t.Fatalf("server(%s): %v", id, err)
 		}
 		servers[id] = s
-		if _, err := h.pool.Exec(t.Context(), `INSERT INTO `+map[string]string{h.home: "public", gone: goneSchema, kept: keptSchema}[id]+`.projects (id, name) VALUES ('p1', $1)`, id); err != nil {
+		if _, err := h.pool.Exec(t.Context(), `INSERT INTO `+map[string]string{h.home: "public", gone: goneSchema, kept: keptSchema}[id]+`.settings (key, value) VALUES ('p1', to_jsonb($1::text))`, id); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -411,8 +411,8 @@ func TestRemovingOneWorkspaceLeavesTheOthers(t *testing.T) {
 			t.Fatalf("workspace %s was closed or opened again", id)
 		}
 		var name string
-		if err := h.pool.QueryRow(t.Context(), `SELECT name FROM `+schema+`.projects WHERE id = 'p1'`).Scan(&name); err != nil || name != id {
-			t.Fatalf("workspace %s's project: %q, %v", id, name, err)
+		if err := h.pool.QueryRow(t.Context(), `SELECT value #>> '{}' FROM `+schema+`.settings WHERE key = 'p1'`).Scan(&name); err != nil || name != id {
+			t.Fatalf("workspace %s's row: %q, %v", id, name, err)
 		}
 	}
 	if _, err := os.Stat(filepath.Join(cfg.DataDir, "workspaces", kept, "ca.pem")); err != nil {
