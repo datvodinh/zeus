@@ -1,19 +1,26 @@
 # Editor workspace: every agent's git tree in a full-width editor
 
-> Status, 2026-12-15: Designing. Why, findings and the design are written. All 13 questions (D1 to D13) were answered
-> by the owner on 2026-12-15. The prototype is waiting for review. Nothing is built.
+> Status, 2026-12-15: Designing. Why, findings, the design and the plan are written. D1 to D13 were answered by the
+> owner on 2026-12-15; the plan raised D14 and D15, which wait. The spec, the prototype and the plan wait for review.
+> Nothing is built.
 > Scope:
 > - `apps/pwa`: the editor page, the Files and Outputs tabs.
 > - `worker/daemon`: the editor's workspace, settings, read-only trees and push rule.
-> - `proto/`: only if the Trees panel needs a tree's state that the wire does not carry yet; the plan decides.
+> - `proto/`: additive. `editor.trees`, the trees an editor opens, and the editor's git credential (plan, P1 and P2).
+> - The broker: the trees' computers, and the editor's git credential.
 > - `e2e/`.
 >
 > The Apple apps are not in scope (D11, D13). No migration.
-> Plan: not written yet (stage 3).
+> Plan: [plan.md](plan.md). State: [coding](coding-checklist.md), [tests](test-checklist.md),
+> [deployment](deployment-checklist.md).
 
 | File | Holds |
 | --- | --- |
 | This README | The why, the findings, the design and every decision |
+| [plan.md](plan.md) | Constraints, spikes, phases, the test design, the release plan |
+| [coding-checklist.md](coding-checklist.md) | Build state |
+| [test-checklist.md](test-checklist.md) | Test state |
+| [deployment-checklist.md](deployment-checklist.md) | Deploy state |
 | [prototype/index.html](prototype/index.html) | The screens this project changes: today's Files tab (before), the editor page opened from a project and from a thread, the editor's clean-up, and the Outputs tab |
 
 To see the prototype, serve the repository root and open the page:
@@ -62,8 +69,11 @@ At `1cd69a2d`.
 6. **A run already pushes its own branch with short-lived credentials.**
    - `runner/start.go:88-93` points git's credential helper at the daemon.
    - The daemon asks the broker for a token for the run's task.
-   - Nothing gives the editor's terminal or Source Control panel a credential today. This is a guess, read from the
-     code: the plan checks it.
+   - Nothing gives the editor's terminal or Source Control panel a credential today. Checked for the plan: the helper
+     is set only in a run's environment (`runner/start.go:88-93`). The broker answers only for a run's task
+     repositories or a project's clone (`project/forge/forge.go:126-160`).
+   - The token is a GitHub App installation token for the repository, so it can push to any branch of it. Pushes are
+     limited by the commands policy allows, not by the token.
 7. **The daemon learns a thread's title only when it runs that thread** (`r.a.Thread.Title`,
    `runner/start.go:110`). Naming every tree's folder needs the titles of threads that are not running.
 
@@ -117,14 +127,14 @@ The daemon also writes VS Code's settings:
 ### What stays
 
 - The editor's security design: its own origin, step-up before it opens, and the editor's opt-in on each computer
-  (`docs/product/security.md`, The editor).
+  ([security.md](../../product/infrastructure/security.md#the-editor), The editor).
 - The VS Code server and the broker's proxy, as web-navigation built them.
 - The synced project folder and the Files list, until git-source-of-truth phase 6 replaces them.
 - The Mac app: it still has no editor (D11).
 
 ## Questions
 
-All were answered by the owner on 2026-12-15.
+D1 to D13 were answered by the owner on 2026-12-15. D14 and D15 came from the plan and wait.
 
 | # | Question | Options | Recommendation | Confidence | Answer |
 | --- | --- | --- | --- | --- | --- |
@@ -141,6 +151,8 @@ All were answered by the owner on 2026-12-15.
 | D11 | Which apps get the editor page? | Web and the desktop shell; also the Mac app | Web and the desktop shell | 70%: the Mac has no editor by design | Web and the desktop shell |
 | D12 | Split the outputs from Files? | Their own Outputs tab; keep under Files; out of scope | Their own tab | 65% | Their own Outputs tab |
 | D13 | The Apple apps keep files and outputs in one tab. Do they split too? | Split on Apple too; web only for now; keep together | Split on Apple too | 50%: the web app copies the Mac | Web only for now, recorded as a gap |
+| D14 | What does the editor page do at phone width (the thread's ··· menu offers the editor there today)? | The editor alone, with the top bar, no panels; not offered on a phone; the same page with panels as sheets | The editor alone, no panels | 60%: the phone is for following work, not editing; today's phone route already shows the bare editor | |
+| D15 | D8 refuses pushes to `main` and the integration branch. The token can push to any branch, and a hook on the computer can be bypassed from the editor's terminal. Is that enough? | Hooks, with the limit written in security.md; also check the repository's branch protection and warn in the editor when `main` or the integration branch is unprotected; push through the broker, which checks the branch | Hooks and the limit written down | 65%: the editor's user is already the daemon's user, who can do the same; a broker push proxy is a project of its own | |
 
 ## Depends on
 
