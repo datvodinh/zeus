@@ -20,7 +20,8 @@ with its date and a note on what was done, or why its shape changed.
 - [ ] S.1 The fork's public GPL-3.0 repository created. Spike S1 (Linux X11 capture, XTEST) left this scope with
       Linux on 2026-12-14.
 - [ ] S.2 Spike S2 (macOS signed helper, grants across updates, VideoToolbox) recorded.
-- [ ] S.3 Spike S3 (Windows in the person's session, lock screen, UAC) recorded.
+- [ ] S.3 Spike S3 (Windows in the person's session, lock screen, UAC) recorded. 2026-12-14: capture, keyframes and
+      `SendInput` held without cgo or SYSTEM; the lock blinds the fork; recovery after an unlock and UAC not yet run.
 - [x] S.4 Spike S4 (quic-go with the workspace's certificates, loss) recorded. 2026-12-11: disproved at 1% loss with
       stock quic-go; the design changes in the plan's Spikes table go to the owner before P2.
 - [x] S.5 Spike S5 (pion and TURN across the browsers and web views) recorded. 2026-12-11: holds in Chrome, Chromium,
