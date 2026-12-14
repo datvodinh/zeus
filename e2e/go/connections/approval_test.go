@@ -21,7 +21,7 @@ var approvalCommand = fmt.Sprintf(`{"tool":"Bash","input":{"command":%q,"descrip
 func storeDeploy(t *testing.T, app *stack.App) {
 	t.Helper()
 	app.Do(&pb.Request_CredentialSet{CredentialSet: &pb.CredentialSet{
-		Kind: "connection", Name: "deploy", Plain: true, Description: "The deploy service of the shop",
+		Kind: "connection", Name: "deploy", Description: "The deploy service of the shop",
 		Values: []*pb.CredentialValue{{Key: "DEPLOY_TOKEN", Value: approvalToken}},
 	}})
 }

@@ -14,7 +14,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file protocol/v1/logins.proto.
  */
 export const file_protocol_v1_logins: GenFile = /*@__PURE__*/
-  fileDesc("Chhwcm90b2NvbC92MS9sb2dpbnMucHJvdG8SC3Byb3RvY29sLnYxIpkBCglNb2RlbEluZm8SCgoCaWQYASABKAkSDAoEbmFtZRgCIAEoCRITCgtkZXNjcmlwdGlvbhgDIAEoCRIQCghwcm92aWRlchgEIAEoCRISCgppc19kZWZhdWx0GAUgASgIEg4KBmhpZGRlbhgGIAEoCBIPCgdlZmZvcnRzGAcgAygJEhYKDmRlZmF1bHRfZWZmb3J0GAggASgJIrIBCgZNb2RlbHMSDwoHaGFybmVzcxgBIAEoCRINCgVsb2dpbhgCIAEoCRImCgZtb2RlbHMYAyADKAsyFi5wcm90b2NvbC52MS5Nb2RlbEluZm8SEgoKZmV0Y2hlZF9tcxgEIAEoAxITCgtjbGlfdmVyc2lvbhgFIAEoCRISCgpyZWZyZXNoaW5nGAYgASgIEg0KBWVycm9yGAcgASgJEhQKDG1hY2hpbmVfbmFtZRgIIAEoCSIuCgpNb2RlbHNMaXN0Eg8KB2hhcm5lc3MYASABKAkSDwoHcmVmcmVzaBgCIAEoCCIqCgtNb2RlbHNQcm9iZRIPCgdoYXJuZXNzGAEgASgJSgQIAhADSgQIAxAEIjMKDE1vZGVsc1JlcG9ydBIjCgZtb2RlbHMYASABKAsyEy5wcm90b2NvbC52MS5Nb2RlbHMikAIKDUNyZWRlbnRpYWxTZXQSDAoEa2luZBgBIAEoCRIMCgRuYW1lGAIgASgJEhAKCHByb3ZpZGVyGAQgASgJEg0KBXZhbHVlGAUgASgJEhIKCmV4cGlyZXNfbXMYBiABKAMSEAoIbWFjaGluZXMYByADKAkSEwoLZGVzY3JpcHRpb24YCyABKAkSLAoGdmFsdWVzGAwgAygLMhwucHJvdG9jb2wudjEuQ3JlZGVudGlhbFZhbHVlEg0KBWhvc3RzGA0gAygJEg0KBXBsYWluGA4gASgISgQIAxAESgQICBAJSgQICRAKSgQIChALUgNlbnZSBmFnZW50c1IHbGVhc2Vfc1INYXNrX2VhY2hfdGltZSItCg9DcmVkZW50aWFsVmFsdWUSCwoDa2V5GAEgASgJEg0KBXZhbHVlGAIgASgJIkkKEENyZWRlbnRpYWxSZXZva2USDAoEa2luZBgBIAEoCRIMCgRuYW1lGAIgASgJEg4KBmRlbGV0ZRgEIAEoCEoECAMQBFIDZW52IhAKDkNyZWRlbnRpYWxMaXN0IikKCExlYXNlR2V0EgsKA3J1bhgBIAEoCUoECAIQA0oECAMQBEoECAQQBSLTAQoFTGVhc2USKAoDZW52GAEgAygLMhsucHJvdG9jb2wudjEuTGVhc2UuRW52RW50cnkSEgoKZXhwaXJlc19tcxgCIAEoAxIwCgpjb25uZWN0b3JzGAsgAygLMhwucHJvdG9jb2wudjEuTGVhc2VkQ29ubmVjdG9yGioKCEVudkVudHJ5EgsKA2tleRgBIAEoCRINCgV2YWx1ZRgCIAEoCToCOAFKBAgDEARKBAgEEAVKBAgFEAZKBAgGEAdKBAgHEAhKBAgIEAlKBAgJEApKBAgKEAsilwEKD0xlYXNlZENvbm5lY3RvchIMCgRuYW1lGAEgASgJEg0KBWhvc3RzGAIgAygJEjgKBnZhbHVlcxgDIAMoCzIoLnByb3RvY29sLnYxLkxlYXNlZENvbm5lY3Rvci5WYWx1ZXNFbnRyeRotCgtWYWx1ZXNFbnRyeRILCgNrZXkYASABKAkSDQoFdmFsdWUYAiABKAk6AjgBIkEKBkJveEtleRIPCgdtYWNoaW5lGAEgASgJEgwKBGNlcnQYAiABKAwSCwoDa2V5GAMgASgMEgsKA3NpZxgEIAEoDCKzAQoLTG9naW5SZXBvcnQSDwoHaGFybmVzcxgBIAEoCRIMCgRjb2RlGAIgASgJEgsKA3VybBgDIAEoCRISCgpleHBpcmVzX21zGAQgASgDEgwKBGRvbmUYBSABKAgSCgoCb2sYBiABKAgSCwoDcnVuGAcgASgJEg0KBWVycm9yGAwgASgJSgQICBAJSgQICRAKSgQIChALSgQICxAMSgQIDRAOSgQIDhAPSgQIDxAQSgQIEBARIl4KEEdpdENyZWRlbnRpYWxHZXQSCwoDcnVuGAEgASgJEhAKCHByb3RvY29sGAIgASgJEgwKBGhvc3QYAyABKAkSDAoEcGF0aBgEIAEoCRIPCgdwcm9qZWN0GAUgASgJIlQKDUdpdENyZWRlbnRpYWwSEAoIdXNlcm5hbWUYASABKAkSEAoIcGFzc3dvcmQYAiABKAkSEgoKZXhwaXJlc19tcxgDIAEoAxILCgN1cmwYBCABKAkiyAIKDkNyZWRlbnRpYWxJbmZvEgwKBGtpbmQYASABKAkSDAoEbmFtZRgCIAEoCRIQCghwcm92aWRlchgEIAEoCRISCgpleHBpcmVzX21zGAUgASgDEhIKCnVwZGF0ZWRfbXMYBiABKAMSEAoIbWFjaGluZXMYByADKAkSJgoGbGVhc2VzGAsgAygLMhYucHJvdG9jb2wudjEuTGVhc2VJbmZvEgwKBGhpbnQYDCABKAkSEwoLZGVzY3JpcHRpb24YDSABKAkSKAoEa2V5cxgOIAMoCzIaLnByb3RvY29sLnYxLkNyZWRlbnRpYWxLZXkSDQoFaG9zdHMYDyADKAkSDQoFcGxhaW4YECABKAhKBAgDEARKBAgIEAlKBAgJEApKBAgKEAtSA2VudlIGYWdlbnRzUgdsZWFzZV9zUg1hc2tfZWFjaF90aW1lIioKDUNyZWRlbnRpYWxLZXkSCwoDa2V5GAEgASgJEgwKBGhpbnQYAiABKAkiPwoLQ3JlZGVudGlhbHMSMAoLY3JlZGVudGlhbHMYASADKAsyGy5wcm90b2NvbC52MS5DcmVkZW50aWFsSW5mb0IyWjBleGFtcGxlLmNvbS9hcHAvc2hhcmVkL2dlbi9wcm90b2NvbHYxO3Byb3RvY29sdjFiBnByb3RvMw", [file_protocol_v1_common]);
+  fileDesc("Chhwcm90b2NvbC92MS9sb2dpbnMucHJvdG8SC3Byb3RvY29sLnYxIpkBCglNb2RlbEluZm8SCgoCaWQYASABKAkSDAoEbmFtZRgCIAEoCRITCgtkZXNjcmlwdGlvbhgDIAEoCRIQCghwcm92aWRlchgEIAEoCRISCgppc19kZWZhdWx0GAUgASgIEg4KBmhpZGRlbhgGIAEoCBIPCgdlZmZvcnRzGAcgAygJEhYKDmRlZmF1bHRfZWZmb3J0GAggASgJIrIBCgZNb2RlbHMSDwoHaGFybmVzcxgBIAEoCRINCgVsb2dpbhgCIAEoCRImCgZtb2RlbHMYAyADKAsyFi5wcm90b2NvbC52MS5Nb2RlbEluZm8SEgoKZmV0Y2hlZF9tcxgEIAEoAxITCgtjbGlfdmVyc2lvbhgFIAEoCRISCgpyZWZyZXNoaW5nGAYgASgIEg0KBWVycm9yGAcgASgJEhQKDG1hY2hpbmVfbmFtZRgIIAEoCSIuCgpNb2RlbHNMaXN0Eg8KB2hhcm5lc3MYASABKAkSDwoHcmVmcmVzaBgCIAEoCCIqCgtNb2RlbHNQcm9iZRIPCgdoYXJuZXNzGAEgASgJSgQIAhADSgQIAxAEIjMKDE1vZGVsc1JlcG9ydBIjCgZtb2RlbHMYASABKAsyEy5wcm90b2NvbC52MS5Nb2RlbHMijgIKDUNyZWRlbnRpYWxTZXQSDAoEa2luZBgBIAEoCRIMCgRuYW1lGAIgASgJEhAKCHByb3ZpZGVyGAQgASgJEg0KBXZhbHVlGAUgASgJEhIKCmV4cGlyZXNfbXMYBiABKAMSEAoIbWFjaGluZXMYByADKAkSEwoLZGVzY3JpcHRpb24YCyABKAkSLAoGdmFsdWVzGAwgAygLMhwucHJvdG9jb2wudjEuQ3JlZGVudGlhbFZhbHVlEg0KBWhvc3RzGA0gAygJSgQIAxAESgQICBAJSgQICRAKSgQIChALSgQIDhAPUgNlbnZSBmFnZW50c1IHbGVhc2Vfc1INYXNrX2VhY2hfdGltZVIFcGxhaW4iLQoPQ3JlZGVudGlhbFZhbHVlEgsKA2tleRgBIAEoCRINCgV2YWx1ZRgCIAEoCSJJChBDcmVkZW50aWFsUmV2b2tlEgwKBGtpbmQYASABKAkSDAoEbmFtZRgCIAEoCRIOCgZkZWxldGUYBCABKAhKBAgDEARSA2VudiIQCg5DcmVkZW50aWFsTGlzdCIpCghMZWFzZUdldBILCgNydW4YASABKAlKBAgCEANKBAgDEARKBAgEEAUi0wEKBUxlYXNlEigKA2VudhgBIAMoCzIbLnByb3RvY29sLnYxLkxlYXNlLkVudkVudHJ5EhIKCmV4cGlyZXNfbXMYAiABKAMSMAoKY29ubmVjdG9ycxgLIAMoCzIcLnByb3RvY29sLnYxLkxlYXNlZENvbm5lY3RvchoqCghFbnZFbnRyeRILCgNrZXkYASABKAkSDQoFdmFsdWUYAiABKAk6AjgBSgQIAxAESgQIBBAFSgQIBRAGSgQIBhAHSgQIBxAISgQICBAJSgQICRAKSgQIChALIjwKD0xlYXNlZENvbm5lY3RvchIMCgRuYW1lGAEgASgJEg0KBWhvc3RzGAIgAygJSgQIAxAEUgZ2YWx1ZXMiQQoGQm94S2V5Eg8KB21hY2hpbmUYASABKAkSDAoEY2VydBgCIAEoDBILCgNrZXkYAyABKAwSCwoDc2lnGAQgASgMIrMBCgtMb2dpblJlcG9ydBIPCgdoYXJuZXNzGAEgASgJEgwKBGNvZGUYAiABKAkSCwoDdXJsGAMgASgJEhIKCmV4cGlyZXNfbXMYBCABKAMSDAoEZG9uZRgFIAEoCBIKCgJvaxgGIAEoCBILCgNydW4YByABKAkSDQoFZXJyb3IYDCABKAlKBAgIEAlKBAgJEApKBAgKEAtKBAgLEAxKBAgNEA5KBAgOEA9KBAgPEBBKBAgQEBEiXgoQR2l0Q3JlZGVudGlhbEdldBILCgNydW4YASABKAkSEAoIcHJvdG9jb2wYAiABKAkSDAoEaG9zdBgDIAEoCRIMCgRwYXRoGAQgASgJEg8KB3Byb2plY3QYBSABKAkiVAoNR2l0Q3JlZGVudGlhbBIQCgh1c2VybmFtZRgBIAEoCRIQCghwYXNzd29yZBgCIAEoCRISCgpleHBpcmVzX21zGAMgASgDEgsKA3VybBgEIAEoCSLGAgoOQ3JlZGVudGlhbEluZm8SDAoEa2luZBgBIAEoCRIMCgRuYW1lGAIgASgJEhAKCHByb3ZpZGVyGAQgASgJEhIKCmV4cGlyZXNfbXMYBSABKAMSEgoKdXBkYXRlZF9tcxgGIAEoAxIQCghtYWNoaW5lcxgHIAMoCRImCgZsZWFzZXMYCyADKAsyFi5wcm90b2NvbC52MS5MZWFzZUluZm8SDAoEaGludBgMIAEoCRITCgtkZXNjcmlwdGlvbhgNIAEoCRIoCgRrZXlzGA4gAygLMhoucHJvdG9jb2wudjEuQ3JlZGVudGlhbEtleRINCgVob3N0cxgPIAMoCUoECAMQBEoECAgQCUoECAkQCkoECAoQC0oECBAQEVIDZW52UgZhZ2VudHNSB2xlYXNlX3NSDWFza19lYWNoX3RpbWVSBXBsYWluIioKDUNyZWRlbnRpYWxLZXkSCwoDa2V5GAEgASgJEgwKBGhpbnQYAiABKAkiPwoLQ3JlZGVudGlhbHMSMAoLY3JlZGVudGlhbHMYASADKAsyGy5wcm90b2NvbC52MS5DcmVkZW50aWFsSW5mb0IyWjBleGFtcGxlLmNvbS9hcHAvc2hhcmVkL2dlbi9wcm90b2NvbHYxO3Byb3RvY29sdjFiBnByb3RvMw", [file_protocol_v1_common]);
 
 /**
  * ModelInfo is one model a harness's own CLI lists for its sign-in (never a list kept in this repo).
@@ -265,20 +265,12 @@ export type CredentialSet = Message<"protocol.v1.CredentialSet"> & {
   values: CredentialValue[];
 
   /**
-   * A connection: the hosts its values are sent to (api.stripe.com, *.supabase.co). A run gets a stand-in for each
-   * value, and its egress proxy puts the value in only in a request to one of these hosts, over TLS.
+   * A connection: the hosts its values are used at (api.stripe.com, *.supabase.co), optional. The run's brief
+   * names them and its egress allowlist admits them (D20); they guard nothing on their own.
    *
    * @generated from field: repeated string hosts = 13;
    */
   hosts: string[];
-
-  /**
-   * A connection whose values cannot be swapped in on the way (a database password, a key that signs requests): the
-   * run gets them as they are, and agents see them. A connection needs hosts unless it is plain.
-   *
-   * @generated from field: bool plain = 14;
-   */
-  plain: boolean;
 };
 
 /**
@@ -395,8 +387,7 @@ export type Lease = Message<"protocol.v1.Lease"> & {
   expiresMs: bigint;
 
   /**
-   * The connections bound to hosts. env holds plain values only; these values never reach the run: it gets a
-   * stand-in for each, which its egress proxy swaps for the value in a request to one of the hosts.
+   * The leased connections that name hosts, for the run's brief; their values are in env like every other.
    *
    * @generated from field: repeated protocol.v1.LeasedConnector connectors = 11;
    */
@@ -411,7 +402,7 @@ export const LeaseSchema: GenMessage<Lease> = /*@__PURE__*/
   messageDesc(file_protocol_v1_logins, 10);
 
 /**
- * LeasedConnector is one connection a run leased, with its values, for the run's egress proxy only.
+ * LeasedConnector is one connection a run leased and the hosts it is used at, without its values.
  *
  * @generated from message protocol.v1.LeasedConnector
  */
@@ -425,13 +416,6 @@ export type LeasedConnector = Message<"protocol.v1.LeasedConnector"> & {
    * @generated from field: repeated string hosts = 2;
    */
   hosts: string[];
-
-  /**
-   * By the variable each reaches the run as (holding its stand-in).
-   *
-   * @generated from field: map<string, string> values = 3;
-   */
-  values: { [key: string]: string };
 };
 
 /**
@@ -684,16 +668,11 @@ export type CredentialInfo = Message<"protocol.v1.CredentialInfo"> & {
   keys: CredentialKey[];
 
   /**
-   * A connection's hosts and whether agents see its values (CredentialSet).
+   * A connection's hosts (CredentialSet).
    *
    * @generated from field: repeated string hosts = 15;
    */
   hosts: string[];
-
-  /**
-   * @generated from field: bool plain = 16;
-   */
-  plain: boolean;
 };
 
 /**

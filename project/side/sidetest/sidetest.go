@@ -29,6 +29,8 @@ type World struct {
 	Log     *eventlog.Log
 	Online  *computers.Online
 	Control *Control
+	// Credentials are the connections the control side would list for runs.
+	Credentials *Credentials
 }
 
 // New builds a project side on a new migrated database that is dropped when the test ends.
@@ -39,11 +41,11 @@ func New(t testing.TB) *World {
 	if err != nil {
 		t.Fatalf("sidetest: open blobs: %v", err)
 	}
-	w := &World{Pool: pool, Q: store.New(pool), Log: eventlog.New(pool), Online: computers.NewOnline(), Control: &Control{}}
+	w := &World{Pool: pool, Q: store.New(pool), Log: eventlog.New(pool), Online: computers.NewOnline(), Control: &Control{}, Credentials: &Credentials{}}
 	w.Side = side.New(side.Config{}.WithDefaults(), side.Deps{
 		Pool: pool, Q: w.Q, Log: w.Log, Blobs: blobs, Online: w.Online,
 		Logger: slog.New(slog.NewTextHandler(io.Discard, nil)),
-		Leases: outside{}, Logins: w.Control, Credentials: outside{}, Models: outside{}, StepUp: outside{}, GitHub: outside{},
+		Leases: outside{}, Logins: w.Control, Credentials: w.Credentials, Models: outside{}, StepUp: outside{}, GitHub: outside{},
 		Control: w.Control,
 	})
 	return w

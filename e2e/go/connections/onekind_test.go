@@ -83,13 +83,13 @@ func TestOneKind(t *testing.T) {
 		for _, k := range ci.Keys {
 			keys = append(keys, k.Key)
 		}
-		got[ci.Kind+" "+ci.Name] = fmt.Sprintf("%v %s %s", ci.Plain, strings.Join(keys, ","), ci.Description)
+		got[ci.Kind+" "+ci.Name] = fmt.Sprintf("%s %s", strings.Join(keys, ","), ci.Description)
 	}
 	for name, want := range map[string]string{
-		"connection deploy/token": "true DEPLOY_TOKEN Moved from env var deploy/token: say what it is for and where it is used",
-		"connection stripe":       "true STRIPE Moved from secret stripe: say what it is for and where it is used",
-		"connection box":          "true BOX Moved from ssh key box: say what it is for and where it is used",
-		"connection shop":         "true SHOP Moved from login shop: say what it is for and where it is used",
+		"connection deploy/token": "DEPLOY_TOKEN Moved from env var deploy/token: say what it is for and where it is used",
+		"connection stripe":       "STRIPE Moved from secret stripe: say what it is for and where it is used",
+		"connection box":          "BOX Moved from ssh key box: say what it is for and where it is used",
+		"connection shop":         "SHOP Moved from login shop: say what it is for and where it is used",
 	} {
 		if got[name] != want {
 			t.Errorf("%s is listed as %q, want %q", name, got[name], want)

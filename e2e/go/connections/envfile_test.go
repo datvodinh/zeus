@@ -26,7 +26,7 @@ func fileRun(t *testing.T, commands ...string) (b *stack.Broker, app *stack.App,
 	b = stack.StartBroker(t, stack.Options{})
 	_, app = b.Owner()
 	app.Do(&pb.Request_CredentialSet{CredentialSet: &pb.CredentialSet{
-		Kind: "connection", Name: "deploy", Plain: true, Description: "The deploy service of the shop",
+		Kind: "connection", Name: "deploy", Description: "The deploy service of the shop",
 		Values: []*pb.CredentialValue{{Key: "DEPLOY_TOKEN", Value: fileToken}},
 	}})
 	b.StartCoordinator(fileRule)

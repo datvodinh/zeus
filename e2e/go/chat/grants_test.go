@@ -66,7 +66,7 @@ func TestASecretGoesOnlyToTheComputerThatRuns(t *testing.T) {
 	b.Pair(app, stack.MachineOpts{Name: "runner", Role: "code", HostScripts: true})
 	on, runner := machineNamed(t, app, stack.CoordinatorName), machineNamed(t, app, "runner")
 	app.Do(&pb.Request_CredentialSet{CredentialSet: &pb.CredentialSet{
-		Kind: "connection", Name: "deploy/token", Plain: true, Description: "The deploy service",
+		Kind: "connection", Name: "deploy/token", Description: "The deploy service",
 		Values: []*pb.CredentialValue{{Key: "DEPLOY_TOKEN", Value: grantSecret}},
 	}})
 	app.Do(&pb.Request_CredentialSet{CredentialSet: &pb.CredentialSet{Kind: "github_token", Value: grantSecret + "-github"}})

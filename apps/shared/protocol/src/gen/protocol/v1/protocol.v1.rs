@@ -2913,14 +2913,10 @@ pub struct CredentialSet {
     /// removed, and an empty value keeps the stored one. None at all keeps every value (a change of scope only).
     #[prost(message, repeated, tag="12")]
     pub values: ::prost::alloc::vec::Vec<CredentialValue>,
-    /// A connection: the hosts its values are sent to (api.stripe.com, *.supabase.co). A run gets a stand-in for each
-    /// value, and its egress proxy puts the value in only in a request to one of these hosts, over TLS.
+    /// A connection: the hosts its values are used at (api.stripe.com, *.supabase.co), optional. The run's brief
+    /// names them and its egress allowlist admits them (D20); they guard nothing on their own.
     #[prost(string, repeated, tag="13")]
     pub hosts: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
-    /// A connection whose values cannot be swapped in on the way (a database password, a key that signs requests): the
-    /// run gets them as they are, and agents see them. A connection needs hosts unless it is plain.
-    #[prost(bool, tag="14")]
-    pub plain: bool,
 }
 /// CredentialValue is one value of a connection: the variable it reaches a run as, and the value (write-only).
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -2959,21 +2955,17 @@ pub struct Lease {
     pub env: ::std::collections::HashMap<::prost::alloc::string::String, ::prost::alloc::string::String>,
     #[prost(int64, tag="2")]
     pub expires_ms: i64,
-    /// The connections bound to hosts. env holds plain values only; these values never reach the run: it gets a
-    /// stand-in for each, which its egress proxy swaps for the value in a request to one of the hosts.
+    /// The leased connections that name hosts, for the run's brief; their values are in env like every other.
     #[prost(message, repeated, tag="11")]
     pub connectors: ::prost::alloc::vec::Vec<LeasedConnector>,
 }
-/// LeasedConnector is one connection a run leased, with its values, for the run's egress proxy only.
-#[derive(Clone, PartialEq, ::prost::Message)]
+/// LeasedConnector is one connection a run leased and the hosts it is used at, without its values.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct LeasedConnector {
     #[prost(string, tag="1")]
     pub name: ::prost::alloc::string::String,
     #[prost(string, repeated, tag="2")]
     pub hosts: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
-    /// By the variable each reaches the run as (holding its stand-in).
-    #[prost(map="string, string", tag="3")]
-    pub values: ::std::collections::HashMap<::prost::alloc::string::String, ::prost::alloc::string::String>,
 }
 /// BoxKey is the key a computer takes sealed messages on: an X25519 key signed by its machine key, with the machine
 /// certificate the broker CA issued. Any paired computer can check it against the CA it pinned at pairing.
@@ -3071,11 +3063,9 @@ pub struct CredentialInfo {
     pub description: ::prost::alloc::string::String,
     #[prost(message, repeated, tag="14")]
     pub keys: ::prost::alloc::vec::Vec<CredentialKey>,
-    /// A connection's hosts and whether agents see its values (CredentialSet).
+    /// A connection's hosts (CredentialSet).
     #[prost(string, repeated, tag="15")]
     pub hosts: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
-    #[prost(bool, tag="16")]
-    pub plain: bool,
 }
 /// CredentialKey is one value of a connection without the value.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]

@@ -397,12 +397,9 @@ type CredentialSet struct {
 	// A connection's values, each the variable a run gets it as. They replace the stored set: a key left out is
 	// removed, and an empty value keeps the stored one. None at all keeps every value (a change of scope only).
 	Values []*CredentialValue `protobuf:"bytes,12,rep,name=values,proto3" json:"values,omitempty"`
-	// A connection: the hosts its values are sent to (api.stripe.com, *.supabase.co). A run gets a stand-in for each
-	// value, and its egress proxy puts the value in only in a request to one of these hosts, over TLS.
-	Hosts []string `protobuf:"bytes,13,rep,name=hosts,proto3" json:"hosts,omitempty"`
-	// A connection whose values cannot be swapped in on the way (a database password, a key that signs requests): the
-	// run gets them as they are, and agents see them. A connection needs hosts unless it is plain.
-	Plain         bool `protobuf:"varint,14,opt,name=plain,proto3" json:"plain,omitempty"`
+	// A connection: the hosts its values are used at (api.stripe.com, *.supabase.co), optional. The run's brief
+	// names them and its egress allowlist admits them (D20); they guard nothing on their own.
+	Hosts         []string `protobuf:"bytes,13,rep,name=hosts,proto3" json:"hosts,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -498,13 +495,6 @@ func (x *CredentialSet) GetHosts() []string {
 		return x.Hosts
 	}
 	return nil
-}
-
-func (x *CredentialSet) GetPlain() bool {
-	if x != nil {
-		return x.Plain
-	}
-	return false
 }
 
 // CredentialValue is one value of a connection: the variable it reaches a run as, and the value (write-only).
@@ -710,8 +700,7 @@ type Lease struct {
 	state     protoimpl.MessageState `protogen:"open.v1"`
 	Env       map[string]string      `protobuf:"bytes,1,rep,name=env,proto3" json:"env,omitempty" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value"`
 	ExpiresMs int64                  `protobuf:"varint,2,opt,name=expires_ms,json=expiresMs,proto3" json:"expires_ms,omitempty"`
-	// The connections bound to hosts. env holds plain values only; these values never reach the run: it gets a
-	// stand-in for each, which its egress proxy swaps for the value in a request to one of the hosts.
+	// The leased connections that name hosts, for the run's brief; their values are in env like every other.
 	Connectors    []*LeasedConnector `protobuf:"bytes,11,rep,name=connectors,proto3" json:"connectors,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -768,13 +757,11 @@ func (x *Lease) GetConnectors() []*LeasedConnector {
 	return nil
 }
 
-// LeasedConnector is one connection a run leased, with its values, for the run's egress proxy only.
+// LeasedConnector is one connection a run leased and the hosts it is used at, without its values.
 type LeasedConnector struct {
-	state protoimpl.MessageState `protogen:"open.v1"`
-	Name  string                 `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
-	Hosts []string               `protobuf:"bytes,2,rep,name=hosts,proto3" json:"hosts,omitempty"`
-	// By the variable each reaches the run as (holding its stand-in).
-	Values        map[string]string `protobuf:"bytes,3,rep,name=values,proto3" json:"values,omitempty" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value"`
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Name          string                 `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
+	Hosts         []string               `protobuf:"bytes,2,rep,name=hosts,proto3" json:"hosts,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -819,13 +806,6 @@ func (x *LeasedConnector) GetName() string {
 func (x *LeasedConnector) GetHosts() []string {
 	if x != nil {
 		return x.Hosts
-	}
-	return nil
-}
-
-func (x *LeasedConnector) GetValues() map[string]string {
-	if x != nil {
-		return x.Values
 	}
 	return nil
 }
@@ -1174,9 +1154,8 @@ type CredentialInfo struct {
 	// A connection's description and the variables its values reach a run as, with their hints.
 	Description string           `protobuf:"bytes,13,opt,name=description,proto3" json:"description,omitempty"`
 	Keys        []*CredentialKey `protobuf:"bytes,14,rep,name=keys,proto3" json:"keys,omitempty"`
-	// A connection's hosts and whether agents see its values (CredentialSet).
+	// A connection's hosts (CredentialSet).
 	Hosts         []string `protobuf:"bytes,15,rep,name=hosts,proto3" json:"hosts,omitempty"`
-	Plain         bool     `protobuf:"varint,16,opt,name=plain,proto3" json:"plain,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1286,13 +1265,6 @@ func (x *CredentialInfo) GetHosts() []string {
 		return x.Hosts
 	}
 	return nil
-}
-
-func (x *CredentialInfo) GetPlain() bool {
-	if x != nil {
-		return x.Plain
-	}
-	return false
 }
 
 // CredentialKey is one value of a connection without the value.
@@ -1428,7 +1400,7 @@ const file_protocol_v1_logins_proto_rawDesc = "" +
 	"\vModelsProbe\x12\x18\n" +
 	"\aharness\x18\x01 \x01(\tR\aharnessJ\x04\b\x02\x10\x03J\x04\b\x03\x10\x04\";\n" +
 	"\fModelsReport\x12+\n" +
-	"\x06models\x18\x01 \x01(\v2\x13.protocol.v1.ModelsR\x06models\"\xe5\x02\n" +
+	"\x06models\x18\x01 \x01(\v2\x13.protocol.v1.ModelsR\x06models\"\xdc\x02\n" +
 	"\rCredentialSet\x12\x12\n" +
 	"\x04kind\x18\x01 \x01(\tR\x04kind\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12\x1a\n" +
@@ -1439,10 +1411,9 @@ const file_protocol_v1_logins_proto_rawDesc = "" +
 	"\bmachines\x18\a \x03(\tR\bmachines\x12 \n" +
 	"\vdescription\x18\v \x01(\tR\vdescription\x124\n" +
 	"\x06values\x18\f \x03(\v2\x1c.protocol.v1.CredentialValueR\x06values\x12\x14\n" +
-	"\x05hosts\x18\r \x03(\tR\x05hosts\x12\x14\n" +
-	"\x05plain\x18\x0e \x01(\bR\x05plainJ\x04\b\x03\x10\x04J\x04\b\b\x10\tJ\x04\b\t\x10\n" +
+	"\x05hosts\x18\r \x03(\tR\x05hostsJ\x04\b\x03\x10\x04J\x04\b\b\x10\tJ\x04\b\t\x10\n" +
 	"J\x04\b\n" +
-	"\x10\vR\x03envR\x06agentsR\alease_sR\rask_each_time\"9\n" +
+	"\x10\vJ\x04\b\x0e\x10\x0fR\x03envR\x06agentsR\alease_sR\rask_each_timeR\x05plain\"9\n" +
 	"\x0fCredentialValue\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
 	"\x05value\x18\x02 \x01(\tR\x05value\"]\n" +
@@ -1464,14 +1435,10 @@ const file_protocol_v1_logins_proto_rawDesc = "" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
 	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01J\x04\b\x03\x10\x04J\x04\b\x04\x10\x05J\x04\b\x05\x10\x06J\x04\b\x06\x10\aJ\x04\b\a\x10\bJ\x04\b\b\x10\tJ\x04\b\t\x10\n" +
 	"J\x04\b\n" +
-	"\x10\v\"\xb8\x01\n" +
+	"\x10\v\"I\n" +
 	"\x0fLeasedConnector\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12\x14\n" +
-	"\x05hosts\x18\x02 \x03(\tR\x05hosts\x12@\n" +
-	"\x06values\x18\x03 \x03(\v2(.protocol.v1.LeasedConnector.ValuesEntryR\x06values\x1a9\n" +
-	"\vValuesEntry\x12\x10\n" +
-	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
-	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\"Z\n" +
+	"\x05hosts\x18\x02 \x03(\tR\x05hostsJ\x04\b\x03\x10\x04R\x06values\"Z\n" +
 	"\x06BoxKey\x12\x18\n" +
 	"\amachine\x18\x01 \x01(\tR\amachine\x12\x12\n" +
 	"\x04cert\x18\x02 \x01(\fR\x04cert\x12\x10\n" +
@@ -1500,7 +1467,7 @@ const file_protocol_v1_logins_proto_rawDesc = "" +
 	"\bpassword\x18\x02 \x01(\tR\bpassword\x12\x1d\n" +
 	"\n" +
 	"expires_ms\x18\x03 \x01(\x03R\texpiresMs\x12\x10\n" +
-	"\x03url\x18\x04 \x01(\tR\x03url\"\xad\x03\n" +
+	"\x03url\x18\x04 \x01(\tR\x03url\"\xa4\x03\n" +
 	"\x0eCredentialInfo\x12\x12\n" +
 	"\x04kind\x18\x01 \x01(\tR\x04kind\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12\x1a\n" +
@@ -1514,10 +1481,9 @@ const file_protocol_v1_logins_proto_rawDesc = "" +
 	"\x04hint\x18\f \x01(\tR\x04hint\x12 \n" +
 	"\vdescription\x18\r \x01(\tR\vdescription\x12.\n" +
 	"\x04keys\x18\x0e \x03(\v2\x1a.protocol.v1.CredentialKeyR\x04keys\x12\x14\n" +
-	"\x05hosts\x18\x0f \x03(\tR\x05hosts\x12\x14\n" +
-	"\x05plain\x18\x10 \x01(\bR\x05plainJ\x04\b\x03\x10\x04J\x04\b\b\x10\tJ\x04\b\t\x10\n" +
+	"\x05hosts\x18\x0f \x03(\tR\x05hostsJ\x04\b\x03\x10\x04J\x04\b\b\x10\tJ\x04\b\t\x10\n" +
 	"J\x04\b\n" +
-	"\x10\vR\x03envR\x06agentsR\alease_sR\rask_each_time\"5\n" +
+	"\x10\vJ\x04\b\x10\x10\x11R\x03envR\x06agentsR\alease_sR\rask_each_timeR\x05plain\"5\n" +
 	"\rCredentialKey\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x12\n" +
 	"\x04hint\x18\x02 \x01(\tR\x04hint\"L\n" +
@@ -1536,7 +1502,7 @@ func file_protocol_v1_logins_proto_rawDescGZIP() []byte {
 	return file_protocol_v1_logins_proto_rawDescData
 }
 
-var file_protocol_v1_logins_proto_msgTypes = make([]protoimpl.MessageInfo, 21)
+var file_protocol_v1_logins_proto_msgTypes = make([]protoimpl.MessageInfo, 20)
 var file_protocol_v1_logins_proto_goTypes = []any{
 	(*ModelInfo)(nil),        // 0: protocol.v1.ModelInfo
 	(*Models)(nil),           // 1: protocol.v1.Models
@@ -1558,8 +1524,7 @@ var file_protocol_v1_logins_proto_goTypes = []any{
 	(*CredentialKey)(nil),    // 17: protocol.v1.CredentialKey
 	(*Credentials)(nil),      // 18: protocol.v1.Credentials
 	nil,                      // 19: protocol.v1.Lease.EnvEntry
-	nil,                      // 20: protocol.v1.LeasedConnector.ValuesEntry
-	(*LeaseInfo)(nil),        // 21: protocol.v1.LeaseInfo
+	(*LeaseInfo)(nil),        // 20: protocol.v1.LeaseInfo
 }
 var file_protocol_v1_logins_proto_depIdxs = []int32{
 	0,  // 0: protocol.v1.Models.models:type_name -> protocol.v1.ModelInfo
@@ -1567,15 +1532,14 @@ var file_protocol_v1_logins_proto_depIdxs = []int32{
 	6,  // 2: protocol.v1.CredentialSet.values:type_name -> protocol.v1.CredentialValue
 	19, // 3: protocol.v1.Lease.env:type_name -> protocol.v1.Lease.EnvEntry
 	11, // 4: protocol.v1.Lease.connectors:type_name -> protocol.v1.LeasedConnector
-	20, // 5: protocol.v1.LeasedConnector.values:type_name -> protocol.v1.LeasedConnector.ValuesEntry
-	21, // 6: protocol.v1.CredentialInfo.leases:type_name -> protocol.v1.LeaseInfo
-	17, // 7: protocol.v1.CredentialInfo.keys:type_name -> protocol.v1.CredentialKey
-	16, // 8: protocol.v1.Credentials.credentials:type_name -> protocol.v1.CredentialInfo
-	9,  // [9:9] is the sub-list for method output_type
-	9,  // [9:9] is the sub-list for method input_type
-	9,  // [9:9] is the sub-list for extension type_name
-	9,  // [9:9] is the sub-list for extension extendee
-	0,  // [0:9] is the sub-list for field type_name
+	20, // 5: protocol.v1.CredentialInfo.leases:type_name -> protocol.v1.LeaseInfo
+	17, // 6: protocol.v1.CredentialInfo.keys:type_name -> protocol.v1.CredentialKey
+	16, // 7: protocol.v1.Credentials.credentials:type_name -> protocol.v1.CredentialInfo
+	8,  // [8:8] is the sub-list for method output_type
+	8,  // [8:8] is the sub-list for method input_type
+	8,  // [8:8] is the sub-list for extension type_name
+	8,  // [8:8] is the sub-list for extension extendee
+	0,  // [0:8] is the sub-list for field type_name
 }
 
 func init() { file_protocol_v1_logins_proto_init() }
@@ -1590,7 +1554,7 @@ func file_protocol_v1_logins_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_protocol_v1_logins_proto_rawDesc), len(file_protocol_v1_logins_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   21,
+			NumMessages:   20,
 			NumExtensions: 0,
 			NumServices:   0,
 		},

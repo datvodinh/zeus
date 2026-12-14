@@ -3,8 +3,8 @@ import DesignSystem
 import SwiftUI
 
 /// A connection's fields in Add and Edit Connection: its name (Add only), what it is for, its values as variable and
-/// value, and the hosts they are used with or Agents see the values. The description is never a secret: agents read it
-/// to work out how to connect.
+/// value, and, optionally, the hosts agents call with it. The description is never a secret: agents read it to work
+/// out how to connect.
 struct ConnectionFields: View {
     @Binding var form: ConnectionForm
     var adding = true
@@ -40,23 +40,17 @@ struct ConnectionFields: View {
                 .accessibilityIdentifier("conn-add-value")
         }
         FootSec(
-            "Where It Is Used",
-            foot: form.plain
-                ? "Agents get the values as they are: for a database password or a key that signs requests."
-                : "Agents use the values only with these hosts."
+            "Where It Is Used (Optional)",
+            foot: "The hosts agents call with it. Once it is allowed in a thread, runs reach them without asking."
         ) {
-            if !form.plain {
-                TextField("Hosts", text: $form.hosts, prompt: Text("api.stripe.com"))
-                    .font(Theme.F.monoBody)
-                    .autocorrectionDisabled()
-                    #if os(iOS)
-                        .textInputAutocapitalization(.never)
-                        .keyboardType(.URL)
-                    #endif
-                    .accessibilityIdentifier("conn-hosts")
-            }
-            Toggle("Agents see the values", isOn: $form.plain)
-                .accessibilityIdentifier("conn-plain")
+            TextField("Hosts", text: $form.hosts, prompt: Text("api.stripe.com"))
+                .font(Theme.F.monoBody)
+                .autocorrectionDisabled()
+                #if os(iOS)
+                    .textInputAutocapitalization(.never)
+                    .keyboardType(.URL)
+                #endif
+                .accessibilityIdentifier("conn-hosts")
         }
     }
 

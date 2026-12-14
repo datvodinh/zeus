@@ -6719,9 +6719,6 @@ impl serde::Serialize for CredentialInfo {
         if !self.hosts.is_empty() {
             len += 1;
         }
-        if self.plain {
-            len += 1;
-        }
         let mut struct_ser = serializer.serialize_struct("protocol.v1.CredentialInfo", len)?;
         if !self.kind.is_empty() {
             struct_ser.serialize_field("kind", &self.kind)?;
@@ -6760,9 +6757,6 @@ impl serde::Serialize for CredentialInfo {
         if !self.hosts.is_empty() {
             struct_ser.serialize_field("hosts", &self.hosts)?;
         }
-        if self.plain {
-            struct_ser.serialize_field("plain", &self.plain)?;
-        }
         struct_ser.end()
     }
 }
@@ -6786,7 +6780,6 @@ impl<'de> serde::Deserialize<'de> for CredentialInfo {
             "description",
             "keys",
             "hosts",
-            "plain",
         ];
 
         #[allow(clippy::enum_variant_names)]
@@ -6802,7 +6795,6 @@ impl<'de> serde::Deserialize<'de> for CredentialInfo {
             Description,
             Keys,
             Hosts,
-            Plain,
         }
         impl<'de> serde::Deserialize<'de> for GeneratedField {
             fn deserialize<D>(deserializer: D) -> std::result::Result<GeneratedField, D::Error>
@@ -6835,7 +6827,6 @@ impl<'de> serde::Deserialize<'de> for CredentialInfo {
                             "description" => Ok(GeneratedField::Description),
                             "keys" => Ok(GeneratedField::Keys),
                             "hosts" => Ok(GeneratedField::Hosts),
-                            "plain" => Ok(GeneratedField::Plain),
                             _ => Err(serde::de::Error::unknown_field(value, FIELDS)),
                         }
                     }
@@ -6866,7 +6857,6 @@ impl<'de> serde::Deserialize<'de> for CredentialInfo {
                 let mut description__ = None;
                 let mut keys__ = None;
                 let mut hosts__ = None;
-                let mut plain__ = None;
                 while let Some(k) = map_.next_key()? {
                     match k {
                         GeneratedField::Kind => {
@@ -6939,12 +6929,6 @@ impl<'de> serde::Deserialize<'de> for CredentialInfo {
                             }
                             hosts__ = Some(map_.next_value()?);
                         }
-                        GeneratedField::Plain => {
-                            if plain__.is_some() {
-                                return Err(serde::de::Error::duplicate_field("plain"));
-                            }
-                            plain__ = Some(map_.next_value()?);
-                        }
                     }
                 }
                 Ok(CredentialInfo {
@@ -6959,7 +6943,6 @@ impl<'de> serde::Deserialize<'de> for CredentialInfo {
                     description: description__.unwrap_or_default(),
                     keys: keys__.unwrap_or_default(),
                     hosts: hosts__.unwrap_or_default(),
-                    plain: plain__.unwrap_or_default(),
                 })
             }
         }
@@ -7305,9 +7288,6 @@ impl serde::Serialize for CredentialSet {
         if !self.hosts.is_empty() {
             len += 1;
         }
-        if self.plain {
-            len += 1;
-        }
         let mut struct_ser = serializer.serialize_struct("protocol.v1.CredentialSet", len)?;
         if !self.kind.is_empty() {
             struct_ser.serialize_field("kind", &self.kind)?;
@@ -7338,9 +7318,6 @@ impl serde::Serialize for CredentialSet {
         if !self.hosts.is_empty() {
             struct_ser.serialize_field("hosts", &self.hosts)?;
         }
-        if self.plain {
-            struct_ser.serialize_field("plain", &self.plain)?;
-        }
         struct_ser.end()
     }
 }
@@ -7361,7 +7338,6 @@ impl<'de> serde::Deserialize<'de> for CredentialSet {
             "description",
             "values",
             "hosts",
-            "plain",
         ];
 
         #[allow(clippy::enum_variant_names)]
@@ -7375,7 +7351,6 @@ impl<'de> serde::Deserialize<'de> for CredentialSet {
             Description,
             Values,
             Hosts,
-            Plain,
         }
         impl<'de> serde::Deserialize<'de> for GeneratedField {
             fn deserialize<D>(deserializer: D) -> std::result::Result<GeneratedField, D::Error>
@@ -7406,7 +7381,6 @@ impl<'de> serde::Deserialize<'de> for CredentialSet {
                             "description" => Ok(GeneratedField::Description),
                             "values" => Ok(GeneratedField::Values),
                             "hosts" => Ok(GeneratedField::Hosts),
-                            "plain" => Ok(GeneratedField::Plain),
                             _ => Err(serde::de::Error::unknown_field(value, FIELDS)),
                         }
                     }
@@ -7435,7 +7409,6 @@ impl<'de> serde::Deserialize<'de> for CredentialSet {
                 let mut description__ = None;
                 let mut values__ = None;
                 let mut hosts__ = None;
-                let mut plain__ = None;
                 while let Some(k) = map_.next_key()? {
                     match k {
                         GeneratedField::Kind => {
@@ -7494,12 +7467,6 @@ impl<'de> serde::Deserialize<'de> for CredentialSet {
                             }
                             hosts__ = Some(map_.next_value()?);
                         }
-                        GeneratedField::Plain => {
-                            if plain__.is_some() {
-                                return Err(serde::de::Error::duplicate_field("plain"));
-                            }
-                            plain__ = Some(map_.next_value()?);
-                        }
                     }
                 }
                 Ok(CredentialSet {
@@ -7512,7 +7479,6 @@ impl<'de> serde::Deserialize<'de> for CredentialSet {
                     description: description__.unwrap_or_default(),
                     values: values__.unwrap_or_default(),
                     hosts: hosts__.unwrap_or_default(),
-                    plain: plain__.unwrap_or_default(),
                 })
             }
         }
@@ -15832,18 +15798,12 @@ impl serde::Serialize for LeasedConnector {
         if !self.hosts.is_empty() {
             len += 1;
         }
-        if !self.values.is_empty() {
-            len += 1;
-        }
         let mut struct_ser = serializer.serialize_struct("protocol.v1.LeasedConnector", len)?;
         if !self.name.is_empty() {
             struct_ser.serialize_field("name", &self.name)?;
         }
         if !self.hosts.is_empty() {
             struct_ser.serialize_field("hosts", &self.hosts)?;
-        }
-        if !self.values.is_empty() {
-            struct_ser.serialize_field("values", &self.values)?;
         }
         struct_ser.end()
     }
@@ -15857,14 +15817,12 @@ impl<'de> serde::Deserialize<'de> for LeasedConnector {
         const FIELDS: &[&str] = &[
             "name",
             "hosts",
-            "values",
         ];
 
         #[allow(clippy::enum_variant_names)]
         enum GeneratedField {
             Name,
             Hosts,
-            Values,
         }
         impl<'de> serde::Deserialize<'de> for GeneratedField {
             fn deserialize<D>(deserializer: D) -> std::result::Result<GeneratedField, D::Error>
@@ -15888,7 +15846,6 @@ impl<'de> serde::Deserialize<'de> for LeasedConnector {
                         match value {
                             "name" => Ok(GeneratedField::Name),
                             "hosts" => Ok(GeneratedField::Hosts),
-                            "values" => Ok(GeneratedField::Values),
                             _ => Err(serde::de::Error::unknown_field(value, FIELDS)),
                         }
                     }
@@ -15910,7 +15867,6 @@ impl<'de> serde::Deserialize<'de> for LeasedConnector {
             {
                 let mut name__ = None;
                 let mut hosts__ = None;
-                let mut values__ = None;
                 while let Some(k) = map_.next_key()? {
                     match k {
                         GeneratedField::Name => {
@@ -15925,20 +15881,11 @@ impl<'de> serde::Deserialize<'de> for LeasedConnector {
                             }
                             hosts__ = Some(map_.next_value()?);
                         }
-                        GeneratedField::Values => {
-                            if values__.is_some() {
-                                return Err(serde::de::Error::duplicate_field("values"));
-                            }
-                            values__ = Some(
-                                map_.next_value::<std::collections::HashMap<_, _>>()?
-                            );
-                        }
                     }
                 }
                 Ok(LeasedConnector {
                     name: name__.unwrap_or_default(),
                     hosts: hosts__.unwrap_or_default(),
-                    values: values__.unwrap_or_default(),
                 })
             }
         }

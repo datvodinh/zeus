@@ -2,7 +2,6 @@ package runner
 
 import (
 	"context"
-	"os"
 	"strings"
 	"sync"
 	"time"
@@ -57,7 +56,6 @@ type run struct {
 
 	ckMu       sync.Mutex
 	known      [][]byte          // secret values this run was given; checkpoints leave out files holding them
-	trusted    bool              // the run's proxy swaps connector values in, and the run trusts its CA (trustDir)
 	env        map[string]string // the harness environment (git credentials for a work-branch push)
 	restoreErr string
 
@@ -158,9 +156,6 @@ func (r *run) finish(ctx context.Context, state, msg string) {
 	}
 	if r.egress != nil {
 		r.egress.Close()
-	}
-	if r.trusted {
-		_ = os.RemoveAll(r.trustDir())
 	}
 	if r.fileTimer != nil {
 		r.fileTimer.Stop()

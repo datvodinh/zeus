@@ -8,7 +8,7 @@ ON CONFLICT (kind, name) DO UPDATE SET provider = $3, expires_at = $4, updated_a
 SELECT kind, name, provider, expires_at, updated_at FROM credentials ORDER BY kind, name;
 
 -- name: ListCredentialInfo :many
-SELECT kind, name, provider, expires_at, updated_at, machines, hint, description, hosts, plain
+SELECT kind, name, provider, expires_at, updated_at, machines, hint, description, hosts
 FROM credentials ORDER BY kind, name;
 
 -- name: SetCredentialScope :exec
@@ -19,7 +19,7 @@ WHERE kind = $1 AND name = $2;
 SELECT kind, name, provider, machines FROM credentials WHERE kind = $1 AND name = $2;
 
 -- name: ListRunCredentials :many
-SELECT kind, name, provider, machines, hosts, plain FROM credentials WHERE kind = 'connection' ORDER BY name;
+SELECT kind, name, provider, machines, hosts FROM credentials WHERE kind = 'connection' ORDER BY name;
 
 -- name: DeleteCredential :exec
 DELETE FROM credentials WHERE kind = $1 AND name = $2;
@@ -50,7 +50,7 @@ SELECT count(*)::int FROM leases WHERE run_id = $1 AND revoked_at IS NOT NULL AN
 UPDATE credentials SET description = $3 WHERE kind = $1 AND name = $2;
 
 -- name: SetCredentialHosts :exec
-UPDATE credentials SET hosts = $3, plain = $4 WHERE kind = $1 AND name = $2;
+UPDATE credentials SET hosts = $3 WHERE kind = $1 AND name = $2;
 
 -- name: PutCredentialKey :exec
 -- One variable of a connection with its hint; the value is in OpenBao.

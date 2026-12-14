@@ -50,7 +50,7 @@ func TestScriptSchedules(t *testing.T) {
 	b.StartCoordinator(coordSchedules)
 	b.Pair(app, stack.MachineOpts{Name: "runner", Role: "code", HostScripts: true})
 	app.Do(&pb.Request_CredentialSet{CredentialSet: &pb.CredentialSet{
-		Kind: "connection", Name: "deploy/token", Plain: true, Description: "The backup target",
+		Kind: "connection", Name: "deploy/token", Description: "The backup target",
 		Values: []*pb.CredentialValue{{Key: "DEPLOY_TOKEN", Value: "sk-or-test-1234"}},
 	}})
 	app.Subscribe("schedules:" + pr.Id)

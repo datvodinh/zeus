@@ -21,7 +21,7 @@ func TestValuesInOpenBao(t *testing.T) {
 	_, app := b.Owner()
 	const key = "tok-e2e-openbao-secret-0123456789abcdefgh"
 	app.Do(&pb.Request_CredentialSet{CredentialSet: &pb.CredentialSet{
-		Kind: "connection", Name: "deploy/token", Plain: true, Description: "The deploy service",
+		Kind: "connection", Name: "deploy/token", Description: "The deploy service",
 		Values: []*pb.CredentialValue{{Key: "DEPLOY_TOKEN", Value: key}},
 	}})
 	ws := b.Strings(`SELECT id FROM public.workspaces WHERE schema_name = current_schema()`)

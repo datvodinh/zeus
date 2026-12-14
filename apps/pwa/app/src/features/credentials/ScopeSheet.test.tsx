@@ -48,7 +48,6 @@ test("switching one off from All limits the credential to the others", async () 
       description: "",
       values: [],
       hosts: [],
-      plain: false,
     },
   ]);
 });
@@ -62,14 +61,13 @@ test("an existing limit shows only its members on, and switching another on adds
   expect(client.sentOf("credentialSet")[0]).toMatchObject({ machines: ["Mini", "Studio"] });
 });
 
-test("a connection keeps its description, hosts and visibility, and sends no values", async () => {
+test("a connection keeps its description and hosts, and sends no values", async () => {
   const { client, user } = open(
     credential({
       kind: "connection",
       name: "db",
       description: "The shop DB",
       hosts: ["db.internal"],
-      plain: true,
     }),
   );
   await user.click(screen.getByTestId("sheet-primary"));
@@ -78,7 +76,6 @@ test("a connection keeps its description, hosts and visibility, and sends no val
     description: "The shop DB",
     values: [],
     hosts: ["db.internal"],
-    plain: true,
     value: "",
   });
 });

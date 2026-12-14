@@ -17,7 +17,7 @@ messages and keeps sign-in and secrets ([model.md](../model.md#two-layers)). Wha
 | [placement.md](placement.md) | Workers and placement, moves and checkpoints |
 | [git.md](git.md) | Pull requests, the integration branch and merges |
 | [storage.md](storage.md) | Where each kind of state is kept |
-| [secrets.md](secrets.md) | The vault, connections, leases and stand-ins |
+| [secrets.md](secrets.md) | The vault, connections, leases and grants |
 | [sandbox.md](sandbox.md) | Sandboxes and network egress |
 | [desktops.md](desktops.md) | Agent desktops for computer use, and the computer's real screen |
 | [security.md](security.md) | Principles, trust boundaries, the editor, checkpoints, threat model, audit |

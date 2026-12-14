@@ -220,11 +220,9 @@ struct CredentialDetail: View {
             $0.name = c.name
             $0.provider = c.provider
             $0.machines = machines
-            // A connection is saved with its description, hosts and plain, or the broker refuses it; no values keeps
-            // them all.
+            // A connection is saved with its description and hosts, or it would lose them; no values keeps them all.
             $0.description_p = c.description_p
             $0.hosts = c.hosts
-            $0.plain = c.plain
         }
         if await model.run(.credentialSet(req)) != nil { await changed() }
     }

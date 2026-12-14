@@ -49,4 +49,7 @@ One test run per item. Authoritative for test state.
       its connection with no card; one the coordinator made is refused at once with a line in its thread, then gets
       it once you save the schedule. Integration:
       `schedules.TestAScheduleTheCoordinatorNamesConnectionsInWaitsForAPerson`.
-- [ ] T12 P7, e2e:go: `TestNoStandIns`. Result:
+- [x] T12 P7, e2e:go: `TestNoStandIns`. Result: 2026-12-14, passes: the host a connection names gets the value the
+      run sent, the run reaches it with no network question once the connection is allowed, no CA variable is set,
+      and the transcript shows no value. Integration: `side.TestAThreadMayReachTheHostsOfTheConnectionsItWasAllowed`,
+      `db.TestPlainGoesAndHostsStay`.

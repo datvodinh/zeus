@@ -83,7 +83,6 @@ type Credential struct {
 	Hint        string
 	Description string
 	Hosts       []string
-	Plain       bool
 }
 
 type CredentialValue struct {

@@ -21,7 +21,6 @@ export function AddCredentialSheet({
   const [description, setDescription] = useState("");
   const [rows, setRows] = useState<ValueRow[]>([{ key: "", value: "" }]);
   const [hosts, setHosts] = useState("");
-  const [plain, setPlain] = useState(false);
   const [scope, setScope] = useState<Scope>({ machines: [] });
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
@@ -38,8 +37,7 @@ export function AddCredentialSheet({
         ...scope,
         description: description.trim(),
         values: rows.map((r) => ({ key: r.key.trim(), value: r.value.trim() })),
-        hosts: plain ? [] : hostsOf(hosts),
-        plain,
+        hosts: hostsOf(hosts),
       });
       toast("Connection saved");
       onSaved(`connection:${name.trim()}`);
@@ -72,8 +70,6 @@ export function AddCredentialSheet({
               setRows={setRows}
               hosts={hosts}
               setHosts={setHosts}
-              plain={plain}
-              setPlain={setPlain}
             />
           </>
         )}
@@ -83,7 +79,7 @@ export function AddCredentialSheet({
           back={step ? "Back" : "Cancel"}
           onBack={() => (step ? setStep(0) : onClose())}
           primary={step === 1 ? "Save Connection" : "Continue"}
-          disabled={step === 0 && (!name.trim() || !connectionReady(description, rows, hosts, plain))}
+          disabled={step === 0 && (!name.trim() || !connectionReady(description, rows))}
           busy={busy}
           onPrimary={() => (step === 1 ? void save() : setStep(1))}
         />

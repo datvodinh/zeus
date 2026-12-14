@@ -32,21 +32,19 @@ describe("hostsOf", () => {
   });
 });
 
-describe("connectionReady", () => {
+describe("connectionReady: hosts are optional", () => {
   const row: ValueRow = { key: "STRIPE_API_KEY", value: "sk_test" };
   test.each([
-    ["everything given", "Stripe", [row], "api.stripe.com", false, true],
-    ["plain needs no hosts", "Stripe", [row], "", true, true],
-    ["a kept value needs no new one", "Stripe", [{ key: "A", value: "", hint: "" }], "h", false, true],
-    ["padded input is trimmed", " Stripe ", [{ key: " A ", value: " v " }], " h ", false, true],
-    ["no description", "  ", [row], "api.stripe.com", false, false],
-    ["no hosts", "Stripe", [row], " , ", false, false],
-    ["no values at all", "Stripe", [], "h", false, false],
-    ["a value with no variable", "Stripe", [{ key: "", value: "v" }], "h", false, false],
-    ["a variable with no value", "Stripe", [{ key: "A", value: " " }], "h", false, false],
-    ["one bad row among good ones", "Stripe", [row, { key: "bad", value: "v" }], "h", false, false],
-  ] as [string, string, ValueRow[], string, boolean, boolean][])("%s", (_, d, rows, hosts, plain, want) => {
-    expect(connectionReady(d, rows, hosts, plain)).toBe(want);
+    ["everything given", "Stripe", [row], true],
+    ["a kept value needs no new one", "Stripe", [{ key: "A", value: "", hint: "" }], true],
+    ["padded input is trimmed", " Stripe ", [{ key: " A ", value: " v " }], true],
+    ["no description", "  ", [row], false],
+    ["no values at all", "Stripe", [], false],
+    ["a value with no variable", "Stripe", [{ key: "", value: "v" }], false],
+    ["a variable with no value", "Stripe", [{ key: "A", value: " " }], false],
+    ["one bad row among good ones", "Stripe", [row, { key: "bad", value: "v" }], false],
+  ] as [string, string, ValueRow[], boolean][])("%s", (_, d, rows, want) => {
+    expect(connectionReady(d, rows)).toBe(want);
   });
 });
 
@@ -56,7 +54,6 @@ function Harness({ start = blank }: { start?: ValueRow[] }) {
   const [description, setDescription] = useState("");
   const [rows, setRows] = useState<ValueRow[]>(start);
   const [hosts, setHosts] = useState("");
-  const [plain, setPlain] = useState(false);
   return (
     <>
       <ConnectionFields
@@ -66,15 +63,13 @@ function Harness({ start = blank }: { start?: ValueRow[] }) {
         setRows={setRows}
         hosts={hosts}
         setHosts={setHosts}
-        plain={plain}
-        setPlain={setPlain}
       />
-      <output data-testid="state">{JSON.stringify({ description, rows, hosts, plain })}</output>
+      <output data-testid="state">{JSON.stringify({ description, rows, hosts })}</output>
     </>
   );
 }
 const state = () =>
-  JSON.parse(screen.getByTestId("state").textContent) as { rows: ValueRow[]; plain: boolean; hosts: string };
+  JSON.parse(screen.getByTestId("state").textContent) as { rows: ValueRow[]; hosts: string };
 
 describe("ConnectionFields", () => {
   test("a variable is typed in capitals, and its value field is named after it", async () => {
@@ -130,13 +125,12 @@ describe("ConnectionFields", () => {
     ]);
   });
 
-  test("letting agents see the values takes away the hosts field", async () => {
+  test("the hosts field is always shown, says it is optional, and there is no toggle for the values", async () => {
     render(<Harness />);
+    expect(screen.getByLabelText("Where it is used (optional)")).toBeTruthy();
     await userEvent.type(screen.getByTestId("conn-hosts"), "api.stripe.com");
-    await userEvent.click(screen.getByTestId("conn-plain"));
-    expect(state().plain).toBe(true);
-    expect(screen.queryByTestId("conn-hosts")).toBeNull();
-    await userEvent.click(screen.getByTestId("conn-plain"));
-    expect(screen.getByTestId<HTMLInputElement>("conn-hosts").value).toBe("api.stripe.com");
+    expect(state().hosts).toBe("api.stripe.com");
+    expect(screen.queryByTestId("conn-plain")).toBeNull();
+    expect(screen.queryByText(/Agents see the values|stand-in/)).toBeNull();
   });
 });

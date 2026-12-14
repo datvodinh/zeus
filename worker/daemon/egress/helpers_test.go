@@ -65,15 +65,6 @@ func serverRoots(s *httptest.Server) *x509.CertPool {
 	return pool
 }
 
-func portOf(t *testing.T, rawURL string) string {
-	t.Helper()
-	u, err := url.Parse(rawURL)
-	if err != nil {
-		t.Fatal(err)
-	}
-	return u.Port()
-}
-
 // closedPort is a loopback port nothing listens on.
 func closedPort(t *testing.T) string {
 	t.Helper()

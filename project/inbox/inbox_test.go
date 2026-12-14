@@ -168,7 +168,7 @@ func (h *fakeHost) PeerDecided(ctx context.Context, ap *pb.Approval, allowed boo
 	h.record("peer_decided", ap.Id, yes(allowed), scope)
 }
 
-func (h *fakeHost) ScheduleEgress(context.Context, string) []string { return h.egress }
+func (h *fakeHost) ThreadEgress(context.Context, string) []string { return h.egress }
 
 func (h *fakeHost) DefaultBranch(_ context.Context, project string) string {
 	h.record("default_branch", project, "", "")

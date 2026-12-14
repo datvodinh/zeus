@@ -98,8 +98,8 @@ func TestCheckedHostsTrimsLowersAndKeepsEachOnce(t *testing.T) {
 	if want := "api.stripe.com *.supabase.co localhost a-b.example.io"; strings.Join(got, " ") != want {
 		t.Fatalf("hosts = %v, want %s", got, want)
 	}
-	if got, err := checkedHosts(&pb.CredentialSet{Plain: true}); err != nil || got == nil || len(got) != 0 {
-		t.Fatalf("a plain connection with no host = %v, %v; want an empty list", got, err)
+	if got, err := checkedHosts(&pb.CredentialSet{Hosts: []string{" "}}); err != nil || got == nil || len(got) != 0 {
+		t.Fatalf("a connection with no host = %v, %v; want an empty list, hosts being optional", got, err)
 	}
 }
 
@@ -124,8 +124,7 @@ func TestCheckedHostsRefusals(t *testing.T) {
 		"an oversized name":        {&pb.CredentialSet{Hosts: []string{strings.Repeat("a.", 127) + "com"}}, "is not a host name"},
 		"an oversized label":       {&pb.CredentialSet{Hosts: []string{strings.Repeat("a", 64) + ".com"}}, "is not a host name"},
 		"too many":                 {&pb.CredentialSet{Hosts: many}, "at most 16 hosts"},
-		"none and not plain":       {&pb.CredentialSet{Hosts: []string{" "}}, "Say where the connection is used"},
-		"a bad one though plain":   {&pb.CredentialSet{Plain: true, Hosts: []string{"http://x"}}, "is not a host name"},
+		"a bad one among good":     {&pb.CredentialSet{Hosts: []string{"api.stripe.com", "http://x"}}, "is not a host name"},
 	} {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()

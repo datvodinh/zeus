@@ -155,7 +155,7 @@ func TestCoordToolConnectionsNeverCarryValues(t *testing.T) {
 	t.Parallel()
 	h := &fakeHost{connections: []*pb.CredentialInfo{
 		{Name: "stripe", Description: "payments", Keys: []*pb.CredentialKey{{Key: "STRIPE_KEY", Hint: "sk_…9f"}}, Hosts: []string{"api.stripe.com"}, Machines: []string{"box"}},
-		{Name: "flags", Plain: true, Keys: []*pb.CredentialKey{{Key: "FLAG_A"}, {Key: "FLAG_B"}}, Hosts: []string{"ignored.example"}},
+		{Name: "flags", Keys: []*pb.CredentialKey{{Key: "FLAG_A"}, {Key: "FLAG_B"}}},
 		{Name: "bare"},
 	}}
 	out, err := unitCoordinator(h).coordTool(context.Background(), call("connections", ""))
@@ -185,14 +185,8 @@ func TestCoordToolConnectionsNeverCarryValues(t *testing.T) {
 	if v, _ := stripe["only_on"].([]any); len(v) != 1 || v[0] != "box" {
 		t.Errorf("stripe only_on: %v", stripe["only_on"])
 	}
-	if _, ok := stripe["agents_see_values"]; ok {
-		t.Error("a sealed connection says agents see its values")
-	}
-	if flags["agents_see_values"] != true {
-		t.Errorf("flags: %v", flags)
-	}
 	if _, ok := flags["used_at"]; ok {
-		t.Error("a plain connection lists hosts it is used at")
+		t.Error("a connection with no hosts lists hosts it is used at")
 	}
 	if _, ok := flags["only_on"]; ok {
 		t.Error("a connection for every computer lists computers")

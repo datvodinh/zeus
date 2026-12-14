@@ -1,14 +1,14 @@
 import AppRules
 import Testing
 
-/// Add and Edit Connection take what the broker takes: a description, hosts unless agents see the values, and each
-/// row a variable with a value, or one already stored. What the broker alone can judge (a host's shape) it refuses.
+/// Add and Edit Connection take what the broker takes: a description and each row a variable with a value, or one
+/// already stored; hosts are optional. What the broker alone can judge (a host's shape) it refuses.
 struct ConnectionFormTests {
     private func form(
         name: String = "stripe", description: String = "Stripe, test mode", rows: [ValueRow] = [ValueRow(key: "STRIPE_API_KEY", value: "sk_test_1")],
-        hosts: String = "api.stripe.com", plain: Bool = false
+        hosts: String = "api.stripe.com"
     ) -> ConnectionForm {
-        ConnectionForm(name: name, description: description, rows: rows, hosts: hosts, plain: plain)
+        ConnectionForm(name: name, description: description, rows: rows, hosts: hosts)
     }
 
     @Test func variableNames() {
@@ -26,13 +26,13 @@ struct ConnectionFormTests {
 
     @Test func aFullFormIsReady() {
         #expect(form().ready)
-        #expect(form(hosts: "", plain: true).ready)
+        #expect(form(hosts: "").ready)
+        #expect(form(hosts: " , ").ready)
     }
 
     @Test func whatEachMissingPartHolds() {
         #expect(!form(name: "  ").ready)
         #expect(!form(description: " \n").ready)
-        #expect(!form(hosts: " , ").ready)
         #expect(!form(rows: []).ready)
         #expect(!form(rows: [ValueRow(key: "stripe_key", value: "x")]).ready)
         #expect(!form(rows: [ValueRow(key: "STRIPE_API_KEY", value: "  ")]).ready)
@@ -61,18 +61,13 @@ struct ConnectionFormTests {
         #expect(f.sent.values.map(\.key) == ["STRIPE_API_KEY", "STRIPE_WEBHOOK"])
         #expect(f.sent.values.map(\.value) == ["sk_test_1", ""])
         #expect(f.sent.hosts == ["api.stripe.com", "files.stripe.com"])
-        #expect(!f.sent.plain)
-        // Agents see the values: the hosts typed before the switch are not sent.
-        var p = f
-        p.plain = true
-        #expect(p.sent.hosts.isEmpty)
-        #expect(p.sent.plain)
+        #expect(form(hosts: " ").sent.hosts.isEmpty)
     }
 
     @Test func editStartsFromTheStoredKeys() {
         let f = ConnectionForm.editing(
             name: "stripe", description: "Stripe", keys: [("STRIPE_API_KEY", "4242"), ("STRIPE_WEBHOOK", "")],
-            hosts: ["api.stripe.com", "files.stripe.com"], plain: false)
+            hosts: ["api.stripe.com", "files.stripe.com"])
         #expect(f.rows == [ValueRow(key: "STRIPE_API_KEY", value: "", hint: "4242"), ValueRow(key: "STRIPE_WEBHOOK", value: "", hint: "")])
         #expect(f.hosts == "api.stripe.com, files.stripe.com")
         #expect(f.ready)

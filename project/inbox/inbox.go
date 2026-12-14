@@ -39,8 +39,9 @@ type Host interface {
 	PushDecided(ctx context.Context, ap *pb.Approval, allowed bool)
 	// PeerDecided follows up a decided peer-message approval.
 	PeerDecided(ctx context.Context, ap *pb.Approval, allowed bool, scope string)
-	// ScheduleEgress is the network hosts a scheduled run's grant names, for the thread of that run.
-	ScheduleEgress(ctx context.Context, thread string) []string
+	// ThreadEgress is the network hosts a thread's run may reach beyond the default list: what its schedule's grant
+	// names, and the hosts of each connection it names that it may have.
+	ThreadEgress(ctx context.Context, thread string) []string
 	// DefaultBranch is the default branch of the project's repository, empty when there is none or it is not known.
 	DefaultBranch(ctx context.Context, project string) string
 	// ScheduleDecided follows up a decided schedule grant.

@@ -3,7 +3,7 @@
 > Status, 2026-12-10: In execution, redesigned. P1 is built: a connection names its hosts or is plain, a run holds
 > stand-ins and its egress proxy swaps the values in for those hosts only. On 2026-12-10 the owner replaced stand-ins
 > with an env file the daemon writes for the run and a person's approval once per thread (D13 to D20); P1 is removed
-> when P5 ships. P2 to P6 are built (2026-12-14); P7 follows.
+> when P5 ships. P2 to P7 are built (2026-12-14): no stand-ins are left; F.3 (the move to `finished/`) is the owner's.
 > Scope: `proto/`, the broker, the daemon, the web app, the Apple apps (show only); contract section 1; migrations in
 > the broker's Postgres, and a one-way move of secret values into OpenBao (P4).
 > Plan: [plan.md](plan.md). State: [coding](coding-checklist.md), [tests](test-checklist.md),
@@ -230,6 +230,13 @@ stand-ins left to place, swap or put back. The build follows the answer.
   coordinator named waits until you save it (D21, open), since schedules have no Inbox card yet. Until P7 a
   connection with hosts allowed during a run does not reach it: stand-ins are made at the start only
   (`TestTheAgentSeesAStandIn` is skipped until P7 removes it).
+
+- P7 (2026-12-14): `plain` is removed, not kept: with no swap every connection is what a plain one was (D15), so the
+  flag would mean nothing. Its fields are reserved (contract v1.79) and control migration `00004` drops the column.
+  Hosts stay, optional, per D20: the brief lists them and the thread's egress allowlist adds the hosts of every
+  connection it names and may have (`ThreadEgress`, renamed from `ScheduleEgress`). `-egress-roots` is gone with the
+  interception. The broker's grants, the stand-ins a project's computer gets for secrets it grants to another, stay:
+  they are not this proxy's stand-ins. G.2 (a prototype of the hosts and plain fields) was waived by the owner.
 
 ## Out of scope
 

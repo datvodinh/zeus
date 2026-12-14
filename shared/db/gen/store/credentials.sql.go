@@ -116,7 +116,7 @@ func (q *Queries) LeaseRevoked(ctx context.Context, arg LeaseRevokedParams) (int
 }
 
 const listCredentialInfo = `-- name: ListCredentialInfo :many
-SELECT kind, name, provider, expires_at, updated_at, machines, hint, description, hosts, plain
+SELECT kind, name, provider, expires_at, updated_at, machines, hint, description, hosts
 FROM credentials ORDER BY kind, name
 `
 
@@ -139,7 +139,6 @@ func (q *Queries) ListCredentialInfo(ctx context.Context) ([]Credential, error) 
 			&i.Hint,
 			&i.Description,
 			&i.Hosts,
-			&i.Plain,
 		); err != nil {
 			return nil, err
 		}
@@ -280,7 +279,7 @@ func (q *Queries) ListLiveLeases(ctx context.Context) ([]ListLiveLeasesRow, erro
 }
 
 const listRunCredentials = `-- name: ListRunCredentials :many
-SELECT kind, name, provider, machines, hosts, plain FROM credentials WHERE kind = 'connection' ORDER BY name
+SELECT kind, name, provider, machines, hosts FROM credentials WHERE kind = 'connection' ORDER BY name
 `
 
 type ListRunCredentialsRow struct {
@@ -289,7 +288,6 @@ type ListRunCredentialsRow struct {
 	Provider string
 	Machines []string
 	Hosts    []string
-	Plain    bool
 }
 
 func (q *Queries) ListRunCredentials(ctx context.Context) ([]ListRunCredentialsRow, error) {
@@ -307,7 +305,6 @@ func (q *Queries) ListRunCredentials(ctx context.Context) ([]ListRunCredentialsR
 			&i.Provider,
 			&i.Machines,
 			&i.Hosts,
-			&i.Plain,
 		); err != nil {
 			return nil, err
 		}
@@ -444,23 +441,17 @@ func (q *Queries) SetCredentialDescription(ctx context.Context, arg SetCredentia
 }
 
 const setCredentialHosts = `-- name: SetCredentialHosts :exec
-UPDATE credentials SET hosts = $3, plain = $4 WHERE kind = $1 AND name = $2
+UPDATE credentials SET hosts = $3 WHERE kind = $1 AND name = $2
 `
 
 type SetCredentialHostsParams struct {
 	Kind  string
 	Name  string
 	Hosts []string
-	Plain bool
 }
 
 func (q *Queries) SetCredentialHosts(ctx context.Context, arg SetCredentialHostsParams) error {
-	_, err := q.db.Exec(ctx, setCredentialHosts,
-		arg.Kind,
-		arg.Name,
-		arg.Hosts,
-		arg.Plain,
-	)
+	_, err := q.db.Exec(ctx, setCredentialHosts, arg.Kind, arg.Name, arg.Hosts)
 	return err
 }
 

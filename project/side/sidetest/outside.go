@@ -125,6 +125,14 @@ func (outside) LeaseSecrets(context.Context, *computers.Machine, store.Run, stri
 
 func (outside) Scopes(context.Context) []store.ListRunCredentialsRow { return nil }
 
+// Credentials stands for the control side's connections: their names, scopes and hosts, never a value.
+type Credentials struct {
+	outside
+	Rows []store.ListRunCredentialsRow
+}
+
+func (c *Credentials) Scopes(context.Context) []store.ListRunCredentialsRow { return c.Rows }
+
 func (outside) Connections(context.Context) []*pb.CredentialInfo { return nil }
 
 func (outside) Lists(context.Context, string, string) bool { return true }

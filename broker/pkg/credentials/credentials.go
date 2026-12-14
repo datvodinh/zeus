@@ -119,7 +119,7 @@ func (s *Service) List(ctx context.Context) (*pb.Credentials, error) {
 		ci := &pb.CredentialInfo{
 			Kind: r.Kind, Name: r.Name, Provider: r.Provider, ExpiresMs: pgval.Ms(r.ExpiresAt), UpdatedMs: pgval.Ms(r.UpdatedAt),
 			Machines: r.Machines, Hint: r.Hint, Description: r.Description,
-			Hosts: r.Hosts, Plain: r.Plain,
+			Hosts: r.Hosts,
 		}
 		for _, k := range keys {
 			if k.Kind == r.Kind && k.Name == r.Name {

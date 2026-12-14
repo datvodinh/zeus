@@ -372,15 +372,14 @@ page of it to Projects and says "Storefront was deleted"; an old removal the str
 - **Credentials** (Machines > Credentials, `features/credentials/`, `components/credentials/`): Add a Connection offers no type (one kind,
   contract v1.77): its first step has Name,
   "What it is for" (`conn-description`) and rows of variable and value (`conn-key`, `conn-secret`, Add a Value) with
-  "A variable is capitals, digits and _, like STRIPE_API_KEY.", then "Where it is used" (`conn-hosts`, hosts split
-  on spaces and commas: "Agents get a stand-in for each value. It becomes the value only on the way to these hosts.")
-  and the box "Agents see the values (for a database password or a key that signs requests)" (`conn-plain`), which
-  hides the hosts; Continue waits for hosts or the box. The second step is the computers it may be used on (no
+  "A variable is capitals, digits and _, like STRIPE_API_KEY.", then "Where it is used (optional)" (`conn-hosts`, hosts split
+  on spaces and commas: "The hosts agents call with it. Once it is allowed in a thread, runs reach them without
+  asking."); Continue needs no hosts (contract v1.79). The second step is the computers it may be used on (no
   agents and no lease length), and Save Connection ends with the toast "Connection saved".
   Its row in the list says "Connection · 2 values · Not in use". Its page (`ConnectionAbout.tsx`) shows "What it is
-  for", "Values" (each variable with ••••hint), "Where it is used" with the hosts or "Agents see the values"
+  for", "Values" (each variable with ••••hint), "Where it is used" with the hosts when it has any
   (`conn-where`) and Edit Connection: a sheet with the same fields, where an empty value says "Kept (••••1111)" and
-  keeps it, and rows can be removed or added. The Apple apps show the hosts or "Agents see the values" in "Where It
+  keeps it, and rows can be removed or added. The Apple apps show the hosts, when there are any, in "Where It
   Is Used"
   ([infrastructure/secrets.md](infrastructure/secrets.md#secrets-the-vault-and-leases)).
 - **Inbox sign-ins.** A device sign-in on a worker is a Setup row with its code and page ("Sign in to ChatGPT on
@@ -636,7 +635,7 @@ repository secrets). A build for one Mac from a checkout is `apps/apple/mac-inst
   (`AppRules/Pace.swift`), so a sign-in made on a worker shows on the open page. A connection's page shows "What It Is
   For" and its variables with their hints. Add a Credential offers Connection first: Add Connection
   (`Features/Credentials/ConnectionSheets.swift`) takes a name, What It Is For, values as rows of variable and value
-  (Add a Value) and Where It Is Used, the hosts or the "Agents see the values" switch. Edit Connection on its page
+  (Add a Value) and Where It Is Used (Optional), the hosts. Edit Connection on its page
   changes the description, the rows and the hosts; a value field says "Keep ••••4242" and, left empty, keeps the
   stored value. Add and Save stay off until the broker would take the form (`AppRules/ConnectionForm.swift`, the
   web's `connectionReady`), and a refusal shows the broker's words. Credentials has no API key type.

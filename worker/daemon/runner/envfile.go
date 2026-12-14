@@ -97,7 +97,7 @@ func (r *run) relet(ctx context.Context) {
 		return
 	}
 	env := leased(res.GetLease().GetEnv(), r.a.Run.Harness)
-	keys := takeKeys(env, res.GetLease())
+	keys := takeKeys(env)
 	r.fileMu.Lock()
 	defer r.fileMu.Unlock()
 	select {

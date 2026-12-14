@@ -129,7 +129,7 @@ func (s *Server) Answer(ctx context.Context, body []byte) ([]byte, error) {
 		}
 		out = got
 	case "credentials.lease":
-		// The same, as a whole lease: plain values and the connections bound to hosts, every value a stand-in.
+		// The same, as a whole lease: every value a stand-in, and each connection's hosts.
 		machine := a.str()
 		var r store.Run
 		var secrets []string
@@ -144,12 +144,7 @@ func (s *Server) Answer(ctx context.Context, body []byte) ([]byte, error) {
 			for k, v := range l.Env {
 				got.Env[k] = s.stand(ctx, host, to, "secret "+k, v)
 			}
-			for _, c := range l.Connectors {
-				for k, v := range c.Values {
-					c.Values[k] = s.stand(ctx, host, to, "connection "+c.Name+" "+k, v)
-				}
-				got.Connectors = append(got.Connectors, c)
-			}
+			got.Connectors = l.Connectors
 		}
 		out = got
 	case "credentials.connections":

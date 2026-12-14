@@ -17,10 +17,9 @@ Code: `worker/daemon/egress`, `worker/daemon/runner/sandbox.go`.
   bridge to the proxy's unix socket, so a tool that ignores `HTTPS_PROXY` cannot connect directly. Scripts also get a
   read-only file system with the home folder, the daemon state and `/tmp` hidden.
 - **macOS, Windows, or Linux without user namespaces:** the proxy is only set through `HTTP(S)_PROXY`. A process that
-  ignores it can reach the network directly. Treat egress control as advisory on those machines. A connection's
-  values still go only through the proxy: a process that goes around it sends the stand-in.
-- **The hosts of a run's connections** are the only ones whose TLS the proxy ends, to put their values in
-  (Secrets, Stand-ins).
+  ignores it can reach the network directly. Treat egress control as advisory on those machines.
+- **The hosts of a run's connections** are on its allowlist once the thread may have the connection: the proxy
+  tunnels them like any other host, holds no value and ends no TLS ([secrets.md](secrets.md), Hosts).
 
 ```mermaid
 flowchart LR
@@ -30,9 +29,7 @@ flowchart LR
   a -.->|"macOS, Windows: a process can go around it"| net
   p -->|once per host| b{Blocked?}
   b -- yes --> x[Refused]
-  b -- no --> t{A host of the run's connections?}
-  t -- no --> tun[A tunnel it cannot read] --> net
-  t -- yes --> sw[Ends TLS, puts the values in for the stand-ins] --> net
+  b -- no --> tun[A tunnel it cannot read] --> net
 ```
 
 ## Sandboxing

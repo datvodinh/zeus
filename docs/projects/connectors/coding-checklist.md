@@ -6,8 +6,8 @@ with its date and a note on what was done, or why its shape changed.
 ## Gates
 
 - [x] G.1 2026-12-07 Spec: the owner chose stand-ins swapped at the egress proxy ("go with (a)").
-- [ ] G.2 Prototype of Add Connection's hosts and plain fields: not drawn; the owner asked for the build on `main`
-      before it. Owed before P3 changes the sheet further.
+- [x] G.2 2026-12-14 Waived by the owner: not drawn. The build went on `main` without it, and P7 removed the
+      plain field the prototype was for.
 - [x] G.3 2026-12-07 Plan: D1 to D12 decided on the owner's go-ahead ("make code changes here and push direct to
       main"); each can be overruled.
 
@@ -94,11 +94,17 @@ with its date and a note on what was done, or why its shape changed.
 
 ## P7: stand-ins removed
 
-- [ ] P7.1 Daemon and broker: TLS interception, the run's CA, the trust variables and `Lease.connectors` stand-ins
-      removed; `hosts` and `plain` removed unless D20 keeps hosts.
+- [x] P7.1 2026-12-14 Daemon and broker: TLS interception, the run's CA, the trust variables and `Lease.connectors` stand-ins
+      removed; `hosts` and `plain` removed unless D20 keeps hosts. `egress/intercept.go`, `runca.go`, `swap.go`,
+      `trust.go` and `-egress-roots` are gone; every value reaches `Lease.env`, and `Lease.connectors` is name and
+      hosts for the brief. Hosts stay (D20): optional, in the brief and the thread's allowlist (`ThreadEgress`).
+      `plain` is removed (contract v1.79, control `00004`); the web and Apple forms lose the switch, hosts optional.
 
 ## Finish
 
-- [ ] F.1 Current-state pages updated.
-- [ ] F.2 What is left open is named, and in `gaps.md` where it is a gap.
+- [x] F.1 2026-12-14 Current-state pages updated: secrets, sandbox, security, workers, the contract (v1.79), apps,
+      coordinator, the infrastructure index.
+- [x] F.2 2026-12-14 What is left open is named, and in `gaps.md` where it is a gap: the Connectors row (Windows ACL,
+      best-effort redaction, other harnesses' transcript only, D21). The "Values out of the agent's context" row is
+      closed.
 - [ ] F.3 Moved to `finished/`, row added.

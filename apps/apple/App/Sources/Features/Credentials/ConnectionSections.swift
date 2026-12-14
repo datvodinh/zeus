@@ -2,8 +2,8 @@ import ClientKit
 import DesignSystem
 import SwiftUI
 
-/// What a connection is for, where its values are used (or that agents see them) and the variables its values reach
-/// a run as, with Edit Connection. Never a value.
+/// What a connection is for, the variables its values reach a run as and where it is used, with Edit Connection.
+/// Never a value.
 struct ConnectionSections: View {
     let c: Credential
     let changed: () async -> Void
@@ -19,15 +19,13 @@ struct ConnectionSections: View {
             }
         }
         .accessibilityIdentifier("conn-keys")
-        Sec("Where It Is Used") {
-            if c.plain {
-                Text("Agents see the values").font(Theme.F.body)
-            } else {
+        if !c.hosts.isEmpty {
+            Sec("Where It Is Used") {
                 Text(c.hosts.joined(separator: ", "))
                     .font(.scaled(size: Theme.mac ? 13 : 15, design: .monospaced))
             }
+            .accessibilityIdentifier("conn-where")
         }
-        .accessibilityIdentifier("conn-where")
         Sec {
             Button("Edit Connection") { edit = true }
                 .foregroundStyle(Theme.text)

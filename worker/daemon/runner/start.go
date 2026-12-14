@@ -39,7 +39,7 @@ func (r *run) start(ctx context.Context) error {
 		env[k] = v
 		r.known = append(r.known, []byte(v))
 	}
-	keys := takeKeys(env, res.GetLease())
+	keys := takeKeys(env)
 	fileBrief := ""
 	named := r.a.Thread.GetNeeds().GetSecrets()
 	// A script is the command itself, so it keeps its values in its environment.
@@ -48,7 +48,7 @@ func (r *run) start(ctx context.Context) error {
 			return err
 		}
 	}
-	conns := r.standIns(res.GetLease(), env)
+	connBrief := connectionBrief(res.GetLease())
 	r.login = "subscription"
 	// Every connection the run makes goes through its egress proxy; hosts off the allowlist wait in the Inbox.
 	// Where bubblewrap works, an agent's process gets its own network namespace whose only way out is the proxy, so
@@ -66,11 +66,6 @@ func (r *run) start(ctx context.Context) error {
 	r.egress, err = egress.Start(r.decideHost, proxySock)
 	if err != nil {
 		return err
-	}
-	if len(conns) > 0 {
-		if err := r.swap(env, conns); err != nil {
-			return err
-		}
 	}
 	keyBrief := ""
 	if len(keys) > 0 {
@@ -124,8 +119,8 @@ func (r *run) start(ctx context.Context) error {
 			}
 		}
 	}
-	if len(conns) > 0 {
-		sys += "\n\n" + standInBrief(conns)
+	if connBrief != "" {
+		sys += "\n\n" + connBrief
 	}
 	if keyBrief != "" {
 		sys += "\n\n" + keyBrief

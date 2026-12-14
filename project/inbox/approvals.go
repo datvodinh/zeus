@@ -180,10 +180,10 @@ var defaultEgress = []string{
 	"crates.io", "index.crates.io", "static.crates.io",
 }
 
-// egressAllowlist is the default list plus what a scheduled run's grant names.
+// egressAllowlist is the default list plus the thread's own hosts (Host.ThreadEgress).
 func (s *Service) egressAllowlist(ctx context.Context, t store.Thread) []string {
 	out := slices.Clone(defaultEgress)
-	return append(out, s.host.ScheduleEgress(ctx, t.ID)...)
+	return append(out, s.host.ThreadEgress(ctx, t.ID)...)
 }
 
 // worktreeOf finds the run's own folder inside a cwd (…/wt/<run>/…).

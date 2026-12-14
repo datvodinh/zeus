@@ -35,7 +35,7 @@ struct EditConnectionSheet: View {
         .sheetStyle()
         .sheetSize(520, 520)
         .onAppear {
-            form = .editing(name: c.name, description: c.description_p, keys: c.keys.map { ($0.key, $0.hint) }, hosts: c.hosts, plain: c.plain)
+            form = .editing(name: c.name, description: c.description_p, keys: c.keys.map { ($0.key, $0.hint) }, hosts: c.hosts)
         }
     }
 
@@ -81,6 +81,5 @@ func connectionSet(_ s: ConnectionForm.Sent) -> Protocol_V1_CredentialSet {
             }
         }
         $0.hosts = s.hosts
-        $0.plain = s.plain
     }
 }

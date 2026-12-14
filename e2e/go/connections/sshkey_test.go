@@ -41,7 +41,7 @@ func TestSSHKeyThroughAnAgent(t *testing.T) {
 	b.StartCoordinator(deployRule)
 	pr := kit.NewProject(t, app, "Shop")
 	app.Do(&pb.Request_CredentialSet{CredentialSet: &pb.CredentialSet{
-		Kind: "connection", Name: "deploy", Plain: true, Description: "The deploy key of the shop's servers: ssh deploy@shop.example.",
+		Kind: "connection", Name: "deploy", Description: "The deploy key of the shop's servers: ssh deploy@shop.example.",
 		Values: []*pb.CredentialValue{{Key: "DEPLOY_KEY", Value: key}, {Key: "DEPLOY_HOST", Value: "shop.example"}},
 	}})
 	cmd := func(c string) string {

@@ -47,7 +47,7 @@ func TestTheControlSideHoldsNoModelCredential(t *testing.T) {
 	// A connection is stored; one that holds a model key variable is refused like the kinds above.
 	const token, router, anthropic = "tok-e2e-deploy-0123456789", "sk-or-v1-e2e-rule-0123456789", "sk-ant-e2e-rule-named-0123456789"
 	connection := func(name, key, value string) *pb.CredentialSet {
-		return &pb.CredentialSet{Kind: "connection", Name: name, Plain: true, Description: "The deploy service", Values: []*pb.CredentialValue{{Key: key, Value: value}}}
+		return &pb.CredentialSet{Kind: "connection", Name: name, Description: "The deploy service", Values: []*pb.CredentialValue{{Key: key, Value: value}}}
 	}
 	app.Do(&pb.Request_CredentialSet{CredentialSet: connection("deploy/token", "DEPLOY_TOKEN", token)})
 	for key, value := range map[string]string{"OPENROUTER_API_KEY": router, "ANTHROPIC_API_KEY": anthropic} {

@@ -108,10 +108,10 @@ func (k *kit) machine(t *testing.T) *computers.Machine {
 	return computers.NewMachine(id, "name of "+id, nil)
 }
 
-// conn is a plain connection with one value, as one kind moved every env var and secret.
+// conn is a connection with one value and no hosts, as one kind moved every env var and secret.
 func conn(name, key, value string, machines ...string) *pb.CredentialSet {
 	return &pb.CredentialSet{
-		Kind: "connection", Name: name, Description: "What " + name + " is for", Plain: true, Machines: machines,
+		Kind: "connection", Name: name, Description: "What " + name + " is for", Machines: machines,
 		Values: []*pb.CredentialValue{{Key: key, Value: value}},
 	}
 }
@@ -168,7 +168,7 @@ func TestAConnectionKeepsItsDescriptionHostsAndValuesAndDropsTheKeysLeftOut(t *t
 		Values: []*pb.CredentialValue{{Key: "STRIPE_KEY", Value: "sk_live_0123456789abcd"}, {Key: "STRIPE_HOOK", Value: "whsec"}},
 	})
 	c := k.one(t, "connection", "stripe")
-	if c == nil || c.Description != "Stripe, for refunds" || !slices.Equal(c.Hosts, []string{"api.stripe.com"}) || c.Plain {
+	if c == nil || c.Description != "Stripe, for refunds" || !slices.Equal(c.Hosts, []string{"api.stripe.com"}) {
 		t.Fatalf("listed = %v", c)
 	}
 	keys := map[string]string{}
@@ -188,9 +188,9 @@ func TestAConnectionKeepsItsDescriptionHostsAndValuesAndDropsTheKeysLeftOut(t *t
 		t.Fatalf("values = %v, %v; want the kept key's old value, the new key and not the one left out", got, err)
 	}
 
-	k.set(t, &pb.CredentialSet{Kind: "connection", Name: "stripe", Description: "Stripe again", Plain: true})
+	k.set(t, &pb.CredentialSet{Kind: "connection", Name: "stripe", Description: "Stripe again"})
 	c = k.one(t, "connection", "stripe")
-	if c.Description != "Stripe again" || !c.Plain || len(c.Keys) != 2 {
+	if c.Description != "Stripe again" || len(c.Hosts) != 0 || len(c.Keys) != 2 {
 		t.Fatalf("after describing it anew: %v, want its values kept", c)
 	}
 	infos := k.s.Connections(t.Context())
@@ -202,8 +202,8 @@ func TestAConnectionKeepsItsDescriptionHostsAndValuesAndDropsTheKeysLeftOut(t *t
 func TestAConnectionThatIsRefusedStoresNothing(t *testing.T) {
 	t.Parallel()
 	k := newKit(t)
-	err := k.s.Set(t.Context(), k.me, &pb.CredentialSet{Kind: "connection", Name: "stripe", Description: "Stripe", Values: []*pb.CredentialValue{{Key: "STRIPE_KEY", Value: "v"}}})
-	wantBad(t, err, "Say where the connection is used")
+	err := k.s.Set(t.Context(), k.me, &pb.CredentialSet{Kind: "connection", Name: "stripe", Description: "Stripe", Hosts: []string{"https://api.stripe.com"}, Values: []*pb.CredentialValue{{Key: "STRIPE_KEY", Value: "v"}}})
+	wantBad(t, err, "is not a host name")
 	if c := k.one(t, "connection", "stripe"); c != nil {
 		t.Fatalf("a refused connection was stored: %v", c)
 	}
@@ -275,23 +275,24 @@ func TestLeaseSecretsGivesNothingForNoSecretsOrAnUnknownComputer(t *testing.T) {
 	}
 }
 
-func TestAConnectionBoundToHostsReachesARunAsAConnectorAndAPlainOneAsEnv(t *testing.T) {
+// No stand-ins (D20): every value reaches the run's env as it is, and a connection's hosts reach it for the brief.
+func TestEveryConnectionReachesARunAsEnvAndItsHostsAsAConnector(t *testing.T) {
 	t.Parallel()
 	k := newKit(t)
 	d := k.machine(t)
 	k.set(t, &pb.CredentialSet{Kind: "connection", Name: "stripe", Description: "Stripe", Hosts: []string{"api.stripe.com"}, Values: []*pb.CredentialValue{{Key: "STRIPE_KEY", Value: "sk"}}})
-	k.set(t, &pb.CredentialSet{Kind: "connection", Name: "db", Description: "Database", Plain: true, Values: []*pb.CredentialValue{{Key: "DB_PASSWORD", Value: "pw"}}})
+	k.set(t, &pb.CredentialSet{Kind: "connection", Name: "db", Description: "Database", Values: []*pb.CredentialValue{{Key: "DB_PASSWORD", Value: "pw"}}})
 
 	l := &pb.Lease{}
 	k.s.LeaseSecrets(t.Context(), d, run("r1", "m1", "codex"), "", []string{"stripe", "db"}, l)
 
-	if len(l.Env) != 1 || l.Env["DB_PASSWORD"] != "pw" {
-		t.Fatalf("env = %v, want only the plain connection's value", l.Env)
+	if len(l.Env) != 2 || l.Env["DB_PASSWORD"] != "pw" || l.Env["STRIPE_KEY"] != "sk" {
+		t.Fatalf("env = %v, want both connections' values", l.Env)
 	}
 	if len(l.Connectors) != 1 {
 		t.Fatalf("connectors = %v", l.Connectors)
 	}
-	if c := l.Connectors[0]; c.Name != "stripe" || !slices.Equal(c.Hosts, []string{"api.stripe.com"}) || c.Values["STRIPE_KEY"] != "sk" || len(c.Values) != 1 {
+	if c := l.Connectors[0]; c.Name != "stripe" || !slices.Equal(c.Hosts, []string{"api.stripe.com"}) || strings.Contains(c.String(), "sk") {
 		t.Fatalf("connector = %v", c)
 	}
 	if c := k.one(t, "connection", "stripe"); len(c.Leases) != 1 {

@@ -64,7 +64,7 @@ func (c *control) LeaseSecrets(_ context.Context, d *computers.Machine, r store.
 	for _, s := range secrets {
 		l.Env[s] = "value-of-" + s
 	}
-	l.Connectors = append(l.Connectors, &pb.LeasedConnector{Name: "stripe", Hosts: []string{"api.stripe.com"}, Values: map[string]string{"KEY": "value-of-stripe"}})
+	l.Connectors = append(l.Connectors, &pb.LeasedConnector{Name: "stripe", Hosts: []string{"api.stripe.com"}})
 }
 
 func (c *control) Scopes(context.Context) []store.ListRunCredentialsRow {

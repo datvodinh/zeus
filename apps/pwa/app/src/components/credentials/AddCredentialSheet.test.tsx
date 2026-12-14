@@ -38,7 +38,6 @@ test("a connection: its description, values and hosts go as fields of their own,
   await userEvent.type(screen.getByTestId("conn-description"), " Payments, test mode ");
   await userEvent.type(screen.getByTestId("conn-key"), "stripe_key");
   await userEvent.type(screen.getByTestId("conn-secret"), " sk_test ");
-  expect(primary().disabled).toBe(true);
   await userEvent.type(screen.getByTestId("conn-hosts"), "API.stripe.com, files.stripe.com");
   expect(primary().disabled).toBe(false);
   await next();
@@ -56,7 +55,6 @@ test("a connection: its description, values and hosts go as fields of their own,
       description: "Payments, test mode",
       values: [{ key: "STRIPE_KEY", value: "sk_test" }],
       hosts: ["api.stripe.com", "files.stripe.com"],
-      plain: false,
     },
   ]);
   expect(screen.getByTestId("toast").textContent).toBe("Connection saved");
@@ -67,17 +65,18 @@ async function fill(name = "db") {
   await userEvent.type(screen.getByTestId("conn-description"), "The database");
   await userEvent.type(screen.getByTestId("conn-key"), "DB_PASSWORD");
   await userEvent.type(screen.getByTestId("conn-secret"), "pw");
-  await userEvent.click(screen.getByTestId("conn-plain"));
 }
 
-test("a connection whose values agents may see sends no hosts", async () => {
+test("a connection with no hosts can be saved, and sends none", async () => {
   const { client } = show();
-  await userEvent.type(screen.getByTestId("conn-hosts"), "db.internal");
   await fill();
+  expect(primary().disabled).toBe(false);
   await next();
   await next();
   await waitFor(() => expect(client.sentOf("credentialSet")).toHaveLength(1));
-  expect(client.sentOf("credentialSet")[0]).toMatchObject({ kind: "connection", plain: true, hosts: [] });
+  const sent = client.sentOf("credentialSet")[0];
+  expect(sent).toMatchObject({ kind: "connection", hosts: [] });
+  expect(sent).not.toHaveProperty("plain");
 });
 
 test("the last step limits the computers that may use it, and asks nothing else", async () => {

@@ -10,7 +10,6 @@ async function addKey(app: import("@playwright/test").Page) {
   await app.getByTestId("conn-description").fill("Deploys the billing web app.");
   await app.getByTestId("conn-key").fill("STRIPE_DEPLOY_KEY");
   await app.getByTestId("conn-secret").fill("sk-or-test-1234");
-  await app.getByTestId("conn-plain").check();
   await app.getByTestId("sheet-primary").click();
   return sheet;
 }
@@ -32,7 +31,7 @@ test("add a connection, a run leases it, the detail shows the lease, Revoke All 
   await expect(app.getByTestId("conn-key-row")).toHaveText(["STRIPE_DEPLOY_KEY••••1234"]);
   await expect(d).not.toContainText("sk-or-test");
   await expect(app.getByTestId("scope-machines")).toContainText("All");
-  await expect(app.getByTestId("conn-where")).toContainText("Agents see the values");
+  await expect(app.getByTestId("conn-where")).toHaveCount(0);
   for (const gone of ["Lease length", "Ask each time"]) await expect(d).not.toContainText(gone);
   await expect(app.getByTestId("leases")).toContainText("Not in use");
 
@@ -116,8 +115,7 @@ test("a connection: what it is for and several values, each a variable; edit kee
   await expect(app.getByTestId("sheet-primary")).toBeDisabled();
   await keys.nth(1).fill("STRIPE_WEBHOOK_SECRET");
   await values.nth(1).fill("whsec_web_0000002222");
-  // Where it is used: the hosts its values go to. Agents get stand-ins that become the values only on the way there.
-  await expect(app.getByTestId("sheet-primary")).toBeDisabled();
+  // Where it is used: optional, the hosts agents call with it.
   await app.getByTestId("conn-hosts").fill("API.stripe.com");
   await app.getByTestId("sheet-primary").click();
   await app.getByTestId("sheet-primary").click();
@@ -150,12 +148,11 @@ test("a connection: what it is for and several values, each a variable; edit kee
     "STRIPE_API_KEY••••1111",
   ]);
 
-  // Plain: agents see the values, and no host is asked for.
+  // Clearing the hosts still saves; the detail then names none.
   await app.getByTestId("conn-edit").click();
-  await edit.getByTestId("conn-plain").check();
-  await expect(edit.getByTestId("conn-hosts")).toHaveCount(0);
+  await edit.getByTestId("conn-hosts").fill("");
   await edit.getByTestId("sheet-primary").click();
-  await expect(app.getByTestId("conn-where")).toContainText("Agents see the values");
+  await expect(app.getByTestId("conn-where")).toHaveCount(0);
 
   // A model's key is refused, with the reason.
   await app.getByTestId("conn-edit").click();

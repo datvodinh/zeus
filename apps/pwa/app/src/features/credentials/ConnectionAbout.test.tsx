@@ -46,9 +46,10 @@ test("shows what the connection is for, each variable with only a hint of its va
   );
 });
 
-test("a connection whose values agents see says so instead of naming hosts", () => {
-  show(stripe({ plain: true, hosts: [] }));
-  expect(screen.getByTestId("conn-where").textContent).toBe("Agents see the values");
+test("a connection with no hosts shows no Where it is used row", () => {
+  show(stripe({ hosts: [] }));
+  expect(screen.queryByTestId("conn-where")).toBeNull();
+  expect(screen.queryByText(/Agents see the values/)).toBeNull();
 });
 
 test("Edit starts from the stored description, variables and hosts, with every value empty", async () => {
@@ -96,21 +97,22 @@ test("saving sends the trimmed description, kept values empty, new ones filled, 
         { key: "STRIPE_REGION", value: "eu" },
       ],
       hosts: ["api.stripe.com", "eu.stripe.com"],
-      plain: false,
     },
   ]);
   expect(toast).toHaveBeenCalledWith("Connection saved");
   expect(screen.queryByTestId("edit-connection")).toBeNull();
 });
 
-test("letting agents see the values hides the hosts and sends none", async () => {
+test("clearing the hosts still saves, with none sent and no plain", async () => {
   const { client, user } = show();
   await user.click(screen.getByTestId("conn-edit"));
-  await user.click(screen.getByTestId("conn-plain"));
-  expect(screen.queryByTestId("conn-hosts")).toBeNull();
+  expect(screen.queryByTestId("conn-plain")).toBeNull();
+  await user.clear(screen.getByTestId("conn-hosts"));
   await user.click(screen.getByTestId("sheet-primary"));
   await waitFor(() => expect(client.sentOf("credentialSet")).toHaveLength(1));
-  expect(client.sentOf("credentialSet")[0]).toMatchObject({ hosts: [], plain: true });
+  const sent = client.sentOf("credentialSet")[0];
+  expect(sent).toMatchObject({ hosts: [] });
+  expect(sent).not.toHaveProperty("plain");
 });
 
 test.each([
@@ -118,7 +120,6 @@ test.each([
     "an empty description",
     async (u: ReturnType<typeof userEvent.setup>) => u.clear(screen.getByTestId("conn-description")),
   ],
-  ["no hosts", async (u: ReturnType<typeof userEvent.setup>) => u.clear(screen.getByTestId("conn-hosts"))],
   [
     "no values at all",
     async (u: ReturnType<typeof userEvent.setup>) => {
