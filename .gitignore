@@ -36,3 +36,4 @@ docs/**/raw/
 # stray test binaries
 /e2e/go/claude
 .wrangler/
+**/.build/**
