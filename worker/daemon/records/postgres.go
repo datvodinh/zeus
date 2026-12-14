@@ -116,12 +116,21 @@ func run(ctx context.Context, bin, name string, args ...string) (string, error) 
 	if runtime.GOOS == "windows" {
 		name += ".exe"
 	}
+	// The output goes to a file, not a pipe: on Windows the postgres that pg_ctl start leaves running keeps pg_ctl's
+	// handles, and a pipe would make this call wait on the server rather than on pg_ctl.
+	f, err := os.CreateTemp("", "pg_ctl-*.out")
+	if err != nil {
+		return "", err
+	}
+	defer func() { _ = f.Close(); _ = os.Remove(f.Name()) }()
 	cmd := exec.CommandContext(ctx, filepath.Join(bin, name), args...)
-	// The server outlives this call, so it must not hold on to the daemon's output or its terminal.
-	cmd.Stdin = nil
+	cmd.Stdin, cmd.Stdout, cmd.Stderr = nil, f, f
 	cmd.Env = append(os.Environ(), "LC_ALL=C", "TZ=UTC")
-	cmd.WaitDelay = 5 * time.Second
-	out, err := cmd.CombinedOutput()
+	err = cmd.Run()
+	out, rerr := os.ReadFile(f.Name())
+	if err == nil {
+		err = rerr
+	}
 	return strings.TrimSpace(string(out)), err
 }
 
