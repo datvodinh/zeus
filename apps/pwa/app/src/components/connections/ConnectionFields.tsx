@@ -69,6 +69,7 @@ export function ConnectionFields({
               className="field-in mono"
               style={{ width: 200 }}
               aria-label="Variable"
+              autoComplete="off"
               placeholder="STRIPE_API_KEY"
               value={r.key}
               onChange={(e) => put(i, { key: e.target.value.toUpperCase() })}
@@ -78,6 +79,7 @@ export function ConnectionFields({
               className="field-in mono"
               style={{ flex: 1, minWidth: 0 }}
               type="password"
+              autoComplete="new-password"
               aria-label={`Value of ${r.key || "the variable"}`}
               placeholder={r.hint !== undefined ? `Kept${r.hint ? ` (••••${r.hint})` : ""}` : "Value"}
               value={r.value}
@@ -111,6 +113,7 @@ export function ConnectionFields({
         <input
           className="field-in mono"
           aria-label="Where it is used (optional)"
+          autoComplete="off"
           placeholder="api.stripe.com"
           value={hosts}
           onChange={(e) => setHosts(e.target.value)}

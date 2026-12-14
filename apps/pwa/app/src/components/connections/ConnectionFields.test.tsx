@@ -81,6 +81,13 @@ describe("ConnectionFields", () => {
     expect(screen.getByTestId<HTMLInputElement>("conn-secret").type).toBe("password");
   });
 
+  test("no field offers the browser's saved sign-ins", () => {
+    render(<Harness />);
+    expect(screen.getByTestId("conn-key").getAttribute("autocomplete")).toBe("off");
+    expect(screen.getByTestId("conn-secret").getAttribute("autocomplete")).toBe("new-password");
+    expect(screen.getByTestId("conn-hosts").getAttribute("autocomplete")).toBe("off");
+  });
+
   test("a name that cannot be a variable is explained; an empty one is not an error yet", async () => {
     render(<Harness />);
     expect(screen.queryByText(/A variable is capitals/)).toBeNull();

@@ -56,6 +56,7 @@ export function AddConnectionSheet({
               <input
                 className="field-in mono"
                 aria-label="Name"
+                autoComplete="off"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 placeholder="stripe"
