@@ -1,4 +1,5 @@
-import { expect, test, virtualPasskey } from "../../support/stack.ts";
+import { coordinator, worker } from "../../support/scenarios.ts";
+import { expect, startThread, test, threadMenu, virtualPasskey } from "../../support/stack.ts";
 
 // The worker's daemon runs a stand-in for VS Code's server (e2e/go/fakes/editor): a page that names itself, shows
 // the folder it opened and what came back on a socket it opened to itself.
@@ -67,4 +68,26 @@ test("a worker without an editor offers none", async ({ app, broker }) => {
   await app.goto(`${broker.url}/workers/${id}`);
   await expect(app.getByTestId("machine-system")).toBeVisible();
   await expect(app.getByTestId("machine-editor")).toHaveCount(0);
+});
+
+test("a thread opens its own folder in VS Code on its worker, naming the agent that edits there", async ({
+  app,
+  broker,
+}) => {
+  const p = await broker.project("Billing web");
+  await broker.coordinator(coordinator);
+  await broker.editorMachine("dev-box", worker);
+  await startThread(app, broker, p, "start: fix Safari checkout");
+  const thread = new URL(app.url()).pathname.split("/")[2] ?? "";
+  // The owner's passkey is on the stack's side: confirm there, as a passkey a moment ago.
+  await broker.stepUp();
+  await threadMenu(app, "thread-editor");
+  await expect(app).toHaveURL(new RegExp(`/t/${thread}/editor$`));
+  await expect(app.getByText("VS Code on dev-box")).toBeVisible();
+  await expect(app.getByTestId("editor-agent")).toContainText("Claude Code");
+  const inside = app.getByTestId("editor-frame").contentFrame();
+  await expect(inside.locator("#name")).toContainText("Fake editor");
+  await expect(inside.locator("#folder")).toContainText(thread);
+  await app.getByRole("button", { name: "Back" }).click();
+  await expect(app).toHaveURL(new RegExp(`/t/${thread}$`));
 });

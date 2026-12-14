@@ -90,6 +90,16 @@ describe("useMacRoute", () => {
     expect(result.current).toMatchObject({ pane: ["ThreadScreen", { id: "t1" }], project: "p2", chat: true });
   });
 
+  test("a thread's VS Code takes the main column, with the thread's project kept", () => {
+    const client = new FakeClient();
+    client.threads.set("t1", threadView({ thread: threadVm({ project: "p2" }) }));
+    expect(route("/t/t1/editor", "p9", client).result.current).toEqual({
+      ...none,
+      main: ["ThreadEditorScreen", { id: "t1" }],
+      project: "p2",
+    });
+  });
+
   test("a pull request opened from a chat is a pane beside it", () => {
     expect(route("/p/p1/pr/acme/site/7").result.current).toMatchObject({
       main: chatOf("p1"),

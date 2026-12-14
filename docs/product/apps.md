@@ -386,7 +386,12 @@ page of it to Projects and says "Storefront was deleted"; an old removal the str
   linux-02", or "… for the coordinator"); there is no field to paste a code into.
 - **VS Code on a worker** (`components/editor/EditorFrame.tsx`): when a worker offers an editor and is on, the
   Overview's Files tab shows a row above the list, Project Folder and `VS Code on <worker>`, and the
-  worker's page has Open VS Code (`/machines/<id>/editor`). The editor is a frame from the broker's editor origin
+  worker's page has Open VS Code (`/machines/<id>/editor`). A thread's ··· menu has Open VS Code when the worker its
+  latest run is on offers an editor and is on (`features/thread/ThreadEditorScreen.tsx`, `/t/<id>/editor`, in the
+  main column beside the sidebar): the thread's title, "VS Code on \<worker\>", a line naming the agent that edits the
+  same folder ("Claude Code is editing here" while the thread works, "… edits here when the thread runs"
+  otherwise), and the editor on the thread's folder (`editor.open` with the thread); Back returns to the thread. The
+  Mac app has no editor, so this sits in the menu the Mac's thread has. The editor is a frame from the broker's editor origin
   ([infrastructure/security.md](infrastructure/security.md#the-editor)); opening it asks for your passkey when the
   broker wants one (`stepped`), and opening it again gives the one you have. Wide screens only in Files.
 - **The step count** (`components/thread/PlanLine.tsx`): a working thread with a plan leads its row, its card and its

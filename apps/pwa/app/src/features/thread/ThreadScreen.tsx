@@ -18,12 +18,14 @@ import { useWide } from "../../hooks/useWide.ts";
 import { pickHarnesses } from "../../lib/names.ts";
 import { closePip, floatPip, floatsOnLeave } from "../../lib/pip.ts";
 import { holdQuote, useQuote } from "../../lib/quotes.ts";
+import { navigate } from "../../lib/router.ts";
 import { toast } from "../../lib/toast.ts";
 import { Details } from "./Details.tsx";
 import { NewThreadSheet } from "./NewThreadSheet.tsx";
 import { StepPicture } from "./steps/StepPicture.tsx";
 import { StepsList } from "./steps/StepsList.tsx";
 import { ScreenStrip, ThreadBar } from "./ThreadBar.tsx";
+import { useThreadEditor } from "./useThreadEditor.ts";
 
 /** The thread's screen or terminal; `small` in the 72 strip, whose own text already says the step. */
 function Screen({ tv, small }: { tv: ThreadView; small?: boolean }) {
@@ -50,6 +52,7 @@ export function ThreadScreen({ id, pane }: { id: string; pane?: ReactNode }) {
   const tv = useView([`thread:${id}`], (c) => c.core.thread(id));
   const t = tv.thread;
   const project = t?.project ?? "";
+  const editor = useThreadEditor(tv);
   const [details, setDetails] = useState(false);
   const [big, setBig] = useState(false);
   const [spawning, setSpawning] = useState(false);
@@ -110,6 +113,9 @@ export function ThreadScreen({ id, pane }: { id: string; pane?: ReactNode }) {
             onClick: () => setDetails(!details),
             testId: "toggle-details",
           },
+          ...(editor
+            ? [{ label: "Open VS Code", onClick: () => navigate(`/t/${id}/editor`), testId: "thread-editor" }]
+            : []),
           done
             ? { label: "Reopen", onClick: () => void act("reopen"), testId: "reopen" }
             : { label: "Resolve", onClick: () => void act("resolve"), testId: "resolve" },

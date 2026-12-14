@@ -58,8 +58,8 @@ flowchart LR
 
 ## The editor
 
-The web app can show VS Code running on one of your computers (Project > Artifacts > Files, and Open VS Code on a
-worker's page). This is the review the feature started with (2026-12-06). An editor is two things the rest of the
+The web app can show VS Code running on one of your computers (Project > Artifacts > Files, Open VS Code on a
+worker's page, and Open VS Code in a thread's ··· menu, on the thread's own folder). This is the review the feature started with (2026-12-06). An editor is two things the rest of the
 system keeps apart from you: **a terminal on the computer**, as the daemon's user, outside every sandbox, approval
 and egress proxy; and **a page that runs code from that computer in your browser** (the workbench, its extensions,
 previews of files an agent wrote). The rules below are what makes each of the two safe enough to ship.

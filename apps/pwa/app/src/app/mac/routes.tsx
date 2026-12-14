@@ -7,7 +7,7 @@ import { MachineEditorScreen } from "../../features/machines/index.ts";
 import { ArchivedScreen, CoordinatorScreen } from "../../features/projects/index.ts";
 import { AgendaScreen, SchedulesScreen } from "../../features/schedules/index.ts";
 import { SettingsScreen } from "../../features/settings/index.ts";
-import { NewThreadPage, ThreadScreen } from "../../features/thread/index.ts";
+import { NewThreadPage, ThreadEditorScreen, ThreadScreen } from "../../features/thread/index.ts";
 import { useView } from "../../hooks/useClient.ts";
 import { match } from "../../lib/router.ts";
 import { gitRoute } from "../gitRoute.ts";
@@ -54,7 +54,7 @@ export function useMacRoute(path: string, fallback?: string): MacPlace {
   let m: Record<string, string> | null;
   const g = gitRoute(path);
   // A thread's page opens beside its project's chat, once the thread says which project it is.
-  const tid = g?.thread || match("/t/:thread", path)?.thread || "";
+  const tid = g?.thread || (match("/t/:thread", path) ?? match("/t/:thread/editor", path))?.thread || "";
   const tproject = useView(tid ? [`thread:${tid}`] : [], (c) =>
     tid ? (c.core.thread(tid).thread?.project ?? "") : "",
   );
@@ -87,6 +87,11 @@ export function useMacRoute(path: string, fallback?: string): MacPlace {
     const pane = <ThreadScreen key={id} id={id} />;
     return project ? chat(project, pane) : { pane, main: null };
   }
+  if ((m = match("/t/:thread/editor", path)))
+    return {
+      main: <ThreadEditorScreen key={m.thread} id={m.thread as string} />,
+      project: tproject || fallback,
+    };
   if (match("/inbox", path)) return { main: <InboxScreen />, project: fallback };
   if ((m = match("/inbox/:id", path))) return { main: <InboxScreen id={m.id} />, project: fallback };
   if (path === "/schedules") return { main: <AgendaScreen />, project: fallback };
