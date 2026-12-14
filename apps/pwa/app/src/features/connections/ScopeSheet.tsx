@@ -1,7 +1,7 @@
 import type { CredentialInfo } from "@app/protocol";
 import { Sheet } from "@app/ui";
 import { useState } from "react";
-import { type Scope, ScopeFields } from "../../components/credentials/ScopeFields.tsx";
+import { type Scope, ScopeFields } from "../../components/connections/ScopeFields.tsx";
 import { SheetFoot } from "../../components/form/SheetFoot.tsx";
 import { useClient } from "../../hooks/useClient.ts";
 

@@ -6,16 +6,25 @@ import {
   connectionReady,
   hostsOf,
   type ValueRow,
-} from "../../components/credentials/ConnectionFields.tsx";
+} from "../../components/connections/ConnectionFields.tsx";
 import { Grp } from "../../components/form/Grp.tsx";
 import { MCell } from "../../components/form/MCell.tsx";
 import { SheetFoot } from "../../components/form/SheetFoot.tsx";
 import { useClient } from "../../hooks/useClient.ts";
 import { toast } from "../../lib/toast.ts";
 
-/** What a connection is for, the variables its values reach a run as and where it is used, with Edit. Never a value. */
-export function ConnectionAbout({ c, onChanged }: { c: CredentialInfo; onChanged: () => void }) {
-  const [edit, setEdit] = useState(false);
+/** What a connection is for, the variables its values reach a run as and where it is used. Never a value. */
+export function ConnectionAbout({
+  c,
+  editing,
+  setEditing,
+  onChanged,
+}: {
+  c: CredentialInfo;
+  editing: boolean;
+  setEditing: (v: boolean) => void;
+  onChanged: () => void;
+}) {
   return (
     <>
       <div data-testid="conn-about">
@@ -32,17 +41,20 @@ export function ConnectionAbout({ c, onChanged }: { c: CredentialInfo; onChanged
             testId="conn-key-row"
           />
         ))}
-        {c.hosts.length > 0 && (
-          <MCell label="Where it is used" value={c.hosts.join(", ")} mono testId="conn-where" />
-        )}
-        <MCell label="Edit Connection" onClick={() => setEdit(true)} testId="conn-edit" />
       </Grp>
-      {edit && (
+      {c.hosts.length > 0 && (
+        <Grp head="Where it is used" testId="conn-where">
+          {c.hosts.map((h) => (
+            <MCell key={h} label={h} mono />
+          ))}
+        </Grp>
+      )}
+      {editing && (
         <EditConnection
           c={c}
-          onClose={() => setEdit(false)}
+          onClose={() => setEditing(false)}
           onSaved={() => {
-            setEdit(false);
+            setEditing(false);
             onChanged();
           }}
         />

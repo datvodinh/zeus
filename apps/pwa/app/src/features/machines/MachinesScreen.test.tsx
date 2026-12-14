@@ -101,7 +101,7 @@ test("on the phone the page is a tab: a centered title, no Back, and a plus that
   expect(location.pathname).toBe("/machines");
 });
 
-test("on the phone Agents and Credentials are rows over a Machines label, as on the iPhone", async () => {
+test("on the phone Agents and Connections are rows over a Machines label, as on the iPhone", async () => {
   const user = userEvent.setup();
   const c = client()
     .on("agentList", () => ({
@@ -116,30 +116,40 @@ test("on the phone Agents and Credentials are rows over a Machines label, as on 
     }))
     .on("credentialList", () => ({
       case: "credentials",
-      value: { credentials: [{ name: "GH" }, { name: "AWS" }] },
+      value: {
+        credentials: [
+          { kind: "connection", name: "GH" },
+          { kind: "connection", name: "AWS" },
+          { kind: "github_token", name: "github" },
+        ],
+      },
     }));
   renderScreen(<MachinesScreen />, { client: c });
   await waitFor(() =>
     expect(screen.getByTestId("open-agents").textContent).toBe("AgentsClaude Code · Codex"),
   );
-  await waitFor(() => expect(screen.getByTestId("open-credentials").textContent).toBe("Credentials2 keys"));
+  await waitFor(() =>
+    expect(screen.getByTestId("open-connections").textContent).toBe("Connections2 connections"),
+  );
   expect(screen.getByTestId("machines-label").textContent).toBe("Machines");
   await user.click(screen.getByTestId("open-agents"));
   expect(location.pathname).toBe("/machines/agents");
-  await user.click(screen.getByTestId("open-credentials"));
-  expect(location.pathname).toBe("/machines/credentials");
+  await user.click(screen.getByTestId("open-connections"));
+  expect(location.pathname).toBe("/machines/connections");
 });
 
-test("one key reads as one key, and none as nothing", async () => {
+test("one connection reads as one, and none as nothing; the GitHub token is not one", async () => {
   const c = client().on("credentialList", () => ({
     case: "credentials",
-    value: { credentials: [{ name: "GH" }] },
+    value: { credentials: [{ kind: "connection", name: "GH" }] },
   }));
   renderScreen(<MachinesScreen />, { client: c });
-  await waitFor(() => expect(screen.getByTestId("open-credentials").textContent).toBe("Credentials1 key"));
+  await waitFor(() =>
+    expect(screen.getByTestId("open-connections").textContent).toBe("Connections1 connection"),
+  );
 });
 
-test("wide (the Mac's Machines page has its own tabs) there are no Agents or Credentials rows", () => {
+test("wide (the Mac's Machines page has its own tabs) there are no Agents or Connections rows", () => {
   renderScreen(<MachinesScreen />, { client: client(), wide: true });
   expect(screen.queryByTestId("open-agents")).toBeNull();
   expect(screen.queryByTestId("machines-label")).toBeNull();

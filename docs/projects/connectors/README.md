@@ -4,8 +4,9 @@
 > stand-ins and its egress proxy swaps the values in for those hosts only. On 2026-12-10 the owner replaced stand-ins
 > with an env file the daemon writes for the run and a person's approval once per thread (D13 to D20); P1 is removed
 > when P5 ships. P2 to P7 are built (2026-12-14): no stand-ins are left. P8, the Connections page, was opened on
-> 2026-12-14 because the apps still show the old model (H8 to H13): D21 to D29 answered and the
-> [prototype](prototype/index.html) approved by the owner (G.4, 2026-12-14); P8 in execution.
+> 2026-12-14 because the apps still show the old model (H8 to H13): D21 to D29 answered, the
+> [prototype](prototype/index.html) approved (G.4); P8 built on the broker, the project side, the web and the Apple
+> apps (2026-12-14), the Apple apps not yet built with Xcode (P8.5, T15).
 > Scope: `proto/`, the broker, the daemon, the web app, the Apple apps (show only); contract section 1; migrations in
 > the broker's Postgres, and a one-way move of secret values into OpenBao (P4).
 > Plan: [plan.md](plan.md). State: [coding](coding-checklist.md), [tests](test-checklist.md),
@@ -298,6 +299,13 @@ stand-ins left to place, swap or put back. The build follows the answer.
   connection it names and may have (`ThreadEgress`, renamed from `ScheduleEgress`). `-egress-roots` is gone with the
   interception. The broker's grants, the stand-ins a project's computer gets for secrets it grants to another, stay:
   they are not this proxy's stand-ins. G.2 (a prototype of the hosts and plain fields) was waived by the owner.
+
+- P8 (2026-12-14): `RunLease` also notes a thread's allowed connections, so a thread allowed one before P8, or
+  reopened, shows at its next lease; a scheduled run's thread is never noted (its schedule is). Running asks the
+  run's computer for the run's state, since a lease is recorded for an hour. Two pending questions for the same
+  connection from two threads collapse into one card, as before P8. The web confirms in place (`Confirm.tsx`), as
+  Delete Schedule does, not in a dialog; the Apple apps keep the old accessibility ids. The seam does not check that a
+  computer reporting a use holds that project (gaps.md, Connectors).
 
 ## Out of scope
 

@@ -103,18 +103,18 @@ with its date and a note on what was done, or why its shape changed.
 ## P8: the Connections page
 
 - [x] G.4 2026-12-14 Spec and prototype of P8 approved by the owner; D21 and D25 to D29 answered as recommended.
-- [ ] P8.1 Wire: `ConnectionUse`, `CredentialInfo.allowed`, `credential.disallow`; the seam's `connections.allowed`,
+- [x] P8.1 2026-12-14 Wire: `ConnectionUse`, `CredentialInfo.allowed`, `credential.disallow`; the seam's `connections.allowed`,
       `connections.released`, `connections.disallow`; OpenAPI untouched (socket only); `mise run gen`.
-- [ ] P8.2 Broker: `connection_uses` (control migration), filled from the seam, cleared on resolve, revoke and delete;
+- [x] P8.2 2026-12-14 Broker: `connection_uses` (control migration), filled from the seam, cleared on resolve, revoke and delete;
       `List` fills `allowed`; `disallow` passed to the project side; delete removes it from schedules.
-- [ ] P8.3 Project side: reports an allowance when a `secret|<name>` approval is allowed, a release when the thread
+- [x] P8.3 2026-12-14 Project side: reports an allowance when a `secret|<name>` approval is allowed, a release when the thread
       resolves or is revoked, and a schedule's connections when a person saves it; `disallow` marks the approval
       revoked and cancels the run.
-- [ ] P8.4 Web: `features/connections/` (rename), routes and redirects, rows, Allowed in, Revoke, Revoke Everywhere,
+- [x] P8.4 2026-12-14 Web: `features/connections/` (rename), routes and redirects, rows, Allowed in, Revoke, Revoke Everywhere,
       Delete Connection, empty state with its button; GitHub token out of the list and in Settings > Accounts.
-- [ ] P8.5 Apple: the same in `Features/Credentials/` (renamed `Connections`), `CredentialGroups.swift`,
+- [ ] P8.5 Apple (code and unit tests done 2026-12-14; waits for a build with Xcode): the same in `Features/Credentials/` (renamed `Connections`), `CredentialGroups.swift`,
       `AccountsSettings`.
-- [ ] P8.6 Docs: apps.md, secrets.md, the contract (section 1, a version), design system 03 and 06, overview.
+- [x] P8.6 2026-12-14 Docs: apps.md, secrets.md, the contract (section 1, a version), design system 03 and 06, overview.
 
 ## Finish
 

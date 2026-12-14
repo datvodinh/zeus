@@ -335,7 +335,7 @@ describe("the Overview pane", () => {
 });
 
 describe("the Machines page", () => {
-  test("its tabs are Machines, Agents and Credentials, each at its own address", async () => {
+  test("its tabs are Machines, Agents and Connections, each at its own address", async () => {
     show("/machines");
     const page = within(screen.getByTestId("machines-page"));
     expect(page.getByTestId("machines-tab-machines").getAttribute("aria-selected")).toBe("true");
@@ -346,15 +346,15 @@ describe("the Machines page", () => {
       expect(screen.getByTestId("machines-tab-agents").getAttribute("aria-selected")).toBe("true"),
     );
     expect(screen.queryByTestId("add-machine")).toBeNull();
-    expect(screen.queryByTestId("add-credential")).toBeNull();
-    await userEvent.click(screen.getByTestId("machines-tab-credentials"));
-    expect(location.pathname).toBe("/machines/credentials");
-    expect((await screen.findByTestId("add-credential")).getAttribute("aria-label")).toBe("Add a Credential");
+    expect(screen.queryByTestId("add-connection")).toBeNull();
+    await userEvent.click(screen.getByTestId("machines-tab-connections"));
+    expect(location.pathname).toBe("/machines/connections");
+    expect((await screen.findByTestId("add-connection")).getAttribute("aria-label")).toBe("Add Connection");
     await userEvent.click(screen.getByTestId("machines-tab-machines"));
     expect(location.pathname).toBe("/machines");
   });
 
-  test("a machine, an agent or a credential opens as its own page without the tabs", () => {
+  test("a machine, an agent or a connection opens as its own page without the tabs", () => {
     show("/machines/m1");
     expect(screen.queryByTestId("machines-page")).toBeNull();
   });

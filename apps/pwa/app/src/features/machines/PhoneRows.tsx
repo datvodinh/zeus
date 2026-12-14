@@ -6,14 +6,14 @@ import { useLoad } from "../../hooks/useClient.ts";
 import { harnessName } from "../../lib/names.ts";
 import { navigate } from "../../lib/router.ts";
 
-/** The phone's Machines tab opens with Agents and Credentials as rows that push their pages, as the iPhone's
- * (`Features/Machines/MachinesScreen.swift`, `phone`): the agents' harnesses, and how many keys. */
+/** The phone's Machines tab opens with Agents and Connections as rows that push their pages, as the iPhone's
+ * (`Features/Machines/MachinesScreen.swift`, `phone`): the agents' harnesses, and how many connections. */
 export function PhoneRows() {
   const agents = useLoad((c) => c.call("agentList", {}, "agents"), []);
   const creds = useLoad((c) => c.call("credentialList", {}, "credentials"), []);
   const harnesses = [...new Set((agents.data?.agents ?? []).map((a) => harnessName[a.harness] ?? a.harness))];
-  const keys = creds.data?.credentials ?? [];
-  const keyLine = keys.length ? `${keys.length} ${keys.length === 1 ? "key" : "keys"}` : "";
+  const n = (creds.data?.credentials ?? []).filter((c) => c.kind === "connection").length;
+  const keyLine = n ? `${n} ${n === 1 ? "connection" : "connections"}` : "";
   return (
     <Grp>
       <MCell
@@ -23,10 +23,10 @@ export function PhoneRows() {
         testId="open-agents"
       />
       <MCell
-        label={<Two title="Credentials" sub={keyLine} />}
+        label={<Two title="Connections" sub={keyLine} />}
         value={<Icon name="chevR" size="s" />}
-        onClick={() => navigate("/machines/credentials")}
-        testId="open-credentials"
+        onClick={() => navigate("/machines/connections")}
+        testId="open-connections"
       />
     </Grp>
   );

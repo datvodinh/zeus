@@ -37,13 +37,18 @@ const chat = (project: string, pane?: ReactNode): MacPlace => ({
 const overview = (project: string, tab: OverviewTab) =>
   chat(project, <Overview key={project} project={project} tab={tab} />);
 
-/** An old address: Workers and Connections are Machines and Credentials again (the Mac's names). */
+/** An old address: Workers are Machines, and Credentials are Connections (connectors D22). */
+// A credential's page was /credentials/<kind>:<name>; a connection's is its name.
+const connectionKey = (rest: string) => rest.replace(/^\/connection(:|%3A)/i, "/");
+
 export function movedTo(path: string): string | undefined {
   if (path === "/workers" || path.startsWith("/workers/")) return `/machines${path.slice(8)}`;
   if (path === "/connections" || path.startsWith("/connections/"))
-    return `/machines/credentials${path.slice(12)}`;
+    return `/machines/connections${path.slice(12)}`;
   if (path === "/credentials" || path.startsWith("/credentials/"))
-    return `/machines/credentials${path.slice(12)}`;
+    return `/machines/connections${connectionKey(path.slice(12))}`;
+  if (path === "/machines/credentials" || path.startsWith("/machines/credentials/"))
+    return `/machines/connections${connectionKey(path.slice(21))}`;
   if (path === "/settings/agents" || path.startsWith("/settings/agents/"))
     return `/machines/agents${path.slice(16)}`;
   return undefined;

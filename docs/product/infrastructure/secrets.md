@@ -135,11 +135,20 @@ Code: `broker/pkg/vault`, `broker/pkg/lease`, `broker/pkg/credentials`
   the keys by their variables. The agent lists the keys and signs with them; it hands none out and takes none in, so
   `ssh` and `git` work as they are and no command reads the key (`worker/daemon/runenv`). A key with a passphrase
   stays a value in the file.
-- **Lease records.** Every lease is recorded (`leases` table, shown per credential in Settings) and audited; Revoke
-  All Leases ends a connection's like any other. A lease keeps the title of its run's thread, which the project side
-  sends with the question: the broker holds no thread of a project on its computer, and Leases now names it all the same. The
-  expiry on a lease is a record and a UI hint: a value already in a process's environment stays there until the
-  process ends. Revoking a credential ends every run holding it (the thread is placed again and leases fresh).
+- **Where a connection is allowed** (contract v1.80, connectors P8). The approval is the project's, and the broker
+  may not hold the project, so the project side tells the broker over the seam (`Credentials.Allow`, `Release`):
+  when a person allows a connection in a thread, at each lease of a thread allowed one (so a reopened thread shows
+  again), when a thread resolves, and when a person saves or deletes a schedule naming connections. The broker keeps
+  them in `connection_uses` and lists them as `CredentialInfo.allowed`; a thread is `running` while a live lease of
+  it belongs to a run its computer says is going on. Revoke in a thread (`credential.disallow`) has the thread's
+  computer mark its approval `revoked` and stop its run (`connection.disallow` side call), so the thread asks again;
+  with no thread it does that to every thread and leaves the schedules. Deleting a connection also has each project's
+  computer drop it from its schedules (`schedule.drop_connection`). The seam does not check that the computer
+  reporting a use holds that project: what it reports is shown, never leased on.
+- **Lease records.** Every lease is recorded (`leases` table, with its run's thread) and audited, and no screen
+  shows it: the apps show where a connection is allowed (above). A lease keeps the title of its run's thread, which
+  the project side sends with the question. The expiry on a lease is a record: a value already in a process's
+  environment stays there until the process ends. Revoking or deleting a connection ends every run holding it.
 - **Git.** The broker holds a GitHub App key (`BROKER_GITHUB_APP_KEY_FILE`). The daemon sets itself as git's only
   credential helper (`GIT_CONFIG_*`, user helpers cleared, `GIT_TERMINAL_PROMPT=0`); on each request the broker mints a
   one-hour installation token with `contents` and `pull_requests` write, for the run's task repositories only. Pull

@@ -2,23 +2,19 @@ import ClientKit
 import DesignSystem
 import SwiftUI
 
-/// Credentials on the Mac (mac-spec v1.1.1, Machines): the same grouped list as Agents, in the reading column, accounts
-/// first, rows split by hairlines, the name in Geist Mono.
-struct CredentialGroups: View {
+/// Connections on the Mac (mac-spec v1.1.1, Machines): one group in the reading column, as Agents draws its groups,
+/// rows split by hairlines, the name in Geist Mono, then what it is for and where it is allowed.
+struct ConnectionList: View {
     @Environment(Nav.self) private var nav
-    let groups: [(String, [Credential])]
+    let conns: [Credential]
     let reload: () async -> Void
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: Theme.S.section) {
-                ForEach(groups, id: \.0) { g in
-                    Group2(head: g.0) {
-                        ForEach(Array(g.1.enumerated()), id: \.element.key) { i, c in
-                            if i > 0 { Sep() }
-                            row(c)
-                        }
-                    }
+            Group2 {
+                ForEach(Array(conns.enumerated()), id: \.element.key) { i, c in
+                    if i > 0 { Sep() }
+                    row(c)
                 }
             }
             .padding(.top, 4)
@@ -31,9 +27,7 @@ struct CredentialGroups: View {
     }
 
     private func row(_ c: Credential) -> some View {
-        let live = c.liveLeases()
-        let left = live.map(\.expiresMs).max().map { Fmt.minutesLeft($0) } ?? ""
-        let use = live.isEmpty ? "Not in use" : left.isEmpty ? "Leased to \(live.count)" : left
+        let about = ConnectionWords.firstLine(c.description_p)
         return Button {
             nav.open(.credential(c.key))
         } label: {
@@ -44,7 +38,10 @@ struct CredentialGroups: View {
                         Text(verbatim: "\u{200B}").font(Theme.F.body).accessibilityHidden(true)
                         Text(c.name).font(Theme.mono(17)).foregroundStyle(Theme.text).lineLimit(1)
                     }
-                    Text("\(kindName[c.kind] ?? c.kind) \u{00B7} \(use)").font(Theme.F.sub).foregroundStyle(Theme.text2).lineLimit(1)
+                    if !about.isEmpty {
+                        Text(about).font(Theme.F.sub).foregroundStyle(Theme.text2).lineLimit(1)
+                    }
+                    Text(c.allowedWords).font(Theme.F.sub).foregroundStyle(Theme.text2).lineLimit(1)
                 }
                 .padding(.vertical, 10)
                 Spacer(minLength: 8)

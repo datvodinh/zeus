@@ -63,7 +63,7 @@ From an app, about your computers, secrets and settings:
 | `screen.watch`, `screen.control`, `screen.input` | Watch a screen; take it over or hand it back; your mouse and keys while you drive ([desktops](desktops.md)) |
 | `editor.open`, `editor.close` | VS Code on a computer that offers it, on the thread's, the project's or the computer's folder (step-up); end it |
 | `node.calls` | The recent calls a capability node answered |
-| `credential.set`, `credential.list`, `credential.revoke` | Store a secret for an outside system (write only); names only; end every live lease of one, and remove it when asked ([secrets](secrets.md)) |
+| `credential.set`, `credential.list`, `credential.revoke`, `credential.disallow` | Store a secret for an outside system (write only); names only, and where each connection is allowed; end every live lease of one, and remove it when asked; take a connection from one thread or every thread, which asks again ([secrets](secrets.md)) |
 | `agent.list`, `agent.set`, `agent.delete` | The harness and model settings named Agent on the wire |
 | `models.list` | A harness's model catalog, asked of a computer's CLI again when it is old or you ask ([harnesses](harnesses.md#model-lists)) |
 | `usage.list` | One meter per harness and kind of sign-in ([harnesses](harnesses.md#usage-meters)) |

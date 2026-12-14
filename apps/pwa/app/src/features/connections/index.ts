@@ -1,2 +1,2 @@
 // What the app shell may use from this feature. Everything else in the folder is private to it.
-export { CredentialsScreen } from "./CredentialsScreen.tsx";
+export { ConnectionsScreen } from "./ConnectionsScreen.tsx";

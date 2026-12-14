@@ -4,7 +4,7 @@ import SwiftUI
 
 /// Add a Connection: a name, what it is for, the values and where they are used; then the computers that may use it.
 /// A refusal shows the broker's words and saves nothing.
-struct AddCredentialSheet: View {
+struct AddConnectionSheet: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
     let saved: (String) -> Void

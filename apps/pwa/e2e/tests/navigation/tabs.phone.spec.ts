@@ -1,5 +1,5 @@
 // The phone's tab bar copies the iPhone's: Projects, Inbox, Schedules, Machines; search on Projects; the Overview
-// pushed from the chat with the Library in Files; Agents and Credentials on Machines, not in Settings.
+// pushed from the chat with the Library in Files; Agents and Connections on Machines, not in Settings.
 import { coordinator, worker } from "../../support/scenarios.ts";
 import { expect, startThread, test } from "../../support/stack.ts";
 
@@ -82,7 +82,7 @@ test("the chat's threads button pushes the Overview; Files holds the Library; /l
   await expect(app.getByTestId("title")).toHaveText("Projects");
 });
 
-test("Machines lists Agents and Credentials rows over the machines; Settings has neither", async ({
+test("Machines lists Agents and Connections rows over the machines; Settings has neither", async ({
   app,
   broker,
 }) => {
@@ -97,8 +97,8 @@ test("Machines lists Agents and Credentials rows over the machines; Settings has
   await expect(app.getByTestId("coordinator-detail")).toBeVisible();
   await app.getByRole("button", { name: "Machines" }).click();
   await expect(app).toHaveURL(/\/machines$/);
-  await app.getByTestId("open-credentials").click();
-  await expect(app.getByTestId("title")).toHaveText("Credentials");
+  await app.getByTestId("open-connections").click();
+  await expect(app.getByTestId("title")).toHaveText("Connections");
   await app.getByRole("button", { name: "Back" }).click();
   await expect(app).toHaveURL(/\/machines$/);
 
@@ -106,6 +106,6 @@ test("Machines lists Agents and Credentials rows over the machines; Settings has
   await app.getByTestId("open-settings").click();
   await expect(app.getByTestId("title")).toHaveText("Settings");
   await expect(app.getByTestId("profile")).toBeVisible();
-  for (const row of ["go-machines", "go-agents", "go-credentials"])
+  for (const row of ["go-machines", "go-agents", "go-connections"])
     await expect(app.getByTestId(row)).toHaveCount(0);
 });

@@ -55,9 +55,9 @@ test("phone screens", async ({ app, broker }) => {
   await app.goto(`${broker.url}/machines/agents`);
   await app.waitForTimeout(1000);
   await shot("agents");
-  await app.goto(`${broker.url}/machines/credentials`);
+  await app.goto(`${broker.url}/machines/connections`);
   await app.waitForTimeout(1000);
-  await shot("credentials");
+  await shot("connections");
   await app.goto(`${broker.url}/schedules`);
   await app.waitForTimeout(1000);
   await shot("schedules");

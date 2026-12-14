@@ -5,7 +5,7 @@ import { useToast } from "../../lib/toast.ts";
 import { FakeClient } from "../../test/fakeClient.ts";
 import { renderScreen } from "../../test/render.tsx";
 import { fleetView, machineVm } from "../../test/vm.ts";
-import { AddCredentialSheet } from "./AddCredentialSheet.tsx";
+import { AddConnectionSheet } from "./AddConnectionSheet.tsx";
 
 function Toasts() {
   return <output data-testid="toast">{useToast()?.text}</output>;
@@ -19,7 +19,7 @@ function show(client = new FakeClient()) {
   const onSaved = vi.fn();
   renderScreen(
     <>
-      <AddCredentialSheet onClose={onClose} onSaved={onSaved} />
+      <AddConnectionSheet onClose={onClose} onSaved={onSaved} />
       <Toasts />
     </>,
     { client },
@@ -43,7 +43,7 @@ test("a connection: its description, values and hosts go as fields of their own,
   await next();
   expect(primary().textContent).toBe("Save Connection");
   await next();
-  await waitFor(() => expect(onSaved).toHaveBeenCalledWith("connection:stripe"));
+  await waitFor(() => expect(onSaved).toHaveBeenCalledWith("stripe"));
   expect(client.sentOf("credentialSet")).toEqual([
     {
       kind: "connection",

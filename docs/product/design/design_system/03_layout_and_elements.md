@@ -4,8 +4,8 @@
 
 | Platform | Structure |
 | --- | --- |
-| The web under 700 px | The iPhone's, copied (`app/PhoneTabs.tsx`): a floating glass tab bar with Projects, Inbox (with its count), Schedules (the agenda) and Machines, and no Search button. Search is the Projects page's field under its title (`/search` opens it focused). A project opens to its chat, and the chat's threads button pushes its Overview (Back, "Overview", the plus that follows the tab, Threads, Files and Schedules), whose Files tab holds the Library. Machines opens with Agents and Credentials rows over the machines. Settings opens from the avatar and has no Machines, Agents or Credentials rows |
-| iPhone | A floating glass tab bar with four tabs: Projects, Inbox, Schedules, Machines. One stack per tab. A project opens to its chat, and the chat's top-right button pushes its Overview (Threads, Files, Schedules). Machines holds Machines, Agents and Credentials. Settings opens from the avatar. Add flows open as bottom sheets |
+| The web under 700 px | The iPhone's, copied (`app/PhoneTabs.tsx`): a floating glass tab bar with Projects, Inbox (with its count), Schedules (the agenda) and Machines, and no Search button. Search is the Projects page's field under its title (`/search` opens it focused). A project opens to its chat, and the chat's threads button pushes its Overview (Back, "Overview", the plus that follows the tab, Threads, Files and Schedules), whose Files tab holds the Library. Machines opens with Agents and Connections rows over the machines. Settings opens from the avatar and has no Machines, Agents or Connections rows |
+| iPhone | A floating glass tab bar with four tabs: Projects, Inbox, Schedules, Machines. One stack per tab. A project opens to its chat, and the chat's top-right button pushes its Overview (Threads, Files, Schedules). Machines holds Machines, Agents and Connections. Settings opens from the avatar. Add flows open as bottom sheets |
 | Mac and iPad | The desk. A sidebar: New Project, search, Inbox (with its count), Schedules and Machines, then the projects as a chat list, and the account with Settings at the bottom (the Settings window on the Mac, the Account sheet on the iPad). The main column is the open project's chat, or Inbox, Schedules or Machines; a pane beside the chat holds the project's Overview or the page pushed onto it (a thread, a pull request). An iPad in a compact width (Slide Over, a narrow split) is the iPhone. See [apps.md](../../apps.md#the-mac-window) |
 | The web at 700 px and wider | The Mac's window, copied: the same sidebar, main column and pane. See [apps.md](../../apps.md#web-app) |
 
@@ -13,7 +13,7 @@
 - Titles sit centered in the nav row. There are no large titles.
 - No tabs inside a screen. Page sections are grouped rows that push their pages. A segmented control appears as a
   form field, and in two places as a page's sections: a project's Overview (Threads, Files, Schedules), the pane the
-  Mac, the iPad and the web keep beside the chat; and Machines (Machines, Agents, Credentials). Mac and iPad filters
+  Mac, the iPad and the web keep beside the chat; and Machines (Machines, Agents, Connections). Mac and iPad filters
   are a toolbar menu whose icon fills while a filter is on.
 - Every scroll view gets the system's soft scroll edge, and a bar over content (the composer, an approval's
   buttons) lets the content fade under it.
@@ -24,7 +24,7 @@
 ## Cards or lists
 
 - **Cards** only for things you recognize by sight: projects with live strips, threads, machines, Library previews.
-- **Lists** for uniform things: Inbox, Agents, Credentials, Settings, Schedules.
+- **Lists** for uniform things: Inbox, Agents, Connections, Settings, Schedules.
 
 ## Spacing
 

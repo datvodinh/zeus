@@ -1,5 +1,5 @@
 import { ChatScreen } from "../features/chat/index.ts";
-import { CredentialsScreen } from "../features/credentials/index.ts";
+import { ConnectionsScreen } from "../features/connections/index.ts";
 import { ControlPage, DesktopGrid, DesktopPage } from "../features/desktops/index.ts";
 import { GettingStarted } from "../features/getting-started/index.ts";
 import { ChangePage, DiffPage } from "../features/git/index.ts";
@@ -40,8 +40,8 @@ export function phoneRoute(path: string, onNewProject: () => void) {
   if ((m = match("/machines/new", path))) return <MachinesScreen key="new" adding />;
   if ((m = match("/machines/agents", path))) return <AgentsScreen />;
   if ((m = match("/machines/agents/:id", path))) return <AgentsScreen id={m.id} />;
-  if ((m = match("/machines/credentials", path))) return <CredentialsScreen />;
-  if ((m = match("/machines/credentials/:key", path))) return <CredentialsScreen sel={m.key} />;
+  if ((m = match("/machines/connections", path))) return <ConnectionsScreen />;
+  if ((m = match("/machines/connections/:name", path))) return <ConnectionsScreen sel={m.name} />;
   if ((m = match("/machines/:id", path)))
     return <MachinesScreen id={m.id} screens={(x) => <DesktopGrid m={x} />} />;
   if ((m = match("/machines/:id/desktops/:desktop", path)))

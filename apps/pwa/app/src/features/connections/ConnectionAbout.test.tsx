@@ -1,5 +1,6 @@
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { useState } from "react";
 import { beforeEach, expect, test, vi } from "vitest";
 import { toast } from "../../lib/toast.ts";
 import { credential } from "../../test/controlKit.ts";
@@ -28,9 +29,22 @@ const stripe = (over: Parameters<typeof credential>[0] = {}) =>
     ...over,
   });
 
+// The page's header holds Edit Connection; here a button stands in for it.
+function WithEdit({ c, onChanged }: { c: ReturnType<typeof stripe>; onChanged: () => void }) {
+  const [editing, setEditing] = useState(false);
+  return (
+    <>
+      <button type="button" onClick={() => setEditing(true)} data-testid="conn-edit">
+        Edit Connection
+      </button>
+      <ConnectionAbout c={c} editing={editing} setEditing={setEditing} onChanged={onChanged} />
+    </>
+  );
+}
+
 function show(c = stripe(), client = new FakeClient()) {
   const onChanged = vi.fn();
-  renderScreen(<ConnectionAbout c={c} onChanged={onChanged} />, { client });
+  renderScreen(<WithEdit c={c} onChanged={onChanged} />, { client });
   return { client, onChanged, user: userEvent.setup() };
 }
 
@@ -41,9 +55,7 @@ test("shows what the connection is for, each variable with only a hint of its va
     "STRIPE_API_KEY••••9f2c",
     "STRIPE_WEBHOOK••••",
   ]);
-  expect(screen.getByTestId("conn-where").textContent).toBe(
-    "Where it is usedapi.stripe.com, files.stripe.com",
-  );
+  expect(screen.getByTestId("conn-where").textContent).toBe("Where it is usedapi.stripe.comfiles.stripe.com");
 });
 
 test("a connection with no hosts shows no Where it is used row", () => {

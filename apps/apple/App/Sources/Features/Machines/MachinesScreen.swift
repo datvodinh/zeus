@@ -34,14 +34,14 @@ func workByMachine(_ model: AppModel, _ client: Client) -> [String: [ThreadVm]] 
     return out
 }
 
-/// The Machines tab and screen: one grouped list, Agents and Credentials as pushed pages, then the machine tiles.
+/// The Machines tab and screen: one grouped list, Agents and Connections as pushed pages, then the machine tiles.
 struct MachinesScreen: View {
     @Environment(AppModel.self) private var model
     @Environment(Client.self) private var client
     @Environment(Nav.self) private var nav
     @State private var add = false
     @State private var agents: [Agent] = []
-    @State private var creds: [Credential] = []
+    @State private var conns = 0
 
     var body: some View {
         let fleet = client.fleet()
@@ -74,20 +74,19 @@ struct MachinesScreen: View {
     private func loadPages() async {
         if model.debugState == "cold" || model.debugState == "error" { return }
         agents = await loadAgents(client)
-        creds = await loadCredentials(client)
+        conns = await loadCredentials(client).filter { ConnectionWords.listed(kind: $0.kind) }.count
     }
 
-    /// Agents and Credentials as rows that push their pages, then a Machines label over the tiles.
+    /// Agents and Connections as rows that push their pages, then a Machines label over the tiles.
     private func phone(_ list: [MachineVm], work: [String: [ThreadVm]]) -> some View {
         let harnesses = agents.map { Fmt.harness($0.harness) }.reduce(into: [String]()) { if !$0.contains($1) { $0.append($1) } }
-        let keys = creds.isEmpty ? "" : "\(creds.count) \(creds.count == 1 ? "key" : "keys")"
         return ScrollView {
             VStack(alignment: .leading, spacing: 0) {
                 Group2 {
                     Cell("Agents", sub: harnesses.joined(separator: " \u{00B7} "), action: { nav.open(.agents) })
                         .accessibilityIdentifier("open-agents")
                     Sep()
-                    Cell("Credentials", sub: keys, action: { nav.open(.credentials) })
+                    Cell("Connections", sub: conns == 0 ? "" : "\(conns)", action: { nav.open(.credentials) })
                         .accessibilityIdentifier("open-credentials")
                 }
                 .padding(.top, 4)

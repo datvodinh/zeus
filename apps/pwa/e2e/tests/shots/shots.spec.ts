@@ -52,9 +52,9 @@ test("screens", async ({ app, broker }) => {
   await app.goto(`${broker.url}/settings/agents`);
   await shot("agents");
   await app.goto(`${broker.url}/connections`);
-  await shot("credentials");
-  await app.getByTestId("add-credential").click();
-  await shot("add-credential");
+  await shot("connections");
+  await app.getByTestId("add-connection").click();
+  await shot("add-connection");
   await app.goto(`${broker.url}/p/${p}/schedules`);
   await app.getByTestId("new-schedule").click();
   await shot("new-schedule");

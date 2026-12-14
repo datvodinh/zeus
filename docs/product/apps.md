@@ -114,9 +114,9 @@ iPad's differences are at the end of this section):
   clear of the glyph.
 - A thread's last item rests clear of the fade above the input bar (`BottomFade`, shared with the iPhone): the fade
   starts under it and is solid by the bar's top edge, so content dims only while it scrolls under.
-- Machines (`DeskMachines`) is Machines, Agents and Credentials as a segmented control centered in the toolbar: the
-  tiles four across in a column up to 1062 wide, Agents and Credentials as the same grouped list in the reading
-  column (`Features/Machines/CredentialGroups.swift` gives Credentials the Agents page's groups on the Mac). Agents
+- Machines (`DeskMachines`) is Machines, Agents and Connections as a segmented control centered in the toolbar: the
+  tiles four across in a column up to 1062 wide, Agents and Connections as the same grouped list in the reading
+  column (`Features/Machines/ConnectionList.swift` gives Connections the Agents page's look on the Mac). Agents
   has no plus, so a hidden one holds its place in the toolbar and the tabs do not move between the three pages.
 - Two things the system does not do on macOS 27 are done by hand. `MacSidebarPin` sets the sidebar's 306 on the
   split view's own item, since `navigationSplitViewColumnWidth` does not reach it and a first launch opens 144
@@ -264,9 +264,9 @@ page of it to Projects and says "Storefront was deleted"; an old removal the str
   you", the coordinator's computer off or restoring). The pane is the project's Overview (Threads, Files, Schedules
   under the native segmented control, `Overview.tsx`) or a page pushed onto it: a thread, a pull request, a schedule,
   the Coordinator page. Under 1100 px with the pane open the sidebar tucks away behind a show-sidebar button.
-  Inbox, Schedules (the agenda) and Machines (Machines, Agents and Credentials tabs, `MachinesPage.tsx`) open in the
-  main column; `/library` opens the last project's Overview on Files, where its Library is. Settings opens over the app (558 × 640) as one list: you and Backup, Text size, Appearance, Questions (Agents Ask Before and Network), Notifications, then General, Usage and Advanced (the Mac's Settings window has no Usage), and Sign Out (`features/settings/SettingsList.tsx`). A sheet (New Schedule, Add a Machine, Add a Credential) covers the whole window, wherever the page that opens it sits. Old
-  addresses (`/workers`, `/connections`, `/credentials`, `/settings/agents`, `/p/<id>/artifacts`, `/p/<id>/library`)
+  Inbox, Schedules (the agenda) and Machines (Machines, Agents and Connections tabs, `MachinesPage.tsx`) open in the
+  main column; `/library` opens the last project's Overview on Files, where its Library is. Settings opens over the app (558 × 640) as one list: you and Backup, Text size, Appearance, Questions (Agents Ask Before and Network), Notifications, then General, Usage and Advanced (the Mac's Settings window has no Usage), and Sign Out (`features/settings/SettingsList.tsx`). A sheet (New Schedule, Add a Machine, Add a Connection) covers the whole window, wherever the page that opens it sits. Old
+  addresses (`/workers`, `/connections`, `/credentials`, `/machines/credentials`, `/settings/agents`, `/p/<id>/artifacts`, `/p/<id>/library`)
   open the page they named (`movedTo`, `useMacRoute` in `app/mac/routes.tsx`). Under 700 px the web copies the iPhone (`app/PhoneTabs.tsx`,
   `app/phoneRoutes.tsx`): the floating glass tab bar has Projects, Inbox (with its count), Schedules (the agenda, at
   `/schedules`) and Machines, with no Search button. Search is the Projects page's field, always under its title
@@ -274,8 +274,8 @@ page of it to Projects and says "Storefront was deleted"; an old removal the str
   Files); `/search` opens it focused. The
   chat's threads button pushes the project's Overview, the same `app/Overview.tsx` as the pane, with Back, "Overview",
   the plus that follows the tab (New thread, Add File, New Schedule) and the segmented control; its Files tab holds the
-  Library, and `/library` opens the Projects list. Machines opens with Agents and Credentials as rows that push their
-  pages, then a Machines label over the tiles; Settings has no Machines, Agents or Credentials rows. A page inside the
+  Library, and `/library` opens the Projects list. Machines opens with Agents and Connections as rows that push their
+  pages, then a Machines label over the tiles; Settings has no Machines, Agents or Connections rows. A page inside the
   pane or the Overview draws its iPhone layout (`usePlace`, `useWide`).
 - **Project Settings** (`features/projects/ProjectSettings.tsx`, copied from `ProjectSettingsScreens.swift`): the
   chat's capsule on a wide window, or the gear on a phone's chat bar, opens it as a sheet: Name, Instructions, Threads
@@ -369,16 +369,28 @@ page of it to Projects and says "Storefront was deleted"; an old removal the str
   repositories"; without it, "This broker has no GitHub App." and the command whoever runs the broker runs
   (`mise run configure --github-app`, with Copy), as New Project says it. There is no Connect, no token and no GitHub
   sign-in here.
-- **Credentials** (Machines > Credentials, `features/credentials/`, `components/credentials/`): Add a Connection offers no type (one kind,
+- **Connections** (Machines > Connections, `/machines/connections/<name>`, `features/connections/`,
+  `components/connections/`; connectors P8): the list holds connections only, never the GitHub token. A row is the
+  name, the first line of What it is for, and where it is allowed ("Allowed in 2 threads · 1 schedule", or "Not
+  allowed anywhere yet"); the search matches the name and what it is for. With none: "No connections yet", "A
+  connection is an outside system your agents use: what it is for, and its values." and Add Connection. A
+  connection's page (`ConnectionDetail.tsx`) has Edit Connection in its head, then What it is for, Values, Where it is
+  used (its hosts, when it has any), **Allowed in** (`AllowedIn.tsx`: each thread as its title with "\<project\> ·
+  thread · allowed 2h ago", Running while a run holds it, and Revoke; then each schedule, which opens it; with none,
+  how a connection comes to be allowed), Computers ("May be used on"), then Revoke Everywhere (when a thread has it)
+  and Delete Connection. Revoke, Revoke Everywhere and Delete each ask once in place (`Confirm.tsx`, the words in
+  `words.ts`), with toasts "Connection revoked" and "Connection deleted". There are no leases or lease bars.
+  Settings > Accounts' GitHub row shows "\<login\> · Repository access" while the broker has the GitHub token, with
+  Remove Access (`features/settings/Accounts.tsx`). Add a Connection offers no type (one kind,
   contract v1.77): its first step has Name,
   "What it is for" (`conn-description`) and rows of variable and value (`conn-key`, `conn-secret`, Add a Value) with
   "A variable is capitals, digits and _, like STRIPE_API_KEY.", then "Where it is used (optional)" (`conn-hosts`, hosts split
   on spaces and commas: "The hosts agents call with it. Once it is allowed in a thread, runs reach them without
   asking."); Continue needs no hosts (contract v1.79). The second step is the computers it may be used on (no
   agents and no lease length), and Save Connection ends with the toast "Connection saved".
-  Its row in the list says "Connection · 2 values · Not in use". Its page (`ConnectionAbout.tsx`) shows "What it is
+  Its page's `ConnectionAbout.tsx` shows "What it is
   for", "Values" (each variable with ••••hint), "Where it is used" with the hosts when it has any
-  (`conn-where`) and Edit Connection: a sheet with the same fields, where an empty value says "Kept (••••1111)" and
+  (`conn-where`), and Edit Connection opens a sheet with the same fields, where an empty value says "Kept (••••1111)" and
   keeps it, and rows can be removed or added. The Apple apps show the hosts, when there are any, in "Where It
   Is Used"
   ([infrastructure/secrets.md](infrastructure/secrets.md#secrets-the-vault-and-leases)).
@@ -632,13 +644,18 @@ repository secrets). A build for one Mac from a checkout is `apps/apple/mac-inst
   its code ("Sign in to ChatGPT", "… for the coordinator"), and a thread that waits on one shows "Open Sign In",
   which opens that Inbox item. The workers behind these lines follow the `fleet` stream while a page shows them
   (`Client.watchingWorkers`): each `computer.*` event reads `machine.list` again, at most once a second
-  (`AppRules/Pace.swift`), so a sign-in made on a worker shows on the open page. A connection's page shows "What It Is
-  For" and its variables with their hints. Add a Credential offers Connection first: Add Connection
-  (`Features/Credentials/ConnectionSheets.swift`) takes a name, What It Is For, values as rows of variable and value
+  (`AppRules/Pace.swift`), so a sign-in made on a worker shows on the open page. Machines > Connections
+  (`Features/Connections/`) lists connections only, each row with the first line of What It Is For and where it is
+  allowed, as the web does (`AppRules/ConnectionWords.swift` holds the words); a connection's page
+  (`ConnectionPage.swift`) shows What It Is For, its variables with their hints, Where It Is Used, Allowed In
+  (`AllowedIn.swift`: threads with Revoke and Running, schedules that open), Computers, then Edit Connection, Revoke
+  Everywhere and Delete Connection, each asking once; Settings > Accounts shows the GitHub token as Repository
+  Access with Remove Access (`Features/Settings/GitHubAccess.swift`). Add Connection
+  (`Features/Connections/ConnectionSheets.swift`) takes a name, What It Is For, values as rows of variable and value
   (Add a Value) and Where It Is Used (Optional), the hosts. Edit Connection on its page
   changes the description, the rows and the hosts; a value field says "Keep ••••4242" and, left empty, keeps the
   stored value. Add and Save stay off until the broker would take the form (`AppRules/ConnectionForm.swift`, the
-  web's `connectionReady`), and a refusal shows the broker's words. Credentials has no API key type.
+  web's `connectionReady`), and a refusal shows the broker's words. Connections have no API key type.
   Every
   model menu (a harness, an agent, a coordinator host, a thread's Details, the default for new threads) opens the
   model picker, filled from `models.list`: Default first, the CLI's names and descriptions, its Default tag, OpenCode

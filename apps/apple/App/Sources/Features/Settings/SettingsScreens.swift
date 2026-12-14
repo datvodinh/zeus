@@ -282,11 +282,7 @@ struct AccountsSettings: View {
         let st = model.authState
         Sec("Sign In") {
             LabeledContent("Email", value: st?.email ?? "—")
-            if let g = st?.github, !g.isEmpty {
-                LabeledContent("GitHub", value: g)
-            } else if st?.providers.github == true {
-                LabeledContent("GitHub") { Button("Connect") { connect("github") } }
-            }
+            GitHubAccess(login: st?.github ?? "", connect: st?.providers.github == true ? { connect("github") } : nil)
             if st?.providers.apple == true {
                 if st?.apple == true {
                     LabeledContent("Apple", value: "Connected")

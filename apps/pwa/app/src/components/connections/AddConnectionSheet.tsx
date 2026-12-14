@@ -8,7 +8,7 @@ import { ConnectionFields, connectionReady, hostsOf, type ValueRow } from "./Con
 import { type Scope, ScopeFields } from "./ScopeFields.tsx";
 
 /** Add a Connection: its name, what it is for and its values; then the computers that may use it. */
-export function AddCredentialSheet({
+export function AddConnectionSheet({
   onClose,
   onSaved,
 }: {
@@ -40,7 +40,7 @@ export function AddCredentialSheet({
         hosts: hostsOf(hosts),
       });
       toast("Connection saved");
-      onSaved(`connection:${name.trim()}`);
+      onSaved(name.trim());
     } catch (e) {
       setErr((e as Error).message);
     } finally {

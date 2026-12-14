@@ -53,6 +53,10 @@ One test run per item. Authoritative for test state.
       run sent, the run reaches it with no network question once the connection is allowed, no CA variable is set,
       and the transcript shows no value. Integration: `side.TestAThreadMayReachTheHostsOfTheConnectionsItWasAllowed`,
       `db.TestPlainGoesAndHostsStay`.
-- [ ] T13 P8, e2e:go: `TestAConnectionListsWhereItIsAllowed`, with its property test. Result:
-- [ ] T14 P8, e2e:web: `connections.spec.ts`. Result:
-- [ ] T15 P8, Apple: the Connections UI test, dispatched by hand. Result:
+- [x] T13 P8, e2e:go: `TestAConnectionListsWhereItIsAllowed`, with its property test. Result: 2026-12-14, passes
+      (allow, schedule, revoke, asks again, re-allow, resolve, delete), and the whole `connections` package; the
+      property test and the broker's integration tests in `pkg/credentials` pass.
+- [x] T14 P8, e2e:web: `connections.spec.ts`. Result: 2026-12-14, 4 passed, with navigation, phone and
+      tabs.phone (14 in all); the app's unit tests 1902 passed.
+- [ ] T15 P8, Apple: the Connections UI test, dispatched by hand. Result: not run; the Shared package's unit tests
+      pass (95), the app is not built (no Xcode on the machine that wrote it).

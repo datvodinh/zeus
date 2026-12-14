@@ -4,15 +4,18 @@ import SwiftUI
 
 typealias Credential = Protocol_V1_CredentialInfo
 
-let kindName = ["connection": "Connection", "github_token": "GitHub"]
-
 extension Credential {
     var key: String { "\(kind):\(name)" }
 
-    func liveLeases(_ now: Int64 = Fmt.nowMs()) -> [Protocol_V1_LeaseInfo] { leases.filter { $0.expiresMs > now } }
+    var threads: [Protocol_V1_ConnectionUse] { allowed.filter { !$0.thread.isEmpty } }
+
+    var schedules: [Protocol_V1_ConnectionUse] { allowed.filter { !$0.schedule.isEmpty } }
+
+    /// "Allowed in 2 threads · 1 schedule", or "Not allowed anywhere yet".
+    var allowedWords: String { ConnectionWords.allowedIn(threads: threads.count, schedules: schedules.count) }
 }
 
-/// A labelled bar: a lease's time left, a subscription's usage.
+/// A labelled bar: a subscription's usage.
 struct Meter: View {
     let label: String
     let value: String

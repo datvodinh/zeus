@@ -15,7 +15,7 @@ import { TextSize } from "./TextSize.tsx";
 const chev = <Icon name="chevR" size="s" />;
 
 /** Settings as one list (the iPhone's Account page, the Mac's Settings window): you and Backup, Text size, Appearance,
- * Questions, Notifications, General, Usage, Advanced, Sign Out. Machines, Agents and Credentials live on Machines. */
+ * Questions, Notifications, General, Usage, Advanced, Sign Out. Machines, Agents and Connections live on Machines. */
 export function SettingsList() {
   const c = useClient();
   const { auth } = useAuth();
