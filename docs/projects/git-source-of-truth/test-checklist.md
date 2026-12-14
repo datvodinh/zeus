@@ -95,7 +95,10 @@ One test run per item. Authoritative for test state. What each test drives is in
 - [ ] T6.1 6.2, e2e:go: The project's bucket folder lists its objects, for Assets. `TestProjectBucketFolder` in
       `e2e/go/files`. Result:
 - [ ] T6.2 6.3, e2e:go: A file a thread writes under `.zeus/files/` is in its pull request, with no synced folder.
-      `TestFilesAreInTheWorktree` in `e2e/go/files`. Result:
+      `TestFilesAreInTheWorktree` in `e2e/go/files`. Result: in part, 2026-12-15: `TestTextFilesAreKeptInGit` passed
+      (the coordinator's note and an uploaded document are on the integration branch, a picture and a document with
+      a secret are not, and what is merged into or removed from `.zeus/files/` follows in Files); the synced folder is
+      still there.
 - [ ] T6.3 6.4, e2e:go: A big upload is an S3 object and a reference file; a small one is in git; the move carries
       both kinds. `TestBigFilesGoToTheBucket` in `e2e/go/files`. Result:
 - [ ] T6.4 6.5, e2e:go: `files.list`, search, upload and raw answer from the repository and the bucket; versions and

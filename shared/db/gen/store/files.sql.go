@@ -307,6 +307,29 @@ func (q *Queries) ListFiles(ctx context.Context, projectID string) ([]ProjectFil
 	return items, nil
 }
 
+const moveFileBytes = `-- name: MoveFileBytes :exec
+UPDATE project_files SET blob = $1
+WHERE project_id = $2 AND path = $3 AND blob = $4
+`
+
+type MoveFileBytesParams struct {
+	ToBlob    string
+	ProjectID string
+	Path      string
+	Blob      string
+}
+
+// Where a file's bytes are kept changes (the bucket to git), not the file: same version, same content.
+func (q *Queries) MoveFileBytes(ctx context.Context, arg MoveFileBytesParams) error {
+	_, err := q.db.Exec(ctx, moveFileBytes,
+		arg.ToBlob,
+		arg.ProjectID,
+		arg.Path,
+		arg.Blob,
+	)
+	return err
+}
+
 const moveFileVersions = `-- name: MoveFileVersions :exec
 UPDATE project_file_versions SET path = $1 WHERE project_id = $2 AND path = $3
 `

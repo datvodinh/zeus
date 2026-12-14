@@ -28,10 +28,13 @@ type Service struct {
 	q     *store.Queries
 	blobs *blob.Store
 	host  Host
+	// git keeps the text files of a project with a repository (git.go); nil keeps every file in the bucket.
+	git   Git
+	cache gitCache
 }
 
-func New(q *store.Queries, blobs *blob.Store, host Host) *Service {
-	return &Service{q: q, blobs: blobs, host: host}
+func New(q *store.Queries, blobs *blob.Store, host Host, git Git) *Service {
+	return &Service{q: q, blobs: blobs, host: host, git: git}
 }
 
 func bad(format string, args ...any) error { return wire.Errf("bad_request", format, args...) }

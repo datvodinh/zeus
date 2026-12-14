@@ -8,7 +8,7 @@ import (
 func AgentTools(computer bool) []m.Tool {
 	ts := []m.Tool{
 		{
-			Name: "message_coordinator", Description: "Post a milestone in the project chat under your thread's name: started, blocked or done, in one or two sentences (at most 280 characters). Longer results go in a file (report_output) with one line saying what is in it. For a question to the person, use ask_user.",
+			Name: "message_coordinator", Description: "Post a milestone in the project chat under your thread's name: started, blocked or done, in one or two sentences (at most 280 characters). Longer results go in a document committed to the repository (see your brief), reported with report_output, with one line saying what is in it. For a question to the person, use ask_user.",
 			Schema: m.Obj(map[string]any{"text": m.Str("the message"), "question": m.Bool("deprecated: use ask_user")}, "text"),
 		},
 		{
@@ -40,7 +40,7 @@ func AgentTools(computer bool) []m.Tool {
 			}, "title"),
 		},
 		{
-			Name: "report_output", Description: "Attach an output to this thread: a file you made, a pull request, or a link.",
+			Name: "report_output", Description: "Attach an output to this thread: a file you made, a pull request, or a link. A document committed in your worktree stays in its pull request (one under .zeus/files/ opens as a project file once merged); a binary or a file outside the worktree is copied into the project files.",
 			Schema: m.Obj(map[string]any{"kind": m.Str("file | pr | link | screenshot"), "name": m.Str("short name"), "url": m.Str("link or path")}, "name"),
 		},
 	}

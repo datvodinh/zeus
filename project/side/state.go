@@ -33,3 +33,23 @@ func (h projectsHost) WriteInstructions(ctx context.Context, project, text strin
 	}
 	return err
 }
+
+// stateFiles is the state writer as the project's files see it: where their text files are kept.
+type stateFiles struct{ st *state.Service }
+
+func (g stateFiles) Write(ctx context.Context, project, p string, body []byte, message string) error {
+	return g.st.Write(ctx, project, p, body, message)
+}
+
+func (g stateFiles) Delete(ctx context.Context, project, p, message string) error {
+	return g.st.Delete(ctx, project, p, message)
+}
+
+func (g stateFiles) Read(ctx context.Context, project, p string) ([]byte, bool, error) {
+	return g.st.Read(ctx, project, p)
+}
+
+func (g stateFiles) Files(ctx context.Context, project, prefix string) (map[string]string, map[string]bool, error) {
+	l, err := g.st.List(ctx, project, prefix)
+	return l.Files, l.Waiting, err
+}

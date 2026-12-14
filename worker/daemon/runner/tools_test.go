@@ -3,6 +3,8 @@ package runner
 import (
 	"context"
 	"encoding/json"
+	"os/exec"
+	"path/filepath"
 	"strings"
 	"testing"
 
@@ -365,5 +367,40 @@ func TestPullRequestArgsFillTheBranchAndRepositoryFromTheWorkFolder(t *testing.T
 	got = args(`{"title":"x"}`)
 	if _, has := got["repo"]; has || got["head"] != "" {
 		t.Errorf("outside a repository the args = %v", got)
+	}
+}
+
+func TestAPullRequestWithASecretIsNotOpened(t *testing.T) {
+	t.Parallel()
+	origin := gitRepo(t)
+	clone := filepath.Join(t.TempDir(), "clone")
+	if out, err := exec.Command("git", "clone", "-q", origin, clone).CombinedOutput(); err != nil {
+		t.Fatalf("clone: %v %s", err, out)
+	}
+	git(t, clone, "checkout", "-q", "-b", "thread/th_1")
+	r := newRun(&Runner{runs: map[string]*run{}}, assigned("r1", "codex"))
+	r.cwd = clone
+	args := json.RawMessage(`{"title":"Survey","base":"main"}`)
+	commit := func(name, body string) {
+		write(t, filepath.Join(clone, name), body)
+		git(t, clone, "add", ".")
+		git(t, clone, "-c", "user.name=t", "-c", "user.email=t@example.com", "commit", "-q", "-m", name)
+	}
+	commit(".zeus/files/notes/survey.md", "# Survey\nThe key lives in the connection \"aws-prod\".\n")
+	if why := r.branchSecret(args); why != "" {
+		t.Fatalf("a redacted document was refused: %s", why)
+	}
+	commit(".zeus/files/notes/keys.md", "aws key AKIAIOSFODNN7EXAMPLE\n")
+	if why := r.branchSecret(args); !strings.Contains(why, ".zeus/files/notes/keys.md") {
+		t.Fatalf("branchSecret = %q, want it to name the file with the secret", why)
+	}
+}
+
+func TestTheBriefPutsDocumentsInTheRepository(t *testing.T) {
+	t.Parallel()
+	for _, want := range []string{".zeus/files/", "open_pull_request", "Redact secrets", "5 MB"} {
+		if !strings.Contains(workerBrief, want) {
+			t.Errorf("the brief does not say %q", want)
+		}
 	}
 }

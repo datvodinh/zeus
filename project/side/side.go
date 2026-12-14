@@ -161,11 +161,14 @@ type Side struct {
 	blobs   *blob.Store
 	// elsewhere is nil where no other place holds records.
 	elsewhere Elsewhere
-	// lastMemoryTick throttles the memory pass, lastFilesUpkeep the hourly files pass, lastCompact the event
+	// lastMemoryTick throttles the memory pass, lastFilesUpkeep the hourly files pass, lastFilesSync the read-back
+	// of .zeus/files/, lastCompact the event
 	// compaction, lastOutbox the outbox's (Tick's goroutine only).
-	lastMemoryTick, lastFilesUpkeep, lastCompact, lastOutbox time.Time
+	lastMemoryTick, lastFilesUpkeep, lastFilesSync, lastCompact, lastOutbox time.Time
 	// retention is cfg's Retention, which Follow changes.
 	retention atomic.Int64
+	// filesEvery is how often files read .zeus/files/ back: cfg's PullPoll, which Follow changes, at most 2 minutes.
+	filesEvery atomic.Int64
 }
 
 // New builds the project side.
@@ -176,7 +179,7 @@ func New(cfg Config, d Deps) *Side {
 	s.State = state.New(q, d.Logger, stateHost{s})
 	s.Schedules = schedules.New(schedules.Config{Jitter: cfg.ScheduleJitter, RetryBackoff: cfg.ScheduleRetryBackoff, Late: d.ScheduleLate}, pool, q, d.Log, scheduleHost{s}, s.State, d.Logger)
 	s.Memory = memory.New(q, d.Log, memoryHost{s}, s.State, d.Logger)
-	s.Files = files.New(q, d.Blobs, filesHost{s})
+	s.Files = files.New(q, d.Blobs, filesHost{s}, stateFiles{s.State})
 	s.Desktops = desktops.New(desktops.Config{HandBack: cfg.HandBack},
 		q, d.StepUp, online, desktopsHost{s})
 	s.Inbox = inbox.New(inbox.Config{ApprovalTTL: cfg.ApprovalTTL, QuestionWait: cfg.QuestionWait}, pool, q, d.Logger, inboxHost{s})
@@ -214,6 +217,9 @@ func (s *Side) Follow(c Config) {
 	}
 	s.Forge.SetPace(c.PullPoll, c.PullIdle)
 	s.State.SetRetry(c.PullPoll)
+	if c.PullPoll > 0 {
+		s.filesEvery.Store(int64(c.PullPoll))
+	}
 }
 
 // Start requeues what a stop interrupted and runs the coordinator's loop and the pull requests' until ctx ends.

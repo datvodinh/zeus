@@ -60,3 +60,8 @@ INSERT INTO file_uploads (id, project_id, path) VALUES ($1, $2, $3);
 
 -- name: GetUpload :one
 SELECT * FROM file_uploads WHERE id = $1;
+
+-- name: MoveFileBytes :exec
+-- Where a file's bytes are kept changes (the bucket to git), not the file: same version, same content.
+UPDATE project_files SET blob = sqlc.arg(to_blob)
+WHERE project_id = sqlc.arg(project_id) AND path = sqlc.arg(path) AND blob = sqlc.arg(blob);

@@ -3,7 +3,9 @@
 > Status, 2026-12-14: Paused by the owner on 2026-12-06, after phase 4, to think the architecture through again.
 > Built: phases 1 to 4 (one repository a project, the integration branch, the state writer, memory as files), and 8.2
 > and 8.3 by connectors P4. Phase 5 is half done on `main` (`cc4122ac`: schedule files written and read back; the
-> policy file not started); phases 6, 7, 9 and the rest of 8 are not started. Every question (D1 to D17) is answered;
+> policy file not started). Phase 6 is started on 2026-12-15, by the owner's word that text belongs in git: the
+> project's text files are kept in `.zeus/files/` and read back, the rest stay sealed blobs; the S3 folder, reference
+> files and the end of the synced folder are not started. Phases 7, 9 and the rest of 8 are not started. Every question (D1 to D17) is answered;
 > the spec, the plan and the prototype are approved.
 > Scope: `proto/`, the broker, the daemon, every app; contract sections 1, 3, 13, 20 and 21; migrations in the
 > records database, and a one-way move of secret values into OpenBao.

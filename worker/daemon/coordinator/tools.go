@@ -145,7 +145,7 @@ func Tools() []m.Tool {
 		},
 		{Name: "files_read", Description: "Read a text file from the project's files (up to 100 KB).", Schema: m.Obj(map[string]any{"path": m.Str("e.g. notes/plan.md")}, "path")},
 		{
-			Name: "files_write", Description: "Write a short note (up to 4 KB) into the project's files; every thread sees it from its next turn. Documents are thread work. Never secrets.",
+			Name: "files_write", Description: "Write a short note (up to 4 KB) into the project's files; a project with a repository commits it to .zeus/files/ on the integration branch, and every thread sees it from its next turn. Documents are thread work. Never secrets.",
 			Schema: m.Obj(map[string]any{"path": m.Str("e.g. notes/plan.md"), "text": m.Str("the whole file"), "if_version": m.Num("version you read; a newer one keeps both")}, "path", "text"),
 		},
 		{Name: "files_delete", Description: "Move a file to .trash/ in the project's files.", Schema: m.Obj(map[string]any{"path": m.Str("the file")}, "path")},

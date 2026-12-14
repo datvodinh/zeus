@@ -320,3 +320,24 @@ func TestCarryClaudeSessionCopiesASessionToWhereThisRunLooks(t *testing.T) {
 		t.Fatalf("%d sessions where one was carried", len(ents))
 	}
 }
+
+func TestAReportedDocumentInTheWorktreeStaysInItsPullRequest(t *testing.T) {
+	t.Parallel()
+	r := reporter(t)
+	write(t, filepath.Join(r.cwd, ".git"), "gitdir: elsewhere")
+	write(t, filepath.Join(r.cwd, ".zeus", "files", "notes", "survey.md"), "# Survey\n")
+	if got := reported(t, r, map[string]any{"kind": "file", "url": ".zeus/files/notes/survey.md"}); got != "project:notes/survey.md" {
+		t.Fatalf("a document under .zeus/files/ was reported as %q", got)
+	}
+	write(t, filepath.Join(r.cwd, "docs", "design.md"), "# Design\n")
+	if got := reported(t, r, map[string]any{"kind": "file", "url": "docs/design.md"}); got != "docs/design.md" {
+		t.Fatalf("a document beside the code was reported as %q", got)
+	}
+	if _, err := os.Stat(filepath.Join(r.files.dir, "outputs")); err == nil {
+		t.Fatal("a document in the worktree was copied into the project files")
+	}
+	write(t, filepath.Join(r.cwd, "build", "chart.png"), "\x89PNG\x00")
+	if got := reported(t, r, map[string]any{"kind": "file", "url": "build/chart.png"}); got != "project:outputs/chart.png" {
+		t.Fatalf("a binary in the worktree was reported as %q", got)
+	}
+}

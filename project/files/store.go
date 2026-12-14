@@ -1,6 +1,7 @@
 package files
 
 import (
+	"bytes"
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
@@ -14,7 +15,6 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	"example.com/app/project/blob"
 	"example.com/app/shared/common/ids"
 	"example.com/app/shared/common/wire"
 	"example.com/app/shared/db/gen/store"
@@ -109,7 +109,9 @@ func (s *Service) generatedFiles(ctx context.Context, project string, _ *store.T
 	}
 	var sb strings.Builder
 	sb.WriteString("# Project files\n\nOne folder for the whole project: every thread gets this copy, synced when a turn starts and ends. " +
-		"Search it with rg or grep. Put what other threads should find in a topic folder and say what it is here by reporting it.\n\n" +
+		"Search it with rg or grep. Text files are kept in the project's repository under .zeus/files/, so write a document in your " +
+		"worktree there and open a pull request; this folder's own bytes are for binaries, files of 5 MB or more, and text " +
+		"holding a secret you could not redact.\n\n" +
 		"- `memory/` project memory, read-only (change it with memory_propose)\n" +
 		"- `uploads/` files the person sent\n- `outputs/` files threads reported\n- `.trash/` deleted files, kept a while\n\n## Files\n\n")
 	dirs := map[string]int{}
@@ -182,7 +184,12 @@ func (s *Service) readFile(ctx context.Context, project string, t *store.Thread,
 	if err != nil {
 		return wire.Errf("not_found", "no such file")
 	}
-	return s.blobs.Get(project, f.Blob, w)
+	b, err := s.bytesOf(ctx, f)
+	if err != nil {
+		return err
+	}
+	_, err = w.Write(b)
+	return err
 }
 
 // putFile stores a new version of p. base is the version the writer saw (0: it did not have the file; -1: no
@@ -198,17 +205,31 @@ func (s *Service) putFile(ctx context.Context, project, p string, base int32, bo
 	if used, err := s.q.ProjectFilesSize(ctx, project); err == nil && used >= projectFileMax {
 		return store.ProjectFile{}, false, wire.Errf("too_big", "the project's files are over %s", sizeWord(projectFileMax))
 	}
-	id := ids.New("pf")
-	h := sha256.New()
-	n, err := s.blobs.Put(project, id, io.TeeReader(body, h), fileMax)
-	if errors.Is(err, blob.ErrTooBig) {
-		return store.ProjectFile{}, false, wire.Errf("too_big", "a file is at most %s", sizeWord(fileMax))
-	}
+	raw, err := io.ReadAll(io.LimitReader(body, fileMax+1))
 	if err != nil {
 		return store.ProjectFile{}, false, err
 	}
-	sum := hex.EncodeToString(h.Sum(nil))
-	drop := func() { _ = s.blobs.Delete(id) }
+	if len(raw) > fileMax {
+		return store.ProjectFile{}, false, wire.Errf("too_big", "a file is at most %s", sizeWord(fileMax))
+	}
+	toGit := ForGit(raw) && s.hasRepository(ctx, project)
+	id := gitID(raw)
+	if !toGit {
+		id = ids.New("pf")
+		if _, err := s.blobs.Put(project, id, bytes.NewReader(raw), fileMax); err != nil {
+			return store.ProjectFile{}, false, err
+		}
+	}
+	sum, n := shaHex(raw), int64(len(raw))
+	drop := func() { s.dropBytes(id) }
+	// commit puts the bytes in git once the row says they are there.
+	commit := func(f store.ProjectFile, verb string) {
+		if toGit {
+			if err := s.git.Write(ctx, project, GitFolder+f.Path, raw, verb+" "+f.Path); err != nil {
+				s.host.Audit(ctx, actor, "file.git_failed", map[string]any{"path": f.Path, "error": err.Error()})
+			}
+		}
+	}
 	cur, err := s.q.GetFile(ctx, store.GetFileParams{ProjectID: project, Path: p})
 	switch {
 	case err == nil && cur.Sha256 == sum:
@@ -217,11 +238,19 @@ func (s *Service) putFile(ctx context.Context, project, p string, base int32, bo
 	case err == nil && (base < 0 || base == cur.Version):
 		f, err := s.q.UpdateFile(ctx, store.UpdateFileParams{ProjectID: project, Path: p, Version: cur.Version, Blob: id, Sha256: sum, Size: n, Actor: actor, ThreadID: thread})
 		if err == nil {
-			// The version it replaces stays (FileVersions), until upkeep drops it.
-			_ = s.q.KeepFileVersion(ctx, store.KeepFileVersionParams{
-				ProjectID: project, Path: p, Version: cur.Version, Blob: cur.Blob, Sha256: cur.Sha256,
-				Size: cur.Size, Actor: cur.Actor, ThreadID: cur.ThreadID, UpdatedAt: cur.UpdatedAt,
-			})
+			commit(f, "Update")
+			if inGit(cur.Blob) {
+				// Git keeps the version it replaces; a file that left git for the bucket leaves the branch too.
+				if !toGit {
+					_ = s.git.Delete(ctx, project, GitFolder+p, "Move "+p+" to the bucket")
+				}
+			} else {
+				// The version it replaces stays (FileVersions), until upkeep drops it.
+				_ = s.q.KeepFileVersion(ctx, store.KeepFileVersionParams{
+					ProjectID: project, Path: p, Version: cur.Version, Blob: cur.Blob, Sha256: cur.Sha256,
+					Size: cur.Size, Actor: cur.Actor, ThreadID: cur.ThreadID, UpdatedAt: cur.UpdatedAt,
+				})
+			}
 			s.fileChanged(ctx, f, "updated", "")
 			return f, false, nil
 		}
@@ -233,6 +262,7 @@ func (s *Service) putFile(ctx context.Context, project, p string, base int32, bo
 	case errors.Is(err, pgx.ErrNoRows):
 		f, err := s.q.InsertFile(ctx, store.InsertFileParams{ProjectID: project, Path: p, Blob: id, Sha256: sum, Size: n, Actor: actor, ThreadID: thread})
 		if err == nil {
+			commit(f, "Add")
 			s.fileChanged(ctx, f, "created", "")
 			return f, false, nil
 		}
@@ -256,6 +286,7 @@ func (s *Service) putFile(ctx context.Context, project, p string, base int32, bo
 		if err == nil {
 			_ = s.q.SetConflictOf(ctx, store.SetConflictOfParams{ProjectID: project, Path: alt, ConflictOf: p})
 			f.ConflictOf = p
+			commit(f, "Add")
 			s.fileChanged(ctx, f, "created", "")
 			return f, true, nil
 		}
@@ -284,6 +315,22 @@ func (s *Service) trashFile(ctx context.Context, project, p string, base int32) 
 		s.dropFile(ctx, cur)
 		return nil
 	}
+	if inGit(cur.Blob) {
+		// Recently Deleted is the bucket's: the bytes go there for its 30 days, and the file leaves the branch.
+		b, err := s.bytesOf(ctx, cur)
+		if err != nil {
+			return err
+		}
+		id := ids.New("pf")
+		if _, err := s.blobs.Put(project, id, bytes.NewReader(b), fileMax); err != nil {
+			return err
+		}
+		if err := s.q.MoveFileBytes(ctx, store.MoveFileBytesParams{ProjectID: project, Path: p, Blob: cur.Blob, ToBlob: id}); err != nil {
+			s.dropBytes(id)
+			return err
+		}
+		_ = s.git.Delete(ctx, project, GitFolder+p, "Delete "+p)
+	}
 	to := trashDir + p
 	if old, err := s.q.GetFile(ctx, store.GetFileParams{ProjectID: project, Path: to}); err == nil {
 		s.dropFile(ctx, old)
@@ -301,10 +348,10 @@ func (s *Service) trashFile(ctx context.Context, project, p string, base int32) 
 func (s *Service) dropFile(ctx context.Context, f store.ProjectFile) {
 	if vs, err := s.q.FileVersionsOf(ctx, store.FileVersionsOfParams{ProjectID: f.ProjectID, Path: f.Path}); err == nil {
 		for _, v := range vs {
-			_ = s.blobs.Delete(v.Blob)
+			s.dropBytes(v.Blob)
 			_ = s.q.DropFileVersion(ctx, store.DropFileVersionParams{ProjectID: f.ProjectID, Path: f.Path, Version: v.Version})
 		}
 	}
 	_ = s.q.DeleteFileRow(ctx, store.DeleteFileRowParams{ProjectID: f.ProjectID, Path: f.Path})
-	_ = s.blobs.Delete(f.Blob)
+	s.dropBytes(f.Blob)
 }

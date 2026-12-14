@@ -16,6 +16,8 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	projfiles "example.com/app/project/files"
 )
 
 // The project folder: every run gets its own copy of the project's files at <work>/projects/<project>/<thread>/,
@@ -303,8 +305,9 @@ func insideDir(dir, p string) bool {
 	return err == nil && rel != ".." && !strings.HasPrefix(rel, ".."+string(filepath.Separator))
 }
 
-// reportArgs: a file a thread reports goes into the project's files (outputs/ unless it is already there), so you
-// and other threads can open it; its url becomes project:<path>. It reaches the broker with the turn's other changes.
+// reportArgs: a text file in the thread's git worktree is in its pull request, so it stays there, and one under
+// .zeus/files/ becomes project:<path>, which opens once the pull request is merged. Any other file goes into the
+// project's files (outputs/ unless it is already there) with the turn's other changes, and becomes project:<path>.
 func (r *run) reportArgs(raw json.RawMessage) json.RawMessage {
 	var a map[string]any
 	if r.files == nil || json.Unmarshal(raw, &a) != nil || a["kind"] != "file" {
@@ -322,6 +325,14 @@ func (r *run) reportArgs(raw json.RawMessage) json.RawMessage {
 	if err != nil || !info.Mode().IsRegular() || info.Size() > filesMax {
 		return raw
 	}
+	if rel, ok := r.inWorktree(src); ok {
+		if p, under := strings.CutPrefix(rel, projfiles.GitFolder); under {
+			a["url"] = "project:" + p
+			b, _ := json.Marshal(a)
+			return b
+		}
+		return raw
+	}
 	rel, err := filepath.Rel(r.files.dir, src)
 	if err != nil || strings.HasPrefix(rel, "..") {
 		if r.scanner().File(src, filepath.Base(src)) {
@@ -335,6 +346,19 @@ func (r *run) reportArgs(raw json.RawMessage) json.RawMessage {
 	a["url"] = "project:" + filepath.ToSlash(rel)
 	b, _ := json.Marshal(a)
 	return b
+}
+
+// inWorktree is src's path in the thread's git worktree when it is a text file that belongs in git.
+func (r *run) inWorktree(src string) (string, bool) {
+	if _, err := os.Stat(filepath.Join(r.cwd, ".git")); err != nil || !insideDir(r.cwd, src) {
+		return "", false
+	}
+	b, err := os.ReadFile(src)
+	if err != nil || !projfiles.ForGit(b) {
+		return "", false
+	}
+	rel, err := filepath.Rel(r.cwd, src)
+	return filepath.ToSlash(rel), err == nil
 }
 
 func copyFile(src, dst string) error {

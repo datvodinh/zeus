@@ -154,15 +154,21 @@ messages, not files ([The relay](broker.md#the-relay)). So agents share files th
 own:
 
 - **Git for text.** Code, documents and every other text file travel as branches and pull requests, and git's own
-  tools (merge, conflict resolution, review) are how agents work on the same files.
+  tools (merge, conflict resolution, review) are how agents work on the same files. A Markdown report, a plan or a
+  note is a file in the repository like code, so it has history and review.
 - **S3 for every binary.** Images, video and any other binary go to the project's folder in an S3 bucket, and git
   keeps a small reference file in their place that names the object and pins its hash.
+- **Two exceptions send text to the bucket.** A text file of 5 MB or more goes to the bucket, since git carries every
+  version of it forever. A secret is never committed: an agent redacts it (it names the connection that holds the
+  value instead), and only text holding a secret it cannot redact goes to the bucket, as the last resort.
 
 Why: passing files through the broker would turn a control plane into a data plane, and every big file would cross
 it twice. Git already gives agents a shared history and conflict resolution with tools they know, but it handles
-binaries badly, so they go to a store built for them while their references stay reviewable in git. The S3 half is
-designed, not built: today the bucket is the broker's own store for sealed blobs and workers never use it
-([Storage](storage.md#storage), [the design](../../projects/git-source-of-truth/design.md#5-binaries-go-to-s3)).
+binaries badly, so they go to a store built for them while their references stay reviewable in git. A document left
+in a bucket has neither history nor review, which is why text leaves git only when it is too big or cannot be made
+safe. The text half is built for the project's files (`.zeus/files/`, [Storage](storage.md#storage)); the S3 half is
+designed, not built: today the bucket is the store for sealed blobs, and workers reach it only through the broker's
+sync ([the design](../../projects/git-source-of-truth/design.md#5-binaries-go-to-s3)).
 
 ### Agents connect to outside systems themselves
 

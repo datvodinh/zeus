@@ -40,13 +40,22 @@ func (s *Side) workspaceTZ(ctx context.Context) *time.Location {
 	return loc
 }
 
-// memoryTick runs from housekeeping every second; memory does its work every 15 seconds and files once an hour.
+// memoryTick runs from housekeeping every second; memory does its work every 15 seconds, files read .zeus/files/
+// back every 2 minutes and drop old versions once an hour.
 func (s *Side) memoryTick(ctx context.Context) {
 	if time.Since(s.lastMemoryTick) < 15*time.Second {
 		return
 	}
 	s.lastMemoryTick = time.Now()
 	s.Memory.Tick(ctx)
+	every := time.Duration(s.filesEvery.Load())
+	if every <= 0 {
+		every = s.cfg.PullPoll
+	}
+	if time.Since(s.lastFilesSync) > min(2*time.Minute, every) {
+		s.lastFilesSync = time.Now()
+		s.Files.Sync(ctx)
+	}
 	if time.Since(s.lastFilesUpkeep) > time.Hour {
 		s.lastFilesUpkeep = time.Now()
 		s.Files.Upkeep(ctx)

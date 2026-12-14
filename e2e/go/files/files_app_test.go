@@ -140,11 +140,13 @@ func TestFilesInTheApp(t *testing.T) {
 	if st, _, body := get("/v1/files/"+pr.Id+"/raw?path=notes/plan.md", "Range", "bytes=0-3"); st != 206 || string(body) != "Ship" {
 		t.Fatalf("range %d %q", st, body)
 	}
-	if st, _, body := get("/v1/files/" + pr.Id + "/raw?path=notes/plan.md&v=1"); st != 200 || string(body) != "Ship on Monday" {
-		t.Fatalf("version 1 %d %q", st, body)
-	}
+	// A note is text, so it is kept in git, which holds its history; the bucket keeps no earlier version of it.
+	stack.Eventually(t, 15*time.Second, "the note on the integration branch", func() bool {
+		got, ok := b.GitHub.File(pr.Repository, "zeus/integration", ".zeus/files/notes/plan.md")
+		return ok && got == "Ship on Friday\nfriday is final"
+	})
 	vs := app.Do(&pb.Request_FileVersions{FileVersions: &pb.FileVersions{Project: pr.Id, Path: "notes/plan.md"}}).GetFileVersions().GetVersions()
-	if len(vs) != 2 || vs[0].Version != 2 || vs[1].Version != 1 {
+	if len(vs) != 1 || vs[0].Version != 2 {
 		t.Fatalf("versions %v", vs)
 	}
 	st, ct, body := get("/v1/files/" + pr.Id + "/thumb?path=" + url.QueryEscape(up["path"].(string)) + "&v=1")
@@ -173,7 +175,7 @@ func TestFilesInTheApp(t *testing.T) {
 		t.Fatalf("search names %v", all.Names)
 	}
 
-	// Move, delete to Recently Deleted, restore; versions travel with the file.
+	// Move, delete to Recently Deleted, restore; a note in git moves on the branch.
 	app.Do(&pb.Request_FileMove{FileMove: &pb.FileMove{Project: pr.Id, From: "notes/plan.md", To: "notes/roadmap.md"}})
 	if _, err := app.Try(&pb.Request_FileMove{FileMove: &pb.FileMove{Project: pr.Id, From: "notes/roadmap.md", To: "memory/x.md"}}); err == nil {
 		t.Fatal("moved into memory/")
@@ -189,9 +191,10 @@ func TestFilesInTheApp(t *testing.T) {
 	if back.Path != "notes/roadmap.md" {
 		t.Fatalf("restored %v", back)
 	}
-	if vs := app.Do(&pb.Request_FileVersions{FileVersions: &pb.FileVersions{Project: pr.Id, Path: "notes/roadmap.md"}}).GetFileVersions().GetVersions(); len(vs) < 2 {
-		t.Fatalf("versions after the move %v", vs)
-	}
+	stack.Eventually(t, 15*time.Second, "the restored note back on the integration branch", func() bool {
+		_, ok := b.GitHub.File(pr.Repository, "zeus/integration", ".zeus/files/notes/roadmap.md")
+		return ok
+	})
 
 	// The conflict copy becomes the file.
 	kept := app.Do(&pb.Request_ConflictResolve{ConflictResolve: &pb.ConflictResolve{Project: pr.Id, CopyPath: cp.Path, Keep: "copy"}}).GetFile()

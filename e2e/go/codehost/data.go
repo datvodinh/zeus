@@ -98,7 +98,8 @@ func addData(g *Host, mux *http.ServeMux) {
 					fail(w, http.StatusUnprocessableEntity, "bad tree entry "+path)
 					return
 				}
-			} else if _, err := g.gitIn(repo, "", env, "update-index", "--force-remove", path); err != nil {
+			} else if _, err := g.gitIn(repo, "0 "+strings.Repeat("0", 40)+"\t"+path+"\n", env, "update-index", "--index-info"); err != nil {
+				// A bare repository has no work tree, so --force-remove refuses; mode 0 removes the entry.
 				fail(w, http.StatusUnprocessableEntity, "bad tree entry "+path)
 				return
 			}

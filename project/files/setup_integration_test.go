@@ -16,7 +16,8 @@ import (
 	"example.com/app/shared/db/gen/store"
 )
 
-// world is the files service on a real database and a blob store on disk, with project p1 in it.
+// world is the files service on a real database, a blob store on disk and a fake integration branch, with project
+// p1 (no repository) and pg (one) in it.
 type world struct {
 	t     *testing.T
 	s     *Service
@@ -24,6 +25,7 @@ type world struct {
 	pool  *pgxpool.Pool
 	q     *store.Queries
 	blobs *blob.Store
+	git   *fakeGit
 }
 
 func newWorld(t *testing.T) *world {
@@ -35,8 +37,10 @@ func newWorld(t *testing.T) *world {
 	}
 	h := &fakeHost{}
 	w := &world{t: t, h: h, pool: pool, q: store.New(pool), blobs: blobs}
-	w.s = New(w.q, blobs, h)
+	w.git = newFakeGit()
+	w.s = New(w.q, blobs, h, w.git)
 	w.exec(`INSERT INTO projects (id, name) VALUES ('p1', 'One')`)
+	w.exec(`INSERT INTO projects (id, name, repository) VALUES ('pg', 'Git', 'acme/git')`)
 	return w
 }
 

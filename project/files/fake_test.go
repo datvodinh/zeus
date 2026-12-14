@@ -70,3 +70,56 @@ func wantCode(t *testing.T, err error, code string) {
 		t.Fatalf("error code = %s (%s), want %s", we.Code, we.Message, code)
 	}
 }
+
+// fakeGit stands in for the state writer and the integration branch: head is what the branch has, waiting what the
+// writer still holds.
+type fakeGit struct {
+	mu      sync.Mutex
+	head    map[string][]byte
+	waiting map[string]bool
+	reads   int
+}
+
+func newFakeGit() *fakeGit { return &fakeGit{head: map[string][]byte{}, waiting: map[string]bool{}} }
+
+func (g *fakeGit) Write(_ context.Context, _, p string, body []byte, _ string) error {
+	g.mu.Lock()
+	defer g.mu.Unlock()
+	g.head[p] = append([]byte(nil), body...)
+	return nil
+}
+
+func (g *fakeGit) Delete(_ context.Context, _, p, _ string) error {
+	g.mu.Lock()
+	defer g.mu.Unlock()
+	delete(g.head, p)
+	return nil
+}
+
+func (g *fakeGit) Read(_ context.Context, _, p string) ([]byte, bool, error) {
+	g.mu.Lock()
+	defer g.mu.Unlock()
+	g.reads++
+	b, ok := g.head[p]
+	return b, ok, nil
+}
+
+func (g *fakeGit) Files(_ context.Context, _, prefix string) (map[string]string, map[string]bool, error) {
+	g.mu.Lock()
+	defer g.mu.Unlock()
+	out := map[string]string{}
+	for p, b := range g.head {
+		if len(p) >= len(prefix) && p[:len(prefix)] == prefix {
+			out[p] = gitID(b)[len(gitBlob):]
+		}
+	}
+	return out, g.waiting, nil
+}
+
+// file is what the branch has at a project file's path, and whether it has it.
+func (g *fakeGit) file(p string) (string, bool) {
+	g.mu.Lock()
+	defer g.mu.Unlock()
+	b, ok := g.head[GitFolder+p]
+	return string(b), ok
+}

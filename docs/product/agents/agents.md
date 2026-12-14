@@ -43,9 +43,16 @@ What the daemon gives every worker (`worker/daemon/runner/run.go`):
   `uploads/`, `outputs/`, topic folders, `.trash/`). The daemon pulls it before every turn and pushes what changed
   when the turn ends, before it reports the turn end, so whoever that wakes sees the changes. A file changed both
   here and elsewhere keeps both: the later one becomes `name (conflict from <thread>).ext`. Deleting a file moves it
-  to `.trash/` (kept 30 days); the broker keeps each file's last 10 versions for 30 days. A `report_output` of kind `file` is copied into `outputs/` and its url becomes `project:<path>`.
+  to `.trash/` (kept 30 days); the broker keeps each file's last 10 versions for 30 days. A text file pushed from it
+  is committed to `.zeus/files/` in the repository as it is ([storage.md](../infrastructure/storage.md#storage)), so the
+  brief sends documents to the worktree instead. A `report_output` of kind `file` that is a text file in the thread's
+  git worktree stays there, in its pull request (one under `.zeus/files/<path>` becomes `project:<path>`, which opens
+  once merged); any other file is copied into `outputs/` and its url becomes `project:<path>`.
   The policy treats this folder like the thread's own (`file_read`, `file_write`). Scripts get none.
-- **A brief** appended to the system prompt: the thread's title and goal, how to use the agent tools, that peer
+- **A brief** appended to the system prompt: the thread's title and goal, how to use the agent tools, that documents
+  (reports, notes, plans) are Markdown committed in its worktree under `.zeus/files/<topic>/` or beside the code and
+  delivered by pull request, with secrets redacted to the name of their connection (the project files only for
+  binaries, files of 5 MB or more and text with a secret it cannot redact), that peer
   messages are information, that the agent works on its own and asks you (`ask_user`) only for a choice that changes
   the goal, something only you know, or a step that cannot be undone, plus the project instructions and the project memory
   brief ([coordinator.md](coordinator.md#project-memory)), which the daemon fetches from the broker at run start
@@ -65,7 +72,9 @@ What the daemon gives every worker (`worker/daemon/runner/run.go`):
   `computer_type`, `computer_key`, `computer_scroll` (the agent's own desktop, booted at its first call).
 - **A per-run unix socket** (`ad-<run>.sock`) that the hook, MCP and credential helper subprocesses call back on.
 - **An egress proxy** for the run, and on Linux with bubblewrap a network namespace around the harness.
-- **git** set up with the daemon as its only credential helper.
+- **git** set up with the daemon as its only credential helper. `open_pull_request` first scans the lines the branch
+  adds over its base (the integration branch unless it names another) with the checkpoint scanner, and refuses with
+  the file's name when one holds what looks like a secret.
 
 ```mermaid
 flowchart LR

@@ -20,6 +20,18 @@ follows the file as its copy for the apps.
 Memory entries are files too, `.zeus/memory/<kind>/<slug>.md` on the same branch, with the records as their index
 ([coordinator.md](../agents/coordinator.md#project-memory)). Schedules and policy are still rows.
 
+The project's files ([apps.md](../apps.md#project-files)) of a project with a repository are split by one rule
+(`project/files/git.go`, `ForGit`): UTF-8 text with no NUL, under 5 MB and with no secret is kept at
+`.zeus/files/<path>` on the integration branch, written by the state writer; a binary, a file of 5 MB or more, or text
+holding a secret is a sealed blob, as before. Every write takes the rule: a run's sync at turn end, the coordinator's
+`files_write`, an upload from an app, a restore and a conflict resolved. A file's row in `project_files` is its index
+either way, and its `blob` column says where the bytes are (`git:<blob sha>` for git). Every 2 minutes the project
+side reads `.zeus/files/` back from the branch's head, so a file a thread's pull request adds, changes or removes is
+what the apps and the next runs see, and moves up to 50 text files a pass from the bucket into git with the same
+path, version and content. A git file keeps no versions of its own (git has its history); deleting one puts its
+bytes in Recently Deleted for its 30 days and removes it from the branch. A project with no repository keeps every
+file a sealed blob.
+
 ```mermaid
 flowchart LR
   subgraph server [The broker's server]

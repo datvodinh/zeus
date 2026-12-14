@@ -31,7 +31,7 @@ memory is a project's.
 | Store | Holds | Never holds |
 | --- | --- | --- |
 | Git | The source of truth for a project: its work, its files and its durable agentic state | Large or binary data, secrets |
-| S3 | Assets: images, video, every other binary | State, text |
+| S3 | Assets: images, video, every other binary; text of 5 MB or more, or holding a secret no one could redact | State, any other text |
 | Postgres | System state: worker (machine and run) state, sign-in and permissions, plain CRUD; the live streams | Durable agentic state |
 | The vault (OpenBao) | Secrets | Anything else |
 
@@ -46,6 +46,10 @@ memory is a project's.
   them in a pull request; an agent needs no special tool.
 - **Git holds text only.** Every binary, whatever its size, goes to the project's S3 folder, and git keeps a small
   reference file in its place ([5. Binaries go to S3](#5-binaries-go-to-s3)).
+- **Every other text file is in git** (decided 2026-12-15): a Markdown report, plan or note is committed like code.
+  Two exceptions go to the bucket: a text file of 5 MB or more, and text holding a secret. An agent redacts a secret
+  first (it names the connection that holds the value); only text it cannot redact goes to the bucket, as the last
+  resort.
 - **The project's files are the repository.** The synced project folder (uploads, outputs, topic folders) becomes
   files under `.zeus/` and S3 objects. Git history replaces its kept versions, `.trash/` and conflict copies.
 - **The repository is pushed to your git host**, `.zeus/` included. So durable agentic state leaves your machines

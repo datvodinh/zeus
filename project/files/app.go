@@ -309,9 +309,19 @@ func (s *Service) entryAt(ctx context.Context, project, p string) *pb.FileEntry 
 }
 
 func (s *Service) renameFile(ctx context.Context, project, from, to, change string) error {
+	var moved []byte
+	if cur, err := s.q.GetFile(ctx, store.GetFileParams{ProjectID: project, Path: from}); err == nil && inGit(cur.Blob) {
+		if moved, err = s.bytesOf(ctx, cur); err != nil {
+			return err
+		}
+	}
 	f, err := s.q.RenameFile(ctx, store.RenameFileParams{ProjectID: project, Path: from, ToPath: to})
 	if err != nil {
 		return err
+	}
+	if moved != nil {
+		_ = s.git.Write(ctx, project, GitFolder+to, moved, "Move "+from+" to "+to)
+		_ = s.git.Delete(ctx, project, GitFolder+from, "Move "+from+" to "+to)
 	}
 	_ = s.q.MoveFileVersions(ctx, store.MoveFileVersionsParams{ProjectID: project, Path: from, ToPath: to})
 	s.fileChanged(ctx, f, change, from)
@@ -391,8 +401,12 @@ func (s *Service) Restore(ctx context.Context, req *pb.FileRestore) (*pb.FileEnt
 	}
 	orig := s.freeName(ctx, req.Project, strings.TrimPrefix(p, trashDir))
 	for _, f := range files {
-		if err := s.renameFile(ctx, req.Project, f.Path, orig+strings.TrimPrefix(f.Path, p), "restored"); err != nil {
+		to := orig + strings.TrimPrefix(f.Path, p)
+		if err := s.renameFile(ctx, req.Project, f.Path, to, "restored"); err != nil {
 			return nil, err
+		}
+		if back, err := s.q.GetFile(ctx, store.GetFileParams{ProjectID: req.Project, Path: to}); err == nil {
+			s.toGit(ctx, back)
 		}
 	}
 	return s.entryAt(ctx, req.Project, orig), nil
@@ -406,11 +420,11 @@ func (s *Service) ConflictResolve(ctx context.Context, req *pb.ConflictResolve) 
 	switch req.Keep {
 	case "original":
 	case "copy":
-		var buf bytes.Buffer
-		if err := s.blobs.Get(req.Project, cp.Blob, &buf); err != nil {
+		b, err := s.bytesOf(ctx, cp)
+		if err != nil {
 			return nil, err
 		}
-		if _, _, err := s.putFile(ctx, req.Project, cp.ConflictOf, -1, &buf, "human", "", "you"); err != nil {
+		if _, _, err := s.putFile(ctx, req.Project, cp.ConflictOf, -1, bytes.NewReader(b), "human", "", "you"); err != nil {
 			return nil, err
 		}
 	default:
@@ -470,7 +484,7 @@ func RefPaths(refs []*pb.FileRef) string {
 func (s *Service) Upkeep(ctx context.Context) {
 	if vs, err := s.q.OldFileVersions(ctx); err == nil {
 		for _, v := range vs {
-			_ = s.blobs.Delete(v.Blob)
+			s.dropBytes(v.Blob)
 			_ = s.q.DropFileVersion(ctx, store.DropFileVersionParams{ProjectID: v.ProjectID, Path: v.Path, Version: v.Version})
 		}
 	}

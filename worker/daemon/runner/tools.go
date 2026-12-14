@@ -11,6 +11,7 @@ import (
 	"strings"
 	"time"
 
+	"example.com/app/shared/common/stategit"
 	"example.com/app/shared/common/toolsock"
 	pb "example.com/app/shared/gen/protocolv1"
 	"example.com/app/worker/daemon/harness"
@@ -55,6 +56,9 @@ func (r *run) handleSock(ctx context.Context, req toolsock.Request) toolsock.Res
 		}
 		if req.Tool == "open_pull_request" {
 			req.Args = r.pullRequestArgs(req.Args)
+			if why := r.branchSecret(req.Args); why != "" {
+				return toolsock.Response{Error: why}
+			}
 		}
 		if req.Tool == "report_output" {
 			req.Args = r.reportArgs(req.Args)
@@ -310,6 +314,43 @@ func (r *run) pullRequestArgs(raw json.RawMessage) json.RawMessage {
 	}
 	b, _ := json.Marshal(args)
 	return b
+}
+
+// branchSecret names the first file whose lines the branch adds over its base hold what looks like a secret, as the
+// reason the pull request is not opened; empty when there is none, or the diff cannot be read.
+func (r *run) branchSecret(raw json.RawMessage) string {
+	args := map[string]any{}
+	_ = json.Unmarshal(raw, &args)
+	base, _ := args["base"].(string)
+	if base == "" {
+		base = stategit.IntegrationBranch
+	}
+	git := func(a ...string) (string, error) {
+		out, err := exec.Command("git", append([]string{"-C", r.cwd}, a...)...).Output()
+		return string(out), err
+	}
+	from, err := git("merge-base", "HEAD", "origin/"+base)
+	if err != nil {
+		if from, err = git("merge-base", "HEAD", "origin/HEAD"); err != nil {
+			return ""
+		}
+	}
+	diff, err := git("diff", "--unified=0", "--no-color", "--no-ext-diff", strings.TrimSpace(from), "HEAD")
+	if err != nil {
+		return ""
+	}
+	sc, file := r.scanner(), ""
+	for line := range strings.SplitSeq(diff, "\n") {
+		if f, ok := strings.CutPrefix(line, "+++ b/"); ok {
+			file = f
+			continue
+		}
+		if strings.HasPrefix(line, "+") && !strings.HasPrefix(line, "+++") && sc.Text([]byte(line)) {
+			return file + " holds what looks like a secret, and a pull request puts it in the repository's history: " +
+				"replace the value with the name of the connection that holds it, amend or rewrite the commit, push again, then open the pull request"
+		}
+	}
+	return ""
 }
 
 // repoOfRemote turns https://host/owner/name.git or git@host:owner/name.git into owner/name.

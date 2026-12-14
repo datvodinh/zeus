@@ -130,8 +130,9 @@ func (r *run) start(ctx context.Context) error {
 	}
 	if r.files != nil {
 		sys += "\n\nProject files: " + r.files.dir + " (also $PROJECT_FILES). One folder the whole project shares: README.md maps it, " +
-			"memory/ is project memory (read-only), uploads/ holds what the person sent. Search it with rg or grep. What you change there " +
-			"reaches every thread when your turn ends; never put secrets in it."
+			"memory/ is project memory (read-only), uploads/ holds what the person sent. Search it with rg or grep for what others wrote. " +
+			"What you change there reaches every thread when your turn ends, and a text file there is committed to the repository's " +
+			".zeus/files/ as it is, with no review: write documents in your worktree instead. Binaries and files of 5 MB or more belong here."
 	}
 	if r.host {
 		sys += "\n\nYou drive this computer's real screen, the person's own desktop, through the computer_* tools. Take a screenshot first, then act. " +

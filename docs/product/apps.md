@@ -814,9 +814,11 @@ repository secrets). A build for one Mac from a checkout is `apps/apple/mac-inst
 
 ## Project files
 
-Designed, not built ([the git-as-source-of-truth design](../projects/git-source-of-truth/design.md)): the project's files become files under `.zeus/` in its repository, text in git
-and every binary in the project's S3 folder, with git history in place of the kept versions, `.trash/`
-and conflict copies. What follows is what is built.
+Built in part ([the git-as-source-of-truth design](../projects/git-source-of-truth/design.md)): in a project with a
+repository, every text file under 5 MB with no secret is kept in git at `.zeus/files/<path>`, and what threads merge
+there shows here within 2 minutes ([storage.md](infrastructure/storage.md#storage)). Binaries, big files and text
+with a secret are still sealed blobs, not the S3 folder, and the synced folder, its versions (for files in the
+bucket), `.trash/` and conflict copies are still there. What follows is what is built.
 
 Each project's files (the folder every run gets, [agents/agents.md](agents/agents.md#worker-sessions)) are open to the apps too.
 Code: `project/files` (`app.go`, `http.go`).

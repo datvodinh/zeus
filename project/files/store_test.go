@@ -129,7 +129,7 @@ func TestSizeWordPicksTheUnit(t *testing.T) {
 // A Service without a store: every refusal below is decided before the first query.
 func bare() (*Service, *fakeHost) {
 	h := &fakeHost{}
-	return New(nil, nil, h), h
+	return New(nil, nil, h, nil), h
 }
 
 func TestPutFileRefusesBadAndRenderedPathsBeforeStoring(t *testing.T) {
