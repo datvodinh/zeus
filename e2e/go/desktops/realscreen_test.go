@@ -81,7 +81,7 @@ func TestRealScreen(t *testing.T) {
 	pr := kit.NewProject(t, app, "Desk")
 	b.StartCoordinator(kit.CoordStart)
 	m := b.Pair(app, stack.MachineOpts{
-		Name: "desk", Role: "computer", Scenario: workerHost,
+		Name: "desk", Role: "computer", Scenario: workerHost, Idle: 2 * time.Second,
 		HostScreen: "uv run --quiet --project " + filepath.Join(stack.Root, "worker", "sandbox") + " python -m sandbox host --display " + display,
 	})
 
@@ -153,6 +153,7 @@ func TestRealScreen(t *testing.T) {
 		}
 	}
 	app.Do(&pb.Request_ScreenControl{ScreenControl: &pb.ScreenControl{Run: run.Id, TakeOver: false}})
+	seen := len(app.Events("fleet"))
 	kit.WaitFinished(t, app, th.Id, 1)
 	var typed bool
 	for _, c := range kit.Calls(m.Calls(), "mcp") {
@@ -161,8 +162,13 @@ func TestRealScreen(t *testing.T) {
 	if !typed {
 		t.Fatal("the agent never typed on the real screen")
 	}
-	desktopEvent(app, "given back when the run ends", func(c *pb.DesktopChanged) bool {
-		return c.Desktop.Id == host && c.Desktop.Thread == "" && c.Desktop.State == "ready"
+	stack.Eventually(t, 30*time.Second, "given back when the run ends", func() bool {
+		for _, ev := range app.Events("fleet")[seen:] {
+			if c := ev.GetDesktopChanged(); c != nil && c.Desktop.Id == host && c.Desktop.Thread == "" && c.Desktop.State == "ready" {
+				return true
+			}
+		}
+		return false
 	})
 	for _, ev := range app.Events("fleet") {
 		if c := ev.GetDesktopChanged(); c != nil && c.Desktop.Id == "run:"+run.Id {

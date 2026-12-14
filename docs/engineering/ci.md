@@ -82,11 +82,10 @@ kept in the Actions cache.
 
 ## Self-hosted runners and forks
 
-No workflow targets a self-hosted runner. Four are still registered to the repository: `zeus-server` and
-`zeus-server-2` on the build server (labels `self-hosted, Linux, X64, zeus`) and `Dats-Macbook` and `Dats-Macbook-2`
-on the owner's Mac (`self-hosted, macOS, ARM64`). A pull request runs the workflow files of its own head, so while
-they are registered a fork's pull request could rewrite a workflow to run on them. Each has a pre-job hook that GitHub
-runs before any step of every job:
+No workflow targets a self-hosted runner, and none is registered: the build server's and the owner's Mac's runners
+were removed on 2026-12-14. A pull request runs the workflow files of its own head, so on a public repository a
+fork's pull request could rewrite a workflow to run on any self-hosted runner that is registered. Register one again
+only with its fork guard, a pre-job hook GitHub runs before any step of every job:
 
 - `tools/runner/job-guard.sh` lets a job through on `push`, `workflow_dispatch`, `schedule`, `merge_group` and
   `release`, and on a pull request event only when the pull request's head is a branch of this repository. A fork's
@@ -95,10 +94,8 @@ runs before any step of every job:
 - `mise run runner:guard <runner folder>...` (`tools/runner/install-guard.sh`) copies the guard to
   `~/.local/share/actions-runner-guard/` (GitHub wants it outside the runner's folder), sets
   `ACTIONS_RUNNER_HOOK_JOB_STARTED` in each folder's `.env`, and checks that the copy refuses a fork's pull request.
-  Restart the runner afterwards: it reads `.env` only when it starts. A job's "Set up runner" log says "A job started
-  hook has been configured" when the guard is on.
-- A runner registered again later gets the guard before it takes a job. Removing a runner (Settings, Actions,
-  Runners, then `./config.sh remove` in its folder) needs no guard.
+  Install it before the runner's first job, then restart the runner: it reads `.env` only when it starts. A job's
+  "Set up runner" log says "A job started hook has been configured" when the guard is on.
 
 ## Before you push
 

@@ -44,8 +44,3 @@ secrets (`APPLE_DIST_P12_*`, `APPLE_PROFILE_*`, `APPLE_DEVELOPER_ID_P12_*`, `APP
 them to its own temporary folder, imports the certificate into a keychain it makes for the run and deletes both at
 the end. GitHub gives no secret to a workflow started by a fork's pull request, and both workflows start only from a
 dispatch or a push to `main`.
-
-## The owner's Mac
-
-The Mac's two self-hosted runners (`Dats-Macbook`, `Dats-Macbook-2`) are no longer used by any workflow. While they are
-registered they keep the fork guard ([ci.md](ci.md#self-hosted-runners-and-forks)).
