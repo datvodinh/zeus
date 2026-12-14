@@ -36,8 +36,13 @@ test("add a connection, a run leases it, the detail shows the lease, Revoke All 
   for (const gone of ["Lease length", "Ask each time"]) await expect(d).not.toContainText(gone);
   await expect(app.getByTestId("leases")).toContainText("Not in use");
 
-  // A thread that needs the key gets it in its environment on the machine.
+  // A thread that needs the key asks once, in the thread and the Inbox; allowed, its run's file has it.
   await startThread(app, broker, p, "start: deploy");
+  const ask = app.getByTestId("pane").getByTestId("question");
+  await expect(ask).toContainText("stripe/deploy-key");
+  await expect(app.getByTestId("inbox-badge")).toHaveText("1");
+  await ask.getByTestId("question-option").first().click();
+  await expect(ask).toHaveAttribute("data-state", "answered", { timeout: 15_000 });
   await app.getByTestId("tool").first().click();
   await expect(app.getByTestId("thread-feed")).toContainText("has-key");
 
@@ -78,6 +83,9 @@ test("scope: a key limited to one computer places the thread there", async ({ ap
   await expect(app.getByTestId("scope-machines")).toContainText("linux-03");
 
   await startThread(app, broker, p, "start: deploy");
+  const ask = app.getByTestId("pane").getByTestId("question");
+  await ask.getByTestId("question-option").first().click();
+  await expect(ask).toHaveAttribute("data-state", "answered", { timeout: 15_000 });
   await openDetails(app);
   await expect(app.getByTestId("details")).toContainText("linux-03");
   await app.getByTestId("thread-more").click();

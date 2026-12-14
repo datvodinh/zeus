@@ -61,6 +61,7 @@ func TestTheControlSideHoldsNoModelCredential(t *testing.T) {
 		Scenario: `{"rules":[{"match":["start: deploy"],"steps":[{"text":"Deploying."},{"sleep_ms":60000},{"text":"never"}]}]}`,
 	})
 	th := kit.StartThread(t, app, pr.Id, "start: deploy")
+	kit.AllowConnection(t, app, th.Id, "deploy/token")
 	app.Wait("thread:"+th.Id, 30*time.Second, "the agent's words", func(ev *pb.StreamEvent) bool { return ev.GetAgentMessage() != nil })
 
 	// The agent started on what its computer has, which here is nothing: no key and no token came from the lease.

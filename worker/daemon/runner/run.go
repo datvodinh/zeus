@@ -38,6 +38,7 @@ type run struct {
 	envFile   string
 	redact    *runenv.Redactor
 	fileTimer *time.Timer
+	fileMu    sync.Mutex // one write of the file at a time
 	session   string
 	accepted  bool
 	login     string
@@ -164,10 +165,16 @@ func (r *run) finish(ctx context.Context, state, msg string) {
 	if r.fileTimer != nil {
 		r.fileTimer.Stop()
 	}
+	// A connection allowed while the run ends writes nothing after this (relet checks ended under fileMu).
+	r.fileMu.Lock()
 	r.dropFile()
-	if r.agent != nil {
-		r.agent.Close()
+	r.mu.Lock()
+	a := r.agent
+	r.mu.Unlock()
+	if a != nil {
+		a.Close()
 	}
+	r.fileMu.Unlock()
 	r.mu.Lock()
 	sess := r.session
 	r.mu.Unlock()

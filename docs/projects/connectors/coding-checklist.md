@@ -77,11 +77,20 @@ with its date and a note on what was done, or why its shape changed.
 
 ## P6: approval once per thread
 
-- [ ] P6.1 Wire and broker: a thread's first need of a connector is an Inbox question; the answer is kept for the
-      thread; denied or expired, nothing is leased.
-- [ ] P6.2 Schedules name their connectors; a scheduled run is refused any other at once.
-- [ ] P6.3 Apps: the question in the Inbox and the chat; a schedule's connectors on its sheet; contract sections 1
-      and 16.
+- [x] P6.1 2026-12-14 Wire and broker: a thread's first need of a connector is an Inbox question; the answer is kept for the
+      thread; denied or expired, nothing is leased. The existing `secret` approval action, detail the name, pattern
+      `secret|<name>` (policy: allowed after the first approval in the thread, asked otherwise, in every mode);
+      `RunLease` leases only what `inbox.ConnectorApproved` allows. The daemon asks in the background at the run's
+      start and, allowed, leases again into the file (`askConnectors`, `relet`); a lease taken again extends the
+      run's lease (`RenewLease`). No new wire field.
+- [x] P6.2 2026-12-14 Schedules name their connectors; a scheduled run is refused any other at once. A schedule's
+      connections count once a person saved it naming them (`ApprovedBy` is that person); one the coordinator or a
+      file named or added waits until you save it (D21).
+- [x] P6.3 2026-12-14 Apps: the question in the Inbox and the chat; a schedule's connectors on its sheet; contract sections 1
+      and 16. The Inbox and thread already show a `secret` approval; its words are "Use a connection" (push) and
+      "Hands a connection to this thread until it resolves". The schedule's sheet lists Connections (web; Apple,
+      checked with `swift format lint` and `swiftc -parse`, the build waiting for an `apple.yml` dispatch).
+      Contract v1.78, sections 1, 11 and 16.
 
 ## P7: stand-ins removed
 

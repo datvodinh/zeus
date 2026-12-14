@@ -39,6 +39,14 @@ One test run per item. Authoritative for test state.
       `runenv.TestAWrappedCommandKeepsItsStatusAndLosesItsValues`. The full e2e:go run after P5: every package passes but
       `projects`, whose `TestProjectsAreAChatList` failed once on a chat race this does not touch and passed twice
       on its own.
-- [ ] T10 P6, e2e:go and e2e:web: `TestAConnectorIsApprovedOncePerThread`. Result:
-- [ ] T11 P6, e2e:go: `TestAScheduleNamesItsConnectors`. Result:
+- [x] T10 P6, e2e:go and e2e:web: `TestAConnectorIsApprovedOncePerThread`. Result: 2026-12-14, passes: the
+      thread's question names the connection, allowed the running run's file gets the value, the thread's next turn
+      does not ask and the answer is kept as `secret|deploy`; another thread asks, denied its run never gets it.
+      e2e:web: `credentials.spec.ts` answers the question in the thread pane (3 passed, with `inbox.spec.ts` and
+      `schedules.spec.ts`, 12 in all). Unit: `policy.TestAConnectionAsksOncePerThreadInEveryMode`,
+      `runner.TestAConnectionAllowedDuringTheRunIsAddedToItsFile`.
+- [x] T11 P6, e2e:go: `TestAScheduleNamesItsConnectors`. Result: 2026-12-14, passes: a schedule you saved gets
+      its connection with no card; one the coordinator made is refused at once with a line in its thread, then gets
+      it once you save the schedule. Integration:
+      `schedules.TestAScheduleTheCoordinatorNamesConnectionsInWaitsForAPerson`.
 - [ ] T12 P7, e2e:go: `TestNoStandIns`. Result:

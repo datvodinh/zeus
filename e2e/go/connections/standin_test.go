@@ -98,6 +98,7 @@ func localhostServer(t *testing.T, h http.Handler) (port int, caFile string) {
 // the run's egress proxy puts the value in only on the way to that host, in a header, Basic authorization, the query
 // and the body. What the host echoes back reaches the agent as the stand-in; one sent elsewhere is worth nothing.
 func TestTheAgentSeesAStandIn(t *testing.T) {
+	t.Skip("a run gets stand-ins only for connections allowed before it starts, and a thread's first run has none; P7 removes stand-ins")
 	bound := &heard{}
 	port, caFile := localhostServer(t, echo(bound))
 	other := &heard{}

@@ -84,6 +84,16 @@ func (s *Service) Ask(ctx context.Context, d *computers.Machine, ask *pb.Approva
 	}
 	_, serr := s.q.ScheduleRunByThread(ctx, pgval.PText(t.ID))
 	unattended := serr == nil
+	if ap.Action == "secret" && unattended {
+		// A scheduled run has the connections its schedule names, and is refused any other at once (D17).
+		if s.ConnectorApproved(ctx, t.ID, ap.Detail) {
+			return &pb.ApprovalDecision{Decision: "allow"}, nil
+		}
+		reason := "the connection " + ap.Detail + " is not one this schedule names as you saved it: open the schedule and save it to allow its connections"
+		s.host.Emit(ctx, eventlog.ThreadStream(t.ID), &pb.StreamEvent{Body: &pb.StreamEvent_QuietLine{QuietLine: &pb.QuietLine{Text: "Refused: " + reason}}})
+		s.host.Audit(ctx, "policy", "approval.unattended", map[string]string{"thread": t.ID, "detail": "secret " + ap.Detail})
+		return &pb.ApprovalDecision{Decision: "deny", Reason: reason}, nil
+	}
 	pattern := policy.Pattern(req)
 	req.ApprovedInThread = s.ApprovedInThread(ctx, t.ID, pattern)
 	res := policy.Decide(s.Rules(ctx), req)
@@ -189,6 +199,23 @@ func (s *Service) ApprovedInThread(ctx context.Context, thread, pattern string) 
 	var n int
 	_ = s.pool.QueryRow(ctx, `SELECT count(*) FROM approvals WHERE thread_id = $1 AND pattern = $2 AND status = 'allowed'`, thread, pattern).Scan(&n)
 	return n > 0
+}
+
+// ConnectorApproved says a thread may have a connection's values: you allowed it in the thread, or the thread is a
+// scheduled run whose schedule you saved naming it.
+func (s *Service) ConnectorApproved(ctx context.Context, thread, name string) bool {
+	if sr, err := s.q.ScheduleRunByThread(ctx, pgval.PText(thread)); err == nil {
+		row, err := s.q.GetSchedule(ctx, sr.ScheduleID)
+		if err != nil {
+			return false
+		}
+		var sc pb.Schedule
+		if jsonIn.Unmarshal(row.Body, &sc) != nil {
+			return false
+		}
+		return policy.SavedByPerson(sc.ApprovedBy) && slices.Contains(sc.Secrets, name)
+	}
+	return s.ApprovedInThread(ctx, thread, "secret|"+name)
 }
 
 func (s *Service) Wait(ctx context.Context, runID string, t store.Thread, ap *pb.Approval, pattern string) (*pb.ApprovalDecision, error) {

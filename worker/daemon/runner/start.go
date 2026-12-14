@@ -41,9 +41,10 @@ func (r *run) start(ctx context.Context) error {
 	}
 	keys := takeKeys(env, res.GetLease())
 	fileBrief := ""
+	named := r.a.Thread.GetNeeds().GetSecrets()
 	// A script is the command itself, so it keeps its values in its environment.
-	if r.a.Run.Harness != "script" && len(env) > 0 {
-		if fileBrief, err = r.putFile(env, res.GetLease().GetExpiresMs()); err != nil {
+	if r.a.Run.Harness != "script" && (len(env) > 0 || len(named) > 0) {
+		if fileBrief, err = r.putFile(env, res.GetLease().GetExpiresMs(), named); err != nil {
 			return err
 		}
 	}
@@ -195,6 +196,9 @@ func (r *run) start(ctx context.Context) error {
 	r.mu.Unlock()
 	for _, text := range early {
 		_ = p.Send(context.Background(), text)
+	}
+	if r.envFile != "" {
+		r.askConnectors(context.WithoutCancel(ctx), named)
 	}
 	go r.pump(context.WithoutCancel(ctx))
 	go r.send(context.WithoutCancel(ctx))

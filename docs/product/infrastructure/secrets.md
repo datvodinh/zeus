@@ -77,7 +77,16 @@ Code: `broker/pkg/vault`, `broker/pkg/lease`, `broker/pkg/credentials`
 - **Task secrets.** A thread's `needs.secrets` names connections (the coordinator's `start_thread`;
   its `connections` tool lists them without values). The broker leases each one whose computers allow this run: a
   plain connection as every one of its values, each under its own variable, and a connection with hosts as `Lease.connectors` (its name, hosts and values), which the
-  daemon gives the run as stand-ins; each is recorded as one lease. No card: a thread may lease any secret by name. For a project held on its computer a connection's values go through the
+  daemon gives the run as stand-ins; each is recorded as one lease, extended when the run leases again.
+- **Approval once per thread** (contract v1.78). The broker leases only the connections a person allowed the
+  thread, or that the thread's schedule names as a person saved it (`inbox.ConnectorApproved`). At its start the
+  daemon asks for each connection the thread names (an approval, `action` `secret`, `detail` its name): one
+  allowed before in the thread, or named by the schedule, is allowed at once; another is a question in the Inbox
+  and the thread, and the run goes on meanwhile. Allowed, the daemon leases again and writes the run's file whole,
+  an SSH key going to the run's agent and `SSH_AUTH_SOCK` into the file. Denied or expired, nothing is leased. A
+  scheduled run is refused at once any connection its schedule does not name, with a line in its thread and no
+  card; a schedule the coordinator or a file named connections in waits until you save it in the app
+  (`schedules.ConnectorsApproved`). For a project held on its computer a connection's values go through the
   broker's stand-ins like any other secret (below).
 - **A project on its computer: grants.** The computer that holds a project decides which run gets which secret, and
   never has a value (`broker/pkg/grants`, `shared/seam/remote/grant.go`). When its project

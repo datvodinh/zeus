@@ -48,12 +48,13 @@ func TestSSHKeyThroughAnAgent(t *testing.T) {
 		return fmt.Sprintf(`{"tool":"Bash","input":{"command":%q,"description":"look"}}`, c)
 	}
 	scenario := `{"rules":[{"match":["start: deploy"],"steps":[` + strings.Join([]string{
-		cmd(`set -a; . "$CONNECTORS_FILE"; set +a; printenv DEPLOY_KEY || echo "no DEPLOY_KEY"; [ "$DEPLOY_HOST" = shop.example ] && echo host-matches`),
-		cmd(`ssh-add -L`),
+		cmd(kit.SourceWhenAllowed("DEPLOY_HOST") + `printenv DEPLOY_KEY || echo "no DEPLOY_KEY"; [ "$DEPLOY_HOST" = shop.example ] && echo host-matches`),
+		cmd(`set -a; . "$CONNECTORS_FILE"; set +a; ssh-add -L`),
 		cmd(`env | grep -c "PRIVATE KEY" || true`),
 	}, ",") + `,{"text":"Looked."}]}]}`
 	b.Pair(app, stack.MachineOpts{Name: "worker", Role: "code", Scenario: scenario})
 	th := kit.StartThread(t, app, pr.Id, "start: deploy")
+	kit.AllowConnection(t, app, th.Id, "deploy")
 	kit.WaitIdle(t, app, pr.Id, th.Id)
 
 	var shown strings.Builder

@@ -28,6 +28,7 @@ type Agent struct {
 	ln   net.Listener
 	path string
 	wg   sync.WaitGroup
+	ring agent.Agent
 }
 
 // StartAgent serves keys, each named by the variable it came under, at path.
@@ -47,7 +48,7 @@ func StartAgent(path string, keys map[string]any) (*Agent, error) {
 		_ = ln.Close()
 		return nil, err
 	}
-	a := &Agent{ln: ln, path: path}
+	a := &Agent{ln: ln, path: path, ring: ring}
 	a.wg.Go(func() {
 		for {
 			conn, err := ln.Accept()
@@ -61,6 +62,16 @@ func StartAgent(path string, keys map[string]any) (*Agent, error) {
 		}
 	})
 	return a, nil
+}
+
+// Put adds keys a run was allowed after its agent started: the daemon's to add, never a client's.
+func (a *Agent) Put(keys map[string]any) error {
+	for name, k := range keys {
+		if err := a.ring.Add(agent.AddedKey{PrivateKey: k, Comment: name}); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 // Close stops the agent and removes its socket; a connection still open ends with its next request.

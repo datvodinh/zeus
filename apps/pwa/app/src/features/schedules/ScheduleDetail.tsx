@@ -64,7 +64,7 @@ export function Detail({
           <MCell label="Runs on" value={s.machine || "Any machine"} />
         </Grp>
         <Grp head="Grant and policy">
-          <MCell label="Secrets" value={s.secrets.join(", ") || "None"} />
+          <MCell label="Connections" value={s.secrets.join(", ") || "None"} />
           <MCell label="Network" value={s.egress.join(", ") || "None"} />
           <MCell
             label="Commands"

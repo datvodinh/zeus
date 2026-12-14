@@ -177,6 +177,10 @@ func (s *Service) recordLease(ctx context.Context, kind, name string, r store.Ru
 	if name == "" {
 		return
 	}
+	// A run that leases again (a connection allowed during it) keeps one lease of each, its time extended.
+	if n, err := s.q.RenewLease(ctx, store.RenewLeaseParams{RunID: r.ID, Kind: kind, Name: name, ExpiresAt: pgval.Tsz(exp)}); err == nil && n > 0 {
+		return
+	}
 	_ = s.q.AddLease(ctx, store.AddLeaseParams{
 		ID: ids.New("ls"), Kind: kind, Name: name, RunID: r.ID, MachineID: r.MachineID, Harness: r.Harness, ExpiresAt: pgval.Tsz(exp),
 		ThreadTitle: title,

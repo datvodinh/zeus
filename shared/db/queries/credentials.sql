@@ -27,6 +27,9 @@ DELETE FROM credentials WHERE kind = $1 AND name = $2;
 -- name: AddLease :exec
 INSERT INTO leases (id, kind, name, run_id, machine_id, harness, expires_at, thread_title) VALUES ($1, $2, $3, $4, $5, $6, $7, $8);
 
+-- name: RenewLease :execrows
+UPDATE leases SET expires_at = $4 WHERE run_id = $1 AND kind = $2 AND name = $3 AND revoked_at IS NULL;
+
 -- name: ListLiveLeases :many
 SELECT l.id, l.kind, l.name, l.run_id, l.machine_id, l.harness, l.issued_at, l.expires_at, l.revoked_at,
   coalesce(m.name, '') AS machine_name, l.thread_title

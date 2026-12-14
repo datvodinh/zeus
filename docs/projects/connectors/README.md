@@ -3,7 +3,7 @@
 > Status, 2026-12-10: In execution, redesigned. P1 is built: a connection names its hosts or is plain, a run holds
 > stand-ins and its egress proxy swaps the values in for those hosts only. On 2026-12-10 the owner replaced stand-ins
 > with an env file the daemon writes for the run and a person's approval once per thread (D13 to D20); P1 is removed
-> when P5 ships. P2 to P5 are built (2026-12-14); P6 and P7 follow.
+> when P5 ships. P2 to P6 are built (2026-12-14); P7 follows.
 > Scope: `proto/`, the broker, the daemon, the web app, the Apple apps (show only); contract section 1; migrations in
 > the broker's Postgres, and a one-way move of secret values into OpenBao (P4).
 > Plan: [plan.md](plan.md). State: [coding](coding-checklist.md), [tests](test-checklist.md),
@@ -193,6 +193,7 @@ stand-ins left to place, swap or put back. The build follows the answer.
 | D18 | When does a value stop being available? | When the run ends; when the file is deleted | When the file is deleted | 80%: follows from D13, and makes lease expiry and revocation hold for every later command | When the file is deleted | Claude, following D13, 2026-12-10 |
 | D19 | Who may use a connector? | The workspace's pool; per project | Per project | 55%: a team's projects may not all need every key | The workspace's pool | The owner, 2026-12-10 |
 | D20 | Does a connector still name hosts? | No; yes, as information for the agent and the egress allowlist | Yes | With no swap, hosts guard nothing on their own; as the brief's information and the run's egress allowlist they still say where a value may go | Yes: the brief names each connector's hosts and the run's egress allowlist admits them | The owner, 2026-12-14 |
+| D21 | A schedule the coordinator makes names connections. Who approves them? | Its runs get them (made is approved); they wait until you save the schedule; an Inbox card when it names them | Wait until you save it, until there is a card | 70%: D17 says the approval is in the making, and the coordinator is not a person; a card is the better flow but there is none for schedules yet | Open | Claude, building P6, 2026-12-14 |
 
 ## Changed in the build
 
@@ -220,6 +221,15 @@ stand-ins left to place, swap or put back. The build follows the answer.
   with stderr merged; values under 4 characters are not redacted. Other harnesses get the transcript's redaction
   only. Revoking a connection already cancels the runs that leased it, which deletes their file; adding a connector
   approved during the run comes with P6.
+
+- P6 (2026-12-14): the question is the `secret` approval action the apps already drew, not a new one, so no wire
+  field changed (contract v1.78 is words). The daemon asks for every connection the thread names at each run's
+  start; one already allowed in the thread is allowed at once with no card. A connection allowed during the run is
+  leased again into the file, an SSH key into the run's agent with `SSH_AUTH_SOCK` in the file. A lease taken again
+  extends the run's one lease. A schedule's connections count only once a person saved it naming them: one the
+  coordinator named waits until you save it (D21, open), since schedules have no Inbox card yet. Until P7 a
+  connection with hosts allowed during a run does not reach it: stand-ins are made at the start only
+  (`TestTheAgentSeesAStandIn` is skipped until P7 removes it).
 
 ## Out of scope
 

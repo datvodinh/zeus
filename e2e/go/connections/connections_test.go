@@ -99,6 +99,7 @@ func TestAConnectionHoldsSeveralValuesWithADescription(t *testing.T) {
 		Scenario: `{"rules":[{"match":["start: charge"],"steps":[{"text":"Charging."},{"sleep_ms":60000},{"text":"never"}]}]}`,
 	})
 	th := kit.StartThread(t, app, pr.Id, "start: charge")
+	kit.AllowConnection(t, app, th.Id, "stripe")
 	app.Wait("thread:"+th.Id, 30*time.Second, "the agent's words", func(ev *pb.StreamEvent) bool { return ev.GetAgentMessage() != nil })
 	var seen string
 	for _, call := range kit.Calls(c.Calls(), "mcp") {

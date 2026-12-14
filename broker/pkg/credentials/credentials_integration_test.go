@@ -239,6 +239,11 @@ func TestLeaseSecretsHandsOutOnlyWhatIsInScopeAndRecordsEachLease(t *testing.T) 
 	if c := k.one(t, "connection", "other-machine"); len(c.Leases) != 0 {
 		t.Fatalf("a connection that was not handed out has leases: %v", c.Leases)
 	}
+	// The run leases again (a connection allowed during it): still one lease of each.
+	k.s.LeaseSecrets(t.Context(), d, run("r1", "m1", "codex"), "", []string{"stripe/api-key"}, &pb.Lease{})
+	if c := k.one(t, "connection", "stripe/api-key"); len(c.Leases) != 1 {
+		t.Fatalf("leasing again added a lease: %v", c.Leases)
+	}
 }
 
 // A project on its computer keeps its runs and threads there: the lease names the thread by the title it came with.

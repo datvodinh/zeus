@@ -34,7 +34,7 @@ export function consequence(a: ApprovalVm): string {
       capability: "Uses a capability",
       cu_action: "Acts on the screen",
       pair: "Joins your machines",
-      secret: "Hands a credential to the agent",
+      secret: "Hands a connection to this thread until it resolves",
     }[a.action] ?? ""
   );
 }

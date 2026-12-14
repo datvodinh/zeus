@@ -202,7 +202,7 @@ extension ApprovalVm {
         return [
             "push": "Publishes outside the machine", "file_write": "Writes a file", "file_read": "Reads outside the project",
             "network": "Reaches the network", "capability": "Uses a capability", "cu_action": "Acts on the screen",
-            "pair": "Joins your machines", "secret": "Hands a credential to the agent"
+            "pair": "Joins your machines", "secret": "Hands a connection to this thread until it resolves"
         ][action] ?? ""
     }
 

@@ -38,6 +38,7 @@ func fileRun(t *testing.T, commands ...string) (b *stack.Broker, app *stack.App,
 	scenario := `{"rules":[{"match":["start: "],"steps":[` + strings.Join(steps, ",") + `,{"text":"Done."}]}]}`
 	b.Pair(app, stack.MachineOpts{Name: "worker", Role: "code", Scenario: scenario})
 	th = kit.StartThread(t, app, pr.Id, "start: deploy")
+	kit.AllowConnection(t, app, th.Id, "deploy")
 	kit.WaitIdle(t, app, pr.Id, th.Id)
 	var sb strings.Builder
 	for _, ev := range app.Events("thread:" + th.Id) {
@@ -53,7 +54,7 @@ func TestTheRunSourcesItsFile(t *testing.T) {
 	_, app, th, shown := fileRun(t,
 		`printenv DEPLOY_TOKEN || echo not-in-env-$((1+1))`,
 		`stat -c %a "$CONNECTORS_FILE" 2>/dev/null || stat -f %Lp "$CONNECTORS_FILE"; echo "<<$CONNECTORS_FILE>>"`,
-		`set -a; . "$CONNECTORS_FILE"; set +a; [ "$DEPLOY_TOKEN" = "`+fileToken+`" ] && echo token-$((1+1))-matches`,
+		kit.SourceWhenAllowed("DEPLOY_TOKEN")+`[ "$DEPLOY_TOKEN" = "`+fileToken+`" ] && echo token-$((1+1))-matches`,
 	)
 	for _, want := range []string{"not-in-env-2", "400", "token-2-matches"} {
 		if !strings.Contains(shown, want) {
@@ -80,7 +81,7 @@ func TestTheRunSourcesItsFile(t *testing.T) {
 // and the transcript never see it.
 func TestAPrintedValueIsRedacted(t *testing.T) {
 	b, _, _, shown := fileRun(t,
-		`set -a; . "$CONNECTORS_FILE"; set +a; echo "the token is $DEPLOY_TOKEN"; echo "on stderr $DEPLOY_TOKEN" >&2`,
+		kit.SourceWhenAllowed("DEPLOY_TOKEN")+`echo "the token is $DEPLOY_TOKEN"; echo "on stderr $DEPLOY_TOKEN" >&2`,
 		`cat "$CONNECTORS_FILE"`,
 	)
 	if strings.Contains(shown, fileToken) {

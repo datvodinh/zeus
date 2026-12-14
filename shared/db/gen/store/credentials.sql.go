@@ -366,6 +366,30 @@ func (q *Queries) PutCredentialKey(ctx context.Context, arg PutCredentialKeyPara
 	return err
 }
 
+const renewLease = `-- name: RenewLease :execrows
+UPDATE leases SET expires_at = $4 WHERE run_id = $1 AND kind = $2 AND name = $3 AND revoked_at IS NULL
+`
+
+type RenewLeaseParams struct {
+	RunID     string
+	Kind      string
+	Name      string
+	ExpiresAt pgtype.Timestamptz
+}
+
+func (q *Queries) RenewLease(ctx context.Context, arg RenewLeaseParams) (int64, error) {
+	result, err := q.db.Exec(ctx, renewLease,
+		arg.RunID,
+		arg.Kind,
+		arg.Name,
+		arg.ExpiresAt,
+	)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const revokeLeases = `-- name: RevokeLeases :many
 UPDATE leases SET revoked_at = now() WHERE kind = $1 AND name = $2 AND revoked_at IS NULL RETURNING run_id
 `

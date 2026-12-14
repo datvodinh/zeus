@@ -9,6 +9,7 @@ import (
 	"context"
 	"fmt"
 	"log/slog"
+	"slices"
 	"strings"
 	"sync/atomic"
 	"time"
@@ -17,6 +18,7 @@ import (
 	"google.golang.org/protobuf/encoding/protojson"
 
 	"example.com/app/project/cronexpr"
+	"example.com/app/project/policy"
 	"example.com/app/project/state"
 	"example.com/app/shared/common/ids"
 	"example.com/app/shared/common/wire"
@@ -285,6 +287,12 @@ func (s *Service) set(ctx context.Context, by string, in *pb.Schedule, fromFile 
 			sc.ApprovedBy = by
 		}
 	}
+	switch {
+	case policy.SavedByPerson(by) && sc.State != "pending_approval":
+		sc.ApprovedBy = by
+	case !policy.SavedByPerson(by) && len(sc.Secrets) > 0 && (old == nil || !slices.Equal(old.Secrets, sc.Secrets)):
+		sc.ApprovedBy = by
+	}
 	if err := s.putSchedule(ctx, sc, trig, time.Now()); err != nil {
 		return nil, err
 	}
@@ -302,6 +310,10 @@ func (s *Service) set(ctx context.Context, by string, in *pb.Schedule, fromFile 
 	}
 	return sc, nil
 }
+
+// ConnectorsApproved says a schedule's connections reach its runs: a person saved it naming them (D17). One the
+// coordinator or a file named waits until you save the schedule in the app.
+func ConnectorsApproved(sc *pb.Schedule) bool { return policy.SavedByPerson(sc.ApprovedBy) }
 
 func proto2(in *pb.Schedule) *pb.Schedule {
 	b, _ := jsonOut.Marshal(in)

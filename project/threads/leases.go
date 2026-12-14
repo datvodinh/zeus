@@ -23,7 +23,14 @@ func (s *Hub) RunLease(ctx context.Context, d *computers.Machine, req *pb.LeaseG
 	}
 	l := &pb.Lease{Env: map[string]string{}}
 	if t, err := s.q.GetThread(ctx, r.ThreadID); err == nil {
-		s.Credentials.LeaseSecrets(ctx, d, r, t.Title, NeedsFromJSON(t.Needs).Secrets, l)
+		// Only the connections a person allowed this thread, or its schedule names (D16, D17).
+		var approved []string
+		for _, name := range NeedsFromJSON(t.Needs).Secrets {
+			if s.Inbox.ConnectorApproved(ctx, t.ID, name) {
+				approved = append(approved, name)
+			}
+		}
+		s.Credentials.LeaseSecrets(ctx, d, r, t.Title, approved, l)
 	}
 	s.host.Audit(ctx, d.ID, "lease.get", map[string]string{"run": r.ID})
 	l.ExpiresMs = time.Now().Add(time.Hour).UnixMilli()
