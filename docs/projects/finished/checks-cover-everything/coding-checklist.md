@@ -130,7 +130,7 @@ Pull request: not opened (committed on `main`, not pushed).
       index names apple-apps-finish in place of this project.
 - [x] F.2 What is left open is named (H5 stays with apple-apps-finish), and in `gaps.md` where it is a gap.
       2026-12-11. Left open:
-      - H5, the Apple unit test target: [apple-apps-finish](../apple-apps-finish/README.md) H8 and D3; gaps.md "Apple
+      - H5, the Apple unit test target: [apple-apps-finish](../../apple-apps-finish/README.md) H8 and D3; gaps.md "Apple
         unit tests". Its H11 also turns `//apps/apple:test` into `swift test`, replacing P6.1's task.
       - T.20, `tuist test App` run: the owner, on a Mac with Xcode and an iPhone simulator that is not the
         self-hosted runner; unblocked by installing Xcode here or using another Mac.
@@ -141,4 +141,4 @@ Pull request: not opened (committed on `main`, not pushed).
       - The public snapshot refuses at `main` on test fixtures (found in P6): unowned until a public release is
         planned; gaps.md "Public snapshot".
       - The `e2e-web` failures of CI runs 48516896202 and 48519943733: out of scope (README), not audited.
-- [ ] F.3 Moved to `finished/`, row added.
+- [x] F.3 Moved to `finished/`, row added. 2026-12-14.

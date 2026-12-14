@@ -1,8 +1,8 @@
 # Operations and release
 
-> Status, 2026-12-11: Built (not released). P1 to P8 built; the signed and published runs, the stack's move to
-> released images and its backup job on the server, and the Windows worker wait for the owner
-> ([Left open](#left-open)). See [Changed in the build](#changed-in-the-build).
+> Status, 2026-12-14: Finished. P1 to P8 built; the signed and published runs, the stack's move to released images
+> and its backup job on the server, and the Windows worker wait for the owner ([Left open](#left-open)). See
+> [Changed in the build](#changed-in-the-build).
 > Scope: install scripts (`broker/pkg/fleet`), `worker/daemon` (supervised self-update, Finish setup), the broker
 > (backups in the blob store, metrics), `proto/` (`Machine.setup`), the web and Apple apps (a computer's Finish setup
 > list), `deploy/`, `compose.yaml`, `release.yml`; contract change yes (`Machine.setup`); migration none.
@@ -20,10 +20,10 @@
 
 ## Why
 
-A worker is meant to be a place that stays on ([workers](../../product/infrastructure/workers.md)), and the broker
-runs on a server from one stack ([run a broker](../../product/infrastructure/run-a-broker.md)). Today a worker stops
+A worker is meant to be a place that stays on ([workers](../../../product/infrastructure/workers.md)), and the broker
+runs on a server from one stack ([run a broker](../../../product/infrastructure/run-a-broker.md)). Today a worker stops
 at its next reboot, nothing signed or notarized is released, and the stack has no metrics and no backup job. These
-are the [Machines and operations](../../engineering/gaps.md#machines-and-operations) gaps that are about running the
+are the [Machines and operations](../../../engineering/gaps.md#machines-and-operations) gaps that are about running the
 system, not about what it does.
 
 ## Findings
@@ -37,8 +37,8 @@ Evidence at `35f28ca9` unless a row says otherwise. H1 to H9 were first written 
 | H3 | The broker image and the Apple release are `echo TODO` steps; GoReleaser builds the daemon unsigned and not notarized | `.github/workflows/release.yml:44,101`, `worker/daemon/.goreleaser.yaml:3` | No release a person can install without building it |
 | H4 | Sealed project backups are written to `<data>/backups` with plain file calls, never through the blob store | `broker/internal/server/server.go:266`, `broker/internal/worker/backup/backup.go:241-274`, `restore.go:33,85` | A broker on S3 still needs its disk kept |
 | H5 | The stack's LiveKit is the `livekit` profile in dev mode on loopback; there is no metrics listener and no backup service; the broker and web images are built from the checkout | `deploy/compose/livekit.yaml:1-10`, `compose.yaml:18-23`, `deploy/compose/web.yaml:6-9` | A server broker cannot be watched or restored without work of its own |
-| H6 | No self-hosted Linux runner is registered and `RUNNER_STATUS_TOKEN` is not set; `ci.yml` falls back to hosted runners | `.github/workflows/ci.yml:79-90`, [ci.md](../../engineering/ci.md#where-a-job-runs) | Every Linux job uses hosted minutes |
-| H7 | `install.ps1` and the Windows download are tested; a real Windows worker is not | `e2e/go/fleet/windows_install_test.go:21-24`, [gaps.md](../../engineering/gaps.md#machines-and-operations) | Windows support is a claim |
+| H6 | No self-hosted Linux runner is registered and `RUNNER_STATUS_TOKEN` is not set; `ci.yml` falls back to hosted runners | `.github/workflows/ci.yml:79-90`, [ci.md](../../../engineering/ci.md#where-a-job-runs) | Every Linux job uses hosted minutes |
+| H7 | `install.ps1` and the Windows download are tested; a real Windows worker is not | `e2e/go/fleet/windows_install_test.go:21-24`, [gaps.md](../../../engineering/gaps.md#machines-and-operations) | Windows support is a claim |
 | H8 | Runs move only when a computer has been away for `-move-after`, is revoked, or loses a credential; never to a better one that frees up. (Corrected: the old evidence, `project/threads/moves.go:16-80`, is `Restart`, not the trigger) | `broker/internal/gateway/daemon.go:157-163` | Dropped from the design (D3) |
 | H9 | `INSTALL_DIR` is in no doc. `DAEMON_UPDATE_TRIAL` is in no doc but is not a setting: the updater sets it on the trial process and the trial reads it. (Corrected: `BROKER_APPLE_URL` and `BROKER_APNS_URL` are documented) | `broker/pkg/fleet/install.go:48`, `worker/daemon/update/update.go:275,315`, `docs/product/infrastructure/run-a-broker.md:93-94` | Operators cannot find `INSTALL_DIR`; someone may set the trial variable by hand |
 | H10 | Self-update starts the new binary as a child in its own process group and the old process exits once it is healthy | `worker/daemon/update/update.go:263-301`, `worker/daemon/harness/procgroup/procgroup_unix.go:11-13`, `worker/daemon/cmd/daemon/main.go:134` | Under a service manager the healthy child is either killed with the old one (systemd stops the whole cgroup) or lives beside a second copy the manager starts (launchd, a guess). A service needs its own update path |
@@ -192,7 +192,7 @@ the `metrics` profile adds one Prometheus on loopback that scrapes it.
 Changed in the build (2026-12-11):
 
 - The series are in `broker/internal/metrics` with names under `broker_` (listed in
-  [run-a-broker.md](../../product/infrastructure/run-a-broker.md#logs-health-and-metrics)). Labels are fixed sets:
+  [run-a-broker.md](../../../product/infrastructure/run-a-broker.md#logs-health-and-metrics)). Labels are fixed sets:
   the route group is the first segment under `/v1` from a list of the broker's own (`other` otherwise, `web` outside
   `/v1`), and the status is its class (`2xx`), so a made-up path never becomes a series.
 - OpenBao and bucket calls are counted by wrapping their HTTP transport: the Transit clients' and a new
@@ -226,9 +226,9 @@ daily at 03:00 server time and keeps the last 14 of each; the hour, the count an
 
 | # | Question | Options | Recommendation | Confidence and basis | Answer | Answered by, date |
 | --- | --- | --- | --- | --- | --- | --- |
-| D1 | Should the install set up the sidecar wherever Docker or Podman exists (H2) | Yes; ask in Finish setup | Decide with [agent-sandboxes](../agent-sandboxes/README.md) D4 | 60%: that project already designs desktops by default | Defer to agent-sandboxes; this project installs whatever it decides, nothing more now | The owner, 2026-12-10 |
-| D2 | LiveKit on a server (H5): in the stack or the operator's own | In the stack with TURN; the operator's own | Wait for [remote-desktop](../remote-desktop/README.md), which replaces LiveKit for screens | 70%: that project removes the need | Wait for remote-desktop; not built here | The owner, 2026-12-10 |
-| D3 | Moves to a better computer (H8) | Build; drop from the design | Drop until placement has pins ([persistent-agents](../persistent-agents/README.md)) | 55%: a move costs a checkpoint and a restart | Dropped; revisit with pins in persistent-agents. The design line and the gaps row go when this ships | The owner, 2026-12-10 |
+| D1 | Should the install set up the sidecar wherever Docker or Podman exists (H2) | Yes; ask in Finish setup | Decide with [agent-sandboxes](../../agent-sandboxes/README.md) D4 | 60%: that project already designs desktops by default | Defer to agent-sandboxes; this project installs whatever it decides, nothing more now | The owner, 2026-12-10 |
+| D2 | LiveKit on a server (H5): in the stack or the operator's own | In the stack with TURN; the operator's own | Wait for [remote-desktop](../../remote-desktop/README.md), which replaces LiveKit for screens | 70%: that project removes the need | Wait for remote-desktop; not built here | The owner, 2026-12-10 |
+| D3 | Moves to a better computer (H8) | Build; drop from the design | Drop until placement has pins ([persistent-agents](../../persistent-agents/README.md)) | 55%: a move costs a checkpoint and a restart | Dropped; revisit with pins in persistent-agents. The design line and the gaps row go when this ships | The owner, 2026-12-10 |
 | D4 | How does the daemon survive reboots (H1) | User services; system services with admin; leave it | User services written by the install scripts: LaunchAgent, `systemd --user` with linger, a logon scheduled task; no root or admin; a Finish setup list of what is missing | 80%: the contract's install without admin (`interaction-contract.md:152`) | User services as recommended, plus Finish setup | The owner, 2026-12-10 |
 | D5 | What the stack's backup job keeps, where, and for how long (design 8) | Postgres and OpenBao, encrypted with age, to the bucket; the same on disk in `volumes/backups` only; no job, a documented command | To the bucket, encrypted with age, daily at 03:00 server time, the last 14 kept, all three settable in `.env` | 65%: the bucket is what survives losing the server; 14 days is a common default, not measured | As recommended: to the bucket, encrypted with age, daily at 03:00 server time, the last 14 kept, all three settable in `.env` | The owner, 2026-12-10 |
 
@@ -263,7 +263,7 @@ daily at 03:00 server time and keeps the last 14 of each; the hour, the count an
 ## Left open
 
 What the build could not finish here, 2026-12-11. Each waits for the owner; the gaps are in
-[gaps.md](../../engineering/gaps.md#machines-and-operations).
+[gaps.md](../../../engineering/gaps.md#machines-and-operations).
 
 | What | Why it is open | The owner's step |
 | --- | --- | --- |
@@ -276,7 +276,7 @@ What the build could not finish here, 2026-12-11. Each waits for the owner; the 
 ## Out of scope
 
 - The CI checks themselves ([checks-cover-everything](../checks-cover-everything/README.md)); a project's records and
-  standby ([project-host-resilience](../project-host-resilience/README.md)).
+  standby ([project-host-resilience](../../project-host-resilience/README.md)).
 - The sidecar at install (D1, agent-sandboxes); live screens on a server (D2, remote-desktop); moves to a better
   computer (D3).
 - Authenticode for Windows unless S4 shows it is needed; signed Linux packages.

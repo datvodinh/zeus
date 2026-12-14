@@ -124,4 +124,4 @@ Pull request: none; committed on `main` (the owner's rule), waits for the push a
       `gaps.md`, The desktop's broker), the CI runs of P1 to P5 (they wait for the push), the desktop release (the
       deployment checklist), the tile outside the tab (`gaps.md`, Picture in picture) and a message hit that opens its
       chat not scrolled to it (`gaps.md`, Search). Settings' General, Usage and Advanced stay with the usage project (D3).
-- [ ] F.3 Moved to `finished/`, row added.
+- [x] F.3 Moved to `finished/`, row added. 2026-12-14.

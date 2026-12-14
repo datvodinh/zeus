@@ -12,7 +12,7 @@ and a result that disproves a hypothesis changes the spec and this plan in the s
 - A contract change is one pull request: `proto/protocol/v1/desktops.proto`, `mise run gen`, the broker, the project
   side, the daemon, the web app and the Apple apps (root `AGENTS.md`). This plan has two: P1 (agent desktops lose
   LiveKit and control) and P2 (the remote desktop). Each takes the next free contract version when it merges;
-  [contract-leftovers](../contract-leftovers/README.md) holds v1.61 to v1.65 in its plan.
+  [contract-leftovers](../finished/contract-leftovers/README.md) holds v1.61 to v1.65 in its plan.
 - Tests first, in every layer ([testing.md](../../engineering/testing.md)): unit tests beside the code, an integration
   test where packages meet, an end-to-end test where a module boundary is crossed, and a property test for each rule
   the design states ([property-tests.md](../../engineering/property-tests.md)).

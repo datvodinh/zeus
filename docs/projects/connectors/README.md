@@ -146,7 +146,7 @@ never readable from the run.
 `env_var`, `secret`, `ssh_key` and `login` become connectors: one value each, under the variable their name spells
 today, plain, with the description "Moved from \<kind\> \<name\>: say what it is for and where it is used" (D6). Add
 Connection offers no type. The agent scope, lease length and "ask each time" go; environment and computers stay
-(D7). "Ask each time" may already be gone: [contract-leftovers](../contract-leftovers/README.md) P1 removes it, and
+(D7). "Ask each time" may already be gone: [contract-leftovers](../finished/contract-leftovers/README.md) P1 removes it, and
 P3 then skips it.
 
 ### Values in OpenBao (P4)

@@ -1,16 +1,10 @@
 # Contract leftovers
 
-> Status, 2026-12-11: In execution. P1 built (not released), as contract v1.67: `Request.idem`, `Subscribe.detail`,
-> the failover switches and "Ask each time" are gone from the wire, the apps and the `credentials` table; the Apple
-> Outbox checks its echo before a retry; `Thread.desktop` is marked as waiting for remote-desktop. P2 built (not
-> released), as v1.68: the core's steps view, the web's steps list under the live screen and the Apple apps' step
-> rows, each showing a computer step's picture with Live; its Apple UI test waits for a dispatch of `apple.yml`. P3
-> built (not released), as v1.69: Settings > Network in every app, and the broker refuses a blocked entry that is
-> not a host; its Apple UI test waits for a dispatch of `apple.yml`. P5 built (not released), as v1.70: onboarding
-> shows the broker's GitHub App and stores no token; the quiet lines speak of sign-ins; its Apple UI test waits for a
-> dispatch. P4 built (not released), as v1.71: `project.delete` behind a passkey step-up and the Archived list in
-> every app; S1 held, S2 was disproved and its fallback built (`ProjectForget`); its Apple UI test waits for a
-> dispatch of `apple.yml`. Built (not released): every coding item but F.3 is done.
+> Status, 2026-12-14: Finished. P1 to P5 built (not released), as contract v1.67 to v1.71: `Request.idem`,
+> `Subscribe.detail`, the failover switches and "Ask each time" gone; the steps list and Settings > Network in every
+> app; onboarding shows the broker's GitHub App and stores no token; `project.delete` behind a passkey step-up and the
+> Archived list in every app. Left open (coding checklist, F.2): the Apple UI tests T.6, T.10, T.14, T.21 and T.24,
+> each waiting for a dispatch of `apple.yml`, and the deployment checklist.
 > Scope: proto, broker, project side, daemon, client core, web and Apple apps; five contract changes, one pull request
 > each, each taking the next free contract number (P1 took v1.67); migrations: `00048` drops
 > `credentials.ask_each_time`, `00049` adds `deleted_projects` and `project_drops`.
@@ -29,7 +23,7 @@
 
 ## Why
 
-The [interaction contract](../../product/interaction-contract.md) promises features that were designed with a
+The [interaction contract](../../../product/interaction-contract.md) promises features that were designed with a
 contract section, half built (usually the broker and the wire) and never finished in the apps, or never built at all.
 Each is small; together they leave wire fields that nothing reads and screens that promise more than they do. This
 project decides, item by item, whether to build it or take it out of the contract, so the contract says what is true.
@@ -65,7 +59,7 @@ All evidence re-checked at `35f28ca9` (2026-12-10). Line numbers are at that com
 - The `github_token` credential kind and the broker's Connect GitHub flow: a second workspace's gate and the forge's
   fallback still read it (`broker/internal/server/features.go:62`, `project/forge/forge.go:120`); only onboarding stops
   writing one.
-- `Thread.desktop` stays in the contract, marked as waiting for [remote-desktop](../remote-desktop/README.md).
+- `Thread.desktop` stays in the contract, marked as waiting for [remote-desktop](../../remote-desktop/README.md).
 - The steps' wire (`Step`, `thread.steps`, the picture route): built, unchanged.
 - The Rust core's strict decoding of `StreamEvent` (unknown fields are refused): no phase adds a field to an event.
 
@@ -208,7 +202,7 @@ Not built in this project. They stay designed in the contract and stay a gap.
 ### H5: the limit switches go
 
 Removed. The coordinator's failover always follows the host order and always returns after the reset, as it does
-today; the [usage](../usage/README.md) design (a backup at a limit) replaces the switches.
+today; the [usage](../../usage/README.md) design (a backup at a limit) replaces the switches.
 
 - **Proto** (`settings.proto`, `Settings`): `switch_on_limit = 6` and `switch_back_after_reset = 7` are removed and
   `reserved 6, 7; reserved "switch_on_limit", "switch_back_after_reset";` added. The comment "Coordinator failover."
@@ -235,7 +229,7 @@ database.
   Machines, Agents and Lease Length rows stay. The prototype shows the page.
 - **Contract**: section 12's line "'ask each time' no longer raises `secret` approvals" becomes "Credentials have no
   'ask each time'" (v1.61).
-- This takes "ask each time" from the [connectors](../connectors/README.md) project's P3.2, which keeps agent scope
+- This takes "ask each time" from the [connectors](../../connectors/README.md) project's P3.2, which keeps agent scope
   and lease length.
 
 **Settings > Network (P3).** No wire change: `Settings.network {blocked[], only_listed_hosts}` and `settings.set` are
@@ -286,7 +280,7 @@ Removed. Nothing reads either.
 
 ### H10: read marks per person
 
-Later, with [team-workspaces](../team-workspaces/README.md). Not here.
+Later, with [team-workspaces](../../team-workspaces/README.md). Not here.
 
 ### H11: ETAs and a machine's last frame
 
@@ -369,11 +363,11 @@ Not built in this project. They stay designed and stay a gap.
 
 | # | Question | Options | Recommendation | Confidence and basis | Answer | Answered by, date |
 | --- | --- | --- | --- | --- | --- | --- |
-| D1 | Live thumbnails on cards (H1) | Build `Thread.desktop`; remove from the contract | Wait for [remote-desktop](../remote-desktop/README.md) | 60%: that project changes how screens are served | Wait for remote-desktop; not built here; the contract keeps it marked as waiting | The owner, 2026-12-10 |
-| D2 | Limit switches (H5) | Wire them up; remove them | Remove; the [usage](../usage/README.md) design replaces them | 70%: usage designs a backup at a limit | Removed from the wire and the contract | The owner, 2026-12-10 |
+| D1 | Live thumbnails on cards (H1) | Build `Thread.desktop`; remove from the contract | Wait for [remote-desktop](../../remote-desktop/README.md) | 60%: that project changes how screens are served | Wait for remote-desktop; not built here; the contract keeps it marked as waiting | The owner, 2026-12-10 |
+| D2 | Limit switches (H5) | Wire them up; remove them | Remove; the [usage](../../usage/README.md) design replaces them | 70%: usage designs a backup at a limit | Removed from the wire and the contract | The owner, 2026-12-10 |
 | D3 | Project delete (H3) | Build with a step-up; archive only | Build with step-up | 65%: a small team will make test projects | Build `project.delete` behind a passkey step-up (Face ID with the device key on Apple), sending `project.removed`, and an Archived list in every app; the repository is not deleted | The owner, 2026-12-10 |
 | D4 | ETAs and the machine frame (H11) | Build; take out of the design system | Take out | 70%: the broker has no estimate and no plan to make one | Removed from the design system and the contract | The owner, 2026-12-10 |
-| D5 | Read marks per person (H10) | Now; with team workspaces | With [team-workspaces](../team-workspaces/README.md) | 80%: one person today | Later, with team-workspaces | The owner, 2026-12-10 |
+| D5 | Read marks per person (H10) | Now; with team workspaces | With [team-workspaces](../../team-workspaces/README.md) | 80%: one person today | Later, with team-workspaces | The owner, 2026-12-10 |
 | D6 | `Request.idem` and `Subscribe.detail` (H9) | Build idempotency and summaries; remove | Remove | 75%: nothing reads them and the Outbox can check echoes | Removed from the wire and the contract | The owner, 2026-12-10 |
 | D7 | The steps list (H2) | Build in every app; leave | Build | 70%: the broker side is built | Build in every app: tapping a step shows the screen as it was | The owner, 2026-12-10 |
 | D8 | Question notifications (H4) and PDF and video thumbnails (H12) | Build here; leave as gaps | Leave | 60%: each needs its own design work | Not built here; they stay designed and stay gaps | The owner, 2026-12-10 |
@@ -387,7 +381,7 @@ Not built in this project. They stay designed and stay a gap.
   (H1): each stays a gap with its owner.
 - Adding hosts of your own to the listed hosts that "Only Listed Hosts" allows: not designed; the switch stays off by
   default.
-- The `github_token` kind and the broker's Connect GitHub flow outside onboarding ([git-host-adapter](../git-host-adapter/README.md)).
+- The `github_token` kind and the broker's Connect GitHub flow outside onboarding ([git-host-adapter](../../git-host-adapter/README.md)).
 - The web catching up with the Mac ([web-catches-up](../web-catches-up/README.md)), the Mac app's own rows
-  ([apple-apps-finish](../apple-apps-finish/README.md)), Effort and model lists
-  ([harness-adapters](../harness-adapters/README.md)).
+  ([apple-apps-finish](../../apple-apps-finish/README.md)), Effort and model lists
+  ([harness-adapters](../../harness-adapters/README.md)).

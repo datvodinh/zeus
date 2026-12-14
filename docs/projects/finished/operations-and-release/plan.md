@@ -6,12 +6,12 @@ Spec: [README.md](README.md). State: [coding](coding-checklist.md), [tests](test
 ## Constraints
 
 - Work on `main` (the owner's rule); no worktree.
-- Tests first, in every layer ([testing.md](../../engineering/testing.md)): unit tests beside the code in each module
+- Tests first, in every layer ([testing.md](../../../engineering/testing.md)): unit tests beside the code in each module
   touched, an integration test where packages meet, an end-to-end test where a module boundary is crossed.
 - No root and no admin at install. A step that needs either is a Finish setup item the person runs.
 - No secret in the repo: the Developer ID certificate, its password and the App Store Connect key come from
   repository secrets, passed to the one step that signs. The release key stays offline.
-- Nothing runs on the self-hosted Mac that takes its screen ([ci.md](../../engineering/ci.md)).
+- Nothing runs on the self-hosted Mac that takes its screen ([ci.md](../../../engineering/ci.md)).
 - Product name only in `product.json`: service files, labels and image names are neutral.
 - One stack: what runs is decided by `.env` (`COMPOSE_PROFILES`, `COMPOSE_FILE`), never by a second stack.
 - A wire change is one pull request: `proto/`, `mise run gen`, broker, daemon, web and Apple.

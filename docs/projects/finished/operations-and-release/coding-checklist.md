@@ -131,4 +131,4 @@ with its date and a note on what was done, or why its shape changed.
       login; Windows signing if S4 needs it). 2026-12-11: README, Left open; `gaps.md` rows Running while logged
       out, Release images and installers (the unrun releases, `shared/` and `project/`), Production stack, CI on the
       server, Windows worker (S4 and signing).
-- [ ] F.3 Moved to `finished/`, row added.
+- [x] F.3 Moved to `finished/`, row added. 2026-12-14.

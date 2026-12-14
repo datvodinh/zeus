@@ -55,7 +55,7 @@ Corrected against the audit:
 - Touch control on the iPhone and the Mac's right-click menu, which the audit said to remove from gaps.md, are
   already gone from it at `35f28ca9` (`docs-match-code`). Nothing is owed there.
 - The audit's H10 (no place lists archived projects) belongs to
-  [contract-leftovers](../contract-leftovers/README.md) H3 and is dropped here. Its H11 and H12 are H10 and H11 above;
+  [contract-leftovers](../finished/contract-leftovers/README.md) H3 and is dropped here. Its H11 and H12 are H10 and H11 above;
   H12 and H13 are new.
 - Whether `ProjectTabs` draws its segmented control on the Mac too (its condition is `Theme.mac || !nav.compact`,
   `ProjectTabs.swift:33`) is a guess not checked in a picture; removing it settles it either way.
@@ -399,9 +399,9 @@ No question is open. The prototype's seven screens are product shape and wait fo
 
 ## Out of scope
 
-- What the web lacks ([web-catches-up](../web-catches-up/README.md)).
+- What the web lacks ([web-catches-up](../finished/web-catches-up/README.md)).
 - Question notification actions and the archived projects list
-  ([contract-leftovers](../contract-leftovers/README.md)).
+  ([contract-leftovers](../finished/contract-leftovers/README.md)).
 - The Mac's live screen transport ([remote-desktop](../remote-desktop/README.md)).
 - The connection's later shape (one kind, the env file, approval per thread): [connectors](../connectors/README.md).
 - The Mac layouts of the sheets (gaps.md, The Mac app, Sheets) and releasing the Mac app (gaps.md, Release images and

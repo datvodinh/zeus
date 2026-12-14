@@ -102,9 +102,9 @@ This project does not redo these; it shows their results in the first run.
 
 | What | Owner |
 | --- | --- |
-| Daemon as a user service, `--service`, the Finish setup list (`Machine.setup`) on a computer's page and at the end of the install script | [operations-and-release](../operations-and-release/README.md) H1, H13, D4 |
+| Daemon as a user service, `--service`, the Finish setup list (`Machine.setup`) on a computer's page and at the end of the install script | [operations-and-release](../finished/operations-and-release/README.md) H1, H13, D4 |
 | Checked first download, the fingerprint on the pairing card and in the terminal, step-up to approve a computer | [security-hardening](../security-hardening/README.md) H1 to H4 |
-| Onboarding's GitHub row shows the GitHub App only and stores no `github_token` | [contract-leftovers](../contract-leftovers/README.md) H7, D10 |
+| Onboarding's GitHub row shows the GitHub App only and stores no `github_token` | [contract-leftovers](../finished/contract-leftovers/README.md) H7, D10 |
 | The sandbox sidecar at install | [agent-sandboxes](../agent-sandboxes/README.md) D4 |
 
 ### Security invariants this project keeps
@@ -191,7 +191,7 @@ flowchart LR
     `github.Load` already reads a key file at start, as every other `*_KEY_FILE` does. The cost is the restart
     `secret.sh` does, which `configure` runs, so nothing is left to do by hand.
   - **What is dropped.** The answer's client secret and webhook secret are not kept: the broker signs no one in
-    with the App ([contract-leftovers](../contract-leftovers/README.md) H7 removes the token connect) and the App's
+    with the App ([contract-leftovers](../finished/contract-leftovers/README.md) H7 removes the token connect) and the App's
     webhook is off. Both can be made again on GitHub if that changes.
   - **The manifest.** Private, no webhook (`hook_attributes.active` false), `redirect_url` the callback, `url` the
     public URL; permissions Contents and Pull requests write, Administration write, Checks, Commit statuses and
@@ -238,7 +238,7 @@ setup code the app made, over the app socket, and the Add a Machine sheet and th
 3. Approve it: the card, with the machine fingerprint once [security-hardening](../security-hardening/README.md)
    ships it, and step-up.
 4. Ready: the computer is online, its Finish setup list from
-   [operations-and-release](../operations-and-release/README.md), and one button to the next item.
+   [operations-and-release](../finished/operations-and-release/README.md), and one button to the next item.
 
 A failure shows in the same card with what to do ("This code was used. Make a new one and run the new command").
 What happens before the computer reaches the broker (the download, DNS, a wrong URL) cannot be seen by the broker;

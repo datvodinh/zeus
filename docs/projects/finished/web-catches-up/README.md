@@ -1,14 +1,9 @@
 # The web catches up
 
-> Status, 2026-12-11: Built (not released). P1 (starting work): New Thread from a thread's menu, the Overview's plus
-> following its tab, and the empty New thread page. P2 (screens): the step count on rows, a machine's Screen grid, a
-> desktop's page, Control and the real-screen switches with step-up. P3 (files): the Files tab's lists, the viewer and
-> its sheets, Recently Deleted, search, Add File and the composer's uploads. P4 (the phone tab bar): the iPhone's four
-> tabs, search on Projects, the phone Overview, the agenda, Agents and Credentials on Machines. P5 (the rest): picture
-> in picture, Text size, messages and files in the palette, Project Settings with the Mascot, no Always Allow, the
-> desktop's Server page. Open: the CI runs (pushed; GitHub starts no job until the account's billing is fixed), spike S1 and T.26 (the desktop on Windows and
-> Linux, parked for want of those machines) and F.3. H1 and most of H2 closed by `c214d1f5` (PR 216); H3 by P1; H4 and
-> H5 by P2; H6 by P3; H9 by P4; H7, H8, H10 and the rest of H2 by P5.
+> Status, 2026-12-14: Finished. P1 to P5 built (new threads, screens, files, the phone tab bar, picture in picture,
+> Text size, the palette's messages and files, Project Settings, no Always Allow, the desktop's Server page). Left
+> open (coding checklist, F.2): the CI runs (GitHub starts no job until the account's billing is fixed), spike S1 and
+> T.26 (the desktop on Windows and Linux) and the deployment checklist.
 > Scope: `apps/pwa/app`, `apps/pwa/packages/ui`, `apps/pwa/packages/client`, `apps/pwa/desktop/src-tauri`; no
 > contract change (the wire already carries everything); no migration.
 > Plan: [plan.md](plan.md). State: [coding](coding-checklist.md), [tests](test-checklist.md),
@@ -25,9 +20,9 @@
 ## Why
 
 On 2026-12-07 the owner chose that the web app copies the Mac app screen for screen
-([apps.md](../../product/apps.md#web-app)). The iPhone and the Mac were built first, so the web lacks what they have:
+([apps.md](../../../product/apps.md#web-app)). The iPhone and the Mac were built first, so the web lacks what they have:
 new threads from a thread or the Overview, the Screen list, files you can open. Message actions and hold menus
-landed in PR 216. The [web-navigation](../web-navigation/README.md) project owns the sidebar sections it designed
+landed in PR 216. The [web-navigation](../../web-navigation/README.md) project owns the sidebar sections it designed
 (VS Code on a worker, assets, worker facts, connections); this project owns the rest of the distance to the Mac and
 the iPhone.
 
@@ -195,7 +190,7 @@ Under 700 px the web copies `App/Root.swift:124-170`:
   - On start the shell reads `broker.json` and opens the broker, or the Server page when there is none or it does not
     answer (with the error). The window's menu has Use Another Broker, which forgets the file and shows Server.
   - The broker's pages get no Tauri commands: the capability stays on the local page. The desktop's CSP belongs to
-    [security-hardening](../security-hardening/README.md).
+    [security-hardening](../../security-hardening/README.md).
   - `frontendDist` becomes the Server page alone (`desktop/src-tauri/server/`); the web build is no longer bundled.
 
 ```mermaid
@@ -268,14 +263,14 @@ flowchart LR
 | --- | --- | --- | --- | --- | --- | --- |
 | D1 | The phone web's tab bar (H9) | Copy the iPhone's four tabs; keep Library and Search | Copy the iPhone | 70%: the design system names one tab bar | Copy the iPhone: Projects, Inbox, Schedules, Machines; Library and Search move where the iPhone has them; Machines, Agents and Credentials leave the Settings list at phone width | The owner, 2026-12-10 |
 | D2 | Always Allow on the web (H10) | Remove, as on Apple; bring it to Apple too | Remove | 65%: the product says allow by default with a short list | Remove from the web; saved rules stay listable and deletable (`rule.list`, `rule.delete`) where the apps show them | The owner, 2026-12-10 |
-| D3 | Usage in Settings (H11) | Keep on the web and add to Apple; move it to Machines | Decide with [usage](../usage/README.md) | 50%: that project redesigns the page | General, Usage and Advanced are decided with the usage project; left as is here | The owner, 2026-12-10 |
+| D3 | Usage in Settings (H11) | Keep on the web and add to Apple; move it to Machines | Decide with [usage](../../usage/README.md) | 50%: that project redesigns the page | General, Usage and Advanced are decided with the usage project; left as is here | The owner, 2026-12-10 |
 | D4 | The desktop's broker picker (H12) | In scope; leave paused | In scope | 70%: the desktop reaches no broker today | In scope: the shell lets the person choose the broker URL; the CSP belongs to security-hardening | The owner, 2026-12-10 |
 
 ## Out of scope
 
 - The web-navigation project's own rows (VS Code on a worker, assets, worker facts, connections).
 - Settings' General, Usage and Advanced (D3, the usage project).
-- The desktop's CSP and any IPC for the broker's pages ([security-hardening](../security-hardening/README.md)).
+- The desktop's CSP and any IPC for the broker's pages ([security-hardening](../../security-hardening/README.md)).
 - A Mac layout for Machines and the Screen list: the Mac has none yet, so the web uses the iPhone's pages.
 - Picture in picture outside the browser tab, and keyboard and drag extras the Mac does not have built.
 - Signing the desktop installers.

@@ -1,13 +1,10 @@
 # The checks cover everything
 
-> Status, 2026-12-11: Built (not released). Every phase is built and pushed to `main`: P3 (Linux
-> e2e, with the daemon's base branch fetch fixed), P1 (every generated file in `gen:verify`), P2 (the `desktop` job),
-> P4 (the coordinator race), P5 (unit tests), P6 (`//apps/apple:test` runs only `App`; gitleaks pinned) and P7
-> (`mise run formal` and a weekly `formal` job; all three models pass and their `.before.cfg` fail as recorded).
-> Along the way CI was made green again on `eb6a8167` (Java only for TLC, free disk, the Postgres cache, and the
-> product bugs the e2e runs caught). Owed: the CI runs that prove P1 to P3 and P7 (T.4 to T.7, T.10, T.24) and the
-> deployment checklist; since 2026-12-11 GitHub starts no job on this repository until the account's billing is
-> fixed. T.20 is parked (no Xcode on this Mac). Then F.3.
+> Status, 2026-12-14: Finished. Every phase is built and pushed to `main`: P3 (Linux e2e, with the daemon's base
+> branch fetch fixed), P1 (every generated file in `gen:verify`), P2 (the `desktop` job), P4 (the coordinator race),
+> P5 (unit tests), P6 (`//apps/apple:test` runs only `App`; gitleaks pinned) and P7 (`mise run formal` and a weekly
+> `formal` job). Left open (coding checklist, F.2): the CI runs that prove P1 to P3 and P7 (T.4 to T.7, T.10, T.24)
+> and the deployment checklist, waiting for GitHub to start jobs again (account billing); T.20 (no Xcode on this Mac).
 > Scope: CI workflows (`ci.yml`, `apple.yml`), mise tasks and pins, tests in Go, Rust and Node, `tools/formal`, two
 > Go fixes in the daemon (the coordinator, the base branch fetch), the `e2e/go` test stack; no contract change; no
 > migration.
@@ -24,7 +21,7 @@
 
 ## Why
 
-[testing.md](../../engineering/testing.md) says every package has unit tests and [development.md](../../engineering/development.md)
+[testing.md](../../../engineering/testing.md) says every package has unit tests and [development.md](../../../engineering/development.md)
 says CI fails on generated drift. Neither is fully true. Two end-to-end tests fail on Linux, so CI's `e2e-go` job is
 red on every Go change, and one known race is skipped. A check that does not run is a promise nobody keeps, so this
 project makes the checks match the rules.
@@ -42,7 +39,7 @@ marked "Corrected".
 | H2 | Corrected: `tools/affected/affected.sh` already sets a `desktop` lane for `apps/shared/` and `apps/pwa/`, and `ci.yml` lists it, but no job in `ci.yml` reads it. `desktop.yml` runs only on `apps/pwa/desktop/**` | `tools/affected/affected.sh:18-20`, `.github/workflows/ci.yml:52`, `.github/workflows/desktop.yml:6-12` | A core or web change breaks the desktop until the weekly run |
 | H3 | No `_test.go` in `shared/common/stategit` and `shared/common/who`; only integration-tagged tests in `project/carry`, `broker/internal/worker/standby`, `broker/pkg/lease`. Corrected: `stategit` holds two constants and `who` one struct, so neither has behavior to test as it stands. `stategit`'s comment says `mise run rename` rewrites it, and `tools/rename/rename.sh` does not | `shared/common/stategit/stategit.go:1-10`, `shared/common/who/who.go:1-12`, `tools/rename/rename.sh:15-20`, `project/carry/carry_integration_test.go:1`, `broker/pkg/lease/lease_integration_test.go:1` | `mise run test` checks nothing there; a product rename would leave `.zeus` and `zeus/integration` behind |
 | H4 | No tests in `apps/shared/xtask`, `apps/shared/uniffi-bindgen` and the Tauri shell | `apps/shared/xtask/src/main.rs` (170 lines), `apps/shared/uniffi-bindgen/src/main.rs` (3 lines), `apps/pwa/desktop/src-tauri/src/lib.rs` (14 lines) | See the design: only `xtask` has logic worth a test |
-| H5 | The Apple project has no unit test target | `apps/apple/Project.swift:148-167` | Owned by [apple-apps-finish](../apple-apps-finish/README.md) H8 and D3; listed so the rule's exceptions are in one place. Not planned here |
+| H5 | The Apple project has no unit test target | `apps/apple/Project.swift:148-167` | Owned by [apple-apps-finish](../../apple-apps-finish/README.md) H8 and D3; listed so the rule's exceptions are in one place. Not planned here |
 | H6 | Corrected: two end-to-end tests fail on Linux with the agent's network namespace on, and this includes GitHub's own runner, since `ci.yml` installs bubblewrap there. The fake hosts are on raw `127.0.0.1`, which the run's proxy settings send direct (`NO_PROXY`), and inside the namespace `127.0.0.1` is the run's own loopback. Corrected by spike S2: that is the `connections` failure only. The fake GitHub was already addressed as `localhost`; `forge` fails because the daemon fetches the base branch on the computer with the run's proxy address, the bridge `127.0.0.1:3128` that exists only inside the namespace, so on every Linux computer with bubblewrap a thread starts from the checkout, not the integration branch (at `b474af86`: `worker/daemon/runner/base.go:26-31`, `runner/start.go:66-74`) | `.github/workflows/ci.yml:211-216`, `worker/daemon/egress/egress.go:83-88`, `worker/daemon/runner/sandbox.go:86-93`, `e2e/go/connections/standin_test.go:106`, `e2e/go/codehost/codehost.go:183,246-256`; CI run 48516896202 at `76e1a507`: "the other host heard \"\"" and "the second thread did not start from the integration branch" | `e2e-go`, and so `summary`, fail on every Go change |
 | H7 | `coordinator.TestAHostToolCallReachesTheBrokerAfterTheTextBeforeIt` is skipped. `settle` waits only for events already read from the host's output; the tool call comes over another path, so text still in the output pipe can land after it | `worker/daemon/coordinator/wake_test.go:104-107`, `worker/daemon/coordinator/live.go:82-100`, `worker/daemon/coordinator/service.go:150-171` | A known ordering bug in the chat |
 | H8 | Corrected: `//apps/apple:test` runs `tuist test` with no scheme, so it runs both schemes, `App` (iPhone and iPad, `AppUITests`) and `AppMac` (`MacUITests`). The iPhone and iPad share the one scheme `App` | `apps/apple/mise.toml:23-24`, `apps/apple/Project.swift:169-180` | Running it on the self-hosted Mac takes the owner's screen |
@@ -51,7 +48,7 @@ marked "Corrected".
 
 ## What stays
 
-- The test layers and their rules in [testing.md](../../engineering/testing.md); the end-to-end suites and what they
+- The test layers and their rules in [testing.md](../../../engineering/testing.md); the end-to-end suites and what they
   assert.
 - The product's isolation. The egress proxy, `NO_PROXY` (raw loopback only), bubblewrap's namespace: H6 is fixed in
   the test stack and in where the daemon's own fetch finds the proxy.
@@ -96,7 +93,7 @@ flowchart LR
 A `desktop` job in `ci.yml` runs when the `desktop` lane is set (core, web app or shell changes). It runs on the same
 runner choice as the other Linux jobs: the GitHub-hosted runner installs WebKitGTK and friends behind
 `runner.environment == 'github-hosted'`, and the self-hosted server needs them installed once (named in
-[ci.md](../../engineering/ci.md), Where a Linux job runs). Steps: `pnpm --dir apps/pwa install --frozen-lockfile`,
+[ci.md](../../../engineering/ci.md), Where a Linux job runs). Steps: `pnpm --dir apps/pwa install --frozen-lockfile`,
 `cargo clippy -p desktop -- -D warnings`, then `pnpm --dir apps/pwa --filter desktop build`. The job joins `summary`'s
 `needs`. Windows stays in `desktop.yml`.
 
@@ -201,7 +198,7 @@ default. The iPad is the same scheme with an iPad destination, so the task passe
 description says why.
 
 Built as designed, but its run is not proven: the Mac it was built on has no Xcode, so T.20 is
-parked. [apple-apps-finish](../apple-apps-finish/README.md) H11 plans to make the task the Shared package's
+parked. [apple-apps-finish](../../apple-apps-finish/README.md) H11 plans to make the task the Shared package's
 `swift test`; until then it is the iPhone UI tests.
 
 ### H9: gitleaks pinned
@@ -230,7 +227,7 @@ is replaced in place (its asset was rebuilt on 2026-12-06), so no checksum would
 Temurin 25 (LTS). The script has its own tests (`tools/formal/check.test.mjs`, a stand-in `java` and `curl`), as
 every tool in `tools/` does. Java was first in the root `mise.toml`'s tools, so every CI job that ran `mise-action`
 installed it, and its new cache key sent every job through a cold install, which fills `e2e-go`'s disk (as earlier
-cold installs had); Java is now pinned on the `formal` task alone (`tools =`), and `e2e-go` frees disk first ([ci.md](../../engineering/ci.md)). The first real run, 2026-12-11 on the Mac: every `.cfg` passes and every `.before.cfg`
+cold installs had); Java is now pinned on the `formal` task alone (`tools =`), and `e2e-go` frees disk first ([ci.md](../../../engineering/ci.md)). The first real run, 2026-12-11 on the Mac: every `.cfg` passes and every `.before.cfg`
 fails with the violation its comment names ([test checklist](test-checklist.md), T.22), in about half a minute.
 
 ## Questions
@@ -244,7 +241,7 @@ fails with the violation its comment names ([test checklist](test-checklist.md),
 
 ## Out of scope
 
-- The Apple unit test target: [apple-apps-finish](../apple-apps-finish/README.md) H8 and D3.
+- The Apple unit test target: [apple-apps-finish](../../apple-apps-finish/README.md) H8 and D3.
 - Hosting the CI runner: [operations-and-release](../operations-and-release/README.md) H6.
 - The `e2e-web` failures seen in CI runs 48516896202 and 48519943733: not audited here.
-- Agent sandboxes beyond the network namespace: [agent-sandboxes](../agent-sandboxes/README.md).
+- Agent sandboxes beyond the network namespace: [agent-sandboxes](../../agent-sandboxes/README.md).

@@ -12,9 +12,9 @@ Spec: [README.md](README.md). State: [coding](coding-checklist.md), [tests](test
   throwaway branch and what failure is expected.
 - The self-hosted Mac's screen is never taken: nothing here runs `MacUITests` or opens an app there.
 - Structure rules hold: new code goes in new files; no file on `tools/structure/baseline.json` grows.
-- The docs that describe the checks change with them: [ci.md](../../engineering/ci.md),
-  [development.md](../../engineering/development.md) (Generated code), [testing.md](../../engineering/testing.md) (rule
-  2's exceptions), [formal/README.md](../../engineering/formal/README.md), [gaps.md](../../engineering/gaps.md) (the
+- The docs that describe the checks change with them: [ci.md](../../../engineering/ci.md),
+  [development.md](../../../engineering/development.md) (Generated code), [testing.md](../../../engineering/testing.md) (rule
+  2's exceptions), [formal/README.md](../../../engineering/formal/README.md), [gaps.md](../../../engineering/gaps.md) (the
   "End-to-end on Linux", "Text before a coordinator tool call" rows close).
 
 ## Spikes

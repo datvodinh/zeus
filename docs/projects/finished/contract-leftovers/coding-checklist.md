@@ -141,4 +141,4 @@ Pull request: none; committed on `main` (the owner's rule), not pushed.
       updated, an old worker keeps the folders, a running coordinator turn ends by itself). Open and owned by no
       one here: the Apple UI tests T.6, T.10, T.14, T.21 and T.24, each waiting for a dispatch of `apple.yml` by hand
       (no Xcode on this machine).
-- [ ] F.3 Moved to `finished/`, row added.
+- [x] F.3 Moved to `finished/`, row added. 2026-12-14.
