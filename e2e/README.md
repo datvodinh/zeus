@@ -27,7 +27,8 @@ GitHub runs `go/` and the web suite for a change that touches them, and `apple/`
 Postgres comes from `e2e/compose.yaml`, started by the tests themselves; each test creates and drops its own database.
 The tests of the vault's keys in OpenBao (`go/logins/openbao_test.go`) and of blobs in a bucket (`go/files/bucket_test.go`)
 start OpenBao and SeaweedFS from the same file (`go/kit/devstack.go`); a bucket is made for one test and removed after it.
-Set `E2E_LOGS=1` to print every process log.
+Set `E2E_LOGS=1` to print every process log. A web test that fails keeps its broker's logs as `stack-logs.txt` in its
+`test-results` folder.
 
 Scheduled scripts run in a bubblewrap sandbox, and agents in a network namespace whose only way out is the egress
 proxy, where the computer can make one. Where unprivileged user namespaces are blocked (Ubuntu's default AppArmor

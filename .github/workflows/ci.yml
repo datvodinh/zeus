@@ -1,7 +1,7 @@
 name: ci
 
 # Every test layer for the lanes a change touches; the weekly run and a dispatch run every lane. The jobs and the
-# runner rules are in docs/engineering/ci.md. Apple runs stay on apple.yml: that runner is its owner's own Mac.
+# runner rules are in docs/engineering/ci.md. Apple runs are on apple.yml, on GitHub's xcode-27 runner.
 
 on:
   pull_request:

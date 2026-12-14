@@ -14,6 +14,8 @@ async function say(app: Page, text: string) {
   await box.fill(text);
   await box.press("Enter");
   await expect(app.getByTestId("you-message").filter({ hasText: new RegExp(`^${text}$`) })).toBeVisible();
+  // The bubble can show before the send has landed, and the box takes the next words only after it.
+  await expect(box).toHaveValue("");
 }
 
 test("right-click your message: react, reply with a card in the box, edit, and delete with Undo", async ({

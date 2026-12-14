@@ -68,7 +68,16 @@ func TestTheControlSideHoldsNoModelCredential(t *testing.T) {
 	}
 	// What the control side gives that run when its computer asks: the deploy token and nothing else.
 	m.Proc.Stop()
+	// The project's computer learns who is connected from the broker's mirror: it answers the raw daemon once it saw
+	// the worker go and come back.
+	app.Wait("fleet", 20*time.Second, "the worker is off", func(ev *pb.StreamEvent) bool {
+		return ev.Kind == "computer.offline" && ev.GetComputer().GetMachine().GetName() == "worker"
+	})
 	raw := m.Raw(b)
+	stack.Eventually(t, 10*time.Second, "the project's computer sees the worker back", func() bool {
+		_, err := raw.Try(&pb.Request_LeaseGet{LeaseGet: &pb.LeaseGet{Run: runs[0].Id}})
+		return err == nil
+	})
 	lease := raw.Do(&pb.Request_LeaseGet{LeaseGet: &pb.LeaseGet{Run: runs[0].Id}}).GetLease()
 	if len(lease.Env) != 1 || lease.Env["DEPLOY_TOKEN"] != token {
 		names := make([]string, 0, len(lease.Env))

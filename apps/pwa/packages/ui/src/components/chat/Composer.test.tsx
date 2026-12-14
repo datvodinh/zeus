@@ -1,5 +1,6 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { useState } from "react";
 import { expect, test, vi } from "vitest";
 import { Composer } from "./Composer.tsx";
 
@@ -80,6 +81,27 @@ test("while a send is in flight Send is off and a second Enter does not send aga
   expect(onSend).toHaveBeenCalledTimes(1);
   finish[0]?.();
   await waitFor(() => expect(field().value).toBe(""));
+});
+
+test("words typed while a send is in flight stay in the box when it lands", async () => {
+  const finish: (() => void)[] = [];
+  const onSend = vi.fn(
+    () =>
+      new Promise<void>((r) => {
+        finish.push(r);
+      }),
+  );
+  function Box() {
+    const [text, setText] = useState("");
+    return <Composer onSend={onSend} text={text} onText={setText} />;
+  }
+  render(<Box />);
+  await userEvent.type(field(), "Note 16{Enter}");
+  await userEvent.clear(field());
+  await userEvent.type(field(), "Note 17");
+  finish[0]?.();
+  await waitFor(() => expect(send().disabled).toBe(false));
+  expect(field().value).toBe("Note 17");
 });
 
 test("a disabled composer cannot be typed in", () => {
