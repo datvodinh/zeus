@@ -46,26 +46,26 @@ The e2e:go tests share a stack per test, so one test covers several items. All r
 
 ## P3
 
-- [ ] T.16 P3.1, P3.5, e2e:web: Files is a list; Open in editor opens the full-width page with Trees.
-      `apps/pwa/e2e/tests/editor/editor-page.spec.ts`. Result:
-- [ ] T.17 P3.3, e2e:web: the Trees panel, other computers greyed out, Show finished, switching computer.
-      `trees.spec.ts`. Result:
-- [ ] T.18 P3.4, e2e:web: from the thread's ··· menu with the Thread panel. `editor-page.spec.ts`. Result:
-- [ ] T.19 P3.2, e2e:web: the read-only bar follows the agent's turn. `editor-page.spec.ts`. Result:
-- [ ] T.20 P3.2, e2e:web: Open in new tab. `editor-page.spec.ts`. Result:
-- [ ] T.21 P3.5, e2e:web: no editor without step-up on the new page. `editor-page.spec.ts`. Result:
-- [ ] T.22 P3.6, e2e:web: the phone width as D14 answers. `editor.phone.spec.ts`. Result:
+- [x] T.16 P3.1, P3.5, e2e:web: Files is a list; Open in editor opens the full-width page with Trees.
+      `apps/pwa/e2e/tests/editor/editor-page.spec.ts`. Result: pass, "Files is a list; Open in Editor asks for the passkey, then opens the trees full width with the Trees panel".
+- [x] T.17 P3.3, e2e:web: the Trees panel, other computers greyed out, Show finished, switching computer.
+      `trees.spec.ts`. Result: pass, "trees on another computer are greyed out and switch the editor there; Show Finished adds the done ones".
+- [x] T.18 P3.4, e2e:web: from the thread's ··· menu with the Thread panel. `editor-page.spec.ts`. Result: pass, "a thread's ··· menu opens its tree with the conversation beside it; the bar follows the agent's turn".
+- [x] T.19 P3.2, e2e:web: the read-only bar follows the agent's turn. `editor-page.spec.ts`. Result: pass, the same test: read-only in the workspace and the bar while the turn runs, idle after.
+- [x] T.20 P3.2, e2e:web: Open in new tab. `editor-page.spec.ts`. Result: pass, in T.16's test: the new tab opens the session's address.
+- [x] T.21 P3.5, e2e:web: no editor without step-up on the new page. `editor-page.spec.ts`. Result: pass, in T.16's test: the frame comes only after the step-up's answer.
+- [x] T.22 P3.6, e2e:web: the phone width as D14 answers. `editor.phone.spec.ts`. Result: pass, "the editor alone at a phone's width, from the thread's ··· menu" (the menu now offers it on a phone).
 
 ## P4
 
-- [ ] T.23 P4.1, e2e:web: the Outputs tab lists a pull request once with its state, branch and threads.
-      `apps/pwa/e2e/tests/library/outputs.spec.ts`. Result:
-- [ ] T.24 P4.1, e2e:web: the phone's tabs. `tabs.phone.spec.ts`. Result:
+- [x] T.23 P4.1, e2e:web: the Outputs tab lists a pull request once with its state, branch and threads.
+      `apps/pwa/e2e/tests/library/outputs.spec.ts`. Result: pass, "a pull request two threads recorded is one tile with its state, its branch and both threads".
+- [x] T.24 P4.1, e2e:web: the phone's tabs. `tabs.phone.spec.ts`. Result: pass, tabs.phone.spec.ts and navigation.spec.ts moved to Outputs.
 
 ## Checks and the real run
 
-- [ ] T.25 `mise run docs`, `mise run structure`, `mise run gen:verify` at the P5 commit. Result:
-- [ ] T.26 `mise run //broker:check`, `//project:check`, `//worker/daemon:check`, `//apps/pwa:check` at each phase's
-      commit. Result:
-- [ ] T.27 By hand, VS Code's own server: `E2E_REAL_EDITOR="code serve-web --accept-server-license-terms"`,
-      `editor-workspace.real.spec.ts`; then once on `zeus.thinkmay.net` after deployment R.2. Result:
+- [x] T.25 `mise run docs`, `mise run structure`, `mise run gen:verify` at the P5 commit. Result: pass: docs 0 problems, structure ok, gen:verify ok.
+- [x] T.26 `mise run //broker:check`, `//project:check`, `//worker/daemon:check`, `//apps/pwa:check` at each phase's
+      commit. Result: pass for all four Go lanes and `//apps/pwa:check` (1931 app tests). The whole e2e:web run: 2 failures, both also failing on a clean origin/main (thread.spec model line, files.spec versions).
+- [x] T.27 By hand, VS Code's own server: `E2E_REAL_EDITOR="code serve-web --accept-server-license-terms"`,
+      `editor-workspace.real.spec.ts`; then once on `zeus.thinkmay.net` after deployment R.2. Result: pass locally with `code` 1.150.0: the workspace named by the thread's title, its file, no trust prompt; the Welcome page showed until the editor's address carried `skipWelcome`. Still to run on zeus.thinkmay.net after R.2.

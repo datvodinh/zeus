@@ -41,7 +41,14 @@ const slot = (n: ReactNode) => {
 
 /** What the route puts where: each slot's component and the props that came from the address. */
 function shape(r: MacPlace) {
-  return { main: slot(r.main), pane: slot(r.pane), over: slot(r.over), project: r.project, chat: r.chat };
+  return {
+    main: slot(r.main),
+    pane: slot(r.pane),
+    over: slot(r.over),
+    project: r.project,
+    chat: r.chat,
+    focus: r.focus,
+  };
 }
 
 function route(path: string, fallback?: string, client = new FakeClient()) {
@@ -49,7 +56,14 @@ function route(path: string, fallback?: string, client = new FakeClient()) {
   return renderHook(() => shape(useMacRoute(path, fallback)), { wrapper: Wrap });
 }
 const chatOf = (project: string) => ["ChatScreen", { project }];
-const none = { main: undefined, pane: undefined, over: undefined, project: undefined, chat: undefined };
+const none = {
+  main: undefined,
+  pane: undefined,
+  over: undefined,
+  project: undefined,
+  chat: undefined,
+  focus: undefined,
+};
 
 describe("useMacRoute", () => {
   test("a project is its chat in the main column with no pane", () => {
@@ -61,8 +75,9 @@ describe("useMacRoute", () => {
     ["/p/p1/files", "files"],
     ["/p/p1/artifacts", "files"],
     ["/p/p1/artifacts/files", "files"],
-    ["/p/p1/artifacts/assets", "files"],
-    ["/p/p1/library", "files"],
+    ["/p/p1/artifacts/assets", "outputs"],
+    ["/p/p1/library", "outputs"],
+    ["/p/p1/outputs", "outputs"],
     ["/p/p1/schedules", "schedules"],
   ])("%s is the chat with the Overview's %s tab in the pane", (path, tab) => {
     expect(route(path).result.current).toEqual({
@@ -94,13 +109,22 @@ describe("useMacRoute", () => {
     expect(result.current).toMatchObject({ pane: ["ThreadScreen", { id: "t1" }], project: "p2", chat: true });
   });
 
-  test("a thread's VS Code takes the main column, with the thread's project kept", () => {
+  test("a thread's VS Code is the editor page on its tree, full width, with the thread's project kept", () => {
     const client = new FakeClient();
     client.threads.set("t1", threadView({ thread: threadVm({ project: "p2" }) }));
-    expect(route("/t/t1/editor", "p9", client).result.current).toEqual({
-      ...none,
-      main: ["ThreadEditorScreen", { id: "t1" }],
+    expect(route("/t/t1/editor", "p9", client).result.current).toMatchObject({
+      main: ["EditorPage", { project: "p2", thread: "t1" }],
+      pane: undefined,
       project: "p2",
+      focus: true,
+    });
+  });
+
+  test("a project's VS Code is the editor page on its trees, full width", () => {
+    expect(route("/p/p1/editor").result.current).toMatchObject({
+      main: ["EditorPage", { project: "p1", thread: undefined }],
+      project: "p1",
+      focus: true,
     });
   });
 
@@ -158,11 +182,11 @@ describe("useMacRoute", () => {
     });
   });
 
-  test("/library is the last project's Overview on Files, or nothing without a project", () => {
+  test("/library is the last project's Overview on Outputs, or nothing without a project", () => {
     expect(route("/library", "p9").result.current).toEqual({
       ...none,
       main: chatOf("p9"),
-      pane: ["Overview", { project: "p9", tab: "files" }],
+      pane: ["Overview", { project: "p9", tab: "outputs" }],
       project: "p9",
       chat: true,
     });

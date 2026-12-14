@@ -23,7 +23,7 @@ test("opens the editor on the worker's work folder, titled with the worker's nam
   const frame = await screen.findByTestId("editor-frame");
   expect(frame.getAttribute("src")).toBe("https://editor.example/s/abc");
   expect(frame.getAttribute("referrerpolicy")).toBe("no-referrer");
-  expect(c.sentOf("editorOpen")).toEqual([{ machine: "m1", project: "", thread: "" }]);
+  expect(c.sentOf("editorOpen")).toEqual([{ machine: "m1", project: "", thread: "", threads: [] }]);
 });
 
 test("a worker the fleet does not know is titled Machine, and Back returns to its page", async () => {

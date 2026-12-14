@@ -261,11 +261,11 @@ page of it to Projects and says "Storefront was deleted"; an old removal the str
   message, the question or unread count, a working dot) and the account row, whose menu has Settings… and Sign Out.
   The main column is the project's chat under a toolbar with the centered glass capsule (avatar and name; it opens
   Project Settings, see below) and the threads button; under it the status line ("All quiet", "2 working · 1 needs
-  you", the coordinator's computer off or restoring). The pane is the project's Overview (Threads, Files, Schedules
-  under the native segmented control, `Overview.tsx`) or a page pushed onto it: a thread, a pull request, a schedule,
+  you", the coordinator's computer off or restoring). The pane is the project's Overview (Threads, Files, Outputs,
+  Schedules under the native segmented control, `Overview.tsx`) or a page pushed onto it: a thread, a pull request, a schedule,
   the Coordinator page. Under 1100 px with the pane open the sidebar tucks away behind a show-sidebar button.
   Inbox, Schedules (the agenda) and Machines (Machines, Agents and Connections tabs, `MachinesPage.tsx`) open in the
-  main column; `/library` opens the last project's Overview on Files, where its Library is. Settings opens over the app (558 × 640) as one list: you and Backup, Text size, Appearance, Questions (Agents Ask Before and Network), Notifications, then General, Usage and Advanced (the Mac's Settings window has no Usage), and Sign Out (`features/settings/SettingsList.tsx`). A sheet (New Schedule, Add a Machine, Add a Connection) covers the whole window, wherever the page that opens it sits. Old
+  main column; `/library` opens the last project's Overview on Outputs, where its Library is. Settings opens over the app (558 × 640) as one list: you and Backup, Text size, Appearance, Questions (Agents Ask Before and Network), Notifications, then General, Usage and Advanced (the Mac's Settings window has no Usage), and Sign Out (`features/settings/SettingsList.tsx`). A sheet (New Schedule, Add a Machine, Add a Connection) covers the whole window, wherever the page that opens it sits. Old
   addresses (`/workers`, `/connections`, `/credentials`, `/machines/credentials`, `/settings/agents`, `/p/<id>/artifacts`, `/p/<id>/library`)
   open the page they named (`movedTo`, `useMacRoute` in `app/mac/routes.tsx`). Under 700 px the web copies the iPhone (`app/PhoneTabs.tsx`,
   `app/phoneRoutes.tsx`): the floating glass tab bar has Projects, Inbox (with its count), Schedules (the agenda, at
@@ -273,7 +273,7 @@ page of it to Projects and says "Storefront was deleted"; an old removal the str
   (`features/projects/ProjectSearch.tsx`: projects by name, threads by title or goal, then the palette's Messages and
   Files); `/search` opens it focused. The
   chat's threads button pushes the project's Overview, the same `app/Overview.tsx` as the pane, with Back, "Overview",
-  the plus that follows the tab (New thread, Add File, New Schedule) and the segmented control; its Files tab holds the
+  the plus that follows the tab (New thread, Add File, New Schedule) and the segmented control; its Outputs tab holds the
   Library, and `/library` opens the Projects list. Machines opens with Agents and Connections as rows that push their
   pages, then a Machines label over the tiles; Settings has no Machines, Agents or Connections rows. A page inside the
   pane or the Overview draws its iPhone layout (`usePlace`, `useWide`).
@@ -396,16 +396,21 @@ page of it to Projects and says "Storefront was deleted"; an old removal the str
   ([infrastructure/secrets.md](infrastructure/secrets.md#secrets-the-vault-and-leases)).
 - **Inbox sign-ins.** A device sign-in on a worker is a Setup row with its code and page ("Sign in to ChatGPT on
   linux-02", or "… for the coordinator"); there is no field to paste a code into.
-- **VS Code on a worker** (`components/editor/EditorFrame.tsx`): when a worker offers an editor and is on, the
-  Overview's Files tab shows a row above the list, Project Folder and `VS Code on <worker>`, and the
-  worker's page has Open VS Code (`/machines/<id>/editor`). A thread's ··· menu has Open VS Code when the worker its
-  latest run is on offers an editor and is on (`features/thread/ThreadEditorScreen.tsx`, `/t/<id>/editor`, in the
-  main column beside the sidebar): the thread's title, "VS Code on \<worker\>", a line naming the agent that edits the
-  same folder ("Claude Code is editing here" while the thread works, "… edits here when the thread runs"
-  otherwise), and the editor on the thread's folder (`editor.open` with the thread); Back returns to the thread. The
-  Mac app has no editor, so this sits in the menu the Mac's thread has. The editor is a frame from the broker's editor origin
-  ([infrastructure/security.md](infrastructure/security.md#the-editor)); opening it asks for your passkey when the
-  broker wants one (`stepped`), and opening it again gives the one you have. Wide screens only in Files.
+- **The editor** (`features/editor/EditorPage.tsx`, `/p/<id>/editor` and `/t/<id>/editor`): VS Code on a worker, on
+  the agents' own git trees, full width with the sidebar narrowed to its icons. Open in Editor on the Overview's
+  Files (when a worker offers an editor and is on) opens every unfinished tree of the project on one computer; Open
+  VS Code in a thread's ··· menu opens that thread's tree (`editor.trees_get`, then `editor.open` with `threads`). The
+  top bar has Back, the project and "VS Code on \<worker\>", a Computer menu when several computers hold trees, Open
+  in New Tab (the session's own address) and the Trees and Thread toggles. Under it a line says whether the focused
+  tree's agent is working ("Claude Code is working in … : it is read-only until the turn ends") or idle. The Trees
+  panel (`TreesPanel.tsx`) lists this computer's trees with their branch and turn, the others greyed under On Other
+  Computers (one tap moves the editor there), and Show Finished; the Thread panel shows the focused tree's
+  conversation, which the shell hands in. The trees opened stay as they were until you switch computer or show the
+  finished ones, so a new thread never restarts the editor. On a phone the page is the editor alone, with its top bar
+  and no panels. A daemon too old to open trees opens its folder, and a line says to update it. A worker's page
+  still has Open VS Code on its work folder (`/machines/<id>/editor`). The editor is a frame from the broker's editor
+  origin ([infrastructure/security.md](infrastructure/security.md#the-editor)); opening it asks for your passkey when
+  the broker wants one (`stepped`), and opening it again gives the one you have.
 - **The step count** (`components/thread/PlanLine.tsx`): a working thread with a plan leads its row, its card and its
   link's peek with the count in mono and the step ("2/5 · Run the tests"; the peek says "Working · step 2 of 5").
 - **Screens** (`features/desktops/`, the iPhone's pages at every width): a computer's page shows Screen under its
@@ -430,8 +435,10 @@ page of it to Projects and says "Storefront was deleted"; an old removal the str
   One; Ask in Chat puts the file on the composer. Recently Deleted restores by swipe at phone width or the hold and
   right-click menu (Restore, Delete Now), with the days left. Search sits in the tab with the project as a token
   (backspace it to search every project): File names and Inside files. Add File (the Overview's plus on Files, at
-  every width) uploads with the browser's picker. Under the files, the project's Library: what its
-  threads made, with All, Files and PRs and a search field.
+  every width) uploads with the browser's picker. Open in Editor opens the editor page. The Outputs tab
+  (`/p/<id>/outputs`, `features/library`) is the project's Library: what its threads made, with All, Files and PRs
+  and a search field. A pull request several threads recorded is one tile (`PullTile.tsx`), merged by its link, with
+  its state and `head → base` from the code host (`pr.get`) and "From N threads".
 - **Attachments** (`components/upload/`): the composer's plus offers Upload File and Project Files, and files dropped
   on the chat upload too. Uploads start at once; the tray over the composer shows a ring on each and a red × that
   retries or removes (a file over 25 MB is refused with "Files are up to 25 MB"). Send with an upload still going

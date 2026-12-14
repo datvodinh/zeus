@@ -146,7 +146,14 @@ the editor server you chose and installed, for example `code serve-web --accept-
 own; the flag is you accepting Microsoft's server license), `openvscode-server` or `code-server`. The daemon
 installs nothing and accepts nothing for you. When the broker asks (`editor_start`), it starts the command with a
 unix socket in a private folder and the path it is served under, in the folder asked for: the thread's
-(`<work>/<thread>`), else the project's files (`<work>/projects/<project>`), else the work folder. For each
+(`<work>/<thread>`), else the project's files (`<work>/projects/<project>`), else the work folder. Asked for
+trees (`EditorStart.trees`), it writes `trees.code-workspace` in the session's folder: one folder per tree this
+computer holds, named by the thread's title, with each tree whose agent is in a turn read-only; it rewrites the file
+when a turn starts or ends, and reports `workspace` so the broker opens the editor on it. Each session keeps its own
+data folders under `<state>/editor` with settings that keep VS Code quiet (no AI features, no welcome page, no trust
+prompts). The editor's git gets the session's environment: a credential helper and a hooks folder that both call
+the daemon (`editor-hook`), so a commit waits for the agent's turn to end and a push goes only to the thread's
+branch ([security.md](security.md#the-editor)). For each
 connection the broker wants (`editor_dial`) the daemon opens one more connection to the broker with its
 certificate (`GET /v1/editor/conn`) and joins it to the socket. It stops the editor when told, when it connects to
 the broker anew and when it exits. Without `-editor` it refuses. Not on Windows yet. The broker needs

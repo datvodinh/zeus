@@ -1,7 +1,7 @@
 import { coordinator, worker } from "../support/scenarios.ts";
 import { expect, startThread, test } from "../support/stack.ts";
 
-test("Library: a thread's PR shows under All and PRs, search narrows it, a tap opens it", async ({
+test("Outputs: a thread's PR shows under All and PRs, search narrows it, a tap opens it", async ({
   app,
   broker,
 }) => {
@@ -11,8 +11,8 @@ test("Library: a thread's PR shows under All and PRs, search narrows it, a tap o
   await startThread(app, broker, p, "start: fix the button");
   await expect(app.getByTestId("output-chip").first()).toContainText("PR #486", { timeout: 20_000 });
 
-  // The Overview's Files tab, beside the chat.
-  await app.goto(`${broker.url}/p/${p}/files`);
+  // The Overview's Outputs tab, beside the chat.
+  await app.goto(`${broker.url}/p/${p}/outputs`);
   const pane = app.getByTestId("pane");
   const tile = pane.getByTestId("library-tile");
   await expect(tile).toHaveCount(1);
@@ -32,7 +32,7 @@ test("Library: a thread's PR shows under All and PRs, search narrows it, a tap o
   await tile.click();
   expect((await popup).url()).toBe("https://example.com/pr/486");
 
-  // The old every-project address opens the last project's Files, where the Library is.
+  // The old every-project address opens the last project's Outputs.
   await app.goto(`${broker.url}/library`);
   await expect(app.getByTestId("pane").getByTestId("library-tile")).toHaveCount(1);
 });

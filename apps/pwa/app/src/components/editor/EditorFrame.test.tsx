@@ -19,7 +19,7 @@ test("says the editor is starting, then frames the session's address from its ow
   const frame = await screen.findByTestId("editor-frame");
   expect(frame.getAttribute("src")).toBe("https://ed-1.editor.test/?tkn=abc");
   expect(frame.getAttribute("title")).toBe("Editor");
-  expect(client.sentOf("editorOpen")).toEqual([{ machine: "m1", project: "p1", thread: "" }]);
+  expect(client.sentOf("editorOpen")).toEqual([{ machine: "m1", project: "p1", thread: "", threads: [] }]);
 });
 
 test("the frame cannot navigate the app's page and sends its address to no other site", async () => {
@@ -38,7 +38,7 @@ test("a thread's editor asks for that thread", async () => {
     client: new FakeClient().on("editorOpen", session),
   });
   await screen.findByTestId("editor-frame");
-  expect(client.sentOf("editorOpen")).toEqual([{ machine: "m1", project: "", thread: "t1" }]);
+  expect(client.sentOf("editorOpen")).toEqual([{ machine: "m1", project: "", thread: "t1", threads: [] }]);
 });
 
 test("a refusal is shown with Try Again, which asks once more", async () => {

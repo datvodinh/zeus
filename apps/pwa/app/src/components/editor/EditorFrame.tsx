@@ -1,4 +1,6 @@
 import { stepped } from "@app/client";
+import type { EditorSession } from "@app/protocol";
+import { useEffect } from "react";
 import { useLoad } from "../../hooks/useClient.ts";
 
 /**
@@ -10,19 +12,30 @@ export function EditorFrame({
   machine,
   project,
   thread,
+  threads,
+  onSession,
 }: {
   machine: string;
   project?: string;
   thread?: string;
+  /** The agents' trees to open, by thread; the worker opens them as one workspace. */
+  threads?: string[];
+  onSession?: (s: EditorSession | undefined) => void;
 }) {
+  const asked = threads ?? [];
   const session = useLoad(
     // An editor is a terminal on the worker, so the broker opens one only after your passkey.
     (c) =>
       stepped(() =>
-        c.call("editorOpen", { machine, project: project ?? "", thread: thread ?? "" }, "editorSession"),
+        c.call(
+          "editorOpen",
+          { machine, project: project ?? "", thread: thread ?? "", threads: asked },
+          "editorSession",
+        ),
       ),
-    [machine, project, thread],
+    [machine, project, thread, asked.join(",")],
   );
+  useEffect(() => onSession?.(session.data), [session.data, onSession]);
   if (session.error)
     return (
       <div className="edframe-note" data-testid="editor-error">

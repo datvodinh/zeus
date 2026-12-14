@@ -53,7 +53,10 @@ test("sidebar as on the Mac: Machines has its three tabs, Settings opens from th
   await expect(app).toHaveURL(/\/machines\/new$/);
 });
 
-test("Overview Files lists the project's folder and what its threads made", async ({ app, broker }) => {
+test("Overview Files lists the project's folder, and Outputs what its threads made", async ({
+  app,
+  broker,
+}) => {
   const p = await broker.project("Billing web");
   await broker.coordinator(coordinator);
   await broker.machine("linux-02", worker);
@@ -66,9 +69,14 @@ test("Overview Files lists the project's folder and what its threads made", asyn
   const pane = app.getByTestId("pane");
   await expect(pane.getByTestId("files-list")).toBeVisible();
   await expect(pane.getByTestId("files-path")).toContainText("Billing web");
+  await expect(pane.getByTestId("library-tile")).toHaveCount(0);
+  await app.getByTestId("overview-outputs").click();
+  await expect(app).toHaveURL(new RegExp(`/p/${p}/outputs$`));
   await expect(pane.getByTestId("library-tile")).toContainText("PR #486");
 
-  // A project's old Artifacts and Library addresses open the Files tab.
-  await app.goto(`${broker.url}/p/${p}/library`);
+  // A project's old Artifacts address opens Files, its old Library address Outputs.
+  await app.goto(`${broker.url}/p/${p}/artifacts`);
   await expect(app.getByTestId("overview-files")).toHaveAttribute("aria-selected", "true");
+  await app.goto(`${broker.url}/p/${p}/library`);
+  await expect(app.getByTestId("overview-outputs")).toHaveAttribute("aria-selected", "true");
 });

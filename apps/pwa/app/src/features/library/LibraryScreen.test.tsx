@@ -120,3 +120,31 @@ test("a refused list leaves the grid empty", async () => {
   await waitFor(() => expect(c.sentOf("outputList")).toHaveLength(2));
   expect(screen.getByTestId("library-grid").children).toHaveLength(0);
 });
+
+test("a pull request two threads recorded is one tile, with its state, branches and both threads", async () => {
+  const pr = "https://github.com/acme/site/pull/462";
+  const c = new FakeClient()
+    .on("outputList", () => ({
+      case: "outputs",
+      value: {
+        outputs: [out("o1", "pr", "PR #462", pr, 10, "t1"), out("o2", "pr", "#462 Memory", pr, 20, "t2")],
+      },
+    }))
+    .on("prGet", () => ({
+      case: "pullRequest",
+      value: {
+        number: 462,
+        state: "open",
+        title: "Memory and summaries",
+        head: "zeus/integration",
+        base: "main",
+      },
+    }));
+  renderScreen(<LibraryScreen project="p1" />, { client: c, projects: two });
+  await waitFor(() => expect(screen.getByTestId("pr-state").textContent).toBe("Open"));
+  expect(screen.getAllByTestId("library-tile")).toHaveLength(1);
+  expect(names()).toEqual(["#462 Memory and summaries"]);
+  expect(screen.getByTestId("pr-branch").textContent).toBe("zeus/integration → main");
+  expect(screen.getByTestId("pr-threads").textContent).toBe("From 2 threads");
+  expect(c.sentOf("prGet")).toEqual([{ project: "p1", repo: "acme/site", number: 462 }]);
+});

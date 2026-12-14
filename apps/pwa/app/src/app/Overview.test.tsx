@@ -36,11 +36,18 @@ test("on a phone the plus on Threads opens the empty New thread page", async () 
   expect(location.pathname).toBe("/p/p1/threads/new");
 });
 
-test("on a phone Files holds the project's files and its Library, with Add File as the plus", async () => {
+test("on a phone Files holds the project's files alone, with Add File as the plus", async () => {
   show("files");
   expect(await screen.findByTestId("files-list")).toBeTruthy();
-  expect(screen.getByTestId("library-grid")).toBeTruthy();
+  expect(screen.queryByTestId("library-grid")).toBeNull();
   expect(screen.getAllByTestId("add-file")).toHaveLength(1);
+  expect(screen.queryByRole("button", { name: "New thread" })).toBeNull();
+});
+
+test("Outputs holds what the threads made, with no plus", async () => {
+  show("outputs");
+  expect(await screen.findByTestId("library-grid")).toBeTruthy();
+  expect(screen.queryByTestId("add-file")).toBeNull();
   expect(screen.queryByRole("button", { name: "New thread" })).toBeNull();
 });
 

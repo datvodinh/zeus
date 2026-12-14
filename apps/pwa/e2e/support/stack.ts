@@ -256,8 +256,8 @@ export class Broker {
   }
 
   /** Pairs and approves a machine whose daemon runs the real editor server `E2E_REAL_EDITOR` names. */
-  async realEditorMachine(name: string): Promise<string> {
-    return this.pairExtra(name, '{"rules":[]}', { realEditor: true }, ["claude-code"]);
+  async realEditorMachine(name: string, scenario = '{"rules":[]}'): Promise<string> {
+    return this.pairExtra(name, scenario, { realEditor: true }, ["claude-code"]);
   }
 
   /** Pairs and approves a computer whose real screen is the drawn test screen (its daemon's -host-screen). */

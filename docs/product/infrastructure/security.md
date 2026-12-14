@@ -58,8 +58,10 @@ flowchart LR
 
 ## The editor
 
-The web app can show VS Code running on one of your computers (Project > Artifacts > Files, Open VS Code on a
-worker's page, and Open VS Code in a thread's ··· menu, on the thread's own folder). This is the review the feature started with (2026-12-06). An editor is two things the rest of the
+The web app can show VS Code running on one of your computers: the editor page opens the agents' own git trees as
+one workspace (Open in Editor on the Overview's Files, and Open VS Code in a thread's ··· menu, on that thread's
+tree), and a worker's page opens its work folder. This is the review the feature started with (2026-12-06), with the
+trees, read-only turns and the editor's git added on 2026-12-15. An editor is two things the rest of the
 system keeps apart from you: **a terminal on the computer**, as the daemon's user, outside every sandbox, approval
 and egress proxy; and **a page that runs code from that computer in your browser** (the workbench, its extensions,
 previews of files an agent wrote). The rules below are what makes each of the two safe enough to ship.
@@ -94,6 +96,10 @@ sequenceDiagram
 | A broker that is taken over opens a terminal on every computer | A computer runs an editor only if its owner started the daemon with `-editor <command>`. Without it the daemon refuses `editor_start`, whatever the broker says | `worker/daemon/editor` |
 | Another program on the computer talks to the editor's server | It listens on a unix socket in a folder only the daemon's user can enter, never on a port; the daemon joins connections to it only for a session the broker started | `worker/daemon/editor` |
 | One computer answers for another | The connection for an editor is taken only from the computer it was asked of (its client certificate), once | `editor.Hub.ServeConn` |
+| You edit a file while the agent is in the middle of a turn in the same tree | The daemon writes the workspace with every tree whose agent is running a turn in `files.readonlyInclude`, and rewrites it when a turn starts or ends; the session's `pre-commit` hook refuses a commit there until the turn ends | `worker/daemon/editor` (`writeWorkspace`, `check`) |
+| The editor's git pushes over the coordinator's branch | The editor's git runs with the session's hooks folder (`core.hooksPath`): `pre-push` lets a tree push only to its own thread's branch, `thread/<id>`; the repository's own hooks still run after it | `worker/daemon/editor` (`check`, `hookScript`) |
+| The editor's git gets a token for any repository | Its credential helper asks the daemon, which asks the broker with the editor's session (`GitCredentialGet.editor_session`). The broker fills the threads the session opened and the person who opened it; the project side gives a token only for those threads' repositories, and writes `git.credential` or `git.credential_refused` with that person as the actor. A session that opened no trees gets an empty answer | `gateway.Daemons.editorCredential`, `project/forge/editor.go` |
+| The page opens trees of another project, or on a computer that does not hold them | `editor.open` with threads opens only threads of the project asked, held on the computer asked; anything else is `forbidden`, written as `editor.refused` with reason `tree` | `editor.Pick` |
 | Nobody knows an editor was opened | `editor.open` and `editor.refused` are in the audit log with the person, the computer and the folder | `broker/internal/server/app.go` |
 
 What is left open, each in [gaps.md](../../engineering/gaps.md):
@@ -112,6 +118,9 @@ What is left open, each in [gaps.md](../../engineering/gaps.md):
   it in the clear inside TLS. It stores none of it.
 - **The editor's server reaches the network directly** (extensions, updates, telemetry), not through an egress
   proxy; its extensions run on the computer as the daemon's user.
+- **The push rule is a hook on the computer.** The GitHub App's installation token can push any branch of the
+  repository, and the editor's terminal can run git without the session's hooks. The hooks stop a mistake, not you:
+  the editor's user is already the daemon's user. The repository's branch protection is what holds `main`.
 - **Not on Windows** (no unix socket for the server there yet).
 
 ## Capability nodes

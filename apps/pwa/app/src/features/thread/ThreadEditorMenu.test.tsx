@@ -5,7 +5,6 @@ import { expect, test } from "vitest";
 import { FakeClient } from "../../test/fakeClient.ts";
 import { renderScreen } from "../../test/render.tsx";
 import { chatView, threadView, threadVm } from "../../test/vm.ts";
-import { ThreadEditorScreen } from "./ThreadEditorScreen.tsx";
 import { ThreadScreen } from "./ThreadScreen.tsx";
 
 const run = (over: Partial<RunVm> = {}): RunVm => ({
@@ -68,31 +67,7 @@ test("in the pane beside the chat, where a wide window shows a thread, the menu 
   await waitFor(async () => expect(await menuItems()).toContain("Open VS Code"));
 });
 
-test("a phone-wide window offers no VS Code", async () => {
+test("a phone-wide window offers VS Code too: the editor alone, without its panels", async () => {
   renderScreen(<ThreadScreen id="t1" />, { client: client(), wide: false });
-  expect(await menuItems()).not.toContain("Open VS Code");
-});
-
-test("the editor page opens the thread's folder on its worker, and names the agent editing there", async () => {
-  const c = client({
-    thread: threadVm({ project: "p1", title: "Fix checkout", state: "working", active: true }),
-  });
-  renderScreen(<ThreadEditorScreen id="t1" />, { client: c, wide: true });
-  expect(screen.getByTestId("title").textContent).toBe("Fix checkout");
-  expect(await screen.findByText("VS Code on linux-02")).toBeTruthy();
-  expect(screen.getByTestId("editor-agent").textContent).toBe("Claude Code is editing here");
-  await screen.findByTestId("editor-frame");
-  expect(c.sentOf("editorOpen")).toEqual([{ machine: "m1", project: "p1", thread: "t1" }]);
-  await userEvent.click(screen.getByRole("button", { name: "Back" }));
-  expect(location.pathname).toBe("/t/t1");
-});
-
-test("while the thread is not running, the agent is named as the one that edits there when it runs", async () => {
-  const c = client({
-    thread: threadVm({ project: "p1", title: "Fix checkout", state: "review_ready" }),
-    runs: [run({ harness: "codex", state: "done" })],
-  });
-  renderScreen(<ThreadEditorScreen id="t1" />, { client: c, wide: true });
-  await screen.findByTestId("editor-frame");
-  expect(screen.getByTestId("editor-agent").textContent).toBe("Codex edits here when the thread runs");
+  await waitFor(async () => expect(await menuItems()).toContain("Open VS Code"));
 });

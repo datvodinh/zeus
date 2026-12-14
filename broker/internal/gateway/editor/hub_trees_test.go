@@ -21,7 +21,7 @@ func TestOpenGivesTheComputerTheTreesAndOpensItsWorkspace(t *testing.T) {
 	if len(st.Trees) != 2 || st.Trees[0].Title != "Fix login" {
 		t.Fatalf("start trees = %v", st.Trees)
 	}
-	if !got.Workspace || !strings.HasSuffix(got.Url, "/?workspace=%2Ftmp%2Fed-1%2Ftrees.code-workspace") {
+	if !got.Workspace || !strings.HasSuffix(got.Url, "&workspace=%2Ftmp%2Fed-1%2Ftrees.code-workspace") {
 		t.Fatalf("session = %v, want the workspace opened", got)
 	}
 	user, threads, ok := h.Opened("m1", got.Id)
@@ -39,7 +39,7 @@ func TestAnOlderComputerOpensAFolderAndTheSessionSaysSo(t *testing.T) {
 	link := reporting(h, "m1", &pb.EditorReport{Folder: "/w/projects/p1"})
 	trees := []*pb.EditorTree{{Thread: "th_a", Machine: "m1"}}
 	got, err := h.Open(t.Context(), "u1", Target{ID: "m1", Offers: true, Link: link, Trees: trees}, &pb.EditorOpen{Project: "p1", Threads: []string{"th_a"}})
-	if err != nil || got.Workspace || !strings.Contains(got.Url, "/?folder=") {
+	if err != nil || got.Workspace || !strings.Contains(got.Url, "&folder=") {
 		t.Fatalf("session = %v, %v", got, err)
 	}
 }

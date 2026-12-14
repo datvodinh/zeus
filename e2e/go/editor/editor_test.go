@@ -95,7 +95,7 @@ func TestAnEditorOpensOnAComputerThroughTheBroker(t *testing.T) {
 	}
 
 	s := open(t, app, machine(t, app, "dev-box").Id)
-	if !strings.HasPrefix(s.Url, b.EditorURL+"/e/") || s.Folder != filepath.Join(dev.State, "work") || !strings.Contains(s.Url, "?folder=") {
+	if !strings.HasPrefix(s.Url, b.EditorURL+"/e/") || s.Folder != filepath.Join(dev.State, "work") || !strings.Contains(s.Url, "&folder=") {
 		t.Fatalf("session %v, want it on %s and in the computer's work folder", s, b.EditorURL)
 	}
 	res, page := get(t, http.MethodGet, s.Url, "", nil)

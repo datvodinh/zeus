@@ -1,5 +1,5 @@
 // The phone's tab bar copies the iPhone's: Projects, Inbox, Schedules, Machines; search on Projects; the Overview
-// pushed from the chat with the Library in Files; Agents and Connections on Machines, not in Settings.
+// pushed from the chat with the Library in Outputs; Agents and Connections on Machines, not in Settings.
 import { coordinator, worker } from "../../support/scenarios.ts";
 import { expect, startThread, test } from "../../support/stack.ts";
 
@@ -47,7 +47,7 @@ test("Projects' field finds projects and threads; /search opens it focused", asy
   await expect(app.getByTestId("tab-bar").getByRole("button", { name: "Projects" })).toHaveClass(/on/);
 });
 
-test("the chat's threads button pushes the Overview; Files holds the Library; /library opens Projects", async ({
+test("the chat's threads button pushes the Overview; Outputs holds the Library; /library opens Projects", async ({
   app,
   broker,
 }) => {
@@ -68,6 +68,9 @@ test("the chat's threads button pushes the Overview; Files holds the Library; /l
   await expect(app).toHaveURL(new RegExp(`/p/${p}/files$`));
   await expect(app.getByTestId("files-list")).toBeVisible();
   await expect(app.getByTestId("add-file")).toHaveCount(1);
+  await expect(app.getByTestId("library-tile")).toHaveCount(0);
+  await app.getByTestId("overview-outputs").click();
+  await expect(app).toHaveURL(new RegExp(`/p/${p}/outputs$`));
   await expect(app.getByTestId("library-tile")).toContainText("PR #486");
   await app.getByTestId("overview-schedules").click();
   await expect(app.getByTestId("schedules-empty")).toBeVisible();

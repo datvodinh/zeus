@@ -7,9 +7,10 @@ import { MachineEditorScreen } from "../../features/machines/index.ts";
 import { ArchivedScreen, CoordinatorScreen } from "../../features/projects/index.ts";
 import { AgendaScreen, SchedulesScreen } from "../../features/schedules/index.ts";
 import { SettingsScreen } from "../../features/settings/index.ts";
-import { NewThreadPage, ThreadEditorScreen, ThreadScreen } from "../../features/thread/index.ts";
+import { NewThreadPage, ThreadScreen } from "../../features/thread/index.ts";
 import { useView } from "../../hooks/useClient.ts";
 import { isSettingsPath, match, pageUnderSettings } from "../../lib/router.ts";
+import { editorPage } from "../editorPage.tsx";
 import { gitRoute } from "../gitRoute.ts";
 import { Overview, type OverviewTab } from "../Overview.tsx";
 import { MachinesPage } from "./MachinesPage.tsx";
@@ -25,6 +26,8 @@ export interface MacPlace {
   project?: string;
   /** The main column is that project's chat. */
   chat?: boolean;
+  /** The main column wants the width: the sidebar is a strip of its icons (the editor). */
+  focus?: boolean;
 }
 
 const chat = (project: string, pane?: ReactNode): MacPlace => ({
@@ -89,8 +92,12 @@ function usePage(path: string, fallback?: string): MacPlace {
   if ((m = match("/p/:project/threads/new", path)))
     return chat(m.project as string, <NewThreadPage key={m.project} project={m.project as string} />);
   for (const sub of ["files", "artifacts", "artifacts/files", "artifacts/assets", "library"]) {
-    if ((m = match(`/p/:project/${sub}`, path))) return overview(m.project as string, "files");
+    const tab = sub === "artifacts/assets" || sub === "library" ? "outputs" : "files";
+    if ((m = match(`/p/:project/${sub}`, path))) return overview(m.project as string, tab);
   }
+  if ((m = match("/p/:project/outputs", path))) return overview(m.project as string, "outputs");
+  if ((m = match("/p/:project/editor", path)))
+    return { main: editorPage(m.project as string), project: m.project, focus: true };
   if ((m = match("/p/:project/schedules", path))) return overview(m.project as string, "schedules");
   if ((m = match("/p/:project/schedules/:id", path)))
     return chat(m.project as string, <SchedulesScreen project={m.project as string} id={m.id} />);
@@ -106,8 +113,9 @@ function usePage(path: string, fallback?: string): MacPlace {
   }
   if ((m = match("/t/:thread/editor", path)))
     return {
-      main: <ThreadEditorScreen key={m.thread} id={m.thread as string} />,
+      main: tproject ? editorPage(tproject, m.thread) : null,
       project: tproject || fallback,
+      focus: true,
     };
   if (match("/inbox", path)) return { main: <InboxScreen />, project: fallback };
   if ((m = match("/inbox/:id", path))) return { main: <InboxScreen id={m.id} />, project: fallback };
@@ -127,9 +135,9 @@ function usePage(path: string, fallback?: string): MacPlace {
     return { main: <MachineEditorScreen id={m.id ?? ""} />, project: fallback };
   if (path === "/machines" || path.startsWith("/machines/"))
     return { main: <MachinesPage path={path} />, project: fallback };
-  // The every-project Library left the address with the phone's tab bar: it is the last project's Files, as
+  // The every-project Library left the address with the phone's tab bar: it is the last project's Outputs, as
   // Nav.select(.library(nil)) opens it.
-  if (match("/library", path)) return fallback ? overview(fallback, "files") : {};
+  if (match("/library", path)) return fallback ? overview(fallback, "outputs") : {};
   const behind = fallback ? chat(fallback) : {};
   if (path === "/settings") return { ...behind, over: <SettingsScreen /> };
   if ((m = match("/settings/:tab", path))) return { ...behind, over: <SettingsScreen tab={m.tab} /> };

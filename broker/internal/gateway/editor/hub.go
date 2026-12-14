@@ -183,9 +183,11 @@ func (h *Hub) wait(ctx context.Context, s *session) (*pb.EditorSession, error) {
 	if s.err != "" {
 		return nil, wire.Errf("unavailable", "the editor did not start: %s", s.err)
 	}
-	open := "/?folder="
+	// VS Code for the Web picks its startup page before it reads any server setting: the payload is how the
+	// address tells it to open no Welcome page.
+	open := "/?payload=" + url.QueryEscape(`[["skipWelcome","true"]]`) + "&folder="
 	if s.workspace {
-		open = "/?workspace="
+		open = "/?payload=" + url.QueryEscape(`[["skipWelcome","true"]]`) + "&workspace="
 	}
 	return &pb.EditorSession{
 		Id: s.id, Url: h.cfg.URL + "/e/" + s.token + open + url.QueryEscape(s.folder), Machine: s.machine, Folder: s.folder,

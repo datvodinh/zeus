@@ -3,7 +3,7 @@ import { expect, startThread, test, threadMenu, virtualPasskey } from "../../sup
 
 // The worker's daemon runs a stand-in for VS Code's server (e2e/go/fakes/editor): a page that names itself, shows
 // the folder it opened and what came back on a socket it opened to itself.
-test("Files shows VS Code on a worker after the passkey, from the editor's own origin; the worker's page opens it too", async ({
+test("the worker's page opens VS Code after the passkey, from the editor's own origin, cookies kept out", async ({
   page,
   context,
   newBroker,
@@ -15,18 +15,15 @@ test("Files shows VS Code on a worker after the passkey, from the editor's own o
   await app.getByTestId("welcome").getByRole("button", { name: "Create a Passkey" }).click();
   await app.getByTestId("codes-continue").click();
   await broker.adopt(context);
-  const p = await broker.project("Billing web");
+  await broker.project("Billing web");
   const id = await broker.editorMachine("dev-box");
-  await app.goto(`${broker.url}/p/${p}/artifacts/files`);
-  // The project's folder is what Files shows first; the worker that offers an editor is one tap away.
-  await expect(app.getByTestId("files-list")).toBeVisible();
+  await app.goto(`${broker.url}/workers/${id}`);
   // An editor is a terminal on the worker: the broker opens one only after the passkey.
   const stepped = app.waitForResponse((r) => r.url().endsWith("/v1/auth/stepup/finish") && r.ok());
-  await app.getByTestId("files-editor").filter({ hasText: "VS Code on dev-box" }).click();
+  await app.getByTestId("machine-editor").click();
+  await expect(app).toHaveURL(new RegExp(`/machines/${id}/editor$`));
   await stepped;
   const frame = app.getByTestId("editor-frame");
-  await expect(frame).toBeVisible();
-  await expect(app.getByTestId("files-list")).toBeHidden();
   const inside = frame.contentFrame();
   await expect(inside.locator("#name")).toContainText("Fake editor");
   // A socket from the page reaches the server on the worker and comes back.
@@ -47,16 +44,6 @@ test("Files shows VS Code on a worker after the passkey, from the editor's own o
   });
   expect(echoed.body).toBe("from the frame");
   expect(echoed.cookie).toBe("");
-
-  await app.getByRole("button", { name: "Project Folder" }).click();
-  await expect(app.getByTestId("files-list")).toBeVisible();
-  await expect(frame).toHaveCount(0);
-
-  // From the worker's page: the same editor (one per person, worker and folder), on the whole page.
-  await app.goto(`${broker.url}/workers/${id}`);
-  await app.getByTestId("machine-editor").click();
-  await expect(app).toHaveURL(new RegExp(`/machines/${id}/editor$`));
-  await expect(app.getByTestId("editor-frame").contentFrame().locator("#name")).toContainText("Fake editor");
 });
 
 test("a worker without an editor offers none", async ({ app, broker }) => {
@@ -70,7 +57,7 @@ test("a worker without an editor offers none", async ({ app, broker }) => {
   await expect(app.getByTestId("machine-editor")).toHaveCount(0);
 });
 
-test("a thread opens its own folder in VS Code on its worker, naming the agent that edits there", async ({
+test("a thread opens its own tree in VS Code on its worker, naming the agent that edits there", async ({
   app,
   broker,
 }) => {
@@ -84,10 +71,10 @@ test("a thread opens its own folder in VS Code on its worker, naming the agent t
   await threadMenu(app, "thread-editor");
   await expect(app).toHaveURL(new RegExp(`/t/${thread}/editor$`));
   await expect(app.getByText("VS Code on dev-box")).toBeVisible();
-  await expect(app.getByTestId("editor-agent")).toContainText("Claude Code");
+  await expect(app.getByTestId("editor-state")).toContainText("Claude Code");
   const inside = app.getByTestId("editor-frame").contentFrame();
   await expect(inside.locator("#name")).toContainText("Fake editor");
-  await expect(inside.locator("#folder")).toContainText(thread);
-  await app.getByRole("button", { name: "Back" }).click();
+  await expect(inside.locator("#trees")).toHaveText("start: fix Safari checkout");
+  await app.getByRole("button", { name: "Back" }).first().click();
   await expect(app).toHaveURL(new RegExp(`/t/${thread}$`));
 });

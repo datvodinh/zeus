@@ -49,6 +49,7 @@ export function MacShell({ path, onNewProject }: { path: string; onNewProject: (
       className="mac"
       data-pane={r.pane ? "open" : undefined}
       data-side={sideShown ? "shown" : undefined}
+      data-focus={r.focus ? "" : undefined}
       data-testid="mac-window"
     >
       <MacSidebar

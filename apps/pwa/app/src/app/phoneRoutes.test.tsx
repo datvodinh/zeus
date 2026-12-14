@@ -29,18 +29,21 @@ test.each([
   ["/p/p1/files", "files"],
   ["/p/p1/artifacts", "files"],
   ["/p/p1/artifacts/files", "files"],
-  ["/p/p1/artifacts/assets", "files"],
-  ["/p/p1/library", "files"],
+  ["/p/p1/artifacts/assets", "outputs"],
+  ["/p/p1/library", "outputs"],
+  ["/p/p1/outputs", "outputs"],
   ["/p/p1/schedules", "schedules"],
 ])("%s is the Overview on %s", (path, tab) => {
   show(path);
   expect(screen.getByTestId(`overview-${tab}`).getAttribute("aria-selected")).toBe("true");
 });
 
-test("the Overview's Files holds the Library, and its plus is Add File", () => {
+test("the Overview's Files holds the files alone, and its plus is Add File; Outputs holds what threads made", () => {
   show("/p/p1/files");
-  expect(screen.getByTestId("library-grid")).toBeTruthy();
+  expect(screen.queryByTestId("library-grid")).toBeNull();
   expect(screen.getAllByTestId("add-file")).toHaveLength(1);
+  show("/p/p1/outputs");
+  expect(screen.getByTestId("library-grid")).toBeTruthy();
 });
 
 test("/schedules is the agenda of every project", () => {

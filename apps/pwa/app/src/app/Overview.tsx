@@ -13,11 +13,11 @@ import { PlaceContext } from "../hooks/usePlace.ts";
 import { useWideWindow } from "../hooks/useWide.ts";
 import { navigate } from "../lib/router.ts";
 
-export type OverviewTab = "threads" | "files" | "schedules";
+export type OverviewTab = "threads" | "files" | "outputs" | "schedules";
 
-const tabs = ["Threads", "Files", "Schedules"] as const;
+const tabs = ["Threads", "Files", "Outputs", "Schedules"] as const;
 
-/** A project's Overview, Threads / Files / Schedules with the plus that follows the tab. Wide it is the pane's root
+/** A project's Overview, Threads / Files / Outputs / Schedules with the plus that follows the tab (none on Outputs). Wide it is the pane's root
  * (mac-spec, The pane), the tabs on the toolbar line beside the threads button; on a phone the page the chat's
  * threads button pushes (`Features/Overview/OverviewScreen.swift`): Back, "Overview", the plus, the tabs under them. */
 export function Overview({ project, tab }: { project: string; tab: OverviewTab }) {
@@ -33,7 +33,7 @@ export function Overview({ project, tab }: { project: string; tab: OverviewTab }
     />
   );
   const plus =
-    tab === "files" ? (
+    tab === "outputs" ? null : tab === "files" ? (
       <AddFile project={project} />
     ) : (
       <button
@@ -66,12 +66,8 @@ export function Overview({ project, tab }: { project: string; tab: OverviewTab }
       <div className="ovbody">
         <PlaceContext.Provider value="embedded">
           {tab === "threads" && <ThreadsScreen project={project} />}
-          {tab === "files" && (
-            <>
-              <FilesScreen project={project} />
-              <LibraryScreen project={project} />
-            </>
-          )}
+          {tab === "files" && <FilesScreen project={project} />}
+          {tab === "outputs" && <LibraryScreen project={project} />}
           {tab === "schedules" && <SchedulesScreen project={project} adding={adding} />}
         </PlaceContext.Provider>
       </div>

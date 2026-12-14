@@ -54,6 +54,7 @@ func main() {
 	mux := http.NewServeMux()
 	// The page: what a browser test looks for, and a script that proves a socket goes through.
 	mux.HandleFunc("GET "+base+"/{$}", func(w http.ResponseWriter, r *http.Request) {
+		trees, readonly := workspaceOf(r.URL.Query().Get("workspace"))
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
 		// A real server sends its own frame rule; the broker must take it off and put its own.
 		w.Header().Set("X-Frame-Options", "SAMEORIGIN")
@@ -61,12 +62,12 @@ func main() {
 		w.Header().Add("Content-Security-Policy", "script-src 'self' 'unsafe-inline'; frame-ancestors 'self'")
 		w.Header().Add("Content-Security-Policy", "frame-ancestors 'self'")
 		_, _ = fmt.Fprintf(w, `<!doctype html><title>fake editor</title>
-<h1 id="name">Fake editor (%s)</h1><p id="folder">%s</p><p id="cwd">%s</p><p id="socket">connecting</p>
+<h1 id="name">Fake editor (%s)</h1><p id="folder">%s</p><p id="cwd">%s</p><p id="trees">%s</p><p id="readonly">%s</p><p id="socket">connecting</p>
 <script>
 const ws = new WebSocket((location.protocol === "https:" ? "wss://" : "ws://") + location.host + location.pathname + "ws");
 ws.onopen = () => ws.send("ping from the page");
 ws.onmessage = (e) => { document.getElementById("socket").textContent = e.data; };
-</script>`, filepath.Base(os.Args[0]), r.URL.Query().Get("folder"), cwd)
+</script>`, filepath.Base(os.Args[0]), r.URL.Query().Get("folder"), cwd, trees, readonly)
 	})
 	// What the server saw of a request, so a test can check what the broker passed on.
 	mux.HandleFunc(base+"/echo", func(w http.ResponseWriter, r *http.Request) {

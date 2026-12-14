@@ -1,7 +1,8 @@
 # Editor workspace: every agent's git tree in a full-width editor
 
-> Status, 2026-12-15: Planned. The owner approved the spec, the prototype and the plan on 2026-12-15 and asked to
-> build it; every question is answered (D14 and D15 at the recommendation). Nothing is built yet.
+> Status, 2026-12-15: Built, deploying. P1 to P5 are on `main` with their tests, and the real VS Code server ran
+> locally; the deployment on `zeus.thinkmay.net` (deployment checklist R.1 to R.4) is next. Open: S2, whether a
+> rewritten workspace changes read-only in the real server without a reload.
 > Scope:
 > - `apps/pwa`: the editor page, the Files and Outputs tabs.
 > - `worker/daemon`: the editor's workspace, settings, read-only trees and push rule.

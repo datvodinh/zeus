@@ -1,4 +1,4 @@
-import { screen, within } from "@testing-library/react";
+import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { expect, test } from "vitest";
 import { FakeClient } from "../../test/fakeClient.ts";
@@ -61,23 +61,26 @@ test("the Files header has no Add File: the Overview's plus carries it at every 
   expect(screen.queryByTestId("add-file")).toBeNull();
 });
 
-test("only an approved, online worker with an editor is offered for VS Code", async () => {
-  const c = client().on("machineList", () => ({
-    case: "machines",
-    value: {
-      machines: [
-        { id: "m1", name: "Studio", editor: true, online: true, status: "approved" },
-        { id: "m3", name: "Asleep", editor: true, online: false, status: "approved" },
-        { id: "m4", name: "Waiting", editor: true, online: true, status: "pending" },
-        { id: "m5", name: "Plain", editor: false, online: true, status: "approved" },
-      ],
-    },
-  }));
+const machines = (list: object[]) => ({ case: "machines" as const, value: { machines: list } });
+
+test("Files is a list, with Open in Editor when an approved, online worker offers an editor", async () => {
+  const c = client().on("machineList", () =>
+    machines([{ id: "m1", name: "Studio", editor: true, online: true, status: "approved" }]),
+  );
   renderScreen(<FilesScreen project="p1" />, { client: c });
-  const where = await screen.findByTestId("files-where");
-  expect(
-    within(where)
-      .getAllByTestId("files-editor")
-      .map((b) => b.textContent),
-  ).toEqual(["VS Code on Studio"]);
+  await userEvent.click(await screen.findByTestId("files-editor"));
+  expect(location.pathname).toBe("/p/p1/editor");
+  expect(screen.queryByTestId("editor-frame")).toBeNull();
+});
+
+test.each([
+  ["off", { online: false, status: "approved", editor: true }],
+  ["not approved", { online: true, status: "pending", editor: true }],
+  ["without an editor", { online: true, status: "approved", editor: false }],
+])("a worker that is %s offers no editor", async (_, m) => {
+  const c = client().on("machineList", () => machines([{ id: "m1", name: "Studio", ...m }]));
+  renderScreen(<FilesScreen project="p1" />, { client: c });
+  await screen.findByTestId("files-list");
+  await new Promise((r) => setTimeout(r, 20));
+  expect(screen.queryByTestId("files-editor")).toBeNull();
 });

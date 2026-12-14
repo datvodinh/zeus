@@ -1,5 +1,5 @@
 // Library: every output threads made (PRs, files, screenshots), filtered All / Files / PRs. With a project it is
-// the Assets page of that project's Artifacts.
+// the project's Outputs tab. A pull request several threads recorded is one tile, merged by its link.
 import { LibraryTile } from "@app/ui";
 import { useState } from "react";
 import { ArtifactTabs } from "../../components/chrome/ArtifactTabs.tsx";
@@ -13,6 +13,8 @@ import { usePlace } from "../../hooks/usePlace.ts";
 import { useProjects } from "../../hooks/useProjects.ts";
 import { useWide } from "../../hooks/useWide.ts";
 import { navigate } from "../../lib/router.ts";
+import { PullTile } from "./PullTile.tsx";
+import { tilesOf } from "./pulls.ts";
 
 const filters = ["All", "Files", "PRs"] as const;
 
@@ -37,12 +39,14 @@ export function LibraryScreen({ project }: { project?: string }) {
   const wide = useWide();
   // In the Overview's Files tab the files and what threads made share one page: no tabs between them.
   const embedded = usePlace() === "embedded";
-  const list = (out.data ?? [])
-    .filter(
-      (o) => o.output && (f === "All" || (f === "PRs" ? o.output.kind === "pr" : o.output.kind !== "pr")),
-    )
-    .filter((o) => (o.output?.name ?? "").toLowerCase().includes(q.toLowerCase()))
-    .toSorted((a, b) => Number(b.createdMs) - Number(a.createdMs));
+  const list = tilesOf(
+    (out.data ?? [])
+      .filter(
+        (o) => o.output && (f === "All" || (f === "PRs" ? o.output.kind === "pr" : o.output.kind !== "pr")),
+      )
+      .filter((o) => (o.output?.name ?? "").toLowerCase().includes(q.toLowerCase()))
+      .flatMap((o) => (o.output ? [{ ...o, output: o.output, createdMs: Number(o.createdMs) }] : [])),
+  );
   return (
     <>
       <Tbar
@@ -77,27 +81,29 @@ export function LibraryScreen({ project }: { project?: string }) {
         </div>
       )}
       <div className="mgridc" data-testid="library-grid">
-        {list.map((o) => {
+        {list.map((tile) => {
+          const o = tile.first;
           const op = o.output;
-          if (!op) return null;
           const href = outputHref(
             { id: op.id, kind: op.kind, name: op.name, url: op.url, blob: op.blob },
             o.project,
           );
+          const open = () => {
+            if (href.startsWith("/")) navigate(href);
+            else if (href) window.open(href, "_blank", "noopener");
+            else navigate(`/t/${o.thread}`);
+          };
+          if (op.kind === "pr") return <PullTile key={tile.key} tile={tile} onClick={open} />;
           const img =
             /\.(png|jpe?g|webp|gif)$/i.test(op.name) && /^https?:|^data:/.test(op.url) ? op.url : undefined;
           return (
             <LibraryTile
-              key={`${o.thread}:${op.id}`}
+              key={tile.key}
               name={op.name}
               kind={op.kind}
               thread={o.threadTitle}
               preview={img}
-              onClick={() => {
-                if (href.startsWith("/")) navigate(href);
-                else if (href) window.open(href, "_blank", "noopener");
-                else navigate(`/t/${o.thread}`);
-              }}
+              onClick={open}
             />
           );
         })}

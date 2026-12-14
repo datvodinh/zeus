@@ -251,7 +251,7 @@ func TestOpenAsksTheComputerAndAnswersWithItsAddress(t *testing.T) {
 	if st.Session != got.Id || st.Project != "p1" || st.Thread != "t1" || !strings.HasPrefix(st.BasePath, "/e/") || len(st.BasePath) < 40 {
 		t.Fatalf("start = %v for session %q", st, got.Id)
 	}
-	if want := testEditor + st.BasePath + "/?folder=%2Fhome%2Fme%2Fmy+repo"; got.Url != want {
+	if want := testEditor + st.BasePath + "/?payload=%5B%5B%22skipWelcome%22%2C%22true%22%5D%5D&folder=%2Fhome%2Fme%2Fmy+repo"; got.Url != want {
 		t.Fatalf("url = %q, want %q", got.Url, want)
 	}
 	if got.Machine != "m1" || got.Folder != "/home/me/my repo" || got.IdleMs != (7*time.Minute).Milliseconds() {

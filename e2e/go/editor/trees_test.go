@@ -137,7 +137,7 @@ func TestTheEditorOpensTheAgentsTrees(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !s.Workspace || !strings.Contains(s.Url, "?workspace=") || filepath.Base(s.Folder) != "trees.code-workspace" {
+	if !s.Workspace || !strings.Contains(s.Url, "&workspace=") || filepath.Base(s.Folder) != "trees.code-workspace" {
 		t.Fatalf("session %v", s)
 	}
 	ws := readWorkspace(t, s)
