@@ -100,6 +100,22 @@ with its date and a note on what was done, or why its shape changed.
       hosts for the brief. Hosts stay (D20): optional, in the brief and the thread's allowlist (`ThreadEgress`).
       `plain` is removed (contract v1.79, control `00004`); the web and Apple forms lose the switch, hosts optional.
 
+## P8: the Connections page
+
+- [x] G.4 2026-12-14 Spec and prototype of P8 approved by the owner; D21 and D25 to D29 answered as recommended.
+- [ ] P8.1 Wire: `ConnectionUse`, `CredentialInfo.allowed`, `credential.disallow`; the seam's `connections.allowed`,
+      `connections.released`, `connections.disallow`; OpenAPI untouched (socket only); `mise run gen`.
+- [ ] P8.2 Broker: `connection_uses` (control migration), filled from the seam, cleared on resolve, revoke and delete;
+      `List` fills `allowed`; `disallow` passed to the project side; delete removes it from schedules.
+- [ ] P8.3 Project side: reports an allowance when a `secret|<name>` approval is allowed, a release when the thread
+      resolves or is revoked, and a schedule's connections when a person saves it; `disallow` marks the approval
+      revoked and cancels the run.
+- [ ] P8.4 Web: `features/connections/` (rename), routes and redirects, rows, Allowed in, Revoke, Revoke Everywhere,
+      Delete Connection, empty state with its button; GitHub token out of the list and in Settings > Accounts.
+- [ ] P8.5 Apple: the same in `Features/Credentials/` (renamed `Connections`), `CredentialGroups.swift`,
+      `AccountsSettings`.
+- [ ] P8.6 Docs: apps.md, secrets.md, the contract (section 1, a version), design system 03 and 06, overview.
+
 ## Finish
 
 - [x] F.1 2026-12-14 Current-state pages updated: secrets, sandbox, security, workers, the contract (v1.79), apps,
@@ -107,4 +123,4 @@ with its date and a note on what was done, or why its shape changed.
 - [x] F.2 2026-12-14 What is left open is named, and in `gaps.md` where it is a gap: the Connectors row (Windows ACL,
       best-effort redaction, other harnesses' transcript only, D21). The "Values out of the agent's context" row is
       closed.
-- [ ] F.3 Moved to `finished/`, row added.
+- [ ] F.3 Moved to `finished/`, row added (after P8).

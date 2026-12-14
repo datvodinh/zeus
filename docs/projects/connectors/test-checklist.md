@@ -53,3 +53,6 @@ One test run per item. Authoritative for test state.
       run sent, the run reaches it with no network question once the connection is allowed, no CA variable is set,
       and the transcript shows no value. Integration: `side.TestAThreadMayReachTheHostsOfTheConnectionsItWasAllowed`,
       `db.TestPlainGoesAndHostsStay`.
+- [ ] T13 P8, e2e:go: `TestAConnectionListsWhereItIsAllowed`, with its property test. Result:
+- [ ] T14 P8, e2e:web: `connections.spec.ts`. Result:
+- [ ] T15 P8, Apple: the Connections UI test, dispatched by hand. Result:

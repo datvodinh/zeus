@@ -30,12 +30,14 @@ Spec: [README.md](README.md). State: [coding](coding-checklist.md), [tests](test
 | P5 | The env file: the daemon writes the approved values to a file only the run's user may read and nobody may write, names it in the brief, deletes it on expiry, resolve and revoke; command output and the transcript are redacted of every value in it (D13, D14, D18) | T8, T9 pass |
 | P6 | Approval once per thread: a thread's first need of a connector is an Inbox question (wire, broker, apps); a schedule names its connectors and its runs are refused anything else (D16, D17) | T10, T11 pass |
 | P7 | Stand-ins removed: the proxy's TLS interception, the run's CA and trust variables, `hosts` and `plain` unless D20 keeps hosts | T12 passes; no run's environment holds a stand-in |
+| P8 | The Connections page: one word, rows by outside system, Allowed in (threads and schedules) with Revoke, Delete Connection, the GitHub token in Settings > Accounts; `CredentialInfo.allowed`, `credential.disallow`, the seam's `connections.*`, `connection_uses`; web, iPhone, iPad, Mac (D22 to D29) | T13 to T15 pass; no screen says Credential, Lease or Accounts for a connection |
 
 ## Order
 
 P1 is the point of the project and ships first. P2 needs P1's lease shape. P3 needs P1 (plain). P4 is independent of
 P2 and P3 and last, because it is the one move with no way back. P5 and P6 come before P7, so runs keep getting
-their values while stand-ins go; P6 needs P3's one kind, so every secret asks the same way.
+their values while stand-ins go; P6 needs P3's one kind, so every secret asks the same way. P8 needs P6: what it
+shows is P6's approvals. Its order: wire and seam, broker and project side, web, Apple apps, docs.
 
 ## Test design
 
@@ -54,6 +56,9 @@ their values while stand-ins go; P6 needs P3's one kind, so every secret asks th
 | P6 | A thread's first need of a connector asks in the Inbox; approved, its later runs and moves do not ask; denied or expired, the file never has it | `TestAConnectorIsApprovedOncePerThread` in `e2e/go/connections`, and the Inbox question in `e2e/web` | e2e:go, e2e:web | `cd e2e/go && go test ./connections -run TestAConnectorIsApprovedOncePerThread` |
 | P6 | A scheduled run gets the connectors its schedule names and is refused any other at once | `TestAScheduleNamesItsConnectors` in `e2e/go/connections` | e2e:go | `cd e2e/go && go test ./connections -run TestAScheduleNamesItsConnectors` |
 | P7 | No stand-in anywhere: the run's environment and file hold values, and the proxy tunnels every host | `TestTheAgentSeesAStandIn` replaced by `TestNoStandIns` in `e2e/go/connections` | e2e:go | `cd e2e/go && go test ./connections -run TestNoStandIns` |
+| P8 | A thread allowed a connection is listed in its `allowed` until it resolves, also when its project is on another computer; a saved schedule naming it is listed; Revoke takes the approval away, ends the run and the thread asks again | `TestAConnectionListsWhereItIsAllowed` in `e2e/go/connections`; a property test that `allowed` never names a resolved or revoked thread | e2e:go | `cd e2e/go && go test ./connections -run TestAConnectionListsWhereItIsAllowed` |
+| P8 | The page: Connections tab and words, a row's description and "Allowed in", Revoke, Delete Connection; no GitHub token in the list; Settings > Accounts shows it | `connections.spec.ts` in `apps/pwa/e2e` (renamed from `credentials.spec.ts`) | e2e:web | `pnpm --filter e2e-web e2e connections.spec.ts` |
+| P8 | The same on the iPhone, iPad and Mac | the Connections UI test in `e2e/apple` | Apple (by hand) | dispatched by hand |
 
 ## Release plan
 
