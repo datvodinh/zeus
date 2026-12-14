@@ -150,6 +150,9 @@ Every screen follows the native states spec (`Common/States.swift`, `Common/Scen
 - **Cache first.** `ClientKit/DiskCache.swift` keeps the last session, project list, settings, Library lists and the
   core's folded streams (`Core.snapshot`, newest 2000 events per stream) per broker in Caches; the next launch draws
   them at once and checks the session in the background. Sign-out wipes it. Credentials are never cached.
+- **Load from a view that is there.** A `Group` whose `if` is false is no view at all, so its `.task` and
+  `.onAppear` never run: a part that stays hidden until its data comes (a machine's Sign-ins, Hardware and Finish
+  Setup, Getting Started) is loaded by its screen, or wrapped in a `VStack` that is always there.
 - **Loading.** `Loading(ready:failed:)` shows nothing for 300 ms, then a skeleton for at least 400 ms, then
   cross-fades (200 ms) to the content. Skeletons are bars and blocks with one shared sweep (`SkeletonScreen`), and
   thumbnails show ghost window chrome (`GhostWindow`). Chat and thread skeletons sit at the bottom like the feed.

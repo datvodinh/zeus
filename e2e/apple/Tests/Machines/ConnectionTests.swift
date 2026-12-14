@@ -42,7 +42,9 @@ final class ConnectionTests: ShotCase {
         // Edit: a second value and a second host; the first value is left empty, so it keeps the one stored.
         tap("conn-edit")
         see(el("edit-connection"))
-        XCTAssertTrue(text("Keep \u{2022}\u{2022}\u{2022}\u{2022}4242").exists, "the stored value's placeholder")
+        let keep = "Keep \u{2022}\u{2022}\u{2022}\u{2022}4242"
+        let kept = app.secureTextFields.matching(NSPredicate(format: "placeholderValue == %@ OR value == %@", keep, keep)).firstMatch
+        XCTAssertTrue(kept.waitForExistence(timeout: 10), "the stored value's placeholder")
         type("conn-description", ", refunds")
         tap("conn-add-value")
         let key = all("conn-key").element(boundBy: 1)

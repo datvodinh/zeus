@@ -68,6 +68,7 @@ final class OnboardingTests: AppCase {
             add(a)
         }
         type("project-name", "Billing web")
+        tap("make-repository")
         tap("create-project")
         see(el("composer"))
         try await eventually("onboarded") { try await broker.settings()["onboarded"] as? Bool == true }

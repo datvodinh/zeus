@@ -49,6 +49,8 @@ struct MachineDetailScreen: View {
             }
         }
         .task(id: "fleet") { await client.watching([Streams.fleet]) }
+        // Sign-ins, Hardware and Finish Setup draw nothing until the workers are read, so their own tasks never start.
+        .task(id: "workers/\(id)") { await client.watchingWorkers() }
         .task(id: id) { await load() }
     }
 

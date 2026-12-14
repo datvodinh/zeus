@@ -121,6 +121,13 @@ class AppCase: XCTestCase {
         press(e)
     }
 
+    /// Flips a switch at its knob, on the right of its row: a tap on a Toggle's label in a list does nothing.
+    func flip(_ e: XCUIElement) {
+        see(e)
+        let knob = e.switches.firstMatch
+        if knob.exists { knob.tap() } else { e.coordinate(withNormalizedOffset: CGVector(dx: 0.93, dy: 0.5)).tap() }
+    }
+
     /// Taps an element; one XCTest reports as not hittable (a glass control at the top of a sheet) gets the touch at its
     /// centre instead, which is where a finger lands.
     func press(_ e: XCUIElement) {
