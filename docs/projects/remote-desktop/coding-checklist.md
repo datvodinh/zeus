@@ -95,8 +95,8 @@ Pull requests: the contract with every platform's stub (P2.1), then one per task
       and passes keyframe asks and input down; a link slower than the video drops to the next keyframe and asks for
       one; `Unwatch` and a link that ends stop the video; a restarted helper gets the video back. Tested against a
       fake media process on real QUIC. Not yet: the `ScreenWatch` and remote desktop switch glue and the still as a
-      `ScreenFrame` (both wait for P2.1), and the patched quic-go (stock v0.59.1, the patch's base, until the owner
-      says how it comes in: Thinkmay's copy is unreleased, and a vendored module meets the structure rules). The
+      `ScreenFrame` (both wait for P2.1). Stock quic-go v0.59.1 by the owner's word (2026-12-14) until Thinkmay's
+      patched copy is released; `rateControlled` in `link.go` is where its switch goes. The
       helper is started with `cmd.Env` set, since Go gives a process started with another token that user's
       environment.
 - [ ] P2.6 Media process `broker/cmd/media`, `broker/pkg/media`: QUIC listener, sessions, fan-out, pion packetisers,

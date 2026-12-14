@@ -208,7 +208,7 @@ The agent desktop is not redesigned here. What changes for it:
 | Frame records on a QUIC stream, RTP only at the viewer's edge (H13) | The same, written anew (D8) |
 | The machine dials out (H14) | The same; it already does |
 | Keyframe on viewer loss, one keyframe a second at most | The same; a keyframe is due within RTT + its size ÷ the link's bandwidth + one frame (S4) |
-| A patched quic-go whose congestion control does not read loss as congestion | The same, in the first version: stock quic-go fell behind without bound at 1% loss (S4) |
+| A patched quic-go whose congestion control does not read loss as congestion | Stock quic-go until Thinkmay's live runs pass and the patch is released (owner, 2026-12-14), though stock fell behind without bound at 1% loss (S4); the link is on v0.59.1, the patch's base, so it comes in as a `replace` and one `SetRateControlled` call |
 | pion on the edge, a static RTP track fed by a packetiser, an embedded TURN server (H16) | The same, in the media process |
 | Down and up input events, injected beside the display, an unreliable channel for motion (H17) | The same shapes, as protobuf messages, injected by the helper |
 | Desktop audio as Opus on its own lane | The same, a stream on the one QUIC connection |
