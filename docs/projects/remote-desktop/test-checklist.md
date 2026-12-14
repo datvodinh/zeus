@@ -81,7 +81,14 @@ One test run per item. Authoritative for test state. Designs and commands are in
 ## P4
 
 - [ ] T.44 P4.1, by hand on a Windows 11 worker: the helper in the person's session, no admin rights. Result:
+      2026-12-15, part run (cloudpc, Windows 11 Pro 26100, UAC off, main's helper at 255bc7f1 with the fork
+      shmsunshine ccd5bbb7, not a released build): the helper ran in session 1 under a filtered token (Medium
+      integrity, Administrators deny-only), h264 and hevc at 60 fps, first frame in under 2.8 s. Not run: a separate
+      standard-user account.
 - [ ] T.45 P4.3, by hand: video, sound, `SendInput`, still; lock screen and a UAC prompt give a still picture and
-      recover. Result:
+      recover. Result: 2026-12-15, part run (as T.44): video at 60.0 fps (h264 1.29 Mb/s, hevc 2.40 Mb/s; frame gap
+      p99 under 20 ms, keyframe in 14 to 36 ms), sound (Opus packets), `SendInput` (pointer move to frame 9 to 18 ms)
+      and the still every 5 s (1280x720, about 110 KB) pass. Not run, they need a person: the lock screen (S3: the
+      fork gets no frames while locked; the GDI still was never tried there) and a UAC prompt (UAC is off on this PC).
 - [ ] T.46 P4.4, e2e:go on the Windows runner: `TestWindowsInstallCarriesTheHelper`. Result:
 - [ ] T.47 P4, e2e:go: `TestRemoteDesktopCannotBeReached`, the Windows case. Result:

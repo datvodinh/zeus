@@ -34,6 +34,9 @@ One test run per item. Authoritative for test state. Designs and commands are in
       this Mac has none. Runs on a Windows runner or by hand. 2026-12-12, not run on Windows (run on Windows 11 24H2
       at 9b44478c by the cloudpc session; UAC off): no Docker there, and `e2e/go/fleet` did not compile on Windows
       (`syscall.Kill`). Unblocked by 8221a4b7; still needs Docker.
+      2026-12-15, not run on Windows (cloudpc, Windows 11 Pro 26100, at 255bc7f1): `e2e/go/fleet` compiles and vets
+      there; the run stops at `start postgres: exec: "docker": executable file not found`. Blocked only by Docker
+      (Postgres and OpenBao from `e2e/compose.yaml`).
 - [x] T.13 P1.6, e2e:go: `TestUnsignedReleaseFollowsTheOperator` (D4). Result: 2026-12-11: pass.
 - [x] T.14 P1.7, e2e:go and integration: `TestSignInsAreAudited` in `e2e/go/auth`; `OnSignIn` cases in
       `broker/pkg/auth`. Result: 2026-12-11: pass: `TestOnSignInHearsEverySignIn`,
