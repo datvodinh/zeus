@@ -101,6 +101,15 @@ Pull requests: the contract with every platform's stub (P2.1), then one per task
       environment.
 - [ ] P2.6 Media process `broker/cmd/media`, `broker/pkg/media`: QUIC listener, sessions, fan-out, pion packetisers,
       keyframe asks, TURN, input from the driver only, the internal API. Tests: T.17 to T.22.
+      2026-12-14: built, with every test in process (pion viewers, a fake computer over QUIC, a TURN client); the
+      e2e:go halves wait for P2.8, which drives it. Choices made here: the broker names the codec when it opens a
+      session and the offer carries only that one (the viewer's choice of D13 waits for an encoder per codec); the
+      broker passes each viewer's TURN credentials with its offer call, good until the viewer leaves; a data channel
+      message is one `shared/media` input record, until P2.1 says otherwise; the internal API is
+      `proto/openapi/media.yaml`, behind `MEDIA_API_TOKEN`. The relay lets a viewer reach only the media process's
+      public address, which must reach itself on its published WebRTC port (a P2.7 check). `media.pem` and
+      `media.key` beside each workspace's `ca.pem` are for the broker to write (P2.7). The CA fingerprint moved to
+      `shared/common` (`CAFingerprint`), so the media process does not copy `pairing`'s.
 - [ ] P2.7 Stack: `deploy/compose/media.yaml`, three UDP ports on a domain from `configure`, none behind a tunnel,
       `doctor`'s outside checks, the read-only certificates. Tests: T.23.
 - [ ] P2.8 Broker `project/remote`: sessions, offer and answer, TURN credentials, driver, the still in memory, the

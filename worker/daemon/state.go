@@ -3,10 +3,8 @@ package daemon
 import (
 	"crypto/ecdh"
 	"crypto/ed25519"
-	"crypto/sha256"
 	"crypto/tls"
 	"crypto/x509"
-	"encoding/base32"
 	"encoding/base64"
 	"encoding/json"
 	"encoding/pem"
@@ -161,10 +159,7 @@ func (s *State) publicKey() string {
 }
 
 // fingerprint matches the broker's CA fingerprint in setup codes.
-func fingerprint(der []byte) string {
-	sum := sha256.Sum256(der)
-	return strings.ToLower(base32.StdEncoding.WithPadding(base32.NoPadding).EncodeToString(sum[:]))[:16]
-}
+func fingerprint(der []byte) string { return common.CAFingerprint(der) }
 
 // PinReleaseKey stores the release public key at install; later releases must be signed by it.
 func (s *State) PinReleaseKey(key string) error { return update.PinReleaseKey(s.Dir, key) }
