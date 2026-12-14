@@ -103,6 +103,8 @@ with its date and a note on what was done, or why its shape changed. Test items 
 - [ ] 8.2 `vault` reads and writes the key-value store, one path a connector; `lease` is the only caller. Tests: T8.1.
 - [ ] 8.3 The one-way move of sealed values at the first start; the broker refuses to start without `-bao`.
       Tests: T8.2, T8.3.
+      2026-12-14: 8.2 and 8.3 are built by connectors P4 (`ad13c5dc`): one KV mount with a prefix a workspace,
+      the move as a migration step before the sealed columns are dropped ([connectors](../connectors/README.md)).
 - [ ] 8.4 `deploy/` stacks, `run-a-broker.md`, `security.md`; the gaps rows "Connectors" and "OpenBao is the
       secret store". Tests: none, docs or a spike.
 
