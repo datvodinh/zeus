@@ -2,6 +2,7 @@ import { signOut } from "@app/client";
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, test, vi } from "vitest";
+import { navigate } from "../../lib/router.ts";
 import { useToast } from "../../lib/toast.ts";
 import type { FakeClient } from "../../test/fakeClient.ts";
 import { renderScreen } from "../../test/render.tsx";
@@ -124,6 +125,16 @@ describe("the list in the wide window", () => {
     localStorage.removeItem("lastProject");
     await userEvent.click(screen.getByTestId("settings-close"));
     expect(location.pathname).toBe("/");
+  });
+
+  test("Close returns to the page Settings was opened from", async () => {
+    navigate("/machines/m1");
+    navigate("/settings");
+    show({}, { wide: true });
+    localStorage.setItem("lastProject", "p4");
+    await userEvent.click(screen.getByTestId("settings-close"));
+    expect(location.pathname).toBe("/machines/m1");
+    localStorage.removeItem("lastProject");
   });
 
   test("a press on the dimmed page around the window closes it; one inside does not", () => {

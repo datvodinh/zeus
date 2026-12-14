@@ -60,6 +60,7 @@ export function ProjectSearch({ focus = false, children }: { focus?: boolean; ch
             <MCell
               key={t.id}
               label={t.title}
+              sub={projects.find((p) => p.id === t.project)?.name}
               value={stateLine(t)}
               onClick={() => navigate(`/t/${t.id}`)}
               testId="search-thread"
@@ -73,7 +74,7 @@ export function ProjectSearch({ focus = false, children }: { focus?: boolean; ch
             <MCell
               key={h.id}
               label={h.title}
-              value={h.sub}
+              sub={h.sub}
               onClick={() => (h.file ? openFile(h.file) : navigate(h.to ?? "/"))}
               testId={`search-${h.kind}`}
             />

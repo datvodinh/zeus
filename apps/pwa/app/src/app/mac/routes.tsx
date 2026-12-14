@@ -9,7 +9,7 @@ import { AgendaScreen, SchedulesScreen } from "../../features/schedules/index.ts
 import { SettingsScreen } from "../../features/settings/index.ts";
 import { NewThreadPage, ThreadEditorScreen, ThreadScreen } from "../../features/thread/index.ts";
 import { useView } from "../../hooks/useClient.ts";
-import { match } from "../../lib/router.ts";
+import { isSettingsPath, match, pageUnderSettings } from "../../lib/router.ts";
 import { gitRoute } from "../gitRoute.ts";
 import { Overview, type OverviewTab } from "../Overview.tsx";
 import { MachinesPage } from "./MachinesPage.tsx";
@@ -54,8 +54,20 @@ export function movedTo(path: string): string | undefined {
   return undefined;
 }
 
-/** Which page goes where in the wide window for an address. */
+/** Which page goes where in the wide window for an address. Settings opens over the page it was opened from, or
+ * over the last project's chat when the app opened on it. */
 export function useMacRoute(path: string, fallback?: string): MacPlace {
+  const under = isSettingsPath(path) ? pageUnderSettings() : "";
+  const place = usePage(under || path, fallback);
+  return under ? { ...place, over: settingsOf(path) } : place;
+}
+
+function settingsOf(path: string): ReactNode {
+  const m = match("/settings/:tab", path) ?? match("/settings/:tab/:id", path);
+  return <SettingsScreen tab={m?.tab} id={m?.id} />;
+}
+
+function usePage(path: string, fallback?: string): MacPlace {
   let m: Record<string, string> | null;
   const g = gitRoute(path);
   // A thread's page opens beside its project's chat, once the thread says which project it is.

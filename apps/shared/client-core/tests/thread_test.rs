@@ -382,3 +382,33 @@ fn a_thread_is_loaded_only_once_its_replay_reached_the_head() {
     assert!(core.thread("t1").loaded);
     assert!(!core.thread("t2").loaded);
 }
+
+#[test]
+fn an_event_for_details_stays_out_of_the_conversation() {
+    // protocol.md: `details` events (placement, moves, sessions) are not the conversation; the broker sends a
+    // thread's first reach of a host and a retired model that way.
+    let quiet = |text: &str| {
+        Body::QuietLine(pb::QuietLine {
+            text: text.to_owned(),
+        })
+    };
+    let mut reached = ev(
+        T1,
+        1,
+        "host:t1:example.com",
+        100,
+        quiet("Reached example.com"),
+    );
+    reached.visibility = "details".to_owned();
+    let core = core_of([reached, ev(T1, 2, "q2", 200, quiet("Refused: not allowed"))]);
+    let texts: Vec<String> = core
+        .thread("t1")
+        .items
+        .into_iter()
+        .filter_map(|i| match i {
+            Item::Quiet { text, .. } => Some(text),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(texts, ["Refused: not allowed"]);
+}

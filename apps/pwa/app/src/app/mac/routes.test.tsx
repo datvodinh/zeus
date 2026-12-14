@@ -1,6 +1,7 @@
 import { renderHook, waitFor } from "@testing-library/react";
 import { isValidElement, type ReactNode } from "react";
 import { describe, expect, test } from "vitest";
+import { navigate } from "../../lib/router.ts";
 import { FakeClient } from "../../test/fakeClient.ts";
 import { wrapper } from "../../test/render.tsx";
 import { threadView, threadVm } from "../../test/vm.ts";
@@ -166,6 +167,18 @@ describe("useMacRoute", () => {
       chat: true,
     });
     expect(route("/library").result.current).toEqual(none);
+  });
+
+  test("Settings opened from a page opens over that page, not the last chat", () => {
+    navigate("/machines/m1");
+    navigate("/settings/usage");
+    expect(route("/settings/usage", "p9").result.current).toEqual({
+      ...none,
+      main: ["MachinesPage", { path: "/machines/m1" }],
+      over: ["SettingsScreen", { tab: "usage" }],
+      project: "p9",
+    });
+    navigate("/", true);
   });
 
   test("Settings with no project at all opens over nothing", () => {

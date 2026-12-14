@@ -262,6 +262,7 @@
   background: rgb(var(--shade) / calc(25% * var(--shk)));
   display: flex;
   justify-content: center;
+  align-items: flex-start;
   padding-top: 14vh;
 }
 .palette {

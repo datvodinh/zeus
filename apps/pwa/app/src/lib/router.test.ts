@@ -1,6 +1,6 @@
 import { act, renderHook } from "@testing-library/react";
 import { describe, expect, test, vi } from "vitest";
-import { match, navigate, usePath } from "./router.ts";
+import { match, navigate, pageUnderSettings, usePath } from "./router.ts";
 
 describe("match", () => {
   test.each([
@@ -80,5 +80,21 @@ describe("motion", () => {
     navigate("/");
     expect(document.documentElement.dataset.nav).toBe("pop");
     Reflect.deleteProperty(document, "startViewTransition");
+  });
+});
+
+describe("the page under Settings", () => {
+  test("is the last page that is not Settings, whatever Settings page is open", () => {
+    navigate("/machines/m1");
+    navigate("/settings");
+    navigate("/settings/usage");
+    expect(pageUnderSettings()).toBe("/machines/m1");
+    navigate("/inbox", true);
+    expect(pageUnderSettings()).toBe("");
+  });
+
+  test("is nothing when Settings was opened by its address", () => {
+    history.replaceState(null, "", "/settings");
+    expect(pageUnderSettings()).toBe("");
   });
 });

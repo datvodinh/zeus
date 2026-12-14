@@ -52,9 +52,9 @@ test("finds projects by name and threads of every project by title or goal, what
   expect(screen.queryByTestId("cards")).toBeNull();
   expect(screen.getAllByTestId("search-project").map((x) => x.textContent)).toEqual(["Login service"]);
   expect(screen.getAllByTestId("search-thread").map((x) => x.textContent)).toEqual([
-    "Fix the Login pageNeeds a token",
-    "Write docsWorking",
-    "Login metricsWorking",
+    "Fix the Login pageSiteNeeds a token",
+    "Write docsSiteWorking",
+    "Login metricsSiteWorking",
   ]);
   expect([...c.watched.keys()].toSorted()).toEqual(["chat:p1", "chat:p2"]);
 });

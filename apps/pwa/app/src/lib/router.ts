@@ -18,7 +18,15 @@ function swap(dir: "push" | "pop", from: string, to: string) {
   document.startViewTransition(() => flushSync(tell));
 }
 
+export const isSettingsPath = (p: string) => p === "/settings" || p.startsWith("/settings/");
+
 let shown = location.pathname;
+
+/** The page Settings opened over, kept in its history entry: it stays under the window and is where closing it
+ * returns. "" when Settings was opened by its address. */
+export const pageUnderSettings = (): string =>
+  isSettingsPath(location.pathname) ? ((history.state as { under?: string } | null)?.under ?? "") : "";
+
 window.addEventListener("popstate", () => {
   const from = shown;
   shown = location.pathname;
@@ -28,8 +36,10 @@ window.addEventListener("popstate", () => {
 export function navigate(to: string, replace = false) {
   if (to === location.pathname + location.search) return;
   const from = location.pathname;
-  if (replace) history.replaceState(null, "", to);
-  else history.pushState(null, "", to);
+  const into = isSettingsPath(to.split("?")[0] as string);
+  const state = into ? { under: isSettingsPath(from) ? pageUnderSettings() : from } : null;
+  if (replace) history.replaceState(state, "", to);
+  else history.pushState(state, "", to);
   shown = location.pathname;
   if (replace) return tell();
   // Going up to a page above this one reads as going back.
