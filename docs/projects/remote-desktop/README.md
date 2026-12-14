@@ -3,6 +3,8 @@
 > Status, 2026-12-11: In execution. The owner approved the spec, the prototype and the plan on 2026-12-11 and
 > started P1 (agent desktops without LiveKit and control) at once; the six spikes run beside it, and P2 to P4 wait
 > for their results. Nothing built yet.
+> Scope changed 2026-12-14 (owner): macOS and Windows only; Linux X11 leaves this project (D5), with S1 and the
+> fork's Linux capture (D23).
 > Scope: `proto/`, `shared/`, `project/`, `broker/` (with a new media process), `worker/daemon`, `worker/sandbox`
 > (LiveKit and a person's input removed), `apps/pwa`, `apps/apple`, `deploy/`, `e2e/`, and a new public GPL repository
 > for the Sunshine fork (D24); contract change yes (`desktops.proto`, one pull request across every platform);
@@ -274,7 +276,7 @@ Every recommendation is the agent's; every answer is the owner's.
 | D2 | With LiveKit gone, what does a person see when watching an agent desktop? | JPEG frames; the same video stack fed by encoding Cua screenshots; keep LiveKit for agent desktops only | JPEG frames | 60%: a person only watches an agent desktop | JPEG frames | Owner, 2026-12-09 |
 | D3 | May an agent still use a computer's own screen (today's Let Agents Use It, H3)? | No; yes, as an agent desktop through the sidecar, separate from the remote desktop | No | 55%: followed the first reading of the terms | Yes: computer use on the worker computer is mode 4, through a Cua driver, kept separate from the person's remote control | Owner, 2026-12-09 |
 | D4 | Where is the remote desktop in the apps? | Its own entry on a computer's page; a tile in the Screen grid | Its own entry, with a prototype first | 60%: the same split as the terms | Its own entry on the computer page | Owner, 2026-12-09 |
-| D5 | Which platforms does the first version cover? | Linux X11 only; Linux X11 and macOS; all three; macOS first | Linux X11 and macOS | 50%: a real Windows worker is not yet verified | All three | Owner, 2026-12-09 |
+| D5 | Which platforms does the first version cover? | Linux X11 only; Linux X11 and macOS; all three; macOS first | Linux X11 and macOS | 50%: a real Windows worker is not yet verified | All three; changed to macOS and Windows, Linux X11 later, on 2026-12-14 | Owner, 2026-12-09; 2026-12-14 |
 | D6 | What captures and encodes? | Our own helper per platform; ffmpeg as a child; Thinkmay's Sunshine | Our own helper | 55%: no GPL code | Thinkmay's Sunshine | Owner, 2026-12-09 |
 | D7 | Is Sunshine used, as a GPL-3.0 binary beside the Apache-2.0 daemon? | Never; as a separate binary with its source offered | Never | 65% | Yes: follows D6; how is D24 | Owner, 2026-12-09 |
 | D8 | How does Thinkmay's Go networking code get here (H15)? | Import the module; copy its packages; write the core anew following its wire shapes | Write it anew | 75%: one hop needs a small part, and the module is unlicensed | Write it anew | Owner, 2026-12-09 |

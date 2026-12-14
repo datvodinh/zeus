@@ -17,8 +17,8 @@ with its date and a note on what was done, or why its shape changed.
 
 ## P0: spikes
 
-- [ ] S.1 Spike S1 (Linux X11 capture in the fork, XTEST from the helper) recorded in the plan. The fork's public
-      GPL-3.0 repository created.
+- [ ] S.1 The fork's public GPL-3.0 repository created. Spike S1 (Linux X11 capture, XTEST) left this scope with
+      Linux on 2026-12-14.
 - [ ] S.2 Spike S2 (macOS signed helper, grants across updates, VideoToolbox) recorded.
 - [ ] S.3 Spike S3 (Windows in the person's session, lock screen, UAC) recorded.
 - [x] S.4 Spike S4 (quic-go with the workspace's certificates, loss) recorded. 2026-12-11: disproved at 1% loss with
@@ -60,7 +60,10 @@ Pull request: one for the contract (P1.1 to P1.6), one for the stack (P1.7), eac
       Tests: T.12. 2026-12-11: done, with `users.md`, `infrastructure/README.md`, `interaction-contract.md` and the
       design system's glass and button pages; the plan's spikes S4 and S5 recorded.
 
-## P2: the remote desktop on Linux X11
+## P2: the parts every platform shares
+
+Linux X11 left this scope on 2026-12-14 (D5): P2.3, and XTEST in P2.4, wait for a later project; the rest is built
+with no platform, and reaches users with P3.
 
 Pull requests: the contract with every platform's stub (P2.1), then one per task group.
 
@@ -68,7 +71,7 @@ Pull requests: the contract with every platform's stub (P2.1), then one per task
       as offer, TURN servers and credentials, session id; the answer; the input events; `you` on a mode 4 screen;
       `mise run gen`; every platform builds with stubs. Tests: T.1 again at this commit.
 - [ ] P2.2 `shared/media`: frame, control and input records with a length in front. Tests: T.13.
-- [ ] P2.3 Sunshine fork: Linux X11 capture finished from S1; release for linux-amd64 and linux-arm64 with signed
+- [ ] P2.3 (Left with Linux, 2026-12-14.) Sunshine fork: Linux X11 capture finished from S1; release for linux-amd64 and linux-arm64 with signed
       checksums; the notice naming the source. Tests: T.37.
 - [ ] P2.4 Helper `worker/daemon/cmd/helper`, Linux: segment and wakes, supervises the fork, frame records out,
       control and input in, XTEST, the 30-second still. Tests: T.14, T.15, T.37.
@@ -83,7 +86,8 @@ Pull requests: the contract with every platform's stub (P2.1), then one per task
       own. Tests: T.24 to T.29.
 - [ ] P2.9 Web: peer connection in `@app/client`; the remote desktop entry on the computer page and the control view
       per the prototype; held keys, mute, the can't-reach state. Tests: T.30 to T.32.
-- [ ] P2.10 The person's path to `HostBackend` and the real screen tile removed; mode 4 stays. Tests: T.33.
+- [ ] P2.10 The person's path to `HostBackend` and the real screen tile removed on macOS and Windows; Linux keeps them
+      until it has the remote desktop; mode 4 stays. Tests: T.33.
 - [ ] P2.11 Apple: the WebRTC package; the remote desktop on iPhone, iPad and Mac; held keys, mute. Tests: T.34.
 - [ ] P2.12 Tauri shell: the remote desktop where S5 says the web view can. Tests: T.35.
 - [ ] P2.13 Release: `helper-linux-<arch>` and `sunshine-linux-<arch>` in GoReleaser's output and the signed
