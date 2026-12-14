@@ -62,8 +62,11 @@ on Windows, and the Apple apps (they show none of the new fields).
       origin, `GET /v1/editor/conn` in `proto/openapi/daemon.yaml`), the gate between the two origins, audit
 - [x] 2026-12-06 Web: `components/editor/EditorFrame.tsx`, the row in Artifacts > Files, Open VS Code on a worker
 - [x] 2026-12-06 `e2e/go/editor`, `e2e/web/tests/machines/editor.spec.ts`, with `e2e/go/fakes/editor`
-- [ ] Run a real server through it (`code serve-web`, which fetches VS Code's server and needs its license
-      accepted: the owner's call), then an editor host in `deploy/prod`
+- [x] 2026-12-15 Run a real server through it: the owner accepted VS Code's server license (2026-12-15).
+      `editor.real.spec.ts`, run by hand with `E2E_REAL_EDITOR="code serve-web --accept-server-license-terms"` on the
+      Mac (VS Code 1.150.0), opens the worker's editor after step-up and shows VS Code's own workbench in the frame,
+      its explorer on the worker's folder: passes. The stack's editor host is `EDITOR_HOST` (`compose.yaml`,
+      `.env.example`, run-a-broker.md); the server's `.env` gets one when the owner names it
 - [x] 2026-12-14 Open a thread's folder from the thread, and name the agent editing there. No wire change: `editor.open`
       already took the thread and the daemon opens its folder. Open VS Code in the thread's ··· menu (the Mac has no
       editor, so the menu the Mac's thread has), shown on a wide window when the latest run's worker offers an editor

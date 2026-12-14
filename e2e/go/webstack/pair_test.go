@@ -30,6 +30,8 @@ func (ws *webStack) pairRoute(mux *http.ServeMux) {
 			HostScreen bool `json:"hostScreen"`
 			// Editor starts the daemon with the stand-in for an editor's server.
 			Editor bool `json:"editor"`
+			// RealEditor starts it with the editor server E2E_REAL_EDITOR names, e.g. VS Code's own.
+			RealEditor bool `json:"realEditor"`
 		}
 		_ = json.NewDecoder(r.Body).Decode(&in)
 		repos := map[string]string{}
@@ -55,6 +57,9 @@ func (ws *webStack) pairRoute(mux *http.ServeMux) {
 		}
 		if in.Editor {
 			o.Args = []string{"-editor", stack.Bin(ws.t, "openvscode-server")}
+		}
+		if in.RealEditor {
+			o.Args = []string{"-editor", os.Getenv("E2E_REAL_EDITOR")}
 		}
 		m := wb.b.PairPending(o, code)
 		ws.mu.Lock()

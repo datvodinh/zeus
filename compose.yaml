@@ -35,6 +35,8 @@ services:
       # Machines come in through the public address, their own TLS inside a WebSocket, unless .env opens the
       # daemon port (DAEMON_BIND) and names it here.
       BROKER_DAEMON_URL: ${BROKER_DAEMON_URL:-via+https://${BROKER_HOST}}
+      # VS Code on your computers, shown on a host name of its own (EDITOR_HOST); without one no editor opens.
+      BROKER_EDITOR_URL: ${EDITOR_HOST:+https://${EDITOR_HOST}}
       BROKER_DOWNLOAD_DIR: /downloads
       # The key daemon releases are signed with, when the image was built without one; and 1 to serve downloads
       # with no signed release, which installs check against this broker only (run-a-broker.md, Daemon downloads).

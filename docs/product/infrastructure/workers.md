@@ -150,7 +150,9 @@ unix socket in a private folder and the path it is served under, in the folder a
 connection the broker wants (`editor_dial`) the daemon opens one more connection to the broker with its
 certificate (`GET /v1/editor/conn`) and joins it to the socket. It stops the editor when told, when it connects to
 the broker anew and when it exits. Without `-editor` it refuses. Not on Windows yet. The broker needs
-`-editor-url` for any of this ([security.md](security.md#the-editor)).
+`-editor-url` for any of this ([security.md](security.md#the-editor)); the stack sets it from `EDITOR_HOST`
+([run-a-broker.md](run-a-broker.md)). `code serve-web` fetches VS Code's server on its first start, so the first
+open shows a waiting page that reloads itself until the workbench is there.
 
 ### The project's clone
 

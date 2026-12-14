@@ -529,6 +529,10 @@ Settings in `.env`:
 - **Machines** come in through the public address (`via+https://<BROKER_HOST>`,
   [above](#machines-through-the-public-address)), so no second port is open. To open the daemon port instead, set
   `DAEMON_BIND=0.0.0.0` and `BROKER_DAEMON_URL=https://<host>:8443`. No TLS proxy may sit in front of that port.
+- **VS Code on your computers** ([The editor](workers.md#the-editor)) needs a second name for this computer:
+  set `EDITOR_HOST=editor.example.com` beside `BROKER_HOST=agents.example.com`, point it here, and the broker serves
+  it as `-editor-url` with a certificate for both names. It must differ from `BROKER_HOST`, so an editor's pages never
+  share the app's origin; without it no editor opens.
 - **The remote desktop.** On a domain `configure` sets `REMOTE_DESKTOP=on`, finds `MEDIA_PUBLIC_IP` from the
   name's address, makes `MEDIA_API_TOKEN` and adds the `media` profile, which publishes UDP 4443 (computers),
   4444 (apps' WebRTC) and 3478 (TURN) straight to this computer (`MEDIA_COMPUTERS_PORT`, `MEDIA_WEBRTC_PORT`,
