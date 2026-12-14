@@ -14,4 +14,4 @@ it is verified, and only after a person confirms it.
       lease; the `value_sealed` and `sealed_as` columns are gone (`credential_values` stays, with variables and
       hints). Rollback: restore the backup and the previous broker. Result: deployed 2026-12-14 13:36Z at f84abbc2,
       after a full backup and rollback image tags. No sealed column is left; the one GitHub token is in OpenBao (the
-      broker's policy gained `workspaces/*`). Connections list, Allowed in and Delete not yet checked signed in.
+      broker's policy gained `workspaces/*`). Signed in 2026-12-14: the old link lands on Connections (empty state), and the token sits under Settings, Accounts, GitHub. Allowed in and Delete need a connection to check.
