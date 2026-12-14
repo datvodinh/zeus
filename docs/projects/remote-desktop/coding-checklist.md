@@ -81,10 +81,12 @@ Pull requests: the contract with every platform's stub (P2.1), then one per task
       frame records, control records to the fork, `-report` to check a fork by hand; run on the Windows 11 cloud PC against the production fork, elevated and at
       Medium, H.264 and HEVC at 60 fps, a killed fork back in about 3 s. Input in `capture/input`: the input record
       in `shared/media` (move, buttons, keys as HID usages, wheel, text, release all), CGEvent and `SendInput`
-      through `purego` and `x/sys/windows`, what is held let go when the stream ends; the still not yet),
+      through `purego` and `x/sys/windows`, what is held let go when the stream ends; the live pointer and Left Shift
+      test passed on the Mac and on the Windows cloud PC elevated and at Medium; the still not yet),
       Linux (left with Linux): segment and wakes, supervises the fork, frame records out,
       control and input in, XTEST, the 30-second still. Tests: T.14, T.15, T.37.
-- [ ] P2.5 Daemon's media link: start and stop the helper with the switch, QUIC to the media process on a watch, the
+- [ ] P2.5 (When the helper is started under another token on Windows, pass `cmd.Env` itself: Go gives a process
+      started with `SysProcAttr.Token` and no `Env` that user's default environment, not the daemon's.) Daemon's media link: start and stop the helper with the switch, QUIC to the media process on a watch, the
       still as a `ScreenFrame`. Tests: T.16.
 - [ ] P2.6 Media process `broker/cmd/media`, `broker/pkg/media`: QUIC listener, sessions, fan-out, pion packetisers,
       keyframe asks, TURN, input from the driver only, the internal API. Tests: T.17 to T.22.
