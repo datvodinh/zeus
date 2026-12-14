@@ -305,7 +305,11 @@ final class MachinesTests: AppCase {
         tap("approve-add")
         try await eventually("approved") { try await broker.machines().contains { $0["status"] as? String == "approved" } }
         see(el("machine-card"), 30)
-        tap("machine-card")
+        // The add sheet is still going away when the card shows: a tap then can land on nothing, so tap again.
+        for _ in 0..<3 where !el("machine-details").exists {
+            press(el("machine-card"))
+            _ = el("machine-details").waitForExistence(timeout: 5)
+        }
         tap("machine-details")
         tap("details-screen")
         try await eventually("the computer's desktops", 30) { self.el("desktops-empty").exists || self.el("desktop-host").exists }

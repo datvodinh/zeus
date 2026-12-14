@@ -194,12 +194,12 @@ class AppCase: XCTestCase {
         XCTFail("timed out: \(what())")
     }
 
-    /// Opens a project's chat: its row in Projects on iPhone, the sidebar elsewhere.
-    func openChat(_ name: String) {
+    /// Opens a project's chat: its row in Projects on iPhone, the sidebar elsewhere; `until` shows the chat is open.
+    func openChat(_ name: String, until: String = "composer") {
         let row = all("project-row").matching(NSPredicate(format: "label CONTAINS %@", name)).firstMatch
         see(row)
         row.tap()
-        see(el("composer"))
+        see(el(until))
     }
 
     /// A question panel's option, by the start of its label.
