@@ -9,6 +9,8 @@ keeps the rule from breaking another way. They run with the unit tests ([testing
 - Go: [rapid](https://pkg.go.dev/pgregory.net/rapid), in a `*_prop_test.go` file beside the code it checks. Run
   `mise run //<module>:test` in the module that holds them (`shared`, `project`, `broker`, `worker/daemon`), or
   `go test ./<package>` inside it for one. `mise run //<module>:check` runs them too.
+- TypeScript: [fast-check](https://fast-check.dev), in a `*.prop.test.ts` file beside the code it checks. Run
+  `mise run //apps/pwa:test`.
 - Swift: Swift Testing in the Shared package, steps drawn from a seeded generator so a failure names the seed that
   replays it (`*PropertyTests.swift`, no dependency). Run `mise run //apps/apple:test`.
 - The test's comment names the bug and its fix, then the property in one sentence. Keep that shape.
@@ -76,6 +78,7 @@ keeps the rule from breaking another way. They run with the unit tests ([testing
 | A sign-in made on a worker showed in the Apple apps only once the page was opened again: `Client.workers` was read once (apple-apps-finish H9) | apple-apps-finish P5 | For any changes to the workers, reads of `machine.list` start at least a second apart, and every change is followed by a read that starts at or after it and no more than a second later | `PaceTests.property` (`apps/apple/Shared/Tests/AppRulesTests`) |
 | A project carried to its coordinator's computer was missing from that computer's hosted projects until the computer sent its row, so Machines and `machine.list` read one project too few for a moment (`coordinator.spec`, Runs Threads off, e2e:web on `9c616a36`) | `homes.HostedOn`, 2026-12-12 | Whatever the order of records reaching computers and rows sent, a computer hosts each project whose last row names it as coordinator, and each whose records reached it before any row | `homes.TestACarriedProjectIsHostedBeforeItsRowArrives` (`broker/internal/gateway/homes`, Postgres) |
 | A computer whose records held its key under the id an earlier broker or pairing gave it took no mirror, so it was never routed project work: every mirror failed on `machines_public_key` (zeus.thinkmay.net, 2026-12-11) | `host.mirrorFleet`, 2026-12-12 | Whatever records and runs a computer holds and whatever fleets are mirrored onto them in turn, each mirror is taken, the rows of the fleet's ids are the fleet's, and any other row is revoked, named by a run and holds none of the fleet's keys | `host.TestAMirrorAlwaysLeavesTheFleet` (`worker/daemon/host`, Postgres) |
+| New Project in the web app said "Couldn’t create the project" for every refusal from the project's computer, a repository the GitHub App cannot push to among them: the sheet looked for the code in the message, and the broker sends it as the code (zeus.thinkmay.net, 2026-12-14) | `createFailed`, 2026-12-14 | Whatever the code and the message, the words follow the code alone; a message that names another code changes nothing | `NewProjectSheet.prop.test.ts` (`apps/pwa/app/src/features/onboarding`) |
 
 ## Fixes with no property test yet
 
@@ -106,5 +109,4 @@ test too, so they stay true.
 | For any stored stream and any place an app holds it up to, what the app held plus the folded replay folds to what the whole log folds to, the seqs rise, and the cursor ends at the head | `threads.TestReplayFoldsLikeTheLog` (`e2e/go/threads`) |
 | However a project's rows are sized, the batches it is carried in hold every row once and in order, none is empty, and a batch is over the size limit only when it is one row | `carry.TestPiecesKeepEveryRowInOrder` |
 
-No bug fix so far was in the Rust core or the web packages, so there are no proptest or fast-check tests yet. The
-first one brings the library with it.
+No bug fix so far was in the Rust core, so there are no proptest tests yet. The first one brings the library with it.

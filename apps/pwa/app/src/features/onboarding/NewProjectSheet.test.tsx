@@ -261,15 +261,20 @@ describe("NewProjectSheet", () => {
     await waitFor(() => expect(client.sentOf("projectCreate")[0]?.avatar).toBe(`${first.look}-3`));
   });
 
+  // The broker passes the computer's refusal on with its code; the message is the computer's own sentence.
   test.each([
     ["repository_taken", "acme/pricing-study belongs to another project"],
     ["repository_exists", "acme/pricing-study exists already: choose it from the list"],
     ["repository_unreachable", "The GitHub App can’t push to acme/pricing-study"],
     ["no_github_app", "This broker has no GitHub App"],
-    ["something else", "Couldn’t create the project"],
-  ])("a refusal with %s is said in words, and Create can be tried again", async (message, want) => {
+    ["internal", "Couldn’t create the project"],
+  ])("a refusal with code %s is said in words, and Create can be tried again", async (code, want) => {
     const { onCreated } = show({
-      client: new FakeClient().fail("projectCreate", "failed_precondition", message),
+      client: new FakeClient().fail(
+        "projectCreate",
+        code,
+        "the GitHub App cannot push to acme/pricing-study: give it write access on GitHub",
+      ),
     });
     await userEvent.click((await repos())[0] as HTMLElement);
     await userEvent.click(create());
