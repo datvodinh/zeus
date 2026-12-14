@@ -45,7 +45,10 @@ final class ConnectionTests: ShotCase {
         let keep = "Keep \u{2022}\u{2022}\u{2022}\u{2022}4242"
         let kept = app.secureTextFields.matching(NSPredicate(format: "placeholderValue == %@ OR value == %@", keep, keep)).firstMatch
         XCTAssertTrue(kept.waitForExistence(timeout: 10), "the stored value's placeholder")
-        type("conn-description", ", refunds")
+        // At the end of what is there: a tap in the middle of the field puts the caret before it.
+        let about = el("conn-description")
+        about.coordinate(withNormalizedOffset: CGVector(dx: 0.97, dy: 0.5)).tap()
+        about.typeText(", refunds")
         tap("conn-add-value")
         let key = all("conn-key").element(boundBy: 1)
         see(key)

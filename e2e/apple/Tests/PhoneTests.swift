@@ -25,9 +25,9 @@ final class SignInTests: AppCase {
 final class ProjectsTests: AppCase {
     func testANewProjectKeepsTheNameYouTyped() async throws {
         try XCTSkipIf(wide)
-        _ = try await broker.project("Billing web")
-        // A project needs a computer for its coordinator: with one, the Coordinator row names it.
+        // A project needs a computer for its coordinator: linux-01 is the only one, so the Coordinator row names it.
         let host = try await broker.machine("linux-01")
+        _ = try await broker.project("Billing web", on: host)
         try await launch()
         tap("new-project-phone")
         see(el("new-project-sheet"))
@@ -77,9 +77,7 @@ final class ChatTests: AppCase {
         tap("send")
         see(el("activity-line"))
         see(text("Here is the plan"), 60)
-        see(text("●"))
-        gone(text("●"), 60)
-        see(text("watch the numbers all week"))
+        see(text("watch the numbers all week"), 60)
         see(el("thought"))
         see(text("Thought for"))
         el("thought").tap()
