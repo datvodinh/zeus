@@ -7,7 +7,7 @@ final class BackupTests: AppCase {
         try XCTSkipIf(wide)
         try await broker.onboarded()
         let first = try await broker.machine("linux-01")
-        _ = try await broker.do(["projectCreate": ["name": "Billing web", "coordinatorMachine": first]])
+        _ = try await broker.project("Billing web", on: first)
         try await launch()
         openSettings()
         tap("backup")

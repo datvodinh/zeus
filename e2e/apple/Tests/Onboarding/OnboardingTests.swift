@@ -97,6 +97,7 @@ final class OnboardingTests: AppCase {
     }
 
     func testGettingStartedOnceDismissedStaysGone() async throws {
+        cookie = try await broker.owner()
         try await broker.onboarded()
         try await launch()
         if wide { tap("side-inbox") } else { tab("Inbox") }
