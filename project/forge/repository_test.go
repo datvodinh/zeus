@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"reflect"
+	"strings"
 	"testing"
 
 	"example.com/app/shared/common/stategit"
@@ -32,6 +33,31 @@ func TestRepositoryAcceptsOneTheAppCanPushTo(t *testing.T) {
 	}
 }
 
+// GitHub leaves `permissions` out of a repository read with an installation token, so `push` reads false there: the
+// token minted with contents write and the integration branch written are what show the App may push.
+func TestRepositoryIsNotRefusedOnAPermissionsFieldGitHubLeavesOut(t *testing.T) {
+	t.Parallel()
+	gh := newGitHub(true)
+	gh.repo("acme/app").canPush = false
+	gh.repo("acme/app").pushErr = errors.New("no permissions in the answer")
+	s, _ := bare(gh, fakeLeases{})
+	if err := s.Repository(context.Background(), "acme/app", false); err != nil {
+		t.Fatal(err)
+	}
+}
+
+// A refusal names what GitHub said, so the person sees why and not only that it failed.
+func TestRepositoryRefusalSaysWhatGitHubSaid(t *testing.T) {
+	t.Parallel()
+	gh := newGitHub(true)
+	gh.repo("acme/app").branchErr = errors.New("GitHub: Resource not accessible by integration (403)")
+	s, _ := bare(gh, fakeLeases{})
+	we := wireErr(t, s.Repository(context.Background(), "acme/app", false), "repository_unreachable")
+	if !strings.Contains(we.Message, "Resource not accessible by integration") {
+		t.Errorf("message %q does not say what GitHub said", we.Message)
+	}
+}
+
 func TestRepositoryMakesItFirstWhenAsked(t *testing.T) {
 	t.Parallel()
 	gh := newGitHub(true)
@@ -56,9 +82,11 @@ func TestRepositoryRefusals(t *testing.T) {
 		{"the name is taken", true, func(g *fakeGitHub) { g.makeErr = seam.ErrRepositoryExists }, "repository_exists"},
 		{"making it fails", true, func(g *fakeGitHub) { g.makeErr = errors.New("no such owner") }, "repository_unreachable"},
 		{"the App is not installed on it", false, func(g *fakeGitHub) { g.tokenErr = errors.New("not installed") }, "repository_unreachable"},
-		{"the App may only read", false, func(g *fakeGitHub) { g.repo("acme/app").canPush = false }, "repository_unreachable"},
-		{"the permission cannot be read", false, func(g *fakeGitHub) {
-			g.repo("acme/app").canPush, g.repo("acme/app").pushErr = true, errors.New("502")
+		{"the App may only read", false, func(g *fakeGitHub) {
+			g.tokenErr = errors.New("GitHub: The permissions requested are not granted to this installation. (422)")
+		}, "repository_unreachable"},
+		{"a write is refused", false, func(g *fakeGitHub) {
+			g.repo("acme/app").branchErr = errors.New("GitHub: Resource not accessible by integration (403)")
 		}, "repository_unreachable"},
 		{"the integration branch cannot be made", false, func(g *fakeGitHub) {
 			g.repo("acme/app").canPush, g.repo("acme/app").branchErr = true, errors.New("empty repository")

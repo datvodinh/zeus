@@ -27,15 +27,13 @@ func (s *Service) Repository(ctx context.Context, repo string, makeIt bool) erro
 			return wire.Errf("repository_unreachable", "could not make %s: %v", repo, err)
 		}
 	}
-	tok, _, err := s.gh.AppToken(ctx, []string{repo})
-	if err != nil {
-		return wire.Errf("repository_unreachable", "the GitHub App cannot reach %s: %v", repo, err)
-	}
-	if ok, err := s.gh.On(repo, tok).CanPush(ctx); err != nil || !ok {
-		return wire.Errf("repository_unreachable", "the GitHub App cannot push to %s: give it write access on GitHub", repo)
+	// GitHub mints contents write only where the App may push, and leaves `permissions` out of a repository read
+	// with an installation token: the token and the branch written with it are the check.
+	if _, _, err := s.gh.AppToken(ctx, []string{repo}); err != nil {
+		return wire.Errf("repository_unreachable", "the GitHub App cannot push to %s: give it write access on GitHub (%v)", repo, err)
 	}
 	if err := s.startIntegration(ctx, repo); err != nil {
-		return wire.Errf("repository_unreachable", "could not make the integration branch in %s: %v", repo, err)
+		return wire.Errf("repository_unreachable", "the GitHub App cannot write to %s: %v", repo, err)
 	}
 	return nil
 }

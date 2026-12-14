@@ -203,13 +203,14 @@ func count(v any) int {
 	return 0
 }
 
-func repoAllows(p *Pulls) string {
+// repoAllows is a repository's answer, with perms (its `permissions` member and comma, or nothing) at its end.
+func repoAllows(p *Pulls, perms string) string {
 	p.Mu.Lock()
 	defer p.Mu.Unlock()
 	if p.SquashOnly {
-		return `{"default_branch":"main","allow_merge_commit":false,"allow_squash_merge":true,"permissions":{"push":%t}}`
+		return `{"default_branch":"main","allow_merge_commit":false,"allow_squash_merge":true` + perms + `}`
 	}
-	return `{"default_branch":"main","allow_merge_commit":true,"allow_squash_merge":true,"permissions":{"push":%t}}`
+	return `{"default_branch":"main","allow_merge_commit":true,"allow_squash_merge":true` + perms + `}`
 }
 
 func asksChecks(perms map[string]string) bool {
