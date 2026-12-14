@@ -437,6 +437,18 @@ Changed in the build (2026-12-14, P8, the drop, after D6 and D7):
   (`TestBlobsInABucket`, `TestBrokerKeysStayInOpenBao`) use a project's sealed backup, the one blob the broker keeps
   now. P8.4 was built before P8.3's drop: nothing may read a table before it is dropped.
 
+Changed in the build (2026-12-14, P9):
+
+- **The first workspace stays open.** Only a workspace beside the first opens on demand and closes: the first is
+  where a computer that names no workspace goes, and it serves the install scripts.
+- **A closed workspace's computers find it by its pin.** At start the broker reads each claimed workspace's
+  `ca.pem` for its fingerprint (`pinned`), so a computer's TLS name opens it; a removed one's pin is forgotten.
+- **What counts as in it.** Each request to the workspace (an app's or a computer's), for as long as it lasts, so an
+  open app socket or computer connection keeps it open; a sign-in's audit and a TLS handshake restart the wait. The
+  sweep that closes removed workspaces closes idle ones too, every 2 s.
+- **A new flag, `-workspace-idle`** (`BROKER_WORKSPACE_IDLE`, 10m), so the end-to-end test needs no 10-minute
+  wait. A closed workspace runs none of its timers; `broker_backup_newest_age_seconds` reads the open ones only.
+
 ## Questions
 
 | # | Question | Options | Recommendation | Confidence and basis | Answer | Answered by, date |

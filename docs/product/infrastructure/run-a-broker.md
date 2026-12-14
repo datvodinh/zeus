@@ -94,6 +94,7 @@ on the way, not from the folder: anyone who can write it can change what is inst
 | `-s3-bucket` | `BROKER_S3_BUCKET` | none | The bucket. Goes with `-s3` |
 | `-s3-region` | `BROKER_S3_REGION` | `us-east-1` | The bucket's region |
 | `-workspaces` | `BROKER_WORKSPACES` | on | Serve the workspaces made with `broker workspace add` beside the first one |
+| `-workspace-idle` | `BROKER_WORKSPACE_IDLE` | 10m | Close a workspace beside the first this long after its last app or computer left; the next one opens it again |
 | `-tls`, `-https`, `-acme-*` | `BROKER_TLS` and the rest | off | The broker's own HTTPS for a domain ([TLS and reaching it from phones](#tls-and-reaching-it-from-phones), below) |
 | `-version` | | | Print the version and exit |
 
@@ -324,7 +325,9 @@ A workspace beside the first keeps the same files under `<data>/workspaces/<id>/
 own (`ws_…`) in the same database, so one backup of the database and the data folder covers every workspace. Make
 one with `broker -data … -db … -public-url … workspace add "Name"` (it prints the one-time setup link); `-workspaces=false`
 (`BROKER_WORKSPACES=0`) keeps a broker to its first workspace. Such a workspace uses the broker's GitHub App only
-for repositories its owner's own GitHub connection can push to.
+for repositories its owner's own GitHub connection can push to. Only the first workspace is open from the start:
+another opens when one of its people or computers reaches it, stays open while any is connected, and closes
+`-workspace-idle` (10 minutes) after the last left (`workspace open` and `workspace closed: nobody used it` in the log).
 
 `broker … workspace list` prints each workspace's id, name, state and when it was made. `broker … workspace remove
 <id> -yes` removes one beside the first, for good, while the broker runs (`docker compose exec broker broker
@@ -395,7 +398,7 @@ project, computer or person: every label has a short fixed set of values (`broke
 | `broker_daemon_hellos_refused_total{reason}` | Daemon connections refused: `certificate`, `signature`, `error` |
 | `broker_calls_total{target, result}`, `broker_call_duration_seconds{target}` | Calls to `openbao` and the `bucket`, by result (`ok`, `client_error`, `server_error`, `error`), and their time |
 | `broker_schedule_lag_seconds` | How late a schedule fired after its time. The broker runs no schedule since it holds no project, so it stays empty; a computer's project side reports to nobody (gaps.md) |
-| `broker_backup_newest_age_seconds` | Age of the newest sealed project backup; absent when there is none |
+| `broker_backup_newest_age_seconds` | Age of the newest sealed project backup among the open workspaces; absent when there is none |
 | `broker_backups_failed_total` | Sealed project backups that could not be made |
 
 ## The stack

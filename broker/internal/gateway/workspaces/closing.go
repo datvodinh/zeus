@@ -75,9 +75,8 @@ func (h *Host) closeRemoved(ctx context.Context) {
 		s, stop := h.servers[id], h.stops[id]
 		delete(h.servers, id)
 		delete(h.stops, id)
-		if s != nil {
-			delete(h.pins, s.Pin())
-		}
+		h.uses.forget(id)
+		h.unpin(id)
 		h.mu.Unlock()
 		if s == nil {
 			continue
@@ -93,7 +92,7 @@ func (h *Host) closeRemoved(ctx context.Context) {
 	}
 }
 
-// sweepRemoved closes the workspaces being removed, until ctx ends.
+// sweepRemoved closes the workspaces being removed and those nobody used for a while, until ctx ends.
 func (h *Host) sweepRemoved(ctx context.Context) {
 	t := time.NewTicker(h.sweepEvery)
 	defer t.Stop()
@@ -103,6 +102,7 @@ func (h *Host) sweepRemoved(ctx context.Context) {
 			return
 		case <-t.C:
 			h.closeRemoved(ctx)
+			h.closeIdle(ctx)
 		}
 	}
 }

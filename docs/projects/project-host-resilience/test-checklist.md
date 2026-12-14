@@ -206,6 +206,10 @@ One test run per item. Authoritative for test state. The behaviors and commands 
 
 ## P9
 
-- [ ] T9.1 integration: a workspace opens on demand. `TestAWorkspaceOpensOnDemand`. Result:
-- [ ] T9.2 e2e:go: a computer opens its workspace. `TestAComputerOpensItsWorkspace`. Result:
-- [ ] T9.3 property: no workspace closes in use. `TestNoWorkspaceClosesInUse`. Result:
+- [x] T9.1 integration: a workspace opens on demand. `TestAWorkspaceOpensOnDemand`. Result: 2026-12-14, passes
+      (`mise run //broker:integration`, 30 packages ok): closed at start with its pin known, opened by its owner's
+      request and by its CA's name, closed with its lock let go once idle, kept open while a use is held.
+- [x] T9.2 e2e:go: a computer opens its workspace. `TestAComputerOpensItsWorkspace`. Result: 2026-12-14, passes
+      (`e2e/go/auth/opens_test.go`, 26 s with `TestAWorkspaceIsRemoved`, broker run with `-workspace-idle=3s`).
+- [x] T9.3 property: no workspace closes in use. `TestNoWorkspaceClosesInUse`. Result: 2026-12-14, passes
+      (`mise run //broker:check`; 3000 cases by hand), over the use counts the sweep reads.

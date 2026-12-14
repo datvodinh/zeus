@@ -132,6 +132,8 @@ type Config struct {
 	PullPoll, PullIdle time.Duration
 	// Workspaces lets a setup link the operator made (`broker workspace add`) claim a workspace beside the first.
 	Workspaces bool
+	// WorkspaceIdle is how long a workspace beside the first stays open after its last app or computer left.
+	WorkspaceIdle time.Duration
 }
 
 // Server is one workspace of the broker: its people's requests, its computers and its rows, apart from every
@@ -197,6 +199,9 @@ func (cfg *Config) Defaults() {
 	}
 	if cfg.Retention == 0 {
 		cfg.Retention = 30 * 24 * time.Hour
+	}
+	if cfg.WorkspaceIdle == 0 {
+		cfg.WorkspaceIdle = 10 * time.Minute
 	}
 	if cfg.CheckpointMaxBytes == 0 {
 		cfg.CheckpointMaxBytes = 200 << 20

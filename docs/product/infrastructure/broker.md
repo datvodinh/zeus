@@ -84,6 +84,9 @@ flowchart TB
 - **The first workspace** keeps the schema (`public`) and the data folder the broker had, so an upgrade moves
   nothing. The operator makes another with `broker workspace add [name]`: a row and a one-time setup link; its
   schema, folder and keys are made when its owner first signs in (`-workspaces=false` keeps a broker to its first).
+  Only the first is open from the start: another opens when an app or a computer of it reaches the broker (a
+  computer by its CA's fingerprint, which the broker reads from each claimed workspace's `ca.pem` at start), and
+  closes `-workspace-idle` (10 minutes) after the last left (`open.go`).
   `broker workspace remove <id> -yes` removes one beside the first: its people first, then the running broker
   closes it (a Postgres advisory lock tells the command when), then its schema, blobs, data folder and row
   ([run-a-broker.md](run-a-broker.md#data-folder-and-backups)).

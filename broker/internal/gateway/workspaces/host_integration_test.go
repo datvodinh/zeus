@@ -424,3 +424,61 @@ func TestRemovingOneWorkspaceLeavesTheOthers(t *testing.T) {
 		}
 	}
 }
+
+func TestAWorkspaceOpensOnDemand(t *testing.T) {
+	t.Parallel()
+	cfg := config(t)
+	cfg.Workspaces, cfg.WorkspaceIdle = true, 300*time.Millisecond
+	first := started(t, cfg)
+	id, _, riley := claimedWorkspace(t, first, cfg, "riley")
+	s, err := first.server(t.Context(), id)
+	if err != nil {
+		t.Fatalf("server: %v", err)
+	}
+	pin := s.Pin()
+	time.Sleep(cfg.WorkspaceIdle)
+	first.closeIdle(t.Context())
+
+	h := started(t, cfg)
+	h.sweepEvery = 50 * time.Millisecond
+	isOpen := func() bool {
+		h.mu.Lock()
+		defer h.mu.Unlock()
+		return h.servers[id] != nil
+	}
+	if isOpen() || h.namedID(common.ServerName(pin)) != id {
+		t.Fatal("a claimed workspace was open from the start, or its computers' pin is not known")
+	}
+	if w := get(h.appMux(), http.MethodGet, "/v1/backups/nothing", riley); w.Code == http.StatusServiceUnavailable || !isOpen() {
+		t.Fatalf("its owner's request: %d, open %v; want it served by the workspace it opened", w.Code, isOpen())
+	}
+	h.serve(t.Context())
+	waitFor(t, func() bool { return !isOpen() }, "the workspace closed once nobody used it")
+	var free bool
+	if err := h.pool.QueryRow(t.Context(), `SELECT pg_try_advisory_lock(hashtext('workspace'), hashtext($1)) AND pg_advisory_unlock(hashtext('workspace'), hashtext($1))`, id).Scan(&free); err != nil || !free {
+		t.Fatalf("a closed workspace's lock is still held: %v %v", free, err)
+	}
+
+	if s := h.named(common.ServerName(pin)); s == nil || s.Pin() != pin || !isOpen() {
+		t.Fatal("a computer that names the closed workspace's CA did not open it")
+	}
+	_, done, err := h.use(t.Context(), id)
+	if err != nil {
+		t.Fatalf("use: %v", err)
+	}
+	time.Sleep(4 * cfg.WorkspaceIdle)
+	if !isOpen() {
+		t.Fatal("a workspace closed while a connection was in it")
+	}
+	done()
+	waitFor(t, func() bool { return !isOpen() }, "the workspace closed after its last connection left")
+}
+
+func waitFor(t *testing.T, ok func() bool, what string) {
+	t.Helper()
+	for deadline := time.Now().Add(5 * time.Second); !ok(); time.Sleep(20 * time.Millisecond) {
+		if time.Now().After(deadline) {
+			t.Fatalf("not within 5 s: %s", what)
+		}
+	}
+}

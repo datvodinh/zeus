@@ -166,8 +166,9 @@ Pull requests: one for each broker release.
 
 Pull request:
 
-- [ ] P9.1 Open on first reach, close 10 minutes after the last leaves. Tests: T9.1, T9.2, T9.3.
-- [ ] P9.2 Docs: `run-a-broker.md`, `gaps.md`.
+- [x] P9.1 Open on first reach, close 10 minutes after the last leaves. Tests: T9.1, T9.2, T9.3. 2026-12-14:
+      `workspaces/open.go`; the first workspace stays open; `-workspace-idle` (README, Changed in the build).
+- [x] P9.2 Docs: `run-a-broker.md`, `gaps.md`. 2026-12-14, with `broker.md`.
 
 ## Finish
 
