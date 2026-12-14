@@ -93,3 +93,11 @@ test("the Coordinator row closes the sheet and opens the Coordinator page", asyn
   expect(location.pathname).toBe("/p/p1/coordinator");
   expect(screen.queryByTestId("project-settings")).toBeNull();
 });
+
+test("the name fills its row from the left, as the instructions do", async () => {
+  show();
+  openProjectSettings("p1");
+  const name = await screen.findByTestId<HTMLInputElement>("project-name");
+  expect(name.style.textAlign).toBe("left");
+  expect(name.parentElement?.className).toBe("mcell");
+});

@@ -5,6 +5,7 @@ import { MCell } from "../../components/form/MCell.tsx";
 import { Meter } from "../../components/form/Meter.tsx";
 import { useClient, useLoad } from "../../hooks/useClient.ts";
 import { age } from "../../lib/format.ts";
+import { systemName } from "../../lib/names.ts";
 import { navigate } from "../../lib/router.ts";
 import { toast } from "../../lib/toast.ts";
 import { MachineSignIns } from "./MachineSignIns.tsx";
@@ -57,9 +58,9 @@ export function MachineAbout({ id }: { id: string }) {
     <>
       <Hardware m={m} />
       <Grp head="System" testId="machine-system">
-        <MCell label="Operating System" value={[m.os, m.arch].filter(Boolean).join(" · ")} />
-        <MCell label="Daemon" value={m.version || "Unknown"} mono />
-        {m.fingerprint && <MCell label="Fingerprint" value={m.fingerprint} mono />}
+        <MCell label="Operating System" value={[systemName(m.os), m.arch].filter(Boolean).join(" · ")} />
+        <MCell label="Daemon" value={<span className="mono">{m.version || "Unknown"}</span>} />
+        {m.fingerprint && <MCell label="Fingerprint" value={<span className="mono">{m.fingerprint}</span>} />}
         <MCell
           label="Last Seen"
           value={m.online ? "Now" : m.lastSeenMs ? age(Number(m.lastSeenMs)) : "Never"}

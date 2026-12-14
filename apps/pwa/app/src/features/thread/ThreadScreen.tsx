@@ -25,7 +25,8 @@ import { StepPicture } from "./steps/StepPicture.tsx";
 import { StepsList } from "./steps/StepsList.tsx";
 import { ScreenStrip, ThreadBar } from "./ThreadBar.tsx";
 
-function Screen({ tv }: { tv: ThreadView }) {
+/** The thread's screen or terminal; `small` in the 72 strip, whose own text already says the step. */
+function Screen({ tv, small }: { tv: ThreadView; small?: boolean }) {
   const sc = tv.screen;
   const frame = useScreen(sc?.run, !!sc?.live);
   if (sc)
@@ -33,14 +34,14 @@ function Screen({ tv }: { tv: ThreadView }) {
       <LiveScreen
         src={frame?.url}
         live={sc.live && !!frame}
-        caption={sc.caption}
+        caption={small ? undefined : sc.caption}
         driving={sc.driving === "you"}
         style={{ borderRadius: 12 }}
       />
     );
   const term = lastTerminal(tv);
   if (!term.caption) return null;
-  return <TerminalFace term={term} />;
+  return <TerminalFace term={term} small={small} />;
 }
 
 export function ThreadScreen({ id, pane }: { id: string; pane?: ReactNode }) {
@@ -128,7 +129,7 @@ export function ThreadScreen({ id, pane }: { id: string; pane?: ReactNode }) {
               <Screen tv={tv} />
             </div>
           ) : (
-            <ScreenStrip tv={tv} face={<Screen tv={tv} />} onOpen={() => setBig(true)} />
+            <ScreenStrip tv={tv} face={<Screen tv={tv} small />} onOpen={() => setBig(true)} />
           )}
           <StepsList thread={id} picked={look?.index} onPick={(step) => setLook({ thread: id, step })} />
           <div className="feed" ref={feed} data-testid="thread-feed">

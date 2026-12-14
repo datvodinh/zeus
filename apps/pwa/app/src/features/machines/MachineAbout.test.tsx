@@ -49,18 +49,26 @@ test("a computer the broker does not list shows nothing", async () => {
 test("System shows the platform, the daemon's version and that an online computer is seen now", async () => {
   show({ os: "linux", arch: "amd64", version: "1.4.2" });
   await screen.findByTestId("machine-system");
-  expect(cells("machine-system")).toEqual(["Operating Systemlinux · amd64", "Daemon1.4.2", "Last SeenNow"]);
+  expect(cells("machine-system")).toEqual(["Operating SystemLinux · amd64", "Daemon1.4.2", "Last SeenNow"]);
 });
 
 test("System shows the fingerprint the computer printed while it paired, after the daemon", async () => {
   show({ os: "linux", arch: "amd64", version: "1.4.2", fingerprint: "K7QF 2MXD 9RTA" });
   await screen.findByTestId("machine-system");
   expect(cells("machine-system")).toEqual([
-    "Operating Systemlinux · amd64",
+    "Operating SystemLinux · amd64",
     "Daemon1.4.2",
     "FingerprintK7QF 2MXD 9RTA",
     "Last SeenNow",
   ]);
+});
+
+test("the labels are words and only the version and the fingerprint are mono", async () => {
+  show({ os: "windows", arch: "amd64", version: "1.4.2", fingerprint: "K7QF 2MXD 9RTA" });
+  await screen.findByTestId("machine-system");
+  const group = screen.getByTestId("machine-system");
+  expect([...group.querySelectorAll(".mono")].map((e) => e.textContent)).toEqual(["1.4.2", "K7QF 2MXD 9RTA"]);
+  expect(cells("machine-system")[0]).toBe("Operating SystemWindows · amd64");
 });
 
 test("an offline computer shows how long ago it was seen, or Never, and an unknown daemon", async () => {
@@ -68,7 +76,7 @@ test("an offline computer shows how long ago it was seen, or Never, and an unkno
   vi.setSystemTime(10 * 3_600_000);
   const { set, client } = show({ online: false, lastSeenMs: BigInt(7 * 3_600_000), arch: "" });
   await screen.findByTestId("machine-system");
-  expect(cells("machine-system")).toEqual(["Operating Systemdarwin", "DaemonUnknown", "Last Seen3h"]);
+  expect(cells("machine-system")).toEqual(["Operating SystemmacOS", "DaemonUnknown", "Last Seen3h"]);
   set({ online: false });
   act(() => client.emit("fleet"));
   await waitFor(() => expect(cells("machine-system")[2]).toBe("Last SeenNever"));

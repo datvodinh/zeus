@@ -57,6 +57,10 @@ export function Usage({ s, save }: { s: Settings; save: Save }) {
         })}
         {meters.length === 0 && <MCell label="No usage reported yet" testId="usage-empty" />}
       </Grp>
+      <div>
+        <div className="mh">Limits</div>
+        <Advanced s={s} save={save} />
+      </div>
       <Grp head="Signed in on" testId="usage-signins">
         {[...on]
           .toSorted(([a], [b]) => a.localeCompare(b))
@@ -70,10 +74,6 @@ export function Usage({ s, save }: { s: Settings; save: Save }) {
           ))}
         {on.size === 0 && <MCell label="No worker says it is signed in" testId="usage-signins-empty" />}
       </Grp>
-      <div>
-        <div className="mh">Limits</div>
-        <Advanced s={s} save={save} />
-      </div>
     </>
   );
 }

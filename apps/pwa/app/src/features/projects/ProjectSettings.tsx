@@ -71,17 +71,16 @@ export function ProjectSettings({ project, onClose }: { project: string; onClose
     <Sheet title="Settings" onClose={onClose}>
       <div className="col" style={{ gap: 22 }} data-testid="project-settings">
         <Grp head="Name">
-          <MCell
-            label={
-              <input
-                className="field-in"
-                aria-label="Name"
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                data-testid="project-name"
-              />
-            }
-          />
+          <div className="mcell">
+            <input
+              className="field-in"
+              style={{ textAlign: "left" }}
+              aria-label="Name"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              data-testid="project-name"
+            />
+          </div>
         </Grp>
         <Grp head="Instructions">
           <div className="col" style={{ padding: "14px 16px" }}>
