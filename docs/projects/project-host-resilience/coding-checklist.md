@@ -147,14 +147,20 @@ Pull requests: one for each broker release.
       T8.3. 2026-12-14 (after D6 and D7 were answered): `db.RefuseHeld` (`shared/db/held.go`) is the check
       `server.Migrate` gives `db.UpBroker`, between the frozen and the control set; a refusal names each project as
       "id (name)" and leaves the database as the release before left it.
-- [ ] P8.3 Migrations split into the frozen set, `control/` and `records/`; the broker's drop step; the version a
+- [x] P8.3 Migrations split into the frozen set, `control/` and `records/`; the broker's drop step; the version a
       copy compares is the records set's. Spike S3 first. Tests: T8.4, T8.5, T8.8. 2026-12-11: the split is built
-      (`shared/db/up.go`, `db.Frozen` 52, S3 held, T8.5 and T8.8 pass); the drop step and T8.4 are parked on D6.
-- [ ] P8.4 `-records-on-host`, `moves.go`, the moves pass and `Routed.Local` for projects removed; the 31 end-to-end
-      tests rewritten. Tests: T8.6, T8.7. Parked on D6 and D7: three tests need broker flags a computer does not take.
-- [ ] P8.5 Docs: `hosts.md`, `broker.md`, `run-a-broker.md`, `storage.md`, `structure.md` (migration sets),
+      (`shared/db/up.go`, `db.Frozen` 52, S3 held, T8.5 and T8.8 pass). 2026-12-14 (after P8.4, which it needs): the
+      drop is a fourth set, `shared/db/broker` (`goose_broker_version`), run only by `db.UpBroker` after the check
+      and `control/`: it deletes the project streams' events and drops the 24 project tables (00732907).
+- [x] P8.4 `-records-on-host`, `moves.go`, the moves pass and `Routed.Local` for projects removed; the 31 end-to-end
+      tests rewritten. Tests: T8.6, T8.7. 2026-12-14: D7 (a) in a00fd7a3 (the computers follow the broker's
+      project-side flags); D6 (a) and the removal in 32fd0cb5. What names no project is the broker's own
+      (`server/own.go`); a request about a project no computer holds is `not_found`. The pass that moves projects
+      between computers stays (`moves_between.go` renamed `moves.go`); the carrying half is gone.
+- [x] P8.5 Docs: `hosts.md`, `broker.md`, `run-a-broker.md`, `storage.md`, `structure.md` (migration sets),
       `gaps.md` (the broker stores no conversation). 2026-12-11: `hosts.md`, `run-a-broker.md`, `storage.md`,
       `structure.md`, `gaps.md`, `git.md` and the interaction contract for what is built; `broker.md` waits for P8.4.
+      2026-12-14: all of them for the drop and P8.4, with `identity.md`, `workers.md` and the infrastructure README.
 
 ## P9: workspaces open on demand
 

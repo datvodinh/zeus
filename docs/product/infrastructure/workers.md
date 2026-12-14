@@ -233,11 +233,11 @@ sequenceDiagram
     B->>H: host_frame mirror (only when it differs from the last one taken)
 ```
 
-When the broker runs with `-records-on-host=false`, the database holds only that mirror: the broker holds every
-project's chat, threads and the rest and answers for them. Otherwise (the default), a new project whose coordinator computer you
-chose is created in this database, a project the broker held is carried into it
-([hosts.md](hosts.md#a-project-the-broker-held)), and the broker is the road for both
-([hosts.md](hosts.md#a-project-on-its-computer)). What the project side asks the control side (leases,
+A new project whose coordinator computer you chose is created in this database, and the broker is the road for it
+([hosts.md](hosts.md#a-project-on-its-computer)). The mirror's paces are the broker's flags for a project's records
+(`-approval-ttl`, `-question-wait`, `-retention`, `-schedule-jitter`, `-schedule-retry`, `-checkpoint-max`,
+`-checkpoint-keep`, `-pull-poll`, `-pull-idle`): the project side follows them from the next mirror
+(`side.Follow`). What the project side asks the control side (leases,
 sign-ins, model lists) goes through the same tunnel (`shared/seam/remote`).
 
 ## Capability nodes

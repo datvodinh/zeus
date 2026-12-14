@@ -181,10 +181,15 @@ One test run per item. Authoritative for test state. The behaviors and commands 
       database it would start on is checked instead. With `db.TestTheDropWaitsForHeldProjectsCheck` (Postgres).
       Its first half, every held project carried, was `onhost.TestEveryHeldProjectIsCarried` (2026-12-11, passed),
       removed with the flag in P8.4.
-- [ ] T8.4 integration: the broker has no project tables. `TestTheBrokerHasNoProjectTables`. Result: parked (D6).
+- [x] T8.4 integration: the broker has no project tables. `TestTheBrokerHasNoProjectTables`. Result: 2026-12-14,
+      passes (`mise run //shared:integration`, `shared/db/up_integration_test.go`): after `UpBroker` the broker lacks
+      exactly the 24 project tables, keeps the fleet, Inbox and projects streams, and is at `goose_broker_version` 1.
 - [x] T8.5 integration: two sets come up. `TestTwoSetsComeUp`. Result: 2026-12-11, passes (`mise run
       //shared:integration`, `shared/db/sets_integration_test.go`), with spike S3.
-- [ ] T8.6 e2e:go: every project is on a computer. `TestEveryProjectIsOnAComputer`. Result: parked with the flag (D7).
+- [x] T8.6 e2e:go: every project is on a computer. `TestEveryProjectIsOnAComputer`. Result: 2026-12-14, passes
+      (`e2e/go/onhost/everyproject_test.go`): the broker refuses `-records-on-host` as an unknown flag, a request
+      reaches the project's computer, an unknown project is `not_found`, the broker holds none and writes no chat or
+      thread event.
 - [ ] T8.7 `mise run e2e:go` with the flag gone. Result: parked (D7); the suite runs with every project on a computer
       but three tests that need broker flags (README, Changed in the build).
 - [x] T8.8 unit: the records version decides. `TestTheRecordsVersionDecides`. Result: 2026-12-11, passes, in

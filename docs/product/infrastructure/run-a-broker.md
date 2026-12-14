@@ -72,16 +72,15 @@ on the way, not from the folder: anyone who can write it can change what is inst
 | `-unsigned-downloads` | `BROKER_UNSIGNED_DOWNLOADS` | off (`1` sets it) | Serve downloads with no signed release; installs check them against this broker only and they are never offered as an update |
 | `-heartbeat` | `BROKER_HEARTBEAT` | `15s` | Daemon heartbeat; two missed = offline |
 | `-move-after` | `BROKER_MOVE_AFTER` | `1m` | Move runs off a machine offline this long |
-| `-approval-ttl` | `BROKER_APPROVAL_TTL` | `30m` | How long an approval waits before it expires as a deny |
+| `-approval-ttl` | `BROKER_APPROVAL_TTL` | `30m` | How long an approval waits before it expires as a deny. This and the other flags of a project's records (`-question-wait`, `-retention`, `-schedule-jitter`, `-schedule-retry`, `-checkpoint-max`, `-checkpoint-keep`, `-pull-poll`, `-pull-idle`) go to every computer that holds projects with the mirror, and its project side follows them ([workers.md](workers.md#records)) |
 | `-question-wait` | `BROKER_QUESTION_WAIT` | `2m` | How long `ask_user` waits for a quick answer before the agent goes on ([approvals.md](../agents/approvals.md#questions)) |
 | `-hand-back` | `BROKER_HAND_BACK` | `2m` | Hand a desktop back this long after the driving app goes to the background or quiet ([desktops.md](desktops.md)) |
 | `-relay-timeout` | `BROKER_RELAY_TIMEOUT` | `15s` | How long a project's computer has to answer a call the broker relays to it |
-| `-records-on-host` | `BROKER_RECORDS_ON_HOST` | on | Keep a project's records on the computer chosen for its coordinator instead of in the broker's database, and carry the projects the broker holds to theirs ([hosts.md](hosts.md#a-project-on-its-computer)). `-records-on-host=false` or `BROKER_RECORDS_ON_HOST=0` keeps the projects the broker still holds where they are and creates new ones in the broker. There is no way back: a project that went to a computer stays there. A new project you named no computer for starts on the computer its coordinator would take; with no computer that can take it, or one that does not wake, the project is refused (`unavailable`, `no_host` or `away`) and nothing is made. Every project the broker still holds is carried to a computer (one with none, or whose computer was removed, takes the one its coordinator would). The next release drops the broker's project tables and this flag with them: run this one with the flag on until `SELECT count(*) FROM projects` is 0 in every workspace's schema ([hosts.md](hosts.md#a-project-the-broker-held)). With it off, the projects that already moved keep their standby copies, takeovers and sealed backups; only the carrying of held projects stops (`broker/internal/server/server.go`) |
 | `-backup-every` | `BROKER_BACKUP_EVERY` | `10m` | Back up a project that changed at most this often, once a backup key is set ([hosts.md](hosts.md#the-sealed-backup)) |
 | `-backup-max` | `BROKER_BACKUP_MAX_BYTES` | 4 GiB | The largest sealed project backup kept; a bigger one is refused and the one before stays ([Data folder and backups](#data-folder-and-backups)) |
 | `-standby-after` | `BROKER_STANDBY_AFTER` | `2m` | A project's standby computer takes it over once its own computer was away this long, counting the time before a broker restart; a computer last heard before a start has the first minute after it to reconnect ([hosts.md](hosts.md#the-standby-takes-over)) |
 | `-standby-every` | `BROKER_STANDBY_EVERY` | `30s` | Copy a project that changed to its standby computer at most this often ([hosts.md](hosts.md#the-standbys-copy)) |
-| `-retention` | `BROKER_RETENTION` | `720h` | Keep superseded deltas and terminal chunks this long; after it a stream is shrunk to what it folds to ([protocol.md](protocol.md#streams)) |
+| `-retention` | `BROKER_RETENTION` | `720h` | Keep superseded deltas and terminal chunks this long; after it a stream is shrunk to what it folds to ([protocol.md](protocol.md#streams)), the broker's own streams every hour too |
 | `-schedule-jitter` | `BROKER_SCHEDULE_JITTER` | `1m` | Random delay for schedules due on the hour |
 | `-schedule-retry` | `BROKER_SCHEDULE_RETRY` | `30s` | Delay before retrying a failed scheduled run |
 | `-checkpoint-max` | `BROKER_CHECKPOINT_MAX_BYTES` | 200 MiB | Largest checkpoint a move carries |
@@ -363,6 +362,20 @@ retrying while it is down and reconnect by themselves; in-flight approvals that 
 tool call is denied, so the agent asks again. In the stack an upgrade is a new `BROKER_VERSION` and `mise run up`
 ([Released images](#released-images)).
 
+### Updating
+
+The broker runs three sets of migrations, each with its own version table: the frozen set every database had
+(`goose_db_version`, at 52), `control/` (`goose_control_version`: your computers, sign-ins, the cards of computers
+that want to join) and its own `broker/` (`goose_broker_version`), which dropped the project tables and the events of
+every project's streams ([hosts.md](hosts.md#the-brokers-own-records)). A computer's records run the frozen set,
+`control/` and `records/` (`shared/db/up.go`).
+
+A broker from before the projects left it may still hold some. The broker that drops the tables checks first, after
+the frozen set: when any project table holds a row it exits, naming each project ("the broker still holds 2 projects:
+p1 (Shop), ..."), and leaves the database as the release before left it. Start the release before it again with a
+computer that can run each project's coordinator, wait until `SELECT count(*) FROM projects` is 0 in every
+workspace's schema, then start this one again (`shared/db/held.go`).
+
 ## Logs, health and metrics
 
 All three binaries log to stderr (text slog). `GET /v1/health` answers `ok`, and `broker health` asks it from the
@@ -377,12 +390,11 @@ project, computer or person: every label has a short fixed set of values (`broke
 | --- | --- |
 | `go_*`, `process_*` | The Go runtime and the process |
 | `broker_computers_online` | Computers connected, every workspace's |
-| `broker_runs_going` | Runs of projects the broker holds itself that are queued or going; a project on its computer counts its runs there |
 | `broker_app_sockets_open` | App sockets open |
 | `broker_http_requests_total{listener, group, code}` | Requests answered by `app` or `daemon`, by the first path segment under `/v1` (`other` for one with no route, `web` outside `/v1`) and status class |
 | `broker_daemon_hellos_refused_total{reason}` | Daemon connections refused: `certificate`, `signature`, `error` |
 | `broker_calls_total{target, result}`, `broker_call_duration_seconds{target}` | Calls to `openbao` and the `bucket`, by result (`ok`, `client_error`, `server_error`, `error`), and their time |
-| `broker_schedule_lag_seconds` | How late a schedule of a project the broker holds fired after its time |
+| `broker_schedule_lag_seconds` | How late a schedule fired after its time. The broker runs no schedule since it holds no project, so it stays empty; a computer's project side reports to nobody (gaps.md) |
 | `broker_backup_newest_age_seconds` | Age of the newest sealed project backup; absent when there is none |
 | `broker_backups_failed_total` | Sealed project backups that could not be made |
 

@@ -93,8 +93,8 @@ secrets service and a relay between the apps and your computers. It runs no harn
 threads, the event log, the Inbox, policy, placement, schedules, memory and files) live on one of your own
 computers, its coordinator's, whose daemon runs the project side on its own database; the apps are a remote view of
 it. What the broker keeps about such a project is its name, avatar, which computer holds it and badge counts, plus a
-sealed backup it cannot open. It holds a project's records itself only while no computer of yours can take it, or
-when run with `-records-on-host=false` ([A project on its computer](hosts.md#a-project-on-its-computer)).
+sealed backup it cannot open. It holds no project's records itself: a project needs a computer from its first moment
+([A project on its computer](hosts.md#a-project-on-its-computer)).
 
 - **Model sign-ins and keys never reach the broker.** Each worker runs its agents on its own sign-in or key
   ([harnesses.md](harnesses.md#sign-ins-and-limits)).

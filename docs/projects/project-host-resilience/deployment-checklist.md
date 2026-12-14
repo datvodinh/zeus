@@ -41,13 +41,19 @@ it is verified, and only after a person confirms it. The release plan is in [pla
       that computer's daemon; (3) watches 24 hours that no row appears again. Only then R.10.
       Verify: the query above is empty in every workspace; New Project with every computer off reads "Pair a
       computer..." or "...is offline". Rollback: previous version. Result:
-- [ ] R.10 Back up Postgres, then the broker with P8.3 as built (the migrations split, commits ac3e76f5 and
-      de85ef67; the drop and the flag's removal are parked on D6 and D7). After: T8.5, T8.8, T8.9, R.9. Confirmed by:
-      Verify: the broker starts; `goose_db_version` is at 52 and nothing else changed (`control/` is empty).
-      Rollback: the R.9 broker (the database is as it left it). Result:
+- [ ] R.10 Back up Postgres, then the broker with P8.2 to P8.4 (the split ac3e76f5 and de85ef67, the refusal
+      eadf0ff4, the computers' flags a00fd7a3, the broker's own part 32fd0cb5, the drop 00732907). After: T8.3 to
+      T8.9, R.9 (its query empty in every workspace). Confirmed by:
+      Before: drop `-records-on-host` from the broker's command line if it was ever added (the flag is gone and an
+      unknown flag stops the broker). If the broker exits naming projects, nothing was changed: go back to R.9's
+      steps for those projects.
+      Verify: the broker starts; `goose_db_version` 52, `goose_control_version` 1 (`machine_approvals`,
+      `machine_runs`), `goose_broker_version` 1; `to_regclass('projects')` is null in every workspace schema; pair
+      cards still show in the Inbox. Rollback: restore the backup and run the R.9 broker (the drop cannot be undone in
+      place). Result:
 - [ ] R.11 Daemon with P8.3 (three migration sets). After: R.10. Confirmed by:
-      Verify: updated computers report schema 52 in `hello`, as before (`records/` is empty); a standby copy from an
-      old daemon is still taken. Rollback: previous daemon. Result:
+      Verify: updated computers report schema 52 in `hello`, as before (`records/` is empty; `control/00001` adds two
+      broker tables to their records, unused there); a standby copy from an old daemon is still taken. Rollback: previous daemon. Result:
 - [ ] R.12 Watch R.10 and R.11 for 48 hours: machines reconnecting (all paired, always-on computers back within one
       minute of a broker restart), takeovers (none unexpected), `unavailable` answers with reason `no_host` (only
       for creates). Stop if: a project answers `not_found`, or a takeover happens for a connected computer. Result:

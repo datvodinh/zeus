@@ -1,10 +1,10 @@
 # Project host resilience
 
-> Status, 2026-12-11: In execution. Spec, prototypes and plan approved by the owner (G.1 to G.3); P1 (schema
+> Status, 2026-12-14: In execution. Spec, prototypes and plan approved by the owner (G.1 to G.3); P1 (schema
 > versions), P2 (restart-safe broker state), P3 (held and peer messages in the records), P4 (`moving`,
-> `coord_hello`), P5 (the late records), P6 (cleanup and removed computers) and P7 (workspace removal) built; P8's
-> first release (a project needs a computer, every held project carried) and the migrations split built, the drop
-> and the flag's removal parked on D6 and D7; the checklists hold each phase's state.
+> `coord_hello`), P5 (the late records), P6 (cleanup and removed computers), P7 (workspace removal) and P8 (the
+> broker holds no project: D6 and D7 answered, the drop and the flag's removal built) built; the checklists hold each
+> phase's state.
 > Scope: broker (gateway, homes, standby, backup, workspaces), daemon (host, records), project side, shared
 > (`db`, `tunnel`), web and Apple apps (one status line, a project lost with its computer); contract changes:
 > `coord_hello` removed and its field reserved, `coordinator_state: moving` sent (v1.73), `Project.lost_with` (v1.75), `project.create` refused without a computer (v1.76); migrations: new tables in the broker and the records, then the
@@ -401,6 +401,41 @@ Changed in the build (2026-12-11, P8, second release):
   `leases` joins `runs` and `threads`, and `state_changes` is not in `project/carry`'s list. Dropping them needs those
   moved first; until the flag can go, a broker run with it off still holds projects, so a start check that refuses
   held projects would refuse it too.
+
+Changed in the build (2026-12-14, P8, the drop, after D6 and D7):
+
+- **The computers follow the broker's flags (D7).** The mirror's paces carry `-question-wait`, `-retention`,
+  `-checkpoint-max` and `-checkpoint-keep`, as D7 says, and also `-approval-ttl`, `-schedule-jitter` and
+  `-schedule-retry`, which would otherwise reach no project once the broker holds none (`homes.Paces`,
+  `side.Follow`). No wire field: the paces are a JSON map in the mirror, so the contract stays at v1.76; a pace an
+  older broker leaves out stays the computer's own.
+- **The broker's own rows moved (D6).** A pairing card is a `machine_approvals` row (`fleet.Cards`, which also decides
+  it from the Inbox, expires it and is the push badge's count); when a computer last ran a run is kept in
+  `machine_runs`, updated from what the computers that hold projects report; `ListLiveLeases` reads the thread title
+  the lease kept and no longer joins `runs` and `threads`, so a lease stays listed until it expires or is revoked
+  (gaps.md); the first-run list's "first project" reads `project_homes`. One migration, `control/00001`, makes both
+  tables and copies the pending pair cards and each computer's last run. `state_changes` is dropped with the project
+  tables and stays out of `project/carry`: adding it would break a move to an older daemon (gaps.md).
+- **The drop is a fourth set, the broker's own.** `shared/db/broker` (`goose_broker_version`) runs after `control/`
+  in `db.UpBroker`, only on the broker: it drops the project tables (`project/carry`'s list and `state_changes`)
+  and deletes the events and heads of `chat:`, `files:`, `schedules:` and `thread:` streams. A computer's records
+  never run it.
+- **What the broker answers itself.** `Routed.Local` is `server/own.go`: your agents and rules, the screens, the
+  GitHub App's repositories, the usage meters (with no running thread: each computer adds its own) and a usage report
+  with no run. Every other project-side request names a project, thread or run and goes to its computer; one that no
+  computer holds is `not_found`, also for an HTTP route (404). A heartbeat's run that no computer holds is cancelled
+  (`RunCancel` "moved") instead of being given to the broker's own side. The broker's project side is built but never
+  started (no `Side.Start`, no `Side.Tick`); the broker compacts its own streams' events every hour instead.
+- **What went with the broker's project side.** `moves.go`'s carrying of held projects and `Coordinator.TakeHost(s)`;
+  the moves pass keeps only following the coordinator between computers (`moves_between.go` is now `moves.go`);
+  `homes.Own` and `Hold`; the delete hook for a project the broker holds; the relay's fallback to the broker's
+  `projects`; `logins.BackOnPrimary` (each computer does it at its next turn, `chat.backOnPrimary`); and the metric
+  `broker_runs_going`, which counted only the broker's own runs.
+- **End-to-end tests.** The tests that set the flag run with every project on a computer; three that only described
+  a broker that holds projects are gone (`TestEveryHeldProjectIsCarried`, `TestAProjectTheBrokerHeldGoesToItsComputer`,
+  `TestTheInboxOfACarriedProjectGoesWithIt`), with `TestPassesRunWithRecordsInTheBroker`. The blob-store tests
+  (`TestBlobsInABucket`, `TestBrokerKeysStayInOpenBao`) use a project's sealed backup, the one blob the broker keeps
+  now. P8.4 was built before P8.3's drop: nothing may read a table before it is dropped.
 
 ## Questions
 

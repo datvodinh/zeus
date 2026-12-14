@@ -18,11 +18,9 @@ coordinator first"), and when the computer named (or picked) does not wake withi
 ("linux-01 is offline: choose another computer or wait for it"); nothing is written. New Project shows the words over
 Create.
 The computer runs the project side on its own database ([workers.md](workers.md#records)); the broker
-writes down only which computer holds the project (`project_homes`) and is the road for everything about it.
-`-records-on-host=false` keeps the projects the broker already holds there and has new ones created in the broker's
-database, as before. The projects that already moved keep their standby copies, takeovers and sealed backups: only the
-carrying of held projects stops. The flag goes with the release that drops the broker's project tables
-([A project the broker held](#a-project-the-broker-held)).
+writes down only which computer holds the project (`project_homes`) and is the road for everything about it. The
+broker holds no project: its database has no project table ([The broker's own records](#the-brokers-own-records)),
+and a request about a project, a thread or a run that no computer holds is `not_found`.
 
 ```mermaid
 sequenceDiagram
@@ -49,8 +47,8 @@ sequenceDiagram
 | What | How it travels | Code |
 | --- | --- | --- |
 | An app's request about the project (it names the project, a thread, or a stream of either) | `relay_request` carrying the request itself, with a token naming who asked; the answer is that computer's response | `gateway/route.go` (`Routed`), `relay.Ask`, `worker/daemon/relay.go` |
-| The lists that span projects (projects, approvals, questions, usage, every project's schedules) | The broker's own list plus each such computer's. Usage is one row a subscription: running threads and spend added up, the later window, and within one window the fuller reading | `Routed.everywhere`, `gateway/usage.go` |
-| The Inbox and the list of projects (`inbox`, `projects`: one stream each for all your projects) | The project's computer stores the event in its own log and sends it (`emit`). The broker gives it the next seq of its stream of that name and keeps the latest event of each item with that seq (`shared_kept`), apart from its own events, and how far it read each computer's own stream (`shared_marks`); a replay is what the broker stored itself (a sign-in, a computer asking to join, a project it still holds) and what it kept, in seq order. Both survive a broker restart, so an app that opens while a project's computer is off still has its cards; at start the broker says every such project is away. When a computer's project side is ready the broker reads that computer's own `inbox` and `projects` streams from where it stopped. A live event that is not the next of its computer's stream is not taken; the gap is read the same way | `homes/shared.go` (`share`, `readShared`, `Kept`, `LoadShared`), `homes/kept`, `eventlog.Pass`, `gateway.RoutedStreams.Replay` |
+| The lists that span projects (projects, approvals, questions, usage, every project's schedules) | Each such computer's, with the broker's own part: the cards of computers that want to join for approvals (`fleet.Cards`), the usage meters with no running thread for usage. Usage is one row a subscription: running threads and spend added up, the later window, and within one window the fuller reading | `Routed.everywhere`, `Routed.own`, `gateway/usage.go` |
+| The Inbox and the list of projects (`inbox`, `projects`: one stream each for all your projects) | The project's computer stores the event in its own log and sends it (`emit`). The broker gives it the next seq of its stream of that name and keeps the latest event of each item with that seq (`shared_kept`), apart from its own events, and how far it read each computer's own stream (`shared_marks`); a replay is what the broker stored itself (a sign-in, a computer asking to join) and what it kept, in seq order. Both survive a broker restart, so an app that opens while a project's computer is off still has its cards; at start the broker says every such project is away. When a computer's project side is ready the broker reads that computer's own `inbox` and `projects` streams from where it stopped. A live event that is not the next of its computer's stream is not taken; the gap is read the same way | `homes/shared.go` (`share`, `readShared`, `Kept`, `LoadShared`), `homes/kept`, `eventlog.Pass`, `gateway.RoutedStreams.Replay` |
 | A project whose computer is off | The broker keeps the project's row as that computer last sent it, without the words of its last message (`project_homes.project`; the full row only in memory), lists it marked `away`, and says so on `projects` when the computer leaves. A request for the project is `unavailable` (reason `away`). When the computer is back it sends every row again, and an app that began to follow one of the project's streams meanwhile reads it then | `homes.AwayProjects`, `homes.MachineGone`, `homes.catchUp`, `worker/daemon/host/mirror.go` |
 | HTTP about the project: an app's file upload, download, thumbnail, a thread's cover or step picture; a computer's checkpoint and its run's project files | The broker takes the request as always (the app's session, the computer's certificate), finds whose records it is about from the project, thread or run in the path, and passes it on: `http.open`, the body in `http.write` pieces of 512 KB, `http.head` for the status and headers, `http.read` for the answer's pieces. Each step is a call, so nothing is held whole on the way and the broker stores none of it | `broker/internal/server/passed.go`, `homes.Pass`, `worker/daemon/host/http.go`, `side.AppRoutes`, `side.MachineRoutes` |
 | The screen of a run of the project | Shown by the broker, as every screen: frames go from the computer that runs the thread to the apps that watch, and are stored nowhere. The broker asks the project's computer which computer and thread the run is on (`run.info`), and has it write who drives into the thread (`stream.append`). The still for the thread's cover goes to the project's computer | `homes/screens.go`, `side.Elsewhere`, `Routed.FromMachine` |
@@ -62,63 +60,26 @@ sequenceDiagram
 | Which streams an app follows now | `host_frame` `stream.watched`, the whole list, when it changes and when the computer's project side starts. The computer keeps an open pull request current at the faster pace while a stream that names it is on someone's screen; the two paces themselves come with the mirror | `homes.TellWatched`, `eventlog.SetWatched`, `forge.SetPace` |
 | Events on the streams every project shares (`inbox`, `projects`, and `fleet`, where the project side reports a sign-in's usage) | The computer sends them the same way, and the broker adds them to its own stream of that name | `homes.emitted` |
 | What the project side sends one of your computers (a wake, a run, a capability node's call) | `host_frame` `machine.event`; the broker pushes it on that computer's own socket and remembers whose run, turn or call it is. Frames keep the order they were sent in (the broker handles a computer's tunnel frames one after another), so a message for a run never passes the assignment that starts it | `homes.toMachine` |
-| What that computer answers (a turn's or a run's events, tool calls, approval asks, the end, a node's result) | The broker finds whose records hold the run, the turn or the call (what it remembered, else its own database, else it asks: `owns`) and passes the request on as `machine.request`. When that computer said hello and has not taken its first mirror yet, as just after a broker restart, the request waits for it (up to 30 seconds) rather than fail as `away` | `Routed.FromMachine`, `homes.Owner`, `homes.readyHome` |
-| What the control side asks the project side (a run or a thread it must read, a thread that now waits for a sign-in, a run to stop because a secret it holds was revoked, paused threads to place again, how busy a computer is) | `host_frame` `side.call`, answered from that computer's records. Sign-ins, secrets and your computers read no thread or run table of their own for such a project: a run's sign-in report stays with the control side whoever holds the run, Machines adds up the runs every such computer counts, and a project's computer is found in `project_homes` when the broker has no row for the project | `broker/internal/server/across.go`, `homes.Side`, `worker/daemon/host/sidecall.go` |
+| What that computer answers (a turn's or a run's events, tool calls, approval asks, the end, a node's result) | The broker finds whose records hold the run, the turn or the call (what it remembered, else it asks: `owns`) and passes the request on as `machine.request`; one about a run nobody holds is `not_found`. When that computer said hello and has not taken its first mirror yet, as just after a broker restart, the request waits for it (up to 30 seconds) rather than fail as `away` | `Routed.FromMachine`, `homes.Owner`, `homes.readyHome` |
+| What the control side asks the project side (a run or a thread it must read, a thread that now waits for a sign-in, a run to stop because a secret it holds was revoked, paused threads to place again, how busy a computer is) | `host_frame` `side.call`, answered from that computer's records. Sign-ins, secrets and your computers read no thread or run table of their own: a run's sign-in report stays with the control side whoever holds the run, Machines adds up the runs every such computer counts and keeps when a computer last ran one (`machine_runs`), and a project's computer is found in `project_homes` | `broker/internal/server/across.go`, `homes.Side`, `worker/daemon/host/sidecall.go` |
 | What the project side asks the control side (a lease of a thread's secrets, a model list, a push to your phone) | `host_frame` `control.call`, answered by the control side's own services | `shared/seam/remote` |
 
-### A project the broker held
+### The broker's own records
 
-Projects made before a project needed a computer, or under `-records-on-host=false`, may still be in the broker's
-own records. The broker carries every one of them to a computer before a later release drops its project tables.
-Every second it looks for one whose coordinator's computer is connected with its project side running (a computer
-that never held a project is asked how it is, which opens its records) and that has no work in flight: no run queued
-or going, no coordinator turn running, no schedule's run. It carries that project there, one project at a time
-(`broker/internal/server/moves.go`, `project/carry`, `worker/daemon/host/move.go`). A held project with no computer
-yet, or whose computer was removed, first takes the one its coordinator would take, archived ones too. Each time the
-reason a project stays changes, the broker logs `project held by the broker` with the project, its name, its
-computer and why (no computer can run its coordinator, its computer is offline, its records are not open, work in
-flight); a carry that fails logs `project not carried to its computer` with the error.
+The broker's database keeps your computers, sign-ins, secrets and leases, settings, the usage meters, the cards of
+computers that want to join (`machine_approvals`), when each computer last ran a run (`machine_runs`), which computer
+holds each project (`project_homes`), the projects' backups and standby marks, and its own streams (`inbox`,
+`projects`, `fleet`). It has no project table: the release that took the projects' records out of the broker dropped
+them, with every event of a project's streams (`shared/db/broker`). That release starts only once none of those
+tables holds a project; until then it refuses, naming each project, and leaves the database as the release before
+left it ([run-a-broker.md](run-a-broker.md#updating)). The release before carried every project the broker still held
+to a computer.
 
-```mermaid
-sequenceDiagram
-    participant B as Broker
-    participant H as Coordinator's computer
-    B->>B: one transaction: hold the project's rows still, check nothing is in flight
-    B->>H: host_frame move.begin {project, schema}
-    H->>H: open a transaction, drop what an earlier try left
-    B->>H: move.rows (table by table, about 256 KB of rows a frame)
-    B->>H: move.blob pieces of 512 KB, move.blob.end (each blob opened here, sealed again there)
-    B->>H: move.commit
-    H->>H: keep the rows
-    B->>B: project_homes: project is on H, delete its rows, end the transaction, delete its blobs
-    B->>H: move.done
-    H->>B: emit project.changed (the row, now from H), and each Inbox card of the project as it stands
-    B->>B: delete the project's events from its stored inbox and projects streams
-```
+### Following the coordinator
 
-- **What goes.** The project's row and every row that hangs off it: threads, runs, checkpoints, wakes, the
-  coordinator's state, schedules and their runs, conversations between threads, memory, files and their versions,
-  pull requests, approvals, questions, and the events and heads of its streams (`chat:`, `files:`, `schedules:`,
-  `thread:`). Rows cross as JSON of the row and are read back into the same columns, so both ends must be on the
-  same schema version; the broker does not start otherwise. An event keeps its seq, so an app's place in a stream
-  still holds. Blobs (file versions, checkpoints, covers, step pictures) are opened with the broker's key and sealed
-  with the computer's. The project's Inbox cards are not carried as events: its computer says each again from its approvals and
-  questions (`inbox.Again`), and the broker removes the ones it stored (`homes.Arrived`; a project that arrived before
-  this was built is handed over the same way when its computer next connects). Leases, your computers, settings and usage stay: they are the control side's.
-- **Nothing changes on the way.** The broker reads, sends and deletes inside one transaction that locks the
-  project's rows, so a write waits and then finds the project gone. A request about the project meanwhile waits for
-  it to arrive and is answered by its computer (a small project takes well under a second); after 20 seconds it is
-  `unavailable` with reason `moving` (HTTP 503). The list of projects shows a moving project once, as its computer
-  has it. A project is carried only while the broker's own project side is doing nothing (no request about a project it holds, no run moving off a computer, no pass over paused threads or schedules), so it never does half of something to rows that then leave. When the rows have left, the computer places again any thread that was waiting to be placed; the same after a project followed its coordinator from one computer to another.
-- **A move that fails changes nothing.** The computer keeps nothing before `move.commit`; when any step fails the
-  broker ends its transaction without deleting and sends `move.abort`, which also drops rows the computer kept when
-  only the answer was lost. The project stays with the broker and is tried again after 20 seconds. If the broker
-  stops between the computer's commit and its own, it still holds the project and the next `move.begin` drops the
-  computer's copy first.
-
-The records also follow the coordinator. When you choose another computer for a project's coordinator
-([workers.md](workers.md)) while its records are on the first, the same pass carries them across once both
-computers are connected and nothing is in flight (`broker/internal/server/moves_between.go`, `worker/daemon/host/moveout.go`). Your
+A project's records follow its coordinator. When you choose another computer for a project's coordinator
+([workers.md](workers.md)) while its records are on the first, a pass every second carries them across once both
+computers are connected and nothing is in flight (`broker/internal/server/moves.go`, `worker/daemon/host/moveout.go`). Your
 computers do not talk to each other, so the broker is the road: it has the first computer hold the rows still
 (`move.out.begin`), asks it for one piece after another (`move.out.next`, each a `move.rows`, `move.blob` or
 `move.blob.end` frame) and hands each to the second, has the second keep them (`move.commit`), and only then has the
@@ -126,16 +87,17 @@ first let go (`move.out.end`), and writes the new computer in `project_homes`. T
 answer to `move.out.end` is lost, the second computer keeps what it has and the next pass finds out which of the two
 holds the project: the first is asked first, and the second's copy is dropped only when the first still has it.
 
-While either kind of move runs, the broker lays `moving` over the project's row, as it lays `away` and `restoring`
-(`homes.MoveBegun`, `MoveEnded`): from the moment a computer takes the project (`move.begin`, or `move.out.begin`
-between computers) until it lands or the move is called off. It sends the row on `projects` at both ends and lists it
+While a move runs, the broker lays `moving` over the project's row, as it lays `away` and `restoring`
+(`homes.MoveBegun`, `MoveEnded`): from the moment the first computer gives the project (`move.out.begin`) until it
+lands or the move is called off. It sends the row on `projects` at both ends and lists it
 so; a row the computer sends meanwhile says `moving` too, and is stored as the computer sent it. A move called off
 tells the row as it was; one that landed is told by the computer it went to, which sends its row at `move.done`.
 `coordinator_machine` already names that computer, so the apps read "Moving to mac-studio". The mark lives only in
 the broker's memory: a broker restart ends the move with it, and nothing says `moving` after the start.
 
-A computer's heartbeat lists its running runs. The broker gives each place only its own part of that list
-(`Routed.heartbeat`), because a place cancels a run it does not know and takes one it does not hear of for lost. When
+A computer's heartbeat lists its running runs. The broker gives each computer that holds projects only its own part
+of that list (`Routed.heartbeat`), because it cancels a run it does not know and takes one it does not hear of for
+lost; a run no computer holds is cancelled at once. When
 a computer stays away too long the broker tells every such computer (`machine.lost`), and each moves its own runs.
 
 Not built for a project kept on a computer ([gaps.md](../../engineering/gaps.md#the-coordinator-on-your-machine-2026-11-30)):
