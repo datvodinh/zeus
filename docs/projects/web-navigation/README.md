@@ -1,9 +1,12 @@
 # Web app navigation: projects, workers, connections, usage
 
-> Status, 2026-12-14: In execution. Phases 1 (the web shell, from what the broker already sends), 2 (a worker's
+> Status, 2026-12-14: Ready to finish. Phases 1 (the web shell, from what the broker already sends), 2 (a worker's
 > hardware, load, description and labels), 3 (VS Code on a worker and from a thread, not yet run with a real server) and 4 (the
 > sign-ins found on a worker, no shared sign-in and no model key in the vault, connections with several values) are
-> built; phases 5 and 6 are not started.
+> built and run on the server. Phases 5 and 6 were overtaken: the exact Mac copy keeps the Mac's names,
+> [web-catches-up](../finished/web-catches-up/README.md) built the phone layout, and
+> [apple-apps-finish](../apple-apps-finish/README.md) built phase 4's Apple tasks. Left: a real VS Code server through
+> the editor.
 > **The navigation is superseded (2026-12-07):** the owner chose that the web app copies the Mac app screen for screen
 > ("exact Mac copy"). The sidebar, the agents list beside the chat and the Workers and Connections names below are
 > replaced by the Mac's sidebar, Overview and names ([apps.md](../../product/apps.md#web-app)); the pages this project

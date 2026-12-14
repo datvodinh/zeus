@@ -1,8 +1,10 @@
 # Remote desktop
 
-> Status, 2026-12-11: In execution. The owner approved the spec, the prototype and the plan on 2026-12-11 and
-> started P1 (agent desktops without LiveKit and control) at once; the six spikes run beside it, and P2 to P4 wait
-> for their results. Nothing built yet.
+> Status, 2026-12-14: In execution. The owner approved the spec, the prototype and the plan on 2026-12-11. P1 (agent
+> desktops without LiveKit and control) is built but its Apple half (P1.6). In P2, the media records (P2.2), the
+> capture helper for macOS and Windows (P2.4), the daemon's media link (P2.5), the media process (P2.6) and its place
+> in the stack (P2.7, running on the server) are built; the wire (P2.1) and the broker's sessions (P2.8) are next.
+> Spikes S4 and S5 recorded; S2, S3 and S6 open.
 > Scope changed 2026-12-14 (owner): macOS and Windows only; Linux X11 leaves this project (D5), with S1 and the
 > fork's Linux capture (D23).
 > Scope: `proto/`, `shared/`, `project/`, `broker/` (with a new media process), `worker/daemon`, `worker/sandbox`

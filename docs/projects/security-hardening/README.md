@@ -1,10 +1,11 @@
 # Security hardening
 
-> Status, 2026-12-11: Built (not released). P1.1 to P1.12 built: fingerprints on the wire and the pair card,
+> Status, 2026-12-14: Built; the broker and the web app run on the server (`22e9db79`), the signed daemon, the Apple
+> apps and the desktop shell are not released (the server still offers daemon 1.0.0). P1.1 to P1.12 built: fingerprints on the wire and the pair card,
 > step-up to approve a computer and to open an editor on the broker, the web and the Apple apps, the checked daemon
 > download, the sign-in audit, the broker's keys in OpenBao, the machine key in DPAPI on Windows (macOS keeps the
 > file: S1 half run), computer actions that send, buy or delete ask for every harness (S2 ran), and a CSP for the
-> desktop shell's own page (S3 half run). Left open: coding checklist, F.2. Spec and plan approved by the owner
+> desktop shell's own page (S3 half run). Left open: spikes S1 and S3, T.9, T.12, T.18, the deployment checklist, F.3. Spec and plan approved by the owner
 > (G.1 to G.3); no prototype needed.
 > Scope: broker, project side, daemon, sandbox sidecar, install scripts, web app, Apple apps, Tauri shell; contract
 > change (`Machine.fingerprint`, `Approval.fingerprint`, `RunAssigned.task_token` reserved, computer tools' `intent`,

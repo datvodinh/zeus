@@ -27,7 +27,7 @@ One test run per item. Authoritative for test state. Commands are in [plan.md](p
       pass (a83aa469); `e2e/go/fleet` whole package ok (137 s), `TestPairingMovesItsSetupCodeAndTellsTheApps` (integration) pass.
 - [x] T.13 P3.2, e2e:go: each failure reaches the app; the daemon's errors unchanged. `TestPairingFailuresReachTheApp`. Result:
       2026-12-10 pass, 5 of 5 subtests (signature, used, expired, denial, time-out) (a83aa469).
-- [ ] T.14 P3.3, e2e:go and property: an ended pairing is never approvable. `TestEndedPairingIsNeverApprovable`,
+- [x] T.14 P3.3, e2e:go and property: an ended pairing is never approvable. `TestEndedPairingIsNeverApprovable`,
       `pairing_prop_test.go`. Result: 2026-12-10 pass (a83aa469); the property fails with `approvable` or
       `afterPairingEnded` broken; `//broker:integration` `pkg/fleet` ok.
 - [x] T.15 P3.5, e2e:web and property: no silent code renewal. `pair-code.spec.ts`. Result: 2026-12-10 pass, 2 of 2

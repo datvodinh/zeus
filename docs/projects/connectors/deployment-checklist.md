@@ -10,6 +10,8 @@ it is verified, and only after a person confirms it.
 - [ ] R.2 Daemons with P1 released and signed. After: R.1. Confirmed by: Verify: a run on an updated worker shows a
       stand-in for a bound connection. Rollback: previous version (`daemon.old`). Result: open; 1.0.2 built from
       f84abbc2, waiting for the owner's signature. Until then Revoke on a thread fails on the old daemons.
+      Checked 2026-12-14 17:07Z: the downloads folder still serves the signed 1.0.0 of 2026-12-10; the Mac worker runs
+      1.0.0, the Windows worker 1.0.3.
 - [x] R.3 Back up Postgres, then the broker with P4. After: T7. Confirmed by: Verify: every connector opens through a
       lease; the `value_sealed` and `sealed_as` columns are gone (`credential_values` stays, with variables and
       hints). Rollback: restore the backup and the previous broker. Result: deployed 2026-12-14 13:36Z at f84abbc2,

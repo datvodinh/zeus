@@ -4,8 +4,9 @@
 > the broker: P1 (configure, doctor's first-run list, setup-link, `--smtp`), P2 (the passkey claim, Welcome, the
 > passkey step, email only with mail, the owner link), P3 (pairing that shows its progress, the fingerprint and
 > Approve with Passkey on the card), P4 on web (Getting started) and P5 (the GitHub App from configure). Written for
-> Apple but not built here (no Xcode): P3.6, P3.7's Apple half, P4.3. Open: spikes S1 to S3, T.14, the real runs
-> T.1, T.2 and T.4, the Apple tests, F.1 to F.3, and the whole deployment checklist.
+> Apple but not built here (no Xcode): P3.6, P3.7's Apple half, P4.3. On the server at `22e9db79`
+> (2026-12-14), claimed by the owner (R.1). Open: spikes S1 to S3, the real runs T.1, T.2 and T.4, the Apple tests,
+> the current-state pages (F.1 to F.3), and the deployment checks R.2 to R.8.
 > Scope: `deploy/` (configure, doctor, setup-link), `broker/` (passkey claim, pairing state, first-run report, GitHub
 > App manifest flow), the web and Apple apps (Welcome, the passkey step, the pairing card, Getting started); contract
 > change: yes (`SetupCode` pairing state, v1.62; two OpenAPI routes); migration: none, or one additive column.

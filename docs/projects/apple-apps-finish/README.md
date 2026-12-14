@@ -1,8 +1,8 @@
 # Finish the Apple apps
 
-> Status, 2026-12-12: Built (not released). P1 to P7 and Finish F.1 and F.2 are done: the `AppRules` target and
+> Status, 2026-12-14: Built (not released); ready to finish once the Xcode runs are in. P1 to P7 and Finish F.1 and F.2 are done: the `AppRules` target and
 > `swift test`, the iPad on the Mac's desk, the Mac's gaps, keyboard and drag, live workers, Connections and Hardware,
-> VoiceOver (105 of 109 findings; the 4 in the New Project sheet are another project's), and the Mac's pictures in
+> VoiceOver (all 109 findings; the New Project sheet's 4 were fixed in `fe48b23c`), and the Mac's pictures in
 > light with Add a Machine and the menu bar window. Nothing of it has run with Xcode: every Mac runner dispatch and
 > every UI test is parked with its command, and spike S3 found no Xcode Cloud run of the Mac tests, so M.1 to M.3 are
 > manual checks ([Left open](#left-open)). F.3 (moving to `finished/`) waits for those runs.

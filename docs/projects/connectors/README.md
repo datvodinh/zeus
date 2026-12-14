@@ -1,6 +1,8 @@
 # Connectors: secrets an agent uses but never sees
 
-> Status, 2026-12-14: In execution, redesigned. P1 is built: a connection names its hosts or is plain, a run holds
+> Status, 2026-12-14: Ready to finish. The broker, the web app and the migrations run on the server (R.1, R.3); left:
+> the Apple app built with Xcode (P8.5, T15) and the signed daemon (R.2: the server still offers daemon 1.0.0, which
+> the Mac worker runs, so Revoke fails there). How it got here: P1 is built: a connection names its hosts or is plain, a run holds
 > stand-ins and its egress proxy swaps the values in for those hosts only. On 2026-12-10 the owner replaced stand-ins
 > with an env file the daemon writes for the run and a person's approval once per thread (D13 to D20); P1 is removed
 > when P5 ships. P2 to P7 are built (2026-12-14): no stand-ins are left. P8, the Connections page, was opened on
