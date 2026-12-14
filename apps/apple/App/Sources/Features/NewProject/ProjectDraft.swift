@@ -120,7 +120,7 @@ final class ProjectDraft {
     /// repository, else the general line.
     private static func why(_ error: Error, _ repository: String) -> String {
         if let e = error as? BrokerError, e.reason == "no_host" || e.reason == "away" { return e.message }
-        switch (error as? BrokerError)?.code {
+        return switch (error as? BrokerError)?.code {
         case "repository_taken": "\(repository) belongs to another project"
         case "repository_exists": "\(repository) exists already: choose it from the list"
         case "repository_unreachable": "The GitHub App can\u{2019}t push to \(repository)"
