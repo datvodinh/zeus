@@ -1,13 +1,12 @@
 package fleet
 
 import (
-	"encoding/json"
-	"net/http"
-	"net/url"
+	"bytes"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"example.com/app/e2e/kit"
 	"example.com/app/e2e/stack"
@@ -19,13 +18,18 @@ import (
 // setup token is gone once the workspace has an owner, and a broker that starts with OpenBao keeps it sealed.
 func TestBrokerKeysStayInOpenBao(t *testing.T) {
 	bao := kit.OpenBao(t)
-	b := stack.StartBroker(t, stack.Options{Args: []string{"-records-on-host=false"}})
+	b := stack.StartBroker(t, stack.Options{Args: []string{"-backup-every=1s"}})
 	br, app := b.Owner()
+	b.StartCoordinator(`{"rules":[{"match":["chat.message"],"steps":[{"text":"Noted."}]}]}`)
 	pr := kit.NewProject(t, app, "Shop")
 	const secret = "tok-e2e-keys-stay-0123456789abcdefgh"
 	app.Do(&pb.Request_CredentialSet{CredentialSet: &pb.CredentialSet{Kind: "secret", Name: "deploy/token", Value: secret}})
+	// The broker's own blob is the project's sealed backup: the project's files are on its computer.
 	const plan = "the launch plan, written while the keys were files"
-	path := uploadFile(t, b, br, pr.Id, "plan.txt", plan)
+	app.Do(&pb.Request_ChatSend{ChatSend: &pb.ChatSend{Project: pr.Id, Text: plan}})
+	kit.ChatSays(t, app, pr.Id, "Noted.")
+	kit.BackupKey(t, app)
+	backup := kit.Backup(t, app, br, pr.Id, time.Time{})
 
 	blobKey := filepath.Join(b.DataDir, "blobs", "blob.key")
 	for _, f := range []string{blobKey, filepath.Join(b.DataDir, "vault.key"), filepath.Join(b.DataDir, "ca.key")} {
@@ -49,12 +53,12 @@ func TestBrokerKeysStayInOpenBao(t *testing.T) {
 	if err != nil || !strings.HasPrefix(string(sealed), "vault:v") {
 		t.Fatalf("the blob key is not sealed by OpenBao: %v %q", err, sealed)
 	}
-	if got := readFile(t, br, pr.Id, path); got != plan {
-		t.Fatalf("a file stored before reads %q", got)
+	if _, got := br.Get("/v1/backups/" + pr.Id); !bytes.Equal(got, backup) {
+		t.Fatal("a backup stored before reads differently")
 	}
 	b.Restart()
-	if got := readFile(t, br, pr.Id, path); got != plan {
-		t.Fatalf("after a restart a file reads %q", got)
+	if _, got := br.Get("/v1/backups/" + pr.Id); !bytes.Equal(got, backup) {
+		t.Fatal("after a restart a backup reads differently")
 	}
 	if out := b.Proc.Output(); strings.Contains(out, secret) || strings.Contains(out, plan) {
 		t.Fatal("a secret or a file reached the log")
@@ -72,30 +76,4 @@ func TestBrokerKeysStayInOpenBao(t *testing.T) {
 	if _, err := os.Stat(filepath.Join(fresh.DataDir, "owner-setup-token.sealed")); !os.IsNotExist(err) {
 		t.Fatalf("the sealed setup token outlived the owner's sign-up: %v", err)
 	}
-}
-
-func uploadFile(t *testing.T, b *stack.Broker, br *stack.Browser, project, name, body string) string {
-	t.Helper()
-	req, _ := http.NewRequest(http.MethodPost, b.URL+"/v1/files/"+project+"/upload?name="+url.QueryEscape(name), strings.NewReader(body))
-	req.Header.Set("Origin", b.URL)
-	res, err := br.HTTP.Do(req)
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer func() { _ = res.Body.Close() }()
-	var out map[string]any
-	_ = json.NewDecoder(res.Body).Decode(&out)
-	if res.StatusCode != http.StatusOK {
-		t.Fatalf("upload %s: %d %v", name, res.StatusCode, out)
-	}
-	return out["path"].(string)
-}
-
-func readFile(t *testing.T, br *stack.Browser, project, path string) string {
-	t.Helper()
-	st, body := br.Get("/v1/files/" + project + "/raw?path=" + url.QueryEscape(path))
-	if st != http.StatusOK {
-		t.Fatalf("read %s: %d %s", path, st, body)
-	}
-	return string(body)
 }

@@ -82,3 +82,21 @@ func TestRequestListsWhatAnEmptyStoreHolds(t *testing.T) {
 		t.Fatalf("rules: got %v, %v, %v", res, ok, err)
 	}
 }
+
+// The broker answers none of a project's requests itself: it asks Answers which they are.
+func TestAnswersNamesTheProjectSidesRequests(t *testing.T) {
+	for _, req := range []*pb.Request{
+		{Params: &pb.Request_ChatSend{ChatSend: &pb.ChatSend{}}},
+		{Params: &pb.Request_ThreadDiff{ThreadDiff: &pb.ThreadDiff{}}},
+		{Params: &pb.Request_DesktopClose{DesktopClose: &pb.DesktopClose{}}},
+	} {
+		if !Answers(req) {
+			t.Errorf("Answers(%T) = false", req.Params)
+		}
+	}
+	for _, req := range []*pb.Request{{}, {Params: &pb.Request_MachineList{MachineList: &pb.MachineList{}}}} {
+		if Answers(req) {
+			t.Errorf("Answers(%T) = true", req.Params)
+		}
+	}
+}

@@ -19,7 +19,7 @@ const workerHeld = `{"rules":[
 // That computer's daemon restarts (and its project side with it) while the message waits; when the run's computer
 // is back, its run is found gone and the thread starts again with the message.
 func TestAHeldMessageSurvivesARestart(t *testing.T) {
-	b := stack.StartBroker(t, stack.Options{MoveAfter: 10 * time.Minute, Args: []string{"-records-on-host"}})
+	b := stack.StartBroker(t, stack.Options{MoveAfter: 10 * time.Minute})
 	_, app := b.Owner()
 	app.Subscribe("fleet", "inbox", "projects")
 	host := b.StartCoordinator(kit.CoordStart)

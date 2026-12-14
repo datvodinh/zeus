@@ -16,7 +16,7 @@ func (h *Host) metricsServer() *http.Server {
 	if srv == nil {
 		return nil
 	}
-	metrics.SetSources(metrics.Sources{RunsGoing: h.runsGoing, NewestBackup: h.newestBackup})
+	metrics.SetSources(metrics.Sources{NewestBackup: h.newestBackup})
 	return srv
 }
 
@@ -33,16 +33,6 @@ func (h *Host) open() []*server.Server {
 
 // scrapeWait bounds what one scrape asks the database, so a slow database leaves a gap and not a hung collector.
 const scrapeWait = 2 * time.Second
-
-func (h *Host) runsGoing() float64 {
-	ctx, cancel := context.WithTimeout(context.Background(), scrapeWait)
-	defer cancel()
-	n := 0
-	for _, s := range h.open() {
-		n += s.RunsGoing(ctx)
-	}
-	return float64(n)
-}
 
 func (h *Host) newestBackup() (time.Time, bool) {
 	ctx, cancel := context.WithTimeout(context.Background(), scrapeWait)

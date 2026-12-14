@@ -74,13 +74,6 @@ func TestSaveRuleAddsToTheSavedRulesInOrder(t *testing.T) {
 	}
 }
 
-func addProject(t *testing.T, pool *pgxpool.Pool, id, name string) {
-	t.Helper()
-	if _, err := pool.Exec(t.Context(), `INSERT INTO projects (id, name) VALUES ($1, $2)`, id, name); err != nil {
-		t.Fatal(err)
-	}
-}
-
 func (s *Server) onComputer(t *testing.T, machine, id, name string) {
 	t.Helper()
 	if err := s.homes.SetProjectHome(t.Context(), id, machine); err != nil {
@@ -89,20 +82,18 @@ func (s *Server) onComputer(t *testing.T, machine, id, name string) {
 	s.homes.SaveProject(t.Context(), &pb.Project{Id: id, Name: name, CoordinatorMachine: machine})
 }
 
-func TestProjectsAreTheBrokersOwnAndTheOnesOnComputersByName(t *testing.T) {
+func TestProjectsAreTheOnesOnComputersByName(t *testing.T) {
 	t.Parallel()
-	s, pool := open(t, opts{})
-	addProject(t, pool, "p-b", "Beta")
-	addProject(t, pool, "p-a", "Alpha")
-	addProject(t, pool, "p-moved", "Stale name")
+	s, _ := open(t, opts{})
 	s.onComputer(t, "m1", "p-moved", "Gamma")
+	s.onComputer(t, "m2", "p-b", "Beta")
 	s.onComputer(t, "m1", "p-far", "Aardvark")
 
 	got, err := controlHost{s}.Projects(t.Context())
 	if err != nil {
 		t.Fatalf("Projects: %v", err)
 	}
-	want := []seam.ProjectName{{ID: "p-far", Name: "Aardvark"}, {ID: "p-a", Name: "Alpha"}, {ID: "p-b", Name: "Beta"}, {ID: "p-moved", Name: "Gamma"}}
+	want := []seam.ProjectName{{ID: "p-far", Name: "Aardvark"}, {ID: "p-b", Name: "Beta"}, {ID: "p-moved", Name: "Gamma"}}
 	if !slices.Equal(got, want) {
 		t.Fatalf("Projects = %v, want %v", got, want)
 	}
@@ -110,8 +101,8 @@ func TestProjectsAreTheBrokersOwnAndTheOnesOnComputersByName(t *testing.T) {
 
 func TestMessageProjectRefusesAComputerThatDoesNotHoldTheSenderOrAnUnknownProject(t *testing.T) {
 	t.Parallel()
-	s, pool := open(t, opts{})
-	addProject(t, pool, "p-here", "Here")
+	s, _ := open(t, opts{})
+	s.onComputer(t, "m2", "p-here", "Here")
 	s.onComputer(t, "m1", "p-far", "Far")
 	h := controlHost{s}
 
@@ -221,23 +212,18 @@ func (r *recording) Push(_ context.Context, ev *pb.Event) error {
 
 func (*recording) Close(string) {}
 
-func TestCancelRevokedTellsTheRunsComputerToStopIt(t *testing.T) {
+func TestCancelRevokedOfARunNoComputerHoldsTellsNobody(t *testing.T) {
 	t.Parallel()
 	s, _ := open(t, opts{})
 	link := &recording{}
 	s.online.Add(computers.NewMachine("m1", "m1", link))
-	h := credentialsHost{s}
 
-	h.CancelRevoked(t.Context(), store.Run{ID: "r1", MachineID: pgtype.Text{String: "m1", Valid: true}})
-	h.CancelRevoked(t.Context(), store.Run{ID: "r2", MachineID: pgtype.Text{String: "m-away", Valid: true}})
+	credentialsHost{s}.CancelRevoked(t.Context(), store.Run{ID: "r1", MachineID: pgtype.Text{String: "m1", Valid: true}})
 
 	link.mu.Lock()
 	defer link.mu.Unlock()
-	if len(link.got) != 1 {
-		t.Fatalf("%d events pushed, want one for the run on the connected computer", len(link.got))
-	}
-	if c := link.got[0].GetRunCancel(); c.GetRun() != "r1" || c.GetReason() != "credential revoked" {
-		t.Fatalf("pushed %v", link.got[0])
+	if len(link.got) != 0 {
+		t.Fatalf("pushed %v, want nothing: the run's computer stops it", link.got)
 	}
 }
 
@@ -303,32 +289,5 @@ func TestEditorOpenRefusesAComputerThatIsNotApproved(t *testing.T) {
 	got := audits(t, pool, "editor.refused")
 	if len(got) != 1 || got[0]["machine"] != "m1" || got[0]["project"] != "p1" || got[0]["refused"] == "" {
 		t.Fatalf("audit = %v, want the refusal written down", got)
-	}
-}
-
-func TestBackOnPrimaryReturnsProjectsOnlyWhenTheFirstHostIsOpenCodeOnOpenAI(t *testing.T) {
-	t.Parallel()
-	s, pool := open(t, opts{})
-	addProject(t, pool, "p1", "One")
-	if _, err := pool.Exec(t.Context(), `INSERT INTO coordinator_state (project_id, host_index, host_session) VALUES ('p1', 1, 'sess')`); err != nil {
-		t.Skipf("coordinator_state has another shape: %v", err)
-	}
-	index := func() int {
-		var n int
-		if err := pool.QueryRow(t.Context(), `SELECT host_index FROM coordinator_state WHERE project_id = 'p1'`).Scan(&n); err != nil {
-			t.Fatal(err)
-		}
-		return n
-	}
-	loginsHost{s}.BackOnPrimary(t.Context())
-	if index() != 1 {
-		t.Fatal("a project went back though the first host is not OpenCode on OpenAI")
-	}
-	if err := s.saveSettings(t.Context(), &pb.Settings{CoordinatorHosts: []*pb.CoordinatorHost{{Harness: "opencode", Model: "openai/gpt-5"}, {Harness: "claude-code"}}}); err != nil {
-		t.Fatal(err)
-	}
-	loginsHost{s}.BackOnPrimary(t.Context())
-	if index() != 0 {
-		t.Fatal("the project did not go back to the first host")
 	}
 }

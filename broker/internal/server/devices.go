@@ -130,7 +130,7 @@ func (s *Server) pushApproval(ap *pb.Approval) {
 		aps["sound"] = "default"
 	}
 	aps["interruption-level"] = level
-	if pending, err := s.Inbox.Pending(ctx); err == nil {
+	if pending, err := s.cards.Pending(ctx); err == nil {
 		aps["badge"] = len(pending)
 	}
 	payload := map[string]any{"aps": aps, "approval": ap.Id, "project": ap.Project}

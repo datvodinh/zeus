@@ -16,12 +16,9 @@ type Host interface {
 	Emit(ctx context.Context, stream string, ev *pb.StreamEvent) *pb.StreamEvent
 	Audit(ctx context.Context, actor, action string, detail any)
 	MachineName(ctx context.Context, id string) string
-	// BackOnPrimary sends projects back to the coordinator's first host once it is signed in.
-	BackOnPrimary(ctx context.Context)
 	// OwnRun is a run, when it is on that computer.
 	OwnRun(ctx context.Context, d *computers.Machine, run string) (store.Run, error)
-	// Thread reads a thread from whichever records hold it: the broker's own, or those of the computer that holds
-	// its project.
+	// Thread reads a thread from the records of the computer that holds its project.
 	Thread(ctx context.Context, id string) (store.Thread, error)
 	SetThreadState(ctx context.Context, id, state, reason, fix string) store.Thread
 	// SetThreadSignIn writes down the sign-in a thread waits for and tells the apps.

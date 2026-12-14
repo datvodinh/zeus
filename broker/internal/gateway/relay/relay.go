@@ -13,7 +13,6 @@ import (
 	"example.com/app/shared/common/relaytoken"
 	"example.com/app/shared/common/wire"
 	"example.com/app/shared/computers"
-	"example.com/app/shared/db/gen/store"
 	pb "example.com/app/shared/gen/protocolv1"
 )
 
@@ -24,11 +23,10 @@ type Signer interface {
 
 // Service is the relay.
 type Service struct {
-	q       *store.Queries
 	signer  Signer
 	online  *computers.Online
 	timeout time.Duration
-	// Home is the computer that holds a project the broker's records do not; set once, at start.
+	// Home is the computer that holds a project's records; set once, at start.
 	Home func(ctx context.Context, project string) string
 
 	mu      sync.Mutex
@@ -42,11 +40,11 @@ type waiter struct {
 }
 
 // New makes the relay. A computer has timeout to answer (15 s when zero).
-func New(q *store.Queries, signer Signer, online *computers.Online, timeout time.Duration) *Service {
+func New(signer Signer, online *computers.Online, timeout time.Duration) *Service {
 	if timeout <= 0 {
 		timeout = 15 * time.Second
 	}
-	return &Service{q: q, signer: signer, online: online, timeout: timeout, waiting: map[string]waiter{}}
+	return &Service{signer: signer, online: online, timeout: timeout, waiting: map[string]waiter{}}
 }
 
 // Call passes one call to the project's computer and waits for its answer. It is unavailable (reason no_host, away
@@ -59,20 +57,13 @@ func (s *Service) Call(ctx context.Context, user string, call *pb.RelayCall) (*p
 		// The broker passes an app's own requests on; an app does not wrap them itself.
 		return nil, wire.Errf("forbidden", "an app sends the request itself")
 	}
-	pr, err := s.q.GetProject(ctx, call.Project)
-	if err != nil {
-		// Not in the broker's records: the computer that holds the project answers for it.
-		if s.Home != nil {
-			if machine := s.Home(ctx, call.Project); machine != "" {
-				return s.To(ctx, user, machine, call.Project, call)
-			}
+	// The computer that holds the project's records answers for it; the broker holds none.
+	if s.Home != nil {
+		if machine := s.Home(ctx, call.Project); machine != "" {
+			return s.To(ctx, user, machine, call.Project, call)
 		}
-		return nil, wire.Errf("not_found", "no such project")
 	}
-	if pr.CoordinatorMachine == "" {
-		return nil, &wire.Error{Code: "unavailable", Message: "the project has no computer yet", Reason: "no_host"}
-	}
-	return s.To(ctx, user, pr.CoordinatorMachine, pr.ID, call)
+	return nil, wire.Errf("not_found", "no such project")
 }
 
 // Ask passes an app's own request about a project to the computer that holds the project's records, and returns

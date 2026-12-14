@@ -26,6 +26,29 @@ func (s *Side) Request(ctx context.Context, who who.Identity, viewer desktops.Vi
 	return res, true, err
 }
 
+// Answers says whether req is one of the project side's own requests, the ones Request answers.
+func Answers(req *pb.Request) bool {
+	switch req.Params.(type) {
+	case *pb.Request_ProjectCreate, *pb.Request_RepositoryList, *pb.Request_ProjectUpdate,
+		*pb.Request_ProjectList, *pb.Request_ProjectDelete, *pb.Request_ProjectFlags, *pb.Request_ProjectRead,
+		*pb.Request_FilesList, *pb.Request_FilesSearch, *pb.Request_FileVersions, *pb.Request_FileMove,
+		*pb.Request_FileDelete, *pb.Request_FileRestore, *pb.Request_ConflictResolve, *pb.Request_ChatSend,
+		*pb.Request_ThreadSend, *pb.Request_MessageReact, *pb.Request_MessageEdit, *pb.Request_MessageDelete,
+		*pb.Request_MessageForward, *pb.Request_ThreadSpawn, *pb.Request_ThreadAct, *pb.Request_ThreadSetModel,
+		*pb.Request_ThreadList, *pb.Request_ThreadGet, *pb.Request_ThreadSteps, *pb.Request_DecisionAnswer,
+		*pb.Request_QuestionAnswer, *pb.Request_QuestionList, *pb.Request_ApprovalList,
+		*pb.Request_ApprovalResolve, *pb.Request_RuleList, *pb.Request_RuleDelete, *pb.Request_AgentList,
+		*pb.Request_AgentSet, *pb.Request_AgentDelete, *pb.Request_OutputList, *pb.Request_ScheduleList,
+		*pb.Request_ScheduleSet, *pb.Request_ScheduleAct, *pb.Request_ScheduleRuns, *pb.Request_UsageList,
+		*pb.Request_NodeCalls, *pb.Request_ThreadSetInbound, *pb.Request_ScreenWatch, *pb.Request_ScreenControl,
+		*pb.Request_ScreenInput, *pb.Request_DesktopList, *pb.Request_DesktopOpen, *pb.Request_DesktopClose,
+		*pb.Request_PrGet, *pb.Request_PrFiles, *pb.Request_PrChecks, *pb.Request_PrMerge, *pb.Request_ThreadDiff,
+		*pb.Request_IntegrationGet, *pb.Request_IntegrationPropose:
+		return true
+	}
+	return false
+}
+
 func (s *Side) request(ctx context.Context, who who.Identity, viewer desktops.Viewer, req *pb.Request) (*pb.Response, error) {
 	switch p := req.Params.(type) {
 	case *pb.Request_ProjectCreate:

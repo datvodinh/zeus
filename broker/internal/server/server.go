@@ -104,10 +104,6 @@ type Config struct {
 	BackupMaxBytes int64
 	// RelayTimeout is how long a project's computer has to answer a relayed call (15 s when zero).
 	RelayTimeout time.Duration
-	// RecordsOnHost keeps a project's records on the computer chosen for its coordinator, once that computer's
-	// project side runs; the broker binary turns it on unless told not to. Off: a new project's records
-	// are in the broker's database, and those the broker holds stay.
-	RecordsOnHost bool
 	// How long ask_user waits for a quick answer before the agent goes on.
 	QuestionWait time.Duration
 	// Retention keeps raw deltas and terminal chunks this long; the final record of each item is kept with its thread.
@@ -314,7 +310,6 @@ func Open(ctx context.Context, workspace string, cfg Config, h Shared) (*Server,
 	} else if n > 0 {
 		logger.Info("moved backups into the blob store", "moved", n)
 	}
-	s.Projects.AssignAvatars(ctx)
 	if s.leaf, err = s.daemonCert(); err != nil {
 		return nil, err
 	}
@@ -329,17 +324,7 @@ func Migrate(dsn string) error {
 }
 
 // Run starts the workspace's own work: its timers, and what it does for the computers that connect.
-func (s *Server) Run(ctx context.Context) {
-	s.Start(ctx)
-	go s.housekeeping(ctx)
-}
-
-// RunsGoing is how many runs of the projects this workspace holds itself are queued or going.
-func (s *Server) RunsGoing(ctx context.Context) int {
-	var n int
-	_ = s.pool.QueryRow(ctx, `SELECT count(*) FROM runs WHERE state IN ('queued', 'starting', 'running', 'handing_off')`).Scan(&n)
-	return n
-}
+func (s *Server) Run(ctx context.Context) { go s.housekeeping(ctx) }
 
 // NewestBackup is when this workspace's newest sealed backup was made.
 func (s *Server) NewestBackup(ctx context.Context) (time.Time, bool) { return s.backups.Newest(ctx) }
@@ -415,11 +400,12 @@ func (s *Server) daemonHandler() http.Handler {
 	return mux
 }
 
-// housekeeping marks machines offline, moves runs off machines that stay away and expires approvals.
+// housekeeping marks machines offline, expires setup codes and pair cards, and keeps each project's records with
+// its coordinator, its standby copy and its backup.
 func (s *Server) housekeeping(ctx context.Context) {
 	t := time.NewTicker(time.Second)
 	defer t.Stop()
-	var lastRelease time.Time
+	var lastRelease, lastCompact time.Time
 	for {
 		select {
 		case <-ctx.Done():
@@ -428,16 +414,10 @@ func (s *Server) housekeeping(ctx context.Context) {
 		}
 		s.daemons.CheckHeartbeats(ctx)
 		s.pairing.ExpireCodes(ctx)
-		own := s.homes.Own()
-		s.Tick(ctx)
-		own()
+		s.cards.Expire(ctx)
 		s.homes.Sync(ctx)
 		s.clock.Tick(ctx)
-		if s.cfg.RecordsOnHost {
-			// A project the broker still holds goes to its coordinator's computer once it can.
-			go s.moves.Pass(ctx)
-		}
-		// Projects already on a computer keep their copies and backups whatever the flag says.
+		go s.moves.Pass(ctx)
 		go s.standby.Pass(ctx)
 		go s.backups.Pass(ctx)
 		go s.late.Pass(ctx)
@@ -445,6 +425,19 @@ func (s *Server) housekeeping(ctx context.Context) {
 			lastRelease = time.Now()
 			s.installs.ReleaseTick(ctx)
 		}
+		if time.Since(lastCompact) > time.Hour {
+			lastCompact = time.Now()
+			s.compact(ctx)
+		}
+	}
+}
+
+// compact shrinks the broker's own streams' old events (the Inbox, your computers) to what they fold to.
+func (s *Server) compact(ctx context.Context) {
+	if n, err := s.log.Compact(ctx, time.Now().Add(-s.cfg.Retention)); err != nil {
+		s.logger.Error("compact events", "err", err)
+	} else if n > 0 {
+		s.logger.Info("compacted events", "rows", n)
 	}
 }
 

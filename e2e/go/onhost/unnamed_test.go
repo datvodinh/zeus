@@ -23,8 +23,8 @@ func TestANewProjectWithNoComputerNamedStartsOnOne(t *testing.T) {
 	if pr.GetId() == "" || pr.CoordinatorMachine != host.Id {
 		t.Fatalf("the new project is on the coordinator's computer %s: %v", host.Id, pr)
 	}
-	if ours := b.Strings(`SELECT count(*)::text FROM public.projects`); ours[0] != "0" {
-		t.Fatalf("projects in the broker: %s", ours[0])
+	if ours := b.Holds(); ours != "0" {
+		t.Fatalf("rows of a project in the broker: %s", ours)
 	}
 	if held := machine(t, app, stack.CoordinatorName).HostedProjects; !slices.Contains(held, pr.Id) {
 		t.Fatalf("the computer lists the project it holds: %v", held)
@@ -36,8 +36,8 @@ func TestANewProjectWithNoComputerNamedStartsOnOne(t *testing.T) {
 	app.Wait(chat, 60*time.Second, "coordinator idle", func(ev *pb.StreamEvent) bool {
 		return strings.HasPrefix(ev.Id, "coordinator:") && ev.GetSessionState().GetState() == "idle"
 	})
-	ours := b.Strings(`SELECT ((SELECT count(*) FROM public.events WHERE stream = $1) + (SELECT count(*) FROM public.projects) + (SELECT count(*) FROM public.wakes))::text`, chat)
-	if ours[0] != "0" {
-		t.Fatalf("the project's rows in the broker after a turn: %s", ours[0])
+	ours := b.Strings(`SELECT count(*)::text FROM public.events WHERE stream = $1`, chat)[0] + " " + b.Holds()
+	if ours != "0 0" {
+		t.Fatalf("the project's events and rows in the broker after a turn: %s", ours)
 	}
 }

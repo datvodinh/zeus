@@ -20,17 +20,10 @@ func (h credentialsHost) Audit(ctx context.Context, actor, action string, detail
 func (h credentialsHost) ReplacePaused(ctx context.Context) { h.s.replacePaused(ctx) }
 
 func (h credentialsHost) CancelRevoked(ctx context.Context, r store.Run) {
+	// The run's project's computer stops the run and places the thread again.
 	if home := h.s.homes.Owner(ctx, "run", r.ID); home != "" {
-		// The run's project is on a computer: its project side stops the run and places the thread again.
 		_, _ = h.s.homes.Side(ctx, home, tunnel.SideCall{Op: tunnel.SideCancelRevoked, Run: r.ID})
-		return
 	}
-	d := h.s.daemonFor(text(r.MachineID))
-	if d == nil {
-		return
-	}
-	h.s.Hub.ReleaseWhenStopped(r.ID)
-	_ = d.Conn.Push(ctx, &pb.Event{Kind: &pb.Event_RunCancel{RunCancel: &pb.RunCancel{Run: r.ID, Reason: "credential revoked"}}})
 }
 
 func (h credentialsHost) Run(ctx context.Context, id string) (store.Run, error) {

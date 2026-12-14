@@ -55,9 +55,6 @@ func (s *Service) CoordinatorReport(ctx context.Context, l *pb.LoginReport) {
 	if l.Done {
 		lr.Code, lr.Url, lr.ExpiresMs = "", "", 1
 		s.host.Audit(ctx, "coordinator", "login.done", map[string]any{"harness": l.Harness, "ok": l.Ok})
-		if l.Ok {
-			defer s.host.BackOnPrimary(ctx)
-		}
 	} else {
 		s.host.Audit(ctx, "coordinator", "login.required", map[string]any{"harness": l.Harness})
 	}

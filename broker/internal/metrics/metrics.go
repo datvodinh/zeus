@@ -38,7 +38,7 @@ var (
 		Buckets: []float64{.005, .01, .025, .05, .1, .25, .5, 1, 2.5, 5, 10, 30},
 	}, []string{"target"})
 	scheduleLag = prometheus.NewHistogram(prometheus.HistogramOpts{
-		Name: "broker_schedule_lag_seconds", Help: "How late a schedule of a project the broker holds fired after its time.",
+		Name: "broker_schedule_lag_seconds", Help: "How late a schedule fired after its time, of the projects whose computers report it.",
 		Buckets: []float64{.5, 1, 2, 5, 10, 30, 60, 300},
 	})
 	backupsFailed = prometheus.NewCounter(prometheus.CounterOpts{
@@ -92,8 +92,6 @@ func ScheduleLate(late time.Duration) { scheduleLag.Observe(max(late, 0).Seconds
 
 // Sources are what a scrape asks the broker for at that moment, summed over its workspaces.
 type Sources struct {
-	// RunsGoing is how many runs of projects the broker holds are queued or going.
-	RunsGoing func() float64
 	// NewestBackup is when the newest sealed backup was made; false when there is none.
 	NewestBackup func() (time.Time, bool)
 }
@@ -110,25 +108,17 @@ func SetSources(s Sources) {
 	now = s
 }
 
-var (
-	runsGoing = prometheus.NewDesc("broker_runs_going", "Runs of projects the broker holds that are queued or going.", nil, nil)
-	backupAge = prometheus.NewDesc("broker_backup_newest_age_seconds", "Age of the newest sealed project backup; absent when there is none.", nil, nil)
-)
+var backupAge = prometheus.NewDesc("broker_backup_newest_age_seconds", "Age of the newest sealed project backup; absent when there is none.", nil, nil)
 
 // sources asks the Sources at each scrape.
 type sources struct{}
 
-func (sources) Describe(ch chan<- *prometheus.Desc) { ch <- runsGoing; ch <- backupAge }
+func (sources) Describe(ch chan<- *prometheus.Desc) { ch <- backupAge }
 
 func (sources) Collect(ch chan<- prometheus.Metric) {
 	mu.Lock()
 	s := now
 	mu.Unlock()
-	runs := 0.0
-	if s.RunsGoing != nil {
-		runs = s.RunsGoing()
-	}
-	ch <- prometheus.MustNewConstMetric(runsGoing, prometheus.GaugeValue, runs)
 	if s.NewestBackup == nil {
 		return
 	}

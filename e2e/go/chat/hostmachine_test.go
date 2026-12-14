@@ -31,96 +31,46 @@ func hostOf(app *stack.App, project string) string {
 
 const sayHello = `{"rules":[{"match":["chat.message"],"steps":[{"text":"Hello from %s."}]}]}`
 
-// A project held by the broker (-records-on-host=false) takes a coordinator computer as soon as one can host, a
-// coordinator-only one first, and keeps it. While it is off messages wait, even with another computer free; a project
-// whose computer was removed takes another. On-host projects refuse instead (onhost.TestAProjectWhoseComputerIsOff).
+// The coordinator runs on your computer, never in the broker: the broker serves no coordinator socket, a new project
+// runs its coordinator on the computer paired for it, and that computer takes no agent runs: with the worker off, a
+// thread waits for a computer. A computer that is off is TestAProjectWhoseComputerIsOff (onhost).
 func TestCoordinatorRunsOnYourComputer(t *testing.T) {
-	b := stack.StartBroker(t, stack.Options{Args: []string{"-records-on-host=false"}})
+	b := stack.StartBroker(t, stack.Options{})
 	br, app := b.Owner()
-	first := kit.NewProject(t, app, "First")
-	send := func(project, text string) {
-		app.Do(&pb.Request_ChatSend{ChatSend: &pb.ChatSend{Project: project, Text: text}})
-	}
-
 	// Asked as the owner: without a session every path under /v1 answers 401, whether it exists or not.
 	if code, _ := br.Get("/v1/coordinator"); code == http.StatusOK || code == http.StatusUnauthorized || code == http.StatusSwitchingProtocols {
 		t.Fatalf("the broker still serves a coordinator socket: %d", code)
 	}
-
-	// No computer yet: the message waits.
-	send(first.Id, "anyone there")
-	time.Sleep(3 * time.Second)
-	if got := b.Strings(`SELECT state FROM wakes WHERE project_id = $1`, first.Id); len(got) != 1 || got[0] != "queued" {
-		t.Fatalf("with no computer the wake should wait: %v", got)
-	}
-
-	// The first computer that connects takes the project, though it is a worker.
+	co := b.StartCoordinator(strings.Replace(sayHello, "%s", "the coordinator computer", 1))
 	linux := b.Pair(app, stack.MachineOpts{Name: "linux-1", Role: "code", Scenario: strings.Replace(sayHello, "%s", "linux-1", 1)})
-	answered(t, app, first.Id, "Hello from linux-1.")
-	if got, want := hostOf(app, first.Id), machineID(t, app, "linux-1"); got != want {
-		t.Fatalf("first project runs on %q, want linux-1 %q", got, want)
+	pr := kit.NewProject(t, app, "First")
+	app.Do(&pb.Request_ChatSend{ChatSend: &pb.ChatSend{Project: pr.Id, Text: "hi"}})
+	answered(t, app, pr.Id, "Hello from the coordinator computer.")
+	if got, want := hostOf(app, pr.Id), machineID(t, app, stack.CoordinatorName); got != want {
+		t.Fatalf("the project runs on %q, want the coordinator computer %q", got, want)
 	}
 
-	// A computer paired as a coordinator is taken first by a new project; the first project keeps its own.
-	co := b.StartCoordinator(strings.Replace(sayHello, "%s", "the coordinator computer", 1) + "")
-	second := kit.NewProject(t, app, "Second")
-	send(second.Id, "hi")
-	answered(t, app, second.Id, "Hello from the coordinator computer.")
-	if got, want := hostOf(app, second.Id), machineID(t, app, stack.CoordinatorName); got != want {
-		t.Fatalf("second project runs on %q, want the coordinator computer %q", got, want)
-	}
-	send(first.Id, "still you")
-	stack.Eventually(t, 30*time.Second, "the first project's second answer from linux-1", func() bool {
-		return strings.Count(linux.Calls(), "still you") > 0
-	})
-	if strings.Contains(co.Calls(), "still you") {
-		t.Fatal("the first project's turn ran on another computer")
-	}
-
-	// The coordinator computer takes no agent runs: with the worker off, a thread waits for a computer.
 	linux.Proc.Stop()
 	app.Wait("fleet", 20*time.Second, "linux-1 offline", func(ev *pb.StreamEvent) bool {
 		c := ev.GetComputer()
 		return ev.Kind == "computer.offline" && c != nil && c.Machine.GetName() == "linux-1"
 	})
 	co.SetScenario(kit.CoordStart)
-	th := kit.StartThread(t, app, second.Id, "start: tidy up")
-	kit.WaitState(t, app, second.Id, th.Id, "paused")
-	if runs := b.Strings(`SELECT r.id FROM runs r WHERE r.machine_id = $1`, machineID(t, app, stack.CoordinatorName)); len(runs) != 0 {
+	th := kit.StartThread(t, app, pr.Id, "start: tidy up")
+	kit.WaitState(t, app, pr.Id, th.Id, "paused")
+	if runs := b.Strings(`SELECT r.id FROM `+co.RecordsSchema()+`.runs r WHERE r.machine_id = $1`, machineID(t, app, stack.CoordinatorName)); len(runs) != 0 {
 		t.Fatalf("the coordinator computer got agent runs: %v", runs)
-	}
-
-	// The first project's computer is off: its message waits though the coordinator computer is free.
-	send(first.Id, "are you back")
-	time.Sleep(4 * time.Second)
-	if got := b.Strings(`SELECT state FROM wakes WHERE project_id = $1 AND state <> 'done'`, first.Id); len(got) != 1 || got[0] != "queued" {
-		t.Fatalf("the wake should wait for linux-1: %v", got)
-	}
-	if strings.Contains(co.Calls(), "are you back") {
-		t.Fatal("another computer answered for a project that has its own")
-	}
-	linux.SetScenario(`{"rules":[{"match":["are you back"],"steps":[{"text":"Back."}]},{"match":["New event"],"steps":[{"sleep_ms":1}]}]}`)
-	linux.Run()
-	answered(t, app, first.Id, "Back.")
-
-	// Remove the first project's computer: the project takes another at its next turn.
-	app.Do(&pb.Request_MachineDecide{MachineDecide: &pb.MachineDecide{Machine: machineID(t, app, "linux-1"), Decision: "revoke"}})
-	co.SetScenario(`{"rules":[{"match":["new home"],"steps":[{"text":"Moved in."}]},{"match":["New event"],"steps":[{"sleep_ms":1}]}]}`)
-	send(first.Id, "new home")
-	answered(t, app, first.Id, "Moved in.")
-	if got, want := hostOf(app, first.Id), machineID(t, app, stack.CoordinatorName); got != want {
-		t.Fatalf("after its computer was removed the first project runs on %q, want %q", got, want)
 	}
 }
 
 // Only the computer that runs a turn speaks for it: another paired computer cannot call the coordinator's tools, end
 // the turn, or report a sign-in for it.
 func TestCoordinatorTurnBelongsToItsComputer(t *testing.T) {
-	// The broker holds the project, so the test can read the turn's row where the broker keeps it.
-	b := stack.StartBroker(t, stack.Options{Args: []string{"-records-on-host=false"}})
+	b := stack.StartBroker(t, stack.Options{})
 	_, app := b.Owner()
+	co := b.StartCoordinator(`{"rules":[{"match":["chat.message"],"steps":[{"sleep_ms":6000},{"text":"Done thinking."}]}]}`)
 	pr := kit.NewProject(t, app, "Mine")
-	b.StartCoordinator(`{"rules":[{"match":["chat.message"],"steps":[{"sleep_ms":6000},{"text":"Done thinking."}]}]}`)
+	wakes := co.RecordsSchema() + ".wakes"
 	other := b.Pair(app, stack.MachineOpts{Name: "other", Role: "code"})
 	other.Proc.Stop()
 	raw := other.Raw(b)
@@ -135,7 +85,7 @@ func TestCoordinatorTurnBelongsToItsComputer(t *testing.T) {
 	app.Do(&pb.Request_ChatSend{ChatSend: &pb.ChatSend{Project: pr.Id, Text: "think"}})
 	var wake string
 	stack.Eventually(t, 20*time.Second, "the turn running", func() bool {
-		ids := b.Strings(`SELECT id FROM wakes WHERE project_id = $1 AND state = 'running'`, pr.Id)
+		ids := b.Strings(`SELECT id FROM `+wakes+` WHERE project_id = $1 AND state = 'running'`, pr.Id)
 		if len(ids) == 1 {
 			wake = ids[0]
 		}
@@ -157,7 +107,7 @@ func TestCoordinatorTurnBelongsToItsComputer(t *testing.T) {
 	}
 	// The answer is in the chat a moment before the computer says its turn is over.
 	stack.Eventually(t, 10*time.Second, "the turn is over", func() bool {
-		st := b.Strings(`SELECT state FROM wakes WHERE id = $1`, wake)
+		st := b.Strings(`SELECT state FROM `+wakes+` WHERE id = $1`, wake)
 		return len(st) == 1 && st[0] == "done"
 	})
 }

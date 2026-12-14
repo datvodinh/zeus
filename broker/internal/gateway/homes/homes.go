@@ -45,7 +45,7 @@ type Service struct {
 	homes map[string]*home
 	// readied is closed and made again whenever a home takes its first mirror or goes.
 	readied chan struct{}
-	// owners remembers whose records hold a thing ("kind:id" to machine id, "" for the broker's own).
+	// owners remembers whose records hold a thing ("kind:id" to machine id, "" for nobody's).
 	owners map[string]string
 	// rows are the projects' rows as their computers last sent them, whole; what is stored of a row leaves out the
 	// words of its last message.
@@ -70,8 +70,6 @@ type Service struct {
 	Paces Paces
 	// watching orders what TellWatched sends.
 	watching sync.Mutex
-	// own is held (shared) while the broker's own project side works, and (alone) while a project is carried away.
-	own sync.RWMutex
 	// syncing lets one mirror go out at a time, so a computer never takes an older one after a newer.
 	syncing sync.Mutex
 }

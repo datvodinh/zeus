@@ -12,7 +12,6 @@ import (
 	"example.com/app/broker/internal/gateway/homes"
 	"example.com/app/broker/internal/gateway/relay"
 	"example.com/app/broker/internal/metrics"
-	"example.com/app/broker/pkg/auth"
 	"example.com/app/broker/pkg/credentials"
 	"example.com/app/broker/pkg/fleet"
 	"example.com/app/broker/pkg/github"
@@ -24,7 +23,6 @@ import (
 	"example.com/app/shared/computers"
 	"example.com/app/shared/db/gen/store"
 	"example.com/app/shared/eventlog"
-	pb "example.com/app/shared/gen/protocolv1"
 	"example.com/app/shared/seam/remote"
 )
 
@@ -46,6 +44,8 @@ type controlSide struct {
 	logins      *logins.Service
 	credentials *credentials.Service
 	models      *models.Service
+	// cards are the Inbox cards of computers that want to join.
+	cards *fleet.Cards
 }
 
 // edge is the sockets: they route requests to both sides, and become the relay.
@@ -74,6 +74,7 @@ func newFeatures(s *Server, cfg Config, pool *pgxpool.Pool, q *store.Queries) fe
 		PublicURL: cfg.PublicURL, DaemonURL: cfg.DaemonURL, DownloadDir: cfg.DownloadDir, ReleaseKey: cfg.ReleaseKey, Unsigned: cfg.UnsignedDownloads,
 	}, q, online, s.logger)
 	f.pairing = pair
+	f.cards = fleet.NewCards(pool, cardsHost{controlHost{s}}, s.logger)
 	f.logins = logins.New(loginsHost{s})
 	f.credentials = credentials.New(q, s.lease, credentialsHost{s})
 	f.models = models.New(q, s.logger, modelsHost{s})
@@ -89,7 +90,7 @@ func newFeatures(s *Server, cfg Config, pool *pgxpool.Pool, q *store.Queries) fe
 		Leases: s.lease, Logins: f.logins, Credentials: f.credentials, Models: f.models, StepUp: s.auth,
 		GitHub: gh, Control: controlHost{s}, Elsewhere: elsewhere{s},
 	})
-	f.relay = relay.New(q, s.ca, online, cfg.RelayTimeout)
+	f.relay = relay.New(s.ca, online, cfg.RelayTimeout)
 	f.homes = homes.New(pool, online, s.log, eventlog.InboxStream, projects.Stream, &remote.Server{
 		Leases: s.lease, Logins: f.logins, Credentials: f.credentials, Models: f.models, StepUp: s.auth, GitHub: gh,
 		Control: controlHost{s}, Online: online,
@@ -112,15 +113,12 @@ func newFeatures(s *Server, cfg Config, pool *pgxpool.Pool, q *store.Queries) fe
 	}
 	f.homes.Scrub(context.Background())
 	f.relay.Home = func(ctx context.Context, project string) string { return f.homes.Owner(ctx, "project", project) }
-	// A request about a project whose records are on one of your computers goes there; the rest stay here.
-	routed := &gateway.Routed{Local: f.Side, Homes: f.homes, Relay: f.relay, NewOnHost: cfg.RecordsOnHost, PickHost: s.pickHost, CheckHost: f.Side.CheckHost, MachineName: s.machineName, Audit: s.audit}
+	// A request about a project goes to the computer that holds its records; the broker answers only its own part.
+	routed := &gateway.Routed{
+		Local: own{s}, Homes: f.homes, Relay: f.relay, Cards: f.cards, PickHost: s.pickHost, CheckHost: f.Side.CheckHost,
+		MachineName: s.machineName, Audit: s.audit,
+	}
 	routed.Delete = deletes.New(pool, f.homes, online, deletes.Hooks{
-		Local: func(ctx context.Context, who auth.Identity, req *pb.Request) error {
-			done := f.homes.Own()
-			defer done()
-			_, _, err := f.Side.Request(ctx, who, nil, req)
-			return err
-		},
 		Backup: func(ctx context.Context, project string) error { return s.backups.Forget(ctx, project) },
 		Audit:  s.audit,
 	}, s.logger).Delete

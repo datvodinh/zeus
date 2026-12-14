@@ -10,11 +10,11 @@ import (
 	pb "example.com/app/shared/gen/protocolv1"
 )
 
-// With -records-on-host, a new project's records are kept on the computer chosen for its coordinator:
+// A new project's records are kept on the computer chosen for its coordinator:
 // the broker passes the app's requests there, passes that computer's coordinator turn back and forth, and passes
 // the chat's events to the app. Nothing of the conversation is in the broker's database.
 func TestAProjectLivesOnItsComputer(t *testing.T) {
-	b := stack.StartBroker(t, stack.Options{Args: []string{"-records-on-host"}})
+	b := stack.StartBroker(t, stack.Options{})
 	owner, app := b.Owner()
 	b.StartCoordinator(coordStreaming)
 	var machine string
@@ -58,9 +58,9 @@ func TestAProjectLivesOnItsComputer(t *testing.T) {
 		t.Fatalf("one computer keeps records: %v", schema)
 	}
 	theirs := b.Strings(`SELECT count(*)::text FROM `+schema[0]+`.events WHERE stream = $1`, chat)
-	ours := b.Strings(`SELECT (SELECT count(*) FROM public.events WHERE stream = $1)::text || ' ' || (SELECT count(*) FROM public.projects WHERE id = $2)::text || ' ' || (SELECT count(*) FROM public.wakes)::text`, chat, pr.Id)
-	if theirs[0] == "0" || ours[0] != "0 0 0" {
-		t.Fatalf("the chat's events: %s on the computer; in the broker (events, project, wakes): %s", theirs[0], ours[0])
+	ours := b.Strings(`SELECT count(*)::text FROM public.events WHERE stream = $1`, chat)[0] + " " + b.Holds()
+	if theirs[0] == "0" || ours != "0 0" {
+		t.Fatalf("the chat's events: %s on the computer; in the broker (events, rows of a project): %s", theirs[0], ours)
 	}
 }
 
@@ -68,7 +68,7 @@ func TestAProjectLivesOnItsComputer(t *testing.T) {
 // that computer last sent it, and a message for it is refused with the reason. When the computer is back the
 // project is ready again and its chat is all there.
 func TestAProjectWhoseComputerIsOff(t *testing.T) {
-	b := stack.StartBroker(t, stack.Options{Args: []string{"-records-on-host"}})
+	b := stack.StartBroker(t, stack.Options{})
 	owner, app := b.Owner()
 	app.Subscribe("projects")
 	host := b.StartCoordinator(coordStreaming)

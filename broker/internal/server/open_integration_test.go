@@ -246,23 +246,28 @@ func TestAppServesAProjectsBackupAnd404WhenThereIsNone(t *testing.T) {
 	}
 }
 
-func TestARequestAboutAProjectIsAnsweredHereOrPassedToItsComputer(t *testing.T) {
+func TestARequestAboutAProjectIsPassedToItsComputer(t *testing.T) {
 	t.Parallel()
 	s, _ := open(t, opts{})
 	serve := func(fromMachine bool, project string) (*httptest.ResponseRecorder, bool) {
 		called := false
 		mux := http.NewServeMux()
-		mux.Handle("GET /x/{project}", s.onItsComputer(fromMachine, func(w http.ResponseWriter, _ *http.Request) {
+		own := s.onItsComputer(fromMachine, func(w http.ResponseWriter, _ *http.Request) {
 			called = true
 			_, _ = w.Write([]byte("own"))
-		}))
+		})
+		mux.Handle("GET /x/{project}", own)
+		mux.Handle("GET /x", own)
 		w := httptest.NewRecorder()
-		mux.ServeHTTP(w, httptest.NewRequest(http.MethodGet, "/x/"+project, http.NoBody))
+		mux.ServeHTTP(w, httptest.NewRequest(http.MethodGet, strings.TrimSuffix("/x/"+project, "/"), http.NoBody))
 		return w, called
 	}
 
-	if w, called := serve(false, "here"); !called || w.Body.String() != "own" {
-		t.Fatalf("a project the broker holds: status %d, own handler called = %v", w.Code, called)
+	if w, called := serve(false, ""); !called || w.Body.String() != "own" {
+		t.Fatalf("a request that names no project: status %d, own handler called = %v", w.Code, called)
+	}
+	if w, called := serve(false, "nowhere"); called || w.Code != http.StatusNotFound {
+		t.Fatalf("a project no computer holds: status %d, own handler called = %v", w.Code, called)
 	}
 
 	if err := s.homes.SetProjectHome(t.Context(), "there", "m1"); err != nil {

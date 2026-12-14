@@ -94,30 +94,26 @@ func (w *world) holder(t *testing.T, id string, owns ...string) *holder {
 	return h
 }
 
-func TestAHeartbeatGivesEachPlaceItsOwnRuns(t *testing.T) {
+func TestAHeartbeatGivesEachComputerItsOwnRunsAndCancelsTheRest(t *testing.T) {
 	t.Parallel()
 	w := newWorld(t)
-	var ours [][]string
-	var mu sync.Mutex
-	w.local.fromMachine = func(_ *computers.Machine, req *pb.Request) (*pb.Response, bool, error) {
-		mu.Lock()
-		defer mu.Unlock()
-		ours = append(ours, req.GetHeartbeat().GetRuns())
-		return &pb.Response{Result: &pb.Response_Done{Done: &pb.Ok{}}}, true, nil
-	}
 	m1 := w.holder(t, "m1", "run:r-far")
 	m2 := w.holder(t, "m2")
-	worker := computers.NewMachine("m-worker", "worker", nil)
+	link := &fakeLink{}
+	worker := computers.NewMachine("m-worker", "worker", link)
 
-	_, ok, err := w.r.FromMachine(t.Context(), worker, &pb.Request{Params: &pb.Request_Heartbeat{Heartbeat: &pb.Heartbeat{Runs: []string{"r-own", "r-far"}}}})
+	_, ok, err := w.r.FromMachine(t.Context(), worker, &pb.Request{Params: &pb.Request_Heartbeat{Heartbeat: &pb.Heartbeat{Runs: []string{"r-gone", "r-far"}}}})
 	if err != nil || !ok {
 		t.Fatalf("FromMachine: %v, %v", ok, err)
 	}
-	mu.Lock()
-	if len(ours) != 1 || !slices.Equal(ours[0], []string{"r-own"}) {
-		t.Fatalf("the broker's own side heard of %v, want only the run nobody else holds", ours)
+	link.mu.Lock()
+	if len(link.events) != 1 || link.events[0].GetRunCancel().GetRun() != "r-gone" {
+		t.Fatalf("the worker was sent %v, want the run no computer holds cancelled", link.events)
 	}
-	mu.Unlock()
+	link.mu.Unlock()
+	if got := w.local.all(); len(got) != 0 {
+		t.Fatalf("the broker's own side heard %v", got)
+	}
 	homestest.Eventually(t, "both computers got their part", func() bool { return len(m1.heartbeats()) == 1 && len(m2.heartbeats()) == 1 })
 	if got := m1.heartbeats()[0]; !slices.Equal(got, []string{"r-far"}) {
 		t.Fatalf("m1 heard of %v, want the run it holds", got)
@@ -130,7 +126,7 @@ func TestAHeartbeatGivesEachPlaceItsOwnRuns(t *testing.T) {
 	}
 }
 
-func TestWhatAComputerSaysOfARunGoesToThePlaceThatHoldsTheRun(t *testing.T) {
+func TestWhatAComputerSaysOfARunGoesToTheComputerThatHoldsTheRun(t *testing.T) {
 	t.Parallel()
 	w := newWorld(t)
 	var ours []*pb.Request
@@ -142,7 +138,7 @@ func TestWhatAComputerSaysOfARunGoesToThePlaceThatHoldsTheRun(t *testing.T) {
 	worker := computers.NewMachine("m-worker", "worker", nil)
 	far := &pb.Request{Params: &pb.Request_RunEvents{RunEvents: &pb.RunEvents{Run: "r-far"}}}
 	wake := &pb.Request{Params: &pb.Request_WakeDone{WakeDone: &pb.WakeDone{Wake: "wk_far"}}}
-	own := &pb.Request{Params: &pb.Request_RunEvents{RunEvents: &pb.RunEvents{Run: "r-own"}}}
+	own := &pb.Request{Params: &pb.Request_RunEvents{RunEvents: &pb.RunEvents{Run: "r-gone"}}}
 	screen := &pb.Request{Params: &pb.Request_ScreenFrame{ScreenFrame: &pb.ScreenFrame{Run: "r-far"}}}
 
 	for _, req := range []*pb.Request{far, wake} {
@@ -157,13 +153,13 @@ func TestWhatAComputerSaysOfARunGoesToThePlaceThatHoldsTheRun(t *testing.T) {
 	if len(m1.reqs) != 2 || !proto.Equal(m1.reqs[0], far) || !proto.Equal(m1.reqs[1], wake) {
 		t.Fatalf("m1 got %v", m1.reqs)
 	}
-	for _, req := range []*pb.Request{own, screen} {
-		if _, _, err := w.r.FromMachine(t.Context(), worker, req); err != nil {
-			t.Fatal(err)
-		}
+	_, _, err := w.r.FromMachine(t.Context(), worker, own)
+	_ = wantCode(t, err, "not_found")
+	if _, _, err := w.r.FromMachine(t.Context(), worker, screen); err != nil {
+		t.Fatal(err)
 	}
-	if len(ours) != 2 || ours[0] != own || ours[1] != screen {
-		t.Fatalf("the broker's own side got %v, want its own run's events and the live screen", ours)
+	if len(ours) != 1 || ours[0] != screen {
+		t.Fatalf("the broker's own side got %v, want only the live screen", ours)
 	}
 	if len(m1.reqs) != 2 {
 		t.Fatal("a live screen frame was passed to the computer that holds the run")

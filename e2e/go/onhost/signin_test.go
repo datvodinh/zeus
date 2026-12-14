@@ -32,7 +32,7 @@ func machine(t *testing.T, app *stack.App, name string) *pb.Machine {
 // a sign-in points at the Sign In item and runs once you sign in, and Machines shows the project under its
 // coordinator's computer and the run under the computer it is on.
 func TestAThreadOfAProjectOnItsComputerWaitsForASignIn(t *testing.T) {
-	b := stack.StartBroker(t, stack.Options{Args: []string{"-records-on-host"}})
+	b := stack.StartBroker(t, stack.Options{})
 	_, app := b.Owner()
 	app.Subscribe("fleet", "inbox")
 	b.StartCoordinator(kit.CoordStart)
@@ -75,7 +75,7 @@ func TestAThreadOfAProjectOnItsComputerWaitsForASignIn(t *testing.T) {
 		mc := machine(t, app, "cx")
 		return mc.Activity == "idle" && mc.LastActiveMs > 0
 	})
-	if ours := b.Strings(`SELECT ((SELECT count(*) FROM public.threads) + (SELECT count(*) FROM public.runs))::text`); ours[0] != "0" {
-		t.Fatalf("threads and runs in the broker: %s", ours[0])
+	if ours := b.Holds(); ours != "0" {
+		t.Fatalf("rows of a project in the broker: %s", ours)
 	}
 }

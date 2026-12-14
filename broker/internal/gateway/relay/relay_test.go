@@ -84,7 +84,7 @@ func answering(t *testing.T, timeout time.Duration, reply func(*pb.RelayRequest)
 	t.Helper()
 	sg := &signer{}
 	online := computers.NewOnline()
-	s := New(nil, sg, online, timeout)
+	s := New(sg, online, timeout)
 	l := &link{}
 	l.on = func(r *pb.RelayRequest) {
 		if out := reply(r); out != nil {
@@ -99,11 +99,24 @@ func answering(t *testing.T, timeout time.Duration, reply func(*pb.RelayRequest)
 
 func TestCallRefusesWhatAnAppMayNotSend(t *testing.T) {
 	t.Parallel()
-	s := New(nil, &signer{}, computers.NewOnline(), 0)
+	s := New(&signer{}, computers.NewOnline(), 0)
 	_, err := s.Call(context.Background(), "u_1", &pb.RelayCall{Project: "p_1"})
 	wantErr(t, err, "bad_request", "")
 	_, err = s.Call(context.Background(), "u_1", &pb.RelayCall{Project: "p_1", Call: &pb.RelayCall_Request{Request: []byte("x")}})
 	wantErr(t, err, "forbidden", "")
+}
+
+// The broker holds no project: a call goes to the computer that holds the project's records, and a project no
+// computer holds is not found.
+func TestCallGoesToTheProjectsComputer(t *testing.T) {
+	t.Parallel()
+	s := New(&signer{}, computers.NewOnline(), 0)
+	call := &pb.RelayCall{Project: "p_1", Call: &pb.RelayCall_HostInfo{HostInfo: &pb.HostInfoGet{}}}
+	_, err := s.Call(context.Background(), "u_1", call)
+	wantErr(t, err, "not_found", "")
+	s.Home = func(_ context.Context, project string) string { return map[string]string{"p_1": "m_1"}[project] }
+	_, err = s.Call(context.Background(), "u_1", call)
+	wantErr(t, err, "unavailable", "away")
 }
 
 func TestToReturnsTheComputersAnswer(t *testing.T) {
@@ -162,7 +175,7 @@ func TestToRefusals(t *testing.T) {
 	t.Parallel()
 	t.Run("the computer is not connected", func(t *testing.T) {
 		t.Parallel()
-		s := New(nil, &signer{}, computers.NewOnline(), time.Minute)
+		s := New(&signer{}, computers.NewOnline(), time.Minute)
 		_, err := s.To(context.Background(), "u_1", "m_1", "p_1", hostInfo())
 		wantErr(t, err, "unavailable", "away")
 	})
@@ -171,7 +184,7 @@ func TestToRefusals(t *testing.T) {
 		online := computers.NewOnline()
 		pushed := false
 		online.Add(computers.NewMachine("m_1", "one", &link{on: func(*pb.RelayRequest) { pushed = true }}))
-		s := New(nil, &signer{err: errors.New("sealed")}, online, time.Minute)
+		s := New(&signer{err: errors.New("sealed")}, online, time.Minute)
 		_, err := s.To(context.Background(), "u_1", "m_1", "p_1", hostInfo())
 		wantErr(t, err, "unavailable", "signer")
 		if pushed {
@@ -182,7 +195,7 @@ func TestToRefusals(t *testing.T) {
 		t.Parallel()
 		online := computers.NewOnline()
 		online.Add(computers.NewMachine("m_1", "one", &link{err: errors.New("closed")}))
-		s := New(nil, &signer{}, online, time.Minute)
+		s := New(&signer{}, online, time.Minute)
 		_, err := s.To(context.Background(), "u_1", "m_1", "p_1", hostInfo())
 		wantErr(t, err, "unavailable", "away")
 	})
@@ -226,7 +239,7 @@ func TestReplyOnlyFromTheComputerThatWasAskedAndOnce(t *testing.T) {
 	t.Parallel()
 	sg := &signer{}
 	online := computers.NewOnline()
-	s := New(nil, sg, online, time.Minute)
+	s := New(sg, online, time.Minute)
 	var wrong, second, stranger error
 	online.Add(computers.NewMachine("m_1", "one", &link{on: func(r *pb.RelayRequest) {
 		wrong = s.Reply("m_2", &pb.RelayReply{Id: r.Id, Result: answered([]byte("forged"))})
@@ -249,7 +262,7 @@ func TestReplyOnlyFromTheComputerThatWasAskedAndOnce(t *testing.T) {
 
 func TestReplyToNothingIsDropped(t *testing.T) {
 	t.Parallel()
-	s := New(nil, &signer{}, computers.NewOnline(), time.Minute)
+	s := New(&signer{}, computers.NewOnline(), time.Minute)
 	if err := s.Reply("m_1", &pb.RelayReply{Id: "rl_never", Result: &pb.RelayResult{}}); err != nil {
 		t.Errorf("err = %v, want nil for an answer nothing waits for", err)
 	}
@@ -311,7 +324,7 @@ func TestAskRefusals(t *testing.T) {
 	})
 	t.Run("the computer is away", func(t *testing.T) {
 		t.Parallel()
-		s := New(nil, &signer{}, computers.NewOnline(), time.Minute)
+		s := New(&signer{}, computers.NewOnline(), time.Minute)
 		_, err := s.Ask(context.Background(), "u_1", "Ada", "m_1", "p_1", req)
 		wantErr(t, err, "unavailable", "away")
 	})
@@ -320,7 +333,7 @@ func TestAskRefusals(t *testing.T) {
 func TestAwait(t *testing.T) {
 	t.Parallel()
 	online := computers.NewOnline()
-	s := New(nil, &signer{}, online, time.Minute)
+	s := New(&signer{}, online, time.Minute)
 	online.Add(computers.NewMachine("m_1", "one", &link{}))
 	if !s.Await(context.Background(), "m_1") {
 		t.Error("a connected computer is not here")

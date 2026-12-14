@@ -86,8 +86,7 @@ type Options struct {
 	// to the outbox file MailCode reads (BROKER_MAIL_OUTBOX=1).
 	NoMailOutbox bool
 	// NoAutoHost leaves a project made with no computer to take it refused. Otherwise the owner's coordinator
-	// computer is paired first (StartCoordinator), since the broker holds no project; -records-on-host=false in
-	// Args (or RestartWith) implies it.
+	// computer is paired first (StartCoordinator), since the broker holds no project.
 	NoAutoHost bool
 }
 
@@ -105,7 +104,7 @@ func StartBroker(t testing.TB, o Options) *Broker {
 	if o.DB == "" {
 		o.DB = FreshDB(t)
 	}
-	b := &Broker{t: t, DataDir: t.TempDir(), DB: o.DB, httpPort: FreePort(t), dmnPort: FreePort(t), noAutoHost: o.NoAutoHost || slices.Contains(o.Args, "-records-on-host=false")}
+	b := &Broker{t: t, DataDir: t.TempDir(), DB: o.DB, httpPort: FreePort(t), dmnPort: FreePort(t), noAutoHost: o.NoAutoHost}
 	b.URL = fmt.Sprintf("http://localhost:%d", b.httpPort)
 	b.DirectURL = fmt.Sprintf("https://localhost:%d", b.dmnPort)
 	b.DaemonURL = b.DirectURL
@@ -168,10 +167,6 @@ func (b *Broker) Restart() {
 // RestartWith is Restart with more flags from here on.
 func (b *Broker) RestartWith(args ...string) {
 	b.extra = append(b.extra, args...)
-	// A broker that holds new projects itself needs no computer for them.
-	if slices.Contains(args, "-records-on-host=false") {
-		b.noAutoHost = true
-	}
 	b.Restart()
 }
 
@@ -212,6 +207,18 @@ func (b *Broker) StreamSchema(stream string) string {
 	}
 	return "public"
 }
+
+// holdsSQL counts the rows of the project tables the broker's own database still has, in public.
+const holdsSQL = `SELECT coalesce(sum((xpath('/row/n/text()',
+	query_to_xml(format('SELECT count(*) AS n FROM public.%I', t), false, true, '')))[1]::text::int), 0)::text
+	FROM unnest(ARRAY['projects', 'threads', 'runs', 'wakes', 'approvals', 'questions', 'schedules', 'schedule_runs',
+		'coordinator_state', 'conversations', 'peer_messages', 'project_outbox', 'memory_entries', 'pull_requests',
+		'project_files', 'checkpoints', 'capability_calls', 'state_changes']) t
+	WHERE to_regclass('public.' || t) IS NOT NULL`
+
+// Holds is how many rows of a project the broker's own database keeps, "0" since it holds no project. A table it
+// dropped counts none.
+func (b *Broker) Holds() string { return b.Strings(holdsSQL)[0] }
 
 // Strings runs a query that returns one text column and gives its rows.
 func (b *Broker) Strings(query string, args ...any) []string {

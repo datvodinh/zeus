@@ -88,8 +88,6 @@ func (h gatewayHost) CreateSetupCode(ctx context.Context, req *pb.SetupCodeCreat
 func (h gatewayHost) mirrored(ctx context.Context, err error) error {
 	if err == nil {
 		h.s.homes.Sync(ctx)
-		// A computer that can now run a coordinator takes the projects that waited for one.
-		h.s.Coordinator.TakeHosts(ctx)
 	}
 	return err
 }

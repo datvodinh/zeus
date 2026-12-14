@@ -104,20 +104,10 @@ func (h controlHost) SaveRule(ctx context.Context, rule []byte) error {
 	return nil
 }
 
-// Projects are all your projects: the ones the broker holds and the ones on your computers.
+// Projects are all your projects, on your computers.
 func (h controlHost) Projects(ctx context.Context) ([]seam.ProjectName, error) {
 	var out []seam.ProjectName
-	held := h.s.homes.Names(ctx)
-	rows, err := h.s.q.ListProjects(ctx)
-	if err != nil {
-		return nil, err
-	}
-	for _, p := range rows {
-		if _, there := held[p.ID]; !there {
-			out = append(out, seam.ProjectName{ID: p.ID, Name: p.Name})
-		}
-	}
-	for id, name := range held {
+	for id, name := range h.s.homes.Names(ctx) {
 		out = append(out, seam.ProjectName{ID: id, Name: name})
 	}
 	slices.SortFunc(out, func(a, b seam.ProjectName) int { return cmp.Compare(a.Name+a.ID, b.Name+b.ID) })
@@ -125,7 +115,7 @@ func (h controlHost) Projects(ctx context.Context) ([]seam.ProjectName, error) {
 }
 
 // MessageProject hands the coordinator of one of your projects a message from the coordinator of another, wherever
-// each is kept. A computer speaks only for a project it holds, and the name shown is the one the broker knows.
+// each is. A computer speaks only for a project it holds, and the name shown is the one the broker knows.
 func (h controlHost) MessageProject(ctx context.Context, m seam.ProjectMessage) error {
 	if h.s.homes.Owner(ctx, "project", m.From) != remote.Host(ctx) {
 		return wire.Errf("forbidden", "that project is not on the computer that asks")
@@ -145,15 +135,16 @@ func (h controlHost) MessageProject(ctx context.Context, m seam.ProjectMessage) 
 	if !known || m.FromName == "" {
 		return wire.Errf("not_found", "no such project")
 	}
-	if home := h.s.homes.Owner(ctx, "project", m.To); home != "" {
-		_, err := h.s.homes.Side(ctx, home, tunnel.SideCall{Op: tunnel.SideProjectMessage, Project: m.To, From: m.From, FromName: m.FromName, Text: m.Text})
-		// Away is the one refusal that says the message did not reach that computer: the sender keeps it for later.
-		if we, ok := errors.AsType[*wire.Error](err); ok && we.Code == "unavailable" && we.Reason == "away" {
-			return seam.ErrAway
-		}
-		return err
+	home := h.s.homes.Owner(ctx, "project", m.To)
+	if home == "" {
+		return wire.Errf("not_found", "no such project")
 	}
-	return h.s.Coordinator.FromProject(ctx, m)
+	_, err = h.s.homes.Side(ctx, home, tunnel.SideCall{Op: tunnel.SideProjectMessage, Project: m.To, From: m.From, FromName: m.FromName, Text: m.Text})
+	// Away is the one refusal that says the message did not reach that computer: the sender keeps it for later.
+	if we, ok := errors.AsType[*wire.Error](err); ok && we.Code == "unavailable" && we.Reason == "away" {
+		return seam.ErrAway
+	}
+	return err
 }
 
 func (h controlHost) PushApproval(ap *pb.Approval) { h.s.pushApproval(ap) }

@@ -396,9 +396,9 @@ func (q *Queries) ListCredentialsSealed(ctx context.Context) ([]ListCredentialsS
 
 const listLiveLeases = `-- name: ListLiveLeases :many
 SELECT l.id, l.kind, l.name, l.run_id, l.machine_id, l.harness, l.issued_at, l.expires_at, l.revoked_at,
-  coalesce(m.name, '') AS machine_name, coalesce(t.title, l.thread_title)::text AS thread_title
-FROM leases l LEFT JOIN machines m ON m.id = l.machine_id LEFT JOIN runs r ON r.id = l.run_id LEFT JOIN threads t ON t.id = r.thread_id
-WHERE l.revoked_at IS NULL AND l.expires_at > now() AND (r.state IS NULL OR r.state IN ('queued', 'starting', 'running', 'handing_off'))
+  coalesce(m.name, '') AS machine_name, l.thread_title
+FROM leases l LEFT JOIN machines m ON m.id = l.machine_id
+WHERE l.revoked_at IS NULL AND l.expires_at > now()
 ORDER BY l.issued_at
 `
 

@@ -13,7 +13,7 @@ import (
 // own records, missing every project whose records are on its coordinator's computer.
 // Property: `schedule.list` with no project has every schedule and last run that each project's own list has.
 func TestTheSchedulesTabHasTheSchedulesOfProjectsOnTheirComputers(t *testing.T) {
-	b := stack.StartBroker(t, stack.Options{Args: []string{"-records-on-host"}})
+	b := stack.StartBroker(t, stack.Options{})
 	_, app := b.Owner()
 	app.Subscribe("fleet", "inbox")
 	b.StartCoordinator(kit.CoordStart)

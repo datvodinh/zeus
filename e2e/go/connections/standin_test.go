@@ -94,17 +94,10 @@ func localhostServer(t *testing.T, h http.Handler) (port int, caFile string) {
 	return ln.Addr().(*net.TCPAddr).Port, caFile
 }
 
-// A connection bound to a host never reaches the agent: its variable holds a stand-in, and the run's egress proxy
-// puts the value in only on the way to that host, in a header, Basic authorization, the query and the body. What the
-// host echoes back reaches the agent as the stand-in again. A stand-in sent to any other host is worth nothing.
+// A connection bound to a host never reaches the agent: the project's computer and then the run get stand-ins, and
+// the run's egress proxy puts the value in only on the way to that host, in a header, Basic authorization, the query
+// and the body. What the host echoes back reaches the agent as the stand-in; one sent elsewhere is worth nothing.
 func TestTheAgentSeesAStandIn(t *testing.T) {
-	t.Run("held by the broker", func(t *testing.T) { standIns(t, []string{"-records-on-host=false"}) })
-	// The project's computer gets stand-ins from the broker against a grant, and the broker fills the values in only
-	// on the way to the worker, whose run then gets stand-ins of its own.
-	t.Run("on its computer", func(t *testing.T) { standIns(t, nil) })
-}
-
-func standIns(t *testing.T, brokerArgs []string) {
 	bound := &heard{}
 	port, caFile := localhostServer(t, echo(bound))
 	other := &heard{}
@@ -114,7 +107,7 @@ func standIns(t *testing.T, brokerArgs []string) {
 	// namespace, raw 127.0.0.1 is the namespace's own loopback. It is not localhost, the host stripe is bound to.
 	otherURL := strings.Replace(elsewhere.URL, "127.0.0.1", "elsewhere.localhost", 1)
 
-	b := stack.StartBroker(t, stack.Options{Args: brokerArgs})
+	b := stack.StartBroker(t, stack.Options{})
 	_, app := b.Owner()
 	b.StartCoordinator(callRule)
 	pr := kit.NewProject(t, app, "Shop")
@@ -142,9 +135,6 @@ func standIns(t *testing.T, brokerArgs []string) {
 	th := kit.StartThread(t, app, pr.Id, "start: call")
 	kit.WaitIdle(t, app, pr.Id, th.Id)
 
-	if n := b.Strings(`SELECT count(*)::text FROM threads`)[0]; (brokerArgs == nil) != (n == "0") {
-		t.Fatalf("the broker holds %s threads", n)
-	}
 	// The host got the value in each place the agent put its stand-in.
 	got := bound.all()
 	for _, want := range []string{"auth=Bearer " + apiKey, "secret=" + webhook, "body=key=" + apiKey, "/v1/basic auth=Basic " + base64.StdEncoding.EncodeToString([]byte(apiKey+":"))} {

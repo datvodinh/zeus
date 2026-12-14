@@ -1,7 +1,6 @@
 package onhost
 
 import (
-	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -21,14 +20,9 @@ const echoCoord = `{"rules":[
 
 // The coordinator's computer clones the project's one repository at its first turn and fetches it at each one after,
 // with a token minted for that repository alone and passed as a header, never written to the clone's config. A
-// project that moves gets its clone on the new computer at its next turn, whoever holds its records.
+// project that moves gets its clone on the new computer at its next turn.
 func TestCloneFollowsTheCoordinator(t *testing.T) {
-	t.Run("on its computer", func(t *testing.T) { cloneFollows(t, true) })
-	t.Run("held by the broker", func(t *testing.T) { cloneFollows(t, false) })
-}
-
-func cloneFollows(t *testing.T, onHost bool) {
-	b := stack.StartBroker(t, stack.Options{Args: []string{fmt.Sprintf("-records-on-host=%t", onHost)}})
+	b := stack.StartBroker(t, stack.Options{})
 	_, app := b.Owner()
 	app.Subscribe("fleet")
 	co := b.StartCoordinator(echoCoord)
@@ -76,12 +70,10 @@ func cloneFollows(t *testing.T, onHost bool) {
 	// The project moves to the other computer, and its next turn makes the clone there.
 	upd := &pb.ProjectUpdate{Id: pr.Id, Name: pr.Name, SessionVisibility: pr.SessionVisibility, CoordinatorMachine: machines["second"]}
 	app.Do(&pb.Request_ProjectUpdate{ProjectUpdate: upd})
-	if onHost {
-		stack.Eventually(t, 90*time.Second, "the project on the other computer", func() bool {
-			at := b.Strings(`SELECT machine_id FROM project_homes WHERE project_id = $1`, pr.Id)
-			return len(at) == 1 && at[0] == machines["second"]
-		})
-	}
+	stack.Eventually(t, 90*time.Second, "the project on the other computer", func() bool {
+		at := b.Strings(`SELECT machine_id FROM project_homes WHERE project_id = $1`, pr.Id)
+		return len(at) == 1 && at[0] == machines["second"]
+	})
 	say("third")
 	moved := filepath.Join(other.State, "project", "repos", pr.Id)
 	stack.Eventually(t, 60*time.Second, "the clone on the other computer", func() bool { return strings.HasPrefix(origin(moved), "Second\n") })

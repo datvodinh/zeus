@@ -5,7 +5,6 @@ import (
 
 	"example.com/app/shared/computers"
 	"example.com/app/shared/db/gen/store"
-	"example.com/app/shared/eventlog"
 	pb "example.com/app/shared/gen/protocolv1"
 )
 
@@ -41,27 +40,3 @@ func (h loginsHost) SetThreadSignIn(ctx context.Context, id, signIn string) {
 }
 
 func (h loginsHost) ReplacePaused(ctx context.Context) { h.s.replacePaused(ctx) }
-
-// backOnPrimary: once the coordinator signed in for the first host, projects that passed over it go back to it.
-func (h loginsHost) BackOnPrimary(ctx context.Context) {
-	s := h.s
-	hosts := s.settings(ctx).CoordinatorHosts
-	if len(hosts) == 0 || hosts[0].Harness != "opencode" || providerOf(hosts[0].Harness, hosts[0].Model) != "openai" {
-		return
-	}
-	rows, err := s.pool.Query(ctx, `UPDATE coordinator_state SET host_index = 0, host_session = '', switched_until = NULL WHERE host_index > 0 RETURNING project_id`)
-	if err != nil {
-		return
-	}
-	var projects []string
-	for rows.Next() {
-		var p string
-		if rows.Scan(&p) == nil {
-			projects = append(projects, p)
-		}
-	}
-	rows.Close()
-	for _, p := range projects {
-		s.emit(ctx, eventlog.ChatStream(p), &pb.StreamEvent{Body: &pb.StreamEvent_HostChanged{HostChanged: &pb.HostChanged{Harness: hosts[0].Harness, Model: hosts[0].Model, Reason: "signed_in"}}})
-	}
-}

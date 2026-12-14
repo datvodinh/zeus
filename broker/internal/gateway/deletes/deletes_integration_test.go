@@ -27,27 +27,14 @@ type world struct {
 	s  *Service
 
 	mu      sync.Mutex
-	local   []string
 	backups []string
 	audits  []string
-	// localErr is what the broker's own project side answers a delete.
-	localErr error
 }
 
 func newWorld(t *testing.T) *world {
 	t.Helper()
 	w := &world{t: t, fl: homestest.New(dbtest.Pool(t))}
 	w.s = New(w.fl.Pool, w.fl.Homes, w.fl.Online, Hooks{
-		Local: func(ctx context.Context, _ auth.Identity, req *pb.Request) error {
-			w.mu.Lock()
-			defer w.mu.Unlock()
-			w.local = append(w.local, req.GetProjectDelete().GetId())
-			if w.localErr != nil {
-				return w.localErr
-			}
-			_, err := w.fl.Pool.Exec(ctx, `DELETE FROM projects WHERE id = $1`, req.GetProjectDelete().GetId())
-			return err
-		},
 		Backup: func(_ context.Context, project string) error {
 			w.mu.Lock()
 			defer w.mu.Unlock()
@@ -87,8 +74,7 @@ func (w *world) written() []string {
 	var out []string
 	rows, err := w.fl.Pool.Query(context.Background(), `SELECT 'tomb ' || id FROM deleted_projects
 		UNION ALL SELECT 'drop ' || project_id || ' ' || machine_id || ' ' || what FROM project_drops
-		UNION ALL SELECT 'home ' || project_id || ' ' || machine_id FROM project_homes
-		UNION ALL SELECT 'project ' || id FROM projects`)
+		UNION ALL SELECT 'home ' || project_id || ' ' || machine_id FROM project_homes`)
 	if err != nil {
 		w.t.Fatal(err)
 	}
@@ -116,7 +102,7 @@ func TestEveryRefusalComesBeforeAnythingIsWritten(t *testing.T) {
 	t.Parallel()
 	w := newWorld(t)
 	ctx := context.Background()
-	w.exec(`INSERT INTO projects (id, name, archived) VALUES ('here', 'Here', false)`)
+	w.fl.Hold(t, "mac", &pb.Project{Id: "here", Name: "Here", Archived: false})
 	old := w.fl.Run(t, "old", nil)
 	_ = old
 	w.fl.Hold(t, "old", &pb.Project{Id: "on_old", Name: "On old", Archived: true})
@@ -134,60 +120,12 @@ func TestEveryRefusalComesBeforeAnythingIsWritten(t *testing.T) {
 	if after := w.written(); !slices.Equal(before, after) {
 		t.Fatalf("a refused delete wrote:\nbefore %v\nafter  %v", before, after)
 	}
-	if len(w.local) != 0 || len(w.backups) != 0 || len(w.audits) != 0 || len(old.Frames(tunnel.KindProjectDelete)) != 0 {
-		t.Fatalf("a refused delete asked: local %v, backups %v, audits %v", w.local, w.backups, w.audits)
+	if len(w.backups) != 0 || len(w.audits) != 0 || len(old.Frames(tunnel.KindProjectDelete)) != 0 {
+		t.Fatalf("a refused delete asked: backups %v, audits %v", w.backups, w.audits)
 	}
 	var we *wire.Error
 	if err := w.s.Delete(ctx, ada, "on_old"); !errors.As(err, &we) || we.Message != "Update old to delete this project" {
 		t.Fatalf("the refusal for an old daemon says %v", err)
-	}
-}
-
-func TestDeletingAProjectTheBrokerHoldsLeavesATombstoneAndTellsEveryComputer(t *testing.T) {
-	t.Parallel()
-	w := newWorld(t)
-	ctx := context.Background()
-	w.exec(`INSERT INTO projects (id, name, archived) VALUES ('p1', 'Test project', true)`)
-	mac := w.fl.Connect(t, "mac", nil)
-	var forgot []string
-	var mu sync.Mutex
-	mac.Events(func(ev *pb.Event) {
-		mu.Lock()
-		defer mu.Unlock()
-		forgot = append(forgot, ev.GetProjectForget().GetProject())
-	})
-	if err := w.s.Delete(ctx, ada, "p1"); err != nil {
-		t.Fatal(err)
-	}
-	if !slices.Equal(w.local, []string{"p1"}) || !slices.Equal(w.backups, []string{"p1"}) || !slices.Contains(w.audits, "project.deleted") {
-		t.Fatalf("local %v, backups %v, audits %v", w.local, w.backups, w.audits)
-	}
-	mu.Lock()
-	if !slices.Equal(forgot, []string{"p1"}) {
-		t.Fatalf("the connected computer was told to forget %v", forgot)
-	}
-	mu.Unlock()
-	if want := []string{"drop p1 linux files", "drop p1 old files", "tomb p1"}; !slices.Equal(w.written(), want) {
-		t.Fatalf("written %v, want %v: the away computers still to tell and the tombstone", w.written(), want)
-	}
-	wantRefusal(t, w.s.Delete(ctx, ada, "p1"), "not_found", "")
-	linux := w.fl.Connect(t, "linux", nil)
-	var told []string
-	linux.Events(func(ev *pb.Event) { told = append(told, ev.GetProjectForget().GetProject()) })
-	w.fl.Homes.TellForgets(ctx, w.fl.Online.Get("linux"))
-	if !slices.Equal(told, []string{"p1"}) || w.count(`SELECT count(*) FROM project_drops WHERE machine_id = 'linux'`) != 0 {
-		t.Fatalf("a computer that came back was told %v", told)
-	}
-}
-
-func TestARefusalOfTheBrokersOwnRecordsTakesTheTombstoneBack(t *testing.T) {
-	t.Parallel()
-	w := newWorld(t)
-	w.exec(`INSERT INTO projects (id, name, archived) VALUES ('p1', 'One', true)`)
-	w.localErr = &wire.Error{Code: "conflict", Reason: "not_archived"}
-	wantRefusal(t, w.s.Delete(context.Background(), ada, "p1"), "conflict", "not_archived")
-	if got := w.written(); !slices.Equal(got, []string{"project p1"}) {
-		t.Fatalf("written %v, want only the project", got)
 	}
 }
 
@@ -206,9 +144,6 @@ func TestAConnectedComputerDeletesItsProjectAtOnce(t *testing.T) {
 	}
 	if got := w.written(); slices.Contains(got, "home p1 linux") || slices.Contains(got, "drop p1 linux records") || !slices.Contains(got, "tomb p1") {
 		t.Fatalf("written %v: the home and the records to drop should be gone, the tombstone kept", got)
-	}
-	if len(w.local) != 0 {
-		t.Fatalf("the broker's own records were asked %v", w.local)
 	}
 }
 

@@ -28,7 +28,7 @@ type Host interface {
 	ReplacePaused(ctx context.Context)
 	// CancelRevoked stops a live run whose credential was revoked; its thread goes on in a new run that leases again.
 	CancelRevoked(ctx context.Context, r store.Run)
-	// Run reads a run from whichever records hold it: the broker's own, or those of its project's computer.
+	// Run reads a run from the records of its project's computer.
 	Run(ctx context.Context, id string) (store.Run, error)
 }
 
@@ -161,8 +161,8 @@ func (s *Service) RecordLease(ctx context.Context, kind, name string, r store.Ru
 	s.recordLease(ctx, kind, name, r, "", exp)
 }
 
-// recordLease keeps the title of the run's thread with the lease: the broker holds no thread of a project on its
-// computer, so Leases now could not look it up.
+// recordLease keeps the title of the run's thread with the lease: the broker holds no thread, so Leases now could
+// not look it up.
 func (s *Service) recordLease(ctx context.Context, kind, name string, r store.Run, title string, exp time.Time) {
 	if name == "" {
 		return
