@@ -130,7 +130,7 @@ func (s *Side) request(ctx context.Context, who who.Identity, viewer desktops.Vi
 		}
 		return &pb.Response{Result: &pb.Response_File{File: e}}, nil
 	case *pb.Request_ChatSend:
-		id, err := s.Coordinator.UserChat(ctx, who, p.ChatSend.Project, p.ChatSend.Text, p.ChatSend.ReplyTo, p.ChatSend.Attachments...)
+		id, err := s.Coordinator.Send(ctx, who, p.ChatSend)
 		if err != nil {
 			return nil, err
 		}

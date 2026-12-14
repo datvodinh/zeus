@@ -50,6 +50,8 @@ type Coordinator struct {
 	across across
 	// outboxMu lets one writer or pass at a time at the outbox, so a message that did not go returns to its place.
 	outboxMu sync.Mutex
+	// sent remembers the app's id of each message a person sent (sendonce.go).
+	sent sentOnce
 }
 
 // Parts are the broker's parts the coordinator's tools work with.
