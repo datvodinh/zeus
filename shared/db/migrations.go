@@ -4,10 +4,10 @@ package db
 
 import "embed"
 
-// Migrations are three goose sets, each with its own version table: "migrations", frozen at Frozen; "control",
-// run by the broker and every computer's records; "records", run by the records only (storage.md).
+// Migrations are four goose sets, each with its own version table: "migrations" (frozen at Frozen), "control"
+// (broker and computers), "records" (computers only) and "broker" (broker only); storage.md has the order.
 //
-//go:embed all:migrations all:control all:records
+//go:embed all:migrations all:control all:records all:broker
 var Migrations embed.FS
 
 // Frozen is the last version of the shared set. A new migration goes into control/ or records/, never there.

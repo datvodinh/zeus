@@ -17,7 +17,7 @@ import (
 
 // T8.3: a broker whose project tables still hold a project refuses to start and names it, leaving the database as
 // the release before left it (the frozen set only), so that release starts on it again and carries the project.
-// Once nothing is held it starts.
+// Once nothing is held it starts, and drops the project tables.
 func TestTheDropWaitsForHeldProjects(t *testing.T) {
 	dsn := stack.FreshDB(t)
 	before := errors.New("the release before")
@@ -40,6 +40,9 @@ func TestTheDropWaitsForHeldProjects(t *testing.T) {
 
 	sqlOn(t, dsn, `DELETE FROM projects`)
 	stack.StartBroker(t, stack.Options{DB: dsn})
+	if got := oneOn(t, dsn, `SELECT (to_regclass('projects') IS NULL)::text || ' ' || (SELECT max(version_id) FROM goose_broker_version)::text`); got != "true 1" {
+		t.Fatalf("after the start: no projects table, broker set's version = %q, want \"true 1\"", got)
+	}
 }
 
 func sqlOn(t *testing.T, dsn, q string) {
