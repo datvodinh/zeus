@@ -23,7 +23,6 @@ func scrape(t *testing.T) string {
 
 func TestMetricsServeOnTheirOwnListener(t *testing.T) {
 	SetSources(Sources{
-		RunsGoing:    func() float64 { return 3 },
 		NewestBackup: func() (time.Time, bool) { return time.Now().Add(-90 * time.Second), true },
 	})
 	t.Cleanup(func() { SetSources(Sources{}) })
@@ -31,7 +30,7 @@ func TestMetricsServeOnTheirOwnListener(t *testing.T) {
 	t.Cleanup(ComputerOffline)
 	body := scrape(t)
 	for _, name := range []string{
-		"go_goroutines", "process_cpu_seconds_total", "broker_computers_online", "broker_runs_going",
+		"go_goroutines", "process_cpu_seconds_total", "broker_computers_online",
 		"broker_app_sockets_open", "broker_daemon_hellos_refused_total", "broker_calls_total",
 		"broker_call_duration_seconds", "broker_schedule_lag_seconds", "broker_backup_newest_age_seconds",
 		"broker_backups_failed_total",
@@ -39,9 +38,6 @@ func TestMetricsServeOnTheirOwnListener(t *testing.T) {
 		if !strings.Contains(body, "\n"+name) {
 			t.Errorf("no %s in the metrics", name)
 		}
-	}
-	if !strings.Contains(body, "broker_runs_going 3\n") {
-		t.Error("broker_runs_going is not what the source says")
 	}
 	if !regexp.MustCompile(`broker_backup_newest_age_seconds (89|9\d)(\.\d+)?(e\+\d+)?\n`).MatchString(body) {
 		t.Error("broker_backup_newest_age_seconds is not the newest backup's age")

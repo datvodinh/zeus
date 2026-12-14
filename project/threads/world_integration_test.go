@@ -251,6 +251,10 @@ func (credentials) Scopes(context.Context) []store.ListRunCredentialsRow { retur
 
 func (credentials) Connections(context.Context) []*pb.CredentialInfo { return nil }
 
+func (credentials) Allow(context.Context, seam.ConnectionAt, string) {}
+
+func (credentials) Release(context.Context, seam.ConnectionAt) {}
+
 // models lists the harness/model pairs a test adds; a run takes its thread's model.
 type models struct {
 	mu     sync.Mutex

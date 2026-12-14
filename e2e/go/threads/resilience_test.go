@@ -110,11 +110,10 @@ const workerLimit = `{"rules":[
 // the limit. Nothing else is tried in its place: the broker holds no key to carry it on, and refuses to be given
 // one. At the reset the thread goes on by itself, in the same session, on the same sign-in.
 func TestLimitPausesUntilTheReset(t *testing.T) {
-	// The broker holds this project: a meter is kept where a project's records are, and the test reads it there.
-	b := stack.StartBroker(t, stack.Options{Args: []string{"-records-on-host=false"}})
+	b := stack.StartBroker(t, stack.Options{})
 	_, app := b.Owner()
-	pr := kit.NewProject(t, app, "Limits")
 	b.StartCoordinator(kit.CoordStart)
+	pr := kit.NewProject(t, app, "Limits")
 	m := b.Pair(app, stack.MachineOpts{Name: "lim", Role: "code", Scenario: workerLimit, Idle: 3 * time.Second, ExtraEnv: []string{"FAKE_RESET_S=8"}})
 
 	th := kit.StartThread(t, app, pr.Id, "start: limit")

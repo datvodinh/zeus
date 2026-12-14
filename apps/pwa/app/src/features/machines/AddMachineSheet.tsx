@@ -12,7 +12,7 @@ import { usePairing } from "../../hooks/usePairing.ts";
 
 /** Add a Machine: the command, then each step of the computer's pairing as the broker reports it, in one sheet. */
 export function AddMachineSheet({ onClose }: { onClose: () => void }) {
-  const { pair, stage, progress, machine } = usePairing();
+  const { pair, stage, progress, machine, fingerprint } = usePairing();
   const c = useClient();
   // What the worker is for: kept while it joins, and set on it once it is approved, here or from the Inbox.
   const [about, setAbout] = useState("");
@@ -101,7 +101,7 @@ export function AddMachineSheet({ onClose }: { onClose: () => void }) {
         ) : failed && progress ? (
           <PairFailed p={progress} />
         ) : progress && (stage === "joining" || stage === "approved" || stage === "online") ? (
-          <PairProgress p={progress} stage={stage} />
+          <PairProgress p={progress} stage={stage} fingerprint={fingerprint} />
         ) : (
           <PairWaiting pair={pair} stage={stage} />
         )}

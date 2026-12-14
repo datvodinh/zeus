@@ -14,28 +14,24 @@ public struct ValueRow: Equatable, Sendable {
     }
 }
 
-/// Add and Edit Connection's fields: a name, what it is for, values as variable and value, and the hosts they are used
-/// with, or Agents see the values (`plain`). The hosts are typed in one field.
+/// Add and Edit Connection's fields: a name, what it is for, values as variable and value, and, optionally, the hosts
+/// they are used with, typed in one field.
 public struct ConnectionForm: Equatable, Sendable {
     public var name: String
     public var description: String
     public var rows: [ValueRow]
     public var hosts: String
-    public var plain: Bool
 
-    public init(name: String = "", description: String = "", rows: [ValueRow] = [ValueRow()], hosts: String = "", plain: Bool = false) {
+    public init(name: String = "", description: String = "", rows: [ValueRow] = [ValueRow()], hosts: String = "") {
         self.name = name
         self.description = description
         self.rows = rows
         self.hosts = hosts
-        self.plain = plain
     }
 
     /// A stored connection as Edit opens it: every value kept until one is typed.
-    public static func editing(name: String, description: String, keys: [(String, String)], hosts: [String], plain: Bool) -> Self {
-        Self(
-            name: name, description: description, rows: keys.map { ValueRow(key: $0.0, hint: $0.1) }, hosts: hosts.joined(separator: ", "),
-            plain: plain)
+    public static func editing(name: String, description: String, keys: [(String, String)], hosts: [String]) -> Self {
+        Self(name: name, description: description, rows: keys.map { ValueRow(key: $0.0, hint: $0.1) }, hosts: hosts.joined(separator: ", "))
     }
 
     /// A variable name as the broker takes it: capitals, digits and _, not starting with a digit, at most 64.
@@ -57,10 +53,9 @@ public struct ConnectionForm: Equatable, Sendable {
         return hint.isEmpty ? "Keep" : "Keep \u{2022}\u{2022}\u{2022}\u{2022}\(hint)"
     }
 
-    /// Whether the broker would take it: a name, a description, hosts unless agents see the values, and each row a
-    /// variable with a value or one stored.
+    /// Whether the broker would take it: a name, a description, and each row a variable with a value or one stored.
     public var ready: Bool {
-        !trim(name).isEmpty && !trim(description).isEmpty && (plain || !Self.hosts(hosts).isEmpty) && !rows.isEmpty
+        !trim(name).isEmpty && !trim(description).isEmpty && !rows.isEmpty
             && rows.allSatisfy { Self.keyOK(trim($0.key)) && (!trim($0.value).isEmpty || $0.hint != nil) }
     }
 
@@ -73,13 +68,12 @@ public struct ConnectionForm: Equatable, Sendable {
         public let description: String
         public let values: [ValueRow]
         public let hosts: [String]
-        public let plain: Bool
     }
 
     public var sent: Sent {
         Sent(
             name: trim(name), description: trim(description), values: rows.map { ValueRow(key: trim($0.key), value: trim($0.value)) },
-            hosts: plain ? [] : Self.hosts(hosts), plain: plain)
+            hosts: Self.hosts(hosts))
     }
 
     private func trim(_ s: String) -> String { s.trimmingCharacters(in: .whitespacesAndNewlines) }

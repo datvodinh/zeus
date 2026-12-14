@@ -21,7 +21,7 @@ export function PairScreen({
   onContinue: () => void;
   onSkip: () => void;
 }) {
-  const { pair, stage, progress, machine, fleet } = usePairing();
+  const { pair, stage, progress, machine, fleet, fingerprint } = usePairing();
   const approved = fleet.machines.filter((m) => m.status === "approved");
   const waiting = stage === "approve" ? machine : undefined;
   const busy = stage === "joining" || stage === "failed" || !!waiting;
@@ -87,7 +87,7 @@ export function PairScreen({
         </Grp>
       )}
       {done && progress && (stage === "approved" || stage === "online") && (
-        <PairProgress p={progress} stage={stage} />
+        <PairProgress p={progress} stage={stage} fingerprint={fingerprint} />
       )}
       {!done && (
         <div key={stage} className="stepin">
@@ -96,7 +96,7 @@ export function PairScreen({
           ) : stage === "failed" && progress ? (
             <PairFailed p={progress} />
           ) : stage === "joining" && progress ? (
-            <PairProgress p={progress} stage={stage} />
+            <PairProgress p={progress} stage={stage} fingerprint={fingerprint} />
           ) : (
             <PairWaiting pair={pair} stage={stage} />
           )}

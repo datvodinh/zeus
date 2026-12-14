@@ -7,6 +7,8 @@ import (
 	"database/sql"
 	"errors"
 	"io/fs"
+	"slices"
+	"strings"
 	"testing"
 	"testing/fstest"
 
@@ -14,20 +16,21 @@ import (
 	"example.com/app/shared/db/dbtest"
 )
 
-// withSets is the frozen set as it is, with a control migration and two records migrations of a test's own.
+// withSets is the frozen and control sets as they are, with a control migration and two records migrations of a
+// test's own.
 func withSets(t *testing.T) func() {
 	t.Helper()
 	sets := fstest.MapFS{
-		"control/00001_control_one.sql": {Data: []byte("-- +goose Up\nCREATE TABLE control_one (id text PRIMARY KEY);\n")},
+		"control/00099_control_one.sql": {Data: []byte("-- +goose Up\nCREATE TABLE control_one (id text PRIMARY KEY);\n")},
 		"records/00053_records_one.sql": {Data: []byte("-- +goose Up\nCREATE TABLE records_one (id text PRIMARY KEY);\n")},
 		"records/00054_records_two.sql": {Data: []byte("-- +goose Up\nCREATE TABLE records_two (id text PRIMARY KEY);\n")},
-		"control/.keep":                 {},
 		"records/.keep":                 {},
 	}
-	names, err := fs.Glob(db.Migrations, "migrations/*.sql")
+	names, err := fs.Glob(db.Migrations, "*/*.sql")
 	if err != nil {
 		t.Fatal(err)
 	}
+	names = slices.DeleteFunc(names, func(n string) bool { return strings.HasPrefix(n, "records/") || strings.HasPrefix(n, "broker/") })
 	for _, n := range names {
 		b, err := fs.ReadFile(db.Migrations, n)
 		if err != nil {
@@ -78,7 +81,7 @@ func TestTwoSetsComeUp(t *testing.T) {
 		if !has(t, dsn, "control_one") || !has(t, dsn, "records_two") || !has(t, dsn, "projects") {
 			t.Fatalf("%s: a computer's records lack a set's table", name)
 		}
-		for table, want := range map[string]int64{"goose_db_version": db.Frozen, "goose_control_version": 1, "goose_records_version": 54} {
+		for table, want := range map[string]int64{"goose_db_version": db.Frozen, "goose_control_version": 99, "goose_records_version": 54} {
 			if got := versionOf(t, dsn, table); got != want {
 				t.Fatalf("%s: %s at %d, want %d", name, table, got, want)
 			}
@@ -130,12 +133,13 @@ func TestTheRecordsVersionDecides(t *testing.T) {
 	}
 	restore()
 	sets := fstest.MapFS{
-		"control/00001_control_one.sql": {Data: []byte("-- +goose Up\nCREATE TABLE control_one (id text PRIMARY KEY);\n")},
-		"control/00002_control_two.sql": {Data: []byte("-- +goose Up\nCREATE TABLE control_two (id text PRIMARY KEY);\n")},
+		"control/00099_control_one.sql": {Data: []byte("-- +goose Up\nCREATE TABLE control_one (id text PRIMARY KEY);\n")},
+		"control/00100_control_two.sql": {Data: []byte("-- +goose Up\nCREATE TABLE control_two (id text PRIMARY KEY);\n")},
 		"records/00053_records_one.sql": {Data: []byte("-- +goose Up\nCREATE TABLE records_one (id text PRIMARY KEY);\n")},
 		"records/00054_records_two.sql": {Data: []byte("-- +goose Up\nCREATE TABLE records_two (id text PRIMARY KEY);\n")},
 	}
-	names, _ := fs.Glob(db.Migrations, "migrations/*.sql")
+	names, _ := fs.Glob(db.Migrations, "*/*.sql")
+	names = slices.DeleteFunc(names, func(n string) bool { return strings.HasPrefix(n, "records/") || strings.HasPrefix(n, "broker/") })
 	for _, n := range names {
 		b, _ := fs.ReadFile(db.Migrations, n)
 		sets[n] = &fstest.MapFile{Data: b}

@@ -99,6 +99,8 @@ func (a *session) handle(ctx context.Context, req *pb.Request) (*pb.Response, er
 		return &pb.Response{Result: &pb.Response_Credentials{Credentials: out}}, nil
 	case *pb.Request_CredentialRevoke:
 		return nil, s.Credentials.Revoke(ctx, a.who, p.CredentialRevoke)
+	case *pb.Request_CredentialDisallow:
+		return nil, s.Credentials.Disallow(ctx, a.who, p.CredentialDisallow)
 	case *pb.Request_RepoList:
 		rs, err := s.host.RepoList(ctx)
 		if err != nil {

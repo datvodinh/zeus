@@ -25,7 +25,7 @@ func TestAProjectNeedsAComputer(t *testing.T) {
 		if !errors.As(err, &re) || re.Code != "unavailable" || re.Reason != reason || re.Message != message {
 			t.Fatalf("refused with %v, want unavailable %s %q", err, reason, message)
 		}
-		if n := b.Strings(`SELECT ((SELECT count(*) FROM public.projects) + (SELECT count(*) FROM project_homes))::text`); n[0] != "0" {
+		if n := b.Strings(`SELECT count(*)::text FROM project_homes`); n[0] != "0" || b.Holds() != "0" {
 			t.Fatalf("projects and homes written for a refused project: %s", n[0])
 		}
 	}

@@ -20,7 +20,6 @@ type fakeBao struct {
 
 	mu    sync.Mutex
 	token string
-	calls []string
 	// override answers a request in place of the engine when it returns true.
 	override func(w http.ResponseWriter, r *http.Request) bool
 }
@@ -47,13 +46,6 @@ func (f *fakeBao) set(fn func(f *fakeBao)) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	fn(f)
-}
-
-// seen is the operations called so far, in order.
-func (f *fakeBao) seen() []string {
-	f.mu.Lock()
-	defer f.mu.Unlock()
-	return append([]string(nil), f.calls...)
 }
 
 func answer(w http.ResponseWriter, status int, body any) {
@@ -85,11 +77,9 @@ func (f *fakeBao) serve(w http.ResponseWriter, r *http.Request) {
 	_ = json.NewDecoder(r.Body).Decode(&in)
 	switch r.Method + " " + strings.TrimPrefix(r.URL.Path, "/v1/transit/") {
 	case "POST encrypt/broker-ws1":
-		f.calls = append(f.calls, "encrypt")
 		b, _ := json.Marshal(fakeSealed{AD: in["associated_data"], Plain: in["plaintext"]})
 		answer(w, http.StatusOK, map[string]any{"data": map[string]any{"ciphertext": "vault:v1:" + base64.StdEncoding.EncodeToString(b), "key_version": 1}})
 	case "POST decrypt/broker-ws1":
-		f.calls = append(f.calls, "decrypt")
 		var s fakeSealed
 		raw, err := base64.StdEncoding.DecodeString(strings.TrimPrefix(in["ciphertext"], "vault:v1:"))
 		if err != nil || json.Unmarshal(raw, &s) != nil || s.AD != in["associated_data"] {

@@ -30,6 +30,10 @@
   --toggle-on: var(--native-color-switch-on);
   --knob-on: var(--native-color-switch-knob);
   --knob-off: var(--native-color-switch-knob-off);
+  --art1: var(--native-color-art-1);
+  --art2: var(--native-color-art-2);
+  --art3: var(--native-color-art-3);
+  --art4: var(--native-color-art-4);
   --accent: var(--accent-dark);
   --on-accent: var(--native-accent-on-dark);
   /* A faint fill over the page: white at N% in dark, black at half of N% in light. */
@@ -74,6 +78,10 @@
   --toggle-on: var(--native-light-switch-on);
   --knob-on: var(--native-light-switch-knob);
   --knob-off: var(--native-light-switch-knob-off);
+  --art1: var(--native-light-art-1);
+  --art2: var(--native-light-art-2);
+  --art3: var(--native-light-art-3);
+  --art4: var(--native-light-art-4);
   --accent: var(--accent-light);
   --on-accent: var(--native-accent-on-light);
   --ov: 0 0 0;

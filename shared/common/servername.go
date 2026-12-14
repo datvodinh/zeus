@@ -1,6 +1,10 @@
 package common
 
-import "strings"
+import (
+	"crypto/sha256"
+	"encoding/base32"
+	"strings"
+)
 
 // serverNameSuffix ends the TLS server name a computer asks for; the name never resolves and is not looked up.
 const serverNameSuffix = ".ca.invalid"
@@ -19,4 +23,11 @@ func FingerprintOf(serverName string) string {
 		return ""
 	}
 	return fp
+}
+
+// CAFingerprint names a workspace's CA by its DER certificate: the first 16 characters of the lowercase base32
+// SHA-256, as ServerName carries it.
+func CAFingerprint(der []byte) string {
+	sum := sha256.Sum256(der)
+	return strings.ToLower(base32.StdEncoding.WithPadding(base32.NoPadding).EncodeToString(sum[:]))[:16]
 }

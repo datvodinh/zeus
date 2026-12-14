@@ -17,6 +17,7 @@ func (s *Service) share(ctx context.Context, machine, stream string, ev *pb.Stre
 	if s.deletedEvent(ctx, ev) {
 		return false
 	}
+	stranger := origin != 0 && s.strangerMachine(ctx, ev)
 	s.sharing.Lock()
 	defer s.sharing.Unlock()
 	if origin != 0 {
@@ -27,6 +28,10 @@ func (s *Service) share(ctx context.Context, machine, stream string, ev *pb.Stre
 		if !read && origin != have+1 {
 			return true
 		}
+	}
+	if stranger {
+		s.shared.SetMark(ctx, machine, stream, origin)
+		return false
 	}
 	ev = proto.Clone(ev).(*pb.StreamEvent)
 	if _, err := s.log.Pass(ctx, stream, ev); err != nil {
@@ -135,7 +140,7 @@ func (s *Service) readShared(ctx context.Context, machine string) {
 		for _, ev := range evs {
 			origin := ev.Seq
 			if pr := ev.GetProjectChanged().GetProject(); pr != nil {
-				s.SaveProject(ctx, pr)
+				s.heard(ctx, machine, pr)
 			}
 			s.share(ctx, machine, stream, ev, origin, true)
 		}

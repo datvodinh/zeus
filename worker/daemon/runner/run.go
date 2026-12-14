@@ -2,7 +2,6 @@ package runner
 
 import (
 	"context"
-	"os"
 	"strings"
 	"sync"
 	"time"
@@ -12,6 +11,7 @@ import (
 	"example.com/app/worker/daemon/desktops"
 	"example.com/app/worker/daemon/egress"
 	"example.com/app/worker/daemon/harness"
+	"example.com/app/worker/daemon/runenv"
 	"example.com/app/worker/daemon/utils/spool"
 )
 
@@ -28,17 +28,23 @@ type run struct {
 	// halt closes when the run is told to stop.
 	halt chan struct{}
 
-	mu       sync.Mutex
-	proc     harness.Process
-	sock     *toolsock.Server
-	egress   *egress.Proxy
-	session  string
-	accepted bool
-	login    string
-	stopped  string // why we ended the process ourselves
-	idle     *time.Timer
-	ended    chan struct{}
-	early    []string // messages that arrived before the harness started
+	mu     sync.Mutex
+	proc   harness.Process
+	sock   *toolsock.Server
+	egress *egress.Proxy
+	agent  *runenv.Agent // the run's SSH agent, holding the private keys it leased; nil when it has none
+	// envFile is the run's file of connector values (envPath), empty when it has none; redact hides its values.
+	envFile   string
+	redact    *runenv.Redactor
+	fileTimer *time.Timer
+	fileMu    sync.Mutex // one write of the file at a time
+	session   string
+	accepted  bool
+	login     string
+	stopped   string // why we ended the process ourselves
+	idle      *time.Timer
+	ended     chan struct{}
+	early     []string // messages that arrived before the harness started
 
 	// desk is the run's own sandbox desktop (nil where the computer runs none); a computer thread boots it at the
 	// start, any other agent at its first computer_* call. host: desk is the computer's real screen, lent to this run
@@ -50,7 +56,6 @@ type run struct {
 
 	ckMu       sync.Mutex
 	known      [][]byte          // secret values this run was given; checkpoints leave out files holding them
-	trusted    bool              // the run's proxy swaps connector values in, and the run trusts its CA (trustDir)
 	env        map[string]string // the harness environment (git credentials for a work-branch push)
 	restoreErr string
 
@@ -109,6 +114,7 @@ func (r *run) pump(ctx context.Context) {
 					r.d.log.Info("project files left on this computer", "run", r.id, "paths", left)
 				}
 			}
+			r.redactEvent(it.Event)
 			r.spool.Add(it.Event)
 			r.toolStep(it.Event)
 			if it.Event.GetTurnEnd() != nil {
@@ -151,9 +157,19 @@ func (r *run) finish(ctx context.Context, state, msg string) {
 	if r.egress != nil {
 		r.egress.Close()
 	}
-	if r.trusted {
-		_ = os.RemoveAll(r.trustDir())
+	if r.fileTimer != nil {
+		r.fileTimer.Stop()
 	}
+	// A connection allowed while the run ends writes nothing after this (relet checks ended under fileMu).
+	r.fileMu.Lock()
+	r.dropFile()
+	r.mu.Lock()
+	a := r.agent
+	r.mu.Unlock()
+	if a != nil {
+		a.Close()
+	}
+	r.fileMu.Unlock()
 	r.mu.Lock()
 	sess := r.session
 	r.mu.Unlock()

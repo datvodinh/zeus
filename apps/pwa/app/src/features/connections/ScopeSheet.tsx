@@ -1,0 +1,43 @@
+import type { CredentialInfo } from "@app/protocol";
+import { Sheet } from "@app/ui";
+import { useState } from "react";
+import { type Scope, ScopeFields } from "../../components/connections/ScopeFields.tsx";
+import { SheetFoot } from "../../components/form/SheetFoot.tsx";
+import { useClient } from "../../hooks/useClient.ts";
+
+export function ScopeSheet({
+  c,
+  onClose,
+  onSaved,
+}: {
+  c: CredentialInfo;
+  onClose: () => void;
+  onSaved: () => void;
+}) {
+  const cl = useClient();
+  const [scope, setScope] = useState<Scope>({ machines: c.machines });
+  return (
+    <Sheet title={c.name} onClose={onClose}>
+      <ScopeFields scope={scope} set={setScope} />
+      <SheetFoot
+        onBack={onClose}
+        primary="Save"
+        onPrimary={async () => {
+          await cl.request("credentialSet", {
+            kind: c.kind,
+            name: c.name,
+            provider: c.provider,
+            value: "",
+            expiresMs: 0n,
+            ...scope,
+            // A connection is saved with its description; no values keeps them all.
+            description: c.description,
+            values: [],
+            hosts: c.hosts,
+          });
+          onSaved();
+        }}
+      />
+    </Sheet>
+  );
+}

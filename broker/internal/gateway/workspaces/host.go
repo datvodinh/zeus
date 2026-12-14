@@ -58,9 +58,11 @@ type Host struct {
 	tokenGone atomic.Bool
 
 	mu sync.Mutex
-	// servers are the open workspaces by id, and pins the same by the fingerprint of their CA.
+	// servers are the open workspaces by id, and pinned every claimed workspace's id, open or not, by the
+	// fingerprint of its CA. uses is what is in each open workspace now (open.go).
 	servers map[string]*server.Server
-	pins    map[string]*server.Server
+	pinned  map[string]string
+	uses    uses
 	// stops end the work of each open workspace, for its removal.
 	stops map[string]context.CancelFunc
 	// running is set once the broker serves: a workspace opened after that starts its work at once.
@@ -88,7 +90,7 @@ func New(ctx context.Context, cfg server.Config, logger *slog.Logger) (*Host, er
 		return nil, err
 	}
 	h := &Host{
-		cfg: cfg, pool: pool, q: q, web: app, logger: logger, servers: map[string]*server.Server{}, pins: map[string]*server.Server{},
+		cfg: cfg, pool: pool, q: q, web: app, logger: logger, servers: map[string]*server.Server{}, pinned: map[string]string{}, uses: newUses(),
 		stops: map[string]context.CancelFunc{}, sweepEvery: 2 * time.Second,
 	}
 	if _, via := reach.Split(cfg.DaemonURL); via {
@@ -158,9 +160,13 @@ func New(ctx context.Context, cfg server.Config, logger *slog.Logger) (*Host, er
 			}
 			continue
 		}
-		if _, err := h.server(ctx, ws.ID); err != nil {
-			return nil, err
+		// Only the first is open from the start; another opens when an app or one of its computers reaches it.
+		if pin := h.pinOf(ws); pin != "" && ws.ID != h.home {
+			h.pinned[pin] = ws.ID
 		}
+	}
+	if _, err := h.server(ctx, h.home); err != nil {
+		return nil, err
 	}
 	if h.owner(ctx, h.home) == "" {
 		// The setup link claims the workspace; only someone who can read this log or the data folder has it.
@@ -197,18 +203,44 @@ func (h *Host) owner(ctx context.Context, workspace string) string {
 	return id
 }
 
-// server is a workspace's Server, opened on first use.
+// server is a workspace's Server, opened if it is closed, for something that does not stay in it.
 func (h *Host) server(ctx context.Context, workspace string) (*server.Server, error) {
+	s, _, err := h.reach(ctx, workspace, false)
+	return s, err
+}
+
+// reach opens a workspace if it is closed. With stay it counts as in it until done is called.
+func (h *Host) reach(ctx context.Context, workspace string, stay bool) (s *server.Server, done func(), err error) {
 	h.mu.Lock()
 	defer h.mu.Unlock()
-	if s := h.servers[workspace]; s != nil {
-		return s, nil
+	if s = h.servers[workspace]; s == nil {
+		if s, err = h.openClosed(ctx, workspace); err != nil {
+			return nil, nil, err
+		}
 	}
+	if !stay {
+		h.uses.touch(workspace, time.Now())
+		return s, func() {}, nil
+	}
+	h.uses.take(workspace)
+	var once sync.Once
+	return s, func() {
+		once.Do(func() {
+			h.mu.Lock()
+			defer h.mu.Unlock()
+			h.uses.give(workspace, time.Now())
+		})
+	}, nil
+}
+
+// openClosed opens a closed workspace's Server. Called with h.mu held.
+func (h *Host) openClosed(ctx context.Context, workspace string) (*server.Server, error) {
 	ws, err := h.q.GetWorkspace(ctx, workspace)
 	if err != nil {
 		return nil, errors.New("no such workspace")
 	}
 	if gone, err := h.removing(ctx, []string{ws.ID}); err != nil || len(gone) > 0 {
+		h.unpin(ws.ID)
 		return nil, errors.New("no such workspace")
 	}
 	// A lock held elsewhere is a removal that began since, or another broker on this database.
@@ -226,7 +258,7 @@ func (h *Host) server(ctx context.Context, workspace string) (*server.Server, er
 		}
 		return nil, err
 	}
-	h.servers[ws.ID], h.pins[s.Pin()] = s, s
+	h.servers[ws.ID], h.pinned[s.Pin()] = s, ws.ID
 	if h.running != nil {
 		h.start(ws.ID, s)
 	}
@@ -243,15 +275,33 @@ func (h *Host) openServer(ctx context.Context, ws store.Workspace) (*server.Serv
 	return server.Open(context.WithoutCancel(ctx), ws.ID, cfg, server.Shared{Auth: h.auth, GitHub: h.gh, APNs: h.apns, Logger: h.logger, Editor: h.editors, Owner: h.owner, First: h.home})
 }
 
-// named is the workspace a computer asks for with its TLS server name (the fingerprint of the workspace's CA).
+// namedID is the workspace a computer asks for with its TLS server name (the fingerprint of the workspace's CA).
 // A name that is no workspace's gets the first one: computers paired before a broker served several send none.
-func (h *Host) named(serverName string) *server.Server {
+func (h *Host) namedID(serverName string) string {
 	h.mu.Lock()
 	defer h.mu.Unlock()
-	if s := h.pins[common.FingerprintOf(serverName)]; s != nil {
+	if id, ok := h.pinned[common.FingerprintOf(serverName)]; ok {
+		return id
+	}
+	return h.home
+}
+
+// named is the Server of the workspace a computer names, opened if it is closed; the first one if it cannot be.
+func (h *Host) named(serverName string) *server.Server {
+	if s, err := h.server(context.Background(), h.namedID(serverName)); err == nil {
 		return s
 	}
-	return h.servers[h.home]
+	s, _ := h.server(context.Background(), h.home)
+	return s
+}
+
+// unpin forgets a removed workspace's pin. Called with h.mu held.
+func (h *Host) unpin(id string) {
+	for pin, of := range h.pinned {
+		if of == id {
+			delete(h.pinned, pin)
+		}
+	}
 }
 
 // Run serves both listeners until ctx ends.
@@ -270,7 +320,10 @@ func (h *Host) Run(ctx context.Context) error {
 			if r.TLS != nil {
 				name = r.TLS.ServerName
 			}
-			h.named(name).Daemon().ServeHTTP(w, r)
+			if !h.serving(w, r, h.namedID(name), (*server.Server).Daemon) && !h.serving(w, r, h.home, (*server.Server).Daemon) {
+				http.Error(w, "the workspace is not available", http.StatusServiceUnavailable)
+				return
+			}
 		}))),
 		ReadHeaderTimeout: 10 * time.Second,
 		TLSConfig: &tls.Config{
@@ -353,12 +406,10 @@ func (h *Host) appMux() http.Handler {
 	// Everything else under /v1 is a signed-in request: it goes to the workspace of the person who asks.
 	mux.Handle("/v1/", h.auth.Require(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		id, _ := auth.FromContext(r.Context())
-		s, err := h.server(r.Context(), id.Workspace)
-		if err != nil {
+		if !h.serving(w, r, id.Workspace, (*server.Server).App) {
 			http.Error(w, "your workspace is not available", http.StatusServiceUnavailable)
 			return
 		}
-		s.App().ServeHTTP(w, r)
 	})))
 	githubapp.New(githubapp.Config{DataDir: h.cfg.DataDir, PublicURL: h.cfg.PublicURL, WebURL: h.cfg.GitHubWebURL, Configured: h.gh != nil}).Routes(mux)
 	mux.HandleFunc("GET /v1/health", func(w http.ResponseWriter, _ *http.Request) { _, _ = w.Write([]byte("ok")) })

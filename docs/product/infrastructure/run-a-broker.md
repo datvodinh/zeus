@@ -2,7 +2,7 @@
 
 One broker serves the apps and the machines of its workspaces, each with one owner and apart from the others
 ([overview.md](../overview.md#tenancy)). A deployment is the `broker` binary, Postgres, the web app on a web server
-of its own, daemon downloads, and optionally OpenBao for the keys that seal credentials and an S3 bucket for sealed blobs. Live screens are frames over
+of its own, daemon downloads, OpenBao for connector values and the keys, and optionally an S3 bucket for sealed blobs. Live screens are frames over
 the app socket and need nothing more. [The stack](#the-stack) runs all of it with Docker (`mise run configure`); the sections before it say
 what each part is, and are all you need to run the binaries yourself. There is no coordinator to deploy: each project's coordinator
 runs in the daemon of one of your paired machines ([hosts.md](hosts.md#the-coordinator-machine)).
@@ -16,7 +16,7 @@ flowchart LR
   http -. "hands /v1/via connections over" .-> dl
   http --- pg[(Postgres)]
   dl --- pg
-  http -. "seal and open credentials" .-> bao[OpenBao]
+  http -- "connector values, keys" --> bao[OpenBao]
   http -. "sealed blobs" .-> s3[(S3 bucket)]
   http -. "everything outside /v1" .-> web[web server<br/>the built web app]
 ```
@@ -72,29 +72,30 @@ on the way, not from the folder: anyone who can write it can change what is inst
 | `-unsigned-downloads` | `BROKER_UNSIGNED_DOWNLOADS` | off (`1` sets it) | Serve downloads with no signed release; installs check them against this broker only and they are never offered as an update |
 | `-heartbeat` | `BROKER_HEARTBEAT` | `15s` | Daemon heartbeat; two missed = offline |
 | `-move-after` | `BROKER_MOVE_AFTER` | `1m` | Move runs off a machine offline this long |
-| `-approval-ttl` | `BROKER_APPROVAL_TTL` | `30m` | How long an approval waits before it expires as a deny |
+| `-approval-ttl` | `BROKER_APPROVAL_TTL` | `30m` | How long an approval waits before it expires as a deny. This and the other flags of a project's records (`-question-wait`, `-retention`, `-schedule-jitter`, `-schedule-retry`, `-checkpoint-max`, `-checkpoint-keep`, `-pull-poll`, `-pull-idle`) go to every computer that holds projects with the mirror, and its project side follows them ([workers.md](workers.md#records)) |
 | `-question-wait` | `BROKER_QUESTION_WAIT` | `2m` | How long `ask_user` waits for a quick answer before the agent goes on ([approvals.md](../agents/approvals.md#questions)) |
 | `-hand-back` | `BROKER_HAND_BACK` | `2m` | Hand a desktop back this long after the driving app goes to the background or quiet ([desktops.md](desktops.md)) |
 | `-relay-timeout` | `BROKER_RELAY_TIMEOUT` | `15s` | How long a project's computer has to answer a call the broker relays to it |
-| `-records-on-host` | `BROKER_RECORDS_ON_HOST` | on | Keep a project's records on the computer chosen for its coordinator instead of in the broker's database, and carry the projects the broker holds to theirs ([hosts.md](hosts.md#a-project-on-its-computer)). `-records-on-host=false` or `BROKER_RECORDS_ON_HOST=0` keeps the projects the broker still holds where they are and creates new ones in the broker. There is no way back: a project that went to a computer stays there. A new project you named no computer for starts on the computer its coordinator would take; with no computer that can take it, or one that does not wake, the project is refused (`unavailable`, `no_host` or `away`) and nothing is made. Every project the broker still holds is carried to a computer (one with none, or whose computer was removed, takes the one its coordinator would). The next release drops the broker's project tables and this flag with them: run this one with the flag on until `SELECT count(*) FROM projects` is 0 in every workspace's schema ([hosts.md](hosts.md#a-project-the-broker-held)). With it off, the projects that already moved keep their standby copies, takeovers and sealed backups; only the carrying of held projects stops (`broker/internal/server/server.go`) |
 | `-backup-every` | `BROKER_BACKUP_EVERY` | `10m` | Back up a project that changed at most this often, once a backup key is set ([hosts.md](hosts.md#the-sealed-backup)) |
 | `-backup-max` | `BROKER_BACKUP_MAX_BYTES` | 4 GiB | The largest sealed project backup kept; a bigger one is refused and the one before stays ([Data folder and backups](#data-folder-and-backups)) |
 | `-standby-after` | `BROKER_STANDBY_AFTER` | `2m` | A project's standby computer takes it over once its own computer was away this long, counting the time before a broker restart; a computer last heard before a start has the first minute after it to reconnect ([hosts.md](hosts.md#the-standby-takes-over)) |
 | `-standby-every` | `BROKER_STANDBY_EVERY` | `30s` | Copy a project that changed to its standby computer at most this often ([hosts.md](hosts.md#the-standbys-copy)) |
-| `-retention` | `BROKER_RETENTION` | `720h` | Keep superseded deltas and terminal chunks this long; after it a stream is shrunk to what it folds to ([protocol.md](protocol.md#streams)) |
+| `-retention` | `BROKER_RETENTION` | `720h` | Keep superseded deltas and terminal chunks this long; after it a stream is shrunk to what it folds to ([protocol.md](protocol.md#streams)), the broker's own streams every hour too |
 | `-schedule-jitter` | `BROKER_SCHEDULE_JITTER` | `1m` | Random delay for schedules due on the hour |
 | `-schedule-retry` | `BROKER_SCHEDULE_RETRY` | `30s` | Delay before retrying a failed scheduled run |
 | `-checkpoint-max` | `BROKER_CHECKPOINT_MAX_BYTES` | 200 MiB | Largest checkpoint a move carries |
 | `-pull-poll` | `BROKER_PULL_POLL` | `1m` | Ask GitHub about an open pull request this often while an app shows a chat or thread that names it |
 | `-pull-idle` | `BROKER_PULL_IDLE` | `10m` | The same otherwise |
 | `-checkpoint-keep` | `BROKER_CHECKPOINT_KEEP` | `168h` | Keep a resolved thread's checkpoints this long |
-| `-bao` | `BROKER_BAO_ADDR` | none | OpenBao's address: the keys that seal credentials and the machine CA's key stay in its Transit engine instead of `vault.key` and `ca.key` ([OpenBao](#openbao)) |
-| `-bao-token-file` | `BROKER_BAO_TOKEN_FILE` | none | File with the broker's OpenBao token, read on every call. Needed with `-bao` |
+| `-bao` | `BROKER_BAO_ADDR` | none | OpenBao's address. Required: connector values are in its key-value store, and the machine CA's key and the keys that seal the broker's key files in its Transit engine ([OpenBao](#openbao)) |
+| `-bao-token-file` | `BROKER_BAO_TOKEN_FILE` | none | File with the broker's OpenBao token, read on every call |
 | `-bao-transit` | `BROKER_BAO_TRANSIT` | `transit` | Where the Transit engine is mounted |
+| `-bao-kv` | `BROKER_BAO_KV` | `secret` | Where the key-value store (KV v2) is mounted: each workspace's connectors are under `workspaces/<id>/` |
 | `-s3` | `BROKER_S3_ENDPOINT` | none | S3 server URL: sealed blobs go to a bucket instead of `<data>/blobs` ([S3](#s3)) |
 | `-s3-bucket` | `BROKER_S3_BUCKET` | none | The bucket. Goes with `-s3` |
 | `-s3-region` | `BROKER_S3_REGION` | `us-east-1` | The bucket's region |
 | `-workspaces` | `BROKER_WORKSPACES` | on | Serve the workspaces made with `broker workspace add` beside the first one |
+| `-workspace-idle` | `BROKER_WORKSPACE_IDLE` | 10m | Close a workspace beside the first this long after its last app or computer left; the next one opens it again |
 | `-tls`, `-https`, `-acme-*` | `BROKER_TLS` and the rest | off | The broker's own HTTPS for a domain ([TLS and reaching it from phones](#tls-and-reaching-it-from-phones), below) |
 | `-version` | | | Print the version and exit |
 
@@ -125,18 +126,17 @@ Run exactly **one broker process per database**: connected sockets, approval wai
 
 ## OpenBao
 
-Designed, not built ([the git-as-source-of-truth design](../../projects/git-source-of-truth/design.md)): OpenBao stores the secret values themselves and a broker cannot run without it. Today it
-is optional and holds only the key that seals them.
-
 [OpenBao](https://openbao.org) is an open source secrets manager (the fork of HashiCorp Vault under the Linux
-Foundation). The broker can use it for three things. Only the broker talks to it: machines never do, and who gets
+Foundation). A broker needs it, and does not start without it. It uses it for four things. Only the broker talks to it: machines never do, and who gets
 which secret is still decided by the broker's leases and grants ([secrets.md](secrets.md#secrets-the-vault-and-leases)).
 
-- **The keys that seal credentials.** With `-bao`, every stored credential is sealed by a key in OpenBao's Transit
-  engine, one key a workspace (`broker-<workspace id>`, made on first use). The key never leaves OpenBao: the broker
-  sends a value to be sealed or opened, and the sealed value stays in Postgres as before. `vault.key` is not made.
-  OpenBao's audit log has every time a credential was sealed or opened (the stacks turn it on, in
-  `deploy/openbao/server.hcl`: OpenBao takes audit devices from its config file only, not over its API).
+- **Connector values.** Every value you store (a connection's, the GitHub token) is in the key-value store mounted
+  at `-bao-kv`, under `workspaces/<workspace id>/` ([secrets.md](secrets.md#secrets-the-vault-and-leases)).
+  Postgres keeps names, variables and hints, never a value. OpenBao's audit log has every write and read (the stacks
+  turn it on, in `deploy/openbao/server.hcl`: OpenBao takes audit devices from its config file only, not over its
+  API).
+- **The keys that seal the broker's key files.** The blob key and the setup token are sealed by a key in OpenBao's
+  Transit engine, one a workspace (`broker-<workspace id>`, made on first use), which never leaves OpenBao.
 - **The machine CA's key.** With `-bao`, the key of each workspace's CA is an Ed25519 key in the same Transit engine
   (`ca-<workspace id>`) and never leaves OpenBao either. The broker still builds every certificate (its daemon
   listener's, each computer's 24-hour one) and every relay token, and OpenBao signs it: one line in the audit log
@@ -148,10 +148,12 @@ which secret is still decided by the broker's leases and grants ([secrets.md](se
 
 What to know before turning it on:
 
-- **A broker that used `vault.key` moves by itself.** On the first start with `-bao` it opens every credential (each
-  value of a connection too) with `vault.key`, seals it with the OpenBao key and stores it again, then deletes
-  `vault.key` (it logs `deleted vault.key`). A move that fails part way keeps the file, and the next start tries
-  again. Starting with `-bao` and credentials still under a `vault.key` that is gone stops the broker.
+- **A broker that kept values in Postgres moves them by itself.** Releases before kept each value sealed in
+  Postgres, under `vault.key` or the Transit key. The first start of this one opens each, writes it into the
+  key-value store, deletes `vault.key` (it logs `deleted vault.key`), and then drops the sealed columns
+  (`control/00003_values_in_openbao.sql`, which refuses while a sealed value is left). A move that fails part way
+  keeps what it has not moved, and the next start goes on. Values under a `vault.key` that is gone stop the broker:
+  put the file back.
 - **A broker that used `ca.key` moves by itself too.** On the first start with `-bao` it sends the key to OpenBao,
   sealed for OpenBao's own wrapping key, checks that OpenBao signs with it, and deletes `ca.key` (it logs
   `deleted ca.key`). The CA is the same, so every paired computer stays paired. Starting with `-bao`, a `ca.pem`
@@ -165,18 +167,20 @@ What to know before turning it on:
   has an owner.
 - **OpenBao's data is then the only copy of every key.** Back it up: `doctor` warns when `volumes/openbao/backups`
   has no snapshot from the last 7 days ([the stack](#the-stack)).
-- **There is no way back built in.** A credential sealed by OpenBao opens only with OpenBao, and a CA key made in
-  OpenBao cannot be taken out. Without `-bao` the broker can read neither.
+- **There is no way back built in.** Connector values and a CA key made in OpenBao are only there.
 - **OpenBao must be up for a secret to be leased and for anything to be signed.** The broker checks it at start
   and stops if OpenBao refuses or does not answer. While OpenBao is down a run that needs a stored key does not
   get it, no computer can pair or connect again (its certificate is signed at every hello), and a call to a
   project's computer is refused; computers that are connected stay connected.
 - **The broker's token** needs only this policy (`deploy/openbao/bootstrap.sh` writes it): `create` and `update` on
-  `transit/encrypt/broker-*`, `update` on `transit/decrypt/broker-*`, and `read` on `secret/data/broker`; for the
+  `transit/encrypt/broker-*`, `update` on `transit/decrypt/broker-*`, `read` on `secret/data/broker`, `create`,
+  `read` and `update` on `secret/data/workspaces/*` and `delete` on `secret/metadata/workspaces/*` (connector values:
+  it cannot list them); for the
   machine CA, `create`, `read` and `update` on `transit/keys/ca-*` (make the key or take one in, read its public
   half), `update` on `transit/sign/ca-*` and `read` on `transit/wrapping_key`. It cannot read, export, back up or
-  delete a key. A broker that already runs with `-bao` under the older policy does not start until the policy has
-  the CA's paths: the stacks write it at every start, and your own OpenBao needs them added first.
+  delete a key. A broker under an older policy does not start until the policy has these paths (it writes and
+  reads a probe at `workspaces/<id>/check`): the stacks write it at every start, and your own OpenBao needs them
+  added first.
 - **Unsealing is the part that matters.** OpenBao's data is useless without its seal key. The stacks use a static
   seal: a 32-byte key file that unseals OpenBao at every start with nobody present. It protects you only if it is
   kept away from OpenBao's data: on other storage and in another backup. Where a cloud KMS is at hand, use its
@@ -312,20 +316,19 @@ separated) when generating the project, in the Xcode Cloud workflow's environmen
 
 ## Data folder and backups
 
-`<data>` holds `ca.pem`/`ca.key`, `vault.key`, `blobs/blob.key` and the sealed checkpoints, `owner-setup-token`
-until the workspace has an owner, and the mail outbox ([storage.md](storage.md#storage)). Back up the database and the
-data folder **separately** and keep the keys out of the database backup: the database alone is useless without
-`vault.key`, and together they open every secret. With [OpenBao](#openbao) there is no `vault.key` and no `ca.key`,
-and `blob.key` and the setup token are sealed (`.sealed`): back up OpenBao's data and its seal key instead, each
-apart from the other and from the database. With [S3](#s3) the sealed blobs are in the bucket and the blob key is
-still here. Losing the CA key (`ca.key`, or OpenBao's data when it is there) means re-pairing every machine; losing `vault.key`
-means re-entering every credential; losing `blob.key` loses checkpoints.
+`<data>` holds `ca.pem`, `blobs/blob.key.sealed` and the sealed checkpoints, `owner-setup-token.sealed` until the
+workspace has an owner, and the mail outbox ([storage.md](storage.md#storage)). Every key and every connector value
+is in [OpenBao](#openbao): back up the database, the data folder, OpenBao's data and its seal key, each apart from the
+others. With [S3](#s3) the sealed blobs are in the bucket and the sealed blob key is still here. Losing OpenBao's data
+means re-pairing every machine, re-entering every connector and losing checkpoints.
 
 A workspace beside the first keeps the same files under `<data>/workspaces/<id>/` and its rows in a schema of its
 own (`ws_…`) in the same database, so one backup of the database and the data folder covers every workspace. Make
 one with `broker -data … -db … -public-url … workspace add "Name"` (it prints the one-time setup link); `-workspaces=false`
 (`BROKER_WORKSPACES=0`) keeps a broker to its first workspace. Such a workspace uses the broker's GitHub App only
-for repositories its owner's own GitHub connection can push to.
+for repositories its owner's own GitHub connection can push to. Only the first workspace is open from the start:
+another opens when one of its people or computers reaches it, stays open while any is connected, and closes
+`-workspace-idle` (10 minutes) after the last left (`workspace open` and `workspace closed: nobody used it` in the log).
 
 `broker … workspace list` prints each workspace's id, name, state and when it was made. `broker … workspace remove
 <id> -yes` removes one beside the first, for good, while the broker runs (`docker compose exec broker broker
@@ -345,7 +348,9 @@ what it did, and the same command finishes it; until then the broker logs `a wor
 start and does not open it, and `workspace list` shows it as `removal not finished`. With [OpenBao](#openbao) its
 keys `broker-<id>` and `ca-<id>` stay, because the broker's token may not delete a key: the command prints them as
 left. They seal nothing any more; delete them with a token that may (`bao write transit/keys/<key>/config
-deletion_allowed=true`, then `bao delete transit/keys/<key>`).
+deletion_allowed=true`, then `bao delete transit/keys/<key>`). Its connector values under `secret/workspaces/<id>/`
+stay too, since the token may not list them; the command prints them as left (`bao kv list`, then `bao kv metadata
+delete` each).
 
 The sealed backup of each project, when an owner turned backups on, is a blob in the blob store (`backup-<project>`):
 in `<data>/blobs/objects/` on disk, or in the bucket with [S3](#s3). It is sealed twice: by the owner's recovery
@@ -363,6 +368,20 @@ retrying while it is down and reconnect by themselves; in-flight approvals that 
 tool call is denied, so the agent asks again. In the stack an upgrade is a new `BROKER_VERSION` and `mise run up`
 ([Released images](#released-images)).
 
+### Updating
+
+The broker runs three sets of migrations, each with its own version table: the frozen set every database had
+(`goose_db_version`, at 52), `control/` (`goose_control_version`: your computers, sign-ins, the cards of computers
+that want to join) and its own `broker/` (`goose_broker_version`), which dropped the project tables and the events of
+every project's streams ([hosts.md](hosts.md#the-brokers-own-records)). A computer's records run the frozen set,
+`control/` and `records/` (`shared/db/up.go`).
+
+A broker from before the projects left it may still hold some. The broker that drops the tables checks first, after
+the frozen set: when any project table holds a row it exits, naming each project ("the broker still holds 2 projects:
+p1 (Shop), ..."), and leaves the database as the release before left it. Start the release before it again with a
+computer that can run each project's coordinator, wait until `SELECT count(*) FROM projects` is 0 in every
+workspace's schema, then start this one again (`shared/db/held.go`).
+
 ## Logs, health and metrics
 
 All three binaries log to stderr (text slog). `GET /v1/health` answers `ok`, and `broker health` asks it from the
@@ -377,13 +396,12 @@ project, computer or person: every label has a short fixed set of values (`broke
 | --- | --- |
 | `go_*`, `process_*` | The Go runtime and the process |
 | `broker_computers_online` | Computers connected, every workspace's |
-| `broker_runs_going` | Runs of projects the broker holds itself that are queued or going; a project on its computer counts its runs there |
 | `broker_app_sockets_open` | App sockets open |
 | `broker_http_requests_total{listener, group, code}` | Requests answered by `app` or `daemon`, by the first path segment under `/v1` (`other` for one with no route, `web` outside `/v1`) and status class |
 | `broker_daemon_hellos_refused_total{reason}` | Daemon connections refused: `certificate`, `signature`, `error` |
 | `broker_calls_total{target, result}`, `broker_call_duration_seconds{target}` | Calls to `openbao` and the `bucket`, by result (`ok`, `client_error`, `server_error`, `error`), and their time |
-| `broker_schedule_lag_seconds` | How late a schedule of a project the broker holds fired after its time |
-| `broker_backup_newest_age_seconds` | Age of the newest sealed project backup; absent when there is none |
+| `broker_schedule_lag_seconds` | How late a schedule fired after its time. The broker runs no schedule since it holds no project, so it stays empty; a computer's project side reports to nobody (gaps.md) |
+| `broker_backup_newest_age_seconds` | Age of the newest sealed project backup among the open workspaces; absent when there is none |
 | `broker_backups_failed_total` | Sealed project backups that could not be made |
 
 ## The stack
@@ -402,7 +420,7 @@ flowchart LR
   broker -- "everything outside /v1" --> web[web<br/>nginx, the built web app]
   machines([Machines]) -- "wss /v1/via, their own TLS inside" --> broker
   broker --- pg[(Postgres)]
-  broker -- "seal, open" --> bao[OpenBao]
+  broker -- "values, seal, open" --> bao[OpenBao]
   agent[OpenBao Agent] -- "signs in as the broker" --> bao
   agent -- "token, env file (memory only)" --> broker
   broker -- "sealed blobs" --> s3[(SeaweedFS<br/>or your S3)]

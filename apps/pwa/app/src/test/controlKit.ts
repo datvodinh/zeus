@@ -44,9 +44,8 @@ export function machine(over: MessageInitShape<typeof MachineSchema> = {}): Mach
 
 export function credential(over: MessageInitShape<typeof CredentialInfoSchema> = {}): CredentialInfo {
   return create(CredentialInfoSchema, {
-    kind: "env_var",
+    kind: "connection",
     name: "NPM_TOKEN",
-    leaseS: 3600,
     ...over,
   });
 }

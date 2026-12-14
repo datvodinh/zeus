@@ -298,6 +298,9 @@
   margin: 0 16px 8px;
   display: flex;
   flex-direction: column;
+  /* The steps and the conversation scroll apart: a hairline shows where one ends. */
+  padding-bottom: 6px;
+  border-bottom: 0.5px solid var(--sep);
 }
 .srow {
   display: flex;

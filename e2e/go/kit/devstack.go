@@ -4,10 +4,13 @@ import (
 	"context"
 	"crypto/rand"
 	"encoding/hex"
+	"encoding/json"
 	"io"
+	"net/http"
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/minio/minio-go/v7"
@@ -19,8 +22,6 @@ import (
 // The OpenBao and SeaweedFS of e2e/compose.yaml, on the loopback ports it publishes, with its
 // placeholder secrets.
 const (
-	baoAddr    = "http://127.0.0.1:8210"
-	baoToken   = "dev-only-broker-token"
 	s3Endpoint = "http://127.0.0.1:8333"
 	s3Access   = "app-dev"
 	s3Secret   = "app-dev-secret"
@@ -42,15 +43,36 @@ func devStack(t testing.TB, services, once []string) {
 	}
 }
 
-// OpenBao starts the dev stack's OpenBao and returns the broker flags that keep the vault's keys there.
+// OpenBao returns the broker flags for the dev stack's OpenBao, which every broker the stack starts already has.
 func OpenBao(t testing.TB) []string {
 	t.Helper()
-	devStack(t, []string{"openbao"}, []string{"openbao-init"})
-	token := filepath.Join(t.TempDir(), "bao-token")
-	if err := os.WriteFile(token, []byte(baoToken+"\n"), 0o600); err != nil {
+	stack.Bin(t, "broker")
+	return stack.OpenBaoArgs()
+}
+
+// BaoSecret reads one secret from the dev stack's OpenBao.
+func BaoSecret(t *testing.T, path string) map[string]string {
+	t.Helper()
+	req, _ := http.NewRequest(http.MethodGet, stack.BaoAddr+"/v1/secret/data/"+path, http.NoBody)
+	token, err := os.ReadFile(stack.BaoTokenFile)
+	if err != nil {
 		t.Fatal(err)
 	}
-	return []string{"-bao", baoAddr, "-bao-token-file", token}
+	req.Header.Set("X-Vault-Token", strings.TrimSpace(string(token)))
+	res, err := http.DefaultClient.Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = res.Body.Close() }()
+	var body struct {
+		Data struct {
+			Data map[string]string `json:"data"`
+		} `json:"data"`
+	}
+	if res.StatusCode != http.StatusOK || json.NewDecoder(res.Body).Decode(&body) != nil {
+		t.Fatalf("OpenBao answered %s for %s", res.Status, path)
+	}
+	return body.Data.Data
 }
 
 // Bucket is a bucket of the dev stack's SeaweedFS, made for one test.

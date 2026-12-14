@@ -143,7 +143,11 @@ export const worker = JSON.stringify({
         {
           tool: "Bash",
           input: {
-            command: 'test "$STRIPE_DEPLOY_KEY" = "sk-or-test-1234" && echo has-key || echo no-key',
+            // The value comes in the run's file once you allow the connection; the key is not in the command, so
+            // a run without it has nothing to redact.
+            command:
+              'for i in $(seq 150); do set -a; . "$CONNECTORS_FILE"; set +a; [ -n "$STRIPE_DEPLOY_KEY" ] && break; sleep 0.2; done; ' +
+              'test "${STRIPE_DEPLOY_KEY#sk-or-test-}" = 1234 && echo has-key || echo no-key',
             description: "Check the key",
           },
         },

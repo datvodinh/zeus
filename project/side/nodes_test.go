@@ -21,10 +21,10 @@ func TestNodeCommandsComeFromTheComputersFacts(t *testing.T) {
 	}
 }
 
-func TestScheduleEgressOfAThreadNoScheduleStartedIsNothing(t *testing.T) {
+func TestThreadEgressOfAThreadNoScheduleStartedAndNoConnectionIsNothing(t *testing.T) {
 	t.Parallel()
 	s, _ := unitSide(fakeDB{})
-	if got := (inboxHost{s}).ScheduleEgress(context.Background(), "t1"); got != nil {
+	if got := (inboxHost{s}).ThreadEgress(context.Background(), "t1"); got != nil {
 		t.Fatalf("got %v, want nil", got)
 	}
 }

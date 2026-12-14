@@ -132,11 +132,10 @@ func TestGeminiNeedsAKey(t *testing.T) {
 // the reset Grok reports. A computer whose daemon has XAI_API_KEY has room of its own: the thread goes on there
 // through Grok's key sign-in, with no Sign In item.
 func TestGrokSignInLimitThenAPIKey(t *testing.T) {
-	// The broker holds this project: a meter is kept where a project's records are, and the test reads it there.
-	b := stack.StartBroker(t, stack.Options{Args: []string{"-records-on-host=false"}})
+	b := stack.StartBroker(t, stack.Options{})
 	_, app := b.Owner()
-	pr := kit.NewProject(t, app, "Grok")
 	b.StartCoordinator(coordGeminiGrok)
+	pr := kit.NewProject(t, app, "Grok")
 	m := b.Pair(app, stack.MachineOpts{Name: "grk", Role: "code", Scenario: workerGeminiGrok, Idle: 3 * time.Second})
 
 	th := kit.StartThread(t, app, pr.Id, "start: grok")

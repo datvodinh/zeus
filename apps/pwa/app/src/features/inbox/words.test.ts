@@ -31,7 +31,7 @@ test.each([
   [{ action: "network" }, "Reaches the network"],
   [{ action: "cu_action" }, "Acts on the screen"],
   [{ action: "pair" }, "Joins your machines"],
-  [{ action: "secret" }, "Hands a credential to the agent"],
+  [{ action: "secret" }, "Hands a connection to this thread until it resolves"],
   [{ action: "shell" }, ""],
   [{ action: "something_new" }, ""],
 ])("consequence of %j is %j", (over, want) => {

@@ -13,43 +13,32 @@ import (
 	pb "example.com/app/shared/gen/protocolv1"
 )
 
-// A broker that kept the vault's key in a file is given OpenBao: the secrets it stored move under a key that never
-// leaves OpenBao, the key file is deleted, a secret stored from then on never touches it, and a run still
-// gets its secret. Nothing of a secret reaches a log.
-func TestCredentialsSealedByOpenBao(t *testing.T) {
-	bao := kit.OpenBao(t)
+// A connection's values are in OpenBao's key-value store, under the workspace's own path, and nowhere in the
+// database, which keeps only each value's variable and hint; a run gets them from there, and a broker without
+// OpenBao does not start. Nothing of a value reaches a log.
+func TestValuesInOpenBao(t *testing.T) {
 	b := stack.StartBroker(t, stack.Options{})
-	br, app := b.Owner()
+	_, app := b.Owner()
 	const key = "tok-e2e-openbao-secret-0123456789abcdefgh"
-	app.Do(&pb.Request_CredentialSet{CredentialSet: &pb.CredentialSet{Kind: "secret", Name: "deploy/token", Value: key}})
-
-	// byOpenBao says, for each stored credential, whether OpenBao's Transit sealed it.
-	byOpenBao := func() string {
-		return strings.Join(b.Strings(`SELECT name || '=' || (substring(value_sealed from 1 for 7) = 'vault:v'::bytea)::text
-			FROM credentials WHERE kind = 'secret' ORDER BY name`), " ")
+	app.Do(&pb.Request_CredentialSet{CredentialSet: &pb.CredentialSet{
+		Kind: "connection", Name: "deploy/token", Description: "The deploy service",
+		Values: []*pb.CredentialValue{{Key: "DEPLOY_TOKEN", Value: key}},
+	}})
+	ws := b.Strings(`SELECT id FROM public.workspaces WHERE schema_name = current_schema()`)
+	if len(ws) != 1 {
+		t.Fatalf("workspaces: %v", ws)
 	}
-	keyFile := filepath.Join(b.DataDir, "vault.key")
-	if _, err := os.Stat(keyFile); err != nil || byOpenBao() != "deploy/token=false" {
-		t.Fatalf("before OpenBao the key is a file: %v, sealed %q", err, byOpenBao())
+	if got := kit.BaoSecret(t, "workspaces/"+ws[0]+"/connectors/deploy/token"); got["DEPLOY_TOKEN"] != key {
+		t.Fatalf("OpenBao holds %d values for the connection", len(got))
 	}
-
-	b.RestartWith(bao...)
-	if got := byOpenBao(); got != "deploy/token=true" {
-		t.Fatalf("the stored key did not move to OpenBao: %q", got)
+	if cols := b.Strings(`SELECT table_name || '.' || column_name FROM information_schema.columns
+		WHERE table_schema = current_schema() AND column_name IN ('value_sealed', 'sealed_as')`); len(cols) != 0 {
+		t.Fatalf("the database still has sealed columns: %v", cols)
 	}
-	// The file key sealed nothing that is left, so the broker deleted it.
-	if _, err := os.Stat(keyFile); !os.IsNotExist(err) {
-		t.Fatalf("the key file is still there once OpenBao sealed everything: %v", err)
-	}
-	b.Restart()
-	app = br.Open()
-	const xai = "sk-e2e-openbao-later-0123456789abcdef"
-	app.Do(&pb.Request_CredentialSet{CredentialSet: &pb.CredentialSet{Kind: "secret", Name: "stripe/key", Value: xai}})
-	if _, err := os.Stat(keyFile); !os.IsNotExist(err) || byOpenBao() != "deploy/token=true stripe/key=true" {
-		t.Fatalf("with OpenBao no key file comes back: %v, sealed %q", err, byOpenBao())
+	if hints := b.Strings(`SELECT key || '=' || hint FROM credential_values`); len(hints) != 1 || strings.Contains(hints[0], key) {
+		t.Fatalf("the database keeps more than the variable and its hint: %d rows", len(hints))
 	}
 
-	// The secret OpenBao opens is the one a run gets.
 	pr := kit.NewProject(t, app, "Ops")
 	b.StartCoordinator(`{"rules":[{"match":["New event"],"steps":[{"sleep_ms":1}]}]}`)
 	m := b.Pair(app, stack.MachineOpts{Name: "runner", Role: "code", HostScripts: true})
@@ -63,12 +52,20 @@ func TestCredentialsSealedByOpenBao(t *testing.T) {
 	}
 	runs := kit.WaitRuns(t, app, sc.Id, "the script ran", func(r []*pb.ScheduleRun) bool { return len(r) == 1 && r[0].State == "succeeded" })
 	if !strings.Contains(runs[0].Log, "has-secret") || strings.Contains(runs[0].Log, key) {
-		t.Fatalf("the run did not get the stored secret: %+v", runs[0])
+		t.Fatalf("the run did not get the stored value: %+v", runs[0])
 	}
-	for _, secret := range []string{key, xai} {
-		if strings.Contains(b.Proc.Output(), secret) || strings.Contains(m.Proc.Output(), secret) {
-			t.Fatal("a key leaked into a log")
-		}
+	if strings.Contains(b.Proc.Output(), key) || strings.Contains(m.Proc.Output(), key) {
+		t.Fatal("a value leaked into a log")
+	}
+
+	b.Stop()
+	p := stack.Start(t, "broker", stack.Bin(t, "broker"), []string{"BROKER_BAO_ADDR="},
+		"-data", b.DataDir, "-db", b.DB, "-http", "127.0.0.1:0", "-daemon", "127.0.0.1:0")
+	if err := p.Wait(30 * time.Second); err == nil || strings.Contains(err.Error(), "still running") {
+		t.Fatalf("the broker started without OpenBao: %v", err)
+	}
+	if out := p.Output(); !strings.Contains(out, "OpenBao is required") {
+		t.Fatalf("the log does not say why: %s", out)
 	}
 }
 

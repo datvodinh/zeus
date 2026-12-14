@@ -18,7 +18,7 @@ import (
 // on (a computer's certificate, a relay token) is signed by OpenBao.
 func TestMachineCAKeyMovesToOpenBao(t *testing.T) {
 	bao := kit.OpenBao(t)
-	b := stack.StartBroker(t, stack.Options{})
+	b := stack.StartBroker(t, stack.Options{KeysInFiles: true})
 	br, app := b.Owner()
 	app.Subscribe("fleet")
 	b.Pair(app, stack.MachineOpts{Name: "before", Role: "code"})
@@ -96,7 +96,7 @@ func TestMachineCAKeyIsMadeInOpenBao(t *testing.T) {
 // would sign with a CA no computer pinned.
 func TestMachineCAWithoutItsKeyStopsTheBroker(t *testing.T) {
 	bao := kit.OpenBao(t)
-	b := stack.StartBroker(t, stack.Options{})
+	b := stack.StartBroker(t, stack.Options{KeysInFiles: true})
 	b.Stop()
 	if err := os.Remove(filepath.Join(b.DataDir, "ca.key")); err != nil {
 		t.Fatal(err)

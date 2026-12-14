@@ -62,7 +62,7 @@ message ModelsReport {
 // CredentialSet stores a secret for an outside system. Values are write-only. Never a model sign-in or key: those
 // stay on the worker.
 message CredentialSet {
-  // connection | env_var | ssh_key | login | github_token | secret
+  // connection | github_token. env_var, secret, ssh_key and login are connections since v1.77.
   string kind = 1;
   string name = 2;
   reserved 3;
@@ -71,10 +71,11 @@ message CredentialSet {
   // Empty keeps the stored value (scope changes only).
   string value = 5;
   int64 expires_ms = 6;
-  // Who can use it: machine names and harnesses; empty = any.
+  // Where it may be used: machine names; empty = any.
   repeated string machines = 7;
-  repeated string agents = 8;
-  int32 lease_s = 9;
+  // 8 and 9: the agents that could use it and the lease length (removed in v1.77: never enforced in a way that held).
+  reserved 8, 9;
+  reserved "agents", "lease_s";
   // 10: "ask each time", which decided nothing (removed in v1.67).
   reserved 10;
   reserved "ask_each_time";
@@ -84,12 +85,12 @@ message CredentialSet {
   // A connection's values, each the variable a run gets it as. They replace the stored set: a key left out is
   // removed, and an empty value keeps the stored one. None at all keeps every value (a change of scope only).
   repeated CredentialValue values = 12;
-  // A connection: the hosts its values are sent to (api.stripe.com, *.supabase.co). A run gets a stand-in for each
-  // value, and its egress proxy puts the value in only in a request to one of these hosts, over TLS.
+  // A connection: the hosts its values are used at (api.stripe.com, *.supabase.co), optional. The run's brief
+  // names them and its egress allowlist admits them (D20); they guard nothing on their own.
   repeated string hosts = 13;
-  // A connection whose values cannot be swapped in on the way (a database password, a key that signs requests): the
-  // run gets them as they are, and agents see them. A connection needs hosts unless it is plain.
-  bool plain = 14;
+  // 14: plain, for values that could not be swapped in by the run's proxy (removed in v1.79: every value is real).
+  reserved 14;
+  reserved "plain";
 }
 
 // CredentialValue is one value of a connection: the variable it reaches a run as, and the value (write-only).
@@ -125,17 +126,17 @@ message Lease {
   int64 expires_ms = 2;
   // 3 to 10: the model login the broker used to hand out (a key, a key helper, a sealed shared sign-in).
   reserved 3, 4, 5, 6, 7, 8, 9, 10;
-  // The connections bound to hosts. env holds plain values only; these values never reach the run: it gets a
-  // stand-in for each, which its egress proxy swaps for the value in a request to one of the hosts.
+  // The leased connections that name hosts, for the run's brief; their values are in env like every other.
   repeated LeasedConnector connectors = 11;
 }
 
-// LeasedConnector is one connection a run leased, with its values, for the run's egress proxy only.
+// LeasedConnector is one connection a run leased and the hosts it is used at, without its values.
 message LeasedConnector {
   string name = 1;
   repeated string hosts = 2;
-  // By the variable each reaches the run as (holding its stand-in).
-  map<string, string> values = 3;
+  // 3: the values, for the run's proxy to swap in (removed in v1.79).
+  reserved 3;
+  reserved "values";
 }
 
 // BoxKey is the key a computer takes sealed messages on: an X25519 key signed by its machine key, with the machine
@@ -200,8 +201,9 @@ message CredentialInfo {
   int64 expires_ms = 5;
   int64 updated_ms = 6;
   repeated string machines = 7;
-  repeated string agents = 8;
-  int32 lease_s = 9;
+  // 8 and 9: agents and lease length (removed in v1.77).
+  reserved 8, 9;
+  reserved "agents", "lease_s";
   // 10: "ask each time", which decided nothing (removed in v1.67).
   reserved 10;
   reserved "ask_each_time";
@@ -211,9 +213,36 @@ message CredentialInfo {
   // A connection's description and the variables its values reach a run as, with their hints.
   string description = 13;
   repeated CredentialKey keys = 14;
-  // A connection's hosts and whether agents see its values (CredentialSet).
+  // A connection's hosts (CredentialSet).
   repeated string hosts = 15;
-  bool plain = 16;
+  // 16: plain (removed in v1.79).
+  reserved 16;
+  reserved "plain";
+  // Where a connection is allowed now: each thread a person allowed it in that has not resolved, and each schedule a
+  // person saved naming it (v1.80).
+  repeated ConnectionUse allowed = 17;
+}
+
+// ConnectionUse is one thread or one schedule a connection is allowed in.
+message ConnectionUse {
+  // Set for a thread.
+  string thread = 1;
+  // Set for a schedule.
+  string schedule = 2;
+  string project = 3;
+  string project_name = 4;
+  // The thread's title or the schedule's name.
+  string title = 5;
+  int64 since_ms = 6;
+  // A run of the thread holds the values now.
+  bool running = 7;
+}
+
+// CredentialDisallow takes a connection away from a thread: the thread's approval is revoked, its run stops, and it
+// asks again the next time it needs it. An empty thread takes it away from every thread; schedules keep it.
+message CredentialDisallow {
+  string name = 1;
+  string thread = 2;
 }
 
 // CredentialKey is one value of a connection without the value.

@@ -17,7 +17,7 @@ const coordSchedules = `{"rules":[
    {"mcp":"schedule_create","args":{"name":"Nightly backup","cron":"0 2 * * *","kind":"script","run":"echo nightly","notify":"always"}},
    {"mcp":"post_message","args":{"text":"Created {{last.id}}, {{last.state}}."}}]},
  {"match":["chat.message","\"text\":\"sch_"],"steps":[
-   {"mcp":"schedule_update","args":{"id":"{{env.text}}","name":"Nightly backup","cron":"0 2 * * *","kind":"script","run":"echo nightly","notify":"always","secrets":["openrouter/api-key"]}},
+   {"mcp":"schedule_update","args":{"id":"{{env.text}}","name":"Nightly backup","cron":"0 2 * * *","kind":"script","run":"echo nightly","notify":"always","secrets":["deploy/token"]}},
    {"mcp":"post_message","args":{"text":"Updated: {{last.state}}"}}]},
  {"match":["New event"],"steps":[{"sleep_ms":1}]}
 ]}`
@@ -49,13 +49,16 @@ func TestScriptSchedules(t *testing.T) {
 	pr := kit.NewProject(t, app, "Ops")
 	b.StartCoordinator(coordSchedules)
 	b.Pair(app, stack.MachineOpts{Name: "runner", Role: "code", HostScripts: true})
-	app.Do(&pb.Request_CredentialSet{CredentialSet: &pb.CredentialSet{Kind: "secret", Name: "openrouter/api-key", Value: "sk-or-test-1234"}})
+	app.Do(&pb.Request_CredentialSet{CredentialSet: &pb.CredentialSet{
+		Kind: "connection", Name: "deploy/token", Description: "The backup target",
+		Values: []*pb.CredentialValue{{Key: "DEPLOY_TOKEN", Value: "sk-or-test-1234"}},
+	}})
 	app.Subscribe("schedules:" + pr.Id)
 
 	// 1. A script that succeeds, with its secret in the environment and never in the log.
 	ok := kit.SetSchedule(t, app, &pb.Schedule{
 		Project: pr.Id, Name: "Backup", Every: "6h", Kind: "script", Notify: "always",
-		Run: `test "$OPENROUTER_API_KEY" = "sk-or-test-1234" && echo has-key; echo backed-up`, Secrets: []string{"openrouter/api-key"},
+		Run: `test "$DEPLOY_TOKEN" = "sk-or-test-1234" && echo has-key; echo backed-up`, Secrets: []string{"deploy/token"},
 	})
 	if ok.State != "active" || ok.Label == "" || ok.NextRunMs < time.Now().Add(5*time.Hour).UnixMilli() || ok.Overlap != "skip" || ok.Catchup != "latest:1h" || ok.Retries != 2 || ok.TimeoutS != 600 {
 		t.Fatalf("new schedule %+v", ok)

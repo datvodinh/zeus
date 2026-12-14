@@ -17,7 +17,7 @@ import (
 // starts a thread, the thread runs on another of your computers, and the app follows it, all through the broker,
 // which stores none of it.
 func TestAThreadOfAProjectOnItsComputer(t *testing.T) {
-	b := stack.StartBroker(t, stack.Options{Args: []string{"-records-on-host"}})
+	b := stack.StartBroker(t, stack.Options{})
 	_, app := b.Owner()
 	app.Subscribe("fleet", "inbox")
 	b.StartCoordinator(coordBasic)
@@ -57,8 +57,8 @@ func TestAThreadOfAProjectOnItsComputer(t *testing.T) {
 	if d := app.Do(&pb.Request_ThreadGet{ThreadGet: &pb.ThreadGet{Thread: th.Id}}).GetThreadDetail(); d.GetThread().GetId() != th.Id {
 		t.Fatalf("the thread's detail: %v", d)
 	}
-	if ours := b.Strings(`SELECT ((SELECT count(*) FROM public.threads) + (SELECT count(*) FROM public.runs) + (SELECT count(*) FROM public.events WHERE stream = $1))::text`, ts); ours[0] != "0" {
-		t.Fatalf("threads, runs and events of the thread in the broker: %s", ours[0])
+	if ours := b.Strings(`SELECT count(*)::text FROM public.events WHERE stream = $1`, ts)[0] + " " + b.Holds(); ours != "0 0" {
+		t.Fatalf("events of the thread and rows of a project in the broker: %s", ours)
 	}
 }
 
@@ -79,7 +79,7 @@ func onHost(t *testing.T, app *stack.App, name string) *pb.Project {
 // A run that lasts longer than a few heartbeats keeps running: the broker tells each place only about its own
 // runs, so the broker's own project side does not take the run for one that moved away.
 func TestALongRunOfAProjectOnItsComputerKeepsRunning(t *testing.T) {
-	b := stack.StartBroker(t, stack.Options{Args: []string{"-records-on-host"}})
+	b := stack.StartBroker(t, stack.Options{})
 	_, app := b.Owner()
 	app.Subscribe("fleet", "inbox")
 	b.StartCoordinator(kit.CoordStart)
@@ -98,7 +98,7 @@ func TestALongRunOfAProjectOnItsComputerKeepsRunning(t *testing.T) {
 // The computer a run is on dies: the computer that holds the project hears it from the broker and moves the run to
 // another of your computers.
 func TestARunOfAProjectOnItsComputerMovesWhenAMachineDies(t *testing.T) {
-	b := stack.StartBroker(t, stack.Options{MoveAfter: 2 * time.Second, Args: []string{"-records-on-host"}})
+	b := stack.StartBroker(t, stack.Options{MoveAfter: 2 * time.Second})
 	_, app := b.Owner()
 	app.Subscribe("fleet", "inbox")
 	b.StartCoordinator(kit.CoordStart)
@@ -131,7 +131,7 @@ const workerUsage = `{"rules":[
 // Usage is one list across your projects, wherever each is kept: a subscription used by projects on two of your
 // computers is one row, with the fuller reading of its window.
 func TestUsageSpansProjectsOnTheirComputers(t *testing.T) {
-	b := stack.StartBroker(t, stack.Options{Args: []string{"-records-on-host"}})
+	b := stack.StartBroker(t, stack.Options{})
 	_, app := b.Owner()
 	app.Subscribe("fleet", "inbox")
 	b.StartCoordinator(kit.CoordStart)

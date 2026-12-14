@@ -50,7 +50,7 @@ SELECT
   (SELECT count(*) FROM passkeys p JOIN users u ON u.id = p.user_id WHERE u.workspace_id = w.id) AS passkeys,
   (SELECT min(m.created_at) FROM machines m WHERE m.status = 'approved')::timestamptz AS paired_at,
   coalesce((SELECT m.name FROM machines m WHERE m.status = 'approved' ORDER BY m.created_at, m.id LIMIT 1), '')::text AS paired_name,
-  (SELECT min(p.created_at) FROM projects p)::timestamptz AS project_at
+  (SELECT min(h.created_at) FROM project_homes h)::timestamptz AS project_at
 FROM workspaces w WHERE w.id = $1
 `
 

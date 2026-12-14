@@ -37,6 +37,20 @@ type Credentials interface {
 	// Connections are the connections as an agent may read them: name, description, the variables
 	// their values reach a run as, and scope. Never a value.
 	Connections(ctx context.Context) []*pb.CredentialInfo
+	// Allow notes a connection allowed in a thread, or named by a schedule a person saved, for the Connections page:
+	// the approval is the project's, and the control side may not hold the project.
+	Allow(ctx context.Context, at ConnectionAt, name string)
+	// Release ends every connection noted for at's thread (it resolved) or schedule (saved anew, or deleted).
+	Release(ctx context.Context, at ConnectionAt)
+}
+
+// ConnectionAt is a thread or a schedule a connection is allowed in, with the names the page shows.
+type ConnectionAt struct {
+	Project     string `json:"project"`
+	ProjectName string `json:"project_name,omitempty"`
+	Thread      string `json:"thread,omitempty"`
+	Schedule    string `json:"schedule,omitempty"`
+	Title       string `json:"title,omitempty"`
 }
 
 // Models are the model lists each harness reported.

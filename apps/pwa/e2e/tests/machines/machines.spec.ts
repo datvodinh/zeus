@@ -23,7 +23,7 @@ test("Add a Machine: command, the machine checks in, approve it, it shows Ready"
   await expect(app.getByTestId("approve-machine")).toHaveCount(0);
   await app.getByTestId("pair-done").click();
   const card = app.getByTestId("machine-card").filter({ hasText: host });
-  await expect(card).toContainText("Ready");
+  await expect(card).toContainText("Idle");
 });
 
 test("Reject a machine that checks in, and it never shows", async ({ app, broker }) => {

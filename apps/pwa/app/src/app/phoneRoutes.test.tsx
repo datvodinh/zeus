@@ -58,10 +58,10 @@ test("/search is Projects with its field focused; / is Projects with the field t
   expect(document.activeElement).not.toBe(screen.getByRole("textbox", { name: "Search" }));
 });
 
-test("/machines opens with the Agents and Credentials rows", () => {
+test("/machines opens with the Agents and Connections rows", () => {
   show("/machines");
   expect(screen.getByTestId("open-agents")).toBeTruthy();
-  expect(screen.getByTestId("open-credentials")).toBeTruthy();
+  expect(screen.getByTestId("open-connections")).toBeTruthy();
 });
 
 test("/machines/:id/desktops/:desktop is the desktop's page, and /control under it the Control view", () => {

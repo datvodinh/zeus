@@ -13,7 +13,7 @@ import (
 const coordRule = `{"rules":[
  {"match":["chat.message","start: deploy"],"steps":[
    {"mcp":"start_thread","args":{"title":"{{env.text}}","goal":"{{env.text}}",
-     "needs":{"kind":"code","secrets":["deploy/token","openrouter/api-key","anthropic/api-key"]}}}]},
+     "needs":{"kind":"code","secrets":["deploy/token"]}}}]},
  {"match":["New event"],"steps":[{"sleep_ms":1}]}
 ]}`
 
@@ -44,17 +44,24 @@ func TestTheControlSideHoldsNoModelCredential(t *testing.T) {
 		t.Fatalf("credentials listed: %v", got)
 	}
 
-	// Secrets of other kinds are stored as before. Two of them spell a model key variable.
+	// A connection is stored; one that holds a model key variable is refused like the kinds above.
 	const token, router, anthropic = "tok-e2e-deploy-0123456789", "sk-or-v1-e2e-rule-0123456789", "sk-ant-e2e-rule-named-0123456789"
-	app.Do(&pb.Request_CredentialSet{CredentialSet: &pb.CredentialSet{Kind: "secret", Name: "deploy/token", Value: token}})
-	app.Do(&pb.Request_CredentialSet{CredentialSet: &pb.CredentialSet{Kind: "secret", Name: "openrouter/api-key", Value: router}})
-	app.Do(&pb.Request_CredentialSet{CredentialSet: &pb.CredentialSet{Kind: "env_var", Name: "anthropic/api-key", Value: anthropic}})
+	connection := func(name, key, value string) *pb.CredentialSet {
+		return &pb.CredentialSet{Kind: "connection", Name: name, Description: "The deploy service", Values: []*pb.CredentialValue{{Key: key, Value: value}}}
+	}
+	app.Do(&pb.Request_CredentialSet{CredentialSet: connection("deploy/token", "DEPLOY_TOKEN", token)})
+	for key, value := range map[string]string{"OPENROUTER_API_KEY": router, "ANTHROPIC_API_KEY": anthropic} {
+		if _, err := app.Try(&pb.Request_CredentialSet{CredentialSet: connection("model", key, value)}); err == nil || !strings.Contains(err.Error(), "is a model key") {
+			t.Fatalf("storing %s: %v", key, err)
+		}
+	}
 
 	m := b.Pair(app, stack.MachineOpts{
 		Name: "worker", Role: "code",
 		Scenario: `{"rules":[{"match":["start: deploy"],"steps":[{"text":"Deploying."},{"sleep_ms":60000},{"text":"never"}]}]}`,
 	})
 	th := kit.StartThread(t, app, pr.Id, "start: deploy")
+	kit.AllowConnection(t, app, th.Id, "deploy/token")
 	app.Wait("thread:"+th.Id, 30*time.Second, "the agent's words", func(ev *pb.StreamEvent) bool { return ev.GetAgentMessage() != nil })
 
 	// The agent started on what its computer has, which here is nothing: no key and no token came from the lease.
@@ -74,11 +81,12 @@ func TestTheControlSideHoldsNoModelCredential(t *testing.T) {
 		return ev.Kind == "computer.offline" && ev.GetComputer().GetMachine().GetName() == "worker"
 	})
 	raw := m.Raw(b)
+	var lease *pb.Lease
 	stack.Eventually(t, 10*time.Second, "the project's computer sees the worker back", func() bool {
-		_, err := raw.Try(&pb.Request_LeaseGet{LeaseGet: &pb.LeaseGet{Run: runs[0].Id}})
+		res, err := raw.Try(&pb.Request_LeaseGet{LeaseGet: &pb.LeaseGet{Run: runs[0].Id}})
+		lease = res.GetLease()
 		return err == nil
 	})
-	lease := raw.Do(&pb.Request_LeaseGet{LeaseGet: &pb.LeaseGet{Run: runs[0].Id}}).GetLease()
 	if len(lease.Env) != 1 || lease.Env["DEPLOY_TOKEN"] != token {
 		names := make([]string, 0, len(lease.Env))
 		for k := range lease.Env {

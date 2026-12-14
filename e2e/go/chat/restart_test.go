@@ -1,9 +1,6 @@
 package chat
 
 import (
-	"crypto/ecdh"
-	"crypto/rand"
-	"encoding/base64"
 	"strings"
 	"testing"
 	"time"
@@ -78,43 +75,4 @@ func TestAStandbyTakesOverAfterABrokerRestart(t *testing.T) {
 		t.Fatalf("taken over %v after the restart, in the minute computers have to reconnect", took)
 	}
 	t.Logf("taken over %v after the restart", took)
-}
-
-// With -records-on-host=false the moves pass stops, and only it: a project already on a computer still gets standby
-// copies and sealed backups, and a project the broker holds stays in the broker.
-func TestPassesRunWithRecordsInTheBroker(t *testing.T) {
-	b, owner, _, linux, _, _, project := standbyPair(t, "-standby-every=1s", "-backup-every=1s")
-	before := copyMark(linux, project)
-	b.RestartWith("-records-on-host=false")
-	app := owner.Open()
-	app.Subscribe("chat:" + project)
-
-	key, err := ecdh.X25519().GenerateKey(rand.Reader)
-	if err != nil {
-		t.Fatal(err)
-	}
-	app.Do(&pb.Request_BackupKeySet{BackupKeySet: &pb.BackupKeySet{PublicKey: base64.StdEncoding.EncodeToString(key.PublicKey().Bytes())}})
-	say(t, app, project, "Second")
-	answered(t, app, project, "Hello from the coordinator computer.")
-	stack.Eventually(t, 60*time.Second, "the standby's copy has what was said after the restart", func() bool {
-		now := copyMark(linux, project)
-		return now != "" && now != before
-	})
-	stack.Eventually(t, 60*time.Second, "a sealed backup of the project", func() bool {
-		for _, bk := range app.Do(&pb.Request_BackupList{BackupList: &pb.BackupList{}}).GetBackups().GetBackups() {
-			if bk.Project == project && bk.Bytes > 0 {
-				return true
-			}
-		}
-		return false
-	})
-
-	held := app.Do(&pb.Request_ProjectCreate{ProjectCreate: &pb.ProjectCreate{Repository: stack.NewRepository("held"), MakeRepository: true, Name: "Held"}}).GetProject().GetProject()
-	time.Sleep(5 * time.Second)
-	if n := b.Strings(`SELECT count(*)::text FROM public.project_homes WHERE project_id = $1`, held.Id)[0]; n != "0" {
-		t.Fatal("a project the broker holds was moved to a computer with -records-on-host=false")
-	}
-	if n := b.Strings(`SELECT count(*)::text FROM public.projects WHERE id = $1`, held.Id)[0]; n != "1" {
-		t.Fatal("the project the broker holds is not in its records")
-	}
 }

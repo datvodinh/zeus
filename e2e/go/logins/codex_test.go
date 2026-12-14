@@ -227,11 +227,10 @@ const workerCodexLimit = `{"rules":[
 // room of its own: the thread goes on there, on that key, signed in over the protocol in a separate home, never
 // through the environment, with no Sign In item and no sign-in left behind when the process ends.
 func TestCodexLimitWaitsAndTheWorkersKey(t *testing.T) {
-	// The broker holds this project: a meter is kept where a project's records are, and the test reads it there.
-	b := stack.StartBroker(t, stack.Options{Args: []string{"-records-on-host=false"}})
+	b := stack.StartBroker(t, stack.Options{})
 	_, app := b.Owner()
-	pr := kit.NewProject(t, app, "Codex limits")
 	b.StartCoordinator(kit.CoordStart)
+	pr := kit.NewProject(t, app, "Codex limits")
 	b.Pair(app, stack.MachineOpts{Name: "cxl", Role: "code", Scenario: workerCodexLimit, Idle: 2 * time.Second})
 
 	th := kit.StartThread(t, app, pr.Id, "start: openai limit")

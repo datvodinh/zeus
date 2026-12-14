@@ -39,7 +39,16 @@ func (r *run) start(ctx context.Context) error {
 		env[k] = v
 		r.known = append(r.known, []byte(v))
 	}
-	conns := r.standIns(res.GetLease(), env)
+	keys := takeKeys(env)
+	fileBrief := ""
+	named := r.a.Thread.GetNeeds().GetSecrets()
+	// A script is the command itself, so it keeps its values in its environment.
+	if r.a.Run.Harness != "script" && (len(env) > 0 || len(named) > 0) {
+		if fileBrief, err = r.putFile(env, res.GetLease().GetExpiresMs(), named); err != nil {
+			return err
+		}
+	}
+	connBrief := connectionBrief(res.GetLease())
 	r.login = "subscription"
 	// Every connection the run makes goes through its egress proxy; hosts off the allowlist wait in the Inbox.
 	// Where bubblewrap works, an agent's process gets its own network namespace whose only way out is the proxy, so
@@ -58,8 +67,9 @@ func (r *run) start(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
-	if len(conns) > 0 {
-		if err := r.swap(env, conns); err != nil {
+	keyBrief := ""
+	if len(keys) > 0 {
+		if keyBrief, err = r.startAgent(env, keys); err != nil {
 			return err
 		}
 	}
@@ -109,8 +119,14 @@ func (r *run) start(ctx context.Context) error {
 			}
 		}
 	}
-	if len(conns) > 0 {
-		sys += "\n\n" + standInBrief(conns)
+	if connBrief != "" {
+		sys += "\n\n" + connBrief
+	}
+	if keyBrief != "" {
+		sys += "\n\n" + keyBrief
+	}
+	if fileBrief != "" {
+		sys += "\n\n" + fileBrief
 	}
 	if r.files != nil {
 		sys += "\n\nProject files: " + r.files.dir + " (also $PROJECT_FILES). One folder the whole project shares: README.md maps it, " +
@@ -175,6 +191,9 @@ func (r *run) start(ctx context.Context) error {
 	r.mu.Unlock()
 	for _, text := range early {
 		_ = p.Send(context.Background(), text)
+	}
+	if r.envFile != "" {
+		r.askConnectors(context.WithoutCancel(ctx), named)
 	}
 	go r.pump(context.WithoutCancel(ctx))
 	go r.send(context.WithoutCancel(ctx))

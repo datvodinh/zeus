@@ -1,9 +1,12 @@
 # Connectors: secrets an agent uses but never sees
 
-> Status, 2026-12-10: In execution, redesigned. P1 is built: a connection names its hosts or is plain, a run holds
+> Status, 2026-12-14: In execution, redesigned. P1 is built: a connection names its hosts or is plain, a run holds
 > stand-ins and its egress proxy swaps the values in for those hosts only. On 2026-12-10 the owner replaced stand-ins
 > with an env file the daemon writes for the run and a person's approval once per thread (D13 to D20); P1 is removed
-> when P5 ships. P2 to P7 are not started.
+> when P5 ships. P2 to P7 are built (2026-12-14): no stand-ins are left. P8, the Connections page, was opened on
+> 2026-12-14 because the apps still show the old model (H8 to H13): D21 to D29 answered, the
+> [prototype](prototype/index.html) approved (G.4); P8 built on the broker, the project side, the web and the Apple
+> apps (2026-12-14), the Apple apps not yet built with Xcode (P8.5, T15).
 > Scope: `proto/`, the broker, the daemon, the web app, the Apple apps (show only); contract section 1; migrations in
 > the broker's Postgres, and a one-way move of secret values into OpenBao (P4).
 > Plan: [plan.md](plan.md). State: [coding](coding-checklist.md), [tests](test-checklist.md),
@@ -45,6 +48,19 @@ At commit `2011f41d`.
 | H5 | Values are sealed in Postgres (`credentials.value_sealed`, `credential_values`); OpenBao is optional and holds only the key | `broker/vault/values.go`, `vault/transit.go`, migration `00043_connections.sql` | Rule 2 is planned as git-source-of-truth phase 8, which now has a new table to move |
 | H6 | A lease's expiry is a record only: the value stays in the process for the whole run | `docs/product/security.md`, Lease records; [gaps.md](../../engineering/gaps.md) Lease expiry | Rule 5: the agent's process holds the value as long as it runs |
 | H7 | The broker already swaps stand-ins for values, one hop: the computer that holds a project gets stand-ins and the broker fills them in on the way to the worker | `broker/grants/grants.go` `Stand`, `Fill`; `seam/remote/grant.go` | The same idea, one hop further, keeps values from the agent |
+
+### The Connections page (2026-12-14)
+
+At commit `e99511a6`, after P7. The model is built; the page that shows it is not.
+
+| # | Finding | Evidence | Effect |
+| --- | --- | --- | --- |
+| H8 | The list groups by storage kind: "Accounts" (`github_token`) over "Credentials", each row a name in mono and the kind | `features/credentials/CredentialsScreen.tsx` `groups`; `Features/Credentials/CredentialScreens.swift` | A connector is an outside system and what it is for (rule 1); the row shows neither, and the description is a click away |
+| H9 | The GitHub token is the first row, as "github · GitHub · Not in use" | same; the token is written by the GitHub sign-in (`broker/pkg/auth/github.go`, `OnGitHubToken`) | Git hosting is the platform's exception, not a connector ([design, section 3](../git-source-of-truth/design.md#3-secrets-are-connectors)); here it reads as one, with lease words it never has |
+| H10 | The page speaks in leases: "Not in use" or "Leased to N", "Leases now" with countdown bars, Revoke All Leases | `CredentialDetail.tsx`, `CredentialScreens.swift` `Leases Now` | Since D16 what a person decided is which threads may use it, kept until each resolves; a lease's expiry is "a record and a UI hint" ([secrets.md](../../product/infrastructure/secrets.md)). A thread allowed and between runs shows "Not in use", and a bar counts down to nothing |
+| H11 | Three words for one thing: the tab, the button and the empty state say Credential, the sheet says Connection, the design says connector | `MachinesPage.tsx`, `AddCredentialSheet.tsx`, `03_layout_and_elements.md` | The person cannot tell whether a credential and a connection differ |
+| H12 | The empty state has no button on the web | `CredentialsScreen.tsx` `credentials-empty` | The design system's empty state has Add Credential ([06](../../product/design/design_system/06_interaction_and_states.md)); the Apple apps have it |
+| H13 | No app deletes a connection | `credentialRevoke` takes `delete`; no screen sends it | A connection made in error stays in the workspace's pool, and every thread may ask for it |
 
 ## What stays
 
@@ -146,7 +162,7 @@ never readable from the run.
 `env_var`, `secret`, `ssh_key` and `login` become connectors: one value each, under the variable their name spells
 today, plain, with the description "Moved from \<kind\> \<name\>: say what it is for and where it is used" (D6). Add
 Connection offers no type. The agent scope, lease length and "ask each time" go; environment and computers stay
-(D7). "Ask each time" may already be gone: [contract-leftovers](../contract-leftovers/README.md) P1 removes it, and
+(D7). "Ask each time" may already be gone: [contract-leftovers](../finished/contract-leftovers/README.md) P1 removes it, and
 P3 then skips it.
 
 ### Values in OpenBao (P4)
@@ -156,8 +172,46 @@ written whole, versioned by OpenBao, read whole for a lease. Postgres keeps the 
 hosts, plain, computers, and each variable with its hint (D8). The broker refuses to start without OpenBao; the
 sealed values are moved once and their columns dropped. This is git-source-of-truth's phase 8, done here (D11).
 
+### The Connections page (P8)
+
+The page shows the model as it is built: one kind of thing, an outside system with what it is for and its values,
+which a person allows a thread to use. Screens: [prototype/index.html](prototype/index.html).
+
+- **One word: Connection** (D22). Machines' tab is Connections (`/machines/connections`; `/machines/credentials`
+  and `/credentials` redirect), with Add Connection, "No connections yet" and its button (H12). The wire keeps
+  `credential.*` and the kind `connection`.
+- **A row is the outside system.** The name, then the first line of What it is for, then where it is allowed:
+  "Allowed in 2 threads · 1 schedule", or "Not allowed anywhere yet". No kind, no lease (H8, H10).
+- **Its page** holds, in order: What it is for, Values (each variable with ••••hint), Where it is used (the hosts,
+  when there are any), **Allowed in**, Computers, then Edit Connection, Revoke Everywhere and Delete Connection.
+- **Allowed in** (D24) lists each thread that allowed it and has not resolved, as its project and title with
+  "Running" while a run holds the file and "Allowed 2 h ago" otherwise, each with Revoke; then each schedule a
+  person saved naming it, which opens that schedule (D28). With none: "No thread has it. A thread asks you the first
+  time it needs it." Revoke takes the thread's approval away, ends its run (its file goes), and the thread asks
+  again next time (D26). Revoke Everywhere does that to every thread and leaves the schedules. No countdown bars
+  (H10); a lease stays a record in the audit log.
+- **Delete Connection** (D29) asks once, then revokes everywhere, removes it from the schedules that name it and
+  deletes its values from OpenBao (H13).
+- **The GitHub token leaves the page** (D23). Settings > Accounts' GitHub row, which already shows the sign-in,
+  says what the token is for: "octocat · Repository access", with Remove Access. It is never listed with
+  connections, and the coordinator's `connections` tool never names it.
+- **Every app.** The web (`features/credentials/` becomes `features/connections/`), and the iPhone, iPad and Mac
+  (`Features/Credentials/`, `CredentialGroups.swift`), the same words and order.
+
+How the broker knows where a connection is allowed (D25): the approval is the project's (`inbox.ConnectorApproved`),
+and the project may be held on its own computer, so the broker cannot read it. The project side tells the broker
+over the seam when a thread is allowed a connection (`connections.allowed {name, thread, title, project}`) and when
+that ends (`connections.released`: the thread resolved, or you revoked it), and when a person saves a schedule naming
+connections. The broker keeps them in `connection_uses` and lists them in `CredentialInfo.allowed`. Revoke is
+`credential.disallow {name, thread}`, which the broker passes to the project side, which marks the approval revoked
+and cancels the run.
+
 ### Wire
 
+- P8: `CredentialInfo.allowed` (17), repeated `ConnectionUse {thread, title, project, project_name, schedule,
+  schedule_name, since_ms, running}`; the request `credential.disallow {name, thread}` (an empty thread is every
+  thread); the seam's `connections.allowed`, `connections.released` and `connections.disallow`. `leases` (11) stays
+  for an older app. Contract section 1 and the change log get a version.
 - `CredentialSet` and `CredentialInfo` gain `hosts` and `plain`.
 - `Lease` gains `connectors`: each with its name, hosts and values. `Lease.env` carries plain values only. A daemon
   from before this reads `env` only, so it gets plain connectors and none bound to hosts: it fails closed (D9).
@@ -192,7 +246,66 @@ stand-ins left to place, swap or put back. The build follows the answer.
 | D17 | A scheduled run, with nobody there to approve | Approved in the schedule; waits for approval | Approved in the schedule | 80%: fail closed for what the schedule did not name, and no run waits on an Inbox at night | Approved in the schedule | The owner, 2026-12-10 |
 | D18 | When does a value stop being available? | When the run ends; when the file is deleted | When the file is deleted | 80%: follows from D13, and makes lease expiry and revocation hold for every later command | When the file is deleted | Claude, following D13, 2026-12-10 |
 | D19 | Who may use a connector? | The workspace's pool; per project | Per project | 55%: a team's projects may not all need every key | The workspace's pool | The owner, 2026-12-10 |
-| D20 | Does a connector still name hosts? | No; yes, as information for the agent and the egress allowlist | | Open: with no swap, hosts guard nothing on their own | | |
+| D20 | Does a connector still name hosts? | No; yes, as information for the agent and the egress allowlist | Yes | With no swap, hosts guard nothing on their own; as the brief's information and the run's egress allowlist they still say where a value may go | Yes: the brief names each connector's hosts and the run's egress allowlist admits them | The owner, 2026-12-14 |
+| D21 | A schedule the coordinator makes names connections. Who approves them? | Its runs get them (made is approved); they wait until you save the schedule; an Inbox card when it names them | Wait until you save it, until there is a card | 70%: D17 says the approval is in the making, and the coordinator is not a person; a card is the better flow but there is none for schedules yet | Wait until you save it; a card can replace it later | The owner, 2026-12-14 |
+| D22 | What are they called in the apps? | Connections; Connectors; Credentials | Connections | 75%: the sheet and the wire kind already say it; fewest renames | Connections | The owner, 2026-12-14 |
+| D23 | Where does the GitHub token go? | GitHub setup, off this page; its own section on this page; out of the apps | GitHub setup | 80%: git hosting is the platform's exception, not a connector | GitHub setup: Settings > Accounts' GitHub row, where the sign-in that writes it already is (the place is Claude's) | The owner, 2026-12-14 |
+| D24 | What does a connection's page show instead of leases? | The threads and schedules it is allowed in; the leases relabelled | Threads and schedules | 80%: that is what a person decided (D16, D17), and it lasts past a run | Threads and schedules | The owner, 2026-12-14 |
+| D25 | How does the broker learn where a connection is allowed? | The project side reports it over the seam; the broker asks every project at each list; from the lease records | The project side reports it | 75%: a project on an offline computer still shows; leases end with the run and miss a thread between runs | The project side reports it | The owner, 2026-12-14 |
+| D26 | What does Revoke on a thread do? | Takes the approval away and ends its run, and the thread asks again; ends the run only | Takes the approval away | 80%: ending a run alone is undone by its next lease, since the approval stands | Takes the approval away and ends its run | The owner, 2026-12-14 |
+| D27 | Does a row show the description? | Its first line; no | Its first line | 70%: it is what says which outside system this is; a long one is cut at one line | Its first line | The owner, 2026-12-14 |
+| D28 | A schedule in Allowed in | Opens the schedule, no Revoke here; Revoke removes it from the schedule | Opens the schedule | 70%: the schedule is where its connections are saved (D17); a change there is one place | Opens the schedule | The owner, 2026-12-14 |
+| D29 | Delete Connection in the apps? | Yes, with one confirmation; no | Yes | 85%: no app can remove one today (H13) | Yes, with one confirmation | The owner, 2026-12-14 |
+
+## Changed in the build
+
+- P2 (2026-12-14): the SSH agent lives in a new daemon package, `worker/daemon/runenv`, not in `runner/`, which is
+  at the 15-file limit's edge. Its socket is `<tmp>/ak-<run>.sock` beside the run's tool socket, so a jailed run
+  reaches it the same way. A key with a passphrase is not one the agent can hold: it stays a plain value.
+
+- P3 (2026-12-14): the migration is in the control set (`control/00002_one_kind.sql`), not the frozen one. A name
+  a connection already had gets the old kind as a suffix (`stripe_SECRET`), as one environment did. Moved values
+  are not resealed in SQL: each keeps what it was sealed under in `sealed_as` and the broker reseals it on start.
+  A lease is recorded for a fixed hour, the run's lease length.
+
+- P4 (2026-12-14): one KV mount with a prefix a workspace (`secret/workspaces/<id>/connectors/<name>`), not a mount
+  each: the broker's token cannot mount an engine. There is no environment yet, so the path has none; the GitHub
+  token is `workspaces/<id>/github-token`. The move runs as a step of the migrations, just before the one that drops
+  the sealed columns, so no release reads both. A test-only link flag (`main.keysInFiles`) builds a broker that
+  starts without OpenBao, to make the data folder a release before left. Removing a workspace leaves its values in
+  OpenBao and prints them, since the broker's token may not list them. Spike S3 ran: 0.94 ms a read.
+
+- P5 (2026-12-14): until P7 the file holds a plain connection's values only; one with hosts still reaches the run
+  as stand-ins. A script schedule keeps its values in its environment, since the script is the command. The path
+  is also `$CONNECTORS_FILE`, so a scenario or a script need not read the brief. Command output is redacted by
+  rewriting Claude Code's Bash commands in the PreToolUse hook to pipe through `daemon redact`; the redactor reads
+  the run's file, so it needs no socket. A wrapped command runs in a subshell (a `cd` in it does not carry over)
+  with stderr merged; values under 4 characters are not redacted. Other harnesses get the transcript's redaction
+  only. Revoking a connection already cancels the runs that leased it, which deletes their file; adding a connector
+  approved during the run comes with P6.
+
+- P6 (2026-12-14): the question is the `secret` approval action the apps already drew, not a new one, so no wire
+  field changed (contract v1.78 is words). The daemon asks for every connection the thread names at each run's
+  start; one already allowed in the thread is allowed at once with no card. A connection allowed during the run is
+  leased again into the file, an SSH key into the run's agent with `SSH_AUTH_SOCK` in the file. A lease taken again
+  extends the run's one lease. A schedule's connections count only once a person saved it naming them: one the
+  coordinator named waits until you save it (D21, open), since schedules have no Inbox card yet. Until P7 a
+  connection with hosts allowed during a run does not reach it: stand-ins are made at the start only
+  (`TestTheAgentSeesAStandIn` is skipped until P7 removes it).
+
+- P7 (2026-12-14): `plain` is removed, not kept: with no swap every connection is what a plain one was (D15), so the
+  flag would mean nothing. Its fields are reserved (contract v1.79) and control migration `00004` drops the column.
+  Hosts stay, optional, per D20: the brief lists them and the thread's egress allowlist adds the hosts of every
+  connection it names and may have (`ThreadEgress`, renamed from `ScheduleEgress`). `-egress-roots` is gone with the
+  interception. The broker's grants, the stand-ins a project's computer gets for secrets it grants to another, stay:
+  they are not this proxy's stand-ins. G.2 (a prototype of the hosts and plain fields) was waived by the owner.
+
+- P8 (2026-12-14): `RunLease` also notes a thread's allowed connections, so a thread allowed one before P8, or
+  reopened, shows at its next lease; a scheduled run's thread is never noted (its schedule is). Running asks the
+  run's computer for the run's state, since a lease is recorded for an hour. Two pending questions for the same
+  connection from two threads collapse into one card, as before P8. The web confirms in place (`Confirm.tsx`), as
+  Delete Schedule does, not in a dialog; the Apple apps keep the old accessibility ids. The seam does not check that a
+  computer reporting a use holds that project (gaps.md, Connectors).
 
 ## Out of scope
 

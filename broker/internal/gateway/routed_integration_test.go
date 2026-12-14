@@ -6,6 +6,8 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"slices"
+	"strings"
 	"sync"
 	"testing"
 	"time"
@@ -38,7 +40,7 @@ func newWorld(t *testing.T) *world {
 	t.Helper()
 	pool := dbtest.Pool(t)
 	fl := homestest.New(pool)
-	w := &world{fl: fl, pool: pool, local: &fakeProject{}, relay: relay.New(store.New(pool), fakeSigner{}, fl.Online, 0)}
+	w := &world{fl: fl, pool: pool, local: &fakeProject{}, relay: relay.New(fakeSigner{}, fl.Online, 0)}
 	w.r = &Routed{Local: w.local, Homes: fl.Homes, Relay: w.relay, PickHost: func(context.Context) string { return "" }}
 	return w
 }
@@ -155,18 +157,15 @@ func TestARequestAboutAProjectOnItsWayToAComputerSaysItIsMoving(t *testing.T) {
 	}
 }
 
-func TestTheListOfProjectsIsTheBrokersOwnEachComputersAndTheAwayOnes(t *testing.T) {
+func TestTheListOfProjectsIsEachComputersAndTheAwayOnes(t *testing.T) {
 	t.Parallel()
 	w := newWorld(t)
-	w.local.request = func(auth.Identity, desktops.Viewer, *pb.Request) (*pb.Response, bool, error) {
-		return projectsOf(&pb.Project{Id: "own-old", CreatedMs: 10}, &pb.Project{Id: "moving", CreatedMs: 5}, &pb.Project{Id: "own-pinned", Pinned: true, CreatedMs: 1}), true, nil
-	}
 	w.fl.Hold(t, "m1", &pb.Project{Id: "far", Name: "Far"})
-	w.fl.Hold(t, "m1", &pb.Project{Id: "moving", Name: "Moving"})
+	w.fl.Hold(t, "m1", &pb.Project{Id: "pinned", Name: "Pinned"})
 	w.fl.Hold(t, "m-away", &pb.Project{Id: "away", Name: "Away", CreatedMs: 20})
 	w.fl.Hold(t, "m-away", &pb.Project{Id: "away-archived", Archived: true})
 	w.computer(t, func(*pb.Request) *pb.Response {
-		return projectsOf(&pb.Project{Id: "far", LastMessage: &pb.LastMessage{AtMs: 30}}, &pb.Project{Id: "moving", Name: "from its computer", CreatedMs: 5})
+		return projectsOf(&pb.Project{Id: "old", CreatedMs: 5}, &pb.Project{Id: "far", LastMessage: &pb.LastMessage{AtMs: 30}}, &pb.Project{Id: "pinned", Pinned: true, CreatedMs: 1})
 	})
 
 	res, ok, err := w.ask(t, &pb.Request{Params: &pb.Request_ProjectList{ProjectList: &pb.ProjectList{}}})
@@ -174,31 +173,24 @@ func TestTheListOfProjectsIsTheBrokersOwnEachComputersAndTheAwayOnes(t *testing.
 	if err != nil || !ok {
 		t.Fatalf("Request: %v, %v", ok, err)
 	}
-	if got, want := idsOf(res), []string{"own-pinned", "far", "away", "own-old", "moving"}; !equal(got, want) {
+	if got, want := idsOf(res), []string{"pinned", "far", "away", "old"}; !equal(got, want) {
 		t.Fatalf("projects = %v, want %v: pinned first, then the latest message or creation first", got, want)
 	}
 	for _, p := range res.GetProjects().GetProjects() {
-		switch p.Id {
-		case "moving":
-			if p.Name != "from its computer" {
-				t.Errorf("a project in both answers shows the broker's row, want its computer's")
-			}
-		case "away":
-			if p.CoordinatorState != "away" {
-				t.Errorf("the away project's state = %q", p.CoordinatorState)
-			}
+		if p.Id == "away" && p.CoordinatorState != "away" {
+			t.Errorf("the away project's state = %q", p.CoordinatorState)
 		}
+	}
+	if got := w.local.all(); slices.ContainsFunc(got, func(c string) bool { return strings.Contains(c, "ProjectList") }) {
+		t.Fatalf("the broker's own project side was asked for projects: %v", got)
 	}
 }
 
-func TestANodesCallsAreTheLatestOfTheBrokersAndEachComputers(t *testing.T) {
+func TestANodesCallsAreEachComputers(t *testing.T) {
 	t.Parallel()
 	w := newWorld(t)
-	w.local.request = func(auth.Identity, desktops.Viewer, *pb.Request) (*pb.Response, bool, error) {
-		return nodeCalls(30, 10), true, nil
-	}
 	w.fl.Hold(t, "m1", &pb.Project{Id: "far", Name: "Far"})
-	f := w.computer(t, func(*pb.Request) *pb.Response { return nodeCalls(20) })
+	f := w.computer(t, func(*pb.Request) *pb.Response { return nodeCalls(30, 20) })
 	req := &pb.Request{Params: &pb.Request_NodeCalls{NodeCalls: &pb.NodeCalls{Machine: "m_node"}}}
 
 	res, ok, err := w.ask(t, req)
@@ -210,8 +202,8 @@ func TestANodesCallsAreTheLatestOfTheBrokersAndEachComputers(t *testing.T) {
 	for _, c := range res.GetNodeCalls().GetCalls() {
 		at = append(at, c.AtMs)
 	}
-	if len(at) != 3 || at[0] != 30 || at[1] != 20 || at[2] != 10 {
-		t.Fatalf("calls at %v, want the broker's and the computer's, newest first", at)
+	if len(at) != 2 || at[0] != 30 || at[1] != 20 {
+		t.Fatalf("calls at %v, want the computer's, newest first", at)
 	}
 	if got := f.requests(); len(got) != 1 || !proto.Equal(got[0], req) {
 		t.Fatalf("the computer was asked %v, want the request as it came", got)
@@ -233,24 +225,27 @@ func equal(a, b []string) bool {
 func TestARepositoryBelongsToOneProjectWhereverItsRecordsAre(t *testing.T) {
 	t.Parallel()
 	w := newWorld(t)
-	var passed []string
 	w.local.request = func(_ auth.Identity, _ desktops.Viewer, req *pb.Request) (*pb.Response, bool, error) {
+		if req.GetRepositoryList() != nil {
+			return &pb.Response{Result: &pb.Response_Repositories{Repositories: &pb.Repositories{Repositories: []*pb.Repository{{Name: "acme/app"}, {Name: "acme/far"}, {Name: "acme/free"}}}}}, true, nil
+		}
+		return nil, false, nil
+	}
+	w.r.PickHost = func(context.Context) string { return "m1" }
+	w.fl.Hold(t, "m1", &pb.Project{Id: "own", Repository: "acme/app"})
+	w.fl.Hold(t, "m-away", &pb.Project{Id: "far", Repository: "acme/far"})
+	f := w.computer(t, func(req *pb.Request) *pb.Response {
 		switch p := req.Params.(type) {
 		case *pb.Request_ProjectList:
 			if p.ProjectList.Archived {
-				return projectsOf(&pb.Project{Id: "own-archived", Repository: "acme/old"}), true, nil
+				return projectsOf(&pb.Project{Id: "own-archived", Repository: "acme/old"})
 			}
-			return projectsOf(&pb.Project{Id: "own", Repository: "acme/app"}), true, nil
-		case *pb.Request_RepositoryList:
-			return &pb.Response{Result: &pb.Response_Repositories{Repositories: &pb.Repositories{Repositories: []*pb.Repository{{Name: "acme/app"}, {Name: "acme/far"}, {Name: "acme/free"}}}}}, true, nil
+			return projectsOf(&pb.Project{Id: "own", Repository: "acme/app"})
 		case *pb.Request_ProjectCreate:
-			passed = append(passed, "create "+p.ProjectCreate.Repository)
-		case *pb.Request_ProjectUpdate:
-			passed = append(passed, "update "+p.ProjectUpdate.Id)
+			return &pb.Response{Result: &pb.Response_Project{Project: &pb.ProjectResult{Project: &pb.Project{Id: "p-new", Repository: p.ProjectCreate.Repository}}}}
 		}
-		return &pb.Response{Result: &pb.Response_Done{Done: &pb.Ok{}}}, true, nil
-	}
-	w.fl.Hold(t, "m-away", &pb.Project{Id: "far", Repository: "acme/far"})
+		return &pb.Response{Result: &pb.Response_Done{Done: &pb.Ok{}}}
+	})
 	create := func(repo string) error {
 		_, _, err := w.ask(t, &pb.Request{Params: &pb.Request_ProjectCreate{ProjectCreate: &pb.ProjectCreate{Name: "New", Repository: repo}}})
 		return err
@@ -268,8 +263,17 @@ func TestARepositoryBelongsToOneProjectWhereverItsRecordsAre(t *testing.T) {
 	}
 	_, _, err = w.ask(t, &pb.Request{Params: &pb.Request_ProjectUpdate{ProjectUpdate: &pb.ProjectUpdate{Id: "own", Repository: "acme/far"}}})
 	_ = wantCode(t, err, "repository_taken")
+	var passed []string
+	for _, r := range f.requests() {
+		switch p := r.Params.(type) {
+		case *pb.Request_ProjectCreate:
+			passed = append(passed, "create "+p.ProjectCreate.Repository)
+		case *pb.Request_ProjectUpdate:
+			passed = append(passed, "update "+p.ProjectUpdate.Id)
+		}
+	}
 	if !equal(passed, []string{"create acme/free", "update own"}) {
-		t.Fatalf("the project side got %v, want only what was not refused", passed)
+		t.Fatalf("the computer got %v, want only what was not refused", passed)
 	}
 
 	res, ok, err := w.ask(t, &pb.Request{Params: &pb.Request_RepositoryList{RepositoryList: &pb.RepositoryList{}}})
@@ -288,7 +292,6 @@ func TestARepositoryBelongsToOneProjectWhereverItsRecordsAre(t *testing.T) {
 func TestANewProjectIsMadeOnTheComputerNamedForItsCoordinatorAndWrittenDownThere(t *testing.T) {
 	t.Parallel()
 	w := newWorld(t)
-	w.r.NewOnHost = true
 	w.local.request = func(_ auth.Identity, _ desktops.Viewer, req *pb.Request) (*pb.Response, bool, error) {
 		if req.GetProjectCreate() != nil {
 			t.Error("the broker made the project in its own records")
@@ -329,23 +332,6 @@ func TestANewProjectIsMadeOnTheComputerNamedForItsCoordinatorAndWrittenDownThere
 	}
 }
 
-func TestANewProjectStaysWithTheBrokerOnlyWhenRecordsOnHostIsOff(t *testing.T) {
-	t.Parallel()
-	w := newWorld(t)
-	made := 0
-	w.local.request = func(_ auth.Identity, _ desktops.Viewer, req *pb.Request) (*pb.Response, bool, error) {
-		if req.GetProjectCreate() != nil {
-			made++
-		}
-		return projectsOf(), true, nil
-	}
-	w.computer(t, func(*pb.Request) *pb.Response { return projectsOf() })
-	create := &pb.Request{Params: &pb.Request_ProjectCreate{ProjectCreate: &pb.ProjectCreate{Name: "New", CoordinatorMachine: "m1"}}}
-	if _, _, err := w.ask(t, create); err != nil || made != 1 {
-		t.Fatalf("with records on host off: made %d here, %v", made, err)
-	}
-}
-
 // T8.1 in the broker: with no computer that can take a new project, or one named that does not wake, the project is
 // refused in the words the apps show, and nothing is made anywhere.
 func TestANewProjectNeedsAComputer(t *testing.T) {
@@ -358,7 +344,7 @@ func TestANewProjectNeedsAComputer(t *testing.T) {
 		}
 		return projectsOf(), true, nil
 	}
-	w.r.NewOnHost, w.r.WakeWait = true, 300*time.Millisecond
+	w.r.WakeWait = 300 * time.Millisecond
 	w.r.MachineName = func(_ context.Context, id string) string { return map[string]string{"m2": "linux-01"}[id] }
 	for _, c := range []struct {
 		named, reason, message string

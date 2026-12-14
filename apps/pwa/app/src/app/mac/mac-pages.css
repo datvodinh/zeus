@@ -262,6 +262,7 @@
   background: rgb(var(--shade) / calc(25% * var(--shk)));
   display: flex;
   justify-content: center;
+  align-items: flex-start;
   padding-top: 14vh;
 }
 .palette {
@@ -321,6 +322,10 @@
 .phit b {
   font-size: 16px;
   font-weight: 500;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
 }
 .phit small {
   font-size: 13px;

@@ -2,15 +2,18 @@ package side
 
 import (
 	"context"
+	"slices"
 
 	"example.com/app/project/agents"
 	"example.com/app/project/policy"
 	"example.com/app/project/schedules"
+	"example.com/app/project/threads"
 	"example.com/app/shared/common/who"
 	"example.com/app/shared/computers"
 	"example.com/app/shared/db/gen/store"
 	"example.com/app/shared/db/pgval"
 	pb "example.com/app/shared/gen/protocolv1"
+	"example.com/app/shared/seam"
 )
 
 // inboxHost is what the inbox package may use from the rest of the broker.
@@ -58,20 +61,37 @@ func (h inboxHost) PeerDecided(ctx context.Context, ap *pb.Approval, allowed boo
 	h.s.Sessions.Decided(ctx, ap, allowed, scope)
 }
 
+func (h inboxHost) ConnectionAllowed(ctx context.Context, ap *pb.Approval) {
+	if h.s.Hub.Credentials != nil {
+		at := seam.ConnectionAt{Project: ap.Project, ProjectName: ap.ProjectName, Thread: ap.Thread, Title: ap.ThreadTitle}
+		h.s.Hub.Credentials.Allow(ctx, at, ap.Detail)
+	}
+}
+
 func (h inboxHost) ScheduleDecided(ctx context.Context, pattern, status, by string) {
 	h.s.Schedules.Decided(ctx, pattern, status, by)
 }
 
-func (h inboxHost) ScheduleEgress(ctx context.Context, thread string) []string {
-	sr, err := h.s.q.ScheduleRunByThread(ctx, pgval.PText(thread))
-	if err != nil {
-		return nil
+// ThreadEgress adds the hosts of the connections a thread may have to its allowlist (D20): a connection's values
+// reach the run as they are, so where they are used is a host it is let reach without asking.
+func (h inboxHost) ThreadEgress(ctx context.Context, thread string) []string {
+	var out []string
+	if sr, err := h.s.q.ScheduleRunByThread(ctx, pgval.PText(thread)); err == nil {
+		if row, err := h.s.q.GetSchedule(ctx, sr.ScheduleID); err == nil {
+			out = append(out, schedules.Of(row).Egress...)
+		}
 	}
-	row, err := h.s.q.GetSchedule(ctx, sr.ScheduleID)
-	if err != nil {
-		return nil
+	t, err := h.s.q.GetThread(ctx, thread)
+	if err != nil || h.s.Hub.Credentials == nil {
+		return out
 	}
-	return schedules.Of(row).Egress
+	named := threads.NeedsFromJSON(t.Needs).Secrets
+	for _, c := range h.s.Hub.Credentials.Scopes(ctx) {
+		if slices.Contains(named, c.Name) && h.s.Inbox.ConnectorApproved(ctx, thread, c.Name) {
+			out = append(out, c.Hosts...)
+		}
+	}
+	return out
 }
 
 func (h inboxHost) DefaultBranch(ctx context.Context, project string) string {

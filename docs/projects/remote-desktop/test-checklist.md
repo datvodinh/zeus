@@ -23,18 +23,31 @@ One test run per item. Authoritative for test state. Designs and commands are in
 
 ## P2
 
-- [ ] T.13 P2.2, unit and property: `TestFrameRecordRoundTrip`, `TestFrameRecordsSurviveAnySplit` in `shared/media`.
+- [x] T.13 P2.2, unit and property (2026-12-14, with `TestShortReadIsAnError` and `TestRefusedRecords`): `TestFrameRecordRoundTrip`, `TestFrameRecordsSurviveAnySplit` in `shared/media`.
       Result:
 - [ ] T.14 P2.4, unit: `TestHelperRestartsTheEncoder`. Result:
 - [ ] T.15 P2.4, unit and property: `TestInputOrderIsKept`, `TestEveryDownHasItsUp`. Result:
 - [ ] T.16 P2.5, e2e:go and unit: `TestMediaLinkUsesTheMachineCertificate`, `TestMediaRefusesAStrangerComputer`.
+      2026-12-14: the unit half in `worker/daemon/remote` against a fake media process, with
+      `TestWatchRefusesAMediaProcessOfAnotherWorkspace`; the e2e half and the stranger refusal wait for P2.6.
+      2026-12-14: `TestMediaRefusesAStrangerComputer` passes in `broker/pkg/media` (seven strangers refused, the
+      right machine linked; it fails with the machine check taken out). The e2e half waits for P2.8.
       Result:
-- [ ] T.17 P2.6, e2e:go: `TestRemoteDesktopVideo`, `TestSecondViewerSharesTheStream`. Result:
-- [ ] T.18 P2.6, property: `TestKeyframeAsksAreLimited`. Result:
-- [ ] T.19 P2.6, e2e:go: `TestRemoteDesktopSound`. Result:
-- [ ] T.20 P2.6, e2e:go and property: `TestOnlyTheDriverSendsInput`, `TestInputComesOnlyFromTheDriver`. Result:
-- [ ] T.21 P2.6, unit: `TestMovesAreUnreliableKeysAreNot`. Result:
-- [ ] T.22 P2.6, e2e:go and unit: `TestViewerConnectsOverTURN`, `TestTURNCredentialsAreOneWatch`. Result:
+- [ ] T.17 P2.6, e2e:go: `TestRemoteDesktopVideo`, `TestSecondViewerSharesTheStream`. 2026-12-14: in process in
+      `broker/pkg/media`, `TestViewerFirstGetsAKeyframeAndSound` and `TestSecondViewerSharesTheStream` pass (the
+      second fails with the keyframe gate taken out); the e2e:go tests wait for P2.8. Result:
+- [x] T.18 P2.6, property: `TestKeyframeAsksAreLimited`. Result: passes 2026-12-14; fails at once with the limit taken
+      out.
+- [ ] T.19 P2.6, e2e:go: `TestRemoteDesktopSound`. 2026-12-14: Opus on its own track checked in process
+      (`TestViewerFirstGetsAKeyframeAndSound`); the e2e:go test waits for P2.8. Result:
+- [ ] T.20 P2.6, e2e:go and property: `TestOnlyTheDriverSendsInput`, `TestInputComesOnlyFromTheDriver`.
+      2026-12-14: the property passes, and `TestOnlyTheDriverSendsInput` passes in process with pion viewers; the
+      e2e:go test waits for P2.8. Result:
+- [x] T.21 P2.6, unit: `TestMovesAreUnreliableKeysAreNot`. Result: passes 2026-12-14, with the outbox's
+      `TestAMoveReplacesTheMoveBeforeIt` and `TestAKeyGivesUpTheLinkRatherThanBeDropped`.
+- [ ] T.22 P2.6, e2e:go and unit: `TestViewerConnectsOverTURN`, `TestTURNCredentialsAreOneWatch`. 2026-12-14:
+      the unit test passes, and `TestViewerConnectsOverTURN` passes in process (relay-only, on a relayed pair); the
+      e2e:go test waits for P2.8. Result:
 - [ ] T.23 P2.7, e2e:go: `TestMediaPortsOnADomain`, `TestNoMediaBehindATunnel`. Result:
 - [ ] T.24 P2.8, e2e:go: `TestRemoteDesktopNeedsThePasskey`, `TestDriverIsHandedBackAfterTwoMinutes`. Result:
 - [ ] T.25 P2.8, e2e:go: `TestLastViewerClosesTheSession`. Result:

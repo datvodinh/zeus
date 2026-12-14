@@ -13,7 +13,7 @@ import (
 // A step that needs you, in a project whose records are on its coordinator's computer: the card shows in
 // the one Inbox and its list, your answer reaches the computer that asked, and the thread goes on.
 func TestAnApprovalOfAProjectOnItsComputer(t *testing.T) {
-	b := stack.StartBroker(t, stack.Options{Args: []string{"-records-on-host"}})
+	b := stack.StartBroker(t, stack.Options{})
 	_, app := b.Owner()
 	app.Subscribe("fleet", "inbox")
 	b.StartCoordinator(kit.CoordStart)
@@ -57,7 +57,7 @@ func TestAnApprovalOfAProjectOnItsComputer(t *testing.T) {
 // and every computer that holds projects mirrors, so the next step runs without asking, the rule is in the list, and
 // deleting it asks again.
 func TestAnAlwaysAllowRuleOfAProjectOnItsComputer(t *testing.T) {
-	b := stack.StartBroker(t, stack.Options{Args: []string{"-records-on-host"}})
+	b := stack.StartBroker(t, stack.Options{})
 	_, app := b.Owner()
 	app.Subscribe("fleet", "inbox")
 	b.StartCoordinator(kit.CoordStart)
@@ -152,47 +152,4 @@ func TestTheInboxOfAProjectOnItsComputerIsNotStoredInTheBroker(t *testing.T) {
 	if n := stored(); n != "0" {
 		t.Fatalf("events of the project stored in the broker at the end: %s", n)
 	}
-}
-
-// A project the broker held had its Inbox cards stored in the broker. When the project goes to its computer the
-// cards go with it: that computer says them again, the broker removes its stored copy, and an app that opens later
-// still has each card once, as it was settled.
-func TestTheInboxOfACarriedProjectGoesWithIt(t *testing.T) {
-	b := stack.StartBroker(t, stack.Options{Args: []string{"-records-on-host=false"}})
-	owner, app := b.Owner()
-	app.Subscribe("fleet", "inbox")
-	b.StartCoordinator(kit.CoordStart)
-	b.Pair(app, stack.MachineOpts{Name: "worker", Role: "code", Scenario: workerApprovals})
-	pr := onHost(t, app, "Ops")
-	th := kit.StartThread(t, app, pr.Id, "start: push")
-	req := app.Wait("inbox", 30*time.Second, "push approval", func(ev *pb.StreamEvent) bool {
-		a := ev.GetApprovalRequested()
-		return a != nil && a.Approval.Thread == th.Id
-	}).GetApprovalRequested().Approval
-	app.Do(&pb.Request_ApprovalResolve{ApprovalResolve: &pb.ApprovalResolve{Id: req.Id, Decision: "allow", Scope: "once"}})
-	app.Wait("thread:"+th.Id, 30*time.Second, "thread done", func(ev *pb.StreamEvent) bool { return ev.GetThreadFinished() != nil })
-	stored := func() string {
-		return b.Strings(`SELECT count(*)::text FROM public.events WHERE stream IN ('inbox', 'projects') AND position($1 in body::text) > 0`, pr.Id)[0]
-	}
-	if n := stored(); n == "0" {
-		t.Fatal("the broker stored nothing of a project it holds")
-	}
-
-	b.RestartWith("-records-on-host")
-	stack.Eventually(t, 90*time.Second, "the project and its Inbox left the broker's records", func() bool {
-		return b.Strings(`SELECT count(*)::text FROM public.projects WHERE id = $1`, pr.Id)[0] == "0" && stored() == "0"
-	})
-	var seen []*pb.StreamEvent
-	stack.Eventually(t, 30*time.Second, "the settled card for an app that opens later", func() bool {
-		later := owner.Open()
-		defer later.Close()
-		later.Subscribe("inbox")
-		seen = nil
-		for _, ev := range later.Events("inbox") {
-			if ev.Id == "ap:"+req.Id {
-				seen = append(seen, ev)
-			}
-		}
-		return len(seen) == 1 && seen[0].GetApprovalResolved().GetApproval().GetStatus() == "allowed"
-	})
 }

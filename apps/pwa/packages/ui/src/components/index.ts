@@ -14,6 +14,7 @@ export * from "./basics/Segmented.tsx";
 export * from "./basics/StatusMark.tsx";
 export * from "./basics/StepDots.tsx";
 export * from "./basics/Toggle.tsx";
+export * from "./cards/CoverArt.tsx";
 export * from "./cards/DesktopTile.tsx";
 export * from "./cards/LibraryTile.tsx";
 export * from "./cards/MachineCard.tsx";

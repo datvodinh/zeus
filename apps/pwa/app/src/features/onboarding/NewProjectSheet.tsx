@@ -199,12 +199,19 @@ export function NewProjectSheet({
 }
 
 /** Why Create failed, in words: the broker's own when no computer can take it, else by error code. */
-function createFailed(e: unknown, repository: string): string {
-  if (e instanceof RequestError && (e.reason === "no_host" || e.reason === "away")) return e.message;
-  const msg = String((e as { message?: string }).message ?? e);
-  if (msg.includes("repository_taken")) return `${repository} belongs to another project`;
-  if (msg.includes("repository_exists")) return `${repository} exists already: choose it from the list`;
-  if (msg.includes("repository_unreachable")) return `The GitHub App can’t push to ${repository}`;
-  if (msg.includes("no_github_app")) return "This broker has no GitHub App";
-  return "Couldn’t create the project";
+export function createFailed(e: unknown, repository: string): string {
+  if (!(e instanceof RequestError)) return "Couldn’t create the project";
+  if (e.reason === "no_host" || e.reason === "away") return e.message;
+  switch (e.code) {
+    case "repository_taken":
+      return `${repository} belongs to another project`;
+    case "repository_exists":
+      return `${repository} exists already: choose it from the list`;
+    case "repository_unreachable":
+      return `The GitHub App can’t push to ${repository}`;
+    case "no_github_app":
+      return "This broker has no GitHub App";
+    default:
+      return "Couldn’t create the project";
+  }
 }

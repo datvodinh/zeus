@@ -2,6 +2,12 @@ package onhost
 
 import (
 	"bytes"
+	"crypto/rand"
+	"encoding/json"
+	"fmt"
+	"io"
+	"net/http"
+	"net/url"
 	"slices"
 	"testing"
 	"time"
@@ -15,7 +21,7 @@ import (
 // chat, the thread and the file read as before, the first computer keeps none of it, and the next turn runs from
 // the records on the new one.
 func TestAProjectFollowsItsCoordinatorToAnotherComputer(t *testing.T) {
-	b := stack.StartBroker(t, stack.Options{Args: []string{"-records-on-host"}})
+	b := stack.StartBroker(t, stack.Options{})
 	br, app := b.Owner()
 	app.Subscribe("fleet", "inbox")
 	b.StartCoordinator(coordBasic)
@@ -96,4 +102,64 @@ func TestAProjectFollowsItsCoordinatorToAnotherComputer(t *testing.T) {
 	if home() != machines["second"] {
 		t.Fatalf("the project ends on %q", home())
 	}
+}
+
+// upload puts a file larger than one piece of the tunnel into a project and returns what it holds and its path.
+func upload(t *testing.T, b *stack.Broker, br *stack.Browser, project string) (body []byte, path string) {
+	t.Helper()
+	body = make([]byte, 1300<<10)
+	_, _ = rand.Read(body)
+	req, _ := http.NewRequest(http.MethodPost, b.URL+"/v1/files/"+project+"/upload?name="+url.QueryEscape("data.bin"), bytes.NewReader(body))
+	req.Header.Set("Origin", b.URL)
+	res, err := br.HTTP.Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var up map[string]any
+	_ = json.NewDecoder(res.Body).Decode(&up)
+	_ = res.Body.Close()
+	if res.StatusCode != http.StatusOK {
+		t.Fatalf("upload: %d %v", res.StatusCode, up)
+	}
+	return body, up["path"].(string)
+}
+
+// download reads a project's file.
+func download(t *testing.T, b *stack.Broker, br *stack.Browser, project, path string) []byte {
+	t.Helper()
+	get, _ := http.NewRequest(http.MethodGet, b.URL+"/v1/files/"+project+"/raw?path="+url.QueryEscape(path), nil)
+	res, err := br.HTTP.Do(get)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got, _ := io.ReadAll(res.Body)
+	_ = res.Body.Close()
+	if res.StatusCode != http.StatusOK {
+		t.Fatalf("download: %d", res.StatusCode)
+	}
+	return got
+}
+
+// read is what an app that opens now reads of a stream: its events with their place in it.
+func read(a *stack.App, stream string) []string {
+	a.Subscribe(stream)
+	var out []string
+	for _, ev := range a.Events(stream) {
+		out = append(out, fmt.Sprintf("%d %s %s", ev.Seq, ev.Id, ev.Kind))
+	}
+	return out
+}
+
+// differs says where two files part, for a failure's message.
+func differs(got, want []byte) string {
+	first, n := -1, 0
+	for i := 0; i < len(got) && i < len(want); i++ {
+		if got[i] != want[i] {
+			if first < 0 {
+				first = i
+			}
+			n++
+		}
+	}
+	return fmt.Sprintf("%d bytes for %d, %d differ, the first at %d", len(got), len(want), n, first)
 }

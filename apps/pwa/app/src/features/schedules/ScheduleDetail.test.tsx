@@ -33,7 +33,7 @@ test("a script schedule shows its command, limits and what it may reach, with de
   expect(cell("Script")).toEqual(["make build --all"]);
   expect(cell("Timeout")).toEqual(["30 min"]);
   expect(cell("Runs on")).toEqual(["Any machine"]);
-  expect(cell("Secrets")).toEqual(["None"]);
+  expect(cell("Connections")).toEqual(["None"]);
   expect(cell("Network")).toEqual(["None"]);
   expect(cell("Commands")).toEqual(["make"]);
   expect(cell("Notify")).toEqual(["Digest"]);
@@ -53,7 +53,7 @@ test("an agent schedule shows its goal, its grants joined, and unknown words as 
   );
   expect(cell("Goal")).toEqual(["Sort the issues"]);
   expect(cell("Runs on")).toEqual(["Studio"]);
-  expect(cell("Secrets")).toEqual(["NPM_TOKEN, GH"]);
+  expect(cell("Connections")).toEqual(["NPM_TOKEN, GH"]);
   expect(cell("Network")).toEqual(["npmjs.org"]);
   expect(cell("Commands")).toEqual(["Agent"]);
   expect(cell("Notify")).toEqual(["weekly"]);

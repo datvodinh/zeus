@@ -3,6 +3,7 @@ package main
 import (
 	"encoding/json"
 	"fmt"
+	"maps"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -161,7 +162,7 @@ func (f *fake) toolResult(id, content string, isErr bool) {
 	f.emit(map[string]any{"type": "user", "message": map[string]any{"role": "user", "content": []any{map[string]any{"type": "tool_result", "tool_use_id": id, "content": content, "is_error": isErr}}}, "session_id": f.session})
 }
 
-// allowed runs the PreToolUse hook like Claude Code does.
+// allowed runs the PreToolUse hook like Claude Code does, and takes the input it changed.
 func (f *fake) allowed(name string, input map[string]any, id string) (bool, string) {
 	if f.hook == "" {
 		return true, ""
@@ -176,11 +177,16 @@ func (f *fake) allowed(name string, input map[string]any, id string) (bool, stri
 	}
 	var res struct {
 		H struct {
-			Decision string `json:"permissionDecision"`
-			Reason   string `json:"permissionDecisionReason"`
+			Decision string         `json:"permissionDecision"`
+			Reason   string         `json:"permissionDecisionReason"`
+			Input    map[string]any `json:"updatedInput"`
 		} `json:"hookSpecificOutput"`
 	}
 	_ = json.Unmarshal(out, &res)
+	if res.H.Decision == "allow" && res.H.Input != nil {
+		clear(input)
+		maps.Copy(input, res.H.Input)
+	}
 	f.record("hook", map[string]any{"tool": name, "decision": res.H.Decision, "reason": res.H.Reason})
 	return res.H.Decision == "allow", res.H.Reason
 }
@@ -194,7 +200,7 @@ func (f *fake) tool(name string, input map[string]any) {
 	s := func(k string) string { v, _ := input[k].(string); return v }
 	switch name {
 	case "Bash":
-		cmd := exec.Command("sh", "-c", s("command"))
+		cmd := exec.Command("bash", "-c", s("command"))
 		cmd.Dir = f.cwd
 		out, err := cmd.CombinedOutput()
 		f.record("exec", map[string]any{"command": s("command"), "ok": err == nil})

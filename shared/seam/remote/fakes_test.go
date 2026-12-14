@@ -64,11 +64,19 @@ func (c *control) LeaseSecrets(_ context.Context, d *computers.Machine, r store.
 	for _, s := range secrets {
 		l.Env[s] = "value-of-" + s
 	}
-	l.Connectors = append(l.Connectors, &pb.LeasedConnector{Name: "stripe", Hosts: []string{"api.stripe.com"}, Values: map[string]string{"KEY": "value-of-stripe"}})
+	l.Connectors = append(l.Connectors, &pb.LeasedConnector{Name: "stripe", Hosts: []string{"api.stripe.com"}})
 }
 
 func (c *control) Scopes(context.Context) []store.ListRunCredentialsRow {
-	return []store.ListRunCredentialsRow{{Kind: "secret", Name: "db", Machines: []string{"m1"}, LeaseS: 60}}
+	return []store.ListRunCredentialsRow{{Kind: "connection", Name: "db", Machines: []string{"m1"}}}
+}
+
+func (c *control) Allow(_ context.Context, at seam.ConnectionAt, name string) {
+	c.note("allow %s %s %s %s %s %s", at.Project, at.ProjectName, at.Thread, at.Schedule, at.Title, name)
+}
+
+func (c *control) Release(_ context.Context, at seam.ConnectionAt) {
+	c.note("release %s %s", at.Thread, at.Schedule)
 }
 
 func (c *control) Connections(context.Context) []*pb.CredentialInfo {

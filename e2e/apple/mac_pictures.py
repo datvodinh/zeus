@@ -438,7 +438,7 @@ def schedules():
                 app.tree("mach")
                 app.click("Agents", 10, name="Agents", role="radiobutton")
                 app.shot("agents", settle=3)
-                app.click("Credentials", 10, name="Credentials", role="radiobutton")
+                app.click("Connections", 10, name="Connections", role="radiobutton")
                 app.shot("creds", settle=3)
 
             board("sched", sched)

@@ -55,6 +55,8 @@ type Broker struct {
 	hostMu sync.Mutex
 	// noAutoHost is Options.NoAutoHost.
 	noAutoHost bool
+	// bin is the broker binary it runs: broker, or broker-files for Options.KeysInFiles.
+	bin string
 	// StepUpBy, when set, stands in for a browser's passkey step-up: for an owner whose passkey is in a real browser.
 	StepUpBy func()
 }
@@ -72,6 +74,13 @@ type Options struct {
 	Env []string
 	// Args are extra broker flags.
 	Args []string
+	// DB is the database the broker runs on; a fresh one when empty.
+	DB string
+	// DataDir is the broker's data folder, as a release before left it; a new one when empty.
+	DataDir string
+	// KeysInFiles starts the broker without OpenBao, as releases before connectors P4 did (broker-files): it
+	// stores no connector, and RestartWith(OpenBaoArgs()...) gives it OpenBao.
+	KeysInFiles bool
 	// Editor gives the broker an origin for editors: the same listener under another host name (Broker.EditorURL).
 	Editor bool
 	// NoAPICheck runs the broker without checking its HTTP against proto/openapi (the speed tests, whose numbers
@@ -84,8 +93,7 @@ type Options struct {
 	// to the outbox file MailCode reads (BROKER_MAIL_OUTBOX=1).
 	NoMailOutbox bool
 	// NoAutoHost leaves a project made with no computer to take it refused. Otherwise the owner's coordinator
-	// computer is paired first (StartCoordinator), since the broker holds no project; -records-on-host=false in
-	// Args (or RestartWith) implies it.
+	// computer is paired first (StartCoordinator), since the broker holds no project.
 	NoAutoHost bool
 }
 
@@ -100,7 +108,13 @@ func StartBroker(t testing.TB, o Options) *Broker {
 	if o.ApprovalTTL == 0 {
 		o.ApprovalTTL = 2 * time.Minute
 	}
-	b := &Broker{t: t, DataDir: t.TempDir(), DB: FreshDB(t), httpPort: FreePort(t), dmnPort: FreePort(t), noAutoHost: o.NoAutoHost || slices.Contains(o.Args, "-records-on-host=false")}
+	if o.DB == "" {
+		o.DB = FreshDB(t)
+	}
+	if o.DataDir == "" {
+		o.DataDir = t.TempDir()
+	}
+	b := &Broker{t: t, DataDir: o.DataDir, DB: o.DB, httpPort: FreePort(t), dmnPort: FreePort(t), noAutoHost: o.NoAutoHost}
 	b.URL = fmt.Sprintf("http://localhost:%d", b.httpPort)
 	b.DirectURL = fmt.Sprintf("https://localhost:%d", b.dmnPort)
 	b.DaemonURL = b.DirectURL
@@ -119,6 +133,11 @@ func StartBroker(t testing.TB, o Options) *Broker {
 	}
 	b.extra = append(b.extra, o.Args...)
 	b.env = slices.Clone(o.Env)
+	b.bin = "broker"
+	if o.KeysInFiles {
+		b.bin = "broker-files"
+		b.env = append(b.env, "BROKER_BAO_ADDR=", "BROKER_BAO_TOKEN_FILE=")
+	}
 	if !o.NoMailOutbox {
 		b.env = append([]string{"BROKER_MAIL_OUTBOX=1"}, b.env...)
 	}
@@ -143,7 +162,7 @@ func (b *Broker) start() {
 		"-http", fmt.Sprintf("127.0.0.1:%d", b.httpPort), "-daemon", fmt.Sprintf("127.0.0.1:%d", b.dmnPort),
 		"-public-url", b.URL, "-daemon-url", b.DaemonURL,
 	}, b.extra...)
-	b.Proc = Start(b.t, "broker", Bin(b.t, "broker"), b.env, args...)
+	b.Proc = Start(b.t, "broker", Bin(b.t, b.bin), b.env, args...)
 	Eventually(b.t, 30*time.Second, "broker health", func() bool {
 		r, err := http.Get(b.URL + "/v1/health")
 		if err != nil {
@@ -160,13 +179,12 @@ func (b *Broker) Restart() {
 	b.start()
 }
 
+// OpenBaoArgs are the broker flags for the dev stack's OpenBao, which every broker started here has already.
+func OpenBaoArgs() []string { return []string{"-bao", BaoAddr, "-bao-token-file", BaoTokenFile} }
+
 // RestartWith is Restart with more flags from here on.
 func (b *Broker) RestartWith(args ...string) {
 	b.extra = append(b.extra, args...)
-	// A broker that holds new projects itself needs no computer for them.
-	if slices.Contains(args, "-records-on-host=false") {
-		b.noAutoHost = true
-	}
 	b.Restart()
 }
 
@@ -208,6 +226,18 @@ func (b *Broker) StreamSchema(stream string) string {
 	return "public"
 }
 
+// holdsSQL counts the rows of the project tables the broker's own database still has, in public.
+const holdsSQL = `SELECT coalesce(sum((xpath('/row/n/text()',
+	query_to_xml(format('SELECT count(*) AS n FROM public.%I', t), false, true, '')))[1]::text::int), 0)::text
+	FROM unnest(ARRAY['projects', 'threads', 'runs', 'wakes', 'approvals', 'questions', 'schedules', 'schedule_runs',
+		'coordinator_state', 'conversations', 'peer_messages', 'project_outbox', 'memory_entries', 'pull_requests',
+		'project_files', 'checkpoints', 'capability_calls', 'state_changes']) t
+	WHERE to_regclass('public.' || t) IS NOT NULL`
+
+// Holds is how many rows of a project the broker's own database keeps, "0" since it holds no project. A table it
+// dropped counts none.
+func (b *Broker) Holds() string { return b.Strings(holdsSQL)[0] }
+
 // Strings runs a query that returns one text column and gives its rows.
 func (b *Broker) Strings(query string, args ...any) []string {
 	ctx := context.Background()
@@ -240,7 +270,7 @@ func (b *Broker) SetupToken() string {
 	v, err := os.ReadFile(filepath.Join(b.DataDir, "owner-setup-token"))
 	if errors.Is(err, os.ErrNotExist) {
 		// Sealed in OpenBao (-bao): the operator's command opens it.
-		cmd := exec.Command(Bin(b.t, "broker"), append(append([]string{"-data", b.DataDir, "-db", b.DB, "-public-url", b.URL}, b.extra...), "-cmd", "setup-link")...)
+		cmd := exec.Command(Bin(b.t, b.bin), append(append([]string{"-data", b.DataDir, "-db", b.DB, "-public-url", b.URL}, b.extra...), "-cmd", "setup-link")...)
 		cmd.Env = append(os.Environ(), b.env...)
 		v, err = cmd.Output()
 		_, v, _ = bytes.Cut(v, []byte("#setup="))

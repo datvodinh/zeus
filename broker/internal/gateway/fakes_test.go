@@ -239,7 +239,7 @@ func newRig(t *testing.T) *rig {
 	}
 	r := &rig{host: &fakeHost{}, project: &fakeProject{}, streams: newFakeStreams(), online: computers.NewOnline()}
 	parts := Parts{
-		Relay:   relay.New(store.New(nil), fakeSigner{}, r.online, 0),
+		Relay:   relay.New(fakeSigner{}, r.online, 0),
 		Homes:   homes.New(nil, r.online, eventlog.New(nil), eventlog.InboxStream, "projects", nil, quiet()),
 		Editor:  hub,
 		Project: r.project,

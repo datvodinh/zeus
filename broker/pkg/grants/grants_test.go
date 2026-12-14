@@ -107,14 +107,10 @@ func TestFillPutsValuesOnlyForTheGrantedComputer(t *testing.T) {
 	t.Parallel()
 	b := New()
 	env := b.Stand("m_host", "m_run", "env-value")
-	conn := b.Stand("m_host", "m_run", "conn-value")
 	notGranted := b.Stand("m_host", "", "broker-only")
 	lease := func() *pb.Response {
 		return &pb.Response{Result: &pb.Response_Lease{Lease: &pb.Lease{
 			Env: map[string]string{"KEY": env, "PLAIN": "as-is", "KEPT": notGranted, "GONE": mark + "ff"},
-			Connectors: []*pb.LeasedConnector{
-				{Name: "api", Values: map[string]string{"TOKEN": conn, "URL": "https://api.example.com"}},
-			},
 		}}}
 	}
 
@@ -130,10 +126,6 @@ func TestFillPutsValuesOnlyForTheGrantedComputer(t *testing.T) {
 	if _, ok := gotEnv["GONE"]; ok {
 		t.Fatal("an unknown stand-in was passed on")
 	}
-	vals := mine.GetLease().Connectors[0].Values
-	if vals["TOKEN"] != "conn-value" || vals["URL"] != "https://api.example.com" {
-		t.Fatalf("the run's computer got connector values %v", vals)
-	}
 
 	for _, to := range [][2]string{{"m_host", "m_other"}, {"m_other", "m_run"}, {"m_host", ""}} {
 		res := lease()
@@ -141,10 +133,6 @@ func TestFillPutsValuesOnlyForTheGrantedComputer(t *testing.T) {
 		e := res.GetLease().Env
 		if len(e) != 1 || e["PLAIN"] != "as-is" {
 			t.Errorf("from %q to %q the env is %v, want only the plain value", to[0], to[1], e)
-		}
-		v := res.GetLease().Connectors[0].Values
-		if len(v) != 1 || v["URL"] != "https://api.example.com" {
-			t.Errorf("from %q to %q the connector values are %v, want only the plain one", to[0], to[1], v)
 		}
 	}
 }

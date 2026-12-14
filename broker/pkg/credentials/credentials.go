@@ -9,10 +9,11 @@ import (
 	"strings"
 	"time"
 
+	"github.com/jackc/pgx/v5/pgtype"
+
 	"example.com/app/broker/pkg/auth"
 	"example.com/app/broker/pkg/lease"
 	"example.com/app/shared/common/ids"
-	"example.com/app/shared/common/modelkeys"
 	"example.com/app/shared/common/text"
 	"example.com/app/shared/common/wire"
 	"example.com/app/shared/computers"
@@ -28,8 +29,12 @@ type Host interface {
 	ReplacePaused(ctx context.Context)
 	// CancelRevoked stops a live run whose credential was revoked; its thread goes on in a new run that leases again.
 	CancelRevoked(ctx context.Context, r store.Run)
-	// Run reads a run from whichever records hold it: the broker's own, or those of its project's computer.
+	// Run reads a run from the records of its project's computer.
 	Run(ctx context.Context, id string) (store.Run, error)
+	// Disallow has the computer that holds a thread revoke its approval of a connection and stop its run (D26).
+	Disallow(ctx context.Context, thread, name string) error
+	// DropFromSchedules has the computer that holds a project remove a connection from its schedules.
+	DropFromSchedules(ctx context.Context, project, name string) error
 }
 
 type Service struct {
@@ -44,24 +49,33 @@ func New(q *store.Queries, leaser *lease.Leaser, host Host) *Service {
 
 func bad(msg string) error { return wire.Errf("bad_request", "%s", msg) }
 
-var Kinds = []string{"connection", "env_var", "ssh_key", "login", "github_token", "secret"}
+// Kinds are what may be stored: connections, and the owner's GitHub token, which is not one (git hosting is the
+// platform's own).
+var Kinds = []string{"connection", "github_token"}
+
+// leaseFor is how long a lease is recorded for: the run's lease (LeaseGet) is good for an hour.
+const leaseFor = time.Hour
 
 // modelKinds are the kinds the broker stored once: a model provider's key and the Claude subscription token.
 var modelKinds = []string{"api_key", "claude_token"}
 
+// oldKinds became connections in contract v1.77.
+var oldKinds = []string{"env_var", "secret", "ssh_key", "login"}
+
 func (s *Service) Set(ctx context.Context, who auth.Identity, c *pb.CredentialSet) error {
-	if slices.Contains(modelKinds, c.Kind) {
+	switch {
+	case slices.Contains(modelKinds, c.Kind):
 		return bad("A model key or sign-in is set on the worker, not stored here")
-	}
-	if !slices.Contains(Kinds, c.Kind) {
+	case slices.Contains(oldKinds, c.Kind):
+		return bad("Add it as a connection: what it is for, and its value under the variable a run gets it as")
+	case !slices.Contains(Kinds, c.Kind):
 		return bad("unknown credential kind")
 	}
 	name := strings.TrimSpace(c.Name)
 	value := strings.TrimSpace(c.Value)
-	switch {
-	case c.Kind == "github_token":
+	if c.Kind == "github_token" {
 		name, c.Provider = "github", "github"
-	case name == "":
+	} else if name == "" {
 		return bad("a credential needs a name")
 	}
 	_, existsErr := s.q.GetCredentialScope(ctx, store.GetCredentialScopeParams{Kind: c.Kind, Name: name})
@@ -74,23 +88,20 @@ func (s *Service) Set(ctx context.Context, who auth.Identity, c *pb.CredentialSe
 	}
 	hint := ""
 	if value != "" && c.Kind != "connection" {
-		var exp time.Time
+		var exp pgtype.Timestamptz
 		if c.ExpiresMs > 0 {
-			exp = time.UnixMilli(c.ExpiresMs)
+			exp = pgval.Tsz(time.UnixMilli(c.ExpiresMs))
 		}
-		if err := s.lease.Put(ctx, c.Kind, name, c.Provider, value, exp); err != nil {
+		if err := s.lease.PutNamed(ctx, c.Kind, name, value); err != nil {
 			return err
 		}
-		if len(value) >= 12 {
-			hint = value[len(value)-4:]
+		if err := s.q.PutCredential(ctx, store.PutCredentialParams{Kind: c.Kind, Name: name, Provider: c.Provider, ExpiresAt: exp}); err != nil {
+			return err
 		}
-	}
-	lease := c.LeaseS
-	if lease <= 0 {
-		lease = 3600
+		hint = hintOf(value)
 	}
 	if err := s.q.SetCredentialScope(ctx, store.SetCredentialScopeParams{
-		Kind: c.Kind, Name: name, Machines: text.NonNil(c.Machines), Agents: text.NonNil(c.Agents), LeaseS: lease, Hint: hint,
+		Kind: c.Kind, Name: name, Machines: text.NonNil(c.Machines), Hint: hint,
 	}); err != nil {
 		return err
 	}
@@ -111,8 +122,8 @@ func (s *Service) List(ctx context.Context) (*pb.Credentials, error) {
 	for _, r := range rows {
 		ci := &pb.CredentialInfo{
 			Kind: r.Kind, Name: r.Name, Provider: r.Provider, ExpiresMs: pgval.Ms(r.ExpiresAt), UpdatedMs: pgval.Ms(r.UpdatedAt),
-			Machines: r.Machines, Agents: r.Agents, LeaseS: r.LeaseS, Hint: r.Hint, Description: r.Description,
-			Hosts: r.Hosts, Plain: r.Plain,
+			Machines: r.Machines, Hint: r.Hint, Description: r.Description,
+			Hosts: r.Hosts,
 		}
 		for _, k := range keys {
 			if k.Kind == r.Kind && k.Name == r.Name {
@@ -126,6 +137,7 @@ func (s *Service) List(ctx context.Context) (*pb.Credentials, error) {
 		}
 		out.Credentials = append(out.Credentials, ci)
 	}
+	s.fillAllowed(ctx, out.Credentials, leases)
 	return out, nil
 }
 
@@ -141,7 +153,13 @@ func (s *Service) Revoke(ctx context.Context, who auth.Identity, c *pb.Credentia
 		}
 	}
 	if c.Delete {
+		if err := s.forget(ctx, c.Name); err != nil {
+			return err
+		}
 		if err := s.q.DeleteCredential(ctx, store.DeleteCredentialParams{Kind: c.Kind, Name: c.Name}); err != nil {
+			return err
+		}
+		if err := s.lease.Delete(ctx, c.Kind, c.Name); err != nil {
 			return err
 		}
 	}
@@ -161,20 +179,24 @@ func (s *Service) RecordLease(ctx context.Context, kind, name string, r store.Ru
 	s.recordLease(ctx, kind, name, r, "", exp)
 }
 
-// recordLease keeps the title of the run's thread with the lease: the broker holds no thread of a project on its
-// computer, so Leases now could not look it up.
+// recordLease keeps the title of the run's thread with the lease: the broker holds no thread, so Leases now could
+// not look it up.
 func (s *Service) recordLease(ctx context.Context, kind, name string, r store.Run, title string, exp time.Time) {
 	if name == "" {
 		return
 	}
+	// A run that leases again (a connection allowed during it) keeps one lease of each, its time extended.
+	if n, err := s.q.RenewLease(ctx, store.RenewLeaseParams{RunID: r.ID, Kind: kind, Name: name, ExpiresAt: pgval.Tsz(exp)}); err == nil && n > 0 {
+		return
+	}
 	_ = s.q.AddLease(ctx, store.AddLeaseParams{
 		ID: ids.New("ls"), Kind: kind, Name: name, RunID: r.ID, MachineID: r.MachineID, Harness: r.Harness, ExpiresAt: pgval.Tsz(exp),
-		ThreadTitle: title,
+		ThreadTitle: title, ThreadID: r.ThreadID,
 	})
 }
 
-// LeaseSecrets adds the thread's named secrets to a run's lease, within each credential's scope (computers and
-// agents). Each one handed out is recorded as a lease that Revoke All Leases can end.
+// LeaseSecrets adds the thread's named connections to a run's lease, within each one's computers. Each one handed
+// out is recorded as a lease that Revoke All Leases can end.
 func (s *Service) LeaseSecrets(ctx context.Context, d *computers.Machine, r store.Run, title string, secrets []string, l *pb.Lease) {
 	if l.Env == nil {
 		l.Env = map[string]string{}
@@ -190,36 +212,12 @@ func (s *Service) LeaseSecrets(ctx context.Context, d *computers.Machine, r stor
 	if err != nil {
 		return
 	}
-	for _, name := range secrets {
-		for _, c := range creds {
-			if c.Name != name {
-				continue
-			}
-			if len(c.Machines) > 0 && !slices.Contains(c.Machines, d.Name) {
-				continue
-			}
-			if len(c.Agents) > 0 && !slices.Contains(c.Agents, r.Harness) {
-				continue
-			}
-			// A secret reaches a run as the variable its name spells. One that spells a model key variable
-			// ("openrouter/api-key") never reaches an agent: it would sign the agent in with a key from here. A
-			// script has no agent to sign in and gets what it named.
-			if c.Kind == "connection" {
-				if s.leaseConnection(ctx, c, r, l) {
-					s.recordLease(ctx, c.Kind, c.Name, r, title, time.Now().Add(time.Duration(c.LeaseS)*time.Second))
-				}
-				break
-			}
-			if r.Harness != "script" && modelkeys.Is(envName(c.Name)) {
-				continue
-			}
-			v, err := s.lease.Named(ctx, c.Kind, c.Name)
-			if err != nil {
-				continue
-			}
-			l.Env[envName(c.Name)] = v
-			s.recordLease(ctx, c.Kind, c.Name, r, title, time.Now().Add(time.Duration(c.LeaseS)*time.Second))
-			break
+	for _, c := range creds {
+		if !slices.Contains(secrets, c.Name) || (len(c.Machines) > 0 && !slices.Contains(c.Machines, d.Name)) {
+			continue
+		}
+		if s.leaseConnection(ctx, c, r, l) {
+			s.recordLease(ctx, c.Kind, c.Name, r, title, time.Now().Add(leaseFor))
 		}
 	}
 }
@@ -228,17 +226,4 @@ func (s *Service) LeaseSecrets(ctx context.Context, d *computers.Machine, r stor
 func (s *Service) Scopes(ctx context.Context) []store.ListRunCredentialsRow {
 	rows, _ := s.q.ListRunCredentials(ctx)
 	return rows
-}
-
-// envName turns "stripe/api-key" into STRIPE_API_KEY.
-func envName(name string) string {
-	var b strings.Builder
-	for _, r := range strings.ToUpper(name) {
-		if (r >= 'A' && r <= 'Z') || (r >= '0' && r <= '9') {
-			b.WriteRune(r)
-		} else {
-			b.WriteByte('_')
-		}
-	}
-	return b.String()
 }

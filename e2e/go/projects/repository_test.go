@@ -133,12 +133,12 @@ func TestRepositoryBelongsToOneProject(t *testing.T) {
 // A project from before this rule, with several repositories or none, still runs threads. It takes one repository
 // once, and keeps it.
 func TestOldProjectChoosesARepository(t *testing.T) {
-	b := stack.StartBroker(t, stack.Options{Args: []string{"-records-on-host=false"}})
+	b := stack.StartBroker(t, stack.Options{})
 	_, app := b.Owner()
+	co := b.StartCoordinator(kit.CoordStart)
 	pr := kit.NewProject(t, app, "Storefront")
-	b.StartCoordinator(kit.CoordStart)
 	b.Pair(app, stack.MachineOpts{Name: "box", Role: "code", Scenario: kit.WorkerChat})
-	b.SQL(`UPDATE projects SET repository = '', repos = ARRAY['acme/web', 'acme/api'] WHERE id = $1`, pr.Id)
+	b.SQL(`UPDATE `+co.RecordsSchema()+`.projects SET repository = '', repos = ARRAY['acme/web', 'acme/api'] WHERE id = $1`, pr.Id)
 
 	th := kit.StartThread(t, app, pr.Id, "start: chat")
 	kit.WaitFinished(t, app, th.Id, 1)

@@ -271,6 +271,10 @@ impl Core {
     }
 
     fn item(&self, ev: &StreamEvent, in_thread: bool) -> Option<Item> {
+        // protocol.md: a `details` event (a host first reached, a retired model) is not the conversation.
+        if ev.visibility == "details" {
+            return None;
+        }
         let id = if ev.id.is_empty() {
             format!("seq:{}", ev.seq)
         } else {

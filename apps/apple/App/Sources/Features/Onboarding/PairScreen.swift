@@ -42,7 +42,7 @@ struct PairScreen: View {
                 } else if stage == .failed, let p {
                     PairFailed(p: p).transition(.opacity)
                 } else if let p, stage == .joining || (done && (stage == .approved || stage == .online)) {
-                    PairSteps(p: p, stage: stage).transition(.opacity)
+                    PairSteps(p: p, stage: stage, fingerprint: joined?.fingerprint ?? "").transition(.opacity)
                 } else if !done {
                     VStack(spacing: 12) {
                         PairCommand(pair: pair)

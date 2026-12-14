@@ -57,6 +57,16 @@ type Checkpoint struct {
 	CreatedAt pgtype.Timestamptz
 }
 
+type ConnectionUse struct {
+	Name        string
+	ThreadID    string
+	ScheduleID  string
+	ProjectID   string
+	ProjectName string
+	Title       string
+	Since       pgtype.Timestamptz
+}
+
 type Conversation struct {
 	ID        string
 	ProjectID string
@@ -77,27 +87,20 @@ type Credential struct {
 	Kind        string
 	Name        string
 	Provider    string
-	ValueSealed []byte
 	ExpiresAt   pgtype.Timestamptz
 	UpdatedAt   pgtype.Timestamptz
 	Machines    []string
-	Agents      []string
-	LeaseS      int32
 	Hint        string
 	Description string
 	Hosts       []string
-	Plain       bool
-	SealedAs    string
 }
 
 type CredentialValue struct {
-	Kind        string
-	Name        string
-	Key         string
-	ValueSealed []byte
-	Hint        string
-	UpdatedAt   pgtype.Timestamptz
-	SealedAs    string
+	Kind      string
+	Name      string
+	Key       string
+	Hint      string
+	UpdatedAt pgtype.Timestamptz
 }
 
 type DeletedProject struct {
@@ -166,6 +169,7 @@ type Lease struct {
 	ExpiresAt   pgtype.Timestamptz
 	RevokedAt   pgtype.Timestamptz
 	ThreadTitle string
+	ThreadID    string
 }
 
 type Machine struct {
@@ -181,6 +185,22 @@ type Machine struct {
 	Version   string
 	CreatedAt pgtype.Timestamptz
 	Allowed   []string
+}
+
+type MachineApproval struct {
+	ID        string
+	MachineID string
+	Body      []byte
+	Status    string
+	DecidedBy pgtype.Text
+	CreatedAt pgtype.Timestamptz
+	ExpiresAt pgtype.Timestamptz
+	DecidedAt pgtype.Timestamptz
+}
+
+type MachineRun struct {
+	MachineID string
+	LastRunAt pgtype.Timestamptz
 }
 
 type MemoryEntry struct {

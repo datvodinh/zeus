@@ -2,14 +2,14 @@ import ClientKit
 import DesignSystem
 import SwiftUI
 
-/// Machines on the desk (mac-spec, Inbox, Schedules, Machines): Machines, Agents and Credentials as one native
+/// Machines on the desk (mac-spec, Inbox, Schedules, Machines): Machines, Agents and Connections as one native
 /// segmented control centered in the toolbar. The tiles run four across in a column up to 1062 wide; Agents and
-/// Credentials are the iPhone's grouped lists in the reading column.
+/// Connections are the iPhone's grouped lists in the reading column.
 struct DeskMachines: View {
     enum Tab: String, CaseIterable {
         case machines = "Machines"
         case agents = "Agents"
-        case credentials = "Credentials"
+        case connections = "Connections"
     }
 
     @State private var tab = Tab.machines
@@ -19,7 +19,7 @@ struct DeskMachines: View {
             switch tab {
             case .machines: DeskMachineTiles().deskEdge().modifier(DeskColumn(limit: DeskMetrics.wide))
             case .agents: AgentsScreen().deskEdge().modifier(DeskColumn())
-            case .credentials: CredentialsScreen().deskEdge().modifier(DeskColumn())
+            case .connections: ConnectionsScreen().deskEdge().modifier(DeskColumn())
             }
         }
         .toolbar {

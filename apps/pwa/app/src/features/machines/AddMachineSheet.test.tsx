@@ -196,6 +196,7 @@ test("the card moves through the stages the broker reports, and Done closes it o
   );
   report("online");
   expect((await screen.findByTestId("pair-online")).textContent).toContain("Mini Is Ready");
+  expect(screen.queryByText("Fingerprint")).toBeNull();
   expect(onClose).not.toHaveBeenCalled();
   await user.click(screen.getByTestId("pair-done"));
   expect(onClose).toHaveBeenCalledTimes(1);
@@ -254,4 +255,17 @@ test("Close and Escape close the sheet", async () => {
   await user.click(screen.getByTestId("sheet-close"));
   await user.keyboard("{Escape}");
   expect(onClose).toHaveBeenCalledTimes(2);
+});
+
+test("the card shows the fingerprint the computer printed once the broker names it", async () => {
+  const { user, report } = openFollowing();
+  await screen.findByTestId("command");
+  const printed = { ...asking, fingerprint: "K7QF 2MXD 9RTA" };
+  report("awaiting_approval", "", [machineVm({ id: "old" }), printed]);
+  expect((await screen.findByTestId("machine-fingerprint")).textContent).toBe("Fingerprint K7QF 2MXD 9RTA");
+  report("approved", "", [machineVm({ id: "old" }), { ...printed, status: "approved" }]);
+  expect((await screen.findByTestId("pair-approved")).textContent).toContain("FingerprintK7QF 2MXD 9RTA");
+  report("online");
+  expect((await screen.findByTestId("pair-online")).textContent).toContain("FingerprintK7QF 2MXD 9RTA");
+  await user.click(screen.getByTestId("pair-done"));
 });

@@ -52,8 +52,6 @@ func (h *fakeHost) Audit(_ context.Context, actor, action string, detail any) {
 
 func (h *fakeHost) MachineName(_ context.Context, id string) string { return "name of " + id }
 
-func (h *fakeHost) BackOnPrimary(context.Context) { h.note("back on primary") }
-
 func (h *fakeHost) OwnRun(_ context.Context, d *computers.Machine, run string) (store.Run, error) {
 	r, ok := h.runs[d.ID+"/"+run]
 	if !ok {
@@ -229,7 +227,7 @@ func TestCoordinatorReportShowsItsOwnInboxRow(t *testing.T) {
 	}
 }
 
-func TestCoordinatorReportDoneSendsProjectsBackOnlyWhenSignedIn(t *testing.T) {
+func TestCoordinatorReportDoneEndsTheRow(t *testing.T) {
 	t.Parallel()
 	for _, ok := range []bool{true, false} {
 		h := newHost()
@@ -240,9 +238,6 @@ func TestCoordinatorReportDoneSendsProjectsBackOnlyWhenSignedIn(t *testing.T) {
 			t.Fatalf("ok=%v: the ended row is %v", ok, lr)
 		}
 		want := []string{fmt.Sprintf("audit coordinator login.done map[harness:codex ok:%v]", ok)}
-		if ok {
-			want = append(want, "back on primary")
-		}
 		if !slices.Equal(h.calls, want) {
 			t.Fatalf("ok=%v: calls are %v, want %v", ok, h.calls, want)
 		}

@@ -158,6 +158,7 @@ type Request struct {
 	//	*Request_RepositoryList
 	//	*Request_IntegrationGet
 	//	*Request_IntegrationPropose
+	//	*Request_CredentialDisallow
 	//	*Request_RuleList
 	//	*Request_RuleDelete
 	//	*Request_CredentialRevoke
@@ -527,6 +528,15 @@ func (x *Request) GetIntegrationPropose() *IntegrationPropose {
 	if x != nil {
 		if x, ok := x.Params.(*Request_IntegrationPropose); ok {
 			return x.IntegrationPropose
+		}
+	}
+	return nil
+}
+
+func (x *Request) GetCredentialDisallow() *CredentialDisallow {
+	if x != nil {
+		if x, ok := x.Params.(*Request_CredentialDisallow); ok {
+			return x.CredentialDisallow
 		}
 	}
 	return nil
@@ -1320,6 +1330,10 @@ type Request_IntegrationPropose struct {
 	IntegrationPropose *IntegrationPropose `protobuf:"bytes,172,opt,name=integration_propose,json=integrationPropose,proto3,oneof"`
 }
 
+type Request_CredentialDisallow struct {
+	CredentialDisallow *CredentialDisallow `protobuf:"bytes,173,opt,name=credential_disallow,json=credentialDisallow,proto3,oneof"`
+}
+
 type Request_RuleList struct {
 	RuleList *RuleList `protobuf:"bytes,34,opt,name=rule_list,json=ruleList,proto3,oneof"`
 }
@@ -1679,6 +1693,8 @@ func (*Request_RepositoryList) isRequest_Params() {}
 func (*Request_IntegrationGet) isRequest_Params() {}
 
 func (*Request_IntegrationPropose) isRequest_Params() {}
+
+func (*Request_CredentialDisallow) isRequest_Params() {}
 
 func (*Request_RuleList) isRequest_Params() {}
 
@@ -3443,7 +3459,7 @@ const file_protocol_v1_frames_proto_rawDesc = "" +
 	"\x03req\x18\x01 \x01(\v2\x14.protocol.v1.RequestH\x00R\x03req\x12)\n" +
 	"\x03res\x18\x02 \x01(\v2\x15.protocol.v1.ResponseH\x00R\x03res\x12*\n" +
 	"\x05event\x18\x03 \x01(\v2\x12.protocol.v1.EventH\x00R\x05eventB\x06\n" +
-	"\x04kind\"\xe43\n" +
+	"\x04kind\"\xb94\n" +
 	"\aRequest\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x16\n" +
 	"\x06method\x18\x02 \x01(\tR\x06method\x126\n" +
@@ -3478,7 +3494,8 @@ const file_protocol_v1_frames_proto_rawDesc = "" +
 	"\trepo_list\x18! \x01(\v2\x15.protocol.v1.RepoListH\x00R\brepoList\x12G\n" +
 	"\x0frepository_list\x18\xaa\x01 \x01(\v2\x1b.protocol.v1.RepositoryListH\x00R\x0erepositoryList\x12G\n" +
 	"\x0fintegration_get\x18\xab\x01 \x01(\v2\x1b.protocol.v1.IntegrationGetH\x00R\x0eintegrationGet\x12S\n" +
-	"\x13integration_propose\x18\xac\x01 \x01(\v2\x1f.protocol.v1.IntegrationProposeH\x00R\x12integrationPropose\x124\n" +
+	"\x13integration_propose\x18\xac\x01 \x01(\v2\x1f.protocol.v1.IntegrationProposeH\x00R\x12integrationPropose\x12S\n" +
+	"\x13credential_disallow\x18\xad\x01 \x01(\v2\x1f.protocol.v1.CredentialDisallowH\x00R\x12credentialDisallow\x124\n" +
 	"\trule_list\x18\" \x01(\v2\x15.protocol.v1.RuleListH\x00R\bruleList\x12:\n" +
 	"\vrule_delete\x18# \x01(\v2\x17.protocol.v1.RuleDeleteH\x00R\n" +
 	"ruleDelete\x12L\n" +
@@ -3739,142 +3756,143 @@ var file_protocol_v1_frames_proto_goTypes = []any{
 	(*RepositoryList)(nil),     // 34: protocol.v1.RepositoryList
 	(*IntegrationGet)(nil),     // 35: protocol.v1.IntegrationGet
 	(*IntegrationPropose)(nil), // 36: protocol.v1.IntegrationPropose
-	(*RuleList)(nil),           // 37: protocol.v1.RuleList
-	(*RuleDelete)(nil),         // 38: protocol.v1.RuleDelete
-	(*CredentialRevoke)(nil),   // 39: protocol.v1.CredentialRevoke
-	(*AgentList)(nil),          // 40: protocol.v1.AgentList
-	(*AgentSet)(nil),           // 41: protocol.v1.AgentSet
-	(*AgentDelete)(nil),        // 42: protocol.v1.AgentDelete
-	(*OutputList)(nil),         // 43: protocol.v1.OutputList
-	(*ScheduleList)(nil),       // 44: protocol.v1.ScheduleList
-	(*ScheduleSet)(nil),        // 45: protocol.v1.ScheduleSet
-	(*ScheduleAct)(nil),        // 46: protocol.v1.ScheduleAct
-	(*ScheduleRuns)(nil),       // 47: protocol.v1.ScheduleRuns
-	(*ThreadAct)(nil),          // 48: protocol.v1.ThreadAct
-	(*ThreadSetInbound)(nil),   // 49: protocol.v1.ThreadSetInbound
-	(*NodeCalls)(nil),          // 50: protocol.v1.NodeCalls
-	(*DeviceRegister)(nil),     // 51: protocol.v1.DeviceRegister
-	(*DeviceUnregister)(nil),   // 52: protocol.v1.DeviceUnregister
-	(*ProjectUpdate)(nil),      // 53: protocol.v1.ProjectUpdate
-	(*FilesList)(nil),          // 54: protocol.v1.FilesList
-	(*FilesSearch)(nil),        // 55: protocol.v1.FilesSearch
-	(*FileVersions)(nil),       // 56: protocol.v1.FileVersions
-	(*FileMove)(nil),           // 57: protocol.v1.FileMove
-	(*FileDelete)(nil),         // 58: protocol.v1.FileDelete
-	(*FileRestore)(nil),        // 59: protocol.v1.FileRestore
-	(*ConflictResolve)(nil),    // 60: protocol.v1.ConflictResolve
-	(*ThreadSpawn)(nil),        // 61: protocol.v1.ThreadSpawn
-	(*DesktopList)(nil),        // 62: protocol.v1.DesktopList
-	(*DesktopOpen)(nil),        // 63: protocol.v1.DesktopOpen
-	(*DesktopClose)(nil),       // 64: protocol.v1.DesktopClose
-	(*ThreadSteps)(nil),        // 65: protocol.v1.ThreadSteps
-	(*QuestionAnswer)(nil),     // 66: protocol.v1.QuestionAnswer
-	(*QuestionList)(nil),       // 67: protocol.v1.QuestionList
-	(*ProjectRead)(nil),        // 68: protocol.v1.ProjectRead
-	(*ProjectFlags)(nil),       // 69: protocol.v1.ProjectFlags
-	(*ModelsList)(nil),         // 70: protocol.v1.ModelsList
-	(*MessageReact)(nil),       // 71: protocol.v1.MessageReact
-	(*MessageEdit)(nil),        // 72: protocol.v1.MessageEdit
-	(*MessageDelete)(nil),      // 73: protocol.v1.MessageDelete
-	(*MessageForward)(nil),     // 74: protocol.v1.MessageForward
-	(*PrGet)(nil),              // 75: protocol.v1.PrGet
-	(*PrFiles)(nil),            // 76: protocol.v1.PrFiles
-	(*PrChecks)(nil),           // 77: protocol.v1.PrChecks
-	(*PrMerge)(nil),            // 78: protocol.v1.PrMerge
-	(*ThreadDiff)(nil),         // 79: protocol.v1.ThreadDiff
-	(*PairJoin)(nil),           // 80: protocol.v1.PairJoin
-	(*PairProve)(nil),          // 81: protocol.v1.PairProve
-	(*DaemonHello)(nil),        // 82: protocol.v1.DaemonHello
-	(*Heartbeat)(nil),          // 83: protocol.v1.Heartbeat
-	(*RunAccept)(nil),          // 84: protocol.v1.RunAccept
-	(*RunEvents)(nil),          // 85: protocol.v1.RunEvents
-	(*RunFinish)(nil),          // 86: protocol.v1.RunFinish
-	(*ScreenFrame)(nil),        // 87: protocol.v1.ScreenFrame
-	(*LeaseGet)(nil),           // 88: protocol.v1.LeaseGet
-	(*ApprovalAsk)(nil),        // 89: protocol.v1.ApprovalAsk
-	(*UsageReport)(nil),        // 90: protocol.v1.UsageReport
-	(*AgentToolCall)(nil),      // 91: protocol.v1.AgentToolCall
-	(*GitCredentialGet)(nil),   // 92: protocol.v1.GitCredentialGet
-	(*LoginReport)(nil),        // 93: protocol.v1.LoginReport
-	(*CapabilityResult)(nil),   // 94: protocol.v1.CapabilityResult
-	(*DesktopReport)(nil),      // 95: protocol.v1.DesktopReport
-	(*ModelsReport)(nil),       // 96: protocol.v1.ModelsReport
-	(*DiffReport)(nil),         // 97: protocol.v1.DiffReport
-	(*EditorReport)(nil),       // 98: protocol.v1.EditorReport
-	(*WakeDone)(nil),           // 99: protocol.v1.WakeDone
-	(*CoordToolCall)(nil),      // 100: protocol.v1.CoordToolCall
-	(*CoordEvents)(nil),        // 101: protocol.v1.CoordEvents
-	(*RelayCall)(nil),          // 102: protocol.v1.RelayCall
-	(*RelayReply)(nil),         // 103: protocol.v1.RelayReply
-	(*HostFrame)(nil),          // 104: protocol.v1.HostFrame
-	(*BackupKeySet)(nil),       // 105: protocol.v1.BackupKeySet
-	(*BackupList)(nil),         // 106: protocol.v1.BackupList
-	(*BackupBox)(nil),          // 107: protocol.v1.BackupBox
-	(*BackupRestore)(nil),      // 108: protocol.v1.BackupRestore
-	(*EditorOpen)(nil),         // 109: protocol.v1.EditorOpen
-	(*EditorClose)(nil),        // 110: protocol.v1.EditorClose
-	(*ProjectDelete)(nil),      // 111: protocol.v1.ProjectDelete
-	(*ProjectResult)(nil),      // 112: protocol.v1.ProjectResult
-	(*Projects)(nil),           // 113: protocol.v1.Projects
-	(*Threads)(nil),            // 114: protocol.v1.Threads
-	(*ThreadDetail)(nil),       // 115: protocol.v1.ThreadDetail
-	(*SetupCode)(nil),          // 116: protocol.v1.SetupCode
-	(*Machines)(nil),           // 117: protocol.v1.Machines
-	(*Approvals)(nil),          // 118: protocol.v1.Approvals
-	(*Credentials)(nil),        // 119: protocol.v1.Credentials
-	(*Usages)(nil),             // 120: protocol.v1.Usages
-	(*Repos)(nil),              // 121: protocol.v1.Repos
-	(*Repositories)(nil),       // 122: protocol.v1.Repositories
-	(*Integration)(nil),        // 123: protocol.v1.Integration
-	(*Rules)(nil),              // 124: protocol.v1.Rules
-	(*Agents)(nil),             // 125: protocol.v1.Agents
-	(*Outputs)(nil),            // 126: protocol.v1.Outputs
-	(*Schedules)(nil),          // 127: protocol.v1.Schedules
-	(*ScheduleHistory)(nil),    // 128: protocol.v1.ScheduleHistory
-	(*Schedule)(nil),           // 129: protocol.v1.Schedule
-	(*PairResult)(nil),         // 130: protocol.v1.PairResult
-	(*HelloResult)(nil),        // 131: protocol.v1.HelloResult
-	(*RunEventsAck)(nil),       // 132: protocol.v1.RunEventsAck
-	(*Lease)(nil),              // 133: protocol.v1.Lease
-	(*ApprovalDecision)(nil),   // 134: protocol.v1.ApprovalDecision
-	(*AgentToolResult)(nil),    // 135: protocol.v1.AgentToolResult
-	(*GitCredential)(nil),      // 136: protocol.v1.GitCredential
-	(*ScreenLive)(nil),         // 137: protocol.v1.ScreenLive
-	(*NodeCallList)(nil),       // 138: protocol.v1.NodeCallList
-	(*Files)(nil),              // 139: protocol.v1.Files
-	(*FileSearchResult)(nil),   // 140: protocol.v1.FileSearchResult
-	(*FileVersionList)(nil),    // 141: protocol.v1.FileVersionList
-	(*FileEntry)(nil),          // 142: protocol.v1.FileEntry
-	(*Desktops)(nil),           // 143: protocol.v1.Desktops
-	(*Desktop)(nil),            // 144: protocol.v1.Desktop
-	(*Steps)(nil),              // 145: protocol.v1.Steps
-	(*Questions)(nil),          // 146: protocol.v1.Questions
-	(*Models)(nil),             // 147: protocol.v1.Models
-	(*CoordToolResult)(nil),    // 148: protocol.v1.CoordToolResult
-	(*PullRequest)(nil),        // 149: protocol.v1.PullRequest
-	(*ChangedFiles)(nil),       // 150: protocol.v1.ChangedFiles
-	(*CheckRuns)(nil),          // 151: protocol.v1.CheckRuns
-	(*RelayResult)(nil),        // 152: protocol.v1.RelayResult
-	(*Backups)(nil),            // 153: protocol.v1.Backups
-	(*BoxKey)(nil),             // 154: protocol.v1.BoxKey
-	(*EditorSession)(nil),      // 155: protocol.v1.EditorSession
-	(*StreamEvent)(nil),        // 156: protocol.v1.StreamEvent
-	(*Challenge)(nil),          // 157: protocol.v1.Challenge
-	(*RunAssigned)(nil),        // 158: protocol.v1.RunAssigned
-	(*RunInput)(nil),           // 159: protocol.v1.RunInput
-	(*RunCancel)(nil),          // 160: protocol.v1.RunCancel
-	(*RunSetModel)(nil),        // 161: protocol.v1.RunSetModel
-	(*RunPushBranch)(nil),      // 162: protocol.v1.RunPushBranch
-	(*CapabilityRun)(nil),      // 163: protocol.v1.CapabilityRun
-	(*DaemonUpdate)(nil),       // 164: protocol.v1.DaemonUpdate
-	(*Wake)(nil),               // 165: protocol.v1.Wake
-	(*ModelsProbe)(nil),        // 166: protocol.v1.ModelsProbe
-	(*DiffGet)(nil),            // 167: protocol.v1.DiffGet
-	(*RelayRequest)(nil),       // 168: protocol.v1.RelayRequest
-	(*EditorStart)(nil),        // 169: protocol.v1.EditorStart
-	(*EditorDial)(nil),         // 170: protocol.v1.EditorDial
-	(*EditorStop)(nil),         // 171: protocol.v1.EditorStop
-	(*ProjectForget)(nil),      // 172: protocol.v1.ProjectForget
+	(*CredentialDisallow)(nil), // 37: protocol.v1.CredentialDisallow
+	(*RuleList)(nil),           // 38: protocol.v1.RuleList
+	(*RuleDelete)(nil),         // 39: protocol.v1.RuleDelete
+	(*CredentialRevoke)(nil),   // 40: protocol.v1.CredentialRevoke
+	(*AgentList)(nil),          // 41: protocol.v1.AgentList
+	(*AgentSet)(nil),           // 42: protocol.v1.AgentSet
+	(*AgentDelete)(nil),        // 43: protocol.v1.AgentDelete
+	(*OutputList)(nil),         // 44: protocol.v1.OutputList
+	(*ScheduleList)(nil),       // 45: protocol.v1.ScheduleList
+	(*ScheduleSet)(nil),        // 46: protocol.v1.ScheduleSet
+	(*ScheduleAct)(nil),        // 47: protocol.v1.ScheduleAct
+	(*ScheduleRuns)(nil),       // 48: protocol.v1.ScheduleRuns
+	(*ThreadAct)(nil),          // 49: protocol.v1.ThreadAct
+	(*ThreadSetInbound)(nil),   // 50: protocol.v1.ThreadSetInbound
+	(*NodeCalls)(nil),          // 51: protocol.v1.NodeCalls
+	(*DeviceRegister)(nil),     // 52: protocol.v1.DeviceRegister
+	(*DeviceUnregister)(nil),   // 53: protocol.v1.DeviceUnregister
+	(*ProjectUpdate)(nil),      // 54: protocol.v1.ProjectUpdate
+	(*FilesList)(nil),          // 55: protocol.v1.FilesList
+	(*FilesSearch)(nil),        // 56: protocol.v1.FilesSearch
+	(*FileVersions)(nil),       // 57: protocol.v1.FileVersions
+	(*FileMove)(nil),           // 58: protocol.v1.FileMove
+	(*FileDelete)(nil),         // 59: protocol.v1.FileDelete
+	(*FileRestore)(nil),        // 60: protocol.v1.FileRestore
+	(*ConflictResolve)(nil),    // 61: protocol.v1.ConflictResolve
+	(*ThreadSpawn)(nil),        // 62: protocol.v1.ThreadSpawn
+	(*DesktopList)(nil),        // 63: protocol.v1.DesktopList
+	(*DesktopOpen)(nil),        // 64: protocol.v1.DesktopOpen
+	(*DesktopClose)(nil),       // 65: protocol.v1.DesktopClose
+	(*ThreadSteps)(nil),        // 66: protocol.v1.ThreadSteps
+	(*QuestionAnswer)(nil),     // 67: protocol.v1.QuestionAnswer
+	(*QuestionList)(nil),       // 68: protocol.v1.QuestionList
+	(*ProjectRead)(nil),        // 69: protocol.v1.ProjectRead
+	(*ProjectFlags)(nil),       // 70: protocol.v1.ProjectFlags
+	(*ModelsList)(nil),         // 71: protocol.v1.ModelsList
+	(*MessageReact)(nil),       // 72: protocol.v1.MessageReact
+	(*MessageEdit)(nil),        // 73: protocol.v1.MessageEdit
+	(*MessageDelete)(nil),      // 74: protocol.v1.MessageDelete
+	(*MessageForward)(nil),     // 75: protocol.v1.MessageForward
+	(*PrGet)(nil),              // 76: protocol.v1.PrGet
+	(*PrFiles)(nil),            // 77: protocol.v1.PrFiles
+	(*PrChecks)(nil),           // 78: protocol.v1.PrChecks
+	(*PrMerge)(nil),            // 79: protocol.v1.PrMerge
+	(*ThreadDiff)(nil),         // 80: protocol.v1.ThreadDiff
+	(*PairJoin)(nil),           // 81: protocol.v1.PairJoin
+	(*PairProve)(nil),          // 82: protocol.v1.PairProve
+	(*DaemonHello)(nil),        // 83: protocol.v1.DaemonHello
+	(*Heartbeat)(nil),          // 84: protocol.v1.Heartbeat
+	(*RunAccept)(nil),          // 85: protocol.v1.RunAccept
+	(*RunEvents)(nil),          // 86: protocol.v1.RunEvents
+	(*RunFinish)(nil),          // 87: protocol.v1.RunFinish
+	(*ScreenFrame)(nil),        // 88: protocol.v1.ScreenFrame
+	(*LeaseGet)(nil),           // 89: protocol.v1.LeaseGet
+	(*ApprovalAsk)(nil),        // 90: protocol.v1.ApprovalAsk
+	(*UsageReport)(nil),        // 91: protocol.v1.UsageReport
+	(*AgentToolCall)(nil),      // 92: protocol.v1.AgentToolCall
+	(*GitCredentialGet)(nil),   // 93: protocol.v1.GitCredentialGet
+	(*LoginReport)(nil),        // 94: protocol.v1.LoginReport
+	(*CapabilityResult)(nil),   // 95: protocol.v1.CapabilityResult
+	(*DesktopReport)(nil),      // 96: protocol.v1.DesktopReport
+	(*ModelsReport)(nil),       // 97: protocol.v1.ModelsReport
+	(*DiffReport)(nil),         // 98: protocol.v1.DiffReport
+	(*EditorReport)(nil),       // 99: protocol.v1.EditorReport
+	(*WakeDone)(nil),           // 100: protocol.v1.WakeDone
+	(*CoordToolCall)(nil),      // 101: protocol.v1.CoordToolCall
+	(*CoordEvents)(nil),        // 102: protocol.v1.CoordEvents
+	(*RelayCall)(nil),          // 103: protocol.v1.RelayCall
+	(*RelayReply)(nil),         // 104: protocol.v1.RelayReply
+	(*HostFrame)(nil),          // 105: protocol.v1.HostFrame
+	(*BackupKeySet)(nil),       // 106: protocol.v1.BackupKeySet
+	(*BackupList)(nil),         // 107: protocol.v1.BackupList
+	(*BackupBox)(nil),          // 108: protocol.v1.BackupBox
+	(*BackupRestore)(nil),      // 109: protocol.v1.BackupRestore
+	(*EditorOpen)(nil),         // 110: protocol.v1.EditorOpen
+	(*EditorClose)(nil),        // 111: protocol.v1.EditorClose
+	(*ProjectDelete)(nil),      // 112: protocol.v1.ProjectDelete
+	(*ProjectResult)(nil),      // 113: protocol.v1.ProjectResult
+	(*Projects)(nil),           // 114: protocol.v1.Projects
+	(*Threads)(nil),            // 115: protocol.v1.Threads
+	(*ThreadDetail)(nil),       // 116: protocol.v1.ThreadDetail
+	(*SetupCode)(nil),          // 117: protocol.v1.SetupCode
+	(*Machines)(nil),           // 118: protocol.v1.Machines
+	(*Approvals)(nil),          // 119: protocol.v1.Approvals
+	(*Credentials)(nil),        // 120: protocol.v1.Credentials
+	(*Usages)(nil),             // 121: protocol.v1.Usages
+	(*Repos)(nil),              // 122: protocol.v1.Repos
+	(*Repositories)(nil),       // 123: protocol.v1.Repositories
+	(*Integration)(nil),        // 124: protocol.v1.Integration
+	(*Rules)(nil),              // 125: protocol.v1.Rules
+	(*Agents)(nil),             // 126: protocol.v1.Agents
+	(*Outputs)(nil),            // 127: protocol.v1.Outputs
+	(*Schedules)(nil),          // 128: protocol.v1.Schedules
+	(*ScheduleHistory)(nil),    // 129: protocol.v1.ScheduleHistory
+	(*Schedule)(nil),           // 130: protocol.v1.Schedule
+	(*PairResult)(nil),         // 131: protocol.v1.PairResult
+	(*HelloResult)(nil),        // 132: protocol.v1.HelloResult
+	(*RunEventsAck)(nil),       // 133: protocol.v1.RunEventsAck
+	(*Lease)(nil),              // 134: protocol.v1.Lease
+	(*ApprovalDecision)(nil),   // 135: protocol.v1.ApprovalDecision
+	(*AgentToolResult)(nil),    // 136: protocol.v1.AgentToolResult
+	(*GitCredential)(nil),      // 137: protocol.v1.GitCredential
+	(*ScreenLive)(nil),         // 138: protocol.v1.ScreenLive
+	(*NodeCallList)(nil),       // 139: protocol.v1.NodeCallList
+	(*Files)(nil),              // 140: protocol.v1.Files
+	(*FileSearchResult)(nil),   // 141: protocol.v1.FileSearchResult
+	(*FileVersionList)(nil),    // 142: protocol.v1.FileVersionList
+	(*FileEntry)(nil),          // 143: protocol.v1.FileEntry
+	(*Desktops)(nil),           // 144: protocol.v1.Desktops
+	(*Desktop)(nil),            // 145: protocol.v1.Desktop
+	(*Steps)(nil),              // 146: protocol.v1.Steps
+	(*Questions)(nil),          // 147: protocol.v1.Questions
+	(*Models)(nil),             // 148: protocol.v1.Models
+	(*CoordToolResult)(nil),    // 149: protocol.v1.CoordToolResult
+	(*PullRequest)(nil),        // 150: protocol.v1.PullRequest
+	(*ChangedFiles)(nil),       // 151: protocol.v1.ChangedFiles
+	(*CheckRuns)(nil),          // 152: protocol.v1.CheckRuns
+	(*RelayResult)(nil),        // 153: protocol.v1.RelayResult
+	(*Backups)(nil),            // 154: protocol.v1.Backups
+	(*BoxKey)(nil),             // 155: protocol.v1.BoxKey
+	(*EditorSession)(nil),      // 156: protocol.v1.EditorSession
+	(*StreamEvent)(nil),        // 157: protocol.v1.StreamEvent
+	(*Challenge)(nil),          // 158: protocol.v1.Challenge
+	(*RunAssigned)(nil),        // 159: protocol.v1.RunAssigned
+	(*RunInput)(nil),           // 160: protocol.v1.RunInput
+	(*RunCancel)(nil),          // 161: protocol.v1.RunCancel
+	(*RunSetModel)(nil),        // 162: protocol.v1.RunSetModel
+	(*RunPushBranch)(nil),      // 163: protocol.v1.RunPushBranch
+	(*CapabilityRun)(nil),      // 164: protocol.v1.CapabilityRun
+	(*DaemonUpdate)(nil),       // 165: protocol.v1.DaemonUpdate
+	(*Wake)(nil),               // 166: protocol.v1.Wake
+	(*ModelsProbe)(nil),        // 167: protocol.v1.ModelsProbe
+	(*DiffGet)(nil),            // 168: protocol.v1.DiffGet
+	(*RelayRequest)(nil),       // 169: protocol.v1.RelayRequest
+	(*EditorStart)(nil),        // 170: protocol.v1.EditorStart
+	(*EditorDial)(nil),         // 171: protocol.v1.EditorDial
+	(*EditorStop)(nil),         // 172: protocol.v1.EditorStop
+	(*ProjectForget)(nil),      // 173: protocol.v1.ProjectForget
 }
 var file_protocol_v1_frames_proto_depIdxs = []int32{
 	1,   // 0: protocol.v1.Frame.req:type_name -> protocol.v1.Request
@@ -3907,161 +3925,162 @@ var file_protocol_v1_frames_proto_depIdxs = []int32{
 	34,  // 27: protocol.v1.Request.repository_list:type_name -> protocol.v1.RepositoryList
 	35,  // 28: protocol.v1.Request.integration_get:type_name -> protocol.v1.IntegrationGet
 	36,  // 29: protocol.v1.Request.integration_propose:type_name -> protocol.v1.IntegrationPropose
-	37,  // 30: protocol.v1.Request.rule_list:type_name -> protocol.v1.RuleList
-	38,  // 31: protocol.v1.Request.rule_delete:type_name -> protocol.v1.RuleDelete
-	39,  // 32: protocol.v1.Request.credential_revoke:type_name -> protocol.v1.CredentialRevoke
-	40,  // 33: protocol.v1.Request.agent_list:type_name -> protocol.v1.AgentList
-	41,  // 34: protocol.v1.Request.agent_set:type_name -> protocol.v1.AgentSet
-	42,  // 35: protocol.v1.Request.agent_delete:type_name -> protocol.v1.AgentDelete
-	43,  // 36: protocol.v1.Request.output_list:type_name -> protocol.v1.OutputList
-	44,  // 37: protocol.v1.Request.schedule_list:type_name -> protocol.v1.ScheduleList
-	45,  // 38: protocol.v1.Request.schedule_set:type_name -> protocol.v1.ScheduleSet
-	46,  // 39: protocol.v1.Request.schedule_act:type_name -> protocol.v1.ScheduleAct
-	47,  // 40: protocol.v1.Request.schedule_runs:type_name -> protocol.v1.ScheduleRuns
-	48,  // 41: protocol.v1.Request.thread_act:type_name -> protocol.v1.ThreadAct
-	49,  // 42: protocol.v1.Request.thread_set_inbound:type_name -> protocol.v1.ThreadSetInbound
-	50,  // 43: protocol.v1.Request.node_calls:type_name -> protocol.v1.NodeCalls
-	51,  // 44: protocol.v1.Request.device_register:type_name -> protocol.v1.DeviceRegister
-	52,  // 45: protocol.v1.Request.device_unregister:type_name -> protocol.v1.DeviceUnregister
-	53,  // 46: protocol.v1.Request.project_update:type_name -> protocol.v1.ProjectUpdate
-	54,  // 47: protocol.v1.Request.files_list:type_name -> protocol.v1.FilesList
-	55,  // 48: protocol.v1.Request.files_search:type_name -> protocol.v1.FilesSearch
-	56,  // 49: protocol.v1.Request.file_versions:type_name -> protocol.v1.FileVersions
-	57,  // 50: protocol.v1.Request.file_move:type_name -> protocol.v1.FileMove
-	58,  // 51: protocol.v1.Request.file_delete:type_name -> protocol.v1.FileDelete
-	59,  // 52: protocol.v1.Request.file_restore:type_name -> protocol.v1.FileRestore
-	60,  // 53: protocol.v1.Request.conflict_resolve:type_name -> protocol.v1.ConflictResolve
-	61,  // 54: protocol.v1.Request.thread_spawn:type_name -> protocol.v1.ThreadSpawn
-	62,  // 55: protocol.v1.Request.desktop_list:type_name -> protocol.v1.DesktopList
-	63,  // 56: protocol.v1.Request.desktop_open:type_name -> protocol.v1.DesktopOpen
-	64,  // 57: protocol.v1.Request.desktop_close:type_name -> protocol.v1.DesktopClose
-	65,  // 58: protocol.v1.Request.thread_steps:type_name -> protocol.v1.ThreadSteps
-	66,  // 59: protocol.v1.Request.question_answer:type_name -> protocol.v1.QuestionAnswer
-	67,  // 60: protocol.v1.Request.question_list:type_name -> protocol.v1.QuestionList
-	68,  // 61: protocol.v1.Request.project_read:type_name -> protocol.v1.ProjectRead
-	69,  // 62: protocol.v1.Request.project_flags:type_name -> protocol.v1.ProjectFlags
-	70,  // 63: protocol.v1.Request.models_list:type_name -> protocol.v1.ModelsList
-	71,  // 64: protocol.v1.Request.message_react:type_name -> protocol.v1.MessageReact
-	72,  // 65: protocol.v1.Request.message_edit:type_name -> protocol.v1.MessageEdit
-	73,  // 66: protocol.v1.Request.message_delete:type_name -> protocol.v1.MessageDelete
-	74,  // 67: protocol.v1.Request.message_forward:type_name -> protocol.v1.MessageForward
-	75,  // 68: protocol.v1.Request.pr_get:type_name -> protocol.v1.PrGet
-	76,  // 69: protocol.v1.Request.pr_files:type_name -> protocol.v1.PrFiles
-	77,  // 70: protocol.v1.Request.pr_checks:type_name -> protocol.v1.PrChecks
-	78,  // 71: protocol.v1.Request.pr_merge:type_name -> protocol.v1.PrMerge
-	79,  // 72: protocol.v1.Request.thread_diff:type_name -> protocol.v1.ThreadDiff
-	80,  // 73: protocol.v1.Request.pair_join:type_name -> protocol.v1.PairJoin
-	81,  // 74: protocol.v1.Request.pair_prove:type_name -> protocol.v1.PairProve
-	82,  // 75: protocol.v1.Request.daemon_hello:type_name -> protocol.v1.DaemonHello
-	83,  // 76: protocol.v1.Request.heartbeat:type_name -> protocol.v1.Heartbeat
-	84,  // 77: protocol.v1.Request.run_accept:type_name -> protocol.v1.RunAccept
-	85,  // 78: protocol.v1.Request.run_events:type_name -> protocol.v1.RunEvents
-	86,  // 79: protocol.v1.Request.run_finish:type_name -> protocol.v1.RunFinish
-	87,  // 80: protocol.v1.Request.screen_frame:type_name -> protocol.v1.ScreenFrame
-	88,  // 81: protocol.v1.Request.lease_get:type_name -> protocol.v1.LeaseGet
-	89,  // 82: protocol.v1.Request.approval_ask:type_name -> protocol.v1.ApprovalAsk
-	90,  // 83: protocol.v1.Request.usage_report:type_name -> protocol.v1.UsageReport
-	91,  // 84: protocol.v1.Request.agent_tool:type_name -> protocol.v1.AgentToolCall
-	92,  // 85: protocol.v1.Request.git_credential_get:type_name -> protocol.v1.GitCredentialGet
-	93,  // 86: protocol.v1.Request.login_report:type_name -> protocol.v1.LoginReport
-	94,  // 87: protocol.v1.Request.capability_result:type_name -> protocol.v1.CapabilityResult
-	95,  // 88: protocol.v1.Request.desktop_report:type_name -> protocol.v1.DesktopReport
-	96,  // 89: protocol.v1.Request.models_report:type_name -> protocol.v1.ModelsReport
-	97,  // 90: protocol.v1.Request.diff_report:type_name -> protocol.v1.DiffReport
-	98,  // 91: protocol.v1.Request.editor_report:type_name -> protocol.v1.EditorReport
-	99,  // 92: protocol.v1.Request.wake_done:type_name -> protocol.v1.WakeDone
-	100, // 93: protocol.v1.Request.coord_tool:type_name -> protocol.v1.CoordToolCall
-	101, // 94: protocol.v1.Request.coord_events:type_name -> protocol.v1.CoordEvents
-	102, // 95: protocol.v1.Request.relay_call:type_name -> protocol.v1.RelayCall
-	103, // 96: protocol.v1.Request.relay_reply:type_name -> protocol.v1.RelayReply
-	104, // 97: protocol.v1.Request.host_frame:type_name -> protocol.v1.HostFrame
-	105, // 98: protocol.v1.Request.backup_key_set:type_name -> protocol.v1.BackupKeySet
-	106, // 99: protocol.v1.Request.backup_list:type_name -> protocol.v1.BackupList
-	107, // 100: protocol.v1.Request.backup_box:type_name -> protocol.v1.BackupBox
-	108, // 101: protocol.v1.Request.backup_restore:type_name -> protocol.v1.BackupRestore
-	109, // 102: protocol.v1.Request.editor_open:type_name -> protocol.v1.EditorOpen
-	110, // 103: protocol.v1.Request.editor_close:type_name -> protocol.v1.EditorClose
-	111, // 104: protocol.v1.Request.project_delete:type_name -> protocol.v1.ProjectDelete
-	4,   // 105: protocol.v1.Response.error:type_name -> protocol.v1.ErrorInfo
-	8,   // 106: protocol.v1.Response.done:type_name -> protocol.v1.Ok
-	112, // 107: protocol.v1.Response.project:type_name -> protocol.v1.ProjectResult
-	113, // 108: protocol.v1.Response.projects:type_name -> protocol.v1.Projects
-	114, // 109: protocol.v1.Response.threads:type_name -> protocol.v1.Threads
-	115, // 110: protocol.v1.Response.thread_detail:type_name -> protocol.v1.ThreadDetail
-	116, // 111: protocol.v1.Response.setup_code:type_name -> protocol.v1.SetupCode
-	117, // 112: protocol.v1.Response.machines:type_name -> protocol.v1.Machines
-	118, // 113: protocol.v1.Response.approvals:type_name -> protocol.v1.Approvals
-	119, // 114: protocol.v1.Response.credentials:type_name -> protocol.v1.Credentials
-	120, // 115: protocol.v1.Response.usages:type_name -> protocol.v1.Usages
-	9,   // 116: protocol.v1.Response.accepted:type_name -> protocol.v1.Accepted
-	10,  // 117: protocol.v1.Response.stream_events:type_name -> protocol.v1.StreamEvents
-	32,  // 118: protocol.v1.Response.settings:type_name -> protocol.v1.Settings
-	121, // 119: protocol.v1.Response.repos:type_name -> protocol.v1.Repos
-	122, // 120: protocol.v1.Response.repositories:type_name -> protocol.v1.Repositories
-	123, // 121: protocol.v1.Response.integration:type_name -> protocol.v1.Integration
-	124, // 122: protocol.v1.Response.rules:type_name -> protocol.v1.Rules
-	125, // 123: protocol.v1.Response.agents:type_name -> protocol.v1.Agents
-	126, // 124: protocol.v1.Response.outputs:type_name -> protocol.v1.Outputs
-	127, // 125: protocol.v1.Response.schedules:type_name -> protocol.v1.Schedules
-	128, // 126: protocol.v1.Response.schedule_history:type_name -> protocol.v1.ScheduleHistory
-	129, // 127: protocol.v1.Response.schedule:type_name -> protocol.v1.Schedule
-	130, // 128: protocol.v1.Response.pair_result:type_name -> protocol.v1.PairResult
-	131, // 129: protocol.v1.Response.hello:type_name -> protocol.v1.HelloResult
-	132, // 130: protocol.v1.Response.run_events_ack:type_name -> protocol.v1.RunEventsAck
-	133, // 131: protocol.v1.Response.lease:type_name -> protocol.v1.Lease
-	134, // 132: protocol.v1.Response.approval_decision:type_name -> protocol.v1.ApprovalDecision
-	135, // 133: protocol.v1.Response.agent_tool_result:type_name -> protocol.v1.AgentToolResult
-	136, // 134: protocol.v1.Response.git_credential:type_name -> protocol.v1.GitCredential
-	137, // 135: protocol.v1.Response.screen_live:type_name -> protocol.v1.ScreenLive
-	138, // 136: protocol.v1.Response.node_calls:type_name -> protocol.v1.NodeCallList
-	139, // 137: protocol.v1.Response.files:type_name -> protocol.v1.Files
-	140, // 138: protocol.v1.Response.file_search:type_name -> protocol.v1.FileSearchResult
-	141, // 139: protocol.v1.Response.file_versions:type_name -> protocol.v1.FileVersionList
-	142, // 140: protocol.v1.Response.file:type_name -> protocol.v1.FileEntry
-	143, // 141: protocol.v1.Response.desktops:type_name -> protocol.v1.Desktops
-	144, // 142: protocol.v1.Response.desktop:type_name -> protocol.v1.Desktop
-	145, // 143: protocol.v1.Response.steps:type_name -> protocol.v1.Steps
-	146, // 144: protocol.v1.Response.questions:type_name -> protocol.v1.Questions
-	147, // 145: protocol.v1.Response.models:type_name -> protocol.v1.Models
-	148, // 146: protocol.v1.Response.coord_tool_result:type_name -> protocol.v1.CoordToolResult
-	149, // 147: protocol.v1.Response.pull_request:type_name -> protocol.v1.PullRequest
-	150, // 148: protocol.v1.Response.changed_files:type_name -> protocol.v1.ChangedFiles
-	151, // 149: protocol.v1.Response.check_runs:type_name -> protocol.v1.CheckRuns
-	152, // 150: protocol.v1.Response.relay_result:type_name -> protocol.v1.RelayResult
-	153, // 151: protocol.v1.Response.backups:type_name -> protocol.v1.Backups
-	154, // 152: protocol.v1.Response.box_key:type_name -> protocol.v1.BoxKey
-	155, // 153: protocol.v1.Response.editor_session:type_name -> protocol.v1.EditorSession
-	156, // 154: protocol.v1.Event.stream_event:type_name -> protocol.v1.StreamEvent
-	87,  // 155: protocol.v1.Event.screen_frame:type_name -> protocol.v1.ScreenFrame
-	157, // 156: protocol.v1.Event.challenge:type_name -> protocol.v1.Challenge
-	158, // 157: protocol.v1.Event.run_assigned:type_name -> protocol.v1.RunAssigned
-	159, // 158: protocol.v1.Event.run_input:type_name -> protocol.v1.RunInput
-	160, // 159: protocol.v1.Event.run_cancel:type_name -> protocol.v1.RunCancel
-	161, // 160: protocol.v1.Event.run_set_model:type_name -> protocol.v1.RunSetModel
-	28,  // 161: protocol.v1.Event.screen_watch:type_name -> protocol.v1.ScreenWatch
-	30,  // 162: protocol.v1.Event.screen_input:type_name -> protocol.v1.ScreenInput
-	162, // 163: protocol.v1.Event.run_push_branch:type_name -> protocol.v1.RunPushBranch
-	163, // 164: protocol.v1.Event.capability_run:type_name -> protocol.v1.CapabilityRun
-	164, // 165: protocol.v1.Event.daemon_update:type_name -> protocol.v1.DaemonUpdate
-	63,  // 166: protocol.v1.Event.desktop_open:type_name -> protocol.v1.DesktopOpen
-	64,  // 167: protocol.v1.Event.desktop_close:type_name -> protocol.v1.DesktopClose
-	165, // 168: protocol.v1.Event.wake:type_name -> protocol.v1.Wake
-	166, // 169: protocol.v1.Event.models_probe:type_name -> protocol.v1.ModelsProbe
-	167, // 170: protocol.v1.Event.diff_get:type_name -> protocol.v1.DiffGet
-	168, // 171: protocol.v1.Event.relay_request:type_name -> protocol.v1.RelayRequest
-	104, // 172: protocol.v1.Event.host_frame:type_name -> protocol.v1.HostFrame
-	169, // 173: protocol.v1.Event.editor_start:type_name -> protocol.v1.EditorStart
-	170, // 174: protocol.v1.Event.editor_dial:type_name -> protocol.v1.EditorDial
-	171, // 175: protocol.v1.Event.editor_stop:type_name -> protocol.v1.EditorStop
-	172, // 176: protocol.v1.Event.project_forget:type_name -> protocol.v1.ProjectForget
-	11,  // 177: protocol.v1.ErrorInfo.counts:type_name -> protocol.v1.ErrorInfo.CountsEntry
-	5,   // 178: protocol.v1.Subscribe.streams:type_name -> protocol.v1.StreamCursor
-	156, // 179: protocol.v1.StreamEvents.events:type_name -> protocol.v1.StreamEvent
-	180, // [180:180] is the sub-list for method output_type
-	180, // [180:180] is the sub-list for method input_type
-	180, // [180:180] is the sub-list for extension type_name
-	180, // [180:180] is the sub-list for extension extendee
-	0,   // [0:180] is the sub-list for field type_name
+	37,  // 30: protocol.v1.Request.credential_disallow:type_name -> protocol.v1.CredentialDisallow
+	38,  // 31: protocol.v1.Request.rule_list:type_name -> protocol.v1.RuleList
+	39,  // 32: protocol.v1.Request.rule_delete:type_name -> protocol.v1.RuleDelete
+	40,  // 33: protocol.v1.Request.credential_revoke:type_name -> protocol.v1.CredentialRevoke
+	41,  // 34: protocol.v1.Request.agent_list:type_name -> protocol.v1.AgentList
+	42,  // 35: protocol.v1.Request.agent_set:type_name -> protocol.v1.AgentSet
+	43,  // 36: protocol.v1.Request.agent_delete:type_name -> protocol.v1.AgentDelete
+	44,  // 37: protocol.v1.Request.output_list:type_name -> protocol.v1.OutputList
+	45,  // 38: protocol.v1.Request.schedule_list:type_name -> protocol.v1.ScheduleList
+	46,  // 39: protocol.v1.Request.schedule_set:type_name -> protocol.v1.ScheduleSet
+	47,  // 40: protocol.v1.Request.schedule_act:type_name -> protocol.v1.ScheduleAct
+	48,  // 41: protocol.v1.Request.schedule_runs:type_name -> protocol.v1.ScheduleRuns
+	49,  // 42: protocol.v1.Request.thread_act:type_name -> protocol.v1.ThreadAct
+	50,  // 43: protocol.v1.Request.thread_set_inbound:type_name -> protocol.v1.ThreadSetInbound
+	51,  // 44: protocol.v1.Request.node_calls:type_name -> protocol.v1.NodeCalls
+	52,  // 45: protocol.v1.Request.device_register:type_name -> protocol.v1.DeviceRegister
+	53,  // 46: protocol.v1.Request.device_unregister:type_name -> protocol.v1.DeviceUnregister
+	54,  // 47: protocol.v1.Request.project_update:type_name -> protocol.v1.ProjectUpdate
+	55,  // 48: protocol.v1.Request.files_list:type_name -> protocol.v1.FilesList
+	56,  // 49: protocol.v1.Request.files_search:type_name -> protocol.v1.FilesSearch
+	57,  // 50: protocol.v1.Request.file_versions:type_name -> protocol.v1.FileVersions
+	58,  // 51: protocol.v1.Request.file_move:type_name -> protocol.v1.FileMove
+	59,  // 52: protocol.v1.Request.file_delete:type_name -> protocol.v1.FileDelete
+	60,  // 53: protocol.v1.Request.file_restore:type_name -> protocol.v1.FileRestore
+	61,  // 54: protocol.v1.Request.conflict_resolve:type_name -> protocol.v1.ConflictResolve
+	62,  // 55: protocol.v1.Request.thread_spawn:type_name -> protocol.v1.ThreadSpawn
+	63,  // 56: protocol.v1.Request.desktop_list:type_name -> protocol.v1.DesktopList
+	64,  // 57: protocol.v1.Request.desktop_open:type_name -> protocol.v1.DesktopOpen
+	65,  // 58: protocol.v1.Request.desktop_close:type_name -> protocol.v1.DesktopClose
+	66,  // 59: protocol.v1.Request.thread_steps:type_name -> protocol.v1.ThreadSteps
+	67,  // 60: protocol.v1.Request.question_answer:type_name -> protocol.v1.QuestionAnswer
+	68,  // 61: protocol.v1.Request.question_list:type_name -> protocol.v1.QuestionList
+	69,  // 62: protocol.v1.Request.project_read:type_name -> protocol.v1.ProjectRead
+	70,  // 63: protocol.v1.Request.project_flags:type_name -> protocol.v1.ProjectFlags
+	71,  // 64: protocol.v1.Request.models_list:type_name -> protocol.v1.ModelsList
+	72,  // 65: protocol.v1.Request.message_react:type_name -> protocol.v1.MessageReact
+	73,  // 66: protocol.v1.Request.message_edit:type_name -> protocol.v1.MessageEdit
+	74,  // 67: protocol.v1.Request.message_delete:type_name -> protocol.v1.MessageDelete
+	75,  // 68: protocol.v1.Request.message_forward:type_name -> protocol.v1.MessageForward
+	76,  // 69: protocol.v1.Request.pr_get:type_name -> protocol.v1.PrGet
+	77,  // 70: protocol.v1.Request.pr_files:type_name -> protocol.v1.PrFiles
+	78,  // 71: protocol.v1.Request.pr_checks:type_name -> protocol.v1.PrChecks
+	79,  // 72: protocol.v1.Request.pr_merge:type_name -> protocol.v1.PrMerge
+	80,  // 73: protocol.v1.Request.thread_diff:type_name -> protocol.v1.ThreadDiff
+	81,  // 74: protocol.v1.Request.pair_join:type_name -> protocol.v1.PairJoin
+	82,  // 75: protocol.v1.Request.pair_prove:type_name -> protocol.v1.PairProve
+	83,  // 76: protocol.v1.Request.daemon_hello:type_name -> protocol.v1.DaemonHello
+	84,  // 77: protocol.v1.Request.heartbeat:type_name -> protocol.v1.Heartbeat
+	85,  // 78: protocol.v1.Request.run_accept:type_name -> protocol.v1.RunAccept
+	86,  // 79: protocol.v1.Request.run_events:type_name -> protocol.v1.RunEvents
+	87,  // 80: protocol.v1.Request.run_finish:type_name -> protocol.v1.RunFinish
+	88,  // 81: protocol.v1.Request.screen_frame:type_name -> protocol.v1.ScreenFrame
+	89,  // 82: protocol.v1.Request.lease_get:type_name -> protocol.v1.LeaseGet
+	90,  // 83: protocol.v1.Request.approval_ask:type_name -> protocol.v1.ApprovalAsk
+	91,  // 84: protocol.v1.Request.usage_report:type_name -> protocol.v1.UsageReport
+	92,  // 85: protocol.v1.Request.agent_tool:type_name -> protocol.v1.AgentToolCall
+	93,  // 86: protocol.v1.Request.git_credential_get:type_name -> protocol.v1.GitCredentialGet
+	94,  // 87: protocol.v1.Request.login_report:type_name -> protocol.v1.LoginReport
+	95,  // 88: protocol.v1.Request.capability_result:type_name -> protocol.v1.CapabilityResult
+	96,  // 89: protocol.v1.Request.desktop_report:type_name -> protocol.v1.DesktopReport
+	97,  // 90: protocol.v1.Request.models_report:type_name -> protocol.v1.ModelsReport
+	98,  // 91: protocol.v1.Request.diff_report:type_name -> protocol.v1.DiffReport
+	99,  // 92: protocol.v1.Request.editor_report:type_name -> protocol.v1.EditorReport
+	100, // 93: protocol.v1.Request.wake_done:type_name -> protocol.v1.WakeDone
+	101, // 94: protocol.v1.Request.coord_tool:type_name -> protocol.v1.CoordToolCall
+	102, // 95: protocol.v1.Request.coord_events:type_name -> protocol.v1.CoordEvents
+	103, // 96: protocol.v1.Request.relay_call:type_name -> protocol.v1.RelayCall
+	104, // 97: protocol.v1.Request.relay_reply:type_name -> protocol.v1.RelayReply
+	105, // 98: protocol.v1.Request.host_frame:type_name -> protocol.v1.HostFrame
+	106, // 99: protocol.v1.Request.backup_key_set:type_name -> protocol.v1.BackupKeySet
+	107, // 100: protocol.v1.Request.backup_list:type_name -> protocol.v1.BackupList
+	108, // 101: protocol.v1.Request.backup_box:type_name -> protocol.v1.BackupBox
+	109, // 102: protocol.v1.Request.backup_restore:type_name -> protocol.v1.BackupRestore
+	110, // 103: protocol.v1.Request.editor_open:type_name -> protocol.v1.EditorOpen
+	111, // 104: protocol.v1.Request.editor_close:type_name -> protocol.v1.EditorClose
+	112, // 105: protocol.v1.Request.project_delete:type_name -> protocol.v1.ProjectDelete
+	4,   // 106: protocol.v1.Response.error:type_name -> protocol.v1.ErrorInfo
+	8,   // 107: protocol.v1.Response.done:type_name -> protocol.v1.Ok
+	113, // 108: protocol.v1.Response.project:type_name -> protocol.v1.ProjectResult
+	114, // 109: protocol.v1.Response.projects:type_name -> protocol.v1.Projects
+	115, // 110: protocol.v1.Response.threads:type_name -> protocol.v1.Threads
+	116, // 111: protocol.v1.Response.thread_detail:type_name -> protocol.v1.ThreadDetail
+	117, // 112: protocol.v1.Response.setup_code:type_name -> protocol.v1.SetupCode
+	118, // 113: protocol.v1.Response.machines:type_name -> protocol.v1.Machines
+	119, // 114: protocol.v1.Response.approvals:type_name -> protocol.v1.Approvals
+	120, // 115: protocol.v1.Response.credentials:type_name -> protocol.v1.Credentials
+	121, // 116: protocol.v1.Response.usages:type_name -> protocol.v1.Usages
+	9,   // 117: protocol.v1.Response.accepted:type_name -> protocol.v1.Accepted
+	10,  // 118: protocol.v1.Response.stream_events:type_name -> protocol.v1.StreamEvents
+	32,  // 119: protocol.v1.Response.settings:type_name -> protocol.v1.Settings
+	122, // 120: protocol.v1.Response.repos:type_name -> protocol.v1.Repos
+	123, // 121: protocol.v1.Response.repositories:type_name -> protocol.v1.Repositories
+	124, // 122: protocol.v1.Response.integration:type_name -> protocol.v1.Integration
+	125, // 123: protocol.v1.Response.rules:type_name -> protocol.v1.Rules
+	126, // 124: protocol.v1.Response.agents:type_name -> protocol.v1.Agents
+	127, // 125: protocol.v1.Response.outputs:type_name -> protocol.v1.Outputs
+	128, // 126: protocol.v1.Response.schedules:type_name -> protocol.v1.Schedules
+	129, // 127: protocol.v1.Response.schedule_history:type_name -> protocol.v1.ScheduleHistory
+	130, // 128: protocol.v1.Response.schedule:type_name -> protocol.v1.Schedule
+	131, // 129: protocol.v1.Response.pair_result:type_name -> protocol.v1.PairResult
+	132, // 130: protocol.v1.Response.hello:type_name -> protocol.v1.HelloResult
+	133, // 131: protocol.v1.Response.run_events_ack:type_name -> protocol.v1.RunEventsAck
+	134, // 132: protocol.v1.Response.lease:type_name -> protocol.v1.Lease
+	135, // 133: protocol.v1.Response.approval_decision:type_name -> protocol.v1.ApprovalDecision
+	136, // 134: protocol.v1.Response.agent_tool_result:type_name -> protocol.v1.AgentToolResult
+	137, // 135: protocol.v1.Response.git_credential:type_name -> protocol.v1.GitCredential
+	138, // 136: protocol.v1.Response.screen_live:type_name -> protocol.v1.ScreenLive
+	139, // 137: protocol.v1.Response.node_calls:type_name -> protocol.v1.NodeCallList
+	140, // 138: protocol.v1.Response.files:type_name -> protocol.v1.Files
+	141, // 139: protocol.v1.Response.file_search:type_name -> protocol.v1.FileSearchResult
+	142, // 140: protocol.v1.Response.file_versions:type_name -> protocol.v1.FileVersionList
+	143, // 141: protocol.v1.Response.file:type_name -> protocol.v1.FileEntry
+	144, // 142: protocol.v1.Response.desktops:type_name -> protocol.v1.Desktops
+	145, // 143: protocol.v1.Response.desktop:type_name -> protocol.v1.Desktop
+	146, // 144: protocol.v1.Response.steps:type_name -> protocol.v1.Steps
+	147, // 145: protocol.v1.Response.questions:type_name -> protocol.v1.Questions
+	148, // 146: protocol.v1.Response.models:type_name -> protocol.v1.Models
+	149, // 147: protocol.v1.Response.coord_tool_result:type_name -> protocol.v1.CoordToolResult
+	150, // 148: protocol.v1.Response.pull_request:type_name -> protocol.v1.PullRequest
+	151, // 149: protocol.v1.Response.changed_files:type_name -> protocol.v1.ChangedFiles
+	152, // 150: protocol.v1.Response.check_runs:type_name -> protocol.v1.CheckRuns
+	153, // 151: protocol.v1.Response.relay_result:type_name -> protocol.v1.RelayResult
+	154, // 152: protocol.v1.Response.backups:type_name -> protocol.v1.Backups
+	155, // 153: protocol.v1.Response.box_key:type_name -> protocol.v1.BoxKey
+	156, // 154: protocol.v1.Response.editor_session:type_name -> protocol.v1.EditorSession
+	157, // 155: protocol.v1.Event.stream_event:type_name -> protocol.v1.StreamEvent
+	88,  // 156: protocol.v1.Event.screen_frame:type_name -> protocol.v1.ScreenFrame
+	158, // 157: protocol.v1.Event.challenge:type_name -> protocol.v1.Challenge
+	159, // 158: protocol.v1.Event.run_assigned:type_name -> protocol.v1.RunAssigned
+	160, // 159: protocol.v1.Event.run_input:type_name -> protocol.v1.RunInput
+	161, // 160: protocol.v1.Event.run_cancel:type_name -> protocol.v1.RunCancel
+	162, // 161: protocol.v1.Event.run_set_model:type_name -> protocol.v1.RunSetModel
+	28,  // 162: protocol.v1.Event.screen_watch:type_name -> protocol.v1.ScreenWatch
+	30,  // 163: protocol.v1.Event.screen_input:type_name -> protocol.v1.ScreenInput
+	163, // 164: protocol.v1.Event.run_push_branch:type_name -> protocol.v1.RunPushBranch
+	164, // 165: protocol.v1.Event.capability_run:type_name -> protocol.v1.CapabilityRun
+	165, // 166: protocol.v1.Event.daemon_update:type_name -> protocol.v1.DaemonUpdate
+	64,  // 167: protocol.v1.Event.desktop_open:type_name -> protocol.v1.DesktopOpen
+	65,  // 168: protocol.v1.Event.desktop_close:type_name -> protocol.v1.DesktopClose
+	166, // 169: protocol.v1.Event.wake:type_name -> protocol.v1.Wake
+	167, // 170: protocol.v1.Event.models_probe:type_name -> protocol.v1.ModelsProbe
+	168, // 171: protocol.v1.Event.diff_get:type_name -> protocol.v1.DiffGet
+	169, // 172: protocol.v1.Event.relay_request:type_name -> protocol.v1.RelayRequest
+	105, // 173: protocol.v1.Event.host_frame:type_name -> protocol.v1.HostFrame
+	170, // 174: protocol.v1.Event.editor_start:type_name -> protocol.v1.EditorStart
+	171, // 175: protocol.v1.Event.editor_dial:type_name -> protocol.v1.EditorDial
+	172, // 176: protocol.v1.Event.editor_stop:type_name -> protocol.v1.EditorStop
+	173, // 177: protocol.v1.Event.project_forget:type_name -> protocol.v1.ProjectForget
+	11,  // 178: protocol.v1.ErrorInfo.counts:type_name -> protocol.v1.ErrorInfo.CountsEntry
+	5,   // 179: protocol.v1.Subscribe.streams:type_name -> protocol.v1.StreamCursor
+	157, // 180: protocol.v1.StreamEvents.events:type_name -> protocol.v1.StreamEvent
+	181, // [181:181] is the sub-list for method output_type
+	181, // [181:181] is the sub-list for method input_type
+	181, // [181:181] is the sub-list for extension type_name
+	181, // [181:181] is the sub-list for extension extendee
+	0,   // [0:181] is the sub-list for field type_name
 }
 
 func init() { file_protocol_v1_frames_proto_init() }
@@ -4116,6 +4135,7 @@ func file_protocol_v1_frames_proto_init() {
 		(*Request_RepositoryList)(nil),
 		(*Request_IntegrationGet)(nil),
 		(*Request_IntegrationPropose)(nil),
+		(*Request_CredentialDisallow)(nil),
 		(*Request_RuleList)(nil),
 		(*Request_RuleDelete)(nil),
 		(*Request_CredentialRevoke)(nil),

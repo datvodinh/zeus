@@ -37,7 +37,7 @@ func peerTexts(app *stack.App, project, name string) []string {
 // T3.4: a message from one project's coordinator to a project whose computer is away is held on the sender's
 // records, and the tool says so; when that computer is back the message arrives, once.
 func TestAPeerMessageWaitsForAnAwayProject(t *testing.T) {
-	b := stack.StartBroker(t, stack.Options{Args: []string{"-records-on-host"}})
+	b := stack.StartBroker(t, stack.Options{})
 	_, app := b.Owner()
 	app.Subscribe("fleet", "inbox", "projects")
 	host := b.StartCoordinator(senderCoord)

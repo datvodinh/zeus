@@ -64,7 +64,13 @@ on Windows, and the Apple apps (they show none of the new fields).
 - [x] 2026-12-06 `e2e/go/editor`, `e2e/web/tests/machines/editor.spec.ts`, with `e2e/go/fakes/editor`
 - [ ] Run a real server through it (`code serve-web`, which fetches VS Code's server and needs its license
       accepted: the owner's call), then an editor host in `deploy/prod`
-- [ ] Open a thread's folder from the thread, and name the agent editing there
+- [x] 2026-12-14 Open a thread's folder from the thread, and name the agent editing there. No wire change: `editor.open`
+      already took the thread and the daemon opens its folder. Open VS Code in the thread's ··· menu (the Mac has no
+      editor, so the menu the Mac's thread has), shown on a wide window when the latest run's worker offers an editor
+      and is on (`useThreadEditor`); `/t/<id>/editor` (`ThreadEditorScreen`) takes the main column with the title,
+      "VS Code on \<worker\>" and "Claude Code is editing here" (or "… edits here when the thread runs"). Tests:
+      `ThreadEditorScreen.test.tsx`, `routes.test.tsx`, the third test of `editor.spec.ts` (the fake editor shows the
+      thread's folder), all pass
 
 ## Phase 4 tasks
 

@@ -19,8 +19,8 @@ Spec: [README.md](README.md). State: [coding](coding-checklist.md), [tests](test
   (`apps/pwa/app/src/features/onboarding` has 15 entries: the Getting started list goes in a new feature folder,
   `features/getting-started`, used by the shell through its `index.ts`).
 - What other projects own is shown when present and not built here: the machine fingerprint and step-up on approve
-  ([security-hardening](../security-hardening/README.md)), Finish setup ([operations-and-release](../operations-and-release/README.md)),
-  the GitHub row ([contract-leftovers](../contract-leftovers/README.md) H7).
+  ([security-hardening](../security-hardening/README.md)), Finish setup ([operations-and-release](../finished/operations-and-release/README.md)),
+  the GitHub row ([contract-leftovers](../finished/contract-leftovers/README.md) H7).
 
 ## Spikes
 

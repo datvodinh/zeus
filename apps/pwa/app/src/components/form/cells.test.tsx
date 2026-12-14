@@ -126,3 +126,11 @@ test("SheetFoot: Cancel by default, the primary off while disabled or busy", asy
   await userEvent.click(screen.getByTestId("sheet-primary"));
   expect(onPrimary).toHaveBeenCalledTimes(1);
 });
+
+test("MCell's sub is a second line under the label, so a long label keeps its width", () => {
+  render(<MCell label="Fix the login page" sub="Billing web" value="Working" testId="c" />);
+  const cell = screen.getByTestId("c");
+  expect(cell.querySelector("small.l2")?.textContent).toBe("Billing web");
+  expect(cell.querySelector(".v")?.textContent).toBe("Working");
+  expect(cell.textContent).toBe("Fix the login pageBilling webWorking");
+});

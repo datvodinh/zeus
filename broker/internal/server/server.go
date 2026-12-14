@@ -86,6 +86,9 @@ type Config struct {
 	// VaultKeys say where the keys that seal stored credentials and the machine CA's key are: files in the data
 	// folder, or OpenBao.
 	VaultKeys lease.Keys
+	// KeysInFiles lets a workspace open without OpenBao, storing no connector, as a release before did. Only tests
+	// set it: no flag does (cmd/broker's keysInFiles).
+	KeysInFiles bool
 	// Timing knobs (tests shorten them).
 	HeartbeatEvery time.Duration
 	OfflineAfter   time.Duration
@@ -104,10 +107,6 @@ type Config struct {
 	BackupMaxBytes int64
 	// RelayTimeout is how long a project's computer has to answer a relayed call (15 s when zero).
 	RelayTimeout time.Duration
-	// RecordsOnHost keeps a project's records on the computer chosen for its coordinator, once that computer's
-	// project side runs; the broker binary turns it on unless told not to. Off: a new project's records
-	// are in the broker's database, and those the broker holds stay.
-	RecordsOnHost bool
 	// How long ask_user waits for a quick answer before the agent goes on.
 	QuestionWait time.Duration
 	// Retention keeps raw deltas and terminal chunks this long; the final record of each item is kept with its thread.
@@ -136,6 +135,8 @@ type Config struct {
 	PullPoll, PullIdle time.Duration
 	// Workspaces lets a setup link the operator made (`broker workspace add`) claim a workspace beside the first.
 	Workspaces bool
+	// WorkspaceIdle is how long a workspace beside the first stays open after its last app or computer left.
+	WorkspaceIdle time.Duration
 }
 
 // Server is one workspace of the broker: its people's requests, its computers and its rows, apart from every
@@ -202,6 +203,9 @@ func (cfg *Config) Defaults() {
 	if cfg.Retention == 0 {
 		cfg.Retention = 30 * 24 * time.Hour
 	}
+	if cfg.WorkspaceIdle == 0 {
+		cfg.WorkspaceIdle = 10 * time.Minute
+	}
 	if cfg.CheckpointMaxBytes == 0 {
 		cfg.CheckpointMaxBytes = 200 << 20
 	}
@@ -246,8 +250,12 @@ func Open(ctx context.Context, workspace string, cfg Config, h Shared) (*Server,
 	if err := os.MkdirAll(cfg.DataDir, 0o700); err != nil {
 		return nil, err
 	}
+	if cfg.VaultKeys.Addr == "" && !cfg.KeysInFiles {
+		return nil, errors.New("OpenBao is required (-bao, BROKER_BAO_ADDR): the values of connectors are kept in its key-value store")
+	}
 	if cfg.Migrate {
-		if err := Migrate(cfg.DatabaseURL); err != nil {
+		gone := func() { logger.Info("deleted vault.key: every credential value is in OpenBao now") }
+		if err := Migrate(cfg.DatabaseURL, lease.MoveStep(workspace, cfg.DataDir, cfg.VaultKeys, gone)); err != nil {
 			return nil, fmt.Errorf("migrate: %w", err)
 		}
 	}
@@ -267,12 +275,11 @@ func Open(ctx context.Context, workspace string, cfg Config, h Shared) (*Server,
 	if ca.KeyFileRemoved {
 		logger.Info("deleted ca.key: the machine CA's key is in OpenBao, and OpenBao's data is its only copy now")
 	}
-	leaser, err := lease.Open(ctx, cfg.DataDir, workspace, cfg.VaultKeys, q)
-	if err != nil {
-		return nil, err
-	}
-	if leaser.RemovedKeyFile() {
-		logger.Info("deleted vault.key: every credential is sealed by OpenBao now")
+	leaser := &lease.Leaser{}
+	if cfg.VaultKeys.Addr != "" {
+		if leaser, err = lease.Open(ctx, workspace, cfg.VaultKeys); err != nil {
+			return nil, err
+		}
 	}
 	// Older brokers kept a bearer token here for a coordinator service; nothing reads it now.
 	_ = os.Remove(filepath.Join(cfg.DataDir, "coordinator-token"))
@@ -314,7 +321,6 @@ func Open(ctx context.Context, workspace string, cfg Config, h Shared) (*Server,
 	} else if n > 0 {
 		logger.Info("moved backups into the blob store", "moved", n)
 	}
-	s.Projects.AssignAvatars(ctx)
 	if s.leaf, err = s.daemonCert(); err != nil {
 		return nil, err
 	}
@@ -323,23 +329,13 @@ func Open(ctx context.Context, workspace string, cfg Config, h Shared) (*Server,
 }
 
 // Migrate brings the schema a database URL names to the newest control schema: the broker never runs a project's
-// own set.
-func Migrate(dsn string) error {
-	return db.UpBroker(dsn, nil)
+// own set. It refuses, naming them, while the broker's own records still hold projects (db.RefuseHeld).
+func Migrate(dsn string, steps ...db.Step) error {
+	return db.UpBroker(dsn, db.RefuseHeld, steps...)
 }
 
 // Run starts the workspace's own work: its timers, and what it does for the computers that connect.
-func (s *Server) Run(ctx context.Context) {
-	s.Start(ctx)
-	go s.housekeeping(ctx)
-}
-
-// RunsGoing is how many runs of the projects this workspace holds itself are queued or going.
-func (s *Server) RunsGoing(ctx context.Context) int {
-	var n int
-	_ = s.pool.QueryRow(ctx, `SELECT count(*) FROM runs WHERE state IN ('queued', 'starting', 'running', 'handing_off')`).Scan(&n)
-	return n
-}
+func (s *Server) Run(ctx context.Context) { go s.housekeeping(ctx) }
 
 // NewestBackup is when this workspace's newest sealed backup was made.
 func (s *Server) NewestBackup(ctx context.Context) (time.Time, bool) { return s.backups.Newest(ctx) }
@@ -371,7 +367,10 @@ func (s *Server) Installs() *fleet.Installs { return s.installs }
 
 // PutGitHubToken keeps the repository token from Connect GitHub in this workspace's vault.
 func (s *Server) PutGitHubToken(ctx context.Context, token string) error {
-	return s.lease.Put(ctx, "github_token", "github", "github", token, time.Time{})
+	if err := s.lease.PutNamed(ctx, "github_token", "github", token); err != nil {
+		return err
+	}
+	return s.q.PutCredential(ctx, store.PutCredentialParams{Kind: "github_token", Name: "github", Provider: "github"})
 }
 
 // appHandler serves the signed-in requests of this workspace's people.
@@ -415,11 +414,12 @@ func (s *Server) daemonHandler() http.Handler {
 	return mux
 }
 
-// housekeeping marks machines offline, moves runs off machines that stay away and expires approvals.
+// housekeeping marks machines offline, expires setup codes and pair cards, and keeps each project's records with
+// its coordinator, its standby copy and its backup.
 func (s *Server) housekeeping(ctx context.Context) {
 	t := time.NewTicker(time.Second)
 	defer t.Stop()
-	var lastRelease time.Time
+	var lastRelease, lastCompact time.Time
 	for {
 		select {
 		case <-ctx.Done():
@@ -428,16 +428,10 @@ func (s *Server) housekeeping(ctx context.Context) {
 		}
 		s.daemons.CheckHeartbeats(ctx)
 		s.pairing.ExpireCodes(ctx)
-		own := s.homes.Own()
-		s.Tick(ctx)
-		own()
+		s.cards.Expire(ctx)
 		s.homes.Sync(ctx)
 		s.clock.Tick(ctx)
-		if s.cfg.RecordsOnHost {
-			// A project the broker still holds goes to its coordinator's computer once it can.
-			go s.moves.Pass(ctx)
-		}
-		// Projects already on a computer keep their copies and backups whatever the flag says.
+		go s.moves.Pass(ctx)
 		go s.standby.Pass(ctx)
 		go s.backups.Pass(ctx)
 		go s.late.Pass(ctx)
@@ -445,6 +439,19 @@ func (s *Server) housekeeping(ctx context.Context) {
 			lastRelease = time.Now()
 			s.installs.ReleaseTick(ctx)
 		}
+		if time.Since(lastCompact) > time.Hour {
+			lastCompact = time.Now()
+			s.compact(ctx)
+		}
+	}
+}
+
+// compact shrinks the broker's own streams' old events (the Inbox, your computers) to what they fold to.
+func (s *Server) compact(ctx context.Context) {
+	if n, err := s.log.Compact(ctx, time.Now().Add(-s.cfg.Retention)); err != nil {
+		s.logger.Error("compact events", "err", err)
+	} else if n > 0 {
+		s.logger.Info("compacted events", "rows", n)
 	}
 }
 

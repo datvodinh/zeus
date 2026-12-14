@@ -9,6 +9,9 @@
   grid-template-columns: minmax(0, 1fr) 300px;
   gap: 22px;
   padding: 6px 24px 40px;
+  /* The Mac's Machines column (mac-spec): a machine's page reads in the same width as its tiles. */
+  max-width: 1062px;
+  margin: 0 auto;
 }
 .mdet-grid > * {
   min-width: 0;

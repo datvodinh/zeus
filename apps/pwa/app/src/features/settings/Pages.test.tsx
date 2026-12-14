@@ -327,6 +327,16 @@ describe("Usage", () => {
     client.fleet = fleetView({ usage });
     renderScreen(<Usage s={settings()} save={vi.fn(() => Promise.resolve())} />, { client });
   }
+  test("the meters, then the limits, then where each agent is signed in, as apps.md says", () => {
+    show([]);
+    const page = screen.getByTestId("usage-meters").parentElement as HTMLElement;
+    expect([...page.querySelectorAll(".mh")].map((e) => e.textContent)).toEqual([
+      "Subscriptions and keys",
+      "Limits",
+      "Signed in on",
+    ]);
+  });
+
   test("nothing reported yet says so, for meters and for sign-ins", async () => {
     show([]);
     expect(screen.getByTestId("usage-empty").textContent).toBe("No usage reported yet");

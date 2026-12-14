@@ -2,52 +2,30 @@ package files
 
 import (
 	"bytes"
-	"encoding/json"
-	"net/http"
-	"net/url"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"example.com/app/e2e/kit"
-
 	"example.com/app/e2e/stack"
+	pb "example.com/app/shared/gen/protocolv1"
 )
 
-// A broker that kept its blobs in its data folder is given an S3 bucket: the blobs it had move there, new ones
-// go straight there, every one under its workspace's prefix and sealed (the bucket never sees a file's bytes),
-// and the files read back as they were.
+// A broker that kept its blobs (the projects' sealed backups) in its data folder is given an S3 bucket: the blobs
+// it had move there, new ones go straight there, every one under its workspace's prefix and sealed, and each reads
+// back as it was.
 func TestBlobsInABucket(t *testing.T) {
 	bucket := kit.NewBucket(t)
-	// The broker holds the project itself, so its files are the broker's blobs.
-	b := stack.StartBroker(t, stack.Options{Args: []string{"-records-on-host=false"}, Env: bucket.Env})
+	b := stack.StartBroker(t, stack.Options{Args: []string{"-backup-every=1s"}, Env: bucket.Env})
 	br, app := b.Owner()
+	b.StartCoordinator(`{"rules":[{"match":["chat.message"],"steps":[{"text":"Noted."}]}]}`)
 	pr := kit.NewProject(t, app, "Shop")
-
-	upload := func(name, body string) string {
+	say := func(text string) {
 		t.Helper()
-		req, _ := http.NewRequest(http.MethodPost, b.URL+"/v1/files/"+pr.Id+"/upload?name="+url.QueryEscape(name), strings.NewReader(body))
-		req.Header.Set("Origin", b.URL)
-		res, err := br.HTTP.Do(req)
-		if err != nil {
-			t.Fatal(err)
-		}
-		defer func() { _ = res.Body.Close() }()
-		var out map[string]any
-		_ = json.NewDecoder(res.Body).Decode(&out)
-		if res.StatusCode != http.StatusOK {
-			t.Fatalf("upload %s: %d %v", name, res.StatusCode, out)
-		}
-		return out["path"].(string)
-	}
-	read := func(path string) string {
-		t.Helper()
-		st, body := br.Get("/v1/files/" + pr.Id + "/raw?path=" + url.QueryEscape(path))
-		if st != http.StatusOK {
-			t.Fatalf("read %s: %d %s", path, st, body)
-		}
-		return string(body)
+		app.Do(&pb.Request_ChatSend{ChatSend: &pb.ChatSend{Project: pr.Id, Text: text}})
+		kit.ChatSays(t, app, pr.Id, "Noted.")
 	}
 	onDisk := func() int {
 		t.Helper()
@@ -59,10 +37,12 @@ func TestBlobsInABucket(t *testing.T) {
 	}
 
 	const before = "the launch plan, written while blobs were on disk"
-	planA := upload("plan-a.txt", before)
+	say(before)
+	kit.BackupKey(t, app)
+	first := kit.Backup(t, app, br, pr.Id, time.Time{})
 	had := onDisk()
-	if had == 0 || read(planA) != before {
-		t.Fatalf("on disk first: %d blobs", had)
+	if had == 0 {
+		t.Fatal("no blob on disk first")
 	}
 
 	b.RestartWith(bucket.Args...)
@@ -72,21 +52,25 @@ func TestBlobsInABucket(t *testing.T) {
 	if got := len(bucket.Objects()); got != had {
 		t.Fatalf("the bucket has %d blobs, the disk had %d", got, had)
 	}
-	if read(planA) != before {
-		t.Fatal("a file that moved to the bucket reads differently")
+	if _, body := br.Get("/v1/backups/" + pr.Id); !bytes.Equal(body, first) {
+		t.Fatal("a backup that moved to the bucket reads differently")
 	}
 
-	const after = "the pricing page, uploaded with the bucket in place"
-	planB := upload("plan-b.txt", after)
-	if onDisk() != 0 || read(planB) != after {
+	const after = "the pricing page, said with the bucket in place"
+	restarted := time.Now()
+	app = br.Open()
+	app.Subscribe("chat:" + pr.Id)
+	stack.Eventually(t, 20*time.Second, "the project's computer is back", func() bool {
+		_, err := app.Try(&pb.Request_ChatSend{ChatSend: &pb.ChatSend{Project: pr.Id, Text: after}})
+		return err == nil
+	})
+	kit.ChatSays(t, app, pr.Id, "Noted.")
+	second := kit.Backup(t, app, br, pr.Id, restarted)
+	if onDisk() != 0 {
 		t.Fatal("a new blob did not go to the bucket alone")
 	}
 	workspace := b.Strings(`SELECT id FROM workspaces`)[0]
-	objs := bucket.Objects()
-	if len(objs) <= had {
-		t.Fatalf("the upload added nothing to the bucket: %d blobs", len(objs))
-	}
-	for key, sealed := range objs {
+	for key, sealed := range bucket.Objects() {
 		if !strings.HasPrefix(key, workspace+"/") {
 			t.Fatalf("blob %s is outside its workspace's prefix %s/", key, workspace)
 		}
@@ -97,7 +81,7 @@ func TestBlobsInABucket(t *testing.T) {
 
 	// A restart finds them again.
 	b.Restart()
-	if read(planA) != before || read(planB) != after {
-		t.Fatal("files read differently after a restart")
+	if _, body := br.Get("/v1/backups/" + pr.Id); !bytes.Equal(body, second) {
+		t.Fatal("the backup reads differently after a restart")
 	}
 }

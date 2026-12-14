@@ -163,12 +163,16 @@ func (h *fakeHost) PushDecided(ctx context.Context, ap *pb.Approval, allowed boo
 	h.record("push_decided", ap.Id, yes(allowed), "")
 }
 
+func (h *fakeHost) ConnectionAllowed(_ context.Context, ap *pb.Approval) {
+	h.record("connection_allowed", ap.Id, ap.Thread, ap.Detail)
+}
+
 func (h *fakeHost) PeerDecided(ctx context.Context, ap *pb.Approval, allowed bool, scope string) {
 	h.live(ctx, "peer_decided")
 	h.record("peer_decided", ap.Id, yes(allowed), scope)
 }
 
-func (h *fakeHost) ScheduleEgress(context.Context, string) []string { return h.egress }
+func (h *fakeHost) ThreadEgress(context.Context, string) []string { return h.egress }
 
 func (h *fakeHost) DefaultBranch(_ context.Context, project string) string {
 	h.record("default_branch", project, "", "")

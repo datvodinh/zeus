@@ -1,6 +1,7 @@
 import { renderHook, waitFor } from "@testing-library/react";
 import { isValidElement, type ReactNode } from "react";
 import { describe, expect, test } from "vitest";
+import { navigate } from "../../lib/router.ts";
 import { FakeClient } from "../../test/fakeClient.ts";
 import { wrapper } from "../../test/render.tsx";
 import { threadView, threadVm } from "../../test/vm.ts";
@@ -11,10 +12,13 @@ describe("movedTo", () => {
     ["/workers", "/machines"],
     ["/workers/m1", "/machines/m1"],
     ["/workers/m1/editor", "/machines/m1/editor"],
-    ["/connections", "/machines/credentials"],
-    ["/connections/NPM_TOKEN", "/machines/credentials/NPM_TOKEN"],
-    ["/credentials", "/machines/credentials"],
-    ["/credentials/k", "/machines/credentials/k"],
+    ["/connections", "/machines/connections"],
+    ["/connections/NPM_TOKEN", "/machines/connections/NPM_TOKEN"],
+    ["/credentials", "/machines/connections"],
+    ["/credentials/k", "/machines/connections/k"],
+    ["/credentials/connection:stripe", "/machines/connections/stripe"],
+    ["/machines/credentials", "/machines/connections"],
+    ["/machines/credentials/connection%3Astripe", "/machines/connections/stripe"],
     ["/settings/agents", "/machines/agents"],
     ["/settings/agents/a1", "/machines/agents/a1"],
   ])("the old address %s is now %s", (old, now) => {
@@ -90,6 +94,16 @@ describe("useMacRoute", () => {
     expect(result.current).toMatchObject({ pane: ["ThreadScreen", { id: "t1" }], project: "p2", chat: true });
   });
 
+  test("a thread's VS Code takes the main column, with the thread's project kept", () => {
+    const client = new FakeClient();
+    client.threads.set("t1", threadView({ thread: threadVm({ project: "p2" }) }));
+    expect(route("/t/t1/editor", "p9", client).result.current).toEqual({
+      ...none,
+      main: ["ThreadEditorScreen", { id: "t1" }],
+      project: "p2",
+    });
+  });
+
   test("a pull request opened from a chat is a pane beside it", () => {
     expect(route("/p/p1/pr/acme/site/7").result.current).toMatchObject({
       main: chatOf("p1"),
@@ -153,6 +167,18 @@ describe("useMacRoute", () => {
       chat: true,
     });
     expect(route("/library").result.current).toEqual(none);
+  });
+
+  test("Settings opened from a page opens over that page, not the last chat", () => {
+    navigate("/machines/m1");
+    navigate("/settings/usage");
+    expect(route("/settings/usage", "p9").result.current).toEqual({
+      ...none,
+      main: ["MachinesPage", { path: "/machines/m1" }],
+      over: ["SettingsScreen", { tab: "usage" }],
+      project: "p9",
+    });
+    navigate("/", true);
   });
 
   test("Settings with no project at all opens over nothing", () => {

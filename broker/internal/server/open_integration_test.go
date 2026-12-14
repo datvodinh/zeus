@@ -25,6 +25,8 @@ import (
 
 	"example.com/app/broker/internal/worker/backup"
 	"example.com/app/broker/pkg/auth"
+	"example.com/app/broker/pkg/lease"
+	"example.com/app/broker/pkg/lease/baotest"
 	"example.com/app/broker/pkg/push"
 	"example.com/app/shared/computers"
 	"example.com/app/shared/db/dbtest"
@@ -115,7 +117,7 @@ func open(t *testing.T, o opts) (*Server, *pgxpool.Pool) {
 	}
 	cfg := Config{
 		DataDir: o.dir, DatabaseURL: o.dsn, PublicURL: "http://localhost:8080", DaemonURL: "https://broker.example.test:8443",
-		AppIDs: []string{"TEAM.com.example.app"},
+		AppIDs: []string{"TEAM.com.example.app"}, KeysInFiles: true,
 	}
 	cfg.Defaults()
 	s, err := Open(t.Context(), "w1", cfg, Shared{
@@ -194,7 +196,7 @@ func TestReopeningADataFolderKeepsItsCAAndAnotherFolderGetsAnother(t *testing.T)
 
 func TestOpenFailsWhenTheDatabaseCannotBeMigrated(t *testing.T) {
 	t.Parallel()
-	cfg := Config{DataDir: t.TempDir(), DatabaseURL: "postgres://nobody@127.0.0.1:1/none?sslmode=disable&connect_timeout=1", Migrate: true}
+	cfg := Config{DataDir: t.TempDir(), DatabaseURL: "postgres://nobody@127.0.0.1:1/none?sslmode=disable&connect_timeout=1", Migrate: true, KeysInFiles: true}
 	_, err := Open(t.Context(), "w1", cfg, Shared{Logger: slog.New(slog.DiscardHandler)})
 	if err == nil || !strings.HasPrefix(err.Error(), "migrate: ") {
 		t.Fatalf("Open = %v, want the migration's error", err)
@@ -204,15 +206,23 @@ func TestOpenFailsWhenTheDatabaseCannotBeMigrated(t *testing.T) {
 func TestTheGitHubTokenIsKeptInTheWorkspacesVault(t *testing.T) {
 	t.Parallel()
 	s, pool := open(t, opts{})
+	bao := baotest.New(t)
+	var err error
+	if s.lease, err = lease.Open(t.Context(), "w1", lease.Keys{Addr: bao.URL, TokenFile: bao.TokenFile}); err != nil {
+		t.Fatal(err)
+	}
 	if err := s.PutGitHubToken(t.Context(), "ghp_token"); err != nil {
 		t.Fatalf("PutGitHubToken: %v", err)
 	}
 	if got, err := s.lease.Named(t.Context(), "github_token", "github"); err != nil || got != "ghp_token" {
 		t.Fatalf("read back %q, %v", got, err)
 	}
-	var plain int
-	if err := pool.QueryRow(t.Context(), `SELECT count(*) FROM credentials WHERE position('ghp_token'::bytea in value_sealed) > 0`).Scan(&plain); err != nil || plain != 0 {
-		t.Fatal("the token is stored in the clear")
+	if got := bao.Secret("workspaces/w1/github-token"); got["token"] != "ghp_token" {
+		t.Fatal("the token is not in the workspace's OpenBao path")
+	}
+	var rows int
+	if err := pool.QueryRow(t.Context(), `SELECT count(*) FROM credentials WHERE kind = 'github_token'`).Scan(&rows); err != nil || rows != 1 {
+		t.Fatalf("the token's row: %d, %v", rows, err)
 	}
 }
 
@@ -246,23 +256,28 @@ func TestAppServesAProjectsBackupAnd404WhenThereIsNone(t *testing.T) {
 	}
 }
 
-func TestARequestAboutAProjectIsAnsweredHereOrPassedToItsComputer(t *testing.T) {
+func TestARequestAboutAProjectIsPassedToItsComputer(t *testing.T) {
 	t.Parallel()
 	s, _ := open(t, opts{})
 	serve := func(fromMachine bool, project string) (*httptest.ResponseRecorder, bool) {
 		called := false
 		mux := http.NewServeMux()
-		mux.Handle("GET /x/{project}", s.onItsComputer(fromMachine, func(w http.ResponseWriter, _ *http.Request) {
+		own := s.onItsComputer(fromMachine, func(w http.ResponseWriter, _ *http.Request) {
 			called = true
 			_, _ = w.Write([]byte("own"))
-		}))
+		})
+		mux.Handle("GET /x/{project}", own)
+		mux.Handle("GET /x", own)
 		w := httptest.NewRecorder()
-		mux.ServeHTTP(w, httptest.NewRequest(http.MethodGet, "/x/"+project, http.NoBody))
+		mux.ServeHTTP(w, httptest.NewRequest(http.MethodGet, strings.TrimSuffix("/x/"+project, "/"), http.NoBody))
 		return w, called
 	}
 
-	if w, called := serve(false, "here"); !called || w.Body.String() != "own" {
-		t.Fatalf("a project the broker holds: status %d, own handler called = %v", w.Code, called)
+	if w, called := serve(false, ""); !called || w.Body.String() != "own" {
+		t.Fatalf("a request that names no project: status %d, own handler called = %v", w.Code, called)
+	}
+	if w, called := serve(false, "nowhere"); called || w.Code != http.StatusNotFound {
+		t.Fatalf("a project no computer holds: status %d, own handler called = %v", w.Code, called)
 	}
 
 	if err := s.homes.SetProjectHome(t.Context(), "there", "m1"); err != nil {

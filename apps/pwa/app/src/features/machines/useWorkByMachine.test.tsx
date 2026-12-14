@@ -14,6 +14,11 @@ test.each([
   expect(activityOf(machineVm(over))).toBe(want);
 });
 
+test("a computer with a working thread on it is working, whatever it last reported", () => {
+  expect(activityOf(machineVm({ online: true, activity: "idle" }), 1)).toBe("work");
+  expect(activityOf(machineVm({ online: false, activity: "idle" }), 1)).toBe("off");
+});
+
 const run = (id: string, machine: string) => ({
   id,
   machine,

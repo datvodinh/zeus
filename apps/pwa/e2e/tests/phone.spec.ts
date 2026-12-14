@@ -34,7 +34,7 @@ test("phone: Projects home, a project's chat without the tab bar, the Overview's
   await expect(app).toHaveURL(new RegExp(`/p/${p}$`));
 });
 
-test("phone: the Machines tab leads to Machines, Agents and Credentials; Settings to the account's passkeys", async ({
+test("phone: the Machines tab leads to Machines, Agents and Connections; Settings to the account's passkeys", async ({
   app,
   broker,
 }) => {
@@ -46,8 +46,8 @@ test("phone: the Machines tab leads to Machines, Agents and Credentials; Setting
   await app.getByTestId("open-agents").click();
   await expect(app.getByTestId("coordinator-detail")).toBeVisible();
   await app.getByRole("button", { name: "Machines" }).click();
-  await app.getByTestId("open-credentials").click();
-  await expect(app.getByTestId("title")).toHaveText("Credentials");
+  await app.getByTestId("open-connections").click();
+  await expect(app.getByTestId("title")).toHaveText("Connections");
   await app.getByRole("button", { name: "Back" }).click();
   await expect(app.getByTestId("title")).toHaveText("Machines");
   await app.getByTestId("tab-bar").getByRole("button", { name: "Projects" }).click();

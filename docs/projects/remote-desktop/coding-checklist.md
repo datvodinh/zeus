@@ -17,10 +17,11 @@ with its date and a note on what was done, or why its shape changed.
 
 ## P0: spikes
 
-- [ ] S.1 Spike S1 (Linux X11 capture in the fork, XTEST from the helper) recorded in the plan. The fork's public
-      GPL-3.0 repository created.
+- [ ] S.1 The fork's public GPL-3.0 repository created. Spike S1 (Linux X11 capture, XTEST) left this scope with
+      Linux on 2026-12-14.
 - [ ] S.2 Spike S2 (macOS signed helper, grants across updates, VideoToolbox) recorded.
-- [ ] S.3 Spike S3 (Windows in the person's session, lock screen, UAC) recorded.
+- [ ] S.3 Spike S3 (Windows in the person's session, lock screen, UAC) recorded. 2026-12-14: capture, keyframes and
+      `SendInput` held without cgo or SYSTEM; the lock blinds the fork; recovery after an unlock and UAC not yet run.
 - [x] S.4 Spike S4 (quic-go with the workspace's certificates, loss) recorded. 2026-12-11: disproved at 1% loss with
       stock quic-go; the design changes in the plan's Spikes table go to the owner before P2.
 - [x] S.5 Spike S5 (pion and TURN across the browsers and web views) recorded. 2026-12-11: holds in Chrome, Chromium,
@@ -60,22 +61,55 @@ Pull request: one for the contract (P1.1 to P1.6), one for the stack (P1.7), eac
       Tests: T.12. 2026-12-11: done, with `users.md`, `infrastructure/README.md`, `interaction-contract.md` and the
       design system's glass and button pages; the plan's spikes S4 and S5 recorded.
 
-## P2: the remote desktop on Linux X11
+## P2: the parts every platform shares
+
+Linux X11 left this scope on 2026-12-14 (D5): P2.3, and XTEST in P2.4, wait for a later project; the rest is built
+with no platform, and reaches users with P3.
 
 Pull requests: the contract with every platform's stub (P2.1), then one per task group.
 
 - [ ] P2.1 Wire: the remote desktop object on a computer; `ScreenWatch` session id and media address; `ScreenLive`
       as offer, TURN servers and credentials, session id; the answer; the input events; `you` on a mode 4 screen;
       `mise run gen`; every platform builds with stubs. Tests: T.1 again at this commit.
-- [ ] P2.2 `shared/media`: frame, control and input records with a length in front. Tests: T.13.
-- [ ] P2.3 Sunshine fork: Linux X11 capture finished from S1; release for linux-amd64 and linux-arm64 with signed
+- [x] P2.2 `shared/media`: frame, control and input records with a length in front. Tests: T.13. 2026-12-14: frame
+      (video and audio, the fork's 17-byte header) and control (keyframe, bitrate) records; the input record waits for
+      P2.1, which fixes the input events' shape.
+- [ ] P2.3 (Left with Linux, 2026-12-14.) Sunshine fork: Linux X11 capture finished from S1; release for linux-amd64 and linux-arm64 with signed
       checksums; the notice naming the source. Tests: T.37.
-- [ ] P2.4 Helper `worker/daemon/cmd/helper`, Linux: segment and wakes, supervises the fork, frame records out,
+- [ ] P2.4 Helper `worker/daemon/cmd/helper` (2026-12-14: the core is built in `worker/daemon/capture` for macOS
+      and Windows, no cgo on either: segment, wakes, the fork supervised and started again with a back-off, rings to
+      frame records, control records to the fork, `-report` to check a fork by hand; run on the Windows 11 cloud PC against the production fork, elevated and at
+      Medium, H.264 and HEVC at 60 fps, a killed fork back in about 3 s. Input in `capture/input`: the input record
+      in `shared/media` (move, buttons, keys as HID usages, wheel, text, release all), CGEvent and `SendInput`
+      through `purego` and `x/sys/windows`, what is held let go when the stream ends; the live pointer and Left Shift
+      test passed on the Mac and on the Windows cloud PC elevated and at Medium. The still in `capture/still`:
+      `CGDisplayCreateImage` (gone from the macOS 15 SDK's headers, still found by `dlsym` on macOS 26; ScreenCaptureKit's
+      screenshot call if it goes) and GDI `BitBlt`, scaled to 1280 wide, JPEG at 70, at start and every 30 s while
+      the helper runs; video only between `OpVideoStart` and `OpVideoStop`),
+      Linux (left with Linux): segment and wakes, supervises the fork, frame records out,
       control and input in, XTEST, the 30-second still. Tests: T.14, T.15, T.37.
 - [ ] P2.5 Daemon's media link: start and stop the helper with the switch, QUIC to the media process on a watch, the
-      still as a `ScreenFrame`. Tests: T.16.
+      still as a `ScreenFrame`. Tests: T.16. 2026-12-14: `worker/daemon/remote` built up to the wire: `On` and `Off`
+      run the helper and hand its stills on; `Watch` dials the media process with the machine certificate (ALPN,
+      stream kinds and the hello in `shared/media`), one stream each for video, sound and control, starts the video
+      and passes keyframe asks and input down; a link slower than the video drops to the next keyframe and asks for
+      one; `Unwatch` and a link that ends stop the video; a restarted helper gets the video back. Tested against a
+      fake media process on real QUIC. Not yet: the `ScreenWatch` and remote desktop switch glue and the still as a
+      `ScreenFrame` (both wait for P2.1). Stock quic-go v0.59.1 by the owner's word (2026-12-14) until Thinkmay's
+      patched copy is released; `rateControlled` in `link.go` is where its switch goes. The
+      helper is started with `cmd.Env` set, since Go gives a process started with another token that user's
+      environment.
 - [ ] P2.6 Media process `broker/cmd/media`, `broker/pkg/media`: QUIC listener, sessions, fan-out, pion packetisers,
       keyframe asks, TURN, input from the driver only, the internal API. Tests: T.17 to T.22.
+      2026-12-14: built, with every test in process (pion viewers, a fake computer over QUIC, a TURN client); the
+      e2e:go halves wait for P2.8, which drives it. Choices made here: the broker names the codec when it opens a
+      session and the offer carries only that one (the viewer's choice of D13 waits for an encoder per codec); the
+      broker passes each viewer's TURN credentials with its offer call, good until the viewer leaves; a data channel
+      message is one `shared/media` input record, until P2.1 says otherwise; the internal API is
+      `proto/openapi/media.yaml`, behind `MEDIA_API_TOKEN`. The relay lets a viewer reach only the media process's
+      public address, which must reach itself on its published WebRTC port (a P2.7 check). `media.pem` and
+      `media.key` beside each workspace's `ca.pem` are for the broker to write (P2.7). The CA fingerprint moved to
+      `shared/common` (`CAFingerprint`), so the media process does not copy `pairing`'s.
 - [ ] P2.7 Stack: `deploy/compose/media.yaml`, three UDP ports on a domain from `configure`, none behind a tunnel,
       `doctor`'s outside checks, the read-only certificates. Tests: T.23.
 - [ ] P2.8 Broker `project/remote`: sessions, offer and answer, TURN credentials, driver, the still in memory, the
@@ -83,7 +117,8 @@ Pull requests: the contract with every platform's stub (P2.1), then one per task
       own. Tests: T.24 to T.29.
 - [ ] P2.9 Web: peer connection in `@app/client`; the remote desktop entry on the computer page and the control view
       per the prototype; held keys, mute, the can't-reach state. Tests: T.30 to T.32.
-- [ ] P2.10 The person's path to `HostBackend` and the real screen tile removed; mode 4 stays. Tests: T.33.
+- [ ] P2.10 The person's path to `HostBackend` and the real screen tile removed on macOS and Windows; Linux keeps them
+      until it has the remote desktop; mode 4 stays. Tests: T.33.
 - [ ] P2.11 Apple: the WebRTC package; the remote desktop on iPhone, iPad and Mac; held keys, mute. Tests: T.34.
 - [ ] P2.12 Tauri shell: the remote desktop where S5 says the web view can. Tests: T.35.
 - [ ] P2.13 Release: `helper-linux-<arch>` and `sunshine-linux-<arch>` in GoReleaser's output and the signed

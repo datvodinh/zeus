@@ -62,7 +62,6 @@ a crash and a reboot: on Linux with no login, on macOS and Windows once someone 
 | `-sidecar` (`DAEMON_SIDECAR`) | Command that starts the sandbox sidecar; without it the machine runs no desktops (no computer-use, no `computer_*` tools for agents) |
 | `-editor` (`DAEMON_EDITOR`) | Command of an editor server you may open from the web app (`code serve-web --accept-server-license-terms`, `openvscode-server`, `code-server`); without it this computer opens no editor, whatever the broker asks. It is a terminal on this computer. See [The editor](#the-editor) |
 | `-host-screen` (`DAEMON_HOST_SCREEN`) | Command that starts the sidecar on this computer's real screen (Linux X11: `... python -m sandbox host --display :0`); without it the real screen is out of reach whatever the app's switches say. See [desktops.md](desktops.md#the-real-screen-linux) |
-| `-egress-roots` (`DAEMON_EGRESS_ROOTS`) | A PEM file of roots the egress proxy also trusts when it puts a connection's values in (a company's own CA); the system's roots always ([secrets.md](secrets.md)) |
 | `-idle` | Close a session's process this long after its last turn (default 10m) |
 | `-commands` | A capability node's commands file |
 | `-sock`, `-computer` | Internal: the session socket and whether to offer computer tools, passed when the daemon starts itself as a session's hook or MCP server |
@@ -233,11 +232,11 @@ sequenceDiagram
     B->>H: host_frame mirror (only when it differs from the last one taken)
 ```
 
-When the broker runs with `-records-on-host=false`, the database holds only that mirror: the broker holds every
-project's chat, threads and the rest and answers for them. Otherwise (the default), a new project whose coordinator computer you
-chose is created in this database, a project the broker held is carried into it
-([hosts.md](hosts.md#a-project-the-broker-held)), and the broker is the road for both
-([hosts.md](hosts.md#a-project-on-its-computer)). What the project side asks the control side (leases,
+A new project whose coordinator computer you chose is created in this database, and the broker is the road for it
+([hosts.md](hosts.md#a-project-on-its-computer)). The mirror's paces are the broker's flags for a project's records
+(`-approval-ttl`, `-question-wait`, `-retention`, `-schedule-jitter`, `-schedule-retry`, `-checkpoint-max`,
+`-checkpoint-keep`, `-pull-poll`, `-pull-idle`): the project side follows them from the next mirror
+(`side.Follow`). What the project side asks the control side (leases,
 sign-ins, model lists) goes through the same tunnel (`shared/seam/remote`).
 
 ## Capability nodes

@@ -65,7 +65,7 @@ func TestMetricsServeOnTheirOwnListenerAndNotOnThePublicOne(t *testing.T) {
 		t.Fatalf("/metrics on the metrics listener = %d %s", code, body)
 	}
 	for _, want := range []string{
-		`broker_http_requests_total{code="2xx",group="health",listener="app"}`, "\nbroker_runs_going 0\n",
+		`broker_http_requests_total{code="2xx",group="health",listener="app"}`,
 		"\nbroker_computers_online ", "\ngo_goroutines ",
 	} {
 		if !strings.Contains(body, want) {

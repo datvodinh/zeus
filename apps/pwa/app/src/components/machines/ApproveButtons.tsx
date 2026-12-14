@@ -1,6 +1,7 @@
 import type { Approve } from "../../hooks/useApprove.ts";
 
-/** Reject on the left, Approve and Add on the right; they never scroll with the page. */
+/** Reject on the left, Approve and Add (Approve with Passkey for an owner with one) on the right; they never
+ * scroll with the page. */
 export function ApproveButtons({ approve }: { approve: Approve }) {
   return (
     <div className="pinrow">
@@ -18,7 +19,7 @@ export function ApproveButtons({ approve }: { approve: Approve }) {
         onClick={() => approve.decide("approve")}
         data-testid="approve-add"
       >
-        Approve and Add
+        {approve.passkey ? "Approve with Passkey" : "Approve and Add"}
       </button>
     </div>
   );

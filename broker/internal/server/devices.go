@@ -38,10 +38,10 @@ func (s *Server) registerDevice(ctx context.Context, who auth.Identity, d *pb.De
 	})
 }
 
-var actionWord = map[string]string{ //nolint:gosec // G101: words for the screen, not credentials
+var actionWord = map[string]string{
 	"shell": "Run a command", "file_write": "Write a file", "file_read": "Read a file", "network": "Reach the network",
 	"cu_action": "Act on the screen", "capability": "Use a capability", "push": "Push", "push_branch": "Push a branch",
-	"spend": "Spend", "schedule": "New schedule", "login": "Sign in", "pair": "Add a machine", "secret": "Use a credential",
+	"spend": "Spend", "schedule": "New schedule", "login": "Sign in", "pair": "Add a machine", "secret": "Use a connection",
 	"peer_message": "Message", "cu_action:send": "Send on a screen", "cu_action:buy": "Buy on a screen",
 	"cu_action:delete": "Delete on a screen",
 }
@@ -130,7 +130,7 @@ func (s *Server) pushApproval(ap *pb.Approval) {
 		aps["sound"] = "default"
 	}
 	aps["interruption-level"] = level
-	if pending, err := s.Inbox.Pending(ctx); err == nil {
+	if pending, err := s.cards.Pending(ctx); err == nil {
 		aps["badge"] = len(pending)
 	}
 	payload := map[string]any{"aps": aps, "approval": ap.Id, "project": ap.Project}

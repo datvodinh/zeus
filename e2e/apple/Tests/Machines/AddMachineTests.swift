@@ -18,11 +18,14 @@ final class AddMachineTests: ShotCase {
         try await openSheet()
         try await broker.pair(el("command").label, name: "linux-04")
         see(el("approve-machine"), 90)
+        see(el("machine-fingerprint"))
+        XCTAssertEqual(el("approve-add").label, "Approve with Passkey")
         // The owner's passkey is on the stack's side: confirm there, as Face ID would.
         try await broker.stepUp()
         tap("approve-add")
         see(el("pair-online"), 90)
         see(el("pair-ready"))
+        see(el("pair-fingerprint"))
         tap("pair-done")
         gone(el("add-machine-sheet"))
     }

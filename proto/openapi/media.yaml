@@ -1,0 +1,208 @@
+openapi: 3.0.3
+info:
+  title: Media process, internal API
+  version: "1"
+  description: |
+    What the broker asks of the media process (`broker/cmd/media`, `MEDIA_API_ADDR`), on the stack's network only:
+    open and close a session for a watched computer, add a viewer and get its SDP offer, pass the viewer's answer,
+    name the driver, read a session's state. Every request carries `Authorization: Bearer <MEDIA_API_TOKEN>`.
+    Computers reach the media process over QUIC and apps over WebRTC and TURN, never here.
+
+    Errors are plain text (`http.Error`), so every operation's `default` response is `text/plain`.
+
+    `broker/pkg/media` checks that its routes are the ones in this file (docs/engineering/openapi.md).
+security:
+  - broker: []
+components:
+  securitySchemes:
+    broker:
+      type: http
+      scheme: bearer
+  responses:
+    Error:
+      description: An error, in words for a person
+      content:
+        text/plain:
+          schema:
+            type: string
+  parameters:
+    Session:
+      name: session
+      in: path
+      required: true
+      description: The session id the broker chose, 1 to 128 bytes
+      schema:
+        type: string
+        minLength: 1
+        maxLength: 128
+    Viewer:
+      name: viewer
+      in: path
+      required: true
+      description: The viewer id the broker chose, 1 to 128 bytes
+      schema:
+        type: string
+        minLength: 1
+        maxLength: 128
+  schemas:
+    SDP:
+      type: object
+      required: [sdp]
+      properties:
+        sdp:
+          type: string
+paths:
+  /v1/health:
+    get:
+      operationId: mediaHealth
+      summary: The media process is up
+      responses:
+        "204":
+          description: Up
+        default:
+          $ref: "#/components/responses/Error"
+  /v1/sessions/{session}:
+    parameters:
+      - $ref: "#/components/parameters/Session"
+    put:
+      operationId: mediaOpenSession
+      summary: Open a session for a computer; opening it again for the same computer changes nothing
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [machine, workspace, codec]
+              properties:
+                machine:
+                  type: string
+                  description: The machine id, the common name of the only certificate that may link
+                workspace:
+                  type: string
+                  description: The fingerprint of the workspace's CA, which issued that certificate
+                codec:
+                  type: string
+                  enum: [h264, hevc]
+      responses:
+        "204":
+          description: Open
+        "409":
+          $ref: "#/components/responses/Error"
+        default:
+          $ref: "#/components/responses/Error"
+    get:
+      operationId: mediaSessionState
+      summary: Whether the computer is linked, how many watch, how many frames came
+      responses:
+        "200":
+          description: The session's state
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [computer, viewers, frames]
+                properties:
+                  computer:
+                    type: boolean
+                  viewers:
+                    type: integer
+                  frames:
+                    type: integer
+        "404":
+          $ref: "#/components/responses/Error"
+        default:
+          $ref: "#/components/responses/Error"
+    delete:
+      operationId: mediaCloseSession
+      summary: Close a session, its viewers and its computer's link
+      responses:
+        "204":
+          description: Closed, or was not open
+        default:
+          $ref: "#/components/responses/Error"
+  /v1/sessions/{session}/viewers/{viewer}:
+    parameters:
+      - $ref: "#/components/parameters/Session"
+      - $ref: "#/components/parameters/Viewer"
+    put:
+      operationId: mediaAddViewer
+      summary: Add a viewer and return its SDP offer, its TURN credentials good until it leaves
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [turn_username, turn_password]
+              properties:
+                turn_username:
+                  type: string
+                turn_password:
+                  type: string
+      responses:
+        "200":
+          description: The offer, gathered whole
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SDP"
+        "404":
+          $ref: "#/components/responses/Error"
+        "409":
+          $ref: "#/components/responses/Error"
+        default:
+          $ref: "#/components/responses/Error"
+    delete:
+      operationId: mediaRemoveViewer
+      summary: Take a viewer out; if it drove, what it held is let go
+      responses:
+        "204":
+          description: Gone, or was not there
+        default:
+          $ref: "#/components/responses/Error"
+  /v1/sessions/{session}/viewers/{viewer}/answer:
+    parameters:
+      - $ref: "#/components/parameters/Session"
+      - $ref: "#/components/parameters/Viewer"
+    put:
+      operationId: mediaViewerAnswer
+      summary: The viewer's SDP answer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SDP"
+      responses:
+        "204":
+          description: Taken
+        "404":
+          $ref: "#/components/responses/Error"
+        "409":
+          $ref: "#/components/responses/Error"
+        default:
+          $ref: "#/components/responses/Error"
+  /v1/sessions/{session}/driver:
+    parameters:
+      - $ref: "#/components/parameters/Session"
+    put:
+      operationId: mediaSetDriver
+      summary: Name the viewer whose input reaches the computer, empty for none
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [viewer]
+              properties:
+                viewer:
+                  type: string
+      responses:
+        "204":
+          description: Named
+        "404":
+          $ref: "#/components/responses/Error"
+        default:
+          $ref: "#/components/responses/Error"

@@ -81,3 +81,10 @@ One test run per item. Authoritative for test state. Commands are in [plan.md](p
 - [x] T.31 P2.6, e2e:web: Add a New Passkey. `recover.spec.ts`. Result: 2026-12-10 pass.
 - [x] T.32 P2.5, P2.6, `mise run //broker:check`, `mise run lint`, `mise run structure`, `mise run docs`. Result:
       2026-12-10 all pass (lint skips Swift: no SwiftLint without Xcode).
+- [x] T.33 P3.7, unit and e2e:web: the fingerprint on the card through Is Ready, and Approve with Passkey.
+      `approve.test.tsx`, `PairScreen.test.tsx`, `AddMachineSheet.test.tsx`; `pairing.spec.ts` (Approve with Passkey,
+      the fingerprint on Is Ready), `onboarding.spec.ts` (no passkey on the device: Approve and Add; the fingerprint on
+      the approval and on Is Ready). Result: 2026-12-14 pass: Vitest machines, onboarding and components 225 of 225;
+      Playwright `pairing.spec.ts` and `onboarding.spec.ts` 7 of 7.
+- [ ] T.34 P3.7, e2e:apple: `AddMachineTests` (the fingerprint on approval and on Is Ready, Approve with Passkey).
+      Result: 2026-12-14 not run: written, but this Mac has no Xcode; dispatch `apple.yml`.

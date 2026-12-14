@@ -8,19 +8,17 @@ import (
 	"crypto"
 	"crypto/ed25519"
 	"crypto/rand"
-	"crypto/sha256"
 	"crypto/x509"
 	"crypto/x509/pkix"
-	"encoding/base32"
 	"encoding/pem"
 	"errors"
 	"math/big"
 	"net"
 	"os"
 	"path/filepath"
-	"strings"
 	"time"
 
+	"example.com/app/shared/common"
 	"example.com/app/shared/common/relaytoken"
 )
 
@@ -144,10 +142,7 @@ func selfSigned(key crypto.Signer) (*x509.Certificate, []byte, error) {
 func (ca *CA) Fingerprint() string { return Fingerprint(ca.Cert.Raw) }
 
 // Fingerprint of a DER certificate.
-func Fingerprint(der []byte) string {
-	sum := sha256.Sum256(der)
-	return strings.ToLower(base32.StdEncoding.WithPadding(base32.NoPadding).EncodeToString(sum[:]))[:16]
-}
+func Fingerprint(der []byte) string { return common.CAFingerprint(der) }
 
 // ServerCert issues the daemon listener's certificate for the given hosts.
 func (ca *CA) ServerCert(hosts []string) (certPEM []byte, key crypto.Signer, err error) {

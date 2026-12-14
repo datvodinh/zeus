@@ -27,6 +27,7 @@ import (
 	"example.com/app/worker/daemon/egress"
 	"example.com/app/worker/daemon/hook"
 	"example.com/app/worker/daemon/mcp"
+	"example.com/app/worker/daemon/runenv"
 	"example.com/app/worker/daemon/setup"
 )
 
@@ -90,12 +91,12 @@ func main() {
 	work := fs.String("work", "", "folder for per-thread work (default <state>/work)")
 	sidecarCmd := fs.String("sidecar", os.Getenv("DAEMON_SIDECAR"), "command that starts the sandbox sidecar")
 	hostScreen := fs.String("host-screen", os.Getenv("DAEMON_HOST_SCREEN"), "command that starts the sidecar on this computer's real screen, e.g. sandbox-sidecar host --display :0 (off unless set)")
-	egressRoots := fs.String("egress-roots", os.Getenv("DAEMON_EGRESS_ROOTS"), "PEM file of roots the egress proxy also trusts outside hosts with when it puts a connection's values in (a company's own CA); the system's roots always")
 	editorCmd := fs.String("editor", os.Getenv("DAEMON_EDITOR"), "command of an editor server you may open from the web app, e.g. \"code serve-web --accept-server-license-terms\", openvscode-server or code-server (off unless set: it is a terminal on this computer)")
 	idle := fs.Duration("idle", 10*time.Minute, "close a session's process this long after its last turn")
 	sock := fs.String("sock", "", "session socket (hook, mcp)")
 	computer := fs.Bool("computer", false, "offer computer tools (mcp)")
 	commands := fs.String("commands", "", "a capability node's commands file (JSON)")
+	envFile := fs.String("file", "", "a run's file of connector values (redact)")
 	releaseKey := fs.String("release-key", common.ReleaseKey, "the release public key to pin at install (base64 ed25519)")
 	health := fs.Duration("update-health", time.Minute, "how long a new version has to connect before it is rolled back")
 	signInLook := fs.Duration("signin-look", time.Minute, "how often to look at which agents are signed in on this computer")
@@ -103,7 +104,7 @@ func main() {
 	recordsBin := fs.String("records-bin", os.Getenv("DAEMON_RECORDS_BIN"), "folder with initdb, pg_ctl and postgres to run in place of the pinned download")
 	cfg := func() daemon.Config {
 		c := daemon.Config{
-			WorkDir: *work, Repos: pairs(repos), Apps: apps, HarnessBins: pairs(bins), SidecarCmd: strings.Fields(*sidecarCmd), HostScreenCmd: strings.Fields(*hostScreen), IdleAfter: *idle, EditorCmd: strings.Fields(*editorCmd), EgressRoots: *egressRoots,
+			WorkDir: *work, Repos: pairs(repos), Apps: apps, HarnessBins: pairs(bins), SidecarCmd: strings.Fields(*sidecarCmd), HostScreenCmd: strings.Fields(*hostScreen), IdleAfter: *idle, EditorCmd: strings.Fields(*editorCmd),
 			HealthAfter: *health, SignInLook: *signInLook, RecordsURL: *recordsURL, RecordsBin: *recordsBin,
 			Service: os.Getenv("DAEMON_SERVICE"),
 		}
@@ -167,6 +168,15 @@ func main() {
 			return
 		}
 		_, _ = os.Stdout.Write(res.Hook)
+	case "redact":
+		_ = fs.Parse(args)
+		vals, err := runenv.ReadFile(*envFile)
+		if err != nil {
+			_, _ = io.Copy(io.Discard, os.Stdin)
+			fmt.Println("[output withheld: the run's file of values could not be read]")
+			return
+		}
+		check(runenv.NewRedactor(vals).Stream(os.Stdout, os.Stdin))
 	case "git-credential":
 		_ = fs.Parse(args)
 		if fs.Arg(0) != "get" {

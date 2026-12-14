@@ -61,61 +61,87 @@ func TestARequestThatNamesNothingIsTheBrokersOwn(t *testing.T) {
 	}
 }
 
-func TestAListThatSpansProjectsIsTheBrokersOwnWhenNoComputerHoldsOne(t *testing.T) {
+// fakeCards are the cards of computers that want to join.
+type fakeCards struct {
+	pending []*pb.Approval
+	err     error
+}
+
+func (c fakeCards) Pending(context.Context) ([]*pb.Approval, error) { return c.pending, c.err }
+
+func (c fakeCards) Resolve(_ context.Context, _ auth.Identity, res *pb.ApprovalResolve) (bool, error) {
+	return res.GetId() == "ap_card", c.err
+}
+
+func TestAListThatSpansProjectsHasOnlyTheBrokersOwnWhenNoComputerHoldsOne(t *testing.T) {
 	t.Parallel()
+	usage := &pb.Response{Result: &pb.Response_Usages{Usages: &pb.Usages{Usages: []*pb.Usage{{Login: "claude"}}}}}
 	cases := []struct {
-		name string
-		req  *pb.Request
-		res  *pb.Response
+		name  string
+		req   *pb.Request
+		local *pb.Response
+		want  *pb.Response
 	}{
 		{
-			"approvals", &pb.Request{Params: &pb.Request_ApprovalList{ApprovalList: &pb.ApprovalList{}}},
-			&pb.Response{Result: &pb.Response_Approvals{Approvals: &pb.Approvals{Approvals: []*pb.Approval{{Id: "ap_1"}}}}},
+			"the pair cards", &pb.Request{Params: &pb.Request_ApprovalList{ApprovalList: &pb.ApprovalList{}}}, nil,
+			&pb.Response{Result: &pb.Response_Approvals{Approvals: &pb.Approvals{Approvals: []*pb.Approval{{Id: "ap_card"}}}}},
 		},
 		{
-			"questions", &pb.Request{Params: &pb.Request_QuestionList{QuestionList: &pb.QuestionList{}}},
-			&pb.Response{Result: &pb.Response_Questions{Questions: &pb.Questions{Questions: []*pb.Question{{Id: "q_1"}}}}},
+			"questions", &pb.Request{Params: &pb.Request_QuestionList{QuestionList: &pb.QuestionList{}}}, nil,
+			&pb.Response{Result: &pb.Response_Questions{Questions: &pb.Questions{}}},
+		},
+		{"usage", &pb.Request{Params: &pb.Request_UsageList{UsageList: &pb.UsageList{}}}, usage, usage},
+		{
+			"no usage meter yet", &pb.Request{Params: &pb.Request_UsageList{UsageList: &pb.UsageList{}}}, nil,
+			&pb.Response{Result: &pb.Response_Usages{Usages: &pb.Usages{}}},
 		},
 		{
-			"usage", &pb.Request{Params: &pb.Request_UsageList{UsageList: &pb.UsageList{}}},
-			&pb.Response{Result: &pb.Response_Usages{Usages: &pb.Usages{Usages: []*pb.Usage{{Login: "claude", Running: 1}}}}},
+			"a node's calls", &pb.Request{Params: &pb.Request_NodeCalls{NodeCalls: &pb.NodeCalls{Machine: "m_1"}}}, nil,
+			&pb.Response{Result: &pb.Response_NodeCalls{NodeCalls: &pb.NodeCallList{}}},
 		},
 		{
-			"a node's calls", &pb.Request{Params: &pb.Request_NodeCalls{NodeCalls: &pb.NodeCalls{Machine: "m_1"}}},
-			&pb.Response{Result: &pb.Response_NodeCalls{NodeCalls: &pb.NodeCallList{Calls: []*pb.CapabilityCallInfo{{Id: "cc_1"}}}}},
-		},
-		{
-			"every project's schedules", &pb.Request{Params: &pb.Request_ScheduleList{ScheduleList: &pb.ScheduleList{}}},
-			&pb.Response{Result: &pb.Response_Schedules{Schedules: &pb.Schedules{Schedules: []*pb.Schedule{{Id: "sc_1"}}}}},
+			"every project's schedules", &pb.Request{Params: &pb.Request_ScheduleList{ScheduleList: &pb.ScheduleList{}}}, nil,
+			&pb.Response{Result: &pb.Response_Schedules{Schedules: &pb.Schedules{}}},
 		},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
 			t.Parallel()
 			r := newRig(t)
-			want := proto.Clone(c.res)
-			r.project.request = func(auth.Identity, desktops.Viewer, *pb.Request) (*pb.Response, bool, error) { return c.res, true, nil }
-			res, ok, err := r.routed().Request(context.Background(), ada, r.as(ada), c.req)
-			if err != nil || !ok || !proto.Equal(res, want) {
-				t.Errorf("Request = (%v, %v, %v), want %v", res, ok, err, want)
+			routed := r.routed()
+			routed.Cards = fakeCards{pending: []*pb.Approval{{Id: "ap_card"}}}
+			r.project.request = func(_ auth.Identity, _ desktops.Viewer, req *pb.Request) (*pb.Response, bool, error) {
+				if req.GetUsageList() == nil {
+					t.Errorf("the broker's own side was asked %T", req.Params)
+				}
+				return c.local, c.local != nil, nil
 			}
-
-			refusal := errors.New("refused")
-			r.project.request = func(auth.Identity, desktops.Viewer, *pb.Request) (*pb.Response, bool, error) {
-				return nil, true, refusal
-			}
-			if _, ok, err := r.routed().Request(context.Background(), ada, r.as(ada), c.req); !ok || !errors.Is(err, refusal) {
-				t.Errorf("Request = (%v, %v), want the refusal", ok, err)
-			}
-			r.project.request = nil
-			if _, ok, err := r.routed().Request(context.Background(), ada, r.as(ada), c.req); ok || err != nil {
-				t.Errorf("Request = (%v, %v), want it left to others", ok, err)
+			res, ok, err := routed.Request(context.Background(), ada, r.as(ada), c.req)
+			if err != nil || !ok || !proto.Equal(res, c.want) {
+				t.Errorf("Request = (%v, %v, %v), want %v", res, ok, err, c.want)
 			}
 		})
 	}
 }
 
-func TestWhatAComputerSendsWithNoOwnerElsewhereIsTheBrokersOwn(t *testing.T) {
+func TestAPairCardIsDecidedByTheBroker(t *testing.T) {
+	t.Parallel()
+	r := newRig(t)
+	routed := r.routed()
+	refusal := errors.New("refused")
+	routed.Cards = fakeCards{err: refusal}
+	card := &pb.Request{Params: &pb.Request_ApprovalResolve{ApprovalResolve: &pb.ApprovalResolve{Id: "ap_card"}}}
+	if _, ok, err := routed.Request(context.Background(), ada, r.as(ada), card); !ok || !errors.Is(err, refusal) {
+		t.Fatalf("Request = (%v, %v), want the cards' answer", ok, err)
+	}
+	other := &pb.Request{Params: &pb.Request_ApprovalResolve{ApprovalResolve: &pb.ApprovalResolve{Id: "ap_other"}}}
+	_, ok, err := routed.Request(context.Background(), ada, r.as(ada), other)
+	if _ = wantCode(t, err, "not_found"); !ok {
+		t.Fatal("an approval no computer holds was left to others")
+	}
+}
+
+func TestWhatAComputerSendsThatNamesNoProjectIsTheBrokersOwn(t *testing.T) {
 	t.Parallel()
 	d := computers.NewMachine("m_1", "one", &fakeLink{})
 	want := &pb.Response{Result: &pb.Response_Done{Done: &pb.Ok{}}}
@@ -147,21 +173,36 @@ func TestWhatAComputerSendsWithNoOwnerElsewhereIsTheBrokersOwn(t *testing.T) {
 	}
 }
 
-func TestAHeartbeatWithNoRunsReachesTheBrokersOwnSide(t *testing.T) {
+func TestWhatAComputerSendsAboutARunNoComputerHoldsIsNotFound(t *testing.T) {
 	t.Parallel()
 	r := newRig(t)
 	d := computers.NewMachine("m_1", "one", &fakeLink{})
-	var got *pb.Request
-	r.project.fromMachine = func(_ *computers.Machine, req *pb.Request) (*pb.Response, bool, error) {
-		got = req
-		return nil, true, nil
+	req := &pb.Request{Params: &pb.Request_RunFinish{RunFinish: &pb.RunFinish{Run: "r_gone"}}}
+	_, ok, err := r.routed().FromMachine(context.Background(), d, req)
+	if _ = wantCode(t, err, "not_found"); !ok {
+		t.Fatal("a run no computer holds was left to others")
 	}
-	hb := &pb.Request{Method: "heartbeat", Params: &pb.Request_Heartbeat{Heartbeat: &pb.Heartbeat{Load: &pb.MachineLoad{}}}}
+	if got := r.project.all(); len(got) != 0 {
+		t.Fatalf("the broker's own side heard %v", got)
+	}
+}
+
+func TestAHeartbeatCancelsARunNoComputerHolds(t *testing.T) {
+	t.Parallel()
+	r := newRig(t)
+	link := &fakeLink{}
+	d := computers.NewMachine("m_1", "one", link)
+	hb := &pb.Request{Method: "heartbeat", Params: &pb.Request_Heartbeat{Heartbeat: &pb.Heartbeat{Runs: []string{"r_gone"}, Load: &pb.MachineLoad{}}}}
 	if _, ok, err := r.routed().FromMachine(context.Background(), d, hb); !ok || err != nil {
 		t.Fatalf("FromMachine = (%v, %v)", ok, err)
 	}
-	if got.GetHeartbeat() == nil || len(got.GetHeartbeat().Runs) != 0 {
-		t.Errorf("the project side got %v, want a heartbeat with its own (no) runs", got)
+	link.mu.Lock()
+	defer link.mu.Unlock()
+	if len(link.events) != 1 || link.events[0].GetRunCancel().GetRun() != "r_gone" {
+		t.Fatalf("the computer was sent %v, want the run cancelled", link.events)
+	}
+	if got := r.project.all(); len(got) != 0 {
+		t.Fatalf("the broker's own side heard %v", got)
 	}
 }
 
@@ -178,10 +219,4 @@ func TestComingsAndGoingsReachTheBrokersOwnSide(t *testing.T) {
 	if got := r.project.all(); !slices.Equal(got, want) {
 		t.Errorf("project side heard %q\nwant               %q", got, want)
 	}
-	// MachineLost gave the hold on the broker's own side back: a project can be carried away again.
-	done, ok := r.app.Homes.Hold()
-	if !ok {
-		t.Fatal("the broker's own side is still held after MachineLost")
-	}
-	done()
 }

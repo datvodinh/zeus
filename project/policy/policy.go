@@ -92,6 +92,10 @@ type Network struct {
 	ListedOnly bool
 }
 
+// SavedByPerson says a schedule was saved by someone in an app, not by the coordinator or from the repository's
+// file: only then do the connections it names reach its runs (D17).
+func SavedByPerson(by string) bool { return by != "coordinator" && by != "repository" && by != "" }
+
 // Defaults are the starting rules, in the default mode.
 func Defaults() []Rule { return ForMode("", Network{}) }
 
@@ -133,9 +137,12 @@ func ForMode(mode string, net Network) []Rule {
 		Rule{Effect: Ask, Firm: true, Action: []string{"shell", "push"}, Publishes: true, Note: "publishing"},
 		Rule{Effect: Ask, Firm: true, Action: ComputerClasses, Note: "sends, buys or deletes on a screen"},
 		Rule{Effect: Allow, Action: []string{"file_read", "search"}},
+		// A connection's values reach a thread once a person allowed it there (Inbox), in every mode.
+		Rule{Effect: Allow, Action: []string{"secret"}, After: "first_approval_per_thread"},
 		// A connection is never a card: a host is reached or refused (the block list, "only listed hosts"), in
 		// every mode, "ask every step" included.
 		Rule{Effect: Allow, Action: []string{"network"}},
+		Rule{Effect: Ask, Action: []string{"secret"}, Note: "a connection, once per thread"},
 	)
 	switch Mode(mode) {
 	case "ask_installs":

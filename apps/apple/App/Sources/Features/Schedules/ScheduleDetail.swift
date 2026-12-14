@@ -104,6 +104,8 @@ struct ScheduleDetail: View {
                 Sep()
                 Cell("Notify", value: notifyWord[s.notify] ?? s.notify)
                 Sep()
+                Cell("Connections", value: s.secrets.isEmpty ? "None" : s.secrets.joined(separator: ", "))
+                Sep()
                 NavigationLink {
                     advanced.navigationTitle("Advanced")
                 } label: {

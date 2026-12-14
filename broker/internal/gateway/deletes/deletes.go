@@ -5,7 +5,6 @@ package deletes
 
 import (
 	"context"
-	"errors"
 	"log/slog"
 	"time"
 
@@ -22,8 +21,6 @@ import (
 
 // Hooks are what a delete needs of the rest of the broker.
 type Hooks struct {
-	// Local has the broker's own project side delete a project it holds.
-	Local func(ctx context.Context, who auth.Identity, req *pb.Request) error
 	// Backup deletes the project's sealed backup.
 	Backup func(ctx context.Context, project string) error
 	Audit  func(ctx context.Context, actor, action string, detail any)
@@ -47,7 +44,7 @@ func New(pool *pgxpool.Pool, h *homes.Service, online *computers.Online, hooks H
 // target is the project a delete is about, as the broker knows it before anything is written.
 type target struct {
 	id, name string
-	// holder is the computer whose records hold it, "" for the broker's own.
+	// holder is the computer whose records hold it.
 	holder string
 }
 
@@ -65,16 +62,7 @@ func (s *Service) Delete(ctx context.Context, who auth.Identity, id string) erro
 	if err := s.homes.Tombstone(ctx, t.id, t.name, t.holder, machines); err != nil {
 		return err
 	}
-	if t.holder == "" {
-		req := &pb.Request{Method: "project.delete", Params: &pb.Request_ProjectDelete{ProjectDelete: &pb.ProjectDelete{Id: t.id}}}
-		if err := s.hooks.Local(ctx, who, req); err != nil {
-			// The broker's own records refused, so nothing went.
-			s.homes.Untombstone(ctx, t.id)
-			return err
-		}
-	} else {
-		s.dropRecords(ctx, t)
-	}
+	s.dropRecords(ctx, t)
 	s.homes.Forget(ctx, t.id)
 	if err := s.hooks.Backup(ctx, t.id); err != nil {
 		s.logger.Warn("a deleted project's backup is not removed", "project", t.id, "err", err)
@@ -113,24 +101,15 @@ func (s *Service) check(ctx context.Context, id string) (target, error) {
 	}
 	var archived bool
 	t.holder = s.homes.Owner(ctx, "project", id)
-	if t.holder == "" {
-		err := s.pool.QueryRow(ctx, `SELECT name, archived FROM projects WHERE id = $1`, id).Scan(&t.name, &archived)
-		if errors.Is(err, pgx.ErrNoRows) {
-			return t, wire.Errf("not_found", "no such project")
-		} else if err != nil {
-			return t, err
-		}
-	} else {
-		row := s.homes.Row(ctx, id)
-		if row == nil {
-			return t, wire.Errf("not_found", "no such project")
-		}
-		t.name, archived = row.Name, row.Archived
+	row := s.homes.Row(ctx, id)
+	if t.holder == "" || row == nil {
+		return t, wire.Errf("not_found", "no such project")
 	}
+	t.name, archived = row.Name, row.Archived
 	if !archived {
 		return t, &wire.Error{Code: "conflict", Message: "archive the project before you delete it", Reason: "not_archived"}
 	}
-	if t.holder != "" && s.homes.Running(t.holder) && s.homes.Schemas()[t.holder] < tunnel.DeleteSchema {
+	if s.homes.Running(t.holder) && s.homes.Schemas()[t.holder] < tunnel.DeleteSchema {
 		name := t.holder
 		_ = s.pool.QueryRow(ctx, `SELECT name FROM machines WHERE id = $1`, t.holder).Scan(&name)
 		return t, &wire.Error{Code: "conflict", Message: "Update " + name + " to delete this project", Reason: "update_computer"}

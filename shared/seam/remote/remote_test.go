@@ -45,6 +45,8 @@ func TestEveryPlainQuestionReachesTheControlSideWithItsArguments(t *testing.T) {
 	if !c.SteppedUp(ctx, who.Identity{UserID: "u1", Name: "Ann", Session: []byte("sess"), Workspace: "never crosses"}) {
 		t.Fatal("SteppedUp lost its answer")
 	}
+	c.Allow(ctx, seam.ConnectionAt{Project: "p1", ProjectName: "Shop", Thread: "th_1", Title: "Fix"}, "stripe")
+	c.Release(ctx, seam.ConnectionAt{Project: "p1", Schedule: "sch_1"})
 	want := strings.Join([]string{
 		"report codex AB-12 true",
 		"record secret db r_1 1800000000123",
@@ -56,6 +58,8 @@ func TestEveryPlainQuestionReachesTheControlSideWithItsArguments(t *testing.T) {
 		"message p1>p2 hello",
 		"make o/new",
 		"stepped u1 Ann sess",
+		"allow p1 Shop th_1  Fix stripe",
+		"release  sch_1",
 	}, "\n")
 	if got := s.got(); got != want {
 		t.Fatalf("the control side got:\n%s\nwant:\n%s", got, want)
@@ -81,7 +85,7 @@ func TestEveryPlainAnswerComesBackAsTheControlSideGaveIt(t *testing.T) {
 		t.Fatalf("App = %q, %q, %v", web, host, ok)
 	}
 	scopes := c.Scopes(ctx)
-	if len(scopes) != 1 || scopes[0].Name != "db" || scopes[0].Machines[0] != "m1" || scopes[0].LeaseS != 60 {
+	if len(scopes) != 1 || scopes[0].Name != "db" || scopes[0].Machines[0] != "m1" {
 		t.Fatalf("Scopes = %+v", scopes)
 	}
 	conns := c.Connections(ctx)

@@ -7,9 +7,9 @@ import { MachineEditorScreen } from "../../features/machines/index.ts";
 import { ArchivedScreen, CoordinatorScreen } from "../../features/projects/index.ts";
 import { AgendaScreen, SchedulesScreen } from "../../features/schedules/index.ts";
 import { SettingsScreen } from "../../features/settings/index.ts";
-import { NewThreadPage, ThreadScreen } from "../../features/thread/index.ts";
+import { NewThreadPage, ThreadEditorScreen, ThreadScreen } from "../../features/thread/index.ts";
 import { useView } from "../../hooks/useClient.ts";
-import { match } from "../../lib/router.ts";
+import { isSettingsPath, match, pageUnderSettings } from "../../lib/router.ts";
 import { gitRoute } from "../gitRoute.ts";
 import { Overview, type OverviewTab } from "../Overview.tsx";
 import { MachinesPage } from "./MachinesPage.tsx";
@@ -37,24 +37,41 @@ const chat = (project: string, pane?: ReactNode): MacPlace => ({
 const overview = (project: string, tab: OverviewTab) =>
   chat(project, <Overview key={project} project={project} tab={tab} />);
 
-/** An old address: Workers and Connections are Machines and Credentials again (the Mac's names). */
+/** An old address: Workers are Machines, and Credentials are Connections (connectors D22). */
+// A credential's page was /credentials/<kind>:<name>; a connection's is its name.
+const connectionKey = (rest: string) => rest.replace(/^\/connection(:|%3A)/i, "/");
+
 export function movedTo(path: string): string | undefined {
   if (path === "/workers" || path.startsWith("/workers/")) return `/machines${path.slice(8)}`;
   if (path === "/connections" || path.startsWith("/connections/"))
-    return `/machines/credentials${path.slice(12)}`;
+    return `/machines/connections${path.slice(12)}`;
   if (path === "/credentials" || path.startsWith("/credentials/"))
-    return `/machines/credentials${path.slice(12)}`;
+    return `/machines/connections${connectionKey(path.slice(12))}`;
+  if (path === "/machines/credentials" || path.startsWith("/machines/credentials/"))
+    return `/machines/connections${connectionKey(path.slice(21))}`;
   if (path === "/settings/agents" || path.startsWith("/settings/agents/"))
     return `/machines/agents${path.slice(16)}`;
   return undefined;
 }
 
-/** Which page goes where in the wide window for an address. */
+/** Which page goes where in the wide window for an address. Settings opens over the page it was opened from, or
+ * over the last project's chat when the app opened on it. */
 export function useMacRoute(path: string, fallback?: string): MacPlace {
+  const under = isSettingsPath(path) ? pageUnderSettings() : "";
+  const place = usePage(under || path, fallback);
+  return under ? { ...place, over: settingsOf(path) } : place;
+}
+
+function settingsOf(path: string): ReactNode {
+  const m = match("/settings/:tab", path) ?? match("/settings/:tab/:id", path);
+  return <SettingsScreen tab={m?.tab} id={m?.id} />;
+}
+
+function usePage(path: string, fallback?: string): MacPlace {
   let m: Record<string, string> | null;
   const g = gitRoute(path);
   // A thread's page opens beside its project's chat, once the thread says which project it is.
-  const tid = g?.thread || match("/t/:thread", path)?.thread || "";
+  const tid = g?.thread || (match("/t/:thread", path) ?? match("/t/:thread/editor", path))?.thread || "";
   const tproject = useView(tid ? [`thread:${tid}`] : [], (c) =>
     tid ? (c.core.thread(tid).thread?.project ?? "") : "",
   );
@@ -87,6 +104,11 @@ export function useMacRoute(path: string, fallback?: string): MacPlace {
     const pane = <ThreadScreen key={id} id={id} />;
     return project ? chat(project, pane) : { pane, main: null };
   }
+  if ((m = match("/t/:thread/editor", path)))
+    return {
+      main: <ThreadEditorScreen key={m.thread} id={m.thread as string} />,
+      project: tproject || fallback,
+    };
   if (match("/inbox", path)) return { main: <InboxScreen />, project: fallback };
   if ((m = match("/inbox/:id", path))) return { main: <InboxScreen id={m.id} />, project: fallback };
   if (path === "/schedules") return { main: <AgendaScreen />, project: fallback };

@@ -95,6 +95,10 @@ func Start(t testing.TB, owner string, repos ...string) *Host {
 			Permissions  map[string]string `json:"permissions"`
 		}
 		_ = json.NewDecoder(r.Body).Decode(&in)
+		if in.Permissions["contents"] == "write" && g.readsOnly(owner, in.Repositories) {
+			http.Error(w, `{"message":"The permissions requested are not granted to this installation."}`, http.StatusUnprocessableEntity)
+			return
+		}
 		if asksChecks(in.Permissions) && g.checksRefused() {
 			http.Error(w, `{"message":"The permissions requested are not granted to this installation."}`, http.StatusUnprocessableEntity)
 			return
@@ -121,10 +125,16 @@ func Start(t testing.TB, owner string, repos ...string) *Host {
 			http.Error(w, `{"message":"Not Found"}`, http.StatusNotFound)
 			return
 		}
+		token := strings.TrimPrefix(r.Header.Get("Authorization"), "token ")
 		g.Mu.Lock()
-		push := !g.ReadOnly[strings.TrimPrefix(r.Header.Get("Authorization"), "token ")] && !g.NoPush[repo]
+		push := !g.ReadOnly[token] && !g.NoPush[repo]
 		g.Mu.Unlock()
-		_, _ = fmt.Fprintf(w, repoAllows(g.API), push)
+		// As GitHub does, `permissions` is a person's: an installation token reads the repository without it.
+		perms := fmt.Sprintf(`,"permissions":{"push":%t}`, push)
+		if strings.HasPrefix(token, "ghs_") {
+			perms = ""
+		}
+		_, _ = fmt.Fprint(w, repoAllows(g.API, perms))
 	})
 	mux.HandleFunc("POST /repos/{o}/{r}/pulls", func(w http.ResponseWriter, r *http.Request) {
 		repo := r.PathValue("o") + "/" + r.PathValue("r")
@@ -192,6 +202,18 @@ func Start(t testing.TB, owner string, repos ...string) *Host {
 	}))
 	t.Cleanup(g.Srv.Close)
 	return g
+}
+
+// readsOnly is whether one of these repositories (names under owner) is one the App may only read.
+func (g *Host) readsOnly(owner string, names []string) bool {
+	g.Mu.Lock()
+	defer g.Mu.Unlock()
+	for _, n := range names {
+		if g.NoPush[owner+"/"+n] {
+			return true
+		}
+	}
+	return false
 }
 
 func (g *Host) checksRefused() bool {

@@ -91,8 +91,17 @@ func TestBurstLargerThanTheLiveBufferStillArrives(t *testing.T) {
 	app.Wait("thread:"+th.Id, 20*time.Second, "first words", func(ev *pb.StreamEvent) bool { return ev.GetAgentMessage() != nil })
 	run := kit.RunsOf(t, app, th.Id)[0]
 	m.Proc.Kill()
+	app.Wait("fleet", 20*time.Second, "the worker is off", func(ev *pb.StreamEvent) bool {
+		return ev.Kind == "computer.offline" && ev.GetComputer().GetMachine().GetName() == "solo"
+	})
 	raw := m.Raw(b)
-	res, err := raw.Try(&pb.Request_RunEvents{RunEvents: &pb.RunEvents{Run: run.Id}})
+	var res *pb.Response
+	var err error
+	// The project's computer learns of the raw connection from the broker's mirror, a moment after it is made.
+	stack.Eventually(t, 10*time.Second, "the project's computer sees the worker back", func() bool {
+		res, err = raw.Try(&pb.Request_RunEvents{RunEvents: &pb.RunEvents{Run: run.Id}})
+		return err == nil || !strings.Contains(err.Error(), "not connected")
+	})
 	if err != nil {
 		t.Fatal(err)
 	}

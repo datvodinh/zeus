@@ -23,8 +23,8 @@ test("sidebar as on the Mac: Machines has its three tabs, Settings opens from th
   await expect(app.getByTestId("pair-command")).toBeVisible();
   await app.keyboard.press("Escape");
 
-  await app.getByTestId("machines-tab-credentials").click();
-  await expect(app).toHaveURL(/\/machines\/credentials$/);
+  await app.getByTestId("machines-tab-connections").click();
+  await expect(app).toHaveURL(/\/machines\/connections$/);
   await app.getByTestId("machines-tab-agents").click();
   await expect(app).toHaveURL(/\/machines\/agents$/);
 
@@ -41,7 +41,9 @@ test("sidebar as on the Mac: Machines has its three tabs, Settings opens from th
   await app.goto(`${broker.url}/workers`);
   await expect(app).toHaveURL(/\/machines$/);
   await app.goto(`${broker.url}/connections`);
-  await expect(app).toHaveURL(/\/machines\/credentials$/);
+  await expect(app).toHaveURL(/\/machines\/connections$/);
+  await app.goto(`${broker.url}/machines/credentials`);
+  await expect(app).toHaveURL(/\/machines\/connections$/);
   await app.goto(`${broker.url}/settings/agents`);
   await expect(app).toHaveURL(/\/machines\/agents$/);
 

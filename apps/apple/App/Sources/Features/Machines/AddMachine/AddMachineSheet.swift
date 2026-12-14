@@ -35,7 +35,8 @@ struct AddMachineSheet: View {
                     } else if stage == .failed, let p {
                         PairFailed(p: p).transition(.opacity)
                     } else if let p, [.joining, .approved, .online].contains(stage) {
-                        PairSteps(p: p, stage: stage).transition(.opacity)
+                        PairSteps(p: p, stage: stage, fingerprint: fleet.machines.first { $0.id == p.machine }?.fingerprint ?? "")
+                            .transition(.opacity)
                     } else {
                         VStack(spacing: 12) {
                             PairCommand(pair: pair)

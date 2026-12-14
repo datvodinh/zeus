@@ -195,10 +195,10 @@ func (s *Service) AwayProjects(ctx context.Context) []*pb.Project {
 	return out
 }
 
-// Known is every project there is: on a computer or in the broker's own records. What is kept of a project not
-// in it (a copy, a backup) has nothing left to belong to.
+// Known is every project there is: each is on a computer. What is kept of a project not in it (a copy, a backup)
+// has nothing left to belong to.
 func (s *Service) Known(ctx context.Context) (map[string]bool, error) {
-	rows, err := s.pool.Query(ctx, `SELECT project_id FROM project_homes UNION SELECT id FROM projects`)
+	rows, err := s.pool.Query(ctx, `SELECT project_id FROM project_homes`)
 	if err != nil {
 		return nil, err
 	}
@@ -231,7 +231,7 @@ func (s *Service) RemovedComputers(ctx context.Context) (map[string]string, erro
 	return out, rows.Err()
 }
 
-// ProjectHomes is the computer each project's records are on, for the projects that are not in the broker.
+// ProjectHomes is the computer each project's records are on.
 func (s *Service) ProjectHomes(ctx context.Context) (map[string]string, error) {
 	rows, err := s.pool.Query(ctx, `SELECT project_id, machine_id FROM project_homes`)
 	if err != nil {
@@ -256,7 +256,7 @@ func (s *Service) remember(kind, id, machine string) {
 }
 
 // Owner is the computer whose records hold a thing (a project, thread, run, wake, approval, question or
-// schedule), or "" when the broker's own records do, or nobody's. It remembers what it found.
+// schedule), or "" when no computer's do. It remembers what it found.
 func (s *Service) Owner(ctx context.Context, kind, id string) string {
 	if id == "" {
 		return ""
@@ -278,19 +278,14 @@ func (s *Service) Owner(ctx context.Context, kind, id string) string {
 		return machine
 	}
 	if kind == "project" {
-		// Which computer holds a project is written down; a project that is not there is the broker's.
+		// Which computer holds a project is written down; a project that is not there is nobody's.
 		_ = s.pool.QueryRow(ctx, `SELECT machine_id FROM project_homes WHERE project_id = $1`, id).Scan(&machine)
-		s.remember(kind, id, machine)
+		if machine != "" {
+			s.remember(kind, id, machine)
+		}
 		return machine
 	}
-	table, ok := tunnel.Tables[kind]
-	if !ok {
-		return ""
-	}
-	var here bool
-	// The table name is one of tunnel.Tables.
-	if err := s.pool.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM `+table+` WHERE id = $1)`, id).Scan(&here); err == nil && here {
-		s.remember(kind, id, "")
+	if _, ok := tunnel.Tables[kind]; !ok {
 		return ""
 	}
 	// A computer that has not taken its first mirror (right after a broker restart) is waited for, as readyHome does.

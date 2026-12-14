@@ -1,0 +1,230 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-accent="default">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Connectors P8: the Connections page</title>
+    <!-- Colors come from the app's own tokens: open this file from the repo, or serve the repo root. -->
+    <link rel="stylesheet" href="../../../../apps/pwa/packages/tokens/tokens.gen.css" />
+    <link rel="stylesheet" href="../../../../apps/pwa/packages/ui/src/styles/theme.css" />
+    <link rel="stylesheet" href="proto.css" />
+  </head>
+  <body>
+    <div class="wrap">
+      <nav class="screens">
+        <h1>Screens P8 changes</h1>
+        <button data-s="page" class="on">Connections, wide<small>Rows, a connection's page</small></button>
+        <button data-s="nowhere">Allowed nowhere<small>A new connection</small></button>
+        <button data-s="empty">No connections yet<small>Empty state</small></button>
+        <button data-s="revoke">Revoke and Delete<small>What each asks</small></button>
+        <button data-s="github">Settings &gt; Accounts<small>The GitHub token</small></button>
+        <button data-s="phone">Under 700 px and iPhone<small>Machines, Connections</small></button>
+      </nav>
+      <main>
+        <section id="page" class="on">
+          <p class="why">
+            One word, Connection. A row is the outside system: its name, what it is for, where it is allowed. The
+            page says who may use it now: the threads you allowed it in and the schedules you saved naming it. No
+            Accounts group, no lease bars.
+          </p>
+          <div class="frame">
+            <div class="top">
+              <div class="seg"><span>Machines</span><span>Agents</span><span class="on">Connections</span></div>
+              <span class="plus" title="Add Connection">+</span>
+            </div>
+            <div class="cols">
+              <div class="list">
+                <button class="row on">
+                  <b>stripe</b>
+                  <span class="d">Payments in test mode: charges and refunds for Billing web</span>
+                  <span class="u">Allowed in 2 threads · 1 schedule</span>
+                </button>
+                <button class="row">
+                  <b>backups-s3</b>
+                  <span class="d">The S3 bucket the nightly database dump goes to</span>
+                  <span class="u">Allowed in 1 schedule</span>
+                </button>
+                <button class="row">
+                  <b>sentry</b>
+                  <span class="d">Reads errors from production to triage them</span>
+                  <span class="u">Not allowed anywhere yet</span>
+                </button>
+              </div>
+              <div class="det">
+                <div class="head">
+                  <b>stripe</b><span class="sp"></span><button class="btn">Edit Connection</button>
+                </div>
+                <div class="grp">
+                  <h3>What it is for</h3>
+                  <p class="text">
+                    Payments in test mode: charges and refunds for Billing web. Use the test keys only; never create
+                    live charges.
+                  </p>
+                </div>
+                <div class="grp">
+                  <h3>Values</h3>
+                  <div class="cell"><span class="mono">STRIPE_API_KEY</span><span class="v mono">••••4f2a</span></div>
+                  <div class="cell">
+                    <span class="mono">STRIPE_WEBHOOK_SECRET</span><span class="v mono">••••91c0</span>
+                  </div>
+                </div>
+                <div class="grp">
+                  <h3>Where it is used</h3>
+                  <div class="cell"><span class="mono">api.stripe.com</span></div>
+                </div>
+                <div class="grp">
+                  <h3>Allowed in</h3>
+                  <div class="cell">
+                    <span>Fix refund rounding<span class="sub">Billing web · thread · allowed 2 h ago</span></span>
+                    <span class="live">Running</span><span class="sp"></span><button class="btn dest">Revoke</button>
+                  </div>
+                  <div class="cell">
+                    <span>Webhook retries<span class="sub">Billing web · thread · allowed yesterday</span></span>
+                    <span class="sp"></span><button class="btn dest">Revoke</button>
+                  </div>
+                  <div class="cell">
+                    <span>Weekly payout report<span class="sub">Billing web · schedule · saved Dec 9</span></span>
+                    <span class="chev">›</span>
+                  </div>
+                  <p class="note">A thread keeps it until it resolves. A new thread asks you the first time it needs it.</p>
+                </div>
+                <div class="grp">
+                  <h3>Computers</h3>
+                  <div class="cell">May be used on<span class="v">All</span><span class="chev">›</span></div>
+                </div>
+                <div class="actions">
+                  <button class="btn dest">Revoke Everywhere</button>
+                  <button class="btn dest">Delete Connection</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section id="nowhere">
+          <p class="why">A connection no thread has asked for yet. The page says how it comes to be allowed.</p>
+          <div class="frame">
+            <div class="det" style="max-width: none">
+              <div class="head"><b>sentry</b><span class="sp"></span><button class="btn">Edit Connection</button></div>
+              <div class="grp">
+                <h3>What it is for</h3>
+                <p class="text">Reads errors from production to triage them.</p>
+              </div>
+              <div class="grp">
+                <h3>Values</h3>
+                <div class="cell"><span class="mono">SENTRY_AUTH_TOKEN</span><span class="v mono">••••0b7e</span></div>
+              </div>
+              <div class="grp">
+                <h3>Allowed in</h3>
+                <p class="note" style="padding-top: 8px">
+                  No thread has it. A thread asks you the first time it needs it, and a schedule gets it when you save
+                  it naming it.
+                </p>
+              </div>
+              <div class="grp">
+                <h3>Computers</h3>
+                <div class="cell">May be used on<span class="v">linux-02</span><span class="chev">›</span></div>
+              </div>
+              <div class="actions"><button class="btn dest">Delete Connection</button></div>
+            </div>
+          </div>
+        </section>
+
+        <section id="empty">
+          <p class="why">The design system's empty state: the scene, one line, one button.</p>
+          <div class="frame">
+            <div class="empty">
+              <div class="scene">Mochi, idle</div>
+              <b>No connections yet</b>
+              <p>A connection is an outside system your agents use: what it is for, and its values.</p>
+              <button class="btn pri">Add Connection</button>
+            </div>
+          </div>
+        </section>
+
+        <section id="revoke">
+          <p class="why">Revoke on a thread, Revoke Everywhere and Delete Connection each ask once.</p>
+          <div class="dialog">
+            <b>Revoke stripe in “Fix refund rounding”?</b>
+            <p>Its run stops and its file goes. The thread asks you again the next time it needs stripe.</p>
+            <div class="actions" style="justify-content: flex-end">
+              <button class="btn">Cancel</button><button class="btn dest">Revoke</button>
+            </div>
+          </div>
+          <div class="dialog">
+            <b>Revoke stripe everywhere?</b>
+            <p>2 threads lose it and ask again. Schedules that name it keep it: change them in Schedules.</p>
+            <div class="actions" style="justify-content: flex-end">
+              <button class="btn">Cancel</button><button class="btn dest">Revoke Everywhere</button>
+            </div>
+          </div>
+          <div class="dialog">
+            <b>Delete stripe?</b>
+            <p>2 threads lose it, 1 schedule no longer names it, and its values are deleted from the vault.</p>
+            <div class="actions" style="justify-content: flex-end">
+              <button class="btn">Cancel</button><button class="btn dest">Delete Connection</button>
+            </div>
+          </div>
+        </section>
+
+        <section id="github">
+          <p class="why">
+            The GitHub token is not a connection: it comes from signing in with GitHub, and the platform uses it for
+            git. It sits with that sign-in.
+          </p>
+          <div style="max-width: 560px">
+            <div class="grp">
+              <h3>Sign in</h3>
+              <div class="cell">Email<span class="v">you@example.com</span></div>
+              <div class="cell">
+                <span>GitHub<span class="sub">octocat · Repository access</span></span>
+                <span class="sp"></span><button class="btn dest">Remove Access</button>
+              </div>
+            </div>
+            <p class="note" style="padding-left: 4px">
+              Before: “github · GitHub · Not in use” under <span class="was">Accounts</span> in Credentials.
+            </p>
+          </div>
+        </section>
+
+        <section id="phone">
+          <p class="why">Machines on a phone: the Connections row, then its list. The words and order are the Mac's.</p>
+          <div style="display: flex; gap: 24px; flex-wrap: wrap">
+            <div class="phone">
+              <div class="title">Machines</div>
+              <div class="grp">
+                <div class="cell">Agents<span class="chev">›</span></div>
+                <div class="cell">Connections<span class="v">3</span><span class="chev">›</span></div>
+              </div>
+            </div>
+            <div class="phone">
+              <div class="title">Connections</div>
+              <div class="grp">
+                <div class="cell">
+                  <span>stripe<span class="sub">Payments in test mode: charges and…</span><span class="sub">Allowed in 2 threads · 1 schedule</span></span>
+                  <span class="chev">›</span>
+                </div>
+                <div class="cell">
+                  <span>backups-s3<span class="sub">The S3 bucket the nightly dump goes to</span><span class="sub">Allowed in 1 schedule</span></span>
+                  <span class="chev">›</span>
+                </div>
+                <div class="cell">
+                  <span>sentry<span class="sub">Reads errors from production…</span><span class="sub">Not allowed anywhere yet</span></span>
+                  <span class="chev">›</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+    <script>
+      for (const b of document.querySelectorAll("nav.screens button"))
+        b.onclick = () => {
+          for (const x of document.querySelectorAll("nav.screens button, section")) x.classList.remove("on");
+          b.classList.add("on");
+          document.getElementById(b.dataset.s).classList.add("on");
+        };
+    </script>
+  </body>
+</html>

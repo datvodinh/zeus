@@ -21,7 +21,7 @@ flowchart TB
   core["threads · approvals · sessions · scheduler · screens · capability · coord"]
   pure["placement · policy · cronexpr (pure)"]
   log["eventlog (per-stream seq, fan-out)"]
-  lease["lease"] --> vault["vault (vault.key, or a key in OpenBao)"]
+  lease["lease"] --> vault["vault (OpenBao key-value store)"]
   blob["blob store (per-project sealed chunks, on disk or in S3)"]
   gh["github App (installation tokens)"]
   push["push (APNs)"]
@@ -52,7 +52,7 @@ the socket routing does not.
 
 One broker serves several workspaces. They are kept apart by construction: the front
 (`broker/internal/gateway/workspaces`, `Host`) owns the two listeners and sign-in, and opens a `server.Server` for each workspace
-with its own schema in the database, its own data folder and so its own CA, vault key, blob key, event log and
+with its own schema in the database, its own data folder and so its own CA, OpenBao path, blob key, event log and
 everything it holds in memory. A request never reaches the server of another workspace, so no query needs a
 workspace filter and a forgotten one cannot leak.
 
@@ -84,6 +84,9 @@ flowchart TB
 - **The first workspace** keeps the schema (`public`) and the data folder the broker had, so an upgrade moves
   nothing. The operator makes another with `broker workspace add [name]`: a row and a one-time setup link; its
   schema, folder and keys are made when its owner first signs in (`-workspaces=false` keeps a broker to its first).
+  Only the first is open from the start: another opens when an app or a computer of it reaches the broker (a
+  computer by its CA's fingerprint, which the broker reads from each claimed workspace's `ca.pem` at start), and
+  closes `-workspace-idle` (10 minutes) after the last left (`open.go`).
   `broker workspace remove <id> -yes` removes one beside the first: its people first, then the running broker
   closes it (a Postgres advisory lock tells the command when), then its schema, blobs, data folder and row
   ([run-a-broker.md](run-a-broker.md#data-folder-and-backups)).
@@ -94,9 +97,9 @@ flowchart TB
 
 ## How a message becomes work
 
-"Broker" below is the place that holds the project's records. For a project kept on its coordinator's computer (the
-default), that is the project side in that computer's daemon, and the broker passes each frame on
-([hosts.md](hosts.md#a-project-on-its-computer)); for a project the broker still holds, it is the broker itself.
+"Broker" below is the place that holds the project's records: the project side in its coordinator's computer's
+daemon, to which the broker passes each frame on ([hosts.md](hosts.md#a-project-on-its-computer)). The broker itself
+holds no project.
 
 ```mermaid
 sequenceDiagram
@@ -158,8 +161,8 @@ for that computer and those bytes ([identity.md](identity.md#relay-tokens)), pus
 computer's daemon socket and waits for its `relay.reply`. The first call is `host_info`: the computer says, in its
 own words, which machine it is, its daemon version, the harnesses it found, how many coordinator turns run and
 whether it holds a coordinator home, and how the database for its records is (`HostInfo.records`,
-[workers.md](workers.md#records)). With `-records-on-host` (the default) the same road carries everything about a
-project kept on its computer ([hosts.md](hosts.md#a-project-on-its-computer)): `RelayCall.request` is an app's own
+[workers.md](workers.md#records)). The same road carries everything about a
+project, which is always on its computer ([hosts.md](hosts.md#a-project-on-its-computer)): `RelayCall.request` is an app's own
 request, passed on for the computer to answer, and `HostFrame` is what the project side on that computer exchanges
 with your other computers, the control side and the apps; the broker reads where it goes and passes the body on
 unread. The first frames are `hello` and `mirror` ([workers.md](workers.md#records)).

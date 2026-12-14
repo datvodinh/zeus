@@ -2,9 +2,11 @@ import type { MachineVm, ThreadVm } from "@app/client";
 import { useView } from "../../hooks/useClient.ts";
 import { useWorkingThreads } from "../../hooks/useProjects.ts";
 
-export function activityOf(m: MachineVm): "work" | "idle" | "off" {
+/** A computer works while it says so or while a working thread's latest run is on it, so its tile, its page's
+ * head and its Working on group never disagree. */
+export function activityOf(m: MachineVm, working = 0): "work" | "idle" | "off" {
   if (!m.online) return "off";
-  return m.activity === "work" ? "work" : "idle";
+  return m.activity === "work" || working > 0 ? "work" : "idle";
 }
 
 /** Working threads by the machine their latest run is on. */

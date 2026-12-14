@@ -90,8 +90,8 @@ struct PairNotes: View {
     }
 }
 
-/// The computer as the broker heard it, each step of its pairing ticked. `fingerprint` is where the machine's
-/// fingerprint goes once security-hardening sends it.
+/// The computer as the broker heard it, each step of its pairing ticked, with the fingerprint it printed once the
+/// fleet names it.
 struct PairSteps: View {
     let p: SetupCodeVm
     let stage: PairStage
@@ -119,7 +119,7 @@ struct PairSteps: View {
                 Cell("System", value: [p.os, p.arch].filter { !$0.isEmpty }.joined(separator: " · "))
                 if !fingerprint.isEmpty {
                     Sep()
-                    Cell("Fingerprint", value: fingerprint, mono: true)
+                    Cell("Fingerprint", value: fingerprint, mono: true).accessibilityIdentifier("pair-fingerprint")
                 }
             }
         }

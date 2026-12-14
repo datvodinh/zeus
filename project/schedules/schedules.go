@@ -9,13 +9,16 @@ import (
 	"context"
 	"fmt"
 	"log/slog"
+	"slices"
 	"strings"
+	"sync/atomic"
 	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 	"google.golang.org/protobuf/encoding/protojson"
 
 	"example.com/app/project/cronexpr"
+	"example.com/app/project/policy"
 	"example.com/app/project/state"
 	"example.com/app/shared/common/ids"
 	"example.com/app/shared/common/wire"
@@ -35,6 +38,8 @@ type Host interface {
 	StartThread(ctx context.Context, a StartArgs) (*pb.Thread, error)
 	// CancelRun tells the machine to stop a run, if the machine is connected.
 	CancelRun(ctx context.Context, machine, run, reason string)
+	// ConnectionsSaved tells the control side which connections a schedule's runs get now, for the Connections page.
+	ConnectionsSaved(ctx context.Context, sc *pb.Schedule)
 }
 
 // StartArgs is the thread a schedule run starts. Hidden threads (scripts) post no card and wake no coordinator.
@@ -71,11 +76,26 @@ type Service struct {
 	files *state.Service
 	slog  *slog.Logger
 	syncs syncs
+	// jitter and retry are cfg's Jitter and RetryBackoff, which a computer takes from its mirror (SetTiming).
+	jitter, retry atomic.Int64
 }
 
 // New wires the service.
 func New(cfg Config, pool *pgxpool.Pool, q *store.Queries, log *eventlog.Log, host Host, files *state.Service, logger *slog.Logger) *Service {
-	return &Service{cfg: cfg, pool: pool, q: q, log: log, host: host, files: files, slog: logger}
+	s := &Service{cfg: cfg, pool: pool, q: q, log: log, host: host, files: files, slog: logger}
+	s.SetTiming(cfg.Jitter, cfg.RetryBackoff)
+	return s
+}
+
+// SetTiming has runs due on the hour wait up to jitter and a failed run retry after retry times its attempt, from
+// now on; a value that is not positive leaves it as it was.
+func (s *Service) SetTiming(jitter, retry time.Duration) {
+	if jitter > 0 {
+		s.jitter.Store(int64(jitter))
+	}
+	if retry > 0 {
+		s.retry.Store(int64(retry))
+	}
 }
 
 func (s *Service) logger() *slog.Logger {
@@ -269,6 +289,12 @@ func (s *Service) set(ctx context.Context, by string, in *pb.Schedule, fromFile 
 			sc.ApprovedBy = by
 		}
 	}
+	switch {
+	case policy.SavedByPerson(by) && sc.State != "pending_approval":
+		sc.ApprovedBy = by
+	case !policy.SavedByPerson(by) && len(sc.Secrets) > 0 && (old == nil || !slices.Equal(old.Secrets, sc.Secrets)):
+		sc.ApprovedBy = by
+	}
 	if err := s.putSchedule(ctx, sc, trig, time.Now()); err != nil {
 		return nil, err
 	}
@@ -286,6 +312,10 @@ func (s *Service) set(ctx context.Context, by string, in *pb.Schedule, fromFile 
 	}
 	return sc, nil
 }
+
+// ConnectorsApproved says a schedule's connections reach its runs: a person saved it naming them (D17). One the
+// coordinator or a file named waits until you save the schedule in the app.
+func ConnectorsApproved(sc *pb.Schedule) bool { return policy.SavedByPerson(sc.ApprovedBy) }
 
 func proto2(in *pb.Schedule) *pb.Schedule {
 	b, _ := jsonOut.Marshal(in)

@@ -4,7 +4,7 @@ import { Back } from "../../components/chrome/Back.tsx";
 import { Tbar } from "../../components/chrome/Tbar.tsx";
 import { useClient, useLoad } from "../../hooks/useClient.ts";
 import { useWideWindow } from "../../hooks/useWide.ts";
-import { navigate } from "../../lib/router.ts";
+import { navigate, pageUnderSettings } from "../../lib/router.ts";
 import { toast } from "../../lib/toast.ts";
 import { Accounts } from "./Accounts.tsx";
 import { Advanced } from "./Advanced.tsx";
@@ -107,6 +107,7 @@ export function SettingsScreen({ tab, id }: { tab?: string; id?: string }) {
 
 /** Closes the Settings window: back to the page under it. */
 function close() {
+  const page = pageUnderSettings();
   const last = localStorage.getItem("lastProject");
-  navigate(last ? `/p/${last}` : "/", true);
+  navigate(page || (last ? `/p/${last}` : "/"), true);
 }

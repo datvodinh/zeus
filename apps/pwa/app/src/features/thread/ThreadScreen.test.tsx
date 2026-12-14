@@ -71,7 +71,7 @@ test("shows the thread's title, status, plan and conversation, and watches its s
   });
   show(c);
   expect(screen.getByTestId("title").textContent).toBe("Fix the login page");
-  expect(screen.getByTestId("thread-status").textContent).toContain("Working");
+  expect(screen.getByTestId("thread-status").textContent).toContain("Idle");
   expect(screen.getByTestId("checklist").textContent).toBe("Read the codeFix it");
   expect(screen.getByTestId("agent-text").textContent).toBe("I fixed the redirect.");
   await waitFor(() => expect(c.watched.has("thread:t1")).toBe(true));
@@ -183,6 +183,15 @@ test("New Thread opens the sheet from this thread; Cancel closes it", async () =
   await user.click(screen.getByRole("button", { name: "Cancel" }));
   expect(screen.queryByRole("dialog", { name: "New Thread" })).toBeNull();
   expect(c.sentOf("threadSpawn")).toEqual([]);
+});
+
+test("the strip names the step once, beside the picture; the big screen carries it on the picture", async () => {
+  const user = userEvent.setup();
+  history.replaceState(null, "", "/t/t1");
+  show(client({ screen: { run: "run-live-1", live: true, driving: "agent", caption: "Safari" } }));
+  expect(within(screen.getByTestId("screen-strip")).getAllByText("Safari")).toHaveLength(1);
+  await user.click(screen.getByTestId("screen-open"));
+  expect(within(screen.getByTestId("screen-big")).getByText("Safari")).toBeTruthy();
 });
 
 test("an agent's live screen is only watched: no Take Over, and the big screen opens nothing", async () => {

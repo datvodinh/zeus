@@ -1,7 +1,7 @@
 # Web app navigation: projects, workers, connections, usage
 
-> Status, 2026-12-06: In execution. Phases 1 (the web shell, from what the broker already sends), 2 (a worker's
-> hardware, load, description and labels), 3 (VS Code on a worker, not yet run with a real server) and 4 (the
+> Status, 2026-12-14: In execution. Phases 1 (the web shell, from what the broker already sends), 2 (a worker's
+> hardware, load, description and labels), 3 (VS Code on a worker and from a thread, not yet run with a real server) and 4 (the
 > sign-ins found on a worker, no shared sign-in and no model key in the vault, connections with several values) are
 > built; phases 5 and 6 are not started.
 > **The navigation is superseded (2026-12-07):** the owner chose that the web app copies the Mac app screen for screen

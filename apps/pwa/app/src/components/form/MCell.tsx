@@ -1,7 +1,10 @@
 import type { ReactNode } from "react";
 
+const clip = { overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" } as const;
+
 export function MCell({
   label,
+  sub,
   value,
   right,
   onClick,
@@ -9,6 +12,8 @@ export function MCell({
   mono,
 }: {
   label: ReactNode;
+  /** A second line under the label, as the Apple apps' Cell(sub:). */
+  sub?: ReactNode;
   value?: ReactNode;
   right?: ReactNode;
   onClick?: () => void;
@@ -17,12 +22,20 @@ export function MCell({
 }) {
   const body = (
     <>
-      <span
-        className={mono ? "mono" : undefined}
-        style={{ minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}
-      >
-        {label}
-      </span>
+      {sub ? (
+        <span className="col" style={{ minWidth: 0, flex: 1 }}>
+          <span className={mono ? "mono" : undefined} style={clip}>
+            {label}
+          </span>
+          <small className="l2" style={clip}>
+            {sub}
+          </small>
+        </span>
+      ) : (
+        <span className={mono ? "mono" : undefined} style={{ minWidth: 0, ...clip }}>
+          {label}
+        </span>
+      )}
       {right ?? (value !== undefined && <span className="v">{value}</span>)}
     </>
   );

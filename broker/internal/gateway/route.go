@@ -21,17 +21,16 @@ import (
 	pb "example.com/app/shared/gen/protocolv1"
 )
 
-// Routed is the project side as the sockets see it when some projects' records are on your computers:
-// a request about such a project goes to the computer that holds it, and everything else to the project side the
-// broker runs itself.
+// Routed is the project side as the sockets see it: the broker holds no project, so a request about one goes to
+// the computer that holds its records, and the broker answers only what is its own (your agents and rules, the
+// screens it shows, its GitHub App's repositories, the cards of computers that want to join, the usage meters).
 type Routed struct {
-	// Local is the project side in this process.
+	// Local is the part of the project side the broker runs itself, for what names no project.
 	Local Project
 	Homes *homes.Service
 	Relay *relay.Service
-	// NewOnHost has a new project's records kept on the computer chosen for its coordinator, and a project with no
-	// computer to take it refused.
-	NewOnHost bool
+	// Cards are the cards of computers that want to join, the only approvals the broker keeps.
+	Cards Cards
 	// WakeWait is how long a new project waits for its computer's project side (20 s when zero).
 	WakeWait time.Duration
 	// CheckHost refuses a named computer that cannot run a coordinator; nil checks nothing.
@@ -45,6 +44,13 @@ type Routed struct {
 	Delete func(ctx context.Context, who auth.Identity, id string) error
 	// Audit writes what was done to the audit log, for what the broker answers itself. Set once, at start.
 	Audit func(ctx context.Context, actor, action string, detail any)
+}
+
+// Cards are the cards that ask you to approve a computer that wants to join (fleet.Cards).
+type Cards interface {
+	Pending(ctx context.Context) ([]*pb.Approval, error)
+	// Resolve decides one from the Inbox; mine is false when id is not such a card.
+	Resolve(ctx context.Context, who auth.Identity, res *pb.ApprovalResolve) (mine bool, err error)
 }
 
 // asked is what an app request is about: the kind of thing and its id; kind is "" when it names nothing.
@@ -165,15 +171,19 @@ func (r *Routed) Request(ctx context.Context, who auth.Identity, viewer desktops
 		if err := r.repositoryFree(ctx, who, viewer, p.ProjectCreate.GetRepository(), ""); err != nil {
 			return nil, true, err
 		}
-		if r.NewOnHost {
-			return r.newProject(ctx, who, req)
-		}
+		return r.newProject(ctx, who, req)
 	case *pb.Request_ProjectList:
 		return r.projects(ctx, who, viewer, req, p.ProjectList.GetArchived())
 	case *pb.Request_ApprovalList:
 		return r.everywhere(ctx, who, viewer, req, func(all, theirs *pb.Response) {
 			all.GetApprovals().Approvals = append(all.GetApprovals().Approvals, theirs.GetApprovals().GetApprovals()...)
 		})
+	case *pb.Request_ApprovalResolve:
+		if r.Cards != nil {
+			if mine, err := r.Cards.Resolve(ctx, who, p.ApprovalResolve); mine {
+				return nil, true, err
+			}
+		}
 	case *pb.Request_QuestionList:
 		return r.everywhere(ctx, who, viewer, req, func(all, theirs *pb.Response) {
 			all.GetQuestions().Questions = append(all.GetQuestions().Questions, theirs.GetQuestions().GetQuestions()...)
@@ -225,13 +235,7 @@ func (r *Routed) Request(ctx context.Context, who auth.Identity, viewer desktops
 	}
 	owner := r.Homes.Owner(ctx, kind, id)
 	if owner == "" {
-		// The project is not carried away while this is answered; it may have left just before.
-		done := r.Homes.Own()
-		if owner = r.Homes.Owner(ctx, kind, id); owner == "" {
-			defer done()
-			return r.Local.Request(ctx, who, viewer, req)
-		}
-		done()
+		return nil, true, notFound(kind)
 	}
 	project := ""
 	if kind == "project" {
@@ -241,8 +245,11 @@ func (r *Routed) Request(ctx context.Context, who auth.Identity, viewer desktops
 	return res, true, err
 }
 
-// projects is the list of projects: the broker's own, those each computer holds, and for a computer that is away
-// the rows it last sent, marked away. Pinned first, then the latest message first, as each place orders its own.
+// notFound is the answer about a thing no computer's records hold.
+func notFound(kind string) error { return wire.Errf("not_found", "no such %s", kind) }
+
+// projects is the list of projects: those each computer holds, and for a computer that is away the rows it last
+// sent, marked away. Pinned first, then the latest message first, as each place orders its own.
 func (r *Routed) projects(ctx context.Context, who auth.Identity, viewer desktops.Viewer, req *pb.Request, archived bool) (*pb.Response, bool, error) {
 	res, ok, err := r.everywhere(ctx, who, viewer, req, func(all, theirs *pb.Response) {
 		// A project that is on its way to a computer can be in both answers for a moment: the computer's is the one
@@ -281,12 +288,12 @@ func (r *Routed) projects(ctx context.Context, who auth.Identity, viewer desktop
 	return res, true, nil
 }
 
-// everywhere answers a request that spans projects (the list of projects, the Inbox): the broker's own answer,
-// with what each computer that holds projects adds to it. A computer that is away adds nothing until it is back.
+// everywhere answers a request that spans projects (the list of projects, the Inbox): the broker's own part, with
+// what each computer that holds projects adds to it. A computer that is away adds nothing until it is back.
 func (r *Routed) everywhere(ctx context.Context, who auth.Identity, viewer desktops.Viewer, req *pb.Request, add func(all, theirs *pb.Response)) (*pb.Response, bool, error) {
-	res, ok, err := r.Local.Request(ctx, who, viewer, req)
-	if err != nil || !ok {
-		return res, ok, err
+	res, err := r.own(ctx, who, viewer, req)
+	if err != nil {
+		return nil, true, err
 	}
 	for _, machine := range r.Homes.RunningHomes() {
 		if theirs, err := r.Relay.Ask(ctx, who.UserID, who.Name, machine, "", req); err == nil {
@@ -296,18 +303,51 @@ func (r *Routed) everywhere(ctx context.Context, who auth.Identity, viewer deskt
 	return res, true, nil
 }
 
+// own is the broker's part of a request that spans projects: the cards of computers that want to join, the usage
+// meters, and nothing of any project.
+func (r *Routed) own(ctx context.Context, who auth.Identity, viewer desktops.Viewer, req *pb.Request) (*pb.Response, error) {
+	switch req.Params.(type) {
+	case *pb.Request_ApprovalList:
+		var cards []*pb.Approval
+		if r.Cards != nil {
+			var err error
+			if cards, err = r.Cards.Pending(ctx); err != nil {
+				return nil, err
+			}
+		}
+		return &pb.Response{Result: &pb.Response_Approvals{Approvals: &pb.Approvals{Approvals: cards}}}, nil
+	case *pb.Request_UsageList:
+		res, ok, err := r.Local.Request(ctx, who, viewer, req)
+		if err != nil || ok {
+			return res, err
+		}
+		return &pb.Response{Result: &pb.Response_Usages{Usages: &pb.Usages{}}}, nil
+	case *pb.Request_ProjectList:
+		return &pb.Response{Result: &pb.Response_Projects{Projects: &pb.Projects{}}}, nil
+	case *pb.Request_QuestionList:
+		return &pb.Response{Result: &pb.Response_Questions{Questions: &pb.Questions{}}}, nil
+	case *pb.Request_NodeCalls:
+		return &pb.Response{Result: &pb.Response_NodeCalls{NodeCalls: &pb.NodeCallList{}}}, nil
+	case *pb.Request_FilesSearch:
+		return &pb.Response{Result: &pb.Response_FileSearch{FileSearch: &pb.FileSearchResult{}}}, nil
+	case *pb.Request_ScheduleList:
+		return &pb.Response{Result: &pb.Response_Schedules{Schedules: &pb.Schedules{}}}, nil
+	}
+	return nil, wire.Errf("internal", "no part of the broker's own for %T", req.Params)
+}
+
 func (r *Routed) ViewerGone(viewer desktops.Viewer) { r.Local.ViewerGone(viewer) }
 
-// heartbeat gives each place its own part of a computer's list of running runs: a place takes a run it does not
-// know for one that moved away and cancels it, and one it shows as running and does not hear of for lost.
+// heartbeat gives each computer that holds projects its own part of a computer's list of running runs: it takes a
+// run it does not know for one that moved away and cancels it, and one it shows as running and does not hear of for
+// lost. A run no computer's records hold is cancelled.
 func (r *Routed) heartbeat(ctx context.Context, d *computers.Machine, hb *pb.Heartbeat) (*pb.Response, bool, error) {
 	theirs := map[string][]string{}
-	var ours []string
 	for _, run := range hb.GetRuns() {
 		if owner := r.Homes.Owner(ctx, "run", run); owner != "" {
 			theirs[owner] = append(theirs[owner], run)
 		} else {
-			ours = append(ours, run)
+			_ = d.Conn.Push(ctx, &pb.Event{Kind: &pb.Event_RunCancel{RunCancel: &pb.RunCancel{Run: run, Reason: "moved"}}})
 		}
 	}
 	for _, home := range r.Homes.RunningHomes() {
@@ -317,30 +357,25 @@ func (r *Routed) heartbeat(ctx context.Context, d *computers.Machine, hb *pb.Hea
 			_, _ = r.Homes.FromMachine(hctx, home, d.ID, &pb.Request{Params: &pb.Request_Heartbeat{Heartbeat: &pb.Heartbeat{Runs: theirs[home]}}})
 		}()
 	}
-	return r.Local.FromMachine(ctx, d, &pb.Request{Params: &pb.Request_Heartbeat{Heartbeat: &pb.Heartbeat{Runs: ours}}})
+	return nil, true, nil
 }
 
 func (r *Routed) FromMachine(ctx context.Context, d *computers.Machine, req *pb.Request) (*pb.Response, bool, error) {
 	if hb, ok := req.Params.(*pb.Request_Heartbeat); ok {
 		return r.heartbeat(ctx, d, hb.Heartbeat)
 	}
-	// A screen is shown by the broker, whichever place holds the run; only the still for the thread's cover is the
-	// records' business.
+	// A screen is shown by the broker, whichever computer holds the run; only the still for the thread's cover is
+	// the records' business.
 	if fr := req.GetScreenFrame(); fr != nil && !fr.Cover {
 		return r.Local.FromMachine(ctx, d, req)
 	}
 	if kind, id := madeBy(req); id != "" {
-		if owner := r.Homes.Owner(ctx, kind, id); owner != "" {
-			res, err := r.Homes.FromMachine(ctx, owner, d.ID, req)
-			return res, true, err
+		owner := r.Homes.Owner(ctx, kind, id)
+		if owner == "" {
+			return nil, true, notFound(kind)
 		}
-		done := r.Homes.Own()
-		if owner := r.Homes.Owner(ctx, kind, id); owner != "" {
-			done()
-			res, err := r.Homes.FromMachine(ctx, owner, d.ID, req)
-			return res, true, err
-		}
-		defer done()
+		res, err := r.Homes.FromMachine(ctx, owner, d.ID, req)
+		return res, true, err
 	}
 	return r.Local.FromMachine(ctx, d, req)
 }
@@ -356,9 +391,7 @@ func (r *Routed) MachineOnline(ctx context.Context, d *computers.Machine) {
 func (r *Routed) MachineGone(ctx context.Context, machine string) { r.Local.MachineGone(ctx, machine) }
 
 func (r *Routed) MachineLost(ctx context.Context, machine, why string) {
-	done := r.Homes.Own()
 	r.Local.MachineLost(ctx, machine, why)
-	done()
 	r.Homes.Tell(ctx, &pb.HostFrame{Kind: tunnel.KindMachineLost, Machine: machine, Body: []byte(why)})
 }
 

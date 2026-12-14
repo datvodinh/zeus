@@ -148,7 +148,7 @@ public nonisolated struct Protocol_V1_CredentialSet: Sendable {
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
 
-  /// connection | env_var | ssh_key | login | github_token | secret
+  /// connection | github_token. env_var, secret, ssh_key and login are connections since v1.77.
   public var kind: String = String()
 
   public var name: String = String()
@@ -160,12 +160,8 @@ public nonisolated struct Protocol_V1_CredentialSet: Sendable {
 
   public var expiresMs: Int64 = 0
 
-  /// Who can use it: machine names and harnesses; empty = any.
+  /// Where it may be used: machine names; empty = any.
   public var machines: [String] = []
-
-  public var agents: [String] = []
-
-  public var leaseS: Int32 = 0
 
   /// A connection: what outside system it connects to and what for, in your words. Agents read it to work out how to
   /// connect; it is never a secret.
@@ -175,13 +171,9 @@ public nonisolated struct Protocol_V1_CredentialSet: Sendable {
   /// removed, and an empty value keeps the stored one. None at all keeps every value (a change of scope only).
   public var values: [Protocol_V1_CredentialValue] = []
 
-  /// A connection: the hosts its values are sent to (api.stripe.com, *.supabase.co). A run gets a stand-in for each
-  /// value, and its egress proxy puts the value in only in a request to one of these hosts, over TLS.
+  /// A connection: the hosts its values are used at (api.stripe.com, *.supabase.co), optional. The run's brief
+  /// names them and its egress allowlist admits them (D20); they guard nothing on their own.
   public var hosts: [String] = []
-
-  /// A connection whose values cannot be swapped in on the way (a database password, a key that signs requests): the
-  /// run gets them as they are, and agents see them. A connection needs hosts unless it is plain.
-  public var plain: Bool = false
 
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
@@ -256,8 +248,7 @@ public nonisolated struct Protocol_V1_Lease: Sendable {
 
   public var expiresMs: Int64 = 0
 
-  /// The connections bound to hosts. env holds plain values only; these values never reach the run: it gets a
-  /// stand-in for each, which its egress proxy swaps for the value in a request to one of the hosts.
+  /// The leased connections that name hosts, for the run's brief; their values are in env like every other.
   public var connectors: [Protocol_V1_LeasedConnector] = []
 
   public var unknownFields = SwiftProtobuf.UnknownStorage()
@@ -265,7 +256,7 @@ public nonisolated struct Protocol_V1_Lease: Sendable {
   public init() {}
 }
 
-/// LeasedConnector is one connection a run leased, with its values, for the run's egress proxy only.
+/// LeasedConnector is one connection a run leased and the hosts it is used at, without its values.
 public nonisolated struct Protocol_V1_LeasedConnector: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
@@ -274,9 +265,6 @@ public nonisolated struct Protocol_V1_LeasedConnector: Sendable {
   public var name: String = String()
 
   public var hosts: [String] = []
-
-  /// By the variable each reaches the run as (holding its stand-in).
-  public var values: Dictionary<String,String> = [:]
 
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
@@ -400,10 +388,6 @@ public nonisolated struct Protocol_V1_CredentialInfo: Sendable {
 
   public var machines: [String] = []
 
-  public var agents: [String] = []
-
-  public var leaseS: Int32 = 0
-
   public var leases: [Protocol_V1_LeaseInfo] = []
 
   /// Last characters of the value, for recognition (never the value).
@@ -414,10 +398,57 @@ public nonisolated struct Protocol_V1_CredentialInfo: Sendable {
 
   public var keys: [Protocol_V1_CredentialKey] = []
 
-  /// A connection's hosts and whether agents see its values (CredentialSet).
+  /// A connection's hosts (CredentialSet).
   public var hosts: [String] = []
 
-  public var plain: Bool = false
+  /// Where a connection is allowed now: each thread a person allowed it in that has not resolved, and each schedule a
+  /// person saved naming it (v1.80).
+  public var allowed: [Protocol_V1_ConnectionUse] = []
+
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  public init() {}
+}
+
+/// ConnectionUse is one thread or one schedule a connection is allowed in.
+public nonisolated struct Protocol_V1_ConnectionUse: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  /// Set for a thread.
+  public var thread: String = String()
+
+  /// Set for a schedule.
+  public var schedule: String = String()
+
+  public var project: String = String()
+
+  public var projectName: String = String()
+
+  /// The thread's title or the schedule's name.
+  public var title: String = String()
+
+  public var sinceMs: Int64 = 0
+
+  /// A run of the thread holds the values now.
+  public var running: Bool = false
+
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  public init() {}
+}
+
+/// CredentialDisallow takes a connection away from a thread: the thread's approval is revoked, its run stops, and it
+/// asks again the next time it needs it. An empty thread takes it away from every thread; schedules keep it.
+public nonisolated struct Protocol_V1_CredentialDisallow: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  public var name: String = String()
+
+  public var thread: String = String()
 
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
@@ -687,7 +718,7 @@ nonisolated extension Protocol_V1_ModelsReport: SwiftProtobuf.Message, SwiftProt
 
 nonisolated extension Protocol_V1_CredentialSet: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".CredentialSet"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}kind\0\u{1}name\0\u{2}\u{2}provider\0\u{1}value\0\u{3}expires_ms\0\u{1}machines\0\u{1}agents\0\u{3}lease_s\0\u{2}\u{2}description\0\u{1}values\0\u{1}hosts\0\u{1}plain\0\u{b}env\0\u{b}ask_each_time\0\u{c}\u{3}\u{1}\u{c}\u{a}\u{1}")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}kind\0\u{1}name\0\u{2}\u{2}provider\0\u{1}value\0\u{3}expires_ms\0\u{1}machines\0\u{2}\u{4}description\0\u{1}values\0\u{1}hosts\0\u{b}env\0\u{b}agents\0\u{b}lease_s\0\u{b}ask_each_time\0\u{b}plain\0\u{c}\u{3}\u{1}\u{c}\u{8}\u{1}\u{c}\u{9}\u{1}\u{c}\u{a}\u{1}\u{c}\u{e}\u{1}")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -701,12 +732,9 @@ nonisolated extension Protocol_V1_CredentialSet: SwiftProtobuf.Message, SwiftPro
       case 5: try { try decoder.decodeSingularStringField(value: &self.value) }()
       case 6: try { try decoder.decodeSingularInt64Field(value: &self.expiresMs) }()
       case 7: try { try decoder.decodeRepeatedStringField(value: &self.machines) }()
-      case 8: try { try decoder.decodeRepeatedStringField(value: &self.agents) }()
-      case 9: try { try decoder.decodeSingularInt32Field(value: &self.leaseS) }()
       case 11: try { try decoder.decodeSingularStringField(value: &self.description_p) }()
       case 12: try { try decoder.decodeRepeatedMessageField(value: &self.values) }()
       case 13: try { try decoder.decodeRepeatedStringField(value: &self.hosts) }()
-      case 14: try { try decoder.decodeSingularBoolField(value: &self.plain) }()
       default: break
       }
     }
@@ -731,12 +759,6 @@ nonisolated extension Protocol_V1_CredentialSet: SwiftProtobuf.Message, SwiftPro
     if !self.machines.isEmpty {
       try visitor.visitRepeatedStringField(value: self.machines, fieldNumber: 7)
     }
-    if !self.agents.isEmpty {
-      try visitor.visitRepeatedStringField(value: self.agents, fieldNumber: 8)
-    }
-    if self.leaseS != 0 {
-      try visitor.visitSingularInt32Field(value: self.leaseS, fieldNumber: 9)
-    }
     if !self.description_p.isEmpty {
       try visitor.visitSingularStringField(value: self.description_p, fieldNumber: 11)
     }
@@ -745,9 +767,6 @@ nonisolated extension Protocol_V1_CredentialSet: SwiftProtobuf.Message, SwiftPro
     }
     if !self.hosts.isEmpty {
       try visitor.visitRepeatedStringField(value: self.hosts, fieldNumber: 13)
-    }
-    if self.plain != false {
-      try visitor.visitSingularBoolField(value: self.plain, fieldNumber: 14)
     }
     try unknownFields.traverse(visitor: &visitor)
   }
@@ -759,12 +778,9 @@ nonisolated extension Protocol_V1_CredentialSet: SwiftProtobuf.Message, SwiftPro
     if lhs.value != rhs.value {return false}
     if lhs.expiresMs != rhs.expiresMs {return false}
     if lhs.machines != rhs.machines {return false}
-    if lhs.agents != rhs.agents {return false}
-    if lhs.leaseS != rhs.leaseS {return false}
     if lhs.description_p != rhs.description_p {return false}
     if lhs.values != rhs.values {return false}
     if lhs.hosts != rhs.hosts {return false}
-    if lhs.plain != rhs.plain {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }
@@ -936,7 +952,7 @@ nonisolated extension Protocol_V1_Lease: SwiftProtobuf.Message, SwiftProtobuf._M
 
 nonisolated extension Protocol_V1_LeasedConnector: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".LeasedConnector"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}name\0\u{1}hosts\0\u{1}values\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}name\0\u{1}hosts\0\u{b}values\0\u{c}\u{3}\u{1}")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -946,7 +962,6 @@ nonisolated extension Protocol_V1_LeasedConnector: SwiftProtobuf.Message, SwiftP
       switch fieldNumber {
       case 1: try { try decoder.decodeSingularStringField(value: &self.name) }()
       case 2: try { try decoder.decodeRepeatedStringField(value: &self.hosts) }()
-      case 3: try { try decoder.decodeMapField(fieldType: SwiftProtobuf._ProtobufMap<SwiftProtobuf.ProtobufString,SwiftProtobuf.ProtobufString>.self, value: &self.values) }()
       default: break
       }
     }
@@ -959,16 +974,12 @@ nonisolated extension Protocol_V1_LeasedConnector: SwiftProtobuf.Message, SwiftP
     if !self.hosts.isEmpty {
       try visitor.visitRepeatedStringField(value: self.hosts, fieldNumber: 2)
     }
-    if !self.values.isEmpty {
-      try visitor.visitMapField(fieldType: SwiftProtobuf._ProtobufMap<SwiftProtobuf.ProtobufString,SwiftProtobuf.ProtobufString>.self, value: self.values, fieldNumber: 3)
-    }
     try unknownFields.traverse(visitor: &visitor)
   }
 
   public static func ==(lhs: Protocol_V1_LeasedConnector, rhs: Protocol_V1_LeasedConnector) -> Bool {
     if lhs.name != rhs.name {return false}
     if lhs.hosts != rhs.hosts {return false}
-    if lhs.values != rhs.values {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }
@@ -1181,7 +1192,7 @@ nonisolated extension Protocol_V1_GitCredential: SwiftProtobuf.Message, SwiftPro
 
 nonisolated extension Protocol_V1_CredentialInfo: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".CredentialInfo"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}kind\0\u{1}name\0\u{2}\u{2}provider\0\u{3}expires_ms\0\u{3}updated_ms\0\u{1}machines\0\u{1}agents\0\u{3}lease_s\0\u{2}\u{2}leases\0\u{1}hint\0\u{1}description\0\u{1}keys\0\u{1}hosts\0\u{1}plain\0\u{b}env\0\u{b}ask_each_time\0\u{c}\u{3}\u{1}\u{c}\u{a}\u{1}")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}kind\0\u{1}name\0\u{2}\u{2}provider\0\u{3}expires_ms\0\u{3}updated_ms\0\u{1}machines\0\u{2}\u{4}leases\0\u{1}hint\0\u{1}description\0\u{1}keys\0\u{1}hosts\0\u{2}\u{2}allowed\0\u{b}env\0\u{b}agents\0\u{b}lease_s\0\u{b}ask_each_time\0\u{b}plain\0\u{c}\u{3}\u{1}\u{c}\u{8}\u{1}\u{c}\u{9}\u{1}\u{c}\u{a}\u{1}\u{c}\u{10}\u{1}")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -1195,14 +1206,12 @@ nonisolated extension Protocol_V1_CredentialInfo: SwiftProtobuf.Message, SwiftPr
       case 5: try { try decoder.decodeSingularInt64Field(value: &self.expiresMs) }()
       case 6: try { try decoder.decodeSingularInt64Field(value: &self.updatedMs) }()
       case 7: try { try decoder.decodeRepeatedStringField(value: &self.machines) }()
-      case 8: try { try decoder.decodeRepeatedStringField(value: &self.agents) }()
-      case 9: try { try decoder.decodeSingularInt32Field(value: &self.leaseS) }()
       case 11: try { try decoder.decodeRepeatedMessageField(value: &self.leases) }()
       case 12: try { try decoder.decodeSingularStringField(value: &self.hint) }()
       case 13: try { try decoder.decodeSingularStringField(value: &self.description_p) }()
       case 14: try { try decoder.decodeRepeatedMessageField(value: &self.keys) }()
       case 15: try { try decoder.decodeRepeatedStringField(value: &self.hosts) }()
-      case 16: try { try decoder.decodeSingularBoolField(value: &self.plain) }()
+      case 17: try { try decoder.decodeRepeatedMessageField(value: &self.allowed) }()
       default: break
       }
     }
@@ -1227,12 +1236,6 @@ nonisolated extension Protocol_V1_CredentialInfo: SwiftProtobuf.Message, SwiftPr
     if !self.machines.isEmpty {
       try visitor.visitRepeatedStringField(value: self.machines, fieldNumber: 7)
     }
-    if !self.agents.isEmpty {
-      try visitor.visitRepeatedStringField(value: self.agents, fieldNumber: 8)
-    }
-    if self.leaseS != 0 {
-      try visitor.visitSingularInt32Field(value: self.leaseS, fieldNumber: 9)
-    }
     if !self.leases.isEmpty {
       try visitor.visitRepeatedMessageField(value: self.leases, fieldNumber: 11)
     }
@@ -1248,8 +1251,8 @@ nonisolated extension Protocol_V1_CredentialInfo: SwiftProtobuf.Message, SwiftPr
     if !self.hosts.isEmpty {
       try visitor.visitRepeatedStringField(value: self.hosts, fieldNumber: 15)
     }
-    if self.plain != false {
-      try visitor.visitSingularBoolField(value: self.plain, fieldNumber: 16)
+    if !self.allowed.isEmpty {
+      try visitor.visitRepeatedMessageField(value: self.allowed, fieldNumber: 17)
     }
     try unknownFields.traverse(visitor: &visitor)
   }
@@ -1261,14 +1264,107 @@ nonisolated extension Protocol_V1_CredentialInfo: SwiftProtobuf.Message, SwiftPr
     if lhs.expiresMs != rhs.expiresMs {return false}
     if lhs.updatedMs != rhs.updatedMs {return false}
     if lhs.machines != rhs.machines {return false}
-    if lhs.agents != rhs.agents {return false}
-    if lhs.leaseS != rhs.leaseS {return false}
     if lhs.leases != rhs.leases {return false}
     if lhs.hint != rhs.hint {return false}
     if lhs.description_p != rhs.description_p {return false}
     if lhs.keys != rhs.keys {return false}
     if lhs.hosts != rhs.hosts {return false}
-    if lhs.plain != rhs.plain {return false}
+    if lhs.allowed != rhs.allowed {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+nonisolated extension Protocol_V1_ConnectionUse: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".ConnectionUse"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}thread\0\u{1}schedule\0\u{1}project\0\u{3}project_name\0\u{1}title\0\u{3}since_ms\0\u{1}running\0")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularStringField(value: &self.thread) }()
+      case 2: try { try decoder.decodeSingularStringField(value: &self.schedule) }()
+      case 3: try { try decoder.decodeSingularStringField(value: &self.project) }()
+      case 4: try { try decoder.decodeSingularStringField(value: &self.projectName) }()
+      case 5: try { try decoder.decodeSingularStringField(value: &self.title) }()
+      case 6: try { try decoder.decodeSingularInt64Field(value: &self.sinceMs) }()
+      case 7: try { try decoder.decodeSingularBoolField(value: &self.running) }()
+      default: break
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    if !self.thread.isEmpty {
+      try visitor.visitSingularStringField(value: self.thread, fieldNumber: 1)
+    }
+    if !self.schedule.isEmpty {
+      try visitor.visitSingularStringField(value: self.schedule, fieldNumber: 2)
+    }
+    if !self.project.isEmpty {
+      try visitor.visitSingularStringField(value: self.project, fieldNumber: 3)
+    }
+    if !self.projectName.isEmpty {
+      try visitor.visitSingularStringField(value: self.projectName, fieldNumber: 4)
+    }
+    if !self.title.isEmpty {
+      try visitor.visitSingularStringField(value: self.title, fieldNumber: 5)
+    }
+    if self.sinceMs != 0 {
+      try visitor.visitSingularInt64Field(value: self.sinceMs, fieldNumber: 6)
+    }
+    if self.running != false {
+      try visitor.visitSingularBoolField(value: self.running, fieldNumber: 7)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: Protocol_V1_ConnectionUse, rhs: Protocol_V1_ConnectionUse) -> Bool {
+    if lhs.thread != rhs.thread {return false}
+    if lhs.schedule != rhs.schedule {return false}
+    if lhs.project != rhs.project {return false}
+    if lhs.projectName != rhs.projectName {return false}
+    if lhs.title != rhs.title {return false}
+    if lhs.sinceMs != rhs.sinceMs {return false}
+    if lhs.running != rhs.running {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+nonisolated extension Protocol_V1_CredentialDisallow: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".CredentialDisallow"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}name\0\u{1}thread\0")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularStringField(value: &self.name) }()
+      case 2: try { try decoder.decodeSingularStringField(value: &self.thread) }()
+      default: break
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    if !self.name.isEmpty {
+      try visitor.visitSingularStringField(value: self.name, fieldNumber: 1)
+    }
+    if !self.thread.isEmpty {
+      try visitor.visitSingularStringField(value: self.thread, fieldNumber: 2)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: Protocol_V1_CredentialDisallow, rhs: Protocol_V1_CredentialDisallow) -> Bool {
+    if lhs.name != rhs.name {return false}
+    if lhs.thread != rhs.thread {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }

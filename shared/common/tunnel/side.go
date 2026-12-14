@@ -27,6 +27,10 @@ const (
 	// SideStandbyStays keeps here each project this computer runs as the standby of Machine, which was removed:
 	// such a project stops waiting to go back.
 	SideStandbyStays = "standby.stays"
+	// SideConnectionDisallow revokes Thread's approval of the connection Text and stops its run (connectors D26).
+	SideConnectionDisallow = "connection.disallow"
+	// SideScheduleDropConnection removes the connection Text from the schedules of Project (Delete Connection).
+	SideScheduleDropConnection = "schedule.drop_connection"
 )
 
 // SideCall is one question or change.

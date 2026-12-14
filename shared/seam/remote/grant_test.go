@@ -174,15 +174,14 @@ func TestALeaseCarriesStandInsForTheRunsComputerOnly(t *testing.T) {
 	if l.Env["KEPT"] != "1" || l.Env["DB"] != "stand(host1,m1,value-of-DB)" || l.Env["API"] != "stand(host1,m1,value-of-API)" || len(l.Env) != 3 {
 		t.Fatalf("env = %v", l.Env)
 	}
-	if len(l.Connectors) != 2 || l.Connectors[1].Name != "stripe" || l.Connectors[1].Hosts[0] != "api.stripe.com" ||
-		l.Connectors[1].Values["KEY"] != "stand(host1,m1,value-of-stripe)" {
+	if len(l.Connectors) != 2 || l.Connectors[1].Name != "stripe" || l.Connectors[1].Hosts[0] != "api.stripe.com" {
 		t.Fatalf("connectors = %v", l.Connectors)
 	}
 	if s.got() != "lease m1 r_1 [DB API]" {
 		t.Fatalf("the control side got %q", s.got())
 	}
-	if len(s.audit) != 3 {
-		t.Fatalf("%d grants noted, want 3: %v", len(s.audit), s.audit)
+	if len(s.audit) != 2 {
+		t.Fatalf("%d grants noted, want 2: %v", len(s.audit), s.audit)
 	}
 	for _, note := range s.audit {
 		if strings.Contains(note, "value-of") {

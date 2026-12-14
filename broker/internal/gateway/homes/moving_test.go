@@ -23,42 +23,15 @@ func TestMovingIsTrueOnlyForAProjectMarkedMoving(t *testing.T) {
 			t.Errorf("Moving(%q, %q) is true", c[0], c[1])
 		}
 	}
-	// What cannot be looked up is not held back: the broker's records are not reachable here.
+	// Only a project is looked up: a thread's records are on its computer.
 	if s.Moving(t.Context(), "thread", "t1") {
-		t.Fatal("a thread whose project is unknown was held back")
+		t.Fatal("a thread was held back")
 	}
 	s.SetMoving("p1", false)
 	s.SetMoving("p2", false)
 	if s.Moving(t.Context(), "project", "p1") {
 		t.Fatal("the project still moves after it was unmarked")
 	}
-}
-
-func TestHoldIsRefusedWhileTheBrokersOwnProjectSideWorks(t *testing.T) {
-	t.Parallel()
-	s := newService(t, noDatabase(t))
-	first, second := s.Own(), s.Own()
-	if _, ok := s.Hold(); ok {
-		t.Fatal("a project was held while two requests worked")
-	}
-	first()
-	if _, ok := s.Hold(); ok {
-		t.Fatal("a project was held while one request still worked")
-	}
-	second()
-	done, ok := s.Hold()
-	if !ok {
-		t.Fatal("no hold once nothing worked")
-	}
-	if _, again := s.Hold(); again {
-		t.Fatal("two holds at once")
-	}
-	done()
-	s.Own()()
-	if done, ok = s.Hold(); !ok {
-		t.Fatal("no hold after the first was given back")
-	}
-	done()
 }
 
 func TestSettledAnswersAtOnceWhenNothingMoves(t *testing.T) {

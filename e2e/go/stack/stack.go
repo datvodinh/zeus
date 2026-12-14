@@ -59,6 +59,8 @@ func build() {
 	for _, c := range []struct{ dir, pkg, out, tags string }{
 		// The broker checks its HTTP against proto/openapi (apicheck.go).
 		{"broker", "./cmd/broker", "broker", "apicheck"},
+		// A broker that starts without OpenBao, as releases before connectors P4 did: it makes their data folders.
+		{"broker", "./cmd/broker", "broker-files", "apicheck"},
 		{"worker/daemon", "./cmd/daemon", "daemon", ""},
 		{"worker/daemon", "./cmd/release", "release", ""},
 		{"e2e/go", "./fakes/claude", "claude", ""},
@@ -70,14 +72,49 @@ func build() {
 		{"e2e/go", "./fakes/editor", "openvscode-server", ""},
 		{"e2e/go", "./fakes/editor", "code-server", ""},
 	} {
-		cmd := exec.Command("go", "build", "-tags", c.tags, "-o", filepath.Join(binDir, c.out), c.pkg)
+		args := []string{"build", "-tags", c.tags, "-o", filepath.Join(binDir, c.out)}
+		if c.out == "broker-files" {
+			args = append(args, "-ldflags", "-X main.keysInFiles=1")
+		}
+		cmd := exec.Command("go", append(args, c.pkg)...)
 		cmd.Dir = filepath.Join(Root, c.dir)
 		if out, err := cmd.CombinedOutput(); err != nil {
 			errBuild = fmt.Errorf("%s: %w\n%s", c.out, err, out)
 			return
 		}
 	}
-	errBuild = ensurePostgres()
+	if errBuild = ensurePostgres(); errBuild == nil {
+		errBuild = ensureOpenBao()
+	}
+}
+
+// The OpenBao of e2e/compose.yaml, on the loopback port it publishes, with its placeholder token.
+const (
+	BaoAddr  = "http://127.0.0.1:8210"
+	baoToken = "dev-only-broker-token"
+)
+
+// BaoTokenFile holds the token every broker started here uses; ensureOpenBao writes it.
+var BaoTokenFile string
+
+// ensureOpenBao starts the dev stack's OpenBao, which a broker needs, and points every broker this process starts at
+// it through BROKER_BAO_ADDR and BROKER_BAO_TOKEN_FILE.
+func ensureOpenBao() error {
+	file := filepath.Join(Root, "e2e", "compose.yaml")
+	if out, err := exec.Command("docker", "compose", "-f", file, "up", "-d", "--wait", "openbao").CombinedOutput(); err != nil {
+		return fmt.Errorf("start openbao: %w\n%s", err, out)
+	}
+	if out, err := exec.Command("docker", "compose", "-f", file, "up", "openbao-init").CombinedOutput(); err != nil {
+		return fmt.Errorf("set openbao up: %w\n%s", err, out)
+	}
+	BaoTokenFile = filepath.Join(binDir, "bao-token")
+	if err := os.WriteFile(BaoTokenFile, []byte(baoToken+"\n"), 0o600); err != nil {
+		return err
+	}
+	if err := os.Setenv("BROKER_BAO_ADDR", BaoAddr); err != nil {
+		return err
+	}
+	return os.Setenv("BROKER_BAO_TOKEN_FILE", BaoTokenFile)
 }
 
 // DaemonAt builds the daemon reporting the given version into dir/name.

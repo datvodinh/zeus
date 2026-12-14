@@ -130,12 +130,12 @@ for (const mode of ["dark", "light"] as const) {
         },
       ],
       [
-        "credentials",
+        "connections",
         async () => {
-          await app.goto(`${url}/machines/credentials`);
+          await app.goto(`${url}/machines/connections`);
         },
       ],
-      ["add-credential", () => app.getByTestId("add-credential").click()],
+      ["add-connection", () => app.getByTestId("add-connection").click()],
       [
         "account-menu",
         async () => {

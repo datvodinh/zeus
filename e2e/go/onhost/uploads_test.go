@@ -33,7 +33,7 @@ func stored(dir string) []string {
 // A file of a project on its computer: the app sends it to the broker as always, the broker passes it on in pieces
 // and keeps none of it, and the download comes back the same way.
 func TestAFileOfAProjectOnItsComputer(t *testing.T) {
-	b := stack.StartBroker(t, stack.Options{Args: []string{"-records-on-host"}})
+	b := stack.StartBroker(t, stack.Options{})
 	br, app := b.Owner()
 	app.Subscribe("fleet", "inbox")
 	host := b.StartCoordinator(kit.CoordStart)
@@ -102,7 +102,7 @@ const workerMoves = `{"rules":[
 // the broker to the project's computer, sealed, and from there to the computer that carries on.
 func TestAMoveOfAProjectOnItsComputerCarriesTheWork(t *testing.T) {
 	_, co := kit.Origin(t, "a", "b")
-	b := stack.StartBroker(t, stack.Options{MoveAfter: 2 * time.Second, Args: []string{"-records-on-host"}})
+	b := stack.StartBroker(t, stack.Options{MoveAfter: 2 * time.Second})
 	_, app := b.Owner()
 	app.Subscribe("fleet", "inbox")
 	host := b.StartCoordinator(kit.CoordRepo)

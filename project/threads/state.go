@@ -10,6 +10,7 @@ import (
 	"example.com/app/shared/db/pgval"
 	"example.com/app/shared/eventlog"
 	pb "example.com/app/shared/gen/protocolv1"
+	"example.com/app/shared/seam"
 )
 
 func (s *Hub) SetState(ctx context.Context, id, state, reason, fix string) store.Thread {
@@ -97,6 +98,9 @@ func (s *Hub) Resolve(ctx context.Context, id string) (store.Thread, error) {
 	t = s.SetState(ctx, t.ID, "done", "", "")
 	s.Inbox.CloseQuestions(ctx, t.ID)
 	s.CloseRun(ctx, t, "resolved")
+	if s.Credentials != nil {
+		s.Credentials.Release(ctx, seam.ConnectionAt{Project: t.ProjectID, Thread: t.ID})
+	}
 	summary := s.LastSummary(ctx, t.ID)
 	s.host.SessionFinished(ctx, t, summary, false)
 	s.State.ThreadResolved(ctx, t, summary)

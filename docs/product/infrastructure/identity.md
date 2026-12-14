@@ -206,7 +206,7 @@ computers' rows with their public keys, the workspace's settings, who is connect
 credential, no sign-in, no key. The computer takes it only from the broker it is paired with, and writes only the
 mirrored rows (`machines`, and the settings keys `workspace`, `agents`, `policy.saved`, `models:*`).
 
-For a project on its computer (the default, `-records-on-host`) the tunnel carries more, and who is trusted for what is:
+For a project, which is always on its computer, the tunnel carries more, and who is trusted for what is:
 
 - **The computer trusts the broker for who a request is from.** An app's request arrives with a relay token
   (above) naming the user. A request from another of your computers arrives as `machine.request` with that
@@ -219,10 +219,6 @@ For a project on its computer (the default, `-records-on-host`) the tunnel carri
 - **No secret value goes to the computer that holds a project.** What its project side asks the broker for a run
   (a thread's secrets and connections, a GitHub token) is answered with a stand-in against a grant it signs, and the
   broker puts the value in only on the way to the computer that runs the agent ([secrets.md](secrets.md)).
-- **A project the broker held crosses in the clear inside the tunnel.** Its rows and its blobs go to the
-  coordinator's computer over that computer's own connection (TLS with its client certificate). A blob is opened
-  with the broker's blob key and sealed again with the computer's; the broker deletes its rows and blobs once the
-  computer has kept them ([hosts.md](hosts.md#a-project-the-broker-held)).
 - **A standby's copy crosses the same way.** The project's computer gives a snapshot of its rows and blobs, the
   broker passes each piece on and keeps none, and the standby seals the whole in one file with a key in its own
   state folder ([hosts.md](hosts.md#the-standbys-copy)). The standby is your computer and can open

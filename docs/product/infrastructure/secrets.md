@@ -5,17 +5,14 @@ The vault, connections and leases: how agents use outside systems without holdin
 ## Secrets: the vault and leases
 
 The connector shape of [the git-as-source-of-truth design](../../projects/git-source-of-truth/design.md) is built as the
-**connection** (below). An agent never holds a connection's value: its run gets a stand-in for each, and the run's
-egress proxy puts the value in only on the way to the connection's hosts (Stand-ins, below). Its values are still
-sealed in Postgres, not kept in OpenBao's key-value store, so a broker does not need OpenBao yet; [gaps.md](../../engineering/gaps.md#git-as-the-source-of-truth-2026-12-06) lists
-the differences.
+**connection** (below). An agent's own process never holds a connection's value: its values are in a file of the
+run that its commands source, and redacted from what they print (The run's file, below). A person approves each
+connection once per thread, and a schedule names its own. Nothing swaps a value in on the way: the run holds the
+real values, and a connection's hosts only tell the agent where it is used and let the run reach them without asking
+(D20 in [the connectors project](../../projects/connectors/README.md)). Its values are in OpenBao's key-value store,
+so a broker needs OpenBao.
 
-Designed, not built ([the connectors project](../../projects/connectors/README.md#an-env-file-approved-once-per-thread-2026-12-10),
-2026-12-10): stand-ins and the swapping proxy go. A person approves each connection once per thread (a schedule
-names its own), the daemon writes the approved values to a read-only file of the run that the agent sources for its
-commands and deletes it when the grant ends, and every value is redacted from command output and the transcript.
-
-The vault holds what you gave the broker to hand out: connections, env vars, SSH keys, logins, the GitHub token. It
+The vault holds what you gave the broker to hand out: connections and the GitHub token. It
 holds no model credential of any kind: no subscription sign-in, no model API key, no Claude token (Model sign-ins,
 below).
 
@@ -23,19 +20,32 @@ Code: `broker/pkg/vault`, `broker/pkg/lease`, `broker/pkg/credentials`
 (`LeaseSecrets`, `connections.go`), `broker/pkg/grants`, `project/threads/leases.go`
 (`RunLease`).
 
-- **Storage.** Every credential value is sealed with AES-256-GCM under `<data>/vault.key` (32 random bytes, 0600),
-  with a random nonce and the credential's `kind/name` as additional data, so a sealed value cannot be moved to
-  another row. A connection's values are each sealed on their own in `credential_values (kind, name, key,
-  value_sealed, hint)` under `kind/name/key`, and are deleted with the connection (a foreign key). With OpenBao
-  (`-bao`, [run-a-broker.md](run-a-broker.md#openbao)) the key is a Transit key that never leaves OpenBao, one a
-  workspace, with the same binding to the row: the broker's disk then holds no key to the credentials, a database
-  dump with the data folder opens none of them, and OpenBao's audit log can record every opening. Moving the key to
-  OpenBao seals the connections' values again too. OpenBao changes where the key is, not who may use a secret: that
-  is still the leases and grants below, and machines never talk to OpenBao. Only `lease` imports `vault` (depguard).
-  The app API is write-only: `credential.list` returns names, scope, a connection's description and variables, and
-  the last characters as a hint, never a value.
-- **Kinds:** `connection`, `env_var` / `secret`, `ssh_key`, `login`, `github_token`. Each has a name unique for its
-  kind, optional machine and agent scopes and a lease length. There is no "ask each time": it decided nothing and
+- **Storage.** Every credential value is in OpenBao's key-value store (KV v2, `-bao-kv`, `secret` by default), one
+  secret a credential under the workspace's own prefix: `workspaces/<workspace>/connectors/<name>` holds a
+  connection's values by the variable each reaches a run as, written whole on each change, and
+  `workspaces/<workspace>/github-token` holds `{"token": …}`. Postgres keeps only each connection's row and each
+  value's variable and hint in `credential_values (kind, name, key, hint)`; no value and no sealed value is there, so
+  a database dump with the data folder holds none, and OpenBao's audit log can record every read. Deleting a
+  connection deletes its secret with every version. One mount with a prefix a workspace, not a mount each: the
+  broker's token cannot mount an engine, and its policy reaches only `secret/data/workspaces/*`
+  ([run-a-broker.md](run-a-broker.md#openbao)). A broker without OpenBao does not start. OpenBao changes where a
+  value is, not who may use it: that is still the leases and grants below, and machines never talk to OpenBao.
+  Only `lease` imports `vault` (depguard). The app API is write-only: `credential.list` returns names, scope, a
+  connection's description and variables, and the last characters as a hint, never a value.
+- **The move into OpenBao.** Before, values were sealed in Postgres, under `<data>/vault.key` or a Transit key. The
+  first start of this release opens each one, writes it into the key-value store, clears it, deletes `vault.key`
+  (it logs `deleted vault.key`), and only then runs `control/00003_values_in_openbao.sql`, which drops the sealed
+  columns and refuses to while any sealed value is left (`lease.MoveStep`, a `db.Step` before that migration). A
+  move cut short keeps what it has not moved, and the next start goes on.
+- **Kinds:** `connection` and `github_token` (one kind, contract v1.77). Each has a name unique for its kind and an
+  optional list of computers it may be used on. `credential.set` refuses `env_var`, `secret`, `ssh_key` and `login`
+  with `bad_request` ("Add it as a connection: …"). Migration `control/00002_one_kind.sql` moved every one kept
+  before into a plain connection with one value under the variable its name spelled (`deploy/token` became
+  `DEPLOY_TOKEN`), described "Moved from \<kind\> \<name\>: say what it is for and where it is used"; a name a
+  connection already had got the kind as a suffix (`stripe_SECRET`). Each moved value keeps what it was sealed under
+  in `sealed_as`, and the vault reseals it once, on start, for that connection and that variable only. The agent
+  scope and the lease length went with it (they were never enforced in a way that held): a lease is recorded for
+  an hour, as the run's lease is good for. There is no "ask each time": it decided nothing and
   left the wire, the table (migration `00048_drop_ask_each_time.sql`) and the apps in contract v1.67. `credential.set` refuses the kinds
   `api_key` and `claude_token` with `bad_request`: "A model key or sign-in is set on the worker, not stored here".
   Migration `00042_no_model_credentials.sql` deleted every stored credential and lease of kinds `api_key`,
@@ -50,11 +60,11 @@ Code: `broker/pkg/vault`, `broker/pkg/lease`, `broker/pkg/credentials`
   key twice, a new key without a value, and a model key variable ("\<KEY\> is a model key: it is set on the worker,
   not stored here"). `CredentialInfo` carries the description and the keys with their hints (`CredentialKey {key,
   hint}`). Values are addressed by connection and key, so moving them into OpenBao later changes only the store.
-  A connection also names its **hosts** (`hosts`: up to 16 host names, or `*.` and a domain; no scheme, port or
-  path), where its values may be sent, or is **plain** (`plain`: agents see its values, for what cannot be swapped
-  on the way, such as a database password or a key that signs requests). One with neither is refused ("Say where
-  the connection is used: …"), as is a host that is not a host name. Migration `00044_connector_hosts.sql` made every
-  connection from before plain, so their runs work as they did until hosts are named.
+  A connection may name its **hosts** (`hosts`: up to 16 host names, or `*.` and a domain; no scheme, port or
+  path), where its values are used. They are optional and guard nothing on their own: the run's brief names them,
+  and a thread allowed the connection may reach them without a network question. A host that is not a host name is
+  refused. There is no `plain` any more (contract v1.79, control migration `00004_no_stand_ins.sql`): every
+  connection is what a plain one was.
 - **Model sign-ins** are not here. Each agent runs on what its own computer is signed in with: the CLI's own
   sign-in made on that computer, or a provider key in that daemon's environment
   ([harnesses.md](harnesses.md#sign-ins-and-limits)). A run's lease (`LeaseGet {run}`) is only `Lease {env, expires_ms}`
@@ -62,12 +72,19 @@ Code: `broker/pkg/vault`, `broker/pkg/lease`, `broker/pkg/credentials`
   `OPENROUTER_API_KEY`), or a connection value under one, is never given to an agent run; a script run still gets
   it. The daemon drops any model key variable from a lease before an agent sees it, and scripts do not inherit the
   daemon's model keys.
-- **Task secrets.** A thread's `needs.secrets` names credentials and connections (the coordinator's `start_thread`;
-  its `connections` tool lists them without values). The broker leases each one whose machine and agent
-  scopes allow this run: a secret as the environment variable
-  its name spells (`stripe/api-key` becomes `STRIPE_API_KEY`), a plain connection as every one of its values, each
-  under its own variable, and a connection with hosts as `Lease.connectors` (its name, hosts and values), which the
-  daemon gives the run as stand-ins; each is recorded as one lease. No card: a thread may lease any secret by name. For a project held on its computer a connection's values go through the
+- **Task secrets.** A thread's `needs.secrets` names connections (the coordinator's `start_thread`;
+  its `connections` tool lists them without values). The broker leases each one whose computers allow this run as
+  every one of its values, each under its own variable, and names its hosts in `Lease.connectors` (name and hosts,
+  never a value) for the brief; each is recorded as one lease, extended when the run leases again.
+- **Approval once per thread** (contract v1.78). The broker leases only the connections a person allowed the
+  thread, or that the thread's schedule names as a person saved it (`inbox.ConnectorApproved`). At its start the
+  daemon asks for each connection the thread names (an approval, `action` `secret`, `detail` its name): one
+  allowed before in the thread, or named by the schedule, is allowed at once; another is a question in the Inbox
+  and the thread, and the run goes on meanwhile. Allowed, the daemon leases again and writes the run's file whole,
+  an SSH key going to the run's agent and `SSH_AUTH_SOCK` into the file. Denied or expired, nothing is leased. A
+  scheduled run is refused at once any connection its schedule does not name, with a line in its thread and no
+  card; a schedule the coordinator or a file named connections in waits until you save it in the app
+  (`schedules.ConnectorsApproved`). For a project held on its computer a connection's values go through the
   broker's stand-ins like any other secret (below).
 - **A project on its computer: grants.** The computer that holds a project decides which run gets which secret, and
   never has a value (`broker/pkg/grants`, `shared/seam/remote/grant.go`). When its project
@@ -94,42 +111,44 @@ Code: `broker/pkg/vault`, `broker/pkg/lease`, `broker/pkg/credentials`
     C-->>B: lease with the stand-in
     B-->>R: lease with the value
   ```
-- **Stand-ins.** For each value of a connection with hosts the daemon makes a stand-in for the run: the value's kind
-  prefix when it is 24 characters or more and starts with one (`sk_test_`, `ghp_`), then random letters and digits,
-  as long as the value and at least 24. The run's variable holds the stand-in, and the agent's brief says so; only the
-  run's egress proxy holds the values (`worker/daemon/egress`, `runner/connectors.go`). For a host that a
-  connection names, and only for those, the proxy ends the run's TLS with a certificate from a CA made for the run (a
-  key in the daemon's memory only, gone with the run) and sends each request on over TLS it checks against the
-  system's roots (and `-egress-roots`, a PEM file for a company's own CA). On the way out it puts each value in for
-  its stand-in in the path, the query, every header (a `Basic` authorization is opened and closed again) and the
-  body; on the way back it puts the stand-in in for any value of 8 characters or more, in the headers and the body,
-  so an API that echoes a key does not hand it to the agent. It asks the host for an uncompressed answer to read it.
-  Every other host, the model provider's included, stays a tunnel the proxy cannot read, so a stand-in sent anywhere
-  else is worth nothing. Plain HTTP is never swapped. The run trusts the CA through `SSL_CERT_FILE`,
-  `CURL_CA_BUNDLE`, `REQUESTS_CA_BUNDLE`, `GIT_SSL_CAINFO` (the system's roots and the run's CA, in
-  `<tmp>/ae-<run>-ca/`, bound into a sandbox) and `NODE_EXTRA_CA_CERTS`; curl, Python, Node and git read them. A
-  client that reads none of them (a Go program on macOS) fails its TLS check and sends nothing. A WebSocket's opening
-  request is swapped and its frames are not; the proxy speaks HTTP/1.1 to the run for these hosts, so gRPC to one
-  does not work ([gaps.md](../../engineering/gaps.md)). What this does not stop: an agent that can make the host echo a
-  value in a form the proxy does not match (encoded, split) can read it, and a plain connection's values are in the
-  run's environment as before.
-
-  ```mermaid
-  sequenceDiagram
-    participant A as Agent (STRIPE_API_KEY = stand-in)
-    participant P as Run's egress proxy
-    participant S as api.stripe.com
-    A->>P: CONNECT api.stripe.com:443, then TLS with the run's CA
-    A->>P: Authorization: Bearer stand-in
-    P->>S: Authorization: Bearer value (TLS checked against the real roots)
-    S-->>P: answer
-    P-->>A: answer, any value in it put back as the stand-in
-  ```
-- **Lease records.** Every lease is recorded (`leases` table, shown per credential in Settings) and audited; Revoke
-  All Leases ends a connection's like any other. A lease keeps the title of its run's thread, which the project side
-  sends with the question: the broker holds no thread of a project on its computer, and Leases now names it all the same. The
-  expiry on a lease is a record and a UI hint: a value already in a process's environment stays there until the
-  process ends. Revoking a credential ends every run holding it (the thread is placed again and leases fresh).
+- **Hosts.** The brief lists each leased connection's hosts ("Where your connections are used"), and the thread's
+  egress allowlist adds the hosts of every connection it names and may have (`side.inboxHost.ThreadEgress`), so the
+  run reaches them without a question in the Inbox. The run's egress proxy only tunnels: it holds no value, ends no
+  TLS, and the run trusts no CA of its own.
+- **The run's file.** A connection's values reach an agent's run in a file, not its environment: the daemon
+  writes them as `KEY='value'` lines to `<tmp>/av-<run>.env` (mode `0400`: the run's user may read it, nobody may
+  write it), sets `CONNECTORS_FILE` to its path, and the brief names the file and its variables and says to source
+  it in the command that needs them (`set -a; . "$CONNECTORS_FILE"; set +a`) and never to print it. The daemon
+  deletes it when the lease runs out and when the run ends (revoking a connection cancels the runs that leased it);
+  a command that sources it then gets nothing, and one
+  already running keeps what it read. A script schedule keeps its values in its environment: the script is the
+  command (`worker/daemon/runner/envfile.go`, `worker/daemon/runenv`).
+- **Redaction.** While a run has a file, the daemon's PreToolUse hook rewrites each Bash command Claude Code runs so
+  its output, stderr too, passes through `daemon redact --file <file>` before the model reads it, keeping the
+  command's exit status: each value of 4 characters or more shows as `[redacted NAME]`. The daemon redacts every
+  event it keeps for the transcript the same way, on every harness. Best effort: a value encoded or split passes. A
+  wrapped command runs in a subshell, so a `cd` in it does not carry to the next command, and its stderr comes
+  merged into its output. Other harnesses get no command rewrite, only the transcript's redaction.
+- **SSH keys.** A value that is an SSH private key (OpenSSH or PEM, without a passphrase), reaches the run
+  through an SSH agent of its own, never as a variable: the daemon
+  serves it on `<tmp>/ak-<run>.sock` (mode `0600`, gone when the run ends), sets `SSH_AUTH_SOCK`, and the brief names
+  the keys by their variables. The agent lists the keys and signs with them; it hands none out and takes none in, so
+  `ssh` and `git` work as they are and no command reads the key (`worker/daemon/runenv`). A key with a passphrase
+  stays a value in the file.
+- **Where a connection is allowed** (contract v1.80, connectors P8). The approval is the project's, and the broker
+  may not hold the project, so the project side tells the broker over the seam (`Credentials.Allow`, `Release`):
+  when a person allows a connection in a thread, at each lease of a thread allowed one (so a reopened thread shows
+  again), when a thread resolves, and when a person saves or deletes a schedule naming connections. The broker keeps
+  them in `connection_uses` and lists them as `CredentialInfo.allowed`; a thread is `running` while a live lease of
+  it belongs to a run its computer says is going on. Revoke in a thread (`credential.disallow`) has the thread's
+  computer mark its approval `revoked` and stop its run (`connection.disallow` side call), so the thread asks again;
+  with no thread it does that to every thread and leaves the schedules. Deleting a connection also has each project's
+  computer drop it from its schedules (`schedule.drop_connection`). The seam does not check that the computer
+  reporting a use holds that project: what it reports is shown, never leased on.
+- **Lease records.** Every lease is recorded (`leases` table, with its run's thread) and audited, and no screen
+  shows it: the apps show where a connection is allowed (above). A lease keeps the title of its run's thread, which
+  the project side sends with the question. The expiry on a lease is a record: a value already in a process's
+  environment stays there until the process ends. Revoking or deleting a connection ends every run holding it.
 - **Git.** The broker holds a GitHub App key (`BROKER_GITHUB_APP_KEY_FILE`). The daemon sets itself as git's only
   credential helper (`GIT_CONFIG_*`, user helpers cleared, `GIT_TERMINAL_PROMPT=0`); on each request the broker mints a
   one-hour installation token with `contents` and `pull_requests` write, for the run's task repositories only. Pull

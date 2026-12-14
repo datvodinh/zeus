@@ -14,7 +14,7 @@ export function StatusMark({
     case "live":
       return <span className="dot live" />;
     case "idle":
-      return <span className="dot idle" />;
+      return null;
     case "off":
       return <span className="dot off" />;
     case "err":

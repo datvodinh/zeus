@@ -5,7 +5,6 @@ import { StatusMark } from "./StatusMark.tsx";
 
 test.each([
   ["live", "dot live"],
-  ["idle", "dot idle"],
   ["off", "dot off"],
   ["err", "dot err"],
   ["dot", "dot"],
@@ -13,6 +12,11 @@ test.each([
   const { container } = render(<StatusMark kind={kind} />);
   expect(container.children).toHaveLength(1);
   expect(container.firstElementChild?.className).toBe(cls);
+});
+
+test("idle draws nothing, as the design system's status table says", () => {
+  const { container } = render(<StatusMark kind="idle" />);
+  expect(container.children).toHaveLength(0);
 });
 
 test("spinner is the small dots, never a spinner", () => {

@@ -8,9 +8,9 @@ actions feel; and what keeps the apps usable for everyone. The Apple apps implem
 
 | State | What the screen shows |
 | --- | --- |
-| Cached | The last content at once, from the device, while the session is checked in the background. Credentials are never cached; sign-out wipes the cache |
+| Cached | The last content at once, from the device, while the session is checked in the background. Connections are never cached; sign-out wipes the cache |
 | Loading | Nothing for 300 ms, then a skeleton for at least 400 ms, then a 200 ms cross-fade to the content. Skeletons are bars and blocks with one shared sweep; thumbnails show ghost window chrome. Chat and thread skeletons sit at the bottom, like the feed |
-| Empty | The page's own scene (240 x 160 pt, monochrome with one white accent and one slow motion), then one line (24 pt semibold) and at most one tinted-glass button: New Project, New Schedule, Add Machine, Add Credential. Inbox, threads and files show the line only. Search shows `No results for "…"` |
+| Empty | The page's own scene (240 x 160 pt, monochrome with one white accent and one slow motion), then one line (24 pt semibold) and at most one tinted-glass button: New Project, New Schedule, Add Machine, Add Connection. Inbox, threads and files show the line only. Search shows `No results for "…"` |
 | Offline | A glass capsule under the title: Offline, Reconnecting, then Can't reach server after 30 s. A tap retries. Cached content stays readable |
 | Load error | Only its line ("Couldn't load Inbox") and a glass Try Again. It replaces the offline capsule: the two never show together |
 | Cold start, no network, nothing cached | Mochi asleep; it retries when the network path changes |
@@ -83,7 +83,7 @@ What you typed stays in each chat's and thread's box while you move around the a
 | Press | A card presses to 0.97 |
 | Counts | A badge counts with a numeric transition |
 | Copy | "Copy Command" turns into "Copied" for 1.5 s |
-| Refresh | Pull to refresh on Projects, Inbox, Schedules, Files, Machines, Agents, Credentials and Threads |
+| Refresh | Pull to refresh on Projects, Inbox, Schedules, Files, Machines, Agents, Connections and Threads |
 | Haptics (iPhone only) | A picker change ticks, Approve plays success, Deny a rigid impact, a failed run a warning. Also on send, stop, needs you in an open thread, turn done, copy and machine paired |
 
 ## Motion

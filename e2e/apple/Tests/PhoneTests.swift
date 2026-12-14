@@ -361,25 +361,26 @@ final class SchedulesTests: AppCase {
 }
 
 final class CredentialsTests: AppCase {
-    func testAddAnEnvironmentVariable() async throws {
+    func testAddAConnection() async throws {
         try XCTSkipIf(wide)
         try await broker.onboarded()
         try await launch()
         openMachines("credentials")
         tap("add-credential")
-        XCTAssertFalse(el("type-api_key").exists)
-        tap("type-env_var")
+        XCTAssertFalse(el("type-env_var").exists)
+        type("conn-name", "deploy")
+        type("conn-description", "Deploys the billing web app")
+        type("conn-key", "DEPLOY_TOKEN")
+        type("conn-secret", "dt-test-1234")
+        type("conn-hosts", "deploy.example.com")
         tap("sheet-primary")
-        type("cred-name", "DEPLOY_TOKEN")
-        type("cred-value", "dt-test-1234")
         tap("sheet-primary")
-        tap("sheet-primary")
-        see(text("DEPLOY_TOKEN"))
+        see(text("deploy"))
         let back = app.navigationBars.buttons["BackButton"].firstMatch
         if back.exists { back.tap() }
         see(el("credential-row"))
-        try await eventually("the variable is stored") {
-            try await broker.credentials().contains { $0["name"] as? String == "DEPLOY_TOKEN" && $0["kind"] as? String == "env_var" }
+        try await eventually("the connection is stored") {
+            try await broker.credentials().contains { $0["name"] as? String == "deploy" && $0["kind"] as? String == "connection" }
         }
     }
 }

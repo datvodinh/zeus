@@ -25,7 +25,7 @@ const workerScreen = `{"rules":[
 // The screen of a thread in a project on its computer: the broker shows it as it shows any screen (the frames come
 // from the computer that runs the thread) and only watched; the thread's news and its cover are kept with the thread.
 func TestTheScreenOfAThreadOfAProjectOnItsComputer(t *testing.T) {
-	b := stack.StartBroker(t, stack.Options{Args: []string{"-records-on-host"}})
+	b := stack.StartBroker(t, stack.Options{})
 	br, app := b.Owner()
 	app.Subscribe("fleet", "inbox")
 	b.StartCoordinator(kit.CoordStart)

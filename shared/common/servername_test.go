@@ -35,3 +35,11 @@ func TestFingerprintOfRefusesOtherNames(t *testing.T) {
 		}
 	}
 }
+
+func TestCAFingerprintIsSixteenLowerBase32Characters(t *testing.T) {
+	t.Parallel()
+	// SHA-256 of "abc" starts ba7816bf...; base32 of those bytes starts xj4bnp4p.
+	if got := CAFingerprint([]byte("abc")); got != "xj4bnp4pahh6uqkb" {
+		t.Fatalf("CAFingerprint = %q", got)
+	}
+}

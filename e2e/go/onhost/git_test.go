@@ -29,7 +29,7 @@ const pullWorker = `{"rules":[
 // merges it. The changes are read from the computer that ran the thread and answered by the one that holds it.
 func TestAPullRequestOfAProjectOnItsComputer(t *testing.T) {
 	gh := codehost.Start(t, "acme", "web")
-	b := stack.StartBroker(t, stack.Options{Args: []string{"-records-on-host"}, Env: append(gh.Env(), "BROKER_PULL_POLL=1s", "BROKER_PULL_IDLE=1h")})
+	b := stack.StartBroker(t, stack.Options{Env: append(gh.Env(), "BROKER_PULL_POLL=1s", "BROKER_PULL_IDLE=1h")})
 	_, app := b.Owner()
 	app.Subscribe("fleet", "inbox")
 	b.StartCoordinator(pullCoord)
@@ -76,7 +76,7 @@ func TestAPullRequestOfAProjectOnItsComputer(t *testing.T) {
 	if merged.GetState() != "merged" {
 		t.Fatalf("merged: %+v", merged)
 	}
-	if ours := b.Strings(`SELECT count(*)::text FROM public.pull_requests`); ours[0] != "0" {
-		t.Fatalf("%s pull requests in the broker", ours[0])
+	if ours := b.Holds(); ours != "0" {
+		t.Fatalf("%s rows of a project in the broker", ours)
 	}
 }

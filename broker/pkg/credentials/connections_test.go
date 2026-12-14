@@ -98,8 +98,8 @@ func TestCheckedHostsTrimsLowersAndKeepsEachOnce(t *testing.T) {
 	if want := "api.stripe.com *.supabase.co localhost a-b.example.io"; strings.Join(got, " ") != want {
 		t.Fatalf("hosts = %v, want %s", got, want)
 	}
-	if got, err := checkedHosts(&pb.CredentialSet{Plain: true}); err != nil || got == nil || len(got) != 0 {
-		t.Fatalf("a plain connection with no host = %v, %v; want an empty list", got, err)
+	if got, err := checkedHosts(&pb.CredentialSet{Hosts: []string{" "}}); err != nil || got == nil || len(got) != 0 {
+		t.Fatalf("a connection with no host = %v, %v; want an empty list, hosts being optional", got, err)
 	}
 }
 
@@ -124,8 +124,7 @@ func TestCheckedHostsRefusals(t *testing.T) {
 		"an oversized name":        {&pb.CredentialSet{Hosts: []string{strings.Repeat("a.", 127) + "com"}}, "is not a host name"},
 		"an oversized label":       {&pb.CredentialSet{Hosts: []string{strings.Repeat("a", 64) + ".com"}}, "is not a host name"},
 		"too many":                 {&pb.CredentialSet{Hosts: many}, "at most 16 hosts"},
-		"none and not plain":       {&pb.CredentialSet{Hosts: []string{" "}}, "Say where the connection is used"},
-		"a bad one though plain":   {&pb.CredentialSet{Plain: true, Hosts: []string{"http://x"}}, "is not a host name"},
+		"a bad one among good":     {&pb.CredentialSet{Hosts: []string{"api.stripe.com", "http://x"}}, "is not a host name"},
 	} {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
@@ -144,17 +143,6 @@ func TestHintOfShowsTheEndOfALongValueOnly(t *testing.T) {
 	}
 }
 
-func TestEnvNameSpellsANameAsAVariable(t *testing.T) {
-	t.Parallel()
-	for name, want := range map[string]string{
-		"stripe/api-key": "STRIPE_API_KEY", "DEPLOY_TOKEN": "DEPLOY_TOKEN", "db.password 2": "DB_PASSWORD_2", "": "", "clé": "CL_",
-	} {
-		if got := envName(name); got != want {
-			t.Errorf("envName(%q) = %q, want %q", name, got, want)
-		}
-	}
-}
-
 func TestSetRefusesBeforeItStoresAnything(t *testing.T) {
 	t.Parallel()
 	s := New(nil, nil, nil)
@@ -166,7 +154,10 @@ func TestSetRefusesBeforeItStoresAnything(t *testing.T) {
 		"a Claude subscription":     {&pb.CredentialSet{Kind: "claude_token", Name: "claude", Value: "tok"}, "set on the worker"},
 		"an unknown kind":           {&pb.CredentialSet{Kind: "password", Name: "x", Value: "v"}, "unknown credential kind"},
 		"no kind":                   {&pb.CredentialSet{Name: "x", Value: "v"}, "unknown credential kind"},
-		"no name":                   {&pb.CredentialSet{Kind: "secret", Name: "  ", Value: "v"}, "a credential needs a name"},
+		"an env var":                {&pb.CredentialSet{Kind: "env_var", Name: "x", Value: "v"}, "Add it as a connection"},
+		"a secret":                  {&pb.CredentialSet{Kind: "secret", Name: "x", Value: "v"}, "Add it as a connection"},
+		"an SSH key":                {&pb.CredentialSet{Kind: "ssh_key", Name: "x", Value: "v"}, "Add it as a connection"},
+		"a login":                   {&pb.CredentialSet{Kind: "login", Name: "x", Value: "v"}, "Add it as a connection"},
 		"a connection with no name": {&pb.CredentialSet{Kind: "connection", Description: "d"}, "a credential needs a name"},
 	} {
 		t.Run(name, func(t *testing.T) {

@@ -15,7 +15,7 @@ import (
 // stream and in the list; ready once it lands there. A move that is called off says what the row said before.
 // The computer it goes to is held up by a lock on its records, so the move lasts as long as the test needs.
 func TestAMovingProjectSaysSo(t *testing.T) {
-	b := stack.StartBroker(t, stack.Options{Args: []string{"-records-on-host"}})
+	b := stack.StartBroker(t, stack.Options{})
 	_, app := b.Owner()
 	app.Subscribe("projects", "fleet", "inbox")
 	b.StartCoordinator(coordBasic)

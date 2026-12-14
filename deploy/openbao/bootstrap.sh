@@ -95,6 +95,14 @@ path "transit/wrapping_key" {
 path "secret/data/broker" {
   capabilities = ["read"]
 }
+# Each workspace's connector values (workspaces/<workspace>/connectors/<name>) and GitHub token: written whole,
+# read, and deleted with every version when you delete a connection.
+path "secret/data/workspaces/*" {
+  capabilities = ["create", "read", "update"]
+}
+path "secret/metadata/workspaces/*" {
+  capabilities = ["delete"]
+}
 POLICY
 
 bao write auth/approle/role/broker token_policies=broker token_ttl=1h token_max_ttl=24h >/dev/null

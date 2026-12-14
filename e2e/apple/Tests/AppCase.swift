@@ -238,7 +238,7 @@ class AppCase: XCTestCase {
         see(el("inbox-list"))
     }
 
-    /// iPhone: the Machines tab, or the Agents or Credentials page pushed from its list.
+    /// iPhone: the Machines tab, or the Agents or Connections page pushed from its list.
     func openMachines(_ page: String = "machines") {
         tab("Machines")
         if page != "machines" { tap("open-\(page)") }

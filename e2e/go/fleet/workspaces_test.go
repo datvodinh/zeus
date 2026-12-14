@@ -155,7 +155,8 @@ func TestTwoWorkspacesOnOneBroker(t *testing.T) {
 	if len(folders) != 1 {
 		t.Fatalf("one data folder for the second workspace: %v", folders)
 	}
-	for _, f := range []string{"ca.pem", "ca.key", "vault.key"} {
+	// Each CA's key is in OpenBao, under the workspace's own name.
+	for _, f := range []string{"ca.pem"} {
 		first, err1 := os.ReadFile(filepath.Join(b.DataDir, f))
 		second, err2 := os.ReadFile(filepath.Join(folders[0], f))
 		if err1 != nil || err2 != nil || bytes.Equal(first, second) {

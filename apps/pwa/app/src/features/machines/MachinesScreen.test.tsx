@@ -31,12 +31,8 @@ test("the grid shows each computer with its state, and leaves out removed ones",
       machineVm({ id: "m5", name: "Gone", status: "revoked" }),
     ]),
   });
-  expect(cards()).toEqual([
-    "IdleStudioWorking",
-    "IdleMiniReady",
-    "AsleepRackAsleep",
-    "IdleNewWaiting for approval",
-  ]);
+  expect(cards()).toEqual(["StudioWorking", "MiniIdle", "RackAsleep", "NewWaiting for approval"]);
+  expect(screen.getAllByTestId("cover-art")).toHaveLength(4);
 });
 
 test("a node shows its command count and a coordinator its projects", () => {
@@ -63,7 +59,7 @@ test("a node shows its command count and a coordinator its projects", () => {
   ]);
 });
 
-test("a computer with a working thread shows that thread's screen, or No screen for a code thread", () => {
+test("a computer with a working thread shows that thread's screen, or the art for a code thread with no terminal yet", () => {
   const c = client([machineVm({ id: "m1", name: "Studio" }), machineVm({ id: "m2", name: "Mini" })]);
   c.chats.set("p1", chatView({ threads: [threadVm({ id: "t1" }), threadVm({ id: "t2" })] }));
   const run = { id: "r", machineName: "", state: "", harness: "", model: "", startedMs: 0, endedMs: 0 };
@@ -78,7 +74,8 @@ test("a computer with a working thread shows that thread's screen, or No screen 
   renderScreen(<MachinesScreen />, { client: c });
   const [studio, mini] = screen.getAllByTestId("machine-card");
   expect(within(studio as HTMLElement).getByTestId("live-screen").textContent).toBe("Editing");
-  expect(mini?.textContent).toBe("No screenMiniReady");
+  expect(mini?.textContent).toBe("MiniWorking");
+  expect(within(mini as HTMLElement).getByTestId("cover-art")).toBeTruthy();
   expect(c.screens()).toEqual(["r"]);
 });
 
@@ -105,7 +102,7 @@ test("on the phone the page is a tab: a centered title, no Back, and a plus that
   expect(location.pathname).toBe("/machines");
 });
 
-test("on the phone Agents and Credentials are rows over a Machines label, as on the iPhone", async () => {
+test("on the phone Agents and Connections are rows over a Machines label, as on the iPhone", async () => {
   const user = userEvent.setup();
   const c = client()
     .on("agentList", () => ({
@@ -120,30 +117,40 @@ test("on the phone Agents and Credentials are rows over a Machines label, as on 
     }))
     .on("credentialList", () => ({
       case: "credentials",
-      value: { credentials: [{ name: "GH" }, { name: "AWS" }] },
+      value: {
+        credentials: [
+          { kind: "connection", name: "GH" },
+          { kind: "connection", name: "AWS" },
+          { kind: "github_token", name: "github" },
+        ],
+      },
     }));
   renderScreen(<MachinesScreen />, { client: c });
   await waitFor(() =>
     expect(screen.getByTestId("open-agents").textContent).toBe("AgentsClaude Code · Codex"),
   );
-  await waitFor(() => expect(screen.getByTestId("open-credentials").textContent).toBe("Credentials2 keys"));
+  await waitFor(() =>
+    expect(screen.getByTestId("open-connections").textContent).toBe("Connections2 connections"),
+  );
   expect(screen.getByTestId("machines-label").textContent).toBe("Machines");
   await user.click(screen.getByTestId("open-agents"));
   expect(location.pathname).toBe("/machines/agents");
-  await user.click(screen.getByTestId("open-credentials"));
-  expect(location.pathname).toBe("/machines/credentials");
+  await user.click(screen.getByTestId("open-connections"));
+  expect(location.pathname).toBe("/machines/connections");
 });
 
-test("one key reads as one key, and none as nothing", async () => {
+test("one connection reads as one, and none as nothing; the GitHub token is not one", async () => {
   const c = client().on("credentialList", () => ({
     case: "credentials",
-    value: { credentials: [{ name: "GH" }] },
+    value: { credentials: [{ kind: "connection", name: "GH" }] },
   }));
   renderScreen(<MachinesScreen />, { client: c });
-  await waitFor(() => expect(screen.getByTestId("open-credentials").textContent).toBe("Credentials1 key"));
+  await waitFor(() =>
+    expect(screen.getByTestId("open-connections").textContent).toBe("Connections1 connection"),
+  );
 });
 
-test("wide (the Mac's Machines page has its own tabs) there are no Agents or Credentials rows", () => {
+test("wide (the Mac's Machines page has its own tabs) there are no Agents or Connections rows", () => {
   renderScreen(<MachinesScreen />, { client: client(), wide: true });
   expect(screen.queryByTestId("open-agents")).toBeNull();
   expect(screen.queryByTestId("machines-label")).toBeNull();
@@ -157,7 +164,7 @@ test("the wide window filters the grid by name, whatever the case", async () => 
   });
   expect(screen.getByTestId("add-machine").textContent).toBe("Add a Machine");
   await user.type(screen.getByLabelText("Search"), "MIN");
-  expect(cards()).toEqual(["IdleMiniReady"]);
+  expect(cards()).toEqual(["MiniIdle"]);
 });
 
 test("the address /machines/new opens the sheet, and closing it returns to the list in place", async () => {
@@ -187,7 +194,7 @@ test.each([
   [machineVm({ role: "coordinator", hostedProjects: ["p1"] }), "Coordinator · 1 project", "machine-detail"],
   [machineVm({ role: "coordinator", online: false }), "Coordinator · Asleep", "machine-detail"],
   [machineVm({ role: "capability", status: "pending" }), "Node · Waiting for approval", "approve-machine"],
-  [machineVm({ status: "pending" }), "Idle", "approve-machine"],
+  [machineVm({ status: "pending" }), "Waiting for approval", "approve-machine"],
 ])("the page of %o is headed %s and shows its %s", (m, sub, body) => {
   renderScreen(<MachinesScreen id={m.id} />, { client: client([m]), wide: true });
   expect(screen.getByTestId("title").textContent).toBe("Studio");

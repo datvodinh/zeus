@@ -9,9 +9,8 @@ import (
 	pb "example.com/app/shared/gen/protocolv1"
 )
 
-// A connection's hosts are where its values may go. A run never holds a value of a connection bound to hosts: it
-// holds a stand-in, and its egress proxy puts the value in only in a request to one of these hosts. A plain
-// connection's values reach the run as they are (a database password, a key that signs requests on the client).
+// A connection's hosts are where its values are used, and they are optional. The run's brief names them and its
+// egress allowlist admits them (D20); the values reach the run as they are either way.
 
 const maxHosts = 16
 
@@ -33,9 +32,6 @@ func checkedHosts(c *pb.CredentialSet) ([]string, error) {
 	}
 	if len(out) > maxHosts {
 		return nil, bad(fmt.Sprintf("A connection has at most %d hosts", maxHosts))
-	}
-	if len(out) == 0 && !c.Plain {
-		return nil, bad("Say where the connection is used: the hosts its values are sent to, like api.stripe.com. Or let agents see its values")
 	}
 	return out, nil
 }

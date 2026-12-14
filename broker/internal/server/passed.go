@@ -8,9 +8,9 @@ import (
 	pb "example.com/app/shared/gen/protocolv1"
 )
 
-// onItsComputer answers an HTTP request about a project, a thread or a run: from the broker's own records, or, when
-// a computer holds them, by passing the request to that computer. A request from one of your computers
-// is passed on only once its certificate checked out, with the computer's id.
+// onItsComputer passes an HTTP request about a project, a thread or a run to the computer that holds its records;
+// one that names none is the broker's own. A request from one of your computers is passed on only once its
+// certificate checked out, with the computer's id.
 func (s *Server) onItsComputer(fromMachine bool, own http.HandlerFunc) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		kind, id := "project", r.PathValue("project")
@@ -24,15 +24,14 @@ func (s *Server) onItsComputer(fromMachine bool, own http.HandlerFunc) http.Hand
 			http.Error(w, "the project is moving to its computer", http.StatusServiceUnavailable)
 			return
 		}
+		if id == "" {
+			own(w, r)
+			return
+		}
 		home := s.homes.Owner(r.Context(), kind, id)
 		if home == "" {
-			done := s.homes.Own()
-			if home = s.homes.Owner(r.Context(), kind, id); home == "" {
-				defer done()
-				own(w, r)
-				return
-			}
-			done()
+			http.Error(w, "no such "+kind, http.StatusNotFound)
+			return
 		}
 		machine := ""
 		if fromMachine {

@@ -6,7 +6,6 @@ import (
 	"regexp"
 	"slices"
 	"strings"
-	"time"
 	"unicode/utf8"
 
 	"example.com/app/shared/common/modelkeys"
@@ -88,27 +87,45 @@ func (s *Service) setConnection(ctx context.Context, c *pb.CredentialSet, name s
 		return err
 	}
 	if existing == nil {
-		if err := s.lease.Put(ctx, "connection", name, "", "", time.Time{}); err != nil {
+		if err := s.q.PutCredential(ctx, store.PutCredentialParams{Kind: "connection", Name: name}); err != nil {
 			return err
 		}
 	}
 	if err := s.q.SetCredentialDescription(ctx, store.SetCredentialDescriptionParams{Kind: "connection", Name: name, Description: desc}); err != nil {
 		return err
 	}
-	if err := s.q.SetCredentialHosts(ctx, store.SetCredentialHostsParams{Kind: "connection", Name: name, Hosts: hosts, Plain: c.Plain}); err != nil {
+	if err := s.q.SetCredentialHosts(ctx, store.SetCredentialHostsParams{Kind: "connection", Name: name, Hosts: hosts}); err != nil {
 		return err
 	}
 	if len(c.Values) == 0 {
 		return nil
 	}
+	// The connector is one secret in OpenBao, written whole: kept values carried over, the ones left out gone.
+	stored := map[string]string{}
+	if existing != nil {
+		if stored, err = s.lease.Values(ctx, "connection", name); err != nil {
+			return err
+		}
+	}
+	values := map[string]string{}
 	keep := make([]string, 0, len(c.Values))
 	for _, v := range c.Values {
 		k, value := strings.TrimSpace(v.Key), strings.TrimSpace(v.Value)
 		keep = append(keep, k)
 		if value == "" {
+			value = stored[k]
+		}
+		values[k] = value
+	}
+	if err := s.lease.SetValues(ctx, "connection", name, values); err != nil {
+		return err
+	}
+	for _, v := range c.Values {
+		k, value := strings.TrimSpace(v.Key), strings.TrimSpace(v.Value)
+		if value == "" {
 			continue
 		}
-		if err := s.lease.PutValue(ctx, "connection", name, k, value, hintOf(value)); err != nil {
+		if err := s.q.PutCredentialKey(ctx, store.PutCredentialKeyParams{Kind: "connection", Name: name, Key: k, Hint: hintOf(value)}); err != nil {
 			return err
 		}
 	}
@@ -132,33 +149,28 @@ func (s *Service) Connections(ctx context.Context) []*pb.CredentialInfo {
 	var out []*pb.CredentialInfo
 	for _, c := range all.Credentials {
 		if c.Kind == "connection" {
-			out = append(out, &pb.CredentialInfo{Kind: c.Kind, Name: c.Name, Description: c.Description, Keys: c.Keys, Machines: c.Machines, Agents: c.Agents, Hosts: c.Hosts, Plain: c.Plain})
+			out = append(out, &pb.CredentialInfo{Kind: c.Kind, Name: c.Name, Description: c.Description, Keys: c.Keys, Machines: c.Machines, Hosts: c.Hosts})
 		}
 	}
 	return out
 }
 
-// leaseConnection adds a connection's values to a run's lease: a plain one's to its env, as they are; one bound to
-// hosts as a connector, whose values the run's egress proxy alone holds. A value under a model key variable never
-// reaches an agent (none can be stored; this holds should one be there all the same).
+// leaseConnection adds a connection's values to a run's env, as they are, and its hosts to the lease's connectors for
+// the run's brief. A value under a model key variable never reaches an agent (none can be stored; this holds should
+// one be there all the same).
 func (s *Service) leaseConnection(ctx context.Context, c store.ListRunCredentialsRow, r store.Run, l *pb.Lease) bool {
 	vs, err := s.lease.Values(ctx, c.Kind, c.Name)
 	if err != nil || len(vs) == 0 {
 		return false
 	}
-	bound := &pb.LeasedConnector{Name: c.Name, Hosts: c.Hosts, Values: map[string]string{}}
 	for k, v := range vs {
 		if r.Harness != "script" && modelkeys.Is(k) {
 			continue
 		}
-		if c.Plain {
-			l.Env[k] = v
-		} else {
-			bound.Values[k] = v
-		}
+		l.Env[k] = v
 	}
-	if len(bound.Values) > 0 {
-		l.Connectors = append(l.Connectors, bound)
+	if len(c.Hosts) > 0 {
+		l.Connectors = append(l.Connectors, &pb.LeasedConnector{Name: c.Name, Hosts: c.Hosts})
 	}
 	return true
 }

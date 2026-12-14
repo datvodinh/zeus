@@ -4,6 +4,8 @@ import (
 	"context"
 	"errors"
 	"net/http"
+	"slices"
+	"strings"
 	"sync"
 	"time"
 
@@ -124,6 +126,38 @@ func (outside) LeaseSecrets(context.Context, *computers.Machine, store.Run, stri
 }
 
 func (outside) Scopes(context.Context) []store.ListRunCredentialsRow { return nil }
+
+// Credentials stands for the control side's connections: their names, scopes and hosts, never a value.
+type Credentials struct {
+	outside
+	Rows []store.ListRunCredentialsRow
+	mu   sync.Mutex
+	// Uses are what the project side reported as allowed, "<thread or schedule>|<name>", in the order reported.
+	Uses []string
+}
+
+func (c *Credentials) Scopes(context.Context) []store.ListRunCredentialsRow { return c.Rows }
+
+func (c *Credentials) Allow(_ context.Context, at seam.ConnectionAt, name string) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if u := at.Thread + at.Schedule + "|" + name; !slices.Contains(c.Uses, u) {
+		c.Uses = append(c.Uses, u)
+	}
+}
+
+func (c *Credentials) Release(_ context.Context, at seam.ConnectionAt) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	c.Uses = slices.DeleteFunc(c.Uses, func(u string) bool { return strings.HasPrefix(u, at.Thread+at.Schedule+"|") })
+}
+
+// Allowed is a copy of Uses.
+func (c *Credentials) Allowed() []string {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	return slices.Clone(c.Uses)
+}
 
 func (outside) Connections(context.Context) []*pb.CredentialInfo { return nil }
 

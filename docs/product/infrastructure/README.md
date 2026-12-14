@@ -17,7 +17,7 @@ messages and keeps sign-in and secrets ([model.md](../model.md#two-layers)). Wha
 | [placement.md](placement.md) | Workers and placement, moves and checkpoints |
 | [git.md](git.md) | Pull requests, the integration branch and merges |
 | [storage.md](storage.md) | Where each kind of state is kept |
-| [secrets.md](secrets.md) | The vault, connections, leases and stand-ins |
+| [secrets.md](secrets.md) | The vault, connections, leases and grants |
 | [sandbox.md](sandbox.md) | Sandboxes and network egress |
 | [desktops.md](desktops.md) | Agent desktops for computer use, and the computer's real screen |
 | [security.md](security.md) | Principles, trust boundaries, the editor, checkpoints, threat model, audit |
@@ -93,8 +93,8 @@ secrets service and a relay between the apps and your computers. It runs no harn
 threads, the event log, the Inbox, policy, placement, schedules, memory and files) live on one of your own
 computers, its coordinator's, whose daemon runs the project side on its own database; the apps are a remote view of
 it. What the broker keeps about such a project is its name, avatar, which computer holds it and badge counts, plus a
-sealed backup it cannot open. It holds a project's records itself only while no computer of yours can take it, or
-when run with `-records-on-host=false` ([A project on its computer](hosts.md#a-project-on-its-computer)).
+sealed backup it cannot open. It holds no project's records itself: a project needs a computer from its first moment
+([A project on its computer](hosts.md#a-project-on-its-computer)).
 
 - **Model sign-ins and keys never reach the broker.** Each worker runs its agents on its own sign-in or key
   ([harnesses.md](harnesses.md#sign-ins-and-limits)).
@@ -105,7 +105,7 @@ when run with `-records-on-host=false` ([A project on its computer](hosts.md#a-p
   ([The standby's copy](hosts.md#the-standbys-copy)).
 - **Coordinators of one owner's projects message each other** through the relay, labeled as information and never
   as an approval ([coordinator.md](../agents/coordinator.md#coordinators-messaging-each-other)).
-- **One broker serves several workspaces**, each apart by construction: its own schema, data folder, vault key and
+- **One broker serves several workspaces**, each apart by construction: its own schema, data folder, OpenBao path and
   CA ([Workspaces](broker.md#workspaces)).
 
 Why: when the broker host ran the coordinator's harness, the owner's model login sat next to the vault key, and one

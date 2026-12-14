@@ -20,21 +20,32 @@ func (h credentialsHost) Audit(ctx context.Context, actor, action string, detail
 func (h credentialsHost) ReplacePaused(ctx context.Context) { h.s.replacePaused(ctx) }
 
 func (h credentialsHost) CancelRevoked(ctx context.Context, r store.Run) {
+	// The run's project's computer stops the run and places the thread again.
 	if home := h.s.homes.Owner(ctx, "run", r.ID); home != "" {
-		// The run's project is on a computer: its project side stops the run and places the thread again.
 		_, _ = h.s.homes.Side(ctx, home, tunnel.SideCall{Op: tunnel.SideCancelRevoked, Run: r.ID})
-		return
 	}
-	d := h.s.daemonFor(text(r.MachineID))
-	if d == nil {
-		return
-	}
-	h.s.Hub.ReleaseWhenStopped(r.ID)
-	_ = d.Conn.Push(ctx, &pb.Event{Kind: &pb.Event_RunCancel{RunCancel: &pb.RunCancel{Run: r.ID, Reason: "credential revoked"}}})
 }
 
 func (h credentialsHost) Run(ctx context.Context, id string) (store.Run, error) {
 	return h.s.runAnywhere(ctx, id)
+}
+
+func (h credentialsHost) Disallow(ctx context.Context, thread, name string) error {
+	home := h.s.homes.Owner(ctx, "thread", thread)
+	if home == "" {
+		return nil
+	}
+	_, err := h.s.homes.Side(ctx, home, tunnel.SideCall{Op: tunnel.SideConnectionDisallow, Thread: thread, Text: name})
+	return err
+}
+
+func (h credentialsHost) DropFromSchedules(ctx context.Context, project, name string) error {
+	home := h.s.homes.Owner(ctx, "project", project)
+	if home == "" {
+		return nil
+	}
+	_, err := h.s.homes.Side(ctx, home, tunnel.SideCall{Op: tunnel.SideScheduleDropConnection, Project: project, Text: name})
+	return err
 }
 
 // modelsHost is what the models package needs from the broker.

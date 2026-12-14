@@ -338,8 +338,8 @@ struct RouteView: View {
         case .agents: AgentsScreen()
         case .agent(let id): AgentDetailScreen(id: id)
         case .harness(let h): HarnessScreen(harness: h)
-        case .credentials: CredentialsScreen()
-        case .credential(let key): CredentialDetailScreen(key: key)
+        case .credentials: ConnectionsScreen()
+        case .credential(let key): ConnectionDetailScreen(key: key)
         case .settings: SettingsScreen()
         case .search: SearchScreen()
         }

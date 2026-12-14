@@ -72,20 +72,6 @@ func TestSandboxPrefixHidesTheHomeAndStateAndLeavesOnlyTheBridgeAsNetwork(t *tes
 	}
 }
 
-func TestSandboxPrefixShowsTheTrustFolderOnlyToARunThatTrustsItsProxy(t *testing.T) {
-	t.Parallel()
-	d := &Runner{runs: map[string]*run{}, cfg: Config{Dir: t.TempDir(), Self: "/opt/daemon/daemon"}}
-	r := newRun(d, assigned("r1", "script"))
-	if got := after(r.sandboxPrefix("/w", "/s"), "--ro-bind-try", 2); len(got) != 0 {
-		t.Fatalf("a run with no connectors is shown %v", got)
-	}
-	r.trusted = true
-	got := after(r.sandboxPrefix("/w", "/s"), "--ro-bind-try", 2)
-	if len(got) != 1 || got[0][0] != r.trustDir() || got[0][1] != r.trustDir() {
-		t.Fatalf("a run that trusts its proxy is shown %v, want %s", got, r.trustDir())
-	}
-}
-
 func TestNetPrefixKeepsTheFileSystemAndTakesTheNetworkAway(t *testing.T) {
 	t.Parallel()
 	d := &Runner{runs: map[string]*run{}, cfg: Config{Self: "/opt/daemon/daemon"}}
