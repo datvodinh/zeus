@@ -85,7 +85,7 @@ The product has two layers, and its pages follow them ([model.md](product/model.
 | [structure.md](engineering/structure.md) | Where code goes in every language, the size limits, where media may live, and the check that enforces them |
 | [testing.md](engineering/testing.md) | The test layers (unit, property, integration, end-to-end), the rules and each module's tools |
 | [ci.md](engineering/ci.md) | What runs on GitHub for a pull request and a push, where a Linux job runs, and what to run before you push |
-| [apple-runner.md](engineering/apple-runner.md) | The self-hosted Mac runner for the Apple workflows |
+| [apple-runner.md](engineering/apple-runner.md) | The Apple workflows on GitHub's macOS runners: what a run does, inputs, signing |
 | [public-release.md](engineering/public-release.md) | Making this repository public: what it publishes, the checks and settings first, the runners' fork guard |
 
 Other docs live next to their code: `apps/apple/README.md` (Apple app structure and look), `e2e/README.md` (how the

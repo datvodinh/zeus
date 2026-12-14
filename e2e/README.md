@@ -19,9 +19,9 @@ tests live beside the code they test (`docs/engineering/testing.md`).
 - `apps/pwa/e2e` (package `e2e-web`, outside this folder): Playwright against the built web app on real brokers (started by `go/webstack` TestWebStack), at Mac width
   (`mac` project) and iPhone width (`phone` project, `*.phone.spec.ts`). Run `mise run e2e:web`; it builds the wasm
   core and the web app first. `SHOTS=<dir>` with `shots*.spec.ts` saves screenshots of every screen.
-- `apple/`: XCUITest flows, run on the self-hosted Mac by dispatching `apple.yml`.
+- `apple/`: XCUITest flows, run by `apple.yml` on GitHub's macOS runners (pull requests that touch the apps, and dispatch).
 
-GitHub runs `go/` and the web suite for a change that touches them, and `apple/` runs only when dispatched
+GitHub runs `go/` and the web suite for a change that touches them, and `apple/` for a change to the Apple apps
 (`docs/engineering/ci.md`). Before pushing, run the tests of the feature you changed.
 
 Postgres comes from `e2e/compose.yaml`, started by the tests themselves; each test creates and drops its own database.

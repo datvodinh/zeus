@@ -116,12 +116,11 @@ jobs:
       - run: cd worker/sandbox && uv build
 
   # The Mac app as a Developer ID signed, notarized DMG on the apple GitHub release (apps/apple/mac-release.sh).
-  # Xcode Cloud keeps TestFlight. The certificate lives only in a keychain this job makes and deletes; nothing here
-  # opens the app or takes the Mac's screen.
+  # Xcode Cloud keeps TestFlight. The certificate lives only in a keychain this job makes and deletes.
   apple:
     needs: release-please
     if: needs.release-please.outputs.apple == 'true'
-    runs-on: [self-hosted, macOS, ARM64]
+    runs-on: xcode-27
     timeout-minutes: 90
     permissions:
       contents: write

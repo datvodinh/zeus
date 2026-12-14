@@ -12,7 +12,7 @@ How the repo is built, checked and released, and how we know the system works. A
 | [structure.md](structure.md) | Where code goes in every language, the size limits, where media may live, and the check that enforces them |
 | [testing.md](testing.md) | The test layers (unit, property, integration, end-to-end), the rules and each module's tools |
 | [ci.md](ci.md) | What runs on GitHub for a pull request and a push, where a Linux job runs, and what to run before you push |
-| [apple-runner.md](apple-runner.md) | The self-hosted Mac runner for the Apple workflows |
+| [apple-runner.md](apple-runner.md) | The Apple workflows on GitHub's macOS runners: what a run does, inputs, signing |
 | [public-release.md](public-release.md) | Making this repository public: what it publishes, the checks and settings first, the runners' fork guard |
 
 ## How we know it works
