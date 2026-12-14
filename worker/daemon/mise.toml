@@ -11,6 +11,8 @@ run = [
   "go build ./...",
   "GOOS=darwin GOARCH=arm64 go build -o /dev/null ./cmd/daemon",
   "GOOS=windows GOARCH=amd64 go build -o /dev/null ./cmd/daemon",
+  "GOOS=darwin GOARCH=arm64 go build -o /dev/null ./cmd/helper",
+  "GOOS=windows GOARCH=amd64 go build -o /dev/null ./cmd/helper",
 ]
 
 [tasks.test]

@@ -148,6 +148,17 @@ linters:
               desc: harness adapters must not import daemon packages
           allow:
             - example.com/app/worker/daemon/harness
+        # The capture helper is its own binary beside the daemon: it shares only shared/media with it.
+        helper-stays-apart:
+          list-mode: lax
+          files:
+            - "**/worker/daemon/capture/**"
+            - "**/worker/daemon/cmd/helper/**"
+          deny:
+            - pkg: example.com/app/worker/daemon
+              desc: the capture helper must not import daemon packages
+          allow:
+            - example.com/app/worker/daemon/capture
         # A feature package reaches the rest through its Host interface, never by importing another feature.
         # Add each new feature package to files and to deny. fleet is the layer below: features may import it.
         features-stand-alone:
