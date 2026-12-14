@@ -180,4 +180,4 @@ Pull request:
       2026-12-14: several brokers names D2; the standby's copy and the sealed backup already say each is the whole
       project; the broker's own leftovers (the push badge, the schedule lag metric, `state_changes`) are in the row
       "The broker stores no conversation".
-- [ ] F.3 Moved to `finished/`, row added.
+- [x] F.3 Moved to `finished/`, row added. 2026-12-14.

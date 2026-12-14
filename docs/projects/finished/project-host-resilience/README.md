@@ -1,10 +1,11 @@
 # Project host resilience
 
-> Status, 2026-12-14: In execution. Spec, prototypes and plan approved by the owner (G.1 to G.3); P1 (schema
-> versions), P2 (restart-safe broker state), P3 (held and peer messages in the records), P4 (`moving`,
-> `coord_hello`), P5 (the late records), P6 (cleanup and removed computers), P7 (workspace removal) and P8 (the
-> broker holds no project: D6 and D7 answered, the drop and the flag's removal built) built; the checklists hold each
-> phase's state.
+> Status, 2026-12-14: Finished. P1 to P9 built (not released): schema versions, restart-safe broker state, held and
+> peer messages in the records, `moving`, the late records, cleanup and removed computers, workspace removal, the
+> broker holding no project (D6 and D7: its own rows in control tables, the project flags sent in the mirror, the
+> drop) and workspaces that open on demand. Left open (coding checklist, F.2, and the deployment checklist): the
+> releases, the Apple UI tests T4.4 and T6.6, several brokers (D2), and the flaky
+> `TestAnInboxEventOfAProjectOnAComputerGetsItsPlaceAndIsNotStored`, which failed as often before P8.
 > Scope: broker (gateway, homes, standby, backup, workspaces), daemon (host, records), project side, shared
 > (`db`, `tunnel`), web and Apple apps (one status line, a project lost with its computer); contract changes:
 > `coord_hello` removed and its field reserved, `coordinator_state: moving` sent (v1.73), `Project.lost_with` (v1.75), `project.create` refused without a computer (v1.76); migrations: new tables in the broker and the records, then the
@@ -24,10 +25,10 @@
 ## Why
 
 A project's records live on its coordinator's computer by default (`-records-on-host`), with a standby copy and a
-sealed backup ([hosts](../../product/infrastructure/hosts.md)). The steps that make that safe are built, but the edges
+sealed backup ([hosts](../../../product/infrastructure/hosts.md)). The steps that make that safe are built, but the edges
 are not: what the first computer wrote after the last copy is set aside and never merged, a broker restart forgets who
 is away and which messages are held, and the broker still keeps every project table. These are the leftovers of
-[The coordinator on your machine](../../engineering/gaps.md#the-coordinator-on-your-machine-2026-11-30).
+[The coordinator on your machine](../../../engineering/gaps.md#the-coordinator-on-your-machine-2026-11-30).
 
 ## Findings
 
@@ -36,14 +37,14 @@ H14 to H17 are new.
 
 | # | Finding | Evidence at `35f28ca9` | Effect |
 | --- | --- | --- | --- |
-| H1 | When a computer whose project its standby took comes back, its rows go into one sealed file, `copies/<project>.aside`, and nothing ever reads it. The rows are exported and deleted; the project's blobs stay in that computer's blob store | `worker/daemon/host/take.go:200-251`; [hosts.md](../../product/infrastructure/hosts.md#the-standby-takes-over) | Work done just before a takeover is lost to the project |
+| H1 | When a computer whose project its standby took comes back, its rows go into one sealed file, `copies/<project>.aside`, and nothing ever reads it. The rows are exported and deleted; the project's blobs stay in that computer's blob store | `worker/daemon/host/take.go:200-251`; [hosts.md](../../../product/infrastructure/hosts.md#the-standby-takes-over) | Work done just before a takeover is lost to the project |
 | H2 | The away timer is a map in memory, and a computer first seen away starts it at the pass that sees it | `broker/internal/worker/standby/standby.go:24-27`, `takeover.go:37-41` | A broker restart starts every wait again and delays a takeover |
 | H3 | The broker lays `away` and `restoring` over a row; the project side says `no_host`, `away`, `standby` or `ready`. `moving` is named on the wire and never set: a request during a move gets an error with reason `moving` instead | `broker/internal/gateway/homes/owner.go:189-192`, `project/projects/rows.go:117-127`, `broker/internal/gateway/route.go:204-206`, `proto/protocol/v1/common.proto:71-74` | The apps cannot show a move in progress |
 | H4 | A standby takes over only with a copy in the schema its own records are on, and the computer refuses a copy or a move in another schema. A backup restore goes through the same take, so one in an older schema is refused | `broker/internal/worker/standby/takeover.go:45-48`, `worker/daemon/host/take.go:61-63`, `worker/daemon/host/move.go:98-99`, `broker/internal/server/moves_between.go:51-54` | Any migration that reaches one computer before the other strands the standby copy until both update; a computer that died before its update can never be restored |
 | H5 | Messages held for a run that cannot take them are in the project side's memory | `project/threads/held.go:85-93` | After the project side restarts (the broker's, or a daemon's) the agent sees them only with the next message |
 | H6 | The broker keeps the `inbox` and `projects` events of a project on its computer in memory only, and reads them again from that computer after a restart | `broker/internal/gateway/homes/shared.go:15-20`, `shared.go:25-53` | After a broker restart, while that computer is off, its Inbox cards are not shown |
 | H7 | Removing a computer closes its socket and moves its runs; nothing looks at the projects whose records it holds. A standby with a copy still takes over after the wait, because a removed computer is never online again | `broker/pkg/fleet/machines.go:118-147`, `standby/takeover.go:33-49` | A project with no standby and no backup is listed away for ever |
-| H8 | With `-records-on-host=false` the moves, standby and backup passes do not run at all | `broker/internal/server/server.go:369-375` | Projects that already moved lose their standby copies and backups; [run-a-broker.md](../../product/infrastructure/run-a-broker.md) does not say so |
+| H8 | With `-records-on-host=false` the moves, standby and backup passes do not run at all | `broker/internal/server/server.go:369-375` | Projects that already moved lose their standby copies and backups; [run-a-broker.md](../../../product/infrastructure/run-a-broker.md) does not say so |
 | H9 | A computer drops a copy only of a project that is still on a computer and has another standby; the backups are deleted only all at once, when backups are turned off. No request deletes a project today: `project.removed` is on the wire and nothing sends it | `standby/standby.go:71-79`, `broker/internal/worker/backup/backup.go:101-117`, `proto/protocol/v1/events.proto:462-465` | A copy or backup whose project left (a workspace removed, a project lost with its computer) stays for ever; each copy and backup is the whole project |
 | H10 | The broker opens every workspace that has an owner when it starts, and there is only `broker workspace add` | `broker/internal/gateway/workspaces/host.go:132-144`, `registry.go:86-90`, `broker/cmd/broker/main.go:133-135` | A broker with many workspaces holds them all in memory; a workspace cannot be removed |
 | H11 | Socket routing and approval waiters are in memory: one broker per database | gaps.md, Several brokers | No second broker for failover |
@@ -224,7 +225,7 @@ Changed in the build (2026-12-11, P5):
   row and not in the broker's own records, once it has been so for 7 days. The delay covers a project in the middle
   of a restore.
 - Incremental copies and backups are not built here. The copy is rate-limited to one in ten times its own length, and
-  [git-source-of-truth](../git-source-of-truth/README.md) phase 9 leaves only the live streams in the records, which
+  [git-source-of-truth](../../git-source-of-truth/README.md) phase 9 leaves only the live streams in the records, which
   shrinks every copy. Confidence 70%; revisited if a copy of a real project passes one minute.
 
 Changed in the build (2026-12-11, P6):
@@ -463,12 +464,12 @@ Changed in the build (2026-12-14, P9):
 
 ## Out of scope
 
-- Git as the store of durable state ([git-source-of-truth](../git-source-of-truth/README.md)); the daemon socket's
-  transport ([daemon-grpc](../daemon-grpc/README.md)).
-- Several brokers on one database (D2): after [team-workspaces](../team-workspaces/README.md).
+- Git as the store of durable state ([git-source-of-truth](../../git-source-of-truth/README.md)); the daemon socket's
+  transport ([daemon-grpc](../../daemon-grpc/README.md)).
+- Several brokers on one database (D2): after [team-workspaces](../../team-workspaces/README.md).
 - Incremental copies and backups (Design, cleanup).
 - A request that deletes a project: none exists; the cleanup above covers what such a request would leave.
 - An app that showed what the first computer wrote after the last copy and keeps showing it until the chat is opened
-  again ([gaps.md](../../engineering/gaps.md#the-coordinator-on-your-machine-2026-11-30)): the late-records thread
+  again ([gaps.md](../../../engineering/gaps.md#the-coordinator-on-your-machine-2026-11-30)): the late-records thread
   makes the work visible; the apps' stale lines stay a gap.
-- Checking a computer's box key against the CA before a restore seals for it ([security-hardening](../security-hardening/README.md)).
+- Checking a computer's box key against the CA before a restore seals for it ([security-hardening](../../security-hardening/README.md)).

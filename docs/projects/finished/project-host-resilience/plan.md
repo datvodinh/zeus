@@ -7,10 +7,10 @@ Spec: [README.md](README.md). State: [coding](coding-checklist.md), [tests](test
 
 - Work on `main` (the owner's rule); each phase is its own commits and pull request.
 - A contract change is one pull request: `proto/`, `mise run gen`, the broker, the daemon and every app (P4).
-- Tests first, in every layer ([testing.md](../../engineering/testing.md)): unit tests beside the code in each module
+- Tests first, in every layer ([testing.md](../../../engineering/testing.md)): unit tests beside the code in each module
   touched, integration tests where packages meet (`*_integration_test.go` behind `integration` when it needs
   Postgres), an end-to-end test for every flow that crosses the broker and a daemon, and a property test for each
-  rule a fix restores ([property-tests.md](../../engineering/property-tests.md)).
+  rule a fix restores ([property-tests.md](../../../engineering/property-tests.md)).
 - A change to a run's or a takeover's states changes its TLA+ model in `docs/engineering/formal` in the same pull
   request.
 - The broker stores no conversation: held messages, peer messages and late records stay in a project's records.

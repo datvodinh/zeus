@@ -361,7 +361,7 @@ flowchart TD
    is back with its copy. A project its standby already ran for the removed
    computer stays there too: the standby is told to stop waiting for it (`side.call` `standby.stays`).
 2. **A backup** leaves the project away; the Coordinator page offers Restore To, as for any computer that is gone.
-3. **Neither** (D5 of [project-host-resilience](../../projects/project-host-resilience/README.md)): the broker writes
+3. **Neither** (D5 of [project-host-resilience](../../projects/finished/project-host-resilience/README.md)): the broker writes
    the removed computer's name into the row it keeps (`Project.lost_with`) and tells the apps. The project stays
    listed away with what the broker still knows of it, and nothing restarts it; its chat is read only, with the
    reason and Archive in place of the composer, and the Coordinator page names the computer as Removed with no Move
