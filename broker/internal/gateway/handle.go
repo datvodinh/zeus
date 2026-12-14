@@ -79,7 +79,11 @@ func (a *session) handle(ctx context.Context, req *pb.Request) (*pb.Response, er
 			return nil, &wire.Error{Code: "forbidden", Message: "Confirm with your passkey to delete this project", Reason: "passkey"}
 		}
 	case *pb.Request_EditorOpen:
-		out, err := s.host.EditorOpen(ctx, a.who, p.EditorOpen)
+		trees, err := a.projectTrees(ctx, p.EditorOpen)
+		if err != nil {
+			return nil, err
+		}
+		out, err := s.host.EditorOpen(ctx, a.who, p.EditorOpen, trees)
 		if err != nil {
 			return nil, err
 		}

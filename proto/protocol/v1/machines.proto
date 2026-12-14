@@ -302,7 +302,36 @@ message RelayReply {
 message EditorOpen {
   string machine = 1;
   string project = 2;
+  // One thread's tree, from an app that does not send threads.
   string thread = 3;
+  // The threads whose trees the editor opens, each the project's and on this machine. Empty with thread: that one.
+  repeated string threads = 4;
+}
+
+// EditorTree is one thread's git tree (its work folder) on the computer of its latest run.
+message EditorTree {
+  string thread = 1;
+  string title = 2;
+  // The thread's state, as Thread.state.
+  string state = 3;
+  // Its agent is running a turn: the tree is read-only in the editor.
+  bool active = 4;
+  string machine = 5;
+  string machine_name = 6;
+  // thread/<id> when the thread works in a repository; empty for a plain folder.
+  string branch = 7;
+  // The thread is done or failed: shown behind "Show finished".
+  bool finished = 8;
+}
+
+// EditorTreesGet lists a project's trees: editor.trees.
+message EditorTreesGet {
+  string project = 1;
+}
+
+// EditorTrees is a project's trees, newest thread first.
+message EditorTrees {
+  repeated EditorTree trees = 1;
 }
 
 // EditorSession is one editor that is running. The address is on the editor's own origin, never the app's, and
@@ -316,6 +345,8 @@ message EditorSession {
   string folder = 4;
   // It ends after this long with nobody using it.
   int64 idle_ms = 5;
+  // The computer opened the asked trees as a workspace. False: its daemon is older and opened a folder.
+  bool workspace = 6;
 }
 
 // EditorClose ends an editor you opened.
@@ -330,6 +361,8 @@ message EditorStart {
   string base_path = 2;
   string project = 3;
   string thread = 4;
+  // The trees to open as a workspace, with the titles that name their folders.
+  repeated EditorTree trees = 5;
 }
 
 // EditorReport says an editor is up, or why it is not (daemon to broker).
@@ -338,7 +371,9 @@ message EditorReport {
   string error = 2;
   // The server wants paths without base_path.
   bool strip_base = 3;
+  // The folder it opened, or the workspace file when workspace is set.
   string folder = 4;
+  bool workspace = 5;
 }
 
 // EditorDial asks the computer for one more connection to a running editor: it connects to the broker's

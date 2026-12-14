@@ -129,6 +129,9 @@ func (s *Service) GitCredential(ctx context.Context, d *computers.Machine, g *pb
 	if g.Project != "" {
 		return s.projectCredential(ctx, d, g.Project)
 	}
+	if g.EditorSession != "" {
+		return s.editorCredential(ctx, d, g)
+	}
 	r, err := s.host.OwnRun(ctx, d, g.Run)
 	if err != nil {
 		return nil, err

@@ -389,6 +389,8 @@ func (e *emitted) MachineView(_ context.Context, m store.Machine) *pb.Machine {
 
 func (e *emitted) ReplacePaused(context.Context) { e.re <- struct{}{} }
 
+func (*emitted) Audit(context.Context, string, string, any) {}
+
 func TestSignInsAreKeptOnlyWhenTheyDifferFromWhatIsStored(t *testing.T) {
 	t.Parallel()
 	pool := dbtest.Pool(t)

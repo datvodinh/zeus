@@ -426,6 +426,90 @@ func (q *Queries) ListRuns(ctx context.Context, threadID string) ([]ListRunsRow,
 	return items, nil
 }
 
+const listThreadTrees = `-- name: ListThreadTrees :many
+SELECT t.id, t.project_id, t.parent_id, t.title, t.goal, t.state, t.reason, t.fix, t.latest, t.needs, t.harness, t.provider, t.model, t.schedule_label, t.created_at, t.updated_at, t.inbound, t.in_turn, t.sign_in, t.plan_now, t.plan_total, t.plan_step, t.changes, coalesce(r.machine_id, '')::text AS tree_machine, coalesce(m.name, '')::text AS tree_machine_name
+FROM threads t
+LEFT JOIN LATERAL (SELECT machine_id FROM runs WHERE runs.thread_id = t.id ORDER BY created_at DESC LIMIT 1) r ON true
+LEFT JOIN machines m ON m.id = r.machine_id
+WHERE t.project_id = $1 AND t.harness <> 'script'
+ORDER BY t.created_at DESC
+`
+
+type ListThreadTreesRow struct {
+	ID              string
+	ProjectID       string
+	ParentID        pgtype.Text
+	Title           string
+	Goal            string
+	State           string
+	Reason          string
+	Fix             string
+	Latest          string
+	Needs           []byte
+	Harness         string
+	Provider        string
+	Model           string
+	ScheduleLabel   string
+	CreatedAt       pgtype.Timestamptz
+	UpdatedAt       pgtype.Timestamptz
+	Inbound         string
+	InTurn          bool
+	SignIn          string
+	PlanNow         int32
+	PlanTotal       int32
+	PlanStep        string
+	Changes         []byte
+	TreeMachine     string
+	TreeMachineName string
+}
+
+// A project's threads with the computer of each one's latest run, where its work folder is: the editor's trees.
+func (q *Queries) ListThreadTrees(ctx context.Context, projectID string) ([]ListThreadTreesRow, error) {
+	rows, err := q.db.Query(ctx, listThreadTrees, projectID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListThreadTreesRow
+	for rows.Next() {
+		var i ListThreadTreesRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.ProjectID,
+			&i.ParentID,
+			&i.Title,
+			&i.Goal,
+			&i.State,
+			&i.Reason,
+			&i.Fix,
+			&i.Latest,
+			&i.Needs,
+			&i.Harness,
+			&i.Provider,
+			&i.Model,
+			&i.ScheduleLabel,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+			&i.Inbound,
+			&i.InTurn,
+			&i.SignIn,
+			&i.PlanNow,
+			&i.PlanTotal,
+			&i.PlanStep,
+			&i.Changes,
+			&i.TreeMachine,
+			&i.TreeMachineName,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listThreads = `-- name: ListThreads :many
 SELECT id, project_id, parent_id, title, goal, state, reason, fix, latest, needs, harness, provider, model, schedule_label, created_at, updated_at, inbound, in_turn, sign_in, plan_now, plan_total, plan_step, changes FROM threads WHERE project_id = $1 AND ($2::text = '' OR state = $2) AND harness <> 'script' ORDER BY updated_at DESC
 `

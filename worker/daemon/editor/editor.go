@@ -19,6 +19,7 @@ import (
 	"sync"
 	"time"
 
+	"example.com/app/shared/common/toolsock"
 	pb "example.com/app/shared/gen/protocolv1"
 	"example.com/app/worker/daemon/harness/procgroup"
 )
@@ -36,6 +37,15 @@ type Config struct {
 	// Report tells the broker an editor is up, or why it is not.
 	Report func(ctx context.Context, r *pb.EditorReport)
 	Log    *slog.Logger
+	// DataDir is the servers' own settings and extensions folder, the daemon's: never the person's VS Code. Empty
+	// leaves the server's default and writes no settings.
+	DataDir string
+	// Self is the daemon's executable, which git runs for a credential and for the session's hooks.
+	Self string
+	// Call asks the broker (a credential for a session's tree).
+	Call func(ctx context.Context, req *pb.Request) (*pb.Response, error)
+	// Busy says a thread's agent is running a turn here: its tree is read-only and takes no commit.
+	Busy func(thread string) bool
 }
 
 // Service is the editors running on this computer, by session.
@@ -46,10 +56,16 @@ type Service struct {
 }
 
 type session struct {
+	id   string
 	dir  string
 	sock string
 	cmd  *exec.Cmd
 	done chan struct{}
+	// trees are the threads it opened as a workspace, dirs their folders here; ws is the workspace file.
+	trees []*pb.EditorTree
+	dirs  map[string]string
+	ws    string
+	git   *toolsock.Server
 }
 
 func New(cfg Config) *Service {
@@ -94,8 +110,14 @@ func (s *Service) folder(project, thread string) string {
 // it is; VS Code's server and openvscode-server must be told theirs.
 func (s *Service) args(sock, base string) (args []string, strip bool) {
 	args = append([]string{}, s.cfg.Cmd[1:]...)
-	if strings.TrimSuffix(filepath.Base(s.cfg.Cmd[0]), ".exe") == "code-server" {
+	if codeServer(s.cfg.Cmd) {
+		if s.cfg.DataDir != "" {
+			args = append(args, "--user-data-dir", s.cfg.DataDir)
+		}
 		return append(args, "--socket", sock, "--auth", "none"), true
+	}
+	if s.cfg.DataDir != "" {
+		args = append(args, "--server-data-dir", s.cfg.DataDir)
 	}
 	return append(args, "--socket-path", sock, "--without-connection-token", "--server-base-path", base), false
 }
@@ -124,11 +146,19 @@ func (s *Service) start(ctx context.Context, st *pb.EditorStart, rep *pb.EditorR
 	if err != nil {
 		return err
 	}
-	se := &session{dir: dir, sock: filepath.Join(dir, "s"), done: make(chan struct{})}
+	se := &session{id: st.Session, dir: dir, sock: filepath.Join(dir, "s"), done: make(chan struct{})}
 	args, strip := s.args(se.sock, st.BasePath)
 	rep.StripBase, rep.Folder = strip, s.folder(st.Project, st.Thread)
+	if err := s.prepare(ctx, se, st, rep); err != nil {
+		_ = os.RemoveAll(dir)
+		return err
+	}
 	se.cmd = exec.Command(s.cfg.Cmd[0], args...) // the command the computer's owner gave the daemon
 	se.cmd.Dir = rep.Folder
+	if rep.Workspace {
+		se.cmd.Dir = s.cfg.WorkDir
+		se.cmd.Env = gitEnv(s.cfg.Self, se.git.Path(), filepath.Join(dir, "hooks"))
+	}
 	var out tail
 	se.cmd.Stdout, se.cmd.Stderr = &out, &out
 	procgroup.Own(se.cmd)
@@ -209,7 +239,55 @@ func (s *Service) Stop(id string) {
 	if se.cmd != nil {
 		_ = procgroup.Kill(se.cmd)
 	}
+	if se.git != nil {
+		se.git.Close()
+	}
 	_ = os.RemoveAll(se.dir)
+}
+
+// prepare writes what a session's editor reads before it starts: the servers' settings, and for trees their
+// workspace, the hooks and the socket git asks.
+func (s *Service) prepare(ctx context.Context, se *session, st *pb.EditorStart, rep *pb.EditorReport) error {
+	if s.cfg.DataDir != "" {
+		if err := writeMachineSettings(s.cfg.Cmd, s.cfg.DataDir); err != nil {
+			return err
+		}
+	}
+	if len(st.Trees) == 0 {
+		return nil
+	}
+	se.trees, se.dirs, se.ws = st.Trees, s.treeDirs(st.Trees), filepath.Join(se.dir, workspaceName)
+	if err := writeWorkspace(se.ws, se.trees, se.dirs, s.cfg.Busy); err != nil {
+		return err
+	}
+	git, err := toolsock.Listen(context.WithoutCancel(ctx), filepath.Join(se.dir, "g"), s.handle(se))
+	if err != nil {
+		return err
+	}
+	se.git = git
+	if err := writeHooks(filepath.Join(se.dir, "hooks"), s.cfg.Self, git.Path()); err != nil {
+		return err
+	}
+	rep.Folder, rep.Workspace = se.ws, true
+	return nil
+}
+
+// TurnChanged is a thread's agent starting or ending a turn: each editor showing its tree rewrites its workspace,
+// so the tree is read-only while the agent works and editable again after.
+func (s *Service) TurnChanged(thread string) {
+	s.mu.Lock()
+	var mine []*session
+	for _, se := range s.run {
+		if _, ok := se.dirs[thread]; ok && se.ws != "" {
+			mine = append(mine, se)
+		}
+	}
+	s.mu.Unlock()
+	for _, se := range mine {
+		if err := writeWorkspace(se.ws, se.trees, se.dirs, s.cfg.Busy); err != nil {
+			s.cfg.Log.Warn("editor workspace", "session", se.id, "err", err)
+		}
+	}
 }
 
 // StopAll ends every editor: the daemon stops, or it connects anew and the broker knows none of them any more.

@@ -103,7 +103,7 @@ func (h *fakeHost) SetMachineRole(_ context.Context, who auth.Identity, id, role
 	return h.did("SetMachineRole", "%s %s %s", who.UserID, id, role)
 }
 
-func (h *fakeHost) EditorOpen(_ context.Context, who auth.Identity, req *pb.EditorOpen) (*pb.EditorSession, error) {
+func (h *fakeHost) EditorOpen(_ context.Context, who auth.Identity, req *pb.EditorOpen, _ []*pb.EditorTree) (*pb.EditorSession, error) {
 	return &pb.EditorSession{Id: "ed_1", Machine: req.Machine}, h.did("EditorOpen", "%s %s", who.UserID, req.Machine)
 }
 

@@ -159,7 +159,7 @@ func (h gatewayHost) RestoreBackup(ctx context.Context, who auth.Identity, r *pb
 
 // EditorOpen opens an editor on one of this workspace's computers for the person who asks, and writes it in the
 // audit log: an editor is a terminal on that computer, so it needs a session that confirmed with its passkey.
-func (h gatewayHost) EditorOpen(ctx context.Context, who auth.Identity, req *pb.EditorOpen) (*pb.EditorSession, error) {
+func (h gatewayHost) EditorOpen(ctx context.Context, who auth.Identity, req *pb.EditorOpen, trees []*pb.EditorTree) (*pb.EditorSession, error) {
 	s := h.s
 	m, err := s.q.GetMachine(ctx, req.Machine)
 	if err != nil || m.Status != "approved" {
@@ -171,7 +171,16 @@ func (h gatewayHost) EditorOpen(ctx context.Context, who auth.Identity, req *pb.
 		s.audit(ctx, who.UserID, "editor.refused", detail)
 		return nil, &wire.Error{Code: "forbidden", Message: "Confirm with your passkey to open an editor on " + m.Name, Reason: "passkey"}
 	}
-	t := editor.Target{ID: m.ID, Offers: factsOf(m).Editor}
+	picked, err := editor.Pick(trees, m.ID, req)
+	if err != nil {
+		detail["reason"], detail["refused"] = "tree", err.Error()
+		s.audit(ctx, who.UserID, "editor.refused", detail)
+		return nil, err
+	}
+	if len(req.Threads) > 0 {
+		detail["threads"] = strings.Join(req.Threads, ",")
+	}
+	t := editor.Target{ID: m.ID, Offers: factsOf(m).Editor, Trees: picked}
 	if d := s.online.Get(m.ID); d != nil {
 		t.Link = d.Conn
 	}

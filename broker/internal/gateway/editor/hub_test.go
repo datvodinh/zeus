@@ -90,7 +90,7 @@ func reporting(h *Hub, machine string, report *pb.EditorReport) *fakeLink {
 	l := &fakeLink{}
 	l.on = func(ev *pb.Event) {
 		if s := ev.GetEditorStart(); s != nil {
-			r := &pb.EditorReport{Session: s.Session, Folder: report.GetFolder(), Error: report.GetError(), StripBase: report.GetStripBase()}
+			r := &pb.EditorReport{Session: s.Session, Folder: report.GetFolder(), Error: report.GetError(), StripBase: report.GetStripBase(), Workspace: report.GetWorkspace()}
 			h.Report(machine, r)
 		}
 	}

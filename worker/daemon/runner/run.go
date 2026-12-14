@@ -42,6 +42,7 @@ type run struct {
 	accepted  bool
 	login     string
 	stopped   string // why we ended the process ourselves
+	turn      bool   // a turn is running: from a message until its turn end
 	idle      *time.Timer
 	ended     chan struct{}
 	early     []string // messages that arrived before the harness started
@@ -123,6 +124,7 @@ func (r *run) pump(ctx context.Context) {
 			r.spool.Add(it.Event)
 			r.toolStep(it.Event)
 			if it.Event.GetTurnEnd() != nil {
+				r.setTurn(false)
 				r.armIdle()
 				go r.saveCheckpoint(ctx)
 			}
@@ -159,6 +161,7 @@ func (r *run) finish(ctx context.Context, state, msg string) {
 	default:
 		close(r.ended)
 	}
+	r.setTurn(false)
 	if r.egress != nil {
 		r.egress.Close()
 	}
@@ -247,6 +250,7 @@ func (r *run) input(text, trust string, steer bool) {
 	}
 	p := r.proc
 	r.mu.Unlock()
+	r.setTurn(true)
 	switch trust {
 	case "coordinator":
 		text = "Message from the project's coordinator:\n" + text

@@ -7,6 +7,7 @@ import (
 	"example.com/app/project/desktops"
 	"example.com/app/project/threads"
 	"example.com/app/shared/common/who"
+	"example.com/app/shared/common/wire"
 	"example.com/app/shared/db/gen/store"
 	pb "example.com/app/shared/gen/protocolv1"
 )
@@ -43,7 +44,7 @@ func Answers(req *pb.Request) bool {
 		*pb.Request_NodeCalls, *pb.Request_ThreadSetInbound, *pb.Request_ScreenWatch, *pb.Request_ScreenControl,
 		*pb.Request_ScreenInput, *pb.Request_DesktopList, *pb.Request_DesktopOpen, *pb.Request_DesktopClose,
 		*pb.Request_PrGet, *pb.Request_PrFiles, *pb.Request_PrChecks, *pb.Request_PrMerge, *pb.Request_ThreadDiff,
-		*pb.Request_IntegrationGet, *pb.Request_IntegrationPropose:
+		*pb.Request_IntegrationGet, *pb.Request_IntegrationPropose, *pb.Request_EditorTreesGet:
 		return true
 	}
 	return false
@@ -187,6 +188,15 @@ func (s *Side) request(ctx context.Context, who who.Identity, viewer desktops.Vi
 			return nil, err
 		}
 		return &pb.Response{Result: &pb.Response_ThreadDetail{ThreadDetail: d}}, nil
+	case *pb.Request_EditorTreesGet:
+		if _, err := s.q.GetProject(ctx, p.EditorTreesGet.Project); err != nil {
+			return nil, wire.Errf("not_found", "no such project")
+		}
+		tr, err := s.Hub.Trees(ctx, p.EditorTreesGet.Project)
+		if err != nil {
+			return nil, err
+		}
+		return &pb.Response{Result: &pb.Response_EditorTrees{EditorTrees: tr}}, nil
 	case *pb.Request_ThreadSteps:
 		st, err := s.Steps.Page(ctx, p.ThreadSteps)
 		if err != nil {

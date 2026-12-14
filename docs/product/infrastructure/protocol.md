@@ -61,7 +61,7 @@ From an app, about your computers, secrets and settings:
 | `repo.list` | The repositories your computers have checked out |
 | `desktop.list`, `desktop.open`, `desktop.close` | A computer's desktops; open or close its real screen (`kind: host`, the only kind they take) |
 | `screen.watch`, `screen.control`, `screen.input` | Watch a screen; take it over or hand it back; your mouse and keys while you drive ([desktops](desktops.md)) |
-| `editor.open`, `editor.close` | VS Code on a computer that offers it, on the thread's, the project's or the computer's folder (step-up); end it |
+| `editor.open`, `editor.close`, `editor.trees_get` | VS Code on a computer that offers it (step-up): the agents' git trees it holds, one folder per thread named by its title, or the computer's folder; end it; a project's trees with the computer holding each |
 | `node.calls` | The recent calls a capability node answered |
 | `credential.set`, `credential.list`, `credential.revoke`, `credential.disallow` | Store a secret for an outside system (write only); names only, and where each connection is allowed; end every live lease of one, and remove it when asked; take a connection from one thread or every thread, which asks again ([secrets](secrets.md)) |
 | `agent.list`, `agent.set`, `agent.delete` | The harness and model settings named Agent on the wire |

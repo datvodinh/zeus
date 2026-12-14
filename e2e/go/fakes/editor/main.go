@@ -11,6 +11,7 @@ import (
 	"net"
 	"net/http"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strings"
 
@@ -74,6 +75,27 @@ ws.onmessage = (e) => { document.getElementById("socket").textContent = e.data; 
 		_ = json.NewEncoder(w).Encode(map[string]any{
 			"method": r.Method, "path": r.URL.Path, "host": r.Host, "body": string(body), "cookie": r.Header.Get("Cookie"), "cwd": cwd,
 		})
+	})
+	// The editor's terminal and Source Control: git, run in a folder with the server's own environment, as the real
+	// servers run it for the person.
+	mux.HandleFunc("POST "+base+"/terminal", func(w http.ResponseWriter, r *http.Request) {
+		var in struct {
+			Dir  string   `json:"dir"`
+			Args []string `json:"args"`
+		}
+		if json.NewDecoder(r.Body).Decode(&in) != nil {
+			http.Error(w, "bad request", http.StatusBadRequest)
+			return
+		}
+		cmd := exec.CommandContext(r.Context(), "git", in.Args...)
+		cmd.Dir = in.Dir
+		out, err := cmd.CombinedOutput()
+		code := 0
+		if err != nil {
+			code = 1
+		}
+		w.Header().Set("Content-Type", "application/json")
+		_ = json.NewEncoder(w).Encode(map[string]any{"out": string(out), "code": code})
 	})
 	mux.HandleFunc("GET "+base+"/ws", func(w http.ResponseWriter, r *http.Request) {
 		ws, err := websocket.Accept(w, r, &websocket.AcceptOptions{InsecureSkipVerify: true})

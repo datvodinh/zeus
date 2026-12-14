@@ -14,7 +14,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file protocol/v1/machines.proto.
  */
 export const file_protocol_v1_machines: GenFile = /*@__PURE__*/
-  fileDesc("Chpwcm90b2NvbC92MS9tYWNoaW5lcy5wcm90bxILcHJvdG9jb2wudjEiTQoPU2V0dXBDb2RlQ3JlYXRlEgwKBG5hbWUYASABKAkSDAoEcm9sZRgCIAEoCRITCgtkZXNjcmlwdGlvbhgEIAEoCUoECAMQBFIDZW52Ig0KC01hY2hpbmVMaXN0IroCCg1NYWNoaW5lRGVjaWRlEg8KB21hY2hpbmUYASABKAkSEAoIZGVjaXNpb24YAiABKAkSEQoJaGFybmVzc2VzGAQgAygJEhkKDGhvc3Rfc2NyaXB0cxgFIAEoCEgAiAEBEhgKC2hvc3Rfc2NyZWVuGAYgASgISAGIAQESGwoOYWdlbnRzX29uX2hvc3QYByABKAhIAogBARIMCgRyb2xlGAggASgJEhgKC2Rlc2NyaXB0aW9uGAkgASgJSAOIAQESKgoGbGFiZWxzGAogASgLMhoucHJvdG9jb2wudjEuTWFjaGluZUxhYmVsc0IPCg1faG9zdF9zY3JpcHRzQg4KDF9ob3N0X3NjcmVlbkIRCg9fYWdlbnRzX29uX2hvc3RCDgoMX2Rlc2NyaXB0aW9uSgQIAxAEUgNlbnYiHwoNTWFjaGluZUxhYmVscxIOCgZsYWJlbHMYASADKAkiGgoJQ2hhbGxlbmdlEg0KBW5vbmNlGAEgASgJIlEKCFBhaXJKb2luEgwKBGNvZGUYASABKAkSEgoKcHVibGljX2tleRgCIAEoCRIjCgVmYWN0cxgDIAEoCzIULnByb3RvY29sLnYxLk1hY2hpbmUiHgoJUGFpclByb3ZlEhEKCXNpZ25hdHVyZRgBIAEoCSJWCgpQYWlyUmVzdWx0EhIKCm1hY2hpbmVfaWQYASABKAkSEAoIY2VydF9wZW0YAiABKAkSDgoGY2FfcGVtGAMgASgJEhIKCmRhZW1vbl91cmwYBCABKAkieAoLRGFlbW9uSGVsbG8SEQoJc2lnbmF0dXJlGAEgASgJEg8KB3ZlcnNpb24YAiABKAkSIwoFZmFjdHMYAyABKAsyFC5wcm90b2NvbC52MS5NYWNoaW5lEg8KB2JveF9rZXkYBCABKAwSDwoHYm94X3NpZxgFIAEoDCJbCgtIZWxsb1Jlc3VsdBIlCgdtYWNoaW5lGAEgASgLMhQucHJvdG9jb2wudjEuTWFjaGluZRIQCghjZXJ0X3BlbRgCIAEoCRITCgtoZWFydGJlYXRfcxgDIAEoBSKaAQoJSGVhcnRiZWF0EgwKBHJ1bnMYASADKAkSJgoEbG9hZBgCIAEoCzIYLnByb3RvY29sLnYxLk1hY2hpbmVMb2FkEi0KCHNpZ25faW5zGAMgASgLMhsucHJvdG9jb2wudjEuTWFjaGluZVNpZ25JbnMSKAoFc2V0dXAYBCABKAsyGS5wcm90b2NvbC52MS5NYWNoaW5lU2V0dXAiNQoMTWFjaGluZVNldHVwEiUKBWl0ZW1zGAEgAygLMhYucHJvdG9jb2wudjEuU2V0dXBJdGVtIj4KDk1hY2hpbmVTaWduSW5zEiwKCHNpZ25faW5zGAEgAygLMhoucHJvdG9jb2wudjEuTWFjaGluZVNpZ25JbiLEAQoJU2V0dXBDb2RlEgwKBGNvZGUYASABKAkSDwoHY29tbWFuZBgCIAEoCRISCgpleHBpcmVzX21zGAMgASgDEhcKD3dpbmRvd3NfY29tbWFuZBgEIAEoCRIKCgJpZBgFIAEoCRINCgVzdGF0ZRgGIAEoCRIPCgdmYWlsdXJlGAcgASgJEg8KB21hY2hpbmUYCCABKAkSFAoMbWFjaGluZV9uYW1lGAkgASgJEgoKAm9zGAogASgJEgwKBGFyY2gYCyABKAkiMgoITWFjaGluZXMSJgoIbWFjaGluZXMYASADKAsyFC5wcm90b2NvbC52MS5NYWNoaW5lIo8BCg1DYXBhYmlsaXR5UnVuEgwKBGNhbGwYASABKAkSDwoHY29tbWFuZBgCIAEoCRIyCgRhcmdzGAMgAygLMiQucHJvdG9jb2wudjEuQ2FwYWJpbGl0eVJ1bi5BcmdzRW50cnkaKwoJQXJnc0VudHJ5EgsKA2tleRgBIAEoCRINCgV2YWx1ZRgCIAEoCToCOAEiXgoQQ2FwYWJpbGl0eVJlc3VsdBIMCgRjYWxsGAEgASgJEgwKBGV4aXQYAiABKAUSDAoEcm93cxgDIAMoCRIRCgl0cnVuY2F0ZWQYBCABKAgSDQoFZXJyb3IYBSABKAkiHAoJTm9kZUNhbGxzEg8KB21hY2hpbmUYASABKAkiUQoORGV2aWNlUmVnaXN0ZXISDQoFdG9rZW4YASABKAkSEAoIcGxhdGZvcm0YAiABKAkSDQoFdG9waWMYAyABKAkSDwoHc2FuZGJveBgEIAEoCCIhChBEZXZpY2VVbnJlZ2lzdGVyEg0KBXRva2VuGAEgASgJIj4KDE5vZGVDYWxsTGlzdBIuCgVjYWxscxgBIAMoCzIfLnByb3RvY29sLnYxLkNhcGFiaWxpdHlDYWxsSW5mbyIzCgxEYWVtb25VcGRhdGUSEAoIbWFuaWZlc3QYASABKAwSEQoJc2lnbmF0dXJlGAIgASgMInkKCVJlbGF5Q2FsbBIPCgdwcm9qZWN0GAEgASgJEi0KCWhvc3RfaW5mbxgKIAEoCzIYLnByb3RvY29sLnYxLkhvc3RJbmZvR2V0SAASEQoHcmVxdWVzdBgLIAEoDEgAEhEKCXVzZXJfbmFtZRgCIAEoCUIGCgRjYWxsIg0KC0hvc3RJbmZvR2V0IlcKC1JlbGF5UmVzdWx0EioKCWhvc3RfaW5mbxgKIAEoCzIVLnByb3RvY29sLnYxLkhvc3RJbmZvSAASEgoIcmVzcG9uc2UYCyABKAxIAEIICgZyZXN1bHQilgEKCEhvc3RJbmZvEg8KB21hY2hpbmUYASABKAkSDwoHdmVyc2lvbhgCIAEoCRIRCgloYXJuZXNzZXMYAyADKAkSDQoFdHVybnMYBCABKAUSEAoIaGFzX2hvbWUYBSABKAgSDQoFYXRfbXMYBiABKAMSJQoHcmVjb3JkcxgHIAEoCzIULnByb3RvY29sLnYxLlJlY29yZHMiagoHUmVjb3JkcxINCgVzdGF0ZRgBIAEoCRIOCgZlbmdpbmUYAiABKAkSDwoHbWFuYWdlZBgDIAEoCBINCgVlcnJvchgEIAEoCRIQCghzaW5jZV9tcxgFIAEoAxIOCgZzY2hlbWEYBiABKAMiNwoMUmVsYXlSZXF1ZXN0EgoKAmlkGAEgASgJEg0KBXRva2VuGAIgASgJEgwKBGNhbGwYAyABKAwikAEKCUhvc3RGcmFtZRIMCgRraW5kGAEgASgJEgoKAmlkGAIgASgJEg8KB21hY2hpbmUYAyABKAkSDwoHcHJvamVjdBgEIAEoCRIOCgZzdHJlYW0YBSABKAkSDAoEYm9keRgGIAEoDBISCgplcnJvcl9jb2RlGAcgASgJEhUKDWVycm9yX21lc3NhZ2UYCCABKAkibQoKUmVsYXlSZXBseRIKCgJpZBgBIAEoCRIoCgZyZXN1bHQYAiABKAsyGC5wcm90b2NvbC52MS5SZWxheVJlc3VsdBISCgplcnJvcl9jb2RlGAMgASgJEhUKDWVycm9yX21lc3NhZ2UYBCABKAkiPgoKRWRpdG9yT3BlbhIPCgdtYWNoaW5lGAEgASgJEg8KB3Byb2plY3QYAiABKAkSDgoGdGhyZWFkGAMgASgJIloKDUVkaXRvclNlc3Npb24SCgoCaWQYASABKAkSCwoDdXJsGAIgASgJEg8KB21hY2hpbmUYAyABKAkSDgoGZm9sZGVyGAQgASgJEg8KB2lkbGVfbXMYBSABKAMiGQoLRWRpdG9yQ2xvc2USCgoCaWQYASABKAkiUgoLRWRpdG9yU3RhcnQSDwoHc2Vzc2lvbhgBIAEoCRIRCgliYXNlX3BhdGgYAiABKAkSDwoHcHJvamVjdBgDIAEoCRIOCgZ0aHJlYWQYBCABKAkiUgoMRWRpdG9yUmVwb3J0Eg8KB3Nlc3Npb24YASABKAkSDQoFZXJyb3IYAiABKAkSEgoKc3RyaXBfYmFzZRgDIAEoCBIOCgZmb2xkZXIYBCABKAkiKwoKRWRpdG9yRGlhbBIPCgdzZXNzaW9uGAEgASgJEgwKBGNvbm4YAiABKAkiHQoKRWRpdG9yU3RvcBIPCgdzZXNzaW9uGAEgASgJQjJaMGV4YW1wbGUuY29tL2FwcC9zaGFyZWQvZ2VuL3Byb3RvY29sdjE7cHJvdG9jb2x2MWIGcHJvdG8z", [file_protocol_v1_common]);
+  fileDesc("Chpwcm90b2NvbC92MS9tYWNoaW5lcy5wcm90bxILcHJvdG9jb2wudjEiTQoPU2V0dXBDb2RlQ3JlYXRlEgwKBG5hbWUYASABKAkSDAoEcm9sZRgCIAEoCRITCgtkZXNjcmlwdGlvbhgEIAEoCUoECAMQBFIDZW52Ig0KC01hY2hpbmVMaXN0IroCCg1NYWNoaW5lRGVjaWRlEg8KB21hY2hpbmUYASABKAkSEAoIZGVjaXNpb24YAiABKAkSEQoJaGFybmVzc2VzGAQgAygJEhkKDGhvc3Rfc2NyaXB0cxgFIAEoCEgAiAEBEhgKC2hvc3Rfc2NyZWVuGAYgASgISAGIAQESGwoOYWdlbnRzX29uX2hvc3QYByABKAhIAogBARIMCgRyb2xlGAggASgJEhgKC2Rlc2NyaXB0aW9uGAkgASgJSAOIAQESKgoGbGFiZWxzGAogASgLMhoucHJvdG9jb2wudjEuTWFjaGluZUxhYmVsc0IPCg1faG9zdF9zY3JpcHRzQg4KDF9ob3N0X3NjcmVlbkIRCg9fYWdlbnRzX29uX2hvc3RCDgoMX2Rlc2NyaXB0aW9uSgQIAxAEUgNlbnYiHwoNTWFjaGluZUxhYmVscxIOCgZsYWJlbHMYASADKAkiGgoJQ2hhbGxlbmdlEg0KBW5vbmNlGAEgASgJIlEKCFBhaXJKb2luEgwKBGNvZGUYASABKAkSEgoKcHVibGljX2tleRgCIAEoCRIjCgVmYWN0cxgDIAEoCzIULnByb3RvY29sLnYxLk1hY2hpbmUiHgoJUGFpclByb3ZlEhEKCXNpZ25hdHVyZRgBIAEoCSJWCgpQYWlyUmVzdWx0EhIKCm1hY2hpbmVfaWQYASABKAkSEAoIY2VydF9wZW0YAiABKAkSDgoGY2FfcGVtGAMgASgJEhIKCmRhZW1vbl91cmwYBCABKAkieAoLRGFlbW9uSGVsbG8SEQoJc2lnbmF0dXJlGAEgASgJEg8KB3ZlcnNpb24YAiABKAkSIwoFZmFjdHMYAyABKAsyFC5wcm90b2NvbC52MS5NYWNoaW5lEg8KB2JveF9rZXkYBCABKAwSDwoHYm94X3NpZxgFIAEoDCJbCgtIZWxsb1Jlc3VsdBIlCgdtYWNoaW5lGAEgASgLMhQucHJvdG9jb2wudjEuTWFjaGluZRIQCghjZXJ0X3BlbRgCIAEoCRITCgtoZWFydGJlYXRfcxgDIAEoBSKaAQoJSGVhcnRiZWF0EgwKBHJ1bnMYASADKAkSJgoEbG9hZBgCIAEoCzIYLnByb3RvY29sLnYxLk1hY2hpbmVMb2FkEi0KCHNpZ25faW5zGAMgASgLMhsucHJvdG9jb2wudjEuTWFjaGluZVNpZ25JbnMSKAoFc2V0dXAYBCABKAsyGS5wcm90b2NvbC52MS5NYWNoaW5lU2V0dXAiNQoMTWFjaGluZVNldHVwEiUKBWl0ZW1zGAEgAygLMhYucHJvdG9jb2wudjEuU2V0dXBJdGVtIj4KDk1hY2hpbmVTaWduSW5zEiwKCHNpZ25faW5zGAEgAygLMhoucHJvdG9jb2wudjEuTWFjaGluZVNpZ25JbiLEAQoJU2V0dXBDb2RlEgwKBGNvZGUYASABKAkSDwoHY29tbWFuZBgCIAEoCRISCgpleHBpcmVzX21zGAMgASgDEhcKD3dpbmRvd3NfY29tbWFuZBgEIAEoCRIKCgJpZBgFIAEoCRINCgVzdGF0ZRgGIAEoCRIPCgdmYWlsdXJlGAcgASgJEg8KB21hY2hpbmUYCCABKAkSFAoMbWFjaGluZV9uYW1lGAkgASgJEgoKAm9zGAogASgJEgwKBGFyY2gYCyABKAkiMgoITWFjaGluZXMSJgoIbWFjaGluZXMYASADKAsyFC5wcm90b2NvbC52MS5NYWNoaW5lIo8BCg1DYXBhYmlsaXR5UnVuEgwKBGNhbGwYASABKAkSDwoHY29tbWFuZBgCIAEoCRIyCgRhcmdzGAMgAygLMiQucHJvdG9jb2wudjEuQ2FwYWJpbGl0eVJ1bi5BcmdzRW50cnkaKwoJQXJnc0VudHJ5EgsKA2tleRgBIAEoCRINCgV2YWx1ZRgCIAEoCToCOAEiXgoQQ2FwYWJpbGl0eVJlc3VsdBIMCgRjYWxsGAEgASgJEgwKBGV4aXQYAiABKAUSDAoEcm93cxgDIAMoCRIRCgl0cnVuY2F0ZWQYBCABKAgSDQoFZXJyb3IYBSABKAkiHAoJTm9kZUNhbGxzEg8KB21hY2hpbmUYASABKAkiUQoORGV2aWNlUmVnaXN0ZXISDQoFdG9rZW4YASABKAkSEAoIcGxhdGZvcm0YAiABKAkSDQoFdG9waWMYAyABKAkSDwoHc2FuZGJveBgEIAEoCCIhChBEZXZpY2VVbnJlZ2lzdGVyEg0KBXRva2VuGAEgASgJIj4KDE5vZGVDYWxsTGlzdBIuCgVjYWxscxgBIAMoCzIfLnByb3RvY29sLnYxLkNhcGFiaWxpdHlDYWxsSW5mbyIzCgxEYWVtb25VcGRhdGUSEAoIbWFuaWZlc3QYASABKAwSEQoJc2lnbmF0dXJlGAIgASgMInkKCVJlbGF5Q2FsbBIPCgdwcm9qZWN0GAEgASgJEi0KCWhvc3RfaW5mbxgKIAEoCzIYLnByb3RvY29sLnYxLkhvc3RJbmZvR2V0SAASEQoHcmVxdWVzdBgLIAEoDEgAEhEKCXVzZXJfbmFtZRgCIAEoCUIGCgRjYWxsIg0KC0hvc3RJbmZvR2V0IlcKC1JlbGF5UmVzdWx0EioKCWhvc3RfaW5mbxgKIAEoCzIVLnByb3RvY29sLnYxLkhvc3RJbmZvSAASEgoIcmVzcG9uc2UYCyABKAxIAEIICgZyZXN1bHQilgEKCEhvc3RJbmZvEg8KB21hY2hpbmUYASABKAkSDwoHdmVyc2lvbhgCIAEoCRIRCgloYXJuZXNzZXMYAyADKAkSDQoFdHVybnMYBCABKAUSEAoIaGFzX2hvbWUYBSABKAgSDQoFYXRfbXMYBiABKAMSJQoHcmVjb3JkcxgHIAEoCzIULnByb3RvY29sLnYxLlJlY29yZHMiagoHUmVjb3JkcxINCgVzdGF0ZRgBIAEoCRIOCgZlbmdpbmUYAiABKAkSDwoHbWFuYWdlZBgDIAEoCBINCgVlcnJvchgEIAEoCRIQCghzaW5jZV9tcxgFIAEoAxIOCgZzY2hlbWEYBiABKAMiNwoMUmVsYXlSZXF1ZXN0EgoKAmlkGAEgASgJEg0KBXRva2VuGAIgASgJEgwKBGNhbGwYAyABKAwikAEKCUhvc3RGcmFtZRIMCgRraW5kGAEgASgJEgoKAmlkGAIgASgJEg8KB21hY2hpbmUYAyABKAkSDwoHcHJvamVjdBgEIAEoCRIOCgZzdHJlYW0YBSABKAkSDAoEYm9keRgGIAEoDBISCgplcnJvcl9jb2RlGAcgASgJEhUKDWVycm9yX21lc3NhZ2UYCCABKAkibQoKUmVsYXlSZXBseRIKCgJpZBgBIAEoCRIoCgZyZXN1bHQYAiABKAsyGC5wcm90b2NvbC52MS5SZWxheVJlc3VsdBISCgplcnJvcl9jb2RlGAMgASgJEhUKDWVycm9yX21lc3NhZ2UYBCABKAkiTwoKRWRpdG9yT3BlbhIPCgdtYWNoaW5lGAEgASgJEg8KB3Byb2plY3QYAiABKAkSDgoGdGhyZWFkGAMgASgJEg8KB3RocmVhZHMYBCADKAkikwEKCkVkaXRvclRyZWUSDgoGdGhyZWFkGAEgASgJEg0KBXRpdGxlGAIgASgJEg0KBXN0YXRlGAMgASgJEg4KBmFjdGl2ZRgEIAEoCBIPCgdtYWNoaW5lGAUgASgJEhQKDG1hY2hpbmVfbmFtZRgGIAEoCRIOCgZicmFuY2gYByABKAkSEAoIZmluaXNoZWQYCCABKAgiIQoORWRpdG9yVHJlZXNHZXQSDwoHcHJvamVjdBgBIAEoCSI1CgtFZGl0b3JUcmVlcxImCgV0cmVlcxgBIAMoCzIXLnByb3RvY29sLnYxLkVkaXRvclRyZWUibQoNRWRpdG9yU2Vzc2lvbhIKCgJpZBgBIAEoCRILCgN1cmwYAiABKAkSDwoHbWFjaGluZRgDIAEoCRIOCgZmb2xkZXIYBCABKAkSDwoHaWRsZV9tcxgFIAEoAxIRCgl3b3Jrc3BhY2UYBiABKAgiGQoLRWRpdG9yQ2xvc2USCgoCaWQYASABKAkiegoLRWRpdG9yU3RhcnQSDwoHc2Vzc2lvbhgBIAEoCRIRCgliYXNlX3BhdGgYAiABKAkSDwoHcHJvamVjdBgDIAEoCRIOCgZ0aHJlYWQYBCABKAkSJgoFdHJlZXMYBSADKAsyFy5wcm90b2NvbC52MS5FZGl0b3JUcmVlImUKDEVkaXRvclJlcG9ydBIPCgdzZXNzaW9uGAEgASgJEg0KBWVycm9yGAIgASgJEhIKCnN0cmlwX2Jhc2UYAyABKAgSDgoGZm9sZGVyGAQgASgJEhEKCXdvcmtzcGFjZRgFIAEoCCIrCgpFZGl0b3JEaWFsEg8KB3Nlc3Npb24YASABKAkSDAoEY29ubhgCIAEoCSIdCgpFZGl0b3JTdG9wEg8KB3Nlc3Npb24YASABKAlCMlowZXhhbXBsZS5jb20vYXBwL3NoYXJlZC9nZW4vcHJvdG9jb2x2MTtwcm90b2NvbHYxYgZwcm90bzM", [file_protocol_v1_common]);
 
 /**
  * SetupCodeCreate starts pairing a machine.
@@ -1073,9 +1073,18 @@ export type EditorOpen = Message<"protocol.v1.EditorOpen"> & {
   project: string;
 
   /**
+   * One thread's tree, from an app that does not send threads.
+   *
    * @generated from field: string thread = 3;
    */
   thread: string;
+
+  /**
+   * The threads whose trees the editor opens, each the project's and on this machine. Empty with thread: that one.
+   *
+   * @generated from field: repeated string threads = 4;
+   */
+  threads: string[];
 };
 
 /**
@@ -1084,6 +1093,106 @@ export type EditorOpen = Message<"protocol.v1.EditorOpen"> & {
  */
 export const EditorOpenSchema: GenMessage<EditorOpen> = /*@__PURE__*/
   messageDesc(file_protocol_v1_machines, 30);
+
+/**
+ * EditorTree is one thread's git tree (its work folder) on the computer of its latest run.
+ *
+ * @generated from message protocol.v1.EditorTree
+ */
+export type EditorTree = Message<"protocol.v1.EditorTree"> & {
+  /**
+   * @generated from field: string thread = 1;
+   */
+  thread: string;
+
+  /**
+   * @generated from field: string title = 2;
+   */
+  title: string;
+
+  /**
+   * The thread's state, as Thread.state.
+   *
+   * @generated from field: string state = 3;
+   */
+  state: string;
+
+  /**
+   * Its agent is running a turn: the tree is read-only in the editor.
+   *
+   * @generated from field: bool active = 4;
+   */
+  active: boolean;
+
+  /**
+   * @generated from field: string machine = 5;
+   */
+  machine: string;
+
+  /**
+   * @generated from field: string machine_name = 6;
+   */
+  machineName: string;
+
+  /**
+   * thread/<id> when the thread works in a repository; empty for a plain folder.
+   *
+   * @generated from field: string branch = 7;
+   */
+  branch: string;
+
+  /**
+   * The thread is done or failed: shown behind "Show finished".
+   *
+   * @generated from field: bool finished = 8;
+   */
+  finished: boolean;
+};
+
+/**
+ * Describes the message protocol.v1.EditorTree.
+ * Use `create(EditorTreeSchema)` to create a new message.
+ */
+export const EditorTreeSchema: GenMessage<EditorTree> = /*@__PURE__*/
+  messageDesc(file_protocol_v1_machines, 31);
+
+/**
+ * EditorTreesGet lists a project's trees: editor.trees.
+ *
+ * @generated from message protocol.v1.EditorTreesGet
+ */
+export type EditorTreesGet = Message<"protocol.v1.EditorTreesGet"> & {
+  /**
+   * @generated from field: string project = 1;
+   */
+  project: string;
+};
+
+/**
+ * Describes the message protocol.v1.EditorTreesGet.
+ * Use `create(EditorTreesGetSchema)` to create a new message.
+ */
+export const EditorTreesGetSchema: GenMessage<EditorTreesGet> = /*@__PURE__*/
+  messageDesc(file_protocol_v1_machines, 32);
+
+/**
+ * EditorTrees is a project's trees, newest thread first.
+ *
+ * @generated from message protocol.v1.EditorTrees
+ */
+export type EditorTrees = Message<"protocol.v1.EditorTrees"> & {
+  /**
+   * @generated from field: repeated protocol.v1.EditorTree trees = 1;
+   */
+  trees: EditorTree[];
+};
+
+/**
+ * Describes the message protocol.v1.EditorTrees.
+ * Use `create(EditorTreesSchema)` to create a new message.
+ */
+export const EditorTreesSchema: GenMessage<EditorTrees> = /*@__PURE__*/
+  messageDesc(file_protocol_v1_machines, 33);
 
 /**
  * EditorSession is one editor that is running. The address is on the editor's own origin, never the app's, and
@@ -1122,6 +1231,13 @@ export type EditorSession = Message<"protocol.v1.EditorSession"> & {
    * @generated from field: int64 idle_ms = 5;
    */
   idleMs: bigint;
+
+  /**
+   * The computer opened the asked trees as a workspace. False: its daemon is older and opened a folder.
+   *
+   * @generated from field: bool workspace = 6;
+   */
+  workspace: boolean;
 };
 
 /**
@@ -1129,7 +1245,7 @@ export type EditorSession = Message<"protocol.v1.EditorSession"> & {
  * Use `create(EditorSessionSchema)` to create a new message.
  */
 export const EditorSessionSchema: GenMessage<EditorSession> = /*@__PURE__*/
-  messageDesc(file_protocol_v1_machines, 31);
+  messageDesc(file_protocol_v1_machines, 34);
 
 /**
  * EditorClose ends an editor you opened.
@@ -1148,7 +1264,7 @@ export type EditorClose = Message<"protocol.v1.EditorClose"> & {
  * Use `create(EditorCloseSchema)` to create a new message.
  */
 export const EditorCloseSchema: GenMessage<EditorClose> = /*@__PURE__*/
-  messageDesc(file_protocol_v1_machines, 32);
+  messageDesc(file_protocol_v1_machines, 35);
 
 /**
  * EditorStart tells a computer to start an editor (broker to daemon). It answers with an EditorReport.
@@ -1177,6 +1293,13 @@ export type EditorStart = Message<"protocol.v1.EditorStart"> & {
    * @generated from field: string thread = 4;
    */
   thread: string;
+
+  /**
+   * The trees to open as a workspace, with the titles that name their folders.
+   *
+   * @generated from field: repeated protocol.v1.EditorTree trees = 5;
+   */
+  trees: EditorTree[];
 };
 
 /**
@@ -1184,7 +1307,7 @@ export type EditorStart = Message<"protocol.v1.EditorStart"> & {
  * Use `create(EditorStartSchema)` to create a new message.
  */
 export const EditorStartSchema: GenMessage<EditorStart> = /*@__PURE__*/
-  messageDesc(file_protocol_v1_machines, 33);
+  messageDesc(file_protocol_v1_machines, 36);
 
 /**
  * EditorReport says an editor is up, or why it is not (daemon to broker).
@@ -1210,9 +1333,16 @@ export type EditorReport = Message<"protocol.v1.EditorReport"> & {
   stripBase: boolean;
 
   /**
+   * The folder it opened, or the workspace file when workspace is set.
+   *
    * @generated from field: string folder = 4;
    */
   folder: string;
+
+  /**
+   * @generated from field: bool workspace = 5;
+   */
+  workspace: boolean;
 };
 
 /**
@@ -1220,7 +1350,7 @@ export type EditorReport = Message<"protocol.v1.EditorReport"> & {
  * Use `create(EditorReportSchema)` to create a new message.
  */
 export const EditorReportSchema: GenMessage<EditorReport> = /*@__PURE__*/
-  messageDesc(file_protocol_v1_machines, 34);
+  messageDesc(file_protocol_v1_machines, 37);
 
 /**
  * EditorDial asks the computer for one more connection to a running editor: it connects to the broker's
@@ -1245,7 +1375,7 @@ export type EditorDial = Message<"protocol.v1.EditorDial"> & {
  * Use `create(EditorDialSchema)` to create a new message.
  */
 export const EditorDialSchema: GenMessage<EditorDial> = /*@__PURE__*/
-  messageDesc(file_protocol_v1_machines, 35);
+  messageDesc(file_protocol_v1_machines, 38);
 
 /**
  * EditorStop ends an editor (broker to daemon).
@@ -1264,5 +1394,5 @@ export type EditorStop = Message<"protocol.v1.EditorStop"> & {
  * Use `create(EditorStopSchema)` to create a new message.
  */
 export const EditorStopSchema: GenMessage<EditorStop> = /*@__PURE__*/
-  messageDesc(file_protocol_v1_machines, 36);
+  messageDesc(file_protocol_v1_machines, 39);
 

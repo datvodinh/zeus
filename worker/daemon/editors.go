@@ -5,6 +5,7 @@ import (
 	"net"
 	"net/http"
 	"net/url"
+	"path/filepath"
 
 	"github.com/coder/websocket"
 
@@ -17,6 +18,7 @@ import (
 func (d *Daemon) newEditors() *editor.Service {
 	return editor.New(editor.Config{
 		Cmd: d.cfg.EditorCmd, WorkDir: d.cfg.WorkDir, Dial: d.editorDial, Log: d.log,
+		DataDir: filepath.Join(d.st.Dir, "editor"), Self: d.cfg.Self, Call: d.Call, Busy: d.runner.Busy,
 		Report: func(ctx context.Context, r *pb.EditorReport) {
 			_, _ = d.Call(ctx, &pb.Request{Params: &pb.Request_EditorReport{EditorReport: r}})
 		},

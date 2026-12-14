@@ -24,6 +24,7 @@ import (
 	pb "example.com/app/shared/gen/protocolv1"
 	"example.com/app/worker/daemon"
 	"example.com/app/worker/daemon/coordinator"
+	"example.com/app/worker/daemon/editor"
 	"example.com/app/worker/daemon/egress"
 	"example.com/app/worker/daemon/hook"
 	"example.com/app/worker/daemon/mcp"
@@ -201,6 +202,13 @@ func main() {
 		fmt.Printf("username=%s\npassword=%s\n", c.Username, c.Password)
 		if c.ExpiresMs > 0 {
 			fmt.Printf("password_expiry_utc=%d\n", c.ExpiresMs/1000)
+		}
+	case "editor-hook":
+		// A git hook of an editor session: the daemon says whether the commit or push may go on. No answer refuses.
+		_ = fs.Parse(args)
+		if err := editor.Hook(*sock, fs.Arg(0), fs.Arg(1), os.Stdin); err != nil {
+			fmt.Fprintln(os.Stderr, err)
+			os.Exit(1)
 		}
 	case "egress-bridge":
 		listen := fs.String("listen", "127.0.0.1:3128", "address inside the sandbox")

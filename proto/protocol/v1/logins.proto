@@ -180,6 +180,13 @@ message GitCredentialGet {
   // Set instead of run by the computer that keeps the project's clone (its coordinator's computer): the
   // credential for that project's repository. protocol, host and path may then be empty.
   string project = 5;
+  // Set instead of run by a computer's editor: a credential for the repository of one of that editor session's
+  // trees, for the person who opened it.
+  string editor_session = 6;
+  // With editor_session: the threads whose trees the session shows and the person who opened it. The broker sets
+  // both from its own record of the session; what a computer sends in them is replaced.
+  repeated string threads = 7;
+  string person = 8;
 }
 
 // GitCredential is a short-lived token for git over HTTPS; empty when the broker has none for that remote.

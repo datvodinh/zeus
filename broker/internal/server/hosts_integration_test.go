@@ -279,11 +279,11 @@ func TestEditorOpenRefusesAComputerThatIsNotApproved(t *testing.T) {
 	h := gatewayHost{controlHost{s}}
 	addMachine(t, pool, "m-pending", "worker", "pending", "codex")
 	for _, id := range []string{"m-none", "m-pending"} {
-		_, err := h.EditorOpen(t.Context(), auth.Identity{UserID: "u1"}, &pb.EditorOpen{Machine: id})
+		_, err := h.EditorOpen(t.Context(), auth.Identity{UserID: "u1"}, &pb.EditorOpen{Machine: id}, nil)
 		wantCode(t, err, "not_found")
 	}
 	addMachine(t, pool, "m1", "worker", "approved", "codex")
-	if _, err := h.EditorOpen(t.Context(), auth.Identity{UserID: "u1"}, &pb.EditorOpen{Machine: "m1", Project: "p1"}); err == nil {
+	if _, err := h.EditorOpen(t.Context(), auth.Identity{UserID: "u1"}, &pb.EditorOpen{Machine: "m1", Project: "p1"}, nil); err == nil {
 		t.Fatal("an editor opened though this broker shows none")
 	}
 	got := audits(t, pool, "editor.refused")

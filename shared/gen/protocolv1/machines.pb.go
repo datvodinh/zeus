@@ -2048,10 +2048,13 @@ func (x *RelayReply) GetErrorMessage() string {
 // EditorOpen asks for an editor on a computer that offers one (Machine.editor). It opens the thread's folder there,
 // or the project's, or the computer's work folder when neither is named or there. Answers an EditorSession.
 type EditorOpen struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Machine       string                 `protobuf:"bytes,1,opt,name=machine,proto3" json:"machine,omitempty"`
-	Project       string                 `protobuf:"bytes,2,opt,name=project,proto3" json:"project,omitempty"`
-	Thread        string                 `protobuf:"bytes,3,opt,name=thread,proto3" json:"thread,omitempty"`
+	state   protoimpl.MessageState `protogen:"open.v1"`
+	Machine string                 `protobuf:"bytes,1,opt,name=machine,proto3" json:"machine,omitempty"`
+	Project string                 `protobuf:"bytes,2,opt,name=project,proto3" json:"project,omitempty"`
+	// One thread's tree, from an app that does not send threads.
+	Thread string `protobuf:"bytes,3,opt,name=thread,proto3" json:"thread,omitempty"`
+	// The threads whose trees the editor opens, each the project's and on this machine. Empty with thread: that one.
+	Threads       []string `protobuf:"bytes,4,rep,name=threads,proto3" json:"threads,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -2107,6 +2110,208 @@ func (x *EditorOpen) GetThread() string {
 	return ""
 }
 
+func (x *EditorOpen) GetThreads() []string {
+	if x != nil {
+		return x.Threads
+	}
+	return nil
+}
+
+// EditorTree is one thread's git tree (its work folder) on the computer of its latest run.
+type EditorTree struct {
+	state  protoimpl.MessageState `protogen:"open.v1"`
+	Thread string                 `protobuf:"bytes,1,opt,name=thread,proto3" json:"thread,omitempty"`
+	Title  string                 `protobuf:"bytes,2,opt,name=title,proto3" json:"title,omitempty"`
+	// The thread's state, as Thread.state.
+	State string `protobuf:"bytes,3,opt,name=state,proto3" json:"state,omitempty"`
+	// Its agent is running a turn: the tree is read-only in the editor.
+	Active      bool   `protobuf:"varint,4,opt,name=active,proto3" json:"active,omitempty"`
+	Machine     string `protobuf:"bytes,5,opt,name=machine,proto3" json:"machine,omitempty"`
+	MachineName string `protobuf:"bytes,6,opt,name=machine_name,json=machineName,proto3" json:"machine_name,omitempty"`
+	// thread/<id> when the thread works in a repository; empty for a plain folder.
+	Branch string `protobuf:"bytes,7,opt,name=branch,proto3" json:"branch,omitempty"`
+	// The thread is done or failed: shown behind "Show finished".
+	Finished      bool `protobuf:"varint,8,opt,name=finished,proto3" json:"finished,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *EditorTree) Reset() {
+	*x = EditorTree{}
+	mi := &file_protocol_v1_machines_proto_msgTypes[31]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *EditorTree) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*EditorTree) ProtoMessage() {}
+
+func (x *EditorTree) ProtoReflect() protoreflect.Message {
+	mi := &file_protocol_v1_machines_proto_msgTypes[31]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use EditorTree.ProtoReflect.Descriptor instead.
+func (*EditorTree) Descriptor() ([]byte, []int) {
+	return file_protocol_v1_machines_proto_rawDescGZIP(), []int{31}
+}
+
+func (x *EditorTree) GetThread() string {
+	if x != nil {
+		return x.Thread
+	}
+	return ""
+}
+
+func (x *EditorTree) GetTitle() string {
+	if x != nil {
+		return x.Title
+	}
+	return ""
+}
+
+func (x *EditorTree) GetState() string {
+	if x != nil {
+		return x.State
+	}
+	return ""
+}
+
+func (x *EditorTree) GetActive() bool {
+	if x != nil {
+		return x.Active
+	}
+	return false
+}
+
+func (x *EditorTree) GetMachine() string {
+	if x != nil {
+		return x.Machine
+	}
+	return ""
+}
+
+func (x *EditorTree) GetMachineName() string {
+	if x != nil {
+		return x.MachineName
+	}
+	return ""
+}
+
+func (x *EditorTree) GetBranch() string {
+	if x != nil {
+		return x.Branch
+	}
+	return ""
+}
+
+func (x *EditorTree) GetFinished() bool {
+	if x != nil {
+		return x.Finished
+	}
+	return false
+}
+
+// EditorTreesGet lists a project's trees: editor.trees.
+type EditorTreesGet struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Project       string                 `protobuf:"bytes,1,opt,name=project,proto3" json:"project,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *EditorTreesGet) Reset() {
+	*x = EditorTreesGet{}
+	mi := &file_protocol_v1_machines_proto_msgTypes[32]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *EditorTreesGet) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*EditorTreesGet) ProtoMessage() {}
+
+func (x *EditorTreesGet) ProtoReflect() protoreflect.Message {
+	mi := &file_protocol_v1_machines_proto_msgTypes[32]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use EditorTreesGet.ProtoReflect.Descriptor instead.
+func (*EditorTreesGet) Descriptor() ([]byte, []int) {
+	return file_protocol_v1_machines_proto_rawDescGZIP(), []int{32}
+}
+
+func (x *EditorTreesGet) GetProject() string {
+	if x != nil {
+		return x.Project
+	}
+	return ""
+}
+
+// EditorTrees is a project's trees, newest thread first.
+type EditorTrees struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Trees         []*EditorTree          `protobuf:"bytes,1,rep,name=trees,proto3" json:"trees,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *EditorTrees) Reset() {
+	*x = EditorTrees{}
+	mi := &file_protocol_v1_machines_proto_msgTypes[33]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *EditorTrees) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*EditorTrees) ProtoMessage() {}
+
+func (x *EditorTrees) ProtoReflect() protoreflect.Message {
+	mi := &file_protocol_v1_machines_proto_msgTypes[33]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use EditorTrees.ProtoReflect.Descriptor instead.
+func (*EditorTrees) Descriptor() ([]byte, []int) {
+	return file_protocol_v1_machines_proto_rawDescGZIP(), []int{33}
+}
+
+func (x *EditorTrees) GetTrees() []*EditorTree {
+	if x != nil {
+		return x.Trees
+	}
+	return nil
+}
+
 // EditorSession is one editor that is running. The address is on the editor's own origin, never the app's, and
 // whoever holds it has the editor: it is given to the person who opened it and to nobody else.
 type EditorSession struct {
@@ -2118,14 +2323,16 @@ type EditorSession struct {
 	// The folder it opened, as the computer names it.
 	Folder string `protobuf:"bytes,4,opt,name=folder,proto3" json:"folder,omitempty"`
 	// It ends after this long with nobody using it.
-	IdleMs        int64 `protobuf:"varint,5,opt,name=idle_ms,json=idleMs,proto3" json:"idle_ms,omitempty"`
+	IdleMs int64 `protobuf:"varint,5,opt,name=idle_ms,json=idleMs,proto3" json:"idle_ms,omitempty"`
+	// The computer opened the asked trees as a workspace. False: its daemon is older and opened a folder.
+	Workspace     bool `protobuf:"varint,6,opt,name=workspace,proto3" json:"workspace,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *EditorSession) Reset() {
 	*x = EditorSession{}
-	mi := &file_protocol_v1_machines_proto_msgTypes[31]
+	mi := &file_protocol_v1_machines_proto_msgTypes[34]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2137,7 +2344,7 @@ func (x *EditorSession) String() string {
 func (*EditorSession) ProtoMessage() {}
 
 func (x *EditorSession) ProtoReflect() protoreflect.Message {
-	mi := &file_protocol_v1_machines_proto_msgTypes[31]
+	mi := &file_protocol_v1_machines_proto_msgTypes[34]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2150,7 +2357,7 @@ func (x *EditorSession) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use EditorSession.ProtoReflect.Descriptor instead.
 func (*EditorSession) Descriptor() ([]byte, []int) {
-	return file_protocol_v1_machines_proto_rawDescGZIP(), []int{31}
+	return file_protocol_v1_machines_proto_rawDescGZIP(), []int{34}
 }
 
 func (x *EditorSession) GetId() string {
@@ -2188,6 +2395,13 @@ func (x *EditorSession) GetIdleMs() int64 {
 	return 0
 }
 
+func (x *EditorSession) GetWorkspace() bool {
+	if x != nil {
+		return x.Workspace
+	}
+	return false
+}
+
 // EditorClose ends an editor you opened.
 type EditorClose struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
@@ -2198,7 +2412,7 @@ type EditorClose struct {
 
 func (x *EditorClose) Reset() {
 	*x = EditorClose{}
-	mi := &file_protocol_v1_machines_proto_msgTypes[32]
+	mi := &file_protocol_v1_machines_proto_msgTypes[35]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2210,7 +2424,7 @@ func (x *EditorClose) String() string {
 func (*EditorClose) ProtoMessage() {}
 
 func (x *EditorClose) ProtoReflect() protoreflect.Message {
-	mi := &file_protocol_v1_machines_proto_msgTypes[32]
+	mi := &file_protocol_v1_machines_proto_msgTypes[35]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2223,7 +2437,7 @@ func (x *EditorClose) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use EditorClose.ProtoReflect.Descriptor instead.
 func (*EditorClose) Descriptor() ([]byte, []int) {
-	return file_protocol_v1_machines_proto_rawDescGZIP(), []int{32}
+	return file_protocol_v1_machines_proto_rawDescGZIP(), []int{35}
 }
 
 func (x *EditorClose) GetId() string {
@@ -2238,16 +2452,18 @@ type EditorStart struct {
 	state   protoimpl.MessageState `protogen:"open.v1"`
 	Session string                 `protobuf:"bytes,1,opt,name=session,proto3" json:"session,omitempty"`
 	// The path the browser reaches it under, for a server that must be told.
-	BasePath      string `protobuf:"bytes,2,opt,name=base_path,json=basePath,proto3" json:"base_path,omitempty"`
-	Project       string `protobuf:"bytes,3,opt,name=project,proto3" json:"project,omitempty"`
-	Thread        string `protobuf:"bytes,4,opt,name=thread,proto3" json:"thread,omitempty"`
+	BasePath string `protobuf:"bytes,2,opt,name=base_path,json=basePath,proto3" json:"base_path,omitempty"`
+	Project  string `protobuf:"bytes,3,opt,name=project,proto3" json:"project,omitempty"`
+	Thread   string `protobuf:"bytes,4,opt,name=thread,proto3" json:"thread,omitempty"`
+	// The trees to open as a workspace, with the titles that name their folders.
+	Trees         []*EditorTree `protobuf:"bytes,5,rep,name=trees,proto3" json:"trees,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *EditorStart) Reset() {
 	*x = EditorStart{}
-	mi := &file_protocol_v1_machines_proto_msgTypes[33]
+	mi := &file_protocol_v1_machines_proto_msgTypes[36]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2259,7 +2475,7 @@ func (x *EditorStart) String() string {
 func (*EditorStart) ProtoMessage() {}
 
 func (x *EditorStart) ProtoReflect() protoreflect.Message {
-	mi := &file_protocol_v1_machines_proto_msgTypes[33]
+	mi := &file_protocol_v1_machines_proto_msgTypes[36]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2272,7 +2488,7 @@ func (x *EditorStart) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use EditorStart.ProtoReflect.Descriptor instead.
 func (*EditorStart) Descriptor() ([]byte, []int) {
-	return file_protocol_v1_machines_proto_rawDescGZIP(), []int{33}
+	return file_protocol_v1_machines_proto_rawDescGZIP(), []int{36}
 }
 
 func (x *EditorStart) GetSession() string {
@@ -2303,21 +2519,30 @@ func (x *EditorStart) GetThread() string {
 	return ""
 }
 
+func (x *EditorStart) GetTrees() []*EditorTree {
+	if x != nil {
+		return x.Trees
+	}
+	return nil
+}
+
 // EditorReport says an editor is up, or why it is not (daemon to broker).
 type EditorReport struct {
 	state   protoimpl.MessageState `protogen:"open.v1"`
 	Session string                 `protobuf:"bytes,1,opt,name=session,proto3" json:"session,omitempty"`
 	Error   string                 `protobuf:"bytes,2,opt,name=error,proto3" json:"error,omitempty"`
 	// The server wants paths without base_path.
-	StripBase     bool   `protobuf:"varint,3,opt,name=strip_base,json=stripBase,proto3" json:"strip_base,omitempty"`
+	StripBase bool `protobuf:"varint,3,opt,name=strip_base,json=stripBase,proto3" json:"strip_base,omitempty"`
+	// The folder it opened, or the workspace file when workspace is set.
 	Folder        string `protobuf:"bytes,4,opt,name=folder,proto3" json:"folder,omitempty"`
+	Workspace     bool   `protobuf:"varint,5,opt,name=workspace,proto3" json:"workspace,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *EditorReport) Reset() {
 	*x = EditorReport{}
-	mi := &file_protocol_v1_machines_proto_msgTypes[34]
+	mi := &file_protocol_v1_machines_proto_msgTypes[37]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2329,7 +2554,7 @@ func (x *EditorReport) String() string {
 func (*EditorReport) ProtoMessage() {}
 
 func (x *EditorReport) ProtoReflect() protoreflect.Message {
-	mi := &file_protocol_v1_machines_proto_msgTypes[34]
+	mi := &file_protocol_v1_machines_proto_msgTypes[37]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2342,7 +2567,7 @@ func (x *EditorReport) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use EditorReport.ProtoReflect.Descriptor instead.
 func (*EditorReport) Descriptor() ([]byte, []int) {
-	return file_protocol_v1_machines_proto_rawDescGZIP(), []int{34}
+	return file_protocol_v1_machines_proto_rawDescGZIP(), []int{37}
 }
 
 func (x *EditorReport) GetSession() string {
@@ -2373,6 +2598,13 @@ func (x *EditorReport) GetFolder() string {
 	return ""
 }
 
+func (x *EditorReport) GetWorkspace() bool {
+	if x != nil {
+		return x.Workspace
+	}
+	return false
+}
+
 // EditorDial asks the computer for one more connection to a running editor: it connects to the broker's
 // /v1/editor/conn with conn and joins that to the editor (broker to daemon).
 type EditorDial struct {
@@ -2385,7 +2617,7 @@ type EditorDial struct {
 
 func (x *EditorDial) Reset() {
 	*x = EditorDial{}
-	mi := &file_protocol_v1_machines_proto_msgTypes[35]
+	mi := &file_protocol_v1_machines_proto_msgTypes[38]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2397,7 +2629,7 @@ func (x *EditorDial) String() string {
 func (*EditorDial) ProtoMessage() {}
 
 func (x *EditorDial) ProtoReflect() protoreflect.Message {
-	mi := &file_protocol_v1_machines_proto_msgTypes[35]
+	mi := &file_protocol_v1_machines_proto_msgTypes[38]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2410,7 +2642,7 @@ func (x *EditorDial) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use EditorDial.ProtoReflect.Descriptor instead.
 func (*EditorDial) Descriptor() ([]byte, []int) {
-	return file_protocol_v1_machines_proto_rawDescGZIP(), []int{35}
+	return file_protocol_v1_machines_proto_rawDescGZIP(), []int{38}
 }
 
 func (x *EditorDial) GetSession() string {
@@ -2437,7 +2669,7 @@ type EditorStop struct {
 
 func (x *EditorStop) Reset() {
 	*x = EditorStop{}
-	mi := &file_protocol_v1_machines_proto_msgTypes[36]
+	mi := &file_protocol_v1_machines_proto_msgTypes[39]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2449,7 +2681,7 @@ func (x *EditorStop) String() string {
 func (*EditorStop) ProtoMessage() {}
 
 func (x *EditorStop) ProtoReflect() protoreflect.Message {
-	mi := &file_protocol_v1_machines_proto_msgTypes[36]
+	mi := &file_protocol_v1_machines_proto_msgTypes[39]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2462,7 +2694,7 @@ func (x *EditorStop) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use EditorStop.ProtoReflect.Descriptor instead.
 func (*EditorStop) Descriptor() ([]byte, []int) {
-	return file_protocol_v1_machines_proto_rawDescGZIP(), []int{36}
+	return file_protocol_v1_machines_proto_rawDescGZIP(), []int{39}
 }
 
 func (x *EditorStop) GetSession() string {
@@ -2628,31 +2860,49 @@ const file_protocol_v1_machines_proto_rawDesc = "" +
 	"\x06result\x18\x02 \x01(\v2\x18.protocol.v1.RelayResultR\x06result\x12\x1d\n" +
 	"\n" +
 	"error_code\x18\x03 \x01(\tR\terrorCode\x12#\n" +
-	"\rerror_message\x18\x04 \x01(\tR\ferrorMessage\"X\n" +
+	"\rerror_message\x18\x04 \x01(\tR\ferrorMessage\"r\n" +
 	"\n" +
 	"EditorOpen\x12\x18\n" +
 	"\amachine\x18\x01 \x01(\tR\amachine\x12\x18\n" +
 	"\aproject\x18\x02 \x01(\tR\aproject\x12\x16\n" +
-	"\x06thread\x18\x03 \x01(\tR\x06thread\"|\n" +
+	"\x06thread\x18\x03 \x01(\tR\x06thread\x12\x18\n" +
+	"\athreads\x18\x04 \x03(\tR\athreads\"\xd9\x01\n" +
+	"\n" +
+	"EditorTree\x12\x16\n" +
+	"\x06thread\x18\x01 \x01(\tR\x06thread\x12\x14\n" +
+	"\x05title\x18\x02 \x01(\tR\x05title\x12\x14\n" +
+	"\x05state\x18\x03 \x01(\tR\x05state\x12\x16\n" +
+	"\x06active\x18\x04 \x01(\bR\x06active\x12\x18\n" +
+	"\amachine\x18\x05 \x01(\tR\amachine\x12!\n" +
+	"\fmachine_name\x18\x06 \x01(\tR\vmachineName\x12\x16\n" +
+	"\x06branch\x18\a \x01(\tR\x06branch\x12\x1a\n" +
+	"\bfinished\x18\b \x01(\bR\bfinished\"*\n" +
+	"\x0eEditorTreesGet\x12\x18\n" +
+	"\aproject\x18\x01 \x01(\tR\aproject\"<\n" +
+	"\vEditorTrees\x12-\n" +
+	"\x05trees\x18\x01 \x03(\v2\x17.protocol.v1.EditorTreeR\x05trees\"\x9a\x01\n" +
 	"\rEditorSession\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x10\n" +
 	"\x03url\x18\x02 \x01(\tR\x03url\x12\x18\n" +
 	"\amachine\x18\x03 \x01(\tR\amachine\x12\x16\n" +
 	"\x06folder\x18\x04 \x01(\tR\x06folder\x12\x17\n" +
-	"\aidle_ms\x18\x05 \x01(\x03R\x06idleMs\"\x1d\n" +
+	"\aidle_ms\x18\x05 \x01(\x03R\x06idleMs\x12\x1c\n" +
+	"\tworkspace\x18\x06 \x01(\bR\tworkspace\"\x1d\n" +
 	"\vEditorClose\x12\x0e\n" +
-	"\x02id\x18\x01 \x01(\tR\x02id\"v\n" +
+	"\x02id\x18\x01 \x01(\tR\x02id\"\xa5\x01\n" +
 	"\vEditorStart\x12\x18\n" +
 	"\asession\x18\x01 \x01(\tR\asession\x12\x1b\n" +
 	"\tbase_path\x18\x02 \x01(\tR\bbasePath\x12\x18\n" +
 	"\aproject\x18\x03 \x01(\tR\aproject\x12\x16\n" +
-	"\x06thread\x18\x04 \x01(\tR\x06thread\"u\n" +
+	"\x06thread\x18\x04 \x01(\tR\x06thread\x12-\n" +
+	"\x05trees\x18\x05 \x03(\v2\x17.protocol.v1.EditorTreeR\x05trees\"\x93\x01\n" +
 	"\fEditorReport\x12\x18\n" +
 	"\asession\x18\x01 \x01(\tR\asession\x12\x14\n" +
 	"\x05error\x18\x02 \x01(\tR\x05error\x12\x1d\n" +
 	"\n" +
 	"strip_base\x18\x03 \x01(\bR\tstripBase\x12\x16\n" +
-	"\x06folder\x18\x04 \x01(\tR\x06folder\":\n" +
+	"\x06folder\x18\x04 \x01(\tR\x06folder\x12\x1c\n" +
+	"\tworkspace\x18\x05 \x01(\bR\tworkspace\":\n" +
 	"\n" +
 	"EditorDial\x12\x18\n" +
 	"\asession\x18\x01 \x01(\tR\asession\x12\x12\n" +
@@ -2673,7 +2923,7 @@ func file_protocol_v1_machines_proto_rawDescGZIP() []byte {
 	return file_protocol_v1_machines_proto_rawDescData
 }
 
-var file_protocol_v1_machines_proto_msgTypes = make([]protoimpl.MessageInfo, 38)
+var file_protocol_v1_machines_proto_msgTypes = make([]protoimpl.MessageInfo, 41)
 var file_protocol_v1_machines_proto_goTypes = []any{
 	(*SetupCodeCreate)(nil),    // 0: protocol.v1.SetupCodeCreate
 	(*MachineList)(nil),        // 1: protocol.v1.MachineList
@@ -2706,41 +2956,46 @@ var file_protocol_v1_machines_proto_goTypes = []any{
 	(*HostFrame)(nil),          // 28: protocol.v1.HostFrame
 	(*RelayReply)(nil),         // 29: protocol.v1.RelayReply
 	(*EditorOpen)(nil),         // 30: protocol.v1.EditorOpen
-	(*EditorSession)(nil),      // 31: protocol.v1.EditorSession
-	(*EditorClose)(nil),        // 32: protocol.v1.EditorClose
-	(*EditorStart)(nil),        // 33: protocol.v1.EditorStart
-	(*EditorReport)(nil),       // 34: protocol.v1.EditorReport
-	(*EditorDial)(nil),         // 35: protocol.v1.EditorDial
-	(*EditorStop)(nil),         // 36: protocol.v1.EditorStop
-	nil,                        // 37: protocol.v1.CapabilityRun.ArgsEntry
-	(*Machine)(nil),            // 38: protocol.v1.Machine
-	(*MachineLoad)(nil),        // 39: protocol.v1.MachineLoad
-	(*SetupItem)(nil),          // 40: protocol.v1.SetupItem
-	(*MachineSignIn)(nil),      // 41: protocol.v1.MachineSignIn
-	(*CapabilityCallInfo)(nil), // 42: protocol.v1.CapabilityCallInfo
+	(*EditorTree)(nil),         // 31: protocol.v1.EditorTree
+	(*EditorTreesGet)(nil),     // 32: protocol.v1.EditorTreesGet
+	(*EditorTrees)(nil),        // 33: protocol.v1.EditorTrees
+	(*EditorSession)(nil),      // 34: protocol.v1.EditorSession
+	(*EditorClose)(nil),        // 35: protocol.v1.EditorClose
+	(*EditorStart)(nil),        // 36: protocol.v1.EditorStart
+	(*EditorReport)(nil),       // 37: protocol.v1.EditorReport
+	(*EditorDial)(nil),         // 38: protocol.v1.EditorDial
+	(*EditorStop)(nil),         // 39: protocol.v1.EditorStop
+	nil,                        // 40: protocol.v1.CapabilityRun.ArgsEntry
+	(*Machine)(nil),            // 41: protocol.v1.Machine
+	(*MachineLoad)(nil),        // 42: protocol.v1.MachineLoad
+	(*SetupItem)(nil),          // 43: protocol.v1.SetupItem
+	(*MachineSignIn)(nil),      // 44: protocol.v1.MachineSignIn
+	(*CapabilityCallInfo)(nil), // 45: protocol.v1.CapabilityCallInfo
 }
 var file_protocol_v1_machines_proto_depIdxs = []int32{
 	3,  // 0: protocol.v1.MachineDecide.labels:type_name -> protocol.v1.MachineLabels
-	38, // 1: protocol.v1.PairJoin.facts:type_name -> protocol.v1.Machine
-	38, // 2: protocol.v1.DaemonHello.facts:type_name -> protocol.v1.Machine
-	38, // 3: protocol.v1.HelloResult.machine:type_name -> protocol.v1.Machine
-	39, // 4: protocol.v1.Heartbeat.load:type_name -> protocol.v1.MachineLoad
+	41, // 1: protocol.v1.PairJoin.facts:type_name -> protocol.v1.Machine
+	41, // 2: protocol.v1.DaemonHello.facts:type_name -> protocol.v1.Machine
+	41, // 3: protocol.v1.HelloResult.machine:type_name -> protocol.v1.Machine
+	42, // 4: protocol.v1.Heartbeat.load:type_name -> protocol.v1.MachineLoad
 	12, // 5: protocol.v1.Heartbeat.sign_ins:type_name -> protocol.v1.MachineSignIns
 	11, // 6: protocol.v1.Heartbeat.setup:type_name -> protocol.v1.MachineSetup
-	40, // 7: protocol.v1.MachineSetup.items:type_name -> protocol.v1.SetupItem
-	41, // 8: protocol.v1.MachineSignIns.sign_ins:type_name -> protocol.v1.MachineSignIn
-	38, // 9: protocol.v1.Machines.machines:type_name -> protocol.v1.Machine
-	37, // 10: protocol.v1.CapabilityRun.args:type_name -> protocol.v1.CapabilityRun.ArgsEntry
-	42, // 11: protocol.v1.NodeCallList.calls:type_name -> protocol.v1.CapabilityCallInfo
+	43, // 7: protocol.v1.MachineSetup.items:type_name -> protocol.v1.SetupItem
+	44, // 8: protocol.v1.MachineSignIns.sign_ins:type_name -> protocol.v1.MachineSignIn
+	41, // 9: protocol.v1.Machines.machines:type_name -> protocol.v1.Machine
+	40, // 10: protocol.v1.CapabilityRun.args:type_name -> protocol.v1.CapabilityRun.ArgsEntry
+	45, // 11: protocol.v1.NodeCallList.calls:type_name -> protocol.v1.CapabilityCallInfo
 	23, // 12: protocol.v1.RelayCall.host_info:type_name -> protocol.v1.HostInfoGet
 	25, // 13: protocol.v1.RelayResult.host_info:type_name -> protocol.v1.HostInfo
 	26, // 14: protocol.v1.HostInfo.records:type_name -> protocol.v1.Records
 	24, // 15: protocol.v1.RelayReply.result:type_name -> protocol.v1.RelayResult
-	16, // [16:16] is the sub-list for method output_type
-	16, // [16:16] is the sub-list for method input_type
-	16, // [16:16] is the sub-list for extension type_name
-	16, // [16:16] is the sub-list for extension extendee
-	0,  // [0:16] is the sub-list for field type_name
+	31, // 16: protocol.v1.EditorTrees.trees:type_name -> protocol.v1.EditorTree
+	31, // 17: protocol.v1.EditorStart.trees:type_name -> protocol.v1.EditorTree
+	18, // [18:18] is the sub-list for method output_type
+	18, // [18:18] is the sub-list for method input_type
+	18, // [18:18] is the sub-list for extension type_name
+	18, // [18:18] is the sub-list for extension extendee
+	0,  // [0:18] is the sub-list for field type_name
 }
 
 func init() { file_protocol_v1_machines_proto_init() }
@@ -2764,7 +3019,7 @@ func file_protocol_v1_machines_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_protocol_v1_machines_proto_rawDesc), len(file_protocol_v1_machines_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   38,
+			NumMessages:   41,
 			NumExtensions: 0,
 			NumServices:   0,
 		},

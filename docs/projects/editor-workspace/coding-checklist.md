@@ -18,31 +18,39 @@ with its date and a note on what was done, or why its shape changed.
 
 ## P1: the trees and the workspace
 
-Pull request:
+Committed on `main` with P2 (the owner works on `main`, no pull requests).
 
-- [ ] P1.1 `proto/`: `EditorTree`, `EditorTreesGet`, `EditorTrees`; `EditorOpen.threads`, `EditorStart.trees`,
+- [x] P1.1 `proto/`: `EditorTree`, `EditorTreesGet`, `EditorTrees`; `EditorOpen.threads`, `EditorStart.trees`,
       `EditorReport.workspace`; `mise run gen`. Tests: covered by T.1 to T.8.
-- [ ] P1.2 Broker: the project's threads with their latest run's computer (a query in `threads.sql`); `editor.trees`
+      2026-12-15: `EditorTree`, `editor.trees`, `EditorOpen.threads`, `EditorStart.trees`, `EditorReport.workspace` and `EditorSession.workspace`.
+- [x] P1.2 Broker: the project's threads with their latest run's computer (a query in `threads.sql`); `editor.trees`
       for project members. Tests: T.1, T.2.
-- [ ] P1.3 Broker: `editor.open` with `threads` checks each is the project's and on the asked computer, and passes
+      2026-12-15: `ListThreadTrees` and `threads.Hub.Trees`; answered by the project side, so it reaches a project hosted on a computer. There are no project members, so the refusal is an unknown project (`not_found`).
+- [x] P1.3 Broker: `editor.open` with `threads` checks each is the project's and on the asked computer, and passes
       their titles in `EditorStart.trees`; `editor.refused` with reason `tree`; `?workspace=` for a workspace path.
       Tests: T.5, T.6.
-- [ ] P1.4 Daemon: `editor/workspace.go` writes the session's workspace file, one folder per tree named by title, and
+      2026-12-15: the gateway asks the project side for the trees and `editor.Pick` checks them in `EditorOpen`.
+- [x] P1.4 Daemon: `editor/workspace.go` writes the session's workspace file, one folder per tree named by title, and
       reports `workspace`; the page's address opens it. Tests: T.3, T.4, T.8.
-- [ ] P1.5 Daemon: `Runner.Busy` and the turn callback; the editor rewrites `files.readonlyInclude` from it. Tests:
+      2026-12-15: `editor/workspace.go`; the hub opens `?workspace=` only when the daemon says it made one.
+- [x] P1.5 Daemon: `Runner.Busy` and the turn callback; the editor rewrites `files.readonlyInclude` from it. Tests:
       T.7.
+      2026-12-15: `Runner.Busy` and `Config.OnTurn` (a turn runs from a message to its turn end); `Service.TurnChanged` rewrites the workspace. S2 is checked in T.27.
 
 ## P2: settings and git
 
-Pull request:
+Committed on `main` with P1.
 
-- [ ] P2.1 Daemon: `editor/settings.go` writes AI off, no welcome page and the trust banner hidden, where S1 found
+- [x] P2.1 Daemon: `editor/settings.go` writes AI off, no welcome page and the trust banner hidden, where S1 found
       each takes effect, into a settings folder of the session's own. Tests: T.9.
-- [ ] P2.2 `GitCredentialGet.editor_session`; the broker answers for an open session of that computer and a
+      2026-12-15: `editor/settings.go`. The servers' data folder is the daemon's (`<state>/editor`, `--server-data-dir`, `--user-data-dir` for code-server), so settings and extensions start apart from the person's own VS Code.
+- [x] P2.2 `GitCredentialGet.editor_session`; the broker answers for an open session of that computer and a
       repository of one of its threads, audited with the person; the daemon's credential socket per session. Tests:
       T.10, T.13, T.14.
-- [ ] P2.3 Daemon: `editor/hooks.go`, the session's `pre-commit` (refused while the agent runs a turn) and `pre-push`
+      2026-12-15: the broker fills `threads` and `person` from its own session record (`Hub.Opened`) and routes to the threads' records; `forge.editorCredential` gives a token only for a thread's task repository.
+- [x] P2.3 Daemon: `editor/hooks.go`, the session's `pre-commit` (refused while the agent runs a turn) and `pre-push`
       (only `refs/heads/thread/<id>`), each then running the repository's own hook. Tests: T.11, T.12, T.15.
+      2026-12-15: `editor/git.go`; every git client hook is in the session's folder, so a repository's own hooks still run.
 
 ## P3: the editor page
 

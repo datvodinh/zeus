@@ -4,34 +4,45 @@ One test run per item. Authoritative for test state. Commands are in [plan.md](p
 
 ## P1
 
-- [ ] T.1 P1.2, e2e:go: `editor.trees` names each thread's computer. `TestEditorTreesNameEachThreadsComputer` in
-      `e2e/go/editor/trees_test.go`. Result:
-- [ ] T.2 P1.2, e2e:go: `editor.trees` refused outside the project. `TestEditorTreesRefusedOutsideTheProject`.
-      Result:
-- [ ] T.3 P1.4, e2e:go: a workspace of the agents' trees, named by title, no synced copies.
-      `TestTheEditorOpensTheAgentsTrees` in `e2e/go/editor/workspace_test.go`. Result:
-- [ ] T.4 P1.4, e2e:go: from a thread, only its tree. `TestTheEditorFromAThreadOpensItsTree`. Result:
-- [ ] T.5 P1.3, e2e:go: a tree of another project or computer refused, audited with reason `tree`.
-      `TestTheEditorRefusesATreeElsewhere`. Result:
-- [ ] T.6 P1.3, e2e:go: an old app's thread editor still opens. `TestAnOldAppStillOpensAThreadsTree`. Result:
-- [ ] T.7 P1.5, e2e:go: read-only during a turn, editable after. `TestATreeIsReadOnlyWhileItsAgentRuns` in
-      `e2e/go/editor/readonly_test.go`. Result:
-- [ ] T.8 P1.4, e2e:go: an old daemon opens a folder and the session says so. `TestAnOldDaemonOpensAFolder`. Result:
+The e2e:go tests share a stack per test, so one test covers several items. All run with
+`go test -count=1 ./editor` in `e2e/go` (the e2e Postgres up).
+
+- [x] T.1 P1.2, e2e:go: `editor.trees` names each thread's computer, title, branch and turn.
+      `TestTheEditorOpensTheAgentsTrees` in `e2e/go/editor/trees_test.go`. Result: 2026-12-15, passed.
+- [x] T.2 P1.2, e2e:go: `editor.trees` of an unknown project is refused (there are no project members to refuse
+      by). Same test. Result: 2026-12-15, passed.
+- [x] T.3 P1.4, e2e:go: a workspace of the agents' trees named by title, no synced copies, the settings in the
+      workspace and the server's data folder. Same test. Result: 2026-12-15, passed.
+- [x] T.4 P1.4, e2e:go: from a thread, only its tree. Same test. Result: 2026-12-15, passed.
+- [x] T.5 P1.3, e2e:go: a tree that is not the project's is refused with reason `tree` and audited. Same test; the
+      other computer's and the never-run cases in `TestPickRefusesATreeThatIsNotThere`
+      (`broker/internal/gateway/editor/trees_test.go`). Result: 2026-12-15, passed.
+- [x] T.6 P1.3, e2e:go: an older app's thread editor (`thread`, no `threads`) still opens that tree. Same test.
+      Result: 2026-12-15, passed.
+- [x] T.7 P1.5, e2e:go: read-only during a turn, editable after. `TestATreeIsReadOnlyWhileItsAgentRuns` in
+      `e2e/go/editor/trees_test.go`. Result: 2026-12-15, passed.
+- [x] T.8 P1.4, unit: an older computer opens a folder and the session says so.
+      `TestAnOlderComputerOpensAFolderAndTheSessionSaysSo` in `broker/internal/gateway/editor/hub_trees_test.go`:
+      the e2e stack runs one daemon build, so an old daemon is a unit test. Result: 2026-12-15, passed.
 
 ## P2
 
-- [ ] T.9 P2.1, e2e:go: the settings written, the person's own untouched. `TestTheEditorsSettings` in
-      `e2e/go/editor/settings_test.go`. Result:
-- [ ] T.10 P2.2, e2e:go: the editor pushes the thread's branch, audited with the person.
-      `TestTheEditorPushesTheThreadsBranch` in `e2e/go/editor/git_test.go`. Result:
-- [ ] T.11 P2.3, e2e:go: a push to `main` or the integration branch refused, nothing reaches the forge.
-      `TestTheEditorRefusesOtherBranches`. Result:
-- [ ] T.12 P2.3, e2e:go: no commit while the agent runs a turn. `TestTheEditorCommitsOnlyWhenTheAgentIsIdle`. Result:
-- [ ] T.13 P2.2, e2e:go: the credential only for an open session's thread repositories.
-      `TestTheEditorsCredentialIsTheThreadsRepoOnly`. Result:
-- [ ] T.14 P2.2, e2e:go: a run's own push unchanged. `TestGitHubPushAndPullRequest` in
-      `e2e/go/forge/github_test.go`. Result:
-- [ ] T.15 P2.3, e2e:go: the repository's own hooks still run. `TestTheRepositorysOwnHooksStillRun`. Result:
+- [x] T.9 P2.1, unit and e2e:go: the settings written, the person's own kept.
+      `TestMachineSettingsKeepThePersonsOwnAndGoInTheServersDataFolder` in `worker/daemon/editor/workspace_test.go`,
+      and T.3. Result: 2026-12-15, passed.
+- [x] T.10 P2.2, e2e:go: the editor pushes the thread's branch with an App token for its repository alone.
+      `TestTheEditorPushesTheThreadsBranchOnly` in `e2e/go/editor/trees_test.go`. Result: 2026-12-15, passed.
+- [x] T.11 P2.3, e2e:go: a push to `main` refused, `main` unmoved. Same test; the integration branch and another
+      thread's branch in `TestTheEditorPushesOnlyTheThreadsBranch` (`worker/daemon/editor/git_test.go`, real git).
+      Result: 2026-12-15, passed.
+- [x] T.12 P2.3, e2e:go: no commit while the agent runs a turn. T.7's test. Result: 2026-12-15, passed.
+- [x] T.13 P2.2, integration: the credential only for the session's threads' repositories, written down with the
+      person. `TestTheEditorsCredentialIsTheThreadsRepoOnly` in `project/forge/editor_integration_test.go`; a push
+      to another repository gets none in T.10. The person's audit line is in the project's records, which the
+      e2e stack keeps on the coordinator's computer. Result: 2026-12-15, passed.
+- [x] T.14 P2.2, e2e:go: a run's own push unchanged. `TestGitHubPushAndPullRequest`. Result: 2026-12-15, passed.
+- [x] T.15 P2.3, unit with real git: the repository's own hooks still run. `TestTheRepositorysOwnHooksStillRun` in
+      `worker/daemon/editor/git_test.go`. Result: 2026-12-15, passed.
 
 ## P3
 

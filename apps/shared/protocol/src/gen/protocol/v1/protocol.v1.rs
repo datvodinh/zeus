@@ -1504,8 +1504,48 @@ pub struct EditorOpen {
     pub machine: ::prost::alloc::string::String,
     #[prost(string, tag="2")]
     pub project: ::prost::alloc::string::String,
+    /// One thread's tree, from an app that does not send threads.
     #[prost(string, tag="3")]
     pub thread: ::prost::alloc::string::String,
+    /// The threads whose trees the editor opens, each the project's and on this machine. Empty with thread: that one.
+    #[prost(string, repeated, tag="4")]
+    pub threads: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
+}
+/// EditorTree is one thread's git tree (its work folder) on the computer of its latest run.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct EditorTree {
+    #[prost(string, tag="1")]
+    pub thread: ::prost::alloc::string::String,
+    #[prost(string, tag="2")]
+    pub title: ::prost::alloc::string::String,
+    /// The thread's state, as Thread.state.
+    #[prost(string, tag="3")]
+    pub state: ::prost::alloc::string::String,
+    /// Its agent is running a turn: the tree is read-only in the editor.
+    #[prost(bool, tag="4")]
+    pub active: bool,
+    #[prost(string, tag="5")]
+    pub machine: ::prost::alloc::string::String,
+    #[prost(string, tag="6")]
+    pub machine_name: ::prost::alloc::string::String,
+    /// thread/<id> when the thread works in a repository; empty for a plain folder.
+    #[prost(string, tag="7")]
+    pub branch: ::prost::alloc::string::String,
+    /// The thread is done or failed: shown behind "Show finished".
+    #[prost(bool, tag="8")]
+    pub finished: bool,
+}
+/// EditorTreesGet lists a project's trees: editor.trees.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct EditorTreesGet {
+    #[prost(string, tag="1")]
+    pub project: ::prost::alloc::string::String,
+}
+/// EditorTrees is a project's trees, newest thread first.
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct EditorTrees {
+    #[prost(message, repeated, tag="1")]
+    pub trees: ::prost::alloc::vec::Vec<EditorTree>,
 }
 /// EditorSession is one editor that is running. The address is on the editor's own origin, never the app's, and
 /// whoever holds it has the editor: it is given to the person who opened it and to nobody else.
@@ -1524,6 +1564,9 @@ pub struct EditorSession {
     /// It ends after this long with nobody using it.
     #[prost(int64, tag="5")]
     pub idle_ms: i64,
+    /// The computer opened the asked trees as a workspace. False: its daemon is older and opened a folder.
+    #[prost(bool, tag="6")]
+    pub workspace: bool,
 }
 /// EditorClose ends an editor you opened.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -1532,7 +1575,7 @@ pub struct EditorClose {
     pub id: ::prost::alloc::string::String,
 }
 /// EditorStart tells a computer to start an editor (broker to daemon). It answers with an EditorReport.
-#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+#[derive(Clone, PartialEq, ::prost::Message)]
 pub struct EditorStart {
     #[prost(string, tag="1")]
     pub session: ::prost::alloc::string::String,
@@ -1543,6 +1586,9 @@ pub struct EditorStart {
     pub project: ::prost::alloc::string::String,
     #[prost(string, tag="4")]
     pub thread: ::prost::alloc::string::String,
+    /// The trees to open as a workspace, with the titles that name their folders.
+    #[prost(message, repeated, tag="5")]
+    pub trees: ::prost::alloc::vec::Vec<EditorTree>,
 }
 /// EditorReport says an editor is up, or why it is not (daemon to broker).
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -1554,8 +1600,11 @@ pub struct EditorReport {
     /// The server wants paths without base_path.
     #[prost(bool, tag="3")]
     pub strip_base: bool,
+    /// The folder it opened, or the workspace file when workspace is set.
     #[prost(string, tag="4")]
     pub folder: ::prost::alloc::string::String,
+    #[prost(bool, tag="5")]
+    pub workspace: bool,
 }
 /// EditorDial asks the computer for one more connection to a running editor: it connects to the broker's
 /// /v1/editor/conn with conn and joins that to the editor (broker to daemon).
@@ -3024,6 +3073,16 @@ pub struct GitCredentialGet {
     /// credential for that project's repository. protocol, host and path may then be empty.
     #[prost(string, tag="5")]
     pub project: ::prost::alloc::string::String,
+    /// Set instead of run by a computer's editor: a credential for the repository of one of that editor session's
+    /// trees, for the person who opened it.
+    #[prost(string, tag="6")]
+    pub editor_session: ::prost::alloc::string::String,
+    /// With editor_session: the threads whose trees the session shows and the person who opened it. The broker sets
+    /// both from its own record of the session; what a computer sends in them is replaced.
+    #[prost(string, repeated, tag="7")]
+    pub threads: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
+    #[prost(string, tag="8")]
+    pub person: ::prost::alloc::string::String,
 }
 /// GitCredential is a short-lived token for git over HTTPS; empty when the broker has none for that remote.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -3718,7 +3777,7 @@ pub struct Request {
     /// Method name, e.g. chat.send. Mirrors the params case.
     #[prost(string, tag="2")]
     pub method: ::prost::alloc::string::String,
-    #[prost(oneof="request::Params", tags="10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 170, 171, 172, 173, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 84, 100, 101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111, 112, 113, 114, 115, 116, 130, 131, 132, 133, 140, 141, 142, 143, 144, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 68, 69, 81, 82, 83, 150, 151, 153, 154, 155, 156, 157, 158, 159, 160")]
+    #[prost(oneof="request::Params", tags="10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 170, 171, 172, 173, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 84, 100, 101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111, 112, 113, 114, 115, 116, 130, 131, 132, 133, 140, 141, 142, 143, 144, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 68, 69, 81, 82, 83, 150, 151, 153, 154, 155, 156, 157, 158, 159, 174, 160")]
     pub params: ::core::option::Option<request::Params>,
 }
 /// Nested message and enum types in `Request`.
@@ -3936,6 +3995,8 @@ pub mod request {
         EditorOpen(super::EditorOpen),
         #[prost(message, tag="159")]
         EditorClose(super::EditorClose),
+        #[prost(message, tag="174")]
+        EditorTreesGet(super::EditorTreesGet),
         #[prost(message, tag="160")]
         ProjectDelete(super::ProjectDelete),
     }
@@ -3949,7 +4010,7 @@ pub struct Response {
     pub ok: bool,
     #[prost(message, optional, tag="3")]
     pub error: ::core::option::Option<ErrorInfo>,
-    #[prost(oneof="response::Result", tags="10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 70, 71, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 50, 51, 52, 53, 60, 61, 62, 63")]
+    #[prost(oneof="response::Result", tags="10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 70, 71, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 50, 51, 52, 53, 60, 61, 62, 63, 72")]
     pub result: ::core::option::Option<response::Result>,
 }
 /// Nested message and enum types in `Response`.
@@ -4052,6 +4113,8 @@ pub mod response {
         BoxKey(super::BoxKey),
         #[prost(message, tag="63")]
         EditorSession(super::EditorSession),
+        #[prost(message, tag="72")]
+        EditorTrees(super::EditorTrees),
     }
 }
 /// Event is pushed without a request.

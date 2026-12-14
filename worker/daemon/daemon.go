@@ -127,6 +127,7 @@ func New(st *State, cfg Config, log *slog.Logger) (*Daemon, error) {
 	d.runner = runner.New(runner.Config{
 		Dir: st.Dir, WorkDir: cfg.WorkDir, Repos: cfg.Repos, HarnessBins: cfg.HarnessBins, Self: cfg.Self,
 		IdleAfter: cfg.IdleAfter, Sandboxes: len(cfg.SidecarCmd) > 0, HostScreen: len(cfg.HostScreenCmd) > 0,
+		OnTurn: func(thread string) { d.editors.TurnChanged(thread) },
 	}, log, d.logins, d.desks, d.Link)
 	d.coord = coordinator.New(coordinator.Config{
 		Self: cfg.Self, HarnessBins: cfg.HarnessBins, Home: filepath.Join(st.Dir, "coordinator"),

@@ -22,6 +22,14 @@ import (
 const fakeArg = "editor-fake"
 
 func TestMain(m *testing.M) {
+	if len(os.Args) > 5 && os.Args[1] == "editor-hook" {
+		// The test binary is the daemon too, for the session's hooks: editor-hook --sock <sock> <hook> <dir>.
+		if err := Hook(os.Args[3], os.Args[4], os.Args[5], os.Stdin); err != nil {
+			_, _ = os.Stderr.WriteString(err.Error() + "\n")
+			os.Exit(1)
+		}
+		os.Exit(0)
+	}
 	if len(os.Args) > 2 && os.Args[1] == fakeArg {
 		fakeEditor(os.Args[2], os.Args[3:])
 		os.Exit(0)

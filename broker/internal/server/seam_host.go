@@ -163,3 +163,7 @@ func (h daemonsHost) MachineView(ctx context.Context, m store.Machine) *pb.Machi
 }
 
 func (h daemonsHost) ReplacePaused(ctx context.Context) { h.s.replacePaused(ctx) }
+
+func (h daemonsHost) Audit(ctx context.Context, actor, action string, detail any) {
+	h.s.audit(ctx, actor, action, detail)
+}

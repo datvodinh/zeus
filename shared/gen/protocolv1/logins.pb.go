@@ -999,7 +999,14 @@ type GitCredentialGet struct {
 	Path string `protobuf:"bytes,4,opt,name=path,proto3" json:"path,omitempty"`
 	// Set instead of run by the computer that keeps the project's clone (its coordinator's computer): the
 	// credential for that project's repository. protocol, host and path may then be empty.
-	Project       string `protobuf:"bytes,5,opt,name=project,proto3" json:"project,omitempty"`
+	Project string `protobuf:"bytes,5,opt,name=project,proto3" json:"project,omitempty"`
+	// Set instead of run by a computer's editor: a credential for the repository of one of that editor session's
+	// trees, for the person who opened it.
+	EditorSession string `protobuf:"bytes,6,opt,name=editor_session,json=editorSession,proto3" json:"editor_session,omitempty"`
+	// With editor_session: the threads whose trees the session shows and the person who opened it. The broker sets
+	// both from its own record of the session; what a computer sends in them is replaced.
+	Threads       []string `protobuf:"bytes,7,rep,name=threads,proto3" json:"threads,omitempty"`
+	Person        string   `protobuf:"bytes,8,opt,name=person,proto3" json:"person,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1065,6 +1072,27 @@ func (x *GitCredentialGet) GetPath() string {
 func (x *GitCredentialGet) GetProject() string {
 	if x != nil {
 		return x.Project
+	}
+	return ""
+}
+
+func (x *GitCredentialGet) GetEditorSession() string {
+	if x != nil {
+		return x.EditorSession
+	}
+	return ""
+}
+
+func (x *GitCredentialGet) GetThreads() []string {
+	if x != nil {
+		return x.Threads
+	}
+	return nil
+}
+
+func (x *GitCredentialGet) GetPerson() string {
+	if x != nil {
+		return x.Person
 	}
 	return ""
 }
@@ -1616,13 +1644,16 @@ const file_protocol_v1_logins_proto_rawDesc = "" +
 	"\x03run\x18\a \x01(\tR\x03run\x12\x14\n" +
 	"\x05error\x18\f \x01(\tR\x05errorJ\x04\b\b\x10\tJ\x04\b\t\x10\n" +
 	"J\x04\b\n" +
-	"\x10\vJ\x04\b\v\x10\fJ\x04\b\r\x10\x0eJ\x04\b\x0e\x10\x0fJ\x04\b\x0f\x10\x10J\x04\b\x10\x10\x11\"\x82\x01\n" +
+	"\x10\vJ\x04\b\v\x10\fJ\x04\b\r\x10\x0eJ\x04\b\x0e\x10\x0fJ\x04\b\x0f\x10\x10J\x04\b\x10\x10\x11\"\xdb\x01\n" +
 	"\x10GitCredentialGet\x12\x10\n" +
 	"\x03run\x18\x01 \x01(\tR\x03run\x12\x1a\n" +
 	"\bprotocol\x18\x02 \x01(\tR\bprotocol\x12\x12\n" +
 	"\x04host\x18\x03 \x01(\tR\x04host\x12\x12\n" +
 	"\x04path\x18\x04 \x01(\tR\x04path\x12\x18\n" +
-	"\aproject\x18\x05 \x01(\tR\aproject\"x\n" +
+	"\aproject\x18\x05 \x01(\tR\aproject\x12%\n" +
+	"\x0eeditor_session\x18\x06 \x01(\tR\reditorSession\x12\x18\n" +
+	"\athreads\x18\a \x03(\tR\athreads\x12\x16\n" +
+	"\x06person\x18\b \x01(\tR\x06person\"x\n" +
 	"\rGitCredential\x12\x1a\n" +
 	"\busername\x18\x01 \x01(\tR\busername\x12\x1a\n" +
 	"\bpassword\x18\x02 \x01(\tR\bpassword\x12\x1d\n" +

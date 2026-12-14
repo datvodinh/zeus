@@ -143,6 +143,10 @@ func madeBy(req *pb.Request) (kind, id string) {
 		if project := p.GitCredentialGet.GetProject(); project != "" {
 			return "project", project
 		}
+		// An editor's: the records of the threads it shows answer (the broker filled them in from the session).
+		if th := p.GitCredentialGet.GetThreads(); p.GitCredentialGet.GetEditorSession() != "" && len(th) > 0 {
+			return "thread", th[0]
+		}
 	}
 	m := params(req)
 	if m == nil {

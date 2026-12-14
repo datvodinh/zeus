@@ -95,3 +95,12 @@ WHERE id = $1 AND state IN ('working', 'needs_you', 'review_ready') RETURNING *;
 -- name: CountOpenStarted :one
 -- Threads a thread started that are still open (not done or failed).
 SELECT count(*)::int FROM threads WHERE parent_id = $1 AND state NOT IN ('done', 'failed');
+
+-- name: ListThreadTrees :many
+-- A project's threads with the computer of each one's latest run, where its work folder is: the editor's trees.
+SELECT t.*, coalesce(r.machine_id, '')::text AS tree_machine, coalesce(m.name, '')::text AS tree_machine_name
+FROM threads t
+LEFT JOIN LATERAL (SELECT machine_id FROM runs WHERE runs.thread_id = t.id ORDER BY created_at DESC LIMIT 1) r ON true
+LEFT JOIN machines m ON m.id = r.machine_id
+WHERE t.project_id = $1 AND t.harness <> 'script'
+ORDER BY t.created_at DESC;

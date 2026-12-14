@@ -32,6 +32,8 @@ type Config struct {
 	IdleAfter time.Duration
 	// Sandboxes says this computer can boot sandbox desktops, HostScreen that agents may be lent its real screen.
 	Sandboxes, HostScreen bool
+	// OnTurn is told a thread's agent started or ended a turn here (Busy says which).
+	OnTurn func(thread string)
 }
 
 // Runner holds this computer's runs by id.
@@ -71,6 +73,8 @@ func (d *Runner) Start(ctx context.Context, a *pb.RunAssigned) {
 	if r == nil {
 		return
 	}
+	// A run starts with its first message: a turn.
+	r.setTurn(true)
 	go func() {
 		if err := r.start(ctx); err != nil {
 			d.log.Error("run failed to start", "run", a.Run.Id, "err", err)
@@ -95,6 +99,35 @@ func (d *Runner) forget(id string) {
 	d.mu.Lock()
 	delete(d.runs, id)
 	d.mu.Unlock()
+}
+
+// Busy says an agent of the thread is running a turn on this computer: its folder is the agent's until the turn ends.
+func (d *Runner) Busy(thread string) bool {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	for _, r := range d.runs {
+		if r.a.Thread.GetId() == thread && r.inTurn() {
+			return true
+		}
+	}
+	return false
+}
+
+func (r *run) inTurn() bool {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	return r.turn
+}
+
+// setTurn marks the run's turn started or ended, and says so when that changed.
+func (r *run) setTurn(on bool) {
+	r.mu.Lock()
+	changed := r.turn != on
+	r.turn = on
+	r.mu.Unlock()
+	if changed && r.d.cfg.OnTurn != nil {
+		r.d.cfg.OnTurn(r.a.Thread.GetId())
+	}
 }
 
 // IDs lists the runs here, for the heartbeat.

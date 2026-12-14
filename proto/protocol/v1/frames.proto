@@ -154,6 +154,7 @@ message Request {
     // the editor (VS Code) on one of your computers
     EditorOpen editor_open = 158;
     EditorClose editor_close = 159;
+    EditorTreesGet editor_trees_get = 174;
     ProjectDelete project_delete = 160;
   }
 }
@@ -214,6 +215,7 @@ message Response {
     Backups backups = 61;
     BoxKey box_key = 62;
     EditorSession editor_session = 63;
+    EditorTrees editor_trees = 72;
   }
 }
 

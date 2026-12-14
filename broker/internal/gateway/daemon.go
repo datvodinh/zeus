@@ -49,6 +49,7 @@ type DaemonHost interface {
 	MachineView(ctx context.Context, m store.Machine) *pb.Machine
 	// ReplacePaused places paused threads again.
 	ReplacePaused(ctx context.Context)
+	Audit(ctx context.Context, actor, action string, detail any)
 }
 
 func NewDaemons(cfg DaemonConfig, q *store.Queries, ca *pairing.CA, online *computers.Online, pair *fleet.Pairing, installs *fleet.Installs, logger *slog.Logger,
@@ -194,6 +195,9 @@ func (s *Daemons) handle(ctx context.Context, d *computers.Machine, req *pb.Requ
 		d.SetLoad(hb.Heartbeat.GetLoad())
 		s.signIns(ctx, d, hb.Heartbeat.GetSignIns())
 		s.setup(ctx, d, hb.Heartbeat.GetSetup())
+	}
+	if g := req.GetGitCredentialGet(); g != nil && g.EditorSession != "" && !s.editorCredential(ctx, d, g) {
+		return &pb.Response{Result: &pb.Response_GitCredential{GitCredential: &pb.GitCredential{}}}, nil
 	}
 	if res, ok, err := s.Project.FromMachine(ctx, d, req); ok {
 		return res, err
