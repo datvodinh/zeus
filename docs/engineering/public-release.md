@@ -12,7 +12,7 @@ for a repository made public the same way. Nothing here changes a visibility or 
 | The history | Every commit GitHub holds: branches and every pull request's head, closed ones too | The check scans all of it with gitleaks, from a fresh mirror of GitHub |
 | Who wrote it | Each commit's author and committer name and address | The check lists the addresses. Keeping them is the owner's choice: hiding them means rewriting every commit (below) |
 | Actions | Every run's logs, artifacts and caches | `mise run publish:clean-actions` lists them; `-- --delete` removes them |
-| The self-hosted runners | A fork's pull request can aim a workflow at their labels | Every runner refuses it before any step runs ([ci.md](ci.md#self-hosted-runners-and-forks)) |
+| The self-hosted runners | A fork's pull request can aim a workflow at their labels | None is registered since 2026-12-14; one registered again gets the fork guard first ([ci.md](ci.md#self-hosted-runners-and-forks)) |
 | Pull requests, issues, reviews | Their text, comments and commit lists | Nothing: read them as public before the switch |
 
 ## The checks
@@ -59,7 +59,7 @@ All set on 2026-12-14, right after the switch:
 
 ## In order
 
-1. The fork guard on every self-hosted runner, the Mac's included ([ci.md](ci.md#self-hosted-runners-and-forks)).
+1. No self-hosted runner, or the fork guard on every one ([ci.md](ci.md#self-hosted-runners-and-forks)).
 2. `mise run publish:check` passes at `main`.
 3. The owner decides about the history's addresses, and rewrites it first if so (above).
 4. `mise run publish:clean-actions -- --delete` once no run is going, then the switch:

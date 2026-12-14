@@ -256,6 +256,12 @@ jobs:
       - name: Chromium for Playwright
         run: pnpm --dir apps/pwa --filter e2e-web exec playwright install --with-deps chromium
       - run: mise run e2e:web
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: failure()
+        with:
+          name: e2e-web-results
+          path: apps/pwa/e2e/test-results
+          retention-days: 5
 
   # Weekly: both suites under the OpenAPI check, then fail if any operation of the spec went undriven.
   e2e-full:

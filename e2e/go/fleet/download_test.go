@@ -241,8 +241,12 @@ func TestWindowsInstallChecksTheDownload(t *testing.T) {
 	}
 	onTheWay := strings.ReplaceAll(ps1, b.URL+"/v1/download/", swapping(t, b.URL).URL+"/v1/download/")
 	local := t.TempDir()
-	cmd := exec.Command(shell, "-NoProfile", "-Command", "-")
-	cmd.Stdin = strings.NewReader(onTheWay)
+	// The whole script at once, as irm | iex runs it, not line by line from stdin as if typed.
+	script := filepath.Join(t.TempDir(), "install.ps1")
+	if err := os.WriteFile(script, []byte(onTheWay), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	cmd := exec.Command(shell, "-NoProfile", "-NonInteractive", "-File", script)
 	cmd.Env = append(os.Environ(), "LOCALAPPDATA="+local, "SETUP_CODE=CODE-0000#fp")
 	out, err := cmd.CombinedOutput()
 	if !strings.Contains(string(out), "The download does not match the signed release; nothing was installed") {
