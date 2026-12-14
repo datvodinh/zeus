@@ -78,7 +78,14 @@ func (s *Service) snapshot(ctx context.Context) (*structpb.Struct, error) {
 		return online[i].(map[string]any)["id"].(string) < online[j].(map[string]any)["id"].(string)
 	})
 	// What the broker was started with and the project side on a computer follows too.
-	paces := map[string]any{"pull_poll_ms": float64(s.PullPoll.Milliseconds()), "pull_idle_ms": float64(s.PullIdle.Milliseconds())}
+	p := s.Paces
+	paces := map[string]any{
+		"pull_poll_ms": float64(p.PullPoll.Milliseconds()), "pull_idle_ms": float64(p.PullIdle.Milliseconds()),
+		"question_wait_ms": float64(p.QuestionWait.Milliseconds()), "retention_ms": float64(p.Retention.Milliseconds()),
+		"checkpoint_max_bytes": float64(p.CheckpointMaxBytes), "checkpoint_keep_ms": float64(p.CheckpointKeep.Milliseconds()),
+		"approval_ttl_ms": float64(p.ApprovalTTL.Milliseconds()), "schedule_jitter_ms": float64(p.ScheduleJitter.Milliseconds()),
+		"schedule_retry_ms": float64(p.ScheduleRetry.Milliseconds()),
+	}
 	return structpb.NewStruct(map[string]any{"machines": machines, "settings": settings, "online": online, "paces": paces})
 }
 

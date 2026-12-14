@@ -66,15 +66,21 @@ type Service struct {
 	// MachinesChanged tells the apps that what Machines shows of these computers changed (empty ids are skipped);
 	// set once, at start.
 	MachinesChanged func(ctx context.Context, machines ...string)
-	// PullPoll and PullIdle are how often a pull request is asked about while an app shows it, and otherwise; the
-	// computers that hold projects follow them. Set once, at start.
-	PullPoll, PullIdle time.Duration
+	// Paces are what the broker was started with that the computers that hold projects follow. Set once, at start.
+	Paces Paces
 	// watching orders what TellWatched sends.
 	watching sync.Mutex
 	// own is held (shared) while the broker's own project side works, and (alone) while a project is carried away.
 	own sync.RWMutex
 	// syncing lets one mirror go out at a time, so a computer never takes an older one after a newer.
 	syncing sync.Mutex
+}
+
+// Paces are the project side's timings and limits the broker was started with (side.Config's, by its flags' names).
+// The mirror carries them; zero leaves the computer's own.
+type Paces struct {
+	PullPoll, PullIdle, QuestionWait, Retention, CheckpointKeep, ApprovalTTL, ScheduleJitter, ScheduleRetry time.Duration
+	CheckpointMaxBytes                                                                                      int64
 }
 
 // home is one computer whose project side runs.

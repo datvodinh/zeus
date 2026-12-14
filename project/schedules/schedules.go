@@ -10,6 +10,7 @@ import (
 	"fmt"
 	"log/slog"
 	"strings"
+	"sync/atomic"
 	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -71,11 +72,26 @@ type Service struct {
 	files *state.Service
 	slog  *slog.Logger
 	syncs syncs
+	// jitter and retry are cfg's Jitter and RetryBackoff, which a computer takes from its mirror (SetTiming).
+	jitter, retry atomic.Int64
 }
 
 // New wires the service.
 func New(cfg Config, pool *pgxpool.Pool, q *store.Queries, log *eventlog.Log, host Host, files *state.Service, logger *slog.Logger) *Service {
-	return &Service{cfg: cfg, pool: pool, q: q, log: log, host: host, files: files, slog: logger}
+	s := &Service{cfg: cfg, pool: pool, q: q, log: log, host: host, files: files, slog: logger}
+	s.SetTiming(cfg.Jitter, cfg.RetryBackoff)
+	return s
+}
+
+// SetTiming has runs due on the hour wait up to jitter and a failed run retry after retry times its attempt, from
+// now on; a value that is not positive leaves it as it was.
+func (s *Service) SetTiming(jitter, retry time.Duration) {
+	if jitter > 0 {
+		s.jitter.Store(int64(jitter))
+	}
+	if retry > 0 {
+		s.retry.Store(int64(retry))
+	}
 }
 
 func (s *Service) logger() *slog.Logger {

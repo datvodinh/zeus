@@ -48,9 +48,8 @@ const coordQuestions = `{"rules":[
 // as your message. The coordinator's request_decision is the same panel, and a step on the short list is a
 // confirmation with Allow and Don't allow.
 func TestQuestionsInChatThreadAndInbox(t *testing.T) {
-	// The broker holds the project: how long a question waits is its setting, and a computer's project side waits the
-	// default two minutes.
-	b := stack.StartBroker(t, stack.Options{Args: []string{"-records-on-host=false"}, Env: []string{"BROKER_QUESTION_WAIT=4s"}})
+	// How long a question waits is the broker's setting, which the project's computer takes from its mirror.
+	b := stack.StartBroker(t, stack.Options{Env: []string{"BROKER_QUESTION_WAIT=4s"}})
 	_, app := b.Owner()
 	pr := kit.NewProject(t, app, "Billing")
 	chat := "chat:" + pr.Id

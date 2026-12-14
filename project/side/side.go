@@ -9,6 +9,7 @@ import (
 	"errors"
 	"log/slog"
 	"strings"
+	"sync/atomic"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -163,6 +164,8 @@ type Side struct {
 	// lastMemoryTick throttles the memory pass, lastFilesUpkeep the hourly files pass, lastCompact the event
 	// compaction, lastOutbox the outbox's (Tick's goroutine only).
 	lastMemoryTick, lastFilesUpkeep, lastCompact, lastOutbox time.Time
+	// retention is cfg's Retention, which Follow changes.
+	retention atomic.Int64
 }
 
 // New builds the project side.
@@ -196,7 +199,21 @@ func New(cfg Config, d Deps) *Side {
 		Memory: s.Memory, Inbox: s.Inbox, Files: s.Files, Schedules: s.Schedules, State: s.State, Logins: d.Logins,
 	}, chatHost{hubHost{threadsHost{s}}})
 	s.Late = late.New(pool, q, lateHost{hubHost{threadsHost{s}}}, d.Logger)
+	s.retention.Store(int64(cfg.Retention))
 	return s
+}
+
+// Follow takes the timings and limits the broker was started with, which a computer's mirror carries: each one
+// that is set replaces the one the project side runs with.
+func (s *Side) Follow(c Config) {
+	s.Inbox.SetWaits(c.ApprovalTTL, c.QuestionWait)
+	s.Schedules.SetTiming(c.ScheduleJitter, c.ScheduleRetryBackoff)
+	s.Checkpoints.SetLimits(c.CheckpointMaxBytes, c.CheckpointKeep)
+	if c.Retention > 0 {
+		s.retention.Store(int64(c.Retention))
+	}
+	s.Forge.SetPace(c.PullPoll, c.PullIdle)
+	s.State.SetRetry(c.PullPoll)
 }
 
 // Start requeues what a stop interrupted and runs the coordinator's loop and the pull requests' until ctx ends.
@@ -231,7 +248,7 @@ func (s *Side) Tick(ctx context.Context) {
 // compactEvents shrinks events older than the retention window to what their stream folds to (eventlog.Compact):
 // a thread still replays the same messages, tool summaries, outputs and approvals for as long as it exists.
 func (s *Side) compactEvents(ctx context.Context) {
-	n, err := s.log.Compact(ctx, time.Now().Add(-s.cfg.Retention))
+	n, err := s.log.Compact(ctx, time.Now().Add(-time.Duration(s.retention.Load())))
 	if err != nil {
 		s.logger.Error("compact events", "err", err)
 	}

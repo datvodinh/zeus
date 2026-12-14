@@ -225,7 +225,7 @@ func (s *Service) Wait(ctx context.Context, runID string, t store.Thread, ap *pb
 	ap.Status = "pending"
 	ap.Count = 1
 	ap.CreatedMs = time.Now().UnixMilli()
-	ap.ExpiresMs = time.Now().Add(s.cfg.ApprovalTTL).UnixMilli()
+	ap.ExpiresMs = time.Now().Add(s.waits().ApprovalTTL).UnixMilli()
 	if t.ID != "" {
 		ap.Question = ids.New("q")
 	}

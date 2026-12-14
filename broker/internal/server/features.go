@@ -105,7 +105,11 @@ func newFeatures(s *Server, cfg Config, pool *pgxpool.Pool, q *store.Queries) fe
 		},
 	}, s.logger)
 	f.homes.MachinesChanged = controlHost{s}.MachinesChanged
-	f.homes.PullPoll, f.homes.PullIdle = cfg.PullPoll, cfg.PullIdle
+	f.homes.Paces = homes.Paces{
+		PullPoll: cfg.PullPoll, PullIdle: cfg.PullIdle, QuestionWait: cfg.QuestionWait, Retention: cfg.Retention,
+		CheckpointMaxBytes: cfg.CheckpointMaxBytes, CheckpointKeep: cfg.CheckpointKeep, ApprovalTTL: cfg.ApprovalTTL,
+		ScheduleJitter: cfg.ScheduleJitter, ScheduleRetry: cfg.ScheduleRetryBackoff,
+	}
 	f.homes.Scrub(context.Background())
 	f.relay.Home = func(ctx context.Context, project string) string { return f.homes.Owner(ctx, "project", project) }
 	// A request about a project whose records are on one of your computers goes there; the rest stay here.

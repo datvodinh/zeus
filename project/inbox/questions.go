@@ -405,7 +405,7 @@ func (s *Service) AskUser(ctx context.Context, r store.Run, t store.Thread, args
 		return "", err
 	}
 	s.host.Wake(ctx, t.ProjectID, "question", envelope("question", q.Id, "thread", "relay", t.Title, answerless(q)))
-	timer := time.NewTimer(s.cfg.QuestionWait)
+	timer := time.NewTimer(s.waits().QuestionWait)
 	defer timer.Stop()
 	out := func(v any) (string, error) { b, err := json.Marshal(v); return string(b), err }
 	select {

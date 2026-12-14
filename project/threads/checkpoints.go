@@ -49,6 +49,7 @@ type Checkpoints struct {
 	logger  *slog.Logger
 	host    CheckpointHost
 
+	// mu guards cfg, which a computer takes from its mirror (SetLimits), and workBranches.
 	mu sync.Mutex
 	// workBranches are the threads whose work branch was pushed because the work outgrew a checkpoint.
 	workBranches map[string]bool
@@ -96,7 +97,7 @@ func (s *Checkpoints) Put(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	id := ids.New("ck")
-	n, err := s.blobs.Put(t.ProjectID, id, r.Body, s.cfg.MaxBytes)
+	n, err := s.blobs.Put(t.ProjectID, id, r.Body, s.limits().MaxBytes)
 	if errors.Is(err, blob.ErrTooBig) {
 		s.tooBig(context.WithoutCancel(ctx), t, run, meta.Kind)
 		http.Error(w, "checkpoint is over the size limit", http.StatusRequestEntityTooLarge)
@@ -194,7 +195,7 @@ func (s *Checkpoints) drop(ctx context.Context, c store.Checkpoint) {
 
 // Sweep deletes the checkpoints of threads resolved more than CheckpointKeep ago.
 func (s *Checkpoints) Sweep(ctx context.Context) {
-	rows, err := s.q.ExpiredCheckpoints(ctx, pgval.Tsz(time.Now().Add(-s.cfg.Keep)))
+	rows, err := s.q.ExpiredCheckpoints(ctx, pgval.Tsz(time.Now().Add(-s.limits().Keep)))
 	if err != nil {
 		return
 	}
@@ -203,12 +204,32 @@ func (s *Checkpoints) Sweep(ctx context.Context) {
 	}
 }
 
+// SetLimits has a checkpoint be at most maxBytes and a resolved thread's be kept keep, from now on; a value that is
+// not positive leaves it as it was.
+func (s *Checkpoints) SetLimits(maxBytes int64, keep time.Duration) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if maxBytes > 0 {
+		s.cfg.MaxBytes = maxBytes
+	}
+	if keep > 0 {
+		s.cfg.Keep = keep
+	}
+}
+
+func (s *Checkpoints) limits() CheckpointConfig {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.cfg
+}
+
 // tooBig: the work is over the size a move carries. A git worktree goes to origin as a work branch (a
 // branch of its own, never the default one), so a move fetches it; plain folders say a move starts from the summary.
 func (s *Checkpoints) tooBig(ctx context.Context, t store.Thread, run store.Run, kind string) {
-	limit := fmt.Sprintf("%d MB", s.cfg.MaxBytes>>20)
-	if s.cfg.MaxBytes < 1<<20 {
-		limit = fmt.Sprintf("%d KB", s.cfg.MaxBytes>>10)
+	maxBytes := s.limits().MaxBytes
+	limit := fmt.Sprintf("%d MB", maxBytes>>20)
+	if maxBytes < 1<<20 {
+		limit = fmt.Sprintf("%d KB", maxBytes>>10)
 	}
 	if kind != "git" {
 		s.host.Emit(ctx, eventlog.ThreadStream(t.ID), &pb.StreamEvent{Id: "cktoobig:" + t.ID, Body: &pb.StreamEvent_QuietLine{QuietLine: &pb.QuietLine{

@@ -85,8 +85,8 @@ func (s *Service) Tick(ctx context.Context) {
 	for _, f := range fires {
 		delay := time.Duration(0)
 		// Runs on the hour get a small random delay so they don't all start at once.
-		if f.sc.Cron != "" && f.forAt.Minute() == 0 && f.forAt.Second() == 0 && s.cfg.Jitter > 0 {
-			delay = time.Duration(rand.Int64N(int64(s.cfg.Jitter))) //nolint:gosec // G404: spreads start times, not a secret
+		if j := s.jitter.Load(); f.sc.Cron != "" && f.forAt.Minute() == 0 && f.forAt.Second() == 0 && j > 0 {
+			delay = time.Duration(rand.Int64N(j)) //nolint:gosec // G404: spreads start times, not a secret
 		}
 		sc, at := f.sc, f.forAt
 		time.AfterFunc(delay, func() { s.fireSchedule(context.WithoutCancel(ctx), sc, at, 1) })
@@ -219,7 +219,7 @@ func (s *Service) ThreadEnded(ctx context.Context, t store.Thread, failed bool, 
 	// Infrastructure failures retry with backoff; a script's own non-zero exit does not.
 	if failed && infra && sr.Attempt <= sc.Retries {
 		at := sr.ForAt.Time
-		time.AfterFunc(time.Duration(sr.Attempt)*s.cfg.RetryBackoff, func() {
+		time.AfterFunc(time.Duration(sr.Attempt)*time.Duration(s.retry.Load()), func() {
 			s.fireSchedule(context.WithoutCancel(ctx), sc, at, sr.Attempt+1)
 		})
 		return

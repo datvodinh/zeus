@@ -4,6 +4,7 @@ package homes
 
 import (
 	"encoding/json"
+	"maps"
 	"slices"
 	"sync/atomic"
 	"testing"
@@ -64,7 +65,11 @@ func TestHelloIsAnsweredWithTheMirrorOfTheControlSide(t *testing.T) {
 	t.Parallel()
 	pool := dbtest.Pool(t)
 	s := newService(t, pool)
-	s.PullPoll, s.PullIdle = 2*time.Second, time.Minute
+	s.Paces = Paces{
+		PullPoll: 2 * time.Second, PullIdle: time.Minute, QuestionWait: 4 * time.Second, Retention: time.Hour,
+		CheckpointMaxBytes: 65536, CheckpointKeep: 3 * time.Second, ApprovalTTL: 2 * time.Minute,
+		ScheduleJitter: time.Second, ScheduleRetry: 5 * time.Second,
+	}
 	addMachine(t, pool, "m1")
 	addMachine(t, pool, "m0")
 	putSetting(t, pool, "workspace", `{"name":"Acme"}`)
@@ -106,9 +111,15 @@ func TestHelloIsAnsweredWithTheMirrorOfTheControlSide(t *testing.T) {
 	if len(online) != 1 || online[0].(map[string]any)["id"] != "m1" || online[0].(map[string]any)["name"] != "name of m1" {
 		t.Fatalf("online = %v", online)
 	}
+	// D7: what the broker was started with reaches the project side on each computer.
 	paces := m["paces"].(map[string]any)
-	if paces["pull_poll_ms"] != float64(2000) || paces["pull_idle_ms"] != float64(60000) {
-		t.Fatalf("paces = %v", paces)
+	want := map[string]any{
+		"pull_poll_ms": float64(2000), "pull_idle_ms": float64(60000), "question_wait_ms": float64(4000), "retention_ms": float64(3600000),
+		"checkpoint_max_bytes": float64(65536), "checkpoint_keep_ms": float64(3000), "approval_ttl_ms": float64(120000),
+		"schedule_jitter_ms": float64(1000), "schedule_retry_ms": float64(5000),
+	}
+	if !maps.Equal(paces, want) {
+		t.Fatalf("paces = %v, want %v", paces, want)
 	}
 	if got := s.Schemas(); got["m1"] != 12 {
 		t.Fatalf("schemas = %v", got)

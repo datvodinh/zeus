@@ -60,6 +60,7 @@ type Config struct {
 }
 
 type Service struct {
+	// cfg is read and set under mu: a computer takes the broker's waits from its mirror (SetWaits).
 	cfg    Config
 	pool   *pgxpool.Pool
 	q      *store.Queries
@@ -90,3 +91,22 @@ var (
 	jsonIn  = protojson.UnmarshalOptions{DiscardUnknown: true}
 	jsonOut = protojson.MarshalOptions{}
 )
+
+// SetWaits has approvals wait approvalTTL and an agent's question block its turn questionWait from now on; a value
+// that is not positive leaves that wait as it was.
+func (s *Service) SetWaits(approvalTTL, questionWait time.Duration) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if approvalTTL > 0 {
+		s.cfg.ApprovalTTL = approvalTTL
+	}
+	if questionWait > 0 {
+		s.cfg.QuestionWait = questionWait
+	}
+}
+
+func (s *Service) waits() Config {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.cfg
+}

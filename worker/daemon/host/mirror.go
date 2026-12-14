@@ -10,6 +10,7 @@ import (
 	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/types/known/structpb"
 
+	"example.com/app/project/side"
 	"example.com/app/shared/common/wire"
 	"example.com/app/shared/computers"
 	pb "example.com/app/shared/gen/protocolv1"
@@ -49,9 +50,7 @@ func (s *Service) mirror(ctx context.Context, body []byte) error {
 	}
 	s.connected(ctx, snap.Fields["online"].GetListValue().GetValues())
 	if p := snap.Fields["paces"].GetStructValue().GetFields(); p != nil {
-		ms := func(key string) time.Duration { return time.Duration(p[key].GetNumberValue()) * time.Millisecond }
-		sd.Forge.SetPace(ms("pull_poll_ms"), ms("pull_idle_ms"))
-		sd.State.SetRetry(ms("pull_poll_ms"))
+		sd.Follow(pacesOf(p))
 	}
 	if s.announce.CompareAndSwap(true, false) {
 		if rows, err := pool.Query(ctx, `SELECT id FROM projects`); err == nil {
@@ -62,6 +61,17 @@ func (s *Service) mirror(ctx context.Context, body []byte) error {
 		}
 	}
 	return nil
+}
+
+// pacesOf reads the timings and limits the broker was started with from its mirror; one it leaves out is zero, which
+// leaves the project side's own.
+func pacesOf(p map[string]*structpb.Value) side.Config {
+	ms := func(key string) time.Duration { return time.Duration(p[key].GetNumberValue()) * time.Millisecond }
+	return side.Config{
+		PullPoll: ms("pull_poll_ms"), PullIdle: ms("pull_idle_ms"), QuestionWait: ms("question_wait_ms"), Retention: ms("retention_ms"),
+		CheckpointMaxBytes: int64(p["checkpoint_max_bytes"].GetNumberValue()), CheckpointKeep: ms("checkpoint_keep_ms"),
+		ApprovalTTL: ms("approval_ttl_ms"), ScheduleJitter: ms("schedule_jitter_ms"), ScheduleRetryBackoff: ms("schedule_retry_ms"),
+	}
 }
 
 // connected makes the set of connected computers the one the broker sees.
