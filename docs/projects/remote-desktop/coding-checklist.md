@@ -112,6 +112,15 @@ Pull requests: the contract with every platform's stub (P2.1), then one per task
       `shared/common` (`CAFingerprint`), so the media process does not copy `pairing`'s.
 - [ ] P2.7 Stack: `deploy/compose/media.yaml`, three UDP ports on a domain from `configure`, none behind a tunnel,
       `doctor`'s outside checks, the read-only certificates. Tests: T.23.
+      2026-12-14: built. The media process is `broker media` in the broker's image (`cmd/media` stays for a
+      binary of its own); `deploy/compose/media.yaml` is the `media` profile, which `configure` turns on with
+      `REMOTE_DESKTOP=on` for a domain, `MEDIA_PUBLIC_IP` from the name's address and a `MEDIA_API_TOKEN`; off for
+      this computer only and a tunnel. The broker writes `media.pem` and `media.key` beside each workspace's
+      `ca.pem` at start and checks them hourly (`pairing.CA.MediaCert`). `doctor` runs `broker media probe`: a QUIC
+      handshake, a TURN allocation and a relayed peer connection at the public address, from this computer (a
+      probe from outside needs a host outside). The TURN relay's own address is loopback, so the media process
+      reaches it without leaving the host; the relay forwards to the public WebRTC port, which Docker loops back.
+      T.23 is in `tools/stack/media.test.mjs`, where `configure` and `doctor` are tested, not `e2e/go/stack`.
 - [ ] P2.8 Broker `project/remote`: sessions, offer and answer, TURN credentials, driver, the still in memory, the
       can't-reach reasons; the one-driver lock with mode 4 in `project/desktops`; Let Agents Use This Screen on its
       own. Tests: T.24 to T.29.

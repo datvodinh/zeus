@@ -7,6 +7,7 @@ import (
 	"net/http/httptest"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/getkin/kin-openapi/openapi3"
 )
@@ -102,5 +103,31 @@ func TestTheRoutesAreTheSpec(t *testing.T) {
 		if !spec[p] {
 			t.Errorf("%s is served but not in the spec", p)
 		}
+	}
+}
+
+func TestTheProbeReachesEveryPortAtThePublicAddress(t *testing.T) {
+	t.Parallel()
+	r := newRig(t)
+	if p := r.m.Probe(context.Background()); !p.OK() {
+		t.Fatalf("probe: %+v", p)
+	}
+	r.m.mu.Lock()
+	n := len(r.m.sessions)
+	r.m.mu.Unlock()
+	if n != 0 {
+		t.Fatalf("the probe left %d sessions", n)
+	}
+}
+
+func TestTheProbeSaysWhenThePortDoesNotAnswer(t *testing.T) {
+	t.Parallel()
+	dead := listenUDP(t)
+	addr := dead.LocalAddr().String()
+	_ = dead.Close()
+	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+	defer cancel()
+	if err := probeComputers(ctx, addr); err == nil {
+		t.Fatal("a port with nothing on it answered")
 	}
 }

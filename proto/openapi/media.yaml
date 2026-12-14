@@ -61,6 +61,27 @@ paths:
           description: Up
         default:
           $ref: "#/components/responses/Error"
+  /v1/probe:
+    get:
+      operationId: mediaProbe
+      summary: Reach each port at the public address, as a computer and an app would; `mise run doctor` asks
+      responses:
+        "200":
+          description: Each port's result, empty when it answered
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [computers, turn, webrtc]
+                properties:
+                  computers:
+                    type: string
+                  turn:
+                    type: string
+                  webrtc:
+                    type: string
+        default:
+          $ref: "#/components/responses/Error"
   /v1/sessions/{session}:
     parameters:
       - $ref: "#/components/parameters/Session"

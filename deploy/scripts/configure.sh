@@ -56,6 +56,24 @@ newest_release() {
     sed -n 's#.*refs/tags/server-v\([0-9]*\.[0-9]*\.[0-9]*\)$#\1#p' | sort -t. -k1,1n -k2,2n -k3,3n | tail -n 1
 }
 
+# The IPv4 address a host name points at, or nothing.
+resolve4() {
+  case "$1" in *[!0-9.]*) ;; *) echo "$1" && return ;; esac
+  { getent ahostsv4 "$1" 2>/dev/null | awk '{ print $1; exit }'; } | grep . ||
+    { dig +short A "$1" 2>/dev/null | grep -E '^[0-9]+(\.[0-9]+){3}$' | tail -n 1; } | grep . ||
+    true
+}
+# profile NAME on|off: adds NAME to COMPOSE_PROFILES or takes it out.
+profile() {
+  now="$(get COMPOSE_PROFILES)"
+  rest="$(echo ",$now," | sed "s/,$1,/,/g; s/^,//; s/,\$//")"
+  if [ "$2" = on ]; then want="${rest:+$rest,}$1"; else want="$rest"; fi
+  [ "$want" != "$now" ] || return 0
+  tmp="$(mktemp)"
+  sed "s|^COMPOSE_PROFILES=.*\$|COMPOSE_PROFILES=$want|" .env >"$tmp" && cat "$tmp" >.env && rm -f "$tmp"
+  say "$1 is $2 in COMPOSE_PROFILES"
+}
+
 if [ ! -f .env ]; then
   (umask 077 && cp .env.example .env)
   say "wrote .env"
@@ -141,6 +159,23 @@ else
   fill COMPOSE_FILE compose.yaml:deploy/compose/https.yaml
 fi
 fill COMPOSE_PROFILES "$profiles"
+
+# The remote desktop needs UDP straight to this computer: on for a domain, off for this computer alone or a tunnel.
+ensure REMOTE_DESKTOP
+ensure MEDIA_PUBLIC_IP
+ensure MEDIA_API_TOKEN
+if [ "$host" = localhost ]; then fill REMOTE_DESKTOP off; else fill REMOTE_DESKTOP on; fi
+fill MEDIA_API_TOKEN "$(rand 24)"
+media=off
+if [ "$(get REMOTE_DESKTOP)" = on ]; then
+  [ -n "$(get MEDIA_PUBLIC_IP)" ] || fill MEDIA_PUBLIC_IP "$(resolve4 "$host")"
+  if [ -n "$(get MEDIA_PUBLIC_IP)" ]; then
+    media=on
+  else
+    say "$host has no IPv4 address to find: the remote desktop stays off until MEDIA_PUBLIC_IP is set in .env"
+  fi
+fi
+profile media $media
 
 # The images: the newest release, whose signatures are checked before the stack starts; with no release to be
 # found, or no registry, they are built from this checkout (deploy/compose/build.yaml).

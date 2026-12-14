@@ -42,6 +42,9 @@ type Server struct {
 	relay *relay
 	quic  *quic.Listener
 
+	publicIP net.IP
+	ports    struct{ computers, webrtc, turn int }
+
 	mu       sync.Mutex
 	sessions map[string]*session
 }
@@ -57,8 +60,9 @@ func New(cfg Config, ln Listeners) (*Server, error) {
 	}
 	m := &Server{
 		log: log, ws: &workspaces{dir: cfg.DataDir, log: log}, apis: map[string]*webrtc.API{},
-		sessions: map[string]*session{},
+		sessions: map[string]*session{}, publicIP: cfg.PublicIP,
 	}
+	m.ports.computers, m.ports.webrtc, m.ports.turn = port(ln.Computers), port(ln.WebRTC), port(ln.TURN)
 	se := webrtc.SettingEngine{}
 	se.SetICEUDPMux(webrtc.NewICEUDPMux(nil, ln.WebRTC))
 	se.SetNetworkTypes([]webrtc.NetworkType{webrtc.NetworkTypeUDP4})
@@ -102,6 +106,14 @@ func (m *Server) Serve(ctx context.Context) error {
 		s.close()
 	}
 	return m.relay.close()
+}
+
+// port is a socket's own port: each is published on the same port, so it is the public one too.
+func port(c net.PacketConn) int {
+	if a, ok := c.LocalAddr().(*net.UDPAddr); ok {
+		return a.Port
+	}
+	return 0
 }
 
 func (m *Server) session(id string) *session {

@@ -1,0 +1,34 @@
+# The remote desktop's media process (the media profile, on a domain): `broker media` from the broker's image. Each
+# UDP port is the same inside, so the address it offers is the one that reaches it; no proxy or tunnel carries them.
+# It reads the workspaces' certificates read-only and keeps nothing (run-a-broker.md, The remote desktop).
+services:
+  media:
+    container_name: media
+    image: ${IMAGE_REPO:?run mise run configure first}/broker:${BROKER_VERSION:?run mise run configure first}
+    profiles: [media]
+    restart: unless-stopped
+    user: "${STACK_UID:?run mise run configure first}:${STACK_GID:?run mise run configure first}"
+    command: ["media"]
+    environment:
+      MEDIA_DATA_DIR: /data
+      # Interpolated with or without the profile, so not required here: the media process refuses to start without.
+      MEDIA_PUBLIC_IP: ${MEDIA_PUBLIC_IP:-}
+      MEDIA_COMPUTERS_ADDR: 0.0.0.0:${MEDIA_COMPUTERS_PORT:-4443}
+      MEDIA_WEBRTC_ADDR: 0.0.0.0:${MEDIA_WEBRTC_PORT:-4444}
+      MEDIA_TURN_ADDR: 0.0.0.0:${MEDIA_TURN_PORT:-3478}
+      # The broker's internal API, on the stack's network only: never published.
+      MEDIA_API_ADDR: 0.0.0.0:8090
+      MEDIA_API_TOKEN: ${MEDIA_API_TOKEN:-}
+    ports:
+      - "${MEDIA_COMPUTERS_PORT:-4443}:${MEDIA_COMPUTERS_PORT:-4443}/udp"
+      - "${MEDIA_WEBRTC_PORT:-4444}:${MEDIA_WEBRTC_PORT:-4444}/udp"
+      - "${MEDIA_TURN_PORT:-3478}:${MEDIA_TURN_PORT:-3478}/udp"
+    volumes:
+      - ./volumes/broker/data:/data:ro
+    healthcheck:
+      test: ["CMD", "broker", "media", "health"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 10s
+    networks: [shared]

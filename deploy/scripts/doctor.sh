@@ -94,6 +94,27 @@ case "$public" in
     ;;
 esac
 
+echo "doctor: remote desktop"
+case ",$(get COMPOSE_PROFILES)," in
+  *,media,*)
+    # From this computer to its own public address: a router that cannot loop back fails this alone, as above.
+    if probe="$(docker compose exec -T media broker media probe 2>&1)"; then
+      echo "$probe" | sed -n 's/^ok /  ok    /p'
+    else
+      printf '%s\n' "$probe" | grep '^ok \|^FAIL ' | sed 's/^ok /  ok    /; s/^FAIL /  WARN  /' | grep . ||
+        warn "the media process did not answer: mise run logs media"
+      ports="$(get MEDIA_COMPUTERS_PORT | grep . || echo 4443), $(get MEDIA_WEBRTC_PORT | grep . || echo 4444) and $(get MEDIA_TURN_PORT | grep . || echo 3478)"
+      warn "open UDP $ports to $(get MEDIA_PUBLIC_IP) in the firewall, and check that MEDIA_PUBLIC_IP is this computer's public address"
+    fi
+    ;;
+  *)
+    case "$(get REMOTE_DESKTOP)" in
+      on) warn "the remote desktop is on but has no public address: set MEDIA_PUBLIC_IP in .env, then mise run configure" ;;
+      *) note "the remote desktop is off: it needs a domain with UDP straight to this computer, which a tunnel does not carry (REMOTE_DESKTOP in .env)" ;;
+    esac
+    ;;
+esac
+
 # What a first run still needs (downloads, mail, the GitHub App, the owner's steps): the broker knows, so ask it.
 if report="$(docker compose exec -T broker broker -cmd firstrun 2>&1)"; then
   echo

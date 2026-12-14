@@ -48,7 +48,10 @@ One test run per item. Authoritative for test state. Designs and commands are in
 - [ ] T.22 P2.6, e2e:go and unit: `TestViewerConnectsOverTURN`, `TestTURNCredentialsAreOneWatch`. 2026-12-14:
       the unit test passes, and `TestViewerConnectsOverTURN` passes in process (relay-only, on a relayed pair); the
       e2e:go test waits for P2.8. Result:
-- [ ] T.23 P2.7, e2e:go: `TestMediaPortsOnADomain`, `TestNoMediaBehindATunnel`. Result:
+- [ ] T.23 P2.7, e2e:go: `TestMediaPortsOnADomain`, `TestNoMediaBehindATunnel`. 2026-12-14: both, and four
+      more on `configure` and `doctor`, pass in `tools/stack/media.test.mjs` with the stack's stand-ins; the
+      probe's own test (`TestTheProbeReachesEveryPortAtThePublicAddress`) in `broker/pkg/media`. A real start on
+      a domain is still to run. Result:
 - [ ] T.24 P2.8, e2e:go: `TestRemoteDesktopNeedsThePasskey`, `TestDriverIsHandedBackAfterTwoMinutes`. Result:
 - [ ] T.25 P2.8, e2e:go: `TestLastViewerClosesTheSession`. Result:
 - [ ] T.26 P2.8, e2e:go and property: `TestStillEveryThirtySeconds`, `TestNoScreenIsStored`. Result:

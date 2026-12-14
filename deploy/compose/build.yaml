@@ -10,6 +10,11 @@ services:
         VERSION: ${BROKER_VERSION:-dev}
         RELEASE_KEY: ${RELEASE_KEY:-}
 
+  # The media process runs from the broker's image.
+  media:
+    image: app-broker:${BROKER_VERSION:-dev}
+    profiles: [media]
+
   web:
     image: app-web:${BROKER_VERSION:-dev}
     build:

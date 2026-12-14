@@ -301,7 +301,8 @@ flowchart LR
 Do not put Cloudflare Access in front of the hostname: the native apps and the machines cannot answer its sign-in
 page, and the broker does its own. The public address is the passkey relying party, so changing it means signing
 in again and registering a new passkey ([identity.md](identity.md#owner-sign-in)); a host Apple can reach also lets
-the iPhone app run passkeys natively. Live screens are frames over the app socket, so a tunnel carries them.
+the iPhone app run passkeys natively. Live screens are frames over the app socket, so a tunnel carries them; the
+remote desktop needs UDP straight to the server, so a tunnel install has none.
 
 ### Tailscale
 
@@ -453,7 +454,8 @@ asks how people will reach the broker:
   phone, no other computer, no native app, and passkeys only on this computer.
 - **A domain with HTTPS:** it asks the name and an optional email for Let's Encrypt, and the broker serves
   `https://<name>` with its own certificate (`deploy/compose/https.yaml` opens ports 80 and 443). `mise run
-  doctor` then also checks the name from this computer.
+  doctor` then also checks the name from this computer. It also turns the remote desktop on (below), which opens
+  three UDP ports.
 
 `--mode local` or `--mode domain --host <name> [--email <address>]` with `--yes` asks nothing. Run it again at any time: it only fills what
 is missing, so it never changes a secret it already wrote. After that:
@@ -484,6 +486,7 @@ LiveKit keeps `LIVEKIT_*` lines and a `livekit` profile; `configure` removes the
 | `openbao-agent` | Signs in as the broker; writes its token and `broker.env` to a memory-only volume | nothing |
 | `seaweedfs` | S3 for sealed blobs (profile `seaweedfs`). Left out when `.env` names your own | `seaweedfs` |
 | `backup` | The backup job (profile `backup`, [The stack's backups](#the-stacks-backups)): each day an encrypted Postgres dump and OpenBao snapshot to the bucket | `backup` (the last run's result) |
+| `media` | The remote desktop's media process (profile `media`, on a domain): `broker media` from the broker's image, as you. Computers' QUIC, apps' WebRTC and TURN on three UDP ports, published as they are; the broker's internal API (`proto/openapi/media.yaml`) on the stack's network only | nothing: it reads each workspace's `ca.pem`, `media.pem` and `media.key` from `broker/data`, read-only |
 | `prometheus` | Prometheus (profile `metrics`, add it to `COMPOSE_PROFILES`): scrapes the broker's metrics every 15 s inside the stack's network and keeps 15 days (`deploy/prometheus/prometheus.yml`). Its page is on loopback (`PROMETHEUS_PORT`, 9090) | `prometheus` |
 
 On a server, after the first start, do these three things:
@@ -526,6 +529,14 @@ Settings in `.env`:
 - **Machines** come in through the public address (`via+https://<BROKER_HOST>`,
   [above](#machines-through-the-public-address)), so no second port is open. To open the daemon port instead, set
   `DAEMON_BIND=0.0.0.0` and `BROKER_DAEMON_URL=https://<host>:8443`. No TLS proxy may sit in front of that port.
+- **The remote desktop.** On a domain `configure` sets `REMOTE_DESKTOP=on`, finds `MEDIA_PUBLIC_IP` from the
+  name's address, makes `MEDIA_API_TOKEN` and adds the `media` profile, which publishes UDP 4443 (computers),
+  4444 (apps' WebRTC) and 3478 (TURN) straight to this computer (`MEDIA_COMPUTERS_PORT`, `MEDIA_WEBRTC_PORT`,
+  `MEDIA_TURN_PORT` move them). Open them in the firewall. A proxy or tunnel carries none of them, so with no domain
+  it is off, and `REMOTE_DESKTOP=off` keeps it off on a domain. A name behind a proxy that hides this computer's
+  address (Cloudflare's orange cloud) gives the wrong `MEDIA_PUBLIC_IP`: set the real one. The broker writes
+  `media.pem` and `media.key` beside each workspace's `ca.pem` and renews them; the media process reads them.
+  `mise run doctor` probes each port at the public address from this computer, as the HTTPS check does.
 - Read OpenBao's release notes before changing its image version.
 
 ### Released images

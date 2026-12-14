@@ -324,6 +324,7 @@ func Open(ctx context.Context, workspace string, cfg Config, h Shared) (*Server,
 	if s.leaf, err = s.daemonCert(); err != nil {
 		return nil, err
 	}
+	s.mediaCert()
 	s.app, s.dmn = s.appHandler(), s.daemonHandler()
 	return s, nil
 }
@@ -442,7 +443,17 @@ func (s *Server) housekeeping(ctx context.Context) {
 		if time.Since(lastCompact) > time.Hour {
 			lastCompact = time.Now()
 			s.compact(ctx)
+			s.mediaCert()
 		}
+	}
+}
+
+// mediaCert keeps the media process's certificate for this workspace fresh in its data folder.
+func (s *Server) mediaCert() {
+	if made, err := s.ca.MediaCert(s.cfg.DataDir); err != nil {
+		s.logger.Warn("the media process's certificate", "err", err)
+	} else if made {
+		s.logger.Info("made the media process's certificate")
 	}
 }
 

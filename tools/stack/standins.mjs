@@ -24,10 +24,13 @@ export function stack({ env, tags = [], origin = "https://github.com/Owner/Repo.
   return r;
 }
 
-// Stand-ins: `cosign` passes the images named in `signed`; `docker` answers as a running Docker with nothing up.
-export function standIns({ signed = [], cosign = true } = {}) {
+// Stand-ins: `cosign` passes the images named in `signed`; `docker` answers as a running Docker with nothing up,
+// and `media probe` in the media container prints `probe` and exits with `probeCode`; host names resolve to
+// `resolve` (nothing when unset).
+export function standIns({ signed = [], cosign = true, resolve = "", probe = "", probeCode = 1 } = {}) {
   const bin = tempDir();
   const log = join(bin, "calls.log");
+  writeFileSync(join(bin, "probe.out"), probe);
   const tool = (name, body) => {
     writeFileSync(join(bin, name), `#!/bin/sh\necho "${name} $*" >>"${log}"\n${body}\n`);
     chmodSync(join(bin, name), 0o755);
@@ -37,10 +40,14 @@ export function standIns({ signed = [], cosign = true } = {}) {
     `case "$1 $2" in
   "compose version") echo "Docker Compose version v2.40.0" ;;
   "compose config") echo broker ;;
-  "compose exec") exit 1 ;;
+  "compose exec")
+    case "$*" in *"media broker media probe"*) cat "${join(bin, "probe.out")}"; exit ${probeCode} ;; esac
+    exit 1 ;;
 esac
 exit 0`,
   );
+  tool("getent", resolve ? `echo "${resolve}       STREAM $2"` : "exit 2");
+  tool("dig", resolve ? `echo "${resolve}"` : "exit 0");
   tool(
     "openssl",
     `while [ $# -gt 0 ]; do

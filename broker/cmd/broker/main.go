@@ -19,6 +19,7 @@ import (
 
 	"example.com/app/broker/internal/server"
 	"example.com/app/broker/pkg/githubapp"
+	"example.com/app/broker/pkg/media"
 	"example.com/app/shared/common"
 )
 
@@ -34,6 +35,14 @@ func env(k, d string) string {
 var keysInFiles string
 
 func main() {
+	// The stack's media container runs the media process from this same image.
+	if len(os.Args) > 1 && os.Args[1] == "media" {
+		if err := media.Main(os.Args[2:], os.Stdout); err != nil {
+			fmt.Fprintln(os.Stderr, "media:", err)
+			os.Exit(1)
+		}
+		return
+	}
 	// Secrets an OpenBao Agent wrote out for this start; what the environment already sets wins.
 	if err := loadEnvFile(os.Getenv("BROKER_ENV_FILE")); err != nil {
 		fmt.Fprintln(os.Stderr, "broker:", err)

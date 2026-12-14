@@ -55,6 +55,7 @@ type route struct {
 func (m *Server) routes() []route {
 	return []route{
 		{"GET /v1/health", func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(http.StatusNoContent) }},
+		{"GET /v1/probe", func(w http.ResponseWriter, r *http.Request) { answer(w, m.Probe(r.Context()), nil) }},
 		{"PUT /v1/sessions/{session}", func(w http.ResponseWriter, r *http.Request) {
 			var req openRequest
 			if read(w, r, &req) {
