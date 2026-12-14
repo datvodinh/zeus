@@ -10,6 +10,7 @@ import (
 	"example.com/app/shared/common/modelkeys"
 	pb "example.com/app/shared/gen/protocolv1"
 	"example.com/app/worker/daemon/egress"
+	"example.com/app/worker/daemon/runenv"
 )
 
 // A connection bound to hosts never reaches the run: its variables hold stand-ins made for this run, and only the
@@ -70,4 +71,41 @@ func standInBrief(conns []egress.Connector) string {
 	return "Connection variables hold stand-ins, not the secrets: use them as they are in requests over HTTPS to " +
 		strings.Join(hosts, ", ") + ", and your network proxy puts the real value in on the way. They work nowhere else; " +
 		"a stand-in that looks unlike a real key is not a broken key."
+}
+
+// takeKeys takes every private key out of env and the lease's connectors, by the variable it came under: the run
+// gets them through its own SSH agent, never as a value. Nil when there is none.
+func takeKeys(env map[string]string, l *pb.Lease) map[string]any {
+	var keys map[string]any
+	take := func(vals map[string]string) {
+		for k, v := range vals {
+			if key, ok := runenv.PrivateKey(v); ok {
+				if keys == nil {
+					keys = map[string]any{}
+				}
+				keys[k] = key
+				delete(vals, k)
+			}
+		}
+	}
+	take(env)
+	for _, c := range l.GetConnectors() {
+		take(c.Values)
+	}
+	return keys
+}
+
+// sshSock is where the run's SSH agent listens, beside its tool socket.
+func (r *run) sshSock() string { return filepath.Join(os.TempDir(), "ak-"+r.id+".sock") }
+
+// startAgent serves the run's keys and points SSH_AUTH_SOCK at them.
+func (r *run) startAgent(env map[string]string, keys map[string]any) (string, error) {
+	a, err := runenv.StartAgent(r.sshSock(), keys)
+	if err != nil {
+		return "", err
+	}
+	r.agent = a
+	env["SSH_AUTH_SOCK"] = r.sshSock()
+	names := slices.Sorted(maps.Keys(keys))
+	return "SSH keys (" + strings.Join(names, ", ") + ") are in your SSH agent (SSH_AUTH_SOCK), not in variables: ssh and git use them as they are.", nil
 }

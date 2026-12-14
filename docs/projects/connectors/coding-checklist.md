@@ -32,7 +32,10 @@ with its date and a note on what was done, or why its shape changed.
 
 ## P2: SSH keys through an agent
 
-- [ ] P2.1 Daemon: a private key value goes into a per-run SSH agent; `SSH_AUTH_SOCK`.
+- [x] P2.1 2026-12-14 Daemon: a private key value goes into a per-run SSH agent; `SSH_AUTH_SOCK`. Built in a new
+      package, `worker/daemon/runenv` (`sshagent.go`), so `runner/` stays at 14 files: an OpenSSH or PEM key without a
+      passphrase, from the env or a connector, leaves both and is served read-only (list and sign; add, remove, lock
+      and `Signers` refused) on `<tmp>/ak-<run>.sock`, mode `0600`, closed with the run; the brief names the keys.
 
 ## P3: one kind
 

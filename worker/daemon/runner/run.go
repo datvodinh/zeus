@@ -12,6 +12,7 @@ import (
 	"example.com/app/worker/daemon/desktops"
 	"example.com/app/worker/daemon/egress"
 	"example.com/app/worker/daemon/harness"
+	"example.com/app/worker/daemon/runenv"
 	"example.com/app/worker/daemon/utils/spool"
 )
 
@@ -32,6 +33,7 @@ type run struct {
 	proc     harness.Process
 	sock     *toolsock.Server
 	egress   *egress.Proxy
+	agent    *runenv.Agent // the run's SSH agent, holding the private keys it leased; nil when it has none
 	session  string
 	accepted bool
 	login    string
@@ -153,6 +155,9 @@ func (r *run) finish(ctx context.Context, state, msg string) {
 	}
 	if r.trusted {
 		_ = os.RemoveAll(r.trustDir())
+	}
+	if r.agent != nil {
+		r.agent.Close()
 	}
 	r.mu.Lock()
 	sess := r.session

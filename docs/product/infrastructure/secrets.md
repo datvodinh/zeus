@@ -125,6 +125,12 @@ Code: `broker/pkg/vault`, `broker/pkg/lease`, `broker/pkg/credentials`
     S-->>P: answer
     P-->>A: answer, any value in it put back as the stand-in
   ```
+- **SSH keys.** A value that is an SSH private key (OpenSSH or PEM, without a passphrase), from a plain connection or
+  one with hosts, reaches the run through an SSH agent of its own, never as a variable or a stand-in: the daemon
+  serves it on `<tmp>/ak-<run>.sock` (mode `0600`, gone when the run ends), sets `SSH_AUTH_SOCK`, and the brief names
+  the keys by their variables. The agent lists the keys and signs with them; it hands none out and takes none in, so
+  `ssh` and `git` work as they are and no command reads the key (`worker/daemon/runenv`). A key with a passphrase
+  stays a plain value.
 - **Lease records.** Every lease is recorded (`leases` table, shown per credential in Settings) and audited; Revoke
   All Leases ends a connection's like any other. A lease keeps the title of its run's thread, which the project side
   sends with the question: the broker holds no thread of a project on its computer, and Leases now names it all the same. The

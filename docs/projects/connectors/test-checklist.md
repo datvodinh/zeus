@@ -13,7 +13,9 @@ One test run per item. Authoritative for test state.
       build. Result: 2026-12-07, clean. Also run: e2e:go `logins`, `chat`, `fleet`, `forge` pass; `schedules`
       `TestScheduleFollowsItsFile` fails waiting for a schedule file (the paused schedules-as-files work, which this
       change does not touch; not rerun on the commit before). `logins` failed once of four runs, under load beside `chat`.
-- [ ] T5 P2, e2e:go: `TestSSHKeyThroughAnAgent`. Result:
+- [x] T5 P2, e2e:go: `TestSSHKeyThroughAnAgent`. Result: 2026-12-14, passes: `ssh-add -L` in the run lists the key
+      under its variable, `printenv` has no `DEPLOY_KEY`, no line of the key reaches the thread. Unit:
+      `runenv.TestTheRunsAgentListsItsKeysAndSignsWithThem`, `runner.TestAPrivateKeyLeavesTheEnvironmentForTheAgent`.
 - [ ] T6 P3, e2e:go: `TestOneKind`. Result:
 - [ ] T7 P4, e2e:go: `TestValuesInOpenBao`. Result:
 - [ ] T8 P5, e2e:go: `TestTheRunSourcesItsFile`. Result:

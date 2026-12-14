@@ -132,7 +132,7 @@ worker/
   daemon/              the daemon: root package = Daemon (the facade), pairing, state, capability commands
     cmd/daemon/  cmd/release/
     link/          the broker connection every part shares: Call, HTTPClient, Life
-    runner/  coordinator/  desktops/  logins/  records/  host/  update/  editor/  checkpoint/  egress/  sidecar/  hook/  mcp/
+    runner/  runenv/  coordinator/  desktops/  logins/  records/  host/  update/  editor/  checkpoint/  egress/  sidecar/  hook/  mcp/
     harness/       the harness interface (Adapter, Process, Lister), procgroup/, rpc/
       adapters/    the list of adapters (adapters.go) and each one: claudecode, codex, acp, computeruse, script
     utils/         hardware/  keystore/  spool/

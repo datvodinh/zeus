@@ -3,7 +3,7 @@
 > Status, 2026-12-10: In execution, redesigned. P1 is built: a connection names its hosts or is plain, a run holds
 > stand-ins and its egress proxy swaps the values in for those hosts only. On 2026-12-10 the owner replaced stand-ins
 > with an env file the daemon writes for the run and a person's approval once per thread (D13 to D20); P1 is removed
-> when P5 ships. P2 to P7 are not started.
+> when P5 ships. P2 is built (2026-12-14); P3 to P7 follow.
 > Scope: `proto/`, the broker, the daemon, the web app, the Apple apps (show only); contract section 1; migrations in
 > the broker's Postgres, and a one-way move of secret values into OpenBao (P4).
 > Plan: [plan.md](plan.md). State: [coding](coding-checklist.md), [tests](test-checklist.md),
@@ -193,6 +193,12 @@ stand-ins left to place, swap or put back. The build follows the answer.
 | D18 | When does a value stop being available? | When the run ends; when the file is deleted | When the file is deleted | 80%: follows from D13, and makes lease expiry and revocation hold for every later command | When the file is deleted | Claude, following D13, 2026-12-10 |
 | D19 | Who may use a connector? | The workspace's pool; per project | Per project | 55%: a team's projects may not all need every key | The workspace's pool | The owner, 2026-12-10 |
 | D20 | Does a connector still name hosts? | No; yes, as information for the agent and the egress allowlist | Yes | With no swap, hosts guard nothing on their own; as the brief's information and the run's egress allowlist they still say where a value may go | Yes: the brief names each connector's hosts and the run's egress allowlist admits them | The owner, 2026-12-14 |
+
+## Changed in the build
+
+- P2 (2026-12-14): the SSH agent lives in a new daemon package, `worker/daemon/runenv`, not in `runner/`, which is
+  at the 15-file limit's edge. Its socket is `<tmp>/ak-<run>.sock` beside the run's tool socket, so a jailed run
+  reaches it the same way. A key with a passphrase is not one the agent can hold: it stays a plain value.
 
 ## Out of scope
 

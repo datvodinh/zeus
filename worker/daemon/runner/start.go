@@ -39,6 +39,7 @@ func (r *run) start(ctx context.Context) error {
 		env[k] = v
 		r.known = append(r.known, []byte(v))
 	}
+	keys := takeKeys(env, res.GetLease())
 	conns := r.standIns(res.GetLease(), env)
 	r.login = "subscription"
 	// Every connection the run makes goes through its egress proxy; hosts off the allowlist wait in the Inbox.
@@ -60,6 +61,12 @@ func (r *run) start(ctx context.Context) error {
 	}
 	if len(conns) > 0 {
 		if err := r.swap(env, conns); err != nil {
+			return err
+		}
+	}
+	keyBrief := ""
+	if len(keys) > 0 {
+		if keyBrief, err = r.startAgent(env, keys); err != nil {
 			return err
 		}
 	}
@@ -111,6 +118,9 @@ func (r *run) start(ctx context.Context) error {
 	}
 	if len(conns) > 0 {
 		sys += "\n\n" + standInBrief(conns)
+	}
+	if keyBrief != "" {
+		sys += "\n\n" + keyBrief
 	}
 	if r.files != nil {
 		sys += "\n\nProject files: " + r.files.dir + " (also $PROJECT_FILES). One folder the whole project shares: README.md maps it, " +
