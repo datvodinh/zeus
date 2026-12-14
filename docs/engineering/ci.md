@@ -134,8 +134,8 @@ repository, on the Mac and on the server, has a pre-job hook that GitHub runs be
   `mise run runner:guard ~/actions-runner/zeus ~/actions-runner/zeus-2`, then
   `systemctl --user restart actions-runner-zeus actions-runner-zeus-2`. On the Mac, from a checkout:
   `mise run runner:guard ~/actions-runner ~/actions-runner-2`, then `./svc.sh stop && ./svc.sh start` in each folder.
-- A new runner gets the guard before it takes its first job. Installed on the server's two runners on 2026-12-14;
-  not yet on the Mac's.
+- A new runner gets the guard before it takes its first job. All four runners have it since 2026-12-14 (the server's
+  two and the Mac's two); a job's "Set up runner" log says "A job started hook has been configured".
 
 A collaborator's branch passes the guard: anyone who can push to this repository can already run code on its
 runners. GitHub's own runners are untouched by the guard, and a fork's pull request still runs there when its run is

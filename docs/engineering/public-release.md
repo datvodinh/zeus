@@ -1,8 +1,8 @@
 # Public release
 
-This repository is made public in place: the same repository, its history, its issues and its pull requests. This
-page says what that publishes, what is checked and set first, and the order of the steps. Changing the visibility,
-deleting the Actions history and rewriting history are the owner's steps; nothing here does them on its own.
+This repository is public, in place: the same repository, its history, its issues and its pull requests, since
+2026-12-14. This page says what that publishes, what was checked and set first, and the order of the steps, to repeat
+for a repository made public the same way. Nothing here changes a visibility or deletes on its own.
 
 ## What a public repository publishes
 
@@ -39,19 +39,21 @@ with each person's GitHub noreply address (`<id>+<login>@users.noreply.github.co
 --mailmap`, and every branch is force-pushed. That changes every commit id: open pull requests and every checkout and
 worktree must be rebuilt from the new history, the pull requests GitHub already holds keep the old commits (their
 refs cannot be rewritten), and the allowlist above still holds because it matches shapes, not commits. Rewrite another
-person's address only with their consent. Without a rewrite, nothing else changes.
+person's address only with their consent. This repository was published with its history as it was.
 
 ## Settings
 
-Set before the switch, where GitHub allows it on a private repository, and right after it otherwise:
+All set on 2026-12-14, right after the switch:
 
 - Actions, fork pull request workflows: require approval for all external contributors. GitHub offers this only on
   public repositories, so set it right after the switch:
   `gh api -X PUT repos/OWNER/REPO/actions/permissions/fork-pr-contributor-approval -f approval_policy=all_external_contributors`.
   The runners' guard does not depend on it: approval only decides whether GitHub's own runners run a fork's job.
+  Approving one still means reading its `.github/workflows/` changes first: on GitHub's runners it gets a read-only
+  token and no secrets.
 - Workflow token read-only by default (already so). "Allow GitHub Actions to create and approve pull requests" stays
   on: release-please opens the release pull requests with the workflow token.
-- A ruleset on `main` that blocks force pushes and deletion.
+- A ruleset on the default branch, "main: no force push or deletion".
 - Secret scanning with push protection, Dependabot alerts, private vulnerability reporting
   ([SECURITY.md](../../.github/SECURITY.md)). Wiki off.
 
