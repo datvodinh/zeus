@@ -10,6 +10,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"sync"
 	"time"
@@ -71,7 +72,7 @@ func (a Adapter) Start(ctx context.Context, s harness.Spec) (harness.Process, er
 	if len(s.HookCommand) > 0 {
 		settings["hooks"] = map[string]any{"PreToolUse": []any{map[string]any{
 			"matcher": "*",
-			"hooks":   []any{map[string]any{"type": "command", "command": shellJoin(s.HookCommand), "timeout": 1800}},
+			"hooks":   []any{hookEntry(s.HookCommand, runtime.GOOS)},
 		}}}
 	}
 	if len(settings) > 0 {
