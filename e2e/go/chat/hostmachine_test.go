@@ -78,7 +78,13 @@ func TestCoordinatorTurnBelongsToItsComputer(t *testing.T) {
 
 	forbidden := func(what string, p any) {
 		t.Helper()
-		if _, err := raw.Try(p); err == nil || !strings.Contains(err.Error(), "forbidden") {
+		var err error
+		// The project's computer learns of the raw connection from the broker's mirror, a moment after it is made.
+		stack.Eventually(t, 10*time.Second, "the project's computer sees the other computer", func() bool {
+			_, err = raw.Try(p)
+			return err == nil || !strings.Contains(err.Error(), "not connected")
+		})
+		if err == nil || !strings.Contains(err.Error(), "forbidden") {
 			t.Fatalf("%s from another computer: %v", what, err)
 		}
 	}

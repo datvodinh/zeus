@@ -105,7 +105,7 @@ sealed backup it cannot open. It holds no project's records itself: a project ne
   ([The standby's copy](hosts.md#the-standbys-copy)).
 - **Coordinators of one owner's projects message each other** through the relay, labeled as information and never
   as an approval ([coordinator.md](../agents/coordinator.md#coordinators-messaging-each-other)).
-- **One broker serves several workspaces**, each apart by construction: its own schema, data folder, vault key and
+- **One broker serves several workspaces**, each apart by construction: its own schema, data folder, OpenBao path and
   CA ([Workspaces](broker.md#workspaces)).
 
 Why: when the broker host ran the coordinator's harness, the owner's model login sat next to the vault key, and one

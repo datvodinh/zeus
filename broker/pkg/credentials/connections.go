@@ -6,7 +6,6 @@ import (
 	"regexp"
 	"slices"
 	"strings"
-	"time"
 	"unicode/utf8"
 
 	"example.com/app/shared/common/modelkeys"
@@ -88,7 +87,7 @@ func (s *Service) setConnection(ctx context.Context, c *pb.CredentialSet, name s
 		return err
 	}
 	if existing == nil {
-		if err := s.lease.Put(ctx, "connection", name, "", "", time.Time{}); err != nil {
+		if err := s.q.PutCredential(ctx, store.PutCredentialParams{Kind: "connection", Name: name}); err != nil {
 			return err
 		}
 	}
@@ -101,14 +100,32 @@ func (s *Service) setConnection(ctx context.Context, c *pb.CredentialSet, name s
 	if len(c.Values) == 0 {
 		return nil
 	}
+	// The connector is one secret in OpenBao, written whole: kept values carried over, the ones left out gone.
+	stored := map[string]string{}
+	if existing != nil {
+		if stored, err = s.lease.Values(ctx, "connection", name); err != nil {
+			return err
+		}
+	}
+	values := map[string]string{}
 	keep := make([]string, 0, len(c.Values))
 	for _, v := range c.Values {
 		k, value := strings.TrimSpace(v.Key), strings.TrimSpace(v.Value)
 		keep = append(keep, k)
 		if value == "" {
+			value = stored[k]
+		}
+		values[k] = value
+	}
+	if err := s.lease.SetValues(ctx, "connection", name, values); err != nil {
+		return err
+	}
+	for _, v := range c.Values {
+		k, value := strings.TrimSpace(v.Key), strings.TrimSpace(v.Value)
+		if value == "" {
 			continue
 		}
-		if err := s.lease.PutValue(ctx, "connection", name, k, value, hintOf(value)); err != nil {
+		if err := s.q.PutCredentialKey(ctx, store.PutCredentialKeyParams{Kind: "connection", Name: name, Key: k, Hint: hintOf(value)}); err != nil {
 			return err
 		}
 	}

@@ -80,11 +80,12 @@ func TestTheControlSideHoldsNoModelCredential(t *testing.T) {
 		return ev.Kind == "computer.offline" && ev.GetComputer().GetMachine().GetName() == "worker"
 	})
 	raw := m.Raw(b)
+	var lease *pb.Lease
 	stack.Eventually(t, 10*time.Second, "the project's computer sees the worker back", func() bool {
-		_, err := raw.Try(&pb.Request_LeaseGet{LeaseGet: &pb.LeaseGet{Run: runs[0].Id}})
+		res, err := raw.Try(&pb.Request_LeaseGet{LeaseGet: &pb.LeaseGet{Run: runs[0].Id}})
+		lease = res.GetLease()
 		return err == nil
 	})
-	lease := raw.Do(&pb.Request_LeaseGet{LeaseGet: &pb.LeaseGet{Run: runs[0].Id}}).GetLease()
 	if len(lease.Env) != 1 || lease.Env["DEPLOY_TOKEN"] != token {
 		names := make([]string, 0, len(lease.Env))
 		for k := range lease.Env {

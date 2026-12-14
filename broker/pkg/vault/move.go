@@ -2,69 +2,195 @@ package vault
 
 import (
 	"context"
+	"database/sql"
 	"errors"
 	"fmt"
+	"os"
+	"path/filepath"
 	"slices"
 	"strings"
-
-	"example.com/app/shared/db/gen/store"
 )
 
-// move reseals, once, every value still sealed under the key file when the key is in OpenBao, and every value still
-// sealed under its row's name from when credentials had an environment. A value it cannot open stops the start:
-// going on would leave a credential nobody can read.
-func (v *Vault) move(ctx context.Context) error {
-	rows, err := v.q.ListCredentialsSealed(ctx)
+// Sealed is where a broker before kept values sealed in Postgres, and the keys that open them: vault.key in the
+// workspace's data folder, or its Transit key in OpenBao.
+type Sealed struct {
+	Dir     string
+	Transit *Transit
+}
+
+// Move moves every value still sealed in Postgres into the workspace's key-value store, emptying its column so the
+// next migration may drop it, then deletes vault.key; with the columns gone it does nothing. A value it cannot open
+// stops the start: going on would leave a secret nobody can read.
+func Move(ctx context.Context, db *sql.DB, from Sealed, kv *KV) (keyFileGone bool, err error) {
+	var cols int
+	if err := db.QueryRowContext(ctx, `SELECT count(*) FROM information_schema.columns
+		WHERE table_schema = current_schema() AND table_name = 'credentials' AND column_name = 'value_sealed'`).Scan(&cols); err != nil || cols == 0 {
+		return false, err
+	}
+	old, err := loadFileKey(from.Dir, false)
+	if err != nil {
+		return false, err
+	}
+	o := opener{old: old, transit: from.Transit}
+	if err := moveRows(ctx, db, o, kv); err != nil {
+		return false, err
+	}
+	if err := moveValues(ctx, db, o, kv); err != nil {
+		return false, err
+	}
+	if old == nil {
+		return false, nil
+	}
+	return true, os.Remove(filepath.Join(from.Dir, "vault.key"))
+}
+
+// opener opens a sealed value with the key that sealed it.
+type opener struct {
+	old     *fileKey
+	transit *Transit
+}
+
+func (o opener) open(ctx context.Context, name string, sealed []byte) (string, error) {
+	var plain []byte
+	var err error
+	switch {
+	case isTransit(sealed) && o.transit != nil:
+		plain, err = o.transit.open(ctx, name, sealed)
+	case isTransit(sealed):
+		err = errors.New("it is sealed by OpenBao's Transit and the broker was given no Transit key")
+	case o.old == nil:
+		err = errors.New("it is sealed under vault.key and the data folder has none: put the file back")
+	default:
+		plain, err = o.old.open(ctx, name, sealed)
+	}
+	if err != nil {
+		return "", fmt.Errorf("open %s: %w", name, err)
+	}
+	return string(plain), nil
+}
+
+type sealedRow struct {
+	kind, name, as string
+	sealed         []byte
+}
+
+func sealedRows(ctx context.Context, db *sql.DB) ([]sealedRow, error) {
+	rows, err := db.QueryContext(ctx, `SELECT kind, name, sealed_as, value_sealed FROM credentials WHERE length(value_sealed) > 0`)
+	if err != nil {
+		return nil, err
+	}
+	defer func() { _ = rows.Close() }()
+	var all []sealedRow
+	for rows.Next() {
+		var r sealedRow
+		if err := rows.Scan(&r.kind, &r.name, &r.as, &r.sealed); err != nil {
+			return nil, err
+		}
+		all = append(all, r)
+	}
+	return all, rows.Err()
+}
+
+type sealedConn struct{ kind, name string }
+
+// sealedValues are each connection's sealed values by key, each with what sealed it, connections in order.
+func sealedValues(ctx context.Context, db *sql.DB) (map[sealedConn]map[string][2]string, []sealedConn, error) {
+	rows, err := db.QueryContext(ctx, `SELECT kind, name, key, sealed_as, value_sealed FROM credential_values
+		WHERE length(value_sealed) > 0 ORDER BY kind, name, key`)
+	if err != nil {
+		return nil, nil, err
+	}
+	defer func() { _ = rows.Close() }()
+	sealed := map[sealedConn]map[string][2]string{}
+	var order []sealedConn
+	for rows.Next() {
+		var c sealedConn
+		var key, as string
+		var b []byte
+		if err := rows.Scan(&c.kind, &c.name, &key, &as, &b); err != nil {
+			return nil, nil, err
+		}
+		if sealed[c] == nil {
+			sealed[c] = map[string][2]string{}
+			order = append(order, c)
+		}
+		sealed[c][key] = [2]string{as, string(b)}
+	}
+	return sealed, order, rows.Err()
+}
+
+// moveRows moves what a credentials row holds itself: the GitHub token. A connection's row holds an empty
+// placeholder; its values are rows of credential_values.
+func moveRows(ctx context.Context, db *sql.DB, o opener, kv *KV) error {
+	all, err := sealedRows(ctx, db)
 	if err != nil {
 		return err
 	}
-	for _, c := range rows {
-		sealed, err := v.pass(ctx, c.Kind+"/"+c.Name, former(c.Kind, c.Name, c.SealedAs), c.ValueSealed)
+	for _, r := range all {
+		if r.kind != "connection" {
+			name := r.kind + "/" + r.name
+			if was := former(r.kind, r.name, r.as); was != "" {
+				name = was
+			}
+			v, err := o.open(ctx, name, r.sealed)
+			if err != nil {
+				return err
+			}
+			p, err := pathOf(r.kind, r.name)
+			if err != nil {
+				return err
+			}
+			if err := kv.Put(ctx, p, map[string]string{"token": v}); err != nil {
+				return err
+			}
+		}
+		if _, err := db.ExecContext(ctx, `UPDATE credentials SET value_sealed = '', sealed_as = '' WHERE kind = $1 AND name = $2`, r.kind, r.name); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// moveValues moves each connection's values into its secret, kept values first so a move cut short and run again
+// loses nothing.
+func moveValues(ctx context.Context, db *sql.DB, o opener, kv *KV) error {
+	sealed, order, err := sealedValues(ctx, db)
+	if err != nil {
+		return err
+	}
+	for _, c := range order {
+		p, err := pathOf(c.kind, c.name)
 		if err != nil {
 			return err
 		}
-		if sealed == nil {
-			continue
+		values, err := kv.Get(ctx, p)
+		if err != nil {
+			return err
 		}
-		if err := v.q.SetCredentialSealed(ctx, store.SetCredentialSealedParams{Kind: c.Kind, Name: c.Name, ValueSealed: sealed}); err != nil {
+		if values == nil {
+			values = map[string]string{}
+		}
+		for key, s := range sealed[c] {
+			name := valueName(c.kind, c.name, key)
+			if was := formerValue(c.kind, c.name, key, s[0]); was != "" {
+				name = was
+			}
+			if values[key], err = o.open(ctx, name, []byte(s[1])); err != nil {
+				return err
+			}
+		}
+		if err := kv.Put(ctx, p, values); err != nil {
+			return err
+		}
+		if _, err := db.ExecContext(ctx, `UPDATE credential_values SET value_sealed = '', sealed_as = '' WHERE kind = $1 AND name = $2`, c.kind, c.name); err != nil {
 			return err
 		}
 	}
-	return v.moveValues(ctx)
+	return nil
 }
 
-// pass reseals one value under its row's name: from its former name when it has one, else from the key file when the
-// key is in OpenBao. Nil when the value needs neither.
-func (v *Vault) pass(ctx context.Context, name, was string, sealed []byte) ([]byte, error) {
-	switch {
-	case was != "":
-		return v.rename(ctx, was, name, sealed)
-	case v.old != nil || v.transit():
-		return v.reseal(ctx, name, sealed)
-	}
-	return nil, nil
-}
-
-func (v *Vault) transit() bool {
-	_, ok := v.key.(*Transit)
-	return ok
-}
-
-// rename opens a value sealed under its row's former name and seals it under the name it has now.
-func (v *Vault) rename(ctx context.Context, was, name string, sealed []byte) ([]byte, error) {
-	if v.transit() && !isTransit(sealed) && v.old == nil {
-		return nil, errors.New("credentials are sealed under vault.key and the data folder has none: put the file back to move them to OpenBao")
-	}
-	plain, err := v.unseal(ctx, was, sealed)
-	if err != nil {
-		return nil, fmt.Errorf("open %s: %w", was, err)
-	}
-	out, err := v.key.seal(ctx, name, plain)
-	if err != nil {
-		return nil, fmt.Errorf("seal %s: %w", name, err)
-	}
-	return out, nil
-}
+// valueName is what one value of a connection was sealed under: its row's name and its key.
+func valueName(kind, name, key string) string { return kind + "/" + name + "/" + key }
 
 // former is the name a credential row was sealed under when credentials had an environment, from sealed_as: only
 // kind/name/env, or kind/base/env for a copy renamed base_ENV, so writing sealed_as cannot move a value between rows.
@@ -96,25 +222,6 @@ func formerValue(kind, name, key, sealedAs string) string {
 		return ""
 	}
 	return sealedAs
-}
-
-// reseal opens a value sealed under the key file and seals it under the OpenBao key; nil when it already is.
-func (v *Vault) reseal(ctx context.Context, name string, sealed []byte) ([]byte, error) {
-	if isTransit(sealed) {
-		return nil, nil
-	}
-	if v.old == nil {
-		return nil, errors.New("credentials are sealed under vault.key and the data folder has none: put the file back to move them to OpenBao")
-	}
-	plain, err := v.old.open(ctx, name, sealed)
-	if err != nil {
-		return nil, fmt.Errorf("open %s with vault.key: %w", name, err)
-	}
-	out, err := v.key.seal(ctx, name, plain)
-	if err != nil {
-		return nil, fmt.Errorf("seal %s: %w", name, err)
-	}
-	return out, nil
 }
 
 // oldKinds are the kinds one kind moved into connections (migration control/00002_one_kind.sql).

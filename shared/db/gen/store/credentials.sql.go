@@ -82,35 +82,6 @@ func (q *Queries) GetCredentialScope(ctx context.Context, arg GetCredentialScope
 	return i, err
 }
 
-const getCredentialSealed = `-- name: GetCredentialSealed :one
-SELECT kind, name, provider, value_sealed, expires_at, updated_at, machines, hint, description, hosts, plain, sealed_as FROM credentials WHERE kind = $1 AND name = $2
-`
-
-type GetCredentialSealedParams struct {
-	Kind string
-	Name string
-}
-
-func (q *Queries) GetCredentialSealed(ctx context.Context, arg GetCredentialSealedParams) (Credential, error) {
-	row := q.db.QueryRow(ctx, getCredentialSealed, arg.Kind, arg.Name)
-	var i Credential
-	err := row.Scan(
-		&i.Kind,
-		&i.Name,
-		&i.Provider,
-		&i.ValueSealed,
-		&i.ExpiresAt,
-		&i.UpdatedAt,
-		&i.Machines,
-		&i.Hint,
-		&i.Description,
-		&i.Hosts,
-		&i.Plain,
-		&i.SealedAs,
-	)
-	return i, err
-}
-
 const keepCredentialValues = `-- name: KeepCredentialValues :exec
 DELETE FROM credential_values WHERE kind = $1 AND name = $2 AND key <> ALL($3::text[])
 `
@@ -144,71 +115,20 @@ func (q *Queries) LeaseRevoked(ctx context.Context, arg LeaseRevokedParams) (int
 	return column_1, err
 }
 
-const listAllCredentialValuesSealed = `-- name: ListAllCredentialValuesSealed :many
-SELECT kind, name, key, sealed_as, value_sealed FROM credential_values ORDER BY kind, name, key
-`
-
-type ListAllCredentialValuesSealedRow struct {
-	Kind        string
-	Name        string
-	Key         string
-	SealedAs    string
-	ValueSealed []byte
-}
-
-func (q *Queries) ListAllCredentialValuesSealed(ctx context.Context) ([]ListAllCredentialValuesSealedRow, error) {
-	rows, err := q.db.Query(ctx, listAllCredentialValuesSealed)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	var items []ListAllCredentialValuesSealedRow
-	for rows.Next() {
-		var i ListAllCredentialValuesSealedRow
-		if err := rows.Scan(
-			&i.Kind,
-			&i.Name,
-			&i.Key,
-			&i.SealedAs,
-			&i.ValueSealed,
-		); err != nil {
-			return nil, err
-		}
-		items = append(items, i)
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	return items, nil
-}
-
 const listCredentialInfo = `-- name: ListCredentialInfo :many
 SELECT kind, name, provider, expires_at, updated_at, machines, hint, description, hosts, plain
 FROM credentials ORDER BY kind, name
 `
 
-type ListCredentialInfoRow struct {
-	Kind        string
-	Name        string
-	Provider    string
-	ExpiresAt   pgtype.Timestamptz
-	UpdatedAt   pgtype.Timestamptz
-	Machines    []string
-	Hint        string
-	Description string
-	Hosts       []string
-	Plain       bool
-}
-
-func (q *Queries) ListCredentialInfo(ctx context.Context) ([]ListCredentialInfoRow, error) {
+func (q *Queries) ListCredentialInfo(ctx context.Context) ([]Credential, error) {
 	rows, err := q.db.Query(ctx, listCredentialInfo)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	var items []ListCredentialInfoRow
+	var items []Credential
 	for rows.Next() {
-		var i ListCredentialInfoRow
+		var i Credential
 		if err := rows.Scan(
 			&i.Kind,
 			&i.Name,
@@ -294,85 +214,6 @@ func (q *Queries) ListCredentialNames(ctx context.Context) ([]ListCredentialName
 			&i.Provider,
 			&i.ExpiresAt,
 			&i.UpdatedAt,
-		); err != nil {
-			return nil, err
-		}
-		items = append(items, i)
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	return items, nil
-}
-
-const listCredentialValuesSealed = `-- name: ListCredentialValuesSealed :many
-SELECT kind, name, key, sealed_as, value_sealed FROM credential_values WHERE kind = $1 AND name = $2 ORDER BY key
-`
-
-type ListCredentialValuesSealedParams struct {
-	Kind string
-	Name string
-}
-
-type ListCredentialValuesSealedRow struct {
-	Kind        string
-	Name        string
-	Key         string
-	SealedAs    string
-	ValueSealed []byte
-}
-
-func (q *Queries) ListCredentialValuesSealed(ctx context.Context, arg ListCredentialValuesSealedParams) ([]ListCredentialValuesSealedRow, error) {
-	rows, err := q.db.Query(ctx, listCredentialValuesSealed, arg.Kind, arg.Name)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	var items []ListCredentialValuesSealedRow
-	for rows.Next() {
-		var i ListCredentialValuesSealedRow
-		if err := rows.Scan(
-			&i.Kind,
-			&i.Name,
-			&i.Key,
-			&i.SealedAs,
-			&i.ValueSealed,
-		); err != nil {
-			return nil, err
-		}
-		items = append(items, i)
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	return items, nil
-}
-
-const listCredentialsSealed = `-- name: ListCredentialsSealed :many
-SELECT kind, name, sealed_as, value_sealed FROM credentials ORDER BY kind, name
-`
-
-type ListCredentialsSealedRow struct {
-	Kind        string
-	Name        string
-	SealedAs    string
-	ValueSealed []byte
-}
-
-func (q *Queries) ListCredentialsSealed(ctx context.Context) ([]ListCredentialsSealedRow, error) {
-	rows, err := q.db.Query(ctx, listCredentialsSealed)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	var items []ListCredentialsSealedRow
-	for rows.Next() {
-		var i ListCredentialsSealedRow
-		if err := rows.Scan(
-			&i.Kind,
-			&i.Name,
-			&i.SealedAs,
-			&i.ValueSealed,
 		); err != nil {
 			return nil, err
 		}
@@ -479,49 +320,47 @@ func (q *Queries) ListRunCredentials(ctx context.Context) ([]ListRunCredentialsR
 }
 
 const putCredential = `-- name: PutCredential :exec
-INSERT INTO credentials (kind, name, provider, value_sealed, expires_at)
-VALUES ($1, $2, $3, $4, $5)
-ON CONFLICT (kind, name) DO UPDATE SET provider = $3, value_sealed = $4, expires_at = $5, sealed_as = '', updated_at = now()
+INSERT INTO credentials (kind, name, provider, expires_at)
+VALUES ($1, $2, $3, $4)
+ON CONFLICT (kind, name) DO UPDATE SET provider = $3, expires_at = $4, updated_at = now()
 `
 
 type PutCredentialParams struct {
-	Kind        string
-	Name        string
-	Provider    string
-	ValueSealed []byte
-	ExpiresAt   pgtype.Timestamptz
+	Kind      string
+	Name      string
+	Provider  string
+	ExpiresAt pgtype.Timestamptz
 }
 
+// A credential's row: its value is in OpenBao.
 func (q *Queries) PutCredential(ctx context.Context, arg PutCredentialParams) error {
 	_, err := q.db.Exec(ctx, putCredential,
 		arg.Kind,
 		arg.Name,
 		arg.Provider,
-		arg.ValueSealed,
 		arg.ExpiresAt,
 	)
 	return err
 }
 
-const putCredentialValue = `-- name: PutCredentialValue :exec
-INSERT INTO credential_values (kind, name, key, value_sealed, hint) VALUES ($1, $2, $3, $4, $5)
-ON CONFLICT (kind, name, key) DO UPDATE SET value_sealed = $4, hint = $5, sealed_as = '', updated_at = now()
+const putCredentialKey = `-- name: PutCredentialKey :exec
+INSERT INTO credential_values (kind, name, key, hint) VALUES ($1, $2, $3, $4)
+ON CONFLICT (kind, name, key) DO UPDATE SET hint = $4, updated_at = now()
 `
 
-type PutCredentialValueParams struct {
-	Kind        string
-	Name        string
-	Key         string
-	ValueSealed []byte
-	Hint        string
+type PutCredentialKeyParams struct {
+	Kind string
+	Name string
+	Key  string
+	Hint string
 }
 
-func (q *Queries) PutCredentialValue(ctx context.Context, arg PutCredentialValueParams) error {
-	_, err := q.db.Exec(ctx, putCredentialValue,
+// One variable of a connection with its hint; the value is in OpenBao.
+func (q *Queries) PutCredentialKey(ctx context.Context, arg PutCredentialKeyParams) error {
+	_, err := q.db.Exec(ctx, putCredentialKey,
 		arg.Kind,
 		arg.Name,
 		arg.Key,
-		arg.ValueSealed,
 		arg.Hint,
 	)
 	return err
@@ -619,42 +458,6 @@ func (q *Queries) SetCredentialScope(ctx context.Context, arg SetCredentialScope
 		arg.Name,
 		arg.Machines,
 		arg.Hint,
-	)
-	return err
-}
-
-const setCredentialSealed = `-- name: SetCredentialSealed :exec
-UPDATE credentials SET value_sealed = $3, sealed_as = '' WHERE kind = $1 AND name = $2
-`
-
-type SetCredentialSealedParams struct {
-	Kind        string
-	Name        string
-	ValueSealed []byte
-}
-
-func (q *Queries) SetCredentialSealed(ctx context.Context, arg SetCredentialSealedParams) error {
-	_, err := q.db.Exec(ctx, setCredentialSealed, arg.Kind, arg.Name, arg.ValueSealed)
-	return err
-}
-
-const setCredentialValueSealed = `-- name: SetCredentialValueSealed :exec
-UPDATE credential_values SET value_sealed = $4, sealed_as = '' WHERE kind = $1 AND name = $2 AND key = $3
-`
-
-type SetCredentialValueSealedParams struct {
-	Kind        string
-	Name        string
-	Key         string
-	ValueSealed []byte
-}
-
-func (q *Queries) SetCredentialValueSealed(ctx context.Context, arg SetCredentialValueSealedParams) error {
-	_, err := q.db.Exec(ctx, setCredentialValueSealed,
-		arg.Kind,
-		arg.Name,
-		arg.Key,
-		arg.ValueSealed,
 	)
 	return err
 }

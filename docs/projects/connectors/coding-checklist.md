@@ -55,7 +55,12 @@ with its date and a note on what was done, or why its shape changed.
 
 ## P4: values in OpenBao
 
-- [ ] P4.1 KV v2 store; the broker needs OpenBao; the move; the sealed columns dropped.
+- [x] P4.1 2026-12-14 KV v2 store; the broker needs OpenBao; the move; the sealed columns dropped. `vault.KV` reads
+      and writes one secret a credential under `workspaces/<workspace>/` of one mount (`-bao-kv`, `secret`):
+      `connectors/<name>` and `github-token`. `lease.MoveStep` moves the sealed values (under `vault.key` or Transit)
+      just before `control/00003_values_in_openbao.sql`, which drops `value_sealed` and `sealed_as` and refuses
+      while one is left (`db.Step`, `db.UpBroker`). A workspace does not open without `-bao`; the policy in
+      `deploy/openbao/bootstrap.sh` reaches `secret/data/workspaces/*` and deletes under `secret/metadata/`.
 
 ## P5: the env file
 

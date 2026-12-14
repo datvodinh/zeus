@@ -167,7 +167,8 @@ func TestARelayedCallCarriesATokenForOneComputerAndOneCall(t *testing.T) {
 // broker's own CA, and a real daemon refuses a token signed by another key, for another computer, for other bytes,
 // for another project, past its time or lasting too long, and a token it has already answered.
 func TestAComputerRefusesARelayedCallWithoutAGoodToken(t *testing.T) {
-	b := stack.StartBroker(t, stack.Options{})
+	// The CA's key in a file, where the stand-in can sign with it.
+	b := stack.StartBroker(t, stack.Options{KeysInFiles: true})
 	_, app := b.Owner()
 	app.Subscribe("fleet")
 	b.Pair(app, stack.MachineOpts{Name: "host", Role: "code"})

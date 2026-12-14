@@ -3,6 +3,7 @@ package workspaces
 import (
 	"context"
 	"fmt"
+	"log/slog"
 	"net/url"
 	"path/filepath"
 	"regexp"
@@ -10,6 +11,7 @@ import (
 	"time"
 
 	"example.com/app/broker/internal/server"
+	"example.com/app/broker/pkg/lease"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
@@ -29,7 +31,8 @@ var schemaName = regexp.MustCompile(`^ws_[a-z0-9]{1,40}$`)
 //nolint:gocritic // hugeParam: called once at start
 func openWorkspaces(ctx context.Context, cfg server.Config) (*pgxpool.Pool, *store.Queries, error) {
 	if cfg.Migrate {
-		if err := server.Migrate(cfg.DatabaseURL); err != nil {
+		gone := func() { slog.Info("deleted vault.key: every credential value is in OpenBao now") }
+		if err := server.Migrate(cfg.DatabaseURL, lease.MoveStep("", cfg.DataDir, cfg.VaultKeys, gone)); err != nil {
 			return nil, nil, fmt.Errorf("migrate: %w", err)
 		}
 	}

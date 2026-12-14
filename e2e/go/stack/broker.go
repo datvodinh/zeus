@@ -55,6 +55,8 @@ type Broker struct {
 	hostMu sync.Mutex
 	// noAutoHost is Options.NoAutoHost.
 	noAutoHost bool
+	// bin is the broker binary it runs: broker, or broker-files for Options.KeysInFiles.
+	bin string
 	// StepUpBy, when set, stands in for a browser's passkey step-up: for an owner whose passkey is in a real browser.
 	StepUpBy func()
 }
@@ -76,6 +78,9 @@ type Options struct {
 	DB string
 	// DataDir is the broker's data folder, as a release before left it; a new one when empty.
 	DataDir string
+	// KeysInFiles starts the broker without OpenBao, as releases before connectors P4 did (broker-files): it
+	// stores no connector, and RestartWith(OpenBaoArgs()...) gives it OpenBao.
+	KeysInFiles bool
 	// Editor gives the broker an origin for editors: the same listener under another host name (Broker.EditorURL).
 	Editor bool
 	// NoAPICheck runs the broker without checking its HTTP against proto/openapi (the speed tests, whose numbers
@@ -128,6 +133,11 @@ func StartBroker(t testing.TB, o Options) *Broker {
 	}
 	b.extra = append(b.extra, o.Args...)
 	b.env = slices.Clone(o.Env)
+	b.bin = "broker"
+	if o.KeysInFiles {
+		b.bin = "broker-files"
+		b.env = append(b.env, "BROKER_BAO_ADDR=", "BROKER_BAO_TOKEN_FILE=")
+	}
 	if !o.NoMailOutbox {
 		b.env = append([]string{"BROKER_MAIL_OUTBOX=1"}, b.env...)
 	}
@@ -152,7 +162,7 @@ func (b *Broker) start() {
 		"-http", fmt.Sprintf("127.0.0.1:%d", b.httpPort), "-daemon", fmt.Sprintf("127.0.0.1:%d", b.dmnPort),
 		"-public-url", b.URL, "-daemon-url", b.DaemonURL,
 	}, b.extra...)
-	b.Proc = Start(b.t, "broker", Bin(b.t, "broker"), b.env, args...)
+	b.Proc = Start(b.t, "broker", Bin(b.t, b.bin), b.env, args...)
 	Eventually(b.t, 30*time.Second, "broker health", func() bool {
 		r, err := http.Get(b.URL + "/v1/health")
 		if err != nil {
@@ -168,6 +178,9 @@ func (b *Broker) Restart() {
 	b.Proc.Stop()
 	b.start()
 }
+
+// OpenBaoArgs are the broker flags for the dev stack's OpenBao, which every broker started here has already.
+func OpenBaoArgs() []string { return []string{"-bao", BaoAddr, "-bao-token-file", BaoTokenFile} }
 
 // RestartWith is Restart with more flags from here on.
 func (b *Broker) RestartWith(args ...string) {
@@ -257,7 +270,7 @@ func (b *Broker) SetupToken() string {
 	v, err := os.ReadFile(filepath.Join(b.DataDir, "owner-setup-token"))
 	if errors.Is(err, os.ErrNotExist) {
 		// Sealed in OpenBao (-bao): the operator's command opens it.
-		cmd := exec.Command(Bin(b.t, "broker"), append(append([]string{"-data", b.DataDir, "-db", b.DB, "-public-url", b.URL}, b.extra...), "-cmd", "setup-link")...)
+		cmd := exec.Command(Bin(b.t, b.bin), append(append([]string{"-data", b.DataDir, "-db", b.DB, "-public-url", b.URL}, b.extra...), "-cmd", "setup-link")...)
 		cmd.Env = append(os.Environ(), b.env...)
 		v, err = cmd.Output()
 		_, v, _ = bytes.Cut(v, []byte("#setup="))

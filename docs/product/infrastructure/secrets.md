@@ -6,9 +6,8 @@ The vault, connections and leases: how agents use outside systems without holdin
 
 The connector shape of [the git-as-source-of-truth design](../../projects/git-source-of-truth/design.md) is built as the
 **connection** (below). An agent never holds a connection's value: its run gets a stand-in for each, and the run's
-egress proxy puts the value in only on the way to the connection's hosts (Stand-ins, below). Its values are still
-sealed in Postgres, not kept in OpenBao's key-value store, so a broker does not need OpenBao yet; [gaps.md](../../engineering/gaps.md#git-as-the-source-of-truth-2026-12-06) lists
-the differences.
+egress proxy puts the value in only on the way to the connection's hosts (Stand-ins, below). Its values are in
+OpenBao's key-value store, so a broker needs OpenBao.
 
 Designed, not built ([the connectors project](../../projects/connectors/README.md#an-env-file-approved-once-per-thread-2026-12-10),
 2026-12-10): stand-ins and the swapping proxy go. A person approves each connection once per thread (a schedule
@@ -23,17 +22,23 @@ Code: `broker/pkg/vault`, `broker/pkg/lease`, `broker/pkg/credentials`
 (`LeaseSecrets`, `connections.go`), `broker/pkg/grants`, `project/threads/leases.go`
 (`RunLease`).
 
-- **Storage.** Every credential value is sealed with AES-256-GCM under `<data>/vault.key` (32 random bytes, 0600),
-  with a random nonce and the credential's `kind/name` as additional data, so a sealed value cannot be moved to
-  another row. A connection's values are each sealed on their own in `credential_values (kind, name, key,
-  value_sealed, hint)` under `kind/name/key`, and are deleted with the connection (a foreign key). With OpenBao
-  (`-bao`, [run-a-broker.md](run-a-broker.md#openbao)) the key is a Transit key that never leaves OpenBao, one a
-  workspace, with the same binding to the row: the broker's disk then holds no key to the credentials, a database
-  dump with the data folder opens none of them, and OpenBao's audit log can record every opening. Moving the key to
-  OpenBao seals the connections' values again too. OpenBao changes where the key is, not who may use a secret: that
-  is still the leases and grants below, and machines never talk to OpenBao. Only `lease` imports `vault` (depguard).
-  The app API is write-only: `credential.list` returns names, scope, a connection's description and variables, and
-  the last characters as a hint, never a value.
+- **Storage.** Every credential value is in OpenBao's key-value store (KV v2, `-bao-kv`, `secret` by default), one
+  secret a credential under the workspace's own prefix: `workspaces/<workspace>/connectors/<name>` holds a
+  connection's values by the variable each reaches a run as, written whole on each change, and
+  `workspaces/<workspace>/github-token` holds `{"token": …}`. Postgres keeps only each connection's row and each
+  value's variable and hint in `credential_values (kind, name, key, hint)`; no value and no sealed value is there, so
+  a database dump with the data folder holds none, and OpenBao's audit log can record every read. Deleting a
+  connection deletes its secret with every version. One mount with a prefix a workspace, not a mount each: the
+  broker's token cannot mount an engine, and its policy reaches only `secret/data/workspaces/*`
+  ([run-a-broker.md](run-a-broker.md#openbao)). A broker without OpenBao does not start. OpenBao changes where a
+  value is, not who may use it: that is still the leases and grants below, and machines never talk to OpenBao.
+  Only `lease` imports `vault` (depguard). The app API is write-only: `credential.list` returns names, scope, a
+  connection's description and variables, and the last characters as a hint, never a value.
+- **The move into OpenBao.** Before, values were sealed in Postgres, under `<data>/vault.key` or a Transit key. The
+  first start of this release opens each one, writes it into the key-value store, clears it, deletes `vault.key`
+  (it logs `deleted vault.key`), and only then runs `control/00003_values_in_openbao.sql`, which drops the sealed
+  columns and refuses to while any sealed value is left (`lease.MoveStep`, a `db.Step` before that migration). A
+  move cut short keeps what it has not moved, and the next start goes on.
 - **Kinds:** `connection` and `github_token` (one kind, contract v1.77). Each has a name unique for its kind and an
   optional list of computers it may be used on. `credential.set` refuses `env_var`, `secret`, `ssh_key` and `login`
   with `bad_request` ("Add it as a connection: …"). Migration `control/00002_one_kind.sql` moved every one kept

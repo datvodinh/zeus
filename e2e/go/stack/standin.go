@@ -90,23 +90,27 @@ func ReadRelay(pub ed25519.PublicKey, token string) (RelayClaims, error) {
 	return c, err
 }
 
-// CAKeys reads the broker CA's certificate and key from its data folder.
+// CAKeys reads the broker CA's certificate and key from its data folder. The key is nil when it is in OpenBao: a
+// broker started with Options.KeysInFiles has it as a file.
 func (b *Broker) CAKeys() (*x509.Certificate, ed25519.PrivateKey) {
 	b.t.Helper()
 	cb, err := os.ReadFile(filepath.Join(b.DataDir, "ca.pem"))
 	if err != nil {
 		b.t.Fatal(err)
 	}
-	kb, err := os.ReadFile(filepath.Join(b.DataDir, "ca.key"))
-	if err != nil {
-		b.t.Fatal(err)
-	}
 	cp, _ := pem.Decode(cb)
-	kp, _ := pem.Decode(kb)
 	cert, err := x509.ParseCertificate(cp.Bytes)
 	if err != nil {
 		b.t.Fatal(err)
 	}
+	kb, err := os.ReadFile(filepath.Join(b.DataDir, "ca.key"))
+	if errors.Is(err, os.ErrNotExist) {
+		return cert, nil
+	}
+	if err != nil {
+		b.t.Fatal(err)
+	}
+	kp, _ := pem.Decode(kb)
 	k, err := x509.ParsePKCS8PrivateKey(kp.Bytes)
 	if err != nil {
 		b.t.Fatal(err)
@@ -118,6 +122,9 @@ func (b *Broker) CAKeys() (*x509.Certificate, ed25519.PrivateKey) {
 func (b *Broker) StandIn() *StandIn {
 	b.t.Helper()
 	ca, key := b.CAKeys()
+	if key == nil {
+		b.t.Fatal("the CA's key is in OpenBao: start the broker with Options.KeysInFiles")
+	}
 	b.Proc.Stop()
 	pub, priv, _ := ed25519.GenerateKey(rand.Reader)
 	n, _ := rand.Int(rand.Reader, new(big.Int).Lsh(big.NewInt(1), 100))

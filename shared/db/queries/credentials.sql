@@ -1,16 +1,8 @@
 -- name: PutCredential :exec
-INSERT INTO credentials (kind, name, provider, value_sealed, expires_at)
-VALUES ($1, $2, $3, $4, $5)
-ON CONFLICT (kind, name) DO UPDATE SET provider = $3, value_sealed = $4, expires_at = $5, sealed_as = '', updated_at = now();
-
--- name: GetCredentialSealed :one
-SELECT * FROM credentials WHERE kind = $1 AND name = $2;
-
--- name: ListCredentialsSealed :many
-SELECT kind, name, sealed_as, value_sealed FROM credentials ORDER BY kind, name;
-
--- name: SetCredentialSealed :exec
-UPDATE credentials SET value_sealed = $3, sealed_as = '' WHERE kind = $1 AND name = $2;
+-- A credential's row: its value is in OpenBao.
+INSERT INTO credentials (kind, name, provider, expires_at)
+VALUES ($1, $2, $3, $4)
+ON CONFLICT (kind, name) DO UPDATE SET provider = $3, expires_at = $4, updated_at = now();
 
 -- name: ListCredentialNames :many
 SELECT kind, name, provider, expires_at, updated_at FROM credentials ORDER BY kind, name;
@@ -57,22 +49,14 @@ UPDATE credentials SET description = $3 WHERE kind = $1 AND name = $2;
 -- name: SetCredentialHosts :exec
 UPDATE credentials SET hosts = $3, plain = $4 WHERE kind = $1 AND name = $2;
 
--- name: PutCredentialValue :exec
-INSERT INTO credential_values (kind, name, key, value_sealed, hint) VALUES ($1, $2, $3, $4, $5)
-ON CONFLICT (kind, name, key) DO UPDATE SET value_sealed = $4, hint = $5, sealed_as = '', updated_at = now();
+-- name: PutCredentialKey :exec
+-- One variable of a connection with its hint; the value is in OpenBao.
+INSERT INTO credential_values (kind, name, key, hint) VALUES ($1, $2, $3, $4)
+ON CONFLICT (kind, name, key) DO UPDATE SET hint = $4, updated_at = now();
 
 -- name: KeepCredentialValues :exec
 -- Removes the values of a credential whose keys are not in keep.
 DELETE FROM credential_values WHERE kind = $1 AND name = $2 AND key <> ALL(sqlc.arg(keep)::text[]);
-
--- name: ListCredentialValuesSealed :many
-SELECT kind, name, key, sealed_as, value_sealed FROM credential_values WHERE kind = $1 AND name = $2 ORDER BY key;
-
--- name: ListAllCredentialValuesSealed :many
-SELECT kind, name, key, sealed_as, value_sealed FROM credential_values ORDER BY kind, name, key;
-
--- name: SetCredentialValueSealed :exec
-UPDATE credential_values SET value_sealed = $4, sealed_as = '' WHERE kind = $1 AND name = $2 AND key = $3;
 
 -- name: ListCredentialKeys :many
 SELECT kind, name, key, hint FROM credential_values ORDER BY kind, name, key;

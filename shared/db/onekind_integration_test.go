@@ -33,7 +33,7 @@ func TestOldKindsBecomeConnections(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	if err := db.UpBroker(dsn, nil); err != nil {
+	if err := db.UpBrokerTo(dsn, 2); err != nil {
 		t.Fatal(err)
 	}
 	rows, err := p.Query(ctx, `SELECT c.kind, c.name, c.plain, c.sealed_as, coalesce(v.key, ''), coalesce(v.sealed_as, ''), coalesce(encode(v.value_sealed, 'hex'), ''), c.description

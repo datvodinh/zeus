@@ -21,7 +21,13 @@ One test run per item. Authoritative for test state.
       run gets the token and the SSH key through its agent, an env var is refused. Also: integration
       `db.TestOldKindsBecomeConnections`, `vault.TestAMovedValueOpensOnlyInTheConnectionItWasMovedTo`; e2e:web
       `credentials.spec.ts` 3 passed (Mac width); web unit 1895 passed. Apple: waiting for an `apple.yml` dispatch.
-- [ ] T7 P4, e2e:go: `TestValuesInOpenBao`. Result:
+- [x] T7 P4, e2e:go: `TestValuesInOpenBao`. Result: 2026-12-14, passes: the value is at
+      `secret/workspaces/<id>/connectors/deploy/token`, no sealed column is left, `credential_values` holds the
+      variable and hint only, a scheduled run gets the value, a broker without OpenBao does not start. Also:
+      `TestOneKind` moves values sealed under `vault.key` into OpenBao and deletes the file; integration
+      `vault.TestMove*`, `db.TestTheSealedColumnsGoOnlyOnceEveryValueIsMoved`, the broker's and the credentials'.
+      The full e2e:go run then failed 4 tests: 2 on files now in OpenBao (fixed), 2 on a raw daemon connecting
+      before the project's computer saw the old one go (fixed in those tests and in `logins`, `threads`).
 - [ ] T8 P5, e2e:go: `TestTheRunSourcesItsFile`. Result:
 - [ ] T9 P5, e2e:go: `TestAPrintedValueIsRedacted`. Result:
 - [ ] T10 P6, e2e:go and e2e:web: `TestAConnectorIsApprovedOncePerThread`. Result:

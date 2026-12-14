@@ -48,6 +48,9 @@ func oldBroker(t *testing.T, creds map[[2]string]string) (dsn, dir string) {
 		t.Fatal(err)
 	}
 	defer func() { _ = c.Close(context.Background()) }()
+	if _, err := c.Exec(context.Background(), `INSERT INTO workspaces (id, schema_name, dir) VALUES ('w_old', 'public', '')`); err != nil {
+		t.Fatal(err)
+	}
 	for kn, v := range creds {
 		nonce := make([]byte, aead.NonceSize())
 		_, _ = rand.Read(nonce)
@@ -59,9 +62,9 @@ func oldBroker(t *testing.T, creds map[[2]string]string) (dsn, dir string) {
 	return dsn, dir
 }
 
-// One kind: the env vars, secrets, SSH keys and logins a broker kept are connections after it starts again, plain,
-// each with one value under the variable its name spells and a description that asks what it is for. A run of a
-// thread that names them gets them as before (the SSH key through its agent), and no old kind can be added.
+// One kind: the env vars, secrets, SSH keys and logins a broker kept are plain connections after it starts again,
+// each with one value under the variable its name spells, moved into OpenBao. A run of a thread that names them
+// gets them (the SSH key through its agent), and no old kind can be added.
 func TestOneKind(t *testing.T) {
 	const token, password = "tok-e2e-one-kind-0123456789", "pw-e2e-one-kind"
 	_, priv, _ := ed25519.GenerateKey(rand.Reader)
@@ -97,6 +100,12 @@ func TestOneKind(t *testing.T) {
 	}
 	if kinds := b.Strings(`SELECT DISTINCT kind FROM credentials`); len(kinds) != 1 || kinds[0] != "connection" {
 		t.Fatalf("kinds left: %v", kinds)
+	}
+	if _, err := os.Stat(filepath.Join(dir, "vault.key")); !os.IsNotExist(err) {
+		t.Fatalf("vault.key outlived the move into OpenBao: %v", err)
+	}
+	if !strings.Contains(b.Proc.Output(), "deleted vault.key") {
+		t.Fatal("the broker does not say it deleted vault.key")
 	}
 	if _, err := app.Try(&pb.Request_CredentialSet{CredentialSet: &pb.CredentialSet{Kind: "env_var", Name: "x", Value: "v"}}); err == nil || !strings.Contains(err.Error(), "Add it as a connection") {
 		t.Fatalf("adding an env var: %v", err)

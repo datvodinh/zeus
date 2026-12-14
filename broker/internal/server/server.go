@@ -86,6 +86,9 @@ type Config struct {
 	// VaultKeys say where the keys that seal stored credentials and the machine CA's key are: files in the data
 	// folder, or OpenBao.
 	VaultKeys lease.Keys
+	// KeysInFiles lets a workspace open without OpenBao, storing no connector, as a release before did. Only tests
+	// set it: no flag does (cmd/broker's keysInFiles).
+	KeysInFiles bool
 	// Timing knobs (tests shorten them).
 	HeartbeatEvery time.Duration
 	OfflineAfter   time.Duration
@@ -247,8 +250,12 @@ func Open(ctx context.Context, workspace string, cfg Config, h Shared) (*Server,
 	if err := os.MkdirAll(cfg.DataDir, 0o700); err != nil {
 		return nil, err
 	}
+	if cfg.VaultKeys.Addr == "" && !cfg.KeysInFiles {
+		return nil, errors.New("OpenBao is required (-bao, BROKER_BAO_ADDR): the values of connectors are kept in its key-value store")
+	}
 	if cfg.Migrate {
-		if err := Migrate(cfg.DatabaseURL); err != nil {
+		gone := func() { logger.Info("deleted vault.key: every credential value is in OpenBao now") }
+		if err := Migrate(cfg.DatabaseURL, lease.MoveStep(workspace, cfg.DataDir, cfg.VaultKeys, gone)); err != nil {
 			return nil, fmt.Errorf("migrate: %w", err)
 		}
 	}
@@ -268,12 +275,11 @@ func Open(ctx context.Context, workspace string, cfg Config, h Shared) (*Server,
 	if ca.KeyFileRemoved {
 		logger.Info("deleted ca.key: the machine CA's key is in OpenBao, and OpenBao's data is its only copy now")
 	}
-	leaser, err := lease.Open(ctx, cfg.DataDir, workspace, cfg.VaultKeys, q)
-	if err != nil {
-		return nil, err
-	}
-	if leaser.RemovedKeyFile() {
-		logger.Info("deleted vault.key: every credential is sealed by OpenBao now")
+	leaser := &lease.Leaser{}
+	if cfg.VaultKeys.Addr != "" {
+		if leaser, err = lease.Open(ctx, workspace, cfg.VaultKeys); err != nil {
+			return nil, err
+		}
 	}
 	// Older brokers kept a bearer token here for a coordinator service; nothing reads it now.
 	_ = os.Remove(filepath.Join(cfg.DataDir, "coordinator-token"))
@@ -324,8 +330,8 @@ func Open(ctx context.Context, workspace string, cfg Config, h Shared) (*Server,
 
 // Migrate brings the schema a database URL names to the newest control schema: the broker never runs a project's
 // own set. It refuses, naming them, while the broker's own records still hold projects (db.RefuseHeld).
-func Migrate(dsn string) error {
-	return db.UpBroker(dsn, db.RefuseHeld)
+func Migrate(dsn string, steps ...db.Step) error {
+	return db.UpBroker(dsn, db.RefuseHeld, steps...)
 }
 
 // Run starts the workspace's own work: its timers, and what it does for the computers that connect.
@@ -361,7 +367,10 @@ func (s *Server) Installs() *fleet.Installs { return s.installs }
 
 // PutGitHubToken keeps the repository token from Connect GitHub in this workspace's vault.
 func (s *Server) PutGitHubToken(ctx context.Context, token string) error {
-	return s.lease.Put(ctx, "github_token", "github", "github", token, time.Time{})
+	if err := s.lease.PutNamed(ctx, "github_token", "github", token); err != nil {
+		return err
+	}
+	return s.q.PutCredential(ctx, store.PutCredentialParams{Kind: "github_token", Name: "github", Provider: "github"})
 }
 
 // appHandler serves the signed-in requests of this workspace's people.

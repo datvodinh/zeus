@@ -3,7 +3,7 @@
 > Status, 2026-12-10: In execution, redesigned. P1 is built: a connection names its hosts or is plain, a run holds
 > stand-ins and its egress proxy swaps the values in for those hosts only. On 2026-12-10 the owner replaced stand-ins
 > with an env file the daemon writes for the run and a person's approval once per thread (D13 to D20); P1 is removed
-> when P5 ships. P2 and P3 are built (2026-12-14); P4 to P7 follow.
+> when P5 ships. P2 to P4 are built (2026-12-14); P5 to P7 follow.
 > Scope: `proto/`, the broker, the daemon, the web app, the Apple apps (show only); contract section 1; migrations in
 > the broker's Postgres, and a one-way move of secret values into OpenBao (P4).
 > Plan: [plan.md](plan.md). State: [coding](coding-checklist.md), [tests](test-checklist.md),
@@ -204,6 +204,13 @@ stand-ins left to place, swap or put back. The build follows the answer.
   a connection already had gets the old kind as a suffix (`stripe_SECRET`), as one environment did. Moved values
   are not resealed in SQL: each keeps what it was sealed under in `sealed_as` and the broker reseals it on start.
   A lease is recorded for a fixed hour, the run's lease length.
+
+- P4 (2026-12-14): one KV mount with a prefix a workspace (`secret/workspaces/<id>/connectors/<name>`), not a mount
+  each: the broker's token cannot mount an engine. There is no environment yet, so the path has none; the GitHub
+  token is `workspaces/<id>/github-token`. The move runs as a step of the migrations, just before the one that drops
+  the sealed columns, so no release reads both. A test-only link flag (`main.keysInFiles`) builds a broker that
+  starts without OpenBao, to make the data folder a release before left. Removing a workspace leaves its values in
+  OpenBao and prints them, since the broker's token may not list them. Spike S3 ran: 0.94 ms a read.
 
 ## Out of scope
 

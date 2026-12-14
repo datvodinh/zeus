@@ -87,11 +87,10 @@ func TestAConnectionHoldsSeveralValuesWithADescription(t *testing.T) {
 	if ci := listed(); ci.Description != about || keys(ci) != "STRIPE_API_KEY:6789 STRIPE_WEBHOOK_SECRET:6789" {
 		t.Fatalf("listed %q with %q", ci.Description, keys(ci))
 	}
-	// Each value is sealed in a row of its own: none is in the database as it was given.
-	for _, v := range b.Strings(`SELECT encode(value_sealed, 'escape') FROM credential_values`) {
-		if strings.Contains(v, apiKey) || strings.Contains(v, webhook) {
-			t.Fatal("a value is stored in the clear")
-		}
+	// The values are one secret in OpenBao, under the workspace's own path; the database holds none of them.
+	ws := b.Strings(`SELECT id FROM public.workspaces WHERE schema_name = current_schema()`)
+	if got := kit.BaoSecret(t, "workspaces/"+ws[0]+"/connectors/stripe"); got["STRIPE_API_KEY"] != apiKey || got["STRIPE_WEBHOOK_SECRET"] != webhook {
+		t.Fatalf("OpenBao holds %d values for stripe", len(got))
 	}
 
 	// The coordinator reads what the connection is for and its variables, then a thread names it.

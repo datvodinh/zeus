@@ -29,7 +29,7 @@ flowchart LR
   subgraph server["Broker host (trusted)"]
     broker["Broker"]
     pg[("Postgres")]
-    data["data folder: ca.key, vault.key, blob.key, tokens"]
+    data["data folder: ca.pem, sealed blob key and tokens"]
   end
   subgraph machine["Each paired machine (trusted to run work, not to hold secrets at rest)"]
     daemon["Daemon (machine key, 24 h cert)"]
@@ -173,7 +173,7 @@ broker learns nothing from it.
 | Stolen state folder or home of a computer with agents signed in | Files are 0600 in a 0700 folder; on Windows the machine and box keys are in DPAPI, so a copied folder opens nowhere else; a sign-in made on one computer is never copied to another, so one stolen computer holds only its own | The folder holds the CLIs' own sign-ins (`homes/`), and the daemon's environment its keys: sign out at the vendor and rotate the keys too |
 | The records database on a coordinator machine | It listens on `127.0.0.1` only, with no unix socket, and asks for a password kept 0600 in the state folder; the Postgres build is checked against a SHA-256 pinned in the daemon before it is unpacked, and links or paths that leave its folder are refused | Another process of the same user can read the password file; the data folder is not encrypted at rest (use disk encryption) |
 | Broker taken over | It holds no model credential: no sign-in or model key in its database, on its disk or in what it relays | Stored secrets and connections are open to it |
-| Database dump | Credentials sealed with `vault.key`, checkpoints with `blob.key`; no model sign-in or key is in it. With `-bao` both keys are sealed by OpenBao and no key file is left in the data folder | Without OpenBao, a dump plus the data folder opens every stored secret: back them up separately. With it, OpenBao's data and its seal key are what open them |
+| Database dump | No connector value is in it: those are in OpenBao's key-value store, and Postgres keeps names, variables and hints. Checkpoints are sealed with `blob.key`, itself sealed by OpenBao; no model sign-in or key is in it | OpenBao's data and its seal key open every stored secret: back them up apart from each other and from the database |
 | Agent exfiltrates a secret it was leased | Only the thread's named secrets are leased; a connection with hosts reaches the agent as a stand-in; the egress proxy's block list, and an allowlist only with "only listed hosts" on; Linux netns | The agent sees the values of its plain connections and secrets (`env` shows them); the network is open by default, so any host that is not blocked can carry data out; no netns on macOS and Windows |
 | Agent reads or writes outside its folder | Each thread works in its own folder and sandbox; `ask_every` if you want to see each step | Reads (`file_read`, `search`) are allowed everywhere; terminal agents run as the daemon's user on the host |
 | An agent with a shell acts outside approvals | Approvals and the steps that always confirm cover the actions that go through the product's tools: capability commands, pushes, publishing, computer actions | A terminal agent runs as the daemon's user on its computer. On a production server paired as a worker, it can delete data or read keys there without asking. Pair only what you accept that for |

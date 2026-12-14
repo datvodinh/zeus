@@ -28,7 +28,7 @@ func config(t *testing.T) server.Config {
 	return server.Config{
 		DataDir: t.TempDir(), DatabaseURL: dbtest.New(t), Migrate: true,
 		PublicURL: "http://localhost:8080", DaemonURL: "https://localhost:8443",
-		PullPoll: time.Minute, PullIdle: 10 * time.Minute,
+		PullPoll: time.Minute, PullIdle: 10 * time.Minute, KeysInFiles: true,
 	}
 }
 

@@ -29,6 +29,10 @@ func env(k, d string) string {
 	return d
 }
 
+// keysInFiles, when set at link time (-X main.keysInFiles=1), builds a broker that starts without OpenBao, as a
+// release before did. Only an end-to-end test builds one, to make the data folder such a broker left.
+var keysInFiles string
+
 func main() {
 	// Secrets an OpenBao Agent wrote out for this start; what the environment already sets wins.
 	if err := loadEnvFile(os.Getenv("BROKER_ENV_FILE")); err != nil {
@@ -75,12 +79,14 @@ func main() {
 	flag.DurationVar(&cfg.PullIdle, "pull-idle", dur("BROKER_PULL_IDLE", 10*time.Minute), "ask GitHub about an open pull request this often otherwise")
 	flag.Int64Var(&cfg.CheckpointMaxBytes, "checkpoint-max", num("BROKER_CHECKPOINT_MAX_BYTES", 200<<20), "largest checkpoint a move carries; bigger asks to push a work branch")
 	flag.DurationVar(&cfg.CheckpointKeep, "checkpoint-keep", dur("BROKER_CHECKPOINT_KEEP", 7*24*time.Hour), "keep a resolved thread's checkpoints this long")
-	flag.StringVar(&cfg.VaultKeys.Addr, "bao", env("BROKER_BAO_ADDR", ""), "OpenBao address: keep the keys that seal credentials and the machine CA's key in its Transit engine instead of vault.key and ca.key")
+	flag.StringVar(&cfg.VaultKeys.Addr, "bao", env("BROKER_BAO_ADDR", ""), "OpenBao address (required): connector values in its key-value store, the machine CA's key and the keys that seal the broker's key files in its Transit engine")
 	flag.StringVar(&cfg.VaultKeys.TokenFile, "bao-token-file", env("BROKER_BAO_TOKEN_FILE", ""), "file holding the broker's OpenBao token")
 	flag.StringVar(&cfg.VaultKeys.Mount, "bao-transit", env("BROKER_BAO_TRANSIT", "transit"), "where OpenBao's Transit engine is mounted")
+	flag.StringVar(&cfg.VaultKeys.KV, "bao-kv", env("BROKER_BAO_KV", "secret"), "where OpenBao's key-value store (KV v2) is mounted: each workspace's connectors are kept under workspaces/<id>/")
 	flag.StringVar(&cfg.Blobs.Endpoint, "s3", env("BROKER_S3_ENDPOINT", ""), "S3 server URL: keep sealed blobs in a bucket instead of the data folder")
 	flag.StringVar(&cfg.Blobs.Bucket, "s3-bucket", env("BROKER_S3_BUCKET", ""), "the bucket for sealed blobs")
 	flag.StringVar(&cfg.Blobs.Region, "s3-region", env("BROKER_S3_REGION", ""), "the bucket's region (us-east-1 when empty)")
+	cfg.KeysInFiles = keysInFiles != ""
 	cfg.Blobs.AccessKey = os.Getenv("BROKER_S3_ACCESS_KEY")
 	cfg.Blobs.SecretKey = os.Getenv("BROKER_S3_SECRET_KEY")
 	// Sign-in providers switch on when configured. Secrets come from the environment only.

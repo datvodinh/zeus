@@ -25,7 +25,7 @@ flowchart LR
   subgraph server [The broker's server]
     b[Broker]
     pg[("Postgres: users, projects, threads, runs, events, sealed credentials, schedules, audit")]
-    data[("Data folder: ca.pem, vault.key, blob.key, the setup token, the mail outbox")]
+    data[("Data folder: ca.pem, the sealed blob key and setup token, the mail outbox")]
     bao[("OpenBao, optional: the vault's key and the CA's key")]
     s3[("S3 bucket, optional: sealed blobs")]
   end
@@ -67,20 +67,19 @@ workspace's folder with its schema and its blobs in the bucket ([run-a-broker.md
 | File | What | Sensitivity |
 | --- | --- | --- |
 | `ca.pem`, `ca.key` | Machine CA (Ed25519, 10 years). Signs the daemon listener cert (valid 1 year), every machine cert and relay tokens. `ca.key` is not there when the keys are in OpenBao (`-bao`): one from before is deleted once OpenBao has it | `ca.key` is critical: it mints machine identities |
-| `vault.key` | 32-byte AES-256-GCM key that seals every credential in Postgres. Not there when the keys are in OpenBao (`-bao`): one from before is deleted once every credential is sealed again | Critical: with a database dump it opens every secret |
+| `vault.key` | Only a broker before connectors P4 had it: the key that sealed credentials in Postgres. The first start moves every value into OpenBao and deletes it | Critical while it is there |
 | `blobs/blob.key`, `blobs/` | Key for per-project sealing, and the sealed blobs (checkpoints, covers, project files, the sealed project backups as `backup-<project>`). With a bucket (`-s3`) the sealed blobs are there and only the key is here. With `-bao` the key is `blob.key.sealed`, sealed by OpenBao | Critical for checkpoint and project file contents |
 | `owner-setup-token` | Claims the workspace while no owner exists, and is deleted once one does. With `-bao` it is `owner-setup-token.sealed` | Critical until the owner exists |
 | `mail-outbox.jsonl` | Sign-in codes, only with `BROKER_MAIL_OUTBOX=1` and no SMTP | High while codes are fresh |
 | `owner-recovery` | The SHA-256 and expiry of the last `owner-link` token | Low: a hash, 10 minutes |
 
-Five of these can be kept by OpenBao or a bucket instead ([run-a-broker.md](run-a-broker.md#openbao)):
+Connector values are not here at all, and the rest can be kept by OpenBao or a bucket instead ([run-a-broker.md](run-a-broker.md#openbao)):
 
-- **The vault's key in OpenBao** (`broker/pkg/vault`, `Transit`). The key that seals a workspace's credentials is a
-  Transit key (`broker-<workspace id>`) that never leaves OpenBao. The broker posts a value with the row's
-  `kind/name` (a connection's value: `kind/name/key`) as associated data and stores what comes back
-  (`vault:v1:…`) in `credentials.value_sealed` or `credential_values.value_sealed`; opening is the same call the
-  other way. A value sealed under `vault.key` is told apart by its first bytes, and the first
-  start with OpenBao seals every such value again under the OpenBao key.
+- **Connector values in OpenBao** (`broker/pkg/vault`, `KV`). Every value is in OpenBao's key-value store (KV v2),
+  one secret a credential under `workspaces/<workspace id>/`, written whole and read whole; Postgres keeps the
+  connection's row and each value's variable and hint ([secrets.md](secrets.md#secrets-the-vault-and-leases)). The
+  values a broker before sealed in `value_sealed` columns move at the first start, before
+  `control/00003_values_in_openbao.sql` drops them.
 - **The machine CA's key in OpenBao** (`broker/pkg/pairing`, `Transit`). The CA key of a workspace is an Ed25519
   Transit key (`ca-<workspace id>`) that never leaves OpenBao. The broker builds a certificate or a relay token
   and the CA signs through a signer that posts the bytes to `transit/sign` and gets the signature back, with the

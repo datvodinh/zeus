@@ -9,6 +9,8 @@ import (
 	"strings"
 	"time"
 
+	"github.com/jackc/pgx/v5/pgtype"
+
 	"example.com/app/broker/pkg/auth"
 	"example.com/app/broker/pkg/lease"
 	"example.com/app/shared/common/ids"
@@ -82,11 +84,14 @@ func (s *Service) Set(ctx context.Context, who auth.Identity, c *pb.CredentialSe
 	}
 	hint := ""
 	if value != "" && c.Kind != "connection" {
-		var exp time.Time
+		var exp pgtype.Timestamptz
 		if c.ExpiresMs > 0 {
-			exp = time.UnixMilli(c.ExpiresMs)
+			exp = pgval.Tsz(time.UnixMilli(c.ExpiresMs))
 		}
-		if err := s.lease.Put(ctx, c.Kind, name, c.Provider, value, exp); err != nil {
+		if err := s.lease.PutNamed(ctx, c.Kind, name, value); err != nil {
+			return err
+		}
+		if err := s.q.PutCredential(ctx, store.PutCredentialParams{Kind: c.Kind, Name: name, Provider: c.Provider, ExpiresAt: exp}); err != nil {
 			return err
 		}
 		hint = hintOf(value)
@@ -144,6 +149,9 @@ func (s *Service) Revoke(ctx context.Context, who auth.Identity, c *pb.Credentia
 	}
 	if c.Delete {
 		if err := s.q.DeleteCredential(ctx, store.DeleteCredentialParams{Kind: c.Kind, Name: c.Name}); err != nil {
+			return err
+		}
+		if err := s.lease.Delete(ctx, c.Kind, c.Name); err != nil {
 			return err
 		}
 	}

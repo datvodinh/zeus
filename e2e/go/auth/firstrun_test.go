@@ -43,16 +43,19 @@ func TestSetupLinkOnlyWhileUnclaimed(t *testing.T) {
 func TestSetupLinkMakesNoToken(t *testing.T) {
 	b := stack.StartBroker(t, stack.Options{})
 	b.Stop()
+	// With OpenBao the token is sealed by it.
 	path := filepath.Join(b.DataDir, "owner-setup-token")
-	if err := os.Remove(path); err != nil {
+	if err := os.Remove(path + ".sealed"); err != nil {
 		t.Fatal(err)
 	}
 	out, err := brokerCmd(t, b, nil, "setup-link")
 	if err == nil {
 		t.Fatalf("setup-link with no token file succeeded:\n%s", out)
 	}
-	if _, err := os.Stat(path); !os.IsNotExist(err) {
-		t.Fatal("setup-link wrote a setup token")
+	for _, f := range []string{path, path + ".sealed"} {
+		if _, err := os.Stat(f); !os.IsNotExist(err) {
+			t.Fatal("setup-link wrote a setup token")
+		}
 	}
 }
 

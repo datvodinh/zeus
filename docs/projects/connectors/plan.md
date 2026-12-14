@@ -17,7 +17,7 @@ Spec: [README.md](README.md). State: [coding](coding-checklist.md), [tests](test
 | --- | --- | --- | --- | --- | --- |
 | S1 | Common clients trust a run's CA given through environment variables | curl, Python or Node refuses a certificate from a CA in `SSL_CERT_FILE` / `CURL_CA_BUNDLE` / `NODE_EXTRA_CA_CERTS` | macOS 26 (x86_64), curl 8.7.1 (SecureTransport, LibreSSL 3.3.6), system `python3`, Node, git, a Go 1.2x client; `2011f41d` | curl, `python3` `urllib`, Node `fetch` and git accept it. A Go program on macOS does not (it uses the platform verifier) and fails its TLS check with no value sent | Go clients on macOS listed as failing closed; Go on Linux reads `SSL_CERT_FILE` |
 | S2 | Bubblewrap's run sees the CA files written in the system temp folder | The sandboxed run cannot read them | Not run: no Linux machine here | The full sandbox binds the folder in after its own `/tmp` (`sandbox.go`); the jail sees the whole file system | |
-| S3 | OpenBao's KV answers a lease in under 50 ms more than the sealed column (git-source-of-truth S4) | The added time is over 50 ms at the median | | | |
+| S3 | OpenBao's KV answers a lease in under 50 ms more than the sealed column (git-source-of-truth S4) | The added time is over 50 ms at the median | macOS 26, OpenBao 2.6.6 in Docker (`e2e/compose.yaml`) on loopback, curl, 200 reads of a three-value secret, 2026-12-14 | Not disproved: a read takes 0.94 ms at the median, 1.45 ms at p95 | None |
 
 ## Phases
 

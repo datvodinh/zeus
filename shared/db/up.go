@@ -38,9 +38,17 @@ func Up(dsn string) (version int64, err error) {
 	return upRecords(conn, 0)
 }
 
+// Step is Go work a control migration needs done first, such as moving values out of a column it drops. It runs
+// just before control migration Before, on a database still below it; Run must do nothing once there is no work.
+type Step struct {
+	Before int64
+	Run    func(ctx context.Context, db *sql.DB) error
+}
+
 // UpBroker brings the broker's database at dsn to the newest schema: the frozen set, then check, then the control set
-// and the broker's own. A check that fails stops it there, with the database as the release before left it.
-func UpBroker(dsn string, check func(ctx context.Context, db *sql.DB) error) error {
+// with its steps, and the broker's own. A check that fails stops it there, with the database as the release before
+// left it.
+func UpBroker(dsn string, check func(ctx context.Context, db *sql.DB) error, steps ...Step) error {
 	conn, err := openDB(dsn, "")
 	if err != nil {
 		return err
@@ -51,6 +59,14 @@ func UpBroker(dsn string, check func(ctx context.Context, db *sql.DB) error) err
 	}
 	if check != nil {
 		if err := check(context.Background(), conn); err != nil {
+			return err
+		}
+	}
+	for _, st := range steps {
+		if _, err := up(conn, controlSet, st.Before-1); err != nil {
+			return err
+		}
+		if err := st.Run(context.Background(), conn); err != nil {
 			return err
 		}
 	}

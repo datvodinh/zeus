@@ -188,10 +188,18 @@ func waitClosed(ctx context.Context, conn *pgxpool.Conn, id string, wait time.Du
 	}
 }
 
-// left is what removal cannot delete: the broker's OpenBao token may seal and sign but never delete a key.
+// left is what removal cannot delete: the broker's OpenBao token may seal and sign but never delete a key, and may
+// delete a secret it names but never list them.
 func left(cfg *server.Config, id string) []string {
 	if cfg.VaultKeys.Addr == "" {
 		return nil
 	}
-	return []string{fmt.Sprintf("OpenBao keys broker-%s and ca-%s in %s/: they seal nothing that is left; delete them with a token that may (bao write %s/keys/<key>/config deletion_allowed=true, then bao delete %s/keys/<key>)", id, id, cfg.VaultKeys.Mount, cfg.VaultKeys.Mount, cfg.VaultKeys.Mount)}
+	kv := cfg.VaultKeys.KV
+	if kv == "" {
+		kv = "secret"
+	}
+	return []string{
+		fmt.Sprintf("OpenBao keys broker-%s and ca-%s in %s/: they seal nothing that is left; delete them with a token that may (bao write %s/keys/<key>/config deletion_allowed=true, then bao delete %s/keys/<key>)", id, id, cfg.VaultKeys.Mount, cfg.VaultKeys.Mount, cfg.VaultKeys.Mount),
+		fmt.Sprintf("OpenBao secrets under %s/workspaces/%s/: the workspace's connector values and GitHub token; delete them with a token that may list them (bao kv list, then bao kv metadata delete for each)", kv, id),
+	}
 }

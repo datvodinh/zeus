@@ -21,7 +21,7 @@ flowchart TB
   core["threads · approvals · sessions · scheduler · screens · capability · coord"]
   pure["placement · policy · cronexpr (pure)"]
   log["eventlog (per-stream seq, fan-out)"]
-  lease["lease"] --> vault["vault (vault.key, or a key in OpenBao)"]
+  lease["lease"] --> vault["vault (OpenBao key-value store)"]
   blob["blob store (per-project sealed chunks, on disk or in S3)"]
   gh["github App (installation tokens)"]
   push["push (APNs)"]
@@ -52,7 +52,7 @@ the socket routing does not.
 
 One broker serves several workspaces. They are kept apart by construction: the front
 (`broker/internal/gateway/workspaces`, `Host`) owns the two listeners and sign-in, and opens a `server.Server` for each workspace
-with its own schema in the database, its own data folder and so its own CA, vault key, blob key, event log and
+with its own schema in the database, its own data folder and so its own CA, OpenBao path, blob key, event log and
 everything it holds in memory. A request never reaches the server of another workspace, so no query needs a
 workspace filter and a forgotten one cannot leak.
 

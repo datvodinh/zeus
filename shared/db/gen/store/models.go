@@ -77,7 +77,6 @@ type Credential struct {
 	Kind        string
 	Name        string
 	Provider    string
-	ValueSealed []byte
 	ExpiresAt   pgtype.Timestamptz
 	UpdatedAt   pgtype.Timestamptz
 	Machines    []string
@@ -85,17 +84,14 @@ type Credential struct {
 	Description string
 	Hosts       []string
 	Plain       bool
-	SealedAs    string
 }
 
 type CredentialValue struct {
-	Kind        string
-	Name        string
-	Key         string
-	ValueSealed []byte
-	Hint        string
-	UpdatedAt   pgtype.Timestamptz
-	SealedAs    string
+	Kind      string
+	Name      string
+	Key       string
+	Hint      string
+	UpdatedAt pgtype.Timestamptz
 }
 
 type DeletedProject struct {

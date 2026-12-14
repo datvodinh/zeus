@@ -16,6 +16,7 @@ import (
 
 	"example.com/app/broker/pkg/auth"
 	"example.com/app/broker/pkg/lease"
+	"example.com/app/broker/pkg/lease/baotest"
 	"example.com/app/shared/computers"
 	"example.com/app/shared/db/dbtest"
 	"example.com/app/shared/db/gen/store"
@@ -67,7 +68,8 @@ func newKit(t *testing.T) *kit {
 	t.Helper()
 	pool := dbtest.Pool(t)
 	q := store.New(pool)
-	l, err := lease.Open(t.Context(), t.TempDir(), "w1", lease.Keys{}, q)
+	bao := baotest.New(t)
+	l, err := lease.Open(t.Context(), "w1", lease.Keys{Addr: bao.URL, TokenFile: bao.TokenFile, KV: "secret"})
 	if err != nil {
 		t.Fatalf("lease: %v", err)
 	}
