@@ -23,7 +23,7 @@ platform :ios do
       issuer_id: ENV.fetch("ASC_ISSUER_ID"),
       key_filepath: ENV.fetch("ASC_KEY_PATH")
     )
-    # The runner is a personal Mac: sign from a throwaway keychain that never becomes the default, and remove it after.
+    # Sign from a throwaway keychain that never becomes the default, and remove it after.
     keychain = "ci-signing"
     keychain_password = SecureRandom.hex(24)
     delete_keychain(name: keychain) if File.exist?(File.expand_path("~/Library/Keychains/#{keychain}-db"))

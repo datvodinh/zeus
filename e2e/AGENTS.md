@@ -12,7 +12,7 @@ mise run e2e:openapi                             # the Go and web suites under t
 mise run perf                                    # the speed tests in go/perf
 ```
 
-- The Apple suite runs only by dispatching `apple.yml` (`docs/engineering/ci.md`). Never run the Mac app's XCUITests
-  (`MacUITests`) on the self-hosted Mac: it is its owner's computer.
+- The Apple suite runs in `apple.yml` on GitHub's macOS runners: on a pull request that touches the apps, or by
+  dispatch with `only` (`docs/engineering/ci.md`). The Mac app's XCUITests (`MacUITests`) run on Xcode Cloud.
 - A change that crosses a module boundary ships an end-to-end test here. Before pushing, run the tests of the feature
   you changed.

@@ -34,8 +34,6 @@ jobs:
       e2e_go: ${{ steps.affected.outputs.e2e_go }}
       e2e_web: ${{ steps.affected.outputs.e2e_web }}
       e2e_full: ${{ steps.affected.outputs.e2e_full }}
-      self_hosted: ${{ steps.pick.outputs.self_hosted }}
-      labels: '["self-hosted","Linux","X64"]'
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with: { fetch-depth: 0 }
@@ -75,28 +73,12 @@ jobs:
             echo "e2e_web=$e2e_web"
             echo "e2e_full=$e2e_full"
           } | tee -a "$GITHUB_OUTPUT"
-      # Self-hosted Linux runner when one is online, GitHub's otherwise. A fork's pull request has no
-      # RUNNER_STATUS_TOKEN, so it picks GitHub's; the runner's own guard refuses one aimed at the server anyway.
-      - id: pick
-        env:
-          GH_TOKEN: ${{ secrets.RUNNER_STATUS_TOKEN }}
-          REPO: ${{ github.repository }}
-        run: |
-          n=0
-          if [ -z "$GH_TOKEN" ]; then
-            echo "::notice::RUNNER_STATUS_TOKEN is not set; using GitHub-hosted runners"
-          elif ! n=$(gh api "repos/$REPO/actions/runners" --jq \
-              '[.runners[] | select(.status == "online" and any(.labels[]; .name == "Linux"))] | length' 2>err); then
-            echo "::warning::Could not list runners, using GitHub-hosted: $(tr '\n' ' ' <err)"
-            n=0
-          fi
-          if [ "${n:-0}" -gt 0 ]; then echo "self_hosted=true"; else echo "self_hosted=false"; fi | tee -a "$GITHUB_OUTPUT"
 
   # A change to the core alone also changes the Swift bindings, so the rust lane runs the generated-code check too.
   proto:
     needs: changes
     if: contains(needs.changes.outputs.lanes, 'proto') || contains(needs.changes.outputs.lanes, 'rust')
-    runs-on: ${{ needs.changes.outputs.self_hosted == 'true' && fromJSON(needs.changes.outputs.labels) || 'ubuntu-latest' }}
+    runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
@@ -113,13 +95,12 @@ jobs:
   go:
     needs: changes
     if: contains(needs.changes.outputs.lanes, 'go')
-    runs-on: ${{ needs.changes.outputs.self_hosted == 'true' && fromJSON(needs.changes.outputs.labels) || 'ubuntu-latest' }}
+    runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
       - uses: jdx/mise-action@5228313ee0372e111a38da051671ca30fc5a96db # v3
       - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
-        if: runner.environment == 'github-hosted'
         with:
           path: |
             ~/.cache/go-build
@@ -132,13 +113,12 @@ jobs:
   go-integration:
     needs: changes
     if: contains(needs.changes.outputs.lanes, 'go')
-    runs-on: ${{ needs.changes.outputs.self_hosted == 'true' && fromJSON(needs.changes.outputs.labels) || 'ubuntu-latest' }}
+    runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
       - uses: jdx/mise-action@5228313ee0372e111a38da051671ca30fc5a96db # v3
       - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
-        if: runner.environment == 'github-hosted'
         with:
           path: |
             ~/.cache/go-build
@@ -151,10 +131,10 @@ jobs:
   rust:
     needs: changes
     if: contains(needs.changes.outputs.lanes, 'rust')
-    runs-on: ${{ needs.changes.outputs.self_hosted == 'true' && fromJSON(needs.changes.outputs.labels) || 'ubuntu-latest' }}
+    runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
-      SCCACHE_GHA_ENABLED: ${{ needs.changes.outputs.self_hosted != 'true' && 'true' || 'false' }}
+      SCCACHE_GHA_ENABLED: "true"
       RUSTC_WRAPPER: sccache
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
@@ -171,17 +151,16 @@ jobs:
   desktop:
     needs: changes
     if: contains(needs.changes.outputs.lanes, 'desktop')
-    runs-on: ${{ needs.changes.outputs.self_hosted == 'true' && fromJSON(needs.changes.outputs.labels) || 'ubuntu-latest' }}
+    runs-on: ubuntu-latest
     timeout-minutes: 45
     env:
-      SCCACHE_GHA_ENABLED: ${{ needs.changes.outputs.self_hosted != 'true' && 'true' || 'false' }}
+      SCCACHE_GHA_ENABLED: "true"
       RUSTC_WRAPPER: sccache
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
       - uses: mozilla-actions/sccache-action@7d986dd989559c6ecdb630a3fd2557667be217ad # v0.0.9
       - uses: jdx/mise-action@5228313ee0372e111a38da051671ca30fc5a96db # v3
       - name: WebKitGTK and the other libraries the shell links
-        if: runner.environment == 'github-hosted'
         run: |
           sudo apt-get update
           sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf
@@ -197,7 +176,7 @@ jobs:
   ts:
     needs: changes
     if: contains(needs.changes.outputs.lanes, 'ts')
-    runs-on: ${{ needs.changes.outputs.self_hosted == 'true' && fromJSON(needs.changes.outputs.labels) || 'ubuntu-latest' }}
+    runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
@@ -212,7 +191,7 @@ jobs:
   python:
     needs: changes
     if: contains(needs.changes.outputs.lanes, 'python')
-    runs-on: ${{ needs.changes.outputs.self_hosted == 'true' && fromJSON(needs.changes.outputs.labels) || 'ubuntu-latest' }}
+    runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
@@ -223,20 +202,18 @@ jobs:
   e2e-go:
     needs: changes
     if: needs.changes.outputs.e2e_go == 'true'
-    runs-on: ${{ needs.changes.outputs.self_hosted == 'true' && fromJSON(needs.changes.outputs.labels) || 'ubuntu-latest' }}
+    runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
       # A cold mise cache (any mise.toml change) installs every tool from scratch, and with the suite's Go builds
       # that filled the hosted runner's disk. The runner's Android, .NET, Haskell and CodeQL are never used here.
       - name: Free disk space
-        if: runner.environment == 'github-hosted'
         run: |
           sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache/CodeQL
           df -h /
       - uses: jdx/mise-action@5228313ee0372e111a38da051671ca30fc5a96db # v3
       - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
-        if: runner.environment == 'github-hosted'
         with:
           path: |
             ~/.cache/go-build
@@ -246,12 +223,10 @@ jobs:
       # The daemon's pinned Postgres, which a fleet test fetches from Maven Central: once a pin, not every run, so a
       # refusal from Maven Central (a 403 on 0c0650ab) fails no run that already has it.
       - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
-        if: runner.environment == 'github-hosted'
         with:
           path: ~/.cache/app-daemon/postgres-*
           key: daemon-postgres-${{ hashFiles('worker/daemon/records/binaries.go') }}
       - name: Let bubblewrap make sandboxes (scheduled scripts run in one)
-        if: runner.environment == 'github-hosted'
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends bubblewrap
@@ -261,17 +236,16 @@ jobs:
   e2e-web:
     needs: changes
     if: needs.changes.outputs.e2e_web == 'true'
-    runs-on: ${{ needs.changes.outputs.self_hosted == 'true' && fromJSON(needs.changes.outputs.labels) || 'ubuntu-latest' }}
+    runs-on: ubuntu-latest
     timeout-minutes: 60
     env:
-      SCCACHE_GHA_ENABLED: ${{ needs.changes.outputs.self_hosted != 'true' && 'true' || 'false' }}
+      SCCACHE_GHA_ENABLED: "true"
       RUSTC_WRAPPER: sccache
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
       - uses: mozilla-actions/sccache-action@7d986dd989559c6ecdb630a3fd2557667be217ad # v0.0.9
       - uses: jdx/mise-action@5228313ee0372e111a38da051671ca30fc5a96db # v3
       - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
-        if: runner.environment == 'github-hosted'
         with:
           path: |
             ~/.cache/go-build
@@ -280,7 +254,6 @@ jobs:
           restore-keys: go-
       - run: mise run //apps/pwa:install
       - name: Chromium for Playwright
-        if: runner.environment == 'github-hosted'
         run: pnpm --dir apps/pwa --filter e2e-web exec playwright install --with-deps chromium
       - run: mise run e2e:web
 
@@ -288,24 +261,22 @@ jobs:
   e2e-full:
     needs: changes
     if: needs.changes.outputs.e2e_full == 'true'
-    runs-on: ${{ needs.changes.outputs.self_hosted == 'true' && fromJSON(needs.changes.outputs.labels) || 'ubuntu-latest' }}
+    runs-on: ubuntu-latest
     timeout-minutes: 120
     env:
-      SCCACHE_GHA_ENABLED: ${{ needs.changes.outputs.self_hosted != 'true' && 'true' || 'false' }}
+      SCCACHE_GHA_ENABLED: "true"
       RUSTC_WRAPPER: sccache
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
       # A cold mise cache (any mise.toml change) installs every tool from scratch, and with the suite's Go builds
       # that filled the hosted runner's disk. The runner's Android, .NET, Haskell and CodeQL are never used here.
       - name: Free disk space
-        if: runner.environment == 'github-hosted'
         run: |
           sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache/CodeQL
           df -h /
       - uses: mozilla-actions/sccache-action@7d986dd989559c6ecdb630a3fd2557667be217ad # v0.0.9
       - uses: jdx/mise-action@5228313ee0372e111a38da051671ca30fc5a96db # v3
       - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
-        if: runner.environment == 'github-hosted'
         with:
           path: |
             ~/.cache/go-build
@@ -315,19 +286,16 @@ jobs:
       # The daemon's pinned Postgres, which a fleet test fetches from Maven Central: once a pin, not every run, so a
       # refusal from Maven Central (a 403 on 0c0650ab) fails no run that already has it.
       - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
-        if: runner.environment == 'github-hosted'
         with:
           path: ~/.cache/app-daemon/postgres-*
           key: daemon-postgres-${{ hashFiles('worker/daemon/records/binaries.go') }}
       - name: Let bubblewrap make sandboxes (scheduled scripts run in one)
-        if: runner.environment == 'github-hosted'
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends bubblewrap
           sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0 || true
       - run: mise run //apps/pwa:install
       - name: Chromium for Playwright
-        if: runner.environment == 'github-hosted'
         run: pnpm --dir apps/pwa --filter e2e-web exec playwright install --with-deps chromium
       - run: mise run e2e:openapi
 
@@ -336,7 +304,7 @@ jobs:
   formal:
     needs: changes
     if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
-    runs-on: ${{ needs.changes.outputs.self_hosted == 'true' && fromJSON(needs.changes.outputs.labels) || 'ubuntu-latest' }}
+    runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5

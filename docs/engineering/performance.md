@@ -26,7 +26,7 @@ and compare medians: a busy machine moves the small numbers by 10 to 30 percent.
 
 The iPhone app has one speed test, `e2e/apple/Tests/Speed/ScrollSpeedTests.swift`: the app's CPU use over the same
 eight fast swipes through a chat of eighty messages, three times over. It measures only when it is asked for by name,
-on the Mac runner's simulator:
+on the `xcode-27` runner's simulator:
 
 ```sh
 gh workflow run apple.yml --ref <branch> -f only=AppUITests/ScrollSpeedTests
@@ -107,7 +107,7 @@ Three things in the feed (`apps/apple/App/Sources/Feed`) cost work on every scro
 - Every post was laid out twice, once hidden, to decide whether it needs "More". There is no More now: a post is
   whole and laid out once.
 
-`ScrollSpeedTests` on the Mac runner's simulator, before and after, three repeats each:
+`ScrollSpeedTests` on the `xcode-27` runner's simulator, before and after, three repeats each:
 
 | | Before | After | |
 | --- | --- | --- | --- |

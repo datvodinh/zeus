@@ -1,15 +1,17 @@
 name: apple
 
-# Runs only on the owner's own Mac, registered as a self-hosted runner (hosted macOS minutes are not used).
-# Builds the iPhone, iPad and Mac apps, then runs the iPhone and iPad end-to-end UI tests (e2e/apple) against real
-# brokers started by the e2e/go web stack. Dispatch only, never on pull requests: pass `only` for the tests a change
-# touches (docs/engineering/ci.md).
-#
-# The Mac's own screen is never taken: XCUITest drives the simulator only. The Mac app's UI tests (MacUITests) hold
-# the mouse and keyboard and record the screen, so they run on Xcode Cloud, never here. `mac_pictures` takes the Mac
-# app's design-review pictures with agent-desktop instead: the app stays in the background and only its own window
-# is captured (e2e/apple/mac_pictures.py).
+# On GitHub's macOS runners (free for a public repository; docs/engineering/ci.md): lint, unit tests, the build and
+# the iPhone UI tests against real brokers from the e2e/go web stack, on every pull request that touches the Apple
+# apps. A dispatch runs one part, or the iPad tests, screenshots or Mac pictures.
 on:
+  pull_request:
+    paths:
+      - "apps/apple/**"
+      - "apps/shared/**"
+      - "proto/**"
+      - "e2e/apple/**"
+      - "e2e/go/webstack/**"
+      - ".github/workflows/apple.yml"
   workflow_dispatch:
     inputs:
       only:
@@ -50,8 +52,8 @@ concurrency:
 
 jobs:
   lint:
-    if: github.event.inputs.lint == 'true'
-    runs-on: [self-hosted, macOS, ARM64]
+    if: github.event_name != 'workflow_dispatch' || github.event.inputs.lint == 'true'
+    runs-on: xcode-27
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
@@ -64,8 +66,8 @@ jobs:
       - name: The Swift wire types are up to date
         run: mise run //apps/apple:gen:verify
   unit:
-    if: github.event.inputs.unit == 'true'
-    runs-on: [self-hosted, macOS, ARM64]
+    if: github.event_name != 'workflow_dispatch' || github.event.inputs.unit == 'true'
+    runs-on: xcode-27
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
@@ -73,8 +75,8 @@ jobs:
       - name: The Shared package's unit tests
         run: mise run //apps/apple:test
   build:
-    if: github.event.inputs.lint != 'true' && github.event.inputs.unit != 'true'
-    runs-on: [self-hosted, macOS, ARM64]
+    if: github.event_name != 'workflow_dispatch' || (github.event.inputs.lint != 'true' && github.event.inputs.unit != 'true')
+    runs-on: xcode-27
     timeout-minutes: 90
     env:
       LANG: en_US.UTF-8
@@ -128,15 +130,13 @@ jobs:
         run: |
           xcrun simctl list devices available -j > "$RUNNER_TEMP/sims.json"
           newest='[.devices | to_entries[] | select(.key | test("SimRuntime.iOS-")) | {v: (.key | capture("iOS-(?<a>[0-9]+)-(?<b>[0-9]+)") | (.a|tonumber)*100 + (.b|tonumber)), d: .value[]}] | sort_by(-.v)'
-          # Two runners on one Mac: the second one ("...-2") takes the next simulator of the same iOS.
-          case "$RUNNER_NAME" in *-2) n=1 ;; *) n=0 ;; esac
-          sim() { jq -r "$newest | map(select(.d.name | test(\"^$1\"))) | (first.v) as \$v | map(select(.v == \$v)) | (.[$n] // .[0]).d.udid // empty" "$RUNNER_TEMP/sims.json"; }
+          sim() { jq -r "$newest | map(select(.d.name | test(\"^$1\"))) | (first.v) as \$v | map(select(.v == \$v)) | .[0].d.udid // empty" "$RUNNER_TEMP/sims.json"; }
           phone=$(sim iPhone)
           # The iPad tests are written for the three-column layout, which needs a 13-inch iPad: on a smaller one the
           # inspector and the Approvals settings are behind a button and the tests do not find them.
           pad=$(sim 'iPad.*13-inch')
           [ -n "$pad" ] || pad=$(sim iPad)
-          [ -n "$phone" ] || echo "::warning::No iOS Simulator runtime on this Mac: building and testing the Mac app only"
+          [ -n "$phone" ] || echo "::warning::No iOS Simulator runtime on this runner: building and testing the Mac app only"
           echo "PHONE=$phone" >> "$GITHUB_ENV"
           echo "PAD=$pad" >> "$GITHUB_ENV"
           echo "iPhone $phone, iPad $pad"
@@ -167,7 +167,6 @@ jobs:
           [ -x "$pg/initdb" ] || brew install postgresql@17 >/dev/null
           rm -rf "$RUNNER_TEMP/pg"
           "$pg/initdb" -D "$RUNNER_TEMP/pg" -U app --auth=trust --no-locale -E UTF8 >/dev/null
-          # A free port, so two runs on this Mac don't share one.
           port=$(python3 -c 'import socket; s = socket.socket(); s.bind(("127.0.0.1", 0)); print(s.getsockname()[1])')
           "$pg/pg_ctl" -D "$RUNNER_TEMP/pg" -o "-p $port -k $RUNNER_TEMP" -l "$RUNNER_TEMP/pg.log" -w start \
             || { cat "$RUNNER_TEMP/pg.log"; lsof -nP -iTCP:$port -sTCP:LISTEN || true; exit 1; }
@@ -232,7 +231,7 @@ jobs:
             -workspace App.xcworkspace -scheme App -destination "id=$PAD" -derivedDataPath "$RUNNER_TEMP/dd-ios" \
             -resultBundlePath "$RUNNER_TEMP/pad.xcresult" $only CODE_SIGNING_ALLOWED=NO $LIMITS 2>&1 \
             | tee "$RUNNER_TEMP/test-pad.log" | grep --line-buffered -E "$SHOW"
-      - name: Mac pictures (agent-desktop in the background; XCUITest never runs on this Mac)
+      - name: Mac pictures (agent-desktop, the app in the background)
         if: always() && steps.stack.outcome == 'success' && github.event.inputs.mac_pictures == 'true'
         run: |
           E2E_WEB_STACK="$STACK" MAC_APP="$RUNNER_TEMP/dd-mac/Build/Products/Debug/App.app" \

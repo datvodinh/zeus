@@ -1,54 +1,51 @@
 # Apple CI runner
 
-Apple workflows (`apple.yml`, `testflight.yml`) run only on a self-hosted Mac registered with the labels
-`self-hosted, macOS, ARM64`. GitHub-hosted macOS runners are never used. `apple.yml` runs only when dispatched, with
-`only` set to the test classes a change touches (`docs/engineering/ci.md`); `testflight.yml` builds and uploads only when
-dispatched (Xcode Cloud uploads merges to `main`).
+The Apple workflows (`apple.yml`, `testflight.yml` and the `apple` job of `release.yml`) run on GitHub's standard
+macOS runners with the `xcode-27` image (macOS 27, Xcode 27 and its simulators). They are free because the repository
+is public. Only standard runners are used: `xcode-27-xlarge` and the other larger runners are billed. A free account
+runs at most five macOS jobs at once, so a run waits when five are already going ([ci.md](ci.md)).
 
-**Every runner on the Mac has the fork guard as its pre-job hook** ([ci.md](ci.md#self-hosted-runners-and-forks)).
-A pull request from a fork can add its own workflow with these labels; the guard fails such a job before any step
-runs, so nothing from outside this repository's branches runs on the Mac. Install it before a new runner takes a job.
-
-## The Mac
-
-- Apple silicon with the current Xcode and at least one iOS Simulator runtime (the workflow picks the newest iPhone and
-  iPad). Without a simulator runtime only the Mac app builds.
-- Homebrew (the workflow installs `postgresql@17`) and mise (installed by `jdx/mise-action`).
-- The GitHub Actions runner installed as a service from the repository's Settings, Actions, Runners page. The service
-  starts without a locale, so the workflow sets `LANG` and `LC_ALL` and creates Postgres with `--no-locale`.
-
-### Two runners on one Mac
-
-A second runner on the same Mac lets the iPhone and the desktop runs go side by side. It is a second copy of the runner
-in its own folder (`~/actions-runner-2`), with the same labels and a name ending in `-2`. Each runner has its own work
-folder and `RUNNER_TEMP`, Postgres takes a free port, and the `-2` runner takes the next simulator. No run takes the
-mouse, the keyboard or the screen ([ci.md](ci.md), The Mac app's pictures). The Mac has 18 GB of memory: if it starts swapping, stop
-the second runner.
+`apple.yml` runs on every pull request that touches the Apple apps, the core, the wire types, `e2e/apple` or the web
+stack the UI tests start (`e2e/go/webstack`): three jobs, `lint`, `unit` and `build` (with the iPhone UI tests). A fork's
+pull request runs it once its run is approved, with no secrets: none of its jobs use one. A dispatch runs a single
+part (below). `testflight.yml` builds and uploads only when dispatched (Xcode Cloud uploads merges to `main`).
 
 ## What a run does
 
 1. Builds the Rust core for iOS, the simulator and the Mac (cached by the hash of `apps/shared/` and `proto/`).
 2. Generates the Xcode project with Tuist and builds the iPhone/iPad app and the Mac app for testing.
-3. Starts Postgres on a free port and the `e2e/go` web stack.
-4. Runs the UI tests on one iPhone simulator (each test has its own broker; the Mac's 18 GB of memory doesn't fit parallel clones), then, when
-   asked with `pad`, `DeskTests`, `WideTests` and `LiveScreenTests` on the iPad simulator. The simulator outlives runs, so the step first boots it
-   without a window (`simctl bootstatus -b`), then removes the last run's app and its data. A run warns when the app
-   could not be removed or its data is still there: the first test would then start on the last run's chat.
+3. Installs Postgres with Homebrew, starts it on a free port and starts the `e2e/go` web stack.
+4. Runs the UI tests on one iPhone simulator (each test has its own broker), then, when asked with `pad`,
+   `DeskTests`, `WideTests` and `LiveScreenTests` on a 13-inch iPad simulator. The step first boots the simulator
+   without a window (`simctl bootstatus -b`) and removes any earlier install of the app.
 5. Uploads result bundles and logs as the `xcresults` artifact for five days.
 
 ## Inputs (manual runs)
 
-`apple.yml` can also be called from another workflow (`workflow_call`), with none of these inputs; nothing calls it yet.
+`gh workflow run apple.yml --ref <branch>` with no input runs all three jobs, as a pull request does. Each input below
+narrows it. `apple.yml` can also be called from another workflow (`workflow_call`); nothing calls it yet.
 
 | Input | Effect |
 | --- | --- |
 | `only` | `-only-testing` filter for the iPhone run and, with `pad`, the iPad run, e.g. `AppUITests/InboxTests`. Without it the iPad runs `DeskTests`, `WideTests` and `LiveScreenTests` |
 | `shots` | Captures the design-review screenshots instead of running the tests (`shots` artifact); serial, one simulator |
 | `pad` | Also runs the iPad tests, or the iPad screenshots with `shots`. Without it only the iPhone suite runs |
-| `build_only` | Only compiles the iPhone and Mac apps and their tests. No simulator run, no tests, nothing opens |
-| `mac_pictures` | Only the Mac app's pictures, every board in dark and in light, taken with agent-desktop while the app stays in the background (`mac-pictures` artifact). The Mac app's UI tests never run here: they would take the mouse and keyboard |
-| `lint` | Only the `swift format` check and SwiftLint over the hand-written Swift (`mise run //apps/apple:lint`). Nothing is built and no app opens |
-| `unit` | Only the unit tests: `swift test` in the Shared package (`mise run //apps/apple:test`). No simulator, no UI test, and no app opens |
+| `build_only` | Only compiles the iPhone and Mac apps and their tests. No simulator run, no tests |
+| `mac_pictures` | Only the Mac app's pictures, every board in dark and in light, taken with agent-desktop while the app stays in the background (`mac-pictures` artifact). It needs Accessibility and Screen Recording for the runner's process and stops before building when either is missing |
+| `lint` | Only the `swift format` check and SwiftLint over the hand-written Swift (`mise run //apps/apple:lint`), then the Swift wire types against `proto/` (`mise run //apps/apple:gen:verify`). Nothing is built |
+| `unit` | Only the unit tests: `swift test` in the Shared package (`mise run //apps/apple:test`). No simulator and no UI test |
 
-Simulator runs are headless and leave the Mac's screen alone. Dispatch a run about ten seconds after pushing, or it
-can start on the previous commit.
+Dispatch a run about ten seconds after pushing, or it can start on the previous commit.
+
+## Signing
+
+`testflight.yml` and the `apple` job of `release.yml` sign with the certificates and keys in the repository's Actions
+secrets (`APPLE_DIST_P12_*`, `APPLE_PROFILE_*`, `APPLE_DEVELOPER_ID_P12_*`, `APPLE_TEAM_ID`, `ASC_*`). Each job writes
+them to its own temporary folder, imports the certificate into a keychain it makes for the run and deletes both at
+the end. GitHub gives no secret to a workflow started by a fork's pull request, and both workflows start only from a
+dispatch or a push to `main`.
+
+## The owner's Mac
+
+The Mac's two self-hosted runners (`Dats-Macbook`, `Dats-Macbook-2`) are no longer used by any workflow. While they are
+registered they keep the fork guard ([ci.md](ci.md#self-hosted-runners-and-forks)).

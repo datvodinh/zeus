@@ -21,10 +21,10 @@ concurrency:
 
 jobs:
   testflight:
-    runs-on: [self-hosted, macOS, ARM64]
+    runs-on: xcode-27
     timeout-minutes: 45
     env:
-      # The runner service starts without a locale; xcpretty crashes on non-ASCII build output without one.
+      # xcpretty crashes on non-ASCII build output without a locale.
       LANG: en_US.UTF-8
       LC_ALL: en_US.UTF-8
       APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}

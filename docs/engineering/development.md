@@ -67,7 +67,7 @@ boundary ships with the one that drives it. Their lanes:
 | --- | --- | --- |
 | `e2e/go` | Broker and daemons (one paired as the coordinator machine) on fresh ports and a fresh database per test; fake Claude Code, Codex and ACP agents; real git, bubblewrap. A test can speak as a paired machine (`Machine.Raw`) or take the broker's place in front of real daemons with the broker's own CA (`Broker.StandIn`) | `mise run e2e:go` |
 | `apps/pwa/e2e` | Playwright against the built web app on real brokers, at Mac and iPhone widths | `mise run e2e:web` |
-| `e2e/apple` | XCUITest on the iPhone and iPad simulators and the Mac | On the self-hosted Mac ([apple-runner.md](apple-runner.md)) |
+| `e2e/apple` | XCUITest on the iPhone and iPad simulators and the Mac | On GitHub's `xcode-27` runners ([apple-runner.md](apple-runner.md)) |
 
 Run **only what your change affects**, not the whole suite:
 
@@ -210,20 +210,20 @@ new one (12), since GitHub does not say which version it runs. It goes through `
 
 ## CI
 
-A pull request and a push to `main` run every test layer for the lanes they touch, on a self-hosted Linux runner
-when one is online and on GitHub's otherwise; the Mac's workflows stay manual. [ci.md](ci.md) has the jobs, the runner
+A pull request and a push to `main` run every test layer for the lanes they touch, on GitHub's own runners (free for
+a public repository); a pull request that touches the Apple apps also runs `apple.yml` on macOS. [ci.md](ci.md) has the jobs, the runner
 rules and the "what to run before you push" table.
 
 | Workflow | When it runs | Does |
 | --- | --- | --- |
 | `release.yml` | Push to `main` | release-please PRs per component; merging one builds that component: the server's signed images on GHCR (with the web app and the backup job), the daemon's binaries (darwin ones Developer ID signed and notarized), the Mac app's notarized DMG ([ci.md](ci.md#what-runs-on-github)) |
-| `testflight.yml` | Manual only | Signed build uploaded to TestFlight, on the self-hosted Mac; only the fallback for Xcode Cloud, which uploads every merge to `main`, and it refuses a commit Xcode Cloud has |
+| `testflight.yml` | Manual only | Signed build uploaded to TestFlight, on `xcode-27`; only the fallback for Xcode Cloud, which uploads every merge to `main`, and it refuses a commit Xcode Cloud has |
 | `ci.yml` | A pull request and a push to `main` (touched lanes); weekly and on dispatch (every lane) | Lint, type-check, build, unit and integration tests, the generated-code check, the desktop's Linux build and the end-to-end suites; weekly and on dispatch also TLC over the checked models |
-| `apple.yml` | Manual only | The iPhone UI tests on one simulator on the self-hosted Mac; inputs `only`, `shots`, `pad`, `build_only`, `mac_pictures`, `lint` ([apple-runner.md](apple-runner.md#inputs-manual-runs)) |
+| `apple.yml` | A pull request that touches the Apple apps, the core, `proto/`, `e2e/apple/` or the web stack; on dispatch | SwiftLint and the wire-type check, the Swift unit tests, the build and the iPhone UI tests on one simulator, on `xcode-27`; dispatch inputs `only`, `shots`, `pad`, `build_only`, `mac_pictures`, `lint`, `unit` ([apple-runner.md](apple-runner.md#inputs-manual-runs)) |
 | `desktop.yml` | A change under `apps/pwa/desktop/`, weekly, on dispatch, on a desktop release | Tauri builds for Windows and Linux (`ci.yml`'s `desktop` job builds Linux on every change to the desktop lane) |
 | `cache-cleanup.yml` | A pull request closes | Deletes that pull request's caches |
 
-- Never GitHub-hosted macOS runners: Apple jobs run only on `[self-hosted, macOS, ARM64]`.
+- Apple jobs run on GitHub's standard `xcode-27` runners, never a larger (billed) one.
 - Docs are updated in every change.
 
 Affected lanes (`tools/affected/affected.sh`):
@@ -232,7 +232,7 @@ Affected lanes (`tools/affected/affected.sh`):
 | --- | --- |
 | `proto/`, `design/`, `docs/product/interaction-contract.md`, `mise.toml`, `.github/` | all |
 | `shared/`, `project/`, `broker/`, `worker/daemon/`, `deploy/`, `compose.yaml` | go, e2e |
-| `apps/shared/` | rust, apple, desktop, ts, e2e (no `ci.yml` job reads apple: the Apple tests are dispatched by hand) |
+| `apps/shared/` | rust, apple, desktop, ts, e2e (no `ci.yml` job reads apple: `apple.yml` picks its own paths) |
 | `apps/pwa/` (outside `desktop/`), `tools/` | ts, desktop, e2e |
 | `apps/landing/` | ts |
 | `apps/pwa/desktop/` | desktop |
@@ -250,4 +250,4 @@ repo only.
 ## Pull requests
 
 Keep docs and tests in the same PR as the behavior they describe ([testing.md](testing.md)). Run the touched lanes'
-checks locally first; GitHub runs every layer. Do not add GitHub-hosted macOS jobs.
+checks locally first; GitHub runs every layer. Use GitHub's standard runners only: larger runners are billed.

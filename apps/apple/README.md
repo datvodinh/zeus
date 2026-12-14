@@ -207,14 +207,12 @@ Every screen follows the native states spec (`Common/States.swift`, `Common/Scen
   `CoreFFI.xcframework` the package leaves out `CoreFFI` and `ClientKit`, and the task points `swift test` at the
   Command Line Tools' Swift Testing. A rule that can be tested without a view moves into `AppRules`.
 - End-to-end tests are the UI tests in `e2e/apple/Tests`. They run real brokers through the `e2e/go` web stack, on the
-  self-hosted Mac runner (see `docs/engineering/apple-runner.md`). The iPhone suite is the default and runs on one simulator (the
-  runner Mac has 18 GB of memory, so no parallel clones); `-f pad=true` adds `DeskTests`, `WideTests` and `LiveScreenTests` on iPad (`E2E_WIDE=1`), or the classes `only` names. The Mac app's UI tests
-  (`MacUITests`) run on Xcode Cloud only, never on the self-hosted Mac: they would take its mouse and keyboard
-  (`docs/engineering/ci.md`, The Mac app's pictures).
+  GitHub's `xcode-27` macOS runners (see `docs/engineering/apple-runner.md`), on every pull request that touches the app. The iPhone suite is the default and runs on one simulator; `-f pad=true` adds `DeskTests`, `WideTests` and `LiveScreenTests` on iPad (`E2E_WIDE=1`), or the classes `only` names. The Mac app's UI tests
+  (`MacUITests`) run on Xcode Cloud (`docs/engineering/ci.md`, The Mac app's pictures).
 - `mise run //apps/apple:lint` checks the hand-written Swift on a Mac: `swift format` (`.swift-format`) for layout,
   then SwiftLint (`.swiftlint.yml`). Xcode is not needed: with only the Command Line Tools, `lint.sh` points SwiftLint
   at their SourceKit (`TOOLCHAIN_DIR`). From anywhere, `gh workflow run apple.yml --ref <branch> -f lint=true` runs it on
-  the Mac runner and builds nothing. `mise run //apps/apple:format` rewrites the code so the check passes.
+  GitHub's macOS runner and builds nothing (every pull request that touches the app runs it too). `mise run //apps/apple:format` rewrites the code so the check passes.
 - A test opens a thread from the chat with `openThread(chip)` (`e2e/apple/Tests/Chat/ThreadChip.swift`), not
   `chip.tap()`. XCTest taps the point it read a moment earlier, and it calls a chip behind the chat's status line
   hittable, so a plain tap opens nothing when the feed moves between the read and the touch (the coordinator still
@@ -251,8 +249,8 @@ workflow has no Test action for `AppMac` yet, so the menu bar icon and the Dock 
 - Signing reads only environment variables: `APPLE_TEAM_ID`, `ASC_KEY_ID`, `ASC_ISSUER_ID`, `ASC_KEY_PATH`.
   Certificates and keys stay outside the repo; CI writes them from repository secrets into the job's temp folder.
 - Xcode Cloud (below) uploads every merge to `main` to TestFlight. Don't dispatch anything after a merge to ship it.
-  `testflight.yml` is the fallback for when Xcode Cloud is down: it builds the signed iPhone app on the self-hosted
-  runner and uploads it when dispatched. It first waits up to two minutes for Xcode Cloud's commit status
+  `testflight.yml` is the fallback for when Xcode Cloud is down: it builds the signed iPhone app on GitHub's
+  `xcode-27` runner and uploads it when dispatched. It first waits up to two minutes for Xcode Cloud's commit status
   (`App | TestFlight`) and stops with an error when Xcode Cloud is building or has uploaded that commit; the `force`
   input skips the check. Nothing runs on pull requests.
 - Build numbers: Xcode Cloud counts up in whole numbers from 100, and every build it starts takes one, failed or not.
