@@ -30,6 +30,24 @@ func (h credentialsHost) Run(ctx context.Context, id string) (store.Run, error) 
 	return h.s.runAnywhere(ctx, id)
 }
 
+func (h credentialsHost) Disallow(ctx context.Context, thread, name string) error {
+	home := h.s.homes.Owner(ctx, "thread", thread)
+	if home == "" {
+		return nil
+	}
+	_, err := h.s.homes.Side(ctx, home, tunnel.SideCall{Op: tunnel.SideConnectionDisallow, Thread: thread, Text: name})
+	return err
+}
+
+func (h credentialsHost) DropFromSchedules(ctx context.Context, project, name string) error {
+	home := h.s.homes.Owner(ctx, "project", project)
+	if home == "" {
+		return nil
+	}
+	_, err := h.s.homes.Side(ctx, home, tunnel.SideCall{Op: tunnel.SideScheduleDropConnection, Project: project, Text: name})
+	return err
+}
+
 // modelsHost is what the models package needs from the broker.
 type modelsHost struct{ s *Server }
 

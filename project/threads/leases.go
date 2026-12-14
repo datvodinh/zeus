@@ -12,6 +12,7 @@ import (
 	"example.com/app/shared/db/pgval"
 	"example.com/app/shared/eventlog"
 	pb "example.com/app/shared/gen/protocolv1"
+	"example.com/app/shared/seam"
 )
 
 // RunLease hands a run the secrets its thread named (its connections), within each one's scope. Never a model
@@ -30,11 +31,31 @@ func (s *Hub) RunLease(ctx context.Context, d *computers.Machine, req *pb.LeaseG
 				approved = append(approved, name)
 			}
 		}
+		s.noteAllowed(ctx, t, approved)
 		s.Credentials.LeaseSecrets(ctx, d, r, t.Title, approved, l)
 	}
 	s.host.Audit(ctx, d.ID, "lease.get", map[string]string{"run": r.ID})
 	l.ExpiresMs = time.Now().Add(time.Hour).UnixMilli()
 	return l, nil
+}
+
+// noteAllowed tells the control side which connections the thread was allowed, for the Connections page. A thread
+// allowed one before the page listed them, or reopened, is noted at its next lease; a schedule's runs are its
+// schedule's, noted when you save it.
+func (s *Hub) noteAllowed(ctx context.Context, t store.Thread, names []string) {
+	if s.Credentials == nil || len(names) == 0 {
+		return
+	}
+	if _, err := s.q.ScheduleRunByThread(ctx, pgval.PText(t.ID)); err == nil {
+		return
+	}
+	at := seam.ConnectionAt{Project: t.ProjectID, Thread: t.ID, Title: t.Title}
+	if p, err := s.q.GetProject(ctx, t.ProjectID); err == nil {
+		at.ProjectName = p.Name
+	}
+	for _, name := range names {
+		s.Credentials.Allow(ctx, at, name)
+	}
 }
 
 // UsageReport updates one meter and, on a limit, notes it in the thread.

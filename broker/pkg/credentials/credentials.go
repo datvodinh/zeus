@@ -31,6 +31,10 @@ type Host interface {
 	CancelRevoked(ctx context.Context, r store.Run)
 	// Run reads a run from the records of its project's computer.
 	Run(ctx context.Context, id string) (store.Run, error)
+	// Disallow has the computer that holds a thread revoke its approval of a connection and stop its run (D26).
+	Disallow(ctx context.Context, thread, name string) error
+	// DropFromSchedules has the computer that holds a project remove a connection from its schedules.
+	DropFromSchedules(ctx context.Context, project, name string) error
 }
 
 type Service struct {
@@ -133,6 +137,7 @@ func (s *Service) List(ctx context.Context) (*pb.Credentials, error) {
 		}
 		out.Credentials = append(out.Credentials, ci)
 	}
+	s.fillAllowed(ctx, out.Credentials, leases)
 	return out, nil
 }
 
@@ -148,6 +153,9 @@ func (s *Service) Revoke(ctx context.Context, who auth.Identity, c *pb.Credentia
 		}
 	}
 	if c.Delete {
+		if err := s.forget(ctx, c.Name); err != nil {
+			return err
+		}
 		if err := s.q.DeleteCredential(ctx, store.DeleteCredentialParams{Kind: c.Kind, Name: c.Name}); err != nil {
 			return err
 		}
@@ -183,7 +191,7 @@ func (s *Service) recordLease(ctx context.Context, kind, name string, r store.Ru
 	}
 	_ = s.q.AddLease(ctx, store.AddLeaseParams{
 		ID: ids.New("ls"), Kind: kind, Name: name, RunID: r.ID, MachineID: r.MachineID, Harness: r.Harness, ExpiresAt: pgval.Tsz(exp),
-		ThreadTitle: title,
+		ThreadTitle: title, ThreadID: r.ThreadID,
 	})
 }
 

@@ -14,7 +14,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file protocol/v1/logins.proto.
  */
 export const file_protocol_v1_logins: GenFile = /*@__PURE__*/
-  fileDesc("Chhwcm90b2NvbC92MS9sb2dpbnMucHJvdG8SC3Byb3RvY29sLnYxIpkBCglNb2RlbEluZm8SCgoCaWQYASABKAkSDAoEbmFtZRgCIAEoCRITCgtkZXNjcmlwdGlvbhgDIAEoCRIQCghwcm92aWRlchgEIAEoCRISCgppc19kZWZhdWx0GAUgASgIEg4KBmhpZGRlbhgGIAEoCBIPCgdlZmZvcnRzGAcgAygJEhYKDmRlZmF1bHRfZWZmb3J0GAggASgJIrIBCgZNb2RlbHMSDwoHaGFybmVzcxgBIAEoCRINCgVsb2dpbhgCIAEoCRImCgZtb2RlbHMYAyADKAsyFi5wcm90b2NvbC52MS5Nb2RlbEluZm8SEgoKZmV0Y2hlZF9tcxgEIAEoAxITCgtjbGlfdmVyc2lvbhgFIAEoCRISCgpyZWZyZXNoaW5nGAYgASgIEg0KBWVycm9yGAcgASgJEhQKDG1hY2hpbmVfbmFtZRgIIAEoCSIuCgpNb2RlbHNMaXN0Eg8KB2hhcm5lc3MYASABKAkSDwoHcmVmcmVzaBgCIAEoCCIqCgtNb2RlbHNQcm9iZRIPCgdoYXJuZXNzGAEgASgJSgQIAhADSgQIAxAEIjMKDE1vZGVsc1JlcG9ydBIjCgZtb2RlbHMYASABKAsyEy5wcm90b2NvbC52MS5Nb2RlbHMijgIKDUNyZWRlbnRpYWxTZXQSDAoEa2luZBgBIAEoCRIMCgRuYW1lGAIgASgJEhAKCHByb3ZpZGVyGAQgASgJEg0KBXZhbHVlGAUgASgJEhIKCmV4cGlyZXNfbXMYBiABKAMSEAoIbWFjaGluZXMYByADKAkSEwoLZGVzY3JpcHRpb24YCyABKAkSLAoGdmFsdWVzGAwgAygLMhwucHJvdG9jb2wudjEuQ3JlZGVudGlhbFZhbHVlEg0KBWhvc3RzGA0gAygJSgQIAxAESgQICBAJSgQICRAKSgQIChALSgQIDhAPUgNlbnZSBmFnZW50c1IHbGVhc2Vfc1INYXNrX2VhY2hfdGltZVIFcGxhaW4iLQoPQ3JlZGVudGlhbFZhbHVlEgsKA2tleRgBIAEoCRINCgV2YWx1ZRgCIAEoCSJJChBDcmVkZW50aWFsUmV2b2tlEgwKBGtpbmQYASABKAkSDAoEbmFtZRgCIAEoCRIOCgZkZWxldGUYBCABKAhKBAgDEARSA2VudiIQCg5DcmVkZW50aWFsTGlzdCIpCghMZWFzZUdldBILCgNydW4YASABKAlKBAgCEANKBAgDEARKBAgEEAUi0wEKBUxlYXNlEigKA2VudhgBIAMoCzIbLnByb3RvY29sLnYxLkxlYXNlLkVudkVudHJ5EhIKCmV4cGlyZXNfbXMYAiABKAMSMAoKY29ubmVjdG9ycxgLIAMoCzIcLnByb3RvY29sLnYxLkxlYXNlZENvbm5lY3RvchoqCghFbnZFbnRyeRILCgNrZXkYASABKAkSDQoFdmFsdWUYAiABKAk6AjgBSgQIAxAESgQIBBAFSgQIBRAGSgQIBhAHSgQIBxAISgQICBAJSgQICRAKSgQIChALIjwKD0xlYXNlZENvbm5lY3RvchIMCgRuYW1lGAEgASgJEg0KBWhvc3RzGAIgAygJSgQIAxAEUgZ2YWx1ZXMiQQoGQm94S2V5Eg8KB21hY2hpbmUYASABKAkSDAoEY2VydBgCIAEoDBILCgNrZXkYAyABKAwSCwoDc2lnGAQgASgMIrMBCgtMb2dpblJlcG9ydBIPCgdoYXJuZXNzGAEgASgJEgwKBGNvZGUYAiABKAkSCwoDdXJsGAMgASgJEhIKCmV4cGlyZXNfbXMYBCABKAMSDAoEZG9uZRgFIAEoCBIKCgJvaxgGIAEoCBILCgNydW4YByABKAkSDQoFZXJyb3IYDCABKAlKBAgIEAlKBAgJEApKBAgKEAtKBAgLEAxKBAgNEA5KBAgOEA9KBAgPEBBKBAgQEBEiXgoQR2l0Q3JlZGVudGlhbEdldBILCgNydW4YASABKAkSEAoIcHJvdG9jb2wYAiABKAkSDAoEaG9zdBgDIAEoCRIMCgRwYXRoGAQgASgJEg8KB3Byb2plY3QYBSABKAkiVAoNR2l0Q3JlZGVudGlhbBIQCgh1c2VybmFtZRgBIAEoCRIQCghwYXNzd29yZBgCIAEoCRISCgpleHBpcmVzX21zGAMgASgDEgsKA3VybBgEIAEoCSLGAgoOQ3JlZGVudGlhbEluZm8SDAoEa2luZBgBIAEoCRIMCgRuYW1lGAIgASgJEhAKCHByb3ZpZGVyGAQgASgJEhIKCmV4cGlyZXNfbXMYBSABKAMSEgoKdXBkYXRlZF9tcxgGIAEoAxIQCghtYWNoaW5lcxgHIAMoCRImCgZsZWFzZXMYCyADKAsyFi5wcm90b2NvbC52MS5MZWFzZUluZm8SDAoEaGludBgMIAEoCRITCgtkZXNjcmlwdGlvbhgNIAEoCRIoCgRrZXlzGA4gAygLMhoucHJvdG9jb2wudjEuQ3JlZGVudGlhbEtleRINCgVob3N0cxgPIAMoCUoECAMQBEoECAgQCUoECAkQCkoECAoQC0oECBAQEVIDZW52UgZhZ2VudHNSB2xlYXNlX3NSDWFza19lYWNoX3RpbWVSBXBsYWluIioKDUNyZWRlbnRpYWxLZXkSCwoDa2V5GAEgASgJEgwKBGhpbnQYAiABKAkiPwoLQ3JlZGVudGlhbHMSMAoLY3JlZGVudGlhbHMYASADKAsyGy5wcm90b2NvbC52MS5DcmVkZW50aWFsSW5mb0IyWjBleGFtcGxlLmNvbS9hcHAvc2hhcmVkL2dlbi9wcm90b2NvbHYxO3Byb3RvY29sdjFiBnByb3RvMw", [file_protocol_v1_common]);
+  fileDesc("Chhwcm90b2NvbC92MS9sb2dpbnMucHJvdG8SC3Byb3RvY29sLnYxIpkBCglNb2RlbEluZm8SCgoCaWQYASABKAkSDAoEbmFtZRgCIAEoCRITCgtkZXNjcmlwdGlvbhgDIAEoCRIQCghwcm92aWRlchgEIAEoCRISCgppc19kZWZhdWx0GAUgASgIEg4KBmhpZGRlbhgGIAEoCBIPCgdlZmZvcnRzGAcgAygJEhYKDmRlZmF1bHRfZWZmb3J0GAggASgJIrIBCgZNb2RlbHMSDwoHaGFybmVzcxgBIAEoCRINCgVsb2dpbhgCIAEoCRImCgZtb2RlbHMYAyADKAsyFi5wcm90b2NvbC52MS5Nb2RlbEluZm8SEgoKZmV0Y2hlZF9tcxgEIAEoAxITCgtjbGlfdmVyc2lvbhgFIAEoCRISCgpyZWZyZXNoaW5nGAYgASgIEg0KBWVycm9yGAcgASgJEhQKDG1hY2hpbmVfbmFtZRgIIAEoCSIuCgpNb2RlbHNMaXN0Eg8KB2hhcm5lc3MYASABKAkSDwoHcmVmcmVzaBgCIAEoCCIqCgtNb2RlbHNQcm9iZRIPCgdoYXJuZXNzGAEgASgJSgQIAhADSgQIAxAEIjMKDE1vZGVsc1JlcG9ydBIjCgZtb2RlbHMYASABKAsyEy5wcm90b2NvbC52MS5Nb2RlbHMijgIKDUNyZWRlbnRpYWxTZXQSDAoEa2luZBgBIAEoCRIMCgRuYW1lGAIgASgJEhAKCHByb3ZpZGVyGAQgASgJEg0KBXZhbHVlGAUgASgJEhIKCmV4cGlyZXNfbXMYBiABKAMSEAoIbWFjaGluZXMYByADKAkSEwoLZGVzY3JpcHRpb24YCyABKAkSLAoGdmFsdWVzGAwgAygLMhwucHJvdG9jb2wudjEuQ3JlZGVudGlhbFZhbHVlEg0KBWhvc3RzGA0gAygJSgQIAxAESgQICBAJSgQICRAKSgQIChALSgQIDhAPUgNlbnZSBmFnZW50c1IHbGVhc2Vfc1INYXNrX2VhY2hfdGltZVIFcGxhaW4iLQoPQ3JlZGVudGlhbFZhbHVlEgsKA2tleRgBIAEoCRINCgV2YWx1ZRgCIAEoCSJJChBDcmVkZW50aWFsUmV2b2tlEgwKBGtpbmQYASABKAkSDAoEbmFtZRgCIAEoCRIOCgZkZWxldGUYBCABKAhKBAgDEARSA2VudiIQCg5DcmVkZW50aWFsTGlzdCIpCghMZWFzZUdldBILCgNydW4YASABKAlKBAgCEANKBAgDEARKBAgEEAUi0wEKBUxlYXNlEigKA2VudhgBIAMoCzIbLnByb3RvY29sLnYxLkxlYXNlLkVudkVudHJ5EhIKCmV4cGlyZXNfbXMYAiABKAMSMAoKY29ubmVjdG9ycxgLIAMoCzIcLnByb3RvY29sLnYxLkxlYXNlZENvbm5lY3RvchoqCghFbnZFbnRyeRILCgNrZXkYASABKAkSDQoFdmFsdWUYAiABKAk6AjgBSgQIAxAESgQIBBAFSgQIBRAGSgQIBhAHSgQIBxAISgQICBAJSgQICRAKSgQIChALIjwKD0xlYXNlZENvbm5lY3RvchIMCgRuYW1lGAEgASgJEg0KBWhvc3RzGAIgAygJSgQIAxAEUgZ2YWx1ZXMiQQoGQm94S2V5Eg8KB21hY2hpbmUYASABKAkSDAoEY2VydBgCIAEoDBILCgNrZXkYAyABKAwSCwoDc2lnGAQgASgMIrMBCgtMb2dpblJlcG9ydBIPCgdoYXJuZXNzGAEgASgJEgwKBGNvZGUYAiABKAkSCwoDdXJsGAMgASgJEhIKCmV4cGlyZXNfbXMYBCABKAMSDAoEZG9uZRgFIAEoCBIKCgJvaxgGIAEoCBILCgNydW4YByABKAkSDQoFZXJyb3IYDCABKAlKBAgIEAlKBAgJEApKBAgKEAtKBAgLEAxKBAgNEA5KBAgOEA9KBAgPEBBKBAgQEBEiXgoQR2l0Q3JlZGVudGlhbEdldBILCgNydW4YASABKAkSEAoIcHJvdG9jb2wYAiABKAkSDAoEaG9zdBgDIAEoCRIMCgRwYXRoGAQgASgJEg8KB3Byb2plY3QYBSABKAkiVAoNR2l0Q3JlZGVudGlhbBIQCgh1c2VybmFtZRgBIAEoCRIQCghwYXNzd29yZBgCIAEoCRISCgpleHBpcmVzX21zGAMgASgDEgsKA3VybBgEIAEoCSLzAgoOQ3JlZGVudGlhbEluZm8SDAoEa2luZBgBIAEoCRIMCgRuYW1lGAIgASgJEhAKCHByb3ZpZGVyGAQgASgJEhIKCmV4cGlyZXNfbXMYBSABKAMSEgoKdXBkYXRlZF9tcxgGIAEoAxIQCghtYWNoaW5lcxgHIAMoCRImCgZsZWFzZXMYCyADKAsyFi5wcm90b2NvbC52MS5MZWFzZUluZm8SDAoEaGludBgMIAEoCRITCgtkZXNjcmlwdGlvbhgNIAEoCRIoCgRrZXlzGA4gAygLMhoucHJvdG9jb2wudjEuQ3JlZGVudGlhbEtleRINCgVob3N0cxgPIAMoCRIrCgdhbGxvd2VkGBEgAygLMhoucHJvdG9jb2wudjEuQ29ubmVjdGlvblVzZUoECAMQBEoECAgQCUoECAkQCkoECAoQC0oECBAQEVIDZW52UgZhZ2VudHNSB2xlYXNlX3NSDWFza19lYWNoX3RpbWVSBXBsYWluIooBCg1Db25uZWN0aW9uVXNlEg4KBnRocmVhZBgBIAEoCRIQCghzY2hlZHVsZRgCIAEoCRIPCgdwcm9qZWN0GAMgASgJEhQKDHByb2plY3RfbmFtZRgEIAEoCRINCgV0aXRsZRgFIAEoCRIQCghzaW5jZV9tcxgGIAEoAxIPCgdydW5uaW5nGAcgASgIIjIKEkNyZWRlbnRpYWxEaXNhbGxvdxIMCgRuYW1lGAEgASgJEg4KBnRocmVhZBgCIAEoCSIqCg1DcmVkZW50aWFsS2V5EgsKA2tleRgBIAEoCRIMCgRoaW50GAIgASgJIj8KC0NyZWRlbnRpYWxzEjAKC2NyZWRlbnRpYWxzGAEgAygLMhsucHJvdG9jb2wudjEuQ3JlZGVudGlhbEluZm9CMlowZXhhbXBsZS5jb20vYXBwL3NoYXJlZC9nZW4vcHJvdG9jb2x2MTtwcm90b2NvbHYxYgZwcm90bzM", [file_protocol_v1_common]);
 
 /**
  * ModelInfo is one model a harness's own CLI lists for its sign-in (never a list kept in this repo).
@@ -673,6 +673,14 @@ export type CredentialInfo = Message<"protocol.v1.CredentialInfo"> & {
    * @generated from field: repeated string hosts = 15;
    */
   hosts: string[];
+
+  /**
+   * Where a connection is allowed now: each thread a person allowed it in that has not resolved, and each schedule a
+   * person saved naming it (v1.80).
+   *
+   * @generated from field: repeated protocol.v1.ConnectionUse allowed = 17;
+   */
+  allowed: ConnectionUse[];
 };
 
 /**
@@ -681,6 +689,88 @@ export type CredentialInfo = Message<"protocol.v1.CredentialInfo"> & {
  */
 export const CredentialInfoSchema: GenMessage<CredentialInfo> = /*@__PURE__*/
   messageDesc(file_protocol_v1_logins, 16);
+
+/**
+ * ConnectionUse is one thread or one schedule a connection is allowed in.
+ *
+ * @generated from message protocol.v1.ConnectionUse
+ */
+export type ConnectionUse = Message<"protocol.v1.ConnectionUse"> & {
+  /**
+   * Set for a thread.
+   *
+   * @generated from field: string thread = 1;
+   */
+  thread: string;
+
+  /**
+   * Set for a schedule.
+   *
+   * @generated from field: string schedule = 2;
+   */
+  schedule: string;
+
+  /**
+   * @generated from field: string project = 3;
+   */
+  project: string;
+
+  /**
+   * @generated from field: string project_name = 4;
+   */
+  projectName: string;
+
+  /**
+   * The thread's title or the schedule's name.
+   *
+   * @generated from field: string title = 5;
+   */
+  title: string;
+
+  /**
+   * @generated from field: int64 since_ms = 6;
+   */
+  sinceMs: bigint;
+
+  /**
+   * A run of the thread holds the values now.
+   *
+   * @generated from field: bool running = 7;
+   */
+  running: boolean;
+};
+
+/**
+ * Describes the message protocol.v1.ConnectionUse.
+ * Use `create(ConnectionUseSchema)` to create a new message.
+ */
+export const ConnectionUseSchema: GenMessage<ConnectionUse> = /*@__PURE__*/
+  messageDesc(file_protocol_v1_logins, 17);
+
+/**
+ * CredentialDisallow takes a connection away from a thread: the thread's approval is revoked, its run stops, and it
+ * asks again the next time it needs it. An empty thread takes it away from every thread; schedules keep it.
+ *
+ * @generated from message protocol.v1.CredentialDisallow
+ */
+export type CredentialDisallow = Message<"protocol.v1.CredentialDisallow"> & {
+  /**
+   * @generated from field: string name = 1;
+   */
+  name: string;
+
+  /**
+   * @generated from field: string thread = 2;
+   */
+  thread: string;
+};
+
+/**
+ * Describes the message protocol.v1.CredentialDisallow.
+ * Use `create(CredentialDisallowSchema)` to create a new message.
+ */
+export const CredentialDisallowSchema: GenMessage<CredentialDisallow> = /*@__PURE__*/
+  messageDesc(file_protocol_v1_logins, 18);
 
 /**
  * CredentialKey is one value of a connection without the value.
@@ -704,7 +794,7 @@ export type CredentialKey = Message<"protocol.v1.CredentialKey"> & {
  * Use `create(CredentialKeySchema)` to create a new message.
  */
 export const CredentialKeySchema: GenMessage<CredentialKey> = /*@__PURE__*/
-  messageDesc(file_protocol_v1_logins, 17);
+  messageDesc(file_protocol_v1_logins, 19);
 
 /**
  * Credentials returns names only.
@@ -723,5 +813,5 @@ export type Credentials = Message<"protocol.v1.Credentials"> & {
  * Use `create(CredentialsSchema)` to create a new message.
  */
 export const CredentialsSchema: GenMessage<Credentials> = /*@__PURE__*/
-  messageDesc(file_protocol_v1_logins, 18);
+  messageDesc(file_protocol_v1_logins, 20);
 

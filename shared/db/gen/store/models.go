@@ -57,6 +57,16 @@ type Checkpoint struct {
 	CreatedAt pgtype.Timestamptz
 }
 
+type ConnectionUse struct {
+	Name        string
+	ThreadID    string
+	ScheduleID  string
+	ProjectID   string
+	ProjectName string
+	Title       string
+	Since       pgtype.Timestamptz
+}
+
 type Conversation struct {
 	ID        string
 	ProjectID string
@@ -159,6 +169,7 @@ type Lease struct {
 	ExpiresAt   pgtype.Timestamptz
 	RevokedAt   pgtype.Timestamptz
 	ThreadTitle string
+	ThreadID    string
 }
 
 type Machine struct {

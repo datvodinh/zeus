@@ -13,6 +13,7 @@ import (
 	"example.com/app/shared/db/gen/store"
 	"example.com/app/shared/db/pgval"
 	pb "example.com/app/shared/gen/protocolv1"
+	"example.com/app/shared/seam"
 )
 
 // inboxHost is what the inbox package may use from the rest of the broker.
@@ -58,6 +59,13 @@ func (h inboxHost) PushDecided(ctx context.Context, ap *pb.Approval, allowed boo
 
 func (h inboxHost) PeerDecided(ctx context.Context, ap *pb.Approval, allowed bool, scope string) {
 	h.s.Sessions.Decided(ctx, ap, allowed, scope)
+}
+
+func (h inboxHost) ConnectionAllowed(ctx context.Context, ap *pb.Approval) {
+	if h.s.Hub.Credentials != nil {
+		at := seam.ConnectionAt{Project: ap.Project, ProjectName: ap.ProjectName, Thread: ap.Thread, Title: ap.ThreadTitle}
+		h.s.Hub.Credentials.Allow(ctx, at, ap.Detail)
+	}
 }
 
 func (h inboxHost) ScheduleDecided(ctx context.Context, pattern, status, by string) {

@@ -39,6 +39,8 @@ type Host interface {
 	PushDecided(ctx context.Context, ap *pb.Approval, allowed bool)
 	// PeerDecided follows up a decided peer-message approval.
 	PeerDecided(ctx context.Context, ap *pb.Approval, allowed bool, scope string)
+	// ConnectionAllowed tells the control side a person allowed a connection in a thread, for its page.
+	ConnectionAllowed(ctx context.Context, ap *pb.Approval)
 	// ThreadEgress is the network hosts a thread's run may reach beyond the default list: what its schedule's grant
 	// names, and the hosts of each connection it names that it may have.
 	ThreadEgress(ctx context.Context, thread string) []string

@@ -3066,6 +3066,41 @@ pub struct CredentialInfo {
     /// A connection's hosts (CredentialSet).
     #[prost(string, repeated, tag="15")]
     pub hosts: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
+    /// Where a connection is allowed now: each thread a person allowed it in that has not resolved, and each schedule a
+    /// person saved naming it (v1.80).
+    #[prost(message, repeated, tag="17")]
+    pub allowed: ::prost::alloc::vec::Vec<ConnectionUse>,
+}
+/// ConnectionUse is one thread or one schedule a connection is allowed in.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct ConnectionUse {
+    /// Set for a thread.
+    #[prost(string, tag="1")]
+    pub thread: ::prost::alloc::string::String,
+    /// Set for a schedule.
+    #[prost(string, tag="2")]
+    pub schedule: ::prost::alloc::string::String,
+    #[prost(string, tag="3")]
+    pub project: ::prost::alloc::string::String,
+    #[prost(string, tag="4")]
+    pub project_name: ::prost::alloc::string::String,
+    /// The thread's title or the schedule's name.
+    #[prost(string, tag="5")]
+    pub title: ::prost::alloc::string::String,
+    #[prost(int64, tag="6")]
+    pub since_ms: i64,
+    /// A run of the thread holds the values now.
+    #[prost(bool, tag="7")]
+    pub running: bool,
+}
+/// CredentialDisallow takes a connection away from a thread: the thread's approval is revoked, its run stops, and it
+/// asks again the next time it needs it. An empty thread takes it away from every thread; schedules keep it.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct CredentialDisallow {
+    #[prost(string, tag="1")]
+    pub name: ::prost::alloc::string::String,
+    #[prost(string, tag="2")]
+    pub thread: ::prost::alloc::string::String,
 }
 /// CredentialKey is one value of a connection without the value.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -3683,7 +3718,7 @@ pub struct Request {
     /// Method name, e.g. chat.send. Mirrors the params case.
     #[prost(string, tag="2")]
     pub method: ::prost::alloc::string::String,
-    #[prost(oneof="request::Params", tags="10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 170, 171, 172, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 84, 100, 101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111, 112, 113, 114, 115, 116, 130, 131, 132, 133, 140, 141, 142, 143, 144, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 68, 69, 81, 82, 83, 150, 151, 153, 154, 155, 156, 157, 158, 159, 160")]
+    #[prost(oneof="request::Params", tags="10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 170, 171, 172, 173, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 84, 100, 101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111, 112, 113, 114, 115, 116, 130, 131, 132, 133, 140, 141, 142, 143, 144, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 68, 69, 81, 82, 83, 150, 151, 153, 154, 155, 156, 157, 158, 159, 160")]
     pub params: ::core::option::Option<request::Params>,
 }
 /// Nested message and enum types in `Request`.
@@ -3745,6 +3780,8 @@ pub mod request {
         IntegrationGet(super::IntegrationGet),
         #[prost(message, tag="172")]
         IntegrationPropose(super::IntegrationPropose),
+        #[prost(message, tag="173")]
+        CredentialDisallow(super::CredentialDisallow),
         #[prost(message, tag="34")]
         RuleList(super::RuleList),
         #[prost(message, tag="35")]

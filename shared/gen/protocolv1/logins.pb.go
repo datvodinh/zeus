@@ -1155,7 +1155,10 @@ type CredentialInfo struct {
 	Description string           `protobuf:"bytes,13,opt,name=description,proto3" json:"description,omitempty"`
 	Keys        []*CredentialKey `protobuf:"bytes,14,rep,name=keys,proto3" json:"keys,omitempty"`
 	// A connection's hosts (CredentialSet).
-	Hosts         []string `protobuf:"bytes,15,rep,name=hosts,proto3" json:"hosts,omitempty"`
+	Hosts []string `protobuf:"bytes,15,rep,name=hosts,proto3" json:"hosts,omitempty"`
+	// Where a connection is allowed now: each thread a person allowed it in that has not resolved, and each schedule a
+	// person saved naming it (v1.80).
+	Allowed       []*ConnectionUse `protobuf:"bytes,17,rep,name=allowed,proto3" json:"allowed,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1267,6 +1270,164 @@ func (x *CredentialInfo) GetHosts() []string {
 	return nil
 }
 
+func (x *CredentialInfo) GetAllowed() []*ConnectionUse {
+	if x != nil {
+		return x.Allowed
+	}
+	return nil
+}
+
+// ConnectionUse is one thread or one schedule a connection is allowed in.
+type ConnectionUse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Set for a thread.
+	Thread string `protobuf:"bytes,1,opt,name=thread,proto3" json:"thread,omitempty"`
+	// Set for a schedule.
+	Schedule    string `protobuf:"bytes,2,opt,name=schedule,proto3" json:"schedule,omitempty"`
+	Project     string `protobuf:"bytes,3,opt,name=project,proto3" json:"project,omitempty"`
+	ProjectName string `protobuf:"bytes,4,opt,name=project_name,json=projectName,proto3" json:"project_name,omitempty"`
+	// The thread's title or the schedule's name.
+	Title   string `protobuf:"bytes,5,opt,name=title,proto3" json:"title,omitempty"`
+	SinceMs int64  `protobuf:"varint,6,opt,name=since_ms,json=sinceMs,proto3" json:"since_ms,omitempty"`
+	// A run of the thread holds the values now.
+	Running       bool `protobuf:"varint,7,opt,name=running,proto3" json:"running,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ConnectionUse) Reset() {
+	*x = ConnectionUse{}
+	mi := &file_protocol_v1_logins_proto_msgTypes[17]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ConnectionUse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ConnectionUse) ProtoMessage() {}
+
+func (x *ConnectionUse) ProtoReflect() protoreflect.Message {
+	mi := &file_protocol_v1_logins_proto_msgTypes[17]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ConnectionUse.ProtoReflect.Descriptor instead.
+func (*ConnectionUse) Descriptor() ([]byte, []int) {
+	return file_protocol_v1_logins_proto_rawDescGZIP(), []int{17}
+}
+
+func (x *ConnectionUse) GetThread() string {
+	if x != nil {
+		return x.Thread
+	}
+	return ""
+}
+
+func (x *ConnectionUse) GetSchedule() string {
+	if x != nil {
+		return x.Schedule
+	}
+	return ""
+}
+
+func (x *ConnectionUse) GetProject() string {
+	if x != nil {
+		return x.Project
+	}
+	return ""
+}
+
+func (x *ConnectionUse) GetProjectName() string {
+	if x != nil {
+		return x.ProjectName
+	}
+	return ""
+}
+
+func (x *ConnectionUse) GetTitle() string {
+	if x != nil {
+		return x.Title
+	}
+	return ""
+}
+
+func (x *ConnectionUse) GetSinceMs() int64 {
+	if x != nil {
+		return x.SinceMs
+	}
+	return 0
+}
+
+func (x *ConnectionUse) GetRunning() bool {
+	if x != nil {
+		return x.Running
+	}
+	return false
+}
+
+// CredentialDisallow takes a connection away from a thread: the thread's approval is revoked, its run stops, and it
+// asks again the next time it needs it. An empty thread takes it away from every thread; schedules keep it.
+type CredentialDisallow struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Name          string                 `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
+	Thread        string                 `protobuf:"bytes,2,opt,name=thread,proto3" json:"thread,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *CredentialDisallow) Reset() {
+	*x = CredentialDisallow{}
+	mi := &file_protocol_v1_logins_proto_msgTypes[18]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CredentialDisallow) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CredentialDisallow) ProtoMessage() {}
+
+func (x *CredentialDisallow) ProtoReflect() protoreflect.Message {
+	mi := &file_protocol_v1_logins_proto_msgTypes[18]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CredentialDisallow.ProtoReflect.Descriptor instead.
+func (*CredentialDisallow) Descriptor() ([]byte, []int) {
+	return file_protocol_v1_logins_proto_rawDescGZIP(), []int{18}
+}
+
+func (x *CredentialDisallow) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+func (x *CredentialDisallow) GetThread() string {
+	if x != nil {
+		return x.Thread
+	}
+	return ""
+}
+
 // CredentialKey is one value of a connection without the value.
 type CredentialKey struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
@@ -1278,7 +1439,7 @@ type CredentialKey struct {
 
 func (x *CredentialKey) Reset() {
 	*x = CredentialKey{}
-	mi := &file_protocol_v1_logins_proto_msgTypes[17]
+	mi := &file_protocol_v1_logins_proto_msgTypes[19]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1290,7 +1451,7 @@ func (x *CredentialKey) String() string {
 func (*CredentialKey) ProtoMessage() {}
 
 func (x *CredentialKey) ProtoReflect() protoreflect.Message {
-	mi := &file_protocol_v1_logins_proto_msgTypes[17]
+	mi := &file_protocol_v1_logins_proto_msgTypes[19]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1303,7 +1464,7 @@ func (x *CredentialKey) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CredentialKey.ProtoReflect.Descriptor instead.
 func (*CredentialKey) Descriptor() ([]byte, []int) {
-	return file_protocol_v1_logins_proto_rawDescGZIP(), []int{17}
+	return file_protocol_v1_logins_proto_rawDescGZIP(), []int{19}
 }
 
 func (x *CredentialKey) GetKey() string {
@@ -1330,7 +1491,7 @@ type Credentials struct {
 
 func (x *Credentials) Reset() {
 	*x = Credentials{}
-	mi := &file_protocol_v1_logins_proto_msgTypes[18]
+	mi := &file_protocol_v1_logins_proto_msgTypes[20]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1342,7 +1503,7 @@ func (x *Credentials) String() string {
 func (*Credentials) ProtoMessage() {}
 
 func (x *Credentials) ProtoReflect() protoreflect.Message {
-	mi := &file_protocol_v1_logins_proto_msgTypes[18]
+	mi := &file_protocol_v1_logins_proto_msgTypes[20]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1355,7 +1516,7 @@ func (x *Credentials) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Credentials.ProtoReflect.Descriptor instead.
 func (*Credentials) Descriptor() ([]byte, []int) {
-	return file_protocol_v1_logins_proto_rawDescGZIP(), []int{18}
+	return file_protocol_v1_logins_proto_rawDescGZIP(), []int{20}
 }
 
 func (x *Credentials) GetCredentials() []*CredentialInfo {
@@ -1467,7 +1628,7 @@ const file_protocol_v1_logins_proto_rawDesc = "" +
 	"\bpassword\x18\x02 \x01(\tR\bpassword\x12\x1d\n" +
 	"\n" +
 	"expires_ms\x18\x03 \x01(\x03R\texpiresMs\x12\x10\n" +
-	"\x03url\x18\x04 \x01(\tR\x03url\"\xa4\x03\n" +
+	"\x03url\x18\x04 \x01(\tR\x03url\"\xda\x03\n" +
 	"\x0eCredentialInfo\x12\x12\n" +
 	"\x04kind\x18\x01 \x01(\tR\x04kind\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12\x1a\n" +
@@ -1481,9 +1642,21 @@ const file_protocol_v1_logins_proto_rawDesc = "" +
 	"\x04hint\x18\f \x01(\tR\x04hint\x12 \n" +
 	"\vdescription\x18\r \x01(\tR\vdescription\x12.\n" +
 	"\x04keys\x18\x0e \x03(\v2\x1a.protocol.v1.CredentialKeyR\x04keys\x12\x14\n" +
-	"\x05hosts\x18\x0f \x03(\tR\x05hostsJ\x04\b\x03\x10\x04J\x04\b\b\x10\tJ\x04\b\t\x10\n" +
+	"\x05hosts\x18\x0f \x03(\tR\x05hosts\x124\n" +
+	"\aallowed\x18\x11 \x03(\v2\x1a.protocol.v1.ConnectionUseR\aallowedJ\x04\b\x03\x10\x04J\x04\b\b\x10\tJ\x04\b\t\x10\n" +
 	"J\x04\b\n" +
-	"\x10\vJ\x04\b\x10\x10\x11R\x03envR\x06agentsR\alease_sR\rask_each_timeR\x05plain\"5\n" +
+	"\x10\vJ\x04\b\x10\x10\x11R\x03envR\x06agentsR\alease_sR\rask_each_timeR\x05plain\"\xcb\x01\n" +
+	"\rConnectionUse\x12\x16\n" +
+	"\x06thread\x18\x01 \x01(\tR\x06thread\x12\x1a\n" +
+	"\bschedule\x18\x02 \x01(\tR\bschedule\x12\x18\n" +
+	"\aproject\x18\x03 \x01(\tR\aproject\x12!\n" +
+	"\fproject_name\x18\x04 \x01(\tR\vprojectName\x12\x14\n" +
+	"\x05title\x18\x05 \x01(\tR\x05title\x12\x19\n" +
+	"\bsince_ms\x18\x06 \x01(\x03R\asinceMs\x12\x18\n" +
+	"\arunning\x18\a \x01(\bR\arunning\"@\n" +
+	"\x12CredentialDisallow\x12\x12\n" +
+	"\x04name\x18\x01 \x01(\tR\x04name\x12\x16\n" +
+	"\x06thread\x18\x02 \x01(\tR\x06thread\"5\n" +
 	"\rCredentialKey\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x12\n" +
 	"\x04hint\x18\x02 \x01(\tR\x04hint\"L\n" +
@@ -1502,44 +1675,47 @@ func file_protocol_v1_logins_proto_rawDescGZIP() []byte {
 	return file_protocol_v1_logins_proto_rawDescData
 }
 
-var file_protocol_v1_logins_proto_msgTypes = make([]protoimpl.MessageInfo, 20)
+var file_protocol_v1_logins_proto_msgTypes = make([]protoimpl.MessageInfo, 22)
 var file_protocol_v1_logins_proto_goTypes = []any{
-	(*ModelInfo)(nil),        // 0: protocol.v1.ModelInfo
-	(*Models)(nil),           // 1: protocol.v1.Models
-	(*ModelsList)(nil),       // 2: protocol.v1.ModelsList
-	(*ModelsProbe)(nil),      // 3: protocol.v1.ModelsProbe
-	(*ModelsReport)(nil),     // 4: protocol.v1.ModelsReport
-	(*CredentialSet)(nil),    // 5: protocol.v1.CredentialSet
-	(*CredentialValue)(nil),  // 6: protocol.v1.CredentialValue
-	(*CredentialRevoke)(nil), // 7: protocol.v1.CredentialRevoke
-	(*CredentialList)(nil),   // 8: protocol.v1.CredentialList
-	(*LeaseGet)(nil),         // 9: protocol.v1.LeaseGet
-	(*Lease)(nil),            // 10: protocol.v1.Lease
-	(*LeasedConnector)(nil),  // 11: protocol.v1.LeasedConnector
-	(*BoxKey)(nil),           // 12: protocol.v1.BoxKey
-	(*LoginReport)(nil),      // 13: protocol.v1.LoginReport
-	(*GitCredentialGet)(nil), // 14: protocol.v1.GitCredentialGet
-	(*GitCredential)(nil),    // 15: protocol.v1.GitCredential
-	(*CredentialInfo)(nil),   // 16: protocol.v1.CredentialInfo
-	(*CredentialKey)(nil),    // 17: protocol.v1.CredentialKey
-	(*Credentials)(nil),      // 18: protocol.v1.Credentials
-	nil,                      // 19: protocol.v1.Lease.EnvEntry
-	(*LeaseInfo)(nil),        // 20: protocol.v1.LeaseInfo
+	(*ModelInfo)(nil),          // 0: protocol.v1.ModelInfo
+	(*Models)(nil),             // 1: protocol.v1.Models
+	(*ModelsList)(nil),         // 2: protocol.v1.ModelsList
+	(*ModelsProbe)(nil),        // 3: protocol.v1.ModelsProbe
+	(*ModelsReport)(nil),       // 4: protocol.v1.ModelsReport
+	(*CredentialSet)(nil),      // 5: protocol.v1.CredentialSet
+	(*CredentialValue)(nil),    // 6: protocol.v1.CredentialValue
+	(*CredentialRevoke)(nil),   // 7: protocol.v1.CredentialRevoke
+	(*CredentialList)(nil),     // 8: protocol.v1.CredentialList
+	(*LeaseGet)(nil),           // 9: protocol.v1.LeaseGet
+	(*Lease)(nil),              // 10: protocol.v1.Lease
+	(*LeasedConnector)(nil),    // 11: protocol.v1.LeasedConnector
+	(*BoxKey)(nil),             // 12: protocol.v1.BoxKey
+	(*LoginReport)(nil),        // 13: protocol.v1.LoginReport
+	(*GitCredentialGet)(nil),   // 14: protocol.v1.GitCredentialGet
+	(*GitCredential)(nil),      // 15: protocol.v1.GitCredential
+	(*CredentialInfo)(nil),     // 16: protocol.v1.CredentialInfo
+	(*ConnectionUse)(nil),      // 17: protocol.v1.ConnectionUse
+	(*CredentialDisallow)(nil), // 18: protocol.v1.CredentialDisallow
+	(*CredentialKey)(nil),      // 19: protocol.v1.CredentialKey
+	(*Credentials)(nil),        // 20: protocol.v1.Credentials
+	nil,                        // 21: protocol.v1.Lease.EnvEntry
+	(*LeaseInfo)(nil),          // 22: protocol.v1.LeaseInfo
 }
 var file_protocol_v1_logins_proto_depIdxs = []int32{
 	0,  // 0: protocol.v1.Models.models:type_name -> protocol.v1.ModelInfo
 	1,  // 1: protocol.v1.ModelsReport.models:type_name -> protocol.v1.Models
 	6,  // 2: protocol.v1.CredentialSet.values:type_name -> protocol.v1.CredentialValue
-	19, // 3: protocol.v1.Lease.env:type_name -> protocol.v1.Lease.EnvEntry
+	21, // 3: protocol.v1.Lease.env:type_name -> protocol.v1.Lease.EnvEntry
 	11, // 4: protocol.v1.Lease.connectors:type_name -> protocol.v1.LeasedConnector
-	20, // 5: protocol.v1.CredentialInfo.leases:type_name -> protocol.v1.LeaseInfo
-	17, // 6: protocol.v1.CredentialInfo.keys:type_name -> protocol.v1.CredentialKey
-	16, // 7: protocol.v1.Credentials.credentials:type_name -> protocol.v1.CredentialInfo
-	8,  // [8:8] is the sub-list for method output_type
-	8,  // [8:8] is the sub-list for method input_type
-	8,  // [8:8] is the sub-list for extension type_name
-	8,  // [8:8] is the sub-list for extension extendee
-	0,  // [0:8] is the sub-list for field type_name
+	22, // 5: protocol.v1.CredentialInfo.leases:type_name -> protocol.v1.LeaseInfo
+	19, // 6: protocol.v1.CredentialInfo.keys:type_name -> protocol.v1.CredentialKey
+	17, // 7: protocol.v1.CredentialInfo.allowed:type_name -> protocol.v1.ConnectionUse
+	16, // 8: protocol.v1.Credentials.credentials:type_name -> protocol.v1.CredentialInfo
+	9,  // [9:9] is the sub-list for method output_type
+	9,  // [9:9] is the sub-list for method input_type
+	9,  // [9:9] is the sub-list for extension type_name
+	9,  // [9:9] is the sub-list for extension extendee
+	0,  // [0:9] is the sub-list for field type_name
 }
 
 func init() { file_protocol_v1_logins_proto_init() }
@@ -1554,7 +1730,7 @@ func file_protocol_v1_logins_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_protocol_v1_logins_proto_rawDesc), len(file_protocol_v1_logins_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   20,
+			NumMessages:   22,
 			NumExtensions: 0,
 			NumServices:   0,
 		},

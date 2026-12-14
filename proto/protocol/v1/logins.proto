@@ -218,6 +218,31 @@ message CredentialInfo {
   // 16: plain (removed in v1.79).
   reserved 16;
   reserved "plain";
+  // Where a connection is allowed now: each thread a person allowed it in that has not resolved, and each schedule a
+  // person saved naming it (v1.80).
+  repeated ConnectionUse allowed = 17;
+}
+
+// ConnectionUse is one thread or one schedule a connection is allowed in.
+message ConnectionUse {
+  // Set for a thread.
+  string thread = 1;
+  // Set for a schedule.
+  string schedule = 2;
+  string project = 3;
+  string project_name = 4;
+  // The thread's title or the schedule's name.
+  string title = 5;
+  int64 since_ms = 6;
+  // A run of the thread holds the values now.
+  bool running = 7;
+}
+
+// CredentialDisallow takes a connection away from a thread: the thread's approval is revoked, its run stops, and it
+// asks again the next time it needs it. An empty thread takes it away from every thread; schedules keep it.
+message CredentialDisallow {
+  string name = 1;
+  string thread = 2;
 }
 
 // CredentialKey is one value of a connection without the value.

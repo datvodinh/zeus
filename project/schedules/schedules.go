@@ -38,6 +38,8 @@ type Host interface {
 	StartThread(ctx context.Context, a StartArgs) (*pb.Thread, error)
 	// CancelRun tells the machine to stop a run, if the machine is connected.
 	CancelRun(ctx context.Context, machine, run, reason string)
+	// ConnectionsSaved tells the control side which connections a schedule's runs get now, for the Connections page.
+	ConnectionsSaved(ctx context.Context, sc *pb.Schedule)
 }
 
 // StartArgs is the thread a schedule run starts. Hidden threads (scripts) post no card and wake no coordinator.

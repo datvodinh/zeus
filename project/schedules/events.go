@@ -46,6 +46,7 @@ func arg(project string, args map[string]any) *pb.Schedule {
 
 // scheduleChanged puts a schedule change on its project's schedules stream.
 func (s *Service) scheduleChanged(ctx context.Context, kind string, sc *pb.Schedule) {
+	s.host.ConnectionsSaved(ctx, sc)
 	s.host.Emit(ctx, eventlog.SchedulesStream(sc.Project), &pb.StreamEvent{
 		Id: "sch:" + sc.Id, Kind: kind,
 		Body: &pb.StreamEvent_ScheduleEvent{ScheduleEvent: &pb.ScheduleEvent{Schedule: sc}},

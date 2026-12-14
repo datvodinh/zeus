@@ -30,6 +30,23 @@ type host struct {
 	replaced  chan struct{}
 	runs      map[string]store.Run
 	cancelled []string
+	// disallowed and dropped are "<thread or project>|<name>", as asked of each project's computer.
+	disallowed []string
+	dropped    []string
+}
+
+func (h *host) Disallow(_ context.Context, thread, name string) error {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	h.disallowed = append(h.disallowed, thread+"|"+name)
+	return nil
+}
+
+func (h *host) DropFromSchedules(_ context.Context, project, name string) error {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	h.dropped = append(h.dropped, project+"|"+name)
+	return nil
 }
 
 func (h *host) Audit(_ context.Context, actor, action string, detail any) {

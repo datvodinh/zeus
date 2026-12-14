@@ -363,6 +363,9 @@ func (s *Service) Resolve(ctx context.Context, who who.Identity, res *pb.Approva
 	if ap.Action == "push_branch" {
 		s.host.PushDecided(ctx, ap, status == "allowed")
 	}
+	if ap.Action == "secret" && status == "allowed" {
+		s.host.ConnectionAllowed(ctx, ap)
+	}
 	if res.Scope == "always" && status == "allowed" && !slices.Contains([]string{"secret", "peer_message", "push_branch", "pair"}, ap.Action) {
 		if action, cmd, ok := strings.Cut(row.Pattern, "|"); ok {
 			rule := policy.Rule{

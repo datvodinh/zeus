@@ -72,6 +72,7 @@ message Request {
     RepositoryList repository_list = 170;
     IntegrationGet integration_get = 171;
     IntegrationPropose integration_propose = 172;
+    CredentialDisallow credential_disallow = 173;
     RuleList rule_list = 34;
     RuleDelete rule_delete = 35;
     CredentialRevoke credential_revoke = 36;

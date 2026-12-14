@@ -6,6 +6,7 @@ import (
 	"example.com/app/project/schedules"
 	"example.com/app/project/threads"
 	pb "example.com/app/shared/gen/protocolv1"
+	"example.com/app/shared/seam"
 )
 
 // scheduleHost is what the schedules package may use from the rest of the broker.
@@ -30,6 +31,26 @@ func (h scheduleHost) StartThread(ctx context.Context, a schedules.StartArgs) (*
 		Project: a.Project, Title: a.Title, Goal: a.Goal, Needs: a.Needs,
 		Harness: a.Harness, Label: a.Label, ScheduleRun: a.ScheduleRun, Hidden: a.Hidden,
 	})
+}
+
+// ConnectionsSaved notes the connections a schedule's runs get: those it names once a person saved it (D17), none
+// once it is deleted.
+func (h scheduleHost) ConnectionsSaved(ctx context.Context, sc *pb.Schedule) {
+	c := h.s.Hub.Credentials
+	if c == nil {
+		return
+	}
+	at := seam.ConnectionAt{Project: sc.Project, Schedule: sc.Id, Title: sc.Name}
+	c.Release(ctx, at)
+	if sc.State == "deleted" || !schedules.ConnectorsApproved(sc) {
+		return
+	}
+	if p, err := h.s.q.GetProject(ctx, sc.Project); err == nil {
+		at.ProjectName = p.Name
+	}
+	for _, name := range sc.Secrets {
+		c.Allow(ctx, at, name)
+	}
 }
 
 func (h scheduleHost) CancelRun(ctx context.Context, machine, run, reason string) {

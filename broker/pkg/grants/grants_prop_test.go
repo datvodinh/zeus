@@ -14,6 +14,7 @@ import (
 	"example.com/app/shared/computers"
 	"example.com/app/shared/db/gen/store"
 	pb "example.com/app/shared/gen/protocolv1"
+	"example.com/app/shared/seam"
 	"example.com/app/shared/seam/remote"
 )
 
@@ -31,6 +32,10 @@ func (v vaulted) LeaseSecrets(_ context.Context, _ *computers.Machine, _ store.R
 	l.Connectors = append(l.Connectors, &pb.LeasedConnector{Name: "api", Hosts: []string{"api.example.com"}})
 }
 func (vaulted) Scopes(context.Context) []store.ListRunCredentialsRow { return nil }
+
+func (vaulted) Allow(context.Context, seam.ConnectionAt, string) {}
+
+func (vaulted) Release(context.Context, seam.ConnectionAt) {}
 
 // Bug: a project's computer lost a thread's secrets on the way back across the tunnel (chat
 // TestASecretGoesOnlyToTheComputerThatRuns). Property: the run's computer gets every secret whole, no other computer

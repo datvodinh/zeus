@@ -84,6 +84,14 @@ func (c *Client) Connections(ctx context.Context) []*pb.CredentialInfo {
 	return out
 }
 
+func (c *Client) Allow(ctx context.Context, at seam.ConnectionAt, name string) {
+	_ = c.do(ctx, "credentials.allow", nil, at, name)
+}
+
+func (c *Client) Release(ctx context.Context, at seam.ConnectionAt) {
+	_ = c.do(ctx, "credentials.release", nil, at)
+}
+
 func (c *Client) Scopes(ctx context.Context) []store.ListRunCredentialsRow {
 	var rows []store.ListRunCredentialsRow
 	_ = c.do(ctx, "credentials.scopes", &rows)

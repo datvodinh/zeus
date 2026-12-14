@@ -56,6 +56,21 @@ func (s *Service) sideCall(ctx context.Context, body []byte) ([]byte, error) {
 			sd.Hub.ReleaseWhenStopped(r.ID)
 			_ = d.Conn.Push(ctx, &pb.Event{Kind: &pb.Event_RunCancel{RunCancel: &pb.RunCancel{Run: r.ID, Reason: "credential revoked"}}})
 		}
+	case tunnel.SideConnectionDisallow:
+		if err := sd.Inbox.Disallow(ctx, c.Thread, c.Text); err != nil {
+			return nil, err
+		}
+		// Its run stops and its file goes; the thread goes on in a new run, which asks again.
+		if r, err := q.ActiveRunForThread(ctx, c.Thread); err == nil {
+			if d := s.online.Get(pgval.Text(r.MachineID)); d != nil {
+				sd.Hub.ReleaseWhenStopped(r.ID)
+				_ = d.Conn.Push(ctx, &pb.Event{Kind: &pb.Event_RunCancel{RunCancel: &pb.RunCancel{Run: r.ID, Reason: "connection revoked"}}})
+			}
+		}
+	case tunnel.SideScheduleDropConnection:
+		if err := sd.Schedules.DropConnection(ctx, c.Project, c.Text); err != nil {
+			return nil, err
+		}
 	case tunnel.SideReplacePaused:
 		go sd.Hub.ReplacePaused(context.WithoutCancel(ctx))
 	case tunnel.SideMachineRuns:

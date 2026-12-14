@@ -71,6 +71,14 @@ func (c *control) Scopes(context.Context) []store.ListRunCredentialsRow {
 	return []store.ListRunCredentialsRow{{Kind: "connection", Name: "db", Machines: []string{"m1"}}}
 }
 
+func (c *control) Allow(_ context.Context, at seam.ConnectionAt, name string) {
+	c.note("allow %s %s %s %s %s %s", at.Project, at.ProjectName, at.Thread, at.Schedule, at.Title, name)
+}
+
+func (c *control) Release(_ context.Context, at seam.ConnectionAt) {
+	c.note("release %s %s", at.Thread, at.Schedule)
+}
+
 func (c *control) Connections(context.Context) []*pb.CredentialInfo {
 	return []*pb.CredentialInfo{{Kind: "connection", Name: "stripe", ExpiresMs: 5}}
 }

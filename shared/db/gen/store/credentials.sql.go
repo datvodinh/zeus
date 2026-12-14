@@ -12,7 +12,7 @@ import (
 )
 
 const addLease = `-- name: AddLease :exec
-INSERT INTO leases (id, kind, name, run_id, machine_id, harness, expires_at, thread_title) VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+INSERT INTO leases (id, kind, name, run_id, machine_id, harness, expires_at, thread_title, thread_id) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
 `
 
 type AddLeaseParams struct {
@@ -24,6 +24,7 @@ type AddLeaseParams struct {
 	Harness     string
 	ExpiresAt   pgtype.Timestamptz
 	ThreadTitle string
+	ThreadID    string
 }
 
 func (q *Queries) AddLease(ctx context.Context, arg AddLeaseParams) error {
@@ -36,8 +37,68 @@ func (q *Queries) AddLease(ctx context.Context, arg AddLeaseParams) error {
 		arg.Harness,
 		arg.ExpiresAt,
 		arg.ThreadTitle,
+		arg.ThreadID,
 	)
 	return err
+}
+
+const allowConnection = `-- name: AllowConnection :exec
+INSERT INTO connection_uses (name, thread_id, schedule_id, project_id, project_name, title)
+VALUES ($1, $2, $3, $4, $5, $6)
+ON CONFLICT (name, thread_id, schedule_id) DO UPDATE SET project_name = excluded.project_name, title = excluded.title
+`
+
+type AllowConnectionParams struct {
+	Name        string
+	ThreadID    string
+	ScheduleID  string
+	ProjectID   string
+	ProjectName string
+	Title       string
+}
+
+func (q *Queries) AllowConnection(ctx context.Context, arg AllowConnectionParams) error {
+	_, err := q.db.Exec(ctx, allowConnection,
+		arg.Name,
+		arg.ThreadID,
+		arg.ScheduleID,
+		arg.ProjectID,
+		arg.ProjectName,
+		arg.Title,
+	)
+	return err
+}
+
+const deleteConnectionUses = `-- name: DeleteConnectionUses :many
+DELETE FROM connection_uses WHERE name = $1 RETURNING name, thread_id, schedule_id, project_id, project_name, title, since
+`
+
+func (q *Queries) DeleteConnectionUses(ctx context.Context, name string) ([]ConnectionUse, error) {
+	rows, err := q.db.Query(ctx, deleteConnectionUses, name)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ConnectionUse
+	for rows.Next() {
+		var i ConnectionUse
+		if err := rows.Scan(
+			&i.Name,
+			&i.ThreadID,
+			&i.ScheduleID,
+			&i.ProjectID,
+			&i.ProjectName,
+			&i.Title,
+			&i.Since,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const deleteCredential = `-- name: DeleteCredential :exec
@@ -113,6 +174,38 @@ func (q *Queries) LeaseRevoked(ctx context.Context, arg LeaseRevokedParams) (int
 	var column_1 int32
 	err := row.Scan(&column_1)
 	return column_1, err
+}
+
+const listConnectionUses = `-- name: ListConnectionUses :many
+SELECT name, thread_id, schedule_id, project_id, project_name, title, since FROM connection_uses ORDER BY since
+`
+
+func (q *Queries) ListConnectionUses(ctx context.Context) ([]ConnectionUse, error) {
+	rows, err := q.db.Query(ctx, listConnectionUses)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ConnectionUse
+	for rows.Next() {
+		var i ConnectionUse
+		if err := rows.Scan(
+			&i.Name,
+			&i.ThreadID,
+			&i.ScheduleID,
+			&i.ProjectID,
+			&i.ProjectName,
+			&i.Title,
+			&i.Since,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const listCredentialInfo = `-- name: ListCredentialInfo :many
@@ -226,7 +319,7 @@ func (q *Queries) ListCredentialNames(ctx context.Context) ([]ListCredentialName
 
 const listLiveLeases = `-- name: ListLiveLeases :many
 SELECT l.id, l.kind, l.name, l.run_id, l.machine_id, l.harness, l.issued_at, l.expires_at, l.revoked_at,
-  coalesce(m.name, '') AS machine_name, l.thread_title
+  coalesce(m.name, '') AS machine_name, l.thread_title, l.thread_id
 FROM leases l LEFT JOIN machines m ON m.id = l.machine_id
 WHERE l.revoked_at IS NULL AND l.expires_at > now()
 ORDER BY l.issued_at
@@ -244,6 +337,7 @@ type ListLiveLeasesRow struct {
 	RevokedAt   pgtype.Timestamptz
 	MachineName string
 	ThreadTitle string
+	ThreadID    string
 }
 
 func (q *Queries) ListLiveLeases(ctx context.Context) ([]ListLiveLeasesRow, error) {
@@ -267,6 +361,7 @@ func (q *Queries) ListLiveLeases(ctx context.Context) ([]ListLiveLeasesRow, erro
 			&i.RevokedAt,
 			&i.MachineName,
 			&i.ThreadTitle,
+			&i.ThreadID,
 		); err != nil {
 			return nil, err
 		}
@@ -363,6 +458,29 @@ func (q *Queries) PutCredentialKey(ctx context.Context, arg PutCredentialKeyPara
 	return err
 }
 
+const releaseScheduleUses = `-- name: ReleaseScheduleUses :exec
+DELETE FROM connection_uses WHERE schedule_id = $1 AND schedule_id <> ''
+`
+
+func (q *Queries) ReleaseScheduleUses(ctx context.Context, scheduleID string) error {
+	_, err := q.db.Exec(ctx, releaseScheduleUses, scheduleID)
+	return err
+}
+
+const releaseThreadUses = `-- name: ReleaseThreadUses :exec
+DELETE FROM connection_uses WHERE thread_id = $1 AND thread_id <> '' AND ($2::text = '' OR name = $2)
+`
+
+type ReleaseThreadUsesParams struct {
+	ThreadID string
+	Name     string
+}
+
+func (q *Queries) ReleaseThreadUses(ctx context.Context, arg ReleaseThreadUsesParams) error {
+	_, err := q.db.Exec(ctx, releaseThreadUses, arg.ThreadID, arg.Name)
+	return err
+}
+
 const renewLease = `-- name: RenewLease :execrows
 UPDATE leases SET expires_at = $4 WHERE run_id = $1 AND kind = $2 AND name = $3 AND revoked_at IS NULL
 `
@@ -425,6 +543,35 @@ func (q *Queries) RevokeRunLeases(ctx context.Context, runID string) error {
 	return err
 }
 
+const revokeThreadLeases = `-- name: RevokeThreadLeases :many
+UPDATE leases SET revoked_at = now() WHERE kind = 'connection' AND name = $1 AND thread_id = $2 AND revoked_at IS NULL RETURNING run_id
+`
+
+type RevokeThreadLeasesParams struct {
+	Name     string
+	ThreadID string
+}
+
+func (q *Queries) RevokeThreadLeases(ctx context.Context, arg RevokeThreadLeasesParams) ([]string, error) {
+	rows, err := q.db.Query(ctx, revokeThreadLeases, arg.Name, arg.ThreadID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []string
+	for rows.Next() {
+		var run_id string
+		if err := rows.Scan(&run_id); err != nil {
+			return nil, err
+		}
+		items = append(items, run_id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const setCredentialDescription = `-- name: SetCredentialDescription :exec
 UPDATE credentials SET description = $3 WHERE kind = $1 AND name = $2
 `
@@ -475,4 +622,42 @@ func (q *Queries) SetCredentialScope(ctx context.Context, arg SetCredentialScope
 		arg.Hint,
 	)
 	return err
+}
+
+const threadUsesOf = `-- name: ThreadUsesOf :many
+SELECT name, thread_id, schedule_id, project_id, project_name, title, since FROM connection_uses
+WHERE name = $1 AND thread_id <> '' AND ($2::text = '' OR thread_id = $2)
+`
+
+type ThreadUsesOfParams struct {
+	Name   string
+	Thread string
+}
+
+func (q *Queries) ThreadUsesOf(ctx context.Context, arg ThreadUsesOfParams) ([]ConnectionUse, error) {
+	rows, err := q.db.Query(ctx, threadUsesOf, arg.Name, arg.Thread)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ConnectionUse
+	for rows.Next() {
+		var i ConnectionUse
+		if err := rows.Scan(
+			&i.Name,
+			&i.ThreadID,
+			&i.ScheduleID,
+			&i.ProjectID,
+			&i.ProjectName,
+			&i.Title,
+			&i.Since,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }

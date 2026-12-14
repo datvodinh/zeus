@@ -149,6 +149,17 @@ func (s *Server) Answer(ctx context.Context, body []byte) ([]byte, error) {
 		out = got
 	case "credentials.connections":
 		out = s.Credentials.Connections(ctx)
+	case "credentials.allow":
+		var at seam.ConnectionAt
+		a.next(&at)
+		if name := a.str(); a.err == nil {
+			s.Credentials.Allow(ctx, at, name)
+		}
+	case "credentials.release":
+		var at seam.ConnectionAt
+		if a.next(&at); a.err == nil {
+			s.Credentials.Release(ctx, at)
+		}
 	case "credentials.scopes":
 		out = s.Credentials.Scopes(ctx)
 	case "models.lists":

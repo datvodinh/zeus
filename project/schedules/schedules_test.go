@@ -52,6 +52,8 @@ func (h *fakeHost) Audit(_ context.Context, actor, action string, _ any) {
 
 func (h *fakeHost) TimeZone(context.Context) string { return h.tz }
 
+func (h *fakeHost) ConnectionsSaved(context.Context, *pb.Schedule) {}
+
 func (h *fakeHost) MachineName(_ context.Context, id string) string {
 	if id == "" {
 		return ""
