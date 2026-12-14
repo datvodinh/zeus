@@ -59,7 +59,7 @@ export function useMessageBox(stream: string, send: (text: string, replyTo: stri
       return;
     }
     await send(t, replying?.id ?? "");
-    keepDraft(stream, "");
+    if (draftOf(stream).trim() === t) keepDraft(stream, "");
     if (replying) actions.cancel();
   };
   let above: ReactNode = null;

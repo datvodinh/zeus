@@ -1,4 +1,5 @@
 // Test helpers over the web stack's control API, plus fixtures: a fresh broker per test, the owner signed in.
+import { writeFileSync } from "node:fs";
 import { type BrowserContext, test as base, expect, type Page } from "@playwright/test";
 
 const ctl = () => {
@@ -74,6 +75,12 @@ export class Broker {
   /** Stops the broker, its machines and coordinator, and drops its database. */
   async stop() {
     await call(`/broker/${this.id}/stop`).catch(() => {});
+  }
+
+  /** The broker's log and each computer's, with the harness calls there: kept with a failed test's results. */
+  async logs(): Promise<string> {
+    const r = await fetch(`${ctl()}/broker/${this.id}/logs`).catch(() => null);
+    return r?.ok ? r.text() : `no logs: ${r?.status ?? "the stack did not answer"}`;
   }
 
   async mailCode(to: string): Promise<string> {
@@ -351,9 +358,14 @@ type Fixtures = {
 export const test = base.extend<Fixtures>({
   /** A stand-in GitHub with acme/web, and its App on the broker. */
   codeHost: [false, { option: true }],
-  broker: async ({ codeHost }, use) => {
+  broker: async ({ codeHost }, use, testInfo) => {
     const b = await Broker.start({ codeHost });
     await use(b);
+    if (testInfo.status !== testInfo.expectedStatus) {
+      const path = testInfo.outputPath("stack-logs.txt");
+      writeFileSync(path, await b.logs());
+      await testInfo.attach("stack-logs", { path, contentType: "text/plain" });
+    }
     await b.stop();
   },
   /** Brokers a test starts itself (sign-in flows); stopped when the test ends. */

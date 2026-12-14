@@ -62,7 +62,8 @@ export function Composer({
     setBusy(true);
     try {
       await onSend(t);
-      setDraft("");
+      // Words typed while it was on its way stay: only the text that went is cleared.
+      if (latest.current.trim() === t) setDraft("");
     } catch {
       // A refused send was already told by the screen; the words stay to send again.
     } finally {

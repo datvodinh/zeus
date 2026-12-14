@@ -152,7 +152,8 @@ func (c *checker) wrap(h http.Handler) http.Handler {
 		case routeErr != nil && line.Status < 400:
 			// The broker answers a route the spec does not have.
 			problems = append(problems, "no operation in the spec: "+oneLine(routeErr))
-		case routeErr == nil && !rec.hijacked:
+		case routeErr == nil && !rec.hijacked && r.Context().Err() == nil:
+			// A client that went away (a computer turned off mid-request) got no answer: only one that did is checked.
 			resIn := &openapi3filter.ResponseValidationInput{
 				RequestValidationInput: reqIn, Status: line.Status, Header: rec.header(),
 				Options: &openapi3filter.Options{IncludeResponseStatus: true, MultiError: true, ExcludeResponseBody: rec.over},

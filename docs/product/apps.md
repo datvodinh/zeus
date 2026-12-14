@@ -177,6 +177,8 @@ iPad's differences are at the end of this section):
   new message, Command K search, Command 1 to 4 the project's pages, Command Option I the threads. In the composer
   Return sends on the Mac, Shift Return adds a line and Command Return sends; Up in an empty composer puts your last
   message of that chat or thread in it to edit, as Edit in its menu does, and Escape drops the edit.
+- The web composer keeps a sent message's words until the broker has it, so a refused send leaves them to send again;
+  words typed in the meantime stay when it lands.
 - Command F opens the find bar at the top of the chat, or of the thread in the pane when you last typed there
   (`FindBar`, `FindPlace`): the loaded messages that hold the words, case ignored, starting on the newest, with
   "3 of 12". Return or Command G goes to the next match, Shift Return or Command Shift G to the previous one; the
