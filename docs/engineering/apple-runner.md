@@ -16,7 +16,8 @@ part (below). `testflight.yml` builds and uploads only when dispatched (Xcode Cl
 
 1. Builds the Rust core for iOS, the simulator and the Mac (cached by the hash of `apps/shared/` and `proto/`).
 2. Generates the Xcode project with Tuist and builds the iPhone/iPad app and the Mac app for testing.
-3. Installs Postgres with Homebrew, starts it on a free port and starts the `e2e/go` web stack.
+3. Installs Postgres and OpenBao with Homebrew (the runner has no Docker for `e2e/compose.yaml`), starts Postgres on
+   a free port and OpenBao in dev mode on 127.0.0.1:8210 with the stack's dev token, and starts the `e2e/go` web stack.
 4. Runs the UI tests on one iPhone simulator (each test has its own broker), then, when asked with `pad`,
    `DeskTests`, `WideTests` and `LiveScreenTests` on a 13-inch iPad simulator. The step first boots the simulator
    without a window (`simctl bootstatus -b`) and removes any earlier install of the app.

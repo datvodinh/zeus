@@ -8,6 +8,7 @@ import (
 	"errors"
 	"fmt"
 	"net"
+	"net/http"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -101,11 +102,13 @@ var BaoTokenFile string
 // it through BROKER_BAO_ADDR and BROKER_BAO_TOKEN_FILE.
 func ensureOpenBao() error {
 	file := filepath.Join(Root, "e2e", "compose.yaml")
-	if out, err := exec.Command("docker", "compose", "-f", file, "up", "-d", "--wait", "openbao").CombinedOutput(); err != nil {
-		return fmt.Errorf("start openbao: %w\n%s", err, out)
-	}
-	if out, err := exec.Command("docker", "compose", "-f", file, "up", "openbao-init").CombinedOutput(); err != nil {
-		return fmt.Errorf("set openbao up: %w\n%s", err, out)
+	if _, err := exec.LookPath("docker"); err == nil || !baoUp() {
+		if out, err := exec.Command("docker", "compose", "-f", file, "up", "-d", "--wait", "openbao").CombinedOutput(); err != nil {
+			return fmt.Errorf("start openbao: %w\n%s", err, out)
+		}
+		if out, err := exec.Command("docker", "compose", "-f", file, "up", "openbao-init").CombinedOutput(); err != nil {
+			return fmt.Errorf("set openbao up: %w\n%s", err, out)
+		}
 	}
 	BaoTokenFile = filepath.Join(binDir, "bao-token")
 	if err := os.WriteFile(BaoTokenFile, []byte(baoToken+"\n"), 0o600); err != nil {
@@ -115,6 +118,17 @@ func ensureOpenBao() error {
 		return err
 	}
 	return os.Setenv("BROKER_BAO_TOKEN_FILE", BaoTokenFile)
+}
+
+// baoUp says an OpenBao answers at BaoAddr unsealed: on a computer with no Docker (the Mac runner), one it started.
+func baoUp() bool {
+	c := http.Client{Timeout: 2 * time.Second}
+	r, err := c.Get(BaoAddr + "/v1/sys/health")
+	if err != nil {
+		return false
+	}
+	_ = r.Body.Close()
+	return r.StatusCode == http.StatusOK
 }
 
 // DaemonAt builds the daemon reporting the given version into dir/name.

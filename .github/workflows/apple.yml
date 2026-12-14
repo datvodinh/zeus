@@ -178,6 +178,15 @@ jobs:
             || { cat "$RUNNER_TEMP/pg.log"; lsof -nP -iTCP:$port -sTCP:LISTEN || true; exit 1; }
           "$pg/psql" -h 127.0.0.1 -p "$port" -U app -d postgres -c "ALTER USER app PASSWORD 'app-dev'" -c "CREATE DATABASE app"
           echo "E2E_DATABASE_URL=postgres://app:app-dev@127.0.0.1:$port/app?sslmode=disable" >> "$GITHUB_ENV"
+      - name: OpenBao (the brokers keep their keys there; this runner has no Docker for e2e/compose.yaml's)
+        if: github.event.inputs.build_only != 'true'
+        run: |
+          command -v bao >/dev/null || brew install openbao >/dev/null
+          nohup bao server -dev -dev-root-token-id=dev-only-broker-token -dev-listen-address=127.0.0.1:8210 \
+            > "$RUNNER_TEMP/bao.log" 2>&1 &
+          for i in $(seq 1 60); do curl -fs http://127.0.0.1:8210/v1/sys/health > /dev/null && break; sleep 1; done
+          curl -fs http://127.0.0.1:8210/v1/sys/health > /dev/null || { cat "$RUNNER_TEMP/bao.log"; exit 1; }
+          BAO_ADDR=http://127.0.0.1:8210 BAO_TOKEN=dev-only-broker-token bao secrets enable transit
       - name: Start the web stack (real brokers for the UI tests)
         id: stack
         if: github.event.inputs.build_only != 'true'
