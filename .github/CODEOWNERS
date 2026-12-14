@@ -1,3 +1,4 @@
 # Workflows run with release secrets, one of them on a personal Mac: every change to them needs the owner's review.
 /.github/ @datvodinh
 /tools/publish/ @datvodinh
+/tools/runner/ @datvodinh

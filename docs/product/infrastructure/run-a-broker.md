@@ -306,12 +306,9 @@ certificate, and only devices on the tailnet reach it. Associated domains for th
 back to the broker's passkey page when the system says the domain is not associated (sign-in and adding a passkey only: confirming uses the app's device key and needs no association). A client whose DNS is owned by
 another VPN (for example Cloudflare WARP) may not resolve the tailnet name: add a hosts entry on that client.
 
-### The trial broker
-
-The trial broker for the apps runs on the build server: the HTTP listener on `127.0.0.1:8890`, published on the
-tailnet with `tailscale serve --https=8443`, the web app from a web server beside it (`-web-url`), and a daemon beside it that hosts the coordinators. The
-Apple apps list its host as the default passkey and associated-domains host (`brokerHosts` in
-`apps/apple/Project.swift`; set `TUIST_BROKER_HOSTS` to build for another broker).
+The Apple apps run passkeys natively only for the hosts they were built with: set `TUIST_BROKER_HOSTS` (comma
+separated) when generating the project, in the Xcode Cloud workflow's environment too (`brokerHosts` in
+`apps/apple/Project.swift`, none by default). Any other broker gets the passkey page in a browser sheet.
 
 ## Data folder and backups
 

@@ -76,7 +76,7 @@ jobs:
             echo "e2e_full=$e2e_full"
           } | tee -a "$GITHUB_OUTPUT"
       # Self-hosted Linux runner when one is online, GitHub's otherwise. A fork's pull request has no
-      # RUNNER_STATUS_TOKEN, so it never runs code on the server (docs/engineering/ci.md).
+      # RUNNER_STATUS_TOKEN, so it picks GitHub's; the runner's own guard refuses one aimed at the server anyway.
       - id: pick
         env:
           GH_TOKEN: ${{ secrets.RUNNER_STATUS_TOKEN }}

@@ -46,7 +46,7 @@ mise run perf                # speed tests against the real binaries (docs/engin
 mise run formal              # TLC over the checked models in docs/engineering/formal (weekly in CI)
 mise run clear-data          # stop the stack and move volumes/ to volumes/_backups/
 mise run downloads           # build the daemons machines download into volumes/broker/downloads
-mise run publish:snapshot    # build the public snapshot in a new folder; never pushes
+mise run publish:check       # what going public would publish: tree, history, authors; changes nothing
 mise run rename              # apply product.json across the repo
 ```
 

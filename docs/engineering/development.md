@@ -6,7 +6,7 @@ page is the workflow around them.
 ## Tools
 
 `mise` pins every tool (Go, Rust with the wasm and Apple targets, Node, pnpm, Python, uv, Buf, golangci-lint, sqlc,
-goose, cargo-deny, govulncheck, gitleaks for the public snapshot's secret scan, ...) in the root `mise.toml` and gives one task surface. A tool only
+goose, cargo-deny, govulncheck, gitleaks for the publish check's secret scan, ...) in the root `mise.toml` and gives one task surface. A tool only
 one task needs is pinned on that task (`tools =`), so `mise install` and every CI job skip it: Java for TLC is on `formal`. Each
 language keeps its own build tool. Folder tasks run as `mise run //<folder>:<task>`.
 

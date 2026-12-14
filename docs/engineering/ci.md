@@ -109,11 +109,37 @@ it never runs code on the server.
 - The server needs Docker with compose, `mise`, bubblewrap and unprivileged user namespaces allowed, and the
   libraries the desktop shell links: `libwebkit2gtk-4.1-dev`, `libappindicator3-dev`, `librsvg2-dev`, `patchelf`.
   Runs use fresh ports and a database each, so two runs, or a run beside an agent's own tests, do not collide.
-- No runner is registered and the secret is not set yet (2026-12-09): until both are, every Linux job uses hosted
-  minutes ([gaps.md](gaps.md)).
+- Two runners are registered on the server (`zeus-server`, `zeus-server-2`, labels `self-hosted, Linux, X64, zeus`),
+  but the secret is not set yet: until it is, every Linux job uses hosted minutes ([gaps.md](gaps.md)).
 
 Only what needs a Mac or an iPhone runs on Apple's side (Xcode Cloud, or the self-hosted Mac). No GitHub-hosted macOS
 runners.
+
+## Self-hosted runners and forks
+
+A pull request runs the workflow files of its own head, so a pull request from a fork can rewrite a workflow to run
+on `[self-hosted, macOS, ARM64]` or `zeus` and run anything there, as the account the runner runs as. Picking GitHub's
+runners for forks in the workflow does not help: the fork controls that line too. So every self-hosted runner of this
+repository, on the Mac and on the server, has a pre-job hook that GitHub runs before any step of every job:
+
+- `tools/runner/job-guard.sh` lets a job through on `push`, `workflow_dispatch`, `schedule`, `merge_group` and
+  `release`, and on a pull request event only when the pull request's head is a branch of this repository. A fork's
+  pull request, one whose fork was deleted, one whose payload cannot be read, and every other event fail at "Set up
+  job" with "This self-hosted runner runs only this repository's own branches", before anything is checked out. It
+  reads the event payload with `python3`.
+- `mise run runner:guard <runner folder>...` (`tools/runner/install-guard.sh`) copies the guard to
+  `~/.local/share/actions-runner-guard/` (GitHub wants it outside the runner's folder), sets
+  `ACTIONS_RUNNER_HOOK_JOB_STARTED` in each folder's `.env`, and checks that the copy refuses a fork's pull request.
+  Restart the runner afterwards: it reads `.env` only when it starts. On the server:
+  `mise run runner:guard ~/actions-runner/zeus ~/actions-runner/zeus-2`, then
+  `systemctl --user restart actions-runner-zeus actions-runner-zeus-2`. On the Mac, from a checkout:
+  `mise run runner:guard ~/actions-runner ~/actions-runner-2`, then `./svc.sh stop && ./svc.sh start` in each folder.
+- A new runner gets the guard before it takes its first job. Installed on the server's two runners on 2026-12-14;
+  not yet on the Mac's.
+
+A collaborator's branch passes the guard: anyone who can push to this repository can already run code on its
+runners. GitHub's own runners are untouched by the guard, and a fork's pull request still runs there when its run is
+approved ([public-release.md](public-release.md#settings)).
 
 ## Before you push
 

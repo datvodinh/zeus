@@ -11,4 +11,12 @@ regexes = [
   '''xai-e2e[A-Za-z0-9]+''',
   '''sk-ant-[a-z0-9-]*(e2e|test|fake|abcdefghijklmnop|from-the-persons-shell)[A-Za-z0-9-]*''',
   '''gh[po]_(test0+|fake[0-9]+|workspace[0-9]+|abcdefghijklmnopqrstuvwxyz0123456789AB)''',
+  '''sk_live_0123456789abcd(ef)?''',
+  '''sk_test_standin[0-9]+''',
+  '''tok-e2e-[a-z-]+[0-9a-z]+''',
+  '''gm-key-12345678''',
+  '''hunter2''',
+  '''ctrl\+nosuchkey''',
+  '''-----BEGIN RSA PRIVATE KEY-----\\nMIIE"''',
+  '''^"?\$[A-Z_]+:?"?$''',
 ]

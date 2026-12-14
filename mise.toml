@@ -216,9 +216,17 @@ run = "tools/formal/check.sh"
 description = "Print the lanes a diff touches"
 run = "tools/affected/affected.sh"
 
-[tasks."publish:snapshot"]
-description = "Build the public snapshot in a new folder: one commit, no history, never pushes (docs/engineering/public-release.md)"
-run = "tools/publish/snapshot.sh"
+[tasks."publish:check"]
+description = "Check what making the repository public would publish: tree, every commit on GitHub, authors; changes nothing (docs/engineering/public-release.md)"
+run = "tools/publish/check.sh"
+
+[tasks."publish:clean-actions"]
+description = "List the Actions runs, artifacts and caches a public repository would show; --delete removes them (docs/engineering/public-release.md)"
+run = "tools/publish/clean-actions.sh"
+
+[tasks."runner:guard"]
+description = "Install the fork guard as the pre-job hook of the self-hosted runner folders given (docs/engineering/ci.md#self-hosted-runners-and-forks)"
+run = "tools/runner/install-guard.sh"
 
 [tasks.rename]
 description = "Apply product.json (Go module path, binary names) across the repo"

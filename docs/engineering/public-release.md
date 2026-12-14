@@ -1,64 +1,79 @@
 # Public release
 
-The code is published as a second, public repository made from a snapshot of `main`. The repository the work
-happens in stays private. This page says why, what the snapshot changes, and what must never move to the public
-side. The public repository does not exist yet: creating it is the owner's step.
+This repository is made public in place: the same repository, its history, its issues and its pull requests. This
+page says what that publishes, what is checked and set first, and the order of the steps. Changing the visibility,
+deleting the Actions history and rewriting history are the owner's steps; nothing here does them on its own.
 
-## Why a snapshot and not a visibility switch
+## What a public repository publishes
 
-Making a private repository public also publishes things that are not code:
+| What | Published as it is | What is done about it |
+| --- | --- | --- |
+| The tree | Every tracked file on every branch | `mise run publish:check` refuses a tailnet host, a real home folder, a personal mail address, a private session link or anything gitleaks finds |
+| The history | Every commit GitHub holds: branches and every pull request's head, closed ones too | The check scans all of it with gitleaks, from a fresh mirror of GitHub |
+| Who wrote it | Each commit's author and committer name and address | The check lists the addresses. Keeping them is the owner's choice: hiding them means rewriting every commit (below) |
+| Actions | Every run's logs, artifacts and caches | `mise run publish:clean-actions` lists them; `-- --delete` removes them |
+| The self-hosted runners | A fork's pull request can aim a workflow at their labels | Every runner refuses it before any step runs ([ci.md](ci.md#self-hosted-runners-and-forks)) |
+| Pull requests, issues, reviews | Their text, comments and commit lists | Nothing: read them as public before the switch |
 
-- **The Mac runner.** The Apple workflows run on a self-hosted runner on a personal Mac
-  ([apple-runner.md](apple-runner.md)). On a public repository a pull request from a fork can add its own workflow
-  with the runner's labels and run it there. The runner stays on the private repository.
-- **Actions history.** Every past run's logs and artifacts become readable by everyone.
-- **Commit history.** Author mail addresses, private session links in commit messages and files that were removed
-  long ago all stay in history.
+## The checks
 
-A snapshot has none of these: one commit, one public author, no runs.
+`tools/publish/check.sh` (`mise run publish:check`) changes nothing. It checks the tracked files with its own
+patterns and gitleaks (`tools/publish/gitleaks.toml`, the version `mise.toml` pins; without gitleaks it refuses and
+says to run `mise install`), then clones a mirror of GitHub's copy, which brings every branch and every pull request's
+head, and scans every commit with gitleaks. It ends with the author and committer addresses in that history. It fails
+on any finding; `--history <git folder>` scans a local repository instead of a fresh mirror.
 
-## What is published
+The made-up keys of the tests are allowed in `gitleaks.toml` by their exact shape, never by path or by turning a rule
+off, so a real key added to a test still fails. On 2026-12-14 the check passed: 1,241 commits on 467 refs, no secret,
+and the tree free of personal values once the default broker host left `apps/apple/Project.swift` (it lives in the
+history, in two commits).
 
-`tools/publish/snapshot.sh` (`mise run publish:snapshot <new-folder>`) writes the tree of a commit into a new folder
-as one commit. It never pushes.
+`tools/publish/clean-actions.sh` lists every workflow run, artifact and cache; with `--delete` it removes them and
+fails unless none are left. It refuses while a run is still going. Deleting cannot be undone, and Xcode Cloud's builds
+are not touched (they live at Apple).
 
-| Step | What it does |
-| --- | --- |
-| Export | `git archive` of the commit: tracked files only, no history |
-| Owner-only values | The default broker host in `apps/apple/Project.swift` becomes empty (builds set `TUIST_BROKER_HOSTS`); the contract's notes on who decided what say "the owner" |
-| Refusal checks | Stops if the tree holds a tailnet host, a real home folder path, a personal mail address, a private session link, a private key, no `LICENSE`, or anything gitleaks reports (`tools/publish/gitleaks.toml`; the version `mise.toml` pins). Without gitleaks it refuses and says to run `mise install` |
-| Commit | One commit, "Initial public release", authored and committed with the GitHub noreply address you pass in |
+## The commit history
 
-```sh
-PUBLIC_AUTHOR_NAME="Your Name" PUBLIC_AUTHOR_EMAIL="ID+login@users.noreply.github.com" \
-  mise run publish:snapshot ../public
-```
+The history carries the mail addresses of everyone who committed. To publish without them, every commit is rewritten
+with each person's GitHub noreply address (`<id>+<login>@users.noreply.github.com`) using `git filter-repo
+--mailmap`, and every branch is force-pushed. That changes every commit id: open pull requests and every checkout and
+worktree must be rebuilt from the new history, the pull requests GitHub already holds keep the old commits (their
+refs cannot be rewritten), and the allowlist above still holds because it matches shapes, not commits. Rewrite another
+person's address only with their consent. Without a rewrite, nothing else changes.
 
-## What stays private
+## Settings
 
-- The self-hosted runners and every Apple signing secret. The public repository gets no runner and no secrets.
-- `apple.yml`, `testflight.yml` and the `apple` job of `release.yml` are published as files but can only run where a
-  runner with their labels exists, which is the private repository.
-- This repository's branches, pull requests, Actions runs and history.
+Set before the switch, where GitHub allows it on a private repository, and right after it otherwise:
 
-## Settings for the public repository
+- Actions, fork pull request workflows: require approval for all external contributors. GitHub offers this only on
+  public repositories, so set it right after the switch:
+  `gh api -X PUT repos/OWNER/REPO/actions/permissions/fork-pr-contributor-approval -f approval_policy=all_external_contributors`.
+  The runners' guard does not depend on it: approval only decides whether GitHub's own runners run a fork's job.
+- Workflow token read-only by default (already so). "Allow GitHub Actions to create and approve pull requests" stays
+  on: release-please opens the release pull requests with the workflow token.
+- A ruleset on `main` that blocks force pushes and deletion.
+- Secret scanning with push protection, Dependabot alerts, private vulnerability reporting
+  ([SECURITY.md](../../.github/SECURITY.md)). Wiki off.
 
-Set these when it is created, before the first push:
+## In order
 
-- Actions: require approval for all external contributors; workflow token read-only by default.
-- A ruleset on `main`: pull requests required, no force pushes, review from code owners (`.github/CODEOWNERS`).
-- Secret scanning with push protection, Dependabot alerts, private vulnerability reporting ([SECURITY.md](../../.github/SECURITY.md)).
-- Wiki off.
+1. The fork guard on every self-hosted runner, the Mac's included ([ci.md](ci.md#self-hosted-runners-and-forks)).
+2. `mise run publish:check` passes at `main`.
+3. The owner decides about the history's addresses, and rewrites it first if so (above).
+4. `mise run publish:clean-actions -- --delete` once no run is going, then the switch:
+   `gh repo edit OWNER/REPO --visibility public --accept-visibility-change-consequences`.
+5. The fork approval setting, then the ruleset and the security settings above.
 
 ## License and names
 
 The code is under the Apache License 2.0 (`LICENSE`). The product name, the icon and the Mochi artwork are not part
 of that grant (`NOTICE`). The name, bundle identifier prefix and registry are settings in `product.json`
-(`mise run rename`), so the public name can change without touching code.
+(`mise run rename`), so the public name can change without touching code. The bundle identifier prefix stays the one
+the App Store and TestFlight apps are registered under: changing it makes new apps there.
 
 ## Not done yet
 
-- The Go module path (`goModule`) and `registry` in `product.json` are still placeholders. Set them once the public
-  repository's address is known: a module path is hard to change after others import it.
+- The Go module path (`goModule`) and `registry` in `product.json` are still placeholders. Set them to this
+  repository's address before others import the module: a module path is hard to change after that.
 - The recorded harness streams in `proto/testdata` come from a real session and list the tools it had. Record them
-  again from a clean profile before publishing.
+  again from a clean profile if that list should not be public.
