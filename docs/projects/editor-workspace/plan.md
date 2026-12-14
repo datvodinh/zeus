@@ -1,8 +1,8 @@
 # Editor workspace plan
 
 Spec: [README.md](README.md). State: [coding](coding-checklist.md), [tests](test-checklist.md),
-[deployment](deployment-checklist.md). Written 2026-12-15 at `661ebcf0`. It waits for the owner's approval, and for
-answers to D14 and D15 (README, Questions), which the plan raised.
+[deployment](deployment-checklist.md). Written 2026-12-15 at `661ebcf0` and approved by the owner the same day; D14 and
+D15, which the plan raised, were taken at the recommendation.
 
 ## Constraints
 
@@ -102,7 +102,7 @@ P5 is last: the real run checks the whole page with VS Code's own server.
   icon strip while the page is open.
 - Top bar: the project, the computer (a menu when more than one computer holds trees), "Open in new tab", the Trees
   and Thread toggles.
-- The bar above the editor: "<agent> is working: read-only" or "Editable: your changes are in the tree at the next
+- The bar above the editor: "\<agent\> is working: read-only" or "Editable: your changes are in the tree at the next
   turn", from `Thread.active`.
 - Trees panel: `editor.trees`, this computer's first, then other computers' greyed out with their names (D4); finished
   threads behind "Show finished" (D9). Choosing a tree elsewhere switches the computer and reopens the editor there.

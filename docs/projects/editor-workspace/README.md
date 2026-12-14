@@ -1,8 +1,7 @@
 # Editor workspace: every agent's git tree in a full-width editor
 
-> Status, 2026-12-15: Designing. Why, findings, the design and the plan are written. D1 to D13 were answered by the
-> owner on 2026-12-15; the plan raised D14 and D15, which wait. The spec, the prototype and the plan wait for review.
-> Nothing is built.
+> Status, 2026-12-15: Planned. The owner approved the spec, the prototype and the plan on 2026-12-15 and asked to
+> build it; every question is answered (D14 and D15 at the recommendation). Nothing is built yet.
 > Scope:
 > - `apps/pwa`: the editor page, the Files and Outputs tabs.
 > - `worker/daemon`: the editor's workspace, settings, read-only trees and push rule.
@@ -134,7 +133,7 @@ The daemon also writes VS Code's settings:
 
 ## Questions
 
-D1 to D13 were answered by the owner on 2026-12-15. D14 and D15 came from the plan and wait.
+D1 to D13 were answered by the owner on 2026-12-15. D14 and D15 came from the plan; the owner asked to finish the project the same day, and both were taken at the recommendation.
 
 | # | Question | Options | Recommendation | Confidence | Answer |
 | --- | --- | --- | --- | --- | --- |
@@ -151,8 +150,8 @@ D1 to D13 were answered by the owner on 2026-12-15. D14 and D15 came from the pl
 | D11 | Which apps get the editor page? | Web and the desktop shell; also the Mac app | Web and the desktop shell | 70%: the Mac has no editor by design | Web and the desktop shell |
 | D12 | Split the outputs from Files? | Their own Outputs tab; keep under Files; out of scope | Their own tab | 65% | Their own Outputs tab |
 | D13 | The Apple apps keep files and outputs in one tab. Do they split too? | Split on Apple too; web only for now; keep together | Split on Apple too | 50%: the web app copies the Mac | Web only for now, recorded as a gap |
-| D14 | What does the editor page do at phone width (the thread's ··· menu offers the editor there today)? | The editor alone, with the top bar, no panels; not offered on a phone; the same page with panels as sheets | The editor alone, no panels | 60%: the phone is for following work, not editing; today's phone route already shows the bare editor | |
-| D15 | D8 refuses pushes to `main` and the integration branch. The token can push to any branch, and a hook on the computer can be bypassed from the editor's terminal. Is that enough? | Hooks, with the limit written in security.md; also check the repository's branch protection and warn in the editor when `main` or the integration branch is unprotected; push through the broker, which checks the branch | Hooks and the limit written down | 65%: the editor's user is already the daemon's user, who can do the same; a broker push proxy is a project of its own | |
+| D14 | What does the editor page do at phone width (the thread's ··· menu offers the editor there today)? | The editor alone, with the top bar, no panels; not offered on a phone; the same page with panels as sheets | The editor alone, no panels | 60%: the phone is for following work, not editing; today's phone route already shows the bare editor | The editor alone, no panels: taken at the recommendation when the owner asked to finish the project, 2026-12-15 |
+| D15 | D8 refuses pushes to `main` and the integration branch. The token can push to any branch, and a hook on the computer can be bypassed from the editor's terminal. Is that enough? | Hooks, with the limit written in security.md; also check the repository's branch protection and warn in the editor when `main` or the integration branch is unprotected; push through the broker, which checks the branch | Hooks and the limit written down | 65%: the editor's user is already the daemon's user, who can do the same; a broker push proxy is a project of its own | Hooks and the limit written down: taken at the recommendation when the owner asked to finish the project, 2026-12-15 |
 
 ## Depends on
 

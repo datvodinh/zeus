@@ -5,9 +5,10 @@ with its date and a note on what was done, or why its shape changed.
 
 ## Gates
 
-- [ ] G.1 Spec approved by the owner.
-- [ ] G.2 Prototype `prototype/index.html` approved by the owner.
-- [ ] G.3 Plan and checklists approved; D14 and D15 answered; the branch merged to `main`.
+- [x] G.1 Spec approved by the owner. 2026-12-15: the owner asked to build it.
+- [x] G.2 Prototype `prototype/index.html` approved by the owner. 2026-12-15, with G.1.
+- [x] G.3 Plan and checklists approved; D14 and D15 answered; the branch merged to `main`. 2026-12-15: D14 and
+      D15 taken at the recommendation when the owner asked to finish; merged as `7ad710bd`.
 
 ## Spikes
 
