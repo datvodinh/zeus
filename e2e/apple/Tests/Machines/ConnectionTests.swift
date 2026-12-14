@@ -57,8 +57,10 @@ final class ConnectionTests: ShotCase {
         type("conn-hosts", " files.stripe.com")
         shot("ConnectionEdit")
         tap("sheet-primary")
-        try await eventually("the edit is stored and the first value kept") {
+        var stored = ""
+        try await eventually("the edit is stored and the first value kept; stored: \(stored)") {
             let c = try await self.connection("stripe")
+            stored = "\(c?["description"] ?? "-") \(c?["hosts"] ?? "-") \(self.keys(c))"
             return c?["description"] as? String == "Stripe, test mode, refunds"
                 && c?["hosts"] as? [String] == ["api.stripe.com", "files.stripe.com"]
                 && self.keys(c) == ["STRIPE_API_KEY": "4242", "STRIPE_WEBHOOK_SECRET": "9f00"]

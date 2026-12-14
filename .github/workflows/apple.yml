@@ -77,12 +77,12 @@ jobs:
   build:
     if: github.event_name != 'workflow_dispatch' || (github.event.inputs.lint != 'true' && github.event.inputs.unit != 'true')
     runs-on: xcode-27
-    timeout-minutes: 90
+    timeout-minutes: 120
     strategy:
       fail-fast: false
       matrix:
-        # A pull request's iPhone suite in four parts at once (each runs every fourth test class); a dispatch runs one.
-        shard: ${{ fromJSON(github.event_name == 'pull_request' && '[1, 2, 3, 4]' || '[0]') }}
+        # A pull request's iPhone suite in six parts at once (each runs every sixth test class); a dispatch runs one.
+        shard: ${{ fromJSON(github.event_name == 'pull_request' && '[1, 2, 3, 4, 5, 6]' || '[0]') }}
     env:
       SHARD: ${{ matrix.shard }}
       LANG: en_US.UTF-8
@@ -207,8 +207,8 @@ jobs:
           if [ -z "$only" ] && [ "$SHARD" != "0" ]; then
             only=$(grep -rhoE '^[[:space:]]*(final )?class [A-Za-z0-9]+: *(AppCase|ShotCase)' "$GITHUB_WORKSPACE/e2e/apple/Tests" \
               | sed -E 's/^[[:space:]]*(final )?class ([A-Za-z0-9]+):.*/\2/' | grep -vxE 'AppCase|ShotCase' | sort \
-              | awk -v s="$SHARD" 'NR % 4 == s % 4 { printf " -only-testing:AppUITests/%s", $0 }')
-            echo "Part $SHARD of 4:$only"
+              | awk -v s="$SHARD" 'NR % 6 == s % 6 { printf " -only-testing:AppUITests/%s", $0 }')
+            echo "Part $SHARD of 6:$only"
           fi
           limits="$LIMITS"
           if [ "$IN_SHOTS" = "true" ]; then

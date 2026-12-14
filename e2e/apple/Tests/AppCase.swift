@@ -281,7 +281,7 @@ class AppCase: XCTestCase {
             item.tap()
             return
         }
-        if !app.tabBars.buttons["Projects"].isSelected || !app.tabBars.buttons["Projects"].isHittable { tab("Projects") }
+        if !(el("open-account").exists && el("open-account").isHittable) { tab("Projects") }
         tap("open-account")
         see(el("settings-phone"))
     }

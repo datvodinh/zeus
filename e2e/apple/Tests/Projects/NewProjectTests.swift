@@ -134,7 +134,7 @@ final class NewProjectTests: ShotCase {
     func testNoComputerThenAddingOne() async throws {
         try XCTSkipIf(wide)
         try await broker.onboarded()
-        _ = try await broker.project("Billing web")
+        // No project yet: once there is one, a computer holds it.
         try await launch()
         openSheet()
         type("project-name", "Website")

@@ -67,8 +67,8 @@ final class OnboardingTests: AppCase {
             a.lifetime = .keepAlways
             add(a)
         }
-        type("project-name", "Billing web")
         tap("make-repository")
+        type("project-name", "Billing web")
         tap("create-project")
         see(el("composer"))
         try await eventually("onboarded") { try await broker.settings()["onboarded"] as? Bool == true }

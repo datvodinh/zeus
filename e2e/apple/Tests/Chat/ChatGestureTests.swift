@@ -43,7 +43,9 @@ final class ChatGestureTests: ShotCase {
         XCTAssertTrue((el("composer").value as? String ?? "").contains("Half a thought"), "the draft is gone")
 
         hideKeyboard()
-        note.press(forDuration: 0.9)
+        // The reply card and the draft make the composer tall: bring the note up from behind it before holding it.
+        if !note.isHittable { drag(0.45, 0.65) }
+        note.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.25)).press(forDuration: 0.9)
         see(el("message-reply"))
         see(app.buttons["👍"].firstMatch)
         app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.06)).tap()

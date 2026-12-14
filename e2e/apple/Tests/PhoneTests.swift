@@ -32,6 +32,7 @@ final class ProjectsTests: AppCase {
         tap("new-project-phone")
         see(el("new-project-sheet"))
         see(el("coordinator-row"))
+        tap("make-repository")
         type("project-name", "Zeus")
         tap("create-project")
         see(el("composer"))
