@@ -12,8 +12,8 @@ account runs at most 20 jobs at once, five of them on macOS; past that a job wai
 | --- | --- | --- |
 | `ci.yml` | A pull request and a push to `main`: the lanes the change touches. Weekly on `main` and on dispatch: every lane (`-f affected=true` on a dispatch for only the branch's lanes) | The table below |
 | `apple.yml` | A pull request that touches `apps/apple/`, `apps/shared/`, `proto/`, `e2e/apple/` or `e2e/go/webstack/`, and on dispatch | `lint`, `unit`, and `build` with the iPhone UI tests in six parts at once, on `xcode-27` ([apple-runner.md](apple-runner.md)) |
-| `desktop.yml` | A pull request or a push to `main` that touches `apps/pwa/desktop/`, weekly, on dispatch, and from `release.yml` | Clippy and the Tauri build for Windows and Linux. The Linux half also runs in `ci.yml` (`desktop`) on every change that can break it |
-| `release.yml` | Push to `main` | release-please opens the release PRs; merging one builds and publishes that component. The server's (with the web app, linked to it at one version): the broker and web images for `linux/amd64` and `linux/arm64` on GHCR, each signed with cosign keyless and given a signed SPDX SBOM ([run-a-broker.md](../product/infrastructure/run-a-broker.md#released-images)). The daemon's: GoReleaser builds every `daemon-<os>-<arch>` and `checksums.txt` into Cloudflare R2 (`daemon/v<version>/`, `daemon/latest/`), onto its GitHub release and into a workflow artifact, the darwin binaries Developer ID signed and notarized when the certificate secrets are set; the release manifest is signed offline ([infrastructure/updates.md](../product/infrastructure/updates.md#signed-macos-binaries)). The Apple one: on `xcode-27`, the Mac app archived, signed with the Developer ID in a keychain the job makes and deletes, notarized and stapled, in a DMG signed, notarized and stapled the same way, uploaded to the `apple` release (`apps/apple/mac-release.sh`); nothing opens the app. Its secrets: `APPLE_DEVELOPER_ID_P12_BASE64`, `APPLE_DEVELOPER_ID_P12_PASSWORD`, `APPLE_TEAM_ID` and the `ASC_*` key |
+| `desktop.yml` | A pull request or a push to `main` that touches `apps/pwa/desktop/`, weekly, and on dispatch | Clippy and the Tauri build for Windows and Linux. The Linux half also runs in `ci.yml` (`desktop`) on every change that can break it |
+| `release.yml` | Push to `main`, one run at a time (and on dispatch, to try again) | Cuts the next version of every part when the push changes one ([development.md](development.md#releases)). `cut` writes the version's lines into `CHANGELOG.md` from the files in `changes/` and the titles of commits that brought none, deletes those files, writes the version into the Apple project, commits that to `main` and tags it `v<version>`; with nothing to release it stops and every other job is skipped. `notes` opens the GitHub release with those lines. Then, at the tag: the broker and web images for `linux/amd64` and `linux/arm64` on GHCR, each signed with cosign keyless and given a signed SPDX SBOM ([run-a-broker.md](../product/infrastructure/run-a-broker.md#released-images)). GoReleaser builds every `daemon-<os>-<arch>` and `checksums.txt` into Cloudflare R2 (`daemon/v<version>/`, `daemon/latest/`), onto the GitHub release and into a workflow artifact, the darwin binaries Developer ID signed and notarized when the certificate secrets are set; the release manifest is signed offline ([infrastructure/updates.md](../product/infrastructure/updates.md#signed-macos-binaries)). On `xcode-27`, the Mac app archived, signed with the Developer ID in a keychain the job makes and deletes, notarized and stapled, in a DMG signed, notarized and stapled the same way, uploaded to the GitHub release (`apps/apple/mac-release.sh`); nothing opens the app, and the job is skipped while `APPLE_DEVELOPER_ID_P12_BASE64` is not set. Its secrets: `APPLE_DEVELOPER_ID_P12_BASE64`, `APPLE_DEVELOPER_ID_P12_PASSWORD`, `APPLE_TEAM_ID` and the `ASC_*` key. The sidecar is built too and publishes nothing yet. A failed job is run again alone |
 | `cache-cleanup.yml` | A pull request closes | Deletes that pull request's caches, which nothing can read any more |
 
 `ci.yml`'s jobs. `changes` always runs: the structure check, the docs check, the lanes
@@ -42,17 +42,20 @@ Manual only (`workflow_dispatch`):
 
 | Workflow | What it does |
 | --- | --- |
-| `testflight.yml` | Signed iPhone build on `xcode-27`, uploaded to TestFlight. Only the fallback when Xcode Cloud is down or out of hours: it refuses a commit Xcode Cloud is building or has uploaded |
+| `testflight.yml` | Signed iPhone build on `xcode-27`, uploaded to TestFlight. `release.yml` calls it at the tag of every version that changes the app, so by hand it is only the way around a failed upload: it refuses a commit Xcode Cloud has uploaded |
 | `apple.yml` | One part of the pull request run, or more: `only` for some test classes, `pad` for the iPad tests, `shots` for the design-review screenshots, `mac_pictures` for the Mac app's pictures, `build_only`, `lint`, `unit` ([apple-runner.md](apple-runner.md#inputs-manual-runs)) |
 
 Xcode Cloud is the one other automatic build. It builds the iPhone app on Apple's machines and the team's free compute
-hours: on every push to `main` that touches the app or the core it archives the app and hands it to internal
-TestFlight. Its workflow lives in App Store Connect, not in this repo; the repo carries only
+hours: on a push to `main` that touches the app or the core it archives the app and hands it to internal
+TestFlight, at the version `main` carried before that push's release. It is not relied on: out of hours it queues a build and
+cancels it, and it left the first release's own commit alone. The build that carries a version comes from the
+release's `testflight` job, which waits two minutes for Xcode Cloud's status on the tag's commit, follows a
+queued build to its end, and uploads unless Xcode Cloud's build succeeded. Its workflow lives in App Store Connect, not in this repo; the repo carries only
 `apps/apple/ci_scripts/ci_post_clone.sh` (see `apps/apple/README.md`, Xcode Cloud).
 
-After a merge that touches the app, do nothing to ship it: the build shows up as the commit status `App | TestFlight`
-and reaches TestFlight in about ten minutes. Never dispatch `testflight.yml` for a commit Xcode Cloud has; two uploads
-of one merge only produce duplicate builds.
+After a merge that touches the app, do nothing to ship it: the release that follows uploads the build, as the
+`testflight` job of its `release.yml` run. Never dispatch `testflight.yml` after a merge: two uploads of one commit
+only produce duplicate builds.
 
 ## The Mac app's pictures
 
@@ -103,13 +106,14 @@ only with its fork guard, a pre-job hook GitHub runs before any step of every jo
 GitHub checks the change, but a red run costs a round trip, so run the fast layers first: `mise run affected`, then
 `mise run //<lane>:check` for each lane touched (lint, build and unit tests). The git hooks do part of it: pre-commit
 runs the formatters and fast linters for the staged files' languages, and pre-push runs the structure check
-(`mise run structure`, [structure.md](structure.md)), the docs check and the full linters for the languages the
-branch touched ([development.md](development.md), Lint and format). The end-to-end suites are slow: run the tests of
+(`mise run structure`, [structure.md](structure.md)), the docs check, the changelog check and the full linters for
+the languages the branch touched ([development.md](development.md), Lint and format). The end-to-end suites are slow: run the tests of
 the feature you changed and leave the rest to GitHub.
 
 | Change | What to run |
 | --- | --- |
 | Docs, comments, copy, CI config | Nothing |
+| A file in `changes/` | `mise run changelog`, and `mise run changelog:next` to read what the release will say |
 | `shared/`, `project/`, `broker/`, `worker/daemon/` | `mise run //<module>:check`; `mise run //<module>:integration` when the change touches the database; the end-to-end tests of that feature: `cd e2e/go && go test -count=1 ./inbox ./threads` (one folder per feature), or some of them with `-run 'TestA\|TestB'` |
 | A change made for speed | The same, plus `mise run perf` before and after, with the numbers in the pull request and in [performance.md](performance.md) |
 | A change made for how smoothly the iPhone app scrolls | `gh workflow run apple.yml --ref <branch> -f only=AppUITests/ScrollSpeedTests` before and after, with the numbers in the pull request and in [performance.md](performance.md) |

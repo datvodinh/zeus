@@ -12,7 +12,7 @@ What runs on a user's computer. Each folder is its own project.
 
 Daemon releases: `go run ./cmd/release keygen -out release.key` once (keep the key offline; it prints the public key).
 Build with `VERSION=1.2.0 RELEASE_KEY=<key> mise run //worker/daemon:dist` (or take the files from R2's `daemon/v1.2.0/` or
-the `daemon-v1.2.0` GitHub release, which `release.yml` builds, with the darwin binaries Developer ID signed and notarized from repository secrets, and `mise run //worker/daemon:publish` uploads), put the `daemon-<os>-<arch>[.exe]` files in the broker's downloads folder
+the `v1.2.0` GitHub release, which `release.yml` builds, with the darwin binaries Developer ID signed and notarized from repository secrets, and `mise run //worker/daemon:publish` uploads), put the `daemon-<os>-<arch>[.exe]` files in the broker's downloads folder
 and run `release sign`. Daemons pin the key at
 install, take only newer signed versions when idle, and roll back if the new one has not connected within a minute.
 

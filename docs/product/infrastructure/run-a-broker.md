@@ -561,16 +561,16 @@ Settings in `.env`:
 
 ### Released images
 
-A server release (`release.yml`, the `server` job) builds the stack's images for `linux/amd64` and `linux/arm64` and
+A release (`release.yml`, the `server` job) builds the stack's images for `linux/amd64` and `linux/arm64` and
 pushes them to the GitHub Container Registry of the repository: `ghcr.io/<owner>/<repo>/broker:<version>`, built with
 ko on `gcr.io/distroless/static-debian12:nonroot` (`deploy/docker/broker.ko.yaml`), and `.../web:<version>` from
-`deploy/docker/web.Dockerfile`. The web app is released with the server at one version: a change to either releases
-both. Each image's digest is signed with cosign keyless, as `release.yml` on `main` of that repository, and carries
+`deploy/docker/web.Dockerfile`. Both carry the version every part is released at
+([CHANGELOG.md](../../../CHANGELOG.md)). Each image's digest is signed with cosign keyless, as `release.yml` on `main` of that repository, and carries
 its SPDX SBOM (syft) as a signed attestation. `mise run images` builds the same images into this computer's Docker
 (`tools/release/images.sh`).
 
 In the stack, `.env` names them: `IMAGE_REPO` (`ghcr.io/<owner>/<repo>`) and `BROKER_VERSION`. `configure` fills
-both from the checkout's GitHub origin and its newest `server-v*` tag, and `deploy/scripts/verify-images.sh` checks
+both from the checkout's GitHub origin and its newest `v*` tag, and `deploy/scripts/verify-images.sh` checks
 each image with cosign before anything starts: `configure` and `mise run up` refuse to start an image whose signature
 is not that repository's `release.yml` from `main`, and `doctor` reports each one. To check one by hand:
 

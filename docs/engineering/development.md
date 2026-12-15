@@ -216,11 +216,11 @@ rules and the "what to run before you push" table.
 
 | Workflow | When it runs | Does |
 | --- | --- | --- |
-| `release.yml` | Push to `main` | release-please PRs per component; merging one builds that component: the server's signed images on GHCR (with the web app and the backup job), the daemon's binaries (darwin ones Developer ID signed and notarized), the Mac app's notarized DMG ([ci.md](ci.md#what-runs-on-github)) |
-| `testflight.yml` | Manual only | Signed build uploaded to TestFlight, on `xcode-27`; only the fallback for Xcode Cloud, which uploads every merge to `main`, and it refuses a commit Xcode Cloud has |
+| `release.yml` | Push to `main` | Cuts the next version when the push changes a part: writes it into `CHANGELOG.md` from `changes/`, tags it and opens its GitHub release, then builds the parts at the tag: the signed images on GHCR (the broker, the web app and the backup job), the daemon's binaries (darwin ones Developer ID signed and notarized), the Mac app's notarized DMG ([Releases](#releases), [ci.md](ci.md#what-runs-on-github)) |
+| `testflight.yml` | From `release.yml`, at the tag of each version that changes the app; on dispatch | Signed iPhone build uploaded to TestFlight, on `xcode-27`. It leaves alone a commit Xcode Cloud has uploaded |
 | `ci.yml` | A pull request and a push to `main` (touched lanes); weekly and on dispatch (every lane) | Lint, type-check, build, unit and integration tests, the generated-code check, the desktop's Linux build and the end-to-end suites; weekly and on dispatch also TLC over the checked models |
 | `apple.yml` | A pull request that touches the Apple apps, the core, `proto/`, `e2e/apple/` or the web stack; on dispatch | SwiftLint and the wire-type check, the Swift unit tests, the build and the iPhone UI tests on one simulator, on `xcode-27`; dispatch inputs `only`, `shots`, `pad`, `build_only`, `mac_pictures`, `lint`, `unit` ([apple-runner.md](apple-runner.md#inputs-manual-runs)) |
-| `desktop.yml` | A change under `apps/pwa/desktop/`, weekly, on dispatch, on a desktop release | Tauri builds for Windows and Linux (`ci.yml`'s `desktop` job builds Linux on every change to the desktop lane) |
+| `desktop.yml` | A change under `apps/pwa/desktop/`, weekly, on dispatch | Tauri builds for Windows and Linux (`ci.yml`'s `desktop` job builds Linux on every change to the desktop lane) |
 | `cache-cleanup.yml` | A pull request closes | Deletes that pull request's caches |
 
 - Apple jobs run on GitHub's standard `xcode-27` runners, never a larger (billed) one.
@@ -242,8 +242,83 @@ Affected lanes (`tools/affected/affected.sh`):
 
 ## Releases
 
-release-please (`.github/release-please/config.json`) keeps one release PR per component with tags `server-v*`
-(the broker), `daemon-v*`, `sidecar-v*`, `apple-v*`, `desktop-v*`. The daemon is versioned on its own.
+Every part is released together at one version: the iPhone, iPad and Mac apps, the web app, the broker and the
+daemon. The version is the newest heading in [`CHANGELOG.md`](../../CHANGELOG.md), which is the only place it is
+written, and a release is the tag `v<version>` with a GitHub release of the same name. One version, because the
+parts speak one wire contract and change together: a person asks "what is in 1.3.0" once, and a change under
+`shared/` or `project/` is in the next release like any other.
+
+Nobody cuts a release. Every push to `main` that changes a part is the next version, cut by `release.yml` within
+minutes, so a merged pull request is a version of its own unless several land together.
+
+### Change files
+
+A pull request that changes what a person using an app or running a broker would notice adds one file to
+[`changes/`](../../changes/README.md), named `<a-few-words>.<kind>.md`. The largest kind among the files a release
+takes decides its number:
+
+| Kind | For | The version goes |
+| --- | --- | --- |
+| `fix` | Something that was wrong and is right now | 1.2.3 to 1.2.4 |
+| `feature` | Something new, or something that works differently | 1.2.3 to 1.3.0 |
+| `breaking` | An upgrade needs a step by hand, or the apps and daemons of the version before stop working with the new broker | 1.2.3 to 2.0.0 |
+
+Inside are plain sentences about what changed for that person, not the commit's title, under the parts they change:
+
+| Section | Holds |
+| --- | --- |
+| Everywhere | What every app shows, or what the system does whatever app you use |
+| iPhone, iPad and Mac | The native apps |
+| Web and desktop | The web app and the Windows and Linux shell around it |
+| Broker | What the person who runs a broker sees: the stack, its settings, its commands |
+| Daemon | What runs on each paired computer |
+| Upgrading | What to do by hand when moving to this version; a `breaking` file must have it |
+
+One file a pull request, so two pull requests never edit the same lines and `CHANGELOG.md` is written only by the
+release. A change merged without a file is still released: as a fix, under its commit's title (a pull request's
+title for a merge) in a last section, Other changes. A commit that ships nothing is no version: one that touches
+only docs, tests, CI, `tools/`, `e2e/` or the landing page.
+
+`mise run changelog` (`tools/release/changelog.mjs check`) refuses a change file or a `CHANGELOG.md` of any other
+shape; it runs in `ci.yml`, in `mise run check` and in the pre-push hook. `mise run changelog:next` prints the
+version and the lines the next release would write.
+
+### What a release does
+
+`release.yml` runs on every push to `main`, one run at a time:
+
+1. `cut` gathers the files in `changes/` and the commits since the last release that shipped something with no
+   file. With neither it stops, and nothing is released. Otherwise it writes `## <version> (<today>)` with their
+   lines into `CHANGELOG.md`, deletes the change files, writes the version into `apps/apple/Project.swift`
+   (`MARKETING_VERSION`), commits that to `main` as `Release <version>` and tags the commit `v<version>`. The
+   commit and the tag are pushed together or not at all; when `main` moved meanwhile it cuts again from the new
+   tip. Its own push starts no workflow, so a release never releases itself.
+2. `notes` opens the GitHub release `v<version>` with that version's lines as its notes.
+3. The other jobs build the parts at the tag ([ci.md](ci.md#what-runs-on-github)): the broker and web images, the
+   daemon's binaries, the Mac app's DMG and the sidecar.
+4. `testflight` uploads the iPhone app at that version to TestFlight (`testflight.yml`, at the tag) when the app, the
+   core, `proto/`, `design/` or `testflight.yml` changed since the version before. A version that changes none of
+   them uploads no build, so the newest build on TestFlight is the newest version that changed the app.
+
+A job that fails is run again alone with Re-run failed jobs. A release does not wait for `ci.yml`: a pull request
+is checked before it merges, and a version that turns out broken is followed by the fix's version.
+
+Releasing publishes, and installs nothing: a stack moves when its `.env` names the new `BROKER_VERSION`, and a
+daemon updates once the release is signed with the offline key and put in the broker's downloads
+([updates.md](../product/infrastructure/updates.md#self-update)).
+
+### Where the version shows
+
+| Part | Where |
+| --- | --- |
+| Broker and daemon | `broker -version` and `daemon version`, built in with `-ldflags` (`shared/common.Version`). The daemon's self-update takes only a newer one |
+| The stack's images | The tag: `ghcr.io/<owner>/<repo>/broker:<version>` and `web:<version>`, named by `BROKER_VERSION` in a stack's `.env` |
+| iPhone, iPad and Mac | The app's version. TestFlight lists a build as `<version> (<build>)`, uploaded by the release |
+| The Mac app's DMG | Its file name, on the GitHub release |
+
+The file starts at 1.0.4, the newest version anything carried before releases were cut this way (daemons built by
+hand were 1.0.0 to 1.0.4, and the iPhone app was 1.0 on TestFlight), so every release is above all of them.
+
 Signing keys (Apple, App Store Connect, the daemon release key) come from environment variables or files outside the
 repo only.
 

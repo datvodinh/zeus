@@ -10,7 +10,7 @@ stack the UI tests start (`e2e/go/webstack`): `lint`, `unit` and `build` (with t
 `build` in six parts at once, each with every sixth test class by name, since one runner takes over an hour for the
 whole suite; a dispatch runs one `build`. A fork's
 pull request runs it once its run is approved, with no secrets: none of its jobs use one. A dispatch runs a single
-part (below). `testflight.yml` builds and uploads only when dispatched (Xcode Cloud uploads merges to `main`).
+part (below). `testflight.yml` builds and uploads when a release calls it, or when dispatched.
 
 ## What a run does
 

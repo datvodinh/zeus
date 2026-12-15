@@ -51,8 +51,9 @@ All set on 2026-12-14, right after the switch:
   The runners' guard does not depend on it: approval only decides whether GitHub's own runners run a fork's job.
   Approving one still means reading its `.github/workflows/` changes first: on GitHub's runners it gets a read-only
   token and no secrets.
-- Workflow token read-only by default (already so). "Allow GitHub Actions to create and approve pull requests" stays
-  on: release-please opens the release pull requests with the workflow token.
+- Workflow token read-only by default (already so). The `cut` job of `release.yml` asks for `contents: write` to
+  push each release's commit and tag to `main`; it runs only on a push to `main`, never for a pull request. "Allow GitHub Actions to create and approve pull requests" is on,
+  and no workflow uses it.
 - A ruleset on the default branch, "main: no force push or deletion".
 - Secret scanning with push protection, Dependabot alerts, private vulnerability reporting
   ([SECURITY.md](../../.github/SECURITY.md)). Wiki off.

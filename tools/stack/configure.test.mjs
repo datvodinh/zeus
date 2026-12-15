@@ -4,11 +4,11 @@ import { BASE_ENV, envFile, RELEASED, run, stack, standIns } from "./standins.mj
 
 const SCRIPT = "deploy/scripts/configure.sh";
 const ARGS = ["--mode", "local", "--yes"];
-const TAGS = ["server-v1.2.0", "server-v1.10.0", "server-v2.0.0-rc.1", "daemon-v9.0.0"];
+const TAGS = ["v1.2.0", "v1.10.0", "v2.0.0-rc.1", "daemon-v9.0.0", "server-v9.0.0"];
 
 const upAt = (calls) => calls.findIndex((c) => c.startsWith("docker compose up"));
 
-test("a new stack runs the newest server release of its origin, its signatures checked before it starts", () => {
+test("a new stack runs the newest release of its origin, its signatures checked before it starts", () => {
   const r = stack({ tags: TAGS });
   const s = standIns({ signed: RELEASED("1.10.0") });
   const out = run(r, SCRIPT, ARGS, s);

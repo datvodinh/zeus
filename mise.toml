@@ -96,6 +96,7 @@ description = "Lint, type-check, build and unit-test every lane that runs on Lin
 run = [
   "mise run structure",
   "mise run docs",
+  "mise run changelog",
   "mise run lint",
   "mise run //shared:check",
   "mise run //project:check",
@@ -124,6 +125,14 @@ run = "node tools/docs/docs.mjs"
 [tasks."docs:diagrams"]
 description = "Docs check, plus parse every Mermaid block with the Mermaid CLI (needs Chrome)"
 run = "node tools/docs/docs.mjs --diagrams"
+
+[tasks.changelog]
+description = "Changelog check: CHANGELOG.md's shape, the version it names and the files in changes/ (docs/engineering/development.md, Releases)"
+run = "node tools/release/changelog.mjs check"
+
+[tasks."changelog:next"]
+description = "The version the next push to main would release, and the lines it would write, from changes/ and the commits with no file there"
+run = "node tools/release/changelog.mjs next"
 
 [tasks.lint]
 description = "Lint and format checks for every language (docs/engineering/development.md); name lanes to run fewer: mise run lint go ts"

@@ -50,10 +50,10 @@ image_repo() {
   path="$(git config --get remote.origin.url 2>/dev/null | sed -n 's#^.*github\.com[:/]\([^/]*/[^/]*\)$#\1#p')"
   [ -z "$path" ] || echo "ghcr.io/${path%.git}" | tr '[:upper:]' '[:lower:]'
 }
-# The newest server release tagged on the origin (server-v1.2.0), without asking for a password.
+# The newest release tagged on the origin (v1.2.0), without asking for a password.
 newest_release() {
-  GIT_TERMINAL_PROMPT=0 git ls-remote --tags --refs origin 'server-v*' 2>/dev/null |
-    sed -n 's#.*refs/tags/server-v\([0-9]*\.[0-9]*\.[0-9]*\)$#\1#p' | sort -t. -k1,1n -k2,2n -k3,3n | tail -n 1
+  GIT_TERMINAL_PROMPT=0 git ls-remote --tags --refs origin 'v*' 2>/dev/null |
+    sed -n 's#.*refs/tags/v\([0-9]*\.[0-9]*\.[0-9]*\)$#\1#p' | sort -t. -k1,1n -k2,2n -k3,3n | tail -n 1
 }
 
 # The IPv4 address a host name points at, or nothing.

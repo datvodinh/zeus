@@ -1,15 +1,21 @@
 name: testflight
 
-# Signed App Store build of the iPhone app, uploaded to TestFlight on demand only. Xcode Cloud uploads every merge to
-# main (apps/apple/README.md, Xcode Cloud); this is the fallback when Xcode Cloud is down or out of hours. Never
-# dispatch it after a merge "to ship": it refuses a commit Xcode Cloud is building or has already uploaded.
+# Signed App Store build of the iPhone app, uploaded to TestFlight. release.yml calls it at the tag of every version
+# that changes the app (docs/engineering/development.md, Releases), so never dispatch it after a merge "to ship".
+# By hand it is the way around a failed upload. It leaves alone a commit Xcode Cloud has uploaded.
 on:
   workflow_dispatch:
     inputs:
       force:
-        description: Upload even though Xcode Cloud is building or has uploaded this commit
+        description: Upload even though Xcode Cloud has uploaded this commit
         type: boolean
         default: false
+  workflow_call:
+    inputs:
+      ref:
+        description: The tag a release uploads
+        type: string
+        required: true
 
 permissions:
   contents: read
@@ -20,7 +26,55 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  # Xcode Cloud reports each build as the commit status "App | TestFlight", usually within a minute of the push.
+  xcode-cloud:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    outputs:
+      upload: ${{ steps.status.outputs.upload }}
+    steps:
+      - id: status
+        name: Leave the commit to Xcode Cloud when it uploaded it
+        env:
+          GH_TOKEN: ${{ github.token }}
+          XCODE_CLOUD_STATUS: App | TestFlight
+          REF: ${{ inputs.ref || github.sha }}
+          FORCE: ${{ inputs.force }}
+          CALLED: ${{ inputs.ref != '' }}
+        run: |
+          if [ "$FORCE" = true ]; then echo "upload=true" >> "$GITHUB_OUTPUT"; exit 0; fi
+          sha="$(gh api "repos/$GITHUB_REPOSITORY/commits/$REF" -q .sha)"
+          # A status that never comes within two minutes means Xcode Cloud left the commit alone. One that comes is
+          # followed to its end: Xcode Cloud queues a build and cancels it when it is out of hours.
+          state=""
+          for try in $(seq 1 200); do
+            state=$(gh api "repos/$GITHUB_REPOSITORY/commits/$sha/statuses?per_page=100" |
+              jq -r --arg c "$XCODE_CLOUD_STATUS" '[.[] | select(.context == $c)] | first | .state // ""')
+            case "$state" in
+              success | failure | error) break ;;
+              "") [ "$try" -lt 12 ] || break ;;
+            esac
+            sleep 10
+          done
+          case "$state" in
+            pending | success)
+              echo "upload=false" >> "$GITHUB_OUTPUT"
+              if [ "$CALLED" = true ]; then
+                echo "::notice::Xcode Cloud has $sha ($state) and uploads it to TestFlight itself."
+              else
+                echo "::error::Xcode Cloud has this commit ($state) and uploads it to TestFlight itself. Nothing to do here; run with force only when Xcode Cloud is down."
+                exit 1
+              fi
+              ;;
+            *)
+              echo "Xcode Cloud status for $sha: ${state:-none}. Uploading from the runner."
+              echo "upload=true" >> "$GITHUB_OUTPUT"
+              ;;
+          esac
+
   testflight:
+    needs: xcode-cloud
+    if: needs.xcode-cloud.outputs.upload == 'true'
     runs-on: xcode-27
     timeout-minutes: 45
     env:
@@ -33,29 +87,8 @@ jobs:
       ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
       DIST_P12_PASSWORD: ${{ secrets.APPLE_DIST_P12_PASSWORD }}
     steps:
-      # Xcode Cloud reports each build as the commit status "App | TestFlight", usually within a minute of the push.
-      - name: Leave the commit to Xcode Cloud when it has it
-        if: ${{ !inputs.force }}
-        env:
-          GH_TOKEN: ${{ github.token }}
-          XCODE_CLOUD_STATUS: App | TestFlight
-        run: |
-          state=""
-          for _ in $(seq 1 12); do
-            state=$(curl -fsSL -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" \
-              "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/statuses?per_page=100" |
-              jq -r --arg c "$XCODE_CLOUD_STATUS" '[.[] | select(.context == $c)] | first | .state // ""')
-            [ -n "$state" ] && break
-            sleep 10
-          done
-          case "$state" in
-            pending | success)
-              echo "::error::Xcode Cloud has this commit ($state) and uploads it to TestFlight itself. Nothing to do here; run with force only when Xcode Cloud is down."
-              exit 1
-              ;;
-            *) echo "Xcode Cloud status for $GITHUB_SHA: ${state:-none}. Uploading from the runner." ;;
-          esac
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with: { ref: "${{ inputs.ref }}" }
       - uses: jdx/mise-action@ea69a564b0fc6275e517b0f8e00bb1c5cb3cbedd # v5.6.1
       - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
