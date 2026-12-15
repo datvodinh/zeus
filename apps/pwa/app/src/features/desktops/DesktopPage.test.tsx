@@ -6,7 +6,7 @@ import { FakeClient } from "../../test/fakeClient.ts";
 import { toolItem } from "../../test/feedItems.ts";
 import { renderScreen } from "../../test/render.tsx";
 import { desktopVm, fleetView, machineVm, threadView } from "../../test/vm.ts";
-import { DesktopPage, latestSteps } from "./DesktopPage.tsx";
+import { DesktopPage, latestCalls } from "./DesktopPage.tsx";
 
 afterEach(() => history.replaceState(null, "", "/"));
 
@@ -69,7 +69,7 @@ test("an agent's own desktop is only watched: no Control and no Open", () => {
   expect(screen.queryByTestId("desktop-open")).toBeNull();
 });
 
-test("a desktop with a thread leads with Open Thread and shows its latest steps", async () => {
+test("a desktop with a thread leads with Open Thread and shows its latest calls as one line", async () => {
   const client = new FakeClient();
   const steps: Item[] = [
     toolItem({ id: "a", title: "old" }),
@@ -82,8 +82,8 @@ test("a desktop with a thread leads with Open Thread and shows its latest steps"
     studio,
     client,
   );
-  expect(screen.getByTestId("desktop-steps").textContent).toContain("one");
-  expect(screen.getByTestId("desktop-steps").textContent).not.toContain("old");
+  const line = within(screen.getByTestId("desktop-steps")).getByTestId("calls-line");
+  expect(line.dataset.calls).toBe("one two");
   await user.click(screen.getByTestId("open-thread"));
   expect(location.pathname).toBe("/t/t1");
 });
@@ -95,8 +95,16 @@ test("the locked real screen offers Turn On, which asks with the passkey sheet",
   expect(screen.getByRole("dialog", { name: "Turn on the real screen of Studio?" })).toBeTruthy();
 });
 
-test("the latest steps are the last run of tool calls, at most six", () => {
-  const tools = Array.from({ length: 8 }, (_, i) => toolItem({ id: `t${i}` }));
-  expect(latestSteps(tools).map((t) => t.id)).toEqual(["t2", "t3", "t4", "t5", "t6", "t7"]);
-  expect(latestSteps([])).toEqual([]);
+test("the latest calls are the last run that has a call; a feed without one has none", () => {
+  const items: Item[] = [
+    toolItem({ id: "a" }),
+    { type: "agent", id: "x", tsMs: 0, text: "hi" },
+    toolItem({ id: "b" }),
+    toolItem({ id: "c" }),
+    { type: "thought", id: "th", tsMs: 0, text: "hm" },
+    { type: "agent", id: "y", tsMs: 0, text: "so" },
+    { type: "thought", id: "th2", tsMs: 0, text: "hm" },
+  ];
+  expect(latestCalls(items)?.entries.map((e) => e.id)).toEqual(["b", "c", "th"]);
+  expect(latestCalls([])).toBeUndefined();
 });

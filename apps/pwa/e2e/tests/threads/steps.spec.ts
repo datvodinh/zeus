@@ -1,7 +1,7 @@
 import { coordinator, screenWorker } from "../../support/scenarios.ts";
 import { expect, startThread, test } from "../../support/stack.ts";
 
-test("the steps list under the live screen: a computer step shows the screen as it was, Back to Live goes back", async ({
+test("a computer step in the line of calls shows the screen as it was, Back to Live goes back", async ({
   app,
   broker,
 }) => {
@@ -11,13 +11,20 @@ test("the steps list under the live screen: a computer step shows the screen as 
   await startThread(app, broker, p, "start: screen steps");
 
   const pane = app.getByTestId("pane");
-  const rows = pane.locator('[data-testid="step-row"][data-kind="computer"]');
-  await expect(rows).toHaveText([/Look at the screen/, /Click \(300, 230\)/, /Type “hello from the agent”/], {
-    timeout: 60_000,
-  });
+  const line = pane.getByTestId("calls-line");
+  await expect(line).toHaveText("Looked at the screen, clicked 1 time, typed 1 time", { timeout: 60_000 });
   await expect(pane.getByTestId("screen-strip")).toBeVisible();
 
-  await rows.filter({ hasText: "Click (300, 230)" }).click();
+  const panel = app.getByTestId("calls-panel");
+  const rows = panel.locator('[data-testid="call-row"][data-kind="computer"]');
+  await line.click();
+  await expect(rows).toHaveText([
+    /Looked at the screen/,
+    /Clicked \(300, 230\)/,
+    /Typed “hello from the agent”/,
+  ]);
+  await rows.filter({ hasText: "Clicked (300, 230)" }).click();
+  await expect(panel).toHaveCount(0);
   const pic = pane.getByTestId("step-picture");
   await expect(pic).toContainText("Click (300, 230)");
   await expect(pic).toContainText("focus the field");
@@ -34,7 +41,8 @@ test("the steps list under the live screen: a computer step shows the screen as 
   await app.route("**/v1/threads/*/steps/*", (r) =>
     r.fulfill({ status: 404, body: "no screenshot for this step" }),
   );
-  await rows.filter({ hasText: "Type “hello from the agent”" }).click();
+  await line.click();
+  await rows.filter({ hasText: "Typed “hello from the agent”" }).click();
   await expect(pic).toContainText("Type “hello from the agent”");
   await expect(pic.getByRole("img")).toHaveCount(0);
 });

@@ -124,20 +124,21 @@ item moves, new items append at the bottom without shifting anything, and red ma
   how long each turn took.
 - The presence bubble (`ActivityLine` around `PresenceBubble`, design system 63, `DesignSystem/Presence.swift`) ends a
   running turn: three dots in a soft capsule, 40 tall in every state, appearing 400 ms into a turn with nothing
-  streamed. Thinking is the dots alone. In the project chat, which draws no tool rows, a running call adds its words
+  streamed. Thinking is the dots alone. In the project chat, which draws no calls, a running call adds its words
   ("Run the checkout tests"); a message on its way reads "To Fix currency" with the dots drifting; after 30 s without
   output the dots breathe beside "\<machine\> · 40s". A feed that stops on an open question ends on the one bubble
   that takes the accent, "Waiting for you". Agent text streams with a breathing dot.
-- A thread's tool calls are its step rows (`StepRows` in `Features/Thread/ThreadSteps.swift`, `StepRow`): the time
-  in mono, the call's glyph and what it did, the running one in text color with the pulse dot; a tap opens what the
-  call showed. While the thread waits on you, a call in flight is held, not running.
+- A thread's tool calls are lines (`CallsLine` in `Feed/Calls/`, design system 66): each run of calls is one gray
+  line in the words of what it did (`CallWords` in `AppRules/Calls/`), the running one by name with the dots. A tap
+  opens the group (`CallsPanel`): a sheet on iPhone (`callsHost`), a popover on the desk, a row a call and a page for
+  each (`CallPage`). While the thread waits on you, a call in flight is held, not running.
 - The plan lives in the thread's header: the capsule's count and the plan panel (`PlanPanel` in
   `Features/Thread/PlanPanel.swift`); the status line under it is the current step. `PlanCard` stays only for the daily
   brief.
   Approvals in a thread are the same white block as in chat (`NeedsYouBlock` around `NeedsYouCard`), a failed turn a
   `FailureBlock` with the red ×, Open Log and Run Again (`ThreadAct retry`); Resolve is in the thread's More menu. While a turn runs, an empty composer offers Stop
   (`ThreadAct stop`).
-- Nothing spins: progress is the three dots (`Dots`, also in busy buttons, tool rows, the sidebar and the avatar's
+- Nothing spins: progress is the three dots (`Dots`, also in busy buttons, a line of calls, the sidebar and the avatar's
   working mark), and shimmer is drawn by hand (`.shimmer()`), not `ProgressView`; both hold still under Reduce
   Motion. Lists and cards show a `MarkGlyph` and words per thread state.
 - The Live Activity shows the title, the step and up to eight progress bars; the Dynamic Island shows the step count.

@@ -1,5 +1,6 @@
 import type { PullVm, ThreadVm } from "@app/client";
 import { Fragment, type ReactNode } from "react";
+import { CopyButton } from "./CopyButton.tsx";
 import { type Block, blocks } from "./markdownBlocks.ts";
 import { tagged } from "./tagged.tsx";
 
@@ -99,7 +100,10 @@ function block(b: Block, at: At | undefined, key: string): ReactNode {
     case "code":
       return (
         <div key={key} className="md-code" data-testid="markdown-code">
-          {b.lang && <div className="md-lang">{b.lang}</div>}
+          <div className="md-lang">
+            <span>{b.lang}</span>
+            <CopyButton text={b.text} />
+          </div>
           <pre>{b.text}</pre>
         </div>
       );
@@ -141,10 +145,8 @@ function block(b: Block, at: At | undefined, key: string): ReactNode {
   }
 }
 
-/**
- * A message's text as Markdown (design system 58): headings, lists, tasks, code, quotes, tables and rules, with the
- * threads, pull requests and commits it names as live tags. Paragraph lines sit close; blocks are 10 apart.
- */
+/** A message's text as Markdown (design system 58): headings, lists, tasks, code, quotes, tables and rules, with
+ * the threads, pull requests and commits it names as live tags. Blocks sit 14 apart at 21, and code has Copy. */
 export function markdown(text: string, at?: At): ReactNode {
   const all = blocks(text);
   const first = all[0];

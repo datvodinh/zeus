@@ -1,5 +1,5 @@
 import { Icon } from "@app/ui";
-import { type ReactNode, useEffect, useState } from "react";
+import { type CSSProperties, type ReactNode, useEffect, useState } from "react";
 import { useConnection } from "../../hooks/useClient.ts";
 import { PlaceContext } from "../../hooks/usePlace.ts";
 import { useProjects } from "../../hooks/useProjects.ts";
@@ -7,7 +7,8 @@ import { navigate } from "../../lib/router.ts";
 import { FirstRun } from "./FirstRun.tsx";
 import { MacSidebar } from "./MacSidebar.tsx";
 import { Palette } from "./Palette.tsx";
-import { lastProject, setLastProject, setPaneOpen } from "./pane.ts";
+import { PaneEdge } from "./PaneEdge.tsx";
+import { clampPane, lastProject, paneWidth, setLastProject, setPaneOpen, setPaneWidth } from "./pane.ts";
 import { useMacRoute } from "./routes.tsx";
 
 /**
@@ -21,6 +22,15 @@ export function MacShell({ path, onNewProject }: { path: string; onNewProject: (
   const conn = useConnection();
   const [searching, setSearching] = useState(false);
   const [sideShown, setSideShown] = useState(false);
+  const [paneW, setPaneW] = useState(paneWidth);
+  const [dragging, setDragging] = useState(false);
+  const [winW, setWinW] = useState(() => window.innerWidth);
+  useEffect(() => {
+    const resized = () => setWinW(window.innerWidth);
+    window.addEventListener("resize", resized);
+    return () => window.removeEventListener("resize", resized);
+  }, []);
+  const fit = (w: number) => clampPane(w, winW, winW >= 1100 ? 306 : 0);
   const fallback = projects.find((p) => p.id === lastProject())?.id ?? projects[0]?.id;
   const r = useMacRoute(path, fallback);
   useEffect(() => {
@@ -50,6 +60,8 @@ export function MacShell({ path, onNewProject }: { path: string; onNewProject: (
       data-pane={r.pane ? "open" : undefined}
       data-side={sideShown ? "shown" : undefined}
       data-focus={r.focus ? "" : undefined}
+      data-resizing={dragging ? "" : undefined}
+      style={{ "--pane-w": `${fit(paneW)}px` } as CSSProperties}
       data-testid="mac-window"
     >
       <MacSidebar
@@ -81,6 +93,20 @@ export function MacShell({ path, onNewProject }: { path: string; onNewProject: (
         <aside className="mpane" data-testid="pane">
           <PlaceContext.Provider value="pane">{r.pane}</PlaceContext.Provider>
         </aside>
+      )}
+      {r.pane && (
+        <PaneEdge
+          width={fit(paneW)}
+          onDrag={(w) => {
+            setDragging(true);
+            setPaneW(fit(w));
+          }}
+          onDone={(w) => {
+            setDragging(false);
+            setPaneW(fit(w));
+            setPaneWidth(fit(w));
+          }}
+        />
       )}
       {r.over && <PlaceContext.Provider value="main">{r.over}</PlaceContext.Provider>}
       {searching && (

@@ -22,16 +22,16 @@ describe("in a thread", () => {
     expect(presenceOf([toolItem({ status: "in_progress" })], t, true)).toBeNull();
   });
 
-  test.each([["pending"], ["in_progress"]])("a %s step shows its title", (status) => {
-    expect(presenceOf([toolItem({ status, title: "Run tests", native: "Bash" })], working, false)).toEqual({
-      mode: "tool",
-      label: "Run tests",
-    });
-  });
-
-  test("a running step without a title shows the tool's own name", () => {
-    expect(presenceOf([toolItem({ status: "pending", native: "Grep" })], working, false)?.label).toBe("Grep");
-  });
+  test.each([["pending"], ["in_progress"]])(
+    "a %s call shows nothing here: its own line names it",
+    (status) => {
+      expect(
+        presenceOf([toolItem({ status, title: "Run tests", native: "Bash" })], working, false),
+      ).toBeNull();
+      const click = toolItem({ status, native: "mcp__agent__computer_click", category: "computer" });
+      expect(presenceOf([click], working, false)).toBeNull();
+    },
+  );
 
   test("a running bookkeeping tool of the agent is only thinking", () => {
     const t = toolItem({ status: "in_progress", native: "mcp__agent__checklist", title: "Checklist" });
@@ -75,6 +75,18 @@ describe("in the chat", () => {
     expect(presenceOf([open, agentItem("x")], undefined, false)).toBeNull();
   });
 
+  test("a running step is named, by its title or the tool's own name: the chat draws no calls", () => {
+    expect(
+      presenceOf([toolItem({ status: "pending", title: "Run tests", native: "Bash" })], undefined, true),
+    ).toEqual({
+      mode: "tool",
+      label: "Run tests",
+    });
+    expect(presenceOf([toolItem({ status: "in_progress", native: "Grep" })], undefined, true)?.label).toBe(
+      "Grep",
+    );
+  });
+
   test("the coordinator working is thinking until its words arrive", () => {
     expect(presenceOf([], undefined, true)).toEqual({ mode: "think", label: "" });
     expect(presenceOf([messageItem({ author: "human" })], undefined, true)?.mode).toBe("think");
@@ -84,11 +96,7 @@ describe("in the chat", () => {
 
 test("FeedTail draws the bubble with its label, and nothing when there is no presence", () => {
   const { rerender } = render(
-    <FeedTail
-      items={[toolItem({ status: "pending", title: "Run tests" })]}
-      thread={working}
-      working={false}
-    />,
+    <FeedTail items={[toolItem({ status: "pending", title: "Run tests" })]} working />,
   );
   const bubble = screen.getByRole("status");
   expect(bubble.dataset.mode).toBe("tool");

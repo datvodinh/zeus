@@ -98,8 +98,9 @@ var kindNames = map[protoreflect.Name]string{
 	"decision": "decision", "pull_request_changed": "pr.changed", "schedule_event": "schedule.event", "step": "step", "relay": "relay", "other": "other",
 }
 
-// detailsOnly are the kinds shown only in Details, never in the conversation.
-var detailsOnly = map[string]bool{"run.placed": true, "run.moved": true, "session_state": true, "usage.updated": true, "computer": true, "thread.model_changed": true}
+// detailsOnly are the kinds shown only in Details, never in the conversation. A model change is a quiet line in the
+// conversation (harnesses.md).
+var detailsOnly = map[string]bool{"run.placed": true, "run.moved": true, "session_state": true, "usage.updated": true, "computer": true}
 
 // Append stores one event at the stream's next seq and publishes it. Kind and id default from the body.
 func (l *Log) Append(ctx context.Context, stream string, ev *pb.StreamEvent) (*pb.StreamEvent, error) {

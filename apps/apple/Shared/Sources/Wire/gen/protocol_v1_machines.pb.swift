@@ -780,7 +780,68 @@ public nonisolated struct Protocol_V1_EditorOpen: Sendable {
 
   public var project: String = String()
 
+  /// One thread's tree, from an app that does not send threads.
   public var thread: String = String()
+
+  /// The threads whose trees the editor opens, each the project's and on this machine. Empty with thread: that one.
+  public var threads: [String] = []
+
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  public init() {}
+}
+
+/// EditorTree is one thread's git tree (its work folder) on the computer of its latest run.
+public nonisolated struct Protocol_V1_EditorTree: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  public var thread: String = String()
+
+  public var title: String = String()
+
+  /// The thread's state, as Thread.state.
+  public var state: String = String()
+
+  /// Its agent is running a turn: the tree is read-only in the editor.
+  public var active: Bool = false
+
+  public var machine: String = String()
+
+  public var machineName: String = String()
+
+  /// thread/<id> when the thread works in a repository; empty for a plain folder.
+  public var branch: String = String()
+
+  /// The thread is done or failed: shown behind "Show finished".
+  public var finished: Bool = false
+
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  public init() {}
+}
+
+/// EditorTreesGet lists a project's trees: editor.trees.
+public nonisolated struct Protocol_V1_EditorTreesGet: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  public var project: String = String()
+
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  public init() {}
+}
+
+/// EditorTrees is a project's trees, newest thread first.
+public nonisolated struct Protocol_V1_EditorTrees: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  public var trees: [Protocol_V1_EditorTree] = []
 
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
@@ -806,6 +867,9 @@ public nonisolated struct Protocol_V1_EditorSession: Sendable {
 
   /// It ends after this long with nobody using it.
   public var idleMs: Int64 = 0
+
+  /// The computer opened the asked trees as a workspace. False: its daemon is older and opened a folder.
+  public var workspace: Bool = false
 
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
@@ -840,6 +904,9 @@ public nonisolated struct Protocol_V1_EditorStart: Sendable {
 
   public var thread: String = String()
 
+  /// The trees to open as a workspace, with the titles that name their folders.
+  public var trees: [Protocol_V1_EditorTree] = []
+
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public init() {}
@@ -858,7 +925,10 @@ public nonisolated struct Protocol_V1_EditorReport: Sendable {
   /// The server wants paths without base_path.
   public var stripBase: Bool = false
 
+  /// The folder it opened, or the workspace file when workspace is set.
   public var folder: String = String()
+
+  public var workspace: Bool = false
 
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
@@ -2215,7 +2285,7 @@ nonisolated extension Protocol_V1_RelayReply: SwiftProtobuf.Message, SwiftProtob
 
 nonisolated extension Protocol_V1_EditorOpen: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".EditorOpen"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}machine\0\u{1}project\0\u{1}thread\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}machine\0\u{1}project\0\u{1}thread\0\u{1}threads\0")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -2226,6 +2296,7 @@ nonisolated extension Protocol_V1_EditorOpen: SwiftProtobuf.Message, SwiftProtob
       case 1: try { try decoder.decodeSingularStringField(value: &self.machine) }()
       case 2: try { try decoder.decodeSingularStringField(value: &self.project) }()
       case 3: try { try decoder.decodeSingularStringField(value: &self.thread) }()
+      case 4: try { try decoder.decodeRepeatedStringField(value: &self.threads) }()
       default: break
       }
     }
@@ -2241,6 +2312,9 @@ nonisolated extension Protocol_V1_EditorOpen: SwiftProtobuf.Message, SwiftProtob
     if !self.thread.isEmpty {
       try visitor.visitSingularStringField(value: self.thread, fieldNumber: 3)
     }
+    if !self.threads.isEmpty {
+      try visitor.visitRepeatedStringField(value: self.threads, fieldNumber: 4)
+    }
     try unknownFields.traverse(visitor: &visitor)
   }
 
@@ -2248,6 +2322,132 @@ nonisolated extension Protocol_V1_EditorOpen: SwiftProtobuf.Message, SwiftProtob
     if lhs.machine != rhs.machine {return false}
     if lhs.project != rhs.project {return false}
     if lhs.thread != rhs.thread {return false}
+    if lhs.threads != rhs.threads {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+nonisolated extension Protocol_V1_EditorTree: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".EditorTree"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}thread\0\u{1}title\0\u{1}state\0\u{1}active\0\u{1}machine\0\u{3}machine_name\0\u{1}branch\0\u{1}finished\0")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularStringField(value: &self.thread) }()
+      case 2: try { try decoder.decodeSingularStringField(value: &self.title) }()
+      case 3: try { try decoder.decodeSingularStringField(value: &self.state) }()
+      case 4: try { try decoder.decodeSingularBoolField(value: &self.active) }()
+      case 5: try { try decoder.decodeSingularStringField(value: &self.machine) }()
+      case 6: try { try decoder.decodeSingularStringField(value: &self.machineName) }()
+      case 7: try { try decoder.decodeSingularStringField(value: &self.branch) }()
+      case 8: try { try decoder.decodeSingularBoolField(value: &self.finished) }()
+      default: break
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    if !self.thread.isEmpty {
+      try visitor.visitSingularStringField(value: self.thread, fieldNumber: 1)
+    }
+    if !self.title.isEmpty {
+      try visitor.visitSingularStringField(value: self.title, fieldNumber: 2)
+    }
+    if !self.state.isEmpty {
+      try visitor.visitSingularStringField(value: self.state, fieldNumber: 3)
+    }
+    if self.active != false {
+      try visitor.visitSingularBoolField(value: self.active, fieldNumber: 4)
+    }
+    if !self.machine.isEmpty {
+      try visitor.visitSingularStringField(value: self.machine, fieldNumber: 5)
+    }
+    if !self.machineName.isEmpty {
+      try visitor.visitSingularStringField(value: self.machineName, fieldNumber: 6)
+    }
+    if !self.branch.isEmpty {
+      try visitor.visitSingularStringField(value: self.branch, fieldNumber: 7)
+    }
+    if self.finished != false {
+      try visitor.visitSingularBoolField(value: self.finished, fieldNumber: 8)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: Protocol_V1_EditorTree, rhs: Protocol_V1_EditorTree) -> Bool {
+    if lhs.thread != rhs.thread {return false}
+    if lhs.title != rhs.title {return false}
+    if lhs.state != rhs.state {return false}
+    if lhs.active != rhs.active {return false}
+    if lhs.machine != rhs.machine {return false}
+    if lhs.machineName != rhs.machineName {return false}
+    if lhs.branch != rhs.branch {return false}
+    if lhs.finished != rhs.finished {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+nonisolated extension Protocol_V1_EditorTreesGet: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".EditorTreesGet"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}project\0")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularStringField(value: &self.project) }()
+      default: break
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    if !self.project.isEmpty {
+      try visitor.visitSingularStringField(value: self.project, fieldNumber: 1)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: Protocol_V1_EditorTreesGet, rhs: Protocol_V1_EditorTreesGet) -> Bool {
+    if lhs.project != rhs.project {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+nonisolated extension Protocol_V1_EditorTrees: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".EditorTrees"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}trees\0")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeRepeatedMessageField(value: &self.trees) }()
+      default: break
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    if !self.trees.isEmpty {
+      try visitor.visitRepeatedMessageField(value: self.trees, fieldNumber: 1)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: Protocol_V1_EditorTrees, rhs: Protocol_V1_EditorTrees) -> Bool {
+    if lhs.trees != rhs.trees {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }
@@ -2255,7 +2455,7 @@ nonisolated extension Protocol_V1_EditorOpen: SwiftProtobuf.Message, SwiftProtob
 
 nonisolated extension Protocol_V1_EditorSession: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".EditorSession"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}id\0\u{1}url\0\u{1}machine\0\u{1}folder\0\u{3}idle_ms\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}id\0\u{1}url\0\u{1}machine\0\u{1}folder\0\u{3}idle_ms\0\u{1}workspace\0")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -2268,6 +2468,7 @@ nonisolated extension Protocol_V1_EditorSession: SwiftProtobuf.Message, SwiftPro
       case 3: try { try decoder.decodeSingularStringField(value: &self.machine) }()
       case 4: try { try decoder.decodeSingularStringField(value: &self.folder) }()
       case 5: try { try decoder.decodeSingularInt64Field(value: &self.idleMs) }()
+      case 6: try { try decoder.decodeSingularBoolField(value: &self.workspace) }()
       default: break
       }
     }
@@ -2289,6 +2490,9 @@ nonisolated extension Protocol_V1_EditorSession: SwiftProtobuf.Message, SwiftPro
     if self.idleMs != 0 {
       try visitor.visitSingularInt64Field(value: self.idleMs, fieldNumber: 5)
     }
+    if self.workspace != false {
+      try visitor.visitSingularBoolField(value: self.workspace, fieldNumber: 6)
+    }
     try unknownFields.traverse(visitor: &visitor)
   }
 
@@ -2298,6 +2502,7 @@ nonisolated extension Protocol_V1_EditorSession: SwiftProtobuf.Message, SwiftPro
     if lhs.machine != rhs.machine {return false}
     if lhs.folder != rhs.folder {return false}
     if lhs.idleMs != rhs.idleMs {return false}
+    if lhs.workspace != rhs.workspace {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }
@@ -2335,7 +2540,7 @@ nonisolated extension Protocol_V1_EditorClose: SwiftProtobuf.Message, SwiftProto
 
 nonisolated extension Protocol_V1_EditorStart: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".EditorStart"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}session\0\u{3}base_path\0\u{1}project\0\u{1}thread\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}session\0\u{3}base_path\0\u{1}project\0\u{1}thread\0\u{1}trees\0")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -2347,6 +2552,7 @@ nonisolated extension Protocol_V1_EditorStart: SwiftProtobuf.Message, SwiftProto
       case 2: try { try decoder.decodeSingularStringField(value: &self.basePath) }()
       case 3: try { try decoder.decodeSingularStringField(value: &self.project) }()
       case 4: try { try decoder.decodeSingularStringField(value: &self.thread) }()
+      case 5: try { try decoder.decodeRepeatedMessageField(value: &self.trees) }()
       default: break
       }
     }
@@ -2365,6 +2571,9 @@ nonisolated extension Protocol_V1_EditorStart: SwiftProtobuf.Message, SwiftProto
     if !self.thread.isEmpty {
       try visitor.visitSingularStringField(value: self.thread, fieldNumber: 4)
     }
+    if !self.trees.isEmpty {
+      try visitor.visitRepeatedMessageField(value: self.trees, fieldNumber: 5)
+    }
     try unknownFields.traverse(visitor: &visitor)
   }
 
@@ -2373,6 +2582,7 @@ nonisolated extension Protocol_V1_EditorStart: SwiftProtobuf.Message, SwiftProto
     if lhs.basePath != rhs.basePath {return false}
     if lhs.project != rhs.project {return false}
     if lhs.thread != rhs.thread {return false}
+    if lhs.trees != rhs.trees {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }
@@ -2380,7 +2590,7 @@ nonisolated extension Protocol_V1_EditorStart: SwiftProtobuf.Message, SwiftProto
 
 nonisolated extension Protocol_V1_EditorReport: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".EditorReport"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}session\0\u{1}error\0\u{3}strip_base\0\u{1}folder\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}session\0\u{1}error\0\u{3}strip_base\0\u{1}folder\0\u{1}workspace\0")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -2392,6 +2602,7 @@ nonisolated extension Protocol_V1_EditorReport: SwiftProtobuf.Message, SwiftProt
       case 2: try { try decoder.decodeSingularStringField(value: &self.error) }()
       case 3: try { try decoder.decodeSingularBoolField(value: &self.stripBase) }()
       case 4: try { try decoder.decodeSingularStringField(value: &self.folder) }()
+      case 5: try { try decoder.decodeSingularBoolField(value: &self.workspace) }()
       default: break
       }
     }
@@ -2410,6 +2621,9 @@ nonisolated extension Protocol_V1_EditorReport: SwiftProtobuf.Message, SwiftProt
     if !self.folder.isEmpty {
       try visitor.visitSingularStringField(value: self.folder, fieldNumber: 4)
     }
+    if self.workspace != false {
+      try visitor.visitSingularBoolField(value: self.workspace, fieldNumber: 5)
+    }
     try unknownFields.traverse(visitor: &visitor)
   }
 
@@ -2418,6 +2632,7 @@ nonisolated extension Protocol_V1_EditorReport: SwiftProtobuf.Message, SwiftProt
     if lhs.error != rhs.error {return false}
     if lhs.stripBase != rhs.stripBase {return false}
     if lhs.folder != rhs.folder {return false}
+    if lhs.workspace != rhs.workspace {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }

@@ -29,7 +29,7 @@ struct FeedView: View {
     var body: some View {
         let deleting = MessageActions.shared.deleting
         let deleted = MessageActions.shared.deleted
-        let rows = Feed.rows(items).filter { r in
+        let rows = Feed.rows(items, inThread: inThread).filter { r in
             if deleted.contains(r.id) { return false }
             if case .item(let it) = r, it.marks?.deleted == true, !deleting.contains(r.id) { return false }
             return true
@@ -49,8 +49,8 @@ struct FeedView: View {
                 }
             })
         let sight = FeedSight(
-            inThread: inThread, failedThread: live?.thread?.state == "failed", openThought: marks.openThought, tagged: tagged,
-            pulls: pulls)
+            inThread: inThread, inTurn: live?.thread?.inTurn ?? false, failedThread: live?.thread?.state == "failed",
+            openThought: marks.openThought, tagged: tagged, pulls: pulls)
         let entries = FeedEntry.list(rows, layout: layout, sight: sight)
         let lastAgent = inThread ? rows.last { if case .item(.agent) = $0 { true } else { false } }?.id : nil
         let found = FindInChat.shared.found(in: stream)
@@ -82,7 +82,6 @@ struct FeedView: View {
             }
         }
         .region("feed")
-        .environment(\.toolsBlocked, live?.thread?.state == "needs_you")
         .environment(\.gitPlace, GitPlace(project: project, stream: stream, pulls: pulls))
     }
 
@@ -205,7 +204,7 @@ struct Marks {
 
     /// What the newest running call is doing, in the words of its step row.
     static func runningStep(_ rows: [FeedRow]) -> String {
-        guard case .tools(_, let ts)? = rows.last, let t = ts.last(where: \.running) else { return "" }
+        guard case .calls(_, let es)? = rows.last, let t = es.compactMap(\.call).last(where: \.running) else { return "" }
         return Act.step(t)
     }
 
@@ -216,7 +215,7 @@ struct Marks {
     }
 
     static func isRunningTools(_ r: FeedRow) -> Bool {
-        if case .tools(_, let ts) = r { return ts.contains(where: \.running) }
+        if case .calls(_, let es) = r { return es.contains { $0.call?.running == true } }
         return false
     }
 }

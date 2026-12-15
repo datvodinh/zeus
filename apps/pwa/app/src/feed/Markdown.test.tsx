@@ -106,13 +106,23 @@ describe("blocks", () => {
   test("code shows its language and its text as typed, with no inline marks", () => {
     show("```ts\nconst a = **1**;\n```\n");
     const code = screen.getByTestId("markdown-code");
-    expect(code.querySelector(".md-lang")?.textContent).toBe("ts");
+    expect(code.querySelector(".md-lang span")?.textContent).toBe("ts");
     expect(code.querySelector("pre")?.innerHTML).toBe("const a = **1**;");
   });
 
-  test("code without a language has no language line", () => {
+  test("code without a language keeps the line for Copy alone", () => {
     show("```\nx\n```\n");
-    expect(screen.getByTestId("markdown-code").querySelector(".md-lang")).toBeNull();
+    const head = screen.getByTestId("markdown-code").querySelector(".md-lang");
+    expect(head?.querySelector("span")?.textContent).toBe("");
+    expect(within(head as HTMLElement).getByRole("button", { name: "Copy" })).toBeTruthy();
+  });
+
+  test("Copy puts the code on the clipboard as typed and says so for a moment", async () => {
+    const user = userEvent.setup();
+    show("```sh\npnpm test --run\n```\n");
+    await user.click(screen.getByRole("button", { name: "Copy" }));
+    expect(await navigator.clipboard.readText()).toBe("pnpm test --run");
+    expect(screen.getByRole("button", { name: "Copied" })).toBeTruthy();
   });
 
   test("a quote holds its own blocks", () => {

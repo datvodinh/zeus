@@ -50,14 +50,21 @@ concurrency:
   group: apple-${{ github.ref }}
   cancel-in-progress: true
 
+# The account runs five Mac jobs at once and a release needs one of them the moment it is cut. Every job here takes
+# one of four lanes (the mac-tests-<n> groups, one job in a lane at a time, across every run), so tests never hold
+# more than four. `queue: max` makes a lane's later jobs wait their turn instead of cancelling each other.
+
 jobs:
   lint:
     if: github.event_name != 'workflow_dispatch' || github.event.inputs.lint == 'true'
     runs-on: xcode-27
     timeout-minutes: 15
+    concurrency:
+      group: mac-tests-3
+      queue: max
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
-      - uses: jdx/mise-action@5228313ee0372e111a38da051671ca30fc5a96db # v3
+      - uses: jdx/mise-action@ea69a564b0fc6275e517b0f8e00bb1c5cb3cbedd # v5.6.1
       - name: SwiftLint
         working-directory: apps/apple
         run: |
@@ -69,15 +76,27 @@ jobs:
     if: github.event_name != 'workflow_dispatch' || github.event.inputs.unit == 'true'
     runs-on: xcode-27
     timeout-minutes: 15
+    concurrency:
+      group: mac-tests-4
+      queue: max
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
-      - uses: jdx/mise-action@5228313ee0372e111a38da051671ca30fc5a96db # v3
+      - uses: jdx/mise-action@ea69a564b0fc6275e517b0f8e00bb1c5cb3cbedd # v5.6.1
       - name: The Shared package's unit tests
         run: mise run //apps/apple:test
   build:
     if: github.event_name != 'workflow_dispatch' || (github.event.inputs.lint != 'true' && github.event.inputs.unit != 'true')
     runs-on: xcode-27
     timeout-minutes: 120
+    # A pull request's six parts go two to a lane. A dispatch is one job, on the lane its run number ends in.
+    concurrency:
+      group: >-
+        mac-tests-${{ matrix.shard != 0 && fromJSON('[0, 1, 2, 3, 4, 1, 2]')[matrix.shard]
+        || (endsWith(github.run_number, '2') || endsWith(github.run_number, '6')) && 2
+        || (endsWith(github.run_number, '3') || endsWith(github.run_number, '7')) && 3
+        || (endsWith(github.run_number, '0') || endsWith(github.run_number, '4') || endsWith(github.run_number, '8')) && 4
+        || 1 }}
+      queue: max
     strategy:
       fail-fast: false
       matrix:
@@ -102,7 +121,7 @@ jobs:
       - name: Mac pictures need Accessibility and Screen Recording for this runner (checked without prompting)
         if: github.event.inputs.mac_pictures == 'true'
         run: python3 e2e/apple/mac_pictures.py --check
-      - uses: jdx/mise-action@5228313ee0372e111a38da051671ca30fc5a96db # v3
+      - uses: jdx/mise-action@ea69a564b0fc6275e517b0f8e00bb1c5cb3cbedd # v5.6.1
       - uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         id: core
         with:

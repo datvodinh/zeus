@@ -1,5 +1,5 @@
 // Chat and thread feeds: one renderer for every item kind from client-core.
-import type { Item, OutputVm, PullVm, ThreadVm } from "@app/client";
+import type { Item, OutputVm, PullVm, StepRowVm, ThreadVm } from "@app/client";
 import { QuietLine } from "@app/ui";
 import { Fragment, type ReactNode } from "react";
 import { FileChips, SentFiles } from "../components/files/SentFiles.tsx";
@@ -13,38 +13,13 @@ import { type MessageRef, useActions } from "./actions/actions.ts";
 import { HeldText, HeldYou } from "./actions/Held.tsx";
 import { DeletedLine } from "./actions/Marks.tsx";
 import { Connector, ThreadLine } from "./Connector.tsx";
+import { CallsLine } from "./calls/CallsLine.tsx";
+import { fold, type Row } from "./calls/group.ts";
 import { markdown } from "./Markdown.tsx";
 import { QuestionPanel } from "./QuestionPanel.tsx";
 import { RelayRow } from "./Relay.tsx";
 import { FeedTail } from "./Tail.tsx";
-import { ToolGroup } from "./Tools.tsx";
 import { tagged } from "./tagged.tsx";
-
-type Tool = Extract<Item, { type: "tool" }>;
-type Row = Item | { type: "tools"; id: string; tsMs: number; tools: Tool[] };
-
-/** Consecutive tool calls fold into one collapsed row. */
-/** Agent bookkeeping tools (checklist, outputs, coordinator messages, screen steps) show elsewhere, not as tool rows. */
-const hidden = (t: Tool) => t.native.startsWith("mcp__agent__");
-
-function group(items: Item[]): Row[] {
-  const out: Row[] = [];
-  for (const it of items) {
-    if (it.type === "tool" && hidden(it)) continue;
-    const last = out.at(-1);
-    if (it.type === "tool") {
-      if (last?.type === "tools") last.tools.push(it);
-      else
-        out.push({
-          type: "tools",
-          id: `tools:${it.id}`,
-          tsMs: it.tsMs,
-          tools: [it],
-        });
-    } else out.push(it);
-  }
-  return out;
-}
 
 export function outputHref(o: OutputVm, project: string): string {
   const m = /^schedule:([^:]+):(.+)$/.exec(o.url);
@@ -123,6 +98,8 @@ interface At {
   asking: Set<string>;
   /** Messages you deleted here, in their five seconds of Undo. */
   deleting: ReadonlySet<string>;
+  /** A thread only: shows a computer step's screen as it was. */
+  onLook?: (step: StepRowVm) => void;
 }
 
 /** The thread's own pull requests and how much it changes, under its last message. */
@@ -155,6 +132,7 @@ export function Feed({
   threads = noThreads,
   pulls = noPulls,
   working = false,
+  onLook,
 }: {
   items: Item[];
   stream: string;
@@ -164,20 +142,21 @@ export function Feed({
   pulls?: PullVm[];
   /** Chat only: the coordinator is answering. */
   working?: boolean;
+  onLook?: (step: StepRowVm) => void;
 }) {
   const { deleting, deleted } = useActions();
   // A deleted message leaves the feed, except while its Undo is offered.
-  const rows = group(items).filter(
+  const inThread = stream.startsWith("thread:");
+  const rows = fold(items, inThread).filter(
     (r) => !deleted.has(r.id) && !(marksOf(r)?.deleted && !deleting.has(r.id)),
   );
-  const inThread = stream.startsWith("thread:");
   const base = inThread ? `/t/${stream.slice(7)}` : `/p/${project}`;
   const last = rows.findLast((r) => r.type === "agent")?.id;
   // A thread whose open question is in the feed has that question's connector: no second line for it.
   const asking = new Set(
     items.flatMap((i) => (i.type === "question" && i.question.state === "open" ? [i.question.thread] : [])),
   );
-  const at: At = { stream, project, thread, inThread, threads, pulls, base, asking, deleting };
+  const at: At = { stream, project, thread, inThread, threads, pulls, base, asking, deleting, onLook };
   return (
     <div className="chat" data-testid="feed">
       {rows.map((r, i) => (
@@ -305,8 +284,20 @@ function renderRow(r: Row, at: At, continued: boolean): ReactNode {
     case "thought":
     case "tool":
       return null;
-    case "tools":
-      return at.inThread ? <ToolGroup tools={r.tools} /> : null;
+    case "calls":
+      return at.inThread ? (
+        <CallsLine
+          row={r}
+          at={{
+            thread: at.stream.slice(7),
+            live: {
+              inTurn: !!at.thread?.active && at.thread.state === "working",
+              blocked: at.thread?.state === "needs_you",
+            },
+            onLook: at.onLook,
+          }}
+        />
+      ) : null;
     case "thread":
       return at.inThread || at.asking.has(r.thread.id) ? null : <ThreadRow t={r.thread} />;
     case "quiet":

@@ -104,7 +104,8 @@ iPad's differences are at the end of this section):
   center, and on the right the pane's one action (plus while the pane shows the Overview, the thread's ··· menu,
   `Features/Thread/ThreadMore.swift`, while it shows a thread), a fixed space, then the threads button as the
   window's last item. The plus counts on `nav.overviewPlus` and the Overview acts on its open tab. The pane is
-  painted one step lighter than the window by a faint white wash over all of it. Its content is inset 16, and its
+  painted one step lighter than the window by a faint white wash over all of it. It is 450 wide until you drag its
+  edge, between 360 and what leaves the main column 400 (`Desk.paneMax`). Its content is inset 16, and its
   first row (the Overview's tabs, or a page's back button and capsule) is centered 78 from the window's top.
 - Every toolbar button on the Mac is a plain button the system draws (New Project, plus, the thread's menu, threads,
   the Schedules and Machines buttons), so they share one look and dim together in an inactive window. Two actions
@@ -257,7 +258,8 @@ page of it to Projects and says "Storefront was deleted"; an old removal the str
   credentials, settings, files, git.
 - **The wide window is the Mac app's window** (`app/mac/`, owner's choice 2026-12-07: "exact Mac copy"). At 700 px
   and wider the web draws the Mac's three columns: the sidebar (306, `MacSidebar.tsx`), the main column and the pane
-  (450, `MacShell.tsx`). The sidebar has New Project (the plus at its top), the search capsule (⌘K opens the palette,
+  (`MacShell.tsx`: 450 until you drag its left edge, `PaneEdge.tsx`; never under 360, the main column never under
+  400; the arrow keys move the focused edge, a double click sets 450 again, and the browser keeps the width). The sidebar has New Project (the plus at its top), the search capsule (⌘K opens the palette,
   `Palette.tsx`: with nothing typed the newest threads and every project; typed, the Mac's four groups from
   `components/search/hits.ts`: Projects (4), Threads (6, by title or goal), Messages (6, from the chats the app holds;
   one opens its project's chat) and Files (6, `files.search` over every project once typing pauses; one opens the
@@ -317,21 +319,25 @@ page of it to Projects and says "Storefront was deleted"; an old removal the str
   [design system 06](design/design_system/06_interaction_and_states.md#holding-swiping-and-scrolling)).
 - **A thread** (`features/thread/ThreadBar.tsx`): in the pane, the toolbar has the ··· menu (New Thread, Details,
   Resolve or Reopen, Pause or Resume) and the threads button; under it Back and the
-  thread's glass capsule (its mark, title and step), then the status line. A live screen or terminal is a 72 px strip
-  above the conversation that opens it big. Under it, the steps list (`features/thread/steps/`, contract 15): every
-  computer action and tool call from the core's steps view (`thread.steps` paged when the thread opens and as the list
-  scrolls to its end), with the time, a glyph and the label, a failed step marked. A computer step shows the screen as
-  it was in the screen's place (`StepPicture`: the picture, label, why, time and Back to Live); a picture that is gone
-  leaves the words; a tool step opens its call in the conversation. Details (model, runs) open from the menu in place
-  of the conversation.
+  thread's glass capsule (its mark, title and step), then the status line. Only a thread that drives a screen has the
+  72 px strip above the conversation, which opens the screen big (a computer thread has it while it waits for its
+  screen too); terminal work has none. In the conversation each run of calls is one gray line (`feed/calls/`, design
+  system 66): "Ran 2 commands, edited 1 file", the call still running by name with the dots, failures counted in red.
+  The line opens its calls (`CallsPanel.tsx`): a popover beside the line from 700 px (420 wide on the list, 640 on a
+  page of code; the arrow keys, Return and Escape work it) and a sheet from the bottom under 700 px (half height,
+  dragged up to full). The list is one row a call on a rail, with what it did, what it acted on and its result; a row
+  opens the call's page (the command with Copy and what it printed, a diff with its counts, a file's lines, the hosts
+  it reached), and one call alone opens straight to its page. A computer step's row shows the screen as it was in the
+  screen's place (`StepPicture`: the picture, label, why, time and Back to Live, contract 15); a picture that is gone
+  leaves the words. Details (model, runs) open from the menu in place of the conversation.
   New Thread opens the Apple apps' sheet over the window (`NewThreadSheet.tsx`): "What should it do?", Title filled
   from the goal's first sentence until you edit it, and Runs on (Coordinator picks, or an approved computer); Start
   sends `thread.spawn` with `from_thread` and opens the new thread, and a refusal stays on the sheet in the broker's
   words.
 - **The Overview's plus** (`app/Overview.tsx`) follows its tab: New thread on Threads, New Schedule on Schedules,
   Add File on Files; at phone width the pushed Overview has the same plus. New thread opens the empty thread page at
-  `/p/<id>/threads/new` (`NewThreadPage.tsx`, copied from the Apple apps'): Back, the capsule "New thread", the strip
-  waiting for a computer, and the "Message thread" box focused with the model capsule ("Automatic" until you pick).
+  `/p/<id>/threads/new` (`NewThreadPage.tsx`, copied from the Apple apps'): Back, the capsule "New thread"
+  and the "Message thread" box focused with the model capsule ("Automatic" until you pick).
   The first message sends `thread.spawn` with the project, and the thread's page replaces the empty one; Back with
   nothing typed leaves nothing.
 - **Inbox** (`features/inbox/InboxScreen.tsx`, design system 65): one mail-style list of everything that waits for
@@ -634,8 +640,8 @@ repository secrets). A build for one Mac from a checkout is `apps/apple/mac-inst
   five then "N more"), as rows on the page with no wells: the state glyph, the title and the time of the last
   activity, the latest line (the plan count in Geist Mono; for Needs you the question as asked, "Allow “Push the branch”?" for a confirmation, the command staying in the panel), and for a working computer thread its live picture and the files it made, joined to the
   glyph by the connector curve. Files is a two-column grid of cards, then All files for the folders; Schedules lists
-  the project's schedules in the same row shape. New thread pushes an empty thread page ("New thread", the strip
-  waiting for a computer, the keyboard up) whose first message starts the thread in the project (`thread.spawn` with
+  the project's schedules in the same row shape. New thread pushes an empty thread page ("New thread", the
+  keyboard up) whose first message starts the thread in the project (`thread.spawn` with
   `project`); the thread's own page then takes its place, and back with nothing typed leaves nothing. The project's Settings open from
   the chat's title capsule as their own sheet with an xmark (`ProjectSettingsSheet`). On tab pages the connection capsule sits 12 pt above the tab bar; nothing floats over the top of a page.
   Account has Notifications, whose page holds quiet hours and whose subtitle shows them.
@@ -755,22 +761,28 @@ repository secrets). A build for one Mac from a checkout is `apps/apple/mac-inst
   rows, closed with its X, a tap outside or a drag up); the thread under it does not move. Under the nav row: the
   status line, which is the current step (`plan_step`; "✓ Done · 10:48" once the thread has finished, which includes a
   working thread whose plan is complete and whose turn has ended; "Waiting for a computer" before one is placed; the
-  reason when it needs you; "Failed · machine · model"), then the 72 pt screen strip (`ScreenStrip`, component 50):
-  the latest picture, the computer (or "Terminal · machine"), what it does now with the pulse dot, and an open circle.
-  It keeps its height from the first moment: "Waiting for a computer" on a plain block, "Starting the screen" on a
+  reason when it needs you; "Failed · machine · model"), then, only on a thread that drives a screen
+  (`ScreenStrip.shows`: it has a screen, or it is a computer thread still working toward one), the 72 pt screen strip
+  (`ScreenStrip`, component 50): the latest picture, the computer, what it does now with the pulse dot, and an open
+  circle. Terminal work has no strip. The strip keeps its height from the first moment: "Waiting for a computer" on a plain block, "Starting the screen" on a
   shimmering block, "Waiting" or "Stopped at step 2 of 4" over a 35% picture, the last call when done. Tapping it
   opens the live frame (`LiveFrame`, component 18) over the conversation: a 48 pt top bar with the computer
-  ("Terminal" for a code thread) in a capsule, the screen, the terminal's last lines or a shimmer, and a 48 pt bottom
+  in a capsule, the screen or a shimmer, and a 48 pt bottom
   bar with what it does now, then picture in picture (while it works), full screen and close; a tap outside or a
   scroll closes it. Full screen (`FullPicture`, component 27) lays the app on its side on iPhone whatever the
   rotation lock says (`Rotation`), and the picture zooms with a pinch up to 5x, pans while zoomed and zooms in and
   back on a double tap (`ZoomPan`); closing it stands the app up again. Leaving the page with the frame open while the thread works turns it into picture in picture.
-  The conversation is anchored at the bottom like the chat, with step rows (design system 24: time, glyph, words) that
-  come from the core's steps list (`Client.steps`, `thread.steps` paged when the thread opens and as its last steps
-  show; contract 15): one row per step, with the call it came with, a failed step's × in red, and a call still running
-  as its own row with the pulse dot. A tool step opens what its call showed; a computer step shows the screen as it was
+  The conversation is anchored at the bottom like the chat. Each run of calls in it is one gray line (`CallsLine` in
+  `Feed/Calls/`, design system 66; the words are `CallWords` in the shared rules, the same as the web's): "Ran 2
+  commands, edited 1 file", the call still running by name with the dots, failures counted in red. The line opens its
+  calls (`CallsPanel`): on iPhone a sheet at half height that pulls up to full (`callsHost`), on the Mac and a wide
+  iPad a popover beside the line (420 wide on the list, 640 on a page of code, the arrow keys and Return to move).
+  The list is one row a call on a rail, with what it did, what it acted on and its result; a row opens the call's page
+  (`CallPage`: the command with Copy and what it printed, a diff with its counts, a file's lines, the hosts it
+  reached), and one call alone opens straight to its page. A computer step's row (from the core's steps list,
+  `Client.steps`, contract 15) shows the screen as it was
   in the strip's place (`StepLookCard`: the picture, the step's label, why and time, and the Live capsule back), and a
-  picture that is gone leaves its words. The iPad and the Mac's pane draw the same rows. They fade in under the strip and out
+  picture that is gone leaves its words. The conversation fades in under the nav row and out
   under a "Message thread" composer (the bar's height plus 56). A message sent mid-step reads "Sends after this step"
   where its mark line goes until the agent takes it. The coordinator's notes in a thread fold into "2 messages from
   the coordinator ›"; a finished thought folds the same way into "Thought for 1s ›". The iPhone conversation has no

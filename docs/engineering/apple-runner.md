@@ -3,12 +3,14 @@
 The Apple workflows (`apple.yml`, `testflight.yml` and the `apple` job of `release.yml`) run on GitHub's standard
 macOS runners with the `xcode-27` image (macOS 27, Xcode 27 and its simulators). They are free because the repository
 is public. Only standard runners are used: `xcode-27-xlarge` and the other larger runners are billed. A free account
-runs at most five macOS jobs at once, so a run waits when five are already going ([ci.md](ci.md)).
+runs at most five macOS jobs at once. `apple.yml` holds at most four of them, in four lanes shared by every run, so
+the fifth is free for a release; a test job waits when its lane is busy ([ci.md](ci.md)).
 
 `apple.yml` runs on every pull request that touches the Apple apps, the core, the wire types, `e2e/apple` or the web
 stack the UI tests start (`e2e/go/webstack`): `lint`, `unit` and `build` (with the iPhone UI tests). A pull request runs
-`build` in six parts at once, each with every sixth test class by name, since one runner takes over an hour for the
-whole suite; a dispatch runs one `build`. A fork's
+`build` in six parts, each with every sixth test class by name, since one runner takes over an hour for the
+whole suite; with `lint` and `unit` that is eight jobs, two to a lane. A dispatch runs one `build`, on the lane its
+run number ends in. A fork's
 pull request runs it once its run is approved, with no secrets: none of its jobs use one. A dispatch runs a single
 part (below). `testflight.yml` builds and uploads when a release calls it, or when dispatched.
 

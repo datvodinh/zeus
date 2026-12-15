@@ -30,6 +30,15 @@ public enum Desk {
 
     /// The pane opens only beside a chat.
     public static func paneShown(chat: String?, open: Bool) -> Bool { chat != nil && open }
+
+    /// The pane is 450 wide until you drag its edge, and never under 360.
+    public static let pane = 450.0
+    public static let paneMin = 360.0
+    /// The main column keeps this much however wide the pane is dragged.
+    public static let mainMin = 400.0
+
+    /// The widest the pane goes in a window this wide, beside a sidebar this wide (0 when it is tucked away).
+    public static func paneMax(width: Double, sidebar: Double) -> Double { max(paneMin, width - sidebar - mainMin) }
 }
 
 /// The desk's projects column as a value: the project whose chat is in the main column, whether the pane beside it is

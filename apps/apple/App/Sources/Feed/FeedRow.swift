@@ -21,21 +21,15 @@ struct FeedRowView: View {
 
     var body: some View {
         switch row {
-        case .tools(_, let tools):
+        case .calls(let id, let entries):
             if inThread {
-                let thread = String(stream.dropFirst("thread:".count))
-                let steps = steps(of: tools, thread: thread)
-                StepRows(tools: tools, thread: thread, steps: steps)
+                CallsLine(
+                    id: id, entries: entries, thread: String(stream.dropFirst("thread:".count)),
+                    inTurn: live?.thread?.inTurn ?? false, blocked: live?.thread?.state == "needs_you")
             }
         case .item(let it):
             item(it)
         }
-    }
-
-    /// The steps the group's calls made, from the core's steps list.
-    private func steps(of tools: [ToolCall], thread: String) -> [StepRowVm] {
-        let ids = Set(tools.map(\.id))
-        return client.steps(thread).rows.filter { ids.contains($0.call) }
     }
 
     @ViewBuilder
@@ -326,82 +320,5 @@ struct OutputChips: View {
         } else if let u = URL(string: o.url), u.scheme != nil {
             openURL(u)
         }
-    }
-}
-
-struct ToolBody: View {
-    let tool: ToolCall
-    let several: Bool
-
-    var body: some View {
-        let diffs = tool.content.filter { $0.type == "diff" }
-        VStack(alignment: .leading, spacing: 8) {
-            if several {
-                HStack {
-                    Text(tool.displayTitle)
-                        .font(tool.isCommand ? .scaled(size: 13, design: .monospaced) : Theme.F.tool)
-                    Spacer()
-                    Text(tool.result).font(Theme.F.footnote).foregroundStyle(Theme.text2)
-                }
-                .padding(.horizontal, 4)
-            }
-            ForEach(diffs, id: \.path) { d in
-                CodeBlock(
-                    header: "\(d.path)   \(Feed.diffStat(d.diff))",
-                    lines: d.diff.split(separator: "\n", omittingEmptySubsequences: false)
-                        .filter { !$0.hasPrefix("+++") && !$0.hasPrefix("---") && !$0.hasPrefix("@@") }
-                        .map { l in
-                            (String(l.dropFirst()), l.hasPrefix("+") ? 1 : l.hasPrefix("-") ? -1 : 0)
-                        })
-            }
-            let text = diffs.isEmpty ? tool.text : ""
-            if !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-                CodeBlock(
-                    header: nil,
-                    lines: text.trimmingCharacters(in: .newlines)
-                        .split(separator: "\n", omittingEmptySubsequences: false).suffix(200).map { (String($0), 0) })
-            }
-        }
-        .accessibilityElement(children: .contain)
-        .accessibilityIdentifier("tool-body")
-    }
-}
-
-/// Code and diffs: added lines lit, removed lines struck through.
-struct CodeBlock: View {
-    let header: String?
-    let lines: [(String, Int)]
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            if let header {
-                Text(header)
-                    .font(.scaled(size: 12, weight: .semibold))
-                    .foregroundStyle(Theme.text2)
-                    .padding(.horizontal, 12)
-                    .padding(.vertical, 8)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .background(Theme.bg2)
-            }
-            ScrollView(.horizontal, showsIndicators: false) {
-                VStack(alignment: .leading, spacing: 0) {
-                    ForEach(Array(lines.enumerated()), id: \.offset) { _, l in
-                        Text(l.0.isEmpty ? " " : l.0)
-                            .font(.scaled(size: 12.5, design: .monospaced))
-                            .lineSpacing(4)
-                            .foregroundStyle(l.1 > 0 ? Theme.text : l.1 < 0 ? Theme.text3 : Theme.text2)
-                            .strikethrough(l.1 < 0, color: Theme.overlay(0.25))
-                            .padding(.horizontal, 12)
-                            .padding(.vertical, 1.5)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .background(l.1 > 0 ? Theme.overlay(0.09) : Color.clear)
-                    }
-                }
-                .padding(.vertical, 8)
-            }
-        }
-        .background(Theme.code)
-        .clipShape(RoundedRectangle(cornerRadius: Theme.R.tool, style: .continuous))
-        .textSelection(.enabled)
     }
 }

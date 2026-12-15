@@ -46,6 +46,9 @@
   --seg-on: var(--bg4);
   --glass: color-mix(in srgb, var(--bg3) 52%, transparent);
   --glass-hi: rgb(255 255 255 / 14%);
+  /* A popover that holds code: nearly solid, so what is under it never reads through; its arrow is the solid tone. */
+  --pop: color-mix(in srgb, var(--bg3) 86%, transparent);
+  --pop-solid: var(--bg3);
   --hi: 255 255 255;
   /* Behind a held message's menu: black 40% in dark, 20% in light, never a blur. */
   --dim: var(--native-color-dim);
@@ -90,6 +93,8 @@
   --seg-on: var(--bg);
   --glass: color-mix(in srgb, var(--bg) 72%, transparent);
   --glass-hi: rgb(255 255 255 / 60%);
+  --pop: color-mix(in srgb, var(--bg) 88%, transparent);
+  --pop-solid: var(--bg);
   --dim: var(--native-light-dim);
 }
 

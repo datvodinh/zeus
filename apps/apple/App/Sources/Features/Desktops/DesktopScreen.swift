@@ -133,24 +133,26 @@ struct DesktopScreen: View {
     }
 }
 
-/// What the agent on a desktop is doing: its thread's latest steps, newest last, as the thread page lists them.
+/// What the agent on a desktop is doing: its thread's latest run of calls, the one line the thread page shows.
 struct DesktopSteps: View {
     @Environment(Client.self) private var client
     let thread: String
 
     var body: some View {
-        let tools = latest()
-        if !tools.isEmpty {
-            StepRows(tools: Array(tools.suffix(6)))
+        let tv = client.thread(thread)
+        let live = tv.thread?.inTurn == true
+        if let (id, entries) = latest(tv), CallWords.line(entries.map(\.words), inTurn: live, blocked: false) != nil {
+            CallsLine(id: id, entries: entries, thread: thread, inTurn: live, blocked: false)
                 .frame(maxWidth: .infinity, alignment: .leading)
+                .callsHost(thread: thread)
                 .region("desktop-steps")
         }
     }
 
-    private func latest() -> [ToolCall] {
-        for row in Feed.rows(client.thread(thread).items).reversed() {
-            if case .tools(_, let list) = row { return list }
+    private func latest(_ tv: ThreadView) -> (String, [CallEntry])? {
+        for row in Feed.rows(tv.items, inThread: true).reversed() {
+            if case .calls(let id, let list) = row { return (id, list) }
         }
-        return []
+        return nil
     }
 }

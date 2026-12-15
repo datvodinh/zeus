@@ -26,22 +26,3 @@ struct FullScreen: View {
         FullPicture(caption: caption) { ScreenView(run: run, on: live, radius: 0) }
     }
 }
-
-/// A terminal frame at full screen: its lines over the page, closed with the xmark.
-struct FullTerminal: View {
-    @Environment(\.dismiss) private var dismiss
-    let lines: [String]
-
-    var body: some View {
-        ZStack(alignment: .topTrailing) {
-            Theme.bg.ignoresSafeArea()
-            TerminalFace(caption: "", lines: lines, radius: 0)
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-            RoundGlass(action: { dismiss() }) { Image(systemName: "xmark") }
-                .accessibilityLabel("Close")
-                .accessibilityIdentifier("full-screen-close")
-                .padding(16)
-        }
-        .region("full-screen")
-    }
-}

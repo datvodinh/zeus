@@ -1,5 +1,5 @@
 import type { Item } from "@app/client";
-import { screen } from "@testing-library/react";
+import { cleanup, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { expect, test, vi } from "vitest";
 import { clock } from "../../lib/format.ts";
@@ -113,8 +113,12 @@ test("outside the pane there is no threads button on the thread's bar", () => {
   expect(screen.getByTestId("thread-more").closest(".thbar")).not.toBeNull();
 });
 
-test("the strip is absent while there is neither a screen nor a terminal command", () => {
+test("a thread that works in a terminal has no strip, whatever it ran", () => {
   renderScreen(<ScreenStrip tv={threadView()} face={<i />} onOpen={() => {}} />);
+  expect(screen.queryByTestId("screen-strip")).toBeNull();
+  cleanup();
+  const tv = threadView({ thread: threadVm({ needsKind: "code", state: "working" }), items: [tool()] });
+  renderScreen(<ScreenStrip tv={tv} face={<i />} onOpen={() => {}} />);
   expect(screen.queryByTestId("screen-strip")).toBeNull();
 });
 
@@ -133,31 +137,29 @@ test("a screen's strip names the computer and its caption, and opens big", async
   expect(onOpen).toHaveBeenCalledOnce();
 });
 
-test.each([
-  ["completed", "Ran npm test"],
-  ["in_progress", "Running npm test"],
-  ["pending", "Running npm test"],
-])("without a screen the strip is the terminal's last command (%s)", (status, caption) => {
-  const tv = threadView({ items: [tool({ status })] });
-  renderScreen(<ScreenStrip tv={tv} face={<i />} onOpen={() => {}} />);
-  const strip = screen.getByTestId("screen-strip");
-  expect(strip.querySelector("b")?.textContent).toBe("Terminal");
-  expect(strip.querySelector("small")?.textContent).toBe(caption);
-});
-
-test("a tool whose input is not JSON falls back to its title, and MCP tools are passed over", () => {
-  const tv = threadView({
-    items: [tool({ input: "{not json", title: "Read file" }), tool({ id: "x2", native: "mcp__db__query" })],
-  });
-  renderScreen(<ScreenStrip tv={tv} face={<i />} onOpen={() => {}} />);
-  expect(screen.getByTestId("screen-strip").querySelector("small")?.textContent).toBe("Ran Read file");
-});
-
-test("a screen without a caption borrows the terminal's", () => {
+test("a screen without a caption has no second line: a terminal command is never the screen's step", () => {
   const tv = threadView({
     screen: { run: "r1", live: false, driving: "agent", caption: "" },
     items: [tool()],
   });
   renderScreen(<ScreenStrip tv={tv} face={<i />} onOpen={() => {}} />);
-  expect(screen.getByTestId("screen-strip").textContent).toBe("ScreenRan npm test");
+  expect(screen.getByTestId("screen-strip").textContent).toBe("Screen");
+});
+
+test("a working computer thread keeps its strip from the first moment: waiting for a computer, then starting the screen", () => {
+  const t = threadVm({ needsKind: "computer", state: "working" });
+  renderScreen(<ScreenStrip tv={threadView({ thread: t })} face={<i />} onOpen={() => {}} />);
+  expect(screen.getByTestId("screen-strip").textContent).toBe("Waiting for a computer");
+  expect(screen.getByRole("button", { name: "Open the Screen" })).toHaveProperty("disabled", true);
+  cleanup();
+  renderScreen(
+    <ScreenStrip tv={threadView({ thread: t, runs: [run("Studio")] })} face={<i />} onOpen={() => {}} />,
+  );
+  expect(screen.getByTestId("screen-strip").textContent).toBe("Screen · StudioStarting the screen");
+});
+
+test("a computer thread that ended without a screen has no strip", () => {
+  const t = threadVm({ needsKind: "computer", state: "failed" });
+  renderScreen(<ScreenStrip tv={threadView({ thread: t })} face={<i />} onOpen={() => {}} />);
+  expect(screen.queryByTestId("screen-strip")).toBeNull();
 });

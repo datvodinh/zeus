@@ -4,8 +4,8 @@ import DesignSystem
 import SwiftUI
 
 /// iPhone: New thread from the Overview's plus (design system 51): an empty thread page with the keyboard up. The
-/// capsule reads "New thread", the status row stays empty and the strip waits for a computer. The first message starts
-/// the thread in the project; its page then takes this one's place. Back with nothing typed leaves nothing behind.
+/// capsule reads "New thread" and the status row stays empty. The first message starts the thread in the project;
+/// its page then takes this one's place. Back with nothing typed leaves nothing behind.
 struct NewThreadPage: View {
     @Environment(AppModel.self) private var model
     @Environment(Nav.self) private var nav
@@ -30,9 +30,6 @@ struct NewThreadPage: View {
                 Color.clear.frame(height: 24)
             }
             .padding(.horizontal, Theme.S.edge)
-            ScreenStrip(tv: ThreadView.empty, queued: true) {}
-                .padding(.horizontal, Theme.S.edge)
-                .padding(.top, 8)
             Spacer(minLength: 0)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -71,16 +68,9 @@ struct ThreadSkeleton: View {
     var body: some View {
         SkeletonScreen {
             VStack(alignment: .leading, spacing: 10) {
-                SkeletonBlock(radius: 22).frame(maxWidth: .infinity).frame(height: 72)
                 VStack(alignment: .leading, spacing: 0) {
-                    ForEach([190, 150, 210, 170], id: \.self) { w in
-                        HStack(spacing: 8) {
-                            SkeletonBar(width: 40).frame(width: 52, alignment: .leading)
-                            SkeletonBlock(radius: 9).frame(width: 18, height: 18).frame(width: 22)
-                            SkeletonBar(width: CGFloat(w))
-                        }
-                        .padding(.horizontal, 10)
-                        .frame(height: 44)
+                    ForEach([250, 190, 280, 170], id: \.self) { w in
+                        SkeletonBar(width: CGFloat(w)).frame(height: 44)
                     }
                 }
                 Spacer(minLength: 0)

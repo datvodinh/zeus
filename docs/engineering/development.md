@@ -298,7 +298,9 @@ version and the lines the next release would write.
    daemon's binaries, the Mac app's DMG and the sidecar.
 4. `testflight` uploads the iPhone app at that version to TestFlight (`testflight.yml`, at the tag) when the app, the
    core, `proto/`, `design/` or `testflight.yml` changed since the version before. A version that changes none of
-   them uploads no build, so the newest build on TestFlight is the newest version that changed the app.
+   them uploads no build, so the newest build on TestFlight is the newest version that changed the app. It does not
+   wait behind the tests: they leave one macOS runner free ([ci.md](ci.md)). The Mac app's DMG is built after it, so
+   a release holds one macOS runner at a time.
 
 A job that fails is run again alone with Re-run failed jobs. A release does not wait for `ci.yml`: a pull request
 is checked before it merges, and a version that turns out broken is followed by the fix's version.

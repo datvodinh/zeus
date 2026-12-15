@@ -118,18 +118,17 @@ func (l *lateProject) wantLateThread(t *testing.T) {
 	if len(threads) != 1 || threads[0].State != "review_ready" {
 		t.Fatalf("the late threads: %v", threads)
 	}
-	var report, file string
+	var report string
 	for _, e := range there.Do(&pb.Request_FilesList{FilesList: &pb.FilesList{Project: l.pr.Id, Prefix: "late", Recursive: true}}).GetFiles().GetFiles() {
-		switch {
-		case strings.HasSuffix(e.Path, "/late-records.md"):
+		if strings.HasSuffix(e.Path, "/late-records.md") {
 			report = e.Path
-		case strings.HasSuffix(e.Path, "/files/notes/late.md"):
-			file = e.Path
 		}
 	}
-	if report == "" || file == "" {
-		t.Fatalf("the report %q and the file %q are not among the project's files", report, file)
+	if report == "" {
+		t.Fatal("the report is not among the project's files")
 	}
+	// A text file is in the repository, so the project has it as written; the report names it and no copy goes beside.
+	file := "notes/late.md"
 	get := func(p string) string {
 		t.Helper()
 		st, body := l.owner.Get("/v1/files/" + l.pr.Id + "/raw?path=" + url.QueryEscape(p))
@@ -139,7 +138,7 @@ func (l *lateProject) wantLateThread(t *testing.T) {
 		return string(body)
 	}
 	text := get(report)
-	for _, want := range []string{"Remember the harbor word", "Noted.", `"harbor word"`, "The harbor word is marzipan", "Check the harbor", "notes/late.md"} {
+	for _, want := range []string{"Remember the harbor word", "Noted.", `"harbor word"`, "The harbor word is marzipan", "Check the harbor", "notes/late.md, 12 bytes: in the repository"} {
 		if !strings.Contains(text, want) {
 			t.Fatalf("the report lacks %q:\n%s", want, text)
 		}

@@ -9,8 +9,13 @@ import (
 
 	"google.golang.org/protobuf/encoding/protojson"
 
+	"example.com/app/shared/common/stategit"
 	pb "example.com/app/shared/gen/protocolv1"
 )
+
+// gitBlob marks a file whose bytes are in the project's repository (project/files): git has them, so no copy goes
+// beside the report.
+const gitBlob = "git:"
 
 // ReportName is the report's own file, first among the files of a report; the changed files follow under FilesDir.
 const (
@@ -85,8 +90,11 @@ func Build(t Took, from string, all, late Rows) Report {
 		}
 		n, _ := m["size"].(json.Number)
 		size, _ := n.Int64()
-		files = append(files, File{Path: p, Blob: str(m["blob"]), Size: size})
-		return fmt.Sprintf("%s, %d bytes: beside this report at %s%s", p, size, FilesDir, p)
+		if blob := str(m["blob"]); !strings.HasPrefix(blob, gitBlob) {
+			files = append(files, File{Path: p, Blob: blob, Size: size})
+			return fmt.Sprintf("%s, %d bytes: beside this report at %s%s", p, size, FilesDir, p)
+		}
+		return fmt.Sprintf("%s, %d bytes: in the repository at %s/files/%s, with its history", p, size, stategit.Folder, p)
 	})
 	var counts []string
 	for _, table := range sortedKeys(late) {

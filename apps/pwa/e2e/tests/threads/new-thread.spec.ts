@@ -50,7 +50,7 @@ test("the Overview's plus opens the empty New thread page; back leaves nothing; 
   await expect(app).toHaveURL(new RegExp(`/p/${p}/threads/new$`));
   const pane = app.getByTestId("pane");
   await expect(pane.getByTestId("thread-capsule")).toHaveText("New thread");
-  await expect(pane.getByTestId("screen-strip")).toContainText("Waiting for a computer");
+  await expect(pane.getByTestId("screen-strip")).toHaveCount(0);
   await expect(pane.getByTestId("model-capsule")).toHaveText("Automatic");
   const box = pane.getByRole("textbox", { name: "Message thread" });
   await expect(box).toBeFocused();

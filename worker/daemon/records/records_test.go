@@ -17,10 +17,10 @@ import (
 
 func quiet() *slog.Logger { return slog.New(slog.NewTextHandler(io.Discard, nil)) }
 
-// settled polls until the records left "starting".
+// settled polls until the records left "starting"; the first start on a runner fetches Postgres, so it waits minutes.
 func settled(t *testing.T, s *Service) *pb.Records {
 	t.Helper()
-	deadline := time.Now().Add(30 * time.Second)
+	deadline := time.Now().Add(2 * time.Minute)
 	for {
 		if in := s.Info(); in != nil && in.State != "starting" {
 			return in

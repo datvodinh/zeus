@@ -13,7 +13,7 @@
   letter-spacing: -0.2px;
 }
 .app .mac[data-pane="open"] {
-  grid-template-columns: 306px minmax(0, 1fr) 450px;
+  grid-template-columns: 306px minmax(0, 1fr) var(--pane-w, 450px);
 }
 .app .mac .mmain {
   position: relative;
@@ -35,6 +35,38 @@
   background: var(--inspector);
   box-shadow: inset 0.5px 0 0 rgb(var(--ov) / calc(8% * var(--ovk)));
   position: relative;
+}
+/* The pane's edge: 9 wide over the hairline, a line of its own as you point at it or drag it to `--pane-w`. */
+.mac .pedge {
+  position: absolute;
+  right: calc(var(--pane-w, 450px) - 5px);
+  top: 0;
+  bottom: 0;
+  width: 9px;
+  z-index: 12;
+  cursor: col-resize;
+  touch-action: none;
+  outline: none;
+}
+.mac .pedge::after {
+  content: "";
+  position: absolute;
+  left: 4px;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: var(--l3);
+  opacity: 0;
+  transition: opacity 0.15s ease;
+}
+.mac .pedge:hover::after,
+.mac .pedge:focus-visible::after,
+.mac[data-resizing] .pedge::after {
+  opacity: 1;
+}
+.mac[data-resizing] {
+  cursor: col-resize;
+  user-select: none;
 }
 .mac .offline-line {
   font-size: 13px;
@@ -381,7 +413,7 @@
 }
 @media (max-width: 1099px) {
   .app .mac[data-pane="open"] {
-    grid-template-columns: minmax(0, 1fr) 450px;
+    grid-template-columns: minmax(0, 1fr) var(--pane-w, 450px);
   }
   .mac[data-pane="open"] .mside {
     position: fixed;

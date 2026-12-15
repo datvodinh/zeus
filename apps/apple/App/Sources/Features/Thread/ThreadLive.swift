@@ -4,8 +4,8 @@ import DesignSystem
 import SwiftUI
 
 /// iPhone: the live frame (design system 18), opened from the screen strip over the conversation: a 48 pt top bar with
-/// the computer (or Terminal) in a capsule, the screen at its true aspect, then a 48 pt bar with what it does now and
-/// three circles: picture in picture, full screen and close. With no frame yet the screen area shimmers.
+/// the computer in a capsule, the screen at its true aspect, then a 48 pt bar with what it does now and three
+/// circles: picture in picture, full screen and close. With no frame yet the screen area shimmers.
 struct LiveFrame: View {
     let tv: ThreadView
     let close: () -> Void
@@ -14,10 +14,9 @@ struct LiveFrame: View {
 
     var body: some View {
         let t = tv.thread
-        let term = Feed.lastTerminal(tv)
         let over = ["failed", "done", "review_ready"].contains(t?.state ?? "")
         VStack(spacing: 0) {
-            Text(tv.screen == nil && !term.caption.isEmpty ? "Terminal" : tv.runs.last?.machineName ?? "Screen")
+            Text(tv.runs.last?.machineName ?? "Screen")
                 .font(.scaled(size: 17))
                 .foregroundStyle(Theme.text)
                 .lineLimit(1)
@@ -33,10 +32,6 @@ struct LiveFrame: View {
                         .frame(maxWidth: .infinity)
                         .onTapGesture { full = true }
                         .accessibilityAddTraits(.isButton)
-                } else if !term.caption.isEmpty {
-                    TerminalFace(caption: "", lines: term.lines, radius: 0)
-                        .onTapGesture { full = true }
-                        .accessibilityAddTraits(.isButton)
                 } else {
                     PictureShimmer().aspectRatio(16 / 10, contentMode: .fit)
                 }
@@ -45,7 +40,7 @@ struct LiveFrame: View {
             HStack(spacing: 8) {
                 HStack(spacing: 7) {
                     if t?.inTurn == true, !over { PulseDot() }
-                    Text(ScreenStrip.doing(tv, terminal: term.caption))
+                    Text(ScreenStrip.doing(tv))
                         .font(.scaled(size: 15))
                         .foregroundStyle(Theme.text2)
                         .lineLimit(1)
@@ -57,12 +52,9 @@ struct LiveFrame: View {
                     circle("pip.enter", label: "Picture in Picture", id: "frame-pip", action: pip)
                 }
                 circle("arrow.up.left.and.arrow.down.right", label: "Full Screen", id: "frame-full") { full = true }
+                    .disabled(tv.screen == nil)
                     .coverScreen(isPresented: $full, thread: t?.id ?? "") {
-                        if let sc = tv.screen {
-                            FullScreen(run: sc.run, live: sc.live, caption: ScreenStrip.doing(tv, terminal: term.caption))
-                        } else {
-                            FullTerminal(lines: term.lines)
-                        }
+                        if let sc = tv.screen { FullScreen(run: sc.run, live: sc.live, caption: ScreenStrip.doing(tv)) }
                     }
                 circle("xmark", label: "Close", id: "frame-close", action: close)
             }
@@ -86,29 +78,33 @@ struct LiveFrame: View {
     }
 }
 
-/// iPhone: the screen strip (design system 50) under the status line: the latest picture, where the agent is and what
-/// it does, and the open circle. It keeps its 72 pt from the first moment: waiting for a computer, starting the
-/// screen, working, waiting on you, failed or done. The whole strip opens the live frame.
+/// The screen strip (design system 50) under the status line, only on a thread that drives a screen: the latest
+/// picture, the computer and what the agent does, and the open circle. It keeps its 72 pt from the first moment:
+/// waiting for a computer, starting the screen, working, waiting on you, failed or done. The strip opens the live frame.
 struct ScreenStrip: View {
     let tv: ThreadView
-    var queued = false
     let open: () -> Void
+
+    /// A thread has the strip once it has a screen, and a computer thread while it waits for one. Terminal work
+    /// has none: its calls are lines in the conversation.
+    static func shows(_ tv: ThreadView) -> Bool {
+        tv.screen != nil || (tv.thread?.needsKind == "computer" && tv.thread?.state == "working")
+    }
 
     var body: some View {
         let t = tv.thread
-        let term = Feed.lastTerminal(tv)
         let machine = tv.runs.last?.machineName ?? ""
-        let waiting = queued || (machine.isEmpty && tv.screen == nil && term.caption.isEmpty && t?.state == "working")
+        let waiting = machine.isEmpty && tv.screen == nil && t?.state == "working"
         let dim = ["needs_you", "failed"].contains(t?.state ?? "")
         let pulse = t?.inTurn == true && !waiting
         Button(action: open) {
             HStack(spacing: 12) {
-                picture(term: term, waiting: waiting)
+                picture(waiting: waiting)
                     .frame(width: 90, height: 56)
                     .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
                     .opacity(dim ? 0.35 : 1)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(waiting ? "Waiting for a computer" : tv.screen == nil && !term.caption.isEmpty ? "Terminal \u{00B7} \(machine)" : machine)
+                    Text(waiting ? "Waiting for a computer" : machine)
                         .font(.scaled(size: 17, weight: .semibold))
                         .foregroundStyle(Theme.text)
                         .lineLimit(1)
@@ -117,7 +113,7 @@ struct ScreenStrip: View {
                     if !waiting {
                         HStack(spacing: 7) {
                             if pulse { PulseDot() }
-                            Text(words(term: term.caption))
+                            Text(words)
                                 .font(.scaled(size: 16))
                                 .foregroundStyle(Theme.text2)
                                 .lineLimit(1)
@@ -140,29 +136,18 @@ struct ScreenStrip: View {
             .contentShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
         }
         .buttonStyle(.plain)
-        .disabled(queued)
         .accessibilityLabel("Open the screen")
         .accessibilityIdentifier("open-screen")
         .region("screen-strip")
     }
 
     @ViewBuilder
-    private func picture(term: (caption: String, lines: [String]), waiting: Bool) -> some View {
+    private func picture(waiting: Bool) -> some View {
         if let sc = tv.screen {
             ScreenView(run: sc.run, on: sc.live, radius: 0, fill: true)
                 .frame(width: 90, height: 56)
                 .background(Theme.bg3)
                 .allowsHitTesting(false)
-        } else if !term.caption.isEmpty {
-            VStack(alignment: .leading, spacing: 1) {
-                ForEach(Array(term.lines.suffix(6).enumerated()), id: \.offset) { _, l in
-                    Text(verbatim: l).font(.system(size: 5, design: .monospaced)).foregroundStyle(Theme.text2).lineLimit(1)
-                }
-            }
-            .padding(6)
-            .frame(width: 90, height: 56, alignment: .topLeading)
-            .background(Theme.bg3)
-            .accessibilityHidden(true)
         } else if waiting || tv.thread?.state != "working" {
             Theme.bg3
         } else {
@@ -170,7 +155,7 @@ struct ScreenStrip: View {
         }
     }
 
-    private func words(term: String) -> String {
+    private var words: String {
         guard let t = tv.thread else { return "" }
         switch t.state {
         case "needs_you": return "Waiting"
@@ -179,26 +164,25 @@ struct ScreenStrip: View {
             let total = tv.plan.isEmpty ? Int(t.planTotal) : tv.plan.count
             return total > 0 ? "Stopped at step \(max(now, 1)) of \(total)" : "Stopped"
         case "working", "paused":
-            if tv.screen == nil, term.isEmpty, Self.lastTool(tv) == nil { return "Starting the screen" }
+            if tv.screen == nil, Self.lastTool(tv) == nil { return "Starting the screen" }
             if ThreadWords.finished(t, plan: tv.plan), let last = Self.lastTool(tv) { return Act.step(last) }
-            return Self.doing(tv, terminal: term)
+            return Self.doing(tv)
         default:
             if let last = Self.lastTool(tv) { return Act.step(last) }
-            return Self.doing(tv, terminal: term)
+            return Self.doing(tv)
         }
     }
 
-    /// What the agent does now: the screen's caption, the terminal's, the last tool call, or the plan's current step.
-    static func doing(_ tv: ThreadView, terminal: String) -> String {
+    /// What the agent does now: the screen's caption, the last tool call, or the plan's current step.
+    static func doing(_ tv: ThreadView) -> String {
         if let c = tv.screen?.caption, !c.isEmpty { return c }
-        if !terminal.isEmpty { return terminal }
         if let t = lastTool(tv) { return Act.step(t) }
         return tv.plan.first(where: PlanCard.isNow)?.text ?? tv.thread?.planStep ?? ""
     }
 
     static func lastTool(_ tv: ThreadView) -> ToolCall? {
         for row in Feed.rows(tv.items).reversed() {
-            if case .tools(_, let list) = row, let t = list.last(where: { !$0.native.hasPrefix("mcp__") }) { return t }
+            if case .calls(_, let list) = row, let t = list.compactMap(\.call).last(where: { !$0.native.hasPrefix("mcp__") }) { return t }
         }
         return nil
     }
@@ -240,7 +224,7 @@ struct PipScreen: View {
                 }
                 HStack(spacing: 6) {
                     if tv.thread?.inTurn == true { PulseDot() }
-                    Text(ScreenStrip.doing(tv, terminal: Feed.lastTerminal(tv).caption))
+                    Text(ScreenStrip.doing(tv))
                         .font(.scaled(size: 15)).foregroundStyle(Theme.text).lineLimit(1)
                     Spacer(minLength: 0)
                     if let now {
@@ -286,38 +270,5 @@ struct PipScreen: View {
 
     private func point(_ a: Alignment, _ size: CGSize) -> CGPoint {
         CGPoint(x: a.horizontal == .leading ? 0 : size.width, y: a.vertical == .top ? 0 : size.height)
-    }
-}
-
-/// Clear glass, only over a live screen: Pause.
-struct ClearGlass: ButtonStyle {
-    func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .font(.scaled(size: 14, weight: .semibold))
-            .foregroundStyle(Theme.onPicture)
-            .padding(.horizontal, 14)
-            .frame(height: 36)
-            .glassEffect(.clear.interactive(), in: .capsule)
-            .scaleEffect(configuration.isPressed ? 0.97 : 1)
-    }
-}
-
-/// A thread while it loads: the screen card, the checklist card, then conversation lines.
-/// The live screen's place before its first frame: the tile at 16:10, its opacity breathing over 1.6 s.
-struct FrameSkeleton: View {
-    @Environment(\.accessibilityReduceMotion) private var reduce
-    @State private var dim = false
-
-    var body: some View {
-        RoundedRectangle(cornerRadius: Theme.R.card, style: .continuous)
-            .fill(Theme.overlay(0.08))
-            .aspectRatio(16 / 10, contentMode: .fit)
-            .opacity(dim ? 0.4 : 1)
-            .onAppear {
-                guard !reduce else { return }
-                withAnimation(.easeInOut(duration: 0.8).repeatForever(autoreverses: true)) { dim = true }
-            }
-            .accessibilityHidden(true)
-            .region("frame-skeleton")
     }
 }
