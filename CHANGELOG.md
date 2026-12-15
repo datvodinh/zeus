@@ -1,22 +1,36 @@
 # Changelog
 
 What changed in each version of Zeus, written for the people who use the apps and the people who run a broker. One
-version covers every part: the iPhone, iPad and Mac apps, the web app, the broker and the daemon. A change adds its
-line under Unreleased, and a release moves those lines under the next version
-([how versions work](docs/engineering/development.md#releases)).
+version covers every part: the iPhone, iPad and Mac apps, the web app, the broker and the daemon. Every push to
+`main` that changes one of them is released as the next version, by itself, and what it says here comes from the
+files in [`changes/`](changes/README.md) ([how versions work](docs/engineering/development.md#releases)).
 
-## Unreleased
+## 1.1.2 (2026-12-15)
+
+### iPhone, iPad and Mac
+
+- A version's build reaches TestFlight when Xcode Cloud queues its own build of that version and cancels it. The
+  upload was skipped before, so 1.1.1 has no build.
+
+## 1.1.1 (2026-12-15)
+
+### iPhone, iPad and Mac
+
+- Every version that changes the app is uploaded to TestFlight by its release, and the build carries the
+  version's number.
+
+## 1.1.0 (2026-12-15)
 
 ### Everywhere
 
-- A chat message is posted once. When the answer to a send is lost and the app tries again, the chat no longer
-  shows the message twice.
 - A project's schedules and policy are files in its repository (`.zeus/schedules/`, `.zeus/policy.yaml`). A pull
   request that changes the policy waits for you in the Inbox before the coordinator may merge it.
 - In a project with a repository, text files live in the repository and every other file is an asset in the
   project's bucket folder. Git's history replaces versions, Recently Deleted and conflict copies there.
 - A thread hands over a result as a pull request or a link, never as a file. The Library filters are All, PRs and
   Links.
+- A chat message is posted once. When the answer to a send is lost and the app tries again, the chat no longer
+  shows the message twice.
 
 ### iPhone, iPad and Mac
 
@@ -38,6 +52,10 @@ line under Unreleased, and a release moves those lines under the next version
 
 - A standby computer keeps a clone of the project's repository.
 - Workers mount the workspace's assets with keys of their own.
+
+### Other changes
+
+- One version for every app, and a changelog of what each version changed (#227)
 
 ## 1.0.4 (2026-12-14)
 

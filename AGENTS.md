@@ -19,6 +19,7 @@ every module has unit and integration tests, and the end-to-end suites are in `e
 | `apps/apple/` | iPhone, iPad, Mac app + Widgets; `Shared` Swift package | Tuist |
 | `compose.yaml`, `.env.example`, `volumes/` | The broker's stack, one for a laptop and a server: `mise run configure` writes `.env` and starts it; everything it keeps is under `volumes/` | Docker |
 | `deploy/` | The stack's parts: `compose/` (one file a service, `https.yaml` for a domain), `openbao/`, `scripts/` (configure, doctor, clear-data), `docker/` (the broker's image and the web app's), `web/` (its nginx config) | Docker |
+| `changes/` | What the next version will say: one file for each change a person would notice, turned into `CHANGELOG.md` by the release (`changes/README.md`) | |
 | `tools/` | `affected` (CI lanes), `lint` (lint and format, every language), `structure` (structure check), `docs` (docs check, diagrams), `formal` (TLC over the checked models), `rename` (product.json), `publish` (public snapshot), `gen-components`, `gen-icons` (project icon maps), `testkit` (throwaway git repos for the tools' tests) | |
 | `docs/` | Start at `docs/README.md`. `product/` and `engineering/` describe the system as it is now (`product/` in two layers, `agents/` and `infrastructure/`, beside the model, the apps and the design system; development, structure, CI, gaps); `projects/` is work in flight; `audits/`, `research/` and `releases/` are point in time | |
 
@@ -37,7 +38,7 @@ mise run affected            # lanes your diff touches
 mise run lint                # lint and format checks for every language; lint:fix rewrites (docs/engineering/development.md)
 mise run structure           # file and folder size, generated names (also the pre-push hook; docs/engineering/structure.md)
 mise run docs                # docs check: links, text GitHub drops (docs:diagrams also parses every Mermaid block)
-mise run changelog           # CHANGELOG.md's shape (changelog:pending lists changes since the last release with no line)
+mise run changelog           # CHANGELOG.md and the files in changes/ (changelog:next prints what the next release says)
 mise run //apps/apple:open   # macOS only: build core, generate Xcode project
 mise run gen:verify          # fail if generated code is out of date (CI)
 mise run structure:update    # drop fixed entries from tools/structure/baseline.json
@@ -74,9 +75,10 @@ mise run rename              # apply product.json across the repo
 - No secrets in the repo. Apple signing and App Store Connect keys come from environment variables only.
 - Each top folder has a short AGENTS.md with its own commands: read it before you change that folder. `CLAUDE.md` is
   only a link to this file.
-- The changelog ships with the change: what a person using an app or running a broker would notice adds one plain
-  line to `CHANGELOG.md` under Unreleased, in its part's section. One version covers every part, and only
-  `release.yml`, started by hand, cuts one (`docs/engineering/development.md`, Releases).
+- A change file ships with the change: what a person using an app or running a broker would notice adds one file,
+  `changes/<a-few-words>.<fix|feature|breaking>.md`, with plain lines under the parts it changes
+  (`changes/README.md`). Never edit `CHANGELOG.md` or a version number by hand: every push to `main` that changes
+  a part is released as the next version by `release.yml` (`docs/engineering/development.md`, Releases).
 - Docs ship with the change: update the page in `docs/product/` or `docs/engineering/` that describes the behavior, and
   `docs/engineering/gaps.md` when you open or close a gap. Those two folders are always current. Drafts, plans and
   measurements of work in flight stay in `docs/projects/<name>/` (`docs/projects/framework.md`).
@@ -89,8 +91,8 @@ mise run rename              # apply product.json across the repo
   every module, an integration test where packages meet (`*_integration_test.go` behind the `integration` tag when it
   needs Postgres), an end-to-end test (`e2e/go`, `apps/pwa/e2e`, `e2e/apple`) when it crosses a module boundary, and
   a bug fix also ships a property test for the rule it restored (`*_prop_test.go`, `docs/engineering/property-tests.md`).
-- GitHub runs every test layer for the lanes a pull request or a push to `main` touches (`ci.yml`). A release runs
-  only by hand (`release.yml`). Xcode Cloud uploads the iPhone app to TestFlight, so never dispatch `testflight.yml`
-  after a merge.
+- GitHub runs every test layer for the lanes a pull request or a push to `main` touches (`ci.yml`), and releases
+  every push to `main` that changes a part (`release.yml`), with the iPhone app's upload to TestFlight when the
+  app changed. Never dispatch `testflight.yml` after a merge.
   The Apple tests are dispatched by hand. Before pushing, run `mise run //<lane>:check` for the lanes you touched and
   the e2e tests of the feature you changed. See `docs/engineering/ci.md`.

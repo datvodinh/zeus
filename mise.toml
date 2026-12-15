@@ -127,12 +127,12 @@ description = "Docs check, plus parse every Mermaid block with the Mermaid CLI (
 run = "node tools/docs/docs.mjs --diagrams"
 
 [tasks.changelog]
-description = "Changelog check: CHANGELOG.md's shape and the version it names (docs/engineering/development.md, Releases)"
+description = "Changelog check: CHANGELOG.md's shape, the version it names and the files in changes/ (docs/engineering/development.md, Releases)"
 run = "node tools/release/changelog.mjs check"
 
-[tasks."changelog:pending"]
-description = "Commits on this branch since the last release that changed a part and added no line to CHANGELOG.md"
-run = "node tools/release/changelog.mjs pending"
+[tasks."changelog:next"]
+description = "The version the next push to main would release, and the lines it would write, from changes/ and the commits with no file there"
+run = "node tools/release/changelog.mjs next"
 
 [tasks.lint]
 description = "Lint and format checks for every language (docs/engineering/development.md); name lanes to run fewer: mise run lint go ts"

@@ -33,6 +33,7 @@ const TOP = new Set([
   ".github",
   "apps",
   "broker",
+  "changes",
   "deploy",
   "design",
   "docs",
