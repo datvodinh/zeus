@@ -341,10 +341,12 @@ export class Broker {
   }
 
   /** The project's files, every folder. */
-  async files(project: string): Promise<{ path: string; conflictOf?: string }[]> {
-    const r = await this.do<{ files: { files?: { path: string; conflictOf?: string }[] } }>({
-      filesList: { project, recursive: true },
-    });
+  async files(project: string): Promise<{ path: string; version?: number; conflictOf?: string }[]> {
+    const r = await this.do<{ files: { files?: { path: string; version?: number; conflictOf?: string }[] } }>(
+      {
+        filesList: { project, recursive: true },
+      },
+    );
     return r.files.files ?? [];
   }
 
