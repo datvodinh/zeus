@@ -149,6 +149,7 @@ final class NewProjectTests: ShotCase {
         try await broker.machine("linux-01", repos: ["acme/pricing-study"])
         see(el("coordinator-row"))
         XCTAssertFalse(el("create-project").isEnabled, "a project needs a repository")
+        hideKeyboard()
         tap("make-repository")
         try await eventually("Create is on; on screen: \(self.screen())") { self.el("create-project").isEnabled }
     }
