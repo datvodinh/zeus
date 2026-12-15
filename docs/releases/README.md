@@ -1,7 +1,8 @@
 # Releases
 
-What changed in each version is in [`CHANGELOG.md`](../../CHANGELOG.md), and a version is cut as
-[development.md](../engineering/development.md#releases) says. This folder is the record of rolling one out: one
+What changed in each version is in [`CHANGELOG.md`](../../CHANGELOG.md), and versions are cut by themselves as
+[development.md](../engineering/development.md#releases) says. This folder is the record of rolling one out to a
+running broker and its computers: one
 dated folder per release, `releases/<YYYY-MM-DD>/`, measured from the last release to the commit on `main` it was
 cut from. Each is point in time, like an audit. Its `plan.md` is ticked while the release runs, and
 once the release closes the folder is not rewritten; a correction is a new dated folder.

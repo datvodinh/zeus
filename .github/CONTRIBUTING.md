@@ -13,8 +13,9 @@ Thanks for looking. A few rules here differ from most projects, so read these fi
 - **A change ships with its tests**: unit tests beside the code, an integration test where packages meet, an
   end-to-end test (`e2e/go`, `apps/pwa/e2e`, `e2e/apple`) where it crosses a module boundary, and a property test for
   each fixed bug ([`docs/engineering/testing.md`](../docs/engineering/testing.md)).
-- **The changelog ships with the change.** What a person using an app or running a broker would notice adds one
-  plain line to [`CHANGELOG.md`](../CHANGELOG.md) under Unreleased ([Releases](../docs/engineering/development.md#releases)).
+- **A change file ships with the change.** What a person using an app or running a broker would notice adds one
+  small file to [`changes/`](../changes/README.md); the next release turns it into [`CHANGELOG.md`](../CHANGELOG.md)
+  ([Releases](../docs/engineering/development.md#releases)).
 - **Docs ship with the change.** Update the page in `docs/` that describes the behavior, and `docs/engineering/gaps.md` when you
   open or close a gap.
 - **Wire types change only in `proto/`**, then `mise run gen`. Never edit generated files by hand.
