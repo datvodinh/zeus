@@ -49,8 +49,10 @@
   border-left: 1px solid var(--sep);
   background: var(--bg2);
 }
+/* The Thread panel is the pane beside the chat, 450 wide: the thread takes its iPhone layout and scrolls its own feed. */
 .edpanel.edthread {
-  width: 400px;
+  width: 450px;
+  overflow: hidden;
 }
 .edpanel-head {
   display: flex;

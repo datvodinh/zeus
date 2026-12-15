@@ -314,8 +314,9 @@
   color: var(--l2);
 }
 .srow .mono {
-  width: 56px;
+  width: 8ch;
   flex: none;
+  white-space: nowrap;
   font-size: 13px;
   color: var(--l3);
 }

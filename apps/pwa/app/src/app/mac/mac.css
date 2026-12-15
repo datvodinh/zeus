@@ -150,7 +150,7 @@
   padding-top: 11px;
   flex: none;
 }
-.mac .srow {
+.mac .mside .srow {
   width: 100%;
   height: 49px;
   border-radius: 16px;
@@ -163,13 +163,13 @@
   font-weight: 500;
   text-align: left;
 }
-.mac .srow:hover {
+.mac .mside .srow:hover {
   background: rgb(var(--ov) / calc(5% * var(--ovk)));
 }
-.mac .srow.on {
+.mac .mside .srow.on {
   background: rgb(var(--ov) / calc(10% * var(--ovk)));
 }
-.mac .srow .lb {
+.mac .mside .srow .lb {
   flex: 1;
   min-width: 0;
   overflow: hidden;
@@ -186,7 +186,7 @@
   background: rgb(var(--ov) / calc(8% * var(--ovk)));
   margin: 0 4px 0 1px;
 }
-.mac .srow.on .smark {
+.mac .mside .srow.on .smark {
   background: rgb(var(--ov) / calc(14% * var(--ovk)));
 }
 .mac .smark .i {
@@ -197,7 +197,7 @@
   font-size: 15px;
   font-weight: 600;
 }
-.mac .srow .badge,
+.mac .mside .srow .badge,
 .mac .prow .badge {
   min-width: 22px;
   height: 22px;

@@ -4,6 +4,7 @@ import { Back } from "../../components/chrome/Back.tsx";
 import { Tbar } from "../../components/chrome/Tbar.tsx";
 import { EditorFrame } from "../../components/editor/EditorFrame.tsx";
 import { useLoad, useView } from "../../hooks/useClient.ts";
+import { PlaceContext } from "../../hooks/usePlace.ts";
 import { useProjects } from "../../hooks/useProjects.ts";
 import { useWideWindow } from "../../hooks/useWide.ts";
 import { harnessName } from "../../lib/names.ts";
@@ -178,8 +179,8 @@ export function EditorPage({
           />
         )}
         {wide && panel === "thread" && focused && (
-          <aside className="edpanel edthread" data-testid="thread-panel">
-            {threadPanel(focused.thread)}
+          <aside className="edpanel edthread mpane" data-testid="thread-panel">
+            <PlaceContext.Provider value="pane">{threadPanel(focused.thread)}</PlaceContext.Provider>
           </aside>
         )}
       </div>
