@@ -106,8 +106,8 @@ func TestCheckHeartbeatsClosesOnlyTheSilentComputers(t *testing.T) {
 	silent, lively := &fakeLink{}, &fakeLink{}
 	old := computers.NewMachine("m_old", "old", silent)
 	r.online.Add(old)
-	// A computer counts as silent after 30 ms here; the lively one keeps speaking until the other has gone silent.
-	s := r.daemons(DaemonConfig{OfflineAfter: 30 * time.Millisecond})
+	// Silent after half a second here, longer than a busy runner pauses between the lively one speaking and the check.
+	s := r.daemons(DaemonConfig{OfflineAfter: 500 * time.Millisecond})
 	fresh := computers.NewMachine("m_fresh", "fresh", lively)
 	r.online.Add(fresh)
 	deadline := time.Now().Add(wait)
