@@ -119,12 +119,16 @@ func (s *Service) readShared(ctx context.Context, machine string) {
 	defer s.reading.Unlock()
 	s.settle(ctx, machine)
 	for stream := range s.sharedStreams {
+		s.sharing.Lock()
+		before := s.shared.Mark(machine, stream)
+		s.sharing.Unlock()
 		head, err := s.Head(ctx, machine, stream)
 		if err != nil {
 			return
 		}
 		s.sharing.Lock()
-		if head < s.shared.Mark(machine, stream) {
+		// The mark from before the read: a live event taken while the head was read moves the mark past it.
+		if head < before {
 			// Its records are not the ones the broker read before.
 			s.shared.SetMark(ctx, machine, stream, 0)
 		}
