@@ -121,6 +121,13 @@ class AppCase: XCTestCase {
         press(e)
     }
 
+    /// Flips a switch at its knob, on the right of its row: a tap on a Toggle's label in a list does nothing.
+    func flip(_ e: XCUIElement) {
+        see(e)
+        let knob = e.switches.firstMatch
+        if knob.exists { knob.tap() } else { e.coordinate(withNormalizedOffset: CGVector(dx: 0.93, dy: 0.5)).tap() }
+    }
+
     /// Taps an element; one XCTest reports as not hittable (a glass control at the top of a sheet) gets the touch at its
     /// centre instead, which is where a finger lands.
     func press(_ e: XCUIElement) {
@@ -194,12 +201,12 @@ class AppCase: XCTestCase {
         XCTFail("timed out: \(what())")
     }
 
-    /// Opens a project's chat: its row in Projects on iPhone, the sidebar elsewhere.
-    func openChat(_ name: String) {
+    /// Opens a project's chat: its row in Projects on iPhone, the sidebar elsewhere; `until` shows the chat is open.
+    func openChat(_ name: String, until: String = "composer") {
         let row = all("project-row").matching(NSPredicate(format: "label CONTAINS %@", name)).firstMatch
         see(row)
         row.tap()
-        see(el("composer"))
+        see(el(until))
     }
 
     /// A question panel's option, by the start of its label.
@@ -274,7 +281,7 @@ class AppCase: XCTestCase {
             item.tap()
             return
         }
-        if !app.tabBars.buttons["Projects"].isSelected || !app.tabBars.buttons["Projects"].isHittable { tab("Projects") }
+        if !(el("open-account").exists && el("open-account").isHittable) { tab("Projects") }
         tap("open-account")
         see(el("settings-phone"))
     }

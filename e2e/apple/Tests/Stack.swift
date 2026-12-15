@@ -85,9 +85,11 @@ final class Broker: @unchecked Sendable {
     @discardableResult
     func `do`(_ req: JSON) async throws -> JSON { try await Stack.call("/broker/\(id)/do", req) }
 
-    /// A new project, in a new private repository the broker's GitHub App makes (one repository a project), with
-    /// its coordinator on a computer when one is named.
+    /// A new project in a new private repository; with no computer named, the coordinator's is paired first.
     func project(_ name: String, on machine: String = "") async throws -> String {
+        if machine.isEmpty {
+            _ = try await Stack.call("/broker/\(id)/coordinator", ["scenario": #"{"rules":[]}"#, "keep": true])
+        }
         let slug = name.lowercased().split { !$0.isLetter && !$0.isNumber }.joined(separator: "-")
         let repository = "acme/\(slug.isEmpty ? "project" : slug)-\(UInt32.random(in: 0..<0xFFFFFF))"
         var create: JSON = ["name": name, "repository": repository, "makeRepository": true]

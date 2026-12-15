@@ -134,7 +134,7 @@ final class NewProjectTests: ShotCase {
     func testNoComputerThenAddingOne() async throws {
         try XCTSkipIf(wide)
         try await broker.onboarded()
-        _ = try await broker.project("Billing web")
+        // No project yet: once there is one, a computer holds it.
         try await launch()
         openSheet()
         type("project-name", "Website")
@@ -150,7 +150,7 @@ final class NewProjectTests: ShotCase {
         see(el("coordinator-row"))
         XCTAssertFalse(el("create-project").isEnabled, "a project needs a repository")
         tap("make-repository")
-        XCTAssertTrue(el("create-project").isEnabled)
+        try await eventually("Create is on") { self.el("create-project").isEnabled }
     }
 
     func testCreatingAndWhatCouldNotBeCreated() async throws {

@@ -14,7 +14,7 @@ final class LostProjectTests: AppCase {
             try await broker.projectList().first { $0["id"] as? String == p }?["lostWith"] as? String == "linux-02"
         }
         try await launch()
-        openChat("Storefront")
+        openChat("Storefront", until: "chat-lost")
         see(text("Its computer was removed"))
         see(el("chat-lost"))
         openOverview("settings")
@@ -23,7 +23,7 @@ final class LostProjectTests: AppCase {
         see(text("Removed"))
         XCTAssertFalse(el("coordinator-move").exists)
         tab("Projects")
-        openChat("Storefront")
+        openChat("Storefront", until: "chat-lost")
         tap("chat-lost-archive")
         try await eventually("the project is archived") {
             try await !broker.projectList().contains { $0["id"] as? String == p }

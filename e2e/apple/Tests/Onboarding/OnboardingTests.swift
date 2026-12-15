@@ -67,6 +67,7 @@ final class OnboardingTests: AppCase {
             a.lifetime = .keepAlways
             add(a)
         }
+        tap("make-repository")
         type("project-name", "Billing web")
         tap("create-project")
         see(el("composer"))
@@ -97,6 +98,7 @@ final class OnboardingTests: AppCase {
     }
 
     func testGettingStartedOnceDismissedStaysGone() async throws {
+        cookie = try await broker.owner()
         try await broker.onboarded()
         try await launch()
         if wide { tap("side-inbox") } else { tab("Inbox") }

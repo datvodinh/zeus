@@ -24,7 +24,7 @@ final class NetworkTests: AppCase {
         remove.tap()
         try await eventually("the list is empty") { (try await network()["blocked"] as? [String] ?? []).isEmpty }
 
-        press(app.switches["only-listed-hosts"].firstMatch)
+        flip(app.switches["only-listed-hosts"].firstMatch)
         try await eventually("Only Listed Hosts is on") { try await network()["onlyListedHosts"] as? Bool == true }
     }
 

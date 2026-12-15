@@ -27,6 +27,8 @@ GitHub runs `go/` and the web suite for a change that touches them, and `apple/`
 Postgres comes from `e2e/compose.yaml`, started by the tests themselves; each test creates and drops its own database.
 The tests of the vault's keys in OpenBao (`go/logins/openbao_test.go`) and of blobs in a bucket (`go/files/bucket_test.go`)
 start OpenBao and SeaweedFS from the same file (`go/kit/devstack.go`); a bucket is made for one test and removed after it.
+Every broker keeps its keys in that OpenBao; on a computer without Docker (the Mac runner) the stack uses the one
+already answering on 127.0.0.1:8210.
 Set `E2E_LOGS=1` to print every process log. A web test that fails keeps its broker's logs as `stack-logs.txt` in its
 `test-results` folder.
 

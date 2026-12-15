@@ -50,7 +50,8 @@ struct GettingStarted: View {
             app: app ?? false, projects: model.projects.count)
         let loaded = fleet.loaded && app != nil
         let complete = loaded && items.allSatisfy(\.done)
-        Group {
+        // A stack, not a Group: with the card hidden a Group is nothing, and the tasks that load it would never start.
+        VStack(spacing: 0) {
             if loaded, (seen ?? kept).isEmpty {
                 card(items)
             }

@@ -133,8 +133,12 @@ struct ThreadLine: View {
             case "paused": "paused"
             default: "starting"
             }
-        Connector(thread: thread.id, title: thread.title, meta: meta, asking: thread.state == "needs_you", id: "thread-chip")
-            .accessibilityLabel(thread.state == "needs_you" ? "\(thread.title), needs you" : "\(thread.title), \(meta)")
+        VStack(alignment: .leading, spacing: 6) {
+            Connector(thread: thread.id, title: thread.title, meta: meta, asking: thread.state == "needs_you", id: "thread-chip")
+                .accessibilityLabel(thread.state == "needs_you" ? "\(thread.title), needs you" : "\(thread.title), \(meta)")
+            // A thread that waits for a computer's sign-in offers it under its line, as the web's chat does.
+            OpenSignIn(thread: thread).padding(.leading, 22)
+        }
     }
 }
 

@@ -20,9 +20,9 @@ extension Broker {
     /// A project on acme/web with a coordinator and a machine that has the repository.
     @discardableResult
     func gitProject() async throws -> String {
-        let r = try await self.do(["projectCreate": ["name": "Billing web", "env": "dev", "repository": "acme/web", "makeRepository": false]])
-        let p = ((r["project"] as? JSON)?["project"] as? JSON)?["id"] as? String ?? ""
         try await coordinator(GitScenarios.coordinator)
+        let r = try await self.do(["projectCreate": ["name": "Billing web", "repository": "acme/web", "makeRepository": false]])
+        let p = ((r["project"] as? JSON)?["project"] as? JSON)?["id"] as? String ?? ""
         try await machine("linux-01", scenario: GitScenarios.worker, repos: ["acme/web"], harnesses: ["claude-code"])
         return p
     }

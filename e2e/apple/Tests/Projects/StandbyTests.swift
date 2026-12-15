@@ -8,7 +8,7 @@ final class StandbyTests: AppCase {
         try await broker.onboarded()
         let first = try await broker.machine("linux-01")
         let second = try await broker.machine("mac-studio")
-        _ = try await broker.do(["projectCreate": ["name": "Billing web", "coordinatorMachine": first]])
+        _ = try await broker.project("Billing web", on: first)
         try await launch()
         openChat("Billing web")
         openOverview("settings")

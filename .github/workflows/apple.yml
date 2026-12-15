@@ -77,8 +77,14 @@ jobs:
   build:
     if: github.event_name != 'workflow_dispatch' || (github.event.inputs.lint != 'true' && github.event.inputs.unit != 'true')
     runs-on: xcode-27
-    timeout-minutes: 90
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        # A pull request's iPhone suite in six parts at once (each runs every sixth test class); a dispatch runs one.
+        shard: ${{ fromJSON(github.event_name == 'pull_request' && '[1, 2, 3, 4, 5, 6]' || '[0]') }}
     env:
+      SHARD: ${{ matrix.shard }}
       LANG: en_US.UTF-8
       LC_ALL: en_US.UTF-8
       LIMITS: -parallel-testing-enabled NO -test-timeouts-enabled YES -default-test-execution-time-allowance 240 -maximum-test-execution-time-allowance 300
@@ -172,6 +178,15 @@ jobs:
             || { cat "$RUNNER_TEMP/pg.log"; lsof -nP -iTCP:$port -sTCP:LISTEN || true; exit 1; }
           "$pg/psql" -h 127.0.0.1 -p "$port" -U app -d postgres -c "ALTER USER app PASSWORD 'app-dev'" -c "CREATE DATABASE app"
           echo "E2E_DATABASE_URL=postgres://app:app-dev@127.0.0.1:$port/app?sslmode=disable" >> "$GITHUB_ENV"
+      - name: OpenBao (the brokers keep their keys there; this runner has no Docker for e2e/compose.yaml's)
+        if: github.event.inputs.build_only != 'true'
+        run: |
+          command -v bao >/dev/null || brew install openbao >/dev/null
+          nohup bao server -dev -dev-root-token-id=dev-only-broker-token -dev-listen-address=127.0.0.1:8210 \
+            > "$RUNNER_TEMP/bao.log" 2>&1 &
+          for i in $(seq 1 60); do curl -fs http://127.0.0.1:8210/v1/sys/health > /dev/null && break; sleep 1; done
+          curl -fs http://127.0.0.1:8210/v1/sys/health > /dev/null || { cat "$RUNNER_TEMP/bao.log"; exit 1; }
+          BAO_ADDR=http://127.0.0.1:8210 BAO_TOKEN=dev-only-broker-token bao secrets enable transit
       - name: Start the web stack (real brokers for the UI tests)
         id: stack
         if: github.event.inputs.build_only != 'true'
@@ -198,6 +213,12 @@ jobs:
             echo "::warning::The last run's app data is still on the simulator"
           fi
           only=""; for o in $IN_ONLY; do only="$only -only-testing:$o"; done
+          if [ -z "$only" ] && [ "$SHARD" != "0" ]; then
+            only=$(grep -rhoE '^[[:space:]]*(final )?class [A-Za-z0-9]+: *(AppCase|ShotCase)' "$GITHUB_WORKSPACE/e2e/apple/Tests" \
+              | sed -E 's/^[[:space:]]*(final )?class ([A-Za-z0-9]+):.*/\2/' | grep -vxE 'AppCase|ShotCase' | sort \
+              | awk -v s="$SHARD" 'NR % 6 == s % 6 { printf " -only-testing:AppUITests/%s", $0 }')
+            echo "Part $SHARD of 6:$only"
+          fi
           limits="$LIMITS"
           if [ "$IN_SHOTS" = "true" ]; then
             [ -z "$only" ] && only="$SHOTS_ONLY"
@@ -265,7 +286,7 @@ jobs:
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: always()
         with:
-          name: xcresults
+          name: xcresults-${{ matrix.shard }}
           path: |
             ${{ runner.temp }}/*.xcresult
             ${{ runner.temp }}/stack.log

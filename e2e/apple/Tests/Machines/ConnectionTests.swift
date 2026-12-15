@@ -43,8 +43,13 @@ final class ConnectionTests: ShotCase {
         // Edit: a second value and a second host; the first value is left empty, so it keeps the one stored.
         tap("conn-edit")
         see(el("edit-connection"))
-        XCTAssertTrue(text("Keep \u{2022}\u{2022}\u{2022}\u{2022}4242").exists, "the stored value's placeholder")
-        type("conn-description", ", refunds")
+        let keep = "Keep \u{2022}\u{2022}\u{2022}\u{2022}4242"
+        let kept = app.secureTextFields.matching(NSPredicate(format: "placeholderValue == %@ OR value == %@", keep, keep)).firstMatch
+        XCTAssertTrue(kept.waitForExistence(timeout: 10), "the stored value's placeholder")
+        // At the end of what is there: a tap in the middle of the field puts the caret before it.
+        let about = el("conn-description")
+        about.coordinate(withNormalizedOffset: CGVector(dx: 0.97, dy: 0.5)).tap()
+        about.typeText(", refunds")
         tap("conn-add-value")
         let key = all("conn-key").element(boundBy: 1)
         see(key)
@@ -56,8 +61,10 @@ final class ConnectionTests: ShotCase {
         type("conn-hosts", " files.stripe.com")
         shot("ConnectionEdit")
         tap("sheet-primary")
-        try await eventually("the edit is stored and the first value kept") {
+        var stored = ""
+        try await eventually("the edit is stored and the first value kept; stored: \(stored)") {
             let c = try await self.connection("stripe")
+            stored = "\(c?["description"] ?? "-") \(c?["hosts"] ?? "-") \(self.keys(c))"
             return c?["description"] as? String == "Stripe, test mode, refunds"
                 && c?["hosts"] as? [String] == ["api.stripe.com", "files.stripe.com"]
                 && self.keys(c) == ["STRIPE_API_KEY": "4242", "STRIPE_WEBHOOK_SECRET": "9f00"]
