@@ -192,11 +192,11 @@ jobs:
     secrets: inherit
 
   # The Mac app as a Developer ID signed, notarized DMG on the version's GitHub release (apps/apple/mac-release.sh),
-  # skipped until the Developer ID certificate is in the secrets. The certificate lives only in a keychain this job
-  # makes and deletes.
+  # skipped until the Developer ID certificate is in the secrets, kept only in a keychain this job makes and deletes.
+  # It follows testflight so a release holds one Mac runner at a time: the one the tests leave free (apple.yml).
   apple:
-    needs: [cut, notes]
-    if: needs.cut.outputs.mac == 'true'
+    needs: [cut, notes, testflight]
+    if: ${{ !cancelled() && needs.notes.result == 'success' && needs.cut.outputs.mac == 'true' }}
     runs-on: xcode-27
     timeout-minutes: 90
     permissions:

@@ -1,3 +1,8 @@
 self-hosted-runner:
   labels:
     - xcode-27
+# actionlint 1.7.12 predates `queue` in a concurrency block (GitHub, 2026-05). Drop this when a newer one knows it.
+paths:
+  .github/workflows/apple.yml:
+    ignore:
+      - 'unexpected key "queue" for "concurrency" section'
