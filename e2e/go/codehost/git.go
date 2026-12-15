@@ -29,11 +29,23 @@ func (g *Host) branchSHA(repo, branch string) string {
 }
 
 // mergeBranches merges head into base in a repository on the host, as GitHub's merge button does. conflict is set
-// when git cannot merge them by itself.
+// when git cannot merge them by itself. A push that lost to another push into base (a state write) merges again,
+// as GitHub's merge is one step.
 func (g *Host) mergeBranches(repo, head, base, message string) (conflict bool, err error) {
+	for range 5 {
+		var moved bool
+		conflict, moved, err = g.mergeOnce(repo, head, base, message)
+		if !moved {
+			return conflict, err
+		}
+	}
+	return false, err
+}
+
+func (g *Host) mergeOnce(repo, head, base, message string) (conflict, moved bool, err error) {
 	work, err := os.MkdirTemp("", "codehost-merge-")
 	if err != nil {
-		return false, err
+		return false, false, err
 	}
 	defer func() { _ = os.RemoveAll(work) }()
 	run := func(args ...string) (string, error) {
@@ -44,15 +56,15 @@ func (g *Host) mergeBranches(repo, head, base, message string) (conflict bool, e
 		return string(out), err
 	}
 	if out, err := run("clone", "-q", "-b", base, g.bare(repo), "."); err != nil {
-		return false, fmt.Errorf("clone: %s", out)
+		return false, false, fmt.Errorf("clone: %s", out)
 	}
 	if _, err := run("-c", "user.name=GitHub", "-c", "user.email=noreply@github.com", "merge", "--no-ff", "-q", "-m", message, "origin/"+head); err != nil {
-		return true, nil
+		return true, false, nil
 	}
 	if out, err := run("push", "-q", "origin", base); err != nil {
-		return false, fmt.Errorf("push: %s", out)
+		return false, strings.Contains(out, "rejected"), fmt.Errorf("push: %s", out)
 	}
-	return false, nil
+	return false, false, nil
 }
 
 // addGit answers GitHub's branch, compare and pull request list calls from the bare repositories.

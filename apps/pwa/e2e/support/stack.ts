@@ -250,11 +250,23 @@ export class Broker {
       if (ms.machines.machines?.find((m) => m.name === name)?.online) {
         if (hostScripts)
           await this.do({ machineDecide: { machine: id, decision: "update", hostScripts: true } });
+        if (role === "computer") await this.hosting(name);
         return id;
       }
       await new Promise((r) => setTimeout(r, 150));
     }
     throw new Error(`${name} did not come online`);
+  }
+
+  /** Waits a while for a computer to take projects: it reports its sign-ins a moment after it comes online. */
+  private async hosting(name: string): Promise<void> {
+    for (let i = 0; i < 100; i++) {
+      const ms = await this.do<{ machines: { machines?: { name: string; canHost?: boolean }[] } }>({
+        machineList: {},
+      });
+      if (ms.machines.machines?.find((m) => m.name === name)?.canHost) return;
+      await new Promise((r) => setTimeout(r, 150));
+    }
   }
 
   /** Pairs and approves a machine whose daemon offers an editor (a stand-in for VS Code's server). */
@@ -341,10 +353,12 @@ export class Broker {
   }
 
   /** The project's files, every folder. */
-  async files(project: string): Promise<{ path: string; conflictOf?: string }[]> {
-    const r = await this.do<{ files: { files?: { path: string; conflictOf?: string }[] } }>({
-      filesList: { project, recursive: true },
-    });
+  async files(project: string): Promise<{ path: string; version?: number; conflictOf?: string }[]> {
+    const r = await this.do<{ files: { files?: { path: string; version?: number; conflictOf?: string }[] } }>(
+      {
+        filesList: { project, recursive: true },
+      },
+    );
     return r.files.files ?? [];
   }
 

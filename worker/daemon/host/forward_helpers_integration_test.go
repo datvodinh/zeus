@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"io/fs"
 	"maps"
+	"path"
 	"slices"
 	"strconv"
 	"strings"
@@ -30,13 +31,17 @@ const firstCopySchema = 25
 // versions are the migrations' versions, oldest first.
 func versions(t testing.TB) []int64 {
 	t.Helper()
-	names, err := fs.Glob(db.Migrations, "migrations/*.sql")
+	shared, err := fs.Glob(db.Migrations, "migrations/*.sql")
+	if err != nil {
+		t.Fatal(err)
+	}
+	records, err := fs.Glob(db.Migrations, "records/*.sql")
 	if err != nil {
 		t.Fatal(err)
 	}
 	var out []int64
-	for _, n := range names {
-		v, err := strconv.ParseInt(strings.TrimPrefix(n, "migrations/")[:5], 10, 64)
+	for _, n := range append(shared, records...) {
+		v, err := strconv.ParseInt(path.Base(n)[:5], 10, 64)
 		if err != nil {
 			t.Fatal(err)
 		}

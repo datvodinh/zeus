@@ -207,8 +207,9 @@ aside. When it is back, it reports it, and the project's coordinator reviews it 
 3. **One summary file and the changed files.** The first computer writes `late-records.md`: the window (from the
    copy's last event to the last record it wrote), the chat messages in it, each thread's events, the memory entries,
    schedules, held and outbound messages written or changed, the project files changed (path, size), and a count of
-   every other table's late rows. The files' current bytes go beside it under `files/`; their blobs are still in the
-   first computer's blob store, since setting aside deletes rows and not blobs.
+   every other table's late rows. A text file is in the project's repository ([storage](storage.md)), so the report
+   names it there and the project already has it; a sealed file's current bytes go beside the report under `files/`,
+   its blob still in the first computer's blob store, since setting aside deletes rows and not blobs.
 4. **Carried and kept once.** The broker carries the pieces (`late.out.next`) to the computer that holds the project
    (`late.begin`, `late.piece`, `late.commit`), holding that computer's snapshot meanwhile (`homes.Give`) so no move
    takes the project out halfway. The receiver writes the files into the project's files, under

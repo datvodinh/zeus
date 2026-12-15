@@ -345,6 +345,16 @@ public nonisolated struct Protocol_V1_GitCredentialGet: Sendable {
   /// credential for that project's repository. protocol, host and path may then be empty.
   public var project: String = String()
 
+  /// Set instead of run by a computer's editor: a credential for the repository of one of that editor session's
+  /// trees, for the person who opened it.
+  public var editorSession: String = String()
+
+  /// With editor_session: the threads whose trees the session shows and the person who opened it. The broker sets
+  /// both from its own record of the session; what a computer sends in them is replaced.
+  public var threads: [String] = []
+
+  public var person: String = String()
+
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public init() {}
@@ -1097,7 +1107,7 @@ nonisolated extension Protocol_V1_LoginReport: SwiftProtobuf.Message, SwiftProto
 
 nonisolated extension Protocol_V1_GitCredentialGet: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".GitCredentialGet"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}run\0\u{1}protocol\0\u{1}host\0\u{1}path\0\u{1}project\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}run\0\u{1}protocol\0\u{1}host\0\u{1}path\0\u{1}project\0\u{3}editor_session\0\u{1}threads\0\u{1}person\0")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -1110,6 +1120,9 @@ nonisolated extension Protocol_V1_GitCredentialGet: SwiftProtobuf.Message, Swift
       case 3: try { try decoder.decodeSingularStringField(value: &self.host) }()
       case 4: try { try decoder.decodeSingularStringField(value: &self.path) }()
       case 5: try { try decoder.decodeSingularStringField(value: &self.project) }()
+      case 6: try { try decoder.decodeSingularStringField(value: &self.editorSession) }()
+      case 7: try { try decoder.decodeRepeatedStringField(value: &self.threads) }()
+      case 8: try { try decoder.decodeSingularStringField(value: &self.person) }()
       default: break
       }
     }
@@ -1131,6 +1144,15 @@ nonisolated extension Protocol_V1_GitCredentialGet: SwiftProtobuf.Message, Swift
     if !self.project.isEmpty {
       try visitor.visitSingularStringField(value: self.project, fieldNumber: 5)
     }
+    if !self.editorSession.isEmpty {
+      try visitor.visitSingularStringField(value: self.editorSession, fieldNumber: 6)
+    }
+    if !self.threads.isEmpty {
+      try visitor.visitRepeatedStringField(value: self.threads, fieldNumber: 7)
+    }
+    if !self.person.isEmpty {
+      try visitor.visitSingularStringField(value: self.person, fieldNumber: 8)
+    }
     try unknownFields.traverse(visitor: &visitor)
   }
 
@@ -1140,6 +1162,9 @@ nonisolated extension Protocol_V1_GitCredentialGet: SwiftProtobuf.Message, Swift
     if lhs.host != rhs.host {return false}
     if lhs.path != rhs.path {return false}
     if lhs.project != rhs.project {return false}
+    if lhs.editorSession != rhs.editorSession {return false}
+    if lhs.threads != rhs.threads {return false}
+    if lhs.person != rhs.person {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }

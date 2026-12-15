@@ -21,7 +21,8 @@ test("the project shows state not pushed yet", async ({ page: app, context, newB
   });
   const waiting = app.getByTestId("state-unpushed");
   await expect(waiting).toContainText("Not pushed yet");
-  await expect(waiting).toContainText("1 change");
+  // The project's own files may wait beside the instructions, so the count is at least one.
+  await expect(waiting).toContainText(/[1-9]\d* changes?/);
 
   await broker.githubAway(false);
   const unpushed = async () =>

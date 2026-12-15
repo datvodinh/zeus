@@ -87,7 +87,8 @@ Every job runs on a GitHub-hosted runner: `ubuntu-latest` for `ci.yml` and `rele
 suites need, so the jobs install them: the WebKitGTK libraries for the desktop shell, Playwright's Chromium, and the
 AppArmor switch that lets bubblewrap make user namespaces. `e2e-go` and `e2e-full` first delete the image's Android,
 .NET, Haskell and CodeQL to make room on the disk. Go modules, cargo (sccache) and the daemon's pinned Postgres are
-kept in the Actions cache.
+kept in the Actions cache. Every job sets up its tools with `jdx/mise-action` v5 or later, which unpacks mise on
+Windows with PowerShell; v3 needed `unzip`, which GitHub's Windows image does not have.
 
 ## Self-hosted runners and forks
 
