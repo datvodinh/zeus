@@ -26,18 +26,21 @@ final class DeskShotsTests: ShotCase {
         #endif
     }
 
+    /// The thread is started through the broker, not typed: the keyboard and the wait for it cost a hosted runner
+    /// more than the test's time.
     func testWorkingChatAndThreadOnItsSide() async throws {
         try XCTSkipUnless(shots && wide)
         executionTimeAllowance = 300
         landscape()
-        try await seed()
+        let project = try await broker.project("Billing web")
+        _ = try await broker.project("Docs site")
+        try await broker.coordinator(Scenarios.coordinator)
+        try await broker.machine("linux-02", repos: ["acme/billing-web", "acme/docs"])
+        try await broker.chat(project, "start: push the branch")
         try await launch()
         see(el("sidebar"))
         openChat("Billing web")
-        shot("DeskChat")
-        send("start: push the branch")
-        see(needsYou(), 60)
-        hideKeyboard()
+        see(needsYou(), 90)
         shot("DeskChatWorking")
         openThread(threadLink())
         see(el("pane"))
