@@ -20,7 +20,9 @@ part (below). `testflight.yml` builds and uploads only when dispatched (Xcode Cl
    a free port and OpenBao in dev mode on 127.0.0.1:8210 with the stack's dev token, and starts the `e2e/go` web stack.
 4. Runs the UI tests on one iPhone simulator (each test has its own broker), then, when asked with `pad`,
    `DeskTests`, `WideTests` and `LiveScreenTests` on a 13-inch iPad simulator. The step first boots the simulator
-   without a window (`simctl bootstatus -b`) and removes any earlier install of the app.
+   without a window (`simctl bootstatus -b`) and removes any earlier install of the app. A test may run 6 minutes
+   (7 at most), and a test that fails runs once more: on the runner's 3 cores the stack, the simulator and the app
+   share the machine, and a failure that comes back the second time is a real one.
 5. Uploads result bundles and logs as the `xcresults-<part>` artifact for five days (`xcresults-0` for a dispatch),
    with `stack-logs/`: for each failed test, its broker's log, each computer's and the harness calls there.
 
