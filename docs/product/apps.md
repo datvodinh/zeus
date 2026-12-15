@@ -532,7 +532,7 @@ Another Broker:
 ## Apple apps
 
 Structure, look and navigation are in `apps/apple/README.md`. The iPhone and iPad apps reach people through
-TestFlight (Xcode Cloud). The Mac app is a DMG on each `apple` GitHub release: download it, open it and drag the
+TestFlight (Xcode Cloud). The Mac app is a DMG on each GitHub release: download it, open it and drag the
 app to Applications; it is signed with the team's Developer ID and notarized, so Gatekeeper opens it with no warning
 (`apps/apple/mac-release.sh`, the `apple` job of `release.yml`; not yet run: no Developer ID certificate in the
 repository secrets). A build for one Mac from a checkout is `apps/apple/mac-install.sh`. How they talk to the broker:

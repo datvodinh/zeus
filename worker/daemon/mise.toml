@@ -43,7 +43,7 @@ run = """
 set -eu
 : "${VERSION:?set VERSION, e.g. 1.2.0}"
 out="${DIST:-dist/downloads}"
-# release-please's tag is daemon-v1.2.0, which GoReleaser cannot parse: hand it the bare version instead.
+# The version comes from $VERSION, not from git: a build by hand has no tag (mise run downloads).
 GORELEASER_CURRENT_TAG="v$VERSION" goreleaser release --clean --skip=validate
 mkdir -p "$out"
 cp dist/daemon_*/daemon-* "$out/"

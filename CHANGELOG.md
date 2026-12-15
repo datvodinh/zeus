@@ -1,0 +1,87 @@
+# Changelog
+
+What changed in each version of Zeus, written for the people who use the apps and the people who run a broker. One
+version covers every part: the iPhone, iPad and Mac apps, the web app, the broker and the daemon. A change adds its
+line under Unreleased, and a release moves those lines under the next version
+([how versions work](docs/engineering/development.md#releases)).
+
+## Unreleased
+
+### Everywhere
+
+- A chat message is posted once. When the answer to a send is lost and the app tries again, the chat no longer
+  shows the message twice.
+- A project's schedules and policy are files in its repository (`.zeus/schedules/`, `.zeus/policy.yaml`). A pull
+  request that changes the policy waits for you in the Inbox before the coordinator may merge it.
+- In a project with a repository, text files live in the repository and every other file is an asset in the
+  project's bucket folder. Git's history replaces versions, Recently Deleted and conflict copies there.
+- A thread hands over a result as a pull request or a link, never as a file. The Library filters are All, PRs and
+  Links.
+
+### iPhone, iPad and Mac
+
+- A computer's page loads its Sign-ins, Hardware and Finish Setup parts, and Getting Started loads. They stayed
+  empty before.
+- Open Sign In is back under a thread's line in the chat when its agent waits for a sign-in.
+
+### Web and desktop
+
+- The thread in the editor's Thread panel is laid out for the panel's width, so the conversation is no longer a
+  sliver beside Details, and a step's time stays on one line.
+- The editor opens on a project whose computer runs an older daemon: the page says to update the daemon and offers
+  the project's folder, where it waited forever before.
+
+### Daemon
+
+- A standby computer keeps a clone of the project's repository.
+- Workers mount the workspace's assets with keys of their own.
+
+## 1.0.4 (2026-12-14)
+
+The starting point of this file: what Zeus does on the day versions began. Nothing before it was a numbered release.
+The iPhone app went to TestFlight as 1.0 with a build number, and the daemon was built by hand as 1.0.0 to 1.0.4.
+
+### Everywhere
+
+- One chat per project with its coordinator, which answers short questions itself and turns the rest into threads.
+- The broker places each thread on a computer that has the repository, the agent and the room for it. You never
+  pick a machine.
+- Threads show their plan, steps and output live, and can start more threads and message each other.
+- The agents you already use: Claude Code, Codex, OpenCode, Gemini CLI and Grok Build, plus computer use on a
+  desktop of its own. Pick the agent and model from the input bar, or leave it to the coordinator.
+- Agents work on their own. A question, or one of the few steps that always confirm, shows in one Inbox and inline
+  in the chat it came from.
+- Schedules, project files and memory, and pull requests with their checks in the chat.
+- Connections hold the secrets for outside systems and say which computers may use them.
+- One environment: no split into dev, staging and production.
+
+### iPhone, iPad and Mac
+
+- Native SwiftUI apps: projects as a chat list, the Inbox as one mail-style list, Schedules, Machines, a project's
+  Overview and Files, and threads as full pages.
+- Sign in with a passkey, an email code or a recovery code, and pair a computer from the app.
+- The app opens on its last screens before it is connected, and messages written offline are sent later.
+- Push notifications, Widgets and a Live Activity.
+- Watch an agent's desktop live, and drive a computer's real screen from the phone.
+
+### Web and desktop
+
+- The web app draws the Mac app's three-column window from 700 px wide and the iPhone layout below that.
+- The editor: VS Code on a worker, with every agent's tree of the project.
+- A desktop shell for Windows and Linux around the web app.
+
+### Broker
+
+- The control plane you host: sign-in, pairing, placement, policy, the vault and the relay between the apps and
+  your computers. A project's coordinator, its records and your agent sign-ins stay on your own machines.
+- Several workspaces on one broker, each with its own data, keys and owner.
+- One stack for a laptop and a server: `mise run configure` writes the settings and starts it, with OpenBao for
+  the keys and, when you turn it on, a daily encrypted backup.
+
+### Daemon
+
+- Runs on Linux, macOS and Windows, keeps one outbound connection to the broker, starts the agents and runs the
+  project's coordinator.
+- Updates itself from releases signed with a key that never leaves the signer.
+- A thread moves to another computer between turns without losing its work.
+- Each computer keeps its own agent sign-ins and reports its models.

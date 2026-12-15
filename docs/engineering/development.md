@@ -216,11 +216,11 @@ rules and the "what to run before you push" table.
 
 | Workflow | When it runs | Does |
 | --- | --- | --- |
-| `release.yml` | Push to `main` | release-please PRs per component; merging one builds that component: the server's signed images on GHCR (with the web app and the backup job), the daemon's binaries (darwin ones Developer ID signed and notarized), the Mac app's notarized DMG ([ci.md](ci.md#what-runs-on-github)) |
+| `release.yml` | By hand, from `main` | Cuts the next version from `CHANGELOG.md`, tags it and opens its GitHub release, then builds every part at the tag: the signed images on GHCR (the broker, the web app and the backup job), the daemon's binaries (darwin ones Developer ID signed and notarized), the Mac app's notarized DMG ([Releases](#releases), [ci.md](ci.md#what-runs-on-github)) |
 | `testflight.yml` | Manual only | Signed build uploaded to TestFlight, on `xcode-27`; only the fallback for Xcode Cloud, which uploads every merge to `main`, and it refuses a commit Xcode Cloud has |
 | `ci.yml` | A pull request and a push to `main` (touched lanes); weekly and on dispatch (every lane) | Lint, type-check, build, unit and integration tests, the generated-code check, the desktop's Linux build and the end-to-end suites; weekly and on dispatch also TLC over the checked models |
 | `apple.yml` | A pull request that touches the Apple apps, the core, `proto/`, `e2e/apple/` or the web stack; on dispatch | SwiftLint and the wire-type check, the Swift unit tests, the build and the iPhone UI tests on one simulator, on `xcode-27`; dispatch inputs `only`, `shots`, `pad`, `build_only`, `mac_pictures`, `lint`, `unit` ([apple-runner.md](apple-runner.md#inputs-manual-runs)) |
-| `desktop.yml` | A change under `apps/pwa/desktop/`, weekly, on dispatch, on a desktop release | Tauri builds for Windows and Linux (`ci.yml`'s `desktop` job builds Linux on every change to the desktop lane) |
+| `desktop.yml` | A change under `apps/pwa/desktop/`, weekly, on dispatch, at every release | Tauri builds for Windows and Linux (`ci.yml`'s `desktop` job builds Linux on every change to the desktop lane) |
 | `cache-cleanup.yml` | A pull request closes | Deletes that pull request's caches |
 
 - Apple jobs run on GitHub's standard `xcode-27` runners, never a larger (billed) one.
@@ -242,8 +242,70 @@ Affected lanes (`tools/affected/affected.sh`):
 
 ## Releases
 
-release-please (`.github/release-please/config.json`) keeps one release PR per component with tags `server-v*`
-(the broker), `daemon-v*`, `sidecar-v*`, `apple-v*`, `desktop-v*`. The daemon is versioned on its own.
+Every part is released together at one version: the iPhone, iPad and Mac apps, the web app, the broker and the
+daemon. The version is the newest numbered heading in [`CHANGELOG.md`](../../CHANGELOG.md), which is the only place
+it is written, and a release is the tag `v<version>` with a GitHub release of the same name. One version, because
+the parts speak one wire contract and change together: a person asks "what is in 1.3.0" once, and a change under
+`shared/` or `project/` is in the next release like any other.
+
+| Bump | When |
+| --- | --- |
+| `patch` (1.2.3 to 1.2.4) | Fixes only |
+| `minor` (1.2.3 to 1.3.0) | Something new, with nothing for the person who runs a broker to do by hand |
+| `major` (1.2.3 to 2.0.0) | An upgrade needs a step by hand, or the apps and daemons of the version before stop working with the new broker. The step is written under Upgrading |
+
+### The changelog
+
+A change that a person using an app or running a broker would notice adds its line to `CHANGELOG.md` in the same
+pull request, under `## Unreleased`, in the section of the part it changes. A line is a plain sentence about what
+changed for that person, not the commit's title. Tests, docs, CI and a change to the code's shape need none.
+
+| Section | Holds |
+| --- | --- |
+| Everywhere | What every app shows, or what the system does whatever app you use |
+| iPhone, iPad and Mac | The native apps |
+| Web and desktop | The web app and the Windows and Linux shell around it |
+| Broker | What the person who runs a broker sees: the stack, its settings, its commands |
+| Daemon | What runs on each paired computer |
+| Upgrading | What to do by hand when moving to this version |
+
+The sections come in that order, and one with no line is left out. `mise run changelog`
+(`tools/release/changelog.mjs check`) refuses any other shape; it runs in `ci.yml`, in `mise run check` and in the
+pre-push hook. `mise run changelog:pending` lists the commits since the last release that changed a part and added
+no line: whoever cuts a release writes those up first.
+
+### Cutting a release
+
+```sh
+mise run changelog:pending                    # nothing listed, or write the missing lines first
+gh workflow run release.yml -f bump=minor     # or Run workflow on the Actions tab; patch, minor or major
+```
+
+`release.yml` runs only by hand and only from `main`:
+
+1. `cut` moves the Unreleased lines under `## <version> (<today>)`, writes the version into
+   `apps/apple/Project.swift` (`MARKETING_VERSION`), commits both to `main` as `Release <version>` and tags that
+   commit `v<version>`. The commit and the tag are pushed together or not at all, and it refuses when Unreleased has
+   no line.
+2. `notes` opens the GitHub release `v<version>` with that version's lines as its notes.
+3. The other jobs build every part at the tag ([ci.md](ci.md#what-runs-on-github)): the broker and web images, the
+   daemon's binaries, the Mac app's DMG, the desktop shell and the sidecar.
+
+A job that fails is run again alone with Re-run failed jobs. Never start the workflow again for the same release:
+that cuts the next version.
+
+### Where the version shows
+
+| Part | Where |
+| --- | --- |
+| Broker and daemon | `broker -version` and `daemon version`, built in with `-ldflags` (`shared/common.Version`). The daemon's self-update takes only a newer one ([updates.md](../product/infrastructure/updates.md#self-update)) |
+| The stack's images | The tag: `ghcr.io/<owner>/<repo>/broker:<version>` and `web:<version>`, named by `BROKER_VERSION` in a stack's `.env` |
+| iPhone, iPad and Mac | The app's version. TestFlight lists a build as `<version> (<build>)`: a build between two releases carries the last version with a higher build number, and the build of the release commit is the first with the new one |
+| The Mac app's DMG | Its file name, on the GitHub release |
+
+The file starts at 1.0.4, the newest version anything carried before releases were cut this way (daemons built by
+hand were 1.0.0 to 1.0.4, and the iPhone app was 1.0 on TestFlight), so the first release is above every one of them.
+
 Signing keys (Apple, App Store Connect, the daemon release key) come from environment variables or files outside the
 repo only.
 
