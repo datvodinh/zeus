@@ -1,26 +1,10 @@
 import XCTest
 
-/// The desk on an iPad, pictured for design review: a chat beside the sidebar and a thread in the pane on its side,
-/// then upright and the Account sheet. Runs only with E2E_SHOTS=1 on the iPad; the pictures are `DDesk…`.
+/// The desk on an iPad, pictured for design review: upright with the Account sheet, then on its side with a chat
+/// and a thread in the pane. Runs only with E2E_SHOTS=1 on the iPad; the pictures are `DDesk…`.
 final class DeskShotsTests: ShotCase {
-    func testChatAndThreadOnItsSide() async throws {
-        try XCTSkipUnless(shots && wide)
-        landscape()
-        try await seed()
-        try await launch()
-        see(el("sidebar"))
-        openChat("Billing web")
-        shot("DeskChat")
-        send("start: push the branch")
-        see(needsYou(), 60)
-        hideKeyboard()
-        shot("DeskChatWorking")
-        openThread(threadLink())
-        see(el("pane"))
-        see(el("thread-more"))
-        shot("DeskThread")
-    }
-
+    // Tests run in name order, and the first one pays for the app's install and cold launch (over two minutes on a
+    // hosted runner): the short test is named to run first, so the long one keeps its time for the thread.
     func testUprightAndAccount() async throws {
         try XCTSkipUnless(shots && wide)
         #if os(iOS)
@@ -40,5 +24,24 @@ final class DeskShotsTests: ShotCase {
             see(el("settings-phone"))
             shot("DeskAccount")
         #endif
+    }
+
+    func testWorkingChatAndThreadOnItsSide() async throws {
+        try XCTSkipUnless(shots && wide)
+        executionTimeAllowance = 300
+        landscape()
+        try await seed()
+        try await launch()
+        see(el("sidebar"))
+        openChat("Billing web")
+        shot("DeskChat")
+        send("start: push the branch")
+        see(needsYou(), 60)
+        hideKeyboard()
+        shot("DeskChatWorking")
+        openThread(threadLink())
+        see(el("pane"))
+        see(el("thread-more"))
+        shot("DeskThread")
     }
 }

@@ -40,7 +40,7 @@ struct AppearanceRows: View {
                 .frame(width: CGFloat(32).kit, height: CGFloat(32).kit)
                 .overlay(Circle().strokeBorder(Theme.text, lineWidth: 2.5).frame(width: CGFloat(45).kit, height: CGFloat(45).kit).opacity(on ? 1 : 0))
                 .frame(width: CGFloat(44).kit, height: CGFloat(44).kit)
-                .contentShape(Circle())
+                .kitTouch()
         }
         .buttonStyle(.plain)
         .frame(maxWidth: .infinity)
