@@ -41,6 +41,8 @@ jobs:
         run: node tools/structure/check.mjs
       - name: Docs check
         run: node tools/docs/docs.mjs
+      - name: Changelog
+        run: node tools/release/changelog.mjs check
       - id: affected
         env:
           EVENT: ${{ github.event_name }}
@@ -147,7 +149,7 @@ jobs:
       - run: cargo build -p wasm --target wasm32-unknown-unknown
         working-directory: apps/shared
 
-  # Linux only: the Windows build, the weekly run and the release build stay in desktop.yml.
+  # Linux only: the Windows build and the weekly run stay in desktop.yml.
   desktop:
     needs: changes
     if: contains(needs.changes.outputs.lanes, 'desktop')

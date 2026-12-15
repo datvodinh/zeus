@@ -1,48 +1,101 @@
 name: release
 
-# release-please (manifest mode) keeps one version + changelog per component and opens a release PR for each.
-# Merging that PR tags the repo; the matching job below builds and publishes that component.
+# Every push to main that changes a part is the next version (docs/engineering/development.md, Releases): cut writes
+# it into CHANGELOG.md from changes/, commits and tags it, and the jobs after it build the parts at that tag. A push
+# that ships nothing cuts nothing, and the release commit starts no run: a workflow's own push never does.
 on:
   push:
     branches: [main]
+  workflow_dispatch:
 
-# Nothing by default: each job asks for what it needs, so the build jobs (one runs on a personal Mac) hold a
-# read-only token.
+# Nothing by default: each job asks for what it needs, so the build jobs hold a read-only token.
 permissions: {}
 
+# One release at a time. A run that waits cuts from the tip of main, so it also takes what was pushed meanwhile.
+concurrency:
+  group: release
+  cancel-in-progress: false
+
 jobs:
-  release-please:
+  cut:
+    # The images are signed as this workflow on main, and stacks accept no other signer (verify-images.sh).
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     permissions:
       contents: write
-      pull-requests: write
     outputs:
-      releases: ${{ toJSON(steps.rp.outputs) }}
-      # The web app (apps/pwa, component web) is linked to the server: a change to either releases both at one
-      # version, so the server job builds both images.
-      server: ${{ steps.rp.outputs['broker--release_created'] }}
-      server_version: ${{ steps.rp.outputs['broker--version'] }}
-      daemon: ${{ steps.rp.outputs['worker/daemon--release_created'] }}
-      daemon_version: ${{ steps.rp.outputs['worker/daemon--version'] }}
-      daemon_tag: ${{ steps.rp.outputs['worker/daemon--tag_name'] }}
-      sidecar: ${{ steps.rp.outputs['worker/sandbox--release_created'] }}
-      apple: ${{ steps.rp.outputs['apps/apple--release_created'] }}
-      apple_version: ${{ steps.rp.outputs['apps/apple--version'] }}
-      apple_tag: ${{ steps.rp.outputs['apps/apple--tag_name'] }}
-      desktop: ${{ steps.rp.outputs['apps/pwa/desktop--release_created'] }}
+      version: ${{ steps.cut.outputs.version }}
+      tag: ${{ steps.cut.outputs.tag }}
+      mac: ${{ steps.cut.outputs.mac }}
     steps:
-      - id: rp
-        uses: googleapis/release-please-action@5c625bfb5d1ff62eadeeb3772007f7f66fdcf071 # v4
-        with:
-          config-file: .github/release-please/config.json
-          manifest-file: .github/release-please/manifest.json
+      # All of main with its tags: the cut reads the commits since the last release.
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with: { ref: main, fetch-depth: 0 }
+      - id: cut
+        name: Write the next version, commit and tag
+        env:
+          MAC_CERTIFICATE: ${{ secrets.APPLE_DEVELOPER_ID_P12_BASE64 }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          version=""
+          # The commit and the tag go together or not at all. When main moved meanwhile, cut again from its new tip.
+          for attempt in 1 2 3 4 5; do
+            git fetch -q --tags origin main
+            git reset -q --hard origin/main
+            version="$(node tools/release/changelog.mjs cut)"
+            [ -n "$version" ] || break
+            git add -A CHANGELOG.md changes apps/apple/Project.swift
+            git commit -q -m "Release $version"
+            git tag "v$version"
+            if git push --atomic origin HEAD:main "v$version"; then break; fi
+            git tag -d "v$version"
+            version=""
+            [ "$attempt" -lt 5 ] || { echo "::error::main kept moving: no release was cut"; exit 1; }
+          done
+          if [ -z "$version" ]; then
+            echo "Nothing to release: no change file, and no commit since the last release ships anything." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          {
+            echo "version=$version"
+            echo "tag=v$version"
+            if [ -n "$MAC_CERTIFICATE" ]; then echo mac=true; else echo mac=false; fi
+          } >> "$GITHUB_OUTPUT"
+          echo "Released $version" >> "$GITHUB_STEP_SUMMARY"
+
+  # The GitHub release of the tag, with the version's lines from CHANGELOG.md as its notes. The daemon and Mac jobs
+  # upload to it.
+  notes:
+    needs: cut
+    if: needs.cut.outputs.version != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    env:
+      VERSION: ${{ needs.cut.outputs.version }}
+      TAG: ${{ needs.cut.outputs.tag }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with: { ref: "${{ needs.cut.outputs.tag }}", persist-credentials: false }
+      - run: |
+          node tools/release/changelog.mjs notes "$VERSION" > "$RUNNER_TEMP/notes.md"
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --title "$VERSION" --notes-file "$RUNNER_TEMP/notes.md"
+          else
+            gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --verify-tag --title "$VERSION" --notes-file "$RUNNER_TEMP/notes.md"
+          fi
+          cat "$RUNNER_TEMP/notes.md" >> "$GITHUB_STEP_SUMMARY"
 
   # The stack's images (tools/release/images.sh): the broker with ko, the web app and the backup job, for linux/amd64 and
   # linux/arm64, pushed to GHCR; each digest is signed with cosign keyless, as this workflow on main, and gets its
   # SPDX SBOM as a signed attestation. Stacks check that identity before they start (deploy/scripts/verify-images.sh).
   server:
-    needs: release-please
-    if: needs.release-please.outputs.server == 'true'
+    needs: cut
+    if: needs.cut.outputs.version != ''
     runs-on: ubuntu-latest
     timeout-minutes: 60
     permissions:
@@ -50,11 +103,11 @@ jobs:
       packages: write
       id-token: write
     env:
-      VERSION: ${{ needs.release-please.outputs.server_version }}
+      VERSION: ${{ needs.cut.outputs.version }}
       RELEASE_KEY: ${{ vars.DAEMON_RELEASE_KEY }}
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
-        with: { persist-credentials: false }
+        with: { ref: "${{ needs.cut.outputs.tag }}", persist-credentials: false }
       - uses: jdx/mise-action@5228313ee0372e111a38da051671ca30fc5a96db # v3
       - name: Sign in to GHCR
         env:
@@ -63,22 +116,22 @@ jobs:
       - name: Build, push, sign and attest the images
         run: IMAGE_REPO="ghcr.io/${GITHUB_REPOSITORY,,}" PUSH=1 mise run images | tee -a "$GITHUB_STEP_SUMMARY"
 
-  # GoReleaser builds every daemon-<os>-<arch> with checksums.txt; they go to Cloudflare R2, on release-please's
+  # GoReleaser builds every daemon-<os>-<arch> with checksums.txt; they go to Cloudflare R2, on the version's
   # GitHub release and in a workflow artifact. Signing for self-update stays offline: download, `release sign`, serve.
   daemon:
-    needs: release-please
-    if: needs.release-please.outputs.daemon == 'true'
+    needs: [cut, notes]
+    if: needs.cut.outputs.version != ''
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:
       contents: write
     env:
-      VERSION: ${{ needs.release-please.outputs.daemon_version }}
-      TAG: ${{ needs.release-please.outputs.daemon_tag }}
+      VERSION: ${{ needs.cut.outputs.version }}
+      TAG: ${{ needs.cut.outputs.tag }}
       RELEASE_KEY: ${{ vars.DAEMON_RELEASE_KEY }}
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
-        with: { fetch-depth: 0, persist-credentials: false }
+        with: { ref: "${{ needs.cut.outputs.tag }}", fetch-depth: 0, persist-credentials: false }
       - uses: jdx/mise-action@5228313ee0372e111a38da051671ca30fc5a96db # v3
       # The darwin binaries are signed with the Developer ID and notarized here (.goreleaser.yaml, notarize), so the
       # certificate and the App Store Connect key reach this step and no other. Without them GoReleaser skips it.
@@ -105,21 +158,23 @@ jobs:
           GH_TOKEN: ${{ github.token }}
 
   sidecar:
-    needs: release-please
-    if: needs.release-please.outputs.sidecar == 'true'
+    needs: cut
+    if: needs.cut.outputs.version != ''
     runs-on: ubuntu-latest
     permissions:
       contents: read
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with: { ref: "${{ needs.cut.outputs.tag }}", persist-credentials: false }
       - uses: jdx/mise-action@5228313ee0372e111a38da051671ca30fc5a96db # v3
       - run: cd worker/sandbox && uv build
 
-  # The Mac app as a Developer ID signed, notarized DMG on the apple GitHub release (apps/apple/mac-release.sh).
-  # Xcode Cloud keeps TestFlight. The certificate lives only in a keychain this job makes and deletes.
+  # The Mac app as a Developer ID signed, notarized DMG on the version's GitHub release (apps/apple/mac-release.sh),
+  # skipped until the Developer ID certificate is in the secrets. Xcode Cloud keeps TestFlight: it builds the release
+  # commit like any other. The certificate lives only in a keychain this job makes and deletes.
   apple:
-    needs: release-please
-    if: needs.release-please.outputs.apple == 'true'
+    needs: [cut, notes]
+    if: needs.cut.outputs.mac == 'true'
     runs-on: xcode-27
     timeout-minutes: 90
     permissions:
@@ -127,11 +182,11 @@ jobs:
     env:
       LANG: en_US.UTF-8
       LC_ALL: en_US.UTF-8
-      VERSION: ${{ needs.release-please.outputs.apple_version }}
-      TAG: ${{ needs.release-please.outputs.apple_tag }}
+      VERSION: ${{ needs.cut.outputs.version }}
+      TAG: ${{ needs.cut.outputs.tag }}
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
-        with: { persist-credentials: false }
+        with: { ref: "${{ needs.cut.outputs.tag }}", persist-credentials: false }
       - uses: jdx/mise-action@5228313ee0372e111a38da051671ca30fc5a96db # v3
       # Keys come from repo secrets only, passed to the step that signs and to no other. Never commit certificates
       # or .p8 files.
@@ -168,10 +223,3 @@ jobs:
           d="$RUNNER_TEMP/signing"
           security delete-keychain "$d/release.keychain-db" 2>/dev/null || true
           rm -rf "$d"
-
-  desktop:
-    needs: release-please
-    if: needs.release-please.outputs.desktop == 'true'
-    permissions:
-      contents: read
-    uses: ./.github/workflows/desktop.yml

@@ -9,7 +9,7 @@
 Pair your servers and desktops once. Plan at your desk, ask in a chat. A coordinator decides which machine and<br>
 which agent does the work, and you follow along and answer from your phone.
 
-[How it works](#how-it-works) · [Screens](#screens) · [Run it](#run-it) · [Docs](docs/README.md) · [What is not built yet](docs/engineering/gaps.md)
+[How it works](#how-it-works) · [Screens](#screens) · [Run it](#run-it) · [Docs](docs/README.md) · [Changelog](CHANGELOG.md) · [What is not built yet](docs/engineering/gaps.md)
 
 </div>
 
