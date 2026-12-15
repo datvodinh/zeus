@@ -150,7 +150,7 @@ final class NewProjectTests: ShotCase {
         see(el("coordinator-row"))
         XCTAssertFalse(el("create-project").isEnabled, "a project needs a repository")
         tap("make-repository")
-        try await eventually("Create is on") { self.el("create-project").isEnabled }
+        try await eventually("Create is on; on screen: \(self.screen())") { self.el("create-project").isEnabled }
     }
 
     func testCreatingAndWhatCouldNotBeCreated() async throws {

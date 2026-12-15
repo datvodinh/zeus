@@ -28,6 +28,7 @@ class AppCase: XCTestCase {
     }
 
     override func tearDown() async throws {
+        if let run = testRun, !run.hasSucceeded { await broker?.saveLogs(for: name) }
         app?.terminate()
         await broker?.stop()
     }

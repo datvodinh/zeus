@@ -21,7 +21,8 @@ part (below). `testflight.yml` builds and uploads only when dispatched (Xcode Cl
 4. Runs the UI tests on one iPhone simulator (each test has its own broker), then, when asked with `pad`,
    `DeskTests`, `WideTests` and `LiveScreenTests` on a 13-inch iPad simulator. The step first boots the simulator
    without a window (`simctl bootstatus -b`) and removes any earlier install of the app.
-5. Uploads result bundles and logs as the `xcresults-<part>` artifact for five days (`xcresults-0` for a dispatch).
+5. Uploads result bundles and logs as the `xcresults-<part>` artifact for five days (`xcresults-0` for a dispatch),
+   with `stack-logs/`: for each failed test, its broker's log, each computer's and the harness calls there.
 
 ## Inputs (manual runs)
 
