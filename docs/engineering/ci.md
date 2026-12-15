@@ -6,12 +6,18 @@ macOS for the Apple apps, Windows for the desktop shell. The repository is publi
 nothing. Larger runners (the `-xlarge`, `-large` and `-cores` labels) are billed, so no workflow uses one. A free
 account runs at most 20 jobs at once, five of them on macOS; past that a job waits in the queue.
 
+One macOS runner is always left for the release. The tests in `apple.yml` hold at most four: every job there takes
+one of four lanes (the concurrency groups `mac-tests-1` to `mac-tests-4`, one job in a lane at a time across every
+run and branch), and a lane's later jobs wait their turn in it. A release uses one macOS runner at a time, so the
+iPhone build of a version starts when it is cut, whatever the pull requests are testing. A new macOS job outside a
+release takes one of the four lanes, never a fifth runner.
+
 ## What runs on GitHub
 
 | Workflow | When | What it does |
 | --- | --- | --- |
 | `ci.yml` | A pull request and a push to `main`: the lanes the change touches. Weekly on `main` and on dispatch: every lane (`-f affected=true` on a dispatch for only the branch's lanes) | The table below |
-| `apple.yml` | A pull request that touches `apps/apple/`, `apps/shared/`, `proto/`, `e2e/apple/` or `e2e/go/webstack/`, and on dispatch | `lint`, `unit`, and `build` with the iPhone UI tests in six parts at once, on `xcode-27` ([apple-runner.md](apple-runner.md)) |
+| `apple.yml` | A pull request that touches `apps/apple/`, `apps/shared/`, `proto/`, `e2e/apple/` or `e2e/go/webstack/`, and on dispatch | `lint`, `unit`, and `build` with the iPhone UI tests in six parts, at most four macOS jobs at once across every run, on `xcode-27` ([apple-runner.md](apple-runner.md)) |
 | `desktop.yml` | A pull request or a push to `main` that touches `apps/pwa/desktop/`, weekly, and on dispatch | Clippy and the Tauri build for Windows and Linux. The Linux half also runs in `ci.yml` (`desktop`) on every change that can break it |
 | `release.yml` | Push to `main`, one run at a time (and on dispatch, to try again) | Cuts the next version of every part when the push changes one ([development.md](development.md#releases)). `cut` writes the version's lines into `CHANGELOG.md` from the files in `changes/` and the titles of commits that brought none, deletes those files, writes the version into the Apple project, commits that to `main` and tags it `v<version>`; with nothing to release it stops and every other job is skipped. `notes` opens the GitHub release with those lines. Then, at the tag: the broker and web images for `linux/amd64` and `linux/arm64` on GHCR, each signed with cosign keyless and given a signed SPDX SBOM ([run-a-broker.md](../product/infrastructure/run-a-broker.md#released-images)). GoReleaser builds every `daemon-<os>-<arch>` and `checksums.txt` into Cloudflare R2 (`daemon/v<version>/`, `daemon/latest/`), onto the GitHub release and into a workflow artifact, the darwin binaries Developer ID signed and notarized when the certificate secrets are set; the release manifest is signed offline ([infrastructure/updates.md](../product/infrastructure/updates.md#signed-macos-binaries)). On `xcode-27`, the Mac app archived, signed with the Developer ID in a keychain the job makes and deletes, notarized and stapled, in a DMG signed, notarized and stapled the same way, uploaded to the GitHub release (`apps/apple/mac-release.sh`); nothing opens the app, and the job is skipped while `APPLE_DEVELOPER_ID_P12_BASE64` is not set. Its secrets: `APPLE_DEVELOPER_ID_P12_BASE64`, `APPLE_DEVELOPER_ID_P12_PASSWORD`, `APPLE_TEAM_ID` and the `ASC_*` key. The sidecar is built too and publishes nothing yet. A failed job is run again alone |
 | `cache-cleanup.yml` | A pull request closes | Deletes that pull request's caches, which nothing can read any more |
