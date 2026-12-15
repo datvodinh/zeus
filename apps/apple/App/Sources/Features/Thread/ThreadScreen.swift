@@ -3,9 +3,9 @@ import CoreFFI
 import DesignSystem
 import SwiftUI
 
-/// A thread: its screen, the plan, its steps and messages, Pause, and Details. iPhone: a pushed full page
-/// (design system 51) with the header capsule and its plan panel, the status line (the current step), the screen strip
-/// that opens the live frame over the conversation, and the conversation with its steps (41, 42, 22, 50, 18 and 24).
+/// A thread: the plan, its messages and calls, Pause, and Details. iPhone: a pushed full page (design system 51) with
+/// the header capsule and its plan panel, the status line (the current step), the screen strip of a thread that
+/// drives a screen, and the conversation, each run of calls one line (41, 42, 22, 50, 18 and 66).
 struct ThreadScreen: View {
     @Environment(AppModel.self) private var model
     @Environment(Client.self) private var client
@@ -45,7 +45,7 @@ struct ThreadScreen: View {
                         StepLookCard(thread: id, step: look) { self.look = nil }
                             .padding(.horizontal, Theme.S.edge)
                             .padding(.top, 8)
-                    } else if tv.loaded, t != nil {
+                    } else if tv.loaded, ScreenStrip.shows(tv) {
                         ScreenStrip(tv: tv) { openFrame() }
                             .padding(.horizontal, Theme.S.edge)
                             .padding(.top, 8)
@@ -131,6 +131,7 @@ struct ThreadScreen: View {
         }
         .background(Theme.bg.ignoresSafeArea())
         .holdHost(project: project)
+        .callsHost(thread: id) { look = $0 }
         .navigationTitle(t?.title ?? "")
         .inlineTitle()
         #if os(iOS)
@@ -265,77 +266,6 @@ struct ThreadScreen: View {
 
     private func act(_ action: String, undo: Bool = true) async {
         await ThreadMore.act(id, action, model: model, undo: undo)
-    }
-}
-
-/// The screen (or terminal) at the top of a thread. On iPhone it sits in a card with a Pause button on the glass.
-struct ThreadScreenFace: View {
-    @Environment(AppModel.self) private var model
-    @Environment(Nav.self) private var nav
-    let tv: ThreadView
-    var card = false
-    @State private var controls: CGFloat = 0
-
-    var body: some View {
-        let over = ["failed", "done", "review_ready"].contains(tv.thread?.state ?? "")
-        let working = card && tv.thread?.state == "working"
-        let inset = working && controls > 0 ? controls + 8 : 0
-        Group {
-            if let sc = tv.screen {
-                ScreenView(
-                    run: sc.run, on: sc.live, liveBadge: sc.live, caption: sc.caption, driving: sc.driving == "you",
-                    radius: card ? Theme.R.card : Theme.R.screen, captionInset: inset
-                )
-            } else {
-                let term = Feed.lastTerminal(tv)
-                if !term.caption.isEmpty {
-                    TerminalFace(
-                        caption: term.caption, lines: term.lines, busy: tv.thread?.inTurn ?? false,
-                        radius: card ? Theme.R.card : nil, captionInset: inset)
-                } else if card {
-                    FrameSkeleton()
-                }
-            }
-        }
-        .frame(maxWidth: .infinity)
-        .opacity(card && over ? 0.45 : 1)
-        .overlay(alignment: .bottomTrailing) {
-            if working, let t = tv.thread {
-                GlassEffectContainer(spacing: 8) {
-                    HStack(spacing: 8) {
-                        if t.active {
-                            Button {
-                                Task {
-                                    await model.run(
-                                        .threadAct(
-                                            .with {
-                                                $0.thread = t.id
-                                                $0.action = "pause"
-                                            }))
-                                }
-                            } label: {
-                                Label("Pause", systemImage: "pause.fill").labelStyle(.titleAndIcon)
-                            }
-                            .buttonStyle(ClearGlass())
-                            .accessibilityIdentifier("pause-thread")
-                        }
-                    }
-                }
-                .onGeometryChange(for: CGFloat.self) {
-                    $0.size.width
-                } action: {
-                    controls = $0
-                }
-                .padding(10)
-            }
-        }
-    }
-}
-
-extension ThreadView {
-    /// A thread page before its thread exists (New thread).
-    static var empty: ThreadView {
-        ThreadView(thread: nil, plan: [], items: [], runs: [], screen: nil, outputs: [], pulls: [], session: "", loaded: true)
     }
 }
 

@@ -43,7 +43,11 @@ struct DeskRoot: View {
             }
             .id(nav.tab)
             .inspector(isPresented: Binding(get: { pane }, set: { if !$0 { nav.closePane() } })) {
-                if let chat { DeskPaneColumn(project: chat).inspectorColumnWidth(DeskMetrics.pane) }
+                if let chat {
+                    // A range, not one width: that is what gives the pane's edge its drag.
+                    let most = Desk.paneMax(width: Double(width), sidebar: columns == .detailOnly ? 0 : Double(DeskMetrics.sidebar))
+                    DeskPaneColumn(project: chat).inspectorColumnWidth(min: Desk.paneMin, ideal: Desk.pane, max: most)
+                }
             }
         }
         .navigationSplitViewStyle(.balanced)

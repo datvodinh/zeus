@@ -55,7 +55,9 @@ and on a project row.
 - **Markdown in chat** (design system 58). A message from the coordinator or an agent, a question and a run's
   summary are drawn in blocks when they have any: headings (three sizes), bullet and numbered lists with nesting,
   tasks, fenced code (mono, its own lines, scrolls sideways), quotes, tables (a semibold header, a hairline between
-  rows, scrolls sideways when wide) and rules, 10 apart. Inline: bold, italic, strike, code and underlined links.
+  rows, scrolls sideways when wide) and rules. Blocks are 14 apart, list items 8, and a heading has 22 above it
+  (design system 66). A block of code has a head with its language and Copy, which reads Copied for a second and a
+  half. Inline: bold, italic, strike, code and underlined links.
   Threads, pull requests and commits named in a line stay live tags. Plain prose keeps its single text. Swift:
   `Feed/Markdown/MarkdownBlocks.swift` (parser) and `MarkdownView.swift`; web: `feed/markdownBlocks.ts` and
   `feed/Markdown.tsx`. It reads the Markdown agents write, line by line, not all of CommonMark (no nested quotes
@@ -80,22 +82,43 @@ and on a project row.
 - **Presence** (design system 63). Nothing in the apps spins and nothing says "Thinking". What an agent is doing is
   three dots in a soft capsule at the end of its turn, the same height and place in every state, so the feed never
   moves. Thinking is the dots alone, lifting one after another. Words join them only when they say something the dots
-  cannot: the running step where the feed draws no tool rows ("Run the checkout tests"), "To Fix currency" with the
+  cannot: the running step where the feed draws no calls ("Run the checkout tests"), "To Fix currency" with the
   dots drifting while a message is on its way, and after 30 s without output the computer and the time beside dots
   that breathe. A feed that stops on an open question ends on "Waiting for you", the one bubble that takes the
   accent. Reconnecting is rings that fill in turn. The same dots, smaller, mark work everywhere else: a project's
-  avatar and sidebar row, a running tool row, a card with no screen yet, a busy button. They hold still under
+  avatar and sidebar row, a line of calls with one running, a card with no screen yet, a busy button. They hold still under
   Reduce Motion. Apple: `PresenceBubble` and `Dots` in `Shared/Sources/DesignSystem/Presence.swift`, placed by
   `ActivityLine` and `WaitingBubble` (`Feed/Activity.swift`). Web: `Presence` and `Dots` in `@app/ui`
   (`styles/presence.css`), placed by `feed/Tail.tsx`.
+- **Calls** (design system 66, Dat, 2026-12-15: "toolcode should be grouped, open up panel"). A thread never lists
+  its tool calls one a row. Calls that follow each other, with the thoughts between them, are one gray line in the
+  conversation, in the words of what they did: "Ran 2 commands, edited 1 file", "Looked at the screen, clicked 1
+  time". While one runs the line names it in the text color with the three dots ("Running the checkout tests"); a
+  failure is counted in red after the words ("1 failed"). The line is 44 tall, 17 pt in `text-2`, with a chevron, and
+  lights a faint ground (the overlay at 9%) while its calls are open. Bookkeeping calls (the agent's own
+  `mcp__agent__` tools, but not its computer actions) are left out.
+  The line opens its calls. On iPhone and a narrow web window that is a sheet from the bottom, at half height until
+  pulled up; on the Mac, a wide iPad and the web from 700 px a popover beside the line, 420 wide on the list and 640
+  on a page of code. The list is a rail of rows: a glyph, what the call did over what it acted on in mono, and its
+  result at the far end (the exit's last word, a diff's "+12 −3", a clock while it runs, "failed" in red). A row
+  opens the call's page under the same head (back, the title over its time and how long it took, close on the sheet):
+  the command with Copy, what it printed, a diff with green and red rows, a file's lines with their numbers, the
+  hosts it reached and why. One call alone opens straight to its page. A computer action's row shows the screen as it
+  was instead. Swift: `Feed/Calls/` and the wording in `AppRules/Calls/`; web: `feed/calls/` and `styles/calls/`.
+- **The screen strip is for screens** (design system 66). The 72 pt strip above a thread's conversation, and the
+  live frame it opens, show a computer's screen and nothing else: a thread has them once it has a screen, and a
+  computer thread while it waits for one. Terminal work has no strip; its calls are the lines above. A thread's card
+  in a list keeps its terminal face.
+- **The pane's edge drags** (design system 66). On the Mac and the wide web window the pane beside the chat is 450
+  wide until you drag its left edge: never under 360, and the main column never under 400.
 - **No daily brief.** The broker posts none, Settings has no row for it and a chat draws none: a `brief.posted`
   event in an old chat's history is skipped. The wire keeps the event and the two settings fields so old history
   and old apps still read.
 
 Also in a chat: inline thread cards with a live thumbnail, question panels that answer inline (a confirmation
 included), quiet lines (a move, a host switch, a model change), and a failure line with a Log chip. In a thread: the
-checklist pin, tool calls that are collapsed and open to a diff or a terminal, and the live screen (in the inspector
-on the Mac, at the top on iPhone). There are no sub-thread cards: every thread is top-level.
+plan in its capsule, each run of tool calls as one line that opens them (design system 66), and for a thread that
+drives a screen the screen strip at the top. There are no sub-thread cards: every thread is top-level.
 
 ## Inbox parts
 

@@ -77,25 +77,6 @@ enum Act {
         let v = verb(t.category, t.native)
         return "\(t.running ? v.present : v.past) \(object(t))"
     }
-
-    /// "Ran 2 commands, edited 1 file": counts in order of first appearance.
-    static func summary(_ tools: [ToolCall]) -> String {
-        var order: [String] = []
-        var counts: [String: (Verb, Int)] = [:]
-        for t in tools {
-            let v = verb(t.category, t.native)
-            let key = v.past + v.noun
-            if counts[key] == nil { order.append(key) }
-            counts[key] = (v, (counts[key]?.1 ?? 0) + 1)
-        }
-        let parts = order.compactMap { k -> String? in
-            guard let (v, n) = counts[k] else { return nil }
-            if v.past == "Clicked" || v.past == "Typed" { return "\(v.past) \(n) \(n == 1 ? "time" : "times")" }
-            return "\(v.past) \(n) \(v.noun)\(n == 1 ? "" : (v.noun == "search" ? "es" : "s"))"
-        }
-        guard let first = parts.first else { return "" }
-        return ([first] + parts.dropFirst().map { $0.prefix(1).lowercased() + $0.dropFirst() }).joined(separator: ", ")
-    }
 }
 
 /// A light sweep across l3 text, 1.8 s; plain l2 under Reduce Motion or when off.

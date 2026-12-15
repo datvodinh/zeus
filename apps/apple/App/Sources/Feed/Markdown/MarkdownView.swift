@@ -1,8 +1,8 @@
 import DesignSystem
 import SwiftUI
 
-/// A message's Markdown in blocks (design system 58): headings, lists, tasks, code, quotes, tables and rules, with
-/// 10 between blocks. Paragraph lines sit close (2 between them), and a heading has a little more air above it.
+/// A message's Markdown in blocks (design system 58 and 66): headings, lists, tasks, code, quotes, tables and rules,
+/// 14 between blocks, 8 between list items and 22 above a heading. A block of code names its language and has Copy.
 /// With a project, the threads, pull requests and commits a line names are drawn as tags, as in plain prose.
 struct MarkdownView: View {
     let text: String
@@ -23,9 +23,9 @@ struct MarkdownStack: View {
     private var gap: CGFloat { Theme.mac ? 4 : 2 }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: Theme.mac ? 8 : 10) {
+        VStack(alignment: .leading, spacing: 14) {
             ForEach(Array(blocks.enumerated()), id: \.offset) { n, b in
-                block(b).padding(.top, n > 0 && b.isHeading ? 6 : 0)
+                block(b).padding(.top, n > 0 && b.isHeading ? 8 : 0)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -84,7 +84,7 @@ struct MarkdownStack: View {
     }
 
     private func list(_ items: [MarkdownBlock.Item]) -> some View {
-        VStack(alignment: .leading, spacing: Theme.mac ? 4 : 6) {
+        VStack(alignment: .leading, spacing: 8) {
             ForEach(Array(items.enumerated()), id: \.offset) { _, item in
                 HStack(alignment: .firstTextBaseline, spacing: Theme.mac ? 6 : 8) {
                     marker(item)
@@ -117,9 +117,11 @@ struct MarkdownStack: View {
 
     /// Code keeps its own lines: a long one scrolls sideways inside the block instead of wrapping.
     private func code(_ lang: String, _ t: String) -> some View {
-        VStack(alignment: .leading, spacing: 6) {
-            if !lang.isEmpty {
-                Text(lang).font(.scaled(size: Theme.mac ? 11 : 13, weight: .medium)).foregroundStyle(Theme.text3)
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(spacing: 8) {
+                Text(lang).font(.scaled(size: 13, weight: .medium)).foregroundStyle(Theme.text3).lineLimit(1)
+                Spacer(minLength: 8)
+                CopyButton(text: t)
             }
             ScrollView(.horizontal, showsIndicators: false) {
                 Text(t.isEmpty ? " " : t)
@@ -130,10 +132,10 @@ struct MarkdownStack: View {
                     .fixedSize(horizontal: true, vertical: true)
             }
         }
-        .padding(Theme.mac ? 10 : 14)
+        .padding(14)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(RoundedRectangle(cornerRadius: Theme.R.code, style: .continuous).fill(Theme.code))
-        .accessibilityElement(children: .combine)
+        .accessibilityElement(children: .contain)
         .accessibilityIdentifier("markdown-code")
     }
 }

@@ -51,7 +51,7 @@ From `native.radius` (`Theme.R`).
 | Token | Value | Use |
 | --- | --- | --- |
 | `group`, `card`, `thread-card`, `bubble` | 22 | Grouped rows, cards, message bubbles |
-| `screen`, `face`, `tool`, `code`, `inner` | 14 | A live screen, a thumbnail, a tool row, a code block, anything inside a card |
+| `screen`, `face`, `tool`, `code`, `inner` | 14 | A live screen, a thumbnail, a line of calls, a code block, anything inside a card |
 | `composer` | 30 | The composer |
 | `sheet` | 48 | A sheet, which also has a grabber |
 | `mac-group`, `mac-row`, `mac-card` | 14, 12, 20 | The Mac |
