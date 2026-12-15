@@ -83,6 +83,60 @@ describe("motion", () => {
   });
 });
 
+describe("the page's own Back", () => {
+  test("reads as going back wherever the address leads", () => {
+    const start = vi.fn((update: () => void) => update());
+    Object.defineProperty(document, "startViewTransition", { value: start, configurable: true });
+    navigate("/t/thread-1");
+    expect(document.documentElement.dataset.nav).toBe("push");
+    navigate("/p/abc", false, true);
+    expect(document.documentElement.dataset.nav).toBe("pop");
+    Reflect.deleteProperty(document, "startViewTransition");
+  });
+});
+
+function withMove(moving: boolean) {
+  const skipTransition = vi.fn();
+  const updates: (() => void)[] = [];
+  const start = vi.fn((f: () => void) => {
+    updates.push(f);
+    return { skipTransition };
+  });
+  Object.defineProperty(document, "startViewTransition", { value: start, configurable: true });
+  const el = document.createElement("div");
+  if (moving) el.setAttribute("data-moving", "in");
+  document.body.append(el);
+  return {
+    skipTransition,
+    run: () => {
+      for (const f of updates) f();
+    },
+    done: () => el.remove(),
+  };
+}
+
+describe("a window that moves its own layout", () => {
+  test("is left to it: the browser's own move is skipped", async () => {
+    const m = withMove(true);
+    navigate("/t/thread-2");
+    m.run();
+    await Promise.resolve();
+    expect(m.skipTransition).toHaveBeenCalledTimes(1);
+    m.done();
+    Reflect.deleteProperty(document, "startViewTransition");
+  });
+
+  test("any other page keeps the browser's move", async () => {
+    const m = withMove(false);
+    navigate("/t/thread-3");
+    m.run();
+    await Promise.resolve();
+    expect(m.skipTransition).not.toHaveBeenCalled();
+    m.done();
+    Reflect.deleteProperty(document, "startViewTransition");
+  });
+});
+
 describe("the page under Settings", () => {
   test("is the last page that is not Settings, whatever Settings page is open", () => {
     navigate("/machines/m1");

@@ -34,6 +34,14 @@ test("counts the working threads and the ones that need you, with a separator be
   expect(line()).toBe("2 working·1 needs you");
 });
 
+test("a thread whose turn has ended is at rest, not working", () => {
+  const chat = chatView({
+    threads: [threadVm({ id: "a", state: "working", rested: true }), threadVm({ id: "b", state: "working" })],
+  });
+  renderScreen(<StatusLine chat={chat} />);
+  expect(line()).toBe("1 working");
+});
+
 test("needs you is the larger of open questions and threads that need you", () => {
   const chat = chatView({
     threads: [threadVm({ id: "c", state: "needs_you" })],

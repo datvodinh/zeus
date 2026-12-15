@@ -52,6 +52,7 @@ struct FeedView: View {
             inThread: inThread, inTurn: live?.thread?.inTurn ?? false, failedThread: live?.thread?.state == "failed",
             openThought: marks.openThought, tagged: tagged, pulls: pulls)
         let entries = FeedEntry.list(rows, layout: layout, sight: sight)
+        let hung = inThread ? [] : FeedEntry.hung(entries, rows: rows)
         let lastAgent = inThread ? rows.last { if case .item(.agent) = $0 { true } else { false } }?.id : nil
         let found = FindInChat.shared.found(in: stream)
         FeedStack(rows: entries.count) {
@@ -62,7 +63,7 @@ struct FeedView: View {
                     if let ts = e.mark { TimeMark(ts: ts) }
                     FeedRowView(
                         row: rows[e.index], stream: stream, project: project, inThread: inThread, marks: marks, live: live,
-                        tagged: tagged, continued: layout.continued.contains(e.id)
+                        tagged: tagged, continued: layout.continued.contains(e.id), hung: hung.contains(e.id)
                     )
                     .modifier(FoundFill(on: e.id == found))
                     if e.id == lastAgent { gitRow }

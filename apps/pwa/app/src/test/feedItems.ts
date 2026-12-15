@@ -73,3 +73,14 @@ export const outputVm = (over: Partial<OutputVm> = {}): OutputVm => ({
 export function item<T extends Item["type"]>(type: T, fields: Omit<Of<T>, "id" | "tsMs" | "type">): Of<T> {
   return { ...base(), type, ...fields } as unknown as Of<T>;
 }
+
+export const startedItem = (over: Partial<Of<"started">> = {}): Of<"started"> => ({
+  ...base(),
+  type: "started",
+  by: "coordinator",
+  title: "Started from the project chat",
+  from: [],
+  briefLabel: "Coordinator's brief",
+  brief: "",
+  ...over,
+});

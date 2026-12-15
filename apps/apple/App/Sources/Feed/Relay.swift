@@ -16,14 +16,12 @@ final class RelayFolds {
     }
 }
 
-/// A message between the coordinator and a thread (design system 62), either side: one quiet line (which way, who is
-/// on the other end, the first words) that a tap opens in place to the whole message, at the line's size and hanging
-/// from a rail. The details are in docs/product/design/design_system/04_components_and_assets.md, Relays.
+/// A message the coordinator sent a thread, or a thread sent the coordinator, on the sender's side (design system
+/// 62, in 04_components_and_assets.md, Relays): one quiet line that a tap opens in place to the whole message.
+/// Where it arrives it is a bubble (67).
 struct RelayRow: View {
     @Environment(Nav.self) private var nav
     let id: String
-    /// True on the sender's side.
-    let sent: Bool
     /// The thread on the other end; empty when it is the coordinator.
     var thread = ""
     var title = ""
@@ -41,9 +39,9 @@ struct RelayRow: View {
                 head
             }
             .buttonStyle(.plain)
-            .accessibilityLabel("\(sent ? "Sent to" : "From") \(who)")
+            .accessibilityLabel("Sent to \(who)")
             .accessibilityValue(open ? "Open" : Relay.gist(text))
-            .accessibilityIdentifier(sent ? "relay-sent" : "relay-received")
+            .accessibilityIdentifier("relay-sent")
             if open {
                 message.transition(.opacity)
             }
@@ -53,13 +51,13 @@ struct RelayRow: View {
 
     private var head: some View {
         HStack(spacing: 8) {
-            Image(systemName: sent ? "arrow.up.right" : "arrow.down.left")
+            Image(systemName: "arrow.up.right")
                 .font(.scaled(size: Theme.mac ? 9 : 11, weight: .bold))
                 .foregroundStyle(Theme.text2)
                 .frame(width: Relay.mark, height: Relay.mark)
                 .background(Circle().fill(Theme.bg3))
                 .accessibilityHidden(true)
-            Text("\(sent ? "Sent to" : "From") \(Text(who).fontWeight(.semibold).foregroundStyle(Theme.text2))")
+            Text("Sent to \(Text(who).fontWeight(.semibold).foregroundStyle(Theme.text2))")
                 .lineLimit(1)
                 .layoutPriority(1)
             // The first words stay in the layout while the row is open, so the line never moves when it opens.

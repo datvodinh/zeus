@@ -198,6 +198,8 @@ struct StreamingText: View {
     let text: String
     let streaming: Bool
     var project = ""
+    /// Inside a bubble: the words take their own width, so the bubble grows with them.
+    var hug = false
     @Environment(\.accessibilityReduceMotion) private var reduce
 
     var body: some View {
@@ -222,7 +224,7 @@ struct StreamingText: View {
         #if os(macOS)
             .textSelection(.enabled)
         #endif
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .frame(maxWidth: hug ? nil : .infinity, alignment: .leading)
         .animation(.easeOut(duration: 0.2), value: streaming)
     }
 }

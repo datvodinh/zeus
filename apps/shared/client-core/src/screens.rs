@@ -6,8 +6,8 @@ use std::collections::HashMap;
 
 use crate::view::{
     ApprovalVm, ChatView, ContentVm, DesktopVm, FileRefVm, FleetView, InboxView, Item, LoginVm,
-    MachineVm, MarksVm, OutputVm, PullVm, QuestionVm, QuoteVm, RunVm, ScreenVm, SetupCodeVm,
-    StepVm, ThreadView, ThreadVm, UsageVm,
+    MachineVm, MarksVm, ORIGIN_ROW, OutputVm, PullVm, QuestionVm, QuoteVm, RunVm, ScreenVm,
+    SetupCodeVm, StepVm, ThreadView, ThreadVm, UsageVm,
 };
 use crate::{Core, FLEET, INBOX, chat_stream, thread_stream};
 
@@ -141,7 +141,8 @@ impl Core {
                 }
                 _ => {}
             }
-            if let Some(it) = self.item(ev, true) {
+            let start = Item::started(ev, out.thread.as_ref(), s.items.get(ORIGIN_ROW));
+            if let Some(it) = start.or_else(|| self.item(ev, true)) {
                 out.items.push(it);
             }
         }
@@ -349,14 +350,11 @@ impl Core {
             }
             Body::ThreadStarted(_) | Body::ThreadState(_) if in_thread => return None,
             Body::ThreadStarted(pb::ThreadStarted { thread })
-            | Body::ThreadState(pb::ThreadState { thread }) => {
-                let tid = thread.as_ref()?.id.clone();
-                Item::Thread {
-                    id,
-                    ts_ms,
-                    thread: self.threads.get(&tid).cloned()?,
-                }
-            }
+            | Body::ThreadState(pb::ThreadState { thread }) => Item::Thread {
+                id,
+                ts_ms,
+                thread: self.threads.get(&thread.as_ref()?.id).cloned()?,
+            },
             Body::QuietLine(q) => Item::Quiet {
                 id,
                 ts_ms,

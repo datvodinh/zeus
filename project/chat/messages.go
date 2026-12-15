@@ -2,7 +2,9 @@
 package chat
 
 import (
+	"cmp"
 	"context"
+	"encoding/json"
 	"slices"
 	"strings"
 
@@ -257,4 +259,35 @@ func MarksLine(ev *pb.StreamEvent) string {
 		return ""
 	}
 	return " (" + strings.Join(parts, "; ") + ")"
+}
+
+// fromMessage copies one of the person's chat messages for the thread started for it; nil for anyone else's message
+// and for a deleted one.
+func fromMessage(ev *pb.StreamEvent) []*pb.StartedFrom {
+	m := ev.GetChatMessage()
+	if m.GetAuthor() != "human" || m.GetMarks().GetDeleted() {
+		return nil
+	}
+	return []*pb.StartedFrom{{Id: ev.Id, TsMs: ev.TsMs, AuthorName: m.AuthorName, Text: m.Text, Files: m.Files}}
+}
+
+// startedFrom is the person's chat messages a thread the coordinator starts is for, oldest first: the ones it names,
+// or else the one its wake is answering (the wake's envelope carries that message's id).
+func (s *Coordinator) startedFrom(ctx context.Context, project, wake string, ids []string) []*pb.StartedFrom {
+	if len(ids) == 0 {
+		var env struct{ Kind, ID string }
+		if w, err := s.q.GetWake(ctx, wake); err == nil && json.Unmarshal([]byte(w.Envelope), &env) == nil && env.Kind == "chat.message" {
+			ids = []string{env.ID}
+		}
+	}
+	var out []*pb.StartedFrom
+	for _, id := range ids {
+		ev, err := s.Messages.message(ctx, eventlog.ChatStream(project), id)
+		if err != nil || slices.ContainsFunc(out, func(m *pb.StartedFrom) bool { return m.Id == id }) {
+			continue
+		}
+		out = append(out, fromMessage(ev)...)
+	}
+	slices.SortStableFunc(out, func(a, b *pb.StartedFrom) int { return cmp.Compare(a.TsMs, b.TsMs) })
+	return out
 }

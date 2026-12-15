@@ -69,10 +69,11 @@ and on a project row.
   the sentence stays outside it; a link written as a link stays underlined words. Swift: `Feed/Markdown/InlineCode.swift`
   (the pieces carry a `CodeStyle` and `TagRenderer` fills the chips); web: `code` in `markdown.css`
   (`box-decoration-break: clone`) and the bare address in `feed/Markdown.tsx`.
-- **Relays** (design system 62, contract 19). A message between the coordinator and a thread is one quiet line on
-  each side: a round mark with an arrow (up and right for sent, down and left for received), "Sent to **Fix
-  currency**" in the chat, "From **the coordinator**" and "Sent to **the coordinator**" in a thread, then the
-  message's first words and a chevron, 16 on iPhone and iPad, 13 on the Mac and the web. A tap opens the whole
+- **Relays** (design system 62 and 67, contract 19). A message the coordinator or a thread sent the other is one
+  quiet line on the sender's side: a round mark with an arrow up and right, "Sent to **Fix currency**" in the chat
+  and "Sent to **the coordinator**" in a thread, then the message's first words and a chevron, 16 on iPhone and
+  iPad, 13 on the Mac and the web. Where the coordinator's message arrives, in the thread, it is a gray bubble
+  labelled Coordinator with its words whole (How a thread starts, below). A tap opens the whole
   message under the line, as Markdown at the line's size (with 2 between lines on iPhone, 4 on the Mac, 18 px lines
   on the web), hanging from a rail under the mark: it is quoted, so it never stands as tall as the chat around it.
   "Open thread" ends it in the chat, at the same size in semibold. In the apps the Text size setting scales the line
@@ -95,8 +96,9 @@ and on a project row.
   conversation, in the words of what they did: "Ran 2 commands, edited 1 file", "Looked at the screen, clicked 1
   time". While one runs the line names it in the text color with the three dots ("Running the checkout tests"); a
   failure is counted in red after the words ("1 failed"). The line is 44 tall, 17 pt in `text-2`, with a chevron, and
-  lights a faint ground (the overlay at 9%) while its calls are open. Bookkeeping calls (the agent's own
-  `mcp__agent__` tools, but not its computer actions) are left out.
+  lights a faint ground (the overlay at 9%) while its calls are open. Housekeeping calls are left out: the agent's
+  own `mcp__agent__` tools (but not its computer actions) and `ToolSearch`, which is the agent looking up its own
+  tools (design system 67; `Housekeeping` in the shared rules, `bookkeeping` in `feed/calls/group.ts`).
   The line opens its calls. On iPhone and a narrow web window that is a sheet from the bottom, at half height until
   pulled up; on the Mac, a wide iPad and the web from 700 px a popover beside the line, 420 wide on the list and 640
   on a page of code. The list is a rail of rows: a glyph, what the call did over what it acted on in mono, and its
@@ -109,6 +111,31 @@ and on a project row.
   live frame it opens, show a computer's screen and nothing else: a thread has them once it has a screen, and a
   computer thread while it waits for one. Terminal work has no strip; its calls are the lines above. A thread's card
   in a list keeps its terminal face.
+- **How a thread starts** (design system 67, Dat, 2026-12-15: "I don't see the start of each thread like the
+  coordinator message or my message being forwarded to them"). The first row of a thread's page says how it
+  started. A centered line, 13 pt medium in `text-3`: "Started from the project chat · 11:58", "Started by you ·
+  14:20" or "Scheduled · daily 8 AM" (a schedule's own words already say when). Under it your own messages, word
+  for word in your accent bubble, each with the pictures and files you attached above it (a tap opens them), oldest
+  first when several led to the thread. Then the brief the agent got, whole, in a gray bubble labelled "Coordinator's
+  brief" ("The schedule's task" for a schedule). A thread you started yourself shows only your words: they are the
+  brief. A thread started before this was recorded shows the brief alone. Swift: `Feed/Bubbles/ThreadStart.swift`
+  and `StartLine` in the shared rules; web: `feed/Started.tsx`.
+- **The coordinator's bubble** (design system 67, Dat, 2026-12-15: "I also want the coordinator message to be
+  rendered like a message like this"). Each message from the coordinator is a bubble of the page's second gray
+  (`bg-2`), never a color: on the leading side, the bubble radius, 16 by 11 inside, as wide as its words and never
+  wider than the column. Tables and code inside keep their own blocks. In the chat it has no label, since every gray
+  bubble there is the coordinator's; in a thread a 13 pt semibold label in `text-2` names it ("Coordinator" on a
+  note it sent later, "Coordinator's brief" on the start). An agent's own writing in a thread stays flat on the
+  page, so a thread reads as a document and only messages are bubbles. A thread the coordinator started hangs under
+  its bubble: the connector's curve comes down out of the bubble into the line, the thread's state mark leads its
+  title, and "Done · 12:02" (or the three dots while it works) sits at the far edge. Swift:
+  `Feed/Bubbles/GrayBubble.swift`, `Connector(hung:)` and `FeedEntry.hung`; web: `.cbub`, `feed/hung.ts` and
+  `.connector.hung`.
+- **A thread at rest reads Done** (design system 67). One wording everywhere a thread is named: once it is resolved,
+  ready for review, or its turn has ended with something done and nothing waiting, its line in the chat, its status
+  line, its row in the Overview and its Details all read "Done" with the check and the time, whatever its plan says,
+  and the chat's status line no longer counts it as working. The rule is `ThreadVm.rested` in the client core. A
+  thread still waiting for its first turn is not at rest.
 - **The pane's edge drags** (design system 66). On the Mac and the wide web window the pane beside the chat is 450
   wide until you drag its left edge: never under 360, and the main column never under 400.
 - **No daily brief.** The broker posts none, Settings has no row for it and a chat draws none: a `brief.posted`

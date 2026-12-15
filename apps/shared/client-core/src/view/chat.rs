@@ -2,7 +2,7 @@ use serde::Serialize;
 
 use protocol::v1 as pb;
 
-use super::{ApprovalVm, ContentVm, PullVm, QuestionVm, QuoteVm, ThreadVm};
+use super::{ApprovalVm, ContentVm, PullVm, QuestionVm, QuoteVm, StartedFromVm, ThreadVm};
 
 #[derive(Serialize, Clone, Debug, Default, PartialEq, Eq)]
 #[cfg_attr(feature = "uniffi", derive(uniffi::Record))]
@@ -168,6 +168,21 @@ pub enum Item {
         output: String,
         exit_code: i32,
         content: Vec<ContentVm>,
+    },
+    /// How a thread started, the first row of its own page: who started it, your messages it was started for, and
+    /// the brief its agent got.
+    Started {
+        id: String,
+        ts_ms: i64,
+        /// coordinator | you | schedule; empty when another thread started it, or the broker did not say.
+        by: String,
+        /// The line above it: "Started from the project chat", or a schedule's "Scheduled · daily 8 AM".
+        title: String,
+        /// Your own words, oldest first: the messages it was started for, or what you typed to start it.
+        from: Vec<StartedFromVm>,
+        /// What names the brief ("Coordinator's brief"), and the brief; both empty when your words are all of it.
+        brief_label: String,
+        brief: String,
     },
     /// A thread card.
     Thread {

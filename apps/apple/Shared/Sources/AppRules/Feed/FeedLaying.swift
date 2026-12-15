@@ -18,11 +18,20 @@ public enum FeedLaying {
     /// How long after it opens a feed still moves itself to its end when its height changes.
     public static let settleMs = 1500
     /// How many times it does: a stack whose guess keeps changing must not hold the feed in a loop.
-    public static let settles = 8
+    public static let settles = 12
+    /// When, after it opens, a feed looks at where it stands once more even if nothing changed. A page that opens
+    /// inside a moving transition can be placed before it has its real size, and then nothing tells it to move.
+    public static let looksMs = [120, 350, 700]
 
     /// Whether the feed moves to its end now. Never once you have touched it, and never while it is showing a row
     /// that search found.
     public static func settle(touched: Bool, revealing: Bool, sinceOpenMs: Int, done: Int) -> Bool {
         !touched && !revealing && sinceOpenMs >= 0 && sinceOpenMs < settleMs && done < settles
+    }
+
+    /// Whether the feed stands where none of it shows, past its end or before its start. Left alone it would stay
+    /// an empty page until you scroll, so a feed at rest that finds itself there moves to its end.
+    public static func adrift(content: Double, top: Double, bottom: Double) -> Bool {
+        content > 0 && (top >= content || bottom <= 0)
     }
 }

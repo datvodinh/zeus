@@ -311,3 +311,61 @@
   gap: 12px;
   padding: 10px 12px;
 }
+
+/* ---------- the coordinator's bubble, a thread's start and the line hung under a bubble (design system 67) ---------- */
+.cbub {
+  align-self: flex-start;
+  min-width: 0;
+  max-width: 100%;
+  background: var(--bg2);
+  border-radius: 20px;
+  padding: 9px 14px;
+}
+.mac .cbub {
+  border-radius: 22px;
+  padding: 11px 16px;
+}
+.cbub-label {
+  font-size: 13px;
+  line-height: 17px;
+  font-weight: 600;
+  color: var(--l2);
+  margin-bottom: 4px;
+}
+.chat .started {
+  gap: 12px;
+}
+.start-line {
+  height: 18px;
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 500;
+  color: var(--l3);
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.start-from {
+  gap: 6px;
+  align-items: flex-end;
+}
+.connector.hung {
+  width: 100%;
+  margin-top: -6px;
+}
+.connector.hung .ccurve {
+  transform: translateY(-6px);
+}
+.connector.hung > span {
+  margin-left: auto;
+  flex: none;
+}
+.connector.hung > .i {
+  width: 14px;
+  height: 14px;
+  stroke-width: 2.2;
+  flex: none;
+  color: var(--l2);
+}

@@ -1,6 +1,6 @@
-// Messages between the coordinator and a thread (design system 62): each side keeps its own line. The chat shows
-// "Sent to <thread>", the thread shows "From the coordinator" and "Sent to the coordinator"; a line opens in place
-// to the whole message. An address typed bare is drawn as code that opens it (61). With SHOTS=<dir> it saves pictures.
+// Messages between the coordinator and a thread (design system 62 and 67): the chat shows "Sent to <thread>", a line
+// that opens in place to the whole message; the thread shows the coordinator's note as a gray bubble and its own
+// "Sent to the coordinator" line. An address typed bare is drawn as code that opens it (61). With SHOTS=<dir> it saves pictures.
 import { expect, test } from "../../support/stack.ts";
 
 const note =
@@ -36,7 +36,7 @@ const worker = JSON.stringify({
   ],
 });
 
-test("relays: the chat and the thread each show their side, folded, and open to the whole message", async ({
+test("relays: the chat folds what the coordinator sent, the thread shows it as a bubble and folds its own", async ({
   app,
   broker,
 }) => {
@@ -77,13 +77,13 @@ test("relays: the chat and the thread each show their side, folded, and open to 
   const dir = process.env.SHOTS;
   if (dir) await app.screenshot({ path: `${dir}/relay-chat.png` });
 
-  // The thread: the coordinator's note and the thread's own message to the coordinator.
+  // The thread: the coordinator's note, a gray bubble with its words whole, and the thread's own message to it.
   await body.getByRole("button", { name: "Open thread" }).click();
   const pane = app.getByTestId("pane");
-  const got = pane.getByTestId("relay-received");
+  const got = pane.getByTestId("coordinator-note");
   await expect(got).toHaveCount(1);
-  await expect(got.locator("summary")).toContainText("From the coordinator");
-  await expect(pane.getByTestId("you-message")).toHaveCount(0);
+  await expect(got.locator(".cbub-label")).toHaveText("Coordinator");
+  await expect(got).toContainText("Use the EU rates from rates.json.");
   const back = pane.getByTestId("relay-sent");
   await expect(back).toHaveCount(1);
   await expect(back.locator("summary")).toContainText("Sent to the coordinator");

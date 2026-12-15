@@ -301,7 +301,7 @@ fn outputs_are_collected_and_each_also_draws_a_row() {
 }
 
 #[test]
-fn inside_a_thread_its_own_start_and_state_are_not_rows_but_its_finish_is() {
+fn inside_a_thread_a_change_of_its_record_is_not_a_row_but_its_finish_is() {
     let t = pb::Thread {
         id: "t1".to_owned(),
         project: "p1".to_owned(),

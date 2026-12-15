@@ -5,7 +5,7 @@ import { RelayRow } from "./Relay.tsx";
 
 test("the sender's side says Sent to the thread by its title, with the gist, and can open the thread", async () => {
   render(
-    <RelayRow sent thread="t2" title="Fix currency" gist="Please rebase">
+    <RelayRow thread="t2" title="Fix currency" gist="Please rebase">
       <p>whole message</p>
     </RelayRow>,
   );
@@ -19,7 +19,7 @@ test("the sender's side says Sent to the thread by its title, with the gist, and
 
 test("it starts folded and a click on the line opens it", async () => {
   render(
-    <RelayRow sent thread="t2" title="x" gist="g">
+    <RelayRow thread="t2" title="x" gist="g">
       body
     </RelayRow>,
   );
@@ -31,21 +31,21 @@ test("it starts folded and a click on the line opens it", async () => {
 
 test("a thread without a title is called Thread", () => {
   render(
-    <RelayRow sent thread="t2" title="" gist="">
+    <RelayRow thread="t2" title="" gist="">
       body
     </RelayRow>,
   );
   expect(screen.getByTestId("relay-sent").querySelector("b")?.textContent).toBe("Thread");
 });
 
-test("the receiving side says From the coordinator and offers no thread to open", () => {
+test("a relay to the coordinator names it and offers no thread to open", () => {
   render(
-    <RelayRow sent={false} thread="" title="ignored" gist="Rebase">
+    <RelayRow thread="" title="ignored" gist="Rebase">
       body
     </RelayRow>,
   );
-  expect(screen.getByTestId("relay-received").querySelector("summary")?.textContent).toContain(
-    "From the coordinator",
+  expect(screen.getByTestId("relay-sent").querySelector("summary")?.textContent).toContain(
+    "Sent to the coordinator",
   );
   expect(screen.queryByRole("button", { name: "Open thread" })).toBeNull();
 });

@@ -21,6 +21,8 @@ export interface ThreadVm {
   inbound: string;
   /** A turn is running (the live dot); false between turns. */
   active: boolean;
+  /** At rest: resolved, or its turn ended with nothing waiting on anyone. It then reads "Done" and the time. */
+  rested: boolean;
   signIn: string;
   /** The plan: the step it is on, how many steps, and the current step's words. 0, 0 and "" before one. */
   planNow: number;
@@ -267,6 +269,15 @@ export interface MarksVm {
   forwardedFromTitle: string;
 }
 
+/** One of your chat messages a thread was started for, as it read then. */
+export interface StartedFromVm {
+  id: string;
+  tsMs: number;
+  authorName: string;
+  text: string;
+  files: FileRefVm[];
+}
+
 export type Item =
   | (Base & {
       type: "message";
@@ -301,6 +312,18 @@ export type Item =
       output: string;
       exitCode: number;
       content: ContentVm[];
+    })
+  /** How a thread started, the first row of its own page: your words, then the brief its agent got. */
+  | (Base & {
+      type: "started";
+      /** coordinator | you | schedule; empty when another thread started it, or the broker did not say. */
+      by: string;
+      /** The line above it: "Started from the project chat", or a schedule's "Scheduled · daily 8 AM". */
+      title: string;
+      from: StartedFromVm[];
+      /** What names the brief ("Coordinator's brief"), and the brief; both empty when your words are all of it. */
+      briefLabel: string;
+      brief: string;
     })
   | (Base & { type: "thread"; thread: ThreadVm })
   | (Base & { type: "quiet"; text: string })

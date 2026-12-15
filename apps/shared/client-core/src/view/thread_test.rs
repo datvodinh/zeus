@@ -60,6 +60,7 @@ fn a_thread_view_carries_the_record_and_flattens_what_it_needs() {
         needs_kind: "computer".to_owned(),
         inbound: "ask".to_owned(),
         active: true,
+        rested: false,
         sign_in: "codex".to_owned(),
         plan_now: 2,
         plan_total: 5,
@@ -164,4 +165,35 @@ fn a_thread_screen_is_written_with_every_field_present_and_camel_case_names() {
     let empty = serde_json::to_value(ThreadView::default()).expect("a view is JSON");
     assert!(empty["thread"].is_null());
     assert!(empty["screen"].is_null());
+}
+
+#[test]
+fn a_thread_is_at_rest_once_resolved_or_once_its_turn_ended() {
+    let cases = [
+        ("working", true, "Ran the tests", false),
+        ("working", false, "Ran the tests", true),
+        ("working", false, "", false),
+        ("review_ready", false, "", true),
+        ("review_ready", true, "Ran the tests", true),
+        ("done", false, "", true),
+        ("needs_you", false, "Ran the tests", false),
+        ("paused", false, "Ran the tests", false),
+        ("failed", false, "Ran the tests", false),
+        ("", false, "", false),
+    ];
+    for (state, active, latest, want) in cases {
+        let t = pb::Thread {
+            state: state.to_owned(),
+            active,
+            latest: latest.to_owned(),
+            plan_now: 1,
+            plan_total: 5,
+            ..Default::default()
+        };
+        assert_eq!(
+            ThreadVm::from(&t).rested,
+            want,
+            "state {state:?}, in a turn: {active}, latest {latest:?}"
+        );
+    }
 }

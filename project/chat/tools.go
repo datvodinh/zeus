@@ -69,7 +69,10 @@ func (s *Coordinator) coordTool(ctx context.Context, call *pb.CoordToolCall) (st
 			b, _ := json.Marshal(n)
 			_ = jsonIn.Unmarshal(b, needs)
 		}
-		t, err := s.Hub.Start(ctx, threads.StartArgs{Project: project, Title: str("title"), Goal: str("goal"), Needs: needs, Harness: str("harness"), Model: str("model")})
+		t, err := s.Hub.Start(ctx, threads.StartArgs{
+			Project: project, Title: str("title"), Goal: str("goal"), Needs: needs, Harness: str("harness"), Model: str("model"),
+			By: "coordinator", From: s.startedFrom(ctx, project, call.Wake, anyStrings(args["messages"])),
+		})
 		if err != nil {
 			return "", err
 		}

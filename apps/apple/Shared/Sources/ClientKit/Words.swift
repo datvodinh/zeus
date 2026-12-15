@@ -145,6 +145,7 @@ extension Item {
         case .finished(let id, _, _, _, _): return id
         case .output(let id, _, _): return id
         case .relay(let id, _, _, _, _): return id
+        case .started(let id, _, _, _, _, _, _): return id
         }
     }
 
@@ -160,15 +161,14 @@ extension Item {
         case .finished(_, let ts, _, _, _): return ts
         case .output(_, let ts, _): return ts
         case .relay(_, let ts, _, _, _): return ts
+        case .started(_, let ts, _, _, _, _, _): return ts
         }
     }
 }
 
 public enum Feed {
-    /// The agent's own bookkeeping (checklist, outputs, messages) shows elsewhere; what it does on a screen is work.
-    public static func bookkeeping(_ native: String) -> Bool {
-        native.hasPrefix("mcp__agent__") && !native.hasPrefix("mcp__agent__computer_")
-    }
+    /// The agent's own bookkeeping (checklist, outputs, messages, looking up its tools) is no row of a feed.
+    public static func bookkeeping(_ native: String) -> Bool { Housekeeping.hides(native) }
 
     /// A feed's rows: calls in a row fold into one group. In a thread the thoughts between them join the group and
     /// a host a call reached becomes a note on that call; the chat keeps both as items, since it draws no calls.

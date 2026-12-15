@@ -296,9 +296,11 @@ page of it to Projects and says "Storefront was deleted"; an old removal the str
   localStorage and `index.html` applies it before the first paint. Pointer and box positions come on the screen's
   scale while a fixed element's left and top are zoomed, so the glass menu, the composer's dock and the tile's drag
   divide by the zoom (`rootZoom`).
-- **The chat** (`features/chat/`, `feed/`): your message is the accent bubble; the coordinator's words have no header;
+- **The chat** (`features/chat/`, `feed/`): your message is the accent bubble; the coordinator's words are a gray
+  bubble as wide as their text (`.cbub`, design system 67);
   a thread's post hangs under a curved connector with the thread's title and time (`feed/Connector.tsx`), one per run
-  of posts; a thread the coordinator starts is one connector line, which reads "asks" while its question is open;
+  of posts; a thread the coordinator starts is one connector line, which hangs under the bubble that started it
+  (`feed/hung.ts`), reads "Done · 12:02" once the thread is at rest and "asks" while its question is open;
   tool runs show only inside a thread. The composer is the Mac's one glass row: plus, field, mic (the browser's speech
   recognition where it has one) and Send, which stays in place and is dimmed while the field is empty.
 - **Message actions, menus and motion** (`feed/actions/`, `components/menu/`, owner, 2026-12-10: the web as seamless
@@ -310,11 +312,17 @@ page of it to Projects and says "Storefront was deleted"; an old removal the str
   Project rows (Pin, Mute, Archive), Inbox rows (Delete), schedule and agenda rows (Run Now, Pause or Resume) and
   thread links (a peek, Open, Resolve or Reopen, Stop) have the same menu. The chat and a thread have the
   scroll-to-bottom button over the box (`ScrollDown.tsx`), keep a draft per box (`lib/drafts.ts`), and float Resolve
-  and the button above the box however tall it grows (`useDock`). Pages move with view transitions (`lib/router.ts`,
-  [design system 06](design/design_system/06_interaction_and_states.md#holding-swiping-and-scrolling)).
+  and the button above the box however tall it grows (`useDock`); the same measure sizes the shade the
+  conversation fades out under above the box (`.cshade`). Pages move with view transitions (`lib/router.ts`,
+  [design system 06](design/design_system/06_interaction_and_states.md#holding-swiping-and-scrolling)): a page's
+  own Back button goes back in the move too (`navigate(to, false, true)`), and the wide window opens and closes its
+  pane in one move of its own (`app/mac/paneMove.ts`, `data-moving`), which the router leaves to it.
 - **A thread** (`features/thread/ThreadBar.tsx`): in the pane, the toolbar has the ··· menu (New Thread, Details,
   Resolve or Reopen, Pause or Resume) and the threads button; under it Back and the
-  thread's glass capsule (its mark, title and step), then the status line. Only a thread that drives a screen has the
+  thread's glass capsule (its mark, title and step), then the status line, which reads "✓ Done · 12:02" once the
+  thread is at rest. The conversation's first row is how the thread started (`feed/Started.tsx`, design system 67):
+  who started it and when, your own messages with their files, then the coordinator's brief in a gray bubble; a
+  note the coordinator sends later is a gray bubble labelled Coordinator where it arrived. Only a thread that drives a screen has the
   72 px strip above the conversation, which opens the screen big (a computer thread has it while it waits for its
   screen too); terminal work has none. In the conversation each run of calls is one gray line (`feed/calls/`, design
   system 66): "Ran 2 commands, edited 1 file", the call still running by name with the dots, failures counted in red.
@@ -607,7 +615,7 @@ repository secrets). A build for one Mac from a checkout is `apps/apple/mac-inst
 - **The chat (design system v1.8):** a status line under the avatar title capsule ("● 1 working · ■ 1 needs you",
   "✓ All quiet", or "Offline · …" with the wifi.slash glyph while the connection is down; the feed is fully faded by
   the line's bottom edge),
-  coordinator prose at 21 pt where
+  coordinator prose at 21 pt in its gray bubble (`GrayBubble`, design system 67), where
   `[title](thread:<id>)` links are drawn as thread tags (`Feed/Prose.swift`: a `TextRenderer` paints a rounded shape behind
   the tag's runs on each line; the title is whole and wraps like the words around it, never cut; a tap opens the thread). A thread's own post sits under its
   connector, and a thread the coordinator started without naming it shows as a connector line; a thread that asks
@@ -677,11 +685,13 @@ repository secrets). A build for one Mac from a checkout is `apps/apple/mac-inst
   failed probe. A thread whose model left the list shows the fallback with "\<model\> was retired".
 - **Model capsule and Agent row (design system 59 and 60):** the composer carries the model capsule
   (`Features/SignIn/ModelCapsule.swift`, `ModelPick`; `components/form/ModelCapsule.tsx` on the web): the name of the
-  model that will answer, in words only, at most 124 wide. On iPhone the bar is one row at rest, with no capsule, and
-  two rows while you write (the field has the cursor, words or dictation; `Feed/Composer.swift`, `tall`): your words
-  on top at the full width, and under them the plus, the capsule, then the mic and Send at the right. On the Mac, the
-  iPad and the wide web the bar stays one row and the capsule ends the field; on the web under 700 wide a bar with a
-  capsule is always two rows (`model-capsule.css`). A tap opens the model
+  model that will answer, in words only, at most 124 wide. On iPhone the bar is one row at rest, with no capsule,
+  draft or not, and two rows while you write (the field has the cursor, or dictation is on; `Feed/Composer.swift`,
+  `tall`): your words on top at the full width, and under them the plus, the capsule, then the mic and Send at the
+  right. A touch outside the bar closes the keyboard and folds it back to one row with the draft in it
+  (`TouchClosesKeyboard`, design system 67). On the Mac, the iPad and the wide web the bar stays one row and the
+  capsule ends the field; on the web under 700 wide a bar with a capsule follows the iPhone, one row at rest and two
+  while you write (`.composer.writing`, `useWriting` in `@app/ui`, `model-capsule.css`). A tap opens the model
   picker with one more group on top, the Agent row (`AgentRow.swift`): a system menu of the agents with the workers each is
   signed in on; one signed in nowhere can still be chosen. Choosing an agent only changes the list under it; a tap on a
   model (or Default) saves the agent and the model together and closes the sheet. On the web the capsule opens a
@@ -754,8 +764,9 @@ repository secrets). A build for one Mac from a checkout is `apps/apple/mac-inst
   open as sheets over the page; the inspector column is for Mac and iPad only. Tapping the capsule grows it into the
   plan panel (`PlanPanel`, one plain glass morph with the capsule, back and ··· in one container: done, now and to-do
   rows, closed with its X, a tap outside or a drag up); the thread under it does not move. Under the nav row: the
-  status line, which is the current step (`plan_step`; "✓ Done · 10:48" once the thread has finished, which includes a
-  working thread whose plan is complete and whose turn has ended; "Waiting for a computer" before one is placed; the
+  status line, which is the current step (`plan_step`; "✓ Done · 10:48" once the thread is at rest, `ThreadVm.rested`:
+  resolved, ready for review, or working with its turn ended and something done, whatever its plan says; "Waiting for
+  a computer" before one is placed; the
   reason when it needs you; "Failed · machine · model"), then, only on a thread that drives a screen
   (`ScreenStrip.shows`: it has a screen, or it is a computer thread still working toward one), the 72 pt screen strip
   (`ScreenStrip`, component 50): the latest picture, the computer, what it does now with the pulse dot, and an open
@@ -771,8 +782,14 @@ repository secrets). A build for one Mac from a checkout is `apps/apple/mac-inst
   out whole (`FeedStack`, the rule is `FeedLaying` in the shared rules), because a lazy stack guesses the heights of
   the rows it has not drawn, and among a thread's few rows, a one-line run of calls beside an answer many screens
   long, that guess opened the page on an empty stretch. A longer feed is lazy, turns lazy past 48 rows if it grew
-  while open, and for its first second and a half moves to its end again whenever its height changes, until you
-  touch it (`FeedScroll`). Each run of calls in it is one gray line (`CallsLine` in
+  while open. For its first second and a half any feed moves to its end again whenever its height, the room it has
+  above the message box or its distance from its end changes, and looks three more times on its own (120, 350 and
+  700 ms), until you touch it (`FeedScroll`): a thread already loaded is laid out before the message box has taken
+  its room, and without this its last lines sat behind the box. A feed at rest that finds none of itself on screen
+  moves to its end (`FeedLaying.adrift`), so a page can never stay empty until you scroll. The page shows its
+  skeleton from the first frame and cross-fades into the thread (`Loading(eager:)`). Its first row is how the thread
+  started (`ThreadStart`, design system 67): who started it and when, your own messages with their files, then the
+  coordinator's brief in a gray bubble. Each run of calls in it is one gray line (`CallsLine` in
   `Feed/Calls/`, design system 66; the words are `CallWords` in the shared rules, the same as the web's): "Ran 2
   commands, edited 1 file", the call still running by name with the dots, failures counted in red. The line opens its
   calls (`CallsPanel`): on iPhone a sheet at half height that pulls up to full (`callsHost`), on the Mac and a wide
@@ -784,8 +801,8 @@ repository secrets). A build for one Mac from a checkout is `apps/apple/mac-inst
   in the strip's place (`StepLookCard`: the picture, the step's label, why and time, and the Live capsule back), and a
   picture that is gone leaves its words. The conversation fades in under the nav row and out
   under a "Message thread" composer (the bar's height plus 56). A message sent mid-step reads "Sends after this step"
-  where its mark line goes until the agent takes it. The coordinator's notes in a thread fold into "2 messages from
-  the coordinator ›"; a finished thought folds the same way into "Thought for 1s ›". The iPhone conversation has no
+  where its mark line goes until the agent takes it. A note the coordinator sends a thread later is a gray bubble
+  labelled Coordinator where it arrived (`GrayBubble`); a finished thought folds into "Thought for 1s ›". The iPhone conversation has no
   "Done in" line: the status line and the strip already say it. While the agent thinks it ends on the presence bubble
   (design system 63): three dots in a soft capsule, never a spinner or the word "Thinking". A failed thread ends on the
   reason card, which starts with the reason (no "Failed" header: the capsule and status line say it), then Open Log and

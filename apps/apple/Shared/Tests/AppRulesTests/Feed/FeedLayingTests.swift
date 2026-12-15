@@ -44,4 +44,21 @@ struct FeedLayingTests {
         #expect(!FeedLaying.settle(touched: false, revealing: false, sinceOpenMs: 10, done: FeedLaying.settles))
         #expect(!FeedLaying.settle(touched: false, revealing: false, sinceOpenMs: -5, done: 0))
     }
+
+    @Test func itLooksAgainOnlyWhileItStillSettles() {
+        #expect(!FeedLaying.looksMs.isEmpty)
+        #expect(FeedLaying.looksMs == FeedLaying.looksMs.sorted())
+        #expect(FeedLaying.looksMs.allSatisfy { $0 > 0 && $0 < FeedLaying.settleMs })
+        #expect(FeedLaying.looksMs.count < FeedLaying.settles)
+    }
+
+    @Test func aFeedWithNothingOfItOnScreenIsAdrift() {
+        #expect(FeedLaying.adrift(content: 900, top: 900, bottom: 1700))
+        #expect(FeedLaying.adrift(content: 900, top: 2400, bottom: 3200))
+        #expect(FeedLaying.adrift(content: 900, top: -800, bottom: 0))
+        #expect(!FeedLaying.adrift(content: 900, top: 100, bottom: 900))
+        #expect(!FeedLaying.adrift(content: 900, top: 899, bottom: 1699))
+        #expect(!FeedLaying.adrift(content: 900, top: -40, bottom: 760))
+        #expect(!FeedLaying.adrift(content: 0, top: 0, bottom: 800))
+    }
 }

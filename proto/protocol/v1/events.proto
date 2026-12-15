@@ -65,6 +65,7 @@ message StreamEvent {
     PullRequestChanged pull_request_changed = 48;
     Relay relay = 49;
     SetupCodeChanged setup_code = 50;
+    ThreadOrigin thread_origin = 51;
     Other other = 99;
   }
 }
@@ -158,6 +159,25 @@ message UserMessage {
 // ThreadStarted posts a card in chat and Threads.
 message ThreadStarted {
   Thread thread = 1;
+}
+
+// ThreadOrigin is thread.origin: how a thread started, the first row of its page. Sent once in the thread's stream
+// and never updated; the brief itself is the thread's goal.
+message ThreadOrigin {
+  // Who started it: coordinator | you | schedule. Empty when another thread did.
+  string by = 1;
+  // Your own chat messages it was started for, word for word, oldest first.
+  repeated StartedFrom from = 2;
+}
+
+// StartedFrom is one of your messages a thread was started for: a copy, so the thread shows it even after an edit.
+message StartedFrom {
+  // The message's id in the project chat.
+  string id = 1;
+  int64 ts_ms = 2;
+  string author_name = 3;
+  string text = 4;
+  repeated FileRef files = 5;
 }
 
 // ThreadState updates the card state, list and badge.

@@ -111,21 +111,25 @@
     left: 0;
     right: auto;
   }
-  /* A phone-width bar with a capsule is two rows (design system 60): the words, then plus, the capsule and Send. */
-  .composer:has(.mcapbox) {
+  /* A phone-width bar with a capsule (design system 60 and 67): one row at rest, the capsule put away; two rows
+   * while you write, the words, then plus, the capsule and Send. */
+  .composer:not(.writing) .mcapbox {
+    display: none;
+  }
+  .composer.writing:has(.mcapbox) {
     flex-wrap: wrap;
     row-gap: 2px;
     padding: 8px 6px 6px 8px;
   }
-  .composer:has(.mcapbox) .cabove {
+  .composer.writing:has(.mcapbox) .cabove {
     order: -2;
   }
-  .composer:has(.mcapbox) textarea {
+  .composer.writing:has(.mcapbox) textarea {
     order: -1;
     flex: 1 0 100%;
     padding: 2px 6px;
   }
-  .composer:has(.mcapbox) .mcapbox {
+  .composer.writing:has(.mcapbox) .mcapbox {
     margin-right: auto;
   }
   .mpoplist button {

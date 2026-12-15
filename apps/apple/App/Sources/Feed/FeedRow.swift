@@ -18,6 +18,8 @@ struct FeedRowView: View {
     var tagged: Set<String> = []
     /// A thread post right under one from the same thread: no connector of its own.
     var continued = false
+    /// A thread's line right under the coordinator's message that started it: it hangs from that bubble.
+    var hung = false
 
     var body: some View {
         switch row {
@@ -56,15 +58,23 @@ struct FeedRowView: View {
                     if author == "thread", !inThread, !continued {
                         Connector(thread: thread, title: threadTitle.isEmpty ? "Thread" : threadTitle, meta: postMeta(thread, ts))
                     }
-                    Group {
-                        if marks.streaming, marks.streamingId == id {
-                            StreamingText(text: text, streaming: true)
-                        } else {
-                            ProseText(text: text, project: project)
+                    if author == "coordinator" {
+                        if !text.isEmpty {
+                            GrayBubble {
+                                if marks.streaming, marks.streamingId == id {
+                                    StreamingText(text: text, streaming: true, hug: true)
+                                } else {
+                                    ProseText(text: text, project: project, hug: true)
+                                }
+                            }
+                            .messageMenu(ref, marks: mk)
+                            .swipeReply(ref)
                         }
+                    } else {
+                        ProseText(text: text, project: project)
+                            .holdable(text.isEmpty ? nil : ref, marks: mk)
+                            .swipeReply(text.isEmpty ? nil : ref)
                     }
-                    .holdable(text.isEmpty ? nil : ref, marks: mk)
-                    .swipeReply(text.isEmpty ? nil : ref)
                     if !mk.chips.isEmpty { ReactionRow(marks: mk, ref: ref) }
                     if mk.hasLine { MarkLine(marks: mk, ref: ref, chips: false) }
                     OutputChips(outputs: outputs, project: project, inThread: inThread)
@@ -77,8 +87,12 @@ struct FeedRowView: View {
             if MessageActions.shared.deleting.contains(id) {
                 DeletedLine(id: id, leading: author == "coordinator")
             } else if author == "coordinator" {
-                // The coordinator's note to this thread: the receiving side of a relay (design system 62).
-                RelayRow(id: id, sent: false, text: text, project: project)
+                // The coordinator's note to this thread, where it arrived (design system 67).
+                GrayBubble(label: "Coordinator") {
+                    ProseText(text: text, project: project, hug: true)
+                }
+                .accessibilityElement(children: .contain)
+                .accessibilityIdentifier("coordinator-note")
             } else if marks.queued.contains(id) {
                 QueuedBubble(text: text)
             } else {
@@ -109,7 +123,11 @@ struct FeedRowView: View {
         case .tool:
             EmptyView()
         case .thread(_, _, let t):
-            if !inThread, !tagged.contains(t.id) { ThreadLine(thread: t) }
+            if !inThread, !tagged.contains(t.id) { ThreadLine(thread: t, hung: hung).padding(.top, hung ? -6 : 0) }
+        case .started(_, let ts, let by, let title, let from, let briefLabel, let brief):
+            if inThread {
+                ThreadStart(by: by, title: title, ts: ts, from: from, briefLabel: briefLabel, brief: brief, project: project)
+            }
         case .quiet(_, _, let text):
             QuietLine(text: text)
         case .decision(let id, _, let question, let options, let recommended, let chosen):
@@ -164,7 +182,7 @@ struct FeedRowView: View {
         case .output(_, _, let o):
             OutputChips(outputs: [o], project: project, inThread: inThread)
         case .relay(let id, _, let thread, let title, let text):
-            RelayRow(id: id, sent: true, thread: thread, title: title, text: text, project: project)
+            RelayRow(id: id, thread: thread, title: title, text: text, project: project)
         case .turnEnd(_, let ts, let reason):
             switch reason {
             case "", "completed", "end_turn": EmptyView()

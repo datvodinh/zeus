@@ -93,8 +93,14 @@ it is sent (contract 19). Code: `project/chat/`.
   coordinator). The apps keep Undo in its place for five seconds before sending the delete.
 - **Short posts.** `message_coordinator` refuses a post over 280 characters and tells the agent to put the details in
   a document in a pull request and post one line; a thread posts milestones only (started, needs you, blocked, done).
+- **How it started.** A thread's stream opens with one `thread.origin` event (id `origin`, contract v1.83): who
+  started it (`coordinator`, `you`, `schedule`, or nothing when another thread did) and, when the coordinator did,
+  the person's own chat messages it was started for, each with its text and files as they were sent. The apps draw
+  it as the page's first row, and the agent's first prompt is the brief followed by those words
+  (`project/threads/started.go`). The coordinator names the messages in `start_thread`'s `messages`; with none
+  named it is the message the coordinator is answering.
 - **Relays.** A message between the coordinator and a thread shows on both sides (contract 19, v1.48). A thread
-  has the coordinator's message as a `user.message` with `author: coordinator` ("From the coordinator") and its own
+  has the coordinator's message as a `user.message` with `author: coordinator` (a gray bubble labelled Coordinator) and its own
   `message_coordinator` text as a `relay` event ("Sent to the coordinator"); the chat has the thread's post under
   its connector and the coordinator's `message_thread` text as a `relay` event with the thread's id and title
   ("Sent to Fix currency"). The apps draw each as one quiet line that opens in place (design system 62).

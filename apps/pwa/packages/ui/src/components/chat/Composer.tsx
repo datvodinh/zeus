@@ -1,5 +1,6 @@
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { Icon } from "../basics/Icon.tsx";
+import { useWriting } from "./writing.ts";
 
 export function Composer({
   placeholder = "Message",
@@ -56,6 +57,8 @@ export function Composer({
     const d = latest.current;
     setDraft(d.trim() ? `${d.trimEnd()} ${words}` : words);
   });
+  const form = useRef<HTMLFormElement>(null);
+  const writing = useWriting(form);
   const send = async () => {
     const t = draft.trim();
     if ((!t && !ready) || busy) return;
@@ -70,54 +73,65 @@ export function Composer({
       setBusy(false);
     }
   };
+  const cls = ["composer glass", above || tray ? "tall" : "", writing.on || dictation.on ? "writing" : ""];
   return (
-    <form
-      className={above || tray ? "composer glass tall" : "composer glass"}
-      onSubmit={(e) => {
-        e.preventDefault();
-        void send();
-      }}
-    >
-      {tray && <div className="cabove ctray">{tray}</div>}
-      {above && <div className="cabove">{above}</div>}
-      {plus ?? (
-        <span className="cplus" aria-hidden="true">
-          <Icon name="plus" size="s" />
-        </span>
-      )}
-      <textarea
-        ref={field}
-        aria-label={placeholder}
-        placeholder={placeholder}
-        value={draft}
-        rows={1}
-        disabled={disabled}
-        onChange={(e) => setDraft(e.target.value)}
-        onKeyDown={(e) => {
-          if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
-            e.preventDefault();
-            void send();
-          }
-          if (e.key === "Escape" && onEscape) onEscape();
+    <>
+      <div className="cshade" aria-hidden="true" />
+      <form
+        ref={form}
+        className={cls.filter(Boolean).join(" ")}
+        onSubmit={(e) => {
+          e.preventDefault();
+          void send();
         }}
-      />
-      {accessory}
-      {dictation.can && (
+      >
+        {tray && <div className="cabove ctray">{tray}</div>}
+        {above && <div className="cabove">{above}</div>}
+        {plus ?? (
+          <span className="cplus" aria-hidden="true">
+            <Icon name="plus" size="s" />
+          </span>
+        )}
+        <textarea
+          ref={field}
+          aria-label={placeholder}
+          placeholder={placeholder}
+          value={draft}
+          rows={1}
+          disabled={disabled}
+          onFocus={writing.start}
+          onChange={(e) => setDraft(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
+              e.preventDefault();
+              void send();
+            }
+            if (e.key === "Escape" && onEscape) onEscape();
+          }}
+        />
+        {accessory}
+        {dictation.can && (
+          <button
+            type="button"
+            className={dictation.on ? "cmic on" : "cmic"}
+            aria-label={dictation.on ? "Stop Dictation" : "Dictate"}
+            aria-pressed={dictation.on}
+            onClick={dictation.toggle}
+            data-testid="dictate"
+          >
+            <Icon name="mic" size="s" />
+          </button>
+        )}
         <button
-          type="button"
-          className={dictation.on ? "cmic on" : "cmic"}
-          aria-label={dictation.on ? "Stop Dictation" : "Dictate"}
-          aria-pressed={dictation.on}
-          onClick={dictation.toggle}
-          data-testid="dictate"
+          type="submit"
+          className="csend"
+          aria-label="Send"
+          disabled={busy || (!draft.trim() && !ready)}
         >
-          <Icon name="mic" size="s" />
+          <Icon name="up" size="s" />
         </button>
-      )}
-      <button type="submit" className="csend" aria-label="Send" disabled={busy || (!draft.trim() && !ready)}>
-        <Icon name="up" size="s" />
-      </button>
-    </form>
+      </form>
+    </>
   );
 }
 

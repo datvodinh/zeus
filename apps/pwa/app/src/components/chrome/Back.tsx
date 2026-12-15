@@ -7,7 +7,7 @@ export function Back({ to, label = "Back" }: { to: string | (() => void); label?
       type="button"
       className="gbtn glass back"
       aria-label={label}
-      onClick={() => (typeof to === "string" ? navigate(to) : to())}
+      onClick={() => (typeof to === "string" ? navigate(to, false, true) : to())}
     >
       <Icon name="chevL" size="s" />
     </button>

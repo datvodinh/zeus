@@ -83,7 +83,7 @@ func (s *Service) Spawn(ctx context.Context, who string, ts *pb.ThreadSpawn) (st
 	if title == "" {
 		title = titleOf(goal)
 	}
-	th, err := s.hub.Start(ctx, threads.StartArgs{Project: from.ProjectID, Title: title, Goal: goal + s.contextFrom(ctx, from, "the thread this one was started from"), Needs: ts.Needs})
+	th, err := s.hub.Start(ctx, threads.StartArgs{Project: from.ProjectID, Title: title, Goal: goal + s.contextFrom(ctx, from, "the thread this one was started from"), Needs: ts.Needs, By: "you"})
 	if err != nil {
 		return "", err
 	}
@@ -108,7 +108,7 @@ func (s *Service) startIn(ctx context.Context, who string, ts *pb.ThreadSpawn, g
 	if err := s.hub.CheckPick(ctx, ts.Harness, strings.TrimSpace(ts.Model)); err != nil {
 		return "", err
 	}
-	th, err := s.hub.Start(ctx, threads.StartArgs{Project: ts.Project, Title: title, Goal: goal, Needs: ts.Needs, Harness: ts.Harness, Model: strings.TrimSpace(ts.Model)})
+	th, err := s.hub.Start(ctx, threads.StartArgs{Project: ts.Project, Title: title, Goal: goal, Needs: ts.Needs, Harness: ts.Harness, Model: strings.TrimSpace(ts.Model), By: "you"})
 	if err != nil {
 		return "", err
 	}

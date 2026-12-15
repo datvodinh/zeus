@@ -9,6 +9,7 @@ import { MacSidebar } from "./MacSidebar.tsx";
 import { Palette } from "./Palette.tsx";
 import { PaneEdge } from "./PaneEdge.tsx";
 import { clampPane, lastProject, paneWidth, setLastProject, setPaneOpen, setPaneWidth } from "./pane.ts";
+import { usePaneMove } from "./paneMove.ts";
 import { useMacRoute } from "./routes.tsx";
 
 /**
@@ -53,11 +54,15 @@ export function MacShell({ path, onNewProject }: { path: string; onNewProject: (
     window.addEventListener("keydown", key);
     return () => window.removeEventListener("keydown", key);
   }, []);
+  const { moving, from } = usePaneMove(path, !!r.pane);
+  const left = useMacRoute(from ?? path, fallback);
+  const pane = r.pane ?? (moving === "out" ? left.pane : undefined);
   const main: ReactNode = r.main ?? (projects.length === 0 ? <FirstRun onNewProject={onNewProject} /> : null);
   return (
     <div
       className="mac"
-      data-pane={r.pane ? "open" : undefined}
+      data-pane={pane ? "open" : undefined}
+      data-moving={moving}
       data-side={sideShown ? "shown" : undefined}
       data-focus={r.focus ? "" : undefined}
       data-resizing={dragging ? "" : undefined}
@@ -89,9 +94,9 @@ export function MacShell({ path, onNewProject }: { path: string; onNewProject: (
         )}
         <PlaceContext.Provider value="main">{main}</PlaceContext.Provider>
       </main>
-      {r.pane && (
-        <aside className="mpane" data-testid="pane">
-          <PlaceContext.Provider value="pane">{r.pane}</PlaceContext.Provider>
+      {pane && (
+        <aside className="mpane" data-testid="pane" inert={!r.pane}>
+          <PlaceContext.Provider value="pane">{pane}</PlaceContext.Provider>
         </aside>
       )}
       {r.pane && (

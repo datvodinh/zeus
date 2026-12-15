@@ -28,6 +28,10 @@ pub struct ThreadVm {
     pub inbound: String,
     /// A turn is running (the live dot); false between turns.
     pub active: bool,
+    /// At rest: resolved, or its turn ended with nothing waiting on anyone. Every place that names it then reads
+    /// "Done" and the time, whatever its plan says. A thread still waiting for its first turn has done nothing yet
+    /// (`latest` is empty) and is not at rest.
+    pub rested: bool,
     pub sign_in: String,
     /// The plan: the step it is on, how many steps, and the current step's text (contract 19). 0, 0, "" before one.
     pub plan_now: i32,
@@ -57,6 +61,8 @@ impl From<&pb::Thread> for ThreadVm {
             needs_kind: n.kind,
             inbound: t.inbound.clone(),
             active: t.active,
+            rested: matches!(t.state.as_str(), "done" | "review_ready")
+                || (t.state == "working" && !t.active && !t.latest.is_empty()),
             sign_in: t.sign_in.clone(),
             plan_now: t.plan_now,
             plan_total: t.plan_total,

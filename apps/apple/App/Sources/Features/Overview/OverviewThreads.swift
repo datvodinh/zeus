@@ -20,7 +20,7 @@ struct OverviewThreads: View {
         let ts = client.threads(project).sorted { $0.updatedMs > $1.updatedMs }
         let questions = chat.items.compactMap { if case .question(_, _, let q) = $0, q.state == "open" { q } else { nil } }
         let asking = ts.filter { t in t.state == "needs_you" || t.state == "failed" || questions.contains { $0.thread == t.id } }
-        let done = ts.filter { ThreadWords.finished($0, plan: []) && !asking.contains($0) }
+        let done = ts.filter { $0.rested && !asking.contains($0) }
         let working = ts.filter { !asking.contains($0) && !done.contains($0) }
         Loading(ready: chat.loaded, failed: client.loadFailure("threads", loaded: chat.loaded, model: model)) {
             if ts.isEmpty {
@@ -118,7 +118,7 @@ struct OverviewThreadRow: View {
     var body: some View {
         let t = thread
         let picture =
-            ["working", "paused"].contains(t.state) && !ThreadWords.finished(t, plan: [])
+            ["working", "paused"].contains(t.state) && !t.rested
             && (t.needsKind == "computer" || client.thread(t.id).screen != nil)
         let chips = picture || !files.isEmpty
         HStack(alignment: .top, spacing: 12) {
@@ -179,7 +179,7 @@ struct OverviewThreadRow: View {
     }
 
     private func glyph(_ t: ThreadVm) -> Mark {
-        if ThreadWords.finished(t, plan: []) { return .done }
+        if t.rested { return .done }
         return switch t.state {
         case "working": .running
         case "done", "review_ready": .done
@@ -189,7 +189,7 @@ struct OverviewThreadRow: View {
 
     private func id(_ t: ThreadVm) -> String {
         if ["needs_you", "failed"].contains(t.state) { return "overview-asking" }
-        return ThreadWords.finished(t, plan: []) ? "overview-done-thread" : "overview-working"
+        return t.rested ? "overview-done-thread" : "overview-working"
     }
 
     private func chipRow(_ t: ThreadVm, picture: Bool) -> some View {

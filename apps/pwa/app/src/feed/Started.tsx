@@ -1,0 +1,64 @@
+import type { Item } from "@app/client";
+import type { ReactNode } from "react";
+import { SentFiles } from "../components/files/SentFiles.tsx";
+import { mark } from "../lib/format.ts";
+
+/** The line above a thread's start: who started it and when. A schedule's own line already says when it runs. */
+export function startLine(title: string, by: string, when: string): string {
+  return by === "schedule" || !when ? title : `${title} \u00b7 ${when}`;
+}
+
+/** A message from the coordinator (design system 67): a bubble of the page's second gray, as wide as its words and
+ * never wider than the column. Inside a thread a label names it ("Coordinator", "Coordinator's brief"). */
+export function GrayBubble({
+  label,
+  testId,
+  children,
+}: {
+  label?: string;
+  testId?: string;
+  children: ReactNode;
+}) {
+  return (
+    <div className="cbub" data-testid={testId}>
+      {label && <div className="cbub-label">{label}</div>}
+      <div className="ctext">{children}</div>
+    </div>
+  );
+}
+
+/** How a thread started, the first row of its page: a line saying who started it and when, your own messages word
+ * for word with their files, then the brief its agent got. A thread you started shows only your words. */
+export function Started({
+  item,
+  project,
+  prose,
+}: {
+  item: Extract<Item, { type: "started" }>;
+  project: string;
+  /** Draws the brief's Markdown the way the feed draws a message. */
+  prose: (text: string) => ReactNode;
+}) {
+  return (
+    <div className="col started" data-testid="thread-start">
+      <div className="start-line" data-testid="thread-start-line">
+        {startLine(item.title, item.by, mark(item.tsMs))}
+      </div>
+      {item.from.map((m, i) => (
+        <div className="col start-from" key={m.id || i}>
+          <SentFiles project={project} files={m.files} />
+          {m.text && (
+            <div className="me" data-testid="you-message">
+              {m.text}
+            </div>
+          )}
+        </div>
+      ))}
+      {item.brief && (
+        <GrayBubble label={item.briefLabel} testId="thread-brief">
+          {prose(item.brief)}
+        </GrayBubble>
+      )}
+    </div>
+  );
+}

@@ -285,14 +285,8 @@ enum ThreadWords {
         }
     }
 
-    /// A thread that has finished: done, or working with its plan complete and no turn running. Its status line reads
-    /// "Done · 10:48", never "Starting".
-    static func finished(_ t: ThreadVm, plan: [StepVm]) -> Bool {
-        if ["done", "review_ready"].contains(t.state) { return true }
-        guard t.state == "working", !t.active else { return false }
-        if !plan.isEmpty { return plan.allSatisfy { $0.state == "done" } }
-        return t.planTotal > 0 && t.planNow >= t.planTotal
-    }
+    /// What every place writes for a thread at rest (`ThreadVm.rested`): "Done · 10:48", whatever its plan says.
+    static func done(_ t: ThreadVm) -> String { "Done \u{00B7} \(Fmt.clock(t.updatedMs))" }
 }
 
 /// The hold menu's dim (black 40% in dark, 20% in light) over everything, with no blur, so the chat shows through the glass.

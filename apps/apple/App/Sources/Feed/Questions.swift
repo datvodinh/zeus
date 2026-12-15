@@ -88,26 +88,36 @@ struct Connector: View {
     let meta: String
     var asking = false
     var id = "connector"
+    /// Set when the line hangs under the coordinator's bubble that started the thread (design system 67): the curve
+    /// comes down into it, this state leads the title, and the meta sits at the far edge (three dots while it runs).
+    var hung: Mark?
 
     var body: some View {
         Button {
             if !thread.isEmpty { nav.open(.thread(thread)) }
         } label: {
             HStack(spacing: 8) {
-                ConnectorCurve()
+                ConnectorCurve(down: hung != nil)
                     .stroke(Theme.bg4, style: StrokeStyle(lineWidth: 2, lineCap: .round))
                     .frame(width: 22, height: 14)
                     .padding(.leading, 4)
-                    .offset(y: 1)
+                    .offset(y: hung == nil ? 1 : -6)
                 if asking {
                     RoundedRectangle(cornerRadius: 2.5, style: .continuous).fill(Theme.accent).frame(width: 9, height: 9)
+                } else if let hung, hung != .none {
+                    MarkGlyph(mark: hung).foregroundStyle(Theme.text2)
                 }
                 Text(asking ? "\(title) asks" : title)
                     .font(.scaled(size: 16, weight: .semibold))
                     .foregroundStyle(asking ? Theme.text : Theme.text2)
                     .lineLimit(1)
-                Theme.timed(meta, 16).font(.scaled(size: 16)).foregroundStyle(Theme.text3).lineLimit(1)
-                Spacer(minLength: 0)
+                if hung != nil { Spacer(minLength: 0) }
+                if hung == .running {
+                    Dots(.wave, size: 5)
+                } else {
+                    Theme.timed(meta, 16).font(.scaled(size: 16)).foregroundStyle(Theme.text3).lineLimit(1).layoutPriority(1)
+                }
+                if hung == nil { Spacer(minLength: 0) }
             }
             .frame(height: 24)
             .contentShape(Rectangle())
@@ -122,20 +132,28 @@ struct Connector: View {
 /// A thread the coordinator started without naming it in its words: its connector, with what it is doing now.
 struct ThreadLine: View {
     let thread: ThreadVm
+    /// Right under the coordinator's message that started it.
+    var hung = false
+
+    private var meta: String {
+        if thread.rested { return ThreadWords.done(thread) }
+        return switch thread.state {
+        case "working": "working"
+        case "needs_you": "now"
+        case "failed": "failed"
+        case "paused": "paused"
+        default: "starting"
+        }
+    }
 
     var body: some View {
-        let meta =
-            switch thread.state {
-            case "working": "working"
-            case "needs_you": "now"
-            case "done", "review_ready": Fmt.clock(thread.updatedMs)
-            case "failed": "failed"
-            case "paused": "paused"
-            default: "starting"
-            }
+        let state: Mark = thread.rested ? .done : thread.mark
         VStack(alignment: .leading, spacing: 6) {
-            Connector(thread: thread.id, title: thread.title, meta: meta, asking: thread.state == "needs_you", id: "thread-chip")
-                .accessibilityLabel(thread.state == "needs_you" ? "\(thread.title), needs you" : "\(thread.title), \(meta)")
+            Connector(
+                thread: thread.id, title: thread.title, meta: meta, asking: thread.state == "needs_you", id: "thread-chip",
+                hung: hung ? state : nil
+            )
+            .accessibilityLabel(thread.state == "needs_you" ? "\(thread.title), needs you" : "\(thread.title), \(meta)")
             // A thread that waits for a computer's sign-in offers it under its line, as the web's chat does.
             OpenSignIn(thread: thread).padding(.leading, 22)
         }
@@ -143,9 +161,19 @@ struct ThreadLine: View {
 }
 
 /// The connector's curve (22 × 14): up from the post's edge, then right into the title, as `M1 13 V11 a10 10 0 0 1 10 -10 h10`.
+/// Down, it hangs from the bubble above instead: `M1 0 V3 a10 10 0 0 0 10 10 h10`.
 struct ConnectorCurve: Shape {
+    var down = false
+
     func path(in r: CGRect) -> Path {
         var p = Path()
+        if down {
+            p.move(to: CGPoint(x: r.minX + 1, y: r.minY))
+            p.addLine(to: CGPoint(x: r.minX + 1, y: r.minY + 3))
+            p.addArc(center: CGPoint(x: r.minX + 11, y: r.minY + 3), radius: 10, startAngle: .degrees(180), endAngle: .degrees(90), clockwise: true)
+            p.addLine(to: CGPoint(x: r.minX + 21, y: r.minY + 13))
+            return p
+        }
         p.move(to: CGPoint(x: r.minX + 1, y: r.minY + 13))
         p.addLine(to: CGPoint(x: r.minX + 1, y: r.minY + 11))
         p.addArc(center: CGPoint(x: r.minX + 11, y: r.minY + 11), radius: 10, startAngle: .degrees(180), endAngle: .degrees(270), clockwise: false)

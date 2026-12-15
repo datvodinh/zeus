@@ -32,6 +32,8 @@ struct ThreadScreen: View {
                         .opacity(planOpen ? 0 : 1)
                 }
                 .padding(.horizontal, Theme.S.edge)
+                .contentShape(Rectangle())
+                .modifier(TouchClosesKeyboard(alone: false))
                 .zIndex(1)
             } else {
                 HStack {
@@ -50,7 +52,7 @@ struct ThreadScreen: View {
                             .padding(.horizontal, Theme.S.edge)
                             .padding(.top, 8)
                     }
-                    Loading(ready: tv.loaded, failed: client.loadFailure("this thread", loaded: tv.loaded, model: model)) {
+                    Loading(ready: tv.loaded, failed: client.loadFailure("this thread", loaded: tv.loaded, model: model), eager: true) {
                         FeedScroll(
                             last: "\(tv.items.count):\(tv.items.last?.hashValue ?? 0):\(t?.state ?? ""):\(t?.active ?? false)",
                             fade: true
@@ -180,7 +182,7 @@ struct ThreadScreen: View {
     /// panel grows out of the capsule over the row and leaves the thread under it where it is.
     private func header(_ t: ThreadVm, tv: ThreadView) -> some View {
         let n = count(t, tv.plan)
-        let glyph: Mark = ThreadWords.finished(t, plan: tv.plan) ? .done : t.state == "working" ? .running : t.mark
+        let glyph: Mark = t.rested ? .done : t.state == "working" ? .running : t.mark
         return GlassEffectContainer(spacing: 8) {
             HStack(spacing: 8) {
                 if planOpen {
@@ -277,8 +279,8 @@ struct ThreadStatus: View {
 
     var body: some View {
         let t = thread
-        let finished = ThreadWords.finished(t, plan: tv.plan)
-        let words = finished ? "Done \u{00B7} \(Fmt.clock(t.updatedMs))" : ThreadWords.status(t, machine: machine, plan: tv.plan)
+        let finished = t.rested
+        let words = finished ? ThreadWords.done(t) : ThreadWords.status(t, machine: machine, plan: tv.plan)
         StatusWords(
             finished ? .done : t.state == "working" ? .running : t.mark, Theme.timed(words, 16),
             strong: t.state == "needs_you"
