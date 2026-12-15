@@ -1,6 +1,6 @@
 import type { StepsView } from "@app/client";
 import { useCallback, useEffect, useRef } from "react";
-import { useClient, useView } from "../../../hooks/useClient.ts";
+import { useClient, useView } from "../../hooks/useClient.ts";
 
 /** A thread's steps list: pages `thread.steps` when the thread opens, and the next page when asked. */
 export function useSteps(thread: string): { view: StepsView; next: () => void } {

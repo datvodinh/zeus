@@ -1,8 +1,9 @@
-/* Markdown in a message (design system 58). Paragraph lines sit close, blocks are 10 apart, a heading has more air. */
+/* Markdown in a message (design system 58). Spacing follows the text size, as the iPhone's 14, 8 and 22 follow its
+   21: blocks are 0.667em apart, list items 0.38em, and a heading has 1.05em over it. */
 .md {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 0.667em;
   min-width: 0;
 }
 .md-line,
@@ -18,7 +19,7 @@
   letter-spacing: -0.3px;
 }
 .md > .md-h:not(:first-child) {
-  margin-top: 6px;
+  margin-top: 0.38em;
 }
 .md-h1 {
   font-size: 1.3em;
@@ -31,7 +32,7 @@
 .md-list {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 0.38em;
 }
 .md-item {
   display: flex;
@@ -110,18 +111,26 @@
   white-space: pre;
 }
 .md-lang {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 20px;
   margin-bottom: 4px;
   font-size: 11px;
   line-height: 14px;
   font-weight: 500;
   color: var(--l3);
 }
+.md-lang .copy {
+  font-size: 12px;
+}
 .md-quote {
   margin: 0;
   padding-left: 12px;
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 0.667em;
   color: var(--l2);
   box-shadow: inset 3px 0 0 var(--l4);
 }

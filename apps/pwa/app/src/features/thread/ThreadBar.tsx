@@ -4,7 +4,6 @@ import type { ReactNode } from "react";
 import { Back } from "../../components/chrome/Back.tsx";
 import { MoreMenu } from "../../components/chrome/MoreMenu.tsx";
 import { Mark, markOf } from "../../components/thread/Mark.tsx";
-import { lastTerminal } from "../../components/thread/TerminalFace.tsx";
 import { ThreadsButton } from "../../components/thread/ThreadsButton.tsx";
 import { useClient } from "../../hooks/useClient.ts";
 import { usePlace } from "../../hooks/usePlace.ts";
@@ -81,29 +80,22 @@ export function ThreadBar({ tv, back, menu }: { tv: ThreadView; back: string; me
   );
 }
 
-/** The screen as a 72 strip under the status line (design system v2.1): a thumbnail, what and where, its last step,
- * and the button that opens it big. Queued, before the thread exists, it waits for a computer and opens nothing. */
-export function ScreenStrip({
-  tv,
-  face,
-  onOpen,
-  queued,
-}: {
-  tv?: ThreadView;
-  face?: ReactNode;
-  onOpen: () => void;
-  queued?: boolean;
-}) {
-  const term = tv ? lastTerminal(tv) : { caption: "" };
-  if (!queued && !tv?.screen && !term.caption) return null;
-  const machine = tv?.runs.at(-1)?.machineName ?? "";
-  const kind = tv?.screen ? "Screen" : "Terminal";
-  const caption = tv?.screen?.caption || term.caption;
+/** A computer thread's screen as a 72 strip under the status line (design system v2.1): a thumbnail, the computer,
+ * its last step, and the button that opens it big. A thread that works in a terminal has no strip: its calls are
+ * lines in the conversation. Until a working computer thread's screen starts, the strip waits and opens nothing. */
+export function ScreenStrip({ tv, face, onOpen }: { tv: ThreadView; face?: ReactNode; onOpen: () => void }) {
+  const t = tv.thread;
+  const waiting = !tv.screen;
+  if (waiting && !(t?.needsKind === "computer" && t.state === "working")) return null;
+  const machine = tv.runs.at(-1)?.machineName ?? "";
+  const caption = tv.screen?.caption || (waiting && machine ? "Starting the screen" : "");
   return (
     <div className="sstrip" data-testid="screen-strip">
       <div className="sthumb">{face}</div>
       <div className="stext">
-        <b>{queued ? "Waiting for a computer" : [kind, machine].filter(Boolean).join(" · ")}</b>
+        <b>
+          {waiting && !machine ? "Waiting for a computer" : ["Screen", machine].filter(Boolean).join(" · ")}
+        </b>
         {caption && <small>{caption}</small>}
       </div>
       <button
@@ -111,7 +103,7 @@ export function ScreenStrip({
         className="gbtn glass"
         aria-label="Open the Screen"
         onClick={onOpen}
-        disabled={queued}
+        disabled={waiting}
         data-testid="screen-open"
       >
         <Icon name="expand" size="s" />

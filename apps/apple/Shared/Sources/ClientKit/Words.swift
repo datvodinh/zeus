@@ -1,3 +1,4 @@
+import AppRules
 import CoreFFI
 import Foundation
 
@@ -34,6 +35,8 @@ public struct ToolCall: Identifiable, Sendable, Equatable {
     public var output: String
     public var exitCode: Int32
     public var content: [ContentVm]
+    /// The hosts the call reached first, as notes on its page.
+    public var hosts: [String] = []
 
     public var isCommand: Bool { category == "execute" || native == "Bash" || native == "shell" }
 
@@ -67,15 +70,56 @@ public struct ToolCall: Identifiable, Sendable, Equatable {
     }
 }
 
-/// One drawn row of a feed: an item, or consecutive tool calls folded together.
+extension ToolCall {
+    /// The call as the wording rules read it (AppRules, CallWords).
+    public var fact: CallFact {
+        CallFact(
+            title: title, native: native, category: category, status: status, exitCode: exitCode, input: input, output: text,
+            path: content.first { !$0.path.isEmpty }?.path ?? "", diff: content.first { $0.type == "diff" }?.diff ?? "")
+    }
+}
+
+/// One thing in a group of calls: a tool call, or a thought between calls with how long it took (nil while open).
+public enum CallEntry: Identifiable, Sendable, Equatable {
+    case call(ToolCall)
+    case thought(id: String, tsMs: Int64, text: String, ms: Int64?)
+
+    public var id: String {
+        switch self {
+        case .call(let t): return t.id
+        case .thought(let id, _, _, _): return id
+        }
+    }
+
+    public var tsMs: Int64 {
+        switch self {
+        case .call(let t): return t.tsMs
+        case .thought(_, let ts, _, _): return ts
+        }
+    }
+
+    public var call: ToolCall? {
+        if case .call(let t) = self { return t }
+        return nil
+    }
+
+    public var words: CallWords.Entry {
+        switch self {
+        case .call(let t): return .call(t.fact)
+        case .thought(_, _, _, let ms): return .thought(ms: ms)
+        }
+    }
+}
+
+/// One drawn row of a feed: an item, or a run of calls folded into one group.
 public enum FeedRow: Identifiable, Sendable {
     case item(Item)
-    case tools(id: String, [ToolCall])
+    case calls(id: String, [CallEntry])
 
     public var id: String {
         switch self {
         case .item(let it): return it.itemId
-        case .tools(let id, _): return id
+        case .calls(let id, _): return id
         }
     }
 }
@@ -121,30 +165,53 @@ extension Item {
 }
 
 public enum Feed {
-    /// Folds consecutive tool calls into one row and drops the agent's bookkeeping tools.
-    public static func rows(_ items: [Item]) -> [FeedRow] {
+    /// The agent's own bookkeeping (checklist, outputs, messages) shows elsewhere; what it does on a screen is work.
+    public static func bookkeeping(_ native: String) -> Bool {
+        native.hasPrefix("mcp__agent__") && !native.hasPrefix("mcp__agent__computer_")
+    }
+
+    /// A feed's rows: calls in a row fold into one group. In a thread the thoughts between them join the group and
+    /// a host a call reached becomes a note on that call; the chat keeps both as items, since it draws no calls.
+    public static func rows(_ items: [Item], inThread: Bool = false) -> [FeedRow] {
         var out: [FeedRow] = []
-        for it in items {
-            if case .tool(
-                let id, let ts, let status, let category, let title, let native, let input, let output,
-                let exit, let content) = it
-            {
-                if native.hasPrefix("mcp__agent__") { continue }
-                let t = ToolCall(
-                    id: id, tsMs: ts, status: status, category: category, title: title, native: native,
-                    input: input, output: output, exitCode: exit, content: content)
-                if case .tools(let gid, var list)? = out.last {
-                    list.append(t)
-                    out[out.count - 1] = .tools(id: gid, list)
-                } else {
-                    out.append(.tools(id: "tools:\(id)", [t]))
-                }
+        func add(_ e: CallEntry) {
+            if case .calls(let gid, var list)? = out.last {
+                list.append(e)
+                out[out.count - 1] = .calls(id: gid, list)
             } else {
+                out.append(.calls(id: "calls:\(e.id)", [e]))
+            }
+        }
+        for (i, it) in items.enumerated() {
+            switch it {
+            case .tool(let id, let ts, let status, let category, let title, let native, let input, let output, let exit, let content):
+                if bookkeeping(native) { continue }
+                add(
+                    .call(
+                        ToolCall(
+                            id: id, tsMs: ts, status: status, category: category, title: title, native: native,
+                            input: input, output: output, exitCode: exit, content: content)))
+            case .thought(let id, let ts, let text) where inThread:
+                let ms: Int64? = i + 1 < items.count ? max(1000, items[i + 1].tsMs - ts) : nil
+                add(.thought(id: id, tsMs: ts, text: text, ms: ms))
+            case .quiet(let id, _, let text) where inThread && id.hasPrefix("host:") && text.hasPrefix(reached):
+                guard case .calls(let gid, var list)? = out.last, let at = list.lastIndex(where: { $0.call != nil }),
+                    var call = list[at].call
+                else {
+                    out.append(.item(it))
+                    continue
+                }
+                call.hosts.append(String(text.dropFirst(reached.count)))
+                list[at] = .call(call)
+                out[out.count - 1] = .calls(id: gid, list)
+            default:
                 out.append(.item(it))
             }
         }
         return out
     }
+
+    private static let reached = "Reached "
 
     public static func diffStat(_ diff: String) -> String {
         var a = 0

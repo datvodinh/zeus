@@ -224,7 +224,21 @@ final class ThreadTests: AppCase {
         send("start: fix the double submit")
         openThread(el("thread-chip"))
         see(text("Patched: listen to pointerup only."), 60)
-        see(el("step-row"))
+        // The three calls are one line; it opens them in a sheet, a row opens its call, and Back returns to the list.
+        let line = all("calls-line").matching(NSPredicate(format: "label CONTAINS %@", "Ran 2 commands, edited 1 file")).firstMatch
+        see(line)
+        press(line)
+        see(el("calls-sheet"))
+        let wrote = all("call-row").matching(NSPredicate(format: "label CONTAINS %@", "Wrote pay.ts")).firstMatch
+        see(wrote)
+        XCTAssertEqual(all("call-row").count, 3)
+        press(wrote)
+        see(el("call-page"))
+        see(el("call-diff"))
+        tap("calls-back")
+        gone(el("call-page"))
+        tap("calls-close")
+        gone(el("calls-sheet"))
         see(text("PR #486"))
         let capsule = el("thread-capsule")
         see(capsule)

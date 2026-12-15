@@ -1,7 +1,7 @@
 import { coordinator, worker } from "../support/scenarios.ts";
 import { expect, openDetails, startThread, test, threadMenu } from "../support/stack.ts";
 
-test("thread: checklist, collapsed tools that open to output and diff, outputs, details", async ({
+test("thread: checklist, one line of calls that opens to output and diff, outputs, details", async ({
   app,
   broker,
 }) => {
@@ -16,19 +16,29 @@ test("thread: checklist, collapsed tools that open to output and diff, outputs, 
   await expect(app.getByTestId("agent-text").first()).toContainText("Reproduced.");
   await expect(app.getByTestId("agent-text").last()).toHaveText("Patched: listen to pointerup only.");
 
-  // Three tool calls fold into one row; agent bookkeeping (checklist, outputs) is not a tool row.
-  const tool = app.getByTestId("tool");
-  await expect(tool).toHaveCount(1);
-  await expect(tool).toContainText("Used 3 tools");
-  await expect(tool).toContainText("40 passed");
-  await expect(app.getByTestId("tool-body")).toHaveCount(0);
-  await tool.click();
-  await expect(app.getByTestId("tool-body")).toHaveCount(3);
-  await expect(app.getByTestId("tool-body").first()).toContainText("2 failed, 38 passed");
-  await expect(app.getByTestId("tool-body").nth(1)).toContainText("pay.ts");
-  await expect(app.getByTestId("tool-body").nth(1).locator(".ln.add")).toContainText("pointerup");
-  await tool.click();
-  await expect(app.getByTestId("tool-body")).toHaveCount(0);
+  // Three tool calls fold into one gray line; agent bookkeeping (checklist, outputs) is not a call.
+  const line = app.getByTestId("calls-line");
+  await expect(line).toHaveCount(1);
+  await expect(line).toHaveText("Ran 2 commands, edited 1 file");
+  const panel = app.getByTestId("calls-panel");
+  await expect(panel).toHaveCount(0);
+  await line.click();
+  await expect(panel).toHaveAttribute("data-place", "popover");
+  const rows = panel.getByTestId("call-row");
+  await expect(rows).toHaveText([
+    /Ran the checkout tests.*2 failed/,
+    /Wrote pay\.ts.*\+1 −0/,
+    /Ran them again.*40 passed/,
+  ]);
+  await rows.first().click();
+  await expect(panel.getByTestId("calls-title")).toHaveText("Ran the checkout tests");
+  await expect(panel.getByTestId("call-command")).toContainText("echo '2 failed, 38 passed'");
+  await expect(panel.getByTestId("call-output")).toContainText("2 failed, 38 passed");
+  await panel.getByTestId("calls-back").click();
+  await rows.nth(1).click();
+  await expect(panel.getByTestId("call-diff").locator(".dr.add")).toContainText("pointerup");
+  await app.keyboard.press("Escape");
+  await expect(panel).toHaveCount(0);
 
   // The finished turn's result is its pull request, and nothing else.
   await expect(app.getByTestId("resolve-capsule")).toBeVisible();

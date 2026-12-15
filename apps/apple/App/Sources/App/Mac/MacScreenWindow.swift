@@ -108,19 +108,16 @@
         }
     }
 
-    /// The thread's screen, its terminal when it has no screen, or the shimmer before the first frame.
+    /// The thread's screen, or the shimmer before the first frame.
     private struct MacScreenFace: View {
         let tv: ThreadView
 
         var body: some View {
-            let term = Feed.lastTerminal(tv)
             let over = ["failed", "done", "review_ready"].contains(tv.thread?.state ?? "")
             ZStack {
                 Theme.bg2
                 if let sc = tv.screen {
                     ScreenView(run: sc.run, on: sc.live, driving: sc.driving == "you", radius: 0)
-                } else if !term.caption.isEmpty {
-                    TerminalFace(caption: "", lines: term.lines, radius: 0)
                 } else {
                     PictureShimmer()
                 }
@@ -139,7 +136,7 @@
             let now = tv.plan.firstIndex(where: PlanCard.isNow)
             HStack(spacing: 7) {
                 if tv.thread?.inTurn == true { PulseDot() }
-                Text(ScreenStrip.doing(tv, terminal: Feed.lastTerminal(tv).caption))
+                Text(ScreenStrip.doing(tv))
                     .font(.mac(size: size, weight: strong ? .semibold : .regular))
                     .foregroundStyle(strong ? Theme.text : Theme.text2)
                     .lineLimit(1)

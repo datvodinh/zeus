@@ -1,4 +1,4 @@
-// A thread: its bar and status line, the screen strip, checklist, conversation with collapsed tool calls, and Details.
+// A thread: its bar and status line, a computer thread's screen strip, checklist, conversation with its calls as lines, and Details.
 import type { StepRowVm, ThreadView } from "@app/client";
 import { ChecklistPin, Composer, LiveScreen } from "@app/ui";
 import { type ReactNode, useEffect, useRef, useState } from "react";
@@ -6,7 +6,6 @@ import { ScrollDown } from "../../components/chrome/ScrollDown.tsx";
 import { ModelCapsule } from "../../components/form/ModelCapsule.tsx";
 import { QuoteChip } from "../../components/git/index.ts";
 import { OpenSignIn } from "../../components/thread/OpenSignIn.tsx";
-import { lastTerminal, TerminalFace } from "../../components/thread/TerminalFace.tsx";
 import { useMessageBox } from "../../feed/actions/MessageBox.tsx";
 import { Feed } from "../../feed/Feed.tsx";
 import { useDock } from "../../hooks/chat/useDock.ts";
@@ -23,27 +22,23 @@ import { toast } from "../../lib/toast.ts";
 import { Details } from "./Details.tsx";
 import { NewThreadSheet } from "./NewThreadSheet.tsx";
 import { StepPicture } from "./steps/StepPicture.tsx";
-import { StepsList } from "./steps/StepsList.tsx";
 import { ScreenStrip, ThreadBar } from "./ThreadBar.tsx";
 import { useThreadEditor } from "./useThreadEditor.ts";
 
-/** The thread's screen or terminal; `small` in the 72 strip, whose own text already says the step. */
+/** The thread's screen; `small` in the 72 strip, whose own text already says the step. */
 function Screen({ tv, small }: { tv: ThreadView; small?: boolean }) {
   const sc = tv.screen;
   const frame = useScreen(sc?.run, !!sc?.live);
-  if (sc)
-    return (
-      <LiveScreen
-        src={frame?.url}
-        live={sc.live && !!frame}
-        caption={small ? undefined : sc.caption}
-        driving={sc.driving === "you"}
-        style={{ borderRadius: 12 }}
-      />
-    );
-  const term = lastTerminal(tv);
-  if (!term.caption) return null;
-  return <TerminalFace term={term} small={small} />;
+  if (!sc) return null;
+  return (
+    <LiveScreen
+      src={frame?.url}
+      live={sc.live && !!frame}
+      caption={small ? undefined : sc.caption}
+      driving={sc.driving === "you"}
+      style={{ borderRadius: 12 }}
+    />
+  );
 }
 
 export function ThreadScreen({ id, pane }: { id: string; pane?: ReactNode }) {
@@ -130,14 +125,13 @@ export function ThreadScreen({ id, pane }: { id: string; pane?: ReactNode }) {
         <div className={`mdet mchat ${details && !wide ? "hide-mob" : ""}`} ref={col}>
           {look ? (
             <StepPicture thread={id} step={look} onLive={() => setLook(null)} />
-          ) : big ? (
+          ) : big && tv.screen ? (
             <div className="sbig" data-testid="screen-big">
               <Screen tv={tv} />
             </div>
           ) : (
             <ScreenStrip tv={tv} face={<Screen tv={tv} small />} onOpen={() => setBig(true)} />
           )}
-          <StepsList thread={id} picked={look?.index} onPick={(step) => setLook({ thread: id, step })} />
           <div className="feed" ref={feed} data-testid="thread-feed">
             {tv.plan.length > 0 && (
               <div style={{ paddingTop: 8 }}>
@@ -151,6 +145,7 @@ export function ThreadScreen({ id, pane }: { id: string; pane?: ReactNode }) {
               thread={t}
               threads={c.core.threads(project)}
               pulls={tv.pulls}
+              onLook={(step) => setLook({ thread: id, step })}
             />
           </div>
           {t?.state === "needs_you" && t.signIn && (

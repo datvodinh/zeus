@@ -344,7 +344,7 @@ final class ActivityShotsTests: ShotCase {
         }
 
         openThread("Reconcile invoices")
-        see(el(wide ? "activity-line" : "open-screen"), 30)
+        see(el("activity-line"), 30)
         shot("ThreadThinking")
         if !wide {
             print("RECORD:ThreadThinking")
@@ -353,7 +353,7 @@ final class ActivityShotsTests: ShotCase {
         backToChat()
 
         openThread("Patch pay.ts")
-        see(el(wide ? "output-peek" : "step-row"), 60)
+        see(el("calls-line"), 60)
         shot("ThreadLive")
         if !wide {
             print("RECORD:ThreadLive")

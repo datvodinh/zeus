@@ -18,6 +18,7 @@ struct FeedEntry: Identifiable {
 /// What an entry needs to know to leave out a row that draws nothing.
 struct FeedSight {
     var inThread = false
+    var inTurn = false
     var failedThread = false
     var openThought = ""
     var tagged: Set<String> = []
@@ -44,8 +45,9 @@ extension FeedEntry {
     /// a row wrongly dropped is lost.
     static func draws(_ r: FeedRow, _ s: FeedSight) -> Bool {
         switch r {
-        case .tools:
-            return s.inThread
+        case .calls(_, let entries):
+            // A group with nothing to say yet (a thought still open) draws no line.
+            return s.inThread && CallWords.line(entries.map(\.words), inTurn: s.inTurn, blocked: false) != nil
         case .item(let it):
             switch it {
             case .tool:

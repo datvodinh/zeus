@@ -7,7 +7,7 @@ import { holdQuote } from "../../lib/quotes.ts";
 import { useToast } from "../../lib/toast.ts";
 import { FakeClient } from "../../test/fakeClient.ts";
 import { renderScreen } from "../../test/render.tsx";
-import { chatView, threadView, threadVm } from "../../test/vm.ts";
+import { chatView, stepRow, stepsView, threadView, threadVm } from "../../test/vm.ts";
 import { ThreadScreen } from "./ThreadScreen.tsx";
 
 afterEach(() => {
@@ -183,6 +183,53 @@ test("New Thread opens the sheet from this thread; Cancel closes it", async () =
   await user.click(screen.getByRole("button", { name: "Cancel" }));
   expect(screen.queryByRole("dialog", { name: "New Thread" })).toBeNull();
   expect(c.sentOf("threadSpawn")).toEqual([]);
+});
+
+const call = (id: string, over: Partial<Extract<Item, { type: "tool" }>> = {}): Item => ({
+  type: "tool",
+  id,
+  tsMs: 1,
+  status: "completed",
+  category: "execute",
+  title: "Run the tests",
+  native: "Bash",
+  input: '{"command":"pnpm test"}',
+  output: "12 passed",
+  exitCode: 0,
+  content: [],
+  ...over,
+});
+
+test("a thread that works in a terminal has no strip and no steps list: its calls are a line in the conversation", async () => {
+  const user = userEvent.setup();
+  show(client({ items: [call("x1"), call("x2", { title: "Run them again" }), agent("done")] }));
+  expect(screen.queryByTestId("screen-strip")).toBeNull();
+  expect(screen.queryByTestId("steps")).toBeNull();
+  const line = within(screen.getByTestId("thread-feed")).getByTestId("calls-line");
+  expect(line.textContent).toContain("Ran 2 commands");
+  await user.click(line);
+  expect(screen.getAllByTestId("call-row")).toHaveLength(2);
+});
+
+test("a computer step in a line's calls shows the screen as it was in the strip's place, and Back to Live goes back", async () => {
+  const user = userEvent.setup();
+  const c = client({
+    screen: { run: "r1", live: true, driving: "agent", caption: "Safari" },
+    items: [
+      call("c1", { category: "computer", native: "mcp__agent__computer_click", title: "Click at 300, 230" }),
+    ],
+  });
+  c.steps.set("t1", stepsView({ rows: [stepRow({ index: 2, call: "c1", why: "focus the field" })] }));
+  show(c);
+  await user.click(screen.getByTestId("calls-line"));
+  await user.click(screen.getByTestId("call-row"));
+  const pic = screen.getByTestId("step-picture");
+  expect(pic.textContent).toContain("Click (300, 230)");
+  expect(pic.textContent).toContain("focus the field");
+  expect(screen.queryByTestId("screen-strip")).toBeNull();
+  expect(screen.queryByTestId("calls-panel")).toBeNull();
+  await user.click(screen.getByTestId("back-to-live"));
+  expect(screen.getByTestId("screen-strip")).toBeTruthy();
 });
 
 test("the strip names the step once, beside the picture; the big screen carries it on the picture", async () => {

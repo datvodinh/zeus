@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from "@testing-library/react";
+import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, expect, test, vi } from "vitest";
 import { toast } from "../../lib/toast.ts";
@@ -30,11 +30,10 @@ function show(client = new FakeClient(), wide = false) {
 
 const box = () => screen.getByRole("textbox", { name: "Message thread" });
 
-test("an empty thread page: the capsule says New thread, the strip waits for a computer, the box has focus", async () => {
+test("an empty thread page: the capsule says New thread, there is no screen strip, the box has focus", async () => {
   show();
   expect(screen.getByTestId("thread-capsule").textContent).toBe("New thread");
-  expect(within(screen.getByTestId("screen-strip")).getByText("Waiting for a computer")).toBeTruthy();
-  expect(screen.getByRole("button", { name: "Open the Screen" })).toHaveProperty("disabled", true);
+  expect(screen.queryByTestId("screen-strip")).toBeNull();
   expect(screen.getByTestId("model-capsule").textContent).toBe("Automatic");
   await waitFor(() => expect(document.activeElement).toBe(box()));
 });

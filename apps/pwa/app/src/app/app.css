@@ -14,6 +14,9 @@
 @import "./styles/git-diff.css";
 @import "./styles/appearance.css";
 @import "./styles/markdown.css";
+@import "./styles/calls/line.css";
+@import "./styles/calls/page.css";
+@import "./styles/calls/sheet.css";
 @import "./styles/model-capsule.css";
 @import "./styles/files/files.css";
 @import "./styles/onboarding/getting-started.css";

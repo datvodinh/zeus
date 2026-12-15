@@ -3,7 +3,8 @@ import { Sheet, StatusMark } from "@app/ui";
 import { useState } from "react";
 import { Back } from "../../components/chrome/Back.tsx";
 import { Tbar } from "../../components/chrome/Tbar.tsx";
-import { ToolGroup } from "../../feed/Tools.tsx";
+import { CallsLine } from "../../feed/calls/CallsLine.tsx";
+import { type CallsRow, fold, toolsOf } from "../../feed/calls/group.ts";
 import { useClient, useView } from "../../hooks/useClient.ts";
 import { navigate } from "../../lib/router.ts";
 import { toast } from "../../lib/toast.ts";
@@ -11,26 +12,25 @@ import { DesktopPicture } from "./DesktopPicture.tsx";
 import { RealScreenSheet } from "./RealScreenSheet.tsx";
 import { agentOf, desktopPath, driven, driverOf, findDesktop, locked } from "./words.ts";
 
-type Tool = Extract<Item, { type: "tool" }>;
-
-/** The thread's latest run of steps, newest last, at most six. */
-export function latestSteps(items: Item[]): Tool[] {
-  let end = items.length - 1;
-  while (end >= 0 && items[end]?.type !== "tool") end--;
-  let start = end;
-  while (start > 0 && items[start - 1]?.type === "tool") start--;
-  return (items.slice(start, end + 1) as Tool[]).slice(-6);
+/** The thread's latest run of calls, as its page draws it: one line that opens them. */
+export function latestCalls(items: Item[]): CallsRow | undefined {
+  return fold(items, true).findLast((r): r is CallsRow => r.type === "calls" && toolsOf(r).length > 0);
 }
 
 function Steps({ thread }: { thread: string }) {
-  const items = useView([`thread:${thread}`], (c) => c.core.thread(thread).items);
-  const tools = latestSteps(items);
-  if (tools.length === 0) return null;
+  const tv = useView([`thread:${thread}`], (c) => c.core.thread(thread));
+  const row = latestCalls(tv.items);
+  if (!row) return null;
+  const t = tv.thread;
   return (
     <div className="dsteps" data-testid="desktop-steps">
-      {tools.map((t) => (
-        <ToolGroup key={t.id} tools={[t]} />
-      ))}
+      <CallsLine
+        row={row}
+        at={{
+          thread,
+          live: { inTurn: !!t?.active && t.state === "working", blocked: t?.state === "needs_you" },
+        }}
+      />
     </div>
   );
 }

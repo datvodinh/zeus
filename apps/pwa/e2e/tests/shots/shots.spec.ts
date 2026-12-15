@@ -31,7 +31,7 @@ test("screens", async ({ app, broker }) => {
   await app.getByTestId("thread-chip").filter({ hasText: "fix Safari" }).click();
   await app.waitForTimeout(1500);
   await shot("thread");
-  await app.getByTestId("tool").first().click();
+  await app.getByTestId("calls-line").first().click();
   await shot("thread-tool");
   await app.goto(`${broker.url}/p/${p}/threads`);
   await app.waitForTimeout(1500);

@@ -50,6 +50,13 @@ struct DeskTests {
         #expect(!Desk.paneShown(chat: nil, open: true))
     }
 
+    @Test func thePaneDragsBetween360AndWhatLeavesTheMainColumn400() {
+        #expect(Desk.pane == 450)
+        #expect(Desk.paneMax(width: 1440, sidebar: 306) == 734)
+        #expect(Desk.paneMax(width: 1032, sidebar: 0) == 632)
+        #expect(Desk.paneMax(width: 900, sidebar: 306) == Desk.paneMin)
+    }
+
     @Test func goIsChatThenTheOverviewsThreeTabs() {
         #expect(GoPage.allCases.map(\.rawValue) == ["Chat", "Threads", "Files", "Schedules"])
         #expect(GoPage.allCases.map(\.key) == ["1", "2", "3", "4"])
