@@ -41,6 +41,8 @@ jobs:
         run: node tools/structure/check.mjs
       - name: Docs check
         run: node tools/docs/docs.mjs
+      - name: Changelog
+        run: node tools/release/changelog.mjs check
       - id: affected
         env:
           EVENT: ${{ github.event_name }}

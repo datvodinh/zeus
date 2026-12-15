@@ -1,7 +1,7 @@
 name: desktop
 
-# Builds on a pull request or a push to main that touches the shell, weekly, on dispatch, and when release.yml cuts a
-# desktop release (docs/engineering/ci.md).
+# Builds on a pull request or a push to main that touches the shell, weekly, on dispatch, and at every release
+# (release.yml, at the version's tag; docs/engineering/ci.md).
 on:
   pull_request:
     paths: &shell
@@ -14,9 +14,14 @@ on:
     - cron: "0 20 * * 0"
   workflow_dispatch:
   workflow_call:
+    inputs:
+      ref:
+        description: The tag a release builds; empty builds the commit that started the run
+        type: string
+        default: ""
 
 concurrency:
-  group: desktop-${{ github.ref }}-${{ github.event_name == 'push' && github.sha || 'head' }}
+  group: desktop-${{ github.ref }}-${{ inputs.ref || (github.event_name == 'push' && github.sha) || 'head' }}
   cancel-in-progress: true
 
 permissions:
@@ -31,6 +36,7 @@ jobs:
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with: { ref: "${{ inputs.ref }}" }
       - uses: jdx/mise-action@5228313ee0372e111a38da051671ca30fc5a96db # v3
       - if: runner.os == 'Linux'
         run: |

@@ -1,5 +1,5 @@
 # Builds the daemon for every OS it ships on: `mise run //worker/daemon:release` (VERSION=1.2.0).
-# release-please owns the tag (daemon-v1.2.0), the changelog and the GitHub release, so GoReleaser only builds;
+# release.yml owns the tag (v1.2.0), the changelog and the GitHub release, so GoReleaser only builds;
 # release.yml uploads dist/ to that release. Signing stays offline: `release sign` (worker/AGENTS.md).
 version: 2
 

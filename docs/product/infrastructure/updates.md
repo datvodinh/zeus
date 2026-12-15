@@ -23,10 +23,10 @@ VERSION=1.2.0 RELEASE_KEY=<public key> mise run //worker/daemon:dist   # GoRelea
 go run ./cmd/release sign -key release.key -version 1.2.0 dist/downloads/   # writes release.json and release.json.sig
 ```
 
-Merging the daemon's release PR does the build on GitHub (`release.yml`): the six `daemon-<os>-<arch>` binaries and
+A release does the build on GitHub (`release.yml`, the `daemon` job, at the version every part shares): the six `daemon-<os>-<arch>` binaries and
 `checksums.txt` go to the Cloudflare R2 bucket under `daemon/v1.2.0/` and `daemon/latest/`
 (`mise run //worker/daemon:publish`, with the `R2_ENDPOINT`, `R2_BUCKET`, `R2_ACCESS_KEY_ID` and
-`R2_SECRET_ACCESS_KEY` repository secrets), on the `daemon-v1.2.0` GitHub release and in a workflow artifact, built
+`R2_SECRET_ACCESS_KEY` repository secrets), on the `v1.2.0` GitHub release and in a workflow artifact, built
 with the public key in the repository variable `DAEMON_RELEASE_KEY`. GitHub never holds the private key, so to offer that release, download
 its files into the broker's downloads folder and run `release sign` there.
 
