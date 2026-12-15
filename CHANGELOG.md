@@ -1,40 +1,9 @@
 # Changelog
 
 What changed in each version of Zeus, written for the people who use the apps and the people who run a broker. One
-version covers every part: the iPhone, iPad and Mac apps, the web app, the broker and the daemon. A change adds its
-line under Unreleased, and a release moves those lines under the next version
-([how versions work](docs/engineering/development.md#releases)).
-
-## Unreleased
-
-### Everywhere
-
-- A chat message is posted once. When the answer to a send is lost and the app tries again, the chat no longer
-  shows the message twice.
-- A project's schedules and policy are files in its repository (`.zeus/schedules/`, `.zeus/policy.yaml`). A pull
-  request that changes the policy waits for you in the Inbox before the coordinator may merge it.
-- In a project with a repository, text files live in the repository and every other file is an asset in the
-  project's bucket folder. Git's history replaces versions, Recently Deleted and conflict copies there.
-- A thread hands over a result as a pull request or a link, never as a file. The Library filters are All, PRs and
-  Links.
-
-### iPhone, iPad and Mac
-
-- A computer's page loads its Sign-ins, Hardware and Finish Setup parts, and Getting Started loads. They stayed
-  empty before.
-- Open Sign In is back under a thread's line in the chat when its agent waits for a sign-in.
-
-### Web and desktop
-
-- The thread in the editor's Thread panel is laid out for the panel's width, so the conversation is no longer a
-  sliver beside Details, and a step's time stays on one line.
-- The editor opens on a project whose computer runs an older daemon: the page says to update the daemon and offers
-  the project's folder, where it waited forever before.
-
-### Daemon
-
-- A standby computer keeps a clone of the project's repository.
-- Workers mount the workspace's assets with keys of their own.
+version covers every part: the iPhone, iPad and Mac apps, the web app, the broker and the daemon. Every push to
+`main` that changes one of them is released as the next version, by itself, and what it says here comes from the
+files in [`changes/`](changes/README.md) ([how versions work](docs/engineering/development.md#releases)).
 
 ## 1.0.4 (2026-12-14)
 
