@@ -18,11 +18,14 @@ import (
 	"example.com/app/broker/pkg/grants"
 	"example.com/app/broker/pkg/logins"
 	"example.com/app/broker/pkg/models"
+	"example.com/app/project/agents"
 	"example.com/app/project/projects"
 	"example.com/app/project/side"
+	"example.com/app/project/threads"
 	"example.com/app/shared/computers"
 	"example.com/app/shared/db/gen/store"
 	"example.com/app/shared/eventlog"
+	pb "example.com/app/shared/gen/protocolv1"
 	"example.com/app/shared/seam/remote"
 )
 
@@ -86,7 +89,7 @@ func newFeatures(s *Server, cfg Config, pool *pgxpool.Pool, q *store.Queries) fe
 		CheckpointMaxBytes: cfg.CheckpointMaxBytes, CheckpointKeep: cfg.CheckpointKeep,
 		PullPoll: cfg.PullPoll, PullIdle: cfg.PullIdle,
 	}, side.Deps{
-		Pool: pool, Q: q, Log: s.log, Blobs: s.blobs, Online: online, Logger: s.logger, ScheduleLate: metrics.ScheduleLate,
+		Pool: pool, Q: q, Log: s.log, Blobs: s.blobs, Assets: s.assets, Online: online, Logger: s.logger, ScheduleLate: metrics.ScheduleLate,
 		Leases: s.lease, Logins: f.logins, Credentials: f.credentials, Models: f.models, StepUp: s.auth,
 		GitHub: gh, Control: controlHost{s}, Elsewhere: elsewhere{s},
 	})
@@ -127,4 +130,13 @@ func newFeatures(s *Server, cfg Config, pool *pgxpool.Pool, q *store.Queries) fe
 	f.daemons = gateway.NewDaemons(gateway.DaemonConfig{HeartbeatEvery: cfg.HeartbeatEvery, OfflineAfter: cfg.OfflineAfter, MoveAfter: cfg.MoveAfter},
 		q, s.ca, online, pair, f.installs, s.logger, parts, daemonsHost{s})
 	return f
+}
+
+// The thread and machine converters live with their packages; these keep the short names the broker uses.
+type machineFacts = computers.Facts
+
+func factsOf(m store.Machine) machineFacts    { return computers.FactsOf(m) }
+func providerOf(harness, model string) string { return threads.ProviderOf(harness, model) }
+func usableHarnesses(m store.Machine, has []string, as []*pb.Agent) []string {
+	return agents.Usable(m, has, as)
 }

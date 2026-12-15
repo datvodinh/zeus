@@ -150,6 +150,8 @@ func (b *Broker) PairPending(o MachineOpts, code string) *Machine {
 	// CLIs' own folders. A test's daemon starts with none of the keys or sign-ins of the person running the tests;
 	// a test gives the computer one through ExtraEnv.
 	m.env = append([]string{"FAKE_SCENARIO=" + m.Scenario, "FAKE_STATE=" + m.FakeDir, "CODEX_HOME=" + b.t.TempDir(), "CLAUDE_CONFIG_DIR=" + b.t.TempDir()}, NoModelKeys()...)
+	// No bucket mount unless a test asks for one; one that does reuses the rclone downloaded for the tests before.
+	m.env = append(m.env, "DAEMON_RCLONE=off", "DAEMON_RCLONE_DIR="+rcloneCache())
 	m.env = append(m.env, o.ExtraEnv...)
 	if !o.OwnRecords && o.Role != "capability" {
 		m.env = append(m.env, "DAEMON_RECORDS_URL="+b.recordsURL())
@@ -350,4 +352,12 @@ func (b *Broker) recordsURL() string {
 		b.t.Fatalf("create schema: %v", err)
 	}
 	return b.DB + "&search_path=" + schema
+}
+
+func rcloneCache() string {
+	dir, err := os.UserCacheDir()
+	if err != nil {
+		dir = os.TempDir()
+	}
+	return filepath.Join(dir, "app-e2e", "rclone")
 }

@@ -57,8 +57,8 @@ func TestTextOfAProjectWithARepositoryIsKeptInGit(t *testing.T) {
 	if got, _ := w.git.file("notes/plan.md"); got != "# The plan, v2\n" {
 		t.Errorf("branch has %q after the update", got)
 	}
-	if vs, _ := w.s.Versions(context.Background(), &pb.FileVersions{Project: "pg", Path: "notes/plan.md"}); len(vs.Versions) != 1 {
-		t.Errorf("%d versions kept in the bucket, want only the current one: git keeps the history", len(vs.Versions))
+	if _, err := w.s.Versions(context.Background(), &pb.FileVersions{Project: "pg", Path: "notes/plan.md"}); err == nil {
+		t.Error("versions of a file in git: git keeps the history")
 	}
 }
 
@@ -101,7 +101,7 @@ func TestAFileThatGainsASecretLeavesGit(t *testing.T) {
 	}
 }
 
-func TestDeletingAGitFileKeepsItInRecentlyDeleted(t *testing.T) {
+func TestDeletingAGitFileRemovesItForGood(t *testing.T) {
 	w := newWorld(t)
 	ctx := context.Background()
 	w.put2("notes/old.md", "old notes\n")
@@ -111,17 +111,11 @@ func TestDeletingAGitFileKeepsItInRecentlyDeleted(t *testing.T) {
 	if _, ok := w.git.file("notes/old.md"); ok {
 		t.Error("the branch still has the file")
 	}
-	if b := w.row2(trashDir + "notes/old.md"); b == "" || inGit(b) {
-		t.Fatalf("trash row blob = %q, want a bucket blob", b)
+	if b := w.row2(trashDir + "notes/old.md"); b != "" {
+		t.Fatalf("Recently Deleted has %q: git's history is a project's with a repository", b)
 	}
-	if _, err := w.s.Restore(ctx, &pb.FileRestore{Project: "pg", Path: "notes/old.md"}); err != nil {
-		t.Fatal(err)
-	}
-	if got := w.read2("notes/old.md"); got != "old notes\n" {
-		t.Errorf("restored %q", got)
-	}
-	if got, ok := w.git.file("notes/old.md"); !ok || got != "old notes\n" {
-		t.Errorf("the restored file is not back on the branch: %q (%v)", got, ok)
+	if _, err := w.s.Restore(ctx, &pb.FileRestore{Project: "pg", Path: "notes/old.md"}); err == nil {
+		t.Fatal("restore of a project with a repository")
 	}
 }
 

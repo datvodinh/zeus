@@ -24,15 +24,21 @@ and read only in a version the project side trusts ([approvals.md](../agents/app
 
 The project's files ([apps.md](../apps.md#project-files)) of a project with a repository are split by one rule
 (`project/files/git.go`, `ForGit`): UTF-8 text with no NUL, under 5 MB and with no secret is kept at
-`.zeus/files/<path>` on the integration branch, written by the state writer; a binary, a file of 5 MB or more, or text
-holding a secret is a sealed blob, as before. Every write takes the rule: a run's sync at turn end, the coordinator's
-`files_write`, an upload from an app, a restore and a conflict resolved. A file's row in `project_files` is its index
-either way, and its `blob` column says where the bytes are (`git:<blob sha>` for git). Every 2 minutes the project
-side reads `.zeus/files/` back from the branch's head, so a file a thread's pull request adds, changes or removes is
-what the apps and the next runs see, and moves up to 50 text files a pass from the bucket into git with the same
-path, version and content. A git file keeps no versions of its own (git has its history); deleting one puts its
-bytes in Recently Deleted for its 30 days and removes it from the branch. A project with no repository keeps every
-file a sealed blob.
+`.zeus/files/<path>` on the integration branch, written by the state writer; a binary, a file of 5 MB or more or text
+holding a secret is an asset (`project/files/assets.go`): an object at `<workspace>/assets/<project>/<path>` in the
+broker's bucket, stored as it is, not sealed, with a reference file at `.zeus/files/<path>.ref.yaml` (`object`,
+`sha256`, `size`, `type`). Every write takes the rule: an upload from an app, the coordinator's `files_write`, a
+run's sync where there is still one. A file's row in `project_files` is its index, and its `blob` column says where
+the bytes are: `git:<blob sha>` or `asset:<sha256>`. Every 2 minutes (or `-pull-poll`, if shorter) the project side
+reads `.zeus/files/` back from the branch's head, so a text file or a reference file a thread's pull request adds,
+changes or removes is what the apps and the next runs see; it lists the project's bucket folder too, so an object a
+run writes through its mount gets a row and a reference file, one it rewrites a new row version, and one it removes
+leaves. Each pass also moves up to 50 sealed files into git or the bucket folder with the same path and version.
+Git is a project's history: it keeps no versions of its own, no Recently Deleted (a delete removes the file from the
+branch and its object from the bucket) and no conflict copies (the last write wins); versions, Recently Deleted and
+conflict copies from before stay until upkeep drops them and are not moved. The project side on a worker reaches the
+bucket with that worker's own keys ([run-a-broker.md](run-a-broker.md#s3)); with no bucket a project's binaries stay
+sealed blobs. A project with no repository keeps every file a sealed blob, with versions and Recently Deleted.
 
 ```mermaid
 flowchart LR
@@ -41,7 +47,7 @@ flowchart LR
     pg[("Postgres: users, projects, threads, runs, events, sealed credentials, schedules, audit")]
     data[("Data folder: ca.pem, the sealed blob key and setup token, the mail outbox")]
     bao[("OpenBao, optional: the vault's key and the CA's key")]
-    s3[("S3 bucket, optional: sealed blobs")]
+    s3[("S3 bucket: sealed blobs, the projects' assets")]
   end
   host[("The project's computer: its records database and its own blobs")]
   git[("Git host: .zeus/ on zeus/integration")]

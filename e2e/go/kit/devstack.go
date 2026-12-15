@@ -1,6 +1,7 @@
 package kit
 
 import (
+	"bytes"
 	"context"
 	"crypto/rand"
 	"encoding/hex"
@@ -132,4 +133,52 @@ func (b *Bucket) Objects() map[string][]byte {
 		out[o.Key] = body
 	}
 	return out
+}
+
+// Put writes an object as a worker's mount would.
+func (b *Bucket) Put(t testing.TB, key string, body []byte) {
+	t.Helper()
+	if _, err := b.c.PutObject(context.Background(), b.Name, key, bytes.NewReader(body), int64(len(body)), minio.PutObjectOptions{}); err != nil {
+		t.Fatalf("put %s: %v", key, err)
+	}
+}
+
+// Remove deletes an object as a worker's mount would.
+func (b *Bucket) Remove(t testing.TB, key string) {
+	t.Helper()
+	if err := b.c.RemoveObject(context.Background(), b.Name, key, minio.RemoveObjectOptions{}); err != nil {
+		t.Fatalf("remove %s: %v", key, err)
+	}
+}
+
+// SharedKey has the broker give every worker the stack's own key, as for a server that makes no users.
+func (b *Bucket) SharedKey() []string {
+	return []string{"BROKER_S3_WORKER_ACCESS_KEY=" + s3Access, "BROKER_S3_WORKER_SECRET_KEY=" + s3Secret}
+}
+
+// S3Users are the users the dev stack's SeaweedFS keeps, by name, with the actions each one's policy became.
+func S3Users(t testing.TB) map[string][]string {
+	t.Helper()
+	out, err := exec.Command("docker", "compose", "-f", filepath.Join(stack.Root, "e2e", "compose.yaml"), "exec", "-T", "seaweedfs",
+		"sh", "-c", `echo s3.configure | weed shell`).Output()
+	if err != nil {
+		t.Fatalf("seaweedfs users: %v", err)
+	}
+	var conf struct {
+		Identities []struct {
+			Name    string   `json:"name"`
+			Actions []string `json:"actions"`
+		} `json:"identities"`
+	}
+	if i := bytes.IndexByte(out, '{'); i >= 0 {
+		out = out[i:]
+	}
+	if err := json.NewDecoder(bytes.NewReader(out)).Decode(&conf); err != nil {
+		t.Fatalf("seaweedfs users: %v", err)
+	}
+	users := map[string][]string{}
+	for _, id := range conf.Identities {
+		users[id.Name] = id.Actions
+	}
+	return users
 }

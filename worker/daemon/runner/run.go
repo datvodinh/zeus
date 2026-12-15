@@ -60,7 +60,9 @@ type run struct {
 	env        map[string]string // the harness environment (git credentials for a work-branch push)
 	restoreErr string
 
-	files *projFiles // the run's copy of the project's files; nil for scripts
+	files *projFiles // the run's copy of the project's files; nil for scripts and runs that use the mount
+	// assets is the project's folder in the mounted bucket, for a run in a worktree; "" otherwise.
+	assets string
 }
 
 func newRun(d *Runner, a *pb.RunAssigned) *run {
@@ -80,7 +82,7 @@ func newRun(d *Runner, a *pb.RunAssigned) *run {
 const workerBrief = `You are a worker in a project, on one thread. Your thread: %q. Goal: %s
 Use the agent tools: post_progress with a short checklist when you start and as steps finish; message_coordinator for
 results and blockers; ask_user for a question to the person, then keep going with what you can; report_output for
-files, pull requests and links you make.
+the pull requests and links you make: your result is a pull request, never a file.
 Documents you write (reports, notes, plans, research) are Markdown in the project's repository, so they have history
 and review: commit them in your worktree under .zeus/files/<topic>/, or beside the code they describe, push, and
 open_pull_request; once the coordinator merges it every thread has it. Redact secrets first: name the connection that

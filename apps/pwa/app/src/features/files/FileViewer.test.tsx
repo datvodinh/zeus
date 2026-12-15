@@ -7,7 +7,7 @@ import { uploads } from "../../components/upload/uploads.ts";
 import { closeFile, openFile } from "../../lib/fileOpen.ts";
 import { useToast } from "../../lib/toast.ts";
 import { FakeClient } from "../../test/fakeClient.ts";
-import { renderScreen } from "../../test/render.tsx";
+import { project, renderScreen } from "../../test/render.tsx";
 import { FileHost } from "./FileViewer.tsx";
 import { kindOf } from "./raw.ts";
 
@@ -66,14 +66,14 @@ function Toasts() {
   );
 }
 
-function show(c = new FakeClient()) {
+function show(c = new FakeClient(), repository = "") {
   renderScreen(
     <>
       <FileHost />
       <ContextMenuHost />
       <Toasts />
     </>,
-    { client: c },
+    { client: c, projects: [project({ repository })] },
   );
   return c;
 }
@@ -202,6 +202,18 @@ test("Memory is read only: More has no Rename, Move or Delete", async () => {
   expect(screen.getByTestId("file-versions")).toBeTruthy();
   expect(screen.queryByTestId("file-rename")).toBeNull();
   expect(screen.queryByTestId("file-delete")).toBeNull();
+});
+
+test("in a project with a repository git keeps the history: no Versions, and a delete has no Undo", async () => {
+  bodies.set("notes/plan.md", { body: "# Plan", type: "text/markdown" });
+  const c = new FakeClient().on("fileDelete", () => ({ case: undefined, value: undefined }));
+  show(c, "acme/site");
+  act(() => openFile({ project: "p1", path: "notes/plan.md", entry: entry("notes/plan.md") }));
+  await screen.findByTestId("file-markdown");
+  await userEvent.click(screen.getByTestId("file-more"));
+  expect(screen.queryByTestId("file-versions")).toBeNull();
+  await userEvent.click(screen.getByTestId("file-delete"));
+  await waitFor(() => expect(screen.getByTestId("toast").textContent).toBe("Deleted"));
 });
 
 test("a conflict copy offers Delete Copy and Use This One (conflict.resolve)", async () => {

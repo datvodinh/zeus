@@ -51,13 +51,13 @@ test("with a project it is Artifacts, asks only for that project and shows the A
   expect(location.pathname).toBe("/p/p2/artifacts/files");
 });
 
-test("the filters keep pull requests or everything else", async () => {
+test("the filters keep pull requests or links, which hold the files from before", async () => {
   const user = userEvent.setup();
   renderScreen(<LibraryScreen />, { client: client(), projects: two });
   await screen.findAllByTestId("library-tile");
   await user.click(screen.getByTestId("filter-prs"));
   expect(names()).toEqual(["Fix login #7"]);
-  await user.click(screen.getByTestId("filter-files"));
+  await user.click(screen.getByTestId("filter-links"));
   expect(names()).toEqual(["run.log", "shot.PNG", "report.md"]);
   await user.click(screen.getByTestId("filter-all"));
   expect(names()).toHaveLength(4);

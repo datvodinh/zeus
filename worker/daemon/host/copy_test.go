@@ -76,6 +76,27 @@ func TestACopyIsListedOnlyOnceItIsCommittedAndHoldsItsHeadThenItsPieces(t *testi
 	}
 }
 
+func TestAKeptCopyTellsTheDaemonToKeepTheProjectsClone(t *testing.T) {
+	t.Parallel()
+	s, _ := newService(t)
+	var kept []string
+	s.Kept = func(p string) { kept = append(kept, p) }
+	beginCopy(t, s, tunnel.CopyBegin{Project: "p1", Schema: 7, Mark: "m1"})
+	if len(kept) != 0 {
+		t.Fatalf("told of a copy still on its way: %v", kept)
+	}
+	if _, err := s.keep(frame(tunnel.KindCopyCommit, "p1")); err != nil {
+		t.Fatal(err)
+	}
+	beginCopy(t, s, tunnel.CopyBegin{Project: "p2", Schema: 7, Mark: "m2"})
+	if _, err := s.keep(&pb.HostFrame{Kind: tunnel.KindCopyAbort}); err != nil {
+		t.Fatal(err)
+	}
+	if len(kept) != 1 || kept[0] != "p1" {
+		t.Fatalf("told %v, want p1 alone", kept)
+	}
+}
+
 func TestACopyGivenUpLeavesTheOneKeptBefore(t *testing.T) {
 	t.Parallel()
 	for _, how := range []string{"abort", "another begins and is aborted"} {

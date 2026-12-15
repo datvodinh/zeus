@@ -144,7 +144,13 @@ func (s *Service) keep(f *pb.HostFrame) ([]byte, error) {
 		}
 		m := s.marks()
 		m[k.begin.Project] = k.begin
-		return nil, s.saveMarks(m)
+		if err := s.saveMarks(m); err != nil {
+			return nil, err
+		}
+		if s.Kept != nil && !k.sealed {
+			s.Kept(k.begin.Project)
+		}
+		return nil, nil
 	}
 	return nil, wire.Errf("bad_request", "this computer does not know %q", f.Kind)
 }

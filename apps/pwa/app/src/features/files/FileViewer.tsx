@@ -15,6 +15,7 @@ import {
 import { openMenu } from "../../components/menu/menu.ts";
 import { uploads } from "../../components/upload/uploads.ts";
 import { useClient } from "../../hooks/useClient.ts";
+import { useProjects } from "../../hooks/useProjects.ts";
 import { closeFile, type FileOpen, useOpenFile } from "../../lib/fileOpen.ts";
 import { navigate } from "../../lib/router.ts";
 import { toast } from "../../lib/toast.ts";
@@ -46,6 +47,8 @@ export function FileViewer({ target }: { target: FileOpen }) {
   const name = base(path);
   const { raw, err, retry } = useRaw(project, path, version);
   const deleted = path.startsWith(".trash/");
+  // A project with a repository keeps its history in git: no kept versions, and a delete is for good.
+  const inGit = !!useProjects().projects.find((x) => x.id === project)?.repository;
   const conflict = !!entry?.conflictOf;
   const locked = readOnly({ path, readOnly: entry?.readOnly });
   useEffect(() => {
@@ -96,6 +99,10 @@ export function FileViewer({ target }: { target: FileOpen }) {
     act(async () => {
       await c.request("fileDelete", { project, path });
       closeFile();
+      if (inGit) {
+        toast("Deleted");
+        return;
+      }
       toast("Deleted", "Undo", () => {
         void c.request("fileRestore", { project, path }).catch((e: Error) => toast(e.message));
       });
@@ -127,7 +134,7 @@ export function FileViewer({ target }: { target: FileOpen }) {
       touch: false,
       testId: "file-more-menu",
       items: [
-        ...(deleted
+        ...(deleted || inGit
           ? []
           : [
               {

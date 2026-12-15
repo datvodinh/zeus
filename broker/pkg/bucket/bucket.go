@@ -8,6 +8,7 @@ import (
 	"errors"
 	"log/slog"
 	"strings"
+	"sync"
 
 	"example.com/app/shared/common/wire"
 	pb "example.com/app/shared/gen/protocolv1"
@@ -24,6 +25,10 @@ type Config struct {
 	// WorkerKey, when set, is the one key every worker gets, and no user is made.
 	WorkerKey Key
 }
+
+// iamMu takes one change of users at a time, across workspaces: SeaweedFS keeps them in one file, and two changes
+// at once lose one of them.
+var iamMu sync.Mutex
 
 // Service answers a worker's ask for its keys and takes them back when it is removed.
 type Service struct {
@@ -60,6 +65,8 @@ func (s *Service) Access(ctx context.Context, machine string) (*pb.BucketAccess,
 	}
 	key := s.cfg.WorkerKey
 	if key.AccessKey == "" {
+		iamMu.Lock()
+		defer iamMu.Unlock()
 		if err := s.iam.Revoke(ctx, user(machine)); err != nil {
 			return nil, unavailable(err)
 		}
@@ -88,6 +95,8 @@ func (s *Service) Revoke(ctx context.Context, machine string) {
 	if s.iam == nil {
 		return
 	}
+	iamMu.Lock()
+	defer iamMu.Unlock()
 	if err := s.iam.Revoke(ctx, user(machine)); err != nil {
 		s.log.Warn("a removed worker's bucket keys are not deleted", "machine", machine, "err", err)
 	}

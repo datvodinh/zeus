@@ -46,6 +46,15 @@ type Object struct {
 // ErrNotFound is an asset that is not there.
 var ErrNotFound = errors.New("no such asset")
 
+// Refused says the server turned the keys away: on some S3 servers new keys take a few seconds to work.
+func Refused(err error) bool {
+	switch minio.ToErrorResponse(err).Code {
+	case "AccessDenied", "InvalidAccessKeyId", "SignatureDoesNotMatch", "Forbidden":
+		return true
+	}
+	return false
+}
+
 // Open connects to the bucket.
 func Open(c Config) (*Store, error) {
 	u, err := url.Parse(c.Endpoint)

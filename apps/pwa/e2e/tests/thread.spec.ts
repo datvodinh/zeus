@@ -30,6 +30,9 @@ test("thread: checklist, collapsed tools that open to output and diff, outputs, 
   await tool.click();
   await expect(app.getByTestId("tool-body")).toHaveCount(0);
 
+  // The finished turn's result is its pull request, and nothing else.
+  await expect(app.getByTestId("resolve-capsule")).toBeVisible();
+  await expect(app.getByTestId("output-chip")).toHaveCount(1);
   await expect(app.getByTestId("output-chip")).toHaveText("PR #486");
   await expect(app.getByTestId("output-chip")).toHaveAttribute("href", "https://example.com/pr/486");
 

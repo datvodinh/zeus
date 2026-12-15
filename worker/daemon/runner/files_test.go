@@ -3,7 +3,6 @@ package runner
 import (
 	"crypto/sha256"
 	"encoding/hex"
-	"encoding/json"
 	"maps"
 	"os"
 	"path/filepath"
@@ -88,23 +87,6 @@ func TestFileShaIsTheFilesSha256OrEmptyWhenItCannotBeRead(t *testing.T) {
 	}
 }
 
-func TestCopyFileMakesTheFoldersAndReplacesWhatIsThere(t *testing.T) {
-	t.Parallel()
-	dir := t.TempDir()
-	src, dst := filepath.Join(dir, "src.bin"), filepath.Join(dir, "a", "b", "dst.bin")
-	write(t, src, "short")
-	write(t, dst, "something much longer that was here before")
-	if err := copyFile(src, dst); err != nil || read(t, dst) != "short" {
-		t.Fatalf("copyFile = %v, dst %q", err, read(t, dst))
-	}
-	if err := copyFile(filepath.Join(dir, "missing"), dst); err == nil || read(t, dst) != "short" {
-		t.Fatalf("copying a missing file = %v, dst %q", err, read(t, dst))
-	}
-	if err := copyFile(src, filepath.Join(src, "under-a-file")); err == nil {
-		t.Fatal("copying to a path under a file succeeded")
-	}
-}
-
 func TestTheSyncStateSurvivesAFileThatIsNotReadable(t *testing.T) {
 	t.Parallel()
 	dir := t.TempDir()
@@ -145,135 +127,6 @@ func TestProjectFilesAreForAgentsInAProject(t *testing.T) {
 	s.Thread.Project = "prj_1"
 	if newRun(d, s).projectFiles() != nil {
 		t.Error("a script has project files")
-	}
-}
-
-// reporter is a run with project files and a work folder, for reportArgs.
-func reporter(t *testing.T) *run {
-	t.Helper()
-	dir := t.TempDir()
-	a := assigned("r1", "codex")
-	a.Thread.Project = "prj_1"
-	r := newRun(&Runner{runs: map[string]*run{}, cfg: Config{WorkDir: filepath.Join(dir, "work")}}, a)
-	r.cwd = filepath.Join(dir, "work", "th_r1")
-	r.files = r.projectFiles()
-	if err := os.MkdirAll(r.cwd, 0o700); err != nil {
-		t.Fatal(err)
-	}
-	if err := os.MkdirAll(r.files.dir, 0o700); err != nil {
-		t.Fatal(err)
-	}
-	return r
-}
-
-func reported(t *testing.T, r *run, args map[string]any) string {
-	t.Helper()
-	raw, err := json.Marshal(args)
-	if err != nil {
-		t.Fatal(err)
-	}
-	var out map[string]any
-	if err := json.Unmarshal(r.reportArgs(raw), &out); err != nil {
-		t.Fatal(err)
-	}
-	u, _ := out["url"].(string)
-	return u
-}
-
-func TestAReportedFileIsCopiedIntoTheProjectsOutputs(t *testing.T) {
-	t.Parallel()
-	r := reporter(t)
-	write(t, filepath.Join(r.cwd, "build", "report.pdf"), "pdf bytes")
-	if got := reported(t, r, map[string]any{"kind": "file", "name": "Report", "url": "build/report.pdf"}); got != "project:outputs/report.pdf" {
-		t.Fatalf("a relative path was reported as %q", got)
-	}
-	if got := read(t, filepath.Join(r.files.dir, "outputs", "report.pdf")); got != "pdf bytes" {
-		t.Fatalf("the project's copy holds %q", got)
-	}
-	abs := filepath.Join(t.TempDir(), "chart.png")
-	write(t, abs, "png")
-	if got := reported(t, r, map[string]any{"kind": "file", "url": abs}); got != "project:outputs/chart.png" {
-		t.Fatalf("an absolute path was reported as %q", got)
-	}
-	write(t, filepath.Join(r.files.dir, "notes", "plan.md"), "plan")
-	if got := reported(t, r, map[string]any{"kind": "file", "url": filepath.Join(r.files.dir, "notes", "plan.md")}); got != "project:notes/plan.md" {
-		t.Fatalf("a file already in the project was reported as %q", got)
-	}
-	if _, err := os.Stat(filepath.Join(r.files.dir, "outputs", "plan.md")); err == nil {
-		t.Fatal("a file already in the project was copied to outputs")
-	}
-}
-
-func TestAReportThatIsNotALocalFileIsLeftAsItIs(t *testing.T) {
-	t.Parallel()
-	r := reporter(t)
-	write(t, filepath.Join(r.cwd, ".env"), "TOKEN=abc")
-	write(t, filepath.Join(r.cwd, "ok.txt"), "fine")
-	if err := os.Mkdir(filepath.Join(r.cwd, "folder"), 0o700); err != nil {
-		t.Fatal(err)
-	}
-	cases := map[string]map[string]any{
-		"a link":                     {"kind": "link", "url": "ok.txt"},
-		"a pull request":             {"kind": "pr", "url": "https://github.com/acme/web/pull/1"},
-		"a file given as a URL":      {"kind": "file", "url": "https://example.com/a.pdf"},
-		"a file already project:":    {"kind": "file", "url": "project:outputs/a.pdf"},
-		"a file with no url":         {"kind": "file", "name": "x"},
-		"a file that is not there":   {"kind": "file", "url": "missing.txt"},
-		"a folder":                   {"kind": "file", "url": "folder"},
-		"a file named as a secret":   {"kind": "file", "url": ".env"},
-		"a url that is not a string": {"kind": "file", "url": 7},
-		"no kind":                    {"url": "ok.txt"},
-	}
-	for name, args := range cases {
-		raw, _ := json.Marshal(args)
-		if got := r.reportArgs(raw); string(got) != string(raw) {
-			t.Errorf("%s: the arguments became %s", name, got)
-		}
-	}
-	for _, raw := range []string{``, `{`, `[1]`, `"file"`} {
-		if got := r.reportArgs(json.RawMessage(raw)); string(got) != raw {
-			t.Errorf("unreadable arguments %q became %s", raw, got)
-		}
-	}
-	if ents, _ := os.ReadDir(filepath.Join(r.files.dir, "outputs")); len(ents) != 0 {
-		t.Errorf("a refused report left %d files in the project", len(ents))
-	}
-	r.files = nil
-	raw := json.RawMessage(`{"kind":"file","url":"ok.txt"}`)
-	if got := r.reportArgs(raw); string(got) != string(raw) {
-		t.Errorf("a run with no project files changed the arguments to %s", got)
-	}
-}
-
-func TestAReportedFileOverTheLimitOrHoldingAKnownSecretStaysHere(t *testing.T) {
-	t.Parallel()
-	r := reporter(t)
-	r.known = [][]byte{[]byte("the-leased-value-123")}
-	write(t, filepath.Join(r.cwd, "dump.txt"), "config: the-leased-value-123\n")
-	big := filepath.Join(r.cwd, "big.bin")
-	f, err := os.Create(big)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if err := f.Truncate(filesMax + 1); err != nil {
-		t.Fatal(err)
-	}
-	_ = f.Close()
-	for _, u := range []string{"dump.txt", "big.bin"} {
-		if got := reported(t, r, map[string]any{"kind": "file", "url": u}); got != u {
-			t.Errorf("%s was reported as %q", u, got)
-		}
-	}
-	atLimit := filepath.Join(r.cwd, "limit.bin")
-	if f, err = os.Create(atLimit); err != nil {
-		t.Fatal(err)
-	}
-	if err := f.Truncate(filesMax); err != nil {
-		t.Fatal(err)
-	}
-	_ = f.Close()
-	if got := reported(t, r, map[string]any{"kind": "file", "url": "limit.bin"}); got != "project:outputs/limit.bin" {
-		t.Errorf("a file of exactly the limit was reported as %q", got)
 	}
 }
 
@@ -318,26 +171,5 @@ func TestCarryClaudeSessionCopiesASessionToWhereThisRunLooks(t *testing.T) {
 	ents, _ := os.ReadDir(filepath.Dir(dst))
 	if len(ents) != 1 {
 		t.Fatalf("%d sessions where one was carried", len(ents))
-	}
-}
-
-func TestAReportedDocumentInTheWorktreeStaysInItsPullRequest(t *testing.T) {
-	t.Parallel()
-	r := reporter(t)
-	write(t, filepath.Join(r.cwd, ".git"), "gitdir: elsewhere")
-	write(t, filepath.Join(r.cwd, ".zeus", "files", "notes", "survey.md"), "# Survey\n")
-	if got := reported(t, r, map[string]any{"kind": "file", "url": ".zeus/files/notes/survey.md"}); got != "project:notes/survey.md" {
-		t.Fatalf("a document under .zeus/files/ was reported as %q", got)
-	}
-	write(t, filepath.Join(r.cwd, "docs", "design.md"), "# Design\n")
-	if got := reported(t, r, map[string]any{"kind": "file", "url": "docs/design.md"}); got != "docs/design.md" {
-		t.Fatalf("a document beside the code was reported as %q", got)
-	}
-	if _, err := os.Stat(filepath.Join(r.files.dir, "outputs")); err == nil {
-		t.Fatal("a document in the worktree was copied into the project files")
-	}
-	write(t, filepath.Join(r.cwd, "build", "chart.png"), "\x89PNG\x00")
-	if got := reported(t, r, map[string]any{"kind": "file", "url": "build/chart.png"}); got != "project:outputs/chart.png" {
-		t.Fatalf("a binary in the worktree was reported as %q", got)
 	}
 }

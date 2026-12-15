@@ -22,6 +22,7 @@ import (
 	"example.com/app/shared/common/sealbox"
 	"example.com/app/shared/common/wire"
 	pb "example.com/app/shared/gen/protocolv1"
+	"example.com/app/worker/daemon/bucket"
 	"example.com/app/worker/daemon/coordinator"
 	"example.com/app/worker/daemon/desktops"
 	"example.com/app/worker/daemon/editor"
@@ -66,6 +67,9 @@ type Config struct {
 	RecordsURL string
 	// RecordsBin holds Postgres binaries to run in place of the pinned download.
 	RecordsBin string
+	// Rclone is the rclone that mounts the projects' assets in place of the pinned download ("off": no mount), and
+	// RcloneDir where the download is kept (<state>/bin when empty).
+	Rclone, RcloneDir string
 	// Service is the service manager that runs this daemon (launchd, systemd, task), or empty when none does.
 	Service string
 }
@@ -97,6 +101,8 @@ type Daemon struct {
 	records *records.Service
 	// host is the project side this computer runs on those records.
 	host *host.Service
+	// mount keeps the workspace's assets mounted from the broker's bucket.
+	mount *bucket.Mount
 	// setup is the Finish setup list it sends with its facts and heartbeats.
 	setup finishSetup
 }
@@ -124,10 +130,11 @@ func New(st *State, cfg Config, log *slog.Logger) (*Daemon, error) {
 	d := &Daemon{Link: link.New(st.DaemonURL, st.tlsConfig), st: st, cfg: cfg, log: log}
 	d.logins = logins.New(st.Dir, cfg.HarnessBins, log, d.Link)
 	d.desks = desktops.New(cfg.SidecarCmd, cfg.HostScreenCmd, log, d.Link)
+	d.mount = d.newMount()
 	d.runner = runner.New(runner.Config{
 		Dir: st.Dir, WorkDir: cfg.WorkDir, Repos: cfg.Repos, HarnessBins: cfg.HarnessBins, Self: cfg.Self,
 		IdleAfter: cfg.IdleAfter, Sandboxes: len(cfg.SidecarCmd) > 0, HostScreen: len(cfg.HostScreenCmd) > 0,
-		OnTurn: func(thread string) { d.editors.TurnChanged(thread) },
+		OnTurn: func(thread string) { d.editors.TurnChanged(thread) }, Assets: d.assetsFolder,
 	}, log, d.logins, d.desks, d.Link)
 	d.coord = coordinator.New(coordinator.Config{
 		Self: cfg.Self, HarnessBins: cfg.HarnessBins, Home: filepath.Join(st.Dir, "coordinator"),
@@ -135,8 +142,10 @@ func New(st *State, cfg Config, log *slog.Logger) (*Daemon, error) {
 	}, log)
 	d.editors = d.newEditors()
 	d.host = host.New(filepath.Join(st.Dir, "project"), d.Call, log)
+	d.host.Kept = func(project string) { d.coord.KeepStandbyClone(d.Life(), d.Call, project) }
 	d.host.Box = func() *ecdh.PrivateKey { return st.box }
 	d.host.Sign = func(msg []byte) []byte { return ed25519.Sign(st.key, msg) }
+	d.host.Assets = &bucket.Store{M: d.mount}
 	d.records = records.New(records.Config{Dir: filepath.Join(st.Dir, "records"), URL: cfg.RecordsURL, BinDir: cfg.RecordsBin, Opened: d.host.Open}, log)
 	d.updater = update.New(st.Dir, cfg.Self, cfg.HealthAfter, log, d.Link, func() int { return d.runner.Count() + d.coord.Count() })
 	d.updater.UnderService = cfg.Service != ""
@@ -205,6 +214,9 @@ func (d *Daemon) Run(ctx context.Context) error {
 	go d.logins.WatchFound(ctx, d.Facts().Harnesses, d.cfg.SignInLook)
 	d.setup.look(d.cfg)
 	go d.setup.watch(ctx, d.cfg, time.Hour)
+	if d.cfg.Rclone != "off" {
+		go d.mount.Run(ctx)
+	}
 	backoff := time.Second
 	for ctx.Err() == nil {
 		start := time.Now()

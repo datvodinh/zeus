@@ -53,7 +53,7 @@ func TestKeepCloneClonesTheProjectsRepositoryThenFetchesIntoIt(t *testing.T) {
 	}))
 	clones := filepath.Join(t.TempDir(), "repos")
 	s := New(Config{Home: t.TempDir(), Clones: clones}, quiet())
-	s.keepClone(context.Background(), conn, "proj1")
+	s.keepClone(context.Background(), conn.Call, "proj1")
 	s.WaitClones()
 	dir := filepath.Join(clones, "proj1")
 	if b, err := os.ReadFile(filepath.Join(dir, "README.md")); err != nil || string(b) != "# project\n" {
@@ -73,7 +73,7 @@ func TestKeepCloneClonesTheProjectsRepositoryThenFetchesIntoIt(t *testing.T) {
 	write(t, filepath.Join(src, "second.txt"), "more\n")
 	git(t, src, "add", ".")
 	git(t, src, "commit", "-q", "-m", "second")
-	s.keepClone(context.Background(), conn, "proj1")
+	s.keepClone(context.Background(), conn.Call, "proj1")
 	s.WaitClones()
 	if got, want := git(t, dir, "rev-parse", "origin/main"), git(t, src, "rev-parse", "HEAD"); got != want {
 		t.Fatalf("after the fetch origin/main is %s, want %s", got, want)
@@ -90,10 +90,10 @@ func TestKeepCloneFollowsARepositoryThatMoved(t *testing.T) {
 	conn, _ := connect(t, credentialFor(func(string) *pb.GitCredential { return &pb.GitCredential{Url: url, Password: "tok"} }))
 	clones := t.TempDir()
 	s := New(Config{Home: t.TempDir(), Clones: clones}, quiet())
-	s.keepClone(context.Background(), conn, "p")
+	s.keepClone(context.Background(), conn.Call, "p")
 	s.WaitClones()
 	url = second
-	s.keepClone(context.Background(), conn, "p")
+	s.keepClone(context.Background(), conn.Call, "p")
 	s.WaitClones()
 	dir := filepath.Join(clones, "p")
 	if got := git(t, dir, "remote", "get-url", "origin"); got != second {
@@ -116,7 +116,7 @@ func TestKeepCloneKeepsNothingWithoutACredential(t *testing.T) {
 	clones := filepath.Join(t.TempDir(), "repos")
 	s := New(Config{Home: t.TempDir(), Clones: clones}, quiet())
 	for p := range creds {
-		s.keepClone(context.Background(), conn, p)
+		s.keepClone(context.Background(), conn.Call, p)
 	}
 	s.WaitClones()
 	if len(b.all()) != len(creds) {
@@ -133,10 +133,10 @@ func TestKeepCloneRefusesAProjectNameThatIsNotAPlainFolder(t *testing.T) {
 	clones := filepath.Join(t.TempDir(), "repos")
 	s := New(Config{Home: t.TempDir(), Clones: clones}, quiet())
 	for _, p := range []string{"", "..", ".", ".hidden", "a/b", "../up", "/abs", "a/"} {
-		s.keepClone(context.Background(), conn, p)
+		s.keepClone(context.Background(), conn.Call, p)
 	}
 	none := New(Config{Home: t.TempDir()}, quiet())
-	none.keepClone(context.Background(), conn, "proj1")
+	none.keepClone(context.Background(), conn.Call, "proj1")
 	s.WaitClones()
 	none.WaitClones()
 	if len(b.all()) != 0 {
@@ -154,7 +154,7 @@ func TestACloneThatFailsLeavesNoFolderThatLooksWhole(t *testing.T) {
 	}))
 	clones := filepath.Join(t.TempDir(), "repos")
 	s := New(Config{Home: t.TempDir(), Clones: clones}, quiet())
-	if err := s.clone(context.Background(), conn, "proj1"); err == nil {
+	if err := s.clone(context.Background(), conn.Call, "proj1"); err == nil {
 		t.Fatal("cloned a repository that is not there")
 	}
 	if es, _ := os.ReadDir(clones); len(es) != 0 {
@@ -166,7 +166,7 @@ func TestCloneFailsWhenTheBrokerRefusesTheCredential(t *testing.T) {
 	t.Parallel()
 	conn, _ := connect(t, func(*pb.Request) (*pb.Response, error) { return nil, os.ErrPermission })
 	s := New(Config{Home: t.TempDir(), Clones: t.TempDir()}, quiet())
-	if err := s.clone(context.Background(), conn, "proj1"); err == nil {
+	if err := s.clone(context.Background(), conn.Call, "proj1"); err == nil {
 		t.Fatal("cloned without the broker's answer")
 	}
 }

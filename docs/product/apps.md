@@ -437,8 +437,8 @@ page of it to Projects and says "Storefront was deleted"; an old removal the str
   right-click menu (Restore, Delete Now), with the days left. Search sits in the tab with the project as a token
   (backspace it to search every project): File names and Inside files. Add File (the Overview's plus on Files, at
   every width) uploads with the browser's picker. Open in Editor opens the editor page. The Outputs tab
-  (`/p/<id>/outputs`, `features/library`) is the project's Library: what its threads made, with All, Files and PRs
-  and a search field. A pull request several threads recorded is one tile (`PullTile.tsx`), merged by its link, with
+  (`/p/<id>/outputs`, `features/library`) is the project's Library: what its threads reported, with All, PRs and Links
+  (the files threads reported before results became pull requests list there) and a search field. A pull request several threads recorded is one tile (`PullTile.tsx`), merged by its link, with
   its state and `head → base` from the code host (`pr.get`) and "From N threads".
 - **Attachments** (`components/upload/`): the composer's plus offers Upload File and Project Files, and files dropped
   on the chat upload too. Uploads start at once; the tray over the composer shows a ring on each and a red × that
@@ -822,11 +822,14 @@ repository secrets). A build for one Mac from a checkout is `apps/apple/mac-inst
 
 ## Project files
 
-Built in part ([the git-as-source-of-truth design](../projects/git-source-of-truth/design.md)): in a project with a
-repository, every text file under 5 MB with no secret is kept in git at `.zeus/files/<path>`, and what threads merge
-there shows here within 2 minutes ([storage.md](infrastructure/storage.md#storage)). Binaries, big files and text
-with a secret are still sealed blobs, not the S3 folder, and the synced folder, its versions (for files in the
-bucket), `.trash/` and conflict copies are still there. What follows is what is built.
+In a project with a repository ([the git-as-source-of-truth design](../projects/git-source-of-truth/design.md)),
+every text file under 5 MB with no secret is kept in git at `.zeus/files/<path>`, and binaries, big files and text
+with a secret are assets in the project's bucket folder with a reference file in git; what threads merge or write
+through their mount shows here within 2 minutes ([storage.md](infrastructure/storage.md#storage)). Git is such a
+project's history: `file.versions`, `file.restore` and `conflict.resolve` are refused, and a delete removes the file
+for good. A project with no repository keeps the folder as below, with kept versions, Recently Deleted and conflict
+copies; so do the apps' screens for both (they do not yet hide Versions and Recently Deleted in a project with a
+repository).
 
 Each project's files (the folder every run gets, [agents/agents.md](agents/agents.md#worker-sessions)) are open to the apps too.
 Code: `project/files` (`app.go`, `http.go`).
@@ -835,7 +838,8 @@ Code: `project/files` (`app.go`, `http.go`).
 | --- | --- |
 | `files.list` | One folder (`prefix`), or everything under it (`recursive`); folders come with `child_count`, `.trash` shows at the root. `order: "modified_desc"` with a `limit` is the Recent list. `memory/` and `README.md` are read-only |
 | `files.search` | Names (every word) and lines (every word, at most 3 per file, with rune ranges to highlight). No `project` searches every project |
-| `file.versions` | The current version and the kept ones (10 per file, for 30 days), each with who wrote it |
+| `file.versions` | The current version and the kept ones (10 per file, for 30 days), each with who wrote it; refused in a project with a repository |
+| `asset.list` | The objects in the project's bucket folder under `prefix`, with size, type and when each was written; a project with a repository on a broker with a bucket only |
 | `file.move`, `file.delete`, `file.restore` | Rename or move a file or folder (versions move with it); delete moves to `.trash/` (kept 30 days); restore puts it back, as `name 2.ext` when the path is taken |
 | `conflict.resolve` | For a conflict copy (`conflict_of` names the original): `keep: "copy"` makes it the file, `"original"` drops it; either way the copy goes to `.trash/` |
 | `POST /v1/files/{project}/upload?name=` | Puts the body at `uploads/<date>/<name>` (your time zone; `name 2` when taken), returns `upload_id`, `path`, `size`, `mime` |
@@ -845,8 +849,8 @@ Code: `project/files` (`app.go`, `http.go`).
 Every change is a `file.changed` event on `files:<project>` (`created`, `updated`, `deleted`, `moved`, `restored`,
 with `old_path`), id `file:<path>`, so the list folds like any stream. `chat.send` takes `attachments` (an
 `upload_id` or a path already in the folder) and may then have no text: the message shows them as `files`, and the
-coordinator's wake lists their paths. The coordinator attaches files to a message with `post_message` `files`, and a
-`report_output` with a `project:` url carries the file (`Output.file`). The iPhone's Files (All files on the project's
+coordinator's wake lists their paths. The coordinator attaches files to a message with `post_message` `files`. A thread's
+`report_output` is a pull request or a link; `Output.file` is set only on outputs from before files were refused. The iPhone's Files (All files on the project's
 Overview) follow the approved design (`zeus/ux/files/` in the project files): Recent, the folders
 (Outputs, Uploads, yours, Memory read only) and Recently Deleted (swipe to restore), each list live from
 `files:<project>` and cached for offline. A file opens full screen (Markdown, text and code, PDF, images; Versions,

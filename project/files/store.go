@@ -212,9 +212,22 @@ func (s *Service) putFile(ctx context.Context, project, p string, base int32, bo
 	if len(raw) > fileMax {
 		return store.ProjectFile{}, false, wire.Errf("too_big", "a file is at most %s", sizeWord(fileMax))
 	}
-	toGit := ForGit(raw) && s.hasRepository(ctx, project)
+	repo := s.hasRepository(ctx, project)
+	if repo {
+		// Git is where a project with a repository merges: the last write wins, with no conflict copy.
+		base = -1
+	}
+	toGit := ForGit(raw) && repo
+	toAsset := !toGit && repo && s.assets != nil
 	id := gitID(raw)
-	if !toGit {
+	switch {
+	case toAsset:
+		// The object first, as a sealed blob is: the row names bytes that are there.
+		id = assetBlob + shaHex(raw)
+		if err := s.assets.Put(ctx, project, p, bytes.NewReader(raw), int64(len(raw)), Mime(p)); err != nil {
+			return store.ProjectFile{}, false, err
+		}
+	case !toGit:
 		id = ids.New("pf")
 		if _, err := s.blobs.Put(project, id, bytes.NewReader(raw), fileMax); err != nil {
 			return store.ProjectFile{}, false, err
@@ -222,12 +235,17 @@ func (s *Service) putFile(ctx context.Context, project, p string, base int32, bo
 	}
 	sum, n := shaHex(raw), int64(len(raw))
 	drop := func() { s.dropBytes(id) }
-	// commit puts the bytes in git once the row says they are there.
+	// commit puts the bytes in git or the bucket folder once the row says they are there.
 	commit := func(f store.ProjectFile, verb string) {
-		if toGit {
-			if err := s.git.Write(ctx, project, GitFolder+f.Path, raw, verb+" "+f.Path); err != nil {
-				s.host.Audit(ctx, actor, "file.git_failed", map[string]any{"path": f.Path, "error": err.Error()})
-			}
+		var err error
+		switch {
+		case toGit:
+			err = s.git.Write(ctx, project, GitFolder+f.Path, raw, verb+" "+f.Path)
+		case toAsset:
+			err = s.writeRef(ctx, project, f.Path, sum, n, verb)
+		}
+		if err != nil {
+			s.host.Audit(ctx, actor, "file.git_failed", map[string]any{"path": f.Path, "error": err.Error()})
 		}
 	}
 	cur, err := s.q.GetFile(ctx, store.GetFileParams{ProjectID: project, Path: p})
@@ -239,12 +257,20 @@ func (s *Service) putFile(ctx context.Context, project, p string, base int32, bo
 		f, err := s.q.UpdateFile(ctx, store.UpdateFileParams{ProjectID: project, Path: p, Version: cur.Version, Blob: id, Sha256: sum, Size: n, Actor: actor, ThreadID: thread})
 		if err == nil {
 			commit(f, "Update")
-			if inGit(cur.Blob) {
+			switch {
+			case inGit(cur.Blob):
 				// Git keeps the version it replaces; a file that left git for the bucket leaves the branch too.
 				if !toGit {
 					_ = s.git.Delete(ctx, project, GitFolder+p, "Move "+p+" to the bucket")
 				}
-			} else {
+			case inAssets(cur.Blob):
+				if !toAsset {
+					s.dropAsset(ctx, project, p, "Move "+p+" to git")
+				}
+			case repo:
+				// Git keeps the history of a project with a repository; the sealed bytes before it are not kept.
+				s.dropBytes(cur.Blob)
+			default:
 				// The version it replaces stays (FileVersions), until upkeep drops it.
 				_ = s.q.KeepFileVersion(ctx, store.KeepFileVersionParams{
 					ProjectID: project, Path: p, Version: cur.Version, Blob: cur.Blob, Sha256: cur.Sha256,
@@ -313,6 +339,20 @@ func (s *Service) trashFile(ctx context.Context, project, p string, base int32) 
 	}
 	if strings.HasPrefix(p, trashDir) {
 		s.dropFile(ctx, cur)
+		return nil
+	}
+	if s.hasRepository(ctx, project) {
+		// Git's history is a project's Recently Deleted when it has a repository.
+		switch {
+		case inGit(cur.Blob):
+			_ = s.git.Delete(ctx, project, GitFolder+p, "Delete "+p)
+		case inAssets(cur.Blob):
+			if s.assets != nil {
+				s.dropAsset(ctx, project, p, "Delete "+p)
+			}
+		}
+		s.dropFile(ctx, cur)
+		s.fileChanged(ctx, cur, "deleted", p)
 		return nil
 	}
 	if inGit(cur.Blob) {

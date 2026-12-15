@@ -12,10 +12,9 @@ import (
 	pb "example.com/app/shared/gen/protocolv1"
 )
 
-// Project files: one folder per project. The coordinator writes a note, a thread finds it (and memory/ and the
-// README map) in $PROJECT_FILES, writes back, reports a file; what it wrote reaches the coordinator by the time the
-// turn ends. Secrets stay on the computer. A file changed on both sides keeps both, and a file the thread removed
-// goes from the project's files too.
+// Project files: the coordinator writes a note, a thread finds it (and memory/ and the README map) in
+// $PROJECT_FILES and writes back before its turn ends; secrets stay on the computer. With a repository a file changed
+// on both sides keeps the later write (git holds the other), and a file the thread removed goes too.
 func TestProjectFiles(t *testing.T) {
 	b := stack.StartBroker(t, stack.Options{})
 	_, app := b.Owner()
@@ -44,8 +43,7 @@ func TestProjectFiles(t *testing.T) {
 	]}`)
 	b.Pair(app, stack.MachineOpts{Name: "shop-box", Role: "code", Scenario: `{"rules":[
 	 {"match":["Use the notes"],"steps":[
-	   {"tool":"Bash","input":{"command":"cat \"$PROJECT_FILES/notes/plan.md\"; echo; cat \"$PROJECT_FILES/memory/knowledge.md\"; head -1 \"$PROJECT_FILES/README.md\"; printf 'done on Friday' > \"$PROJECT_FILES/notes/result.md\"; printf 'ghp_abcdefghijklmnopqrstuvwxyz0123456789AB' > \"$PROJECT_FILES/notes/token.txt\"; printf 'report body' > report.txt","description":"Read the notes"}},
-	   {"mcp":"report_output","args":{"kind":"file","name":"Report","url":"report.txt"}},
+	   {"tool":"Bash","input":{"command":"cat \"$PROJECT_FILES/notes/plan.md\"; echo; cat \"$PROJECT_FILES/memory/knowledge.md\"; head -1 \"$PROJECT_FILES/README.md\"; printf 'done on Friday' > \"$PROJECT_FILES/notes/result.md\"; printf 'ghp_abcdefghijklmnopqrstuvwxyz0123456789AB' > \"$PROJECT_FILES/notes/token.txt\"","description":"Read the notes"}},
 	   {"text":"Used the notes."}]},
 	 {"match":["Edit the plan"],"steps":[
 	   {"tool":"Bash","input":{"command":"cat \"$PROJECT_FILES/notes/result.md\" && printf 'Ship on Sunday' > \"$PROJECT_FILES/notes/plan.md\" && rm \"$PROJECT_FILES/notes/result.md\"","description":"Edit"}},
@@ -59,14 +57,13 @@ func TestProjectFiles(t *testing.T) {
 		m := ev.GetChatMessage()
 		return m != nil && m.Text == "Result: done on Friday"
 	})
-	app.Wait(chat, 60*time.Second, "conflict kept", func(ev *pb.StreamEvent) bool {
+	app.Wait(chat, 60*time.Second, "the later write kept", func(ev *pb.StreamEvent) bool {
 		m := ev.GetChatMessage()
 		return m != nil && strings.HasPrefix(m.Text, "List: ")
 	})
 	texts := strings.Join(app.Text(chat), "\n")
-	// plan.md (the coordinator's) and the thread's plan as a conflict copy; not result.md, which the thread removed;
-	// never token.txt.
-	if !strings.Contains(texts, "Hits 2") || !strings.Contains(texts, "List: 2") {
+	// plan.md alone: no conflict copy, not result.md, which the thread removed, never token.txt.
+	if !strings.Contains(texts, "Hits 2") || !strings.Contains(texts, "List: 1") {
 		t.Fatalf("chat %q", texts)
 	}
 
@@ -89,7 +86,7 @@ func TestProjectFiles(t *testing.T) {
 		writes[3]["is_error"] != true || !strings.Contains(writes[3]["result"].(string), "secret") {
 		t.Fatalf("writes %v", writes)
 	}
-	if !strings.Contains(list, "notes/plan (conflict from Use the notes).md") || strings.Contains(list, "token.txt") ||
+	if !strings.Contains(list, "notes/plan.md") || strings.Contains(list, "conflict") || strings.Contains(list, "token.txt") ||
 		strings.Contains(list, "notes/result.md") {
 		t.Fatalf("list %s", list)
 	}
@@ -105,10 +102,5 @@ func TestProjectFiles(t *testing.T) {
 	}
 	if first == nil || !strings.Contains(first.Output, "Ship on Friday") || !strings.Contains(first.Output, "Database: Postgres") || !strings.Contains(first.Output, "# Project files") {
 		t.Fatalf("thread's copy: %+v", first)
-	}
-	// The reported file went into the project's files.
-	out := app.Wait("thread:"+thread, 15*time.Second, "output", func(ev *pb.StreamEvent) bool { return ev.GetOutputAdded() != nil })
-	if u := out.GetOutputAdded().GetOutput().GetUrl(); u != "project:outputs/report.txt" {
-		t.Fatalf("output url %q", u)
 	}
 }

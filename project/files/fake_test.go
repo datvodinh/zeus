@@ -1,13 +1,17 @@
 package files
 
 import (
+	"bytes"
 	"context"
 	"errors"
+	"io"
 	"net/http"
+	"strings"
 	"sync"
 	"testing"
 	"time"
 
+	"example.com/app/project/assets"
 	"example.com/app/shared/common/wire"
 	pb "example.com/app/shared/gen/protocolv1"
 )
@@ -122,4 +126,38 @@ func (g *fakeGit) file(p string) (string, bool) {
 	defer g.mu.Unlock()
 	b, ok := g.head[GitFolder+p]
 	return string(b), ok
+}
+
+// fakeAssets stands in for the projects' bucket folders: objects by project and path.
+type fakeAssets struct{ objs map[string][]byte }
+
+func newFakeAssets() *fakeAssets { return &fakeAssets{objs: map[string][]byte{}} }
+
+func (a *fakeAssets) Put(_ context.Context, project, p string, r io.Reader, _ int64, _ string) error {
+	b, err := io.ReadAll(r)
+	a.objs[project+"/"+p] = b
+	return err
+}
+
+func (a *fakeAssets) Get(_ context.Context, project, p string) (io.ReadCloser, assets.Object, error) {
+	b, ok := a.objs[project+"/"+p]
+	if !ok {
+		return nil, assets.Object{}, assets.ErrNotFound
+	}
+	return io.NopCloser(bytes.NewReader(b)), assets.Object{Path: p, Size: int64(len(b))}, nil
+}
+
+func (a *fakeAssets) Delete(_ context.Context, project, p string) error {
+	delete(a.objs, project+"/"+p)
+	return nil
+}
+
+func (a *fakeAssets) List(_ context.Context, project, prefix string) ([]assets.Object, error) {
+	var out []assets.Object
+	for k, b := range a.objs {
+		if p, ok := strings.CutPrefix(k, project+"/"); ok && strings.HasPrefix(p, prefix) {
+			out = append(out, assets.Object{Path: p, Size: int64(len(b)), Modified: time.Now()})
+		}
+	}
+	return out, nil
 }

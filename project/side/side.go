@@ -105,8 +105,10 @@ type Deps struct {
 	Q            *store.Queries
 	Log          *eventlog.Log
 	Blobs        *blob.Store
-	Online       *computers.Online
-	Logger       *slog.Logger
+	// Assets is the projects' bucket folders; nil keeps a project's binaries sealed blobs.
+	Assets files.Assets
+	Online *computers.Online
+	Logger *slog.Logger
 
 	Leases      seam.Leases
 	Logins      seam.Logins
@@ -180,6 +182,9 @@ func New(cfg Config, d Deps) *Side {
 	s.Schedules = schedules.New(schedules.Config{Jitter: cfg.ScheduleJitter, RetryBackoff: cfg.ScheduleRetryBackoff, Late: d.ScheduleLate}, pool, q, d.Log, scheduleHost{s}, s.State, d.Logger)
 	s.Memory = memory.New(q, d.Log, memoryHost{s}, s.State, d.Logger)
 	s.Files = files.New(q, d.Blobs, filesHost{s}, stateFiles{s.State})
+	if d.Assets != nil {
+		s.Files.UseAssets(d.Assets)
+	}
 	s.Desktops = desktops.New(desktops.Config{HandBack: cfg.HandBack},
 		q, d.StepUp, online, desktopsHost{s})
 	s.Inbox = inbox.New(inbox.Config{ApprovalTTL: cfg.ApprovalTTL, QuestionWait: cfg.QuestionWait}, pool, q, d.Logger, inboxHost{s})

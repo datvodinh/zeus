@@ -5,7 +5,6 @@ import (
 	"encoding/json"
 	"strings"
 
-	"example.com/app/project/files"
 	"example.com/app/shared/common/ids"
 	"example.com/app/shared/common/wire"
 	"example.com/app/shared/db/gen/store"
@@ -29,7 +28,7 @@ func (s *Coordinator) AgentTool(ctx context.Context, r store.Run, t store.Thread
 		}
 		kind := "thread.message"
 		if v, _ := args["question"].(bool); !v && len([]rune(msg)) > PostLimit {
-			return "", bad("a post in the chat is one or two sentences, at most %d characters (this one has %d). Put the details in a file with report_output and post one line saying what is in it", PostLimit, len([]rune(msg)))
+			return "", bad("a post in the chat is one or two sentences, at most %d characters (this one has %d). Put the details in a document in a pull request (see your brief) and post one line saying what is in it", PostLimit, len([]rune(msg)))
 		}
 		if v, _ := args["question"].(bool); !v {
 			// A thread's result or blocker reads in the chat under the thread's name.
@@ -95,9 +94,8 @@ func (s *Coordinator) AgentTool(ctx context.Context, r store.Run, t store.Thread
 		if o.Kind == "" {
 			o.Kind = "link"
 		}
-		if p, ok := strings.CutPrefix(o.Url, "project:"); ok {
-			// The daemon put it in the project's files; it arrives there with the turn's other changes.
-			o.File = &pb.FileRef{Path: p, Mime: files.Mime(p)}
+		if (o.Kind != "link" && o.Kind != "pr") || strings.HasPrefix(o.Url, "project:") {
+			return "", bad("a thread's result is a pull request or a link, not a file: commit the file in your worktree, push, open_pull_request, then report_output with kind pr")
 		}
 		s.host.Emit(ctx, eventlog.ThreadStream(t.ID), &pb.StreamEvent{Id: "out:" + o.Id, Body: &pb.StreamEvent_OutputAdded{OutputAdded: &pb.OutputAdded{Output: o}}})
 		return `{"ok":true}`, nil

@@ -103,10 +103,13 @@ func main() {
 	signInLook := fs.Duration("signin-look", time.Minute, "how often to look at which agents are signed in on this computer")
 	recordsURL := fs.String("records-url", os.Getenv("DAEMON_RECORDS_URL"), "a Postgres database for the records of the projects this computer hosts (default: the daemon runs its own in <state>/records)")
 	recordsBin := fs.String("records-bin", os.Getenv("DAEMON_RECORDS_BIN"), "folder with initdb, pg_ctl and postgres to run in place of the pinned download")
+	rclone := fs.String("rclone", os.Getenv("DAEMON_RCLONE"), "rclone to mount the projects' assets with in place of the pinned download; off mounts nothing")
+	rcloneDir := fs.String("rclone-dir", os.Getenv("DAEMON_RCLONE_DIR"), "folder the pinned rclone is downloaded to (default <state>/bin)")
 	cfg := func() daemon.Config {
 		c := daemon.Config{
 			WorkDir: *work, Repos: pairs(repos), Apps: apps, HarnessBins: pairs(bins), SidecarCmd: strings.Fields(*sidecarCmd), HostScreenCmd: strings.Fields(*hostScreen), IdleAfter: *idle, EditorCmd: strings.Fields(*editorCmd),
 			HealthAfter: *health, SignInLook: *signInLook, RecordsURL: *recordsURL, RecordsBin: *recordsBin,
+			Rclone: *rclone, RcloneDir: *rcloneDir,
 			Service: os.Getenv("DAEMON_SERVICE"),
 		}
 		if *commands != "" {

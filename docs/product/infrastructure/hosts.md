@@ -118,7 +118,9 @@ differences. The first computer opens a read-only snapshot (`copy.out.begin`) in
 the project keeps working and nothing leaves. The standby writes the pieces into one file under `project/copies/`
 in its state folder, sealed with a key of that folder (`copy.begin`, `copy.piece`, `copy.commit`), and not into its
 records: its project side never sees a copy, so no schedule runs twice and no thread is listed twice. The copy
-before stays in place until the new one is whole.
+before stays in place until the new one is whole. Each copy it keeps also clones or fetches the project's repository
+into `project/repos/<project>` with the project's credential, which the project side gives the standby as it gives
+the coordinator's computer, so a project it takes over has its `.zeus/` before its first turn there.
 
 ```mermaid
 sequenceDiagram

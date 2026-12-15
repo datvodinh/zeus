@@ -20,9 +20,9 @@ import (
 	pb "example.com/app/shared/gen/protocolv1"
 )
 
-// Files in the apps: you upload from the composer and send files with a message, the coordinator sees them and
-// points at a file; the Files list, Recent, search, versions, moves, Recently Deleted, conflict copies, downloads
-// with Range and thumbnails, and file.changed events for every change.
+// Files in the apps: uploads and files sent with a message, the coordinator's file card, the Files list, Recent,
+// search, moves, deletes, Range downloads, thumbnails and file.changed events. With a repository git keeps the
+// history: a stale write wins with no conflict copy, and a delete leaves no Recently Deleted.
 func TestFilesInTheApp(t *testing.T) {
 	b := stack.StartBroker(t, stack.Options{})
 	br, app := b.Owner()
@@ -110,7 +110,7 @@ func TestFilesInTheApp(t *testing.T) {
 		return out
 	}
 	root := list(&pb.FilesList{})
-	if root["uploads"].GetKind() != "dir" || root["uploads"].ChildCount != 2 || !root["memory"].GetReadOnly() || root["README.md"] == nil || root["notes"].GetChildCount() != 3 {
+	if root["uploads"].GetKind() != "dir" || root["uploads"].ChildCount != 2 || !root["memory"].GetReadOnly() || root["README.md"] == nil || root["notes"].GetChildCount() != 2 {
 		t.Fatalf("root %v", root)
 	}
 	recent := app.Do(&pb.Request_FilesList{FilesList: &pb.FilesList{Project: pr.Id, Recursive: true, Order: "modified_desc", Limit: 4}}).GetFiles().GetFiles()
@@ -118,8 +118,7 @@ func TestFilesInTheApp(t *testing.T) {
 		t.Fatalf("recent %v", recent)
 	}
 	notes := list(&pb.FilesList{Prefix: "notes"})
-	cp := notes["notes/a (conflict from coordinator).md"]
-	if cp == nil || cp.ConflictOf != "notes/a.md" || notes["notes/plan.md"].GetVersion() != 2 || notes["notes/plan.md"].By.GetKind() != "coordinator" {
+	if len(notes) != 2 || notes["notes/a.md"].GetVersion() != 2 || notes["notes/plan.md"].GetVersion() != 2 || notes["notes/plan.md"].By.GetKind() != "coordinator" {
 		t.Fatalf("notes %v", notes)
 	}
 
@@ -140,14 +139,14 @@ func TestFilesInTheApp(t *testing.T) {
 	if st, _, body := get("/v1/files/"+pr.Id+"/raw?path=notes/plan.md", "Range", "bytes=0-3"); st != 206 || string(body) != "Ship" {
 		t.Fatalf("range %d %q", st, body)
 	}
-	// A note is text, so it is kept in git, which holds its history; the bucket keeps no earlier version of it.
+	// A note is text, so it is kept in git, which holds its history; the project keeps no versions of its own.
 	stack.Eventually(t, 15*time.Second, "the note on the integration branch", func() bool {
 		got, ok := b.GitHub.File(pr.Repository, "zeus/integration", ".zeus/files/notes/plan.md")
 		return ok && got == "Ship on Friday\nfriday is final"
 	})
-	vs := app.Do(&pb.Request_FileVersions{FileVersions: &pb.FileVersions{Project: pr.Id, Path: "notes/plan.md"}}).GetFileVersions().GetVersions()
-	if len(vs) != 1 || vs[0].Version != 2 {
-		t.Fatalf("versions %v", vs)
+	if _, err := app.Try(&pb.Request_FileVersions{FileVersions: &pb.FileVersions{Project: pr.Id, Path: "notes/plan.md"}}); err == nil ||
+		!strings.Contains(err.Error(), "history in git") {
+		t.Fatalf("versions answered: %v", err)
 	}
 	st, ct, body := get("/v1/files/" + pr.Id + "/thumb?path=" + url.QueryEscape(up["path"].(string)) + "&v=1")
 	th, err := jpeg.Decode(bytes.NewReader(body))
@@ -175,34 +174,25 @@ func TestFilesInTheApp(t *testing.T) {
 		t.Fatalf("search names %v", all.Names)
 	}
 
-	// Move, delete to Recently Deleted, restore; a note in git moves on the branch.
+	// Move, then delete for good; a note in git moves on the branch and leaves it.
 	app.Do(&pb.Request_FileMove{FileMove: &pb.FileMove{Project: pr.Id, From: "notes/plan.md", To: "notes/roadmap.md"}})
 	if _, err := app.Try(&pb.Request_FileMove{FileMove: &pb.FileMove{Project: pr.Id, From: "notes/roadmap.md", To: "memory/x.md"}}); err == nil {
 		t.Fatal("moved into memory/")
 	}
-	app.Do(&pb.Request_FileDelete{FileDelete: &pb.FileDelete{Project: pr.Id, Path: "notes/roadmap.md"}})
-	if tr := list(&pb.FilesList{})[".trash"]; tr == nil || tr.ChildCount != 1 {
-		t.Fatalf("Recently Deleted %v", tr)
-	}
-	if d := list(&pb.FilesList{Prefix: ".trash/notes"})[".trash/notes/roadmap.md"]; d == nil || d.DeletedMs == 0 {
-		t.Fatalf("deleted %v", d)
-	}
-	back := app.Do(&pb.Request_FileRestore{FileRestore: &pb.FileRestore{Project: pr.Id, Path: ".trash/notes/roadmap.md"}}).GetFile()
-	if back.Path != "notes/roadmap.md" {
-		t.Fatalf("restored %v", back)
-	}
-	stack.Eventually(t, 15*time.Second, "the restored note back on the integration branch", func() bool {
+	stack.Eventually(t, 15*time.Second, "the moved note on the integration branch", func() bool {
 		_, ok := b.GitHub.File(pr.Repository, "zeus/integration", ".zeus/files/notes/roadmap.md")
 		return ok
 	})
-
-	// The conflict copy becomes the file.
-	kept := app.Do(&pb.Request_ConflictResolve{ConflictResolve: &pb.ConflictResolve{Project: pr.Id, CopyPath: cp.Path, Keep: "copy"}}).GetFile()
-	if st, _, body := get("/v1/files/" + pr.Id + "/raw?path=notes/a.md"); kept.Path != "notes/a.md" || st != 200 || string(body) != "two" {
-		t.Fatalf("kept the copy: %v %q", kept, body)
+	app.Do(&pb.Request_FileDelete{FileDelete: &pb.FileDelete{Project: pr.Id, Path: "notes/roadmap.md"}})
+	if root := list(&pb.FilesList{}); root[".trash"] != nil || list(&pb.FilesList{Prefix: "notes"})["notes/roadmap.md"] != nil {
+		t.Fatalf("deleted note still listed %v", root)
 	}
-	if list(&pb.FilesList{Prefix: "notes"})[cp.Path] != nil {
-		t.Fatal("copy still listed")
+	stack.Eventually(t, 15*time.Second, "the deleted note gone from the integration branch", func() bool {
+		_, ok := b.GitHub.File(pr.Repository, "zeus/integration", ".zeus/files/notes/roadmap.md")
+		return !ok
+	})
+	if st, _, body := get("/v1/files/" + pr.Id + "/raw?path=notes/a.md"); st != 200 || string(body) != "two" {
+		t.Fatalf("the later write: %d %q", st, body)
 	}
 
 	// Every change was an event on files:<project>.
@@ -213,8 +203,8 @@ func TestFilesInTheApp(t *testing.T) {
 		}
 	}
 	for _, want := range []string{
-		"created uploads/" + day + "/shot.png", "updated notes/plan.md", "moved notes/roadmap.md", "deleted .trash/notes/roadmap.md",
-		"restored notes/roadmap.md", "created " + cp.Path, "updated notes/a.md",
+		"created uploads/" + day + "/shot.png", "updated notes/plan.md", "moved notes/roadmap.md", "deleted notes/roadmap.md",
+		"updated notes/a.md",
 	} {
 		if !changes[want] {
 			t.Fatalf("no file.changed %q in %v", want, changes)

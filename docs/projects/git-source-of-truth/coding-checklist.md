@@ -88,44 +88,77 @@ with its date and a note on what was done, or why its shape changed. Test items 
 
 ## Phase 6: project files
 
-- [ ] 6.1 Spike S3; the limit (D3) and the reference file (D4). Tests: none, docs or a spike.
-- [ ] 6.2 The project's S3 folder in the broker's bucket, objects not sealed (D5), and the request that lists it (the web's Assets tab builds on it).
-      Tests: T6.1.
-- [ ] 6.3 `.zeus/files/` replaces the synced folder; the daemon's pull and push of the folder go; a run sees the
-      files in its worktree. Tests: T6.2.
-- [ ] 6.4 The one-time move of `project_files`: small ones committed, big ones uploaded with a reference file;
-      kept versions and `.trash/` are not carried. Tests: T6.3.
-- [ ] 6.5 `files.list`, `files.search`, upload and raw keep their names and read the clone and the bucket;
-      `file.versions`, `file.restore` and `conflict.resolve` go. Tests: T6.4.
+- [x] 6.1 Spike S3; the limit (D3) and the reference file (D4). Tests: none, docs or a spike.
+      2026-12-15: rclone `nfsmount` mounts without root on macOS and uploads after its write-back delay; SeaweedFS
+      4.56 serves an IAM API on its S3 port once started with `-s3.iam.readOnly=false`, turns a policy into its own
+      actions (a bucket-wide action such as `GetBucketLocation` becomes reading the whole bucket, so the policy has
+      none), loses a change made at the same time as another (the broker makes one at a time), and a key it makes
+      can take minutes to work. The limit is the 5 MB rule of 2026-12-15; the reference file is
+      `<path>.ref.yaml` (design, section 5).
+- [x] 6.2 The project's S3 folder in the broker's bucket, objects not sealed (D5), and the request that lists it (the web's Assets tab builds on it).
+      Tests: T6.1. 2026-12-15: `project/assets`, `asset.list`, per-worker keys (`broker/pkg/bucket`,
+      `bucket.access_get`).
+- [x] 6.3 `.zeus/files/` replaces the synced folder; the daemon's pull and push of the folder go; a run sees the
+      files in its worktree. Tests: T6.2. 2026-12-15: changed shape: a run in a worktree on a worker that mounts
+      the bucket gets `$PROJECT_ASSETS` and no synced folder; a run with no worktree or no mount keeps the folder
+      (gaps.md), so the pull and push code stays for those.
+- [x] 6.4 The one-time move of `project_files`: small ones committed, big ones uploaded with a reference file;
+      kept versions and `.trash/` are not carried. Tests: T6.3. 2026-12-15: 50 files a pass with the files read-back;
+      versions and `.trash/` from before stay until upkeep drops them.
+- [x] 6.5 `files.list`, `files.search`, upload and raw keep their names and read the clone and the bucket;
+      `file.versions`, `file.restore` and `conflict.resolve` go. Tests: T6.4. 2026-12-15: they stay on the wire for
+      projects with no repository and are refused for one with a repository; the rows stay as the index.
 - [ ] 6.6 Apps' Files on every platform; contract 13; `apps.md` (project files), `run-a-broker.md` (S3 is
-      required), gaps rows. Tests: T6.5.
+      required), gaps rows. Tests: T6.5. 2026-12-15: in part: the web hides Versions and Undo in a project with a
+      repository; `apps.md`, `run-a-broker.md`, `storage.md` and the gaps rows are current; S3 stays optional (a
+      broker with none keeps binaries sealed). Left: the Apple apps (unbuilt here, D20) and contract 13.
 
 ## Phase 7: results as pull requests
 
-- [ ] 7.1 `report_output` refuses kind `file` (D16); the brief tells agents to open a pull request. Tests: T7.1.
-- [ ] 7.2 A thread's result in the apps is its pull request; `threads.md`; the gaps row "Results as pull requests".
-      Tests: T7.2.
+- [x] 7.1 `report_output` refuses kind `file` (D16); the brief tells agents to open a pull request. Tests: T7.1.
+      2026-12-15: the project side refuses any kind but `pr` and `link`, and a `project:` url; the daemon no longer
+      copies a reported file into the project files. No wire change: `Output.file` stays for outputs from before.
+- [x] 7.2 A thread's result in the apps is its pull request; `threads.md`; the gaps row "Results as pull requests".
+      Tests: T7.2. 2026-12-15: the web already drew a pull request as its chip with its state; the Library's
+      filters are All, PRs and Links. The Apple apps are unchanged (D20).
 
 ## Phase 8: connector values in OpenBao
 
-- [ ] 8.1 Spike S4. Starts after web-navigation phase 4 reports. Tests: none, docs or a spike.
-- [ ] 8.2 `vault` reads and writes the key-value store, one path a connector; `lease` is the only caller. Tests: T8.1.
-- [ ] 8.3 The one-way move of sealed values at the first start; the broker refuses to start without `-bao`.
+- [x] 8.1 Spike S4. Starts after web-navigation phase 4 reports. Tests: none, docs or a spike. 2026-12-15: not
+      needed (plan.md, S4).
+- [x] 8.2 `vault` reads and writes the key-value store, one path a connector; `lease` is the only caller. Tests: T8.1.
+- [x] 8.3 The one-way move of sealed values at the first start; the broker refuses to start without `-bao`.
       Tests: T8.2, T8.3.
       2026-12-14: 8.2 and 8.3 are built by connectors P4 (`ad13c5dc`): one KV mount with a prefix a workspace,
       the move as a migration step before the sealed columns are dropped ([connectors](../connectors/README.md)).
-- [ ] 8.4 `deploy/` stacks, `run-a-broker.md`, `security.md`; the gaps rows "Connectors" and "OpenBao is the
-      secret store". Tests: none, docs or a spike.
+- [x] 8.4 `deploy/` stacks, `run-a-broker.md`, `security.md`; the gaps rows "Connectors" and "OpenBao is the
+      secret store". Tests: none, docs or a spike. 2026-12-15: done by connectors P4: `compose.yaml` runs OpenBao,
+      `run-a-broker.md` and `security.md` say it is required, "OpenBao is the secret store" is gone and
+      "Connectors" names only what is left of that project.
 
 ## Phase 9: thin Postgres
 
-- [ ] 9.1 Migrations that drop the emptied tables and columns. Tests: T9.1.
-- [ ] 9.2 The standby keeps a clone; the sealed backup covers the live streams only. Tests: T9.2.
-- [ ] 9.3 `tools/rename` renames `.zeus/` and the integration branch. Tests: T9.3.
+- [ ] 9.1 Migrations that drop the emptied tables and columns. Tests: T9.1. 2026-12-15: open, for the owner. No
+      table is emptied: D11 keeps `memory_entries` as the index of the memory files, phase 5 keeps the schedule rows
+      as the scheduler's mirror and `policy_files` as the trusted policy, phase 6 keeps `project_files` as the index,
+      and a project from before with no repository runs on all of them. The sealed columns went with connectors P4.
+      Dropping the rest means the apps and the coordinator's tools read git with no index, and those projects
+      moved to a repository: a change of D11 and of phases 4 to 6.
+- [x] 9.2 The standby keeps a clone; the sealed backup covers the live streams only. Tests: T9.2. 2026-12-15: in
+      part: each copy a standby keeps clones or fetches the project's repository, with the project's credential,
+      which the forge now gives the standby too. The copy and the backup still cover the whole records database,
+      which keeps the index tables (9.1).
+- [x] 9.3 `tools/rename` renames `.zeus/` and the integration branch. Tests: T9.3. 2026-12-15: it rewrote the two
+      constants already; it now also rewrites both names in briefs, tool descriptions and docs, leaving audits and
+      finished projects as written.
 - [ ] 9.4 The two changed lines of [the broker as a control plane](../../product/infrastructure/README.md#the-broker-is-a-control-plane); the gaps section for this design is empty. Tests: none, docs or a spike.
+      2026-12-15: the two lines say what is built (state in `.zeus/` and the bucket, the records keep an index of
+      it, the standby keeps the clone). The gaps section is not empty: its rows name what 9.1, D20 and the
+      connectors project leave open.
 
 ## Finish
 
-- [ ] F.1 Current-state pages updated in each phase's pull request.
-- [ ] F.2 What is left open is named, and in `gaps.md` where it is a gap.
+- [x] F.1 Current-state pages updated in each phase's pull request.
+- [x] F.2 What is left open is named, and in `gaps.md` where it is a gap. 2026-12-15: 9.1 (owner), the Apple parts
+      (D20), T6.5, and the deployment checklist, which was not run.
 - [ ] F.3 Moved to `finished/`, row added.

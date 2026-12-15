@@ -11,6 +11,7 @@ import (
 	"sync"
 	"unicode/utf8"
 
+	"example.com/app/project/assets"
 	"example.com/app/shared/common/secrets"
 	"example.com/app/shared/common/stategit"
 	"example.com/app/shared/common/wire"
@@ -99,6 +100,9 @@ func (c *gitCache) put(id string, b []byte) {
 
 // bytesOf are the bytes of a stored file, from git or the bucket.
 func (s *Service) bytesOf(ctx context.Context, f store.ProjectFile) ([]byte, error) {
+	if inAssets(f.Blob) {
+		return s.assetBytes(ctx, f)
+	}
 	if !inGit(f.Blob) {
 		var buf bytes.Buffer
 		err := s.blobs.Get(f.ProjectID, f.Blob, &buf)
@@ -120,9 +124,10 @@ func (s *Service) bytesOf(ctx context.Context, f store.ProjectFile) ([]byte, err
 	return b, nil
 }
 
-// dropBytes removes a file's bytes from the bucket; git keeps its history, so a git file has nothing to drop here.
+// dropBytes removes a sealed file's bytes from the bucket; git keeps its history, so a git file has nothing to drop
+// here, and an asset goes with dropAsset.
 func (s *Service) dropBytes(id string) {
-	if id != "" && !inGit(id) {
+	if sealed(id) {
 		_ = s.blobs.Delete(id)
 	}
 }
@@ -139,6 +144,9 @@ func (s *Service) Sync(ctx context.Context) {
 			continue
 		}
 		s.readBack(ctx, p.ID)
+		if s.assets != nil {
+			s.assetsBack(ctx, p.ID)
+		}
 		s.moveToGit(ctx, p.ID, moveBatch)
 	}
 }
@@ -162,6 +170,10 @@ func (s *Service) readBack(ctx context.Context, project string) {
 	}
 	for full, sha := range head {
 		p := strings.TrimPrefix(full, GitFolder)
+		if a := assets.AssetPath(p); a != "" {
+			s.refBack(ctx, project, a, full, rows, waiting[full])
+			continue
+		}
 		id := gitBlob + sha
 		cur, ok := rows[p]
 		if waiting[full] || (ok && (cur.Blob == id || !inGit(cur.Blob))) || cleanOK(p) != nil {
@@ -183,12 +195,47 @@ func (s *Service) readBack(ctx context.Context, project string) {
 		}
 	}
 	for p, f := range rows {
+		if inAssets(f.Blob) {
+			if _, there := head[refFile(p)]; !there && !waiting[refFile(p)] && s.assets != nil {
+				// The reference is gone from the branch: so is the asset.
+				_ = s.q.DeleteFileRow(ctx, store.DeleteFileRowParams{ProjectID: project, Path: p})
+				_ = s.assets.Delete(ctx, project, p)
+				s.fileChanged(ctx, f, "deleted", p)
+			}
+			continue
+		}
 		if _, there := head[GitFolder+p]; there || !inGit(f.Blob) || waiting[GitFolder+p] {
 			continue
 		}
 		// The file is gone from the branch; git keeps its history.
 		_ = s.q.DeleteFileRow(ctx, store.DeleteFileRowParams{ProjectID: project, Path: p})
 		s.fileChanged(ctx, f, "deleted", p)
+	}
+}
+
+// refBack makes the row of the asset at p follow its reference file at the head: a reference a pull request brought
+// names an object that is already in the bucket, written through a mount.
+func (s *Service) refBack(ctx context.Context, project, p, full string, rows map[string]store.ProjectFile, waiting bool) {
+	cur, ok := rows[p]
+	if waiting || cleanOK(p) != nil || (ok && !inAssets(cur.Blob)) {
+		return
+	}
+	b, found, err := s.git.Read(ctx, project, full)
+	if err != nil || !found {
+		return
+	}
+	ref, err := assets.ParseRef(b)
+	if err != nil || ref.Object != p || (ok && cur.Blob == assetBlob+ref.SHA256) {
+		return
+	}
+	var f store.ProjectFile
+	if ok {
+		f, err = s.q.UpdateFile(ctx, store.UpdateFileParams{ProjectID: project, Path: p, Version: cur.Version, Blob: assetBlob + ref.SHA256, Sha256: ref.SHA256, Size: ref.Size, Actor: "thread"})
+	} else {
+		f, err = s.q.InsertFile(ctx, store.InsertFileParams{ProjectID: project, Path: p, Blob: assetBlob + ref.SHA256, Sha256: ref.SHA256, Size: ref.Size, Actor: "thread"})
+	}
+	if err == nil {
+		s.fileChanged(ctx, f, map[bool]string{true: "updated", false: "created"}[ok], "")
 	}
 }
 
@@ -200,7 +247,7 @@ func cleanOK(p string) error {
 	return err
 }
 
-// moveToGit moves up to n text files of the project from the bucket into git. Same path, version and content: only
+// moveToGit moves up to n sealed files of the project into git or its bucket folder. Same path, version and content: only
 // where the bytes are changes, so no run sees a new version. Recently Deleted and conflict copies stay.
 func (s *Service) moveToGit(ctx context.Context, project string, n int) int {
 	stored, err := s.q.ListFiles(ctx, project)
@@ -219,16 +266,23 @@ func (s *Service) moveToGit(ctx context.Context, project string, n int) int {
 	return moved
 }
 
-// toGit moves one file's bytes from the bucket into git when the rule says they belong there.
+// toGit moves one sealed file's bytes into git when the rule says they belong there, else into the project's bucket
+// folder. Kept versions, Recently Deleted and conflict copies are not carried: they stay until upkeep drops them.
 func (s *Service) toGit(ctx context.Context, f store.ProjectFile) bool {
-	if inGit(f.Blob) || f.Size >= gitMax || strings.HasPrefix(f.Path, trashDir) || f.ConflictOf != "" || !s.hasRepository(ctx, f.ProjectID) {
+	if !sealed(f.Blob) || strings.HasPrefix(f.Path, trashDir) || f.ConflictOf != "" || !s.hasRepository(ctx, f.ProjectID) {
+		return false
+	}
+	if s.assets == nil && f.Size >= gitMax {
 		return false
 	}
 	var buf bytes.Buffer
-	if s.blobs.Get(f.ProjectID, f.Blob, &buf) != nil || !ForGit(buf.Bytes()) {
+	if s.blobs.Get(f.ProjectID, f.Blob, &buf) != nil {
 		return false
 	}
 	b := buf.Bytes()
+	if !ForGit(b) {
+		return s.toAssetsFolder(ctx, f, b)
+	}
 	id := gitID(b)
 	if s.git.Write(ctx, f.ProjectID, GitFolder+f.Path, b, "Move "+path.Base(f.Path)+" from the bucket to git") != nil {
 		return false
@@ -237,6 +291,18 @@ func (s *Service) toGit(ctx context.Context, f store.ProjectFile) bool {
 		return false
 	}
 	s.cache.put(id, b)
+	s.dropBytes(f.Blob)
+	return true
+}
+
+func (s *Service) toAssetsFolder(ctx context.Context, f store.ProjectFile, b []byte) bool {
+	if s.assets == nil {
+		return false
+	}
+	id, err := s.putAsset(ctx, f.ProjectID, f.Path, b, "Move to the bucket folder:")
+	if err != nil || s.q.MoveFileBytes(ctx, store.MoveFileBytesParams{ProjectID: f.ProjectID, Path: f.Path, Blob: f.Blob, ToBlob: id}) != nil {
+		return false
+	}
 	s.dropBytes(f.Blob)
 	return true
 }

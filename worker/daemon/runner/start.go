@@ -134,6 +134,12 @@ func (r *run) start(ctx context.Context) error {
 			"What you change there reaches every thread when your turn ends, and a text file there is committed to the repository's " +
 			".zeus/files/ as it is, with no review: write documents in your worktree instead. Binaries and files of 5 MB or more belong here."
 	}
+	if r.assets != "" {
+		sys += "\n\nProject assets: " + r.assets + " (also $PROJECT_ASSETS), the project's folder in its bucket, shared by every thread at once. " +
+			"Binaries, files of 5 MB or more and text holding a secret you cannot redact go there; text goes in your worktree under .zeus/files/ " +
+			"and reaches the others through your pull request. What you write there shows in Files within minutes, with a reference file " +
+			"committed to the project's .zeus/files/."
+	}
 	if r.host {
 		sys += "\n\nYou drive this computer's real screen, the person's own desktop, through the computer_* tools. Take a screenshot first, then act. " +
 			"It is their session: leave their windows, files and sign-ins as they are. The person may take over the screen; wait when told so."
@@ -175,6 +181,9 @@ func (r *run) start(ctx context.Context) error {
 	}
 	if r.files != nil {
 		env["PROJECT_FILES"] = r.files.dir
+	}
+	if r.assets != "" {
+		env["PROJECT_ASSETS"] = r.assets
 	}
 	if err := r.signIn(ctx, env, &spec); err != nil {
 		r.sock.Close()

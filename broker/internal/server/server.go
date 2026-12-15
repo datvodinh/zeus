@@ -21,17 +21,18 @@ import (
 	"example.com/app/broker/internal/gateway/editor"
 	"example.com/app/broker/internal/gateway/homes"
 	"example.com/app/broker/internal/gateway/homes/clock"
-	"example.com/app/broker/internal/metrics"
 	"example.com/app/broker/internal/worker/backup"
 	"example.com/app/broker/internal/worker/late"
 	"example.com/app/broker/internal/worker/standby"
 	"example.com/app/broker/pkg/auth"
+	"example.com/app/broker/pkg/bucket"
 	"example.com/app/broker/pkg/fleet"
 	"example.com/app/broker/pkg/github"
 	"example.com/app/broker/pkg/lease"
 	"example.com/app/broker/pkg/pairing"
 	"example.com/app/broker/pkg/push"
 	"example.com/app/project/blob"
+	"example.com/app/project/files"
 	"example.com/app/shared/db"
 	"example.com/app/shared/db/gen/store"
 	"example.com/app/shared/eventlog"
@@ -81,8 +82,11 @@ type Config struct {
 	UnsignedDownloads bool
 	// Migrate runs goose migrations on start.
 	Migrate bool
-	// Blobs names the S3 bucket sealed blobs go to; the zero value keeps them in the data folder.
+	// Blobs names the S3 bucket sealed blobs go to; the zero value keeps them in the data folder. The projects'
+	// assets are in the same bucket, under <workspace>/assets/.
 	Blobs blob.S3
+	// Workers say how workers reach the bucket and get their keys to the assets (pkg/bucket).
+	Workers WorkerBucket
 	// VaultKeys say where the keys that seal stored credentials and the machine CA's key are: files in the data
 	// folder, or OpenBao.
 	VaultKeys lease.Keys
@@ -154,6 +158,9 @@ type Server struct {
 	gh     *github.App
 	blobs  *blob.Store
 	apns   *push.APNs
+	// assets is the projects' bucket folders, nil without a bucket; bucket gives workers their keys to them.
+	assets files.Assets
+	bucket *bucket.Service
 	// editors are the editors open through this broker, shared by its workspaces.
 	editors *editor.Hub
 	moves   *moves
@@ -290,6 +297,9 @@ func Open(ctx context.Context, workspace string, cfg Config, h Shared) (*Server,
 	s := &Server{
 		cfg: cfg, pool: pool, q: q, log: eventlog.New(pool), ca: ca, auth: h.Auth, lease: leaser, logger: logger, gh: h.GitHub, blobs: blobs, apns: h.APNs, editors: h.Editor,
 		workspace: workspace, first: workspace == h.First, owner: func(ctx context.Context) string { return h.Owner(ctx, workspace) },
+	}
+	if s.bucket, s.assets, err = openAssets(workspace, &cfg, logger); err != nil {
+		return nil, err
 	}
 	s.features = newFeatures(s, cfg, pool, q)
 	if err := s.homes.LoadShared(ctx); err != nil {
@@ -477,20 +487,3 @@ func (s *Server) emit(ctx context.Context, stream string, ev *pb.StreamEvent) *p
 }
 
 func (s *Server) settings(ctx context.Context) *pb.Settings { return s.Settings(ctx) }
-
-// openBlobs opens a workspace's blob store: in its data folder, or in the broker's bucket under the workspace's
-// own prefix. The store key is in the data folder either way.
-func openBlobs(ctx context.Context, workspace string, cfg *Config) (*blob.Store, error) {
-	dir := filepath.Join(cfg.DataDir, "blobs")
-	var ks blob.KeySealer
-	if s := cfg.VaultKeys.Sealer(workspace, "blob.key"); s != nil {
-		ks = s
-	}
-	if !cfg.Blobs.Use() {
-		return blob.OpenSealed(ctx, dir, ks)
-	}
-	c := cfg.Blobs
-	c.Prefix = workspace + "/"
-	c.Transport = metrics.Calls("bucket", nil)
-	return blob.OpenS3(ctx, dir, c, ks)
-}

@@ -21,6 +21,9 @@ const PROJECT_SWIFT = [
 const STATEGIT = (name) =>
   `package stategit\n\nconst Folder = ".${name}"\n\nconst IntegrationBranch = "${name}/integration"\n`;
 
+const BRIEF = (name) =>
+  `package runner\n\nconst brief = "commit under .${name}/files/ for ${name}/integration; mail bold@${name}.example"\n`;
+
 const LABEL = (label) => `package userservice\n\nconst Label = "${label}"\n`;
 
 function fixture(product) {
@@ -40,6 +43,9 @@ function fixture(product) {
     "apps/apple/Project.swift": PROJECT_SWIFT,
     "shared/common/stategit/stategit.go": STATEGIT("old"),
     "broker/pkg/userservice/sh.go": LABEL("io.app.daemon"),
+    "worker/run.go": BRIEF("old"),
+    "docs/product/files.md": "Text is in .old/files/ on old/integration.\n",
+    "docs/audits/files.md": "Text is in .old/files/ on old/integration.\n",
     "apps/pwa/desktop/src-tauri/tauri.conf.json": JSON.stringify({
       productName: "Old Name",
       identifier: "io.example.old.desktop",
@@ -81,6 +87,12 @@ test("a new product name renames the state folder and the integration branch, in
   assert.equal(out.code, 0, out.out);
   assert.match(out.stdout, /state: \.acme on acme\/integration\n$/);
   assert.equal(f.read("shared/common/stategit/stategit.go"), STATEGIT("acme"));
+  assert.equal(
+    f.read("worker/run.go"),
+    'package runner\n\nconst brief = "commit under .acme/files/ for acme/integration; mail bold@old.example"\n',
+  );
+  assert.equal(f.read("docs/product/files.md"), "Text is in .acme/files/ on acme/integration.\n");
+  assert.equal(f.read("docs/audits/files.md"), "Text is in .old/files/ on old/integration.\n");
 });
 
 test("without a product name it fails and leaves the tree as it was", {

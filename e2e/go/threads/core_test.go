@@ -30,7 +30,7 @@ const workerBasic = `{"rules":[
    {"tool":"Write","input":{"file_path":"hello.txt","content":"hi"}},
    {"tool":"Bash","input":{"command":"cat hello.txt","description":"Show the file"}},
    {"mcp":"post_progress","args":{"checklist":[{"text":"Write the file","state":"done"},{"text":"Check it","state":"done"}]}},
-   {"mcp":"report_output","args":{"kind":"file","name":"hello.txt","url":"hello.txt"}},
+   {"mcp":"report_output","args":{"kind":"pr","name":"#1 hello.txt","url":"https://example.com/acme/web/pull/1"}},
    {"text":"Wrote hello.txt with hi in it."}]}
 ]}`
 

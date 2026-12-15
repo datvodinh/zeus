@@ -89,20 +89,22 @@ rewritten in the same pull request, and the history is in git.
 ### The broker is a control plane
 
 The broker keeps sign-in and workspaces, the machine registry (pairing, the CA, certificates, daemon updates), the
-secrets service and a relay between the apps and your computers. It runs no harness. A project's records (chat,
-threads, the event log, the Inbox, policy, placement, schedules, memory and files) live on one of your own
-computers, its coordinator's, whose daemon runs the project side on its own database; the apps are a remote view of
-it. What the broker keeps about such a project is its name, avatar, which computer holds it and badge counts, plus a
-sealed backup it cannot open. It holds no project's records itself: a project needs a computer from its first moment
-([A project on its computer](hosts.md#a-project-on-its-computer)).
+secrets service and a relay between the apps and your computers. It runs no harness. A project's durable agentic
+state (instructions, memory, schedules, policy, thread summaries and text files) is in its repository's `.zeus/` on
+your git host, and its binaries in its folder of the broker's bucket ([storage.md](storage.md#storage)). Its records
+(chat, threads, the event log, the Inbox, placement, and an index of `.zeus/` rebuilt from git) live on one of your
+own computers, its coordinator's, whose daemon runs the project side on its own database; the apps are a remote view
+of it. What the broker keeps about such a project is its name, avatar, which computer holds it and badge counts,
+plus a sealed backup it cannot open. It holds no project's records itself: a project needs a computer from its first
+moment ([A project on its computer](hosts.md#a-project-on-its-computer)).
 
 - **Model sign-ins and keys never reach the broker.** Each worker runs its agents on its own sign-in or key
   ([harnesses.md](harnesses.md#sign-ins-and-limits)).
 - **Other secrets stay in the broker's secrets service.** The computer that holds a project hands them out as
   stand-ins against a grant, and the broker puts the values in only on the way to the computer the grant names
   ([secrets.md](secrets.md#secrets-the-vault-and-leases)).
-- **A standby computer is optional.** It keeps a sealed copy and takes the project over while its computer is away
-  ([The standby's copy](hosts.md#the-standbys-copy)).
+- **A standby computer is optional.** It keeps a sealed copy and the project's clone, and takes the project over
+  while its computer is away ([The standby's copy](hosts.md#the-standbys-copy)).
 - **Coordinators of one owner's projects message each other** through the relay, labeled as information and never
   as an approval ([coordinator.md](../agents/coordinator.md#coordinators-messaging-each-other)).
 - **One broker serves several workspaces**, each apart by construction: its own schema, data folder, OpenBao path and

@@ -34,7 +34,7 @@ const workerOpenCode = `{"rules":[
    {"think":"Plan the build."},
    {"cmd":"echo built > out.txt && cat out.txt"},
    {"write":{"path":"notes.md","content":"# Notes\nbuilt by opencode\n"}},
-   {"mcp":"report_output","args":{"kind":"file","name":"notes.md","url":"notes.md"}},
+   {"mcp":"report_output","args":{"kind":"link","name":"notes.md","url":"https://example.com/notes.md"}},
    {"todo":[{"content":"Build it","status":"completed"},{"content":"Write notes","status":"completed"}]},
    {"text":"Built and wrote the notes."}]}
 ]}`

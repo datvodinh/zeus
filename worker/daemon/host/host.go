@@ -14,6 +14,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"example.com/app/project/blob"
+	"example.com/app/project/files"
 	"example.com/app/project/side"
 	"example.com/app/shared/common/tunnel"
 	"example.com/app/shared/computers"
@@ -22,6 +23,7 @@ import (
 	"example.com/app/shared/eventlog"
 	pb "example.com/app/shared/gen/protocolv1"
 	"example.com/app/shared/seam/remote"
+	"example.com/app/worker/daemon/bucket"
 )
 
 // Service runs the project side once the records are open.
@@ -64,6 +66,11 @@ type Service struct {
 	// Sign signs with this computer's machine key: the grants for the secrets its projects' runs get. Set once,
 	// before Open.
 	Sign func(msg []byte) []byte
+	// Assets is the projects' bucket folders through this worker's keys; set once, before Open. A broker with no
+	// bucket gives no keys, and then a project's binaries stay sealed blobs.
+	Assets *bucket.Store
+	// Kept is told each project whose copy this computer now keeps as its standby; set once, before Open.
+	Kept func(project string)
 }
 
 // New prepares the project side; dir is where it keeps files beside the database, and call reaches the broker.
@@ -107,7 +114,7 @@ func (s *Service) Open(ctx context.Context, url string) (schema int64, err error
 		}
 	})
 	sd := side.New(side.Config{}.WithDefaults(), side.Deps{
-		Pool: pool, Q: store.New(pool), Log: elog, Blobs: blobs, Online: s.online, Logger: s.log,
+		Pool: pool, Q: store.New(pool), Log: elog, Blobs: blobs, Assets: s.assets(ctx), Online: s.online, Logger: s.log,
 		Leases: c, Logins: c, Credentials: c, Models: c, StepUp: c, GitHub: c, Control: c,
 	})
 	run, stop := context.WithCancel(context.WithoutCancel(ctx))
@@ -118,6 +125,20 @@ func (s *Service) Open(ctx context.Context, url string) (schema int64, err error
 	s.log.Info("project side running", "schema", schema)
 	go s.Hello(run)
 	return schema, nil
+}
+
+// assets is the bucket when this worker can open it, else nil.
+func (s *Service) assets(ctx context.Context) files.Assets {
+	if s.Assets == nil {
+		return nil
+	}
+	ctx, cancel := context.WithTimeout(ctx, 15*time.Second)
+	defer cancel()
+	if err := s.Assets.Ready(ctx); err != nil {
+		s.log.Info("the projects' binaries stay sealed blobs here", "why", err)
+		return nil
+	}
+	return s.Assets
 }
 
 func tick(ctx context.Context, sd *side.Side) {

@@ -16,8 +16,6 @@ import (
 	"strings"
 	"sync"
 	"time"
-
-	projfiles "example.com/app/project/files"
 )
 
 // The project folder: every run gets its own copy of the project's files at <work>/projects/<project>/<thread>/,
@@ -49,8 +47,28 @@ func (r *run) projectFiles() *projFiles {
 	if r.a.Run.Harness == "script" || r.a.Thread.GetProject() == "" {
 		return nil
 	}
+	if dir := r.assetsDir(); dir != "" {
+		// A worktree has the project's text files under .zeus/files/, and the mount has the rest.
+		r.assets = dir
+		return nil
+	}
 	root := filepath.Join(r.d.cfg.WorkDir, "projects", r.a.Thread.GetProject())
 	return &projFiles{dir: filepath.Join(root, r.a.Thread.Id), state: filepath.Join(root, r.a.Thread.Id+".sync.json")}
+}
+
+// assetsDir is the project's folder in the mounted bucket when the run works in a git worktree, else "".
+func (r *run) assetsDir() string {
+	if r.d.cfg.Assets == nil {
+		return ""
+	}
+	if _, err := os.Stat(filepath.Join(r.cwd, ".git")); err != nil {
+		return ""
+	}
+	dir := r.d.cfg.Assets(r.a.Thread.GetProject())
+	if dir == "" || os.MkdirAll(dir, 0o700) != nil {
+		return ""
+	}
+	return dir
 }
 
 func (p *projFiles) load() map[string]syncEntry {
@@ -303,80 +321,4 @@ func (r *run) syncUp(ctx context.Context) []string {
 func insideDir(dir, p string) bool {
 	rel, err := filepath.Rel(dir, p)
 	return err == nil && rel != ".." && !strings.HasPrefix(rel, ".."+string(filepath.Separator))
-}
-
-// reportArgs: a text file in the thread's git worktree is in its pull request, so it stays there, and one under
-// .zeus/files/ becomes project:<path>, which opens once the pull request is merged. Any other file goes into the
-// project's files (outputs/ unless it is already there) with the turn's other changes, and becomes project:<path>.
-func (r *run) reportArgs(raw json.RawMessage) json.RawMessage {
-	var a map[string]any
-	if r.files == nil || json.Unmarshal(raw, &a) != nil || a["kind"] != "file" {
-		return raw
-	}
-	u, _ := a["url"].(string)
-	if u == "" || strings.Contains(u, "://") || strings.HasPrefix(u, "project:") {
-		return raw
-	}
-	src := u
-	if !filepath.IsAbs(src) {
-		src = filepath.Join(r.cwd, src)
-	}
-	info, err := os.Stat(src)
-	if err != nil || !info.Mode().IsRegular() || info.Size() > filesMax {
-		return raw
-	}
-	if rel, ok := r.inWorktree(src); ok {
-		if p, under := strings.CutPrefix(rel, projfiles.GitFolder); under {
-			a["url"] = "project:" + p
-			b, _ := json.Marshal(a)
-			return b
-		}
-		return raw
-	}
-	rel, err := filepath.Rel(r.files.dir, src)
-	if err != nil || strings.HasPrefix(rel, "..") {
-		if r.scanner().File(src, filepath.Base(src)) {
-			return raw
-		}
-		rel = filepath.Join("outputs", filepath.Base(src))
-		if err := copyFile(src, filepath.Join(r.files.dir, rel)); err != nil {
-			return raw
-		}
-	}
-	a["url"] = "project:" + filepath.ToSlash(rel)
-	b, _ := json.Marshal(a)
-	return b
-}
-
-// inWorktree is src's path in the thread's git worktree when it is a text file that belongs in git.
-func (r *run) inWorktree(src string) (string, bool) {
-	if _, err := os.Stat(filepath.Join(r.cwd, ".git")); err != nil || !insideDir(r.cwd, src) {
-		return "", false
-	}
-	b, err := os.ReadFile(src)
-	if err != nil || !projfiles.ForGit(b) {
-		return "", false
-	}
-	rel, err := filepath.Rel(r.cwd, src)
-	return filepath.ToSlash(rel), err == nil
-}
-
-func copyFile(src, dst string) error {
-	in, err := os.Open(src)
-	if err != nil {
-		return err
-	}
-	defer func() { _ = in.Close() }()
-	if err := os.MkdirAll(filepath.Dir(dst), 0o700); err != nil {
-		return err
-	}
-	out, err := os.OpenFile(dst, os.O_CREATE|os.O_WRONLY|os.O_TRUNC, 0o600)
-	if err != nil {
-		return err
-	}
-	if _, err := io.Copy(out, in); err != nil {
-		_ = out.Close()
-		return err
-	}
-	return out.Close()
 }

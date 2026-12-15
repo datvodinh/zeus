@@ -29,8 +29,10 @@ type Service struct {
 	blobs *blob.Store
 	host  Host
 	// git keeps the text files of a project with a repository (git.go); nil keeps every file in the bucket.
-	git   Git
-	cache gitCache
+	git Git
+	// assets is the bucket folders of projects with a repository (assets.go); nil keeps their binaries sealed.
+	assets Assets
+	cache  gitCache
 }
 
 func New(q *store.Queries, blobs *blob.Store, host Host, git Git) *Service {

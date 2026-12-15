@@ -1,5 +1,5 @@
-// Library: every output threads made (PRs, files, screenshots), filtered All / Files / PRs. With a project it is
-// the project's Outputs tab. A pull request several threads recorded is one tile, merged by its link.
+// Library: every result threads reported, filtered All / PRs / Links; files from before results became pull
+// requests list as links. With a project it is the project's Outputs tab. A pull request several threads recorded is one tile, merged by its link.
 import { LibraryTile } from "@app/ui";
 import { useState } from "react";
 import { ArtifactTabs } from "../../components/chrome/ArtifactTabs.tsx";
@@ -16,7 +16,7 @@ import { navigate } from "../../lib/router.ts";
 import { PullTile } from "./PullTile.tsx";
 import { tilesOf } from "./pulls.ts";
 
-const filters = ["All", "Files", "PRs"] as const;
+const filters = ["All", "PRs", "Links"] as const;
 
 export function LibraryScreen({ project }: { project?: string }) {
   const { projects } = useProjects();

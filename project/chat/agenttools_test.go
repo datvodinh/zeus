@@ -78,13 +78,12 @@ func TestAgentToolPostsAThreadsMessageInTheChatAndItsOwnStream(t *testing.T) {
 func TestAgentToolReportOutput(t *testing.T) {
 	t.Parallel()
 	cases := []struct {
-		name, args, kind, url, file, mime string
+		name, args, kind, url string
 	}{
-		{"a link by default", `{"name":"PR","url":"https://example.com/pr/1"}`, "link", "https://example.com/pr/1", "", ""},
-		{"a kind as given", `{"kind":"report","name":"R","url":"https://example.com/r"}`, "report", "https://example.com/r", "", ""},
-		{"a project file", `{"kind":"file","name":"Report","url":"project:reports/q3.md"}`, "file", "project:reports/q3.md", "reports/q3.md", "text/markdown"},
-		{"nothing given", `{}`, "link", "", "", ""},
-		{"not JSON", `{"kind":`, "link", "", "", ""},
+		{"a link by default", `{"name":"PR","url":"https://example.com/pr/1"}`, "link", "https://example.com/pr/1"},
+		{"a pull request", `{"kind":"pr","name":"#1","url":"https://example.com/acme/web/pull/1"}`, "pr", "https://example.com/acme/web/pull/1"},
+		{"nothing given", `{}`, "link", ""},
+		{"not JSON", `{"kind":`, "link", ""},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
@@ -102,13 +101,27 @@ func TestAgentToolReportOutput(t *testing.T) {
 			if o == nil || o.Id == "" || ev.Id != "out:"+o.Id {
 				t.Fatalf("event %q does not carry its output's id: %v", ev.Id, o)
 			}
-			if o.Kind != c.kind || o.Url != c.url || o.GetFile().GetPath() != c.file {
-				t.Errorf("got kind %q url %q file %q", o.Kind, o.Url, o.GetFile().GetPath())
-			}
-			if c.mime != "" && !strings.HasPrefix(o.GetFile().GetMime(), c.mime) {
-				t.Errorf("mime %q, want %s", o.GetFile().GetMime(), c.mime)
+			if o.Kind != c.kind || o.Url != c.url || o.GetFile() != nil {
+				t.Errorf("got kind %q url %q file %v", o.Kind, o.Url, o.GetFile())
 			}
 		})
+	}
+}
+
+// A thread's result is a pull request or a link: a file goes in a pull request, so the kind is refused (D16).
+func TestAgentToolReportOutputRefusesFiles(t *testing.T) {
+	t.Parallel()
+	for _, args := range []string{
+		`{"kind":"file","name":"Report","url":"project:reports/q3.md"}`,
+		`{"kind":"file","name":"Report","url":"report.txt"}`,
+		`{"kind":"screenshot","name":"Screen","url":"shot.png"}`,
+		`{"name":"Report","url":"project:reports/q3.md"}`,
+	} {
+		h := &fakeHost{}
+		_, err := unitCoordinator(h).AgentTool(context.Background(), unitRun, unitThread, "report_output", args)
+		if err == nil || !strings.Contains(err.Error(), "open_pull_request") || len(h.emits) != 0 {
+			t.Errorf("%s: err %v, %d events", args, err, len(h.emits))
+		}
 	}
 }
 

@@ -45,6 +45,9 @@ func (o own) FromMachine(ctx context.Context, d *computers.Machine, req *pb.Requ
 	case *pb.Request_UsageReport:
 		o.usageReport(ctx, p.UsageReport)
 		return nil, true, nil
+	case *pb.Request_BucketAccessGet:
+		a, err := o.s.bucket.Access(ctx, d.ID)
+		return &pb.Response{Result: &pb.Response_BucketAccess{BucketAccess: a}}, true, err
 	}
 	return nil, false, nil
 }

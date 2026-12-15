@@ -60,9 +60,6 @@ func (r *run) handleSock(ctx context.Context, req toolsock.Request) toolsock.Res
 				return toolsock.Response{Error: why}
 			}
 		}
-		if req.Tool == "report_output" {
-			req.Args = r.reportArgs(req.Args)
-		}
 		res, err := r.agentTool(ctx, req.Tool, req.Args)
 		if err != nil {
 			return toolsock.Response{Error: err.Error()}

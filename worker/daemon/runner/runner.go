@@ -34,6 +34,8 @@ type Config struct {
 	Sandboxes, HostScreen bool
 	// OnTurn is told a thread's agent started or ended a turn here (Busy says which).
 	OnTurn func(thread string)
+	// Assets is a project's folder in the mounted bucket, "" while there is none.
+	Assets func(project string) string
 }
 
 // Runner holds this computer's runs by id.

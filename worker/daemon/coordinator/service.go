@@ -142,7 +142,7 @@ func (s *Service) RunWake(ctx context.Context, conn *wire.Conn, w *pb.Wake) {
 		done.Error = err.Error()
 		return
 	}
-	s.keepClone(ctx, conn, w.Project)
+	s.keepClone(ctx, conn.Call, w.Project)
 	env, home, err := s.hostLogin(ctx, conn, w.Id, host)
 	if err != nil {
 		done.Outcome, done.Error = "no_login", err.Error()

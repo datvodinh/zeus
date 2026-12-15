@@ -215,10 +215,13 @@ func TestGitCredentialIsGivenOnlyForTheRunsRepositories(t *testing.T) {
 	}
 }
 
-func TestProjectCredentialGoesOnlyToTheCoordinatorsComputer(t *testing.T) {
+func TestProjectCredentialGoesOnlyToTheCoordinatorsComputerAndItsStandby(t *testing.T) {
 	w := newWorld(t)
 	ctx := context.Background()
-	w.exec(`UPDATE projects SET coordinator_machine = 'm1' WHERE id IN ('p1', 'p2')`)
+	w.exec(`UPDATE projects SET coordinator_machine = 'm1', coordinator_standby = 'm3' WHERE id IN ('p1', 'p2')`)
+	if got, err := w.s.GitCredential(ctx, &computers.Machine{ID: "m3"}, &pb.GitCredentialGet{Project: "p1"}); err != nil || got.Password != "app-token" {
+		t.Errorf("the standby got %v, %v", got, err)
+	}
 
 	got, err := w.s.GitCredential(ctx, &computers.Machine{ID: "m1"}, &pb.GitCredentialGet{Project: "p1"})
 	if err != nil {

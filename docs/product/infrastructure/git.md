@@ -12,8 +12,9 @@ the broker reads them ([run-a-broker.md](run-a-broker.md#the-stack)); code in `b
 A thread working in the project's repository starts from its integration branch, `zeus/integration`:
 the run's daemon fetches it into the fresh worktree (`RunAssigned.base_branch`), and
 `open_pull_request` without a `base` targets it. The coordinator merges those pull requests there itself
-([coordinator.md](../agents/coordinator.md#what-it-does-and-cannot-do)); merging into the default branch stays yours, as below. Pull requests
-replacing `report_output` files is not built yet.
+([coordinator.md](../agents/coordinator.md#what-it-does-and-cannot-do)); merging into the default branch stays yours, as below. A thread's
+result is its pull request: `report_output` takes a pull request or a link and refuses a file, telling the agent to
+commit it and open a pull request ([agents.md](../agents/agents.md#worker-sessions)).
 
 ```mermaid
 flowchart LR

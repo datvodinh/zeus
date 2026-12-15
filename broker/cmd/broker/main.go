@@ -95,9 +95,14 @@ func main() {
 	flag.StringVar(&cfg.Blobs.Endpoint, "s3", env("BROKER_S3_ENDPOINT", ""), "S3 server URL: keep sealed blobs in a bucket instead of the data folder")
 	flag.StringVar(&cfg.Blobs.Bucket, "s3-bucket", env("BROKER_S3_BUCKET", ""), "the bucket for sealed blobs")
 	flag.StringVar(&cfg.Blobs.Region, "s3-region", env("BROKER_S3_REGION", ""), "the bucket's region (us-east-1 when empty)")
+	flag.StringVar(&cfg.Workers.Public, "s3-public", env("BROKER_S3_PUBLIC_ENDPOINT", ""), "the S3 server's URL as workers reach it, to mount the projects' assets (-s3 when empty)")
+	flag.StringVar(&cfg.Workers.IAM, "s3-iam", env("BROKER_S3_IAM_ENDPOINT", ""), "the S3 server's IAM API, where the broker makes each worker's keys (-s3 when empty, as SeaweedFS serves it)")
 	cfg.KeysInFiles = keysInFiles != ""
 	cfg.Blobs.AccessKey = os.Getenv("BROKER_S3_ACCESS_KEY")
 	cfg.Blobs.SecretKey = os.Getenv("BROKER_S3_SECRET_KEY")
+	// A bucket with no IAM API: one key every worker mounts the assets with.
+	cfg.Workers.Key.AccessKey = os.Getenv("BROKER_S3_WORKER_ACCESS_KEY")
+	cfg.Workers.Key.SecretKey = os.Getenv("BROKER_S3_WORKER_SECRET_KEY")
 	// Sign-in providers switch on when configured. Secrets come from the environment only.
 	cfg.SMTPURL = os.Getenv("BROKER_SMTP_URL")
 	cfg.MailFrom = env("BROKER_MAIL_FROM", "")

@@ -171,10 +171,11 @@ func gone(err error) bool {
 	return errors.As(err, &e) && e.Code == "NoSuchEntity"
 }
 
-// Policy opens the objects under prefix in bucket, and listing them, and nothing else.
+// Policy opens the objects under prefix in bucket, and listing them, and nothing else. No bucket-wide action
+// (GetBucketLocation): SeaweedFS turns one into reading every object of the bucket.
 func Policy(bucket, prefix string) string {
 	return fmt.Sprintf(`{"Version":"2012-10-17","Statement":[`+
 		`{"Effect":"Allow","Action":["s3:GetObject","s3:PutObject","s3:DeleteObject","s3:AbortMultipartUpload","s3:ListMultipartUploadParts"],"Resource":["arn:aws:s3:::%[1]s/%[2]s*"]},`+
-		`{"Effect":"Allow","Action":["s3:ListBucket","s3:GetBucketLocation","s3:ListBucketMultipartUploads"],"Resource":["arn:aws:s3:::%[1]s"],"Condition":{"StringLike":{"s3:prefix":["%[2]s*"]}}}]}`,
+		`{"Effect":"Allow","Action":["s3:ListBucket"],"Resource":["arn:aws:s3:::%[1]s"],"Condition":{"StringLike":{"s3:prefix":["%[2]s*"]}}}]}`,
 		bucket, prefix)
 }

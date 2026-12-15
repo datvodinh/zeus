@@ -44,7 +44,7 @@ func Answers(req *pb.Request) bool {
 		*pb.Request_NodeCalls, *pb.Request_ThreadSetInbound, *pb.Request_ScreenWatch, *pb.Request_ScreenControl,
 		*pb.Request_ScreenInput, *pb.Request_DesktopList, *pb.Request_DesktopOpen, *pb.Request_DesktopClose,
 		*pb.Request_PrGet, *pb.Request_PrFiles, *pb.Request_PrChecks, *pb.Request_PrMerge, *pb.Request_ThreadDiff,
-		*pb.Request_IntegrationGet, *pb.Request_IntegrationPropose, *pb.Request_EditorTreesGet:
+		*pb.Request_IntegrationGet, *pb.Request_IntegrationPropose, *pb.Request_EditorTreesGet, *pb.Request_AssetList:
 		return true
 	}
 	return false
@@ -104,6 +104,12 @@ func (s *Side) request(ctx context.Context, who who.Identity, viewer desktops.Vi
 			return nil, err
 		}
 		return &pb.Response{Result: &pb.Response_FileSearch{FileSearch: r}}, nil
+	case *pb.Request_AssetList:
+		r, err := s.Files.AssetList(ctx, p.AssetList)
+		if err != nil {
+			return nil, err
+		}
+		return &pb.Response{Result: &pb.Response_Assets{Assets: r}}, nil
 	case *pb.Request_FileVersions:
 		r, err := s.Files.Versions(ctx, p.FileVersions)
 		if err != nil {

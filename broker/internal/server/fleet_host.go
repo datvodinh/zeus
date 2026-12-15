@@ -56,9 +56,11 @@ func (h machinesHost) MoveRunsOff(ctx context.Context, machine, why string) {
 	h.s.homes.ComputerRemoved(ctx, machine, why)
 }
 
-// ComputerRemoved has the standby pass hand on the removed computer's projects at once, not at its next tick.
-func (h machinesHost) ComputerRemoved(ctx context.Context, _ string) {
+// ComputerRemoved has the standby pass hand on the removed computer's projects at once, not at its next tick, and
+// deletes its keys to the bucket.
+func (h machinesHost) ComputerRemoved(ctx context.Context, machine string) {
 	go h.s.standby.ComputerRemoved(context.WithoutCancel(ctx))
+	go h.s.bucket.Revoke(context.WithoutCancel(ctx), machine)
 }
 
 func (h machinesHost) ReplacePaused(ctx context.Context) { h.s.replacePaused(ctx) }

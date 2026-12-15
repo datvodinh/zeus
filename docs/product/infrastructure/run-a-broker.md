@@ -94,6 +94,8 @@ on the way, not from the folder: anyone who can write it can change what is inst
 | `-s3` | `BROKER_S3_ENDPOINT` | none | S3 server URL: sealed blobs go to a bucket instead of `<data>/blobs` ([S3](#s3)) |
 | `-s3-bucket` | `BROKER_S3_BUCKET` | none | The bucket. Goes with `-s3` |
 | `-s3-region` | `BROKER_S3_REGION` | `us-east-1` | The bucket's region |
+| `-s3-public` | `BROKER_S3_PUBLIC_ENDPOINT` | `-s3` | The S3 server's URL as workers reach it, to mount the projects' assets |
+| `-s3-iam` | `BROKER_S3_IAM_ENDPOINT` | `-s3` | The S3 server's IAM API, where the broker makes each worker's keys |
 | `-workspaces` | `BROKER_WORKSPACES` | on | Serve the workspaces made with `broker workspace add` beside the first one |
 | `-workspace-idle` | `BROKER_WORKSPACE_IDLE` | 10m | Close a workspace beside the first this long after its last app or computer left; the next one opens it again |
 | `-tls`, `-https`, `-acme-*` | `BROKER_TLS` and the rest | off | The broker's own HTTPS for a domain ([TLS and reaching it from phones](#tls-and-reaching-it-from-phones), below) |
@@ -115,7 +117,8 @@ Optional features read the environment only:
   and `BROKER_APNS_KEY_FILE`, `BROKER_APNS_KEY_ID`, `BROKER_APNS_TEAM_ID` for push. `BROKER_APPLE_URL` and
   `BROKER_APNS_URL` point sign-in and push at another Apple endpoint (the tests' fakes); leave them unset.
 
-- An S3 bucket's keys: `BROKER_S3_ACCESS_KEY`, `BROKER_S3_SECRET_KEY`.
+- An S3 bucket's keys: `BROKER_S3_ACCESS_KEY`, `BROKER_S3_SECRET_KEY`; one key for every worker on a server with
+  no IAM API: `BROKER_S3_WORKER_ACCESS_KEY`, `BROKER_S3_WORKER_SECRET_KEY`.
 
 Keep these in an env file outside the repo and point the `*_FILE` variables at keys stored outside it too.
 `BROKER_ENV_FILE` names a file of `KEY=VALUE` lines the broker reads when it starts, for variables the environment
@@ -190,10 +193,23 @@ What to know before turning it on:
 
 ## S3
 
-Designed, not built ([the git-as-source-of-truth design](../../projects/git-source-of-truth/design.md)): every project has one folder in the bucket for its binaries, which
-every worker mounts ([README.md](README.md#workers-share-files-through-git-and-s3)). Workers then need
-to reach the bucket from their own networks, so an outside bucket (R2, AWS S3) is preferred; with SeaweedFS only, the
-stack serves its S3 API on the broker's public address. Today the bucket is optional and holds sealed blobs.
+Every project with a repository has one folder in the bucket for its assets, `<workspace>/assets/<project>/`:
+binaries, files of 5 MB or more and text holding a secret, stored as they are, with a reference file in git
+([storage.md](storage.md#storage)). Every worker mounts `<workspace>/assets/` read-write with rclone
+([README.md](README.md#workers-share-files-through-git-and-s3)), so workers need to reach the bucket from their own
+networks: an outside bucket (R2, AWS S3) is preferred, and with SeaweedFS only, give workers its address with
+`-s3-public`. A broker with no bucket still runs, and then a project's binaries stay sealed blobs on the computer
+that holds the project ([gaps.md](../../engineering/gaps.md#git-as-the-source-of-truth-2026-12-06)).
+
+- **A worker's keys.** The broker makes each worker a user of its own through the S3 server's IAM API (`-s3-iam`,
+  the S3 address when empty, as SeaweedFS serves it; the stacks start SeaweedFS with `-s3.iam.readOnly=false`),
+  whose policy opens `<workspace>/assets*` only. The worker asks for its keys over its socket (`bucket.access_get`),
+  keeps them 0600 in its state folder and asks again when its mount keeps failing; each ask ends the keys before.
+  Removing the worker deletes its user. A server with no IAM API (R2) takes one key for every worker instead:
+  `BROKER_S3_WORKER_ACCESS_KEY` and `BROKER_S3_WORKER_SECRET_KEY`, which removing a worker does not end.
+- **The mount.** The daemon downloads rclone at a pinned version (checked against its SHA-256) and mounts the
+  assets at `assets/` in its state folder: FUSE on Linux, `nfsmount` on macOS, WinFsp on Windows. `-rclone` (or
+  `DAEMON_RCLONE`) names an rclone of your own, or `off` for none.
 
 With `-s3` and `-s3-bucket` the broker keeps its sealed blobs (checkpoints, covers, the files of projects it holds
 itself, the sealed project backups) in a bucket on any server that speaks the S3 API: SeaweedFS in the stacks, or Cloudflare R2, AWS S3 and the

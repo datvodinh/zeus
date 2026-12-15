@@ -9,9 +9,11 @@ import (
 	"os/exec"
 	"path/filepath"
 	"strings"
+	"sync"
 	"sync/atomic"
 	"time"
 
+	"example.com/app/shared/common/wire"
 	pb "example.com/app/shared/gen/protocolv1"
 )
 
@@ -51,6 +53,8 @@ type Mount struct {
 	Log *slog.Logger
 
 	up atomic.Bool
+	// keys takes one ask at a time: each ask ends the keys before it.
+	keys sync.Mutex
 }
 
 // Up says the mount is running.
@@ -65,7 +69,7 @@ func (m *Mount) Run(ctx context.Context) {
 	fails := 0
 	for ctx.Err() == nil {
 		started := time.Now()
-		err := m.once(ctx, fails >= 3)
+		err := m.once(ctx, fails >= 3 && m.keysOlder(2*time.Minute))
 		if ctx.Err() != nil {
 			return
 		}
@@ -74,11 +78,18 @@ func (m *Mount) Run(ctx context.Context) {
 		} else {
 			fails = 0
 		}
-		m.Log.Warn("the bucket mount ended; mounting again", "err", err, "dir", m.Dir)
+		wait := min(time.Duration(fails+1)*5*time.Second, 2*time.Minute)
+		var we *wire.Error
+		if errors.As(err, &we) && we.Code == "unavailable" {
+			// A broker with no bucket: ask again now and then, in case it gets one.
+			wait = 10 * time.Minute
+		} else {
+			m.Log.Warn("the bucket mount ended; mounting again", "err", err, "dir", m.Dir)
+		}
 		select {
 		case <-ctx.Done():
 			return
-		case <-time.After(min(time.Duration(fails+1)*5*time.Second, 2*time.Minute)):
+		case <-time.After(wait):
 		}
 	}
 }
@@ -117,6 +128,8 @@ func (m *Mount) once(ctx context.Context, fresh bool) error {
 
 // access is the keys kept in Keys, or new ones from the broker when there are none or fresh asks for them.
 func (m *Mount) access(ctx context.Context, fresh bool) (*pb.BucketAccess, error) {
+	m.keys.Lock()
+	defer m.keys.Unlock()
 	if !fresh {
 		if b, err := os.ReadFile(m.Keys); err == nil {
 			var a pb.BucketAccess
@@ -135,6 +148,16 @@ func (m *Mount) access(ctx context.Context, fresh bool) (*pb.BucketAccess, error
 	}
 	return a, nil
 }
+
+// keysOlder says the kept keys were made more than d ago: new keys take a while to work on some S3 servers, and
+// asking again ends the ones that were about to.
+func (m *Mount) keysOlder(d time.Duration) bool {
+	st, err := os.Stat(m.Keys)
+	return err != nil || time.Since(st.ModTime()) > d
+}
+
+// keysNewer says the kept keys were made less than d ago.
+func (m *Mount) keysNewer(d time.Duration) bool { return !m.keysOlder(d) }
 
 // tail keeps the last few KiB rclone printed, for the log line when it ends.
 type tail struct{ b []byte }

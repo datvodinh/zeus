@@ -55,14 +55,14 @@ func (s *Service) Repositories(ctx context.Context) (*pb.Repositories, error) {
 	return out, nil
 }
 
-// projectCredential is the credential for a project's own clone, kept by the computer that runs its coordinator.
-// That computer alone gets it, and only for the project's one repository.
+// projectCredential is the credential for a project's own clone, kept by the computer that runs its coordinator
+// and by its standby. Those computers alone get it, and only for the project's one repository.
 func (s *Service) projectCredential(ctx context.Context, d *computers.Machine, project string) (*pb.GitCredential, error) {
 	pr, err := s.q.GetProject(ctx, project)
 	if err != nil {
 		return nil, wire.Errf("not_found", "no such project")
 	}
-	if pr.CoordinatorMachine != d.ID {
+	if d.ID == "" || (pr.CoordinatorMachine != d.ID && pr.CoordinatorStandby != d.ID) {
 		s.host.Audit(ctx, "machine:"+d.ID, "git.credential_refused", map[string]string{"project": project})
 		return &pb.GitCredential{}, nil
 	}

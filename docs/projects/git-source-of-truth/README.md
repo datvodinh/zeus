@@ -1,10 +1,12 @@
 # Git as the source of truth
 
 > Status, 2026-12-15: In execution again: the owner resumed it on 2026-12-15 to build phases 5 to 9 and stop before
-> the deployment checklist. Built: phases 1 to 5 (one repository a project, the integration branch, the state writer,
-> memory as files, schedules and the policy as files with a policy change asking you), and 8.2 and 8.3 by connectors
-> P4. Phase 6 is started: text files are kept in `.zeus/files/`; the S3 folder, reference files and the end of the
-> synced folder are next. Every question (D1 to D20) is answered; the spec, the plan and the prototype are approved.
+> the deployment checklist. Built: phases 1 to 8 (one repository a project, the integration branch, the state writer,
+> memory as files, schedules and the policy as files, project files in git and the S3 folder, results as pull
+> requests; phase 8 by connectors P4) and phase 9 but for 9.1. Open: 9.1, dropping the memory, schedule, policy and
+> file tables, waits for the owner: since D11 and phases 4 to 6 those rows are the index of `.zeus/` and what a
+> project with no repository runs on (coding checklist 9.1). Left unbuilt here: the Apple parts (D20), and the web
+> Files on a bucket (T6.5). Every question (D1 to D20) is answered; the spec, the plan and the prototype are approved.
 > Scope: `proto/`, the broker, the daemon, every app; contract sections 1, 3, 13, 20 and 21; migrations in the
 > records database, and a one-way move of secret values into OpenBao.
 > Plan: [plan.md](plan.md). State: [coding](coding-checklist.md), [tests](test-checklist.md),
