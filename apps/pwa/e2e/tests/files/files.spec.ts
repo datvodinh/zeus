@@ -1,5 +1,6 @@
-// A project's Files at Mac width (the iPhone's Files, in the Overview's Files tab): Recent, the folders, Recently
-// Deleted, live; the viewer, versions, rename and move; delete with Undo and restore; search by name and by line.
+// A project's Files at Mac width (the iPhone's Files, in the Overview's Files tab): Recent, the folders, live; the
+// viewer, rename and move; a delete for good; search by name and by line. The project has a repository, so git keeps
+// the history: no Versions, no Recently Deleted and no conflict copies.
 import type { Page } from "@playwright/test";
 import { files } from "../../support/scenarios.ts";
 import { type Broker, expect, test } from "../../support/stack.ts";
@@ -9,10 +10,10 @@ async function seed(broker: Broker): Promise<string> {
   await broker.coordinator(files);
   await broker.do({ chatSend: { project: p, text: "seed files" } });
   await expect
-    .poll(async () => (await broker.files(p)).some((f) => f.conflictOf === "invoices/totals.md"), {
+    .poll(async () => (await broker.files(p)).find((f) => f.path === "invoices/totals.md")?.version, {
       timeout: 60_000,
     })
-    .toBe(true);
+    .toBe(2);
   await broker.upload(p, "stripe-dashboard.png", { w: 640, h: 400 });
   return p;
 }
@@ -24,7 +25,7 @@ const more = async (app: Page, item: string) => {
   await app.getByTestId(item).click();
 };
 
-test("Files lists Recent, the folders in order and stays live; files open in the viewer with versions, rename and move", async ({
+test("Files lists Recent, the folders in order and stays live; files open in the viewer with rename and move", async ({
   app,
   broker,
 }) => {
@@ -49,13 +50,13 @@ test("Files lists Recent, the folders in order and stays live; files open in the
   await row(app, "currency-fix-plan.md").click();
   await expect(viewer(app).getByTestId("file-markdown")).toContainText("Currency fix plan");
   await expect(app.getByTestId("file-status")).toContainText("Coordinator · Outputs · v2");
-  await more(app, "file-versions");
-  const versions = app.getByTestId("file-version");
-  await expect(versions).toHaveCount(2);
-  await expect(versions.first()).toContainText("Current");
-  await versions.nth(1).click();
-  await expect(viewer(app).getByTestId("file-markdown")).toContainText("Draft plan");
-  await app.getByTestId("file-close").click();
+  await app.getByTestId("file-more").click();
+  await expect(app.getByTestId("file-rename")).toBeVisible();
+  await expect(app.getByTestId("file-versions")).toHaveCount(0);
+  await app.keyboard.press("Escape");
+  await expect(app.getByTestId("file-more-menu")).toHaveCount(0);
+  await app.keyboard.press("Escape");
+  await expect(viewer(app)).toHaveCount(0);
   await expect(viewer(app)).toHaveCount(0);
 
   await row(app, "refunds.csv").click();
@@ -86,7 +87,7 @@ test("Files lists Recent, the folders in order and stays live; files open in the
   await app.getByTestId("file-close").click();
 });
 
-test("Delete moves a file to Recently Deleted with Undo; Restore puts it back; Memory is read only; a conflict copy resolves", async ({
+test("Delete is for good; a later write wins with no conflict copy; Memory is read only", async ({
   app,
   broker,
 }) => {
@@ -94,45 +95,26 @@ test("Delete moves a file to Recently Deleted with Undo; Restore puts it back; M
   await app.goto(`${broker.url}/p/${p}/files`);
   const pane = app.getByTestId("pane");
   await pane.getByTestId("file-folder").filter({ hasText: "invoices" }).click();
+  await expect(pane.getByTestId("file-conflict")).toHaveCount(0);
+  await row(app, "totals.md").click();
+  await expect(viewer(app)).toContainText("Total 2,140.81");
+  await app.getByTestId("file-close").click();
 
-  // The conflict copy sits under its original; Use This One makes it the file.
-  await pane.getByTestId("file-conflict").click();
-  await expect(app.getByTestId("file-status")).toContainText("Conflict copy");
-  await app.getByTestId("file-use-copy").click();
+  await row(app, "october.md").click();
+  await more(app, "file-delete");
   await expect(viewer(app)).toHaveCount(0);
+  await expect(app.getByTestId("toast")).toHaveText("Deleted");
   await expect
-    .poll(async () => (await broker.files(p)).some((f) => f.conflictOf === "invoices/totals.md"))
+    .poll(async () => (await broker.files(p)).some((f) => f.path === "invoices/october.md"))
     .toBe(false);
-
-  await row(app, "october.md").click();
-  await more(app, "file-delete");
-  await expect(viewer(app)).toHaveCount(0);
-  await expect(app.getByTestId("toast")).toContainText("Deleted");
-  await app.getByTestId("toast").getByRole("button", { name: "Undo" }).click();
-  await expect
-    .poll(async () => (await broker.files(p)).some((f) => f.path === "invoices/october.md"))
-    .toBe(true);
-
-  await row(app, "october.md").click();
-  await more(app, "file-delete");
   await pane.getByRole("button", { name: "Up" }).click();
-  await pane.getByTestId("files-deleted").click();
-  const trash = pane.getByTestId("files-trash");
-  await expect(trash.getByTestId("file-row")).toContainText(["october.md"]);
-  await expect(trash.getByTestId("file-row")).toContainText(["30 days left"]);
-  await trash.getByTestId("file-row").first().click({ button: "right" });
-  await app.getByTestId("hold-restore").click();
-  await expect(app.getByTestId("toast")).toHaveText("Restored");
-  await expect
-    .poll(async () => (await broker.files(p)).some((f) => f.path === "invoices/october.md"))
-    .toBe(true);
+  await expect(pane.getByTestId("files-deleted")).toHaveCount(0);
 
-  await pane.getByRole("button", { name: "Up" }).click();
   await pane.getByTestId("file-folder").filter({ hasText: "Memory" }).click();
   await expect(pane.getByTestId("files-folder")).toContainText("Read only");
   await pane.getByRole("button", { name: /Rules/ }).click();
   await app.getByTestId("file-more").click();
-  await expect(app.getByTestId("file-versions")).toBeVisible();
+  await expect(app.getByTestId("file-download")).toBeVisible();
   await expect(app.getByTestId("file-delete")).toHaveCount(0);
   await expect(app.getByTestId("file-rename")).toHaveCount(0);
 });

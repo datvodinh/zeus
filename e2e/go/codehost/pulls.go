@@ -159,7 +159,8 @@ func addPulls(g *Host, mux *http.ServeMux) *Pulls {
 				http.Error(w, `{"message":"Pull Request is not mergeable"}`, http.StatusMethodNotAllowed)
 				return
 			case err != nil:
-				http.Error(w, `{"message":"`+err.Error()+`"}`, http.StatusInternalServerError)
+				msg, _ := json.Marshal(map[string]string{"message": err.Error()})
+				http.Error(w, string(msg), http.StatusInternalServerError)
 				return
 			}
 		}

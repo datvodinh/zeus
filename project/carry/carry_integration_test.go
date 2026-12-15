@@ -394,9 +394,9 @@ func TestEveryTableThatNamesAProjectIsCarried(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	// The broker's own tables of where projects are and of the shared streams it orders, and a lease, which ends
-	// with its run.
-	control := []string{"leases", "project_homes", "project_asides", "project_backups", "project_drops", "shared_kept", "shared_marks"}
+	// The broker's own tables of where projects are, of the shared streams it orders and of where a connection is
+	// allowed, and a lease, which ends with its run.
+	control := []string{"connection_uses", "leases", "project_homes", "project_asides", "project_backups", "project_drops", "shared_kept", "shared_marks"}
 	for _, name := range named {
 		if !slices.ContainsFunc(tables, func(c table) bool { return c.name == name }) && !slices.Contains(control, name) {
 			t.Errorf("%s names a project, a thread or a stream and is neither carried nor the control side's", name)

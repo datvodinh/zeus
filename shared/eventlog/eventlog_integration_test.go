@@ -51,6 +51,10 @@ func TestAppendGivesEachStreamItsOwnRisingSeqAndFillsDefaults(t *testing.T) {
 	if err != nil || hidden.Seq != 1 || hidden.Visibility != "details" || hidden.Kind != "usage.updated" {
 		t.Fatalf("a details-only event on another stream = %v, %v", hidden, err)
 	}
+	model, err := l.Append(bg, "thread:t1", &pb.StreamEvent{Body: &pb.StreamEvent_ModelChanged{ModelChanged: &pb.ModelChanged{Model: "haiku"}}})
+	if err != nil || model.Visibility != "chat" {
+		t.Fatalf("a model change is a line in the conversation = %v, %v", model, err)
+	}
 	got, err := l.Since(bg, "chat:p1", 0, 10)
 	if err != nil || len(got) != 2 {
 		t.Fatalf("Since = %v, %v", got, err)

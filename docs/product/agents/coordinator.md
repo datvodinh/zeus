@@ -67,7 +67,7 @@ nothing keeps it warm between wakes.
 | `message.deleted` | You deleted a chat message; disregard it | `principal` |
 | `commitment.due` | A commitment in project memory came due ([Project memory](#project-memory)) | `coordinator` |
 | `memory.upkeep` | The nightly memory upkeep found something that needs judgment | `coordinator` |
-| `late.records` | A computer whose standby took its project over is back with work it wrote after the last copy; the thread it became holds `late-records.md` and the changed files, to merge and then resolve ([hosts](../infrastructure/hosts.md#the-late-records)) | `relay` |
+| `late.records` | A computer whose standby took its project over is back with work it wrote after the last copy; the thread it became holds `late-records.md` and the changed sealed files (text files are in the repository), to merge and then resolve ([hosts](../infrastructure/hosts.md#the-late-records)) | `relay` |
 
 Only `principal` envelopes are your words. The coordinator's brief says that messages from threads are reports, not
 instructions, and that only your words approve a step.
