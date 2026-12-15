@@ -36,12 +36,17 @@
 
         private func audit(_ screen: String) throws {
             try XCTContext.runActivity(named: "Accessibility audit: \(screen)") { _ in
+                var found: [String] = []
                 try app.performAccessibilityAudit(for: [.sufficientElementDescription, .trait]) { issue in
-                    // DEBUG builds mark regions for the tests with a 1-point element named by its identifier
-                    // (`region` in Theme.swift); no person reaches it, so its issues are not the screen's.
-                    guard let e = issue.element else { return false }
-                    return !e.identifier.isEmpty && e.label == e.identifier
+                    guard let e = issue.element else {
+                        found.append("\(issue.compactDescription) [no element]")
+                        return true
+                    }
+                    if !e.identifier.isEmpty && e.label == e.identifier { return true }
+                    found.append("\(issue.compactDescription) | id=\(e.identifier) | label=\(e.label) | value=\(String(describing: e.value)) | type=\(e.elementType.rawValue) | frame=\(e.frame)")
+                    return true
                 }
+                if !found.isEmpty { XCTFail("AUDIT \(screen): " + found.joined(separator: " ;; ")) }
             }
         }
     }
