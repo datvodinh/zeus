@@ -178,7 +178,7 @@ jobs:
       - uses: jdx/mise-action@5228313ee0372e111a38da051671ca30fc5a96db # v3
       - run: cd worker/sandbox && uv build
 
-  # The iPhone app at this version on TestFlight (testflight.yml, at the tag), unless Xcode Cloud took the release
+  # The iPhone app at this version on TestFlight (testflight.yml, at the tag), unless Xcode Cloud uploaded the release
   # commit. Skipped when nothing the app is built from changed since the version before.
   testflight:
     needs: cut

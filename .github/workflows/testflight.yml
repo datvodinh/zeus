@@ -2,12 +2,12 @@ name: testflight
 
 # Signed App Store build of the iPhone app, uploaded to TestFlight. release.yml calls it at the tag of every version
 # that changes the app (docs/engineering/development.md, Releases), so never dispatch it after a merge "to ship".
-# By hand it is the way around a failed upload. It leaves alone a commit Xcode Cloud is building or has uploaded.
+# By hand it is the way around a failed upload. It leaves alone a commit Xcode Cloud has uploaded.
 on:
   workflow_dispatch:
     inputs:
       force:
-        description: Upload even though Xcode Cloud is building or has uploaded this commit
+        description: Upload even though Xcode Cloud has uploaded this commit
         type: boolean
         default: false
   workflow_call:
@@ -29,12 +29,12 @@ jobs:
   # Xcode Cloud reports each build as the commit status "App | TestFlight", usually within a minute of the push.
   xcode-cloud:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 40
     outputs:
       upload: ${{ steps.status.outputs.upload }}
     steps:
       - id: status
-        name: Leave the commit to Xcode Cloud when it has it
+        name: Leave the commit to Xcode Cloud when it uploaded it
         env:
           GH_TOKEN: ${{ github.token }}
           XCODE_CLOUD_STATUS: App | TestFlight
@@ -44,11 +44,16 @@ jobs:
         run: |
           if [ "$FORCE" = true ]; then echo "upload=true" >> "$GITHUB_OUTPUT"; exit 0; fi
           sha="$(gh api "repos/$GITHUB_REPOSITORY/commits/$REF" -q .sha)"
+          # A status that never comes within two minutes means Xcode Cloud left the commit alone. One that comes is
+          # followed to its end: Xcode Cloud queues a build and cancels it when it is out of hours.
           state=""
-          for _ in $(seq 1 12); do
+          for try in $(seq 1 200); do
             state=$(gh api "repos/$GITHUB_REPOSITORY/commits/$sha/statuses?per_page=100" |
               jq -r --arg c "$XCODE_CLOUD_STATUS" '[.[] | select(.context == $c)] | first | .state // ""')
-            [ -n "$state" ] && break
+            case "$state" in
+              success | failure | error) break ;;
+              "") [ "$try" -lt 12 ] || break ;;
+            esac
             sleep 10
           done
           case "$state" in
