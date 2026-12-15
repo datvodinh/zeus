@@ -16,6 +16,10 @@ struct MainApp: App {
 
     init() {
         TestHooks.apply()
+        #if os(iOS)
+            // An iPad nearly always opens in a regular width, so its first frame is already at the desk's sizes.
+            TextScale.shared.scale = Sizes.of(AppLayout.of(mac: false, phone: UIDevice.current.userInterfaceIdiom == .phone, compactWidth: false))
+        #endif
         _model = State(initialValue: AppModel())
     }
 
@@ -26,6 +30,7 @@ struct MainApp: App {
                 .environment(nav)
                 .modifier(AppLook())
                 .modifier(TextSized())
+                .modifier(SizesFollowLayout())
                 .scrollEdgeEffectStyle(.soft, for: .all)
                 #if os(macOS)
                     .frame(minWidth: 960, minHeight: 600)
@@ -97,7 +102,7 @@ enum TestHooks {
             }
             for c in HTTPCookieStorage.shared.cookies ?? [] { HTTPCookieStorage.shared.deleteCookie(c) }
             UserDefaults.standard.removeObject(forKey: "followed")
-            UserDefaults.standard.set(Int(env["E2E_TEXT_SIZE"] ?? "") ?? TextScale.defaultStep, forKey: TextScale.key)
+            for key in Sizes.keys { UserDefaults.standard.set(Int(env["E2E_TEXT_SIZE"] ?? "") ?? TextScale.defaultStep, forKey: key) }
             // The look a test asks for, or dark with the default accent: the pictures the design review compares.
             // "keep" leaves what the last launch chose, for the test that the choice survives a restart.
             if let look = TestLaunch.look(env) { AppearanceStore.mode = AppearanceMode(rawValue: look.rawValue) ?? .dark }

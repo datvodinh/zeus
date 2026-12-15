@@ -369,7 +369,7 @@ struct BackCircle: View {
         Button(action: action) {
             Image(systemName: "chevron.left").font(.scaled(size: 18, weight: .semibold)).foregroundStyle(Theme.text)
                 .frame(width: CGFloat(44).kit, height: CGFloat(44).kit)
-                .contentShape(Circle())
+                .kitTouch()
         }
         .buttonStyle(.plain)
         .glassEffect(Theme.glass, in: .circle)

@@ -73,7 +73,7 @@ struct ThreadMore: View {
             #else
                 Image(systemName: "ellipsis").font(.scaled(size: 17, weight: .semibold)).foregroundStyle(Theme.text)
                     .frame(width: CGFloat(44).kit, height: CGFloat(44).kit)
-                    .contentShape(Circle())
+                    .kitTouch()
                     .accessibilityLabel("More")
             #endif
         }
