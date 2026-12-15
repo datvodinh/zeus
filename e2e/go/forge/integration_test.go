@@ -4,6 +4,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	"example.com/app/e2e/kit"
 	"example.com/app/e2e/stack"
@@ -154,8 +155,13 @@ func TestDefaultBranchIsYours(t *testing.T) {
 		t.Fatalf("the merge into the integration branch: %s", got)
 	}
 
-	// Ahead by the thread's commit, its merge and the project's policy file, which Settings wrote.
-	in := s.app.Do(&pb.Request_IntegrationGet{IntegrationGet: &pb.IntegrationGet{Project: s.pr.Id}}).GetIntegration()
+	// Ahead by the thread's commit, its merge and the project's policy file, which the policy pass writes within a
+	// poll of its own.
+	var in *pb.Integration
+	stack.Eventually(t, 30*time.Second, "the policy file on the integration branch", func() bool {
+		in = s.app.Do(&pb.Request_IntegrationGet{IntegrationGet: &pb.IntegrationGet{Project: s.pr.Id}}).GetIntegration()
+		return in.Ahead >= 3
+	})
 	if in.Branch != "zeus/integration" || in.Base != "main" || in.Ahead != 3 || in.PullRequest != nil {
 		t.Fatalf("the integration branch: %+v", in)
 	}
