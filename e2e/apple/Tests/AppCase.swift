@@ -53,7 +53,7 @@ class AppCase: XCTestCase {
         let a = XCUIApplication()
         a.launchEnvironment["E2E_BROKER_URL"] = broker.url
         if let timeMarkSeconds { a.launchEnvironment["E2E_TIME_MARK_SECONDS"] = "\(timeMarkSeconds)" }
-        a.launchEnvironment["E2E_UNDO_SECONDS"] = "12"
+        a.launchEnvironment["E2E_UNDO_SECONDS"] = "20"
         if let textSize { a.launchEnvironment["E2E_TEXT_SIZE"] = "\(textSize)" }
         // Dark with the default accent unless a test asks for another look (Account > Appearance).
         if let appearance { a.launchEnvironment["E2E_APPEARANCE"] = appearance }

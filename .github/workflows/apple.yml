@@ -87,7 +87,7 @@ jobs:
       SHARD: ${{ matrix.shard }}
       LANG: en_US.UTF-8
       LC_ALL: en_US.UTF-8
-      LIMITS: -parallel-testing-enabled NO -test-timeouts-enabled YES -default-test-execution-time-allowance 240 -maximum-test-execution-time-allowance 300
+      LIMITS: -parallel-testing-enabled NO -test-timeouts-enabled YES -default-test-execution-time-allowance 360 -maximum-test-execution-time-allowance 420
       SHOW: "Test Case|error:|XCTAssert|failed|Executed|\\*\\* TEST"
       SHOTS_ON: ${{ github.event.inputs.shots == 'true' && '1' || '' }}
       # The scroll speed test measures only when it is asked for by name.

@@ -149,8 +149,8 @@ final class NewProjectTests: ShotCase {
         try await broker.machine("linux-01", repos: ["acme/pricing-study"])
         see(el("coordinator-row"))
         XCTAssertFalse(el("create-project").isEnabled, "a project needs a repository")
-        hideKeyboard()
-        tap("make-repository")
+        // The keyboard stays up in the sheet and covers the rows below this one.
+        repo("pricing-study").tap()
         try await eventually("Create is on; on screen: \(self.screen())") { self.el("create-project").isEnabled }
     }
 
