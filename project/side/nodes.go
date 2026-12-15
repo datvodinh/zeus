@@ -38,7 +38,7 @@ func (h nodesHost) Approve(ctx context.Context, r store.Run, t store.Thread, nod
 	req := policy.Request{Project: t.ProjectID, Action: "capability", Detail: node.Name + " " + call, Harness: r.Harness, Write: cmd.Write, NowMs: time.Now().UnixMilli()}
 	pattern := "capability|" + key
 	req.ApprovedInThread = h.s.Inbox.ApprovedInThread(ctx, t.ID, pattern)
-	res := policy.Decide(h.s.Inbox.Rules(ctx), req)
+	res := policy.Decide(h.s.Inbox.Rules(ctx, t.ProjectID), req)
 	switch res.Effect {
 	case policy.Deny:
 		return false, "blocked by policy"

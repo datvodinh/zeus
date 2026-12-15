@@ -1,12 +1,10 @@
 # Git as the source of truth
 
-> Status, 2026-12-14: Paused by the owner on 2026-12-06, after phase 4, to think the architecture through again.
-> Built: phases 1 to 4 (one repository a project, the integration branch, the state writer, memory as files), and 8.2
-> and 8.3 by connectors P4. Phase 5 is half done on `main` (`cc4122ac`: schedule files written and read back; the
-> policy file not started). Phase 6 is started on 2026-12-15, by the owner's word that text belongs in git: the
-> project's text files are kept in `.zeus/files/` and read back, the rest stay sealed blobs; the S3 folder, reference
-> files and the end of the synced folder are not started. Phases 7, 9 and the rest of 8 are not started. Every question (D1 to D17) is answered;
-> the spec, the plan and the prototype are approved.
+> Status, 2026-12-15: In execution again: the owner resumed it on 2026-12-15 to build phases 5 to 9 and stop before
+> the deployment checklist. Built: phases 1 to 5 (one repository a project, the integration branch, the state writer,
+> memory as files, schedules and the policy as files with a policy change asking you), and 8.2 and 8.3 by connectors
+> P4. Phase 6 is started: text files are kept in `.zeus/files/`; the S3 folder, reference files and the end of the
+> synced folder are next. Every question (D1 to D20) is answered; the spec, the plan and the prototype are approved.
 > Scope: `proto/`, the broker, the daemon, every app; contract sections 1, 3, 13, 20 and 21; migrations in the
 > records database, and a one-way move of secret values into OpenBao.
 > Plan: [plan.md](plan.md). State: [coding](coding-checklist.md), [tests](test-checklist.md),
@@ -105,11 +103,14 @@ flowchart LR
    (`memory_review`), which merges or closes its pull request; there is no Inbox card for it. The apps' memory screen
    waits for phase 6, when Files lists `.zeus/`.
 
-5. **Big files.** A file over 1 MiB (D3) goes to the project's S3 folder in the broker's bucket and git keeps a
-   YAML reference file in its place with the path, size, type and SHA-256 (D4). The objects are not sealed (D5):
-   whoever can read the bucket can read them, and a project on your own computer sends its big files to the
-   broker's bucket. This is a second thing that leaves your machines beside `.zeus/`; the conversation still does
-   not.
+5. **Files and assets.** Text is committed to `.zeus/files/` (decided 2026-12-15). A binary, a text file of 5 MB or
+   more and text holding a secret no one could redact go to the project's folder in the broker's bucket,
+   `<workspace>/assets/<project>/<path>`, and git keeps a YAML reference file beside the path,
+   `.zeus/files/<path>.ref.yaml`, with the object, its SHA-256, size and type (D3 and D4 as changed on 2026-12-10).
+   The objects are not sealed (D5): whoever can read the bucket can read them. Every worker mounts the workspace's
+   assets with rclone (D19) at a fixed folder, `assets/` in the daemon's state folder, with keys of its own minted through the S3
+   server's IAM API and deleted with its pairing (D18). This is a second thing that leaves your machines beside
+   `.zeus/`; the conversation still does not.
 6. **What the scheduler and the policy read.** The scheduler and the policy check read the files at the head they
    trust (D8), cached in memory. Runs of a schedule and approvals stay rows: they are live state.
 7. **Secrets.** Connector values move from `credentials.value_sealed` to OpenBao's key-value store, one path a
@@ -133,7 +134,7 @@ Each is one pull request across `proto/`, the broker, the daemon and every app, 
 ## Questions
 
 Every question is answered. Two answers differ from the recommendation (D5, D9); the design above follows the
-answers.
+answers. D18 to D20 were asked when the owner resumed the project on 2026-12-15.
 
 | # | Question | Options | Recommendation | Confidence and basis | Answer | Answered by, date |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -154,6 +155,9 @@ answers.
 | D15 | Does work in flight move through git instead of checkpoints? | Checkpoints stay; uncommitted work is pushed to a branch on the host | Checkpoints stay: the design does not decide it, and pushing unapproved work breaks the push rule | 75%: out of scope unless you want it in | Checkpoints stay | Owner, 2026-12-06 |
 | D16 | Does `report_output` keep any kind? | Links and pull requests only; nothing | Links and pull requests; the `file` kind goes | 70%: an agent still needs to point at a pull request | Links and pull requests only | Owner, 2026-12-06 |
 | D17 | May two projects name the same repository? | Refuse it; allow it | Refuse it: both would write one `.zeus/` | 85%: two writers of one state folder | Refuse it | Owner, 2026-12-06 |
+| D18 | How does a worker get the keys that mount the project bucket? | Per-worker keys minted at pairing; one shared key; the broker as an S3 gateway | Per-worker keys through the S3 server's IAM API (the stack's SeaweedFS, AWS), deleted when the worker is removed; an outside bucket with no IAM API uses one key you enter | 65%: keeps revocation with pairing without carrying files through the broker | Per-worker keys | Owner, 2026-12-15 |
+| D19 | How does the mount reach a worker's disk? | The daemon ships rclone; you install rclone; no mount, a copy per run | The daemon downloads a pinned rclone: FUSE on Linux, `nfsmount` on macOS (no kernel extension), WinFsp on Windows | 60%: nfsmount and WinFsp untested here | The daemon ships rclone | Owner, 2026-12-15 |
+| D20 | What of the Apple parts with no Xcode on the building Mac? | Write them unbuilt; leave them out | Write the Swift with unit tests; the Xcode build and e2e:apple stay open | 70%: as connectors and guided-onboarding did | Write, leave unbuilt | Owner, 2026-12-15 |
 
 ## Out of scope
 

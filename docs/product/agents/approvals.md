@@ -38,6 +38,24 @@ rules, then allows**. Defaults (`policy.ForModes`):
   `wrangler`, `fly` and the like); `ask_every` asks for every step except reads and connections.
   A connection is never a card in any mode: a host is reached, or refused by Settings > Network. The retired `ask_risky` reads as `auto`.
 - Paying and messaging people as you cannot be detected reliably, so the worker brief tells agents to ask first.
+
+The project's policy file (`project/inbox/policyfile.go`): in a project with a repository the policy is
+`.zeus/policy.yaml` on its integration branch, with the agents' mode, Settings > Network and the saved always-allow
+rules that apply to the project (`policy.File`). Settings write it: the project side renders it from Settings every
+`-pull-poll` and commits it through the state writer when the render changed, so a change in Settings reaches every
+project's file and overwrites an edit made before. The policy check reads the version it trusts
+(`policy_files`): the one the state writer wrote, or one a pull request merged after you allowed it. A file
+cannot loosen the always-blocked commands or the short list: it has no way to mark a rule firm or always blocked.
+
+- **A pull request that changes the policy file asks you** (D8). When the coordinator merges a pull request into the
+  integration branch that touches `.zeus/policy.yaml` (`forge.CoordinatorMerge`, by its listed files), the merge is
+  refused and a `policy_change` card waits in the Inbox, one per pull request and head: a new push asks again. Once
+  you allow it, the coordinator is woken and may merge; the file it leaves is the project's policy until Settings
+  change. Denying it tells the coordinator to close it or have the thread drop the change. A merge you make from an
+  app into the integration branch is trusted as it stands.
+- **Any other change is put back.** A version on the branch the project side does not trust (an agent's own push,
+  an edit on the git host) is rewritten with the trusted file on the next pass, and audited
+  (`policy.file_put_back`).
 - A computer action that sends, buys or deletes is on the short list (`cu_action:send`, `cu_action:buy`,
   `cu_action:delete`). Every `computer_click` and `computer_key` states its intent (look, navigate, fill, send, buy
   or delete; a call without one is refused before anything happens), and right before acting the daemon reads the

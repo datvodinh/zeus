@@ -9,6 +9,38 @@ import (
 	"context"
 )
 
+const getPolicyFile = `-- name: GetPolicyFile :one
+SELECT project_id, written_from, sha, body FROM policy_files WHERE project_id = $1
+`
+
+func (q *Queries) GetPolicyFile(ctx context.Context, projectID string) (PolicyFile, error) {
+	row := q.db.QueryRow(ctx, getPolicyFile, projectID)
+	var i PolicyFile
+	err := row.Scan(
+		&i.ProjectID,
+		&i.WrittenFrom,
+		&i.Sha,
+		&i.Body,
+	)
+	return i, err
+}
+
+const latestApprovalByPattern = `-- name: LatestApprovalByPattern :one
+SELECT id, status FROM approvals WHERE pattern = $1 ORDER BY created_at DESC LIMIT 1
+`
+
+type LatestApprovalByPatternRow struct {
+	ID     string
+	Status string
+}
+
+func (q *Queries) LatestApprovalByPattern(ctx context.Context, pattern string) (LatestApprovalByPatternRow, error) {
+	row := q.db.QueryRow(ctx, latestApprovalByPattern, pattern)
+	var i LatestApprovalByPatternRow
+	err := row.Scan(&i.ID, &i.Status)
+	return i, err
+}
+
 const setPolicyFrom = `-- name: SetPolicyFrom :exec
 UPDATE projects SET policy_from = $2 WHERE id = $1
 `
@@ -20,6 +52,28 @@ type SetPolicyFromParams struct {
 
 func (q *Queries) SetPolicyFrom(ctx context.Context, arg SetPolicyFromParams) error {
 	_, err := q.db.Exec(ctx, setPolicyFrom, arg.ID, arg.PolicyFrom)
+	return err
+}
+
+const setPolicyTrust = `-- name: SetPolicyTrust :exec
+INSERT INTO policy_files (project_id, written_from, sha, body) VALUES ($1, $2, $3, $4)
+ON CONFLICT (project_id) DO UPDATE SET written_from = EXCLUDED.written_from, sha = EXCLUDED.sha, body = EXCLUDED.body
+`
+
+type SetPolicyTrustParams struct {
+	ProjectID   string
+	WrittenFrom string
+	Sha         string
+	Body        string
+}
+
+func (q *Queries) SetPolicyTrust(ctx context.Context, arg SetPolicyTrustParams) error {
+	_, err := q.db.Exec(ctx, setPolicyTrust,
+		arg.ProjectID,
+		arg.WrittenFrom,
+		arg.Sha,
+		arg.Body,
+	)
 	return err
 }
 
@@ -35,5 +89,41 @@ type SetScheduleFileParams struct {
 
 func (q *Queries) SetScheduleFile(ctx context.Context, arg SetScheduleFileParams) error {
 	_, err := q.db.Exec(ctx, setScheduleFile, arg.ID, arg.Path, arg.Mirrored)
+	return err
+}
+
+const setScheduleRendered = `-- name: SetScheduleRendered :exec
+UPDATE schedules SET path = $2, mirrored = $3, rendered = $4 WHERE id = $1
+`
+
+type SetScheduleRenderedParams struct {
+	ID       string
+	Path     string
+	Mirrored string
+	Rendered string
+}
+
+func (q *Queries) SetScheduleRendered(ctx context.Context, arg SetScheduleRenderedParams) error {
+	_, err := q.db.Exec(ctx, setScheduleRendered,
+		arg.ID,
+		arg.Path,
+		arg.Mirrored,
+		arg.Rendered,
+	)
+	return err
+}
+
+const trustPolicy = `-- name: TrustPolicy :exec
+UPDATE policy_files SET sha = $2, body = $3 WHERE project_id = $1
+`
+
+type TrustPolicyParams struct {
+	ProjectID string
+	Sha       string
+	Body      string
+}
+
+func (q *Queries) TrustPolicy(ctx context.Context, arg TrustPolicyParams) error {
+	_, err := q.db.Exec(ctx, trustPolicy, arg.ProjectID, arg.Sha, arg.Body)
 	return err
 }

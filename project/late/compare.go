@@ -19,8 +19,8 @@ func (r Rows) Add(table string, rows []byte) error {
 }
 
 // Late are the rows of aside the copy did not hold: an event past its stream's head in the copy, and any other row
-// that is not in the copy as it is, new or changed. stream_heads follows the events and is left out. A row that was in
-// the copy and is gone from aside is not late: nothing was written.
+// that is not in the copy as it is, new or changed. stream_heads follows the events and policy_files follows Settings
+// and git, so both are left out. A row that was in the copy and is gone from aside is not late: nothing was written.
 func Late(t Took, aside Rows) (Rows, error) {
 	out := Rows{}
 	for table, rows := range aside {
@@ -39,7 +39,7 @@ func Late(t Took, aside Rows) (Rows, error) {
 
 func isLate(t Took, table string, row json.RawMessage) (bool, error) {
 	switch table {
-	case "stream_heads":
+	case "stream_heads", "policy_files":
 		return false, nil
 	case "events":
 		var e event

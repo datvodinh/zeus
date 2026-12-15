@@ -181,6 +181,60 @@ pub struct ConflictResolve {
     #[prost(string, tag="3")]
     pub keep: ::prost::alloc::string::String,
 }
+// The projects' folders in the broker's S3 bucket: a worker's keys to mount them, and what one holds.
+
+/// BucketAccessGet asks for this worker's keys to the workspace's assets (daemon only). Each ask makes new keys and
+/// ends the ones before. Answers BucketAccess.
+#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct BucketAccessGet {
+}
+/// BucketAccess is how a worker mounts the workspace's assets: the S3 server, the bucket, the folder its keys open
+/// (<workspace>/assets/, a project's assets under <project>/), and the keys. shared is true when every worker gets
+/// the one key the owner gave, which removing a worker does not end.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct BucketAccess {
+    #[prost(string, tag="1")]
+    pub endpoint: ::prost::alloc::string::String,
+    #[prost(string, tag="2")]
+    pub bucket: ::prost::alloc::string::String,
+    #[prost(string, tag="3")]
+    pub region: ::prost::alloc::string::String,
+    #[prost(string, tag="4")]
+    pub prefix: ::prost::alloc::string::String,
+    #[prost(string, tag="5")]
+    pub access_key: ::prost::alloc::string::String,
+    #[prost(string, tag="6")]
+    pub secret_key: ::prost::alloc::string::String,
+    #[prost(bool, tag="7")]
+    pub shared: bool,
+}
+/// AssetList lists the objects in a project's bucket folder under prefix, the reference files in git aside. Answers
+/// Assets.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct AssetList {
+    #[prost(string, tag="1")]
+    pub project: ::prost::alloc::string::String,
+    #[prost(string, tag="2")]
+    pub prefix: ::prost::alloc::string::String,
+}
+/// Assets are the objects of a project's bucket folder, in path order.
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct Assets {
+    #[prost(message, repeated, tag="1")]
+    pub assets: ::prost::alloc::vec::Vec<Asset>,
+}
+/// Asset is one object: its path in the project's folder, size, type and when it was last written.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct Asset {
+    #[prost(string, tag="1")]
+    pub path: ::prost::alloc::string::String,
+    #[prost(int64, tag="2")]
+    pub size: i64,
+    #[prost(string, tag="3")]
+    pub r#type: ::prost::alloc::string::String,
+    #[prost(int64, tag="4")]
+    pub modified_ms: i64,
+}
 /// PullRequest is one pull request on a project's repository, as GitHub last said.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct PullRequest {
@@ -3781,7 +3835,7 @@ pub struct Request {
     /// Method name, e.g. chat.send. Mirrors the params case.
     #[prost(string, tag="2")]
     pub method: ::prost::alloc::string::String,
-    #[prost(oneof="request::Params", tags="10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 170, 171, 172, 173, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 84, 100, 101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111, 112, 113, 114, 115, 116, 130, 131, 132, 133, 140, 141, 142, 143, 144, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 68, 69, 81, 82, 83, 150, 151, 153, 154, 155, 156, 157, 158, 159, 174, 160")]
+    #[prost(oneof="request::Params", tags="10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 170, 171, 172, 173, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 84, 100, 101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111, 112, 113, 114, 115, 116, 130, 131, 132, 133, 140, 141, 142, 143, 144, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 68, 69, 81, 82, 83, 150, 151, 153, 154, 155, 156, 157, 158, 159, 174, 160, 175, 176")]
     pub params: ::core::option::Option<request::Params>,
 }
 /// Nested message and enum types in `Request`.
@@ -4003,6 +4057,10 @@ pub mod request {
         EditorTreesGet(super::EditorTreesGet),
         #[prost(message, tag="160")]
         ProjectDelete(super::ProjectDelete),
+        #[prost(message, tag="175")]
+        BucketAccessGet(super::BucketAccessGet),
+        #[prost(message, tag="176")]
+        AssetList(super::AssetList),
     }
 }
 /// Response answers the Request with the same id.
@@ -4014,7 +4072,7 @@ pub struct Response {
     pub ok: bool,
     #[prost(message, optional, tag="3")]
     pub error: ::core::option::Option<ErrorInfo>,
-    #[prost(oneof="response::Result", tags="10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 70, 71, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 50, 51, 52, 53, 60, 61, 62, 63, 72")]
+    #[prost(oneof="response::Result", tags="10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 70, 71, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 50, 51, 52, 53, 60, 61, 62, 63, 72, 73, 74")]
     pub result: ::core::option::Option<response::Result>,
 }
 /// Nested message and enum types in `Response`.
@@ -4119,6 +4177,10 @@ pub mod response {
         EditorSession(super::EditorSession),
         #[prost(message, tag="72")]
         EditorTrees(super::EditorTrees),
+        #[prost(message, tag="73")]
+        BucketAccess(super::BucketAccess),
+        #[prost(message, tag="74")]
+        Assets(super::Assets),
     }
 }
 /// Event is pushed without a request.

@@ -33,8 +33,8 @@ func TestUpInBringsASecondSchemaToAVersionAndOn(t *testing.T) {
 	if _, err := pool.Exec(ctx, "INSERT INTO second.projects (id, name, instructions, repos) VALUES ('p1', 'One', '', '{acme/one}')"); err != nil {
 		t.Fatal(err)
 	}
-	if got, err = db.UpIn(dsn, "second", 0); err != nil || got != want {
-		t.Fatalf("UpIn to the newest = %d, %v; want %d", got, err, want)
+	if got, err = db.UpIn(dsn, "second", 0); err != nil || got != newestRecords(t) {
+		t.Fatalf("UpIn to the newest = %d, %v; want %d", got, err, newestRecords(t))
 	}
 	var repo string
 	if err := pool.QueryRow(ctx, "SELECT repository FROM second.projects WHERE id = 'p1'").Scan(&repo); err != nil || repo != "acme/one" {

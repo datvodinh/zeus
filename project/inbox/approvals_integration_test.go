@@ -418,7 +418,7 @@ func TestRulesAreDefaultsThenSavedThenTheAgents(t *testing.T) {
 	k.h.rules = []policy.Rule{{Effect: policy.Allow, ID: "rule_agent"}}
 	ids := func() string {
 		var out []string
-		for _, r := range k.s.Rules(ctx) {
+		for _, r := range k.s.Rules(ctx, "") {
 			if r.ID != "" {
 				out = append(out, r.ID)
 			}

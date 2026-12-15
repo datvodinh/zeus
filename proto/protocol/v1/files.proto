@@ -132,3 +132,42 @@ message ConflictResolve {
   // copy | original
   string keep = 3;
 }
+
+// The projects' folders in the broker's S3 bucket: a worker's keys to mount them, and what one holds.
+
+// BucketAccessGet asks for this worker's keys to the workspace's assets (daemon only). Each ask makes new keys and
+// ends the ones before. Answers BucketAccess.
+message BucketAccessGet {}
+
+// BucketAccess is how a worker mounts the workspace's assets: the S3 server, the bucket, the folder its keys open
+// (<workspace>/assets/, a project's assets under <project>/), and the keys. shared is true when every worker gets
+// the one key the owner gave, which removing a worker does not end.
+message BucketAccess {
+  string endpoint = 1;
+  string bucket = 2;
+  string region = 3;
+  string prefix = 4;
+  string access_key = 5;
+  string secret_key = 6;
+  bool shared = 7;
+}
+
+// AssetList lists the objects in a project's bucket folder under prefix, the reference files in git aside. Answers
+// Assets.
+message AssetList {
+  string project = 1;
+  string prefix = 2;
+}
+
+// Assets are the objects of a project's bucket folder, in path order.
+message Assets {
+  repeated Asset assets = 1;
+}
+
+// Asset is one object: its path in the project's folder, size, type and when it was last written.
+message Asset {
+  string path = 1;
+  int64 size = 2;
+  string type = 3;
+  int64 modified_ms = 4;
+}

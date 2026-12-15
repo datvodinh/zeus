@@ -98,6 +98,21 @@ func (ws *webStack) codeHostRoutes(mux *http.ServeMux) {
 		}
 		reply(w, map[string]bool{"ok": err == nil}, err)
 	})
+	// A file on a branch of a repository on the broker's GitHub, as the state writer left it.
+	mux.HandleFunc("GET /broker/{id}/file", func(w http.ResponseWriter, r *http.Request) {
+		wb, err := ws.get(r.PathValue("id"))
+		if err == nil && wb.b.GitHub == nil {
+			err = errors.New("this broker has no GitHub App")
+		}
+		if err != nil {
+			reply(w, nil, err)
+			return
+		}
+		h := wb.b.GitHub
+		q := r.URL.Query()
+		body, found := h.File(q.Get("repo"), q.Get("branch"), q.Get("path"))
+		reply(w, map[string]any{"body": body, "found": found}, nil)
+	})
 	mux.HandleFunc("GET /broker/{id}/merges", func(w http.ResponseWriter, r *http.Request) {
 		h, err := host(r)
 		if err != nil {

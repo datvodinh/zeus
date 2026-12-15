@@ -13,6 +13,8 @@ import (
 	"os/exec"
 	"path/filepath"
 	"runtime"
+	"slices"
+	"strconv"
 	"strings"
 	"sync"
 	"testing"
@@ -26,6 +28,27 @@ var Root = func() string {
 	_, f, _, _ := runtime.Caller(0)
 	return filepath.Clean(filepath.Join(filepath.Dir(f), "..", "..", ".."))
 }()
+
+// RecordsVersions are the records' migration versions in order: the frozen set runs on into records/.
+func RecordsVersions(t testing.TB) []int64 {
+	t.Helper()
+	var versions []int64
+	for _, set := range []string{"migrations", "records"} {
+		names, err := filepath.Glob(filepath.Join(Root, "shared", "db", set, "*.sql"))
+		if err != nil {
+			t.Fatalf("migrations: %v", err)
+		}
+		for _, n := range names {
+			v, err := strconv.ParseInt(filepath.Base(n)[:5], 10, 64)
+			if err != nil {
+				t.Fatal(err)
+			}
+			versions = append(versions, v)
+		}
+	}
+	slices.Sort(versions)
+	return versions
+}
 
 var (
 	buildOnce sync.Once

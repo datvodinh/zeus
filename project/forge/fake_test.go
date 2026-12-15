@@ -39,6 +39,10 @@ type fakeHost struct {
 	decision *pb.ApprovalDecision
 	askErr   error
 	names    map[string]string
+	// policyOK answers PolicyChange; policyAsks and policyBodies record the asks and what was trusted.
+	policyOK     bool
+	policyAsks   []string
+	policyBodies []string
 }
 
 func (h *fakeHost) Emit(_ context.Context, stream string, ev *pb.StreamEvent) *pb.StreamEvent {
@@ -68,6 +72,22 @@ func (h *fakeHost) Ask(_ context.Context, _ *computers.Machine, a *pb.ApprovalAs
 }
 
 func (h *fakeHost) MachineName(_ context.Context, id string) string { return h.names[id] }
+
+func (h *fakeHost) PolicyChange(_ context.Context, _, repo string, _ int, head string) (bool, string) {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	h.policyAsks = append(h.policyAsks, repo+"@"+head)
+	if h.policyOK {
+		return true, ""
+	}
+	return false, "it waits for the person: policy"
+}
+
+func (h *fakeHost) PolicyMerged(_ context.Context, _ string, body []byte) {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	h.policyBodies = append(h.policyBodies, string(body))
+}
 
 // actions lists the audited actions in order.
 func (h *fakeHost) actions() []string {
@@ -180,10 +200,12 @@ type fakeRepo struct {
 	mu         sync.Mutex
 	usedTokens []string
 
-	pulls     map[int]*seam.Pull
-	pullErr   error
-	pullAsks  int
-	files     map[int][]seam.File
+	pulls    map[int]*seam.Pull
+	pullErr  error
+	pullAsks int
+	files    map[int][]seam.File
+	// bodies are files on branches, "branch:path" to body (ReadFile).
+	bodies    map[string]string
 	filesErr  error
 	pages     []int
 	checks    []seam.Check
@@ -277,8 +299,11 @@ func (r *fakeRepo) OpenPull(context.Context, string, string) (int, error) {
 	return r.openPull, nil
 }
 
-func (r *fakeRepo) ReadFile(context.Context, string, string) ([]byte, bool, error) {
-	return nil, false, nil
+func (r *fakeRepo) ReadFile(_ context.Context, branch, path string) ([]byte, bool, error) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	b, ok := r.bodies[branch+":"+path]
+	return []byte(b), ok, nil
 }
 
 func (r *fakeRepo) Commit(context.Context, string, string, []seam.FileChange) (string, error) {

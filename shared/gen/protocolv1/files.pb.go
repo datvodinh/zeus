@@ -1056,6 +1056,307 @@ func (x *ConflictResolve) GetKeep() string {
 	return ""
 }
 
+// BucketAccessGet asks for this worker's keys to the workspace's assets (daemon only). Each ask makes new keys and
+// ends the ones before. Answers BucketAccess.
+type BucketAccessGet struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *BucketAccessGet) Reset() {
+	*x = BucketAccessGet{}
+	mi := &file_protocol_v1_files_proto_msgTypes[16]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *BucketAccessGet) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*BucketAccessGet) ProtoMessage() {}
+
+func (x *BucketAccessGet) ProtoReflect() protoreflect.Message {
+	mi := &file_protocol_v1_files_proto_msgTypes[16]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use BucketAccessGet.ProtoReflect.Descriptor instead.
+func (*BucketAccessGet) Descriptor() ([]byte, []int) {
+	return file_protocol_v1_files_proto_rawDescGZIP(), []int{16}
+}
+
+// BucketAccess is how a worker mounts the workspace's assets: the S3 server, the bucket, the folder its keys open
+// (<workspace>/assets/, a project's assets under <project>/), and the keys. shared is true when every worker gets
+// the one key the owner gave, which removing a worker does not end.
+type BucketAccess struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Endpoint      string                 `protobuf:"bytes,1,opt,name=endpoint,proto3" json:"endpoint,omitempty"`
+	Bucket        string                 `protobuf:"bytes,2,opt,name=bucket,proto3" json:"bucket,omitempty"`
+	Region        string                 `protobuf:"bytes,3,opt,name=region,proto3" json:"region,omitempty"`
+	Prefix        string                 `protobuf:"bytes,4,opt,name=prefix,proto3" json:"prefix,omitempty"`
+	AccessKey     string                 `protobuf:"bytes,5,opt,name=access_key,json=accessKey,proto3" json:"access_key,omitempty"`
+	SecretKey     string                 `protobuf:"bytes,6,opt,name=secret_key,json=secretKey,proto3" json:"secret_key,omitempty"`
+	Shared        bool                   `protobuf:"varint,7,opt,name=shared,proto3" json:"shared,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *BucketAccess) Reset() {
+	*x = BucketAccess{}
+	mi := &file_protocol_v1_files_proto_msgTypes[17]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *BucketAccess) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*BucketAccess) ProtoMessage() {}
+
+func (x *BucketAccess) ProtoReflect() protoreflect.Message {
+	mi := &file_protocol_v1_files_proto_msgTypes[17]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use BucketAccess.ProtoReflect.Descriptor instead.
+func (*BucketAccess) Descriptor() ([]byte, []int) {
+	return file_protocol_v1_files_proto_rawDescGZIP(), []int{17}
+}
+
+func (x *BucketAccess) GetEndpoint() string {
+	if x != nil {
+		return x.Endpoint
+	}
+	return ""
+}
+
+func (x *BucketAccess) GetBucket() string {
+	if x != nil {
+		return x.Bucket
+	}
+	return ""
+}
+
+func (x *BucketAccess) GetRegion() string {
+	if x != nil {
+		return x.Region
+	}
+	return ""
+}
+
+func (x *BucketAccess) GetPrefix() string {
+	if x != nil {
+		return x.Prefix
+	}
+	return ""
+}
+
+func (x *BucketAccess) GetAccessKey() string {
+	if x != nil {
+		return x.AccessKey
+	}
+	return ""
+}
+
+func (x *BucketAccess) GetSecretKey() string {
+	if x != nil {
+		return x.SecretKey
+	}
+	return ""
+}
+
+func (x *BucketAccess) GetShared() bool {
+	if x != nil {
+		return x.Shared
+	}
+	return false
+}
+
+// AssetList lists the objects in a project's bucket folder under prefix, the reference files in git aside. Answers
+// Assets.
+type AssetList struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Project       string                 `protobuf:"bytes,1,opt,name=project,proto3" json:"project,omitempty"`
+	Prefix        string                 `protobuf:"bytes,2,opt,name=prefix,proto3" json:"prefix,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *AssetList) Reset() {
+	*x = AssetList{}
+	mi := &file_protocol_v1_files_proto_msgTypes[18]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *AssetList) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*AssetList) ProtoMessage() {}
+
+func (x *AssetList) ProtoReflect() protoreflect.Message {
+	mi := &file_protocol_v1_files_proto_msgTypes[18]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use AssetList.ProtoReflect.Descriptor instead.
+func (*AssetList) Descriptor() ([]byte, []int) {
+	return file_protocol_v1_files_proto_rawDescGZIP(), []int{18}
+}
+
+func (x *AssetList) GetProject() string {
+	if x != nil {
+		return x.Project
+	}
+	return ""
+}
+
+func (x *AssetList) GetPrefix() string {
+	if x != nil {
+		return x.Prefix
+	}
+	return ""
+}
+
+// Assets are the objects of a project's bucket folder, in path order.
+type Assets struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Assets        []*Asset               `protobuf:"bytes,1,rep,name=assets,proto3" json:"assets,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *Assets) Reset() {
+	*x = Assets{}
+	mi := &file_protocol_v1_files_proto_msgTypes[19]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *Assets) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*Assets) ProtoMessage() {}
+
+func (x *Assets) ProtoReflect() protoreflect.Message {
+	mi := &file_protocol_v1_files_proto_msgTypes[19]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use Assets.ProtoReflect.Descriptor instead.
+func (*Assets) Descriptor() ([]byte, []int) {
+	return file_protocol_v1_files_proto_rawDescGZIP(), []int{19}
+}
+
+func (x *Assets) GetAssets() []*Asset {
+	if x != nil {
+		return x.Assets
+	}
+	return nil
+}
+
+// Asset is one object: its path in the project's folder, size, type and when it was last written.
+type Asset struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Path          string                 `protobuf:"bytes,1,opt,name=path,proto3" json:"path,omitempty"`
+	Size          int64                  `protobuf:"varint,2,opt,name=size,proto3" json:"size,omitempty"`
+	Type          string                 `protobuf:"bytes,3,opt,name=type,proto3" json:"type,omitempty"`
+	ModifiedMs    int64                  `protobuf:"varint,4,opt,name=modified_ms,json=modifiedMs,proto3" json:"modified_ms,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *Asset) Reset() {
+	*x = Asset{}
+	mi := &file_protocol_v1_files_proto_msgTypes[20]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *Asset) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*Asset) ProtoMessage() {}
+
+func (x *Asset) ProtoReflect() protoreflect.Message {
+	mi := &file_protocol_v1_files_proto_msgTypes[20]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use Asset.ProtoReflect.Descriptor instead.
+func (*Asset) Descriptor() ([]byte, []int) {
+	return file_protocol_v1_files_proto_rawDescGZIP(), []int{20}
+}
+
+func (x *Asset) GetPath() string {
+	if x != nil {
+		return x.Path
+	}
+	return ""
+}
+
+func (x *Asset) GetSize() int64 {
+	if x != nil {
+		return x.Size
+	}
+	return 0
+}
+
+func (x *Asset) GetType() string {
+	if x != nil {
+		return x.Type
+	}
+	return ""
+}
+
+func (x *Asset) GetModifiedMs() int64 {
+	if x != nil {
+		return x.ModifiedMs
+	}
+	return 0
+}
+
 var File_protocol_v1_files_proto protoreflect.FileDescriptor
 
 const file_protocol_v1_files_proto_rawDesc = "" +
@@ -1136,7 +1437,29 @@ const file_protocol_v1_files_proto_rawDesc = "" +
 	"\x0fConflictResolve\x12\x18\n" +
 	"\aproject\x18\x01 \x01(\tR\aproject\x12\x1b\n" +
 	"\tcopy_path\x18\x02 \x01(\tR\bcopyPath\x12\x12\n" +
-	"\x04keep\x18\x03 \x01(\tR\x04keepB2Z0example.com/app/shared/gen/protocolv1;protocolv1b\x06proto3"
+	"\x04keep\x18\x03 \x01(\tR\x04keep\"\x11\n" +
+	"\x0fBucketAccessGet\"\xc8\x01\n" +
+	"\fBucketAccess\x12\x1a\n" +
+	"\bendpoint\x18\x01 \x01(\tR\bendpoint\x12\x16\n" +
+	"\x06bucket\x18\x02 \x01(\tR\x06bucket\x12\x16\n" +
+	"\x06region\x18\x03 \x01(\tR\x06region\x12\x16\n" +
+	"\x06prefix\x18\x04 \x01(\tR\x06prefix\x12\x1d\n" +
+	"\n" +
+	"access_key\x18\x05 \x01(\tR\taccessKey\x12\x1d\n" +
+	"\n" +
+	"secret_key\x18\x06 \x01(\tR\tsecretKey\x12\x16\n" +
+	"\x06shared\x18\a \x01(\bR\x06shared\"=\n" +
+	"\tAssetList\x12\x18\n" +
+	"\aproject\x18\x01 \x01(\tR\aproject\x12\x16\n" +
+	"\x06prefix\x18\x02 \x01(\tR\x06prefix\"4\n" +
+	"\x06Assets\x12*\n" +
+	"\x06assets\x18\x01 \x03(\v2\x12.protocol.v1.AssetR\x06assets\"d\n" +
+	"\x05Asset\x12\x12\n" +
+	"\x04path\x18\x01 \x01(\tR\x04path\x12\x12\n" +
+	"\x04size\x18\x02 \x01(\x03R\x04size\x12\x12\n" +
+	"\x04type\x18\x03 \x01(\tR\x04type\x12\x1f\n" +
+	"\vmodified_ms\x18\x04 \x01(\x03R\n" +
+	"modifiedMsB2Z0example.com/app/shared/gen/protocolv1;protocolv1b\x06proto3"
 
 var (
 	file_protocol_v1_files_proto_rawDescOnce sync.Once
@@ -1150,7 +1473,7 @@ func file_protocol_v1_files_proto_rawDescGZIP() []byte {
 	return file_protocol_v1_files_proto_rawDescData
 }
 
-var file_protocol_v1_files_proto_msgTypes = make([]protoimpl.MessageInfo, 16)
+var file_protocol_v1_files_proto_msgTypes = make([]protoimpl.MessageInfo, 21)
 var file_protocol_v1_files_proto_goTypes = []any{
 	(*FileRef)(nil),          // 0: protocol.v1.FileRef
 	(*FileBy)(nil),           // 1: protocol.v1.FileBy
@@ -1168,6 +1491,11 @@ var file_protocol_v1_files_proto_goTypes = []any{
 	(*FileDelete)(nil),       // 13: protocol.v1.FileDelete
 	(*FileRestore)(nil),      // 14: protocol.v1.FileRestore
 	(*ConflictResolve)(nil),  // 15: protocol.v1.ConflictResolve
+	(*BucketAccessGet)(nil),  // 16: protocol.v1.BucketAccessGet
+	(*BucketAccess)(nil),     // 17: protocol.v1.BucketAccess
+	(*AssetList)(nil),        // 18: protocol.v1.AssetList
+	(*Assets)(nil),           // 19: protocol.v1.Assets
+	(*Asset)(nil),            // 20: protocol.v1.Asset
 }
 var file_protocol_v1_files_proto_depIdxs = []int32{
 	1,  // 0: protocol.v1.FileEntry.by:type_name -> protocol.v1.FileBy
@@ -1177,11 +1505,12 @@ var file_protocol_v1_files_proto_depIdxs = []int32{
 	7,  // 4: protocol.v1.FileSearchResult.lines:type_name -> protocol.v1.FileLine
 	1,  // 5: protocol.v1.FileVersion.by:type_name -> protocol.v1.FileBy
 	10, // 6: protocol.v1.FileVersionList.versions:type_name -> protocol.v1.FileVersion
-	7,  // [7:7] is the sub-list for method output_type
-	7,  // [7:7] is the sub-list for method input_type
-	7,  // [7:7] is the sub-list for extension type_name
-	7,  // [7:7] is the sub-list for extension extendee
-	0,  // [0:7] is the sub-list for field type_name
+	20, // 7: protocol.v1.Assets.assets:type_name -> protocol.v1.Asset
+	8,  // [8:8] is the sub-list for method output_type
+	8,  // [8:8] is the sub-list for method input_type
+	8,  // [8:8] is the sub-list for extension type_name
+	8,  // [8:8] is the sub-list for extension extendee
+	0,  // [0:8] is the sub-list for field type_name
 }
 
 func init() { file_protocol_v1_files_proto_init() }
@@ -1195,7 +1524,7 @@ func file_protocol_v1_files_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_protocol_v1_files_proto_rawDesc), len(file_protocol_v1_files_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   16,
+			NumMessages:   21,
 			NumExtensions: 0,
 			NumServices:   0,
 		},

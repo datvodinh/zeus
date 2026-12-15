@@ -34,7 +34,11 @@ flowchart TD
   schedule paused. Only you can delete one.
 - A schedule is a file in the project's repository, `.zeus/schedules/<name>.yaml`, and its row is the scheduler's
   index (`project/schedules/files.go`). A change made in an app or by the coordinator writes the file; a file changed
-  in git is read back into its row, so an edited schedule runs at its new time and keeps its history.
+  in git is read back into its row, so an edited schedule runs at its new time and keeps its history; a file added in
+  git is a new schedule and one removed deletes its schedule. A file taken from git is kept as it was written
+  (`schedules.rendered` remembers what its row renders to), so the mirror rewrites it only after the row changes.
+  Schedules merge freely: only the policy file asks you. The coordinator keeps its `schedule_*` tools, since it has
+  no file tools; a thread changes a schedule by editing its file in a pull request.
 - The apps make and change one with `schedule.set`, run, pause, resume or delete it with `schedule.act`, and read its
   history with `schedule.runs` ([protocol](../infrastructure/protocol.md#requests)). A row still in the old
   `pending_approval` state from before schedules were active at once keeps it only while its file is unchanged;

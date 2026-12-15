@@ -74,6 +74,7 @@ type Service struct {
 	approvals     map[string]chan *pb.ApprovalDecision
 	hostsSeen     map[string]bool
 	questionWaits map[string]chan *pb.Question
+	policy        policyFiles
 }
 
 func New(cfg Config, pool *pgxpool.Pool, q *store.Queries, logger *slog.Logger, host Host) *Service {

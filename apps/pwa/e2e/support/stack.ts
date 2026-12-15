@@ -165,6 +165,13 @@ export class Broker {
     await call(`/broker/${this.id}/commit`, { repo, branch, message });
   }
 
+  /** A file on a branch of a repository on the broker's GitHub; "" when it is not there. */
+  async fileOn(repo: string, branch: string, path: string): Promise<string> {
+    const q = new URLSearchParams({ repo, branch, path });
+    const r = await call<{ body: string; found: boolean }>(`/broker/${this.id}/file?${q}`, undefined, "GET");
+    return r.found ? r.body : "";
+  }
+
   /** Makes the broker's GitHub unreachable, or reachable again. */
   async githubAway(away: boolean) {
     await call(`/broker/${this.id}/github/away`, { away });

@@ -1,6 +1,6 @@
 # Git as the source of truth: the design
 
-The design this project builds, approved 2026-12-06 and paused after phase 4. None of it describes the running
+The design this project builds, approved 2026-12-06, paused after phase 4 and resumed on 2026-12-15. None of it describes the running
 system: what ships is written into `docs/product/` and `docs/engineering/`, and
 [gaps.md](../../engineering/gaps.md#git-as-the-source-of-truth-2026-12-06) lists what is not built yet.
 
@@ -113,8 +113,19 @@ second place every worker reaches on its own.
 - **An outside bucket is preferred.** R2, AWS S3 or any S3 server every worker can reach. When the stack's SeaweedFS
   is the only one, the stack serves its S3 API on the broker's public address.
 
-Set when this is built: the mount's path, how a worker's keys are issued and revoked with its pairing, the layout of
-project folders in the bucket, and the reference file's format.
+Set when this was built (2026-12-15):
+
+- **The layout.** A workspace's assets are under `<workspace>/assets/` in the broker's bucket, a project's under
+  `<workspace>/assets/<project>/`, a file at its path in the project's files.
+- **The keys.** The broker mints a worker's own key through the S3 server's IAM API (the stack's SeaweedFS, AWS):
+  a user `worker-<machine>` whose policy opens `<workspace>/assets/*` only. It mints a new one when the worker asks
+  and deletes the user when the worker is removed. An outside bucket with no IAM API uses one key you enter
+  (`BROKER_S3_WORKER_ACCESS_KEY`).
+- **The mount.** The daemon downloads rclone at a pinned version and checks its SHA-256, then mounts the
+  workspace's assets at `assets/` in its state folder: FUSE on Linux, `nfsmount` on macOS, WinFsp on Windows. The
+  keys reach rclone in its environment, never on its command line.
+- **The reference file.** `.zeus/files/<path>.ref.yaml`, YAML: `object` (the key in the bucket), `sha256`, `size`
+  and `type`.
 
 ## What this changes
 

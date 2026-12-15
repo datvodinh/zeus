@@ -175,8 +175,8 @@ clone yet: the project's state in `.zeus/` is written through the GitHub App, no
 
 Partly built ([the git-as-source-of-truth design](../../projects/git-source-of-truth/design.md)): this database is to keep only the live streams (chat, the event log), a project's durable
 agentic state moving to `.zeus/` in its git repository. The instructions, thread summaries and memory entries are
-there now (memory with its index here), with the records keeping changes not yet pushed (`state_changes`); schedules
-and policy are still rows here.
+there now (memory with its index here), with the records keeping changes not yet pushed (`state_changes`); so are
+schedules (their rows the scheduler's index) and the project's policy (the trusted file in `policy_files`).
 
 The computer that hosts a project keeps a database for that project's records
 (`worker/daemon/records`). A computer that hosts nothing has none.

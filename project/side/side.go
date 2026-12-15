@@ -183,6 +183,7 @@ func New(cfg Config, d Deps) *Side {
 	s.Desktops = desktops.New(desktops.Config{HandBack: cfg.HandBack},
 		q, d.StepUp, online, desktopsHost{s})
 	s.Inbox = inbox.New(inbox.Config{ApprovalTTL: cfg.ApprovalTTL, QuestionWait: cfg.QuestionWait}, pool, q, d.Logger, inboxHost{s})
+	s.Inbox.UsePolicyFiles(s.State)
 	s.Projects = projects.New(q, d.Log, projectsHost{s})
 	s.Agents = agents.New(q, agentsHost{s})
 	s.Covers = threads.NewCovers(q, d.Blobs, d.Logger)
@@ -217,6 +218,8 @@ func (s *Side) Follow(c Config) {
 	}
 	s.Forge.SetPace(c.PullPoll, c.PullIdle)
 	s.State.SetRetry(c.PullPoll)
+	s.Schedules.SetFilesPace(c.PullPoll)
+	s.Inbox.SetFilesPace(c.PullPoll)
 	if c.PullPoll > 0 {
 		s.filesEvery.Store(int64(c.PullPoll))
 	}
@@ -231,6 +234,8 @@ func (s *Side) Start(ctx context.Context) {
 	go s.State.Loop(ctx, s.cfg.PullPoll)
 	// Schedules edited in the repository are read back as often.
 	go s.Schedules.FilesLoop(ctx, s.cfg.PullPoll)
+	// The policy file is written from Settings and checked as often.
+	go s.Inbox.PolicyLoop(ctx, s.cfg.PullPoll)
 }
 
 // Tick is the project side's housekeeping, called every second: approvals that ran out, schedules that are due,

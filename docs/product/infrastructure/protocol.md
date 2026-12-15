@@ -22,7 +22,7 @@ Two socket roles, each with its own endpoint and authentication:
 | Role | Endpoint | Auth | Sends | Receives |
 | --- | --- | --- | --- | --- |
 | App | `GET /v1/ws` on the HTTP listener | `app_session` cookie (full session, passkey done) | `subscribe`, `chat.send`, `thread.*`, `approval.resolve`, `credential.*`, `machine.*`, `schedule.*`, settings, screens, devices | `StreamEvent`, `ScreenFrame` |
-| Daemon | `GET /v1/daemon` on the daemon listener | mutual TLS with a broker-signed client cert, then a signed nonce | `daemon.hello`, heartbeat, `run.accept`, `run.events`, `run.finish`, `lease.get`, `approval.ask`, `agent.tool`, `git.credential_get`, login and usage reports, capability results, screen frames, `desktop.report`; for a coordinator turn it runs: `wake.done`, `coord.tool`, `coord.events` (live output for the chat), the host's sign-in reports | `Wake`, `Challenge`, `RunAssigned`, `RunInput`, `RunCancel`, `RunSetModel`, `ScreenWatch`, `ScreenInput`, `DesktopOpen`, `DesktopClose`, `RunPushBranch`, `CapabilityRun`, `DaemonUpdate`, `ProjectForget` (remove what it keeps of a deleted project outside the records) |
+| Daemon | `GET /v1/daemon` on the daemon listener | mutual TLS with a broker-signed client cert, then a signed nonce | `daemon.hello`, heartbeat, `run.accept`, `run.events`, `run.finish`, `lease.get`, `approval.ask`, `agent.tool`, `git.credential_get`, `bucket.access_get`, login and usage reports, capability results, screen frames, `desktop.report`; for a coordinator turn it runs: `wake.done`, `coord.tool`, `coord.events` (live output for the chat), the host's sign-in reports | `Wake`, `Challenge`, `RunAssigned`, `RunInput`, `RunCancel`, `RunSetModel`, `ScreenWatch`, `ScreenInput`, `DesktopOpen`, `DesktopClose`, `RunPushBranch`, `CapabilityRun`, `DaemonUpdate`, `ProjectForget` (remove what it keeps of a deleted project outside the records) |
 
 ### Requests
 
@@ -50,6 +50,7 @@ From an app, about a project and its work:
 | `output.list` | A project's outputs, for the Library |
 | `schedule.list`, `schedule.set`, `schedule.act`, `schedule.runs` | Schedules of a project or of every project; create or change one (active at once); run now, pause, resume or delete; its history |
 | `files.list`, `files.search`, `file.versions`, `file.move`, `file.delete`, `file.restore`, `conflict.resolve` | The project folder ([Project files](../apps.md#project-files)) |
+| `asset.list` | The objects in a project's bucket folder, for a project with a repository ([storage](storage.md)) |
 | `repository.list`, `integration.get`, `integration.propose` | Repositories a new project may name; where the integration branch stands; open its pull request into the default branch |
 | `pr.get`, `pr.files`, `pr.checks`, `pr.merge` | A pull request, its files and checks, read from the git host now; merge it (an app only) |
 
@@ -78,6 +79,7 @@ From a daemon:
 | `pair.join`, `pair.prove`, `daemon.hello`, `heartbeat` | Redeem a setup code; answer the challenge; open an approved computer's session; every 15 s, two missed and it is offline |
 | `run.accept`, `run.events`, `run.finish` | A run started; its mapped events, ordered per run (the broker drops repeats and numbers the stream); its end |
 | `approval.ask`, `lease.get`, `git.credential_get` | Wait for policy or you to decide a step; the run's secrets, short-lived; a credential for one git remote |
+| `bucket.access_get` | This worker's own keys to the workspace's assets in the broker's bucket, which it mounts; each ask makes new keys and ends the ones before |
 | `agent.tool` | An agent's tool call, passed on by its daemon |
 | `usage.report`, `login.report`, `models.report` | A run's usage; a device sign-in on this computer, or its end; the CLI's model list |
 | `screen.frame`, `desktop.report`, `editor.report`, `diff.report`, `capability.result` | A JPEG frame (not stored); where a desktop stands; whether an editor is up; a thread's work against its base; a capability node's answer, capped and redacted |

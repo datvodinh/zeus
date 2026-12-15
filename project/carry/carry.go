@@ -45,6 +45,7 @@ var tables = []table{
 	{"conversations", byProject, ""},
 	{"peer_messages", byProject, ""},
 	{"project_outbox", byProject, "t.n"},
+	{"policy_files", byProject, ""},
 	{"memory_entries", byProject, ""},
 	{"memory_versions", `t.entry_id IN (SELECT id FROM memory_entries WHERE project_id = $1)`, ""},
 	{"project_files", byProject, ""},

@@ -24,19 +24,16 @@ import (
 	pb "example.com/app/shared/gen/protocolv1"
 )
 
-// rules returns the defaults plus saved "always allow" rules.
-func (s *Service) Rules(ctx context.Context) []policy.Rule {
+// Rules returns the project's policy file when a merge a person allowed changed it, else the defaults plus saved
+// "always allow" rules; then the agents' allowances.
+func (s *Service) Rules(ctx context.Context, project string) []policy.Rule {
 	st := s.host.Settings(ctx)
-	rules := policy.ForMode(st.GetAgentMode(), networkOf(st))
-	if b, err := s.q.GetSetting(ctx, "policy.saved"); err == nil {
-		var saved []policy.Rule
-		if json.Unmarshal(b, &saved) == nil {
-			// Saved allow rules sit with the allow rules; deny rules still win.
-			rules = append(rules, saved...)
-		}
+	rules, mode, fromFile := s.projectRules(ctx, project)
+	if !fromFile {
+		rules, mode = s.settingsRules(ctx, st), policy.Mode(st.GetAgentMode())
 	}
 	// The agent toggles are allowances; "Ask every step" turns them off too.
-	if policy.Mode(st.GetAgentMode()) == "ask_every" {
+	if mode == "ask_every" {
 		return rules
 	}
 	return append(rules, s.host.AgentRules(ctx)...)
@@ -96,7 +93,7 @@ func (s *Service) Ask(ctx context.Context, d *computers.Machine, ask *pb.Approva
 	}
 	pattern := policy.Pattern(req)
 	req.ApprovedInThread = s.ApprovedInThread(ctx, t.ID, pattern)
-	res := policy.Decide(s.Rules(ctx), req)
+	res := policy.Decide(s.Rules(ctx, t.ProjectID), req)
 	ap.Risk = res.Risk
 	switch res.Effect {
 	case policy.Allow:
@@ -366,7 +363,10 @@ func (s *Service) Resolve(ctx context.Context, who who.Identity, res *pb.Approva
 	if ap.Action == "secret" && status == "allowed" {
 		s.host.ConnectionAllowed(ctx, ap)
 	}
-	if res.Scope == "always" && status == "allowed" && !slices.Contains([]string{"secret", "peer_message", "push_branch", "pair"}, ap.Action) {
+	if ap.Action == "policy_change" {
+		s.policyDecided(ctx, ap, status)
+	}
+	if res.Scope == "always" && status == "allowed" && !slices.Contains([]string{"secret", "peer_message", "push_branch", "pair", "policy_change"}, ap.Action) {
 		if action, cmd, ok := strings.Cut(row.Pattern, "|"); ok {
 			rule := policy.Rule{
 				Effect: policy.Allow, Project: ap.Project, Action: []string{action}, Cmd: cmd, Note: "always allow by " + who.Name,

@@ -81,14 +81,20 @@ One test run per item. Authoritative for test state. What each test drives is in
 
 ## Phase 5: schedules and policy
 
-- [ ] T5.1 5.1, e2e:go: A schedule changed in the repository runs at its new time; its runs are still listed.
-      `TestScheduleFollowsItsFile` in `e2e/go/schedules`. Result:
-- [ ] T5.2 5.2, e2e:go: A rule in `.zeus/policy.yaml` decides a run's tool call as the row did.
-      `TestPolicyReadsItsFile` in `e2e/go/inbox`. Result:
-- [ ] T5.3 5.3, e2e:go: A pull request that changes the policy file waits for you; the coordinator's merge of it is
-      refused until you allow. `TestPolicyChangeAsksYou` in `e2e/go/inbox`. Result:
-- [ ] T5.4 5.5, e2e:web: Editing a schedule in the app makes a commit. `schedules.spec.ts` in `e2e/web`. Result:
-- [ ] T5.C The checks of phase 5's lanes at its last commit. Result:
+- [x] T5.1 5.1, e2e:go: A schedule changed in the repository runs at its new time; its runs are still listed.
+      `TestScheduleFollowsItsFile` in `e2e/go/schedules`. Result: passed, 2026-12-15.
+- [x] T5.2 5.2, e2e:go: A rule in `.zeus/policy.yaml` decides a run's tool call as the row did.
+      `TestPolicyReadsItsFile` in `e2e/go/inbox`. Result: passed, 2026-12-15.
+- [x] T5.3 5.3, e2e:go: A pull request that changes the policy file waits for you; the coordinator's merge of it is
+      refused until you allow. `TestPolicyChangeAsksYou` in `e2e/go/inbox`. Result: passed, 2026-12-15.
+- [x] T5.4 5.5, e2e:web: Editing a schedule in the app makes a commit. `schedules.spec.ts` in `e2e/web` ("saving,
+      pausing and deleting a schedule commits its file": the web app edits a schedule by pausing it). Result: passed,
+      2026-12-15.
+- [x] T5.C The checks of phase 5's lanes at its last commit. Result: passed 2026-12-15: `//project:check`,
+      `//shared:check`, `mise run lint`, `structure` and `docs` clean; the integration tests of `project` and
+      `shared/db` pass; the whole e2e:go suite passes but for tests that fail the same way at the commit before
+      (`desktops` and the onhost screen need `uv`, absent here; `TestLateWorkBecomesAThread` and
+      `TestLateWorkAfterARestore`), and `TestNewThreadFromThread`, which passed alone.
 
 ## Phase 6: project files
 

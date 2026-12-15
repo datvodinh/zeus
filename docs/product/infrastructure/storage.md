@@ -18,7 +18,9 @@ take the waiting row, else the branch's head; the brief reads `.zeus/instruction
 follows the file as its copy for the apps.
 
 Memory entries are files too, `.zeus/memory/<kind>/<slug>.md` on the same branch, with the records as their index
-([coordinator.md](../agents/coordinator.md#project-memory)). Schedules and policy are still rows.
+([coordinator.md](../agents/coordinator.md#project-memory)). Schedules are files too, `.zeus/schedules/<name>.yaml`, with their rows as the scheduler's index
+([schedules.md](../agents/schedules.md)), and so is the project's policy, `.zeus/policy.yaml`, written from Settings
+and read only in a version the project side trusts ([approvals.md](../agents/approvals.md#approvals-and-policy)).
 
 The project's files ([apps.md](../apps.md#project-files)) of a project with a repository are split by one rule
 (`project/files/git.go`, `ForGit`): UTF-8 text with no NUL, under 5 MB and with no secret is kept at
@@ -64,7 +66,7 @@ A computer's records have every table: `users`, `passkeys`, `recovery_codes`, `w
 `devices`, `projects`, `machines`, `setup_codes`, `threads`, `runs`, `stream_heads`, `events`, `approvals`,
 `credentials`, `credential_values`, `leases`, `usage_meters`, `wakes`, `coordinator_state`, `settings`, `audit`,
 `schedules`, `schedule_runs`, `conversations`, `peer_messages`, `checkpoints`, `capability_calls`, `state_changes`,
-`questions`, `memory_entries`, `memory_versions`, `project_files`, `project_file_versions`, `file_uploads`,
+`questions`, `memory_entries`, `memory_versions`, `policy_files`, `project_files`, `project_file_versions`, `file_uploads`,
 `pull_requests`, `pull_request_streams`, and the control side's `workspaces`, `project_homes`, `project_asides`,
 `project_backups`, `machine_approvals` and `machine_runs`. The broker has the same less the project tables (the list
 in `project/carry`, and `state_changes`): no `projects`, `threads`, `runs`, `wakes`, `approvals`, `questions` or the

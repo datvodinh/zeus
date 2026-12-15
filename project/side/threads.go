@@ -32,6 +32,14 @@ func (h threadsHost) EmitThreadState(ctx context.Context, t store.Thread) { h.s.
 // forgeHost is what the forge package needs from the broker.
 type forgeHost struct{ threadsHost }
 
+func (h forgeHost) PolicyChange(ctx context.Context, project, repo string, number int, head string) (bool, string) {
+	return h.s.Inbox.PolicyChange(ctx, project, repo, number, head)
+}
+
+func (h forgeHost) PolicyMerged(ctx context.Context, project string, body []byte) {
+	h.s.Inbox.PolicyMerged(ctx, project, body)
+}
+
 func (h forgeHost) OwnRun(ctx context.Context, d *computers.Machine, run string) (store.Run, error) {
 	return h.s.OwnRun(ctx, d, run)
 }

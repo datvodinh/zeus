@@ -65,3 +65,30 @@ test("a failing script shows its exit code and the coordinator hears about it", 
   await app.getByTestId("output-chip").filter({ hasText: "Log" }).last().click();
   await expect(app.getByTestId("run-log")).toContainText("broken-link");
 });
+
+// A schedule is a file in the project's repository: saving one in the app commits .zeus/schedules/<name>.yaml to
+// the integration branch, pausing it commits its state, and deleting it removes the file.
+test("saving, pausing and deleting a schedule commits its file", async ({
+  page: app,
+  context,
+  newBroker,
+}) => {
+  const broker = await newBroker({ args: ["-pull-poll", "1s"] });
+  await broker.signIn(context);
+  const p = await broker.project("Billing web");
+  const repo = await broker.repositoryOf(p);
+  const path = ".zeus/schedules/nightly-backup.yaml";
+  const file = () => broker.fileOn(repo, "zeus/integration", path);
+  await newSchedule(app, broker, p, "Nightly backup", "echo backup-ok");
+  await expect(app.getByTestId("toast")).toContainText("Schedule saved");
+  await expect.poll(file, { timeout: 20_000 }).toContain("run: echo backup-ok");
+  expect(await file()).toContain("every: 1h");
+
+  await app.getByTestId("pause").click();
+  await expect(app.getByTestId("resume")).toBeVisible();
+  await expect.poll(file, { timeout: 20_000 }).toContain("state: paused");
+
+  await app.getByTestId("delete").click();
+  await app.getByTestId("delete-confirm").click();
+  await expect.poll(file, { timeout: 20_000 }).toBe("");
+});

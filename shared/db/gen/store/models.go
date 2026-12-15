@@ -259,6 +259,13 @@ type PeerMessage struct {
 	CreatedAt  pgtype.Timestamptz
 }
 
+type PolicyFile struct {
+	ProjectID   string
+	WrittenFrom string
+	Sha         string
+	Body        string
+}
+
 type Project struct {
 	ID                 string
 	Name               string
@@ -411,6 +418,7 @@ type Schedule struct {
 	CreatedAt pgtype.Timestamptz
 	Path      string
 	Mirrored  string
+	Rendered  string
 }
 
 type ScheduleRun struct {

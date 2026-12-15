@@ -12,7 +12,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file protocol/v1/files.proto.
  */
 export const file_protocol_v1_files: GenFile = /*@__PURE__*/
-  fileDesc("Chdwcm90b2NvbC92MS9maWxlcy5wcm90bxILcHJvdG9jb2wudjEiMwoHRmlsZVJlZhIMCgRwYXRoGAEgASgJEgwKBHNpemUYAiABKAMSDAoEbWltZRgDIAEoCSI/CgZGaWxlQnkSDAoEa2luZBgBIAEoCRIRCgl0aHJlYWRfaWQYAiABKAkSFAoMdGhyZWFkX3RpdGxlGAMgASgJIvoBCglGaWxlRW50cnkSDAoEcGF0aBgBIAEoCRIMCgRuYW1lGAIgASgJEgwKBGtpbmQYAyABKAkSDAoEc2l6ZRgEIAEoAxIPCgd2ZXJzaW9uGAUgASgFEgwKBG1pbWUYBiABKAkSHwoCYnkYByABKAsyEy5wcm90b2NvbC52MS5GaWxlQnkSEwoLbW9kaWZpZWRfbXMYCCABKAMSEwoLY2hpbGRfY291bnQYCSABKAUSEQoJcmVhZF9vbmx5GAogASgIEhMKC2NvbmZsaWN0X29mGAsgASgJEhIKCmRlbGV0ZWRfbXMYDCABKAMSDwoHcHJvamVjdBgNIAEoCSJdCglGaWxlc0xpc3QSDwoHcHJvamVjdBgBIAEoCRIOCgZwcmVmaXgYAiABKAkSEQoJcmVjdXJzaXZlGAMgASgIEg0KBW9yZGVyGAQgASgJEg0KBWxpbWl0GAUgASgFIi4KBUZpbGVzEiUKBWZpbGVzGAEgAygLMhYucHJvdG9jb2wudjEuRmlsZUVudHJ5IjwKC0ZpbGVzU2VhcmNoEg8KB3Byb2plY3QYASABKAkSDQoFcXVlcnkYAiABKAkSDQoFbGltaXQYAyABKAUiJwoJRmlsZVJhbmdlEg0KBXN0YXJ0GAEgASgFEgsKA2VuZBgCIAEoBSJwCghGaWxlTGluZRIPCgdwcm9qZWN0GAEgASgJEgwKBHBhdGgYAiABKAkSDAoEbGluZRgDIAEoBRIPCgdzbmlwcGV0GAQgASgJEiYKBnJhbmdlcxgFIAMoCzIWLnByb3RvY29sLnYxLkZpbGVSYW5nZSJfChBGaWxlU2VhcmNoUmVzdWx0EiUKBW5hbWVzGAEgAygLMhYucHJvdG9jb2wudjEuRmlsZUVudHJ5EiQKBWxpbmVzGAIgAygLMhUucHJvdG9jb2wudjEuRmlsZUxpbmUiLQoMRmlsZVZlcnNpb25zEg8KB3Byb2plY3QYASABKAkSDAoEcGF0aBgCIAEoCSJcCgtGaWxlVmVyc2lvbhIPCgd2ZXJzaW9uGAEgASgFEh8KAmJ5GAIgASgLMhMucHJvdG9jb2wudjEuRmlsZUJ5Eg0KBWF0X21zGAMgASgDEgwKBHNpemUYBCABKAMiPQoPRmlsZVZlcnNpb25MaXN0EioKCHZlcnNpb25zGAEgAygLMhgucHJvdG9jb2wudjEuRmlsZVZlcnNpb24iNQoIRmlsZU1vdmUSDwoHcHJvamVjdBgBIAEoCRIMCgRmcm9tGAIgASgJEgoKAnRvGAMgASgJIisKCkZpbGVEZWxldGUSDwoHcHJvamVjdBgBIAEoCRIMCgRwYXRoGAIgASgJIiwKC0ZpbGVSZXN0b3JlEg8KB3Byb2plY3QYASABKAkSDAoEcGF0aBgCIAEoCSJDCg9Db25mbGljdFJlc29sdmUSDwoHcHJvamVjdBgBIAEoCRIRCgljb3B5X3BhdGgYAiABKAkSDAoEa2VlcBgDIAEoCUIyWjBleGFtcGxlLmNvbS9hcHAvc2hhcmVkL2dlbi9wcm90b2NvbHYxO3Byb3RvY29sdjFiBnByb3RvMw");
+  fileDesc("Chdwcm90b2NvbC92MS9maWxlcy5wcm90bxILcHJvdG9jb2wudjEiMwoHRmlsZVJlZhIMCgRwYXRoGAEgASgJEgwKBHNpemUYAiABKAMSDAoEbWltZRgDIAEoCSI/CgZGaWxlQnkSDAoEa2luZBgBIAEoCRIRCgl0aHJlYWRfaWQYAiABKAkSFAoMdGhyZWFkX3RpdGxlGAMgASgJIvoBCglGaWxlRW50cnkSDAoEcGF0aBgBIAEoCRIMCgRuYW1lGAIgASgJEgwKBGtpbmQYAyABKAkSDAoEc2l6ZRgEIAEoAxIPCgd2ZXJzaW9uGAUgASgFEgwKBG1pbWUYBiABKAkSHwoCYnkYByABKAsyEy5wcm90b2NvbC52MS5GaWxlQnkSEwoLbW9kaWZpZWRfbXMYCCABKAMSEwoLY2hpbGRfY291bnQYCSABKAUSEQoJcmVhZF9vbmx5GAogASgIEhMKC2NvbmZsaWN0X29mGAsgASgJEhIKCmRlbGV0ZWRfbXMYDCABKAMSDwoHcHJvamVjdBgNIAEoCSJdCglGaWxlc0xpc3QSDwoHcHJvamVjdBgBIAEoCRIOCgZwcmVmaXgYAiABKAkSEQoJcmVjdXJzaXZlGAMgASgIEg0KBW9yZGVyGAQgASgJEg0KBWxpbWl0GAUgASgFIi4KBUZpbGVzEiUKBWZpbGVzGAEgAygLMhYucHJvdG9jb2wudjEuRmlsZUVudHJ5IjwKC0ZpbGVzU2VhcmNoEg8KB3Byb2plY3QYASABKAkSDQoFcXVlcnkYAiABKAkSDQoFbGltaXQYAyABKAUiJwoJRmlsZVJhbmdlEg0KBXN0YXJ0GAEgASgFEgsKA2VuZBgCIAEoBSJwCghGaWxlTGluZRIPCgdwcm9qZWN0GAEgASgJEgwKBHBhdGgYAiABKAkSDAoEbGluZRgDIAEoBRIPCgdzbmlwcGV0GAQgASgJEiYKBnJhbmdlcxgFIAMoCzIWLnByb3RvY29sLnYxLkZpbGVSYW5nZSJfChBGaWxlU2VhcmNoUmVzdWx0EiUKBW5hbWVzGAEgAygLMhYucHJvdG9jb2wudjEuRmlsZUVudHJ5EiQKBWxpbmVzGAIgAygLMhUucHJvdG9jb2wudjEuRmlsZUxpbmUiLQoMRmlsZVZlcnNpb25zEg8KB3Byb2plY3QYASABKAkSDAoEcGF0aBgCIAEoCSJcCgtGaWxlVmVyc2lvbhIPCgd2ZXJzaW9uGAEgASgFEh8KAmJ5GAIgASgLMhMucHJvdG9jb2wudjEuRmlsZUJ5Eg0KBWF0X21zGAMgASgDEgwKBHNpemUYBCABKAMiPQoPRmlsZVZlcnNpb25MaXN0EioKCHZlcnNpb25zGAEgAygLMhgucHJvdG9jb2wudjEuRmlsZVZlcnNpb24iNQoIRmlsZU1vdmUSDwoHcHJvamVjdBgBIAEoCRIMCgRmcm9tGAIgASgJEgoKAnRvGAMgASgJIisKCkZpbGVEZWxldGUSDwoHcHJvamVjdBgBIAEoCRIMCgRwYXRoGAIgASgJIiwKC0ZpbGVSZXN0b3JlEg8KB3Byb2plY3QYASABKAkSDAoEcGF0aBgCIAEoCSJDCg9Db25mbGljdFJlc29sdmUSDwoHcHJvamVjdBgBIAEoCRIRCgljb3B5X3BhdGgYAiABKAkSDAoEa2VlcBgDIAEoCSIRCg9CdWNrZXRBY2Nlc3NHZXQiiAEKDEJ1Y2tldEFjY2VzcxIQCghlbmRwb2ludBgBIAEoCRIOCgZidWNrZXQYAiABKAkSDgoGcmVnaW9uGAMgASgJEg4KBnByZWZpeBgEIAEoCRISCgphY2Nlc3Nfa2V5GAUgASgJEhIKCnNlY3JldF9rZXkYBiABKAkSDgoGc2hhcmVkGAcgASgIIiwKCUFzc2V0TGlzdBIPCgdwcm9qZWN0GAEgASgJEg4KBnByZWZpeBgCIAEoCSIsCgZBc3NldHMSIgoGYXNzZXRzGAEgAygLMhIucHJvdG9jb2wudjEuQXNzZXQiRgoFQXNzZXQSDAoEcGF0aBgBIAEoCRIMCgRzaXplGAIgASgDEgwKBHR5cGUYAyABKAkSEwoLbW9kaWZpZWRfbXMYBCABKANCMlowZXhhbXBsZS5jb20vYXBwL3NoYXJlZC9nZW4vcHJvdG9jb2x2MTtwcm90b2NvbHYxYgZwcm90bzM");
 
 /**
  * FileRef points at a file in a project's files, for file cards.
@@ -524,4 +524,149 @@ export type ConflictResolve = Message<"protocol.v1.ConflictResolve"> & {
  */
 export const ConflictResolveSchema: GenMessage<ConflictResolve> = /*@__PURE__*/
   messageDesc(file_protocol_v1_files, 15);
+
+/**
+ * BucketAccessGet asks for this worker's keys to the workspace's assets (daemon only). Each ask makes new keys and
+ * ends the ones before. Answers BucketAccess.
+ *
+ * @generated from message protocol.v1.BucketAccessGet
+ */
+export type BucketAccessGet = Message<"protocol.v1.BucketAccessGet"> & {
+};
+
+/**
+ * Describes the message protocol.v1.BucketAccessGet.
+ * Use `create(BucketAccessGetSchema)` to create a new message.
+ */
+export const BucketAccessGetSchema: GenMessage<BucketAccessGet> = /*@__PURE__*/
+  messageDesc(file_protocol_v1_files, 16);
+
+/**
+ * BucketAccess is how a worker mounts the workspace's assets: the S3 server, the bucket, the folder its keys open
+ * (<workspace>/assets/, a project's assets under <project>/), and the keys. shared is true when every worker gets
+ * the one key the owner gave, which removing a worker does not end.
+ *
+ * @generated from message protocol.v1.BucketAccess
+ */
+export type BucketAccess = Message<"protocol.v1.BucketAccess"> & {
+  /**
+   * @generated from field: string endpoint = 1;
+   */
+  endpoint: string;
+
+  /**
+   * @generated from field: string bucket = 2;
+   */
+  bucket: string;
+
+  /**
+   * @generated from field: string region = 3;
+   */
+  region: string;
+
+  /**
+   * @generated from field: string prefix = 4;
+   */
+  prefix: string;
+
+  /**
+   * @generated from field: string access_key = 5;
+   */
+  accessKey: string;
+
+  /**
+   * @generated from field: string secret_key = 6;
+   */
+  secretKey: string;
+
+  /**
+   * @generated from field: bool shared = 7;
+   */
+  shared: boolean;
+};
+
+/**
+ * Describes the message protocol.v1.BucketAccess.
+ * Use `create(BucketAccessSchema)` to create a new message.
+ */
+export const BucketAccessSchema: GenMessage<BucketAccess> = /*@__PURE__*/
+  messageDesc(file_protocol_v1_files, 17);
+
+/**
+ * AssetList lists the objects in a project's bucket folder under prefix, the reference files in git aside. Answers
+ * Assets.
+ *
+ * @generated from message protocol.v1.AssetList
+ */
+export type AssetList = Message<"protocol.v1.AssetList"> & {
+  /**
+   * @generated from field: string project = 1;
+   */
+  project: string;
+
+  /**
+   * @generated from field: string prefix = 2;
+   */
+  prefix: string;
+};
+
+/**
+ * Describes the message protocol.v1.AssetList.
+ * Use `create(AssetListSchema)` to create a new message.
+ */
+export const AssetListSchema: GenMessage<AssetList> = /*@__PURE__*/
+  messageDesc(file_protocol_v1_files, 18);
+
+/**
+ * Assets are the objects of a project's bucket folder, in path order.
+ *
+ * @generated from message protocol.v1.Assets
+ */
+export type Assets = Message<"protocol.v1.Assets"> & {
+  /**
+   * @generated from field: repeated protocol.v1.Asset assets = 1;
+   */
+  assets: Asset[];
+};
+
+/**
+ * Describes the message protocol.v1.Assets.
+ * Use `create(AssetsSchema)` to create a new message.
+ */
+export const AssetsSchema: GenMessage<Assets> = /*@__PURE__*/
+  messageDesc(file_protocol_v1_files, 19);
+
+/**
+ * Asset is one object: its path in the project's folder, size, type and when it was last written.
+ *
+ * @generated from message protocol.v1.Asset
+ */
+export type Asset = Message<"protocol.v1.Asset"> & {
+  /**
+   * @generated from field: string path = 1;
+   */
+  path: string;
+
+  /**
+   * @generated from field: int64 size = 2;
+   */
+  size: bigint;
+
+  /**
+   * @generated from field: string type = 3;
+   */
+  type: string;
+
+  /**
+   * @generated from field: int64 modified_ms = 4;
+   */
+  modifiedMs: bigint;
+};
+
+/**
+ * Describes the message protocol.v1.Asset.
+ * Use `create(AssetSchema)` to create a new message.
+ */
+export const AssetSchema: GenMessage<Asset> = /*@__PURE__*/
+  messageDesc(file_protocol_v1_files, 20);
 

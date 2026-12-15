@@ -78,6 +78,8 @@ type Service struct {
 	syncs syncs
 	// jitter and retry are cfg's Jitter and RetryBackoff, which a computer takes from its mirror (SetTiming).
 	jitter, retry atomic.Int64
+	// filesEvery is how often FilesLoop passes (SetFilesPace).
+	filesEvery atomic.Int64
 }
 
 // New wires the service.

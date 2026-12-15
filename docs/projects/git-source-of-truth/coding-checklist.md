@@ -70,12 +70,21 @@ with its date and a note on what was done, or why its shape changed. Test items 
 
 ## Phase 5: schedules and policy
 
-- [ ] 5.1 `.zeus/schedules/<name>.yaml` and the export; the scheduler reads files; `schedule_runs` stays a table.
-      Tests: T5.1.
-- [ ] 5.2 `.zeus/policy.yaml` and the export of the policy and network settings. Tests: T5.2.
-- [ ] 5.3 A pull request that changes the policy file asks you before the coordinator may merge it (D8). Tests: T5.3.
-- [ ] 5.4 The schedule tools shrink to `schedule_run_now` and `schedule_runs`. Tests: none, docs or a spike.
-- [ ] 5.5 Apps' Schedules and Approvals settings write through the state writer; docs and gaps rows. Tests: T5.4.
+- [x] 5.1 `.zeus/schedules/<name>.yaml` and the export; the scheduler reads files; `schedule_runs` stays a table.
+      Tests: T5.1. 2026-12-15: the read-back loop follows the pace a computer learns from its mirror, and a file taken
+      from git is not rewritten (`records/00053`, `schedules.rendered`), which raced a removal.
+- [x] 5.2 `.zeus/policy.yaml` and the export of the policy and network settings. Tests: T5.2. 2026-12-15: the file
+      holds the mode, Network and the saved rules that apply to the project (`policy.File`), rendered from Settings
+      and rewritten when they change; the check reads the trusted version only (`records/00054`, `policy_files`), and any other is put
+      back.
+- [x] 5.3 A pull request that changes the policy file asks you before the coordinator may merge it (D8). Tests: T5.3.
+      2026-12-15: a `policy_change` card a pull request and head; allowing wakes the coordinator, which merges.
+- [x] 5.4 The schedule tools shrink to `schedule_run_now` and `schedule_runs`. Tests: none, docs or a spike.
+      2026-12-15, changed: the coordinator has no file tools, so its `schedule_*` tools stay and write the files (as
+      4.3 kept the memory tools); a thread changes a schedule by editing its file in a pull request.
+- [x] 5.5 Apps' Schedules and Approvals settings write through the state writer; docs and gaps rows. Tests: T5.4.
+      2026-12-15: no app change: every change from an app reaches the files on the project side (the schedule's mirror,
+      the policy file rendered from Settings); `schedules.md`, `approvals.md`, `storage.md`, `workers.md`, gaps.
 
 ## Phase 6: project files
 

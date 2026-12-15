@@ -157,6 +157,15 @@ func (s *Service) CoordinatorMerge(ctx context.Context, project string, argsJSON
 	if err != nil {
 		return no("%v", err)
 	}
+	policy, err := touchesPolicy(mctx, r, a.Number)
+	if err != nil {
+		return no("%v", err)
+	}
+	if policy {
+		if ok, why := s.host.PolicyChange(ctx, project, repo, a.Number, now.HeadSha); !ok {
+			return no("%s", why)
+		}
+	}
 	if err := r.Merge(mctx, a.Number, now.HeadSha); err != nil {
 		// GitHub answers 405 for a pull request it cannot merge, a conflict among them.
 		if ge, ok := errors.AsType[*seam.GitHubError](err); ok && ge.Status == http.StatusMethodNotAllowed {
@@ -167,6 +176,9 @@ func (s *Service) CoordinatorMerge(ctx context.Context, project string, argsJSON
 		return no("%v", err)
 	}
 	s.host.Audit(ctx, "coordinator:"+project, "pr.merge", map[string]any{"repo": repo, "number": a.Number, "head": now.HeadSha, "base": now.Base})
+	if policy {
+		s.policyMerged(mctx, project, r)
+	}
 	merged, _ := s.refresh(ctx, k)
 	out := map[string]any{"ok": true, "link": link(repo, a.Number)}
 	if merged != nil {

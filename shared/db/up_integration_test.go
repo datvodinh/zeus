@@ -35,6 +35,24 @@ func newest(t *testing.T) (version int64, count int) {
 	return version, len(names)
 }
 
+// newestRecords is the records' newest version: they run on from the frozen set into records/.
+func newestRecords(t *testing.T) int64 {
+	t.Helper()
+	version, _ := newest(t)
+	names, err := fs.Glob(db.Migrations, "records/*.sql")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, n := range names {
+		v, err := strconv.ParseInt(n[len("records/"):len("records/")+5], 10, 64)
+		if err != nil {
+			t.Fatal(err)
+		}
+		version = max(version, v)
+	}
+	return version
+}
+
 func open(t *testing.T, dsn string) *pgxpool.Pool {
 	t.Helper()
 	pool, err := pgxpool.New(context.Background(), dsn)
@@ -50,7 +68,7 @@ func TestUpAppliesEveryMigrationOnceAndASecondRunChangesNothing(t *testing.T) {
 	ctx := context.Background()
 	dsn := dbtest.New(t)
 	pool := open(t, dsn)
-	want, files := newest(t)
+	_, files := newest(t)
 	var applied int
 	if err := pool.QueryRow(ctx, "SELECT count(*) FROM goose_db_version WHERE version_id > 0 AND is_applied").Scan(&applied); err != nil {
 		t.Fatal(err)
@@ -67,8 +85,8 @@ func TestUpAppliesEveryMigrationOnceAndASecondRunChangesNothing(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if got != want {
-			t.Fatalf("Up = version %d, want the newest migration %d", got, want)
+		if got != newestRecords(t) {
+			t.Fatalf("Up = version %d, want the newest migration %d", got, newestRecords(t))
 		}
 	}
 	var after, tablesAfter int
@@ -133,7 +151,7 @@ var projectTables = []string{
 	"projects", "threads", "coordinator_state", "wakes", "schedules", "schedule_runs", "conversations", "peer_messages",
 	"project_outbox", "memory_entries", "memory_versions", "project_files", "project_file_versions", "file_uploads",
 	"pull_requests", "pull_request_streams", "approvals", "questions", "runs", "held_inputs", "project_takes",
-	"checkpoints", "capability_calls", "state_changes",
+	"checkpoints", "capability_calls", "state_changes", "policy_files",
 }
 
 func tables(t *testing.T, dsn string) map[string]bool {

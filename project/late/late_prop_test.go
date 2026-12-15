@@ -25,6 +25,10 @@ func TestTheReportListsExactlyTheLateRecords(t *testing.T) {
 			switch table {
 			case "stream_heads":
 				continue
+			case "policy_files":
+				// Written again from Settings and git wherever the project runs: never late, new or changed.
+				aside[table] = append(aside[table], encode(rt, row(rt, table, 0)))
+				continue
 			case "events":
 				events(rt, copied, aside, want)
 				continue

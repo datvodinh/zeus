@@ -18,6 +18,11 @@ func startState(t *testing.T) (*stack.Broker, *stack.App, *pb.Project) {
 	b := stack.StartBroker(t, stack.Options{Env: []string{"BROKER_PULL_POLL=1s"}})
 	_, app := b.Owner()
 	pr := app.Do(create(&pb.ProjectCreate{Name: "Web", Repository: "acme/web", Instructions: "Be brief."})).GetProject().GetProject()
+	// The project's policy file is its first state commit, written from Settings; the tests count from after it.
+	stack.Eventually(t, 15*time.Second, "the policy file on the integration branch", func() bool {
+		_, ok := b.GitHub.File("acme/web", "zeus/integration", ".zeus/policy.yaml")
+		return ok && projectRow(app, pr.Id).GetStateUnpushed() == 0
+	})
 	return b, app, pr
 }
 
@@ -52,8 +57,8 @@ func onHost(t *testing.T, gh *codehost.Host, want string) {
 func TestStateIsCommittedAndPushed(t *testing.T) {
 	b, app, pr := startState(t)
 	onHost(t, b.GitHub, "Be brief.")
-	if head := b.GitHub.Head("acme/web", "zeus/integration", "%an|%s"); head != codehost.Bot+"|Update the project's instructions" {
-		t.Fatalf("the state commit: %q", head)
+	if author := b.GitHub.Head("acme/web", "zeus/integration", "%an"); author != codehost.Bot || !strings.Contains(b.GitHub.Log("acme/web", "zeus/integration"), "Update the project's instructions") {
+		t.Fatalf("the state commits, by %q:\n%s", author, b.GitHub.Log("acme/web", "zeus/integration"))
 	}
 	if _, ok := b.GitHub.File("acme/web", "main", instructionsFile); ok {
 		t.Fatal("state reached the default branch")

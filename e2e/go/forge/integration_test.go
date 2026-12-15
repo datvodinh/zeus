@@ -154,8 +154,9 @@ func TestDefaultBranchIsYours(t *testing.T) {
 		t.Fatalf("the merge into the integration branch: %s", got)
 	}
 
+	// Ahead by the thread's commit, its merge and the project's policy file, which Settings wrote.
 	in := s.app.Do(&pb.Request_IntegrationGet{IntegrationGet: &pb.IntegrationGet{Project: s.pr.Id}}).GetIntegration()
-	if in.Branch != "zeus/integration" || in.Base != "main" || in.Ahead != 2 || in.PullRequest != nil {
+	if in.Branch != "zeus/integration" || in.Base != "main" || in.Ahead != 3 || in.PullRequest != nil {
 		t.Fatalf("the integration branch: %+v", in)
 	}
 	in = s.app.Do(&pb.Request_IntegrationPropose{IntegrationPropose: &pb.IntegrationPropose{Project: s.pr.Id}}).GetIntegration()

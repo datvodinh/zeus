@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
+	"os/exec"
 	"strconv"
 	"strings"
 	"sync"
@@ -95,10 +96,14 @@ func addPulls(g *Host, mux *http.ServeMux) *Pulls {
 		if f == nil {
 			return
 		}
+		files := f.Files
+		if g.Git && len(files) == 0 {
+			files = g.diffFiles(r.PathValue("o")+"/"+r.PathValue("r"), f.Base, f.Head)
+		}
 		per, _ := strconv.Atoi(r.URL.Query().Get("per_page"))
 		page, _ := strconv.Atoi(r.URL.Query().Get("page"))
-		from := min((page-1)*per, len(f.Files))
-		_ = json.NewEncoder(w).Encode(f.Files[from:min(from+per, len(f.Files))])
+		from := min((page-1)*per, len(files))
+		_ = json.NewEncoder(w).Encode(files[from:min(from+per, len(files))])
 	})
 	commit := func(w http.ResponseWriter, r *http.Request) *Pull {
 		if _, ok := allowed(w, r); !ok {
@@ -216,4 +221,25 @@ func repoAllows(p *Pulls, perms string) string {
 func asksChecks(perms map[string]string) bool {
 	_, ok := perms["checks"]
 	return ok && !strings.Contains(perms["checks"], "write")
+}
+
+// diffFiles is what a pull request from head into base changes, as GitHub lists it, read from the bare repository.
+func (g *Host) diffFiles(repo, base, head string) []map[string]any {
+	out, err := exec.Command("git", "-C", g.bare(repo), "diff", "--name-status", base+"..."+head).Output()
+	if err != nil {
+		return nil
+	}
+	var files []map[string]any
+	for line := range strings.SplitSeq(strings.TrimSpace(string(out)), "\n") {
+		st, name, ok := strings.Cut(line, "\t")
+		if !ok {
+			continue
+		}
+		status := map[string]string{"A": "added", "D": "removed"}[st]
+		if status == "" {
+			status = "modified"
+		}
+		files = append(files, map[string]any{"filename": name, "status": status})
+	}
+	return files
 }

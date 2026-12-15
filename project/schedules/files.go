@@ -115,28 +115,47 @@ func (s *Service) lock(project string) func() {
 	return m.Unlock
 }
 
-// FilesLoop mirrors every project's schedules to files and reads them back, every interval, until ctx ends.
+// FilesLoop mirrors every project's schedules to files and reads them back, every interval, until ctx ends. The
+// interval follows SetFilesPace, since a computer learns the broker's pace from its mirror after it starts.
 func (s *Service) FilesLoop(ctx context.Context, every time.Duration) {
 	if s.files == nil {
 		return
 	}
-	t := time.NewTicker(every)
+	if s.filesEvery.Load() <= 0 {
+		s.SetFilesPace(every)
+	}
+	t := time.NewTicker(time.Second)
 	defer t.Stop()
+	var last time.Time
 	for {
-		ps, _ := s.q.MemoryProjects(ctx)
-		for _, p := range ps {
-			unlock := s.lock(p)
-			s.mirror(ctx, p)
-			if err := s.readBack(ctx, p); err != nil && !errors.Is(err, state.ErrNoRepository) {
-				s.logger().Info("schedule files not read; the schedules stay as they are", "project", p, "err", err)
-			}
-			unlock()
+		if time.Since(last) >= time.Duration(s.filesEvery.Load()) {
+			last = time.Now()
+			s.filesPass(ctx)
 		}
 		select {
 		case <-ctx.Done():
 			return
 		case <-t.C:
 		}
+	}
+}
+
+// SetFilesPace has FilesLoop pass this often from now on; a value that is not positive leaves it as it was.
+func (s *Service) SetFilesPace(d time.Duration) {
+	if d > 0 {
+		s.filesEvery.Store(int64(d))
+	}
+}
+
+func (s *Service) filesPass(ctx context.Context) {
+	ps, _ := s.q.MemoryProjects(ctx)
+	for _, p := range ps {
+		unlock := s.lock(p)
+		s.mirror(ctx, p)
+		if err := s.readBack(ctx, p); err != nil && !errors.Is(err, state.ErrNoRepository) {
+			s.logger().Info("schedule files not read; the schedules stay as they are", "project", p, "err", err)
+		}
+		unlock()
 	}
 }
 
@@ -164,7 +183,7 @@ func (s *Service) mirror(ctx context.Context, project string) {
 	for _, r := range rows {
 		body := render(Of(r))
 		sha := state.BlobSHA(body)
-		if r.Path != "" && sha == r.Mirrored {
+		if r.Path != "" && (sha == r.Mirrored || sha == r.Rendered) {
 			continue
 		}
 		p := r.Path
@@ -178,7 +197,7 @@ func (s *Service) mirror(ctx context.Context, project string) {
 			}
 			return
 		}
-		_ = s.q.SetScheduleFile(ctx, store.SetScheduleFileParams{ID: r.ID, Path: p, Mirrored: sha})
+		_ = s.q.SetScheduleRendered(ctx, store.SetScheduleRenderedParams{ID: r.ID, Path: p, Mirrored: sha, Rendered: sha})
 	}
 }
 
@@ -247,7 +266,9 @@ func (s *Service) readBack(ctx context.Context, project string) error {
 			}
 			continue
 		}
-		_ = s.q.SetScheduleFile(ctx, store.SetScheduleFileParams{ID: saved.Id, Path: p, Mirrored: sha})
+		// The file stays as it was written: the row renders it differently (an id, defaults), and rewriting it
+		// would race whoever wrote it.
+		_ = s.q.SetScheduleRendered(ctx, store.SetScheduleRenderedParams{ID: saved.Id, Path: p, Mirrored: sha, Rendered: state.BlobSHA(render(saved))})
 	}
 	for p, r := range byPath {
 		if _, there := l.Files[p]; there || l.Waiting[p] || r.Mirrored == "" {

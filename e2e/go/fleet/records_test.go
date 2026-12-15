@@ -54,8 +54,9 @@ func TestAHostOpensItsRecordsWhenItFirstHostsAProject(t *testing.T) {
 	if age := time.Now().UnixMilli() - rec.SinceMs; age < 0 || age > 120_000 {
 		t.Fatalf("the records were made just now: %v", rec)
 	}
-	// Its project side runs on them: the records have the newest schema, the same one the broker's database has.
-	newest := b.Strings(`SELECT max(version_id)::text FROM public.goose_db_version`)
+	// Its project side runs on them: the records have the newest schema, the last migration in shared/db.
+	versions := stack.RecordsVersions(t)
+	newest := []string{strconv.FormatInt(versions[len(versions)-1], 10)}
 	tables := b.Strings(`SELECT table_name::text FROM information_schema.tables WHERE table_schema LIKE 'records\_%' AND table_name IN ('projects', 'threads', 'events')`)
 	if rec.Schema == 0 || len(newest) != 1 || strconv.FormatInt(rec.Schema, 10) != newest[0] || len(tables) != 3 {
 		t.Fatalf("the records' schema: %d, the newest is %v, with tables %v", rec.Schema, newest, tables)

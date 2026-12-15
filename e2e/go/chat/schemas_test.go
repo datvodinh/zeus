@@ -27,14 +27,11 @@ import (
 // the release that brought the last migration. It is built with the migrations capped at link time.
 func olderDaemon(t *testing.T) (bin string, schema int64) {
 	t.Helper()
-	names, err := filepath.Glob(filepath.Join(stack.Root, "shared", "db", "migrations", "*.sql"))
-	if err != nil || len(names) < 2 {
-		t.Fatalf("migrations: %v", err)
+	versions := stack.RecordsVersions(t)
+	if len(versions) < 2 {
+		t.Fatal("fewer than two migrations")
 	}
-	slices.Sort(names)
-	if schema, err = strconv.ParseInt(filepath.Base(names[len(names)-2])[:5], 10, 64); err != nil {
-		t.Fatal(err)
-	}
+	schema = versions[len(versions)-2]
 	bin = filepath.Join(t.TempDir(), "daemon")
 	cmd := exec.Command("go", "build", "-ldflags", "-X example.com/app/shared/db.upTo="+strconv.FormatInt(schema, 10), "-o", bin, "./cmd/daemon")
 	cmd.Dir = filepath.Join(stack.Root, "worker", "daemon")
