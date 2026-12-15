@@ -74,17 +74,18 @@ test("Markdown in chat: blocks are drawn, the signs are gone, and the lines sit 
   for (const sign of ["##", "**", "```", "| ---", "- [", "> Refunds", "]("])
     expect(shown).not.toContain(sign);
 
-  // A paragraph's two lines are one line height apart, and blocks are 10 apart.
+  // A paragraph's two lines are one line height apart, and blocks are two thirds of the text size apart.
   const look = await msg.locator(".md").evaluate((md) => {
     const para = md.querySelector(".md-p") as HTMLElement;
     const s = getComputedStyle(para);
+    const all = getComputedStyle(md);
     return {
-      gap: getComputedStyle(md).rowGap,
+      gap: Number.parseFloat(all.rowGap) / Number.parseFloat(all.fontSize),
       line: Number.parseFloat(s.lineHeight) / Number.parseFloat(s.fontSize),
       lines: para.getClientRects().length,
     };
   });
-  expect(look.gap).toBe("10px");
+  expect(look.gap).toBeCloseTo(0.667, 2);
   expect(look.line).toBeLessThan(1.55);
 
   const dir = process.env.SHOTS;

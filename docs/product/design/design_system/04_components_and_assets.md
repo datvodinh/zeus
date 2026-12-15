@@ -56,7 +56,7 @@ and on a project row.
   summary are drawn in blocks when they have any: headings (three sizes), bullet and numbered lists with nesting,
   tasks, fenced code (mono, its own lines, scrolls sideways), quotes, tables (a semibold header, a hairline between
   rows, scrolls sideways when wide) and rules. Blocks are 14 apart, list items 8, and a heading has 22 above it
-  (design system 66). A block of code has a head with its language and Copy, which reads Copied for a second and a
+  (design system 66; the web keeps the same share of its own text size: 0.667em, 0.38em and 1.05em). A block of code has a head with its language and Copy, which reads Copied for a second and a
   half. Inline: bold, italic, strike, code and underlined links.
   Threads, pull requests and commits named in a line stay live tags. Plain prose keeps its single text. Swift:
   `Feed/Markdown/MarkdownBlocks.swift` (parser) and `MarkdownView.swift`; web: `feed/markdownBlocks.ts` and
