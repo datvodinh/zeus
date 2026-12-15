@@ -120,32 +120,66 @@ describe("messages", () => {
   });
 });
 
-describe("tools", () => {
-  test("in a thread, tool calls in a row fold into one row and text between them starts another", () => {
-    show(
-      [toolItem({ title: "A" }), toolItem({ title: "B" }), agentItem("words"), toolItem({ title: "C" })],
-      inThread(),
-    );
-    const rows = screen.getAllByTestId("tool");
-    expect(rows.map((r) => r.textContent)).toEqual([expect.stringContaining("Used 2 tools"), "C"]);
-  });
+const lines = () => screen.getAllByTestId("calls-line").map((l) => l.querySelector(".w")?.textContent);
 
-  test("the agent's bookkeeping tools are hidden and do not split a run of tools", () => {
+describe("calls", () => {
+  test("in a thread, calls in a row are one line and words between them start another", () => {
     show(
       [
-        toolItem({ title: "A" }),
-        toolItem({ native: "mcp__agent__checklist", title: "Checklist" }),
-        toolItem({ title: "B" }),
+        toolItem({ category: "read", title: "Read a.ts" }),
+        toolItem({ category: "read", title: "Read b.ts" }),
+        agentItem("words"),
+        toolItem({ native: "Bash", title: "Run the tests" }),
       ],
       inThread(),
     );
-    expect(screen.getAllByTestId("tool")).toHaveLength(1);
-    expect(screen.getByTestId("tool").textContent).toContain("Used 2 tools");
+    expect(lines()).toEqual(["Read 2 files", "Ran the tests"]);
   });
 
-  test("the project chat shows no tool rows", () => {
+  test("the agent's bookkeeping calls are hidden and do not split a line", () => {
+    show(
+      [
+        toolItem({ category: "read", title: "Read a.ts" }),
+        toolItem({ native: "mcp__agent__checklist", title: "Checklist" }),
+        toolItem({ category: "edit", title: "Edit a.ts" }),
+      ],
+      inThread(),
+    );
+    expect(lines()).toEqual(["Read 1 file, edited 1 file"]);
+  });
+
+  test("a thought and a host a call reached fold into the line: neither is a row of its own", () => {
+    show(
+      [
+        item("thought", { text: "where to start" }),
+        toolItem({ native: "Bash", title: "Install it" }),
+        { ...item("quiet", { text: "Reached registry.npmjs.org" }), id: "host:t1:registry.npmjs.org" },
+        agentItem("done"),
+      ],
+      inThread(),
+    );
+    expect(lines()).toEqual(["Installed it"]);
+    expect(screen.queryByTestId("quiet")).toBeNull();
+  });
+
+  test("a running call names itself with the dots while the thread works; failures are counted in red", () => {
+    const t = threadVm({ id: "t1", state: "working", active: true });
+    show(
+      [
+        toolItem({ native: "Bash", title: "Run the tests", exitCode: 1 }),
+        toolItem({ native: "Bash", title: "Run them again", status: "in_progress" }),
+      ],
+      inThread({ thread: t }),
+    );
+    const line = screen.getByTestId("calls-line");
+    expect(line.querySelector(".w")?.textContent).toBe("Running them again");
+    expect(line.querySelector(".fl")?.textContent).toContain("1 failed");
+    expect(within(line).getByRole("img", { name: "Working" })).toBeTruthy();
+  });
+
+  test("the project chat shows no calls", () => {
     show([toolItem({ title: "A" })]);
-    expect(screen.queryByTestId("tool")).toBeNull();
+    expect(screen.queryByTestId("calls-line")).toBeNull();
   });
 });
 

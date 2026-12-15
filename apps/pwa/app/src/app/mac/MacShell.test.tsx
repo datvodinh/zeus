@@ -364,3 +364,59 @@ describe("the Machines page", () => {
     expect(screen.getByTestId("machines-tab-machines").getAttribute("aria-selected")).toBe("true");
   });
 });
+
+const paneW = () => screen.getByTestId("mac-window").style.getPropertyValue("--pane-w");
+function dragEdge(from: number, to: number) {
+  const edge = screen.getByTestId("pane-edge");
+  fireEvent.pointerDown(edge, { clientX: from, pointerId: 1 });
+  fireEvent.pointerMove(edge, { clientX: to, pointerId: 1 });
+  return edge;
+}
+
+describe("the pane's width", () => {
+  beforeEach(() => {
+    Element.prototype.setPointerCapture = vi.fn();
+    window.innerWidth = 1440;
+  });
+
+  test("the pane is 450 wide, and with no pane there is no edge to drag", () => {
+    show("/p/p1/threads");
+    expect(paneW()).toBe("450px");
+    expect(screen.getByTestId("pane-edge")).toBeTruthy();
+    cleanup();
+    show("/p/p1");
+    expect(screen.queryByTestId("pane-edge")).toBeNull();
+  });
+
+  test("dragging its edge resizes it as you go, and the width is kept for the next window", () => {
+    show("/p/p1/threads");
+    const edge = dragEdge(990, 890);
+    expect(paneW()).toBe("550px");
+    expect(screen.getByTestId("mac-window").dataset.resizing).toBe("");
+    expect(localStorage.getItem("paneWidth")).toBeNull();
+    fireEvent.pointerUp(edge, { clientX: 890, pointerId: 1 });
+    expect(screen.getByTestId("mac-window").dataset.resizing).toBeUndefined();
+    expect(localStorage.getItem("paneWidth")).toBe("550");
+    cleanup();
+    show("/p/p1/threads");
+    expect(paneW()).toBe("550px");
+  });
+
+  test("it stops at 360, and where the main column would go under 400", () => {
+    show("/p/p1/threads");
+    dragEdge(990, 1400);
+    expect(paneW()).toBe("360px");
+    dragEdge(990, 100);
+    expect(paneW()).toBe("734px");
+  });
+
+  test("a window made narrower takes the pane's width down with it, without forgetting it", () => {
+    localStorage.setItem("paneWidth", "700");
+    show("/p/p1/threads");
+    expect(paneW()).toBe("700px");
+    window.innerWidth = 1000;
+    fireEvent(window, new Event("resize"));
+    expect(paneW()).toBe("600px");
+    expect(localStorage.getItem("paneWidth")).toBe("700");
+  });
+});

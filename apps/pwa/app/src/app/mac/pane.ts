@@ -13,3 +13,21 @@ export const lastProject = (): string => localStorage.getItem("lastProject") ?? 
 export function setLastProject(id: string) {
   if (id) localStorage.setItem("lastProject", id);
 }
+
+/** The pane's width (mac-spec, The pane): 450 until you drag its edge, never under 360, the main column never under 400. */
+export const PANE = { base: 450, min: 360, main: 400 };
+
+export function paneWidth(): number {
+  const n = Number(localStorage.getItem("paneWidth"));
+  return n > 0 ? Math.round(n) : PANE.base;
+}
+
+export function setPaneWidth(width: number) {
+  localStorage.setItem("paneWidth", String(Math.round(width)));
+}
+
+/** The width the pane takes in a window this wide, beside a sidebar this wide (0 when it is tucked away). */
+export function clampPane(width: number, win: number, side: number): number {
+  const max = Math.max(PANE.min, win - side - PANE.main);
+  return Math.round(Math.min(Math.max(width, PANE.min), max));
+}

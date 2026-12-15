@@ -18,7 +18,7 @@ test("the plus opens the empty New thread page; back leaves nothing; the first m
   await app.getByRole("button", { name: "New thread" }).click();
   await expect(app).toHaveURL(new RegExp(`/p/${p}/threads/new$`));
   await expect(app.getByTestId("thread-capsule")).toHaveText("New thread");
-  await expect(app.getByTestId("screen-strip")).toContainText("Waiting for a computer");
+  await expect(app.getByTestId("screen-strip")).toHaveCount(0);
   const box = app.getByRole("textbox", { name: "Message thread" });
   await expect(box).toBeFocused();
 

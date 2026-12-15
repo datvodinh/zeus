@@ -43,8 +43,8 @@ test("add a connection, a thread allowed it is listed where it is allowed, Revok
   await expect(app.getByTestId("inbox-badge")).toHaveText("1");
   await ask.getByTestId("question-option").first().click();
   await expect(ask).toHaveAttribute("data-state", "answered", { timeout: 15_000 });
-  await app.getByTestId("tool").first().click();
-  await expect(app.getByTestId("thread-feed")).toContainText("has-key");
+  await app.getByTestId("calls-line").first().click();
+  await expect(app.getByTestId("call-output")).toContainText("has-key");
 
   // Its page lists the thread, by its project and title, until it resolves or you revoke it.
   await app.goto(`${broker.url}/machines/connections`);
@@ -107,8 +107,8 @@ test("scope: a key limited to one computer places the thread there", async ({ ap
   await expect(app.getByTestId("details")).toContainText("linux-03");
   await app.getByTestId("thread-more").click();
   await app.getByTestId("toggle-details").click();
-  await app.getByTestId("tool").first().click();
-  await expect(app.getByTestId("thread-feed")).toContainText("has-key");
+  await app.getByTestId("calls-line").first().click();
+  await expect(app.getByTestId("call-output")).toContainText("has-key");
 });
 
 test("a connection: what it is for and several values, each a variable; edit keeps what you leave empty", async ({

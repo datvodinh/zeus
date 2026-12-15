@@ -8,7 +8,6 @@ import { usePlace } from "../../hooks/usePlace.ts";
 import { pickHarnesses } from "../../lib/names.ts";
 import { navigate } from "../../lib/router.ts";
 import { toast } from "../../lib/toast.ts";
-import { ScreenStrip } from "./ThreadBar.tsx";
 
 /** New thread from the Overview's plus (the Apple apps' NewThreadPage): an empty thread page, the box focused. The
  * first message starts the thread in the project and its page takes this one's place; back leaves nothing behind. */
@@ -47,7 +46,6 @@ export function NewThreadPage({ project }: { project: string }) {
       </div>
       <div className="mcols" data-testid="new-thread-page">
         <div className="mdet mchat">
-          <ScreenStrip queued onOpen={() => {}} />
           <div className="feed" />
           <Composer
             placeholder="Message thread"
