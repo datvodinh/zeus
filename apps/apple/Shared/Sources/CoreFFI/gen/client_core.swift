@@ -3080,7 +3080,8 @@ public struct ThreadVm: Equatable, Hashable {
     public var active: Bool
     /**
      * At rest: resolved, or its turn ended with nothing waiting on anyone. Every place that names it then reads
-     * "Done" and the time, whatever its plan says.
+     * "Done" and the time, whatever its plan says. A thread still waiting for its first turn has done nothing yet
+     * (`latest` is empty) and is not at rest.
      */
     public var rested: Bool
     public var signIn: String
@@ -3106,7 +3107,8 @@ public struct ThreadVm: Equatable, Hashable {
          */active: Bool, 
         /**
          * At rest: resolved, or its turn ended with nothing waiting on anyone. Every place that names it then reads
-         * "Done" and the time, whatever its plan says.
+         * "Done" and the time, whatever its plan says. A thread still waiting for its first turn has done nothing yet
+         * (`latest` is empty) and is not at rest.
          */rested: Bool, signIn: String, 
         /**
          * The plan: the step it is on, how many steps, and the current step's text (contract 19). 0, 0, "" before one.
