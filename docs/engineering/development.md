@@ -217,7 +217,7 @@ rules and the "what to run before you push" table.
 | Workflow | When it runs | Does |
 | --- | --- | --- |
 | `release.yml` | Push to `main` | Cuts the next version when the push changes a part: writes it into `CHANGELOG.md` from `changes/`, tags it and opens its GitHub release, then builds the parts at the tag: the signed images on GHCR (the broker, the web app and the backup job), the daemon's binaries (darwin ones Developer ID signed and notarized), the Mac app's notarized DMG ([Releases](#releases), [ci.md](ci.md#what-runs-on-github)) |
-| `testflight.yml` | Manual only | Signed build uploaded to TestFlight, on `xcode-27`; only the fallback for Xcode Cloud, which uploads every merge to `main`, and it refuses a commit Xcode Cloud has |
+| `testflight.yml` | From `release.yml`, at the tag of each version that changes the app; on dispatch | Signed iPhone build uploaded to TestFlight, on `xcode-27`. It leaves alone a commit Xcode Cloud is building or has uploaded |
 | `ci.yml` | A pull request and a push to `main` (touched lanes); weekly and on dispatch (every lane) | Lint, type-check, build, unit and integration tests, the generated-code check, the desktop's Linux build and the end-to-end suites; weekly and on dispatch also TLC over the checked models |
 | `apple.yml` | A pull request that touches the Apple apps, the core, `proto/`, `e2e/apple/` or the web stack; on dispatch | SwiftLint and the wire-type check, the Swift unit tests, the build and the iPhone UI tests on one simulator, on `xcode-27`; dispatch inputs `only`, `shots`, `pad`, `build_only`, `mac_pictures`, `lint`, `unit` ([apple-runner.md](apple-runner.md#inputs-manual-runs)) |
 | `desktop.yml` | A change under `apps/pwa/desktop/`, weekly, on dispatch | Tauri builds for Windows and Linux (`ci.yml`'s `desktop` job builds Linux on every change to the desktop lane) |
@@ -295,8 +295,10 @@ version and the lines the next release would write.
    tip. Its own push starts no workflow, so a release never releases itself.
 2. `notes` opens the GitHub release `v<version>` with that version's lines as its notes.
 3. The other jobs build the parts at the tag ([ci.md](ci.md#what-runs-on-github)): the broker and web images, the
-   daemon's binaries, the Mac app's DMG and the sidecar. Xcode Cloud builds the release commit like any other
-   commit on `main`, so the iPhone build of that version reaches TestFlight by itself.
+   daemon's binaries, the Mac app's DMG and the sidecar.
+4. `testflight` uploads the iPhone app at that version to TestFlight (`testflight.yml`, at the tag) when the app, the
+   core, `proto/`, `design/` or `testflight.yml` changed since the version before. A version that changes none of
+   them uploads no build, so the newest build on TestFlight is the newest version that changed the app.
 
 A job that fails is run again alone with Re-run failed jobs. A release does not wait for `ci.yml`: a pull request
 is checked before it merges, and a version that turns out broken is followed by the fix's version.
@@ -311,7 +313,7 @@ daemon updates once the release is signed with the offline key and put in the br
 | --- | --- |
 | Broker and daemon | `broker -version` and `daemon version`, built in with `-ldflags` (`shared/common.Version`). The daemon's self-update takes only a newer one |
 | The stack's images | The tag: `ghcr.io/<owner>/<repo>/broker:<version>` and `web:<version>`, named by `BROKER_VERSION` in a stack's `.env` |
-| iPhone, iPad and Mac | The app's version. TestFlight lists a build as `<version> (<build>)` |
+| iPhone, iPad and Mac | The app's version. TestFlight lists a build as `<version> (<build>)`, uploaded by the release |
 | The Mac app's DMG | Its file name, on the GitHub release |
 
 The file starts at 1.0.4, the newest version anything carried before releases were cut this way (daemons built by
