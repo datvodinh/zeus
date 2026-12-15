@@ -135,7 +135,8 @@ struct ThreadScreen: View {
         .navigationTitle(t?.title ?? "")
         .inlineTitle()
         #if os(iOS)
-            .toolbar(.hidden, for: .navigationBar)
+            // In the desk's pane the bar is the window's toolbar, with this thread's ··· and the threads button.
+            .toolbar(nav.desk ? .automatic : .hidden, for: .navigationBar)
         #endif
         .sheet(isPresented: Binding(get: { nav.inspector && nav.top(.thread(id)) }, set: { if !$0 { nav.inspector = false } })) {
             ThreadInspector(tv: client.thread(id), id: id)

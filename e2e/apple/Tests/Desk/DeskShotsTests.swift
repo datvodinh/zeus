@@ -41,7 +41,8 @@ final class DeskShotsTests: ShotCase {
         shot("DeskChatWorking")
         openThread(threadLink())
         see(el("pane"))
-        see(el("thread-more"))
         shot("DeskThread")
+        see(el("thread-more"))
+        see(el("open-threads"))
     }
 }
