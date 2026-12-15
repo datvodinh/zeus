@@ -912,12 +912,36 @@ public nonisolated struct Protocol_V1_Request: @unchecked Sendable {
     set {_uniqueStorage()._params = .editorClose(newValue)}
   }
 
+  public var editorTreesGet: Protocol_V1_EditorTreesGet {
+    get {
+      if case .editorTreesGet(let v)? = _storage._params {return v}
+      return Protocol_V1_EditorTreesGet()
+    }
+    set {_uniqueStorage()._params = .editorTreesGet(newValue)}
+  }
+
   public var projectDelete: Protocol_V1_ProjectDelete {
     get {
       if case .projectDelete(let v)? = _storage._params {return v}
       return Protocol_V1_ProjectDelete()
     }
     set {_uniqueStorage()._params = .projectDelete(newValue)}
+  }
+
+  public var bucketAccessGet: Protocol_V1_BucketAccessGet {
+    get {
+      if case .bucketAccessGet(let v)? = _storage._params {return v}
+      return Protocol_V1_BucketAccessGet()
+    }
+    set {_uniqueStorage()._params = .bucketAccessGet(newValue)}
+  }
+
+  public var assetList: Protocol_V1_AssetList {
+    get {
+      if case .assetList(let v)? = _storage._params {return v}
+      return Protocol_V1_AssetList()
+    }
+    set {_uniqueStorage()._params = .assetList(newValue)}
   }
 
   public var unknownFields = SwiftProtobuf.UnknownStorage()
@@ -1032,7 +1056,10 @@ public nonisolated struct Protocol_V1_Request: @unchecked Sendable {
     /// the editor (VS Code) on one of your computers
     case editorOpen(Protocol_V1_EditorOpen)
     case editorClose(Protocol_V1_EditorClose)
+    case editorTreesGet(Protocol_V1_EditorTreesGet)
     case projectDelete(Protocol_V1_ProjectDelete)
+    case bucketAccessGet(Protocol_V1_BucketAccessGet)
+    case assetList(Protocol_V1_AssetList)
 
   }
 
@@ -1455,6 +1482,30 @@ public nonisolated struct Protocol_V1_Response: @unchecked Sendable {
     set {_uniqueStorage()._result = .editorSession(newValue)}
   }
 
+  public var editorTrees: Protocol_V1_EditorTrees {
+    get {
+      if case .editorTrees(let v)? = _storage._result {return v}
+      return Protocol_V1_EditorTrees()
+    }
+    set {_uniqueStorage()._result = .editorTrees(newValue)}
+  }
+
+  public var bucketAccess: Protocol_V1_BucketAccess {
+    get {
+      if case .bucketAccess(let v)? = _storage._result {return v}
+      return Protocol_V1_BucketAccess()
+    }
+    set {_uniqueStorage()._result = .bucketAccess(newValue)}
+  }
+
+  public var assets: Protocol_V1_Assets {
+    get {
+      if case .assets(let v)? = _storage._result {return v}
+      return Protocol_V1_Assets()
+    }
+    set {_uniqueStorage()._result = .assets(newValue)}
+  }
+
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public nonisolated enum OneOf_Result: Equatable, Sendable {
@@ -1506,6 +1557,9 @@ public nonisolated struct Protocol_V1_Response: @unchecked Sendable {
     case backups(Protocol_V1_Backups)
     case boxKey(Protocol_V1_BoxKey)
     case editorSession(Protocol_V1_EditorSession)
+    case editorTrees(Protocol_V1_EditorTrees)
+    case bucketAccess(Protocol_V1_BucketAccess)
+    case assets(Protocol_V1_Assets)
 
   }
 
@@ -1928,7 +1982,7 @@ nonisolated extension Protocol_V1_Frame: SwiftProtobuf.Message, SwiftProtobuf._M
 
 nonisolated extension Protocol_V1_Request: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".Request"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}id\0\u{1}method\0\u{2}\u{8}subscribe\0\u{1}unsubscribe\0\u{3}project_create\0\u{3}project_list\0\u{3}chat_send\0\u{3}thread_send\0\u{3}thread_set_model\0\u{3}thread_list\0\u{3}thread_get\0\u{3}decision_answer\0\u{3}setup_code_create\0\u{3}machine_list\0\u{3}machine_decide\0\u{3}approval_list\0\u{3}approval_resolve\0\u{3}credential_set\0\u{3}credential_list\0\u{3}usage_list\0\u{3}screen_watch\0\u{3}screen_control\0\u{3}screen_input\0\u{3}settings_get\0\u{3}settings_set\0\u{3}repo_list\0\u{3}rule_list\0\u{3}rule_delete\0\u{3}credential_revoke\0\u{3}agent_list\0\u{3}agent_set\0\u{3}agent_delete\0\u{3}output_list\0\u{3}schedule_list\0\u{3}schedule_set\0\u{3}schedule_act\0\u{3}schedule_runs\0\u{3}thread_act\0\u{3}thread_set_inbound\0\u{3}node_calls\0\u{3}device_register\0\u{3}device_unregister\0\u{3}pair_join\0\u{3}pair_prove\0\u{3}daemon_hello\0\u{1}heartbeat\0\u{3}run_accept\0\u{3}run_events\0\u{3}run_finish\0\u{3}screen_frame\0\u{3}lease_get\0\u{3}approval_ask\0\u{3}usage_report\0\u{3}agent_tool\0\u{3}git_credential_get\0\u{3}login_report\0\u{3}capability_result\0\u{3}desktop_report\0\u{3}models_report\0\u{4}\u{2}diff_report\0\u{3}editor_report\0\u{4}\u{c}wake_done\0\u{3}coord_tool\0\u{3}coord_events\0\u{3}project_update\0\u{4}\u{10}files_list\0\u{3}files_search\0\u{3}file_versions\0\u{3}file_move\0\u{3}file_delete\0\u{3}file_restore\0\u{3}conflict_resolve\0\u{3}thread_spawn\0\u{3}desktop_list\0\u{3}desktop_open\0\u{3}desktop_close\0\u{3}thread_steps\0\u{3}question_answer\0\u{3}question_list\0\u{3}project_read\0\u{3}project_flags\0\u{3}models_list\0\u{4}\u{e}message_react\0\u{3}message_edit\0\u{3}message_delete\0\u{3}message_forward\0\u{4}\u{7}pr_get\0\u{3}pr_files\0\u{3}pr_checks\0\u{3}pr_merge\0\u{3}thread_diff\0\u{4}\u{6}relay_call\0\u{3}relay_reply\0\u{4}\u{2}host_frame\0\u{3}backup_key_set\0\u{3}backup_list\0\u{3}backup_box\0\u{3}backup_restore\0\u{3}editor_open\0\u{3}editor_close\0\u{3}project_delete\0\u{4}\u{a}repository_list\0\u{3}integration_get\0\u{3}integration_propose\0\u{3}credential_disallow\0\u{b}idem\0\u{b}coord_hello\0\u{c}C\u{1}\u{1}\u{c}Y\u{1}\u{1}\u{c}u\u{1}\u{1}\u{c}v\u{1}\u{1}\u{c}w\u{1}\u{1}\u{c}x\u{1}\u{1}\u{c}y\u{1}\u{1}\u{c}X\u{2}\u{1}\u{c}\u{3}\u{1}\u{c}P\u{1}\u{1}")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}id\0\u{1}method\0\u{2}\u{8}subscribe\0\u{1}unsubscribe\0\u{3}project_create\0\u{3}project_list\0\u{3}chat_send\0\u{3}thread_send\0\u{3}thread_set_model\0\u{3}thread_list\0\u{3}thread_get\0\u{3}decision_answer\0\u{3}setup_code_create\0\u{3}machine_list\0\u{3}machine_decide\0\u{3}approval_list\0\u{3}approval_resolve\0\u{3}credential_set\0\u{3}credential_list\0\u{3}usage_list\0\u{3}screen_watch\0\u{3}screen_control\0\u{3}screen_input\0\u{3}settings_get\0\u{3}settings_set\0\u{3}repo_list\0\u{3}rule_list\0\u{3}rule_delete\0\u{3}credential_revoke\0\u{3}agent_list\0\u{3}agent_set\0\u{3}agent_delete\0\u{3}output_list\0\u{3}schedule_list\0\u{3}schedule_set\0\u{3}schedule_act\0\u{3}schedule_runs\0\u{3}thread_act\0\u{3}thread_set_inbound\0\u{3}node_calls\0\u{3}device_register\0\u{3}device_unregister\0\u{3}pair_join\0\u{3}pair_prove\0\u{3}daemon_hello\0\u{1}heartbeat\0\u{3}run_accept\0\u{3}run_events\0\u{3}run_finish\0\u{3}screen_frame\0\u{3}lease_get\0\u{3}approval_ask\0\u{3}usage_report\0\u{3}agent_tool\0\u{3}git_credential_get\0\u{3}login_report\0\u{3}capability_result\0\u{3}desktop_report\0\u{3}models_report\0\u{4}\u{2}diff_report\0\u{3}editor_report\0\u{4}\u{c}wake_done\0\u{3}coord_tool\0\u{3}coord_events\0\u{3}project_update\0\u{4}\u{10}files_list\0\u{3}files_search\0\u{3}file_versions\0\u{3}file_move\0\u{3}file_delete\0\u{3}file_restore\0\u{3}conflict_resolve\0\u{3}thread_spawn\0\u{3}desktop_list\0\u{3}desktop_open\0\u{3}desktop_close\0\u{3}thread_steps\0\u{3}question_answer\0\u{3}question_list\0\u{3}project_read\0\u{3}project_flags\0\u{3}models_list\0\u{4}\u{e}message_react\0\u{3}message_edit\0\u{3}message_delete\0\u{3}message_forward\0\u{4}\u{7}pr_get\0\u{3}pr_files\0\u{3}pr_checks\0\u{3}pr_merge\0\u{3}thread_diff\0\u{4}\u{6}relay_call\0\u{3}relay_reply\0\u{4}\u{2}host_frame\0\u{3}backup_key_set\0\u{3}backup_list\0\u{3}backup_box\0\u{3}backup_restore\0\u{3}editor_open\0\u{3}editor_close\0\u{3}project_delete\0\u{4}\u{a}repository_list\0\u{3}integration_get\0\u{3}integration_propose\0\u{3}credential_disallow\0\u{3}editor_trees_get\0\u{3}bucket_access_get\0\u{3}asset_list\0\u{b}idem\0\u{b}coord_hello\0\u{c}C\u{1}\u{1}\u{c}Y\u{1}\u{1}\u{c}u\u{1}\u{1}\u{c}v\u{1}\u{1}\u{c}w\u{1}\u{1}\u{c}x\u{1}\u{1}\u{c}y\u{1}\u{1}\u{c}X\u{2}\u{1}\u{c}\u{3}\u{1}\u{c}P\u{1}\u{1}")
 
   fileprivate class _StorageClass {
     var _id: String = String()
@@ -3306,6 +3360,45 @@ nonisolated extension Protocol_V1_Request: SwiftProtobuf.Message, SwiftProtobuf.
             _storage._params = .credentialDisallow(v)
           }
         }()
+        case 174: try {
+          var v: Protocol_V1_EditorTreesGet?
+          var hadOneofValue = false
+          if let current = _storage._params {
+            hadOneofValue = true
+            if case .editorTreesGet(let m) = current {v = m}
+          }
+          try decoder.decodeSingularMessageField(value: &v)
+          if let v = v {
+            if hadOneofValue {try decoder.handleConflictingOneOf()}
+            _storage._params = .editorTreesGet(v)
+          }
+        }()
+        case 175: try {
+          var v: Protocol_V1_BucketAccessGet?
+          var hadOneofValue = false
+          if let current = _storage._params {
+            hadOneofValue = true
+            if case .bucketAccessGet(let m) = current {v = m}
+          }
+          try decoder.decodeSingularMessageField(value: &v)
+          if let v = v {
+            if hadOneofValue {try decoder.handleConflictingOneOf()}
+            _storage._params = .bucketAccessGet(v)
+          }
+        }()
+        case 176: try {
+          var v: Protocol_V1_AssetList?
+          var hadOneofValue = false
+          if let current = _storage._params {
+            hadOneofValue = true
+            if case .assetList(let m) = current {v = m}
+          }
+          try decoder.decodeSingularMessageField(value: &v)
+          if let v = v {
+            if hadOneofValue {try decoder.handleConflictingOneOf()}
+            _storage._params = .assetList(v)
+          }
+        }()
         default: break
         }
       }
@@ -3737,6 +3830,18 @@ nonisolated extension Protocol_V1_Request: SwiftProtobuf.Message, SwiftProtobuf.
         guard case .credentialDisallow(let v)? = _storage._params else { preconditionFailure() }
         try visitor.visitSingularMessageField(value: v, fieldNumber: 173)
       }()
+      case .editorTreesGet?: try {
+        guard case .editorTreesGet(let v)? = _storage._params else { preconditionFailure() }
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 174)
+      }()
+      case .bucketAccessGet?: try {
+        guard case .bucketAccessGet(let v)? = _storage._params else { preconditionFailure() }
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 175)
+      }()
+      case .assetList?: try {
+        guard case .assetList(let v)? = _storage._params else { preconditionFailure() }
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 176)
+      }()
       case nil: break
       }
     }
@@ -3762,7 +3867,7 @@ nonisolated extension Protocol_V1_Request: SwiftProtobuf.Message, SwiftProtobuf.
 
 nonisolated extension Protocol_V1_Response: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".Response"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}id\0\u{1}ok\0\u{1}error\0\u{2}\u{7}done\0\u{1}project\0\u{1}projects\0\u{1}threads\0\u{3}thread_detail\0\u{3}setup_code\0\u{1}machines\0\u{1}approvals\0\u{1}credentials\0\u{1}usages\0\u{1}accepted\0\u{3}stream_events\0\u{1}settings\0\u{1}repos\0\u{1}rules\0\u{1}agents\0\u{1}outputs\0\u{1}schedules\0\u{3}schedule_history\0\u{1}schedule\0\u{3}pair_result\0\u{1}hello\0\u{3}run_events_ack\0\u{1}lease\0\u{3}approval_decision\0\u{3}agent_tool_result\0\u{3}git_credential\0\u{3}screen_live\0\u{3}node_calls\0\u{1}files\0\u{3}file_search\0\u{3}file_versions\0\u{1}file\0\u{1}desktops\0\u{1}desktop\0\u{1}steps\0\u{1}questions\0\u{1}models\0\u{4}\u{3}coord_tool_result\0\u{3}pull_request\0\u{3}changed_files\0\u{3}check_runs\0\u{4}\u{7}relay_result\0\u{1}backups\0\u{3}box_key\0\u{3}editor_session\0\u{2}\u{7}repositories\0\u{1}integration\0\u{c}0\u{1}\u{c}1\u{1}")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}id\0\u{1}ok\0\u{1}error\0\u{2}\u{7}done\0\u{1}project\0\u{1}projects\0\u{1}threads\0\u{3}thread_detail\0\u{3}setup_code\0\u{1}machines\0\u{1}approvals\0\u{1}credentials\0\u{1}usages\0\u{1}accepted\0\u{3}stream_events\0\u{1}settings\0\u{1}repos\0\u{1}rules\0\u{1}agents\0\u{1}outputs\0\u{1}schedules\0\u{3}schedule_history\0\u{1}schedule\0\u{3}pair_result\0\u{1}hello\0\u{3}run_events_ack\0\u{1}lease\0\u{3}approval_decision\0\u{3}agent_tool_result\0\u{3}git_credential\0\u{3}screen_live\0\u{3}node_calls\0\u{1}files\0\u{3}file_search\0\u{3}file_versions\0\u{1}file\0\u{1}desktops\0\u{1}desktop\0\u{1}steps\0\u{1}questions\0\u{1}models\0\u{4}\u{3}coord_tool_result\0\u{3}pull_request\0\u{3}changed_files\0\u{3}check_runs\0\u{4}\u{7}relay_result\0\u{1}backups\0\u{3}box_key\0\u{3}editor_session\0\u{2}\u{7}repositories\0\u{1}integration\0\u{3}editor_trees\0\u{3}bucket_access\0\u{1}assets\0\u{c}0\u{1}\u{c}1\u{1}")
 
   fileprivate class _StorageClass {
     var _id: String = String()
@@ -4428,6 +4533,45 @@ nonisolated extension Protocol_V1_Response: SwiftProtobuf.Message, SwiftProtobuf
             _storage._result = .integration(v)
           }
         }()
+        case 72: try {
+          var v: Protocol_V1_EditorTrees?
+          var hadOneofValue = false
+          if let current = _storage._result {
+            hadOneofValue = true
+            if case .editorTrees(let m) = current {v = m}
+          }
+          try decoder.decodeSingularMessageField(value: &v)
+          if let v = v {
+            if hadOneofValue {try decoder.handleConflictingOneOf()}
+            _storage._result = .editorTrees(v)
+          }
+        }()
+        case 73: try {
+          var v: Protocol_V1_BucketAccess?
+          var hadOneofValue = false
+          if let current = _storage._result {
+            hadOneofValue = true
+            if case .bucketAccess(let m) = current {v = m}
+          }
+          try decoder.decodeSingularMessageField(value: &v)
+          if let v = v {
+            if hadOneofValue {try decoder.handleConflictingOneOf()}
+            _storage._result = .bucketAccess(v)
+          }
+        }()
+        case 74: try {
+          var v: Protocol_V1_Assets?
+          var hadOneofValue = false
+          if let current = _storage._result {
+            hadOneofValue = true
+            if case .assets(let m) = current {v = m}
+          }
+          try decoder.decodeSingularMessageField(value: &v)
+          if let v = v {
+            if hadOneofValue {try decoder.handleConflictingOneOf()}
+            _storage._result = .assets(v)
+          }
+        }()
         default: break
         }
       }
@@ -4641,6 +4785,18 @@ nonisolated extension Protocol_V1_Response: SwiftProtobuf.Message, SwiftProtobuf
       case .integration?: try {
         guard case .integration(let v)? = _storage._result else { preconditionFailure() }
         try visitor.visitSingularMessageField(value: v, fieldNumber: 71)
+      }()
+      case .editorTrees?: try {
+        guard case .editorTrees(let v)? = _storage._result else { preconditionFailure() }
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 72)
+      }()
+      case .bucketAccess?: try {
+        guard case .bucketAccess(let v)? = _storage._result else { preconditionFailure() }
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 73)
+      }()
+      case .assets?: try {
+        guard case .assets(let v)? = _storage._result else { preconditionFailure() }
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 74)
       }()
       case nil: break
       }
