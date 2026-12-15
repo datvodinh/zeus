@@ -92,7 +92,7 @@ mise run rename              # apply product.json across the repo
   needs Postgres), an end-to-end test (`e2e/go`, `apps/pwa/e2e`, `e2e/apple`) when it crosses a module boundary, and
   a bug fix also ships a property test for the rule it restored (`*_prop_test.go`, `docs/engineering/property-tests.md`).
 - GitHub runs every test layer for the lanes a pull request or a push to `main` touches (`ci.yml`), and releases
-  every push to `main` that changes a part (`release.yml`). Xcode Cloud uploads the iPhone app to TestFlight, so
-  never dispatch `testflight.yml` after a merge.
+  every push to `main` that changes a part (`release.yml`), with the iPhone app's upload to TestFlight when the
+  app changed. Never dispatch `testflight.yml` after a merge.
   The Apple tests are dispatched by hand. Before pushing, run `mise run //<lane>:check` for the lanes you touched and
   the e2e tests of the feature you changed. See `docs/engineering/ci.md`.

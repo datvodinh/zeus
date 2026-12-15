@@ -28,6 +28,7 @@ jobs:
       version: ${{ steps.cut.outputs.version }}
       tag: ${{ steps.cut.outputs.tag }}
       mac: ${{ steps.cut.outputs.mac }}
+      ios: ${{ steps.cut.outputs.ios }}
     steps:
       # All of main with its tags: the cut reads the commits since the last release.
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
@@ -58,9 +59,17 @@ jobs:
             echo "Nothing to release: no change file, and no commit since the last release ships anything." >> "$GITHUB_STEP_SUMMARY"
             exit 0
           fi
+          # The iPhone build is uploaded when the app, or how it is built, changed since the version before.
+          ios=true
+          last="$(git describe --tags --abbrev=0 --match 'v[0-9]*' HEAD~1 2>/dev/null || true)"
+          if [ -n "$last" ] &&
+            git diff --quiet "$last" HEAD~1 -- apps/apple apps/shared proto design .github/workflows/testflight.yml; then
+            ios=false
+          fi
           {
             echo "version=$version"
             echo "tag=v$version"
+            echo "ios=$ios"
             if [ -n "$MAC_CERTIFICATE" ]; then echo mac=true; else echo mac=false; fi
           } >> "$GITHUB_OUTPUT"
           echo "Released $version" >> "$GITHUB_STEP_SUMMARY"
@@ -169,9 +178,22 @@ jobs:
       - uses: jdx/mise-action@5228313ee0372e111a38da051671ca30fc5a96db # v3
       - run: cd worker/sandbox && uv build
 
+  # The iPhone app at this version on TestFlight (testflight.yml, at the tag), unless Xcode Cloud took the release
+  # commit. Skipped when nothing the app is built from changed since the version before.
+  testflight:
+    needs: cut
+    if: needs.cut.outputs.ios == 'true'
+    permissions:
+      contents: read
+      statuses: read
+    uses: ./.github/workflows/testflight.yml
+    with:
+      ref: ${{ needs.cut.outputs.tag }}
+    secrets: inherit
+
   # The Mac app as a Developer ID signed, notarized DMG on the version's GitHub release (apps/apple/mac-release.sh),
-  # skipped until the Developer ID certificate is in the secrets. Xcode Cloud keeps TestFlight: it builds the release
-  # commit like any other. The certificate lives only in a keychain this job makes and deletes.
+  # skipped until the Developer ID certificate is in the secrets. The certificate lives only in a keychain this job
+  # makes and deletes.
   apple:
     needs: [cut, notes]
     if: needs.cut.outputs.mac == 'true'
