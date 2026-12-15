@@ -37,9 +37,6 @@ files in [`changes/`](changes/README.md) ([how versions work](docs/engineering/d
 - A computer's page loads its Sign-ins, Hardware and Finish Setup parts, and Getting Started loads. They stayed
   empty before.
 - Open Sign In is back under a thread's line in the chat when its agent waits for a sign-in.
-- An iPad in full screen draws the Mac's window at the Mac's sizes: chat text, the input bar and buttons are a tenth
-  smaller than before, and buttons still take a touch across their old size. Text size has its own step there, which
-  starts at the default.
 
 ### Web and desktop
 

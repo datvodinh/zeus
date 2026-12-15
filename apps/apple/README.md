@@ -238,7 +238,8 @@ repositories, and Claude and GitHub connected during onboarding. `ShotsTests` ca
 name (Projects, Search, ProjectChat, PanelThreads, Thread, Inbox, Approved, Agenda,
 SchedulesAll, Schedule, SchedulePaused, NewSchedule, Machines, Agents, Credentials, Account); `StatesShotsTests` the
 loading, empty, offline and failure states; `AddMachineShotsTests` pairing a computer, at the default and the largest
-Text size.
+Text size; `DeskShotsTests` the iPad's desk (`DDesk…`: a chat, a thread in the pane, upright, Account), the only
+suite that pictures the iPad, since the others are the iPhone's boards.
 
 The Mac app's pictures (`M…`) come from `-f mac_pictures=true` instead, or `e2e/apple/mac-pictures.sh <folder>` from a
 shell agent-desktop may use: `e2e/apple/mac_pictures.py` starts the built app in the background and drives it with
