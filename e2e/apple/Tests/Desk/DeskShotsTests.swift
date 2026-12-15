@@ -13,6 +13,7 @@ final class DeskShotsTests: ShotCase {
         shot("DeskChat")
         send("start: push the branch")
         see(needsYou(), 60)
+        hideKeyboard()
         shot("DeskChatWorking")
         openThread(threadLink())
         see(el("pane"))

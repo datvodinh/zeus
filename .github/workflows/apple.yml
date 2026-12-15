@@ -243,6 +243,8 @@ jobs:
         working-directory: apps/apple
         run: |
           set -o pipefail
+          # A cold simulator's boot would count against the first test's time allowance.
+          xcrun simctl bootstatus "$PAD" -b > /dev/null || echo "::warning::The iPad simulator did not boot before the tests"
           only=""; for o in $IN_ONLY; do only="$only -only-testing:$o"; done
           if [ -z "$only" ]; then
             only="-only-testing:AppUITests/DeskTests -only-testing:AppUITests/WideTests -only-testing:AppUITests/LiveScreenTests"
