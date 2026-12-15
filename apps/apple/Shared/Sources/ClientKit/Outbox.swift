@@ -1,9 +1,9 @@
 import Foundation
 import Observation
 
-/// Chat messages on their way out: one waits while the socket is down and goes in order once it is back. Three tries,
-/// none once the chat shows the message (a try that timed out may have reached the broker), then "Not sent · Tap to
-/// retry". Files upload first; a failed upload makes it Not sent, and retrying uploads again.
+/// Chat messages on their way out, in order once the socket is up. Three tries, each with the item's id as `client_id`
+/// so the chat posts it once, then "Not sent · Tap to retry". Files upload first; a failed upload makes it Not sent,
+/// and retrying uploads again.
 @MainActor
 @Observable
 public final class Outbox {
@@ -84,6 +84,7 @@ public final class Outbox {
                                     $0.project = next.project
                                     $0.text = next.text
                                     $0.replyTo = next.replyTo
+                                    $0.clientID = next.id
                                     $0.attachments = client.attachments.refs(next.files)
                                 }))
                         ok = true

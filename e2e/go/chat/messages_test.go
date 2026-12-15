@@ -224,3 +224,62 @@ func TestMessageActions(t *testing.T) {
 		t.Fatal("reacted to a deleted message")
 	}
 }
+
+// A send repeated with the app's id for the message, as the iPhone's Outbox retries one whose answer was lost, posts
+// the message once and answers its id (contract v1.81); a send with no id is a new message.
+func TestARepeatedSendPostsOnce(t *testing.T) {
+	b := stack.StartBroker(t, stack.Options{})
+	_, app := b.Owner()
+	pr := kit.NewProject(t, app, "Once")
+	chat := "chat:" + pr.Id
+	b.StartCoordinator(`{"rules":[{"match":["New event"],"steps":[{"sleep_ms":1}]}]}`)
+
+	send := func(id string) (string, error) {
+		res, err := app.Try(&pb.Request_ChatSend{ChatSend: &pb.ChatSend{Project: pr.Id, Text: "ship the fix", ClientId: id}})
+		return res.GetAccepted().GetId(), err
+	}
+	type answer struct {
+		id  string
+		err error
+	}
+	answers := make(chan answer, 4)
+	for range 4 {
+		go func() {
+			id, err := send("m-1")
+			answers <- answer{id, err}
+		}()
+	}
+	first := ""
+	for range 4 {
+		a := <-answers
+		if a.err != nil {
+			t.Fatal(a.err)
+		}
+		if first == "" {
+			first = a.id
+		}
+		if a.id != first {
+			t.Fatalf("the sends of one id answered %s and %s", first, a.id)
+		}
+	}
+	if again, err := send("m-1"); err != nil || again != first {
+		t.Fatalf("a later repeat answered %q, %v; want %s", again, err, first)
+	}
+	other, err := send("")
+	if err != nil {
+		t.Fatal(err)
+	}
+	posted := func() int {
+		n := 0
+		for _, ev := range app.Events(chat) {
+			if m := ev.GetChatMessage(); m.GetAuthor() == "human" && m.GetText() == "ship the fix" && ev.Id != other {
+				n++
+			}
+		}
+		return n
+	}
+	stack.Eventually(t, 30*time.Second, "the message without an id", func() bool { return latest(app, chat, other) != nil })
+	if n := posted(); n != 1 {
+		t.Fatalf("the chat shows the message %d times, want once", n)
+	}
+}

@@ -3689,6 +3689,10 @@ pub struct ChatSend {
     /// The message this one replies to (an event id in this chat). A reply to a thread's post also goes to that thread.
     #[prost(string, tag="4")]
     pub reply_to: ::prost::alloc::string::String,
+    /// An id the app picks for this message (v1.81). A send with an id the chat took in the last ten minutes posts
+    /// nothing and answers that message's id, so a retry after a lost answer is not a second message.
+    #[prost(string, tag="5")]
+    pub client_id: ::prost::alloc::string::String,
 }
 /// ChatAttachment is one file on a message.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]

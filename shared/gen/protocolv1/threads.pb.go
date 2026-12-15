@@ -973,7 +973,10 @@ type ChatSend struct {
 	// Files sent with the message: an upload (POST /v1/files/{project}/upload) or a file already in the project.
 	Attachments []*ChatAttachment `protobuf:"bytes,3,rep,name=attachments,proto3" json:"attachments,omitempty"`
 	// The message this one replies to (an event id in this chat). A reply to a thread's post also goes to that thread.
-	ReplyTo       string `protobuf:"bytes,4,opt,name=reply_to,json=replyTo,proto3" json:"reply_to,omitempty"`
+	ReplyTo string `protobuf:"bytes,4,opt,name=reply_to,json=replyTo,proto3" json:"reply_to,omitempty"`
+	// An id the app picks for this message (v1.81). A send with an id the chat took in the last ten minutes posts
+	// nothing and answers that message's id, so a retry after a lost answer is not a second message.
+	ClientId      string `protobuf:"bytes,5,opt,name=client_id,json=clientId,proto3" json:"client_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1032,6 +1035,13 @@ func (x *ChatSend) GetAttachments() []*ChatAttachment {
 func (x *ChatSend) GetReplyTo() string {
 	if x != nil {
 		return x.ReplyTo
+	}
+	return ""
+}
+
+func (x *ChatSend) GetClientId() string {
+	if x != nil {
+		return x.ClientId
 	}
 	return ""
 }
@@ -1439,12 +1449,13 @@ const file_protocol_v1_threads_proto_rawDesc = "" +
 	"\x06thread\x18\x01 \x01(\v2\x13.protocol.v1.ThreadR\x06thread\x12$\n" +
 	"\x04runs\x18\x02 \x03(\v2\x10.protocol.v1.RunR\x04runs\"4\n" +
 	"\x06Usages\x12*\n" +
-	"\x06usages\x18\x01 \x03(\v2\x12.protocol.v1.UsageR\x06usages\"\x92\x01\n" +
+	"\x06usages\x18\x01 \x03(\v2\x12.protocol.v1.UsageR\x06usages\"\xaf\x01\n" +
 	"\bChatSend\x12\x18\n" +
 	"\aproject\x18\x01 \x01(\tR\aproject\x12\x12\n" +
 	"\x04text\x18\x02 \x01(\tR\x04text\x12=\n" +
 	"\vattachments\x18\x03 \x03(\v2\x1b.protocol.v1.ChatAttachmentR\vattachments\x12\x19\n" +
-	"\breply_to\x18\x04 \x01(\tR\areplyTo\"L\n" +
+	"\breply_to\x18\x04 \x01(\tR\areplyTo\x12\x1b\n" +
+	"\tclient_id\x18\x05 \x01(\tR\bclientId\"L\n" +
 	"\x0eChatAttachment\x12\x1d\n" +
 	"\tupload_id\x18\x01 \x01(\tH\x00R\buploadId\x12\x14\n" +
 	"\x04path\x18\x02 \x01(\tH\x00R\x04pathB\x05\n" +

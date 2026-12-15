@@ -356,6 +356,10 @@ public nonisolated struct Protocol_V1_ChatSend: Sendable {
   /// The message this one replies to (an event id in this chat). A reply to a thread's post also goes to that thread.
   public var replyTo: String = String()
 
+  /// An id the app picks for this message (v1.81). A send with an id the chat took in the last ten minutes posts
+  /// nothing and answers that message's id, so a retry after a lost answer is not a second message.
+  public var clientID: String = String()
+
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public init() {}
@@ -1104,7 +1108,7 @@ nonisolated extension Protocol_V1_Usages: SwiftProtobuf.Message, SwiftProtobuf._
 
 nonisolated extension Protocol_V1_ChatSend: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".ChatSend"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}project\0\u{1}text\0\u{1}attachments\0\u{3}reply_to\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}project\0\u{1}text\0\u{1}attachments\0\u{3}reply_to\0\u{3}client_id\0")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -1116,6 +1120,7 @@ nonisolated extension Protocol_V1_ChatSend: SwiftProtobuf.Message, SwiftProtobuf
       case 2: try { try decoder.decodeSingularStringField(value: &self.text) }()
       case 3: try { try decoder.decodeRepeatedMessageField(value: &self.attachments) }()
       case 4: try { try decoder.decodeSingularStringField(value: &self.replyTo) }()
+      case 5: try { try decoder.decodeSingularStringField(value: &self.clientID) }()
       default: break
       }
     }
@@ -1134,6 +1139,9 @@ nonisolated extension Protocol_V1_ChatSend: SwiftProtobuf.Message, SwiftProtobuf
     if !self.replyTo.isEmpty {
       try visitor.visitSingularStringField(value: self.replyTo, fieldNumber: 4)
     }
+    if !self.clientID.isEmpty {
+      try visitor.visitSingularStringField(value: self.clientID, fieldNumber: 5)
+    }
     try unknownFields.traverse(visitor: &visitor)
   }
 
@@ -1142,6 +1150,7 @@ nonisolated extension Protocol_V1_ChatSend: SwiftProtobuf.Message, SwiftProtobuf
     if lhs.text != rhs.text {return false}
     if lhs.attachments != rhs.attachments {return false}
     if lhs.replyTo != rhs.replyTo {return false}
+    if lhs.clientID != rhs.clientID {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }

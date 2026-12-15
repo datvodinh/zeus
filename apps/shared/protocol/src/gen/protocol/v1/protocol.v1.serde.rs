@@ -5187,6 +5187,9 @@ impl serde::Serialize for ChatSend {
         if !self.reply_to.is_empty() {
             len += 1;
         }
+        if !self.client_id.is_empty() {
+            len += 1;
+        }
         let mut struct_ser = serializer.serialize_struct("protocol.v1.ChatSend", len)?;
         if !self.project.is_empty() {
             struct_ser.serialize_field("project", &self.project)?;
@@ -5199,6 +5202,9 @@ impl serde::Serialize for ChatSend {
         }
         if !self.reply_to.is_empty() {
             struct_ser.serialize_field("replyTo", &self.reply_to)?;
+        }
+        if !self.client_id.is_empty() {
+            struct_ser.serialize_field("clientId", &self.client_id)?;
         }
         struct_ser.end()
     }
@@ -5215,6 +5221,8 @@ impl<'de> serde::Deserialize<'de> for ChatSend {
             "attachments",
             "reply_to",
             "replyTo",
+            "client_id",
+            "clientId",
         ];
 
         #[allow(clippy::enum_variant_names)]
@@ -5223,6 +5231,7 @@ impl<'de> serde::Deserialize<'de> for ChatSend {
             Text,
             Attachments,
             ReplyTo,
+            ClientId,
         }
         impl<'de> serde::Deserialize<'de> for GeneratedField {
             fn deserialize<D>(deserializer: D) -> std::result::Result<GeneratedField, D::Error>
@@ -5248,6 +5257,7 @@ impl<'de> serde::Deserialize<'de> for ChatSend {
                             "text" => Ok(GeneratedField::Text),
                             "attachments" => Ok(GeneratedField::Attachments),
                             "replyTo" | "reply_to" => Ok(GeneratedField::ReplyTo),
+                            "clientId" | "client_id" => Ok(GeneratedField::ClientId),
                             _ => Err(serde::de::Error::unknown_field(value, FIELDS)),
                         }
                     }
@@ -5271,6 +5281,7 @@ impl<'de> serde::Deserialize<'de> for ChatSend {
                 let mut text__ = None;
                 let mut attachments__ = None;
                 let mut reply_to__ = None;
+                let mut client_id__ = None;
                 while let Some(k) = map_.next_key()? {
                     match k {
                         GeneratedField::Project => {
@@ -5297,6 +5308,12 @@ impl<'de> serde::Deserialize<'de> for ChatSend {
                             }
                             reply_to__ = Some(map_.next_value()?);
                         }
+                        GeneratedField::ClientId => {
+                            if client_id__.is_some() {
+                                return Err(serde::de::Error::duplicate_field("clientId"));
+                            }
+                            client_id__ = Some(map_.next_value()?);
+                        }
                     }
                 }
                 Ok(ChatSend {
@@ -5304,6 +5321,7 @@ impl<'de> serde::Deserialize<'de> for ChatSend {
                     text: text__.unwrap_or_default(),
                     attachments: attachments__.unwrap_or_default(),
                     reply_to: reply_to__.unwrap_or_default(),
+                    client_id: client_id__.unwrap_or_default(),
                 })
             }
         }
