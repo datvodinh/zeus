@@ -57,6 +57,16 @@ final class Broker: @unchecked Sendable {
 
     func stop() async { _ = try? await Stack.call("/broker/\(id)/stop") }
 
+    /// Where a failed test's logs come from (the broker's, its computers' and their harness calls) and where they are
+    /// kept: E2E_LOGS_DIR, uploaded with the results.
+    func logs(for test: String) -> (from: URL, to: URL)? {
+        guard let dir = ProcessInfo.processInfo.environment["E2E_LOGS_DIR"], !dir.isEmpty,
+            let from = URL(string: Stack.control + "/broker/\(id)/logs")
+        else { return nil }
+        let file = test.replacingOccurrences(of: "[^A-Za-z0-9]+", with: "-", options: .regularExpression)
+        return (from, URL(fileURLWithPath: dir).appendingPathComponent(file + ".txt"))
+    }
+
     /// Signs the owner up with a software passkey; returns the session cookie for the app.
     func owner() async throws -> String {
         try await Stack.call("/broker/\(id)/owner")["cookie"] as? String ?? ""

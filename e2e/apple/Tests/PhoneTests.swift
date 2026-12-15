@@ -257,7 +257,7 @@ final class SettingsTests: AppCase {
         XCTAssertEqual(size.value as? String, "2 of 5")
         let row = el("sign-out")
         let before = row.frame.height
-        size.adjust(toNormalizedSliderPosition: 1)
+        for _ in 0..<3 where size.value as? String != "5 of 5" { size.adjust(toNormalizedSliderPosition: 1) }
         XCTAssertEqual(size.value as? String, "5 of 5")
         XCTAssertGreaterThan(row.frame.height, before)
         size.adjust(toNormalizedSliderPosition: 0.25)

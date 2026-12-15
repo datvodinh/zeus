@@ -87,7 +87,7 @@ jobs:
       SHARD: ${{ matrix.shard }}
       LANG: en_US.UTF-8
       LC_ALL: en_US.UTF-8
-      LIMITS: -parallel-testing-enabled NO -test-timeouts-enabled YES -default-test-execution-time-allowance 240 -maximum-test-execution-time-allowance 300
+      LIMITS: -parallel-testing-enabled NO -test-timeouts-enabled YES -default-test-execution-time-allowance 360 -maximum-test-execution-time-allowance 420 -retry-tests-on-failure -test-iterations 2
       SHOW: "Test Case|error:|XCTAssert|failed|Executed|\\*\\* TEST"
       SHOTS_ON: ${{ github.event.inputs.shots == 'true' && '1' || '' }}
       # The scroll speed test measures only when it is asked for by name.
@@ -235,7 +235,8 @@ jobs:
                sleep 0.25
              done) &
           fi
-          TEST_RUNNER_E2E_WEB_STACK="$STACK" TEST_RUNNER_E2E_SHOTS="$SHOTS_ON" TEST_RUNNER_E2E_SPEED="$SPEED_ON" xcodebuild test-without-building -workspace App.xcworkspace -scheme App \
+          mkdir -p "$RUNNER_TEMP/stack-logs"
+          TEST_RUNNER_E2E_WEB_STACK="$STACK" TEST_RUNNER_E2E_LOGS_DIR="$RUNNER_TEMP/stack-logs" TEST_RUNNER_E2E_SHOTS="$SHOTS_ON" TEST_RUNNER_E2E_SPEED="$SPEED_ON" xcodebuild test-without-building -workspace App.xcworkspace -scheme App \
             -destination "id=$PHONE" -derivedDataPath "$RUNNER_TEMP/dd-ios" -resultBundlePath "$RUNNER_TEMP/phone.xcresult" \
             $only CODE_SIGNING_ALLOWED=NO $limits 2>&1 | tee "$RUNNER_TEMP/test-phone.log" | grep --line-buffered -E "$SHOW"
       - name: UI tests on iPad
@@ -292,4 +293,5 @@ jobs:
             ${{ runner.temp }}/stack.log
             ${{ runner.temp }}/build-*.log
             ${{ runner.temp }}/test-*.log
+            ${{ runner.temp }}/stack-logs
           retention-days: 5

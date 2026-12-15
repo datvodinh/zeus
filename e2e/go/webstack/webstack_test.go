@@ -104,23 +104,6 @@ func reply(w http.ResponseWriter, v any, err error) {
 	_ = json.NewEncoder(w).Encode(v)
 }
 
-// canHost says whether a connected computer of the broker can take a new project already.
-func (ws *webStack) canHost(wb *webBroker) bool {
-	if wb.app == nil {
-		return false
-	}
-	res, err := wb.app.Try(&pb.Request_MachineList{MachineList: &pb.MachineList{}})
-	if err != nil {
-		return false
-	}
-	for _, m := range res.GetMachines().GetMachines() {
-		if m.CanHost && m.Online {
-			return true
-		}
-	}
-	return false
-}
-
 func (ws *webStack) get(id string) (*webBroker, error) {
 	ws.mu.Lock()
 	defer ws.mu.Unlock()
@@ -490,6 +473,7 @@ func (ws *webStack) routes() http.Handler {
 				// No step-up is left behind for the test's own prompts.
 				wb.b.SQL(`UPDATE web_sessions SET stepup_at = NULL`)
 			}
+			ws.waitHost(wb)
 		}
 		reply(w, map[string]bool{"ok": true}, nil)
 	})

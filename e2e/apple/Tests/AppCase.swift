@@ -21,10 +21,22 @@ class AppCase: XCTestCase {
     /// Flags for this case's broker.
     var brokerArgs: [String] { [] }
 
+    /// Read at the first failure, before a test that runs out of time is stopped.
+    nonisolated(unsafe) private var logs: (from: URL, to: URL)?
+
     override func setUp() async throws {
         continueAfterFailure = false
         broker = try await Broker.start(codeHost: codeHost, args: brokerArgs)
+        logs = broker.logs(for: name)
         if !claims { cookie = try await broker.owner() }
+    }
+
+    nonisolated override func record(_ issue: XCTIssue) {
+        if let l = logs, let data = try? Data(contentsOf: l.from) {
+            logs = nil
+            try? data.write(to: l.to)
+        }
+        super.record(issue)
     }
 
     override func tearDown() async throws {
@@ -41,7 +53,7 @@ class AppCase: XCTestCase {
         let a = XCUIApplication()
         a.launchEnvironment["E2E_BROKER_URL"] = broker.url
         if let timeMarkSeconds { a.launchEnvironment["E2E_TIME_MARK_SECONDS"] = "\(timeMarkSeconds)" }
-        a.launchEnvironment["E2E_UNDO_SECONDS"] = "12"
+        a.launchEnvironment["E2E_UNDO_SECONDS"] = "20"
         if let textSize { a.launchEnvironment["E2E_TEXT_SIZE"] = "\(textSize)" }
         // Dark with the default accent unless a test asks for another look (Account > Appearance).
         if let appearance { a.launchEnvironment["E2E_APPEARANCE"] = appearance }
