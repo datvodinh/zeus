@@ -28,4 +28,24 @@ final class TouchOutsideTests: AppCase {
         openThread(chip)
         see(el("thread-start-line"), 30)
     }
+
+    /// The feed of a chat's first message is made while the keyboard is already up: it stands down all the same.
+    func testTheFirstMessagesFeedStandsDownWhileTheKeyboardIsUp() async throws {
+        try XCTSkipIf(wide)
+        _ = try await broker.project("Billing web")
+        try await broker.coordinator(Scenarios.coordinator)
+        try await launch()
+        openChat("Billing web")
+        send("which account for refunds?", keyboardStays: true)
+        let eu = option("acct_9Qa")
+        see(eu, 60)
+        try XCTSkipUnless(keyboardUp, "this simulator shows no software keyboard")
+
+        eu.tap()
+        try await eventually("the keyboard closes", 6) { !self.keyboardUp }
+        XCTAssertFalse(el("question-undo").waitForExistence(timeout: 2), "the touch that closed the keyboard also answered the question")
+
+        eu.tap()
+        see(el("question-undo"))
+    }
 }

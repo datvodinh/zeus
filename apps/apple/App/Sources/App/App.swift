@@ -16,6 +16,9 @@ struct MainApp: App {
 
     init() {
         TestHooks.apply()
+        #if os(iOS)
+            _ = KeyboardWatch.shared
+        #endif
         _model = State(initialValue: AppModel())
     }
 

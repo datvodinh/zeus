@@ -304,7 +304,7 @@ class AppCase: XCTestCase {
 
     /// Sends a message and puts the keyboard away, so the next tap in the feed acts (a touch outside the message box
     /// only closes the keyboard while it is up).
-    func send(_ message: String) {
+    func send(_ message: String, keyboardStays: Bool = false) {
         type("composer", message)
         tap("send")
         let left = { (self.el("composer").value as? String ?? "").contains(String(message.prefix(12))) }
@@ -312,6 +312,6 @@ class AppCase: XCTestCase {
             Thread.sleep(forTimeInterval: 1)
             if left(), el("send").isEnabled { el("send").tap() }
         }
-        keyboardAway()
+        if !keyboardStays { keyboardAway() }
     }
 }
