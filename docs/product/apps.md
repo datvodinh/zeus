@@ -767,7 +767,12 @@ repository secrets). A build for one Mac from a checkout is `apps/apple/mac-inst
   scroll closes it. Full screen (`FullPicture`, component 27) lays the app on its side on iPhone whatever the
   rotation lock says (`Rotation`), and the picture zooms with a pinch up to 5x, pans while zoomed and zooms in and
   back on a double tap (`ZoomPan`); closing it stands the app up again. Leaving the page with the frame open while the thread works turns it into picture in picture.
-  The conversation is anchored at the bottom like the chat. Each run of calls in it is one gray line (`CallsLine` in
+  The conversation is anchored at the bottom like the chat. A feed opens on its end: one of 24 rows or fewer is laid
+  out whole (`FeedStack`, the rule is `FeedLaying` in the shared rules), because a lazy stack guesses the heights of
+  the rows it has not drawn, and among a thread's few rows, a one-line run of calls beside an answer many screens
+  long, that guess opened the page on an empty stretch. A longer feed is lazy, turns lazy past 48 rows if it grew
+  while open, and for its first second and a half moves to its end again whenever its height changes, until you
+  touch it (`FeedScroll`). Each run of calls in it is one gray line (`CallsLine` in
   `Feed/Calls/`, design system 66; the words are `CallWords` in the shared rules, the same as the web's): "Ran 2
   commands, edited 1 file", the call still running by name with the dots, failures counted in red. The line opens its
   calls (`CallsPanel`): on iPhone a sheet at half height that pulls up to full (`callsHost`), on the Mac and a wide

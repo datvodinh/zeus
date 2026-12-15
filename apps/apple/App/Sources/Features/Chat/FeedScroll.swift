@@ -1,3 +1,4 @@
+import AppRules
 import ClientKit
 import CoreFFI
 import DesignSystem
@@ -19,6 +20,9 @@ struct FeedScroll<Content: View, Top: View>: View {
     @State private var nearBottom = true
     @State private var far = false
     @State private var fresh = false
+    @State private var opened = Date()
+    @State private var touched = false
+    @State private var settled = 0
 
     var body: some View {
         ScrollViewReader { proxy in
@@ -39,6 +43,13 @@ struct FeedScroll<Content: View, Top: View>: View {
             .defaultScrollAnchor(.bottom, for: .sizeChanges)
             .defaultScrollAnchor(.bottom, for: .alignment)
             .scrollDismissesKeyboard(.interactively)
+            .onScrollPhaseChange { _, now in if now == .interacting { touched = true } }
+            .onScrollGeometryChange(for: CGFloat.self) { g in
+                g.contentSize.height.rounded()
+            } action: { _, _ in
+                settle(proxy)
+            }
+            .onAppear { settle(proxy) }
             .onScrollGeometryChange(for: Bool.self) { g in
                 g.visibleRect.maxY >= g.contentSize.height - 80
             } action: { _, near in
@@ -113,6 +124,15 @@ struct FeedScroll<Content: View, Top: View>: View {
 
 extension FeedScroll {
     static var fadeHeight: CGFloat { 24 }
+
+    /// A feed opens on its end. The scroll view's own anchor does that for a stack whose heights it knows; a lazy
+    /// stack's are guesses that change as it draws, so while the feed opens each change moves it to its end again.
+    private func settle(_ proxy: ScrollViewProxy) {
+        let since = Int(Date().timeIntervalSince(opened) * 1000)
+        guard FeedLaying.settle(touched: touched, revealing: reveal != nil, sinceOpenMs: since, done: settled) else { return }
+        settled += 1
+        proxy.scrollTo("bottom", anchor: .bottom)
+    }
 
     /// One tap all the way down. The feed lays its rows out lazily, so the animated jump aims at an estimated end and
     /// can stop short; once it lands, the rows near the end are real and a second, instant jump finishes on them.

@@ -54,7 +54,7 @@ struct FeedView: View {
         let entries = FeedEntry.list(rows, layout: layout, sight: sight)
         let lastAgent = inThread ? rows.last { if case .item(.agent) = $0 { true } else { false } }?.id : nil
         let found = FindInChat.shared.found(in: stream)
-        LazyVStack(alignment: .leading, spacing: 12) {
+        FeedStack(rows: entries.count) {
             ForEach(entries) { e in
                 // One view for each entry, whatever it holds: a stack whose rows may each be none, one or two views
                 // has to walk every row before it to place the ones on screen.

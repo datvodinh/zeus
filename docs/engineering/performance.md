@@ -137,6 +137,10 @@ The same swipes at the end of a chat of 2,000 items (`testScrollingAVeryLongChat
 After it the long chat costs what the 80-message chat costs (13.16 billion instructions): the work no longer grows
 with the chat. Keeping the core's views (`ViewCache`) changed nothing these tests can see.
 
+The stack is lazy only for a feed of more than 24 rows (`FeedLaying`): a lazy stack places the rows it has not drawn
+by a guess from the ones it has, and a thread of a few rows of very different heights opened on an empty stretch.
+The feeds these tests scroll are long, so they are lazy as before.
+
 For the 80-message chat alone it was a small gain: in this test the feed was already drawn lazily and the app used about 15 percent of one core while
 scrolling. Not changed, and the next place to look: while a reply streams, its whole text is laid out again on every
 frame to pulse the dot at its end (`StreamingText`), and the activity line animates the same way.
