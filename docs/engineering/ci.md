@@ -42,14 +42,15 @@ Manual only (`workflow_dispatch`):
 
 | Workflow | What it does |
 | --- | --- |
-| `testflight.yml` | Signed iPhone build on `xcode-27`, uploaded to TestFlight. `release.yml` calls it at the tag of every version that changes the app, so by hand it is only the way around a failed upload: it refuses a commit Xcode Cloud is building or has uploaded |
+| `testflight.yml` | Signed iPhone build on `xcode-27`, uploaded to TestFlight. `release.yml` calls it at the tag of every version that changes the app, so by hand it is only the way around a failed upload: it refuses a commit Xcode Cloud has uploaded |
 | `apple.yml` | One part of the pull request run, or more: `only` for some test classes, `pad` for the iPad tests, `shots` for the design-review screenshots, `mac_pictures` for the Mac app's pictures, `build_only`, `lint`, `unit` ([apple-runner.md](apple-runner.md#inputs-manual-runs)) |
 
 Xcode Cloud is the one other automatic build. It builds the iPhone app on Apple's machines and the team's free compute
 hours: on a push to `main` that touches the app or the core it archives the app and hands it to internal
-TestFlight, at the version `main` carried before that push's release. It did not build the first release's own
-commit, so the build that carries a version comes from the release's `testflight` job, which first waits two
-minutes for Xcode Cloud's status on the tag's commit and uploads nothing when Xcode Cloud has it. Its workflow lives in App Store Connect, not in this repo; the repo carries only
+TestFlight, at the version `main` carried before that push's release. It is not relied on: out of hours it queues a build and
+cancels it, and it left the first release's own commit alone. The build that carries a version comes from the
+release's `testflight` job, which waits two minutes for Xcode Cloud's status on the tag's commit, follows a
+queued build to its end, and uploads unless Xcode Cloud's build succeeded. Its workflow lives in App Store Connect, not in this repo; the repo carries only
 `apps/apple/ci_scripts/ci_post_clone.sh` (see `apps/apple/README.md`, Xcode Cloud).
 
 After a merge that touches the app, do nothing to ship it: the release that follows uploads the build, as the
