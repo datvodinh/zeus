@@ -167,11 +167,15 @@ impl Core {
                 thread_title: String::new(),
                 marks: MarksVm::default(),
             },
-            Body::ArtifactChanged(c) if in_thread => Item::Artifact {
-                id,
-                ts_ms,
-                artifact: ArtifactVm::from(c.artifact.as_ref()?),
-            },
+            Body::ArtifactChanged(c)
+                if in_thread && c.artifact.as_ref().is_some_and(|a| !a.retracted) =>
+            {
+                Item::Artifact {
+                    id,
+                    ts_ms,
+                    artifact: ArtifactVm::from(c.artifact.as_ref()?),
+                }
+            }
             Body::TurnEnd(t) => Item::TurnEnd {
                 id,
                 ts_ms,

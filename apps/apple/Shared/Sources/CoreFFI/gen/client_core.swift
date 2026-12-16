@@ -465,6 +465,22 @@ fileprivate final class UniffiHandleMap<T>: @unchecked Sendable {
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
+fileprivate struct FfiConverterUInt32: FfiConverterPrimitive {
+    typealias FfiType = UInt32
+    typealias SwiftType = UInt32
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> UInt32 {
+        return try lift(readInt(&buf))
+    }
+
+    public static func write(_ value: SwiftType, into buf: inout [UInt8]) {
+        writeInt(&buf, lower(value))
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
 fileprivate struct FfiConverterInt32: FfiConverterPrimitive {
     typealias FfiType = Int32
     typealias SwiftType = Int32
@@ -790,6 +806,299 @@ public func FfiConverterTypeApprovalVm_lower(_ value: ApprovalVm) -> RustBuffer 
 
 
 /**
+ * An artifact's body as every app draws it natively: one of the typed kinds read from its entry, or a doc's
+ * sections (docs/product/artifacts.md, Kinds). Every part a comment can pin to carries its anchor and label.
+ */
+public struct ArtifactBodyVm: Equatable, Hashable {
+    /**
+     * deck | table | chart | diagram | media | doc
+     */
+    public var kind: String
+    public var title: String
+    public var caption: String
+    /**
+     * Why the entry could not be drawn; empty when it was.
+     */
+    public var error: String
+    public var slides: [SlideVm]
+    public var table: TableVm?
+    public var chart: ChartVm?
+    public var diagram: DiagramVm?
+    public var items: [MediaItemVm]
+    public var sections: [DocSectionVm]
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(
+        /**
+         * deck | table | chart | diagram | media | doc
+         */kind: String, title: String, caption: String, 
+        /**
+         * Why the entry could not be drawn; empty when it was.
+         */error: String, slides: [SlideVm], table: TableVm?, chart: ChartVm?, diagram: DiagramVm?, items: [MediaItemVm], sections: [DocSectionVm]) {
+        self.kind = kind
+        self.title = title
+        self.caption = caption
+        self.error = error
+        self.slides = slides
+        self.table = table
+        self.chart = chart
+        self.diagram = diagram
+        self.items = items
+        self.sections = sections
+    }
+
+    
+
+    
+}
+
+#if compiler(>=6)
+extension ArtifactBodyVm: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeArtifactBodyVm: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> ArtifactBodyVm {
+        return
+            try ArtifactBodyVm(
+                kind: FfiConverterString.read(from: &buf), 
+                title: FfiConverterString.read(from: &buf), 
+                caption: FfiConverterString.read(from: &buf), 
+                error: FfiConverterString.read(from: &buf), 
+                slides: FfiConverterSequenceTypeSlideVm.read(from: &buf), 
+                table: FfiConverterOptionTypeTableVm.read(from: &buf), 
+                chart: FfiConverterOptionTypeChartVm.read(from: &buf), 
+                diagram: FfiConverterOptionTypeDiagramVm.read(from: &buf), 
+                items: FfiConverterSequenceTypeMediaItemVm.read(from: &buf), 
+                sections: FfiConverterSequenceTypeDocSectionVm.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: ArtifactBodyVm, into buf: inout [UInt8]) {
+        FfiConverterString.write(value.kind, into: &buf)
+        FfiConverterString.write(value.title, into: &buf)
+        FfiConverterString.write(value.caption, into: &buf)
+        FfiConverterString.write(value.error, into: &buf)
+        FfiConverterSequenceTypeSlideVm.write(value.slides, into: &buf)
+        FfiConverterOptionTypeTableVm.write(value.table, into: &buf)
+        FfiConverterOptionTypeChartVm.write(value.chart, into: &buf)
+        FfiConverterOptionTypeDiagramVm.write(value.diagram, into: &buf)
+        FfiConverterSequenceTypeMediaItemVm.write(value.items, into: &buf)
+        FfiConverterSequenceTypeDocSectionVm.write(value.sections, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeArtifactBodyVm_lift(_ buf: RustBuffer) throws -> ArtifactBodyVm {
+    return try FfiConverterTypeArtifactBodyVm.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeArtifactBodyVm_lower(_ value: ArtifactBodyVm) -> RustBuffer {
+    return FfiConverterTypeArtifactBodyVm.lower(value)
+}
+
+
+/**
+ * A person's comment on an artifact.
+ */
+public struct ArtifactCommentVm: Equatable, Hashable {
+    public var id: String
+    /**
+     * What it was pinned to (slide:, row:, node:, section:, item:), empty for the whole artifact.
+     */
+    public var anchor: String
+    /**
+     * The pin it shows on now: its anchor, or the whole artifact's ("") when the version shown no longer has it.
+     */
+    public var pin: String
+    /**
+     * What the anchor showed when it was made, e.g. "Slide 2 · Revenue".
+     */
+    public var label: String
+    /**
+     * The version it was made on.
+     */
+    public var version: Int32
+    public var text: String
+    public var authorName: String
+    /**
+     * Sent to the thread that made the artifact, which answers it.
+     */
+    public var toAgent: Bool
+    public var answered: Bool
+    /**
+     * The version that addressed it, 0 when the answer came with no newer version.
+     */
+    public var answeredIn: Int32
+    public var createdMs: Int64
+    public var answers: [CommentAnswerVm]
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(id: String, 
+        /**
+         * What it was pinned to (slide:, row:, node:, section:, item:), empty for the whole artifact.
+         */anchor: String, 
+        /**
+         * The pin it shows on now: its anchor, or the whole artifact's ("") when the version shown no longer has it.
+         */pin: String, 
+        /**
+         * What the anchor showed when it was made, e.g. "Slide 2 · Revenue".
+         */label: String, 
+        /**
+         * The version it was made on.
+         */version: Int32, text: String, authorName: String, 
+        /**
+         * Sent to the thread that made the artifact, which answers it.
+         */toAgent: Bool, answered: Bool, 
+        /**
+         * The version that addressed it, 0 when the answer came with no newer version.
+         */answeredIn: Int32, createdMs: Int64, answers: [CommentAnswerVm]) {
+        self.id = id
+        self.anchor = anchor
+        self.pin = pin
+        self.label = label
+        self.version = version
+        self.text = text
+        self.authorName = authorName
+        self.toAgent = toAgent
+        self.answered = answered
+        self.answeredIn = answeredIn
+        self.createdMs = createdMs
+        self.answers = answers
+    }
+
+    
+
+    
+}
+
+#if compiler(>=6)
+extension ArtifactCommentVm: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeArtifactCommentVm: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> ArtifactCommentVm {
+        return
+            try ArtifactCommentVm(
+                id: FfiConverterString.read(from: &buf), 
+                anchor: FfiConverterString.read(from: &buf), 
+                pin: FfiConverterString.read(from: &buf), 
+                label: FfiConverterString.read(from: &buf), 
+                version: FfiConverterInt32.read(from: &buf), 
+                text: FfiConverterString.read(from: &buf), 
+                authorName: FfiConverterString.read(from: &buf), 
+                toAgent: FfiConverterBool.read(from: &buf), 
+                answered: FfiConverterBool.read(from: &buf), 
+                answeredIn: FfiConverterInt32.read(from: &buf), 
+                createdMs: FfiConverterInt64.read(from: &buf), 
+                answers: FfiConverterSequenceTypeCommentAnswerVm.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: ArtifactCommentVm, into buf: inout [UInt8]) {
+        FfiConverterString.write(value.id, into: &buf)
+        FfiConverterString.write(value.anchor, into: &buf)
+        FfiConverterString.write(value.pin, into: &buf)
+        FfiConverterString.write(value.label, into: &buf)
+        FfiConverterInt32.write(value.version, into: &buf)
+        FfiConverterString.write(value.text, into: &buf)
+        FfiConverterString.write(value.authorName, into: &buf)
+        FfiConverterBool.write(value.toAgent, into: &buf)
+        FfiConverterBool.write(value.answered, into: &buf)
+        FfiConverterInt32.write(value.answeredIn, into: &buf)
+        FfiConverterInt64.write(value.createdMs, into: &buf)
+        FfiConverterSequenceTypeCommentAnswerVm.write(value.answers, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeArtifactCommentVm_lift(_ buf: RustBuffer) throws -> ArtifactCommentVm {
+    return try FfiConverterTypeArtifactCommentVm.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeArtifactCommentVm_lower(_ value: ArtifactCommentVm) -> RustBuffer {
+    return FfiConverterTypeArtifactCommentVm.lower(value)
+}
+
+
+/**
+ * An artifact's comments as its viewer shows them: each person's comment with the agent's answers, oldest first,
+ * and a pin for each part that holds some.
+ */
+public struct ArtifactCommentsVm: Equatable, Hashable {
+    public var comments: [ArtifactCommentVm]
+    public var pins: [CommentPinVm]
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(comments: [ArtifactCommentVm], pins: [CommentPinVm]) {
+        self.comments = comments
+        self.pins = pins
+    }
+
+    
+
+    
+}
+
+#if compiler(>=6)
+extension ArtifactCommentsVm: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeArtifactCommentsVm: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> ArtifactCommentsVm {
+        return
+            try ArtifactCommentsVm(
+                comments: FfiConverterSequenceTypeArtifactCommentVm.read(from: &buf), 
+                pins: FfiConverterSequenceTypeCommentPinVm.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: ArtifactCommentsVm, into buf: inout [UInt8]) {
+        FfiConverterSequenceTypeArtifactCommentVm.write(value.comments, into: &buf)
+        FfiConverterSequenceTypeCommentPinVm.write(value.pins, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeArtifactCommentsVm_lift(_ buf: RustBuffer) throws -> ArtifactCommentsVm {
+    return try FfiConverterTypeArtifactCommentsVm.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeArtifactCommentsVm_lower(_ value: ArtifactCommentsVm) -> RustBuffer {
+    return FfiConverterTypeArtifactCommentsVm.lower(value)
+}
+
+
+/**
  * An artifact's card under a message, at the version the message reports.
  */
 public struct ArtifactRefVm: Equatable, Hashable {
@@ -1057,6 +1366,237 @@ public func FfiConverterTypeChangesVm_lower(_ value: ChangesVm) -> RustBuffer {
 }
 
 
+public struct ChartSeriesVm: Equatable, Hashable {
+    public var name: String
+    /**
+     * One a label; none is a gap.
+     */
+    public var values: [Double?]
+    /**
+     * Each value as it is shown, with the chart's prefix and suffix; empty for a gap.
+     */
+    public var shown: [String]
+    /**
+     * Which of the app's chart grays draws it, 1 to 6.
+     */
+    public var shade: UInt32
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(name: String, 
+        /**
+         * One a label; none is a gap.
+         */values: [Double?], 
+        /**
+         * Each value as it is shown, with the chart's prefix and suffix; empty for a gap.
+         */shown: [String], 
+        /**
+         * Which of the app's chart grays draws it, 1 to 6.
+         */shade: UInt32) {
+        self.name = name
+        self.values = values
+        self.shown = shown
+        self.shade = shade
+    }
+
+    
+
+    
+}
+
+#if compiler(>=6)
+extension ChartSeriesVm: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeChartSeriesVm: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> ChartSeriesVm {
+        return
+            try ChartSeriesVm(
+                name: FfiConverterString.read(from: &buf), 
+                values: FfiConverterSequenceOptionDouble.read(from: &buf), 
+                shown: FfiConverterSequenceString.read(from: &buf), 
+                shade: FfiConverterUInt32.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: ChartSeriesVm, into buf: inout [UInt8]) {
+        FfiConverterString.write(value.name, into: &buf)
+        FfiConverterSequenceOptionDouble.write(value.values, into: &buf)
+        FfiConverterSequenceString.write(value.shown, into: &buf)
+        FfiConverterUInt32.write(value.shade, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeChartSeriesVm_lift(_ buf: RustBuffer) throws -> ChartSeriesVm {
+    return try FfiConverterTypeChartSeriesVm.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeChartSeriesVm_lower(_ value: ChartSeriesVm) -> RustBuffer {
+    return FfiConverterTypeChartSeriesVm.lower(value)
+}
+
+
+public struct ChartTickVm: Equatable, Hashable {
+    public var value: Double
+    public var label: String
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(value: Double, label: String) {
+        self.value = value
+        self.label = label
+    }
+
+    
+
+    
+}
+
+#if compiler(>=6)
+extension ChartTickVm: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeChartTickVm: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> ChartTickVm {
+        return
+            try ChartTickVm(
+                value: FfiConverterDouble.read(from: &buf), 
+                label: FfiConverterString.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: ChartTickVm, into buf: inout [UInt8]) {
+        FfiConverterDouble.write(value.value, into: &buf)
+        FfiConverterString.write(value.label, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeChartTickVm_lift(_ buf: RustBuffer) throws -> ChartTickVm {
+    return try FfiConverterTypeChartTickVm.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeChartTickVm_lower(_ value: ChartTickVm) -> RustBuffer {
+    return FfiConverterTypeChartTickVm.lower(value)
+}
+
+
+/**
+ * A chart, with its scale worked out once so every app draws the same ticks.
+ */
+public struct ChartVm: Equatable, Hashable {
+    /**
+     * bar | line | area | pie
+     */
+    public var kind: String
+    public var title: String
+    public var caption: String
+    public var labels: [String]
+    public var series: [ChartSeriesVm]
+    public var stacked: Bool
+    /**
+     * The value axis, from `y_min` to `y_max`, with its ticks; a pie has none.
+     */
+    public var yMin: Double
+    public var yMax: Double
+    public var ticks: [ChartTickVm]
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(
+        /**
+         * bar | line | area | pie
+         */kind: String, title: String, caption: String, labels: [String], series: [ChartSeriesVm], stacked: Bool, 
+        /**
+         * The value axis, from `y_min` to `y_max`, with its ticks; a pie has none.
+         */yMin: Double, yMax: Double, ticks: [ChartTickVm]) {
+        self.kind = kind
+        self.title = title
+        self.caption = caption
+        self.labels = labels
+        self.series = series
+        self.stacked = stacked
+        self.yMin = yMin
+        self.yMax = yMax
+        self.ticks = ticks
+    }
+
+    
+
+    
+}
+
+#if compiler(>=6)
+extension ChartVm: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeChartVm: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> ChartVm {
+        return
+            try ChartVm(
+                kind: FfiConverterString.read(from: &buf), 
+                title: FfiConverterString.read(from: &buf), 
+                caption: FfiConverterString.read(from: &buf), 
+                labels: FfiConverterSequenceString.read(from: &buf), 
+                series: FfiConverterSequenceTypeChartSeriesVm.read(from: &buf), 
+                stacked: FfiConverterBool.read(from: &buf), 
+                yMin: FfiConverterDouble.read(from: &buf), 
+                yMax: FfiConverterDouble.read(from: &buf), 
+                ticks: FfiConverterSequenceTypeChartTickVm.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: ChartVm, into buf: inout [UInt8]) {
+        FfiConverterString.write(value.kind, into: &buf)
+        FfiConverterString.write(value.title, into: &buf)
+        FfiConverterString.write(value.caption, into: &buf)
+        FfiConverterSequenceString.write(value.labels, into: &buf)
+        FfiConverterSequenceTypeChartSeriesVm.write(value.series, into: &buf)
+        FfiConverterBool.write(value.stacked, into: &buf)
+        FfiConverterDouble.write(value.yMin, into: &buf)
+        FfiConverterDouble.write(value.yMax, into: &buf)
+        FfiConverterSequenceTypeChartTickVm.write(value.ticks, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeChartVm_lift(_ buf: RustBuffer) throws -> ChartVm {
+    return try FfiConverterTypeChartVm.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeChartVm_lower(_ value: ChartVm) -> RustBuffer {
+    return FfiConverterTypeChartVm.lower(value)
+}
+
+
 public struct ChatView: Equatable, Hashable {
     public var project: String
     public var items: [Item]
@@ -1223,6 +1763,148 @@ public func FfiConverterTypeCommandVm_lift(_ buf: RustBuffer) throws -> CommandV
 #endif
 public func FfiConverterTypeCommandVm_lower(_ value: CommandVm) -> RustBuffer {
     return FfiConverterTypeCommandVm.lower(value)
+}
+
+
+/**
+ * The agent's answer to a comment.
+ */
+public struct CommentAnswerVm: Equatable, Hashable {
+    public var id: String
+    public var text: String
+    /**
+     * The thread that answered.
+     */
+    public var authorName: String
+    /**
+     * The live version when it answered.
+     */
+    public var version: Int32
+    public var createdMs: Int64
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(id: String, text: String, 
+        /**
+         * The thread that answered.
+         */authorName: String, 
+        /**
+         * The live version when it answered.
+         */version: Int32, createdMs: Int64) {
+        self.id = id
+        self.text = text
+        self.authorName = authorName
+        self.version = version
+        self.createdMs = createdMs
+    }
+
+    
+
+    
+}
+
+#if compiler(>=6)
+extension CommentAnswerVm: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeCommentAnswerVm: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> CommentAnswerVm {
+        return
+            try CommentAnswerVm(
+                id: FfiConverterString.read(from: &buf), 
+                text: FfiConverterString.read(from: &buf), 
+                authorName: FfiConverterString.read(from: &buf), 
+                version: FfiConverterInt32.read(from: &buf), 
+                createdMs: FfiConverterInt64.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: CommentAnswerVm, into buf: inout [UInt8]) {
+        FfiConverterString.write(value.id, into: &buf)
+        FfiConverterString.write(value.text, into: &buf)
+        FfiConverterString.write(value.authorName, into: &buf)
+        FfiConverterInt32.write(value.version, into: &buf)
+        FfiConverterInt64.write(value.createdMs, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeCommentAnswerVm_lift(_ buf: RustBuffer) throws -> CommentAnswerVm {
+    return try FfiConverterTypeCommentAnswerVm.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeCommentAnswerVm_lower(_ value: CommentAnswerVm) -> RustBuffer {
+    return FfiConverterTypeCommentAnswerVm.lower(value)
+}
+
+
+/**
+ * A pin on a part: how many comments it holds, and done once every one sent to the agent is answered.
+ */
+public struct CommentPinVm: Equatable, Hashable {
+    public var anchor: String
+    public var count: UInt32
+    public var done: Bool
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(anchor: String, count: UInt32, done: Bool) {
+        self.anchor = anchor
+        self.count = count
+        self.done = done
+    }
+
+    
+
+    
+}
+
+#if compiler(>=6)
+extension CommentPinVm: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeCommentPinVm: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> CommentPinVm {
+        return
+            try CommentPinVm(
+                anchor: FfiConverterString.read(from: &buf), 
+                count: FfiConverterUInt32.read(from: &buf), 
+                done: FfiConverterBool.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: CommentPinVm, into buf: inout [UInt8]) {
+        FfiConverterString.write(value.anchor, into: &buf)
+        FfiConverterUInt32.write(value.count, into: &buf)
+        FfiConverterBool.write(value.done, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeCommentPinVm_lift(_ buf: RustBuffer) throws -> CommentPinVm {
+    return try FfiConverterTypeCommentPinVm.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeCommentPinVm_lower(_ value: CommentPinVm) -> RustBuffer {
+    return FfiConverterTypeCommentPinVm.lower(value)
 }
 
 
@@ -1404,6 +2086,332 @@ public func FfiConverterTypeDesktopVm_lift(_ buf: RustBuffer) throws -> DesktopV
 #endif
 public func FfiConverterTypeDesktopVm_lower(_ value: DesktopVm) -> RustBuffer {
     return FfiConverterTypeDesktopVm.lower(value)
+}
+
+
+public struct DiagramEdgeVm: Equatable, Hashable {
+    public var from: String
+    public var to: String
+    public var label: String
+    /**
+     * The line from the first box to the second; the arrowhead goes on its last point.
+     */
+    public var points: [PointVm]
+    /**
+     * Where the label's middle goes.
+     */
+    public var labelAt: PointVm?
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(from: String, to: String, label: String, 
+        /**
+         * The line from the first box to the second; the arrowhead goes on its last point.
+         */points: [PointVm], 
+        /**
+         * Where the label's middle goes.
+         */labelAt: PointVm?) {
+        self.from = from
+        self.to = to
+        self.label = label
+        self.points = points
+        self.labelAt = labelAt
+    }
+
+    
+
+    
+}
+
+#if compiler(>=6)
+extension DiagramEdgeVm: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeDiagramEdgeVm: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> DiagramEdgeVm {
+        return
+            try DiagramEdgeVm(
+                from: FfiConverterString.read(from: &buf), 
+                to: FfiConverterString.read(from: &buf), 
+                label: FfiConverterString.read(from: &buf), 
+                points: FfiConverterSequenceTypePointVm.read(from: &buf), 
+                labelAt: FfiConverterOptionTypePointVm.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: DiagramEdgeVm, into buf: inout [UInt8]) {
+        FfiConverterString.write(value.from, into: &buf)
+        FfiConverterString.write(value.to, into: &buf)
+        FfiConverterString.write(value.label, into: &buf)
+        FfiConverterSequenceTypePointVm.write(value.points, into: &buf)
+        FfiConverterOptionTypePointVm.write(value.labelAt, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeDiagramEdgeVm_lift(_ buf: RustBuffer) throws -> DiagramEdgeVm {
+    return try FfiConverterTypeDiagramEdgeVm.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeDiagramEdgeVm_lower(_ value: DiagramEdgeVm) -> RustBuffer {
+    return FfiConverterTypeDiagramEdgeVm.lower(value)
+}
+
+
+public struct DiagramNodeVm: Equatable, Hashable {
+    public var id: String
+    /**
+     * node:<id>
+     */
+    public var anchor: String
+    public var label: String
+    /**
+     * The label broken into the lines the box holds.
+     */
+    public var lines: [String]
+    /**
+     * box | round | diamond
+     */
+    public var shape: String
+    /**
+     * The box's top-left corner and size.
+     */
+    public var x: Double
+    public var y: Double
+    public var w: Double
+    public var h: Double
+    /**
+     * Its corners' radius; a diamond has none.
+     */
+    public var radius: Double
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(id: String, 
+        /**
+         * node:<id>
+         */anchor: String, label: String, 
+        /**
+         * The label broken into the lines the box holds.
+         */lines: [String], 
+        /**
+         * box | round | diamond
+         */shape: String, 
+        /**
+         * The box's top-left corner and size.
+         */x: Double, y: Double, w: Double, h: Double, 
+        /**
+         * Its corners' radius; a diamond has none.
+         */radius: Double) {
+        self.id = id
+        self.anchor = anchor
+        self.label = label
+        self.lines = lines
+        self.shape = shape
+        self.x = x
+        self.y = y
+        self.w = w
+        self.h = h
+        self.radius = radius
+    }
+
+    
+
+    
+}
+
+#if compiler(>=6)
+extension DiagramNodeVm: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeDiagramNodeVm: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> DiagramNodeVm {
+        return
+            try DiagramNodeVm(
+                id: FfiConverterString.read(from: &buf), 
+                anchor: FfiConverterString.read(from: &buf), 
+                label: FfiConverterString.read(from: &buf), 
+                lines: FfiConverterSequenceString.read(from: &buf), 
+                shape: FfiConverterString.read(from: &buf), 
+                x: FfiConverterDouble.read(from: &buf), 
+                y: FfiConverterDouble.read(from: &buf), 
+                w: FfiConverterDouble.read(from: &buf), 
+                h: FfiConverterDouble.read(from: &buf), 
+                radius: FfiConverterDouble.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: DiagramNodeVm, into buf: inout [UInt8]) {
+        FfiConverterString.write(value.id, into: &buf)
+        FfiConverterString.write(value.anchor, into: &buf)
+        FfiConverterString.write(value.label, into: &buf)
+        FfiConverterSequenceString.write(value.lines, into: &buf)
+        FfiConverterString.write(value.shape, into: &buf)
+        FfiConverterDouble.write(value.x, into: &buf)
+        FfiConverterDouble.write(value.y, into: &buf)
+        FfiConverterDouble.write(value.w, into: &buf)
+        FfiConverterDouble.write(value.h, into: &buf)
+        FfiConverterDouble.write(value.radius, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeDiagramNodeVm_lift(_ buf: RustBuffer) throws -> DiagramNodeVm {
+    return try FfiConverterTypeDiagramNodeVm.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeDiagramNodeVm_lower(_ value: DiagramNodeVm) -> RustBuffer {
+    return FfiConverterTypeDiagramNodeVm.lower(value)
+}
+
+
+/**
+ * A diagram laid out in layers: boxes at their places and the arrows' lines, in points, the same on every app.
+ */
+public struct DiagramVm: Equatable, Hashable {
+    public var width: Double
+    public var height: Double
+    public var nodes: [DiagramNodeVm]
+    public var edges: [DiagramEdgeVm]
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(width: Double, height: Double, nodes: [DiagramNodeVm], edges: [DiagramEdgeVm]) {
+        self.width = width
+        self.height = height
+        self.nodes = nodes
+        self.edges = edges
+    }
+
+    
+
+    
+}
+
+#if compiler(>=6)
+extension DiagramVm: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeDiagramVm: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> DiagramVm {
+        return
+            try DiagramVm(
+                width: FfiConverterDouble.read(from: &buf), 
+                height: FfiConverterDouble.read(from: &buf), 
+                nodes: FfiConverterSequenceTypeDiagramNodeVm.read(from: &buf), 
+                edges: FfiConverterSequenceTypeDiagramEdgeVm.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: DiagramVm, into buf: inout [UInt8]) {
+        FfiConverterDouble.write(value.width, into: &buf)
+        FfiConverterDouble.write(value.height, into: &buf)
+        FfiConverterSequenceTypeDiagramNodeVm.write(value.nodes, into: &buf)
+        FfiConverterSequenceTypeDiagramEdgeVm.write(value.edges, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeDiagramVm_lift(_ buf: RustBuffer) throws -> DiagramVm {
+    return try FfiConverterTypeDiagramVm.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeDiagramVm_lower(_ value: DiagramVm) -> RustBuffer {
+    return FfiConverterTypeDiagramVm.lower(value)
+}
+
+
+/**
+ * A doc's part under one heading, which comments pin to; the part before the first heading has no anchor.
+ */
+public struct DocSectionVm: Equatable, Hashable {
+    /**
+     * section:<slug of the heading>, or empty for the part before it.
+     */
+    public var anchor: String
+    public var label: String
+    public var markdown: String
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(
+        /**
+         * section:<slug of the heading>, or empty for the part before it.
+         */anchor: String, label: String, markdown: String) {
+        self.anchor = anchor
+        self.label = label
+        self.markdown = markdown
+    }
+
+    
+
+    
+}
+
+#if compiler(>=6)
+extension DocSectionVm: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeDocSectionVm: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> DocSectionVm {
+        return
+            try DocSectionVm(
+                anchor: FfiConverterString.read(from: &buf), 
+                label: FfiConverterString.read(from: &buf), 
+                markdown: FfiConverterString.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: DocSectionVm, into buf: inout [UInt8]) {
+        FfiConverterString.write(value.anchor, into: &buf)
+        FfiConverterString.write(value.label, into: &buf)
+        FfiConverterString.write(value.markdown, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeDocSectionVm_lift(_ buf: RustBuffer) throws -> DocSectionVm {
+    return try FfiConverterTypeDocSectionVm.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeDocSectionVm_lower(_ value: DocSectionVm) -> RustBuffer {
+    return FfiConverterTypeDocSectionVm.lower(value)
 }
 
 
@@ -2000,6 +3008,97 @@ public func FfiConverterTypeMarksVm_lower(_ value: MarksVm) -> RustBuffer {
 }
 
 
+/**
+ * One picture, video or sound of a media artifact.
+ */
+public struct MediaItemVm: Equatable, Hashable {
+    public var id: String
+    /**
+     * item:<id>
+     */
+    public var anchor: String
+    public var label: String
+    /**
+     * The file in the version's folder.
+     */
+    public var file: String
+    public var caption: String
+    /**
+     * picture | video | sound
+     */
+    public var media: String
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(id: String, 
+        /**
+         * item:<id>
+         */anchor: String, label: String, 
+        /**
+         * The file in the version's folder.
+         */file: String, caption: String, 
+        /**
+         * picture | video | sound
+         */media: String) {
+        self.id = id
+        self.anchor = anchor
+        self.label = label
+        self.file = file
+        self.caption = caption
+        self.media = media
+    }
+
+    
+
+    
+}
+
+#if compiler(>=6)
+extension MediaItemVm: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeMediaItemVm: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> MediaItemVm {
+        return
+            try MediaItemVm(
+                id: FfiConverterString.read(from: &buf), 
+                anchor: FfiConverterString.read(from: &buf), 
+                label: FfiConverterString.read(from: &buf), 
+                file: FfiConverterString.read(from: &buf), 
+                caption: FfiConverterString.read(from: &buf), 
+                media: FfiConverterString.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: MediaItemVm, into buf: inout [UInt8]) {
+        FfiConverterString.write(value.id, into: &buf)
+        FfiConverterString.write(value.anchor, into: &buf)
+        FfiConverterString.write(value.label, into: &buf)
+        FfiConverterString.write(value.file, into: &buf)
+        FfiConverterString.write(value.caption, into: &buf)
+        FfiConverterString.write(value.media, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeMediaItemVm_lift(_ buf: RustBuffer) throws -> MediaItemVm {
+    return try FfiConverterTypeMediaItemVm.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeMediaItemVm_lower(_ value: MediaItemVm) -> RustBuffer {
+    return FfiConverterTypeMediaItemVm.lower(value)
+}
+
+
 public struct OutputVm: Equatable, Hashable {
     public var id: String
     public var kind: String
@@ -2063,6 +3162,60 @@ public func FfiConverterTypeOutputVm_lift(_ buf: RustBuffer) throws -> OutputVm 
 #endif
 public func FfiConverterTypeOutputVm_lower(_ value: OutputVm) -> RustBuffer {
     return FfiConverterTypeOutputVm.lower(value)
+}
+
+
+public struct PointVm: Equatable, Hashable {
+    public var x: Double
+    public var y: Double
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(x: Double, y: Double) {
+        self.x = x
+        self.y = y
+    }
+
+    
+
+    
+}
+
+#if compiler(>=6)
+extension PointVm: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypePointVm: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> PointVm {
+        return
+            try PointVm(
+                x: FfiConverterDouble.read(from: &buf), 
+                y: FfiConverterDouble.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: PointVm, into buf: inout [UInt8]) {
+        FfiConverterDouble.write(value.x, into: &buf)
+        FfiConverterDouble.write(value.y, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypePointVm_lift(_ buf: RustBuffer) throws -> PointVm {
+    return try FfiConverterTypePointVm.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypePointVm_lower(_ value: PointVm) -> RustBuffer {
+    return FfiConverterTypePointVm.lower(value)
 }
 
 
@@ -2833,6 +3986,175 @@ public func FfiConverterTypeSetupCodeVm_lower(_ value: SetupCodeVm) -> RustBuffe
 }
 
 
+public struct SlideColumnVm: Equatable, Hashable {
+    public var title: String
+    public var value: String
+    public var text: String
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(title: String, value: String, text: String) {
+        self.title = title
+        self.value = value
+        self.text = text
+    }
+
+    
+
+    
+}
+
+#if compiler(>=6)
+extension SlideColumnVm: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeSlideColumnVm: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> SlideColumnVm {
+        return
+            try SlideColumnVm(
+                title: FfiConverterString.read(from: &buf), 
+                value: FfiConverterString.read(from: &buf), 
+                text: FfiConverterString.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: SlideColumnVm, into buf: inout [UInt8]) {
+        FfiConverterString.write(value.title, into: &buf)
+        FfiConverterString.write(value.value, into: &buf)
+        FfiConverterString.write(value.text, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeSlideColumnVm_lift(_ buf: RustBuffer) throws -> SlideColumnVm {
+    return try FfiConverterTypeSlideColumnVm.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeSlideColumnVm_lower(_ value: SlideColumnVm) -> RustBuffer {
+    return FfiConverterTypeSlideColumnVm.lower(value)
+}
+
+
+/**
+ * One slide of a deck.
+ */
+public struct SlideVm: Equatable, Hashable {
+    public var id: String
+    /**
+     * slide:<id>
+     */
+    public var anchor: String
+    /**
+     * "Slide 2 · Revenue"
+     */
+    public var label: String
+    public var eyebrow: String
+    public var title: String
+    public var subtitle: String
+    public var text: String
+    public var points: [String]
+    public var columns: [SlideColumnVm]
+    public var chart: ChartVm?
+    /**
+     * A picture of the version's folder, by its path.
+     */
+    public var image: String
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(id: String, 
+        /**
+         * slide:<id>
+         */anchor: String, 
+        /**
+         * "Slide 2 · Revenue"
+         */label: String, eyebrow: String, title: String, subtitle: String, text: String, points: [String], columns: [SlideColumnVm], chart: ChartVm?, 
+        /**
+         * A picture of the version's folder, by its path.
+         */image: String) {
+        self.id = id
+        self.anchor = anchor
+        self.label = label
+        self.eyebrow = eyebrow
+        self.title = title
+        self.subtitle = subtitle
+        self.text = text
+        self.points = points
+        self.columns = columns
+        self.chart = chart
+        self.image = image
+    }
+
+    
+
+    
+}
+
+#if compiler(>=6)
+extension SlideVm: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeSlideVm: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> SlideVm {
+        return
+            try SlideVm(
+                id: FfiConverterString.read(from: &buf), 
+                anchor: FfiConverterString.read(from: &buf), 
+                label: FfiConverterString.read(from: &buf), 
+                eyebrow: FfiConverterString.read(from: &buf), 
+                title: FfiConverterString.read(from: &buf), 
+                subtitle: FfiConverterString.read(from: &buf), 
+                text: FfiConverterString.read(from: &buf), 
+                points: FfiConverterSequenceString.read(from: &buf), 
+                columns: FfiConverterSequenceTypeSlideColumnVm.read(from: &buf), 
+                chart: FfiConverterOptionTypeChartVm.read(from: &buf), 
+                image: FfiConverterString.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: SlideVm, into buf: inout [UInt8]) {
+        FfiConverterString.write(value.id, into: &buf)
+        FfiConverterString.write(value.anchor, into: &buf)
+        FfiConverterString.write(value.label, into: &buf)
+        FfiConverterString.write(value.eyebrow, into: &buf)
+        FfiConverterString.write(value.title, into: &buf)
+        FfiConverterString.write(value.subtitle, into: &buf)
+        FfiConverterString.write(value.text, into: &buf)
+        FfiConverterSequenceString.write(value.points, into: &buf)
+        FfiConverterSequenceTypeSlideColumnVm.write(value.columns, into: &buf)
+        FfiConverterOptionTypeChartVm.write(value.chart, into: &buf)
+        FfiConverterString.write(value.image, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeSlideVm_lift(_ buf: RustBuffer) throws -> SlideVm {
+    return try FfiConverterTypeSlideVm.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeSlideVm_lower(_ value: SlideVm) -> RustBuffer {
+    return FfiConverterTypeSlideVm.lower(value)
+}
+
+
 /**
  * One of your chat messages a thread was started for, as it read then.
  */
@@ -3167,6 +4489,187 @@ public func FfiConverterTypeStepsView_lift(_ buf: RustBuffer) throws -> StepsVie
 #endif
 public func FfiConverterTypeStepsView_lower(_ value: StepsView) -> RustBuffer {
     return FfiConverterTypeStepsView.lower(value)
+}
+
+
+public struct TableColumnVm: Equatable, Hashable {
+    public var label: String
+    /**
+     * Every cell is a number: drawn at the end of the cell, in figures of one width.
+     */
+    public var numeric: Bool
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(label: String, 
+        /**
+         * Every cell is a number: drawn at the end of the cell, in figures of one width.
+         */numeric: Bool) {
+        self.label = label
+        self.numeric = numeric
+    }
+
+    
+
+    
+}
+
+#if compiler(>=6)
+extension TableColumnVm: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeTableColumnVm: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> TableColumnVm {
+        return
+            try TableColumnVm(
+                label: FfiConverterString.read(from: &buf), 
+                numeric: FfiConverterBool.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: TableColumnVm, into buf: inout [UInt8]) {
+        FfiConverterString.write(value.label, into: &buf)
+        FfiConverterBool.write(value.numeric, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeTableColumnVm_lift(_ buf: RustBuffer) throws -> TableColumnVm {
+    return try FfiConverterTypeTableColumnVm.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeTableColumnVm_lower(_ value: TableColumnVm) -> RustBuffer {
+    return FfiConverterTypeTableColumnVm.lower(value)
+}
+
+
+public struct TableRowVm: Equatable, Hashable {
+    /**
+     * row:<first cell>
+     */
+    public var anchor: String
+    public var label: String
+    public var cells: [String]
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(
+        /**
+         * row:<first cell>
+         */anchor: String, label: String, cells: [String]) {
+        self.anchor = anchor
+        self.label = label
+        self.cells = cells
+    }
+
+    
+
+    
+}
+
+#if compiler(>=6)
+extension TableRowVm: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeTableRowVm: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> TableRowVm {
+        return
+            try TableRowVm(
+                anchor: FfiConverterString.read(from: &buf), 
+                label: FfiConverterString.read(from: &buf), 
+                cells: FfiConverterSequenceString.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: TableRowVm, into buf: inout [UInt8]) {
+        FfiConverterString.write(value.anchor, into: &buf)
+        FfiConverterString.write(value.label, into: &buf)
+        FfiConverterSequenceString.write(value.cells, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeTableRowVm_lift(_ buf: RustBuffer) throws -> TableRowVm {
+    return try FfiConverterTypeTableRowVm.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeTableRowVm_lower(_ value: TableRowVm) -> RustBuffer {
+    return FfiConverterTypeTableRowVm.lower(value)
+}
+
+
+/**
+ * A table: its columns, and rows of cells already written as the column says.
+ */
+public struct TableVm: Equatable, Hashable {
+    public var columns: [TableColumnVm]
+    public var rows: [TableRowVm]
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(columns: [TableColumnVm], rows: [TableRowVm]) {
+        self.columns = columns
+        self.rows = rows
+    }
+
+    
+
+    
+}
+
+#if compiler(>=6)
+extension TableVm: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeTableVm: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> TableVm {
+        return
+            try TableVm(
+                columns: FfiConverterSequenceTypeTableColumnVm.read(from: &buf), 
+                rows: FfiConverterSequenceTypeTableRowVm.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: TableVm, into buf: inout [UInt8]) {
+        FfiConverterSequenceTypeTableColumnVm.write(value.columns, into: &buf)
+        FfiConverterSequenceTypeTableRowVm.write(value.rows, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeTableVm_lift(_ buf: RustBuffer) throws -> TableVm {
+    return try FfiConverterTypeTableVm.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeTableVm_lower(_ value: TableVm) -> RustBuffer {
+    return FfiConverterTypeTableVm.lower(value)
 }
 
 
@@ -3851,6 +5354,102 @@ public func FfiConverterTypeItem_lower(_ value: Item) -> RustBuffer {
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
+fileprivate struct FfiConverterOptionDouble: FfiConverterRustBuffer {
+    typealias SwiftType = Double?
+
+    public static func write(_ value: SwiftType, into buf: inout [UInt8]) {
+        guard let value = value else {
+            writeInt(&buf, Int8(0))
+            return
+        }
+        writeInt(&buf, Int8(1))
+        FfiConverterDouble.write(value, into: &buf)
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> SwiftType {
+        switch try readInt(&buf) as Int8 {
+        case 0: return nil
+        case 1: return try FfiConverterDouble.read(from: &buf)
+        default: throw UniffiInternalError.unexpectedOptionalTag
+        }
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterOptionTypeChartVm: FfiConverterRustBuffer {
+    typealias SwiftType = ChartVm?
+
+    public static func write(_ value: SwiftType, into buf: inout [UInt8]) {
+        guard let value = value else {
+            writeInt(&buf, Int8(0))
+            return
+        }
+        writeInt(&buf, Int8(1))
+        FfiConverterTypeChartVm.write(value, into: &buf)
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> SwiftType {
+        switch try readInt(&buf) as Int8 {
+        case 0: return nil
+        case 1: return try FfiConverterTypeChartVm.read(from: &buf)
+        default: throw UniffiInternalError.unexpectedOptionalTag
+        }
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterOptionTypeDiagramVm: FfiConverterRustBuffer {
+    typealias SwiftType = DiagramVm?
+
+    public static func write(_ value: SwiftType, into buf: inout [UInt8]) {
+        guard let value = value else {
+            writeInt(&buf, Int8(0))
+            return
+        }
+        writeInt(&buf, Int8(1))
+        FfiConverterTypeDiagramVm.write(value, into: &buf)
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> SwiftType {
+        switch try readInt(&buf) as Int8 {
+        case 0: return nil
+        case 1: return try FfiConverterTypeDiagramVm.read(from: &buf)
+        default: throw UniffiInternalError.unexpectedOptionalTag
+        }
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterOptionTypePointVm: FfiConverterRustBuffer {
+    typealias SwiftType = PointVm?
+
+    public static func write(_ value: SwiftType, into buf: inout [UInt8]) {
+        guard let value = value else {
+            writeInt(&buf, Int8(0))
+            return
+        }
+        writeInt(&buf, Int8(1))
+        FfiConverterTypePointVm.write(value, into: &buf)
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> SwiftType {
+        switch try readInt(&buf) as Int8 {
+        case 0: return nil
+        case 1: return try FfiConverterTypePointVm.read(from: &buf)
+        default: throw UniffiInternalError.unexpectedOptionalTag
+        }
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
 fileprivate struct FfiConverterOptionTypeScreenVm: FfiConverterRustBuffer {
     typealias SwiftType = ScreenVm?
 
@@ -3867,6 +5466,30 @@ fileprivate struct FfiConverterOptionTypeScreenVm: FfiConverterRustBuffer {
         switch try readInt(&buf) as Int8 {
         case 0: return nil
         case 1: return try FfiConverterTypeScreenVm.read(from: &buf)
+        default: throw UniffiInternalError.unexpectedOptionalTag
+        }
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterOptionTypeTableVm: FfiConverterRustBuffer {
+    typealias SwiftType = TableVm?
+
+    public static func write(_ value: SwiftType, into buf: inout [UInt8]) {
+        guard let value = value else {
+            writeInt(&buf, Int8(0))
+            return
+        }
+        writeInt(&buf, Int8(1))
+        FfiConverterTypeTableVm.write(value, into: &buf)
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> SwiftType {
+        switch try readInt(&buf) as Int8 {
+        case 0: return nil
+        case 1: return try FfiConverterTypeTableVm.read(from: &buf)
         default: throw UniffiInternalError.unexpectedOptionalTag
         }
     }
@@ -3999,6 +5622,31 @@ fileprivate struct FfiConverterSequenceTypeApprovalVm: FfiConverterRustBuffer {
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
+fileprivate struct FfiConverterSequenceTypeArtifactCommentVm: FfiConverterRustBuffer {
+    typealias SwiftType = [ArtifactCommentVm]
+
+    public static func write(_ value: [ArtifactCommentVm], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterTypeArtifactCommentVm.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [ArtifactCommentVm] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [ArtifactCommentVm]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterTypeArtifactCommentVm.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
 fileprivate struct FfiConverterSequenceTypeArtifactRefVm: FfiConverterRustBuffer {
     typealias SwiftType = [ArtifactRefVm]
 
@@ -4049,6 +5697,56 @@ fileprivate struct FfiConverterSequenceTypeArtifactVm: FfiConverterRustBuffer {
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
+fileprivate struct FfiConverterSequenceTypeChartSeriesVm: FfiConverterRustBuffer {
+    typealias SwiftType = [ChartSeriesVm]
+
+    public static func write(_ value: [ChartSeriesVm], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterTypeChartSeriesVm.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [ChartSeriesVm] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [ChartSeriesVm]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterTypeChartSeriesVm.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterSequenceTypeChartTickVm: FfiConverterRustBuffer {
+    typealias SwiftType = [ChartTickVm]
+
+    public static func write(_ value: [ChartTickVm], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterTypeChartTickVm.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [ChartTickVm] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [ChartTickVm]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterTypeChartTickVm.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
 fileprivate struct FfiConverterSequenceTypeCommandVm: FfiConverterRustBuffer {
     typealias SwiftType = [CommandVm]
 
@@ -4066,6 +5764,56 @@ fileprivate struct FfiConverterSequenceTypeCommandVm: FfiConverterRustBuffer {
         seq.reserveCapacity(Int(len))
         for _ in 0 ..< len {
             seq.append(try FfiConverterTypeCommandVm.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterSequenceTypeCommentAnswerVm: FfiConverterRustBuffer {
+    typealias SwiftType = [CommentAnswerVm]
+
+    public static func write(_ value: [CommentAnswerVm], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterTypeCommentAnswerVm.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [CommentAnswerVm] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [CommentAnswerVm]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterTypeCommentAnswerVm.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterSequenceTypeCommentPinVm: FfiConverterRustBuffer {
+    typealias SwiftType = [CommentPinVm]
+
+    public static func write(_ value: [CommentPinVm], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterTypeCommentPinVm.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [CommentPinVm] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [CommentPinVm]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterTypeCommentPinVm.read(from: &buf))
         }
         return seq
     }
@@ -4116,6 +5864,81 @@ fileprivate struct FfiConverterSequenceTypeDesktopVm: FfiConverterRustBuffer {
         seq.reserveCapacity(Int(len))
         for _ in 0 ..< len {
             seq.append(try FfiConverterTypeDesktopVm.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterSequenceTypeDiagramEdgeVm: FfiConverterRustBuffer {
+    typealias SwiftType = [DiagramEdgeVm]
+
+    public static func write(_ value: [DiagramEdgeVm], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterTypeDiagramEdgeVm.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [DiagramEdgeVm] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [DiagramEdgeVm]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterTypeDiagramEdgeVm.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterSequenceTypeDiagramNodeVm: FfiConverterRustBuffer {
+    typealias SwiftType = [DiagramNodeVm]
+
+    public static func write(_ value: [DiagramNodeVm], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterTypeDiagramNodeVm.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [DiagramNodeVm] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [DiagramNodeVm]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterTypeDiagramNodeVm.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterSequenceTypeDocSectionVm: FfiConverterRustBuffer {
+    typealias SwiftType = [DocSectionVm]
+
+    public static func write(_ value: [DocSectionVm], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterTypeDocSectionVm.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [DocSectionVm] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [DocSectionVm]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterTypeDocSectionVm.read(from: &buf))
         }
         return seq
     }
@@ -4199,6 +6022,31 @@ fileprivate struct FfiConverterSequenceTypeMachineVm: FfiConverterRustBuffer {
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
+fileprivate struct FfiConverterSequenceTypeMediaItemVm: FfiConverterRustBuffer {
+    typealias SwiftType = [MediaItemVm]
+
+    public static func write(_ value: [MediaItemVm], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterTypeMediaItemVm.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [MediaItemVm] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [MediaItemVm]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterTypeMediaItemVm.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
 fileprivate struct FfiConverterSequenceTypeOutputVm: FfiConverterRustBuffer {
     typealias SwiftType = [OutputVm]
 
@@ -4216,6 +6064,31 @@ fileprivate struct FfiConverterSequenceTypeOutputVm: FfiConverterRustBuffer {
         seq.reserveCapacity(Int(len))
         for _ in 0 ..< len {
             seq.append(try FfiConverterTypeOutputVm.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterSequenceTypePointVm: FfiConverterRustBuffer {
+    typealias SwiftType = [PointVm]
+
+    public static func write(_ value: [PointVm], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterTypePointVm.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [PointVm] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [PointVm]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterTypePointVm.read(from: &buf))
         }
         return seq
     }
@@ -4399,6 +6272,56 @@ fileprivate struct FfiConverterSequenceTypeSetupCodeVm: FfiConverterRustBuffer {
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
+fileprivate struct FfiConverterSequenceTypeSlideColumnVm: FfiConverterRustBuffer {
+    typealias SwiftType = [SlideColumnVm]
+
+    public static func write(_ value: [SlideColumnVm], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterTypeSlideColumnVm.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [SlideColumnVm] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [SlideColumnVm]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterTypeSlideColumnVm.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterSequenceTypeSlideVm: FfiConverterRustBuffer {
+    typealias SwiftType = [SlideVm]
+
+    public static func write(_ value: [SlideVm], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterTypeSlideVm.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [SlideVm] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [SlideVm]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterTypeSlideVm.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
 fileprivate struct FfiConverterSequenceTypeStartedFromVm: FfiConverterRustBuffer {
     typealias SwiftType = [StartedFromVm]
 
@@ -4474,6 +6397,56 @@ fileprivate struct FfiConverterSequenceTypeStepVm: FfiConverterRustBuffer {
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
+fileprivate struct FfiConverterSequenceTypeTableColumnVm: FfiConverterRustBuffer {
+    typealias SwiftType = [TableColumnVm]
+
+    public static func write(_ value: [TableColumnVm], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterTypeTableColumnVm.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [TableColumnVm] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [TableColumnVm]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterTypeTableColumnVm.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterSequenceTypeTableRowVm: FfiConverterRustBuffer {
+    typealias SwiftType = [TableRowVm]
+
+    public static func write(_ value: [TableRowVm], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterTypeTableRowVm.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [TableRowVm] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [TableRowVm]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterTypeTableRowVm.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
 fileprivate struct FfiConverterSequenceTypeThreadVm: FfiConverterRustBuffer {
     typealias SwiftType = [ThreadVm]
 
@@ -4541,6 +6514,31 @@ fileprivate struct FfiConverterSequenceTypeItem: FfiConverterRustBuffer {
         seq.reserveCapacity(Int(len))
         for _ in 0 ..< len {
             seq.append(try FfiConverterTypeItem.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterSequenceOptionDouble: FfiConverterRustBuffer {
+    typealias SwiftType = [Double?]
+
+    public static func write(_ value: [Double?], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterOptionDouble.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [Double?] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [Double?]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterOptionDouble.read(from: &buf))
         }
         return seq
     }

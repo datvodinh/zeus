@@ -70,3 +70,62 @@ impl From<&pb::ArtifactRef> for ArtifactRefVm {
         }
     }
 }
+
+/// An artifact's comments as its viewer shows them: each person's comment with the agent's answers, oldest first,
+/// and a pin for each part that holds some.
+#[derive(Serialize, Clone, Debug, Default, PartialEq, Eq)]
+#[cfg_attr(feature = "uniffi", derive(uniffi::Record))]
+#[serde(rename_all = "camelCase")]
+pub struct ArtifactCommentsVm {
+    pub comments: Vec<ArtifactCommentVm>,
+    pub pins: Vec<CommentPinVm>,
+}
+
+/// A person's comment on an artifact.
+#[derive(Serialize, Clone, Debug, Default, PartialEq, Eq)]
+#[cfg_attr(feature = "uniffi", derive(uniffi::Record))]
+#[serde(rename_all = "camelCase")]
+pub struct ArtifactCommentVm {
+    pub id: String,
+    /// What it was pinned to (slide:, row:, node:, section:, item:), empty for the whole artifact.
+    pub anchor: String,
+    /// The pin it shows on now: its anchor, or the whole artifact's ("") when the version shown no longer has it.
+    pub pin: String,
+    /// What the anchor showed when it was made, e.g. "Slide 2 · Revenue".
+    pub label: String,
+    /// The version it was made on.
+    pub version: i32,
+    pub text: String,
+    pub author_name: String,
+    /// Sent to the thread that made the artifact, which answers it.
+    pub to_agent: bool,
+    pub answered: bool,
+    /// The version that addressed it, 0 when the answer came with no newer version.
+    pub answered_in: i32,
+    pub created_ms: i64,
+    pub answers: Vec<CommentAnswerVm>,
+}
+
+/// The agent's answer to a comment.
+#[derive(Serialize, Clone, Debug, Default, PartialEq, Eq)]
+#[cfg_attr(feature = "uniffi", derive(uniffi::Record))]
+#[serde(rename_all = "camelCase")]
+pub struct CommentAnswerVm {
+    pub id: String,
+    pub text: String,
+    /// The thread that answered.
+    pub author_name: String,
+    /// The live version when it answered.
+    pub version: i32,
+    pub created_ms: i64,
+}
+
+/// A pin on a part: how many comments it holds, and done once every one sent to the agent is answered.
+#[derive(Serialize, Clone, Debug, Default, PartialEq, Eq)]
+#[cfg_attr(feature = "uniffi", derive(uniffi::Record))]
+#[serde(rename_all = "camelCase")]
+pub struct CommentPinVm {
+    pub anchor: String,
+    pub count: u32,
+    pub done: bool,
+}

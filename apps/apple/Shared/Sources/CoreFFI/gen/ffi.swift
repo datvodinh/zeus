@@ -617,6 +617,11 @@ public protocol CoreProtocol: AnyObject, Sendable {
     func artifact(project: String, name: String)  -> ArtifactVm?
     
     /**
+     * An artifact's comments and pins; `present` names the anchors the version on screen has.
+     */
+    func artifactComments(project: String, name: String, present: [String])  -> ArtifactCommentsVm
+    
+    /**
      * The project's artifacts, newest first.
      */
     func artifacts(project: String)  -> [ArtifactVm]
@@ -752,6 +757,21 @@ open func artifact(project: String, name: String) -> ArtifactVm?  {
             self.uniffiCloneHandle(),
         FfiConverterString.lower(project),
         FfiConverterString.lower(name),uniffiCallStatus
+    )
+})
+}
+    
+    /**
+     * An artifact's comments and pins; `present` names the anchors the version on screen has.
+     */
+open func artifactComments(project: String, name: String, present: [String]) -> ArtifactCommentsVm  {
+    return try!  FfiConverterTypeArtifactCommentsVm_lift(try! rustCall() {
+        uniffiCallStatus in
+    uniffi_ffi_fn_method_core_artifact_comments(
+            self.uniffiCloneHandle(),
+        FfiConverterString.lower(project),
+        FfiConverterString.lower(name),
+        FfiConverterSequenceString.lower(present),uniffiCallStatus
     )
 })
 }
@@ -1280,6 +1300,20 @@ fileprivate struct FfiConverterSequenceTypeCursor: FfiConverterRustBuffer {
     }
 }
 /**
+ * What an app draws for a version's entry (deck, table, chart, diagram, media, or a doc's sections), read once
+ * here so every app draws the same.
+ */
+public func artifactBody(kind: String, entry: String, text: String) -> ArtifactBodyVm  {
+    return try!  FfiConverterTypeArtifactBodyVm_lift(try! rustCall() {
+        uniffiCallStatus in
+    uniffi_ffi_fn_func_artifact_body(
+        FfiConverterString.lower(kind),
+        FfiConverterString.lower(entry),
+        FfiConverterString.lower(text),uniffiCallStatus
+    )
+})
+}
+/**
  * Whether the phrase opens a backup's data key.
  */
 public func backupOpens(words: String, project: String, sealedKey: Data) -> Bool  {
@@ -1388,6 +1422,9 @@ private let initializationResult: InitializationResult = {
     if bindings_contract_version != scaffolding_contract_version {
         return InitializationResult.contractVersionMismatch
     }
+    if (uniffi_ffi_checksum_func_artifact_body() != 15314) {
+        return InitializationResult.apiChecksumMismatch
+    }
     if (uniffi_ffi_checksum_func_backup_opens() != 41528) {
         return InitializationResult.apiChecksumMismatch
     }
@@ -1416,6 +1453,9 @@ private let initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_ffi_checksum_method_core_artifact() != 11067) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_ffi_checksum_method_core_artifact_comments() != 20080) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_ffi_checksum_method_core_artifacts() != 17093) {

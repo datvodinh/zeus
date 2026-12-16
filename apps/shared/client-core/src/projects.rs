@@ -40,6 +40,7 @@ impl Core {
         }
         self.pulls.retain(|(p, _), _| p != project);
         self.artifacts.retain(|(p, _), _| p != project);
+        self.comments.retain(|_, c| c.project != project);
     }
 
     /// Whether a stream belongs to a deleted project, so a late event of it is not taken.

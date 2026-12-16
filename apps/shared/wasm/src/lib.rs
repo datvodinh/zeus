@@ -9,6 +9,12 @@ pub fn core_version() -> String {
     client_core::version().to_owned()
 }
 
+/// What an app draws for a version's entry, as JSON: read once here so every app draws the same.
+#[wasm_bindgen(js_name = artifactBody)]
+pub fn artifact_body(kind: &str, entry: &str, text: &str) -> String {
+    json(&client_core::artifact_body(kind, entry, text))
+}
+
 /// Folded state for one signed-in client.
 #[wasm_bindgen]
 pub struct Core(client_core::Core);
@@ -84,6 +90,12 @@ impl Core {
     /// One artifact's newest record; null when this client does not have it.
     pub fn artifact(&self, project: &str, name: &str) -> String {
         json(&self.0.artifact(project, name))
+    }
+    /// An artifact's comments and pins; `present` is the JSON list of anchors the version on screen has.
+    #[wasm_bindgen(js_name = artifactComments)]
+    pub fn artifact_comments(&self, project: &str, name: &str, present: &str) -> String {
+        let present: Vec<String> = serde_json::from_str(present).unwrap_or_default();
+        json(&self.0.artifact_comments(project, name, &present))
     }
     pub fn inbox(&self) -> String {
         json(&self.0.inbox())
