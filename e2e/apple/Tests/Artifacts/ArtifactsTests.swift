@@ -7,6 +7,16 @@ import XCTest
 /// Overview's row and chips, and See all, which marks the one not opened yet. The page's script runs in a web view of
 /// its own with no cookie, and a link to another page of its host goes nowhere.
 final class ArtifactsTests: AppCase {
+    override func setUp() async throws {
+        try await super.setUp()
+        ArtifactScenarios.readPagesInTheRunner(true)
+    }
+
+    override func tearDown() async throws {
+        ArtifactScenarios.readPagesInTheRunner(false)
+        try await super.tearDown()
+    }
+
     func testADocAndAPageAThreadPublished() async throws {
         try XCTSkipIf(wide)
         executionTimeAllowance = 300
@@ -124,6 +134,16 @@ final class ArtifactsTests: AppCase {
 /// doc and its newer version waiting, a page and what its sandbox keeps, then the same in light. On the iPad the page
 /// also fills the window.
 final class ArtifactsShotsTests: ShotCase {
+    override func setUp() async throws {
+        try await super.setUp()
+        ArtifactScenarios.readPagesInTheRunner(true)
+    }
+
+    override func tearDown() async throws {
+        ArtifactScenarios.readPagesInTheRunner(false)
+        try await super.tearDown()
+    }
+
     func testArtifactsBoards() async throws {
         try XCTSkipUnless(shots)
         landscape()
@@ -208,6 +228,16 @@ final class ArtifactsShotsTests: ShotCase {
 
 @MainActor
 enum ArtifactScenarios {
+    /// Has the test runner evaluate every query, as WebDriverAgent does: evaluated in the app on iOS 27, the first query
+    /// to reach into a page's web view after its text came up stalled for 30 s and failed the test.
+    static func readPagesInTheRunner(_ on: Bool) {
+        if on {
+            UserDefaults.standard.set(true, forKey: "XCTDisableRemoteQueryEvaluation")
+        } else {
+            UserDefaults.standard.removeObject(forKey: "XCTDisableRemoteQueryEvaluation")
+        }
+    }
+
     /// Waits until the thread a "start: …" message started has ended its turn; returns its id.
     static func ended(_ broker: Broker, _ project: String, _ title: String, test: AppCase) async throws -> String {
         var id = ""
