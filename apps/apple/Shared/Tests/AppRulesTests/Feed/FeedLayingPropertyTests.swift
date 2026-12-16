@@ -45,6 +45,24 @@ struct FeedLayingPropertyTests {
             try #require(adrift == (content > 0 && !shows), "seed \(seed): content \(content), on screen \(top) to \(bottom)")
         }
     }
+
+    /// The arrow stayed up over a long chat that opened at its end (1.5.1). Where a feed stands is a rule of its
+    /// numbers: at or past its end it is near and never far, far is never near, and moving toward the end turns
+    /// neither answer the wrong way.
+    @Test func aFeedIsFarOnlyWellAwayFromItsEnd() throws {
+        for seed in 1...UInt64(Self.runs) {
+            var rng = SplitMix(seed)
+            let room = Double(rng.next(1_400))
+            let fromEnd = Double(rng.next(6_000)) - 400
+            let far = FeedLaying.far(fromEnd: fromEnd, room: room)
+            let near = FeedLaying.near(fromEnd: fromEnd)
+            try #require(!(far && near), "seed \(seed): \(fromEnd) from its end in \(room) is both near and far")
+            if fromEnd <= 0 { try #require(near && !far, "seed \(seed): at its end, \(fromEnd), in \(room)") }
+            let closer = fromEnd - Double(rng.next(500))
+            if !far { try #require(!FeedLaying.far(fromEnd: closer, room: room), "seed \(seed): closer, \(closer), turned far") }
+            if near { try #require(FeedLaying.near(fromEnd: closer), "seed \(seed): closer, \(closer), stopped being near") }
+        }
+    }
 }
 
 private struct SplitMix {

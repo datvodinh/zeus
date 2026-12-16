@@ -795,7 +795,9 @@ repository secrets). A build for one Mac from a checkout is `apps/apple/mac-inst
   above the message box or its distance from its end changes, and looks three more times on its own (120, 350 and
   700 ms), until you touch it (`FeedScroll`): a thread already loaded is laid out before the message box has taken
   its room, and without this its last lines sat behind the box. A feed at rest that finds none of itself on screen
-  moves to its end (`FeedLaying.adrift`), so a page can never stay empty until you scroll. The page shows its
+  moves to its end (`FeedLaying.adrift`), so a page can never stay empty until you scroll. Whether a feed is at its
+  end (new activity keeps it there) and whether it is far enough away for the arrow back are read from those same
+  numbers each time they change (`FeedLaying.near`, `FeedLaying.far`). The page shows its
   skeleton from the first frame and cross-fades into the thread (`Loading(eager:)`). Its first row is how the thread
   started (`ThreadStart`, design system 67): who started it and when, your own messages with their files, then the
   coordinator's brief in a gray bubble. Each run of calls in it is one gray line (`CallsLine` in
