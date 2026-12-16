@@ -2621,6 +2621,75 @@ public func FfiConverterTypeSetupCodeVm_lower(_ value: SetupCodeVm) -> RustBuffe
 
 
 /**
+ * One of your chat messages a thread was started for, as it read then.
+ */
+public struct StartedFromVm: Equatable, Hashable {
+    public var id: String
+    public var tsMs: Int64
+    public var authorName: String
+    public var text: String
+    public var files: [FileRefVm]
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(id: String, tsMs: Int64, authorName: String, text: String, files: [FileRefVm]) {
+        self.id = id
+        self.tsMs = tsMs
+        self.authorName = authorName
+        self.text = text
+        self.files = files
+    }
+
+    
+
+    
+}
+
+#if compiler(>=6)
+extension StartedFromVm: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeStartedFromVm: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> StartedFromVm {
+        return
+            try StartedFromVm(
+                id: FfiConverterString.read(from: &buf), 
+                tsMs: FfiConverterInt64.read(from: &buf), 
+                authorName: FfiConverterString.read(from: &buf), 
+                text: FfiConverterString.read(from: &buf), 
+                files: FfiConverterSequenceTypeFileRefVm.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: StartedFromVm, into buf: inout [UInt8]) {
+        FfiConverterString.write(value.id, into: &buf)
+        FfiConverterInt64.write(value.tsMs, into: &buf)
+        FfiConverterString.write(value.authorName, into: &buf)
+        FfiConverterString.write(value.text, into: &buf)
+        FfiConverterSequenceTypeFileRefVm.write(value.files, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeStartedFromVm_lift(_ buf: RustBuffer) throws -> StartedFromVm {
+    return try FfiConverterTypeStartedFromVm.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeStartedFromVm_lower(_ value: StartedFromVm) -> RustBuffer {
+    return FfiConverterTypeStartedFromVm.lower(value)
+}
+
+
+/**
  * One row of a thread's steps list (contract 15): everything its agents did, numbered across runs.
  */
 public struct StepRowVm: Equatable, Hashable {
@@ -3009,6 +3078,12 @@ public struct ThreadVm: Equatable, Hashable {
      * A turn is running (the live dot); false between turns.
      */
     public var active: Bool
+    /**
+     * At rest: resolved, or its turn ended with nothing waiting on anyone. Every place that names it then reads
+     * "Done" and the time, whatever its plan says. A thread still waiting for its first turn has done nothing yet
+     * (`latest` is empty) and is not at rest.
+     */
+    public var rested: Bool
     public var signIn: String
     /**
      * The plan: the step it is on, how many steps, and the current step's text (contract 19). 0, 0, "" before one.
@@ -3029,7 +3104,12 @@ public struct ThreadVm: Equatable, Hashable {
          */inbound: String, 
         /**
          * A turn is running (the live dot); false between turns.
-         */active: Bool, signIn: String, 
+         */active: Bool, 
+        /**
+         * At rest: resolved, or its turn ended with nothing waiting on anyone. Every place that names it then reads
+         * "Done" and the time, whatever its plan says. A thread still waiting for its first turn has done nothing yet
+         * (`latest` is empty) and is not at rest.
+         */rested: Bool, signIn: String, 
         /**
          * The plan: the step it is on, how many steps, and the current step's text (contract 19). 0, 0, "" before one.
          */planNow: Int32, planTotal: Int32, planStep: String, changes: ChangesVm) {
@@ -3050,6 +3130,7 @@ public struct ThreadVm: Equatable, Hashable {
         self.needsKind = needsKind
         self.inbound = inbound
         self.active = active
+        self.rested = rested
         self.signIn = signIn
         self.planNow = planNow
         self.planTotal = planTotal
@@ -3090,6 +3171,7 @@ public struct FfiConverterTypeThreadVm: FfiConverterRustBuffer {
                 needsKind: FfiConverterString.read(from: &buf), 
                 inbound: FfiConverterString.read(from: &buf), 
                 active: FfiConverterBool.read(from: &buf), 
+                rested: FfiConverterBool.read(from: &buf), 
                 signIn: FfiConverterString.read(from: &buf), 
                 planNow: FfiConverterInt32.read(from: &buf), 
                 planTotal: FfiConverterInt32.read(from: &buf), 
@@ -3116,6 +3198,7 @@ public struct FfiConverterTypeThreadVm: FfiConverterRustBuffer {
         FfiConverterString.write(value.needsKind, into: &buf)
         FfiConverterString.write(value.inbound, into: &buf)
         FfiConverterBool.write(value.active, into: &buf)
+        FfiConverterBool.write(value.rested, into: &buf)
         FfiConverterString.write(value.signIn, into: &buf)
         FfiConverterInt32.write(value.planNow, into: &buf)
         FfiConverterInt32.write(value.planTotal, into: &buf)
@@ -3258,6 +3341,24 @@ public enum Item: Equatable, Hashable {
     case tool(id: String, tsMs: Int64, status: String, category: String, title: String, native: String, input: String, output: String, exitCode: Int32, content: [ContentVm]
     )
     /**
+     * How a thread started, the first row of its own page: who started it, your messages it was started for, and
+     * the brief its agent got.
+     */
+    case started(id: String, tsMs: Int64, 
+        /**
+         * coordinator | you | schedule; empty when another thread started it, or the broker did not say.
+         */by: String, 
+        /**
+         * The line above it: "Started from the project chat", or a schedule's "Scheduled · daily 8 AM".
+         */title: String, 
+        /**
+         * Your own words, oldest first: the messages it was started for, or what you typed to start it.
+         */from: [StartedFromVm], 
+        /**
+         * What names the brief ("Coordinator's brief"), and the brief; both empty when your words are all of it.
+         */briefLabel: String, brief: String
+    )
+    /**
      * A thread card.
      */
     case thread(id: String, tsMs: Int64, thread: ThreadVm
@@ -3321,31 +3422,34 @@ public struct FfiConverterTypeItem: FfiConverterRustBuffer {
         case 5: return .tool(id: try FfiConverterString.read(from: &buf), tsMs: try FfiConverterInt64.read(from: &buf), status: try FfiConverterString.read(from: &buf), category: try FfiConverterString.read(from: &buf), title: try FfiConverterString.read(from: &buf), native: try FfiConverterString.read(from: &buf), input: try FfiConverterString.read(from: &buf), output: try FfiConverterString.read(from: &buf), exitCode: try FfiConverterInt32.read(from: &buf), content: try FfiConverterSequenceTypeContentVm.read(from: &buf)
         )
         
-        case 6: return .thread(id: try FfiConverterString.read(from: &buf), tsMs: try FfiConverterInt64.read(from: &buf), thread: try FfiConverterTypeThreadVm.read(from: &buf)
+        case 6: return .started(id: try FfiConverterString.read(from: &buf), tsMs: try FfiConverterInt64.read(from: &buf), by: try FfiConverterString.read(from: &buf), title: try FfiConverterString.read(from: &buf), from: try FfiConverterSequenceTypeStartedFromVm.read(from: &buf), briefLabel: try FfiConverterString.read(from: &buf), brief: try FfiConverterString.read(from: &buf)
         )
         
-        case 7: return .quiet(id: try FfiConverterString.read(from: &buf), tsMs: try FfiConverterInt64.read(from: &buf), text: try FfiConverterString.read(from: &buf)
+        case 7: return .thread(id: try FfiConverterString.read(from: &buf), tsMs: try FfiConverterInt64.read(from: &buf), thread: try FfiConverterTypeThreadVm.read(from: &buf)
         )
         
-        case 8: return .decision(id: try FfiConverterString.read(from: &buf), tsMs: try FfiConverterInt64.read(from: &buf), question: try FfiConverterString.read(from: &buf), options: try FfiConverterSequenceString.read(from: &buf), recommended: try FfiConverterInt32.read(from: &buf), chosen: try FfiConverterInt32.read(from: &buf)
+        case 8: return .quiet(id: try FfiConverterString.read(from: &buf), tsMs: try FfiConverterInt64.read(from: &buf), text: try FfiConverterString.read(from: &buf)
         )
         
-        case 9: return .approval(id: try FfiConverterString.read(from: &buf), tsMs: try FfiConverterInt64.read(from: &buf), approval: try FfiConverterTypeApprovalVm.read(from: &buf)
+        case 9: return .decision(id: try FfiConverterString.read(from: &buf), tsMs: try FfiConverterInt64.read(from: &buf), question: try FfiConverterString.read(from: &buf), options: try FfiConverterSequenceString.read(from: &buf), recommended: try FfiConverterInt32.read(from: &buf), chosen: try FfiConverterInt32.read(from: &buf)
         )
         
-        case 10: return .question(id: try FfiConverterString.read(from: &buf), tsMs: try FfiConverterInt64.read(from: &buf), question: try FfiConverterTypeQuestionVm.read(from: &buf)
+        case 10: return .approval(id: try FfiConverterString.read(from: &buf), tsMs: try FfiConverterInt64.read(from: &buf), approval: try FfiConverterTypeApprovalVm.read(from: &buf)
         )
         
-        case 11: return .finished(id: try FfiConverterString.read(from: &buf), tsMs: try FfiConverterInt64.read(from: &buf), summary: try FfiConverterString.read(from: &buf), failed: try FfiConverterBool.read(from: &buf), outputs: try FfiConverterSequenceTypeOutputVm.read(from: &buf)
+        case 11: return .question(id: try FfiConverterString.read(from: &buf), tsMs: try FfiConverterInt64.read(from: &buf), question: try FfiConverterTypeQuestionVm.read(from: &buf)
         )
         
-        case 12: return .output(id: try FfiConverterString.read(from: &buf), tsMs: try FfiConverterInt64.read(from: &buf), output: try FfiConverterTypeOutputVm.read(from: &buf)
+        case 12: return .finished(id: try FfiConverterString.read(from: &buf), tsMs: try FfiConverterInt64.read(from: &buf), summary: try FfiConverterString.read(from: &buf), failed: try FfiConverterBool.read(from: &buf), outputs: try FfiConverterSequenceTypeOutputVm.read(from: &buf)
         )
         
-        case 13: return .turnEnd(id: try FfiConverterString.read(from: &buf), tsMs: try FfiConverterInt64.read(from: &buf), reason: try FfiConverterString.read(from: &buf)
+        case 13: return .output(id: try FfiConverterString.read(from: &buf), tsMs: try FfiConverterInt64.read(from: &buf), output: try FfiConverterTypeOutputVm.read(from: &buf)
         )
         
-        case 14: return .relay(id: try FfiConverterString.read(from: &buf), tsMs: try FfiConverterInt64.read(from: &buf), thread: try FfiConverterString.read(from: &buf), threadTitle: try FfiConverterString.read(from: &buf), text: try FfiConverterString.read(from: &buf)
+        case 14: return .turnEnd(id: try FfiConverterString.read(from: &buf), tsMs: try FfiConverterInt64.read(from: &buf), reason: try FfiConverterString.read(from: &buf)
+        )
+        
+        case 15: return .relay(id: try FfiConverterString.read(from: &buf), tsMs: try FfiConverterInt64.read(from: &buf), thread: try FfiConverterString.read(from: &buf), threadTitle: try FfiConverterString.read(from: &buf), text: try FfiConverterString.read(from: &buf)
         )
         
         default: throw UniffiInternalError.unexpectedEnumCase
@@ -3412,22 +3516,33 @@ public struct FfiConverterTypeItem: FfiConverterRustBuffer {
             FfiConverterSequenceTypeContentVm.write(content, into: &buf)
             
         
-        case let .thread(id,tsMs,thread):
+        case let .started(id,tsMs,by,title,from,briefLabel,brief):
             writeInt(&buf, Int32(6))
+            FfiConverterString.write(id, into: &buf)
+            FfiConverterInt64.write(tsMs, into: &buf)
+            FfiConverterString.write(by, into: &buf)
+            FfiConverterString.write(title, into: &buf)
+            FfiConverterSequenceTypeStartedFromVm.write(from, into: &buf)
+            FfiConverterString.write(briefLabel, into: &buf)
+            FfiConverterString.write(brief, into: &buf)
+            
+        
+        case let .thread(id,tsMs,thread):
+            writeInt(&buf, Int32(7))
             FfiConverterString.write(id, into: &buf)
             FfiConverterInt64.write(tsMs, into: &buf)
             FfiConverterTypeThreadVm.write(thread, into: &buf)
             
         
         case let .quiet(id,tsMs,text):
-            writeInt(&buf, Int32(7))
+            writeInt(&buf, Int32(8))
             FfiConverterString.write(id, into: &buf)
             FfiConverterInt64.write(tsMs, into: &buf)
             FfiConverterString.write(text, into: &buf)
             
         
         case let .decision(id,tsMs,question,options,recommended,chosen):
-            writeInt(&buf, Int32(8))
+            writeInt(&buf, Int32(9))
             FfiConverterString.write(id, into: &buf)
             FfiConverterInt64.write(tsMs, into: &buf)
             FfiConverterString.write(question, into: &buf)
@@ -3437,21 +3552,21 @@ public struct FfiConverterTypeItem: FfiConverterRustBuffer {
             
         
         case let .approval(id,tsMs,approval):
-            writeInt(&buf, Int32(9))
+            writeInt(&buf, Int32(10))
             FfiConverterString.write(id, into: &buf)
             FfiConverterInt64.write(tsMs, into: &buf)
             FfiConverterTypeApprovalVm.write(approval, into: &buf)
             
         
         case let .question(id,tsMs,question):
-            writeInt(&buf, Int32(10))
+            writeInt(&buf, Int32(11))
             FfiConverterString.write(id, into: &buf)
             FfiConverterInt64.write(tsMs, into: &buf)
             FfiConverterTypeQuestionVm.write(question, into: &buf)
             
         
         case let .finished(id,tsMs,summary,failed,outputs):
-            writeInt(&buf, Int32(11))
+            writeInt(&buf, Int32(12))
             FfiConverterString.write(id, into: &buf)
             FfiConverterInt64.write(tsMs, into: &buf)
             FfiConverterString.write(summary, into: &buf)
@@ -3460,21 +3575,21 @@ public struct FfiConverterTypeItem: FfiConverterRustBuffer {
             
         
         case let .output(id,tsMs,output):
-            writeInt(&buf, Int32(12))
+            writeInt(&buf, Int32(13))
             FfiConverterString.write(id, into: &buf)
             FfiConverterInt64.write(tsMs, into: &buf)
             FfiConverterTypeOutputVm.write(output, into: &buf)
             
         
         case let .turnEnd(id,tsMs,reason):
-            writeInt(&buf, Int32(13))
+            writeInt(&buf, Int32(14))
             FfiConverterString.write(id, into: &buf)
             FfiConverterInt64.write(tsMs, into: &buf)
             FfiConverterString.write(reason, into: &buf)
             
         
         case let .relay(id,tsMs,thread,threadTitle,text):
-            writeInt(&buf, Int32(14))
+            writeInt(&buf, Int32(15))
             FfiConverterString.write(id, into: &buf)
             FfiConverterInt64.write(tsMs, into: &buf)
             FfiConverterString.write(thread, into: &buf)
@@ -3994,6 +4109,31 @@ fileprivate struct FfiConverterSequenceTypeSetupCodeVm: FfiConverterRustBuffer {
         seq.reserveCapacity(Int(len))
         for _ in 0 ..< len {
             seq.append(try FfiConverterTypeSetupCodeVm.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterSequenceTypeStartedFromVm: FfiConverterRustBuffer {
+    typealias SwiftType = [StartedFromVm]
+
+    public static func write(_ value: [StartedFromVm], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterTypeStartedFromVm.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [StartedFromVm] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [StartedFromVm]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterTypeStartedFromVm.read(from: &buf))
         }
         return seq
     }

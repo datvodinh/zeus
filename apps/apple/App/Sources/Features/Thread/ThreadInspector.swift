@@ -153,7 +153,7 @@ struct DetailsGroup: View {
 
     private func stateWord(_ t: ThreadVm) -> String {
         switch t.state {
-        case "working": return t.active ? "Working" : "Idle"
+        case "working": return t.active ? "Working" : "Done"
         case "needs_you": return "Needs you"
         case "review_ready": return "Review ready"
         case "done": return "Done"

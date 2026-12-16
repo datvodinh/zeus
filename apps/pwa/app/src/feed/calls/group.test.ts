@@ -49,6 +49,13 @@ describe("in a thread", () => {
     expect(toolsOf(rows[0] as CallsRow)).toHaveLength(2);
   });
 
+  test("the agent looking up its own tools is left out like its bookkeeping", () => {
+    const rows = fold([toolItem(), toolItem({ native: "ToolSearch" }), toolItem()], true);
+    expect(rows).toHaveLength(1);
+    expect(toolsOf(rows[0] as CallsRow)).toHaveLength(2);
+    expect(fold([toolItem({ native: "ToolSearch" })], true)).toHaveLength(0);
+  });
+
   test("a computer action is a call like any other", () => {
     const rows = fold([toolItem({ native: "mcp__agent__computer_click", category: "computer" })], true);
     expect(calls(rows)).toHaveLength(1);

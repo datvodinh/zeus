@@ -96,6 +96,7 @@ var kindNames = map[protoreflect.Name]string{
 	"brief_posted": "brief.posted", "computer": "computer", "usage": "usage.updated", "login_required": "login.required",
 	"host_changed": "coordinator.host_changed", "model_changed": "thread.model_changed", "quiet_line": "quiet_line",
 	"decision": "decision", "pull_request_changed": "pr.changed", "schedule_event": "schedule.event", "step": "step", "relay": "relay", "other": "other",
+	"thread_origin": "thread.origin",
 }
 
 // detailsOnly are the kinds shown only in Details, never in the conversation. A model change is a quiet line in the

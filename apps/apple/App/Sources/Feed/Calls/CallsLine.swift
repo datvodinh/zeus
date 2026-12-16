@@ -48,6 +48,11 @@ struct CallsLine: View {
                 guard !thread.isEmpty else { return }
                 await StepPaging.shared.page(client, thread, first: false)
             }
+            .onScrollVisibilityChange { seen in
+                // A feed laid out whole draws this line once, off screen or on: coming into view pages the next steps.
+                guard seen, !thread.isEmpty else { return }
+                Task { await StepPaging.shared.page(client, thread, first: false) }
+            }
         }
     }
 

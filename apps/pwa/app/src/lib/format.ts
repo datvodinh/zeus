@@ -13,6 +13,16 @@ export function age(ms: number, now = Date.now()): string {
   return `${Math.round(h / 24)}d`;
 }
 
+/** A time mark, as the Apple apps write one: the clock time today, "Yesterday" or the day before it otherwise. */
+export function mark(ms: number, now = Date.now()): string {
+  if (!ms) return "";
+  const d = new Date(ms);
+  const t = clock(ms);
+  if (d.toDateString() === new Date(now).toDateString()) return t;
+  if (d.toDateString() === new Date(now - 86400000).toDateString()) return `Yesterday ${t}`;
+  return `${d.toLocaleDateString([], { day: "numeric", month: "short" })} ${t}`;
+}
+
 export function dayTime(ms: number, now = Date.now()): string {
   if (!ms) return "";
   const d = new Date(ms);

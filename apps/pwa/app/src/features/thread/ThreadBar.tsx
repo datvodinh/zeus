@@ -65,14 +65,9 @@ export function ThreadBar({ tv, back, menu }: { tv: ThreadView; back: string; me
       </div>
       {t && (
         <div className="chat-status" data-testid="thread-status">
-          {t.state === "done" || t.state === "review_ready" ? (
-            <Icon name="check" size="xs" />
-          ) : (
-            <Mark kind={markOf(t)} />
-          )}
+          {t.rested ? <Icon name="check" size="xs" /> : <Mark kind={markOf(t)} />}
           <span>
-            {t.state === "working" && !t.active ? "Idle" : (words[t.state] ?? "")} ·{" "}
-            <span className="mono">{clock(t.updatedMs)}</span>
+            {t.rested ? "Done" : (words[t.state] ?? "")} · <span className="mono">{clock(t.updatedMs)}</span>
           </span>
         </div>
       )}

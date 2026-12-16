@@ -136,6 +136,9 @@ type StartArgs struct {
 	// Set when a schedule started it. Hidden threads (scripts) post no card and wake no coordinator.
 	ScheduleRun string
 	Hidden      bool
+	// Who started it (coordinator | you; a schedule's run says so itself), and the person's chat messages it is for.
+	By   string
+	From []*pb.StartedFrom
 }
 
 // Start creates a thread, posts its card and places it.
@@ -169,6 +172,7 @@ func (s *Hub) Start(ctx context.Context, a StartArgs) (*pb.Thread, error) {
 	}
 	tp := PB(t)
 	s.host.Emit(ctx, eventlog.ThreadStream(t.ID), &pb.StreamEvent{Id: "thread", Body: &pb.StreamEvent_ThreadStarted{ThreadStarted: &pb.ThreadStarted{Thread: tp}}})
+	s.host.Emit(ctx, eventlog.ThreadStream(t.ID), &pb.StreamEvent{Id: originID, Body: &pb.StreamEvent_ThreadOrigin{ThreadOrigin: &pb.ThreadOrigin{By: startedBy(a), From: a.From}}})
 	if !a.Hidden {
 		s.host.Emit(ctx, eventlog.ChatStream(a.Project), &pb.StreamEvent{Id: "card:" + t.ID, Body: &pb.StreamEvent_ThreadStarted{ThreadStarted: &pb.ThreadStarted{Thread: tp}}})
 	}

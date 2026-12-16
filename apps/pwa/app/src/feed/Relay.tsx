@@ -2,19 +2,15 @@ import { Icon } from "@app/ui";
 import type { ReactNode } from "react";
 import { navigate } from "../lib/router.ts";
 
-/**
- * A message between the coordinator and a thread (design system 62): one quiet line, "Sent to Fix currency" or
- * "From the coordinator", with the message's first words. It opens in place to the whole message.
- */
+/** A message the coordinator sent a thread, or a thread sent the coordinator, on the sender's side (design system
+ * 62): one quiet line, "Sent to Fix currency", with the message's first words, that opens in place to the whole
+ * message. Where it arrives it is a bubble (67). */
 export function RelayRow({
-  sent,
   thread,
   title,
   gist,
   children,
 }: {
-  /** True on the sender's side. */
-  sent: boolean;
   /** The thread on the other end; empty when it is the coordinator. */
   thread: string;
   title: string;
@@ -23,14 +19,13 @@ export function RelayRow({
 }) {
   const who = thread ? title || "Thread" : "the coordinator";
   return (
-    <details className="relay" data-testid={sent ? "relay-sent" : "relay-received"}>
+    <details className="relay" data-testid="relay-sent">
       <summary>
         <span className="relay-way" aria-hidden="true">
-          {sent ? "\u2197" : "\u2199"}
+          {"\u2197"}
         </span>
         <span>
-          {sent ? "Sent to " : "From "}
-          <b>{who}</b>
+          Sent to <b>{who}</b>
         </span>
         <span className="relay-gist">{gist}</span>
         <span className="relay-turn">

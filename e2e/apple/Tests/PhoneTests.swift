@@ -80,6 +80,7 @@ final class ChatTests: AppCase {
         see(text("watch the numbers all week"), 60)
         see(el("thought"))
         see(text("Thought for"))
+        keyboardAway()
         el("thought").tap()
         see(text("look at the threads"))
     }

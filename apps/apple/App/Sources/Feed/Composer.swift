@@ -3,10 +3,9 @@ import CoreFFI
 import DesignSystem
 import SwiftUI
 
-/// The composer (design system 11 and 60): one glass row, 56 tall. + on the left, the text, then the mic and Send. On
-/// iPhone it is two rows while you write (the field has the cursor or words): the text on top, and under it +, the
-/// model capsule, the mic and Send. It grows upward to six lines. Dictation fills the same message; while you answer
-/// a question in your own words, a chip names it above the text.
+/// The composer (design system 11, 60 and 67): one glass row, 56 tall, growing upward to six lines. On iPhone it is
+/// two rows while you write (the field has the cursor): the text, and under it +, the model capsule, the mic and
+/// Send; a touch outside folds it back with your draft in it. An answer in your own words has its chip above the text.
 struct Composer: View {
     @Environment(Nav.self) private var nav
     @Environment(Client.self) private var client
@@ -44,9 +43,9 @@ struct Composer: View {
         let ready = typed || (hasFiles && nav.answering == nil && editing == nil)
         let ph = modelPick == nil ? placeholder : "Message"
         // The Mac's and the iPad's bars have room for the capsule beside your words. The iPhone's bar is one row at
-        // rest and two while you write: the words on top, then +, the capsule, the mic and Send.
+        // rest, draft or not, and two while you write: the words on top, then +, the capsule, the mic and Send.
         let roomy = nav.desk
-        let tall = !roomy && (focused || typed || dictation.on)
+        let tall = !roomy && (focused || dictation.on)
         let capsule = nav.answering == nil && editing == nil ? modelPick : nil
         VStack(alignment: .leading, spacing: 6) {
             if let q = quote {

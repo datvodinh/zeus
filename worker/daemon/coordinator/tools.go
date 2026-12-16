@@ -44,10 +44,11 @@ func Tools() []m.Tool {
 			}, "text"),
 		},
 		{
-			Name: "start_thread", Description: "Start a thread for a piece of work. The broker picks the computer from needs; you never pick one.",
+			Name: "start_thread", Description: "Start a thread for a piece of work. The broker picks the computer from needs; you never pick one. The thread's page opens on the person's own message and your brief, and its agent reads both.",
 			Schema: m.Obj(map[string]any{
 				"title": m.Str("3-6 words, verb first"), "goal": m.Str("the full brief for the worker"), "needs": needs,
 				"harness": m.Str("optional harness, e.g. claude-code"), "model": m.Str("optional model"),
+				"messages": m.Arr(m.Str("message id from the chat"), "the person's messages this thread is for, when it is more than the one you are answering; default that one"),
 			}, "title", "goal"),
 		},
 		{

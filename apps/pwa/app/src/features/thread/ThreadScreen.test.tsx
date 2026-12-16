@@ -39,7 +39,7 @@ function client(tv: Partial<ThreadView> = {}): FakeClient {
         ],
       },
     }));
-  const thread = tv.thread === undefined ? threadVm({ harness: "claude-code" }) : tv.thread;
+  const thread = tv.thread === undefined ? threadVm({ harness: "claude-code", rested: true }) : tv.thread;
   c.threads.set("t1", threadView({ ...tv, thread }));
   if (thread) c.chats.set(thread.project, chatView({ threads: [thread] }));
   return c;
@@ -71,7 +71,7 @@ test("shows the thread's title, status, plan and conversation, and watches its s
   });
   show(c);
   expect(screen.getByTestId("title").textContent).toBe("Fix the login page");
-  expect(screen.getByTestId("thread-status").textContent).toContain("Idle");
+  expect(screen.getByTestId("thread-status").textContent).toContain("Done");
   expect(screen.getByTestId("checklist").textContent).toBe("Read the codeFix it");
   expect(screen.getByTestId("agent-text").textContent).toBe("I fixed the redirect.");
   await waitFor(() => expect(c.watched.has("thread:t1")).toBe(true));

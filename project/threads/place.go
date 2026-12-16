@@ -115,7 +115,7 @@ func (s *Hub) assign(ctx context.Context, run store.Run, t store.Thread, resumeP
 	pr, _ := s.q.GetProject(ctx, t.ProjectID)
 	prompt := resumePrompt
 	if prompt == "" {
-		prompt = t.Goal
+		prompt = t.Goal + s.startedFor(ctx, t.ID)
 	}
 	resume := ""
 	// Only the same agent on the same computer can open the earlier session.

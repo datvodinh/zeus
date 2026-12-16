@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { age, clock, dayTime, initials, minutesLeft } from "./format.ts";
+import { age, clock, dayTime, initials, mark, minutesLeft } from "./format.ts";
 
 const at = (y: number, mo: number, d: number, h = 0, mi = 0) => new Date(y, mo - 1, d, h, mi).getTime();
 const noon = at(2026, 3, 10, 12);
@@ -83,5 +83,24 @@ describe("initials", () => {
     ["   ", ""],
   ])("%j gives %j", (name, want) => {
     expect(initials(name)).toBe(want);
+  });
+});
+
+describe("mark", () => {
+  test("no time is no mark", () => {
+    expect(mark(0, noon)).toBe("");
+  });
+
+  test("today is the clock time alone", () => {
+    expect(mark(at(2026, 3, 10, 9, 5), noon)).toBe(clock(at(2026, 3, 10, 9, 5)));
+  });
+
+  test("yesterday says so, and an earlier day names the day", () => {
+    const y = at(2026, 3, 9, 14, 20);
+    expect(mark(y, noon)).toBe(`Yesterday ${clock(y)}`);
+    const older = at(2026, 3, 2, 8, 0);
+    expect(mark(older, noon)).toMatch(/2/);
+    expect(mark(older, noon)).toContain(clock(older));
+    expect(mark(older, noon)).not.toContain("Yesterday");
   });
 });

@@ -1838,7 +1838,7 @@ pub struct StreamEvent {
     /// chat: shown in the conversation | details: only in Details (placement, moves, sessions). Set by the broker.
     #[prost(string, tag="7")]
     pub visibility: ::prost::alloc::string::String,
-    #[prost(oneof="stream_event::Body", tags="10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 48, 49, 50, 99")]
+    #[prost(oneof="stream_event::Body", tags="10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 48, 49, 50, 51, 99")]
     pub body: ::core::option::Option<stream_event::Body>,
 }
 /// Nested message and enum types in `StreamEvent`.
@@ -1921,6 +1921,8 @@ pub mod stream_event {
         Relay(super::Relay),
         #[prost(message, tag="50")]
         SetupCode(super::SetupCodeChanged),
+        #[prost(message, tag="51")]
+        ThreadOrigin(super::ThreadOrigin),
         #[prost(message, tag="99")]
         Other(super::Other),
     }
@@ -2053,6 +2055,32 @@ pub struct UserMessage {
 pub struct ThreadStarted {
     #[prost(message, optional, tag="1")]
     pub thread: ::core::option::Option<Thread>,
+}
+/// ThreadOrigin is thread.origin: how a thread started, the first row of its page. Sent once in the thread's stream
+/// and never updated; the brief itself is the thread's goal.
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct ThreadOrigin {
+    /// Who started it: coordinator | you | schedule. Empty when another thread did.
+    #[prost(string, tag="1")]
+    pub by: ::prost::alloc::string::String,
+    /// Your own chat messages it was started for, word for word, oldest first.
+    #[prost(message, repeated, tag="2")]
+    pub from: ::prost::alloc::vec::Vec<StartedFrom>,
+}
+/// StartedFrom is one of your messages a thread was started for: a copy, so the thread shows it even after an edit.
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct StartedFrom {
+    /// The message's id in the project chat.
+    #[prost(string, tag="1")]
+    pub id: ::prost::alloc::string::String,
+    #[prost(int64, tag="2")]
+    pub ts_ms: i64,
+    #[prost(string, tag="3")]
+    pub author_name: ::prost::alloc::string::String,
+    #[prost(string, tag="4")]
+    pub text: ::prost::alloc::string::String,
+    #[prost(message, repeated, tag="5")]
+    pub files: ::prost::alloc::vec::Vec<FileRef>,
 }
 /// ThreadState updates the card state, list and badge.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]

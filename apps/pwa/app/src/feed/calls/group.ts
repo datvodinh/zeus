@@ -19,9 +19,11 @@ export type Row = Item | CallsRow;
 
 const reached = "Reached ";
 
-/** The agent's own bookkeeping (checklist, outputs, messages) shows elsewhere; what it does on a screen is work. */
+/** The agent's own bookkeeping is no row of a feed: its checklist, outputs and messages show elsewhere, and looking
+ * up its own tools (ToolSearch) is not work. What it does on a screen is work. */
 export const bookkeeping = (t: Tool) =>
-  t.native.startsWith("mcp__agent__") && !t.native.startsWith("mcp__agent__computer_");
+  t.native === "ToolSearch" ||
+  (t.native.startsWith("mcp__agent__") && !t.native.startsWith("mcp__agent__computer_"));
 
 const hostOf = (it: Item) =>
   it.type === "quiet" && it.id.startsWith("host:") && it.text.startsWith(reached)

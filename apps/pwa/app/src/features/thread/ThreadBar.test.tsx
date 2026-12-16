@@ -57,8 +57,6 @@ test("a project's only thread shows no count", () => {
 
 test.each([
   ["needs_you", "Needs you"],
-  ["review_ready", "Review ready"],
-  ["done", "Done"],
   ["failed", "Failed"],
   ["paused", "Paused"],
 ] as const)("a %s thread's status line says %s and when it last moved", (state, word) => {
@@ -68,12 +66,16 @@ test.each([
 });
 
 test.each([
-  [true, "Working"],
-  [false, "Idle"],
-] as const)("a working thread in a turn (%s) says %s, as the Apple apps' inspector", (active, word) => {
-  const t = threadVm({ state: "working", active, updatedMs: 1_700_000_000_000 });
+  [{ state: "working", active: true, rested: false }, "Working"],
+  [{ state: "working", active: false, rested: true }, "Done"],
+  [{ state: "review_ready", rested: true }, "Done"],
+  [{ state: "done", rested: true }, "Done"],
+] as const)("a thread %j says %s: at rest it is Done wherever it is named", (over, word) => {
+  const t = threadVm({ ...over, updatedMs: 1_700_000_000_000 });
   renderScreen(<ThreadBar tv={threadView({ thread: t })} back="/" menu={menu} />);
-  expect(screen.getByTestId("thread-status").textContent).toBe(`${word} · ${clock(1_700_000_000_000)}`);
+  const status = screen.getByTestId("thread-status");
+  expect(status.textContent).toBe(`${word} · ${clock(1_700_000_000_000)}`);
+  expect(status.querySelector(".i") !== null).toBe(word === "Done");
 });
 
 test("before the thread is known there is a back button but no status, menu or count", async () => {

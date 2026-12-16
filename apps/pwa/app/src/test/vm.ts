@@ -35,6 +35,7 @@ export function threadVm(over: Partial<ThreadVm> = {}): ThreadVm {
     needsKind: "",
     inbound: "",
     active: false,
+    rested: false,
     signIn: "",
     planNow: 0,
     planTotal: 0,

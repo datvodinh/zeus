@@ -15,9 +15,11 @@ import { DeletedLine } from "./actions/Marks.tsx";
 import { Connector, ThreadLine } from "./Connector.tsx";
 import { CallsLine } from "./calls/CallsLine.tsx";
 import { fold, type Row } from "./calls/group.ts";
+import { hungLines } from "./hung.ts";
 import { markdown } from "./Markdown.tsx";
 import { QuestionPanel } from "./QuestionPanel.tsx";
 import { RelayRow } from "./Relay.tsx";
+import { GrayBubble, Started } from "./Started.tsx";
 import { FeedTail } from "./Tail.tsx";
 import { tagged } from "./tagged.tsx";
 
@@ -157,11 +159,12 @@ export function Feed({
     items.flatMap((i) => (i.type === "question" && i.question.state === "open" ? [i.question.thread] : [])),
   );
   const at: At = { stream, project, thread, inThread, threads, pulls, base, asking, deleting, onLook };
+  const hung = inThread ? new Set<string>() : hungLines(rows, asking);
   return (
     <div className="chat" data-testid="feed">
       {rows.map((r, i) => (
         <Fragment key={r.id}>
-          {renderRow(r, at, sameThread(rows[i - 1], r))}
+          {renderRow(r, at, sameThread(rows[i - 1], r), hung.has(r.id))}
           {r.id === last && <GitRow at={at} />}
         </Fragment>
       ))}
@@ -203,7 +206,7 @@ const ref = (at: At, id: string, text: string, mine: boolean, author: string): M
   project: at.project,
 });
 
-function renderRow(r: Row, at: At, continued: boolean): ReactNode {
+function renderRow(r: Row, at: At, continued: boolean, hung: boolean): ReactNode {
   if (at.deleting.has(r.id))
     return (
       <DeletedLine id={r.id} leading={!(r.type === "message" && r.author === "human") && r.type !== "you"} />
@@ -219,7 +222,7 @@ function renderRow(r: Row, at: At, continued: boolean): ReactNode {
             )}
           </>
         );
-      // The coordinator's words carry no header; a peer's say who; a thread's post hangs under its connector.
+      // The coordinator's words are its gray bubble; a peer's say who; a thread's post hangs under its connector.
       return (
         <div className="col post" data-testid={r.author === "thread" ? "thread-post" : "coordinator-message"}>
           {r.author === "peer" && (
@@ -245,6 +248,7 @@ function renderRow(r: Row, at: At, continued: boolean): ReactNode {
                 r.author === "thread" ? r.threadTitle : r.author === "peer" ? r.authorName : "",
               )}
               marks={r.marks}
+              bubble={r.author === "coordinator"}
             >
               {markdown(r.text, at)}
             </HeldText>
@@ -254,12 +258,12 @@ function renderRow(r: Row, at: At, continued: boolean): ReactNode {
         </div>
       );
     case "you":
-      // The coordinator's note to this thread: the receiving side of a relay.
+      // The coordinator's note to this thread, where it arrived.
       if (r.author === "coordinator")
         return (
-          <RelayRow sent={false} thread="" title="" gist={gist(r.text)}>
-            <div className="ctext">{markdown(r.text, at)}</div>
-          </RelayRow>
+          <GrayBubble label="Coordinator" testId="coordinator-note">
+            {markdown(r.text, at)}
+          </GrayBubble>
         );
       return (
         <HeldYou
@@ -298,8 +302,10 @@ function renderRow(r: Row, at: At, continued: boolean): ReactNode {
           }}
         />
       ) : null;
+    case "started":
+      return at.inThread ? <Started item={r} project={at.project} prose={(t) => markdown(t, at)} /> : null;
     case "thread":
-      return at.inThread || at.asking.has(r.thread.id) ? null : <ThreadRow t={r.thread} />;
+      return at.inThread || at.asking.has(r.thread.id) ? null : <ThreadRow t={r.thread} hung={hung} />;
     case "quiet":
       return <QuietLine text={r.text} />;
     case "decision":
@@ -348,7 +354,7 @@ function renderRow(r: Row, at: At, continued: boolean): ReactNode {
       return <OutputChips outputs={[r.output]} project={at.project} at={at} />;
     case "relay":
       return (
-        <RelayRow sent thread={r.thread} title={r.threadTitle} gist={gist(r.text)}>
+        <RelayRow thread={r.thread} title={r.threadTitle} gist={gist(r.text)}>
           <div className="ctext">{markdown(r.text, at)}</div>
         </RelayRow>
       );
@@ -359,11 +365,11 @@ function renderRow(r: Row, at: At, continued: boolean): ReactNode {
   }
 }
 
-function ThreadRow({ t }: { t: ThreadVm }) {
-  if (!(t.state === "needs_you" && t.signIn)) return <ThreadLine t={t} />;
+function ThreadRow({ t, hung }: { t: ThreadVm; hung: boolean }) {
+  if (!(t.state === "needs_you" && t.signIn)) return <ThreadLine t={t} hung={hung} />;
   return (
     <div className="col" style={{ gap: 8 }}>
-      <ThreadLine t={t} />
+      <ThreadLine t={t} hung={hung} />
       <div className="chips">
         <OpenSignIn t={t} />
       </div>

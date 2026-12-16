@@ -130,7 +130,7 @@ func (s *Messages) Forward(ctx context.Context, name string, req *pb.MessageForw
 	}
 	var target store.Thread
 	if req.New {
-		t, err := s.hub.Start(ctx, threads.StartArgs{Project: project, Goal: text})
+		t, err := s.hub.Start(ctx, threads.StartArgs{Project: project, Goal: text, By: "you", From: fromMessage(ev)})
 		if err != nil {
 			return "", err
 		}

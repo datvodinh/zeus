@@ -17,7 +17,7 @@ struct ChatScreen: View {
         let chat = client.chat(project)
         let p = model.project(project)
         let name = p?.name ?? ""
-        let working = chat.threads.filter { $0.state == "working" }
+        let working = chat.threads.filter { $0.state == "working" && !$0.rested }
         let open = chat.items.compactMap { if case .question(_, _, let q) = $0, q.state == "open" { q } else { nil } }
         let jump = open.first { !seen.contains($0.id) }
         let outbox = client.outbox.pending(project)
@@ -87,6 +87,7 @@ struct ChatScreen: View {
                     working: working.count, needs: max(open.count, chat.threads.filter { $0.state == "needs_you" }.count),
                     away: away ? host?.name ?? "" : "", standby: onStandby, restoring: restoring, moving: movingTo, lost: lost
                 )
+                .modifier(TouchClosesKeyboard(alone: false))
                 .background {
                     VStack(spacing: 0) {
                         Theme.bg

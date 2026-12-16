@@ -1,0 +1,58 @@
+// A thread shows how it started, the coordinator's messages are bubbles, and the pane opens in one move
+// (docs/product/apps.md, A thread shows how it started; design system 67).
+import { coordinator, worker } from "../../support/scenarios.ts";
+import { expect, test } from "../../support/stack.ts";
+
+test("a thread opens on your own message and the coordinator's brief; the chat's bubble holds its line", async ({
+  app,
+  broker,
+}) => {
+  const p = await broker.project("Billing web");
+  await broker.coordinator(coordinator);
+  await broker.machine("linux-02", worker);
+  await app.goto(`${broker.url}/p/${p}`);
+  const box = app.getByRole("textbox", { name: "Message" });
+  await box.fill("start: fix Safari checkout");
+  await box.press("Enter");
+
+  // The chat: the coordinator's answer is a gray bubble as wide as its words, and the thread's line hangs under it.
+  const chip = app.getByTestId("thread-chip").filter({ hasText: "start: fix Safari checkout" });
+  await expect(chip).toHaveClass(/hung/, { timeout: 60_000 });
+  const bubble = app.getByTestId("coordinator-message").first().locator(".cbub");
+  await expect(bubble).toBeVisible();
+  const main = (await app.getByTestId("main").boundingBox())?.width ?? 0;
+  expect((await bubble.boundingBox())?.width ?? main).toBeLessThan(main / 2);
+
+  // The pane slides in while the column narrows: the window says it is moving, then rests.
+  const moves = app.evaluate(
+    () =>
+      new Promise<string[]>((done) => {
+        const win = document.querySelector('[data-testid="mac-window"]') as HTMLElement;
+        const seen: string[] = [];
+        new MutationObserver(() => {
+          seen.push(win.dataset.moving ?? "rest");
+          if (!win.dataset.moving) done(seen);
+        }).observe(win, { attributes: true, attributeFilter: ["data-moving"] });
+      }),
+  );
+  await chip.click();
+  expect(await moves).toEqual(["in", "rest"]);
+
+  const pane = app.getByTestId("pane");
+  const start = pane.getByTestId("thread-start");
+  await expect(start.getByTestId("thread-start-line")).toHaveText(/^Started from the project chat · \d/);
+  await expect(start.getByTestId("you-message")).toHaveText("start: fix Safari checkout");
+  const brief = start.getByTestId("thread-brief");
+  await expect(brief.locator(".cbub-label")).toHaveText("Coordinator's brief");
+  await expect(brief).toContainText("start: fix Safari checkout");
+  // It is the page's first row, above the agent's first words.
+  const first = await start.boundingBox();
+  const words = await pane.getByTestId("agent-text").first().boundingBox();
+  expect(first?.y ?? 0).toBeLessThan(words?.y ?? 0);
+
+  // Closing: the pane stays on screen while it slides out, then it is gone.
+  await pane.getByRole("button", { name: "Back" }).click();
+  await expect(app.getByTestId("mac-window")).toHaveAttribute("data-moving", "out");
+  await expect(pane).toHaveCount(0);
+  await expect(app.getByTestId("mac-window")).not.toHaveAttribute("data-moving");
+});

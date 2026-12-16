@@ -381,6 +381,14 @@ public nonisolated struct Protocol_V1_StreamEvent: @unchecked Sendable {
     set {_uniqueStorage()._body = .setupCode(newValue)}
   }
 
+  public var threadOrigin: Protocol_V1_ThreadOrigin {
+    get {
+      if case .threadOrigin(let v)? = _storage._body {return v}
+      return Protocol_V1_ThreadOrigin()
+    }
+    set {_uniqueStorage()._body = .threadOrigin(newValue)}
+  }
+
   public var other: Protocol_V1_Other {
     get {
       if case .other(let v)? = _storage._body {return v}
@@ -430,6 +438,7 @@ public nonisolated struct Protocol_V1_StreamEvent: @unchecked Sendable {
     case pullRequestChanged(Protocol_V1_PullRequestChanged)
     case relay(Protocol_V1_Relay)
     case setupCode(Protocol_V1_SetupCodeChanged)
+    case threadOrigin(Protocol_V1_ThreadOrigin)
     case other(Protocol_V1_Other)
 
   }
@@ -712,6 +721,46 @@ public nonisolated struct Protocol_V1_ThreadStarted: Sendable {
   public init() {}
 
   fileprivate var _thread: Protocol_V1_Thread? = nil
+}
+
+/// ThreadOrigin is thread.origin: how a thread started, the first row of its page. Sent once in the thread's stream
+/// and never updated; the brief itself is the thread's goal.
+public nonisolated struct Protocol_V1_ThreadOrigin: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  /// Who started it: coordinator | you | schedule. Empty when another thread did.
+  public var by: String = String()
+
+  /// Your own chat messages it was started for, word for word, oldest first.
+  public var from: [Protocol_V1_StartedFrom] = []
+
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  public init() {}
+}
+
+/// StartedFrom is one of your messages a thread was started for: a copy, so the thread shows it even after an edit.
+public nonisolated struct Protocol_V1_StartedFrom: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  /// The message's id in the project chat.
+  public var id: String = String()
+
+  public var tsMs: Int64 = 0
+
+  public var authorName: String = String()
+
+  public var text: String = String()
+
+  public var files: [Protocol_V1_FileRef] = []
+
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  public init() {}
 }
 
 /// ThreadState updates the card state, list and badge.
@@ -1581,7 +1630,7 @@ fileprivate nonisolated let _protobuf_package = "protocol.v1"
 
 nonisolated extension Protocol_V1_StreamEvent: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".StreamEvent"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}stream\0\u{1}seq\0\u{1}id\0\u{3}ts_ms\0\u{1}turn\0\u{1}kind\0\u{1}visibility\0\u{4}\u{3}chat_message\0\u{3}thread_started\0\u{3}thread_state\0\u{3}run_placed\0\u{3}run_moved\0\u{1}plan\0\u{3}agent_message\0\u{1}thought\0\u{3}tool_call\0\u{3}turn_end\0\u{3}session_state\0\u{3}cu_step\0\u{1}screen\0\u{3}approval_requested\0\u{3}approval_resolved\0\u{1}question\0\u{3}thread_finished\0\u{3}output_added\0\u{4}\u{2}peer_message\0\u{3}brief_posted\0\u{1}computer\0\u{1}usage\0\u{3}login_required\0\u{3}host_changed\0\u{3}model_changed\0\u{3}quiet_line\0\u{1}decision\0\u{3}user_message\0\u{3}schedule_event\0\u{3}file_changed\0\u{3}desktop_changed\0\u{1}step\0\u{3}project_changed\0\u{3}project_removed\0\u{3}models_updated\0\u{4}\u{3}pull_request_changed\0\u{1}relay\0\u{3}setup_code\0\u{2}1other\0\u{c}\u{1c}\u{1}\u{c}.\u{1}\u{c}/\u{1}")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}stream\0\u{1}seq\0\u{1}id\0\u{3}ts_ms\0\u{1}turn\0\u{1}kind\0\u{1}visibility\0\u{4}\u{3}chat_message\0\u{3}thread_started\0\u{3}thread_state\0\u{3}run_placed\0\u{3}run_moved\0\u{1}plan\0\u{3}agent_message\0\u{1}thought\0\u{3}tool_call\0\u{3}turn_end\0\u{3}session_state\0\u{3}cu_step\0\u{1}screen\0\u{3}approval_requested\0\u{3}approval_resolved\0\u{1}question\0\u{3}thread_finished\0\u{3}output_added\0\u{4}\u{2}peer_message\0\u{3}brief_posted\0\u{1}computer\0\u{1}usage\0\u{3}login_required\0\u{3}host_changed\0\u{3}model_changed\0\u{3}quiet_line\0\u{1}decision\0\u{3}user_message\0\u{3}schedule_event\0\u{3}file_changed\0\u{3}desktop_changed\0\u{1}step\0\u{3}project_changed\0\u{3}project_removed\0\u{3}models_updated\0\u{4}\u{3}pull_request_changed\0\u{1}relay\0\u{3}setup_code\0\u{3}thread_origin\0\u{2}0other\0\u{c}\u{1c}\u{1}\u{c}.\u{1}\u{c}/\u{1}")
 
   fileprivate class _StorageClass {
     var _stream: String = String()
@@ -2129,6 +2178,19 @@ nonisolated extension Protocol_V1_StreamEvent: SwiftProtobuf.Message, SwiftProto
             _storage._body = .setupCode(v)
           }
         }()
+        case 51: try {
+          var v: Protocol_V1_ThreadOrigin?
+          var hadOneofValue = false
+          if let current = _storage._body {
+            hadOneofValue = true
+            if case .threadOrigin(let m) = current {v = m}
+          }
+          try decoder.decodeSingularMessageField(value: &v)
+          if let v = v {
+            if hadOneofValue {try decoder.handleConflictingOneOf()}
+            _storage._body = .threadOrigin(v)
+          }
+        }()
         case 99: try {
           var v: Protocol_V1_Other?
           var hadOneofValue = false
@@ -2327,6 +2389,10 @@ nonisolated extension Protocol_V1_StreamEvent: SwiftProtobuf.Message, SwiftProto
       case .setupCode?: try {
         guard case .setupCode(let v)? = _storage._body else { preconditionFailure() }
         try visitor.visitSingularMessageField(value: v, fieldNumber: 50)
+      }()
+      case .threadOrigin?: try {
+        guard case .threadOrigin(let v)? = _storage._body else { preconditionFailure() }
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 51)
       }()
       case .other?: try {
         guard case .other(let v)? = _storage._body else { preconditionFailure() }
@@ -2861,6 +2927,91 @@ nonisolated extension Protocol_V1_ThreadStarted: SwiftProtobuf.Message, SwiftPro
 
   public static func ==(lhs: Protocol_V1_ThreadStarted, rhs: Protocol_V1_ThreadStarted) -> Bool {
     if lhs._thread != rhs._thread {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+nonisolated extension Protocol_V1_ThreadOrigin: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".ThreadOrigin"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}by\0\u{1}from\0")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularStringField(value: &self.by) }()
+      case 2: try { try decoder.decodeRepeatedMessageField(value: &self.from) }()
+      default: break
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    if !self.by.isEmpty {
+      try visitor.visitSingularStringField(value: self.by, fieldNumber: 1)
+    }
+    if !self.from.isEmpty {
+      try visitor.visitRepeatedMessageField(value: self.from, fieldNumber: 2)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: Protocol_V1_ThreadOrigin, rhs: Protocol_V1_ThreadOrigin) -> Bool {
+    if lhs.by != rhs.by {return false}
+    if lhs.from != rhs.from {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+nonisolated extension Protocol_V1_StartedFrom: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".StartedFrom"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}id\0\u{3}ts_ms\0\u{3}author_name\0\u{1}text\0\u{1}files\0")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularStringField(value: &self.id) }()
+      case 2: try { try decoder.decodeSingularInt64Field(value: &self.tsMs) }()
+      case 3: try { try decoder.decodeSingularStringField(value: &self.authorName) }()
+      case 4: try { try decoder.decodeSingularStringField(value: &self.text) }()
+      case 5: try { try decoder.decodeRepeatedMessageField(value: &self.files) }()
+      default: break
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    if !self.id.isEmpty {
+      try visitor.visitSingularStringField(value: self.id, fieldNumber: 1)
+    }
+    if self.tsMs != 0 {
+      try visitor.visitSingularInt64Field(value: self.tsMs, fieldNumber: 2)
+    }
+    if !self.authorName.isEmpty {
+      try visitor.visitSingularStringField(value: self.authorName, fieldNumber: 3)
+    }
+    if !self.text.isEmpty {
+      try visitor.visitSingularStringField(value: self.text, fieldNumber: 4)
+    }
+    if !self.files.isEmpty {
+      try visitor.visitRepeatedMessageField(value: self.files, fieldNumber: 5)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: Protocol_V1_StartedFrom, rhs: Protocol_V1_StartedFrom) -> Bool {
+    if lhs.id != rhs.id {return false}
+    if lhs.tsMs != rhs.tsMs {return false}
+    if lhs.authorName != rhs.authorName {return false}
+    if lhs.text != rhs.text {return false}
+    if lhs.files != rhs.files {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }

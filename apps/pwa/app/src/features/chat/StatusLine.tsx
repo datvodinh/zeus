@@ -23,7 +23,7 @@ export function StatusLine({
 }) {
   const conn = useConnection();
   const down = conn === "offline";
-  const working = chat.threads.filter((t) => t.state === "working").length;
+  const working = chat.threads.filter((t) => t.state === "working" && !t.rested).length;
   const open = chat.items.filter((i) => i.type === "question" && i.question.state === "open").length;
   const needs = Math.max(open, chat.threads.filter((t) => t.state === "needs_you").length);
   const dot = <span className="sdot-sep">·</span>;

@@ -9,23 +9,27 @@ import { chips } from "./actions.ts";
 import { messageMenu } from "./hold.ts";
 import { MarkLine, ReactionRow, ReplyQuote } from "./Marks.tsx";
 
-/** Words on the page (the coordinator, a thread, the agent) that open the message menu, with their reactions under. */
+/** Words on the page (a thread, the agent) or in the coordinator's gray bubble that open the message menu, with
+ * their reactions under. */
 export function HeldText({
   m,
   marks,
   testId,
+  bubble = false,
   children,
 }: {
   m: MessageRef;
   marks?: MarksVm;
   testId?: string;
+  /** The coordinator's message: its words sit in a gray bubble (design system 67). */
+  bubble?: boolean;
   children: ReactNode;
 }) {
   const c = useContext(ClientContext);
   const hold = useHold(() => (c && m.text ? messageMenu(c, m, marks) : null));
   return (
     <>
-      <div className="ctext held" data-testid={testId} {...hold}>
+      <div className={bubble ? "ctext held cbub" : "ctext held"} data-testid={testId} {...hold}>
         <ReplyQuote marks={marks} />
         {children}
       </div>

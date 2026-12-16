@@ -11,11 +11,15 @@ function tell() {
   for (const f of routeListeners) f();
 }
 
-/** Shows the new page with the move's motion (motion.css): a push slides in, a pop slides back. */
+/** Shows the new page with the move's motion (motion.css): a push slides in, a pop slides back. A window that moves
+ * its own layout for this change (the wide window's pane, `data-moving`) is left to it: the browser draws no move. */
 function swap(dir: "push" | "pop", from: string, to: string) {
   if (!("startViewTransition" in document) || (tabPaths.has(from) && tabPaths.has(to))) return tell();
   document.documentElement.dataset.nav = dir;
-  document.startViewTransition(() => flushSync(tell));
+  const move: { skipTransition(): void } | undefined = document.startViewTransition(() => {
+    flushSync(tell);
+    if (document.querySelector("[data-moving]")) queueMicrotask(() => move?.skipTransition());
+  });
 }
 
 export const isSettingsPath = (p: string) => p === "/settings" || p.startsWith("/settings/");
@@ -33,7 +37,8 @@ window.addEventListener("popstate", () => {
   swap("pop", from, shown);
 });
 
-export function navigate(to: string, replace = false) {
+/** `back`: the move is the page's own Back, so it reads as going back wherever the address leads. */
+export function navigate(to: string, replace = false, back = false) {
   if (to === location.pathname + location.search) return;
   const from = location.pathname;
   const into = isSettingsPath(to.split("?")[0] as string);
@@ -43,7 +48,8 @@ export function navigate(to: string, replace = false) {
   shown = location.pathname;
   if (replace) return tell();
   // Going up to a page above this one reads as going back.
-  swap(from.startsWith(`${shown}/`) || (shown === "/" && from !== "/") ? "pop" : "push", from, shown);
+  const up = back || from.startsWith(`${shown}/`) || (shown === "/" && from !== "/");
+  swap(up ? "pop" : "push", from, shown);
 }
 
 export function usePath(): string {

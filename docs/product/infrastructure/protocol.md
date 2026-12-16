@@ -107,7 +107,7 @@ moves the head on by their count and inserts every row at its seq, all or none.
 | Stream | Carries |
 | --- | --- |
 | `chat:<project>` | Chat messages, thread cards (`thread.started`, `thread.state`), questions (`question.asked`, `question.answered`), relays, quiet lines, host changes, the coordinator's live output, the pull requests it names (`pr.changed`) |
-| `thread:<id>` | Everything one thread does: user and agent messages, thoughts, tool calls, plan, steps, turn ends, placement and moves, screen info, peer messages, relays, questions, outputs, the pull requests it names |
+| `thread:<id>` | How it started (`thread.origin`, once), then everything one thread does: user and agent messages, thoughts, tool calls, plan, steps, turn ends, placement and moves, screen info, peer messages, relays, questions, outputs, the pull requests it names |
 | `inbox` | `question.asked` / `question.answered`, `approval.requested` / `approval.resolved`, sign-in rows (`login.required`) |
 | `fleet` | `computer.joined`, `computer.offline`, `computer.updated`, `desktop.changed`, `models.updated`, usage meters |
 | `projects` | `project.changed` with the whole row of a project, `project.removed` ([apps.md](../apps.md#project-rows)) |

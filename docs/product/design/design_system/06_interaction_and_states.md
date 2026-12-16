@@ -9,7 +9,7 @@ actions feel; and what keeps the apps usable for everyone. The Apple apps implem
 | State | What the screen shows |
 | --- | --- |
 | Cached | The last content at once, from the device, while the session is checked in the background. Connections are never cached; sign-out wipes the cache |
-| Loading | Nothing for 300 ms, then a skeleton for at least 400 ms, then a 200 ms cross-fade to the content. Skeletons are bars and blocks with one shared sweep; thumbnails show ghost window chrome. Chat and thread skeletons sit at the bottom, like the feed |
+| Loading | Nothing for 300 ms, then a skeleton for at least 400 ms, then a 200 ms cross-fade to the content. A thread's page, which is pushed whole, shows its skeleton from the first frame and cross-fades as soon as the thread is ready (design system 67), so the push never lands on an empty page. Skeletons are bars and blocks with one shared sweep; thumbnails show ghost window chrome. Chat and thread skeletons sit at the bottom, like the feed |
 | Empty | The page's own scene (240 x 160 pt, monochrome with one white accent and one slow motion), then one line (24 pt semibold) and at most one tinted-glass button: New Project, New Schedule, Add Machine, Add Connection. Inbox, threads and files show the line only. Search shows `No results for "…"` |
 | Offline | A glass capsule under the title: Offline, Reconnecting, then Can't reach server after 30 s. A tap retries. Cached content stays readable |
 | Load error | Only its line ("Couldn't load Inbox") and a glass Try Again. It replaces the offline capsule: the two never show together |
@@ -92,10 +92,25 @@ What you typed stays in each chat's and thread's box while you move around the a
   motion in an empty scene.
 - Nothing moves the layout. A row that opens does not move its own line, and an open row stays open when it
   scrolls away and back.
-- On the web (`app/styles/interaction/motion.css`, view transitions): at phone width a pushed page slides in from the
-  right over the one it leaves, which shifts a third left and dims, 0.35 s, and going back reverses it; moving between
-  the tab bar's pages has no motion. A wide window only cross-fades the main column and the pane, 0.15 s. A sheet rises
-  from the bottom on a phone, and on a wide window fades in growing from 96%. Under Reduce Motion all of it fades.
+- On the web (`app/styles/interaction/motion.css`, view transitions; design system 67): at phone width a pushed page
+  is solid and slides in from the right over the one it leaves, which shifts a third left and dims, 0.3 s. Going
+  back is the same move in reverse, from the browser's Back and from the page's own Back button alike, and both
+  pages stay on screen until it ends; moving between the tab bar's pages has no motion. On a wide window a change
+  inside the main column or the pane cross-fades, 0.15 s. The pane opening or closing is one move of the window's
+  own, 0.25 s: the pane slides in whole from the right while the chat column narrows with it, and slides back out
+  while the column widens (`usePaneMove`, `--pane-shown`); under 1100 px the sidebar tucks away in the same move.
+  The browser draws no cross-fade over it. A sheet rises from the bottom on a phone, and on a wide window fades in
+  growing from 96%. Under Reduce Motion all of it fades, and the pane opens and closes at once.
+- A touch outside the message box closes it (design system 67, Dat, 2026-12-15: "when I click outside the input box,
+  it should minimize"). On iPhone and iPad any touch outside the box while the keyboard is up, on a message, a line of
+  calls, the header or the status line, puts the keyboard away, and so does the start of a scroll; the box folds back
+  to one row in the same 0.2 s move with your draft in it and Send still lit. A touch on the conversation does
+  nothing else: it opens no menu, link or thread, and the next touch acts as usual (`TouchClosesKeyboard`). On the
+  web at phone width the box is one row at rest, with the model capsule put away, and two rows while you write; a
+  touch or click outside puts it at rest and drops the focus (`useWriting`). On the Mac and the wide web the box is
+  always one row.
+- On the web the conversation fades out from 12 above the message box and never shows around or under it
+  (`.cshade`, sized by `--ctop`), as the iPhone's does (`BottomFade`).
 - Under Reduce Motion everything holds still: the dots, the shimmer, the empty scenes, and Mochi shows its poster.
   Low Power Mode also stops Mochi's loops. The landing page animates nothing with "reduce motion" on.
 

@@ -21,19 +21,72 @@
   }
 }
 
-/* A phone: a page slides in from the right over the one it leaves, which shifts a third left and dims. */
+/* The pane opening or closing is the window's own move (design system 67): it slides in whole from the right while
+ * the chat column narrows with it, and back out while the column widens. `--pane-shown` is how much of it is in. */
+@property --pane-shown {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 1;
+}
+.mac[data-moving] {
+  overflow: clip;
+}
+.mac[data-moving="in"] {
+  animation: pane-in 0.25s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.mac[data-moving="out"] {
+  animation: pane-out 0.25s cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
+}
+@keyframes pane-in {
+  from {
+    --pane-shown: 0;
+  }
+}
+@keyframes pane-out {
+  to {
+    --pane-shown: 0;
+  }
+}
+/* Under 1100 the sidebar tucks away as the pane opens: the column takes its room in the same move. */
+@media (min-width: 700px) and (max-width: 1099px) {
+  .mac[data-moving="in"] .mmain {
+    animation: side-tuck 0.25s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  .mac[data-moving="out"] .mmain {
+    animation: side-back 0.25s cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
+  }
+  .mac[data-pane="open"][data-moving="out"] .mside {
+    width: var(--side-w, 306px);
+    transform: none;
+    box-shadow: none;
+  }
+}
+@keyframes side-tuck {
+  from {
+    margin-left: var(--side-w, 306px);
+  }
+}
+@keyframes side-back {
+  to {
+    margin-left: var(--side-w, 306px);
+  }
+}
+
+/* A phone: a page slides in from the right over the one it leaves, which shifts a third left and dims. The page is
+ * solid, so the one under it never shows through, and Back is the same move in reverse. */
 @media (max-width: 699px) {
   .app > .mmain {
     view-transition-name: page;
+    background: var(--bg);
   }
   ::view-transition-group(page) {
-    animation-duration: 0.35s;
+    animation-duration: 0.3s;
   }
   html[data-nav="push"]::view-transition-new(page) {
-    animation: page-in 0.35s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+    animation: page-in 0.3s cubic-bezier(0.2, 0.8, 0.2, 1) both;
   }
   html[data-nav="push"]::view-transition-old(page) {
-    animation: page-under 0.35s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+    animation: page-under 0.3s cubic-bezier(0.2, 0.8, 0.2, 1) both;
   }
   html[data-nav="pop"]::view-transition-old(page) {
     z-index: 1;
@@ -106,5 +159,9 @@
   }
   .msheet {
     animation: dim-in 0.2s ease-out;
+  }
+  .mac[data-moving],
+  .mac[data-moving] .mmain {
+    animation: none;
   }
 }

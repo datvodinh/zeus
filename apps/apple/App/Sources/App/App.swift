@@ -17,6 +17,7 @@ struct MainApp: App {
     init() {
         TestHooks.apply()
         #if os(iOS)
+            _ = KeyboardWatch.shared
             // An iPad nearly always opens in a regular width, so its first frame is already at the desk's sizes.
             TextScale.shared.scale = Sizes.of(AppLayout.of(mac: false, phone: UIDevice.current.userInterfaceIdiom == .phone, compactWidth: false))
         #endif

@@ -60,6 +60,8 @@ struct ProseText: View {
     let text: String
     let project: String
     var size: CGFloat = Theme.chatSize
+    /// Inside a bubble: plain words take their own width, so a short message makes a short bubble.
+    var hug = false
 
     var body: some View {
         if MarkdownBlocks.has(text) {
@@ -82,7 +84,7 @@ struct ProseText: View {
             #if os(macOS)
                 .textSelection(.enabled)
             #endif
-            .frame(maxWidth: .infinity, alignment: .leading)
+            .frame(maxWidth: hug ? nil : .infinity, alignment: .leading)
     }
 }
 

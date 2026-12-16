@@ -120,7 +120,8 @@ test("the Overview groups threads by state and opens a thread in the pane", asyn
   await expect(app.getByTestId("resolve-capsule")).toHaveCount(0);
   await startThread(app, broker, p, "start: slow job");
   await app.getByTestId("pane").getByRole("button", { name: "Back" }).click();
-  await app.getByTestId("open-threads").click();
+  // The pane is still sliding out, with a threads button of its own.
+  await app.getByTestId("main").getByTestId("open-threads").click();
   await expect(app).toHaveURL(new RegExp(`/p/${p}/threads$`));
   const grid = app.getByTestId("threads-grid");
   await expect(grid.getByTestId("thread-card")).toHaveCount(2);

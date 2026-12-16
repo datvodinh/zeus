@@ -13,7 +13,7 @@
   letter-spacing: -0.2px;
 }
 .app .mac[data-pane="open"] {
-  grid-template-columns: 306px minmax(0, 1fr) var(--pane-w, 450px);
+  grid-template-columns: 306px minmax(0, 1fr) calc(var(--pane-w, 450px) * var(--pane-shown));
 }
 .app .mac .mmain {
   position: relative;
@@ -27,6 +27,7 @@
   background: var(--bg);
 }
 .mac .mpane {
+  width: var(--pane-w, 450px);
   min-width: 0;
   min-height: 0;
   display: flex;
@@ -413,7 +414,7 @@
 }
 @media (max-width: 1099px) {
   .app .mac[data-pane="open"] {
-    grid-template-columns: minmax(0, 1fr) var(--pane-w, 450px);
+    grid-template-columns: minmax(0, 1fr) calc(var(--pane-w, 450px) * var(--pane-shown));
   }
   .mac[data-pane="open"] .mside {
     position: fixed;
@@ -440,6 +441,9 @@
   }
 }
 @media (max-width: 899px) {
+  .app .mac {
+    --side-w: 260px;
+  }
   .app .mac:not([data-pane="open"]) {
     grid-template-columns: 260px minmax(0, 1fr);
   }

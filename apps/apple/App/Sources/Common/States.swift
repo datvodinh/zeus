@@ -124,7 +124,8 @@ struct LoadFailure {
 }
 
 /// Loading as the spec times it: nothing for 300 ms, then the skeleton for at least 400 ms, then a 200 ms cross-fade
-/// to the content in place. Content that is ready at first draw (from the cache) never shows a skeleton.
+/// to the content in place. Content ready at first draw (from the cache) never shows a skeleton. An eager page (a
+/// thread, pushed whole) has its skeleton from the first frame, so the push never lands on an empty page.
 struct Loading<Content: View, Skeleton: View>: View {
     let ready: Bool
     var failed: LoadFailure?
@@ -135,12 +136,14 @@ struct Loading<Content: View, Skeleton: View>: View {
     @State private var shown: Shown
     @State private var since = Date.distantPast
 
-    init(ready: Bool, failed: LoadFailure? = nil, @ViewBuilder content: () -> Content, @ViewBuilder skeleton: () -> Skeleton) {
+    init(
+        ready: Bool, failed: LoadFailure? = nil, eager: Bool = false, @ViewBuilder content: () -> Content, @ViewBuilder skeleton: () -> Skeleton
+    ) {
         self.ready = ready
         self.failed = failed
         self.content = content()
         self.skeleton = skeleton()
-        _shown = State(initialValue: ready ? .content : .nothing)
+        _shown = State(initialValue: ready ? .content : eager ? .skeleton : .nothing)
     }
 
     var body: some View {

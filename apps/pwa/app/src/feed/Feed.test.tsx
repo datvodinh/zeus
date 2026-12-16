@@ -29,12 +29,19 @@ function show(items: Props["items"], over: Partial<Props> = {}, client = new Fak
 const inThread = (over: Partial<Props> = {}): Partial<Props> => ({ stream: "thread:t1", ...over });
 
 describe("messages", () => {
-  test("your message is your bubble; the coordinator's is Markdown without a header", () => {
+  test("your message is your bubble; the coordinator's is Markdown in its gray bubble, without a header", () => {
     show([messageItem({ author: "human", text: "do **it**" }), messageItem({ text: "on **it**" })]);
     expect(screen.getByTestId("you-message").textContent).toBe("do **it**");
     const post = screen.getByTestId("coordinator-message");
-    expect(post.querySelector("strong")?.textContent).toBe("it");
+    expect(post.querySelector(".cbub strong")?.textContent).toBe("it");
     expect(post.querySelector(".who")).toBeNull();
+  });
+
+  test("only messages are bubbles: a thread's post and an agent's own writing stay flat on the page", () => {
+    show([messageItem({ author: "thread", thread: "t2", threadTitle: "Fix currency", text: "done" })]);
+    expect(screen.getByTestId("thread-post").querySelector(".cbub")).toBeNull();
+    show([agentItem("my notes")], inThread());
+    expect(screen.getByTestId("agent-text").classList.contains("cbub")).toBe(false);
   });
 
   test("a peer's message says who it is from", () => {
@@ -91,13 +98,14 @@ describe("messages", () => {
     expect(screen.queryByTestId("quote-chip")).toBeNull();
   });
 
-  test("the coordinator's note to a thread is a received relay with the first line's words as gist", () => {
-    show(
-      [youItem({ author: "coordinator", text: "\n## **Rebase** on [main](https://x.y/z) `now`\nmore" })],
-      inThread(),
-    );
-    const row = screen.getByTestId("relay-received");
-    expect(row.querySelector(".relay-gist")?.textContent).toBe("Rebase on main now");
+  test("the coordinator's note to a thread is a gray bubble labelled Coordinator, whole and never folded", () => {
+    show([youItem({ author: "coordinator", text: "**Rebase** on main\n\nThen run the tests." })], inThread());
+    const note = screen.getByTestId("coordinator-note");
+    expect(note.classList.contains("cbub")).toBe(true);
+    expect(note.querySelector(".cbub-label")?.textContent).toBe("Coordinator");
+    expect(note.querySelector("strong")?.textContent).toBe("Rebase");
+    expect(note.textContent).toContain("Then run the tests.");
+    expect(note.querySelector("details")).toBeNull();
     expect(screen.queryByTestId("you-message")).toBeNull();
   });
 
