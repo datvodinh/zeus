@@ -216,11 +216,11 @@ final class Broker: @unchecked Sendable {
         ((try await self.do(["credentialList": [:]])["credentials"] as? JSON)?["credentials"] as? [JSON]) ?? []
     }
 
-    /// Stores a test connection: one made-up value under the variable its name spells, plain.
+    /// Stores a test connection: one made-up value under the variable its name spells.
     func credential(_ name: String) async throws {
         try await self.do([
             "credentialSet": [
-                "kind": "connection", "name": name, "description": "A test connection", "plain": true,
+                "kind": "connection", "name": name, "description": "A test connection",
                 "values": [["key": name, "value": "e2e-not-a-secret-0001"]]
             ]
         ])

@@ -44,7 +44,7 @@ def git(m):
     broker = m.Broker(code_host=True)
     put = lambda id_, pull: m.call(f"/broker/{broker.id}/pull", {"id": id_, "pull": pull})
     try:
-        p = broker.project("Billing web", repos=["acme/web"])
+        p = broker.project("Billing web", repository="acme/web")
         m.call(f"/broker/{broker.id}/coordinator", {"scenario": m.scenario("coordinator", "Git/GitStack.swift")})
         broker.machine("linux-01", repos=["acme/web"], script=m.scenario("worker", "Git/GitStack.swift"))
         put("acme/web#142", refund())
