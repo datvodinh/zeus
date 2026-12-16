@@ -154,6 +154,7 @@ class Broker:
                                           "commands": "", "repos": list(repos), "hostScreen": False})
         mine = lambda: next((m for m in self.machines() if m.get("name") == name), None)
         mid = until(f"{name} to pair", 20, mine)["id"]
+        call(f"/broker/{self.id}/stepup", {})
         self.do({"machineDecide": {"machine": mid, "decision": "approve", "harnesses": ["claude-code", "computer-use"]}})
         call(f"/broker/{self.id}/stepup", {"off": True})
         until(f"{name} to come online", 30, lambda: (mine() or {}).get("online"))

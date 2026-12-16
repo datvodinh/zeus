@@ -276,6 +276,17 @@ jobs:
             -workspace App.xcworkspace -scheme App -destination "id=$PAD" -derivedDataPath "$RUNNER_TEMP/dd-ios" \
             -resultBundlePath "$RUNNER_TEMP/pad.xcresult" $only CODE_SIGNING_ALLOWED=NO $LIMITS 2>&1 \
             | tee "$RUNNER_TEMP/test-pad.log" | grep --line-buffered -E "$SHOW"
+      - name: Mac pictures want a desktop-sized display (a runner starts at 1024 by 768)
+        if: always() && steps.stack.outcome == 'success' && github.event.inputs.mac_pictures == 'true'
+        run: |
+          brew install displayplacer >/dev/null 2>&1 || exit 0
+          displayplacer list > "$RUNNER_TEMP/displays.txt" || exit 0
+          grep -E "^Persistent|^Resolution|^Scaling|mode [0-9]+:" "$RUNNER_TEMP/displays.txt" | head -n 120
+          id=$(awk '/^Persistent screen id:/{print $4; exit}' "$RUNNER_TEMP/displays.txt")
+          for want in "res:1920x1080 scaling:on" "res:1728x1117 scaling:on" "res:1680x1050 scaling:on" "res:1440x900 scaling:on" "res:1920x1080" "res:1680x1050" "res:1440x900"; do
+            if displayplacer "id:$id $want"; then echo "display: $want"; break; fi
+          done
+          system_profiler SPDisplaysDataType | grep -E "Resolution|UI Looks" || true
       - name: Mac pictures (agent-desktop, the app in the background)
         if: always() && steps.stack.outcome == 'success' && github.event.inputs.mac_pictures == 'true'
         run: |
