@@ -210,7 +210,7 @@ func (s *Server) Answer(ctx context.Context, body []byte) ([]byte, error) {
 		}
 	case "github.repo.open", "github.repo.pull", "github.repo.files", "github.repo.checks", "github.repo.merge", "github.repo.can_push",
 		"github.repo.default_branch", "github.repo.branch", "github.repo.ahead", "github.repo.open_pull", "github.repo.read_file", "github.repo.commit",
-		"github.repo.list_files", "github.repo.branch_from", "github.repo.close":
+		"github.repo.list_files", "github.repo.branch_from", "github.repo.close", "github.repo.blob":
 		out, err = s.repo(ctx, q.Method, a)
 	case "control.machine_view":
 		var m store.Machine

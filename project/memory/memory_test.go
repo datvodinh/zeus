@@ -24,8 +24,6 @@ type wake struct{ project, kind, id, subject, body string }
 type fakeHost struct {
 	mu        sync.Mutex
 	wakes     []wake
-	merged    []int
-	mergeErr  error
 	loc       *time.Location
 	approvals []*pb.Approval
 	schedules []*pb.Schedule
@@ -57,13 +55,6 @@ func (h *fakeHost) PendingApprovals(context.Context) ([]*pb.Approval, error) {
 
 func (h *fakeHost) Schedules(context.Context, string) ([]*pb.Schedule, error) {
 	return h.schedules, nil
-}
-
-func (h *fakeHost) MergeProposal(_ context.Context, _ string, number int) error {
-	h.mu.Lock()
-	defer h.mu.Unlock()
-	h.merged = append(h.merged, number)
-	return h.mergeErr
 }
 
 func quiet() *slog.Logger { return slog.New(slog.NewTextHandler(io.Discard, nil)) }

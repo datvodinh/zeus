@@ -132,10 +132,10 @@ func TestDecidedTurnsAWaitingScheduleOnOrPausesIt(t *testing.T) {
 	ctx := context.Background()
 	on, off, already := w.set(script("On")), w.set(script("Off")), w.set(script("Already"))
 	w.exec(`UPDATE schedules SET state = 'pending_approval', next_run_at = NULL WHERE id IN ($1, $2)`, on.Id, off.Id)
-	w.s.Decided(ctx, "schedule:"+on.Id, "allowed", "u9")
-	w.s.Decided(ctx, "schedule:"+off.Id, "denied", "u9")
-	w.s.Decided(ctx, "schedule:"+already.Id, "denied", "u9")
-	w.s.Decided(ctx, "schedule:sch_nope", "allowed", "u9")
+	w.s.Decided(ctx, "schedule:"+on.Id, "allowed", "u9", Asking(on))
+	w.s.Decided(ctx, "schedule:"+off.Id, "denied", "u9", Asking(off))
+	w.s.Decided(ctx, "schedule:"+already.Id, "denied", "u9", Asking(already))
+	w.s.Decided(ctx, "schedule:sch_nope", "allowed", "u9", "")
 	if r := w.row(on.Id); r.State != "active" || !r.NextRunAt.Valid || Of(r).ApprovedBy != "u9" {
 		t.Errorf("allowed: %+v", r)
 	}

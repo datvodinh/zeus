@@ -131,14 +131,15 @@ func (r *run) start(ctx context.Context) error {
 	if r.files != nil {
 		sys += "\n\nProject files: " + r.files.dir + " (also $PROJECT_FILES). One folder the whole project shares: README.md maps it, " +
 			"memory/ is project memory (read-only), uploads/ holds what the person sent. Search it with rg or grep for what others wrote. " +
-			"What you change there reaches every thread when your turn ends, and a text file there is committed to the repository's " +
-			".zeus/files/ as it is, with no review: write documents in your worktree instead. Binaries and files of 5 MB or more belong here."
+			"What you change there is proposed when your turn ends: the coordinator accepts or rejects it, and until then only this " +
+			"thread sees it. A change made from an older version than the project has by then is not written over it."
 	}
 	if r.assets != "" {
 		sys += "\n\nProject assets: " + r.assets + " (also $PROJECT_ASSETS), the project's folder in its bucket, shared by every thread at once. " +
-			"Binaries, files of 5 MB or more and text holding a secret you cannot redact go there; text goes in your worktree under .zeus/files/ " +
-			"and reaches the others through your pull request. What you write there shows in Files within minutes, with a reference file " +
-			"committed to the project's .zeus/files/."
+			"Binaries, files of 5 MB or more and text holding a secret you cannot redact go there. A text file for the project's files goes " +
+			"in your worktree under .zeus/files/ and reaches the others through file_propose, never your pull request, which cannot " +
+			"carry .zeus/. What you write in the bucket folder shows in Files within minutes, with a reference file committed to the " +
+			"project's .zeus/files/."
 	}
 	if r.host {
 		sys += "\n\nYou drive this computer's real screen, the person's own desktop, through the computer_* tools. Take a screenshot first, then act. " +

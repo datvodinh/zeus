@@ -56,7 +56,7 @@ func TestTheCoordinatorCanStartSteerAndCloseThreadsButNotApprove(t *testing.T) {
 	for _, tool := range Tools() {
 		names = append(names, tool.Name)
 	}
-	for _, want := range []string{"start_thread", "message_thread", "resolve_thread", "post_message", "request_decision", "memory_write", "files_write", "schedule_create"} {
+	for _, want := range []string{"start_thread", "message_thread", "resolve_thread", "post_message", "request_decision", "memory_write", "files_write", "files_review", "pull_request_files", "schedule_create"} {
 		if !slices.Contains(names, want) {
 			t.Errorf("the coordinator lost %s", want)
 		}
@@ -136,6 +136,10 @@ func TestToolTextsDescribeWhatTheBrokerDoes(t *testing.T) {
 	// Memory is the project's only: there are no workspace entries to search.
 	if strings.Contains(desc["memory_search"], "workspace") {
 		t.Errorf("memory_search promises workspace entries: %q", desc["memory_search"])
+	}
+	// single-writer: .zeus/ changes only through proposals, so the coordinator never merges a pull request that carries it.
+	if !strings.Contains(desc["merge_pull_request"], ".zeus/ is refused") {
+		t.Errorf("merge_pull_request does not say a pull request changing .zeus/ is refused: %q", desc["merge_pull_request"])
 	}
 	for _, fact := range []string{"role", "online", "OS", "apps", "activity", "hardware"} {
 		if !strings.Contains(desc["fleet"], fact) {

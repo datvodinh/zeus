@@ -43,19 +43,18 @@ The project's policy file (`project/inbox/policyfile.go`): in a project with a r
 `.zeus/policy.yaml` on its integration branch, with the agents' mode, Settings > Network and the saved always-allow
 rules that apply to the project (`policy.File`). Settings write it: the project side renders it from Settings every
 `-pull-poll` and commits it through the state writer when the render changed, so a change in Settings reaches every
-project's file and overwrites an edit made before. The policy check reads the version it trusts
-(`policy_files`): the one the state writer wrote, or one a pull request merged after you allowed it. A file
-cannot loosen the always-blocked commands or the short list: it has no way to mark a rule firm or always blocked.
+project's file and replaces one kept before. The policy check reads the version it trusts (`policy_files`): the one
+the state writer wrote, or a change on the branch you kept. A file cannot loosen the always-blocked commands or the
+short list: it has no way to mark a rule firm or always blocked.
 
-- **A pull request that changes the policy file asks you** (D8). When the coordinator merges a pull request into the
-  integration branch that touches `.zeus/policy.yaml` (`forge.CoordinatorMerge`, by its listed files), the merge is
-  refused and a `policy_change` card waits in the Inbox, one per pull request and head: a new push asks again. Once
-  you allow it, the coordinator is woken and may merge; the file it leaves is the project's policy until Settings
-  change. Denying it tells the coordinator to close it or have the thread drop the change. A merge you make from an
-  app into the integration branch is trusted as it stands.
-- **Any other change is put back.** A version on the branch the project side does not trust (an agent's own push,
-  an edit on the git host) is rewritten with the trusted file on the next pass, and audited
-  (`policy.file_put_back`).
+- **A change on the branch waits for you** ([storage.md](../infrastructure/storage.md#one-writer)). A version of the
+  file the writer did not make (an edit on the git host, a push, a merge you made from an app) is held as a
+  `repository_change` card: until you decide, the policy stays as it was; Approve and the kept file is the project's
+  policy until Settings change; Deny and the writer puts its own version back. A card nobody answers in 7 days is
+  put back.
+- **The coordinator never merges it.** Its merge of a pull request that touches `.zeus/` is refused
+  ([coordinator.md](coordinator.md#what-it-does-and-cannot-do)), so a thread's change to the policy reaches the
+  branch only through a merge of yours, which is held like any other change.
 - A computer action that sends, buys or deletes is on the short list (`cu_action:send`, `cu_action:buy`,
   `cu_action:delete`). Every `computer_click` and `computer_key` states its intent (look, navigate, fill, send, buy
   or delete; a call without one is refused before anything happens), and right before acting the daemon reads the
@@ -95,8 +94,10 @@ Identical pending requests collapse into one card with a count. Resolving is pos
 - Every decision is in the `audit` table with who made it.
 - Scheduled runs are unattended: a step that would ask is refused at once, with a line in the run's log and no card.
 - Without a card: a secret leases by name; messages between threads are delivered with their trust label (holding
-  them is a setting, `Settings.inbound`, off by default); schedules are active as soon as they are made, the coordinator's shown in the chat; a
-  thread whose work outgrows a checkpoint pushes its own work branch `thread/<id>`.
+  them is a setting, `Settings.inbound`, off by default); a schedule you make, and an agent schedule the coordinator
+  makes that names no connection, is active at once, the coordinator's shown in the chat (its script schedules and
+  any naming a connection wait for you, [schedules.md](schedules.md#schedules)); a thread whose work outgrows a
+  checkpoint pushes its own work branch `thread/<id>`.
 
 ## Questions
 

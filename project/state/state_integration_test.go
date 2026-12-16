@@ -5,171 +5,22 @@ package state
 import (
 	"context"
 	"errors"
-	"io"
-	"log/slog"
 	"maps"
 	"slices"
 	"strings"
-	"sync"
 	"testing"
 	"time"
 
-	"github.com/jackc/pgx/v5/pgxpool"
-
 	"example.com/app/shared/common/stategit"
-	"example.com/app/shared/db/dbtest"
 	"example.com/app/shared/db/gen/store"
 	"example.com/app/shared/seam"
 )
 
-type commit struct {
-	branch, message string
-	changes         []seam.FileChange
-}
-
-// fakeRepo is a repository kept in memory: one set of files, whatever the branch.
-type fakeRepo struct {
-	seam.Repo
-	mu       sync.Mutex
-	files    map[string][]byte
-	commits  []commit
-	moved    int
-	failWith error
-	branches []string
-	opened   []seam.NewPull
-	closed   []int
-}
-
-func (r *fakeRepo) ReadFile(_ context.Context, _, path string) ([]byte, bool, error) {
-	r.mu.Lock()
-	defer r.mu.Unlock()
-	b, ok := r.files[path]
-	return b, ok, nil
-}
-
-func (r *fakeRepo) Commit(_ context.Context, branch, message string, changes []seam.FileChange) (string, error) {
-	r.mu.Lock()
-	defer r.mu.Unlock()
-	if r.failWith != nil {
-		return "", r.failWith
-	}
-	if r.moved > 0 {
-		r.moved--
-		return "", seam.ErrMoved
-	}
-	for _, c := range changes {
-		if c.Delete {
-			delete(r.files, c.Path)
-		} else {
-			r.files[c.Path] = c.Body
-		}
-	}
-	r.commits = append(r.commits, commit{branch, message, changes})
-	return "sha1", nil
-}
-
-func (r *fakeRepo) ListFiles(_ context.Context, _, prefix string) (map[string]string, error) {
-	r.mu.Lock()
-	defer r.mu.Unlock()
-	out := map[string]string{}
-	for p, b := range r.files {
-		if strings.HasPrefix(p, prefix) {
-			out[p] = BlobSHA(b)
-		}
-	}
-	return out, nil
-}
-
-func (r *fakeRepo) BranchFrom(_ context.Context, branch, from string) error {
-	r.branches = append(r.branches, branch+"<-"+from)
-	return nil
-}
-
-func (r *fakeRepo) Open(_ context.Context, p seam.NewPull) (seam.Opened, error) {
-	r.opened = append(r.opened, p)
-	return seam.Opened{Number: 41 + len(r.opened)}, nil
-}
-
-func (r *fakeRepo) Close(_ context.Context, n int) error {
-	r.closed = append(r.closed, n)
-	return nil
-}
-
-func (r *fakeRepo) made() []commit {
-	r.mu.Lock()
-	defer r.mu.Unlock()
-	return slices.Clone(r.commits)
-}
-
-type fakeHost struct {
-	repo    *fakeRepo
-	repoErr error
-	mu      sync.Mutex
-	changed []string
-	asked   []string
-}
-
-func (h *fakeHost) Repo(_ context.Context, repo string) (seam.Repo, error) {
-	h.mu.Lock()
-	defer h.mu.Unlock()
-	h.asked = append(h.asked, repo)
-	return h.repo, h.repoErr
-}
-
-func (h *fakeHost) Changed(_ context.Context, project string) {
-	h.mu.Lock()
-	defer h.mu.Unlock()
-	h.changed = append(h.changed, project)
-}
-
-type world struct {
-	t    *testing.T
-	s    *Service
-	h    *fakeHost
-	pool *pgxpool.Pool
-	q    *store.Queries
-}
-
-// newWorld is the writer on a real database with p1 (repository acme/web) and p2 (no repository).
-func newWorld(t *testing.T) *world {
-	t.Helper()
-	pool := dbtest.Pool(t)
-	h := &fakeHost{repo: &fakeRepo{files: map[string][]byte{}}}
-	w := &world{t: t, h: h, pool: pool, q: store.New(pool)}
-	w.s = New(w.q, slog.New(slog.NewTextHandler(io.Discard, nil)), h)
-	for _, sql := range []string{
-		`INSERT INTO projects (id, name, repository, instructions) VALUES ('p1', 'One', 'acme/web', 'from the records')`,
-		`INSERT INTO projects (id, name) VALUES ('p2', 'Two')`,
-	} {
-		if _, err := pool.Exec(context.Background(), sql); err != nil {
-			t.Fatal(err)
-		}
-	}
-	return w
-}
-
-func (w *world) waiting(project string) map[string]store.StateChange {
-	w.t.Helper()
-	rows, err := w.q.PendingStateChanges(context.Background(), project)
-	if err != nil {
-		w.t.Fatal(err)
-	}
-	out := map[string]store.StateChange{}
-	for _, r := range rows {
-		out[r.Path] = r
-	}
-	return out
-}
-
 func TestWriteKeepsTheFileUntilItsCommit(t *testing.T) {
 	w := newWorld(t)
 	ctx := context.Background()
-	if err := w.s.Write(ctx, "p1", ".zeus/a.md", []byte("one"), "Add a"); err != nil {
-		t.Fatal(err)
-	}
-	if err := w.s.Write(ctx, "p1", ".zeus/a.md", []byte("two"), "Change a"); err != nil {
-		t.Fatal(err)
-	}
+	w.must(w.s.Write(ctx, "p1", ".zeus/a.md", []byte("one"), "Add a"))
+	w.must(w.s.Write(ctx, "p1", ".zeus/a.md", []byte("two"), "Change a"))
 	rows := w.waiting("p1")
 	if len(rows) != 1 || string(rows[".zeus/a.md"].Body) != "two" || rows[".zeus/a.md"].Message != "Change a" || rows[".zeus/a.md"].Deleted {
 		t.Fatalf("waiting = %+v, want one row with the newer write", rows)
@@ -207,49 +58,48 @@ func TestWriteRefusals(t *testing.T) {
 	}
 }
 
-func TestReadFallsBackToTheGitHost(t *testing.T) {
+func TestReadIsWhatTheWriterMadeNotWhatTheBranchHas(t *testing.T) {
 	w := newWorld(t)
 	ctx := context.Background()
-	w.h.repo.files[".zeus/a.md"] = []byte("at the head")
+	w.h.repo.put(".zeus/a.md", "at the head")
 	body, found, err := w.s.Read(ctx, "p1", ".zeus/a.md")
 	if err != nil || !found || string(body) != "at the head" {
-		t.Fatalf("Read = %q, %v, %v", body, found, err)
+		t.Fatalf("Read before the writer took the branch = %q, %v, %v", body, found, err)
 	}
-	if _, found, err := w.s.Read(ctx, "p1", ".zeus/missing.md"); found || err != nil {
-		t.Errorf("Read of a missing file: found %v, err %v", found, err)
+	w.must(w.s.Watch(ctx, "p1"))
+	w.h.repo.put(".zeus/a.md", "changed outside")
+	w.h.repo.put(".zeus/b.md", "added outside")
+	if body, found, err := w.s.Read(ctx, "p1", ".zeus/a.md"); err != nil || !found || string(body) != "at the head" {
+		t.Errorf("Read after a change outside = %q, %v, %v; want the version the writer took", body, found, err)
+	}
+	if _, found, err := w.s.Read(ctx, "p1", ".zeus/b.md"); found || err != nil {
+		t.Errorf("a file only the branch has was read: found %v, err %v", found, err)
 	}
 	if _, found, err := w.s.Read(ctx, "p2", ".zeus/a.md"); found || err != nil {
 		t.Errorf("Read in a project with no repository: found %v, err %v", found, err)
 	}
-	if err := w.s.Delete(ctx, "p1", ".zeus/a.md", "Remove a"); err != nil {
-		t.Fatal(err)
-	}
+	w.must(w.s.Delete(ctx, "p1", ".zeus/a.md", "Remove a"))
 	if _, found, err := w.s.Read(ctx, "p1", ".zeus/a.md"); found || err != nil {
 		t.Errorf("Read of a file whose removal waits: found %v, err %v", found, err)
 	}
 	w.h.repoErr = errors.New("git host is away")
-	if _, _, err := w.s.Read(ctx, "p1", ".zeus/other.md"); err == nil {
-		t.Error("Read succeeded with the git host away")
+	w.must(w.s.Write(ctx, "p1", ".zeus/c.md", []byte("c"), ""))
+	if body, found, err := w.s.Read(ctx, "p1", ".zeus/c.md"); err != nil || !found || string(body) != "c" {
+		t.Errorf("a waiting write was not read with the git host away: %q, %v, %v", body, found, err)
 	}
 }
 
-func TestPushCommitsWhatWaitsAsOneCommit(t *testing.T) {
+func TestPushNamesTheVersionEachFileWasMadeFrom(t *testing.T) {
 	w := newWorld(t)
 	ctx := context.Background()
-	w.h.repo.files[".zeus/old.md"] = []byte("old")
-	must := func(err error) {
-		t.Helper()
-		if err != nil {
-			t.Fatal(err)
-		}
-	}
-	must(w.s.Write(ctx, "p1", ".zeus/a.md", []byte("a"), "Add a"))
-	must(w.s.Write(ctx, "p1", ".zeus/b.md", []byte("b"), "Add b"))
-	must(w.s.Write(ctx, "p1", ".zeus/c.md", nil, "Add b"))
-	must(w.s.Delete(ctx, "p1", ".zeus/old.md", ""))
-	must(w.s.Delete(ctx, "p1", ".zeus/never-there.md", "Remove nothing"))
+	w.h.repo.put(".zeus/old.md", "old")
+	w.must(w.s.Write(ctx, "p1", ".zeus/a.md", []byte("a"), "Add a"))
+	w.must(w.s.Write(ctx, "p1", ".zeus/b.md", []byte("b"), "Add b"))
+	w.must(w.s.Write(ctx, "p1", ".zeus/c.md", nil, "Add b"))
+	w.must(w.s.Delete(ctx, "p1", ".zeus/old.md", ""))
+	w.must(w.s.Delete(ctx, "p1", ".zeus/never-there.md", "Remove nothing"))
 	w.h.repo.moved = 2
-	must(w.s.push(ctx, "p1"))
+	w.must(w.s.push(ctx, "p1"))
 
 	commits := w.h.repo.made()
 	if len(commits) != 1 {
@@ -259,35 +109,35 @@ func TestPushCommitsWhatWaitsAsOneCommit(t *testing.T) {
 	if c.branch != stategit.IntegrationBranch {
 		t.Errorf("committed to %q", c.branch)
 	}
-	if want := "Update 5 files of .zeus\n\n- Add a\n- Add b\n- Remove nothing"; c.message != want {
+	if want := "Update 4 files of .zeus\n\n- Add a\n- Add b"; c.message != want {
 		t.Errorf("message = %q, want %q", c.message, want)
 	}
-	var paths []string
+	bases := map[string]string{}
 	for _, ch := range c.changes {
-		paths = append(paths, ch.Path)
+		bases[ch.Path] = ch.Base
 	}
-	slices.Sort(paths)
-	if !slices.Equal(paths, []string{".zeus/a.md", ".zeus/b.md", ".zeus/c.md", ".zeus/old.md"}) {
-		t.Errorf("committed %v: the removal of a file the branch never had should be left out", paths)
+	want := map[string]string{".zeus/a.md": seam.NoFile, ".zeus/b.md": seam.NoFile, ".zeus/c.md": seam.NoFile, ".zeus/old.md": BlobSHA([]byte("old"))}
+	if !maps.Equal(bases, want) {
+		t.Errorf("bases = %v, want %v: the removal of a file the branch never had is left out", bases, want)
 	}
 	if got := slices.Sorted(maps.Keys(w.h.repo.files)); !slices.Equal(got, []string{".zeus/a.md", ".zeus/b.md", ".zeus/c.md"}) {
 		t.Errorf("the branch now has %v", got)
 	}
+	if got := w.known(); len(got) != 3 || got[".zeus/a.md"] != BlobSHA([]byte("a")) || got[".zeus/old.md"] != "" {
+		t.Errorf("the writer knows %v", got)
+	}
 	if len(w.waiting("p1")) != 0 {
 		t.Errorf("rows still wait after the commit: %v", w.waiting("p1"))
+	}
+	if len(w.h.cards()) != 0 {
+		t.Errorf("the writer's own commit was held: %v", w.h.cards())
 	}
 }
 
 func TestPushWithOneMessageUsesIt(t *testing.T) {
 	w := newWorld(t)
-	ctx := context.Background()
-	if err := w.s.Write(ctx, "p1", ".zeus/a.md", []byte("a"), "Add a"); err != nil {
-		t.Fatal(err)
-	}
-	if err := w.s.push(ctx, "p1"); err != nil {
-		t.Fatal(err)
-	}
-	if got := w.h.repo.made()[0].message; got != "Add a" {
+	w.write(".zeus/a.md", "a")
+	if got := w.h.repo.made()[0].message; got != "Write .zeus/a.md" {
 		t.Fatalf("message = %q", got)
 	}
 }
@@ -295,9 +145,7 @@ func TestPushWithOneMessageUsesIt(t *testing.T) {
 func TestPushThatFailsKeepsWhatWaits(t *testing.T) {
 	w := newWorld(t)
 	ctx := context.Background()
-	if err := w.s.Write(ctx, "p1", ".zeus/a.md", []byte("a"), "Add a"); err != nil {
-		t.Fatal(err)
-	}
+	w.must(w.s.Write(ctx, "p1", ".zeus/a.md", []byte("a"), "Add a"))
 	away := errors.New("git host is away")
 	w.h.repo.failWith = away
 	if err := w.s.push(ctx, "p1"); !errors.Is(err, away) {
@@ -311,9 +159,7 @@ func TestPushThatFailsKeepsWhatWaits(t *testing.T) {
 	if len(w.waiting("p1")) != 1 {
 		t.Fatalf("the write was dropped though it was never committed")
 	}
-	if err := w.s.push(ctx, "p1"); err != nil {
-		t.Fatalf("push once the host is back: %v", err)
-	}
+	w.must(w.s.push(ctx, "p1"))
 	if len(w.waiting("p1")) != 0 {
 		t.Error("the write still waits after its commit")
 	}
@@ -322,12 +168,8 @@ func TestPushThatFailsKeepsWhatWaits(t *testing.T) {
 func TestPushOfOnlyAVoidRemovalCommitsNothingAndClearsIt(t *testing.T) {
 	w := newWorld(t)
 	ctx := context.Background()
-	if err := w.s.Delete(ctx, "p1", ".zeus/never-there.md", ""); err != nil {
-		t.Fatal(err)
-	}
-	if err := w.s.push(ctx, "p1"); err != nil {
-		t.Fatal(err)
-	}
+	w.must(w.s.Delete(ctx, "p1", ".zeus/never-there.md", ""))
+	w.must(w.s.push(ctx, "p1"))
 	if len(w.h.repo.made()) != 0 || len(w.waiting("p1")) != 0 {
 		t.Fatalf("commits %v, waiting %v; want neither", w.h.repo.made(), w.waiting("p1"))
 	}
@@ -341,9 +183,7 @@ func TestLoopCommitsWhenKicked(t *testing.T) {
 		w.s.Loop(ctx, time.Hour)
 		close(done)
 	}()
-	if err := w.s.Write(ctx, "p1", ".zeus/a.md", []byte("a"), "Add a"); err != nil {
-		t.Fatal(err)
-	}
+	w.must(w.s.Write(ctx, "p1", ".zeus/a.md", []byte("a"), "Add a"))
 	deadline := time.Now().Add(10 * time.Second)
 	for len(w.h.repo.made()) == 0 {
 		if time.Now().After(deadline) {
@@ -359,93 +199,41 @@ func TestLoopCommitsWhenKicked(t *testing.T) {
 	}
 }
 
-func TestInstructionsFollowTheFile(t *testing.T) {
+func TestInstructionsAreTheRecordsAndTheFileFollowsThem(t *testing.T) {
 	w := newWorld(t)
 	ctx := context.Background()
-	p1, err := w.q.GetProject(ctx, "p1")
-	if err != nil {
-		t.Fatal(err)
+	project := func() store.Project {
+		p, err := w.q.GetProject(ctx, "p1")
+		w.must(err)
+		return p
 	}
-	// No file yet: the records' copy is written out and returned.
-	if got := w.s.Instructions(ctx, p1); got != "from the records" {
+	w.must(w.s.Watch(ctx, "p1"))
+	if got := w.s.Instructions(ctx, project()); got != "from the records" {
 		t.Fatalf("Instructions = %q", got)
 	}
 	if row := w.waiting("p1")[InstructionsFile]; string(row.Body) != "from the records" {
 		t.Fatalf("the records' copy was not written out: %+v", w.waiting("p1"))
 	}
-	if err := w.s.push(ctx, "p1"); err != nil {
-		t.Fatal(err)
-	}
-	// The file changed on the branch: the records follow it.
-	w.h.repo.files[InstructionsFile] = []byte("from the file")
-	if got := w.s.Instructions(ctx, p1); got != "from the file" {
-		t.Fatalf("Instructions = %q, want the file's", got)
-	}
-	if p, _ := w.q.GetProject(ctx, "p1"); p.Instructions != "from the file" {
-		t.Errorf("the records keep %q", p.Instructions)
-	}
-	w.h.repoErr = errors.New("git host is away")
-	if got := w.s.Instructions(ctx, p1); got != "from the records" {
-		t.Errorf("with the git host away, Instructions = %q, want the copy it was given", got)
-	}
-}
-
-func TestListShowsTheHeadAndWhatWaits(t *testing.T) {
-	w := newWorld(t)
-	ctx := context.Background()
-	w.h.repo.files[".zeus/memory/a.md"] = []byte("a")
-	w.h.repo.files[".zeus/threads/t.md"] = []byte("t")
-	if err := w.s.Write(ctx, "p1", ".zeus/memory/b.md", []byte("b"), ""); err != nil {
-		t.Fatal(err)
-	}
-	l, err := w.s.List(ctx, "p1", ".zeus/memory/")
-	if err != nil {
-		t.Fatal(err)
-	}
-	if len(l.Files) != 1 || l.Files[".zeus/memory/a.md"] != BlobSHA([]byte("a")) {
-		t.Errorf("Files = %v", l.Files)
-	}
-	if !l.Waiting[".zeus/memory/b.md"] || len(l.Waiting) != 1 {
-		t.Errorf("Waiting = %v", l.Waiting)
-	}
-	if _, err := w.s.List(ctx, "p2", ".zeus/"); !errors.Is(err, ErrNoRepository) {
-		t.Errorf("List in a project with no repository: %v", err)
-	}
-	if _, err := w.s.List(ctx, "nope", ".zeus/"); err == nil {
-		t.Error("List of an unknown project succeeded")
-	}
-}
-
-func TestProposeOpensAPullRequestIntoTheIntegrationBranch(t *testing.T) {
-	w := newWorld(t)
-	ctx := context.Background()
-	n, err := w.s.Propose(ctx, "p1", Proposal{Branch: "memory/x", Path: ".zeus/memory/x.md", Message: "Remember x", Title: "Remember x", Body: "  why \n", File: []byte("x")})
-	if err != nil || n != 42 {
-		t.Fatalf("Propose = %d, %v", n, err)
-	}
-	r := w.h.repo
-	if !slices.Equal(r.branches, []string{"memory/x<-" + stategit.IntegrationBranch}) {
-		t.Errorf("branches made: %v", r.branches)
-	}
-	if c := r.made(); len(c) != 1 || c[0].branch != "memory/x" || c[0].message != "Remember x" || string(c[0].changes[0].Body) != "x" {
-		t.Errorf("commits: %+v", c)
-	}
-	if want := (seam.NewPull{Head: "memory/x", Base: stategit.IntegrationBranch, Title: "Remember x", Body: "why"}); r.opened[0] != want {
-		t.Errorf("opened %+v, want %+v", r.opened[0], want)
+	w.must(w.s.push(ctx, "p1"))
+	w.h.repo.put(InstructionsFile, "from the file")
+	if got := w.s.Instructions(ctx, project()); got != "from the records" {
+		t.Fatalf("Instructions = %q after a change on the branch, want the records'", got)
 	}
 	if len(w.waiting("p1")) != 0 {
-		t.Error("a proposal left a write waiting on the integration branch")
+		t.Fatalf("the writer wrote the file again over a change it has not seen: %v", w.waiting("p1"))
 	}
-	_, err = w.s.Propose(ctx, "nope", Proposal{Path: ".zeus/a.md"})
-	wantCode(t, err, "not_found")
-	if _, err := w.s.Propose(ctx, "p2", Proposal{Path: ".zeus/a.md"}); !errors.Is(err, ErrNoRepository) {
-		t.Errorf("Propose in a project with no repository: %v", err)
+	if p := project(); p.Instructions != "from the records" {
+		t.Errorf("the records took the branch's change: %q", p.Instructions)
 	}
-	if err := w.s.Close(ctx, "p1", 42); err != nil || !slices.Equal(r.closed, []int{42}) {
-		t.Errorf("Close: %v, closed %v", err, r.closed)
+	w.must(w.q.SetProjectInstructions(ctx, store.SetProjectInstructionsParams{ID: "p1", Instructions: "newer"}))
+	w.h.repoErr = errors.New("git host is away")
+	if got := w.s.Instructions(ctx, project()); got != "newer" || string(w.waiting("p1")[InstructionsFile].Body) != "newer" {
+		t.Errorf("Instructions = %q, waiting %v; want the records' new text, written out", got, w.waiting("p1"))
 	}
-	if err := w.s.Close(ctx, "p2", 7); err != nil || len(r.closed) != 1 {
-		t.Errorf("Close in a project with no repository: %v, closed %v", err, r.closed)
+	w.must(w.q.SetProjectInstructions(ctx, store.SetProjectInstructionsParams{ID: "p1", Instructions: ""}))
+	w.s.Instructions(ctx, project())
+	if row := w.waiting("p1")[InstructionsFile]; !row.Deleted {
+		t.Errorf("cleared instructions left their file: %+v", row)
 	}
 }
 

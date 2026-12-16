@@ -1,6 +1,6 @@
-// Package state writes what a project keeps in its repository's .zeus/ folder: checked for secrets, then committed
-// to the integration branch by the broker's GitHub App. A change waits in the records while the git host is away
-// (D12); a newer write to the same file replaces one still waiting.
+// Package state is the one writer of a project's .zeus/ folder: a change is checked for secrets and committed by the
+// broker's GitHub App naming the version the writer last made of its file, so nothing goes over a version it has not
+// seen. Changes wait in the records while the git host is away (D12); a commit it did not make is held (watch.go).
 package state
 
 import (
@@ -12,6 +12,8 @@ import (
 	"slices"
 	"strings"
 	"time"
+
+	"github.com/jackc/pgx/v5"
 
 	"example.com/app/shared/common/secrets"
 	"example.com/app/shared/common/stategit"
@@ -36,6 +38,9 @@ type Host interface {
 	Repo(ctx context.Context, repo string) (seam.Repo, error)
 	// Changed: the project's row changed (its count of state not pushed).
 	Changed(ctx context.Context, project string)
+	// Hold puts changes on the branch the writer did not make in front of a person, as one Inbox card, and answers
+	// the card's id; Decide comes back with what they chose.
+	Hold(ctx context.Context, project string, holds []store.StateHold) (string, error)
 }
 
 type Service struct {
@@ -45,10 +50,12 @@ type Service struct {
 	kick chan struct{}
 	// pace changes how often Loop retries; on a computer the broker sets it with the pull request's pace.
 	pace chan time.Duration
+	// imports take a kept change into its feature's records, by path prefix (Importer).
+	imports map[string]Import
 }
 
 func New(q *store.Queries, log *slog.Logger, host Host) *Service {
-	return &Service{q: q, host: host, log: log, kick: make(chan struct{}, 1), pace: make(chan time.Duration, 1)}
+	return &Service{q: q, host: host, log: log, kick: make(chan struct{}, 1), pace: make(chan time.Duration, 1), imports: map[string]Import{}}
 }
 
 // File is a path under .zeus/: name is relative to it, as "instructions.md" or "threads/th_1.md".
@@ -112,8 +119,9 @@ func (s *Service) Kick() {
 	}
 }
 
-// Read is the file at p: the write waiting for its commit, else the integration branch's head on the git host.
-// found is false when neither has it, or the project has no repository.
+// Read is the file at p as the writer has it: the write waiting for its commit, else the version it last committed
+// or a person kept, never one only the branch has. Before the writer first took the branch it is the branch's head.
+// found is false when there is no such file, or the project has no repository.
 func (s *Service) Read(ctx context.Context, project, p string) (body []byte, found bool, err error) {
 	if c, err := s.q.PendingStateChange(ctx, store.PendingStateChangeParams{ProjectID: project, Path: p}); err == nil {
 		return c.Body, !c.Deleted, nil
@@ -128,36 +136,73 @@ func (s *Service) Read(ctx context.Context, project, p string) (body []byte, fou
 	if err != nil {
 		return nil, false, err
 	}
-	return r.ReadFile(ctx, stategit.IntegrationBranch, p)
+	if !s.adopted(ctx, pr) {
+		return r.ReadFile(ctx, stategit.IntegrationBranch, p)
+	}
+	sha, err := s.q.KnownStateFile(ctx, store.KnownStateFileParams{ProjectID: project, Path: p})
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil, false, nil
+	}
+	if err != nil {
+		return nil, false, err
+	}
+	body, err = r.Blob(ctx, sha)
+	return body, err == nil, err
 }
 
-// Instructions is the project's instructions: .zeus/instructions.md as the integration branch (or a write waiting
-// for its commit) has it, else what the records keep. The records follow the file, so the apps show what it says.
-func (s *Service) Instructions(ctx context.Context, pr store.Project) string {
-	if pr.Repository == "" {
-		return pr.Instructions
-	}
-	body, found, err := s.Read(ctx, pr.ID, InstructionsFile)
-	if err != nil {
-		s.log.Info("instructions not read from the repository; the records' copy is used", "project", pr.ID, "err", err)
-		return pr.Instructions
-	}
-	if !found && pr.Instructions != "" {
-		// Instructions from before they were a file (or a file removed by hand): the records' copy is written out.
-		if err := s.Write(ctx, pr.ID, InstructionsFile, []byte(pr.Instructions), "Keep the project's instructions in the repository"); err != nil {
-			s.log.Warn("instructions not written to the repository", "project", pr.ID, "err", err)
+// Blob is the bytes of a version of a project's file by its git name: a write still waiting, else git's blob.
+func (s *Service) Blob(ctx context.Context, project, sha string) ([]byte, error) {
+	if rows, err := s.q.PendingStateChanges(ctx, project); err == nil {
+		for _, c := range rows {
+			if !c.Deleted && BlobSHA(c.Body) == sha {
+				return c.Body, nil
+			}
 		}
-		return pr.Instructions
 	}
-	text := ""
-	if found {
-		text = string(body)
+	pr, err := s.q.GetProject(ctx, project)
+	if err != nil {
+		return nil, err
 	}
-	if text != pr.Instructions {
-		_ = s.q.SetProjectInstructions(ctx, store.SetProjectInstructionsParams{ID: pr.ID, Instructions: text})
-		s.host.Changed(ctx, pr.ID)
+	if pr.Repository == "" {
+		return nil, ErrNoRepository
 	}
-	return text
+	ctx, cancel := context.WithTimeout(ctx, readTimeout)
+	defer cancel()
+	r, err := s.host.Repo(ctx, pr.Repository)
+	if err != nil {
+		return nil, err
+	}
+	return r.Blob(ctx, sha)
+}
+
+// Instructions is the project's instructions as its records keep them: a person's edit in the apps, or an edit on
+// the branch they kept. .zeus/instructions.md follows them.
+func (s *Service) Instructions(ctx context.Context, pr store.Project) string {
+	if pr.Repository != "" && s.adopted(ctx, pr) {
+		s.mirrorInstructions(ctx, pr)
+	}
+	return pr.Instructions
+}
+
+// mirrorInstructions writes the records' instructions to their file when what the writer has there says otherwise:
+// the file of a project from before they were a file, or one a person's edit has not reached yet.
+func (s *Service) mirrorInstructions(ctx context.Context, pr store.Project) {
+	have, found := "", false
+	if c, err := s.q.PendingStateChange(ctx, store.PendingStateChangeParams{ProjectID: pr.ID, Path: InstructionsFile}); err == nil {
+		have, found = BlobSHA(c.Body), !c.Deleted
+	} else if sha, err := s.q.KnownStateFile(ctx, store.KnownStateFileParams{ProjectID: pr.ID, Path: InstructionsFile}); err == nil {
+		have, found = sha, true
+	}
+	var err error
+	switch {
+	case pr.Instructions == "" && found:
+		err = s.Delete(ctx, pr.ID, InstructionsFile, "Clear the project's instructions")
+	case pr.Instructions != "" && (!found || have != BlobSHA([]byte(pr.Instructions))):
+		err = s.Write(ctx, pr.ID, InstructionsFile, []byte(pr.Instructions), "Keep the project's instructions in the repository")
+	}
+	if err != nil {
+		s.log.Warn("instructions not written to the repository", "project", pr.ID, "err", err)
+	}
 }
 
 // Unpushed is how many files of the project wait for their commit.
@@ -184,7 +229,8 @@ func (s *Service) SetRetry(d time.Duration) {
 	}
 }
 
-// Loop commits what waits, when kicked and every retry while anything waits.
+// Loop commits what waits and does what people decided about held changes, when kicked and every retry; every
+// retry it also watches each project's branch for commits it did not make.
 func (s *Service) Loop(ctx context.Context, retry time.Duration) {
 	if retry <= 0 {
 		retry = 30 * time.Second
@@ -192,28 +238,51 @@ func (s *Service) Loop(ctx context.Context, retry time.Duration) {
 	t := time.NewTicker(retry)
 	defer t.Stop()
 	for {
+		watch := false
 		select {
 		case <-ctx.Done():
 			return
 		case <-s.kick:
 		case <-t.C:
+			watch = true
 		case d := <-s.pace:
 			t.Reset(d)
 			continue
 		}
-		ids, err := s.q.StateChangeProjects(ctx)
-		if err != nil {
-			continue
+		s.pass(ctx, watch)
+	}
+}
+
+// pass is one turn of Loop: decisions first, so a put back's restore goes out with what waits.
+func (s *Service) pass(ctx context.Context, watch bool) {
+	if ids, err := s.q.DecidedHoldProjects(ctx); err == nil {
+		for _, id := range ids {
+			if err := s.applyDecisions(ctx, id); err != nil {
+				s.log.Info("held changes not done yet; tried again later", "project", id, "err", err)
+			}
 		}
+	}
+	if ids, err := s.q.StateChangeProjects(ctx); err == nil {
 		for _, id := range ids {
 			if err := s.push(ctx, id); err != nil {
 				s.log.Info("state not pushed; kept for later", "project", id, "err", err)
 			}
 		}
 	}
+	if !watch {
+		return
+	}
+	if ids, err := s.q.MemoryProjects(ctx); err == nil {
+		for _, id := range ids {
+			if err := s.Watch(ctx, id); err != nil && !errors.Is(err, ErrNoRepository) {
+				s.log.Info("the branch not watched; tried again later", "project", id, "err", err)
+			}
+		}
+	}
 }
 
-// push commits what waits for one project as one commit on its integration branch.
+// push commits what waits for one project as one commit on its integration branch. Each change names the version
+// the writer last made of its file; a file held for a person waits, and a change the branch already has is done.
 func (s *Service) push(ctx context.Context, project string) error {
 	pr, err := s.q.GetProject(ctx, project)
 	if err != nil || pr.Repository == "" {
@@ -223,51 +292,95 @@ func (s *Service) push(ctx context.Context, project string) error {
 	if err != nil || len(rows) == 0 {
 		return err
 	}
-	changes := make([]seam.FileChange, 0, len(rows))
-	var lines []string
-	for _, c := range rows {
-		changes = append(changes, seam.FileChange{Path: c.Path, Body: c.Body, Delete: c.Deleted})
-		if c.Message != "" && !slices.Contains(lines, c.Message) {
-			lines = append(lines, c.Message)
-		}
-	}
-	message := fmt.Sprintf("Update %d files of %s", len(rows), stategit.Folder)
-	if len(lines) == 1 {
-		message = lines[0]
-	} else if len(lines) > 1 {
-		message += "\n\n- " + strings.Join(lines, "\n- ")
-	}
 	ctx, cancel := context.WithTimeout(ctx, pushTimeout)
 	defer cancel()
 	r, err := s.host.Repo(ctx, pr.Repository)
 	if err != nil {
 		return err
 	}
-	// A removal of a file the branch does not have is nothing to commit.
-	changes = slices.DeleteFunc(changes, func(c seam.FileChange) bool {
-		if !c.Delete {
-			return false
+	if err := s.adopt(ctx, pr, r); err != nil {
+		return err
+	}
+	known, held, err := s.view(ctx, project)
+	if err != nil {
+		return err
+	}
+	var changes []seam.FileChange
+	var sent []store.StateChange
+	var lines []string
+	done := 0
+	for _, c := range rows {
+		if held[c.Path] {
+			continue
 		}
-		_, found, err := r.ReadFile(ctx, stategit.IntegrationBranch, c.Path)
-		return err == nil && !found
-	})
+		base := known[c.Path]
+		if base == "" {
+			base = seam.NoFile
+		}
+		if (c.Deleted && base == seam.NoFile) || (!c.Deleted && base == BlobSHA(c.Body)) {
+			_ = s.q.DoneStateChange(ctx, store.DoneStateChangeParams{ID: c.ID, Version: c.Version})
+			done++
+			continue
+		}
+		changes = append(changes, seam.FileChange{Path: c.Path, Body: c.Body, Delete: c.Deleted, Base: base})
+		sent = append(sent, c)
+		_ = s.q.SetStatePushing(ctx, store.SetStatePushingParams{ID: c.ID, Pushing: shaOf(c)})
+		if c.Message != "" && !slices.Contains(lines, c.Message) {
+			lines = append(lines, c.Message)
+		}
+	}
+	if len(changes) == 0 {
+		if done > 0 {
+			s.host.Changed(ctx, project)
+		}
+		return nil
+	}
+	message := fmt.Sprintf("Update %d files of %s", len(changes), stategit.Folder)
+	if len(lines) == 1 {
+		message = lines[0]
+	} else if len(lines) > 1 {
+		message += "\n\n- " + strings.Join(lines, "\n- ")
+	}
 	// Someone else's commit between reading the head and moving it: read it again.
 	var sha string
-	if len(changes) == 0 {
-		sha = "nothing"
-	}
-	for i := 0; i < 3 && len(changes) > 0; i++ {
+	for range 3 {
 		if sha, err = r.Commit(ctx, stategit.IntegrationBranch, message, changes); !errors.Is(err, seam.ErrMoved) {
 			break
 		}
 	}
+	if errors.Is(err, seam.ErrStale) {
+		// A commit the writer did not make changed one of these files: the watch holds it, and the rest go again.
+		if err := s.watch(ctx, pr, r); err != nil {
+			return err
+		}
+		s.Kick()
+		return nil
+	}
 	if err != nil {
 		return err
 	}
-	for _, c := range rows {
+	for _, c := range sent {
+		s.made(ctx, project, c.Path, shaOf(c))
 		_ = s.q.DoneStateChange(ctx, store.DoneStateChangeParams{ID: c.ID, Version: c.Version})
 	}
-	s.log.Info("state committed", "project", project, "files", len(rows), "commit", sha)
+	s.log.Info("state committed", "project", project, "files", len(changes), "commit", sha)
 	s.host.Changed(ctx, project)
 	return nil
+}
+
+// shaOf is the blob a waiting change makes of its file: NoFile for a removal.
+func shaOf(c store.StateChange) string {
+	if c.Deleted {
+		return seam.NoFile
+	}
+	return BlobSHA(c.Body)
+}
+
+// made records that the branch now has sha at p by the writer's hand, or by a person's keep.
+func (s *Service) made(ctx context.Context, project, p, sha string) {
+	if sha == "" || sha == seam.NoFile {
+		_ = s.q.ForgetKnownStateFile(ctx, store.ForgetKnownStateFileParams{ProjectID: project, Path: p})
+		return
+	}
+	_ = s.q.SetKnownStateFile(ctx, store.SetKnownStateFileParams{ProjectID: project, Path: p, Sha: sha})
 }

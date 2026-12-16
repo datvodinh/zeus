@@ -164,13 +164,18 @@ func TestProjectBucketFolder(t *testing.T) {
 }
 
 // A project with a repository keeps its history in git: kept versions, Recently Deleted and conflict copies are
-// refused, and deleting a file removes it from the branch at once.
+// refused, a change made on the branch is read once you keep it, and deleting a file removes it from the branch at once.
 func TestFileRequestsReadTheRepository(t *testing.T) {
 	s := startAssets(t)
 	doc := s.upload(t, "plan.md", []byte("# Plan v1\n"))
 	stack.Eventually(t, 30*time.Second, "the plan on the branch", func() bool { _, ok := s.onBranch(doc); return ok })
-	s.b.GitHub.PutFile(s.pr.Repository, integration, ".zeus/files/"+doc, "# Plan v2\n", "Merge a thread's plan")
-	stack.Eventually(t, 60*time.Second, "raw reads the merged version", func() bool { return string(s.raw(t, doc)) == "# Plan v2\n" })
+	s.b.GitHub.PutFile(s.pr.Repository, integration, ".zeus/files/"+doc, "# Plan v2\n", "Edit the plan by hand")
+	card := kit.HeldChange(t, s.app, ".zeus/files/"+doc)
+	if got := string(s.raw(t, doc)); got != "# Plan v1\n" {
+		t.Fatalf("raw reads %q before anyone kept the change", got)
+	}
+	kit.Keep(t, s.app, card, true)
+	stack.Eventually(t, 60*time.Second, "raw reads the kept version", func() bool { return string(s.raw(t, doc)) == "# Plan v2\n" })
 	hits := s.app.Do(&pb.Request_FilesSearch{FilesSearch: &pb.FilesSearch{Project: s.pr.Id, Query: "Plan v2"}}).GetFileSearch().GetLines()
 	if len(hits) == 0 {
 		t.Fatal("search finds nothing in the repository's file")

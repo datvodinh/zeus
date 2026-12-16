@@ -49,6 +49,8 @@ func AgentToolTitle(t string, in map[string]any) string {
 		return "Wait for sub-threads"
 	case "capability_call":
 		return "Run " + str(in, "command") + " on " + str(in, "node")
+	case "file_propose":
+		return "Propose " + str(in, "path")
 	}
 	return strings.ReplaceAll(t, "_", " ")
 }
@@ -85,6 +87,10 @@ func CoordToolTitle(t string, in map[string]any) string {
 		return "Reopen a thread"
 	case "merge_pull_request":
 		return "Merge a pull request"
+	case "pull_request_files":
+		return "Read a pull request's files"
+	case "files_review":
+		return "Review proposed files"
 	case "resume_thread":
 		return "Resume a thread"
 	case "memory_read":

@@ -163,13 +163,12 @@ type Side struct {
 	blobs   *blob.Store
 	// elsewhere is nil where no other place holds records.
 	elsewhere Elsewhere
-	// lastMemoryTick throttles the memory pass, lastFilesUpkeep the hourly files pass, lastFilesSync the read-back
-	// of .zeus/files/, lastCompact the event
-	// compaction, lastOutbox the outbox's (Tick's goroutine only).
+	// lastMemoryTick throttles the memory pass, lastFilesUpkeep the hourly files pass, lastFilesSync the files'
+	// pass over the bucket folders, lastCompact the event compaction, lastOutbox the outbox's (Tick's goroutine only).
 	lastMemoryTick, lastFilesUpkeep, lastFilesSync, lastCompact, lastOutbox time.Time
 	// retention is cfg's Retention, which Follow changes.
 	retention atomic.Int64
-	// filesEvery is how often files read .zeus/files/ back: cfg's PullPoll, which Follow changes, at most 2 minutes.
+	// filesEvery is how often files follow the bucket folders: cfg's PullPoll, which Follow changes, at most 2 minutes.
 	filesEvery atomic.Int64
 }
 
@@ -189,6 +188,7 @@ func New(cfg Config, d Deps) *Side {
 		q, d.StepUp, online, desktopsHost{s})
 	s.Inbox = inbox.New(inbox.Config{ApprovalTTL: cfg.ApprovalTTL, QuestionWait: cfg.QuestionWait}, pool, q, d.Logger, inboxHost{s})
 	s.Inbox.UsePolicyFiles(s.State)
+	s.keepers()
 	s.Projects = projects.New(q, d.Log, projectsHost{s})
 	s.Agents = agents.New(q, agentsHost{s})
 	s.Covers = threads.NewCovers(q, d.Blobs, d.Logger)
@@ -198,8 +198,8 @@ func New(cfg Config, d Deps) *Side {
 	s.Forge = forge.New(q, d.GitHub, d.Leases, d.Log, online, d.Blobs, d.Logger, forgeHost{threadsHost{s}})
 	s.Hub = threads.NewHub(q, pool, d.Log, online, d.Logger, threads.Parts{
 		Agents: s.Agents, Checkpoints: s.Checkpoints, Credentials: d.Credentials,
-		Desktops: s.Desktops, Forge: s.Forge, Inbox: s.Inbox, Logins: d.Logins, Memory: s.Memory, Models: d.Models, Nodes: s.Nodes, Schedules: s.Schedules,
-		State: s.State, Steps: s.Steps,
+		Desktops: s.Desktops, Files: s.Files, Forge: s.Forge, Inbox: s.Inbox, Logins: d.Logins, Memory: s.Memory, Models: d.Models, Nodes: s.Nodes,
+		Schedules: s.Schedules, State: s.State, Steps: s.Steps,
 	}, hubHost{threadsHost{s}})
 	s.Sessions = sessions.New(q, d.Log, s.Hub, s.Nodes, s.Inbox, sessionsHost{hubHost{threadsHost{s}}})
 	s.Messages = chat.NewMessages(q, d.Log, s.Hub, s.Forge, hubHost{threadsHost{s}})
@@ -237,9 +237,9 @@ func (s *Side) Start(ctx context.Context) {
 	go s.Forge.Poll(ctx, s.cfg.PullPoll, s.cfg.PullIdle)
 	// The state writer asks the git host again as often as an open pull request is asked about.
 	go s.State.Loop(ctx, s.cfg.PullPoll)
-	// Schedules edited in the repository are read back as often.
+	// Schedule files follow the records as often.
 	go s.Schedules.FilesLoop(ctx, s.cfg.PullPoll)
-	// The policy file is written from Settings and checked as often.
+	// The policy file is written from Settings as often.
 	go s.Inbox.PolicyLoop(ctx, s.cfg.PullPoll)
 }
 

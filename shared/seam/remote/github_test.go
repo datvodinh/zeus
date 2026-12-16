@@ -52,9 +52,12 @@ func TestEveryRepositoryQuestionReachesGitHubWithItsArguments(t *testing.T) {
 	if body, found, err := on.ReadFile(ctx, "main", "missing"); err != nil || found || len(body) != 0 {
 		t.Fatalf("ReadFile of a missing file = %q, %v, %v", body, found, err)
 	}
-	sha, err := on.Commit(ctx, "work", "msg", []seam.FileChange{{Path: "a", Body: []byte{0xff, 0}}, {Path: "b", Delete: true}})
+	sha, err := on.Commit(ctx, "work", "msg", []seam.FileChange{{Path: "a", Body: []byte{0xff, 0}, Base: seam.NoFile}, {Path: "b", Delete: true, Base: "b1"}})
 	if err != nil || sha != "sha1" {
 		t.Fatalf("Commit = %q, %v", sha, err)
+	}
+	if blob, err := on.Blob(ctx, "b1"); err != nil || string(blob) != "\xff\x00\x01" {
+		t.Fatalf("Blob = %q, %v", blob, err)
 	}
 	list, err := on.ListFiles(ctx, "main", ".state/")
 	if err != nil || len(list) != 1 || list[".state/a"] != "blob1" {
@@ -79,8 +82,9 @@ func TestEveryRepositoryQuestionReachesGitHubWithItsArguments(t *testing.T) {
 		"open_pull work main",
 		"read main a.bin",
 		"read main missing",
-		`commit work "msg" a "\xff\x00" delete=false`,
-		`commit work "msg" b "" delete=true`,
+		`commit work "msg" a "\xff\x00" delete=false base=` + seam.NoFile,
+		`commit work "msg" b "" delete=true base=b1`,
+		"blob b1",
 		"list main .state/",
 		"branch_from new main",
 		"close 12",
@@ -89,7 +93,7 @@ func TestEveryRepositoryQuestionReachesGitHubWithItsArguments(t *testing.T) {
 	if got != want {
 		t.Fatalf("GitHub got:\n%s\nwant:\n%s", got, want)
 	}
-	if strings.Count(s.got(), "[o/r tok] ") != 17 {
+	if strings.Count(s.got(), "[o/r tok] ") != 18 {
 		t.Fatalf("a call went to another repository or token:\n%s", s.got())
 	}
 }

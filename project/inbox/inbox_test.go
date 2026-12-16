@@ -6,6 +6,7 @@ import (
 	"errors"
 	"io"
 	"log/slog"
+	"strconv"
 	"sync"
 	"testing"
 	"time"
@@ -179,9 +180,14 @@ func (h *fakeHost) DefaultBranch(_ context.Context, project string) string {
 	return h.defaultBranch
 }
 
-func (h *fakeHost) ScheduleDecided(ctx context.Context, pattern, status, by string) {
+func (h *fakeHost) ScheduleDecided(ctx context.Context, pattern, status, by, asked string) {
 	h.live(ctx, "schedule_decided")
-	h.record("schedule_decided", pattern, status, by)
+	h.record("schedule_decided", pattern, status, by+"|"+asked)
+}
+
+func (h *fakeHost) RepositoryDecided(ctx context.Context, approval string, keep bool, by string) {
+	h.live(ctx, "repository_decided")
+	h.record("repository_decided", approval, strconv.FormatBool(keep), by)
 }
 
 func (h *fakeHost) DecideMachine(ctx context.Context, _ who.Identity, id, decision string) error {

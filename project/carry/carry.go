@@ -51,6 +51,10 @@ var tables = []table{
 	{"project_files", byProject, ""},
 	{"project_file_versions", byProject, ""},
 	{"file_uploads", byProject, ""},
+	{"file_proposals", byProject, ""},
+	{"state_files", byProject, ""},
+	{"state_heads", byProject, ""},
+	{"state_holds", byProject, ""},
 	{"pull_requests", byProject, ""},
 	{"pull_request_streams", byProject, ""},
 	{"approvals", byProject, ""},
@@ -226,11 +230,12 @@ func Delete(ctx context.Context, tx pgx.Tx, project string) error {
 	return nil
 }
 
-// Blobs are the names of the project's blobs in store: its files and their versions, its checkpoints, and each
-// thread's cover and step pictures.
+// Blobs are the names of the project's blobs in store: its files, their versions and the files threads proposed,
+// its checkpoints, and each thread's cover and step pictures.
 func Blobs(ctx context.Context, tx pgx.Tx, project string, store *blob.Store) ([]string, error) {
 	rows, err := tx.Query(ctx, `SELECT blob FROM project_files WHERE project_id = $1
 		UNION SELECT blob FROM project_file_versions WHERE project_id = $1
+		UNION SELECT blob FROM file_proposals WHERE project_id = $1 AND status = 'proposed'
 		UNION SELECT c.id FROM checkpoints c JOIN threads t ON t.id = c.thread_id WHERE t.project_id = $1`, project)
 	if err != nil {
 		return nil, err

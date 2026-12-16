@@ -16,21 +16,24 @@ import (
 )
 
 const worktreeCoord = `{"rules":[
+ {"match":["thread.idle"],"steps":[
+   {"mcp":"files_review","args":{"ids":"{{env.file_proposals}}","action":"accept"}}]},
  {"match":["chat.message","start:"],"steps":[
    {"mcp":"start_thread","args":{"title":"{{env.text}}","goal":"{{env.text}}","needs":{"kind":"code","repo":"acme/web"}}}]},
  {"match":["New event"],"steps":[{"sleep_ms":1}]}
 ]}`
 
 // worktreeWorker draws a picture into the project's bucket folder through the mount, writes a note under
-// .zeus/files/ in its worktree and opens a pull request with it. It fails when it was given a synced folder.
+// .zeus/files/ in its worktree and proposes it. It fails when it was given a synced folder.
 const worktreeWorker = `{"rules":[
  {"match":["start: draw"],"steps":[
-   {"tool":"Bash","input":{"command":"test -z \"$PROJECT_FILES\" && test -n \"$PROJECT_ASSETS\" && mkdir -p \"$PROJECT_ASSETS/draw\" && printf 'PNGDATA' > \"$PROJECT_ASSETS/draw/sketch.png\" && git fetch -q origin zeus/integration && git checkout -q -B draw origin/zeus/integration && mkdir -p .zeus/files/notes && printf '# Sketch notes\n' > .zeus/files/notes/sketch.md && git add .zeus/files && git -c user.name=w -c user.email=w@example.com commit -qm 'Sketch notes' && git push -q origin HEAD:draw && echo pushed","description":"Draw"}},
-   {"mcp":"open_pull_request","args":{"title":"Sketch notes","head":"draw"}},{"text":"drawn"}]}
+   {"tool":"Bash","input":{"command":"test -z \"$PROJECT_FILES\" && test -n \"$PROJECT_ASSETS\" && mkdir -p \"$PROJECT_ASSETS/draw\" && printf 'PNGDATA' > \"$PROJECT_ASSETS/draw/sketch.png\" && git fetch -q origin zeus/integration && git checkout -q -B draw origin/zeus/integration && mkdir -p .zeus/files/notes && printf '# Sketch notes\n' > .zeus/files/notes/sketch.md && echo written","description":"Draw"}},
+   {"mcp":"file_propose","args":{"path":"notes/sketch.md"}},{"text":"drawn"}]}
 ]}`
 
 // A run in a worktree on a worker that mounts the bucket has no synced folder: its picture goes to the project's
-// bucket folder through the mount and shows in Files, and its note is in its pull request under .zeus/files/.
+// bucket folder through the mount and shows in Files, and the note it proposes from its worktree lands on the
+// integration branch once the coordinator accepts it (single-writer).
 func TestFilesAreInTheWorktree(t *testing.T) {
 	bucket := kit.NewBucket(t)
 	// One key for every worker, as with a server that makes no users: SeaweedFS takes up to minutes to honour a
@@ -72,9 +75,11 @@ func TestFilesAreInTheWorktree(t *testing.T) {
 	if !found {
 		t.Fatal("the picture is not in the project's bucket folder")
 	}
-	if body, ok := b.GitHub.File("acme/web", "draw", ".zeus/files/notes/sketch.md"); !ok || body != "# Sketch notes\n" {
-		t.Fatalf("the note on the pull request's branch: %q %v", body, ok)
-	}
+	stack.Eventually(t, 60*time.Second, "the accepted note on the integration branch", func() bool {
+		body, _ := b.GitHub.File("acme/web", "zeus/integration", ".zeus/files/notes/sketch.md")
+		return body == "# Sketch notes\n"
+	})
+	stack.Eventually(t, 30*time.Second, "the note in Files", func() bool { return slices.Contains(listed(), "notes/sketch.md") })
 	if _, err := os.Stat(filepath.Join(m.State, "work", "projects", pr.Id)); err == nil {
 		t.Fatal("the run was given a synced folder")
 	}

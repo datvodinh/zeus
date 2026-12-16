@@ -21,21 +21,16 @@ import (
 	"example.com/app/shared/db/pgval"
 )
 
-// Memory is files in the repository (.zeus/memory/<kind>/<slug>.md, YAML front matter and text) and the records are
-// their index (D11): the mirror writes a file when its entry changes and the reconcile reads files back, so a change
-// made in git is what the brief and search say. An entry no longer active has no file; git keeps its history.
+// Memory is files in the repository (.zeus/memory/<kind>/<slug>.md, YAML front matter and text) following the records:
+// the mirror writes a file when its entry changes, and a file changed on the branch reaches its entry only when a
+// person keeps the change (Import). An entry no longer active has no file; git keeps its history.
 
 // Folder is where memory files live.
 var Folder = state.File("memory/")
 
-// readBackEvery is how often the upkeep tick reads a project's files back; a brief or a search always does.
-const readBackEvery = 2 * time.Minute
-
 type syncs struct {
 	mu sync.Mutex
-	// read is when each project's files were last read back.
-	read map[string]time.Time
-	// one is each project's lock: one sync at a time a project, so a file is indexed once.
+	// one is each project's lock: one mirror at a time a project, so a file is written once.
 	one map[string]*sync.Mutex
 }
 
@@ -139,8 +134,8 @@ func parse(p string, body []byte) (parsed, error) {
 	return out, nil
 }
 
-// Files runs the mirror and the reconcile for every project with a repository, after moving workspace memory into
-// each project. The upkeep tick calls it.
+// Files runs the mirror for every project with a repository, after moving workspace memory into each project. The
+// upkeep tick calls it.
 func (s *Service) Files(ctx context.Context) {
 	if n, err := s.q.CopyWorkspaceMemory(ctx); err == nil && n > 0 {
 		_ = s.q.RetireWorkspaceMemory(ctx)
@@ -150,27 +145,18 @@ func (s *Service) Files(ctx context.Context) {
 		return
 	}
 	for _, p := range ps {
-		s.syncAt(ctx, p, false)
+		s.Sync(ctx, p)
 	}
 }
 
-// Sync brings a project's memory index and files together before a brief or a search, so they say what the
-// integration branch says now.
-func (s *Service) Sync(ctx context.Context, project string) { s.syncAt(ctx, project, true) }
-
-// syncAt writes what changed in the index to files, then reads the files back when now is set or they were last
-// read readBackEvery ago.
-func (s *Service) syncAt(ctx context.Context, project string, now bool) {
+// Sync writes what changed in a project's index to its files, before a brief or a search and every upkeep tick.
+func (s *Service) Sync(ctx context.Context, project string) {
 	if s.files == nil {
 		return
 	}
 	s.syncs.mu.Lock()
 	if s.syncs.one == nil {
-		s.syncs.one, s.syncs.read = map[string]*sync.Mutex{}, map[string]time.Time{}
-	}
-	due := now || time.Since(s.syncs.read[project]) >= readBackEvery
-	if due {
-		s.syncs.read[project] = time.Now()
+		s.syncs.one = map[string]*sync.Mutex{}
 	}
 	one := s.syncs.one[project]
 	if one == nil {
@@ -181,12 +167,6 @@ func (s *Service) syncAt(ctx context.Context, project string, now bool) {
 	one.Lock()
 	defer one.Unlock()
 	s.mirror(ctx, project)
-	if !due {
-		return
-	}
-	if err := s.reconcile(ctx, project); err != nil && !errors.Is(err, state.ErrNoRepository) {
-		s.logger().Info("memory files not read; the index stays as it is", "project", project, "err", err)
-	}
 }
 
 func (s *Service) logger() *slog.Logger {
@@ -237,88 +217,66 @@ func memoryGone(e store.MemoryEntry) string {
 	return e.Status
 }
 
-// reconcile reads the project's memory files at the integration branch's head into the index: a file changed in git
-// changes its entry, a new file is a new entry, and an entry whose file was removed is retired. A rule is the
-// person's word, so a rule file the index does not know waits as a proposal, and a rule changed in git is not taken.
-func (s *Service) reconcile(ctx context.Context, project string) error {
-	// The index first: an entry written after the listing must not look removed.
+// Import takes a memory file a person kept on the branch into the index: a changed file changes its entry, a new
+// file is a new entry, and a removed file retires its entry. The person kept it, so a rule is taken as theirs.
+func (s *Service) Import(ctx context.Context, project, p string, body []byte, found bool, by string) error {
 	es, err := s.q.ProjectMemory(ctx, pgval.PText(project))
 	if err != nil {
 		return err
 	}
-	l, err := s.files.List(ctx, project, Folder)
+	var cur *store.MemoryEntry
+	for i := range es {
+		if es[i].Path == p {
+			cur = &es[i]
+			break
+		}
+	}
+	if !found {
+		if cur == nil || cur.Status != "active" {
+			return nil
+		}
+		if _, err := s.q.SetMemoryStatus(ctx, store.SetMemoryStatusParams{ID: cur.ID, Status: "retired"}); err != nil {
+			return err
+		}
+		return s.q.SetMemoryFile(ctx, store.SetMemoryFileParams{ID: cur.ID})
+	}
+	f, err := parse(p, body)
 	if err != nil {
 		return err
 	}
-	byPath, byID := map[string]store.MemoryEntry{}, map[string]store.MemoryEntry{}
-	for _, e := range es {
-		byID[e.ID] = e
-		if e.Path != "" {
-			byPath[e.Path] = e
+	taken := false
+	for i := range es {
+		if es[i].ID == f.id {
+			taken = true
+			if cur == nil {
+				cur = &es[i]
+			}
 		}
 	}
-	for p, sha := range l.Files {
-		e, known := byPath[p]
-		if l.Waiting[p] || (known && e.Mirrored == sha) {
-			continue
-		}
-		body, found, err := s.files.Read(ctx, project, p)
-		if err != nil || !found {
-			continue
-		}
-		f, err := parse(p, body)
-		if err != nil {
-			s.logger().Info("memory file left out", "path", p, "err", err)
-			continue
-		}
-		if !known {
-			if old, ok := byID[f.id]; ok && old.ProjectID.String == project {
-				e, known = old, true
-			}
-		}
-		if known && (e.Kind == "rule" || f.kind == "rule") {
-			// Not taken; remembered as read, so it is not read again until it changes.
-			_ = s.q.SetMemoryFile(ctx, store.SetMemoryFileParams{ID: e.ID, Path: e.Path, Mirrored: sha})
-			continue
-		}
-		if known {
-			_, err = s.q.MemoryFromFile(ctx, store.MemoryFromFileParams{
-				ID: e.ID, Body: f.text, Kind: f.kind, Subject: f.subject, Pinned: f.pinned, ExpiresAt: f.expires, DueAt: f.due,
-				Status: "active", Path: p, Mirrored: sha,
-			})
-			if err == nil {
-				_ = s.q.InsertMemoryVersion(ctx, store.InsertMemoryVersionParams{EntryID: e.ID, Version: e.Version, Body: e.Body, Actor: e.Actor, UpdatedAt: e.UpdatedAt})
-			}
-			continue
-		}
-		id := f.id
-		if _, taken := byID[id]; id == "" || taken || !strings.HasPrefix(id, "mem_") {
-			id = ids.New("mem")
-		}
-		status := "active"
-		if f.kind == "rule" {
-			status = "proposed"
-		}
-		ne, err := s.q.InsertMemory(ctx, store.InsertMemoryParams{
-			ID: id, ProjectID: pgval.PText(project), Kind: f.kind, Subject: f.subject, Body: f.text,
-			Pinned: f.pinned, Status: status, Actor: "repository", Trust: "peer", ExpiresAt: f.expires,
+	sha := state.BlobSHA(body)
+	if cur != nil {
+		_, err := s.q.MemoryFromFile(ctx, store.MemoryFromFileParams{
+			ID: cur.ID, Body: f.text, Kind: f.kind, Subject: f.subject, Pinned: f.pinned, ExpiresAt: f.expires, DueAt: f.due,
+			Status: "active", Path: p, Mirrored: sha, Actor: "human", Trust: "principal",
 		})
-		if err != nil {
-			continue
+		if err == nil {
+			_ = s.q.InsertMemoryVersion(ctx, store.InsertMemoryVersionParams{EntryID: cur.ID, Version: cur.Version, Body: cur.Body, Actor: cur.Actor, UpdatedAt: cur.UpdatedAt})
 		}
-		if f.due.Valid {
-			_, _ = s.q.SetMemoryDue(ctx, store.SetMemoryDueParams{ID: ne.ID, DueAt: f.due})
-		}
-		_ = s.q.SetMemoryFile(ctx, store.SetMemoryFileParams{ID: ne.ID, Path: p, Mirrored: sha})
+		return err
 	}
-	for p, e := range byPath {
-		if _, there := l.Files[p]; there || l.Waiting[p] || e.Status != "active" || e.Mirrored == "" {
-			continue
-		}
-		// Its file was removed in git: the entry goes too.
-		if _, err := s.q.SetMemoryStatus(ctx, store.SetMemoryStatusParams{ID: e.ID, Status: "retired"}); err == nil {
-			_ = s.q.SetMemoryFile(ctx, store.SetMemoryFileParams{ID: e.ID})
-		}
+	id := f.id
+	if id == "" || taken || !strings.HasPrefix(id, "mem_") {
+		id = ids.New("mem")
 	}
-	return nil
+	ne, err := s.q.InsertMemory(ctx, store.InsertMemoryParams{
+		ID: id, ProjectID: pgval.PText(project), Kind: f.kind, Subject: f.subject, Body: f.text, Pinned: f.pinned,
+		Status: "active", Actor: "human", Trust: "principal", ExpiresAt: f.expires, Cite: "kept from the repository by " + by,
+	})
+	if err != nil {
+		return err
+	}
+	if f.due.Valid {
+		_, _ = s.q.SetMemoryDue(ctx, store.SetMemoryDueParams{ID: ne.ID, DueAt: f.due})
+	}
+	return s.q.SetMemoryFile(ctx, store.SetMemoryFileParams{ID: ne.ID, Path: p, Mirrored: sha})
 }

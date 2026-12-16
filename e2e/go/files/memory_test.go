@@ -18,8 +18,6 @@ import (
 // knowing it. Secrets never get in, and Claude Code's own memory is off.
 func TestProjectMemory(t *testing.T) {
 	b := stack.StartBroker(t, stack.Options{})
-	// A proposal is a pull request, and accepting it merges it: the merge must put its file on the branch.
-	b.GitHub.Git = true
 	_, app := b.Owner()
 	pr := kit.NewProject(t, app, "Shop")
 	chat := "chat:" + pr.Id

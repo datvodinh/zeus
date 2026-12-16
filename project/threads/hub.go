@@ -13,6 +13,7 @@ import (
 
 	"example.com/app/project/agents"
 	"example.com/app/project/desktops"
+	"example.com/app/project/files"
 	"example.com/app/project/forge"
 	"example.com/app/project/inbox"
 	"example.com/app/project/memory"
@@ -57,6 +58,7 @@ type Parts struct {
 	Checkpoints *Checkpoints
 	Credentials seam.Credentials
 	Desktops    *desktops.Service
+	Files       *files.Service
 	Forge       *forge.Service
 	Inbox       *inbox.Service
 	Logins      seam.Logins

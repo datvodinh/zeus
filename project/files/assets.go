@@ -96,7 +96,7 @@ func (s *Service) assetsBack(ctx context.Context, project string) {
 	for _, o := range objs {
 		seen[o.Path] = true
 		cur, ok := rows[o.Path]
-		if cleanOK(o.Path) != nil || strings.HasSuffix(o.Path, assets.RefSuffix) || (ok && !inAssets(cur.Blob)) {
+		if !cleanOK(o.Path) || strings.HasSuffix(o.Path, assets.RefSuffix) || (ok && !inAssets(cur.Blob)) {
 			continue
 		}
 		if ok && cur.Size == o.Size && !o.Modified.After(cur.UpdatedAt.Time) {

@@ -40,7 +40,7 @@ func AgentTools(computer bool) []m.Tool {
 			}, "title"),
 		},
 		{
-			Name: "report_output", Description: "Attach this thread's result: a pull request you opened, or a link. A file is not a result: commit it in your worktree, push and open_pull_request, then report the pull request.",
+			Name: "report_output", Description: "Attach this thread's result: a pull request you opened, or a link. A file is not a result: commit it in your worktree, push and open_pull_request, then report the pull request; a document for the project's files is proposed with file_propose.",
 			Schema: m.Obj(map[string]any{"kind": m.Str("pr | link"), "name": m.Str("short name"), "url": m.Str("the pull request's or the link's URL")}, "name"),
 		},
 	}
@@ -136,7 +136,7 @@ func memoryTools() []m.Tool {
 			Schema: m.Obj(map[string]any{"id": m.Str("entry id"), "subject": m.Str("subject")}),
 		},
 		{
-			Name: "memory_propose", Description: "Propose a lasting fact, decision, pointer or lesson for every thread in the project (under 600 characters, never secrets). The coordinator reviews it when your turn ends: in a project with a repository it is a pull request into the integration branch. At most 3 per turn.",
+			Name: "memory_propose", Description: "Propose a lasting fact, decision, pointer or lesson for every thread in the project (under 600 characters, never secrets). The coordinator reviews it when your turn ends; until then only this thread sees it. At most 3 per turn.",
 			Schema: m.Obj(map[string]any{
 				"text": m.Str("the entry"), "kind": m.Str("fact | decision | pointer | lesson | preference | rule (default fact)"),
 				"subject": m.Str("short topic, e.g. checkout"), "supersedes": m.Str("id of the entry this replaces"),
@@ -145,6 +145,13 @@ func memoryTools() []m.Tool {
 		{
 			Name: "state_get", Description: "What is happening in the project now: the threads you may see, their state and latest line, Inbox items and the next scheduled runs.",
 			Schema: m.Obj(map[string]any{}),
+		},
+		{
+			Name: "file_propose", Description: "Propose a file for the project's files from your worktree: by default .zeus/files/<path>. Leave .zeus/ out of your commits: a pull request that carries it is not merged. The coordinator accepts or rejects it when your turn ends; until then only this thread has it. It is made from the version your branch started from: when the project's file moved on since, it is refused, and you rebase onto the integration branch and propose again. When your folder is not a git worktree, save the file in your project files instead.",
+			Schema: m.Obj(map[string]any{
+				"path": m.Str("where it goes in the project's files, e.g. notes/plan.md"), "from": m.Str("a file of your worktree to send instead, relative to your folder"),
+				"delete": m.Bool("propose removing the file"),
+			}, "path"),
 		},
 	}
 }

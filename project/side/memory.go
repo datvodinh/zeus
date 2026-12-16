@@ -2,11 +2,8 @@ package side
 
 import (
 	"context"
-	"encoding/json"
-	"fmt"
 	"time"
 
-	"example.com/app/shared/common/wire"
 	"example.com/app/shared/db/gen/store"
 	pb "example.com/app/shared/gen/protocolv1"
 )
@@ -40,8 +37,8 @@ func (s *Side) workspaceTZ(ctx context.Context) *time.Location {
 	return loc
 }
 
-// memoryTick runs from housekeeping every second; memory does its work every 15 seconds, files read .zeus/files/
-// back every 2 minutes and drop old versions once an hour.
+// memoryTick runs from housekeeping every second; memory does its work every 15 seconds, files follow the bucket
+// folders every 2 minutes and drop old versions once an hour.
 func (s *Side) memoryTick(ctx context.Context) {
 	if time.Since(s.lastMemoryTick) < 15*time.Second {
 		return
@@ -60,16 +57,4 @@ func (s *Side) memoryTick(ctx context.Context) {
 		s.lastFilesUpkeep = time.Now()
 		s.Files.Upkeep(ctx)
 	}
-}
-
-func (h memoryHost) MergeProposal(ctx context.Context, project string, number int) error {
-	var out struct {
-		OK    bool   `json:"ok"`
-		Error string `json:"error"`
-	}
-	_ = json.Unmarshal([]byte(h.s.Forge.CoordinatorMerge(ctx, project, fmt.Sprintf(`{"number":%d}`, number))), &out)
-	if !out.OK {
-		return wire.Errf("merge_failed", "the proposal's pull request #%d did not merge: %s", number, out.Error)
-	}
-	return nil
 }

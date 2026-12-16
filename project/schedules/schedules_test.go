@@ -29,6 +29,7 @@ type fakeHost struct {
 	audits   []string
 	started  []StartArgs
 	canceled []string
+	asked    []string
 	tz       string
 	startErr error
 	// startedCh gets a value each time a thread is started, so a test can wait for a run that fires on its own.
@@ -71,6 +72,12 @@ func (h *fakeHost) StartThread(_ context.Context, a StartArgs) (*pb.Thread, erro
 		return nil, err
 	}
 	return &pb.Thread{Id: "thr_for_" + a.ScheduleRun}, nil
+}
+
+func (h *fakeHost) AskSchedule(_ context.Context, sc *pb.Schedule, what string) {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	h.asked = append(h.asked, sc.Id+" "+what)
 }
 
 func (h *fakeHost) CancelRun(_ context.Context, machine, run, reason string) {

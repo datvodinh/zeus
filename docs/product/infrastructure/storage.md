@@ -13,27 +13,63 @@ the state writer (`project/state`). A write is checked for secrets (refused with
 kept as a row of `state_changes` (one a path, the latest winning) and committed by the project side through the
 broker's GitHub App with the Git Data API (a tree on the branch's head, a commit by the App, the branch moved forward
 only), so it works the same wherever the project side runs and never touches the default branch. While GitHub cannot
-be reached the rows wait and the writer tries again every `-pull-poll`; `Project.state_unpushed` counts them. Reads
-take the waiting row, else the branch's head; the brief reads `.zeus/instructions.md` there, and `projects.instructions`
-follows the file as its copy for the apps.
+be reached the rows wait and the writer tries again every `-pull-poll`; `Project.state_unpushed` counts them. The
+brief reads `projects.instructions`, and `.zeus/instructions.md` follows it.
 
-Memory entries are files too, `.zeus/memory/<kind>/<slug>.md` on the same branch, with the records as their index
-([coordinator.md](../agents/coordinator.md#project-memory)). Schedules are files too, `.zeus/schedules/<name>.yaml`, with their rows as the scheduler's index
+Memory entries are files too, `.zeus/memory/<kind>/<slug>.md` on the same branch, following their entries in the
+records ([coordinator.md](../agents/coordinator.md#project-memory)). Schedules are files too, `.zeus/schedules/<name>.yaml`, following their rows
 ([schedules.md](../agents/schedules.md)), and so is the project's policy, `.zeus/policy.yaml`, written from Settings
 and read only in a version the project side trusts ([approvals.md](../agents/approvals.md#approvals-and-policy)).
+
+### One writer
+
+Only the state writer commits `.zeus/`, and it never commits over a version it has not seen
+([single-writer](../../projects/single-writer/README.md)). It keeps the blob it last wrote at each path
+(`state_files`), and every change it commits names that blob as its base: the broker refuses the commit as `stale`
+when the branch has anything else there (`Commit` in `broker/pkg/github`). Nothing is read back from git: briefs,
+search, schedules, the policy and Files read the records, which hold what the writer applied.
+
+The first time it works on a repository the writer takes `.zeus/` at the branch's head as its own (`state_heads`),
+with no card. From then on, every `-pull-poll` it compares `.zeus/` at the head with what it wrote, and a difference
+it did not make (an edit on GitHub, a push) is held (`state_holds`) as one Inbox card a pass, `repository_change`:
+Approve keeps it, and the feature that owns the path takes it into its records (memory, schedules, files, the
+instructions, the policy); Deny puts back the writer's version. A card nobody answers in 7 days is put back. A write
+to a held file waits for the answer; every other file keeps committing.
+
+```mermaid
+flowchart LR
+  w[A thread] -->|proposes, with its base| p[(Proposals in the records)]
+  c[Coordinator] -->|writes, accepts or rejects| p
+  y[You, in the apps] -->|write| r
+  p -->|accepted| r[The state writer]
+  r -->|"commits, naming each file's base"| g[(.zeus/ on zeus/integration)]
+  g -.->|a change the writer did not make| h[Held as an Inbox card]
+  h -->|Approve: kept| r
+  h -->|Deny: put back| r
+```
+
+Threads never write `.zeus/`: they propose. A memory proposal is an entry with the status `proposed`, and a file
+proposal a row of `file_proposals` that names the version it was made from; the coordinator accepts or rejects both
+when the thread's turn ends, and an accepted file whose version moved on comes back `stale` and is not written. The
+coordinator's merge refuses a pull request that touches `.zeus/`
+([coordinator.md](../agents/coordinator.md#what-it-does-and-cannot-do)). Runs still hold a token that can push
+([gaps.md](../../engineering/gaps.md#workers-propose-one-writer-commits-2026-12-16)).
 
 The project's files ([apps.md](../apps.md#project-files)) of a project with a repository are split by one rule
 (`project/files/git.go`, `ForGit`): UTF-8 text with no NUL, under 5 MB and with no secret is kept at
 `.zeus/files/<path>` on the integration branch, written by the state writer; a binary, a file of 5 MB or more or text
 holding a secret is an asset (`project/files/assets.go`): an object at `<workspace>/assets/<project>/<path>` in the
 broker's bucket, stored as it is, not sealed, with a reference file at `.zeus/files/<path>.ref.yaml` (`object`,
-`sha256`, `size`, `type`). Every write takes the rule: an upload from an app, the coordinator's `files_write`, a
-run's sync where there is still one. A file's row in `project_files` is its index, and its `blob` column says where
-the bytes are: `git:<blob sha>` or `asset:<sha256>`. Every 2 minutes (or `-pull-poll`, if shorter) the project side
-reads `.zeus/files/` back from the branch's head, so a text file or a reference file a thread's pull request adds,
-changes or removes is what the apps and the next runs see; it lists the project's bucket folder too, so an object a
-run writes through its mount gets a row and a reference file, one it rewrites a new row version, and one it removes
-leaves. Each pass also moves up to 50 sealed files into git or the bucket folder with the same path and version.
+`sha256`, `size`, `type`). Every write takes the rule: an upload from an app, the coordinator's `files_write`, an
+accepted proposal. A file's row in `project_files` is its index, and its `blob` column says where the bytes are:
+`git:<blob sha>` or `asset:<sha256>`. A run's change is a proposal: what it changes in its synced folder when its turn
+ends, or offers with `file_propose` from its worktree (`.zeus/files/<path>` there, made from the content its branch
+started from, and refused when the project's file has moved on since), waits as a row of `file_proposals` for the
+coordinator's `files_review`, and only its own thread sees it before then. A text or reference file changed on the
+branch outside the app is held as above, and kept, it is what the apps and the next runs see. Every 2 minutes (or
+`-pull-poll`, if shorter) the project side lists the project's bucket folder, so an object a run writes through its
+mount gets a row and a reference file, one it rewrites a new row version, and one it removes leaves. Each pass also
+moves up to 50 sealed files into git or the bucket folder with the same path and version.
 Git is a project's history: it keeps no versions of its own, no Recently Deleted (a delete removes the file from the
 branch and its object from the bucket) and no conflict copies (the last write wins); versions, Recently Deleted and
 conflict copies from before stay until upkeep drops them and are not moved. The project side on a worker reaches the

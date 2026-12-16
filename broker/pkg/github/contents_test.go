@@ -150,15 +150,17 @@ func TestCommitWhoseRefMoveIsRefusedOtherwisePassesTheRefusalOn(t *testing.T) {
 
 const treeRoute = "GET /repos/acme/api/git/trees/c0?recursive=1"
 
-func TestListFilesKeepsBlobsUnderThePrefix(t *testing.T) {
+func TestListFilesListsOnlyThePrefixsFolder(t *testing.T) {
 	t.Parallel()
-	h := newHub(t).on(headRef, 200, headRefBody).on(treeRoute, 200, `{"tree":[
-		{"path":"docs","type":"tree","sha":"d"},
-		{"path":"docs/a.md","type":"blob","sha":"1"},
-		{"path":"docs/sub/b.md","type":"blob","sha":"2"},
-		{"path":"docs2/c.md","type":"blob","sha":"3"},
-		{"path":"src/main.go","type":"blob","sha":"4"},
-		{"path":"docs/mod","type":"commit","sha":"5"}]}`)
+	h := newHub(t).on(headRef, 200, headRefBody).
+		on("GET /repos/acme/api/git/trees/c0", 200, `{"tree":[
+			{"path":"docs","type":"tree","sha":"d"},{"path":"docs2","type":"tree","sha":"d2"},{"path":"src","type":"tree","sha":"s"}]}`).
+		on("GET /repos/acme/api/git/trees/d?recursive=1", 200, `{"tree":[
+			{"path":"a.md","type":"blob","sha":"1"},
+			{"path":"sub","type":"tree","sha":"x"},
+			{"path":"sub/b.md","type":"blob","sha":"2"},
+			{"path":"mod","type":"commit","sha":"5"}]}`).
+		on(treeRoute, 200, `{"tree":[{"path":"a","type":"blob","sha":"1"},{"path":"b/c","type":"blob","sha":"2"}]}`)
 	got, err := h.repo().ListFiles(context.Background(), "feat/x", "docs/")
 	if err != nil {
 		t.Fatal(err)
@@ -166,8 +168,19 @@ func TestListFilesKeepsBlobsUnderThePrefix(t *testing.T) {
 	if want := map[string]string{"docs/a.md": "1", "docs/sub/b.md": "2"}; !reflect.DeepEqual(got, want) {
 		t.Fatalf("got %v, want %v", got, want)
 	}
+	if h.count(treeRoute) != 0 {
+		t.Fatal("the whole repository was listed for one folder")
+	}
+	one, err := h.repo().ListFiles(context.Background(), "feat/x", "docs/a")
+	if want := map[string]string{"docs/a.md": "1"}; err != nil || !reflect.DeepEqual(one, want) {
+		t.Fatalf("a file's prefix: %v, %v", one, err)
+	}
+	none, err := h.repo().ListFiles(context.Background(), "feat/x", "nothere/")
+	if err != nil || len(none) != 0 {
+		t.Fatalf("a folder that is not there: %v, %v", none, err)
+	}
 	all, err := h.repo().ListFiles(context.Background(), "feat/x", "")
-	if err != nil || len(all) != 4 {
+	if err != nil || len(all) != 2 {
 		t.Fatalf("with no prefix: %v, %v", all, err)
 	}
 }
@@ -188,6 +201,68 @@ func TestListFilesRefusals(t *testing.T) {
 		t.Fatalf("a truncated tree was listed as whole: %v", got)
 	}
 	mustContain(t, err, "too big")
+}
+
+// zeusHub has a head whose tree holds .zeus/a.md at blob "a1" and README.md at "r1".
+func zeusHub(t *testing.T) *fakeHub {
+	return commitHub(t).on(moveRef, 200, `{}`).
+		on("GET /repos/acme/api/git/trees/t0", 200, `{"tree":[{"path":".zeus","type":"tree","sha":"z"},{"path":"README.md","type":"blob","sha":"r1"}]}`).
+		on("GET /repos/acme/api/git/trees/z?recursive=1", 200, `{"tree":[{"path":"a.md","type":"blob","sha":"a1"}]}`).
+		on("GET /repos/acme/api/git/trees/t0?recursive=1", 200, `{"tree":[{"path":"README.md","type":"blob","sha":"r1"},{"path":".zeus/a.md","type":"blob","sha":"a1"}]}`)
+}
+
+func TestCommitChecksEachChangesBase(t *testing.T) {
+	t.Parallel()
+	ctx := context.Background()
+	ok := [][]seam.FileChange{
+		{{Path: ".zeus/a.md", Body: []byte("x"), Base: "a1"}},
+		{{Path: ".zeus/new.md", Body: []byte("x"), Base: seam.NoFile}, {Path: ".zeus/a.md", Delete: true, Base: "a1"}},
+		{{Path: "README.md", Body: []byte("x"), Base: "r1"}},
+		{{Path: ".zeus/a.md", Body: []byte("x")}},
+	}
+	for _, changes := range ok {
+		if sha, err := zeusHub(t).repo().Commit(ctx, "feat/x", "m", changes); err != nil || sha != "c1" {
+			t.Errorf("%+v: Commit = %q, %v", changes, sha, err)
+		}
+	}
+	stale := [][]seam.FileChange{
+		{{Path: ".zeus/a.md", Body: []byte("x"), Base: "a0"}},
+		{{Path: ".zeus/a.md", Body: []byte("x"), Base: seam.NoFile}},
+		{{Path: ".zeus/gone.md", Delete: true, Base: "g1"}},
+		{{Path: ".zeus/new.md", Body: []byte("x"), Base: seam.NoFile}, {Path: "README.md", Body: []byte("x"), Base: "r0"}},
+	}
+	for _, changes := range stale {
+		h := zeusHub(t)
+		sha, err := h.repo().Commit(ctx, "feat/x", "m", changes)
+		if !errors.Is(err, seam.ErrStale) || sha != "" {
+			t.Errorf("%+v: Commit = %q, %v; want ErrStale", changes, sha, err)
+		}
+		if h.count(makeTree) != 0 || h.count(moveRef) != 0 {
+			t.Errorf("%+v: a stale change was written", changes)
+		}
+	}
+	h := zeusHub(t)
+	if _, err := h.repo().Commit(ctx, "feat/x", "m", []seam.FileChange{{Path: ".zeus/a.md", Body: []byte("x")}}); err != nil || h.count("GET /repos/acme/api/git/trees/t0") != 0 {
+		t.Fatalf("a change with no base read the tree: %v %v", err, h.seen())
+	}
+}
+
+func TestBlobDecodesWhatGitHubWraps(t *testing.T) {
+	t.Parallel()
+	want := []byte("\x00\xffbinary, and long enough to wrap over more than one line of base64 output here\n")
+	enc := base64.StdEncoding.EncodeToString(want)
+	h := newHub(t).on("GET /repos/acme/api/git/blobs/b1", 200, `{"encoding":"base64","content":"`+enc[:30]+`\n`+enc[30:]+`"}`).
+		on("GET /repos/acme/api/git/blobs/b2", 200, `{"encoding":"utf-8","content":"x"}`)
+	got, err := h.repo().Blob(context.Background(), "b1")
+	if err != nil || !bytes.Equal(got, want) {
+		t.Fatalf("Blob = %q, %v", got, err)
+	}
+	if _, err := h.repo().Blob(context.Background(), "b2"); err == nil {
+		t.Fatal("a blob not in base64 was read")
+	}
+	if _, err := h.repo().Blob(context.Background(), "missing"); err == nil {
+		t.Fatal("a missing blob was read")
+	}
 }
 
 func TestBranchFrom(t *testing.T) {

@@ -58,3 +58,10 @@ func (h scheduleHost) CancelRun(ctx context.Context, machine, run, reason string
 		_ = d.Conn.Push(ctx, &pb.Event{Kind: &pb.Event_RunCancel{RunCancel: &pb.RunCancel{Run: run, Reason: reason}}})
 	}
 }
+
+// AskSchedule puts a schedule that waits for the person in their Inbox, or takes its card away.
+func (h scheduleHost) AskSchedule(ctx context.Context, sc *pb.Schedule, asking string) {
+	if err := h.s.Inbox.ScheduleChange(ctx, sc, asking); err != nil {
+		h.s.logger.Warn("schedule card", "schedule", sc.Id, "err", err)
+	}
+}

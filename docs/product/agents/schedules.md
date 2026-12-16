@@ -29,20 +29,25 @@ flowchart TD
   missed["missed: a fire time the catch-up policy drops"]
 ```
 
-- A schedule is active as soon as it is made, whoever made it; one the coordinator makes also
-  shows in the project chat (`schedule.created` on `chat:<project>`), where you can pause it. An update keeps a paused
-  schedule paused. Only you can delete one.
-- A schedule is a file in the project's repository, `.zeus/schedules/<name>.yaml`, and its row is the scheduler's
-  index (`project/schedules/files.go`). A change made in an app or by the coordinator writes the file; a file changed
-  in git is read back into its row, so an edited schedule runs at its new time and keeps its history; a file added in
-  git is a new schedule and one removed deletes its schedule. A file taken from git is kept as it was written
-  (`schedules.rendered` remembers what its row renders to), so the mirror rewrites it only after the row changes.
-  Schedules merge freely: only the policy file asks you. The coordinator keeps its `schedule_*` tools, since it has
-  no file tools; a thread changes a schedule by editing its file in a pull request.
+- A schedule you make or change in an app is active at once. One the coordinator makes or changes shows in the
+  project chat (`schedule.created` on `chat:<project>`), where you can pause it, and is active at once when it is an
+  agent schedule naming no connection; a script schedule, or one naming a connection, waits for you
+  (`pending_approval`, no next run, `run_now` refused) with a card in the Inbox that says what it runs and which
+  connections it uses ([single-writer](../../projects/single-writer/README.md), D3). Approve and it is active (and
+  its connections reach its runs, as you allowed them); Deny and it is paused. A decision counts only while the
+  schedule still says what its card showed: a newer change has a card of its own, and the older one goes. Saving it
+  in an app, pausing or deleting it takes its card away too. An update keeps a paused schedule paused. Only you can
+  delete one.
+- A schedule is a file in the project's repository, `.zeus/schedules/<name>.yaml`, following its row
+  (`project/schedules/files.go`): a change made in an app or by the coordinator writes the file, and nothing is read
+  back from git. A schedule file changed on the branch outside the app is held for you
+  ([storage.md](../infrastructure/storage.md#one-writer)): kept, an edited file changes its schedule, which runs at
+  its new time and keeps its history, a file added is a new schedule saved by you, and a file removed deletes its
+  schedule; until then the schedule stays as it was. A kept file stays as it was written (`schedules.rendered`
+  remembers what its row renders to), so the mirror rewrites it only after the row changes. The coordinator keeps its
+  `schedule_*` tools, since it has no file tools; a thread asks the coordinator to change a schedule.
 - The apps make and change one with `schedule.set`, run, pause, resume or delete it with `schedule.act`, and read its
-  history with `schedule.runs` ([protocol](../infrastructure/protocol.md#requests)). A row still in the old
-  `pending_approval` state from before schedules were active at once keeps it only while its file is unchanged;
-  any change from an app makes it active.
+  history with `schedule.runs` ([protocol](../infrastructure/protocol.md#requests)).
 - The broker ticks every second and claims due rows with `FOR UPDATE SKIP LOCKED`; runs due on the hour get up to a
   minute of random delay (`-schedule-jitter`).
 - Unattended runs never wait on you: a step that would confirm with you (the short list in

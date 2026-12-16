@@ -303,7 +303,7 @@ func TestResolveFollowsUpByKindOfCard(t *testing.T) {
 	if c := k.h.called("push_decided"); len(c) != 1 || c[0] != (call{"push_decided", "ap_push", "no", ""}) {
 		t.Errorf("push follow-up = %+v", c)
 	}
-	if c := k.h.called("schedule_decided"); len(c) != 1 || c[0] != (call{"schedule_decided", "schedule:sch_9", "allowed", "Ada"}) {
+	if c := k.h.called("schedule_decided"); len(c) != 1 || c[0] != (call{"schedule_decided", "schedule:sch_9", "allowed", "Ada|Nightly"}) {
 		t.Errorf("schedule follow-up = %+v", c)
 	}
 	got := map[string]string{}

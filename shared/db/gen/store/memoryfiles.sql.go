@@ -31,7 +31,7 @@ func (q *Queries) CopyWorkspaceMemory(ctx context.Context) (int64, error) {
 
 const memoryFromFile = `-- name: MemoryFromFile :one
 UPDATE memory_entries SET body = $2, kind = $3, subject = $4, pinned = $5, expires_at = $6, due_at = $7, status = $8,
-  path = $9, mirrored = $10, actor = 'repository', version = version + 1, updated_at = now()
+  path = $9, mirrored = $10, actor = $11, trust = $12, version = version + 1, updated_at = now()
 WHERE id = $1 RETURNING id, project_id, kind, subject, body, pinned, status, version, supersedes, superseded_by, actor, trust, thread_id, cite, expires_at, created_at, updated_at, due_at, reminded_at, path, mirrored, copied_from, pull
 `
 
@@ -46,9 +46,11 @@ type MemoryFromFileParams struct {
 	Status    string
 	Path      string
 	Mirrored  string
+	Actor     string
+	Trust     string
 }
 
-// An entry as a file in the repository says it, the file being newer than what was written.
+// An entry as a file a person kept on the branch says it.
 func (q *Queries) MemoryFromFile(ctx context.Context, arg MemoryFromFileParams) (MemoryEntry, error) {
 	row := q.db.QueryRow(ctx, memoryFromFile,
 		arg.ID,
@@ -61,6 +63,8 @@ func (q *Queries) MemoryFromFile(ctx context.Context, arg MemoryFromFileParams) 
 		arg.Status,
 		arg.Path,
 		arg.Mirrored,
+		arg.Actor,
+		arg.Trust,
 	)
 	var i MemoryEntry
 	err := row.Scan(
@@ -186,19 +190,5 @@ type SetMemoryFileParams struct {
 
 func (q *Queries) SetMemoryFile(ctx context.Context, arg SetMemoryFileParams) error {
 	_, err := q.db.Exec(ctx, setMemoryFile, arg.ID, arg.Path, arg.Mirrored)
-	return err
-}
-
-const setMemoryPull = `-- name: SetMemoryPull :exec
-UPDATE memory_entries SET pull = $2 WHERE id = $1
-`
-
-type SetMemoryPullParams struct {
-	ID   string
-	Pull int32
-}
-
-func (q *Queries) SetMemoryPull(ctx context.Context, arg SetMemoryPullParams) error {
-	_, err := q.db.Exec(ctx, setMemoryPull, arg.ID, arg.Pull)
 	return err
 }

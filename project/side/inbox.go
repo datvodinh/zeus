@@ -68,8 +68,12 @@ func (h inboxHost) ConnectionAllowed(ctx context.Context, ap *pb.Approval) {
 	}
 }
 
-func (h inboxHost) ScheduleDecided(ctx context.Context, pattern, status, by string) {
-	h.s.Schedules.Decided(ctx, pattern, status, by)
+func (h inboxHost) ScheduleDecided(ctx context.Context, pattern, status, by, asked string) {
+	h.s.Schedules.Decided(ctx, pattern, status, by, asked)
+}
+
+func (h inboxHost) RepositoryDecided(ctx context.Context, approval string, keep bool, by string) {
+	h.s.State.Decide(ctx, approval, keep, by)
 }
 
 // ThreadEgress adds the hosts of the connections a thread may have to its allowlist (D20): a connection's values

@@ -34,11 +34,6 @@ type Host interface {
 	Ask(ctx context.Context, d *computers.Machine, a *pb.ApprovalAsk) (*pb.ApprovalDecision, error)
 	// MachineName is a machine's name, empty when it is gone.
 	MachineName(ctx context.Context, id string) string
-	// PolicyChange says whether the coordinator may merge a pull request that changes the policy file, and why not;
-	// the first ask puts a card in the Inbox.
-	PolicyChange(ctx context.Context, project, repo string, number int, head string) (bool, string)
-	// PolicyMerged trusts the policy file a merge a person allowed, or made, left on the integration branch.
-	PolicyMerged(ctx context.Context, project string, body []byte)
 }
 
 type Service struct {

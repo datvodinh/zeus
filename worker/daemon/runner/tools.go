@@ -2,12 +2,20 @@ package runner
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"maps"
+	"net/http"
+	"os"
 	"os/exec"
+	"path"
+	"path/filepath"
 	"slices"
+	"strconv"
 	"strings"
 	"time"
 
@@ -53,6 +61,9 @@ func (r *run) handleSock(ctx context.Context, req toolsock.Request) toolsock.Res
 	case "tool":
 		if t, ok := strings.CutPrefix(req.Tool, "computer_"); ok {
 			return r.computerTool(ctx, t, req.Args)
+		}
+		if req.Tool == "file_propose" {
+			return r.proposeFile(ctx, req.Args)
 		}
 		if req.Tool == "open_pull_request" {
 			req.Args = r.pullRequestArgs(req.Args)
@@ -374,4 +385,92 @@ func repoOfRemote(u string) string {
 func (r *run) agentTool(ctx context.Context, tool string, args []byte) (*pb.Response, error) {
 	r.spool.Drain(2 * time.Second)
 	return r.d.call(ctx, &pb.Request{Params: &pb.Request_AgentTool{AgentTool: &pb.AgentToolCall{Run: r.id, Tool: tool, ArgsJson: string(args)}}})
+}
+
+// proposeFile is file_propose: a file of the run's worktree offered for the project's files. Its base is the
+// content its branch started from, so a file that moved on since is refused, never written over.
+func (r *run) proposeFile(ctx context.Context, raw json.RawMessage) toolsock.Response {
+	var a struct {
+		Path   string `json:"path"`
+		From   string `json:"from"`
+		Delete bool   `json:"delete"`
+	}
+	_ = json.Unmarshal(raw, &a)
+	rel := path.Clean(strings.TrimPrefix(strings.TrimSpace(a.Path), "./"))
+	if a.Path == "" || rel == "." || rel == ".." || strings.HasPrefix(rel, "../") || path.IsAbs(rel) {
+		return toolsock.Response{Error: "path is where the file goes in the project's files, e.g. notes/plan.md"}
+	}
+	git := func(args ...string) ([]byte, error) {
+		return exec.CommandContext(ctx, "git", append([]string{"-C", r.cwd}, args...)...).Output()
+	}
+	top, err := git("rev-parse", "--show-toplevel")
+	if err != nil {
+		if r.files != nil {
+			return toolsock.Response{Error: "your folder is not a git worktree: save the file in your project files, " + r.files.dir + ", and it is proposed when your turn ends"}
+		}
+		return toolsock.Response{Error: "file_propose needs a worktree of the project's repository"}
+	}
+	mb, err := git("merge-base", "HEAD", "origin/"+stategit.IntegrationBranch)
+	if err != nil {
+		return toolsock.Response{Error: "your branch has no base on origin/" + stategit.IntegrationBranch + ": fetch origin and try again"}
+	}
+	in := stategit.Folder + "/files/" + rel
+	baseSum := "none"
+	if b, err := git("show", strings.TrimSpace(string(mb))+":"+in); err == nil {
+		sum := sha256.Sum256(b)
+		baseSum = hex.EncodeToString(sum[:])
+	}
+	c, base, err := r.d.httpClient()
+	if err != nil {
+		return toolsock.Response{Error: err.Error()}
+	}
+	u := r.filesURL(base, rel) + "&base_sha256=" + baseSum
+	var req *http.Request
+	if a.Delete {
+		req, _ = http.NewRequestWithContext(ctx, http.MethodDelete, u, nil)
+	} else {
+		root := strings.TrimSpace(string(top))
+		local := filepath.Join(root, filepath.FromSlash(in))
+		if a.From != "" {
+			local = filepath.Join(r.cwd, filepath.FromSlash(a.From))
+		}
+		resolved, err := filepath.EvalSymlinks(local)
+		if rr, rerr := filepath.EvalSymlinks(root); err == nil && (rerr != nil || !insideDir(rr, resolved)) {
+			return toolsock.Response{Error: "from is a file of your worktree"}
+		}
+		info, err := os.Stat(resolved)
+		switch {
+		case err != nil || !info.Mode().IsRegular():
+			return toolsock.Response{Error: "no file at " + local + ": write it there, or pass delete to propose removing it"}
+		case info.Size() > filesMax:
+			return toolsock.Response{Error: "a project file is at most 25 MB"}
+		case r.scanner().File(resolved, rel):
+			return toolsock.Response{Error: local + " holds what looks like a secret: put the name of the connection that holds it instead"}
+		}
+		f, err := os.Open(resolved)
+		if err != nil {
+			return toolsock.Response{Error: err.Error()}
+		}
+		defer func() { _ = f.Close() }()
+		req, _ = http.NewRequestWithContext(ctx, http.MethodPut, u, f)
+		req.Header.Set("Content-Type", "application/octet-stream")
+	}
+	res, err := c.Do(req)
+	if err != nil {
+		return toolsock.Response{Error: "the project's files did not answer: " + err.Error()}
+	}
+	defer func() { _ = res.Body.Close() }()
+	body, _ := io.ReadAll(io.LimitReader(res.Body, 64<<10))
+	switch {
+	case res.StatusCode == http.StatusNoContent:
+		return toolsock.Response{Text: `{"path":` + strconv.Quote(rel) + `,"delete":true,"proposed":true}`}
+	case res.StatusCode != http.StatusOK:
+		return toolsock.Response{Error: strings.TrimSpace(string(body))}
+	}
+	var out map[string]any
+	if json.Unmarshal(body, &out) == nil && out["proposed"] != true {
+		out["note"] = "the project already has this version: nothing to propose"
+		body, _ = json.Marshal(out)
+	}
+	return toolsock.Response{Text: string(body)}
 }

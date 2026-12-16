@@ -2,7 +2,6 @@ package projects
 
 import (
 	"encoding/json"
-	"fmt"
 	"slices"
 	"strings"
 	"testing"
@@ -101,7 +100,7 @@ func mcpResult(t *testing.T, box *stack.Machine, tool string) []string {
 
 func startMemory(t *testing.T) (*stack.Broker, *stack.App, *stack.Machine, *stack.Machine, *pb.Project) {
 	t.Helper()
-	b := stack.StartBroker(t, stack.Options{})
+	b := stack.StartBroker(t, stack.Options{Env: []string{"BROKER_PULL_POLL=1s"}})
 	b.GitHub.Git = true
 	_, app := b.Owner()
 	pr := app.Do(create(&pb.ProjectCreate{Name: "Web", Repository: "acme/web"})).GetProject().GetProject()
@@ -111,11 +110,24 @@ func startMemory(t *testing.T) (*stack.Broker, *stack.App, *stack.Machine, *stac
 	return b, app, coord, box, pr
 }
 
-// A memory file a thread (or a person) adds in git is memory: the next brief says it and search finds it.
-func TestBriefReadsMemoryFiles(t *testing.T) {
+// single-writer: a memory file added on the branch outside the app is held for you; once you keep it, it is memory:
+// the next brief says it and search finds it.
+func TestAMemoryFileAddedOnTheBranchIsMemoryOnceKept(t *testing.T) {
 	b, app, _, box, pr := startMemory(t)
-	b.GitHub.PutFile("acme/web", "zeus/integration", ".zeus/memory/decision/deploys.md",
+	app.Subscribe("inbox")
+	// The project's first commit: the writer has taken the branch as it was, so what comes next is a change.
+	stack.Eventually(t, 15*time.Second, "the policy file on the integration branch", func() bool {
+		_, ok := b.GitHub.File("acme/web", "zeus/integration", ".zeus/policy.yaml")
+		return ok
+	})
+	const path = ".zeus/memory/decision/deploys.md"
+	b.GitHub.PutFile("acme/web", "zeus/integration", path,
 		"---\nsubject: \"deploys\"\npinned: true\n---\n\nDeploys go through staging first.\n", "Remember how we deploy")
+	kit.Keep(t, app, kit.HeldChange(t, app, path), true)
+	s := schemaOf(t, b, pr.Id)
+	stack.Eventually(t, 15*time.Second, "the kept file is an entry", func() bool {
+		return len(b.Strings(`SELECT id FROM `+s+`.memory_entries WHERE project_id = $1 AND status = 'active' AND body = 'Deploys go through staging first.'`, pr.Id)) == 1
+	})
 	th := kit.StartThread(t, app, pr.Id, "start: recall")
 	kit.WaitFinished(t, app, th.Id, 1)
 	var system string
@@ -135,24 +147,21 @@ func TestBriefReadsMemoryFiles(t *testing.T) {
 	}
 }
 
-// A worker's proposed memory is a pull request into the integration branch (D7). The coordinator's memory_review
-// accept merges it, and the entry is memory with its file there; reject closes it and nothing is kept.
-func TestProposedMemoryIsAPullRequest(t *testing.T) {
+// single-writer: a worker's proposed memory is a row the coordinator reviews, never a pull request. Accepted, the
+// entry is memory and the writer commits its file; rejected, nothing reaches the branch.
+func TestProposedMemoryWaitsForTheCoordinator(t *testing.T) {
 	b, app, coord, box, pr := startMemory(t)
 	th := kit.StartThread(t, app, pr.Id, "start: propose")
 	kit.WaitFinished(t, app, th.Id, 1)
 	var ids []string
 	for _, r := range mcpResult(t, box, "memory_propose") {
 		var p struct {
-			ID   string `json:"id"`
-			Pull int    `json:"pull_request"`
+			ID     string `json:"id"`
+			Status string `json:"status"`
+			Pull   int    `json:"pull_request"`
 		}
-		if json.Unmarshal([]byte(r), &p) != nil || p.Pull == 0 {
-			t.Fatalf("a proposal with no pull request: %s", r)
-		}
-		pull := b.GitHub.API.ByID[fmt.Sprintf("acme/web#%d", p.Pull)]
-		if pull == nil || pull.Base != "zeus/integration" || pull.Head != "memory/"+p.ID {
-			t.Fatalf("the proposal's pull request: %+v", pull)
+		if json.Unmarshal([]byte(r), &p) != nil || p.Status != "proposed" || p.Pull != 0 {
+			t.Fatalf("the proposal: %s", r)
 		}
 		ids = append(ids, p.ID)
 	}
@@ -176,18 +185,9 @@ func TestProposedMemoryIsAPullRequest(t *testing.T) {
 	}
 	b.GitHub.API.Mu.Lock()
 	defer b.GitHub.API.Mu.Unlock()
-	var merged, closed int
 	for _, f := range b.GitHub.API.ByID {
 		if strings.HasPrefix(f.Head, "memory/") {
-			if f.Merged {
-				merged++
-			}
-			if f.Closed {
-				closed++
-			}
+			t.Fatalf("a proposal opened a pull request: %+v", f)
 		}
-	}
-	if merged != 1 || closed != 1 {
-		t.Fatalf("merged %d, closed %d, want 1 and 1", merged, closed)
 	}
 }

@@ -31,14 +31,12 @@ const (
 // GitFolder is where the project's text files are in its repository.
 var GitFolder = stategit.Folder + "/files/"
 
-// Git is the project's integration branch through the state writer.
+// Git is the project's integration branch through the state writer, the one that commits it.
 type Git interface {
 	Write(ctx context.Context, project, p string, body []byte, message string) error
 	Delete(ctx context.Context, project, p, message string) error
-	// Read is the write waiting for its commit, else the branch's head.
-	Read(ctx context.Context, project, p string) (body []byte, found bool, err error)
-	// Files are the files under prefix at the head, path to blob SHA, and the paths with a write still waiting.
-	Files(ctx context.Context, project, prefix string) (files map[string]string, waiting map[string]bool, err error)
+	// Blob is one version of a file by its git name: a write still waiting, or what git keeps.
+	Blob(ctx context.Context, project, sha string) ([]byte, error)
 }
 
 // ForGit says whether these bytes belong in git: text, under gitMax, and no secret in them.
@@ -111,16 +109,15 @@ func (s *Service) bytesOf(ctx context.Context, f store.ProjectFile) ([]byte, err
 	if b, ok := s.cache.get(f.Blob); ok {
 		return b, nil
 	}
-	b, found, err := s.git.Read(ctx, f.ProjectID, GitFolder+f.Path)
+	// The version the row names, whatever the branch has now: a change nobody kept is not read.
+	b, err := s.git.Blob(ctx, f.ProjectID, strings.TrimPrefix(f.Blob, gitBlob))
 	if err != nil {
 		return nil, err
 	}
-	if !found {
-		return nil, wire.Errf("not_found", "%s is not on the project's integration branch", f.Path)
+	if gitID(b) != f.Blob {
+		return nil, wire.Errf("unavailable", "the git host answered other bytes for %s", f.Path)
 	}
-	if gitID(b) == f.Blob {
-		s.cache.put(f.Blob, b)
-	}
+	s.cache.put(f.Blob, b)
 	return b, nil
 }
 
@@ -132,8 +129,8 @@ func (s *Service) dropBytes(id string) {
 	}
 }
 
-// Sync makes each project's files follow .zeus/files/ at its integration branch's head, so what a thread's pull
-// request merged is what the apps and the next runs see, then moves text files still in the bucket into git.
+// Sync makes each project's rows follow its bucket folder, then moves text files still in the bucket into git. A
+// file changed under .zeus/files/ on the branch reaches the rows only when a person keeps the change (Import).
 func (s *Service) Sync(ctx context.Context) {
 	ps, err := s.q.ListProjects(ctx)
 	if err != nil {
@@ -143,7 +140,6 @@ func (s *Service) Sync(ctx context.Context) {
 		if p.Repository == "" || s.git == nil {
 			continue
 		}
-		s.readBack(ctx, p.ID)
 		if s.assets != nil {
 			s.assetsBack(ctx, p.ID)
 		}
@@ -154,97 +150,85 @@ func (s *Service) Sync(ctx context.Context) {
 // moveBatch is how many files one pass moves into git a project, so the first pass after an update stays small.
 const moveBatch = 50
 
-// readBack makes the rows follow .zeus/files/ at the integration branch's head.
-func (s *Service) readBack(ctx context.Context, project string) {
-	head, waiting, err := s.git.Files(ctx, project, GitFolder)
-	if err != nil {
-		return
+// Import takes a file under .zeus/files/ a person kept on the branch into the project's files: a text file is its
+// row's new version, a reference file its asset's, and a removal takes the row away.
+func (s *Service) Import(ctx context.Context, project, full string, body []byte, found bool, _ string) error {
+	p := strings.TrimPrefix(full, GitFolder)
+	if a := assets.AssetPath(p); a != "" {
+		return s.importRef(ctx, project, a, body, found)
 	}
-	stored, err := s.q.ListFiles(ctx, project)
-	if err != nil {
-		return
+	if !cleanOK(p) {
+		return nil
 	}
-	rows := map[string]store.ProjectFile{}
-	for _, f := range stored {
-		rows[f.Path] = f
+	cur, err := s.q.GetFile(ctx, store.GetFileParams{ProjectID: project, Path: p})
+	ok := err == nil
+	if ok && !inGit(cur.Blob) {
+		return nil
 	}
-	for full, sha := range head {
-		p := strings.TrimPrefix(full, GitFolder)
-		if a := assets.AssetPath(p); a != "" {
-			s.refBack(ctx, project, a, full, rows, waiting[full])
-			continue
-		}
-		id := gitBlob + sha
-		cur, ok := rows[p]
-		if waiting[full] || (ok && (cur.Blob == id || !inGit(cur.Blob))) || cleanOK(p) != nil {
-			continue
-		}
-		b, found, err := s.git.Read(ctx, project, full)
-		if err != nil || !found || gitID(b) != id {
-			continue
-		}
-		s.cache.put(id, b)
-		var f store.ProjectFile
+	if !found {
 		if ok {
-			f, err = s.q.UpdateFile(ctx, store.UpdateFileParams{ProjectID: project, Path: p, Version: cur.Version, Blob: id, Sha256: shaHex(b), Size: int64(len(b)), Actor: "thread"})
-		} else {
-			f, err = s.q.InsertFile(ctx, store.InsertFileParams{ProjectID: project, Path: p, Blob: id, Sha256: shaHex(b), Size: int64(len(b)), Actor: "thread"})
+			_ = s.q.DeleteFileRow(ctx, store.DeleteFileRowParams{ProjectID: project, Path: p})
+			s.fileChanged(ctx, cur, "deleted", p)
 		}
-		if err == nil {
-			s.fileChanged(ctx, f, map[bool]string{true: "updated", false: "created"}[ok], "")
-		}
+		return nil
 	}
-	for p, f := range rows {
-		if inAssets(f.Blob) {
-			if _, there := head[refFile(p)]; !there && !waiting[refFile(p)] && s.assets != nil {
-				// The reference is gone from the branch: so is the asset.
-				_ = s.q.DeleteFileRow(ctx, store.DeleteFileRowParams{ProjectID: project, Path: p})
-				_ = s.assets.Delete(ctx, project, p)
-				s.fileChanged(ctx, f, "deleted", p)
-			}
-			continue
-		}
-		if _, there := head[GitFolder+p]; there || !inGit(f.Blob) || waiting[GitFolder+p] {
-			continue
-		}
-		// The file is gone from the branch; git keeps its history.
-		_ = s.q.DeleteFileRow(ctx, store.DeleteFileRowParams{ProjectID: project, Path: p})
-		s.fileChanged(ctx, f, "deleted", p)
+	id := gitID(body)
+	if ok && cur.Blob == id {
+		return nil
 	}
+	s.cache.put(id, body)
+	var f store.ProjectFile
+	if ok {
+		f, err = s.q.UpdateFile(ctx, store.UpdateFileParams{ProjectID: project, Path: p, Version: cur.Version, Blob: id, Sha256: shaHex(body), Size: int64(len(body)), Actor: "human"})
+	} else {
+		f, err = s.q.InsertFile(ctx, store.InsertFileParams{ProjectID: project, Path: p, Blob: id, Sha256: shaHex(body), Size: int64(len(body)), Actor: "human"})
+	}
+	if err != nil {
+		return err
+	}
+	s.fileChanged(ctx, f, map[bool]string{true: "updated", false: "created"}[ok], "")
+	return nil
 }
 
-// refBack makes the row of the asset at p follow its reference file at the head: a reference a pull request brought
-// names an object that is already in the bucket, written through a mount.
-func (s *Service) refBack(ctx context.Context, project, p, full string, rows map[string]store.ProjectFile, waiting bool) {
-	cur, ok := rows[p]
-	if waiting || cleanOK(p) != nil || (ok && !inAssets(cur.Blob)) {
-		return
+// importRef takes a reference file a person kept into its asset's row: it names an object already in the bucket.
+func (s *Service) importRef(ctx context.Context, project, p string, body []byte, found bool) error {
+	cur, err := s.q.GetFile(ctx, store.GetFileParams{ProjectID: project, Path: p})
+	ok := err == nil
+	if !cleanOK(p) || (ok && !inAssets(cur.Blob)) {
+		return nil
 	}
-	b, found, err := s.git.Read(ctx, project, full)
-	if err != nil || !found {
-		return
+	if !found {
+		if ok && s.assets != nil {
+			_ = s.q.DeleteFileRow(ctx, store.DeleteFileRowParams{ProjectID: project, Path: p})
+			_ = s.assets.Delete(ctx, project, p)
+			s.fileChanged(ctx, cur, "deleted", p)
+		}
+		return nil
 	}
-	ref, err := assets.ParseRef(b)
-	if err != nil || ref.Object != p || (ok && cur.Blob == assetBlob+ref.SHA256) {
-		return
+	ref, err := assets.ParseRef(body)
+	if err != nil {
+		return err
+	}
+	if ref.Object != p || (ok && cur.Blob == assetBlob+ref.SHA256) {
+		return nil
 	}
 	var f store.ProjectFile
 	if ok {
-		f, err = s.q.UpdateFile(ctx, store.UpdateFileParams{ProjectID: project, Path: p, Version: cur.Version, Blob: assetBlob + ref.SHA256, Sha256: ref.SHA256, Size: ref.Size, Actor: "thread"})
+		f, err = s.q.UpdateFile(ctx, store.UpdateFileParams{ProjectID: project, Path: p, Version: cur.Version, Blob: assetBlob + ref.SHA256, Sha256: ref.SHA256, Size: ref.Size, Actor: "human"})
 	} else {
-		f, err = s.q.InsertFile(ctx, store.InsertFileParams{ProjectID: project, Path: p, Blob: assetBlob + ref.SHA256, Sha256: ref.SHA256, Size: ref.Size, Actor: "thread"})
+		f, err = s.q.InsertFile(ctx, store.InsertFileParams{ProjectID: project, Path: p, Blob: assetBlob + ref.SHA256, Sha256: ref.SHA256, Size: ref.Size, Actor: "human"})
 	}
-	if err == nil {
-		s.fileChanged(ctx, f, map[bool]string{true: "updated", false: "created"}[ok], "")
+	if err != nil {
+		return err
 	}
+	s.fileChanged(ctx, f, map[bool]string{true: "updated", false: "created"}[ok], "")
+	return nil
 }
 
-func cleanOK(p string) error {
+// cleanOK says whether p is a project file's path as it is: clean, and not in Recently Deleted.
+func cleanOK(p string) bool {
 	c, err := cleanFilePath(p, true)
-	if err == nil && (c != p || strings.HasPrefix(p, trashDir)) {
-		return bad("not a project file path")
-	}
-	return err
+	return err == nil && c == p && !strings.HasPrefix(p, trashDir)
 }
 
 // moveToGit moves up to n sealed files of the project into git or its bucket folder. Same path, version and content: only

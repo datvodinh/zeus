@@ -39,6 +39,19 @@ components:
       description: The file's path inside the project folder
       schema:
         type: string
+    FileBase:
+      name: base
+      in: query
+      description: The version the run had, 0 for a new file; one of base and base_sha256 is required
+      schema:
+        type: integer
+        minimum: 0
+    FileBaseSha:
+      name: base_sha256
+      in: query
+      description: The SHA-256 of the file as the run's branch started from it, or none for no file; one of base and base_sha256 is required
+      schema:
+        type: string
   schemas:
     FileRef:
       type: object
@@ -182,24 +195,19 @@ paths:
     put:
       operationId: runFilePut
       tags: [runs]
-      summary: A file the run changed, sent at turn end
+      summary: A file the run changed, sent at turn end or by file_propose; it is a proposal the coordinator decides
       parameters:
         - $ref: "#/components/parameters/Run"
         - $ref: "#/components/parameters/FilePath"
-        - name: base
-          in: query
-          required: true
-          description: The version the run had, 0 for a new file
-          schema:
-            type: integer
-            minimum: 0
+        - $ref: "#/components/parameters/FileBase"
+        - $ref: "#/components/parameters/FileBaseSha"
       requestBody:
         required: true
         content:
           application/octet-stream: {}
       responses:
         "200":
-          description: Kept. conflict says it was kept beside a newer version instead of over it
+          description: Proposed (proposed, id; version is 0 until it is accepted), or the project already has these bytes (version, no proposal)
           content:
             application/json:
               schema:
@@ -214,25 +222,32 @@ paths:
                     type: string
                   conflict:
                     type: boolean
+                  proposed:
+                    type: boolean
+                  id:
+                    type: string
+        "409":
+          description: base_sha256 is not the file's current version
+          content:
+            text/plain: {}
         default:
           $ref: "#/components/responses/Error"
     delete:
       operationId: runFileDelete
       tags: [runs]
-      summary: A file the run removed
+      summary: A file the run removed, a proposal to delete it; for a new file the thread proposed, the proposal withdrawn
       parameters:
         - $ref: "#/components/parameters/Run"
         - $ref: "#/components/parameters/FilePath"
-        - name: base
-          in: query
-          required: true
-          description: The version the run had
-          schema:
-            type: integer
-            minimum: 1
+        - $ref: "#/components/parameters/FileBase"
+        - $ref: "#/components/parameters/FileBaseSha"
       responses:
         "204":
-          description: Moved to the trash
+          description: Proposed, or nothing to delete
+        "409":
+          description: base_sha256 is not the file's current version
+          content:
+            text/plain: {}
         default:
           $ref: "#/components/responses/Error"
   /v1/download/{file}:

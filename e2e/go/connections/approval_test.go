@@ -95,8 +95,9 @@ func TestAConnectorIsApprovedOncePerThread(t *testing.T) {
 	}
 }
 
-// A scheduled run gets the connections its schedule names, as you saved it, without asking; one the coordinator
-// named is refused at once, with no card, until you save the schedule.
+// A scheduled run gets the connections its schedule names, as you saved it, without asking. A schedule the coordinator
+// made naming one waits for you in the Inbox and does not run (single-writer D3); once you save it in the app it is
+// on, its card goes, and its runs get the connection.
 func TestAScheduleNamesItsConnectors(t *testing.T) {
 	b := stack.StartBroker(t, stack.Options{})
 	_, app := b.Owner()
@@ -142,7 +143,18 @@ func TestAScheduleNamesItsConnectors(t *testing.T) {
 	app.Do(&pb.Request_ChatSend{ChatSend: &pb.ChatSend{Project: pr.Id, Text: "schedule the deploy"}})
 	msg := kit.ChatSays(t, app, pr.Id, "Scheduled sch_")
 	id := strings.TrimSuffix(strings.TrimPrefix(msg.Text, "Scheduled "), ".")
-	ranWith(id, "is not one this schedule names as you saved it")
+	var card *pb.Approval
+	stack.Eventually(t, 30*time.Second, "the schedule's card", func() bool {
+		for _, ev := range app.Events("inbox") {
+			if a := ev.GetApprovalRequested().GetApproval(); a != nil && a.Action == "schedule" && strings.Contains(a.Detail, "uses the connections deploy") {
+				card = a
+			}
+		}
+		return card != nil
+	})
+	if _, err := kit.ActSchedule(app, id, "run_now"); err == nil {
+		t.Fatal("a schedule waiting for you ran")
+	}
 
 	var theirs *pb.Schedule
 	for _, sc := range app.Do(&pb.Request_ScheduleList{ScheduleList: &pb.ScheduleList{Project: pr.Id}}).GetSchedules().GetSchedules() {
@@ -150,6 +162,19 @@ func TestAScheduleNamesItsConnectors(t *testing.T) {
 			theirs = sc
 		}
 	}
-	kit.SetSchedule(t, app, theirs)
+	if theirs.GetState() != "pending_approval" {
+		t.Fatalf("the coordinator's schedule: %+v", theirs)
+	}
+	if saved := kit.SetSchedule(t, app, theirs); saved.State != "active" {
+		t.Fatalf("saved by you: %+v", saved)
+	}
+	stack.Eventually(t, 15*time.Second, "the card goes", func() bool {
+		for _, ev := range app.Events("inbox") {
+			if a := ev.GetApprovalResolved().GetApproval(); a != nil && a.Id == card.Id && a.Status == "expired" {
+				return true
+			}
+		}
+		return false
+	})
 	ranWith(id, "token-2-matches")
 }

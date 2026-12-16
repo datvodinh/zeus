@@ -4,7 +4,6 @@ package memory
 
 import (
 	"context"
-	"errors"
 	"strings"
 	"testing"
 	"time"
@@ -160,7 +159,7 @@ func TestNightlyUpkeepRejectsFoldsAndAsksOnlyForJudgment(t *testing.T) {
 	}
 }
 
-func TestReviewAcceptStopsWhenThePullRequestDoesNotMerge(t *testing.T) {
+func TestAProposalIsARowAndAcceptingItMakesItActive(t *testing.T) {
 	w := newWorld(t)
 	ctx := context.Background()
 	out, err := w.propose("r1", map[string]any{"subject": "dev", "text": "Use pnpm"})
@@ -168,20 +167,49 @@ func TestReviewAcceptStopsWhenThePullRequestDoesNotMerge(t *testing.T) {
 		t.Fatal(err)
 	}
 	w.s.TakeProposals("r1")
-	w.exec(`UPDATE memory_entries SET pull = 7 WHERE id = $1`, out["id"])
-	conflict := errors.New("the pull request has conflicts")
-	w.h.mergeErr = conflict
-	if _, err := w.s.Review(ctx, "p1", map[string]any{"id": out["id"], "action": "accept"}); !errors.Is(err, conflict) {
-		t.Fatalf("Review error = %v, want the merge's", err)
+	if e := w.entry(out["id"].(string)); e.Status != "proposed" || e.Path != "" || e.Pull != 0 {
+		t.Fatalf("a proposal is %s with file %q and pull request %d, want a row and nothing else", e.Status, e.Path, e.Pull)
 	}
-	if e := w.entry(out["id"].(string)); e.Status != "proposed" {
-		t.Fatalf("the entry became %s though its pull request did not merge", e.Status)
-	}
-	w.h.mergeErr = nil
 	if _, err := w.s.Review(ctx, "p1", map[string]any{"id": out["id"], "action": "accept"}); err != nil {
 		t.Fatal(err)
 	}
-	if e := w.entry(out["id"].(string)); e.Status != "active" || e.Path == "" || e.Mirrored == "" {
-		t.Errorf("after the merge: %s, file %q, mirrored %q", e.Status, e.Path, e.Mirrored)
+	if e := w.entry(out["id"].(string)); e.Status != "active" {
+		t.Errorf("accepted, the entry is %s", e.Status)
+	}
+}
+
+func TestAKeptFileIsTheEntryAPersonVouchedFor(t *testing.T) {
+	w := newWorld(t)
+	ctx := context.Background()
+	made := w.write(map[string]any{"kind": "fact", "subject": "port", "text": "The API is on port 3000"})
+	id := made["id"].(string)
+	p := Folder + "fact/port-" + id[len(id)-6:] + ".md"
+	w.exec(`UPDATE memory_entries SET path = $2 WHERE id = $1`, id, p)
+	edited := render(store.MemoryEntry{ID: id, Kind: "fact", Subject: "port", Body: "The API is on port 8080"})
+	if err := w.s.Import(ctx, "p1", p, edited, true, "Dat"); err != nil {
+		t.Fatal(err)
+	}
+	if e := w.entry(id); e.Body != "The API is on port 8080" || e.Actor != "human" || e.Trust != "principal" || e.Status != "active" {
+		t.Errorf("after a kept edit: %q by %s (%s), %s", e.Body, e.Actor, e.Trust, e.Status)
+	}
+	fresh := Folder + "decision/db.md"
+	if err := w.s.Import(ctx, "p1", fresh, []byte("---\nsubject: db\n---\nUse Postgres"), true, "Dat"); err != nil {
+		t.Fatal(err)
+	}
+	var newID, cite string
+	if err := w.pool.QueryRow(ctx, `SELECT id, cite FROM memory_entries WHERE path = $1`, fresh).Scan(&newID, &cite); err != nil {
+		t.Fatalf("a kept new file made no entry: %v", err)
+	}
+	if e := w.entry(newID); e.Kind != "decision" || e.Body != "Use Postgres" || e.Actor != "human" || !strings.Contains(cite, "Dat") {
+		t.Errorf("the new entry is %+v", e)
+	}
+	if err := w.s.Import(ctx, "p1", p, nil, false, "Dat"); err != nil {
+		t.Fatal(err)
+	}
+	if e := w.entry(id); e.Status != "retired" || e.Path != "" {
+		t.Errorf("after a kept removal the entry is %s at %q", e.Status, e.Path)
+	}
+	if err := w.s.Import(ctx, "p1", Folder+"fact/bad.md", []byte("---\nkind: [\n---\n"), true, "Dat"); err == nil {
+		t.Error("a file that does not parse was taken in")
 	}
 }

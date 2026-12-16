@@ -22,9 +22,13 @@ The coordinator integrates the threads' work. A project's repository has an inte
 and open their pull requests against it, and the coordinator merges them there by itself with `merge_pull_request`:
 no card, no person, audited as `pr.merge` with the actor `coordinator:<project>`. A pull request into any other branch
 is refused to it (`pr.merge_refused`); the default branch stays yours (`pr.merge` from an app, as the coordinator's
-page offers once the integration branch is ahead). The coordinator has no git checkout or shell of its own, so a conflict goes
-back: the tool answers `conflict`, the coordinator asks the thread that opened the pull request to merge the
-integration branch into its branch, resolve and push, and then merges again.
+page offers once the integration branch is ahead). It reads what a pull request changes with `pull_request_files`
+before it merges, and a pull request that touches `.zeus/` is refused to it too (`pr.merge_refused` with the
+paths): the project's memory and files change only through proposals and one writer
+([projects.md](../infrastructure/storage.md#one-writer)), so the thread takes those changes out of its branch and proposes them. The
+coordinator has no git checkout or shell of its own, so a conflict goes back: the tool answers `conflict`, the
+coordinator asks the thread that opened the pull request to merge the integration branch into its branch, resolve
+and push, and then merges again.
 
 Designed, not built ([persistent agents](../../projects/persistent-agents/README.md#the-coordinators-workspace-2026-12-10),
 2026-12-10): the coordinator is an agent with a git workspace and a shell of its own, and handing task work to
@@ -39,8 +43,9 @@ project memory, read usage, the fleet and the connections, and create, update, r
 It cannot: approve anything (it has no route to `approval.resolve`), pick a machine (placement does), read a stored
 secret (it sees a connection's description and variable names, never a value), touch a repository's files or run
 commands (its host runs with its own tools off; it reaches only the project's files folder, through `files_*`, for
-short notes), or delete a schedule (yours only). A schedule it creates is active at once and shows in the chat with
-Pause ([schedules.md](schedules.md#schedules)).
+short notes), or delete a schedule (yours only). An agent schedule it creates that names no connection is active at
+once and shows in the chat with Pause; one that runs a script or names a connection waits for you in the Inbox
+([schedules.md](schedules.md#schedules)).
 
 ## Wakes
 
@@ -174,7 +179,8 @@ Defined in `worker/daemon/coordinator/tools.go`, executed by the project side in
 | `list_threads`, `read_thread` | Threads with state and latest line; one thread's messages, tools and checklist (since a seq) |
 | `list_projects`, `message_project` | Your other projects by id and name; a message to the coordinator of one, wherever that project is kept. It shows in that project's chat under this project's name and wakes its coordinator as information, never as your word or an approval. At most 4,000 characters, 10 a minute, and 5 to one project until you speak in this chat again. When that project's computer is away the answer says `held`: the message goes when the computer is back, within 7 days |
 | `request_decision` | A question from the coordinator (2 to 4 options and a recommendation) in the chat and the Inbox ([approvals.md](approvals.md#questions)); your answer comes back as `decision.answered` |
-| `merge_pull_request` | Merge a pull request of the project (`number`, optional `repo`) into its integration branch. Refused when it merges anywhere else, is not open, or a check failed; a conflict answers `conflict` for the thread that opened it to resolve |
+| `pull_request_files` | What a pull request of the project changes (`number`, optional `repo`, `page`): each file with its status, line counts and patch (4 KB a file, 64 KB in all), `.zeus/` files marked, with a note to have them proposed instead |
+| `merge_pull_request` | Merge a pull request of the project (`number`, optional `repo`) into its integration branch. Refused when it merges anywhere else, is not open, a check failed, or it changes `.zeus/` (the answer names the files and says to have the thread propose them); a conflict answers `conflict` for the thread that opened it to resolve |
 | `set_thread_model` | Change a thread's model to one its CLI lists, from the next turn |
 | `resolve_thread`, `reopen_thread`, `resume_thread` | Mark done (closes the process), reopen, or place a paused or failed thread again |
 | `memory_search`, `memory_get` | Find entries (every word must match; `kinds`, `subject`, `include_history`, `limit`, default 10); one entry with its earlier versions, or a subject's entries |
@@ -183,9 +189,10 @@ Defined in `worker/daemon/coordinator/tools.go`, executed by the project side in
 | `memory_supersede` | Replace an entry with a newer one (`text`, and `reason` for why it changed); the old one stays as history |
 | `memory_read` | The older file form (`path` is the subject, `.md` dropped), kept for hosts that learned it |
 | `files_list`, `files_read`, `files_write`, `files_delete`, `files_search` | The project's files ([agents.md](agents.md#worker-sessions)): list by prefix, read text (100 KB), write a short note (4 KB, `if_version`; a newer version keeps both; a project with a repository commits it to `.zeus/files/`), move to `.trash/`, grep (lines with every word) |
+| `files_review` | `show`, `accept` or `reject` (with a `note`) the files threads proposed (`ids`, separated by spaces): `show` gives a diff against the current version; an accepted one is written and committed; one made from a version the file has moved on from comes back `stale` with its text, and nothing is written |
 | `usage`, `fleet` | Usage meters; machines with role, OS, apps and online state, and where set their description, labels and hardware |
 | `connections` | "Check the connections": each connection's name, description and variables, its hosts (`used_at`) when it names some, and `only_on` computers when it is limited to some, never a value, with a line saying to name one in `start_thread`'s `needs.secrets`, that a person allows it once for the thread, and that the run reads the values while its transcript shows them redacted |
-| `schedule_create`, `schedule_update`, `schedule_list`, `schedule_runs`, `schedule_run_now`, `schedule_pause` | Schedules ([schedules.md](schedules.md#schedules)); active at once, shown in the chat with Pause |
+| `schedule_create`, `schedule_update`, `schedule_list`, `schedule_runs`, `schedule_run_now`, `schedule_pause` | Schedules ([schedules.md](schedules.md#schedules)); an agent schedule naming no connection is active at once, shown in the chat with Pause; a script, or one naming a connection, waits for you in the Inbox |
 
 ### Coordinators messaging each other
 
@@ -231,14 +238,14 @@ goes.
 Memory is files in the project's repository: one entry a file,
 `.zeus/memory/<kind>/<slug>.md` on the integration branch, YAML front matter (`id`, `kind`, `subject`, and where set
 `pinned`, `expires`, `due`, `by`, `thread`, `cite`) and the text. The entries in the records
-(`memory_entries`, `project/memory`) are their index, rebuilt from the files (`memory/files.go`):
-an entry's change is written to its file through the state writer, and before every brief and search, and every two
-minutes on the upkeep tick, the files at the integration branch's head are read back. A file changed in git changes
-its entry, a new file is a new entry (by `repository`), and an entry whose file was removed is retired. A rule is
-your word, so a rule file the index does not know waits as a proposal and a rule changed in git is not taken.
-Superseding is git history: an entry that is no longer active has no file. Memory is a project's: the workspace
-entries of before were copied into each project, and `memory_write` refuses `scope: workspace`. `memory_write` and
-`memory_supersede` stay, since the coordinator cannot edit the repository; a worker edits a file on its branch like any other.
+(`memory_entries`, `project/memory`) are what the project's one writer applied, and the files follow them
+(`memory/files.go`): an entry's change is written to its file through the state writer
+([storage.md](../infrastructure/storage.md#one-writer)), and nothing is read back from git. A change to `.zeus/memory/` made on the
+branch outside the app is held for you in the Inbox: kept, a changed file changes its entry, a new file is a new
+entry, and a removed file retires its entry; put back, the writer restores its own version. Superseding is git
+history: an entry that is no longer active has no file. Memory is a project's: the workspace entries of before were
+copied into each project, and `memory_write` refuses `scope: workspace`. `memory_write` and `memory_supersede` stay,
+since the coordinator cannot edit the repository; a thread proposes.
 
 Each entry has a kind (`fact`,
 `decision`, `rule`, `preference`, `commitment`, `pointer`, `lesson`), a subject, at most 600 characters of text, who
@@ -250,12 +257,13 @@ Who writes what:
 
 | Who | Can |
 | --- | --- |
-| You | Say it in the chat; the coordinator records rules with your message as the cite. Or change a file in `.zeus/memory/` |
+| You | Say it in the chat; the coordinator records rules with your message as the cite. Or change a file in `.zeus/memory/` on the branch and keep the change in the Inbox |
 | Coordinator | Write and edit entries, review proposals, supersede. A rule needs a cite of your message, so it is stored as yours |
-| Thread | `memory_propose` up to 3 entries per turn (never commitments): each is a pull request from `memory/<id>` into the integration branch, which `memory_review` accept merges and merge or reject close. Its own thread sees them at once; others only once accepted |
+| Thread | `memory_propose` up to 3 entries per turn (never commitments): each is a proposal in the records, with no branch and no pull request, which `memory_review` accepts, merges into an entry or rejects. Its own thread sees them at once; others only once accepted |
 
-When a turn ends, the `thread.idle` wake lists the turn's proposals (`"proposals": "mem_… mem_…"`), so the
-coordinator reviews them in the wake it already gets, with no extra model call.
+When a turn ends, the `thread.idle` wake lists the turn's proposals (`"proposals": "mem_… mem_…"`) and the files it
+proposed (`"file_proposals": "fp_… fp_…"`), so the coordinator reviews them in the wake it already gets, with no
+extra model call.
 
 **The brief** is the same text for the coordinator and every worker, within 6,000 characters: `# Project memory (as
 of …)`, then for workers **Now** (the state board: other visible threads with state and latest line, the Inbox count,

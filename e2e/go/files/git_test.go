@@ -17,8 +17,8 @@ import (
 const integration = "zeus/integration"
 
 // Text is kept in git: the coordinator's note and an uploaded document are files on the project's integration branch
-// under .zeus/files/, while a picture and a document holding a secret stay in the bucket. What a thread's pull request
-// merges into .zeus/files/ shows in the apps' Files, and what it removes leaves them.
+// under .zeus/files/, while a picture and a document holding a secret stay in the bucket. A file added on the branch
+// outside the app shows in the apps' Files once you keep it, and a removal you keep takes it out.
 func TestTextFilesAreKeptInGit(t *testing.T) {
 	b := stack.StartBroker(t, stack.Options{Env: []string{"BROKER_PULL_POLL=1s"}})
 	br, app := b.Owner()
@@ -77,8 +77,15 @@ func TestTextFilesAreKeptInGit(t *testing.T) {
 		}
 	}
 
-	b.GitHub.PutFile(repo, integration, ".zeus/files/research/survey.md", "# Survey\nmerged from a thread\n", "Merge a thread's survey")
-	stack.Eventually(t, 30*time.Second, "the merged file in Files", func() bool { return slices.Contains(listed(), "research/survey.md") })
-	b.GitHub.RemoveFile(repo, integration, ".zeus/files/research/survey.md", "Remove the survey")
+	const survey = ".zeus/files/research/survey.md"
+	b.GitHub.PutFile(repo, integration, survey, "# Survey\nadded by hand\n", "Add a survey")
+	added := kit.HeldChange(t, app, survey)
+	if slices.Contains(listed(), "research/survey.md") {
+		t.Fatal("a file nobody kept is in Files")
+	}
+	kit.Keep(t, app, added, true)
+	stack.Eventually(t, 30*time.Second, "the kept file in Files", func() bool { return slices.Contains(listed(), "research/survey.md") })
+	b.GitHub.RemoveFile(repo, integration, survey, "Remove the survey")
+	kit.Keep(t, app, kit.HeldChange(t, app, survey, added.Id), true)
 	stack.Eventually(t, 30*time.Second, "the removed file gone from Files", func() bool { return !slices.Contains(listed(), "research/survey.md") })
 }

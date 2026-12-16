@@ -90,6 +90,12 @@ func (r repoClient) Commit(ctx context.Context, branch, message string, changes 
 	return sha, err
 }
 
+func (r repoClient) Blob(ctx context.Context, sha string) ([]byte, error) {
+	var b []byte
+	err := r.c.do(ctx, "github.repo.blob", &b, r.repo, r.token, sha)
+	return b, err
+}
+
 func (r repoClient) ListFiles(ctx context.Context, branch, prefix string) (map[string]string, error) {
 	var out map[string]string
 	err := r.c.do(ctx, "github.repo.list_files", &out, r.repo, r.token, branch, prefix)
@@ -209,6 +215,12 @@ func (s *Server) repo(ctx context.Context, method string, a *in) (any, error) {
 			return nil, a.err
 		}
 		return nil, on.Close(ctx, n)
+	case "github.repo.blob":
+		sha := a.str()
+		if a.err != nil {
+			return nil, a.err
+		}
+		return on.Blob(ctx, sha)
 	case "github.repo.read_file":
 		branch, path := a.str(), a.str()
 		if a.err != nil {

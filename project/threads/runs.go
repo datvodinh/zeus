@@ -301,9 +301,14 @@ func (s *Hub) turnDone(ctx context.Context, r store.Run, t store.Thread, reason 
 	s.Schedules.ThreadEnded(ctx, t, state == "failed", false)
 	if t.Harness != "script" {
 		env := s.host.Envelope(kind, t.ID, "thread", "relay", t.Title, summary)
+		// The ids to review, space separated, so any harness can read them without parsing JSON arrays.
 		if len(proposals) > 0 {
-			// The ids to review, space separated, so any harness can read them without parsing JSON arrays.
 			env = strings.TrimSuffix(env, "}") + `,"proposals":"` + strings.Join(proposals, " ") + `"}`
+		}
+		if s.Files != nil {
+			if fps := s.Files.RunProposals(ctx, t.ProjectID, r.ID); len(fps) > 0 {
+				env = strings.TrimSuffix(env, "}") + `,"file_proposals":"` + strings.Join(fps, " ") + `"}`
+			}
 		}
 		s.host.Wake(ctx, t.ProjectID, kind, env)
 	}

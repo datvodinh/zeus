@@ -29,23 +29,56 @@ func startBriefs(t *testing.T) (*stack.Broker, *stack.App, *stack.Machine, *pb.P
 	return b, app, box, pr
 }
 
-// Instructions edited in the repository, as a person or a pull request would, are what the next run's brief says:
-// the brief reads .zeus/instructions.md at the integration branch's head, and the project's row follows it.
-func TestBriefReadsInstructionsFile(t *testing.T) {
-	b, app, box, pr := startBriefs(t)
-	b.GitHub.PutFile("acme/web", "zeus/integration", instructionsFile, "Write tests first.\n", "Edit the instructions by hand")
-	th := kit.StartThread(t, app, pr.Id, "start: one")
-	kit.WaitFinished(t, app, th.Id, 1)
+// brief is the system prompt of the box's last run.
+func brief(box *stack.Machine) string {
 	var system string
 	for _, c := range kit.Calls(box.Calls(), "start") {
 		system, _ = c["system"].(string)
 	}
-	if !strings.Contains(system, "Project instructions:\nWrite tests first.") || strings.Contains(system, "Be brief.") {
-		t.Fatalf("the run's brief:\n%s", system)
+	return system
+}
+
+// single-writer: instructions edited on the branch outside the app are held for you. Until you decide the brief says
+// what the records have; kept, the records and every brief follow the file.
+func TestAnInstructionsEditOnTheBranchCountsOnceKept(t *testing.T) {
+	b, app, box, pr := startBriefs(t)
+	app.Subscribe("inbox")
+	b.GitHub.PutFile("acme/web", "zeus/integration", instructionsFile, "Write tests first.\n", "Edit the instructions by hand")
+	card := kit.HeldChange(t, app, instructionsFile)
+	if card.Project != pr.Id || !strings.Contains(card.Why, "Approve keeps the change") {
+		t.Fatalf("the card: %+v", card)
 	}
-	stack.Eventually(t, 5*time.Second, "the project's row follows the file", func() bool {
+	th := kit.StartThread(t, app, pr.Id, "start: one")
+	kit.WaitFinished(t, app, th.Id, 1)
+	if s := brief(box); !strings.Contains(s, "Project instructions:\nBe brief.") || strings.Contains(s, "Write tests first.") {
+		t.Fatalf("a change nobody kept reached the brief:\n%s", s)
+	}
+	kit.Keep(t, app, card, true)
+	stack.Eventually(t, 15*time.Second, "the project's row follows the kept file", func() bool {
 		return projectRow(app, pr.Id).GetInstructions() == "Write tests first.\n"
 	})
+	th = kit.StartThread(t, app, pr.Id, "start: two")
+	kit.WaitFinished(t, app, th.Id, 1)
+	if s := brief(box); !strings.Contains(s, "Project instructions:\nWrite tests first.") {
+		t.Fatalf("the brief after keeping:\n%s", s)
+	}
+	onHost(t, b.GitHub, "Write tests first.\n")
+}
+
+// Denied, a change made outside the app is put back by a commit of the writer's, and the records never followed it.
+func TestAnInstructionsEditOnTheBranchThatIsDeniedIsPutBack(t *testing.T) {
+	b, app, _, pr := startBriefs(t)
+	app.Subscribe("inbox")
+	b.GitHub.PutFile("acme/web", "zeus/integration", instructionsFile, "Skip the tests.\n", "Edit the instructions by hand")
+	edit := kit.HeldChange(t, app, instructionsFile)
+	kit.Keep(t, app, edit, false)
+	onHost(t, b.GitHub, "Be brief.")
+	if got := projectRow(app, pr.Id).GetInstructions(); got != "Be brief." {
+		t.Fatalf("the records followed a change you denied: %q", got)
+	}
+	b.GitHub.RemoveFile("acme/web", "zeus/integration", instructionsFile, "Remove the instructions file")
+	kit.Keep(t, app, kit.HeldChange(t, app, instructionsFile, edit.Id), false)
+	onHost(t, b.GitHub, "Be brief.")
 }
 
 // A thread that resolves leaves its summary in the repository: .zeus/threads/<id>.md, YAML front matter with the
@@ -79,22 +112,21 @@ func TestResolvedThreadLeavesASummary(t *testing.T) {
 	}
 }
 
-// A project from before its instructions were a file has them in its records only. Its next brief still says them,
-// and they are written out to .zeus/instructions.md rather than lost.
+// A project from before its instructions were a file has them in its records only. The writer takes its branch as it
+// is once, its next brief still says them, and they are written out to .zeus/instructions.md rather than lost.
 func TestInstructionsFromBeforeAreKept(t *testing.T) {
 	b, app, box, pr := startBriefs(t)
 	b.GitHub.RemoveFile("acme/web", "zeus/integration", instructionsFile, "Remove the instructions file")
-	for _, schema := range b.Strings(`SELECT table_schema::text FROM information_schema.tables WHERE table_name = 'projects' AND (table_schema = 'public' OR table_schema LIKE 'records\_%')`) {
-		b.SQL(`UPDATE `+schema+`.projects SET instructions = 'Keep the changelog.' WHERE id = $1`, pr.Id)
-	}
+	s := schemaOf(t, b, pr.Id)
+	b.SQL(`WITH heads AS (DELETE FROM `+s+`.state_heads WHERE project_id = $1) DELETE FROM `+s+`.state_files WHERE project_id = $1`, pr.Id)
+	b.SQL(`UPDATE `+s+`.projects SET instructions = 'Keep the changelog.' WHERE id = $1`, pr.Id)
+	stack.Eventually(t, 15*time.Second, "the writer takes the branch again", func() bool {
+		return len(b.Strings(`SELECT project_id FROM `+s+`.state_heads WHERE project_id = $1`, pr.Id)) == 1
+	})
 	th := kit.StartThread(t, app, pr.Id, "start: one")
 	kit.WaitFinished(t, app, th.Id, 1)
-	var system string
-	for _, c := range kit.Calls(box.Calls(), "start") {
-		system, _ = c["system"].(string)
-	}
-	if !strings.Contains(system, "Project instructions:\nKeep the changelog.") {
-		t.Fatalf("the run's brief:\n%s", system)
+	if s := brief(box); !strings.Contains(s, "Project instructions:\nKeep the changelog.") {
+		t.Fatalf("the run's brief:\n%s", s)
 	}
 	onHost(t, b.GitHub, "Keep the changelog.")
 }
