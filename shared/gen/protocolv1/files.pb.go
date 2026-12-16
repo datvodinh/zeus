@@ -1690,9 +1690,12 @@ type ArtifactVersionInfo struct {
 	Title   string                 `protobuf:"bytes,2,opt,name=title,proto3" json:"title,omitempty"`
 	Note    string                 `protobuf:"bytes,3,opt,name=note,proto3" json:"note,omitempty"`
 	// The thread that published it; empty when a person made it on the branch.
-	Thread        string `protobuf:"bytes,4,opt,name=thread,proto3" json:"thread,omitempty"`
-	ThreadTitle   string `protobuf:"bytes,5,opt,name=thread_title,json=threadTitle,proto3" json:"thread_title,omitempty"`
-	CreatedMs     int64  `protobuf:"varint,6,opt,name=created_ms,json=createdMs,proto3" json:"created_ms,omitempty"`
+	Thread      string `protobuf:"bytes,4,opt,name=thread,proto3" json:"thread,omitempty"`
+	ThreadTitle string `protobuf:"bytes,5,opt,name=thread_title,json=threadTitle,proto3" json:"thread_title,omitempty"`
+	CreatedMs   int64  `protobuf:"varint,6,opt,name=created_ms,json=createdMs,proto3" json:"created_ms,omitempty"`
+	// Its kind and the file it opens at: a later version may change either.
+	Kind          string `protobuf:"bytes,7,opt,name=kind,proto3" json:"kind,omitempty"`
+	Entry         string `protobuf:"bytes,8,opt,name=entry,proto3" json:"entry,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1767,6 +1770,20 @@ func (x *ArtifactVersionInfo) GetCreatedMs() int64 {
 		return x.CreatedMs
 	}
 	return 0
+}
+
+func (x *ArtifactVersionInfo) GetKind() string {
+	if x != nil {
+		return x.Kind
+	}
+	return ""
+}
+
+func (x *ArtifactVersionInfo) GetEntry() string {
+	if x != nil {
+		return x.Entry
+	}
+	return ""
 }
 
 // ArtifactVersionList answers ArtifactVersions.
@@ -2294,7 +2311,7 @@ const file_protocol_v1_files_proto_rawDesc = "" +
 	"\x04kind\x18\x04 \x01(\tR\x04kind\"@\n" +
 	"\x10ArtifactVersions\x12\x18\n" +
 	"\aproject\x18\x01 \x01(\tR\aproject\x12\x12\n" +
-	"\x04name\x18\x02 \x01(\tR\x04name\"\xb3\x01\n" +
+	"\x04name\x18\x02 \x01(\tR\x04name\"\xdd\x01\n" +
 	"\x13ArtifactVersionInfo\x12\x18\n" +
 	"\aversion\x18\x01 \x01(\x05R\aversion\x12\x14\n" +
 	"\x05title\x18\x02 \x01(\tR\x05title\x12\x12\n" +
@@ -2302,7 +2319,9 @@ const file_protocol_v1_files_proto_rawDesc = "" +
 	"\x06thread\x18\x04 \x01(\tR\x06thread\x12!\n" +
 	"\fthread_title\x18\x05 \x01(\tR\vthreadTitle\x12\x1d\n" +
 	"\n" +
-	"created_ms\x18\x06 \x01(\x03R\tcreatedMs\"S\n" +
+	"created_ms\x18\x06 \x01(\x03R\tcreatedMs\x12\x12\n" +
+	"\x04kind\x18\a \x01(\tR\x04kind\x12\x14\n" +
+	"\x05entry\x18\b \x01(\tR\x05entry\"S\n" +
 	"\x13ArtifactVersionList\x12<\n" +
 	"\bversions\x18\x01 \x03(\v2 .protocol.v1.ArtifactVersionInfoR\bversions\"\x96\x03\n" +
 	"\x0fArtifactComment\x12\x0e\n" +

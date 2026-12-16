@@ -228,6 +228,9 @@ message ArtifactVersionInfo {
   string thread = 4;
   string thread_title = 5;
   int64 created_ms = 6;
+  // Its kind and the file it opens at: a later version may change either.
+  string kind = 7;
+  string entry = 8;
 }
 
 // ArtifactVersionList answers ArtifactVersions.

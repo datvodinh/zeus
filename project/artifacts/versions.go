@@ -46,6 +46,7 @@ func (s *Service) Versions(ctx context.Context, req *pb.ArtifactVersions) (*pb.A
 		}
 		out.Versions = append(out.Versions, &pb.ArtifactVersionInfo{
 			Version: r.Version, Title: r.Title, Note: r.Note, Thread: r.ThreadID, ThreadTitle: titles[r.ThreadID], CreatedMs: pgval.Ms(r.CreatedAt),
+			Kind: r.Kind, Entry: r.Entry,
 		})
 	}
 	return out, nil

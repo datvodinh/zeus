@@ -52,7 +52,7 @@ func deck(title string) map[string]string {
 	return map[string]string{"deck.json": `{"slides":[{"id":"cover","title":"` + title + `"},{"id":"rev","title":"+18%"}]}`}
 }
 
-// T2.4: the version menu lists every version, newest first, with the thread that made it.
+// T2.4: the version menu lists every version, newest first, with the thread that made it and what draws it.
 func TestVersionsListNewestFirstWithTheirThread(t *testing.T) {
 	w := newWorld(t)
 	w.published("r1", "kind=deck&title=Q4+plan&note=first", deck("Q4"))
@@ -63,6 +63,9 @@ func TestVersionsListNewestFirstWithTheirThread(t *testing.T) {
 	}
 	if len(got.Versions) != 2 || got.Versions[0].Version != 2 || got.Versions[0].Note != "second" || got.Versions[1].ThreadTitle != "Plan Q4" || got.Versions[1].CreatedMs == 0 {
 		t.Fatalf("versions = %v", got.Versions)
+	}
+	if got.Versions[1].Kind != "deck" || got.Versions[1].Entry != "deck.json" {
+		t.Fatalf("an older version is drawn from its own kind and entry, got %q %q", got.Versions[1].Kind, got.Versions[1].Entry)
 	}
 	if _, err := w.s.Versions(context.Background(), &pb.ArtifactVersions{Project: "p1", Name: "gone"}); err == nil {
 		t.Fatal("listed an artifact the project does not have")

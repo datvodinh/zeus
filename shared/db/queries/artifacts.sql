@@ -36,7 +36,7 @@ WHERE a.project_id = $1
 ORDER BY a.updated_at DESC, a.name;
 
 -- name: ListArtifactVersions :many
-SELECT version, title, note, thread_id, actor, created_at FROM artifact_versions
+SELECT version, kind, title, note, entry, thread_id, actor, created_at FROM artifact_versions
 WHERE project_id = $1 AND name = $2 ORDER BY version DESC LIMIT 500;
 
 -- name: DeleteArtifact :exec

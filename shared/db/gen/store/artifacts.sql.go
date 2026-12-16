@@ -569,7 +569,7 @@ func (q *Queries) ListArtifactComments(ctx context.Context, arg ListArtifactComm
 }
 
 const listArtifactVersions = `-- name: ListArtifactVersions :many
-SELECT version, title, note, thread_id, actor, created_at FROM artifact_versions
+SELECT version, kind, title, note, entry, thread_id, actor, created_at FROM artifact_versions
 WHERE project_id = $1 AND name = $2 ORDER BY version DESC LIMIT 500
 `
 
@@ -580,8 +580,10 @@ type ListArtifactVersionsParams struct {
 
 type ListArtifactVersionsRow struct {
 	Version   int32
+	Kind      string
 	Title     string
 	Note      string
+	Entry     string
 	ThreadID  string
 	Actor     string
 	CreatedAt pgtype.Timestamptz
@@ -598,8 +600,10 @@ func (q *Queries) ListArtifactVersions(ctx context.Context, arg ListArtifactVers
 		var i ListArtifactVersionsRow
 		if err := rows.Scan(
 			&i.Version,
+			&i.Kind,
 			&i.Title,
 			&i.Note,
+			&i.Entry,
 			&i.ThreadID,
 			&i.Actor,
 			&i.CreatedAt,

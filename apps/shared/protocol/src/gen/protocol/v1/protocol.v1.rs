@@ -319,6 +319,11 @@ pub struct ArtifactVersionInfo {
     pub thread_title: ::prost::alloc::string::String,
     #[prost(int64, tag="6")]
     pub created_ms: i64,
+    /// Its kind and the file it opens at: a later version may change either.
+    #[prost(string, tag="7")]
+    pub kind: ::prost::alloc::string::String,
+    #[prost(string, tag="8")]
+    pub entry: ::prost::alloc::string::String,
 }
 /// ArtifactVersionList answers ArtifactVersions.
 #[derive(Clone, PartialEq, ::prost::Message)]

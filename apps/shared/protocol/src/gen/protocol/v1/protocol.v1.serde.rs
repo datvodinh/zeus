@@ -3505,6 +3505,12 @@ impl serde::Serialize for ArtifactVersionInfo {
         if self.created_ms != 0 {
             len += 1;
         }
+        if !self.kind.is_empty() {
+            len += 1;
+        }
+        if !self.entry.is_empty() {
+            len += 1;
+        }
         let mut struct_ser = serializer.serialize_struct("protocol.v1.ArtifactVersionInfo", len)?;
         if self.version != 0 {
             struct_ser.serialize_field("version", &self.version)?;
@@ -3526,6 +3532,12 @@ impl serde::Serialize for ArtifactVersionInfo {
             #[allow(clippy::needless_borrows_for_generic_args)]
             struct_ser.serialize_field("createdMs", ToString::to_string(&self.created_ms).as_str())?;
         }
+        if !self.kind.is_empty() {
+            struct_ser.serialize_field("kind", &self.kind)?;
+        }
+        if !self.entry.is_empty() {
+            struct_ser.serialize_field("entry", &self.entry)?;
+        }
         struct_ser.end()
     }
 }
@@ -3544,6 +3556,8 @@ impl<'de> serde::Deserialize<'de> for ArtifactVersionInfo {
             "threadTitle",
             "created_ms",
             "createdMs",
+            "kind",
+            "entry",
         ];
 
         #[allow(clippy::enum_variant_names)]
@@ -3554,6 +3568,8 @@ impl<'de> serde::Deserialize<'de> for ArtifactVersionInfo {
             Thread,
             ThreadTitle,
             CreatedMs,
+            Kind,
+            Entry,
         }
         impl<'de> serde::Deserialize<'de> for GeneratedField {
             fn deserialize<D>(deserializer: D) -> std::result::Result<GeneratedField, D::Error>
@@ -3581,6 +3597,8 @@ impl<'de> serde::Deserialize<'de> for ArtifactVersionInfo {
                             "thread" => Ok(GeneratedField::Thread),
                             "threadTitle" | "thread_title" => Ok(GeneratedField::ThreadTitle),
                             "createdMs" | "created_ms" => Ok(GeneratedField::CreatedMs),
+                            "kind" => Ok(GeneratedField::Kind),
+                            "entry" => Ok(GeneratedField::Entry),
                             _ => Err(serde::de::Error::unknown_field(value, FIELDS)),
                         }
                     }
@@ -3606,6 +3624,8 @@ impl<'de> serde::Deserialize<'de> for ArtifactVersionInfo {
                 let mut thread__ = None;
                 let mut thread_title__ = None;
                 let mut created_ms__ = None;
+                let mut kind__ = None;
+                let mut entry__ = None;
                 while let Some(k) = map_.next_key()? {
                     match k {
                         GeneratedField::Version => {
@@ -3648,6 +3668,18 @@ impl<'de> serde::Deserialize<'de> for ArtifactVersionInfo {
                                 Some(map_.next_value::<::pbjson::private::NumberDeserialize<_>>()?.0)
                             ;
                         }
+                        GeneratedField::Kind => {
+                            if kind__.is_some() {
+                                return Err(serde::de::Error::duplicate_field("kind"));
+                            }
+                            kind__ = Some(map_.next_value()?);
+                        }
+                        GeneratedField::Entry => {
+                            if entry__.is_some() {
+                                return Err(serde::de::Error::duplicate_field("entry"));
+                            }
+                            entry__ = Some(map_.next_value()?);
+                        }
                     }
                 }
                 Ok(ArtifactVersionInfo {
@@ -3657,6 +3689,8 @@ impl<'de> serde::Deserialize<'de> for ArtifactVersionInfo {
                     thread: thread__.unwrap_or_default(),
                     thread_title: thread_title__.unwrap_or_default(),
                     created_ms: created_ms__.unwrap_or_default(),
+                    kind: kind__.unwrap_or_default(),
+                    entry: entry__.unwrap_or_default(),
                 })
             }
         }

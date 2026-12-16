@@ -397,6 +397,14 @@ public nonisolated struct Protocol_V1_StreamEvent: @unchecked Sendable {
     set {_uniqueStorage()._body = .artifactChanged(newValue)}
   }
 
+  public var artifactComment: Protocol_V1_ArtifactCommented {
+    get {
+      if case .artifactComment(let v)? = _storage._body {return v}
+      return Protocol_V1_ArtifactCommented()
+    }
+    set {_uniqueStorage()._body = .artifactComment(newValue)}
+  }
+
   public var other: Protocol_V1_Other {
     get {
       if case .other(let v)? = _storage._body {return v}
@@ -448,6 +456,7 @@ public nonisolated struct Protocol_V1_StreamEvent: @unchecked Sendable {
     case setupCode(Protocol_V1_SetupCodeChanged)
     case threadOrigin(Protocol_V1_ThreadOrigin)
     case artifactChanged(Protocol_V1_ArtifactChanged)
+    case artifactComment(Protocol_V1_ArtifactCommented)
     case other(Protocol_V1_Other)
 
   }
@@ -1645,7 +1654,7 @@ fileprivate nonisolated let _protobuf_package = "protocol.v1"
 
 nonisolated extension Protocol_V1_StreamEvent: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".StreamEvent"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}stream\0\u{1}seq\0\u{1}id\0\u{3}ts_ms\0\u{1}turn\0\u{1}kind\0\u{1}visibility\0\u{4}\u{3}chat_message\0\u{3}thread_started\0\u{3}thread_state\0\u{3}run_placed\0\u{3}run_moved\0\u{1}plan\0\u{3}agent_message\0\u{1}thought\0\u{3}tool_call\0\u{3}turn_end\0\u{3}session_state\0\u{3}cu_step\0\u{1}screen\0\u{3}approval_requested\0\u{3}approval_resolved\0\u{1}question\0\u{3}thread_finished\0\u{3}output_added\0\u{4}\u{2}peer_message\0\u{3}brief_posted\0\u{1}computer\0\u{1}usage\0\u{3}login_required\0\u{3}host_changed\0\u{3}model_changed\0\u{3}quiet_line\0\u{1}decision\0\u{3}user_message\0\u{3}schedule_event\0\u{3}file_changed\0\u{3}desktop_changed\0\u{1}step\0\u{3}project_changed\0\u{3}project_removed\0\u{3}models_updated\0\u{4}\u{3}pull_request_changed\0\u{1}relay\0\u{3}setup_code\0\u{3}thread_origin\0\u{3}artifact_changed\0\u{2}/other\0\u{c}\u{1c}\u{1}\u{c}.\u{1}\u{c}/\u{1}")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}stream\0\u{1}seq\0\u{1}id\0\u{3}ts_ms\0\u{1}turn\0\u{1}kind\0\u{1}visibility\0\u{4}\u{3}chat_message\0\u{3}thread_started\0\u{3}thread_state\0\u{3}run_placed\0\u{3}run_moved\0\u{1}plan\0\u{3}agent_message\0\u{1}thought\0\u{3}tool_call\0\u{3}turn_end\0\u{3}session_state\0\u{3}cu_step\0\u{1}screen\0\u{3}approval_requested\0\u{3}approval_resolved\0\u{1}question\0\u{3}thread_finished\0\u{3}output_added\0\u{4}\u{2}peer_message\0\u{3}brief_posted\0\u{1}computer\0\u{1}usage\0\u{3}login_required\0\u{3}host_changed\0\u{3}model_changed\0\u{3}quiet_line\0\u{1}decision\0\u{3}user_message\0\u{3}schedule_event\0\u{3}file_changed\0\u{3}desktop_changed\0\u{1}step\0\u{3}project_changed\0\u{3}project_removed\0\u{3}models_updated\0\u{4}\u{3}pull_request_changed\0\u{1}relay\0\u{3}setup_code\0\u{3}thread_origin\0\u{3}artifact_changed\0\u{3}artifact_comment\0\u{2}.other\0\u{c}\u{1c}\u{1}\u{c}.\u{1}\u{c}/\u{1}")
 
   fileprivate class _StorageClass {
     var _stream: String = String()
@@ -2219,6 +2228,19 @@ nonisolated extension Protocol_V1_StreamEvent: SwiftProtobuf.Message, SwiftProto
             _storage._body = .artifactChanged(v)
           }
         }()
+        case 53: try {
+          var v: Protocol_V1_ArtifactCommented?
+          var hadOneofValue = false
+          if let current = _storage._body {
+            hadOneofValue = true
+            if case .artifactComment(let m) = current {v = m}
+          }
+          try decoder.decodeSingularMessageField(value: &v)
+          if let v = v {
+            if hadOneofValue {try decoder.handleConflictingOneOf()}
+            _storage._body = .artifactComment(v)
+          }
+        }()
         case 99: try {
           var v: Protocol_V1_Other?
           var hadOneofValue = false
@@ -2425,6 +2447,10 @@ nonisolated extension Protocol_V1_StreamEvent: SwiftProtobuf.Message, SwiftProto
       case .artifactChanged?: try {
         guard case .artifactChanged(let v)? = _storage._body else { preconditionFailure() }
         try visitor.visitSingularMessageField(value: v, fieldNumber: 52)
+      }()
+      case .artifactComment?: try {
+        guard case .artifactComment(let v)? = _storage._body else { preconditionFailure() }
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 53)
       }()
       case .other?: try {
         guard case .other(let v)? = _storage._body else { preconditionFailure() }
