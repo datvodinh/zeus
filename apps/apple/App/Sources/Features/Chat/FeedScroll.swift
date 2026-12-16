@@ -19,6 +19,8 @@ struct FeedScroll<Content: View, Top: View>: View {
     @ViewBuilder var header: (ScrollViewProxy) -> Top
     @State private var nearBottom = true
     @State private var far = false
+    @State private var probe = ""
+    @State private var seen = 0
     @State private var fresh = false
     @State private var opened = Date()
     @State private var touched = false
@@ -53,9 +55,22 @@ struct FeedScroll<Content: View, Top: View>: View {
             .onScrollGeometryChange(for: [CGFloat].self) { g in
                 // Its height, the room it has under the bars, and how far it stands from its end: a change in any may have moved it.
                 let fromEnd = g.contentSize.height - g.visibleRect.maxY
-                return [g.contentSize.height, g.containerSize.height, g.contentInsets.bottom, fromEnd].map { $0.rounded() }
-            } action: { _, _ in
+                return [g.contentSize.height, g.containerSize.height, g.contentInsets.bottom, fromEnd, g.contentInsets.top, g.contentOffset.y, g.visibleRect.minY].map { $0.rounded() }
+            } action: { _, v in
                 settle(proxy)
+                if Probe.on {
+                    probe = "c=\(Int(v[0])) k=\(Int(v[1])) ib=\(Int(v[2])) e=\(Int(v[3])) it=\(Int(v[4])) o=\(Int(v[5])) m=\(Int(v[6])) far=\(far) n=\(seen)"
+                    seen += 1
+                }
+                if Probe.kind == "far2" {
+                    let f = v[3] > max(240, v[1] * 0.6)
+                    if f != far { far = f }
+                }
+            }
+            .overlay(alignment: .topLeading) {
+                if Probe.on {
+                    Text(probe + " F=\(far)").font(.system(size: 9)).foregroundStyle(.red).padding(.top, 60).accessibilityIdentifier("feed-probe")
+                }
             }
             .onScrollGeometryChange(for: Bool.self) { g in
                 FeedLaying.adrift(content: g.contentSize.height, top: g.visibleRect.minY, bottom: g.visibleRect.maxY)
@@ -81,7 +96,7 @@ struct FeedScroll<Content: View, Top: View>: View {
             .onScrollGeometryChange(for: Bool.self) { g in
                 g.contentSize.height - g.visibleRect.maxY > max(240, g.containerSize.height * 0.6)
             } action: { _, now in
-                withAnimation(.easeOut(duration: 0.2)) { far = now }
+                if Probe.kind != "far2" { withAnimation(.easeOut(duration: 0.2)) { far = now } }
             }
             .onChange(of: last) { _, _ in
                 if nearBottom {
@@ -223,5 +238,16 @@ extension FeedScroll where Top == EmptyView {
         self.revealed = revealed
         self.content = content()
         header = { _ in EmptyView() }
+    }
+}
+
+enum Probe {
+    static let kind = ProcessInfo.processInfo.environment["E2E_TOP"] ?? "-"
+    static var on: Bool { kind != "-" }
+}
+
+struct ProbeEdge: ViewModifier {
+    func body(content: Content) -> some View {
+        if Probe.kind == "edgeHidden" { content.scrollEdgeEffectHidden(true, for: .top) } else { content }
     }
 }

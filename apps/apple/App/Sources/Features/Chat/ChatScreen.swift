@@ -82,7 +82,7 @@ struct ChatScreen: View {
             } skeleton: {
                 ChatSkeleton()
             }
-            // No fill of its own: the chat runs under the bar and this line, and the system's soft edge is all that covers it.
+            .modifier(ProbeEdge())
             .safeAreaBar(edge: .top, spacing: 0) {
                 ChatStatusLine(
                     working: working.count, needs: max(open.count, chat.threads.filter { $0.state == "needs_you" }.count),
@@ -219,7 +219,7 @@ struct ChatStatusLine: View {
         let quiet = !lost && !down && !busy && restoring.isEmpty && moving.isEmpty && away.isEmpty && standby.isEmpty
         Color.clear
             .frame(maxWidth: .infinity)
-            .frame(height: quiet ? 0 : CGFloat(32).kit)
+            .frame(height: quiet && Probe.kind != "row" ? 0 : CGFloat(32).kit)
             .overlay { if !quiet { line(down: down, busy: busy).padding(.horizontal, Theme.S.edge) } }
             .task(id: client.downSince) {
                 while !Task.isCancelled, client.downSince != nil {
