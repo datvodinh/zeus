@@ -24,6 +24,7 @@ import sys
 import time
 import urllib.request
 
+import mac_pictures_artifacts
 import mac_pictures_git
 import mac_pictures_machine
 import mac_pictures_menubar
@@ -444,6 +445,10 @@ def git():
     mac_pictures_git.git(sys.modules[__name__])
 
 
+def artifacts():
+    mac_pictures_artifacts.artifacts(sys.modules[__name__])
+
+
 def settings():
     mac_pictures_settings.settings(sys.modules[__name__])
 
@@ -475,8 +480,8 @@ def main():
             sys.exit("E2E_WEB_STACK and MAC_APP are required")
         # A leftover instance of this same test build, never another app.
         subprocess.run(["pkill", "-f", f"{APP}/Contents/MacOS/"], check=False)
-        flows = (("first run", first_run), ("chat", chat), ("schedules", schedules), ("git", git), ("settings", settings),
-                 ("add a machine", add_machine), ("menu bar", menu_bar))
+        flows = (("first run", first_run), ("chat", chat), ("schedules", schedules), ("git", git), ("artifacts", artifacts),
+                 ("settings", settings), ("add a machine", add_machine), ("menu bar", menu_bar))
         for LOOK in LOOKS:
             for name, flow in flows:
                 board(f"{name} ({LOOK})", flow)

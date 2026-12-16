@@ -19,6 +19,8 @@ struct MarkdownStack: View {
     let blocks: [MarkdownBlock]
     let project: String?
     let size: CGFloat
+    /// Where a doc's pictures are: its own files, nil for an address it may not show.
+    var pictures: ((String) -> URL?)?
 
     private var gap: CGFloat { Theme.mac ? 4 : 2 }
 
@@ -46,7 +48,7 @@ struct MarkdownStack: View {
         case .code(let lang, let t):
             code(lang, t)
         case .quote(let inner):
-            AnyView(Self(blocks: inner, project: project, size: size))
+            AnyView(Self(blocks: inner, project: project, size: size, pictures: pictures))
                 .opacity(0.72)
                 .padding(.leading, 15)
                 .overlay(alignment: .leading) {
@@ -57,6 +59,12 @@ struct MarkdownStack: View {
             MarkdownTable(head: head, align: align, rows: rows, size: size)
         case .rule:
             Rectangle().fill(Theme.sep).frame(height: 1).padding(.vertical, 4)
+        case .image(let alt, let src):
+            if let url = pictures?(src) {
+                MarkdownPicture(url: url, alt: alt)
+            } else {
+                words(alt.isEmpty ? src : alt).font(.scaled(size: size)).foregroundStyle(Theme.text2)
+            }
         }
     }
 
@@ -137,6 +145,33 @@ struct MarkdownStack: View {
         .background(RoundedRectangle(cornerRadius: Theme.R.code, style: .continuous).fill(Theme.code))
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("markdown-code")
+    }
+}
+
+/// A doc's picture at its own width up to the column's, rounded like a code block; its words until it loads, or if
+/// it cannot.
+struct MarkdownPicture: View {
+    let url: URL
+    let alt: String
+
+    var body: some View {
+        AsyncImage(url: url) { phase in
+            if let image = phase.image {
+                image.resizable().scaledToFit()
+                    .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+            } else {
+                Text(alt.isEmpty ? " " : alt)
+                    .font(.scaled(size: 15))
+                    .foregroundStyle(Theme.text3)
+                    .frame(maxWidth: .infinity, minHeight: 120)
+                    .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Theme.code))
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityElement()
+        .accessibilityLabel(alt.isEmpty ? "Picture" : alt)
+        .accessibilityAddTraits(.isImage)
+        .accessibilityIdentifier("markdown-image")
     }
 }
 

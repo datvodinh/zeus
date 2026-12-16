@@ -137,7 +137,7 @@ struct ChatScreen: View {
 
     /// The last thing in the chat is your own message: with the coordinator's computer off, it waits there.
     private static func lastIsYours(_ items: [Item]) -> Bool {
-        if case .message(_, _, let author, _, _, _, _, _, _, _, _, _)? = items.last { return author == "human" }
+        if case .message(_, _, let author, _, _, _, _, _, _, _, _, _, _)? = items.last { return author == "human" }
         return false
     }
 

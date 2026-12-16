@@ -67,7 +67,7 @@ extension Said {
             guard it.marks?.deleted != true, !gone.contains(it.itemId) else { return nil }
             let words: (String) -> String = { plain ? Prose.plain($0) : $0 }
             switch it {
-            case .message(let id, _, let author, _, let text, _, _, _, _, _, _, _):
+            case .message(let id, _, let author, _, let text, _, _, _, _, _, _, _, _):
                 return Said(id: id, text: words(text), mine: author == "human")
             case .you(let id, _, let text, _, let author, _, _):
                 return Said(id: id, text: words(text), mine: author != "coordinator")

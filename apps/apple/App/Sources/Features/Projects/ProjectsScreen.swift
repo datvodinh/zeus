@@ -204,7 +204,7 @@ struct ChatPreview: View {
                 Text(project.name).font(.scaled(size: 17, weight: .semibold)).foregroundStyle(Theme.text)
             }
             ForEach(Array(chat.items.suffix(6).enumerated()), id: \.offset) { _, it in
-                if case .message(_, _, let author, _, let text, _, _, _, _, _, _, _) = it, !text.isEmpty {
+                if case .message(_, _, let author, _, let text, _, _, _, _, _, _, _, _) = it, !text.isEmpty {
                     if author == "human" {
                         YouBubble(text: text)
                     } else {

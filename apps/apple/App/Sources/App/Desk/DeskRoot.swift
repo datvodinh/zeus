@@ -51,8 +51,10 @@ struct DeskRoot: View {
             }
         }
         .navigationSplitViewStyle(.balanced)
+        .accessibilityHidden(fillShown)
         .modifier(MacWindow(pane: pane))
         .background(Theme.bg.ignoresSafeArea())
+        .overlay { filled }
         .overlay { if nav.searching { DeskPalette().transition(.opacity) } }
         .animation(.easeOut(duration: 0.15), value: nav.searching)
         .fileHost()
@@ -75,6 +77,26 @@ struct DeskRoot: View {
         .modifier(RootSheets())
         .region("mac-window")
         .task(id: "inbox") { await client.watching([Streams.inbox]) }
+    }
+
+    /// The artifact on top of the pane, filling the window over the sidebar and the chat until Escape or its button
+    /// gives it back to the pane.
+    @ViewBuilder private var filled: some View {
+        if fillShown, let f = nav.fill {
+            ArtifactScreen(project: f.project, name: f.name, filled: f)
+                .padding(.top, 6)
+                .background(Theme.bg.ignoresSafeArea())
+                .transition(.opacity)
+                #if os(macOS)
+                    // The window's own Escape is on what this covers, which a click in the page takes the focus from.
+                    .onExitCommand { nav.escape(paneShown: true) }
+                #endif
+        }
+    }
+
+    private var fillShown: Bool {
+        guard let f = nav.fill else { return false }
+        return nav.projectsPath.last == .artifact(f.project, f.name)
     }
 
     /// The stack the main column pushes on. The project chat pushes nothing: its pages open in the pane.
@@ -162,7 +184,7 @@ private struct DeskPanePage: View {
 
     private var ownsBack: Bool {
         switch route {
-        case .thread, .change, .newThread: true
+        case .thread, .change, .newThread, .artifact: true
         default: false
         }
     }
@@ -185,6 +207,8 @@ private struct MacWindow: ViewModifier {
                 .toolbar(removing: .title)
                 .toolbarBackgroundVisibility(.hidden, for: .windowToolbar)
                 .containerBackground(Theme.bg, for: .window)
+                // Filling the window hides the toolbar line, whose buttons would sit over the artifact.
+                .toolbar(nav.fill == nil ? .automatic : .hidden, for: .windowToolbar)
                 .onChange(of: nav.account) { _, on in
                     guard on else { return }
                     nav.account = false

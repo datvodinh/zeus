@@ -50,7 +50,7 @@ extension FeedEntry {
             let above = entries[i - 1]
             if out.contains(above.id) {
                 out.insert(e.id)
-            } else if case .item(.message(_, _, let author, _, _, _, _, _, _, _, _, _)) = rows[above.index], author == "coordinator" {
+            } else if case .item(.message(_, _, let author, _, _, _, _, _, _, _, _, _, _)) = rows[above.index], author == "coordinator" {
                 out.insert(e.id)
             }
         }
@@ -72,7 +72,7 @@ extension FeedEntry {
                 return id != s.openThought
             case .thread(_, _, let t):
                 return !s.inThread && !s.tagged.contains(t.id)
-            case .started:
+            case .started, .artifact:
                 return s.inThread
             case .approval(_, _, let a):
                 return a.status == "pending"

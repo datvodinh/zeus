@@ -5,7 +5,7 @@ import DesignSystem
 import SwiftUI
 import UniformTypeIdentifiers
 
-/// Threads tab: Needs you, Working, Recent files, then the latest five of Done and "N more".
+/// Threads tab: the project's artifacts, Needs you, Working, Recent files, then the latest five of Done and "N more".
 struct OverviewThreads: View {
     @Environment(AppModel.self) private var model
     @Environment(Client.self) private var client
@@ -22,22 +22,24 @@ struct OverviewThreads: View {
         let asking = ts.filter { t in t.state == "needs_you" || t.state == "failed" || questions.contains { $0.thread == t.id } }
         let done = ts.filter { $0.rested && !asking.contains($0) }
         let working = ts.filter { !asking.contains($0) && !done.contains($0) }
+        let made = chat.artifacts
         Loading(ready: chat.loaded, failed: client.loadFailure("threads", loaded: chat.loaded, model: model)) {
             if ts.isEmpty {
                 StateView(scene: .threads, title: "No threads yet").frame(maxHeight: .infinity).region("threads-empty")
             } else {
                 ScrollView {
                     VStack(alignment: .leading, spacing: 0) {
+                        if !made.isEmpty { ArtifactsRow(project: project, artifacts: made) }
                         if !asking.isEmpty {
-                            OverviewLabel(title: "Needs you", count: asking.count, top: 22)
+                            OverviewLabel(title: "Needs you", count: asking.count, top: made.isEmpty ? 22 : 28)
                             rows(asking) { t in (Self.asks(t, questions.first { $0.thread == t.id }), Theme.text) }
                         }
                         if !working.isEmpty {
-                            OverviewLabel(title: "Working", count: working.count, top: asking.isEmpty ? 22 : 28)
+                            OverviewLabel(title: "Working", count: working.count, top: asking.isEmpty && made.isEmpty ? 22 : 28)
                             rows(working) { (ThreadWords.sub($0), Theme.text2) }
                         }
                         if !files.isEmpty {
-                            OverviewLabel(title: "Recent files", top: asking.isEmpty && working.isEmpty ? 22 : 28)
+                            OverviewLabel(title: "Recent files", top: asking.isEmpty && working.isEmpty && made.isEmpty ? 22 : 28)
                             ScrollView(.horizontal, showsIndicators: false) {
                                 HStack(spacing: 12) {
                                     ForEach(files.prefix(8), id: \.path) { FileCard(project: project, file: $0).frame(width: 148) }
@@ -50,7 +52,7 @@ struct OverviewThreads: View {
                         if !done.isEmpty {
                             OverviewLabel(
                                 title: "Done", count: done.count,
-                                top: asking.isEmpty && working.isEmpty && files.isEmpty ? 22 : 28)
+                                top: asking.isEmpty && working.isEmpty && files.isEmpty && made.isEmpty ? 22 : 28)
                             rows(moreDone || done.count <= 5 ? done : Array(done.prefix(5))) { t in
                                 (t.latest.isEmpty ? t.stateLine : t.latest, Theme.text2)
                             }
@@ -89,12 +91,14 @@ struct OverviewThreads: View {
     }
 
     private func rows(_ list: [ThreadVm], line: @escaping (ThreadVm) -> (String, Color)) -> some View {
-        VStack(alignment: .leading, spacing: 22) {
+        let made = client.chat(project).artifacts
+        return VStack(alignment: .leading, spacing: 22) {
             ForEach(list) { t in
                 let l = line(t)
                 OverviewThreadRow(
                     thread: t, line: l.0, lineColor: l.1,
-                    files: files.filter { $0.by.threadID == t.id }
+                    files: files.filter { $0.by.threadID == t.id },
+                    artifacts: made.filter { $0.thread == t.id }
                 )
                 .modifier(ZoomSource(id: "thread-\(t.id)", ns: zoom))
                 .transition(.opacity)
@@ -104,7 +108,8 @@ struct OverviewThreads: View {
 }
 
 /// One thread on the Overview: its state glyph, the title and the time of its last activity, the latest line, then
-/// the live picture and the files it made, joined to the glyph by the chat's connector curve.
+/// the live picture, the artifacts it published and the files it made, joined to the glyph by the chat's connector
+/// curve.
 struct OverviewThreadRow: View {
     @Environment(Client.self) private var client
     @Environment(Nav.self) private var nav
@@ -113,6 +118,7 @@ struct OverviewThreadRow: View {
     let line: String
     let lineColor: Color
     let files: [Protocol_V1_FileEntry]
+    var artifacts: [ArtifactVm] = []
     @State private var chipsMid: CGFloat = 0
 
     var body: some View {
@@ -120,7 +126,7 @@ struct OverviewThreadRow: View {
         let picture =
             ["working", "paused"].contains(t.state) && !t.rested
             && (t.needsKind == "computer" || client.thread(t.id).screen != nil)
-        let chips = picture || !files.isEmpty
+        let chips = picture || !files.isEmpty || !artifacts.isEmpty
         HStack(alignment: .top, spacing: 12) {
             MarkGlyph(mark: glyph(t))
                 .frame(width: 22, height: 24)
@@ -197,6 +203,7 @@ struct OverviewThreadRow: View {
             ForEach((0...files.count).reversed(), id: \.self) { n in
                 HStack(spacing: 8) {
                     if picture { livePicture(t) }
+                    ForEach(artifacts, id: \.name) { ArtifactChip(a: $0) }
                     ForEach(files.prefix(n), id: \.path) { chip($0) }
                     if n < files.count {
                         Text(verbatim: "+\(files.count - n)")

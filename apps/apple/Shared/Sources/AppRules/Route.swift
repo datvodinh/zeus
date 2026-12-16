@@ -12,6 +12,9 @@ public enum Route: Hashable, Codable, Sendable {
     case changedFile(ChangeTarget, String)
     case overview(String)
     case files(String, String)
+    /// A project's artifacts (See all), and one of them by name.
+    case artifacts(String)
+    case artifact(String, String)
     case newThread(String)
     case inbox
     case inboxItem(String)
@@ -33,11 +36,11 @@ public enum Route: Hashable, Codable, Sendable {
 }
 
 extension Route {
-    /// iPhone: chat, Overview, thread and control pages own the whole screen, as on the boards; the tab bar hides
-    /// while one is anywhere in the tab's stack, so a page pushed over one keeps it hidden.
+    /// iPhone: chat, Overview, thread, artifact and control pages own the whole screen, as on the boards; the tab bar
+    /// hides while one is anywhere in the tab's stack, so a page pushed over one keeps it hidden.
     public var ownsScreen: Bool {
         switch self {
-        case .chat, .thread, .change, .changedFile, .overview, .newThread, .control, .approval, .inboxItem: true
+        case .chat, .thread, .change, .changedFile, .overview, .newThread, .control, .approval, .inboxItem, .artifact: true
         default: false
         }
     }
