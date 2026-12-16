@@ -24,18 +24,18 @@ const integrationCoord = `{"rules":[
  {"match":["New event"],"steps":[{"sleep_ms":1}]}
 ]}`
 
-// change is a worker step that adds a line to README.md, commits and pushes it as branch.
-func change(line, branch string) string {
+// change is a worker step that adds a line to README.md, commits and pushes it on the thread's branch.
+func change(line string) string {
 	return `{"tool":"Bash","input":{"command":"printf '` + line + `\\n' >> README.md && git add -A && git -c user.name=w -c user.email=w@example.com commit -qm ` +
-		line + ` && git push -q origin HEAD:` + branch + ` && echo pushed","description":"Commit and push"}}`
+		line + ` && git push -q origin HEAD && echo pushed","description":"Commit and push"}}`
 }
 
 const integrationWorker = `{"rules":[
- {"match":["start: one"],"steps":[` + `CHANGE_ONE` + `,{"mcp":"open_pull_request","args":{"title":"One","head":"one"}},{"text":"opened"}]},
- {"match":["start: two"],"steps":[` + `CHANGE_TWO` + `,{"mcp":"open_pull_request","args":{"title":"Two","head":"two"}},{"text":"opened"}]},
- {"match":["start: main"],"steps":[` + `CHANGE_MAIN` + `,{"mcp":"open_pull_request","args":{"title":"Straight to main","head":"main-fix","base":"main"}},{"text":"opened"}]},
+ {"match":["start: one"],"steps":[` + `CHANGE_ONE` + `,{"mcp":"open_pull_request","args":{"title":"One"}},{"text":"opened"}]},
+ {"match":["start: two"],"steps":[` + `CHANGE_TWO` + `,{"mcp":"open_pull_request","args":{"title":"Two"}},{"text":"opened"}]},
+ {"match":["start: main"],"steps":[` + `CHANGE_MAIN` + `,{"mcp":"open_pull_request","args":{"title":"Straight to main","base":"main"}},{"text":"opened"}]},
  {"match":["merge the integration branch"],"steps":[
-   {"tool":"Bash","input":{"command":"git fetch -q origin zeus/integration && (git -c user.name=w -c user.email=w@example.com merge -q origin/zeus/integration || (printf '# web\\none\\ntwo\\n' > README.md && git add README.md && git -c user.name=w -c user.email=w@example.com commit -qm Resolve)) && git push -q origin HEAD:two && echo resolved","description":"Merge the integration branch"}},
+   {"tool":"Bash","input":{"command":"git fetch -q origin zeus/integration && (git -c user.name=w -c user.email=w@example.com merge -q origin/zeus/integration || (printf '# web\\none\\ntwo\\n' > README.md && git add README.md && git -c user.name=w -c user.email=w@example.com commit -qm Resolve)) && git push -q origin HEAD && echo resolved","description":"Merge the integration branch"}},
    {"text":"resolved"}]}
 ]}`
 
@@ -58,7 +58,7 @@ func startIntegration(t *testing.T) *integrationStack {
 	pr := app.Do(&pb.Request_ProjectCreate{ProjectCreate: &pb.ProjectCreate{Repository: "acme/web", Name: "Web"}}).GetProject().GetProject()
 	app.Subscribe("chat:"+pr.Id, "fleet", "inbox")
 	b.StartCoordinator(integrationCoord)
-	worker := strings.NewReplacer("CHANGE_ONE", change("one", "one"), "CHANGE_TWO", change("two", "two"), "CHANGE_MAIN", change("main", "main-fix")).Replace(integrationWorker)
+	worker := strings.NewReplacer("CHANGE_ONE", change("one"), "CHANGE_TWO", change("two"), "CHANGE_MAIN", change("main")).Replace(integrationWorker)
 	b.Pair(app, stack.MachineOpts{Name: "box", Role: "code", Scenario: worker, Repos: map[string]string{"acme/web": b.GitHub.Checkout("acme/web")}})
 	return &integrationStack{b: b, app: app, pr: pr}
 }
@@ -85,9 +85,9 @@ func TestCoordinatorMergesIntoIntegration(t *testing.T) {
 	if !slices.Contains(s.b.GitHub.Branches, "acme/web zeus/integration") || s.pr.IntegrationBranch != "zeus/integration" {
 		t.Fatalf("the integration branch: made %v, project says %q", s.b.GitHub.Branches, s.pr.IntegrationBranch)
 	}
-	s.thread(t, "start: one")
+	one := s.thread(t, "start: one")
 	p := s.b.GitHub.API.ByID["acme/web#1"]
-	if p == nil || p.Base != "zeus/integration" || p.Head != "one" {
+	if p == nil || p.Base != "zeus/integration" || p.Head != "thread/"+one.Id {
 		t.Fatalf("the thread's pull request: %+v", p)
 	}
 	if got := s.say(t, "merge one", "one:"); !strings.HasPrefix(got, "one: ok=true") {
@@ -105,8 +105,8 @@ func TestCoordinatorMergesIntoIntegration(t *testing.T) {
 		}
 	}
 	// A thread started now starts from the integration branch: its pull request holds only its own change.
-	s.thread(t, "start: two")
-	if base := strings.TrimSpace(s.b.GitHub.Log("acme/web", "two")); !strings.HasPrefix(base, "two\n") || !slices.Contains(lines(base), "one") {
+	two := s.thread(t, "start: two")
+	if base := strings.TrimSpace(s.b.GitHub.Log("acme/web", "thread/"+two.Id)); !strings.HasPrefix(base, "two\n") || !slices.Contains(lines(base), "one") {
 		t.Fatalf("the second thread did not start from the integration branch:\n%s", base)
 	}
 }

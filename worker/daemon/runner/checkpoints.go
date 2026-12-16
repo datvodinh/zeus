@@ -118,7 +118,7 @@ func (r *run) pushBranch(ctx context.Context, b *pb.RunPushBranch) {
 	r.ckMu.Lock()
 	defer r.ckMu.Unlock()
 	repo, _ := r.repoSrc()
-	m, err := checkpoint.PushWIP(r.cwd, r.a.Thread.Id, b.Branch, r.gitEnv(), r.scanner())
+	m, err := checkpoint.PushWIP(r.cwd, r.a.Thread.Id, b.Branch, r.pushEnv(), r.scanner())
 	if err != nil {
 		r.d.log.Warn("push work branch", "run", r.id, "err", err)
 		return
@@ -134,6 +134,16 @@ func (r *run) pushBranch(ctx context.Context, b *pb.RunPushBranch) {
 	if err == nil {
 		r.upload(ctx, tmp.Name(), m)
 	}
+}
+
+// pushEnv is the run's git environment for a push the daemon makes itself: through the run's egress proxy, which
+// takes it to the broker's gate.
+func (r *run) pushEnv() []string {
+	env := r.gitEnv()
+	if r.egress != nil {
+		env = append(env, "http_proxy="+r.egress.URL)
+	}
+	return env
 }
 
 func (r *run) gitEnv() []string {

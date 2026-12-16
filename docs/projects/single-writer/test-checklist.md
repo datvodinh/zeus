@@ -29,9 +29,17 @@ One test run per item. Authoritative for test state. What each test drives is in
 
 ## Phase 2: workers lose write keys
 
-- [ ] T2.1 `TestPushGateAllowsOwnBranch` in `e2e/go/forge`. Result:
-- [ ] T2.2 `TestWritesOnlyFromTheProjectsComputer` in `e2e/go/onhost`. Result:
-- [ ] T2.3 `TestRepositoryBelongsToOneProjectEverywhere` in `e2e/go/projects`. Result:
+- [x] T2.1 `TestPushGateAllowsOwnBranch` in `e2e/go/forge`. Result: passed 2026-12-16; the thread's branch landed
+      through the gate, a push naming the integration branch and another thread's was refused whole, and git with a
+      token from the credential helper and no gate was refused by GitHub.
+- [x] T2.2 `TestWritesOnlyFromTheProjectsComputer` in `e2e/go/onhost`. Result: passed 2026-12-16; another computer was
+      refused a commit, a branch, a pull request, a merge and a permit, and the repository did not change.
+- [x] T2.3 `TestRepositoryBelongsToOneProjectEverywhere` in `e2e/go/projects`. Result: passed 2026-12-16; a second
+      workspace was refused the repository without its project's id, and `start_thread` on another project's
+      repository was refused while the project's own started.
+- [x] T2.P `TestAPushReachesGitHubOnlyWhenThePermitNamesEveryRefProp` in `broker/pkg/pushgate`,
+      `TestAThreadNamesOnlyItsProjectsRepository` in `project/threads`. Result: passed 2026-12-16; each fails with its
+      bug put back.
 
 ## Phase 3: bucket staging
 

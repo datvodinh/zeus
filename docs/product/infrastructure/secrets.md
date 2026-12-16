@@ -151,19 +151,65 @@ Code: `broker/pkg/vault`, `broker/pkg/lease`, `broker/pkg/credentials`
   environment stays there until the process ends. Revoking or deleting a connection ends every run holding it.
 - **Git.** The broker holds a GitHub App key (`BROKER_GITHUB_APP_KEY_FILE`). The daemon sets itself as git's only
   credential helper (`GIT_CONFIG_*`, user helpers cleared, `GIT_TERMINAL_PROMPT=0`); on each request the broker mints a
-  one-hour installation token with `contents` and `pull_requests` write, for the run's task repositories only. Pull
+  one-hour installation token that only reads (`contents: read`), for the run's task repositories only. A token that
+  writes never leaves the broker: a push passes its gate ([The push gate](#the-push-gate)). Pull
   requests are opened by the broker (`open_pull_request` agent tool), so agents never get a `GH_TOKEN`.
   Checks are read with a second token that can only read checks and commit statuses. Merging (`pr.merge`) is a request
   of a signed-in app; no agent tool reaches it, and the head the person
   looked at is pinned in the merge. The coordinator's `merge_pull_request` merges only a pull request of its project
   whose base is the project's integration branch, never the default branch; others are refused and audited. A pull request's files pass through the broker and are not stored; a thread's own
   changes are stored only in its checkpoints, redacted like them. The computer that runs a project's coordinator
-  also gets a token for the project's one repository, to keep its clone (`GitCredentialGet` with `project`); the
-  project's side answers no other computer, and git gets it as an `http.extraheader` in its environment, never in the
-  clone's config or on its command line. Making a project checks that the App reaches its repository and may push
+  also gets a token that reads the project's one repository, to keep its clone (`GitCredentialGet` with `project`);
+  the project's side answers no other computer, and git gets it as an `http.extraheader` in its environment, never in
+  the clone's config or on its command line. The broker changes a project's repository through the App (a commit, a
+  branch, a pull request, a merge) only for the computer that holds the project, and a repository belongs to one
+  project across every workspace (`homes.Writes`, `repositoryTaken`). Making a project checks that the App reaches its repository and may push
   there, and the App makes a new one only for the broker's first workspace.
 - **Daemon-side.** Leased values are kept in memory for the run only (a connection with hosts: in its proxy only),
   used to redact checkpoints, and never logged.
   Harness homes (`<state>/homes/<harness>`) are kept apart from the person's own config so settings do not leak in
   or out; Claude Code, and Codex where the computer's own Codex is signed in, run on the computer's own sign-in, so a
   computer that is already signed in is never asked again.
+
+## The push gate
+
+Code: `broker/pkg/pushgate`, `worker/daemon/pushgate`, `project/forge/permit.go`.
+
+No computer holds a key of the App's that writes, so a push reaches GitHub only through the broker. A run's git
+pushes to `push.gate.invalid` (`url.<gate>.pushInsteadOf` for `https://` and `http://`), which its egress proxy hands
+to the daemon; an editor session's git reaches it through a proxy of the session's own. The daemon answers git's
+first request with a sign-in challenge, so git asks its credential helper, and the daemon asks the broker as it does
+for a token. The computer that holds the project answers with a permit: for a run, its thread's own branch
+`thread/<id>` of one of its task's repositories; for an editor session, the branches of the threads it opened. It
+asks the broker for the permit (`github.push_permit`), and the broker gives one only to the computer it is for, and
+only when the asking computer holds the project. A permit is good for 5 minutes and lives in the broker's memory.
+
+```mermaid
+sequenceDiagram
+  participant G as git on a computer
+  participant D as Its daemon
+  participant H as The project's computer
+  participant B as Broker gate
+  participant GH as GitHub
+  G->>D: push to push.gate.invalid/github.com/owner/name.git
+  D-->>G: 401, sign in
+  G->>D: credential helper, a password for this push
+  D->>H: GitCredentialGet, through the broker
+  H->>B: github.push_permit for that computer, owner/name and the thread's branch
+  B-->>H: a permit for that computer
+  H-->>G: the permit as the password, through the broker and D
+  G->>D: the push, with the permit
+  D->>B: /v1/push/owner/name over mutual TLS, Bearer permit
+  B->>B: every ref the push updates is in the permit
+  B->>GH: git-receive-pack with the App's write token
+  GH-->>G: the push's report, through B and D
+```
+
+The daemon passes on only a push (`info/refs?service=git-receive-pack` and `git-receive-pack`): a fetch goes to the
+git host itself. The broker refuses a permit for another computer or repository, or one that has ended, at once. It
+reads the push's commands before anything reaches GitHub and refuses the whole push when one ref is not in the
+permit: git reports each ref as `pushes go only to thread/<id>`. A delete of the thread's own branch is a ref it may
+update, so it passes. The project's computer audits each permit it asks for and each it refuses
+(`git.push_permit`, `git.push_refused`), and the gate each push it passes or refuses (`git.push`,
+`git.push_refused`). Policy still asks before a push to the default branch: a remote over SSH, or a credential of
+the person's own on the computer, is not the App's and does not pass the gate.

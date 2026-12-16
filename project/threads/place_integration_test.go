@@ -71,12 +71,13 @@ func TestStartTakesTheProjectsOnlyRepo(t *testing.T) {
 	if th.Needs.Repo != "acme/web" {
 		t.Fatalf("needs = %v, want the project's acme/web", th.Needs)
 	}
-	explicit, err := w.side.Hub.Start(w.ctx, threads.StartArgs{Project: "p1", Title: "T", Goal: "G", Needs: &pb.Needs{Repo: "acme/api"}})
-	if err != nil {
-		t.Fatal(err)
+	spelled, err := w.side.Hub.Start(w.ctx, threads.StartArgs{Project: "p1", Title: "T", Goal: "G", Needs: &pb.Needs{Repo: "ACME/Web.git"}})
+	if err != nil || spelled.Needs.Repo != "ACME/Web.git" {
+		t.Fatalf("the project's repository spelled its own way: %v, %v", spelled, err)
 	}
-	if explicit.Needs.Repo != "acme/api" {
-		t.Fatalf("needs = %v, want what the caller asked for", explicit.Needs)
+	// single-writer 2.5: a repository belongs to one project, so its threads name no other.
+	if _, err := w.side.Hub.Start(w.ctx, threads.StartArgs{Project: "p1", Title: "T", Goal: "G", Needs: &pb.Needs{Repo: "acme/api"}}); codeOf(t, err) != "bad_request" {
+		t.Fatalf("a thread naming another repository: %v", err)
 	}
 }
 

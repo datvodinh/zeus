@@ -34,7 +34,7 @@ func TestTheEditorsCredentialIsTheThreadsRepoOnly(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			if c.token != (got.Password == "app-token") {
+			if c.token != (got.Password == "read-token") || len(w.gh.tokens) != 0 {
 				t.Errorf("credential = %v, want a token: %v", got, c.token)
 			}
 			if c.audit == "" && len(w.h.actions()) != 0 || c.audit != "" && !slices.Contains(w.h.actions(), c.audit) {

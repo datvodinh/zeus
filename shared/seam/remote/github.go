@@ -129,6 +129,14 @@ func (c *Client) Repositories(ctx context.Context) ([]seam.RepoInfo, []string, e
 	return a.Repos, a.Owners, err
 }
 
+// PushPermit asks for a permit for machine to push refs (branches) of repo through the broker's gate: a stand-in,
+// filled on its way to that computer.
+func (c *Client) PushPermit(ctx context.Context, machine, repo string, refs []string) (string, error) {
+	var v string
+	err := c.do(For(ctx, machine), "github.push_permit", &v, repo, refs)
+	return v, err
+}
+
 // MakeRepository has the control side make a repository through the App.
 func (c *Client) MakeRepository(ctx context.Context, owner, name string) error {
 	err := c.do(ctx, "github.make_repository", nil, owner, name)
@@ -142,9 +150,14 @@ func (c *Client) MakeRepository(ctx context.Context, owner, name string) error {
 func (s *Server) repo(ctx context.Context, method string, a *in) (any, error) {
 	// The token is a stand-in the asking computer was given: the broker uses the value behind it.
 	repo, tok := a.str(), a.str()
+	host, _ := ctx.Value(fromHost{}).(string)
 	if s.Stands != nil {
-		host, _ := ctx.Value(fromHost{}).(string)
 		tok = s.Stands.Token(host, tok)
+	}
+	if writing[method] {
+		if err := s.writes(ctx, host, repo); err != nil {
+			return nil, err
+		}
 	}
 	on := s.GitHub.On(repo, tok)
 	switch method {
@@ -233,6 +246,9 @@ func (s *Server) repo(ctx context.Context, method string, a *in) (any, error) {
 		var changes []seam.FileChange
 		if a.next(&changes); a.err != nil {
 			return nil, a.err
+		}
+		if err := stateOnly(changes); err != nil {
+			return nil, err
 		}
 		return on.Commit(ctx, branch, message, changes)
 	}

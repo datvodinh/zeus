@@ -15,18 +15,18 @@ import (
 	pb "example.com/app/shared/gen/protocolv1"
 )
 
-// A worker pushes a branch and opens a pull request without ever holding a GitHub token: git asks the daemon, the
-// daemon asks the broker, and the broker mints an hour-long App token for the task's repository only. Pushing a branch
-// and opening the pull request need no card; a repository outside the task gets no credential.
+// A worker pushes its thread's branch and opens a pull request with no token that writes: git reads with a token for
+// the task's repository only and pushes through the broker's gate with a permit for that branch, with no card. A
+// repository outside the task gets no permit, and its push never reaches GitHub.
 func TestGitHubPushAndPullRequest(t *testing.T) {
 	gh := codehost.Start(t, "acme", "web", "billing")
-	commit := `git checkout -q -b fix-total && echo fixed > total.txt && git add total.txt && git -c user.name=agent -c user.email=agent@example.com commit -q -m "Fix the total"`
+	commit := `echo fixed > total.txt && git add total.txt && git -c user.name=agent -c user.email=agent@example.com commit -q -m "Fix the total"`
 	worker := fmt.Sprintf(`{"rules":[
  {"match":["start: fix"],"steps":[
    {"tool":"Bash","input":{"command":%q,"description":"Commit the fix"}},
-   {"tool":"Bash","input":{"command":"env | grep -c -E '^(GH_TOKEN|GITHUB_TOKEN)=' ; git push -q origin fix-total 2>&1 && echo pushed","description":"Push the branch"}},
+   {"tool":"Bash","input":{"command":"env | grep -c -E '^(GH_TOKEN|GITHUB_TOKEN)=' ; git push -q origin HEAD 2>&1 && echo pushed","description":"Push the branch"}},
    {"mcp":"open_pull_request","args":{"title":"Fix the total","body":"Rounds once, at the end."}},
-   {"tool":"Bash","input":{"command":"git push -q %s/acme/billing.git fix-total 2>&1; echo exit=$?","description":"Push to another repository"}},
+   {"tool":"Bash","input":{"command":"git push -q %s/acme/billing.git HEAD 2>&1; echo exit=$?","description":"Push to another repository"}},
    {"text":"opened"}]}
 ]}`, commit, gh.Web())
 
@@ -52,21 +52,25 @@ func TestGitHubPushAndPullRequest(t *testing.T) {
 	} else if !strings.Contains(tc[2].Output, "exit=128") {
 		t.Fatalf("push outside the task: %q", tc[2].Output)
 	}
-	if got := strings.TrimSpace(kit.GitOut(t, filepath.Join(gh.Root, "acme", "web.git"), "log", "-1", "--format=%s", "fix-total")); got != "Fix the total" {
+	branch := "thread/" + th.Id
+	if got := strings.TrimSpace(kit.GitOut(t, filepath.Join(gh.Root, "acme", "web.git"), "log", "-1", "--format=%s", branch)); got != "Fix the total" {
 		t.Fatalf("remote branch has %q", got)
 	}
 	gh.Mu.Lock()
-	asks, pulls, pushes, refused := slices.Clone(gh.TokenAsks), slices.Clone(gh.Opened), slices.Clone(gh.Pushes), slices.Clone(gh.Refused)
+	asks, pulls, pushes := slices.Clone(gh.TokenAsks), slices.Clone(gh.Opened), slices.Clone(gh.Pushes)
 	gh.Mu.Unlock()
 	for _, a := range asks {
 		if !slices.Equal(a, []string{"acme/web"}) {
 			t.Fatalf("a token reached past the task's repository: %v", asks)
 		}
 	}
-	if len(pushes) != 1 || !strings.HasPrefix(pushes[0], "acme/web ghs_") || !slices.Contains(refused, "acme/billing") {
-		t.Fatalf("pushes %v refused %v", pushes, refused)
+	if len(pushes) != 1 || !strings.HasPrefix(pushes[0], "acme/web ghs_") {
+		t.Fatalf("pushes %v", pushes)
 	}
-	if len(pulls) != 1 || pulls[0]["head"] != "fix-total" || pulls[0]["base"] != "zeus/integration" || pulls[0]["title"] != "Fix the total" || pulls[0]["repo"] != "acme/web" {
+	if gh.HasBranch("acme/billing", branch) {
+		t.Fatal("the push outside the task reached acme/billing")
+	}
+	if len(pulls) != 1 || pulls[0]["head"] != branch || pulls[0]["base"] != "zeus/integration" || pulls[0]["title"] != "Fix the total" || pulls[0]["repo"] != "acme/web" {
 		t.Fatalf("pull requests %v", pulls)
 	}
 	// The agent got the link back, and the thread shows the pull request as an output.

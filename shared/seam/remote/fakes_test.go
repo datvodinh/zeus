@@ -103,6 +103,10 @@ func (c *control) AppToken(_ context.Context, repos []string) (string, time.Time
 	return "ghs_app_" + strings.Join(repos, "+"), time.UnixMilli(1_800_000_000_000).UTC(), c.err
 }
 
+func (c *control) ReadToken(_ context.Context, repos []string) (string, time.Time, error) {
+	return "ghs_read_" + strings.Join(repos, "+"), time.UnixMilli(1_800_000_000_000).UTC(), c.err
+}
+
 func (c *control) ChecksToken(_ context.Context, repos []string) (string, error) {
 	return "ghs_checks_" + strings.Join(repos, "+"), c.err
 }
@@ -116,6 +120,11 @@ func (c *control) Repositories(context.Context) ([]seam.RepoInfo, []string, erro
 func (c *control) MakeRepository(_ context.Context, owner, name string) error {
 	c.note("make %s/%s", owner, name)
 	return c.err
+}
+
+// PushPermit is asked of the broker through the seam, never of its own GitHub.
+func (c *control) PushPermit(context.Context, string, string, []string) (string, error) {
+	return "", errors.New("asked of the control side's own GitHub")
 }
 
 func (c *control) MachineView(_ context.Context, m store.Machine) *pb.Machine {
@@ -159,9 +168,15 @@ func (s *stands) Stand(host, machine, value string) string {
 	return "stand(" + host + "," + machine + "," + value + ")"
 }
 
+// StandOut names what leaves as well: "stand(host,machine,value) out(read)".
+func (s *stands) StandOut(host, machine, value, out string) string {
+	return s.Stand(host, machine, value) + " out(" + out + ")"
+}
+
 func (s *stands) Token(host, v string) string {
 	if rest, ok := strings.CutPrefix(v, "stand("+host+","); ok {
-		_, value, _ := strings.Cut(strings.TrimSuffix(rest, ")"), ",")
+		rest, _, _ = strings.Cut(rest, ")")
+		_, value, _ := strings.Cut(rest, ",")
 		return value
 	}
 	return v

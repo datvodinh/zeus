@@ -8,16 +8,19 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"time"
 
 	"example.com/app/shared/common/toolsock"
 	pb "example.com/app/shared/gen/protocolv1"
+	"example.com/app/shared/seam"
 	"example.com/app/worker/daemon/checkpoint"
 	"example.com/app/worker/daemon/egress"
 	"example.com/app/worker/daemon/harness"
 	"example.com/app/worker/daemon/harness/adapters"
 	"example.com/app/worker/daemon/mcp"
+	"example.com/app/worker/daemon/pushgate"
 )
 
 func (r *run) start(ctx context.Context) error {
@@ -67,6 +70,7 @@ func (r *run) start(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
+	r.egress.Pass(seam.PushGate, &pushgate.Forwarder{Broker: r.d.httpClient})
 	keyBrief := ""
 	if len(keys) > 0 {
 		if keyBrief, err = r.startAgent(env, keys); err != nil {
@@ -85,15 +89,21 @@ func (r *run) start(ctx context.Context) error {
 	maps.Copy(env, proxyEnv)
 	sock := filepath.Join(os.TempDir(), "ad-"+r.id+".sock")
 	if !r.a.Sandbox {
-		// git asks this daemon for credentials, and the daemon asks the broker: a short-lived token for the task's
-		// repositories only. Helpers from the user's own git config are cleared first.
+		// git asks this daemon for credentials, and the daemon asks the broker: a short-lived token that reads the
+		// task's repositories, and a permit for a push, which goes to the broker's gate through the egress proxy.
+		// Helpers from the user's own git config are cleared first.
 		maps.Copy(env, map[string]string{
-			"GIT_CONFIG_COUNT": "3",
 			"GIT_CONFIG_KEY_0": "credential.helper", "GIT_CONFIG_VALUE_0": "",
 			"GIT_CONFIG_KEY_1": "credential.helper", "GIT_CONFIG_VALUE_1": "!" + shellQuote(r.d.cfg.Self) + " git-credential --sock " + shellQuote(sock),
 			"GIT_CONFIG_KEY_2": "credential.useHttpPath", "GIT_CONFIG_VALUE_2": "true",
 			"GIT_TERMINAL_PROMPT": "0",
 		})
+		n := 3
+		for _, kv := range pushgate.GitConfig() {
+			env[fmt.Sprintf("GIT_CONFIG_KEY_%d", n)], env[fmt.Sprintf("GIT_CONFIG_VALUE_%d", n)] = kv[0], kv[1]
+			n++
+		}
+		env["GIT_CONFIG_COUNT"] = strconv.Itoa(n)
 	}
 	r.mu.Lock()
 	r.env = env

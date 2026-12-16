@@ -17,6 +17,7 @@ flowchart TB
     pair["/v1/pair (setup code + key proof)"]
     dws["/v1/daemon (client cert + signed nonce)"]
     ckpt["/v1/checkpoints/{run}"]
+    gate["/v1/push/{owner}/{name} (the push gate: a permit)"]
   end
   core["threads · approvals · sessions · scheduler · screens · capability · coord"]
   pure["placement · policy · cronexpr (pure)"]
@@ -29,6 +30,7 @@ flowchart TB
   appws --> core
   via -- "hands the connection over" --> tls
   dws --> core
+  gate -- "a permitted push, with the App's write token" --> gh
   core --> pure
   core --> log --> pg
   core --> lease
@@ -93,7 +95,10 @@ flowchart TB
 - **The GitHub App** is the broker's and may be installed on anyone's repositories, so a workspace beside the first
   gets an installation token only for a repository its own GitHub connection (Connect GitHub) can push to
   (`broker/pkg/github`, `Gate`; the proof is kept ten minutes). The first workspace is the operator's, who set the App
-  up, and uses it as it is.
+  up, and uses it as it is. A token that writes stays in the broker: computers get ones that read, and push through
+  the gate on the daemon listener ([secrets.md](secrets.md#the-push-gate)). A repository belongs to one project
+  across every workspace: New Project is refused (`repository_taken`) for a repository a project of another
+  workspace has, without saying which.
 
 ## How a message becomes work
 

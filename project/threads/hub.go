@@ -3,6 +3,7 @@ package threads
 import (
 	"context"
 	"log/slog"
+	"slices"
 	"strings"
 	"sync"
 
@@ -118,6 +119,16 @@ var jsonOut = protojson.MarshalOptions{}
 
 func bad(format string, args ...any) error { return wire.Errf("bad_request", format, args...) }
 
+// ownRepo says whether a thread may work in repo: one of its project's repositories, since a repository belongs to
+// one project. A project from before repositories, with none, names none.
+func ownRepo(pr store.Project, repo string) bool {
+	name := func(r string) string {
+		return strings.ToLower(strings.Trim(strings.TrimSuffix(strings.TrimSpace(r), ".git"), "/"))
+	}
+	own := slices.DeleteFunc(append([]string{pr.Repository}, pr.Repos...), func(r string) bool { return name(r) == "" })
+	return repo == "" || len(own) == 0 || slices.ContainsFunc(own, func(r string) bool { return name(r) == name(repo) })
+}
+
 func harnessOfLogin(login string) string {
 	if i := strings.Index(login, ":"); i > 0 {
 		return login[:i]
@@ -157,6 +168,9 @@ func (s *Hub) Start(ctx context.Context, a StartArgs) (*pb.Thread, error) {
 	if pr, err := s.q.GetProject(ctx, a.Project); err == nil {
 		if a.Needs.Repo == "" && len(pr.Repos) == 1 {
 			a.Needs.Repo = pr.Repos[0]
+		}
+		if !ownRepo(pr, a.Needs.Repo) {
+			return nil, bad("a thread works in its project's repository: %s is not %s's", a.Needs.Repo, pr.Name)
 		}
 	}
 	// No model given: the agent's model once placement picks the agent (see place).

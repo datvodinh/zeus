@@ -3,6 +3,7 @@ package homes
 import (
 	"context"
 	"errors"
+	"slices"
 	"strings"
 	"time"
 
@@ -301,6 +302,73 @@ func (s *Service) Owner(ctx context.Context, kind, id string) string {
 	}
 	// Nobody's yet: not remembered, since it may be made a moment from now.
 	return ""
+}
+
+// Writes refuses a write to repo from host unless host holds a project whose repository it is: only the computer
+// that holds a project writes to its repository (single-writer). A repository no project names, in this workspace
+// or another (OtherWorkspaces), is anyone's.
+func (s *Service) Writes(ctx context.Context, host, repo string) error {
+	repo = repoName(repo)
+	named, err := Naming(ctx, s.pool, "", repo)
+	if err != nil {
+		return err
+	}
+	for _, machine := range named {
+		if machine == host {
+			return nil
+		}
+	}
+	if len(named) > 0 {
+		return wire.Errf("forbidden", "%s is the repository of a project another computer holds: only that computer writes to it", repo)
+	}
+	if s.OtherWorkspaces == nil {
+		return nil
+	}
+	other, err := s.OtherWorkspaces(ctx, repo)
+	if err == nil && other != "" {
+		err = wire.Errf("forbidden", "%s is the repository of a project in another workspace", repo)
+	}
+	return err
+}
+
+// Querier runs a query: a pool, or one of its connections.
+type Querier interface {
+	Query(ctx context.Context, sql string, args ...any) (pgx.Rows, error)
+}
+
+// Naming is each project in a schema's project_homes ("" for the querier's own) whose repository is repo, with the
+// computer that holds it.
+func Naming(ctx context.Context, q Querier, schema, repo string) (map[string]string, error) {
+	table := "project_homes"
+	if schema != "" {
+		table = pgx.Identifier{schema, "project_homes"}.Sanitize()
+	}
+	rows, err := q.Query(ctx, `SELECT project_id, machine_id, project FROM `+table+` WHERE project IS NOT NULL`)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	repo = repoName(repo)
+	out := map[string]string{}
+	for rows.Next() {
+		var id, machine string
+		var body []byte
+		if err := rows.Scan(&id, &machine, &body); err != nil {
+			return nil, err
+		}
+		pr := &pb.Project{}
+		if proto.Unmarshal(body, pr) == nil && slices.ContainsFunc(append(pr.Repos, pr.Repository), func(r string) bool {
+			return r != "" && repoName(r) == repo
+		}) {
+			out[id] = machine
+		}
+	}
+	return out, rows.Err()
+}
+
+// repoName is a repository's one spelling, owner/name.
+func repoName(r string) string {
+	return strings.ToLower(strings.TrimSuffix(strings.Trim(r, "/ "), ".git"))
 }
 
 // StreamOwner is the computer whose records hold a stream, or "" for the broker's own.

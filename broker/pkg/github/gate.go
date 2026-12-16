@@ -46,6 +46,14 @@ func (g *Gate) TokenFor(ctx context.Context, repos []string) (Token, error) {
 	return g.app.TokenFor(ctx, repos)
 }
 
+// ReadTokenFor is App.ReadTokenFor for repositories this workspace may use the App on.
+func (g *Gate) ReadTokenFor(ctx context.Context, repos []string) (Token, error) {
+	if err := g.may(ctx, repos); err != nil {
+		return Token{}, err
+	}
+	return g.app.ReadTokenFor(ctx, repos)
+}
+
 // ChecksTokenFor is App.ChecksTokenFor for repositories this workspace may use the App on.
 func (g *Gate) ChecksTokenFor(ctx context.Context, repos []string) (Token, error) {
 	if err := g.may(ctx, repos); err != nil {

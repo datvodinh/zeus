@@ -112,6 +112,9 @@ func (g *Host) Repos() []string {
 	return out
 }
 
+// HasBranch is whether a repository on the host has branch.
+func (g *Host) HasBranch(repo, branch string) bool { return g.branchSHA(repo, branch) != "" }
+
 // Log is the one-line log of a branch in a repository on the host, newest first.
 func (g *Host) Log(repo, branch string) string {
 	return gitOut(g.t, filepath.Join(g.Root, filepath.FromSlash(repo)+".git"), "log", "--format=%s", branch)

@@ -123,7 +123,7 @@ open source project looking for its use cases ([model.md](../model.md#where-it-i
 
 | Layer | What it must hold |
 | --- | --- |
-| **Git host** | Least-privilege permissions, short-lived tokens scoped to a task's repositories, every pull request opened, merged or refused audited, self-hosted hosts (GitHub Enterprise, GitLab) supported |
+| **Git host** | Least-privilege permissions, short-lived tokens scoped to a task's repositories that only read on a computer, every pull request opened, merged or refused audited, self-hosted hosts (GitHub Enterprise, GitLab) supported |
 | **Git** | The repository is the record: every change to a project's lasting state is a commit with an author, and only a person merges into the default branch |
 | **Storage** | Records stay on the owner's computers or in a backup only the owner can open; what the broker keeps is minimal, and every store can be exported, backed up and deleted |
 | **Secrets** | Values live only in the vault, reach a process as short-lived leases it names, never enter logs or chat, and every lease is audited |
@@ -139,7 +139,8 @@ A project's lasting state, its agents' memory included, is a git repository. Whi
 product does not make for the team: GitHub today, GitLab or another host later. Two rules follow:
 
 - **On a worker, git.** Cloning, branches, commits and pushes go over git itself, with a short-lived token from
-  the credential helper, so they work against any host.
+  the credential helper, so they work against any host. That token only reads: a push goes over git to the broker's
+  gate, which passes it on with the App's write key when it updates only the thread's own branch.
 - **On the control side, one adapter.** What needs the host's API (tokens, pull requests or merge requests,
   checks, making a repository, reading or committing a file without a clone, links) sits behind one host-neutral
   interface, with one implementation per host. Nothing outside the adapter names a host or reads a host's errors.
@@ -147,6 +148,21 @@ product does not make for the team: GitHub today, GitLab or another host later. 
 Why: enterprises pick their git host, and many run their own; a product tied to one host cannot be sold to the
 others, and git is the one part every host shares. Today the seam is GitHub-shaped (`seam.GitHub`) and GitHub is the
 only host ([gaps.md](../../engineering/gaps.md#git-as-the-source-of-truth-2026-12-06)).
+
+### Pushes pass a gate in the broker
+
+Git on a computer reads with a token that cannot push. A push goes to a gate in the broker, which passes it on with
+the GitHub App's write key only when every ref it updates is a branch the project's computer granted that computer:
+a thread's own `thread/<id>` ([secrets.md](secrets.md#the-push-gate)). The broker likewise commits, branches and
+merges a project's repository only for the computer that holds the project, and a repository belongs to one project
+across every workspace.
+
+Why: a token that writes can push any branch, the integration branch included, so a worker holding one could
+change what every brief reads. GitHub's own rules (rulesets, a second App) were the other way: rulesets on private
+repositories need a paid plan and path rules a Team plan, and no rule can say "this thread's branch only". The
+broker already holds the App key and knows which thread runs where, and the gate speaks git's own protocol, so it
+works on every plan and would on any host that serves git over HTTP; the cost is that pushes cross the broker
+([single-writer D1](../../projects/single-writer/README.md#questions)).
 
 ### Workers share files through git and S3
 

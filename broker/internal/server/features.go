@@ -18,6 +18,7 @@ import (
 	"example.com/app/broker/pkg/grants"
 	"example.com/app/broker/pkg/logins"
 	"example.com/app/broker/pkg/models"
+	"example.com/app/broker/pkg/pushgate"
 	"example.com/app/project/agents"
 	"example.com/app/project/projects"
 	"example.com/app/project/side"
@@ -49,6 +50,8 @@ type controlSide struct {
 	models      *models.Service
 	// cards are the Inbox cards of computers that want to join.
 	cards *fleet.Cards
+	// push is the gate every git push of a computer goes through, with the GitHub App's write token.
+	push *pushgate.Service
 }
 
 // edge is the sockets: they route requests to both sides, and become the relay.
@@ -73,6 +76,20 @@ func newFeatures(s *Server, cfg Config, pool *pgxpool.Pool, q *store.Queries) fe
 	})}
 	// The control side first. Its hosts reach the project side through s, once it is built below.
 	f.online = online
+	f.push = &pushgate.Service{
+		Machine: controlHost{s}.CertMachine,
+		Token: func(ctx context.Context, repo string) (string, error) {
+			t, err := gh.app.TokenFor(ctx, []string{repo})
+			return t.Value, err
+		},
+		Web: func() string {
+			web, _, _ := gh.App()
+			return web
+		},
+		Audit: s.audit,
+	}
+	gh.permits = f.push
+	gh.writes = func(ctx context.Context, host, repo string) error { return f.homes.Writes(ctx, host, repo) }
 	f.installs = fleet.NewInstalls(fleet.InstallConfig{
 		PublicURL: cfg.PublicURL, DaemonURL: cfg.DaemonURL, DownloadDir: cfg.DownloadDir, ReleaseKey: cfg.ReleaseKey, Unsigned: cfg.UnsignedDownloads,
 	}, q, online, s.logger)
@@ -97,6 +114,9 @@ func newFeatures(s *Server, cfg Config, pool *pgxpool.Pool, q *store.Queries) fe
 	f.homes = homes.New(pool, online, s.log, eventlog.InboxStream, projects.Stream, &remote.Server{
 		Leases: s.lease, Logins: f.logins, Credentials: f.credentials, Models: f.models, StepUp: s.auth, GitHub: gh,
 		Control: controlHost{s}, Online: online,
+		// A GitHub token leaves the broker only as one that reads; pushes come back through the gate (f.push), and
+		// only the computer that holds a project writes to its repository.
+		Permits: f.push, Writes: gh.writes,
 		// A project's computer gets stand-ins for the secrets it grants, never their values (broker/grants).
 		Stands: grants.New(),
 		Audit:  func(ctx context.Context, actor, action string, detail any) { s.Audit(ctx, actor, action, detail) },
@@ -109,6 +129,9 @@ func newFeatures(s *Server, cfg Config, pool *pgxpool.Pool, q *store.Queries) fe
 		},
 	}, s.logger)
 	f.homes.MachinesChanged = controlHost{s}.MachinesChanged
+	if s.taken != nil {
+		f.homes.OtherWorkspaces = func(ctx context.Context, repo string) (string, error) { return s.taken(ctx, s.workspace, repo) }
+	}
 	f.homes.Paces = homes.Paces{
 		PullPoll: cfg.PullPoll, PullIdle: cfg.PullIdle, QuestionWait: cfg.QuestionWait, Retention: cfg.Retention,
 		CheckpointMaxBytes: cfg.CheckpointMaxBytes, CheckpointKeep: cfg.CheckpointKeep, ApprovalTTL: cfg.ApprovalTTL,

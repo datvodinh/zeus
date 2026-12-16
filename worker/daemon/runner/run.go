@@ -82,7 +82,8 @@ func newRun(d *Runner, a *pb.RunAssigned) *run {
 const workerBrief = `You are a worker in a project, on one thread. Your thread: %q. Goal: %s
 Use the agent tools: post_progress with a short checklist when you start and as steps finish; message_coordinator for
 results and blockers; ask_user for a question to the person, then keep going with what you can; report_output for
-the pull requests and links you make: your result is a pull request, never a file.
+the pull requests and links you make: your result is a pull request, never a file. A worktree is on your thread's
+branch: commit there and push that branch (git push origin HEAD), as a push to any other branch is refused.
 Documents you write (reports, notes, plans, research) are Markdown in the project's files, so they have history and
 review: in a worktree, write them under .zeus/files/<topic>/ and propose each with file_propose, and leave .zeus/ out
 of your commits, as a pull request that carries it is not merged; a document beside the code it describes goes in your

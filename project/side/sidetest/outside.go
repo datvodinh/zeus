@@ -177,6 +177,14 @@ func (outside) AppToken(context.Context, []string) (value string, expires time.T
 
 func (outside) ChecksToken(context.Context, []string) (string, error) { return "", errOutside }
 
+func (outside) ReadToken(context.Context, []string) (value string, expires time.Time, err error) {
+	return "", time.Time{}, errOutside
+}
+
+func (outside) PushPermit(context.Context, string, string, []string) (string, error) {
+	return "", errOutside
+}
+
 func (outside) On(string, string) seam.Repo { return nil }
 
 func (outside) Repositories(context.Context) (repos []seam.RepoInfo, owners []string, err error) {

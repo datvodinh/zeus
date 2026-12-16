@@ -1,9 +1,11 @@
 package projects
 
 import (
+	"fmt"
 	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	"example.com/app/e2e/kit"
 	"example.com/app/e2e/stack"
@@ -149,5 +151,68 @@ func TestOldProjectChoosesARepository(t *testing.T) {
 	}
 	if got := refused(app, &pb.Request_ProjectUpdate{ProjectUpdate: &pb.ProjectUpdate{Id: pr.Id, Name: pr.Name, Repository: "acme/api"}}); got != "repository_fixed" {
 		t.Fatalf("choosing again: %q", got)
+	}
+}
+
+// single-writer: a repository belongs to one project across the broker, so another workspace cannot take one of
+// this workspace's (and is not told whose it is). A thread works only in its project's repository: start_thread on
+// another project's is refused, and on the project's own it starts.
+func TestRepositoryBelongsToOneProjectEverywhere(t *testing.T) {
+	b := stack.StartBroker(t, stack.Options{})
+	_, app := b.Owner()
+	app.Subscribe("fleet")
+	shop, web := stack.NewRepository("shop"), stack.NewRepository("web")
+	co := b.StartCoordinator(fmt.Sprintf(`{"rules":[
+ {"match":["chat.message","start: other"],"steps":[
+   {"mcp":"start_thread","args":{"title":"Other","goal":"Work in another project's repository","needs":{"kind":"code","repo":%q}}},
+   {"mcp":"post_message","args":{"text":"tried other"}}]},
+ {"match":["chat.message","start: own"],"steps":[
+   {"mcp":"start_thread","args":{"title":"Own","goal":"Work in the project's repository","needs":{"kind":"code","repo":%q}}},
+   {"mcp":"post_message","args":{"text":"tried own"}}]},
+ {"match":["New event"],"steps":[{"sleep_ms":1}]}
+]}`, shop, web))
+	var on string
+	for _, m := range app.Do(&pb.Request_MachineList{MachineList: &pb.MachineList{}}).GetMachines().GetMachines() {
+		if m.Name == stack.CoordinatorName {
+			on = m.Id
+		}
+	}
+	first := app.Do(create(&pb.ProjectCreate{Name: "Shop", Repository: shop, MakeRepository: true, CoordinatorMachine: on})).GetProject().GetProject()
+	pr := app.Do(create(&pb.ProjectCreate{Name: "Web", Repository: web, MakeRepository: true, CoordinatorMachine: on})).GetProject().GetProject()
+
+	riley := b.NewBrowser()
+	if st, _ := riley.Register("Riley", b.AddWorkspace("Riley's")); st != 200 {
+		t.Fatalf("claim the second workspace: %d", st)
+	}
+	theirs := riley.Open()
+	_, err := theirs.Try(create(&pb.ProjectCreate{Name: "Theirs", Repository: strings.ToUpper(shop)}))
+	if err == nil || !strings.HasPrefix(err.Error(), "repository_taken") || !strings.Contains(err.Error(), "another workspace") || strings.Contains(err.Error(), first.Id) {
+		t.Fatalf("a project in another workspace on %s: %v", shop, err)
+	}
+
+	app.Subscribe("chat:" + pr.Id)
+	app.Do(&pb.Request_ChatSend{ChatSend: &pb.ChatSend{Project: pr.Id, Text: "start: other"}})
+	kit.ChatSays(t, app, pr.Id, "tried other")
+	app.Do(&pb.Request_ChatSend{ChatSend: &pb.ChatSend{Project: pr.Id, Text: "start: own"}})
+	kit.ChatSays(t, app, pr.Id, "tried own")
+	th := app.Wait("chat:"+pr.Id, 30*time.Second, "the thread Own", func(ev *pb.StreamEvent) bool {
+		return ev.GetThreadStarted() != nil && ev.GetThreadStarted().Thread.Title == "Own"
+	}).GetThreadStarted().Thread
+	var starts []map[string]any
+	for _, c := range kit.Calls(co.Calls(), "mcp") {
+		if c["tool"] == "start_thread" {
+			starts = append(starts, c)
+		}
+	}
+	if len(starts) != 2 || starts[0]["is_error"] != true || !strings.Contains(fmt.Sprint(starts[0]["result"]), "a thread works in its project's repository") || starts[1]["is_error"] == true {
+		t.Fatalf("start_thread: %v", starts)
+	}
+	if th.Title != "Own" || th.GetNeeds().GetRepo() != web {
+		t.Fatalf("the thread on the project's own repository: %+v", th)
+	}
+	for _, ev := range app.Events("chat:" + pr.Id) {
+		if s := ev.GetThreadStarted(); s != nil && s.Thread.Title == "Other" {
+			t.Fatalf("a thread on another project's repository: %+v", s.Thread)
+		}
 	}
 }

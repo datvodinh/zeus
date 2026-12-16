@@ -5,6 +5,7 @@ import (
 	"errors"
 	"io"
 	"log/slog"
+	"strings"
 	"sync"
 	"testing"
 	"time"
@@ -102,12 +103,15 @@ type fakeGitHub struct {
 	checksErr error
 	repos     map[string]*fakeRepo
 	tokens    [][]string
+	reads     [][]string
 	checksAsk int
 	list      []seam.RepoInfo
 	owners    []string
 	listErr   error
 	made      []string
 	makeErr   error
+	permits   []string
+	permitErr error
 }
 
 func newGitHub(app bool) *fakeGitHub {
@@ -121,6 +125,16 @@ func (g *fakeGitHub) App() (string, string, bool) {
 	return g.web, g.host, true
 }
 
+func (g *fakeGitHub) PushPermit(_ context.Context, machine, repo string, refs []string) (string, error) {
+	g.mu.Lock()
+	defer g.mu.Unlock()
+	g.permits = append(g.permits, machine+" "+repo+" "+strings.Join(refs, ","))
+	if g.permitErr != nil {
+		return "", g.permitErr
+	}
+	return "permit-" + repo, nil
+}
+
 func (g *fakeGitHub) AppToken(_ context.Context, repos []string) (string, time.Time, error) {
 	g.mu.Lock()
 	defer g.mu.Unlock()
@@ -129,6 +143,16 @@ func (g *fakeGitHub) AppToken(_ context.Context, repos []string) (string, time.T
 		return "", time.Time{}, g.tokenErr
 	}
 	return "app-token", time.UnixMilli(1_900_000_000_000), nil
+}
+
+func (g *fakeGitHub) ReadToken(_ context.Context, repos []string) (string, time.Time, error) {
+	g.mu.Lock()
+	defer g.mu.Unlock()
+	g.reads = append(g.reads, repos)
+	if g.tokenErr != nil {
+		return "", time.Time{}, g.tokenErr
+	}
+	return "read-token", time.UnixMilli(1_900_000_000_000), nil
 }
 
 func (g *fakeGitHub) ChecksToken(context.Context, []string) (string, error) {
