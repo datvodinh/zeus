@@ -17,7 +17,10 @@ type Rule struct {
 	Once bool `json:"once"`
 	// Model, when set, must equal the session's current model.
 	Model string `json:"model"`
-	Steps []Step `json:"steps"`
+	// Capture keeps the first group of each pattern found in the prompt as {{var.name}}, such as the id of the
+	// comment a thread was woken to answer.
+	Capture map[string]string `json:"capture"`
+	Steps   []Step            `json:"steps"`
 }
 
 // Step is one model action.
@@ -41,6 +44,21 @@ type Step struct {
 }
 
 var tmpl = regexp.MustCompile(`\{\{(env|last|var)\.([a-zA-Z0-9_]+)\}\}`)
+
+func (f *fake) capture(r *Rule, prompt string) {
+	if f.vars == nil {
+		f.vars = map[string]any{}
+	}
+	for name, pattern := range r.Capture {
+		re, err := regexp.Compile(pattern)
+		if err != nil {
+			continue
+		}
+		if m := re.FindStringSubmatch(prompt); len(m) > 1 {
+			f.vars[name] = m[1]
+		}
+	}
+}
 
 func (f *fake) expand(s string) string {
 	return tmpl.ReplaceAllStringFunc(s, func(m string) string {

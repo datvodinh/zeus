@@ -52,6 +52,7 @@ func (f *fake) runTurn(prompt string) {
 		if ok {
 			f.used[i] = true
 			rule = r
+			f.capture(r, prompt)
 			break
 		}
 	}

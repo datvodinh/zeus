@@ -45,7 +45,8 @@ Fake Claude scenarios: rules match the prompt by substring, first match wins, so
 `start:` rules (peer and resume prompts quote thread titles). Besides text, tools and MCP calls, a step can sleep
 (`sleep_ms`, cut short by an interrupt, which is how steer is tested), hit the usage limit (`limit`), crash (`fail`) or
 end the turn and then exit (`exit`, a process that closes between turns). Text and MCP arguments take templates: `{{env.x}}`, `{{last.x}}` (the last MCP result) and `{{var.x}}`; each
-`start_thread` result sets `{{var.thread1}}`, `{{var.thread2}}` and so on, in order. `E2E_TIME_MARK_SECONDS` (debug
+`start_thread` result sets `{{var.thread1}}`, `{{var.thread2}}` and so on, in order. A rule's `capture` keeps the first
+group of each pattern it finds in the prompt as `{{var.name}}`, such as the id of the comment a thread was woken to answer. `E2E_TIME_MARK_SECONDS` (debug
 builds) shortens the gap before the app draws a time mark in the chat. Fake Codex steps use `cmd` and `write`
 instead of tools (each asks for approval); it is signed in unless `FAKE_CODEX_SIGNED_OUT` is set, and a device sign-in
 finishes when the test creates `codex-device-ok` (or `codex-device-deny`, or `codex-device-expire` for a code that
