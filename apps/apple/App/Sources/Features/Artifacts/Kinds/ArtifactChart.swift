@@ -28,7 +28,11 @@ struct ArtifactChart: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: fill ? .infinity : nil, alignment: .topLeading)
-        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
+        .onGeometryChange(for: CGFloat.self) {
+            $0.size.width
+        } action: {
+            width = $0
+        }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(c.title.isEmpty ? "Chart" : c.title)
         .accessibilityValue(ChartWords.values(c))
