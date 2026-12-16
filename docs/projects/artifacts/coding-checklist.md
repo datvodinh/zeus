@@ -35,19 +35,19 @@ start.
 
 Design in [README.md](README.md), Phase 2. Built on the branch `feat/artifacts-kinds`, on top of phase 1.
 
-- [ ] 2.1 `deck`, `table`, `chart`, `diagram`, `media`: schemas and checks in `shared/common/artifact`; the core's
+- [x] 2.1 `deck`, `table`, `chart`, `diagram`, `media`: schemas and checks in `shared/common/artifact`; the core's
       views, a doc's sections and every anchor's label; the diagram's layout; `chart-1` to `chart-6` in the tokens;
       SwiftUI and React.
-- [ ] 2.2 The version menu: `ArtifactVersions`; the sheet on the iPhone, the menu on the Mac and the web, "Viewing
+- [x] 2.2 The version menu: `ArtifactVersions`; the sheet on the iPhone, the menu on the Mac and the web, "Viewing
       v3 of 4".
-- [ ] 2.3 Comments: `ArtifactComment`, `artifact.comment`, `ArtifactCommentPost`; `artifact_comments` in the
+- [x] 2.3 Comments: `ArtifactComment`, `artifact.comment`, `ArtifactCommentPost`; `artifact_comments` in the
       records; the thread woken, the hourly cap; `artifact_comments` and `artifact_reply`; the core's comments and
       pins; the composer, pins and answers on every app.
-- [ ] 2.4 Proposals: `artifact_proposals`, a version of another thread's artifact kept as one; the coordinator's
+- [x] 2.4 Proposals: `artifact_proposals`, a version of another thread's artifact kept as one; the coordinator's
       `artifact_review` and `artifact_retract`; `retracted` on `Artifact`.
-- [ ] 2.5 Pinned libraries at `<host>/lib/`: the list and hashes, the fetch and its folder, the route, the CSP, the
+- [x] 2.5 Pinned libraries at `<host>/lib/`: the list and hashes, the fetch and its folder, the route, the CSP, the
       worker's brief.
-- [ ] 2.6 Docs: the product and engineering pages, `gaps.md`, a change file.
+- [x] 2.6 Docs: the product and engineering pages, `gaps.md`, a change file.
 
 ## Phase 3: links
 

@@ -128,19 +128,20 @@ What is left open, each in [gaps.md](../../engineering/gaps.md):
 
 An html artifact ([artifacts.md](../artifacts.md)) is a page an agent wrote, with its own scripts, shown inside the
 app. It is treated as hostile: it may have been written under a prompt injection, and it runs next to your session.
-This is the review the feature shipped with (2026-12-16).
+This is the review the feature shipped with (2026-12-16), with the pinned libraries phase 2 added.
 
 | Risk | Rule | Where |
 | --- | --- | --- |
 | The page acts as you: it reads the app's cookie or storage, or calls the app's API | It runs only at `/c/<token>/` on the content host, with `Content-Security-Policy: sandbox allow-scripts` and no `allow-same-origin`: an origin of its own, opaque, with no cookie, storage or service worker of the app's. `connect-src` reaches only its own files. The Apple apps load it in a web view whose data store keeps nothing | `content.Seal`, `ArtifactWebView` |
-| The page sends what it shows, or what you type into it, to another host | `default-src 'none'`: scripts, styles, pictures, fonts, media and fetches come only from its own version's address, and forms, frames, objects and `<base>` are off. The Apple apps cancel every navigation off that address and open no window | `content.Seal`, `ArtifactWebRules` |
+| The page sends what it shows, or what you type into it, to another host | `default-src 'none'`: scripts, styles, pictures, fonts, media and fetches come only from its own version's address, scripts, styles and fonts also from `/lib/` on the same host, and forms, frames, objects and `<base>` are off. The Apple apps cancel every navigation off that address and open no window | `content.Seal`, `ArtifactWebRules` |
+| A library a page loads is changed at its source | Only the files pinned in the broker are served at `/lib/`, each kept only when its SHA-256 is the pinned one; a changed file is 503 and never kept, any other path 404, and the source is asked only for a pinned path | `content.Lib`, `artifact.Libraries` |
 | An agent puts a secret on a page, or in a doc | Checked three times before it is kept: the worker's daemon (the run's own values, exact, and the secret patterns), the broker (every connector value of the workspace, exact) and the project's computer (the patterns again). A refusal names the file and line, never the value | `worker/daemon/artifacts`, `content.Intake`, `project/artifacts` |
 | A page's address is guessed, changed, or used for another version or project | The token is signed with a key the broker keeps only in memory, names one version of one artifact of one project in one workspace, and ends after an hour; anything else is 404. A restart makes every token stop opening, and the apps ask again | `content.Signer` |
-| The content host is used to reach the app's routes, or the app's host serves a page | With `-content-url`, the content host's name answers only `/c/`, and the app's name never does | `workspaces.contentGate` |
+| The content host is used to reach the app's routes, or the app's host serves a page | With `-content-url`, the content host's name answers only `/c/` and `/lib/`, and the app's name answers neither | `workspaces.contentGate` |
 | A doc runs something | A doc is drawn by the app's own Markdown, never as HTML. Its file route answers with a `sandbox` policy and `nosniff`, so even opened on its own it runs nothing | `project/artifacts` (`Raw`) |
 | A page poses as a sign-in page | The app never fills a password or a passkey in it, and the line above it says an agent made it and runs offline | the viewer |
 | The worker's agent publishes outside the workspace | Claude Code's own artifact tools are off in every run; `artifact_publish` is the only way out, through the gates above | `claudecode.ownTools` |
-| The coordinator makes or changes a page | It has no artifact tool: it only shows one a thread published | `worker/daemon/coordinator` |
+| The coordinator makes or changes a page | It has no tool that makes or changes one: it shows one a thread published, accepts or rejects a thread's proposal as that thread made it, and retracts one on your word | `worker/daemon/coordinator` |
 
 What is left open, each in [gaps.md](../../engineering/gaps.md#artifacts):
 

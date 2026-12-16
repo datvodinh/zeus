@@ -80,7 +80,8 @@ What the daemon gives every worker (`worker/daemon/runner/run.go`):
   `message_coordinator` (milestones of at most 280 characters, which also show in the chat under the thread's name),
   `react` (one of five emoji on a message, [threads.md](threads.md#messages-reactions-replies-forwards-edits-deletes)), `ask_user`
   (questions for you, [approvals.md](approvals.md#questions)), `report_output`, `open_pull_request` (the broker opens it),
-  `artifact_publish`, `artifact_get` and `artifact_list` (what people look at, [artifacts.md](../artifacts.md)),
+  `artifact_publish`, `artifact_get`, `artifact_list`, `artifact_comments` and `artifact_reply` (what people look at
+  and their comments on it, [artifacts.md](../artifacts.md)),
   `capability_call` (when the project has nodes), `sessions_list`, `sessions_describe`, `sessions_history`,
   `sessions_send`, `sessions_spawn`, `sessions_wait`, `memory_search`, `memory_get`, `memory_propose`, `file_propose`
   (a file of its worktree for the project's files, made from the version its branch started from), `state_get`

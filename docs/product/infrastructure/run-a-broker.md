@@ -56,7 +56,7 @@ on the way, not from the folder: anyone who can write it can change what is inst
 
 | Flag | Env | Default | Meaning |
 | --- | --- | --- | --- |
-| `-data` | `BROKER_DATA_DIR` | `./data` | Keys, tokens and the blob store |
+| `-data` | `BROKER_DATA_DIR` | `./data` | Keys, tokens, the blob store and the pinned libraries artifacts' pages load (`lib/`) |
 | `-db` | `DATABASE_URL` | the dev Postgres | Postgres URL |
 | `-migrate` | `BROKER_MIGRATE` | `1` | Run migrations on start |
 | `-http` | `BROKER_HTTP_ADDR` | `127.0.0.1:8080` | App, auth and coordinator listener (plain HTTP) |
@@ -66,6 +66,7 @@ on the way, not from the folder: anyone who can write it can change what is inst
 | `-daemon-url` | `BROKER_DAEMON_URL` | `https://localhost:8443` | How machines reach the daemon listener; its host goes in the server cert. `via+https://<public host>` has them come in through the public address ([Machines through the public address](#machines-through-the-public-address)) |
 | `-editor-url` | `BROKER_EDITOR_URL` | none | The origin editors (VS Code on your computers) are shown on: another host name than `-public-url`'s that reaches the same listener, e.g. `https://editor.example.com` beside `https://agents.example.com`. The broker refuses to start when the two host names are the same, and opens no editor without it ([security.md](security.md#the-editor)) |
 | `-content-url` | `BROKER_CONTENT_URL` | the app's own, under `/c/` | The origin artifacts' html pages run on ([artifacts.md](../artifacts.md#the-content-host)): another host name than `-public-url`'s and `-editor-url`'s that reaches the same listener, e.g. `https://pages.example.com`. That name answers pages only, and the app's name then answers none; the broker refuses to start when it is the app's or the editor's name |
+| `-lib-source` | `BROKER_LIB_SOURCE` | `https://cdn.jsdelivr.net/npm` | Where the pinned libraries artifacts' pages may load are fetched from, each file once, into `lib/` in the data folder, and kept only when its bytes are the pinned ones ([artifacts.md](../artifacts.md#pinned-libraries)). A broker that cannot reach it answers 503 for that file |
 | `-web-url` | `BROKER_WEB_URL` | none | The web server that serves the web app, `http://host:port` and nothing after it. The broker passes it every `GET` outside `/v1` and stays the one address the apps open; the web server gets no cookie and sets none, and while it is away a page load gets a page that loads again by itself ([apps.md](../apps.md#web-app)). Unset, nothing is served at `/` |
 | `-downloads` | `BROKER_DOWNLOAD_DIR` | none | Daemon binaries and the signed release for the install scripts ([Daemon downloads](#daemon-downloads)) |
 | `-release-key` | `BROKER_RELEASE_KEY` | the key built in | The base64 Ed25519 public key daemon releases are signed with; only a release it checks is served and offered |

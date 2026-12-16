@@ -15,7 +15,7 @@ repo root. The iPhone app was built first, and the web app now copies the Mac ap
 | [The coordinator on your machine](#the-coordinator-on-your-machine-2026-11-30) | What of [the broker as a control plane](../product/infrastructure/README.md#the-broker-is-a-control-plane) is built: the coordinator machine, standby, records and sign-ins on your own machine | [project-host-resilience](../projects/finished/project-host-resilience/README.md), [security-hardening](../projects/security-hardening/README.md) |
 | [Git as the source of truth](#git-as-the-source-of-truth-2026-12-06) | What of [the git-as-source-of-truth design](../projects/git-source-of-truth/design.md) is built: one repository and one S3 folder a project, durable state in `.zeus/`, connectors, the coordinator integrating pull requests | [git-source-of-truth](../projects/git-source-of-truth/README.md), [git-host-adapter](../projects/git-host-adapter/README.md), [connectors](../projects/connectors/README.md) |
 | [Workers propose, one writer commits](#workers-propose-one-writer-commits-2026-12-16) | What of [the single-writer design](../projects/single-writer/README.md) is built: scoped keys on a server with no IAM API | [single-writer](../projects/single-writer/README.md) |
-| [Artifacts](#artifacts) | What of [the artifacts design](../projects/artifacts/README.md) is built: typed kinds, comments, public links, live pages, and what a page's sandbox leaves open | [artifacts](../projects/artifacts/README.md) |
+| [Artifacts](#artifacts) | What of [the artifacts design](../projects/artifacts/README.md) is built: public links, live pages, late work, and what a page's sandbox leaves open | [artifacts](../projects/artifacts/README.md) |
 | [Persistent agents](#persistent-agents-2026-12-10) | What of [the product model](../product/model.md) is built: lasting agents, the coordinator as an agent, a thread's agent and requester, pins, mailboxes, outside events | [persistent-agents](../projects/persistent-agents/README.md) |
 | [Team workspaces](#team-workspaces-2026-12-10) | Members of a workspace, a shared chat, rules and approvals by role | [team-workspaces](../projects/team-workspaces/README.md) |
 | [Usage](#usage-2026-12-10) | Meters per account, usage records, no credit limit, warnings, a backup at a limit, pools, stop switches | [usage](../projects/usage/README.md) |
@@ -102,17 +102,13 @@ and a run's new or changed asset waits there as a proposal until the broker copi
 
 ## Artifacts
 
-[The design](../projects/artifacts/README.md) is approved; phase 1 is built: worker threads publish `doc` and `html`
-artifacts with versions, through the publish and intake gates, and every app shows them, private to the project
-([artifacts.md](../product/artifacts.md)).
+[The design](../projects/artifacts/README.md) is approved; phases 1 and 2 are built: worker threads publish seven
+kinds with versions, through the publish and intake gates; every app draws them, lists their versions and takes
+comments that wake the thread; the coordinator reviews proposals and retracts; pages load pinned libraries. All of it
+is private to the project ([artifacts.md](../product/artifacts.md)).
 
 | Gap | Design | Built |
 | --- | --- | --- |
-| Typed kinds | `deck`, `table`, `chart`, `diagram` and `media`, each a schema the apps draw natively (phase 2) | `doc` and `html` only |
-| Versions to look back through | A version menu, "Viewing v3 of 4" (phase 2) | The viewer shows the live version, and a newer one behind "Updated to vN · Show" |
-| Comments | Comments pinned to a block, slide, row or box that wake the thread that made it, which answers and publishes the change (phase 2) | None |
-| The coordinator's review | `artifact_review` for another thread's proposal and `artifact_retract` (phase 2) | Another thread's next version is refused with the owner's title; nothing deletes an artifact |
-| Libraries for pages | Pinned libraries at `<host>/lib/` (phase 2) | A page carries every file it needs in its folder |
 | Public links | `artifact_share` asks first, one version, read only, 30 days, stopped on demand, a copy in the broker (phase 3) | Every artifact is private to its project |
 | Live pages | A bridge to the project's data rows with no token in the page, edits in the app, `daemon artifact` for scripts and schedules (phase 4) | A page has only its own files |
 | Late work | A version a computer published after its standby took the project over comes back with its files, as a changed project file does ([the late records](../product/infrastructure/hosts.md#the-late-records)) | The late-work report counts its rows under Other records, and its files stay in that computer's blob store |

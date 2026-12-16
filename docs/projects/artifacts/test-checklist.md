@@ -40,12 +40,13 @@ Passed 2026-12-16 at `49b024a6` unless it says otherwise: the Go modules' unit a
 
 ## Phase 2
 
-- [ ] T2.1 Each kind's entry and schema (`TestKind*`).
-- [ ] T2.2 The core's views and the diagram's layout (`kinds_test.rs`, `layout_test.rs`).
-- [ ] T2.3 The web's kinds and versions (`Kinds.test.tsx`, `Versions.test.tsx`, Playwright `kinds.spec.ts`).
-- [ ] T2.4 Versions and comments on the project side (`TestComment*`, `TestVersions*`).
-- [ ] T2.5 A comment wakes the thread that answers it (`TestACommentWakesTheThreadThatAnswersIt`).
-- [ ] T2.6 Proposals, review and retract (`TestProposal*`, `TestRetract*`, `TestCoordinatorReviewsAndRetracts`,
-      `TestAProposalIsReviewedByTheCoordinator`).
-- [ ] T2.7 Pinned libraries (`TestLib*`, `TestAPageLoadsAPinnedLibrary`).
-- [ ] T2.8 The Apple apps' kinds, versions and comments (`ArtifactKindsTests`, UI tests `ArtifactsTests`).
+- [x] T2.1 Each kind's entry and schema (`TestKind*`).
+- [x] T2.2 The core's views and the diagram's layout (`kinds_test.rs`, `diagram_prop_test.rs`).
+- [x] T2.3 The web's kinds, versions and comments (`kinds.test.tsx`, `Versions.test.tsx`, `Comments.test.tsx`,
+      Playwright `kinds.spec.ts`, `kinds.phone.spec.ts`).
+- [x] T2.4 Versions and comments on the project side (`TestComment*`, `TestVersions*`).
+- [x] T2.5 A comment wakes the thread that answers it (`TestACommentWakesTheThreadThatAnswersIt`).
+- [x] T2.6 Proposals, review and retract (`TestProposal*`, `TestRetract*`,
+      `TestTheCoordinatorShowsArtifactsButNeverMakesThem`, `TestAProposalIsReviewedByTheCoordinator`).
+- [x] T2.7 Pinned libraries (`TestLib*`, `TestAPageLoadsOnlyPinnedLibraries`).
+- [ ] T2.8 The Apple apps' kinds, versions and comments (`ArtifactWordsTests`, UI tests `ArtifactsTests`).
