@@ -29,12 +29,31 @@ type emitted struct {
 	ev     *pb.StreamEvent
 }
 
-// fakeHost records what the service tells the apps and the audit; machine is the certificate's machine.
+// fakeHost records what the service tells the apps, the threads and the coordinator, and the audit; machine is the
+// certificate's machine.
 type fakeHost struct {
-	mu      sync.Mutex
-	emits   []emitted
-	audits  []string
-	machine string
+	mu        sync.Mutex
+	emits     []emitted
+	audits    []string
+	delivered []string
+	wakes     []string
+	machine   string
+}
+
+func (h *fakeHost) Deliver(_ context.Context, thread, msg, trust string, _ bool) {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	h.delivered = append(h.delivered, thread+" "+trust+" "+msg)
+}
+
+func (h *fakeHost) Wake(_ context.Context, project, kind, env string) {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	h.wakes = append(h.wakes, project+" "+kind+" "+env)
+}
+
+func (h *fakeHost) Envelope(kind, id, from, trust, name, text string) string {
+	return kind + "|" + id + "|" + from + "|" + trust + "|" + name + "|" + text
 }
 
 func (h *fakeHost) Emit(_ context.Context, stream string, ev *pb.StreamEvent) *pb.StreamEvent {

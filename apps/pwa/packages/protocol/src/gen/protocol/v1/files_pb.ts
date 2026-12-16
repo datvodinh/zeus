@@ -12,7 +12,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file protocol/v1/files.proto.
  */
 export const file_protocol_v1_files: GenFile = /*@__PURE__*/
-  fileDesc("Chdwcm90b2NvbC92MS9maWxlcy5wcm90bxILcHJvdG9jb2wudjEiMwoHRmlsZVJlZhIMCgRwYXRoGAEgASgJEgwKBHNpemUYAiABKAMSDAoEbWltZRgDIAEoCSI/CgZGaWxlQnkSDAoEa2luZBgBIAEoCRIRCgl0aHJlYWRfaWQYAiABKAkSFAoMdGhyZWFkX3RpdGxlGAMgASgJIvoBCglGaWxlRW50cnkSDAoEcGF0aBgBIAEoCRIMCgRuYW1lGAIgASgJEgwKBGtpbmQYAyABKAkSDAoEc2l6ZRgEIAEoAxIPCgd2ZXJzaW9uGAUgASgFEgwKBG1pbWUYBiABKAkSHwoCYnkYByABKAsyEy5wcm90b2NvbC52MS5GaWxlQnkSEwoLbW9kaWZpZWRfbXMYCCABKAMSEwoLY2hpbGRfY291bnQYCSABKAUSEQoJcmVhZF9vbmx5GAogASgIEhMKC2NvbmZsaWN0X29mGAsgASgJEhIKCmRlbGV0ZWRfbXMYDCABKAMSDwoHcHJvamVjdBgNIAEoCSJdCglGaWxlc0xpc3QSDwoHcHJvamVjdBgBIAEoCRIOCgZwcmVmaXgYAiABKAkSEQoJcmVjdXJzaXZlGAMgASgIEg0KBW9yZGVyGAQgASgJEg0KBWxpbWl0GAUgASgFIi4KBUZpbGVzEiUKBWZpbGVzGAEgAygLMhYucHJvdG9jb2wudjEuRmlsZUVudHJ5IjwKC0ZpbGVzU2VhcmNoEg8KB3Byb2plY3QYASABKAkSDQoFcXVlcnkYAiABKAkSDQoFbGltaXQYAyABKAUiJwoJRmlsZVJhbmdlEg0KBXN0YXJ0GAEgASgFEgsKA2VuZBgCIAEoBSJwCghGaWxlTGluZRIPCgdwcm9qZWN0GAEgASgJEgwKBHBhdGgYAiABKAkSDAoEbGluZRgDIAEoBRIPCgdzbmlwcGV0GAQgASgJEiYKBnJhbmdlcxgFIAMoCzIWLnByb3RvY29sLnYxLkZpbGVSYW5nZSJfChBGaWxlU2VhcmNoUmVzdWx0EiUKBW5hbWVzGAEgAygLMhYucHJvdG9jb2wudjEuRmlsZUVudHJ5EiQKBWxpbmVzGAIgAygLMhUucHJvdG9jb2wudjEuRmlsZUxpbmUiLQoMRmlsZVZlcnNpb25zEg8KB3Byb2plY3QYASABKAkSDAoEcGF0aBgCIAEoCSJcCgtGaWxlVmVyc2lvbhIPCgd2ZXJzaW9uGAEgASgFEh8KAmJ5GAIgASgLMhMucHJvdG9jb2wudjEuRmlsZUJ5Eg0KBWF0X21zGAMgASgDEgwKBHNpemUYBCABKAMiPQoPRmlsZVZlcnNpb25MaXN0EioKCHZlcnNpb25zGAEgAygLMhgucHJvdG9jb2wudjEuRmlsZVZlcnNpb24iNQoIRmlsZU1vdmUSDwoHcHJvamVjdBgBIAEoCRIMCgRmcm9tGAIgASgJEgoKAnRvGAMgASgJIisKCkZpbGVEZWxldGUSDwoHcHJvamVjdBgBIAEoCRIMCgRwYXRoGAIgASgJIiwKC0ZpbGVSZXN0b3JlEg8KB3Byb2plY3QYASABKAkSDAoEcGF0aBgCIAEoCSJDCg9Db25mbGljdFJlc29sdmUSDwoHcHJvamVjdBgBIAEoCRIRCgljb3B5X3BhdGgYAiABKAkSDAoEa2VlcBgDIAEoCSIRCg9CdWNrZXRBY2Nlc3NHZXQiiAEKDEJ1Y2tldEFjY2VzcxIQCghlbmRwb2ludBgBIAEoCRIOCgZidWNrZXQYAiABKAkSDgoGcmVnaW9uGAMgASgJEg4KBnByZWZpeBgEIAEoCRISCgphY2Nlc3Nfa2V5GAUgASgJEhIKCnNlY3JldF9rZXkYBiABKAkSDgoGc2hhcmVkGAcgASgIIiwKCUFzc2V0TGlzdBIPCgdwcm9qZWN0GAEgASgJEg4KBnByZWZpeBgCIAEoCSIsCgZBc3NldHMSIgoGYXNzZXRzGAEgAygLMhIucHJvdG9jb2wudjEuQXNzZXQiRgoFQXNzZXQSDAoEcGF0aBgBIAEoCRIMCgRzaXplGAIgASgDEgwKBHR5cGUYAyABKAkSEwoLbW9kaWZpZWRfbXMYBCABKAMi4QEKCEFydGlmYWN0Eg8KB3Byb2plY3QYASABKAkSDAoEbmFtZRgCIAEoCRIMCgRraW5kGAMgASgJEg0KBXRpdGxlGAQgASgJEg8KB3ZlcnNpb24YBSABKAUSDAoEbm90ZRgGIAEoCRIOCgZ0aHJlYWQYByABKAkSFAoMdGhyZWFkX3RpdGxlGAggASgJEg0KBWVudHJ5GAkgASgJEgwKBHNpemUYCiABKAMSEgoKY3JlYXRlZF9tcxgLIAEoAxISCgp1cGRhdGVkX21zGAwgASgDEg8KB2V4Y2VycHQYDSABKAkiOgoPQXJ0aWZhY3RDaGFuZ2VkEicKCGFydGlmYWN0GAEgASgLMhUucHJvdG9jb2wudjEuQXJ0aWZhY3QiSQoLQXJ0aWZhY3RSZWYSDAoEbmFtZRgBIAEoCRIPCgd2ZXJzaW9uGAIgASgFEg0KBXRpdGxlGAMgASgJEgwKBGtpbmQYBCABKAlCMlowZXhhbXBsZS5jb20vYXBwL3NoYXJlZC9nZW4vcHJvdG9jb2x2MTtwcm90b2NvbHYxYgZwcm90bzM");
+  fileDesc("Chdwcm90b2NvbC92MS9maWxlcy5wcm90bxILcHJvdG9jb2wudjEiMwoHRmlsZVJlZhIMCgRwYXRoGAEgASgJEgwKBHNpemUYAiABKAMSDAoEbWltZRgDIAEoCSI/CgZGaWxlQnkSDAoEa2luZBgBIAEoCRIRCgl0aHJlYWRfaWQYAiABKAkSFAoMdGhyZWFkX3RpdGxlGAMgASgJIvoBCglGaWxlRW50cnkSDAoEcGF0aBgBIAEoCRIMCgRuYW1lGAIgASgJEgwKBGtpbmQYAyABKAkSDAoEc2l6ZRgEIAEoAxIPCgd2ZXJzaW9uGAUgASgFEgwKBG1pbWUYBiABKAkSHwoCYnkYByABKAsyEy5wcm90b2NvbC52MS5GaWxlQnkSEwoLbW9kaWZpZWRfbXMYCCABKAMSEwoLY2hpbGRfY291bnQYCSABKAUSEQoJcmVhZF9vbmx5GAogASgIEhMKC2NvbmZsaWN0X29mGAsgASgJEhIKCmRlbGV0ZWRfbXMYDCABKAMSDwoHcHJvamVjdBgNIAEoCSJdCglGaWxlc0xpc3QSDwoHcHJvamVjdBgBIAEoCRIOCgZwcmVmaXgYAiABKAkSEQoJcmVjdXJzaXZlGAMgASgIEg0KBW9yZGVyGAQgASgJEg0KBWxpbWl0GAUgASgFIi4KBUZpbGVzEiUKBWZpbGVzGAEgAygLMhYucHJvdG9jb2wudjEuRmlsZUVudHJ5IjwKC0ZpbGVzU2VhcmNoEg8KB3Byb2plY3QYASABKAkSDQoFcXVlcnkYAiABKAkSDQoFbGltaXQYAyABKAUiJwoJRmlsZVJhbmdlEg0KBXN0YXJ0GAEgASgFEgsKA2VuZBgCIAEoBSJwCghGaWxlTGluZRIPCgdwcm9qZWN0GAEgASgJEgwKBHBhdGgYAiABKAkSDAoEbGluZRgDIAEoBRIPCgdzbmlwcGV0GAQgASgJEiYKBnJhbmdlcxgFIAMoCzIWLnByb3RvY29sLnYxLkZpbGVSYW5nZSJfChBGaWxlU2VhcmNoUmVzdWx0EiUKBW5hbWVzGAEgAygLMhYucHJvdG9jb2wudjEuRmlsZUVudHJ5EiQKBWxpbmVzGAIgAygLMhUucHJvdG9jb2wudjEuRmlsZUxpbmUiLQoMRmlsZVZlcnNpb25zEg8KB3Byb2plY3QYASABKAkSDAoEcGF0aBgCIAEoCSJcCgtGaWxlVmVyc2lvbhIPCgd2ZXJzaW9uGAEgASgFEh8KAmJ5GAIgASgLMhMucHJvdG9jb2wudjEuRmlsZUJ5Eg0KBWF0X21zGAMgASgDEgwKBHNpemUYBCABKAMiPQoPRmlsZVZlcnNpb25MaXN0EioKCHZlcnNpb25zGAEgAygLMhgucHJvdG9jb2wudjEuRmlsZVZlcnNpb24iNQoIRmlsZU1vdmUSDwoHcHJvamVjdBgBIAEoCRIMCgRmcm9tGAIgASgJEgoKAnRvGAMgASgJIisKCkZpbGVEZWxldGUSDwoHcHJvamVjdBgBIAEoCRIMCgRwYXRoGAIgASgJIiwKC0ZpbGVSZXN0b3JlEg8KB3Byb2plY3QYASABKAkSDAoEcGF0aBgCIAEoCSJDCg9Db25mbGljdFJlc29sdmUSDwoHcHJvamVjdBgBIAEoCRIRCgljb3B5X3BhdGgYAiABKAkSDAoEa2VlcBgDIAEoCSIRCg9CdWNrZXRBY2Nlc3NHZXQiiAEKDEJ1Y2tldEFjY2VzcxIQCghlbmRwb2ludBgBIAEoCRIOCgZidWNrZXQYAiABKAkSDgoGcmVnaW9uGAMgASgJEg4KBnByZWZpeBgEIAEoCRISCgphY2Nlc3Nfa2V5GAUgASgJEhIKCnNlY3JldF9rZXkYBiABKAkSDgoGc2hhcmVkGAcgASgIIiwKCUFzc2V0TGlzdBIPCgdwcm9qZWN0GAEgASgJEg4KBnByZWZpeBgCIAEoCSIsCgZBc3NldHMSIgoGYXNzZXRzGAEgAygLMhIucHJvdG9jb2wudjEuQXNzZXQiRgoFQXNzZXQSDAoEcGF0aBgBIAEoCRIMCgRzaXplGAIgASgDEgwKBHR5cGUYAyABKAkSEwoLbW9kaWZpZWRfbXMYBCABKAMi9AEKCEFydGlmYWN0Eg8KB3Byb2plY3QYASABKAkSDAoEbmFtZRgCIAEoCRIMCgRraW5kGAMgASgJEg0KBXRpdGxlGAQgASgJEg8KB3ZlcnNpb24YBSABKAUSDAoEbm90ZRgGIAEoCRIOCgZ0aHJlYWQYByABKAkSFAoMdGhyZWFkX3RpdGxlGAggASgJEg0KBWVudHJ5GAkgASgJEgwKBHNpemUYCiABKAMSEgoKY3JlYXRlZF9tcxgLIAEoAxISCgp1cGRhdGVkX21zGAwgASgDEg8KB2V4Y2VycHQYDSABKAkSEQoJcmV0cmFjdGVkGA4gASgIIjoKD0FydGlmYWN0Q2hhbmdlZBInCghhcnRpZmFjdBgBIAEoCzIVLnByb3RvY29sLnYxLkFydGlmYWN0IkkKC0FydGlmYWN0UmVmEgwKBG5hbWUYASABKAkSDwoHdmVyc2lvbhgCIAEoBRINCgV0aXRsZRgDIAEoCRIMCgRraW5kGAQgASgJIjEKEEFydGlmYWN0VmVyc2lvbnMSDwoHcHJvamVjdBgBIAEoCRIMCgRuYW1lGAIgASgJIn0KE0FydGlmYWN0VmVyc2lvbkluZm8SDwoHdmVyc2lvbhgBIAEoBRINCgV0aXRsZRgCIAEoCRIMCgRub3RlGAMgASgJEg4KBnRocmVhZBgEIAEoCRIUCgx0aHJlYWRfdGl0bGUYBSABKAkSEgoKY3JlYXRlZF9tcxgGIAEoAyJJChNBcnRpZmFjdFZlcnNpb25MaXN0EjIKCHZlcnNpb25zGAEgAygLMiAucHJvdG9jb2wudjEuQXJ0aWZhY3RWZXJzaW9uSW5mbyKSAgoPQXJ0aWZhY3RDb21tZW50EgoKAmlkGAEgASgJEg8KB3Byb2plY3QYAiABKAkSEAoIYXJ0aWZhY3QYAyABKAkSDwoHdmVyc2lvbhgEIAEoBRIOCgZhbmNob3IYBSABKAkSDQoFbGFiZWwYBiABKAkSDAoEdGV4dBgHIAEoCRIOCgZhdXRob3IYCCABKAkSEwoLYXV0aG9yX25hbWUYCSABKAkSEAoIcmVwbHlfdG8YCiABKAkSDgoGdGhyZWFkGAsgASgJEhAKCHRvX2FnZW50GAwgASgIEhAKCGFuc3dlcmVkGA0gASgIEhMKC2Fuc3dlcmVkX2luGA4gASgFEhIKCmNyZWF0ZWRfbXMYDyABKAMiQgoRQXJ0aWZhY3RDb21tZW50ZWQSLQoHY29tbWVudBgBIAEoCzIcLnByb3RvY29sLnYxLkFydGlmYWN0Q29tbWVudCKEAQoTQXJ0aWZhY3RDb21tZW50UG9zdBIPCgdwcm9qZWN0GAEgASgJEgwKBG5hbWUYAiABKAkSDwoHdmVyc2lvbhgDIAEoBRIOCgZhbmNob3IYBCABKAkSDQoFbGFiZWwYBSABKAkSDAoEdGV4dBgGIAEoCRIQCgh0b19hZ2VudBgHIAEoCCJGChVBcnRpZmFjdENvbW1lbnRSZXN1bHQSLQoHY29tbWVudBgBIAEoCzIcLnByb3RvY29sLnYxLkFydGlmYWN0Q29tbWVudEIyWjBleGFtcGxlLmNvbS9hcHAvc2hhcmVkL2dlbi9wcm90b2NvbHYxO3Byb3RvY29sdjFiBnByb3RvMw");
 
 /**
  * FileRef points at a file in a project's files, for file cards.
@@ -689,7 +689,7 @@ export type Artifact = Message<"protocol.v1.Artifact"> & {
   name: string;
 
   /**
-   * doc | html
+   * doc | html | deck | table | chart | diagram | media
    *
    * @generated from field: string kind = 3;
    */
@@ -756,6 +756,13 @@ export type Artifact = Message<"protocol.v1.Artifact"> & {
    * @generated from field: string excerpt = 13;
    */
   excerpt: string;
+
+  /**
+   * Taken off every app by the coordinator's artifact_retract: the apps drop it.
+   *
+   * @generated from field: bool retracted = 14;
+   */
+  retracted: boolean;
 };
 
 /**
@@ -818,4 +825,288 @@ export type ArtifactRef = Message<"protocol.v1.ArtifactRef"> & {
  */
 export const ArtifactRefSchema: GenMessage<ArtifactRef> = /*@__PURE__*/
   messageDesc(file_protocol_v1_files, 23);
+
+/**
+ * ArtifactVersions lists an artifact's versions, newest first.
+ *
+ * @generated from message protocol.v1.ArtifactVersions
+ */
+export type ArtifactVersions = Message<"protocol.v1.ArtifactVersions"> & {
+  /**
+   * @generated from field: string project = 1;
+   */
+  project: string;
+
+  /**
+   * @generated from field: string name = 2;
+   */
+  name: string;
+};
+
+/**
+ * Describes the message protocol.v1.ArtifactVersions.
+ * Use `create(ArtifactVersionsSchema)` to create a new message.
+ */
+export const ArtifactVersionsSchema: GenMessage<ArtifactVersions> = /*@__PURE__*/
+  messageDesc(file_protocol_v1_files, 24);
+
+/**
+ * ArtifactVersionInfo is one version of an artifact as the version menu shows it.
+ *
+ * @generated from message protocol.v1.ArtifactVersionInfo
+ */
+export type ArtifactVersionInfo = Message<"protocol.v1.ArtifactVersionInfo"> & {
+  /**
+   * @generated from field: int32 version = 1;
+   */
+  version: number;
+
+  /**
+   * @generated from field: string title = 2;
+   */
+  title: string;
+
+  /**
+   * @generated from field: string note = 3;
+   */
+  note: string;
+
+  /**
+   * The thread that published it; empty when a person made it on the branch.
+   *
+   * @generated from field: string thread = 4;
+   */
+  thread: string;
+
+  /**
+   * @generated from field: string thread_title = 5;
+   */
+  threadTitle: string;
+
+  /**
+   * @generated from field: int64 created_ms = 6;
+   */
+  createdMs: bigint;
+};
+
+/**
+ * Describes the message protocol.v1.ArtifactVersionInfo.
+ * Use `create(ArtifactVersionInfoSchema)` to create a new message.
+ */
+export const ArtifactVersionInfoSchema: GenMessage<ArtifactVersionInfo> = /*@__PURE__*/
+  messageDesc(file_protocol_v1_files, 25);
+
+/**
+ * ArtifactVersionList answers ArtifactVersions.
+ *
+ * @generated from message protocol.v1.ArtifactVersionList
+ */
+export type ArtifactVersionList = Message<"protocol.v1.ArtifactVersionList"> & {
+  /**
+   * @generated from field: repeated protocol.v1.ArtifactVersionInfo versions = 1;
+   */
+  versions: ArtifactVersionInfo[];
+};
+
+/**
+ * Describes the message protocol.v1.ArtifactVersionList.
+ * Use `create(ArtifactVersionListSchema)` to create a new message.
+ */
+export const ArtifactVersionListSchema: GenMessage<ArtifactVersionList> = /*@__PURE__*/
+  messageDesc(file_protocol_v1_files, 26);
+
+/**
+ * ArtifactComment is a person's comment on an artifact, or the agent's answer to one.
+ *
+ * @generated from message protocol.v1.ArtifactComment
+ */
+export type ArtifactComment = Message<"protocol.v1.ArtifactComment"> & {
+  /**
+   * @generated from field: string id = 1;
+   */
+  id: string;
+
+  /**
+   * @generated from field: string project = 2;
+   */
+  project: string;
+
+  /**
+   * The artifact's name.
+   *
+   * @generated from field: string artifact = 3;
+   */
+  artifact: string;
+
+  /**
+   * The version it was made on.
+   *
+   * @generated from field: int32 version = 4;
+   */
+  version: number;
+
+  /**
+   * What it is pinned to: slide:<id>, row:<key>, node:<id>, section:<slug>, item:<id>, or empty for the whole
+   * artifact. It follows the anchor into newer versions.
+   *
+   * @generated from field: string anchor = 5;
+   */
+  anchor: string;
+
+  /**
+   * What the anchor showed when the comment was made, e.g. "Slide 2 · Revenue".
+   *
+   * @generated from field: string label = 6;
+   */
+  label: string;
+
+  /**
+   * @generated from field: string text = 7;
+   */
+  text: string;
+
+  /**
+   * human | agent
+   *
+   * @generated from field: string author = 8;
+   */
+  author: string;
+
+  /**
+   * @generated from field: string author_name = 9;
+   */
+  authorName: string;
+
+  /**
+   * An answer names the comment it answers; the thread that answered is thread.
+   *
+   * @generated from field: string reply_to = 10;
+   */
+  replyTo: string;
+
+  /**
+   * @generated from field: string thread = 11;
+   */
+  thread: string;
+
+  /**
+   * Sent to the thread that made the artifact, which answers it.
+   *
+   * @generated from field: bool to_agent = 12;
+   */
+  toAgent: boolean;
+
+  /**
+   * A comment sent to the agent that it answered.
+   *
+   * @generated from field: bool answered = 13;
+   */
+  answered: boolean;
+
+  /**
+   * The version that addressed it, when the answer came after a newer one.
+   *
+   * @generated from field: int32 answered_in = 14;
+   */
+  answeredIn: number;
+
+  /**
+   * @generated from field: int64 created_ms = 15;
+   */
+  createdMs: bigint;
+};
+
+/**
+ * Describes the message protocol.v1.ArtifactComment.
+ * Use `create(ArtifactCommentSchema)` to create a new message.
+ */
+export const ArtifactCommentSchema: GenMessage<ArtifactComment> = /*@__PURE__*/
+  messageDesc(file_protocol_v1_files, 27);
+
+/**
+ * ArtifactCommented is artifact.comment, on the project's chat stream (id cm:<id>): a new comment, or one answered.
+ *
+ * @generated from message protocol.v1.ArtifactCommented
+ */
+export type ArtifactCommented = Message<"protocol.v1.ArtifactCommented"> & {
+  /**
+   * @generated from field: protocol.v1.ArtifactComment comment = 1;
+   */
+  comment?: ArtifactComment | undefined;
+};
+
+/**
+ * Describes the message protocol.v1.ArtifactCommented.
+ * Use `create(ArtifactCommentedSchema)` to create a new message.
+ */
+export const ArtifactCommentedSchema: GenMessage<ArtifactCommented> = /*@__PURE__*/
+  messageDesc(file_protocol_v1_files, 28);
+
+/**
+ * ArtifactCommentPost keeps your comment on an artifact; to_agent also sends it to the thread that made it.
+ *
+ * @generated from message protocol.v1.ArtifactCommentPost
+ */
+export type ArtifactCommentPost = Message<"protocol.v1.ArtifactCommentPost"> & {
+  /**
+   * @generated from field: string project = 1;
+   */
+  project: string;
+
+  /**
+   * @generated from field: string name = 2;
+   */
+  name: string;
+
+  /**
+   * @generated from field: int32 version = 3;
+   */
+  version: number;
+
+  /**
+   * @generated from field: string anchor = 4;
+   */
+  anchor: string;
+
+  /**
+   * @generated from field: string label = 5;
+   */
+  label: string;
+
+  /**
+   * @generated from field: string text = 6;
+   */
+  text: string;
+
+  /**
+   * @generated from field: bool to_agent = 7;
+   */
+  toAgent: boolean;
+};
+
+/**
+ * Describes the message protocol.v1.ArtifactCommentPost.
+ * Use `create(ArtifactCommentPostSchema)` to create a new message.
+ */
+export const ArtifactCommentPostSchema: GenMessage<ArtifactCommentPost> = /*@__PURE__*/
+  messageDesc(file_protocol_v1_files, 29);
+
+/**
+ * ArtifactCommentResult answers ArtifactCommentPost.
+ *
+ * @generated from message protocol.v1.ArtifactCommentResult
+ */
+export type ArtifactCommentResult = Message<"protocol.v1.ArtifactCommentResult"> & {
+  /**
+   * @generated from field: protocol.v1.ArtifactComment comment = 1;
+   */
+  comment?: ArtifactComment | undefined;
+};
+
+/**
+ * Describes the message protocol.v1.ArtifactCommentResult.
+ * Use `create(ArtifactCommentResultSchema)` to create a new message.
+ */
+export const ArtifactCommentResultSchema: GenMessage<ArtifactCommentResult> = /*@__PURE__*/
+  messageDesc(file_protocol_v1_files, 30);
 

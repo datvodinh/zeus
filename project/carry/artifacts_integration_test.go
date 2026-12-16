@@ -87,7 +87,7 @@ func TestAProjectsArtifactsGoWithIt(t *testing.T) {
 
 	old := dbtest.Pool(t)
 	seed(t, old)
-	exec(t, old, `DROP TABLE artifact_versions; DROP TABLE artifacts`)
+	exec(t, old, `DROP TABLE artifact_proposals; DROP TABLE artifact_comments; DROP TABLE artifact_versions; DROP TABLE artifacts`)
 	if got := blobsOf(t, old, store); len(got) != 0 {
 		t.Fatalf("a schema before artifacts names %v", got)
 	}

@@ -77,11 +77,24 @@ func (s *Service) RunPublish(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, err.Error(), http.StatusBadRequest)
 		return
 	}
-	a, err := s.Publish(r.Context(), Publish{
+	p := Publish{
 		Project: t.ProjectID, Thread: t.ID, ThreadTitle: t.Title, Run: run.ID, Actor: pgval.Text(run.MachineID),
 		Name: q.Get("artifact"), Folder: q.Get("folder"), Kind: q.Get("kind"), Title: q.Get("title"), Note: q.Get("note"),
 		Base: int32(base), Files: files,
-	})
+	}
+	if owner, err := s.q.GetArtifact(r.Context(), store.GetArtifactParams{ProjectID: t.ProjectID, Name: p.Name}); p.Name != "" && err == nil && owner.ThreadID != t.ID {
+		pr, err := s.Propose(r.Context(), p)
+		if err != nil {
+			httpErr(w, err)
+			return
+		}
+		writeJSON(w, map[string]any{
+			"artifact": pr.Name, "proposal": pr.ID, "status": "proposed",
+			"next": "another thread made " + pr.Name + ", so this version is a proposal: the coordinator reviews it, and its answer comes to you as a message",
+		})
+		return
+	}
+	a, err := s.Publish(r.Context(), p)
 	if err != nil {
 		httpErr(w, err)
 		return
@@ -171,4 +184,41 @@ func (s *Service) Raw(w http.ResponseWriter, r *http.Request) {
 	h.Set("Content-Security-Policy", "sandbox; default-src 'none'; img-src data:; style-src 'unsafe-inline'")
 	h.Set("X-Content-Type-Options", "nosniff")
 	_, _ = w.Write(b)
+}
+
+// RunComments: GET /v1/artifacts/{run}/comments?artifact=, an artifact's comments with their answers.
+func (s *Service) RunComments(w http.ResponseWriter, r *http.Request) {
+	_, t, ok := s.runOf(w, r)
+	if !ok {
+		return
+	}
+	name := r.URL.Query().Get("artifact")
+	cs, err := s.Comments(r.Context(), t.ProjectID, name)
+	if err != nil {
+		httpErr(w, err)
+		return
+	}
+	writeJSON(w, map[string]any{"artifact": name, "comments": cs})
+}
+
+// RunReply: POST /v1/artifacts/{run}/comments {"comment", "text"}, the thread's answer to a comment on its artifact.
+func (s *Service) RunReply(w http.ResponseWriter, r *http.Request) {
+	_, t, ok := s.runOf(w, r)
+	if !ok {
+		return
+	}
+	var body struct {
+		Comment string `json:"comment"`
+		Text    string `json:"text"`
+	}
+	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 64<<10)).Decode(&body); err != nil {
+		http.Error(w, "the body is {\"comment\", \"text\"}", http.StatusBadRequest)
+		return
+	}
+	c, err := s.Reply(r.Context(), t, body.Comment, body.Text)
+	if err != nil {
+		httpErr(w, err)
+		return
+	}
+	writeJSON(w, map[string]any{"comment": c.ReplyTo, "answer": c.Id, "answered": true})
 }

@@ -222,7 +222,7 @@ paths:
           required: true
           schema:
             type: string
-            enum: [doc, html]
+            enum: [doc, html, deck, table, chart, diagram, media]
         - name: title
           in: query
           description: Required for a new artifact; the next version keeps the title when left out
@@ -255,12 +255,12 @@ paths:
           application/x-tar: {}
       responses:
         "200":
-          description: The version is live
+          description: The version is live; a version of another thread's artifact is a proposal the coordinator reviews instead
           content:
             application/json:
               schema:
                 type: object
-                required: [artifact, version, title, kind]
+                required: [artifact]
                 properties:
                   artifact:
                     type: string
@@ -272,6 +272,105 @@ paths:
                     type: string
                   files:
                     type: integer
+                  proposal:
+                    type: string
+                  status:
+                    type: string
+                    enum: [proposed]
+                  next:
+                    type: string
+        default:
+          $ref: "#/components/responses/Error"
+  /v1/artifacts/{run}/comments:
+    get:
+      operationId: runArtifactComments
+      tags: [runs]
+      summary: An artifact's comments with their answers, for artifact_comments
+      parameters:
+        - $ref: "#/components/parameters/Run"
+        - name: artifact
+          in: query
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: The comments, oldest first
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [artifact, comments]
+                properties:
+                  artifact:
+                    type: string
+                  comments:
+                    type: array
+                    items:
+                      type: object
+                      required: [comment, version, by, text, sent_to_agent, answered]
+                      properties:
+                        comment:
+                          type: string
+                        version:
+                          type: integer
+                        "on":
+                          type: string
+                        by:
+                          type: string
+                        text:
+                          type: string
+                        sent_to_agent:
+                          type: boolean
+                        answered:
+                          type: boolean
+                        answers:
+                          type: array
+                          items:
+                            type: object
+                            required: [by, text, version]
+                            properties:
+                              by:
+                                type: string
+                              text:
+                                type: string
+                              version:
+                                type: integer
+        default:
+          $ref: "#/components/responses/Error"
+    post:
+      operationId: runArtifactReply
+      tags: [runs]
+      summary: The thread's answer to a comment on its artifact, for artifact_reply
+      parameters:
+        - $ref: "#/components/parameters/Run"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [comment, text]
+              properties:
+                comment:
+                  type: string
+                text:
+                  type: string
+      responses:
+        "200":
+          description: The comment is answered
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [comment, answer, answered]
+                properties:
+                  comment:
+                    type: string
+                  answer:
+                    type: string
+                  answered:
+                    type: boolean
         default:
           $ref: "#/components/responses/Error"
   /v1/artifacts/{run}/files:

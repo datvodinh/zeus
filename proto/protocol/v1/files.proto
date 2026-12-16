@@ -177,7 +177,7 @@ message Artifact {
   string project = 1;
   // Unique in the project: lowercase letters, digits and dashes, e.g. q4-plan.
   string name = 2;
-  // doc | html
+  // doc | html | deck | table | chart | diagram | media
   string kind = 3;
   string title = 4;
   // The live version, from 1.
@@ -195,6 +195,8 @@ message Artifact {
   int64 updated_ms = 12;
   // A doc's first lines, for its card; empty for a page.
   string excerpt = 13;
+  // Taken off every app by the coordinator's artifact_retract: the apps drop it.
+  bool retracted = 14;
 }
 
 // ArtifactChanged is artifact.changed, a new version. In the project chat (id art:<name>) it is the artifact's
@@ -209,4 +211,76 @@ message ArtifactRef {
   int32 version = 2;
   string title = 3;
   string kind = 4;
+}
+
+// ArtifactVersions lists an artifact's versions, newest first.
+message ArtifactVersions {
+  string project = 1;
+  string name = 2;
+}
+
+// ArtifactVersionInfo is one version of an artifact as the version menu shows it.
+message ArtifactVersionInfo {
+  int32 version = 1;
+  string title = 2;
+  string note = 3;
+  // The thread that published it; empty when a person made it on the branch.
+  string thread = 4;
+  string thread_title = 5;
+  int64 created_ms = 6;
+}
+
+// ArtifactVersionList answers ArtifactVersions.
+message ArtifactVersionList {
+  repeated ArtifactVersionInfo versions = 1;
+}
+
+// ArtifactComment is a person's comment on an artifact, or the agent's answer to one.
+message ArtifactComment {
+  string id = 1;
+  string project = 2;
+  // The artifact's name.
+  string artifact = 3;
+  // The version it was made on.
+  int32 version = 4;
+  // What it is pinned to: slide:<id>, row:<key>, node:<id>, section:<slug>, item:<id>, or empty for the whole
+  // artifact. It follows the anchor into newer versions.
+  string anchor = 5;
+  // What the anchor showed when the comment was made, e.g. "Slide 2 · Revenue".
+  string label = 6;
+  string text = 7;
+  // human | agent
+  string author = 8;
+  string author_name = 9;
+  // An answer names the comment it answers; the thread that answered is thread.
+  string reply_to = 10;
+  string thread = 11;
+  // Sent to the thread that made the artifact, which answers it.
+  bool to_agent = 12;
+  // A comment sent to the agent that it answered.
+  bool answered = 13;
+  // The version that addressed it, when the answer came after a newer one.
+  int32 answered_in = 14;
+  int64 created_ms = 15;
+}
+
+// ArtifactCommented is artifact.comment, on the project's chat stream (id cm:<id>): a new comment, or one answered.
+message ArtifactCommented {
+  ArtifactComment comment = 1;
+}
+
+// ArtifactCommentPost keeps your comment on an artifact; to_agent also sends it to the thread that made it.
+message ArtifactCommentPost {
+  string project = 1;
+  string name = 2;
+  int32 version = 3;
+  string anchor = 4;
+  string label = 5;
+  string text = 6;
+  bool to_agent = 7;
+}
+
+// ArtifactCommentResult answers ArtifactCommentPost.
+message ArtifactCommentResult {
+  ArtifactComment comment = 1;
 }

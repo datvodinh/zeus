@@ -183,6 +183,10 @@ func (s *Coordinator) coordTool(ctx context.Context, call *pb.CoordToolCall) (st
 		return outErr(s.Memory.Supersede(ctx, project, args))
 	case "files_list", "files_read", "files_write", "files_delete", "files_search", "files_review":
 		return outErr(s.Files.Tool(ctx, project, call.Tool, args))
+	case "artifact_review":
+		return outErr(s.Artifacts.Review(ctx, project, args))
+	case "artifact_retract":
+		return outErr(s.Artifacts.Retract(ctx, project, str("artifact"), str("reason")))
 	case "usage":
 		us, err := s.host.Usages(ctx)
 		if err != nil {

@@ -11,6 +11,104 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+const answerArtifactComment = `-- name: AnswerArtifactComment :one
+UPDATE artifact_comments SET answered = true, answered_in = $2 WHERE id = $1 RETURNING id, project_id, name, version, anchor, label, body, author, author_name, reply_to, thread_id, to_agent, answered, answered_in, created_at
+`
+
+type AnswerArtifactCommentParams struct {
+	ID         string
+	AnsweredIn int32
+}
+
+func (q *Queries) AnswerArtifactComment(ctx context.Context, arg AnswerArtifactCommentParams) (ArtifactComment, error) {
+	row := q.db.QueryRow(ctx, answerArtifactComment, arg.ID, arg.AnsweredIn)
+	var i ArtifactComment
+	err := row.Scan(
+		&i.ID,
+		&i.ProjectID,
+		&i.Name,
+		&i.Version,
+		&i.Anchor,
+		&i.Label,
+		&i.Body,
+		&i.Author,
+		&i.AuthorName,
+		&i.ReplyTo,
+		&i.ThreadID,
+		&i.ToAgent,
+		&i.Answered,
+		&i.AnsweredIn,
+		&i.CreatedAt,
+	)
+	return i, err
+}
+
+const artifactShas = `-- name: ArtifactShas :many
+SELECT DISTINCT (f->>'sha256')::text AS sha256 FROM (
+  SELECT v.files FROM artifact_versions v WHERE v.project_id = $1 AND v.name = $2
+  UNION ALL SELECT p.files FROM artifact_proposals p WHERE p.project_id = $1 AND p.name = $2
+) k, jsonb_array_elements(k.files) f
+`
+
+type ArtifactShasParams struct {
+	ProjectID string
+	Name      string
+}
+
+func (q *Queries) ArtifactShas(ctx context.Context, arg ArtifactShasParams) ([]string, error) {
+	rows, err := q.db.Query(ctx, artifactShas, arg.ProjectID, arg.Name)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []string
+	for rows.Next() {
+		var sha256 string
+		if err := rows.Scan(&sha256); err != nil {
+			return nil, err
+		}
+		items = append(items, sha256)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const artifactShasElsewhere = `-- name: ArtifactShasElsewhere :many
+SELECT DISTINCT (f->>'sha256')::text AS sha256 FROM (
+  SELECT v.files FROM artifact_versions v WHERE v.project_id = $1 AND v.name <> $2
+  UNION ALL SELECT p.files FROM artifact_proposals p
+  WHERE p.project_id = $1 AND p.name <> $2 AND p.state = 'pending'
+) k, jsonb_array_elements(k.files) f
+`
+
+type ArtifactShasElsewhereParams struct {
+	ProjectID string
+	Name      string
+}
+
+// The files' contents that some other artifact of the project still keeps, as a version or a proposal.
+func (q *Queries) ArtifactShasElsewhere(ctx context.Context, arg ArtifactShasElsewhereParams) ([]string, error) {
+	rows, err := q.db.Query(ctx, artifactShasElsewhere, arg.ProjectID, arg.Name)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []string
+	for rows.Next() {
+		var sha256 string
+		if err := rows.Scan(&sha256); err != nil {
+			return nil, err
+		}
+		items = append(items, sha256)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const artifactVersionsSince = `-- name: ArtifactVersionsSince :one
 SELECT count(*) FROM artifact_versions WHERE project_id = $1 AND name = $2 AND created_at > $3
 `
@@ -39,6 +137,82 @@ func (q *Queries) ArtifactsSize(ctx context.Context, projectID string) (int64, e
 	return column_1, err
 }
 
+const commentsToAgentSince = `-- name: CommentsToAgentSince :one
+SELECT count(*) FROM artifact_comments WHERE project_id = $1 AND name = $2 AND to_agent AND created_at > $3
+`
+
+type CommentsToAgentSinceParams struct {
+	ProjectID string
+	Name      string
+	CreatedAt pgtype.Timestamptz
+}
+
+func (q *Queries) CommentsToAgentSince(ctx context.Context, arg CommentsToAgentSinceParams) (int64, error) {
+	row := q.db.QueryRow(ctx, commentsToAgentSince, arg.ProjectID, arg.Name, arg.CreatedAt)
+	var count int64
+	err := row.Scan(&count)
+	return count, err
+}
+
+const decideArtifactProposal = `-- name: DecideArtifactProposal :one
+UPDATE artifact_proposals SET state = $2, reason = $3, version = $4, decided_at = now()
+WHERE id = $1 AND state = 'pending' RETURNING id, project_id, name, base, kind, title, note, entry, files, size, excerpt, thread_id, run_id, actor, state, reason, version, created_at, decided_at
+`
+
+type DecideArtifactProposalParams struct {
+	ID      string
+	State   string
+	Reason  string
+	Version int32
+}
+
+// A proposal is decided once.
+func (q *Queries) DecideArtifactProposal(ctx context.Context, arg DecideArtifactProposalParams) (ArtifactProposal, error) {
+	row := q.db.QueryRow(ctx, decideArtifactProposal,
+		arg.ID,
+		arg.State,
+		arg.Reason,
+		arg.Version,
+	)
+	var i ArtifactProposal
+	err := row.Scan(
+		&i.ID,
+		&i.ProjectID,
+		&i.Name,
+		&i.Base,
+		&i.Kind,
+		&i.Title,
+		&i.Note,
+		&i.Entry,
+		&i.Files,
+		&i.Size,
+		&i.Excerpt,
+		&i.ThreadID,
+		&i.RunID,
+		&i.Actor,
+		&i.State,
+		&i.Reason,
+		&i.Version,
+		&i.CreatedAt,
+		&i.DecidedAt,
+	)
+	return i, err
+}
+
+const deleteArtifact = `-- name: DeleteArtifact :exec
+DELETE FROM artifacts WHERE project_id = $1 AND name = $2
+`
+
+type DeleteArtifactParams struct {
+	ProjectID string
+	Name      string
+}
+
+func (q *Queries) DeleteArtifact(ctx context.Context, arg DeleteArtifactParams) error {
+	_, err := q.db.Exec(ctx, deleteArtifact, arg.ProjectID, arg.Name)
+	return err
+}
+
 const getArtifact = `-- name: GetArtifact :one
 SELECT project_id, name, kind, title, thread_id, version, created_at, updated_at FROM artifacts WHERE project_id = $1 AND name = $2
 `
@@ -60,6 +234,64 @@ func (q *Queries) GetArtifact(ctx context.Context, arg GetArtifactParams) (Artif
 		&i.Version,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+	)
+	return i, err
+}
+
+const getArtifactComment = `-- name: GetArtifactComment :one
+SELECT id, project_id, name, version, anchor, label, body, author, author_name, reply_to, thread_id, to_agent, answered, answered_in, created_at FROM artifact_comments WHERE id = $1
+`
+
+func (q *Queries) GetArtifactComment(ctx context.Context, id string) (ArtifactComment, error) {
+	row := q.db.QueryRow(ctx, getArtifactComment, id)
+	var i ArtifactComment
+	err := row.Scan(
+		&i.ID,
+		&i.ProjectID,
+		&i.Name,
+		&i.Version,
+		&i.Anchor,
+		&i.Label,
+		&i.Body,
+		&i.Author,
+		&i.AuthorName,
+		&i.ReplyTo,
+		&i.ThreadID,
+		&i.ToAgent,
+		&i.Answered,
+		&i.AnsweredIn,
+		&i.CreatedAt,
+	)
+	return i, err
+}
+
+const getArtifactProposal = `-- name: GetArtifactProposal :one
+SELECT id, project_id, name, base, kind, title, note, entry, files, size, excerpt, thread_id, run_id, actor, state, reason, version, created_at, decided_at FROM artifact_proposals WHERE id = $1
+`
+
+func (q *Queries) GetArtifactProposal(ctx context.Context, id string) (ArtifactProposal, error) {
+	row := q.db.QueryRow(ctx, getArtifactProposal, id)
+	var i ArtifactProposal
+	err := row.Scan(
+		&i.ID,
+		&i.ProjectID,
+		&i.Name,
+		&i.Base,
+		&i.Kind,
+		&i.Title,
+		&i.Note,
+		&i.Entry,
+		&i.Files,
+		&i.Size,
+		&i.Excerpt,
+		&i.ThreadID,
+		&i.RunID,
+		&i.Actor,
+		&i.State,
+		&i.Reason,
+		&i.Version,
+		&i.CreatedAt,
+		&i.DecidedAt,
 	)
 	return i, err
 }
@@ -131,6 +363,126 @@ func (q *Queries) InsertArtifact(ctx context.Context, arg InsertArtifactParams) 
 	return i, err
 }
 
+const insertArtifactComment = `-- name: InsertArtifactComment :one
+INSERT INTO artifact_comments (id, project_id, name, version, anchor, label, body, author, author_name, reply_to, thread_id, to_agent)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12) RETURNING id, project_id, name, version, anchor, label, body, author, author_name, reply_to, thread_id, to_agent, answered, answered_in, created_at
+`
+
+type InsertArtifactCommentParams struct {
+	ID         string
+	ProjectID  string
+	Name       string
+	Version    int32
+	Anchor     string
+	Label      string
+	Body       string
+	Author     string
+	AuthorName string
+	ReplyTo    string
+	ThreadID   string
+	ToAgent    bool
+}
+
+func (q *Queries) InsertArtifactComment(ctx context.Context, arg InsertArtifactCommentParams) (ArtifactComment, error) {
+	row := q.db.QueryRow(ctx, insertArtifactComment,
+		arg.ID,
+		arg.ProjectID,
+		arg.Name,
+		arg.Version,
+		arg.Anchor,
+		arg.Label,
+		arg.Body,
+		arg.Author,
+		arg.AuthorName,
+		arg.ReplyTo,
+		arg.ThreadID,
+		arg.ToAgent,
+	)
+	var i ArtifactComment
+	err := row.Scan(
+		&i.ID,
+		&i.ProjectID,
+		&i.Name,
+		&i.Version,
+		&i.Anchor,
+		&i.Label,
+		&i.Body,
+		&i.Author,
+		&i.AuthorName,
+		&i.ReplyTo,
+		&i.ThreadID,
+		&i.ToAgent,
+		&i.Answered,
+		&i.AnsweredIn,
+		&i.CreatedAt,
+	)
+	return i, err
+}
+
+const insertArtifactProposal = `-- name: InsertArtifactProposal :one
+INSERT INTO artifact_proposals (id, project_id, name, base, kind, title, note, entry, files, size, excerpt, thread_id, run_id, actor)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14) RETURNING id, project_id, name, base, kind, title, note, entry, files, size, excerpt, thread_id, run_id, actor, state, reason, version, created_at, decided_at
+`
+
+type InsertArtifactProposalParams struct {
+	ID        string
+	ProjectID string
+	Name      string
+	Base      int32
+	Kind      string
+	Title     string
+	Note      string
+	Entry     string
+	Files     []byte
+	Size      int64
+	Excerpt   string
+	ThreadID  string
+	RunID     string
+	Actor     string
+}
+
+func (q *Queries) InsertArtifactProposal(ctx context.Context, arg InsertArtifactProposalParams) (ArtifactProposal, error) {
+	row := q.db.QueryRow(ctx, insertArtifactProposal,
+		arg.ID,
+		arg.ProjectID,
+		arg.Name,
+		arg.Base,
+		arg.Kind,
+		arg.Title,
+		arg.Note,
+		arg.Entry,
+		arg.Files,
+		arg.Size,
+		arg.Excerpt,
+		arg.ThreadID,
+		arg.RunID,
+		arg.Actor,
+	)
+	var i ArtifactProposal
+	err := row.Scan(
+		&i.ID,
+		&i.ProjectID,
+		&i.Name,
+		&i.Base,
+		&i.Kind,
+		&i.Title,
+		&i.Note,
+		&i.Entry,
+		&i.Files,
+		&i.Size,
+		&i.Excerpt,
+		&i.ThreadID,
+		&i.RunID,
+		&i.Actor,
+		&i.State,
+		&i.Reason,
+		&i.Version,
+		&i.CreatedAt,
+		&i.DecidedAt,
+	)
+	return i, err
+}
+
 const insertArtifactVersion = `-- name: InsertArtifactVersion :exec
 INSERT INTO artifact_versions (project_id, name, version, kind, title, note, entry, files, size, excerpt, thread_id, run_id, actor)
 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)
@@ -169,6 +521,97 @@ func (q *Queries) InsertArtifactVersion(ctx context.Context, arg InsertArtifactV
 		arg.Actor,
 	)
 	return err
+}
+
+const listArtifactComments = `-- name: ListArtifactComments :many
+SELECT id, project_id, name, version, anchor, label, body, author, author_name, reply_to, thread_id, to_agent, answered, answered_in, created_at FROM artifact_comments WHERE project_id = $1 AND name = $2 ORDER BY created_at, id LIMIT 1000
+`
+
+type ListArtifactCommentsParams struct {
+	ProjectID string
+	Name      string
+}
+
+func (q *Queries) ListArtifactComments(ctx context.Context, arg ListArtifactCommentsParams) ([]ArtifactComment, error) {
+	rows, err := q.db.Query(ctx, listArtifactComments, arg.ProjectID, arg.Name)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ArtifactComment
+	for rows.Next() {
+		var i ArtifactComment
+		if err := rows.Scan(
+			&i.ID,
+			&i.ProjectID,
+			&i.Name,
+			&i.Version,
+			&i.Anchor,
+			&i.Label,
+			&i.Body,
+			&i.Author,
+			&i.AuthorName,
+			&i.ReplyTo,
+			&i.ThreadID,
+			&i.ToAgent,
+			&i.Answered,
+			&i.AnsweredIn,
+			&i.CreatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listArtifactVersions = `-- name: ListArtifactVersions :many
+SELECT version, title, note, thread_id, actor, created_at FROM artifact_versions
+WHERE project_id = $1 AND name = $2 ORDER BY version DESC LIMIT 500
+`
+
+type ListArtifactVersionsParams struct {
+	ProjectID string
+	Name      string
+}
+
+type ListArtifactVersionsRow struct {
+	Version   int32
+	Title     string
+	Note      string
+	ThreadID  string
+	Actor     string
+	CreatedAt pgtype.Timestamptz
+}
+
+func (q *Queries) ListArtifactVersions(ctx context.Context, arg ListArtifactVersionsParams) ([]ListArtifactVersionsRow, error) {
+	rows, err := q.db.Query(ctx, listArtifactVersions, arg.ProjectID, arg.Name)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListArtifactVersionsRow
+	for rows.Next() {
+		var i ListArtifactVersionsRow
+		if err := rows.Scan(
+			&i.Version,
+			&i.Title,
+			&i.Note,
+			&i.ThreadID,
+			&i.Actor,
+			&i.CreatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const listArtifacts = `-- name: ListArtifacts :many
@@ -260,6 +703,22 @@ func (q *Queries) ListArtifactsLive(ctx context.Context, projectID string) ([]Li
 		return nil, err
 	}
 	return items, nil
+}
+
+const pendingArtifactProposals = `-- name: PendingArtifactProposals :one
+SELECT count(*) FROM artifact_proposals WHERE project_id = $1 AND name = $2 AND state = 'pending'
+`
+
+type PendingArtifactProposalsParams struct {
+	ProjectID string
+	Name      string
+}
+
+func (q *Queries) PendingArtifactProposals(ctx context.Context, arg PendingArtifactProposalsParams) (int64, error) {
+	row := q.db.QueryRow(ctx, pendingArtifactProposals, arg.ProjectID, arg.Name)
+	var count int64
+	err := row.Scan(&count)
+	return count, err
 }
 
 const setArtifactLive = `-- name: SetArtifactLive :one

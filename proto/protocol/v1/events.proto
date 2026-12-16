@@ -67,6 +67,7 @@ message StreamEvent {
     SetupCodeChanged setup_code = 50;
     ThreadOrigin thread_origin = 51;
     ArtifactChanged artifact_changed = 52;
+    ArtifactCommented artifact_comment = 53;
     Other other = 99;
   }
 }

@@ -10,6 +10,7 @@ import (
 	"example.com/app/shared/common/artifact"
 	"example.com/app/shared/common/wire"
 	"example.com/app/shared/db/gen/store"
+	"example.com/app/shared/db/pgval"
 	pb "example.com/app/shared/gen/protocolv1"
 )
 
@@ -24,6 +25,30 @@ func (s *Service) Version(ctx context.Context, project, name string, version int
 	}
 	v, err := s.q.GetArtifactVersion(ctx, store.GetArtifactVersionParams{ProjectID: project, Name: name, Version: version})
 	return v, notFound(err, name+" has no version "+itoa(version))
+}
+
+// Versions lists an artifact's versions for the version menu, newest first.
+func (s *Service) Versions(ctx context.Context, req *pb.ArtifactVersions) (*pb.ArtifactVersionList, error) {
+	if _, err := s.q.GetArtifact(ctx, store.GetArtifactParams{ProjectID: req.GetProject(), Name: req.GetName()}); err != nil {
+		return nil, notFound(err, "the project has no artifact "+req.GetName())
+	}
+	rows, err := s.q.ListArtifactVersions(ctx, store.ListArtifactVersionsParams{ProjectID: req.GetProject(), Name: req.GetName()})
+	if err != nil {
+		return nil, err
+	}
+	titles := map[string]string{}
+	out := &pb.ArtifactVersionList{}
+	for _, r := range rows {
+		if _, ok := titles[r.ThreadID]; !ok && r.ThreadID != "" {
+			if t, err := s.q.GetThread(ctx, r.ThreadID); err == nil {
+				titles[r.ThreadID] = t.Title
+			}
+		}
+		out.Versions = append(out.Versions, &pb.ArtifactVersionInfo{
+			Version: r.Version, Title: r.Title, Note: r.Note, Thread: r.ThreadID, ThreadTitle: titles[r.ThreadID], CreatedMs: pgval.Ms(r.CreatedAt),
+		})
+	}
+	return out, nil
 }
 
 // Ref is an artifact's live version as a card under a chat message.

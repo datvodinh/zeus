@@ -62,6 +62,9 @@ func check(p *Publish) (string, error) {
 	if err != nil {
 		return "", bad("%s", err.Error())
 	}
+	if err := artifact.CheckKind(p.Kind, entryPath, p.Files); err != nil {
+		return "", bad("%s", err.Error())
+	}
 	if s := artifact.FindSecret(p.Files, nil); s != nil {
 		return "", wire.Errf("secret", "%s", s.Error())
 	}
@@ -75,12 +78,8 @@ func (s *Service) Publish(ctx context.Context, p Publish) (*pb.Artifact, error) 
 	if err != nil {
 		return nil, err
 	}
-	used, err := s.q.ArtifactsSize(ctx, p.Project)
-	if err != nil {
+	if err := s.room(ctx, p); err != nil {
 		return nil, err
-	}
-	if used+artifact.Size(p.Files) > projectMax {
-		return nil, wire.Errf("too_big", "the project's artifacts are at their %d GB", projectMax>>30)
 	}
 	var prev store.ArtifactVersion
 	if p.Name != "" {
@@ -105,15 +104,7 @@ func (s *Service) Publish(ctx context.Context, p Publish) (*pb.Artifact, error) 
 	if err != nil {
 		return nil, err
 	}
-	excerpt := ""
-	if p.Kind == "doc" {
-		for _, f := range p.Files {
-			if f.Path == entryPath {
-				excerpt = artifact.Excerpt(f.Data, excerptMax)
-			}
-		}
-	}
-	row, v, err := s.keep(ctx, p, entryPath, files, excerpt)
+	row, v, err := s.keep(ctx, p, entryPath, files, excerptOf(p.Kind, entryPath, p.Files))
 	if err != nil {
 		return nil, err
 	}
@@ -141,13 +132,43 @@ func (s *Service) owned(ctx context.Context, p Publish) (store.Artifact, error) 
 		return a, wire.Errf("forbidden", "%s belongs to the thread %s, which alone publishes its versions: publish yours as a new artifact, or tell the coordinator what should change", a.Name, owner)
 	}
 	if p.Base != a.Version {
-		note := ""
-		if v, err := s.q.GetArtifactVersion(ctx, store.GetArtifactVersionParams{ProjectID: p.Project, Name: a.Name, Version: a.Version}); err == nil && v.Note != "" {
-			note = " (" + v.Note + ")"
-		}
-		return a, wire.Errf("stale_base", "stale_base: live is %d%s, not %d. Get it with artifact_get, make your change on it, and publish with base %d", a.Version, note, p.Base, a.Version)
+		return a, s.stale(ctx, a, p.Base)
 	}
 	return a, nil
+}
+
+// stale refuses a version made from base, naming the live one and its note.
+func (s *Service) stale(ctx context.Context, a store.Artifact, base int32) error {
+	note := ""
+	if v, err := s.q.GetArtifactVersion(ctx, store.GetArtifactVersionParams{ProjectID: a.ProjectID, Name: a.Name, Version: a.Version}); err == nil && v.Note != "" {
+		note = " (" + v.Note + ")"
+	}
+	return wire.Errf("stale_base", "stale_base: live is %d%s, not %d. Get it with artifact_get, make your change on it, and publish with base %d", a.Version, note, base, a.Version)
+}
+
+// room refuses a version the project's artifacts have no room left for.
+func (s *Service) room(ctx context.Context, p Publish) error {
+	used, err := s.q.ArtifactsSize(ctx, p.Project)
+	if err != nil {
+		return err
+	}
+	if used+artifact.Size(p.Files) > projectMax {
+		return wire.Errf("too_big", "the project's artifacts are at their %d GB", projectMax>>30)
+	}
+	return nil
+}
+
+// excerptOf is a doc's first lines for its card; the other kinds draw their card from the entry.
+func excerptOf(kind, entryPath string, files []artifact.File) string {
+	if kind != "doc" {
+		return ""
+	}
+	for _, f := range files {
+		if f.Path == entryPath {
+			return artifact.Excerpt(f.Data, excerptMax)
+		}
+	}
+	return ""
 }
 
 // seal keeps each file's bytes as the project's blob, once for the same bytes.

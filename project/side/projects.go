@@ -101,6 +101,22 @@ func (h filesHost) CertMachine(r *http.Request) (string, int, string) {
 	return h.s.control.CertMachine(r)
 }
 
+// artifactsHost is what artifacts need: the files' host, the threads a comment wakes and the coordinator a
+// proposal wakes.
+type artifactsHost struct{ filesHost }
+
+func (h artifactsHost) Deliver(ctx context.Context, thread, msg, trust string, steer bool) {
+	h.s.Hub.Deliver(ctx, thread, msg, trust, steer)
+}
+
+func (h artifactsHost) Wake(ctx context.Context, project, kind, env string) {
+	h.s.wake(ctx, project, kind, env)
+}
+
+func (h artifactsHost) Envelope(kind, id, from, trust, name, text string) string {
+	return Envelope(kind, id, from, trust, name, text)
+}
+
 // Repository checks, or makes and checks, the GitHub repository a project names.
 func (h projectsHost) Repository(ctx context.Context, repo string, makeIt bool) error {
 	return h.s.Forge.Repository(ctx, repo, makeIt)

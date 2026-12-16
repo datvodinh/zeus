@@ -161,9 +161,15 @@ func memoryTools() []m.Tool {
 func artifactTools() []m.Tool {
 	return []m.Tool{
 		{
-			Name: "artifact_publish", Description: "Publish a result people look at as an artifact every app shows: kind doc for Markdown (index.md, or a folder with one .md file), kind html for a page that runs on its own (index.html with its own scripts, styles and pictures; it runs in a sandbox with no network, so every file it needs is in the folder). Write it under artifacts/<name>/ in your folder first. A new artifact needs a title; its next version names artifact and the base version you changed. Only the thread that made an artifact publishes its versions. Never write a secret's value in it: the publish is refused, naming the file and line.",
+			Name: "artifact_publish", Description: "Publish a result people look at as an artifact every app shows. Write it under artifacts/<name>/ in your folder first. Kinds: doc, Markdown (index.md, or a folder with one .md file); html, a page that runs on its own (index.html with its own scripts, styles and pictures, in a sandbox with no network); and kinds every app draws natively from one JSON file: " +
+				`deck (deck.json: {"slides":[{"id":"cover","eyebrow","title","subtitle","text","points":["up to 8"],"columns":[{"title","value","text"}, 2 to 4],"chart":{a chart},"image":"a picture in the folder"}]}, each slide with its own id), ` +
+				`table (table.json: {"title","caption","columns":[{"label","prefix","suffix","decimals"}],"rows":[[one cell a column: text, number, true/false or null]]}, or a CSV whose first line names the columns), ` +
+				`chart (chart.json: {"type":"bar|line|area|pie","title","caption","labels":[...],"series":[{"name","values":[one a label]}],"prefix","suffix","stacked"}), ` +
+				`diagram (diagram.json: {"title","direction":"down|right","nodes":[{"id","label","shape":"box|round|diamond"}],"edges":[{"from","to","label"}]}) and ` +
+				`media (media.json: {"title","items":[{"id","file","caption"}]}, or a folder with one picture, MP4 video or sound). ` +
+				"A field the kind does not have is refused, naming the ones it has. A new artifact needs a title; its next version names artifact and the base version you changed. Only the thread that made an artifact publishes its versions: a version of another thread's is a proposal the coordinator reviews. Never write a secret's value in it: the publish is refused, naming the file and line.",
 			Schema: m.Obj(map[string]any{
-				"path": m.Str("the folder, e.g. artifacts/q4-plan, or one file"), "kind": m.Str("doc | html"),
+				"path": m.Str("the folder, e.g. artifacts/q4-plan, or one file"), "kind": m.Str("doc | html | deck | table | chart | diagram | media"),
 				"title": m.Str("a few words; needed for a new artifact"), "artifact": m.Str("the artifact's name, to publish its next version"),
 				"base": m.Num("the version your change was made from, with artifact"), "note": m.Str("one line on what this version changes"),
 			}, "path", "kind"),
@@ -175,6 +181,14 @@ func artifactTools() []m.Tool {
 		{
 			Name: "artifact_list", Description: "The project's artifacts, newest first: name, title, kind, live version and its note, and whether your thread made it.",
 			Schema: m.Obj(map[string]any{}),
+		},
+		{
+			Name: "artifact_comments", Description: "The comments people left on one of the project's artifacts, oldest first: each one's id, the version and what it is on (a slide, a row, a box, a section, an item), its text, whether it was sent to you, and the answers.",
+			Schema: m.Obj(map[string]any{"artifact": m.Str("its name, as artifact_list shows it")}, "artifact"),
+		},
+		{
+			Name: "artifact_reply", Description: "Answer a comment on an artifact your thread made: what you changed, and in which version, or why nothing changes. Publish the change first, so the answer names the version that addressed it.",
+			Schema: m.Obj(map[string]any{"comment": m.Str("the comment's id, as artifact_comments shows it"), "text": m.Str("your answer")}, "comment", "text"),
 		},
 	}
 }

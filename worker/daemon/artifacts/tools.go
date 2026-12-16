@@ -73,7 +73,7 @@ func (r Run) Publish(ctx context.Context, raw json.RawMessage) (string, error) {
 		return "", errors.New("the arguments are not JSON")
 	}
 	if !artifact.KnownKind(a.Kind) {
-		return "", fmt.Errorf("kind is one of %s: doc for Markdown, html for a page that runs", strings.Join(artifact.Kinds, ", "))
+		return "", fmt.Errorf("kind is one of %s: doc for Markdown, html for a page that runs, deck, table, chart, diagram or media for their JSON", strings.Join(artifact.Kinds, ", "))
 	}
 	folder, files, err := Collect(r.Dir, a.Path)
 	if err != nil {
@@ -83,7 +83,11 @@ func (r Run) Publish(ctx context.Context, raw json.RawMessage) (string, error) {
 	for _, f := range files {
 		paths = append(paths, f.Path)
 	}
-	if _, err := artifact.Entry(a.Kind, paths); err != nil {
+	entry, err := artifact.Entry(a.Kind, paths)
+	if err != nil {
+		return "", err
+	}
+	if err := artifact.CheckKind(a.Kind, entry, files); err != nil {
 		return "", err
 	}
 	if s := artifact.FindSecret(files, r.Known); s != nil {

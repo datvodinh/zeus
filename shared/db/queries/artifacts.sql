@@ -34,3 +34,55 @@ FROM artifacts a
 JOIN artifact_versions v ON v.project_id = a.project_id AND v.name = a.name AND v.version = a.version
 WHERE a.project_id = $1
 ORDER BY a.updated_at DESC, a.name;
+
+-- name: ListArtifactVersions :many
+SELECT version, title, note, thread_id, actor, created_at FROM artifact_versions
+WHERE project_id = $1 AND name = $2 ORDER BY version DESC LIMIT 500;
+
+-- name: DeleteArtifact :exec
+DELETE FROM artifacts WHERE project_id = $1 AND name = $2;
+
+-- name: ArtifactShasElsewhere :many
+-- The files' contents that some other artifact of the project still keeps, as a version or a proposal.
+SELECT DISTINCT (f->>'sha256')::text AS sha256 FROM (
+  SELECT v.files FROM artifact_versions v WHERE v.project_id = sqlc.arg(project_id) AND v.name <> sqlc.arg(name)
+  UNION ALL SELECT p.files FROM artifact_proposals p
+  WHERE p.project_id = sqlc.arg(project_id) AND p.name <> sqlc.arg(name) AND p.state = 'pending'
+) k, jsonb_array_elements(k.files) f;
+
+-- name: ArtifactShas :many
+SELECT DISTINCT (f->>'sha256')::text AS sha256 FROM (
+  SELECT v.files FROM artifact_versions v WHERE v.project_id = sqlc.arg(project_id) AND v.name = sqlc.arg(name)
+  UNION ALL SELECT p.files FROM artifact_proposals p WHERE p.project_id = sqlc.arg(project_id) AND p.name = sqlc.arg(name)
+) k, jsonb_array_elements(k.files) f;
+
+-- name: InsertArtifactComment :one
+INSERT INTO artifact_comments (id, project_id, name, version, anchor, label, body, author, author_name, reply_to, thread_id, to_agent)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12) RETURNING *;
+
+-- name: GetArtifactComment :one
+SELECT * FROM artifact_comments WHERE id = $1;
+
+-- name: ListArtifactComments :many
+SELECT * FROM artifact_comments WHERE project_id = $1 AND name = $2 ORDER BY created_at, id LIMIT 1000;
+
+-- name: AnswerArtifactComment :one
+UPDATE artifact_comments SET answered = true, answered_in = $2 WHERE id = $1 RETURNING *;
+
+-- name: CommentsToAgentSince :one
+SELECT count(*) FROM artifact_comments WHERE project_id = $1 AND name = $2 AND to_agent AND created_at > $3;
+
+-- name: InsertArtifactProposal :one
+INSERT INTO artifact_proposals (id, project_id, name, base, kind, title, note, entry, files, size, excerpt, thread_id, run_id, actor)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14) RETURNING *;
+
+-- name: GetArtifactProposal :one
+SELECT * FROM artifact_proposals WHERE id = $1;
+
+-- name: PendingArtifactProposals :one
+SELECT count(*) FROM artifact_proposals WHERE project_id = $1 AND name = $2 AND state = 'pending';
+
+-- name: DecideArtifactProposal :one
+-- A proposal is decided once.
+UPDATE artifact_proposals SET state = $2, reason = $3, version = $4, decided_at = now()
+WHERE id = $1 AND state = 'pending' RETURNING *;

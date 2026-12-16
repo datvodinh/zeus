@@ -44,7 +44,8 @@ func Answers(req *pb.Request) bool {
 		*pb.Request_NodeCalls, *pb.Request_ThreadSetInbound, *pb.Request_ScreenWatch, *pb.Request_ScreenControl,
 		*pb.Request_ScreenInput, *pb.Request_DesktopList, *pb.Request_DesktopOpen, *pb.Request_DesktopClose,
 		*pb.Request_PrGet, *pb.Request_PrFiles, *pb.Request_PrChecks, *pb.Request_PrMerge, *pb.Request_ThreadDiff,
-		*pb.Request_IntegrationGet, *pb.Request_IntegrationPropose, *pb.Request_EditorTreesGet, *pb.Request_AssetList:
+		*pb.Request_IntegrationGet, *pb.Request_IntegrationPropose, *pb.Request_EditorTreesGet, *pb.Request_AssetList,
+		*pb.Request_ArtifactVersions, *pb.Request_ArtifactCommentPost:
 		return true
 	}
 	return false
@@ -104,6 +105,18 @@ func (s *Side) request(ctx context.Context, who who.Identity, viewer desktops.Vi
 			return nil, err
 		}
 		return &pb.Response{Result: &pb.Response_FileSearch{FileSearch: r}}, nil
+	case *pb.Request_ArtifactVersions:
+		r, err := s.Artifacts.Versions(ctx, p.ArtifactVersions)
+		if err != nil {
+			return nil, err
+		}
+		return &pb.Response{Result: &pb.Response_ArtifactVersions{ArtifactVersions: r}}, nil
+	case *pb.Request_ArtifactCommentPost:
+		c, err := s.Artifacts.Comment(ctx, who.Name, p.ArtifactCommentPost)
+		if err != nil {
+			return nil, err
+		}
+		return &pb.Response{Result: &pb.Response_ArtifactComment{ArtifactComment: &pb.ArtifactCommentResult{Comment: c}}}, nil
 	case *pb.Request_AssetList:
 		r, err := s.Files.AssetList(ctx, p.AssetList)
 		if err != nil {

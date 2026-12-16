@@ -18,14 +18,16 @@ func (s *Side) AppRoutes() map[string]http.HandlerFunc {
 // MachineRoutes is the HTTP the project side answers for one of your computers, about a run it has ({run}).
 func (s *Side) MachineRoutes() map[string]http.HandlerFunc {
 	return map[string]http.HandlerFunc{
-		"PUT /v1/checkpoints/{run}":     s.Checkpoints.Put,
-		"GET /v1/checkpoints/{run}":     s.Checkpoints.Get,
-		"GET /v1/files/{run}":           s.Files.RunList,
-		"GET /v1/files/{run}/raw":       s.Files.RunGet,
-		"PUT /v1/files/{run}/raw":       s.Files.RunPut,
-		"DELETE /v1/files/{run}/raw":    s.Files.RunDelete,
-		"PUT /v1/artifacts/{run}":       s.Artifacts.RunPublish,
-		"GET /v1/artifacts/{run}":       s.Artifacts.RunList,
-		"GET /v1/artifacts/{run}/files": s.Artifacts.RunGet,
+		"PUT /v1/checkpoints/{run}":         s.Checkpoints.Put,
+		"GET /v1/checkpoints/{run}":         s.Checkpoints.Get,
+		"GET /v1/files/{run}":               s.Files.RunList,
+		"GET /v1/files/{run}/raw":           s.Files.RunGet,
+		"PUT /v1/files/{run}/raw":           s.Files.RunPut,
+		"DELETE /v1/files/{run}/raw":        s.Files.RunDelete,
+		"PUT /v1/artifacts/{run}":           s.Artifacts.RunPublish,
+		"GET /v1/artifacts/{run}":           s.Artifacts.RunList,
+		"GET /v1/artifacts/{run}/files":     s.Artifacts.RunGet,
+		"GET /v1/artifacts/{run}/comments":  s.Artifacts.RunComments,
+		"POST /v1/artifacts/{run}/comments": s.Artifacts.RunReply,
 	}
 }

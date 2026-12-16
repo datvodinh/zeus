@@ -1363,7 +1363,7 @@ type Artifact struct {
 	Project string                 `protobuf:"bytes,1,opt,name=project,proto3" json:"project,omitempty"`
 	// Unique in the project: lowercase letters, digits and dashes, e.g. q4-plan.
 	Name string `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
-	// doc | html
+	// doc | html | deck | table | chart | diagram | media
 	Kind  string `protobuf:"bytes,3,opt,name=kind,proto3" json:"kind,omitempty"`
 	Title string `protobuf:"bytes,4,opt,name=title,proto3" json:"title,omitempty"`
 	// The live version, from 1.
@@ -1380,7 +1380,9 @@ type Artifact struct {
 	CreatedMs int64 `protobuf:"varint,11,opt,name=created_ms,json=createdMs,proto3" json:"created_ms,omitempty"`
 	UpdatedMs int64 `protobuf:"varint,12,opt,name=updated_ms,json=updatedMs,proto3" json:"updated_ms,omitempty"`
 	// A doc's first lines, for its card; empty for a page.
-	Excerpt       string `protobuf:"bytes,13,opt,name=excerpt,proto3" json:"excerpt,omitempty"`
+	Excerpt string `protobuf:"bytes,13,opt,name=excerpt,proto3" json:"excerpt,omitempty"`
+	// Taken off every app by the coordinator's artifact_retract: the apps drop it.
+	Retracted     bool `protobuf:"varint,14,opt,name=retracted,proto3" json:"retracted,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1506,6 +1508,13 @@ func (x *Artifact) GetExcerpt() string {
 	return ""
 }
 
+func (x *Artifact) GetRetracted() bool {
+	if x != nil {
+		return x.Retracted
+	}
+	return false
+}
+
 // ArtifactChanged is artifact.changed, a new version. In the project chat (id art:<name>) it is the artifact's
 // record; in its thread (id art:<name>@<version>) it marks where the thread published that version.
 type ArtifactChanged struct {
@@ -1621,6 +1630,540 @@ func (x *ArtifactRef) GetKind() string {
 	return ""
 }
 
+// ArtifactVersions lists an artifact's versions, newest first.
+type ArtifactVersions struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Project       string                 `protobuf:"bytes,1,opt,name=project,proto3" json:"project,omitempty"`
+	Name          string                 `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ArtifactVersions) Reset() {
+	*x = ArtifactVersions{}
+	mi := &file_protocol_v1_files_proto_msgTypes[24]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ArtifactVersions) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ArtifactVersions) ProtoMessage() {}
+
+func (x *ArtifactVersions) ProtoReflect() protoreflect.Message {
+	mi := &file_protocol_v1_files_proto_msgTypes[24]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ArtifactVersions.ProtoReflect.Descriptor instead.
+func (*ArtifactVersions) Descriptor() ([]byte, []int) {
+	return file_protocol_v1_files_proto_rawDescGZIP(), []int{24}
+}
+
+func (x *ArtifactVersions) GetProject() string {
+	if x != nil {
+		return x.Project
+	}
+	return ""
+}
+
+func (x *ArtifactVersions) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+// ArtifactVersionInfo is one version of an artifact as the version menu shows it.
+type ArtifactVersionInfo struct {
+	state   protoimpl.MessageState `protogen:"open.v1"`
+	Version int32                  `protobuf:"varint,1,opt,name=version,proto3" json:"version,omitempty"`
+	Title   string                 `protobuf:"bytes,2,opt,name=title,proto3" json:"title,omitempty"`
+	Note    string                 `protobuf:"bytes,3,opt,name=note,proto3" json:"note,omitempty"`
+	// The thread that published it; empty when a person made it on the branch.
+	Thread        string `protobuf:"bytes,4,opt,name=thread,proto3" json:"thread,omitempty"`
+	ThreadTitle   string `protobuf:"bytes,5,opt,name=thread_title,json=threadTitle,proto3" json:"thread_title,omitempty"`
+	CreatedMs     int64  `protobuf:"varint,6,opt,name=created_ms,json=createdMs,proto3" json:"created_ms,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ArtifactVersionInfo) Reset() {
+	*x = ArtifactVersionInfo{}
+	mi := &file_protocol_v1_files_proto_msgTypes[25]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ArtifactVersionInfo) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ArtifactVersionInfo) ProtoMessage() {}
+
+func (x *ArtifactVersionInfo) ProtoReflect() protoreflect.Message {
+	mi := &file_protocol_v1_files_proto_msgTypes[25]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ArtifactVersionInfo.ProtoReflect.Descriptor instead.
+func (*ArtifactVersionInfo) Descriptor() ([]byte, []int) {
+	return file_protocol_v1_files_proto_rawDescGZIP(), []int{25}
+}
+
+func (x *ArtifactVersionInfo) GetVersion() int32 {
+	if x != nil {
+		return x.Version
+	}
+	return 0
+}
+
+func (x *ArtifactVersionInfo) GetTitle() string {
+	if x != nil {
+		return x.Title
+	}
+	return ""
+}
+
+func (x *ArtifactVersionInfo) GetNote() string {
+	if x != nil {
+		return x.Note
+	}
+	return ""
+}
+
+func (x *ArtifactVersionInfo) GetThread() string {
+	if x != nil {
+		return x.Thread
+	}
+	return ""
+}
+
+func (x *ArtifactVersionInfo) GetThreadTitle() string {
+	if x != nil {
+		return x.ThreadTitle
+	}
+	return ""
+}
+
+func (x *ArtifactVersionInfo) GetCreatedMs() int64 {
+	if x != nil {
+		return x.CreatedMs
+	}
+	return 0
+}
+
+// ArtifactVersionList answers ArtifactVersions.
+type ArtifactVersionList struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Versions      []*ArtifactVersionInfo `protobuf:"bytes,1,rep,name=versions,proto3" json:"versions,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ArtifactVersionList) Reset() {
+	*x = ArtifactVersionList{}
+	mi := &file_protocol_v1_files_proto_msgTypes[26]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ArtifactVersionList) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ArtifactVersionList) ProtoMessage() {}
+
+func (x *ArtifactVersionList) ProtoReflect() protoreflect.Message {
+	mi := &file_protocol_v1_files_proto_msgTypes[26]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ArtifactVersionList.ProtoReflect.Descriptor instead.
+func (*ArtifactVersionList) Descriptor() ([]byte, []int) {
+	return file_protocol_v1_files_proto_rawDescGZIP(), []int{26}
+}
+
+func (x *ArtifactVersionList) GetVersions() []*ArtifactVersionInfo {
+	if x != nil {
+		return x.Versions
+	}
+	return nil
+}
+
+// ArtifactComment is a person's comment on an artifact, or the agent's answer to one.
+type ArtifactComment struct {
+	state   protoimpl.MessageState `protogen:"open.v1"`
+	Id      string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	Project string                 `protobuf:"bytes,2,opt,name=project,proto3" json:"project,omitempty"`
+	// The artifact's name.
+	Artifact string `protobuf:"bytes,3,opt,name=artifact,proto3" json:"artifact,omitempty"`
+	// The version it was made on.
+	Version int32 `protobuf:"varint,4,opt,name=version,proto3" json:"version,omitempty"`
+	// What it is pinned to: slide:<id>, row:<key>, node:<id>, section:<slug>, item:<id>, or empty for the whole
+	// artifact. It follows the anchor into newer versions.
+	Anchor string `protobuf:"bytes,5,opt,name=anchor,proto3" json:"anchor,omitempty"`
+	// What the anchor showed when the comment was made, e.g. "Slide 2 · Revenue".
+	Label string `protobuf:"bytes,6,opt,name=label,proto3" json:"label,omitempty"`
+	Text  string `protobuf:"bytes,7,opt,name=text,proto3" json:"text,omitempty"`
+	// human | agent
+	Author     string `protobuf:"bytes,8,opt,name=author,proto3" json:"author,omitempty"`
+	AuthorName string `protobuf:"bytes,9,opt,name=author_name,json=authorName,proto3" json:"author_name,omitempty"`
+	// An answer names the comment it answers; the thread that answered is thread.
+	ReplyTo string `protobuf:"bytes,10,opt,name=reply_to,json=replyTo,proto3" json:"reply_to,omitempty"`
+	Thread  string `protobuf:"bytes,11,opt,name=thread,proto3" json:"thread,omitempty"`
+	// Sent to the thread that made the artifact, which answers it.
+	ToAgent bool `protobuf:"varint,12,opt,name=to_agent,json=toAgent,proto3" json:"to_agent,omitempty"`
+	// A comment sent to the agent that it answered.
+	Answered bool `protobuf:"varint,13,opt,name=answered,proto3" json:"answered,omitempty"`
+	// The version that addressed it, when the answer came after a newer one.
+	AnsweredIn    int32 `protobuf:"varint,14,opt,name=answered_in,json=answeredIn,proto3" json:"answered_in,omitempty"`
+	CreatedMs     int64 `protobuf:"varint,15,opt,name=created_ms,json=createdMs,proto3" json:"created_ms,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ArtifactComment) Reset() {
+	*x = ArtifactComment{}
+	mi := &file_protocol_v1_files_proto_msgTypes[27]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ArtifactComment) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ArtifactComment) ProtoMessage() {}
+
+func (x *ArtifactComment) ProtoReflect() protoreflect.Message {
+	mi := &file_protocol_v1_files_proto_msgTypes[27]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ArtifactComment.ProtoReflect.Descriptor instead.
+func (*ArtifactComment) Descriptor() ([]byte, []int) {
+	return file_protocol_v1_files_proto_rawDescGZIP(), []int{27}
+}
+
+func (x *ArtifactComment) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
+func (x *ArtifactComment) GetProject() string {
+	if x != nil {
+		return x.Project
+	}
+	return ""
+}
+
+func (x *ArtifactComment) GetArtifact() string {
+	if x != nil {
+		return x.Artifact
+	}
+	return ""
+}
+
+func (x *ArtifactComment) GetVersion() int32 {
+	if x != nil {
+		return x.Version
+	}
+	return 0
+}
+
+func (x *ArtifactComment) GetAnchor() string {
+	if x != nil {
+		return x.Anchor
+	}
+	return ""
+}
+
+func (x *ArtifactComment) GetLabel() string {
+	if x != nil {
+		return x.Label
+	}
+	return ""
+}
+
+func (x *ArtifactComment) GetText() string {
+	if x != nil {
+		return x.Text
+	}
+	return ""
+}
+
+func (x *ArtifactComment) GetAuthor() string {
+	if x != nil {
+		return x.Author
+	}
+	return ""
+}
+
+func (x *ArtifactComment) GetAuthorName() string {
+	if x != nil {
+		return x.AuthorName
+	}
+	return ""
+}
+
+func (x *ArtifactComment) GetReplyTo() string {
+	if x != nil {
+		return x.ReplyTo
+	}
+	return ""
+}
+
+func (x *ArtifactComment) GetThread() string {
+	if x != nil {
+		return x.Thread
+	}
+	return ""
+}
+
+func (x *ArtifactComment) GetToAgent() bool {
+	if x != nil {
+		return x.ToAgent
+	}
+	return false
+}
+
+func (x *ArtifactComment) GetAnswered() bool {
+	if x != nil {
+		return x.Answered
+	}
+	return false
+}
+
+func (x *ArtifactComment) GetAnsweredIn() int32 {
+	if x != nil {
+		return x.AnsweredIn
+	}
+	return 0
+}
+
+func (x *ArtifactComment) GetCreatedMs() int64 {
+	if x != nil {
+		return x.CreatedMs
+	}
+	return 0
+}
+
+// ArtifactCommented is artifact.comment, on the project's chat stream (id cm:<id>): a new comment, or one answered.
+type ArtifactCommented struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Comment       *ArtifactComment       `protobuf:"bytes,1,opt,name=comment,proto3" json:"comment,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ArtifactCommented) Reset() {
+	*x = ArtifactCommented{}
+	mi := &file_protocol_v1_files_proto_msgTypes[28]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ArtifactCommented) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ArtifactCommented) ProtoMessage() {}
+
+func (x *ArtifactCommented) ProtoReflect() protoreflect.Message {
+	mi := &file_protocol_v1_files_proto_msgTypes[28]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ArtifactCommented.ProtoReflect.Descriptor instead.
+func (*ArtifactCommented) Descriptor() ([]byte, []int) {
+	return file_protocol_v1_files_proto_rawDescGZIP(), []int{28}
+}
+
+func (x *ArtifactCommented) GetComment() *ArtifactComment {
+	if x != nil {
+		return x.Comment
+	}
+	return nil
+}
+
+// ArtifactCommentPost keeps your comment on an artifact; to_agent also sends it to the thread that made it.
+type ArtifactCommentPost struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Project       string                 `protobuf:"bytes,1,opt,name=project,proto3" json:"project,omitempty"`
+	Name          string                 `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
+	Version       int32                  `protobuf:"varint,3,opt,name=version,proto3" json:"version,omitempty"`
+	Anchor        string                 `protobuf:"bytes,4,opt,name=anchor,proto3" json:"anchor,omitempty"`
+	Label         string                 `protobuf:"bytes,5,opt,name=label,proto3" json:"label,omitempty"`
+	Text          string                 `protobuf:"bytes,6,opt,name=text,proto3" json:"text,omitempty"`
+	ToAgent       bool                   `protobuf:"varint,7,opt,name=to_agent,json=toAgent,proto3" json:"to_agent,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ArtifactCommentPost) Reset() {
+	*x = ArtifactCommentPost{}
+	mi := &file_protocol_v1_files_proto_msgTypes[29]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ArtifactCommentPost) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ArtifactCommentPost) ProtoMessage() {}
+
+func (x *ArtifactCommentPost) ProtoReflect() protoreflect.Message {
+	mi := &file_protocol_v1_files_proto_msgTypes[29]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ArtifactCommentPost.ProtoReflect.Descriptor instead.
+func (*ArtifactCommentPost) Descriptor() ([]byte, []int) {
+	return file_protocol_v1_files_proto_rawDescGZIP(), []int{29}
+}
+
+func (x *ArtifactCommentPost) GetProject() string {
+	if x != nil {
+		return x.Project
+	}
+	return ""
+}
+
+func (x *ArtifactCommentPost) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+func (x *ArtifactCommentPost) GetVersion() int32 {
+	if x != nil {
+		return x.Version
+	}
+	return 0
+}
+
+func (x *ArtifactCommentPost) GetAnchor() string {
+	if x != nil {
+		return x.Anchor
+	}
+	return ""
+}
+
+func (x *ArtifactCommentPost) GetLabel() string {
+	if x != nil {
+		return x.Label
+	}
+	return ""
+}
+
+func (x *ArtifactCommentPost) GetText() string {
+	if x != nil {
+		return x.Text
+	}
+	return ""
+}
+
+func (x *ArtifactCommentPost) GetToAgent() bool {
+	if x != nil {
+		return x.ToAgent
+	}
+	return false
+}
+
+// ArtifactCommentResult answers ArtifactCommentPost.
+type ArtifactCommentResult struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Comment       *ArtifactComment       `protobuf:"bytes,1,opt,name=comment,proto3" json:"comment,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ArtifactCommentResult) Reset() {
+	*x = ArtifactCommentResult{}
+	mi := &file_protocol_v1_files_proto_msgTypes[30]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ArtifactCommentResult) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ArtifactCommentResult) ProtoMessage() {}
+
+func (x *ArtifactCommentResult) ProtoReflect() protoreflect.Message {
+	mi := &file_protocol_v1_files_proto_msgTypes[30]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ArtifactCommentResult.ProtoReflect.Descriptor instead.
+func (*ArtifactCommentResult) Descriptor() ([]byte, []int) {
+	return file_protocol_v1_files_proto_rawDescGZIP(), []int{30}
+}
+
+func (x *ArtifactCommentResult) GetComment() *ArtifactComment {
+	if x != nil {
+		return x.Comment
+	}
+	return nil
+}
+
 var File_protocol_v1_files_proto protoreflect.FileDescriptor
 
 const file_protocol_v1_files_proto_rawDesc = "" +
@@ -1723,7 +2266,7 @@ const file_protocol_v1_files_proto_rawDesc = "" +
 	"\x04size\x18\x02 \x01(\x03R\x04size\x12\x12\n" +
 	"\x04type\x18\x03 \x01(\tR\x04type\x12\x1f\n" +
 	"\vmodified_ms\x18\x04 \x01(\x03R\n" +
-	"modifiedMs\"\xcd\x02\n" +
+	"modifiedMs\"\xeb\x02\n" +
 	"\bArtifact\x12\x18\n" +
 	"\aproject\x18\x01 \x01(\tR\aproject\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12\x12\n" +
@@ -1740,14 +2283,60 @@ const file_protocol_v1_files_proto_rawDesc = "" +
 	"created_ms\x18\v \x01(\x03R\tcreatedMs\x12\x1d\n" +
 	"\n" +
 	"updated_ms\x18\f \x01(\x03R\tupdatedMs\x12\x18\n" +
-	"\aexcerpt\x18\r \x01(\tR\aexcerpt\"D\n" +
+	"\aexcerpt\x18\r \x01(\tR\aexcerpt\x12\x1c\n" +
+	"\tretracted\x18\x0e \x01(\bR\tretracted\"D\n" +
 	"\x0fArtifactChanged\x121\n" +
 	"\bartifact\x18\x01 \x01(\v2\x15.protocol.v1.ArtifactR\bartifact\"e\n" +
 	"\vArtifactRef\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12\x18\n" +
 	"\aversion\x18\x02 \x01(\x05R\aversion\x12\x14\n" +
 	"\x05title\x18\x03 \x01(\tR\x05title\x12\x12\n" +
-	"\x04kind\x18\x04 \x01(\tR\x04kindB2Z0example.com/app/shared/gen/protocolv1;protocolv1b\x06proto3"
+	"\x04kind\x18\x04 \x01(\tR\x04kind\"@\n" +
+	"\x10ArtifactVersions\x12\x18\n" +
+	"\aproject\x18\x01 \x01(\tR\aproject\x12\x12\n" +
+	"\x04name\x18\x02 \x01(\tR\x04name\"\xb3\x01\n" +
+	"\x13ArtifactVersionInfo\x12\x18\n" +
+	"\aversion\x18\x01 \x01(\x05R\aversion\x12\x14\n" +
+	"\x05title\x18\x02 \x01(\tR\x05title\x12\x12\n" +
+	"\x04note\x18\x03 \x01(\tR\x04note\x12\x16\n" +
+	"\x06thread\x18\x04 \x01(\tR\x06thread\x12!\n" +
+	"\fthread_title\x18\x05 \x01(\tR\vthreadTitle\x12\x1d\n" +
+	"\n" +
+	"created_ms\x18\x06 \x01(\x03R\tcreatedMs\"S\n" +
+	"\x13ArtifactVersionList\x12<\n" +
+	"\bversions\x18\x01 \x03(\v2 .protocol.v1.ArtifactVersionInfoR\bversions\"\x96\x03\n" +
+	"\x0fArtifactComment\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\tR\x02id\x12\x18\n" +
+	"\aproject\x18\x02 \x01(\tR\aproject\x12\x1a\n" +
+	"\bartifact\x18\x03 \x01(\tR\bartifact\x12\x18\n" +
+	"\aversion\x18\x04 \x01(\x05R\aversion\x12\x16\n" +
+	"\x06anchor\x18\x05 \x01(\tR\x06anchor\x12\x14\n" +
+	"\x05label\x18\x06 \x01(\tR\x05label\x12\x12\n" +
+	"\x04text\x18\a \x01(\tR\x04text\x12\x16\n" +
+	"\x06author\x18\b \x01(\tR\x06author\x12\x1f\n" +
+	"\vauthor_name\x18\t \x01(\tR\n" +
+	"authorName\x12\x19\n" +
+	"\breply_to\x18\n" +
+	" \x01(\tR\areplyTo\x12\x16\n" +
+	"\x06thread\x18\v \x01(\tR\x06thread\x12\x19\n" +
+	"\bto_agent\x18\f \x01(\bR\atoAgent\x12\x1a\n" +
+	"\banswered\x18\r \x01(\bR\banswered\x12\x1f\n" +
+	"\vanswered_in\x18\x0e \x01(\x05R\n" +
+	"answeredIn\x12\x1d\n" +
+	"\n" +
+	"created_ms\x18\x0f \x01(\x03R\tcreatedMs\"K\n" +
+	"\x11ArtifactCommented\x126\n" +
+	"\acomment\x18\x01 \x01(\v2\x1c.protocol.v1.ArtifactCommentR\acomment\"\xba\x01\n" +
+	"\x13ArtifactCommentPost\x12\x18\n" +
+	"\aproject\x18\x01 \x01(\tR\aproject\x12\x12\n" +
+	"\x04name\x18\x02 \x01(\tR\x04name\x12\x18\n" +
+	"\aversion\x18\x03 \x01(\x05R\aversion\x12\x16\n" +
+	"\x06anchor\x18\x04 \x01(\tR\x06anchor\x12\x14\n" +
+	"\x05label\x18\x05 \x01(\tR\x05label\x12\x12\n" +
+	"\x04text\x18\x06 \x01(\tR\x04text\x12\x19\n" +
+	"\bto_agent\x18\a \x01(\bR\atoAgent\"O\n" +
+	"\x15ArtifactCommentResult\x126\n" +
+	"\acomment\x18\x01 \x01(\v2\x1c.protocol.v1.ArtifactCommentR\acommentB2Z0example.com/app/shared/gen/protocolv1;protocolv1b\x06proto3"
 
 var (
 	file_protocol_v1_files_proto_rawDescOnce sync.Once
@@ -1761,32 +2350,39 @@ func file_protocol_v1_files_proto_rawDescGZIP() []byte {
 	return file_protocol_v1_files_proto_rawDescData
 }
 
-var file_protocol_v1_files_proto_msgTypes = make([]protoimpl.MessageInfo, 24)
+var file_protocol_v1_files_proto_msgTypes = make([]protoimpl.MessageInfo, 31)
 var file_protocol_v1_files_proto_goTypes = []any{
-	(*FileRef)(nil),          // 0: protocol.v1.FileRef
-	(*FileBy)(nil),           // 1: protocol.v1.FileBy
-	(*FileEntry)(nil),        // 2: protocol.v1.FileEntry
-	(*FilesList)(nil),        // 3: protocol.v1.FilesList
-	(*Files)(nil),            // 4: protocol.v1.Files
-	(*FilesSearch)(nil),      // 5: protocol.v1.FilesSearch
-	(*FileRange)(nil),        // 6: protocol.v1.FileRange
-	(*FileLine)(nil),         // 7: protocol.v1.FileLine
-	(*FileSearchResult)(nil), // 8: protocol.v1.FileSearchResult
-	(*FileVersions)(nil),     // 9: protocol.v1.FileVersions
-	(*FileVersion)(nil),      // 10: protocol.v1.FileVersion
-	(*FileVersionList)(nil),  // 11: protocol.v1.FileVersionList
-	(*FileMove)(nil),         // 12: protocol.v1.FileMove
-	(*FileDelete)(nil),       // 13: protocol.v1.FileDelete
-	(*FileRestore)(nil),      // 14: protocol.v1.FileRestore
-	(*ConflictResolve)(nil),  // 15: protocol.v1.ConflictResolve
-	(*BucketAccessGet)(nil),  // 16: protocol.v1.BucketAccessGet
-	(*BucketAccess)(nil),     // 17: protocol.v1.BucketAccess
-	(*AssetList)(nil),        // 18: protocol.v1.AssetList
-	(*Assets)(nil),           // 19: protocol.v1.Assets
-	(*Asset)(nil),            // 20: protocol.v1.Asset
-	(*Artifact)(nil),         // 21: protocol.v1.Artifact
-	(*ArtifactChanged)(nil),  // 22: protocol.v1.ArtifactChanged
-	(*ArtifactRef)(nil),      // 23: protocol.v1.ArtifactRef
+	(*FileRef)(nil),               // 0: protocol.v1.FileRef
+	(*FileBy)(nil),                // 1: protocol.v1.FileBy
+	(*FileEntry)(nil),             // 2: protocol.v1.FileEntry
+	(*FilesList)(nil),             // 3: protocol.v1.FilesList
+	(*Files)(nil),                 // 4: protocol.v1.Files
+	(*FilesSearch)(nil),           // 5: protocol.v1.FilesSearch
+	(*FileRange)(nil),             // 6: protocol.v1.FileRange
+	(*FileLine)(nil),              // 7: protocol.v1.FileLine
+	(*FileSearchResult)(nil),      // 8: protocol.v1.FileSearchResult
+	(*FileVersions)(nil),          // 9: protocol.v1.FileVersions
+	(*FileVersion)(nil),           // 10: protocol.v1.FileVersion
+	(*FileVersionList)(nil),       // 11: protocol.v1.FileVersionList
+	(*FileMove)(nil),              // 12: protocol.v1.FileMove
+	(*FileDelete)(nil),            // 13: protocol.v1.FileDelete
+	(*FileRestore)(nil),           // 14: protocol.v1.FileRestore
+	(*ConflictResolve)(nil),       // 15: protocol.v1.ConflictResolve
+	(*BucketAccessGet)(nil),       // 16: protocol.v1.BucketAccessGet
+	(*BucketAccess)(nil),          // 17: protocol.v1.BucketAccess
+	(*AssetList)(nil),             // 18: protocol.v1.AssetList
+	(*Assets)(nil),                // 19: protocol.v1.Assets
+	(*Asset)(nil),                 // 20: protocol.v1.Asset
+	(*Artifact)(nil),              // 21: protocol.v1.Artifact
+	(*ArtifactChanged)(nil),       // 22: protocol.v1.ArtifactChanged
+	(*ArtifactRef)(nil),           // 23: protocol.v1.ArtifactRef
+	(*ArtifactVersions)(nil),      // 24: protocol.v1.ArtifactVersions
+	(*ArtifactVersionInfo)(nil),   // 25: protocol.v1.ArtifactVersionInfo
+	(*ArtifactVersionList)(nil),   // 26: protocol.v1.ArtifactVersionList
+	(*ArtifactComment)(nil),       // 27: protocol.v1.ArtifactComment
+	(*ArtifactCommented)(nil),     // 28: protocol.v1.ArtifactCommented
+	(*ArtifactCommentPost)(nil),   // 29: protocol.v1.ArtifactCommentPost
+	(*ArtifactCommentResult)(nil), // 30: protocol.v1.ArtifactCommentResult
 }
 var file_protocol_v1_files_proto_depIdxs = []int32{
 	1,  // 0: protocol.v1.FileEntry.by:type_name -> protocol.v1.FileBy
@@ -1798,11 +2394,14 @@ var file_protocol_v1_files_proto_depIdxs = []int32{
 	10, // 6: protocol.v1.FileVersionList.versions:type_name -> protocol.v1.FileVersion
 	20, // 7: protocol.v1.Assets.assets:type_name -> protocol.v1.Asset
 	21, // 8: protocol.v1.ArtifactChanged.artifact:type_name -> protocol.v1.Artifact
-	9,  // [9:9] is the sub-list for method output_type
-	9,  // [9:9] is the sub-list for method input_type
-	9,  // [9:9] is the sub-list for extension type_name
-	9,  // [9:9] is the sub-list for extension extendee
-	0,  // [0:9] is the sub-list for field type_name
+	25, // 9: protocol.v1.ArtifactVersionList.versions:type_name -> protocol.v1.ArtifactVersionInfo
+	27, // 10: protocol.v1.ArtifactCommented.comment:type_name -> protocol.v1.ArtifactComment
+	27, // 11: protocol.v1.ArtifactCommentResult.comment:type_name -> protocol.v1.ArtifactComment
+	12, // [12:12] is the sub-list for method output_type
+	12, // [12:12] is the sub-list for method input_type
+	12, // [12:12] is the sub-list for extension type_name
+	12, // [12:12] is the sub-list for extension extendee
+	0,  // [0:12] is the sub-list for field type_name
 }
 
 func init() { file_protocol_v1_files_proto_init() }
@@ -1816,7 +2415,7 @@ func file_protocol_v1_files_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_protocol_v1_files_proto_rawDesc), len(file_protocol_v1_files_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   24,
+			NumMessages:   31,
 			NumExtensions: 0,
 			NumServices:   0,
 		},

@@ -79,6 +79,7 @@ type StreamEvent struct {
 	//	*StreamEvent_SetupCode
 	//	*StreamEvent_ThreadOrigin
 	//	*StreamEvent_ArtifactChanged
+	//	*StreamEvent_ArtifactComment
 	//	*StreamEvent_Other
 	Body          isStreamEvent_Body `protobuf_oneof:"body"`
 	unknownFields protoimpl.UnknownFields
@@ -531,6 +532,15 @@ func (x *StreamEvent) GetArtifactChanged() *ArtifactChanged {
 	return nil
 }
 
+func (x *StreamEvent) GetArtifactComment() *ArtifactCommented {
+	if x != nil {
+		if x, ok := x.Body.(*StreamEvent_ArtifactComment); ok {
+			return x.ArtifactComment
+		}
+	}
+	return nil
+}
+
 func (x *StreamEvent) GetOther() *Other {
 	if x != nil {
 		if x, ok := x.Body.(*StreamEvent_Other); ok {
@@ -704,6 +714,10 @@ type StreamEvent_ArtifactChanged struct {
 	ArtifactChanged *ArtifactChanged `protobuf:"bytes,52,opt,name=artifact_changed,json=artifactChanged,proto3,oneof"`
 }
 
+type StreamEvent_ArtifactComment struct {
+	ArtifactComment *ArtifactCommented `protobuf:"bytes,53,opt,name=artifact_comment,json=artifactComment,proto3,oneof"`
+}
+
 type StreamEvent_Other struct {
 	Other *Other `protobuf:"bytes,99,opt,name=other,proto3,oneof"`
 }
@@ -787,6 +801,8 @@ func (*StreamEvent_SetupCode) isStreamEvent_Body() {}
 func (*StreamEvent_ThreadOrigin) isStreamEvent_Body() {}
 
 func (*StreamEvent_ArtifactChanged) isStreamEvent_Body() {}
+
+func (*StreamEvent_ArtifactComment) isStreamEvent_Body() {}
 
 func (*StreamEvent_Other) isStreamEvent_Body() {}
 
@@ -3957,7 +3973,7 @@ var File_protocol_v1_events_proto protoreflect.FileDescriptor
 
 const file_protocol_v1_events_proto_rawDesc = "" +
 	"\n" +
-	"\x18protocol/v1/events.proto\x12\vprotocol.v1\x1a\x18protocol/v1/common.proto\x1a\x17protocol/v1/files.proto\x1a\x15protocol/v1/git.proto\x1a\x1aprotocol/v1/machines.proto\x1a\x1bprotocol/v1/schedules.proto\"\xa0\x15\n" +
+	"\x18protocol/v1/events.proto\x12\vprotocol.v1\x1a\x18protocol/v1/common.proto\x1a\x17protocol/v1/files.proto\x1a\x15protocol/v1/git.proto\x1a\x1aprotocol/v1/machines.proto\x1a\x1bprotocol/v1/schedules.proto\"\xed\x15\n" +
 	"\vStreamEvent\x12\x16\n" +
 	"\x06stream\x18\x01 \x01(\tR\x06stream\x12\x10\n" +
 	"\x03seq\x18\x02 \x01(\x04R\x03seq\x12\x0e\n" +
@@ -4011,7 +4027,8 @@ const file_protocol_v1_events_proto_rawDesc = "" +
 	"\n" +
 	"setup_code\x182 \x01(\v2\x1d.protocol.v1.SetupCodeChangedH\x00R\tsetupCode\x12@\n" +
 	"\rthread_origin\x183 \x01(\v2\x19.protocol.v1.ThreadOriginH\x00R\fthreadOrigin\x12I\n" +
-	"\x10artifact_changed\x184 \x01(\v2\x1c.protocol.v1.ArtifactChangedH\x00R\x0fartifactChanged\x12*\n" +
+	"\x10artifact_changed\x184 \x01(\v2\x1c.protocol.v1.ArtifactChangedH\x00R\x0fartifactChanged\x12K\n" +
+	"\x10artifact_comment\x185 \x01(\v2\x1e.protocol.v1.ArtifactCommentedH\x00R\x0fartifactComment\x12*\n" +
 	"\x05other\x18c \x01(\v2\x12.protocol.v1.OtherH\x00R\x05otherB\x06\n" +
 	"\x04bodyJ\x04\b\x1c\x10\x1dJ\x04\b.\x10/J\x04\b/\x100\"\xb7\x03\n" +
 	"\vChatMessage\x12\x16\n" +
@@ -4318,24 +4335,25 @@ var file_protocol_v1_events_proto_goTypes = []any{
 	(*ProjectRemoved)(nil),     // 47: protocol.v1.ProjectRemoved
 	(*PullRequestChanged)(nil), // 48: protocol.v1.PullRequestChanged
 	(*ArtifactChanged)(nil),    // 49: protocol.v1.ArtifactChanged
-	(*Output)(nil),             // 50: protocol.v1.Output
-	(*FileRef)(nil),            // 51: protocol.v1.FileRef
-	(*ArtifactRef)(nil),        // 52: protocol.v1.ArtifactRef
-	(*Quote)(nil),              // 53: protocol.v1.Quote
-	(*Thread)(nil),             // 54: protocol.v1.Thread
-	(*Run)(nil),                // 55: protocol.v1.Run
-	(*ChecklistStep)(nil),      // 56: protocol.v1.ChecklistStep
-	(*ToolInfo)(nil),           // 57: protocol.v1.ToolInfo
-	(*Content)(nil),            // 58: protocol.v1.Content
-	(*Desktop)(nil),            // 59: protocol.v1.Desktop
-	(*Approval)(nil),           // 60: protocol.v1.Approval
-	(*Machine)(nil),            // 61: protocol.v1.Machine
-	(*SetupCode)(nil),          // 62: protocol.v1.SetupCode
-	(*Usage)(nil),              // 63: protocol.v1.Usage
-	(*Schedule)(nil),           // 64: protocol.v1.Schedule
-	(*ScheduleRun)(nil),        // 65: protocol.v1.ScheduleRun
-	(*FileEntry)(nil),          // 66: protocol.v1.FileEntry
-	(*Project)(nil),            // 67: protocol.v1.Project
+	(*ArtifactCommented)(nil),  // 50: protocol.v1.ArtifactCommented
+	(*Output)(nil),             // 51: protocol.v1.Output
+	(*FileRef)(nil),            // 52: protocol.v1.FileRef
+	(*ArtifactRef)(nil),        // 53: protocol.v1.ArtifactRef
+	(*Quote)(nil),              // 54: protocol.v1.Quote
+	(*Thread)(nil),             // 55: protocol.v1.Thread
+	(*Run)(nil),                // 56: protocol.v1.Run
+	(*ChecklistStep)(nil),      // 57: protocol.v1.ChecklistStep
+	(*ToolInfo)(nil),           // 58: protocol.v1.ToolInfo
+	(*Content)(nil),            // 59: protocol.v1.Content
+	(*Desktop)(nil),            // 60: protocol.v1.Desktop
+	(*Approval)(nil),           // 61: protocol.v1.Approval
+	(*Machine)(nil),            // 62: protocol.v1.Machine
+	(*SetupCode)(nil),          // 63: protocol.v1.SetupCode
+	(*Usage)(nil),              // 64: protocol.v1.Usage
+	(*Schedule)(nil),           // 65: protocol.v1.Schedule
+	(*ScheduleRun)(nil),        // 66: protocol.v1.ScheduleRun
+	(*FileEntry)(nil),          // 67: protocol.v1.FileEntry
+	(*Project)(nil),            // 68: protocol.v1.Project
 }
 var file_protocol_v1_events_proto_depIdxs = []int32{
 	1,  // 0: protocol.v1.StreamEvent.chat_message:type_name -> protocol.v1.ChatMessage
@@ -4378,49 +4396,50 @@ var file_protocol_v1_events_proto_depIdxs = []int32{
 	36, // 37: protocol.v1.StreamEvent.setup_code:type_name -> protocol.v1.SetupCodeChanged
 	9,  // 38: protocol.v1.StreamEvent.thread_origin:type_name -> protocol.v1.ThreadOrigin
 	49, // 39: protocol.v1.StreamEvent.artifact_changed:type_name -> protocol.v1.ArtifactChanged
-	43, // 40: protocol.v1.StreamEvent.other:type_name -> protocol.v1.Other
-	50, // 41: protocol.v1.ChatMessage.outputs:type_name -> protocol.v1.Output
-	51, // 42: protocol.v1.ChatMessage.files:type_name -> protocol.v1.FileRef
-	2,  // 43: protocol.v1.ChatMessage.marks:type_name -> protocol.v1.MessageMarks
-	52, // 44: protocol.v1.ChatMessage.artifacts:type_name -> protocol.v1.ArtifactRef
-	3,  // 45: protocol.v1.MessageMarks.reactions:type_name -> protocol.v1.Reaction
-	4,  // 46: protocol.v1.MessageMarks.reply:type_name -> protocol.v1.ReplyRef
-	5,  // 47: protocol.v1.MessageMarks.forwarded_to:type_name -> protocol.v1.ForwardRef
-	2,  // 48: protocol.v1.UserMessage.marks:type_name -> protocol.v1.MessageMarks
-	53, // 49: protocol.v1.UserMessage.quote:type_name -> protocol.v1.Quote
-	54, // 50: protocol.v1.ThreadStarted.thread:type_name -> protocol.v1.Thread
-	10, // 51: protocol.v1.ThreadOrigin.from:type_name -> protocol.v1.StartedFrom
-	51, // 52: protocol.v1.StartedFrom.files:type_name -> protocol.v1.FileRef
-	54, // 53: protocol.v1.ThreadState.thread:type_name -> protocol.v1.Thread
-	55, // 54: protocol.v1.RunPlaced.run:type_name -> protocol.v1.Run
-	55, // 55: protocol.v1.RunMoved.from:type_name -> protocol.v1.Run
-	55, // 56: protocol.v1.RunMoved.to:type_name -> protocol.v1.Run
-	56, // 57: protocol.v1.PlanUpdate.steps:type_name -> protocol.v1.ChecklistStep
-	2,  // 58: protocol.v1.AgentMessage.marks:type_name -> protocol.v1.MessageMarks
-	57, // 59: protocol.v1.ToolCall.tool:type_name -> protocol.v1.ToolInfo
-	58, // 60: protocol.v1.ToolCall.content:type_name -> protocol.v1.Content
-	59, // 61: protocol.v1.DesktopChanged.desktop:type_name -> protocol.v1.Desktop
-	60, // 62: protocol.v1.ApprovalRequested.approval:type_name -> protocol.v1.Approval
-	60, // 63: protocol.v1.ApprovalResolved.approval:type_name -> protocol.v1.Approval
-	27, // 64: protocol.v1.Question.items:type_name -> protocol.v1.QuestionItem
-	29, // 65: protocol.v1.Question.answers:type_name -> protocol.v1.QuestionAnswerItem
-	28, // 66: protocol.v1.QuestionItem.options:type_name -> protocol.v1.QuestionOption
-	54, // 67: protocol.v1.ThreadFinished.thread:type_name -> protocol.v1.Thread
-	50, // 68: protocol.v1.ThreadFinished.outputs:type_name -> protocol.v1.Output
-	50, // 69: protocol.v1.OutputAdded.output:type_name -> protocol.v1.Output
-	56, // 70: protocol.v1.BriefPosted.items:type_name -> protocol.v1.ChecklistStep
-	61, // 71: protocol.v1.ComputerChanged.machine:type_name -> protocol.v1.Machine
-	62, // 72: protocol.v1.SetupCodeChanged.code:type_name -> protocol.v1.SetupCode
-	63, // 73: protocol.v1.UsageUpdated.usage:type_name -> protocol.v1.Usage
-	64, // 74: protocol.v1.ScheduleEvent.schedule:type_name -> protocol.v1.Schedule
-	65, // 75: protocol.v1.ScheduleEvent.run:type_name -> protocol.v1.ScheduleRun
-	66, // 76: protocol.v1.FileChanged.file:type_name -> protocol.v1.FileEntry
-	67, // 77: protocol.v1.ProjectChanged.project:type_name -> protocol.v1.Project
-	78, // [78:78] is the sub-list for method output_type
-	78, // [78:78] is the sub-list for method input_type
-	78, // [78:78] is the sub-list for extension type_name
-	78, // [78:78] is the sub-list for extension extendee
-	0,  // [0:78] is the sub-list for field type_name
+	50, // 40: protocol.v1.StreamEvent.artifact_comment:type_name -> protocol.v1.ArtifactCommented
+	43, // 41: protocol.v1.StreamEvent.other:type_name -> protocol.v1.Other
+	51, // 42: protocol.v1.ChatMessage.outputs:type_name -> protocol.v1.Output
+	52, // 43: protocol.v1.ChatMessage.files:type_name -> protocol.v1.FileRef
+	2,  // 44: protocol.v1.ChatMessage.marks:type_name -> protocol.v1.MessageMarks
+	53, // 45: protocol.v1.ChatMessage.artifacts:type_name -> protocol.v1.ArtifactRef
+	3,  // 46: protocol.v1.MessageMarks.reactions:type_name -> protocol.v1.Reaction
+	4,  // 47: protocol.v1.MessageMarks.reply:type_name -> protocol.v1.ReplyRef
+	5,  // 48: protocol.v1.MessageMarks.forwarded_to:type_name -> protocol.v1.ForwardRef
+	2,  // 49: protocol.v1.UserMessage.marks:type_name -> protocol.v1.MessageMarks
+	54, // 50: protocol.v1.UserMessage.quote:type_name -> protocol.v1.Quote
+	55, // 51: protocol.v1.ThreadStarted.thread:type_name -> protocol.v1.Thread
+	10, // 52: protocol.v1.ThreadOrigin.from:type_name -> protocol.v1.StartedFrom
+	52, // 53: protocol.v1.StartedFrom.files:type_name -> protocol.v1.FileRef
+	55, // 54: protocol.v1.ThreadState.thread:type_name -> protocol.v1.Thread
+	56, // 55: protocol.v1.RunPlaced.run:type_name -> protocol.v1.Run
+	56, // 56: protocol.v1.RunMoved.from:type_name -> protocol.v1.Run
+	56, // 57: protocol.v1.RunMoved.to:type_name -> protocol.v1.Run
+	57, // 58: protocol.v1.PlanUpdate.steps:type_name -> protocol.v1.ChecklistStep
+	2,  // 59: protocol.v1.AgentMessage.marks:type_name -> protocol.v1.MessageMarks
+	58, // 60: protocol.v1.ToolCall.tool:type_name -> protocol.v1.ToolInfo
+	59, // 61: protocol.v1.ToolCall.content:type_name -> protocol.v1.Content
+	60, // 62: protocol.v1.DesktopChanged.desktop:type_name -> protocol.v1.Desktop
+	61, // 63: protocol.v1.ApprovalRequested.approval:type_name -> protocol.v1.Approval
+	61, // 64: protocol.v1.ApprovalResolved.approval:type_name -> protocol.v1.Approval
+	27, // 65: protocol.v1.Question.items:type_name -> protocol.v1.QuestionItem
+	29, // 66: protocol.v1.Question.answers:type_name -> protocol.v1.QuestionAnswerItem
+	28, // 67: protocol.v1.QuestionItem.options:type_name -> protocol.v1.QuestionOption
+	55, // 68: protocol.v1.ThreadFinished.thread:type_name -> protocol.v1.Thread
+	51, // 69: protocol.v1.ThreadFinished.outputs:type_name -> protocol.v1.Output
+	51, // 70: protocol.v1.OutputAdded.output:type_name -> protocol.v1.Output
+	57, // 71: protocol.v1.BriefPosted.items:type_name -> protocol.v1.ChecklistStep
+	62, // 72: protocol.v1.ComputerChanged.machine:type_name -> protocol.v1.Machine
+	63, // 73: protocol.v1.SetupCodeChanged.code:type_name -> protocol.v1.SetupCode
+	64, // 74: protocol.v1.UsageUpdated.usage:type_name -> protocol.v1.Usage
+	65, // 75: protocol.v1.ScheduleEvent.schedule:type_name -> protocol.v1.Schedule
+	66, // 76: protocol.v1.ScheduleEvent.run:type_name -> protocol.v1.ScheduleRun
+	67, // 77: protocol.v1.FileChanged.file:type_name -> protocol.v1.FileEntry
+	68, // 78: protocol.v1.ProjectChanged.project:type_name -> protocol.v1.Project
+	79, // [79:79] is the sub-list for method output_type
+	79, // [79:79] is the sub-list for method input_type
+	79, // [79:79] is the sub-list for extension type_name
+	79, // [79:79] is the sub-list for extension extendee
+	0,  // [0:79] is the sub-list for field type_name
 }
 
 func init() { file_protocol_v1_events_proto_init() }
@@ -4474,6 +4493,7 @@ func file_protocol_v1_events_proto_init() {
 		(*StreamEvent_SetupCode)(nil),
 		(*StreamEvent_ThreadOrigin)(nil),
 		(*StreamEvent_ArtifactChanged)(nil),
+		(*StreamEvent_ArtifactComment)(nil),
 		(*StreamEvent_Other)(nil),
 	}
 	type x struct{}

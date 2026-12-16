@@ -59,6 +59,12 @@
   --native-color-shadow: #000000;
   --native-color-always-bg: #161618;
   --native-color-always-text: #f5f5f7;
+  --native-color-chart-1: #f5f5f7;
+  --native-color-chart-2: #c7c7cc;
+  --native-color-chart-3: #9a9aa1;
+  --native-color-chart-4: #737379;
+  --native-color-chart-5: #535359;
+  --native-color-chart-6: #3d3d43;
   --native-light-bg: #ffffff;
   --native-light-bg-2: #f5f5f7;
   --native-light-bg-3: #eeeef2;
@@ -101,6 +107,12 @@
   --native-light-shadow: #000000;
   --native-light-always-bg: #161618;
   --native-light-always-text: #f5f5f7;
+  --native-light-chart-1: #18181b;
+  --native-light-chart-2: #48484f;
+  --native-light-chart-3: #77777f;
+  --native-light-chart-4: #a3a3aa;
+  --native-light-chart-5: #c7c7cd;
+  --native-light-chart-6: #e0e0e5;
   --native-accent-default-dark: #fafafa;
   --native-accent-default-light: #18181b;
   --native-accent-mint-dark: #9be3cc;

@@ -243,7 +243,7 @@ pub struct Artifact {
     /// Unique in the project: lowercase letters, digits and dashes, e.g. q4-plan.
     #[prost(string, tag="2")]
     pub name: ::prost::alloc::string::String,
-    /// doc | html
+    /// doc | html | deck | table | chart | diagram | media
     #[prost(string, tag="3")]
     pub kind: ::prost::alloc::string::String,
     #[prost(string, tag="4")]
@@ -272,6 +272,9 @@ pub struct Artifact {
     /// A doc's first lines, for its card; empty for a page.
     #[prost(string, tag="13")]
     pub excerpt: ::prost::alloc::string::String,
+    /// Taken off every app by the coordinator's artifact_retract: the apps drop it.
+    #[prost(bool, tag="14")]
+    pub retracted: bool,
 }
 /// ArtifactChanged is artifact.changed, a new version. In the project chat (id art:<name>) it is the artifact's
 /// record; in its thread (id art:<name>@<version>) it marks where the thread published that version.
@@ -291,6 +294,111 @@ pub struct ArtifactRef {
     pub title: ::prost::alloc::string::String,
     #[prost(string, tag="4")]
     pub kind: ::prost::alloc::string::String,
+}
+/// ArtifactVersions lists an artifact's versions, newest first.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct ArtifactVersions {
+    #[prost(string, tag="1")]
+    pub project: ::prost::alloc::string::String,
+    #[prost(string, tag="2")]
+    pub name: ::prost::alloc::string::String,
+}
+/// ArtifactVersionInfo is one version of an artifact as the version menu shows it.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct ArtifactVersionInfo {
+    #[prost(int32, tag="1")]
+    pub version: i32,
+    #[prost(string, tag="2")]
+    pub title: ::prost::alloc::string::String,
+    #[prost(string, tag="3")]
+    pub note: ::prost::alloc::string::String,
+    /// The thread that published it; empty when a person made it on the branch.
+    #[prost(string, tag="4")]
+    pub thread: ::prost::alloc::string::String,
+    #[prost(string, tag="5")]
+    pub thread_title: ::prost::alloc::string::String,
+    #[prost(int64, tag="6")]
+    pub created_ms: i64,
+}
+/// ArtifactVersionList answers ArtifactVersions.
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct ArtifactVersionList {
+    #[prost(message, repeated, tag="1")]
+    pub versions: ::prost::alloc::vec::Vec<ArtifactVersionInfo>,
+}
+/// ArtifactComment is a person's comment on an artifact, or the agent's answer to one.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct ArtifactComment {
+    #[prost(string, tag="1")]
+    pub id: ::prost::alloc::string::String,
+    #[prost(string, tag="2")]
+    pub project: ::prost::alloc::string::String,
+    /// The artifact's name.
+    #[prost(string, tag="3")]
+    pub artifact: ::prost::alloc::string::String,
+    /// The version it was made on.
+    #[prost(int32, tag="4")]
+    pub version: i32,
+    /// What it is pinned to: slide:<id>, row:<key>, node:<id>, section:<slug>, item:<id>, or empty for the whole
+    /// artifact. It follows the anchor into newer versions.
+    #[prost(string, tag="5")]
+    pub anchor: ::prost::alloc::string::String,
+    /// What the anchor showed when the comment was made, e.g. "Slide 2 · Revenue".
+    #[prost(string, tag="6")]
+    pub label: ::prost::alloc::string::String,
+    #[prost(string, tag="7")]
+    pub text: ::prost::alloc::string::String,
+    /// human | agent
+    #[prost(string, tag="8")]
+    pub author: ::prost::alloc::string::String,
+    #[prost(string, tag="9")]
+    pub author_name: ::prost::alloc::string::String,
+    /// An answer names the comment it answers; the thread that answered is thread.
+    #[prost(string, tag="10")]
+    pub reply_to: ::prost::alloc::string::String,
+    #[prost(string, tag="11")]
+    pub thread: ::prost::alloc::string::String,
+    /// Sent to the thread that made the artifact, which answers it.
+    #[prost(bool, tag="12")]
+    pub to_agent: bool,
+    /// A comment sent to the agent that it answered.
+    #[prost(bool, tag="13")]
+    pub answered: bool,
+    /// The version that addressed it, when the answer came after a newer one.
+    #[prost(int32, tag="14")]
+    pub answered_in: i32,
+    #[prost(int64, tag="15")]
+    pub created_ms: i64,
+}
+/// ArtifactCommented is artifact.comment, on the project's chat stream (id cm:<id>): a new comment, or one answered.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct ArtifactCommented {
+    #[prost(message, optional, tag="1")]
+    pub comment: ::core::option::Option<ArtifactComment>,
+}
+/// ArtifactCommentPost keeps your comment on an artifact; to_agent also sends it to the thread that made it.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct ArtifactCommentPost {
+    #[prost(string, tag="1")]
+    pub project: ::prost::alloc::string::String,
+    #[prost(string, tag="2")]
+    pub name: ::prost::alloc::string::String,
+    #[prost(int32, tag="3")]
+    pub version: i32,
+    #[prost(string, tag="4")]
+    pub anchor: ::prost::alloc::string::String,
+    #[prost(string, tag="5")]
+    pub label: ::prost::alloc::string::String,
+    #[prost(string, tag="6")]
+    pub text: ::prost::alloc::string::String,
+    #[prost(bool, tag="7")]
+    pub to_agent: bool,
+}
+/// ArtifactCommentResult answers ArtifactCommentPost.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct ArtifactCommentResult {
+    #[prost(message, optional, tag="1")]
+    pub comment: ::core::option::Option<ArtifactComment>,
 }
 /// PullRequest is one pull request on a project's repository, as GitHub last said.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -1895,7 +2003,7 @@ pub struct StreamEvent {
     /// chat: shown in the conversation | details: only in Details (placement, moves, sessions). Set by the broker.
     #[prost(string, tag="7")]
     pub visibility: ::prost::alloc::string::String,
-    #[prost(oneof="stream_event::Body", tags="10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 48, 49, 50, 51, 52, 99")]
+    #[prost(oneof="stream_event::Body", tags="10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 48, 49, 50, 51, 52, 53, 99")]
     pub body: ::core::option::Option<stream_event::Body>,
 }
 /// Nested message and enum types in `StreamEvent`.
@@ -1982,6 +2090,8 @@ pub mod stream_event {
         ThreadOrigin(super::ThreadOrigin),
         #[prost(message, tag="52")]
         ArtifactChanged(super::ArtifactChanged),
+        #[prost(message, tag="53")]
+        ArtifactComment(super::ArtifactCommented),
         #[prost(message, tag="99")]
         Other(super::Other),
     }
@@ -3925,7 +4035,7 @@ pub struct Request {
     /// Method name, e.g. chat.send. Mirrors the params case.
     #[prost(string, tag="2")]
     pub method: ::prost::alloc::string::String,
-    #[prost(oneof="request::Params", tags="10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 170, 171, 172, 173, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 84, 100, 101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111, 112, 113, 114, 115, 116, 130, 131, 132, 133, 140, 141, 142, 143, 144, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 68, 69, 81, 82, 83, 150, 151, 153, 154, 155, 156, 157, 158, 159, 174, 160, 175, 176")]
+    #[prost(oneof="request::Params", tags="10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 170, 171, 172, 173, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 84, 100, 101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111, 112, 113, 114, 115, 116, 130, 131, 132, 133, 140, 141, 142, 143, 144, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 68, 69, 81, 82, 83, 150, 151, 153, 154, 155, 156, 157, 158, 159, 174, 160, 175, 176, 177, 178")]
     pub params: ::core::option::Option<request::Params>,
 }
 /// Nested message and enum types in `Request`.
@@ -4151,6 +4261,11 @@ pub mod request {
         BucketAccessGet(super::BucketAccessGet),
         #[prost(message, tag="176")]
         AssetList(super::AssetList),
+        /// an artifact's versions, newest first; your comment on one
+        #[prost(message, tag="177")]
+        ArtifactVersions(super::ArtifactVersions),
+        #[prost(message, tag="178")]
+        ArtifactCommentPost(super::ArtifactCommentPost),
     }
 }
 /// Response answers the Request with the same id.
@@ -4162,7 +4277,7 @@ pub struct Response {
     pub ok: bool,
     #[prost(message, optional, tag="3")]
     pub error: ::core::option::Option<ErrorInfo>,
-    #[prost(oneof="response::Result", tags="10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 70, 71, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 50, 51, 52, 53, 60, 61, 62, 63, 72, 73, 74")]
+    #[prost(oneof="response::Result", tags="10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 70, 71, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 50, 51, 52, 53, 60, 61, 62, 63, 72, 73, 74, 75, 76")]
     pub result: ::core::option::Option<response::Result>,
 }
 /// Nested message and enum types in `Response`.
@@ -4271,6 +4386,10 @@ pub mod response {
         BucketAccess(super::BucketAccess),
         #[prost(message, tag="74")]
         Assets(super::Assets),
+        #[prost(message, tag="75")]
+        ArtifactVersions(super::ArtifactVersionList),
+        #[prost(message, tag="76")]
+        ArtifactComment(super::ArtifactCommentResult),
     }
 }
 /// Event is pushed without a request.

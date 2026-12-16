@@ -77,7 +77,6 @@ func TestTheIntakeRefusesWithWhatToDoNext(t *testing.T) {
 		says             string
 	}{
 		{"a stale base", "r1", "kind=doc&artifact=q4-plan&base=1", map[string]string{"index.md": "c"}, http.StatusConflict, "live is 2 (tighter), not 1"},
-		{"another thread's artifact", "r2", "kind=doc&artifact=q4-plan&base=2", map[string]string{"index.md": "c"}, http.StatusForbidden, `"Plan Q4" (th_1)`},
 		{"an artifact the project does not have", "r1", "kind=doc&artifact=nope&base=1", map[string]string{"index.md": "c"}, http.StatusNotFound, "no artifact nope"},
 		{"a next version with no base", "r1", "kind=doc&artifact=q4-plan", map[string]string{"index.md": "c"}, http.StatusBadRequest, "base is the version"},
 		{"a new artifact with no title", "r1", "kind=doc", map[string]string{"index.md": "c"}, http.StatusBadRequest, "needs a title"},

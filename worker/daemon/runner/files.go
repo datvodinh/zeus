@@ -338,10 +338,12 @@ func keepArtifactsOut(dir string) {
 	}
 }
 
-// artifactTool answers artifact_publish, artifact_get and artifact_list, which reach the project's computer over
-// this machine's certificate after the publish gate here; ok is false for any other tool.
+// artifactTool answers the artifact tools, which reach the project's computer over this machine's certificate,
+// a publish after the publish gate here; ok is false for any other tool.
 func (r *run) artifactTool(ctx context.Context, tool string, args json.RawMessage) (toolsock.Response, bool) {
-	if tool != "artifact_publish" && tool != "artifact_get" && tool != "artifact_list" {
+	switch tool {
+	case "artifact_publish", "artifact_get", "artifact_list", "artifact_comments", "artifact_reply":
+	default:
 		return toolsock.Response{}, false
 	}
 	c, base, err := r.d.httpClient()
@@ -355,6 +357,10 @@ func (r *run) artifactTool(ctx context.Context, tool string, args json.RawMessag
 		text, err = a.Publish(ctx, args)
 	case "artifact_get":
 		text, err = a.Get(ctx, args)
+	case "artifact_comments":
+		text, err = a.Comments(ctx, args)
+	case "artifact_reply":
+		text, err = a.Reply(ctx, args)
 	default:
 		text, err = a.List(ctx)
 	}

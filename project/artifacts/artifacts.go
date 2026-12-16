@@ -37,6 +37,11 @@ type Host interface {
 	Audit(ctx context.Context, actor, action string, detail any)
 	// CertMachine is the machine whose certificate signed the request, or an HTTP status and why not.
 	CertMachine(r *http.Request) (machine string, code int, why string)
+	// Deliver hands a message to a thread: into its running process, or a new run.
+	Deliver(ctx context.Context, thread, msg, trust string, steer bool)
+	// Wake queues a coordinator turn for the project, with an envelope of what happened.
+	Wake(ctx context.Context, project, kind, env string)
+	Envelope(kind, id, from, trust, name, text string) string
 }
 
 // Git is the state writer, which keeps an artifact's source in the project's repository.

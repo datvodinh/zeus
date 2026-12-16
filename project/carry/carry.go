@@ -55,6 +55,8 @@ var tables = []table{
 	{"file_proposals", byProject, "", ""},
 	{"artifacts", byProject, "", ""},
 	{"artifact_versions", byProject, "", ""},
+	{"artifact_comments", byProject, "", ""},
+	{"artifact_proposals", byProject, "", ""},
 	{"state_files", byProject, "", ""},
 	{"state_heads", byProject, "", ""},
 	{"state_holds", byProject, "", ""},
@@ -253,7 +255,7 @@ func Delete(ctx context.Context, tx pgx.Tx, project string) error {
 }
 
 // Blobs are the names of the project's blobs in store: its files, their versions and the files threads proposed,
-// its checkpoints, each thread's cover and step pictures, and every file of its artifacts' versions.
+// its checkpoints, each thread's cover and step pictures, and every file of its artifacts' versions and proposals.
 func Blobs(ctx context.Context, tx pgx.Tx, project string, store *blob.Store) ([]string, error) {
 	q := `SELECT blob FROM project_files WHERE project_id = $1
 		UNION SELECT blob FROM project_file_versions WHERE project_id = $1
@@ -308,8 +310,15 @@ func artifactBlobs(ctx context.Context, tx pgx.Tx, project string, store *blob.S
 	if err := tx.QueryRow(ctx, `SELECT to_regclass('artifact_versions') IS NOT NULL`).Scan(&have); err != nil || !have {
 		return nil, err
 	}
-	rows, err := tx.Query(ctx, `SELECT DISTINCT f->>'sha256' FROM artifact_versions v, jsonb_array_elements(v.files) f
-		WHERE v.project_id = $1`, project)
+	q := `SELECT f->>'sha256' FROM artifact_versions v, jsonb_array_elements(v.files) f WHERE v.project_id = $1`
+	var proposals bool
+	if err := tx.QueryRow(ctx, `SELECT to_regclass('artifact_proposals') IS NOT NULL`).Scan(&proposals); err != nil {
+		return nil, err
+	}
+	if proposals {
+		q += ` UNION SELECT f->>'sha256' FROM artifact_proposals p, jsonb_array_elements(p.files) f WHERE p.project_id = $1`
+	}
+	rows, err := tx.Query(ctx, q, project)
 	if err != nil {
 		return nil, err
 	}

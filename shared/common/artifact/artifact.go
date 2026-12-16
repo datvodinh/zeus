@@ -6,11 +6,9 @@ package artifact
 import (
 	"crypto/sha256"
 	"encoding/hex"
-	"errors"
 	"fmt"
 	"mime"
 	"path"
-	"slices"
 	"strings"
 )
 
@@ -34,12 +32,6 @@ func BlobName(project, sha string) string {
 	sum := sha256.Sum256([]byte(project + ":" + sha))
 	return "art-" + hex.EncodeToString(sum[:])
 }
-
-// Kinds are the kinds the apps draw: a doc natively, an html page in a sandbox.
-var Kinds = []string{"doc", "html"}
-
-// KnownKind says whether the apps draw kind.
-func KnownKind(kind string) bool { return slices.Contains(Kinds, kind) }
 
 // ValidName says whether s can name an artifact: lowercase letters, digits and dashes, at most 48, starting with a
 // letter or digit.
@@ -97,32 +89,6 @@ func CleanPath(p string) (string, error) {
 		}
 	}
 	return p, nil
-}
-
-// Entry is the file a kind opens with: a doc's index.md or its only Markdown file, an html page's index.html.
-func Entry(kind string, paths []string) (string, error) {
-	switch kind {
-	case "doc":
-		if slices.Contains(paths, "index.md") {
-			return "index.md", nil
-		}
-		var md []string
-		for _, p := range paths {
-			if strings.HasSuffix(strings.ToLower(p), ".md") {
-				md = append(md, p)
-			}
-		}
-		if len(md) == 1 {
-			return md[0], nil
-		}
-		return "", fmt.Errorf("a doc is Markdown: index.md, or a folder with one .md file (found %d)", len(md))
-	case "html":
-		if slices.Contains(paths, "index.html") {
-			return "index.html", nil
-		}
-		return "", errors.New("an html page opens at index.html, which the folder does not have")
-	}
-	return "", fmt.Errorf("kind is one of %s, not %q", strings.Join(Kinds, ", "), kind)
 }
 
 // Mime is the type a file is served as, from its extension; text types are UTF-8.

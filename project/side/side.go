@@ -186,7 +186,7 @@ func New(cfg Config, d Deps) *Side {
 	if d.Assets != nil {
 		s.Files.UseAssets(d.Assets)
 	}
-	s.Artifacts = artifacts.New(pool, q, d.Blobs, filesHost{s}, stateFiles{s.State}, d.Logger)
+	s.Artifacts = artifacts.New(pool, q, d.Blobs, artifactsHost{filesHost{s}}, stateFiles{s.State}, d.Logger)
 	s.Desktops = desktops.New(desktops.Config{HandBack: cfg.HandBack},
 		q, d.StepUp, online, desktopsHost{s})
 	s.Inbox = inbox.New(inbox.Config{ApprovalTTL: cfg.ApprovalTTL, QuestionWait: cfg.QuestionWait}, pool, q, d.Logger, inboxHost{s})

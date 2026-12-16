@@ -49,6 +49,7 @@ func TestKindOf(t *testing.T) {
 		"tool_call":        {Body: &pb.StreamEvent_ToolCall{ToolCall: &pb.ToolCall{}}},
 		"thought":          {Body: &pb.StreamEvent_Thought{Thought: &pb.Thought{}}},
 		"artifact.changed": {Body: &pb.StreamEvent_ArtifactChanged{ArtifactChanged: &pb.ArtifactChanged{}}},
+		"artifact.comment": {Body: &pb.StreamEvent_ArtifactComment{ArtifactComment: &pb.ArtifactCommented{}}},
 	}
 	for want, ev := range cases {
 		if got := KindOf(ev); got != want {
