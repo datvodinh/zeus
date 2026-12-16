@@ -747,7 +747,8 @@ repository secrets). A build for one Mac from a checkout is `apps/apple/mac-inst
   It has no Machines row.
   Its Repository group (`features/onboarding/RepositoryGroup.tsx`, from `repository.list`) is the project's one
   repository, chosen like a radio: every repository the broker's GitHub App reaches, with Private or Public and the
-  computers that have it checked out, a repository another project has dimmed with "Used by another project", and
+  computers that have it checked out, a repository another project of the workspace has dimmed with "Used by another
+  project" (one a project of another workspace has is not marked, and Create is refused for it), and
   "Make a new private repository" (named from the project's name, in the App's organization) when the App is on one.
   Create stays off until one is chosen. With no GitHub App the group says so with the command that adds it (`mise run
   configure --github-app`, with Copy on the web), and Create stays off.

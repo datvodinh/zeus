@@ -79,9 +79,12 @@ mise run rename              # apply product.json across the repo
   `changes/<a-few-words>.<fix|feature|breaking>.md`, with plain lines under the parts it changes
   (`changes/README.md`). Never edit `CHANGELOG.md` or a version number by hand: every push to `main` that changes
   a part is released as the next version by `release.yml` (`docs/engineering/development.md`, Releases).
-- Docs ship with the change: update the page in `docs/product/` or `docs/engineering/` that describes the behavior, and
-  `docs/engineering/gaps.md` when you open or close a gap. Those two folders are always current. Drafts, plans and
-  measurements of work in flight stay in `docs/projects/<name>/` (`docs/projects/framework.md`).
+- Docs ship with the change, in the same pull request: every doc the change makes wrong is fixed in it, never later.
+  That is the page in `docs/product/` or `docs/engineering/` that describes the behavior, `docs/engineering/gaps.md`
+  when you open or close a gap, the layout in `docs/engineering/structure.md` when you add or remove a package, and
+  any README or AGENTS.md that names what changed. Before you push, search the docs for what the old behavior was
+  called. Those docs are always current. Drafts, plans and measurements of work in flight stay in
+  `docs/projects/<name>/` (`docs/projects/framework.md`).
 - A decision has no file of its own: what was decided and why goes in the page it governs (the system's in
   `docs/product/infrastructure/README.md`, Why it is built this way; the repo's in `development.md` or `structure.md`). When it
   changes, rewrite that page; git keeps what it said before.

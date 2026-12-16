@@ -32,7 +32,10 @@ rules, then allows**. Defaults (`policy.ForModes`):
   `gem push`, `uv`, `poetry` or `flit publish`, `dotnet nuget`, `gh release`, `gh pr merge`) and `git push` to the default branch of the project's repository, or to `main` or `master`, which
   always count. The broker asks the git host for the default branch only for a command that pushes, and keeps it
   ten minutes (`forge.DefaultBranch`); while the host cannot say, `main` and `master` still ask. Pushing any other
-  branch and opening a pull request are free.
+  branch and opening a pull request ask nothing. Whatever is allowed here, the broker's gate takes a push only to
+  the thread's own branch `thread/<id>` ([secrets.md](../infrastructure/secrets.md#the-push-gate)), so the card
+  matters for a push that does not pass the gate: a remote over SSH, or a credential of the person's own on the
+  computer.
 - The agents' mode (Settings > Approvals > Agents, `Settings.agent_mode`): `auto` (the default) adds nothing;
   `ask_installs` also asks for installs (the package managers' install and add commands, and any `sudo`) and deploys (`*deploy*`, `kubectl apply`, `helm upgrade`, `terraform apply`,
   `wrangler`, `fly` and the like); `ask_every` asks for every step except reads and connections.

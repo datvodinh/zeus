@@ -201,7 +201,8 @@ broker learns nothing from it.
 
 ## Reporting and audit
 
-The `audit` table records every approval decision (by policy or by you), every lease and git credential, device
+The `audit` table records every approval decision (by policy or by you), every lease and git credential, every
+permit to push and every push the broker's gate passes or refuses ([secrets.md](secrets.md#the-push-gate)), device
 sign-ins on a computer (`login.required`, `login.done`), capability calls and results, credential and rule changes,
 machine decisions and scopes, checkpoint uploads and restores, pull requests opened, merged and refused, session sends
 and project creation, and every sign-in, refusal, step-up and sign-out of a known person, with the address and the

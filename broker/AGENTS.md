@@ -3,8 +3,9 @@
 Go module `example.com/app/broker`: the broker binary (`cmd/broker`) and the media process (`cmd/media` with
 `pkg/media`: the remote desktop's QUIC, WebRTC and TURN, which imports only `shared/`). Laid out by role:
 `internal/server` is the wiring (config, HTTP, housekeeping, the host adapters), `internal/gateway/` the edge (sockets,
-workspaces, relay, homes, editor, web), `internal/worker/` the background passes (standby, backup), `pkg/` the control
-side (auth, pairing, fleet, vault, lease, credentials, grants, logins, models, push, github, certmanager: its own HTTPS). Imports `shared` and `project`,
+workspaces, relay, homes, editor, web, apicheck, deletes), `internal/worker/` the background passes (standby, backup,
+late), `pkg/` the control side (auth, pairing, fleet, vault, lease, credentials, grants, logins, models, push, github,
+githubapp, pushgate: the push gate, bucket, userservice, certmanager: its own HTTPS). Imports `shared` and `project`,
 never `worker/daemon`. `mise run //broker:check` (golangci-lint with gofumpt and depguard, compile, property tests).
 
 New code: a control-side feature (sign-in, computers, secrets) goes in its own package under `pkg/<feature>/`, a
