@@ -151,7 +151,8 @@ var projectTables = []string{
 	"projects", "threads", "coordinator_state", "wakes", "schedules", "schedule_runs", "conversations", "peer_messages",
 	"project_outbox", "memory_entries", "memory_versions", "project_files", "project_file_versions", "file_uploads",
 	"pull_requests", "pull_request_streams", "approvals", "questions", "runs", "held_inputs", "project_takes",
-	"checkpoints", "capability_calls", "state_changes", "policy_files",
+	"checkpoints", "capability_calls", "state_changes", "policy_files", "state_files", "state_heads", "state_holds",
+	"file_proposals",
 }
 
 func tables(t *testing.T, dsn string) map[string]bool {
