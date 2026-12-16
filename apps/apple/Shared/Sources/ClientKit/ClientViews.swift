@@ -43,6 +43,13 @@ extension Client {
         return v
     }
 
+    /// An artifact's comments and the pins on its parts. `present` names the parts the version on screen has: a
+    /// comment on a part it lacks pins to the whole artifact.
+    public func artifactComments(_ project: String, _ name: String, present: [String]) -> ArtifactCommentsVm {
+        track(Streams.chat(project))
+        return core.artifactComments(project: project, name: name, present: present)
+    }
+
     public func inbox() -> InboxView {
         track(Streams.inbox)
         return core.inbox()

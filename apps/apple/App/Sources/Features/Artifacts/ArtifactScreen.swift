@@ -4,9 +4,9 @@ import CoreFFI
 import DesignSystem
 import SwiftUI
 
-/// One artifact (docs/product/artifacts.md, The viewer): its kind, title and version, the thread that made it, and a
-/// page's sandbox line. It keeps the version it opened on, so a newer one waits behind "Updated to vN · Show"; on the
-/// desk a button fills the window with it.
+/// One artifact (docs/product/artifacts.md, The viewer): its kind, title and version, the thread that made it, a
+/// page's sandbox line, comments on its parts and its versions. It keeps the version it opened on, so a newer one
+/// waits behind "Updated to vN · Show"; on the desk a button fills the window with it.
 struct ArtifactScreen: View {
     @Environment(Client.self) private var client
     @Environment(Nav.self) private var nav
@@ -16,7 +16,15 @@ struct ArtifactScreen: View {
     /// Set while it fills the window: the version the pane showed.
     var filled: ArtifactVm?
     @State private var held: ArtifactVm?
+    /// The version on screen was picked from the versions: it reads "Viewing v3 of 4".
+    @State private var picked = false
     @State private var about = false
+    @State private var versions = false
+    @State private var commenting = false
+    @State private var draft: ArtifactAnchor?
+    @State private var open: ArtifactAnchor?
+    @State private var read: ArtifactBodyVm?
+    @State private var err = ""
 
     var body: some View {
         let chat = client.chat(project)
@@ -24,17 +32,7 @@ struct ArtifactScreen: View {
         let a = held ?? filled ?? live
         VStack(spacing: 0) {
             if let a {
-                VStack(spacing: 6) {
-                    bar(a)
-                    status(a)
-                }
-                .padding(.horizontal, Theme.S.edge)
-                .zIndex(1)
-                ZStack(alignment: .top) {
-                    ArtifactBody(a: a, wide: filled != nil).id("\(a.name)@\(a.version)")
-                    if let live, live.version > a.version { updated(live) }
-                }
-                .frame(maxHeight: .infinity)
+                viewer(a, live)
             } else {
                 HStack {
                     BackCircle { back() }
@@ -51,7 +49,7 @@ struct ArtifactScreen: View {
                 }
             }
         }
-        .background(Theme.bg.ignoresSafeArea())
+        .background(Theme.bg2.ignoresSafeArea())
         .navigationTitle(a?.title ?? "")
         .inlineTitle()
         #if os(iOS)
@@ -64,9 +62,215 @@ struct ArtifactScreen: View {
             // The window's version goes back to the pane with it.
             if filled == nil, let f, f.project == project, f.name == name { held = f }
         }
+        .onChange(of: a?.version) {
+            draft = nil
+            open = nil
+            commenting = false
+        }
         .task(id: a?.version) { if let a { ArtifactsSeen.shared.mark(project, name, a.version) } }
+        .task(id: a.map { "\($0.version) \($0.kind) \($0.entry)" }) { if let a { await load(a) } }
         .region("artifact-viewer")
         .task(id: project) { await client.watching([Streams.chat(project)]) }
+    }
+
+    @ViewBuilder
+    private func viewer(_ a: ArtifactVm, _ live: ArtifactVm?) -> some View {
+        let th = client.threads(project).first { $0.id == a.thread }
+        let named = th?.title ?? a.threadTitle
+        let s = Shown(
+            a: a, live: live, cv: client.artifactComments(project, name, present: read?.anchors ?? []), thread: named.isEmpty ? "Thread" : named,
+            working: th?.active ?? false)
+        let m = marks(s)
+        VStack(spacing: 6) {
+            bar(a, live)
+            status(a, s.thread)
+        }
+        .padding(.horizontal, Theme.S.edge)
+        .zIndex(1)
+        ZStack(alignment: .top) {
+            content(a, m)
+            if let live, live.version > a.version {
+                ArtifactNewer(shown: a.version, live: live.version, picked: picked) { show(live, picked: false) }
+            }
+        }
+        .frame(maxHeight: .infinity)
+        .overlay(alignment: .bottom) { foot(a, count: s.cv.comments.count) }
+        .sheet(isPresented: phone($versions)) {
+            ArtifactVersionsSheet(project: project, name: name, live: live?.version ?? a.version, shown: a.version) { v in pickVersion(v, live) }
+        }
+        .sheet(item: phone($draft)) { at in
+            VStack(alignment: .leading, spacing: 16) {
+                Text("Comment").font(.scaled(size: 17, weight: .semibold)).foregroundStyle(Theme.text).frame(maxWidth: .infinity)
+                composer(s, at, sheet: true)
+                Spacer(minLength: 0)
+            }
+            .padding(20)
+            .presentationDetents([.medium, .large])
+            .presentationDragIndicator(.visible)
+            .sheetStyle()
+            .region("artifact-composer")
+        }
+        .sheet(item: phone($open)) { at in
+            NavigationStack {
+                ScrollView {
+                    comments(s, at, sheet: true).padding(Theme.S.edge)
+                }
+                .navigationTitle(at.label)
+                .inlineTitle()
+                .toolbar {
+                    ToolbarItem(placement: .cancellationAction) {
+                        Button {
+                            open = nil
+                        } label: {
+                            Image(systemName: "xmark")
+                        }
+                        .accessibilityLabel("Close")
+                    }
+                }
+            }
+            .presentationDetents([.medium, .large])
+            .sheetStyle()
+            .region("artifact-comments")
+        }
+    }
+
+    /// What the body adds to its parts: comment mode's pick, the pins, and on the desk what opens under a part.
+    private func marks(_ s: Shown) -> ArtifactMarks {
+        let (a, cv) = (s.a, s.cv)
+        var m = ArtifactMarks()
+        m.picking = commenting
+        m.pick = { at in
+            commenting = false
+            open = nil
+            draft = at
+        }
+        m.pins = Dictionary(cv.pins.map { ($0.anchor, $0) }, uniquingKeysWith: { first, _ in first })
+        m.busy = s.working ? Set(cv.comments.filter { $0.toAgent && !$0.answered }.map(\.pin)) : []
+        m.openPin = { anchor in
+            draft = nil
+            commenting = false
+            open = nav.desk && open?.anchor == anchor ? nil : ArtifactAnchor(anchor: anchor, label: read?.label(anchor, title: a.title) ?? a.title)
+        }
+        if nav.desk, let draft {
+            m.inline = (draft.anchor, AnyView(under { composer(s, draft, sheet: false) }))
+        } else if nav.desk, let open {
+            m.inline = (open.anchor, AnyView(under { comments(s, open, sheet: false) }))
+        }
+        return m
+    }
+
+    @ViewBuilder
+    private func content(_ a: ArtifactVm, _ m: ArtifactMarks) -> some View {
+        if a.kind == "html" {
+            ArtifactPage(a: a)
+                .overlay {
+                    if m.picking { ArtifactPickTarget(at: ArtifactAnchor(anchor: "", label: a.title), pick: m.pick, inset: 4) }
+                }
+                .overlay(alignment: .topTrailing) { m.pin("").padding(.top, 12).padding(.trailing, 14) }
+                .overlay(alignment: .bottomTrailing) {
+                    if let under = m.under([""]) { under.frame(maxWidth: 380).padding(16) }
+                }
+        } else if !err.isEmpty {
+            ArtifactFailed(title: a.title, err: err) { await load(a) }
+        } else if let read, !read.error.isEmpty {
+            ArtifactFailed(title: a.title, err: read.error)
+        } else if let read {
+            ArtifactKindBody(b: read, a: a, marks: m, wide: filled != nil)
+        } else {
+            Color.clear
+        }
+    }
+
+    /// The iPhone's bar at the foot, or comment mode's line; on the desk only comment mode's.
+    @ViewBuilder
+    private func foot(_ a: ArtifactVm, count: Int) -> some View {
+        if commenting {
+            ArtifactPickBar(kind: a.kind, desk: nav.desk) { commenting = false }
+        } else if !nav.desk {
+            ArtifactFootBar(version: a.version, count: count) {
+                draft = nil
+                open = nil
+                commenting = true
+            } versions: {
+                versions = true
+            }
+        }
+    }
+
+    private func composer(_ s: Shown, _ at: ArtifactAnchor, sheet: Bool) -> some View {
+        ArtifactComposer(a: s.a, at: at, thread: s.thread, sheet: sheet) {
+            draft = nil
+            if nav.desk { open = at }
+        } cancel: {
+            draft = nil
+        }
+    }
+
+    private func comments(_ s: Shown, _ at: ArtifactAnchor, sheet: Bool) -> some View {
+        ArtifactCommentThread(
+            comments: s.cv.comments.filter { $0.pin == at.anchor }, thread: s.thread, working: s.working, shown: s.a.version,
+            live: s.live?.version ?? s.a.version, sheet: sheet
+        ) {
+            if let live = s.live { show(live, picked: false) }
+        }
+    }
+
+    /// The desk's panel under a part: the composer, or the part's comments.
+    private func under<Inside: View>(@ViewBuilder _ inside: () -> Inside) -> some View {
+        inside()
+            .padding(12)
+            .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(Theme.bg))
+            .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(Theme.sep, lineWidth: 0.5))
+            .shadow(color: Theme.shadow.opacity(0.18), radius: 10, y: 6)
+    }
+
+    /// A binding that presents only on the iPhone: on the desk the same state opens under the part or as a menu.
+    private func phone<T>(_ b: Binding<T?>) -> Binding<T?> {
+        Binding(get: { nav.desk ? nil : b.wrappedValue }, set: { b.wrappedValue = $0 })
+    }
+
+    private func phone(_ b: Binding<Bool>) -> Binding<Bool> {
+        Binding(get: { !nav.desk && b.wrappedValue }, set: { b.wrappedValue = $0 })
+    }
+
+    private func load(_ a: ArtifactVm) async {
+        err = ""
+        read = nil
+        guard a.kind != "html" else { return }
+        do {
+            read = try await ArtifactRead.body(client.base, a)
+        } catch {
+            if !Task.isCancelled { err = ArtifactLoad.words(error) }
+        }
+    }
+
+    private func pickVersion(_ v: Protocol_V1_ArtifactVersionInfo, _ live: ArtifactVm?) {
+        versions = false
+        guard let live else { return }
+        if v.version == live.version { show(live, picked: false) } else { show(Self.older(live, v), picked: true) }
+    }
+
+    private func show(_ v: ArtifactVm, picked p: Bool) {
+        withAnimation(.easeOut(duration: 0.2)) {
+            held = v
+            picked = p
+            if filled != nil { nav.fill = v }
+        }
+    }
+
+    /// An older version, drawn from its own kind and entry.
+    static func older(_ live: ArtifactVm, _ v: Protocol_V1_ArtifactVersionInfo) -> ArtifactVm {
+        var o = live
+        o.version = v.version
+        o.kind = v.kind.isEmpty ? live.kind : v.kind
+        o.entry = v.entry.isEmpty ? live.entry : v.entry
+        o.title = v.title.isEmpty ? live.title : v.title
+        o.note = v.note
+        o.thread = v.thread.isEmpty ? live.thread : v.thread
+        o.threadTitle = v.threadTitle.isEmpty ? live.threadTitle : v.threadTitle
+        o.updatedMs = v.createdMs
+        o.excerpt = ""
+        return o
     }
 
     private func back() {
@@ -74,19 +278,43 @@ struct ArtifactScreen: View {
         if nav.desk { nav.back() } else { dismiss() }
     }
 
-    /// Back, the capsule, and on the desk the button that fills the window or gives it back to the pane.
-    private func bar(_ a: ArtifactVm) -> some View {
+    /// Back, the capsule, and on the desk the capsule opens the versions, Comment turns comment mode on, and the last
+    /// button fills the window or gives it back to the pane.
+    private func bar(_ a: ArtifactVm, _ live: ArtifactVm?) -> some View {
         GlassEffectContainer(spacing: 8) {
             HStack(spacing: 8) {
                 if filled == nil { BackCircle { back() } }
-                capsule(a)
+                if nav.desk {
+                    Button {
+                        versions.toggle()
+                    } label: {
+                        capsule(a, menu: true)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("\(a.title), v\(a.version), versions")
+                    .accessibilityIdentifier("artifact-cap")
+                    .popover(isPresented: Binding(get: { nav.desk && versions }, set: { versions = $0 }), arrowEdge: .bottom) {
+                        VStack(alignment: .leading, spacing: 12) {
+                            Text("Versions").font(.scaled(size: 15, weight: .semibold)).foregroundStyle(Theme.text)
+                            ArtifactVersionList(project: project, name: name, live: live?.version ?? a.version, shown: a.version) { v in pickVersion(v, live) }
+                        }
+                        .padding(16)
+                        .frame(width: 380)
+                        .region("artifact-versions")
+                    }
+                } else {
+                    capsule(a, menu: false)
+                }
                 if filled != nil { Spacer(minLength: 0) }
-                if nav.desk { fillButton(a) }
+                if nav.desk {
+                    commentButton
+                    fillButton(a)
+                }
             }
         }
     }
 
-    private func capsule(_ a: ArtifactVm) -> some View {
+    private func capsule(_ a: ArtifactVm, menu: Bool) -> some View {
         HStack(spacing: 9) {
             Image(systemName: ArtifactWords.icon(a.kind))
                 .font(.scaled(size: 12, weight: .semibold))
@@ -104,11 +332,34 @@ struct ArtifactScreen: View {
                 .font(Theme.mono(15))
                 .foregroundStyle(Theme.text3)
                 .accessibilityIdentifier("artifact-version")
+            if menu { Image(systemName: "chevron.down").font(.scaled(size: 11, weight: .semibold)).foregroundStyle(Theme.text3).accessibilityHidden(true) }
         }
         .padding(.leading, 8)
         .padding(.trailing, 14)
         .frame(maxWidth: filled == nil ? .infinity : nil, minHeight: CGFloat(44).kit, maxHeight: CGFloat(44).kit)
+        .contentShape(Capsule())
         .glassEffect(Theme.glass, in: .capsule)
+    }
+
+    private var commentButton: some View {
+        Button {
+            commenting.toggle()
+            draft = nil
+        } label: {
+            Image(systemName: "bubble.left")
+                .font(.scaled(size: 16, weight: .semibold))
+                .foregroundStyle(commenting ? Theme.onAccent : Theme.text)
+                .frame(width: CGFloat(44).kit, height: CGFloat(44).kit)
+                .background {
+                    if commenting { Circle().fill(Theme.accent) }
+                }
+                .kitTouch()
+        }
+        .buttonStyle(.plain)
+        .glassEffect(Theme.glass, in: .circle)
+        .accessibilityLabel("Comment")
+        .accessibilityAddTraits(commenting ? .isSelected : [])
+        .accessibilityIdentifier("artifact-comment")
     }
 
     private func fillButton(_ a: ArtifactVm) -> some View {
@@ -129,10 +380,8 @@ struct ArtifactScreen: View {
 
     /// The thread that made it and when, which opens the thread; for a page, the sandbox's line, which says what it
     /// keeps from the page.
-    private func status(_ a: ArtifactVm) -> some View {
-        let named = client.threads(project).first { $0.id == a.thread }?.title ?? a.threadTitle
-        let thread = named.isEmpty ? "Thread" : named
-        return HStack(spacing: 10) {
+    private func status(_ a: ArtifactVm, _ thread: String) -> some View {
+        HStack(spacing: 10) {
             Button {
                 nav.fill = nil
                 nav.open(.thread(a.thread))
@@ -163,91 +412,14 @@ struct ArtifactScreen: View {
         }
         .frame(maxWidth: .infinity, minHeight: 24)
     }
-
-    /// A newer version waits here until you ask for it.
-    private func updated(_ live: ArtifactVm) -> some View {
-        Button {
-            withAnimation(.easeOut(duration: 0.2)) {
-                held = live
-                if filled != nil { nav.fill = live }
-            }
-        } label: {
-            HStack(spacing: 10) {
-                Text(verbatim: "Updated to v\(live.version)").font(.scaled(size: 15)).foregroundStyle(Theme.text)
-                Text("Show")
-                    .font(.scaled(size: 14, weight: .semibold))
-                    .foregroundStyle(Theme.onAccent)
-                    .padding(.horizontal, 12)
-                    .frame(height: 30)
-                    .background(Capsule().fill(Theme.accent))
-            }
-            .padding(.leading, 16)
-            .padding(.trailing, 5)
-            .frame(height: 40)
-        }
-        .buttonStyle(.plain)
-        .glassEffect(Theme.glass, in: .capsule)
-        .padding(.top, 8)
-        .transition(.move(edge: .top).combined(with: .opacity))
-        .accessibilityIdentifier("artifact-updated")
-    }
 }
 
-/// What the sandbox keeps from a page an agent made.
-struct ArtifactAbout: View {
-    @Environment(\.dismiss) private var dismiss
-
-    private struct Row: Identifiable {
-        let icon: String
-        let title: String
-        let text: String
-        var id: String { title }
-    }
-
-    private static let rows = [
-        Row(icon: "globe", title: "No internet", text: "It loads only its own files from its own host. Nothing typed into it can be sent anywhere."),
-        Row(icon: "lock", title: "Away from your session", text: "It runs on another host with no cookie and no token, so it can\u{2019}t act as you."),
-        Row(icon: "checkmark.shield", title: "Checked before it was kept", text: "Every file was checked for secrets and the run\u{2019}s keys before it was kept."),
-        Row(icon: "person.2", title: "Never a sign-in page", text: "The app never fills a password or a passkey in it, whatever it shows.")
-    ]
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 18) {
-            Text("Made by an agent")
-                .font(.scaled(size: 20, weight: .semibold))
-                .foregroundStyle(Theme.text)
-                .frame(maxWidth: .infinity)
-                .padding(.bottom, 4)
-                .accessibilityAddTraits(.isHeader)
-            ForEach(Self.rows) { r in
-                HStack(alignment: .top, spacing: 14) {
-                    Image(systemName: r.icon)
-                        .font(.scaled(size: 17, weight: .medium))
-                        .foregroundStyle(Theme.text)
-                        .frame(width: 24)
-                        .accessibilityHidden(true)
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(r.title).font(.scaled(size: 17, weight: .semibold)).foregroundStyle(Theme.text)
-                        Text(r.text).font(.scaled(size: 15)).foregroundStyle(Theme.text2).fixedSize(horizontal: false, vertical: true)
-                    }
-                }
-                .accessibilityElement(children: .combine)
-            }
-            Spacer(minLength: 0)
-        }
-        .padding(24)
-        .presentationDetents([.medium])
-        .presentationDragIndicator(.visible)
-        .sheetStyle()
-        .sheetSize(440, 380)
-        #if os(macOS)
-            // A Mac sheet has no grabber and no outside to tap: Done and Escape close it.
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("Done") { dismiss() }.accessibilityIdentifier("artifact-about-done")
-                }
-            }
-        #endif
-        .region("artifact-about")
-    }
+/// What the viewer knows about the version on screen while it draws: the live version, the comments, and the thread
+/// that made it, by name, and whether it is at work.
+private struct Shown {
+    let a: ArtifactVm
+    let live: ArtifactVm?
+    let cv: ArtifactCommentsVm
+    let thread: String
+    let working: Bool
 }

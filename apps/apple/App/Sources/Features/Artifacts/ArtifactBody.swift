@@ -4,67 +4,9 @@ import CoreFFI
 import DesignSystem
 import SwiftUI
 
-/// What the viewer shows of a version: a doc the app draws, or a page in its own web view.
-struct ArtifactBody: View {
-    let a: ArtifactVm
-    /// Filling the window: a doc reads in a wider column.
-    var wide = false
-
-    var body: some View {
-        if a.kind == "html" {
-            ArtifactPage(a: a)
-        } else {
-            ArtifactDoc(a: a, wide: wide)
-        }
-    }
-}
-
-/// A doc, drawn by the app as Markdown: nothing in it runs, and its pictures come only from its own files.
-private struct ArtifactDoc: View {
-    @Environment(Client.self) private var client
-    let a: ArtifactVm
-    let wide: Bool
-    @State private var text: String?
-    @State private var err = ""
-
-    var body: some View {
-        Group {
-            if !err.isEmpty {
-                ArtifactFailed(title: a.title, err: err) { await load() }
-            } else if let text {
-                ScrollView {
-                    MarkdownStack(
-                        blocks: MarkdownBlocks.parse(text, images: true), project: nil, size: 17,
-                        pictures: ArtifactLoad.pictures(client.base, a)
-                    )
-                    .textSelection(.enabled)
-                    .frame(maxWidth: wide ? 860 : 720)
-                    .padding(.horizontal, Theme.S.edge)
-                    .padding(.top, 8)
-                    .padding(.bottom, 40)
-                    .frame(maxWidth: .infinity)
-                }
-                .region("artifact-doc")
-            } else {
-                Color.clear
-            }
-        }
-        .task(id: a.version) { await load() }
-    }
-
-    private func load() async {
-        err = ""
-        do {
-            text = try await ArtifactLoad.text(client.base, a)
-        } catch {
-            err = ArtifactLoad.words(error)
-        }
-    }
-}
-
 /// A page, on the content host in a web view of its own: no cookie, no storage of the app's and no request to its
 /// server reach it, and the host's headers keep it off the internet.
-private struct ArtifactPage: View {
+struct ArtifactPage: View {
     @Environment(Client.self) private var client
     let a: ArtifactVm
     @State private var url: URL?
@@ -93,16 +35,45 @@ private struct ArtifactPage: View {
     }
 }
 
-private struct ArtifactFailed: View {
+/// A version that could not be read, with the way to try again when another try could help.
+struct ArtifactFailed: View {
     let title: String
     let err: String
-    let retry: @MainActor () async -> Void
+    var retry: (@MainActor () async -> Void)?
 
     var body: some View {
         StateView(
-            scene: .error, title: "Couldn\u{2019}t open \(title)", line: err, button: "Try Again", buttonID: "artifact-retry", glass: true,
+            scene: .error, title: "Couldn\u{2019}t open \(title)", line: err, button: retry == nil ? nil : "Try Again", buttonID: "artifact-retry", glass: true,
             action: retry
         )
         .region("artifact-failed")
+    }
+}
+
+/// How the viewer reads a version the app draws: its entry from the project's computer, into the core's view of it.
+enum ArtifactRead {
+    @MainActor
+    static func body(_ base: URL, _ a: ArtifactVm) async throws -> ArtifactBodyVm {
+        let lone = a.kind == "media" && a.entry != "media.json"
+        let text = lone ? "" : try await ArtifactLoad.text(base, a)
+        return artifactBody(kind: a.kind, entry: a.entry, text: text)
+    }
+}
+
+extension ArtifactBodyVm {
+    /// The anchors its parts carry, which comments pin to.
+    var anchors: [String] {
+        slides.map(\.anchor) + (table?.rows.map(\.anchor) ?? []) + (diagram?.nodes.map(\.anchor) ?? []) + items.map(\.anchor)
+            + sections.map(\.anchor).filter { !$0.isEmpty }
+    }
+
+    /// What a part is called, by its anchor: "Slide 2 · +18%", a row's first cell, a box's words; the artifact's title
+    /// for the whole of it.
+    func label(_ anchor: String, title: String) -> String {
+        guard !anchor.isEmpty else { return title }
+        let all =
+            slides.map { ($0.anchor, $0.label) } + (table?.rows.map { ($0.anchor, $0.label) } ?? []) + (diagram?.nodes.map { ($0.anchor, $0.label) } ?? [])
+            + items.map { ($0.anchor, $0.label) } + sections.map { ($0.anchor, $0.label) }
+        return all.first { $0.0 == anchor }?.1 ?? title
     }
 }
