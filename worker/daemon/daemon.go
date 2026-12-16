@@ -131,10 +131,11 @@ func New(st *State, cfg Config, log *slog.Logger) (*Daemon, error) {
 	d.logins = logins.New(st.Dir, cfg.HarnessBins, log, d.Link)
 	d.desks = desktops.New(cfg.SidecarCmd, cfg.HostScreenCmd, log, d.Link)
 	d.mount = d.newMount()
+	keys := &bucket.Store{M: d.mount, Machine: st.MachineID}
 	d.runner = runner.New(runner.Config{
 		Dir: st.Dir, WorkDir: cfg.WorkDir, Repos: cfg.Repos, HarnessBins: cfg.HarnessBins, Self: cfg.Self,
 		IdleAfter: cfg.IdleAfter, Sandboxes: len(cfg.SidecarCmd) > 0, HostScreen: len(cfg.HostScreenCmd) > 0,
-		OnTurn: func(thread string) { d.editors.TurnChanged(thread) }, Assets: d.assetsFolder,
+		OnTurn: func(thread string) { d.editors.TurnChanged(thread) }, Assets: d.assetsFolder, Stage: keys.StageFile,
 	}, log, d.logins, d.desks, d.Link)
 	d.coord = coordinator.New(coordinator.Config{
 		Self: cfg.Self, HarnessBins: cfg.HarnessBins, Home: filepath.Join(st.Dir, "coordinator"),
@@ -145,7 +146,7 @@ func New(st *State, cfg Config, log *slog.Logger) (*Daemon, error) {
 	d.host.Kept = func(project string) { d.coord.KeepStandbyClone(d.Life(), d.Call, project) }
 	d.host.Box = func() *ecdh.PrivateKey { return st.box }
 	d.host.Sign = func(msg []byte) []byte { return ed25519.Sign(st.key, msg) }
-	d.host.Assets = &bucket.Store{M: d.mount}
+	d.host.Assets = keys
 	d.records = records.New(records.Config{Dir: filepath.Join(st.Dir, "records"), URL: cfg.RecordsURL, BinDir: cfg.RecordsBin, Opened: d.host.Open}, log)
 	d.updater = update.New(st.Dir, cfg.Self, cfg.HealthAfter, log, d.Link, func() int { return d.runner.Count() + d.coord.Count() })
 	d.updater.UnderService = cfg.Service != ""

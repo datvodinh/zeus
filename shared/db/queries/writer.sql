@@ -63,11 +63,6 @@ INSERT INTO file_proposals (id, project_id, thread_id, run_id, machine_id, path,
     blob, sha256, size)
 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12) RETURNING *;
 
--- name: ReplaceFileProposal :one
-UPDATE file_proposals SET run_id = $2, machine_id = $3, deleted = $4, blob = $5, sha256 = $6, size = $7,
-    created_at = now()
-WHERE id = $1 AND status = 'proposed' RETURNING *;
-
 -- name: GetFileProposal :one
 SELECT * FROM file_proposals WHERE id = $1;
 

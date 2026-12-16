@@ -15,8 +15,9 @@ import (
 	pb "example.com/app/shared/gen/protocolv1"
 )
 
-// Each worker gets keys of its own to the workspace's assets, made through the S3 server's IAM API: a user whose
-// policy opens <workspace>/assets/ only. Removing the worker deletes its user.
+// Each worker gets keys of its own, made through the S3 server's IAM API: a user whose policy reads
+// <workspace>/assets/ and writes only its own staging folder, <workspace>/staging/<machine>/. Removing the worker
+// deletes its user.
 func TestWorkersGetKeysOfTheirOwn(t *testing.T) {
 	s := startAssets(t)
 	box := s.b.Pair(s.app, stack.MachineOpts{Name: "box", Role: "code", ExtraEnv: []string{"DAEMON_RCLONE="}})
@@ -44,8 +45,11 @@ func TestWorkersGetKeysOfTheirOwn(t *testing.T) {
 	}
 	user := "worker-" + id
 	actions := kit.S3Users(t)[user]
-	if !slices.Contains(actions, "Write:"+s.bucket.Name+"/"+keys.Prefix+"*") || slices.Contains(actions, "Read:"+s.bucket.Name) {
-		t.Fatalf("the worker's policy opens its workspace's assets only: %v", actions)
+	staging := s.bucket.Name + "/" + strings.TrimSuffix(keys.Prefix, "assets/") + "staging/" + id + "/*"
+	writes := slices.DeleteFunc(slices.Clone(actions), func(a string) bool { return !strings.HasPrefix(a, "Write:") })
+	if !slices.Contains(actions, "Read:"+s.bucket.Name+"/"+keys.Prefix+"*") || !slices.Equal(writes, []string{"Write:" + staging}) ||
+		slices.Contains(actions, "Read:"+s.bucket.Name) {
+		t.Fatalf("the worker's policy reads its workspace's assets and writes only its staging folder: %v", actions)
 	}
 	s.app.Do(&pb.Request_MachineDecide{MachineDecide: &pb.MachineDecide{Machine: id, Decision: "revoke"}})
 	stack.Eventually(t, 30*time.Second, "the removed worker's user deleted", func() bool {

@@ -37,5 +37,10 @@ in [test-checklist.md](test-checklist.md).
 
 ## Phase 3: bucket staging
 
-- [ ] 3.1 A run's key writes its staging folder and reads its own project's assets.
-- [ ] 3.2 The writer copies an accepted file into assets and commits its reference.
+- [x] 3.1 A computer's key writes only its staging folder and reads its workspace's assets, through a mount that is
+      read only; the broker sets every key's policy again at start. A run leaves a new asset in `$PROJECT_STAGING`,
+      sent and proposed at turn end. Reads stay workspace-wide, as a computer runs threads of every project
+      (`gaps.md`). 2026-12-16.
+- [x] 3.2 The writer copies an accepted file into assets, checked against its proposal's hash, and commits its
+      reference; the project side on a computer has the broker write, delete and unstage. 2026-12-16.
+- [x] 3.3 Docs: the product and engineering pages, `gaps.md`, the OpenAPI spec, a change file. 2026-12-16.

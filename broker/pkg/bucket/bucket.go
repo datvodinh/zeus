@@ -1,6 +1,6 @@
-// Package bucket gives each worker its own keys to the workspace's assets in the broker's S3 bucket (D18): a user a
-// worker made through the S3 server's IAM API, opening <workspace>/assets/ and nothing else, deleted when the
-// worker is removed. A bucket with no IAM API uses one key the owner gives every worker instead.
+// Package bucket gives each worker keys of its own through the S3 server's IAM API (D18), which read the workspace's
+// assets and write only its staging folder; a bucket with no IAM API takes one key the owner gives every worker. The
+// broker alone writes the assets (writes.go), for the computer that holds each project.
 package bucket
 
 import (
@@ -10,6 +10,8 @@ import (
 	"strings"
 	"sync"
 
+	"example.com/app/project/assets"
+	"example.com/app/shared/common/bucketpath"
 	"example.com/app/shared/common/wire"
 	pb "example.com/app/shared/gen/protocolv1"
 )
@@ -30,12 +32,17 @@ type Config struct {
 // at once lose one of them.
 var iamMu sync.Mutex
 
-// Service answers a worker's ask for its keys and takes them back when it is removed.
+// Service answers a worker's ask for its keys and takes them back when it is removed, and writes the assets for
+// the computer that holds each project.
 type Service struct {
 	cfg       Config
 	workspace string
 	iam       *IAM
 	log       *slog.Logger
+	// store writes with the broker's own keys; holds says which computer holds a project (Writer).
+	store *assets.Store
+	holds func(ctx context.Context, host, project string) bool
+	audit func(ctx context.Context, actor, action string, detail any)
 }
 
 // New is the service for one workspace; with no bucket it gives no keys.
@@ -52,7 +59,7 @@ func New(cfg Config, workspace string, log *slog.Logger) *Service {
 }
 
 // Prefix is the workspace's assets folder in the bucket: a project's assets are <Prefix><project>/.
-func (s *Service) Prefix() string { return s.workspace + "/assets/" }
+func (s *Service) Prefix() string { return bucketpath.Assets(s.workspace) }
 
 // user is the IAM user of a worker.
 func user(machine string) string { return "worker-" + machine }
@@ -70,7 +77,7 @@ func (s *Service) Access(ctx context.Context, machine string) (*pb.BucketAccess,
 		if err := s.iam.Revoke(ctx, user(machine)); err != nil {
 			return nil, unavailable(err)
 		}
-		k, err := s.iam.Mint(ctx, user(machine), Policy(s.cfg.Bucket, s.Prefix()))
+		k, err := s.iam.Mint(ctx, user(machine), Policy(s.cfg.Bucket, s.workspace, machine))
 		if err != nil {
 			return nil, unavailable(err)
 		}
@@ -88,6 +95,21 @@ func (s *Service) Access(ctx context.Context, machine string) (*pb.BucketAccess,
 		Endpoint: ep, Bucket: s.cfg.Bucket, Region: region, Prefix: s.Prefix(),
 		AccessKey: key.AccessKey, SecretKey: key.SecretKey, Shared: s.cfg.WorkerKey.AccessKey != "",
 	}, nil
+}
+
+// Refresh puts this version's policy on the user of each of machines that has one, so keys made before stop
+// writing the assets. A shared key is the owner's to scope.
+func (s *Service) Refresh(ctx context.Context, machines []string) {
+	if s.iam == nil || s.cfg.Bucket == "" {
+		return
+	}
+	iamMu.Lock()
+	defer iamMu.Unlock()
+	for _, m := range machines {
+		if err := s.iam.Put(ctx, user(m), Policy(s.cfg.Bucket, s.workspace, m)); err != nil {
+			s.log.Warn("a worker's bucket policy is not refreshed", "machine", m, "err", err)
+		}
+	}
 }
 
 // Revoke deletes a removed worker's user and its keys. A shared key is the owner's to rotate.

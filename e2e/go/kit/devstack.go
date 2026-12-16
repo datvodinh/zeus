@@ -135,7 +135,7 @@ func (b *Bucket) Objects() map[string][]byte {
 	return out
 }
 
-// Put writes an object as a worker's mount would.
+// Put writes an object with the bucket's own keys, as its owner would by hand.
 func (b *Bucket) Put(t testing.TB, key string, body []byte) {
 	t.Helper()
 	if _, err := b.c.PutObject(context.Background(), b.Name, key, bytes.NewReader(body), int64(len(body)), minio.PutObjectOptions{}); err != nil {
@@ -143,7 +143,7 @@ func (b *Bucket) Put(t testing.TB, key string, body []byte) {
 	}
 }
 
-// Remove deletes an object as a worker's mount would.
+// Remove deletes an object with the bucket's own keys, as its owner would by hand.
 func (b *Bucket) Remove(t testing.TB, key string) {
 	t.Helper()
 	if err := b.c.RemoveObject(context.Background(), b.Name, key, minio.RemoveObjectOptions{}); err != nil {

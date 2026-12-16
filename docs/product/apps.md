@@ -869,8 +869,9 @@ repository secrets). A build for one Mac from a checkout is `apps/apple/mac-inst
 In a project with a repository ([the git-as-source-of-truth design](../projects/git-source-of-truth/design.md)),
 every text file under 5 MB with no secret is kept in git at `.zeus/files/<path>`, and binaries, big files and text
 with a secret are assets in the project's bucket folder with a reference file in git. What a thread changes shows
-here once the coordinator accepts its proposal, a change made on the branch outside the app once you keep it, and
-what a thread writes through its bucket mount within 2 minutes ([storage.md](infrastructure/storage.md#one-writer)). Git is such a
+here once the coordinator accepts its proposal (an asset a thread left in its staging folder too), a change made on
+the branch outside the app once you keep it, and an object put in the bucket folder by hand within 2 minutes
+([storage.md](infrastructure/storage.md#one-writer)). Git is such a
 project's history: `file.versions`, `file.restore` and `conflict.resolve` are refused, and a delete removes the file
 for good. A project with no repository keeps the folder as below, with kept versions, Recently Deleted and conflict
 copies; so do the apps' screens for both (they do not yet hide Versions and Recently Deleted in a project with a

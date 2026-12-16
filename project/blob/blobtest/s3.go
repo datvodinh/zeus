@@ -9,6 +9,7 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"slices"
 	"strconv"
 	"strings"
@@ -124,6 +125,8 @@ func (f *S3) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	case key == "" && r.Method == http.MethodHead:
 	case key == "" && r.Method == http.MethodGet:
 		list(w, objs, r.URL.Query().Get("prefix"))
+	case r.Method == http.MethodPut && r.Header.Get("X-Amz-Copy-Source") != "":
+		f.copyObject(w, r, objs, key)
 	case r.Method == http.MethodPut:
 		b, err := body(r)
 		if err != nil {
@@ -165,4 +168,22 @@ func list(w http.ResponseWriter, objs map[string][]byte, prefix string) {
 	}
 	w.Header().Set("Content-Type", "application/xml")
 	_ = xml.NewEncoder(w).Encode(res)
+}
+
+// copyObject is a server-side copy (CopyObject) from another key of a bucket.
+func (f *S3) copyObject(w http.ResponseWriter, r *http.Request, objs map[string][]byte, key string) {
+	src, err := url.PathUnescape(r.Header.Get("X-Amz-Copy-Source"))
+	if err != nil {
+		s3Error(w, http.StatusBadRequest, "InvalidArgument")
+		return
+	}
+	bucket, from, _ := strings.Cut(strings.TrimPrefix(src, "/"), "/")
+	b, ok := f.buckets[bucket][from]
+	if !ok {
+		s3Error(w, http.StatusNotFound, "NoSuchKey")
+		return
+	}
+	objs[key] = bytes.Clone(b)
+	w.Header().Set("Content-Type", "application/xml")
+	_, _ = io.WriteString(w, `<CopyObjectResult><ETag>"etag"</ETag><LastModified>2026-01-01T00:00:00.000Z</LastModified></CopyObjectResult>`)
 }

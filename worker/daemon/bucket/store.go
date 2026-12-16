@@ -3,17 +3,24 @@ package bucket
 import (
 	"bytes"
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
+	"errors"
 	"io"
+	"os"
 	"sync"
 	"time"
 
 	"example.com/app/project/assets"
+	"example.com/app/project/files"
 )
 
-// Store is the bucket as the project side on this computer uses it: the projects' assets through the keys the mount
-// keeps, opened again when the mount takes new ones (a key the broker made again ends the one before).
+// Store is the bucket through the keys the mount keeps, opened again when the mount takes new ones (a key the broker
+// made again ends the one before). The keys read the projects' assets and write only this computer's staging folder.
 type Store struct {
 	M *Mount
+	// Machine is this computer, whose staging folder is the one its keys write.
+	Machine string
 
 	mu  sync.Mutex
 	key string
@@ -66,15 +73,6 @@ func (s *Store) with(ctx context.Context, f func(st *assets.Store) error) error 
 	}
 }
 
-// Put writes an asset; r must be a reader the store can read again (a bytes.Reader), as a retry rereads it.
-func (s *Store) Put(ctx context.Context, project, p string, r io.Reader, size int64, typ string) error {
-	body, err := io.ReadAll(r)
-	if err != nil {
-		return err
-	}
-	return s.with(ctx, func(st *assets.Store) error { return st.Put(ctx, project, p, bytes.NewReader(body), size, typ) })
-}
-
 // Get opens an asset.
 func (s *Store) Get(ctx context.Context, project, p string) (rc io.ReadCloser, o assets.Object, err error) {
 	err = s.with(ctx, func(st *assets.Store) error {
@@ -84,11 +82,6 @@ func (s *Store) Get(ctx context.Context, project, p string) (rc io.ReadCloser, o
 	return rc, o, err
 }
 
-// Delete removes an asset.
-func (s *Store) Delete(ctx context.Context, project, p string) error {
-	return s.with(ctx, func(st *assets.Store) error { return st.Delete(ctx, project, p) })
-}
-
 // List is a project's assets under prefix.
 func (s *Store) List(ctx context.Context, project, prefix string) (out []assets.Object, err error) {
 	err = s.with(ctx, func(st *assets.Store) error {
@@ -96,4 +89,49 @@ func (s *Store) List(ctx context.Context, project, prefix string) (out []assets.
 		return err
 	})
 	return out, err
+}
+
+// ErrChanged is a file that changed while it was sent: what reached the bucket is not the file that was hashed.
+var ErrChanged = errors.New("the file changed while it was sent")
+
+// StageFile puts the file at path, whose SHA-256 is sum, in this computer's staging folder as p of project for
+// thread: its name there and its size. A file that no longer hashes to sum is taken back out (ErrChanged).
+func (s *Store) StageFile(ctx context.Context, project, thread, p, path, sum string) (key string, size int64, err error) {
+	err = s.with(ctx, func(st *assets.Store) error {
+		f, err := os.Open(path)
+		if err != nil {
+			return err
+		}
+		defer func() { _ = f.Close() }()
+		info, err := f.Stat()
+		if err != nil {
+			return err
+		}
+		h := sha256.New()
+		key, size = st.Staged(s.Machine, project, thread, sum, p), info.Size()
+		if err := st.Stage(ctx, key, io.TeeReader(f, h), size, files.Mime(p)); err != nil {
+			return err
+		}
+		if hex.EncodeToString(h.Sum(nil)) != sum {
+			_ = st.Unstage(context.WithoutCancel(ctx), key)
+			return ErrChanged
+		}
+		return nil
+	})
+	return key, size, err
+}
+
+// stage puts body in this computer's staging folder as p of project for thread: its name there and its SHA-256.
+func (s *Store) stage(ctx context.Context, project, thread, p string, body []byte, typ string) (key, sum string, err error) {
+	h := sha256.Sum256(body)
+	sum = hex.EncodeToString(h[:])
+	err = s.with(ctx, func(st *assets.Store) error {
+		key = st.Staged(s.Machine, project, thread, sum, p)
+		return st.Stage(ctx, key, bytes.NewReader(body), int64(len(body)), typ)
+	})
+	return key, sum, err
+}
+
+func (s *Store) unstage(ctx context.Context, key string) error {
+	return s.with(ctx, func(st *assets.Store) error { return st.Unstage(ctx, key) })
 }

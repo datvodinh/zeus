@@ -61,8 +61,9 @@ type run struct {
 	restoreErr string
 
 	files *projFiles // the run's copy of the project's files; nil for scripts and runs that use the mount
-	// assets is the project's folder in the mounted bucket, for a run in a worktree; "" otherwise.
-	assets string
+	// assets is the project's folder in the mounted bucket, for a run in a worktree; "" otherwise. It is read only:
+	// the run leaves a new or changed asset in staging, sent when its turn ends.
+	assets, staging string
 }
 
 func newRun(d *Runner, a *pb.RunAssigned) *run {
@@ -127,6 +128,7 @@ func (r *run) pump(ctx context.Context) {
 				if left := r.syncUp(ctx); len(left) > 0 {
 					r.d.log.Info("project files left on this computer", "run", r.id, "paths", left)
 				}
+				r.stageUp(ctx)
 			}
 			r.redactEvent(it.Event)
 			r.spool.Add(it.Event)

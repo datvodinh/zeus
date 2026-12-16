@@ -27,5 +27,6 @@ func (s *Side) MachineRoutes() map[string]http.HandlerFunc {
 		"PUT /v1/artifacts/{run}":       s.Artifacts.RunPublish,
 		"GET /v1/artifacts/{run}":       s.Artifacts.RunList,
 		"GET /v1/artifacts/{run}/files": s.Artifacts.RunGet,
+		"POST /v1/files/{run}/staged":   s.Files.RunStaged,
 	}
 }
