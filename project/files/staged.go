@@ -12,7 +12,6 @@ import (
 
 	"example.com/app/project/assets"
 	"example.com/app/shared/common/bucketpath"
-	"example.com/app/shared/common/ids"
 	"example.com/app/shared/common/wire"
 	"example.com/app/shared/db/gen/store"
 	"example.com/app/shared/db/pgval"
@@ -96,26 +95,21 @@ func (s *Service) proposeStaged(ctx context.Context, run store.Run, t store.Thre
 		_ = s.assets.Unstage(ctx, key)
 		return map[string]any{"path": p, "version": base, "sha256": sum, "conflict": false}, nil
 	}
-	var fp store.FileProposal
+	var replaces *store.FileProposal
 	switch {
 	case hasOpen && open.Blob == blobID && open.Sha256 == sum:
 		return proposedAnswer(open), nil
 	case hasOpen:
-		fp, err = s.q.ReplaceFileProposal(ctx, store.ReplaceFileProposalParams{
-			ID: open.ID, RunID: run.ID, MachineID: pgval.Text(run.MachineID), Blob: blobID, Sha256: sum, Size: size,
-		})
-		if err == nil && open.Blob != blobID {
-			s.dropProposed(ctx, open.Blob)
-		}
+		replaces = &open
 	default:
 		if n, err := s.q.FileProposals(ctx, t.ProjectID); err == nil && len(n) >= proposalsMax {
 			return nil, wire.Errf("too_big", "the project has %d proposals waiting for the coordinator; try again once it has decided some", len(n))
 		}
-		fp, err = s.q.InsertFileProposal(ctx, store.InsertFileProposalParams{
-			ID: ids.New("fp"), ProjectID: t.ProjectID, ThreadID: t.ID, RunID: run.ID, MachineID: pgval.Text(run.MachineID),
-			Path: p, BaseVersion: base, BaseSha256: from, Blob: blobID, Sha256: sum, Size: size,
-		})
 	}
+	fp, err := s.offer(ctx, replaces, store.InsertFileProposalParams{
+		ProjectID: t.ProjectID, ThreadID: t.ID, RunID: run.ID, MachineID: pgval.Text(run.MachineID),
+		Path: p, BaseVersion: base, BaseSha256: from, Blob: blobID, Sha256: sum, Size: size,
+	})
 	if err != nil {
 		return nil, err
 	}

@@ -482,54 +482,6 @@ func (q *Queries) OpenStateHolds(ctx context.Context, projectID string) ([]State
 	return items, nil
 }
 
-const replaceFileProposal = `-- name: ReplaceFileProposal :one
-UPDATE file_proposals SET run_id = $2, machine_id = $3, deleted = $4, blob = $5, sha256 = $6, size = $7,
-    created_at = now()
-WHERE id = $1 AND status = 'proposed' RETURNING id, project_id, thread_id, run_id, machine_id, path, deleted, base_version, base_sha256, blob, sha256, size, status, note, created_at, decided_at
-`
-
-type ReplaceFileProposalParams struct {
-	ID        string
-	RunID     string
-	MachineID string
-	Deleted   bool
-	Blob      string
-	Sha256    string
-	Size      int64
-}
-
-func (q *Queries) ReplaceFileProposal(ctx context.Context, arg ReplaceFileProposalParams) (FileProposal, error) {
-	row := q.db.QueryRow(ctx, replaceFileProposal,
-		arg.ID,
-		arg.RunID,
-		arg.MachineID,
-		arg.Deleted,
-		arg.Blob,
-		arg.Sha256,
-		arg.Size,
-	)
-	var i FileProposal
-	err := row.Scan(
-		&i.ID,
-		&i.ProjectID,
-		&i.ThreadID,
-		&i.RunID,
-		&i.MachineID,
-		&i.Path,
-		&i.Deleted,
-		&i.BaseVersion,
-		&i.BaseSha256,
-		&i.Blob,
-		&i.Sha256,
-		&i.Size,
-		&i.Status,
-		&i.Note,
-		&i.CreatedAt,
-		&i.DecidedAt,
-	)
-	return i, err
-}
-
 const setKnownStateFile = `-- name: SetKnownStateFile :exec
 INSERT INTO state_files (project_id, path, sha) VALUES ($1, $2, $3)
 ON CONFLICT (project_id, path) DO UPDATE SET sha = EXCLUDED.sha

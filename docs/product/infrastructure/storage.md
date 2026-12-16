@@ -72,7 +72,9 @@ accepted proposal. A file's row in `project_files` is its index, and its `blob` 
 `git:<blob sha>` or `asset:<sha256>`. A run's change is a proposal: what it changes in its synced folder when its turn
 ends, or offers with `file_propose` from its worktree (`.zeus/files/<path>` there, made from the content its branch
 started from, and refused when the project's file has moved on since), waits as a row of `file_proposals` for the
-coordinator's `files_review`, and only its own thread sees it before then. A run in a worktree reads the assets in
+coordinator's `files_review`, and only its own thread sees it before then. A thread's later offer at a path replaces
+its open proposal under an id of its own, made from the same version: `files_review` on the old id answers
+`replaced`, so a decision only ever takes the content its id was given. A run in a worktree reads the assets in
 its computer's mount, which is read only, and leaves a new or changed asset at the same path in its staging folder
 (`$PROJECT_STAGING`, `<work>/staging/<project>/<thread>/` on that computer). When its turn ends the daemon puts each
 file there that changed in the computer's staging folder in the bucket,

@@ -1,6 +1,7 @@
 ### Everywhere
 
 - An agent's computer no longer writes a project's assets in the bucket. A run reads them through a mount that is now read only and leaves a new or changed asset in its staging folder (`$PROJECT_STAGING`): when its turn ends the file goes to its computer's own staging folder in the bucket and is proposed, and once the coordinator accepts it the broker copies it into the project's folder. A run removes an asset with `file_propose` and `delete`.
+- The coordinator accepts only the version of a thread's file it was shown: a newer version from the thread is a proposal with an id of its own, and accepting the old id answers that it was replaced.
 
 ### Broker
 
