@@ -244,6 +244,8 @@ jobs:
           limits="$LIMITS"
           if [ "$IN_SHOTS" = "true" ]; then
             [ -z "$only" ] && only="$SHOTS_ONLY"
+            # A pictures test walks a dozen boards: more than this runner does in a test's four minutes.
+            limits="${LIMITS/allowance 240/allowance 900}"; limits="${limits/allowance 300/allowance 900}"
             mkdir -p "$RUNNER_TEMP/shots"
             # 4 s recordings, each started when a test prints RECORD:<board> (headless simulator only).
             (seen=" "; for i in $(seq 1 4800); do
