@@ -16,14 +16,13 @@ import (
 	"sync/atomic"
 	"time"
 
-	"example.com/app/broker/internal/gateway/content"
-
 	"example.com/app/broker/internal/server"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"example.com/app/broker/internal/gateway/apicheck"
+	"example.com/app/broker/internal/gateway/content"
 	"example.com/app/broker/internal/gateway/editor"
 	"example.com/app/broker/internal/gateway/web"
 	"example.com/app/broker/internal/metrics"

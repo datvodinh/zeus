@@ -5,11 +5,10 @@ import (
 	"context"
 	"crypto/ed25519"
 
-	"example.com/app/broker/internal/gateway/content"
-
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"example.com/app/broker/internal/gateway"
+	"example.com/app/broker/internal/gateway/content"
 	"example.com/app/broker/internal/gateway/deletes"
 	"example.com/app/broker/internal/gateway/homes"
 	"example.com/app/broker/internal/gateway/relay"

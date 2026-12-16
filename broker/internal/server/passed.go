@@ -5,7 +5,6 @@ import (
 	"net/http"
 
 	"example.com/app/broker/internal/gateway/content"
-
 	"example.com/app/shared/db/gen/store"
 	pb "example.com/app/shared/gen/protocolv1"
 )
@@ -60,13 +59,21 @@ func (e elsewhere) Append(ctx context.Context, stream string, ev *pb.StreamEvent
 	return e.s.homes.Append(ctx, stream, ev)
 }
 
-// checked is a computer's route with the broker's own look first: a publish is checked for every connector value of
-// the workspace before it reaches the project's computer.
+// checked is a computer's route with the broker's own look first: a publish from one of your computers is checked
+// for every connector value of the workspace before it reaches the project's computer. Its body is read only once
+// the certificate checked out.
 func (s *Server) checked(pattern string, h http.Handler) http.Handler {
-	if pattern == "PUT /v1/artifacts/{run}" {
-		return s.content.Intake(h)
+	if pattern != "PUT /v1/artifacts/{run}" {
+		return h
 	}
-	return h
+	intake := s.content.Intake(h)
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if _, _, code, why := s.pairing.CertMachine(r); code != 0 {
+			http.Error(w, why, code)
+			return
+		}
+		intake.ServeHTTP(w, r)
+	})
 }
 
 // Content serves one file of the artifact version a checked token opens.

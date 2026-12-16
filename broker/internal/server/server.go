@@ -15,11 +15,10 @@ import (
 	"path/filepath"
 	"time"
 
-	"example.com/app/broker/internal/gateway/content"
-
 	"github.com/jackc/pgx/v5/pgxpool"
 	"google.golang.org/protobuf/encoding/protojson"
 
+	"example.com/app/broker/internal/gateway/content"
 	"example.com/app/broker/internal/gateway/editor"
 	"example.com/app/broker/internal/gateway/homes"
 	"example.com/app/broker/internal/gateway/homes/clock"
