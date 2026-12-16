@@ -180,3 +180,25 @@ describe("names", () => {
     expect(screen.getByTestId("root").textContent).toBe("Started [x](thread:t1)");
   });
 });
+
+const pics = (src: string) => (src.startsWith("http") ? undefined : `/files/${src}`);
+
+describe("a document's pictures", () => {
+  test("a picture a document holds is drawn from its file; one elsewhere shows its words", () => {
+    render(
+      <div data-testid="root">
+        {markdown("# Report\n\n![Revenue](rev.png)\n\n![Pixel](https://x.example/p.png)", undefined, pics)}
+      </div>,
+    );
+    const img = screen.getByTestId("markdown-image");
+    expect(img.getAttribute("src")).toBe("/files/rev.png");
+    expect(img.getAttribute("alt")).toBe("Revenue");
+    expect(screen.getAllByTestId("markdown-image")).toHaveLength(1);
+    expect(screen.getByTestId("root").textContent).toContain("Pixel");
+  });
+
+  test("a message draws no picture at all", () => {
+    show("![Revenue](rev.png)\n\nmore");
+    expect(screen.queryByTestId("markdown-image")).toBeNull();
+  });
+});

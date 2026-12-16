@@ -1,6 +1,15 @@
 // The browser build of client-core (apps/shared/wasm, written to ../wasm by `cargo xtask wasm`).
 import init, { Core as WasmCore } from "../wasm/core.js";
-import type { ArtifactVm, ChatView, FleetView, InboxView, PullVm, StepsView, ThreadView, ThreadVm } from "./types.ts";
+import type {
+  ArtifactVm,
+  ChatView,
+  FleetView,
+  InboxView,
+  PullVm,
+  StepsView,
+  ThreadView,
+  ThreadVm,
+} from "./types.ts";
 
 let ready: Promise<unknown> | null = null;
 

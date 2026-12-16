@@ -21,6 +21,7 @@ const msg = (id: string, author: string, text: string): Item => ({
   approvalRefs: [],
   outputs: [],
   files: [],
+  artifacts: [],
   thread: "",
   threadTitle: "",
 });

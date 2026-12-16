@@ -23,6 +23,7 @@ const human = (text: string): Item => ({
   approvalRefs: [],
   outputs: [],
   files: [],
+  artifacts: [],
   thread: "",
   threadTitle: "",
 });

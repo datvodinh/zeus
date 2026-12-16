@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { ArtifactScreen, ArtifactsScreen } from "../../features/artifacts/index.ts";
 import { ChatScreen } from "../../features/chat/index.ts";
 import { ControlPage, DesktopPage } from "../../features/desktops/index.ts";
 import { ChangePage, DiffWindow } from "../../features/git/index.ts";
@@ -91,10 +92,15 @@ function usePage(path: string, fallback?: string): MacPlace {
   if ((m = match("/p/:project/threads", path))) return overview(m.project as string, "threads");
   if ((m = match("/p/:project/threads/new", path)))
     return chat(m.project as string, <NewThreadPage key={m.project} project={m.project as string} />);
-  for (const sub of ["files", "artifacts", "artifacts/files", "artifacts/assets", "library"]) {
-    const tab = sub === "artifacts/assets" || sub === "library" ? "outputs" : "files";
-    if ((m = match(`/p/:project/${sub}`, path))) return overview(m.project as string, tab);
-  }
+  if ((m = match("/p/:project/files", path))) return overview(m.project as string, "files");
+  if ((m = match("/p/:project/library", path))) return overview(m.project as string, "outputs");
+  if ((m = match("/p/:project/artifacts", path)))
+    return chat(m.project as string, <ArtifactsScreen key={m.project} project={m.project as string} />);
+  if ((m = match("/p/:project/artifacts/:name", path)))
+    return chat(
+      m.project as string,
+      <ArtifactScreen key={`${m.project}/${m.name}`} project={m.project as string} name={m.name as string} />,
+    );
   if ((m = match("/p/:project/outputs", path))) return overview(m.project as string, "outputs");
   if ((m = match("/p/:project/editor", path)))
     return { main: editorPage(m.project as string), project: m.project, focus: true };

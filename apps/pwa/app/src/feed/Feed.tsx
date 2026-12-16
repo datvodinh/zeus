@@ -2,6 +2,7 @@
 import type { Item, OutputVm, PullVm, StepRowVm, ThreadVm } from "@app/client";
 import { QuietLine } from "@app/ui";
 import { Fragment, type ReactNode } from "react";
+import { ArtifactCard } from "../components/artifacts/index.ts";
 import { FileChips, SentFiles } from "../components/files/SentFiles.tsx";
 import { ChangesChip, PullChip, QuoteChip } from "../components/git/index.ts";
 import { OpenSignIn } from "../components/thread/OpenSignIn.tsx";
@@ -255,8 +256,13 @@ function renderRow(r: Row, at: At, continued: boolean, hung: boolean): ReactNode
           )}
           <OutputChips outputs={r.outputs} project={at.project} at={at} />
           <FileChips project={at.project} files={r.files} />
+          {r.artifacts.map((a) => (
+            <ArtifactCard key={a.name} project={at.project} a={a} />
+          ))}
         </div>
       );
+    case "artifact":
+      return at.inThread ? <ArtifactCard project={at.project} a={r.artifact} /> : null;
     case "you":
       // The coordinator's note to this thread, where it arrived.
       if (r.author === "coordinator")

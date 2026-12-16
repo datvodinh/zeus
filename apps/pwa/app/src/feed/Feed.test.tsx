@@ -6,7 +6,7 @@ import { useToast } from "../lib/toast.ts";
 import { FakeClient } from "../test/fakeClient.ts";
 import { agentItem, item, messageItem, outputVm, relayItem, toolItem, youItem } from "../test/feedItems.ts";
 import { wrapper } from "../test/render.tsx";
-import { approvalVm, pullVm, questionVm, threadVm } from "../test/vm.ts";
+import { approvalVm, artifactVm, pullVm, questionVm, threadVm } from "../test/vm.ts";
 import { Feed } from "./Feed.tsx";
 
 type Props = ComponentProps<typeof Feed>;
@@ -351,6 +351,26 @@ describe("outputs", () => {
       }),
     ]);
     expect(screen.getByTestId("output-chip").textContent).toBe("PR 9");
+  });
+});
+
+describe("artifacts", () => {
+  const ref = { name: "q4-plan", version: 2, title: "Q4 plan", kind: "doc" };
+
+  test("the coordinator's message carries a card for each artifact it reports, at the version it names", async () => {
+    show([messageItem({ text: "Here it is", artifacts: [ref] })]);
+    const card = within(screen.getByTestId("coordinator-message")).getByTestId("artifact-card");
+    expect(card.textContent).toBe("Q4 planDoc · v2");
+    await userEvent.click(card);
+    expect(location.pathname).toBe("/p/p1/artifacts/q4-plan");
+  });
+
+  test("a thread's page shows a card where it published, and the chat never draws that mark", () => {
+    const published = item("artifact", { artifact: artifactVm({ version: 3 }) });
+    show([published]);
+    expect(screen.queryByTestId("artifact-card")).toBeNull();
+    show([published], inThread());
+    expect(screen.getByTestId("artifact-card").textContent).toBe("Q4 planDoc · v3");
   });
 });
 

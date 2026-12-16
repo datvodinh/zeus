@@ -15,6 +15,7 @@ export const messageItem = (over: Partial<Of<"message">> = {}): Of<"message"> =>
   approvalRefs: [],
   outputs: [],
   files: [],
+  artifacts: [],
   thread: "",
   threadTitle: "",
   ...over,

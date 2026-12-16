@@ -40,15 +40,12 @@ test("lists the outputs of every project, newest first, and skips a row without 
   expect(c.sentOf("outputList")).toEqual([{ project: "p1" }, { project: "p2" }]);
 });
 
-test("with a project it is Artifacts, asks only for that project and shows the Assets tab", async () => {
+test("with a project it is that project's Outputs and asks only for it", async () => {
   const c = renderScreen(<LibraryScreen project="p2" />, { client: client(), projects: two });
   await screen.findAllByTestId("library-tile");
   expect(names()).toEqual(["run.log"]);
-  expect(screen.getByTestId("title").textContent).toBe("Artifacts");
+  expect(screen.getByTestId("title").textContent).toBe("Outputs");
   expect(c.sentOf("outputList")).toEqual([{ project: "p2" }]);
-  expect(screen.getByTestId("artifacts-assets").getAttribute("aria-selected")).toBe("true");
-  await userEvent.click(screen.getByTestId("artifacts-files"));
-  expect(location.pathname).toBe("/p/p2/artifacts/files");
 });
 
 test("the filters keep pull requests or links, which hold the files from before", async () => {
@@ -100,11 +97,10 @@ test("wide: the toolbar carries the filters and a search by name", async () => {
   expect(screen.queryByTestId("library-tile")).toBeNull();
 });
 
-test("phone: no search field unless the page is embedded, where the Assets tabs are dropped", async () => {
+test("phone: no search field unless the page is embedded", async () => {
   renderScreen(<LibraryScreen project="p1" />, { client: client(), projects: two, place: "embedded" });
   await screen.findAllByTestId("library-tile");
   expect(screen.getByRole("textbox", { name: "Search" })).toBeTruthy();
-  expect(screen.queryByTestId("artifacts-assets")).toBeNull();
 });
 
 test("phone, not embedded: filters but no search field", async () => {

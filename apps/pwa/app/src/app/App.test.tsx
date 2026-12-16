@@ -158,7 +158,8 @@ describe("signed in on a phone", () => {
     ["/settings", "settings-phone"],
     ["/settings/advanced", "settings-advanced"],
     ["/machines/agents", "settings-agents"],
-    ["/p/p1/artifacts/files", "files-list"],
+    ["/p/p1/files", "files-list"],
+    ["/p/p1/artifacts", "artifacts-screen"],
     ["/p/p1/pr/acme/site/7", "change"],
     ["/nowhere", "projects"],
   ])("the address %s shows the page with %s", async (path, testId) => {
@@ -167,7 +168,7 @@ describe("signed in on a phone", () => {
   });
 
   test("the tab bar is on top-level pages only, and its four tabs navigate", async () => {
-    start({ path: "/p/p1/artifacts/files" });
+    start({ path: "/p/p1/files" });
     await screen.findByTestId("files-list");
     expect(screen.queryByRole("button", { name: "Inbox" })).toBeNull();
     act(() => navigate("/"));

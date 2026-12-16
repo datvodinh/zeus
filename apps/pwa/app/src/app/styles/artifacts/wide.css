@@ -1,0 +1,117 @@
+/* Artifacts in the wide window, at the Mac's sizes: the pane's row, See all, the chips and cards, and the viewer. */
+.mac .arhead,
+.mac .arfold,
+.mac .arall {
+  height: 36px;
+}
+.mac .arow {
+  padding: 4px 8px 0;
+}
+.mac .arfold {
+  font-size: 14px;
+}
+.mac .arall {
+  font-size: 13.5px;
+}
+.mac .arcar {
+  gap: 10px;
+  margin: 0 -20px;
+  padding: 2px 20px 6px;
+  scroll-padding-inline: 20px;
+}
+.mac .acv {
+  width: 196px;
+  gap: 6px;
+}
+.mac .acvopen {
+  border-radius: 18px;
+}
+.mac .acvopen:hover {
+  background: rgb(var(--ov) / calc(4% * var(--ovk)));
+}
+.mac .athumb {
+  height: 124px;
+  border-radius: 18px;
+}
+.mac .apaper {
+  left: 14px;
+  right: 14px;
+  top: 14px;
+  border-radius: 9px;
+}
+.mac .acm b {
+  font-size: 14px;
+}
+.mac .acm small {
+  font-size: 13px;
+}
+.mac .agrid {
+  gap: 14px 12px;
+  padding: 8px 16px 40px;
+}
+.mac .agrid .athumb {
+  height: 130px;
+}
+.mac .ovchips {
+  padding: 0 8px 8px 34px;
+  gap: 6px;
+}
+.mac .achip {
+  height: 28px;
+  border-radius: 14px;
+  padding: 0 10px 0 9px;
+  font-size: 13px;
+}
+.mac .acard {
+  max-width: 440px;
+  gap: 12px;
+  padding: 10px 16px 10px 10px;
+  border-radius: 20px;
+}
+.mac .atile {
+  width: 46px;
+  height: 46px;
+  border-radius: 13px;
+}
+.mac .atile .i {
+  width: 21px;
+  height: 21px;
+}
+.mac .acardt b {
+  font-size: 15px;
+}
+.mac .acardt small {
+  font-size: 13.5px;
+}
+.mac .atile2 {
+  width: 26px;
+  height: 26px;
+  border-radius: 13px;
+}
+.mac .athread {
+  font-size: 13.5px;
+}
+.mac .asafe {
+  height: 26px;
+  border-radius: 13px;
+  font-size: 12.5px;
+}
+.mac .aupd {
+  top: 84px;
+  height: 36px;
+  font-size: 14px;
+}
+.mac .aupd b {
+  height: 28px;
+  font-size: 13px;
+}
+.mac .adocv {
+  font-size: 15px;
+}
+.mac .aaboutrow small {
+  font-size: 13px;
+}
+/* Filling the window: the pane is a layer of its own (its view transition), so it rises over the sidebar. */
+.mac .mpane:has(.aview.full) {
+  z-index: 70;
+}

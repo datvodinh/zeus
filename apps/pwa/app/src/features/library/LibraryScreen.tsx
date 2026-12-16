@@ -2,7 +2,6 @@
 // requests list as links. With a project it is the project's Outputs tab. A pull request several threads recorded is one tile, merged by its link.
 import { LibraryTile } from "@app/ui";
 import { useState } from "react";
-import { ArtifactTabs } from "../../components/chrome/ArtifactTabs.tsx";
 import { Mg } from "../../components/chrome/Mg.tsx";
 import { SearchField } from "../../components/chrome/SearchField.tsx";
 import { Seg } from "../../components/chrome/Seg.tsx";
@@ -50,11 +49,10 @@ export function LibraryScreen({ project }: { project?: string }) {
   return (
     <>
       <Tbar
-        title={project ? "Artifacts" : "Library"}
+        title={project ? "Outputs" : "Library"}
         right={
           wide && (
             <>
-              {project && <ArtifactTabs project={project} on="Assets" />}
               <Mg
                 items={filters.map((x) => ({
                   label: x,
@@ -69,11 +67,6 @@ export function LibraryScreen({ project }: { project?: string }) {
           )
         }
       />
-      {!wide && project && !embedded && (
-        <div className="pseg">
-          <ArtifactTabs project={project} on="Assets" />
-        </div>
-      )}
       {!wide && (
         <div className="pseg">
           <Seg options={filters} value={f} onChange={setF} testIds={(x) => `filter-${x.toLowerCase()}`} />

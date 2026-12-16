@@ -6,7 +6,8 @@ export type Block =
   | { kind: "code"; lang: string; text: string }
   | { kind: "quote"; blocks: Block[] }
   | { kind: "table"; head: string[]; align: Align[]; rows: string[][] }
-  | { kind: "rule" };
+  | { kind: "rule" }
+  | { kind: "image"; alt: string; src: string; text: string };
 
 export type Align = "left" | "center" | "right";
 
@@ -57,8 +58,11 @@ function aligns(line: string): Align[] | undefined {
   return out.length > 0 ? out : undefined;
 }
 
-/** The Markdown agents write in chat, line by line: not all of CommonMark. */
-export function blocks(text: string): Block[] {
+const picture = /^!\[([^\]\n]*)\]\(([^)\s]+)(?:\s+"[^"\n]*")?\)$/;
+
+/** The Markdown agents write in chat, line by line: not all of CommonMark. `images`: a line that is only a picture
+ * is its own block, for a document whose pictures are its own files. */
+export function blocks(text: string, images = false): Block[] {
   const lines = text.split("\n");
   const out: Block[] = [];
   let para: string[] = [];
@@ -73,6 +77,7 @@ export function blocks(text: string): Block[] {
     const heading = /^(#{1,6})\s+(.*?)(?:\s+#+)?$/.exec(l);
     const under = lines[i + 1];
     const align = l.includes("|") && under !== undefined ? aligns(under) : undefined;
+    const pic = images ? picture.exec(l) : null;
     if (l === "") {
       flush();
       i++;
@@ -89,6 +94,10 @@ export function blocks(text: string): Block[] {
       flush();
       out.push({ kind: "heading", level: (heading[1] ?? "").length, text: heading[2] ?? "" });
       i++;
+    } else if (pic) {
+      flush();
+      out.push({ kind: "image", alt: pic[1] ?? "", src: pic[2] ?? "", text: l });
+      i++;
     } else if (isRule(l)) {
       flush();
       out.push({ kind: "rule" });
@@ -99,7 +108,7 @@ export function blocks(text: string): Block[] {
       while (i < lines.length && (lines[i] ?? "").trim().startsWith(">")) {
         body.push((lines[i++] ?? "").trim().replace(/^> ?/, ""));
       }
-      out.push({ kind: "quote", blocks: blocks(body.join("\n")) });
+      out.push({ kind: "quote", blocks: blocks(body.join("\n"), images) });
     } else if (align && cells(l).length === align.length) {
       flush();
       const head = cells(l);

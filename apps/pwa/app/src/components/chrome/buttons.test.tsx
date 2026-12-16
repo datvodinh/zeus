@@ -1,7 +1,6 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { expect, test, vi } from "vitest";
-import { ArtifactTabs } from "./ArtifactTabs.tsx";
 import { Back } from "./Back.tsx";
 import { Gb } from "./Gb.tsx";
 import { Mg } from "./Mg.tsx";
@@ -62,16 +61,6 @@ test("Seg is a tab list: the value is selected and a click reports the option", 
   expect(screen.getAllByRole("tab").map((t) => t.getAttribute("aria-selected"))).toEqual(["false", "true"]);
   await userEvent.click(screen.getByTestId("seg-A"));
   expect(onChange).toHaveBeenCalledWith("A");
-});
-
-test("ArtifactTabs replaces the address with the project's files or assets page", async () => {
-  history.replaceState(null, "", "/p/p1/artifacts/files");
-  const before = history.length;
-  render(<ArtifactTabs project="p1" on="Files" />);
-  expect(screen.getByTestId("artifacts-files").getAttribute("aria-selected")).toBe("true");
-  await userEvent.click(screen.getByTestId("artifacts-assets"));
-  expect(location.pathname).toBe("/p/p1/artifacts/assets");
-  expect(history.length).toBe(before);
 });
 
 test("SearchField reports what is typed and is named by its placeholder; it hides in narrow places unless told", async () => {

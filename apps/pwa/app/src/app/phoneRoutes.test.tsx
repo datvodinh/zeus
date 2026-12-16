@@ -27,9 +27,6 @@ test("/p/:project/threads is the Overview pushed over the chat, on Threads, with
 
 test.each([
   ["/p/p1/files", "files"],
-  ["/p/p1/artifacts", "files"],
-  ["/p/p1/artifacts/files", "files"],
-  ["/p/p1/artifacts/assets", "outputs"],
   ["/p/p1/library", "outputs"],
   ["/p/p1/outputs", "outputs"],
   ["/p/p1/schedules", "schedules"],
@@ -84,4 +81,12 @@ test("an agent's desktop's /control takes nothing: an agent's screen is only wat
   );
   expect(screen.getByRole("button", { name: "Back" })).toBeTruthy();
   expect(client.sentOf("screenControl")).toEqual([]);
+});
+
+test("/p/:project/artifacts is See all, and an artifact's name under it is its viewer", () => {
+  show("/p/p1/artifacts");
+  expect(screen.getByTestId("artifacts-screen")).toBeTruthy();
+  expect(screen.getByTestId("title").textContent).toBe("Artifacts");
+  show("/p/p1/artifacts/q4-plan");
+  expect(screen.getByTestId("artifact-viewer")).toBeTruthy();
 });

@@ -1,5 +1,6 @@
 // The client boundary, faked: views a test sets, requests it answers, and a record of what the screen sent.
 import {
+  type ArtifactVm,
   type ChatView,
   type Client,
   type Connection,
@@ -56,6 +57,9 @@ export class FakeClient {
     steps: (id: string): StepsView => this.steps.get(id) ?? stepsView({ thread: id }),
     threads: (project: string) => this.core.chat(project).threads,
     pulls: (project: string): PullVm[] => this.pulls.get(project) ?? this.core.chat(project).pulls,
+    artifacts: (project: string): ArtifactVm[] => this.core.chat(project).artifacts,
+    artifact: (project: string, name: string): ArtifactVm | null =>
+      this.core.chat(project).artifacts.find((a) => a.name === name) ?? null,
     inbox: (): InboxView => this.inbox,
     fleet: (): FleetView => this.fleet,
     cursors: (): { stream: string; sinceSeq: string }[] => [],

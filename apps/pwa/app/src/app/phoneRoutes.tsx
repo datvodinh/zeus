@@ -1,3 +1,4 @@
+import { ArtifactScreen, ArtifactsScreen } from "../features/artifacts/index.ts";
 import { ChatScreen } from "../features/chat/index.ts";
 import { ConnectionsScreen } from "../features/connections/index.ts";
 import { ControlPage, DesktopGrid, DesktopPage } from "../features/desktops/index.ts";
@@ -24,6 +25,12 @@ export function phoneRoute(path: string, onNewProject: () => void) {
   if (ov) return <Overview key={ov.project} project={ov.project} tab={ov.tab} />;
   if ((m = match("/p/:project/coordinator", path)))
     return <CoordinatorScreen project={m.project as string} />;
+  if ((m = match("/p/:project/artifacts", path)))
+    return <ArtifactsScreen key={m.project} project={m.project as string} />;
+  if ((m = match("/p/:project/artifacts/:name", path)))
+    return (
+      <ArtifactScreen key={`${m.project}/${m.name}`} project={m.project as string} name={m.name as string} />
+    );
   if ((m = match("/p/:project/threads/new", path)))
     return <NewThreadPage key={m.project} project={m.project as string} />;
   if ((m = match("/p/:project/schedules/:id", path)))
@@ -62,23 +69,11 @@ export function phoneRoute(path: string, onNewProject: () => void) {
   );
 }
 
-/** The Overview's tab an address names; a project's old Artifacts and Library addresses open Files, as wide. */
+/** The Overview's tab an address names; a project's old Library address opens Outputs, as wide. */
 function overviewOf(path: string): { project: string; tab: OverviewTab } | undefined {
-  for (const sub of [
-    "threads",
-    "schedules",
-    "outputs",
-    "files",
-    "artifacts",
-    "artifacts/files",
-    "artifacts/assets",
-    "library",
-  ]) {
+  for (const sub of ["threads", "schedules", "outputs", "files", "library"] as const) {
     const project = match(`/p/:project/${sub}`, path)?.project;
-    if (project) {
-      if (sub === "threads" || sub === "schedules" || sub === "outputs") return { project, tab: sub };
-      return { project, tab: sub === "artifacts/assets" || sub === "library" ? "outputs" : "files" };
-    }
+    if (project) return { project, tab: sub === "library" ? "outputs" : sub };
   }
   return undefined;
 }
