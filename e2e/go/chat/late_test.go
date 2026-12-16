@@ -12,6 +12,7 @@ import (
 	"testing"
 	"time"
 
+	"example.com/app/e2e/kit"
 	"example.com/app/e2e/stack"
 	pb "example.com/app/shared/gen/protocolv1"
 )
@@ -42,14 +43,17 @@ type lateProject struct {
 
 func startLate(t *testing.T, args ...string) *lateProject {
 	t.Helper()
-	b := stack.StartBroker(t, stack.Options{Args: args})
+	// The state writer commits and watches its branch every second.
+	b := stack.StartBroker(t, stack.Options{Args: append([]string{"-pull-poll=1s"}, args...)})
 	owner, app := b.Owner()
-	app.Subscribe("projects", "fleet")
+	app.Subscribe("projects", "fleet", "inbox")
 	co := b.StartCoordinator(lateScenario("the coordinator computer"))
 	linux := b.Pair(app, stack.MachineOpts{Name: "linux-1", Role: "code", Scenario: lateScenario("linux-1")})
 	cm := machineNamed(t, app, stack.CoordinatorName)
 	pr := app.Do(&pb.Request_ProjectCreate{ProjectCreate: &pb.ProjectCreate{Repository: stack.NewRepository("project"), MakeRepository: true, Name: "Kept", CoordinatorMachine: cm.Id}}).GetProject().GetProject()
 	l := &lateProject{b: b, owner: owner, app: app, co: co, linux: linux, pr: pr, chat: "chat:" + pr.Id}
+	// The policy file is the project's first state commit: once it is pushed, every copy knows what the writer made.
+	l.pushed(t, ".zeus/policy.yaml", "")
 	app.Subscribe(l.chat)
 	l.say(t, app, "First")
 	answered(t, app, pr.Id, "Hello from the coordinator computer.")
@@ -96,14 +100,36 @@ func (l *lateProject) lateThreads(t *testing.T, a *stack.App) []*pb.Thread {
 	return out
 }
 
+// pushed waits until the project's writer committed path to its branch, with body when it is not empty, and has
+// nothing more waiting.
+func (l *lateProject) pushed(t *testing.T, path, body string) {
+	t.Helper()
+	stack.Eventually(t, 30*time.Second, path+" committed", func() bool {
+		got, ok := l.b.GitHub.File(l.pr.Repository, integrationBranch, path)
+		if !ok || (body != "" && got != body) {
+			return false
+		}
+		for _, p := range l.app.Do(&pb.Request_ProjectList{ProjectList: &pb.ProjectList{}}).GetProjects().GetProjects() {
+			if p.Id == l.pr.Id {
+				return p.StateUnpushed == 0
+			}
+		}
+		return false
+	})
+}
+
+// integrationBranch is the integration branch the writer commits .zeus/ to.
+const integrationBranch = "zeus/integration"
+
 // lateWork has the coordinator computer write a chat exchange, a memory entry, a file and a thread while its standby
-// is off, so the standby's copy has none of it.
+// is off, so the standby's copy has none of it. Its writer commits the file before the computer stops.
 func (l *lateProject) lateWork(t *testing.T) {
 	t.Helper()
 	l.linux.Proc.Stop()
 	stack.Eventually(t, 30*time.Second, "the standby is off", func() bool { return !machineNamed(t, l.app, "linux-1").Online })
 	l.say(t, l.app, "Remember the harbor word")
 	answered(t, l.app, l.pr.Id, "Noted.")
+	l.pushed(t, ".zeus/files/notes/late.md", "written late")
 }
 
 // wantLateThread waits for the one thread the late records became, with the report and the file among the project's
@@ -127,18 +153,18 @@ func (l *lateProject) wantLateThread(t *testing.T) {
 	if report == "" {
 		t.Fatal("the report is not among the project's files")
 	}
-	// A text file is in the repository, so the project has it as written; the report names it and no copy goes beside.
-	file := "notes/late.md"
-	get := func(p string) string {
-		t.Helper()
+	read := func(p string) (int, string) {
 		st, body := l.owner.Get("/v1/files/" + l.pr.Id + "/raw?path=" + url.QueryEscape(p))
-		if st != 200 {
-			t.Fatalf("GET %s: %d", p, st)
-		}
-		return string(body)
+		return st, string(body)
 	}
-	text := get(report)
-	for _, want := range []string{"Remember the harbor word", "Noted.", `"harbor word"`, "The harbor word is marzipan", "Check the harbor", "notes/late.md, 12 bytes: in the repository"} {
+	st, text := read(report)
+	if st != 200 {
+		t.Fatalf("GET %s: %d", report, st)
+	}
+	for _, want := range []string{
+		"Remember the harbor word", "Noted.", `"harbor word"`, "The harbor word is marzipan", "Check the harbor",
+		"notes/late.md, 12 bytes: committed to the branch at .zeus/files/notes/late.md before the takeover",
+	} {
 		if !strings.Contains(text, want) {
 			t.Fatalf("the report lacks %q:\n%s", want, text)
 		}
@@ -146,9 +172,16 @@ func (l *lateProject) wantLateThread(t *testing.T) {
 	if strings.Contains(text, "First") {
 		t.Fatalf("the report has what the copy had:\n%s", text)
 	}
-	if got := get(file); got != "written late" {
-		t.Fatalf("the late file: %q", got)
+	// single-writer: the file the coordinator computer committed after the copy is a change the project's writer did
+	// not make. It is the project's once you keep it from the Inbox, not before.
+	if st, _ := read("notes/late.md"); st != 404 {
+		t.Fatalf("the late file is the project's before anyone kept it: %d", st)
 	}
+	kit.Keep(t, l.app, kit.HeldChange(t, l.app, ".zeus/files/notes/late.md"), true)
+	stack.Eventually(t, 30*time.Second, "the kept file is the project's", func() bool {
+		st, got := read("notes/late.md")
+		return st == 200 && got == "written late"
+	})
 	stack.Eventually(t, 60*time.Second, "the coordinator is woken with late.records", func() bool {
 		// The brief names the wake kind too: the thread's title is only in the wake.
 		return strings.Contains(l.co.Calls()+l.linux.Calls(), "Work from "+stack.CoordinatorName)

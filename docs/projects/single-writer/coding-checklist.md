@@ -22,6 +22,8 @@ in [test-checklist.md](test-checklist.md).
 - [x] 1.8 Schedules (D3): the coordinator's script schedules and any naming a connection wait for the person. 2026-12-16.
 - [x] 1.9 The worker's brief and the tools' descriptions. 2026-12-16.
 - [x] 1.10 Docs: the product and engineering pages, `gaps.md`, a change file. 2026-12-16.
+- [x] 1.11 A computer back from away: its writer waits for the broker's mirror, what waits for a commit moves with the
+      project, and a late text file goes beside the report or is held in the Inbox. 2026-12-16.
 
 ## Phase 2: workers lose write keys
 

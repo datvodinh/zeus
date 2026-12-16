@@ -11,6 +11,7 @@ import (
 	"path"
 	"slices"
 	"strings"
+	"sync/atomic"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -52,6 +53,8 @@ type Service struct {
 	pace chan time.Duration
 	// imports take a kept change into its feature's records, by path prefix (Importer).
 	imports map[string]Import
+	// paused keeps Loop from committing and watching (Pause).
+	paused atomic.Bool
 }
 
 func New(q *store.Queries, log *slog.Logger, host Host) *Service {
@@ -109,6 +112,17 @@ func (s *Service) put(ctx context.Context, project string, c store.PutStateChang
 	s.host.Changed(ctx, project)
 	s.Kick()
 	return nil
+}
+
+// Pause stops Loop until Resume: a computer's writer waits from its hello to the broker for the mirror that answers
+// it, which comes once each project its standby took over is set aside, so it never writes or watches one of them.
+func (s *Service) Pause() { s.paused.Store(true) }
+
+// Resume lets Loop commit and watch again, at once.
+func (s *Service) Resume() {
+	if s.paused.Swap(false) {
+		s.Kick()
+	}
 }
 
 // Kick asks the loop to commit now.
@@ -247,6 +261,9 @@ func (s *Service) Loop(ctx context.Context, retry time.Duration) {
 			watch = true
 		case d := <-s.pace:
 			t.Reset(d)
+			continue
+		}
+		if s.paused.Load() {
 			continue
 		}
 		s.pass(ctx, watch)

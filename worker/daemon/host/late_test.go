@@ -2,6 +2,7 @@ package host
 
 import (
 	"bytes"
+	"encoding/hex"
 	"encoding/json"
 	"slices"
 	"strings"
@@ -12,6 +13,7 @@ import (
 	"google.golang.org/protobuf/proto"
 
 	"example.com/app/project/late"
+	"example.com/app/project/state"
 	"example.com/app/shared/common/tunnel"
 	pb "example.com/app/shared/gen/protocolv1"
 )
@@ -99,7 +101,9 @@ func TestTheReportHoldsOnlyLateRecords(t *testing.T) {
 	aside := slices.Concat(early[:4],
 		[]*pb.HostFrame{
 			lateRows(t, "memory_entries", map[string]any{"id": "m2", "subject": "harbor word", "body": "marzipan", "kind": "fact", "status": "active", "actor": "coordinator"}),
-			lateRows(t, "project_files", map[string]any{"project_id": "p1", "path": "notes/late.md", "blob": "pf-late", "size": 10}),
+			lateRows(t, "project_files", map[string]any{"project_id": "p1", "path": "notes/late.md", "blob": "pf-late", "size": 10},
+				map[string]any{"project_id": "p1", "path": "notes/text.md", "blob": "git:" + state.BlobSHA([]byte("text body")), "size": 9}),
+			lateRows(t, "state_changes", map[string]any{"project_id": "p1", "path": ".zeus/files/notes/text.md", "body": `\x` + hex.EncodeToString([]byte("text body"))}),
 			lateRows(t, "events",
 				chatEvent(t, "chat:p1", 1, t0, said("Ada", "Early hello")),
 				chatEvent(t, "chat:p1", 3, t0.Add(3*time.Minute), said("Coordinator", "Second late line")),
@@ -122,7 +126,8 @@ func TestTheReportHoldsOnlyLateRecords(t *testing.T) {
 	sum, files := reportOf(t, s, "p1", k.Took(t0.Add(10*time.Minute)))
 
 	text := files[late.ReportName]
-	if sum.Empty || sum.Files != 1 || files[late.FilesDir+"notes/late.md"] != "late bytes" {
+	// A text file waiting for the writer's commit goes beside the report with the rest: its bytes are not the project's.
+	if sum.Empty || sum.Files != 2 || files[late.FilesDir+"notes/late.md"] != "late bytes" || files[late.FilesDir+"notes/text.md"] != "text body" {
 		t.Fatalf("summary %+v, files %v", sum, files)
 	}
 	for _, gone := range []string{"Early hello", "old fact", "old.md"} {

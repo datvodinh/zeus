@@ -146,7 +146,7 @@ func TestEveryTableTheQueriesNeedIsThere(t *testing.T) {
 	}
 }
 
-// projectTables are the tables the broker's own set drops: project/carry's list and state_changes.
+// projectTables are the tables the broker's own set drops: project/carry's list.
 var projectTables = []string{
 	"projects", "threads", "coordinator_state", "wakes", "schedules", "schedule_runs", "conversations", "peer_messages",
 	"project_outbox", "memory_entries", "memory_versions", "project_files", "project_file_versions", "file_uploads",

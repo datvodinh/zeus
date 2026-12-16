@@ -234,9 +234,14 @@ func TestSubscribeFromCursor(t *testing.T) {
 	late := br.Open()
 	late.Do(&pb.Request_Subscribe{Subscribe: &pb.Subscribe{Streams: []*pb.StreamCursor{{Stream: "chat:" + pr.Id, SinceSeq: 3}}}})
 	late.Wait("chat:"+pr.Id, 10*time.Second, "replay", func(ev *pb.StreamEvent) bool { return ev.Seq == 5 })
+	// The coordinator may answer meanwhile: what came after 5 is live, not replayed.
 	evs := late.Events("chat:" + pr.Id)
-	if len(evs) != 2 || evs[0].Seq != 4 {
-		t.Fatalf("replayed %d from %d", len(evs), evs[0].Seq)
+	if len(evs) < 2 || evs[0].Seq != 4 || evs[1].Seq != 5 {
+		var seqs []uint64
+		for _, ev := range evs {
+			seqs = append(seqs, ev.Seq)
+		}
+		t.Fatalf("replayed %v, want 4 and 5 first", seqs)
 	}
 	if _, err := late.Try(&pb.Request_Subscribe{Subscribe: &pb.Subscribe{Streams: []*pb.StreamCursor{{Stream: "secrets"}}}}); err == nil {
 		t.Fatal("unknown stream accepted")

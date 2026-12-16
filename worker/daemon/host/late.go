@@ -193,6 +193,10 @@ func (s *Service) lateOutBegin(body []byte) ([]byte, error) {
 	blobs := s.blobs
 	s.mu.Unlock()
 	for _, f := range r.Files {
+		if f.Body != nil {
+			out.items = append(out.items, lateItem{path: late.FilesDir + f.Path, text: f.Body})
+			continue
+		}
 		if blobs == nil || !blobs.Has(f.Blob) {
 			s.log.Warn("a late file's bytes are not here", "project", o.Project, "path", f.Path)
 			continue
