@@ -412,7 +412,7 @@ def schedules():
         for s in (ok, bad):
             broker.do({"scheduleAct": {"id": s, "action": "run_now"}})
         broker.do({"agentSet": {"agent": {"harness": "claude-code", "machines": ["linux-02"]}}})
-        broker.do({"credentialSet": {"kind": "connection", "name": "STRIPE_KEY", "description": "A test connection", "plain": True,
+        broker.do({"credentialSet": {"kind": "connection", "name": "STRIPE_KEY", "description": "A test connection",
                                      "values": [{"key": "STRIPE_KEY", "value": "e2e-not-a-secret-0001"}]}})
         app = App(broker)
         try:
