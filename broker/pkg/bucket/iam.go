@@ -13,6 +13,8 @@ import (
 	"net/url"
 	"strings"
 	"time"
+
+	"example.com/app/shared/common/bucketpath"
 )
 
 // IAM is the AWS IAM Query API of the S3 server: AWS's own (https://iam.amazonaws.com) or the one SeaweedFS serves
@@ -116,6 +118,15 @@ func hexSHA(s string) string {
 	return hex.EncodeToString(h[:])
 }
 
+// Put sets the user's policy, the one Mint put there before; a user that is not there is not an error.
+func (c *IAM) Put(ctx context.Context, user, policy string) error {
+	err := c.call(ctx, url.Values{"Action": {"PutUserPolicy"}, "UserName": {user}, "PolicyName": {"assets"}, "PolicyDocument": {policy}}, nil)
+	if gone(err) {
+		return nil
+	}
+	return err
+}
+
 // Mint makes the user name (or takes the one there), puts its policy and makes a new access key for it.
 func (c *IAM) Mint(ctx context.Context, user, policy string) (Key, error) {
 	err := c.call(ctx, url.Values{"Action": {"CreateUser"}, "UserName": {user}}, nil)
@@ -171,11 +182,13 @@ func gone(err error) bool {
 	return errors.As(err, &e) && e.Code == "NoSuchEntity"
 }
 
-// Policy opens the objects under prefix in bucket, and listing them, and nothing else. No bucket-wide action
-// (GetBucketLocation): SeaweedFS turns one into reading every object of the bucket.
-func Policy(bucket, prefix string) string {
+// Policy lets machine read the workspace's assets and write only its own staging folder, and list both: the broker
+// copies a staged file into the assets once its project takes it. No bucket-wide action (GetBucketLocation):
+// SeaweedFS turns one into reading every object of the bucket.
+func Policy(bucket, workspace, machine string) string {
 	return fmt.Sprintf(`{"Version":"2012-10-17","Statement":[`+
-		`{"Effect":"Allow","Action":["s3:GetObject","s3:PutObject","s3:DeleteObject","s3:AbortMultipartUpload","s3:ListMultipartUploadParts"],"Resource":["arn:aws:s3:::%[1]s/%[2]s*"]},`+
-		`{"Effect":"Allow","Action":["s3:ListBucket"],"Resource":["arn:aws:s3:::%[1]s"],"Condition":{"StringLike":{"s3:prefix":["%[2]s*"]}}}]}`,
-		bucket, prefix)
+		`{"Effect":"Allow","Action":["s3:GetObject"],"Resource":["arn:aws:s3:::%[1]s/%[2]s*"]},`+
+		`{"Effect":"Allow","Action":["s3:GetObject","s3:PutObject","s3:DeleteObject","s3:AbortMultipartUpload","s3:ListMultipartUploadParts"],"Resource":["arn:aws:s3:::%[1]s/%[3]s*"]},`+
+		`{"Effect":"Allow","Action":["s3:ListBucket"],"Resource":["arn:aws:s3:::%[1]s"],"Condition":{"StringLike":{"s3:prefix":["%[2]s*","%[3]s*"]}}}]}`,
+		bucket, bucketpath.Assets(workspace), bucketpath.Machine(workspace, machine))
 }

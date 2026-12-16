@@ -14,9 +14,9 @@ import (
 	pb "example.com/app/shared/gen/protocolv1"
 )
 
-// A project with a repository keeps what git should not hold (a binary, a file of 5 MB or more, text holding a
-// secret) in its bucket folder, and git keeps a reference file beside the path (storage.md). The row's blob is
-// "asset:<sha256>"; the object is at the row's path in the project's folder, where every worker's mount sees it.
+// A project with a repository keeps what git should not hold in its bucket folder, and git a reference file beside
+// the path (storage.md). The row's blob is "asset:<sha256>", the object at the row's path in the project's folder.
+// Only the broker writes there: on a computer, Put and Delete ask it to.
 
 const assetBlob = "asset:"
 
@@ -26,6 +26,10 @@ type Assets interface {
 	Get(ctx context.Context, project, p string) (io.ReadCloser, assets.Object, error)
 	Delete(ctx context.Context, project, p string) error
 	List(ctx context.Context, project, prefix string) ([]assets.Object, error)
+	// Promote copies a file a run's computer staged to p of project, when it still hashes to sum (assets.ErrStale
+	// when not), and Unstage drops one (staged.go).
+	Promote(ctx context.Context, project, key, p, sum string) (int64, error)
+	Unstage(ctx context.Context, key string) error
 }
 
 // UseAssets keeps a project's binaries in its bucket folder; without it they stay sealed blobs.
@@ -34,7 +38,9 @@ func (s *Service) UseAssets(a Assets) { s.assets = a }
 func inAssets(blobID string) bool { return strings.HasPrefix(blobID, assetBlob) }
 
 // sealed says the bytes are a sealed blob in the broker's store, the place of a project with no repository.
-func sealed(blobID string) bool { return blobID != "" && !inGit(blobID) && !inAssets(blobID) }
+func sealed(blobID string) bool {
+	return blobID != "" && !inGit(blobID) && !inAssets(blobID) && !inStaging(blobID)
+}
 
 func refFile(p string) string { return GitFolder + assets.RefPath(p) }
 
@@ -77,8 +83,9 @@ func (s *Service) assetBytes(ctx context.Context, f store.ProjectFile) ([]byte, 
 	return b, err
 }
 
-// assetsBack makes the rows follow the project's bucket folder, which runs write through their mount: an object no
-// row names gets a row and a reference file, one rewritten gets a new version, and a row whose object is gone goes.
+// assetsBack makes the rows follow the project's bucket folder when it changed without them (the bucket's owner
+// put a file there by hand, say): an object no row names gets a row and a reference file, one rewritten gets a new
+// version, and a row whose object is gone goes.
 func (s *Service) assetsBack(ctx context.Context, project string) {
 	objs, err := s.assets.List(ctx, project, "")
 	if err != nil {

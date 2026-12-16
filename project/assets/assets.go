@@ -1,6 +1,6 @@
-// Package assets is a project's folder in the S3 bucket: binaries, text of 5 MB or more and text holding a secret
-// no one could redact, kept as they are, not sealed (D5). The objects of every project of a workspace are under
-// <workspace>/assets/<project>/, which every worker mounts read-write with its own keys (D18, D19).
+// Package assets is a project's folder in the S3 bucket, <workspace>/assets/<project>/: what git should not hold,
+// kept as it is, not sealed (D5). Every worker mounts it read only (D18, D19); only the broker writes there, a file a
+// computer staged in its own folder once it is accepted (staging.go).
 package assets
 
 import (

@@ -15,7 +15,8 @@ it is verified, and only after a person confirms it. A merge to `main` releases 
 ## Phase 2: workers lose write keys
 
 - [ ] R2.1 Release. Verify: a run on the trial pushes its branch through the gate. Rollback: the previous release.
-      Result:
+      Result: 2.0.0 published 2026-12-16 (pull request 240), with the broker image and the daemons; the trial check
+      waits for R1.2.
 
 ## Phase 3: bucket staging
 

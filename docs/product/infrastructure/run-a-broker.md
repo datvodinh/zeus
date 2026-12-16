@@ -195,21 +195,25 @@ What to know before turning it on:
 
 Every project with a repository has one folder in the bucket for its assets, `<workspace>/assets/<project>/`:
 binaries, files of 5 MB or more and text holding a secret, stored as they are, with a reference file in git
-([storage.md](storage.md#storage)). Every worker mounts `<workspace>/assets/` read-write with rclone
-([README.md](README.md#workers-share-files-through-git-and-s3)), so workers need to reach the bucket from their own
-networks: an outside bucket (R2, AWS S3) is preferred, and with SeaweedFS only, give workers its address with
-`-s3-public`. A broker with no bucket still runs, and then a project's binaries stay sealed blobs on the computer
+([storage.md](storage.md#storage)). Every worker mounts `<workspace>/assets/` read only with rclone
+([README.md](README.md#workers-share-files-through-git-and-s3)), and only the broker writes there: a run's new or
+changed asset goes through its computer's staging folder, `<workspace>/staging/<machine>/`, and the broker copies it
+in once its proposal is accepted. So workers need to reach the bucket from their own networks: an outside bucket
+(R2, AWS S3) is preferred, and with SeaweedFS only, give workers its address with `-s3-public`. A broker with no bucket still runs, and then a project's binaries stay sealed blobs on the computer
 that holds the project ([gaps.md](../../engineering/gaps.md#git-as-the-source-of-truth-2026-12-06)).
 
 - **A worker's keys.** The broker makes each worker a user of its own through the S3 server's IAM API (`-s3-iam`,
   the S3 address when empty, as SeaweedFS serves it; the stacks start SeaweedFS with `-s3.iam.readOnly=false`),
-  whose policy opens `<workspace>/assets*` only. The worker asks for its keys over its socket (`bucket.access_get`),
-  keeps them 0600 in its state folder and asks again when its mount keeps failing; each ask ends the keys before.
-  Removing the worker deletes its user. A server with no IAM API (R2) takes one key for every worker instead:
-  `BROKER_S3_WORKER_ACCESS_KEY` and `BROKER_S3_WORKER_SECRET_KEY`, which removing a worker does not end.
+  whose policy reads `<workspace>/assets/` and writes only its own staging folder, `<workspace>/staging/<machine>/`.
+  The broker sets every worker's policy again when it starts, so keys made before take the same scope. The worker
+  asks for its keys over its socket (`bucket.access_get`), keeps them 0600 in its state folder and asks again when
+  its mount keeps failing; each ask ends the keys before. Removing the worker deletes its user. A server with no IAM
+  API (R2) takes one key for every worker instead: `BROKER_S3_WORKER_ACCESS_KEY` and `BROKER_S3_WORKER_SECRET_KEY`,
+  which removing a worker does not end and which write whatever you let them, so with it only the read-only mount
+  keeps a worker from writing the assets ([gaps.md](../../engineering/gaps.md#workers-propose-one-writer-commits-2026-12-16)).
 - **The mount.** The daemon downloads rclone at a pinned version (checked against its SHA-256) and mounts the
-  assets at `assets/` in its state folder: FUSE on Linux, `nfsmount` on macOS, WinFsp on Windows. `-rclone` (or
-  `DAEMON_RCLONE`) names an rclone of your own, or `off` for none.
+  assets read only at `assets/` in its state folder: FUSE on Linux, `nfsmount` on macOS, WinFsp on Windows.
+  `-rclone` (or `DAEMON_RCLONE`) names an rclone of your own, or `off` for none.
 
 With `-s3` and `-s3-bucket` the broker keeps its sealed blobs (checkpoints, covers, the files of projects it holds
 itself, the sealed project backups) in a bucket on any server that speaks the S3 API: SeaweedFS in the stacks, or Cloudflare R2, AWS S3 and the

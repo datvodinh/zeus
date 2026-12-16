@@ -23,21 +23,21 @@ const worktreeCoord = `{"rules":[
  {"match":["New event"],"steps":[{"sleep_ms":1}]}
 ]}`
 
-// worktreeWorker draws a picture into the project's bucket folder through the mount, writes a note under
-// .zeus/files/ in its worktree and proposes it. It fails when it was given a synced folder.
+// worktreeWorker draws a picture into its staging folder, writes a note under .zeus/files/ in its worktree and
+// proposes it. It fails when it was given a synced folder.
 const worktreeWorker = `{"rules":[
  {"match":["start: draw"],"steps":[
-   {"tool":"Bash","input":{"command":"test -z \"$PROJECT_FILES\" && test -n \"$PROJECT_ASSETS\" && mkdir -p \"$PROJECT_ASSETS/draw\" && printf 'PNGDATA' > \"$PROJECT_ASSETS/draw/sketch.png\" && git fetch -q origin zeus/integration && git checkout -q -B draw origin/zeus/integration && mkdir -p .zeus/files/notes && printf '# Sketch notes\n' > .zeus/files/notes/sketch.md && echo written","description":"Draw"}},
+   {"tool":"Bash","input":{"command":"test -z \"$PROJECT_FILES\" && test -n \"$PROJECT_ASSETS\" && mkdir -p \"$PROJECT_STAGING/draw\" && printf 'PNGDATA' > \"$PROJECT_STAGING/draw/sketch.png\" && git fetch -q origin zeus/integration && git checkout -q -B draw origin/zeus/integration && mkdir -p .zeus/files/notes && printf '# Sketch notes\n' > .zeus/files/notes/sketch.md && echo written","description":"Draw"}},
    {"mcp":"file_propose","args":{"path":"notes/sketch.md"}},{"text":"drawn"}]}
 ]}`
 
-// A run in a worktree on a worker that mounts the bucket has no synced folder: its picture goes to the project's
-// bucket folder through the mount and shows in Files, and the note it proposes from its worktree lands on the
-// integration branch once the coordinator accepts it (single-writer).
+// A run in a worktree on a worker that mounts the bucket has no synced folder: the picture it leaves in its staging
+// folder and the note it proposes from its worktree are proposals, and once the coordinator accepts them the picture
+// is in the project's bucket folder and in Files and the note on the integration branch (single-writer).
 func TestFilesAreInTheWorktree(t *testing.T) {
 	bucket := kit.NewBucket(t)
-	// One key for every worker, as with a server that makes no users: SeaweedFS takes up to minutes to honour a
-	// key it just made (TestWorkersGetKeysOfTheirOwn covers those).
+	// One key for every worker, as with a server that makes no users (TestAssetsGoThroughStaging covers keys of
+	// their own).
 	env := append(append(bucket.Env, "BROKER_PULL_POLL=1s"), bucket.SharedKey()...)
 	b := stack.StartBroker(t, stack.Options{Args: bucket.Args, Env: env})
 	b.GitHub.Git = true

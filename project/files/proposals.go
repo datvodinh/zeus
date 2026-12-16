@@ -80,7 +80,7 @@ func (s *Service) propose(ctx context.Context, run store.Run, t store.Thread, p 
 			Size: int64(len(raw)),
 		})
 		if err == nil {
-			s.dropBytes(open.Blob)
+			s.dropProposed(ctx, open.Blob)
 		}
 	} else {
 		from := ""
@@ -117,7 +117,7 @@ func proposedAnswer(fp store.FileProposal) map[string]any {
 // closeProposal ends an open proposal and drops its bytes; a decision already made stays as it is.
 func (s *Service) closeProposal(ctx context.Context, fp store.FileProposal, status, note string) {
 	if _, err := s.q.DecideFileProposal(ctx, store.DecideFileProposalParams{ID: fp.ID, Status: status, Note: note}); err == nil {
-		s.dropBytes(fp.Blob)
+		s.dropProposed(ctx, fp.Blob)
 	}
 }
 

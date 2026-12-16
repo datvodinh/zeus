@@ -33,7 +33,7 @@ func TestMachineRoutesAreAboutARun(t *testing.T) {
 	s, _ := unitSide(fakeDB{})
 	want := []string{
 		"DELETE /v1/files/{run}/raw", "GET /v1/checkpoints/{run}", "GET /v1/files/{run}", "GET /v1/files/{run}/raw",
-		"PUT /v1/checkpoints/{run}", "PUT /v1/files/{run}/raw",
+		"POST /v1/files/{run}/staged", "PUT /v1/checkpoints/{run}", "PUT /v1/files/{run}/raw",
 	}
 	if got := patterns(s.MachineRoutes()); !reflect.DeepEqual(got, want) {
 		t.Fatalf("got %v, want %v", got, want)
