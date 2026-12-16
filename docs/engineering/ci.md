@@ -73,9 +73,11 @@ background) against brokers from the `e2e/go` stack, and runs `e2e/apple/mac_pic
 panel in a plain window. The `mac-pictures` artifact holds only the named PNGs (`M<board>.png`, `M<board>-light.png`,
 `-2` for a second window), the windows' accessibility trees and the run's notes. agent-desktop needs Accessibility and
 Screen Recording for the process that starts it; the run reads both with `agent-desktop permissions` (which never
-prompts) and stops before building when one is missing. `e2e/apple/mac-pictures.sh <folder>` takes the same pictures
-from a shell on a Mac that has both. The pictures' build has its own bundle ID (`<prefix>.e2e`), so it never shares
-saved state with an installed app.
+prompts) and stops before building when one is missing. A hosted runner has neither the tool nor a desktop-sized
+display: the run installs agent-desktop (a pinned version) and, with `displayplacer`, moves the display from 1024 by
+768 to 1920 by 1080, so the window opens at its own size with the sidebar showing. `e2e/apple/mac-pictures.sh <folder>`
+takes the same pictures from a shell on a Mac that has both. The pictures' build has its own bundle ID
+(`<prefix>.e2e`), so it never shares saved state with an installed app.
 
 The Mac app's UI tests (`MacUITests`) are not in `apple.yml`: they run on Xcode Cloud once its workflow has a Test
 action for `AppMac` ([gaps.md](gaps.md), The Apple apps' unrun tests).
