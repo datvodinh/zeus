@@ -36,7 +36,7 @@ struct ArtifactMarks {
         return m
     }
 
-    @ViewBuilder
+    @MainActor @ViewBuilder
     func pin(_ anchor: String) -> some View {
         if let p = pins[anchor] {
             ArtifactPin(count: Int(p.count), done: p.done, busy: busy.contains(anchor), ring: ring) { openPin(anchor) }
