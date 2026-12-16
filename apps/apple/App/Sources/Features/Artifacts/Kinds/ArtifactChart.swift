@@ -115,7 +115,7 @@ private struct ChartPlot: View {
             }
             if c.kind == "bar" { bars(ctx, f) } else { lines(ctx, f) }
             let every = max(1, Int(ceil(min(f.widestLabel, 96) / f.slot)))
-            for (i, l) in c.labels.enumerated() where i % every == 0 {
+            for (i, l) in c.labels.enumerated() where i.isMultiple(of: every) {
                 let fit = ChartFrame.fit(l, f.slot * CGFloat(every) - 6)
                 ctx.draw(tick(fit), at: CGPoint(x: f.x(i), y: size.height - 3), anchor: .bottom)
             }
