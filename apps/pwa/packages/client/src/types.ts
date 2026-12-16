@@ -52,6 +52,36 @@ export interface PullVm {
   checkedMs: number;
 }
 
+/** An artifact as its live version has it: what a worker thread published for people to look at. */
+export interface ArtifactVm {
+  project: string;
+  /** Unique in the project, e.g. q4-plan. */
+  name: string;
+  kind: "doc" | "html" | (string & {});
+  title: string;
+  version: number;
+  /** What the version changed, one line. */
+  note: string;
+  /** The thread that made it, the only one that publishes its versions. */
+  thread: string;
+  threadTitle: string;
+  /** The file it opens at, e.g. index.md or index.html. */
+  entry: string;
+  size: number;
+  createdMs: number;
+  updatedMs: number;
+  /** A doc's first lines, for its card; empty for a page. */
+  excerpt: string;
+}
+
+/** An artifact's card under a message, at the version the message reports. */
+export interface ArtifactRefVm {
+  name: string;
+  version: number;
+  title: string;
+  kind: ArtifactVm["kind"];
+}
+
 /** How much a thread's work changes, as of its last saved turn. No files: nothing to show. */
 export interface ChangesVm {
   files: number;
@@ -288,6 +318,7 @@ export type Item =
       approvalRefs: string[];
       outputs: OutputVm[];
       files: FileRefVm[];
+      artifacts: ArtifactRefVm[];
       thread: string;
       threadTitle: string;
       marks?: MarksVm;
@@ -334,7 +365,9 @@ export type Item =
   | (Base & { type: "output"; output: OutputVm })
   | (Base & { type: "turnEnd"; reason: string })
   /** The sender's side of a message between the coordinator and a thread; `thread` is empty inside a thread. */
-  | (Base & { type: "relay"; thread: string; threadTitle: string; text: string });
+  | (Base & { type: "relay"; thread: string; threadTitle: string; text: string })
+  /** Where a thread published a version of an artifact, on the thread's page. */
+  | (Base & { type: "artifact"; artifact: ArtifactVm });
 
 export interface ChatView {
   project: string;
@@ -344,6 +377,8 @@ export interface ChatView {
   workingSinceMs: number;
   threads: ThreadVm[];
   pulls: PullVm[];
+  /** The project's artifacts, newest first. */
+  artifacts: ArtifactVm[];
   loaded: boolean;
 }
 

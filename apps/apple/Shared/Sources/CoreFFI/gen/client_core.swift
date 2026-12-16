@@ -790,6 +790,209 @@ public func FfiConverterTypeApprovalVm_lower(_ value: ApprovalVm) -> RustBuffer 
 
 
 /**
+ * An artifact's card under a message, at the version the message reports.
+ */
+public struct ArtifactRefVm: Equatable, Hashable {
+    public var name: String
+    public var version: Int32
+    public var title: String
+    public var kind: String
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(name: String, version: Int32, title: String, kind: String) {
+        self.name = name
+        self.version = version
+        self.title = title
+        self.kind = kind
+    }
+
+    
+
+    
+}
+
+#if compiler(>=6)
+extension ArtifactRefVm: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeArtifactRefVm: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> ArtifactRefVm {
+        return
+            try ArtifactRefVm(
+                name: FfiConverterString.read(from: &buf), 
+                version: FfiConverterInt32.read(from: &buf), 
+                title: FfiConverterString.read(from: &buf), 
+                kind: FfiConverterString.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: ArtifactRefVm, into buf: inout [UInt8]) {
+        FfiConverterString.write(value.name, into: &buf)
+        FfiConverterInt32.write(value.version, into: &buf)
+        FfiConverterString.write(value.title, into: &buf)
+        FfiConverterString.write(value.kind, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeArtifactRefVm_lift(_ buf: RustBuffer) throws -> ArtifactRefVm {
+    return try FfiConverterTypeArtifactRefVm.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeArtifactRefVm_lower(_ value: ArtifactRefVm) -> RustBuffer {
+    return FfiConverterTypeArtifactRefVm.lower(value)
+}
+
+
+/**
+ * An artifact as its live version has it: what a worker thread published for people to look at
+ * (docs/product/artifacts.md).
+ */
+public struct ArtifactVm: Equatable, Hashable {
+    public var project: String
+    /**
+     * Unique in the project, e.g. q4-plan.
+     */
+    public var name: String
+    /**
+     * doc | html
+     */
+    public var kind: String
+    public var title: String
+    public var version: Int32
+    /**
+     * What the version changed, one line.
+     */
+    public var note: String
+    /**
+     * The thread that made it, the only one that publishes its versions.
+     */
+    public var thread: String
+    public var threadTitle: String
+    /**
+     * The file it opens at, e.g. index.md or index.html.
+     */
+    public var entry: String
+    public var size: Int64
+    public var createdMs: Int64
+    public var updatedMs: Int64
+    /**
+     * A doc's first lines, for its card; empty for a page.
+     */
+    public var excerpt: String
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(project: String, 
+        /**
+         * Unique in the project, e.g. q4-plan.
+         */name: String, 
+        /**
+         * doc | html
+         */kind: String, title: String, version: Int32, 
+        /**
+         * What the version changed, one line.
+         */note: String, 
+        /**
+         * The thread that made it, the only one that publishes its versions.
+         */thread: String, threadTitle: String, 
+        /**
+         * The file it opens at, e.g. index.md or index.html.
+         */entry: String, size: Int64, createdMs: Int64, updatedMs: Int64, 
+        /**
+         * A doc's first lines, for its card; empty for a page.
+         */excerpt: String) {
+        self.project = project
+        self.name = name
+        self.kind = kind
+        self.title = title
+        self.version = version
+        self.note = note
+        self.thread = thread
+        self.threadTitle = threadTitle
+        self.entry = entry
+        self.size = size
+        self.createdMs = createdMs
+        self.updatedMs = updatedMs
+        self.excerpt = excerpt
+    }
+
+    
+
+    
+}
+
+#if compiler(>=6)
+extension ArtifactVm: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeArtifactVm: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> ArtifactVm {
+        return
+            try ArtifactVm(
+                project: FfiConverterString.read(from: &buf), 
+                name: FfiConverterString.read(from: &buf), 
+                kind: FfiConverterString.read(from: &buf), 
+                title: FfiConverterString.read(from: &buf), 
+                version: FfiConverterInt32.read(from: &buf), 
+                note: FfiConverterString.read(from: &buf), 
+                thread: FfiConverterString.read(from: &buf), 
+                threadTitle: FfiConverterString.read(from: &buf), 
+                entry: FfiConverterString.read(from: &buf), 
+                size: FfiConverterInt64.read(from: &buf), 
+                createdMs: FfiConverterInt64.read(from: &buf), 
+                updatedMs: FfiConverterInt64.read(from: &buf), 
+                excerpt: FfiConverterString.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: ArtifactVm, into buf: inout [UInt8]) {
+        FfiConverterString.write(value.project, into: &buf)
+        FfiConverterString.write(value.name, into: &buf)
+        FfiConverterString.write(value.kind, into: &buf)
+        FfiConverterString.write(value.title, into: &buf)
+        FfiConverterInt32.write(value.version, into: &buf)
+        FfiConverterString.write(value.note, into: &buf)
+        FfiConverterString.write(value.thread, into: &buf)
+        FfiConverterString.write(value.threadTitle, into: &buf)
+        FfiConverterString.write(value.entry, into: &buf)
+        FfiConverterInt64.write(value.size, into: &buf)
+        FfiConverterInt64.write(value.createdMs, into: &buf)
+        FfiConverterInt64.write(value.updatedMs, into: &buf)
+        FfiConverterString.write(value.excerpt, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeArtifactVm_lift(_ buf: RustBuffer) throws -> ArtifactVm {
+    return try FfiConverterTypeArtifactVm.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeArtifactVm_lower(_ value: ArtifactVm) -> RustBuffer {
+    return FfiConverterTypeArtifactVm.lower(value)
+}
+
+
+/**
  * How much a thread's work changes, as of its last saved turn. No files: nothing to show.
  */
 public struct ChangesVm: Equatable, Hashable {
@@ -873,6 +1076,10 @@ public struct ChatView: Equatable, Hashable {
      * The project's pull requests this client knows, for the chips.
      */
     public var pulls: [PullVm]
+    /**
+     * The project's artifacts, newest first, for the Overview and the threads' chips.
+     */
+    public var artifacts: [ArtifactVm]
     public var loaded: Bool
 
     // Default memberwise initializers are never public by default, so we
@@ -889,13 +1096,17 @@ public struct ChatView: Equatable, Hashable {
          */threads: [ThreadVm], 
         /**
          * The project's pull requests this client knows, for the chips.
-         */pulls: [PullVm], loaded: Bool) {
+         */pulls: [PullVm], 
+        /**
+         * The project's artifacts, newest first, for the Overview and the threads' chips.
+         */artifacts: [ArtifactVm], loaded: Bool) {
         self.project = project
         self.items = items
         self.working = working
         self.workingSinceMs = workingSinceMs
         self.threads = threads
         self.pulls = pulls
+        self.artifacts = artifacts
         self.loaded = loaded
     }
 
@@ -921,6 +1132,7 @@ public struct FfiConverterTypeChatView: FfiConverterRustBuffer {
                 workingSinceMs: FfiConverterInt64.read(from: &buf), 
                 threads: FfiConverterSequenceTypeThreadVm.read(from: &buf), 
                 pulls: FfiConverterSequenceTypePullVm.read(from: &buf), 
+                artifacts: FfiConverterSequenceTypeArtifactVm.read(from: &buf), 
                 loaded: FfiConverterBool.read(from: &buf)
         )
     }
@@ -932,6 +1144,7 @@ public struct FfiConverterTypeChatView: FfiConverterRustBuffer {
         FfiConverterInt64.write(value.workingSinceMs, into: &buf)
         FfiConverterSequenceTypeThreadVm.write(value.threads, into: &buf)
         FfiConverterSequenceTypePullVm.write(value.pulls, into: &buf)
+        FfiConverterSequenceTypeArtifactVm.write(value.artifacts, into: &buf)
         FfiConverterBool.write(value.loaded, into: &buf)
     }
 }
@@ -3320,6 +3533,9 @@ public enum Item: Equatable, Hashable {
      */
     case message(id: String, tsMs: Int64, author: String, authorName: String, text: String, threadRefs: [String], approvalRefs: [String], outputs: [OutputVm], files: [FileRefVm], 
         /**
+         * The artifacts the message shows, as cards.
+         */artifacts: [ArtifactRefVm], 
+        /**
          * A post from a thread: its id and title.
          */thread: String, threadTitle: String, marks: MarksVm
     )
@@ -3381,6 +3597,11 @@ public enum Item: Equatable, Hashable {
     case turnEnd(id: String, tsMs: Int64, reason: String
     )
     /**
+     * Where a thread published a version of an artifact, on the thread's page.
+     */
+    case artifact(id: String, tsMs: Int64, artifact: ArtifactVm
+    )
+    /**
      * A message between the coordinator and a thread, on the sender's side (contract 19, v1.48). In a chat: what
      * the coordinator sent to `thread`. In a thread: what the thread sent the coordinator (`thread` is empty).
      */
@@ -3407,7 +3628,7 @@ public struct FfiConverterTypeItem: FfiConverterRustBuffer {
         let variant: Int32 = try readInt(&buf)
         switch variant {
         
-        case 1: return .message(id: try FfiConverterString.read(from: &buf), tsMs: try FfiConverterInt64.read(from: &buf), author: try FfiConverterString.read(from: &buf), authorName: try FfiConverterString.read(from: &buf), text: try FfiConverterString.read(from: &buf), threadRefs: try FfiConverterSequenceString.read(from: &buf), approvalRefs: try FfiConverterSequenceString.read(from: &buf), outputs: try FfiConverterSequenceTypeOutputVm.read(from: &buf), files: try FfiConverterSequenceTypeFileRefVm.read(from: &buf), thread: try FfiConverterString.read(from: &buf), threadTitle: try FfiConverterString.read(from: &buf), marks: try FfiConverterTypeMarksVm.read(from: &buf)
+        case 1: return .message(id: try FfiConverterString.read(from: &buf), tsMs: try FfiConverterInt64.read(from: &buf), author: try FfiConverterString.read(from: &buf), authorName: try FfiConverterString.read(from: &buf), text: try FfiConverterString.read(from: &buf), threadRefs: try FfiConverterSequenceString.read(from: &buf), approvalRefs: try FfiConverterSequenceString.read(from: &buf), outputs: try FfiConverterSequenceTypeOutputVm.read(from: &buf), files: try FfiConverterSequenceTypeFileRefVm.read(from: &buf), artifacts: try FfiConverterSequenceTypeArtifactRefVm.read(from: &buf), thread: try FfiConverterString.read(from: &buf), threadTitle: try FfiConverterString.read(from: &buf), marks: try FfiConverterTypeMarksVm.read(from: &buf)
         )
         
         case 2: return .you(id: try FfiConverterString.read(from: &buf), tsMs: try FfiConverterInt64.read(from: &buf), text: try FfiConverterString.read(from: &buf), authorName: try FfiConverterString.read(from: &buf), author: try FfiConverterString.read(from: &buf), marks: try FfiConverterTypeMarksVm.read(from: &buf), quote: try FfiConverterTypeQuoteVm.read(from: &buf)
@@ -3449,7 +3670,10 @@ public struct FfiConverterTypeItem: FfiConverterRustBuffer {
         case 14: return .turnEnd(id: try FfiConverterString.read(from: &buf), tsMs: try FfiConverterInt64.read(from: &buf), reason: try FfiConverterString.read(from: &buf)
         )
         
-        case 15: return .relay(id: try FfiConverterString.read(from: &buf), tsMs: try FfiConverterInt64.read(from: &buf), thread: try FfiConverterString.read(from: &buf), threadTitle: try FfiConverterString.read(from: &buf), text: try FfiConverterString.read(from: &buf)
+        case 15: return .artifact(id: try FfiConverterString.read(from: &buf), tsMs: try FfiConverterInt64.read(from: &buf), artifact: try FfiConverterTypeArtifactVm.read(from: &buf)
+        )
+        
+        case 16: return .relay(id: try FfiConverterString.read(from: &buf), tsMs: try FfiConverterInt64.read(from: &buf), thread: try FfiConverterString.read(from: &buf), threadTitle: try FfiConverterString.read(from: &buf), text: try FfiConverterString.read(from: &buf)
         )
         
         default: throw UniffiInternalError.unexpectedEnumCase
@@ -3460,7 +3684,7 @@ public struct FfiConverterTypeItem: FfiConverterRustBuffer {
         switch value {
         
         
-        case let .message(id,tsMs,author,authorName,text,threadRefs,approvalRefs,outputs,files,thread,threadTitle,marks):
+        case let .message(id,tsMs,author,authorName,text,threadRefs,approvalRefs,outputs,files,artifacts,thread,threadTitle,marks):
             writeInt(&buf, Int32(1))
             FfiConverterString.write(id, into: &buf)
             FfiConverterInt64.write(tsMs, into: &buf)
@@ -3471,6 +3695,7 @@ public struct FfiConverterTypeItem: FfiConverterRustBuffer {
             FfiConverterSequenceString.write(approvalRefs, into: &buf)
             FfiConverterSequenceTypeOutputVm.write(outputs, into: &buf)
             FfiConverterSequenceTypeFileRefVm.write(files, into: &buf)
+            FfiConverterSequenceTypeArtifactRefVm.write(artifacts, into: &buf)
             FfiConverterString.write(thread, into: &buf)
             FfiConverterString.write(threadTitle, into: &buf)
             FfiConverterTypeMarksVm.write(marks, into: &buf)
@@ -3588,8 +3813,15 @@ public struct FfiConverterTypeItem: FfiConverterRustBuffer {
             FfiConverterString.write(reason, into: &buf)
             
         
-        case let .relay(id,tsMs,thread,threadTitle,text):
+        case let .artifact(id,tsMs,artifact):
             writeInt(&buf, Int32(15))
+            FfiConverterString.write(id, into: &buf)
+            FfiConverterInt64.write(tsMs, into: &buf)
+            FfiConverterTypeArtifactVm.write(artifact, into: &buf)
+            
+        
+        case let .relay(id,tsMs,thread,threadTitle,text):
+            writeInt(&buf, Int32(16))
             FfiConverterString.write(id, into: &buf)
             FfiConverterInt64.write(tsMs, into: &buf)
             FfiConverterString.write(thread, into: &buf)
@@ -3759,6 +3991,56 @@ fileprivate struct FfiConverterSequenceTypeApprovalVm: FfiConverterRustBuffer {
         seq.reserveCapacity(Int(len))
         for _ in 0 ..< len {
             seq.append(try FfiConverterTypeApprovalVm.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterSequenceTypeArtifactRefVm: FfiConverterRustBuffer {
+    typealias SwiftType = [ArtifactRefVm]
+
+    public static func write(_ value: [ArtifactRefVm], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterTypeArtifactRefVm.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [ArtifactRefVm] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [ArtifactRefVm]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterTypeArtifactRefVm.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterSequenceTypeArtifactVm: FfiConverterRustBuffer {
+    typealias SwiftType = [ArtifactVm]
+
+    public static func write(_ value: [ArtifactVm], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterTypeArtifactVm.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [ArtifactVm] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [ArtifactVm]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterTypeArtifactVm.read(from: &buf))
         }
         return seq
     }

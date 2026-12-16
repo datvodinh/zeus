@@ -5,7 +5,9 @@
 
 use std::sync::Mutex;
 
-use client_core::view::{ChatView, FleetView, InboxView, PullVm, StepsView, ThreadView, ThreadVm};
+use client_core::view::{
+    ArtifactVm, ChatView, FleetView, InboxView, PullVm, StepsView, ThreadView, ThreadVm,
+};
 
 uniffi::setup_scaffolding!();
 
@@ -118,6 +120,16 @@ impl Core {
 
     pub fn pulls(&self, project: String) -> Vec<PullVm> {
         self.core().pulls(&project)
+    }
+
+    /// The project's artifacts, newest first.
+    pub fn artifacts(&self, project: String) -> Vec<ArtifactVm> {
+        self.core().artifacts(&project)
+    }
+
+    /// One artifact's newest record, if this client has it.
+    pub fn artifact(&self, project: String, name: String) -> Option<ArtifactVm> {
+        self.core().artifact(&project, &name)
     }
 
     pub fn inbox(&self) -> InboxView {

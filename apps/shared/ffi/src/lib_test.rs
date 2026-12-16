@@ -69,6 +69,8 @@ fn the_screens_come_back_as_records() {
     assert!(core.thread("t1".to_owned()).thread.is_none());
     assert_eq!(core.threads("p1".to_owned()), vec![]);
     assert_eq!(core.pulls("p1".to_owned()), vec![]);
+    assert_eq!(core.artifacts("p1".to_owned()), vec![]);
+    assert_eq!(core.artifact("p1".to_owned(), "plan".to_owned()), None);
     assert_eq!(core.inbox().pending, vec![]);
     assert_eq!(core.fleet().machines, vec![]);
 }

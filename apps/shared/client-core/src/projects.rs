@@ -19,7 +19,7 @@ impl Core {
         self.forget_project(&r.id.clone());
     }
 
-    /// Drops what the core holds of a deleted project: its streams, its threads and its pull requests.
+    /// Drops what the core holds of a deleted project: its streams, threads, pull requests and artifacts.
     pub(crate) fn forget_project(&mut self, project: &str) {
         let threads: Vec<String> = self
             .threads
@@ -39,6 +39,7 @@ impl Core {
             self.drop_stream(&s);
         }
         self.pulls.retain(|(p, _), _| p != project);
+        self.artifacts.retain(|(p, _), _| p != project);
     }
 
     /// Whether a stream belongs to a deleted project, so a late event of it is not taken.

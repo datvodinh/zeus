@@ -2,7 +2,10 @@ use serde::Serialize;
 
 use protocol::v1 as pb;
 
-use super::{ApprovalVm, ContentVm, PullVm, QuestionVm, QuoteVm, StartedFromVm, ThreadVm};
+use super::{
+    ApprovalVm, ArtifactRefVm, ArtifactVm, ContentVm, PullVm, QuestionVm, QuoteVm, StartedFromVm,
+    ThreadVm,
+};
 
 #[derive(Serialize, Clone, Debug, Default, PartialEq, Eq)]
 #[cfg_attr(feature = "uniffi", derive(uniffi::Record))]
@@ -129,6 +132,8 @@ pub enum Item {
         approval_refs: Vec<String>,
         outputs: Vec<OutputVm>,
         files: Vec<FileRefVm>,
+        /// The artifacts the message shows, as cards.
+        artifacts: Vec<ArtifactRefVm>,
         /// A post from a thread: its id and title.
         thread: String,
         thread_title: String,
@@ -231,6 +236,12 @@ pub enum Item {
         ts_ms: i64,
         reason: String,
     },
+    /// Where a thread published a version of an artifact, on the thread's page.
+    Artifact {
+        id: String,
+        ts_ms: i64,
+        artifact: ArtifactVm,
+    },
     /// A message between the coordinator and a thread, on the sender's side (contract 19, v1.48). In a chat: what
     /// the coordinator sent to `thread`. In a thread: what the thread sent the coordinator (`thread` is empty).
     Relay {
@@ -256,6 +267,8 @@ pub struct ChatView {
     pub threads: Vec<ThreadVm>,
     /// The project's pull requests this client knows, for the chips.
     pub pulls: Vec<PullVm>,
+    /// The project's artifacts, newest first, for the Overview and the threads' chips.
+    pub artifacts: Vec<ArtifactVm>,
     pub loaded: bool,
 }
 

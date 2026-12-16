@@ -1,7 +1,7 @@
 use protocol::v1 as pb;
 
 use super::{ChatView, FileRefVm, Item, MarksVm, OutputVm, ReactionVm};
-use crate::view::{ContentVm, QuoteVm};
+use crate::view::{ArtifactRefVm, ArtifactVm, ContentVm, QuoteVm};
 
 #[test]
 fn a_message_without_marks_has_them_all_empty() {
@@ -123,6 +123,7 @@ fn every_row_is_tagged_with_its_type_in_camel_case() {
                 approval_refs: vec![],
                 outputs: vec![],
                 files: vec![],
+                artifacts: vec![],
                 thread: String::new(),
                 thread_title: String::new(),
                 marks: MarksVm::default(),
@@ -193,6 +194,14 @@ fn every_row_is_tagged_with_its_type_in_camel_case() {
                 text: String::new(),
             },
         ),
+        (
+            "artifact",
+            Item::Artifact {
+                id: id(),
+                ts_ms: 1,
+                artifact: ArtifactVm::default(),
+            },
+        ),
     ];
     for (tag, row) in rows {
         let v = serde_json::to_value(&row).expect("a row is JSON");
@@ -214,6 +223,12 @@ fn a_row_writes_its_fields_in_camel_case() {
         approval_refs: vec!["a1".to_owned()],
         outputs: vec![],
         files: vec![],
+        artifacts: vec![ArtifactRefVm {
+            name: "q4-plan".to_owned(),
+            version: 2,
+            title: "Q4 plan".to_owned(),
+            kind: "doc".to_owned(),
+        }],
         thread: "t1".to_owned(),
         thread_title: "Fold fix".to_owned(),
         marks: MarksVm {
@@ -228,6 +243,10 @@ fn a_row_writes_its_fields_in_camel_case() {
     assert_eq!(v["threadTitle"], "Fold fix");
     assert_eq!(v["marks"]["replyExcerpt"], "hi");
     assert_eq!(v["marks"]["forwardedFromTitle"], "");
+    assert_eq!(
+        v["artifacts"],
+        serde_json::json!([{"name": "q4-plan", "version": 2, "title": "Q4 plan", "kind": "doc"}])
+    );
 
     let tool = Item::Tool {
         id: "t".to_owned(),
@@ -270,6 +289,7 @@ fn the_chat_is_written_as_camel_case_json_with_every_field_present() {
             "workingSinceMs": 7,
             "threads": [],
             "pulls": [],
+            "artifacts": [],
             "loaded": false
         })
     );

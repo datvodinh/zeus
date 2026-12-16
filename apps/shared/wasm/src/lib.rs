@@ -77,6 +77,14 @@ impl Core {
     pub fn pulls(&self, project: &str) -> String {
         json(&self.0.pulls(project))
     }
+    /// The project's artifacts, newest first.
+    pub fn artifacts(&self, project: &str) -> String {
+        json(&self.0.artifacts(project))
+    }
+    /// One artifact's newest record; null when this client does not have it.
+    pub fn artifact(&self, project: &str, name: &str) -> String {
+        json(&self.0.artifact(project, name))
+    }
     pub fn inbox(&self) -> String {
         json(&self.0.inbox())
     }

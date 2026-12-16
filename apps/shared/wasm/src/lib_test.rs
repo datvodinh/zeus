@@ -64,6 +64,8 @@ fn every_screen_crosses_as_camel_case_json() {
     assert_eq!(thread["items"], serde_json::json!([]));
     assert_eq!(parsed(&core.threads("p1")), serde_json::json!([]));
     assert_eq!(parsed(&core.pulls("p1")), serde_json::json!([]));
+    assert_eq!(parsed(&core.artifacts("p1")), serde_json::json!([]));
+    assert!(parsed(&core.artifact("p1", "plan")).is_null());
     assert_eq!(parsed(&core.inbox())["pending"], serde_json::json!([]));
     assert_eq!(parsed(&core.fleet())["machines"], serde_json::json!([]));
 }

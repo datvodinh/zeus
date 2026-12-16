@@ -611,6 +611,16 @@ public protocol CoreProtocol: AnyObject, Sendable {
      */
     func addSteps(thread: String, json: String) throws 
     
+    /**
+     * One artifact's newest record, if this client has it.
+     */
+    func artifact(project: String, name: String)  -> ArtifactVm?
+    
+    /**
+     * The project's artifacts, newest first.
+     */
+    func artifacts(project: String)  -> [ArtifactVm]
+    
     func chat(project: String)  -> ChatView
     
     func cursors()  -> [Cursor]
@@ -730,6 +740,33 @@ open func addSteps(thread: String, json: String)throws   {try rustCallWithError(
         FfiConverterString.lower(json),uniffiCallStatus
     )
 }
+}
+    
+    /**
+     * One artifact's newest record, if this client has it.
+     */
+open func artifact(project: String, name: String) -> ArtifactVm?  {
+    return try!  FfiConverterOptionTypeArtifactVm.lift(try! rustCall() {
+        uniffiCallStatus in
+    uniffi_ffi_fn_method_core_artifact(
+            self.uniffiCloneHandle(),
+        FfiConverterString.lower(project),
+        FfiConverterString.lower(name),uniffiCallStatus
+    )
+})
+}
+    
+    /**
+     * The project's artifacts, newest first.
+     */
+open func artifacts(project: String) -> [ArtifactVm]  {
+    return try!  FfiConverterSequenceTypeArtifactVm.lift(try! rustCall() {
+        uniffiCallStatus in
+    uniffi_ffi_fn_method_core_artifacts(
+            self.uniffiCloneHandle(),
+        FfiConverterString.lower(project),uniffiCallStatus
+    )
+})
 }
     
 open func chat(project: String) -> ChatView  {
@@ -1097,6 +1134,30 @@ fileprivate struct FfiConverterOptionString: FfiConverterRustBuffer {
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
+fileprivate struct FfiConverterOptionTypeArtifactVm: FfiConverterRustBuffer {
+    typealias SwiftType = ArtifactVm?
+
+    public static func write(_ value: SwiftType, into buf: inout [UInt8]) {
+        guard let value = value else {
+            writeInt(&buf, Int8(0))
+            return
+        }
+        writeInt(&buf, Int8(1))
+        FfiConverterTypeArtifactVm.write(value, into: &buf)
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> SwiftType {
+        switch try readInt(&buf) as Int8 {
+        case 0: return nil
+        case 1: return try FfiConverterTypeArtifactVm.read(from: &buf)
+        default: throw UniffiInternalError.unexpectedOptionalTag
+        }
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
 fileprivate struct FfiConverterSequenceString: FfiConverterRustBuffer {
     typealias SwiftType = [String]
 
@@ -1114,6 +1175,31 @@ fileprivate struct FfiConverterSequenceString: FfiConverterRustBuffer {
         seq.reserveCapacity(Int(len))
         for _ in 0 ..< len {
             seq.append(try FfiConverterString.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterSequenceTypeArtifactVm: FfiConverterRustBuffer {
+    typealias SwiftType = [ArtifactVm]
+
+    public static func write(_ value: [ArtifactVm], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterTypeArtifactVm.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [ArtifactVm] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [ArtifactVm]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterTypeArtifactVm.read(from: &buf))
         }
         return seq
     }
@@ -1327,6 +1413,12 @@ private let initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_ffi_checksum_method_core_add_steps() != 18404) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_ffi_checksum_method_core_artifact() != 11067) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_ffi_checksum_method_core_artifacts() != 17093) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_ffi_checksum_method_core_chat() != 23006) {

@@ -5,10 +5,12 @@
 #[cfg(feature = "uniffi")]
 uniffi::setup_scaffolding!();
 
+mod artifacts;
 pub mod backup;
 mod core;
 mod error;
 pub mod fold;
+mod items;
 mod projects;
 mod screens;
 mod steps;
