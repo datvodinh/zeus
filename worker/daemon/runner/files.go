@@ -52,14 +52,15 @@ func (r *run) projectFiles() *projFiles {
 	}
 	if dir := r.assetsDir(); dir != "" {
 		// A worktree has the project's text files under .zeus/files/, and the mount has the rest.
-		r.assets = dir
+		r.assets, r.staging = dir, r.stagingDir()
 		return nil
 	}
 	root := filepath.Join(r.d.cfg.WorkDir, "projects", r.a.Thread.GetProject())
 	return &projFiles{dir: filepath.Join(root, r.a.Thread.Id), state: filepath.Join(root, r.a.Thread.Id+".sync.json")}
 }
 
-// assetsDir is the project's folder in the mounted bucket when the run works in a git worktree, else "".
+// assetsDir is the project's folder in the mounted bucket when the run works in a git worktree, else "". The mount
+// is read only, so the folder is missing until the project has its first asset.
 func (r *run) assetsDir() string {
 	if r.d.cfg.Assets == nil {
 		return ""
@@ -67,8 +68,14 @@ func (r *run) assetsDir() string {
 	if _, err := os.Stat(filepath.Join(r.cwd, ".git")); err != nil {
 		return ""
 	}
-	dir := r.d.cfg.Assets(r.a.Thread.GetProject())
-	if dir == "" || os.MkdirAll(dir, 0o700) != nil {
+	return r.d.cfg.Assets(r.a.Thread.GetProject())
+}
+
+// stagingDir is where the run leaves the assets it adds or changes, <work>/staging/<project>/<thread>, or "" when
+// this computer cannot send them.
+func (r *run) stagingDir() string {
+	dir := filepath.Join(r.d.cfg.WorkDir, "staging", r.a.Thread.GetProject(), r.a.Thread.Id)
+	if r.d.cfg.Stage == nil || os.MkdirAll(dir, 0o700) != nil {
 		return ""
 	}
 	return dir
@@ -368,4 +375,69 @@ func (r *run) artifactTool(ctx context.Context, tool string, args json.RawMessag
 		return toolsock.Response{Error: err.Error()}, true
 	}
 	return toolsock.Response{Text: text}, true
+}
+
+// stageUp sends what the run left in its staging folder that changed since it last went up: each file to this
+// computer's staging folder in the bucket, then a proposal naming it (proto/openapi/daemon.yaml, runFileStaged). A
+// proposal refused waits for the file to change; a file that did not reach the bucket goes at the next turn end.
+func (r *run) stageUp(ctx context.Context) {
+	if r.staging == "" {
+		return
+	}
+	c, base, err := r.d.httpClient()
+	if err != nil {
+		return
+	}
+	ctx, cancel := context.WithTimeout(ctx, 30*time.Minute)
+	defer cancel()
+	state, sent := r.staging+".json", map[string]string{}
+	if b, err := os.ReadFile(state); err == nil {
+		_ = json.Unmarshal(b, &sent)
+	}
+	present := map[string]bool{}
+	// A folder it cannot read comes again as its own entry with the error, so only files are sent.
+	_ = filepath.WalkDir(r.staging, func(path string, d fs.DirEntry, _ error) error {
+		if d == nil || !d.Type().IsRegular() || strings.HasSuffix(path, ".part") {
+			return nil
+		}
+		rel, _ := filepath.Rel(r.staging, path)
+		rel = filepath.ToSlash(rel)
+		present[rel] = true
+		if sum := fileSha(path); sum != "" && sent[rel] != sum && r.stageOne(ctx, c, base, rel, path, sum) {
+			sent[rel] = sum
+		}
+		return nil
+	})
+	for rel := range sent {
+		if !present[rel] {
+			delete(sent, rel)
+		}
+	}
+	b, _ := json.Marshal(sent)
+	_ = os.WriteFile(state, b, 0o600)
+}
+
+// stageOne puts one file, whose SHA-256 is sum, in the bucket and proposes it; it says whether the broker answered.
+func (r *run) stageOne(ctx context.Context, c *http.Client, base, rel, path, sum string) bool {
+	key, size, err := r.d.cfg.Stage(ctx, r.a.Thread.GetProject(), r.a.Thread.Id, rel, path, sum)
+	if err != nil {
+		r.d.log.Warn("staged file upload", "run", r.id, "path", rel, "err", err)
+		return false
+	}
+	q := url.Values{"path": {rel}, "key": {key}, "sha256": {sum}, "size": {strconv.FormatInt(size, 10)}}
+	req, _ := http.NewRequestWithContext(ctx, http.MethodPost, base+"/v1/files/"+r.id+"/staged?"+q.Encode(), nil)
+	res, err := c.Do(req)
+	if err != nil {
+		r.d.log.Warn("staged file proposal", "run", r.id, "path", rel, "err", err)
+		return false
+	}
+	_ = res.Body.Close()
+	switch {
+	case res.StatusCode >= http.StatusInternalServerError:
+		r.d.log.Warn("staged file proposal", "run", r.id, "path", rel, "status", res.StatusCode)
+		return false
+	case res.StatusCode != http.StatusOK:
+		r.d.log.Info("staged file refused", "run", r.id, "path", rel, "status", res.StatusCode)
+	}
+	return true
 }

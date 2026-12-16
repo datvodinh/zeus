@@ -198,6 +198,9 @@ func (s *Service) readFile(ctx context.Context, project string, t *store.Thread,
 			if fp.Deleted {
 				return wire.Errf("not_found", "no such file")
 			}
+			if inStaging(fp.Blob) {
+				return wire.Errf("not_found", "%s waits in the staging folder of the computer that made it", p)
+			}
 			return s.blobs.Get(project, fp.Blob, w)
 		}
 	}

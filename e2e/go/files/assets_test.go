@@ -144,8 +144,8 @@ func TestBigFilesGoToTheBucket(t *testing.T) {
 	}
 }
 
-// What a run writes to the project's bucket folder through the mount shows in Files with a reference file in git,
-// and what it removes leaves them. Here the test writes the object as the mount would.
+// What the bucket's owner puts in the project's bucket folder by hand, with keys of their own, shows in Files with a
+// reference file in git, and what they remove leaves them. A worker's keys write no such thing (TestAssetsGoThroughStaging).
 func TestProjectBucketFolder(t *testing.T) {
 	s := startAssets(t)
 	key := s.folder(t) + "renders/frame.png"

@@ -38,7 +38,7 @@ messages and keeps sign-in and secrets ([model.md](../model.md#two-layers)). Wha
 | Apple apps | `apps/apple` (SwiftUI, Tuist) | iPhone, iPad, Mac | Native UI over the same core |
 | Postgres | `compose.yaml` | Next to the broker | All durable state |
 | OpenBao (optional) | `compose.yaml` | Next to the broker | Holds the keys that seal stored credentials, the machine CA's key, and the broker's own secrets |
-| S3 bucket (optional) | SeaweedFS in `compose.yaml`, or your own | Next to the broker or elsewhere | The broker's sealed blobs |
+| S3 bucket (optional) | SeaweedFS in `compose.yaml`, or your own | Next to the broker or elsewhere | The broker's sealed blobs and the projects' assets |
 
 ```mermaid
 flowchart LR
@@ -184,9 +184,9 @@ Why: passing files through the broker would turn a control plane into a data pla
 it twice. Git already gives agents a shared history and conflict resolution with tools they know, but it handles
 binaries badly, so they go to a store built for them while their references stay reviewable in git. A document left
 in a bucket has neither history nor review, which is why text leaves git only when it is too big or cannot be made
-safe. The text half is built for the project's files (`.zeus/files/`, [Storage](storage.md#storage)); the S3 half is
-designed, not built: today the bucket is the store for sealed blobs, and workers reach it only through the broker's
-sync ([the design](../../projects/git-source-of-truth/design.md#5-binaries-go-to-s3)).
+safe. Both halves are built for the project's files ([Storage](storage.md#storage)): text at `.zeus/files/`, and
+assets in the project's folder in the bucket, which every worker mounts read only and only the broker writes, a run's
+new file from its computer's staging folder once its proposal is accepted.
 
 ### Agents connect to outside systems themselves
 

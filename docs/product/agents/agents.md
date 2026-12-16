@@ -50,6 +50,12 @@ What the daemon gives every worker (`worker/daemon/runner/run.go`):
   30 days). `report_output` takes kind `pr` or `link` only: a file, or a `project:` url, is refused with a reply that
   says to commit the file, push and `open_pull_request`, so a thread's result is its pull request.
   The policy treats this folder like the thread's own (`file_read`, `file_write`). Scripts get none.
+- **The project's assets instead**, for a run in a worktree on a computer that mounts the bucket: no synced folder,
+  the project's folder in the bucket in `$PROJECT_ASSETS`, read only, and a staging folder in `$PROJECT_STAGING`
+  (`<work>/staging/<project>/<thread id>/`), both named in the brief. A new or changed asset left at its path in the
+  staging folder goes, when the turn ends and before the turn end is reported, to the computer's staging folder in the
+  bucket and is proposed; once the coordinator accepts it the broker copies it in. A file goes again only when it
+  changed. Removing an asset is `file_propose` with `delete` ([storage.md](../infrastructure/storage.md#one-writer)).
 - **A brief** appended to the system prompt: the thread's title and goal, how to use the agent tools, that its
   result is a pull request or an artifact and that a result people look at (a report, a plan to review, a page to
   click through) is drafted under `artifacts/<name>/` and published with `artifact_publish`

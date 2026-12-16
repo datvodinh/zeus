@@ -73,6 +73,9 @@ func proposalIDs(args map[string]any) []string {
 // acceptProposal writes a proposal over the version it was made from. When the file moved on it writes nothing and
 // is stale, with the proposed text, so the coordinator can merge it into the current version itself.
 func (s *Service) acceptProposal(ctx context.Context, fp store.FileProposal) (map[string]any, error) {
+	if key, ok := stagedKey(fp.Blob); ok {
+		return s.acceptStaged(ctx, fp, key)
+	}
 	out := map[string]any{"id": fp.ID, "path": fp.Path}
 	var (
 		f        store.ProjectFile
@@ -131,6 +134,10 @@ func (s *Service) acceptProposal(ctx context.Context, fp store.FileProposal) (ma
 func (s *Service) showProposal(ctx context.Context, fp store.FileProposal) map[string]any {
 	out := map[string]any{"id": fp.ID, "path": fp.Path, "thread": fp.ThreadID, "base_version": fp.BaseVersion, "what": s.proposalLine(ctx, fp)}
 	if fp.Deleted {
+		return out
+	}
+	if inStaging(fp.Blob) {
+		out["binary"], out["size"], out["staged"] = true, fp.Size, true
 		return out
 	}
 	var buf bytes.Buffer

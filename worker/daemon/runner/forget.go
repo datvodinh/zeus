@@ -8,15 +8,10 @@ import (
 )
 
 // Forget removes the folders a deleted project's threads left on this computer: each thread's own folder (a
-// worktree leaves its repository's list too) and the copy of the project's files. A run of it that is still here
-// keeps its folder; the broker stopped it, and it is gone at the next Forget or by hand.
+// worktree leaves its repository's list too), the copy of the project's files and the staging folders. A run of it
+// that is still here keeps its folders; the broker stopped it, and they are gone at the next Forget or by hand.
 func (d *Runner) Forget(project string) {
 	if !plainName(project) {
-		return
-	}
-	root := filepath.Join(d.cfg.WorkDir, "projects", project)
-	entries, err := os.ReadDir(root)
-	if err != nil {
 		return
 	}
 	running := map[string]bool{}
@@ -25,9 +20,29 @@ func (d *Runner) Forget(project string) {
 		running[r.a.GetThread().GetId()] = true
 	}
 	d.mu.Unlock()
+	copies := d.forgetIn(filepath.Join(d.cfg.WorkDir, "projects", project), ".sync.json", running)
+	staging := d.forgetIn(filepath.Join(d.cfg.WorkDir, "staging", project), ".json", running)
+	if !copies && !staging {
+		return
+	}
+	for _, src := range d.cfg.Repos {
+		if _, err := os.Stat(filepath.Join(src, ".git")); err == nil {
+			_ = exec.Command("git", "-C", src, "worktree", "prune").Run()
+		}
+	}
+	d.log.Info("a deleted project's folders were removed", "project", project)
+}
+
+// forgetIn removes what root holds of each thread not running here: its folder and the state file named with the
+// suffix state, and with the folder the thread's own; root goes too when no run uses it. It says root was there.
+func (d *Runner) forgetIn(root, state string, running map[string]bool) bool {
+	entries, err := os.ReadDir(root)
+	if err != nil {
+		return false
+	}
 	busy := false
 	for _, e := range entries {
-		thread := strings.TrimSuffix(e.Name(), ".sync.json")
+		thread := strings.TrimSuffix(e.Name(), state)
 		if !plainName(thread) {
 			continue
 		}
@@ -43,12 +58,7 @@ func (d *Runner) Forget(project string) {
 	if !busy {
 		_ = os.RemoveAll(root)
 	}
-	for _, src := range d.cfg.Repos {
-		if _, err := os.Stat(filepath.Join(src, ".git")); err == nil {
-			_ = exec.Command("git", "-C", src, "worktree", "prune").Run()
-		}
-	}
-	d.log.Info("a deleted project's folders were removed", "project", project)
+	return true
 }
 
 // plainName is an id that names one folder: not empty, no separator, not a dot.

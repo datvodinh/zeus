@@ -52,7 +52,18 @@ final class ArtifactsTests: AppCase {
         see(board)
         board.tap()
 
-        see(el("artifact-sandbox"))
+        tap("artifact-sandbox")
+        see(el("artifact-about"))
+        see(text("No internet"))
+        app.swipeDown(velocity: .fast)
+        gone(el("artifact-about"))
+        tap("thread-back")
+        let opened = preview("Open Release board")
+        see(opened)
+        XCTAssertFalse(preview("Open Release board, updated").exists, "the board was opened")
+
+        // Reading and tapping inside the page come last: on the CI simulator the app soon stops taking taps after them.
+        opened.tap()
         let page = app.webViews.matching(identifier: "artifact-frame").firstMatch
         see(page.staticTexts["42"], 60)
         see(page.staticTexts["no cookie"])
@@ -61,15 +72,6 @@ final class ArtifactsTests: AppCase {
         away.tap()
         try await Task.sleep(for: .seconds(3))
         XCTAssertTrue(page.staticTexts["42"].exists, "the page left its own files: \(screen())")
-
-        tap("artifact-sandbox")
-        see(el("artifact-about"))
-        see(text("No internet"))
-        app.swipeDown(velocity: .fast)
-        gone(el("artifact-about"))
-        tap("thread-back")
-        see(preview("Open Release board"))
-        XCTAssertFalse(preview("Open Release board, updated").exists, "the board was opened")
     }
 
     /// The desk: a page opens in the pane, fills the window over the sidebar and the chat, and goes back to the pane
@@ -87,15 +89,14 @@ final class ArtifactsTests: AppCase {
         see(board, 60)
         board.tap()
         see(el("pane"))
-        let page = app.webViews.matching(identifier: "artifact-frame").firstMatch
-        see(page.staticTexts["42"], 60)
+        see(el("artifact-frame"))
         XCTAssertTrue(el("side-inbox").isHittable)
 
         tap("artifact-fill")
         let back = button("Back to the Pane")
         see(back)
         gone(el("side-inbox"))
-        see(app.webViews.matching(identifier: "artifact-frame").firstMatch.staticTexts["42"], 60)
+        see(el("artifact-frame"))
         back.tap()
         see(button("Fill the Window"))
         see(el("side-inbox"))
@@ -108,6 +109,9 @@ final class ArtifactsTests: AppCase {
             see(button("Fill the Window"))
             XCTAssertTrue(el("pane").exists, "Escape gives the page back to the pane before it closes the pane")
         #endif
+
+        // Reading inside the page comes last: on the CI simulator the app soon stops taking taps after it.
+        see(app.webViews.matching(identifier: "artifact-frame").firstMatch.staticTexts["42"], 60)
     }
 
     private func card(_ title: String) -> XCUIElement {

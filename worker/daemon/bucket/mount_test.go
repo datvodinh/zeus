@@ -19,12 +19,15 @@ func TestTheKeysStayOutOfTheCommandLine(t *testing.T) {
 		if strings.Contains(strings.Join(args, " "), "SK") || strings.Contains(strings.Join(args, " "), "AK") {
 			t.Fatalf("%s: keys in %v", goos, args)
 		}
-		if args[1] != "zassets:b/w1/assets" || args[2] != "/mnt/assets" {
+		if args[1] != "zassets:b/w1/assets/" || args[2] != "/mnt/assets" {
 			t.Fatalf("%s: %v", goos, args)
 		}
 		want := map[string]string{"darwin": "nfsmount", "linux": "mount", "windows": "mount"}[goos]
 		if args[0] != want {
 			t.Fatalf("%s mounts with %s", goos, args[0])
+		}
+		if !slices.Contains(args, "--read-only") {
+			t.Fatalf("%s mounts the assets writable: %v", goos, args)
 		}
 	}
 	env := Env(access)

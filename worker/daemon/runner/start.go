@@ -145,11 +145,15 @@ func (r *run) start(ctx context.Context) error {
 			"thread sees it. A change made from an older version than the project has by then is not written over it."
 	}
 	if r.assets != "" {
-		sys += "\n\nProject assets: " + r.assets + " (also $PROJECT_ASSETS), the project's folder in its bucket, shared by every thread at once. " +
-			"Binaries, files of 5 MB or more and text holding a secret you cannot redact go there. A text file for the project's files goes " +
-			"in your worktree under .zeus/files/ and reaches the others through file_propose, never your pull request, which cannot " +
-			"carry .zeus/. What you write in the bucket folder shows in Files within minutes, with a reference file committed to the " +
-			"project's .zeus/files/."
+		sys += "\n\nProject assets: " + r.assets + " (also $PROJECT_ASSETS), the project's folder in its bucket, read only and shared by " +
+			"every thread at once, missing until the project has an asset. Binaries, files of 5 MB or more and text holding a secret you cannot redact belong there. A text file " +
+			"for the project's files goes in your worktree under .zeus/files/ and reaches the others through file_propose, never your " +
+			"pull request, which cannot carry .zeus/."
+		if r.staging != "" {
+			sys += " To add or change an asset, write it at the same path under " + r.staging + " (also $PROJECT_STAGING): it is " +
+				"proposed when your turn ends, and once the coordinator accepts it, it is in the bucket folder and in Files, with a " +
+				"reference file committed to the project's .zeus/files/. To remove one, use file_propose with delete."
+		}
 	}
 	if r.host {
 		sys += "\n\nYou drive this computer's real screen, the person's own desktop, through the computer_* tools. Take a screenshot first, then act. " +
@@ -195,6 +199,9 @@ func (r *run) start(ctx context.Context) error {
 	}
 	if r.assets != "" {
 		env["PROJECT_ASSETS"] = r.assets
+	}
+	if r.staging != "" {
+		env["PROJECT_STAGING"] = r.staging
 	}
 	if err := r.signIn(ctx, env, &spec); err != nil {
 		r.sock.Close()

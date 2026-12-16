@@ -66,8 +66,8 @@ type Service struct {
 	// Sign signs with this computer's machine key: the grants for the secrets its projects' runs get. Set once,
 	// before Open.
 	Sign func(msg []byte) []byte
-	// Assets is the projects' bucket folders through this worker's keys; set once, before Open. A broker with no
-	// bucket gives no keys, and then a project's binaries stay sealed blobs.
+	// Assets is the projects' bucket folders through this worker's keys, which write only its staging folder; set
+	// once, before Open. A broker with no bucket gives no keys, and then a project's binaries stay sealed blobs.
 	Assets *bucket.Store
 	// Kept is told each project whose copy this computer now keeps as its standby; set once, before Open.
 	Kept func(project string)
@@ -114,7 +114,7 @@ func (s *Service) Open(ctx context.Context, url string) (schema int64, err error
 		}
 	})
 	sd := side.New(side.Config{}.WithDefaults(), side.Deps{
-		Pool: pool, Q: store.New(pool), Log: elog, Blobs: blobs, Assets: s.assets(ctx), Online: s.online, Logger: s.log,
+		Pool: pool, Q: store.New(pool), Log: elog, Blobs: blobs, Assets: s.assets(ctx, c), Online: s.online, Logger: s.log,
 		Leases: c, Logins: c, Credentials: c, Models: c, StepUp: c, GitHub: c, Control: c,
 	})
 	run, stop := context.WithCancel(context.WithoutCancel(ctx))
@@ -129,8 +129,8 @@ func (s *Service) Open(ctx context.Context, url string) (schema int64, err error
 	return schema, nil
 }
 
-// assets is the bucket when this worker can open it, else nil.
-func (s *Service) assets(ctx context.Context) files.Assets {
+// assets is the bucket when this worker can open it, else nil: read with its keys, written by the broker.
+func (s *Service) assets(ctx context.Context, broker bucket.Broker) files.Assets {
 	if s.Assets == nil {
 		return nil
 	}
@@ -140,7 +140,7 @@ func (s *Service) assets(ctx context.Context) files.Assets {
 		s.log.Info("the projects' binaries stay sealed blobs here", "why", err)
 		return nil
 	}
-	return s.Assets
+	return &bucket.Assets{Store: s.Assets, Broker: broker}
 }
 
 func tick(ctx context.Context, sd *side.Side) {

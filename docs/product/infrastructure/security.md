@@ -53,7 +53,7 @@ flowchart LR
 | You (signed-in app session) | Everything: create projects, store credentials, pair and revoke machines, approve, set rules | Always-allow a secret, a message between threads, a branch push, a pairing or a capability write; approve an always-blocked action |
 | Coordinator (a turn on the project's coordinator machine) | Read the project's chat, threads and memory; start, message, steer, resolve threads; merge its threads' pull requests into the integration branch; create schedules (active at once, shown in the chat with Pause) | Approve anything; read a stored secret (it sees names and descriptions); touch a repository's files or run commands (its host's tools are off) |
 | Daemon | Act on runs assigned to it: lease that run's secrets, ask approvals, report events, fetch its checkpoints. Run the coordinator turns the broker handed it | Act on another machine's runs or turns; resolve approvals; read the vault |
-| Worker harness | Use its tools inside policy; call the agent MCP tools (progress, outputs, messages, sessions, PRs via the broker, capability calls) | Reach a host the proxy refuses; push anything but its thread's own branch (a push passes the broker's gate, and PRs go through the broker's GitHub App) |
+| Worker harness | Use its tools inside policy; call the agent MCP tools (progress, outputs, messages, sessions, PRs via the broker, capability calls) | Reach a host the proxy refuses; push anything but its thread's own branch (a push passes the broker's gate, and PRs go through the broker's GitHub App); write the project's assets (its mount is read only, and a new asset waits in its staging folder as a proposal) |
 | Peer thread | Send messages that arrive labeled `peer`, subject to the inbound setting and loop limits | Approve, or steer a thread that is not its own child |
 
 ## The editor
@@ -223,13 +223,16 @@ broker learns nothing from it.
 | Swapped first daemon download | The broker checks the release against the release key and every binary against it before serving any; the install scripts compare the download with the checked SHA-256 before they run it ([Daemon downloads](run-a-broker.md#daemon-downloads)) | The script comes from the broker, which signs the computer's certificate anyway; with `-unsigned-downloads`, anyone who can write the downloads folder chooses what is installed |
 | An agent pushes over the integration branch, the default branch or another thread's work | Computers get git tokens that only read. A push goes to the broker's gate, which takes it only when the permit the project's computer asked for names every ref it updates: the thread's own `thread/<id>` branch of its task's repository, for 5 minutes; the gate pushes with the App's write key, which never leaves the broker ([secrets.md](secrets.md#the-push-gate)) | A remote over SSH, or a credential the person keeps on that computer, is not the App's and is not gated |
 | A paired computer writes a project's repository it does not hold | The broker runs a repository change (a commit, a branch, a pull request, a merge) and gives a permit to push only for the computer that holds the project, and a repository belongs to one project across every workspace | The computer that holds the project commits its `.zeus/` and merges its pull requests: taken over, it can do that |
+| An agent or a computer writes a project's assets in the bucket | Computers mount the assets read only, and a computer's own keys write only its staging folder. The broker copies a staged file in only for the computer that holds the project, once its proposal is accepted, and only while it hashes to what the proposal named ([storage.md](storage.md#one-writer)) | A server with no IAM API (R2) shares one key among the computers, which the broker cannot scope ([gaps.md](../../engineering/gaps.md#workers-propose-one-writer-commits-2026-12-16)); the computer that holds the project has the broker write its assets: taken over, it can do that |
 | Malicious daemon update | Offline-signed manifest, pinned key, SHA-256, no downgrades, rollback; the broker offers only a release it checked | A stolen release key; keep it offline |
 | Broker compromise | Out of scope: the broker is the root of trust | Everything |
 
 ## Reporting and audit
 
 The `audit` table records every approval decision (by policy or by you), every lease and git credential, every
-permit to push and every push the broker's gate passes or refuses ([secrets.md](secrets.md#the-push-gate)), device
+permit to push and every push the broker's gate passes or refuses ([secrets.md](secrets.md#the-push-gate)), every
+asset the broker copies in or removes for a project's computer and every such write it refuses (`asset.promote`,
+`asset.remove`, `asset.refused`; [storage.md](storage.md#one-writer)), device
 sign-ins on a computer (`login.required`, `login.done`), capability calls and results, credential and rule changes,
 machine decisions and scopes, checkpoint uploads and restores, pull requests opened, merged and refused, session sends
 and project creation, and every sign-in, refusal, step-up and sign-out of a known person, with the address and the

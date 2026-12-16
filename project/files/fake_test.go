@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"example.com/app/project/assets"
+	"example.com/app/shared/common/bucketpath"
 	"example.com/app/shared/common/wire"
 	pb "example.com/app/shared/gen/protocolv1"
 )
@@ -120,10 +121,32 @@ func (g *fakeGit) file(p string) (string, bool) {
 	return string(b), ok
 }
 
-// fakeAssets stands in for the projects' bucket folders: objects by project and path.
-type fakeAssets struct{ objs map[string][]byte }
+// fakeAssets stands in for the projects' bucket folders: objects by project and path, and the files computers
+// staged, by key.
+type fakeAssets struct{ objs, staged map[string][]byte }
 
-func newFakeAssets() *fakeAssets { return &fakeAssets{objs: map[string][]byte{}} }
+func newFakeAssets() *fakeAssets {
+	return &fakeAssets{objs: map[string][]byte{}, staged: map[string][]byte{}}
+}
+
+func (a *fakeAssets) Promote(_ context.Context, project, key, p, sum string) (int64, error) {
+	st, ok := bucketpath.ParseStaged(key)
+	if !ok || st.Project != project || st.Path != p || st.SHA256 != sum {
+		return 0, assets.ErrNotStaged
+	}
+	b, ok := a.staged[key]
+	if !ok || shaHex(b) != sum {
+		return 0, assets.ErrStale
+	}
+	a.objs[project+"/"+p] = b
+	delete(a.staged, key)
+	return int64(len(b)), nil
+}
+
+func (a *fakeAssets) Unstage(_ context.Context, key string) error {
+	delete(a.staged, key)
+	return nil
+}
 
 func (a *fakeAssets) Put(_ context.Context, project, p string, r io.Reader, _ int64, _ string) error {
 	b, err := io.ReadAll(r)

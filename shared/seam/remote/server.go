@@ -35,6 +35,8 @@ type Server struct {
 	// Writes refuses to have the broker write repo for host: only the computer that holds the project the
 	// repository belongs to may, and any while no project has it. Nil refuses none.
 	Writes func(ctx context.Context, host, repo string) error
+	// Bucket writes the projects' assets for the computer that holds each; nil when the broker keeps no bucket.
+	Bucket seam.Bucket
 }
 
 // Permits gives out permits to push.
@@ -278,6 +280,8 @@ func (s *Server) Answer(ctx context.Context, body []byte) ([]byte, error) {
 		if a.next(&m); a.err == nil {
 			err = s.Control.MessageProject(ctx, m)
 		}
+	case "bucket.promote", "bucket.remove", "bucket.unstage":
+		out, err = s.bucket(ctx, q.Method, a)
 	default:
 		return nil, wire.Errf("bad_request", "the control side does not know %q", q.Method)
 	}

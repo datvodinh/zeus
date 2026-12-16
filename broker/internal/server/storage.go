@@ -10,7 +10,6 @@ import (
 	"example.com/app/broker/pkg/bucket"
 	"example.com/app/project/assets"
 	"example.com/app/project/blob"
-	"example.com/app/project/files"
 )
 
 // WorkerBucket is how workers reach the broker's bucket: Public is the S3 address they use (the broker's own when
@@ -21,25 +20,44 @@ type WorkerBucket struct {
 	Key         bucket.Key
 }
 
-// openAssets opens the workspace's assets, <workspace>/assets/ in the broker's bucket, and the service that gives
-// each worker its keys to them. With no bucket a project's binaries stay sealed blobs and workers get no keys.
-func openAssets(workspace string, cfg *Config, log *slog.Logger) (*bucket.Service, files.Assets, error) {
+// openAssets opens the workspace's assets, <workspace>/assets/ in the broker's bucket, with the broker's own keys,
+// and the service that gives each worker its keys to them. With no bucket a project's binaries stay sealed blobs
+// and workers get no keys.
+func (s *Server) openAssets(ctx context.Context, cfg *Config, log *slog.Logger) error {
 	b := cfg.Blobs
-	svc := bucket.New(bucket.Config{
+	s.bucket = bucket.New(bucket.Config{
 		Endpoint: b.Endpoint, Public: cfg.Workers.Public, Bucket: b.Bucket, Region: b.Region,
 		AccessKey: b.AccessKey, SecretKey: b.SecretKey, IAM: cfg.Workers.IAM, WorkerKey: cfg.Workers.Key,
-	}, workspace, log)
+	}, s.workspace, log)
 	if !b.Use() {
-		return svc, nil, nil
+		return nil
 	}
 	st, err := assets.Open(assets.Config{
 		Endpoint: b.Endpoint, Region: b.Region, Bucket: b.Bucket, AccessKey: b.AccessKey, SecretKey: b.SecretKey,
-		Prefix: svc.Prefix(),
+		Prefix: s.bucket.Prefix(),
 	})
 	if err != nil {
-		return nil, nil, err
+		return err
 	}
-	return svc, st, nil
+	s.assets, s.assetStore = st, st
+	go s.scopeWorkerKeys(context.WithoutCancel(ctx))
+	return nil
+}
+
+// scopeWorkerKeys puts this version's policy on every worker's keys to the bucket: keys made before wrote the
+// assets, which now only the broker writes.
+func (s *Server) scopeWorkerKeys(ctx context.Context) {
+	ctx, cancel := context.WithTimeout(ctx, 5*time.Minute)
+	defer cancel()
+	ms, err := s.q.ListMachines(ctx)
+	if err != nil {
+		return
+	}
+	ids := make([]string, 0, len(ms))
+	for _, m := range ms {
+		ids = append(ids, m.ID)
+	}
+	s.bucket.Refresh(ctx, ids)
 }
 
 // openBlobs opens a workspace's blob store: in its data folder, or in the broker's bucket under the workspace's

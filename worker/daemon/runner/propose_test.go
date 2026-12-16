@@ -14,6 +14,7 @@ import (
 	"sync"
 	"testing"
 
+	"example.com/app/project/assets"
 	"example.com/app/shared/common/stategit"
 )
 
@@ -69,6 +70,8 @@ func proposeWorld(t *testing.T) (*run, *proposals, string) {
 	t.Helper()
 	origin := gitRepo(t)
 	write(t, filepath.Join(origin, ".zeus", "files", "notes", "plan.md"), "A\n")
+	frame := assets.Ref{Object: "renders/frame.png", SHA256: sum("FRAME"), Size: 5, Type: "image/png"}
+	write(t, filepath.Join(origin, ".zeus", "files", "renders", "frame.png"+assets.RefSuffix), string(frame.Render()))
 	git(t, origin, "checkout", "-q", "-b", stategit.IntegrationBranch)
 	git(t, origin, "add", ".")
 	git(t, origin, "-c", "user.name=t", "-c", "user.email=t@example.com", "commit", "-q", "-m", "plan")
@@ -129,6 +132,26 @@ func TestFileProposeSendsTheFileAndWhatItWasMadeFrom(t *testing.T) {
 	}
 	if got := p.last(t); got != (sent{http.MethodDelete, "notes/plan.md", sum("A\n"), ""}) {
 		t.Errorf("delete sent %+v", got)
+	}
+}
+
+// An asset is in the bucket and git keeps its reference file: proposing to remove it, or a new version of it, names
+// the content the reference file had on the branch's base.
+func TestFileProposeOfAnAssetIsMadeFromItsReference(t *testing.T) {
+	t.Parallel()
+	r, p, clone := proposeWorld(t)
+	if _, err := propose(t, r, `{"path":"renders/frame.png","delete":true}`); err != "" {
+		t.Fatal(err)
+	}
+	if got := p.last(t); got != (sent{http.MethodDelete, "renders/frame.png", sum("FRAME"), ""}) {
+		t.Errorf("removing an asset sent %+v", got)
+	}
+	write(t, filepath.Join(clone, "out", "frame.png"), "FRAME 2")
+	if _, err := propose(t, r, `{"path":"renders/frame.png","from":"out/frame.png"}`); err != "" {
+		t.Fatal(err)
+	}
+	if got := p.last(t); got != (sent{http.MethodPut, "renders/frame.png", sum("FRAME"), "FRAME 2"}) {
+		t.Errorf("a new version of an asset sent %+v", got)
 	}
 }
 

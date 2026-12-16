@@ -4,7 +4,8 @@ info:
   version: "1"
   description: |
     The plain HTTP routes of the broker's daemon listener (`BROKER_DAEMON_ADDR`, TLS 1.3 with the workspace's CA),
-    which only your computers call: pairing, the daemon socket, checkpoints, a run's project files and the push gate.
+    which only your computers call: pairing, the daemon socket, checkpoints, a run's project files and staged assets,
+    and the push gate.
     A computer proves itself with its client certificate. What flows over the two sockets is in `proto/protocol/v1`.
 
     Errors are plain text (`http.Error`), so every operation's `default` response is `text/plain`.
@@ -495,6 +496,72 @@ paths:
           description: Proposed, or nothing to delete
         "409":
           description: base_sha256 is not the file's current version
+          content:
+            text/plain: {}
+        default:
+          $ref: "#/components/responses/Error"
+  /v1/files/{run}/staged:
+    post:
+      operationId: runFileStaged
+      tags: [runs]
+      summary: A file the run left in its staging folder, which its computer staged in the bucket at turn end; it is a proposal for the project's assets the coordinator decides
+      parameters:
+        - $ref: "#/components/parameters/Run"
+        - $ref: "#/components/parameters/FilePath"
+        - name: key
+          in: query
+          required: true
+          description: Where the run's computer staged it, <workspace>/staging/<machine>/<project>/<thread>/<sha256>/<path>
+          schema:
+            type: string
+        - name: sha256
+          in: query
+          required: true
+          description: The SHA-256 of the staged bytes; the file lands only while they still hash to it
+          schema:
+            type: string
+        - name: size
+          in: query
+          required: true
+          schema:
+            type: integer
+            format: int64
+        - name: base_sha256
+          in: query
+          description: The SHA-256 of the project's file the run read, or none for no file; without it the proposal is made from the file the project has when it arrives
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Proposed (proposed, id), or the project already has these bytes (version, no proposal)
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [path, version, sha256, conflict]
+                properties:
+                  path:
+                    type: string
+                  version:
+                    type: integer
+                  sha256:
+                    type: string
+                  conflict:
+                    type: boolean
+                  proposed:
+                    type: boolean
+                  id:
+                    type: string
+        "400":
+          description: key is not where this run's computer staged path for its thread
+          content:
+            text/plain: {}
+        "409":
+          description: base_sha256 is not the file's current version
+          content:
+            text/plain: {}
+        "503":
+          description: The project keeps no bucket folder
           content:
             text/plain: {}
         default:

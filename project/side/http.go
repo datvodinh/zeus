@@ -29,5 +29,6 @@ func (s *Side) MachineRoutes() map[string]http.HandlerFunc {
 		"GET /v1/artifacts/{run}/files":     s.Artifacts.RunGet,
 		"GET /v1/artifacts/{run}/comments":  s.Artifacts.RunComments,
 		"POST /v1/artifacts/{run}/comments": s.Artifacts.RunReply,
+		"POST /v1/files/{run}/staged":       s.Files.RunStaged,
 	}
 }
