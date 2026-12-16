@@ -45,6 +45,8 @@ func TestTheContentGateKeepsPagesOnTheirOwnHost(t *testing.T) {
 		{"pages.example", "/", http.StatusNotFound},
 		{"app.example", "/c/tok/", http.StatusNotFound},
 		{"app.example", "/v1/health", http.StatusOK},
+		{"pages.example", "/lib/d3@7.9.2/dist/d3.min.js", http.StatusOK},
+		{"app.example", "/lib/d3@7.9.2/dist/d3.min.js", http.StatusNotFound},
 	}
 	for _, c := range cases {
 		r := httptest.NewRequest(http.MethodGet, c.path, http.NoBody)

@@ -58,6 +58,7 @@ func main() {
 	flag.StringVar(&cfg.DaemonURL, "daemon-url", env("BROKER_DAEMON_URL", "https://localhost:8443"), "URL machines use to reach the daemon listener")
 	flag.StringVar(&cfg.EditorURL, "editor-url", env("BROKER_EDITOR_URL", ""), "origin editors (VS Code on your computers) are shown on: another host name than public-url that reaches the same listener (off unless set)")
 	flag.StringVar(&cfg.ContentURL, "content-url", env("BROKER_CONTENT_URL", ""), "origin artifacts' html pages run on: another host name than public-url that reaches the same listener (default: public-url's, under /c/)")
+	flag.StringVar(&cfg.LibSource, "lib-source", env("BROKER_LIB_SOURCE", ""), "where the libraries artifacts' pages may load are fetched from, each file once and kept only when its bytes are the pinned ones (default: the npm registry's CDN)")
 	flag.BoolVar(&cfg.TLS.On, "tls", os.Getenv("BROKER_TLS") == "1", "serve HTTPS itself, with certificates from Let's Encrypt for the public and editor host names")
 	flag.StringVar(&cfg.TLS.HTTPSAddr, "https", env("BROKER_HTTPS_ADDR", ":443"), "HTTPS listener, with -tls")
 	flag.StringVar(&cfg.TLS.ACMEAddr, "acme-http", env("BROKER_ACME_HTTP_ADDR", ":80"), "listener for the ACME HTTP-01 challenge and the redirect to HTTPS, with -tls")

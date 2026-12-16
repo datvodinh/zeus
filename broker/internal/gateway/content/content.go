@@ -112,20 +112,20 @@ func (s *Service) Serve(w http.ResponseWriter, r *http.Request, c Claim, token, 
 	if v := r.Header.Get("If-None-Match"); v != "" {
 		in.Header.Set("If-None-Match", v)
 	}
-	s.homes.Pass(&sealed{ResponseWriter: w, bundle: s.base() + "/c/" + token + "/", app: origin(s.cfg.PublicURL)}, in, home, "")
+	s.homes.Pass(&sealed{ResponseWriter: w, bundle: s.base() + "/c/" + token + "/", lib: s.base() + "/lib/", app: origin(s.cfg.PublicURL)}, in, home, "")
 }
 
 // sealed puts the content host's headers on an answer as it starts, over whatever the computer or the broker set.
 type sealed struct {
 	http.ResponseWriter
-	bundle, app string
-	wrote       bool
+	bundle, lib, app string
+	wrote            bool
 }
 
 func (s *sealed) WriteHeader(code int) {
 	if !s.wrote {
 		s.wrote = true
-		Seal(s.Header(), s.bundle, s.app)
+		Seal(s.Header(), s.bundle, s.lib, s.app)
 	}
 	s.ResponseWriter.WriteHeader(code)
 }
@@ -138,16 +138,16 @@ func (s *sealed) Write(b []byte) (int, error) {
 }
 
 // Seal sets the headers every file of a page is served with. The sandbox gives the page an origin of its own,
-// so it has no cookie, storage or service worker of the app's; it loads and fetches only its own version's files;
-// only the app may frame it.
-func Seal(h http.Header, bundle, app string) {
+// so it has no cookie, storage or service worker of the app's; it loads its own version's files and the pinned
+// libraries (lib), fetches only its own files, and only the app may frame it.
+func Seal(h http.Header, bundle, lib, app string) {
 	for _, k := range []string{"X-Frame-Options", "Set-Cookie", "Content-Disposition", "Access-Control-Allow-Credentials"} {
 		h.Del(k)
 	}
 	h.Set("Content-Security-Policy", strings.Join([]string{
 		"sandbox allow-scripts", "default-src 'none'",
-		"script-src " + bundle + " 'unsafe-inline' blob:", "style-src " + bundle + " 'unsafe-inline'",
-		"img-src " + bundle + " data: blob:", "media-src " + bundle + " data: blob:", "font-src " + bundle + " data:",
+		"script-src " + bundle + " " + lib + " 'unsafe-inline' blob:", "style-src " + bundle + " " + lib + " 'unsafe-inline'",
+		"img-src " + bundle + " data: blob:", "media-src " + bundle + " data: blob:", "font-src " + bundle + " " + lib + " data:",
 		"connect-src " + bundle, "form-action 'none'", "frame-src 'none'", "object-src 'none'", "base-uri 'none'",
 		"frame-ancestors " + app,
 	}, "; "))

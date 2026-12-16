@@ -23,15 +23,16 @@ func (h *Host) content(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-// contentGate keeps pages on a host of their own when the broker has one: that host serves pages only, and the
-// app's serves none.
+// contentGate keeps pages on a host of their own when the broker has one: that host serves pages and the pinned
+// libraries only, and the app's serves neither.
 func (h *Host) contentGate(app http.Handler) http.Handler {
 	u, err := url.Parse(h.cfg.ContentURL)
 	if h.cfg.ContentURL == "" || err != nil || u.Host == "" {
 		return app
 	}
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if strings.EqualFold(r.Host, u.Host) != strings.HasPrefix(r.URL.Path, "/c/") {
+		forPages := strings.HasPrefix(r.URL.Path, "/c/") || strings.HasPrefix(r.URL.Path, "/lib/")
+		if strings.EqualFold(r.Host, u.Host) != forPages {
 			http.NotFound(w, r)
 			return
 		}

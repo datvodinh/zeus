@@ -70,6 +70,8 @@ type Config struct {
 	EditorURL string
 	// ContentURL is the origin artifacts' pages run on, another host name that reaches HTTPAddr; PublicURL's own when empty.
 	ContentURL string
+	// LibSource is where the libraries pages may load are fetched from, each once and checked against its pin.
+	LibSource string
 	// TLS has the broker serve HTTPS itself with certificates it gets over ACME; off, a proxy in front does.
 	TLS TLS
 	// WebURL is the web server the web app is served from (http://web:8080): the broker passes it every request
