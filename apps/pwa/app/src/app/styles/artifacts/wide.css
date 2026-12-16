@@ -83,6 +83,10 @@
 .mac .acardt small {
   font-size: 13.5px;
 }
+.mac .mpane .aview .thbar {
+  height: 52px;
+  margin-top: 0;
+}
 .mac .atile2 {
   width: 26px;
   height: 26px;
@@ -97,7 +101,6 @@
   font-size: 12.5px;
 }
 .mac .aupd {
-  top: 84px;
   height: 36px;
   font-size: 14px;
 }
