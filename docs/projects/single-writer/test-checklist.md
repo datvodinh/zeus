@@ -43,4 +43,7 @@ One test run per item. Authoritative for test state. What each test drives is in
 
 ## Phase 3: bucket staging
 
-- [ ] T3.1 `TestAssetsGoThroughStaging` in `e2e/go/files`. Result:
+- [x] T3.1 `TestAssetsGoThroughStaging` in `e2e/go/files`. Result: passed 2026-12-16; a worker with keys of its own
+      mounted the still empty assets folder read only, the frame its run left in `$PROJECT_STAGING` landed in the
+      project's folder only once accepted, with its reference on the integration branch and nothing left staged, and
+      its keys were refused the assets and another computer's staging folder.

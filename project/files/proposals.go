@@ -26,8 +26,8 @@ var errStale = errors.New("the file changed since the proposal was made from it"
 const proposalsMax = 200
 
 // propose keeps what a run offers at p, or its removal, as its thread's proposal. A thread has one open proposal a
-// path: a later offer replaces it and keeps its base, as the thread's copy has shown the proposal since. An offer of
-// what the project already has withdraws it. It answers as a write did, with version 0: a proposal has none.
+// path: a later offer replaces it (offer). An offer of what the project already has withdraws it. It answers as a
+// write did, with version 0: a proposal has none.
 func (s *Service) propose(ctx context.Context, run store.Run, t store.Thread, p string, base int32, body io.Reader, deleted bool) (map[string]any, error) {
 	p, err := cleanFilePath(p, true)
 	if err != nil {
@@ -73,30 +73,39 @@ func (s *Service) propose(ctx context.Context, run store.Run, t store.Thread, p 
 			return nil, err
 		}
 	}
-	var fp store.FileProposal
-	if hasOpen {
-		fp, err = s.q.ReplaceFileProposal(ctx, store.ReplaceFileProposalParams{
-			ID: open.ID, RunID: run.ID, MachineID: pgval.Text(run.MachineID), Deleted: deleted, Blob: blobID, Sha256: sum,
-			Size: int64(len(raw)),
-		})
-		if err == nil {
-			s.dropBytes(open.Blob)
-		}
-	} else {
-		from := ""
-		if has && cur.Version == base {
-			from = cur.Sha256
-		}
-		fp, err = s.q.InsertFileProposal(ctx, store.InsertFileProposalParams{
-			ID: ids.New("fp"), ProjectID: t.ProjectID, ThreadID: t.ID, RunID: run.ID, MachineID: pgval.Text(run.MachineID),
-			Path: p, Deleted: deleted, BaseVersion: base, BaseSha256: from, Blob: blobID, Sha256: sum, Size: int64(len(raw)),
-		})
+	from := ""
+	if has && cur.Version == base {
+		from = cur.Sha256
 	}
+	var replaces *store.FileProposal
+	if hasOpen {
+		replaces = &open
+	}
+	fp, err := s.offer(ctx, replaces, store.InsertFileProposalParams{
+		ProjectID: t.ProjectID, ThreadID: t.ID, RunID: run.ID, MachineID: pgval.Text(run.MachineID),
+		Path: p, Deleted: deleted, BaseVersion: base, BaseSha256: from, Blob: blobID, Sha256: sum, Size: int64(len(raw)),
+	})
 	if err != nil {
 		s.dropBytes(blobID)
 		return nil, err
 	}
 	return proposedAnswer(fp), nil
+}
+
+// offer keeps next under an id of its own, so the coordinator never accepts what it was not shown. The thread's open
+// proposal at the path ends as replaced, and next keeps its base, as the thread's copy has shown it since; one
+// decided meanwhile stays decided, and next keeps its own base.
+func (s *Service) offer(ctx context.Context, open *store.FileProposal, next store.InsertFileProposalParams) (store.FileProposal, error) {
+	next.ID = ids.New("fp")
+	if open != nil {
+		if _, err := s.q.DecideFileProposal(ctx, store.DecideFileProposalParams{ID: open.ID, Status: "replaced", Note: "replaced by " + next.ID}); err == nil {
+			next.BaseVersion, next.BaseSha256 = open.BaseVersion, open.BaseSha256
+			if open.Blob != next.Blob {
+				s.dropProposed(ctx, open.Blob)
+			}
+		}
+	}
+	return s.q.InsertFileProposal(ctx, next)
 }
 
 // onItsBase says the file is still what the proposal was made from, or already what it proposes.
@@ -117,7 +126,7 @@ func proposedAnswer(fp store.FileProposal) map[string]any {
 // closeProposal ends an open proposal and drops its bytes; a decision already made stays as it is.
 func (s *Service) closeProposal(ctx context.Context, fp store.FileProposal, status, note string) {
 	if _, err := s.q.DecideFileProposal(ctx, store.DecideFileProposalParams{ID: fp.ID, Status: status, Note: note}); err == nil {
-		s.dropBytes(fp.Blob)
+		s.dropProposed(ctx, fp.Blob)
 	}
 }
 

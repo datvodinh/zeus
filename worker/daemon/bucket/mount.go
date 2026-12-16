@@ -31,15 +31,16 @@ func Env(a *pb.BucketAccess) []string {
 	}
 }
 
-// Args mounts the workspace's assets at dir: nfsmount on macOS, mount (FUSE, WinFsp) elsewhere. Writes are
-// cached on disk until uploaded, so a program that writes a file in pieces works.
+// Args mounts the workspace's assets at dir, read only: nfsmount on macOS, mount (FUSE, WinFsp) elsewhere. Only the
+// broker writes the assets; a run's new file goes through its staging folder. The source ends in a slash: a
+// worker's key cannot read the folder's own name, and rclone takes an empty folder for a file unless told.
 func Args(goos, dir string, a *pb.BucketAccess) []string {
 	verb := "mount"
 	if goos == "darwin" {
 		verb = "nfsmount"
 	}
-	src := remote + ":" + a.GetBucket() + "/" + strings.TrimSuffix(a.GetPrefix(), "/")
-	return []string{verb, src, dir, "--vfs-cache-mode", "writes", "--dir-cache-time", "15s", "--log-level", "NOTICE"}
+	src := remote + ":" + a.GetBucket() + "/" + strings.TrimSuffix(a.GetPrefix(), "/") + "/"
+	return []string{verb, src, dir, "--read-only", "--dir-cache-time", "15s", "--log-level", "NOTICE"}
 }
 
 // Mount keeps the bucket mounted at Dir while the daemon runs.

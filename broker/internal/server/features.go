@@ -115,8 +115,8 @@ func newFeatures(s *Server, cfg Config, pool *pgxpool.Pool, q *store.Queries) fe
 		Leases: s.lease, Logins: f.logins, Credentials: f.credentials, Models: f.models, StepUp: s.auth, GitHub: gh,
 		Control: controlHost{s}, Online: online,
 		// A GitHub token leaves the broker only as one that reads; pushes come back through the gate (f.push), and
-		// only the computer that holds a project writes to its repository.
-		Permits: f.push, Writes: gh.writes,
+		// only the computer that holds a project writes to its repository, and has the broker write its assets.
+		Permits: f.push, Writes: gh.writes, Bucket: s.bucket,
 		// A project's computer gets stand-ins for the secrets it grants, never their values (broker/grants).
 		Stands: grants.New(),
 		Audit:  func(ctx context.Context, actor, action string, detail any) { s.Audit(ctx, actor, action, detail) },
@@ -139,6 +139,9 @@ func newFeatures(s *Server, cfg Config, pool *pgxpool.Pool, q *store.Queries) fe
 	}
 	f.homes.Scrub(context.Background())
 	f.relay.Home = func(ctx context.Context, project string) string { return f.homes.Owner(ctx, "project", project) }
+	s.bucket.Writer(s.assetStore, func(ctx context.Context, host, project string) bool {
+		return f.homes.Owner(ctx, "project", project) == host
+	}, s.audit)
 	// A request about a project goes to the computer that holds its records; the broker answers only its own part.
 	routed := &gateway.Routed{
 		Local: own{s}, Homes: f.homes, Relay: f.relay, Cards: f.cards, PickHost: s.pickHost, CheckHost: f.Side.CheckHost,

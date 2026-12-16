@@ -31,6 +31,7 @@ import (
 	"example.com/app/broker/pkg/lease"
 	"example.com/app/broker/pkg/pairing"
 	"example.com/app/broker/pkg/push"
+	"example.com/app/project/assets"
 	"example.com/app/project/blob"
 	"example.com/app/project/files"
 	"example.com/app/shared/db"
@@ -158,9 +159,11 @@ type Server struct {
 	gh     *github.App
 	blobs  *blob.Store
 	apns   *push.APNs
-	// assets is the projects' bucket folders, nil without a bucket; bucket gives workers their keys to them.
-	assets files.Assets
-	bucket *bucket.Service
+	// assets is the projects' bucket folders, nil without a bucket, written with the broker's own keys (assetStore);
+	// bucket gives workers their keys to them and writes them for the computer that holds each project.
+	assets     files.Assets
+	assetStore *assets.Store
+	bucket     *bucket.Service
 	// editors are the editors open through this broker, shared by its workspaces.
 	editors *editor.Hub
 	moves   *moves
@@ -303,7 +306,7 @@ func Open(ctx context.Context, workspace string, cfg Config, h Shared) (*Server,
 		workspace: workspace, first: workspace == h.First, owner: func(ctx context.Context) string { return h.Owner(ctx, workspace) },
 		taken: h.RepositoryTaken,
 	}
-	if s.bucket, s.assets, err = openAssets(workspace, &cfg, logger); err != nil {
+	if err := s.openAssets(ctx, &cfg, logger); err != nil {
 		return nil, err
 	}
 	s.features = newFeatures(s, cfg, pool, q)

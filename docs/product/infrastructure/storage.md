@@ -72,16 +72,31 @@ accepted proposal. A file's row in `project_files` is its index, and its `blob` 
 `git:<blob sha>` or `asset:<sha256>`. A run's change is a proposal: what it changes in its synced folder when its turn
 ends, or offers with `file_propose` from its worktree (`.zeus/files/<path>` there, made from the content its branch
 started from, and refused when the project's file has moved on since), waits as a row of `file_proposals` for the
-coordinator's `files_review`, and only its own thread sees it before then. A text or reference file changed on the
+coordinator's `files_review`, and only its own thread sees it before then. A thread's later offer at a path replaces
+its open proposal under an id of its own, made from the same version: `files_review` on the old id answers
+`replaced`, so a decision only ever takes the content its id was given. A run in a worktree reads the assets in
+its computer's mount, which is read only, and leaves a new or changed asset at the same path in its staging folder
+(`$PROJECT_STAGING`, `<work>/staging/<project>/<thread>/` on that computer). When its turn ends the daemon puts each
+file there that changed in the computer's staging folder in the bucket,
+`<workspace>/staging/<machine>/<project>/<thread>/<sha256>/<path>`, and proposes it (`POST /v1/files/{run}/staged`, a
+proposal whose blob is `staged:<key>`). The SHA-256 in the name keeps each version apart, so a new version staged
+while the broker takes in the one before is not removed with it. Accepted, the broker copies it into the project's folder for the computer that
+holds the project, through a copy in `<workspace>/promoting/` that no computer can write, so what lands is what
+hashed to the proposal's SHA-256: a staged file that changed or went is `stale`, and the staged file of a proposal
+rejected, withdrawn or replaced is removed. Only the broker writes `<workspace>/assets/`. A computer's own keys read
+it and write only its own staging folder, and the project side on the project's computer has the broker put an
+asset, delete one, or take in a staged file (`bucket.promote`, `bucket.remove` and `bucket.unstage` over its tunnel;
+`project/assets/staging.go`, `broker/pkg/bucket/writes.go`). A run removes an asset with `file_propose` and
+`delete`, which names the content of its reference file on the branch's base. A text or reference file changed on the
 branch outside the app is held as above, and kept, it is what the apps and the next runs see. Every 2 minutes (or
-`-pull-poll`, if shorter) the project side lists the project's bucket folder, so an object a run writes through its
-mount gets a row and a reference file, one it rewrites a new row version, and one it removes leaves. Each pass also
+`-pull-poll`, if shorter) the project side lists the project's bucket folder, so an object the bucket's owner puts
+there by hand gets a row and a reference file, one rewritten a new row version, and one removed leaves. Each pass also
 moves up to 50 sealed files into git or the bucket folder with the same path and version.
 Git is a project's history: it keeps no versions of its own, no Recently Deleted (a delete removes the file from the
 branch and its object from the bucket) and no conflict copies (the last write wins); versions, Recently Deleted and
-conflict copies from before stay until upkeep drops them and are not moved. The project side on a worker reaches the
-bucket with that worker's own keys ([run-a-broker.md](run-a-broker.md#s3)); with no bucket a project's binaries stay
-sealed blobs. A project with no repository keeps every file a sealed blob, with versions and Recently Deleted.
+conflict copies from before stay until upkeep drops them and are not moved. The project side on a worker reads the
+bucket with that worker's own keys and has the broker write it ([run-a-broker.md](run-a-broker.md#s3)); with no
+bucket a project's binaries stay sealed blobs. A project with no repository keeps every file a sealed blob, with versions and Recently Deleted.
 
 ```mermaid
 flowchart LR

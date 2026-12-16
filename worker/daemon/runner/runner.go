@@ -36,6 +36,9 @@ type Config struct {
 	OnTurn func(thread string)
 	// Assets is a project's folder in the mounted bucket, "" while there is none.
 	Assets func(project string) string
+	// Stage puts a file a run left in its staging folder, whose SHA-256 is sum, in this computer's staging folder in
+	// the bucket as p of project for thread: its name there and its size.
+	Stage func(ctx context.Context, project, thread, p, path, sum string) (key string, size int64, err error)
 }
 
 // Runner holds this computer's runs by id.

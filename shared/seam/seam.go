@@ -69,3 +69,15 @@ type StepUp interface {
 type Certs interface {
 	CertMachine(r *http.Request) (machine string, code int, why string)
 }
+
+// Bucket writes the projects' assets in the broker's bucket, which no computer's keys write: it copies in a file a
+// computer staged once the project took it, and removes one, each only for the computer that holds the project.
+type Bucket interface {
+	// Promote copies the staged file key to p of project when its bytes hash to sum: ErrStale when they do not, or
+	// it is gone.
+	Promote(ctx context.Context, host, project, key, p, sum string) (int64, error)
+	// Remove deletes p of project.
+	Remove(ctx context.Context, host, project, p string) error
+	// Unstage deletes a file staged for a project host holds.
+	Unstage(ctx context.Context, host, key string) error
+}

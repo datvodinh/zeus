@@ -7,7 +7,7 @@ protojson frames specified in `proto/protocol/v1`. Everything else is plain HTTP
 | File | Listener | Who calls it | What it covers |
 | --- | --- | --- | --- |
 | `proto/openapi/app.yaml` | App (`BROKER_HTTP_ADDR`) | The web app, the Apple apps, browsers, install one-liners | Sign-in, passkeys, step-up, device keys, the native handoff, the GitHub App's manifest flow, the app and tunnel sockets, project files, covers, step pictures, backups, health, install scripts, downloads |
-| `proto/openapi/daemon.yaml` | Daemon (`BROKER_DAEMON_ADDR`, mutual TLS) | Daemons only | Pairing, the daemon socket, checkpoints, a run's project files, the push gate, downloads for self-update |
+| `proto/openapi/daemon.yaml` | Daemon (`BROKER_DAEMON_ADDR`, mutual TLS) | Daemons only | Pairing, the daemon socket, checkpoints, a run's project files and staged assets, the push gate, downloads for self-update |
 | `proto/openapi/media.yaml` | The media process's internal API (`MEDIA_API_ADDR`, a bearer token, the stack's network only) | The broker only | Open and close a session, add and remove a viewer with its offer and answer, name the driver, a session's state. `broker/pkg/media` checks that its routes are the spec's; the e2e check covers it once the broker drives it (remote desktop, P2.8) |
 
 The web app's static files at `/` are outside both. Errors are plain text everywhere (`http.Error`), so each

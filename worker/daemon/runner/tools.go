@@ -19,6 +19,7 @@ import (
 	"strings"
 	"time"
 
+	"example.com/app/project/assets"
 	"example.com/app/shared/common/stategit"
 	"example.com/app/shared/common/toolsock"
 	pb "example.com/app/shared/gen/protocolv1"
@@ -419,6 +420,11 @@ func (r *run) proposeFile(ctx context.Context, raw json.RawMessage) toolsock.Res
 	if b, err := git("show", strings.TrimSpace(string(mb))+":"+in); err == nil {
 		sum := sha256.Sum256(b)
 		baseSum = hex.EncodeToString(sum[:])
+	} else if b, err := git("show", strings.TrimSpace(string(mb))+":"+assets.RefPath(in)); err == nil {
+		// An asset: git keeps its reference file, which names its content.
+		if ref, err := assets.ParseRef(b); err == nil {
+			baseSum = ref.SHA256
+		}
 	}
 	c, base, err := r.d.httpClient()
 	if err != nil {

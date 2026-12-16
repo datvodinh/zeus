@@ -177,23 +177,33 @@ func TestARunsChangeIsAProposalOnlyItsThreadSees(t *testing.T) {
 	}
 }
 
-// A thread's later offer replaces its open proposal and keeps the version the first was made from: its copy has
-// shown the proposal since, never the version the project moved on to.
+// A thread's later offer replaces its open proposal under an id of its own, so a decision on the first id never
+// takes content the coordinator was not shown, and keeps the version the first was made from: its copy has shown
+// the proposal since, never the version the project moved on to.
 func TestAReplacedProposalKeepsTheVersionItWasMadeFrom(t *testing.T) {
 	w := newWorld(t)
 	a := w.runner("thr_a")
 	w.put("plan.md", "A\n")
-	first := a.put("plan.md", 1, "B\n")
+	first := a.put("plan.md", 1, "B\n")["id"].(string)
 	w.put("plan.md", "C\n")
-	again := a.put("plan.md", 2, "D\n")
-	if again["id"] != first["id"] {
-		t.Fatalf("a second offer opened %v beside %v", again["id"], first["id"])
+	again := a.put("plan.md", 2, "D\n")["id"].(string)
+	if again == first {
+		t.Fatalf("the second offer took over %s", first)
 	}
-	if fp := w.proposal(first["id"].(string)); fp.BaseVersion != 1 || fp.Sha256 != shaHex([]byte("D\n")) {
-		t.Errorf("proposal %+v", fp)
+	if fp := w.proposal(first); fp.Status != "replaced" || fp.Note != "replaced by "+again || fp.Sha256 != shaHex([]byte("B\n")) {
+		t.Errorf("the first proposal is %+v", fp)
 	}
-	if same := a.put("plan.md", 2, "D\n"); same["id"] != first["id"] {
+	if fp := w.proposal(again); fp.BaseVersion != 1 || fp.Sha256 != shaHex([]byte("D\n")) {
+		t.Errorf("the second proposal is %+v", fp)
+	}
+	if same := a.put("plan.md", 2, "D\n"); same["id"] != again {
 		t.Errorf("the same offer again answered %v", same)
+	}
+	if got := w.review("accept", "", first)[0]; got["status"] != "replaced" {
+		t.Errorf("accepting the replaced id answered %v", got)
+	}
+	if body, _ := a.sees("plan.md"); body != "D\n" {
+		t.Errorf("the thread sees %q", body)
 	}
 }
 
