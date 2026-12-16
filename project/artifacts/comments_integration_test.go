@@ -11,18 +11,8 @@ import (
 	"testing"
 	"time"
 
-	"example.com/app/shared/db/gen/store"
 	pb "example.com/app/shared/gen/protocolv1"
 )
-
-func (w *world) thread(id string) store.Thread {
-	w.t.Helper()
-	t, err := w.q.GetThread(context.Background(), id)
-	if err != nil {
-		w.t.Fatal(err)
-	}
-	return t
-}
 
 func (w *world) comments(run, name string) []RunComment {
 	w.t.Helper()

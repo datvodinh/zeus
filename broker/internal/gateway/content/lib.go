@@ -81,13 +81,13 @@ func (l *Lib) open(ctx context.Context, p, sum string) (*os.File, error) {
 	at := filepath.Join(l.dir, filepath.FromSlash(p))
 	if l.isChecked(p) || sumOf(at) == sum {
 		l.markChecked(p)
-		return os.Open(at) //nolint:gosec // a path of the pinned list, under the broker's own data folder
+		return os.Open(at)
 	}
 	if err := l.fetch(ctx, p, sum, at); err != nil {
 		return nil, err
 	}
 	l.markChecked(p)
-	return os.Open(at) //nolint:gosec // as above
+	return os.Open(at)
 }
 
 func (l *Lib) isChecked(p string) bool {
@@ -103,7 +103,7 @@ func (l *Lib) markChecked(p string) {
 }
 
 func sumOf(path string) string {
-	f, err := os.Open(path) //nolint:gosec // a path of the pinned list
+	f, err := os.Open(path)
 	if err != nil {
 		return ""
 	}

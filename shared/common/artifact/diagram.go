@@ -10,7 +10,7 @@ const (
 func checkDiagram(c *checker, m map[string]any) {
 	c.object("", m, "title", "direction", "nodes", "edges")
 	c.text("", m, "title", MaxTitle, false)
-	c.oneOf("", m, "direction", "down", "down", "right")
+	c.oneOf("", m, "direction", "down", "right")
 	ids := map[string]bool{}
 	for i, v := range c.list("", m, "nodes", 1, maxNodes, true) {
 		at := item("nodes", i)
@@ -25,7 +25,7 @@ func checkDiagram(c *checker, m map[string]any) {
 			ids[id] = true
 		}
 		c.text(at, n, "label", 80, true)
-		c.oneOf(at, n, "shape", "box", "box", "round", "diamond")
+		c.oneOf(at, n, "shape", "box", "round", "diamond")
 	}
 	for i, v := range c.list("", m, "edges", 0, maxEdges, false) {
 		at := item("edges", i)

@@ -68,8 +68,8 @@ func TestKindsThatPassTheirSchema(t *testing.T) {
 func TestKindRefusalsNameTheFieldAndWhatItAllows(t *testing.T) {
 	cases := []struct{ kind, entry, body, want string }{
 		{
-			"deck", "deck.json", `{"slides":[{"id":"a","subtitel":"x","title":"t"}]}`,
-			`deck.json: slides[0]: "subtitel" is not a field here (the fields are id, eyebrow, title, subtitle, text, points, columns, chart, image)`,
+			"deck", "deck.json", `{"slides":[{"id":"a","kicker":"x","title":"t"}]}`,
+			`deck.json: slides[0]: "kicker" is not a field here (the fields are id, eyebrow, title, subtitle, text, points, columns, chart, image)`,
 		},
 		{"deck", "deck.json", `{"slides":[{"id":"a","title":"t"},{"id":"a","title":"u"}]}`, `slides[1].id: "a" is already an earlier slide's id`},
 		{"deck", "deck.json", `{"slides":[{"id":"a"}]}`, "slides[0]: a slide shows at least one of title"},

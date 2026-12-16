@@ -88,8 +88,8 @@ func quoteAll(s []string) []string {
 	return out
 }
 
-// text is a one-line string field of at most max characters; "" when it is missing.
-func (c *checker) text(at string, m map[string]any, key string, max int, required bool) string {
+// text is a one-line string field of at most limit characters; "" when it is missing.
+func (c *checker) text(at string, m map[string]any, key string, limit int, required bool) string {
 	v, ok := m[key]
 	if !ok || v == nil {
 		if required {
@@ -97,17 +97,17 @@ func (c *checker) text(at string, m map[string]any, key string, max int, require
 		}
 		return ""
 	}
-	return c.line(join(at, key), v, max)
+	return c.line(join(at, key), v, limit)
 }
 
-func (c *checker) line(at string, v any, max int) string {
+func (c *checker) line(at string, v any, limit int) string {
 	s, ok := v.(string)
 	if !ok {
 		c.bad(at, "is text, in quotes")
 		return ""
 	}
-	if utf8.RuneCountInString(s) > max {
-		c.bad(at, "is at most %d characters (it has %d)", max, utf8.RuneCountInString(s))
+	if utf8.RuneCountInString(s) > limit {
+		c.bad(at, "is at most %d characters (it has %d)", limit, utf8.RuneCountInString(s))
 	}
 	if strings.ContainsAny(s, "\n\r") {
 		c.bad(at, "is one line")
@@ -150,16 +150,15 @@ func (c *checker) number(at string, v any) (float64, bool) {
 	return f, true
 }
 
-// oneOf is a string field that is one of the choices, or def when it is missing.
-func (c *checker) oneOf(at string, m map[string]any, key, def string, choices ...string) string {
+// oneOf checks a string field that may be missing: when it is there, it is one of the choices.
+func (c *checker) oneOf(at string, m map[string]any, key string, choices ...string) {
 	if v, ok := m[key]; !ok || v == nil {
-		return def
+		return
 	}
 	s := c.text(at, m, key, 40, false)
 	if !slices.Contains(choices, s) {
 		c.bad(join(at, key), "is one of %s, not %q", strings.Join(choices, ", "), s)
 	}
-	return s
 }
 
 // id is a field that names a part of the artifact that comments pin to: letters, digits, dashes and underscores.

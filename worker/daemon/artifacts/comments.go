@@ -25,7 +25,13 @@ func (r Run) Comments(ctx context.Context, raw json.RawMessage) (string, error) 
 	if err != nil {
 		return "", err
 	}
-	return r.do(req)
+	res, err := r.Client.Do(req)
+	if err != nil {
+		return "", fmt.Errorf("the project did not answer: %w", err)
+	}
+	defer func() { _ = res.Body.Close() }()
+	b, err := answer(res)
+	return string(b), err
 }
 
 // Reply answers a comment on one of the thread's own artifacts.
@@ -43,10 +49,6 @@ func (r Run) Reply(ctx context.Context, raw json.RawMessage) (string, error) {
 		return "", err
 	}
 	req.Header.Set("Content-Type", "application/json")
-	return r.do(req)
-}
-
-func (r Run) do(req *http.Request) (string, error) {
 	res, err := r.Client.Do(req)
 	if err != nil {
 		return "", fmt.Errorf("the project did not answer: %w", err)
