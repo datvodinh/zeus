@@ -49,4 +49,4 @@ Passed 2026-12-16 at `49b024a6` unless it says otherwise: the Go modules' unit a
 - [x] T2.6 Proposals, review and retract (`TestProposal*`, `TestRetract*`,
       `TestTheCoordinatorShowsArtifactsButNeverMakesThem`, `TestAProposalIsReviewedByTheCoordinator`).
 - [x] T2.7 Pinned libraries (`TestLib*`, `TestAPageLoadsOnlyPinnedLibraries`).
-- [ ] T2.8 The Apple apps' kinds, versions and comments (`ArtifactWordsTests`, UI tests `ArtifactsTests`).
+- [ ] T2.8 The Apple apps' kinds, versions and comments (`ArtifactWordsTests`, UI tests `ArtifactKindsTests`).
