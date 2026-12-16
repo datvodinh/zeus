@@ -1,4 +1,4 @@
-// Project files.
+// Project files, and the artifacts worker threads publish for people to look at (docs/product/artifacts.md).
 
 syntax = "proto3";
 
@@ -170,4 +170,43 @@ message Asset {
   int64 size = 2;
   string type = 3;
   int64 modified_ms = 4;
+}
+
+// Artifact is one artifact of a project as its live version has it.
+message Artifact {
+  string project = 1;
+  // Unique in the project: lowercase letters, digits and dashes, e.g. q4-plan.
+  string name = 2;
+  // doc | html
+  string kind = 3;
+  string title = 4;
+  // The live version, from 1.
+  int32 version = 5;
+  // The live version's one-line note.
+  string note = 6;
+  // The thread that made it, the only one that publishes its versions.
+  string thread = 7;
+  string thread_title = 8;
+  // The live version's entry file, e.g. index.md or index.html.
+  string entry = 9;
+  // The live version's files, in bytes.
+  int64 size = 10;
+  int64 created_ms = 11;
+  int64 updated_ms = 12;
+  // A doc's first lines, for its card; empty for a page.
+  string excerpt = 13;
+}
+
+// ArtifactChanged is artifact.changed, a new version. In the project chat (id art:<name>) it is the artifact's
+// record; in its thread (id art:<name>@<version>) it marks where the thread published that version.
+message ArtifactChanged {
+  Artifact artifact = 1;
+}
+
+// ArtifactRef is an artifact's card under a message, naming the version the message reports.
+message ArtifactRef {
+  string name = 1;
+  int32 version = 2;
+  string title = 3;
+  string kind = 4;
 }

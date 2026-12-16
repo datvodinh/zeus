@@ -4,7 +4,6 @@ syntax = "proto3";
 
 package protocol.v1;
 
-import "protocol/v1/artifacts.proto";
 import "protocol/v1/common.proto";
 import "protocol/v1/files.proto";
 import "protocol/v1/git.proto";
