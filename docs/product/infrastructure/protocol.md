@@ -51,6 +51,7 @@ From an app, about a project and its work:
 | `schedule.list`, `schedule.set`, `schedule.act`, `schedule.runs` | Schedules of a project or of every project; create or change one (active at once); run now, pause, resume or delete; its history |
 | `files.list`, `files.search`, `file.versions`, `file.move`, `file.delete`, `file.restore`, `conflict.resolve` | The project folder ([Project files](../apps.md#project-files)) |
 | `asset.list` | The objects in a project's bucket folder, for a project with a repository ([storage](storage.md)) |
+| `artifact.versions`, `artifact.comment_post` | An artifact's versions, newest first, each with its note, kind and the file it opens at; your comment on one part of a version, which goes to the thread that published it too when you send it to the agent ([artifacts](../artifacts.md)) |
 | `repository.list`, `integration.get`, `integration.propose` | Repositories a new project may name; where the integration branch stands; open its pull request into the default branch |
 | `pr.get`, `pr.files`, `pr.checks`, `pr.merge` | A pull request, its files and checks, read from the git host now; merge it (an app only) |
 
@@ -106,7 +107,7 @@ moves the head on by their count and inserts every row at its seq, all or none.
 
 | Stream | Carries |
 | --- | --- |
-| `chat:<project>` | Chat messages, thread cards (`thread.started`, `thread.state`), questions (`question.asked`, `question.answered`), relays, quiet lines, host changes, the coordinator's live output, the pull requests it names (`pr.changed`), the project's artifacts (`artifact.changed`, one id an artifact, so the latest version wins) |
+| `chat:<project>` | Chat messages, thread cards (`thread.started`, `thread.state`), questions (`question.asked`, `question.answered`), relays, quiet lines, host changes, the coordinator's live output, the pull requests it names (`pr.changed`), the project's artifacts (`artifact.changed`, one id an artifact, so the latest version wins) and the comments on them (`artifact.comment`, one id a comment, so its answer replaces it) |
 | `thread:<id>` | How it started (`thread.origin`, once), then everything one thread does: user and agent messages, thoughts, tool calls, plan, steps, turn ends, placement and moves, screen info, peer messages, relays, questions, outputs, the pull requests it names, each version of an artifact it published (`artifact.changed`, one id a version) |
 | `inbox` | `question.asked` / `question.answered`, `approval.requested` / `approval.resolved`, sign-in rows (`login.required`) |
 | `fleet` | `computer.joined`, `computer.offline`, `computer.updated`, `desktop.changed`, `models.updated`, usage meters |
