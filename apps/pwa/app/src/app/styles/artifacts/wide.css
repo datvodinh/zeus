@@ -118,3 +118,72 @@
 .mac .mpane:has(.aview.full) {
   z-index: 70;
 }
+/* The kinds, pins, comments and versions at the Mac's sizes. */
+.mac .kline1 {
+  font-size: 13px;
+}
+.mac .kwhole {
+  min-height: 36px;
+  font-size: 13.5px;
+}
+.mac .kpin {
+  min-width: 24px;
+  height: 24px;
+  border-radius: 12px;
+  padding: 0 6px;
+  font-size: 12.5px;
+}
+.mac .kpin .i {
+  width: 13px;
+  height: 13px;
+}
+.mac .kanchor {
+  font-size: 13px;
+}
+.mac .kta {
+  font-size: 15px;
+  border-radius: 14px;
+  padding: 10px 12px;
+}
+.mac .kerr,
+.mac .kfine {
+  font-size: 13px;
+}
+.mac .kcm {
+  padding: 10px 12px;
+}
+.mac .kcm b {
+  font-size: 13.5px;
+}
+.mac .kcm time {
+  font-size: 13px;
+}
+.mac .kcm p {
+  font-size: 15px;
+}
+.mac .kcm small {
+  font-size: 12.5px;
+}
+.mac .kcm.wait {
+  font-size: 14px;
+}
+.mac .ktag {
+  height: 24px;
+  border-radius: 12px;
+}
+.mac .kvlist {
+  border-radius: 16px;
+}
+.mac .kvrow {
+  grid-template-columns: 38px minmax(0, 1fr) auto;
+  padding: 9px 12px;
+}
+.mac .kvn {
+  font-size: 14px;
+}
+.mac .kvt b {
+  font-size: 14.5px;
+}
+.mac .kvt small {
+  font-size: 13px;
+}

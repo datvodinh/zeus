@@ -43,15 +43,16 @@ export function usePage(project: string, name: string, version: number) {
   return { url, err, retry: () => setN((x) => x + 1) };
 }
 
-/** A file's text; null while it loads. */
+/** A file's text; null while it loads, and empty with no fetch when there is no address. */
 export function useText(url: string) {
-  const [text, setText] = useState<string | null>(null);
+  const [text, setText] = useState<string | null>(url ? null : "");
   const [err, setErr] = useState("");
   const [n, setN] = useState(0);
   useEffect(() => {
     let live = true;
-    setText(null);
+    setText(url ? null : "");
     setErr("");
+    if (!url) return;
     fetch(url)
       .then(async (r) => {
         if (!r.ok) throw failed(r.status);

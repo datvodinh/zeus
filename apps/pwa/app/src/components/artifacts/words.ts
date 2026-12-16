@@ -2,10 +2,20 @@ import type { ArtifactVm } from "@app/client";
 import type { IconName } from "@app/ui";
 import { mark } from "../../lib/format.ts";
 
-/** What a person calls the kind: a doc, or a page an agent made in HTML. */
-export const kindWord = (kind: string) => (kind === "html" ? "Page" : "Doc");
+const kinds: Record<string, [string, IconName]> = {
+  doc: ["Doc", "doc"],
+  html: ["Page", "code"],
+  deck: ["Deck", "monitor"],
+  table: ["Table", "table"],
+  chart: ["Chart", "bars"],
+  diagram: ["Diagram", "flow"],
+  media: ["Media", "image"],
+};
 
-export const kindIcon = (kind: string): IconName => (kind === "html" ? "code" : "doc");
+/** What a person calls the kind: a doc, a page an agent made in HTML, a deck, a table, a chart, a diagram or media. */
+export const kindWord = (kind: string) => kinds[kind]?.[0] ?? "Doc";
+
+export const kindIcon = (kind: string): IconName => kinds[kind]?.[1] ?? "doc";
 
 /** The line under an artifact's title: "Doc · v3 · 15:18". */
 export const cardLine = (a: Pick<ArtifactVm, "kind" | "version" | "updatedMs">, now = Date.now()) =>

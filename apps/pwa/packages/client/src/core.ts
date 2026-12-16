@@ -1,5 +1,6 @@
 // The browser build of client-core (apps/shared/wasm, written to ../wasm by `cargo xtask wasm`).
-import init, { Core as WasmCore } from "../wasm/core.js";
+import init, { Core as WasmCore, artifactBody as wasmBody } from "../wasm/core.js";
+import type { ArtifactBodyVm, ArtifactCommentsVm } from "./kinds.ts";
 import type {
   ArtifactVm,
   ChatView,
@@ -63,6 +64,14 @@ export class Core {
   /** One artifact's newest record, or null when this client does not have it. */
   artifact(project: string, name: string): ArtifactVm | null {
     return JSON.parse(this.c.artifact(project, name));
+  }
+  /** What an app draws for a version's entry, read here so every app draws the same. */
+  artifactBody(kind: string, entry: string, text: string): ArtifactBodyVm {
+    return JSON.parse(wasmBody(kind, entry, text));
+  }
+  /** An artifact's comments and pins; `present` names the anchors of the version on screen. */
+  artifactComments(project: string, name: string, present: string[]): ArtifactCommentsVm {
+    return JSON.parse(this.c.artifactComments(project, name, JSON.stringify(present)));
   }
   inbox(): InboxView {
     return JSON.parse(this.c.inbox());

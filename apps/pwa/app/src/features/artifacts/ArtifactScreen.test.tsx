@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { resetPages } from "../../components/artifacts/load.ts";
 import { FakeClient } from "../../test/fakeClient.ts";
+import { bodyVm } from "../../test/kindsKit.ts";
 import { renderScreen } from "../../test/render.tsx";
 import { artifactVm, chatView, threadVm } from "../../test/vm.ts";
 import { ArtifactScreen } from "./ArtifactScreen.tsx";
@@ -32,6 +33,7 @@ const doc =
 
 function show(over: Parameters<typeof artifactVm>[0] = {}, wide = false) {
   const c = new FakeClient();
+  c.bodies.set(doc, bodyVm({ sections: [{ anchor: "section:q4-plan", label: "Q4 plan", markdown: doc }] }));
   c.chats.set(
     "p1",
     chatView({

@@ -1,0 +1,449 @@
+/* The viewer around a kind at the iPhone's sizes: its gray ground and white cards, the pins, the comment composer
+ * and thread, the versions, the bar at the foot and comment mode's hint. wide.css scales them for the Mac's pane. */
+
+/* ---------- the ground: white cards on gray ---------- */
+.aview,
+.aview.full {
+  background: var(--bg2);
+}
+.kpart.kcard {
+  background: var(--bg);
+  border-radius: 16px;
+  box-shadow: 0 0 0 0.5px var(--sep);
+  padding: 18px 16px 16px;
+}
+.kbody.adocv {
+  background: var(--bg);
+  border-radius: 16px;
+  box-shadow: 0 0 0 0.5px var(--sep);
+  padding: 22px 20px 26px;
+  gap: 4px;
+}
+.kbody.adocv .kwhole {
+  margin-bottom: 8px;
+}
+.aview:has(> .kfoot) .abody {
+  padding-bottom: 112px;
+}
+.aview:has(> .kpick:not(.kfoot)) .abody:not(.apage) {
+  padding-bottom: 84px;
+}
+
+/* ---------- a pin: how many comments, a check once answered, a ring while the agent works ---------- */
+.kpin {
+  position: relative;
+  z-index: 4;
+  min-width: 28px;
+  height: 28px;
+  border-radius: 14px;
+  padding: 0 7px;
+  display: grid;
+  place-items: center;
+  font-size: 14px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  background: var(--accent);
+  color: var(--on-accent);
+  box-shadow: 0 0 0 3px var(--bg2);
+}
+.kpart > .kpin {
+  position: absolute;
+  top: -9px;
+  right: -7px;
+}
+.kcard > .kpin,
+.adocv .kpin {
+  box-shadow: 0 0 0 3px var(--bg);
+}
+.abody.apage .kpart > .kpin {
+  top: 12px;
+  right: 14px;
+}
+.kpin .i {
+  width: 15px;
+  height: 15px;
+  stroke-width: 2.6;
+}
+.kpin.busy::after {
+  content: "";
+  position: absolute;
+  inset: -4px;
+  border-radius: 18px;
+  border: 1.5px solid var(--accent);
+  pointer-events: none;
+  animation: kpulse 1.4s ease-out infinite;
+}
+.kpulse {
+  position: relative;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--l1);
+  flex: none;
+}
+.kpulse::after {
+  content: "";
+  position: absolute;
+  inset: -5px;
+  border-radius: 50%;
+  border: 1.5px solid var(--l1);
+  opacity: 0;
+  animation: kpulse 1.4s ease-out infinite;
+}
+@keyframes kpulse {
+  0% {
+    transform: scale(0.45);
+    opacity: 0.7;
+  }
+  100% {
+    transform: scale(1.25);
+    opacity: 0;
+  }
+}
+
+/* ---------- what opens under a part on the Mac's sizes; over a page, it floats ---------- */
+.kinline {
+  position: relative;
+  z-index: 5;
+  margin-top: 10px;
+  padding: 12px;
+  border-radius: 18px;
+  background: var(--bg);
+  box-shadow:
+    0 0 0 0.5px var(--sep),
+    0 6px 20px -8px rgb(var(--shade) / calc(18% * var(--shk)));
+  cursor: auto;
+}
+.abody.apage .kinline {
+  position: absolute;
+  right: 16px;
+  bottom: 16px;
+  width: min(380px, calc(100% - 32px));
+  max-height: calc(100% - 32px);
+  overflow-y: auto;
+  margin: 0;
+}
+
+/* ---------- the composer ---------- */
+.kcompose {
+  display: grid;
+  gap: 8px;
+}
+.kcompose.sheet {
+  gap: 10px;
+}
+.kanchor {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--l2);
+}
+.kanchor span {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.kta {
+  width: 100%;
+  font: 17px / 1.4 var(--font);
+  letter-spacing: -0.2px;
+  color: var(--l1);
+  background: var(--bg2);
+  border: 0;
+  border-radius: 18px;
+  padding: 12px 14px;
+  resize: none;
+  outline: none;
+}
+.kta:focus-visible {
+  box-shadow: 0 0 0 2px var(--accent);
+}
+.kta::placeholder {
+  color: var(--l3);
+}
+.kinline .kta,
+.kcompose.sheet .kta {
+  background: var(--fill3);
+}
+.kcbtns {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.kcompose button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.kerr {
+  font-size: 14px;
+  line-height: 1.35;
+  color: var(--red);
+}
+.kfine {
+  font-size: 14.5px;
+  line-height: 1.4;
+  color: var(--l3);
+  text-align: center;
+  padding: 0 8px;
+}
+
+/* ---------- one part's comments and the agent's answers ---------- */
+.kthread,
+.kthreadi {
+  display: grid;
+  gap: 10px;
+}
+.kthreadi {
+  gap: 8px;
+}
+.kcm {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  column-gap: 8px;
+  padding: 12px 14px;
+  border-radius: 18px;
+  background: var(--bg2);
+}
+.kcm b {
+  font-size: 15px;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.kcm time {
+  font-size: 14px;
+  color: var(--l3);
+}
+.kcm p {
+  grid-column: 1 / 3;
+  margin-top: 2px;
+  font-size: 17px;
+  line-height: 1.35;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.kcm small {
+  grid-column: 1 / 3;
+  margin-top: 4px;
+  font-size: 13.5px;
+  color: var(--l3);
+}
+.kcm.agent {
+  background: var(--bg);
+  box-shadow: inset 0 0 0 1px var(--sep);
+}
+.kcm.wait {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 16px;
+  color: var(--l2);
+}
+.ktag {
+  grid-column: 1 / 3;
+  justify-self: start;
+  margin-top: 8px;
+  height: 26px;
+  border-radius: 13px;
+  padding: 0 10px;
+  display: inline-flex;
+  align-items: center;
+  font-size: 13px;
+  font-weight: 600;
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+/* ---------- versions: the menu under the title, or the sheet ---------- */
+.kcapw {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  display: flex;
+}
+.aview.full .kcapw {
+  flex: 0 1 auto;
+}
+.aview.full .kcapw + .gbtn {
+  margin-left: auto;
+}
+.kvmenu {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 0;
+  z-index: 31;
+  width: 340px;
+  max-width: calc(100vw - 32px);
+  max-height: min(480px, 70vh);
+  overflow-y: auto;
+  padding: 10px 12px 14px;
+  border-radius: 22px;
+  display: grid;
+  gap: 10px;
+  color: var(--l1);
+  animation: cmenu-fade 0.12s ease-out;
+}
+.kvhead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 2px 0 0 6px;
+}
+.kvhead b {
+  font-size: 16px;
+  font-weight: 600;
+}
+.kvhead .gbtn {
+  width: 28px;
+  height: 28px;
+  background: var(--fill3);
+}
+.kvlist {
+  display: grid;
+  border-radius: 22px;
+  overflow: hidden;
+  background: var(--bg2);
+}
+.kvmenu .kvlist {
+  background: var(--fill3);
+}
+.kvrow {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) auto;
+  gap: 10px;
+  align-items: center;
+  width: 100%;
+  padding: 12px 16px;
+  text-align: left;
+  color: var(--l1);
+}
+.kvrow + .kvrow {
+  box-shadow: 0 -0.5px 0 var(--sep);
+}
+.kvrow:hover {
+  background: rgb(var(--ov) / calc(3% * var(--ovk)));
+}
+.kvrow.on {
+  background: rgb(var(--ov) / calc(6% * var(--ovk)));
+}
+.kvn {
+  font-size: 16px;
+  font-weight: 600;
+}
+.kvt {
+  display: grid;
+  min-width: 0;
+}
+.kvt b {
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.25;
+}
+.kvt small {
+  font-size: 15px;
+  color: var(--l3);
+}
+
+/* ---------- the iPhone's bar at the foot, and comment mode's hint ---------- */
+.kfoot {
+  position: absolute;
+  left: 16px;
+  right: 16px;
+  bottom: 30px;
+  z-index: 8;
+  height: 58px;
+  border-radius: 29px;
+  padding: 4px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.kfoot > button {
+  border-radius: 25px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--l1);
+}
+.kfoot > button:active {
+  background: rgb(var(--ov) / calc(6% * var(--ovk)));
+}
+.kib {
+  position: relative;
+  display: block;
+}
+.kn {
+  position: absolute;
+  top: -7px;
+  right: -9px;
+  min-width: 18px;
+  height: 18px;
+  border-radius: 9px;
+  padding: 0 4px;
+  display: grid;
+  place-items: center;
+  font-size: 12px;
+  font-weight: 600;
+  font-style: normal;
+  font-variant-numeric: tabular-nums;
+  background: var(--accent);
+  color: var(--on-accent);
+  box-shadow: 0 0 0 2px var(--bg);
+}
+.kfoot.kpick {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 0 6px 0 20px;
+  font-size: 16px;
+  color: var(--l2);
+}
+.kfoot.kpick button {
+  height: 46px;
+  border-radius: 23px;
+  padding: 0 18px;
+  font-size: 16px;
+  font-weight: 600;
+  background: var(--accent);
+  color: var(--on-accent);
+}
+.kpick:not(.kfoot) {
+  position: absolute;
+  left: 50%;
+  bottom: 16px;
+  z-index: 8;
+  transform: translateX(-50%);
+  height: 44px;
+  border-radius: 22px;
+  padding: 0 6px 0 18px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 14px;
+  white-space: nowrap;
+  background: var(--accent);
+  color: var(--on-accent);
+  box-shadow: 0 8px 24px -8px rgb(var(--shade) / calc(45% * var(--shk)));
+}
+.kpick:not(.kfoot) button {
+  height: 32px;
+  border-radius: 16px;
+  padding: 0 12px;
+  font-weight: 600;
+  background: color-mix(in srgb, var(--on-accent) 16%, transparent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kpin.busy::after,
+  .kpulse::after,
+  .kvmenu {
+    animation: none;
+  }
+}

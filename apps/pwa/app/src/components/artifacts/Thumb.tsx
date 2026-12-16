@@ -1,6 +1,7 @@
 import type { ArtifactVm } from "@app/client";
 import { type CSSProperties, useLayoutEffect, useRef, useState } from "react";
 import { markdown } from "../../feed/Markdown.tsx";
+import { KindPreview, typedKind } from "./kinds/index.ts";
 import { usePage } from "./load.ts";
 import { pictures } from "./words.ts";
 
@@ -42,8 +43,8 @@ function PagePreview({ a }: { a: ArtifactVm }) {
   );
 }
 
-/** A live preview of an artifact's latest version: a doc's first lines, or its page running in the sandbox. Nothing
- * in it takes a click or the keyboard: the card around it opens the artifact. */
+/** A live preview of an artifact's latest version: a doc's first lines, its page running in the sandbox, or the start
+ * of a typed kind. Nothing in it takes a click or the keyboard: the card around it opens the artifact. */
 export function ArtifactThumb({ a }: { a: ArtifactVm }) {
   const { ref, k } = useFit();
   return (
@@ -52,6 +53,8 @@ export function ArtifactThumb({ a }: { a: ArtifactVm }) {
         <span className="ascale" style={{ "--k": k } as CSSProperties}>
           {a.kind === "html" ? (
             <PagePreview a={a} />
+          ) : typedKind(a.kind) ? (
+            <KindPreview v={a} />
           ) : (
             <span className="adoc">{markdown(a.excerpt, undefined, pictures(a))}</span>
           )}
