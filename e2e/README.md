@@ -20,6 +20,8 @@ tests live beside the code they test (`docs/engineering/testing.md`).
   (`mac` project) and iPhone width (`phone` project, `*.phone.spec.ts`). Run `mise run e2e:web`; it builds the wasm
   core and the web app first. `SHOTS=<dir>` with `shots*.spec.ts` saves screenshots of every screen.
 - `apple/`: XCUITest flows, run by `apple.yml` on GitHub's macOS runners (pull requests that touch the apps, and dispatch).
+  A test that reads the text of a page in a web view has the runner evaluate its queries (`XCTDisableRemoteQueryEvaluation`,
+  as in `ArtifactsTests`): evaluated in the app on iOS 27, the first query to reach into the page stalled for 30 s.
 
 GitHub runs `go/` and the web suite for a change that touches them, and `apple/` for a change to the Apple apps
 (`docs/engineering/ci.md`). Before pushing, run the tests of the feature you changed.
