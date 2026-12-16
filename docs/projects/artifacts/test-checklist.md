@@ -37,3 +37,15 @@ Passed 2026-12-16 at `49b024a6` unless it says otherwise: the Go modules' unit a
 - [x] T1.11 The source in git and a person's edit as the next version (`TestOnlyPlainTextWithNoSecretGoesInGitAsItIs`,
       `TestTheManifestNamesTheVersionAndQuotesWhatPeopleWrote`, `TestAPersonsEditOnTheBranchIsTheNextVersion`,
       `TestRawServesOneFileOfAVersion`, `TestARunListsAndFetchesTheProjectsArtifacts`).
+
+## Phase 2
+
+- [ ] T2.1 Each kind's entry and schema (`TestKind*`).
+- [ ] T2.2 The core's views and the diagram's layout (`kinds_test.rs`, `layout_test.rs`).
+- [ ] T2.3 The web's kinds and versions (`Kinds.test.tsx`, `Versions.test.tsx`, Playwright `kinds.spec.ts`).
+- [ ] T2.4 Versions and comments on the project side (`TestComment*`, `TestVersions*`).
+- [ ] T2.5 A comment wakes the thread that answers it (`TestACommentWakesTheThreadThatAnswersIt`).
+- [ ] T2.6 Proposals, review and retract (`TestProposal*`, `TestRetract*`, `TestCoordinatorReviewsAndRetracts`,
+      `TestAProposalIsReviewedByTheCoordinator`).
+- [ ] T2.7 Pinned libraries (`TestLib*`, `TestAPageLoadsAPinnedLibrary`).
+- [ ] T2.8 The Apple apps' kinds, versions and comments (`ArtifactKindsTests`, UI tests `ArtifactsTests`).

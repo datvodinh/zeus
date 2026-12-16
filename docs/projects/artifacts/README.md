@@ -107,7 +107,7 @@ flowchart LR
 - What stays open on the web: a page can navigate its own frame to another address with what it has. The Apple apps
   refuse that navigation; on the web it is the residual risk, as in Claude, and the banner says the page was made by
   an agent.
-- Phase 2 adds pinned libraries at `<host>/lib/`; no page loads anything from an outside host.
+- Phase 2 adds pinned libraries at `<host>/lib/` (below); no page loads anything from an outside host.
 
 ### In the apps (the prototype)
 
@@ -122,12 +122,71 @@ flowchart LR
   the sandbox blocks. A newer version while open shows "Updated to vN · Show". On the iPhone it is a page of its
   own; on the Mac and the web it opens in the pane beside the chat (L3), with a button that fills the window.
 
+### Phase 2: kinds and comments
+
+**Kinds.** Each typed kind is one JSON entry the agent writes (a table may be CSV), checked against its schema on
+the worker and again at intake, and drawn natively from the core's view of it: SwiftUI on the Apple apps, React on
+the web. A field the schema does not name is refused with the names it allows, so nothing an agent writes is
+dropped unseen. An app that meets a field it does not know draws the rest.
+
+| Kind | Entry | What it holds | Comments pin to |
+| --- | --- | --- | --- |
+| `deck` | `deck.json` | `slides`, 1 to 60, each with an `id` and any of `eyebrow`, `title`, `subtitle`, `text`, `points` (up to 8), `columns` (2 to 4 of `title`, `value`, `text`), `chart` (a chart, as below) and `image` (a picture in the folder) | A slide, by its `id` |
+| `table` | `table.json`, else `table.csv` or the folder's only `.csv` | `title`, `caption`, `columns` (1 to 40: `label`, and `prefix`, `suffix`, `decimals` for numbers), `rows` (up to 5,000, one cell a column: text, a number, true or false, or null). A CSV's first line names the columns | A row, by its first cell |
+| `chart` | `chart.json` | `type` (`bar`, `line`, `area`, `pie`), `title`, `caption`, `labels` (up to 200; a pie up to 12), `series` (1 to 6, a pie 1: `name`, `values`, one a label), `prefix`, `suffix`, `stacked` | The chart |
+| `diagram` | `diagram.json` | `title`, `direction` (`down` or `right`), `nodes` (1 to 60: `id`, `label`, `shape` box, round or diamond), `edges` (up to 120: `from`, `to`, `label`). The core lays it out in layers, the same on every app | A box, by its `id` |
+| `media` | `media.json`, else the folder's only picture, video or sound | `title`, `items` (1 to 50: `id`, `file`, `caption`); pictures are PNG, JPEG, GIF or WebP, video MP4, sound MP3, M4A or WAV | An item, by its `id` |
+| `doc` | as in phase 1 | Markdown | A section, by its heading |
+| `html` | as in phase 1 | A page | The page |
+
+A chart's and a slide's numbers carry the series in the app's own grays (`chart-1` to `chart-6` in
+`design/tokens.json`), so an artifact looks like the app on every screen.
+
+**The version menu.** `ArtifactVersions` lists an artifact's versions, newest first, with each one's note, who made
+it and when. On the iPhone the viewer's bottom bar holds Comment and the version (vN), which opens the list as a
+sheet; on the Mac and the web the title opens it as a menu. An older version shows "Viewing v3 of 4 · Back to v4".
+
+**Comments.** Comment turns the viewer to "Tap a slide to comment" (a row, a box, a section, an item, or the page);
+the composer names what it pins to and sends it two ways: Just comment keeps a note for people; Send to the agent
+also wakes the thread that made the artifact. A pin on the slide counts its comments, turns to a check when every
+one sent to the agent is answered, and opens them with the agent's answers ("Addressed in v4"). A comment keeps the
+version it was made on and follows its slide, row, box, section or item into newer versions; one whose anchor a
+newer version no longer has stays on the page's pin.
+
+- `ArtifactCommentPost` keeps the comment in the records (`artifact_comments`) and tells the apps
+  (`artifact.comment` on the project's chat stream, one id a comment, so its answer replaces it).
+- Sent to the agent, it is a message to the thread: its page shows "On Q4 plan · Slide 2: …" from the person, and
+  the agent is told the comment's id, the version and what to do. At most 30 an hour an artifact go to the agent;
+  past that the app says so and Just comment still works.
+- The thread's tools: `artifact_comments {artifact}` lists the comments and their answers; `artifact_reply
+  {comment, text}` answers one. An answer after a newer version says which version addressed it.
+
+**Proposals, review and retract (D5 stays).** A thread that publishes a version of another thread's artifact makes a
+proposal instead of being refused: its files are sealed, and the coordinator is told. The coordinator's
+`artifact_review {proposal}` shows what it changes (the note, the files, the entry's diff); with `decision` accept it
+becomes the next version if its base is still live, and with reject the thread is told the reason. Either way the
+thread that proposed it hears the answer. `artifact_retract {artifact, reason}`, only on the person's word, takes an
+artifact off every app: its records, comments, proposals and unshared blobs go, its folder is deleted through the
+writer so git keeps its history, and `artifact.changed` with `retracted` tells the apps. Neither tool makes or
+changes an artifact's content.
+
+**Pinned libraries.** A page loads a library from its own host: `/lib/<package>@<version>/<file>` on the content
+host, the only other path its CSP allows (`script-src`, `style-src` and `font-src`). The broker fetches each pinned
+file once from the npm registry's CDN, keeps it only if its SHA-256 is the one compiled into the broker, and serves
+it from its data folder; a broker that cannot fetch answers 503 and the page shows its own failure.
+
+| Package | Files |
+| --- | --- |
+| `chart.js@4.6.3` | `dist/chart.umd.min.js` |
+| `d3@7.9.2` | `dist/d3.min.js` |
+| `three@0.187.0` | `build/three.module.min.js`, `build/three.core.js` |
+| `mermaid@12.4.1` | `dist/mermaid.min.js` |
+| `marked@18.4.2` | `lib/marked.umd.js` |
+| `papaparse@5.7.2` | `papaparse.min.js` |
+| `@tailwindcss/browser@4.3.5` | `dist/index.global.js` |
+
 ### Later phases
 
-- **Phase 2, kinds and comments:** `deck`, `table`, `chart`, `diagram`, `media` drawn natively; the version menu
-  ("Viewing v3 of 4"); comments pinned to a block, slide, row or box that wake the thread that made it, which
-  answers with `artifact_comments` and `artifact_reply` and publishes the change (30 an hour per artifact); the
-  coordinator's `artifact_review` for another thread's proposal and `artifact_retract`; pinned libraries.
 - **Phase 3, links:** `artifact_share {artifact, to: "public"}` asks in the Inbox and the chat with the page attached;
   Share in the viewer for a person; a link shows one version, read only, no sign-in, no comments, not indexed, ends
   after 30 days and stops on demand; moving it to a newer version asks again. The broker keeps hashed link tokens
