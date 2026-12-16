@@ -33,6 +33,7 @@ import (
 	"example.com/app/broker/pkg/githubapp"
 	"example.com/app/broker/pkg/push"
 	"example.com/app/shared/common"
+	"example.com/app/shared/common/artifact"
 	"example.com/app/shared/common/reach"
 	"example.com/app/shared/db/gen/store"
 )
@@ -425,7 +426,7 @@ func (h *Host) appMux() http.Handler {
 	mux.HandleFunc("GET /v1/health", func(w http.ResponseWriter, _ *http.Request) { _, _ = w.Write([]byte("ok")) })
 	mux.HandleFunc("GET /c/{token}/{path...}", h.content)
 	mux.HandleFunc("/c/", http.NotFound)
-	mux.Handle("GET /lib/{path...}", content.NewLib(filepath.Join(h.cfg.DataDir, "lib"), h.cfg.LibSource, content.Pinned, nil))
+	mux.Handle("GET /lib/{path...}", content.NewLib(filepath.Join(h.cfg.DataDir, "lib"), h.cfg.LibSource, artifact.Libraries, nil))
 	mux.HandleFunc("/lib/", http.NotFound)
 	if h.via != nil {
 		mux.Handle("GET "+reach.Path, h.via)

@@ -9,6 +9,8 @@ import (
 	"path/filepath"
 	"sync/atomic"
 	"testing"
+
+	"example.com/app/shared/common/artifact"
 )
 
 func pin(b string) string { s := sha256.Sum256([]byte(b)); return hex.EncodeToString(s[:]) }
@@ -90,7 +92,7 @@ func TestLibRefusesWhatIsNotPinned(t *testing.T) {
 // Every pinned path names a package, a version and a file, and every hash is a SHA-256.
 func TestThePinnedListIsWellFormed(t *testing.T) {
 	t.Parallel()
-	for p, sum := range Pinned {
+	for p, sum := range artifact.Libraries {
 		if b, err := hex.DecodeString(sum); err != nil || len(b) != sha256.Size {
 			t.Errorf("%s: %q is not a SHA-256", p, sum)
 		}

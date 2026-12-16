@@ -1,6 +1,9 @@
 package mcp
 
 import (
+	"strings"
+
+	"example.com/app/shared/common/artifact"
 	m "example.com/app/shared/common/mcpstdio"
 )
 
@@ -167,6 +170,7 @@ func artifactTools() []m.Tool {
 				`chart (chart.json: {"type":"bar|line|area|pie","title","caption","labels":[...],"series":[{"name","values":[one a label]}],"prefix","suffix","stacked"}), ` +
 				`diagram (diagram.json: {"title","direction":"down|right","nodes":[{"id","label","shape":"box|round|diamond"}],"edges":[{"from","to","label"}]}) and ` +
 				`media (media.json: {"title","items":[{"id","file","caption"}]}, or a folder with one picture, MP4 video or sound). ` +
+				"An html page loads anything else only from its own host: " + strings.Join(artifact.LibraryPaths(), ", ") + ". " +
 				"A field the kind does not have is refused, naming the ones it has. A new artifact needs a title; its next version names artifact and the base version you changed. Only the thread that made an artifact publishes its versions: a version of another thread's is a proposal the coordinator reviews. Never write a secret's value in it: the publish is refused, naming the file and line.",
 			Schema: m.Obj(map[string]any{
 				"path": m.Str("the folder, e.g. artifacts/q4-plan, or one file"), "kind": m.Str("doc | html | deck | table | chart | diagram | media"),
