@@ -34,4 +34,16 @@ public enum FeedLaying {
     public static func adrift(content: Double, top: Double, bottom: Double) -> Bool {
         content > 0 && (top >= content || bottom <= 0)
     }
+
+    /// Whether the feed is at its end, give or take a row: new activity keeps it there. `fromEnd` is how much of the
+    /// feed lies below what shows, negative where the bars under it leave it room.
+    public static func near(fromEnd: Double) -> Bool {
+        fromEnd <= 80
+    }
+
+    /// Whether the feed is far enough from its end for the arrow that leads back: most of the room it shows in, and
+    /// never less than 240.
+    public static func far(fromEnd: Double, room: Double) -> Bool {
+        fromEnd > max(240, room * 0.6)
+    }
 }
